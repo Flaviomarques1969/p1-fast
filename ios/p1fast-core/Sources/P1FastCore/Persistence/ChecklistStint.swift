@@ -63,6 +63,12 @@ public enum CatalogoChecklistStint {
     private static let E = PapelPessoa.engenheiro
     private static let C = PapelPessoa.chefeEquipe   // Chefe de equipe
 
+    /// Catálogo VIGENTE — começa igual ao `padrao` e passa a refletir o banco
+    /// (tabela `stint_catalogo_item`, editável na Garagem) depois que
+    /// `CatalogoStintRepo.recarregarAtual` roda. É o que a distribuição por
+    /// papel consome por padrão. (Pedido Flávio 11/07/2026.)
+    public static var atual: [ItemChecklistStint] = padrao
+
     public static let padrao: [ItemChecklistStint] = [
         // ── Pré-stint (saída) — 17 ──
         ItemChecklistStint(id: "pre-01", nome: "Capacete e equipamento do piloto travados", momento: .pre, obrigatorio: true,  faz: [P, C], confere: [M, E, C]),
@@ -104,20 +110,20 @@ public enum DistribuicaoStint {
 
     /// Itens ATIVOS de um momento (tira os condicionais quando não se aplicam).
     public static func itensAtivos(momento: MomentoStint, temCarona: Bool = false,
-                                   catalogo: [ItemChecklistStint] = CatalogoChecklistStint.padrao) -> [ItemChecklistStint] {
+                                   catalogo: [ItemChecklistStint] = CatalogoChecklistStint.atual) -> [ItemChecklistStint] {
         catalogo.filter { $0.momento == momento && (!$0.condicional || temCarona) }
     }
 
     /// Itens de um papel (faz OU confere) num momento — a "lista da pessoa".
     public static func itensDaPessoa(papel: PapelPessoa, momento: MomentoStint, temCarona: Bool = false,
-                                     catalogo: [ItemChecklistStint] = CatalogoChecklistStint.padrao) -> [ItemChecklistStint] {
+                                     catalogo: [ItemChecklistStint] = CatalogoChecklistStint.atual) -> [ItemChecklistStint] {
         itensAtivos(momento: momento, temCarona: temCarona, catalogo: catalogo)
             .filter { $0.responsavel(papel) }
     }
 
     /// Quantos itens cada papel da equipe recebe num momento (pra tela de criar stint).
     public static func resumoPorPapel(momento: MomentoStint, temCarona: Bool = false,
-                                      catalogo: [ItemChecklistStint] = CatalogoChecklistStint.padrao) -> [(papel: PapelPessoa, qtd: Int)] {
+                                      catalogo: [ItemChecklistStint] = CatalogoChecklistStint.atual) -> [(papel: PapelPessoa, qtd: Int)] {
         CatalogoChecklistStint.papeisEquipe.map { p in
             (p, itensDaPessoa(papel: p, momento: momento, temCarona: temCarona, catalogo: catalogo).count)
         }
@@ -127,7 +133,7 @@ public enum DistribuicaoStint {
     /// finalizar e acendem o aviso (Command Box + chefe). Desejável nunca entra.
     public static func pendenciasObrigatorias(momento: MomentoStint, marcados: Set<String>,
                                               temCarona: Bool = false,
-                                              catalogo: [ItemChecklistStint] = CatalogoChecklistStint.padrao) -> [ItemChecklistStint] {
+                                              catalogo: [ItemChecklistStint] = CatalogoChecklistStint.atual) -> [ItemChecklistStint] {
         itensAtivos(momento: momento, temCarona: temCarona, catalogo: catalogo)
             .filter { $0.obrigatorio && !marcados.contains($0.id) }
     }

@@ -598,26 +598,43 @@ private struct GaragemSubTabPill: View {
 /// Pré-stint / Pós-stint, cada item com nível (obrigatório/desejável) e os
 /// responsáveis (quem FAZ / quem CONFERE). Port do desenho
 /// `_design-reference/propostas-premium-2026-06-21/onda2-garagem-checklist-v2.html`.
-/// O conteúdo vem do catálogo aprovado pelo Flávio (CatalogoChecklistStint, no núcleo).
+/// A lista vem do catálogo EDITÁVEL no banco (stint_catalogo_item, semeado da
+/// lista aprovada pelo Flávio 23-24/06). Pedido Flávio 11/07: aqui dá pra
+/// INCLUIR, EDITAR, EXCLUIR e REORDENAR itens — e a edição vale nas telas de
+/// execução do stint (via CatalogoChecklistStint.atual). Sem banco (preview/
+/// launcher de foto), cai pro catálogo vigente somente-leitura.
 struct GestaoChecklistView: View {
+    @Environment(\.databaseQueue) private var dbQueue
     @State private var momento: MomentoStint
+    /// Catálogo carregado do banco (todos os momentos, ordem salva).
+    @State private var itensCarregados: [ItemChecklistStint] = CatalogoChecklistStint.atual
+    /// Modo reordenar: mostra as setas subir/descer nos cards.
+    @State private var reordenando = false
+    /// Item aberto pra edição (nil = fechado); `novoItem` = formulário de inclusão.
+    @State private var editando: ItemChecklistStint?
+    @State private var incluindo = false
+
     init(momentoInicial: MomentoStint = .pre) {
         _momento = State(initialValue: momentoInicial)
     }
 
+    private var timeId: String { TeamContext.currentTeamId ?? "00000000-0000-0000-0000-0000000000AA" }
+    private var editavel: Bool { dbQueue != nil }
+
     private var itens: [ItemChecklistStint] {
-        CatalogoChecklistStint.padrao.filter { $0.momento == momento }
+        itensCarregados.filter { $0.momento == momento }
     }
     private var obrig: [ItemChecklistStint] { itens.filter { $0.obrigatorio } }
     private var desej: [ItemChecklistStint] { itens.filter { !$0.obrigatorio } }
-    private var totalPre: Int { CatalogoChecklistStint.padrao.filter { $0.momento == .pre }.count }
-    private var totalPos: Int { CatalogoChecklistStint.padrao.filter { $0.momento == .pos }.count }
+    private var totalPre: Int { itensCarregados.filter { $0.momento == .pre }.count }
+    private var totalPos: Int { itensCarregados.filter { $0.momento == .pos }.count }
 
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: Spacing.md) {
                 cabecalho
                 seletor
+                if editavel { barraAcoes }
                 grupo("Obrigatórios", obrig)
                 if !desej.isEmpty { grupo("Desejáveis", desej) }
             }
@@ -626,7 +643,81 @@ struct GestaoChecklistView: View {
             .padding(.bottom, 120)
             .frame(maxWidth: .infinity, alignment: .leading)
         }
+        .onAppear { recarregar() }
+        .sheet(isPresented: $incluindo) {
+            ItemChecklistFormView(momento: momento, item: nil,
+                                  onSalvar: { nome, obrig, faz, confere, cond in
+                                      salvarNovo(nome: nome, obrigatorio: obrig, faz: faz, confere: confere, condicional: cond)
+                                  },
+                                  onExcluir: nil)
+        }
+        .sheet(item: $editando) { item in
+            ItemChecklistFormView(momento: item.momento, item: item,
+                                  onSalvar: { nome, obrig, faz, confere, cond in
+                                      salvarEdicao(item: item, nome: nome, obrigatorio: obrig, faz: faz, confere: confere, condicional: cond)
+                                  },
+                                  onExcluir: { excluir(item: item) })
+        }
     }
+
+    // ── Banco: carregar e editar ──────────────────────────────
+
+    /// Semeia (1ª vez) e recarrega o catálogo do banco; atualiza o vigente
+    /// que as telas de execução consomem.
+    private func recarregar() {
+        guard let q = dbQueue else { return }   // preview/foto: fica no vigente
+        if let itens = try? CatalogoStintRepo.recarregarAtual(q, timeId: timeId) {
+            itensCarregados = itens
+        }
+    }
+
+    private func salvarNovo(nome: String, obrigatorio: Bool, faz: [PapelPessoa], confere: [PapelPessoa], condicional: Bool) {
+        guard let q = dbQueue else { return }
+        let m = momento
+        let tid = timeId
+        try? q.write { db in
+            _ = try CatalogoStintRepo.incluir(db, timeId: tid, nome: nome, momento: m,
+                                              obrigatorio: obrigatorio, faz: faz, confere: confere,
+                                              condicional: condicional)
+        }
+        recarregar()
+    }
+
+    private func salvarEdicao(item: ItemChecklistStint, nome: String, obrigatorio: Bool,
+                              faz: [PapelPessoa], confere: [PapelPessoa], condicional: Bool) {
+        guard let q = dbQueue else { return }
+        try? q.write { db in
+            try CatalogoStintRepo.editar(db, itemId: item.id, nome: nome, obrigatorio: obrigatorio,
+                                         faz: faz, confere: confere, condicional: condicional)
+        }
+        recarregar()
+    }
+
+    private func excluir(item: ItemChecklistStint) {
+        guard let q = dbQueue else { return }
+        try? q.write { db in try CatalogoStintRepo.excluir(db, itemId: item.id) }
+        recarregar()
+    }
+
+    /// Move o item 1 posição dentro do SEU grupo (obrigatórios ou desejáveis)
+    /// e regrava a ordem do momento inteiro (obrigatórios antes, desejáveis depois).
+    private func mover(item: ItemChecklistStint, delta: Int) {
+        guard let q = dbQueue else { return }
+        var grupoDoItem = item.obrigatorio ? obrig : desej
+        guard let i = grupoDoItem.firstIndex(where: { $0.id == item.id }) else { return }
+        let j = i + delta
+        guard j >= 0 && j < grupoDoItem.count else { return }
+        grupoDoItem.swapAt(i, j)
+        let ordemNova = (item.obrigatorio ? grupoDoItem : obrig) + (item.obrigatorio ? desej : grupoDoItem)
+        let m = momento
+        let tid = timeId
+        try? q.write { db in
+            try CatalogoStintRepo.reordenar(db, timeId: tid, momento: m, idsNaOrdem: ordemNova.map { $0.id })
+        }
+        recarregar()
+    }
+
+    // ── Pedaços visuais ───────────────────────────────────────
 
     private var cabecalho: some View {
         VStack(alignment: .leading, spacing: 6) {
@@ -637,8 +728,38 @@ struct GestaoChecklistView: View {
                  ? "O que conferir no box antes do carro sair · \(totalPre) itens"
                  : "O que conferir quando o carro volta · \(totalPos) itens")
                 .font(.system(size: 13)).foregroundStyle(Color.textMuted)
+            if editavel && !reordenando {
+                Text("Toque num item pra editar ou excluir.")
+                    .font(.system(size: 11)).foregroundStyle(Color.textFaint)
+            }
         }
         .padding(.horizontal, Spacing.xs)
+    }
+
+    /// Linha de ações da gestão: incluir item + liga/desliga o modo reordenar.
+    private var barraAcoes: some View {
+        HStack(spacing: 8) {
+            Button { incluindo = true } label: {
+                Text("+ Incluir item")
+                    .font(.system(size: 12.5, weight: .semibold))
+                    .foregroundStyle(Color.onAccent)
+                    .padding(.horizontal, 14).padding(.vertical, 9)
+                    .background(RoundedRectangle(cornerRadius: 10, style: .continuous).fill(Color.accent))
+            }
+            .buttonStyle(.plain)
+            Button { withAnimation(Layout.snap) { reordenando.toggle() } } label: {
+                Text(reordenando ? "Concluir ordem" : "Reordenar")
+                    .font(.system(size: 12.5, weight: .semibold))
+                    .foregroundStyle(reordenando ? Color.onAccent : Color.text)
+                    .padding(.horizontal, 14).padding(.vertical, 9)
+                    .background(RoundedRectangle(cornerRadius: 10, style: .continuous)
+                        .fill(reordenando ? Color.bom : Color.surfaceRaised))
+                    .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous)
+                        .stroke(reordenando ? Color.clear : Color.border, lineWidth: 1))
+            }
+            .buttonStyle(.plain)
+            Spacer(minLength: 0)
+        }
     }
 
     private var seletor: some View {

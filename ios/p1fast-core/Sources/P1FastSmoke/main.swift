@@ -3639,7 +3639,7 @@ func makeTestDB() throws -> DatabaseQueue {
     return q
 }
 
-step("PERSIST-01: makeMemoryQueue + migrations v1..v38 cria 44 tabelas") {
+step("PERSIST-01: makeMemoryQueue + migrations v1..v39 cria 45 tabelas") {
     let q = try DB.makeMemoryQueue()
     let names = try q.read { db in
         try String.fetchAll(db, sql:
@@ -3651,12 +3651,14 @@ step("PERSIST-01: makeMemoryQueue + migrations v1..v38 cria 44 tabelas") {
     // + pessoas (v17) + pessoa_papeis (v18) + manutencoes (v19) = 31
     // + pecas + pecas_locais + pecas_movimentacoes (v26) = 34
     // + ... + equipe_membros (v36) + stint_check (v37) + dia_check (v38) = 44
-    try assertEq(names.count, 44, "esperava 44 tabelas (+ equipe_membros + stint_check + dia_check)")
+    // + stint_catalogo_item (v39, checklist do stint editável) = 45
+    try assertEq(names.count, 45, "esperava 45 tabelas (+ stint_catalogo_item)")
     for expected in ["times", "carros", "configuracoes", "sessoes", "voltas",
                      "marcos", "retas_especiais", "telemetry_samples",
                      "telemetry_samples_enriched", "sync_queue", "sync_meta",
                      "video_streams", "volta_video", "pessoas", "pessoa_papeis",
-                     "checklist_item", "checklist_tique", "equipe_membros", "stint_check", "dia_check"] {
+                     "checklist_item", "checklist_tique", "equipe_membros", "stint_check", "dia_check",
+                     "stint_catalogo_item"] {
         try assertTrue(names.contains(expected), "tabela \(expected) ausente")
     }
 }
@@ -8480,6 +8482,68 @@ step("MARCA-01: grava e lê uma marcação do stint (round-trip)") {
     try assertEq(lidos.first?.itemId, "pre-01", "item volta certo")
     try assertTrue(lidos.first?.feito == true, "feito = true")
     try assertEq(lidos.first?.feitoPor, "membro-X", "registra quem fez")
+}
+
+// ── Catálogo EDITÁVEL do checklist do stint (pedido Flávio 11/07) ──
+step("CAT-EDIT-01: semeia a lista aprovada 1x só (idempotente) e carrega o vigente") {
+    let q = try DB.makeMemoryQueue()
+    let timeId = "00000000-0000-0000-0000-0000000000AA"
+    let n1 = try q.write { db in try CatalogoStintRepo.bootstrap(db, timeId: timeId) }
+    let n2 = try q.write { db in try CatalogoStintRepo.bootstrap(db, timeId: timeId) }
+    try assertEq(n1, 25, "semeia os 25 itens aprovados")
+    try assertEq(n2, 0,  "2ª chamada não duplica")
+    let atual = try CatalogoStintRepo.recarregarAtual(q, timeId: timeId)
+    try assertEq(atual.count, 25, "vigente = 25 itens")
+    try assertEq(atual.filter { $0.momento == .pre }.count, 17, "17 pré")
+    try assertEq(atual.filter { $0.momento == .pos }.count, 8,  "8 pós")
+    try assertEq(atual.first?.id, "pre-01", "ordem semeada preservada")
+    // papéis sobrevivem ao round-trip CSV
+    let pre01 = atual.first { $0.id == "pre-01" }!
+    try assertEq(pre01.faz.count, 2, "pre-01 faz = piloto + chefe")
+    try assertEq(pre01.confere.count, 3, "pre-01 confere = mecânico + engenheiro + chefe")
+    try assertTrue(pre01.faz.contains(.chefeEquipe), "chefe_equipe volta do CSV")
+    CatalogoChecklistStint.atual = CatalogoChecklistStint.padrao   // não vazar pros outros steps
+}
+step("CAT-EDIT-02: incluir, editar, excluir e reordenar valem no vigente e na distribuição") {
+    let q = try DB.makeMemoryQueue()
+    let timeId = "00000000-0000-0000-0000-0000000000AA"
+    _ = try CatalogoStintRepo.recarregarAtual(q, timeId: timeId)
+    // incluir: entra no fim do pré, obrigatório, e vira pendência do papel
+    let novo = try q.write { db in
+        try CatalogoStintRepo.incluir(db, timeId: timeId, nome: "Checar câmera do retrovisor",
+                                      momento: .pre, obrigatorio: true, faz: [.mecanico], confere: [.chefeEquipe])
+    }
+    var atual = try CatalogoStintRepo.recarregarAtual(q, timeId: timeId)
+    try assertEq(atual.filter { $0.momento == .pre }.count, 18, "incluir: pré = 18")
+    try assertEq(atual.filter { $0.momento == .pre }.last?.id, novo.id, "novo entra no FIM do pré")
+    try assertEq(DistribuicaoStint.itensDaPessoa(papel: .mecanico, momento: .pre).count, 9,
+                 "mecânico passa de 8 pra 9 itens no pré")
+    try assertEq(DistribuicaoStint.pendenciasObrigatorias(momento: .pre, marcados: []).count, 10,
+                 "pendências obrigatórias do pré passam de 9 pra 10")
+    // editar: vira desejável e some das pendências
+    try q.write { db in
+        try CatalogoStintRepo.editar(db, itemId: novo.id, nome: "Checar câmera do retrovisor",
+                                     obrigatorio: false, faz: [.mecanico], confere: [.chefeEquipe], condicional: false)
+    }
+    _ = try CatalogoStintRepo.recarregarAtual(q, timeId: timeId)
+    try assertEq(DistribuicaoStint.pendenciasObrigatorias(momento: .pre, marcados: []).count, 9,
+                 "editado pra desejável: pendências voltam a 9")
+    // reordenar: novo vai pro TOPO do pré
+    let idsPre = try q.read { db in try CatalogoStintRepo.ativos(db, timeId: timeId) }
+        .filter { $0.momento == "pre" }.map { $0.id }
+    let reordenados = [novo.id] + idsPre.filter { $0 != novo.id }
+    try q.write { db in try CatalogoStintRepo.reordenar(db, timeId: timeId, momento: .pre, idsNaOrdem: reordenados) }
+    atual = try CatalogoStintRepo.recarregarAtual(q, timeId: timeId)
+    try assertEq(atual.first?.id, novo.id, "reordenado: novo item é o 1º do pré")
+    // excluir: some do vigente, linha continua no banco (ativo=0, histórico preservado)
+    try q.write { db in try CatalogoStintRepo.excluir(db, itemId: novo.id) }
+    atual = try CatalogoStintRepo.recarregarAtual(q, timeId: timeId)
+    try assertEq(atual.count, 25, "excluir: volta a 25 vigentes")
+    let linhas = try q.read { db in
+        try Int.fetchOne(db, sql: "SELECT COUNT(*) FROM stint_catalogo_item WHERE time_id = ?", arguments: [timeId]) ?? 0
+    }
+    try assertEq(linhas, 26, "linha excluída fica no banco (ativo=0), nada é apagado")
+    CatalogoChecklistStint.atual = CatalogoChecklistStint.padrao   // não vazar pros outros steps
 }
 
 // ── Checklist do DIA do evento (contrato Flávio 24/06) ────────

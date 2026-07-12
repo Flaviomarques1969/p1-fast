@@ -758,6 +758,34 @@ enum Migrations {
             """)
             try db.execute(sql: "CREATE UNIQUE INDEX idx_dia_check_uq ON dia_check(evento_id, dia, item_id);")
         }
+
+        // ═══ v39_stint_catalogo ════════════════════════════════
+        // Catálogo EDITÁVEL do checklist do stint (pedido Flávio 11/07/2026:
+        // "em garagem os itens de pré/pós-stint devem ser editáveis — incluir,
+        // excluir e reorganizar"). Semeado da lista aprovada 23-24/06
+        // (CatalogoChecklistStint.padrao). Excluir = ativo 0 (nunca DELETE,
+        // preserva histórico de marcações em stint_check). `faz`/`confere`
+        // guardam papéis em CSV (ex.: "piloto,chefe_equipe").
+        m.registerMigration("v39_stint_catalogo") { db in
+            try db.execute(sql: """
+                CREATE TABLE stint_catalogo_item (
+                    id          TEXT PRIMARY KEY,
+                    time_id     TEXT NOT NULL REFERENCES times(id) ON DELETE CASCADE,
+                    nome        TEXT NOT NULL CHECK (LENGTH(TRIM(nome)) > 0),
+                    momento     TEXT NOT NULL CHECK (momento IN ('pre','pos')),
+                    obrigatorio INTEGER NOT NULL DEFAULT 1,
+                    faz         TEXT NOT NULL DEFAULT '',
+                    confere     TEXT NOT NULL DEFAULT '',
+                    condicional INTEGER NOT NULL DEFAULT 0,
+                    ordem       INTEGER NOT NULL DEFAULT 0,
+                    ativo       INTEGER NOT NULL DEFAULT 1,
+                    created_at  INTEGER NOT NULL,
+                    updated_at  INTEGER NOT NULL,
+                    synced_at   INTEGER
+                );
+            """)
+            try db.execute(sql: "CREATE INDEX idx_stint_catalogo_time ON stint_catalogo_item(time_id, momento, ordem);")
+        }
     }
 
     // swiftlint:disable:next function_body_length
