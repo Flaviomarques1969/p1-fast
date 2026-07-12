@@ -797,7 +797,14 @@ struct GestaoChecklistView: View {
             }
             .padding(.top, 4)
             VStack(spacing: 8) {
-                ForEach(lista) { item in itemCard(item) }
+                ForEach(lista) { item in
+                    if editavel && !reordenando {
+                        Button { editando = item } label: { itemCard(item) }
+                            .buttonStyle(.plain)
+                    } else {
+                        itemCard(item)
+                    }
+                }
             }
         }
     }
@@ -818,20 +825,45 @@ struct GestaoChecklistView: View {
                     }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
-                Text(item.obrigatorio ? "OBRIG." : "DESEJ.")
-                    .font(.system(size: 8.5, weight: .bold)).tracking(0.4)
-                    .foregroundStyle(item.obrigatorio ? Color.rec : Color.ouro)
-                    .padding(.horizontal, 6).padding(.vertical, 2)
-                    .background(Capsule().fill((item.obrigatorio ? Color.rec : Color.ouro).opacity(0.12)))
-                    .overlay(Capsule().stroke((item.obrigatorio ? Color.rec : Color.ouro).opacity(0.4), lineWidth: 1))
+                if reordenando {
+                    setasReordenar(item)
+                } else {
+                    Text(item.obrigatorio ? "OBRIG." : "DESEJ.")
+                        .font(.system(size: 8.5, weight: .bold)).tracking(0.4)
+                        .foregroundStyle(item.obrigatorio ? Color.rec : Color.ouro)
+                        .padding(.horizontal, 6).padding(.vertical, 2)
+                        .background(Capsule().fill((item.obrigatorio ? Color.rec : Color.ouro).opacity(0.12)))
+                        .overlay(Capsule().stroke((item.obrigatorio ? Color.rec : Color.ouro).opacity(0.4), lineWidth: 1))
+                }
             }
-            respLinha("Faz", item.faz)
-            respLinha("Confere", item.confere)
+            if !reordenando {
+                respLinha("Faz", item.faz)
+                respLinha("Confere", item.confere)
+            }
         }
         .padding(.horizontal, 13).padding(.vertical, 11)
         .frame(maxWidth: .infinity)
         .background(RoundedRectangle(cornerRadius: Radius.md, style: .continuous).fill(Color.surfaceRaised))
         .overlay(RoundedRectangle(cornerRadius: Radius.md, style: .continuous).stroke(Color.border, lineWidth: 1))
+        .contentShape(Rectangle())
+    }
+
+    /// Setas subir/descer do modo reordenar (movem dentro do próprio grupo).
+    private func setasReordenar(_ item: ItemChecklistStint) -> some View {
+        HStack(spacing: 6) {
+            Button { mover(item: item, delta: -1) } label: {
+                Text("↑").font(.system(size: 14, weight: .semibold)).foregroundStyle(Color.text)
+                    .frame(width: 30, height: 30)
+                    .background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(Color.surfaceHover))
+            }
+            .buttonStyle(.plain)
+            Button { mover(item: item, delta: 1) } label: {
+                Text("↓").font(.system(size: 14, weight: .semibold)).foregroundStyle(Color.text)
+                    .frame(width: 30, height: 30)
+                    .background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(Color.surfaceHover))
+            }
+            .buttonStyle(.plain)
+        }
     }
 
     @ViewBuilder
@@ -850,6 +882,184 @@ struct GestaoChecklistView: View {
 
     private func nomeCurto(_ p: PapelPessoa) -> String {
         p == .chefeEquipe ? "Chefe" : p.legivel
+    }
+}
+
+// MARK: - Formulário de item do checklist (incluir/editar/excluir)
+
+/// Folha de inclusão/edição de um item do checklist do stint (Garagem).
+/// `item == nil` = incluir; senão edita (e permite excluir, com confirmação).
+private struct ItemChecklistFormView: View {
+    let momento: MomentoStint
+    let item: ItemChecklistStint?
+    let onSalvar: (String, Bool, [PapelPessoa], [PapelPessoa], Bool) -> Void
+    let onExcluir: (() -> Void)?
+
+    @Environment(\.dismiss) private var dismiss
+    @State private var nome: String
+    @State private var obrigatorio: Bool
+    @State private var condicional: Bool
+    @State private var faz: Set<PapelPessoa>
+    @State private var confere: Set<PapelPessoa>
+    @State private var confirmandoExclusao = false
+
+    /// Papéis oferecidos nos chips (visitante não recebe item — contrato 23-24/06).
+    private static let papeis: [PapelPessoa] = [.piloto, .mecanico, .engenheiro, .chefeEquipe]
+
+    init(momento: MomentoStint, item: ItemChecklistStint?,
+         onSalvar: @escaping (String, Bool, [PapelPessoa], [PapelPessoa], Bool) -> Void,
+         onExcluir: (() -> Void)?) {
+        self.momento = momento
+        self.item = item
+        self.onSalvar = onSalvar
+        self.onExcluir = onExcluir
+        _nome = State(initialValue: item?.nome ?? "")
+        _obrigatorio = State(initialValue: item?.obrigatorio ?? true)
+        _condicional = State(initialValue: item?.condicional ?? false)
+        _faz = State(initialValue: Set(item?.faz ?? [.piloto, .chefeEquipe]))
+        _confere = State(initialValue: Set(item?.confere ?? []))
+    }
+
+    private var nomeValido: Bool { !nome.trimmingCharacters(in: .whitespaces).isEmpty }
+
+    var body: some View {
+        NavigationStack {
+            ZStack {
+                Color.surface.ignoresSafeArea()
+                ScrollView {
+                    VStack(alignment: .leading, spacing: Spacing.md) {
+                        Eyebrow(text: momento == .pre ? "Pré-stint" : "Pós-stint")
+                        Text(item == nil ? "Incluir item" : "Editar item")
+                            .font(.system(size: 24, weight: .semibold)).tracking(-0.6)
+                            .foregroundStyle(Color.text)
+
+                        rotulo("O que conferir")
+                        TextField("", text: $nome, prompt: Text("Ex.: Checar fixação do banco").foregroundStyle(Color.textFaint), axis: .vertical)
+                            .font(.system(size: 14, weight: .semibold))
+                            .foregroundStyle(Color.text)
+                            .padding(.horizontal, 13).padding(.vertical, 11)
+                            .background(RoundedRectangle(cornerRadius: Radius.md, style: .continuous).fill(Color.surfaceRaised))
+                            .overlay(RoundedRectangle(cornerRadius: Radius.md, style: .continuous).stroke(Color.border, lineWidth: 1))
+
+                        rotulo("Nível")
+                        HStack(spacing: 6) {
+                            nivelBtn(true, "Obrigatório", "trava o finalizar")
+                            nivelBtn(false, "Desejável", "não trava")
+                        }
+
+                        if momento == .pre {
+                            Toggle(isOn: $condicional) {
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text("Só com carona").font(.system(size: 13.5, weight: .semibold)).foregroundStyle(Color.text)
+                                    Text("o item só aparece quando o stint tem carona")
+                                        .font(.system(size: 11)).foregroundStyle(Color.textFaint)
+                                }
+                            }
+                            .tint(Color.accent)
+                            .padding(.horizontal, 13).padding(.vertical, 10)
+                            .background(RoundedRectangle(cornerRadius: Radius.md, style: .continuous).fill(Color.surfaceRaised))
+                            .overlay(RoundedRectangle(cornerRadius: Radius.md, style: .continuous).stroke(Color.border, lineWidth: 1))
+                        }
+
+                        rotulo("Quem faz")
+                        chips($faz)
+                        rotulo("Quem confere")
+                        chips($confere)
+
+                        Button {
+                            onSalvar(nome.trimmingCharacters(in: .whitespaces), obrigatorio,
+                                     Self.papeis.filter { faz.contains($0) },
+                                     Self.papeis.filter { confere.contains($0) },
+                                     momento == .pre ? condicional : false)
+                            dismiss()
+                        } label: {
+                            Text("Salvar")
+                                .font(.system(size: 15, weight: .bold))
+                                .frame(maxWidth: .infinity).padding(.vertical, 14)
+                                .foregroundStyle(nomeValido ? Color.onAccent : Color.textFaint)
+                                .background(RoundedRectangle(cornerRadius: Radius.md, style: .continuous)
+                                    .fill(nomeValido ? Color.accent : Color.surfaceRaised))
+                        }
+                        .buttonStyle(.plain)
+                        .disabled(!nomeValido)
+                        .padding(.top, 6)
+
+                        if let onExcluir {
+                            Button { confirmandoExclusao = true } label: {
+                                Text("Excluir item")
+                                    .font(.system(size: 13.5, weight: .bold))
+                                    .frame(maxWidth: .infinity).padding(.vertical, 12)
+                                    .foregroundStyle(Color.atencao)
+                                    .background(RoundedRectangle(cornerRadius: Radius.md, style: .continuous)
+                                        .fill(Color.atencao.opacity(0.12)))
+                                    .overlay(RoundedRectangle(cornerRadius: Radius.md, style: .continuous)
+                                        .stroke(Color.atencao.opacity(0.4), lineWidth: 1))
+                            }
+                            .buttonStyle(.plain)
+                            .confirmationDialog("Excluir este item do checklist?", isPresented: $confirmandoExclusao, titleVisibility: .visible) {
+                                Button("Excluir", role: .destructive) { onExcluir(); dismiss() }
+                                Button("Cancelar", role: .cancel) {}
+                            } message: {
+                                Text("Ele some da relação, mas o histórico dos stints já feitos fica guardado.")
+                            }
+                        }
+                    }
+                    .padding(Spacing.lg)
+                }
+            }
+            .toolbar {
+                ToolbarItem(placement: .topBarLeading) {
+                    Button("Fechar") { dismiss() }.foregroundStyle(Color.textMuted)
+                }
+            }
+        }
+        .preferredColorScheme(.dark)
+    }
+
+    private func rotulo(_ t: String) -> some View {
+        Text(t.uppercased())
+            .font(.system(size: 9, weight: .bold)).tracking(1.0)
+            .foregroundStyle(Color.textFaint)
+            .padding(.top, 2)
+    }
+
+    @ViewBuilder
+    private func nivelBtn(_ valor: Bool, _ titulo: String, _ sub: String) -> some View {
+        let on = obrigatorio == valor
+        Button { obrigatorio = valor } label: {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(titulo).font(.system(size: 13, weight: .semibold))
+                    .foregroundStyle(on ? Color.onAccent : Color.text)
+                Text(sub).font(.system(size: 10))
+                    .foregroundStyle(on ? Color.onAccent.opacity(0.75) : Color.textFaint)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.horizontal, 12).padding(.vertical, 10)
+            .background(RoundedRectangle(cornerRadius: 11, style: .continuous)
+                .fill(on ? Color.accent : Color.surfaceRaised))
+            .overlay(RoundedRectangle(cornerRadius: 11, style: .continuous)
+                .stroke(on ? Color.clear : Color.border, lineWidth: 1))
+        }
+        .buttonStyle(.plain)
+    }
+
+    private func chips(_ conjunto: Binding<Set<PapelPessoa>>) -> some View {
+        HStack(spacing: 6) {
+            ForEach(Self.papeis, id: \.self) { p in
+                let on = conjunto.wrappedValue.contains(p)
+                Button {
+                    if on { conjunto.wrappedValue.remove(p) } else { conjunto.wrappedValue.insert(p) }
+                } label: {
+                    Text(p == .chefeEquipe ? "Chefe" : p.legivel)
+                        .font(.system(size: 11.5, weight: .semibold))
+                        .foregroundStyle(on ? Color.onAccent : Color.textMuted)
+                        .padding(.horizontal, 11).padding(.vertical, 7)
+                        .background(Capsule().fill(on ? Color.accent : Color.clear))
+                        .overlay(Capsule().stroke(on ? Color.clear : Color.border, lineWidth: 1))
+                }
+                .buttonStyle(.plain)
+            }
+        }
     }
 }
 

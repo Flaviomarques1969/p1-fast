@@ -319,6 +319,11 @@ private struct ReadyRoot: View {
             .task {
                 equipeStore.carregar()
                 equipeCarregada = true
+                // Checklist do stint EDITÁVEL (Flávio 11/07): semeia a lista
+                // aprovada na 1ª subida e carrega o catálogo vigente do banco,
+                // pra execução do stint/pendências já nascerem com a lista editada.
+                _ = try? CatalogoStintRepo.recarregarAtual(
+                    queue, timeId: TeamContext.currentTeamId ?? "00000000-0000-0000-0000-0000000000AA")
                 await carroRepo.bootstrap()
                 // EventoRepo seeda o TrackRow brasília — TrackRepo
                 // (Prompt #19) complementa com layout + segments + marcos

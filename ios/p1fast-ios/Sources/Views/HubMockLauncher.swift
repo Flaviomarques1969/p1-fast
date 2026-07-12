@@ -168,7 +168,10 @@ struct HubMockLauncher: View {
                         .onAppear { equipeStore.seedDemoSeVazio() }
                 } else if ProcessInfo.processInfo.arguments.contains("--p1-garagem-checklist") {
                     // Garagem aberta na sub-aba "Checklist" (gestão do checklist do stint).
+                    // Fila real injetada: a gestão é EDITÁVEL (Flávio 11/07) e precisa
+                    // do banco pra incluir/excluir/reordenar de verdade.
                     GaragemView(initialSubTab: .checklist)
+                        .environment(\.databaseQueue, queue)
                         .environmentObject(carroRepo)
                         .environmentObject(estoqueRepo)
                         .environmentObject(pilotoRepo)
