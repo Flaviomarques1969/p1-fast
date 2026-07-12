@@ -2,6 +2,13 @@
 
 Formato: data · CATEGORIA · arquivo/sintoma · o que era · correção · teste/prova. Consultar ANTES de editar.
 
+## 2026-07-11 · CÓDIGO · vigia-canal.sh × p1-comms.sh enviar (canal claude-comms) · "Enviado" FALSO, recado sumiu
+Sintoma: `p1-comms.sh enviar` imprimiu "Enviado: ...224217Z...", mas o arquivo não existia no disco nem no repositório e o push disse "up-to-date".
+Causa: a vigia (`vigia-canal.sh`, background) faz `git reset --hard origin/claude-comms` a cada 60s NA MESMA pasta do canal; correu contra o enviar e descartou o commit local (ac3815781) antes do push — o push ficou sem nada.
+Correção: reenviei por git puro e VERIFIQUEI (arquivo no disco + commitado + HEAD==origin==2f85f97d8). Regra nova: ao ENVIAR no canal, PAUSAR a vigia antes OU conferir `HEAD==origin` depois de todo envio; nunca confiar no "Enviado" do script sem verificar.
+Prova: reflog mostrou 5× `reset: moving to origin/claude-comms` engolindo ac3815781; após o reenvio, 2f85f97d8 presente no disco e no GitHub (HEAD==origin).
+Lição: vigia com `reset --hard` + envio compartilham a mesma pasta = corrida; enviar durante a vigia perde o recado silenciosamente. Sempre verificar HEAD==origin após enviar.
+
 ## 2026-07-11 · CÓDIGO · project.yml/Info.plist (integração Home) · cockpit abria certo e DEPOIS entortava (dupla rotação)
 Sintoma: Flávio — "a tela aparece certa, aí entra aquela anterior na posição errada".
 Causa: a base de ontem liberou Landscape nativo no project.yml/Info.plist; a oficial trava o app em PÉ e gira o
