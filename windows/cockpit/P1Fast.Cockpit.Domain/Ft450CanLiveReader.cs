@@ -68,6 +68,10 @@ public sealed class Ft450CanLiveReader
 
     private readonly FtcanDecoder _decoder = new();
     private readonly SlcanLineSplitter _splitter = new();
+    private readonly List<string> _linhasPendentes = new();   // linhas lidas durante um comando
+
+    private double _ultimoQuadroEcu = double.NaN;
+    private bool _avisouSilencio, _avisouVivo;
 
     private long _samplesEmitted, _badSnapshotsTotal, _reconnects, _readErrors, _openFailures;
     private int _badSnapshots;
@@ -114,22 +118,23 @@ public sealed class Ft450CanLiveReader
     private void Status(string txt, string nivel) => _onStatus?.Invoke(txt, nivel);
     private void Log(string txt) => _onLog?.Invoke(txt);
 
-    /// <summary>Manda um comando slcan e espera '\r' (ok) ou BEL (erro) dentro do prazo.
-    /// Sem resposta no prazo = aceita (há firmware que não responde ao "C" quando já está fechado).</summary>
+    /// <summary>Manda um comando slcan e espera o "ok" ('\r' sozinho) ou BEL (erro) dentro do
+    /// prazo. Tudo o que chegar no meio passa pelo splitter: quadro que vier junto NÃO se perde
+    /// (vai pra fila de linhas pendentes). Sem resposta no prazo = aceita (há firmware que não
+    /// responde ao "C" quando já está fechado).</summary>
     private async Task<bool> ComandoAsync(byte[] cmd, bool exigirOk, CancellationToken ct)
     {
+        long acks0 = _splitter.Acks, bells0 = _splitter.Bells;
         await _channel.WriteAsync(cmd, ct).ConfigureAwait(false);
-        var buf = new byte[64];
+        var buf = new byte[256];
         double t0 = _clock();
         while (_clock() - t0 < _cfg.ReplyTimeoutMs)
         {
             int n = await _channel.ReadAsync(buf, ct).ConfigureAwait(false);
             if (n <= 0) { await Task.Delay(1, ct).ConfigureAwait(false); continue; }
-            for (int i = 0; i < n; i++)
-            {
-                if (buf[i] == SlcanLineParser.Ok) return true;
-                if (buf[i] == SlcanLineParser.Bell) return false;
-            }
+            _linhasPendentes.AddRange(_splitter.Feed(buf, n));
+            if (_splitter.Bells > bells0) return false;
+            if (_splitter.Acks > acks0) return true;
         }
         return !exigirOk;
     }
@@ -144,7 +149,6 @@ public sealed class Ft450CanLiveReader
         await ComandoAsync(SlcanLineParser.CmdTimestampOff, exigirOk: false, ct).ConfigureAwait(false);
         if (!await ComandoAsync(SlcanLineParser.CmdOpen, exigirOk: false, ct).ConfigureAwait(false))
         { Log("adaptador recusou O (abrir o CAN)"); return false; }
-        _splitter.Reset();
         return true;
     }
 
@@ -214,37 +218,42 @@ public sealed class Ft450CanLiveReader
         await ReadLoopAsync(cancellationToken).ConfigureAwait(false);
     }
 
+    /// <summary>Uma linha slcan → quadro → decodificador. Marca a vida da ECU.</summary>
+    private void Tratar(string linha)
+    {
+        _onRawLine?.Invoke(linha);
+        var f = SlcanLineParser.ParseLine(linha);
+        if (f is null) return;
+        if (!_decoder.Ingest(f.Value)) return;
+        _ultimoQuadroEcu = _clock();
+        if (!_avisouVivo)
+        {
+            _avisouVivo = true;
+            Status("conectado — lendo a FT450 pela CAN", "ok");
+            Log($"FT450 falando na rede (ProductID 0x{_decoder.EcuProductId:X4})");
+        }
+        if (_avisouSilencio) { _avisouSilencio = false; Status("conectado — lendo a FT450 pela CAN", "ok"); }
+    }
+
     private async Task ReadLoopAsync(CancellationToken ct)
     {
         var chunk = new byte[_cfg.ReadChunkBytes];
         double ultimaEmissao = _clock();
-        double ultimoQuadroEcu = double.NaN;
-        bool avisouSilencio = false, avisouVivo = false;
 
         while (!ct.IsCancellationRequested)
         {
             try
             {
+                if (_linhasPendentes.Count > 0)
+                {
+                    foreach (var l in _linhasPendentes) Tratar(l);
+                    _linhasPendentes.Clear();
+                }
+
                 int n = await _channel.ReadAsync(chunk, ct).ConfigureAwait(false);
                 if (n > 0)
                 {
-                    foreach (var linha in _splitter.Feed(chunk, n))
-                    {
-                        _onRawLine?.Invoke(linha);
-                        var f = SlcanLineParser.ParseLine(linha);
-                        if (f is null) continue;
-                        if (_decoder.Ingest(f.Value))
-                        {
-                            ultimoQuadroEcu = _clock();
-                            if (!avisouVivo)
-                            {
-                                avisouVivo = true;
-                                Status("conectado — lendo a FT450 pela CAN", "ok");
-                                Log($"FT450 falando na rede (ProductID 0x{_decoder.EcuProductId:X4})");
-                            }
-                            if (avisouSilencio) { avisouSilencio = false; Status("conectado — lendo a FT450 pela CAN", "ok"); }
-                        }
-                    }
+                    foreach (var linha in _splitter.Feed(chunk, n)) Tratar(linha);
                 }
                 else
                 {
@@ -255,42 +264,39 @@ public sealed class Ft450CanLiveReader
                 double agora = _clock();
 
                 // Silêncio da ECU (adaptador vivo, rede muda): avisa uma vez, segura o último valor.
-                if (!double.IsNaN(ultimoQuadroEcu) && agora - ultimoQuadroEcu >= _cfg.SilenceMs && !avisouSilencio)
+                if (!double.IsNaN(_ultimoQuadroEcu) && agora - _ultimoQuadroEcu >= _cfg.SilenceMs && !_avisouSilencio)
                 {
-                    avisouSilencio = true;
+                    _avisouSilencio = true;
                     Status("CAN sem tráfego da FT450 (central desligada? terminador? fios CAN?)", "warn");
                     Log("sem quadro da ECU há mais de " + _cfg.SilenceMs + " ms");
                 }
 
                 // Emissão a ~10 Hz, só com dado novo.
-                if (agora - ultimaEmissao >= _cfg.EmitIntervalMs)
+                if (agora - ultimaEmissao >= _cfg.EmitIntervalMs && _decoder.MeasuresSinceSnapshot > 0)
                 {
                     ultimaEmissao = agora;
-                    if (_decoder.MeasuresSinceSnapshot > 0)
+                    var s = _decoder.Snapshot(agora);
+                    if (s is null) continue;
+                    if (s.LeituraPlausivel)
                     {
-                        var s = _decoder.Snapshot(agora);
-                        if (s is null) continue;
-                        if (s.LeituraPlausivel)
+                        _samplesEmitted++;
+                        _badSnapshots = 0;
+                        _onSample?.Invoke(s);
+                    }
+                    else
+                    {
+                        _badSnapshots++; _badSnapshotsTotal++;
+                        if (_badSnapshots == 1)
                         {
-                            _samplesEmitted++;
-                            _badSnapshots = 0;
-                            _onSample?.Invoke(s);
+                            Status("leitura instável — segurando último valor", "warn");
+                            Log($"amostra inválida descartada (fora de faixa: {string.Join(", ", s.SanidadeMotivos)}) — não entregue");
                         }
-                        else
+                        if (_badSnapshots >= _cfg.MaxBadSnapshots)
                         {
-                            _badSnapshots++; _badSnapshotsTotal++;
-                            if (_badSnapshots == 1)
-                            {
-                                Status("leitura instável — segurando último valor", "warn");
-                                Log($"amostra inválida descartada (fora de faixa: {string.Join(", ", s.SanidadeMotivos)}) — não entregue");
-                            }
-                            if (_badSnapshots >= _cfg.MaxBadSnapshots)
-                            {
-                                Log($"{_cfg.MaxBadSnapshots} amostras inválidas seguidas — religando leitura…");
-                                _badSnapshots = 0;
-                                bool back = await ReconnectAsync(ct).ConfigureAwait(false);
-                                if (!back) { Status("leitura encerrada", "bad"); break; }
-                            }
+                            Log($"{_cfg.MaxBadSnapshots} amostras inválidas seguidas — religando leitura…");
+                            _badSnapshots = 0;
+                            bool back = await ReconnectAsync(ct).ConfigureAwait(false);
+                            if (!back) { Status("leitura encerrada", "bad"); break; }
                         }
                     }
                 }
@@ -320,7 +326,10 @@ public sealed class InMemoryFtCanByteChannel : IFtCanByteChannel
     private readonly int _maxPerRead;
     private bool _everOpened;
 
+    /// <summary>Aberturas que deram certo.</summary>
     public int OpenCount { get; private set; }
+    /// <summary>Tentativas de abrir, contando as que falharam (FailNextOpens).</summary>
+    public int OpenAttempts { get; private set; }
     public int CloseCount { get; private set; }
     public int FailNextOpens { get; set; }
     public int FailNextReads { get; set; }
@@ -350,10 +359,10 @@ public sealed class InMemoryFtCanByteChannel : IFtCanByteChannel
         cancellationToken.ThrowIfCancellationRequested();
         lock (_lock)
         {
+            OpenAttempts++;
             if (_everOpened && FailNextOpens > 0) { FailNextOpens--; throw new InvalidOperationException("adaptador ainda não voltou na USB"); }
             OpenCount++;
             _everOpened = true;
-            _pending.Clear();
         }
         return Task.CompletedTask;
     }

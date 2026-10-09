@@ -87,10 +87,15 @@ public static class SlcanLineParser
 public sealed class SlcanLineSplitter
 {
     private readonly StringBuilder _cur = new();
+    private bool _descartandoAteFim;
     private const int MaxLine = 40; // T(1)+id(8)+dlc(1)+dados(16)+carimbo(4) = 30; folga
 
+    /// <summary>BEL recebidos (o adaptador recusou um comando).</summary>
     public long Bells { get; private set; }
+    /// <summary>Linhas longas demais jogadas fora (lixo na serial).</summary>
     public long Discarded { get; private set; }
+    /// <summary>'\r' sozinhos (sem texto antes) = "ok" do adaptador a um comando.</summary>
+    public long Acks { get; private set; }
 
     public IReadOnlyList<string> Feed(byte[] buf, int n)
     {
@@ -98,18 +103,21 @@ public sealed class SlcanLineSplitter
         for (int i = 0; i < n; i++)
         {
             byte b = buf[i];
-            if (b == SlcanLineParser.Bell) { Bells++; _cur.Clear(); continue; }
+            if (b == SlcanLineParser.Bell) { Bells++; _cur.Clear(); _descartandoAteFim = false; continue; }
             if (b == SlcanLineParser.Ok || b == (byte)'\n')
             {
+                if (_descartandoAteFim) { _descartandoAteFim = false; _cur.Clear(); continue; }
                 if (_cur.Length > 0) { linhas.Add(_cur.ToString()); _cur.Clear(); }
+                else Acks++;
                 continue;
             }
-            if (b < 0x20 || b > 0x7E) continue; // byte fora do texto: ignora
+            if (_descartandoAteFim) continue;         // resto da linha-lixo até o próximo fim
+            if (b < 0x20 || b > 0x7E) continue;       // byte fora do texto: ignora
             _cur.Append((char)b);
-            if (_cur.Length > MaxLine) { Discarded++; _cur.Clear(); }
+            if (_cur.Length > MaxLine) { Discarded++; _cur.Clear(); _descartandoAteFim = true; }
         }
         return linhas;
     }
 
-    public void Reset() => _cur.Clear();
+    public void Reset() { _cur.Clear(); _descartandoAteFim = false; }
 }

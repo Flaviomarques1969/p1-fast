@@ -11,7 +11,12 @@
     <ProjectReference Include="..\P1Fast.Cockpit.Domain\P1Fast.Cockpit.Domain.csproj" />
   </ItemGroup>
   <ItemGroup>
-    <!-- Linka o MESMO fonte WinUSB do .exe (sem puxar a dependência WinUI). -->
+    <!-- FT450: a tomada serial do adaptador USB-CAN (mesmo fonte do .exe). -->
+    <PackageReference Include="System.IO.Ports" Version="8.0.0" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- Linka os MESMOS fontes de tomada do .exe (sem puxar a dependência WinUI). -->
     <Compile Include="..\P1Fast.Cockpit.UI\WinUsbT3000Channel.cs" Link="WinUsbT3000Channel.cs" />
+    <Compile Include="..\P1Fast.Cockpit.UI\LiveUsbChannel.cs" Link="LiveUsbChannel.cs" />
   </ItemGroup>
 </Project>

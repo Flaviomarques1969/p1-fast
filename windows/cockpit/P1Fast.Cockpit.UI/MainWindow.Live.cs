@@ -64,7 +64,7 @@ public sealed partial class MainWindow
     // supervisor do motor — L3 —, não mais aqui no boot.)
     private void StartLive()
     {
-        StatusText.Text = "ao vivo: procurando T4000…";
+        StatusText.Text = _options.CentralFt450 ? "ao vivo: procurando o adaptador USB-CAN da FT450…" : "ao vivo: procurando T4000…";
 
         // Fechamento limpo assinado JÁ na thread da UI (M6): se a janela fechar antes do
         // IniciarLive assíncrono rodar, StopLive ainda encerra a sessão e cancela os laços —
@@ -204,12 +204,50 @@ public sealed partial class MainWindow
         // Como o --live sobe no boot ANTES de a injecao ser plugada/energizada, um
         // disparo unico nunca pegava o motor (gravacoes 26/06: 0 motor, GPS cheio).
         // Aqui o supervisor espera o aparelho aparecer e RE-TENTA pra sempre.
+        // FT450 (FuelTech, desde 10/2026 no Celta): a central NÃO responde a pedidos — ela
+        // TRANSMITE sozinha na rede CAN (FTCAN 2.0, 1 Mbps). O notebook escuta por um
+        // adaptador USB-CAN (slcan), que aparece como porta COM. --port manda; sem ele, a
+        // última COM presente. Mesmo supervisor que retenta pra sempre; mesma amostra
+        // (T3000Sample) pro gravador, nuvem e painel — só a "tomada" e o tradutor mudam
+        // (Ft450CanLiveReader + FtcanDecoder). Spec: docs/hardware/FT450_FTCAN_SPEC.md.
+        bool ft450 = _options.CentralFt450;
+
         _liveReaderTask = Task.Factory.StartNew(async () =>
         {
             var ct = _liveCts.Token;
             bool avisouEsperando = false;
             while (!ct.IsCancellationRequested)
             {
+                if (ft450)
+                {
+                    var comFt = ResolveLivePort(_options.Port);
+                    if (comFt is null)
+                    {
+                        if (!avisouEsperando)
+                        {
+                            avisouEsperando = true;
+                            DispatcherQueue.TryEnqueue(() => StatusText.Text = $"ao vivo: GPS ok; esperando o adaptador USB-CAN da FT450 plugar… · {_liveCanalRotulo}");
+                        }
+                        try { await Task.Delay(1500, ct).ConfigureAwait(false); } catch { break; }
+                        continue;
+                    }
+                    avisouEsperando = false;
+                    DispatcherQueue.TryEnqueue(() => StatusText.Text = $"ao vivo: FT450 (CAN pela {comFt}) + GPS RaceBox…");
+
+                    var leitorFt = new Ft450CanLiveReader(
+                        new LiveUsbChannel(comFt, readTimeoutMs: 50),
+                        onSample: OnLiveMotor,
+                        onStatus: (txt, nivel) => DispatcherQueue.TryEnqueue(() => StatusText.Text = $"ao vivo [{nivel}]: {txt}"),
+                        onLog: _ => { });
+                    try { await leitorFt.RunAsync(ct).ConfigureAwait(false); }
+                    catch (OperationCanceledException) { break; }
+                    catch { /* caiu na abertura do adaptador — respira e tenta de novo */ }
+
+                    if (ct.IsCancellationRequested) break;
+                    try { await Task.Delay(1500, ct).ConfigureAwait(false); } catch { break; }
+                    continue;
+                }
+
                 var canal = CriarCanalMotor(out var fonte);
                 if (canal is null)
                 {
