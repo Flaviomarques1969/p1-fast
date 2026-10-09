@@ -7,7 +7,10 @@
 //     100 Hz nos pacotes simplificados. Não há handshake com a central.
 //   • entre a central e o notebook há um adaptador USB-CAN que fala "slcan" pela porta
 //     serial (CANable e clones). A saudação é com o ADAPTADOR: "C" (fecha), "S8" (1 Mbps),
-//     "Z0" (sem carimbo), "O" (abre). Resposta '\r' = ok, BEL = erro.
+//     "Z0" (sem carimbo), "O" (abre). Resposta '\r' = ok, BEL = erro — e SILÊNCIO também é ok:
+//     o firmware oficial do CANable (1.0 e 2.0) não responde a comando nenhum ("does not
+//     provide any ACK/NACK feedback for serial commands", README normaldotcom/canable-fw e
+//     canable2-fw — auditoria de contraponto 09/10/2026). Só o BEL recusa.
 //   • cada linha recebida vira um quadro (SlcanLineParser) e entra no FtcanDecoder; a
 //     cada EmitIntervalMs (~10 Hz, o ritmo que o cockpit já conhece) sai uma amostra
 //     T3000Sample — se chegou dado novo e se passou na sanidade física.
@@ -38,7 +41,7 @@ public sealed record Ft450CanLiveReaderConfig(
     int SilenceMs           = 2000,  // sem quadro da ECU por este tempo → avisa "CAN sem tráfego"
     int ReconnectIntervalMs = 2000,
     int MaxBadSnapshots     = 8,     // 8 amostras fora de faixa seguidas → religa
-    int ReplyTimeoutMs      = 500,   // espera pela resposta do adaptador a cada comando
+    int ReplyTimeoutMs      = 120,   // espera pela resposta a cada comando; o CANable NÃO responde (silêncio = ok), outros Lawicel respondem em ms
     bool SendInitCommands   = true)  // false = adaptador já configurado (ex.: Waveshare em modo transparente)
 {
     public static Ft450CanLiveReaderConfig Default { get; } = new();
@@ -143,12 +146,14 @@ public sealed class Ft450CanLiveReader
     private async Task<bool> InicializarAdaptadorAsync(CancellationToken ct)
     {
         if (!_cfg.SendInitCommands) return true;
+        long acks0 = _splitter.Acks;
         await ComandoAsync(SlcanLineParser.CmdClose, exigirOk: false, ct).ConfigureAwait(false);
         if (!await ComandoAsync(SlcanLineParser.CmdBitrate1Mbps, exigirOk: false, ct).ConfigureAwait(false))
         { Log("adaptador recusou S8 (1 Mbps)"); return false; }
         await ComandoAsync(SlcanLineParser.CmdTimestampOff, exigirOk: false, ct).ConfigureAwait(false);
         if (!await ComandoAsync(SlcanLineParser.CmdOpen, exigirOk: false, ct).ConfigureAwait(false))
         { Log("adaptador recusou O (abrir o CAN)"); return false; }
+        if (_splitter.Acks == acks0) Log("adaptador não respondeu aos comandos — normal no CANable (firmware slcan sem ACK); só BEL recusa");
         return true;
     }
 
@@ -335,6 +340,8 @@ public sealed class InMemoryFtCanByteChannel : IFtCanByteChannel
     public int FailNextReads { get; set; }
     /// <summary>Se true, responde BEL (erro) ao "O" (abrir) — simula adaptador que recusa.</summary>
     public bool RecusarAbrir { get; set; }
+    /// <summary>Se true, NÃO responde nada aos comandos — como o firmware oficial do CANable.</summary>
+    public bool Mudo { get; set; }
     /// <summary>Comandos recebidos, na ordem (ex.: "C", "S8", "Z0", "O").</summary>
     public IReadOnlyList<string> Escritos { get { lock (_lock) return _escritos.ToArray(); } }
 
@@ -375,7 +382,7 @@ public sealed class InMemoryFtCanByteChannel : IFtCanByteChannel
         {
             _escritos.Add(cmd);
             if (cmd == "O" && RecusarAbrir) _pending.Enqueue(SlcanLineParser.Bell);
-            else _pending.Enqueue(SlcanLineParser.Ok);
+            else if (!Mudo) _pending.Enqueue(SlcanLineParser.Ok);
         }
         return Task.CompletedTask;
     }

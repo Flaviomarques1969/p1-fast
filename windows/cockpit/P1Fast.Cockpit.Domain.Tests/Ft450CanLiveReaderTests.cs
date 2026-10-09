@@ -76,6 +76,24 @@ public class Ft450CanLiveReaderTests
     }
 
     [Fact]
+    public async Task Adaptador_mudo_como_o_CANable_abre_e_entrega_sem_esperar_ack()
+    {
+        // O firmware oficial do CANable (1.0 e 2.0) não responde a comando nenhum ("does not provide
+        // any ACK/NACK feedback"): silêncio tem de valer como "ok" — só o BEL recusa.
+        var canal = new InMemoryFtCanByteChannel { Mudo = true };
+        EnfileirarCiclo(canal, rpm: 4100);
+        var (amostras, reader, logs) = await Rodar(canal, alvoAmostras: 1);
+
+        Assert.Equal(new[] { "C", "S8", "Z0", "O" }, canal.Escritos.Take(4).ToArray());
+        Assert.Single(amostras);
+        Assert.Equal(4100, amostras[0].Rpm);
+        var st = reader.GetStats();
+        Assert.Equal(0, st.OpenFailures);
+        Assert.Equal(0, st.AdapterErrors);
+        Assert.Contains(logs, l => l.Contains("não respondeu"));
+    }
+
+    [Fact]
     public async Task Adaptador_que_recusa_abrir_nao_entra_no_laco()
     {
         var canal = new InMemoryFtCanByteChannel { RecusarAbrir = true };

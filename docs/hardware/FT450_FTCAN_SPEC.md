@@ -1,6 +1,7 @@
 # FT450_FTCAN_SPEC — Como o cockpit lê a FuelTech FT450 (rede CAN, FTCAN 2.0)
 
 > **STATUS: ESPECIFICAÇÃO OFICIAL ESTUDADA E CODIFICADA (09/10/2026) — prova física no carro PENDENTE**
+> Auditoria de contraponto (09/10/2026, auditor independente): 3 correções entraram aqui — terra da CAN obrigatório, regra do terminador por medição, adaptador CANable não responde a comando. Detalhe: `P1 Fast/.claude-exec/ANEXO-auditoria-contraponto-ft450-20261009.html`.
 >
 > Fontes oficiais (FuelTech, baixadas do site em 09/10/2026):
 > - **Manual FT450 / FT550 / FT550 LITE / FT600 (PT)** — `FT450_FT550_FT600_pt.pdf` (32 MB, fora do repositório; seções 4.1 e 15.17 citadas abaixo).
@@ -29,8 +30,9 @@ A decisão de 21/06/2026 ("injeção lê-se pela USB, nunca pela CAN") era da **
 | **15** | Amarelo/Azul | **CAN A (−)** | CAN L (−) do adaptador USB-CAN |
 | **16** | Branco/Vermelho | **CAN A (+)** | CAN H (+) do adaptador USB-CAN |
 
-- **Terminador de 120 Ω é obrigatório** (manual, aviso "ATENÇÃO: o uso do terminador é obrigatório para o funcionamento correto da rede"). A maioria dos adaptadores USB-CAN tem o terminador por jumper/chave; se a FT450 for a única outra ponta, o terminador fica ligado no adaptador.
-- Fios CAN trançados, curtos, longe dos cabos de ignição. Negativo do adaptador vem da USB do notebook; não precisa de terra extra.
+- **Terminador de 120 Ω é obrigatório** (manual, aviso "ATENÇÃO: o uso do terminador é obrigatório para o funcionamento correto da rede") — **mas só UM em cada ponta da rede, nunca três.** Antes de ligar o adaptador, inventariar o que já está na CAN A do Celta (WB-O2 Nano? EGT? terminador FuelTech no chicote?) e **medir com o multímetro entre CAN H e CAN L, tudo desligado**: ~120 Ω = a rede já tem um terminador numa ponta (o adaptador entra na outra ponta com a chave de terminação LIGADA); ~60 Ω = a rede já tem os dois (chave do adaptador DESLIGADA, senão vira o 3º terminador e derruba a rede inteira, inclusive a sonda); circuito aberto = nenhum (ligar a chave do adaptador). O canable.io diz o mesmo: "if your bus is already terminated make sure to disable onboard termination".
+- **Terra (GND) da CAN é obrigatório**: ligar o pino GND do adaptador ao negativo da FT450 (ou ao GND do conector CAN do chicote FuelTech — o desenho do protocolo, p. 31, traz GND / CAN HI / CAN LO). O fabricante do adaptador é explícito: "You must connect ground for the CAN bus to function properly" (canable.io, Getting Started). Sem isso, o notebook na bateria fica com terra flutuante e a leitura falha ou pisca — sintoma igual ao de fio invertido. Vale também para os adaptadores isolados (o lado CAN do isolador precisa da referência do carro). *(A versão anterior desta linha dizia "não precisa de terra extra" — estava errada; corrigida na auditoria de 09/10/2026.)*
+- Fios CAN trançados, curtos, longe dos cabos de ignição.
 - Invertido (+/−) = nenhum quadro chega. O veredito da sonda (seção 9) já lista essa causa.
 
 ## 3. Configuração no FTManager (manual, seção 15.17 "Comunicação CAN")
@@ -42,6 +44,10 @@ Menu **Sensores e Calibração → Comunicação CAN → Porta CAN A**:
 | Versão da rede | **FTCAN 2.0** | É o protocolo que o decodificador fala (FTCAN 1.0 não entra) |
 | **Pacote fixo de dados** | **ligado** | Os pacotes simplificados 0x600..0x608 a 100 Hz — TPS, MAP, temperaturas, pressões, marcha, sonda, RPM, rodas. "Esta opção é utilizada por equipamentos de outras marcas na mesma rede CAN" (texto do manual). |
 | **Enviar dados de tempo real** | **ligado** | O que o pacote fixo não traz: tensão da bateria, avanço, duty dos bicos, flags de alerta, pedal, corte. Sem isso, esses campos ficam "sem dado" (nunca alarme falso). |
+
+Duas ressalvas da auditoria de 09/10/2026 (fonte: changelog do protocolo, release 038 de 19/03/2026, e nota "*A taxa de transmissão pode variar quando a ECU está operando em RPM elevado*"):
+- **Versão de firmware da FT450 importa para o "tempo real"**: a FuelTech **deslocou os DataIDs da faixa 0x0250–0x02AA** em 19/03/2026 (release 038). O decodificador usa 0x0280 (mapa), 0x0284/0x0285 (pedal), 0x028D (temp. do combustível) e 0x0290 (velocidade) — nessa faixa. Central com firmware anterior transmite outra grandeza nesses IDs. **Antes da bancada: ler a versão da FT450 (manual 23.14) e atualizar pelo FTManager 5.71**; na bancada, conferir pedal/velocidade/mapa contra a tela do FTManager. O pacote fixo 0x600–0x608 (RPM, TPS, MAP, temperaturas, pressões, marcha, sonda, rodas, freio) não está na faixa deslocada.
+- **"Enviar dados de tempo real" pode saturar a rede e a porta serial** (estimativa pela tabela do protocolo: ~78 medidas a 100 Hz + 2 a 1 kHz + ~149 a 10 Hz ≈ 5.600 quadros/s, acima do que 1 Mbps carrega; a ECU regula a taxa). **Bancada em duas etapas**: (1) só "Pacote fixo" ligado — a sonda deve mostrar ~900 quadros/s da ECU; (2) ligar "tempo real" e comparar; se a contagem cair ou o adaptador perder quadro, manter "tempo real" desligado (bateria/avanço/flags/pedal ficam "sem dado", como já previsto).
 
 Confirmar os três ajustes na bancada é parte da prova física (seção 10).
 
@@ -135,10 +141,12 @@ O leitor (`Ft450CanLiveReader`) fala com o **adaptador**, não com a central. Sa
 
 | Comando | Significado | Resposta esperada |
 |---|---|---|
-| `C\r` | fecha o CAN (se estava aberto) | `\r` ok (aceita sem resposta: há firmware que não responde ao `C` já fechado) |
-| `S8\r` | **1 Mbps** | `\r` ok · `BEL` (0x07) = recusou → leitura não entra |
-| `Z0\r` | sem carimbo de tempo do adaptador | `\r` ok |
-| `O\r` | abre o CAN (começa a receber) | `\r` ok · `BEL` = recusou |
+| `C\r` | fecha o CAN (se estava aberto) | `\r` ok · **nada** (ver abaixo) |
+| `S8\r` | **1 Mbps** | `\r` ok · **nada** · `BEL` (0x07) = recusou → leitura não entra |
+| `Z0\r` | sem carimbo de tempo do adaptador | `\r` ok · **nada** (o CANable ignora o comando) |
+| `O\r` | abre o CAN (começa a receber) | `\r` ok · **nada** · `BEL` = recusou |
+
+**O CANable não responde a comando nenhum.** O firmware slcan oficial (normaldotcom/canable-fw para o 1.0 e canable2-fw para o 2.0, que os clones MKS usam) diz: *"This firmware currently does not provide any ACK/NACK feedback for serial commands."* Por isso o leitor trata **silêncio como "ok"** (espera `ReplyTimeoutMs` = 120 ms por comando e segue), só o `BEL` recusa, e registra no log "adaptador não respondeu aos comandos — normal no CANable". Comandos que o CANable aceita: `O`, `C`, `S0`–`S8` (`S9` = 83,3 k no 2.0), `M0`/`M1` (modo normal / só-escuta), `A0`/`A1`, `V` (única resposta: a versão do firmware, como texto), `E` (registro de erro, só no 2.0), `t`/`T`/`r`/`R`. Adaptadores Lawicel clássicos (USBtin, CANUSB) respondem `\r`/`BEL` — o leitor aceita os dois comportamentos. Prova: `Adaptador_mudo_como_o_CANable_abre_e_entrega_sem_esperar_ack`.
 
 Cada quadro chega como uma linha de texto: `T` + ID (8 hex) + DLC (1 hex) + dados (2 hex por byte) + `\r` (ex.: `T14080602803801450…`). `t` = quadro de 11 bits (ignorado: FTCAN é só 29 bits). `SlcanLineParser` faz a leitura; `SlcanLineSplitter` separa linhas, acks (`\r` sozinho) e erros (`BEL`).
 
