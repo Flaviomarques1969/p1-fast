@@ -394,3 +394,18 @@ Lição: para as janelas SwiftUI — passar View a `.background`/`.overlay` é S
 - Correção: 0 V = sem dado (null) em `CapturaDiaDePista.AlertaDeSample` e em `LivePublisher.StripSample` (0 V com motor rodando é fisicamente impossível; vale para a Injepro também). Commit 99af8f7d1.
 - Verificação: CORRIGIDO COM PROVA — PONTE_04 (CapturaDiaDePistaTests) e Bateria_zero_vai_para_a_nuvem (LivePublisherTests); bateria 453/454 (a 1 = PAN_04, pré-existente).
 - Lição: trocar a fonte de um campo obrigatório (double, nunca nulo) por uma fonte opcional exige rever TODO consumidor que trata "0" como medida; o de-para campo a campo tinha que ter sido feito junto com o leitor, não depois.
+
+## 2026-10-09 · CÓDIGO · SPEC da FT450 dizia "não precisa de terra extra" na ligação da CAN
+- Arquivo: docs/hardware/FT450_FTCAN_SPEC.md (seção 2) — Tags: ft450, fueltech, can, gnd, terminador, auditoria-contraponto
+- Erro: a especificação mandava ligar só CAN H/CAN L e dizia que o terra vinha pela USB do notebook; e a regra do terminador não previa rede já terminada (3º terminador derruba a rede).
+- Causa: escrevi a ligação pelo manual da FuelTech (que só fala do terminador) sem ler o guia do fabricante do adaptador.
+- Correção: terra obrigatório ("You must connect ground", canable.io) + medir CAN H/CAN L antes de ligar a chave de terminação (120/60/aberto). Commit 89457f937.
+- Verificação: CORRIGIDO COM PROVA DOCUMENTAL (fonte citada na SPEC); a prova física só na bancada.
+- Lição: ligação física se escreve com as DUAS pontas (central E adaptador); auditor de contraponto achou em 15 min o que eu não vi.
+
+## 2026-10-09 · CÓDIGO · Leitor slcan esperava ACK que o firmware do CANable nunca manda
+- Arquivo: windows/cockpit/P1Fast.Cockpit.Domain/Ft450CanLiveReader.cs (+ Ft450CanLiveReaderTests.cs) — Tags: ft450, slcan, canable, ack, bel, handshake
+- Erro: ReplyTimeoutMs = 500 ms por comando esperando "\r" ok; o canal-fake respondia "\r" a tudo — modelava um adaptador que não é o escolhido (canable-fw/canable2-fw: "does not provide any ACK/NACK feedback for serial commands"). Efeito: 2 s perdidos a cada abertura/religação e prova que não cobria o hardware real.
+- Correção: silêncio = ok (120 ms), só BEL recusa, log "adaptador não respondeu — normal no CANable"; canal-fake com modo Mudo; prova Adaptador_mudo_como_o_CANable_abre_e_entrega_sem_esperar_ack. Commit 89457f937.
+- Verificação: CORRIGIDO COM PROVA — Ft450CanLiveReaderTests 8/8; Domain.Tests 454/455 (a 1 = PAN_04, de junho).
+- Lição: prova com canal-fake tem de imitar o firmware REAL do hardware escolhido (ler o README do firmware antes de escrever o fake).

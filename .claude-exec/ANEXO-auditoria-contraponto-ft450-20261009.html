@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FT450 — anexo da auditoria de contraponto</title>
+<style>
+  :root{--bg:#07090d;--card:#11151d;--line:#1f2733;--txt:#e8edf5;--mut:#8b98ad;--mut2:#5f6c80;--ok:#3ddc97;--bad:#ff5c5c;--warn:#f5b544}
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{background:var(--bg);color:var(--txt);font-family:'Inter',-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;font-size:15px;line-height:1.6}
+  .wrap{width:100%;max-width:1500px;margin:0 auto;padding:44px 44px 80px}
+  .kicker{font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:var(--mut2);font-weight:700}
+  h1{font-size:30px;font-weight:750;letter-spacing:-.02em;margin:10px 0 22px}
+  h2{font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:var(--mut2);font-weight:800;margin:40px 0 14px;display:flex;align-items:center;gap:12px}
+  h2::after{content:"";flex:1;height:1px;background:var(--line)}
+  table{width:100%;border-collapse:collapse;font-size:14px}
+  th,td{text-align:left;vertical-align:top;padding:10px 12px;border-bottom:1px solid var(--line)}
+  th{color:var(--mut2);font-size:11px;letter-spacing:.12em;text-transform:uppercase}
+  td.g{white-space:nowrap;font-weight:650}
+  .alta{color:var(--bad)} .media{color:var(--warn)} .baixa{color:var(--mut)} .ok{color:var(--ok)}
+  .mut{color:var(--mut)} code{font-family:'SF Mono',Menlo,monospace;font-size:13px;color:#c9d4e5}
+  ul{padding-left:20px;color:var(--mut)} li{margin:6px 0}
+  .pe{margin-top:40px;padding-top:18px;border-top:1px solid var(--line);color:var(--mut2);font-size:13px;line-height:1.7}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="kicker">P1 FAST · FT450 — anexo da auditoria de contraponto · 9 de outubro de 2026</div>
+  <h1>Os 11 achados, as alternativas e o que não foi possível verificar</h1>
+  <p class="mut">Auditor independente (agente só-leitura) recebeu as decisões D1–D5 e as fontes, com a ordem de derrubá-las. Cada achado abaixo traz a marca do auditor e a minha reconferência na fonte. "Corrigido" = já mudado na branch da obra (commit 89457f937).</p>
+
+  <h2>A. As cinco decisões auditadas</h2>
+  <table>
+    <tr><th>Decisão</th><th>O que era</th><th>Veredito</th></tr>
+    <tr><td class="g">D1</td><td>A FT450 só entrega dados a terceiros pela rede CAN (FTCAN 2.0); a USB é só do FTManager.</td><td class="ok">Confirmada. Manual: "Comunicação com PC via cabo mini USB" (FTManager, atualização, logs). Protocolo: a USB da ECU é uma "ponte" sem enquadramento publicado. Wi-Fi/Bluetooth só na FT700. AiM ("FUEL TECH FT60020 CAN1… FT450/550/600") e Haltech ("Send fixed data packet") leem a FT450 pela CAN.</td></tr>
+    <tr><td class="g">D2</td><td>Adaptador slcan (porta COM); decodificador + leitor prontos.</td><td class="ok">Arquitetura certa; o diálogo com o adaptador tinha premissa errada (achado 3) — corrigido.</td></tr>
+    <tr><td class="g">D3</td><td>Pinos 15/16, terminador 120 Ω obrigatório, sem terra extra.</td><td class="media">Pinos certos; terra e terminador estavam errados/incompletos (achados 1 e 2) — corrigidos na SPEC.</td></tr>
+    <tr><td class="g">D4</td><td>Comprar MLB7714739932 (R$ 136); alternativas isoladas R$ 234 / R$ 322.</td><td class="ok">Mantida e melhorada: a descrição do anúncio (lida hoje no Chrome) diz "Isolamento de sinal: 5,7 kV rms", caixa protetora e cabo USB incluído — já é a versão isolada; as alternativas ficam dispensadas.</td></tr>
+    <tr><td class="g">D5</td><td>O suporte do site só tem os 4 documentos já estudados.</td><td class="ok">Confirmada pelo auditor e por mim (menu Suporte lido às 18h20).</td></tr>
+  </table>
+
+  <h2>B. Os achados, por gravidade</h2>
+  <table>
+    <tr><th>#</th><th>Gravidade</th><th>Achado</th><th>Fonte (conferida por mim)</th><th>Situação</th></tr>
+    <tr><td>1</td><td class="alta">ALTA</td><td>Terra (GND) da CAN é obrigatório; a SPEC dizia "não precisa de terra extra". Notebook na bateria = terra flutuante → leitura falha ou pisca, parecendo fio invertido.</td><td>canable.io, Getting Started: "You must connect ground for the CAN bus to function properly." Desenho do protocolo (p. 31) traz GND no conector CAN.</td><td class="ok">Corrigido na SPEC (seção 2).</td></tr>
+    <tr><td>2</td><td class="media">MÉDIA</td><td>Regra do terminador ignorava a hipótese de a rede do Celta já estar terminada (sonda, EGT, terminador FuelTech): o adaptador com terminação ligada viraria o 3º terminador e derrubaria a rede.</td><td>Manual FT450: "O uso do terminador é obrigatório"; canable.io: "if your bus is already terminated make sure to disable onboard termination".</td><td class="ok">Corrigido na SPEC: medir CAN H/CAN L (120 Ω / 60 Ω / aberto) antes de ligar a chave. O que está na CAN do Celta: NÃO SE SABE — inventariar.</td></tr>
+    <tr><td>3</td><td class="media">MÉDIA</td><td>O firmware slcan oficial do CANable (1.0 e 2.0) não responde a comando nenhum; o leitor esperava "ok" (500 ms por comando) e a prova simulava um adaptador que responde.</td><td>README normaldotcom/canable-fw e canable2-fw: "This firmware currently does not provide any ACK/NACK feedback for serial commands." Código: <code>ReplyTimeoutMs = 500</code>, canal-fake enfileirava <code>\r</code>.</td><td class="ok">Corrigido: silêncio = ok (120 ms), só BEL recusa, log avisa; canal-fake com modo Mudo; prova nova <code>Adaptador_mudo_como_o_CANable_abre_e_entrega_sem_esperar_ack</code> (8/8).</td></tr>
+    <tr><td>4</td><td class="media">MÉDIA</td><td>A FuelTech deslocou os DataIDs da faixa 0x0250–0x02AA em 19/03/2026 (release 038). O decodificador usa 0x0280 (mapa), 0x0284/0x0285 (pedal), 0x028D (temp. combustível), 0x0290 (velocidade). Central com firmware antigo manda outra grandeza nesses IDs.</td><td>Changelog do protocolo (R044 EN linha 107; R045 PT linha 120): "IDs conflitantes deslocados (faixa afetada 0x0250 a 0x02AA)".</td><td class="media">Ressalva gravada na SPEC: ler a versão da FT450 e atualizar pelo FTManager 5.71 antes da bancada; conferir pedal/velocidade/mapa contra o FTManager. O pacote fixo 0x600–0x608 (o essencial) não está na faixa.</td></tr>
+    <tr><td>5</td><td class="media">MÉDIA</td><td>"Enviar dados de tempo real" pode saturar a rede e a porta serial (estimativa pela tabela: ~5.600 quadros/s, acima do que 1 Mbps carrega; a ECU regula). O leitor não enxerga perda parcial no adaptador.</td><td>Protocolo: "A taxa de transmissão pode variar quando a ECU está operando em RPM elevado" (R045 PT linha 1258). Contagem = estimativa do auditor, não medição.</td><td class="media">Ressalva gravada na SPEC: bancada em duas etapas (só pacote fixo ≈ 900 quadros/s; depois tempo real). Plano B se perder quadro: firmware candleLight (canal novo em C#).</td></tr>
+    <tr><td>6</td><td class="ok">OK</td><td>Não existe caminho USB/serial/Bluetooth/Wi-Fi documentado para terceiros na FT450.</td><td>Manual linhas 411 e 945 (mini USB = FTManager); protocolo ("bridge"); app Datalog Viewer "does not allow a direct connection to the ECU".</td><td class="ok">D1 confirmada.</td></tr>
+    <tr><td>7</td><td class="ok">OK</td><td>FT450 fala FTCAN 2.0 e usa o ID 0x14080600; uma única porta CAN; acessórios (Nano/EGT) convivem na mesma rede.</td><td>Manual 15.17 ("Pacote fixo de dados… utilizada por equipamentos de outras marcas", linhas 5082–5097); tabela "Simplified packets" (FT600/550/450).</td><td class="ok">Confirmado.</td></tr>
+    <tr><td>8</td><td class="media">MÉDIA</td><td>Anúncio MLB7714739932: o auditor não conseguiu ler (ML bloqueia robô). Firmware de fábrica incerto (fontes se contradizem). Loja oficial Openlight Labs esgotada.</td><td>Eu li o anúncio no Chrome: "CANable 2.0 Pro S… Isolamento de sinal: 5,7 kV rms… suporta CandleLight e firmware slcan… 1 x cabo USB". Windows 10/11 sem driver (USB-CDC).</td><td class="ok">Compra mantida; se vier CandleLight, regravar pelo canable.io/updater (WebUSB no Chrome; no Windows pode pedir o driver DFU da ST/Zadig). Teste rápido: apareceu porta COM = slcan.</td></tr>
+    <tr><td>9</td><td class="baixa">BAIXA</td><td>O .exe escolhe a última porta COM por ordem de texto; notebooks têm COM virtuais de Bluetooth.</td><td>MainWindow.Live.cs ~660–670 (já constava no de-para).</td><td class="media">Fixar <code>--port=COMx</code> no lançador depois da bancada.</td></tr>
+    <tr><td>10</td><td class="baixa">BAIXA</td><td>Decodificador não filtra sentinelas (sensor de ar ausente pode chegar como 0 °C e alimentar a IA de temperatura); MAP pode vir absoluto em vez de relativo.</td><td>Protocolo só diz "bar ×0,001"; manual: MAP interno 7 bar absoluto. PLAUSÍVEL — depende do dado real.</td><td class="media">Item de bancada: conferir 0 °C e a referência do MAP contra o FTManager.</td></tr>
+    <tr><td>11</td><td class="ok">OK</td><td>Decodificador confere com o documento: big-endian, int16 com sinal, ID de 29 bits, 'T' + 8 hex, S8 = 1 Mbps, bits dos flags, tabela 0x600–0x608, segmentação; testes reproduzem os Exemplos 1–4 oficiais.</td><td>R045 PT linhas 1540–1620 × FtcanDecoderTests.cs linhas 27–75.</td><td class="ok">Confirmado.</td></tr>
+  </table>
+
+  <h2>C. Alternativas que o auditor pesou</h2>
+  <ul>
+    <li><b>Manter MLB7714739932 (R$ 136, isolado, ~20/out):</b> casa com o código (slcan = porta COM). Riscos: firmware de fábrica (regravação de 1 min), prazo de importação, terra/terminador (achados 1–2).</li>
+    <li><b>MLB6217030006 (R$ 234) e MLB4985100133 (R$ 322):</b> mesma coisa, mesmo prazo — dispensáveis, o de R$ 136 já é isolado.</li>
+    <li><b>Openlight Labs (original):</b> os 6 produtos "Sold out" hoje; mesmo disponível, ~R$ 400 com frete e imposto, 3–5 semanas.</li>
+    <li><b>Waveshare USB-CAN-A:</b> protocolo próprio (quadro fixo de 20 bytes, driver CH341); 1 Mbps e 29 bits OK, mas exige leitor de linha novo (= opção B do painel). Preço nacional não conferido.</li>
+    <li><b>ESP32 + transceptor com firmware slcan:</b> peças nacionais (estimativa R$ 60–100, dias); serve ao pacote fixo, não ao "tempo real"; montar e gravar; sem isolamento.</li>
+    <li><b>Arduino + MCP2515:</b> não recomendado (cristal de 8 MHz não faz 1 Mbps; serial do AVR não acompanha).</li>
+    <li><b>candleLight (mesmo CANable regravado) ou Innomaker:</b> melhor vazão, mas vira dispositivo sem porta COM → canal novo em C#. É o plano B do achado 5.</li>
+    <li><b>PEAK PCAN-USB (R$ 4.229), FTManager/datalogger, "Conversor USB-CAN FuelTech" (R$ 459–539):</b> descartados (caro demais / sem API / só atualizador de firmware).</li>
+  </ul>
+
+  <h2>D. O que ninguém conseguiu verificar</h2>
+  <ul>
+    <li>Firmware de fábrica do clone MKS (slcan ou CandleLight) — fontes se contradizem; decide-se no plugue.</li>
+    <li>O que já está ligado na CAN A do Celta (sonda WB-O2 Nano? EGT? terminador FuelTech?) — decide o achado 2.</li>
+    <li>Versão de firmware da FT450 instalada — decide o achado 4.</li>
+    <li>Terminador interno da FT450 (a figura do manual sugere; o texto não diz) e o tipo do conector CAN no chicote (Molex 4 pinos é inferência).</li>
+    <li>Vazão real do slcan a 1 Mbps (nenhum número publicado) — só a bancada responde.</li>
+    <li>Preço e prazo de Waveshare/ESP32 no Brasil — o ML bloqueou o auditor.</li>
+  </ul>
+
+  <div class="pe">
+    Fontes: manual FT450/FT550/FT600 (PT, 32 MB; linhas 330, 411, 945–990, 5079–5097 do texto extraído), Protocol_FTCAN20 R044 EN (linhas 106–112, 1205, 1316–1400) e R045 PT (linhas 120, 1258, 1540–1620), USB-CAN PT/EN, canable.io (index, getting-started, updater), GitHub normaldotcom/canable-fw e canable2-fw, makerbase-mks/CANable-MKS, support.haltech.com, aim-sportline.com (ECU Protocols Updates), waveshare.com/wiki/USB-CAN-A, openlightlabs.com, anúncio MLB7714739932 (lido no Chrome às 18h4x). Código: Ft450CanLiveReader.cs, SlcanLineParser.cs, FtcanDecoder.cs, FtCanFrame.cs, MainWindow.Live.cs, testes do Domain. Correções: commit 89457f937 (SPEC seções 2, 3 e 8; leitor; prova nova). Provas: Ft450CanLiveReaderTests 8/8; Domain.Tests 454/455 (a 1 = PAN_04, de junho, fora da obra).
+  </div>
+</div>
+</body>
+</html>

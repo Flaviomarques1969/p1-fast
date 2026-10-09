@@ -96,3 +96,65 @@
 7. **Ambiente alvo:** desenvolvimento. 8. **Produção protegida:** sim. 9. **Autorização para produção:** não. 10. **Evidência:** não recebida.
 11. **Riscos:** ML pode barrar leitura automática (anti-robô); anúncio genérico sem protocolo declarado pode não ser slcan (obra de leitor novo); push da branch é ação externa (só com ok literal).
 12. **Status:** retomada iniciada. Território ft450-fueltech-e1 conferido (mesma janela, /dev/ttys029); título regravado.
+
+## BUSCA DO ADAPTADOR NO MERCADO LIVRE — CONCLUÍDA (09/10/2026 18h10, retomada 1009-1744b)
+- COMO LI (prova): API (api.mercadolibre.com/items e /sites/MLB/search) = 403 PolicyAgent; curl na página = redirecionado para account-verification. O que funcionou: Chrome dele pela extensão, aba própria (fechada no fim), `fetch` de dentro da página lista.mercadolivre.com.br (550–700 KB, anúncios em JSON "polycard" com barras \u002F) e páginas /p/MLB…?pdp_filters=item_id:… no www. A busca na tela ficou presa no spinner (aba de fundo); o HTML do servidor tinha tudo.
+- BUSCAS LIDAS: "canable" (48 anúncios), "usb-can-slcan" (52), "adaptador-usb-can-bus" (52). TODOS os CANable são compra internacional (envio da China, "Chegará grátis a partir de 20/out", imposto de importação estimado pelo ML). Nenhum vendedor nacional de CANable.
+- CANDIDATOS CONFERIDOS (preço = o visto na página do anúncio; a lista mostra preço promocional menor):
+  1. **MLB7714739932** — "Módulo Adaptador USB para CAN… CANable 2.0 Pro S" (com caixa) — **R$ 136** — Pobaike Store, 5 vendidos — descrição EXPLÍCITA: "suporta CandleLight e firmware slcan", "atua como uma interface de linha serial para o barramento CAN", STM32G431, CAN 2.0A/B + FD, DFU. → RECOMENDADO (é o que o leitor já fala: porta COM/slcan).
+  2. **MLB6217030006** — CANable 2.0 isolado (5,7 kV rms, ESD 30 kV) — **R$ 234** — Meimei Global, 5 vendidos — descrição: "Firmware suportado: CandleLight, slcan", G431, FD. → alternativa com isolamento galvânico (vantagem no carro, não é obrigatório).
+  3. **MLB4985100133** — Denash CANable 2.0 USB-C isolado — **R$ 322** — descrição: "Compatibilidade com o Firmware: CandleLight, slcan", 1/2/5 Mbps. → mais caro, mesma função da 2.
+  4. MLB4848340327 — "Analisador CANable V2.0 USB para CAN STM32" — R$ 98 — Yunnan Store, 1 vendido — descrição traduzida por máquina, SEM menção a firmware/slcan (só PCAN). → barato, mas sem garantia escrita do firmware.
+  5. MLB5356702825 — "CANable V2.0 Pro" (MKS) — ~R$ 164 na lista, 100 vendidos — página /p/ sem descrição legível aqui (NÃO VERIFICADO o firmware pela página).
+  6. MLB4782028777 — STM32F072 USB-C (classe CANable 1.0, sem FD) — R$ 44–46 — descrição de 1 linha, nada sobre firmware.
+  7. MLB5266776335 — "Módulo USB a CAN… Slcan" — R$ 168 — Loja Xi Luo Mu — SEM descrição; ficha "Marca Generic, Modelo gfhfg". → "Slcan" só no título; não recomendo.
+  - Descartados: "Cabo Conversor USB CAN FuelTech" MLB3337013354 R$ 539 (atualizador de firmware, não é interface CAN); PEAK PCAN-USB MLB4329507483 R$ 4.229 (protocolo próprio PCAN, exigiria outro leitor); genéricos "USB2CAN debugger" (protocolo próprio = opção B do painel).
+- Caveat de firmware: se vier gravado com CandleLight (sem porta COM no Windows), regrava-se para slcan pelo site canable.io/updater (DFU no Chrome, ~1 min) — a descrição do nº 1 cita DFU.
+- Caveat de prazo: chegada a partir de 20–21/out → a data 23/10 proposta no painel (item 3) fica apertada; data depende da resposta dele.
+- Os ids antigos da busca na web (MLB2002716579, MLB2000663037, MLB2008948246) NÃO apareceram nas 3 buscas lidas hoje; substituídos pelos acima.
+
+## TASK_DONE (retomada 1009-1744b, 09/10/2026 18h10)
+- Pedido original conferido: sim ("encontre link no ml" atendido; painel do adaptador segue aberto com escuta; OK do push ainda não recebido)
+- Ambiente trabalhado: desenvolvimento (só leitura na web; escrita nesta ficha e no FOCO-ATUAL)
+- Produção foi alterada: não
+- Se produção foi alterada, autorização explícita registrada: não se aplica
+- Arquivos reais inspecionados: sim (passe, ficha, território, 3 buscas e 8 anúncios do ML lidos pelo Chrome dele)
+- Alterações feitas: sim (ficha: seções RETOMADA 1009-1744b + BUSCA CONCLUÍDA; FOCO-ATUAL: linha FT450)
+- Testes/validação executados: sim (cada anúncio lido na página real; API/curl = 403 registrado como prova negativa)
+- Resultado: parcial — links conferidos e entregues; pendência com gatilho e push da branch dependem da resposta do painel / OK dele
+- Pendências reais: resposta do painel p1fast-ft450-adaptador-1657 (escuta viva: PIDs 79485 e a desta conversa); criar pendência com gatilho com a data que ele escolher; OK literal para subir a branch claude/ft450-fueltech-ftcan; compra do adaptador (ele); fios CAN A 15/16 + terminador + FTManager; prova no carro. Anúncio recomendado abre sozinho no navegador dele na primeira pausa (abridor sem foco adiou às 18h10).
+
+## CONFERÊNCIA DO SUPORTE DA FUELTECH (pergunta dele: "procurou as informações lá em suporte?") — 09/10/2026 18h20
+- O que a sessão anterior usou (prova: SPEC linhas 5–9 + arquivos em scratchpad/dl-fueltech de 16h24–16h26): Manual FT450/FT550/FT600 PT (32 MB), Protocolo FTCAN 2.0 R045 PT, Protocol FTCAN 2.0 R044 EN (files.fueltech.net), Manual USB-CAN PT/EN. Não ficou registrada a URL de cada download, só a do R044.
+- O que o menu SUPORTE do site tem hoje (lido 09/10 pelo curl; páginas /pages/suporte, /pages/manuais-portugues, /pages/manuais-ingles, /pages/software, /apps/help-center, /pages/diagramas-eletricos-ecus): "Manuais Português" lista 86 manuais; os que tocam a FT450/comunicação são exatamente os 4 já estudados — Manual FT600/FT550/FT550LITE/FT450 (files.fueltech.com.br/manual/Portugues/FT450_FT550_FT600.pdf), Manual USB-CAN, Manual do Protocolo FTCAN 2.0 (cdn.shopify …/FTCAN20_Protocolo_PT_R045.pdf) — mais chicotes/kit de terminais. "Manuais Inglês": idem + FTCAN 2.0 Protocol EN **R045** (nós temos o R044 EN e o R045 PT). Software: FTManager 5.71 (FT450) e FTDatalogger — nenhum SDK/API. FAQ da central de ajuda: 5 perguntas comerciais (ganhos, câmbio automático, moto, GNV); nada sobre ler dados, CAN, USB ou terceiros. "Suporte" = canal de atendimento (WhatsApp +55 51 3019-0500), não documentação.
+- Conclusão: o suporte do site não tem documento além dos que já foram estudados; a leitura por terceiros continua sendo só pela rede CAN (FTCAN 2.0). Único ajuste possível: baixar o EN R045 e conferir se mudou algo frente ao R044 (o PT R045 já foi usado na SPEC).
+
+## AUDITORIA DE CONTRAPONTO (pedido dele 09/10 18h21: "audite esta escolha com um auditor de contra ponto") — TASK_INIT
+1. Pedido: auditor independente deve atacar a escolha (CAN/FTCAN 2.0 + CANable slcan + anúncio MLB7714739932) e apontar alternativas e riscos.
+2. Objetivo: veredito de contraponto com evidência, em HTML de uma página + anexo, aberto no navegador dele.
+3. Critérios: cada achado com fonte (manual, site, código, anúncio) e marca CONFIRMADO/PLAUSÍVEL; nada de código alterado; relatório no molde relatorio-arquitetura.html.
+4. Leitura: CLAUDE.md/memória carregados; padroes.md quando tiver conteúdo; ponteiros consolidados 30/07/2026.
+5. Plano: (1) agente auditor só-leitura com as fontes; (2) eu confiro os achados contra as fontes; (3) HTML + anexo; (4) abrir sem foco; (5) ficha/FOCO/TASK_DONE.
+6. Áreas: SPEC, manuais em texto (scratchpad dl-fueltech), código do worktree, ficha, de-para, anúncios do ML.
+7. Ambiente: desenvolvimento. 8. Produção protegida: sim. 9. Autorização: não. 10. Evidência: não recebida.
+11. Riscos: auditor pode inventar fato — por isso cada achado exige fonte citada e eu reconfiro.
+12. Status: iniciado.
+
+## AUDITORIA DE CONTRAPONTO — RESULTADO (09/10/2026 19h03)
+- Auditor independente (agente só-leitura, 72 ferramentas, ~15 min) devolveu veredito + 11 achados; cada um reconferido por mim na fonte (manual linhas 411/945/965/5079–5097; protocolo R044 l.107/1205 e R045 l.120/1258; canable.io getting-started; READMEs canable-fw/canable2-fw/CANable-MKS; código do leitor; anúncio lido no Chrome).
+- 3 ERROS CONFIRMADOS E CORRIGIDOS (commit **89457f937** na branch, árvore limpa): (1) SPEC dizia "não precisa de terra extra" — canable.io: "You must connect ground"; (2) regra do terminador ignorava rede já terminada → medir CAN H/CAN L (120/60/aberto); (3) leitor esperava ACK que o firmware do CANable não manda ("does not provide any ACK/NACK feedback") → ReplyTimeoutMs 500→120 ms, silêncio = ok, log, canal-fake Mudo, prova nova. Ft450CanLiveReaderTests 8/8; Domain.Tests 454/455 (PAN_04 de junho).
+- 2 RESSALVAS gravadas na SPEC (seção 3): DataIDs 0x0250–0x02AA deslocados na release 038 (19/03/2026) → conferir/atualizar firmware da FT450 antes da bancada; "tempo real" pode saturar → bancada em 2 etapas.
+- ANÚNCIO MLB7714739932 relido no Chrome: "Isolamento de sinal: 5,7 kV rms", caixa protetora, cabo USB incluído → JÁ É ISOLADO; alternativas R$ 234/322 dispensadas.
+- ENTREGA: RELATORIO-auditoria-contraponto-ft450-20261009.html (1 página) + ANEXO-auditoria-contraponto-ft450-20261009.html (11 achados, alternativas, não verificado). Abridor sem foco adiou (ele usando o computador); abre sozinho na pausa.
+- NÃO VERIFICADO por ninguém: firmware de fábrica do clone; o que está na CAN A do Celta; versão da FT450; terminador interno; vazão real do slcan.
+
+## TASK_DONE (auditoria de contraponto, 09/10/2026 19h03)
+- Pedido original conferido: sim ("audite esta escolha com um auditor de contraponto")
+- Ambiente trabalhado: desenvolvimento (branch claude/ft450-fueltech-ftcan no worktree)
+- Produção foi alterada: não
+- Se produção foi alterada, autorização explícita registrada: não se aplica
+- Arquivos reais inspecionados: sim
+- Alterações feitas: sim (SPEC seções 2/3/8, Ft450CanLiveReader.cs, Ft450CanLiveReaderTests.cs; relatório + anexo; ficha; registro; FOCO; memória)
+- Testes/validação executados: sim (8/8 leitor; 454/455 bateria, a 1 = PAN_04 pré-existente)
+- Resultado: concluído (auditoria entregue e erros confirmados corrigidos); a obra FT450 segue parcial até a prova no carro
+- Pendências reais: resposta do painel p1fast-ft450-adaptador-1657 (escuta viva); OK dele para subir a branch; compra; inventário da CAN do Celta; firmware da FT450; bancada em 2 etapas

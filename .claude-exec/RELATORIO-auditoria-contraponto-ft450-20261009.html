@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FT450 — auditoria de contraponto</title>
+<style>
+  :root{--bg:#07090d;--card:#11151d;--line:#1f2733;--line2:#2a3442;
+        --txt:#e8edf5;--mut:#8b98ad;--mut2:#5f6c80;--ok:#3ddc97;--bad:#ff5c5c;--warn:#f5b544}
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{background:var(--bg);color:var(--txt);font-family:'Inter',-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;font-size:16px;line-height:1.6}
+  .wrap{width:100%;max-width:1500px;margin:0 auto;padding:52px 44px 80px}
+  .kicker{font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:var(--mut2);font-weight:700}
+  h1{font-size:38px;font-weight:750;letter-spacing:-.025em;margin:12px 0 26px}
+  .frase{font-size:22px;line-height:1.5;letter-spacing:-.012em;border-left:4px solid var(--warn);padding:6px 0 6px 24px;margin-bottom:44px;max-width:1150px}
+  .frase b{font-weight:700}
+  h2{font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:var(--mut2);font-weight:800;margin:0 0 18px;display:flex;align-items:center;gap:12px}
+  h2::after{content:"";flex:1;height:1px;background:var(--line)}
+  section{margin-bottom:48px}
+  .nums{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
+  @media(max-width:900px){.nums{grid-template-columns:1fr}.wrap{padding:32px 20px 60px}h1{font-size:28px}.frase{font-size:19px}}
+  .n{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:26px 28px}
+  .n .v{font-size:46px;font-weight:760;letter-spacing:-.035em;line-height:1;font-variant-numeric:tabular-nums;color:var(--bad)}
+  .n .v.ok{color:var(--ok)} .n .v.warn{color:var(--warn)}
+  .n .v small{font-size:22px;color:var(--mut2);font-weight:600}
+  .n .d{font-size:14.5px;color:var(--mut);margin-top:12px}
+  ul{list-style:none}
+  li{padding:15px 0;border-bottom:1px solid var(--line);display:grid;grid-template-columns:230px 1fr;gap:24px;align-items:baseline}
+  @media(max-width:900px){li{grid-template-columns:1fr;gap:4px}}
+  li:last-child{border-bottom:0}
+  li .k{font-weight:650;font-size:15px}
+  li .t{color:var(--mut);font-size:15px}
+  li .k.ok{color:var(--ok)} li .k.warn{color:var(--warn)}
+  .passos{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:26px 30px}
+  .passos p{color:var(--mut);font-size:15.5px}
+  .passos p + p{margin-top:12px}
+  .passos b{color:var(--txt)}
+  .pe{margin-top:44px;padding-top:20px;border-top:1px solid var(--line);color:var(--mut2);font-size:13px;line-height:1.7}
+  .pe a{color:var(--mut)}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="kicker">P1 FAST · FT450 — auditoria de contraponto da escolha · 9 de outubro de 2026</div>
+  <h1>O essencial, em uma página</h1>
+
+  <p class="frase">A escolha de ler a FT450 pela <b>rede CAN com um adaptador CANable</b> está certa e é o mesmo caminho que painéis de outras marcas (AiM, Haltech) usam, mas o auditor achou <b>três erros na preparação</b> — terra da CAN, terminador e o diálogo com o adaptador — que <b>já foram corrigidos</b> no código e na especificação; a prova no carro continua dependendo do adaptador chegar.</p>
+
+  <section>
+    <h2>Os três números que importam</h2>
+    <div class="nums">
+      <div class="n"><div class="v ok">3 <small>de 11</small></div><div class="d">achados do auditor que eram erro de verdade — conferidos na fonte e corrigidos hoje (commit na branch da obra, 8/8 provas do leitor, 454/455 na bateria; a 1 é antiga, de junho)</div></div>
+      <div class="n"><div class="v ok">R$ 136</div><div class="d">o adaptador recomendado já é a versão isolada (5,7 kV, com caixa) — as alternativas de R$ 234 e R$ 322 ficam dispensadas</div></div>
+      <div class="n"><div class="v warn">20/out</div><div class="d">chegada mais cedo do adaptador (China, mais imposto); a data 23/10 proposta no painel fica apertada para a prova no carro</div></div>
+    </div>
+  </section>
+
+  <section>
+    <h2>O que está certo, o que foi corrigido e o que falta</h2>
+    <ul>
+      <li><span class="k ok">Certo</span><span class="t">Só a rede CAN entrega dados a terceiros; a USB da FT450 é só do FTManager. AiM e Haltech leem a FT450 pelo mesmo "pacote fixo" que o cockpit usa.</span></li>
+      <li><span class="k ok">Corrigido</span><span class="t">Terra da CAN é obrigatório (o fabricante do adaptador é explícito); a especificação dizia "não precisa de terra extra" — sem isso a leitura falha ou pisca, parecendo fio invertido.</span></li>
+      <li><span class="k ok">Corrigido</span><span class="t">Terminador: medir a rede do Celta antes de ligar a chave do adaptador (120 Ω = falta uma ponta, 60 Ω = já tem as duas); três terminadores derrubam a rede inteira, inclusive a sonda.</span></li>
+      <li><span class="k ok">Corrigido</span><span class="t">O CANable não responde a comando nenhum; o leitor esperava um "ok" que nunca vem. Agora silêncio vale como ok, só a recusa explícita barra, e há prova automática disso.</span></li>
+      <li><span class="k warn">Falta</span><span class="t">Conferir a versão de firmware da FT450 e atualizar pelo FTManager antes da bancada: a FuelTech deslocou IDs de pedal, mapa e velocidade em março de 2026.</span></li>
+      <li><span class="k warn">Falta</span><span class="t">Inventariar o que já está na CAN do Celta (sonda, EGT, terminador) e fazer a bancada em duas etapas: só pacote fixo, depois "tempo real" (pode saturar a rede).</span></li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>O caminho</h2>
+    <div class="passos">
+      <p><b>Comprar o adaptador de R$ 136 (já isolado) e responder o painel com data depois de 20/out.</b> Se vier gravado com o firmware errado, regrava-se em um minuto pelo site canable.io.</p>
+      <p><b>Quem preparar o carro mede a rede com o multímetro e liga três fios: terra, CAN H e CAN L.</b> A especificação corrigida diz exatamente o que fazer em cada leitura do multímetro.</p>
+      <p><b>Bancada em duas etapas e só depois o pacote para o notebook.</b> O envio da branch para o GitHub (para o CI compilar a interface) continua esperando o seu OK.</p>
+    </div>
+  </section>
+
+  <div class="pe">
+    Auditor independente (só leitura) em 09/10/2026, com os manuais oficiais da FuelTech, o protocolo FTCAN 2.0 (R044 EN e R045 PT), canable.io, os repositórios do firmware CANable, a base de conhecimento da Haltech, o documento de protocolos da AiM e o código da obra; cada achado foi reconferido por mim na fonte antes de entrar aqui. Correções no commit 89457f937 da branch claude/ft450-fueltech-ftcan. O detalhamento dos 11 achados, as alternativas e o que não foi possível verificar continuam em <b>ANEXO-auditoria-contraponto-ft450-20261009.html</b> — esta página é o resumo dele.
+  </div>
+
+</div>
+</body>
+</html>
