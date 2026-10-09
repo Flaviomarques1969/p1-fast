@@ -9177,6 +9177,119 @@ step("PULL-CONTRATO-01: toda tabela que o app pede, a função serve (fonte: os 
     }
 }
 
+// ── SÓ O BOLINHA (v41, Flávio 09/10/2026: "limpe. somente temos o celta") ──
+// Banco montado como o iPhone dele em 09/10: ids do celular em MAIÚSCULAS,
+// os que desceram da nuvem em minúsculas; o "subaru" já estava em Apagados.
+let sbSubaru = "06F8B4E4-2BFA-41B0-98A9-A0BD44B7F57F"
+let sbTurismo = "067135bb-c2b2-4be0-8625-b1aea608f2d3"
+let sbCeltinha = "9d8b2eac-45c1-42cd-a67b-41654077f342"
+let sbSessao2405 = "EDA3DA6B-262D-4839-B6F0-26A3BE2891E7"
+let sbSessao1605 = "AA8A7917-069B-47CA-8C16-D3BE76E979F6"
+let sbPneu = "43F4B3AB-8875-433A-9724-D50E004F694F"
+func soBolinhaAntesDaV41(_ extra: (Database) throws -> Void = { _ in }) throws -> DatabaseQueue {
+    var config = Configuration()
+    config.foreignKeysEnabled = true
+    let q = try DatabaseQueue(configuration: config)
+    try DB.migrator.migrate(q, upTo: "v40_regulagem_avaliacoes")
+    try q.write { db in
+        try db.execute(sql: "INSERT INTO times (id, nome, created_at, updated_at) VALUES ('team-1', 'Equipe', 1, 1)")
+        for (id, apelido) in [(carroUp, "Bolinha"), (sbSubaru, "subaru"), (sbTurismo, "Celta 1.4 Turismo"), (sbCeltinha, "Celtinha")] {
+            try db.execute(sql: "INSERT INTO carros (id, time_id, apelido, created_at, updated_at) VALUES (?, 'team-1', ?, 1, 1)",
+                           arguments: [id, apelido])
+        }
+        for (id, carro, nome) in [("CFG-B1", carroUp, "Setup base"), ("CFG-B2", carroUp, "Alinhamento 07/10 · cambagem diant. -5°"),
+                                  ("03b45b5a-db57-40b7-bedb-7dbf4dfc9552", sbSubaru, "Setup base"),
+                                  ("c4a1c2c1-a166-49a4-a3ed-b5b2e749f03d", sbTurismo, "Setup base"),
+                                  ("b9bec3f2-630d-4e62-9ccb-f5685d2a45d9", sbCeltinha, "Setup base")] {
+            try db.execute(sql: "INSERT INTO configuracoes (id, time_id, carro_id, nome, created_at, updated_at) VALUES (?, 'team-1', ?, ?, 1, 1)",
+                           arguments: [id, carro, nome])
+        }
+        try db.execute(sql: "INSERT INTO pneus (id, time_id, carro_id, marca, created_at, updated_at) VALUES ('PNEU-B', 'team-1', ?, 'Yokohama A09', 1, 1)", arguments: [carroUp])
+        try db.execute(sql: "INSERT INTO pneus (id, time_id, carro_id, marca, created_at, updated_at) VALUES (?, 'team-1', ?, 'michellin', 1, 1)", arguments: [sbPneu, sbSubaru])
+        try db.execute(sql: "INSERT INTO sessoes (id, time_id, carro_id, created_at, updated_at) VALUES (?, 'team-1', ?, 1, 1)", arguments: [sbSessao2405, sbSubaru])
+        try db.execute(sql: "INSERT INTO sessoes (id, time_id, pneu_id, paradas_box, created_at, updated_at) VALUES (?, 'team-1', ?, '[{\"volta\":5}]', 1, 1)", arguments: [sbSessao1605, sbPneu])
+        try db.execute(sql: "INSERT INTO sessoes (id, time_id, carro_id, created_at, updated_at) VALUES ('SES-B', 'team-1', ?, 1, 1)", arguments: [carroUp])
+        try db.execute(sql: "INSERT INTO item_arquivado (id, entidade, item_id, rotulo, arquivado_em) VALUES ('ARQ-1', 'carros', ?, 'subaru', 1)", arguments: [sbSubaru])
+        try extra(db)
+    }
+    return q
+}
+/// Retrato do que importa: carros, de quem é cada regulagem/pneu/sessão e o que está em Apagados.
+func soBolinhaRetrato(_ q: DatabaseQueue) throws -> String {
+    try q.read { db in
+        let carros = try String.fetchAll(db, sql: "SELECT apelido FROM carros ORDER BY apelido").joined(separator: ",")
+        let cfg = try String.fetchAll(db, sql: "SELECT id || '>' || carro_id FROM configuracoes ORDER BY id").joined(separator: ",")
+        let pn = try String.fetchAll(db, sql: "SELECT id || '>' || carro_id FROM pneus ORDER BY id").joined(separator: ",")
+        let ses = try String.fetchAll(db, sql: "SELECT id || '>' || coalesce(carro_id, '-') || '/' || coalesce(pneu_id, '-') || '/' || paradas_box FROM sessoes ORDER BY id").joined(separator: ",")
+        let arq = try String.fetchAll(db, sql: "SELECT item_id FROM item_arquivado ORDER BY item_id").joined(separator: ",")
+        return "carros[\(carros)] cfg[\(cfg)] pneus[\(pn)] sessoes[\(ses)] apagados[\(arq)]"
+    }
+}
+func soBolinhaLimpo(_ q: DatabaseQueue) throws -> Bool {
+    let r = try soBolinhaRetrato(q)
+    return r == "carros[Bolinha] cfg[CFG-B1>\(carroUp),CFG-B2>\(carroUp)] pneus[\(sbPneu)>\(carroUp),PNEU-B>\(carroUp)] "
+        + "sessoes[\(sbSessao1605)>-/\(sbPneu)/[{\"volta\":5}],\(sbSessao2405)>\(carroUp)/-/[],SES-B>\(carroUp)/-/[]] apagados[]"
+}
+
+step("SOBOLINHA-01: v41 deixa só o Bolinha; volta de 24/05 e pneu michellin passam para ele; nada do Bolinha muda") {
+    let q = try soBolinhaAntesDaV41()
+    try assertTrue(try q.read { db in try Int.fetchOne(db, sql: "SELECT count(*) FROM carros") } == 4, "controle: o banco começa com os 4 carros")
+    try assertTrue(!(try soBolinhaLimpo(q)), "controle: a régua reprova o banco ANTES da v41")
+    try DB.migrator.migrate(q)
+    try assertTrue(try soBolinhaLimpo(q), "depois da v41: \(try soBolinhaRetrato(q))")
+}
+
+step("SOBOLINHA-02: tudo ou nada — peça cadastrada num carro a mais: nada muda (nem a troca de carro)") {
+    let q = try soBolinhaAntesDaV41 { db in
+        try db.execute(sql: "INSERT INTO pecas (id, time_id, carro_id, nome, area, created_at, updated_at) VALUES ('PECA-X', 'team-1', ?, 'Escapamento', 'motor', 1, 1)", arguments: [sbCeltinha])
+    }
+    let antes = try soBolinhaRetrato(q)
+    try DB.migrator.migrate(q)
+    try assertEq(try soBolinhaRetrato(q), antes, "nada mudou")
+}
+
+step("SOBOLINHA-03: tudo ou nada — regulagem de verdade (não 'Setup base') num carro a mais: nada muda") {
+    let q = try soBolinhaAntesDaV41 { db in
+        try db.execute(sql: "INSERT INTO configuracoes (id, time_id, carro_id, nome, created_at, updated_at) VALUES ('CFG-X', 'team-1', ?, 'Chuva', 1, 1)", arguments: [sbTurismo])
+    }
+    let antes = try soBolinhaRetrato(q)
+    try DB.migrator.migrate(q)
+    try assertEq(try soBolinhaRetrato(q), antes, "nada mudou")
+}
+
+step("SOBOLINHA-04: tudo ou nada — envio pendente de um carro a mais (subiria de volta para a nuvem): nada muda") {
+    let q = try soBolinhaAntesDaV41 { db in
+        try db.execute(sql: "INSERT INTO sync_queue (table_name, row_id, op, created_at) VALUES ('carros', ?, 'update', 1)", arguments: [sbCeltinha])
+    }
+    let antes = try soBolinhaRetrato(q)
+    try DB.migrator.migrate(q)
+    try assertEq(try soBolinhaRetrato(q), antes, "nada mudou")
+}
+
+step("SOBOLINHA-05: celular sem o Bolinha (instalação nova) — a v41 não mexe em nada nem quebra") {
+    _ = try makeTestDB()   // banco vazio: todas as migrações, inclusive a v41
+    let q = try soBolinhaAntesDaV41 { db in
+        try db.execute(sql: "DELETE FROM sessoes WHERE carro_id = ?", arguments: [carroUp])
+        try db.execute(sql: "DELETE FROM carros WHERE id = ?", arguments: [carroUp])
+    }
+    let antes = try soBolinhaRetrato(q)
+    try DB.migrator.migrate(q)
+    try assertEq(try soBolinhaRetrato(q), antes, "sem o Bolinha, nada muda")
+}
+
+step("SOBOLINHA-06: depois da v41 a leitura da nuvem limpa entra sem erro e não ressuscita nada") {
+    let q = try soBolinhaAntesDaV41()
+    try DB.migrator.migrate(q)
+    let mock = MockPullTransport()
+    let t: Int64 = 1_900_000_000_000
+    mock.nextResponse = PullResponse(rows: [
+        "pneus": [linhaNuvem(sbPneu.lowercased(), t, ["time_id": "team-1", "carro_id": carroUp.lowercased(), "marca": "michellin"])],
+        "sessoes": [linhaNuvem(sbSessao2405.lowercased(), t, ["time_id": "team-1", "carro_id": carroUp.lowercased()])],
+    ], max_updated_at: ["pneus": t, "sessoes": t])
+    _ = try PullExecutor.runOnce(q, tables: ["pneus", "sessoes"], transport: mock, soAcrescenta: PullTabelas.soAcrescenta)
+    try assertTrue(try soBolinhaLimpo(q), "continua só o Bolinha: \(try soBolinhaRetrato(q))")
+}
+
 // ── relatório ────────────────────────────────────────────────
 print("\n═══ RESULTADO ═══")
 print("\(ok) ok / \(fail) fail")

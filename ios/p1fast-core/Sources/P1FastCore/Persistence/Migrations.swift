@@ -834,6 +834,102 @@ enum Migrations {
             try db.execute(sql: "CREATE INDEX IF NOT EXISTS idx_regulagem_aval_config ON regulagem_avaliacoes(configuracao_id);")
             try db.execute(sql: "CREATE INDEX IF NOT EXISTS idx_regulagem_aval_carro ON regulagem_avaliacoes(carro_id, data);")
         }
+
+        // ═══ v41_so_o_bolinha ══════════════════════════════════
+        // Flávio 09/10/2026: "limpe. somente temos o celta. que chamamos de
+        // bolinha." A nuvem tinha mais 3 carros de cadastro ("Celta 1.4
+        // Turismo", "Celtinha", "subaru") que desceram para o celular. A nuvem
+        // limpa a parte dela (script da obra); como o pull só acrescenta ou
+        // atualiza — nunca apaga —, a limpeza do celular acontece aqui, uma vez.
+        m.registerMigration("v41_so_o_bolinha") { db in
+            try soOBolinha(db)
+        }
+    }
+
+    /// Limpeza única "só o Bolinha" (v41).
+    ///   1. A sessão de 24/05 (volta real do Bubi, cadastrada no "subaru") e o
+    ///      pneu michellin (usado na sessão de 16/05) passam para o Bolinha.
+    ///   2. Saem os 3 carros a mais, o "Setup base" vazio de cada um e o
+    ///      registro de "Apagados" deles.
+    /// Fail-closed: se qualquer outro registro apontar para um carro a mais ou
+    /// para um desses Setup base (dado que não existia em 09/10), ou se houver
+    /// envio pendente deles, nada muda (nem a troca de carro). Quem aponta para carro/regulagem
+    /// sai do próprio banco (PRAGMA), não de lista digitada.
+    /// A migração roda com as ligações desligadas (GRDB, conferência no fim):
+    /// por isso o Setup base é apagado explicitamente, sem contar com cascata.
+    static func soOBolinha(_ db: Database) throws {
+        let bolinha = "641a81e7-3192-4e68-8183-b8401f105574"
+        let aMais = ["067135bb-c2b2-4be0-8625-b1aea608f2d3",   // "Celta 1.4 Turismo" (07/05)
+                     "9d8b2eac-45c1-42cd-a67b-41654077f342",   // "Celtinha" (12/05)
+                     "06f8b4e4-2bfa-41b0-98a9-a0bd44b7f57f"]   // "subaru" (12/05)
+        let sessao2405 = "eda3da6b-262d-4839-b6f0-26a3be2891e7"
+        let pneuMichelin = "43f4b3ab-8875-433a-9724-d50e004f694f"
+
+        // O celular grava id em MAIÚSCULAS (UUID().uuidString) e a nuvem em
+        // minúsculas: compara por lower() e grava na forma LOCAL.
+        guard let idBolinha = try String.fetchOne(
+            db, sql: "SELECT id FROM carros WHERE lower(id) = ?", arguments: [bolinha]) else { return }
+        let idsAMais = try String.fetchAll(
+            db, sql: "SELECT id FROM carros WHERE lower(id) IN (?, ?, ?)", arguments: StatementArguments(aMais))
+        guard !idsAMais.isEmpty else { return }
+        let emAMais = "(" + idsAMais.map { _ in "?" }.joined(separator: ", ") + ")"
+
+        // Tudo ou nada: qualquer trava desfaz também a troca de carro da sessão e do pneu.
+        try db.inSavepoint {
+            try db.execute(sql: "UPDATE sessoes SET carro_id = ? WHERE lower(id) = ? AND carro_id IN \(emAMais)",
+                           arguments: StatementArguments([idBolinha, sessao2405]) + StatementArguments(idsAMais))
+            try db.execute(sql: "UPDATE pneus SET carro_id = ? WHERE lower(id) = ? AND carro_id IN \(emAMais)",
+                           arguments: StatementArguments([idBolinha, pneuMichelin]) + StatementArguments(idsAMais))
+
+            let setups = try String.fetchAll(
+                db, sql: "SELECT id FROM configuracoes WHERE carro_id IN \(emAMais)", arguments: StatementArguments(idsAMais))
+            let naoBase = try Int.fetchOne(
+                db, sql: "SELECT count(*) FROM configuracoes WHERE carro_id IN \(emAMais) AND nome <> 'Setup base'",
+                arguments: StatementArguments(idsAMais)) ?? 0
+            if naoBase > 0 { return .rollback }
+
+            let carrosLower = idsAMais.map { $0.lowercased() }
+            let setupsLower = setups.map { $0.lowercased() }
+            func contaApontando(_ tabela: String, _ coluna: String, _ ids: [String]) throws -> Int {
+                guard !ids.isEmpty else { return 0 }
+                let marcas = ids.map { _ in "?" }.joined(separator: ", ")
+                return try Int.fetchOne(db, sql: "SELECT count(*) FROM \"\(tabela)\" WHERE lower(\"\(coluna)\") IN (\(marcas))",
+                                        arguments: StatementArguments(ids)) ?? 0
+            }
+            let tabelas = try String.fetchAll(
+                db, sql: "SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%'")
+            for tabela in tabelas {
+                var colunasCarro = Set<String>(), colunasSetup = Set<String>()
+                for fk in try Row.fetchAll(db, sql: "PRAGMA foreign_key_list(\"\(tabela)\")") {
+                    let alvo: String = fk["table"], de: String = fk["from"]
+                    if alvo == "carros" { colunasCarro.insert(de) }
+                    if alvo == "configuracoes" { colunasSetup.insert(de) }
+                }
+                for col in try Row.fetchAll(db, sql: "PRAGMA table_info(\"\(tabela)\")") {
+                    let nome: String = col["name"]
+                    if nome == "carro_id" { colunasCarro.insert(nome) }
+                    if nome == "configuracao_id" { colunasSetup.insert(nome) }
+                }
+                if tabela == "configuracoes" { colunasCarro.remove("carro_id") }   // os próprios Setup base
+                for coluna in colunasCarro {
+                    if try contaApontando(tabela, coluna, carrosLower) > 0 { return .rollback }
+                }
+                for coluna in colunasSetup {
+                    if try contaApontando(tabela, coluna, setupsLower) > 0 { return .rollback }
+                }
+            }
+            let pendentes = carrosLower + setupsLower
+            if try contaApontando("sync_queue", "row_id", pendentes) > 0 { return .rollback }
+
+            if !setups.isEmpty {
+                try db.execute(sql: "DELETE FROM configuracoes WHERE id IN (\(setups.map { _ in "?" }.joined(separator: ", ")))",
+                               arguments: StatementArguments(setups))
+            }
+            try db.execute(sql: "DELETE FROM carros WHERE id IN \(emAMais)", arguments: StatementArguments(idsAMais))
+            try db.execute(sql: "DELETE FROM item_arquivado WHERE entidade = 'carros' AND lower(item_id) IN (?, ?, ?)",
+                           arguments: StatementArguments(aMais))
+            return .commit
+        }
     }
 
     // swiftlint:disable:next function_body_length
