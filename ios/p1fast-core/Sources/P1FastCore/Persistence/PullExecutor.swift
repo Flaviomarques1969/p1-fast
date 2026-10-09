@@ -80,7 +80,8 @@ public struct PullRow: Codable, Equatable {
             // do Edge Function `coerceTimestamps` (sufixo `_at`, prefixo
             // `data_`, exato `nascimento`).
             if Self.isTimestampField(name) {
-                if let s = try? c.decode(String.self, forKey: key), let ms = Self.parseIsoMs(s) {
+                if let s = try? c.decode(String.self, forKey: key),
+                   let ms = Self.parseIsoMs(s, dataSemHoraLocal: name != "nascimento") {
                     fields[name] = AnyCodable(ms)
                     if name == "updated_at" { updatedAtMs = ms }
                     continue
@@ -135,7 +136,7 @@ public struct PullRow: Codable, Equatable {
         return f
     }()
 
-    static func parseIsoMs(_ iso: String) -> Int64? {
+    static func parseIsoMs(_ iso: String, dataSemHoraLocal: Bool = false) -> Int64? {
         if let d = isoFormatter.date(from: iso) {
             return Int64(d.timeIntervalSince1970 * 1000)
         }
@@ -145,11 +146,15 @@ public struct PullRow: Codable, Equatable {
         if let d = f.date(from: iso) {
             return Int64(d.timeIntervalSince1970 * 1000)
         }
-        // Date-only (postgres `date` → "2010-02-09"). Interpretado como
-        // meia-noite UTC pra bater com toEpochUtcMidnight do iOS.
+        // Date-only (postgres `date` → "2010-02-09"), na convenção em que o
+        // app grava cada campo:
+        //   - `nascimento`: meia-noite UTC (toEpochUtcMidnight dos cadastros);
+        //   - demais (`data_evento`, `data_fim` do evento): meia-noite LOCAL —
+        //     medido no iPhone em 09/10/2026: 2026-06-20 gravado como 03:00 UTC.
+        //     Ler como UTC jogava o evento para o dia anterior.
         let dateOnly = ISO8601DateFormatter()
         dateOnly.formatOptions = [.withFullDate]
-        dateOnly.timeZone = TimeZone(secondsFromGMT: 0)
+        dateOnly.timeZone = dataSemHoraLocal ? TimeZone.current : TimeZone(secondsFromGMT: 0)
         if let d = dateOnly.date(from: iso) {
             return Int64(d.timeIntervalSince1970 * 1000)
         }
@@ -174,13 +179,59 @@ public struct PullOutcome: Equatable {
     public let totalRowsApplied: Int
     public let cursorsAdvanced: Int
     public let tablesWithMore: [String]
+    /// Tabelas que não puderam ser gravadas neste ciclo (tabela → erro).
+    /// O cursor delas NÃO avança — o próximo ciclo tenta de novo.
+    public let tablesWithError: [String: String]
 
-    public init(tables: [String], totalRowsApplied: Int, cursorsAdvanced: Int, tablesWithMore: [String]) {
+    public init(tables: [String], totalRowsApplied: Int, cursorsAdvanced: Int, tablesWithMore: [String],
+                tablesWithError: [String: String] = [:]) {
         self.tables = tables
         self.totalRowsApplied = totalRowsApplied
         self.cursorsAdvanced = cursorsAdvanced
         self.tablesWithMore = tablesWithMore
+        self.tablesWithError = tablesWithError
     }
+}
+
+// ─── Tabelas que o app lê da nuvem ───────────────────────
+/// Lista ÚNICA das tabelas que o app pede à função `pull` (o SyncCoordinator
+/// usa esta). Cada uma TEM que estar na whitelist da função
+/// (`supabase/functions/pull/index.ts`, TEAM_TABLES) — senão a função
+/// recusa o pedido INTEIRO com 400 e nada desce. A prova PULL-CONTRATO do
+/// smoke lê as duas fontes e reprova se divergirem.
+///
+/// Ficam de fora (09/10/2026, medido no iPhone e na nuvem):
+///   - times, usuarios_time, licoes, pendencias_template, evento_pendencias:
+///     a função nunca serviu (o pedido com elas dava 400 desde 03/05/2026 —
+///     por isso nenhum celular jamais recebeu nada da nuvem);
+///   - catálogo da pista (tracks, track_layouts, track_segments, marcos):
+///     o mapa de curvas do celular é diferente do da nuvem (12 × 8 curvas,
+///     ids diferentes); puxar criaria um 2º traçado de Brasília no celular.
+///     Entra quando o catálogo da nuvem for o mesmo do celular.
+public enum PullTabelas {
+    public static let doApp: [String] = [
+        "retas_especiais",
+        "carros", "configuracoes", "pilotos", "passageiros", "pneus", "combustiveis",
+        "eventos", "sessoes", "voltas", "segment_executions",
+        "mensagens", "trofeus_ganhos",
+        "estoque_item",
+        // Fase 1 multi-aparelho: equipe + checklist passam a vir da nuvem, pra
+        // todos os celulares verem a mesma equipe e as mesmas marcações.
+        "equipe_membros", "stint_check", "dia_check",
+        // Regulagens (09/10/2026): desempenho de cada versão. Fica DEPOIS de
+        // `configuracoes` — o banco local exige a versão antes do desempenho.
+        "regulagem_avaliacoes",
+    ]
+
+    /// Dado de pista gravado pelo celular — ADR-003: o SQLite local é a fonte
+    /// da verdade da sessão. A nuvem só ACRESCENTA o que este celular não tem;
+    /// nunca sobrescreve linha que ele já tem. Medido em 09/10/2026: a cópia
+    /// da nuvem dessas linhas está incompleta (46 sessões carimbadas em massa
+    /// em 23/06 00:06, sem as paradas de box gravadas no celular) — aplicar a
+    /// nuvem apagaria dado real.
+    public static let soAcrescenta: Set<String> = [
+        "sessoes", "voltas", "segment_executions", "mensagens", "trofeus_ganhos",
+    ]
 }
 
 // ─── PullExecutor ────────────────────────────────────────
@@ -188,10 +239,13 @@ public enum PullExecutor {
     /// Roda 1 ciclo de pull pra um conjunto de tabelas.
     /// - Returns: outcome com contagem de rows aplicadas e tabelas que ainda têm mais.
     /// O caller deve re-chamar até `tablesWithMore.isEmpty` pra esgotar.
+    /// - Parameter soAcrescenta: tabelas em que a nuvem só insere linha que
+    ///   falta e nunca sobrescreve a local (o app passa `PullTabelas.soAcrescenta`).
     public static func runOnce(
         _ queue: DatabaseQueue,
         tables: [String],
-        transport: PullTransport
+        transport: PullTransport,
+        soAcrescenta: Set<String> = []
     ) throws -> PullOutcome {
         // 1. Lê cursors atuais
         let since: [String: Int64] = try queue.read { db in
@@ -206,29 +260,40 @@ public enum PullExecutor {
         let request = PullRequest(tables: tables, since: since)
         let response = try transport.pull(request)
 
-        // 3. Aplica rows (UPSERT por id) + atualiza cursors
+        // 3. Aplica rows (UPSERT por id) + atualiza cursors — UMA transação
+        // por tabela, na ordem pedida (pai antes do filho). Erro numa tabela
+        // desfaz só ela e não segura as outras (antes, uma linha ruim
+        // derrubava o ciclo inteiro e nenhum cursor andava).
         var totalApplied = 0
         var cursorsAdvanced = 0
         var withMore: [String] = []
+        var withError: [String: String] = [:]
+        let alvosDeId = try queue.read { db in try tabelasComIdTexto(db) }
 
-        try queue.write { db in
-            for table in tables {
-                let rows = response.rows[table] ?? []
-                for row in rows {
-                    try upsert(db, table: table, row: row)
-                    totalApplied += 1
+        for table in tables {
+            let rows = response.rows[table] ?? []
+            do {
+                let (aplicadas, avancou) = try queue.write { db -> (Int, Bool) in
+                    var n = 0
+                    for row in rows where try upsert(db, table: table, row: row, alvosDeId: alvosDeId,
+                                                     soAcrescenta: soAcrescenta.contains(table)) {
+                        n += 1
+                    }
+                    // Atualiza cursor se tem max_updated_at e é maior que o atual
+                    if let newCursor = response.max_updated_at[table],
+                       newCursor > (since[table] ?? 0) {
+                        try PullCursor.set(db, tableName: table, lastSyncAt: newCursor)
+                        return (n, true)
+                    }
+                    return (n, false)
                 }
-
-                // Atualiza cursor se tem max_updated_at e é maior que o atual
-                if let newCursor = response.max_updated_at[table],
-                   newCursor > (since[table] ?? 0) {
-                    try PullCursor.set(db, tableName: table, lastSyncAt: newCursor)
-                    cursorsAdvanced += 1
-                }
-
+                totalApplied += aplicadas
+                if avancou { cursorsAdvanced += 1 }
                 if response.has_more?[table] == true {
                     withMore.append(table)
                 }
+            } catch {
+                withError[table] = "\(error)"
             }
         }
 
@@ -236,7 +301,8 @@ public enum PullExecutor {
             tables: tables,
             totalRowsApplied: totalApplied,
             cursorsAdvanced: cursorsAdvanced,
-            tablesWithMore: withMore
+            tablesWithMore: withMore,
+            tablesWithError: withError
         )
     }
 
@@ -244,21 +310,71 @@ public enum PullExecutor {
 
     /// UPSERT genérico — gera SQL `INSERT ... ON CONFLICT(id) DO UPDATE SET ...`.
     /// Marca `synced_at = now` automaticamente (row veio do server, está sincronizada).
-    private static func upsert(_ db: Database, table: String, row: PullRow) throws {
+    /// - Returns: false quando a linha foi deixada como está (edição local
+    ///   ainda não enviada à nuvem).
+    ///
+    /// Regras (09/10/2026, medidas com o banco real do iPhone + a nuvem):
+    ///   1. id em MAIÚSCULA × minúscula: o Swift gera `UUID().uuidString` em
+    ///      maiúsculas e o Postgres devolve minúsculas. A linha que já existe
+    ///      no celular é a mesma — grava no id LOCAL (sem isso, cada carro,
+    ///      sessão e volta do celular viraria uma cópia). O mesmo vale para os
+    ///      vínculos (`carro_id`, `sessao_id`…): apontam para a forma local.
+    ///   2. Coluna que só existe na nuvem é ignorada (antes derrubava o ciclo).
+    ///      Data em texto (ISO) que chega para coluna local INTEGER vira ms —
+    ///      pelo TIPO da coluna, não pelo nome (`cancelado_em`, `enviada_em`,
+    ///      `ganho_em` são data na nuvem; `feito_em` é número).
+    ///   3. Linha com alteração local na fila de envio não é sobrescrita: a
+    ///      edição do celular sobe primeiro e a nuvem devolve depois.
+    ///   4. Linha local mais nova que a da nuvem (updated_at) fica como está.
+    ///   5. `soAcrescenta`: linha que o celular já tem nunca é sobrescrita.
+    private static func upsert(_ db: Database, table: String, row: PullRow, alvosDeId: [String],
+                               soAcrescenta: Bool) throws -> Bool {
+        let colunasLocais = try colunas(db, table)
+        let idExistente = try formaLocal(db, row.id, em: [(table, "id")])
+        let idLocal = idExistente ?? row.id
+        if try temEnvioPendente(db, table: table, id: row.id) { return false }
+        if let idExistente {
+            if soAcrescenta { return false }
+            if colunasLocais["updated_at"] != nil, row.updatedAtMs > 0,
+               let localMs = try Int64.fetchOne(db, sql: "SELECT updated_at FROM \(table) WHERE id = ?",
+                                                arguments: [idExistente]),
+               localMs > row.updatedAtMs {
+                return false
+            }
+        }
+
+        var vinculos: [String: (String, String)] = [:]   // coluna → (tabela, coluna) referenciada
+        for fk in try Row.fetchAll(db, sql: "PRAGMA foreign_key_list(\(table))") {
+            let de: String = fk["from"]
+            vinculos[de] = (fk["table"], (fk["to"] as String?) ?? "id")
+        }
+
         // Coleta colunas + valores. `id` sempre presente; outros vêm do payload.
         var columns: [String] = ["id"]
-        var values: [DatabaseValueConvertible] = [row.id]
+        var values: [DatabaseValueConvertible] = [idLocal]
 
-        for (k, v) in row.payload {
-            // Skip se não for tipo simples (objetos viram JSON-encoded ainda no Edge).
+        for (k, v) in row.payload where colunasLocais[k] != nil {
+            var valor = toDatabaseValue(v.value)
+            if let s = v.value as? String, colunasLocais[k] == "INTEGER",
+               let ms = PullRow.parseIsoMs(s, dataSemHoraLocal: true) {
+                valor = ms
+            }
+            if let s = v.value as? String, pareceUUID(s) {
+                if let (refTabela, refColuna) = vinculos[k] {
+                    valor = try formaLocal(db, s, em: [(refTabela, refColuna)]) ?? s
+                } else if k.hasSuffix("_id") {
+                    // Vínculo sem FK declarada (evento_id, sessao_id, pneu_id…):
+                    // UUID é único no banco todo — procura a forma local em
+                    // qualquer tabela com id texto.
+                    valor = try formaLocal(db, s, em: alvosDeId.map { ($0, "id") }) ?? s
+                }
+            }
             columns.append(k)
-            values.append(toDatabaseValue(v.value))
+            values.append(valor)
         }
 
         // Adiciona synced_at = now (pra tabelas que têm a coluna).
-        // Se não tiver (telemetry_samples, sync_meta), o SQL falha; nesse caso
-        // tabela não devia estar na lista de pull.
-        if hasColumn(db, table: table, column: "synced_at") {
+        if colunasLocais["synced_at"] != nil {
             columns.append("synced_at")
             values.append(DB.nowMs())
         }
@@ -275,15 +391,61 @@ public enum PullExecutor {
             ON CONFLICT(id) DO UPDATE SET \(updateAssigns)
         """
         try db.execute(sql: sql, arguments: StatementArguments(values))
+        return true
     }
 
-    private static func hasColumn(_ db: Database, table: String, column: String) -> Bool {
-        do {
-            let rows = try Row.fetchAll(db, sql: "PRAGMA table_info(\(table))")
-            return rows.contains(where: { ($0["name"] as String?) == column })
-        } catch {
-            return false
+    /// Colunas locais da tabela → tipo declarado (em maiúsculas).
+    private static func colunas(_ db: Database, _ table: String) throws -> [String: String] {
+        var out: [String: String] = [:]
+        for r in try Row.fetchAll(db, sql: "PRAGMA table_info(\(table))") {
+            if let nome = r["name"] as String? { out[nome] = ((r["type"] as String?) ?? "").uppercased() }
         }
+        return out
+    }
+
+    /// Tabelas locais com `id` de texto — onde um UUID pode morar.
+    private static func tabelasComIdTexto(_ db: Database) throws -> [String] {
+        let nomes = try String.fetchAll(db, sql: """
+            SELECT name FROM sqlite_master
+            WHERE type = 'table' AND name NOT LIKE 'sqlite_%' AND name NOT LIKE 'grdb_%'
+            ORDER BY name
+            """)
+        return try nomes.filter { t in
+            try Row.fetchAll(db, sql: "PRAGMA table_info(\(t))").contains {
+                ($0["name"] as String?) == "id" && (($0["type"] as String?) ?? "").uppercased() == "TEXT"
+            }
+        }
+    }
+
+    static func pareceUUID(_ s: String) -> Bool {
+        s.range(of: "^[0-9A-Fa-f]{8}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{12}$",
+                options: .regularExpression) != nil
+    }
+
+    /// Forma em que o UUID já existe no banco local (exata, MAIÚSCULA ou
+    /// minúscula), procurando nas colunas indicadas. nil = não existe.
+    /// Valor que não é UUID volta como está (ids de texto livre não mudam).
+    static func formaLocal(_ db: Database, _ valor: String, em alvos: [(String, String)]) throws -> String? {
+        guard pareceUUID(valor) else { return valor }
+        var variantes: [String] = []
+        for v in [valor, valor.uppercased(), valor.lowercased()] where !variantes.contains(v) {
+            variantes.append(v)
+        }
+        for v in variantes {
+            for (tabela, coluna) in alvos {
+                if try Bool.fetchOne(db, sql: "SELECT 1 FROM \(tabela) WHERE \(coluna) = ? LIMIT 1", arguments: [v]) == true {
+                    return v
+                }
+            }
+        }
+        return nil
+    }
+
+    /// A linha tem alteração local esperando subir para a nuvem?
+    private static func temEnvioPendente(_ db: Database, table: String, id: String) throws -> Bool {
+        try Bool.fetchOne(db, sql: """
+            SELECT 1 FROM sync_queue WHERE table_name = ? AND row_id IN (?, ?, ?) LIMIT 1
+            """, arguments: [table, id, id.uppercased(), id.lowercased()]) == true
     }
 
     private static func toDatabaseValue(_ v: Any) -> DatabaseValueConvertible {

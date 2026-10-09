@@ -191,23 +191,10 @@ public final class SyncCoordinator: ObservableObject {
         Task { @MainActor in await self.drainPull() }
     }
 
-    /// Tabelas que entram no pull (catch-up de servidor). Inclui catálogos
-    /// públicos (tracks, licoes, pendencias_template) + dados do time.
-    private static let pullTables: [String] = [
-        "times", "usuarios_time",
-        "tracks", "track_layouts", "track_segments", "marcos", "retas_especiais",
-        "carros", "configuracoes", "pilotos", "passageiros", "pneus", "combustiveis",
-        "eventos", "sessoes", "voltas", "segment_executions",
-        "licoes", "pendencias_template", "evento_pendencias",
-        "mensagens", "trofeus_ganhos",
-        "estoque_item",
-        // Fase 1 multi-aparelho: equipe + checklist passam a vir da nuvem, pra
-        // todos os celulares verem a mesma equipe e as mesmas marcações.
-        "equipe_membros", "stint_check", "dia_check",
-        // Regulagens (09/10/2026): desempenho de cada versão. Fica DEPOIS de
-        // `configuracoes` — o banco local exige a versão antes do desempenho.
-        "regulagem_avaliacoes",
-    ]
+    /// Tabelas que entram no pull (catch-up de servidor) — lista única em
+    /// `PullTabelas.doApp` (P1FastCore), conferida pela prova PULL-CONTRATO
+    /// contra a whitelist da função `pull`.
+    private static let pullTables: [String] = PullTabelas.doApp
 
     private func drainSync() async {
         guard Configuration.isConfigured, reachability.isReachable, !draining else { return }
@@ -241,9 +228,13 @@ public final class SyncCoordinator: ObservableObject {
         guard Configuration.isConfigured, reachability.isReachable else { return }
         do {
             let outcome = try await Task.detached(priority: .background) { [queue, pullTransport] in
-                try PullExecutor.runOnce(queue, tables: Self.pullTables, transport: pullTransport)
+                try PullExecutor.runOnce(queue, tables: Self.pullTables, transport: pullTransport,
+                                         soAcrescenta: PullTabelas.soAcrescenta)
             }.value
             print("SyncCoordinator pull: \(outcome.totalRowsApplied) rows in \(outcome.tables.count) tables")
+            for (tabela, erro) in outcome.tablesWithError.sorted(by: { $0.key < $1.key }) {
+                print("SyncCoordinator pull: tabela \(tabela) não gravou — \(erro)")
+            }
         } catch {
             print("SyncCoordinator.drainPull error: \(error)")
         }

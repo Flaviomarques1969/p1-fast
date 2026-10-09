@@ -5265,7 +5265,9 @@ step("PULLEX-04: UPSERT — 2ª chamada com mesma id atualiza row existente") {
     let q = try makeTestDB()
     // Insere 1 carro local
     try q.write { db in
-        var c = Carro(id: "carro-up", timeId: "team-1", apelido: "Original")
+        // Local mais VELHO que a nuvem (09/10/2026: local mais novo fica — PULLEX-15).
+        var c = Carro(id: "carro-up", timeId: "team-1", apelido: "Original",
+                      createdAt: 1714693200000, updatedAt: 1714693300000)
         try c.insert(db)
     }
     // Pull traz a mesma id com apelido novo
@@ -8908,13 +8910,17 @@ step("REG-NUVEM-03: funções da nuvem e leitura do app incluem o desempenho") {
     let sync = try lerRepo("supabase/functions/sync/index.ts")
     let pull = try lerRepo("supabase/functions/pull/index.ts")
     let coord = try lerRepo("ios/p1fast-ios/Sources/Sync/SyncCoordinator.swift")
+    let nucleo = try lerRepo("ios/p1fast-core/Sources/P1FastCore/Persistence/PullExecutor.swift")
     func trecho(_ s: String, de ini: String, ate fim: String) -> String {
         guard let a = s.range(of: ini), let b = s.range(of: fim, range: a.upperBound..<s.endIndex) else { return "" }
         return String(s[a.upperBound..<b.lowerBound])
     }
     let envio = trecho(sync, de: "ALLOWED_TABLES = new Set([", ate: "]);")
     let leitura = trecho(pull, de: "TEAM_TABLES = new Set([", ate: "]);")
-    let app = trecho(coord, de: "pullTables: [String] = [", ate: "]")
+    // A lista do app mora no núcleo (PullTabelas.doApp, 09/10/2026); o app
+    // tem que usar ela, e não uma cópia.
+    try assertTrue(coord.contains("pullTables: [String] = PullTabelas.doApp"), "SyncCoordinator usa a lista única")
+    let app = trecho(nucleo, de: "doApp: [String] = [", ate: "\n    ]")
     // Controle positivo: a régua acha uma tabela que já sincroniza.
     try assertTrue(envio.contains("\"stint_check\"") && leitura.contains("\"stint_check\"") && app.contains("\"stint_check\""), "controle: listas lidas")
     try assertTrue(envio.contains("\"regulagem_avaliacoes\""), "sync aceita o desempenho")
@@ -8966,6 +8972,209 @@ step("REG-NUVEM-05: desempenho antigo sem envio entra na fila no preenchimento (
         try Int.fetchOne(db, sql: "SELECT COUNT(*) FROM sync_queue WHERE table_name = 'regulagem_avaliacoes'") ?? 0
     }
     try assertEq(n, 1, "o preenchimento manda o desempenho que ficou para trás")
+}
+
+// ── Leitura da nuvem DE VERDADE (09/10/2026) ─────────────────────────────
+// Medido com o banco real do iPhone + a nuvem: a leitura nunca funcionou
+// (400 "table-not-pullable:times" desde 03/05) e, destravada sem estes
+// cuidados, duplicaria tudo (id MAIÚSCULO no celular × minúsculo na nuvem),
+// cairia em coluna que só a nuvem tem e apagaria paradas de box gravadas só
+// no celular. Bancada com o banco real: .claude-exec/ficha da obra.
+let carroUp = "641A81E7-3192-4E68-8183-B8401F105574"
+func linhaNuvem(_ id: String, _ ms: Int64, _ campos: [String: Any]) -> PullRow {
+    var p: [String: AnyCodable] = ["created_at": AnyCodable(ms), "updated_at": AnyCodable(ms)]
+    for (k, v) in campos { p[k] = AnyCodable(v) }
+    return PullRow(id: id, updatedAtMs: ms, payload: p)
+}
+func comCarroUp(atualizadoEm: Int64 = 1_700_000_000_000) throws -> DatabaseQueue {
+    let q = try makeTestDB()
+    try q.write { db in
+        try db.execute(sql: """
+            INSERT INTO carros (id, time_id, apelido, fonte_temperatura, created_at, updated_at)
+            VALUES (?, 'team-1', 'Bolinha', 'motor', ?, ?)
+            """, arguments: [carroUp, atualizadoEm, atualizadoEm])
+    }
+    return q
+}
+
+step("PULLEX-09: id MAIÚSCULO no celular × minúsculo da nuvem = a MESMA linha (não duplica)") {
+    let q = try comCarroUp()
+    let mock = MockPullTransport()
+    let t: Int64 = 1_800_000_000_000
+    mock.nextResponse = PullResponse(rows: ["carros": [linhaNuvem(carroUp.lowercased(), t,
+        ["time_id": "team-1", "apelido": "Bolinha da nuvem", "fonte_temperatura": "motor"])]],
+        max_updated_at: ["carros": t])
+    let out = try PullExecutor.runOnce(q, tables: ["carros"], transport: mock)
+    try assertEq(out.tablesWithError, [:], "carros gravou")
+    let linhas = try q.read { db in try Row.fetchAll(db, sql: "SELECT id, apelido FROM carros") }
+    try assertEq(linhas.count, 1, "carro duplicado por maiúscula/minúscula")
+    try assertEq(linhas.first?["id"] as String?, carroUp, "id do celular preservado (fotos usam ele)")
+    try assertEq(linhas.first?["apelido"] as String?, "Bolinha da nuvem", "valor da nuvem aplicado")
+}
+
+step("PULLEX-10: versão da nuvem (carro_id minúsculo) aparece na tela do carro do celular") {
+    let q = try comCarroUp()
+    let mock = MockPullTransport()
+    let t: Int64 = 1_800_000_000_000
+    mock.nextResponse = PullResponse(rows: ["configuracoes": [linhaNuvem("b6f1c2a4-0710-4a1e-9c51-0a1b2c3d1705", t,
+        ["time_id": "team-1", "carro_id": carroUp.lowercased(), "nome": "Alinhamento 07/10"])]],
+        max_updated_at: ["configuracoes": t])
+    let out = try PullExecutor.runOnce(q, tables: ["configuracoes"], transport: mock)
+    try assertEq(out.tablesWithError, [:], "vínculo com o carro aceito")
+    let vs = try q.read { db in try RegulagemDB.versoes(db, carroId: carroUp) }
+    try assertEq(vs.map(\.nome), ["Alinhamento 07/10"], "a tela Regulagens do Bolinha mostra a versão")
+}
+
+step("PULLEX-11: vínculo SEM FK declarada (evento_id do desempenho) também vai para a forma do celular") {
+    let q = try comCarroUp()
+    let confUp = "2E35F50E-8F3F-4677-A2E8-61A1E29067F8", eventoUp = "4FF84907-1111-4222-8333-944444444444"
+    try q.write { db in
+        try db.execute(sql: "INSERT INTO configuracoes (id, time_id, carro_id, created_at, updated_at) VALUES (?, 'team-1', ?, 1, 1)",
+                       arguments: [confUp, carroUp])
+        try db.execute(sql: "INSERT INTO eventos (id, time_id, data_evento, created_at, updated_at) VALUES (?, 'team-1', 1, 1, 1)",
+                       arguments: [eventoUp])
+    }
+    let mock = MockPullTransport()
+    let t: Int64 = 1_800_000_000_000
+    mock.nextResponse = PullResponse(rows: ["regulagem_avaliacoes": [linhaNuvem("aaaaaaaa-0000-4000-8000-000000000001", t,
+        ["time_id": "team-1", "carro_id": carroUp.lowercased(), "configuracao_id": confUp.lowercased(),
+         "data": t, "evento_id": eventoUp.lowercased()])]],
+        max_updated_at: ["regulagem_avaliacoes": t])
+    let out = try PullExecutor.runOnce(q, tables: ["regulagem_avaliacoes"], transport: mock)
+    try assertEq(out.tablesWithError, [:], "desempenho gravou")
+    let r = try q.read { db in try Row.fetchOne(db, sql: "SELECT carro_id, configuracao_id, evento_id FROM regulagem_avaliacoes") }
+    try assertEq(r?["carro_id"] as String?, carroUp)
+    try assertEq(r?["configuracao_id"] as String?, confUp)
+    try assertEq(r?["evento_id"] as String?, eventoUp, "evento_id sem FK casou pela forma do celular")
+    let av = try q.read { db in try RegulagemDB.avaliacoes(db, carroId: carroUp) }
+    try assertEq(av.count, 1, "o desempenho aparece no carro do celular")
+}
+
+step("PULLEX-12: coluna que só existe na nuvem é ignorada; data em texto vira número pelo TIPO local") {
+    let q = try comCarroUp()
+    let mock = MockPullTransport()
+    let t: Int64 = 1_800_000_000_000
+    let sessao = linhaNuvem("cccccccc-0000-4000-8000-000000000001", t,
+        ["time_id": "team-1", "cancelado_em": "2026-05-16T16:47:51.123+00:00"])
+    mock.nextResponse = PullResponse(
+        rows: ["carros": [linhaNuvem(carroUp.lowercased(), t, ["time_id": "team-1", "apelido": "Bolinha",
+                                                              "fonte_temperatura": "motor", "redline_rpm": 7200])],
+               "sessoes": [sessao]],
+        max_updated_at: ["carros": t, "sessoes": t])
+    let out = try PullExecutor.runOnce(q, tables: ["carros", "sessoes"], transport: mock)
+    try assertEq(out.tablesWithError, [:], "redline_rpm (só da nuvem) não derrubou a leitura")
+    let c = try q.read { db in try Row.fetchOne(db, sql: "SELECT typeof(cancelado_em) t, cancelado_em v FROM sessoes") }
+    try assertEq(c?["t"] as String?, "integer", "cancelado_em (timestamptz na nuvem) gravado como número")
+    try assertEq(c?["v"] as Int64?, 1778950071123)
+}
+
+step("PULLEX-13: linha com edição local esperando subir não é sobrescrita pela nuvem") {
+    let q = try comCarroUp()
+    try q.write { db in
+        try SyncQueue.enqueue(db, tableName: "carros", rowId: carroUp, op: .update, payload: "{\"apelido\":\"editado aqui\"}")
+    }
+    let mock = MockPullTransport()
+    let t: Int64 = 1_800_000_000_000
+    mock.nextResponse = PullResponse(rows: ["carros": [linhaNuvem(carroUp.lowercased(), t,
+        ["time_id": "team-1", "apelido": "versão da nuvem", "fonte_temperatura": "motor"])]],
+        max_updated_at: ["carros": t])
+    let out = try PullExecutor.runOnce(q, tables: ["carros"], transport: mock)
+    try assertEq(out.totalRowsApplied, 0, "nada aplicado por cima da edição pendente")
+    let ap = try q.read { db in try String.fetchOne(db, sql: "SELECT apelido FROM carros") }
+    try assertEq(ap, "Bolinha", "a edição local continua (sobe primeiro)")
+}
+
+step("PULLEX-14: só-acrescenta (dado de pista, ADR-003): sessão do celular fica; sessão nova entra") {
+    let q = try comCarroUp()
+    let sessaoUp = "AA8A7917-0000-4000-8000-000000000001"
+    try q.write { db in
+        try db.execute(sql: """
+            INSERT INTO sessoes (id, time_id, carro_id, paradas_box, ia_ligada, created_at, updated_at)
+            VALUES (?, 'team-1', ?, '[{"motivo":"apertar parafuso de roda","volta":5}]', 1, 1, 1)
+            """, arguments: [sessaoUp, carroUp])
+    }
+    let mock = MockPullTransport()
+    let t: Int64 = 1_800_000_000_000   // nuvem "mais nova" (carimbo em massa de 23/06)
+    mock.nextResponse = PullResponse(rows: ["sessoes": [
+        linhaNuvem(sessaoUp.lowercased(), t, ["time_id": "team-1", "paradas_box": "[]", "ia_ligada": false]),
+        linhaNuvem("dddddddd-0000-4000-8000-000000000001", t, ["time_id": "team-1", "carro_id": carroUp.lowercased()]),
+    ]], max_updated_at: ["sessoes": t])
+    let out = try PullExecutor.runOnce(q, tables: ["sessoes"], transport: mock, soAcrescenta: PullTabelas.soAcrescenta)
+    try assertEq(out.totalRowsApplied, 1, "só a sessão nova entrou")
+    let p = try q.read { db in try String.fetchOne(db, sql: "SELECT paradas_box FROM sessoes WHERE id = ?", arguments: [sessaoUp]) }
+    try assertEq(p, "[{\"motivo\":\"apertar parafuso de roda\",\"volta\":5}]", "parada de box do celular preservada")
+    let n = try q.read { db in try Int.fetchOne(db, sql: "SELECT COUNT(*) FROM sessoes") }
+    try assertEq(n, 2, "sessão nova da nuvem entrou")
+    let nova = try q.read { db in try String.fetchOne(db, sql: "SELECT carro_id FROM sessoes WHERE id LIKE 'dddddddd%'") }
+    try assertEq(nova, carroUp, "a sessão nova aponta para o carro do celular")
+    // Controle: sem a regra (como era), a nuvem apagaria a parada de box.
+    let q2 = try comCarroUp()
+    try q2.write { db in
+        try db.execute(sql: "INSERT INTO sessoes (id, time_id, paradas_box, created_at, updated_at) VALUES (?, 'team-1', '[{\"volta\":5}]', 1, 1)",
+                       arguments: [sessaoUp])
+    }
+    _ = try PullExecutor.runOnce(q2, tables: ["sessoes"], transport: mock)
+    let p2 = try q2.read { db in try String.fetchOne(db, sql: "SELECT paradas_box FROM sessoes WHERE id = ?", arguments: [sessaoUp]) }
+    try assertEq(p2, "[]", "controle: sem só-acrescenta a nuvem sobrescreve (a régua enxerga)")
+}
+
+step("PULLEX-15: linha do celular mais nova que a da nuvem fica como está") {
+    let q = try comCarroUp(atualizadoEm: 1_900_000_000_000)
+    let mock = MockPullTransport()
+    let t: Int64 = 1_800_000_000_000
+    mock.nextResponse = PullResponse(rows: ["carros": [linhaNuvem(carroUp.lowercased(), t,
+        ["time_id": "team-1", "apelido": "versão velha da nuvem", "fonte_temperatura": "motor"])]],
+        max_updated_at: ["carros": t])
+    _ = try PullExecutor.runOnce(q, tables: ["carros"], transport: mock)
+    let ap = try q.read { db in try String.fetchOne(db, sql: "SELECT apelido FROM carros") }
+    try assertEq(ap, "Bolinha")
+}
+
+step("PULLEX-16: erro numa tabela não segura as outras, e o ponteiro dela não anda") {
+    let q = try makeTestDB()
+    let mock = MockPullTransport()
+    let t: Int64 = 1_800_000_000_000
+    // Versão cujo carro não existe em lugar nenhum → FK recusa (configuracoes).
+    mock.nextResponse = PullResponse(rows: [
+        "configuracoes": [linhaNuvem("eeeeeeee-0000-4000-8000-000000000001", t,
+                                     ["time_id": "team-1", "carro_id": "ffffffff-0000-4000-8000-000000000001"])],
+        "pilotos": [linhaNuvem("eeeeeeee-0000-4000-8000-000000000002", t, ["time_id": "team-1", "nome": "Bubi"])],
+    ], max_updated_at: ["configuracoes": t, "pilotos": t])
+    let out = try PullExecutor.runOnce(q, tables: ["configuracoes", "pilotos"], transport: mock)
+    try assertTrue(out.tablesWithError["configuracoes"] != nil, "erro da versão órfã reportado")
+    try assertEq(out.totalRowsApplied, 1, "piloto entrou mesmo assim")
+    let cur = try q.read { db in (try PullCursor.get(db, tableName: "configuracoes"), try PullCursor.get(db, tableName: "pilotos")) }
+    try assertEq(cur.0, 0, "ponteiro da tabela com erro parado (tenta de novo)")
+    try assertEq(cur.1, t, "ponteiro da tabela boa avançou")
+}
+
+step("PULLEX-17: data só-dia do evento volta como meia-noite LOCAL; nascimento segue UTC") {
+    let json = #"{"id":"4ff84907-aaaa-4bbb-8ccc-dddddddddddd","data_evento":"2026-06-20","nascimento":"2010-02-09","updated_at":"2026-06-20T10:00:00Z"}"#
+    let row = try JSONDecoder().decode(PullRow.self, from: json.data(using: .utf8)!)
+    var cal = Calendar(identifier: .gregorian); cal.timeZone = .current
+    let meiaNoiteLocal = Int64(cal.date(from: DateComponents(year: 2026, month: 6, day: 20))!.timeIntervalSince1970 * 1000)
+    try assertEq(row.payload["data_evento"]?.value as? Int64, meiaNoiteLocal, "20/06 no fuso do aparelho (não 19/06)")
+    try assertEq(row.payload["nascimento"]?.value as? Int64, Int64(1265673600000), "nascimento continua meia-noite UTC")
+}
+
+step("PULL-CONTRATO-01: toda tabela que o app pede, a função serve (fonte: os dois arquivos)") {
+    let pull = try lerRepo("supabase/functions/pull/index.ts")
+    func lista(_ s: String, de ini: String, ate fim: String) -> [String] {
+        guard let a = s.range(of: ini), let b = s.range(of: fim, range: a.upperBound..<s.endIndex) else { return [] }
+        let corpo = s[a.upperBound..<b.lowerBound].split(separator: "\n").map { $0.split(separator: "/").first ?? "" }.joined(separator: "\n")
+        return corpo.components(separatedBy: "\"").enumerated().filter { $0.offset % 2 == 1 }.map(\.element)
+    }
+    let servidas = Set(lista(pull, de: "TEAM_TABLES = new Set([", ate: "]);"))
+    try assertTrue(servidas.contains("carros") && servidas.contains("regulagem_avaliacoes"), "controle: whitelist lida")
+    let faltam = PullTabelas.doApp.filter { !servidas.contains($0) }
+    try assertEq(faltam, [], "o app pede tabela que a função recusa (400 derruba a leitura INTEIRA)")
+    try assertTrue(PullTabelas.soAcrescenta.isSubset(of: Set(PullTabelas.doApp)), "só-acrescenta ⊆ lista do app")
+    // Controle negativo: a régua reprova a lista de antes (pedia "times").
+    try assertTrue(!servidas.contains("times"), "controle: a lista antiga (com times) seria reprovada")
+    // Tabelas sem updated_at na nuvem (medido 09/10) andam por created_at na função.
+    for t in ["segment_executions", "mensagens", "trofeus_ganhos"] {
+        try assertTrue(pull.contains("\(t): \"created_at\""), "\(t) anda por created_at na função")
+    }
 }
 
 // ── relatório ────────────────────────────────────────────────

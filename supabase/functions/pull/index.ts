@@ -35,6 +35,15 @@ export const GLOBAL_TABLES = new Set([
   "tracks", "track_layouts", "track_segments", "marcos",
 ]);
 
+// Tabelas que só recebem linha nova (sem `updated_at` na nuvem): o cursor
+// anda por `created_at`. Antes, a consulta por `updated_at` dava erro e
+// derrubava a resposta inteira (medido na nuvem em 09/10/2026).
+export const CURSOR_COLUMN: Record<string, string> = {
+  segment_executions: "created_at",
+  mensagens: "created_at",
+  trofeus_ganhos: "created_at",
+};
+
 const ROW_LIMIT_PER_TABLE = 1000;
 
 interface PullBody {
@@ -126,16 +135,18 @@ serve(async (req) => {
 
   const rowsByTable: Record<string, any[]> = {};
   const maxUpdatedByTable: Record<string, number> = {};
+  const errors: Record<string, string> = {};
 
   for (const table of body.tables) {
     const sinceMs = body.since?.[table] ?? 0;
     const sinceIso = new Date(sinceMs).toISOString();
+    const cursorCol = CURSOR_COLUMN[table] ?? "updated_at";
 
     let query = admin
       .from(table)
       .select("*")
-      .gt("updated_at", sinceIso)
-      .order("updated_at", { ascending: true })
+      .gt(cursorCol, sinceIso)
+      .order(cursorCol, { ascending: true })
       .limit(ROW_LIMIT_PER_TABLE);
 
     // Team tables: filtra por time_ids do user
@@ -151,7 +162,12 @@ serve(async (req) => {
 
     const { data, error } = await query;
     if (error) {
-      return jsonResponse(502, { error: "db-error", table, detail: error.message });
+      // Erro numa tabela não derruba as outras: ela volta vazia, com o
+      // cursor parado (o cliente tenta de novo no próximo ciclo).
+      errors[table] = error.message;
+      rowsByTable[table] = [];
+      maxUpdatedByTable[table] = sinceMs;
+      continue;
     }
 
     const rows = (data || []) as any[];
@@ -160,7 +176,7 @@ serve(async (req) => {
     // max_updated_at = última row (já ordenada asc) ou cursor enviado
     if (rows.length > 0) {
       const last = rows[rows.length - 1];
-      maxUpdatedByTable[table] = new Date(last.updated_at).getTime();
+      maxUpdatedByTable[table] = new Date(last[cursorCol]).getTime();
     } else {
       maxUpdatedByTable[table] = sinceMs;
     }
@@ -172,5 +188,6 @@ serve(async (req) => {
     has_more: Object.fromEntries(
       Object.entries(rowsByTable).map(([t, rs]) => [t, rs.length === ROW_LIMIT_PER_TABLE]),
     ),
+    ...(Object.keys(errors).length > 0 ? { errors } : {}),
   });
 });
