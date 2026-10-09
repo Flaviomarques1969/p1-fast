@@ -110,4 +110,19 @@ public class LivePublisherTests
         Assert.Empty(canal.Publicadas);
         Assert.Equal(1, pub.GetStats().BarradasGuarda);
     }
+
+    [Fact]
+    public async Task Bateria_zero_vai_para_a_nuvem_como_sem_dado()
+    {
+        // FT450 sem "tempo real" manda 0 V; a nuvem recebe null (sem dado) e não alarma BATERIA.
+        var canal = new InMemoryLiveChannel();
+        var pub = new LivePublisher(canal, "teste");
+        pub.Oferecer(new T3000Sample { Rpm = 4000, BatteryV = 0 }, 0);
+        pub.Oferecer(new T3000Sample { Rpm = 4000, BatteryV = 12.6 }, 400);
+        await pub.DrenarAsync(CancellationToken.None);
+
+        Assert.Equal(2, canal.Publicadas.Count);
+        Assert.Null(((IDictionary<string, object?>)canal.Publicadas[0].Payload)["batteryV"]);
+        Assert.Equal(12.6, (double)((IDictionary<string, object?>)canal.Publicadas[1].Payload)["batteryV"]!);
+    }
 }

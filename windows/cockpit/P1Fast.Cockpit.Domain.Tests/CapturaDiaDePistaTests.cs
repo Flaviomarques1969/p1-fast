@@ -109,4 +109,18 @@ public class CapturaDiaDePistaTests
         Assert.Null(sem.AlertaNivelCombustivel);
         Assert.Null(sem.BaixaPressaoCombustivel);
     }
+
+    [Fact]
+    public void PONTE_04_Bateria_zero_e_sem_dado_nao_BATERIA_falsa()
+    {
+        // FT450 sem "Enviar dados de tempo real": a amostra chega com 0 V. 0 V com motor rodando é
+        // impossível → null (sem dado). Com tensão real, atravessa.
+        var semTensao = CapturaDiaDePista.AlertaDeSample(new T3000Sample { Rpm = 4000, BatteryV = 0 });
+        Assert.Null(semTensao.BatteryV);
+        Assert.DoesNotContain("BATERIA", CatalogoAlertas.AvaliarT4000(semTensao));
+
+        var comTensao = CapturaDiaDePista.AlertaDeSample(new T3000Sample { Rpm = 4000, BatteryV = 11.0 });
+        Assert.Equal(11.0, comTensao.BatteryV);
+        Assert.Contains("BATERIA", CatalogoAlertas.AvaliarT4000(comTensao));
+    }
 }
