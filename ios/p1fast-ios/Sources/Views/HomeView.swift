@@ -42,6 +42,8 @@ enum HomeNavTarget: Hashable {
     case carroCadastro(carroId: String)
     case manutencao(carroId: String)
     case estoque(carroId: String)
+    /// Regulagens versionadas do carro + desempenho (pedido Flávio 07/10/2026).
+    case regulagens(carroId: String)
     case eventoDetalhe(eventoId: String)
     /// Atalho dev — abre TelemetriaView (sessão demo descartável). Usado
     /// pra captura rápida em test drive sem passar pelo fluxo Evento →
@@ -283,6 +285,8 @@ struct HomeView: View {
             ManutencaoConsumiveisView(carroId: id, onClose: { voltarUmaTela() })
         case .estoque(let id):
             PecaListaView(carroInicial: id, onClose: { voltarUmaTela() })
+        case .regulagens(let id):
+            RegulagensView(carroId: id)
         case .eventoDetalhe(let id):
             EventoDetalheView(eventoId: id, onClose: { voltarUmaTela() })
         case .telemetriaDemo:

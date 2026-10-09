@@ -36,6 +36,7 @@
 		3FA48650CF026367DF94E0C0 /* LicaoListaView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B004900D5C1698CE0C161937 /* LicaoListaView.swift */; };
 		4A50FE8B113FA568C5955E0A /* CarroSetupOverrides.swift in Sources */ = {isa = PBXBuildFile; fileRef = C76C98240888EE064C4D2EC5 /* CarroSetupOverrides.swift */; };
 		4AAAA3319B66F7C1BF69E54A /* EstoqueRepository.swift in Sources */ = {isa = PBXBuildFile; fileRef = 843A485DEE1D84BF8A0F2EDD /* EstoqueRepository.swift */; };
+		4B6BF73F990E62731F8FEEE4 /* RegulagensView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B59733BFC41F256DBE3C2699 /* RegulagensView.swift */; };
 		4B85956E468F9AF883C5D52A /* Cockpit in Resources */ = {isa = PBXBuildFile; fileRef = D51760830DF38033E8CDC198 /* Cockpit */; };
 		4C929D902D2C80185A3A89F8 /* PecaViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = CBF64001749C7FEA85FB9446 /* PecaViews.swift */; };
 		57CA37433E4010E13BE3EFD4 /* CameraPicker.swift in Sources */ = {isa = PBXBuildFile; fileRef = D07345B44329868693017D6D /* CameraPicker.swift */; };
@@ -198,6 +199,7 @@
 		B0FEEE07D5BD19773D270C36 /* CarroRowCompacta.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CarroRowCompacta.swift; sourceTree = "<group>"; };
 		B17051FF421D051EE979161D /* SummaryStats.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SummaryStats.swift; sourceTree = "<group>"; };
 		B586261B93F86A05F5C07DD9 /* P1FastApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = P1FastApp.swift; sourceTree = "<group>"; };
+		B59733BFC41F256DBE3C2699 /* RegulagensView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = RegulagensView.swift; sourceTree = "<group>"; };
 		B5C6C6F116445DD82A28D553 /* Configuration.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Configuration.swift; sourceTree = "<group>"; };
 		B7AA3C8D0B1DD8AD9B53B807 /* FAB.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FAB.swift; sourceTree = "<group>"; };
 		C23230F8FAB0C22F1FCF7969 /* PneuCadastroView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PneuCadastroView.swift; sourceTree = "<group>"; };
@@ -380,6 +382,7 @@
 				6589CA76112B0192B9A53BD8 /* ThemeShowcaseView.swift */,
 				43F3A2677E46856380EEA8BF /* TrechoListaView.swift */,
 				8B46267F0CDD084727B426AA /* TriagemVideoView.swift */,
+				B59733BFC41F256DBE3C2699 /* RegulagensView.swift */,
 			);
 			path = Views;
 			sourceTree = "<group>";
@@ -644,6 +647,7 @@
 				2314BD7294F0A120604868B8 /* URLSessionTransports.swift in Sources */,
 				986B13F9CB4F35A8CBDC9D46 /* VoltaVideoIndexer.swift in Sources */,
 				2521481BC442C82EEFB26A3E /* VoltaVideoRepository.swift in Sources */,
+				4B6BF73F990E62731F8FEEE4 /* RegulagensView.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

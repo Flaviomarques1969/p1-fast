@@ -51,11 +51,18 @@ struct HubMockLauncher: View {
     @State private var ready = false
     private let queue: DatabaseQueue
 
+    /// UM banco em memória por processo (09/10/2026). O SwiftUI recria esta
+    /// View várias vezes; com `makeMemoryQueue()` dentro do init, cada recriação
+    /// abria um banco NOVO e vazio — os @StateObject ficavam no 1º e o
+    /// `.environment(\.databaseQueue, queue)` passava um vazio (Regulagens dava
+    /// FOREIGN KEY: 0 equipes e 0 carros no banco que a tela recebia).
+    private static let filaDoMock: DatabaseQueue = try! DB.makeMemoryQueue()
+
     init() {
         // Sem login não há equipe; o create de carro exige uma. Finge uma.
         UserDefaults.standard.set("00000000-0000-0000-0000-0000000000AA",
                                   forKey: TeamContext.storageKey)
-        let queue = try! DB.makeMemoryQueue()
+        let queue = Self.filaDoMock
         self.queue = queue
         _carroRepo = StateObject(wrappedValue: CarroRepository(queue: queue))
         _manutencaoStore = StateObject(wrappedValue: ManutencaoConsumiveisStore(queue: queue))
@@ -84,6 +91,14 @@ struct HubMockLauncher: View {
             || ProcessInfo.processInfo.arguments.contains("--p1-checklist-stint-real") {
             EquipeStore(queue: queue).seedDemoSeVazio()
         }
+    }
+
+    /// Só-dev: qual formulário das Regulagens abrir direto no simulador.
+    static var devAbrirRegulagens: String? {
+        let a = ProcessInfo.processInfo.arguments
+        if a.contains("--p1-regulagens-nova") { return "nova" }
+        if a.contains("--p1-regulagens-desempenho") { return "desempenho" }
+        return nil
     }
 
     var body: some View {
@@ -117,7 +132,22 @@ struct HubMockLauncher: View {
                 // Execução do checklist do DIA (início/fim do dia), por pessoa — GRAVA no banco.
                 ExecucaoDiaView(store: diaCheckStore)
             } else if ready, let id = carroId {
-                if ProcessInfo.processInfo.arguments.contains("--p1-estoque-editar") {
+                if ProcessInfo.processInfo.arguments.contains("--p1-regulagens") {
+                    // Regulagens versionadas (07/10/2026). O carro "Bolinha" do mock
+                    // recebe o alinhamento real de 07/10 pela importação da própria
+                    // tela. --p1-regulagens-nova / -desempenho abrem o formulário;
+                    // --p1-regulagens-detalhe abre a V2.
+                    NavigationStack {
+                        if ProcessInfo.processInfo.arguments.contains("--p1-regulagens-detalhe") {
+                            RegulagemVersaoDetalheView(carroId: id, versaoId: RegulagemImportacao.idDepois)
+                        } else {
+                            RegulagensView(carroId: id, devAbrir: Self.devAbrirRegulagens)
+                        }
+                    }
+                    .environmentObject(carroRepo)
+                    .environmentObject(pneuRepo)
+                    .environment(\.databaseQueue, queue)
+                } else if ProcessInfo.processInfo.arguments.contains("--p1-estoque-editar") {
                     // Editor único de item (botões + câmera/OCR) — screenshot do editor.
                     EstoqueItemEditorView(item: nil, escopoInicial: EstoqueRepository.escopoGeral,
                                           onClose: {}, onSaved: { _ in })
@@ -432,6 +462,31 @@ struct HubMockLauncher: View {
                     try? await carroRepo.arquivar(carroId: c2, rotulo: "Fusca de teste")
                 }
                 try? await arquivoRepo.reload()
+            }
+            // Regulagens (07/10/2026): "--p1-regulagens-exemplo" acrescenta UM
+            // desempenho de EXEMPLO (marcado como tal, só no banco em memória
+            // do simulador) pra prova visual da lista e do histórico.
+            if ProcessInfo.processInfo.arguments.contains("--p1-regulagens-exemplo"), let id,
+               let carro = carroRepo.carros.first(where: { $0.id == id }) {
+                try? await queue.write { db in
+                    _ = try RegulagemImportacao.bolinha20261007(db, timeId: carro.timeId, carroId: id)
+                    var a = RegulagemAvaliacao(id: "exemplo-simulador", timeId: carro.timeId, carroId: id,
+                                               configuracaoId: RegulagemImportacao.idDepois)
+                    a.pista = "Brasília"
+                    a.piloto = "Bubi"
+                    a.melhorVoltaMs = TempoVolta.parse("2:41.300")
+                    a.voltas = 8
+                    a.notaCurva = 4; a.notaReta = 3; a.notaFrenagem = 2; a.notaAceleracao = 3
+                    a.equilibrioEntrada = EquilibrioCurva.frente.rawValue
+                    a.equilibrioSaida = EquilibrioCurva.neutro.rawValue
+                    a.textoFrenagem = "EXEMPLO DO SIMULADOR"
+                    var t = TemperaturasPneu()
+                    t.de = TemperaturaRoda(interna: 84, meio: 77, externa: 69)
+                    t.dd = TemperaturaRoda(interna: 82, meio: 76, externa: 70)
+                    a.temperaturasPneu = t.encodedJSON()
+                    a.observacao = "Exemplo do simulador — não é dado real."
+                    try RegulagemDB.salvarAvaliacao(db, a)
+                }
             }
             carroId = id
             ready = true

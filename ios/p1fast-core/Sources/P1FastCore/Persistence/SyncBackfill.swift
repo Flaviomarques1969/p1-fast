@@ -52,6 +52,9 @@ public enum SyncBackfill {
         "equipe_membros",
         "stint_check",
         "dia_check",
+        // Regulagens (09/10/2026, nuvem 0054): desempenho de cada versão.
+        // Depois de `configuracoes` (a versão é o parent na nuvem).
+        "regulagem_avaliacoes",
     ]
 
     /// Roda o backfill. Retorna o nº total de rows enfileiradas (0 quando
@@ -89,6 +92,7 @@ public enum SyncBackfill {
         "pecas_locais", "pecas", "pecas_movimentacoes", "manutencoes",
         "estoque_item",
         "equipe_membros", "stint_check", "dia_check",
+        "regulagem_avaliacoes",
     ]
 
     private static func backfillTable(

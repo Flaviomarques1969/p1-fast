@@ -3639,7 +3639,7 @@ func makeTestDB() throws -> DatabaseQueue {
     return q
 }
 
-step("PERSIST-01: makeMemoryQueue + migrations v1..v39 cria 45 tabelas") {
+step("PERSIST-01: makeMemoryQueue + migrations v1..v40 cria 46 tabelas") {
     let q = try DB.makeMemoryQueue()
     let names = try q.read { db in
         try String.fetchAll(db, sql:
@@ -3652,13 +3652,14 @@ step("PERSIST-01: makeMemoryQueue + migrations v1..v39 cria 45 tabelas") {
     // + pecas + pecas_locais + pecas_movimentacoes (v26) = 34
     // + ... + equipe_membros (v36) + stint_check (v37) + dia_check (v38) = 44
     // + stint_catalogo_item (v39, checklist do stint editável) = 45
-    try assertEq(names.count, 45, "esperava 45 tabelas (+ stint_catalogo_item)")
+    // + regulagem_avaliacoes (v40, desempenho por versão de regulagem — 07/10/2026) = 46
+    try assertEq(names.count, 46, "esperava 46 tabelas (+ stint_catalogo_item + regulagem_avaliacoes)")
     for expected in ["times", "carros", "configuracoes", "sessoes", "voltas",
                      "marcos", "retas_especiais", "telemetry_samples",
                      "telemetry_samples_enriched", "sync_queue", "sync_meta",
                      "video_streams", "volta_video", "pessoas", "pessoa_papeis",
                      "checklist_item", "checklist_tique", "equipe_membros", "stint_check", "dia_check",
-                     "stint_catalogo_item"] {
+                     "stint_catalogo_item", "regulagem_avaliacoes"] {
         try assertTrue(names.contains(expected), "tabela \(expected) ausente")
     }
 }
@@ -8601,6 +8602,370 @@ step("DIA-MARCA-01: grava e lê uma marcação do dia (round-trip, âncora event
     try assertEq(lidos.first?.dia, "2026-06-24", "dia volta certo")
     try assertEq(lidos.first?.eventoId, "evento-7", "evento volta certo")
     try assertTrue(lidos.first?.feito == true, "feito = true")
+}
+
+// ── Regulagens versionadas + desempenho (pedido Flávio 07/10/2026) ──
+// Controles tirados da FOLHA REAL da alinhadora de 07/10 (Bolinha): a máquina
+// imprimiu 0°24' de convergência total e 0°03' de ângulo de impulso a partir
+// de 0°09' + 0°15' — a nossa conta tem que bater com a dela.
+step("REG-ANG-01: lê ângulo do jeito que o mecânico digita (e recusa lixo)") {
+    try assertClose(Angulo.parse("-1°42'"), -1.7, "folha: -1°42'")
+    try assertClose(Angulo.parse("0°09'"), 0.15, "0°09'")
+    try assertClose(Angulo.parse("-0°09'"), -0.15, "sinal com zero grau")
+    try assertClose(Angulo.parse("−0°06'"), -0.1, "menos tipográfico")
+    try assertClose(Angulo.parse("-1 42"), -1.7, "espaço")
+    try assertClose(Angulo.parse("-1,7"), -1.7, "decimal com vírgula")
+    try assertClose(Angulo.parse("+0°15'"), 0.25, "mais explícito")
+    try assertClose(Angulo.parse("-5"), -5.0, "só graus")
+    try assertTrue(Angulo.parse("") == nil, "vazio = nil")
+    try assertTrue(Angulo.parse("abc") == nil, "texto = nil")
+    try assertTrue(Angulo.parse("1°75'") == nil, "minuto >= 60 = nil")
+    try assertTrue(Angulo.parse("-") == nil, "só o sinal = nil")
+}
+step("REG-ANG-02: escreve no formato da folha (ida e volta)") {
+    try assertEq(Angulo.formatar(-1.7), "-1°42'", "-1,7")
+    try assertEq(Angulo.formatar(0.15), "0°09'", "0,15")
+    try assertEq(Angulo.formatar(-0.15), "-0°09'", "negativo abaixo de 1°")
+    try assertEq(Angulo.formatar(0.05), "0°03'", "0,05")
+    try assertEq(Angulo.formatar(0.15, sinalPositivo: true), "+0°09'", "com sinal")
+    try assertEq(Angulo.formatar(nil), "—", "sem valor")
+    for t in ["-5°48'", "-5°42'", "0°54'", "-0°30'", "-1°48'", "0°15'"] {
+        try assertEq(Angulo.formatar(Angulo.parse(t)), t, "ida e volta \(t)")
+    }
+}
+step("REG-TEMPO-01: tempo de volta digitado ↔ milissegundos") {
+    try assertEq(TempoVolta.parse("1:42.350"), Int64(102_350), "m:ss.mmm")
+    try assertEq(TempoVolta.parse("1:42,35"), Int64(102_350), "vírgula")
+    try assertEq(TempoVolta.parse("102.35"), Int64(102_350), "só segundos")
+    try assertEq(TempoVolta.parse("1.42.350"), Int64(102_350), "ponto no lugar dos dois-pontos")
+    try assertTrue(TempoVolta.parse("") == nil, "vazio")
+    try assertTrue(TempoVolta.parse("1:75") == nil, "segundo >= 60 com minuto")
+    try assertTrue(TempoVolta.parse("xx") == nil, "lixo")
+    try assertEq(TempoVolta.formatar(102_350), "1:42.350", "formata")
+    try assertEq(TempoVolta.formatar(nil), "—", "sem tempo")
+}
+step("REG-CONTA-01: totais batem com o que a ALINHADORA imprimiu em 07/10") {
+    let depois = RegulagemImportacao.depois
+    try assertEq(Angulo.formatar(depois.convergenciaTotalTraseira), "0°24'", "folha 17:05: total traseira")
+    try assertEq(Angulo.formatar(depois.anguloImpulso), "0°03'", "folha 17:05: ângulo de impulso")
+    try assertEq(Angulo.formatar(depois.diferencaCambagemTraseira), "0°06'", "-1°42' × -1°48'")
+    let antes = RegulagemImportacao.antes
+    try assertEq(Angulo.formatar(antes.convergenciaTotalDianteira), "-0°15'", "tela 16:34: total dianteira")
+    try assertEq(Angulo.formatar(antes.diferencaCaster), "1°24'", "tela 16:34: diferença de cáster")
+    try assertEq(Angulo.formatar(antes.diferencaCambagemDianteira), "0°06'", "tela 16:34: diferença de cambagem")
+    // controle: sem os dois lados, não há conta (nunca inventa)
+    try assertTrue(antes.convergenciaTotalTraseira == nil, "traseira de antes não foi medida → sem total")
+    try assertTrue(antes.anguloImpulso == nil, "sem traseira → sem impulso")
+}
+
+/// Banco em memória com time + carro Bolinha + o "Setup base" do cadastro.
+func filaRegulagem() throws -> (DatabaseQueue, String, String, String) {
+    let q = try DB.makeMemoryQueue()
+    let timeId = "00000000-0000-0000-0000-0000000000cc"
+    let carroId = "11111111-0000-0000-0000-0000000000cc"
+    let baseId = "22222222-0000-0000-0000-0000000000cc"
+    try q.write { db in
+        let t: Int64 = 1_780_000_000_000
+        try db.execute(sql: "INSERT INTO times (id, nome, created_at, updated_at) VALUES (?,?,?,?)",
+                       arguments: [timeId, "Equipe teste", t, t])
+        try db.execute(sql: "INSERT INTO carros (id, time_id, apelido, modelo, created_at, updated_at) VALUES (?,?,?,?,?,?)",
+                       arguments: [carroId, timeId, "Bolinha", "Celta 1.4", t, t])
+        // Setup base como o Cadastro grava (chaves do CarroSetupOverrides).
+        let baseJSON = #"{"cambagem_dianteira":-3,"combustivel":"Etanol","pressao_de":28,"pressao_dd":28}"#
+        try db.execute(sql: """
+            INSERT INTO configuracoes (id, time_id, carro_id, nome, data_aplicacao, overrides, created_at, updated_at)
+            VALUES (?,?,?,?,?,?,?,?)
+            """, arguments: [baseId, timeId, carroId, "Setup base", t, baseJSON, t, t])
+    }
+    return (q, timeId, carroId, baseId)
+}
+
+step("REG-DB-01: importa 07/10 como V1/V2, base intacta, vai pra fila da nuvem") {
+    let (q, timeId, carroId, baseId) = try filaRegulagem()
+    let baseAntes = try q.read { db in try Configuracao.fetchOne(db, key: baseId)?.overrides }
+    let n = try q.write { db in try RegulagemImportacao.bolinha20261007(db, timeId: timeId, carroId: carroId) }
+    try assertEq(n, 2, "2 versões inseridas")
+    let vs = try q.read { db in try RegulagemDB.versoes(db, carroId: carroId) }
+    try assertEq(vs.map(\.numero), [0, 1, 2], "base, V1, V2")
+    try assertTrue(vs[0].ehSetupBase, "a linha antiga é o Setup base")
+    try assertEq(vs[1].id, RegulagemImportacao.idAntes, "V1 = antes")
+    try assertEq(vs[2].id, RegulagemImportacao.idDepois, "V2 = depois")
+    try assertEq(Angulo.formatar(vs[1].valores.casterDE), "-0°30'", "V1 cáster esq.")
+    try assertEq(Angulo.formatar(vs[2].valores.cambagemTD), "-1°48'", "V2 cambagem tras. dir.")
+    try assertTrue(vs[2].valores.casterDE == nil, "V2: cáster depois NÃO foi informado → vazio")
+    let baseDepois = try q.read { db in try Configuracao.fetchOne(db, key: baseId)?.overrides }
+    try assertEq(baseDepois, baseAntes, "Setup base do cadastro não foi tocado")
+    let fila = try q.read { db in
+        try Int.fetchOne(db, sql: "SELECT COUNT(*) FROM sync_queue WHERE table_name = 'configuracoes' AND op = 'insert'") ?? 0
+    }
+    try assertEq(fila, 2, "as 2 versões entram na fila da nuvem como configuração")
+}
+step("REG-DB-02: importar de novo não duplica (ids fixos)") {
+    let (q, timeId, carroId, _) = try filaRegulagem()
+    _ = try q.write { db in try RegulagemImportacao.bolinha20261007(db, timeId: timeId, carroId: carroId) }
+    let n2 = try q.write { db in try RegulagemImportacao.bolinha20261007(db, timeId: timeId, carroId: carroId) }
+    try assertEq(n2, 0, "segunda vez = 0")
+    let total = try q.read { db in try RegulagemDB.versoes(db, carroId: carroId).count }
+    try assertEq(total, 3, "continua base + 2")
+    try assertTrue(RegulagemImportacao.ehBolinha(" BOLINHA "), "apelido com caixa/espaço")
+    try assertTrue(!RegulagemImportacao.ehBolinha("Bubi"), "Bubi é o piloto, não o carro")
+}
+step("REG-DB-03: diferença V1→V2 separa mudou / medido agora / não medido") {
+    let d = DiferencaRegulagem.entre(RegulagemImportacao.antes, RegulagemImportacao.depois)
+    let mudou = Dictionary(uniqueKeysWithValues: d.mudou.map { ($0.campoId, $0) })
+    try assertEq(mudou["cambagem_de"]?.antes, "-5°48'", "cambagem diant. esq. antes")
+    try assertEq(mudou["cambagem_de"]?.depois, "-5°00'", "cambagem diant. esq. depois")
+    try assertEq(mudou["cambagem_dd"]?.depois, "-5°00'", "cambagem diant. dir. depois")
+    try assertTrue(d.novo.contains { $0.campoId == "cambagem_te" }, "traseira medida pela 1ª vez")
+    try assertTrue(d.naoMedido.contains { $0.campoId == "caster_de" }, "cáster não medido depois")
+    try assertTrue(d.naoMedido.contains { $0.campoId == "convergencia_de" }, "convergência diant. não medida depois")
+    try assertTrue(!d.mudou.contains { $0.campoId == "pressao_de" }, "controle: campo vazio nas duas não aparece")
+    try assertTrue(DiferencaRegulagem.entre(RegulagemImportacao.depois, RegulagemImportacao.depois).vazia, "igual = sem diferença")
+}
+step("REG-DB-04: versão nova copia a atual; Setup base não se corrige por aqui") {
+    let (q, timeId, carroId, baseId) = try filaRegulagem()
+    _ = try q.write { db in try RegulagemImportacao.bolinha20261007(db, timeId: timeId, carroId: carroId) }
+    let atual = try q.read { db in try RegulagemDB.versoes(db, carroId: carroId).last! }
+    var nova = atual.valores.copiaParaNovaVersao()
+    try assertTrue(nova.oQueMudou == nil && nova.regulagemVersao == nil, "cópia limpa o que é da versão")
+    nova.casterDE = Angulo.parse("1°40'")
+    nova.oQueMudou = "Trocada a bucha da bandeja esquerda"
+    let v3 = try q.write { db in
+        try RegulagemDB.criarVersao(db, timeId: timeId, carroId: carroId, nome: nil,
+                                    dataMs: 1_790_000_000_000, valores: nova)
+    }
+    try assertEq(v3.numero, 3, "V3")
+    try assertEq(v3.nome, "V3", "nome padrão")
+    try assertEq(Angulo.formatar(v3.valores.cambagemTE), "-1°42'", "herdou a traseira da V2")
+    let anteriores = try q.read { db in try RegulagemDB.versoes(db, carroId: carroId).filter { $0.numero < 3 } }
+    try assertEq(Angulo.formatar(anteriores[2].valores.casterDE), "—", "V2 continua sem cáster (não foi reescrita)")
+    var errou = false
+    do {
+        try q.write { db in try RegulagemDB.corrigirVersao(db, id: baseId, nome: "x", dataMs: 1, valores: RegulagemValores()) }
+    } catch { errou = true }
+    try assertTrue(errou, "corrigir o Setup base por aqui é recusado")
+    try q.write { db in
+        var v = v3.valores; v.reguladoPor = "Oficina X"
+        try RegulagemDB.corrigirVersao(db, id: v3.id, nome: "V3 bucha", dataMs: v3.dataMs, valores: v)
+    }
+    let v3b = try q.read { db in try RegulagemDB.versoes(db, carroId: carroId).last! }
+    try assertEq(v3b.numero, 3, "corrigir mantém o número")
+    try assertEq(v3b.valores.reguladoPor, "Oficina X", "correção gravada")
+    try assertEq(v3b.nome, "V3 bucha", "nome corrigido")
+}
+step("REG-DB-05: desempenho — digitado vence o stint; stint ignora volta inválida; nota fora de 1–5 recusada") {
+    let (q, timeId, carroId, _) = try filaRegulagem()
+    _ = try q.write { db in try RegulagemImportacao.bolinha20261007(db, timeId: timeId, carroId: carroId) }
+    let sessaoId = "33333333-0000-0000-0000-0000000000cc"
+    try q.write { db in
+        let t: Int64 = 1_790_000_000_000
+        try db.execute(sql: "INSERT INTO sessoes (id, time_id, carro_id, data_inicio, created_at, updated_at) VALUES (?,?,?,?,?,?)",
+                       arguments: [sessaoId, timeId, carroId, t, t, t])
+        for (i, ms, valida) in [(1, 158_000, 1), (2, 151_200, 0), (3, 155_400, 1)] {
+            try db.execute(sql: "INSERT INTO voltas (id, time_id, sessao_id, numero, tempo_ms, valida, created_at, updated_at) VALUES (?,?,?,?,?,?,?,?)",
+                           arguments: ["v\(i)", timeId, sessaoId, i, ms, valida, t, t])
+        }
+    }
+    var a = RegulagemAvaliacao(timeId: timeId, carroId: carroId, configuracaoId: RegulagemImportacao.idDepois)
+    a.sessaoId = sessaoId
+    a.notaFrenagem = 2
+    a.equilibrioEntrada = EquilibrioCurva.frente.rawValue
+    var temps = TemperaturasPneu(); temps.de = TemperaturaRoda(interna: 82, meio: 78, externa: 70)
+    a.temperaturasPneu = temps.encodedJSON()
+    try q.write { db in try RegulagemDB.salvarAvaliacao(db, a) }
+    let l1 = try q.read { db in try RegulagemDB.avaliacoes(db, carroId: carroId) }
+    try assertEq(l1.first?.melhorVoltaMs, Int64(155_400), "melhor VÁLIDA do stint (a 2:31.200 inválida fica fora)")
+    try assertEq(l1.first?.avaliacao.temperaturas.de.dentroMenosFora, 12.0, "dentro − fora = 12 °C")
+    a.melhorVoltaMs = TempoVolta.parse("2:34.900")
+    try q.write { db in try RegulagemDB.salvarAvaliacao(db, a) }
+    let l2 = try q.read { db in try RegulagemDB.avaliacoes(db, carroId: carroId) }
+    try assertEq(l2.count, 1, "salvar de novo atualiza, não duplica")
+    try assertEq(l2.first?.melhorVoltaMs, Int64(154_900), "digitado vence o do stint")
+    let ops = try q.read { db in
+        try String.fetchAll(db, sql: "SELECT op FROM sync_queue WHERE table_name = 'regulagem_avaliacoes' ORDER BY id")
+    }
+    try assertEq(ops, ["insert", "update"], "desempenho sobe pra nuvem: 1º salvar = insert, 2º = update (09/10)")
+    var ruim = RegulagemAvaliacao(timeId: timeId, carroId: carroId, configuracaoId: RegulagemImportacao.idDepois)
+    ruim.notaCurva = 6
+    var recusou = false
+    do { try q.write { db in try RegulagemDB.salvarAvaliacao(db, ruim) } } catch { recusou = true }
+    try assertTrue(recusou, "nota 6 recusada pelo banco")
+    let stints = try q.read { db in try RegulagemDB.stintsDoCarro(db, carroId: carroId) }
+    try assertEq(stints.first?.voltas, 3, "stint lista as 3 voltas")
+    try assertEq(stints.first?.melhorVoltaMs, Int64(155_400), "stint: melhor válida")
+}
+step("REG-DB-06: 'não medido nesta versão' mostra a última leitura conhecida, com a versão") {
+    let (q, timeId, carroId, _) = try filaRegulagem()
+    _ = try q.write { db in try RegulagemImportacao.bolinha20261007(db, timeId: timeId, carroId: carroId) }
+    let vs = try q.read { db in try RegulagemDB.versoes(db, carroId: carroId) }
+    let caster = CampoRegulagem.todos.first { $0.id == "caster_de" }!
+    let u = RegulagemDB.ultimoConhecido(vs, campo: caster, ate: 2)
+    try assertEq(u?.versao.numero, 1, "última leitura do cáster foi na V1")
+    try assertEq(u?.texto, "-0°30'", "valor da V1")
+    let ctr = CampoRegulagem.todos.first { $0.id == "cambagem_te" }!
+    try assertTrue(RegulagemDB.ultimoConhecido(vs, campo: ctr, ate: 1) == nil, "controle: traseira não existia até a V1")
+}
+step("REG-DB-07: duas configurações do cadastro (ex.: cópia de outro aparelho) ficam como Base e não roubam número") {
+    let (q, timeId, carroId, _) = try filaRegulagem()
+    try q.write { db in
+        let t: Int64 = 1_781_000_000_000
+        try db.execute(sql: """
+            INSERT INTO configuracoes (id, time_id, carro_id, nome, data_aplicacao, overrides, created_at, updated_at)
+            VALUES (?,?,?,?,?,?,?,?)
+            """, arguments: ["44444444-0000-0000-0000-0000000000cc", timeId, carroId, "Setup base", t, "{}", t, t])
+    }
+    _ = try q.write { db in try RegulagemImportacao.bolinha20261007(db, timeId: timeId, carroId: carroId) }
+    let vs = try q.read { db in try RegulagemDB.versoes(db, carroId: carroId) }
+    try assertEq(vs.map(\.numero), [0, 0, 1, 2], "duas Base + V1 + V2")
+    try assertEq(vs.last?.id, RegulagemImportacao.idDepois, "atual continua sendo a V2")
+}
+step("REG-ESC-01: Setup base do cadastro é lido sem perder campos; cópia não leva média antiga") {
+    let base = RegulagemValores.decode(from: #"{"cambagem_dianteira":-3,"combustivel":"Etanol","pressao_de":28,"mapa_injecao":"M2"}"#)
+    try assertEq(base.pressaoDE, 28.0, "pressão do cadastro")
+    try assertEq(base.combustivel, "Etanol", "combustível preservado")
+    try assertEq(base.cambagemDianteira, -3.0, "média antiga lida")
+    let copia = base.copiaParaNovaVersao()
+    try assertTrue(copia.cambagemDianteira == nil, "média antiga não vai pra versão (fala por roda)")
+    try assertEq(copia.mapaInjecao, "M2", "motor/transmissão preservados na cópia")
+    let json = copia.encodedJSON()
+    try assertTrue(json.contains("\"pressao_de\":28"), "mesma chave do cadastro no JSON")
+}
+
+// ── Regulagens NA NUVEM (Flávio 09/10/2026: "esses dados ficam na nuvem,
+//    não é no telefone; o telefone pode ser dois, três") ─────────────────
+// Régua nasce da FONTE: as provas leem os arquivos reais da migration 0054,
+// das funções sync/pull e do SyncCoordinator — nada de lista digitada aqui.
+let raizRepo = URL(fileURLWithPath: #filePath)
+    .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+    .deletingLastPathComponent().deletingLastPathComponent()
+func lerRepo(_ caminho: String) throws -> String {
+    try String(contentsOf: raizRepo.appendingPathComponent(caminho), encoding: .utf8)
+}
+/// Colunas do `create table` de uma tabela dentro de um SQL (ignora constraints).
+func colunasDoCreate(_ sql: String, tabela: String) -> [String] {
+    guard let ini = sql.range(of: "create table if not exists public.\(tabela) (") else { return [] }
+    var corpo = sql[ini.upperBound...]
+    if let fim = corpo.range(of: "\n);") { corpo = corpo[..<fim.lowerBound] }
+    return corpo.split(separator: "\n").compactMap { linha in
+        let t = linha.trimmingCharacters(in: .whitespaces)
+        guard let primeira = t.split(separator: " ").first.map(String.init),
+              !primeira.isEmpty, !primeira.hasPrefix("--"),
+              !["constraint", "check", "primary", "unique", "foreign"].contains(primeira.lowercased())
+        else { return nil }
+        return primeira
+    }
+}
+let mig0054 = "supabase/migrations/0054_regulagem_nuvem.sql"
+
+step("REG-NUVEM-01: as 2 versões de 07/10 na migration 0054 = as do código, letra por letra") {
+    let sql = try lerRepo(mig0054)
+    let iso = ISO8601DateFormatter()
+    for l in RegulagemImportacao.linhasNuvem where !sql.contains("$ov$\(l.overrides)$ov$") {
+        print("      ESPERADO na migration (\(l.id)):\n      $ov$\(l.overrides)$ov$")
+    }
+    for l in RegulagemImportacao.linhasNuvem {
+        try assertTrue(sql.contains("'\(l.id)'"), "id \(l.id) na migration")
+        try assertTrue(sql.contains("'\(l.nome)'"), "nome '\(l.nome)' na migration")
+        let quando = iso.string(from: Date(timeIntervalSince1970: Double(l.dataMs) / 1000))
+        try assertTrue(sql.contains("'\(quando)'"), "data_aplicacao \(quando) na migration")
+        let bloco = "$ov$\(l.overrides)$ov$"
+        try assertTrue(sql.contains(bloco), "overrides de \(l.nome) idêntico ao do app")
+    }
+    // Controle que DEVE falhar: um ângulo trocado não pode passar.
+    let adulterado = RegulagemImportacao.linhasNuvem[0].overrides.replacingOccurrences(of: "-5.8", with: "-5.9")
+    try assertTrue(adulterado != RegulagemImportacao.linhasNuvem[0].overrides, "controle: o JSON tem a cambagem -5°48'")
+    try assertTrue(!sql.contains("$ov$\(adulterado)$ov$"), "controle: JSON adulterado NÃO está na migration")
+}
+step("REG-NUVEM-02: o que o celular envia do desempenho = colunas da nuvem (0054)") {
+    let sql = try lerRepo(mig0054)
+    let nuvem = Set(colunasDoCreate(sql, tabela: "regulagem_avaliacoes"))
+    try assertTrue(nuvem.contains("configuracao_id") && nuvem.contains("time_id"), "controle: régua leu a tabela da 0054 (\(nuvem.count) colunas)")
+    let (q, timeId, carroId, _) = try filaRegulagem()
+    _ = try q.write { db in try RegulagemImportacao.bolinha20261007(db, timeId: timeId, carroId: carroId) }
+    var a = RegulagemAvaliacao(timeId: timeId, carroId: carroId, configuracaoId: RegulagemImportacao.idDepois)
+    a.notaCurva = 4; a.observacao = "teste"
+    try q.write { db in try RegulagemDB.salvarAvaliacao(db, a) }
+    let payload = try q.read { db in
+        try String.fetchOne(db, sql: "SELECT payload FROM sync_queue WHERE table_name = 'regulagem_avaliacoes'")
+    }
+    let obj = try JSONSerialization.jsonObject(with: Data((payload ?? "{}").utf8)) as? [String: Any] ?? [:]
+    // synced_at é só do celular: a função `sync` tira antes de gravar.
+    let enviadas = Set(obj.keys).subtracting(["synced_at"])
+    try assertTrue(enviadas.contains("nota_curva"), "controle: payload lido (\(enviadas.count) campos)")
+    try assertEq(enviadas.subtracting(nuvem).sorted(), [], "toda coluna enviada existe na nuvem")
+    // O envio omite campo vazio; o preenchimento (backfill) manda a linha
+    // inteira. Por isso a tabela do celular inteira tem que bater com a nuvem.
+    let local = try q.read { db in
+        Set(try Row.fetchAll(db, sql: "PRAGMA table_info(regulagem_avaliacoes)").map { $0["name"] as String })
+    }.subtracting(["synced_at"])
+    try assertEq(local.subtracting(nuvem).sorted(), [], "coluna do celular que falta na nuvem")
+    try assertEq(nuvem.subtracting(local).sorted(), [], "coluna da nuvem que o celular não tem")
+    // A função `sync` só converte para data as colunas `_at`/`data_*`; `data`
+    // (ms) precisa ser bigint na nuvem, senão "out of range".
+    try assertTrue(sql.contains("  data                bigint not null"), "`data` em ms = bigint na nuvem")
+}
+step("REG-NUVEM-03: funções da nuvem e leitura do app incluem o desempenho") {
+    let sync = try lerRepo("supabase/functions/sync/index.ts")
+    let pull = try lerRepo("supabase/functions/pull/index.ts")
+    let coord = try lerRepo("ios/p1fast-ios/Sources/Sync/SyncCoordinator.swift")
+    func trecho(_ s: String, de ini: String, ate fim: String) -> String {
+        guard let a = s.range(of: ini), let b = s.range(of: fim, range: a.upperBound..<s.endIndex) else { return "" }
+        return String(s[a.upperBound..<b.lowerBound])
+    }
+    let envio = trecho(sync, de: "ALLOWED_TABLES = new Set([", ate: "]);")
+    let leitura = trecho(pull, de: "TEAM_TABLES = new Set([", ate: "]);")
+    let app = trecho(coord, de: "pullTables: [String] = [", ate: "]")
+    // Controle positivo: a régua acha uma tabela que já sincroniza.
+    try assertTrue(envio.contains("\"stint_check\"") && leitura.contains("\"stint_check\"") && app.contains("\"stint_check\""), "controle: listas lidas")
+    try assertTrue(envio.contains("\"regulagem_avaliacoes\""), "sync aceita o desempenho")
+    try assertTrue(leitura.contains("\"regulagem_avaliacoes\""), "pull devolve o desempenho")
+    guard let pc = app.range(of: "\"configuracoes\""), let pr = app.range(of: "\"regulagem_avaliacoes\"") else {
+        throw NSError(domain: "REG-NUVEM-03", code: 1, userInfo: [NSLocalizedDescriptionKey: "app não lê configuracoes/regulagem_avaliacoes da nuvem"])
+    }
+    try assertTrue(pc.lowerBound < pr.lowerBound, "app lê a versão ANTES do desempenho (FK local)")
+    // Controle negativo: tabela inventada não está em lista nenhuma.
+    try assertTrue(!envio.contains("\"regulagem_inexistente\""), "controle: régua não dá verde para qualquer nome")
+}
+step("REG-NUVEM-04: desempenho vindo de OUTRO celular entra junto com a versão (mesma leitura)") {
+    let (q, timeId, carroId, _) = try filaRegulagem()
+    let mock = MockPullTransport()
+    let l = RegulagemImportacao.linhasNuvem[1]
+    let t: Int64 = 1_791_000_000_000
+    let versao = PullRow(id: l.id, updatedAtMs: t, payload: [
+        "time_id": AnyCodable(timeId), "carro_id": AnyCodable(carroId), "nome": AnyCodable(l.nome),
+        "data_aplicacao": AnyCodable(l.dataMs), "overrides": AnyCodable(l.overrides),
+        "created_at": AnyCodable(t), "updated_at": AnyCodable(t),
+    ])
+    let aval = PullRow(id: "44444444-0000-0000-0000-0000000000cc", updatedAtMs: t + 1, payload: [
+        "time_id": AnyCodable(timeId), "carro_id": AnyCodable(carroId), "configuracao_id": AnyCodable(l.id),
+        "data": AnyCodable(t), "nota_curva": AnyCodable(5), "melhor_volta_ms": AnyCodable(Int64(150_300)),
+        "created_at": AnyCodable(t), "updated_at": AnyCodable(t + 1),
+    ])
+    mock.nextResponse = PullResponse(rows: ["configuracoes": [versao], "regulagem_avaliacoes": [aval]],
+                                     max_updated_at: ["configuracoes": t, "regulagem_avaliacoes": t + 1])
+    let out = try PullExecutor.runOnce(q, tables: ["configuracoes", "regulagem_avaliacoes"], transport: mock)
+    try assertEq(out.totalRowsApplied, 2, "versão + desempenho aplicados")
+    let vs = try q.read { db in try RegulagemDB.versoes(db, carroId: carroId) }
+    try assertEq(vs.last?.numero, 2, "V2 de 07/10 veio da nuvem com o número certo")
+    try assertEq(Angulo.formatar(vs.last?.valores.cambagemTE), "-1°42'", "cambagem tras. esq. veio da nuvem")
+    let av = try q.read { db in try RegulagemDB.avaliacoes(db, carroId: carroId) }
+    try assertEq(av.first?.melhorVoltaMs, Int64(150_300), "tempo do outro celular aparece aqui")
+    let fila = try q.read { db in try Int.fetchOne(db, sql: "SELECT COUNT(*) FROM sync_queue") ?? -1 }
+    try assertEq(fila, 0, "o que veio da nuvem não volta pra fila")
+}
+step("REG-NUVEM-05: desempenho antigo sem envio entra na fila no preenchimento (backfill)") {
+    let (q, timeId, carroId, _) = try filaRegulagem()
+    _ = try q.write { db in try RegulagemImportacao.bolinha20261007(db, timeId: timeId, carroId: carroId) }
+    try q.write { db in
+        var a = RegulagemAvaliacao(timeId: timeId, carroId: carroId, configuracaoId: RegulagemImportacao.idAntes)
+        a.notaReta = 3
+        try a.insert(db) // gravado como na versão anterior desta obra: sem fila
+    }
+    _ = try SyncBackfill.run(q)
+    let n = try q.read { db in
+        try Int.fetchOne(db, sql: "SELECT COUNT(*) FROM sync_queue WHERE table_name = 'regulagem_avaliacoes'") ?? 0
+    }
+    try assertEq(n, 1, "o preenchimento manda o desempenho que ficou para trás")
 }
 
 // ── relatório ────────────────────────────────────────────────

@@ -204,6 +204,9 @@ public final class SyncCoordinator: ObservableObject {
         // Fase 1 multi-aparelho: equipe + checklist passam a vir da nuvem, pra
         // todos os celulares verem a mesma equipe e as mesmas marcações.
         "equipe_membros", "stint_check", "dia_check",
+        // Regulagens (09/10/2026): desempenho de cada versão. Fica DEPOIS de
+        // `configuracoes` — o banco local exige a versão antes do desempenho.
+        "regulagem_avaliacoes",
     ]
 
     private func drainSync() async {

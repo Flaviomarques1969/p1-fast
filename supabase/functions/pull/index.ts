@@ -27,6 +27,8 @@ export const TEAM_TABLES = new Set([
   "estoque_item", // estoque unificado — restaurável em outro aparelho (0046)
   // Fase 1 multi-aparelho (0049): equipe + checklists do stint e do dia.
   "equipe_membros", "stint_check", "dia_check",
+  // Regulagens (0054, 09/10/2026): desempenho de cada versão de regulagem.
+  "regulagem_avaliacoes",
 ]);
 
 export const GLOBAL_TABLES = new Set([

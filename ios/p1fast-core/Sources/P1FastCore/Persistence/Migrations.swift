@@ -786,6 +786,54 @@ enum Migrations {
             """)
             try db.execute(sql: "CREATE INDEX idx_stint_catalogo_time ON stint_catalogo_item(time_id, momento, ordem);")
         }
+
+        // ═══ v40_regulagem_avaliacoes ══════════════════════════
+        // Desempenho de cada VERSÃO de regulagem (pedido Flávio 07/10/2026):
+        // tempo de volta (digitado ou do stint ligado), percepção do piloto
+        // em curva/reta/frenagem/aceleração (nota 1–5 + texto), equilíbrio na
+        // curva, pneu e temperaturas. A versão em si é uma linha de
+        // `configuracoes` (fonte única). Espelho da nuvem: migration 0054
+        // (Supabase) — sobe pela fila e desce pelo pull (Flávio 09/10/2026:
+        // vários celulares, dado na nuvem). Nome v40 porque v39 já é usado
+        // em outra linha (v39_stint_catalogo).
+        m.registerMigration("v40_regulagem_avaliacoes") { db in
+            try db.execute(sql: """
+                CREATE TABLE IF NOT EXISTS regulagem_avaliacoes (
+                    id                  TEXT PRIMARY KEY,
+                    time_id             TEXT NOT NULL REFERENCES times(id) ON DELETE CASCADE,
+                    carro_id            TEXT NOT NULL REFERENCES carros(id) ON DELETE CASCADE,
+                    configuracao_id     TEXT NOT NULL REFERENCES configuracoes(id) ON DELETE CASCADE,
+                    data                INTEGER NOT NULL,
+                    pista               TEXT,
+                    evento_id           TEXT,
+                    sessao_id           TEXT,
+                    pneu_id             TEXT,
+                    piloto              TEXT,
+                    melhor_volta_ms     INTEGER CHECK (melhor_volta_ms IS NULL OR melhor_volta_ms > 0),
+                    media_volta_ms      INTEGER CHECK (media_volta_ms IS NULL OR media_volta_ms > 0),
+                    voltas              INTEGER CHECK (voltas IS NULL OR voltas >= 0),
+                    nota_curva          INTEGER CHECK (nota_curva IS NULL OR nota_curva BETWEEN 1 AND 5),
+                    nota_reta           INTEGER CHECK (nota_reta IS NULL OR nota_reta BETWEEN 1 AND 5),
+                    nota_frenagem       INTEGER CHECK (nota_frenagem IS NULL OR nota_frenagem BETWEEN 1 AND 5),
+                    nota_aceleracao     INTEGER CHECK (nota_aceleracao IS NULL OR nota_aceleracao BETWEEN 1 AND 5),
+                    texto_curva         TEXT,
+                    texto_reta          TEXT,
+                    texto_frenagem      TEXT,
+                    texto_aceleracao    TEXT,
+                    equilibrio_entrada  TEXT CHECK (equilibrio_entrada IS NULL OR equilibrio_entrada IN ('frente','neutro','traseira')),
+                    equilibrio_meio     TEXT CHECK (equilibrio_meio IS NULL OR equilibrio_meio IN ('frente','neutro','traseira')),
+                    equilibrio_saida    TEXT CHECK (equilibrio_saida IS NULL OR equilibrio_saida IN ('frente','neutro','traseira')),
+                    temperaturas_pneu   TEXT,
+                    observacao          TEXT,
+                    registrado_por      TEXT,
+                    created_at          INTEGER NOT NULL,
+                    updated_at          INTEGER NOT NULL,
+                    synced_at           INTEGER
+                );
+            """)
+            try db.execute(sql: "CREATE INDEX IF NOT EXISTS idx_regulagem_aval_config ON regulagem_avaliacoes(configuracao_id);")
+            try db.execute(sql: "CREATE INDEX IF NOT EXISTS idx_regulagem_aval_carro ON regulagem_avaliacoes(carro_id, data);")
+        }
     }
 
     // swiftlint:disable:next function_body_length

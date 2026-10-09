@@ -49,7 +49,10 @@ export const ALLOWED_TABLES = new Set([
   // Fase 1 multi-aparelho (migration 0049): equipe + checklists com time_id direto.
   "equipe_membros",
   "stint_check",
-  "dia_check"
+  "dia_check",
+  // Regulagens (migration 0054, 09/10/2026): desempenho de cada versão de
+  // regulagem, com time_id direto. A versão em si já vem por `configuracoes`.
+  "regulagem_avaliacoes"
 ]);
 export const ALLOWED_OPS = new Set([
   "insert",
