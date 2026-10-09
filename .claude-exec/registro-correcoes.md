@@ -373,3 +373,24 @@ Lição: para as janelas SwiftUI — passar View a `.background`/`.overlay` é S
 - Correção/conduta: revertí o ContentView com `git checkout` e CONFERI O HEAD (`git show HEAD:…ContentView.swift | grep -c` = 0) + `git log 68813c12..HEAD -- ContentView.swift` vazio → andaime nunca entrou em commit. Entrega final = só os 2 componentes (+ pbxproj regenerado).
 - Verificação: CORRIGIDO COM PROVA — HEAD limpo do andaime; foto prova os componentes; build verde.
 - Lição: em repo com auto-save, andaime temporário em arquivo alheio SEMPRE reverter E conferir o HEAD e o log da branch (não só o working tree), porque o auto-save pode ter versionado no meio.
+
+## 2026-10-09 · CÓDIGO · prova do leitor FT450 (Queda_na_serial) exigia a 2ª amostra já com o dado novo — a serial entrega em pedaços
+- Tags: ft450, fueltech, Ft450CanLiveReaderTests, InMemoryFtCanByteChannel, teste-de-tempo
+- Sintoma: `Queda_na_serial_religa_sozinho_e_continua_entregando` vermelho: esperava RPM 3500 na 2ª amostra, veio 3000. Causa: a amostra é "o último valor de cada campo"; o canal-fake entrega o ciclo em pedaços de 64 bytes e, com emissão a cada 1 ms no teste, sai uma amostra entre o 2º e o 3º quadro, ainda com o RPM antigo. Segunda falha escondida atrás da 1ª: `OpenCount` do canal-fake conta só aberturas que deram certo (a tentativa que falhou não entra), e a prova esperava 3.
+- Correção: a prova espera o DADO NOVO chegar (cancela quando `s.Rpm == 3500`; confere `amostras[0]` = 3000 e `amostras[^1]` = 3500); canal-fake ganhou `OpenAttempts` (tentativas, inclusive as que falharam) ao lado de `OpenCount`. Leitor NÃO mudou (no carro: 100 ms entre amostras, central a 100 Hz).
+- Verificação: CORRIGIDO COM PROVA — `dotnet test --filter Ft450CanLiveReaderTests` 7/7; bateria `P1Fast.Cockpit.Domain.Tests` 451/452 (a 1 = PAN_04, pré-existente de junho).
+- Lição: prova de leitor em tempo real com canal fragmentado assere o ESTADO FINAL (o dado novo chegou), não a posição da amostra; e contador de "aberturas" do fake precisa dizer se conta tentativas ou sucessos.
+
+## 2026-10-09 · CONDUTA · `cd` no início do comando não valeu e o `mkdir -p`/`cp` caíram em `windows/cockpit/docs/hardware/refs`
+- Tags: worktree, caminho-relativo, cwd, git-add, cp
+- Situação: o shell do harness já estava em `windows/cockpit` (cd de um comando anterior). O comando `cd <raiz-do-worktree> && mkdir -p docs/hardware/refs && cp …` criou a pasta DENTRO de `windows/cockpit/` (o `..` listado tinha só 3 entradas e eu não li o sinal). O `git add docs/hardware/refs/*.pdf` falhou com "did not match any files" e o commit não saiu.
+- Correção: PDFs movidos para `docs/hardware/refs/` na raiz; `windows/cockpit/docs/hardware/` (criada por mim, vazia) removida com `rmdir`; `git add` com caminhos ABSOLUTOS; commit eb4621845 contém os 2 PDFs no lugar certo.
+- Verificação: CORRIGIDO COM PROVA — `git show --stat HEAD` lista `docs/hardware/refs/*.pdf`; `git status` limpo; `windows/cockpit/docs` segue só com o que já tinha (DIAGNOSTICO_LOGO_EXE.md).
+- Lição: em worktree, TODO comando que escreve usa caminho absoluto (ou `$W/...`), e um `ls` cujo `..` tem 3 entradas numa pasta que devia ter 6 é sinal de pasta errada — ler antes de seguir.
+
+## 2026-10-09 · CÓDIGO · alerta BATERIA falso com a FT450 (bateria sem dado chegava como 0 V)
+- Tags: ft450, bateria, AlertasCriticos, CapturaDiaDePista, LivePublisher, nuvem, alarme-falso
+- Sintoma (achado no de-para, por leitura): `FtcanDecoder.Snapshot` põe `BatteryV = 0` quando a central não publica 0x0009 (só vem com "Enviar dados de tempo real"); `AlertaDeSample` passava 0 adiante e `AlertasCriticos.cs:197` alarmava BATERIA com rpm ≥ 3000 ou TPS ≥ 15 %; `StripSample` publicava 0 e `web/cockpit/alertas-criticos.js:139` alarmava nas telas da nuvem.
+- Correção: 0 V = sem dado (null) em `CapturaDiaDePista.AlertaDeSample` e em `LivePublisher.StripSample` (0 V com motor rodando é fisicamente impossível; vale para a Injepro também). Commit 99af8f7d1.
+- Verificação: CORRIGIDO COM PROVA — PONTE_04 (CapturaDiaDePistaTests) e Bateria_zero_vai_para_a_nuvem (LivePublisherTests); bateria 453/454 (a 1 = PAN_04, pré-existente).
+- Lição: trocar a fonte de um campo obrigatório (double, nunca nulo) por uma fonte opcional exige rever TODO consumidor que trata "0" como medida; o de-para campo a campo tinha que ter sido feito junto com o leitor, não depois.

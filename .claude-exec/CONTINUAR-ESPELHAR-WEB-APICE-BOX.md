@@ -2,6 +2,23 @@
 
 > Gatilho de retomada: "continua espelhar web" / "voltei" no P1 Fast. Trabalho EM ANDAMENTO, ambiente ISOLADO, nada oficial.
 
+## ⛔ REVERTIDO 2026-07-13 — Flávio: "não mexa no notebook; ele estava pronto"
+- Flávio decidiu (painel `p1fast-notebook-nao-mexer-1013`, opção A): **o cockpit do notebook (`web/cockpit/cockpit-volta-real.html`) NÃO deve ser mexido** — estava pronto.
+- **DESFEITO:** as mudanças da rodada de 12/07 no notebook (coluna VMIN no rodapé + reposicionar a bolinha do ápice + tirar a "Mínima" do topo). `git checkout 5c667ecb5 -- web/cockpit/cockpit-volta-real.html` → notebook byte a byte IGUAL ao original (prova: `git diff 5c667ecb5` vazio + render no navegador com "MÍNIMA" no topo, 4 colunas, bolinha como antes). README do app também revertido.
+- **REGRA DURA (nova):** `cockpit-volta-real.html` é a tela do PILOTO (aprovada/"pronta"). NÃO editar sem "ok" explícito DELA. "espelhar pro app" ≠ mexer no notebook.
+- **Espelhar-web = EM ESPERA / alvo a redefinir:** o alvo do espelhar (trazer VMIN por curva + barra de voltas com box do .exe) NÃO é o notebook. Antes de retomar, CONFIRMAR com o Flávio ONDE vai (provável: o app do iPhone `ios/.../Cockpit/cockpit-app.html`, cópia à parte — e SEM a bolinha do ápice, que fica só no notebook). Não presumir.
+- A seção abaixo (✅ 12/07) fica só como HISTÓRICO do que foi feito e depois desfeito.
+
+## ✅ ATUALIZAÇÃO 2026-07-12 (sessão "continua espelhar web") — passos 1 e 2 [FEITOS E DEPOIS REVERTIDOS em 13/07 — ver bloco acima]
+- **Rodapé do cockpit do notebook (`web/cockpit/cockpit-volta-real.html`) agora tem 5 colunas como o .exe:** ENTRADA · FREIO · **VMIN** · **ÁPICE (bolinha)** · SAÍDA.
+  - Bolinha do ápice REPOSICIONADA pro rodapé (col ÁPICE), sem colidir com o mapa central (era o "caiu no centro"); ordem do DOM corrigida (rótulo embaixo, bolinha em cima como as outras).
+  - Coluna **VMIN** nova por curva (km/h), ligada ao vmin já calculado (`apexVmin`); saiu do slot "Mínima" do topo (escondido).
+  - Só o `<style>` local + HTML não-travado. `cockpit.css`/`index.html`/`cockpit.js` (travados byte-a-byte) INTOCADOS. Provado: render no navegador (?pose) + smokes verdes (cockpit-web 16/0, arquitetura-dado 33/0, renderer/state/live-bridge/replay/apex/vmin/trail). git = só 2 arquivos não-travados.
+- **DECISÃO Flávio 12/07: a BOLINHA DO ÁPICE fica SÓ no cockpit do notebook — NÃO vai pro app do iPhone.** O app (`ios/.../Cockpit/cockpit-app.html`, cópia à parte) já está sem ela (ápice = texto). Regra travada no README da pasta do app (passo 5) e no registro-correções. Não sincronizar a bolinha do ápice pro app.
+- **PENDENTE (passo 3): barra de voltas com box** — CONTINUA travada aguardando a resposta do painel `p1fast-reta-do-box-1257` (ainda em `pendentes/`, sem resposta). Só fazer a barra depois da decisão A/B da reta-do-box.
+- **PENDENTE (passo 5): oficializar** — só com o "ok" do Flávio (antes/depois). Nada foi incorporado à versão oficial.
+- Painel `p1fast-app-tira-bolinha-2219` foi ABERTO e depois SUPERADO (Flávio esclareceu por texto: era a bolinha do ápice, decisão = só no notebook). Arquivado em `.claude-perguntas/superadas/`.
+
 ## OBJETIVO
 Flávio autorizou (painel opção A, 12/07) espelhar pro app WEB (tela aprovada do cockpit) o que o .exe tem: **bolinha do ápice + Vmin por curva + barra de voltas com box**. Regra dura do Flávio: **mostrar ANTES/DEPOIS e só oficializar com o "ok" dele**. Sua versão oficial fica intocada.
 
