@@ -158,3 +158,7 @@
 - Testes/validação executados: sim (8/8 leitor; 454/455 bateria, a 1 = PAN_04 pré-existente)
 - Resultado: concluído (auditoria entregue e erros confirmados corrigidos); a obra FT450 segue parcial até a prova no carro
 - Pendências reais: resposta do painel p1fast-ft450-adaptador-1657 (escuta viva); OK dele para subir a branch; compra; inventário da CAN do Celta; firmware da FT450; bancada em 2 etapas
+
+## PENDÊNCIA COM GATILHO CRIADA (09/10/2026 20h03) — fala dele: "nós só vamos poder captar os dados e testar quando chegar o conector, e o conector só vai chegar no dia 20 de outubro, em torno, né?"
+- p1fast-ft450-prova-no-carro: gatilho horário 2026-10-20 09:00, olha todo dia 09:00–20:00, 1 disparo por dia até concluir; retomada completa no JSON (pergunta se chegou; roteiro do carro; bancada em 2 etapas; OK do push). Testada: "GATILHO: NÃO — ainda não é o momento". Listada pelo pendencia.sh.
+- Não sei se ele já comprou o adaptador: a data "a partir de 20/10" vale para compra feita hoje (09/10).
