@@ -175,7 +175,7 @@ public sealed class RaceBoxBleReader
                 bool ok = a == buf[i + 6 + len] && b == buf[i + 7 + len];
 
                 if (ok && buf[i + 2] == 0xFF && buf[i + 3] == 0x01 && len >= 80)
-                    fixes.Add(Decode(buf, i + 6));
+                    fixes.Add(Decode(buf, i + 6) with { RawHex = Convert.ToHexString(buf, i, tot).ToLowerInvariant() });
                 i += tot;
             }
 
