@@ -45,25 +45,25 @@
   <div class="kicker">P1 Fast · o que dá para fazer com o GPS · 27 de outubro de 2026</div>
   <h1>O essencial, em uma página</h1>
 
-  <p class="frase">O RaceBox já entrega dado de nível de pista, mas <b>nenhuma tela usa a força G dele</b> e o cockpit mede freada pela variação da posição, o que marcou <b>11 freadas que não existiram</b> numa volta de 5 minutos; o certo é consertar primeiro a base no notebook e só depois ligar as funções novas no cockpit, na TV do box e no celular.</p>
+  <p class="frase">O RaceBox entrega força G limpa e 25 leituras por segundo, mas <b>nenhuma tela ao vivo usa essa força G</b>: o cockpit deduz a freada pela variação da posição, conta que na volta de 27/10 ou oscila a ponto de inventar freada ou, no melhor caso, <b>percebe a freada 2,5 s depois</b>; o certo é consertar primeiro a base no notebook e só depois ligar as funções novas no cockpit, na TV do box e no celular.</p>
 
   <section>
     <h2>Os três números que importam</h2>
     <div class="nums">
-      <div class="n"><div class="v">11</div><div class="d">freadas marcadas pelo cockpit em 5 minutos de rua sem o acelerômetro registrar freada: o alerta de freio hoje não é confiável.</div></div>
-      <div class="n"><div class="v">0</div><div class="d">telas (notebook, TV do box, celular) que usam a força G do RaceBox; toda "freada" hoje é calculada pela queda de velocidade.</div></div>
-      <div class="n"><div class="v ok">0,28 <small>m</small></div><div class="d">de precisão mediana, com 25 leituras por segundo (1,1 m entre leituras a 100 km/h): o aparelho aguenta ponto de freada e ápice ao metro.</div></div>
+      <div class="n"><div class="v">2,5 <small>s</small></div><div class="d">de atraso mediano (cerca de 50 m) para a conta do cockpit perceber a freada, no melhor caso simulado; e ela viu só 4 das 8 freadas. O acelerômetro marca na hora.</div></div>
+      <div class="n"><div class="v">0</div><div class="d">telas ao vivo (cockpit do notebook, TV do box, celular) que usam a força G do RaceBox; toda "freada" é calculada pela queda de velocidade.</div></div>
+      <div class="n"><div class="v ok">25 <small>/s</small></div><div class="d">leituras por segundo medidas na volta (1,1 m entre leituras a 100 km/h), com precisão de 0,28 m informada pelo próprio aparelho: dá para marcar freada e ápice a poucos metros.</div></div>
     </div>
   </section>
 
   <section>
     <h2>O que está feito e o que falta</h2>
     <ul>
-      <li><span class="k ok">Página da volta</span><span class="t">Pronta: mapa, velocidade e força G de cada volta gravada, gerada no notebook a partir da gravação.</span></li>
-      <li><span class="k ok">Leitura do G</span><span class="t">Pronta numa versão separada do notebook: o G e o relógio do GPS já são lidos e gravados, mas ainda não chegam a nenhuma tela.</span></li>
-      <li><span class="k">Base</span><span class="t">Falta zerar o sensor com o carro parado no box (o erro cai de 0,049 para 0,001 G) e usar a velocidade e o G do próprio RaceBox no lugar da conta pela posição.</span></li>
-      <li><span class="k">Cockpit (notebook)</span><span class="t">Falta ponto de freada, ápice e frear-na-curva pelo acelerômetro; a volta ao vivo só existe na versão separada.</span></li>
-      <li><span class="k">TV do box</span><span class="t">Falta ligar o mapa ao vivo, o círculo de G e tempos de volta e setores; e o iPhone publica posição no mesmo canal que o notebook, o que pode misturar as duas fontes na TV.</span></li>
+      <li><span class="k ok">Página da volta</span><span class="t">Pronta: mapa, velocidade e força G de cada volta, gerada aqui no iMac a partir da gravação que o notebook envia.</span></li>
+      <li><span class="k ok">Leitura do G</span><span class="t">A versão de ensaio do notebook (a que gravou a volta de 27/10) já lê, grava e transmite o G e o relógio do GPS, mas nenhuma conta da tela usa.</span></li>
+      <li><span class="k">Base</span><span class="t">Falta usar a velocidade e o G do próprio RaceBox no lugar da conta pela posição, e zerar o sensor com o carro parado no box (a diferença média entre GPS e acelerômetro cai de 0,049 para 0,001 G).</span></li>
+      <li><span class="k">Cockpit (notebook)</span><span class="t">Falta ponto de freada, ápice e frear-na-curva pelo acelerômetro; a volta ao vivo só existe na versão de ensaio.</span></li>
+      <li><span class="k">TV do box</span><span class="t">O mapa já anda pela posição ao vivo, mas falta velocidade e G nele, círculo de G e setores; e notebook e iPhone publicam posição no mesmo canal sem a TV separar um do outro.</span></li>
       <li><span class="k">Celular</span><span class="t">Falta levar a página da volta e a comparação entre duas voltas para dentro do app.</span></li>
     </ul>
   </section>
@@ -78,7 +78,7 @@
   </section>
 
   <div class="pe">
-    Números medidos em 27/10/2026 na volta de rua gravada às 00h45 pelo notebook (7.345 leituras do RaceBox), pelos scripts em ~/Projetos/P1 Fast/.claude-exec/analise-gps-20261027/ (saídas atraso.txt, capacidade.txt, capacidade2.txt); estado das telas lido no código do repositório P1 Fast. Volta de rua com freadas leves: no autódromo os números de freada mudam e se medem de novo. O detalhamento, com a origem de cada número e a lista completa de funções por tela, está em <a href="analise-gps-desempenho-20261027-ANEXO.html"><b>analise-gps-desempenho-20261027-ANEXO.html</b></a> — esta página é o resumo dele.
+    Números medidos em 27/10/2026 na volta de rua gravada pelo notebook das 00h24 às 00h29 (7.345 leituras do RaceBox em 293,8 s), pelos scripts em ~/Projetos/P1 Fast/.claude-exec/analise-gps-20261027/ (saídas atraso.txt, capacidade.txt, capacidade2.txt); estado das telas lido no código do repositório P1 Fast. Os números de freada são a conta do cockpit simulada sobre a gravação, não marcações reais (o cockpit só procura freada dentro dos trechos da pista); volta de rua com freadas leves, que se medem de novo no autódromo. O detalhamento, com a origem de cada número e a lista completa de funções por tela, está em <a href="analise-gps-desempenho-20261027-ANEXO.html"><b>analise-gps-desempenho-20261027-ANEXO.html</b></a> — esta página é o resumo dele.
   </div>
 
 </div>

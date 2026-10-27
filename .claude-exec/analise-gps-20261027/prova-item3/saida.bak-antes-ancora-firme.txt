@@ -1,0 +1,13 @@
+fixes 7345; zero aprendido ZeroOk=True gx=-0.050
+amostras do cérebro (após o filtro) 719
+freadas de referência (acelerômetro): 6
+
+freada  km/h  pico(filtrado)  início −0,10 após o −0,03 (s) | modo G: atraso s / m (vs −0,10) | modo velocidade: atraso s / m (vs −0,10)
+f0        56     -0,16 G      0,52            |   0,53 s /    8,2 m           |   0,53 s /    8,2 m          
+f1        75     -0,25 G      0,77            |   0,00 s /    0,0 m           |   0,47 s /    9,7 m          
+f2        75     -0,17 G      0,87            |   0,50 s /   10,3 m           |   0,96 s /   19,8 m          
+f3        74     -0,05 G      4,55            | só fora da janela (régua)  | só fora da janela (régua) 
+f4        32     -0,11 G      0,93            | não percebeu               | só fora da janela (régua) 
+f5        29     -0,13 G      0,92            |   0,07 s /    0,6 m           | não percebeu              
+RESUMO modo G: percebeu 4 de 6; mediana 0,28 s / 4,4 m; pior 0,53 s
+RESUMO modo velocidade: percebeu 3 de 6; mediana 0,53 s / 9,7 m; pior 0,96 s

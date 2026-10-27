@@ -1,0 +1,6 @@
+gx: corr com longitudinal do GPS +0.96 | corr com lateral do GPS +0.05
+gy: corr com longitudinal do GPS +0.26 | corr com lateral do GPS -0.93
+gz: corr com longitudinal do GPS +0.19 | corr com lateral do GPS +0.34
+zero parado: {'gx': -0.048, 'gy': 0.035, 'gz': 1.013} leituras paradas 190
+km/h do aparelho - km/h pela posição: média -0.12, desvio 0.45 (n=4543)
+relógio: duração por carimbo 293.8 s, por índice x 40 ms 293.8 s

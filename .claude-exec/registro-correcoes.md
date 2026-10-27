@@ -416,3 +416,10 @@ Lição: para as janelas SwiftUI — passar View a `.background`/`.overlay` é S
 - Correção: nova branch claude/gps-pacote-bruto-etapa4-20261027 (6d7815d7c) = etapa4 + só o GPS; gps.cmd do notebook aponta para ela (o [OK] COMPILOU sumia: hipótese chcp DESMENTIDA pela 2ª rodada às 00:12; causa provável = auxiliares do MSBuild segurando o relatório → build em arquivo próprio + -nodeReuse:false, NÃO VERIFICADO em Windows).
 - Verificação: CORRIGIDO COM PROVA no iMac — Domain.Tests 556/556; controle sem a linha do Extract reprova 2/3. Tela WinUI: NÃO VERIFICADO até o notebook compilar.
 - Lição: antes de montar versão para o notebook, ler a branch que ELE está e partir dela.
+
+## 2026-10-27 · CÓDIGO · Auto-save gravou o link node_modules da worktree no git
+- Arquivo: node_modules (link simbólico em ~/Projetos/p1fast-worktrees/gps-base-g) — Tags: worktree, node_modules, symlink, auto-save, gitignore
+- Erro: o .gitignore tem `node_modules/` (com barra) — isso só casa PASTA; o link simbólico passou e o auto-save das 09:21:29 o commitou (cc2af4b4c), junto com um arquivo meu.
+- Correção: `node_modules` (sem barra) no info/exclude comum do repo; git rm --cached; auto-save absorvido no commit aa16dbb40 por reset --soft antes do push (nunca subiu).
+- Verificação: CORRIGIDO COM PROVA — git check-ignore aponta info/exclude:8; commit aa16dbb40 sem node_modules (contagem 0 no índice).
+- Lição: link node_modules em worktree = conferir `git check-ignore node_modules` na hora de criar; antes de commitar, olhar o que o auto-save já gravou (git log base..HEAD).
