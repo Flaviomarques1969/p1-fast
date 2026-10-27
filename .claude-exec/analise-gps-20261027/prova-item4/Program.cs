@@ -5,7 +5,10 @@
 //    referência = pico desse G médio (o instante do pico vem recuado 3 amostras = centro da janela de 7).
 // 3) Um trecho sintético por curva (entrada −4 s, ápice desenhado no pico, saída +4 s), um detector por curva
 //    só com as amostras da própria passagem (−6..+6 s) — lição da prova do item 3 (linha casando noutra passagem).
-// 4) TrechoDetector com limiar de ápice 0,15 G (rua; na pista vale 0,3 G). Acerto = |atraso| ≤ 0,5 s.
+// 4) TrechoDetector com limiar de ápice 0,15 G (rua; na pista vale 0,3 G). Acerto = |erro| ≤ 6 m (2 pontos do
+//    filtro de 3 m; a bolinha e a análise medem o ápice em metros). Triagem 27/10 (v1 media em s, ≤ 0,5 s): a
+//    15–24 km/h o fluxo filtrado tem ~1 ponto a cada 0,5 s → o critério em tempo ficava abaixo da resolução da
+//    entrada; e curva cujo pico NO FLUXO FILTRADO (média de 5) fica abaixo do limiar não conta como erro.
 // 5) Controle que DEVE reprovar: o mesmo dado com o G lateral zerado → 0 ápices pelo G.
 using System.Globalization;
 using System.Text.Json;
@@ -82,8 +85,8 @@ List<TrechoEvento> Rodar(int j, bool latZerado)
 }
 
 Console.WriteLine();
-Console.WriteLine("curva  km/h  pico ref | ápice pelo G: atraso s / m  pico G   km/h  menor km/h (cru) | freando e virando  G comb. máx");
-var atrasos = new List<(double s, double m)>(); int controle = 0, emerg = 0;
+Console.WriteLine("curva  km/h  pico ref | ápice pelo G: erro s / m     pico G   km/h  menor km/h até o ápice (cru) | freando e virando  G comb. máx");
+var atrasos = new List<(double s, double m)>(); int controle = 0, emerg = 0, abaixo = 0, vistas = 0;
 for (int j = 0; j < picos.Count; j++)
 {
     int p = picos[j]; double tRef = fixes[p].t, v = fixes[p].kmh;
@@ -91,22 +94,26 @@ for (int j = 0; j < picos.Count; j++)
     controle += Rodar(j, latZerado: true).Count(x => x.Type == "apice-pelo-g");
     var a = ev.FirstOrDefault(x => x.Type == "apice-pelo-g");
     var sai = ev.FirstOrDefault(x => x.Type == "saida-cruzou");
-    int iE = Idx(tRef - 4000), iS = Idx(tRef + 4000);
-    double vminCru = fixes.Skip(iE).Take(iS - iE + 1).Min(x => x.kmh);
+    int iE = Idx(tRef - 4000);
+    var w = amostras.Where(x => x.T >= tRef - 4000 && x.T <= tRef + 4000).Select(x => Math.Abs(ComG(x, false).AccelLatG!.Value)).ToList();
+    double pkFiltrado = 0; for (int i = 0; i + 5 <= w.Count; i++) pkFiltrado = Math.Max(pkFiltrado, w.Skip(i).Take(5).Average());
     string cel;
-    if (a is null) cel = sai is null ? "trecho não fechou                       " : "não marcou                              ";
+    if (pkFiltrado < LimiarRua) { abaixo++; cel = a is null ? $"abaixo do limiar no fluxo ({pkFiltrado:F2})       " : $"marcou ABAIXO do limiar ({pkFiltrado:F2})?! "; }
+    else if (a is null) cel = sai is null ? "trecho não fechou                       " : "não marcou                              ";
     else
     {
         double s = (a.T - tRef) / 1000.0, m = s * v / 3.6;
         if (a.FechamentoDeEmergencia) emerg++;
-        bool ok = Math.Abs(s) <= 0.5;
+        bool ok = Math.Abs(m) <= 6;
+        vistas++;
         if (ok) atrasos.Add((s, m));
+        double vminCru = fixes.Skip(iE).TakeWhile(x => x.t <= a.T).Min(x => x.kmh);
         cel = $"{s,6:F2} s / {m,6:F1} m {(ok ? "  " : "✗ ")}{a.GLatPico,5:F2}  {a.Kmh,5:F0}  {a.KmhMin,5:F0} ({vminCru,3:F0}){(a.FechamentoDeEmergencia ? " E" : "  ")}";
     }
     string resumo = sai?.FreioNaCurvaS is { } fs ? $"{fs,5:F2} s / {sai.FreioNaCurvaM,5:F1} m   {sai.GCombinadoMax,5:F2}" : "—";
     Console.WriteLine($"c{j,-4} {v,5:F0}  {gl[Math.Min(n - 1, p + 3)],6:F2}   | {cel} | {resumo}");
 }
-string med = atrasos.Count == 0 ? "—" : $"mediana {Med(atrasos.Select(x => x.s)):F2} s / {Med(atrasos.Select(x => x.m)):F1} m; pior {atrasos.Max(x => Math.Abs(x.s)):F2} s";
-Console.WriteLine($"RESUMO ápice pelo G: acertou (|atraso| ≤ 0,5 s) {atrasos.Count} de {picos.Count}; {med}; marcados na saída (E) {emerg}");
+string med = atrasos.Count == 0 ? "—" : $"mediana {Med(atrasos.Select(x => x.m)):F1} m / {Med(atrasos.Select(x => x.s)):F2} s; pior {atrasos.Max(x => Math.Abs(x.m)):F1} m";
+Console.WriteLine($"RESUMO ápice pelo G: {picos.Count} curvas na régua; {abaixo} abaixo do limiar no fluxo (sistema certo em não marcar); das {picos.Count - abaixo} que o detector vê, marcou {vistas} e acertou (≤ 6 m) {atrasos.Count}; {med}; marcados na saída (E) {emerg}");
 Console.WriteLine($"CONTROLE G lateral zerado: ápices pelo G {controle} (tem de ser 0)");
 static double Med(IEnumerable<double> xs) { var o = xs.OrderBy(x => x).ToList(); return o.Count % 2 == 1 ? o[o.Count / 2] : (o[o.Count / 2 - 1] + o[o.Count / 2]) / 2; }

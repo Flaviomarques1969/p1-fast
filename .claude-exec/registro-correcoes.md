@@ -423,3 +423,9 @@ Lição: para as janelas SwiftUI — passar View a `.background`/`.overlay` é S
 - Correção: `node_modules` (sem barra) no info/exclude comum do repo; git rm --cached; auto-save absorvido no commit aa16dbb40 por reset --soft antes do push (nunca subiu).
 - Verificação: CORRIGIDO COM PROVA — git check-ignore aponta info/exclude:8; commit aa16dbb40 sem node_modules (contagem 0 no índice).
 - Lição: link node_modules em worktree = conferir `git check-ignore node_modules` na hora de criar; antes de commitar, olhar o que o auto-save já gravou (git log base..HEAD).
+
+## 2026-10-27 · CONDUTA · dotnet test do Cockpit rodado sem DOTNET_ROLL_FORWARD=Major
+- Arquivo: windows/cockpit/P1Fast.Cockpit.Domain.Tests — Tags: dotnet, net8, roll-forward, fila-pesada
+- Erro: o Mac só tem .NET 10; sem a chave o testhost recusa ("You must install .NET 8.0.0") e a rodada sai "Anulada" com código 0 — 30 min de fila perdidos (item 9 do GPS).
+- Correção: rodado de novo com `DOTNET_ROLL_FORWARD=Major` (comando da linha 12 da ficha gps-base-g). Verificação: CORRIGIDO COM PROVA — 2ª rodada Aprovado 605/605 (scratchpad 8f32af40…/dotnet-item9b.txt).
+- Lição: dotnet test neste Mac = sempre com DOTNET_ROLL_FORWARD=Major; espera de resultado procura também "Anulada".

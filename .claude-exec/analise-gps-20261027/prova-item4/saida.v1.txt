@@ -1,0 +1,24 @@
+fixes 7345; zero aprendido ZeroOk=True gx=-0.050 gy=0.032
+amostras do cérebro (após o filtro) 719
+curvas de referência (acelerômetro cru): 17
+
+curva  km/h  pico ref | ápice pelo G: atraso s / m  pico G   km/h  menor km/h (cru) | freando e virando  G comb. máx
+c0       21    0,22   | não marcou                               |  0,00 s /   0,0 m    0,20
+c1       22    0,30   | não marcou                               |  0,00 s /   0,0 m    0,20
+c2       21    0,34   |  -0,84 s /   -5,0 m ✗  0,18     17      6 (  5)   |  0,00 s /   0,0 m    0,31
+c3       15    0,28   |  -0,06 s /   -0,2 m    0,27     15     15 ( 15)   |  0,00 s /   0,0 m    0,38
+c4       16    0,31   |  -0,72 s /   -3,1 m ✗  0,27     15     15 ( 15)   |  0,00 s /   0,0 m    0,38
+c5       72    0,17   | não marcou                               |  0,00 s /   0,0 m    0,29
+c6       75    0,16   | não marcou                               |  0,31 s /   6,1 m    0,24
+c7       68    0,18   | não marcou                               |  0,57 s /   9,4 m    0,25
+c8       48    0,20   |   0,17 s /    2,3 m    0,16     48     40 ( 26)   |  2,43 s /  25,2 m    0,39
+c9       27    0,41   |  -2,71 s /  -20,0 m ✗  0,34     25     25 ( 25)   |  0,88 s /   6,1 m    0,40
+c10      46    0,21   |   0,00 s /    0,0 m    0,16     46     41 ( 27)   |  0,24 s /   3,0 m    0,31
+c11      26    0,34   |  -0,24 s /   -1,7 m    0,29     26     25 ( 24)   |  0,44 s /   3,1 m    0,36
+c12      17    0,20   |   1,11 s /    5,4 m ✗  0,19     18     17 ( 16)   |  0,00 s /   0,0 m    0,29
+c13      20    0,29   |  -1,08 s /   -6,2 m ✗  0,19     18     17 ( 16)   |  0,00 s /   0,0 m    0,29
+c14      24    0,29   |  -0,66 s /   -4,4 m ✗  0,18     26     12 (  5)   | —
+c15      17    0,26   |   0,94 s /    4,5 m ✗  0,21     17     17 ( 16)   |  0,00 s /   0,0 m    0,23
+c16      15    0,31   |  -0,48 s /   -2,0 m    0,17     14     11 (  8)   |  0,00 s /   0,0 m    0,25
+RESUMO ápice pelo G: acertou (|atraso| ≤ 0,5 s) 5 de 17; mediana -0,06 s / -0,2 m; pior 0,48 s; marcados na saída (E) 0
+CONTROLE G lateral zerado: ápices pelo G 0 (tem de ser 0)

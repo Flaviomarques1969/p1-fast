@@ -13,7 +13,7 @@ using System.Reflection;
 [assembly: System.Reflection.AssemblyCompanyAttribute("prova-item3")]
 [assembly: System.Reflection.AssemblyConfigurationAttribute("Release")]
 [assembly: System.Reflection.AssemblyFileVersionAttribute("1.0.0.0")]
-[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+285122ccd9b233806984012e0daa243a078cd8ad")]
+[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+57192003cdc5a9a72e7387926f0a7f48e7c9fcfb")]
 [assembly: System.Reflection.AssemblyProductAttribute("prova-item3")]
 [assembly: System.Reflection.AssemblyTitleAttribute("prova-item3")]
 [assembly: System.Reflection.AssemblyVersionAttribute("1.0.0.0")]

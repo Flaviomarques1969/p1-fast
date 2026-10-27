@@ -1,0 +1,39 @@
+{
+  "runtimeTarget": {
+    "name": ".NETCoreApp,Version=v8.0",
+    "signature": ""
+  },
+  "compilationOptions": {},
+  "targets": {
+    ".NETCoreApp,Version=v8.0": {
+      "prova-item4/1.0.0": {
+        "dependencies": {
+          "P1Fast.Cockpit.Domain": "1.0.0"
+        },
+        "runtime": {
+          "prova-item4.dll": {}
+        }
+      },
+      "P1Fast.Cockpit.Domain/1.0.0": {
+        "runtime": {
+          "P1Fast.Cockpit.Domain.dll": {
+            "assemblyVersion": "1.0.0.0",
+            "fileVersion": "1.0.0.0"
+          }
+        }
+      }
+    }
+  },
+  "libraries": {
+    "prova-item4/1.0.0": {
+      "type": "project",
+      "serviceable": false,
+      "sha512": ""
+    },
+    "P1Fast.Cockpit.Domain/1.0.0": {
+      "type": "project",
+      "serviceable": false,
+      "sha512": ""
+    }
+  }
+}
