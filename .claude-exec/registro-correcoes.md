@@ -409,3 +409,10 @@ Lição: para as janelas SwiftUI — passar View a `.background`/`.overlay` é S
 - Correção: silêncio = ok (120 ms), só BEL recusa, log "adaptador não respondeu — normal no CANable"; canal-fake com modo Mudo; prova Adaptador_mudo_como_o_CANable_abre_e_entrega_sem_esperar_ack. Commit 89457f937.
 - Verificação: CORRIGIDO COM PROVA — Ft450CanLiveReaderTests 8/8; Domain.Tests 454/455 (a 1 = PAN_04, de junho).
 - Lição: prova com canal-fake tem de imitar o firmware REAL do hardware escolhido (ler o README do firmware antes de escrever o fake).
+
+## 2026-10-27 · CONDUTA · Versão do GPS montada sobre a base errada (notebook perderia 74 commits)
+- Arquivo: windows/cockpit/P1Fast.Cockpit.UI/RaceBoxBleReader.cs, MainWindow.Live.cs, Domain/RaceBoxUbxParser.cs — Tags: notebook, branch, base, etapa4, gps, rawhex
+- Erro: a branch claude/gps-pacote-bruto-20261026 nasceu de fase2-ia-temperatura; o notebook roda claude/barra-voltas-etapa4 (74 commits que não estão lá). O checkout no notebook tirava conexões automáticas, pista, BOX e luz de marcha.
+- Correção: nova branch claude/gps-pacote-bruto-etapa4-20261027 (6d7815d7c) = etapa4 + só o GPS; gps.cmd do notebook aponta para ela (o [OK] COMPILOU sumia: hipótese chcp DESMENTIDA pela 2ª rodada às 00:12; causa provável = auxiliares do MSBuild segurando o relatório → build em arquivo próprio + -nodeReuse:false, NÃO VERIFICADO em Windows).
+- Verificação: CORRIGIDO COM PROVA no iMac — Domain.Tests 556/556; controle sem a linha do Extract reprova 2/3. Tela WinUI: NÃO VERIFICADO até o notebook compilar.
+- Lição: antes de montar versão para o notebook, ler a branch que ELE está e partir dela.

@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GPS do P1 Fast — o essencial</title>
+<style>
+  :root{--bg:#07090d;--card:#11151d;--line:#1f2733;--line2:#2a3442;
+        --txt:#e8edf5;--mut:#8b98ad;--mut2:#5f6c80;--ok:#3ddc97;--bad:#ff5c5c;--warn:#f5b544}
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{background:var(--bg);color:var(--txt);font-family:'Inter',-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;font-size:16px;line-height:1.6}
+  .wrap{width:100%;max-width:1500px;margin:0 auto;padding:52px 44px 80px}
+  .kicker{font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:var(--mut2);font-weight:700}
+  h1{font-size:38px;font-weight:750;letter-spacing:-.025em;margin:12px 0 26px}
+  .frase{font-size:22px;line-height:1.5;letter-spacing:-.012em;border-left:4px solid var(--warn);padding:6px 0 6px 24px;margin-bottom:44px;max-width:1150px}
+  .frase b{font-weight:700}
+  h2{font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:var(--mut2);font-weight:800;margin:0 0 18px;display:flex;align-items:center;gap:12px}
+  h2::after{content:"";flex:1;height:1px;background:var(--line)}
+  section{margin-bottom:48px}
+  .nums{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
+  @media(max-width:900px){.nums{grid-template-columns:1fr}.wrap{padding:32px 16px 60px}h1{font-size:28px}.frase{font-size:19px}}
+  .n{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:26px 28px}
+  .n .v{font-size:46px;font-weight:760;letter-spacing:-.035em;line-height:1;font-variant-numeric:tabular-nums;color:var(--bad)}
+  .n .v.ok{color:var(--ok)}
+  .n .v small{font-size:22px;color:var(--mut2);font-weight:600}
+  .n .d{font-size:14.5px;color:var(--mut);margin-top:12px}
+  ul{list-style:none}
+  li{padding:15px 0;border-bottom:1px solid var(--line);display:grid;grid-template-columns:230px 1fr;gap:24px;align-items:baseline}
+  @media(max-width:900px){li{grid-template-columns:1fr;gap:4px}}
+  li:last-child{border-bottom:0}
+  li .k{font-weight:650;font-size:15px}
+  li .t{color:var(--mut);font-size:15px}
+  li .k.ok{color:var(--ok)}
+  .passos{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:26px 30px}
+  .passos p{color:var(--mut);font-size:15.5px}
+  .passos p + p{margin-top:12px}
+  .passos b{color:var(--txt)}
+  .pe{margin-top:44px;padding-top:20px;border-top:1px solid var(--line);color:var(--mut2);font-size:13px;line-height:1.7}
+  .pe a{color:var(--mut)}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="kicker">P1 Fast · o que dá para fazer com o GPS · 27 de outubro de 2026</div>
+  <h1>O essencial, em uma página</h1>
+
+  <p class="frase">O RaceBox já entrega dado de nível de pista, mas <b>nenhuma tela usa a força G dele</b> e o cockpit mede freada pela variação da posição, o que marcou <b>11 freadas que não existiram</b> numa volta de 5 minutos; o certo é consertar primeiro a base no notebook e só depois ligar as funções novas no cockpit, na TV do box e no celular.</p>
+
+  <section>
+    <h2>Os três números que importam</h2>
+    <div class="nums">
+      <div class="n"><div class="v">11</div><div class="d">freadas marcadas pelo cockpit em 5 minutos de rua sem o acelerômetro registrar freada: o alerta de freio hoje não é confiável.</div></div>
+      <div class="n"><div class="v">0</div><div class="d">telas (notebook, TV do box, celular) que usam a força G do RaceBox; toda "freada" hoje é calculada pela queda de velocidade.</div></div>
+      <div class="n"><div class="v ok">0,28 <small>m</small></div><div class="d">de precisão mediana, com 25 leituras por segundo (1,1 m entre leituras a 100 km/h): o aparelho aguenta ponto de freada e ápice ao metro.</div></div>
+    </div>
+  </section>
+
+  <section>
+    <h2>O que está feito e o que falta</h2>
+    <ul>
+      <li><span class="k ok">Página da volta</span><span class="t">Pronta: mapa, velocidade e força G de cada volta gravada, gerada no notebook a partir da gravação.</span></li>
+      <li><span class="k ok">Leitura do G</span><span class="t">Pronta numa versão separada do notebook: o G e o relógio do GPS já são lidos e gravados, mas ainda não chegam a nenhuma tela.</span></li>
+      <li><span class="k">Base</span><span class="t">Falta zerar o sensor com o carro parado no box (o erro cai de 0,049 para 0,001 G) e usar a velocidade e o G do próprio RaceBox no lugar da conta pela posição.</span></li>
+      <li><span class="k">Cockpit (notebook)</span><span class="t">Falta ponto de freada, ápice e frear-na-curva pelo acelerômetro; a volta ao vivo só existe na versão separada.</span></li>
+      <li><span class="k">TV do box</span><span class="t">Falta ligar o mapa ao vivo, o círculo de G e tempos de volta e setores; e o iPhone publica posição no mesmo canal que o notebook, o que pode misturar as duas fontes na TV.</span></li>
+      <li><span class="k">Celular</span><span class="t">Falta levar a página da volta e a comparação entre duas voltas para dentro do app.</span></li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>O caminho</h2>
+    <div class="passos">
+      <p><b>Primeiro a base no notebook,</b> provada no treino de sábado 31/10: zerar no box, usar G e velocidade do RaceBox, relógio do GPS e uma fonte só no canal ao vivo.</p>
+      <p><b>Depois as funções por tela,</b> começando pelo ponto de freada no cockpit, que é a que o piloto sente no volante.</p>
+      <p><b>A ordem das funções é decisão sua</b> no painel clicável que acompanha esta página.</p>
+    </div>
+  </section>
+
+  <div class="pe">
+    Números medidos em 27/10/2026 na volta de rua gravada às 00h45 pelo notebook (7.345 leituras do RaceBox), pelos scripts em ~/Projetos/P1 Fast/.claude-exec/analise-gps-20261027/ (saídas atraso.txt, capacidade.txt, capacidade2.txt); estado das telas lido no código do repositório P1 Fast. Volta de rua com freadas leves: no autódromo os números de freada mudam e se medem de novo. O detalhamento, com a origem de cada número e a lista completa de funções por tela, está em <a href="analise-gps-desempenho-20261027-ANEXO.html"><b>analise-gps-desempenho-20261027-ANEXO.html</b></a> — esta página é o resumo dele.
+  </div>
+
+</div>
+</body>
+</html>
