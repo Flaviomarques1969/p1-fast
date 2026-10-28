@@ -49,3 +49,7 @@ Correção: texto que passa da borda da .b-map vai para a esquerda da cruz (text
 ## 2026-10-28 · CÓDIGO · TV do box (mockup, faixa da volta inteira + topo do quadro) · tela "mudava de posição em operação"
 O que era: fxEscala recalculava a escala de km/h a cada quadro pela volta em curso (17 trocas em 200 s da 21/06 → linha já desenhada pulava); o «Δ» de 15 px empurrava o gráfico 9 px; no topo do quadro cada número que mudava de largura empurrava os vizinhos (60+ mudanças) e a referência saía do quadro.
 Correção: escala FIXA 60–180 km/h (fora encosta na borda), cabeçalho da faixa com 20 px fixos, casas do topo com largura fixa e referência em 2 linhas de altura fixa. Prova: faixa-fixa/medir-faixa-fixa.mjs e medir-topo-fixo.mjs APROVADO, TV anterior REPROVA nas duas. CORRIGIDO.
+
+## 2026-10-28 · CONDUTA · auditoria TV fixa (revisor na retomada 1028-1813) · revisor parado e relançado
+O que era: na retomada lancei um revisor novo; o da conversa anterior devolveu o laudo e eu PAREI o novo — mas a trava revisor-antes-da-entrega não enxerga revisor de antes do /clear (ficha reference_trava_revisor_nao_ve_revisor_de_antes_do_clear.md), então a abertura foi negada e precisei de um 3º revisor.
+Lição: na retomada, revisor da conversa velha serve para corrigir, mas a trava só aceita o desta conversa; NÃO parar o revisor desta conversa. NÃO VERIFICADO além da negação da trava.

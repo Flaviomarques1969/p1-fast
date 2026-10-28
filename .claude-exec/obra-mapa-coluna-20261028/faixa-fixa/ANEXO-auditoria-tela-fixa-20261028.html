@@ -25,7 +25,7 @@ topo   960: 709 fotos, 174 textos distintos · APROVADO
 pior caso (12 · 10:08,6 · +10,25 · 199 km/h · 10:15,0 · referência mais longa; Δ +10,25 s na faixa): APROVADO nos 3 tamanhos;
   controle (30 caracteres no tempo) acusou corte e deslocamento nos 3.
 CONTROLE versão anterior (1920):
-  faixa: graf mudou 2 vezes · escala mudou 17 vezes (0–200, 10–20, 10–30 … ) · grade 12 · pontos já desenhados mudando · REPROVADO
+  faixa: graf mudou 2 vezes · 17 escalas distintas (0–200, 10–20, 10–30 … ; 15 na rodada do revisor) · grade 12 · pontos já desenhados mudando · REPROVADO
   topo: casas 2 a 7 mudaram (até 13 vezes) · referência fora do quadro · REPROVADO</pre>
 
 <h2>3. «88 de 89 provas» — os 89 passos do <code>npm run smoke</code>, um por um</h2>
@@ -40,5 +40,29 @@ provas da TV em tests/: tv-apice 16/0 · tv-blocos-gps 26/0 · tv-envio-lote 18/
   tv-quadro-curvas 35/0 · tv-video 46/0 · gps-tv 106/0 · pagina-volta 46/0 · trechos-volta 24/0 · arquitetura-dado 39/0</pre>
 
 <h2>5. Riscos e limites declarados</h2>
-<p>Escala fixa 60–180 km/h escolhida pela gravação de Brasília (faixa da 21/06 entre 87 e 159,5 km/h, medida por medir-quadro); abaixo de 60 a linha encosta na borda. Só existe a gravação 21/06 com volta válida (v2); a troca de melhor volta não foi exercitada na tela. A varredura do item 1 não olha dentro de SVG (os pontos das linhas são cobertos pelo item 2). A casa de largura fixa ainda cresce se um valor passar do pior caso (o controle do item 2 mostra isso). A cópia de controle <code>tv-76e666820.html</code> (9.451 linhas) entrou no commit da obra.</p>
+<p>Escala fixa 60–180 km/h escolhida pela gravação de Brasília (faixa da 21/06 entre 87 e 159,5 km/h, medida por medir-quadro); abaixo de 60 a linha encosta na borda. Só existe a gravação 21/06 com volta válida (v2); a troca de melhor volta não foi exercitada na tela. A varredura do item 1 não olha dentro de SVG (os pontos das linhas são cobertos pelo item 2). A casa de largura fixa ainda cresce se um valor passar do pior caso (o controle do item 2 mostra isso). Duas cópias de controle idênticas ao 76e666820 entraram no commit 72ca410cf: <code>bak-faixa-fixa/mockup-command-box-vista-piloto.html</code> e <code>faixa-fixa/tv-76e666820.html</code> (9.451 linhas cada, 18.902 no total).</p>
+
+<h2>6. Revisão independente (agente revisor, só leitura, 28/10/2026)</h2>
+<p>Conferiu o diff de 72ca410cf (1 arquivo do sistema, 30+/41−; escala fixa, cabeçalho de 20 px, 6 casas de largura fixa + referência elástica, texto do ápice removido e cruz mantida): tudo confere. Rodou de novo as réguas e a bateria. O que mudou neste relatório por causa dele:</p>
+<pre>CONFERE      0 que andam na TV nova (1100 fotos, 388 caminhos de DOM); 9 na anterior, «Última» 38 rodando sozinha
+CONFERE      88 de 89 rodando os 89 passos um por um; falha só schema-parity (passo 25, 11 ok / 4 fail), arquivos dela iguais entre 76e666820 e 72ca410cf
+CONFERE      VP=960x540 topo-fixo APROVADO (634 fotos, 170 textos — aqui 709/174: a contagem varia com a carga) · pior-caso APROVADO · faixa 1920 APROVADO (276 fotos, melhor 51)
+CONFERE      controle do topo na anterior REPROVADO, referência fora do quadro (casas mudaram até 11 vezes; aqui 13)
+CORRIGIDO    «17 trocas de escala»: a régua conta escalas DISTINTAS; na rodada dele deram 15 (grade 11). Página principal diz «15 a 17 escalas diferentes».
+CORRIGIDO    «uma cópia de 9.451 linhas»: são duas (item 5).
+CORRIGIDO    «mapa conferido»: a varredura funda pula SVG e medir-apice é uma foto do fim; nenhuma régua mede o desenho do mapa parado na volta.
+CORRIGIDO    «0 elementos andam» é «nenhum anda 5 vezes ou mais»; os 9 da anterior são 3 casas contadas 3 vezes cada (caixa, rótulo, valor).
+CORRIGIDO    «o navegador do Fire TV pode usar qualquer um» dos 3 tamanhos: sem fonte, saiu.
+CORRIGIDO    «faixa entre 87 e 160»: vem da mensagem da régua antiga num só momento (fim, melhor v2 + atual v3): 87–159,5.</pre>
+<p>Pontos fracos das réguas apontados por ele (ficam registrados, não alteram o veredito):</p>
+<pre>medir-faixa-fixa   piso de 50 comparações contra régua cega; normal 51–52; com o Mac carregado REPROVOU «poucas comparações (melhor 44)».
+                   O item «ponto entre y 2 e 54» ficou verdadeiro por construção (fxY limita o valor): não detecta curva achatada abaixo de 60 km/h.
+medir-tela-funda   só conta «anda» quem desloca as duas bordas igual; andar + mudar largura cai em «cresce» (na anterior listou 3 casas; o topo-fixo provou 6).
+                   Limiar ≥5, sem código de saída, não confere se a gravação andou (TV congelada daria 0), só 1920, não olha SVG.
+                   Com limiar 1: 4 elementos andam 1 vez (tvb-vazio, fx-vazio, dois &lt;i&gt;) — troca de estado, não tremor.
+medir-pior-caso    a casa não transborda, cresce (min-width:auto): a checagem de corte das casas 1–6 é cega; quem protege é a comparação de posição normal × pior.
+                   URL da TV nova fixa no script: não roda o controle na anterior.
+medir-topo-fixo    arredonda ao pixel; ignora fotos com topo ≠ 7 filhos; parada (15 fotos sem mudança após 50) pode encerrar cedo com carro no box. Controle reprova: sólida.
+provas tests/      node-smoke-tv-apice e node-smoke-tv-faixa-volta não leem a página da TV: o verde delas não cobre esta mudança.
+geral              fotos, «38», «17», «13» variam com a carga; o que se reproduz é o veredito APROVADO/REPROVADO.</pre>
 </div></body></html>
