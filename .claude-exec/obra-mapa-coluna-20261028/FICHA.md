@@ -258,3 +258,9 @@ se move antes de mexer). Vídeo: só respondido (não é gravado). Migração SE
   (TV anterior REPROVA); medir-apice (agora exige 0 texto; 76e666820 REPROVA), medir-perda-vivo, medir-quadro (escala
   justa → fixa) APROVADO; provas node tv/gps-tv/pagina-volta/trechos/arquitetura todas 0 falha. "Calendário na direita":
   não existe na TV — perguntado a ele. Migração SEGURADA.
+- 28/10 ~18h10 (ponto de parada 1028-1813): AUDITORIA feita (relatório + anexo em faixa-fixa/, ainda não abertos; revisor
+  independente precisa ser relançado na conversa nova). 1280/960 e pior caso APROVADO; varredura funda 0 de 388 andam
+  (anterior 9). Pergunta do «calendário na direita» aberta. Push da branch: ok dado à janela imac-9c, ela faz.
+- RETOMADA 1028-1813 (28/10, conversa nova): revisor independente relançado sobre AUDITORIA/ANEXO (diff 72ca410cf,
+  medir-tela-funda nova × bak-faixa-fixa, VP=960x540 medir-topo-fixo, bateria 88/89, régua cega). Arquivos de auditoria já
+  no histórico pelo auto-save ccbff25e0. Próximo: corrigir o que o revisor achar → abrir relatório → commit da ficha.
