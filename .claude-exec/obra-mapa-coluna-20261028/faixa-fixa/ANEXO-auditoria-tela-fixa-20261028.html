@@ -13,7 +13,8 @@ p{color:var(--mut)}code{color:var(--txt)}</style></head><body><div class="w">
 <p>Todo elemento visível, qualquer profundidade (fora de SVG), foto a cada 200 ms, 1.100 fotos. «Anda» = as duas bordas laterais deslocam o mesmo tanto na mesma foto, ou o topo muda; lista os que fazem isso ≥ 5 vezes.</p>
 <pre>TV nova:     1100 fotos, 388 elementos vistos; ANDAM (≥5 deslocamentos laterais ou de altura): 0
 TV anterior: 1100 fotos, 388 elementos vistos; ANDAM (≥5 deslocamentos laterais ou de altura): 9
-  anda 38 · Última «2:39,6» (topo do quadro)   anda 23 · Referência   anda 15 · Melhor   (+ rótulos e valores dessas casas)</pre>
+  anda 38 · Última «2:39,6» (topo do quadro)   anda 23 · Referência   anda 15 · Melhor   (+ rótulos e valores dessas casas)
+  outras rodadas da anterior: 2º revisor 40 · 25 · 20; 1º revisor Última 28 (provavelmente em paralelo com outra régua). O veredito se repete, a contagem não.</pre>
 
 <h2>2. «3 de 3 tamanhos de tela» — medir-faixa-fixa.mjs, medir-topo-fixo.mjs, medir-pior-caso.mjs (VP=1920x1080 / 1280x720 / 960x540)</h2>
 <pre>faixa 1920: 283 fotos · caixa, gráfico, escala «60–180 km/h · GPS RaceBox» e grade fixas · comparações melhor 52 · atual 276 · APROVADO (rodada depois do topo fixo: melhor 52 · atual 275 · APROVADO)
@@ -23,13 +24,13 @@ topo  1920: 685 fotos, 173 textos distintos · APROVADO — 7 casas fixas, nenhu
 topo  1280: 709 fotos, 174 textos distintos · APROVADO
 topo   960: 709 fotos, 174 textos distintos · APROVADO
 pior caso (12 · 10:08,6 · +10,25 · 199 km/h · 10:15,0 · referência mais longa; Δ +10,25 s na faixa): APROVADO nos 3 tamanhos;
-  controle (30 caracteres no tempo) acusou corte e deslocamento nos 3.
+  controle (30 caracteres no tempo) acusou nos 3: o tempo cresce e empurra as casas (cx 987 → 1649 em 1920) e a Referência espremida corta («sem volta válida ainda…»).
 CONTROLE versão anterior (1920):
   faixa: graf mudou 2 vezes · 17 escalas distintas (0–200, 10–20, 10–30 … ; 15 na rodada do revisor) · grade 12 · pontos já desenhados mudando · REPROVADO
   topo: casas 2 a 7 mudaram (até 13 vezes) · referência fora do quadro · REPROVADO</pre>
 
 <h2>3. «88 de 89 provas» — os 89 passos do <code>npm run smoke</code>, um por um</h2>
-<p><code>npm run smoke</code> para na primeira falha (saiu com código 1 em <code>node-smoke-schema-parity.mjs</code>, «11 ok / 4 fail»: contagem de tabelas do banco × app iPhone). Rodando os 89 passos um por um: 88 passam, falha só <code>node-smoke-schema-parity.mjs</code>. Entre 76e666820 e 72ca410cf o único arquivo do sistema que mudou é a página da TV (<code>git diff --stat</code>: 1 arquivo, 30+/41−), e essa prova não cita o mockup (grep = 0).</p>
+<p><code>npm run smoke</code> para na primeira falha (saiu com código 1 em <code>node-smoke-schema-parity.mjs</code>, «11 ok / 4 fail»: contagem de tabelas do banco × app iPhone). Rodando os 89 passos (bateria no commit 72ca410cf; no HEAD são 90, o e096cc868 de outra obra acrescentou o gravador de vídeo) um por um: 88 passam, falha só <code>node-smoke-schema-parity.mjs</code>. Entre 76e666820 e 72ca410cf o único arquivo do sistema que mudou é a página da TV (<code>git diff --stat</code>: 1 arquivo, 30+/41−), e essa prova não cita o mockup (grep = 0).</p>
 
 <h2>4. Ápice e réguas antigas</h2>
 <pre>medir-apice.mjs: 7 cruzes · textos [] · APROVADO;  controle 76e666820: «4,2 m do ápice» «8,9 m do ápice» · REPROVADO
@@ -44,9 +45,9 @@ provas da TV em tests/: tv-apice 16/0 · tv-blocos-gps 26/0 · tv-envio-lote 18/
 
 <h2>6. Revisão independente (agente revisor, só leitura, 28/10/2026)</h2>
 <p>Conferiu o diff de 72ca410cf (1 arquivo do sistema, 30+/41−; escala fixa, cabeçalho de 20 px, 6 casas de largura fixa + referência elástica, texto do ápice removido e cruz mantida): tudo confere. Rodou de novo as réguas e a bateria. O que mudou neste relatório por causa dele:</p>
-<pre>CONFERE      0 que andam na TV nova (1100 fotos, 388 caminhos de DOM); 9 na anterior, «Última» 38 rodando sozinha
+<pre>CONFERE      0 que andam na TV nova (1100 fotos, 388 caminhos de DOM); 9 na anterior (na rodada salva dele, «Última» 28)
 CONFERE      88 de 89 rodando os 89 passos um por um; falha só schema-parity (passo 25, 11 ok / 4 fail), arquivos dela iguais entre 76e666820 e 72ca410cf
-CONFERE      VP=960x540 topo-fixo APROVADO (634 fotos, 170 textos — aqui 709/174: a contagem varia com a carga) · pior-caso APROVADO · faixa 1920 APROVADO (276 fotos, melhor 51)
+CONFERE      VP=960x540 topo-fixo APROVADO (634 fotos, 170 textos — aqui 709/174: a contagem varia com a carga) · pior-caso APROVADO · faixa 1920: a rodada salva dele REPROVOU (247 fotos, melhor 44, Mac carregado)
 CONFERE      controle do topo na anterior REPROVADO, referência fora do quadro (casas mudaram até 11 vezes; aqui 13)
 CORRIGIDO    «17 trocas de escala»: a régua conta escalas DISTINTAS; na rodada dele deram 15 (grade 11). Página principal diz «15 a 17 escalas diferentes».
 CORRIGIDO    «uma cópia de 9.451 linhas»: são duas (item 5).
@@ -59,10 +60,25 @@ CORRIGIDO    «faixa entre 87 e 160»: vem da mensagem da régua antiga num só 
                    O item «ponto entre y 2 e 54» ficou verdadeiro por construção (fxY limita o valor): não detecta curva achatada abaixo de 60 km/h.
 medir-tela-funda   só conta «anda» quem desloca as duas bordas igual; andar + mudar largura cai em «cresce» (na anterior listou 3 casas; o topo-fixo provou 6).
                    Limiar ≥5, sem código de saída, não confere se a gravação andou (TV congelada daria 0), só 1920, não olha SVG.
-                   Com limiar 1: 4 elementos andam 1 vez (tvb-vazio, fx-vazio, dois &lt;i&gt;) — troca de estado, não tremor.
+                   Com limiar 1: 4 elementos andam 1 vez (tvb-vazio, fx-vazio, dois &lt;i&gt;) — troca de estado, não tremor (relato dele; a saída não ficou salva).
 medir-pior-caso    a casa não transborda, cresce (min-width:auto): a checagem de corte das casas 1–6 é cega; quem protege é a comparação de posição normal × pior.
                    URL da TV nova fixa no script: não roda o controle na anterior.
 medir-topo-fixo    arredonda ao pixel; ignora fotos com topo ≠ 7 filhos; parada (15 fotos sem mudança após 50) pode encerrar cedo com carro no box. Controle reprova: sólida.
 provas tests/      node-smoke-tv-apice e node-smoke-tv-faixa-volta não leem a página da TV: o verde delas não cobre esta mudança.
 geral              fotos, «38», «17», «13» variam com a carga; o que se reproduz é o veredito APROVADO/REPROVADO.</pre>
+
+<h2>7. Segunda revisão independente (sobre a versão corrigida, 28/10/2026, uma régua por vez)</h2>
+<p>Cópias de controle idênticas byte a byte ao 76e666820; TV do worktree idêntica ao 72ca410cf e sem mudança até o HEAD. Saídas em <code>/private/tmp/claude-501/-Users-imac/5757cfb9-d5f0-45f8-8b16-53b1d358d2c2/scratchpad/</code> (funda-*, faixa-*, topo-*, pior, apice, resto).</p>
+<pre>funda nova      1100 fotos, 388 vistos, ANDAM 0 · gravação 107,3 s a 10× coberta (≥ 220 s de fotos) · CONFERE
+funda anterior  ANDAM 9 · Última 40 · Referência 25 · Melhor 20 · CONFERE o veredito; a contagem varia
+faixa           1920 283/52/276 · 1280 280/52/274 · 960 275/52/269 · APROVADO nos 3
+topo            1920 712 fotos/173 textos · 1280 699/174 · APROVADO (960: 1º revisor 634/170 APROVADO)
+pior caso       APROVADO nos 3 (normal.cx = pior.cx, sem corte)
+controle faixa  16 escalas distintas na gravação, grade 12, REPROVADO · por volta: v1 11 · v2 5 · v3 1
+schema-parity   11 ok / 4 fail; lê só supabase/migrations, Migrations.swift do iOS e src/core/entities.js; grep da TV = 0
+ápice           7 cruzes · textos [] · APROVADO; apiceAgoraM/apiceM seguem em web/command-box/cerebro/cerebro-gps-tv.js
+no ar (leitura) p1box.vercel.app/tv/ 200 · qc-fixo 0 · FX_ESCALA 0 · «m do ápice» 5 → a mudança NÃO está no ar
+CORRIGIDO       «numa volta» → «na gravação de 3 voltas (até 11 numa volta só)»; «38» → «entre 28 e 40 conforme a rodada»;
+                «nada pula» nos 3 tamanhos → faixa e cabeçalho nos 3, TV inteira só em 1920; «fim da volta» → «fim da gravação»;
+                anexo: controle do pior caso, 89 × 90 passos, 38/276-51 atribuídos ao 1º revisor sem fonte.</pre>
 </div></body></html>
