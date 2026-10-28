@@ -3,7 +3,7 @@
 // com a diferença ÚLTIMA − MELHOR ao lado. Monta o esqueleto uma vez e depois só troca texto e classe (sem piscar na TV).
 //
 //   const q = criarQuadroCurvas(elemento);
-//   q.atualizar({ volta:{n,tempo,delta,kmh}, ultimaVolta, melhorVolta, referencia, somaDelta,
+//   q.atualizar({ volta:{n,tempo,delta,kmh}, ultimaVolta, melhorVolta, referencia, somaDelta, idealTrechos,
 //                 curvas:[{ id, nome, estado:'agora'|'feita'|'aguardando', sub, progresso, trilha, ehRef, melhor:{…}|null, ultima:{…}|null }] });
 // trilha (curva em andamento): [{ de, freio }] — de = fração da curva onde o pé mudou; a linha fica VERMELHA no trecho de freada
 // e AMARELA no resto, e cada pedaço guarda a cor que teve.
@@ -66,7 +66,7 @@ const CSS = `
   box-shadow:0 0 12px rgba(242,179,61,.55)}
 .qc-lin.qc-agora .qc-nome span{color:var(--qc-ambar)}
 .qc-lin > .qc-prog{position:absolute;left:0;bottom:-1px;top:auto;height:2px;width:0;background:var(--qc-ambar);
-  border-radius:2px;transition:width .12s linear;opacity:0;padding:0!important}
+  border-radius:2px;opacity:0;padding:0!important}   /* sem animação de largura: o degradê ficava sobre a largura do meio da animação e a fronteira das cores balançava */
 .qc-lin.qc-agora > .qc-prog{opacity:1}
 .qc-lin.qc-aguardando .qc-nome b{color:#aab0bb}
 .qc-lin.qc-novo{animation:qc-novo 1.6s ease-out}
@@ -149,8 +149,10 @@ export function criarQuadroCurvas(alvo) {
     R('leg').innerHTML = e.melhorVolta == null
       ? 'A linha <b>MELHOR</b> aparece depois da 1ª volta completa'
       : `<b style="color:var(--qc-melhor)">MELHOR</b> = passagem da volta nº ${e.melhorNumero} &nbsp;·&nbsp; <b>ÚLTIMA</b> = passagem mais recente &nbsp;·&nbsp; diferença = última − melhor`;
-    const s = e.somaDelta;
-    R('soma').innerHTML = s == null ? '' : `Soma dos trechos · última − melhor &nbsp;<b class="${Math.abs(s) < 0.05 ? 'qc-neutro' : s < 0 ? 'qc-ganhou' : 'qc-perdeu'}">${comSinal(s, 2)} s</b>`;
+    // idealTrechos = conta do cérebro da TV (melhor de cada trecho entre as voltas que valem); aqui só se mostra
+    const s = e.somaDelta, id = e.idealTrechos;
+    R('soma').innerHTML = (s == null ? '' : `Soma dos trechos · última − melhor &nbsp;<b class="${Math.abs(s) < 0.05 ? 'qc-neutro' : s < 0 ? 'qc-ganhou' : 'qc-perdeu'}">${comSinal(s, 2)} s</b>`)
+      + (id == null ? '' : `${s == null ? '' : ' &nbsp;·&nbsp; '}Ideal pelos trechos &nbsp;<b>${relogio(id)}</b>`);
   }
 
   function pintar(o, c) {

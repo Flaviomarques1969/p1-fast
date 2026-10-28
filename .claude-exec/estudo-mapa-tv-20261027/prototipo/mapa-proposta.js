@@ -59,16 +59,23 @@ export function ligarProposta(w) {
     if (modo !== 'faixas' || !w.__tvGps || !w.__tvGps.ativo) return;
     const s = w.__tvGps.snapshot(), at = s.voltaAtual, ult = s.ultimaVolta;
     const par = (nome, agora, ultima, extra) => `${nome} <b>${agora}</b><span class="ap">/</span><b>${ultima == null ? '—' : ultima}</b>${extra || ''}`;
-    const l1 = [par('pancadas', at ? s.pancadas.volta.length : 0, ult && ult.pancadas)];
+    const rep = s.pancadas.lugaresRepetidos.length;
+    const l1 = [par('pancadas', at ? s.pancadas.volta.length : 0, ult && ult.pancadas, rep ? ` · <b>${rep}</b> repetido${rep > 1 ? 's' : ''}` : '')];
     if (s.trocas && s.trocas.total) l1.push(par('trocas', at ? s.trocas.volta.length : 0, ult && ult.trocas,
-      ult && ult.trocaBuracoMedioS != null ? ` · buraco <b>${ult.trocaBuracoMedioS.toFixed(2).replace('.', ',')} s</b>` : ''));
+      ult && ult.trocaBuracoMedioS != null ? `<span class="est-buraco"> · buraco <b>${ult.trocaBuracoMedioS.toFixed(2).replace('.', ',')} s</b></span>` : ''));
     if (s.traseira && s.traseira.temGiro) l1.push(par('traseira', at ? s.traseira.volta.length : 0, ult && ult.traseira));
     const cg = s.circuloG, pk = cg && (cg.picosVolta || cg.picosUltima);
     const g = !cg || !cg.vivo ? 'força G <span class="ap">sem G nesta fonte</span>' : !cg.vivo.zeroOk ? 'força G <span class="ap">sem zero do box</span>'
       : pk ? `freio <b>${fmtG(pk.freioMax)}</b> · acel <b>${fmtG(pk.acelMax)}</b> · lat <b>${fmtG(pk.latMax)}</b> · comb <b>${fmtG(pk.combinadoMax)}</b>` : 'força G —';
     const comG = s.agora && s.agora.zeroOk;
-    const leg = comG ? '<span><i style="background:#FF5A4E;margin-left:0"></i>freio<i style="background:#3FE08C"></i>acel<i style="background:#D4AF37"></i>embalo</span>' : '';
-    pe.innerHTML = `<div class="lin"><span>${l1.join(' &nbsp;&nbsp; ')}</span></div><div class="lin"><span>${g}</span></div><div class="lin">${leg || '<span></span>'}<span class="ap">contagens: nesta volta / última</span></div>`;
+    // as mesmas duas legendas da TV (desenharLegenda): com força G, as cores do pé; sem ela, as faixas de velocidade
+    const itens = comG ? [['freio', '#FF5A4E'], ['acel', '#3FE08C'], ['embalo', '#D4AF37']]
+      : [['< 60', '#38BCFF'], ['60–100', '#7DD3FC'], ['100–130', '#D4AF37'], ['> 130 km/h', '#FF8C66']];
+    const leg = '<span>' + itens.map(([t, c], i) => `<i style="background:${c}${i ? '' : ';margin-left:0'}"></i>${t}`).join('') + '</span>';
+    pe.innerHTML = `<div class="lin"><span>${l1.join(' &nbsp; ')}</span></div><div class="lin"><span>${g}</span></div><div class="lin">${leg || '<span></span>'}<span class="ap">nesta volta / última</span></div>`;
+    // 1ª linha não coube (ex.: lugares repetidos + trocas + traseira): sai o "buraco" das trocas, o detalhe de menos peso
+    const l = pe.firstElementChild, bu = pe.querySelector('.est-buraco');
+    if (bu && l.scrollWidth > l.clientWidth + 1) bu.remove();
   }
   setInterval(faixaDeBaixo, 250);
   return { aplicar, modo: () => modo };

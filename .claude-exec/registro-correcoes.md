@@ -429,3 +429,16 @@ Lição: para as janelas SwiftUI — passar View a `.background`/`.overlay` é S
 - Erro: o Mac só tem .NET 10; sem a chave o testhost recusa ("You must install .NET 8.0.0") e a rodada sai "Anulada" com código 0 — 30 min de fila perdidos (item 9 do GPS).
 - Correção: rodado de novo com `DOTNET_ROLL_FORWARD=Major` (comando da linha 12 da ficha gps-base-g). Verificação: CORRIGIDO COM PROVA — 2ª rodada Aprovado 605/605 (scratchpad 8f32af40…/dotnet-item9b.txt).
 - Lição: dotnet test neste Mac = sempre com DOTNET_ROLL_FORWARD=Major; espera de resultado procura também "Anulada".
+
+## 2026-10-27 · CÓDIGO · quadro de curvas (estudo-mapa-tv-20261027/prototipo/comparativo.html) · barrinha da curva em andamento parada na 1ª volta
+O que era: a barrinha mede o avanço contra o comprimento da curva, que só existia depois de uma passagem completa; na 1ª volta 5 de 7 curvas ficaram em 0% o tempo todo (entreguei como pronto sem testar a 1ª volta em tempo real).
+Correção: sem passagem, comprimento ESTIMADO pelo cadastro (entrada → ápice → saída) e teto de 98% até cruzar a saída.
+Prova: provar-ritmo3.mjs (1×, coleta a cada quadro): antes 5/7 curvas com 1 largura só (0%); depois 7/7 andando, ritmo cresce com a velocidade em 6/7.
+
+## 2026-10-27 · CÓDIGO · quadro de curvas (estudo-mapa-tv-20261027/prototipo/quadro-curvas.js) · fronteira vermelho/amarelo balançando
+O que era: a linha animava a largura (0,12 s) e o degradê usava a largura do meio da animação; a fronteira das cores andava até ~13 px a 4× (régua provar-trilha3.mjs: 3 de 71 leituras).
+Correção: sem animação de largura (a linha já anda a cada quadro). Prova: provar-trilha3.mjs 0 de 78; provar-ritmo3.mjs igual a antes (7/7, 6/7).
+
+## 2026-10-27 · CÓDIGO · página de comparação (prototipo/comparativo.html) · selo do mapa dizia "ao vivo" com a gravação
+O que era: a gravação entra pelo caminho do canal (__tocarGps), a TV não marca __tvGps.dev e acende "ao vivo".
+Correção: na página (sem tocar na TV), o selo do mapa vira "gravação" em cinza. Prova: provar-selo.mjs APROVADO 3/3; versão antiga REPROVADO 3/3 (controle).

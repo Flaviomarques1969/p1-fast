@@ -2,7 +2,7 @@ import { createRequire } from 'node:module';
 const require = createRequire('/Users/imac/Documents/Sistemas/cdai/frontend/package.json');
 const { chromium } = require('playwright');
 const [dir] = process.argv.slice(2);
-const nav = await chromium.launch({ headless:true }); const pg = await nav.newPage({ viewport:{ width:1920, height:1080 } });
+const nav = await chromium.launch({ headless:true }); const pg = await nav.newPage({ viewport:{ width:1920, height:1080 } }); await pg.route('**/api/room', r => r.abort());   // robô não ocupa vaga na sala de vídeo
 const erros=[]; pg.on('pageerror', e=>erros.push(String(e).slice(0,200)));
 await pg.goto('http://127.0.0.1:5201/_tocar/comparativo.html?vel=10');
 const marcos = [200, 420, 600];

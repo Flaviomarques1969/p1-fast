@@ -11,25 +11,36 @@ td.n{text-align:right;font-variant-numeric:tabular-nums}p{color:var(--mut);max-w
 <div class="k">P1 Fast · TV do box · anexo · 27 de outubro de 2026</div><h1>Mapa da TV — medições e protótipos</h1>
 <h2>As três arrumações (gravação de 21/06 tocando, mesma página)</h2>
 <div class="fotos">
-<figure><img src="fotos/mapa-hoje.png"><figcaption><b>HOJE</b> — bloco 480×389 px; pista 396×331; 413 de 600 pontos da pista embaixo de texto; letra mínima 9 px na tela; 2 peças vazando do bloco.</figcaption></figure>
-<figure><img src="fotos/mapa-faixas.png"><figcaption><b>A · faixas</b> — bloco 576×464; pista 376×314; 0 pontos cobertos; 0 peças vazando; tempos e setores em cima, contagens, força G e legenda embaixo.</figcaption></figure>
-<figure><img src="fotos/mapa-grande.png"><figcaption><b>C · pista grande</b> — bloco 576×464; pista 492×411; 0 pontos cobertos; 16 peças (hoje 46); tempos em cima, setores no canto vazio da direita. (A linha verde reta é o rastro da TV saltando quando a gravação recomeça — existe também no HOJE.)</figcaption></figure>
+<figure><img src="fotos/mapa-hoje.png"><figcaption><b>HOJE</b> — bloco 480×389 px; pista 396×331; 413 de 600 pontos da pista embaixo de texto ou desenho; letra mínima 7,5 px na tela (ACEL/FREIO no círculo G); 2 peças vazando do bloco.</figcaption></figure>
+<figure><img src="fotos/mapa-faixas.png"><figcaption><b>A · faixas</b> — bloco 576×464; pista 376×314; 0 pontos cobertos; 0 peças vazando; tempos e setores em cima; contagens, picos de força G e legenda embaixo; círculo G pequeno (93 px) no canto de cima à direita.</figcaption></figure>
+<figure><img src="fotos/mapa-grande.png"><figcaption><b>C · pista grande</b> — bloco 576×464; pista 492×411; 0 pontos cobertos; 16 peças (hoje 46); tempos em cima, setores no canto vazio da direita. (A linha verde reta é um traço da própria TV — a arrumação só muda posição e tamanho pelo CSS; a causa não foi conferida.)</figcaption></figure>
 </div>
 <h2>Medição por modo — régua <code>prototipo/provar-mapa.mjs</code></h2>
 <table><tr><th>Modo</th><th>Bloco (px na tela)</th><th>Pista (px)</th><th>Pontos da pista sob texto (de 600)</th><th>Peças no bloco</th><th>Peças vazando</th><th>Menor letra (px na tela)</th></tr>
-<tr><td>HOJE</td><td>480×389</td><td>396×331</td><td class="n">413</td><td class="n">46</td><td class="n">2</td><td class="n">9</td></tr>
-<tr><td>A · faixas</td><td>576×464</td><td>376×314</td><td class="n">0</td><td class="n">37</td><td class="n">0</td><td class="n">9 (só ACEL/FREIO dentro do círculo G)</td></tr>
+<tr><td>HOJE</td><td>480×389</td><td>396×331</td><td class="n">413</td><td class="n">46</td><td class="n">2</td><td class="n">7,5 (ACEL/FREIO no círculo G)</td></tr>
+<tr><td>A · faixas</td><td>576×464</td><td>376×314</td><td class="n">0</td><td class="n">38</td><td class="n">0</td><td class="n">4,65 (ACEL/FREIO no círculo G de 93 px)</td></tr>
 <tr><td>C · pista grande</td><td>576×464</td><td>492×411</td><td class="n">0</td><td class="n">16</td><td class="n">0</td><td class="n">10,5 (rótulos)</td></tr></table>
-<p style="margin-top:10px">Como a régua mede: 600 pontos ao longo do traçado, convertidos para a tela; um ponto conta como coberto quando cai embaixo de qualquer texto ou desenho do bloco (com meia largura da pista de folga). "Pista" é a caixa que o traçado ocupa na tela, incluindo a área de escape. A TV desenha num quadro de 1280×720 ampliado 1,5×: 6 px no código = 9 px na tela.</p>
+<p style="margin-top:10px">Como a régua mede: 600 pontos ao longo do traçado, convertidos para a tela; um ponto conta como coberto quando cai embaixo de qualquer texto ou desenho do bloco (com meia largura da pista de folga). ACEL/FREIO são texto dentro do desenho do círculo G e encolhem com ele: a régua lê 9 px, o tamanho real é 7,5 px hoje e 4,65 px na A (medido pelo revisor). "Pista" é a caixa que o traçado ocupa na tela, incluindo a área de escape. A TV desenha num quadro de 1280×720 ampliado 1,5×: 6 px no código = 9 px na tela.</p>
 <h2>Achados na tela de hoje</h2>
 <table><tr><th>Peça</th><th>O que acontece</th></tr>
-<tr><td>Bloco de consistência, pancadas, trocas, traseira e trecho</td><td>Escrito por cima da pista, em letra de 9 px; sozinho cobre 228 dos 600 pontos (régua <code>medir-mapa.mjs</code>).</td></tr>
-<tr><td>Círculo de força G</td><td>Fica em cima da pista no canto de baixo à direita (85 pontos).</td></tr>
-<tr><td>Legenda freio / acel / embalo</td><td>Em cima da pista, embaixo (43 pontos).</td></tr>
+<tr><td>Bloco de consistência, pancadas, trocas, traseira e trecho</td><td>Escrito por cima da pista, em letra de 9 px; sozinho cobre cerca de 200 dos 600 pontos (régua <code>medir-achados.mjs</code>; varia um pouco com o texto do momento).</td></tr>
+<tr><td>Círculo de força G</td><td>Fica em cima da pista no canto de baixo à direita: cerca de 120 pontos, contando o texto dos picos.</td></tr>
+<tr><td>Legenda freio / acel / embalo</td><td>Em cima da pista, embaixo: cerca de 54 pontos.</td></tr>
 <tr><td>Tempo da volta ("tempo")</td><td>Vaza para fora do bloco à direita.</td></tr>
 <tr><td>"Melhor" (recorde)</td><td>Sempre "—": a TV de GPS não recebe esse número (o código diz "não inventa").</td></tr>
-<tr><td>Selo verde "ao vivo" do mapa</td><td>Cobre o delta e, na página de comparação, aparece com o rodapé dizendo "GRAVAÇÃO · NÃO É AO VIVO" (a gravação entra por um caminho que a TV entende como ao vivo).</td></tr>
-<tr><td>Linha do trecho, "a última perdeu", "ideal pelos trechos"</td><td>Repetem o que o quadro de curvas mostra ao lado.</td></tr></table>
+<tr><td>Selo verde "ao vivo" do mapa</td><td>Com o carro ao vivo, cobre 27% do rótulo "delta", 7% do número do delta e 21% do tempo da volta. Na página de comparação acendia mesmo com a gravação (ela entra pelo caminho do canal ao vivo); agora diz "gravação", em cinza, no mesmo lugar (prova <code>provar-selo.mjs</code>: 3 de 3 modos; a versão antiga reprova 3 de 3). A palavra é mais larga: no modo HOJE da página ela cobre 81% do rótulo "delta" — só na página do Mac.</td></tr>
+<tr><td>Linha do trecho, "a última perdeu"</td><td>Repetem o que o quadro de curvas mostra ao lado, curva a curva (só curvas com freada).</td></tr>
+<tr><td>"Ideal pelos trechos"</td><td>Não está no quadro de curvas (o rodapé dele é a soma das diferenças última − melhor) e é outra conta que o IDEAL dos setores S1/S2/S3.</td></tr></table>
+<h2>Letras na tela, por modo — régua <code>prototipo/medir-achados.mjs</code></h2>
+<table><tr><th>Modo</th><th>Textos</th><th>Em 9 px</th><th>9 px em cima da pista</th><th>Tamanhos (px na tela × quantidade)</th></tr>
+<tr><td>HOJE</td><td class="n">38</td><td class="n">26</td><td class="n">14</td><td>9 ×26 (2 deles, ACEL/FREIO, têm de fato 7,5) · 10,5 ×3 · 15 ×4 · 18 ×5</td></tr>
+<tr><td>A · faixas</td><td class="n">36</td><td class="n">2</td><td class="n">0</td><td>9 ×2 pela régua — de fato 4,65 (ACEL/FREIO no círculo G) · 10,5 ×8 · 12,6 ×18 (contagens e força G) · 15 ×4 · 18 ×4</td></tr>
+<tr><td>C · pista grande</td><td class="n">16</td><td class="n">0</td><td class="n">0</td><td>10,5 ×8 · 15 ×4 · 18 ×4</td></tr></table>
+<p style="margin-top:10px">C com uma linha de contagens embaixo (variante da pergunta 3 do painel, simulada encolhendo o desenho da pista para o espaço de uma linha): pista 466×389 px — 5% menos altura e 10% menos área que a C pura, 38% mais área que hoje.</p>
+<h2>Linha da curva em andamento — réguas <code>provar-trilha3.mjs</code> e <code>provar-ritmo3.mjs</code></h2>
+<p>A fronteira vermelho/amarelo andava alguns pixels porque a linha animava a largura em 0,12 s e o degradê usava a largura do meio da animação (3 de 71 leituras a 4×). Sem a animação: 0 de 78. A linha continua acompanhando a velocidade: 7 de 7 curvas andando, ritmo maior com mais km/h em 6 de 7 (a CURVA DA RETA OPOSTA não).</p>
+<h2>Faixa de baixo da A — régua <code>provar-faixa.mjs</code></h2>
+<p>A faixa repete as contagens e os picos de força G do bloco de hoje. Mantém a contagem de lugares repetidos das pancadas e a mesma legenda da TV: cores do pé (freio/acel/embalo) com força G, faixas de velocidade (&lt; 60 · 60–100 · 100–130 · &gt; 130 km/h) sem ela. Aprovada com força G, sem força G (simulado) e com 2 lugares repetidos (simulado), sem linha cortada; se a 1ª linha não couber, sai o "buraco" das trocas. A versão anterior reprovava sem força G (sumia a legenda). Fica de fora, por espaço: os avisos "(provável)" de trocas e traseira e "giro a conferir / aprendendo o giro".</p>
 <h2>Arquivos</h2>
-<p>Protótipo: <code>prototipo/mapa-proposta.js</code> (camada aplicada por fora na TV, sem mexer no arquivo dela) e <code>prototipo/comparativo.html</code> (botões HOJE / A / C). Para ver andando: servidor <code>prototipo/servidor.py 5201</code>, página <code>http://127.0.0.1:5201/_tocar/comparativo.html?vel=4</code>. Fonte da TV medida: worktree <code>p1fast-worktrees/tv-box-aovivo</code>, arquivo <code>_design-reference/mockup-command-box-vista-piloto.html</code> (só leitura).</p>
+<p>Protótipo: <code>prototipo/mapa-proposta.js</code> (camada aplicada por fora na TV, sem mexer no arquivo dela) e <code>prototipo/comparativo.html</code> (botões HOJE / A / C). Para ver andando: servidor <code>prototipo/servidor.py 5201</code>, página <code>http://127.0.0.1:5201/_tocar/comparativo.html?vel=4&amp;mapa=hoje</code>. Fonte da TV medida: worktree <code>p1fast-worktrees/tv-box-aovivo</code>, arquivo <code>_design-reference/mockup-command-box-vista-piloto.html</code> (só leitura).</p>
 </div></body></html>

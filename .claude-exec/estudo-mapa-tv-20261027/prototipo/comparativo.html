@@ -80,6 +80,8 @@ function cruza(p1,p2,[p3,p4]){ const d=(a,b,c)=>(c.x-a.x)*(b.y-a.y)-(c.y-a.y)*(b
 const CHEGADA = linha(LINHA_CHEGADA, 20);
 // regra da metodologia: curva SF (pé embaixo, ex.: VITÓRIA) é RETA, não é trecho (tipos-curva-brasilia.js)
 const TR = TRECHOS_BRASILIA.filter(t => !semFreadaPorTipo(TIPO_POR_CURVA[t.nome])).map(t => ({ id:t.id, nome:t.nome, ent:linha(t.entrada_line_gps), sai:linha(t.saida_line_gps), ap:pr(t.apice_gps) }));
+const meio = ([p, q]) => ({ x:(p.x+q.x)/2, y:(p.y+q.y)/2 }), dist = (p, q) => Math.hypot(p.x-q.x, p.y-q.y);
+TR.forEach(T => { T.Lgeo = dist(meio(T.ent), T.ap) + dist(T.ap, meio(T.sai)); });
 
 // ---------- estado ----------
 let E;
@@ -122,6 +124,9 @@ function tMelhorEm(dd){ const s = E.melhor.serie; if (dd > s[s.length-1][0]) ret
 
 // ---------- quadro de curvas: MELHOR (referência) e ÚLTIMA passagem em cada curva ----------
 const CAMPOS = ['kE','freio','vmin','vminAp','apD','kS','tempo'];
+// "ideal pelos trechos": quem conta é o cérebro da TV embutida (só as voltas que valem); o protótipo não refaz a conta
+const idealDaTv = () => { try { const g = tv.contentWindow.__tvGps, s = g && g.snapshot();
+  return s && s.trechos && s.trechos.validas ? s.trechos.validas.voltaIdealS : null; } catch (e) { return null; } };
 function pintaTabela(){
   // ordem da VOLTA: pela posição do trecho na referência (ou na volta atual/anterior); o que ainda não passou vai ao fim
   const pos = id => { for (const v of [E.melhor, E.voltas[E.voltas.length-1], E.volta]) if (v && v.tr[id]) return v.tr[id].d0; return 1e9; };
@@ -133,8 +138,11 @@ function pintaTabela(){
     const u = cur || ant, ref = E.melhor ? E.melhor.tr[id] : null, ehRef = !!(u && ref && u === ref);
     if (u && ref && !ehRef) soma = (soma || 0) + (u.tempo - ref.tempo);
     let progresso = null, trilha = null;
-    if (id === atual && E.volta) { const a = E.aberto[id], L = ref ? ref.d1 - ref.d0 : (u ? u.d1 - u.d0 : null);
-      if (L) { progresso = (E.volta.d - a.d0) / L; trilha = a.trilha.map(([x, f]) => ({ de: x / L, freio: f })); } }
+    if (id === atual && E.volta) { const a = E.aberto[id];
+      // comprimento da curva: a passagem de referência; sem nenhuma passagem ainda (1ª volta), ESTIMATIVA pelo cadastro
+      // (entrada → ápice → saída), e a linha não passa de 98% antes de o carro cruzar a saída
+      const L = ref ? ref.d1 - ref.d0 : u ? u.d1 - u.d0 : T.Lgeo, teto = ref || u ? 1 : 0.98;
+      progresso = Math.min(teto, (E.volta.d - a.d0) / L); trilha = a.trilha.map(([x, f]) => ({ de: x / L, freio: f })); }
     const pick = r => r ? Object.fromEntries(CAMPOS.map(k => [k, r[k]]).concat([['n', r.n]])) : null;
     return { id, nome:T.nome, estado: id === atual ? 'agora' : u ? 'feita' : 'aguardando',
       sub: id === atual ? 'passando agora' + (u ? ' · volta ' + u.n : '') : u ? 'volta ' + u.n + (ehRef ? ' · é a referência' : '') : 'aguardando',
@@ -145,7 +153,7 @@ function pintaTabela(){
     ultimaVolta: E.voltas.length ? E.voltas[E.voltas.length-1].tempo : null, melhorVolta: E.melhor ? E.melhor.tempo : null,
     melhorNumero: E.melhor ? E.melhor.n : null,
     referencia: E.melhor ? 'melhor volta · nº ' + E.melhor.n : 'depois da 1ª volta completa',
-    somaDelta: soma, curvas });
+    somaDelta: soma, idealTrechos: idealDaTv(), curvas });
 }
 
 // ---------- gráfico horizontal: voltas sobrepostas, cursor na posição do carro ----------
@@ -177,7 +185,9 @@ function pintaGraf(){
 const tv = $('tv'); await new Promise(ok => tv.addEventListener('load', ok, { once:true }));
 const w = tv.contentWindow, cb = await w.eval("import('/web/cockpit/cloud-bridge.js')");
 const st = w.document.createElement('style');
-st.textContent = `[data-block-id]:not([data-block-id="header"]):not([data-block-id="video"]):not([data-block-id="mapa"]){visibility:hidden!important}`;
+st.textContent = `[data-block-id]:not([data-block-id="header"]):not([data-block-id="video"]):not([data-block-id="mapa"]){visibility:hidden!important}`
+  // a gravação entra pelo caminho do canal, então a TV acha que é o carro ao vivo: o selo do mapa diz "gravação", em cinza, no mesmo lugar
+  + `[data-block-id="mapa"].cb-vivo::after{content:"gravação"!important;background:#2a2a30!important;color:#9aa0a6!important}`;
 w.document.head.appendChild(st);
 // estudo do mapa: HOJE × A (faixas) × C (pista grande), escolhido nos botões ou por ?mapa=
 const { ligarProposta } = await import('/_tocar/mapa-proposta.js'), estudo = ligarProposta(w);
