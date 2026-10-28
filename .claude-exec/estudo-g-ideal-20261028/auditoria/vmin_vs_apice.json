@@ -1,0 +1,291 @@
+[
+ {
+  "curva": "CURVA 2",
+  "volta": 1,
+  "t": 725.7,
+  "apiceErroM": 3.3,
+  "vEntr": 103,
+  "vMin": 90.8,
+  "vSai": 105,
+  "minAntesApiceM": -10.3,
+  "minAntesApiceM_ctrl": -16.4,
+  "compCurvaM": 204,
+  "vApice": 93.3,
+  "zona": [
+   -8,
+   -13
+  ]
+ },
+ {
+  "curva": "CURVA DA JUNÇÃO",
+  "volta": 1,
+  "t": 749.6,
+  "apiceErroM": 7.8,
+  "vEntr": 107,
+  "vMin": 92.5,
+  "vSai": 116,
+  "minAntesApiceM": 56.0,
+  "minAntesApiceM_ctrl": -28.7,
+  "compCurvaM": 309,
+  "vApice": 94.4,
+  "zona": [
+   61,
+   47
+  ]
+ },
+ {
+  "curva": "CURVA DA BRUXA",
+  "volta": 1,
+  "t": 776.6,
+  "apiceErroM": 7.1,
+  "vEntr": 100,
+  "vMin": 94.2,
+  "vSai": 109,
+  "minAntesApiceM": 40.7,
+  "minAntesApiceM_ctrl": 30.2,
+  "compCurvaM": 159,
+  "vApice": 96.4,
+  "zona": [
+   46,
+   32
+  ]
+ },
+ {
+  "curva": "CURVA DA RETA OPOSTA",
+  "volta": 1,
+  "t": 794.2,
+  "apiceErroM": 1.0,
+  "vEntr": 96,
+  "vMin": 86.7,
+  "vSai": 99,
+  "minAntesApiceM": 28.3,
+  "minAntesApiceM_ctrl": 45.9,
+  "compCurvaM": 178,
+  "vApice": 87.8,
+  "zona": [
+   30,
+   26
+  ]
+ },
+ {
+  "curva": "CURVA DO PLACAR",
+  "volta": 1,
+  "t": 813.1,
+  "apiceErroM": 4.6,
+  "vEntr": 125,
+  "vMin": 84.2,
+  "vSai": 96,
+  "minAntesApiceM": -12.5,
+  "minAntesApiceM_ctrl": -20.0,
+  "compCurvaM": 223,
+  "vApice": 88.9,
+  "zona": [
+   -11,
+   -27
+  ]
+ },
+ {
+  "curva": "CURVA \"S\"",
+  "volta": 1,
+  "t": 835.0,
+  "apiceErroM": 9.6,
+  "vEntr": 104,
+  "vMin": 86.4,
+  "vSai": 112,
+  "minAntesApiceM": 16.6,
+  "minAntesApiceM_ctrl": 14.6,
+  "compCurvaM": 249,
+  "vApice": 88.1,
+  "zona": [
+   18,
+   15
+  ]
+ },
+ {
+  "curva": "CURVA DA VITÓRIA",
+  "volta": 1,
+  "t": 844.5,
+  "apiceErroM": 23.8,
+  "vEntr": 115,
+  "vMin": 113.9,
+  "vSai": 124,
+  "minAntesApiceM": 83.0,
+  "minAntesApiceM_ctrl": 71.5,
+  "compCurvaM": 196,
+  "vApice": 119.2,
+  "zona": [
+   85,
+   80
+  ]
+ },
+ {
+  "curva": "CURVA 01",
+  "volta": 2,
+  "t": 864.3,
+  "apiceErroM": 15.0,
+  "vEntr": 141,
+  "vMin": 114.7,
+  "vSai": 124,
+  "minAntesApiceM": 95.6,
+  "minAntesApiceM_ctrl": 64.7,
+  "compCurvaM": 248,
+  "vApice": 120.6,
+  "zona": [
+   98,
+   92
+  ]
+ },
+ {
+  "curva": "CURVA 2",
+  "volta": 2,
+  "t": 887.7,
+  "apiceErroM": 2.5,
+  "vEntr": 117,
+  "vMin": 97.8,
+  "vSai": 112,
+  "minAntesApiceM": -8.8,
+  "minAntesApiceM_ctrl": 8.7,
+  "compCurvaM": 206,
+  "vApice": 98.6,
+  "zona": [
+   1,
+   -11
+  ]
+ },
+ {
+  "curva": "CURVA DA JUNÇÃO",
+  "volta": 2,
+  "t": 910.4,
+  "apiceErroM": 7.7,
+  "vEntr": 113,
+  "vMin": 98.1,
+  "vSai": 116,
+  "minAntesApiceM": 39.8,
+  "minAntesApiceM_ctrl": 38.7,
+  "compCurvaM": 311,
+  "vApice": 101.1,
+  "zona": [
+   42,
+   28
+  ]
+ },
+ {
+  "curva": "CURVA DA BRUXA",
+  "volta": 2,
+  "t": 937.1,
+  "apiceErroM": 8.0,
+  "vEntr": 98,
+  "vMin": 92.2,
+  "vSai": 109,
+  "minAntesApiceM": 42.1,
+  "minAntesApiceM_ctrl": 48.3,
+  "compCurvaM": 159,
+  "vApice": 95.6,
+  "zona": [
+   44,
+   29
+  ]
+ },
+ {
+  "curva": "CURVA DA RETA OPOSTA",
+  "volta": 2,
+  "t": 954.6,
+  "apiceErroM": 0.4,
+  "vEntr": 102,
+  "vMin": 85.8,
+  "vSai": 101,
+  "minAntesApiceM": 35.4,
+  "minAntesApiceM_ctrl": 27.6,
+  "compCurvaM": 181,
+  "vApice": 88.9,
+  "zona": [
+   42,
+   32
+  ]
+ },
+ {
+  "curva": "CURVA DO PLACAR",
+  "volta": 2,
+  "t": 973.3,
+  "apiceErroM": 0.9,
+  "vEntr": 123,
+  "vMin": 91.9,
+  "vSai": 98,
+  "minAntesApiceM": -36.1,
+  "minAntesApiceM_ctrl": -6.2,
+  "compCurvaM": 215,
+  "vApice": 93.9,
+  "zona": [
+   -28,
+   -57
+  ]
+ },
+ {
+  "curva": "CURVA \"S\"",
+  "volta": 2,
+  "t": 994.7,
+  "apiceErroM": 10.4,
+  "vEntr": 102,
+  "vMin": 85.3,
+  "vSai": 113,
+  "minAntesApiceM": 2.9,
+  "minAntesApiceM_ctrl": 23.1,
+  "compCurvaM": 247,
+  "vApice": 85.6,
+  "zona": [
+   4,
+   -1
+  ]
+ },
+ {
+  "curva": "CURVA DA VITÓRIA",
+  "volta": 2,
+  "t": 1004.2,
+  "apiceErroM": 22.6,
+  "vEntr": 115,
+  "vMin": 115.0,
+  "vSai": 126,
+  "minAntesApiceM": 73.4,
+  "minAntesApiceM_ctrl": 48.9,
+  "compCurvaM": 194,
+  "vApice": 121.4,
+  "zona": [
+   79,
+   70
+  ]
+ },
+ {
+  "curva": "CURVA 01",
+  "volta": null,
+  "t": 1024.0,
+  "apiceErroM": 15.2,
+  "vEntr": 140,
+  "vMin": 113.6,
+  "vSai": 124,
+  "minAntesApiceM": 83.1,
+  "minAntesApiceM_ctrl": 65.3,
+  "compCurvaM": 247,
+  "vApice": 118.9,
+  "zona": [
+   86,
+   72
+  ]
+ },
+ {
+  "curva": "CURVA 2",
+  "volta": null,
+  "t": 1047.7,
+  "apiceErroM": 4.2,
+  "vEntr": 114,
+  "vMin": 93.6,
+  "vSai": 111,
+  "minAntesApiceM": 23.3,
+  "minAntesApiceM_ctrl": -23.8,
+  "compCurvaM": 204,
+  "vApice": 95.8,
+  "zona": [
+   25,
+   20
+  ]
+ }
+]
