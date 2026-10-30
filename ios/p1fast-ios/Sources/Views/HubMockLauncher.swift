@@ -1887,13 +1887,11 @@ struct ExecucaoStintRealView: View {
         .buttonStyle(.plain)
     }
 
+    /// Sem PIN (Flávio, 30/10/2026: "nunca usamos senha no app p1 fast"):
+    /// tocar no nome já abre os itens da pessoa. O portão de PIN só existe
+    /// no atalho de teste `--p1-pin-gate`.
     private func abrirPessoa(_ m: EquipeMembro) {
-        if m.pinHash != nil {
-            pinDigitado = ""; pinErro = false
-            withAnimation { pinPara = m }
-        } else {
-            withAnimation { membro = m }
-        }
+        withAnimation { membro = m }
     }
 
     // Confirmação por PIN da pessoa que tocou no nome (só se ela tem PIN).
