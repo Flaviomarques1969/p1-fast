@@ -44,3 +44,30 @@ Janela «P1FAST - bug do carro no iPhone do Bruno» · território `p1fast-carta
   (pilotos, eventos, combustíveis, pista) conferem e gravam na MESMA transação → rodar 2× não duplica.
 - 01:0x bateria do núcleo de novo nesta conversa: 614 ok / 1 fail (PERSIST-03, a mesma de sem conserto: 612/3 =
   PERSIST-03 + CARRONOVO-01 + 02). Log: scratchpad d36d3b6e…/smoke-final.log. Package.resolved restaurado (ADR-022).
+- 01:0x commit definitivo `92ce56129` (amend do WIP, branch local, não enviada). Entra SEM conflito na linha oficial
+  `claude/fase2-ia-temperatura` @ bb041fc39 (merge-tree limpo; ios/ da oficial = base 822251820).
+- ACHADO E CORRIGIDO (rotina de reassinar do Flávio, `~/Projetos/p1fast-reassinar-celular/reassinar.sh`, backup
+  `.bak-antes-perfil-do-aparelho-20261030`): no Mac só existia o perfil do iPhone do Bruno (29/10); a compilação da rotina
+  ("generic/platform=iOS") saía assinada SÓ para o Bruno (provado: build de teste → ProvisionedDevices só 00008130…) →
+  ~31/10 16h a instalação no iPhone do Flávio falharia e o app dele pararia 02/11 16h04. Agora compila apontando o udid
+  dele (00008140-000E2D611E6A801C) + -allowProvisioningDeviceRegistration; build de teste → perfil com OS DOIS aparelhos,
+  vence 06/11 01h08. Catraca `reassinar.sh --testar` 8/8; controles: cópia antiga `--aponta-aparelho` = 1, nova = 0.
+- ACHADO, NÃO corrigido (obra separada, pré-existente no app oficial): com time real e banco vazio, o carregamento semeia
+  pilotos/eventos/combustíveis DE EXEMPLO (ids texto "piloto-mock-*", "evt-mock-*", "combustivel-mock-*") ANTES de a
+  descida trazer os de verdade; a nuvem usa uuid (supabase/migrations/0001_initial.sql) → nunca sobem, ficam presos na
+  fila e sessão real com piloto de exemplo também não subiria. Acontece na próxima abertura do Bruno com OU sem este
+  conserto. Uso em 31 pontos/9 arquivos (Home, eventos, stint). Sugestão: ir junto da reinstalação obrigatória do Bruno
+  (perfil vence 05/11 23h40).
+- 01:11 cópia do celular do Bruno (vigia antiga): só time AA, carros 0, pilotos 0, eventos 0 → ele não reabriu o app.
+- A régua `conferir-celular-bruno.sh` vai REPROVAR por "linhas de teste" depois da instalação (sementes acima) =
+  régua errada para este pacote. Validação deste pacote: time c027a716-dc05-4d3c-9b8f-59f288d5e12c = 1; Bolinha
+  641a81e7… = 1; outros carros = 0; `PRAGMA foreign_key_check` vazio. Régua própria AINDA NÃO escrita.
+
+## PRÓXIMO PASSO (depois da retomada)
+1. Escrever `~/Projetos/p1fast-backups/conferir-carro-celular-novo.sh` (4 checagens acima) + 2 controles (cópia atual do
+   Bruno em scratchpad d36d3b6e…/bruno-agora = REPROVA; uma cópia com time+Bolinha = APROVA — montar do smoke ou do Flávio).
+2. PACOTE `~/Projetos/P1 Fast/.claude-exec/PACOTE-carro-celular-novo.md`: ENTRA = backup do app do Bruno; instalar POR
+   CIMA `~/Library/Caches/p1fast-dd-carro-novo-20261030/Build/Products/Debug-iphoneos/p1fast-ios.app` (devicectl
+   A89E6EDD…); COMMIT-OFICIAL=92ce56129 + `git -C fonte checkout --detach 92ce56129` (Flávio recebe na renovação ~31/10
+   16h); merge da branch na linha oficial. NÃO ENTRA: sementes de exemplo, nuvem, iPhone do Flávio agora.
+3. Explicar ao Flávio sem a palavra "equipe"; frase pronta.
