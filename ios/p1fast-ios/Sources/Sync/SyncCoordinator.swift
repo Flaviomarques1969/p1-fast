@@ -34,6 +34,8 @@ public final class SyncCoordinator: ObservableObject {
     @Published public private(set) var pendingItems: [SyncQueueItem] = []
     /// Itens da sync_queue que estouraram o limite (attempts >= 5).
     @Published public private(set) var deadLetterItems: [SyncQueueItem] = []
+    /// Última leitura da nuvem que gravou alguma linha — as listas recarregam.
+    @Published public private(set) var ultimaDescidaComDados: Date?
 
     /// Limite usado pra separar pending vs dead-letter (precisa bater com o
     /// SyncDrainer.maxAttempts default).
@@ -232,6 +234,7 @@ public final class SyncCoordinator: ObservableObject {
                                          soAcrescenta: PullTabelas.soAcrescenta)
             }.value
             print("SyncCoordinator pull: \(outcome.totalRowsApplied) rows in \(outcome.tables.count) tables")
+            if outcome.totalRowsApplied > 0 { ultimaDescidaComDados = Date() }
             for (tabela, erro) in outcome.tablesWithError.sorted(by: { $0.key < $1.key }) {
                 print("SyncCoordinator pull: tabela \(tabela) não gravou — \(erro)")
             }

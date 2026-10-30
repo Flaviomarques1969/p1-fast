@@ -369,6 +369,12 @@ public enum PullExecutor {
                     valor = try formaLocal(db, s, em: alvosDeId.map { ($0, "id") }) ?? s
                 }
             }
+            // `times` não desce da nuvem (fora de PullTabelas.doApp): num celular
+            // novo o pai não existe e a linha dava FOREIGN KEY (iPhone do Bruno,
+            // 30/10/2026 — o Bolinha nunca chegava). Cria o registro local.
+            if vinculos[k]?.0 == "times", let s = valor as? String {
+                try Time.garantirLocal(db, id: s)
+            }
             columns.append(k)
             values.append(valor)
         }

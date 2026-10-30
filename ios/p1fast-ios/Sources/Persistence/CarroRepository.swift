@@ -112,6 +112,9 @@ final class CarroRepository: ObservableObject {
                 updatedAt: now,
                 syncedAt: nil
             )
+            // Celular novo: o registro local do time pode não existir ainda
+            // (FOREIGN KEY no "Cadastrar carro" do Bruno, 30/10/2026).
+            try Time.garantirLocal(db, id: teamId)
             try carro.insert(db)
             try SyncQueue.enqueueRecord(db, tableName: "carros", rowId: carroId, op: .insert, record: carro)
 
