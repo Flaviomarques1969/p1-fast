@@ -77,3 +77,19 @@ Janela «P1FAST - bug do carro no iPhone do Bruno» · território `p1fast-carta
   conferir-carro-celular-novo.sh + 2 controles, PACOTE-carro-celular-novo.md + frase, explicar sem "equipe".
 - Território conferido: `p1fast-cartao-delta`, mesma janela (ttys006), viva; régua somada à reserva 01:16.
   Produção: nada; instalação no celular só com a frase dele.
+- 01:1x régua `~/Projetos/p1fast-backups/conferir-carro-celular-novo.sh` (time no banco, Bolinha ligado ao time, outros
+  carros 0, foreign_key_check vazio). Controles: cópia atual do Bruno = REPROVADO (saída 1); cópia montada com time +
+  Bolinha = APROVADO (0); Bolinha sem o time = REPROVADO (1). Controles no scratchpad c6d19d94…/controle-*.
+- 01:1x ACHADO E CORRIGIDO (reincidência de 11/07): o compilado de 01:02 saiu SEM a chave da nuvem (Info.plist
+  example.supabase.co / REPLACE_ME) — o worktree não tem o .env.xcconfig (não versionado). Também a fonte da rotina do
+  Flávio nunca teve → a renovação de 31/10 instalaria app sem nuvem. Chave copiada (ignorada pelo git, status limpo);
+  app do Bruno recompilado 01:21 COM a chave, perfil com os 2 iPhones, vence 06/11 01h08.
+- Rotina `reassinar.sh` (backup .bak-antes-chave-da-nuvem-20261030): garantir_chave antes de compilar, recompila se o
+  app pronto não tiver chave, RECUSA instalar app sem chave; `--tem-chave <app>`; catraca 15/15; controles reais:
+  compilado de teste 01:09 = 1, oficial 26/10 = 0. Compilação de teste da fonte 01:2x: tem-chave 0, 2 aparelhos, fonte limpa.
+- Gancho novo `~/.claude/hooks/p1fast-app-com-chave.py` (PreToolUse Bash, settings.json backup
+  .bak-antes-p1fast-app-com-chave-20261030) + catraca `provas-p1fast-app-com-chave.py` 12/12 (antes de ligar: 11/12).
+- PACOTE `~/Projetos/P1 Fast/.claude-exec/PACOTE-carro-celular-novo.md` escrito; PACOTE-app-celular-bruno.md carimbado
+  MIGRADO (29/10 23:47); registro-correcoes.md do projeto + mapa-publicacao-p1fast.md atualizados.
+- FALTA: frase do Flávio → executar o pacote (backup, instalar por cima, Bruno abre, régua, COMMIT-OFICIAL, merge).
+  Depois: cartão do delta.
