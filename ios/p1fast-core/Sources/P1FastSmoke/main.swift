@@ -9290,6 +9290,83 @@ step("SOBOLINHA-06: depois da v41 a leitura da nuvem limpa entra sem erro e não
     try assertTrue(try soBolinhaLimpo(q), "continua só o Bolinha: \(try soBolinhaRetrato(q))")
 }
 
+// ── celular novo: o registro interno do time não desce da nuvem (30/10/2026) ──
+// Medido no iPhone do Bruno (30/10 00h5x): logado no time c027a716…, mas o banco
+// do celular só tinha o registro AA (semeado antes do login). `times` não está no
+// pull; carros/configurações/pilotos exigem o pai → FOREIGN KEY, nada desce e o
+// "Cadastrar carro" quebra. O Bolinha nunca aparecia no celular novo.
+let timeDaNuvem = "c027a716-dc05-4d3c-9b8f-59f288d5e12c"
+func celularNovo() throws -> DatabaseQueue {
+    let q = try DB.makeMemoryQueue()
+    try q.write { db in
+        try Time(id: "00000000-0000-0000-0000-0000000000AA", nome: "Equipe Bolinha").insert(db)
+    }
+    return q
+}
+
+step("CARRONOVO-01: celular novo recebe o carro da nuvem mesmo sem o registro do time no banco local") {
+    let q = try celularNovo()
+    let mock = MockPullTransport()
+    let t: Int64 = 1_900_000_000_000
+    let bolinha = "641a81e7-0000-4000-8000-000000000001"
+    mock.nextResponse = PullResponse(rows: [
+        "carros": [linhaNuvem(bolinha, t, ["time_id": timeDaNuvem, "apelido": "Bolinha", "fonte_temperatura": "motor"])],
+        "configuracoes": [linhaNuvem("c0f1a2b3-0000-4000-8000-000000000002", t,
+            ["time_id": timeDaNuvem, "carro_id": bolinha, "nome": "Setup base"])],
+        "pilotos": [linhaNuvem("b1b1b1b1-0000-4000-8000-000000000003", t, ["time_id": timeDaNuvem, "nome": "Bruno"])],
+    ], max_updated_at: ["carros": t, "configuracoes": t, "pilotos": t])
+    let out = try PullExecutor.runOnce(q, tables: ["carros", "configuracoes", "pilotos"], transport: mock)
+    try assertEq(out.tablesWithError, [:], "nenhuma tabela recusada")
+    let (carros, confs, pilotos) = try q.read { db in (
+        try String.fetchAll(db, sql: "SELECT apelido FROM carros WHERE time_id = ?", arguments: [timeDaNuvem]),
+        try Int.fetchOne(db, sql: "SELECT COUNT(*) FROM configuracoes") ?? 0,
+        try Int.fetchOne(db, sql: "SELECT COUNT(*) FROM pilotos") ?? 0) }
+    try assertEq(carros, ["Bolinha"], "o Bolinha aparece no celular novo")
+    try assertEq(confs, 1, "regulagem do Bolinha desceu")
+    try assertEq(pilotos, 1, "piloto desceu")
+}
+
+step("CARRONOVO-02: o registro do time criado pela leitura da nuvem é um só e não toca o que já existe") {
+    let q = try celularNovo()
+    let mock = MockPullTransport()
+    let t: Int64 = 1_900_000_000_000
+    mock.nextResponse = PullResponse(rows: ["carros": [
+        linhaNuvem("641a81e7-0000-4000-8000-000000000001", t, ["time_id": timeDaNuvem, "apelido": "Bolinha", "fonte_temperatura": "motor"]),
+        linhaNuvem("641a81e7-0000-4000-8000-000000000009", t, ["time_id": timeDaNuvem, "apelido": "Reserva", "fonte_temperatura": "motor"]),
+    ]], max_updated_at: ["carros": t])
+    _ = try PullExecutor.runOnce(q, tables: ["carros"], transport: mock)
+    _ = try PullExecutor.runOnce(q, tables: ["carros"], transport: mock)
+    let times = try q.read { db in try Row.fetchAll(db, sql: "SELECT id, nome FROM times ORDER BY id") }
+    try assertEq(times.map { $0["id"] as String }, ["00000000-0000-0000-0000-0000000000AA", timeDaNuvem], "2 registros, sem cópia")
+    try assertEq(times.first?["nome"] as String?, "Equipe Bolinha", "registro que já existia ficou como estava")
+}
+
+step("CARRONOVO-03: cadastrar carro no celular novo (time sem registro local) não quebra") {
+    let q = try celularNovo()
+    try q.write { db in
+        try Time.garantirLocal(db, id: timeDaNuvem)
+        try Time.garantirLocal(db, id: timeDaNuvem)
+        try Carro(id: UUID().uuidString, timeId: timeDaNuvem, apelido: "Teste", modelo: nil, categoria: nil, cor: nil,
+                  combustivel: "etanol", fonteTemperatura: .motor, createdAt: DB.nowMs(), updatedAt: DB.nowMs(),
+                  syncedAt: nil).insert(db)
+    }
+    let n = try q.read { db in try Int.fetchOne(db, sql: "SELECT COUNT(*) FROM times WHERE id = ?", arguments: [timeDaNuvem]) }
+    try assertEq(n, 1, "um registro só, mesmo chamado 2×")
+}
+
+step("CARRONOVO-04 (controle): sem garantir o registro, o cadastro AINDA dá FOREIGN KEY — a régua enxerga a pane") {
+    let q = try celularNovo()
+    var deuErro = false
+    do {
+        try q.write { db in
+            try Carro(id: UUID().uuidString, timeId: timeDaNuvem, apelido: "Teste", modelo: nil, categoria: nil, cor: nil,
+                      combustivel: "etanol", fonteTemperatura: .motor, createdAt: DB.nowMs(), updatedAt: DB.nowMs(),
+                      syncedAt: nil).insert(db)
+        }
+    } catch { deuErro = "\(error)".contains("FOREIGN KEY") }
+    try assertTrue(deuErro, "esperava FOREIGN KEY sem o registro do time")
+}
+
 // ── relatório ────────────────────────────────────────────────
 print("\n═══ RESULTADO ═══")
 print("\(ok) ok / \(fail) fail")
