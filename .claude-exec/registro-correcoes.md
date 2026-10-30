@@ -442,3 +442,7 @@ Correção: sem animação de largura (a linha já anda a cada quadro). Prova: p
 ## 2026-10-27 · CÓDIGO · página de comparação (prototipo/comparativo.html) · selo do mapa dizia "ao vivo" com a gravação
 O que era: a gravação entra pelo caminho do canal (__tocarGps), a TV não marca __tvGps.dev e acende "ao vivo".
 Correção: na página (sem tocar na TV), o selo do mapa vira "gravação" em cinza. Prova: provar-selo.mjs APROVADO 3/3; versão antiga REPROVADO 3/3 (controle).
+
+## 2026-10-29 · CONDUTA · cockpit do notebook (TelaPrimeiraVersao / MainWindow.xaml) · escondi a tela inteira e instalei no carro
+O que era: o pedido "só os dois deltas na tela... nesta primeira versão" era só o CENTRO (sem mensagem escrita); li como a tela toda e escondi sensores, barra de voltas, mapa, ápice, shift light e halo — instalado no notebook às 21:30 (b9dfd3cd). Ele reprovou na tela.
+Correção: só os textos escritos saem (mensagem, status, borda e palavra do crítico); resto igual à f251c0be; números 40% maiores no centro das metades (ef7ac0dce). Lição: "só X na tela" → confirmar tela inteira × área antes de esconder peça. Prova: TelaPrimeiraVersaoTests 9/9 (659/659), controle do shift light escondido reprova.
