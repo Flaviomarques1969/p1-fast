@@ -250,7 +250,9 @@ export function criarCerebroGpsTv(opts = {}) {
       setoresS = setoresS.map(r3);
     }
     const daVolta = pancadas.filter(p => p.n === voltaN);
-    const v = { n: voltaN, tempoS: r3(tempoS), setoresS, picosG: picosVolta.n ? picosVolta : null,
+    // inicioT/fimT: carimbos da chegada no MESMO relógio do tWall — o replay da TV (cerebro-replay.js) pula para a
+    // volta e casa o vídeo gravado (-t<ms>) por eles, sem refazer a conta da chegada.
+    const v = { n: voltaN, inicioT: inicioVoltaT, fimT: t, tempoS: r3(tempoS), setoresS, picosG: picosVolta.n ? picosVolta : null,
       pancadas: daVolta.length,
       pancadaMaxG: daVolta.length ? daVolta.reduce((m, p) => (Math.abs(p.g) > Math.abs(m) ? p.g : m), 0) : null };
     v.descarte = voltaTeveParada ? 'parada' : (aquecerProxima ? 'aquecimento' : null);
@@ -262,9 +264,10 @@ export function criarCerebroGpsTv(opts = {}) {
       let antes = inicioVoltaT;
       const tempos = cruzTrechoT.map(c => { const d = (c - antes) / 1000; antes = c; return d; });
       tempos.push(tempoS - tempos.reduce((s, x) => s + x, 0));   // o último fecha na soma exata da volta
+      const marcos = [inicioVoltaT, ...cruzTrechoT, t];   // trecho i vai de marcos[i] a marcos[i+1] (loop da curva)
       v.trechos = tempos.map((d, i) => {
         const m = trechoMedidas[i];
-        return { tempoS: r3(d), kmhEntrada: m.kmhEntrada != null ? r1(m.kmhEntrada) : null,
+        return { inicioT: marcos[i], fimT: marcos[i + 1], tempoS: r3(d), kmhEntrada: m.kmhEntrada != null ? r1(m.kmhEntrada) : null,
           kmhMin: m.kmhMin != null ? r1(m.kmhMin) : null, minX: m.minX, minY: m.minY,
           kmhSaida: m.kmhSaida != null ? r1(m.kmhSaida) : null, apiceM: m.apiceM != null ? r1(m.apiceM) : null };
       });

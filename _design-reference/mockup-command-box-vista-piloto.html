@@ -25,6 +25,8 @@
   var q = new URLSearchParams(location.search);
   window.__modoTv = q.get('tv') === '0' ? false : (q.get('tv') === '1' || !!q.get('canal'));
   if(window.__modoTv) document.documentElement.classList.add('modo-tv');
+  // REPLAY DA TV (30/10): ?replay-tv=<sessão> toca uma gravação — nenhuma camada liga o vídeo ao vivo nem a posição ao vivo
+  window.__modoReplayTv = q.has('replay-tv');
 })();
 </script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
