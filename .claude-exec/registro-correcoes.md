@@ -446,3 +446,16 @@ Correção: na página (sem tocar na TV), o selo do mapa vira "gravação" em ci
 ## 2026-10-29 · CONDUTA · cockpit do notebook (TelaPrimeiraVersao / MainWindow.xaml) · escondi a tela inteira e instalei no carro
 O que era: o pedido "só os dois deltas na tela... nesta primeira versão" era só o CENTRO (sem mensagem escrita); li como a tela toda e escondi sensores, barra de voltas, mapa, ápice, shift light e halo — instalado no notebook às 21:30 (b9dfd3cd). Ele reprovou na tela.
 Correção: só os textos escritos saem (mensagem, status, borda e palavra do crítico); resto igual à f251c0be; números 40% maiores no centro das metades (ef7ac0dce). Lição: "só X na tela" → confirmar tela inteira × área antes de esconder peça. Prova: TelaPrimeiraVersaoTests 9/9 (659/659), controle do shift light escondido reprova.
+
+## 2026-10-30 · CONDUTA · chamei o campo interno time_id de "equipe" no erro do Cadastrar carro do Bruno · #p1fast #carros #time_id #conceito-de-negocio
+- **Erro:** traduzi a tabela interna `times` como "equipe"; o app não tem equipe (um carro, qualquer piloto escolhe e monta o stint).
+- **Lição:** campo interno se explica pela consequência; diagnóstico parte da regra dele (piloto escolhe o carro que já existe). NÃO VERIFICADO ainda o conserto do cadastro.
+
+## 2026-10-30 · CÓDIGO+CONDUTA · app do iPhone compilado SEM a chave da nuvem (worktree e rotina de renovação) · REINCIDÊNCIA de 11/07 · #p1fast #ios #env-xcconfig
+- **Erro:** o app do conserto do Bruno (worktree, 01:02) e o compilado de teste da rotina do Flávio (01:09) saíram com `example.supabase.co`; eu dei os dois por prontos olhando só "BUILD SUCCEEDED" e o perfil. A rotina instalaria esse app no iPhone dele em 31/10 (a fonte dela nunca teve o `.env.xcconfig`).
+- **Correção:** chave copiada do checkout principal; app do Bruno recompilado 01:21 com a chave; rotina copia a chave e RECUSA app sem ela (`reassinar.sh --testar` 15/15); gancho `~/.claude/hooks/p1fast-app-com-chave.py` barra instalação manual sem chave (catraca 12/12; controle real sem chave = barrado, com chave = passa). Prova: compilação de teste da rotina 01:2x com a chave e os 2 aparelhos.
+- **Lição:** a lição de 11/07 estava escrita e não pegou — instalação de app agora passa por trava, não por memória.
+
+## 2026-10-30 · CONDUTA · espera de instalação no iPhone presa por palavra do estado do aparelho · REINCIDÊNCIA de 08:49 · #p1fast #devicectl #regua
+- **Erro:** a espera só aceitava `available`; às 16:00 o `devicectl list devices` mostrava o iPhone do Bruno `connected` → 10 min parada com o celular no cabo e a frase valendo. (08:49 foi o inverso: `available` casava `unavailable`.)
+- **Correção:** `grep -qE "[[:space:]](available|connected)"` com 4 controles (connected/available casam; unavailable/disconnected não); instalado 16:11:41. Lição: estado do aparelho se confere contra a lista de valores reais, com controle de cada um, antes de ligar a espera.

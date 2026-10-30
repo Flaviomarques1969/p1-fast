@@ -47,14 +47,18 @@ Nada se perde: a cópia inteira do app antigo está em
 - iPhone do Flávio (o app dele continua o de 26/10, vence 02/11 ~16h04 — renovar é outra frase).
 - Código do app (nenhum arquivo muda) e qualquer outro celular.
 - Devolver ao celular do Bruno os dados de teste da cópia.
+- As 12 sessões "Telemetria demo (MS-2.1)", sem carro, que já estão na nuvem e no iPhone do Flávio (duas saíram do
+  celular do Bruno em 12/05): descem para o celular dele também. Limpá-las é outro pedido.
 
 ## Validação pós-instalação
 1. `devicectl device info apps --device A89E6EDD…` mostra `com.flaviomarques.p1fast`.
-2. Depois que ele abrir e entrar: copiar o banco do app de novo (só leitura) e conferir — migrações até
-   `v41_so_o_bolinha`; carros = só o Bolinha (`641a81e7…`); nenhum `seed-test-*`, `*mock*` nem `9D8B2EAC…`;
+2. Depois que ele abrir e entrar: copiar o banco do app de novo (só leitura) e rodar
+   `bash /Users/imac/Projetos/p1fast-backups/conferir-celular-bruno.sh <pasta-da-cópia>` — APROVADO = `v41_so_o_bolinha`
+   aplicada; carros = só o Bolinha (`641a81e7…`); nenhum `seed-test-*`, `*mock*`, "Massa de teste" nem `9D8B2EAC…`;
    `sync_queue` sem item de teste.
-3. Controle: a mesma consulta na cópia de antes (`celular-bruno-20261029-antes-da-instalacao`) TEM que achar os
-   `seed-test-*` e o Celtinha — senão a régua está cega.
+3. Controles da régua (rodados 29/10 ~23h50): cópia do iPhone do Flávio (tirada 23h44) = APROVADO (saída 0); cópia de
+   antes do Bruno = REPROVADO nas 5 checagens (saída 1). 1ª versão da régua reprovava o Flávio por 12 sessões
+   "Telemetria demo (MS-2.1)" — triagem: régua errada (essas já estão na nuvem), retiradas da régua.
 
 ## Desfazer
 - Apagar o app novo: `xcrun devicectl device uninstall app --device A89E6EDD… com.flaviomarques.p1fast`.
@@ -66,3 +70,35 @@ Nada se perde: a cópia inteira do app antigo está em
   recompilar e reinstalar pelo cabo. A saída definitiva continua a conta paga + TestFlight (decisão de 15/06, não ativa).
 - O Mac agora guarda o perfil do Bruno no lugar do do Flávio; o iPhone do Flávio segue com o perfil próprio, que
   continua valendo até 02/11 (mesmo certificado). Não abri o app no aparelho do Flávio para provar isso.
+
+## PROD_RELEASE_PLAN — 29/10/2026 23h47 (frase do Flávio no chat desta janela, 29/10/2026)
+- O que será migrado: o app P1 Fast (linha oficial, mesma base do iPhone do Flávio) no iPhone 15 do Bruno, instalação limpa.
+- Origem em desenvolvimento: checkout principal `~/Projetos/P1 Fast`, `claude/fase2-ia-temperatura` em `02c510791`
+  (ios/ = `822251820`); compilado `~/Library/Caches/p1fast-dd-bruno-20261029` (29/10 23:40).
+- Destino em produção: iPhone 15 do Bruno, devicectl `A89E6EDD-277A-524A-A088-1D24D5703CF7`, udid `00008130-000A394C0C2A001C`
+  (mapa `mapa-publicacao-p1fast.md`, seção "App do iPhone" — "Outros celulares da equipe: mesma instalação pelo Mac").
+- Arquivos/serviços afetados: só o app `com.flaviomarques.p1fast` nesse aparelho. Nuvem, código e iPhone do Flávio: não.
+- Banco afetado: o banco LOCAL do app no celular dele é apagado (só teste); nuvem não. Migration: não. Risco de perda de
+  dados: não — cópia integral em `~/Projetos/p1fast-backups/celular-bruno-20261029-antes-da-instalacao/` (reconferida
+  23h47: sha256 `2c75fcbc…` igual nas duas cópias).
+- Plano de rollback: `devicectl device uninstall app`; se quiser os dados de teste de volta, `devicectl device copy to` da cópia.
+- Teste feito em desenvolvimento: BUILD SUCCEEDED; régua `conferir-celular-bruno.sh` com 2 controles (Flávio APROVADO,
+  Bruno-antes REPROVADO 5/5); guarda-das-mudancas.py APROVADO (nada a conferir).
+- Validação pós-deploy: `info apps` mostra o app; depois do Confiar + login, cópia do banco e régua = APROVADO.
+- Janela/restrição operacional: celular no cabo e desbloqueado; Confiar e login = passo físico do Bruno.
+- Backup do escopo: a cópia acima; foto dos apps de desenvolvedor do aparelho antes (5 linhas) no scratchpad da sessão.
+
+## Resultado — 29/10/2026 (em andamento)
+- 23:47:45 app antigo apagado ("App uninstalled."); 23:47:53 app novo instalado (installationURL D284BB86…).
+- Conferência de escopo: lista de apps de desenvolvedor do aparelho idêntica antes × depois (só muda a linha de horário);
+  nuvem e iPhone do Flávio não tocados; nenhum vínculo de nuvem trocado.
+- 23:48 abrir pelo Mac recusado: "its profile has not been explicitly trusted by the user" — falta o Confiar do Bruno.
+- Vigia ligada (40 min): copia o banco a cada 30 s e roda conferir-celular-bruno.sh até APROVADO.
+- 00:27 (30/10): o app ABRIU no aparelho (banco `p1fast.sqlite` criado 00:27) — o Confiar foi feito. Régua 00:29: v41 aplicada 1,
+  0 linha de teste, 0 outro carro, mas Bolinha 0 → REPROVADO; todas as tabelas vazias e `sync_meta` sem sincronização recente
+  = ele ainda NÃO ENTROU com o login (o Bolinha desce da nuvem só depois do login). 1ª vigia (40 min) esgotou 00:28.
+- 00:30: vigia religada por 60 min (`vigia-celular-bruno-2.sh` no scratchpad da sessão 0fa8a46e).
+
+**MIGRADO EM PRODUÇÃO 29/10/2026 23:47:53 (app instalado no iPhone do Bruno; frase já usada).** A conferência final não
+fechou: o Bolinha não desceu e o "Cadastrar carro" deu FOREIGN KEY (celular novo sem o registro da conta). O conserto e a
+nova conferência seguem em `PACOTE-carro-celular-novo.md` (30/10). Vigia de 00:30 (60 min, até 01:30) sem APROVADO até 01:26.
