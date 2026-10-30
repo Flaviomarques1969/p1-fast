@@ -264,3 +264,4 @@ se move antes de mexer). Vídeo: só respondido (não é gravado). Migração SE
 - RETOMADA 1028-1813 (28/10, conversa nova): revisor independente relançado sobre AUDITORIA/ANEXO (diff 72ca410cf,
   medir-tela-funda nova × bak-faixa-fixa, VP=960x540 medir-topo-fixo, bateria 88/89, régua cega). Arquivos de auditoria já
   no histórico pelo auto-save ccbff25e0. Próximo: corrigir o que o revisor achar → abrir relatório → commit da ficha.
+- 29/10: auditoria aberta para ele (commit 743ee6935, dois revisores). «Calendário na direita»: ele não reconheceu — descartado. Obra encerrada; migração SEGURADA.
