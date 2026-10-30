@@ -242,6 +242,8 @@ private struct ReadyRoot: View {
     @StateObject private var reachability: Reachability
     @StateObject private var syncCoordinator: SyncCoordinator
     @StateObject private var stintCaptureCoordinator: StintCaptureCoordinator
+    /// Login (conta do time) — o time chega da nuvem DEPOIS desta tela abrir.
+    @EnvironmentObject private var session: SessionManager
     /// Fase do app (ativo/segundo plano) — quando volta a ATIVO, reabilita e
     /// envia o que ficou parado, sem o usuário precisar tocar em nada.
     @Environment(\.scenePhase) private var scenePhase
@@ -316,61 +318,21 @@ private struct ReadyRoot: View {
             .environmentObject(currentPerson)
             .environmentObject(router)
             .environment(\.databaseQueue, queue)
-            .task {
-                equipeStore.carregar()
-                equipeCarregada = true
-                // Checklist do stint EDITÁVEL (Flávio 11/07): semeia a lista
-                // aprovada na 1ª subida e carrega o catálogo vigente do banco,
-                // pra execução do stint/pendências já nascerem com a lista editada.
-                _ = try? CatalogoStintRepo.recarregarAtual(
-                    queue, timeId: TeamContext.currentTeamId ?? "00000000-0000-0000-0000-0000000000AA")
-                await carroRepo.bootstrap()
-                // EventoRepo seeda o TrackRow brasília — TrackRepo
-                // (Prompt #19) complementa com layout + segments + marcos
-                // e precisa rodar DEPOIS pra evitar duplicar a inserção.
-                await eventoRepo.bootstrap()
-                // PilotoRepo seeda os 2 pilotos canônicos. Tem que rodar
-                // antes do StintRepo pra que o reloadPilotos pegue eles.
-                await pilotoRepo.bootstrap()
-                await passageiroRepo.bootstrap()
-                await combustivelRepo.bootstrap()
-                await stintRepo.bootstrap()
-                // Detecta o stint que já está rolando (se houver) pra a primeira
-                // tela mostrar "Stint ao vivo" já na abertura (Etapa 1, Flávio 25/06).
-                await stintRepo.carregarStintAtivo()
-                await pneuRepo.bootstrap()
-                await freioRepo.bootstrap()
-                await trackRepo.bootstrap()
-                await licaoRepo.bootstrap()
-                await pendenciaRepo.bootstrap()
-                // Prontidão do herói da Home: carrega (SOMENTE LEITURA) as
-                // pendências do evento de hoje / próximo, pra o anel do herói já
-                // nascer com dado real. Não monta checklist (não escreve) — se o
-                // evento nunca teve pendências criadas, fica nil (anel some).
-                if let heroId = (eventoRepo.eventoAtivoHoje() ?? eventoRepo.proximoEvento())?.id {
-                    try? await pendenciaRepo.reloadInstancesForEvento(heroId)
-                    try? await pendenciaRepo.reloadExtras(heroId)
+            .task { await carregarTudo() }
+            .onChange(of: session.currentTeamId) { antigo, novo in
+                // 1º login num celular novo: as telas carregaram antes de a nuvem
+                // dizer qual é o time, o registro local do time não nasceu e tudo
+                // dava FOREIGN KEY (iPhone do Bruno, 30/10/2026). Carrega de novo
+                // com o time certo e já busca o que está na nuvem.
+                guard novo != nil, novo != antigo else { return }
+                Task {
+                    await carregarTudo()
+                    await syncCoordinator.pullNow()
                 }
-                await pecaRepo.bootstrap()
-                await estoqueRepo.bootstrap()
-                await arquivoRepo.bootstrap()
-                // Sprint E.1: enfileira retroativamente rows com
-                // synced_at IS NULL que vieram de versões anteriores
-                // (carros/eventos criados antes do fix de enqueue nos
-                // repos). Idempotente — confere existência prévia em
-                // sync_queue antes de inserir. Roda em background pra
-                // não atrasar UI.
-                let q = queue
-                Task.detached(priority: .background) {
-                    do {
-                        let total = try SyncBackfill.run(q)
-                        if total > 0 {
-                            print("SyncBackfill: enfileiradas \(total) rows pendentes")
-                        }
-                    } catch {
-                        print("SyncBackfill error: \(error)")
-                    }
-                }
+            }
+            .onChange(of: syncCoordinator.ultimaDescidaComDados) { _, _ in
+                // Carro que desceu da nuvem aparece na lista sem reabrir o app.
+                Task { try? await carroRepo.reload() }
             }
             .onChange(of: scenePhase) { _, newPhase in
                 // App voltou ao primeiro plano → tenta reabilitar/enviar o que
@@ -379,6 +341,65 @@ private struct ReadyRoot: View {
                     Task { await syncCoordinator.onBecameActive() }
                 }
             }
+    }
+
+    /// Carrega o banco do celular nos repositórios (sementes, registro local do
+    /// time, listas). Roda na subida e de novo quando a nuvem informa o time.
+    private func carregarTudo() async {
+        equipeStore.carregar()
+        equipeCarregada = true
+        // Checklist do stint EDITÁVEL (Flávio 11/07): semeia a lista
+        // aprovada na 1ª subida e carrega o catálogo vigente do banco,
+        // pra execução do stint/pendências já nascerem com a lista editada.
+        _ = try? CatalogoStintRepo.recarregarAtual(
+            queue, timeId: TeamContext.currentTeamId ?? "00000000-0000-0000-0000-0000000000AA")
+        await carroRepo.bootstrap()
+        // EventoRepo seeda o TrackRow brasília — TrackRepo
+        // (Prompt #19) complementa com layout + segments + marcos
+        // e precisa rodar DEPOIS pra evitar duplicar a inserção.
+        await eventoRepo.bootstrap()
+        // PilotoRepo seeda os 2 pilotos canônicos. Tem que rodar
+        // antes do StintRepo pra que o reloadPilotos pegue eles.
+        await pilotoRepo.bootstrap()
+        await passageiroRepo.bootstrap()
+        await combustivelRepo.bootstrap()
+        await stintRepo.bootstrap()
+        // Detecta o stint que já está rolando (se houver) pra a primeira
+        // tela mostrar "Stint ao vivo" já na abertura (Etapa 1, Flávio 25/06).
+        await stintRepo.carregarStintAtivo()
+        await pneuRepo.bootstrap()
+        await freioRepo.bootstrap()
+        await trackRepo.bootstrap()
+        await licaoRepo.bootstrap()
+        await pendenciaRepo.bootstrap()
+        // Prontidão do herói da Home: carrega (SOMENTE LEITURA) as
+        // pendências do evento de hoje / próximo, pra o anel do herói já
+        // nascer com dado real. Não monta checklist (não escreve) — se o
+        // evento nunca teve pendências criadas, fica nil (anel some).
+        if let heroId = (eventoRepo.eventoAtivoHoje() ?? eventoRepo.proximoEvento())?.id {
+            try? await pendenciaRepo.reloadInstancesForEvento(heroId)
+            try? await pendenciaRepo.reloadExtras(heroId)
+        }
+        await pecaRepo.bootstrap()
+        await estoqueRepo.bootstrap()
+        await arquivoRepo.bootstrap()
+        // Sprint E.1: enfileira retroativamente rows com
+        // synced_at IS NULL que vieram de versões anteriores
+        // (carros/eventos criados antes do fix de enqueue nos
+        // repos). Idempotente — confere existência prévia em
+        // sync_queue antes de inserir. Roda em background pra
+        // não atrasar UI.
+        let q = queue
+        Task.detached(priority: .background) {
+            do {
+                let total = try SyncBackfill.run(q)
+                if total > 0 {
+                    print("SyncBackfill: enfileiradas \(total) rows pendentes")
+                }
+            } catch {
+                print("SyncBackfill error: \(error)")
+            }
+        }
     }
 
     /// Decide se mostra o login por pessoa: só na Home real, quando a equipe

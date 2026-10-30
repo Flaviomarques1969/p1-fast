@@ -48,6 +48,18 @@ public struct Time: Codable, FetchableRecord, PersistableRecord {
         self.id = id; self.nome = nome; self.criadoPor = criadoPor
         self.createdAt = createdAt; self.updatedAt = updatedAt; self.syncedAt = syncedAt
     }
+
+    /// Garante o registro local do time (pai obrigatório de carros, pilotos,
+    /// regulagens…). `times` não desce da nuvem: num celular novo o registro
+    /// só existia se o app abrisse já logado — no 1º login nunca nascia e
+    /// tudo dava FOREIGN KEY (iPhone do Bruno, 30/10/2026). Não mexe no que
+    /// já existe.
+    public static func garantirLocal(_ db: Database, id: String) throws {
+        let agora = DB.nowMs()
+        try db.execute(sql: """
+            INSERT OR IGNORE INTO times (id, nome, created_at, updated_at) VALUES (?, ?, ?, ?)
+            """, arguments: [id, "Equipe pessoal", agora, agora])
+    }
 }
 
 // MARK: - tracks

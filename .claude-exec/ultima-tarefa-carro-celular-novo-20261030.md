@@ -1,0 +1,95 @@
+# Obra — carro no celular novo (Bruno): FOREIGN KEY no "Cadastrar carro" e Bolinha que não desce (30/10/2026)
+
+Janela «P1FAST - bug do carro no iPhone do Bruno» · território `p1fast-cartao-delta` (+ este worktree) · worktree
+`~/Projetos/p1fast-worktrees/carro-celular-novo` · branch `claude/carro-celular-novo-20261030` · base `822251820`
+(COMMIT-OFICIAL do app). Nada no ar; nada instalado no celular de ninguém.
+
+## Causa (provada)
+- iPhone do Bruno (cópias só-leitura 30/10 00h5x): logado no time `c027a716…` (preferências do app), banco com só o
+  registro interno AA (semeado antes do login), carros 0, sync_meta só estoque_item → a descida de carros/pilotos/
+  regulagens dá FOREIGN KEY.
+- `times` não está em PullTabelas.doApp; o registro local só nasce no `ensureLocalTime` da subida, que roda ANTES de a
+  RPC ensure_personal_team devolver o time no 1º login (corrida em SessionManager.applySession → ReadyRoot .task).
+- Smoke SEM conserto: CARRONOVO-01 reprova com o MESMO erro da foto (INSERT INTO carros FOREIGN KEY); 612 ok / 3 fail.
+
+## Conserto (DEV, WIP commitado)
+1. core `Time.garantirLocal(db,id)` (Models.swift) — INSERT OR IGNORE.
+2. core PullExecutor.upsert: vínculo para `times` inexistente → garantirLocal (o Bolinha desce no celular novo).
+3. app CarroRepository.create: garantirLocal antes do insert.
+4. app ContentView/ReadyRoot: carregamento extraído em `carregarTudo()`; onChange(session.currentTeamId) → carregarTudo +
+   pullNow; onChange(syncCoordinator.ultimaDescidaComDados) → carroRepo.reload.
+5. app SyncCoordinator: `@Published ultimaDescidaComDados` quando o pull grava linha.
+- Smoke COM conserto: 614 ok / 1 fail (PERSIST-03 evento_pendencias_extra = falha que JÁ existia, "575/1" antes).
+  Logs: scratchpad 91ed7ed6…/smoke-sem-conserto.log e smoke-com-conserto.log.
+
+## Falta
+1. Compilar o app iOS (xcodebuild, destino genérico/simulador) — a parte app (ContentView/SyncCoordinator) ainda NÃO
+   compilou; conferir `@EnvironmentObject session` chegando ao ReadyRoot.
+2. Diff final enxuto + commit limpo; PACOTE `PACOTE-carro-celular-novo.md` (reinstalar no iPhone do Bruno por cima —
+   SEM apagar o banco — e no do Flávio; atualizar COMMIT-OFICIAL da rotina p1fast-reassinar-celular).
+3. Explicar ao Flávio SEM a palavra "equipe". Contorno sem instalar (não provado): fechar e abrir o app 2×.
+4. Depois: cartão do delta (ficha em p1fast-worktrees/cartao-delta-volta).
+
+## RETOMADA 1030-0059 (30/10/2026, conversa nova depois do /clear)
+- Pedido: continuar do PRÓXIMO PASSO do passe `~/.claude/retomadas/20261030-0059-p1fast.md` — compilar o app iOS deste
+  worktree, corrigir o que quebrar, commit limpo, PACOTE-carro-celular-novo.md + frase, explicar sem "equipe".
+- Território conferido: `p1fast-cartao-delta`, mesma janela (ttys006), viva. Produção: nada; instalação no celular só
+  com a frase dele.
+- 01:02 app iOS COMPILADO deste worktree: `** BUILD SUCCEEDED **` (SAIDA=0), assinado "Apple Development:
+  flaviomarques@me.com", perfil só do udid do Bruno `00008130-000A394C0C2A001C`, vence 2026-11-06T02:40:33Z
+  (05/11 23h40). Compilado: `~/Library/Caches/p1fast-dd-carro-novo-20261030/Build/Products/Debug-iphoneos/p1fast-ios.app`.
+  Log: scratchpad d36d3b6e…/build-ios-1.log (os 5 arquivos mudados aparecem compilados do caminho do worktree).
+- Caminho infeliz conferido no código: `.environmentObject(session)` envolve o rootView → ReadyRoot (sem queda);
+  TeamContext lê UserDefaults, gravado no mesmo passo que `currentTeamId` → o recarregamento já vê o time; sementes
+  (pilotos, eventos, combustíveis, pista) conferem e gravam na MESMA transação → rodar 2× não duplica.
+- 01:0x bateria do núcleo de novo nesta conversa: 614 ok / 1 fail (PERSIST-03, a mesma de sem conserto: 612/3 =
+  PERSIST-03 + CARRONOVO-01 + 02). Log: scratchpad d36d3b6e…/smoke-final.log. Package.resolved restaurado (ADR-022).
+- 01:0x commit definitivo `92ce56129` (amend do WIP, branch local, não enviada). Entra SEM conflito na linha oficial
+  `claude/fase2-ia-temperatura` @ bb041fc39 (merge-tree limpo; ios/ da oficial = base 822251820).
+- ACHADO E CORRIGIDO (rotina de reassinar do Flávio, `~/Projetos/p1fast-reassinar-celular/reassinar.sh`, backup
+  `.bak-antes-perfil-do-aparelho-20261030`): no Mac só existia o perfil do iPhone do Bruno (29/10); a compilação da rotina
+  ("generic/platform=iOS") saía assinada SÓ para o Bruno (provado: build de teste → ProvisionedDevices só 00008130…) →
+  ~31/10 16h a instalação no iPhone do Flávio falharia e o app dele pararia 02/11 16h04. Agora compila apontando o udid
+  dele (00008140-000E2D611E6A801C) + -allowProvisioningDeviceRegistration; build de teste → perfil com OS DOIS aparelhos,
+  vence 06/11 01h08. Catraca `reassinar.sh --testar` 8/8; controles: cópia antiga `--aponta-aparelho` = 1, nova = 0.
+- ACHADO, NÃO corrigido (obra separada, pré-existente no app oficial): com time real e banco vazio, o carregamento semeia
+  pilotos/eventos/combustíveis DE EXEMPLO (ids texto "piloto-mock-*", "evt-mock-*", "combustivel-mock-*") ANTES de a
+  descida trazer os de verdade; a nuvem usa uuid (supabase/migrations/0001_initial.sql) → nunca sobem, ficam presos na
+  fila e sessão real com piloto de exemplo também não subiria. Acontece na próxima abertura do Bruno com OU sem este
+  conserto. Uso em 31 pontos/9 arquivos (Home, eventos, stint). Sugestão: ir junto da reinstalação obrigatória do Bruno
+  (perfil vence 05/11 23h40).
+- 01:11 cópia do celular do Bruno (vigia antiga): só time AA, carros 0, pilotos 0, eventos 0 → ele não reabriu o app.
+- A régua `conferir-celular-bruno.sh` vai REPROVAR por "linhas de teste" depois da instalação (sementes acima) =
+  régua errada para este pacote. Validação deste pacote: time c027a716-dc05-4d3c-9b8f-59f288d5e12c = 1; Bolinha
+  641a81e7… = 1; outros carros = 0; `PRAGMA foreign_key_check` vazio. Régua própria AINDA NÃO escrita.
+
+## PRÓXIMO PASSO (depois da retomada)
+1. Escrever `~/Projetos/p1fast-backups/conferir-carro-celular-novo.sh` (4 checagens acima) + 2 controles (cópia atual do
+   Bruno em scratchpad d36d3b6e…/bruno-agora = REPROVA; uma cópia com time+Bolinha = APROVA — montar do smoke ou do Flávio).
+2. PACOTE `~/Projetos/P1 Fast/.claude-exec/PACOTE-carro-celular-novo.md`: ENTRA = backup do app do Bruno; instalar POR
+   CIMA `~/Library/Caches/p1fast-dd-carro-novo-20261030/Build/Products/Debug-iphoneos/p1fast-ios.app` (devicectl
+   A89E6EDD…); COMMIT-OFICIAL=92ce56129 + `git -C fonte checkout --detach 92ce56129` (Flávio recebe na renovação ~31/10
+   16h); merge da branch na linha oficial. NÃO ENTRA: sementes de exemplo, nuvem, iPhone do Flávio agora.
+3. Explicar ao Flávio sem a palavra "equipe"; frase pronta.
+
+## RETOMADA 1030-0114 (30/10/2026 01:16, conversa nova depois do /clear)
+- Pedido: continuar do PRÓXIMO PASSO do passe `~/.claude/retomadas/20261030-0114-p1fast.md` — régua
+  conferir-carro-celular-novo.sh + 2 controles, PACOTE-carro-celular-novo.md + frase, explicar sem "equipe".
+- Território conferido: `p1fast-cartao-delta`, mesma janela (ttys006), viva; régua somada à reserva 01:16.
+  Produção: nada; instalação no celular só com a frase dele.
+- 01:1x régua `~/Projetos/p1fast-backups/conferir-carro-celular-novo.sh` (time no banco, Bolinha ligado ao time, outros
+  carros 0, foreign_key_check vazio). Controles: cópia atual do Bruno = REPROVADO (saída 1); cópia montada com time +
+  Bolinha = APROVADO (0); Bolinha sem o time = REPROVADO (1). Controles no scratchpad c6d19d94…/controle-*.
+- 01:1x ACHADO E CORRIGIDO (reincidência de 11/07): o compilado de 01:02 saiu SEM a chave da nuvem (Info.plist
+  example.supabase.co / REPLACE_ME) — o worktree não tem o .env.xcconfig (não versionado). Também a fonte da rotina do
+  Flávio nunca teve → a renovação de 31/10 instalaria app sem nuvem. Chave copiada (ignorada pelo git, status limpo);
+  app do Bruno recompilado 01:21 COM a chave, perfil com os 2 iPhones, vence 06/11 01h08.
+- Rotina `reassinar.sh` (backup .bak-antes-chave-da-nuvem-20261030): garantir_chave antes de compilar, recompila se o
+  app pronto não tiver chave, RECUSA instalar app sem chave; `--tem-chave <app>`; catraca 15/15; controles reais:
+  compilado de teste 01:09 = 1, oficial 26/10 = 0. Compilação de teste da fonte 01:2x: tem-chave 0, 2 aparelhos, fonte limpa.
+- Gancho novo `~/.claude/hooks/p1fast-app-com-chave.py` (PreToolUse Bash, settings.json backup
+  .bak-antes-p1fast-app-com-chave-20261030) + catraca `provas-p1fast-app-com-chave.py` 12/12 (antes de ligar: 11/12).
+- PACOTE `~/Projetos/P1 Fast/.claude-exec/PACOTE-carro-celular-novo.md` escrito; PACOTE-app-celular-bruno.md carimbado
+  MIGRADO (29/10 23:47); registro-correcoes.md do projeto + mapa-publicacao-p1fast.md atualizados.
+- FALTA: frase do Flávio → executar o pacote (backup, instalar por cima, Bruno abre, régua, COMMIT-OFICIAL, merge).
+  Depois: cartão do delta.
