@@ -1852,7 +1852,6 @@ struct ExecucaoStintRealView: View {
     private func pessoaRow(_ m: EquipeMembro) -> some View {
         let papel = m.papelEnum ?? .convidado
         let qtdPre = DistribuicaoStint.itensDaPessoa(papel: papel, momento: .pre).count
-        let temPin = m.pinHash != nil
         return Button { abrirPessoa(m) } label: {
             HStack(spacing: 12) {
                 ZStack {
@@ -1865,12 +1864,6 @@ struct ExecucaoStintRealView: View {
                     Text(m.nome).font(.system(size: 15, weight: .semibold)).foregroundStyle(Color.text)
                     HStack(spacing: 6) {
                         Text(rotuloPapel(papel)).font(.system(size: 11)).foregroundStyle(Color.textFaint)
-                        if temPin {
-                            Text("PIN").font(.system(size: 8.5, weight: .bold)).tracking(0.5)
-                                .foregroundStyle(Color.textFaint)
-                                .padding(.horizontal, 5).padding(.vertical, 1)
-                                .overlay(Capsule().stroke(Color.border, lineWidth: 1))
-                        }
                     }
                 }
                 Spacer(minLength: 0)
