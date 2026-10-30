@@ -402,14 +402,11 @@ private struct ReadyRoot: View {
         }
     }
 
-    /// Decide se mostra o login por pessoa: só na Home real, quando a equipe
-    /// tem gente com PIN e ninguém entrou ainda. Sem equipe com PIN, não trava
-    /// (o app abre normal). Atalhos de teste (--p1-*) nunca pedem login.
-    private var precisaLoginPessoa: Bool {
-        AppRoute.fromLaunchArgs == .home
-            && !currentPerson.logada
-            && equipeStore.membros.contains { $0.pinHash != nil }
-    }
+    /// Login por pessoa DESLIGADO (Flávio, 30/10/2026: "nunca usamos senha no
+    /// app p1 fast ... tire esta senha"). A equipe tem PIN desde 25/06 e a porta
+    /// "Quem está usando?" travou o Bubi no celular novo. O app abre direto,
+    /// como numa equipe sem PIN; a tela e os PINs continuam guardados.
+    private var precisaLoginPessoa: Bool { false }
 
     @ViewBuilder
     private var conteudoComLogin: some View {

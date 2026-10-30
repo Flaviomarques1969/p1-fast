@@ -93,3 +93,11 @@ Janela «P1FAST - bug do carro no iPhone do Bruno» · território `p1fast-carta
   MIGRADO (29/10 23:47); registro-correcoes.md do projeto + mapa-publicacao-p1fast.md atualizados.
 - FALTA: frase do Flávio → executar o pacote (backup, instalar por cima, Bruno abre, régua, COMMIT-OFICIAL, merge).
   Depois: cartão do delta.
+- 08:47 FRASE DO FLÁVIO no chat: "MIGRAR PARA PRODUÇÃO: P1 Fast conserto do carro no celular do Bruno" (vale até ~10:47).
+  Feitos: merge aeecb05c0 na linha oficial; COMMIT-OFICIAL=92ce56129 + fonte. Bruno: celular desligado do Mac às 08:47;
+  espera até 10:40 instala sozinha quando aparecer. Resultado no PACOTE (seção "Resultado — 30/10/2026").
+- 10:40 espera esgotou sem o celular do Bruno; nada instalado nele. PARCIAL: merge + rotina do Flávio feitos; instalação
+  no Bruno pede a frase de novo (a de 08:47 vence ~10:47). Cartão do delta liberado 08:5x para a janela
+  «P1FAST - delta no centro tela 10.7» (pedido dela; caminho cartao-delta-volta solto da reserva).
+- 10:46 2ª frase; esperas até 12:46:08 sem o celular do Bruno no Mac — nada instalado. Pendência com gatilho NÃO cabe:
+  o vigia só aceita gatilho sql_dev/horario (pendencia.sh) e o que falta é o aparelho no cabo + a frase dele.
