@@ -71,3 +71,9 @@ Janela «P1FAST - bug do carro no iPhone do Bruno» · território `p1fast-carta
    A89E6EDD…); COMMIT-OFICIAL=92ce56129 + `git -C fonte checkout --detach 92ce56129` (Flávio recebe na renovação ~31/10
    16h); merge da branch na linha oficial. NÃO ENTRA: sementes de exemplo, nuvem, iPhone do Flávio agora.
 3. Explicar ao Flávio sem a palavra "equipe"; frase pronta.
+
+## RETOMADA 1030-0114 (30/10/2026 01:16, conversa nova depois do /clear)
+- Pedido: continuar do PRÓXIMO PASSO do passe `~/.claude/retomadas/20261030-0114-p1fast.md` — régua
+  conferir-carro-celular-novo.sh + 2 controles, PACOTE-carro-celular-novo.md + frase, explicar sem "equipe".
+- Território conferido: `p1fast-cartao-delta`, mesma janela (ttys006), viva; régua somada à reserva 01:16.
+  Produção: nada; instalação no celular só com a frase dele.
