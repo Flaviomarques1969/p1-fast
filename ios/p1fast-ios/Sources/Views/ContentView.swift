@@ -191,7 +191,10 @@ struct ContentView: View {
             Splash(stateLabel: "DB: falhou\n\(message)", isError: true)
         case (.ok, .unauthenticated):
             if let queue = database.queue {
-                LoginView()
+                // Sem senha (30/10/2026): o celular entra sozinho; só cai
+                // aqui sem internet na primeira entrada. LoginView fica no
+                // código, fora do caminho.
+                EntradaSemSenhaView()
                     // Repos não são necessários na tela de login, mas
                     // queue precisa estar pronta antes de logar pra
                     // que ReadyRoot construa imediatamente após auth

@@ -1,0 +1,1 @@
+../../../../p1fast-ios/Sources/Auth/SessionManager.swift
