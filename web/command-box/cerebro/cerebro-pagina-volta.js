@@ -160,7 +160,10 @@ export function montarPaginaVolta(linhas, opts = {}) {
       if (vMax == null || s.kmh > vMax) vMax = s.kmh;
       if (vMin == null || s.kmh < vMin) vMin = s.kmh;
     }
-    return { n: v.n, tempoS: v.tempoS, setoresS: v.setoresS, distM: v.distM,
+    // inicioT/fimT (carimbos da chegada) e descarte (aquecimento/resfriamento/parada, regra do cérebro da TV):
+    // repassados para o consumidor da nuvem (volta-sozinha.js) gravar a volta com hora e validade — 31/10/2026
+    return { n: v.n, inicioT: v.inicioT ?? null, fimT: v.fimT ?? null, descarte: v.descarte || null,
+      tempoS: v.tempoS, setoresS: v.setoresS, distM: v.distM,
       kmhMax: vMax != null ? r1(vMax) : null, kmhMin: vMin != null ? r1(vMin) : null,
       picosG: v.picosG ? { freioMax: v.picosG.freioMax, acelMax: v.picosG.acelMax,
         latMax: v.picosG.latMax, combinadoMax: v.picosG.combinadoMax != null ? r3(v.picosG.combinadoMax) : null } : null,
