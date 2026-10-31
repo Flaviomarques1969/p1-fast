@@ -457,5 +457,9 @@ Correção: só os textos escritos saem (mensagem, status, borda e palavra do cr
 - **Lição:** a lição de 11/07 estava escrita e não pegou — instalação de app agora passa por trava, não por memória.
 
 ## 2026-10-30 · CONDUTA · espera de instalação no iPhone presa por palavra do estado do aparelho · REINCIDÊNCIA de 08:49 · #p1fast #devicectl #regua
-- **Erro:** a espera só aceitava `available`; às 16:00 o `devicectl list devices` mostrava o iPhone do Bruno `connected` → 10 min parada com o celular no cabo e a frase valendo. (08:49 foi o inverso: `available` casava `unavailable`.)
+- **Erro:** a espera só aceitava `available`; às 16:00 o `devicectl list devices` mostrava o iPhone do Bruno `connected` → ~11 min parada (16:00:41–16:11:38) com o celular no cabo e a frase valendo. (08:49 foi o inverso: `available` casava `unavailable`.)
 - **Correção:** `grep -qE "[[:space:]](available|connected)"` com 4 controles (connected/available casam; unavailable/disconnected não); instalado 16:11:41. Lição: estado do aparelho se confere contra a lista de valores reais, com controle de cada um, antes de ligar a espera.
+
+## 2026-10-30 · CONDUTA · "tire esta senha": tirei só a porta da entrada; o checklist do stint continuou pedindo PIN · #p1fast #pin #regua
+- **Erro:** publiquei `837dc761c` (porta "Quem está usando?" desligada) dizendo "a senha saiu do app"; a auditoria pedida por ele achou o 2º lugar real: Evento → "Checklist do stint" → "Quem é você?" → PIN (`ExecucaoStintRealView.abrirPessoa`). Antes a porta lembrava a pessoa e escondia esse pedido; sem a porta ele aparece. Antes disso, minha 1ª resposta descreveu a tela de e-mail+senha da conta sem medir o que o Bubi via.
+- **Correção:** `abrirPessoa` abre direto e o selo "PIN" saiu (branch `claude/sem-pin-no-checklist-20261030`). Lição: pedido "tire X do app" = procurar TODOS os lugares que pedem X (`pinHash`, `PinSeguranca.confere`) e seguir cada um até uma tela real antes de dizer "saiu"; desligar uma porta pode expor a próxima.

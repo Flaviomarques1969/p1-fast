@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Auditoria profunda P1 Fast</title>
+<style>
+  :root{--bg:#07090d;--card:#11151d;--line:#1f2733;--line2:#2a3442;
+        --txt:#e8edf5;--mut:#8b98ad;--mut2:#5f6c80;--ok:#3ddc97;--bad:#ff5c5c;--warn:#f5b544}
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{background:var(--bg);color:var(--txt);font-family:'Inter',-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;font-size:16px;line-height:1.6}
+  .wrap{width:100%;max-width:1500px;margin:0 auto;padding:52px 44px 80px}
+  .kicker{font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:var(--mut2);font-weight:700}
+  h1{font-size:38px;font-weight:750;letter-spacing:-.025em;margin:12px 0 26px}
+  .frase{font-size:22px;line-height:1.5;letter-spacing:-.012em;border-left:4px solid var(--warn);padding:6px 0 6px 24px;margin-bottom:44px;max-width:1150px}
+  .frase b{font-weight:700}
+  h2{font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:var(--mut2);font-weight:800;margin:0 0 18px;display:flex;align-items:center;gap:12px}
+  h2::after{content:"";flex:1;height:1px;background:var(--line)}
+  section{margin-bottom:48px}
+  .nums{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
+  @media(max-width:900px){.nums{grid-template-columns:1fr}.wrap{padding:32px 16px 60px}h1{font-size:28px}.frase{font-size:19px}}
+  .n{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:26px 28px}
+  .n .v{font-size:46px;font-weight:760;letter-spacing:-.035em;line-height:1;font-variant-numeric:tabular-nums;color:var(--bad)}
+  .n .v.ok{color:var(--ok)}
+  .n .v.warn{color:var(--warn)}
+  .n .v small{font-size:22px;color:var(--mut2);font-weight:600}
+  .n .d{font-size:14.5px;color:var(--mut);margin-top:12px}
+  ul{list-style:none}
+  li{padding:15px 0;border-bottom:1px solid var(--line);display:grid;grid-template-columns:230px 1fr;gap:24px;align-items:baseline}
+  @media(max-width:900px){li{grid-template-columns:1fr;gap:4px}}
+  li:last-child{border-bottom:0}
+  li .k{font-weight:650;font-size:15px}
+  li .t{color:var(--mut);font-size:15px}
+  li .k.ok{color:var(--ok)}
+  li .k.bad{color:var(--bad)}
+  li .k.warn{color:var(--warn)}
+  .passos{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:26px 30px}
+  .passos p{color:var(--mut);font-size:15.5px}
+  .passos p + p{margin-top:12px}
+  .passos b{color:var(--txt)}
+  .pe{margin-top:44px;padding-top:20px;border-top:1px solid var(--line);color:var(--mut2);font-size:13px;line-height:1.7}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="kicker">P1 Fast · auditoria profunda: app, ligação com o TV box e TV box · 30 de outubro de 2026</div>
+  <h1>O essencial, em uma página</h1>
+
+  <p class="frase">O carro chega à TV pelo caminho certo e a TV avisa quando o sinal cai, mas <b>a gravação do vídeo nunca chegou ao notebook</b>, o celular novo nasce com dados de exemplo e não recebe tudo do outro celular, e o app instalado é versão de teste com o atalho de entrar como dono à vista.</p>
+
+  <section>
+    <h2>Os três números que importam</h2>
+    <div class="nums">
+      <div class="n"><div class="v">0 <small>vídeos gravados</small></div><div class="d">Pelos registros, nenhuma versão que o notebook rodou desde 27/10 tem o gravador; está na atual desde 30/10 12h05. A gravação de 28/10 só existe em desenvolvimento, e o conserto da "sala cheia" de 27/10 também.</div></div>
+      <div class="n"><div class="v warn">02/11 <small>e 06/11</small></div><div class="d">Seu app para de abrir em 02/11 às 16h04 e o do Bruno em 06/11 às 01h08. A rotina automática nunca instalou nada sozinha, e o Bruno não tem rotina.</div></div>
+      <div class="n"><div class="v">5 <small>tipos de dado</small></div><div class="d">Manutenções, peças, movimentações, pendências e freios sobem para a nuvem, mas não descem para o outro celular; as lições nem sobem. No Bruno: 0 manutenções, 0 peças, 0 freios.</div></div>
+    </div>
+  </section>
+
+  <section>
+    <h2>O que está feito e o que falta</h2>
+    <ul>
+      <li><span class="k ok">Funciona</span><span class="t">O carro chega à TV pela ponte única, e queda de sinal aparece na tela e religa sozinha. O conserto do carro de hoje está correto. Testes: 76 de 77 no sistema web e 614 de 615 no núcleo do app; as duas falhas são réguas antigas.</span></li>
+      <li><span class="k bad">App do iPhone</span><span class="t">O celular novo nasce com exemplo misturado ao real (no Bruno: 3 eventos, 2 pilotos e 2 combustíveis falsos). A "ferramenta de teste" da Garagem já criou 12 sessões falsas que sobem para todos.</span></li>
+      <li><span class="k bad">Portas abertas</span><span class="t">O app instalado é versão de teste: a tela de entrar mostra "Entrar como Flávio" e a senha. O canal ao vivo e as gravações de sessão ficam abertos a quem tiver o endereço da TV.</span></li>
+      <li><span class="k bad">Vídeo</span><span class="t">Os dois botões do notebook se excluem: um traz o vídeo novo e desfaz a tela do piloto de 29–30/10, o outro mantém a tela e fica sem vídeo novo. Nenhuma versão tem os dois.</span></li>
+      <li><span class="k warn">TV no ar (27/10)</span><span class="t">Compara com volta de aquecimento e mistura as sessões do dia até alguém recarregar. A versão melhor está pronta, mas segurada por você em 28/10. Nunca foi aberta na Fire TV de verdade.</span></li>
+      <li><span class="k warn">Meu trabalho de hoje</span><span class="t">Cadastrar pessoa nova na Garagem ainda exige PIN. O "registrado por" das regulagens novas fica em branco. Depois do 1º login, só os carros recarregam.</span></li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>O caminho</h2>
+    <div class="passos">
+      <p><b>O que é meu de hoje eu corrijo em desenvolvimento:</b> PIN no cadastro, "registrado por" e recarga depois do 1º login.</p>
+      <p><b>O resto depende de decisão sua:</b> liberar a TV segurada, juntar vídeo e tela do piloto num botão só no notebook, e ter uma versão do app sem atalhos de teste.</p>
+      <p><b>Prazos:</b> seu iPhone perto do Mac e desbloqueado em 31/10 à tarde para a renovação, e o do Bruno no cabo antes de 06/11.</p>
+    </div>
+  </section>
+
+  <div class="pe">
+    Medido em 30/10/2026, das 20h07 às 20h18, de cinco fontes:
+    <br>– baterias de teste sobre a linha oficial <code>c2e9fbfc8</code> (sem mudança durante a medição);
+    <br>– quatro auditores independentes, só leitura: código de hoje, app do iPhone, ligação carro→TV e TV box (impressões do TV box iguais no início e no fim);
+    <br>– leitura do que está no ar em <code>p1box.vercel.app/tv/</code>, só GET (publicação de 27/10, commit <code>1b9857db6</code>);
+    <br>– cópia do banco do iPhone do Bruno (arquivo das 19:14, copiado às 19:50);
+    <br>– registros do notebook em <code>p1fast-ponte-notebook/recebidos</code>.
+    <br>Nada foi escrito em produção. A prova de cada item está em <b>auditoria-profunda-anexo-20261030.md</b> (pasta <code>P1 Fast/.claude-exec</code>).
+  </div>
+
+</div>
+</body>
+</html>
