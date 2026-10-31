@@ -72,8 +72,9 @@ final class SessionManager: ObservableObject {
             // Sem internet na pista com a conta vencida (vence de hora em
             // hora): fica na conta guardada, sem tela de senha (Flávio,
             // 30/10/2026: "não queremos usar senha nem pin no app p1 fast").
-            // A renovação acontece quando a rede voltar. Conta encerrada na
-            // nuvem o SDK apaga do aparelho → aí sim vai pra login.
+            // A renovação acontece quando a rede voltar. Sem conta guardada
+            // (celular novo) ou conta encerrada na nuvem (o SDK apaga do
+            // aparelho) → entra sozinho na conta única.
             if error is URLError, let guardada = client.auth.currentSession {
                 applySession(guardada)
             } else {

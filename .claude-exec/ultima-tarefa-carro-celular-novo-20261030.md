@@ -138,3 +138,9 @@ Janela «P1FAST - bug do carro no iPhone do Bruno» · território `p1fast-carta
 - Conferido agora: git status = SessionManager.swift modificado (só o bloco URLError) + ios/provas/ novo; HEAD 083c9d54e.
   main.swift da prova já com storageKey "supabase.auth.token". Território: p1fast-sem-pin = esta janela (viva).
 - Produção: nada. Frases anteriores (08:47/10:46) vencidas.
+- 22:0x OPÇÃO A ESCRITA: SessionManager contaEmail/contaSenha + entrarSozinho (bootstrap sem conta/conta recusada → entra);
+  EntradaSemSenhaView no fim do LoginView.swift; ContentView .unauthenticated → tela nova; SincronizacaoView sem "Sair".
+  Prova sessao-sem-internet ampliada (nuvem_falsa.py): atual 6/6, controle 253586b4a 2/6 → APROVADO (scratchpad a1a32493…/prova-sessao-2.log).
+- 22:02 compilado BUILD SUCCEEDED (DD p1fast-dd-sem-senha-nem-pin-20261030); tem-chave 0; perfil 2 iPhones, vence 06/11 01h08.
+  Régua de textos -Fx: novo tela 1 / cadastro novo 1 / velho 0; controle app 17:04: 0 / 0 / 1. Núcleo não mudou desde 21:4x.
+- Senha 121212 da conta única: memória project_p1fast_auth_decisao (curl 09/05); não refeita no ar (criaria sessão).
