@@ -1,0 +1,1277 @@
+{
+ "rows": [
+  {
+   "sessao_id": "sessao-2026-06-21T14-40-01-885Z",
+   "parte": 0,
+   "total": 30,
+   "criado_em": "2026-06-21T22:13:17.646772+00:00",
+   "envio": "r1782068155784-433089",
+   "origem": "p1tv.vercel.app/resgate",
+   "sessao_meta": {
+    "id": "sessao-2026-06-21T14-40-01-885Z",
+    "sim": false,
+    "nGps": 27310,
+    "nMotor": 1942,
+    "status": "interrompida",
+    "fimWall": 1782053916768,
+    "duracaoS": 1114.9,
+    "motivoFim": "interrompida",
+    "hzGpsMedia": 24.5,
+    "inicioMono": 7169.20000000298,
+    "inicioWall": 1782052801885,
+    "hzMotorMedia": 1.7
+   }
+  },
+  {
+   "sessao_id": "sessao-2026-06-21T14-37-52-264Z",
+   "parte": 0,
+   "total": 1,
+   "criado_em": "2026-06-21T22:13:25.036314+00:00",
+   "envio": "r1782068155784-433089",
+   "origem": "p1tv.vercel.app/resgate",
+   "sessao_meta": {
+    "id": "sessao-2026-06-21T14-37-52-264Z",
+    "sim": false,
+    "nGps": 0,
+    "nMotor": 0,
+    "status": "interrompida",
+    "fimWall": 1782052672264,
+    "duracaoS": 0,
+    "motivoFim": "interrompida",
+    "hzGpsMedia": 0,
+    "inicioMono": 1851190.599999994,
+    "inicioWall": 1782052672264,
+    "hzMotorMedia": 0
+   }
+  },
+  {
+   "sessao_id": "sessao-2026-06-21T14-33-51-685Z",
+   "parte": 0,
+   "total": 2,
+   "criado_em": "2026-06-21T22:13:25.43099+00:00",
+   "envio": "r1782068155784-433089",
+   "origem": "p1tv.vercel.app/resgate",
+   "sessao_meta": {
+    "id": "sessao-2026-06-21T14-33-51-685Z",
+    "sim": false,
+    "nGps": 5487,
+    "nMotor": 73,
+    "status": "encerrada",
+    "dropped": 0,
+    "fimWall": 1782052669931,
+    "lacunas": [
+     {
+      "ms": 2237
+     },
+     {
+      "ms": 2300
+     },
+     {
+      "ms": 2232
+     },
+     {
+      "ms": 7833
+     },
+     {
+      "ms": 8179
+     },
+     {
+      "ms": 18477
+     },
+     {
+      "ms": 16900
+     },
+     {
+      "ms": 2752
+     },
+     {
+      "ms": 13791
+     },
+     {
+      "ms": 2284
+     },
+     {
+      "ms": 2615
+     },
+     {
+      "ms": 3190
+     },
+     {
+      "ms": 13288
+     },
+     {
+      "ms": 10250
+     },
+     {
+      "ms": 10849
+     }
+    ],
+    "duracaoS": 225.7,
+    "motivoFim": "silencio",
+    "hzGpsMedia": 24.3,
+    "inicioMono": 1610611.399999991,
+    "inicioWall": 1782052431685,
+    "hzMotorMedia": 0.3,
+    "maiorLacunaMs": 18477
+   }
+  },
+  {
+   "sessao_id": "sessao-2026-06-21T14-25-59-771Z",
+   "parte": 0,
+   "total": 13,
+   "criado_em": "2026-06-21T22:13:42.459385+00:00",
+   "envio": "r1782068155784-433089",
+   "origem": "p1tv.vercel.app/resgate",
+   "sessao_meta": {
+    "id": "sessao-2026-06-21T14-25-59-771Z",
+    "sim": false,
+    "nGps": 11405,
+    "nMotor": 684,
+    "status": "encerrada",
+    "dropped": 0,
+    "fimWall": 1782052431112,
+    "lacunas": [
+     {
+      "ms": 2904
+     },
+     {
+      "ms": 5790
+     },
+     {
+      "ms": 5532
+     },
+     {
+      "ms": 3836
+     },
+     {
+      "ms": 3215
+     },
+     {
+      "ms": 9053
+     },
+     {
+      "ms": 4089
+     },
+     {
+      "ms": 6696
+     }
+    ],
+    "duracaoS": 457.2,
+    "motivoFim": "silencio",
+    "hzGpsMedia": 24.9,
+    "inicioMono": 1138697.700000003,
+    "inicioWall": 1782051959772,
+    "hzMotorMedia": 1.5,
+    "maiorLacunaMs": 9053
+   }
+  },
+  {
+   "sessao_id": "sessao-2026-06-21T14-07-25-678Z",
+   "parte": 0,
+   "total": 4,
+   "criado_em": "2026-06-21T22:13:47.468942+00:00",
+   "envio": "r1782068155784-433089",
+   "origem": "p1tv.vercel.app/resgate",
+   "sessao_meta": {
+    "id": "sessao-2026-06-21T14-07-25-678Z",
+    "sim": false,
+    "nGps": 3825,
+    "nMotor": 86,
+    "status": "encerrada",
+    "dropped": 0,
+    "fimWall": 1782051954584,
+    "lacunas": [],
+    "duracaoS": 153,
+    "motivoFim": "silencio",
+    "hzGpsMedia": 25,
+    "inicioMono": 24586.39999999106,
+    "inicioWall": 1782050845678,
+    "hzMotorMedia": 0.6,
+    "maiorLacunaMs": 0
+   }
+  },
+  {
+   "sessao_id": "UPLOAD-TESTE-notebook-2026-06-27",
+   "parte": 0,
+   "total": 3,
+   "criado_em": "2026-06-27T12:21:27.390109+00:00",
+   "envio": "e00d465f7cb9",
+   "origem": "p1fast-upload",
+   "sessao_meta": {
+    "n_gps": 540,
+    "n_motor": 0,
+    "n_amostras": 540,
+    "t_fim_wall": 1782511209172,
+    "t_ini_wall": 1782511187699,
+    "enviado_por": "p1fast-upload",
+    "origem_arquivo": "sessao-2026-06-26T21-59-47-572.jsonl",
+    "sessao_id_origem": "UPLOAD-TESTE-notebook-2026-06-27"
+   }
+  },
+  {
+   "sessao_id": "UPLOAD-TESTE-notebook-2026-06-27-v2-uuid",
+   "parte": 0,
+   "total": 3,
+   "criado_em": "2026-06-27T13:36:22.03325+00:00",
+   "envio": "59f5199be00d",
+   "origem": "p1fast-upload",
+   "sessao_meta": {
+    "n_gps": 540,
+    "n_motor": 0,
+    "time_id": "00000000-0000-4000-9000-000000000001",
+    "carro_id": "641a81e7-3192-4e68-8183-b8401f105574",
+    "track_id": "e8335412-3312-54fe-b634-db2d02c7fa81",
+    "n_amostras": 540,
+    "t_fim_wall": 1782511209172,
+    "t_ini_wall": 1782511187699,
+    "enviado_por": "p1fast-upload",
+    "origem_arquivo": "sessao-2026-06-26T21-59-47-572.jsonl",
+    "sessao_id_origem": "UPLOAD-TESTE-notebook-2026-06-27-v2-uuid"
+   }
+  },
+  {
+   "sessao_id": "BRASILIA-2026-06-21-REAL",
+   "parte": 0,
+   "total": 12,
+   "criado_em": "2026-06-27T14:30:08.966679+00:00",
+   "envio": "6d97fa2d800e",
+   "origem": "p1fast-upload",
+   "sessao_meta": {
+    "n_gps": 3499,
+    "n_motor": 1942,
+    "time_id": "00000000-0000-4000-9000-000000000001",
+    "carro_id": "641a81e7-3192-4e68-8183-b8401f105574",
+    "track_id": "e8335412-3312-54fe-b634-db2d02c7fa81",
+    "n_amostras": 5441,
+    "t_fim_wall": 1782053916725,
+    "t_ini_wall": 1782052801886,
+    "enviado_por": "p1fast-upload",
+    "origem_arquivo": "sessao-2026-06-21-1140-brasilia-COMPLETA.json",
+    "sessao_id_origem": "BRASILIA-2026-06-21-REAL"
+   }
+  },
+  {
+   "sessao_id": "sessao-2026-06-28T14-05-58-987",
+   "parte": 0,
+   "total": 59,
+   "criado_em": "2026-06-30T22:30:15.64852+00:00",
+   "envio": "564a7367ea2a",
+   "origem": "p1fast-upload",
+   "sessao_meta": {
+    "n_gps": 28975,
+    "n_motor": 0,
+    "time_id": "00000000-0000-4000-9000-000000000001",
+    "carro_id": "641a81e7-3192-4e68-8183-b8401f105574",
+    "track_id": "e8335412-3312-54fe-b634-db2d02c7fa81",
+    "n_amostras": 28975,
+    "t_fim_wall": 1782656718903,
+    "t_ini_wall": 1782655558989,
+    "enviado_por": "p1fast-upload",
+    "origem_arquivo": "sessao-2026-06-28T14-05-58-987.jsonl",
+    "sessao_id_origem": "sessao-2026-06-28T14-05-58-987"
+   }
+  },
+  {
+   "sessao_id": "sessao-2026-06-27T18-40-01-130",
+   "parte": 0,
+   "total": 42,
+   "criado_em": "2026-06-30T22:31:40.982709+00:00",
+   "envio": "4c1645b1eae6",
+   "origem": "p1fast-upload",
+   "sessao_meta": {
+    "n_gps": 20063,
+    "n_motor": 0,
+    "time_id": "00000000-0000-4000-9000-000000000001",
+    "carro_id": "641a81e7-3192-4e68-8183-b8401f105574",
+    "track_id": "e8335412-3312-54fe-b634-db2d02c7fa81",
+    "n_amostras": 20063,
+    "t_fim_wall": 1782586404438,
+    "t_ini_wall": 1782585601539,
+    "enviado_por": "p1fast-upload",
+    "origem_arquivo": "sessao-2026-06-27T18-40-01-130.jsonl",
+    "sessao_id_origem": "sessao-2026-06-27T18-40-01-130"
+   }
+  },
+  {
+   "sessao_id": "sessao-2026-06-28T16-18-59-743",
+   "parte": 0,
+   "total": 41,
+   "criado_em": "2026-06-30T22:31:48.26634+00:00",
+   "envio": "b01e0b560a33",
+   "origem": "p1fast-upload",
+   "sessao_meta": {
+    "n_gps": 19633,
+    "n_motor": 0,
+    "time_id": "00000000-0000-4000-9000-000000000001",
+    "carro_id": "641a81e7-3192-4e68-8183-b8401f105574",
+    "track_id": "e8335412-3312-54fe-b634-db2d02c7fa81",
+    "n_amostras": 19633,
+    "t_fim_wall": 1782664325777,
+    "t_ini_wall": 1782663539789,
+    "enviado_por": "p1fast-upload",
+    "origem_arquivo": "sessao-2026-06-28T16-18-59-743.jsonl",
+    "sessao_id_origem": "sessao-2026-06-28T16-18-59-743"
+   }
+  },
+  {
+   "sessao_id": "sessao-2026-06-26T22-07-30-938",
+   "parte": 0,
+   "total": 25,
+   "criado_em": "2026-06-30T22:31:54.399607+00:00",
+   "envio": "57e3ddb0b0cc",
+   "origem": "p1fast-upload",
+   "sessao_meta": {
+    "n_gps": 11618,
+    "n_motor": 0,
+    "time_id": "00000000-0000-4000-9000-000000000001",
+    "carro_id": "641a81e7-3192-4e68-8183-b8401f105574",
+    "track_id": "e8335412-3312-54fe-b634-db2d02c7fa81",
+    "n_amostras": 11618,
+    "t_fim_wall": 1782512115551,
+    "t_ini_wall": 1782511650993,
+    "enviado_por": "p1fast-upload",
+    "origem_arquivo": "sessao-2026-06-26T22-07-30-938.jsonl",
+    "sessao_id_origem": "sessao-2026-06-26T22-07-30-938"
+   }
+  },
+  {
+   "sessao_id": "RESUME-TESTE-notebook-2026-07-01",
+   "parte": 0,
+   "total": 59,
+   "criado_em": "2026-07-01T13:09:56.122078+00:00",
+   "envio": "432d6581",
+   "origem": "p1fast-upload",
+   "sessao_meta": {
+    "n_gps": 28975,
+    "n_motor": 0,
+    "time_id": "00000000-0000-4000-9000-000000000001",
+    "carro_id": "641a81e7-3192-4e68-8183-b8401f105574",
+    "track_id": "e8335412-3312-54fe-b634-db2d02c7fa81",
+    "n_amostras": 28975,
+    "started_at": 1782655558987,
+    "t_fim_wall": 1782656718903,
+    "t_ini_wall": 1782655558989,
+    "enviado_por": "p1fast-upload",
+    "origem_arquivo": "sessao-2026-06-28T14-05-58-987.jsonl",
+    "sessao_id_origem": "RESUME-TESTE-notebook-2026-07-01"
+   }
+  },
+  {
+   "sessao_id": "RESUME-TEST-2026-07-01-nuvem",
+   "parte": 0,
+   "total": 9,
+   "criado_em": "2026-07-01T13:10:27.651902+00:00",
+   "envio": null,
+   "origem": "resume-test-nuvem",
+   "sessao_meta": {
+    "n_gps": 24,
+    "carro_id": "test-resume",
+    "n_amostras": 24,
+    "started_at": 1783000000000
+   }
+  },
+  {
+   "sessao_id": "sessao-2026-06-26T17-17-31-638",
+   "parte": 0,
+   "total": 104,
+   "criado_em": "2026-07-04T19:11:36.961191+00:00",
+   "envio": "c96685b7",
+   "origem": "p1fast-upload",
+   "sessao_meta": {
+    "n_gps": 51290,
+    "n_motor": 0,
+    "time_id": "00000000-0000-4000-9000-000000000001",
+    "carro_id": "641a81e7-3192-4e68-8183-b8401f105574",
+    "track_id": "e8335412-3312-54fe-b634-db2d02c7fa81",
+    "n_amostras": 51290,
+    "started_at": 1782494251681,
+    "t_fim_wall": 1782508141174,
+    "t_ini_wall": 1782494251746,
+    "enviado_por": "p1fast-upload",
+    "origem_arquivo": "sessao-2026-06-26T17-17-31-638.jsonl",
+    "sessao_id_origem": "sessao-2026-06-26T17-17-31-638"
+   }
+  },
+  {
+   "sessao_id": "sessao-2026-06-26T21-11-26-967",
+   "parte": 0,
+   "total": 40,
+   "criado_em": "2026-07-04T19:11:52.139819+00:00",
+   "envio": "223fea11",
+   "origem": "p1fast-upload",
+   "sessao_meta": {
+    "n_gps": 19150,
+    "n_motor": 0,
+    "time_id": "00000000-0000-4000-9000-000000000001",
+    "carro_id": "641a81e7-3192-4e68-8183-b8401f105574",
+    "track_id": "e8335412-3312-54fe-b634-db2d02c7fa81",
+    "n_amostras": 19150,
+    "started_at": 1782508287009,
+    "t_fim_wall": 1782509054190,
+    "t_ini_wall": 1782508287070,
+    "enviado_por": "p1fast-upload",
+    "origem_arquivo": "sessao-2026-06-26T21-11-26-967.jsonl",
+    "sessao_id_origem": "sessao-2026-06-26T21-11-26-967"
+   }
+  },
+  {
+   "sessao_id": "sessao-2026-06-26T21-27-01-374",
+   "parte": 0,
+   "total": 16,
+   "criado_em": "2026-07-04T19:11:57.443947+00:00",
+   "envio": "df5d0d7b",
+   "origem": "p1fast-upload",
+   "sessao_meta": {
+    "n_gps": 7479,
+    "n_motor": 0,
+    "time_id": "00000000-0000-4000-9000-000000000001",
+    "carro_id": "641a81e7-3192-4e68-8183-b8401f105574",
+    "track_id": "e8335412-3312-54fe-b634-db2d02c7fa81",
+    "n_amostras": 7479,
+    "started_at": 1782509221425,
+    "t_fim_wall": 1782509520384,
+    "t_ini_wall": 1782509221520,
+    "enviado_por": "p1fast-upload",
+    "origem_arquivo": "sessao-2026-06-26T21-27-01-374.jsonl",
+    "sessao_id_origem": "sessao-2026-06-26T21-27-01-374"
+   }
+  },
+  {
+   "sessao_id": "sessao-2026-06-26T21-59-47-572",
+   "parte": 0,
+   "total": 3,
+   "criado_em": "2026-07-04T19:12:00.05275+00:00",
+   "envio": "83060365",
+   "origem": "p1fast-upload",
+   "sessao_meta": {
+    "n_gps": 540,
+    "n_motor": 0,
+    "time_id": "00000000-0000-4000-9000-000000000001",
+    "carro_id": "641a81e7-3192-4e68-8183-b8401f105574",
+    "track_id": "e8335412-3312-54fe-b634-db2d02c7fa81",
+    "n_amostras": 540,
+    "started_at": 1782511187614,
+    "t_fim_wall": 1782511209172,
+    "t_ini_wall": 1782511187699,
+    "enviado_por": "p1fast-upload",
+    "origem_arquivo": "sessao-2026-06-26T21-59-47-572.jsonl",
+    "sessao_id_origem": "sessao-2026-06-26T21-59-47-572"
+   }
+  },
+  {
+   "sessao_id": "sessao-2026-06-26T22-16-30-946",
+   "parte": 0,
+   "total": 115,
+   "criado_em": "2026-07-04T19:12:02.107803+00:00",
+   "envio": "06be96e4",
+   "origem": "p1fast-upload",
+   "sessao_meta": {
+    "n_gps": 56867,
+    "n_motor": 0,
+    "time_id": "00000000-0000-4000-9000-000000000001",
+    "carro_id": "641a81e7-3192-4e68-8183-b8401f105574",
+    "track_id": "e8335412-3312-54fe-b634-db2d02c7fa81",
+    "n_amostras": 56867,
+    "started_at": 1782512190970,
+    "t_fim_wall": 1782514465622,
+    "t_ini_wall": 1782512191018,
+    "enviado_por": "p1fast-upload",
+    "origem_arquivo": "sessao-2026-06-26T22-16-30-946.jsonl",
+    "sessao_id_origem": "sessao-2026-06-26T22-16-30-946"
+   }
+  },
+  {
+   "sessao_id": "sessao-2026-06-26T23-19-50-852",
+   "parte": 0,
+   "total": 133,
+   "criado_em": "2026-07-04T19:12:27.262682+00:00",
+   "envio": "ef1f71ac",
+   "origem": "p1fast-upload",
+   "sessao_meta": {
+    "n_gps": 65763,
+    "n_motor": 0,
+    "time_id": "00000000-0000-4000-9000-000000000001",
+    "carro_id": "641a81e7-3192-4e68-8183-b8401f105574",
+    "track_id": "e8335412-3312-54fe-b634-db2d02c7fa81",
+    "n_amostras": 65763,
+    "started_at": 1782515990878,
+    "t_fim_wall": 1782518622282,
+    "t_ini_wall": 1782515990921,
+    "enviado_por": "p1fast-upload",
+    "origem_arquivo": "sessao-2026-06-26T23-19-50-852.jsonl",
+    "sessao_id_origem": "sessao-2026-06-26T23-19-50-852"
+   }
+  },
+  {
+   "sessao_id": "sessao-2026-06-27T01-55-32-730",
+   "parte": 0,
+   "total": 55,
+   "criado_em": "2026-07-04T19:12:46.950044+00:00",
+   "envio": "c3ca6f15",
+   "origem": "p1fast-upload",
+   "sessao_meta": {
+    "n_gps": 26877,
+    "n_motor": 0,
+    "time_id": "00000000-0000-4000-9000-000000000001",
+    "carro_id": "641a81e7-3192-4e68-8183-b8401f105574",
+    "track_id": "e8335412-3312-54fe-b634-db2d02c7fa81",
+    "n_amostras": 26877,
+    "started_at": 1782525332757,
+    "t_fim_wall": 1782526407726,
+    "t_ini_wall": 1782525332784,
+    "enviado_por": "p1fast-upload",
+    "origem_arquivo": "sessao-2026-06-27T01-55-32-730.jsonl",
+    "sessao_id_origem": "sessao-2026-06-27T01-55-32-730"
+   }
+  },
+  {
+   "sessao_id": "sessao-2026-06-27T18-56-18-211",
+   "parte": 0,
+   "total": 7,
+   "criado_em": "2026-07-04T19:12:56.473899+00:00",
+   "envio": "e2ca8662",
+   "origem": "p1fast-upload",
+   "sessao_meta": {
+    "n_gps": 2642,
+    "n_motor": 0,
+    "time_id": "00000000-0000-4000-9000-000000000001",
+    "carro_id": "641a81e7-3192-4e68-8183-b8401f105574",
+    "track_id": "e8335412-3312-54fe-b634-db2d02c7fa81",
+    "n_amostras": 2642,
+    "started_at": 1782586578211,
+    "t_fim_wall": 1782586683854,
+    "t_ini_wall": 1782586578214,
+    "enviado_por": "p1fast-upload",
+    "origem_arquivo": "sessao-2026-06-27T18-56-18-211.jsonl",
+    "sessao_id_origem": "sessao-2026-06-27T18-56-18-211"
+   }
+  },
+  {
+   "sessao_id": "sessao-2026-06-28T12-32-29-141",
+   "parte": 0,
+   "total": 3,
+   "criado_em": "2026-07-04T19:13:01.232549+00:00",
+   "envio": "179f8366",
+   "origem": "p1fast-upload",
+   "sessao_meta": {
+    "n_gps": 889,
+    "n_motor": 0,
+    "time_id": "00000000-0000-4000-9000-000000000001",
+    "carro_id": "641a81e7-3192-4e68-8183-b8401f105574",
+    "track_id": "e8335412-3312-54fe-b634-db2d02c7fa81",
+    "n_amostras": 889,
+    "started_at": 1782649949141,
+    "t_fim_wall": 1782649984654,
+    "t_ini_wall": 1782649949142,
+    "enviado_por": "p1fast-upload",
+    "origem_arquivo": "sessao-2026-06-28T12-32-29-141.jsonl",
+    "sessao_id_origem": "sessao-2026-06-28T12-32-29-141"
+   }
+  },
+  {
+   "sessao_id": "sessao-2026-06-28T12-55-29-543",
+   "parte": 0,
+   "total": 2,
+   "criado_em": "2026-07-04T19:13:04.900933+00:00",
+   "envio": "5e6199fb",
+   "origem": "p1fast-upload",
+   "sessao_meta": {
+    "n_gps": 236,
+    "n_motor": 0,
+    "time_id": "00000000-0000-4000-9000-000000000001",
+    "carro_id": "641a81e7-3192-4e68-8183-b8401f105574",
+    "track_id": "e8335412-3312-54fe-b634-db2d02c7fa81",
+    "n_amostras": 236,
+    "started_at": 1782651329543,
+    "t_fim_wall": 1782651338979,
+    "t_ini_wall": 1782651329544,
+    "enviado_por": "p1fast-upload",
+    "origem_arquivo": "sessao-2026-06-28T12-55-29-543.jsonl",
+    "sessao_id_origem": "sessao-2026-06-28T12-55-29-543"
+   }
+  },
+  {
+   "sessao_id": "sessao-2026-06-28T13-12-17-528",
+   "parte": 0,
+   "total": 6,
+   "criado_em": "2026-07-04T19:13:08.224469+00:00",
+   "envio": "59120543",
+   "origem": "p1fast-upload",
+   "sessao_meta": {
+    "n_gps": 2383,
+    "n_motor": 0,
+    "time_id": "00000000-0000-4000-9000-000000000001",
+    "carro_id": "641a81e7-3192-4e68-8183-b8401f105574",
+    "track_id": "e8335412-3312-54fe-b634-db2d02c7fa81",
+    "n_amostras": 2383,
+    "started_at": 1782652337528,
+    "t_fim_wall": 1782652432837,
+    "t_ini_wall": 1782652337529,
+    "enviado_por": "p1fast-upload",
+    "origem_arquivo": "sessao-2026-06-28T13-12-17-528.jsonl",
+    "sessao_id_origem": "sessao-2026-06-28T13-12-17-528"
+   }
+  },
+  {
+   "sessao_id": "sessao-2026-06-28T17-32-00-095",
+   "parte": 0,
+   "total": 10,
+   "criado_em": "2026-07-04T19:13:13.044408+00:00",
+   "envio": "772f35e4",
+   "origem": "p1fast-upload",
+   "sessao_meta": {
+    "n_gps": 4180,
+    "n_motor": 0,
+    "time_id": "00000000-0000-4000-9000-000000000001",
+    "carro_id": "641a81e7-3192-4e68-8183-b8401f105574",
+    "track_id": "e8335412-3312-54fe-b634-db2d02c7fa81",
+    "n_amostras": 4180,
+    "started_at": 1782667920095,
+    "t_fim_wall": 1782668087217,
+    "t_ini_wall": 1782667920098,
+    "enviado_por": "p1fast-upload",
+    "origem_arquivo": "sessao-2026-06-28T17-32-00-095.jsonl",
+    "sessao_id_origem": "sessao-2026-06-28T17-32-00-095"
+   }
+  },
+  {
+   "sessao_id": "sessao-2026-06-30T15-06-52-857",
+   "parte": 0,
+   "total": 20,
+   "criado_em": "2026-07-04T19:13:18.36974+00:00",
+   "envio": "d80b5124",
+   "origem": "p1fast-upload",
+   "sessao_meta": {
+    "n_gps": 9120,
+    "n_motor": 0,
+    "time_id": "00000000-0000-4000-9000-000000000001",
+    "carro_id": "641a81e7-3192-4e68-8183-b8401f105574",
+    "track_id": "e8335412-3312-54fe-b634-db2d02c7fa81",
+    "n_amostras": 9120,
+    "started_at": 1782832012880,
+    "t_fim_wall": 1782832395504,
+    "t_ini_wall": 1782832012939,
+    "enviado_por": "p1fast-upload",
+    "origem_arquivo": "sessao-2026-06-30T15-06-52-857.jsonl",
+    "sessao_id_origem": "sessao-2026-06-30T15-06-52-857"
+   }
+  },
+  {
+   "sessao_id": "sessao-2026-06-30T15-18-11-116",
+   "parte": 0,
+   "total": 94,
+   "criado_em": "2026-07-04T19:13:27.105084+00:00",
+   "envio": "9b7d14b3",
+   "origem": "p1fast-upload",
+   "sessao_meta": {
+    "n_gps": 46266,
+    "n_motor": 0,
+    "time_id": "00000000-0000-4000-9000-000000000001",
+    "carro_id": "641a81e7-3192-4e68-8183-b8401f105574",
+    "track_id": "e8335412-3312-54fe-b634-db2d02c7fa81",
+    "n_amostras": 46266,
+    "started_at": 1782832691116,
+    "t_fim_wall": 1782834791764,
+    "t_ini_wall": 1782832691118,
+    "enviado_por": "p1fast-upload",
+    "origem_arquivo": "sessao-2026-06-30T15-18-11-116.jsonl",
+    "sessao_id_origem": "sessao-2026-06-30T15-18-11-116"
+   }
+  },
+  {
+   "sessao_id": "sessao-2026-06-30T15-53-24-092",
+   "parte": 0,
+   "total": 9,
+   "criado_em": "2026-07-04T19:13:51.269482+00:00",
+   "envio": "bba9ea34",
+   "origem": "p1fast-upload",
+   "sessao_meta": {
+    "n_gps": 3817,
+    "n_motor": 0,
+    "time_id": "00000000-0000-4000-9000-000000000001",
+    "carro_id": "641a81e7-3192-4e68-8183-b8401f105574",
+    "track_id": "e8335412-3312-54fe-b634-db2d02c7fa81",
+    "n_amostras": 3817,
+    "started_at": 1782834804092,
+    "t_fim_wall": 1782834984963,
+    "t_ini_wall": 1782834804093,
+    "enviado_por": "p1fast-upload",
+    "origem_arquivo": "sessao-2026-06-30T15-53-24-092.jsonl",
+    "sessao_id_origem": "sessao-2026-06-30T15-53-24-092"
+   }
+  },
+  {
+   "sessao_id": "sessao-2026-06-30T15-58-10-379",
+   "parte": 0,
+   "total": 3,
+   "criado_em": "2026-07-04T19:13:59.012357+00:00",
+   "envio": "fdfadd96",
+   "origem": "p1fast-upload",
+   "sessao_meta": {
+    "n_gps": 614,
+    "n_motor": 0,
+    "time_id": "00000000-0000-4000-9000-000000000001",
+    "carro_id": "641a81e7-3192-4e68-8183-b8401f105574",
+    "track_id": "e8335412-3312-54fe-b634-db2d02c7fa81",
+    "n_amostras": 614,
+    "started_at": 1782835090379,
+    "t_fim_wall": 1782835114972,
+    "t_ini_wall": 1782835090381,
+    "enviado_por": "p1fast-upload",
+    "origem_arquivo": "sessao-2026-06-30T15-58-10-379.jsonl",
+    "sessao_id_origem": "sessao-2026-06-30T15-58-10-379"
+   }
+  },
+  {
+   "sessao_id": "sessao-2026-06-30T15-59-01-155",
+   "parte": 0,
+   "total": 10,
+   "criado_em": "2026-07-04T19:14:06.690963+00:00",
+   "envio": "91e52e53",
+   "origem": "p1fast-upload",
+   "sessao_meta": {
+    "n_gps": 4123,
+    "n_motor": 0,
+    "time_id": "00000000-0000-4000-9000-000000000001",
+    "carro_id": "641a81e7-3192-4e68-8183-b8401f105574",
+    "track_id": "e8335412-3312-54fe-b634-db2d02c7fa81",
+    "n_amostras": 4123,
+    "started_at": 1782835141155,
+    "t_fim_wall": 1782835308245,
+    "t_ini_wall": 1782835141156,
+    "enviado_por": "p1fast-upload",
+    "origem_arquivo": "sessao-2026-06-30T15-59-01-155.jsonl",
+    "sessao_id_origem": "sessao-2026-06-30T15-59-01-155"
+   }
+  },
+  {
+   "sessao_id": "sessao-2026-06-30T16-02-06-118",
+   "parte": 0,
+   "total": 25,
+   "criado_em": "2026-07-04T19:14:13.713606+00:00",
+   "envio": "15920287",
+   "origem": "p1fast-upload",
+   "sessao_meta": {
+    "n_gps": 11524,
+    "n_motor": 0,
+    "time_id": "00000000-0000-4000-9000-000000000001",
+    "carro_id": "641a81e7-3192-4e68-8183-b8401f105574",
+    "track_id": "e8335412-3312-54fe-b634-db2d02c7fa81",
+    "n_amostras": 11524,
+    "started_at": 1782835326118,
+    "t_fim_wall": 1782836015586,
+    "t_ini_wall": 1782835326120,
+    "enviado_por": "p1fast-upload",
+    "origem_arquivo": "sessao-2026-06-30T16-02-06-118.jsonl",
+    "sessao_id_origem": "sessao-2026-06-30T16-02-06-118"
+   }
+  },
+  {
+   "sessao_id": "sessao-2026-06-30T16-13-46-452",
+   "parte": 0,
+   "total": 2,
+   "criado_em": "2026-07-04T19:14:22.185811+00:00",
+   "envio": "8d046dbd",
+   "origem": "p1fast-upload",
+   "sessao_meta": {
+    "n_gps": 500,
+    "n_motor": 0,
+    "time_id": "00000000-0000-4000-9000-000000000001",
+    "carro_id": "641a81e7-3192-4e68-8183-b8401f105574",
+    "track_id": "e8335412-3312-54fe-b634-db2d02c7fa81",
+    "n_amostras": 500,
+    "started_at": 1782836026452,
+    "t_fim_wall": 1782836068883,
+    "t_ini_wall": 1782836026454,
+    "enviado_por": "p1fast-upload",
+    "origem_arquivo": "sessao-2026-06-30T16-13-46-452.jsonl",
+    "sessao_id_origem": "sessao-2026-06-30T16-13-46-452"
+   }
+  },
+  {
+   "sessao_id": "sessao-2026-06-30T16-14-48-899",
+   "parte": 0,
+   "total": 140,
+   "criado_em": "2026-07-04T19:14:28.751923+00:00",
+   "envio": "713d2179",
+   "origem": "p1fast-upload",
+   "sessao_meta": {
+    "n_gps": 69047,
+    "n_motor": 0,
+    "time_id": "00000000-0000-4000-9000-000000000001",
+    "carro_id": "641a81e7-3192-4e68-8183-b8401f105574",
+    "track_id": "e8335412-3312-54fe-b634-db2d02c7fa81",
+    "n_amostras": 69047,
+    "started_at": 1782836088900,
+    "t_fim_wall": 1782839080034,
+    "t_ini_wall": 1782836088902,
+    "enviado_por": "p1fast-upload",
+    "origem_arquivo": "sessao-2026-06-30T16-14-48-899.jsonl",
+    "sessao_id_origem": "sessao-2026-06-30T16-14-48-899"
+   }
+  },
+  {
+   "sessao_id": "sessao-2026-06-30T17-05-00-286",
+   "parte": 0,
+   "total": 6,
+   "criado_em": "2026-07-04T19:15:00.945372+00:00",
+   "envio": "e378d667",
+   "origem": "p1fast-upload",
+   "sessao_meta": {
+    "n_gps": 2017,
+    "n_motor": 0,
+    "time_id": "00000000-0000-4000-9000-000000000001",
+    "carro_id": "641a81e7-3192-4e68-8183-b8401f105574",
+    "track_id": "e8335412-3312-54fe-b634-db2d02c7fa81",
+    "n_amostras": 2017,
+    "started_at": 1782839100290,
+    "t_fim_wall": 1782839192821,
+    "t_ini_wall": 1782839100292,
+    "enviado_por": "p1fast-upload",
+    "origem_arquivo": "sessao-2026-06-30T17-05-00-286.jsonl",
+    "sessao_id_origem": "sessao-2026-06-30T17-05-00-286"
+   }
+  },
+  {
+   "sessao_id": "sessao-2026-06-30T17-06-51-466",
+   "parte": 0,
+   "total": 4,
+   "criado_em": "2026-07-04T19:15:05.386804+00:00",
+   "envio": "97609c8c",
+   "origem": "p1fast-upload",
+   "sessao_meta": {
+    "n_gps": 1390,
+    "n_motor": 0,
+    "time_id": "00000000-0000-4000-9000-000000000001",
+    "carro_id": "641a81e7-3192-4e68-8183-b8401f105574",
+    "track_id": "e8335412-3312-54fe-b634-db2d02c7fa81",
+    "n_amostras": 1390,
+    "started_at": 1782839211467,
+    "t_fim_wall": 1782839277889,
+    "t_ini_wall": 1782839211468,
+    "enviado_por": "p1fast-upload",
+    "origem_arquivo": "sessao-2026-06-30T17-06-51-466.jsonl",
+    "sessao_id_origem": "sessao-2026-06-30T17-06-51-466"
+   }
+  },
+  {
+   "sessao_id": "sessao-2026-06-30T17-08-22-677",
+   "parte": 0,
+   "total": 37,
+   "criado_em": "2026-07-04T19:15:10.432528+00:00",
+   "envio": "7e8608b4",
+   "origem": "p1fast-upload",
+   "sessao_meta": {
+    "n_gps": 17719,
+    "n_motor": 0,
+    "time_id": "00000000-0000-4000-9000-000000000001",
+    "carro_id": "641a81e7-3192-4e68-8183-b8401f105574",
+    "track_id": "e8335412-3312-54fe-b634-db2d02c7fa81",
+    "n_amostras": 17719,
+    "started_at": 1782839302677,
+    "t_fim_wall": 1782840174535,
+    "t_ini_wall": 1782839302678,
+    "enviado_por": "p1fast-upload",
+    "origem_arquivo": "sessao-2026-06-30T17-08-22-677.jsonl",
+    "sessao_id_origem": "sessao-2026-06-30T17-08-22-677"
+   }
+  },
+  {
+   "sessao_id": "sessao-2026-06-30T17-23-09-011",
+   "parte": 0,
+   "total": 6,
+   "criado_em": "2026-07-04T19:15:21.284569+00:00",
+   "envio": "4bfccd34",
+   "origem": "p1fast-upload",
+   "sessao_meta": {
+    "n_gps": 2103,
+    "n_motor": 0,
+    "time_id": "00000000-0000-4000-9000-000000000001",
+    "carro_id": "641a81e7-3192-4e68-8183-b8401f105574",
+    "track_id": "e8335412-3312-54fe-b634-db2d02c7fa81",
+    "n_amostras": 2103,
+    "started_at": 1782840189011,
+    "t_fim_wall": 1782840302279,
+    "t_ini_wall": 1782840189013,
+    "enviado_por": "p1fast-upload",
+    "origem_arquivo": "sessao-2026-06-30T17-23-09-011.jsonl",
+    "sessao_id_origem": "sessao-2026-06-30T17-23-09-011"
+   }
+  },
+  {
+   "sessao_id": "sessao-2026-06-30T17-25-40-416",
+   "parte": 0,
+   "total": 10,
+   "criado_em": "2026-07-04T19:15:26.716846+00:00",
+   "envio": "5cea2317",
+   "origem": "p1fast-upload",
+   "sessao_meta": {
+    "n_gps": 4273,
+    "n_motor": 0,
+    "time_id": "00000000-0000-4000-9000-000000000001",
+    "carro_id": "641a81e7-3192-4e68-8183-b8401f105574",
+    "track_id": "e8335412-3312-54fe-b634-db2d02c7fa81",
+    "n_amostras": 4273,
+    "started_at": 1782840340416,
+    "t_fim_wall": 1782840557477,
+    "t_ini_wall": 1782840340419,
+    "enviado_por": "p1fast-upload",
+    "origem_arquivo": "sessao-2026-06-30T17-25-40-416.jsonl",
+    "sessao_id_origem": "sessao-2026-06-30T17-25-40-416"
+   }
+  },
+  {
+   "sessao_id": "sessao-2026-06-30T17-29-39-366",
+   "parte": 0,
+   "total": 2,
+   "criado_em": "2026-07-04T19:15:31.575454+00:00",
+   "envio": "289ca443",
+   "origem": "p1fast-upload",
+   "sessao_meta": {
+    "n_gps": 206,
+    "n_motor": 0,
+    "time_id": "00000000-0000-4000-9000-000000000001",
+    "carro_id": "641a81e7-3192-4e68-8183-b8401f105574",
+    "track_id": "e8335412-3312-54fe-b634-db2d02c7fa81",
+    "n_amostras": 206,
+    "started_at": 1782840579366,
+    "t_fim_wall": 1782840592473,
+    "t_ini_wall": 1782840579367,
+    "enviado_por": "p1fast-upload",
+    "origem_arquivo": "sessao-2026-06-30T17-29-39-366.jsonl",
+    "sessao_id_origem": "sessao-2026-06-30T17-29-39-366"
+   }
+  },
+  {
+   "sessao_id": "sessao-2026-06-30T17-30-14-595",
+   "parte": 0,
+   "total": 111,
+   "criado_em": "2026-07-04T19:15:35.076469+00:00",
+   "envio": "f92462a4",
+   "origem": "p1fast-upload",
+   "sessao_meta": {
+    "n_gps": 54847,
+    "n_motor": 0,
+    "time_id": "00000000-0000-4000-9000-000000000001",
+    "carro_id": "641a81e7-3192-4e68-8183-b8401f105574",
+    "track_id": "e8335412-3312-54fe-b634-db2d02c7fa81",
+    "n_amostras": 54847,
+    "started_at": 1782840614595,
+    "t_fim_wall": 1782844074703,
+    "t_ini_wall": 1782840614600,
+    "enviado_por": "p1fast-upload",
+    "origem_arquivo": "sessao-2026-06-30T17-30-14-595.jsonl",
+    "sessao_id_origem": "sessao-2026-06-30T17-30-14-595"
+   }
+  },
+  {
+   "sessao_id": "sessao-2026-06-30T18-29-21-291",
+   "parte": 0,
+   "total": 5,
+   "criado_em": "2026-07-04T19:15:48.290582+00:00",
+   "envio": "8061a75a",
+   "origem": "p1fast-upload",
+   "sessao_meta": {
+    "n_gps": 1898,
+    "n_motor": 0,
+    "time_id": "00000000-0000-4000-9000-000000000001",
+    "carro_id": "641a81e7-3192-4e68-8183-b8401f105574",
+    "track_id": "e8335412-3312-54fe-b634-db2d02c7fa81",
+    "n_amostras": 1898,
+    "started_at": 1782844161305,
+    "t_fim_wall": 1782844292824,
+    "t_ini_wall": 1782844161313,
+    "enviado_por": "p1fast-upload",
+    "origem_arquivo": "sessao-2026-06-30T18-29-21-291.jsonl",
+    "sessao_id_origem": "sessao-2026-06-30T18-29-21-291"
+   }
+  },
+  {
+   "sessao_id": "sessao-2026-06-30T18-32-03-895",
+   "parte": 0,
+   "total": 20,
+   "criado_em": "2026-07-04T19:15:50.708397+00:00",
+   "envio": "09a8835b",
+   "origem": "p1fast-upload",
+   "sessao_meta": {
+    "n_gps": 9251,
+    "n_motor": 0,
+    "time_id": "00000000-0000-4000-9000-000000000001",
+    "carro_id": "641a81e7-3192-4e68-8183-b8401f105574",
+    "track_id": "e8335412-3312-54fe-b634-db2d02c7fa81",
+    "n_amostras": 9251,
+    "started_at": 1782844323895,
+    "t_fim_wall": 1782845009879,
+    "t_ini_wall": 1782844323897,
+    "enviado_por": "p1fast-upload",
+    "origem_arquivo": "sessao-2026-06-30T18-32-03-895.jsonl",
+    "sessao_id_origem": "sessao-2026-06-30T18-32-03-895"
+   }
+  },
+  {
+   "sessao_id": "sessao-2026-06-30T18-43-52-074",
+   "parte": 0,
+   "total": 2,
+   "criado_em": "2026-07-04T19:15:55.002649+00:00",
+   "envio": "371aaab6",
+   "origem": "p1fast-upload",
+   "sessao_meta": {
+    "n_gps": 128,
+    "n_motor": 0,
+    "time_id": "00000000-0000-4000-9000-000000000001",
+    "carro_id": "641a81e7-3192-4e68-8183-b8401f105574",
+    "track_id": "e8335412-3312-54fe-b634-db2d02c7fa81",
+    "n_amostras": 128,
+    "started_at": 1782845032074,
+    "t_fim_wall": 1782845038845,
+    "t_ini_wall": 1782845032075,
+    "enviado_por": "p1fast-upload",
+    "origem_arquivo": "sessao-2026-06-30T18-43-52-074.jsonl",
+    "sessao_id_origem": "sessao-2026-06-30T18-43-52-074"
+   }
+  },
+  {
+   "sessao_id": "sessao-2026-06-30T18-44-59-228",
+   "parte": 0,
+   "total": 4,
+   "criado_em": "2026-07-04T19:15:56.870003+00:00",
+   "envio": "c98fa8da",
+   "origem": "p1fast-upload",
+   "sessao_meta": {
+    "n_gps": 1336,
+    "n_motor": 0,
+    "time_id": "00000000-0000-4000-9000-000000000001",
+    "carro_id": "641a81e7-3192-4e68-8183-b8401f105574",
+    "track_id": "e8335412-3312-54fe-b634-db2d02c7fa81",
+    "n_amostras": 1336,
+    "started_at": 1782845099228,
+    "t_fim_wall": 1782845179521,
+    "t_ini_wall": 1782845099229,
+    "enviado_por": "p1fast-upload",
+    "origem_arquivo": "sessao-2026-06-30T18-44-59-228.jsonl",
+    "sessao_id_origem": "sessao-2026-06-30T18-44-59-228"
+   }
+  },
+  {
+   "sessao_id": "sessao-2026-06-30T18-46-42-761",
+   "parte": 0,
+   "total": 2,
+   "criado_em": "2026-07-04T19:15:59.028415+00:00",
+   "envio": "dde91406",
+   "origem": "p1fast-upload",
+   "sessao_meta": {
+    "n_gps": 109,
+    "n_motor": 0,
+    "time_id": "00000000-0000-4000-9000-000000000001",
+    "carro_id": "641a81e7-3192-4e68-8183-b8401f105574",
+    "track_id": "e8335412-3312-54fe-b634-db2d02c7fa81",
+    "n_amostras": 109,
+    "started_at": 1782845202762,
+    "t_fim_wall": 1782845208063,
+    "t_ini_wall": 1782845202764,
+    "enviado_por": "p1fast-upload",
+    "origem_arquivo": "sessao-2026-06-30T18-46-42-761.jsonl",
+    "sessao_id_origem": "sessao-2026-06-30T18-46-42-761"
+   }
+  },
+  {
+   "sessao_id": "sessao-2026-06-30T18-47-12-433",
+   "parte": 0,
+   "total": 49,
+   "criado_em": "2026-07-04T19:16:01.356108+00:00",
+   "envio": "b506fd8a",
+   "origem": "p1fast-upload",
+   "sessao_meta": {
+    "n_gps": 23898,
+    "n_motor": 0,
+    "time_id": "00000000-0000-4000-9000-000000000001",
+    "carro_id": "641a81e7-3192-4e68-8183-b8401f105574",
+    "track_id": "e8335412-3312-54fe-b634-db2d02c7fa81",
+    "n_amostras": 23898,
+    "started_at": 1782845232433,
+    "t_fim_wall": 1782846325026,
+    "t_ini_wall": 1782845232434,
+    "enviado_por": "p1fast-upload",
+    "origem_arquivo": "sessao-2026-06-30T18-47-12-433.jsonl",
+    "sessao_id_origem": "sessao-2026-06-30T18-47-12-433"
+   }
+  },
+  {
+   "sessao_id": "sessao-2026-06-30T19-08-20-896",
+   "parte": 0,
+   "total": 2,
+   "criado_em": "2026-07-04T19:16:10.003128+00:00",
+   "envio": "c72a51e7",
+   "origem": "p1fast-upload",
+   "sessao_meta": {
+    "n_gps": 245,
+    "n_motor": 0,
+    "time_id": "00000000-0000-4000-9000-000000000001",
+    "carro_id": "641a81e7-3192-4e68-8183-b8401f105574",
+    "track_id": "e8335412-3312-54fe-b634-db2d02c7fa81",
+    "n_amostras": 245,
+    "started_at": 1782846500911,
+    "t_fim_wall": 1782846514106,
+    "t_ini_wall": 1782846500915,
+    "enviado_por": "p1fast-upload",
+    "origem_arquivo": "sessao-2026-06-30T19-08-20-896.jsonl",
+    "sessao_id_origem": "sessao-2026-06-30T19-08-20-896"
+   }
+  },
+  {
+   "sessao_id": "sessao-2026-10-27T03-24-46-324",
+   "parte": 0,
+   "total": 16,
+   "criado_em": "2026-10-27T03:40:14.645343+00:00",
+   "envio": "5d7425c7",
+   "origem": "p1fast-upload",
+   "sessao_meta": {
+    "n_gps": 7345,
+    "n_motor": 0,
+    "time_id": "00000000-0000-4000-9000-000000000001",
+    "carro_id": "641a81e7-3192-4e68-8183-b8401f105574",
+    "track_id": "e8335412-3312-54fe-b634-db2d02c7fa81",
+    "n_amostras": 7345,
+    "started_at": 1793071486329,
+    "t_fim_wall": 1793071780153,
+    "t_ini_wall": 1793071486355,
+    "enviado_por": "p1fast-upload",
+    "origem_arquivo": "sessao-2026-10-27T03-24-46-324.jsonl",
+    "sessao_id_origem": "sessao-2026-10-27T03-24-46-324"
+   }
+  },
+  {
+   "sessao_id": "sessao-2026-10-27T17-27-23-224",
+   "parte": 0,
+   "total": 3,
+   "criado_em": "2026-10-27T17:30:40.886285+00:00",
+   "envio": "3a3c8210",
+   "origem": "p1fast-upload",
+   "sessao_meta": {
+    "n_gps": 595,
+    "n_motor": 0,
+    "time_id": "00000000-0000-4000-9000-000000000001",
+    "carro_id": "641a81e7-3192-4e68-8183-b8401f105574",
+    "track_id": "e8335412-3312-54fe-b634-db2d02c7fa81",
+    "n_amostras": 595,
+    "started_at": 1793122043231,
+    "t_fim_wall": 1793122066982,
+    "t_ini_wall": 1793122043262,
+    "enviado_por": "p1fast-upload",
+    "origem_arquivo": "sessao-2026-10-27T17-27-23-224.jsonl",
+    "sessao_id_origem": "sessao-2026-10-27T17-27-23-224"
+   }
+  },
+  {
+   "sessao_id": "sessao-2026-10-27T18-06-49-817",
+   "parte": 0,
+   "total": 13,
+   "criado_em": "2026-10-27T20:19:29.708594+00:00",
+   "envio": "8118fff6",
+   "origem": "p1fast-upload",
+   "sessao_meta": {
+    "n_gps": 5985,
+    "n_motor": 0,
+    "time_id": "00000000-0000-4000-9000-000000000001",
+    "carro_id": "641a81e7-3192-4e68-8183-b8401f105574",
+    "track_id": "e8335412-3312-54fe-b634-db2d02c7fa81",
+    "n_amostras": 5985,
+    "started_at": 1793124409822,
+    "t_fim_wall": 1793124649154,
+    "t_ini_wall": 1793124409846,
+    "enviado_por": "p1fast-upload",
+    "origem_arquivo": "sessao-2026-10-27T18-06-49-817.jsonl",
+    "sessao_id_origem": "sessao-2026-10-27T18-06-49-817"
+   }
+  },
+  {
+   "sessao_id": "sessao-2026-10-28T20-08-12-954",
+   "parte": 0,
+   "total": 14,
+   "criado_em": "2026-10-28T20:13:33.626037+00:00",
+   "envio": "12fb4798",
+   "origem": "p1fast-upload",
+   "sessao_meta": {
+    "n_gps": 6410,
+    "n_motor": 0,
+    "time_id": "00000000-0000-4000-9000-000000000001",
+    "carro_id": "641a81e7-3192-4e68-8183-b8401f105574",
+    "track_id": "e8335412-3312-54fe-b634-db2d02c7fa81",
+    "n_amostras": 6410,
+    "started_at": 1793218092981,
+    "t_fim_wall": 1793218349287,
+    "t_ini_wall": 1793218093044,
+    "enviado_por": "p1fast-upload",
+    "origem_arquivo": "sessao-2026-10-28T20-08-12-954.jsonl",
+    "sessao_id_origem": "sessao-2026-10-28T20-08-12-954"
+   }
+  },
+  {
+   "sessao_id": "sessao-2026-10-31T14-11-22-032",
+   "parte": 0,
+   "total": 14,
+   "criado_em": "2026-10-31T14:15:55.1202+00:00",
+   "envio": "0affb561",
+   "origem": "p1fast-upload",
+   "sessao_meta": {
+    "n_gps": 6333,
+    "n_motor": 0,
+    "time_id": "00000000-0000-4000-9000-000000000001",
+    "carro_id": "641a81e7-3192-4e68-8183-b8401f105574",
+    "track_id": "e8335412-3312-54fe-b634-db2d02c7fa81",
+    "n_amostras": 6333,
+    "started_at": 1793455882033,
+    "t_fim_wall": 1793456135670,
+    "t_ini_wall": 1793455882094,
+    "enviado_por": "p1fast-upload",
+    "origem_arquivo": "sessao-2026-10-31T14-11-22-032.jsonl",
+    "sessao_id_origem": "sessao-2026-10-31T14-11-22-032"
+   }
+  },
+  {
+   "sessao_id": "sessao-2026-10-31T14-19-34-408",
+   "parte": 0,
+   "total": 44,
+   "criado_em": "2026-10-31T14:34:22.98012+00:00",
+   "envio": "451398e3",
+   "origem": "p1fast-upload",
+   "sessao_meta": {
+    "n_gps": 21026,
+    "n_motor": 0,
+    "time_id": "00000000-0000-4000-9000-000000000001",
+    "carro_id": "641a81e7-3192-4e68-8183-b8401f105574",
+    "track_id": "e8335412-3312-54fe-b634-db2d02c7fa81",
+    "n_amostras": 21026,
+    "started_at": 1793456374408,
+    "t_fim_wall": 1793457215449,
+    "t_ini_wall": 1793456374422,
+    "enviado_por": "p1fast-upload",
+    "origem_arquivo": "sessao-2026-10-31T14-19-34-408.jsonl",
+    "sessao_id_origem": "sessao-2026-10-31T14-19-34-408"
+   }
+  },
+  {
+   "sessao_id": "sessao-2026-10-31T16-35-20-358",
+   "parte": 0,
+   "total": 23,
+   "criado_em": "2026-10-31T16:43:14.913546+00:00",
+   "envio": "bbfc51ff",
+   "origem": "p1fast-upload",
+   "sessao_meta": {
+    "n_gps": 10959,
+    "n_motor": 0,
+    "time_id": "00000000-0000-4000-9000-000000000001",
+    "carro_id": "641a81e7-3192-4e68-8183-b8401f105574",
+    "track_id": "e8335412-3312-54fe-b634-db2d02c7fa81",
+    "n_amostras": 10959,
+    "started_at": 1793464520359,
+    "t_fim_wall": 1793464958736,
+    "t_ini_wall": 1793464520403,
+    "enviado_por": "p1fast-upload",
+    "origem_arquivo": "sessao-2026-10-31T16-35-20-358.jsonl",
+    "sessao_id_origem": "sessao-2026-10-31T16-35-20-358"
+   }
+  }
+ ],
+ "range": "0-54/55"
+}

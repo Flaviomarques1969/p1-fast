@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Arquitetura do dado — o essencial</title>
+<style>
+  :root{--bg:#07090d;--card:#11151d;--line:#1f2733;--line2:#2a3442;
+        --txt:#e8edf5;--mut:#8b98ad;--mut2:#5f6c80;--ok:#3ddc97;--bad:#ff5c5c;--warn:#f5b544}
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{background:var(--bg);color:var(--txt);font-family:'Inter',-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;font-size:16px;line-height:1.6}
+  .wrap{width:100%;max-width:1500px;margin:0 auto;padding:52px 44px 80px}
+  .kicker{font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:var(--mut2);font-weight:700}
+  h1{font-size:38px;font-weight:750;letter-spacing:-.025em;margin:12px 0 26px}
+  .frase{font-size:22px;line-height:1.5;letter-spacing:-.012em;border-left:4px solid var(--warn);padding:6px 0 6px 24px;margin-bottom:44px;max-width:1150px}
+  .frase b{font-weight:700}
+  h2{font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:var(--mut2);font-weight:800;margin:0 0 18px;display:flex;align-items:center;gap:12px}
+  h2::after{content:"";flex:1;height:1px;background:var(--line)}
+  section{margin-bottom:48px}
+  .nums{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
+  @media(max-width:900px){.nums{grid-template-columns:1fr}.wrap{padding:32px 20px 60px}h1{font-size:28px}.frase{font-size:19px}}
+  .n{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:26px 28px}
+  .n .v{font-size:46px;font-weight:760;letter-spacing:-.035em;line-height:1;font-variant-numeric:tabular-nums;color:var(--bad)}
+  .n .v.ok{color:var(--ok)}
+  .n .v small{font-size:22px;color:var(--mut2);font-weight:600}
+  .n .d{font-size:14.5px;color:var(--mut);margin-top:12px}
+  ul{list-style:none}
+  li{padding:15px 0;border-bottom:1px solid var(--line);display:grid;grid-template-columns:230px 1fr;gap:24px;align-items:baseline}
+  @media(max-width:900px){li{grid-template-columns:1fr;gap:4px}}
+  li:last-child{border-bottom:0}
+  li .k{font-weight:650;font-size:15px}
+  li .t{color:var(--mut);font-size:15px}
+  li .k.ok{color:var(--ok)}
+  .passos{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:26px 30px}
+  .passos p{color:var(--mut);font-size:15.5px}
+  .passos p + p{margin-top:12px}
+  .passos b{color:var(--txt)}
+  .pe{margin-top:44px;padding-top:20px;border-top:1px solid var(--line);color:var(--mut2);font-size:13px;line-height:1.7}
+  .pe a{color:var(--mut)}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="kicker">P1 Fast · transmissão, recebimento e armazenamento do dado · 31 de outubro de 2026</div>
+  <h1>O essencial, em uma página</h1>
+
+  <p class="frase">O caminho do GPS está <b>sólido</b> — quase nada se perde e cada sessão chega inteira à nuvem menos de um minuto depois de acabar —, mas o dado <b>para ali</b>: veio sem motor, com a hora do notebook em vez da hora do GPS, sem ligação com o plano feito no celular e sem nada na nuvem que transforme a gravação em voltas.</p>
+
+  <section>
+    <h2>Os três números que importam</h2>
+    <div class="nums">
+      <div class="n"><div class="v">0 <small>de 38.318</small></div><div class="d">pontos de motor nas 3 gravações de 31/10: o arquivo só tem GPS, e o contador que deveria acusar a falta procura o nome errado — ela passa calada.</div></div>
+      <div class="n"><div class="v ok">0,03%</div><div class="d">do GPS perdido (12 quadros em 38.318): a captura e a subida funcionam; o problema não está aqui.</div></div>
+      <div class="n"><div class="v">0 <small>voltas</small></div><div class="d">de 31/10 calculadas pela nuvem: as 5 voltas do dia saíram de uma conta feita no Mac; a última volta gravada na nuvem é de 03/07.</div></div>
+    </div>
+  </section>
+
+  <section>
+    <h2>O que está feito e o que falta</h2>
+    <ul>
+      <li><span class="k ok">Captura e subida do GPS</span><span class="t">25 pontos por segundo sem buraco na sequência, conferência de integridade 100% ok, e cada sessão subiu inteira, sem duplicata, 20 a 47 segundos depois de acabar.</span></li>
+      <li><span class="k">Motor</span><span class="t">Nenhum ponto de motor em 31/10, o motivo ficou só no notebook, e a ficha que sobe para a nuvem marca motor 0 em toda gravação ao vivo, tenha motor ou não.</span></li>
+      <li><span class="k">Hora de cada ponto</span><span class="t">O arquivo guarda a hora em que o notebook gravou, não a do GPS: os pontos chegam em rajadas (6% colados a até 5 ms do anterior), o relógio do notebook estava de 0,45 a 0,74 s atrás, e o ao vivo usa outra hora para o mesmo ponto.</span></li>
+      <li><span class="k">Nuvem sem processamento</span><span class="t">A gravação chega e fica parada: nenhuma volta nasce na nuvem desde 03/07, e a peça que faria a conta está como “pendente” no contrato de dados.</span></li>
+      <li><span class="k">Plano × gravação</span><span class="t">O plano feito no celular (Rodar livre, 5 voltas, pneu, 50 L) e as 3 gravações do notebook não têm um campo em comum, e a sessão do celular seguia “ativa” desde as 10h56.</span></li>
+      <li><span class="k">Começo, fim e mistura</span><span class="t">Só grava acima de 15 km/h (a sessão da tarde começou a 130,8 km/h, sem a saída do box), o motivo do fim não sobe, e testes, cópias e pista dividem a mesma tabela, que qualquer um com a chave pública lê.</span></li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>O que dá para melhorar, nesta ordem</h2>
+    <div class="passos">
+      <p><b>Fazer o motor chegar e a falta dele aparecer.</b> Descobrir no notebook por que a T4000 não entrou em 31/10 e corrigir o contador, para que gravação sem motor vire alerta e não um zero calado.</p>
+      <p><b>Uma hora só por ponto e um elo com o plano.</b> Gravar no arquivo a mesma hora do GPS que o ao vivo já usa, e fazer cada gravação levar o identificador da sessão criada no celular.</p>
+      <p><b>Pôr a nuvem para trabalhar.</b> Quando a gravação chega, calcular voltas e trechos e marcar o que é pista, teste ou cópia — e fechar a leitura pública da tabela.</p>
+    </div>
+  </section>
+
+  <div class="pe">
+    Medido em 31/10/2026, só leitura: as 3 gravações do notebook do dia (cópia local e nuvem), as tabelas da nuvem lidas com a chave pública (~17h30), o tamanho das tabelas pela ferramenta do Supabase (17h35) e o código que o notebook rodava (commit f73e1d3bc). Nada foi alterado no ar. O detalhamento, com a prova de cada número, continua em <a href="anexo-arquitetura-dado-20261031.html"><b>anexo-arquitetura-dado-20261031.html</b></a> — esta página é o resumo dele.
+  </div>
+
+</div>
+</body>
+</html>
