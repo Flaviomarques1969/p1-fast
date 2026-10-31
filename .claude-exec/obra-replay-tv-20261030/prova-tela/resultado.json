@@ -1,0 +1,399 @@
+{
+  "url": "http://127.0.0.1:5207/_design-reference/mockup-command-box-vista-piloto.html?tv=1&replay-tv=21-06&video=local",
+  "inicio": {
+    "t": 1782053487312,
+    "t0": 1782052843841,
+    "tFim": 1782053916768,
+    "tocando": false,
+    "vel": 2,
+    "rec": null,
+    "loop": null,
+    "marcaA": null,
+    "volta": null,
+    "trecho": null,
+    "video": {
+      "nome": "video-2026-06-21_11-50-43-t1782053443903.webm",
+      "segundos": 43.409
+    },
+    "tC": 1782053487312,
+    "agoraT": 1782053487272,
+    "kmhTv": 1.6666666666666667,
+    "erroMs": 0,
+    "arquivo": "video-2026-06-21_11-50-43-t1782053443903.webm",
+    "seg": 43.409,
+    "rs": 4,
+    "seeking": false,
+    "paused": true,
+    "dur": null,
+    "selo": "REPLAY · GRAVAÇÃO 21/06 (não é ao vivo)",
+    "fase": "gravado",
+    "barra": true,
+    "info": "REPLAY pausadofora de volta10:43,5 / 17:52,9",
+    "voltas": [
+      {
+        "n": 1,
+        "a": 1782053502872,
+        "b": 1782053697825,
+        "tr": [
+          {
+            "nome": "Reta → CURVA 01",
+            "a": 1782053502872,
+            "b": 1782053538406
+          },
+          {
+            "nome": "CURVA 01",
+            "a": 1782053538406,
+            "b": 1782053544392
+          },
+          {
+            "nome": "Reta → CURVA 2",
+            "a": 1782053544392,
+            "b": 1782053565467
+          },
+          {
+            "nome": "CURVA 2",
+            "a": 1782053565467,
+            "b": 1782053573192
+          },
+          {
+            "nome": "Reta → CURVA DA JUNÇÃO",
+            "a": 1782053573192,
+            "b": 1782053587832
+          },
+          {
+            "nome": "CURVA DA JUNÇÃO",
+            "a": 1782053587832,
+            "b": 1782053599037
+          },
+          {
+            "nome": "Reta → CURVA DA BRUXA",
+            "a": 1782053599037,
+            "b": 1782053617876
+          },
+          {
+            "nome": "CURVA DA BRUXA",
+            "a": 1782053617876,
+            "b": 1782053623695
+          },
+          {
+            "nome": "Reta → CURVA DA RETA OPOSTA",
+            "a": 1782053623695,
+            "b": 1782053634586
+          },
+          {
+            "nome": "CURVA DA RETA OPOSTA",
+            "a": 1782053634586,
+            "b": 1782053641666
+          },
+          {
+            "nome": "Reta → CURVA DO PLACAR",
+            "a": 1782053641666,
+            "b": 1782053652706
+          },
+          {
+            "nome": "CURVA DO PLACAR",
+            "a": 1782053652706,
+            "b": 1782053661076
+          },
+          {
+            "nome": "Reta → CURVA \"S\"",
+            "a": 1782053661076,
+            "b": 1782053675686
+          },
+          {
+            "nome": "CURVA \"S\"",
+            "a": 1782053675686,
+            "b": 1782053684969
+          },
+          {
+            "nome": "Reta → chegada",
+            "a": 1782053684969,
+            "b": 1782053697825
+          }
+        ]
+      },
+      {
+        "n": 2,
+        "a": 1782053697825,
+        "b": 1782053857422,
+        "tr": [
+          {
+            "nome": "Reta → CURVA 01",
+            "a": 1782053697825,
+            "b": 1782053702985
+          },
+          {
+            "nome": "CURVA 01",
+            "a": 1782053702985,
+            "b": 1782053710350
+          },
+          {
+            "nome": "Reta → CURVA 2",
+            "a": 1782053710350,
+            "b": 1782053727900
+          },
+          {
+            "nome": "CURVA 2",
+            "a": 1782053727900,
+            "b": 1782053735025
+          },
+          {
+            "nome": "Reta → CURVA DA JUNÇÃO",
+            "a": 1782053735025,
+            "b": 1782053748944
+          },
+          {
+            "nome": "CURVA DA JUNÇÃO",
+            "a": 1782053748944,
+            "b": 1782053759744
+          },
+          {
+            "nome": "Reta → CURVA DA BRUXA",
+            "a": 1782053759744,
+            "b": 1782053778433
+          },
+          {
+            "nome": "CURVA DA BRUXA",
+            "a": 1782053778433,
+            "b": 1782053784245
+          },
+          {
+            "nome": "Reta → CURVA DA RETA OPOSTA",
+            "a": 1782053784245,
+            "b": 1782053794879
+          },
+          {
+            "nome": "CURVA DA RETA OPOSTA",
+            "a": 1782053794879,
+            "b": 1782053801908
+          },
+          {
+            "nome": "Reta → CURVA DO PLACAR",
+            "a": 1782053801908,
+            "b": 1782053812872
+          },
+          {
+            "nome": "CURVA DO PLACAR",
+            "a": 1782053812872,
+            "b": 1782053820837
+          },
+          {
+            "nome": "Reta → CURVA \"S\"",
+            "a": 1782053820837,
+            "b": 1782053835298
+          },
+          {
+            "nome": "CURVA \"S\"",
+            "a": 1782053835298,
+            "b": 1782053844627
+          },
+          {
+            "nome": "Reta → chegada",
+            "a": 1782053844627,
+            "b": 1782053857422
+          }
+        ]
+      }
+    ]
+  },
+  "sincroniaPeloRelogioDoVideo": {
+    "n": 22,
+    "medianaMs": 0,
+    "piorMs": 0,
+    "obs": "tautológica (o relógio segue o vídeo) — só informativa"
+  },
+  "pausadoCurrentTimeMenosAlvoMs": 28,
+  "quadros": [
+    {
+      "w": 1280,
+      "h": 720,
+      "t": 1782053487312,
+      "tC": 1782053487312,
+      "tocando": false,
+      "vel": 2,
+      "ajusteMs": 0,
+      "seg": 43.409,
+      "mediaTime": null,
+      "arquivo": "video-2026-06-21_11-50-43-t1782053443903.webm",
+      "kmhTv": 1.6666666666666667,
+      "nome": "q1-abre",
+      "lido": "tWall 1782053487312",
+      "tQuadro": 1782053487312,
+      "erroMs": 0
+    },
+    {
+      "w": 1280,
+      "h": 720,
+      "t": 1782053491401.66,
+      "tC": 1782053491401.66,
+      "tocando": true,
+      "vel": 2,
+      "ajusteMs": 0,
+      "seg": 47.506556,
+      "mediaTime": 47.527,
+      "arquivo": "video-2026-06-21_11-50-43-t1782053443903.webm",
+      "kmhTv": 6.111111111111112,
+      "nome": "q-tocando-1",
+      "lido": "tWall 1782053491451",
+      "tQuadro": 1782053491451,
+      "erroMs": 49.340087890625
+    },
+    {
+      "w": 1280,
+      "h": 720,
+      "t": 1782053495798.154,
+      "tC": 1782053495798.154,
+      "tocando": true,
+      "vel": 2,
+      "ajusteMs": 0,
+      "seg": 51.903734,
+      "mediaTime": 51.914,
+      "arquivo": "video-2026-06-21_11-50-43-t1782053443903.webm",
+      "kmhTv": 16.38888888888889,
+      "nome": "q-tocando-2",
+      "lido": "tWall 1782053495838",
+      "tQuadro": 1782053495838,
+      "erroMs": 39.845947265625
+    },
+    {
+      "w": 1280,
+      "h": 720,
+      "t": 1782053499661.744,
+      "tC": 1782053499661.744,
+      "tocando": false,
+      "vel": 2,
+      "ajusteMs": 0,
+      "seg": 55.786846,
+      "mediaTime": null,
+      "arquivo": "video-2026-06-21_11-50-43-t1782053443903.webm",
+      "kmhTv": 17.22222222222222,
+      "nome": "q2-pausado",
+      "lido": "tWall 1782053499731",
+      "tQuadro": 1782053499731,
+      "erroMs": 69.256103515625
+    },
+    {
+      "w": 1280,
+      "h": 720,
+      "t": 1782053494661.744,
+      "tC": 1782053494661.744,
+      "tocando": false,
+      "vel": 2,
+      "ajusteMs": 0,
+      "seg": 50.759,
+      "mediaTime": null,
+      "arquivo": "video-2026-06-21_11-50-43-t1782053443903.webm",
+      "kmhTv": 15.833333333333334,
+      "nome": "q-menos5",
+      "lido": "tWall 1782053494649",
+      "tQuadro": 1782053494649,
+      "erroMs": -12.743896484375
+    },
+    {
+      "w": 1280,
+      "h": 720,
+      "t": 1782053499661.744,
+      "tC": 1782053499661.744,
+      "tocando": false,
+      "vel": 2,
+      "ajusteMs": 0,
+      "seg": 55.759,
+      "mediaTime": null,
+      "arquivo": "video-2026-06-21_11-50-43-t1782053443903.webm",
+      "kmhTv": 17.22222222222222,
+      "nome": "q-mais5",
+      "lido": "tWall 1782053499649",
+      "tQuadro": 1782053499649,
+      "erroMs": -12.743896484375
+    },
+    {
+      "w": 1280,
+      "h": 720,
+      "t": 1782053697888.99,
+      "tC": 1782053697888.99,
+      "tocando": false,
+      "vel": 2,
+      "ajusteMs": 0,
+      "seg": 53.43717,
+      "mediaTime": null,
+      "arquivo": "video-2026-06-21_11-54-04-t1782053644505.webm",
+      "kmhTv": 148.88888888888889,
+      "nome": "q3-depois-da-virada",
+      "lido": "tWall 1782053698008",
+      "tQuadro": 1782053698008,
+      "erroMs": 119.010009765625
+    },
+    {
+      "w": 1280,
+      "h": 720,
+      "t": 1782053697888.99,
+      "tC": 1782053697888.99,
+      "tocando": false,
+      "vel": 2,
+      "ajusteMs": 500,
+      "seg": 53.884,
+      "mediaTime": null,
+      "arquivo": "video-2026-06-21_11-54-04-t1782053644505.webm",
+      "kmhTv": 148.88888888888889,
+      "nome": "q-controle-ajuste-mais500",
+      "lido": "tWall 1782053698379",
+      "tQuadro": 1782053698379,
+      "erroMs": 490.010009765625
+    }
+  ],
+  "ok": 33,
+  "falha": 2,
+  "vale": true,
+  "digital": [
+    "_design-reference/mockup-command-box-vista-piloto.html b65147dad08e",
+    "web/command-box/replay-tv.js 739d753923f5",
+    "web/command-box/cerebro/cerebro-replay.js ba08e448bb1b",
+    "web/command-box/cerebro/cerebro-gps-tv.js 87e6793410da"
+  ],
+  "avisos": [
+    "warning: [REPLAY TV] A velocidade desta gravação veio 3,6× maior (leitor antigo do RaceBox) — corrigida pela distância andada."
+  ],
+  "pedidosVideo": [
+    "bytes=0- 1_11-50-43-t1782053443903.webm",
+    "bytes=0- 1_11-54-04-t1782053644505.webm",
+    "bytes=0- 1_11-57-24-t1782053844909.webm",
+    "bytes=0- 1_11-54-04-t1782053644505.webm"
+  ],
+  "linhas": [
+    "ok    abre: barra do replay e índice da sessão — 2 voltas",
+    "ok    selo diz REPLAY (nunca \"ao vivo\") — REPLAY · GRAVAÇÃO 21/06 (não é ao vivo)",
+    "ok    vídeo ao vivo NÃO ligou (sem sala de vídeo pedida)",
+    "ok    abre pausado e pronto (cérebro em dia, vídeo carregado) — em 219 ms, t = 643.5 s",
+    "ok    TV desenha o MESMO instante do replay (cérebro em dia) — tCérebro−t = 0 ms, último ponto 40 ms antes",
+    "ok    vídeo: arquivo e segundo certos para o instante — 1_11-50-43-t1782053443903.webm @ 43.409 s (pedido 43.409)",
+    "ok    webm do gravador (sem índice) aceita pular para o meio do arquivo — pulou para 43.41 s, readyState 4, duração Infinity",
+    "ok    abre pausado: quadro do vídeo × dado da TV ≤ 1 quadro (42 ms) — quadro 1782053487312 − dado 1782053487312 = 0 ms",
+    "ok    tocar: o replay anda a 2× — 12.3 s de gravação em 6.2 s reais",
+    "ok    tocando: 2 quadros capturados no meio da reprodução — 2 quadros",
+    "ok    tocando 2×: quadro × dado ≤ 1 quadro do vídeo + 1 da tela (75 ms) — quadro 1782053491451 − dado 1782053491401.66 = 49.340087890625 ms",
+    "ok    tocando 2×: quadro × dado ≤ 1 quadro do vídeo + 1 da tela (75 ms) — quadro 1782053495838 − dado 1782053495798.154 = 39.845947265625 ms",
+    "ok    vídeo tocando junto (não pausado)",
+    "ok    pausa: o relógio para — t parado em 655.8 s",
+    "ok    pausa: o vídeo para — vídeo em 55.787 s",
+    "FALHA pausado: quadro do vídeo × dado da TV ≤ 1 quadro (42 ms) — quadro 1782053499731 − dado 1782053499661.744 = 69.256103515625 ms",
+    "ok    −5 s: relógio, mapa/dados e vídeo no instante novo — -5000 ms, pronto em 219 ms, último ponto 24.743896484375 ms antes, vídeo 0 ms",
+    "ok    −5 s: quadro do vídeo × dado da TV ≤ 1 quadro (42 ms) — quadro 1782053494649 − dado 1782053494661.744 = -12.743896484375 ms",
+    "ok    +5 s: relógio, mapa/dados e vídeo no instante novo — 5000 ms, pronto em 434 ms, último ponto 29.743896484375 ms antes, vídeo 0 ms",
+    "ok    +5 s: quadro do vídeo × dado da TV ≤ 1 quadro (42 ms) — quadro 1782053499649 − dado 1782053499661.744 = -12.743896484375 ms",
+    "ok    carro posto dentro da volta 1 (10 s depois do começo) — t = 669.0 s",
+    "ok    próxima volta: vai ao começo da volta 2 — t = 854.0 s em 211 ms",
+    "ok    loop da volta liga na volta 2 — volta 2",
+    "ok    loop: na virada volta ao começo da volta (não passa do fim) — virou em 1806 ms; máximo -301.64208984375 ms além do fim",
+    "ok    loop: depois da virada o cérebro está em dia (reserva pronta) — em dia 131 ms depois; t = 854.0 s",
+    "ok    loop: troca de arquivo de vídeo na virada — 24-t1782053844909.webm → 04-t1782053644505.webm",
+    "FALHA depois da troca de arquivo: quadro do vídeo × dado da TV ≤ 1 quadro (42 ms) — quadro 1782053698008 − dado 1782053697888.99 = 119.010009765625 ms",
+    "ok    CONTROLE: com a sincronia atrasada 500 ms o quadro lido acusa +500 ms (±42) — quadro 1782053698379 − dado 1782053697888.99 = 490.010009765625 ms",
+    "ok    loop da curva: repete exatamente o trecho — CURVA 01 · volta 2 (7.4 s)",
+    "ok    loop da curva: volta ao começo da curva — máximo -103.922119140625 ms além do fim",
+    "ok    A–B: marca A, marca B e repete o trecho marcado — 874.0 s → 880.0 s",
+    "ok    A–B: 3º toque desliga",
+    "ok    controle remoto: Play/Pause liga e desliga",
+    "ok    controle remoto: voltar 10 s (Rewind / J) — -10.0 s",
+    "ok    nenhum erro de página"
+  ]
+}

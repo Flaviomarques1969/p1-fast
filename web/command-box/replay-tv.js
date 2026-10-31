@@ -102,7 +102,7 @@ function fmtRel(s) {
  * @param {object} o.replay
  * @param {Element} [o.bloco]      bloco do vídeo da TV ([data-block-id="video"])
  * @param {string}  [o.baseVideo]  '' = mesmo site; ou http://<notebook>:<porta>
- * @param {Function}[o.aoPasso]    (estado) => a camada TV-GPS pega o cérebro do replay a cada quadro
+ * @param {Function}[o.aoPasso]    (estado, replay) => a camada TV-GPS pega o cérebro do replay a cada quadro
  * @param {object[]}[o.faixasVideo] [{a, b}] trechos da gravação que têm vídeo (linha do tempo)
  */
 export function ligarReplayTv({ replay, bloco, baseVideo = '', aoPasso, faixasVideo = [], win = globalThis.window } = {}) {
@@ -215,7 +215,8 @@ export function ligarReplayTv({ replay, bloco, baseVideo = '', aoPasso, faixasVi
         video.src = baseVideo + '/api/gravar/' + encodeURIComponent(atual);
         ultimoSeekAlvo = alvo; video.currentTime = alvo;
       } else if (!video.seeking && video.readyState >= 1) {
-        const erro = video.currentTime - alvo, tol = e.tocando && !e.reconstruindo ? 0.35 : 0.06;
+        // parado = busca EXATA (o quadro parado é o que o engenheiro lê; 60 ms de folga deixava o vídeo 1–2 quadros à frente do dado)
+        const erro = video.currentTime - alvo, tol = !e.tocando ? 0.001 : !e.reconstruindo ? 0.35 : 0.06;
         if (Math.abs(erro) > tol && ultimoSeekAlvo !== alvo) { ultimoSeekAlvo = alvo; video.currentTime = alvo; }
       }
       try { if (video.playbackRate !== e.velocidade) video.playbackRate = e.velocidade; } catch (er) { /* taxa fora do que o aparelho aceita */ }
@@ -264,7 +265,7 @@ export function ligarReplayTv({ replay, bloco, baseVideo = '', aoPasso, faixasVi
     const agora = win.performance.now(), dt = Math.min(250, agora - ult); ult = agora;
     const m = medirVideo(replay.estado());
     const e = replay.passo(dt, { videoT: m.videoT, videoEsperando: m.esperando });
-    if (aoPasso) try { aoPasso(e); } catch (er) { console.warn('[REPLAY TV] camada da TV:', er); }
+    if (aoPasso) try { aoPasso(e, replay); } catch (er) { console.warn('[REPLAY TV] camada da TV:', er); }
     aplicarVideo(e);
     pintar(e);
     win.requestAnimationFrame(quadro);

@@ -8762,7 +8762,7 @@ html,body{
   // E2b: o cérebro guarda o perfil de cada volta (guardarVoltas) para a casa dos blocos que saem do GPS
   // (stint, Δ acumulado, passagem, frenagem pelo G medido, vmin, coach); a camada BLOCOS DO GPS só pinta.
   function novoCerebro(){ blocos = criarCerebroTvBlocosGps(); return criarCerebroGpsTv({ guardarVoltas: true }); }
-  var blocos = null, ui = null, cerebro = novoCerebro(), relogio = function(){ return Date.now(); }, rotuloDev = null;
+  var blocos = null, ui = null, cerebro = novoCerebro(), relogio = function(){ return Date.now(); }, rotuloDev = null, posDoReplay = false;
   window.__tvGps = { ativo: false, feed: function(p){ return cerebro.feedGps(p); }, snapshot: function(){ return cerebro.snapshot(relogio()); } };
 
   function quadro(){
@@ -8770,6 +8770,7 @@ html,body{
     if(!ui) return;
     var s = cerebro.snapshot(relogio());
     if(!s.agora) return;                       // nada do carro ainda: a tela segue como estava
+    if(posDoReplay && window.__cbPos) window.__cbPos.pushGps(s.agora.lat, s.agora.lng, 'replay');   // carro do mapa no instante do replay
     if(!window.__tvGps.ativo){
       window.__tvGps.ativo = true;
       ui.mapa.classList.add('tv-on'); ui.col.classList.add('tv-on');
@@ -8989,8 +8990,36 @@ html,body{
     faixaEl.classList.toggle('tv-parado', !(window.__tvGps && window.__tvGps.fresco));
   }
 
+  var mRepTv = /(?:\?|&)replay-tv=([\w-]+)/.exec(location.search);
   var mRep = /(?:\?|&)replay-gps=([\w-]+)/.exec(location.search);
-  if(mRep){
+  if(mRepTv){
+    // ── REPLAY DA TV (obra 30/10, Flávio: "replay completo de um stint ou de uma volta com o vídeo, pista e dados da volta
+    // na tv box todos sincronizados com pausa, retorno e avanço ou criação de loop em um trecho"). Relógio, pulos, loops e
+    // casamento com o vídeo moram em cerebro/cerebro-replay.js; barra e controle remoto em replay-tv.js. Aqui a TV só
+    // desenha o cérebro que o replay devolve, como no ao vivo. Uso: ?replay-tv=<sessão> (DEV 21-06 = gravação do
+    // repositório; outro id = arquivo da nuvem) &video=local|<servidor do notebook> &volta=N &ajuste=ms &speed=N
+    rotuloDev = 'REPLAY · GRAVAÇÃO ' + (mRepTv[1] === '21-06' ? '21/06' : mRepTv[1]) + ' (não é ao vivo)';
+    window.__tvGps.rotuloDev = rotuloDev;   // modo TV: o dono do selo mostra este rótulo
+    if(window.__cbPos) window.__cbPos.rotuloReplay = rotuloDev;
+    posDoReplay = true;
+    var tPintado = null;
+    import('/web/command-box/replay-tv.js')
+      .then(function(m){
+        return m.iniciarReplayTvDaUrl({
+          busca: location.search,
+          criarCerebro: function(){ return criarCerebroGpsTv({ guardarVoltas: true }); },   // o MESMO cérebro do ao vivo
+          bloco: document.querySelector('[data-block-id="video"]'),
+          aoPasso: function(e, rp){
+            cerebro = rp.cerebro(); relogio = rp.tCerebro;
+            // pausado (ou pulo de mais de 1 s): a tela acompanha na hora, sem esperar o compasso de 250 ms
+            var tc = rp.tCerebro();
+            if(tc !== tPintado && (!e.tocando || tPintado == null || Math.abs(tc - tPintado) > 1000)){ tPintado = tc; quadro(); }
+          },
+        });
+      })
+      .then(function(r){ if(r.aviso) console.warn('[REPLAY TV]', r.aviso); })
+      .catch(function(e){ console.warn('[REPLAY TV] gravação indisponível:', e); });
+  } else if(mRep){
     // ── DEV: sessão REAL gravada tocada de novo (não é ao vivo). Fixture: pontos 'gps' do RaceBox.
     var speed = (function(){ var m = /(?:\?|&)speed=([\d.]+)/.exec(location.search); return m ? Math.max(0.25, +m[1]) : 4; })();
     var pararNoFim = /(?:\?|&)fim=parar/.test(location.search);
@@ -9416,6 +9445,7 @@ html,body{
       pintar();
     }, 200);
     pintar();
+    if(window.__modoReplayTv) return;   // replay: a posição do carro vem da gravação, nunca do carro ao vivo
     import('/web/cockpit/cloud-bridge.js').then(function(cb){
       cb.onGpsPoint(function(p){ if(sinal.chegou(p, Date.now()).maisNovo) novo = p; });
       var lerStatus = function(){ sinal.conexao(cb.getStatus()); };
@@ -9432,7 +9462,7 @@ html,body{
      do carro (USB do notebook) pela casa única web/command-box/video-tv.js — só assiste, sem botão, religa sozinho.
      Fora do modo TV (atelier) o desenho de exemplo continua, e a camada RaceBox o cobre. -->
 <script type="module">
-  if (window.__modoTv) {
+  if (window.__modoTv && !window.__modoReplayTv) {   // replay: o bloco mostra o vídeo GRAVADO (replay-tv.js)
     import('/web/command-box/video-tv.js')
       .then(function(m){ m.ligarVideoTv({ bloco: document.querySelector('[data-block-id="video"]') }); })
       .catch(function(e){ console.warn('[TV-VIDEO] peça indisponível:', e); });

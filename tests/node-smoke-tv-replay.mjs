@@ -173,6 +173,21 @@ function emDia(r, max = 400) { let e; for (let i = 0; i < max; i++) { e = r.pass
   t('A–B: 3º toque desliga', r.marcarAB() === null && r.estado().loop === null);
   r.irPara(T0 + 1000);
   t('fora de volta (antes da 1ª chegada): loop da volta não liga', r.loopVolta() === false && r.estado().loop === null);
+  // ir para FORA do trecho em loop (linha do tempo, próxima volta) desliga o loop; dentro dele, ±5 s e a virada não
+  const v1 = indice.voltas[0];
+  r.tirarLoop(); r.pausar(); r.irPara(v1.inicioT + 10000); emDia(r); r.loopVolta();
+  r.irPara(v1.inicioT + 30000);
+  t('loop: ir para DENTRO do trecho mantém o loop', r.estado().loop && r.estado().loop.a === v1.inicioT && r.estado().t === v1.inicioT + 30000);
+  r.irPara(v1.fimT - 1000); emDia(r); r.pular(5000); e = r.estado();
+  t('loop: +5 s além do fim vai direto ao início do trecho (o loop fica)', e.loop && e.t === v1.inicioT, e.t - v1.inicioT);
+  t('loop: próxima volta (fora do trecho) desliga o loop e vai à volta seguinte', r.proximaVolta() && r.estado().loop === null && r.estado().t === v1.fimT
+    && r.estado().volta && r.estado().volta.n === v1.n + 1, r.estado());
+  r.tirarLoop(); r.irPara(v1.inicioT + 5000); r.loopVolta();
+  t('controle do teste: loop ligado antes do clique', r.estado().loop !== null);
+  r.irPara(T0 + 1000);
+  t('loop: clique na linha do tempo fora do trecho desliga o loop', r.estado().loop === null && r.estado().t === T0 + 1000);
+  r.irPara(v1.inicioT + 5000); emDia(r); r.loopVolta();
+  t('loop: volta anterior com o carro dentro da volta = recomeça a volta e o loop fica', r.voltaAnterior() && r.estado().loop && r.estado().t === v1.inicioT);
 }
 
 // ── 7) stint inteiro tocado do começo ao fim = cérebro direto (nenhum ponto perdido nem repetido) ──

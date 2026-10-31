@@ -53,3 +53,11 @@ Correção: escala FIXA 60–180 km/h (fora encosta na borda), cabeçalho da fai
 ## 2026-10-28 · CONDUTA · auditoria TV fixa (revisor na retomada 1028-1813) · revisor parado e relançado
 O que era: na retomada lancei um revisor novo; o da conversa anterior devolveu o laudo e eu PAREI o novo — mas a trava revisor-antes-da-entrega não enxerga revisor de antes do /clear (ficha reference_trava_revisor_nao_ve_revisor_de_antes_do_clear.md), então a abertura foi negada e precisei de um 3º revisor.
 Lição: na retomada, revisor da conversa velha serve para corrigir, mas a trava só aceita o desta conversa; NÃO parar o revisor desta conversa. NÃO VERIFICADO além da negação da trava.
+
+## 2026-10-30 · CÓDIGO · web/command-box/replay-tv.js (replay da TV) · vídeo parado 1–3 quadros à frente do dado
+O que era: com o replay pausado a tela só re-buscava o vídeo se a diferença passasse de 60 ms; pausar depois de tocar deixava o quadro 44–119 ms à frente do número da TV. A régua antiga ("0 ms tocando") era tautológica (o relógio segue o próprio vídeo).
+Correção: parado = busca exata (tol 0.001). Prova: provar-replay.mjs (lê o tWall desenhado no quadro) 35/0, pausado −20..+17 ms; tela antiga REPROVA 2 (69/119 ms); catraca tests/node-smoke-tv-video.mjs 49/0 (antiga 47/2). CORRIGIDO.
+
+## 2026-10-30 · CONDUTA · bancada servidor-replay.mjs (replay da TV) · bancada com recurso que o notebook real não tem
+O que era: escrevi na ficha que a bancada "imita POST/GET /api/gravar do notebook", sem abrir o servidor-video-local.ps1; o notebook real só escuta localhost e o GET devolve a lista, não o vídeo — a prova de tela passou contra um recurso que não existe no aparelho.
+Lição: bancada que "imita" um aparelho se confere contra a fonte do aparelho ANTES de virar prova; a diferença vai para a ficha e para a decisão dele. Corrigido na ficha e dito no painel p1fast-replay-video-onde-1802.

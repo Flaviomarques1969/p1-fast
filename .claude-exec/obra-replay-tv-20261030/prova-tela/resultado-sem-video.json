@@ -1,0 +1,233 @@
+{
+  "url": "http://127.0.0.1:5207/_design-reference/mockup-command-box-vista-piloto.html?tv=1&replay-tv=21-06",
+  "inicio": {
+    "t": 1782053487312,
+    "t0": 1782052843841,
+    "tFim": 1782053916768,
+    "tocando": false,
+    "vel": 2,
+    "rec": null,
+    "loop": null,
+    "marcaA": null,
+    "volta": null,
+    "trecho": null,
+    "video": null,
+    "tC": 1782053487312,
+    "agoraT": 1782053487272,
+    "kmhTv": 1.6666666666666667,
+    "erroMs": null,
+    "arquivo": null,
+    "seg": 0,
+    "rs": 0,
+    "seeking": false,
+    "paused": true,
+    "dur": null,
+    "selo": "REPLAY · GRAVAÇÃO 21/06 (não é ao vivo)",
+    "fase": "sem-video",
+    "barra": true,
+    "info": "REPLAY pausadofora de volta10:43,5 / 17:52,9",
+    "voltas": [
+      {
+        "n": 1,
+        "a": 1782053502872,
+        "b": 1782053697825,
+        "tr": [
+          {
+            "nome": "Reta → CURVA 01",
+            "a": 1782053502872,
+            "b": 1782053538406
+          },
+          {
+            "nome": "CURVA 01",
+            "a": 1782053538406,
+            "b": 1782053544392
+          },
+          {
+            "nome": "Reta → CURVA 2",
+            "a": 1782053544392,
+            "b": 1782053565467
+          },
+          {
+            "nome": "CURVA 2",
+            "a": 1782053565467,
+            "b": 1782053573192
+          },
+          {
+            "nome": "Reta → CURVA DA JUNÇÃO",
+            "a": 1782053573192,
+            "b": 1782053587832
+          },
+          {
+            "nome": "CURVA DA JUNÇÃO",
+            "a": 1782053587832,
+            "b": 1782053599037
+          },
+          {
+            "nome": "Reta → CURVA DA BRUXA",
+            "a": 1782053599037,
+            "b": 1782053617876
+          },
+          {
+            "nome": "CURVA DA BRUXA",
+            "a": 1782053617876,
+            "b": 1782053623695
+          },
+          {
+            "nome": "Reta → CURVA DA RETA OPOSTA",
+            "a": 1782053623695,
+            "b": 1782053634586
+          },
+          {
+            "nome": "CURVA DA RETA OPOSTA",
+            "a": 1782053634586,
+            "b": 1782053641666
+          },
+          {
+            "nome": "Reta → CURVA DO PLACAR",
+            "a": 1782053641666,
+            "b": 1782053652706
+          },
+          {
+            "nome": "CURVA DO PLACAR",
+            "a": 1782053652706,
+            "b": 1782053661076
+          },
+          {
+            "nome": "Reta → CURVA \"S\"",
+            "a": 1782053661076,
+            "b": 1782053675686
+          },
+          {
+            "nome": "CURVA \"S\"",
+            "a": 1782053675686,
+            "b": 1782053684969
+          },
+          {
+            "nome": "Reta → chegada",
+            "a": 1782053684969,
+            "b": 1782053697825
+          }
+        ]
+      },
+      {
+        "n": 2,
+        "a": 1782053697825,
+        "b": 1782053857422,
+        "tr": [
+          {
+            "nome": "Reta → CURVA 01",
+            "a": 1782053697825,
+            "b": 1782053702985
+          },
+          {
+            "nome": "CURVA 01",
+            "a": 1782053702985,
+            "b": 1782053710350
+          },
+          {
+            "nome": "Reta → CURVA 2",
+            "a": 1782053710350,
+            "b": 1782053727900
+          },
+          {
+            "nome": "CURVA 2",
+            "a": 1782053727900,
+            "b": 1782053735025
+          },
+          {
+            "nome": "Reta → CURVA DA JUNÇÃO",
+            "a": 1782053735025,
+            "b": 1782053748944
+          },
+          {
+            "nome": "CURVA DA JUNÇÃO",
+            "a": 1782053748944,
+            "b": 1782053759744
+          },
+          {
+            "nome": "Reta → CURVA DA BRUXA",
+            "a": 1782053759744,
+            "b": 1782053778433
+          },
+          {
+            "nome": "CURVA DA BRUXA",
+            "a": 1782053778433,
+            "b": 1782053784245
+          },
+          {
+            "nome": "Reta → CURVA DA RETA OPOSTA",
+            "a": 1782053784245,
+            "b": 1782053794879
+          },
+          {
+            "nome": "CURVA DA RETA OPOSTA",
+            "a": 1782053794879,
+            "b": 1782053801908
+          },
+          {
+            "nome": "Reta → CURVA DO PLACAR",
+            "a": 1782053801908,
+            "b": 1782053812872
+          },
+          {
+            "nome": "CURVA DO PLACAR",
+            "a": 1782053812872,
+            "b": 1782053820837
+          },
+          {
+            "nome": "Reta → CURVA \"S\"",
+            "a": 1782053820837,
+            "b": 1782053835298
+          },
+          {
+            "nome": "CURVA \"S\"",
+            "a": 1782053835298,
+            "b": 1782053844627
+          },
+          {
+            "nome": "Reta → chegada",
+            "a": 1782053844627,
+            "b": 1782053857422
+          }
+        ]
+      }
+    ]
+  },
+  "quadros": [],
+  "ok": 21,
+  "falha": 0,
+  "vale": true,
+  "digital": [
+    "_design-reference/mockup-command-box-vista-piloto.html b65147dad08e",
+    "web/command-box/replay-tv.js 04e8c57b3eb1",
+    "web/command-box/cerebro/cerebro-replay.js ba08e448bb1b",
+    "web/command-box/cerebro/cerebro-gps-tv.js 87e6793410da"
+  ],
+  "avisos": [
+    "warning: [REPLAY TV] A velocidade desta gravação veio 3,6× maior (leitor antigo do RaceBox) — corrigida pela distância andada."
+  ],
+  "pedidosVideo": [],
+  "linhas": [
+    "ok    abre: barra do replay e índice da sessão — 2 voltas",
+    "ok    selo diz REPLAY (nunca \"ao vivo\") — REPLAY · GRAVAÇÃO 21/06 (não é ao vivo)",
+    "ok    vídeo ao vivo NÃO ligou (sem sala de vídeo pedida)",
+    "ok    abre pausado e pronto (cérebro em dia) — em 213 ms, t = 643.5 s",
+    "ok    TV desenha o MESMO instante do replay (cérebro em dia) — tCérebro−t = 0 ms, último ponto 40 ms antes",
+    "ok    tocar: o replay anda a 2× — 11.8 s de gravação em 6.1 s reais",
+    "ok    pausa: o relógio para — t parado em 655.3 s",
+    "ok    −5 s: relógio, mapa/dados no instante novo — -5000 ms, pronto em 230 ms, último ponto 5.007080078125 ms antes",
+    "ok    +5 s: relógio, mapa/dados no instante novo — 5000 ms, pronto em 449 ms, último ponto 10.007080078125 ms antes",
+    "ok    carro posto dentro da volta 1 (10 s depois do começo) — t = 669.0 s",
+    "ok    próxima volta: vai ao começo da volta 2 — t = 854.0 s em 104 ms",
+    "ok    loop da volta liga na volta 2 — volta 2",
+    "ok    loop: na virada volta ao começo da volta (não passa do fim) — virou em 1773 ms; máximo -364.597412109375 ms além do fim",
+    "ok    loop: depois da virada o cérebro está em dia (reserva pronta) — em dia 10 ms depois; t = 854.0 s",
+    "ok    loop da curva: repete exatamente o trecho — CURVA 01 · volta 2 (7.4 s)",
+    "ok    loop da curva: volta ao começo da curva — máximo -106.59228515625 ms além do fim",
+    "ok    A–B: marca A, marca B e repete o trecho marcado — 874.0 s → 880.0 s",
+    "ok    A–B: 3º toque desliga",
+    "ok    controle remoto: Play/Pause liga e desliga",
+    "ok    controle remoto: voltar 10 s (Rewind / J) — -10.0 s",
+    "ok    nenhum erro de página"
+  ]
+}

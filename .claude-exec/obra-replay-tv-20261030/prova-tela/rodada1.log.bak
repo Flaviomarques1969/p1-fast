@@ -1,0 +1,38 @@
+ok    abre: barra do replay e índice da sessão — 2 voltas
+ok    selo diz REPLAY (nunca "ao vivo") — REPLAY · GRAVAÇÃO 21/06 (não é ao vivo)
+ok    vídeo ao vivo NÃO ligou (sem sala de vídeo pedida)
+ok    abre pausado e pronto (cérebro em dia, vídeo carregado) — em 231 ms, t = 643.5 s
+ok    TV desenha o MESMO instante do replay (cérebro em dia) — tCérebro−t = 0 ms, último ponto 40 ms antes
+ok    vídeo: arquivo e segundo certos para o instante — 1_11-50-43-t1782053443903.webm @ 43.409 s (pedido 43.409)
+ok    webm do gravador (sem índice) aceita pular para o meio do arquivo — pulou para 43.41 s, readyState 4, duração Infinity
+ok    tocar: o replay anda a 2× — 12.3 s de gravação em 6.2 s reais
+ok    sincronia tocando: vídeo × dado (mediana ≤ 120 ms, pior ≤ 350 ms) — 23 amostras, mediana 0 ms, pior 0 ms
+ok    vídeo tocando junto (não pausado)
+ok    pausa: o relógio para — t parado em 655.8 s
+ok    pausa: o vídeo para — vídeo em 55.759 s
+ok    pausado: vídeo no instante do dado (≤ 60 ms) — erro 30 ms
+ok    −5 s: relógio, mapa/dados e vídeo no instante novo — -5000 ms, pronto em 212 ms, último ponto 38.843994140625 ms antes, vídeo 0 ms
+ok    +5 s: relógio, mapa/dados e vídeo no instante novo — 5000 ms, pronto em 456 ms, último ponto 44.843994140625 ms antes, vídeo 0 ms
+FALHA próxima volta: vai ao começo da volta 2 — t = 659.0 s em null ms
+FALHA loop da volta liga na volta 2 — volta 1
+ok    loop: na virada volta ao começo da volta (não passa do fim) — virou em 19 ms; máximo -354550 ms além do fim
+FALHA loop: depois da virada o cérebro está em dia (reserva pronta) — em dia null ms depois; t = 677.8 s
+ok    loop: troca de arquivo de vídeo na virada — 24-t1782053844909.webm → 43-t1782053443903.webm
+ok    depois da troca de arquivo: vídeo no instante do dado (≤ 60 ms) — erro 0 ms
+ok    loop da curva: repete exatamente o trecho — CURVA 01 · volta 2 (7.4 s)
+ok    loop da curva: volta ao começo da curva — máximo -19.1279296875 ms além do fim
+ok    A–B: marca A, marca B e repete o trecho marcado — 874.0 s → 880.0 s
+ok    A–B: 3º toque desliga
+ok    controle remoto: Play/Pause liga e desliga
+ok    controle remoto: voltar 10 s (Rewind / J) — -10.0 s
+ok    nenhum erro de página
+
+pedidos de vídeo (primeiros 12):
+  bytes=0- 1_11-50-43-t1782053443903.webm
+  bytes=0- 1_11-57-24-t1782053844909.webm
+  bytes=0- 1_11-50-43-t1782053443903.webm
+  bytes=0- 1_11-54-04-t1782053644505.webm
+avisos da página: 
+  warning: [REPLAY TV] A velocidade desta gravação veio 3,6× maior (leitor antigo do RaceBox) — corrigida pela distância andada.
+
+25 ok, 3 falha

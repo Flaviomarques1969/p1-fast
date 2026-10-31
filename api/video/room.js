@@ -33,11 +33,11 @@ const FALLBACK_ROOM_NAME = 'fam-racing-live';
 // papel pedido → qual acesso volta (a TV do box pede 'tv').
 const PAPEIS = { piloto: 'piloto', box: 'box', tv: 'box' };
 
-function safeId(s) {
+export function safeId(s) {
   return String(s || '').replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 32);
 }
 
-function deterministicRoomName({ eventId, dateISO }) {
+export function deterministicRoomName({ eventId, dateISO }) {
   if (!eventId || !dateISO) return null;
   const safe = safeId(eventId);
   const date = String(dateISO).replace(/-/g, '').slice(0, 8);
@@ -45,7 +45,7 @@ function deterministicRoomName({ eventId, dateISO }) {
   return `evento-${safe}-${date}`;
 }
 
-async function dailyFetch(path, { method = 'GET', body = null } = {}) {
+export async function dailyFetch(path, { method = 'GET', body = null } = {}) {
   const apiKey = process.env.DAILY_API_KEY;
   if (!apiKey) throw new Error('DAILY_API_KEY não configurada');
   const r = await fetch(`${DAILY_API}${path}`, {
@@ -107,6 +107,10 @@ export default async function handler(req, res) {
         eject_at_room_exp: true,
         start_audio_off: true,
         start_video_off: false,
+        // Gravação da transmissão na nuvem (30/10/2026, decisão do Flávio no painel p1fast-replay-video-onde-1802 = B):
+        // liga sozinha quando o acesso do Piloto entra (start_cloud_recording abaixo); o replay da TV lê por
+        // api/video/gravacoes.js.
+        enable_recording: 'cloud',
       },
     };
     let room;
@@ -118,7 +122,7 @@ export default async function handler(req, res) {
         // Já existe — renova exp via POST update.
         room = await dailyFetch(`/rooms/${roomName}`, {
           method: 'POST',
-          body: { properties: { exp } },
+          body: { properties: { exp, enable_recording: 'cloud' } },   // sala de antes da gravação também passa a gravar
         });
       } else {
         throw createErr;
@@ -141,6 +145,7 @@ export default async function handler(req, res) {
             start_audio_off: true,
             start_video_off: false,
             enable_screenshare: false,
+            start_cloud_recording: true,   // quem transmite liga a gravação na nuvem ao entrar (o Box não)
           },
         },
       }),

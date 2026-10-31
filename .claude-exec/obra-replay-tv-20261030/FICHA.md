@@ -84,3 +84,86 @@ Passe × conferido agora: servidor 5207 responde 200 (replay-tv.js); reserva p1f
 ampliada para mockup, replay-tv.js, package.json, CONTRATO_DADOS.md e a prova; git: cerebro-gps-tv.js (web+iOS) modificados,
 cerebro-replay.js / replay-tv.js / node-smoke-tv-replay.mjs novos, video-teste/ presente — confere com o passe. Mockup intocado.
 Sigo do item 4 (ramo ?replay-tv= no mockup).
+
+## Estado 30/10 17h46 (fim da vez — janela passou de 200 mil)
+FEITO E PROVADO NESTA VEZ:
+- Mockup ligado: `window.__modoReplayTv` (topo), ramo `?replay-tv=` na camada TV-GPS (antes de `replay-gps`; cérebro = o do replay,
+  relogio = replay.tCerebro, quadro() na hora quando pausado/pulo > 1 s, carro do mapa por `__cbPos.pushGps` no quadro), selo de sinal
+  NÃO liga a ponte ao vivo no replay, vídeo ao vivo NÃO liga no replay. replay-tv.js: aoPasso(e, replay). Backup: mockup.bak-antes-replay-tv-20261030.
+- Motor: ir para FORA do trecho em loop (linha do tempo, próxima/anterior volta) desliga o loop (`irParaPedido`); +5 s além do fim do
+  loop vai direto ao começo do trecho. Backup cerebro-replay.js.bak-antes-loop-fora-20261030. Prova tv-replay **59 ok / 0 fail**;
+  controle (motor antes) REPROVA 4.
+- package.json `smoke:tv-replay` (+ dentro de `smoke`), CONTRATO_DADOS.md (linha da casa cerebro-replay.js), trava de arquitetura
+  com a casa nova (40/0). Provas: pagina-volta 46/0, gps-tv 106/0, tv-apice 16/0, tv-faixa-volta 37/0, trechos-volta 24/0,
+  tv-blocos-gps 26/0, tv-quadro-curvas 35/0, montar-p1box-tv 17/0.
+- tv-video 47/0: 2 réguas corrigidas (VERSAO 3→4 já falhava antes de mim — servidor foi a 4 em 47558b64a de 28/10; e a linha do vídeo
+  ao vivo com a trava do replay) + teste novo "replay não liga vídeo nem posição ao vivo"; controle com arquivos antigos reprova as 3.
+- Prova de tela `provar-replay.mjs` rodada 1 (prova-tela-rodada1.log): 25 ok / 3 falha — as 3 eram RÉGUA (−5/+5 s deixou o carro em
+  655,8 s, antes da volta 1 em 659,0 s; "próxima volta" foi certo para a volta 1 e o resto seguiu dali). webm do gravador SEM índice
+  PULA para o meio do arquivo (43,41 s, readyState 4, duração Infinity). Quadros lidos à mão: pausado vídeo 10:55.9/17 km/h
+  (tWall 655,850 s) × TV 655,8 s/17,2 km/h; depois da troca de arquivo 11:17.9/23 km/h (677,908 s) × TV 677,8 s/23,3 km/h.
+  ATENÇÃO: a "sincronia tocando 0 ms" da rodada 1 é TAUTOLÓGICA (o relógio segue o próprio vídeo) — não vale como prova.
+FALTA (próximo passo):
+1. provar-replay.mjs: antes de "próxima volta" pôr o carro DENTRO da volta 1 (irPara(V1.a+10000)); capturar quadro + t EXATO (ms) na
+   MESMA chamada (atômico) em 3 pausas e 2 instantes tocando; trocar o teste tautológico pelo quadro lido; rodar de novo.
+2. Ler os quadros (tWall desenhado − t do replay; meta ≤ 1 quadro = 42 ms a 24 q/s) e o controle --controle-sem-video.
+3. Abrir para ele (abridor) + painel `perguntar`: onde o vídeo mora para a TV de verdade (nuvem × notebook na rede do box).
+
+## RETOMADA 1030-1746 (30/10 17h48)
+Passe × conferido agora: servidor 5207 responde 200; reserva p1fast-replay-tv viva em /dev/ttys003 (esta janela); git mostra os
+arquivos da obra modificados (mockup, replay-tv.js, cerebro-replay.js, provas, package.json, CONTRATO_DADOS.md) — confere com o passe.
+O quadro de teste desenha "tWall <ms>" em cada quadro (gerar-video-teste.html l.33) → dá para ler o erro em ms no PNG.
+Sigo do item 1 da última seção (prova de tela: carro dentro da volta 1, quadro + t atômico, sincronia pelo quadro lido).
+
+## Estado 30/10 17h57 — prova de tela FECHADA com sincronia medida no quadro
+- provar-replay.mjs agora lê o "tWall <ms>" desenhado em cada quadro (recorte sips + tesseract) no MESMO instante do dado
+  (pausado: na hora; tocando: requestVideoFrameCallback + rAF do mesmo passo de tela). Carro posto DENTRO da volta 1 antes
+  de "próxima volta". Backup da prova: provar-replay.mjs.bak-rodada1-20261030.
+- Rodada 2 (prova-tela-rodada2.log) 31/4 — triagem: 2 RÉGUA minha (controle comparado ao quadro anterior em vez de 500;
+  tocando lia o dado do passo de tela anterior) + 2 SISTEMA: vídeo parado depois de tocar 76 e 44 ms à frente do dado
+  (replay-tv.js aceitava 60 ms de folga parado). Abertura em 0 ms exato = coincidência (instante vem do começo do movimento).
+- CONSERTO replay-tv.js: parado = busca exata (tol 0.001; tocando 0.35; reconstruindo 0.06). Backup replay-tv.js.bak-antes-pausa-exata-20261030.
+- Rodada 3 (prova-tela-rodada3.log) **35 ok / 0 falha**. Quadro − dado: pausado 0 / −20 / +17 / −20 / +6 ms (meta 42 = 1 quadro);
+  tocando 2× 47 e 52 ms (meta 75 = 1 quadro do vídeo + 1 da tela a 2×); CONTROLE ajuste +500 → 499,7 ms (régua enxerga).
+- Controle tela antiga (prova-tela-controle-tela-antiga.log): 33/2 — reprova só os 2 pausados depois de tocar (69 e 119 ms).
+- Sem vídeo (prova-tela-sem-video-rodada3.log) 21/0. tv-replay 59/0, tv-video 49/0 (catraca nova: busca exata parado +
+  controle sem a folga de 60 ms; tela antiga = 47/2), arquitetura 40/0.
+- Teste "TV lê o vídeo do notebook" (scratchpad teste-misto2.mjs, Chromium 149): página HTTPS (app na nuvem) → vídeo HTTP do
+  notebook = BLOQUEADO (o navegador força https → ERR_SSL_PROTOCOL_ERROR; pelo IP da rede, ainda "Permission was denied" de rede
+  local). CONTROLE: página aberta pelo próprio notebook (HTTP) → mesmo vídeo toca (readyState 4). Fire TV (Silk) NÃO testado.
+FALTA: abrir a TV do replay para ele + painel "onde o vídeo mora" (nuvem × notebook × os dois).
+PRÓXIMO (painel ainda NÃO montado nem aberto): skill perguntar, slug `p1fast-replay-video-onde-HHMM`, 3 opções (A nuvem depois do
+stint · B TV abre o replay pelo endereço do NOTEBOOK — único jeito que tocou no teste · C os dois: notebook no box + nuvem em 2º plano).
+Antes de escrever consequência: conferir em windows/cockpit/servidor-video-local.ps1 se o servidor escuta só no localhost ou na rede
+(o grep com \| falhou no ugrep — usar grep -E) e se serve a página da TV; taxa = TAXA_BPS em web/teste-aparelhos/gravador-video.js:105
+(ler o valor). Histórico em ~/.claude-decisoes/perguntar-historico.jsonl: 05/07 "o NOTEBOOK continua o cérebro"; 09/07 pediu "tela de
+Aprendizagem no Command Box (vídeo + mapa + acompanhamento)". Revisor independente antes de abrir; abrir a TV do replay pelo abridor:
+http://127.0.0.1:5207/_design-reference/mockup-command-box-vista-piloto.html?tv=1&replay-tv=21-06&video=local (servidor 5207 em 2º plano).
+
+## RETOMADA 1030-1758 (30/10 17h59)
+Passe × conferido agora: servidor 5207 responde 200 (replay-tv.js); reserva p1fast-replay-tv viva em /dev/ttys003 (esta janela);
+git: arquivos da obra modificados (sobre o auto-save b0c3f1d2a 17:38) — confere com o passe. Sigo do item 2 do passe:
+conferir servidor-video-local.ps1 e TAXA_BPS, abrir a TV do replay, painel "onde o vídeo mora".
+
+## Estado 30/10 18h03 — fonte conferida, TV aberta, painel montado
+- servidor-video-local.ps1 (notebook): escuta SÓ `http://localhost:8765/` (l.10, Prefixes l.36) → a TV não alcança pela rede;
+  GET em /api/gravar/<arquivo> cai no ramo da LISTA (l.122-124) → o notebook NÃO entrega o .webm para tocar; arquivos estáticos
+  saem de $root = raiz do repositório (l.9, l.166), não da pasta de vídeo (l.21). A bancada servidor-replay.mjs TEM o GET com
+  Range que o notebook real NÃO tem ("imita" na seção Bancada estava errado) — a prova de tela vale para a tela, não para o notebook.
+- TAXA_BPS = 2.500.000 (gravador-video.js:16) → até ~1,1 GB/h (estimativa pela taxa; o vídeo sintético deu 35,1 MB em 8 min).
+- ARQUITETURA_DEFINITIVA.md: notebook fica NO CARRO e "NÃO processa pro Command Box"; Command Box = tela do app na nuvem →
+  opção "TV lê do notebook" CONTRARIA a arquitetura (dito no painel).
+- TV do replay aberta para ele pelo abridor (foco devolvido em 225 ms): http://127.0.0.1:5207/_design-reference/mockup-command-box-vista-piloto.html?tv=1&replay-tv=21-06&video=local
+- Painel .claude-perguntas/pendentes/p1fast-replay-video-onde-1802.html (A nuvem — recomendada · B notebook · C os dois);
+  renderizado sem janela: 1 pergunta, 3 alternativas, 0 erro. Revisor independente lançado; abre depois do laudo.
+- 30/10 18h10 revisor independente: "corrigir antes de abrir" (7 pontos — teste era imitação no iMac, "internet do box" sem fonte: quem
+  envia é a internet móvel do carro, "já serve"/"único" fortes demais, frase de 05/07 era sobre a central Android, faltava a opção
+  de gravar a transmissão ao vivo na nuvem). Tudo corrigido; versão 1 guardada no scratchpad. Painel final: A nuvem em pedaços de
+  10 min durante o stint (recomendada) · B gravar a transmissão ao vivo na nuvem · C notebook no box. Aberto 18:10:17 (abridor.log),
+  escuta ligada.
+
+## DECISÃO DELE 30/10 21h59 — painel p1fast-replay-video-onde-1802 = B (trocou a recomendação A)
+"Gravar na nuvem a própria transmissão ao vivo (o vídeo que já vai para a nuvem durante o stint)." Sem orientação escrita.
+Território: só esta janela recebeu a resposta; a janela p1fast-gps (ttys001) é dona do gravador do notebook
+(gravador-video.js, servidor-video-local.ps1, teste-aparelhos/index.html) — a B NÃO precisa tocar nesses arquivos.
+Próximo: conferir na documentação do Daily (gravação na nuvem: plano, preço, como baixar, carimbo de hora) e em api/video/room.js.

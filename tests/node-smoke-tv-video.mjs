@@ -123,10 +123,16 @@ const ps1 = ler('windows/cockpit/servidor-video-local.ps1');
 t('notebook: data da sala em Brasília (UTC-3)', /\[DateTime\]::UtcNow\.AddHours\(-3\)\.ToString\('yyyy-MM-dd'\)/.test(ps1));
 t('controle: nada de relógio local na data da sala', !/\(Get-Date\)\.ToString\('yyyy-MM-dd'\)/.test(ps1));
 t('notebook: servidor segura o Windows acordado', /SetThreadExecutionState\(\[uint32\]2147483651\)/.test(ps1));
-t('notebook: versão 3 do servidor (troca o antigo sozinho)', /\$VERSAO = 3\b/.test(ps1));
+t('notebook: versão 4 do servidor (troca o antigo sozinho; 4 = grava no disco, 28/10)', /\$VERSAO = 4\b/.test(ps1));
 const tv = ler('_design-reference/mockup-command-box-vista-piloto.html');
-t('TV: liga o vídeo pela casa única, só no modo TV', /if \(window\.__modoTv\) \{\s*import\('\/web\/command-box\/video-tv\.js'\)/.test(tv));
+t('TV: liga o vídeo pela casa única, só no modo TV', /if \(window\.__modoTv && !window\.__modoReplayTv\) \{[^\n]*\n\s*import\('\/web\/command-box\/video-tv\.js'\)/.test(tv));
+t('TV: replay (?replay-tv=) não liga o vídeo ao vivo nem a posição ao vivo', /window\.__modoReplayTv = q\.has\('replay-tv'\)/.test(tv) && /if\(window\.__modoReplayTv\) return;[^\n]*\n\s*import\('\/web\/cockpit\/cloud-bridge\.js'\)/.test(tv));
 t('TV: bloco com fonte própria (.tvv) não é coberto', /!el\.querySelector\(':scope > \.tvv'\)/.test(tv));
+// replay (obra 30/10): com o vídeo PARADO a tela aceitava 60 ms de folga e o quadro ficava 1–3 quadros à frente do dado
+// (prova de tela provar-replay.mjs: 69 e 119 ms; com a busca exata 6 e −20 ms, meta 1 quadro = 42 ms).
+const rt = ler('web/command-box/replay-tv.js');
+t('replay: vídeo parado busca o segundo EXATO do dado', /tol = !e\.tocando \? 0\.001 : !e\.reconstruindo \? 0\.35 : 0\.06;/.test(rt));
+t('controle: a folga de 60 ms do vídeo parado não voltou', !/tol = e\.tocando && !e\.reconstruindo \? 0\.35 : 0\.06/.test(rt));
 const vt = ler('web/command-box/video-tv.js');
 t('TV: entra sem câmera e sem microfone', /videoSource: false, audioSource: false/.test(vt));
 t('TV: pede a sala como espectador', /JSON\.stringify\(\{ papel: 'tv' \}\)/.test(vt));

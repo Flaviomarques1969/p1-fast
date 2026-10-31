@@ -126,6 +126,13 @@ export function criarReplay(o) {
     t = alvo;
   }
 
+  // pedido de quem assiste (linha do tempo, volta anterior/próxima): ir para FORA do trecho em loop desliga o loop —
+  // senão o carro seria puxado de volta para o trecho no quadro seguinte. ±5 s e a virada do loop não passam por aqui.
+  function irParaPedido(alvo) {
+    if (loop && t != null && (clamp(alvo) < loop.a || clamp(alvo) >= loop.b)) { loop = null; reserva = null; }
+    irPara(alvo);
+  }
+
   function videoEm(x) {
     let f = null;
     for (const v of videos) { if (v.inicioT <= x + ajusteMs) f = v; else break; }
@@ -190,19 +197,19 @@ export function criarReplay(o) {
     tocar() { if (fim) irPara(loop ? loop.a : tInicio); tocando = true; },
     pausar() { tocando = false; },
     alternar() { if (tocando) api.pausar(); else api.tocar(); return tocando; },
-    pular(deltaMs) { irPara(t + deltaMs); },
-    irPara,
+    pular(deltaMs) { irPara(loop && t + deltaMs >= loop.b ? loop.a : t + deltaMs); },   // com loop: passou do fim = começo do trecho
+    irPara: irParaPedido,
 
-    irParaVolta(n) { const v = indice.voltas.find(x => x.n === n); if (v) irPara(v.inicioT); return !!v; },
+    irParaVolta(n) { const v = indice.voltas.find(x => x.n === n); if (v) irParaPedido(v.inicioT); return !!v; },
     proximaVolta() {
       const v = indice.voltas.find(x => x.inicioT > t + 1);
-      if (v) irPara(v.inicioT); return !!v;
+      if (v) irParaPedido(v.inicioT); return !!v;
     },
     voltaAnterior() {
       const v = voltaEm(t);
-      if (v && t - v.inicioT > VOLTA_DO_INICIO_MS) { irPara(v.inicioT); return true; }
+      if (v && t - v.inicioT > VOLTA_DO_INICIO_MS) { irParaPedido(v.inicioT); return true; }
       const antes = indice.voltas.filter(x => x.inicioT < (v ? v.inicioT : t) - 1);
-      if (antes.length) { irPara(antes[antes.length - 1].inicioT); return true; }
+      if (antes.length) { irParaPedido(antes[antes.length - 1].inicioT); return true; }
       return false;
     },
 
