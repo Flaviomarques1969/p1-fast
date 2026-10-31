@@ -10,7 +10,7 @@
 // fonte: web/command-box/cerebro/traseira-giro.js sha256=e7e136b36b6c5aacd29f57301cad403b25806ffd2b901c9589e19007b1f73f22
 // fonte: web/command-box/cerebro/trechos-volta.js sha256=e671dda911d0851b4a47c3308c49ddd4c6a42a934222876a549b4d59d29666a6
 // fonte: web/command-box/cerebro/troca-marcha-g.js sha256=4cc30d1b5609f716ae2263a0d6e11def672d6617c26cd3ac71df6fc31fc3fb29
-// fonte: web/command-box/cerebro/volta-sozinha.js sha256=2691e369ae0a8f5c2536340bd5f6f2c4004774773624c975d153edbdc1cfc405
+// fonte: web/command-box/cerebro/volta-sozinha.js sha256=7166cf2b0e2e065456a2bfa6f855e7872af2a28b1128c72e79690a10d1ba127c
 // fonte: web/command-box/pista-cb-polyline.js sha256=59bb72b8a2d8cb4ff865235a84ec8e4fcff3b8e5f70c185f372c1d02a2136300
 // fonte: web/command-box/tipos-curva-brasilia.js sha256=14dce2d929939b795b86f40b27594cf05b4ab1c45bc516a39d4a449a69e3ac2d
 // fonte: web/command-box/trechos-brasilia.js sha256=dd79eea154bbdaab29bf084ebc5c4324fad69afdd6406a611902d3cbded1b8c1
@@ -1508,7 +1508,12 @@ function linhasDeVoltas({ gravacao, pacote, sessao, existentes }) {
     const tp = json(e.tempos_por_parcial);
     (tp && tp.fonte === "volta-sozinha" && tp.gravacao === gravacao ? minhas : outras).push(e);
   }
-  let numero = outras.reduce((m, e) => Math.max(m, Number(e.numero) || 0), 0);
+  const numeroDaMinha = /* @__PURE__ */ new Map();
+  for (const e of minhas) {
+    const tp = json(e.tempos_por_parcial);
+    if (tp && tp.n != null && Number(e.numero) > 0) numeroDaMinha.set(String(tp.n), Number(e.numero));
+  }
+  let numero = [...outras, ...minhas].reduce((m, e) => Math.max(m, Number(e.numero) || 0), 0);
   const inserir = [];
   let jaGravadas = 0;
   for (const v of pacote && pacote.voltas || []) {
@@ -1521,7 +1526,7 @@ function linhasDeVoltas({ gravacao, pacote, sessao, existentes }) {
     inserir.push({
       time_id: sessao.time_id,
       sessao_id: sessao.id,
-      numero: ++numero,
+      numero: numeroDaMinha.has(String(v.n)) ? numeroDaMinha.get(String(v.n)) : ++numero,
       tempo_ms: Math.round(v.tempoS * 1e3),
       valida: !motivo,
       motivo_invalidacao: motivo,

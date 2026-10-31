@@ -124,6 +124,15 @@ const l1b = linhasDeVoltas({ gravacao: res[1].gravacao, pacote: res[1].pacote, s
 t('reprocessar: apaga as 4 dela e regrava 1..4 (não duplica)', l1b.apagar.length === 4 && l1b.inserir.map(l => l.numero).join() === '1,2,3,4');
 const l3 = linhasDeVoltas({ gravacao: res[2].gravacao, pacote: res[2].pacote, sessao, existentes: ex1 });
 t('a gravação da tarde continua a numeração (5) e não apaga as da manhã', l3.apagar.length === 0 && l3.inserir.length === 1 && l3.inserir[0].numero === 5);
+// reprocessar a MANHÃ depois que a tarde já entrou: cada volta guarda o número que tinha (achado da prova local 31/10:
+// antes virava 6..9 e a volta 1 sumia da sessão)
+const ex3 = [...ex1, ...l3.inserir.map((l, i) => ({ id: 't' + i, numero: l.numero, inicio_at: l.inicio_at, tempos_por_parcial: l.tempos_por_parcial }))];
+const l1c = linhasDeVoltas({ gravacao: res[1].gravacao, pacote: res[1].pacote, sessao, existentes: ex3 });
+t('reprocessar a manhã depois da tarde: voltas seguem 1..4 (não viram 6..9)', l1c.inserir.map(l => l.numero).join() === '1,2,3,4' && l1c.apagar.length === 4);
+// volta NOVA numa gravação reprocessada continua depois do maior número da sessão (não repete número de ninguém)
+const ex3menos1 = ex3.filter(e => e.id !== 'v3');
+const l1d = linhasDeVoltas({ gravacao: res[1].gravacao, pacote: res[1].pacote, sessao, existentes: ex3menos1 });
+t('volta que não estava gravada entra com número novo (6), as outras mantêm 1..3', l1d.inserir.map(l => l.numero).join() === '1,2,3,6');
 // CONTROLE: volta que o painel ao vivo já gravou (mesmo início, 1 s de diferença) não se duplica
 const aoVivo = [{ id: 'ao-vivo', numero: 7, inicio_at: iso(porRotulo['tarde-1'].inicioT + 1000), tempos_por_parcial: null }];
 const l3b = linhasDeVoltas({ gravacao: res[2].gravacao, pacote: res[2].pacote, sessao, existentes: aoVivo });

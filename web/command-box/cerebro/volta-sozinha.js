@@ -260,7 +260,8 @@ export function resumoDoDia(pacotes) {
 /**
  * Linhas da tabela voltas para a sessão do app. Idempotente: as voltas que ESTA gravação gravou antes saem
  * (ids em `apagar`) e entram de novo; volta que o painel ao vivo já gravou (mesmo início ± MESMA_VOLTA_MS)
- * não se duplica. Número = continua depois do maior número das outras voltas da sessão.
+ * não se duplica. Número: a volta que esta gravação já tinha gravado mantém o dela; volta nova continua depois do
+ * maior número da sessão.
  * @param {object} o
  * @param {string} o.gravacao
  * @param {object} o.pacote     processarGravacao().pacote
@@ -273,7 +274,11 @@ export function linhasDeVoltas({ gravacao, pacote, sessao, existentes }) {
     const tp = json(e.tempos_por_parcial);
     (tp && tp.fonte === 'volta-sozinha' && tp.gravacao === gravacao ? minhas : outras).push(e);
   }
-  let numero = outras.reduce((m, e) => Math.max(m, Number(e.numero) || 0), 0);
+  // volta que ESTA gravação já tinha gravado guarda o número dela (reprocessar não renumera); volta nova continua
+  // depois do maior número da sessão inteira.
+  const numeroDaMinha = new Map();
+  for (const e of minhas) { const tp = json(e.tempos_por_parcial); if (tp && tp.n != null && Number(e.numero) > 0) numeroDaMinha.set(String(tp.n), Number(e.numero)); }
+  let numero = [...outras, ...minhas].reduce((m, e) => Math.max(m, Number(e.numero) || 0), 0);
   const inserir = [];
   let jaGravadas = 0;
   for (const v of (pacote && pacote.voltas) || []) {
@@ -281,7 +286,8 @@ export function linhasDeVoltas({ gravacao, pacote, sessao, existentes }) {
     if (ini != null && outras.some(e => e.inicio_at && Math.abs(Date.parse(e.inicio_at) - ini) <= MESMA_VOLTA_MS)) { jaGravadas++; continue; }
     const motivo = motivoInvalida(v);
     inserir.push({
-      time_id: sessao.time_id, sessao_id: sessao.id, numero: ++numero,
+      time_id: sessao.time_id, sessao_id: sessao.id,
+      numero: numeroDaMinha.has(String(v.n)) ? numeroDaMinha.get(String(v.n)) : ++numero,
       tempo_ms: Math.round(v.tempoS * 1000),
       valida: !motivo, motivo_invalidacao: motivo,
       inicio_at: ini != null ? new Date(ini).toISOString() : null,
