@@ -331,8 +331,14 @@ private struct ReadyRoot: View {
                 }
             }
             .onChange(of: syncCoordinator.ultimaDescidaComDados) { _, _ in
-                // Carro que desceu da nuvem aparece na lista sem reabrir o app.
-                Task { try? await carroRepo.reload() }
+                // O que desceu da nuvem (carro, eventos, pilotos, combustíveis)
+                // aparece na lista sem reabrir o app.
+                Task {
+                    try? await carroRepo.reload()
+                    try? await eventoRepo.reload()
+                    try? await pilotoRepo.reload()
+                    try? await combustivelRepo.reload()
+                }
             }
             .onChange(of: scenePhase) { _, newPhase in
                 // App voltou ao primeiro plano → tenta reabilitar/enviar o que

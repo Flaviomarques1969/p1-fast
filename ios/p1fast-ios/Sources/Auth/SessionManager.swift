@@ -121,6 +121,8 @@ final class SessionManager: ObservableObject {
         lastError = nil
         currentTeamId = nil
         UserDefaults.standard.removeObject(forKey: TeamContext.storageKey)
+        // Outra conta no mesmo celular não herda o nome do "registrado por".
+        CurrentPersonStore.sairStatic()
     }
 
     /// Token atual pra Sprint B usar no Authorization header. nil
