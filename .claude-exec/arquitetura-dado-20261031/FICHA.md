@@ -81,3 +81,123 @@ Falta: relatório + anexo, revisor, abrir. Nada no ar, nada a migrar.
   SessionRecorder.cs:272). Consequência extra: a mesma tabela guarda motor com 2 nomes ("motor" e "t4000").
 - table-stats refeito 17:35 → medicoes/table-stats-1735.txt: sessao_dumps 44 MB/1.492; telemetry_samples 3.478 MB/
   5.053.212; sessoes 2.209.287 leituras completas (seq scans); voltas 139.
+
+## REVISOR INDEPENDENTE 31/10 (Agent general-purpose, só leitura) — ~110 itens: 91 ok, 4 erro, 8 impreciso, 7 obs.
+Conferido por mim na fonte e corrigido nas duas páginas (cópias antes: scratchpad analise-v1/anexo-v1/anexo-v2):
+- E3 (o maior): n_amostras = n_gps nas 48 fichas .jsonl (45 gravações distintas, 26/06–31/10) → NENHUMA gravação ao
+  vivo na nuvem teve motor. A anotação acima "histórico n_motor=0 NÃO prova ausência" estava ERRADA (n_gps prova).
+- E1/E2: segment_executions (17 linhas) e t4000_live_events (2.582) NÃO estão vazias — fechadas à chave pública
+  (table-stats-1735.txt). E4: subida inteira 24–61 s (última parte), não "menos de 1 min".
+- Nomes do motor (code/ler-nuvem-5.mjs → medicoes/nuvem-nomes-motor.json): resgate 21/06 "tipo":"t4000" em 34/50
+  partes, chaves minúsculas; BRASILIA "Tipo":"motor" 7 partes; controles 0.
+- Tarde 130,8 km/h: 1º ponto TMono 309.128 ms, numSV 5 → indício de programa religado andando (causa não provada).
+- <100 pontos: só fora da varredura automática (MainWindow.Live.cs:388/:442); fim de sessão sobe sem mínimo (:335).
+
+## ENTREGUE 31/10 — página + anexo abertos no Chrome (abrir-sem-foco, foco preservado). Só análise: nada no ar, nada a migrar. OBRA ENCERRADA.
+
+## CORREÇÃO DO FLÁVIO 31/10 (depois da entrega): "só estamos colhendo os dados do gps. não estamos ligados ainda na injeção".
+Motor ausente = ESPERADO nesta fase, não falha. Página: motor saiu dos 3 números (entrou 0,74 s da hora) e virou linha "Motor (injeção)" = contador a acertar antes de ligar; caminho reordenado (nuvem 1º). Anexo: falta 1 → "latente", faltas renumeradas 1–6. Cópias antes: scratchpad analise-v2 / anexo-v3.
+
+## PONTO DE PARADA 1031-1803
+Passe ~/.claude/retomadas/20261031-1803-p1fast.md. Obra ENCERRADA; nada pendente.
+
+## RETOMADA 1031-1803 (conversa nova)
+Passe × conferido: as 2 páginas existem (18:02), FICHA diz ENTREGUE + correção da injeção; território livre. Bate.
+
+## PEDIDO NOVO 31/10 ~18h07 — "resume pra mim, interface mais amigável"
+Ele achou o relatório técnico demais. Quer o básico, em interface amigável: arquitetura/o que subiu, latência/tempos,
+vídeo gravado ou não, GPS gravado, freada/aceleração/rolar, a "linhazinha do carro dando picos" e como deixar redonda,
+estabilidade/qualidade/performance, celular, painel do Bruno, nuvem, TV Box + o que ele não pensou.
+Medições novas (só leitura, 31/10 18h11–18h14, hora dos arquivos):
+- Picos: voltas-bubi-20261031/code/medir_picos.py → voltas-bubi-20261031/numeros-picos.json. Velocidade ponto a ponto
+  pela hora do notebook erra >20 km/h em 23.842 de 36.650 pares (65%); pela hora do GPS (iTOW do RawHex) em 5.
+  Traçado lateral p99 2–3 cm, máx 17 cm (GPS liso). Tremor da hora do notebook p99 230–303 ms, máx 0,78–1,42 s
+  (numeros-picos-relogio.txt). NÃO achei a conversa em que ele falou dos picos (busca nas transcrições de 28–31/10).
+- Fases: code/fases_volta.py → numeros-fases.json (corte ±0,10 G, ESTIMATIVA): freando ~15% da volta; "rolando"
+  43% mas numeros-rolando.txt mostra 75–77% desse tempo com velocidade SUBINDO a ~135 km/h → GPS só não separa
+  acelerar de rolar; precisa do pedal (injeção).
+- Vídeo: gravador 47558b64a NÃO é ancestral de f73e1d3bc (notebook); 090ac2586/974d10246/aa16dbb40 (G, freada, fonte
+  única) SIM; controle 2a58c1847 NÃO. Sem relatório do notebook em 31/10 (último 30/10 12:05).
+- Celular: p1fast-reassinar-celular/log.txt — reinstalado sozinho 31/10 17:39 (2 falhas de compilação antes), vale até 06/11 01:08.
+- TV no ar (GET 18h14): data-tv-mapa-dados/quadro/faixa = 0 no ar × presentes na worktree; tv-racebox presente nos dois
+  (controle) → no ar segue a de 27/10.
+Entrega: resumo-simples-20261031.html (esta pasta), revisor antes de abrir.
+## ESTADO 31/10 18h16 — rascunho escrito, FALTA enxugar
+- resumo-simples-20261031.html existe (rascunho v1, 10 cartões + "não perguntou" + caminho), mas o gancho do relatório
+  mediu 14.388 caracteres (teto 9.000; a análise aprovada tem ~6.900 bytes) e os ícones SVG contam como diagrama.
+FALTA:
+1. Enxugar para < 9.000 bytes: tirar os SVG; juntar "GPS gravado" + "Subida" num cartão; 1 frase por cartão + "o que fazer"
+   curto; "não perguntou" em 2 linhas; rodapé curto. Manter fundo escuro, chips por cor, vermelho nenhum (ruim = âmbar).
+2. Revisor independente (Agent general-purpose, não fork) confere cada número contra: numeros-picos.json,
+   numeros-picos-relogio.txt, numeros-fases.json, numeros-rolando.txt (pasta voltas-bubi-20261031), medicoes/ desta
+   pasta, p1fast-reassinar-celular/log.txt, auditoria-profunda-anexo-20261030.md; corrigir o que ele achar.
+3. Abrir com ~/.claude/abrir-sem-foco.sh; link file:// com espaço literal "P1 Fast" no chat; dizer a ele que NÃO achei a
+   conversa em que ele falou dos picos (medi a linha de velocidade/diferença no dado). Nada a migrar (página local).
+
+## PONTO DE PARADA 1031-1816
+Passe ~/.claude/retomadas/20261031-1816-p1fast.md. Seguir do FALTA de 18h16 (enxugar → revisor → abrir).
+
+## RETOMADA 1031-1816 (conversa nova, 31/10)
+Passe ~/.claude/retomadas/20261031-1816-p1fast.md × conferido agora:
+- rascunho resumo-simples-20261031.html existe (14.555 bytes, 18:16) com SVG — bate; cópia em scratchpad resumo-simples-v1.html.
+- numeros-picos/-relogio/-fases/-rolando existem (18:11–18:12) — bate.
+- território: reservas P1 Fast de outras janelas (p1fast-gps, p1fast-replay-tv, p1fast-sem-pin) NÃO cobrem esta pasta — livre;
+  p1fast-reassinar-celular é da p1fast-sem-pin: só leio o log.
+- NOVO na fonte: "rolando com velocidade subindo" = 77/77/75% nas manhãs 1–3, mas 51% na manhã 4 → "3 de cada 4" vira
+  "de metade a 3 de cada 4". Picos: 23.842/36.650 = 65% (não "2 em 3" seco). Freando 14,8–17,6%.
+- 31/10 (retomada): resumo enxuto reescrito — 7.381 caracteres, 4 seções, 2 itens de lista, 0 SVG, 0 tabela (medido com
+  python len()); 9 cartões (GPS+subida juntos). Revisor independente (Agent general-purpose) LANÇADO; aguardar, corrigir, abrir.
+- 31/10 CORREÇÃO DO FLÁVIO (2ª sobre motor): "nós estamos pegando do GPS a velocidade, a frenagem e a aceleração, a nova
+  central vai ser uma FuelTech". Motor tirado das 3 páginas (resumo: cartão da freada sem "pedal da injeção"; análise: linha
+  Motor + passo do contador saíram; anexo: linha "pontos de motor" e cartão latente viraram nota "fora deste estudo").
+  Cópias antes: scratchpad resumo-simples-v2 / analise-antes-fueltech / anexo-antes-fueltech. Memória + registro gravados.
+  Revisor avisado do texto novo do cartão. Falta: resultado do revisor → corrigir → abrir.
+- 31/10 REVISOR do resumo (41 afirmações: 30 ok, 1 erro, 9 impreciso, 1 sem fonte). Conferido na fonte e corrigido:
+  ERRO TV "pronta, aguardando você" → PACOTE-tv-box-coluna-mapa.md linha 3 = SEGURADO por ele ("a tela ainda está bem
+  fraca"); pacote não cobre a versão atual → "em desenvolvimento". Sala 27/10 = robôs de teste lotaram (memória robo_ocupa_vaga).
+  Demais: 12 perdidos PARA 38.318; 0 vídeos "esperados" (disco não lido); 65% dos pontos acima de 30 km/h; "causa provável";
+  "aparelho do GPS"; "três quartos do tempo"; nuvem "não calcula volta" (03/07 veio do app; corrigido também na análise);
+  queda de internet sem o número 30 s. Script do numeros-rolando.txt não está em code/ — revisor refez: 70–74%/50% (subindo
+  estrito), mesma ordem. Endereço da TV = p1box.vercel.app/tv/?tv=1 (p1tv é a Central de Pista). Resumo: 7.753 caracteres.
+
+## ENTREGUE 31/10 — resumo simples aberto (revisor 41 itens, corrigido). Ele: "ok".
+
+## PEDIDO NOVO 31/10 ~18h4x — ANÁLISE POSITIVA: "conhecendo as falhas, vá além: quais ideias incríveis deveríamos implementar"
+FORMATO DECIDIDO: ideias = painel CLICÁVEL `perguntar` (regra global do CLAUDE.md: ideias/sugestões sempre clicáveis),
+1 pergunta tipo "ordenar" com 8 itens (sem recomendada, ordem = minha sugestão, `porque` em cada), contexto curto com
+"o que já é forte". Linguagem de gestor, 2 linhas do que ele/o box vê por item (memória feedback_painel_curto_e_simples).
+SEM motor/FuelTech/injeção (memória feedback_p1fast_motor_fora_ate_fueltech_ligar). Sem prazo/custo inventado.
+Slug sugerido: p1fast-ideias-positivas-HHMM; pasta: "/Users/imac/Projetos/P1 Fast/.claude-perguntas/pendentes/".
+Revisor independente ANTES de abrir (skill perguntar 4b: painel com afirmação sobre o sistema), depois escuta monitorar.sh.
+JÁ CONFERIDO NA FONTE (31/10, esta conversa):
+- Volta ideal 31/10 = 154,942 s × melhor 157,341 s → 2,399 s escondidos (voltas-bubi-20261031/numeros.json: ideal, ganhoIdeal).
+  Maiores perdas da melhor: Placar 0,725 s (a tarde fez melhor) — voltas-bubi FICHA.
+- "Volta ideal" existe só como CAMPO no modelo docs/domain/POST_STINT_REVIEW_TEMPLATE.md:37 (ninguém calcula sozinho;
+  nuvem não calcula volta). Ghost.cs existe no cockpit Windows (referência do delta); replay local de 31/10 já tem fantasma.
+- TrechoDetector.cs (cockpit Windows) detecta curva por barras CADASTRADAS; Brasília barras/marcos aprovados à mão 27/05
+  (memória reference_p1fast_barras/marcos). G ideal por curva = ideia DELE 28/10, protótipo SIMULADO em
+  .claude-exec/estudo-g-ideal-20261028 (memória project_p1fast_g_ideal_por_curva) — creditar a ele.
+- Coach IA de stint: design fechado 09/07, aguarda "vai" (mapa-p1fast) — não duplicar; replay TV com vídeo = território
+  de outra janela (p1fast-replay-tv) — não propor como novo.
+OS 8 ITENS (ordem sugerida):
+ 1 Raio-X automático 1 min depois de parar (nuvem calcula voltas, volta ideal, 3 curvas onde perdeu; celular do box; +
+   "missão da próxima saída" = 1 curva) — evidência 2,4 s escondidos em 31/10; vira a maior falha (nuvem parada) em virada.
+ 2 Regulagem × tempo: o que cada acerto rendeu por curva (regulagens versionadas NO AR desde 09/10 — memória).
+ 3 Pneu caindo no stint: G lateral máx. por curva volta a volta (freada −0,91 G medida de manhã; precisa zerar no box).
+ 4 Consistência por curva: ponto de freada volta a volta em metros (NÃO medido ainda).
+ 5 Duelo de pilotos no mesmo carro (carro único, qualquer piloto; hoje a gravação não diz quem pilotava → depende do plano ligado).
+ 6 G ideal por curva (ideia dele 28/10; ligar com o dado real da manhã de 31/10).
+ 7 Clipe da melhor volta com números por cima (depende do gravador 47558b64a entrar no notebook + hora do GPS).
+ 8 Pista nova sem trabalho manual (desenhar pista e achar curvas pelo GPS em autódromo novo).
+PRÓXIMO PASSO: montar o painel (template ~/.claude/skills/perguntar/template.html, injetar só o objeto JSON; escapar </),
+contar cartões renderizados, revisor general-purpose citando o slug, abrir pelo caminho por extenso com
+~/.claude/abrir-sem-foco.sh, escuta em 2º plano, linha 🪟 JANELA + link file:// no chat. Nada a migrar.
+
+## PONTO DE PARADA 1031-1837
+Passe ~/.claude/retomadas/20261031-1837-p1fast.md. Seguir do PRÓXIMO PASSO da seção ANÁLISE POSITIVA (montar painel → revisor → abrir + escuta).
+
+## RETOMADA 1031-1837 (31/10, janela nova depois do /clear)
+Passe × fonte conferido agora: ideal 154,942 / ganho 2,399 / melhor manha-3 157,341 / Placar 0,725 (tarde-1) = numeros.json;
+POST_STINT_REVIEW_TEMPLATE.md:37 só campo "Volta ideal"; Ghost.cs e TrechoDetector.cs existem em windows/cockpit/P1Fast.Cockpit.Domain;
+estudo-g-ideal-20261028 existe; 47558b64a só em branches claude/* (não main); sessões 31/10 só têm sessao_meta.carro_id (sem piloto);
+zeroOk manhã 100% / tarde 2,2% (memória sessões 31/10). Território: pasta .claude-perguntas livre. Segue: montar painel → revisor → abrir + escuta.

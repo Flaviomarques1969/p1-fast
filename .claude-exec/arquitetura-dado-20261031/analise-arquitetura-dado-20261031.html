@@ -45,40 +45,37 @@
   <div class="kicker">P1 Fast · transmissão, recebimento e armazenamento do dado · 31 de outubro de 2026</div>
   <h1>O essencial, em uma página</h1>
 
-  <p class="frase">O caminho do GPS está <b>sólido</b> — quase nada se perde e cada sessão chega inteira à nuvem menos de um minuto depois de acabar —, mas o dado <b>para ali</b>: veio sem motor, com a hora do notebook em vez da hora do GPS, sem ligação com o plano feito no celular e sem nada na nuvem que transforme a gravação em voltas.</p>
+  <p class="frase">O caminho do GPS está <b>sólido</b> — quase nada se perde e cada sessão chega inteira à nuvem em até cerca de 1 minuto —, mas o dado <b>para ali</b>: cada ponto leva a hora do notebook em vez da hora do GPS, a gravação não se liga ao plano feito no celular e nada na nuvem a transforma em voltas.</p>
 
   <section>
     <h2>Os três números que importam</h2>
     <div class="nums">
-      <div class="n"><div class="v">0 <small>de 38.318</small></div><div class="d">pontos de motor nas 3 gravações de 31/10: o arquivo só tem GPS, e o contador que deveria acusar a falta procura o nome errado — ela passa calada.</div></div>
-      <div class="n"><div class="v ok">0,03%</div><div class="d">do GPS perdido (12 quadros em 38.318): a captura e a subida funcionam; o problema não está aqui.</div></div>
       <div class="n"><div class="v">0 <small>voltas</small></div><div class="d">de 31/10 calculadas pela nuvem: as 5 voltas do dia saíram de uma conta feita no Mac; a última volta gravada na nuvem é de 03/07.</div></div>
+      <div class="n"><div class="v ok">0,03%</div><div class="d">do GPS perdido (12 quadros em 38.318): a captura e a subida funcionam; o problema não está aqui.</div></div>
+      <div class="n"><div class="v">0,74 <small>s</small></div><div class="d">é quanto, no mínimo, a hora gravada ficou atrás da hora do GPS à tarde (0,45 s de manhã): cada ponto leva o relógio do notebook, não o do GPS.</div></div>
     </div>
   </section>
 
   <section>
     <h2>O que está feito e o que falta</h2>
     <ul>
-      <li><span class="k ok">Captura e subida do GPS</span><span class="t">25 pontos por segundo sem buraco na sequência, conferência de integridade 100% ok, e cada sessão subiu inteira, sem duplicata, 20 a 47 segundos depois de acabar.</span></li>
-      <li><span class="k">Motor</span><span class="t">Nenhum ponto de motor em 31/10, o motivo ficou só no notebook, e a ficha que sobe para a nuvem marca motor 0 em toda gravação ao vivo, tenha motor ou não.</span></li>
-      <li><span class="k">Hora de cada ponto</span><span class="t">O arquivo guarda a hora em que o notebook gravou, não a do GPS: os pontos chegam em rajadas (6% colados a até 5 ms do anterior), o relógio do notebook estava de 0,45 a 0,74 s atrás, e o ao vivo usa outra hora para o mesmo ponto.</span></li>
-      <li><span class="k">Nuvem sem processamento</span><span class="t">A gravação chega e fica parada: nenhuma volta nasce na nuvem desde 03/07, e a peça que faria a conta está como “pendente” no contrato de dados.</span></li>
+      <li><span class="k ok">Captura e subida do GPS</span><span class="t">25 pontos por segundo sem buraco na sequência, conferência de integridade 100% ok, e cada sessão subiu inteira, sem duplicata, entre 24 e 61 segundos depois de acabar.</span></li>
+      <li><span class="k">Hora de cada ponto</span><span class="t">O arquivo guarda a hora em que o notebook gravou, não a do GPS: os pontos chegam em rajadas (6% colados a até 5 ms do anterior), o relógio do notebook estava pelo menos 0,45 a 0,74 s atrás, e o ao vivo usa outra hora para o mesmo ponto.</span></li>
+      <li><span class="k">Nuvem sem processamento</span><span class="t">A gravação chega e fica parada: a nuvem não calcula volta (a última registrada lá, de 03/07, veio do app), e a peça que faria a conta está como “pendente” no contrato de dados.</span></li>
       <li><span class="k">Plano × gravação</span><span class="t">O plano feito no celular (Rodar livre, 5 voltas, pneu, 50 L) e as 3 gravações do notebook não têm um campo em comum, e a sessão do celular seguia “ativa” desde as 10h56.</span></li>
-      <li><span class="k">Começo, fim e mistura</span><span class="t">Só grava acima de 15 km/h (a sessão da tarde começou a 130,8 km/h, sem a saída do box), o motivo do fim não sobe, e testes, cópias e pista dividem a mesma tabela, que qualquer um com a chave pública lê.</span></li>
+      <li><span class="k">Começo, fim e mistura</span><span class="t">A sessão da tarde já começou a 130,8 km/h, sem a saída do box (indício de programa religado com o carro andando), o motivo do fim não sobe, e testes, cópias e pista dividem a mesma tabela, que qualquer um com a chave pública lê.</span></li>
     </ul>
   </section>
 
   <section>
     <h2>O que dá para melhorar, nesta ordem</h2>
     <div class="passos">
-      <p><b>Fazer o motor chegar e a falta dele aparecer.</b> Descobrir no notebook por que a T4000 não entrou em 31/10 e corrigir o contador, para que gravação sem motor vire alerta e não um zero calado.</p>
-      <p><b>Uma hora só por ponto e um elo com o plano.</b> Gravar no arquivo a mesma hora do GPS que o ao vivo já usa, e fazer cada gravação levar o identificador da sessão criada no celular.</p>
-      <p><b>Pôr a nuvem para trabalhar.</b> Quando a gravação chega, calcular voltas e trechos e marcar o que é pista, teste ou cópia — e fechar a leitura pública da tabela.</p>
-    </div>
+      <p><b>Pôr a nuvem para trabalhar com o GPS que já chega.</b> Quando a gravação sobe, calcular voltas e trechos e marcar o que é pista, teste ou cópia — e fechar a leitura pública da tabela.</p>
+      <p><b>Uma hora só por ponto e um elo com o plano.</b> Usar em cada ponto, no arquivo e no ao vivo, a hora que o próprio GPS manda (hoje escondida no quadro bruto), e fazer cada gravação levar o identificador da sessão criada no celular.</p>    </div>
   </section>
 
   <div class="pe">
-    Medido em 31/10/2026, só leitura: as 3 gravações do notebook do dia (cópia local e nuvem), as tabelas da nuvem lidas com a chave pública (~17h30), o tamanho das tabelas pela ferramenta do Supabase (17h35) e o código que o notebook rodava (commit f73e1d3bc). Nada foi alterado no ar. O detalhamento, com a prova de cada número, continua em <a href="anexo-arquitetura-dado-20261031.html"><b>anexo-arquitetura-dado-20261031.html</b></a> — esta página é o resumo dele.
+    Medido em 31/10/2026, só leitura: as 3 gravações do notebook do dia (cópia local e nuvem), as tabelas da nuvem lidas com a chave pública (~17h30), o tamanho das tabelas pela ferramenta do Supabase (17h35) e o código que o notebook rodava (commit f73e1d3bc, pelo último relatório do notebook, de 30/10). Nada foi alterado no ar. O detalhamento, com a prova de cada número, continua em <a href="anexo-arquitetura-dado-20261031.html"><b>anexo-arquitetura-dado-20261031.html</b></a> — esta página é o resumo dele.
   </div>
 
 </div>

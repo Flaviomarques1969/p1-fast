@@ -467,3 +467,13 @@ Correção: só os textos escritos saem (mensagem, status, borda e palavra do cr
 ## 2026-10-31 · CONDUTA · análise das voltas: "manhã começou parada no box" e "parou a ~400 m da linha" sem conferir no dado · #p1fast #voltas #inferencia
 - **Erro:** a análise das voltas do Bubi (31/10) dizia que a gravação da manhã começou com o carro parado no box (o 1º ponto é a 15,3 km/h nas duas) e que à tarde o carro parou "a ~400 m da linha" (402 m é linha reta; pela pista foi na entrada da Curva da Bruxa, 2.881 m depois da linha). O revisor independente pegou antes de abrir.
 - **Correção:** página, FICHA e memória corrigidas e conferidas no dado (`dados-voltas.json` sessoes[*].serie: 1º km/h e o metro da parada pelo traçado da melhor). Teste: Chrome sem janela, console limpo. Lição: lugar de parada se mede PELA PISTA (metro do traçado), nunca em linha reta, e "parado" só com o km/h do ponto lido.
+
+## 2026-10-31 · CONDUTA · análise de arquitetura do dado (arquitetura-dado-20261031) · tratei motor ausente como falha
+O que era: o relatório deu "0 de 45 gravações com motor" como o problema nº 1, sem conferir se a injeção já estava ligada; o Flávio corrigiu: "só estamos colhendo os dados do gps. não estamos ligados ainda na injeção".
+Correção: motor virou "esperado nesta fase" + defeito latente do contador (acertar antes de ligar); página e anexo refeitos e reabertos. Prova: grep na página sem "0 de 45"; anexo com faltas 1–6 + "latente".
+Lição: antes de chamar ausência de dado de falha, conferir a FASE do projeto (o que já devia estar ligado) — STATUS.md / ficha da etapa, ou perguntar.
+
+## 2026-10-31 · CONDUTA · relatórios da arquitetura do dado (analise/anexo/resumo-simples-20261031) · voltei ao MOTOR já explicado
+Sintoma: Flávio — "sobre o motor, eu já te expliquei, você voltou com esse assunto"; as páginas citavam contador do T4000 e "pedal da injeção".
+Causa: não li a ficha project_p1fast_ft450_fueltech_ftcan (central = FuelTech FT450 desde 10/2026) e mantive o motor como item/caminho.
+Correção: motor tirado das 3 páginas (cópias no scratchpad *-antes-fueltech.html); memória feedback_p1fast_motor_fora_ate_fueltech_ligar.md + linha no mapa. Prova: grep motor/t4000/injeç/pedal = 0 em analise e resumo; no anexo só a nota "fora deste estudo" e o nome de tabela t4000_live_events.

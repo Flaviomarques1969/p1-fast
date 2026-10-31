@@ -1,0 +1,41 @@
+{
+ "sessao-2026-10-31T14-19-34-408.json": {
+  "pares_acima_30kmh": 20527,
+  "picos_hora_notebook_>20kmh": 14123,
+  "pct_notebook": 68.8,
+  "picos_hora_gps_>20kmh": 0,
+  "pct_gps": 0.0,
+  "erro_mediano_notebook_kmh": 32.69,
+  "erro_mediano_gps_kmh": 0.55,
+  "picos_por_minuto_notebook": 1007.6,
+  "desvio_lateral_tracado_m_p50": 0.005,
+  "desvio_lateral_tracado_m_p99": 0.019,
+  "desvio_lateral_max_m": 0.044
+ },
+ "sessao-2026-10-31T16-35-20-358.json": {
+  "pares_acima_30kmh": 10481,
+  "picos_hora_notebook_>20kmh": 6722,
+  "pct_notebook": 64.14,
+  "picos_hora_gps_>20kmh": 5,
+  "pct_gps": 0.048,
+  "erro_mediano_notebook_kmh": 29.52,
+  "erro_mediano_gps_kmh": 0.77,
+  "picos_por_minuto_notebook": 920.1,
+  "desvio_lateral_tracado_m_p50": 0.005,
+  "desvio_lateral_tracado_m_p99": 0.03,
+  "desvio_lateral_max_m": 0.171
+ },
+ "sessao-2026-10-31T14-11-22-032.json": {
+  "pares_acima_30kmh": 5642,
+  "picos_hora_notebook_>20kmh": 2997,
+  "pct_notebook": 53.12,
+  "picos_hora_gps_>20kmh": 0,
+  "pct_gps": 0.0,
+  "erro_mediano_notebook_kmh": 22.2,
+  "erro_mediano_gps_kmh": 0.46,
+  "picos_por_minuto_notebook": 709.1,
+  "desvio_lateral_tracado_m_p50": 0.005,
+  "desvio_lateral_tracado_m_p99": 0.016,
+  "desvio_lateral_max_m": 0.033
+ }
+}
