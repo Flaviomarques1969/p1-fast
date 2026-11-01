@@ -50,3 +50,8 @@ Conferências novas na fonte (só leitura):
 - sessao_dumps 31/10 (nuvem, ~12h2x): 14-11-22 = 14 partes 0,90 MB; 14-19-34 = 44 partes 3,11 MB; 16-35-20 = 23 partes 1,60 MB
   (pg_column_size, já compactado pelo banco). => o "11,77 MB/44 partes/14 min" da leitura do iPhone é UMA gravação (manhã 2), não 3;
   o ganho do gzip é na subida/descida pela internet, não no disco da nuvem.
+
+## ESTADO 12h17 — página e anexo ESCRITOS; revisor independente rodando
+- analise-desempenho-20261101.html (1 folha: 99% · 121/48 · 0 medições nos aparelhos; 6 linhas; caminho em 3)
+- anexo-desempenho-20261101.html (A nuvem · B celular · C notebook · D TV publicada × em obra · E vídeo · F código · G funciona · H não medido)
+Falta: corrigir o que o revisor achar → abrir com abrir-sem-foco.sh → fecho (nada a migrar).
