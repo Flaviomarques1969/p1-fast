@@ -104,9 +104,18 @@ public struct PullRow: Codable, Equatable {
                 fields[name] = AnyCodable(v)
             } else if let v = try? c.decode(Bool.self, forKey: key) {
                 fields[name] = AnyCodable(v)
+            } else if let v = try? c.decode(ValorJSON.self, forKey: key) {
+                // Objeto/lista JSON (coluna jsonb da nuvem) vira TEXTO marcado.
+                // Só é gravado nas colunas de `PullTabelas.jsonQueChegaComoObjeto`
+                // (31/10/2026: voltas.tempos_por_parcial da volta sozinha); nas
+                // demais segue ignorado, como sempre foi.
+                switch v {
+                case .objeto, .lista:
+                    if let t = v.textoJSON { fields[name] = AnyCodable(JSONAninhado(texto: t)) }
+                default: break
+                }
             }
-            // Demais tipos (objetos JSON aninhados) ignorados — repositório
-            // re-decodifica a row inteira pelo seu próprio modelo se precisar.
+            // null não entra (a coluna local fica como está).
         }
 
         guard let id = idStr else {
@@ -232,6 +241,31 @@ public enum PullTabelas {
     public static let soAcrescenta: Set<String> = [
         "sessoes", "voltas", "segment_executions", "mensagens", "trofeus_ganhos",
     ]
+
+    /// Colunas jsonb ("tabela.coluna") em que o OBJETO que vem da nuvem é
+    /// gravado no celular como texto JSON. Fora desta lista, objeto/lista da
+    /// nuvem segue ignorado (como sempre foi). Medido no ar em 31/10/2026 (só
+    /// leitura): voltas.tempos_por_parcial = 5 objetos (as voltas da volta
+    /// sozinha) + 139 vazias. sessoes.paradas_box tem 14 listas na nuvem e
+    /// fica DE FORA de propósito: a parada de box do celular manda (PULLEX-14).
+    public static let jsonQueChegaComoObjeto: Set<String> = [
+        "voltas.tempos_por_parcial",
+    ]
+
+    /// Exceção ao só-acrescenta: volta que a NUVEM criou (volta sozinha) é
+    /// dela — quando ela reescreve o "onde perdeu" (chegou outra gravação da
+    /// mesma sessão e a volta ideal mudou), o celular recebe a versão nova.
+    /// Vale só quando a linha da nuvem é da volta sozinha E a do celular não
+    /// tem outro conteúdo (vazio ou também da volta sozinha). Volta gravada
+    /// pelo celular nunca é sobrescrita.
+    static func nuvemReescreveAPropria(_ db: Database, table: String, idLocal: String, row: PullRow) throws -> Bool {
+        guard table == "voltas",
+              let novo = row.payload["tempos_por_parcial"]?.value as? JSONAninhado,
+              OndePerdeu.eDaNuvem(novo.texto) else { return false }
+        let local = try String.fetchOne(db, sql: "SELECT tempos_por_parcial FROM voltas WHERE id = ?", arguments: [idLocal])
+        guard let local, !local.isEmpty else { return true }
+        return OndePerdeu.eDaNuvem(local)
+    }
 }
 
 // ─── PullExecutor ────────────────────────────────────────
@@ -334,7 +368,10 @@ public enum PullExecutor {
         let idLocal = idExistente ?? row.id
         if try temEnvioPendente(db, table: table, id: row.id) { return false }
         if let idExistente {
-            if soAcrescenta { return false }
+            if soAcrescenta,
+               !(try PullTabelas.nuvemReescreveAPropria(db, table: table, idLocal: idExistente, row: row)) {
+                return false
+            }
             if colunasLocais["updated_at"] != nil, row.updatedAtMs > 0,
                let localMs = try Int64.fetchOne(db, sql: "SELECT updated_at FROM \(table) WHERE id = ?",
                                                 arguments: [idExistente]),
@@ -354,6 +391,7 @@ public enum PullExecutor {
         var values: [DatabaseValueConvertible] = [idLocal]
 
         for (k, v) in row.payload where colunasLocais[k] != nil {
+            if v.value is JSONAninhado, !PullTabelas.jsonQueChegaComoObjeto.contains("\(table).\(k)") { continue }
             var valor = toDatabaseValue(v.value)
             if let s = v.value as? String, colunasLocais[k] == "INTEGER",
                let ms = PullRow.parseIsoMs(s, dataSemHoraLocal: true) {
@@ -462,6 +500,7 @@ public enum PullExecutor {
         case let d as Double: return d
         case let b as Bool: return b ? 1 : 0
         case is NSNull: return DatabaseValue.null
+        case let j as JSONAninhado: return j.texto
         default: return String(describing: v)
         }
     }

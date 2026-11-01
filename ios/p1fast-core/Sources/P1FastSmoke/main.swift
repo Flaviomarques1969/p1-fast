@@ -9177,6 +9177,196 @@ step("PULL-CONTRATO-01: toda tabela que o app pede, a função serve (fonte: os 
     }
 }
 
+// ── ONDE PERDEU TEMPO (31/10/2026, item 1 do plano, 2ª etapa) ──────────
+// A nuvem (volta-sozinha/2) grava em voltas.tempos_por_parcial um OBJETO jsonb com a volta ideal da sessão e onde cada
+// volta perdeu. O celular descartava objeto no pull e nunca regravava volta que já tinha (só-acrescenta).
+// RÉGUA DA FONTE: ios/p1fast-core/fixtures/onde-perdeu-2026-10-31.json, gerada por tools/gerar-fixture-onde-perdeu-app.mjs
+// rodando o cérebro da nuvem sobre as 3 gravações reais de 31/10; `regua` = numeros.json da análise (nada digitado aqui).
+let caminhoFixOndePerdeu = "ios/p1fast-core/fixtures/onde-perdeu-2026-10-31.json"
+func fixOndePerdeu() throws -> (voltas: [[String: Any]], regua: [String: Any]) {
+    let o = try JSONSerialization.jsonObject(with: Data(try lerRepo(caminhoFixOndePerdeu).utf8)) as? [String: Any]
+    guard let o, let v = o["voltas"] as? [[String: Any]], let r = o["regua"] as? [String: Any], v.count == 5 else {
+        throw NSError(domain: "fixture", code: 1, userInfo: [NSLocalizedDescriptionKey: "fixture do onde perdeu ilegível: \(caminhoFixOndePerdeu)"])
+    }
+    return (v, r)
+}
+func textoJSON(_ o: Any) throws -> String {
+    String(decoding: try JSONSerialization.data(withJSONObject: o, options: [.sortedKeys]), as: UTF8.self)
+}
+/// Resposta do pull como chega da rede (JSON → JSONDecoder), não PullRow montado à mão: o caminho real do objeto.
+func respostaDoPull(_ tabelas: [String: [[String: Any]]], _ ms: Int64) throws -> PullResponse {
+    let corpo: [String: Any] = ["rows": tabelas, "max_updated_at": tabelas.mapValues { _ in ms }]
+    return try JSONDecoder().decode(PullResponse.self, from: JSONSerialization.data(withJSONObject: corpo))
+}
+func isoDe(_ ms: Int64) -> String {
+    let f = ISO8601DateFormatter(); f.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+    return f.string(from: Date(timeIntervalSince1970: Double(ms) / 1000))
+}
+let opSessao = "5E55A0A0-0000-4000-8000-000000000031"   // sessão do celular (MAIÚSCULA, como o Swift gera)
+func opIdVolta(_ k: Int) -> String { "0a0a0a0a-0000-4000-8000-00000000003\(k)" }
+/// Linha de `voltas` como a nuvem devolve: campos da fixture + id/sessão/time/datas. `tp` troca o tempos_por_parcial.
+func linhaVoltaNuvem(_ v: [String: Any], _ k: Int, _ ms: Int64, tp: Any? = nil) -> [String: Any] {
+    var l = v
+    l.removeValue(forKey: "rotulo")
+    l["id"] = opIdVolta(k)
+    l["time_id"] = "team-1"
+    l["sessao_id"] = opSessao.lowercased()
+    l["created_at"] = isoDe(ms); l["updated_at"] = isoDe(ms)
+    if let tp { l["tempos_por_parcial"] = tp }
+    if l["motivo_invalidacao"] is NSNull { l.removeValue(forKey: "motivo_invalidacao") }
+    return l
+}
+func comSessaoOndePerdeu() throws -> DatabaseQueue {
+    let q = try makeTestDB()
+    try q.write { db in
+        try db.execute(sql: "INSERT INTO sessoes (id, time_id, created_at, updated_at) VALUES (?, 'team-1', 1, 1)", arguments: [opSessao])
+    }
+    return q
+}
+/// Igualdade de valor JSON (ordem das chaves e 3 × 3.0 não importam) — juiz independente do ValorJSON.
+func mesmoJSON(_ texto: String?, _ o: Any) -> Bool {
+    guard let texto, let a = try? JSONSerialization.jsonObject(with: Data(texto.utf8)) as? NSDictionary,
+          let b = o as? NSDictionary else { return false }
+    return a.isEqual(b)
+}
+
+step("PULLEX-18: objeto jsonb da volta sozinha chega e fica como TEXTO no celular; lista de outra coluna segue fora") {
+    let (voltas, _) = try fixOndePerdeu()
+    let q = try comSessaoOndePerdeu()
+    let t: Int64 = 1_800_000_000_000
+    let lista: [[String: Any]] = [["motivo": "pneu", "volta": 5]]
+    let mock = MockPullTransport()
+    mock.nextResponse = try respostaDoPull([
+        "sessoes": [["id": "dddddddd-0000-4000-8000-000000000031", "time_id": "team-1", "paradas_box": lista,
+                     "created_at": isoDe(t), "updated_at": isoDe(t)],
+                    ["id": "dddddddd-0000-4000-8000-000000000032", "time_id": "team-1",
+                     "created_at": isoDe(t), "updated_at": isoDe(t)]],
+        "voltas": voltas.enumerated().map { linhaVoltaNuvem($0.element, $0.offset + 1, t) },
+    ], t)
+    let out = try PullExecutor.runOnce(q, tables: ["sessoes", "voltas"], transport: mock, soAcrescenta: PullTabelas.soAcrescenta)
+    try assertEq(out.tablesWithError, [:], "pull sem erro")
+    let locais = try q.read { db in try Row.fetchAll(db, sql: "SELECT id, sessao_id, numero, typeof(tempos_por_parcial) ty, tempos_por_parcial tp FROM voltas ORDER BY numero") }
+    try assertEq(locais.count, 5, "as 5 voltas da nuvem entraram")
+    for (k, l) in locais.enumerated() {
+        try assertEq(l["ty"] as String?, "text", "volta \(k + 1): tempos_por_parcial guardado como texto")
+        try assertTrue(mesmoJSON(l["tp"], voltas[k]["tempos_por_parcial"] as Any), "volta \(k + 1): texto = objeto da nuvem (mesmo valor)")
+        try assertEq(l["sessao_id"] as String?, opSessao, "volta \(k + 1) aponta para a sessão do celular")
+    }
+    let tp3: String? = locais[2]["tp"]
+    try assertTrue(tp3?.contains("\"n\":3") == true && tp3?.contains("CURVA DO PLACAR") == true, "inteiro sai sem .0 e nome com acento intacto: \(tp3 ?? "nil")")
+    // CONTROLE: lista de sessoes.paradas_box (fora de jsonQueChegaComoObjeto) segue ignorada = igual à sessão que não mandou nada.
+    let pb = try q.read { db in try String.fetchAll(db, sql: "SELECT paradas_box FROM sessoes WHERE id LIKE 'dddddddd%' ORDER BY id") }
+    try assertEq(pb.count, 2, "as 2 sessões novas entraram")
+    try assertEq(pb[0], pb[1], "CONTROLE: a lista da nuvem não gravou em paradas_box (a parada do celular manda)")
+    try assertTrue(!pb[0].contains("pneu"), "CONTROLE: régua enxerga a lista (\(pb[0]))")
+    // Volta que veio da nuvem não volta para a fila de envio.
+    let fila = try q.read { db in try Int.fetchOne(db, sql: "SELECT COUNT(*) FROM sync_queue WHERE table_name = 'voltas'") }
+    try assertEq(fila, 0, "volta da nuvem não entra na fila de envio")
+}
+
+step("PULLEX-19: a nuvem reescreve o onde perdeu da volta DELA; volta do celular e objeto alheio ficam") {
+    let (voltas, regua) = try fixOndePerdeu()
+    let q = try comSessaoOndePerdeu()
+    let t1: Int64 = 1_800_000_000_000, t2 = t1 + 60_000
+    // 1º pull = o que está no ar hoje: volta-sozinha/1 (sem ondePerdeu nem sessaoResumo).
+    func versao1(_ v: [String: Any]) -> [String: Any] {
+        var tp = v["tempos_por_parcial"] as! [String: Any]
+        tp.removeValue(forKey: "ondePerdeu"); tp.removeValue(forKey: "sessaoResumo"); tp["versao"] = "volta-sozinha/1"
+        return tp
+    }
+    let mock = MockPullTransport()
+    mock.nextResponse = try respostaDoPull(["voltas": voltas.enumerated().map { linhaVoltaNuvem($0.element, $0.offset + 1, t1, tp: versao1($0.element)) }], t1)
+    _ = try PullExecutor.runOnce(q, tables: ["voltas"], transport: mock, soAcrescenta: PullTabelas.soAcrescenta)
+    let antes = try q.read { db in try String.fetchAll(db, sql: "SELECT tempos_por_parcial FROM voltas ORDER BY numero") }
+    try assertEq(antes.count, 5)
+    try assertTrue(antes.allSatisfy { OndePerdeu.ler($0) != nil && OndePerdeu.ler($0)?.daSessao == nil }, "versão 1 chegou (sem resumo da sessão)")
+    // Volta do CELULAR (id do celular, tempos dele) e volta vazia que recebe objeto sem fonte volta-sozinha.
+    let voltaCelular = "C0C0C0C0-0000-4000-8000-000000000031", voltaVazia = "C0C0C0C0-0000-4000-8000-000000000032"
+    try q.write { db in
+        try db.execute(sql: "INSERT INTO voltas (id, time_id, sessao_id, numero, tempo_ms, tempos_por_parcial, created_at, updated_at) VALUES (?, 'team-1', ?, 6, 160000, '{\"cp1\":12.3}', 1, 1)",
+                       arguments: [voltaCelular, opSessao])
+        try db.execute(sql: "INSERT INTO voltas (id, time_id, sessao_id, numero, tempo_ms, created_at, updated_at) VALUES (?, 'team-1', ?, 7, 161000, 1, 1)",
+                       arguments: [voltaVazia, opSessao])
+    }
+    // 2º pull = depois da 0056 + reprocessar: a nuvem reescreve as 5 (v2) e, por hipótese, manda objeto nas do celular.
+    var linhas2 = voltas.enumerated().map { linhaVoltaNuvem($0.element, $0.offset + 1, t2) }
+    var daNuvemNaDoCelular = linhaVoltaNuvem(voltas[0], 1, t2); daNuvemNaDoCelular["id"] = voltaCelular.lowercased(); daNuvemNaDoCelular["numero"] = 6
+    var semFonte = linhaVoltaNuvem(voltas[1], 2, t2, tp: ["cp1": 11.1]); semFonte["id"] = voltaVazia.lowercased(); semFonte["numero"] = 7
+    linhas2 += [daNuvemNaDoCelular, semFonte]
+    mock.nextResponse = try respostaDoPull(["voltas": linhas2], t2)
+    let out = try PullExecutor.runOnce(q, tables: ["voltas"], transport: mock, soAcrescenta: PullTabelas.soAcrescenta)
+    try assertEq(out.tablesWithError, [:])
+    try assertEq(out.totalRowsApplied, 5, "só as 5 voltas da nuvem foram regravadas")
+    let depois = try q.read { db in try String.fetchAll(db, sql: "SELECT tempos_por_parcial FROM voltas WHERE id NOT LIKE 'C0C0%' ORDER BY numero") }
+    for (k, tp) in depois.enumerated() {
+        try assertTrue(mesmoJSON(tp, voltas[k]["tempos_por_parcial"] as Any), "volta \(k + 1): versão 2 da nuvem chegou")
+    }
+    try assertTrue(abs((OndePerdeu.resumoDaSessao(depois)?.idealS ?? 0) - (regua["ideal"] as! Double)) < 0.002, "ideal da sessão chegou ao celular")
+    let cel = try q.read { db in try String.fetchOne(db, sql: "SELECT tempos_por_parcial FROM voltas WHERE id = ?", arguments: [voltaCelular]) }
+    try assertEq(cel, "{\"cp1\":12.3}", "CONTROLE: volta gravada pelo celular nunca é sobrescrita")
+    let vaz = try q.read { db in try String.fetchOne(db, sql: "SELECT tempos_por_parcial FROM voltas WHERE id = ?", arguments: [voltaVazia]) }
+    try assertEq(vaz, nil, "CONTROLE: objeto que não é da volta sozinha não fura o só-acrescenta")
+    let fila = try q.read { db in try Int.fetchOne(db, sql: "SELECT COUNT(*) FROM sync_queue WHERE table_name = 'voltas'") }
+    try assertEq(fila, 0, "a reescrita não volta para a fila de envio")
+    // CONTROLE: com edição local pendente, a reescrita espera (regra 3 do upsert continua valendo).
+    let q2 = try comSessaoOndePerdeu()
+    mock.nextResponse = try respostaDoPull(["voltas": [linhaVoltaNuvem(voltas[2], 3, t1, tp: versao1(voltas[2]))]], t1)
+    _ = try PullExecutor.runOnce(q2, tables: ["voltas"], transport: mock, soAcrescenta: PullTabelas.soAcrescenta)
+    try q2.write { db in try SyncQueue.enqueue(db, tableName: "voltas", rowId: opIdVolta(3), op: .update, payload: "{}") }
+    mock.nextResponse = try respostaDoPull(["voltas": [linhaVoltaNuvem(voltas[2], 3, t2)]], t2)
+    let out2 = try PullExecutor.runOnce(q2, tables: ["voltas"], transport: mock, soAcrescenta: PullTabelas.soAcrescenta)
+    try assertEq(out2.totalRowsApplied, 0, "CONTROLE: edição pendente segura a reescrita")
+}
+
+step("ONDE-PERDEU-01: leitura do onde perdeu = números da análise de 31/10; volta do box e texto alheio = nil") {
+    let (voltas, regua) = try fixOndePerdeu()
+    let textos = try voltas.map { try textoJSON($0["tempos_por_parcial"] as Any) }
+    let ideal = regua["ideal"] as! Double, ganho = regua["ganhoIdeal"] as! Double
+    let melhor = regua["melhor"] as! [Any]
+    func perto(_ a: Double?, _ b: Double, _ tol: Double = 0.002) -> Bool { a.map { abs($0 - b) <= tol } ?? false }
+    let s = OndePerdeu.resumoDaSessao(textos)
+    try assertTrue(perto(s?.idealS, ideal) && perto(s?.ganhoIdealS, ganho) && perto(s?.melhorS, melhor[2] as! Double),
+                   "sessão: ideal \(ideal), melhor \(melhor[2]), ganho \(ganho) — leu \(String(describing: s))")
+    try assertEq(s?.nVoltas, 5); try assertEq(s?.nValem, 4)
+    // perdas da melhor = 3 maiores positivas da análise, na ordem
+    let top3 = (regua["perdasDaMelhor"] as! [[Any]]).map { ($0[0] as! String, $0[1] as! Double) }
+        .filter { $0.1 > 0 }.sorted { $0.1 > $1.1 }.prefix(3)
+    try assertEq(s?.perdasDaMelhor.map(\.nome), top3.map(\.0), "nomes das perdas da melhor")
+    try assertTrue(zip(s?.perdasDaMelhor ?? [], top3).allSatisfy { perto($0.difS, $1.1) }, "valores das perdas da melhor")
+    let regVoltas = regua["voltas"] as! [[Any]]
+    for (k, v) in voltas.enumerated() {
+        let rot = v["rotulo"] as! String
+        let r = regVoltas.first { ($0[0] as! String) == rot }!
+        let box = r[5] as! Bool, tempo = r[2] as! Double
+        let op = OndePerdeu.ler(textos[k])
+        try assertTrue(op != nil, "\(rot): texto da volta sozinha é lido")
+        if box {
+            try assertTrue(op?.daVolta == nil, "CONTROLE \(rot): volta do box não tem onde perdeu")
+        } else {
+            try assertTrue(perto(op?.daVolta?.perdaS, tempo - ideal, 0.003), "\(rot): perda = tempo − ideal (\(op?.daVolta?.perdaS ?? -1))")
+            try assertEq(op?.daVolta?.melhor, rot == (melhor[0] as! String), "\(rot): marcada como melhor só a \(melhor[0])")
+            try assertTrue((op?.daVolta?.perdas.count ?? 9) <= 3 && (op?.daVolta?.perdas.allSatisfy { $0.difS > 0 } ?? false), "\(rot): até 3 perdas, todas positivas")
+        }
+    }
+    let m = OndePerdeu.ler(textos[voltas.firstIndex { ($0["rotulo"] as! String) == (melhor[0] as! String) }!])
+    try assertEq(m?.daVolta?.perdas.map(\.nome), top3.map(\.0), "a melhor volta perde onde a análise diz")
+    try assertTrue(m?.daVolta?.perdas.first?.i ?? 0 > 0, "número do trecho lido como inteiro (não virou sim/não)")
+    // CONTROLES
+    try assertTrue(OndePerdeu.ler("{\"cp1\":12.3}") == nil, "CONTROLE: volta do celular = nil")
+    try assertTrue(OndePerdeu.ler(nil) == nil && OndePerdeu.ler("") == nil && OndePerdeu.ler("lixo") == nil, "CONTROLE: vazio/lixo = nil")
+    var v1 = voltas[2]["tempos_por_parcial"] as! [String: Any]
+    v1.removeValue(forKey: "ondePerdeu"); v1.removeValue(forKey: "sessaoResumo")
+    let l1 = OndePerdeu.ler(try textoJSON(v1))
+    try assertTrue(l1 != nil && l1?.daVolta == nil && l1?.daSessao == nil, "CONTROLE: versão 1 = lida, sem onde perdeu (tela fica como era)")
+    try assertTrue(OndePerdeu.resumoDaSessao([try textoJSON(v1), "{\"cp1\":1}", nil]) == nil, "CONTROLE: sem resumo da v2 = nada a mostrar")
+    // resumo mais completo vence (reescrita ainda não chegou em todas)
+    var menor = voltas[0]["tempos_por_parcial"] as! [String: Any]
+    var sr = menor["sessaoResumo"] as! [String: Any]; sr["nVoltas"] = 4; sr["idealS"] = 155.5; menor["sessaoResumo"] = sr
+    try assertTrue(perto(OndePerdeu.resumoDaSessao([try textoJSON(menor), textos[4]])?.idealS, ideal), "resumo com mais voltas vence")
+    try assertTrue(perto(OndePerdeu.resumoDaSessao([try textoJSON(menor)])?.idealS, 155.5), "CONTROLE: só o resumo menor = ele mesmo (régua enxerga)")
+    try assertTrue(OndePerdeu.eDaNuvem(textos[0]) && !OndePerdeu.eDaNuvem("{\"cp1\":1}") && !OndePerdeu.eDaNuvem(nil), "eDaNuvem lê só o campo fonte")
+}
+
 // ── SÓ O BOLINHA (v41, Flávio 09/10/2026: "limpe. somente temos o celta") ──
 // Banco montado como o iPhone dele em 09/10: ids do celular em MAIÚSCULAS,
 // os que desceram da nuvem em minúsculas; o "subaru" já estava em Apagados.
