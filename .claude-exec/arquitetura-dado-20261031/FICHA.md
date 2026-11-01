@@ -201,3 +201,16 @@ Passe × fonte conferido agora: ideal 154,942 / ganho 2,399 / melhor manha-3 157
 POST_STINT_REVIEW_TEMPLATE.md:37 só campo "Volta ideal"; Ghost.cs e TrechoDetector.cs existem em windows/cockpit/P1Fast.Cockpit.Domain;
 estudo-g-ideal-20261028 existe; 47558b64a só em branches claude/* (não main); sessões 31/10 só têm sessao_meta.carro_id (sem piloto);
 zeroOk manhã 100% / tarde 2,2% (memória sessões 31/10). Território: pasta .claude-perguntas livre. Segue: montar painel → revisor → abrir + escuta.
+
+## PAINEL ABERTO 31/10 ~18h5x — p1fast-ideias-positivas-1840 (escuta ligada)
+Revisor achou 8 frases erradas; conferi as principais na fonte e corrigi: coach Fase 1 JÁ construída 10/07 (merge 15908e48 local);
+piloto JÁ está no plano_stint (mig 0042), falta ligar plano↔gravação; vídeo = decisão 30/10 B (nuvem/Daily) → item do clipe SAIU
+(recorte do replay da outra janela); item 1 virou "página da volta roda sozinha" (pagina-volta.html já tem ideal/onde perdeu);
+lateral 1,32–1,41 G (não 0,91 de freada); zero é automático parado; G ideal pede MIN_VOLTAS=5; "estimativa" colada no 2,4 s/0,7 s.
+Ficaram 7 itens. Cópia antes: p1fast-ideias-positivas-1840.html.bak-antes-revisao-1853. Memória: linha do coach no mapa-p1fast.md
+corrigida (cópia .bak-antes-coach-20261031). Próximo: resposta dele → confirmar 1 linha/item, gravar perguntar-historico.jsonl.
+
+## RESPOSTA DELE 31/10 (painel p1fast-ideias-positivas-1840, ~/Downloads/resposta-perguntar-p1fast-ideias-positivas-1840.txt)
+Aprovou os 7 na ordem sugerida, sem mudança: 1 página da volta sozinha · 2 consistência de freada · 3 pneu caindo (TV box) ·
+4 regulagem×tempo · 5 G ideal · 6 comparar pilotos · 7 pista nova. ORIENTAÇÃO no 7: "acrescentar também na pista nova, marcar os
+indicadores: ponto de entrada (antes da frenada), ponto de frenagem, vmin, ápice, ponto de saída". Gravado em perguntar-historico.jsonl.

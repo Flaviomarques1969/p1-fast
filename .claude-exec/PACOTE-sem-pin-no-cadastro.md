@@ -85,3 +85,33 @@ Reinstalar no Bruno `~/Library/Caches/p1fast-dd-sem-pin-checklist-20261030/…/p
   linha oficial `claude/fase2-ia-temperatura` @ `c2e9fbfc8` SEM `81b5cd890`; iPhone do Bruno voltou a `unavailable` —
   o app dele é o de 19:50 (17:04, `971E541D`), e o compilado novo só existe desde 22:02, sem instalação depois. Nada deste
   pacote está no ar.
+
+## PROD_RELEASE_PLAN — 31/10/2026 23h0x (frase do Flávio no chat desta janela, 31/10 ~23:00; vale até ~01:00)
+- O que será migrado: o app `81b5cd890` (itens 1–6) no iPhone 15 do Bruno (instalação por cima) + merge local na linha
+  oficial + versão oficial da rotina do iPhone do Flávio. Nada de nuvem.
+- Origem em desenvolvimento: worktree `~/Projetos/p1fast-worktrees/carro-celular-novo`, branch
+  `claude/sem-senha-nem-pin-20261030` (`81b5cd890`); compilado `~/Library/Caches/p1fast-dd-sem-senha-nem-pin-20261030` (30/10 22:02, com a chave).
+- Destino em produção: iPhone 15 do Bruno, devicectl `A89E6EDD-277A-524A-A088-1D24D5703CF7` (mapa, seção "App do iPhone"),
+  `available (paired)` às 23:00; linha oficial `claude/fase2-ia-temperatura` @ `4556f11a6` (nada em `ios/` desde
+  `c2e9fbfc8`; merge-tree LIMPO; território de `ios/` livre); rotina `~/Projetos/p1fast-reassinar-celular`.
+- Medido antes (23:0x): a rotina JÁ reinstalou o iPhone do Flávio hoje 17:39 com `253586b4a` (vence 06/11 01:08) → com
+  COMMIT-OFICIAL novo, o iPhone dele recebe este pacote na próxima renovação, a partir de ~04/11 01:08 (não à mão: NÃO ENTRA).
+- Arquivos/serviços afetados: app `com.flaviomarques.p1fast` no aparelho do Bruno; `COMMIT-OFICIAL` + `fonte` da rotina;
+  6 arquivos de `ios/p1fast-ios/Sources` + `ios/provas/sessao-sem-internet/` + ficha na linha oficial. Nuvem: não.
+- Banco afetado: nenhum muda de estrutura; o banco LOCAL do Bruno continua o mesmo (instalação por cima). Migration: não.
+  Risco de perda de dados: não (cópia antes, item 1).
+- Plano de rollback: seção "Desfazer".
+- Teste feito em desenvolvimento: prova sessao-sem-internet 6/6 com controle 2/6 (2 rodadas); régua de textos com controle;
+  compilado com a chave (`--tem-chave` 0); núcleo 614/1 (falha antiga); guarda-das-mudancas APROVADO (nada a conferir).
+- Validação pós-deploy: `info apps` com pasta nova só do p1fast; cópia do banco depois + régua do carro APROVADO; rotina
+  `--testar` e fonte em `81b5cd890`; ver com os olhos quando o Bruno abrir (cadastro sem PIN, Sincronização sem "Sair").
+
+## Resultado — 31/10/2026 (frase do Flávio ~23:00)
+- 23:0x iPhone do Bruno `available` às 23:00, mas a cópia do banco caiu por tempo esgotado (conexão sem fio instável) e
+  logo depois `unavailable` — nada copiado nem instalado. Espera ligada até 00:58: `instalar-quando-bruno-ligar-sem-senha.sh`
+  (scratchpad a1a32493…; cópia antes → instala por cima → apps antes × depois → régua do carro).
+- Item 4: merge `d385d5b20` na linha oficial `claude/fase2-ia-temperatura` (sobre `4556f11a6`); diff = os 6 arquivos de
+  `ios/p1fast-ios/Sources` + `ios/provas/sessao-sem-internet/` + a ficha. Nada mais.
+- Item 5: `COMMIT-OFICIAL` 253586b4a → 81b5cd890 (backup `COMMIT-OFICIAL.bak-antes-sem-senha-20261031`); fonte em
+  81b5cd890, limpa, com a chave; texto novo na fonte 1; `reassinar.sh --testar` 15/15. A rotina já tinha reinstalado o
+  iPhone do Flávio hoje 17:39 com 253586b4a (vence 06/11 01:08) → ele recebe este pacote a partir de ~04/11 01:08.

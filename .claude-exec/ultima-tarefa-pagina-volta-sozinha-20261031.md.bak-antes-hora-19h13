@@ -1,0 +1,112 @@
+# Obra: P1 Fast — item 1 do plano de 31/10: a página da volta roda sozinha depois de cada saída
+
+Pedido: painel p1fast-ideias-positivas-1840 (31/10 ~19h) — ele aprovou o plano de 7 ideias na ordem; item 1 =
+"Pouco depois de o carro parar (cerca de 1 a 2 min, estimativa), o app do celular avisa: tempo de cada volta, volta ideal e
+onde perdeu — sem ninguém abrir e escolher a sessão." Memória: project_p1fast_plano_ideias_positivas_31_10.md.
+
+## Fatos conferidos (31/10)
+- Só existe nuvem de PRODUÇÃO (fvhwltzhytpnhlqbttmd). Função/tabela/gatilho novo lá = produção = frase dele. DEV = branch/worktree
+  + prova lendo as gravações reais (GET anon) e banco local/simulado.
+- Gravação chega em sessao_dumps (mig 0048: sessao_id text, parte 0=meta, 1..N amostras, total) pelo p1fast-upload do notebook.
+- docs/PLANO_ENVIO_DADOS_NUVEM.md passo 2 "Consumidor na nuvem: lê sessao_dumps, roda estudos, grava nas tabelas que já existem"
+  = NUNCA feito. Esta obra é ele.
+- Tabelas que já existem (0001): sessoes (uuid) → voltas (numero, tempo_ms, tempos_por_parcial jsonb, valida, inicio_at; 0040 mexe em
+  origem) → segment_executions (tempo_ms, velocidade_max; 0007 vmin georef). 139 voltas na nuvem, última 03/07 origem "app".
+- Cálculo = web/command-box/cerebro/cerebro-pagina-volta.js (módulo puro ES, importa cerebro-gps-tv.js) na branch
+  claude/gps-base-g-racebox-20261027 (worktree gps-base-g = território da janela p1fast-gps, NÃO escrever lá).
+- Função "detector" na nuvem (v7, 06/05): reprocessa sob demanda, não grava, ninguém chama, anterior ao GPS 25/s.
+- App iOS: nenhum aviso (push) hoje; existe RealtimeCockpitTransport.
+
+## Estado
+31/10 ~19h0x: obra aberta; levantamento em andamento (agente de leitura).
+
+## Levantamento (31/10 ~19h1x — agente de leitura + medição nuvem-app-31-10.json / nuvem-extra.json da análise)
+- BASE do código: cerebro-pagina-volta.js/pagina-volta.html iguais em todas as branches (64884a9b4); cerebro-gps-tv.js MAIS NOVO só em
+  claude/tv-box-aovivo-e2-20261027 @ b0c3f1d2a (worktree tv-box-aovivo = de outra janela, NÃO escrever lá). Notebook roda f73e1d3bc
+  (gps-tv antigo). → criar worktree NOVA ~/Projetos/p1fast-worktrees/volta-sozinha, branch claude/volta-sozinha-20261031 a partir de b0c3f1d2a.
+- Cérebros = JS puro ES (sem window/fetch) → devem rodar em Deno (NÃO testado). Entrada montarPaginaVolta(linhas, opts) (:142);
+  compararVoltas(va,vb,{trechos}) (:195) → perdeu/ganhou (3 maiores). Trechos vêm do ARQUIVO trechos-brasilia.js (ids = track_segments
+  da mig 0029 → dá para preencher segment_id); chegada fixa MARCO_CHEGADA_BRASILIA. Pista ≠ Brasília: pular (item 7 resolve).
+- Fim do envio: uploader NÃO marca fim no banco; completa = partes distintas somam `total` (500 amostras/parte, total=blocos+1);
+  retomada reenvia faltantes → a última que chega não é sinal. Parte 0 traz carro_id, track_id, time_id (PADRÃO FIXO 00000000-…0001),
+  started_at, t_ini/t_fim_wall, n_amostras. 0050 UNIQUE(sessao_id,parte) só em branches (não na linha atual).
+- Nenhum pg_net/pg_cron/webhook de banco no projeto. detector = sob demanda, não grava.
+- Tabelas: sessoes (time_id obrig.; pista via evento_id→eventos.track_id; piloto_id, carro_id...), voltas (time_id, sessao_id, numero
+  obrig.; origem not null default 'app' — mig 0040), segment_executions (time_id, sessao_id, volta_id obrig.; vmin_* 0007; SEM updated_at).
+  RLS: escrita is_member(time_id); 0041 abre leitura anon sessoes/voltas e insert anon voltas. Consumidor usa service_role.
+- App: lê banco LOCAL sincronizado por functions/pull (lista inclui sessoes/voltas/segment_executions, filtro times do usuário, cursor
+  updated_at → RISCO: segment_executions não tem updated_at, conferir). Home "Stints"/"Melhor" = StintRepository resumoVoltas/loadTodosStints
+  → mostraria sozinho. pagina-volta.html lê sessao_dumps direto (arquivo-sessoes.js:34,53-61). Nenhum push hoje.
+- ACHADO-CHAVE 31/10: o app criou a sessão 462866a8-d6c3-47b5-982d-dc6212fc9908 (time c027a716-…, evento 68ce1ad2-…, piloto 0bcf68ea-…,
+  status ativa, 5 voltas planejadas, 13:56:29Z = mesmo segundo do envelope 9503f43b) ANTES das gravações (11h11/11h19/13h35 Brasília).
+  As gravações sobem com time 00000000-…0001 (padrão do uploader) ≠ time real c027a716. 134 voltas no time real, 5 no padrão.
+
+## DESENHO PROPOSTO (decisão técnica minha, ainda não codado)
+1. Casar gravação → sessão do app: mesmo carro, mesmo dia (Brasília), sessão criada antes do início da gravação e ainda aberta/do dia;
+   sem casamento → criar sessão nova no time do carro (não no 00000000). Isso também liga o piloto (adianta o item 6).
+2. Edge function nova `volta-sozinha` (Deno, service_role): recebe sessao_id (ou varre completas sem processamento), confere completude
+   (partes distintas = total), baixa partes, roda montarPaginaVolta + compararVoltas(melhor × anterior/ideal), grava voltas (origem
+   'nuvem', tempo_ms, tempos_por_parcial = trechos, valida) + segment_executions (segment_id dos trechos, tempo_ms, vmin) — idempotente
+   (marca de processado por sessao_id; reprocessar substitui só origem 'nuvem').
+3. Gatilho: trigger AFTER INSERT em sessao_dumps → se completou, pg_net chama a função (precisa extensão pg_net = mudança de produção,
+   vai no PACOTE). Alternativa se pg_net não couber: pg_cron a cada 1 min.
+4. App: Home já mostra Stints/Melhor; conferir se pull traz as voltas novas (cursor updated_at) e mostrar "onde perdeu" da última sessão.
+   Push com app fechado = chave APNs da conta Apple dele (pedir só quando chegar lá).
+5. Prova em DEV: rodar a função localmente (deno/node) sobre as 3 sessões reais de 31/10 (GET anon) → deve dar 5 voltas, melhor 157,341,
+   ideal 154,942 (numeros.json) — régua com controle (sessão 11h11 sem volta = 0 voltas).
+
+## PRÓXIMO PASSO
+a) git worktree add ~/Projetos/p1fast-worktrees/volta-sozinha -b claude/volta-sozinha-20261031 b0c3f1d2a
+b) provar que os cérebros rodam em Node/Deno com as linhas de fonte/*.json (voltas-bubi-20261031) e batem com numeros.json;
+c) escrever a função + migration (trigger/pg_net, coluna/marca de processado) + catraca; d) conferir pull/updated_at; e) PACOTE.
+
+## PONTO DE PARADA 1031-1903
+Passe ~/.claude/retomadas/20261031-1903-p1fast.md. Seguir do PRÓXIMO PASSO acima (criar worktree → provar cérebros em Node/Deno → função + migration → PACOTE). Nada codado, nada no ar.
+
+## RETOMADA 1031-1903 (31/10, janela nova depois do /clear)
+- Passe diz: nada codado, worktree volta-sozinha não criada, base b0c3f1d2a. Conferido agora: reserva p1fast-volta-sozinha é desta
+  janela (ttys011); worktree não existe (git worktree list); b0c3f1d2a continua sendo o cerebro-gps-tv.js mais novo (tv-box-aovivo
+  andou 1 commit depois, b12ace7ee, só cerebro-replay.js); cerebro-pagina-volta.js = 64884a9b4 nas duas branches. Segue do passo a).
+
+## ESTADO 31/10 ~19h3x (conversa RETOMADA 1031-1903)
+FEITO / CONFERIDO:
+- Worktree criada: ~/Projetos/p1fast-worktrees/volta-sozinha, branch claude/volta-sozinha-20261031 @ b0c3f1d2a. NADA escrito nela ainda.
+- PROVA cérebro em Node (scratchpad prova-pv.mjs / prova-dia.mjs da sessão 6743af98): montarPaginaVolta sobre fonte/*.json →
+  11h11 = 0 voltas (controle ok); manhã 162,586 · 158,672 · 157,341 (melhor) · 177,037; tarde 159,367 = IGUAL a numeros.json.
+  Ideal por sessão (cérebro): manhã 155,172 · tarde 159,367.
+- ACHADO DA RÉGUA (ideal do dia): mínimo por trecho nas 5 voltas = 154,124; regra da análise (sem os 3 últimos trechos da V4) = 154,942.
+  O cérebro NÃO marca a V4 (entrou no box, 100 m mais curta) como descarte (descarte só aquecimento/resfriamento/parada) → os trechos
+  finais pelo box saem "mais rápidos" e baixam a ideal. Para a ideal automática bater 154,942 precisa o cérebro reconhecer "volta que
+  entrou no box" (cerebro-gps-tv.js = território da janela p1fast-replay-tv na worktree tv-box-aovivo → combinar com ela por SendMessage,
+  não escrever lá). Alternativa: montarPaginaVolta repassar `descarte` (hoje o map das voltas omite) + regra nova do box no cérebro.
+- NUVEM (só leitura, MCP Supabase 31/10 ~19h1x): migrations aplicadas 0001–0054 (0049–0054 NÃO estão nesta base b0c3f1d2a; próxima = 0055).
+  sessao_dumps tem UNIQUE(sessao_id,parte) (0050) → completa = count(*) = total. Uploads de hoje: cada gravação subiu inteira em 4–13 s,
+  ~4 min depois do fim. pg_net/pg_cron/http DISPONÍVEIS mas NÃO instalados. Nenhum gatilho em sessao_dumps.
+  Carro 641a81e7 = "Bolinha" (Celta 1.4), time c027a716. Sessão do app 462866a8 tem carro_id NULL (casamento por carro_id falha; o
+  voltas-persister ao vivo também falharia) → casar pelo time do carro: sessão do time, data_inicio ≤ início da gravação, ≥ −12 h,
+  data_fim nula ou ≥ início, carro_id nulo ou igual; sem casamento = NÃO grava voltas (regra do voltas-persister: nada de inventar).
+  segment_executions SEM updated_at, mas a função pull v12 no ar já usa created_at (CURSOR_COLUMN, conserto 09/10) → risco resolvido.
+  track_segments no ar = 8 linhas × 15 trechos no arquivo → NÃO gravar segment_executions nesta versão (trechos vão no pacote).
+- APP: voltas origem 'painel-ao-vivo' são as que o app conta (StintRepository/CarroRepository). App novo (branch
+  claude/sem-senha-nem-pin-20261030) filtra colunas desconhecidas no pull (colunasLocais) → origem/jsonb não quebram. Objeto jsonb em
+  tempos_por_parcial é ignorado pelo decode do app (só String/Int/Double/Bool).
+- Docker: colima LIGADO 31/10 19h09 (`colima stop` desliga); imagens guardadas: supabase/postgres 17.6.1.121 (tem pg_net/pg_cron),
+  edge-runtime v1.77.8 → dá para provar migration + função em Postgres local. node v26; deno NÃO instalado; esbuild via npx 0.28.2.
+
+DESENHO DECIDIDO (técnico, meu):
+1. web/command-box/cerebro/volta-sozinha.js (puro): conferirPartes · amostrasDasPartes · escolherSessaoDoApp · processarGravacao
+   (→ pacote resumo + linhas de voltas origem 'painel-ao-vivo' com tempos_por_parcial {fonte:'volta-sozinha', gravacao, setoresS, trechos})
+   · resumoDoDia (ideal do dia + 3 maiores perdas da melhor). Registrar no CONTRATO_DADOS §2/§6.
+2. supabase/functions/volta-sozinha/index.ts (Deno, service_role) + cerebro.bundle.mjs gerado por esbuild (catraca compara bytes).
+   verify_jwt padrão; anon só dispara pendentes (idempotente); forçar reprocesso só com service_role. Reivindica a gravação inserindo
+   linha 'processando' (on conflict do nothing). Apaga só as próprias voltas (fonte='volta-sozinha' e gravacao=G) antes de regravar;
+   não duplica volta que o painel ao vivo já gravou (mesmo inicio_at ±2 s).
+3. supabase/migrations/0055_volta_sozinha.sql: pg_net + pg_cron; tabela volta_sozinha (gravacao PK, status, sessao_app_id, time_id,
+   carro_id, n_voltas, melhor_ms, ideal_ms, pacote, dia, erro, versao, processado_em); RLS select anon; view volta_sozinha_pendentes
+   (completas, últimos 3 dias, sem linha); cron a cada 1 min chama a função SÓ se houver pendente (chave anon pública no cabeçalho).
+4. Régua tests/node-smoke-volta-sozinha.mjs derivada de numeros.json (5 voltas, melhor 157,341; ideal do dia 154,942 depende do achado
+   do box) + controles: 11h11 = 0 voltas; parte faltando = incompleta; sessão de outro time = não casa.
+
+PRÓXIMO PASSO: (a) mandar SendMessage à janela p1fast-replay-tv sobre a regra "volta que entrou no box = descarte" no cerebro-gps-tv.js
+(ou decidir fazer a regra dentro de volta-sozinha.js sem tocar o cérebro da TV); (b) escrever volta-sozinha.js + régua; (c) função +
+bundle; (d) migration 0055 + prova em Postgres local (colima); (e) PACOTE-volta-sozinha.md + frase.

@@ -477,3 +477,11 @@ Lição: antes de chamar ausência de dado de falha, conferir a FASE do projeto 
 Sintoma: Flávio — "sobre o motor, eu já te expliquei, você voltou com esse assunto"; as páginas citavam contador do T4000 e "pedal da injeção".
 Causa: não li a ficha project_p1fast_ft450_fueltech_ftcan (central = FuelTech FT450 desde 10/2026) e mantive o motor como item/caminho.
 Correção: motor tirado das 3 páginas (cópias no scratchpad *-antes-fueltech.html); memória feedback_p1fast_motor_fora_ate_fueltech_ligar.md + linha no mapa. Prova: grep motor/t4000/injeç/pedal = 0 em analise e resumo; no anexo só a nota "fora deste estudo" e o nome de tabela t4000_live_events.
+
+## 2026-10-31 · CONDUTA · .claude-exec/ultima-tarefa-pagina-volta-sozinha-20261031.md · horário estimado no futuro
+Sintoma: o título do estado da obra saiu com uma hora estimada pelo volume de trabalho (20 min adiantada), não lida no relógio.
+Correção: título trocado para "~19h35" na ficha e no passe 20261031-1936 (relógio 19h37). Prova: grep do título antigo na ficha = 0.
+
+## 2026-10-31 · CONDUTA · .claude-exec/PACOTE-volta-sozinha.md + ficha da volta sozinha · horário estimado no futuro (REINCIDÊNCIA do mesmo dia)
+Sintoma: escrevi "~20h", "~20h0x" e "~20h1x" no pacote e na ficha às 19h5x; a trava pegou só na gravação da memória.
+Correção: carimbos trocados pela hora do relógio (19h59) e pela hora do arquivo de saída do roteiro (19h58); cópia antes em scratchpad dcdba463…/PACOTE-volta-sozinha.md.antes-carimbo. Prova: grep "~20h" no pacote = 0. Lição: carimbo sai de `date`/`stat` no MESMO comando, nunca digitado no Write.
