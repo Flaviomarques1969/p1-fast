@@ -246,8 +246,11 @@ public final class SyncCoordinator: ObservableObject {
     private func drainTelemetry() async {
         guard Configuration.isConfigured, reachability.isReachable else { return }
         do {
+            // Decisão Flávio 01/11/2026 — o celular só transmite: o sensor
+            // antigo guardado não sobe mais (nem é lido a cada 60 s); fica no
+            // celular como está, nada apagado. Ver CapturaDoCelular.
             let outcome = try await Task.detached(priority: .background) { [queue, telemetryTransport] in
-                try TelemetryUploader.upload(queue, transport: telemetryTransport)
+                try CapturaDoCelular.subirSensorGuardado(queue, transport: telemetryTransport)
             }.value
             if outcome.acceptedCount > 0 {
                 print("SyncCoordinator telemetry: uploaded \(outcome.acceptedCount) samples")

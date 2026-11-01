@@ -65,7 +65,7 @@ struct StintCaptureView: View {
     private var header: some View {
         VStack(alignment: .leading, spacing: 6) {
             Eyebrow(text: "Stint ativo")
-            Text("Captura ao vivo")
+            Text(CapturaDoCelular.vigente.ligaSensorNoStint ? "Captura ao vivo" : "Stint em andamento")
                 .font(.system(size: 24, weight: .semibold))
                 .tracking(-0.6)
                 .foregroundStyle(Color.text)
@@ -75,7 +75,7 @@ struct StintCaptureView: View {
                     .monospacedDigit()
                     .foregroundStyle(Color.textMuted)
             }
-            if !coordinator.hasTrackBundle {
+            if CapturaDoCelular.vigente.ligaSensorNoStint && !coordinator.hasTrackBundle {
                 Text("Pista não cadastrada — sem detector de voltas. Captura raw + Kalman segue.")
                     .font(Font.captionP1)
                     .foregroundStyle(Color.atencao)
@@ -85,7 +85,27 @@ struct StintCaptureView: View {
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 
+    @ViewBuilder
     private var metrics: some View {
+        if CapturaDoCelular.vigente.ligaSensorNoStint {
+            metricasDoSensor
+        } else {
+            // Decisão Flávio 01/11/2026: o celular só transmite — nada de
+            // sensor/GPS do celular para mostrar aqui.
+            VStack(alignment: .leading, spacing: Spacing.md) {
+                statusRow
+                Text(CapturaDoCelular.avisoSoTransmite)
+                    .font(Font.captionP1)
+                    .foregroundStyle(Color.textMuted)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            }
+            .padding(Spacing.md)
+            .background(Color.surfaceRaised)
+            .cornerRadius(Radius.md)
+        }
+    }
+
+    private var metricasDoSensor: some View {
         VStack(alignment: .leading, spacing: Spacing.md) {
             statusRow
             row("Amostras raw", "\(coordinator.recorder?.sampleCount ?? 0)")

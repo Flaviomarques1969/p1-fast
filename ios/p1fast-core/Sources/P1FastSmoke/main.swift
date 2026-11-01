@@ -9557,6 +9557,61 @@ step("CARRONOVO-04 (controle): sem garantir o registro, o cadastro AINDA dá FOR
     try assertTrue(deuErro, "esperava FOREIGN KEY sem o registro do time")
 }
 
+// ─── CELULAR SÓ TRANSMITE (decisão Flávio 01/11/2026) ───────────
+// "não usamos os dados de acelerômetro nem de GPS do celular. ele serve
+// somente para transmitir." — o app não liga o sensor no stint e o sensor
+// antigo guardado não sobe; nada guardado é apagado.
+
+/// Banco com 1 sessão e `n` amostras do sensor do celular ainda pendentes.
+func comSensorPendente(_ n: Int) throws -> DatabaseQueue {
+    let q = try makeTestDB()
+    try q.write { db in
+        var s = Sessao(id: "ses-cel", timeId: "team-1")
+        try s.insert(db)
+        for i in 0..<n {
+            var a = TelemetrySample(
+                timeId: "team-1", sessaoId: "ses-cel", seq: i,
+                t: 1_700_000_000_000 + Int64(i), tMono: Double(i),
+                payload: "{\"source\":\"iphone-imu\",\"signalQuality\":\"GOOD\"}"
+            )
+            try a.insert(db)
+        }
+    }
+    return q
+}
+
+step("CELULAR-01: plano vigente = celular só transmite (não liga sensor no stint, não sobe o sensor guardado)") {
+    try assertEq(CapturaDoCelular.vigente, CapturaDoCelular.soTransmite)
+    try assertEq(CapturaDoCelular.vigente.ligaSensorNoStint, false)
+    try assertEq(CapturaDoCelular.vigente.sobeSensorGuardado, false)
+    // CONTROLE: o plano de antes (religar) é diferente — a régua distingue os dois.
+    try assertTrue(CapturaDoCelular.sensorLigado != CapturaDoCelular.vigente, "sensorLigado ≠ vigente")
+    try assertEq(CapturaDoCelular.sensorLigado.ligaSensorNoStint, true)
+}
+
+step("CELULAR-02: envio a cada 60 s com o plano vigente não chama a nuvem e não mexe no que está guardado") {
+    let q = try comSensorPendente(1500)
+    let mock = MockTelemetryTransport()
+    mock.nextResult = IngestResult(accepted: 1000, rejected: 0)
+    let out = try CapturaDoCelular.subirSensorGuardado(q, transport: mock)
+    try assertEq(out.processedCount, 0)
+    try assertEq(out.chunksUploaded, 0)
+    try assertTrue(mock.lastUploaded.isEmpty, "a nuvem não devia ser chamada")
+    let guardadas = try q.read { db in try Int.fetchOne(db, sql: "SELECT COUNT(*) FROM telemetry_samples") }
+    try assertEq(guardadas, 1500, "nada apagado")
+    try assertEq(try TelemetryUploader.pendingCount(q), 1500, "nada marcado como enviado")
+}
+
+step("CELULAR-03 (controle): com o plano de antes (sensorLigado), o MESMO envio sobe — a régua enxerga a subida") {
+    let q = try comSensorPendente(1500)
+    let mock = MockTelemetryTransport()
+    mock.nextResult = IngestResult(accepted: 1000, rejected: 0)
+    let out = try CapturaDoCelular.subirSensorGuardado(q, transport: mock, plano: CapturaDoCelular.sensorLigado)
+    try assertEq(out.processedCount, 1500)
+    try assertEq(mock.lastUploaded.count, 2, "2 pacotes (1000 + 500)")
+    try assertEq(try TelemetryUploader.pendingCount(q), 0, "tudo marcado como enviado")
+}
+
 // ── relatório ────────────────────────────────────────────────
 print("\n═══ RESULTADO ═══")
 print("\(ok) ok / \(fail) fail")
