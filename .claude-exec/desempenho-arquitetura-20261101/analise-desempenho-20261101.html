@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Desempenho do P1 Fast — o essencial</title>
+<style>
+  :root{--bg:#07090d;--card:#11151d;--line:#1f2733;--line2:#2a3442;
+        --txt:#e8edf5;--mut:#8b98ad;--mut2:#5f6c80;--ok:#3ddc97;--bad:#ff5c5c;--warn:#f5b544}
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{background:var(--bg);color:var(--txt);font-family:'Inter',-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;font-size:16px;line-height:1.6}
+  .wrap{width:100%;max-width:1500px;margin:0 auto;padding:52px 44px 80px}
+  .kicker{font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:var(--mut2);font-weight:700}
+  h1{font-size:38px;font-weight:750;letter-spacing:-.025em;margin:12px 0 26px}
+  .frase{font-size:22px;line-height:1.5;letter-spacing:-.012em;border-left:4px solid var(--warn);padding:6px 0 6px 24px;margin-bottom:44px;max-width:1150px}
+  .frase b{font-weight:700}
+  h2{font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:var(--mut2);font-weight:800;margin:0 0 18px;display:flex;align-items:center;gap:12px}
+  h2::after{content:"";flex:1;height:1px;background:var(--line)}
+  section{margin-bottom:48px}
+  .nums{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
+  @media(max-width:900px){.nums{grid-template-columns:1fr}.wrap{padding:32px 16px 60px}h1{font-size:28px}.frase{font-size:19px}}
+  .n{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:26px 28px}
+  .n .v{font-size:46px;font-weight:760;letter-spacing:-.035em;line-height:1;font-variant-numeric:tabular-nums;color:var(--warn)}
+  .n .v small{font-size:22px;color:var(--mut2);font-weight:600}
+  .n .d{font-size:14.5px;color:var(--mut);margin-top:12px}
+  ul{list-style:none}
+  li{padding:15px 0;border-bottom:1px solid var(--line);display:grid;grid-template-columns:230px 1fr;gap:24px;align-items:baseline}
+  @media(max-width:900px){li{grid-template-columns:1fr;gap:4px}}
+  li:last-child{border-bottom:0}
+  li .k{font-weight:650;font-size:15px}
+  li .t{color:var(--mut);font-size:15px}
+  li .k.ok{color:var(--ok)}
+  .passos{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:26px 30px}
+  .passos p{color:var(--mut);font-size:15.5px}
+  .passos p + p{margin-top:12px}
+  .passos b{color:var(--txt)}
+  .pe{margin-top:44px;padding-top:20px;border-top:1px solid var(--line);color:var(--mut2);font-size:13px;line-height:1.7}
+  .pe a{color:var(--mut)}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="kicker">P1 Fast · desempenho de dados e vídeo · notebook do piloto, TV do box e app do celular · 1º de novembro de 2026</div>
+  <h1>O essencial, em uma página</h1>
+
+  <p class="frase">O caminho do dado é <b>robusto</b> — sem internet nada se perde —, mas o sistema carrega <b>peso que ninguém usa</b>: o celular grava e sobe 100 leituras por segundo de um sensor que nenhuma tela lê, a TV carrega a demonstração e faz conta no próprio navegador, e o notebook roda uma versão que a linha oficial do código não tem; e <b>nada disso foi medido nos aparelhos de verdade</b>.</p>
+
+  <section>
+    <h2>Os três números que importam</h2>
+    <div class="nums">
+      <div class="n"><div class="v">99%</div><div class="d">do que o celular mandou à nuvem em 31/10 era o sensor de movimento a 100 leituras por segundo, que nenhuma tela lê: 1,6 milhão de linhas e 831 MB num dia de 4 h 27 min de envio.</div></div>
+      <div class="n"><div class="v">121 <small>alterações</small></div><div class="d">que o notebook do piloto roda e a linha oficial do código não tem — entre elas o conserto do km/h e da freada que, na oficial, chegam atrasados. A oficial, por sua vez, tem 48 que o notebook não tem.</div></div>
+      <div class="n"><div class="v">0 <small>medições</small></div><div class="d">de desempenho feitas nos próprios aparelhos — Fire TV, notebook e iPhone: processador, travada de tela e atraso do vídeo nunca foram medidos lá. Os tempos desta análise saíram do Mac e da nuvem.</div></div>
+    </div>
+  </section>
+
+  <section>
+    <h2>O que está feito e o que falta</h2>
+    <ul>
+      <li><span class="k ok">O que já está certo</span><span class="t">Nada se perde sem internet: o notebook grava no disco antes de subir e sobe em partes sem duplicar, o celular guarda tudo e reenvia quando a rede volta, a TV usa uma conexão só para todos os blocos e o vídeo tem teto de qualidade.</span></li>
+      <li><span class="k">Celular e nuvem</span><span class="t">O sensor de movimento grava 100 leituras por segundo em duas tabelas do celular e sobe para a nuvem, onde já é 98% dos 3,5 GB do banco, sem nenhum leitor; no iPhone o banco nunca apaga nada (2,5 GB na cópia de maio), e a busca do que falta enviar, a cada 60 s, levava de 4,5 a 12,6 s, contra 8 ms com um índice.</span></li>
+      <li><span class="k">Notebook do piloto</span><span class="t">Roda uma versão 121 alterações fora da linha oficial; o cérebro usa só 19% a 41% dos pontos do GPS, conforme a velocidade (simulado), e a gravação no disco divide o caminho com o ponto que vai para a tela do piloto (lido no código, sem medição).</span></li>
+      <li><span class="k">TV do box</span><span class="t">Carrega junto a demonstração (voltas fictícias e arquivos de exemplo), um relógio de 30 quadros por segundo redesenha blocos que estão escondidos, e a conta dos cérebros roda no navegador da própria TV — o contrário da arquitetura, em que a nuvem processa e a tela só mostra.</span></li>
+      <li><span class="k">Vídeo</span><span class="t">O notebook manda uma qualidade só (720p, 1 Mbps), então a TV não tem para onde descer se a internet da pista oscilar; a sala é uma por dia, com 4 vagas, e teste ou aba esquecida ocupa vaga; o atraso do vídeo nunca foi medido.</span></li>
+      <li><span class="k">Código</span><span class="t">O cérebro da TV existe em 17 cópias com 4 versões diferentes, a linha oficial não tem os 3 cérebros nem a função volta-sozinha que estão no ar, e um conserto no cérebro hoje precisa ser republicado na TV, na web e no app.</span></li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>O caminho, nesta ordem</h2>
+    <div class="passos">
+      <p><b>1. Tirar o peso morto do celular.</b> Desligar ou rarefazer o sensor de movimento bruto e criar o índice do envio alivia de uma vez o celular, a internet da pista e a nuvem; apagar o que já está guardado esbarra na regra de telemetria que só acrescenta (ADR-014).</p>
+      <p><b>2. Uma linha só de código.</b> Juntar na linha oficial o que o notebook e o ar já rodam, com uma cópia só de cada cérebro.</p>
+      <p><b>3. TV enxuta e vídeo em camadas, medidos no aparelho.</b> Tirar a demonstração e a conta do navegador da TV, mandar o vídeo em 2 ou 3 qualidades e medir antes e depois no Fire TV e no notebook.</p>
+    </div>
+  </section>
+
+  <div class="pe">
+    Medido em 01/11/2026, só leitura, nada alterado no ar: o banco da nuvem do P1 Fast (tamanho e contagem das tabelas, ~11h55–12h20), a página da TV publicada (11h58), o código que o notebook roda (commit <code>f73e1d3bc</code>, pelo último relatório dele, de 30/10 12:05), o código da TV e do vídeo (obra <code>tv-box-aovivo</code>), o código do app do iPhone e a cópia do banco do iPhone de 25/05 (tempos medidos no Mac). Os 19% a 41% de pontos aproveitados são simulação sobre a gravação de 31/10. Este estudo complementa o de 31/10 (hora do notebook, nuvem, plano × gravação), sem repeti-lo. O detalhamento, com a origem de cada número, está em <a href="anexo-desempenho-20261101.html"><b>anexo-desempenho-20261101.html</b></a> — esta página é o resumo dele.
+  </div>
+
+</div>
+</body>
+</html>
