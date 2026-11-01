@@ -37,7 +37,7 @@ export function criarOrquestra({ rest, chave, fetch: f = globalThis.fetch }) {
       const resultado = {
         status: r.status, versao: VS.VERSAO, carro_id: r.carroId ?? null, time_id: null, sessao_app_id: null,
         dia: r.dia ?? null, inicio_at: iso(r.inicioMs), n_voltas: null, melhor_ms: null, ideal_ms: null,
-        pacote: r.pacote ?? null, saida: r.saida ?? null, resumo_dia: null, voltas: [],
+        pacote: r.pacote ?? null, saida: r.saida ?? null, resumo_dia: null, voltas: [], reescrever: [],
       };
       let jaGravadas = 0;
       if (r.status === 'pronta') {
@@ -52,9 +52,15 @@ export function criarOrquestra({ rest, chave, fetch: f = globalThis.fetch }) {
           ? VS.escolherSessaoDoApp({ inicioMs: r.inicioMs, carroId: r.carroId, timeId }, ctx.candidatas) : null;
         if (sessao) {
           const existentes = (ctx.voltas || []).filter(v => v.sessao_id === sessao.id);
-          const lv = VS.linhasDeVoltas({ gravacao, pacote: r.pacote, sessao, existentes });
+          // gravações da MESMA sessão do app = as que a tabela volta_sozinha já casou com ela (contexto da 0056)
+          const sessaoDe = (ctx && ctx.sessaoDasGravacoes) || {};
+          const pacotesDaSessao = [...((ctx && ctx.pacotesDoDia) || [])
+            .filter(p => p && p.gravacao !== gravacao && sessaoDe[p.gravacao] === sessao.id), r.pacote];
+          const calc = VS.ondePerdeuDaSessao(pacotesDaSessao);
+          const lv = VS.linhasDeVoltas({ gravacao, pacote: r.pacote, sessao, existentes, calc });
           resultado.sessao_app_id = sessao.id;
           resultado.voltas = lv.inserir;
+          resultado.reescrever = VS.reescreverDaSessao({ calc, gravacao, sessao, existentes });
           jaGravadas = lv.jaGravadas;
         } else {
           resultado.status = 'sem-sessao';   // calculada e guardada aqui; sem sessão do app não se inventa volta

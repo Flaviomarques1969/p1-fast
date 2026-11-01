@@ -53,6 +53,13 @@ function mediana(xs) {
   const m = s.length >> 1;
   return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2;
 }
+/** Igualdade de valor sem depender da ordem das chaves (o banco devolve jsonb com as chaves em outra ordem). */
+function canon(v) {
+  if (Array.isArray(v)) return v.map(canon);
+  if (v && typeof v === 'object') return Object.keys(v).sort().reduce((o, k) => { if (v[k] !== undefined) o[k] = canon(v[k]); return o; }, {});
+  return v === undefined ? null : v;
+}
+const igual = (a, b) => JSON.stringify(canon(a)) === JSON.stringify(canon(b));
 function json(v) {
   if (typeof v !== 'string') return v;
   try { return JSON.parse(v); } catch { return null; }
@@ -259,6 +266,79 @@ export function resumoDoDia(pacotes) {
   };
 }
 
+/** Quantos trechos entram no "onde perdeu" de cada volta (os de maior perda). */
+export const PERDAS_POR_VOLTA = 3;
+const chaveVolta = (gravacao, n) => gravacao + '#' + n;
+
+/**
+ * Onde cada volta perdeu tempo, dentro da SESSÃO do app (o stint que o app mostra). A volta ideal é a da sessão:
+ * resumoDoDia() sobre os pacotes das gravações dessa sessão — a MESMA conta da ideal do dia, só que com as voltas do stint.
+ * Por volta que vale (sem motivoInvalida, com todos os trechos): perdaS = tempo − ideal; perdas = os PERDAS_POR_VOLTA
+ * trechos em que ela foi mais lenta que o melhor trecho da sessão (só diferença > 0). A melhor volta da sessão sai com as
+ * mesmas perdas de resumoDoDia().perdasDaMelhor. Volta que não vale = null (não entra na comparação).
+ * @param {object[]} pacotes  pacotes (processarGravacao().pacote) das gravações da mesma sessão do app
+ * @returns {{ sessaoResumo: object, porVolta: Object<string, object|null>, resumo: object }}  porVolta: chave "gravacao#n"
+ */
+export function ondePerdeuDaSessao(pacotes) {
+  const lista = (pacotes || []).filter(p => p && Array.isArray(p.voltas));
+  const resumo = resumoDoDia(lista);
+  const mt = resumo.melhorTrecho;
+  const sessaoResumo = {
+    versao: VERSAO,
+    idealS: resumo.idealS,
+    melhorS: resumo.melhor ? resumo.melhor.tempoS : null,
+    ganhoIdealS: resumo.ganhoIdealS,
+    melhor: resumo.melhor ? { gravacao: resumo.melhor.gravacao, n: resumo.melhor.n } : null,
+    nVoltas: resumo.nVoltas,
+    nValem: resumo.nValem,
+    perdasDaMelhor: resumo.perdasDaMelhor.map(p => ({ i: p.i, nome: p.nome, difS: p.difS })),
+  };
+  const porVolta = {};
+  for (const p of lista) for (const v of p.voltas) {
+    const k = chaveVolta(p.gravacao, v.n);
+    const trechos = Array.isArray(v.trechos) ? v.trechos.map(t => num(t && t.tempoS)) : [];
+    if (motivoInvalida(v) || resumo.idealS == null || num(v.tempoS) == null || trechos.length !== mt.length
+      || trechos.some(x => x == null)) { porVolta[k] = null; continue; }
+    const perdas = mt.map((t, i) => ({ i: i + 1, nome: t.nome, difS: r3(trechos[i] - t.tempoS) }))
+      .filter(x => x.difS > 0).sort((a, b) => b.difS - a.difS).slice(0, PERDAS_POR_VOLTA);
+    porVolta[k] = {
+      perdaS: r3(v.tempoS - resumo.idealS),
+      melhor: !!(resumo.melhor && resumo.melhor.gravacao === p.gravacao && resumo.melhor.n === v.n),
+      perdas,
+    };
+  }
+  return { sessaoResumo, porVolta, resumo };
+}
+
+/** tempos_por_parcial de uma volta com o "onde perdeu" da sessão (calc = ondePerdeuDaSessao). */
+function comOndePerdeu(tp, calc) {
+  if (!calc) return tp;
+  const k = chaveVolta(tp.gravacao, tp.n);
+  return { ...tp, ondePerdeu: Object.prototype.hasOwnProperty.call(calc.porVolta, k) ? calc.porVolta[k] : null,
+    sessaoResumo: calc.sessaoResumo };
+}
+
+/**
+ * Voltas de OUTRAS gravações da mesma sessão (gravadas por esta função) que precisam ganhar o "onde perdeu" novo — a
+ * ideal da sessão muda quando chega uma gravação. Só reescreve tempos_por_parcial, mantendo fonte/gravacao/n; volta
+ * cuja gravação não está no cálculo (pacote ausente) fica como está; volta já igual não sai (não acorda o celular à toa).
+ * @returns {{ id: string, tempos_por_parcial: object }[]}
+ */
+export function reescreverDaSessao({ calc, gravacao, sessao, existentes }) {
+  const out = [];
+  if (!calc || !sessao) return out;
+  for (const e of existentes || []) {
+    if (!e || !e.id || (e.sessao_id != null && e.sessao_id !== sessao.id)) continue;
+    const tp = json(e.tempos_por_parcial);
+    if (!tp || tp.fonte !== 'volta-sozinha' || !tp.gravacao || tp.gravacao === gravacao || tp.n == null) continue;
+    if (!Object.prototype.hasOwnProperty.call(calc.porVolta, chaveVolta(tp.gravacao, tp.n))) continue;
+    const novo = comOndePerdeu(tp, calc);
+    if (igual(novo.ondePerdeu, tp.ondePerdeu) && igual(novo.sessaoResumo, tp.sessaoResumo)) continue;
+    out.push({ id: e.id, tempos_por_parcial: novo });
+  }
+  return out;
+}
+
 /**
  * Linhas da tabela voltas para a sessão do app. Idempotente: as voltas que ESTA gravação gravou antes saem
  * (ids em `apagar`) e entram de novo; volta que o painel ao vivo já gravou (mesmo início ± MESMA_VOLTA_MS)
@@ -269,8 +349,9 @@ export function resumoDoDia(pacotes) {
  * @param {object} o.pacote     processarGravacao().pacote
  * @param {object} o.sessao     { id, time_id } da sessão do app
  * @param {object[]} o.existentes voltas já na sessão: { id, numero, inicio_at, tempos_por_parcial }
+ * @param {object} [o.calc]     ondePerdeuDaSessao() da sessão — cada volta leva ondePerdeu + sessaoResumo
  */
-export function linhasDeVoltas({ gravacao, pacote, sessao, existentes }) {
+export function linhasDeVoltas({ gravacao, pacote, sessao, existentes, calc }) {
   const minhas = [], outras = [];
   for (const e of existentes || []) {
     const tp = json(e.tempos_por_parcial);
@@ -294,12 +375,12 @@ export function linhasDeVoltas({ gravacao, pacote, sessao, existentes }) {
       valida: !motivo, motivo_invalidacao: motivo,
       inicio_at: ini != null ? new Date(ini).toISOString() : null,
       origem: 'painel-ao-vivo',   // volta REAL da linha de chegada (comentário da coluna, mig 0040) — o app conta só estas
-      tempos_por_parcial: { fonte: 'volta-sozinha', versao: VERSAO, gravacao, n: v.n, setoresS: v.setoresS,
-        trechosS: v.trechos ? v.trechos.map(t => t.tempoS) : null },
+      tempos_por_parcial: comOndePerdeu({ fonte: 'volta-sozinha', versao: VERSAO, gravacao, n: v.n, setoresS: v.setoresS,
+        trechosS: v.trechos ? v.trechos.map(t => t.tempoS) : null }, calc),
     });
   }
   return { apagar: minhas.map(e => e.id), inserir, jaGravadas };
 }
 
 export default { VERSAO, diaDe, conferirPartes, amostrasDasPartes, escolherSessaoDoApp, processarGravacao,
-  motivoInvalida, resumoDoDia, linhasDeVoltas };
+  motivoInvalida, resumoDoDia, linhasDeVoltas, ondePerdeuDaSessao, reescreverDaSessao };

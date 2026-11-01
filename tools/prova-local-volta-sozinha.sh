@@ -4,7 +4,7 @@
 #   · Postgres (supabase/postgres 17.6.1.121, com pg_cron e pg_net) SÓ na rede docker --internal (não alcança a internet);
 #   · o relógio da migration é reapontado para a função LOCAL e desligado ANTES de qualquer dado entrar;
 #   · PostgREST v12.2.12 e edge-runtime v1.77.8 locais, chave de serviço gerada aqui (segredo de prova).
-# Etapas: A) migrations 0001..0055 · B) carga (time/carro/sessão do app copiados do ar + 3 gravações de 31/10 do git)
+# Etapas: A) migrations 0001..0056 · B) carga (time/carro/sessão do app copiados do ar + 3 gravações de 31/10 do git)
 #         C) orquestra direto contra a API local (tests/e2e-local-volta-sozinha.mjs)
 #         D) zera, liga o relógio e espera pg_cron → pg_net → função → banco fazerem sozinhos (VS_MODO=relogio)
 # Uso: bash tools/prova-local-volta-sozinha.sh [--manter]   (--manter deixa os containers de pé para olhar)
@@ -33,7 +33,7 @@ for i in $(seq 1 60); do docker exec vs-pg pg_isready -U postgres -h localhost >
 if docker exec vs-pg sh -c 'getent hosts fvhwltzhytpnhlqbttmd.supabase.co' >/dev/null 2>&1; then DNS_VAZA=1; else DNS_VAZA=0; fi
 passo $DNS_VAZA "CONTROLE: banco da prova não enxerga a internet (sem DNS externo)"
 TMP=$(mktemp -d)
-cp supabase/migrations/00[0-4]*.sql supabase/migrations/0055_*.sql "$TMP"/
+cp supabase/migrations/00[0-4]*.sql supabase/migrations/005[5-9]_*.sql "$TMP"/
 # 0049..0054 estão no ar mas não nesta linha do git: vêm das branches onde nasceram (mesma 0049 nas três)
 git show backup-pre-limpeza-20260711:supabase/migrations/0049_multiaparelho_equipe_checklist.sql > "$TMP"/0049_multiaparelho_equipe_checklist.sql
 for f in 0050_sessao_dumps_permanente 0051_cleanup_video_teste_2026-07-01 0052_convite_equipe 0053_melhores_passagens_uniq; do
@@ -48,9 +48,15 @@ for f in $(ls "$TMP" | sort); do
   docker exec vs-pg psql -U postgres -h localhost -v ON_ERROR_STOP=1 -q -f "/migs/$f" >/dev/null 2>&1 && continue
   case "$CONHECIDAS" in *" $f "*) ;; *) RUINS="$RUINS $f";; esac
 done
-passo $([ -z "$RUINS" ] && echo 0 || echo 1) "migrations 0001..0055 (fora as 5 conhecidas da história)" "falharam:$RUINS"
+passo $([ -z "$RUINS" ] && echo 0 || echo 1) "migrations 0001..$(ls "$TMP" | sort | tail -1 | cut -c1-4) (fora as 5 conhecidas da história)" "falharam:$RUINS"
 PSQL -c "select count(*) from pg_proc where proname like 'volta_sozinha_%'" | grep -qx 7; passo $? "a 0055 criou as 7 funções volta_sozinha_*"
 docker exec vs-pg psql -U postgres -h localhost -v ON_ERROR_STOP=1 -q -f /migs/0055_volta_sozinha.sql >/dev/null 2>&1; passo $? "a 0055 roda de novo sem erro (idempotente)"
+M56=$(ls "$TMP" | grep '^0056_'); [ -n "$M56" ]; passo $? "a 0056 (onde perdeu) entrou na lista"
+docker exec vs-pg psql -U postgres -h localhost -v ON_ERROR_STOP=1 -q -f "/migs/$M56" >/dev/null 2>&1; passo $? "a 0056 roda de novo sem erro (idempotente)"
+# gravar/contexto vigentes no banco = os da 0056: trecho exato do código (controle: a 0055 não tem nenhum dos dois)
+PSQL -c "select count(*) from pg_proc where proname = 'volta_sozinha_gravar' and position('coalesce(p_resultado->''reescrever''' in prosrc) > 0" | grep -qx 1; passo $? "gravar vigente no banco = o da 0056 (bloco reescrever)"
+PSQL -c "select count(*) from pg_proc where proname = 'volta_sozinha_contexto' and position('''sessaoDasGravacoes''' in prosrc) > 0" | grep -qx 1; passo $? "contexto vigente no banco = o da 0056 (sessaoDasGravacoes)"
+grep -c "coalesce(p_resultado->'reescrever'\|'sessaoDasGravacoes'" "$TMP/0055_volta_sozinha.sql" | grep -qx 0; passo $? "CONTROLE: a 0055 não tem nenhum dos dois trechos (a régua distingue)"
 PSQL -c "select count(*) from cron.job where jobname='volta-sozinha'" | grep -qx 1; passo $? "relógio: um agendamento só, mesmo rodando a 0055 duas vezes"
 # ANTES de qualquer dado: relógio para a função LOCAL e desligado
 PSQL -c "select cron.alter_job(job_id := (select jobid from cron.job where jobname='volta-sozinha'), command := \$\$select public.volta_sozinha_disparar('http://vs-edge:9000/volta-sozinha')\$\$, active := false)" >/dev/null

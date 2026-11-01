@@ -33,7 +33,23 @@ const t = (nome, cond, extra = '') => { total++; if (cond) ok++; console.log(`  
 const H = { apikey: chave, Authorization: `Bearer ${chave}`, 'Content-Type': 'application/json' };
 const get = async caminho => { const r = await fetch(`${base}/${caminho}`, { headers: H }); if (!r.ok) throw new Error(`${caminho} ${r.status} ${await r.text()}`); return r.json(); };
 const horaBR = iso => new Date(Date.parse(iso) - 3 * 3600e3).toISOString().slice(11, 19);
-const voltasDaSessao = () => get(`voltas?sessao_id=eq.${SESSAO_APP}&select=id,numero,tempo_ms,valida,motivo_invalidacao,inicio_at,origem,time_id,tempos_por_parcial&order=numero`);
+const voltasDaSessao = () => get(`voltas?sessao_id=eq.${SESSAO_APP}&select=id,numero,tempo_ms,valida,motivo_invalidacao,inicio_at,origem,time_id,tempos_por_parcial,updated_at&order=numero`);
+// ONDE PERDEU (mig 0056 + volta-sozinha/2) — régua da fonte: numeros.json (perdasDaMelhor e tardeMenosMelhorPorTrecho)
+const top3 = l => l.filter(p => p[1] > 0).sort((a, b) => b[1] - a[1]).slice(0, 3);
+const reguaMelhor = top3(N.perdasDaMelhor);
+const reguaTarde = top3(N.tardeMenosMelhorPorTrecho.map(([nome, d]) => [nome, Math.round((d + N.perdasDaMelhor.find(p => p[0] === nome)[1]) * 1000) / 1000]));
+const confere = (perdas, regua) => Array.isArray(perdas) && perdas.length === regua.length && regua.every(([nome, dif], i) => perdas[i].nome === nome && Math.abs(perdas[i].difS - dif) < 0.0025);
+const iMelhor = N.voltas.findIndex(v => v[0] === N.melhor[0]), iTarde = N.voltas.findIndex(v => v[0] === 'tarde-1'), iBox = N.voltas.findIndex(v => v[5]);
+function conferirOndePerdeu(v, prefixo) {
+  t(`${prefixo}: as 5 voltas levam a ideal da SESSÃO ${N.ideal} s (as da manhã reescritas quando a tarde chegou)`, v.length === 5
+    && v.every(x => Math.abs((x.tempos_por_parcial?.sessaoResumo?.idealS ?? 0) - N.ideal) < 0.0005 && x.tempos_por_parcial.sessaoResumo.versao === 'volta-sozinha/2'),
+    JSON.stringify(v.map(x => x.tempos_por_parcial?.sessaoResumo?.idealS)));
+  t(`${prefixo}: melhor volta (${N.melhor[0]}) = onde perdeu da análise, marcada melhor`, v[iMelhor]?.tempos_por_parcial?.ondePerdeu?.melhor === true
+    && confere(v[iMelhor].tempos_por_parcial.ondePerdeu.perdas, reguaMelhor), JSON.stringify(v[iMelhor]?.tempos_por_parcial?.ondePerdeu));
+  t(`${prefixo}: volta da tarde = (tarde − melhor) + (melhor − melhor trecho) da análise`, confere(v[iTarde]?.tempos_por_parcial?.ondePerdeu?.perdas, reguaTarde),
+    JSON.stringify(v[iTarde]?.tempos_por_parcial?.ondePerdeu));
+  t(`${prefixo}: CONTROLE volta do box sem onde perdeu`, !!(v[iBox] && v[iBox].tempos_por_parcial.ondePerdeu === null && v[iBox].tempos_por_parcial.sessaoResumo));
+}
 
 const O = criarOrquestra({ rest: base, chave });
 
@@ -48,6 +64,7 @@ if (process.env.VS_MODO === 'relogio') {
   t('relógio: 5 voltas, números 1..5, tempos = análise', v.length === 5 && v.map(x => x.numero).join() === '1,2,3,4,5' && v.map(x => x.tempo_ms).join() === N.voltas.map(x => Math.round(x[2] * 1000)).join(), JSON.stringify(v.map(x => [x.numero, x.tempo_ms])));
   t(`relógio: melhor da manhã ${N.melhor[2]} s e ideal do dia ${N.ideal} s`, tab.find(l => l.gravacao === G_MANHA)?.melhor_ms === Math.round(N.melhor[2] * 1000)
     && Math.abs((tab.find(l => l.gravacao === G_TARDE)?.resumo_dia?.idealS ?? 0) - N.ideal) < 0.0005);
+  conferirOndePerdeu(v, 'relógio');
   console.log(`\nRESULTADO: ${ok}/${total} — ${ok === total ? 'APROVADO' : 'REPROVADO'}`);
   process.exit(ok === total ? 0 : 1);
 }
@@ -84,6 +101,9 @@ t('voltas no time REAL do carro (não no padrão do envio), origem painel-ao-viv
 const tab1 = await get('volta_sozinha?select=gravacao,status,sessao_app_id,n_voltas,n_voltas_gravadas,melhor_ms,ideal_ms,resumo_dia,time_id&order=gravacao');
 t('tabela de controle: 3 linhas prontas, sessão do app, time real', tab1.length === 3 && tab1.every(l => l.status === 'pronta' && l.sessao_app_id === SESSAO_APP && l.time_id === TIME_REAL));
 t(`resumo do dia gravado na tarde: ideal ${N.ideal} s, melhor ${N.melhor[2]} s`, (() => { const rd = tab1.find(l => l.gravacao === G_TARDE)?.resumo_dia; return rd && Math.abs(rd.idealS - N.ideal) < 0.0005 && Math.abs(rd.melhor?.tempoS - N.melhor[2]) < 0.0005; })());
+conferirOndePerdeu(v1, 'onde perdeu');
+t('a tarde reescreveu as 4 voltas da manhã; a manhã não tinha o que reescrever (a curta não tem volta)', porG[G_TARDE]?.reescritas === 4 && porG[G_MANHA]?.reescritas === 0,
+  JSON.stringify([porG[G_MANHA]?.reescritas, porG[G_TARDE]?.reescritas]));
 
 // ── 3) reprocessar não duplica nem renumera ──
 const idsAntes = v1.map(v => v.id).join();
@@ -91,6 +111,28 @@ const r2 = await O.processarUma(G_MANHA, { forcar: true });
 const v2 = await voltasDaSessao();
 t('reprocessar a manhã (forçado): 4 atualizadas, 0 novas, 0 apagadas', r2.status === 'pronta' && r2.atualizadas === 4 && r2.inseridas === 0 && r2.apagadas === 0, JSON.stringify(r2));
 t('depois do reprocesso: mesmas 5 voltas, mesmos ids, números 1..5', v2.length === 5 && v2.map(v => v.id).join() === idsAntes && v2.map(v => v.numero).join() === '1,2,3,4,5', JSON.stringify(v2.map(v => v.numero)));
+t('CONTROLE: reprocessar sem mudança não reescreve a volta da tarde (não acorda o celular à toa)', r2.reescritas === 0 && v2[iTarde].updated_at === v1[iTarde].updated_at,
+  JSON.stringify([r2.reescritas, v1[iTarde].updated_at, v2[iTarde].updated_at]));
+conferirOndePerdeu(v2, 'depois do reprocesso');
+// CONTROLE no banco: reescrita fora da regra = erro e NADA gravado (nem as voltas da própria gravação)
+const casos = [
+  ['mudando o n da volta', () => [{ id: v2[iMelhor].id, tempos_por_parcial: { ...v2[iMelhor].tempos_por_parcial, n: 99 } }]],
+  ['apontando para outra gravação', () => [{ id: v2[iMelhor].id, tempos_por_parcial: { ...v2[iMelhor].tempos_por_parcial, gravacao: 'outra' } }]],
+  ['de volta da PRÓPRIA gravação (essas vão por voltas, não por reescrever)', () => [{ id: v2[iTarde].id, tempos_por_parcial: v2[iTarde].tempos_por_parcial }]],
+];
+for (const [rotulo, reescrever] of casos) {
+  await O.rpc('volta_sozinha_reivindicar', { p_gravacao: G_TARDE, p_forcar: true });
+  let erro = '';
+  try {
+    await O.rpc('volta_sozinha_gravar', { p_gravacao: G_TARDE, p_resultado: { status: 'pronta', sessao_app_id: SESSAO_APP, voltas: [], reescrever: reescrever() } });
+  } catch (e) { erro = String(e.message); }
+  const vx = await voltasDaSessao();
+  t(`CONTROLE banco: reescrita ${rotulo} = recusada, nada gravado (5 voltas iguais)`, /a reescrever fora da sess/.test(erro) && vx.length === 5
+    && JSON.stringify(vx.map(x => [x.id, x.tempos_por_parcial])) === JSON.stringify(v2.map(x => [x.id, x.tempos_por_parcial])), erro.slice(0, 160));
+}
+const rVolta = await O.processarUma(G_TARDE, { forcar: true });
+const vFim = await voltasDaSessao();
+t('depois dos controles: a tarde reprocessada volta a ficar pronta, 5 voltas, mesmos ids', rVolta.status === 'pronta' && vFim.map(v => v.id).join() === idsAntes, JSON.stringify(rVolta).slice(0, 200));
 const r3 = await O.processarUma(G_TARDE);
 t('CONTROLE: sem forçar, gravação já pronta não é reprocessada (ocupada)', r3.status === 'ocupada');
 

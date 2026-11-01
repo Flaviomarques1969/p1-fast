@@ -13,7 +13,7 @@ import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import {
   conferirPartes, amostrasDasPartes, escolherSessaoDoApp, processarGravacao, resumoDoDia, linhasDeVoltas,
-  diaDe, PISTA_BRASILIA_ID, VERSAO,
+  diaDe, PISTA_BRASILIA_ID, VERSAO, ondePerdeuDaSessao, reescreverDaSessao, PERDAS_POR_VOLTA,
 } from '../web/command-box/cerebro/volta-sozinha.js';
 import { montarPaginaVolta } from '../web/command-box/cerebro/cerebro-pagina-volta.js';
 
@@ -145,6 +145,64 @@ t('CONTROLE: gravação incompleta não calcula (status incompleta)', processarG
 t('pista de Brasília = a das gravações', meta.trackId === PISTA_BRASILIA_ID);
 t('dia em Brasília: 23h30 de Brasília (02h30 UTC do dia seguinte) é o mesmo dia', diaDe(Date.parse('2026-11-01T02:30:00Z')) === '2026-10-31');
 
+// ── 6b) ONDE PERDEU (volta-sozinha/2): ideal da SESSÃO do app e, em cada volta, os trechos onde ela perdeu ──
+// Régua da fonte (numeros.json): a melhor volta perde para a ideal o que está em perdasDaMelhor; a volta da tarde perde
+// por trecho (tarde − melhor) + (melhor − melhor trecho) = tardeMenosMelhorPorTrecho + perdasDaMelhor.
+const chave = rot => porRotulo[rot] && (porRotulo[rot].g + '#' + porRotulo[rot].n);
+const calc = ondePerdeuDaSessao(res.map(r => r.pacote));     // em 31/10 as 3 gravações caíram na mesma sessão do app
+const sr = calc.sessaoResumo;
+t(`sessão: ideal ${N.ideal}, melhor ${N.melhor[2]}, ganho ${N.ganhoIdeal} (= análise), versão carimbada`, perto(sr.idealS, N.ideal, 0.002)
+  && sr.melhorS === N.melhor[2] && perto(sr.ganhoIdealS, N.ganhoIdeal, 0.002) && sr.versao === VERSAO && VERSAO === 'volta-sozinha/2', JSON.stringify(sr).slice(0, 200));
+t('sessão: a melhor volta é a ' + N.melhor[0], sr.melhor && sr.melhor.gravacao + '#' + sr.melhor.n === chave(N.melhor[0]));
+const top3Melhor = N.perdasDaMelhor.filter(p => p[1] > 0).sort((a, b) => b[1] - a[1]).slice(0, PERDAS_POR_VOLTA);
+const confere = (perdas, regua) => perdas.length === regua.length && regua.every(([nome, dif], i) => perdas[i].nome === nome && perto(perdas[i].difS, dif, 0.002));
+const opMelhor = calc.porVolta[chave(N.melhor[0])];
+t(`melhor volta: onde perdeu = ${PERDAS_POR_VOLTA} maiores perdas da análise, na ordem, e marcada como melhor`, opMelhor && opMelhor.melhor === true
+  && confere(opMelhor.perdas, top3Melhor) && perto(opMelhor.perdaS, N.ganhoIdeal, 0.002), JSON.stringify(opMelhor));
+t('sessão: perdas da melhor no resumo = as da volta melhor', confere(sr.perdasDaMelhor, top3Melhor));
+const reguaTarde = N.tardeMenosMelhorPorTrecho.map(([nome, d]) => [nome, Math.round((d + N.perdasDaMelhor.find(p => p[0] === nome)[1]) * 1000) / 1000])
+  .filter(p => p[1] > 0).sort((a, b) => b[1] - a[1]).slice(0, PERDAS_POR_VOLTA);
+const opTarde = calc.porVolta[chave('tarde-1')];
+t('volta da tarde: onde perdeu = (tarde − melhor) + (melhor − melhor trecho) da análise, 3 maiores', opTarde && opTarde.melhor === false
+  && confere(opTarde.perdas, reguaTarde), JSON.stringify(opTarde && opTarde.perdas.map(p => [p.nome, p.difS])) + ' × ' + JSON.stringify(reguaTarde));
+const valemRot = N.voltas.filter(v => !v[5]);
+t('cada volta que vale: perda total = tempo − ideal da sessão (análise)', valemRot.every(([rot, , tempo]) => perto(calc.porVolta[chave(rot)]?.perdaS, tempo - N.ideal, 0.003)),
+  JSON.stringify(valemRot.map(([rot]) => [rot, calc.porVolta[chave(rot)]?.perdaS])));
+t('só a melhor volta sai marcada como melhor', Object.values(calc.porVolta).filter(o => o && o.melhor).length === 1);
+const rotBox = N.voltas.find(v => v[5])[0];
+t(`CONTROLE: a volta que entrou no box (${rotBox}) não tem onde perdeu (não vale)`, chave(rotBox) in calc.porVolta && calc.porVolta[chave(rotBox)] === null);
+t('perdas só positivas e no máximo ' + PERDAS_POR_VOLTA + ' por volta', Object.values(calc.porVolta).every(o => o === null || (o.perdas.length <= PERDAS_POR_VOLTA && o.perdas.every(p => p.difS > 0))));
+// CONTROLE: a ideal é a da SESSÃO, não a do dia — sessão só com a tarde: ideal = a própria volta, nada perdido
+const soTarde = ondePerdeuDaSessao([res[2].pacote]);
+const opSo = soTarde.porVolta[chave('tarde-1')];
+t('CONTROLE: sessão só com a saída da tarde = ideal 159,367, a volta não perdeu nada para ela mesma', perto(soTarde.sessaoResumo.idealS, 159.367, 0.002)
+  && opSo && opSo.perdaS === 0 && opSo.perdas.length === 0 && opSo.melhor === true, JSON.stringify(opSo));
+t('CONTROLE: sessão sem volta = ideal vazia, nenhuma perda', (() => { const c = ondePerdeuDaSessao([res[0].pacote]); return c.sessaoResumo.idealS == null && Object.keys(c.porVolta).length === 0; })());
+
+// linhas com o "onde perdeu" e reescrita das outras gravações da sessão
+const lM = linhasDeVoltas({ gravacao: res[1].gravacao, pacote: res[1].pacote, sessao, existentes: [], calc: ondePerdeuDaSessao([res[1].pacote]) });
+const tpM3 = lM.inserir.find(l => l.tempos_por_parcial.n === porRotulo[N.melhor[0]].n).tempos_por_parcial;
+t('linhas: cada volta leva onde perdeu + resumo da sessão (manhã sozinha: ideal da manhã)', lM.inserir.every(l => 'ondePerdeu' in l.tempos_por_parcial && l.tempos_por_parcial.sessaoResumo)
+  && perto(tpM3.sessaoResumo.idealS, res[1].saida.idealS, 0.002), JSON.stringify(tpM3.sessaoResumo).slice(0, 160));
+t('CONTROLE linhas: sem o cálculo da sessão, a volta sai como na /1 (sem onde perdeu)', l1.inserir.every(l => !('ondePerdeu' in l.tempos_por_parcial) && !('sessaoResumo' in l.tempos_por_parcial)));
+const exM = lM.inserir.map((l, i) => ({ id: 'm' + i, sessao_id: 'sessao-app', numero: l.numero, inicio_at: l.inicio_at, tempos_por_parcial: l.tempos_por_parcial }));
+const exOutraSessao = { id: 'outra', sessao_id: 'outra-sessao', numero: 1, inicio_at: null, tempos_por_parcial: { ...exM[0].tempos_por_parcial } };
+const exAoVivo = { id: 'ao-vivo-x', sessao_id: 'sessao-app', numero: 9, inicio_at: null, tempos_por_parcial: null };
+const lT = linhasDeVoltas({ gravacao: res[2].gravacao, pacote: res[2].pacote, sessao, existentes: exM, calc });
+const exT = lT.inserir.map((l, i) => ({ id: 'tt' + i, sessao_id: 'sessao-app', numero: l.numero, inicio_at: l.inicio_at, tempos_por_parcial: l.tempos_por_parcial }));
+const re = reescreverDaSessao({ calc, gravacao: res[2].gravacao, sessao, existentes: [...exM, exOutraSessao, exAoVivo, ...exT] });
+t('chegou a tarde: as 4 voltas da manhã são reescritas com a ideal da sessão inteira (' + N.ideal + ')', re.length === 4 && re.map(x => x.id).join() === 'm0,m1,m2,m3'
+  && re.every(x => perto(x.tempos_por_parcial.sessaoResumo.idealS, N.ideal, 0.002)), JSON.stringify(re.map(x => x.id)));
+t('reescrita mantém fonte/gravação/n/tempos da volta e troca só o onde perdeu', re.every(x => { const a = exM.find(e => e.id === x.id).tempos_por_parcial, b = x.tempos_por_parcial;
+  return b.fonte === a.fonte && b.gravacao === a.gravacao && b.n === a.n && JSON.stringify(b.trechosS) === JSON.stringify(a.trechosS) && b.versao === a.versao; }));
+t('reescrita: a melhor da manhã ganha as perdas da análise', confere(re.find(x => x.tempos_por_parcial.n === porRotulo[N.melhor[0]].n).tempos_por_parcial.ondePerdeu.perdas, top3Melhor));
+t('CONTROLE reescrita: volta de OUTRA sessão, volta do painel ao vivo e as da própria gravação ficam fora', !re.some(x => ['outra', 'ao-vivo-x'].includes(x.id) || x.id.startsWith('tt')));
+// já reescrita (e com as chaves noutra ordem, como o jsonb devolve) = nada a fazer
+const embaralha = o => (Array.isArray(o) ? o.map(embaralha) : o && typeof o === 'object' ? Object.fromEntries(Object.keys(o).reverse().map(k => [k, embaralha(o[k])])) : o);
+const exM2 = exM.map(e => ({ ...e, tempos_por_parcial: embaralha(re.find(x => x.id === e.id).tempos_por_parcial) }));
+t('CONTROLE reescrita: volta já em dia (chaves em outra ordem) não é reescrita de novo', reescreverDaSessao({ calc, gravacao: res[2].gravacao, sessao, existentes: exM2 }).length === 0);
+t('CONTROLE reescrita: gravação fora do cálculo (pacote ausente) não é tocada', reescreverDaSessao({ calc: ondePerdeuDaSessao([res[2].pacote]), gravacao: res[2].gravacao, sessao, existentes: exM }).length === 0);
+
 // ── 7) função da nuvem: o pacote do cálculo é a MESMA conta, e não fica velho ──
 const RAIZ = join(AQUI, '..');
 const BUNDLE = join(RAIZ, 'supabase/functions/volta-sozinha/cerebro.bundle.mjs');
@@ -161,17 +219,18 @@ t('pacote da função dá o MESMO resultado da casa da conta nas 3 gravações',
 
 // ── 8) encanamento da função (orquestra.mjs) com banco simulado: caminho feliz e os infelizes ──
 const { criarOrquestra } = await import(join(RAIZ, 'supabase/functions/volta-sozinha/orquestra.mjs'));
-function bancoFalso({ meu = true, candidatas, falharPartes = false, pacotesDoDia = [] } = {}) {
+function bancoFalso({ meu = true, candidatas, falharPartes = false, pacotesDoDia = [], g = g2, voltas = [], sessaoDasGravacoes } = {}) {
   const chamadas = [], gravados = [];
   const f = async (url, init) => {
     const nome = url.split('/rpc/')[1], args = JSON.parse(init.body);
     chamadas.push(nome);
     if (init.headers.Authorization !== 'Bearer chave-servico') return new Response('sem chave', { status: 401 });
     let corpo;
-    if (nome === 'volta_sozinha_pendentes') corpo = [{ gravacao: g2.id, partes: g2.linhas.length }];
+    if (nome === 'volta_sozinha_pendentes') corpo = [{ gravacao: g.id, partes: g.linhas.length }];
     else if (nome === 'volta_sozinha_reivindicar') corpo = meu;
-    else if (nome === 'volta_sozinha_partes') { if (falharPartes) return new Response('{"message":"tempo esgotado"}', { status: 500 }); corpo = g2.linhas; }
-    else if (nome === 'volta_sozinha_contexto') corpo = { carro: { id: meta.carroId, time_id: TIME }, candidatas: candidatas ?? [sApp], voltas: [], pacotesDoDia };
+    else if (nome === 'volta_sozinha_partes') { if (falharPartes) return new Response('{"message":"tempo esgotado"}', { status: 500 }); corpo = g.linhas; }
+    else if (nome === 'volta_sozinha_contexto') corpo = { carro: { id: meta.carroId, time_id: TIME }, candidatas: candidatas ?? [sApp], voltas, pacotesDoDia,
+      ...(sessaoDasGravacoes ? { sessaoDasGravacoes } : {}) };
     else if (nome === 'volta_sozinha_gravar') { gravados.push(args); corpo = { atualizadas: 0, inseridas: args.p_resultado.voltas.length, apagadas: 0 }; }
     else if (nome === 'volta_sozinha_falhou') { gravados.push({ falhou: args }); corpo = true; }
     else return new Response('rpc desconhecida ' + nome, { status: 404 });
@@ -217,6 +276,36 @@ function bancoFalso({ meu = true, candidatas, falharPartes = false, pacotesDoDia
   t('CONTROLE função: sem a chave de serviço o banco recusa e a função não segue', /401/.test(r.erro || '') && b.chamadas.join() === 'volta_sozinha_pendentes', r.erro);
 }
 
+{
+  // a tarde chega com a manhã já gravada na mesma sessão: as voltas dela levam a ideal da sessão e as da manhã são reescritas
+  const gT = gravacoes[2];
+  const b = bancoFalso({ g: gT, pacotesDoDia: [res[0].pacote, res[1].pacote], voltas: exM,
+    sessaoDasGravacoes: { [res[0].gravacao]: 'sessao-app', [res[1].gravacao]: 'sessao-app' } });
+  await criarOrquestra({ rest: 'http://banco/rest/v1', chave: 'chave-servico', fetch: b.f }).processarUma(gT.id);
+  const gr = b.gravados[0] && b.gravados[0].p_resultado;
+  t('função: a volta da tarde leva onde perdeu com a ideal da sessão (' + N.ideal + ')', gr && gr.voltas.length === 1 && perto(gr.voltas[0].tempos_por_parcial.sessaoResumo?.idealS, N.ideal, 0.002)
+    && confere(gr.voltas[0].tempos_por_parcial.ondePerdeu.perdas, reguaTarde), gr && JSON.stringify(gr.voltas[0]?.tempos_por_parcial?.sessaoResumo).slice(0, 120));
+  t('função: manda reescrever as 4 voltas da manhã (mesma sessão)', gr && gr.reescrever.length === 4 && gr.reescrever.every(x => exM.some(e => e.id === x.id)), gr && gr.reescrever.length);
+}
+{
+  // CONTROLE: a gravação da manhã é de OUTRA sessão do app → não entra na ideal, nada a reescrever
+  const gT = gravacoes[2];
+  const b = bancoFalso({ g: gT, pacotesDoDia: [res[1].pacote], voltas: exM, sessaoDasGravacoes: { [res[1].gravacao]: 'outra-sessao' } });
+  await criarOrquestra({ rest: 'http://banco/rest/v1', chave: 'chave-servico', fetch: b.f }).processarUma(gT.id);
+  const gr = b.gravados[0] && b.gravados[0].p_resultado;
+  t('CONTROLE função: gravação de outra sessão não entra na ideal (ideal = a tarde, 159,367) e nada é reescrito', gr && perto(gr.voltas[0]?.tempos_por_parcial?.sessaoResumo?.idealS, 159.367, 0.002)
+    && gr.reescrever.length === 0, gr && JSON.stringify([gr.voltas[0]?.tempos_por_parcial?.sessaoResumo?.idealS, gr.reescrever.length]));
+}
+{
+  // contexto sem a chave nova (banco ainda na 0055) = só esta gravação; nada quebra, nada é reescrito
+  const gT = gravacoes[2];
+  const b = bancoFalso({ g: gT, pacotesDoDia: [res[1].pacote], voltas: exM });
+  const r = await criarOrquestra({ rest: 'http://banco/rest/v1', chave: 'chave-servico', fetch: b.f }).processarUma(gT.id);
+  const gr = b.gravados[0] && b.gravados[0].p_resultado;
+  t('CONTROLE função: banco ainda na 0055 (sem sessaoDasGravacoes) = ideal só da gravação, nada reescrito, nada quebra', r.status === 'pronta' && gr && gr.reescrever.length === 0
+    && perto(gr.voltas[0]?.tempos_por_parcial?.sessaoResumo?.idealS, 159.367, 0.002), r.status);
+}
+
 // ── 9) migration 0055: o que a função chama existe nela, e nada fica aberto ao público ──
 const MIG = join(RAIZ, 'supabase/migrations/0055_volta_sozinha.sql');
 const sql = existsSync(MIG) ? readFileSync(MIG, 'utf8') : '';
@@ -224,6 +313,41 @@ const usadas = [...new Set([...readFileSync(join(RAIZ, 'supabase/functions/volta
 t('migration 0055 cria cada função que a nuvem chama (' + usadas.length + ')', usadas.length >= 6 && usadas.every(n => new RegExp(`create or replace function public\\.${n}\\(`).test(sql)), usadas.join());
 t('migration 0055: cada uma fecha para o público e abre só para a chave de serviço', usadas.every(n => new RegExp(`revoke all on function public\\.${n}\\([^)]*\\) from public, anon, authenticated`).test(sql) && new RegExp(`grant execute on function public\\.${n}\\([^)]*\\) to service_role`).test(sql)));
 t('CONTROLE migration: o disparo do relógio NÃO fica com a chave de serviço nem com o público', /revoke all on function public\.volta_sozinha_disparar\(text\) from public, anon, authenticated, service_role/.test(sql) && !/grant execute on function public\.volta_sozinha_disparar/.test(sql));
+// definição VIGENTE de cada função = a da última migration que a cria (régua da fonte: a pasta de migrations inteira)
+const MIGS = readdirSync(join(RAIZ, 'supabase/migrations')).filter(f => /^\d{4}_.*\.sql$/.test(f)).sort();
+function vigente(nome, ate = MIGS[MIGS.length - 1]) {
+  let def = null, onde = null;
+  for (const f of MIGS) {
+    if (f > ate) break;
+    const txt = readFileSync(join(RAIZ, 'supabase/migrations', f), 'utf8');
+    const i = txt.indexOf(`create or replace function public.${nome}(`);
+    if (i < 0) continue;
+    const j = txt.indexOf('$$;', txt.indexOf('$$', txt.indexOf(' as $$', i) + 5) + 2);
+    def = txt.slice(i, j > 0 ? j + 3 : undefined); onde = f;
+  }
+  return { def: def || '', onde };
+}
+const ORQ = readFileSync(join(RAIZ, 'supabase/functions/volta-sozinha/orquestra.mjs'), 'utf8');
+const chavesResultado = [...(/const resultado = \{([\s\S]*?)\};/.exec(ORQ) || ['', ''])[1].matchAll(/(\w+):/g)].map(m => m[1]);
+const lidasDoCtx = [...new Set([...ORQ.matchAll(/ctx\.(\w+)/g)].map(m => m[1]))];
+const faltaNoGravar = (ate) => { const d = vigente('volta_sozinha_gravar', ate).def; return chavesResultado.filter(k => !new RegExp(`p_resultado->>?'${k}'`).test(d)); };
+const faltaNoCtx = (ate) => { const d = vigente('volta_sozinha_contexto', ate).def; return lidasDoCtx.filter(k => !d.includes(`'${k}'`)); };
+t(`gravar vigente (${vigente('volta_sozinha_gravar').onde}) lê cada campo que a função manda (${chavesResultado.length})`, chavesResultado.length >= 15 && faltaNoGravar().length === 0, faltaNoGravar().join());
+t(`contexto vigente (${vigente('volta_sozinha_contexto').onde}) devolve cada campo que a função lê (${lidasDoCtx.length})`, lidasDoCtx.length >= 5 && faltaNoCtx().length === 0, faltaNoCtx().join());
+t('CONTROLE régua: só com a 0055, falta reescrever no gravar e sessaoDasGravacoes no contexto', faltaNoGravar('0055_volta_sozinha.sql').join() === 'reescrever'
+  && faltaNoCtx('0055_volta_sozinha.sql').join() === 'sessaoDasGravacoes', faltaNoGravar('0055_volta_sozinha.sql').join() + ' | ' + faltaNoCtx('0055_volta_sozinha.sql').join());
+const sql56 = (() => { const f = MIGS.find(x => x.startsWith('0056_')); return f ? readFileSync(join(RAIZ, 'supabase/migrations', f), 'utf8') : ''; })();
+t('migration 0056: reescrita só de volta desta função, da mesma sessão, de outra gravação, com fonte/gravação/n iguais', /vo\.sessao_id is distinct from v_sessao/.test(sql56)
+  && /vo\.tempos_por_parcial->>'gravacao' = p_gravacao/.test(sql56) && /r\.tempos_por_parcial->>'n' is distinct from vo\.tempos_por_parcial->>'n'/.test(sql56)
+  && /raise exception 'volta_sozinha: % volta\(s\) a reescrever/.test(sql56));
+t('migration 0056: as 2 funções trocadas seguem fechadas ao público e abertas só à chave de serviço', ['volta_sozinha_contexto', 'volta_sozinha_gravar'].every(n =>
+  new RegExp(`revoke all on function public\\.${n}\\([^)]*\\) from public, anon, authenticated`).test(sql56) && new RegExp(`grant execute on function public\\.${n}\\([^)]*\\) to service_role`).test(sql56)));
+// apagar: a 0056 só pode carregar os MESMOS deletes da 0055 (o do gravar, das voltas que a própria gravação deixou de ter)
+const deletes = txt => [...txt.replace(/^\s*--.*$/gm, '').matchAll(/delete from[^;]*;/gi)].map(m => m[0].replace(/\s+/g, ' ').trim());
+const del55 = deletes(sql), del56 = deletes(sql56);
+t('CONTROLE migration 0056: não cria tabela, não mexe no relógio, e não apaga nada que a 0055 já não apagava', sql56.length > 0
+  && !/create table (?!temporary)|drop table (?!if exists pg_temp)|cron\./i.test(sql56.replace(/^\s*--.*$/gm, '')) && del56.length === 1 && del56.every(d => del55.includes(d)),
+  JSON.stringify(del56.filter(d => !del55.includes(d))));
 
 console.log(`\nRESULTADO: ${ok}/${ok + fail} — ${fail ? 'REPROVADO' : 'APROVADO'}`);
 process.exit(fail ? 1 : 0);

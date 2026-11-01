@@ -10,7 +10,7 @@
 // fonte: web/command-box/cerebro/traseira-giro.js sha256=e7e136b36b6c5aacd29f57301cad403b25806ffd2b901c9589e19007b1f73f22
 // fonte: web/command-box/cerebro/trechos-volta.js sha256=e671dda911d0851b4a47c3308c49ddd4c6a42a934222876a549b4d59d29666a6
 // fonte: web/command-box/cerebro/troca-marcha-g.js sha256=4cc30d1b5609f716ae2263a0d6e11def672d6617c26cd3ac71df6fc31fc3fb29
-// fonte: web/command-box/cerebro/volta-sozinha.js sha256=7166cf2b0e2e065456a2bfa6f855e7872af2a28b1128c72e79690a10d1ba127c
+// fonte: web/command-box/cerebro/volta-sozinha.js sha256=e0306be86f4bfa6a79e668c2e4257ee2eda076d5c7a4e73d3d90a49ed9a60fa0
 // fonte: web/command-box/pista-cb-polyline.js sha256=59bb72b8a2d8cb4ff865235a84ec8e4fcff3b8e5f70c185f372c1d02a2136300
 // fonte: web/command-box/tipos-curva-brasilia.js sha256=14dce2d929939b795b86f40b27594cf05b4ab1c45bc516a39d4a449a69e3ac2d
 // fonte: web/command-box/trechos-brasilia.js sha256=dd79eea154bbdaab29bf084ebc5c4324fad69afdd6406a611902d3cbded1b8c1
@@ -1287,7 +1287,7 @@ function montarPaginaVolta(linhas, opts = {}) {
 }
 
 // web/command-box/cerebro/volta-sozinha.js
-var VERSAO = "volta-sozinha/1";
+var VERSAO = "volta-sozinha/2";
 var PISTA_BRASILIA_ID = "e8335412-3312-54fe-b634-db2d02c7fa81";
 var TIME_PADRAO_UPLOADER = "00000000-0000-4000-9000-000000000001";
 var JANELA_SESSAO_H = 12;
@@ -1306,6 +1306,15 @@ function mediana(xs) {
   const m = s.length >> 1;
   return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2;
 }
+function canon(v) {
+  if (Array.isArray(v)) return v.map(canon);
+  if (v && typeof v === "object") return Object.keys(v).sort().reduce((o, k) => {
+    if (v[k] !== void 0) o[k] = canon(v[k]);
+    return o;
+  }, {});
+  return v === void 0 ? null : v;
+}
+var igual = (a, b) => JSON.stringify(canon(a)) === JSON.stringify(canon(b));
 function json(v) {
   if (typeof v !== "string") return v;
   try {
@@ -1502,7 +1511,63 @@ function resumoDoDia(pacotes) {
     foraDaIdeal
   };
 }
-function linhasDeVoltas({ gravacao, pacote, sessao, existentes }) {
+var PERDAS_POR_VOLTA = 3;
+var chaveVolta = (gravacao, n) => gravacao + "#" + n;
+function ondePerdeuDaSessao(pacotes) {
+  const lista = (pacotes || []).filter((p) => p && Array.isArray(p.voltas));
+  const resumo = resumoDoDia(lista);
+  const mt = resumo.melhorTrecho;
+  const sessaoResumo = {
+    versao: VERSAO,
+    idealS: resumo.idealS,
+    melhorS: resumo.melhor ? resumo.melhor.tempoS : null,
+    ganhoIdealS: resumo.ganhoIdealS,
+    melhor: resumo.melhor ? { gravacao: resumo.melhor.gravacao, n: resumo.melhor.n } : null,
+    nVoltas: resumo.nVoltas,
+    nValem: resumo.nValem,
+    perdasDaMelhor: resumo.perdasDaMelhor.map((p) => ({ i: p.i, nome: p.nome, difS: p.difS }))
+  };
+  const porVolta = {};
+  for (const p of lista) for (const v of p.voltas) {
+    const k = chaveVolta(p.gravacao, v.n);
+    const trechos = Array.isArray(v.trechos) ? v.trechos.map((t) => num2(t && t.tempoS)) : [];
+    if (motivoInvalida(v) || resumo.idealS == null || num2(v.tempoS) == null || trechos.length !== mt.length || trechos.some((x) => x == null)) {
+      porVolta[k] = null;
+      continue;
+    }
+    const perdas = mt.map((t, i) => ({ i: i + 1, nome: t.nome, difS: r33(trechos[i] - t.tempoS) })).filter((x) => x.difS > 0).sort((a, b) => b.difS - a.difS).slice(0, PERDAS_POR_VOLTA);
+    porVolta[k] = {
+      perdaS: r33(v.tempoS - resumo.idealS),
+      melhor: !!(resumo.melhor && resumo.melhor.gravacao === p.gravacao && resumo.melhor.n === v.n),
+      perdas
+    };
+  }
+  return { sessaoResumo, porVolta, resumo };
+}
+function comOndePerdeu(tp, calc) {
+  if (!calc) return tp;
+  const k = chaveVolta(tp.gravacao, tp.n);
+  return {
+    ...tp,
+    ondePerdeu: Object.prototype.hasOwnProperty.call(calc.porVolta, k) ? calc.porVolta[k] : null,
+    sessaoResumo: calc.sessaoResumo
+  };
+}
+function reescreverDaSessao({ calc, gravacao, sessao, existentes }) {
+  const out = [];
+  if (!calc || !sessao) return out;
+  for (const e of existentes || []) {
+    if (!e || !e.id || e.sessao_id != null && e.sessao_id !== sessao.id) continue;
+    const tp = json(e.tempos_por_parcial);
+    if (!tp || tp.fonte !== "volta-sozinha" || !tp.gravacao || tp.gravacao === gravacao || tp.n == null) continue;
+    if (!Object.prototype.hasOwnProperty.call(calc.porVolta, chaveVolta(tp.gravacao, tp.n))) continue;
+    const novo = comOndePerdeu(tp, calc);
+    if (igual(novo.ondePerdeu, tp.ondePerdeu) && igual(novo.sessaoResumo, tp.sessaoResumo)) continue;
+    out.push({ id: e.id, tempos_por_parcial: novo });
+  }
+  return out;
+}
+function linhasDeVoltas({ gravacao, pacote, sessao, existentes, calc }) {
   const minhas = [], outras = [];
   for (const e of existentes || []) {
     const tp = json(e.tempos_por_parcial);
@@ -1533,14 +1598,14 @@ function linhasDeVoltas({ gravacao, pacote, sessao, existentes }) {
       inicio_at: ini != null ? new Date(ini).toISOString() : null,
       origem: "painel-ao-vivo",
       // volta REAL da linha de chegada (comentário da coluna, mig 0040) — o app conta só estas
-      tempos_por_parcial: {
+      tempos_por_parcial: comOndePerdeu({
         fonte: "volta-sozinha",
         versao: VERSAO,
         gravacao,
         n: v.n,
         setoresS: v.setoresS,
         trechosS: v.trechos ? v.trechos.map((t) => t.tempoS) : null
-      }
+      }, calc)
     });
   }
   return { apagar: minhas.map((e) => e.id), inserir, jaGravadas };
@@ -1554,13 +1619,16 @@ var volta_sozinha_default = {
   processarGravacao,
   motivoInvalida,
   resumoDoDia,
-  linhasDeVoltas
+  linhasDeVoltas,
+  ondePerdeuDaSessao,
+  reescreverDaSessao
 };
 export {
   DESVIO_TRECHO_BOX,
   FUSO,
   JANELA_SESSAO_H,
   MESMA_VOLTA_MS,
+  PERDAS_POR_VOLTA,
   PISTA_BRASILIA_ID,
   TIME_PADRAO_UPLOADER,
   VERSAO,
@@ -1571,6 +1639,8 @@ export {
   escolherSessaoDoApp,
   linhasDeVoltas,
   motivoInvalida,
+  ondePerdeuDaSessao,
   processarGravacao,
+  reescreverDaSessao,
   resumoDoDia
 };
