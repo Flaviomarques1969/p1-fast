@@ -189,3 +189,17 @@ Passe ~/.claude/retomadas/20261031-2354-p1fast.md: seguir do PRÓXIMO PASSO 1 (r
 Passe diz × conferido agora: território p1fast-onde-perdeu (ttys011) — confere; iPhone do Flávio (2D6E7A3B…) "available
 (paired)", Bruno unavailable — confere. Segue do PRÓXIMO PASSO 1 do passe: recompilar Debug-iphoneos com a chave
 (mesmo comando da rotina; se repetir o erro do developer disk image → generic/platform=iOS), depois o PACOTE.
+
+## ESTADO 01/11 00h0x — compilado do iPhone PRONTO; PACOTE escrito; frase entregue
+- Compilação apontada ao iPhone do Flávio repetiu "developer disk image could not be mounted" (SAIDA=70, 23:56) → compilado
+  para generic/platform=iOS: BUILD SUCCEEDED 23:57; --tem-chave 0; perfil com os 2 iPhones; vence 06/11 01:08; textos
+  novos no binário (controle 0). Logs em .claude-exec/prova-onde-perdeu-app/. Worktree do app limpa (Package.resolved ok).
+- Ar lido 23:58 (só leitura): 0055/55 migrations; volta-sozinha v1; 14 ativas; 144 voltas, 5 /1, 0 ondePerdeu; fila 3 prontas.
+- PACOTE-onde-perdeu.md escrito. Bruno NÃO ENTRA (instalação do sem senha nele é da janela «P1FAST - app sem senha nem PIN»).
+  Item 3 (COMMIT-OFICIAL) depende da reserva dessa janela sobre p1fast-reassinar-celular: na hora, mensagem direta a ela.
+PRÓXIMO: frase do Flávio → skill migrar-producao com este PACOTE (ordem app → rotina → merge → 0056 → v2 → reprocessar).
+
+## MIGRADO 01/11/2026 10:49 (frase dele ~10:38, já usada) — obra CONCLUÍDA
+App no iPhone do Flávio 10:41:48; rotina b3de3f934; merge 547f69e78; 0056 10:42:47; volta-sozinha v2 10:43:33; 3 gravações
+reprocessadas 10:46 (pelo código da v2 em Node — o POST com chave deu 403, ver PACOTE); celular desceu as 5 voltas com onde
+perdeu 10:47:03. Detalhe e conferência de escopo: PACOTE-onde-perdeu.md. Pendência fora do pacote: app novo no iPhone do Bruno (frase nova).

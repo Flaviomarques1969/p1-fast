@@ -1,0 +1,25 @@
+[2026-05-16 10:18:24 +0000] === diag inicio ===
+[2026-05-16 10:18:27 +0000] teamId=c027a716-dc05-4d3c-9b8f-59f288d5e12c
+[2026-05-16 10:18:27 +0000] subindo key=c027a716-dc05-4d3c-9b8f-59f288d5e12c/diag-1778926707.txt bytes=17
+[2026-05-16 10:18:27 +0000] FAIL: StorageError(statusCode: Optional("415"), message: "mime type text/plain is not supported", error: Optional("invalid_mime_type"))
+[2026-05-16 10:19:41 +0000] === diag inicio ===
+[2026-05-16 10:19:44 +0000] teamId=c027a716-dc05-4d3c-9b8f-59f288d5e12c
+[2026-05-16 10:19:44 +0000] subindo key=c027a716-dc05-4d3c-9b8f-59f288d5e12c/diag-1778926784.jpg bytes=207 type=image/jpeg
+[2026-05-16 10:19:44 +0000] FAIL: StorageError(statusCode: Optional("403"), message: "new row violates row-level security policy", error: Optional("Unauthorized"))
+[2026-05-16 10:22:28 +0000] === diag inicio ===
+[2026-05-16 10:22:32 +0000] teamId=c027a716-dc05-4d3c-9b8f-59f288d5e12c
+[2026-05-16 10:22:32 +0000] session OK user=04FEF19D-D1F4-45B6-BD89-B50A6AEC121F token_len=831
+[2026-05-16 10:22:32 +0000] subindo key=c027a716-dc05-4d3c-9b8f-59f288d5e12c/diag-1778926952.jpg bytes=207 type=image/jpeg
+[2026-05-16 10:22:32 +0000] FAIL: StorageError(statusCode: Optional("403"), message: "new row violates row-level security policy", error: Optional("Unauthorized"))
+[2026-05-16 10:23:31 +0000] === diag inicio ===
+[2026-05-16 10:23:34 +0000] teamId=c027a716-dc05-4d3c-9b8f-59f288d5e12c
+[2026-05-16 10:23:34 +0000] session OK user=04FEF19D-D1F4-45B6-BD89-B50A6AEC121F token_len=831
+[2026-05-16 10:23:35 +0000] rpc diag: ["all_storage_objects_policies": [["policyname": "carro-fotos: atualização autenticada", "cmd": "UPDATE"], ["cmd": "INSERT", "policyname": "carro-fotos: escrita autenticada"], ["policyname": "carro-fotos: exclusão autenticada", "cmd": "DELETE"]], "auth_uid": "04fef19d-d1f4-45b6-bd89-b50a6aec121f", "current_role": "postgres", "bucket_carro_fotos": ["owner_id": <null>, "allowed_mime_types": ["image/jpeg", "image/png"], "type": "STANDARD", "created_at": "2026-05-15T23:51:37.626805+00:00", "owner": <null>, "name": "carro-fotos", "public": true, "avif_autodetection": false, "updated_at": "2026-05-15T23:51:37.626805+00:00", "file_size_limit": 1048576, "id": "carro-fotos"], "policies_carro_fotos": [["cmd": "UPDATE", "policyname": "carro-fotos: atualização autenticada", "with_check": <null>, "roles": ["authenticated"], "qual": "(bucket_id = \'carro-fotos\'::text)"], ["cmd": "INSERT", "with_check": "(bucket_id = \'carro-fotos\'::text)", "policyname": "carro-fotos: escrita autenticada", "roles": ["authenticated"], "qual": <null>], ["cmd": "DELETE", "with_check": <null>, "policyname": "carro-fotos: exclusão autenticada", "roles": ["authenticated"], "qual": "(bucket_id = \'carro-fotos\'::text)"]]]
+[2026-05-16 10:23:35 +0000] subindo key=c027a716-dc05-4d3c-9b8f-59f288d5e12c/diag-1778927015.jpg bytes=207 type=image/jpeg
+[2026-05-16 10:23:35 +0000] FAIL: StorageError(statusCode: Optional("403"), message: "new row violates row-level security policy", error: Optional("Unauthorized"))
+[2026-05-16 10:27:18 +0000] === diag inicio ===
+[2026-05-16 10:27:21 +0000] teamId=c027a716-dc05-4d3c-9b8f-59f288d5e12c
+[2026-05-16 10:27:21 +0000] session OK user=04FEF19D-D1F4-45B6-BD89-B50A6AEC121F token_len=831
+[2026-05-16 10:27:21 +0000] rpc diag: ["policies_carro_fotos": [["qual": "(bucket_id = \'carro-fotos\'::text)", "with_check": <null>, "roles": ["authenticated"], "policyname": "carro-fotos: atualização autenticada", "cmd": "UPDATE"], ["cmd": "INSERT", "with_check": "(bucket_id = \'carro-fotos\'::text)", "qual": <null>, "roles": ["authenticated"], "policyname": "carro-fotos: escrita autenticada"], ["qual": "(bucket_id = \'carro-fotos\'::text)", "roles": ["authenticated"], "cmd": "DELETE", "policyname": "carro-fotos: exclusão autenticada", "with_check": <null>], ["with_check": <null>, "qual": "(bucket_id = \'carro-fotos\'::text)", "cmd": "SELECT", "roles": ["anon", "authenticated"], "policyname": "carro-fotos: leitura autenticada"]], "all_storage_objects_policies": [["policyname": "carro-fotos: atualização autenticada", "cmd": "UPDATE"], ["policyname": "carro-fotos: escrita autenticada", "cmd": "INSERT"], ["cmd": "DELETE", "policyname": "carro-fotos: exclusão autenticada"], ["policyname": "carro-fotos: leitura autenticada", "cmd": "SELECT"]], "current_role": "postgres", "bucket_carro_fotos": ["avif_autodetection": false, "created_at": "2026-05-15T23:51:37.626805+00:00", "name": "carro-fotos", "updated_at": "2026-05-15T23:51:37.626805+00:00", "file_size_limit": 1048576, "allowed_mime_types": ["image/jpeg", "image/png"], "type": "STANDARD", "owner_id": <null>, "owner": <null>, "id": "carro-fotos", "public": true], "auth_uid": "04fef19d-d1f4-45b6-bd89-b50a6aec121f"]
+[2026-05-16 10:27:21 +0000] subindo key=c027a716-dc05-4d3c-9b8f-59f288d5e12c/diag-1778927241.jpg bytes=207 type=image/jpeg
+[2026-05-16 10:27:22 +0000] OK upload JPEG concluido

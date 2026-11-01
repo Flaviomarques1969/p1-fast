@@ -115,3 +115,24 @@ Reinstalar no Bruno `~/Library/Caches/p1fast-dd-sem-pin-checklist-20261030/…/p
 - Item 5: `COMMIT-OFICIAL` 253586b4a → 81b5cd890 (backup `COMMIT-OFICIAL.bak-antes-sem-senha-20261031`); fonte em
   81b5cd890, limpa, com a chave; texto novo na fonte 1; `reassinar.sh --testar` 15/15. A rotina já tinha reinstalado o
   iPhone do Flávio hoje 17:39 com 253586b4a (vence 06/11 01:08) → ele recebe este pacote a partir de ~04/11 01:08.
+- 00:58:25 (01/11) espera esgotou: o iPhone do Bruno não apareceu no Mac entre 23:03 e 00:58 — nada copiado nem instalado
+  nele (log scratchpad a1a32493…/instalar-bruno.log). PARCIAL: itens 4 e 5 feitos; itens 1–3 (Bruno) pedem frase nova
+  (a de 31/10 ~23:00 venceu). Última escrita no ar desta frase: COMMIT-OFICIAL/fonte 31/10 23:0x. NÃO carimbar MIGRADO
+  antes da instalação no Bruno.
+- 01/11 01:00 retomada: Bruno continua `unavailable`; rotina e fonte em 81b5cd890 (conferido). Com a frase NOVA, rodar
+  `~/Projetos/p1fast-backups/instalar-quando-bruno-ligar-sem-senha.sh "<hora da frase + 1h58>"` (cópia durável do roteiro
+  do scratchpad; mesma lógica, prazo por argumento, pastas de cópia com a hora da rodada).
+
+## PROD_RELEASE_PLAN — 01/11/2026 10h39 (frase NOVA do Flávio no chat, 01/11 10h39; vale 2 h)
+- O que será migrado: SÓ o app `81b5cd890` no iPhone 15 do Bruno (instalação por cima). Merge e rotina: já feitos 31/10, não entram.
+- Origem: compilado `~/Library/Caches/p1fast-dd-sem-senha-nem-pin-20261030` (30/10 22:02, com a chave).
+- Destino: iPhone 15 do Bruno, devicectl `A89E6EDD-277A-524A-A088-1D24D5703CF7`, `available (paired)` às 10:39:11.
+- Banco: nenhum muda de estrutura; banco local do Bruno fica (instalação por cima); cópia antes pelo roteiro. Nuvem: não.
+- Rollback: seção "Desfazer". Teste em DEV: o mesmo do plano de 31/10 23h0x (prova 6/6 × controle 2/6).
+- Execução: `~/Projetos/p1fast-backups/instalar-quando-bruno-ligar-sem-senha.sh` com prazo previsto às 12h37 (frase + 1h58);
+  saída em `~/Projetos/p1fast-backups/instalar-bruno-20261101.log`.
+- Validação: apps antes × depois (só o p1fast muda de pasta) + régua do carro APROVADO; ver com os olhos quando o Bruno abrir.
+- 01/11 10h47: a janela «P1FAST - onde perdeu tempo na volta» (frase própria dela, 10h38) gravou a rotina em b3de3f934 e
+  instalou no iPhone do Flávio às 10:41 (relato dela). Conferido aqui: COMMIT-OFICIAL e fonte = b3de3f934, fonte limpa,
+  81b5cd890 contido em b3de3f934 → o iPhone do Flávio já tem o app sem senha nem PIN (antes previsto para ~04/11).
+  Backup COMMIT-OFICIAL.bak-antes-sem-senha-20261031 intacto (253586b4a). Bruno: cópia do banco falhando desde 10:39.
