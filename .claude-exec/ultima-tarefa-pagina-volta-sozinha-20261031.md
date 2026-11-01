@@ -250,3 +250,21 @@ scratchpad a52b1e60…/prova-local-completa.txt — já passou A, B, C e o 403 d
 - Ar lido (MCP/CLI, só leitura): sessão 462866a8 0 voltas; sem pg_net/pg_cron; 13 funções, nenhuma volta-sozinha; janela de 3 dias
   da fila = só as 3 gravações de 31/10 (saem dela 03/11 11h15/11h34/13h43 Brasília).
 - PACOTE-volta-sozinha.md escrito; frase entregue. Falta: a frase dele.
+
+## MIGRADO EM PRODUÇÃO 31/10/2026 (frase dele no chat ~23h00; registro às 23:07)
+- 23:02 função volta-sozinha v1 (sem verificação de chave) + 0055 aplicada e registrada. Relógio processou as 3 gravações sozinho
+  (23:03/23:04/23:05), 3 respostas 200; 23:06 sem chamada (fila vazia). Sessão 462866a8: 5 voltas = análise, melhor 157,341,
+  ideal do dia 154,942. Escopo conferido (só função nova, só 0055, só pg_cron/pg_net). Detalhe: PACOTE-volta-sozinha.md
+  "Resultado (produção)" e migracao-volta-sozinha/.
+- Não conferido com os olhos: o celular mostrando as 5 voltas (chegam na próxima descida do time).
+- Fora do pacote (pendência de desenvolvimento): juntar só os arquivos da obra à linha oficial claude/fase2-ia-temperatura; etapas
+  seguintes do item 1 (mostrar "onde perdeu" no app, aviso no celular).
+
+## PONTO DE PARADA 1031-2308
+Passe ~/.claude/retomadas/20261031-2308-p1fast.md. Obra MIGRADA e encerrada; pendências só de desenvolvimento e só com ordem dele
+(linha oficial com os 21 arquivos da obra; "onde perdeu" no app; aviso no celular).
+
+## RETOMADA 1031-2308 (31/10 23:09, janela nova depois do /clear)
+- Passe diz: obra MIGRADA e encerrada, nada a fazer sem ordem nova. Conferido agora no ar (MCP, só leitura, 23:09:34): relógio
+  'volta-sozinha' ativo, 7 rodadas desde 23:03, 0 com falha, última 23:09:00; net._http_response = 3 respostas, todas 200;
+  sessão 462866a8 = 5 voltas. Bate com o passe. Nenhuma escrita além desta linha.

@@ -1,6 +1,7 @@
 # MIGRAR PARA PRODUÇÃO: P1 Fast volta calculada sozinha na nuvem
 
-> Status: PRONTO E PROVADO EM DESENVOLVIMENTO (31/10/2026 19h59). Nada na nuvem, nada no ar.
+> Status: MIGRADO EM PRODUÇÃO 31/10/2026 23:07:50 (frase dele no chat ~23h00 — JÁ USADA). Função volta-sozinha v1 + 0055 no ar 23:02;
+> relógio processou as 3 gravações de 31/10 sozinho (5 voltas na 462866a8). Antes: PRONTO E PROVADO EM DESENVOLVIMENTO 19h59.
 > Ordem que vale: item 1 do plano aprovado em 31/10 (painel `p1fast-ideias-positivas-1840`): "pouco depois de o carro
 > parar, o app do celular avisa: tempo de cada volta, volta ideal e onde perdeu — sem ninguém abrir e escolher a sessão".
 > Este pacote é a 1ª parte: a NUVEM calcula as voltas sozinha e grava na sessão do app. Mostrar "onde perdeu" no app e o
@@ -83,3 +84,21 @@
   `supabase functions list --project-ref`): migrations no ar terminam em 0054 (sem 0055); pg_net/pg_cron 0; funções
   `volta_sozinha*` 0; tabela `volta_sozinha` inexistente; voltas com fonte volta-sozinha 0; voltas da sessão 462866a8 0;
   13 funções ativas, nenhuma `volta-sozinha`. Nada deste pacote está no ar.
+
+## Resultado (produção) — frase dele no chat 31/10 ~23h00
+- 23:02:03 PROD_RELEASE_PLAN escrito (`migracao-volta-sozinha/PROD_RELEASE_PLAN.md`); foto ANTES 23:00:54 em `migracao-volta-sozinha/antes/`
+  (13 funções; migrations até 0054; sem pg_net/pg_cron; 139 voltas, 0 na 462866a8; fila de 3 dias = só as 3 gravações de 31/10).
+- 23:02:13–16 função `volta-sozinha` publicada (v1 ACTIVE); GET = 405 `use POST` sem chave (verify_jwt desligado).
+- 23:02:40–44 0055 aplicada (`supabase db query --linked -f`, sha256 dc466012… = commit fd3a6edac); 23:03:11 registrada em
+  schema_migrations (0055 volta_sozinha).
+- O RELÓGIO PROCESSOU SOZINHO, 1 por minuto: 23:03 a curta das 11h11 (pronta, 0 voltas), 23:04 a manhã (4 voltas), 23:05 a tarde
+  (1 volta); 3 respostas 200; 0 rodadas com falha; 23:06 rodou de novo SEM chamar a função (fila vazia, respostas seguem 3).
+- Sessão 462866a8 (time c027a716): 5 voltas, números 1..5, tempos 162,586 · 158,672 · 157,341 · 177,037 (inválida "entrou no
+  box") · 159,367 s = numeros.json; início 11:22:22 · 11:25:05 · 11:27:43 · 11:30:21 · 13:37:43 (Brasília) = análise; melhor
+  157,341 s; resumo do dia na tarde: ideal 154,942 s (`depois/validacao-1.json`).
+- Conferência de escopo: funções 13 → 14, só `volta-sozinha` nova, as 13 iguais (`depois/funcoes.txt`); migrations 54 → 55, só
+  a 0055; extensões 5 → 7, só pg_cron 1.6.4 e pg_net 0.20.0; voltas 139 → 144, as 139 de antes intactas fora da sessão;
+  sessao_dumps 1.492 (igual). Nada fora do manifesto.
+- Celular: a descida `pull` v12 no ar lista `voltas` e anda por updated_at; as 5 têm updated_at da gravação → chegam na próxima
+  sincronização do time. NÃO conferido com os olhos no celular.
+- Vínculo: `supabase/.temp/project-ref` = fvhwltzhytpnhlqbttmd desde 08/05/2026 (única nuvem do P1 Fast; nada foi religado).

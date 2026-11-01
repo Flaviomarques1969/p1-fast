@@ -60,6 +60,27 @@ for v in V:
 # delta para a melhor (s) em cada ponto
 tb = next(o for o in saida['voltas'] if o['id'] == best['id'])['t']
 for o in saida['voltas']: o['delta'] = [round(a - b, 3) for a, b in zip(o['t'], tb)]
+# volta que NÃO fechou (code/volta_interrompida.mjs → interrompidas.json, pedido do Flávio 31/10 23h):
+# mesmo alinhamento pela fração da volta; depois do ponto em que parou, vazio (nunca repete o último valor).
+# Fica FORA de numeros.json, da tabela por trecho e da volta ideal — só desenho.
+arq_int = os.path.join(PASTA, 'interrompidas.json')
+saida['interrompidas'] = []
+if os.path.exists(arq_int):
+    for v in json.load(open(arq_int)):
+        m = mono(v['pts']); ps = [q['p'] for q in m]; pfim = ps[-1]
+        col = lambda k: [q[k] for q in m]
+        tt, kk, la, ln = col('t'), col('kmh'), col('lat'), col('lng')
+        dentro = lambda p: ps[0] <= p <= pfim
+        o = {'id': f"tarde-{v['n']}" if v['sessao'] == 2 else f"s{v['sessao']}-{v['n']}", 'parcial': True, 'sessao': v['sessao'], 'n': v['n'],
+             'inicio': v['inicio'], 'paradoS': v['paradoS'], 'paradoHora': v['paradoHora'], 'distM': v['distM'],
+             't': [round(interp(ps, tt, p), 3) if dentro(p) else None for p in p_ref],
+             'kmh': [round(interp(ps, kk, p), 1) if dentro(p) else None for p in p_ref],
+             'lat': [round(interp(ps, la, p), 6) if dentro(p) else None for p in p_ref],
+             'lng': [round(interp(ps, ln, p), 6) if dentro(p) else None for p in p_ref]}
+        ult = max(i for i, x in enumerate(o['kmh']) if x is not None)
+        o['ultimoI'] = ult; o['paradoM'] = grade[ult]; o['atrasNoFimS'] = round(o['t'][ult] - tb[ult], 3)
+        saida['interrompidas'].append(o)
+        print('interrompida', o['id'], 'parou no metro', o['paradoM'], 'da melhor volta;', 'km/h no último ponto', o['kmh'][ult], '; atrás da melhor ali:', o['atrasNoFimS'], 's')
 for s in S:
     saida['sessoes'].append({k: s[k] for k in ('id', 'inicio', 'fim', 'durS', 'km', 'nAmostras', 'zeroG', 't0', 'serie')})
 json.dump(saida, open(os.path.join(PASTA, 'dados-voltas.json'), 'w'), separators=(',', ':'))

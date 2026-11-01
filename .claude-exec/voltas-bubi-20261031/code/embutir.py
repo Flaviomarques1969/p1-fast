@@ -4,7 +4,7 @@ import json, os, copy
 PASTA = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 D = json.load(open(os.path.join(PASTA, 'dados-voltas.json')))
 gr = copy.deepcopy(D); gr.pop('sessoes')
-rp = copy.deepcopy(D)
+rp = copy.deepcopy(D); rp.pop('interrompidas', None)   # o replay já mostra a parada pela sessão inteira
 for v in rp['voltas']: v.pop('nuvemG', None); v.pop('delta', None)
 for nome, dados in (('graficos', gr), ('replay', rp)):
     tpl = open(os.path.join(PASTA, 'code', f'{nome}.tpl.html')).read()

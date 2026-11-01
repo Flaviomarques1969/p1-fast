@@ -70,3 +70,15 @@ resultado dele em vez de lançar um segundo (não duplicar).
 
 ## ENTREGUE 31/10 ~17h20 — 3 páginas abertas no Chrome dele (pós-revisor). Obra das voltas ENCERRADA.
 Pedido seguinte dele (arquitetura de transmissão/recebimento/armazenamento) segue no passe ~/.claude/retomadas/20261031-1726-p1fast.md.
+
+## 31/10 ~23h10 — volta 2 da tarde (a que parou) entrou nos GRÁFICOS (pedido do Flávio: "sim. pode incluir")
+- Dúvida dele: "o motor morreu na T1 antes da Bruxa, por que ela continua?" → T1 é a volta COMPLETA anterior (13h37:43–13h40:22,
+  159,367 s); o carro parou na volta SEGUINTE (abriu 13h40:22, parou 13h42:28, 2.882 m), que não fechou e por isso não aparecia.
+- Novo: `code/volta_interrompida.mjs` (perfilAtual do mesmo cérebro, só leitura; entra só se terminou PARADO e a ≥1.000 m da linha —
+  controles: tarde ENTRA, manhã 11h19 com 33 m até o box FICA FORA) → `interrompidas.json` → `montar_dados.py` (chave `interrompidas`,
+  vazio depois da parada) → `embutir.py` (só nos gráficos; replay tira a chave).
+- Página: T2 cinza claro TRACEJADO (#c3c2b7, validado contra as 5 cores: CVD e visão normal passam) na velocidade, mapa e dica;
+  marca "T2 parou"; fora da diferença acumulada (44,9 s atrás ao parar — nota embaixo), dos tempos de volta, da tabela e da ideal.
+- Prova: numeros.json e replay IDÊNTICOS (cmp); voltas antigas em dados-voltas.json iguais; teste em Chrome sem janela: console limpo,
+  ideal 154,942, dica no m 2.500 (T2 57 km/h, +20,3 s) e m 4.000 ("já tinha parado"), T2 desligada → eixo volta a 80–160.
+- Cópia antes: `code/antes-volta-interrompida-20261031/`.
