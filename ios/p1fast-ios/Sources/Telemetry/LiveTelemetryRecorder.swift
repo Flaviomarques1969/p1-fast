@@ -171,6 +171,14 @@ final class LiveTelemetryRecorder: NSObject, ObservableObject {
 
     func start() {
         guard !running else { return }
+        // Decisão Flávio 01/11/2026 — o celular só transmite (CapturaDoCelular):
+        // nenhum caminho liga CoreMotion/GPS do celular nem publica o GPS dele
+        // no cockpit-bubi-live (vale também para a tela de teste TelemetriaView).
+        guard CapturaDoCelular.vigente.ligaSensorNoStint else {
+            permissionStatus = "desligado"
+            lastError = CapturaDoCelular.avisoSoTransmite
+            return
+        }
         running = true
         sampleCount = 0
         seq = 0

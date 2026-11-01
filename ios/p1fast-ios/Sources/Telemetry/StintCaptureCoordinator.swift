@@ -103,6 +103,15 @@ final class StintCaptureCoordinator: ObservableObject {
         lastError = nil
         hasTrackBundle = trackBundle != nil
 
+        // Decisão Flávio 01/11/2026 — o celular só transmite (CapturaDoCelular).
+        // O stint segue igual (ativo → ENCERRAR → finalize, que já não usa as
+        // voltas do celular desde 10-11/06); só não se liga sensor, GPS, Kalman,
+        // detector nem envelope. stop() devolve [] porque nada foi montado.
+        guard CapturaDoCelular.vigente.ligaSensorNoStint else {
+            running = true
+            return
+        }
+
         let rec = LiveTelemetryRecorder(queue: queue, sessaoId: stintId, timeId: timeId)
         let proc = LiveKalmanProcessor(queue: queue, sessaoId: stintId, timeId: timeId)
         proc.attach(to: rec)
