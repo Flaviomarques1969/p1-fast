@@ -69,10 +69,32 @@ final class SessionManager: ObservableObject {
             let session = try await client.auth.session
             applySession(session)
         } catch {
-            // Sem session válida ou refresh falhou — só vai pra login.
-            // Não-fatal: SDK limpa storage corrompido por conta própria.
-            state = .unauthenticated
+            // Sem internet na pista com a conta vencida (vence de hora em
+            // hora): fica na conta guardada, sem tela de senha (Flávio,
+            // 30/10/2026: "não queremos usar senha nem pin no app p1 fast").
+            // A renovação acontece quando a rede voltar. Sem conta guardada
+            // (celular novo) ou conta encerrada na nuvem (o SDK apaga do
+            // aparelho) → entra sozinho na conta única.
+            if error is URLError, let guardada = client.auth.currentSession {
+                applySession(guardada)
+            } else {
+                await entrarSozinho()
+            }
         }
+    }
+
+    /// Conta única do P1 Fast: todo celular entra nela sozinho, sem tela
+    /// de e-mail nem senha (Flávio, 30/10/2026, painel
+    /// p1fast-conta-sem-senha-2152 = A). Mesma conta do botão de teste da
+    /// LoginView; todos os celulares estão no mesmo time.
+    static let contaEmail = "Flaviomarques@me.com"
+    static let contaSenha = "121212"
+
+    /// Celular novo (ou conta encerrada na nuvem): entra na conta única.
+    /// Sem internet fica `.unauthenticated` → tela "Primeira entrada
+    /// precisa de internet", com "Tentar de novo" (sem senha).
+    func entrarSozinho() async {
+        await signIn(email: Self.contaEmail, password: Self.contaSenha)
     }
 
     func signIn(email: String, password: String) async {
@@ -121,6 +143,8 @@ final class SessionManager: ObservableObject {
         lastError = nil
         currentTeamId = nil
         UserDefaults.standard.removeObject(forKey: TeamContext.storageKey)
+        // Outra conta no mesmo celular não herda o nome do "registrado por".
+        CurrentPersonStore.sairStatic()
     }
 
     /// Token atual pra Sprint B usar no Authorization header. nil

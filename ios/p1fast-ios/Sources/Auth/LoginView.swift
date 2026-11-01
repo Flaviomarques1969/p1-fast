@@ -326,3 +326,67 @@ struct LoginView: View {
     LoginView()
         .environmentObject(SessionManager(client: nil))
 }
+
+// ═══════════════════════════════════════════════════════════
+// EntradaSemSenhaView — o que o celular mostra quando não conseguiu
+// entrar sozinho (30/10/2026, Flávio: "não queremos usar senha nem pin
+// no app p1 fast"; painel p1fast-conta-sem-senha-2152 = A).
+// ═══════════════════════════════════════════════════════════
+// Só aparece no celular novo sem internet (a conta da nuvem ainda não
+// está guardada nele). Sem e-mail, sem senha: um botão "Tentar de novo".
+// Mora aqui (e não em arquivo novo) pra não mexer no project.pbxproj.
+
+struct EntradaSemSenhaView: View {
+    @EnvironmentObject private var session: SessionManager
+
+    var body: some View {
+        ZStack {
+            Color.surface.ignoresSafeArea()
+            VStack(alignment: .leading, spacing: Spacing.lg) {
+                VStack(alignment: .leading, spacing: 6) {
+                    Text("P1 FAST")
+                        .font(.system(size: 11, weight: .semibold))
+                        .tracking(1.32)
+                        .foregroundStyle(Color.textFaint)
+                    Text(session.isClientReady ? "Primeira entrada precisa de internet" : "Servidor não configurado")
+                        .font(.system(size: 28, weight: .semibold))
+                        .tracking(-0.6)
+                        .foregroundStyle(Color.text)
+                    Text(session.isClientReady
+                         ? "Ligue o Wi-Fi ou os dados do celular e toque em Tentar de novo. Depois da primeira vez, o app abre mesmo sem sinal."
+                         : "Esta build não tem a chave da nuvem. Peça uma instalação nova do app.")
+                        .font(.system(size: 14, weight: .regular))
+                        .foregroundStyle(Color.textMuted)
+                        .padding(.top, 4)
+                }
+                if session.isClientReady {
+                    Button(action: { Task { await session.entrarSozinho() } }) {
+                        Text(session.isWorking ? "Entrando…" : "Tentar de novo")
+                            .font(Font.bodyP1)
+                            .foregroundStyle(Color.surface)
+                            .frame(maxWidth: .infinity)
+                            .padding(.vertical, 14)
+                            .background(Color.accent)
+                            .cornerRadius(Radius.md)
+                    }
+                    .buttonStyle(.plain)
+                    .disabled(session.isWorking)
+                    if let erro = session.lastError, !erro.isEmpty {
+                        Text(erro)
+                            .font(Font.captionP1)
+                            .foregroundStyle(Color.textFaint)
+                    }
+                }
+            }
+            .padding(.horizontal, Spacing.lg)
+            .padding(.top, 48)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        }
+        .preferredColorScheme(.dark)
+    }
+}
+
+#Preview("EntradaSemSenhaView") {
+    EntradaSemSenhaView()
+        .environmentObject(SessionManager(client: nil))
+}

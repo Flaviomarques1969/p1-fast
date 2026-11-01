@@ -142,9 +142,10 @@ struct SincronizacaoView: View {
         }
     }
 
-    /// MS-10 A.3: identidade do user logado + botão Sair. UI minimalista
-    /// — Padrão B (surfaceRaised + border). Logout volta pro LoginView
-    /// via troca do estado em SessionManager.
+    /// MS-10 A.3: identidade do user logado. UI minimalista — Padrão B
+    /// (surfaceRaised + border). Sem botão Sair desde 30/10/2026: o
+    /// celular entra sozinho na conta única (painel
+    /// p1fast-conta-sem-senha-2152 = A); sair não teria para onde voltar.
     @ViewBuilder
     private var contaSection: some View {
         if case let .authenticated(_, email) = session.state {
@@ -153,24 +154,6 @@ struct SincronizacaoView: View {
                 Text(email ?? "Sem email")
                     .font(Font.bodyP1)
                     .foregroundStyle(Color.text)
-                Button(action: {
-                    Task { await session.signOut() }
-                }) {
-                    Text("Sair")
-                        .font(.system(size: 14, weight: .medium))
-                        .foregroundStyle(Color.rec)
-                        .padding(.vertical, 10)
-                        .padding(.horizontal, 14)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .background(Color.surfaceRaised)
-                        .overlay(
-                            RoundedRectangle(cornerRadius: Radius.md, style: .continuous)
-                                .stroke(Color.border, lineWidth: 1)
-                        )
-                        .cornerRadius(Radius.md)
-                }
-                .buttonStyle(.plain)
-                .disabled(session.isWorking)
             }
             .padding(.horizontal, Spacing.xs)
         }

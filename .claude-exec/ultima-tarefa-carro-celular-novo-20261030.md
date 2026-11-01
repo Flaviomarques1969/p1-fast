@@ -101,3 +101,46 @@ Janela «P1FAST - bug do carro no iPhone do Bruno» · território `p1fast-carta
   «P1FAST - delta no centro tela 10.7» (pedido dela; caminho cartao-delta-volta solto da reserva).
 - 10:46 2ª frase; esperas até 12:46:08 sem o celular do Bruno no Mac — nada instalado. Pendência com gatilho NÃO cabe:
   o vigia só aceita gatilho sql_dev/horario (pendencia.sh) e o que falta é o aparelho no cabo + a frase dele.
+
+- 21:43 PONTO DE PARADA 1030-2143: correções "sem senha nem PIN" escritas em DEV (`083c9d54e`, branch claude/sem-senha-nem-pin-20261030), sem compilar; auditoria profunda entregue (P1 Fast/.claude-exec/auditoria-profunda-20261030.html). Próximo: passe ~/.claude/retomadas/20261030-2143-p1fast.md.
+
+## RETOMADA 1030-2143 (30/10/2026 21:44, conversa nova depois do /clear)
+- Passe dizia: correções sem PIN escritas em `083c9d54e`, sem compilar. Conferido: branch claude/sem-senha-nem-pin-20261030,
+  diff = SessionManager (signOut limpa pessoa), ContentView (recarrega eventos/pilotos/combustíveis), HubMockLauncher (cadastro só nome,
+  checklist lembra nome). Território: nada desta janela; nenhum outro dono no worktree.
+- 21:46 compilado (iPhone do Bruno no destino): BUILD SUCCEEDED; chave 0; perfil 2 iPhones, vence 06/11 01h08.
+  Régua base 253586b4a × 083c9d54e: podeSalvar exige PIN 1→0; selo 1→0; texto "seu PIN" 1→0; checklist lembra nome 0→1; signOut 0→1.
+  Strings no app: novo "Cada um com seu papel." 1 / velho 0; controle app 253586b4a: velho 1 / novo 0.
+  Pedidos de PIN que sobram: PersonLoginView (precisaLoginPessoa=false), PINLoginView (--p1-login-pin), portão do checklist (--p1-pin-gate) = 0 caminho real.
+  Núcleo: 614 ok / 1 fail (PERSIST-03, a mesma antiga). Package.resolved restaurado.
+- ACHADO E CORRIGIDO: conta da nuvem vencida (1 h) + sem internet → bootstrap caía na tela de e-mail e senha (SDK 2.48.0 lança URLError
+  na renovação). Agora fica na conta guardada só com URLError; conta encerrada o SDK apaga → login. Prova permanente
+  ios/provas/sessao-sem-internet/provar.sh (arquivo real por link + controle 253586b4a).
+- Painel p1fast-conta-sem-senha-2152 aberto 21:52 (celular novo: entra sozinho A rec / botão único B / como está C).
+- 21:5x PAINEL RESPONDIDO: Opção A — celular novo ENTRA SOZINHO, sem tela nenhuma (histórico gravado). Plano (nada escrito ainda;
+  cópias em scratchpad db43bc3f…/*.antes-entra-sozinho):
+  1. SessionManager: constantes contaEmail/contaSenha (as do botão de teste LoginView.swift:319, Flaviomarques@me.com) +
+     `entrarSozinho()` (state=.restoring; signIn); bootstrap: sem conta / conta recusada → entrarSozinho (URLError+guardada = fica).
+  2. ContentView rootView `.unauthenticated` → tela sem senha "Primeira entrada precisa de internet" + "Tentar de novo"
+     (struct nova DENTRO de LoginView.swift ou ContentView.swift — arquivo novo exige 4 entradas no project.pbxproj).
+  3. SincronizacaoView.contaSection: tira o botão "Sair" (mantém o e-mail).
+  4. Prova ios/provas/sessao-sem-internet: + cenário "celular novo sem internet → não autentica, sem senha" e "celular novo com nuvem
+     (servidor falso em Python no provar.sh, POST /auth/v1/token) → entra sozinho com a conta"; controle 253586b4a reprova.
+  5. Recompilar (SessionManager mudou depois do build 21:46), régua, commit, PACOTE-sem-pin-no-cadastro.md (renomear frase para
+     "P1 Fast sem senha nem PIN no app"), frase.
+- Prova da conta sem internet (1ª versão, 3 cenários) estava na fila às 21:5x — resultado em scratchpad db43bc3f…/prova-sessao.log.
+- prova 1ª versão: RESULTADO: REPROVADO (atual=1 esperado 0; controle=1 esperado 1)
+- TRIAGEM 1ª rodada: REPROVADO 1/3 nos dois lados, inclusive o controle 'conta válida' → RÉGUA ERRADA (SupabaseClient usa chave sb-<host>-auth-token; a prova guardava em supabase.auth.token). Corrigido storageKey no main.swift; NÃO rodada de novo ainda.
+- 21:55 PONTO DE PARADA 1030-2155: passe ~/.claude/retomadas/20261030-2155-p1fast.md (opção A a implementar; prova a rodar de novo).
+
+## RETOMADA 1030-2155 (30/10/2026 ~22:0x, conversa nova depois do /clear)
+- Passe dizia: opção A a implementar; conserto URLError no SessionManager sem commit; prova com storageKey corrigido, não rodada.
+- Conferido agora: git status = SessionManager.swift modificado (só o bloco URLError) + ios/provas/ novo; HEAD 083c9d54e.
+  main.swift da prova já com storageKey "supabase.auth.token". Território: p1fast-sem-pin = esta janela (viva).
+- Produção: nada. Frases anteriores (08:47/10:46) vencidas.
+- 22:0x OPÇÃO A ESCRITA: SessionManager contaEmail/contaSenha + entrarSozinho (bootstrap sem conta/conta recusada → entra);
+  EntradaSemSenhaView no fim do LoginView.swift; ContentView .unauthenticated → tela nova; SincronizacaoView sem "Sair".
+  Prova sessao-sem-internet ampliada (nuvem_falsa.py): atual 6/6, controle 253586b4a 2/6 → APROVADO (scratchpad a1a32493…/prova-sessao-2.log).
+- 22:02 compilado BUILD SUCCEEDED (DD p1fast-dd-sem-senha-nem-pin-20261030); tem-chave 0; perfil 2 iPhones, vence 06/11 01h08.
+  Régua de textos -Fx: novo tela 1 / cadastro novo 1 / velho 0; controle app 17:04: 0 / 0 / 1. Núcleo não mudou desde 21:4x.
+- Senha 121212 da conta única: memória project_p1fast_auth_decisao (curl 09/05); não refeita no ar (criaria sessão).

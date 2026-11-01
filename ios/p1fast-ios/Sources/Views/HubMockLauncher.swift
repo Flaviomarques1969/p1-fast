@@ -803,6 +803,15 @@ final class CurrentPersonStore: ObservableObject {
         papelRaw = d.string(forKey: Self.papelKey)
     }
 
+    /// Sem PIN (30/10/2026): o nome escolhido no checklist vira a pessoa
+    /// atual — o "registrado por" das regulagens volta a ter dono.
+    static func entrarStatic(_ m: EquipeMembro) {
+        let d = UserDefaults.standard
+        d.set(m.id, forKey: idKey)
+        d.set(m.nome, forKey: nomeKey)
+        d.set(m.papel, forKey: papelKey)
+    }
+
     func entrar(_ m: EquipeMembro) {
         let d = UserDefaults.standard
         d.set(m.id, forKey: Self.idKey)
@@ -1028,7 +1037,7 @@ struct EquipeCadastroView: View {
             Text("Quem faz parte")
                 .font(.system(size: 24, weight: .semibold)).tracking(-0.6)
                 .foregroundStyle(Color.text)
-            Text("Cada um com seu papel e seu PIN. O chefe define.")
+            Text("Cada um com seu papel.")
                 .font(.system(size: 13)).foregroundStyle(Color.textMuted)
 
             VStack(spacing: 10) {
@@ -1077,8 +1086,6 @@ private struct EquipeMembroRow: View {
             .frame(width: 40, height: 40)
             VStack(alignment: .leading, spacing: 2) {
                 Text(membro.nome).font(.system(size: 15, weight: .semibold)).foregroundStyle(Color.text)
-                Text(membro.temPin ? "PIN definido" : "sem PIN")
-                    .font(.system(size: 11)).foregroundStyle(membro.temPin ? Color.textFaint : Color.atencao)
             }
             Spacer(minLength: 0)
             if let p = membro.papelEnum {
@@ -1109,8 +1116,9 @@ struct EquipeMembroFormView: View {
     private var ehEdicao: Bool { membro != nil }
     private var podeSalvar: Bool {
         let nomeOk = !nome.trimmingCharacters(in: .whitespaces).isEmpty
-        let pinOk = ehEdicao ? (pin.isEmpty || PinSeguranca.pinValido(pin)) : PinSeguranca.pinValido(pin)
-        return nomeOk && pinOk
+        // Sem PIN (Flávio, 30/10/2026: "não queremos usar senha nem pin no app p1 fast"):
+        // basta o nome. PINs antigos ficam guardados, sem uso.
+        return nomeOk
     }
 
     var body: some View {
@@ -1148,15 +1156,6 @@ struct EquipeMembroFormView: View {
                                 .buttonStyle(.plain)
                             }
                         }
-                    }
-
-                    campo(titulo: ehEdicao ? "PIN (deixe vazio pra manter)" : "PIN de 4 dígitos") {
-                        TextField(ehEdicao ? "••••" : "0000", text: $pin)
-                            .keyboardType(.numberPad)
-                            .font(.system(size: 15)).foregroundStyle(Color.text)
-                            .onChange(of: pin) { novo in
-                                pin = String(novo.filter { $0.isNumber }.prefix(4))
-                            }
                     }
 
                     Button {
@@ -1594,7 +1593,7 @@ struct ExecucaoStintRealView: View {
             // pros itens dela — sem perguntar "quem é você".
             if membro == nil, let pid = CurrentPersonStore.idSalvo,
                let m = equipe.membros.first(where: { $0.id == pid }) {
-                membro = m; veioDoLogin = true
+                membro = m  // lembrado do último uso; o "trocar" continua à vista
             } else if devPinGate, pinPara == nil {
                 pinPara = equipe.membros.first { $0.pinHash != nil && ($0.papelEnum ?? .convidado) != .convidado }
             } else if devAutoPickFirst, membro == nil {
@@ -1884,6 +1883,7 @@ struct ExecucaoStintRealView: View {
     /// tocar no nome já abre os itens da pessoa. O portão de PIN só existe
     /// no atalho de teste `--p1-pin-gate`.
     private func abrirPessoa(_ m: EquipeMembro) {
+        CurrentPersonStore.entrarStatic(m)
         withAnimation { membro = m }
     }
 
