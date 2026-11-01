@@ -63,7 +63,7 @@ const fonteDisco = {
   },
 };
 function git(args) {
-  return execFileSync('git', args, { cwd: RAIZ, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
+  return execFileSync('git', args, { cwd: RAIZ, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024, stdio: ['ignore', 'pipe', 'ignore'] });
 }
 const fonteAntes = {
   nome: `código de antes (${COMMIT_ANTES})`,
@@ -236,6 +236,36 @@ if (antes) {
     if (reprovou) { console.log('✓ controle', nome, 'reprova no código de antes —', antes[nome][0]); ok++; }
     else { console.log('✗ controle', nome, 'PASSOU no código de antes — régua cega'); fail++; }
   }
+}
+
+// Sabotagem: o código atual com UMA peça estragada de propósito — a regra
+// correspondente TEM de reprovar (prova que A e D não são verde por cegueira).
+const TELA_FALSA = `${APP}/Views/TelaFalsaQueLigaGps.swift`;
+const SABOTAGENS = [
+  {
+    regra: 'A-chave-vigente-so-transmite',
+    como: 'vigente = sensorLigado',
+    fonte: { ...fonteDisco, async ler(p) {
+      const t = await fonteDisco.ler(p);
+      return p === CHAVE ? t.replace(/(static\s+let\s+vigente\s*:\s*Plano\s*=\s*)soTransmite/, '$1sensorLigado') : t;
+    } },
+  },
+  {
+    regra: 'D-sensor-so-no-gravador-e-na-orientacao',
+    como: 'tela nova chamando startUpdatingLocation()',
+    fonte: {
+      ...fonteDisco,
+      async listar(d) { return [...await fonteDisco.listar(d), TELA_FALSA]; },
+      async ler(p) { return p === TELA_FALSA ? 'final class X { let l = CLLocationManager()\n func a() { l.startUpdatingLocation() } }' : fonteDisco.ler(p); },
+    },
+  },
+];
+console.log('— Sabotagem: código atual com uma peça estragada TEM de reprovar —');
+for (const s of SABOTAGENS) {
+  let probs;
+  try { probs = await REGRAS[s.regra](s.fonte); } catch (e) { probs = [`erro: ${e.message}`]; }
+  if (probs.length > 0) { console.log('✓ sabotagem', s.regra, `(${s.como}) reprova —`, probs[0]); ok++; }
+  else { console.log('✗ sabotagem', s.regra, `(${s.como}) PASSOU — régua cega`); fail++; }
 }
 
 console.log(`\n${ok} ok, ${fail} falha`);
