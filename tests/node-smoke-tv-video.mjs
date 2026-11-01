@@ -99,6 +99,52 @@ await secao('5) backend da sala (api/video/room.js) com a Daily falsa', async ()
   t('controle: sem papel = os dois acessos (compat)', r2.out && r2.out.tokenPiloto === 'TP' && r2.out.tokenBox === 'TB');
   const r3 = await rodar({ eventId: 'p1-teste-aparelhos', dateISO: '2026-10-27', papel: 'dono' }, '10.0.0.3');
   t('controle: papel desconhecido é recusado (400)', r3.code === 400, String(r3.code));
+  // gravação da transmissão na nuvem (decisão do Flávio 30/10/2026, painel p1fast-replay-video-onde-1802 = B)
+  const criaSala = chamadas.find(c => /\/rooms$/.test(c.url) && c.body && c.body.name);
+  t('gravação: sala nasce com gravação na nuvem ligada', criaSala && criaSala.body.properties.enable_recording === 'cloud', JSON.stringify(criaSala && criaSala.body.properties));
+  t('gravação: acesso do Piloto liga a gravação ao entrar', tokPil && tokPil.body.properties.start_cloud_recording === true);
+  t('controle: acesso do Box NÃO liga gravação', tokBox && !tokBox.body.properties.start_cloud_recording);
+});
+
+await secao('5b) gravações da nuvem (api/video/gravacoes.js) com a Daily falsa', async () => {
+  process.env.DAILY_API_KEY = 'chave-falsa';
+  const chamadas = [];
+  let semGravacaoEmCurso = false;
+  globalThis.fetch = async (url, o) => {
+    chamadas.push({ url, metodo: (o && o.method) || 'GET' });
+    let j = { status: 'sent' }, ok = true;
+    if (/\/recordings\?room_name=/.test(url)) j = { total_count: 4, data: [
+      { id: 'g2', start_ts: 1782053700, status: 'finished', duration: 300 },
+      { id: 'g1', start_ts: 1782053400, status: 'finished', duration: 277 },
+      { id: 'g3', start_ts: 1782054100, status: 'in-progress' },
+      { id: 'g0', start_ts: 0, status: 'finished', duration: 9 } ] };
+    else if (/\/access-link/.test(url)) { const id = url.split('/recordings/')[1].split('/')[0]; j = { download_link: 'https://s3.falso/' + id + '.mp4', expires: 1782100000 }; }
+    else if (/recordings\/stop$/.test(url) && semGravacaoEmCurso) ok = false;
+    return { ok, status: ok ? 200 : 400, json: async () => j, text: async () => JSON.stringify(j) };
+  };
+  const { default: grav } = await import('../api/video/gravacoes.js');
+  const rodar = async (req) => {
+    const res = { code: 0, out: null, h: {}, setHeader(k, v) { this.h[k] = v; }, status(c) { this.code = c; return this; }, json(x) { this.out = x; return this; }, end() {} };
+    await grav({ headers: { 'x-forwarded-for': req.ip }, socket: { remoteAddress: req.ip }, ...req }, res);
+    return res;
+  };
+  const g = await rodar({ method: 'POST', ip: '10.0.1.1', body: { eventId: 'p1-teste-aparelhos', dateISO: '2026-10-27', acao: 'listar' } });
+  const ids = g.out && g.out.gravacoes ? g.out.gravacoes.map(x => x.id).join(',') : '';
+  t('lista: só as prontas, em ordem de início', g.code === 200 && ids === 'g1,g2', ids + ' ' + JSON.stringify(g.out));
+  t('lista: início em ms + duração + endereço do arquivo', g.out && g.out.gravacoes[0].inicioMs === 1782053400000 && g.out.gravacoes[0].duracaoS === 277 && g.out.gravacoes[0].url === 'https://s3.falso/g1.mp4');
+  t('lista: avisa que há gravação em curso', g.out && g.out.emCurso === true);
+  t('lista: pergunta à Daily pela sala do evento+dia', chamadas.some(c => c.url.includes('room_name=evento-p1-teste-aparelhos-20261027')));
+  chamadas.length = 0;
+  const f = await rodar({ method: 'POST', ip: '10.0.1.2', body: { eventId: 'p1-teste-aparelhos', dateISO: '2026-10-27', acao: 'fechar' } });
+  const ordem = chamadas.map(c => c.metodo + ' ' + c.url.replace(/^.*\/rooms\//, '')).join(' | ');
+  t('fechar: para a gravação em curso e liga outra (nessa ordem)', f.code === 200 && f.out.parou && f.out.religou && /recordings\/stop.*recordings\/start/.test(ordem), ordem);
+  semGravacaoEmCurso = true;
+  const f2 = await rodar({ method: 'POST', ip: '10.0.1.3', body: { eventId: 'p1-teste-aparelhos', dateISO: '2026-10-27', acao: 'fechar' } });
+  t('fechar sem nada gravando: não quebra, só liga outra', f2.code === 200 && !f2.out.parou && f2.out.religou);
+  const e1 = await rodar({ method: 'POST', ip: '10.0.1.4', body: { eventId: 'p1-teste-aparelhos', acao: 'listar' } });
+  t('controle: sem dia = recusado (400)', e1.code === 400, String(e1.code));
+  const e2 = await rodar({ method: 'POST', ip: '10.0.1.5', body: { eventId: 'p1-teste-aparelhos', dateISO: '2026-10-27', acao: 'apagar' } });
+  t('controle: ação desconhecida = recusada (400)', e2.code === 400, String(e2.code));
 });
 
 await secao('6) peças conferidas pelo texto (notebook, roteiro do Windows, TV)', () => {

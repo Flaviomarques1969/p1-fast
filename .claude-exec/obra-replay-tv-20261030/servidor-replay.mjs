@@ -44,6 +44,16 @@ http.createServer((req, res) => {
   const u = new URL(req.url, 'http://x');
   const p = decodeURIComponent(u.pathname);
   if (p === '/api/room') { res.writeHead(404, { 'Content-Type': 'application/json' }); return res.end('{"error":"servidor de DEV: sem sala de vídeo"}'); }
+  // imita api/video/gravacoes.js (transmissão gravada na nuvem pela Daily): só POST, acao 'listar'; o MP4 sai de video-nuvem/.
+  // NUVEM_SEGUNDOS=1 corta o início em segundos inteiros, como o start_ts da Daily.
+  if (p === '/api/video/gravacoes') {
+    const lista = JSON.parse(fs.readFileSync(path.join(aqui, 'video-nuvem', 'gravacoes.json'), 'utf8'));
+    const corta = process.env.NUVEM_SEGUNDOS === '1';
+    const gravacoes = req.method === 'POST' ? lista.map(g => ({ id: g.id, inicioMs: corta ? Math.floor(g.inicioMs / 1000) * 1000 : g.inicioMs, duracaoS: g.duracaoS, url: '/video-nuvem/' + g.arquivo })) : null;
+    res.writeHead(gravacoes ? 200 : 405, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
+    return res.end(JSON.stringify(gravacoes ? { ok: true, roomName: 'bancada', emCurso: false, gravacoes } : { error: 'POST only' }));
+  }
+  if (p.startsWith('/video-nuvem/')) return servirArquivo(req, res, path.join(aqui, 'video-nuvem', path.basename(p)));
   if (p === '/api/gravar' || p.startsWith('/api/gravar/')) {
     const nome = p.slice('/api/gravar/'.length);
     if (req.method === 'POST') {

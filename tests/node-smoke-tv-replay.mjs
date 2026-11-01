@@ -6,7 +6,7 @@
 // até t mostraria? e o vídeo cai no segundo certo do arquivo certo?
 import { readFileSync } from 'node:fs';
 import { criarCerebroGpsTv } from '../web/command-box/cerebro/cerebro-gps-tv.js';
-import { criarReplay, indexarSessao, arquivoDoVideo, listaDeVideos, VELOCIDADES } from '../web/command-box/cerebro/cerebro-replay.js';
+import { criarReplay, indexarSessao, arquivoDoVideo, listaDeVideos, listaDeGravacoesNuvem, VELOCIDADES } from '../web/command-box/cerebro/cerebro-replay.js';
 
 let ok = 0, fail = 0;
 const t = (nome, cond, extra) => { if (cond) { ok++; console.log('  ok ', nome); } else { fail++; console.log('  FAIL', nome, extra !== undefined ? JSON.stringify(extra) : ''); } };
@@ -115,6 +115,28 @@ function emDia(r, max = 400) { let e; for (let i = 0; i < max; i++) { e = r.pass
   t('no fim: para sozinho e marca fim', !r.estado().tocando && r.estado().fim);
   r.tocar();
   t('tocar no fim recomeça do começo do stint', r.estado().t === Math.max(T0, indice.tMovimento - 5000) && r.estado().tocando);
+}
+
+// ── 5b) vídeo da NUVEM (transmissão gravada pela Daily — decisão do Flávio 30/10/2026): endereço, duração, buraco ──
+{
+  const resp = { ok: true, gravacoes: [
+    { id: 'g2', inicioMs: T0 + 800000, duracaoS: 100, url: 'https://s3.falso/g2.mp4' },
+    { id: 'g1', inicioMs: T0 + 600000, duracaoS: 120, url: 'https://s3.falso/g1.mp4' },
+    { id: 'sem-link', inicioMs: T0 + 900000, duracaoS: 50 } ] };
+  const nv = listaDeGravacoesNuvem(resp);
+  t('nuvem: só gravação com endereço, em ordem de início', nv.map(v => v.nome).join(',') === 'nuvem-g1,nuvem-g2', nv);
+  t('controle: resposta vazia/errada = lista vazia', listaDeGravacoesNuvem(null).length === 0 && listaDeGravacoesNuvem({ gravacoes: 'x' }).length === 0);
+  const r = criarReplay({ pontos: pts, criarCerebro: criar, indice, videos: nv }); emDia(r);
+  r.irPara(T0 + 650000); emDia(r);
+  let e = r.estado();
+  t('nuvem: t na 1ª gravação → endereço da 1ª, segundo 50', e.video && e.video.url === 'https://s3.falso/g1.mp4' && e.video.segundos === 50, e.video);
+  r.irPara(T0 + 750000); e = r.estado();
+  t('nuvem: depois dos 120 s da 1ª (buraco já conhecido pela duração) → sem vídeo', e.video === null && e.temVideo, e.video);
+  r.irPara(T0 + 810000); e = r.estado();
+  t('nuvem: t na 2ª gravação → endereço da 2ª, segundo 10', e.video && e.video.url === 'https://s3.falso/g2.mp4' && e.video.segundos === 10, e.video);
+  const rn = criarReplay({ pontos: pts, criarCerebro: criar, indice, videos: listaDeVideos(['video-1-t' + (T0 + 600000) + '.webm']) }); emDia(rn);
+  rn.irPara(T0 + 650000);
+  t('controle: vídeo do notebook continua sem endereço (tela monta /api/gravar/)', rn.estado().video && rn.estado().video.url === null, rn.estado().video);
 }
 
 // ── 5) vídeo: arquivo e segundo certos; vídeo manda no relógio; buraco entre arquivos ──

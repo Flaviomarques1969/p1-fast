@@ -36,7 +36,8 @@ const avisos = []; pg.on('console', m => { if (/REPLAY TV|TV-GPS|TV-VIDEO/.test(
 const pedidosVideo = []; pg.on('request', r => { if (/\/api\/gravar\//.test(r.url())) pedidosVideo.push((r.headers().range || 'sem-range') + ' ' + decodeURIComponent(r.url().split('/').pop()).slice(-30)); });
 
 const semVideo = process.argv.includes('--controle-sem-video');
-const url = `http://127.0.0.1:${porta}/_design-reference/mockup-command-box-vista-piloto.html?tv=1&replay-tv=21-06` + (semVideo ? '' : '&video=local');
+const nuvem = process.argv.includes('--nuvem');   // vídeo = transmissão gravada na nuvem (MP4 pela bancada /api/video/gravacoes)
+const url = `http://127.0.0.1:${porta}/_design-reference/mockup-command-box-vista-piloto.html?tv=1&replay-tv=21-06` + (semVideo ? '' : nuvem ? '&video=nuvem&evento=bancada&dia=2026-06-21' : '&video=local');
 await pg.goto(url);
 
 const est = () => pg.evaluate(() => {

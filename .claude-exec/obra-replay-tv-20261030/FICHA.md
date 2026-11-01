@@ -167,3 +167,62 @@ conferir servidor-video-local.ps1 e TAXA_BPS, abrir a TV do replay, painel "onde
 Território: só esta janela recebeu a resposta; a janela p1fast-gps (ttys001) é dona do gravador do notebook
 (gravador-video.js, servidor-video-local.ps1, teste-aparelhos/index.html) — a B NÃO precisa tocar nesses arquivos.
 Próximo: conferir na documentação do Daily (gravação na nuvem: plano, preço, como baixar, carimbo de hora) e em api/video/room.js.
+
+## Estado 30/10 22h03 — opção B ESCRITA (sintaxe ok), AINDA NÃO PROVADA
+Pesquisa Daily (docs oficiais): gravação na nuvem = MP4 (padrão 1080p 30 q/s 5 Mbps, composição da sala); token `start_cloud_recording`
+(plano pago, x-paidPlan) exige `enable_recording: 'cloud'`; REST: GET /recordings?room_name= (status in-progress/finished, start_ts
+epoch s, duration), GET /recordings/{id}/access-link?valid_for_secs=900..43200 → download_link/expires; POST /rooms/{r}/recordings/start
+e /stop → {status:'sent'}. Preço oficial (daily.co/pricing/video-sdk): US$ 0,01349 por minuto gravado + armazenamento US$ 0,003/min.
+ACHADO: o arquivo só existe DEPOIS que a gravação para → o painel dizia "replay quase na hora"; real = minutos depois de FECHAR a gravação
+(por isso o POST fechar = stop + start). Dizer a ele. Sincronia: start_ts tem resolução de 1 s e é relógio da Daily (GPS = relógio do
+notebook) → acerto fino pelo &ajuste=ms; precisão real só num teste com a Daily de verdade (custo + conta real = pedir a ele).
+Arquivos (backups *.bak-antes-gravar-nuvem-20261030 nesta pasta):
+- api/video/room.js: exporta safeId/deterministicRoomName/dailyFetch; sala com enable_recording 'cloud' (criação e renovação); tokenPiloto start_cloud_recording.
+- NOVO api/video/gravacoes.js: GET lista prontas + link; POST {acao:'fechar'}; gravacoesProntas() exportada.
+- cerebro-replay.js: listaDeGravacoesNuvem(); duracaoS pré-carrega duracaoVideo; videoEm devolve url. (sem cópia iOS — só cerebro-gps-tv.js tem)
+- replay-tv.js: carregarGravacoesNuvem(); &video=nuvem&evento=&dia=; src = url da nuvem; faixa pela duração.
+PRÓXIMO: (1) node-smoke-tv-video seção 5: sala com enable_recording + Piloto com start_cloud_recording + Box SEM; gravacoes.js com Daily
+falsa (GET só finished em ordem + link; POST fechar = stop+start; 400 sem evento; controle: in-progress fica fora) — controle com
+room.js.bak tem de REPROVAR. (2) node-smoke-tv-replay: listaDeGravacoesNuvem + buraco pela duracaoS + url no videoEm. (3) smoke:arquitetura
+(casa nova api/video/gravacoes.js no CONTRATO_DADOS?), tv-replay, tv-video, montar-p1box-tv. (4) Prova de tela: converter video-teste/*.webm
+em .mp4 (ffmpeg?) e a bancada servir GET /api/video/gravacoes com inicioMs = -t<ms>; rodar provar-replay.mjs com &video=nuvem.
+(5) Dizer a ele: replay = minutos depois de fechar (não "quase na hora"); teste real na Daily precisa da autorização dele (custo/conta real);
+TV continua SEGURADA (28/10) → nada a migrar.
+
+## Ponto de parada 30/10 22h04 (passe ~/.claude/retomadas/20261030-2203-p1fast.md) — seguir do PRÓXIMO da seção acima.
+
+## Estado 31/10 08h15 — opção B PROVADA na bancada (lado da tela e da nuvem com Daily falsa)
+- api/video/gravacoes.js virou SÓ POST (acao 'listar'|'fechar'): guardRequest de api/_lib/security.js aceita só POST (1º FAIL = sistema, triado).
+- tests/node-smoke-tv-video.mjs **60 ok / 0** (eram 49; +sala grava, Piloto liga, Box não; 5b gravacoes.js com Daily falsa). CONTROLE com
+  room.js.bak-antes-gravar-nuvem: 50/3 (reprova as 2 da sala + seção 5b). Log: scratchpad tv-video.log / tv-video-controle.log.
+- tests/node-smoke-tv-replay.mjs **65 ok / 0** (eram 59; +6 nuvem). CONTROLE motor antigo: não carrega (sem listaDeGravacoesNuvem).
+- smoke:arquitetura 40/0 (antes e depois da linha nova no CONTRATO_DADOS.md: casa do vídeo do replay = api/video/gravacoes.js); montar-p1box-tv 17/0.
+- Bancada: video-nuvem/*.mp4 (ffmpeg, 24 q/s, faststart; gravacoes.json com inicioMs = -t<ms>, duração ffprobe); servidor-replay.mjs imita
+  POST /api/video/gravacoes (+ NUVEM_SEGUNDOS=1 corta em segundos como o start_ts) e serve /video-nuvem/ com Range. Diferença p/ o real: na
+  Daily o MP4 vem de outro endereço (S3) — a tela só toca, não lê pixels, então não depende de CORS (a conferir no teste real).
+- prova-tela-nuvem-rodada1.log **35 ok / 0**: quadro − dado pausado −41/−13/−13/−12/−14 ms, tocando 2× −23/−12 ms; controle +500 → 520 ms.
+- prova-tela-nuvem-segundos.log (início em SEGUNDOS, como a Daily): **27 ok / 8 falha** — vídeo 899–923 ms à frente no 1º arquivo, 505 ms
+  no 2º (= fração cortada: 903 e 505 ms). ACHADO: a Daily sozinha NÃO sincroniza; falta acerto fino automático por gravação.
+PRÓXIMO: escolher (decisão técnica minha) o acerto fino: ideia 1 = o notebook anota o seu relógio no evento recording-started da Daily e
+manda junto da sessão (toca teste-aparelhos/index.html = território da janela p1fast-gps → falar com ela por SendMessage); ideia 2 = ajuste
+por gravação salvo pelo engenheiro na TV. Medir no teste real com a Daily (precisa da autorização dele: conta real + custo ~US$ 0,81/h estimativa).
+
+## Recado de outra janela (31/10 19h24) — FORA do replay, item próprio depois dele (território desta janela: cerebro-gps-tv.js)
+A janela da worktree p1fast-worktrees/volta-sozinha (branch claude/volta-sozinha-20261031) achou: na TV, a "ideal válidas" sai baixa
+quando a última volta termina no box (gravação real 31/10 sessao-2026-10-31T14-19-34-408: volta 4 entrou no box, carro parou ~7 s depois
+da linha e a gravação acabou ~10 s depois → nunca chega a PARADA_S=20 → 'resfriamento' não marca; "CURVA S" 8,40 s × 9,2–9,4; ideal
+154,124 × 154,942 da análise numeros.json). Conserto DELA em web/command-box/cerebro/volta-sozinha.js (volta que para antes de andar
+RESFRIA_FRAC = "entrou no box": fora da melhor; na ideal saem só os trechos do fim > 8% fora da mediana), prova
+tests/node-smoke-volta-sozinha.mjs 63/63, ideal 154,942. Ela também somou inicioT/fimT/descarte no montarPaginaVolta (cerebro-pagina-volta.js
++ cópia iOS) — merge simples com esta worktree. NÃO verificado por mim ainda. Próximo (depois do acerto de sincronia do replay):
+conferir o mesmo caso no cerebro-gps-tv.js com a gravação de 31/10 e decidir se adoto a regra dela.
+
+## Plano da medição real (31/10 23h19) — ESPERA a autorização dele (conta real da Daily + custo)
+Decisão minha: antes de escolher o acerto fino, MEDIR na Daily de verdade (a bancada só reproduz o corte em segundos que eu mesmo fiz).
+Como: sala SEPARADA (evento-dev-gravacao-<dia>, nunca a sala do evento — robô ocupa vaga), robô no Chrome sem janela entra com acesso de
+Piloto transmitindo o vídeo de teste que DESENHA o tWall em cada quadro (gerar-video-teste.html), ~5 min; a gravação liga sozinha
+(start_cloud_recording); fecha (stop), baixa o MP4 pelo access-link, lê o tWall desenhado no 1º quadro × start_ts × hora do evento
+recording-started no robô. Resultado escolhe: (1) start_ts basta (erro ≤ 1 quadro) · (2) relógio do notebook no recording-started
+(mexe em teste-aparelhos/index.html = janela p1fast-gps, falar por SendMessage) · (3) acerto por gravação na TV.
+Precisa: chave DAILY_API_KEY (está no Vercel, produção — não puxo sem ele) e custo ~5 min × US$ 0,01349 = ~US$ 0,07 (estimativa pela página de preço).
+- 01/11 13h33 bancada 5207 PARADA pelo Claude Code por falta de memória no Mac (não é defeito dela). Não religada por ordem do sistema; religar: `node servidor-replay.mjs 5207 &` nesta pasta, quando ele pedir ou na próxima prova.

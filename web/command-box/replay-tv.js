@@ -13,7 +13,7 @@
 // OK = aperta · ↑/↓ = velocidade. No teclado (DEV): espaço/K, J/L = ±10 s, [ / ] = sincronia do vídeo ±100 ms.
 // Nada aqui vai ao vivo: o vídeo ao vivo (video-tv.js) e a ponte não são ligados por esta peça.
 
-import { criarReplay, listaDeVideos, PULO_MS } from './cerebro/cerebro-replay.js';
+import { criarReplay, listaDeVideos, listaDeGravacoesNuvem, PULO_MS } from './cerebro/cerebro-replay.js';
 import { pontosDaGravacao, conferirKmh } from './cerebro/cerebro-pagina-volta.js';
 
 export const FIXTURES_DEV = { '21-06': '/web/command-box/fixtures/replay-hoje-2026-06-21.json' };
@@ -45,6 +45,14 @@ export async function carregarVideosReplay(base, { fetchFn = globalThis.fetch } 
   const r = await fetchFn(base + '/api/gravar', { cache: 'no-store' });
   if (!r.ok) throw new Error('lista de vídeos respondeu ' + r.status);
   return listaDeVideos(await r.json());
+}
+
+/** Gravações da transmissão guardadas na nuvem (api/video/gravacoes.js): base '' = o próprio app. */
+export async function carregarGravacoesNuvem(base, { eventId, dateISO, fetchFn = globalThis.fetch } = {}) {
+  const r = await fetchFn(base + '/api/video/gravacoes', { method: 'POST', cache: 'no-store', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ eventId: eventId || '', dateISO: dateISO || '', acao: 'listar' }) });
+  if (!r.ok) throw new Error('gravações da nuvem responderam ' + r.status);
+  return listaDeGravacoesNuvem(await r.json());
 }
 
 const ICONE = {   // traço, sem emoji (padrão da casa)
@@ -212,7 +220,7 @@ export function ligarReplayTv({ replay, bloco, baseVideo = '', aoPasso, faixasVi
       const alvo = e.video.segundos;
       if (atual !== e.video.nome) {
         atual = e.video.nome; esperaDesde = win.performance.now();
-        video.src = baseVideo + '/api/gravar/' + encodeURIComponent(atual);
+        video.src = e.video.url || (baseVideo + '/api/gravar/' + encodeURIComponent(atual));   // nuvem traz o endereço pronto
         ultimoSeekAlvo = alvo; video.currentTime = alvo;
       } else if (!video.seeking && video.readyState >= 1) {
         // parado = busca EXATA (o quadro parado é o que o engenheiro lê; 60 ms de folga deixava o vídeo 1–2 quadros à frente do dado)
@@ -288,8 +296,10 @@ export async function iniciarReplayTvDaUrl({ busca, criarCerebro, bloco, aoPasso
   if (!pontos.length) throw new Error('gravação sem pontos de GPS');
   let videos = [], base = null;
   if (q.has('video')) {
-    base = q.get('video') === 'local' || q.get('video') === '' ? '' : q.get('video').replace(/\/+$/, '');
-    try { videos = await carregarVideosReplay(base, { fetchFn: fetchFn || ((u, o) => win.fetch(u, o)) }); }
+    const nuvem = q.get('video') === 'nuvem';   // &video=nuvem&evento=<id>&dia=AAAA-MM-DD: transmissão gravada na nuvem
+    base = nuvem || q.get('video') === 'local' || q.get('video') === '' ? '' : q.get('video').replace(/\/+$/, '');
+    const f = fetchFn || ((u, o) => win.fetch(u, o));
+    try { videos = nuvem ? await carregarGravacoesNuvem(base, { eventId: q.get('evento'), dateISO: q.get('dia'), fetchFn: f }) : await carregarVideosReplay(base, { fetchFn: f }); }
     catch (e) { console.warn('[REPLAY TV] lista de vídeos indisponível:', e); }
   }
   const volta = q.get('volta') != null ? +q.get('volta') : undefined;
@@ -297,7 +307,7 @@ export async function iniciarReplayTvDaUrl({ busca, criarCerebro, bloco, aoPasso
   const sp = q.get('speed'); if (sp) { const alvo = +sp; for (let i = 0; i < 8 && replay.estado().velocidade < alvo; i++) replay.mudarVelocidade(+1); for (let i = 0; i < 8 && replay.estado().velocidade > alvo; i++) replay.mudarVelocidade(-1); }
   // faixas com vídeo na linha do tempo: de um arquivo ao começo do próximo (o último: estimativa pelo tamanho,
   // 2,5 Mbps do gravador; a duração real entra quando o arquivo toca até o fim)
-  const faixasVideo = videos.map((v, i) => ({ a: v.inicioT, b: i + 1 < videos.length ? videos[i + 1].inicioT
+  const faixasVideo = videos.map((v, i) => ({ a: v.inicioT, b: v.duracaoS ? v.inicioT + v.duracaoS * 1000 : i + 1 < videos.length ? videos[i + 1].inicioT
     : Math.min(replay.indice.tFim, v.inicioT + (v.bytes ? v.bytes * 8 / 2.5e6 * 1000 : 10 * 60 * 1000)) }));
   const tela = ligarReplayTv({ replay, bloco, baseVideo: base || '', aoPasso, faixasVideo, win });
   return { replay, tela, aviso, videos };

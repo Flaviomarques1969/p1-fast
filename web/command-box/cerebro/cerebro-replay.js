@@ -41,6 +41,17 @@ export function listaDeVideos(lista) {
     .filter(Boolean).sort((a, b) => a.inicioT - b.inicioT);
 }
 
+/**
+ * Resposta do GET /api/video/gravacoes (transmissão gravada na nuvem pela Daily, decisão do Flávio 30/10/2026)
+ * → vídeos no mesmo formato do notebook: { nome, inicioT, url, duracaoS }. inicioT = início da gravação (ms).
+ */
+export function listaDeGravacoesNuvem(resposta) {
+  const itens = (resposta && Array.isArray(resposta.gravacoes)) ? resposta.gravacoes : [];
+  return itens.filter(g => g && g.url && Number.isFinite(+g.inicioMs))
+    .map(g => ({ nome: 'nuvem-' + g.id, inicioT: +g.inicioMs, url: String(g.url), duracaoS: Number.isFinite(+g.duracaoS) && +g.duracaoS > 0 ? +g.duracaoS : null }))
+    .sort((a, b) => a.inicioT - b.inicioT);
+}
+
 function tDe(p) { return typeof p.tWall === 'number' ? p.tWall : (typeof p.t === 'number' ? p.t : null); }
 
 /**
@@ -83,6 +94,7 @@ export function criarReplay(o) {
   const indice = o.indice || indexarSessao(pts, criar);
   const videos = (o.videos || []).slice().sort((a, b) => a.inicioT - b.inicioT);
   const duracaoVideo = new Map();   // nome → segundos (a tela informa quando o arquivo carrega)
+  for (const v of videos) if (v.duracaoS) duracaoVideo.set(v.nome, v.duracaoS);   // a nuvem já diz a duração
   const T0 = indice.t0, TFIM = indice.tFim;
 
   const novo = () => ({ c: criar(), i: 0, tFed: -Infinity });
@@ -140,7 +152,7 @@ export function criarReplay(o) {
     const seg = (x + ajusteMs - f.inicioT) / 1000;
     const dur = duracaoVideo.get(f.nome);
     if (dur != null && seg > dur) return null;   // buraco entre arquivos (notebook parou de gravar)
-    return { nome: f.nome, segundos: Math.round(seg * 1000) / 1000 };
+    return { nome: f.nome, segundos: Math.round(seg * 1000) / 1000, url: f.url || null };
   }
 
   function definirLoop(a, b, tipo, rotulo) {

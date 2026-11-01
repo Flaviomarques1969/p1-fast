@@ -7,8 +7,9 @@
 // para sozinha. Por isso o POST "fechar" para a gravação em curso e liga uma nova: o trecho até ali vira
 // arquivo e o replay do stint abre minutos depois, sem tirar o notebook da sala.
 //
-//   GET  ?eventId=&dateISO=                    → { ok, roomName, emCurso, gravacoes:[{ id, inicioMs, duracaoS, url, expira }] }
-//   POST { eventId, dateISO, acao: 'fechar' }  → { ok, roomName, parou, religou }
+// Só POST (guardRequest de todos os endereços aceita só POST):
+//   { eventId, dateISO, acao: 'listar' }  → { ok, roomName, emCurso, gravacoes:[{ id, inicioMs, duracaoS, url, expira }] }
+//   { eventId, dateISO, acao: 'fechar' }  → { ok, roomName, parou, religou }
 //
 // inicioMs = start_ts da Daily × 1000 (relógio da Daily, em segundos). O GPS usa o relógio do notebook (tWall):
 // a diferença entre os dois se acerta no replay pelo ajuste de sincronia (&ajuste=ms).
@@ -19,11 +20,7 @@ import { dailyFetch, deterministicRoomName } from './room.js';
 const LINK_VALIDO_S = 12 * 60 * 60;   // máximo da Daily (43200 s): a TV toca o stint sem pedir link de novo
 
 function parametros(req) {
-  if (req.method === 'POST') {
-    try { return typeof req.body === 'string' ? JSON.parse(req.body) : (req.body || {}); } catch { return null; }
-  }
-  if (req.query) return req.query;
-  try { return Object.fromEntries(new URL(req.url || '', 'http://x').searchParams); } catch { return {}; }
+  try { return typeof req.body === 'string' ? JSON.parse(req.body) : (req.body || {}); } catch { return null; }
 }
 
 /** Lista crua da Daily → gravações prontas (finished), em ordem de início; e se há uma em curso. */
@@ -38,7 +35,6 @@ export function gravacoesProntas(lista) {
 
 export default async function handler(req, res) {
   if (!guardRequest(req, res, { endpoint: 'video-gravacoes' })) return;
-  if (req.method !== 'GET' && req.method !== 'POST') return res.status(405).json({ error: 'use GET ou POST' });
   if (!process.env.DAILY_API_KEY) return res.status(500).json({ error: 'DAILY_API_KEY não configurada' });
 
   const p = parametros(req);
@@ -47,8 +43,8 @@ export default async function handler(req, res) {
   if (!roomName) return res.status(400).json({ error: 'eventId e dateISO (AAAA-MM-DD) são obrigatórios' });
 
   try {
-    if (req.method === 'POST') {
-      if (p.acao !== 'fechar') return res.status(400).json({ error: "acao desconhecida (só 'fechar')" });
+    if (p.acao !== 'listar' && p.acao !== 'fechar') return res.status(400).json({ error: "acao desconhecida (só 'listar' ou 'fechar')" });
+    if (p.acao === 'fechar') {
       let parou = false, religou = false;
       try { await dailyFetch(`/rooms/${roomName}/recordings/stop`, { method: 'POST', body: {} }); parou = true; }
       catch (e) { /* nada gravando agora: segue e liga uma nova */ }
