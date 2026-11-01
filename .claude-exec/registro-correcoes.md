@@ -485,3 +485,16 @@ Correção: título trocado para "~19h35" na ficha e no passe 20261031-1936 (rel
 ## 2026-10-31 · CONDUTA · .claude-exec/PACOTE-volta-sozinha.md + ficha da volta sozinha · horário estimado no futuro (REINCIDÊNCIA do mesmo dia)
 Sintoma: escrevi "~20h", "~20h0x" e "~20h1x" no pacote e na ficha às 19h5x; a trava pegou só na gravação da memória.
 Correção: carimbos trocados pela hora do relógio (19h59) e pela hora do arquivo de saída do roteiro (19h58); cópia antes em scratchpad dcdba463…/PACOTE-volta-sozinha.md.antes-carimbo. Prova: grep "~20h" no pacote = 0. Lição: carimbo sai de `date`/`stat` no MESMO comando, nunca digitado no Write.
+
+## 2026-11-01 · CONDUTA · ~/Projetos/p1fast-backups/instalar-quando-bruno-ligar-sem-senha.sh · diagnóstico errado gastou a frase de 2 h
+Sintoma: frase das 10h39 venceu sem instalar no iPhone do Bruno; 133 tentativas caladas; eu disse ao Flávio "conexão sem fio instável".
+Causa: não li `devicectl device info lockState` — o aparelho estava BLOQUEADO (passcodeRequired: true, medido 12:39); ele teve de colar a frase de novo.
+Correção: roteiro mede o bloqueio a cada tentativa, escreve "BLOQUEADO" no log e avisa 1× com som (respeita modo reunião); backup .bak-antes-aviso-bloqueado-20261101-1243. Prova: sintaxe ok; prazo vencido/ausente = saída 5; controle positivo no aparelho real 12:44 = BLOQUEADO; controle negativo "false" não casa.
+
+## 2026-11-01 · CÓDIGO · ~/Projetos/p1fast-backups/instalar-quando-bruno-ligar-sem-senha.sh · "connected" não era aceito
+Sintoma: 12:50 o iPhone do Bruno estava `connected` e desbloqueado, mas o roteiro esperava só a palavra `available` e ficaria parado até o prazo.
+Correção: aceita `(available|connected)` como palavra inteira. Prova: controles connected/available aceita, unavailable recusa; rodada real 12:51 copiou, instalou 12:53:36 e a régua deu APROVADO.
+
+## 2026-11-01 · CONDUTA · .claude-exec/desempenho-arquitetura-20261101/anexo-desempenho-20261101.html · número velho dito no presente
+Sintoma: o anexo entregue às 12h35 dizia "o banco do Bruno, que nunca gravou stint, tem 0,8 MB" — medida de 30/10; depois da gravação de 31/10 o banco tem 1.359 MB (cópia 01/11 12h51).
+Correção: frase trocada por "0,8 MB em 30/10 → 1.359 MB em 01/11 12h51"; backup .bak-antes-bruno-1320. Prova: `ls -l` nas duas cópias (794.624 × 1.358.667.776 bytes); grep "nunca gravou" no anexo = 0. Lição: medida de aparelho leva a data e não vira "tem" sem cópia do dia.

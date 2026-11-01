@@ -136,3 +136,29 @@ Reinstalar no Bruno `~/Library/Caches/p1fast-dd-sem-pin-checklist-20261030/…/p
   instalou no iPhone do Flávio às 10:41 (relato dela). Conferido aqui: COMMIT-OFICIAL e fonte = b3de3f934, fonte limpa,
   81b5cd890 contido em b3de3f934 → o iPhone do Flávio já tem o app sem senha nem PIN (antes previsto para ~04/11).
   Backup COMMIT-OFICIAL.bak-antes-sem-senha-20261031 intacto (253586b4a). Bruno: cópia do banco falhando desde 10:39.
+- 01/11 12h38: roteiro terminou com saída 3 — o iPhone do Bruno apareceu na lista às 10:39:30, mas a cópia do banco falhou 133
+  vezes até o prazo (conexão sem fio: "unable to locate a device", tunnelState unavailable). Nada copiado nem instalado no
+  Bruno (log ~/Projetos/p1fast-backups/instalar-bruno-20261101.log). Frase de 10h39 vence 12h39. PARCIAL, sem MIGRADO:
+  falta só o Bruno, de preferência com o iPhone dele no CABO do Mac; precisa de frase nova.
+
+## PROD_RELEASE_PLAN — 01/11/2026 12h50 (frase NOVA do Flávio no chat, 01/11 12h50; vale 2 h)
+- Igual ao plano de 10h39: SÓ o app `81b5cd890` (compilado 30/10 22:02, com a chave) no iPhone 15 do Bruno, por cima;
+  rotina/iPhone do Flávio/nuvem NÃO entram. Destino `A89E6EDD…` `connected` e desbloqueado (passcodeRequired: false) às 12h50.
+- Execução: roteiro durável com aviso de bloqueio; saída em `~/Projetos/p1fast-backups/instalar-bruno-20261101-2.log`.
+
+## Resultado — 01/11/2026 (frase do Flávio 12h50)
+- 12:50:36 1ª rodada parada por mim: o roteiro só aceitava "available" e a lista dizia "connected" → corrigido para
+  (available|connected), controles connected/available aceita, unavailable recusa; nada tinha sido feito no aparelho.
+- 12:52:18 cópia antes: ~/Projetos/p1fast-backups/celular-bruno-20261101-1251-antes-do-sem-senha (p1fast.sqlite
+  sha 3969abae68e4823f, 1.358.667.776 bytes + carros-fotos).
+- 12:53:36 INSTALADO por cima: com.flaviomarques.p1fast, pasta 971E541D… → FDFEA308…; apps de desenvolvedor antes 1 / depois 1,
+  diff = só a linha do p1fast (instalacao-sem-senha-20261101-1251/).
+- 12:55:12 régua do carro: Bolinha ligado ao time dele 1, outros carros 0, vínculos quebrados 0 → RESULTADO: APROVADO.
+  Banco depois = mesmo sha 3969abae68e4823f (nada perdido; o app novo ainda não rodou — abrir pelo Mac falhou).
+- Conferência de escopo: mudou só o app no iPhone do Bruno (= ENTRA). Rotina/iPhone do Flávio não tocados por esta janela
+  (COMMIT-OFICIAL b3de3f934 gravado pela janela «onde perdeu», com a frase dela). Nuvem/banco: nada. Vínculo: não se aplica.
+- Falta só olhar: o Bruno abre o P1 Fast → Garagem → Equipe → "+ Novo membro" salva só com o nome; Sincronização sem "Sair".
+
+**MIGRADO EM PRODUÇÃO 01/11/2026 12:56:51 (instalado no iPhone do Bruno 12:53:36; linha oficial `d385d5b20` e rotina 31/10; iPhone do
+Flávio já com o app desde 01/11 10:41 via b3de3f934; frase de 12h50 já usada). Ressalva: o app novo ainda não abriu no
+aparelho do Bruno.**
