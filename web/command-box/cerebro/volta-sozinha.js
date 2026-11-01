@@ -25,7 +25,9 @@
 import { montarPaginaVolta } from './cerebro-pagina-volta.js';
 import { PARADO_KMH, RESFRIA_FRAC } from './cerebro-gps-tv.js';
 
-export const VERSAO = 'volta-sozinha/1';
+// /2 (31/10/2026, 2ª etapa do item 1): cada volta grava ONDE PERDEU para a volta ideal da SESSÃO do app (ondePerdeu) e o
+// resumo da sessão (sessaoResumo); as voltas das outras gravações da mesma sessão são reescritas quando a ideal muda.
+export const VERSAO = 'volta-sozinha/2';
 /** Única pista com linha de chegada e trechos cadastrados no cérebro (marco 0031 + trechos-brasilia.js). */
 export const PISTA_BRASILIA_ID = 'e8335412-3312-54fe-b634-db2d02c7fa81';
 /** Time que o uploader do notebook carimba quando não sabe o time de verdade (não é time de ninguém). */
