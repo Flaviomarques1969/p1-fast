@@ -226,3 +226,36 @@ recording-started no robô. Resultado escolhe: (1) start_ts basta (erro ≤ 1 qu
 (mexe em teste-aparelhos/index.html = janela p1fast-gps, falar por SendMessage) · (3) acerto por gravação na TV.
 Precisa: chave DAILY_API_KEY (está no Vercel, produção — não puxo sem ele) e custo ~5 min × US$ 0,01349 = ~US$ 0,07 (estimativa pela página de preço).
 - 01/11 13h33 bancada 5207 PARADA pelo Claude Code por falta de memória no Mac (não é defeito dela). Não religada por ordem do sistema; religar: `node servidor-replay.mjs 5207 &` nesta pasta, quando ele pedir ou na próxima prova.
+
+## 01/11 18h29 — autorização dele ("siga em frente" à pergunta sim/não do teste de 5 min na sala separada, ~US$ 0,07)
+- A busca da chave nos arquivos do Mac foi NEGADA pelo classificador do Claude Code ("Credential Exploration") — não contornei.
+- Robô pronto: medir-gravacao-daily.mjs (sala evento-dev-gravacao-<dia>, Piloto-teste com start_cloud_recording, canvas com Date.now,
+  stop, espera o arquivo, baixa, lê o relógio em 3 instantes, apaga a sala; saída medicao-daily/resultado.json). Sintaxe ok; sem chave sai 2.
+- Leitura do relógio testada SEM custo: quadro igual ampliado a 1920×1080 → tesseract leu os 13 dígitos iguais ao desenhado.
+- Espera: ele pôr a chave em ~/.p1fast-daily-teste.key (Terminal comum) e rodar o robô (ou dizer "pronto").
+
+## Ponto de parada 02/11 11h06 (passe ~/.claude/retomadas/20261102-1105b-p1fast.md) — chave da Daily ainda não salva; bancada 5207 parada.
+
+## RETOMADA 1102-1105b (02/11 11h08) — passe × conferido agora
+- Passe: chave da Daily não salva → conferido: ~/.p1fast-daily-teste.key NÃO EXISTE (test -f). Não procurei a chave em lugar nenhum.
+- Passe: prova em segundos 27/8, até 0,9 s → conferido: prova-tela-nuvem-segundos.log "27 ok, 8 falha", 899–923 ms (1º arquivo), 505 ms (2º).
+- medicao-daily/ vazia (nenhuma medição real feita). Bancada 5207 continua parada.
+- Plano: vigia em 2º plano espera o arquivo da chave e roda o robô sozinho (ele não precisa escrever "pronto").
+
+## 02/11 11h11 — robô consertado + vigia ligada
+- Teste SEM custo achou defeito: página do robô em about:blank não é contexto seguro → Daily "WebRTC not supported or suppressed".
+  Conserto em medir-gravacao-daily.mjs (backup .bak-antes-https-20261102): página por https (rota falsa robo-medicao.test), navegador
+  conferido ANTES de criar a sala (saída 3 = nada criado), modo --sem-custo. Prova: --sem-custo APROVA; controle about:blank REPROVA (saída 3).
+- Vigia em 2º plano (tarefa b2i1rex2q, até 10 h): quando ~/.p1fast-daily-teste.key aparecer, roda o robô 180 s → medicao-daily.log +
+  medicao-daily/resultado.json. Chave da conta Daily fam-racing.daily.co (room.js linhas 6–7).
+- Registro de correções: entrada CONDUTA 02/11 (robô dado como pronto sem testar o navegador).
+
+## 02/11 11h47 — ISOLAMENTO: login pelo Google caiu na Daily da CLÍNICA (cdai.daily.co) — barrado
+- Chrome só do P1 Fast (perfil ~/.claude/chrome-p1fast/perfil, porta 9341; o 9340 é do CDAI DEV — não usado). Ele entrou pelo Google →
+  painel mostrou cdai.daily.co; o seletor de conta só tinha cdai.daily.co. NÃO abri Developers nem nada da conta; saí (Sign out) → /login.
+- Trava nova no robô (backup .bak-antes-trava-conta-20261102): GET / da Daily → domain_name tem de ser "fam-racing", senão saída 4 sem
+  criar nada. Prova com Daily falsa (127.0.0.1:5299): cdai → saída 4, só "GET /"; controle fam-racing → segue até "POST /rooms".
+- Docs do P1 Fast não dizem qual login abre a fam-racing (grep com controle room.js). Vigia do login religada; vigia da chave segue.
+- 02/11 14h46: 1ª tentativa da chave = 401 (arquivo tinha o próprio comando pbpaste: ele copiou o comando depois da chave). Chrome
+  9341 sumiu (fechado); regra nova de 02/11 no CLAUDE.md: nada de Chrome com janela — página aberta como ABA no Chrome dele (abridor).
+  Vigia nova ba54me5zp: área de transferência (só formato hex, nada exibido) → grava a chave → robô 180 s.

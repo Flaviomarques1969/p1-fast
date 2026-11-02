@@ -18,21 +18,51 @@ const { chromium } = require('playwright');
 const aqui = path.dirname(fileURLToPath(import.meta.url));
 const SAIDA = path.join(aqui, 'medicao-daily');
 fs.mkdirSync(SAIDA, { recursive: true });
+const SEM_CUSTO = process.argv.includes('--sem-custo');   // só testa navegador + Daily, sem chave, sem sala, sem gravação
 const KEY = process.env.DAILY_API_KEY;
-if (!KEY) { console.error('sem DAILY_API_KEY'); process.exit(2); }
-const DURACAO_S = +(process.argv[2] || 180);
+if (!KEY && !SEM_CUSTO) { console.error('sem DAILY_API_KEY'); process.exit(2); }
+const DURACAO_S = +(process.argv.find(a => /^\d+$/.test(a)) || 180);
 const DAILY_JS = 'https://unpkg.com/@daily-co/daily-js@0.93.0/dist/daily.js';   // mesma versão fixada da TV (video-tv.js)
 const dia = new Date().toISOString().slice(0, 10).replace(/-/g, '');
 const SALA = `evento-dev-gravacao-${dia}`;
 const log = (...a) => console.log(new Date().toISOString().slice(11, 23), ...a);
 
 async function daily(p, { method = 'GET', body } = {}) {
-  const r = await fetch('https://api.daily.co/v1' + p, { method, headers: { Authorization: 'Bearer ' + KEY, 'Content-Type': 'application/json' }, body: body ? JSON.stringify(body) : undefined });
+  const r = await fetch((process.env.DAILY_API_BASE_TESTE || 'https://api.daily.co/v1') + p, { method, headers: { Authorization: 'Bearer ' + KEY, 'Content-Type': 'application/json' }, body: body ? JSON.stringify(body) : undefined });
   const txt = await r.text();
   if (!r.ok) throw new Error(`Daily ${method} ${p} → ${r.status}: ${txt.slice(0, 200)}`);
   return txt ? JSON.parse(txt) : {};
 }
 const espera = ms => new Promise(r => setTimeout(r, ms));
+
+// 02/11 TRAVA DE ISOLAMENTO (regra do Flávio 02/07: P1 Fast nunca encosta na Daily da clínica): antes de QUALQUER coisa, a Daily
+// diz de qual conta é a chave; só segue se for a do P1 Fast (fam-racing). Medido 02/11: o login pelo Google caiu em cdai.daily.co.
+if (!SEM_CUSTO) {
+  let dominio = '';
+  try { dominio = String((await daily('/')).domain_name || ''); } catch (e) { console.error('ROBO PARADO: não consegui conferir a conta da chave —', String(e).slice(0, 120), '— nada foi criado'); process.exit(4); }
+  log('conta da chave:', dominio);
+  if (dominio !== 'fam-racing') { console.error(`ROBO PARADO: a chave é da conta "${dominio}", não da fam-racing (P1 Fast) — nada foi criado`); process.exit(4); }
+}
+
+// 02/11: navegador e Daily conferidos ANTES de criar a sala (o setContent em about:blank não é contexto seguro: sem
+// navigator.mediaDevices a Daily recusa com "WebRTC not supported or suppressed" — achado no teste sem custo).
+const nav = await chromium.launch({ args: ['--use-fake-ui-for-media-stream', '--autoplay-policy=no-user-gesture-required'] });
+const pag = await nav.newPage();
+pag.on('console', m => { if (/REC|erro|error/i.test(m.text())) log('[robô]', m.text().slice(0, 160)); });
+const PAGINA = 'https://robo-medicao.test/';
+await pag.route(PAGINA + '**', r => r.fulfill({ contentType: 'text/html', body: `<!doctype html><canvas id=c width=1280 height=720></canvas><script src="${DAILY_JS}"></script>` }));
+await pag.goto(PAGINA);
+await pag.waitForFunction(() => !!window.Daily, null, { timeout: 30000 });
+const apto = await pag.evaluate(() => {
+  const t = document.getElementById('c').captureStream(24).getVideoTracks()[0];
+  let call = null, erro = null;
+  try { call = window.Daily.createCallObject({ videoSource: t, audioSource: false }); } catch (e) { erro = String(e).slice(0, 120); }
+  if (call) call.destroy();
+  return { seguro: window.isSecureContext, suportado: window.Daily.supportedBrowser().supported, callObject: !!call, erro };
+});
+log('navegador', JSON.stringify(apto));
+if (!apto.seguro || !apto.suportado || !apto.callObject) { console.error('ROBO REPROVADO: navegador não transmite pela Daily — nada foi criado na Daily'); await nav.close(); process.exit(3); }
+if (SEM_CUSTO) { console.log('ROBO OK SEM CUSTO: navegador + Daily prontos (nenhuma sala criada)'); await nav.close(); process.exit(0); }
 
 const exp = Math.floor(Date.now() / 1000) + 30 * 60;
 let sala;
@@ -41,11 +71,6 @@ catch (e) { if (!/409|exists/.test(String(e))) throw e; sala = await daily('/roo
 log('sala', sala.name, sala.url);
 const tok = await daily('/meeting-tokens', { method: 'POST', body: { properties: { room_name: SALA, user_name: 'Piloto-teste', exp, start_audio_off: true, start_video_off: false, start_cloud_recording: true } } });
 
-const nav = await chromium.launch({ args: ['--use-fake-ui-for-media-stream', '--autoplay-policy=no-user-gesture-required'] });
-const pag = await nav.newPage();
-pag.on('console', m => { if (/REC|erro|error/i.test(m.text())) log('[robô]', m.text().slice(0, 160)); });
-await pag.setContent(`<!doctype html><canvas id=c width=1280 height=720></canvas><script src="${DAILY_JS}"></script>`);
-await pag.waitForFunction(() => !!window.Daily, null, { timeout: 30000 });
 await pag.evaluate(async ({ url, token }) => {
   const c = document.getElementById('c'), g = c.getContext('2d');
   // relógio grande, branco no preto, nada mais no quadro (o tesseract lê o quadro inteiro)

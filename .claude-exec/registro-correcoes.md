@@ -61,3 +61,11 @@ Correção: parado = busca exata (tol 0.001). Prova: provar-replay.mjs (lê o tW
 ## 2026-10-30 · CONDUTA · bancada servidor-replay.mjs (replay da TV) · bancada com recurso que o notebook real não tem
 O que era: escrevi na ficha que a bancada "imita POST/GET /api/gravar do notebook", sem abrir o servidor-video-local.ps1; o notebook real só escuta localhost e o GET devolve a lista, não o vídeo — a prova de tela passou contra um recurso que não existe no aparelho.
 Lição: bancada que "imita" um aparelho se confere contra a fonte do aparelho ANTES de virar prova; a diferença vai para a ficha e para a decisão dele. Corrigido na ficha e dito no painel p1fast-replay-video-onde-1802.
+
+## 2026-11-02 · CONDUTA · obra-replay-tv-20261030/medir-gravacao-daily.mjs (medição real na Daily) · robô dado como "pronto" sem testar o navegador
+O que era: em 01/11 escrevi "robô pronto" só com sintaxe + leitura do relógio; a página do robô (setContent = about:blank) não é contexto seguro e a Daily recusa ("WebRTC not supported or suppressed") — a medição paga criaria a sala e quebraria logo depois.
+Correção: página servida por https (rota falsa), navegador conferido ANTES de criar a sala, modo --sem-custo. Prova: --sem-custo APROVA (saída 0); controle com about:blank REPROVA (saída 3, nada criado na Daily). CORRIGIDO no robô; medição real ainda NÃO feita (falta a chave).
+
+## 2026-11-02 · CONDUTA · passo a passo da chave da Daily (obra replay TV) · instrução que se anulava
+O que era: pedi "copie a chave" e depois "copie e cole este comando com pbpaste" — copiar o comando trocou a chave na área de transferência; o arquivo ficou com o próprio comando (76 caracteres = o comando) e a Daily devolveu 401 (o robô parou sem criar nada).
+Lição: passo que lê a área de transferência nunca pode pedir a ele para copiar outra coisa no meio; agora uma vigia pega a chave pelo formato assim que ele clica em copiar. NÃO VERIFICADO até a chave chegar.
