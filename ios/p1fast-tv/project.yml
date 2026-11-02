@@ -1,0 +1,66 @@
+# ═══════════════════════════════════════════════════════════
+# p1fast-tv — app NATIVO da Apple TV (tvOS) da TV do box · gerado por xcodegen
+# ═══════════════════════════════════════════════════════════
+# Pedido do Flávio (02/11/2026): "na TV Box, nós precisamos de um aplicativo rodando lá, no Apple TV,
+# não pode ser [...] página web". A Apple TV não tem navegador (o kit tvOS não traz WebKit); o app desenha
+# a tela em SwiftUI e faz as CONTAS com o MESMO cérebro JS da TV web (Resources/cerebro-tv.js, gerado da
+# fonte por tools/empacotar-cerebro.mjs e conferido por tools/provar-cerebro.mjs), no JavaScriptCore.
+# O app só OUVE o canal ao vivo (broadcast do Supabase Realtime) — não grava nada.
+#
+# Não edite o .xcodeproj/ direto. Edite este arquivo e rode:
+#   cd ios/p1fast-tv && (cd tools && node empacotar-cerebro.mjs && node provar-cerebro.mjs) && xcodegen --spec project.yml
+
+name: p1fast-tv
+options:
+  bundleIdPrefix: com.flaviomarques
+  deploymentTarget:
+    tvOS: "17.0"
+  developmentLanguage: pt-BR
+  createIntermediateGroups: true
+
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    GENERATE_INFOPLIST_FILE: NO
+    # Mesmo time do app do iPhone (Personal Team do Flávio). Perfil grátis vale 7 dias; o definitivo é a
+    # conta Apple Developer paga (passo dele).
+    DEVELOPMENT_TEAM: K3MU9U9952
+    CODE_SIGN_STYLE: Automatic
+    CODE_SIGN_IDENTITY: Apple Development
+    TARGETED_DEVICE_FAMILY: "3"
+    MARKETING_VERSION: 0.1.0
+    CURRENT_PROJECT_VERSION: 1
+    # Canal que a TV ouve. Enquanto o app está em teste: o canal de TESTE (o emissor da gravação de sábado
+    # publica nele). Trocar para cockpit-bubi-live é o passo de colocar a TV do box no ar de verdade.
+    # Regra dos nomes = a da ponte web (web/cockpit/cloud-bridge.js, CANAL_VALIDO): só cockpit-bubi-*.
+    P1TV_CANAL: cockpit-bubi-dev-appletv
+
+packages:
+  Supabase:
+    url: https://github.com/supabase/supabase-swift.git
+    from: 2.0.0
+
+targets:
+  p1fast-tv:
+    type: application
+    platform: tvOS
+    sources:
+      - path: Sources
+      - path: Resources/cerebro-tv.js
+        buildPhase: resources
+    info:
+      path: Sources/App/Info.plist
+      properties:
+        CFBundleDisplayName: P1 Fast TV
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        UILaunchScreen: {}
+        UIRequiresFullScreen: true
+        P1TV_CANAL: $(P1TV_CANAL)
+    settings:
+      base:
+        PRODUCT_NAME: p1fast-tv
+        PRODUCT_BUNDLE_IDENTIFIER: com.flaviomarques.p1fast.tv
+    dependencies:
+      - package: Supabase
+        product: Supabase

@@ -1,0 +1,55 @@
+// ModeloTV.swift — liga o canal ao vivo (CanalAoVivo) ao cérebro (Cerebro) e publica o quadro para a tela,
+// 10 vezes por segundo. Sem UIKit de propósito: a bancada do Mac (harness-tv) compila ESTE arquivo, igual ao app.
+
+import Foundation
+import Combine
+
+@MainActor
+final class ModeloTV: ObservableObject {
+    @Published private(set) var quadro: Quadro?
+    @Published private(set) var pista: Pista?
+    @Published private(set) var falha: String?
+    @Published private(set) var canalNome: String = ""
+    @Published private(set) var mensagens = 0
+
+    private var cerebro: Cerebro?
+    private var canal: CanalAoVivo?
+    private var relogio: Timer?
+
+    static var agoraMs: Double { Date().timeIntervalSince1970 * 1000 }
+
+    /// `canal` nil = o do Info.plist do app (P1TV_CANAL); a bancada do Mac passa o nome direto.
+    func ligar(canal nomeCanal: String? = nil) {
+        guard cerebro == nil, falha == nil else { return }
+        do {
+            let c = try Cerebro()
+            cerebro = c
+            pista = c.pista()
+            guard let nuvem = c.nuvem() else { falha = "o pacote não trouxe o endereço da nuvem"; return }
+            let nome = nomeCanal ?? (Bundle.main.object(forInfoDictionaryKey: "P1TV_CANAL") as? String) ?? ""
+            guard CanalAoVivo.canalValido(nome) else { falha = "canal inválido no app: «\(nome)»"; return }
+            canalNome = nome
+            let k = CanalAoVivo(nuvem: nuvem, topico: nome)
+            k.aoMudarConexao = { [weak c] estado in c?.conexao(estado) }
+            k.aoChegarGps = { [weak self, weak c] texto in
+                c?.gps(texto, agoraMs: ModeloTV.agoraMs)
+                self?.mensagens += 1
+            }
+            canal = k
+            c.conexao("connecting")
+            k.ligar()
+            relogio = Timer.scheduledTimer(withTimeInterval: 0.1, repeats: true) { [weak self] _ in
+                MainActor.assumeIsolated { self?.atualizar() }
+            }
+            atualizar()
+        } catch {
+            falha = String(describing: error)
+        }
+    }
+
+    private func atualizar() {
+        guard let c = cerebro else { return }
+        quadro = c.quadro(agoraMs: ModeloTV.agoraMs)
+        if let e = c.ultimoErroJS, falha == nil { falha = "cérebro: " + e }
+    }
+}

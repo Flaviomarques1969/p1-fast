@@ -98,6 +98,41 @@ for (const tela of TELAS) {
   }
 }
 
+// ── 2b) App NATIVO da Apple TV (tvOS — decisão Flávio 02/11/2026, docs/ARQUITETURA_DEFINITIVA.md §7) ──
+// A lista nasce da PASTA do app (nunca de nomes digitados): todo .swift de ios/p1fast-tv/Sources só exibe;
+// a ÚNICA porta para a nuvem é a ponte PONTE_TV (mesmo papel da cloud-bridge.js). Conexão em Swift =
+// SupabaseClient(...) / .realtimeV2 (e createClient, por garantia).
+const DIR_TV = 'ios/p1fast-tv/Sources';
+const PONTE_TV = 'ios/p1fast-tv/Sources/CanalAoVivo.swift';
+const conexaoSwift = (txt) => (txt.match(/SupabaseClient\s*\(|\.realtimeV2\b|createClient\s*\(/g) || []).length;
+async function swiftDaPasta(dir) {
+  let saida = [];
+  let itens = [];
+  try { itens = await readdir(dir, { withFileTypes: true }); } catch { return saida; }
+  for (const it of itens) {
+    const caminho = `${dir}/${it.name}`;
+    if (it.isDirectory()) saida = saida.concat(await swiftDaPasta(caminho));
+    else if (it.name.endsWith('.swift')) saida.push(caminho);
+  }
+  return saida;
+}
+const swiftTv = await swiftDaPasta(DIR_TV);
+t(`app TV: a pasta ${DIR_TV} tem a tela (controle que DEVE aparecer: TelaTV.swift)`, () => {
+  if (!swiftTv.includes(`${DIR_TV}/TelaTV.swift`)) throw new Error(`não achei ${DIR_TV}/TelaTV.swift — a régua está olhando o lugar errado`);
+});
+const ponteTxt = await ler(PONTE_TV);
+t(`app TV: a ponte única existe e a régua enxerga a conexão nela (controle) — ${PONTE_TV}`, () => {
+  if (ponteTxt == null) throw new Error('ponte do app da Apple TV não encontrada');
+  if (conexaoSwift(ponteTxt) === 0) throw new Error('a régua não achou SupabaseClient/realtimeV2 na ponte — régua cega');
+});
+for (const f of swiftTv.filter((f) => f !== PONTE_TV)) {
+  const txt = await ler(f);
+  t(`${f} :: conexao-propria`, () => {
+    const n = conexaoSwift(txt || '');
+    if (n > 0) throw new Error(`VIOLAÇÃO NOVA (${n}x): abre conexão própria — só ${PONTE_TV} toca o canal (docs/CONTRATO_DADOS.md)`);
+  });
+}
+
 // ── 3) Sem porta dos fundos: tela nova do Command Box com conexão/feed falso
 //        que não esteja na lista TELAS também reprova ──
 const dirDesign = '_design-reference';
@@ -126,6 +161,9 @@ t('docs/CONTRATO_DADOS.md existe e cita a fonte única', () => {
   if (contrato == null) throw new Error('registro ausente — crie docs/CONTRATO_DADOS.md');
   if (!/cockpit-bubi-live/.test(contrato)) throw new Error('registro não cita o canal único cockpit-bubi-live');
   if (!/cloud-bridge\.js/.test(contrato)) throw new Error('registro não cita a ponte única cloud-bridge.js');
+});
+t('docs/CONTRATO_DADOS.md registra a ponte do app da Apple TV', () => {
+  if (!contrato || !contrato.includes(PONTE_TV)) throw new Error(`registro não cita ${PONTE_TV}`);
 });
 
 // ── 5) As "casas únicas" das contas (cérebro) precisam existir de verdade ──

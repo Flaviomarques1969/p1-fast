@@ -44,7 +44,7 @@ nas 3 travas: **produção** (`cockpit-bubi-live`/`MIGRAR PARA PRODUÇÃO`), **d
 - **Captura iOS Swift nativa preservada** (CoreMotion + CoreLocation + Daily.co), hub iOS preservado — ADR-018 com amendment 2026-05-09
 - **Plataforma do hub e captura:** iOS Swift nativo, iPhone único. Sem CarPlay, Apple Watch, Android, PWA — ADR-018
 - **Vídeo ao vivo:** Daily.co (câmera onboard frontal do iPhone) — `PLANO_FASE_1.md` §2
-- **Box cockpit:** TV 32" via Fire TV Stick 4K Max rodando o navegador, que abre o app na nuvem. Sem Apple TV, sem AirPlay, sem espelhamento pelo celular. Processamento em dois lugares: notebook Windows (.exe) pro cockpit do piloto + app na nuvem pras demais funções. (atualizado 2026-06-16 — ver `docs/ARQUITETURA_DEFINITIVA.md`)
+- **Box cockpit:** TV 32" com **app NATIVO na Apple TV do box** (tvOS, `ios/p1fast-tv/`) — decisão Flávio 2026-11-02 ("não pode ser página web"; "sempre esse Apple TV"), substitui o Fire TV Stick com navegador de 2026-06-16. O app só OUVE o canal pela ponte `CanalAoVivo.swift` e faz as contas com o MESMO cérebro da TV web empacotado da fonte (catraca `npm run smoke:tv-app`). Sem AirPlay, sem espelhamento pelo celular. Processamento em dois lugares: notebook Windows (.exe) pro cockpit do piloto + app na nuvem pras demais funções. (ver `docs/ARQUITETURA_DEFINITIVA.md` §7)
 - **Pendências obrigatório × adicional, vivas, por carro+evento** — `PLANO_FASE_1.md` §6 MS-5
 - **Detector ao vivo:** Port nativo Swift no iPhone + JS no Windows a partir do mesmo domínio — decidido 2026-05-03 / revisitado 2026-05-09
 - **Cockpit landscape:** forçado no notebook Windows (kiosk fullscreen) — revisitado 2026-05-09 com ADR-023

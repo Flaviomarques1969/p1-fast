@@ -1,6 +1,8 @@
 # ARQUITETURA DEFINITIVA DO P1 FAST
 
 > **Status: CANÔNICO E OBRIGATÓRIO.** Decidido pelo Flávio em 16/06/2026 (questionário de arquitetura).
+> **Atualizado em 02/11/2026:** o Command Box passa a ser um **app nativo na Apple TV do box** (seção 7) —
+> substitui o Fire TV Stick com navegador.
 > Este documento vence qualquer descrição de arquitetura em sentido contrário em outros arquivos.
 > Se houver conflito com `PLANO_FASE_1.md`, `ARCHITECTURE_DECISIONS.md`, `STATUS.md` ou qualquer mockup,
 > **este documento prevalece** até que o Flávio decida o contrário por escrito.
@@ -66,7 +68,7 @@ Os dois processam. O notebook serve o piloto; a nuvem serve todo o resto.
 |---|---|---|
 | **Cockpit do piloto** | O que o piloto vê no carro (no notebook Windows) | Dados processados pelo **.exe** (no carro) |
 | **App do celular** | Cliente que acessa o app na nuvem; tem várias telas dentro | Dados processados **na nuvem**, conforme cada tela |
-| **Command Box** | Uma TV de 32" no box (Fire TV Stick 4K Max → navegador → app na nuvem) | O **app na nuvem** processa (a partir da base capturada/enviada pelo .exe); a TV só mostra |
+| **Command Box** | Uma TV de 32" no box (Apple TV do box → app nativo «P1 Fast TV» → canal ao vivo da nuvem; decisão 02/11/2026) | O **app na nuvem** processa (a partir da base capturada/enviada pelo .exe); a TV só mostra |
 
 Nenhuma outra superfície de tela além dessas três.
 
@@ -82,7 +84,18 @@ O celular **acessa o app na nuvem**. Funções:
 
 O Command Box é a **TV de 32" do box**. **Não calcula nada** — é uma janela do app na nuvem.
 
-**Como a TV mostra o Command Box (decisão 16/06/2026):** um **Fire TV Stick 4K Max** ligado na TV roda o
+**Como a TV mostra o Command Box (decisão 02/11/2026 — vale por cima da de 16/06):** um **app nativo na
+Apple TV do box** (tvOS, «P1 Fast TV», código em `ios/p1fast-tv/`). Palavras dele: *"na TV Box, nós
+precisamos de um aplicativo rodando lá, no Apple TV, não pode ser [...] página web [...] nós sempre vamos
+usar esse Apple TV que está aqui"*.
+- A Apple TV não tem navegador (o kit tvOS não traz WebKit): a tela é desenhada em SwiftUI.
+- O app **só ouve** o canal ao vivo da nuvem (o mesmo `cockpit-bubi-*` da TV web) — não publica nem grava.
+- As contas da tela (voltas, tempos, selo AO VIVO / SEM SINAL, rastro) são feitas pelo **mesmo cérebro da
+  TV web**, empacotado da fonte (`ios/p1fast-tv/tools/empacotar-cerebro.mjs`) e conferido pela catraca
+  `ios/p1fast-tv/tools/provar-cerebro.mjs` — nenhuma regra é reescrita em Swift.
+- Continua sem celular dedicado, sem espelhamento e sem AirPlay: a própria Apple TV acessa a nuvem.
+
+**Histórico — decisão de 16/06/2026 (substituída em 02/11/2026):** um **Fire TV Stick 4K Max** ligado na TV roda o
 **navegador**, que abre **direto o endereço do Command Box na nuvem**. A própria TV acessa a nuvem —
 **sem celular dedicado, sem espelhamento, sem ninguém "mandando" pra TV.**
 
@@ -95,7 +108,8 @@ O Command Box é a **TV de 32" do box**. **Não calcula nada** — é uma janela
 Command Box na TV. **Login a definir — talvez nem precise.**
 
 > **Isto substitui** o conceito anterior de "app do iPhone no modo BOX → AirPlay → Apple TV". **Não há
-> mais Apple TV nem AirPlay nem projeção/espelhamento pelo celular** no Command Box.
+> mais AirPlay nem projeção/espelhamento pelo celular** no Command Box. (A Apple TV voltou em 02/11/2026,
+> mas com app próprio na TV, não como tela espelhada do celular.)
 
 ## 8. "Outros usos do mesmo dado"
 
@@ -125,7 +139,7 @@ NOTEBOOK WINDOWS (.exe)  ── processa pro COCKPIT DO PILOTO (latência baixa,
 APP NA NUVEM  ── processa conforme a função; transporta ao vivo; hospeda o app
   │
   ├─► CELULAR (app)      — ver dados / gestão / planejar stint
-  ├─► COMMAND BOX (TV 32")— via Fire TV Stick 4K Max (navegador → app na nuvem)
+  ├─► COMMAND BOX (TV 32")— app nativo na Apple TV do box (ouve o canal ao vivo; decisão 02/11/2026)
   └─► OUTROS USOS         — espectador, engenharia (ex.: suspensão), etc.
 ```
 
@@ -133,7 +147,8 @@ Tudo contínuo, ao vivo, no mesmo instante.
 
 ## Pontos em aberto (precisam de decisão do Flávio)
 
-1. **(RESOLVIDO para o Command Box em 16/06.)** O Command Box é uma tela de **navegador (web)**: o Fire TV
+1. **(RESOLVIDO de novo em 02/11/2026: app nativo na Apple TV — seção 7. O texto abaixo é o de 16/06.)**
+   O Command Box é uma tela de **navegador (web)**: o Fire TV
    Stick abre o endereço do Command Box direto na nuvem, sem celular. Isso **adiciona uma superfície web** ao
    sistema (o Command Box), que a decisão antiga ADR-018 ("só app nativo no iPhone, sem versão de navegador")
    não previa. **O que o Flávio ainda NÃO disse:** se o app do **celular** continua nativo no iPhone ou também

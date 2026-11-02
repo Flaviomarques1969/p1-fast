@@ -17,9 +17,19 @@ Garantia mecânica: `tests/node-smoke-arquitetura-dado.mjs` (roda em `npm run sm
 | Canal ao vivo (vindo do notebook do carro) | `cockpit-bubi-live` (Supabase Realtime) |
 | Ponte única (a ÚNICA que toca o canal) | `web/cockpit/cloud-bridge.js` |
 | Cópia embarcada no app iOS | `ios/p1fast-ios/Resources/Cockpit/cloud-bridge.js` (espelho da de cima) |
+| Ponte do app NATIVO da Apple TV (TV do box, 02/11/2026) | `ios/p1fast-tv/Sources/CanalAoVivo.swift` (só OUVE o canal) |
 
 **Quem consome o canal usa a ponte** — `import` de `cloud-bridge.js` e os ganchos
 `onSample()` / `onGpsPoint()` / `startCloudBridge()`. **Proibido** `createClient(...)` numa tela.
+
+**App da Apple TV (tvOS, decisão Flávio 02/11/2026 — `docs/ARQUITETURA_DEFINITIVA.md` §7):** a Apple TV não
+tem navegador, então a TV do box é um app nativo. A ponte Swift `CanalAoVivo.swift` assina o canal e entrega a
+mensagem `gps` CRUA ao **mesmo cérebro da TV web** (`pontosDoGps` + `criarFiltroRepetidos` + `criarSinalTv` +
+`criarCerebroGpsTv`), empacotado da fonte em `ios/p1fast-tv/Resources/cerebro-tv.js` por
+`ios/p1fast-tv/tools/empacotar-cerebro.mjs` e rodado no JavaScriptCore. A tela SwiftUI (`TelaTV.swift`) só
+desenha o quadro pronto — nenhuma regra é reescrita em Swift. Provas: `ios/p1fast-tv/tools/provar-cerebro.mjs`
+(pacote em dia com a fonte + cérebro rodando fora do navegador) e a trava abaixo, que olha a pasta inteira
+`ios/p1fast-tv/Sources`: fora da ponte, `SupabaseClient(`/`.realtimeV2` reprova.
 
 ### Contrato de campos que trafegam (definido em `cloud-bridge.js` → `stripSample`)
 Motor: `rpm`, `batteryV`, `mapBar`, `tpsPct`, `airTempC`, `waterTempC`, **`lambda`** (banda larga),
@@ -115,6 +125,8 @@ A trava avisa quando uma linha do baseline já pode ser removida.
 3. uma tela nova do Command Box aparecer com conexão/feed falso sem registro;
 4. este registro sumir ou perder a citação da fonte única;
 5. uma casa-de-conta do cérebro deixar de existir.
+6. um arquivo Swift do app da Apple TV (`ios/p1fast-tv/Sources`) abrir conexão fora da ponte
+   `CanalAoVivo.swift`, ou este registro deixar de citar essa ponte.
 
 Ficou vermelho = não entra. É a catraca: só aperta, nunca afrouxa.
 
