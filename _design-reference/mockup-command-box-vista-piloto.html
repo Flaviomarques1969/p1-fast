@@ -8998,7 +8998,19 @@ html,body{
     // casamento com o vídeo moram em cerebro/cerebro-replay.js; barra e controle remoto em replay-tv.js. Aqui a TV só
     // desenha o cérebro que o replay devolve, como no ao vivo. Uso: ?replay-tv=<sessão> (DEV 21-06 = gravação do
     // repositório; outro id = arquivo da nuvem) &video=local|<servidor do notebook> &volta=N &ajuste=ms &speed=N
-    rotuloDev = 'REPLAY · GRAVAÇÃO ' + (mRepTv[1] === '21-06' ? '21/06' : mRepTv[1]) + ' (não é ao vivo)';
+    // SELO CURTO (Flávio 02/11, reprise de 31/10 espelhada do iPhone na Apple TV: o rótulo cru "REPLAY · GRAVAÇÃO sessao-…
+    // (não é ao vivo)" saía gigante por cima da linha de volta). A palavra REPLAY já diz que não é ao vivo. Data e hora vêm
+    // do nome da sessão, que está em UTC → hora de Brasília (UTC−3 fixo, sem horário de verão desde 2019). Nome fora do
+    // padrão → só "REPLAY". Catraca: tests/node-smoke-tv-honesta.mjs (parte 9).
+    var rotuloCurtoDoReplay = function(id){
+      if(id === '21-06') return 'REPLAY 21/06';
+      var m = /^sessao-(\d{4})-(\d{2})-(\d{2})T(\d{2})-(\d{2})/.exec(id || '');
+      if(!m) return 'REPLAY';
+      var d = new Date(Date.UTC(+m[1], +m[2] - 1, +m[3], +m[4], +m[5]) - 3 * 3600 * 1000);
+      var dd = function(n){ return (n < 10 ? '0' : '') + n; };
+      return 'REPLAY ' + dd(d.getUTCDate()) + '/' + dd(d.getUTCMonth() + 1) + ' · ' + dd(d.getUTCHours()) + 'h' + dd(d.getUTCMinutes());
+    };
+    rotuloDev = rotuloCurtoDoReplay(mRepTv[1]);
     window.__tvGps.rotuloDev = rotuloDev;   // modo TV: o dono do selo mostra este rótulo
     if(window.__cbPos) window.__cbPos.rotuloReplay = rotuloDev;
     posDoReplay = true;

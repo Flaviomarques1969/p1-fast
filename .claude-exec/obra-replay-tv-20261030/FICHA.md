@@ -259,3 +259,15 @@ Precisa: chave DAILY_API_KEY (está no Vercel, produção — não puxo sem ele)
 - 02/11 14h46: 1ª tentativa da chave = 401 (arquivo tinha o próprio comando pbpaste: ele copiou o comando depois da chave). Chrome
   9341 sumiu (fechado); regra nova de 02/11 no CLAUDE.md: nada de Chrome com janela — página aberta como ABA no Chrome dele (abridor).
   Vigia nova ba54me5zp: área de transferência (só formato hex, nada exibido) → grava a chave → robô 180 s.
+- 02/11 15h01: vigia ba54me5zp esgotou 15 min sem chave (área de transferência tinha frase de 79 caracteres, não chave); nada criado na Daily.
+  Vigia aceita minutos no argumento. PRÓXIMO: religar em 2º plano:
+  ESPERA_DELE=copiar-chave-da-daily; cd <esta pasta> && python3 <scratchpad>/vigia-area-de-transferencia.py 120 || exit 0; DAILY_API_KEY="$(tr -d '[:space:]' < ~/.p1fast-daily-teste.key)" node medir-gravacao-daily.mjs 180 > medicao-daily.log 2>&1
+  (scratchpad = /private/tmp/claude-501/-Users-imac/803202ec-3741-4746-a28b-bd144610750b/scratchpad). Aba da Daily já aberta no Chrome dele.
+
+## Ponto de parada 02/11 15h0x (passe ~/.claude/retomadas/20261102-1501-p1fast.md) — chave ainda não chegou; seguir do item 1 do passe.
+
+## RETOMADA 1102-1501 (02/11 15h03) — passe × conferido agora
+- Passe: chave não chegou → conferido: ~/.p1fast-daily-teste.key é o arquivo ruim de 14h43 (76 bytes; medicao-daily.log = 401, nada criado); medicao-daily/ vazia.
+- Passe: vigia esgotou 15h01 → conferido: script da vigia existe no scratchpad antigo; religada agora em 2º plano (120 min).
+- Memória: linha "02/11 15h · DAILY" estava duplicada na ficha reference_p1fast_tv_box_onde_mexer.md → cópia tirada (backup .bak-antes-dedup-20261102).
+- 02/11 17h05: vigia de 2 h (15h04–17h04) esgotou sem chave; nada criado na Daily. Religada por 10 h (ESPERA_DELE); aba da Daily reaberta pelo abridor.
