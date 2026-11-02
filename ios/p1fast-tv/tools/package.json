@@ -1,0 +1,7 @@
+{
+  "name": "p1fast-tv-tools",
+  "private": true,
+  "type": "module",
+  "description": "Empacota o cérebro da TV (JS da web) num arquivo único para o JavaScriptCore do app da Apple TV.",
+  "devDependencies": { "esbuild": "0.24.0" }
+}

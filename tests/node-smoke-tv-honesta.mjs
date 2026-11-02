@@ -133,5 +133,24 @@ console.log('8) arquitetura: a casa está no registro');
   t('trava de arquitetura conhece a casa', /cerebro-tv-sinal\.js/.test(ler('tests/node-smoke-arquitetura-dado.mjs')));
 }
 
+console.log('9) replay: selo curto e pequeno (Flávio 02/11 — rótulo cru "sessao-…" cobria a linha de volta na Apple TV)');
+{
+  const html = ler('_design-reference/mockup-command-box-vista-piloto.html');
+  const m = html.match(/var rotuloCurtoDoReplay = (function\(id\)\{[\s\S]*?\n    \});/);
+  t('a função do selo curto existe na fonte', !!m);
+  if (m) {
+    const f = (0, eval)('(' + m[1] + ')');
+    t('manhã 31/10 14h19 UTC → REPLAY 31/10 · 11h19', f('sessao-2026-10-31T14-19-34-408') === 'REPLAY 31/10 · 11h19', f('sessao-2026-10-31T14-19-34-408'));
+    t('tarde 31/10 16h35 UTC → REPLAY 31/10 · 13h35', f('sessao-2026-10-31T16-35-20-358') === 'REPLAY 31/10 · 13h35', f('sessao-2026-10-31T16-35-20-358'));
+    t('virada do dia: 01/11 01h10 UTC → REPLAY 31/10 · 22h10', f('sessao-2026-11-01T01-10-00-000') === 'REPLAY 31/10 · 22h10', f('sessao-2026-11-01T01-10-00-000'));
+    t('gravação do repositório 21-06 → REPLAY 21/06', f('21-06') === 'REPLAY 21/06');
+    t('controle: nome fora do padrão → só REPLAY (nunca o nome cru)', f('qualquer-coisa') === 'REPLAY' && f('') === 'REPLAY');
+    t('controle: nunca diz "ao vivo"', !/ao vivo/i.test(f('sessao-2026-10-31T14-19-34-408')));
+  }
+  t('replay-tv usa o selo curto (o rótulo cru saiu)', /rotuloDev = rotuloCurtoDoReplay\(mRepTv\[1\]\);/.test(html) && !/'REPLAY · GRAVAÇÃO '/.test(html));
+  t('dono do selo marca cb-replay só no replay da TV', /classe: window\.__modoReplayTv \? 'cb-wait cb-replay' : 'cb-wait'/.test(html));
+  t('CSS: selo do replay preso no quadro (escala da TV)', /html\.modo-tv #cb-live-selo\.cb-replay\{[^}]*font-size:calc\(11px \* var\(--tv-escala,1\)\)/.test(html));
+}
+
 console.log(`\n${ok} ok, ${fail} falha`);
 process.exit(fail ? 1 : 0);

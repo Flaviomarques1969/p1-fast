@@ -114,7 +114,7 @@ const apertar = a => pg.evaluate(x => window.__tvReplay.apertar(x), a);
 let r = await esperar(e => e.barra && e.voltas.length > 0, 20000);
 t('abre: barra do replay e índice da sessão', r.ms != null, r.e ? r.e.voltas.length + ' voltas' : 'nada');
 let e = r.e;
-t('selo diz REPLAY (nunca "ao vivo")', /REPLAY · GRAVAÇÃO 21\/06 \(não é ao vivo\)/.test(e.selo || ''), e.selo);
+t('selo diz REPLAY 21/06 (curto, nunca "ao vivo")', e.selo === 'REPLAY 21/06', e.selo);
 t('vídeo ao vivo NÃO ligou (sem sala de vídeo pedida)', !(await pg.evaluate(() => !!document.querySelector('[data-block-id="video"] .tvv:not(.tvr-video)'))));
 r = await esperar(pronto, 15000);
 e = r.e;

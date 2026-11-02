@@ -9426,6 +9426,14 @@ html,body{
     transform:translate(-50%,-50%) scale(var(--tv-escala,1));transform-origin:center center;}
   html.modo-tv #cb-live-selo{top:14px;right:18px;padding:10px 18px;gap:12px;font-size:22px;}
   html.modo-tv #cb-live-selo .cb-dot{width:16px;height:16px;}
+  /* REPLAY (02/11): selo pequeno preso no QUADRO da TV (cresce e encolhe com ele, como os números), no vão do alto entre a
+     marca P1·FAST e as células BAT/GPS (x 345–715 do quadro 1280×720) — nunca por cima da linha de volta/tempo/diferença. */
+  html.modo-tv #cb-live-selo.cb-replay{right:auto;
+    left:calc(50% - 640px * var(--tv-escala,1) + 360px * var(--tv-escala,1));
+    top:calc(50% - 360px * var(--tv-escala,1) + 16px * var(--tv-escala,1));
+    padding:calc(4px * var(--tv-escala,1)) calc(10px * var(--tv-escala,1));gap:calc(6px * var(--tv-escala,1));
+    font-size:calc(11px * var(--tv-escala,1));}
+  html.modo-tv #cb-live-selo.cb-replay .cb-dot{width:calc(7px * var(--tv-escala,1));height:calc(7px * var(--tv-escala,1));}
   html.modo-tv .b-map [data-trechos], html.modo-tv .b-map [data-traj-live], html.modo-tv .b-map [data-marker^="ghost"]{display:none;}
   .b-map.tv-carro-ausente [data-marker^="live"]{display:none;}
   .b-map.tv-carro-parado [data-marker^="live"]{opacity:.35;filter:grayscale(1);}
@@ -9443,7 +9451,7 @@ html,body{
     function pintar(){
       var agora = Date.now(), e = sinal.estado(agora);
       var rot = window.__tvGps && window.__tvGps.rotuloDev;
-      if(rot) e = { codigo:'demonstracao', texto:rot, classe:'cb-wait', temDado:false };
+      if(rot) e = { codigo:'demonstracao', texto:rot, classe: window.__modoReplayTv ? 'cb-wait cb-replay' : 'cb-wait', temDado:false };
       else if(e.codigo === 'sem-conexao' && recarregaEm) e = Object.assign({}, e, { texto: e.texto + ' · nova tentativa em ' + Math.max(0, Math.ceil((recarregaEm - agora) / 1000)) + ' s' });
       window.__tvSinalEstado = e;
       if(window.__cbReal) window.__cbReal.fresh = !!e.temDado;   // HUD: sem dado que vale = "—"

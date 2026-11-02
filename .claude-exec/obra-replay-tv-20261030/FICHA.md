@@ -271,3 +271,4 @@ Precisa: chave DAILY_API_KEY (está no Vercel, produção — não puxo sem ele)
 - Passe: vigia esgotou 15h01 → conferido: script da vigia existe no scratchpad antigo; religada agora em 2º plano (120 min).
 - Memória: linha "02/11 15h · DAILY" estava duplicada na ficha reference_p1fast_tv_box_onde_mexer.md → cópia tirada (backup .bak-antes-dedup-20261102).
 - 02/11 17h05: vigia de 2 h (15h04–17h04) esgotou sem chave; nada criado na Daily. Religada por 10 h (ESPERA_DELE); aba da Daily reaberta pelo abridor.
+- 02/11 18h22: pedido da janela «P1FAST - TV box na Apple TV Cinema 4» (Flávio, reprise 31/10 no iPhone→Apple TV): selo do replay curto "REPLAY 31/10 · 11h19" (rotuloCurtoDoReplay, UTC→Brasília) e pequeno preso no quadro (cb-replay). tv-honesta 47/0 (parte 9; controle tela antiga 4 falhas), tv-replay 65/0, tv-video 60/0; foto 3 telas cobre 0. provar-replay.mjs: texto esperado → 'REPLAY 21/06' (não rodada). Backups *.bak-antes-selo-curto-20261102.
