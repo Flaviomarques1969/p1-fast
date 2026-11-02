@@ -132,3 +132,22 @@ desempenho geral?" respondida. Passe: ~/.claude/retomadas/20261101-2002c-p1fast.
 - 20:22 abrir app pelo Mac falhou (aparelho desconectou, 4000) — ver na tela fica com ele (Validação 2).
 - iPhone do Bruno: vigia em 2º plano instala se aparecer, por 100 min a partir das 20h23 (prazo da frase). Sem MIGRADO até lá.
 - Anotado às 20h23.
+- 22:03 vigia do Bruno terminou sem o aparelho (A89E6EDD unavailable o tempo todo). Item 3 PENDENTE, sem MIGRADO.
+  Pendência criada: p1fast-celular-so-transmite-iphone-bruno (horário previsto seg 02/11 9h, dias 1-5 9h–18h) — BARRADA PELA PAUSA
+  do vigia (não está em LIBERADAS-NA-PAUSA.txt); só dispara se ele liberar. Compilado vale até 06/11 01h08. Anotado às 22h04.
+- 02/11 11h07: iPhone do Flávio conectado; abrir o app pelo Mac saida=0 (depois/abrir-app-0211.log). Frase de 01/11 vencida.
+- 02/11 11h07 PONTO DE PARADA 1102-1107 (passe ~/.claude/retomadas/20261102-1107-p1fast.md). Bruno pendente.
+
+## RETOMADA 1102-1107 (02/11, depois do /clear)
+- Passe diz: Bruno pendente, frase de 01/11 vencida, pendência do Bruno barrada pela pausa, compilado vale até 06/11 01h08.
+- Conferido agora (11h07–11h1x): A89E6EDD (iPhone 15 do Bruno) unavailable; 2D6E7A3B (Flávio) connected; compilado vence
+  2026-11-06T04:08:41Z (= 06/11 01h08) com os 2 iPhones no perfil; `pendencia.sh testar` = "NÃO VAI DISPARAR" (pausa).
+  Bate com o passe. Ação: liberação do lembrete levada ao painel (regra de 27/10: barrada → painel, nunca prometer).
+- 14h11: iPhone do Bruno (A89E6EDD) apareceu "available (paired)" pela rede; conexão NÃO firma (info apps/details: erro 4000,
+  NWError 60 timed out, tunnelState unavailable) — leitura em antes/apps-iphone-bruno-0211.txt (só o erro). Ar do Bruno pela
+  origem: instalar-bruno-20261101-3.log linha 4 "12:53:36 INSTALADO" (= 81b5cd890). App pronto: --tem-chave 0, texto novo no
+  p1fast-ios.debug.dylib. Pedido a ele: cabo + iPhone desbloqueado + frase do dia (só item 3). Painel p1fast-bruno-lembrete-1109
+  segue aberto com escuta (perde o sentido se instalar hoje).
+- 14h20: iPhone do Bruno NO CABO (transport wired, paired); leitura dos apps OK (antes/apps-iphone-bruno-0211b.txt: P1 Fast
+  com.flaviomarques.p1fast 0.1.0 build 1). Flávio: "este comando eu já dei" — a frase de 01/11 caducou (regra 17/09);
+  pedida a frase do dia, nada instalado ainda.
