@@ -1,0 +1,5 @@
+foto 01/11/2026 20:15:53
+COMMIT-OFICIAL=b3de3f934
+fonte=b3de3f934b34bc6354da5d92d7cef4cdb007f69c
+fonte-status:
+checkout principal: claude/fase2-ia-temperatura @ a170617d1

@@ -1,6 +1,9 @@
 # MIGRAR PARA PRODUÇÃO: P1 Fast celular só transmite
 
-> Status: PRONTO E PROVADO EM DESENVOLVIMENTO (01/11/2026 19h45). Nada no ar.
+> Status: PARCIAL NO AR (frase dele no chat 01/11 ~20h14). Itens 1, 2, 4 e 5 FEITOS: app 8e82a251c no iPhone do Flávio
+> 20:19 (cabo, por cima, banco 2,32 GB preservado), COMMIT-OFICIAL/fonte = 8e82a251c (--testar 15/15), merge local 6c024ced4
+> (smoke:celular-so-transmite 11/0). Item 3 (iPhone do Bruno) PENDENTE: aparelho fora do Mac. SEM carimbo MIGRADO até o Bruno.
+> Anotado em 01/11 20h23.
 > Ordem que vale: painel `p1fast-proximo-passo-desempenho-1304` (resposta em
 > `~/Downloads/resposta-perguntar-p1fast-proximo-passo-desempenho-1304.txt`): item 1 = A (frente do celular) e a orientação
 > do item 2: "mantém os dados no máximo. mas só do racebox. não usamos os dados de acelerometro nem de gps do celular. ele
@@ -47,6 +50,16 @@ worktree `~/Projetos/p1fast-worktrees/celular-so-transmite`:
   código atual; as regras A, B, C e E REPROVAM no código de antes (`2259ad023`); sabotagem (chave religada; tela falsa
   ligando o GPS) reprova.
 - Registro: amendment 2026-11-01 no ADR-018 e linha nova no `CLAUDE.md` do projeto.
+- NÃO validado em desenvolvimento: a tela do stint não foi vista no simulador (a compilação para simulador custaria outra
+  rodada na fila pesada com o Mac em pressão de memória); o texto novo está provado DENTRO do app compilado e a tela se vê
+  na Validação item 2.
+
+## O ar hoje (lido 01/11 19h5x, só leitura)
+- iPhone do Bruno: app `81b5cd890` (sem senha nem PIN), instalado 01/11 12:53:36
+  (`~/Projetos/p1fast-backups/instalar-bruno-20261101-3.log`, linha "INSTALADO").
+- iPhone do Flávio: app `b3de3f934` (onde perdeu), instalado 01/11 10:41 pela janela «P1FAST - onde perdeu tempo na volta»
+  (`PACOTE-onde-perdeu.md`, Status); `COMMIT-OFICIAL` = `b3de3f934` (lido agora).
+- Os dois iPhones `unavailable` no Mac às 19h3x (`xcrun devicectl list devices`).
 
 ## ENTRA (nesta ordem)
 1. Foto ANTES (só leitura) em `.claude-exec/migracao-celular-so-transmite/antes/`: `COMMIT-OFICIAL`, commit da `fonte`,

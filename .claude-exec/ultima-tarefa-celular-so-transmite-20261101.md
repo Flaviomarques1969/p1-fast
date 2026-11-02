@@ -96,3 +96,39 @@ Estado = seção ANDAMENTO acima; smoke+xcodebuild na fila em 2º plano. Passe: 
   (81b5cd890) o app novo leva junto o "onde perdeu" (OndePerdeu.swift, PullExecutor, SyncDrainer, PosStintView — já no ar no Flávio).
 - Auto-save também comita no worktree (550b41c85 19:16). iPhones Bruno e Flávio `unavailable` no Mac às ~19h30.
 - Fila: comando vivo (pid 59511), 2º na espera às ~19h25; vigia em 2º plano espera "=== FIM".
+
+## PRONTO E PROVADO EM DESENVOLVIMENTO — 01/11 19h5x
+- Fila rodou 19:32–19:45 (esperou 30 min e rodou assim mesmo): smoke 620 ok / 1 falha antiga PERSIST-03 (Persistence/ intocada desde
+  2259ad023); CELULAR-01..03 ok; xcodebuild `** BUILD SUCCEEDED **`; app 19:45 com chave (--tem-chave 0), textos novos 1/1 × controle 0,
+  perfil 2 iPhones até 06/11 01h08, assinatura Apple Development: flaviomarques@me.com.
+- swift build regenerou ios/p1fast-core/Package.resolved (daily 0.38→0.41, supabase 2.48→2.55.6…): devolvido ao original (ADR-022);
+  diff guardado em /private/tmp/claude-501/-Users-imac/6e347155-409c-47b9-8a8f-3a2d284b603c/scratchpad/package-resolved-regenerado.diff.
+- Commit 8e82a251c no ramo (ADR, CLAUDE.md, package.json, trava); merge-tree com a oficial (2259ad023) LIMPO.
+- PACOTE-celular-so-transmite.md escrito; frase entregue. Tela do stint não vista no simulador (declarado no pacote).
+
+## PONTO DE PARADA 1101-2002c (~20h)
+Ar medido (só leitura): COMMIT-OFICIAL/fonte b3de3f934; 8e82a251c fora da oficial e da fonte; "O celular só transmite" = 0 nos apps
+instalados (Flávio onde-perdeu, Bruno sem-senha-nem-pin; controle "ENCERRAR STINT" = 1). Frase entregue, não colada. Pergunta "melhorará o
+desempenho geral?" respondida. Passe: ~/.claude/retomadas/20261101-2002c-p1fast.md
+
+## RETOMADA 1101-2002c (01/11 ~20h1x)
+- Passe diz: pronto em DEV 8e82a251c, frase entregue e não colada, nada no ar.
+- Conferido agora: ramo claude/celular-so-transmite-20261101 @ 8e82a251c, worktree limpo; COMMIT-OFICIAL = fonte = b3de3f934; 8e82a251c
+  fora da fonte. Bate com o passe. Próximo passo: esperar a frase dele, escrita hoje; com ela, skill migrar-producao pelo ENTRA do PACOTE.
+
+## MIGRAÇÃO — frase dele no chat 01/11 ~20h14 ("MIGRAR PARA PRODUÇÃO: P1 Fast celular só transmite")
+- Manifesto escrito no chat (= ENTRA/NÃO ENTRA do PACOTE). Mapa: mapa-publicacao-p1fast.md "App do iPhone".
+- 20:15 foto ANTES em .claude-exec/migracao-celular-so-transmite/antes/ (versoes.txt, aparelhos.txt): COMMIT-OFICIAL b3de3f934,
+  fonte b3de3f934 limpa, checkout principal claude/fase2-ia-temperatura @ a170617d1 (só auto-save 19:50 sobre 2259ad023, ios/ diff 0).
+  App novo --tem-chave = 0; merge-tree com o ramo LIMPO.
+- 20:15 iPhones do pacote INDISPONÍVEIS (Flávio 2D6E7A3B unavailable; Bruno A89E6EDD unavailable). No cabo: 3º iPhone 16 Pro Max
+  "iPhone" udid 00008140-000C60693E6A801C, pairingInProgress — FORA do pacote, não tocado.
+- Espera em 2º plano (até ~21h55) por um dos dois ficar "available (paired)"; nada instalado, nada alterado ainda.
+- 20:18 iPhone do Flávio disponível → 20:19 foto dos apps (antes/apps-iphone-flavio.*; pasta Documents não lida: aparelho travado)
+  → 20:19:50 INSTALADO 8e82a251c (migracao-celular-so-transmite/instalar-iphone-flavio.log) → depois/documentos-iphone-flavio.txt:
+  p1fast.sqlite 2,32 GB, modificado 01/11 10:49 (= anterior à instalação, dados preservados).
+- COMMIT-OFICIAL 8e82a251c (backup .bak-antes-celular-so-transmite-20261101 = b3de3f934), fonte 8e82a251c limpa, --testar 15/15.
+- merge --no-ff local 6c024ced4 (10 arquivos = os do ramo); smoke:celular-so-transmite 11/0 no checkout principal; GitHub sem 8e82.
+- 20:22 abrir app pelo Mac falhou (aparelho desconectou, 4000) — ver na tela fica com ele (Validação 2).
+- iPhone do Bruno: vigia em 2º plano instala se aparecer, por 100 min a partir das 20h23 (prazo da frase). Sem MIGRADO até lá.
+- Anotado às 20h23.

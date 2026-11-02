@@ -1,0 +1,22 @@
+Failed to load provisioning paramter list due to error: Error Domain=com.apple.dt.CoreDeviceError Code=1002 "No provider was found." UserInfo={NSLocalizedDescription=No provider was found.}.
+`devicectl manage create` may support a reduced set of arguments.
+20:20:53  Acquired tunnel connection to device.
+20:20:53  Enabling developer disk image services.
+20:20:58  Acquired usage assertion.
+14 files:
+Name                                                         URL Resources                   Size        Modification date
+----------------------------------------------------------   -----------------------------   ---------   -----------------
+carro-fotos-cache                                            Writable, Readable, Directory   96 bytes    16/05/26, 08:23  
+carro-fotos-cache/641A81E7-3192-4E68-8183-B8401F105574.jpg   Writable, Readable              442 KB      16/05/26, 08:23  
+carros-fotos                                                 Writable, Readable, Directory   96 bytes    31/05/26, 18:46  
+carros-fotos/641A81E7-3192-4E68-8183-B8401F105574.jpg        Writable, Readable              433 KB      31/05/26, 18:46  
+diag-evento.txt                                              Writable, Readable              19 KB       21/05/26, 15:23  
+diag-result.txt                                              Writable, Readable              5 KB        16/05/26, 07:27  
+p1fast.sqlite                                                Writable, Readable              2,32 GB     01/11/26, 10:49  
+pecas-fotos                                                  Writable, Readable, Directory   256 bytes   14/06/26, 14:42  
+pecas-fotos/6661afb5-27d2-4376-9522-f56fe20e7cfe-1.jpg       Writable, Readable              2,9 MB      01/06/26, 11:53  
+pecas-fotos/6661afb5-27d2-4376-9522-f56fe20e7cfe-2.jpg       Writable, Readable              2,2 MB      01/06/26, 11:53  
+pecas-fotos/6661afb5-27d2-4376-9522-f56fe20e7cfe.jpg         Writable, Readable              2,9 MB      01/06/26, 11:53  
+pecas-fotos/8caf779d-8196-4cea-8c78-d8b302f5592c-1.jpg       Writable, Readable              2,8 MB      14/06/26, 14:42  
+pecas-fotos/8caf779d-8196-4cea-8c78-d8b302f5592c-2.jpg       Writable, Readable              2,9 MB      14/06/26, 14:42  
+pecas-fotos/8caf779d-8196-4cea-8c78-d8b302f5592c.jpg         Writable, Readable              2,7 MB      14/06/26, 14:42  
