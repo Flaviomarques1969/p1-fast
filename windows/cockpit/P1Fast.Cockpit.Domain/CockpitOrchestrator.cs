@@ -90,6 +90,49 @@ public sealed class CockpitOrchestrator
     /// (não é o traço da melhor volta). null = nenhuma.</summary>
     public double? ReguaProvisoriaMs { get; private set; }
 
+    // VOLTA IDEAL (Flávio 2026-11-04): a melhor passagem de cada trecho, de qualquer volta, junta numa volta só
+    // (VoltaIdeal). Pronta = ELA é a referência do piloto: régua do cartão do centro, tempo da linha de baixo,
+    // curvas dos 2 números e ponto das luzes de freio. Sem ela (pista nova, nenhuma volta limpa ainda, ou ideal
+    // mais lenta que uma melhor volta antiga gravada sem traço) = a melhor volta, como antes.
+    private VoltaIdeal? _voltaIdeal;
+
+    /// <summary>A volta ideal deste carro nesta pista (null = pista sem trechos).</summary>
+    public VoltaIdeal? VoltaIdeal => _voltaIdeal;
+
+    /// <summary>true = a referência do piloto agora é a volta ideal (tem traço e não é mais lenta que a melhor volta).</summary>
+    public bool ReferenciaEhIdeal
+        => _voltaIdeal?.Traco is { } t && (_melhorVolta.TempoMs is not { } melhor || t.TempoMs <= melhor + 1);
+
+    /// <summary>Tempo que o piloto busca: o da volta ideal quando ela é a referência; senão o da melhor volta.</summary>
+    public double? TempoReferenciaMs => ReferenciaEhIdeal ? _voltaIdeal!.Traco!.TempoMs : _melhorVolta.TempoMs;
+
+    /// <summary>true = a última volta fechada melhorou algum trecho da volta ideal (a UI grava).</summary>
+    public bool VoltaIdealMudou { get; private set; }
+
+    // Freada/saída da curva na referência: a da fatia vencedora da volta ideal; sem ela, a da melhor volta.
+    private ReferenciaCurva? ReferenciaDaCurva(string segId)
+        => ReferenciaEhIdeal && _voltaIdeal!.Obter(segId)?.Curva is { } c ? c : _melhorVolta.Obter(segId);
+
+    /// <summary>Carrega a volta ideal gravada (UI, depois de SemearMelhorVolta). A melhor volta com traço também
+    /// entra nela (só melhora). Devolve true se a ideal ficou melhor que a gravada (a UI grava de novo).</summary>
+    public bool SemearVoltaIdeal(EstadoVoltaIdeal? estado)
+    {
+        if (_voltaIdeal is null) return false;
+        _voltaIdeal.Semear(estado);
+        var mudou = TracoMelhorVolta is { } t && _voltaIdeal.AplicarVolta(t.TempoMs, t.Pontos, _melhorVolta.Curvas);
+        UsarReguaIdeal();
+        return mudou;
+    }
+
+    // Ideal pronta = régua do delta e ponto das luzes; a régua provisória sai de cena.
+    private void UsarReguaIdeal()
+    {
+        if (!ReferenciaEhIdeal) return;
+        _deltaAoVivo.TrocarReferencia(_voltaIdeal!.Traco);
+        ReguaProvisoriaMs = null;
+        MirarLuzNaMelhorVolta();
+    }
+
     /// <summary>Semeia a referência gravada da melhor volta (UI, ao abrir a sessão / trocar de pista).
     /// O traço só vale se é DA volta que é a referência (mesmo tempo).</summary>
     public void SemearMelhorVolta(double? tempoMs, IReadOnlyDictionary<string, ReferenciaCurva>? curvas, TracoVolta? traco = null)
@@ -109,7 +152,9 @@ public sealed class CockpitOrchestrator
     public bool FecharVolta(double? tempoMs)
     {
         var traco = _deltaAoVivo.FecharVolta(_linhaChegada);
-        if (tempoMs is { } t && _melhorVolta.TempoMs is { } melhor)
+        // Freada/saída das curvas DESTA volta (a volta ideal guarda as da fatia que vencer) — antes de fechar, que zera.
+        var curvasDaVolta = _melhorVolta.VoltaCorrente.ToDictionary(kv => kv.Key, kv => kv.Value);
+        if (tempoMs is { } t && TempoReferenciaMs is { } melhor)
         {
             var delta = DeltaVoltaInfo.Comparar(t, melhor);
             if (delta.Centesimos is not null) _cockpit.SetDeltaVolta(delta);
@@ -132,6 +177,11 @@ public sealed class CockpitOrchestrator
             _deltaAoVivo.TrocarReferencia(provisoria);
             ReguaProvisoriaMs = tv;
         }
+
+        // Volta ideal: cada trecho desta volta mais rápido que o melhor daquele trecho entra nela.
+        VoltaIdealMudou = _voltaIdeal is not null && traco is not null && tempoMs is { } ti
+                          && ti >= ArmazemRecordes.VoltaMinimaPlausivelMs && _voltaIdeal.AplicarVolta(ti, traco, curvasDaVolta);
+        UsarReguaIdeal();
         return virou;
     }
 
@@ -141,6 +191,9 @@ public sealed class CockpitOrchestrator
         if (_luzFreio is null) return;
         foreach (var (seg, c) in _melhorVolta.Curvas)
             if (c.FreadaM is { } f) _luzFreio.DefinirPontoMelhorVolta(seg, f);
+        if (ReferenciaEhIdeal)
+            foreach (var (seg, c) in _voltaIdeal!.Curvas)
+                if (c.FreadaM is { } f) _luzFreio.DefinirPontoMelhorVolta(seg, f);
     }
 
     /// <summary>Semeia o recorde ABSOLUTO (histórico) de um trecho, em segundos — a UI chama uma vez,
@@ -187,6 +240,7 @@ public sealed class CockpitOrchestrator
         {
             _detector = new TrechoDetector(segments, OnTrechoEvento);
             _luzFreio = new LuzFreio(segments);
+            _voltaIdeal = new VoltaIdeal(segments);
         }
     }
 
@@ -216,6 +270,7 @@ public sealed class CockpitOrchestrator
         _segPorId = segmentos.ToDictionary(s => s.Id, s => s);
         _detector = new TrechoDetector(segmentos, OnTrechoEvento);
         _luzFreio = new LuzFreio(segmentos);
+        _voltaIdeal = new VoltaIdeal(segmentos);   // pista nova: a ideal é dela (a UI semeia a gravada, se houver)
         MirarLuzNaMelhorVolta();   // luz nova nasce já mirando a melhor volta (se houver)
         _linhaChegada = null;      // pista nova: a linha de Brasília não vale; a volta começa no último fix
         return true;
@@ -533,8 +588,9 @@ public sealed class CockpitOrchestrator
         }
 
         // Os 2 números grandes (Flávio 2026-10-28): freada e saída desta passagem vs a mesma curva
+        // na referência — a volta ideal quando pronta (Flávio 2026-11-04), senão a melhor volta;
         // na melhor volta; e anota a passagem na volta corrente (vira referência se a volta for a melhor).
-        _cockpit.SetNumeros(NumerosInfo.Comparar(onsetM, _pSai, _melhorVolta.Obter(segId)));
+        _cockpit.SetNumeros(NumerosInfo.Comparar(onsetM, _pSai, ReferenciaDaCurva(segId)));
         // Cartão do delta: com o traço da melhor volta o número é contínuo (DeltaAoVivo, no IngestGps);
         // sem traço (referência gravada antes dele), cai no tempo de volta no fim desta curva × o da
         // melhor volta no fim da mesma curva. Curva sem referência de tempo deixa o cartão como está.

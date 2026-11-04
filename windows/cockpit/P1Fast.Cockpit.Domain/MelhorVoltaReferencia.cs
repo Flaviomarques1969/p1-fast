@@ -124,6 +124,9 @@ public sealed class ReferenciaMelhorVolta
 
     public IReadOnlyDictionary<string, ReferenciaCurva> Curvas => _referencia;
 
+    /// <summary>Curvas anotadas na volta em andamento (a volta ideal lê antes do fechamento).</summary>
+    public IReadOnlyDictionary<string, ReferenciaCurva> VoltaCorrente => _voltaCorrente;
+
     public ReferenciaCurva? Obter(string segId)
         => _referencia.TryGetValue(segId, out var r) ? r : null;
 

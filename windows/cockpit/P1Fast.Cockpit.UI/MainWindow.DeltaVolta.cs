@@ -4,7 +4,8 @@
 // do vidro, aura e filete de baixo na cor do lado (verde = igual ou mais rápido, vermelho = mais lento). Sem
 // delta = cartão neutro, sem número. Quando o lado muda, o cartão dá um pulo curto (1 → 1,06 → 1) — o delta
 // ao vivo chega até 10×/s, por isso a pintura e o pulo só acontecem na troca de lado, nunca a cada número.
-// Linha de baixo (dentro do cartão, sem rótulo): melhor volta, a que o delta usa, e última volta.
+// Linha de baixo (dentro do cartão, sem rótulo): a referência que o delta usa — a VOLTA IDEAL quando pronta
+// (melhor passagem de cada trecho somada, Flávio 2026-11-04), senão a melhor volta — e a última volta.
 
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Media;
@@ -108,5 +109,5 @@ public sealed partial class MainWindow
     /// <summary>A linha de baixo com o que a sessão tem agora (chamado quando a volta fecha e quando a
     /// referência é semeada).</summary>
     private void AtualizarVoltasDoCartao()
-        => ApplyVoltasDoCartao(_orquestrador?.MelhorVolta.TempoMs, _sessaoLapsMs.Count > 0 ? _sessaoLapsMs[^1] : null);
+        => ApplyVoltasDoCartao(_orquestrador?.TempoReferenciaMs, _sessaoLapsMs.Count > 0 ? _sessaoLapsMs[^1] : null);
 }

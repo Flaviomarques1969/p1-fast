@@ -26,6 +26,7 @@ public sealed partial class MainWindow
     private IRecordesStore? _recordesStore;
     private ArmazemRecordes? _recordes;
     private ITracoMelhorVoltaStore? _tracoStore;   // traço da melhor volta = régua do delta do cartão do centro
+    private IVoltaIdealStore? _voltaIdealStore;    // volta ideal (melhor passagem de cada trecho) = a referência (Flávio 2026-11-04)
     private readonly List<double> _sessaoLapsMs = new();
     private string _sessaoIdRec = "";
 
@@ -51,6 +52,9 @@ public sealed partial class MainWindow
             // Disco com problema = sem traço (o cartão cai no delta por fim de curva), nunca derruba o cockpit.
             try { _tracoStore = _modoReplay ? new MemoriaTracoMelhorVoltaStore() : new FileTracoMelhorVoltaStore(); }
             catch { _tracoStore = new MemoriaTracoMelhorVoltaStore(); }
+            // Volta ideal (Flávio 2026-11-04): mesmo regime — replay em memória, disco ruim = sem ideal.
+            try { _voltaIdealStore = _modoReplay ? new MemoriaVoltaIdealStore() : new FileVoltaIdealStore(); }
+            catch { _voltaIdealStore = new MemoriaVoltaIdealStore(); }
         }
         SemearRecordesNoCerebro();   // item 3.6: dá ao cérebro o recorde ABSOLUTO por trecho (Recorde x Melhor Stint)
         _sessaoLapsMs.Clear();
@@ -80,6 +84,10 @@ public sealed partial class MainWindow
         TracoVolta? traco = null;
         if (tempoMs is not null) { try { traco = _tracoStore?.Carregar(ChaveArmazem()); } catch { traco = null; } }
         _orquestrador.SemearMelhorVolta(tempoMs, curvas, traco);
+        // Volta ideal (Flávio 2026-11-04): a gravada + a melhor volta com traço; pronta = vira a referência.
+        EstadoVoltaIdeal? ideal = null;
+        try { ideal = _voltaIdealStore?.Carregar(ChaveArmazem()); } catch { ideal = null; }
+        if (_orquestrador.SemearVoltaIdeal(ideal)) SalvarVoltaIdeal();
         AtualizarVoltasDoCartao();
     }
 
@@ -109,6 +117,7 @@ public sealed partial class MainWindow
             SalvarRecordes();
             SalvarTracoMelhorVolta(_orquestrador.TracoMelhorVolta);
         }
+        if (_orquestrador?.VoltaIdealMudou == true) SalvarVoltaIdeal();   // algum trecho desta volta entrou na ideal
         AtualizarVoltasDoCartao();   // a melhor pode ter mudado nesta volta
 
         if (_recordes is null || double.IsNaN(tempoMs) || double.IsInfinity(tempoMs)) return;
@@ -135,6 +144,18 @@ public sealed partial class MainWindow
         {
             try { store.Salvar(chave, traco); }
             catch { /* traço nunca derruba o cockpit; a próxima melhor volta grava de novo */ }
+        });
+    }
+
+    // A volta ideal (~2.000 pontos no total) vai para o disco fora da thread da tela.
+    private void SalvarVoltaIdeal()
+    {
+        if (_orquestrador?.VoltaIdeal?.Exportar() is not { } estado || _voltaIdealStore is not { } store) return;
+        var chave = ChaveArmazem();
+        _ = Task.Run(() =>
+        {
+            try { store.Salvar(chave, estado); }
+            catch { /* volta ideal nunca derruba o cockpit; a próxima melhora grava de novo */ }
         });
     }
 
