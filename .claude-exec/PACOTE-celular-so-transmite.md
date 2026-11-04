@@ -2,8 +2,8 @@
 
 > Status: MIGRADO em 02/11/2026 14:24 — item 3 feito com a frase dele do dia (chat 02/11 ~14h2x): app 8e82a251c instalado
 > por cima no iPhone 15 do Bruno PELO CABO (pasta FDFEA308… → 001DA1F2…, só o p1fast mudou; banco p1fast.sqlite 1,27 GB de
-> 01/11 15:02 igual antes × depois; cópia antes em ~/Projetos/p1fast-backups/celular-bruno-<rodada>-antes-do-so-transmite,
-> log em ~/Projetos/p1fast-backups/instalacao-so-transmite-<rodada>/). Abrir pelo Mac: negado com o iPhone bloqueado.
+> 01/11 15:02 igual antes × depois; cópia antes em ~/Projetos/p1fast-backups/celular-bruno-20261102-1423-antes-do-so-transmite,
+> log em ~/Projetos/p1fast-backups/instalacao-so-transmite-20261102-1423/). Abrir pelo Mac: negado com o iPhone bloqueado.
 > Nuvem intocada; COMMIT-OFICIAL/fonte seguem 8e82a251c. Validação 2 (ver o stint na tela) fica com quem usa o celular.
 > Histórico — PARCIAL NO AR (frase dele no chat 01/11 ~20h14). Itens 1, 2, 4 e 5 FEITOS: app 8e82a251c no iPhone do Flávio
 > 20:19 (cabo, por cima, banco 2,32 GB preservado), COMMIT-OFICIAL/fonte = 8e82a251c (--testar 15/15), merge local 6c024ced4

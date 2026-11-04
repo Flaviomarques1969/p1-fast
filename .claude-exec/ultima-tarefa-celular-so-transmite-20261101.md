@@ -151,3 +151,10 @@ desempenho geral?" respondida. Passe: ~/.claude/retomadas/20261101-2002c-p1fast.
 - 14h20: iPhone do Bruno NO CABO (transport wired, paired); leitura dos apps OK (antes/apps-iphone-bruno-0211b.txt: P1 Fast
   com.flaviomarques.p1fast 0.1.0 build 1). Flávio: "este comando eu já dei" — a frase de 01/11 caducou (regra 17/09);
   pedida a frase do dia, nada instalado ainda.
+- 14h2x FRASE DELE DO DIA ("MIGRAR PARA PRODUÇÃO: P1 Fast celular só transmite"). Manifesto no chat: só item 3.
+  14:23 bloqueado (passcodeRequired true), mas copiar banco PASSOU: celular-bruno-20261102-1423-antes-do-so-transmite
+  (1.358.671.872 bytes, sha 70d1fa50e027c610). 14:24:50 INSTALADO (001DA1F2…; diff apps = só p1fast). Documents antes = depois
+  (1,27 GB, 01/11 15:02). Abrir pelo Mac: RequestDenied (bloqueado) — vigia em 2º plano abre quando desbloquear (20 min).
+  PACOTE carimbado MIGRADO; pendência do Bruno concluída; painel p1fast-bruno-lembrete-1109 renomeado SUPERADO- (perdeu o sentido);
+  mapa de publicação + memória atualizados. Vínculo supabase = fvhwltzhytpnhlqbttmd (único projeto, não tocado).
+  Disco do Mac com ~2,7 GB livres depois da cópia (df 14:23: 4,1 GiB antes dela) — fora do escopo, avisado.
