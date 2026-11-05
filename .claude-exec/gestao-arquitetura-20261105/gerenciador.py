@@ -8,12 +8,14 @@ Travas (fail-closed):
   - só um item aberto por vez; item N só abre com todos os anteriores FECHADOS;
   - fases em ordem F1 -> F2 -> F3 -> F4 -> F5, sem pular;
   - F4 (auditoria) exige --catraca <arquivo que existe> E --revisor "<veredito do revisor independente>";
-  - fechar como MIGRADO / PRONTO-ESPERANDO-FRASE exige F5 feita; BLOQUEADO exige motivo (pode fechar em qualquer fase).
+  - fechar como MIGRADO / PRONTO-ESPERANDO-FRASE / CONCLUIDO-SEM-PRODUCAO exige F5 feita; BLOQUEADO exige motivo (pode
+    fechar em qualquer fase). CONCLUIDO-SEM-PRODUCAO = item feito e auditado que não tem nada para o ar (05/11, item 1b:
+    juntar versões em desenvolvimento); a prova tem de dizer "nada no ar".
 Uso:
   gerenciador.py status
   gerenciador.py abrir <id>
   gerenciador.py fase <id> <F1..F5> "<prova>" [--catraca ARQ --revisor TEXTO]
-  gerenciador.py fechar <id> <MIGRADO|PRONTO-ESPERANDO-FRASE|BLOQUEADO> "<prova ou motivo>"
+  gerenciador.py fechar <id> <MIGRADO|PRONTO-ESPERANDO-FRASE|CONCLUIDO-SEM-PRODUCAO|BLOQUEADO> "<prova ou motivo>"
 Variável FILA_DIR troca a pasta (usada só pela catraca de provas).
 """
 import json, os, sys, datetime
@@ -22,7 +24,7 @@ PASTA = os.environ.get("FILA_DIR") or os.path.dirname(os.path.abspath(__file__))
 FILA = os.path.join(PASTA, "fila.json")
 PLANO = os.path.join(PASTA, "PLANO.md")
 FASES = ["F1", "F2", "F3", "F4", "F5"]
-FECHADOS = {"MIGRADO", "PRONTO-ESPERANDO-FRASE", "BLOQUEADO"}
+FECHADOS = {"MIGRADO", "PRONTO-ESPERANDO-FRASE", "CONCLUIDO-SEM-PRODUCAO", "BLOQUEADO"}
 INI, FIM = "<!-- PLACAR-GERENCIADOR -->", "<!-- /PLACAR-GERENCIADOR -->"
 
 
@@ -140,6 +142,8 @@ def fechar(d, ident, estado, prova):
         recusa(f"{estado} exige F5 feita (item está em {it.get('fase') or 'nenhuma'})")
     if estado != "BLOQUEADO" and not it.get("auditoria"):
         recusa(f"{estado} exige auditoria F4 registrada")
+    if estado == "CONCLUIDO-SEM-PRODUCAO" and "nada no ar" not in prova.lower():
+        recusa('CONCLUIDO-SEM-PRODUCAO exige a prova dizer "nada no ar"')
     it["estado"] = estado
     it.setdefault("historico", []).append({"quando": agora(), "texto": f"{estado}: {prova}"})
     gravar(d)

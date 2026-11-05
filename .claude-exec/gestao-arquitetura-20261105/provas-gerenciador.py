@@ -34,6 +34,12 @@ def bateria(ger):
         ("abrir 1b depois de 1a fechado é aceito", run("abrir", "1b") == 0),
         ("BLOQUEADO sem motivo é recusado", run("fechar", "1b", "BLOQUEADO", "") != 0),
         ("BLOQUEADO com motivo em F0 é aceito", run("fechar", "1b", "BLOQUEADO", "espera decisão") == 0),
+        ("abrir 2 depois de 1b fechado é aceito", run("abrir", "2") == 0),
+        ("CONCLUIDO-SEM-PRODUCAO antes de F5 é recusado", run("fechar", "2", "CONCLUIDO-SEM-PRODUCAO", "nada no ar") != 0),
+        ("2 percorre F1..F5 com auditoria", all(run("fase", "2", f, "p", *(["--catraca", cat, "--revisor", "ok"] if f == "F4" else [])) == 0
+                                               for f in ("F1", "F2", "F3", "F4", "F5"))),
+        ("CONCLUIDO-SEM-PRODUCAO sem dizer «nada no ar» é recusado", run("fechar", "2", "CONCLUIDO-SEM-PRODUCAO", "linha juntada") != 0),
+        ("CONCLUIDO-SEM-PRODUCAO com «nada no ar» após F5 é aceito", run("fechar", "2", "CONCLUIDO-SEM-PRODUCAO", "linha juntada; nada no ar") == 0),
     ]
     plano = open(os.path.join(tmp, "PLANO.md")).read()
     casos.append(("placar reescrito no PLANO com os 3 itens", "<!-- PLACAR-GERENCIADOR -->" in plano and plano.count("\n| ") >= 4))

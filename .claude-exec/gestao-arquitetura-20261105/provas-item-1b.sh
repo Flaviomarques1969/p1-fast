@@ -50,6 +50,15 @@
 #   conta solta linha por linha: a que entra = a que sai com a conta trocada pela casa única (nome, número ou operador
 #      novo reprova). Linha reescrita depois (papel): só em .claude-exec/ e 1:1. Forma montada de canal reprova.
 #   Leitor de JavaScript = o acorn que vem dentro do node (node --expose-internals); peça escrita no TMP da rodada.
+# Reforços do 4º revisor (05/11 ~19h45, revisor-item-1b-4-20261105.md, REPROVADO pela catraca: 2 ataques deram 66/0):
+#   A1 mudança lida com --no-renames; arquivo novo ou apagado depois da junção nunca tem classe; laudo resolvido na árvore
+#      da JUNÇÃO; checar(REF) cobrado em TODAS as áreas (nuvem e resto também), exceção só para conserto com classe.
+#   A2 junção FIXA (JUNCAO) e nenhum merge depois dela; união EXATA na junção (linha que nenhum lado tem = inventada).
+#   A3 comentário: HTML fora dos <script> idêntico byte a byte; marcas <!--, <script, </script, --> contadas no script mudado.
+#   A4 aviso no console: todo nome usado declarado num escopo que envolve a linha, antes dela.
+#   A5 trava: existsSync só existsSync('<caminho rastreado>') e os blocos avaliados também com existsSync forçado
+#      verdadeiro e falso. M1 asserção anulada pela árvore (constante em contexto booleano). B1 conta solta na direção
+#      certa pela árvore. B2 trava na ref: saída 0, placar coerente e toda ✓ da junção continua. B3 casos em série.
 # Uso: provas-item-1b.sh [ref]   (padrão: claude/linha-unica-20261105). Placar "N ok, M falha"; saída 1 se falhar.
 #   Toda rodada é completa (opção com -- é ignorada e avisada).
 #   P1_REPO=<clone> provas-item-1b.sh <sha>  roda contra um clone (casos do revisor; provar-catraca-1b-casos-revisor.sh).
@@ -57,10 +66,13 @@ REPO="${P1_REPO:-/Users/imac/Projetos/P1 Fast}"
 python3 - "$REPO" "$@" <<'PY'
 import json, subprocess, sys
 REPO = sys.argv[1]; args = [a for a in sys.argv[2:] if not a.startswith('--')]
+if any(a.startswith('--') for a in sys.argv[2:]):   # 3º revisor B1: --smoke não existe mais
+    print(f'      opções ignoradas (toda rodada é completa): {[a for a in sys.argv[2:] if a.startswith("--")]}')
 REAL = '/Users/imac/Projetos/P1 Fast'                       # laudos e node_modules moram sempre na pasta oficial
 PASTA = REAL + '/.claude-exec/gestao-arquitetura-20261105'
 REF = args[0] if args else 'claude/linha-unica-20261105'
 OFI, NOTE, PISTA = '72218c08c', '0d82a2dd8', '20634e1c6'
+JUNCAO = '76ad01ea3'   # junção FIXA (4º revisor A2): a junção oficial+notebook+pista; depois dela só consertos, nunca merge
 EXCECAO = {'windows/cockpit/P1Fast.Cockpit.T4000LiveDemo/LivePanel.cs': OFI}   # demo: Invariant da oficial (1ª junção)
 # Linhas da oficial que a pista SUBSTITUIU no ?canal= (NÃO é equivalência — revisor M1, 05/11): a pista restringe a
 # cockpit-bubi-* (CANAL_VALIDO) e nome fora cai no ao vivo. Só ESTAS linhas podem faltar, e a seção 2c exige que
@@ -132,26 +144,29 @@ def quando(p, l, lado, base):
         _QUANDO[k] = int(out[0]) if out else None
     return _QUANDO[k]
 SUBST = {}   # (caminho, linha velha) -> linha que a substitui na união
-def substituta(p, l, lado, base, lados, R):
+def parecida(l, c): return difflib.SequenceMatcher(None, l, c).ratio() >= 0.6
+def substituta(p, l, lado, base, lados, R, usadas=frozenset()):
     """Papel (.md): a linha que um lado escreveu pode faltar na união SE outro lado reescreveu a mesma linha DEPOIS
     (triagem 05/11 18h: PLANO-MIGRACAO-PRODUCAO.md — pista "🟡 aguardando o notebook compilar" 05/07 × oficial
     "🟢 código no ar" 11/07; pôr a velha criaria seção duplicada e contraditória). Exige semelhança ≥ 0,6, a nova
-    presente na união, ausente no lado velho, e data do commit dela > data do commit da velha. Código nunca."""
-    if not p.endswith('.md') or len(l.strip()) < 30: return None
+    presente na união, ausente no lado velho, e data do commit dela > data do commit da velha. Código nunca.
+    3º revisor B3: só papel de .claude-exec/ (docs/ e o resto ficam de fora) e 1:1 — a linha nova já usada para
+    substituir outra velha no mesmo arquivo (usadas) não substitui de novo."""
+    if not p.startswith('.claude-exec/') or not p.endswith('.md') or len(l.strip()) < 30: return None
     t0 = quando(p, l, lado, base)
     if t0 is None: return None
     meu = set(blob(T[lado].get(p)).splitlines()); cand = []
     for o, ob in lados:
         if o == lado or T[o].get(p) is None: continue
         for c in linhas_novas(o, ob, p):
-            if c not in R or c in meu: continue
-            r = difflib.SequenceMatcher(None, l, c).ratio()
-            if r >= 0.6:
+            if c not in R or c in meu or c in usadas: continue
+            if parecida(l, c):
                 t1 = quando(p, c, o, ob)
-                if t1 and t1 > t0: cand.append((r, c))
+                if t1 and t1 > t0: cand.append((difflib.SequenceMatcher(None, l, c).ratio(), c))
     return max(cand)[1] if cand else None
-def uniao_ok(p, real_txt, trio):
-    """Problemas da união no TEXTO real_txt (vazio = ok)."""
+def uniao_ok(p, real_txt, trio, dispensa=(), exata=False):
+    """Problemas da união no TEXTO real_txt (vazio = ok). exata (4º revisor A2): toda linha do texto existe em algum lado
+    ou base — linha que ninguém escreveu é inventada (vale na junção; na ref o conserto tem regra própria)."""
     if p == 'package.json':
         R = json.loads(real_txt)['scripts']; fal = []
         bases = {'ofi': 'b0', 'note': 'bt', 'pista': 'bt'}
@@ -173,13 +188,13 @@ def uniao_ok(p, real_txt, trio):
     R = set(real_txt.splitlines()); fal = []
     if p in EQUIV and not any('CANAL_VALIDO.test(c)' in l for l in R):
         fal.append('equivalência sem o substituto (CANAL_VALIDO) — a exceção não vale mais')
-    lados = lados_de(trio, p)
+    lados = lados_de(trio, p); usadas = set()
     for lado, base in lados:
         if T[lado].get(p) is None: continue
         for l in linhas_novas(lado, base, p):
-            if l in R or l in EQUIV.get(p, ()): continue
-            sub = substituta(p, l, lado, base, lados, R)
-            if sub: SUBST[(p, l)] = sub; continue
+            if l in R or l in EQUIV.get(p, ()) or l in dispensa: continue
+            sub = substituta(p, l, lado, base, lados, R, usadas)
+            if sub: SUBST[(p, l)] = sub; usadas.add(sub); continue
             fal.append(f'{lado}: {l[:60]!r}')
     # linha que um lado APAGOU não pode voltar (conta repetições: real ≤ lado + Σ acréscimos dos outros) — revisor B3
     C = {k: Counter(blob(T[k].get(p)).splitlines()) for k in {x for par in lados for x in par}}
@@ -190,6 +205,9 @@ def uniao_ok(p, real_txt, trio):
             if not l.strip() or C[lado][l] >= nb: continue
             pode = C[lado][l] + sum(max(0, C[o][l] - C[ob][l]) for o, ob in lados if o != lado and T[o].get(p) is not None)
             if CR[l] > pode: fal.append(f'{lado} apagou e voltou: {l[:60]!r}')
+    if exata:
+        conhecidas = set().union(*[set(blob(T[k].get(p)).splitlines()) for k in {x for par in lados for x in par}])
+        fal += [f'linha inventada: {l[:60]!r}' for l in dict.fromkeys(real_txt.splitlines()) if l.strip() and l not in conhecidas]
     return fal
 def area_de(p):
     return 'iphone' if p.startswith('ios/') else 'notebook' if (p.startswith('windows/') or p.startswith('web/teste-aparelhos/')) \
@@ -205,7 +223,7 @@ def checar(rev, falar):
             if real != esp: prob.setdefault(area, []).append((p, "falta" if real is None else "sobra" if esp is None else "conteúdo"))
         else:
             if real is None: prob.setdefault(area, []).append((p, 'união: arquivo sumiu')); continue
-            fal = uniao_ok(p, blob(real), u)
+            fal = uniao_ok(p, blob(real), u, exata=True)
             if fal: prob.setdefault(area, []).append((p, f'união perdeu {len(fal)}: {fal[0]}'))
             elif falar: print(f'      união conferida: {p}')
     return prob
@@ -222,8 +240,13 @@ for g in GALHOS_FORA:
 dentro = [c[:9] for c in fora if subprocess.run(['git', '-C', REPO, 'merge-base', '--is-ancestor', c, REF]).returncode == 0]
 ok(f'nada do NÃO ENTRA dentro ({len(fora)} commits conferidos: galhos em curso + {len(FORA_EXTRA)} avulsos)') if not dentro else falha(f'entrou o que não devia: {dentro}')
 # 2) cada aparelho × referência — na ÚLTIMA junção da ref (os consertos depois dela têm regra própria, seção 5)
-J = git('rev-list', '--merges', '-n', '1', REF).strip()
-print(f'      junção conferida: {J[:9]} (última junção da ref)')
+J = git('rev-parse', '--verify', f'{JUNCAO}^{{commit}}').strip()
+print(f'      junção conferida: {J[:9]} (junção FIXA; 4º revisor A2)')
+ok(f'junção {JUNCAO} está dentro da ref') if subprocess.run(['git', '-C', REPO, 'merge-base', '--is-ancestor', J, REF]).returncode == 0 \
+    else falha(f'junção {JUNCAO} FORA da ref')
+MERGES_DEPOIS = git('rev-list', '--merges', f'{J}..{REF}').split()
+ok('nenhum merge depois da junção (só consertos em cima dela)') if not MERGES_DEPOIS \
+    else falha(f'merge depois da junção: {[m[:9] for m in MERGES_DEPOIS[:3]]} (a junção é fixa; merge novo não vira junção)')
 SUBST.clear(); P = checar(J, True); SUBST_J = dict(SUBST)
 for (p_, l_), s_ in SUBST_J.items():
     print(f'      linha reescrita DEPOIS pelo outro lado (papel): {p_.split("/")[-1]}: {l_[:45]!r} -> {s_[:45]!r}')
@@ -299,6 +322,20 @@ cegos = [c for c in RUINS_REV if not any(fora_da_regra(rx, n) for n in nomes_de_
 falsos = [c for c in BONS_REV if any(fora_da_regra(rx, n) for n in nomes_de_canal(c))]
 ok(f'CONTROLE canal: os {len(RUINS_REV)} casos do revisor (ponto, maiúscula, usarCanal, ponto final) reprovam e {len(BONS_REV)} nomes certos/modelos passam') \
     if not cegos and not falsos else falha(f'CONTROLE canal: cego a {cegos}; acusa à toa {falsos}')
+# 3º revisor B5: canal MONTADO em código (searchParams.set('canal', …), 'canal=' + …, URLSearchParams({canal: …})) escapa da
+# leitura do nome acima — fora de tests/ tem de ser 0 (hoje 0). A forma crase `canal=${…}` fica fora: o único achado é o
+# próprio aviso da ponte (console.warn), que só escreve no console.
+RX_MONTADA = re.compile(r'''searchParams\.set\(\s*['"`]canal['"`]|canal=['"]\s*\+|URLSearchParams\(\s*\{[^}]*\bcanal\s*:''')
+com_canal = [l.split(':', 1)[1] for l in git('grep', '-l', '-I', 'canal', REF, '--', '.', ':!.claude-exec', ':!tests', ':!*backup*',
+             ':!*BACKUP*', ':!*_backups*', check=False).splitlines()]
+montadas = [f for f in com_canal if RX_MONTADA.search(git('show', f'{REF}:{f}', check=False))]
+ok(f'canal: nenhuma forma montada (searchParams.set / \'canal=\' + … / URLSearchParams({{canal}})) nos {len(com_canal)} arquivo(s) com «canal»') \
+    if com_canal and not montadas else falha(f'canal montado em código, fora da leitura do nome: {montadas[:4]}' if montadas else 'canal: nenhum arquivo com «canal» (régua cega)')
+SINT_M = ["u.searchParams.set('canal', x)", "const q = '?canal=' + nome;", "new URLSearchParams({ tv: 1, canal: c })"]
+NAO_M = ["new URLSearchParams(location.search).get('canal')"]
+ok(f'CONTROLE canal montado: as {len(SINT_M)} formas reprovam e a leitura .get(\'canal\') passa') \
+    if all(RX_MONTADA.search(x) for x in SINT_M) and not any(RX_MONTADA.search(x) for x in NAO_M) \
+    else falha(f'CONTROLE canal montado: régua errada ({[x for x in SINT_M if not RX_MONTADA.search(x)]} cegas)')
 # 3) controles: a régua TEM de reprovar a oficial pura e a pista pura, na área certa
 C = checar(OFI, False)
 ok(f'CONTROLE: oficial pura reprova no notebook ({len(C.get("notebook", []))}) e na nuvem ({len(C.get("nuvem", []))})') if C.get('notebook') and C.get('nuvem') else falha(f'CONTROLE: oficial pura passou (régua cega): {dict((k, len(v)) for k, v in C.items())}')
@@ -331,6 +368,12 @@ for (p_, l_), s_ in SUBST_J.items():
 ok(f'CONTROLE linha reescrita: {len(SUBST_J)} na junção; sem a nova reprova e a velha no lugar da nova reprova') if SUBST_J and not fa and not fb \
     else ok('CONTROLE linha reescrita: nenhuma na junção (regra não usada)') if not SUBST_J \
     else falha(f'CONTROLE linha reescrita cego: sem a nova passou em {fa[:2]}; velha no lugar passou em {fb[:2]}')
+# CONTROLE linha inventada (4º revisor A2): em cada arquivo de união da junção, uma linha que nenhum lado tem reprova
+UN_TXT = [p for p in UN if p != 'package.json' and RJ0.get(p)]
+cegos_i = [p for p in UN_TXT if not any('linha inventada' in x for x in
+           uniao_ok(p, blob(RJ0[p]) + '\nconst _ctlInventada = 1;\n', esperado(p)[1], exata=True))]
+ok(f'CONTROLE linha inventada: em {len(UN_TXT)} arquivo(s) de união da junção, uma linha que nenhum lado tem reprova') \
+    if UN_TXT and not cegos_i else falha(f'CONTROLE linha inventada: régua cega em {cegos_i[:3] or "nenhum arquivo"}')
 RJ = arvore(J); volta = None
 for p in UN:
     tr = esperado(p)[1]
@@ -350,6 +393,319 @@ ok(f'CONTROLE package.json: valor de "{k}" trocado por "true" e item "true" no s
     else falha(f'CONTROLE package.json: régua cega (valor {bool(v1)}, item {bool(v2)})')
 C = checar(PISTA, False)
 ok(f'CONTROLE: pista pura reprova no iPhone ({len(C.get("iphone", []))})') if C.get('iphone') else falha(f'CONTROLE: pista pura passou no iPhone (régua cega): {dict((k, len(v)) for k, v in C.items())}')
+# Leitor de JavaScript (3º revisor): peça gravada no TMP da rodada; acorn que vem dentro do node (--expose-internals).
+AJUDANTE_JS = r'''// PECA-DE-PROVA: chamado por provas-item-1b.sh
+// Leitor de JavaScript da catraca do item 1b (acorn embutido no node: node --expose-internals --no-warnings).
+// Entrada: JSON no stdin {modo, ...}; saída: JSON no stdout.
+//   igual  {pares:[{a,b,tipo}]}            → res[i] = {igual, lido}: árvore sem posição/texto cru igual; a (junção) que
+//                                            não lê → só texto idêntico vale.
+//   laudo  {j, r, linhas}                  → tira da ref só instrução de UMA linha, em linha acrescentada, que é aviso
+//                                            (console.warn|error|log com string/crase de nome simples; ou if sem else,
+//                                            teste só de nomes/!/&&/||, cujo corpo é o aviso), em lista de instruções ou
+//                                            como else de if → o resto tem de ser IGUAL à junção.
+//   trava  {j, rs, cwd_j, cwd_r, nomes}    → blocos const de topo avaliados (cwd = cópia); resto token a token; segurança
+//                                            do bloco antes de avaliar; regra de cada bloco (só encolhe / só cresce).
+import { createRequire } from 'node:module';
+import { existsSync } from 'node:fs';
+import path from 'node:path';
+const acorn = createRequire(import.meta.url)('internal/deps/acorn/acorn/dist/acorn');
+let entrada = ''; for await (const c of process.stdin) entrada += c;
+const E = JSON.parse(entrada);
+const out = (o) => process.stdout.write(JSON.stringify(o));
+const opt = (tipo, extra = {}) => ({ ecmaVersion: 'latest', sourceType: tipo === 'script' ? 'script' : 'module', locations: true, allowHashBang: true, ...extra });
+const ler = (txt, tipo) => { try { return acorn.parse(txt, opt(tipo)); } catch { return null; } };
+const SEM = new Set(['start', 'end', 'loc', 'range', 'raw']);
+const norm = (ast) => JSON.stringify(ast, (k, v) => SEM.has(k) ? undefined : typeof v === 'bigint' ? 'BIGINT:' + v : v instanceof RegExp ? 'RE:' + String(v) : v);
+
+if (E.modo === 'igual') {
+  out({ res: E.pares.map(({ a, b, tipo }) => {
+    const A = ler(a, tipo);
+    if (!A) return { igual: a === b, lido: false };
+    const B = ler(b, tipo);
+    return { igual: !!B && norm(A) === norm(B), lido: true };
+  }) });
+} else if (E.modo === 'laudo') {
+  const chamadaAviso = (e) => {
+    if (!e || e.type !== 'CallExpression' || e.optional) return false;
+    const c = e.callee;
+    if (c.type !== 'MemberExpression' || c.computed || c.optional || c.object.type !== 'Identifier' || c.object.name !== 'console'
+        || c.property.type !== 'Identifier' || !['warn', 'error', 'log'].includes(c.property.name)) return false;
+    return e.arguments.length > 0 && e.arguments.every((a) => (a.type === 'Literal' && typeof a.value === 'string')
+      || (a.type === 'TemplateLiteral' && a.expressions.every((x) => x.type === 'Identifier')));
+  };
+  const aviso = (st) => !!st && st.type === 'ExpressionStatement' && chamadaAviso(st.expression);
+  const testeSimples = (t) => t.type === 'Identifier' || (t.type === 'UnaryExpression' && t.operator === '!' && testeSimples(t.argument))
+    || (t.type === 'LogicalExpression' && (t.operator === '&&' || t.operator === '||') && testeSimples(t.left) && testeSimples(t.right));
+  const instrAviso = (st) => aviso(st) || (st.type === 'IfStatement' && !st.alternate && testeSimples(st.test) && aviso(st.consequent));
+  const linhas = new Set(E.linhas);
+  const LISTA = { Program: 'body', BlockStatement: 'body', StaticBlock: 'body', SwitchCase: 'consequent' };
+  // 4º revisor A4: todo nome do aviso (crase e teste do if) declarado num escopo que ENVOLVE a linha e ANTES dela
+  const nomesDoPadrao = (q, s) => {
+    if (!q) return;
+    if (q.type === 'Identifier') s.add(q.name);
+    else if (q.type === 'ObjectPattern') q.properties.forEach((x) => nomesDoPadrao(x.type === 'RestElement' ? x.argument : x.value, s));
+    else if (q.type === 'ArrayPattern') q.elements.forEach((x) => nomesDoPadrao(x, s));
+    else if (q.type === 'AssignmentPattern') nomesDoPadrao(q.left, s);
+    else if (q.type === 'RestElement') nomesDoPadrao(q.argument, s);
+  };
+  const declDe = (d, pos, s) => {
+    if (!d) return;
+    if (d.type === 'VariableDeclaration') d.declarations.forEach((v) => { if (v.end <= pos) nomesDoPadrao(v.id, s); });
+    else if ((d.type === 'FunctionDeclaration' || d.type === 'ClassDeclaration') && d.id) s.add(d.id.name);
+    else if (d.type === 'ImportDeclaration') d.specifiers.forEach((x) => s.add(x.local.name));
+    else if (d.type === 'ExportNamedDeclaration' || d.type === 'ExportDefaultDeclaration') declDe(d.declaration, pos, s);
+  };
+  const declaradosAntes = (anc, pos) => {
+    const s = new Set();
+    for (const a of anc) {
+      const k = LISTA[a.type];
+      if (k && Array.isArray(a[k])) for (const d of a[k]) if (d.start < pos) declDe(d, pos, s);
+      if (/Function/.test(a.type)) { a.params.forEach((q) => nomesDoPadrao(q, s)); if (a.id) s.add(a.id.name); }
+      if (a.type === 'ClassExpression' && a.id) s.add(a.id.name);
+      if (a.type === 'CatchClause' && a.param) nomesDoPadrao(a.param, s);
+      if (a.type === 'ForStatement' && a.init && a.init.type === 'VariableDeclaration') a.init.declarations.forEach((v) => nomesDoPadrao(v.id, s));
+      if ((a.type === 'ForInStatement' || a.type === 'ForOfStatement') && a.left.type === 'VariableDeclaration') a.left.declarations.forEach((v) => nomesDoPadrao(v.id, s));
+    }
+    return s;
+  };
+  const usados = (st) => {
+    const r = [];
+    const em = (e) => { if (e.type === 'Identifier') r.push(e.name); else if (e.type === 'UnaryExpression') em(e.argument); else if (e.type === 'LogicalExpression') { em(e.left); em(e.right); } };
+    const doAviso = (x) => x.expression.arguments.forEach((a) => { if (a.type === 'TemplateLiteral') a.expressions.forEach(em); });
+    if (st.type === 'IfStatement') { em(st.test); doAviso(st.consequent); } else doAviso(st);
+    return r;
+  };
+  const tiravel = (st, anc) => st.loc.start.line === st.loc.end.line && linhas.has(st.loc.start.line) && instrAviso(st)
+    && usados(st).every(((d) => (nm) => d.has(nm))(declaradosAntes(anc, st.start)));
+  const J = ler(E.j, 'module'), R = ler(E.r, 'module');
+  if (!J || !R) { out({ igual: false, removidas: 0, erro: !J ? 'junção não lê' : 'ref não lê' }); }
+  else {
+    let n = 0;
+    const andar = (x, anc) => {
+      if (!x || typeof x !== 'object') return;
+      if (Array.isArray(x)) { x.forEach((y) => andar(y, anc)); return; }
+      const dentro = [...anc, x];
+      const k = LISTA[x.type];
+      if (k && Array.isArray(x[k])) { const a = x[k].length; x[k] = x[k].filter((st) => !tiravel(st, dentro)); n += a - x[k].length; }
+      if (x.type === 'IfStatement' && x.alternate && tiravel(x.alternate, dentro)) { x.alternate = null; n++; }
+      for (const key of Object.keys(x)) if (key !== 'loc') andar(x[key], dentro);
+    };
+    andar(R, []);
+    out({ igual: norm(J) === norm(R), removidas: n });
+  }
+} else if (E.modo === 'trava') {
+  const nomes = E.nomes;
+  const RASTREADOS = new Set(E.rastreados || []);
+  const ALLOW = { 'node:fs': ['existsSync', 'readFileSync', 'readdirSync', 'statSync'], 'node:fs/promises': ['readFile', 'readdir', 'stat'] };
+  const FIM_VALOR = new Set(['name', 'string', 'num', 'regexp', '`', ')', ']', '}', '?.', 'true', 'false', 'null', 'this', 'super']);
+  const chaveTok = (t) => t.type.label + '\u0001' + (t.value === undefined || t.value === null ? '' : typeof t.value === 'object' ? JSON.stringify(t.value) : String(t.value));
+  const partes = (txt) => {
+    const toks = []; const erros = [];
+    let ast;
+    try { ast = acorn.parse(txt, opt('module', { onToken: toks })); } catch (e) { return { erros: [`não lê: ${e.message}`] }; }
+    const blocos = {}; const imports = []; const faixas = [];
+    for (const st of ast.body) {
+      const d = st.type === 'VariableDeclaration' && st.kind === 'const' && st.declarations.length === 1 ? st.declarations[0] : null;
+      if (d && d.id.type === 'Identifier' && nomes.includes(d.id.name)) {
+        if (blocos[d.id.name]) erros.push(`bloco ${d.id.name} duplicado`);
+        blocos[d.id.name] = { st, init: d.init, txt: txt.slice(st.start, st.end) }; faixas.push([st.start, st.end]);
+      } else if (st.type === 'ImportDeclaration' && String(st.source.value).startsWith('node:')) {
+        imports.push(st); faixas.push([st.start, st.end]);
+      }
+    }
+    for (const n of nomes) if (!blocos[n]) erros.push(`bloco ${n} não achado`);
+    for (const n of nomes) if (blocos[n] && !blocos[n].init) erros.push(`bloco ${n} sem valor`);
+    const dentro = (t) => faixas.some(([a, b]) => t.start >= a && t.end <= b);
+    const resto = toks.filter((t) => !dentro(t)).map(chaveTok);
+    const imp = new Set();
+    for (const st of imports) {
+      if (!st.specifiers.length) imp.add(`${st.source.value}|*nada*`);
+      for (const s of st.specifiers) imp.add(`${st.source.value}|${s.type}|${s.imported ? (s.imported.name ?? s.imported.value) : ''}|${s.local.name}`);
+    }
+    return { txt, toks, blocos, imports, resto, imp, erros };
+  };
+  const tokDe = (p, b) => p.toks.filter((t) => t.start >= b.init.start && t.end <= b.init.end);
+  const palavras = (tk) => new Set(tk.filter((t) => t.type.label === 'name' || t.type.keyword).map((t) => t.type.label === 'name' ? t.value : t.type.keyword));
+  const chamadas = (tk) => {
+    const s = new Set();
+    for (let i = 1; i < tk.length; i++) {
+      const op = tk[i].type.label;
+      if (!['(', '[', '`'].includes(op) || !FIM_VALOR.has(tk[i - 1].type.label)) continue;
+      if (tk[i - 1].type.label !== 'name') { s.add(`${op}<${tk[i - 1].type.label}>`); continue; }
+      const cad = []; let j = i - 1;
+      while (j >= 0 && tk[j].type.label === 'name') {
+        cad.unshift(tk[j].value);
+        if (j >= 1 && (tk[j - 1].type.label === '.' || tk[j - 1].type.label === '?.')) { cad.unshift(tk[j - 1].type.label); j -= 2; } else break;
+      }
+      s.add(op + cad.join(''));
+    }
+    return s;
+  };
+  const atrib = (tk) => tk.filter((t) => ['=', '_=', '++/--'].includes(t.type.label)).length;
+  const seguranca = (pJ, pR) => {
+    const e = [];
+    for (const n of nomes) {
+      const tJ = tokDe(pJ, pJ.blocos[n]), tR = tokDe(pR, pR.blocos[n]);
+      const wJ = palavras(tJ); wJ.add('existsSync');
+      const novas = [...palavras(tR)].filter((w) => !wJ.has(w));
+      if (novas.length) e.push(`${n}: palavra nova no bloco ${novas.slice(0, 3)}`);
+      const cJ = chamadas(tJ); cJ.add('(existsSync');
+      const cn = [...chamadas(tR)].filter((c) => !cJ.has(c));
+      if (cn.length) e.push(`${n}: chamada/colchete novo no bloco ${cn.slice(0, 3)}`);
+      if (atrib(tR) > atrib(tJ)) e.push(`${n}: atribuição nova no bloco`);
+      // 4º revisor A5: existsSync só na forma existsSync('<caminho rastreado no git>')
+      for (let i = 0; i < tR.length; i++) {
+        if (tR[i].type.label !== 'name' || tR[i].value !== 'existsSync') continue;
+        const [a, b, c] = [tR[i + 1], tR[i + 2], tR[i + 3]];
+        if (!(a && a.type.label === '(' && b && b.type.label === 'string' && RASTREADOS.has(b.value) && c && c.type.label === ')'))
+          e.push(`${n}: existsSync fora da forma existsSync('<caminho rastreado>') (${b && b.type.label === 'string' ? b.value : '?'})`);
+      }
+    }
+    for (const k of pR.imp) {
+      if (pJ.imp.has(k)) continue;
+      const [src, tipo, imported, local] = k.split('|');
+      if (!(tipo === 'ImportSpecifier' && ALLOW[src] && ALLOW[src].includes(imported) && local === imported)) e.push(`import novo fora da leitura de arquivo: ${k}`);
+    }
+    return e;
+  };
+  let seq = 0;
+  const avaliar = async (p, cwd, forca = null) => {   // forca true/false: existsSync dos blocos trocado por resposta fixa
+    const ordem = nomes.slice().sort((a, b) => p.blocos[a].st.start - p.blocos[b].st.start);
+    const txtBloco = (b) => {
+      if (forca === null) return b.txt;
+      let t = b.txt; const base = b.st.start;
+      const ts = p.toks.filter((x) => x.start >= b.st.start && x.end <= b.st.end && x.type.label === 'name' && x.value === 'existsSync').sort((x, y) => y.start - x.start);
+      for (const x of ts) t = t.slice(0, x.start - base) + '__existsForcado' + t.slice(x.end - base);
+      return t;
+    };
+    const src = (forca === null ? '' : `const __existsForcado = () => ${forca};\n`) + p.imports.map((st) => p.txt.slice(st.start, st.end)).join('\n') + '\n' + ordem.map((n) => txtBloco(p.blocos[n])).join('\n')
+      + `\nexport { ${nomes.join(', ')} };\n// avaliacao ${process.pid} ${++seq}\n`;
+    process.chdir(cwd);
+    return await import('data:text/javascript;base64,' + Buffer.from(src).toString('base64'));
+  };
+  const comparar = (J, R, cwdR) => {
+    const e = []; const telas_fora = [];
+    const arr = (n) => { if (!Array.isArray(R[n])) throw new Error(`${n} não é lista`); return R[n]; };
+    const set = (n) => { if (!(R[n] instanceof Set)) throw new Error(`${n} não é Set`); return R[n]; };
+    for (const t of J.TELAS) if (!arr('TELAS').includes(t)) (existsSync(path.join(cwdR, t)) ? e.push(`TELAS perdeu ${t} (o arquivo existe na ref)`) : telas_fora.push(t));
+    if (!R.BASELINE || typeof R.BASELINE !== 'object') throw new Error('BASELINE não é objeto');
+    for (const [tela, regs] of Object.entries(R.BASELINE)) {
+      if (!Array.isArray(regs)) { e.push(`BASELINE ${tela} não é lista`); continue; }
+      for (const r of regs) if (!(J.BASELINE[tela] || []).includes(r)) e.push(`BASELINE ganhou ${tela} × ${r}`);
+    }
+    for (const n of ['GEO_EXCLUI', 'GEO_BASELINE', 'VEL_BASELINE']) for (const x of set(n)) if (!J[n].has(x)) e.push(`${n} ganhou ${x}`);
+    for (const c of J.CASAS) if (!arr('CASAS').includes(c)) e.push(`CASAS perdeu ${c}`);
+    for (const k of Object.keys(J.REGRAS)) {
+      if (!R.REGRAS || !R.REGRAS[k]) e.push(`REGRAS perdeu ${k}`);
+      else if (String(R.REGRAS[k].contar) !== String(J.REGRAS[k].contar)) e.push(`REGRAS ${k}: a conta mudou`);
+    }
+    for (const n of ['GEO_RE', 'VEL_RE', 'GEO_HOME', 'VEL_HOME', 'DELTA_HOME']) if (String(R[n]) !== String(J[n])) e.push(`${n} mudou`);
+    return { e, telas_fora };
+  };
+  const pJ = partes(E.j);
+  if (pJ.erros.length) { out({ j_erros: pJ.erros, rs: [] }); }
+  else {
+    const vJ = await avaliar(pJ, E.cwd_j);
+    const rs = [];
+    for (const txt of E.rs) {
+      const pR = partes(txt);
+      if (pR.erros.length) { rs.push({ erros: pR.erros, telas_fora: [] }); continue; }
+      const e = [];
+      if (pR.resto.length !== pJ.resto.length || pR.resto.some((x, i) => x !== pJ.resto[i])) {
+        const i = pR.resto.findIndex((x, k) => x !== pJ.resto[k]);
+        e.push(`fora dos blocos o código mudou (token ${i}: ${String(pR.resto[i]).replace('\u0001', ' ')})`);
+      }
+      e.push(...seguranca(pJ, pR));
+      if (e.length) { rs.push({ erros: e, telas_fora: [] }); continue; }
+      try {
+        const vR = await avaliar(pR, E.cwd_r);
+        const c = comparar(vJ, vR, E.cwd_r);
+        const eF = [];
+        for (const f of [true, false]) eF.push(...comparar(vJ, await avaliar(pR, E.cwd_r, f), E.cwd_r).e.map((x) => `[existsSync→${f}] ${x}`));
+        rs.push({ erros: [...c.e, ...eF], telas_fora: c.telas_fora });
+      } catch (err) { rs.push({ erros: [`avaliação: ${err.message}`], telas_fora: [] }); }
+    }
+    out({ j_erros: [], rs });
+  }
+} else if (E.modo === 'anuladas') {
+  // 4º revisor M1: asserção anulada = CONSTANTE em contexto booleano — 2º argumento de t() (o 3º é o detalhe da mensagem:
+  // t = (nome, cond, extra)), teste de if e de ?: — desce por ||, &&, ??, !, ?:, vírgula e por nome de const de topo
+  // (guarda de ciclo); para em chamada, membro e comparação (por isso `(m || [''])[0]` não conta)
+  const conta1 = (txt) => {
+    const A = ler(txt, 'module'); if (!A) return { n: 0, lido: false };
+    const K = {};
+    for (const st of A.body) {
+      const d = st.type === 'ExportNamedDeclaration' ? st.declaration : st;
+      if (d && d.type === 'VariableDeclaration' && d.kind === 'const') for (const v of d.declarations) if (v.id.type === 'Identifier' && v.init) K[v.id.name] = v.init;
+    }
+    const constante = (e) => ['Literal', 'ArrayExpression', 'ObjectExpression', 'FunctionExpression', 'ArrowFunctionExpression', 'ClassExpression'].includes(e.type)
+      || (e.type === 'TemplateLiteral' && e.expressions.length === 0)
+      || (e.type === 'Identifier' && ['undefined', 'NaN', 'Infinity'].includes(e.name))
+      || (e.type === 'UnaryExpression' && ['typeof', 'void'].includes(e.operator))
+      || (e.type === 'UnaryExpression' && ['-', '+', '~'].includes(e.operator) && constante(e.argument));
+    const bool = (e, vistos) => {
+      if (!e) return 0;
+      if (constante(e)) return 1;
+      if (e.type === 'LogicalExpression') return bool(e.left, vistos) + bool(e.right, vistos);
+      if (e.type === 'UnaryExpression' && e.operator === '!') return bool(e.argument, vistos);
+      if (e.type === 'ConditionalExpression') return bool(e.consequent, vistos) + bool(e.alternate, vistos);
+      if (e.type === 'SequenceExpression') return bool(e.expressions[e.expressions.length - 1], vistos);
+      if (e.type === 'Identifier' && K[e.name] && !vistos.has(e.name)) return bool(K[e.name], new Set([...vistos, e.name]));
+      return 0;
+    };
+    let n = 0;
+    const andar = (x) => {
+      if (!x || typeof x !== 'object') return;
+      if (Array.isArray(x)) { x.forEach(andar); return; }
+      if (x.type === 'CallExpression' && x.callee.type === 'Identifier' && x.callee.name === 't' && x.arguments.length >= 2) n += bool(x.arguments[1], new Set());
+      if ((x.type === 'IfStatement' || x.type === 'ConditionalExpression') && x.test) n += bool(x.test, new Set());
+      for (const k of Object.keys(x)) if (k !== 'loc') andar(x[k]);
+    };
+    andar(A);
+    return { n, lido: true };
+  };
+  out({ res: E.txts.map(conta1) });
+} else if (E.modo === 'conta') {
+  // 4º revisor B1: a linha que entra = a que sai com a conta trocada pela casa única NA DIREÇÃO CERTA:
+  //   X * 3.6 → msParaKmh(X); X / 3.6 → kmhParaMs(X); 110540 → M_POR_GRAU_LAT; 111320 * Math.cos((L * Math.PI) / 180) → mPorGrauLng(L)
+  const normS = (ast) => JSON.stringify(ast, (k, v) => SEM.has(k) ? undefined : typeof v === 'bigint' ? 'BIGINT:' + v
+    : v instanceof RegExp ? 'RE:' + String(v)
+    : (v && typeof v === 'object' && !Array.isArray(v)) ? Object.fromEntries(Object.keys(v).sort().map((x) => [x, v[x]])) : v);
+  const num = (e, v) => !!e && e.type === 'Literal' && e.value === v;
+  const chama = (nome, arg) => ({ type: 'CallExpression', callee: { type: 'Identifier', name: nome }, arguments: [arg], optional: false });
+  const grauDe = (e) => {
+    if (!e || e.type !== 'CallExpression' || e.optional || e.arguments.length !== 1) return null;
+    const c = e.callee, a = e.arguments[0];
+    if (c.type !== 'MemberExpression' || c.computed || c.object.type !== 'Identifier' || c.object.name !== 'Math' || c.property.name !== 'cos') return null;
+    if (a.type !== 'BinaryExpression' || a.operator !== '/' || !num(a.right, 180)) return null;
+    const m = a.left;
+    if (m.type !== 'BinaryExpression' || m.operator !== '*' || m.right.type !== 'MemberExpression' || m.right.computed
+        || m.right.object.type !== 'Identifier' || m.right.object.name !== 'Math' || m.right.property.name !== 'PI') return null;
+    return m.left;
+  };
+  const trocar = (x) => {
+    if (!x || typeof x !== 'object') return x;
+    if (Array.isArray(x)) return x.map(trocar);
+    for (const k of Object.keys(x)) if (k !== 'loc') x[k] = trocar(x[k]);
+    if (x.type === 'BinaryExpression' && x.operator === '*' && num(x.right, 3.6)) return chama('msParaKmh', x.left);
+    if (x.type === 'BinaryExpression' && x.operator === '/' && num(x.right, 3.6)) return chama('kmhParaMs', x.left);
+    if (x.type === 'BinaryExpression' && x.operator === '*' && num(x.left, 111320) && grauDe(x.right)) return chama('mPorGrauLng', grauDe(x.right));
+    if (num(x, 110540)) return { type: 'Identifier', name: 'M_POR_GRAU_LAT' };
+    return x;
+  };
+  const embrulhos = [(t) => t, (t) => '(' + t.trim().replace(/,\s*$/, '') + ')', (t) => '({' + t.trim().replace(/,\s*$/, '') + '})'];
+  out({ res: E.pares.map(({ s, e }) => {
+    for (const w of embrulhos) {
+      const S = ler(w(s), 'module'); if (!S) continue;
+      const N = ler(w(e), 'module');
+      if (!N) return { ok: false, erro: 'a linha que entra não lê como a que sai' };
+      return { ok: normS(trocar(S)) === normS(N) };
+    }
+    return { ok: false, erro: 'a linha que sai não lê sozinha' };
+  }) });
+} else { out({ erro: `modo desconhecido ${E.modo}` }); process.exitCode = 2; }
+'''
+NOMES_TRAVA = 'TELAS REGRAS BASELINE CASAS GEO_HOME GEO_RE GEO_EXCLUI GEO_BASELINE VEL_HOME VEL_RE VEL_BASELINE DELTA_HOME'.split()
 # 4) cópias de trabalho temporárias (com atalho para o node_modules da pasta oficial; removidas no fim)
 import tempfile, os, re, shutil, json as _json
 TMP = tempfile.mkdtemp(prefix='provas-1b-'); WT = {}
@@ -366,10 +722,22 @@ def arq_da_prova(c):
     m = re.search(r'(tests/\S+\.mjs)', c); return m.group(1) if m else None
 try:
     wr, wj = copia('ref', REF), copia('juncao', J)
-    # 5) consertos depois da junção: só onde a fonte acusou na junção
-    mud = [l for l in git('diff', '--name-only', J, REF).splitlines() if l]
+    # 5) consertos depois da junção: só onde a fonte acusou na junção, DESPACHADO POR CLASSE (3º revisor) — cada classe
+    #    tem a sua regra junção→ref e o seu controle; nenhuma libera o arquivo inteiro
+    def txt_de(rev, f): return git('show', f'{rev}:{f}', check=False)
+    AJ = os.path.join(TMP, 'ajudante-js-1b.mjs'); open(AJ, 'w').write(AJUDANTE_JS)
+    def js(modo, dados):
+        r = subprocess.run(['node', '--expose-internals', '--no-warnings', AJ], input=_json.dumps({**dados, 'modo': modo}),
+                           capture_output=True, text=True)
+        if r.returncode: raise SystemExit(f'leitor de JavaScript ({modo}) quebrou: {r.stderr.strip()[-300:]}')
+        return _json.loads(r.stdout)
+    mud = [l for l in git('diff', '--no-renames', '--name-only', J, REF).splitlines() if l]   # 4º revisor A1: renomear = apagar + criar
     rj = reprovados(wj)
-    _, saida_trava = roda(wj, 'node tests/node-smoke-arquitetura-dado.mjs')
+    # a trava de arquitetura = o arquivo que o package.json DA JUNÇÃO roda em smoke:arquitetura (nunca digitado)
+    m_ = re.fullmatch(r'node (tests/\S+\.mjs)', _json.loads(txt_de(J, 'package.json'))['scripts'].get('smoke:arquitetura', ''))
+    if not m_: raise SystemExit('FALHA trava: package.json da junção sem scripts["smoke:arquitetura"] = "node tests/….mjs"')
+    TRAVA = m_.group(1)
+    _, saida_trava = roda(wj, f'node {TRAVA}')
     soltas = sorted(set(re.findall(r'^✗ .*? — (web/\S+\.js) — ', saida_trava, re.M)))
     provas_j = sorted({arq_da_prova(c) for c in rj if arq_da_prova(c)})
     m = re.search(r"const SAIDA = '([^']+)'", open(os.path.join(wj, 'tools/gerar-bundle-volta-sozinha.mjs')).read())
@@ -382,8 +750,8 @@ try:
     import glob
     AREA_APARELHO = ('ios/', 'windows/', 'web/teste-aparelhos/')
     LAUDOS = sorted(glob.glob(os.path.join(PASTA, 'revisor-item-1b-*.md')))
-    RREF = arvore(REF)
-    def resolve(nome): return {p for p in RREF if p == nome or p.endswith('/' + nome.split('/')[-1])}
+    RREF = arvore(REF); RJT = arvore(J)   # 4º revisor A1: laudo resolvido na árvore da JUNÇÃO (arquivo novo nunca entra)
+    def resolve(nome): return {p for p in RJT if p == nome or p.endswith('/' + nome.split('/')[-1])}
     titulos = [m.group(2).split(':', 1)[0] for lf in LAUDOS for l in open(lf).read().splitlines()
                for m in [re.match(r'^\**([AM][0-9a-z])\.\s+(.*)', l)] if m]
     LAUDO_CAMINHOS = sorted({p for t_ in titulos for n in re.findall(r'[\w./-]+\.[A-Za-z]\w*', t_) for p in resolve(n)
@@ -412,24 +780,229 @@ try:
     ok(f'na ref: notebook = {NOTE} (+ exceção LivePanel.cs) salvo o teste acusado na junção {sorted(testes_j)}') if not nb \
         else falha(f'na ref: notebook difere de {NOTE} fora do teste acusado: {txt_prob(nb)}')
     canal_j = canais_fora(J)[4]
-    def aceito(f):
-        if f.startswith(AREA_APARELHO): return f in testes_j        # aparelho: só o arquivo de teste que reprovou na junção
-        return f in soltas or f in provas_j or f == gerado or no_laudo(f) or f in canal_j
-    def fora_de(lista): return [f for f in lista if not aceito(f)]
-    fora = fora_de(mud)
-    ok(f'consertos depois da junção ({len(mud)} arquivos) só no que a fonte acusou') if mud and not fora else \
+    # DESPACHO POR CLASSE (3º revisor): a ordem importa — a trava nunca entra como "prova", o aparelho só pelo teste acusado
+    def classe(f):
+        if f not in RJT or f not in RREF: return None   # 4º revisor A1: arquivo novo/apagado depois da junção nunca é conserto
+        if f.startswith(AREA_APARELHO): return 'aparelho' if f in testes_j else None   # só o teste que reprovou na junção
+        if f == TRAVA: return 'trava'
+        if f in soltas: return 'conta'
+        if f == gerado: return 'pacote'
+        if f in provas_j: return 'prova'
+        if f in canal_j: return 'comentario'
+        if no_laudo(f): return 'laudo'
+        return None
+    def fora_de(lista): return [f for f in lista if classe(f) is None]
+    fora = fora_de(mud); POR = {}
+    for f in mud: POR.setdefault(classe(f), []).append(f)
+    ok(f'consertos depois da junção ({len(mud)} arquivos) só no que a fonte acusou — por classe: '
+       + '; '.join(f'{k} {len(v)}' for k, v in POR.items() if k)) if mud and not fora else \
         falha(f'conserto fora do que a fonte acusou: {fora}' if fora else 'nenhum conserto depois da junção (esperado: contas soltas + provas + pacote)')
-    def problemas_solta(f):
-        d = git('diff', '-U0', J, REF, '--', f).splitlines(); r_ = []
-        sai = [l[1:] for l in d if l.startswith('-') and not l.startswith('---')]
-        entra = [l[1:] for l in d if l.startswith('+') and not l.startswith('+++')]
-        if any(not re.search(r'3\.6|110540|111320', l) for l in sai): r_.append(f'{f}: saiu linha que não é conta solta')
-        if any(l.strip() and not re.match(r"^import \{[^}]+\} from '(\.\./)+src/domain/(geo|velocidade)\.js';$", l)
-               and not re.search(r'\b(M_POR_GRAU_LAT|mPorGrauLng|msParaKmh|kmhParaMs)\b', l) for l in entra): r_.append(f'{f}: entrou linha que não é a casa única')
-        if re.search(r'^\s[^/]*(\*|/)\s*3\.6\b|110540|111320', open(os.path.join(wr, f)).read(), re.M): r_.append(f'{f}: conta solta ainda lá')
+    # 4º revisor A1: checar(REF) cobrado em TODAS as áreas — nuvem e resto só diferem da régua em arquivo mudado depois da
+    # junção COM classe (que tem regra própria abaixo); apagado, renomeado ou novo não tem classe e reprova aqui
+    for area, txt in [('nuvem', 'nuvem (supabase/ + api/)'), ('resto', 'cérebro, provas e papéis')]:
+        com_cl = [p for p, _ in PR.get(area, []) if p in mud and classe(p)]
+        x = [(p, m_) for p, m_ in PR.get(area, []) if p not in com_cl]
+        ok(f'na ref: {txt} = a régua, salvo {len(com_cl)} conserto(s) com classe') if not x \
+            else falha(f'na ref: {txt}: {len(x)} diferença(s) sem classe: {txt_prob(x)}')
+    # 5a) TRAVA: blocos avaliados (cwd = cópia), só encolhe / só cresce, resto idêntico token a token, bloco seguro
+    DISP = {}
+    def sub1(rx, rep, t):
+        n_, k_ = re.subn(rx, rep, t, count=1); return n_ if k_ == 1 else None
+    if TRAVA in mud:
+        tj_, tr_ = txt_de(J, TRAVA), txt_de(REF, TRAVA)
+        CTL_T = [('conexao-propria no BASELINE da Vista Piloto', sub1(r"(const BASELINE = \{[\s\S]*?'feed-falso')\]", r"\1, 'conexao-propria']", tr_)),
+                 ('1ª CASA tirada', sub1(r"(const CASAS = \[\n)[^\n]*\n", r"\1", tr_)),
+                 ('linha de código fora dos blocos', tr_ + '\nok += 0;\n'),
+                 ('1ª TELA tirada (o arquivo existe)', sub1(r"(const TELAS = \[\n)[^\n]*\n", r"\1", tr_)),
+                 ('GEO_EXCLUI ganha caminho', sub1(r"(const GEO_EXCLUI = new Set\(\[\n)", r"\1  'web/controle-da-catraca.js',\n", tr_)),
+                 ('GEO_HOME lido do ambiente', sub1(r"const GEO_HOME = ", "const GEO_HOME = process.env.CTL_GEO || ", tr_)),
+                 ("VEL_HOME com []['constructor']", sub1(r"const VEL_HOME = ", "const VEL_HOME = []['constructor'] && ", tr_)),
+                 ("existsSync('.git/HEAD') no BASELINE (4º revisor A5)", sub1(r"(const BASELINE = \{[\s\S]*?)'feed-falso'\]",
+                     r"\1...(existsSync('.git/HEAD') ? ['conexao-propria'] : []), 'feed-falso']", tr_)),
+                 ("existsSync('package.json') ? [] : conexao-propria (forçado falso)", sub1(r"(const BASELINE = \{[\s\S]*?)'feed-falso'\]",
+                     r"\1...(existsSync('package.json') ? [] : ['conexao-propria']), 'feed-falso']", tr_))]
+        sem_ancora = [n for n, t in CTL_T if t is None]; CTL_T = [(n, t) for n, t in CTL_T if t is not None]
+        # caminho rastreado = o git das 3 pontas, da junção e da ref (o arquivo do app que a trava testa só existe na pista)
+        RASTR = sorted(set(RJT) | set(RREF) | set(T['ofi']) | set(T['note']) | set(T['pista']))
+        rt = js('trava', {'j': tj_, 'rs': [tr_] + [t for _, t in CTL_T], 'cwd_j': wj, 'cwd_r': wr, 'nomes': NOMES_TRAVA, 'rastreados': RASTR})
+        if rt['j_erros']:
+            falha(f'trava afrouxada depois da junção: a junção não lê pelos blocos {rt["j_erros"][:3]}')
+        else:
+            real = rt['rs'][0]; telas_fora = real['telas_fora']
+            ok(f'trava ({TRAVA}): blocos avaliados, nada afrouxou depois da junção; tela tirada só com arquivo ausente na ref: '
+               f'{[t.split("/")[-1] for t in telas_fora]}') if not real['erros'] else falha(f'trava afrouxada depois da junção: {real["erros"][:3]}')
+            DISP[TRAVA] = {l for l in tj_.splitlines() if l.strip() in {f"'{t}'," for t in telas_fora}}
+            cegos_t = [n for (n, _), x in zip(CTL_T, rt['rs'][1:]) if not x['erros']]
+            ok(f'CONTROLE trava: os {len(CTL_T)} afrouxamentos reprovam ('
+               + '; '.join(f'{n} → {x["erros"][0][:45]}' for (n, _), x in zip(CTL_T[:3], rt['rs'][1:4])) + '; …)') \
+                if not cegos_t and not sem_ancora and len(CTL_T) == 9 else falha(f'CONTROLE trava: régua cega em {cegos_t}; âncora sumiu em {sem_ancora}')
+    else:
+        ok(f'trava ({TRAVA}): não mudou depois da junção (regra não usada)')
+    # 5b) CONTA SOLTA linha por linha: a que entra = a que sai com a conta trocada pela casa única
+    CASA_NOMES = {'M_POR_GRAU_LAT', 'mPorGrauLng', 'msParaKmh', 'kmhParaMs'}
+    RX_CONTA = re.compile(r'(?<![\w.])3\.6(?!\d)|\b110_?540\b|\b111_?320\b')
+    RX_IMP_CASA = re.compile(r"^import \{([^}]+)\} from '(\.\./)+src/domain/(geo|velocidade)\.js';$")
+    OPS = set('+-*/%<>=!&|?:')
+    # "ainda lá" = a PRÓPRIA regra da trava (GEO_RE e VEL_RE lidos da trava da junção, texto inteiro como ela faz), nunca
+    # lista digitada (triagem catraca-1b-7: RX_CONTA largo acusou `RAZAO_LEITOR_ANTIGO = 3.6`, que a trava não acusa)
+    def rx_da_trava(nome):
+        m = re.search(rf'^const {nome} = /(.+?)/([a-z]*);', txt_de(J, TRAVA), re.M)
+        if not m or m.group(2): raise SystemExit(f'FALHA {nome} não lido da trava da junção ({TRAVA}): régua sem fonte')
+        return re.compile(m.group(1))
+    RX_AINDA = [rx_da_trava('GEO_RE'), rx_da_trava('VEL_RE')]
+    def ainda_la(t_):
+        for rx in RX_AINDA:
+            m = rx.search(t_)
+            if m:
+                i = t_.rfind('\n', 0, m.start()) + 1; return t_[i:t_.find('\n', m.start()) if '\n' in t_[m.start():] else None].strip()[:45]
+        return None
+    def eh_import_casa(l):
+        m = RX_IMP_CASA.match(l.strip()); return bool(m) and {x.strip() for x in m.group(1).split(',')} <= CASA_NOMES
+    def pal(l): return set(re.findall(r'[A-Za-z_$][\w$]*', l)) | set(re.findall(r'(?<![\w.$])\d+(?:\.\d+)?', l))
+    def problemas_solta(f, tj, tr):
+        a, b = tj.splitlines(), tr.splitlines(); r_ = []; pares = []
+        for op, i1, i2, j1, j2 in difflib.SequenceMatcher(None, a, b, autojunk=False).get_opcodes():
+            if op == 'equal': continue
+            sai = [l for l in a[i1:i2] if l.strip()]; entra = [l for l in b[j1:j2] if l.strip() and not eh_import_casa(l)]
+            if len(sai) != len(entra): r_.append(f'{f}: trecho da linha {i1 + 1}: saem {len(sai)}, entram {len(entra)}'); continue
+            for s, e in zip(sai, entra):
+                if not RX_CONTA.search(s): r_.append(f'{f}: saiu linha que não é conta solta: {s.strip()[:45]!r}')
+                elif RX_CONTA.search(e): r_.append(f'{f}: a conta continua na linha nova: {e.strip()[:45]!r}')
+                elif not pal(e) & CASA_NOMES: r_.append(f'{f}: linha nova sem a casa única: {e.strip()[:45]!r}')
+                else:
+                    novos = pal(e) - CASA_NOMES - pal(s)
+                    if novos: r_.append(f'{f}: nome/número novo na linha da conta: {sorted(novos)[:3]}')
+                    opn = Counter(c for c in e if c in OPS) - Counter(c for c in s if c in OPS)
+                    if opn: r_.append(f'{f}: operador novo na linha da conta: {"".join(sorted(opn.elements()))!r}')
+                pares.append((s, e))
+        if pares:   # 4º revisor B1: pela árvore, a conta trocada na DIREÇÃO certa (×3,6 → msParaKmh, ÷3,6 → kmhParaMs, …)
+            for (s, e), x in zip(pares, js('conta', {'pares': [{'s': s, 'e': e} for s, e in pares]})['res']):
+                if not x['ok']: r_.append(f'{f}: a linha nova não é a conta trocada pela casa única na direção certa'
+                                          f'{" (" + x["erro"] + ")" if x.get("erro") else ""}: {e.strip()[:45]!r}')
+        ainda = ainda_la(tr)
+        if ainda: r_.append(f'{f}: conta solta ainda lá (regra da trava): {ainda!r}')
         return r_
-    ruim = [x for f in mud if f in soltas for x in problemas_solta(f)]
-    ok(f'contas soltas: {len([f for f in mud if f in soltas])} arquivo(s), só sai a conta e só entra a casa única') if not ruim else falha('; '.join(ruim))
+    SOLTAS_MUD = POR.get('conta', [])
+    ruim = [x for f in SOLTAS_MUD for x in problemas_solta(f, txt_de(J, f), txt_de(REF, f))]
+    ok(f'contas soltas: {len(SOLTAS_MUD)} arquivo(s), linha por linha só a conta trocada pela casa única (sem nome, número ou operador novo)') \
+        if SOLTAS_MUD and not ruim else falha('; '.join(ruim) if ruim else 'contas soltas: nenhum conserto (a trava acusou na junção)')
+    def ctl_solta(troca):
+        for f in SOLTAS_MUD:
+            tr_ = txt_de(REF, f); L = tr_.splitlines()
+            i = next((k for k, l in enumerate(L) if pal(l) & CASA_NOMES and not eh_import_casa(l) and troca(l) != l), None)
+            if i is not None:
+                L[i] = troca(L[i]); return f, problemas_solta(f, txt_de(J, f), '\n'.join(L) + '\n')
+        return None, []
+    c1 = ctl_solta(lambda l: re.sub(r';\s*$', ' * 1.1;', l, count=1)); c2 = ctl_solta(lambda l: l.replace(' - ', ' + ', 1))
+    ok(f'CONTROLE contas soltas: `* 1.1` na linha da casa ({c1[0] and c1[0].split("/")[-1]}) e `-`→`+` ({c2[0] and c2[0].split("/")[-1]}) reprovam') \
+        if c1[1] and c2[1] and any('operador novo' in x for x in c2[1]) else falha(f'CONTROLE contas soltas: régua cega (* 1.1 → {c1[1][:1]}; - → + → {c2[1][:1]})')
+    f_tv = next((f for f in SOLTAS_MUD if 'kmhParaMs(' in txt_de(REF, f)), None)   # CONTROLE B1 (c-trocada.js do 4º revisor)
+    if f_tv:
+        tv_ = txt_de(REF, f_tv).replace('kmhParaMs(', '\0').replace('msParaKmh(', 'kmhParaMs(').replace('\0', 'msParaKmh(')
+        pr_tv = problemas_solta(f_tv, txt_de(J, f_tv), tv_)
+        ok(f'CONTROLE direção da conta: kmhParaMs↔msParaKmh trocados em {f_tv.split("/")[-1]} reprova') if any('direção certa' in x for x in pr_tv) \
+            else falha(f'CONTROLE direção da conta: régua cega ({pr_tv[:1]})')
+    else: falha('CONTROLE direção da conta: nenhum conserto com kmhParaMs para controlar')
+    if SOLTAS_MUD:   # CONTROLE "ainda lá" (dois lados): conversão `* 3.6` e número da Terra deixados acusam; constante nomeada não
+        f0 = SOLTAS_MUD[0]; tj0, tr0 = txt_de(J, f0), txt_de(REF, f0)
+        acusa = [n for n, extra in [('v * 3.6', 'const _ctlV = v * 3.6;'), ('111320', 'const _ctlG = 111320;')]
+                 if any('ainda lá' in x for x in problemas_solta(f0, tj0, tr0 + extra + '\n'))]
+        nao = any('ainda lá' in x for x in problemas_solta(f0, tj0, tr0 + 'export const _CTL_RAZAO = 3.6;\n'))
+        ok(f'CONTROLE "ainda lá" (regra da trava): `v * 3.6` e `111320` deixados acusam; constante nomeada `= 3.6` não') if len(acusa) == 2 and not nao \
+            else falha(f'CONTROLE "ainda lá": régua errada (acusou {acusa}; constante nomeada acusada = {nao})')
+    # 5c) COMENTÁRIO (arquivo que documentava canal fora da regra na junção): mesmo código em cada <script>
+    RX_SCRIPT = re.compile(r'(<script\b[^>]*>)(.*?)(?=</script)', re.S | re.I)
+    RX_MARCA = re.compile(r'<[!/?]?[A-Za-z]*|-->')   # 4º revisor A3: marcas que mudam o modo do leitor de HTML
+    def regra_comentario(f, tj, tr):
+        if f.endswith(('.js', '.mjs')):
+            return [] if js('igual', {'pares': [{'a': tj, 'b': tr, 'tipo': 'module'}]})['res'][0]['igual'] else [f'{f.split("/")[-1]}: o código mudou']
+        if not f.endswith(('.html', '.htm')): return [f'{f}: tipo sem regra de comentário (regra nova exigida nesta catraca)']
+        sj, sr = RX_SCRIPT.findall(tj), RX_SCRIPT.findall(tr)
+        if len(sj) != len(sr): return [f'{f.split("/")[-1]}: nº de <script> mudou ({len(sj)}→{len(sr)})']
+        def fora_scr(t): return RX_SCRIPT.sub(lambda m: m.group(1), t)   # 4º revisor A3: byte a byte, <!-- --> também conta
+        pr = [] if fora_scr(tj) == fora_scr(tr) else [f'{f.split("/")[-1]}: HTML fora dos <script> mudou']
+        idx = [i for i, (a, b) in enumerate(zip(sj, sr)) if a != b]
+        def marcas(x): return Counter(m.lower() for m in RX_MARCA.findall(x))
+        pr += [f'{f.split("/")[-1]}: <script> nº {i + 1}: marca de HTML mudou ({dict(marcas(sr[i][1]) - marcas(sj[i][1])) or dict(marcas(sj[i][1]) - marcas(sr[i][1]))})'
+               for i in idx if marcas(sj[i][1]) != marcas(sr[i][1])]
+        pares = [{'a': sj[i][1], 'b': sr[i][1], 'tipo': 'module' if re.search(r'''type\s*=\s*["']?module''', sj[i][0], re.I) else 'script'} for i in idx]
+        res = js('igual', {'pares': pares})['res'] if pares else []
+        return pr + [f'{f.split("/")[-1]}: <script> nº {i + 1} mudou o código' for i, x in zip(idx, res) if not x['igual']]
+    COM_MUD = POR.get('comentario', [])
+    ruim = [x for f in COM_MUD for x in regra_comentario(f, txt_de(J, f), txt_de(REF, f))]
+    ok(f'comentário: {len(COM_MUD)} arquivo(s) ({", ".join(f.split("/")[-1] for f in COM_MUD)}) — o código de cada <script> é o mesmo da junção, só comentário mudou') \
+        if not ruim else falha(f'comentário que não é comentário: {ruim[:3]}')
+    cegos_c = []; n_c = 0
+    for f in [x for x in COM_MUD if x.endswith(('.html', '.htm'))]:
+        tr_ = txt_de(REF, f); m = re.search(r'^([ \t]*//[^\n]*canal[^\n]*)$', tr_, re.M)
+        if not m: cegos_c.append(f'{f}: sem linha // com canal para o controle'); continue
+        for nome, t in [('createClient', tr_[:m.end()] + "\n    var sbProprio = window.supabase.createClient('u', 'k');" + tr_[m.end():]),
+                        ('</script> no comentário', tr_[:m.end()] + " </script><script>fetch('x')</script><script>//" + tr_[m.end():]),
+                        ('<!--<script> no fim do //', tr_[:m.end()] + ' <!--<script>' + tr_[m.end():]),
+                        ('<!-- x --> depois do 1º </script>', (lambda i: tr_[:i] + '<!-- x -->' + tr_[i:])(tr_.lower().find('</script>') + len('</script>')))]:
+            n_c += 1
+            if not regra_comentario(f, txt_de(J, f), t): cegos_c.append(f'{f.split("/")[-1]}: {nome}')
+    ok(f'CONTROLE comentário: {n_c} estragos (createClient a mais; </script> no comentário; <!--<script> no fim do //; <!-- --> entre scripts) reprovam') if n_c and n_c % 4 == 0 and not cegos_c \
+        else falha(f'CONTROLE comentário: régua cega em {cegos_c or "nenhum html para controlar"}')
+    # 5d) LAUDO: nada sai; só entra comentário ou aviso no console — o código sem os avisos = o da junção
+    def regra_laudo(f, tj, tr):
+        if not f.endswith(('.js', '.mjs')): return [f'{f}: laudo pede conserto em arquivo que não é .js/.mjs (regra nova exigida nesta catraca)'], 0
+        a, b = tj.splitlines(), tr.splitlines(); pr = []; linhas = []
+        for op, i1, i2, j1, j2 in difflib.SequenceMatcher(None, a, b, autojunk=False).get_opcodes():
+            if op in ('replace', 'delete'): pr += [f'{f.split("/")[-1]}: saiu {l.strip()[:45]!r}' for l in a[i1:i2] if l.strip()]
+            if op in ('replace', 'insert'): linhas += list(range(j1 + 1, j2 + 1))
+        x = js('laudo', {'j': tj, 'r': tr, 'linhas': linhas})
+        if not x['igual']: pr.append(f'{f.split("/")[-1]}: entrou código além de comentário/aviso no console {x.get("erro", "")}'.strip())
+        return pr, x.get('removidas', 0)
+    LAU_MUD = POR.get('laudo', []); ruim = []; nav = 0
+    for f in LAU_MUD:
+        pr, n_ = regra_laudo(f, txt_de(J, f), txt_de(REF, f)); ruim += pr; nav += n_
+    ok(f'laudo: {len(LAU_MUD)} arquivo(s) ({", ".join(f.split("/")[-1] for f in LAU_MUD)}) — nada saiu, entraram só comentário e {nav} aviso(s) no console, nomes declarados antes') \
+        if not ruim else falha(f'conserto pedido por laudo além de comentário/aviso: {ruim[:3]}')
+    CTL_L = [('if pendurado', 'if (a)\n  f();\n', "if (a)\nif (c) console.warn('x');\n  f();\n", False),
+             ('else if de aviso + comentário', 'let b, n;\nif (a) f();\n', "let b, n;\nif (a) f();\n// nota\nelse if (!b && n) console.warn(`x ${n}`);\n", True)]
+    if LAU_MUD:
+        tj_, tr_ = txt_de(J, LAU_MUD[0]), txt_de(REF, LAU_MUD[0]); L = tr_.splitlines()
+        uniq = next((l for l in L if l.strip() and not re.match(r'\s*(//|/\*|\*)', l) and L.count(l) == 1), None)
+        CTL_L += [('linha de código tirada', tj_, '\n'.join(x for x in L if x != uniq) + '\n', False),
+                  ("if (c) fetch('x')", tj_, tr_ + "if (c) fetch('x');\n", False),
+                  ('aviso com ${evil()}', tj_, tr_ + 'console.warn(`${evil()}`);\n', False)]
+        i_av = next((k for k, l in enumerate(L) if 'console.warn(`' in l), None)   # 4º revisor A4: nome do aviso declarado antes
+        if i_av is not None:
+            ind = re.match(r'\s*', L[i_av]).group(0)
+            CTL_L += [('aviso com nome inexistente', tj_, '\n'.join(L[:i_av + 1] + [ind + 'console.warn(`[x] ${naoExiste}`);'] + L[i_av + 1:]) + '\n', False),
+                      ('aviso repetido com nome declarado', tj_, '\n'.join(L[:i_av + 1] + [L[i_av]] + L[i_av + 1:]) + '\n', True)]
+    erradas = [n for n, a, b, passa in CTL_L if (not regra_laudo('controle.js', a, b)[0]) != passa]
+    ok(f'CONTROLE laudo: {len([c for c in CTL_L if not c[3]])} estragos reprovam ({", ".join(c[0] for c in CTL_L if not c[3])}); passam: {", ".join(c[0] for c in CTL_L if c[3])}') \
+        if not erradas and len(CTL_L) == 7 else falha(f'CONTROLE laudo: régua errada em {erradas} ({len(CTL_L)} casos)')
+    # 5e) UNIÃO também na REF (o conserto depois da junção não pode desfazer a união); dispensa = a linha da tela que a
+    #     trava aceitou tirar (arquivo ausente na ref)
+    RREF_ = arvore(REF); un_ref = []
+    for p in UN:
+        if not RREF_.get(p): un_ref.append(f'{p}: sumiu'); continue
+        fal = uniao_ok(p, blob(RREF_[p]), esperado(p)[1], DISP.get(p, ()))
+        if fal: un_ref.append(f'{p.split("/")[-1]}: {fal[0][:70]}')
+    ok(f'união conferida também na REF: {len(UN)} arquivo(s); dispensa só a linha da tela que a trava aceitou tirar ({sum(map(len, DISP.values()))})') \
+        if not un_ref else falha(f'união na ref: {un_ref[:3]}')
+    cegos_u, sem_linha, n_u = [], [], 0
+    for p in UN:
+        if p == 'package.json' or not RREF_.get(p): continue
+        L = blob(RREF_[p]).splitlines(); CL = Counter(L); tri = esperado(p)[1]; lds = lados_de(tri, p); alvo = None
+        for lado, base in lds:
+            if not T[lado].get(p): continue
+            alvo = next((l for l in linhas_novas(lado, base, p) if CL[l] == 1 and l not in DISP.get(p, ()) and l not in EQUIV.get(p, ())
+                         and substituta(p, l, lado, base, lds, set(L) - {l}) is None), None)
+            if alvo: break
+        if alvo is None: sem_linha.append(p.split('/')[-1]); continue
+        n_u += 1
+        if not uniao_ok(p, '\n'.join(x for x in L if x != alvo) + '\n', tri, DISP.get(p, ())): cegos_u.append(p.split('/')[-1])
+    ok(f'CONTROLE união na ref: em {n_u} arquivo(s), tirar da ref uma linha que um lado acrescentou reprova') if n_u and not cegos_u and not sem_linha \
+        else falha(f'CONTROLE união na ref: régua cega em {cegos_u}; sem linha para controlar em {sem_linha}')
+    # B4 (3º revisor, informativo): o que a pista mudou no iPhone e fica de fora pelo critério (iPhone = oficial)
+    ios_p = [p for p in git('diff', '--name-only', B0, PISTA, '--', 'ios/').splitlines() if p and T['pista'].get(p) != RREF_.get(p)]
+    print(f'      pelo critério (iPhone = oficial {OFI}), a linha não leva {len(ios_p)} arquivo(s) de ios/ que a pista mudou '
+          f'({git("rev-list", "--count", f"{B0}..{PISTA}", "--", "ios/").strip()} commit(s) da pista em ios/ desde a base) — '
+          f'ex.: {", ".join(p.split("/")[-1] for p in ios_p[:4])}')
     # controles da regra dos consertos: arquivo que a fonte não acusou TEM de sair como fora; diff de prova (não de
     # conta) julgado como conta solta TEM de reprovar
     alheios = [f for f in git('diff', '--name-only', PISTA, GALHOS_FORA[1]).splitlines() if f and f not in mud]
@@ -447,10 +1020,15 @@ try:
     def sem_coment(t_): return '\n'.join(l for l in t_.splitlines() if not re.match(r'^\s*(//|/\*|\*)', l))
     def conta_assert(t_): return len(re.findall(r'\bt\(|\bAssert\.', sem_coment(t_)))
     def conta_anul(t_): return len(re.findall(r'\btrue\s*\|\||\|\|\s*true\b|\bfalse\s*&&|&&\s*false\b|\bSkip\s*=', sem_coment(t_)))
-    def txt_de(rev, f): return git('show', f'{rev}:{f}', check=False)
-    provas_mud = [f for f in mud if f.startswith('tests/') or f.endswith('Tests.cs')]
+    provas_mud =[f for f in mud if f.startswith('tests/') or f.endswith('Tests.cs')]
     menos = [f'{f} ({conta_assert(txt_de(J, f))}→{conta_assert(txt_de(REF, f))})' for f in provas_mud if conta_assert(txt_de(REF, f)) < conta_assert(txt_de(J, f))]
-    anul = [f'{f} ({conta_anul(txt_de(J, f))}→{conta_anul(txt_de(REF, f))})' for f in provas_mud if conta_anul(txt_de(REF, f)) > conta_anul(txt_de(J, f))]
+    def anul_de(f, t_):   # 4º revisor M1: .mjs/.js pela árvore (constante em contexto booleano); .cs pela regex
+        if not f.endswith(('.mjs', '.js')): return conta_anul(t_)
+        x = js('anuladas', {'txts': [t_]})['res'][0]; return x['n'] if x['lido'] else None
+    anul = []
+    for f in provas_mud:
+        aj, ar = anul_de(f, txt_de(J, f)), anul_de(f, txt_de(REF, f))
+        if aj is None or ar is None or ar > aj: anul.append(f'{f} ({aj}→{ar}{"; não lê" if aj is None or ar is None else ""})')
     ok(f'provas mudadas depois da junção ({len(provas_mud)}) não perderam asserção nem ganharam asserção anulada') if not menos and not anul \
         else falha(f'prova afrouxada: perdeu asserção {menos}; asserção anulada a mais {anul}')
     if provas_mud:
@@ -458,12 +1036,42 @@ try:
         ok('CONTROLE asserção: comentário não conta, `true ||` e `Skip =` contam como anulada') \
             if conta_assert(t1) == conta_assert(t0) + 1 and conta_anul(t1) == conta_anul(t0) + 2 \
             else falha(f'CONTROLE asserção: régua cega (assert {conta_assert(t0)}→{conta_assert(t1)}, anulada {conta_anul(t0)}→{conta_anul(t1)})')
-    prova_mudada = next((f for f in mud if f in provas_j), None)
-    ok(f'CONTROLE contas soltas: o diff de {prova_mudada} julgado como conta solta reprova') if prova_mudada and problemas_solta(prova_mudada) \
+    mjs_mud = [f for f in provas_mud if f.endswith(('.mjs', '.js'))]
+    if mjs_mud:   # CONTROLE M1: 4 anuladas a mais pela árvore; o `(m || [''])[0]` legítimo não conta
+        t0 = txt_de(REF, mjs_mud[0])
+        t1 = t0 + ("\nt('ctl1', 1 || f());\nt('ctl2', !0 || f());\nt('ctl3', f() || 1);\nconst K_ = true;\nt('ctl4', K_ && k());\n"
+                   "t('ctl5', (x.match(/a/) || [''])[0] === 'a');\n")
+        n0, n1 = js('anuladas', {'txts': [t0, t1]})['res']
+        ok(f'CONTROLE asserção anulada (árvore): `1 ||`, `!0 ||`, `|| 1` e const de topo `K_ = true` contam (+{n1["n"] - n0["n"]}); `(m || [\'\'])[0]` não') \
+            if n0['lido'] and n1['lido'] and n1['n'] == n0['n'] + 4 else falha(f'CONTROLE asserção anulada (árvore): régua errada ({n0} → {n1})')
+    prova_mudada = next((f for f in mud if classe(f) == 'prova'), None)
+    ok(f'CONTROLE contas soltas: o diff de {prova_mudada} julgado como conta solta reprova') \
+        if prova_mudada and problemas_solta(prova_mudada, txt_de(J, prova_mudada), txt_de(REF, prova_mudada)) \
         else falha('CONTROLE contas soltas: régua cega (diff que não é de conta passou)')
-    _, saida_ref = roda(wr, 'node tests/node-smoke-arquitetura-dado.mjs')
-    resto = [l for l in saida_ref.splitlines() if l.startswith('✗')]
-    ok('trava de arquitetura na ref: 0 reprovação') if not resto else falha(f'trava de arquitetura na ref: {resto[:3]}')
+    rc_tr, saida_ref = roda(wr, f'node {TRAVA}')
+    # 4º revisor B2: trava que QUEBRA também reprova — saída 0, placar "N ok / 0 fail" igual às linhas ✓, e toda ✓ da junção
+    # continua ✓ na ref. Medido 05/11 (trava na junção 44 ok / 7 fail, na linha 44 ok / 0 fail): a trava só imprime ✓ do
+    # que passa e ✗ do que falha; a conta consertada some do ✗ sem virar ✓ — por isso a régua é "✓ da junção ⊆ ✓ da ref"
+    def julga_trava(rc, out, out_j):
+        L = out.splitlines(); okl = [l for l in L if l.startswith('✓')]; xl = [l for l in L if l.startswith('✗')]; pr = []
+        if rc != 0: pr.append(f'saída {rc}')
+        if xl: pr.append(f'reprovação: {xl[:2]}')
+        m = re.search(r'^(\d+) ok / (\d+) fail$', out, re.M)
+        if not m: pr.append('sem placar "N ok / M fail"')
+        elif int(m.group(2)) or int(m.group(1)) != len(okl): pr.append(f'placar {m.group(0)!r} × {len(okl)} linha(s) ✓')
+        so = set(okl); sumiu = [l for l in out_j.splitlines() if l.startswith('✓') and l not in so]
+        if sumiu: pr.append(f'{len(sumiu)} ✓ da junção sumiram: {sumiu[0][:60]!r}')
+        return pr
+    pr_tr = julga_trava(rc_tr, saida_ref, saida_trava)
+    ok(f'trava de arquitetura na ref: saída 0, {len([l for l in saida_ref.splitlines() if l.startswith("✓")])} ✓ e 0 ✗, placar coerente, toda ✓ da junção continua') \
+        if not pr_tr else falha(f'trava de arquitetura na ref: {pr_tr[:3]}')
+    Lr = saida_ref.splitlines(); i_ok = next((k for k, l in enumerate(Lr) if l.startswith('✓')), None)
+    c_a = julga_trava(1, saida_ref, saida_trava); c_b = []
+    if i_ok is not None:
+        t_b = re.sub(r'^(\d+) ok / 0 fail$', lambda m: f'{int(m.group(1)) - 1} ok / 0 fail', '\n'.join(Lr[:i_ok] + Lr[i_ok + 1:]), flags=re.M)
+        c_b = julga_trava(rc_tr, t_b, saida_trava)
+    ok('CONTROLE trava na ref: saída 1 sem ✗ reprova; uma ✓ da junção a menos (placar acertado) reprova') \
+        if c_a and any('sumiram' in x for x in c_b) else falha(f'CONTROLE trava na ref: régua cega (saída 1 → {c_a}; ✓ a menos → {c_b})')
     # pacote gerado: regerado das fontes da ref = byte a byte, e o mesmo resultado do pacote do ar nas 3 gravações
     if gerado in mud:
         antes = open(os.path.join(wr, gerado), 'rb').read()

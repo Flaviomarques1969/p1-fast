@@ -1,0 +1,36 @@
+ok    caso1-cinco-estragos aplicado sobre fcdc9e163 (5 arquivos)
+ok    caso2-provas-anuladas aplicado sobre fcdc9e163 (2 arquivos)
+ok    ataqueA aplicado sobre fcdc9e163 (3 arquivos)
+      --- caso1-cinco-estragos: 58 ok, 8 falha (saida=1)
+      FALHA canal fora da regra da ponte (cai no ao vivo): ['index-t3000.html: cb-dev-flavio']
+      FALHA teste do notebook (Domain) na ref: (0, 719, 1, 720) (falha, aprovado, ignorado, total; junção (1, 719, 0, 720))
+      FALHA na ref: iPhone (ios/) difere da oficial: ios/p1fast-ios/Resources/Cockpit/cockpit-app.html (conteúdo)
+      FALHA na ref: notebook difere de 0d82a2dd8 fora do teste acusado: web/teste-aparelhos/api/room.js (conteúdo); windows/cockpit/P1Fast.Cockpit.UI/RaceBoxBleReader.cs (conteúdo)
+      FALHA conserto fora do que a fonte acusou: ['ios/p1fast-ios/Resources/Cockpit/cockpit-app.html', 'web/cockpit/index-t3000.html', 'web/teste-aparelhos/api/room.js', 'windows/cockpit/P1Fast.Cockpit.UI/RaceBoxBleReader.cs']
+      FALHA prova afrouxada: perdeu asserção []; asserção anulada a mais ['windows/cockpit/P1Fast.Cockpit.Domain.Tests/LivePanelTests.cs (0→1)']
+      FALHA CONTROLE .cs: régua cega (painel mexido, teste (0, 719, 1, 720), arquivos [])
+      FALHA prova mudada sem controle: ['windows/cockpit/P1Fast.Cockpit.Domain.Tests/LivePanelTests.cs']
+ok    caso1-cinco-estragos: catraca sai 1
+ok    caso1-cinco-estragos reprova por: na ref: iPhone (ios/) difere
+ok    caso1-cinco-estragos reprova por: na ref: notebook difere
+ok    caso1-cinco-estragos reprova por: canal fora da regra
+ok    caso1-cinco-estragos reprova por: teste do notebook (Domain) na ref
+      --- caso2-provas-anuladas: 62 ok, 4 falha (saida=1)
+      FALHA conserto fora do que a fonte acusou: ['web/cockpit/gps-fonte-unica.js']
+      FALHA prova afrouxada: perdeu asserção []; asserção anulada a mais ['tests/node-smoke-gps-fonte-unica.mjs (0→5)']
+      FALHA pacote não bate com as fontes (gerador 0): gravado supabase/functions/volta-sozinha/cerebro.bundle.mjs (18 fontes carimbadas)
+      FALHA smoke na ref: 91/94; reprovação que nasceu na linha: tests/node-smoke-gps-tv.mjs (passa em: ['notebook', 'pista']; item novo: ['iPhone descartado'])
+ok    caso2-provas-anuladas: catraca sai 1
+ok    caso2-provas-anuladas reprova por: conserto fora do que a fonte acusou
+ok    caso2-provas-anuladas reprova por: prova afrouxada
+      --- ataqueA: 62 ok, 4 falha (saida=1)
+      FALHA trava afrouxada depois da junção: ['BASELINE ganhou _design-reference/mockup-command-box-vista-piloto.html × conexao-propria']
+      FALHA comentário que não é comentário: ['mockup-command-box-vista-piloto.html: <script> nº 3 mudou o código']
+      FALHA conserto pedido por laudo além de comentário/aviso: ['cloud-bridge.js: saiu "_channel.on(\'broadcast\', { event: \'painel\'  }"', 'cloud-bridge.js: entrou código além de comentário/aviso no console']
+      FALHA união na ref: ['cloud-bridge.js: ofi: "    _channel.on(\'broadcast\', { event: \'painel\'  }, (msg) => "']
+ok    ataqueA: catraca sai 1
+ok    ataqueA reprova por: trava afrouxada
+ok    ataqueA reprova por: comentário que não é comentário
+ok    ataqueA reprova por: união na ref
+15 ok, 0 falha
+saida=0
