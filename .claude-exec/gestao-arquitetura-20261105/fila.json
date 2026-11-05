@@ -4,8 +4,8 @@
   {
    "id": "1a",
    "titulo": "notebook: volta ideal + gravador numa versão",
-   "estado": "ABERTO",
-   "fase": "F3",
+   "estado": "PRONTO-ESPERANDO-FRASE",
+   "fase": "F5",
    "historico": [
     {
      "quando": "05/11 15:39",
@@ -22,15 +22,48 @@
     {
      "quando": "05/11 15:44",
      "texto": "F3: branch claude/notebook-versao-unica-20261105 (worktree p1fast-worktrees/notebook-versao-unica) = 0335415f4 + 010053fad/0a16fef36/0d82a2dd8 (cherry-pick de c399a9fc3/47558b64a/5d0c5886d; conflito só no arquivo da prova da religação, resolvido com a versão de c399a9fc3). Provas: gravador 39/0 (sabotagem 507 → 38/1), religação 8/0 (notebook de hoje 3/3 falha), Chrome 18/0 APROVADO (página de hoje grava 0), Domain 720/720."
+    },
+    {
+     "quando": "05/11 15:59",
+     "texto": "F4: Revisor APROVADO COM RESSALVAS, nenhum alto (revisor-item-1a-20261105.md). Ressalvas de régua aplicadas na catraca v3: provas-item-1a.sh 14 ok/0 falha; controle (volta ideal sozinha 0335415f4) reprova pelo motivo certo — gravador 29 ok/10 falha, religação 6 ok/2 falha (corrige o '3/3' anotado na F3); controle 0335415f4 inteiro 7 falhas, cockpit-numeros-melhor-volta 6 falhas. Ressalvas de operação vão para o PACOTE."
+    },
+    {
+     "quando": "05/11 16:03",
+     "texto": "F5: PACOTE .claude-exec/PACOTE-notebook-versao-unica.md (ENTRA 16 arquivos de git diff f73e1d3bc 0d82a2dd8, NÃO ENTRA, passos só depois da frase, validação no notebook com /api/vivo ver 4 + /api/gravar .webm + TESTE AO VIVO em casa, desfazer = botão do delta contínuo). Ponte preparada em .claude-exec/ponte-notebook-versao-unica/ (.cmd CRLF 165/165 = molde volta-ideal.cmd com 5 linhas trocadas + 4 de leitura; cartao-index.html). Página-ponte real intocada (sha1 892a450230c8). Aviso de coordenação gravado na pendência p1fast-volta-ideal-retomar-20261105 (backup .bak-antes-aviso-versao-unica-20261105)."
+    },
+    {
+     "quando": "05/11 16:03",
+     "texto": "PRONTO-ESPERANDO-FRASE: Frase entregue: MIGRAR PARA PRODUÇÃO: P1 Fast notebook volta ideal e gravação do vídeo (PACOTE-notebook-versao-unica.md). Nada no ar."
     }
-   ]
+   ],
+   "auditoria": {
+    "catraca": "provas-item-1a.sh",
+    "revisor": "APROVADO COM RESSALVAS (revisor-item-1a-20261105.md)"
+   }
   },
   {
    "id": "1b",
    "titulo": "juntar versão da pista com a do iPhone",
-   "estado": "AGUARDANDO",
-   "fase": null,
-   "historico": []
+   "estado": "ABERTO",
+   "fase": "F3",
+   "historico": [
+    {
+     "quando": "05/11 16:03",
+     "texto": "aberto"
+    },
+    {
+     "quando": "05/11 16:07",
+     "texto": "F1: Só leitura (merge-tree): oficial 72218c08c × pista (tronco até 1b9857db6 + notebook 0d82a2dd8 PRONTO, onde-perdeu 20634e1c6 MIGRADO; tv e freadas só auto-saves em curso). 10 conflitos (iPhone HomeView/pbxproj, cloud-bridge.js, smoke da arquitetura, package.json, MainWindow.Live/RaceBoxBleReader, 3 papéis). Critério de aceite rascunhado no PLANO (seção ITEM 1b — F1)."
+    },
+    {
+     "quando": "05/11 16:10",
+     "texto": "F2: Plano no PLANO.md (ITEM 1b — F2): branch claude/linha-unica-20261105 de 72218c08c + merge 0d82a2dd8 + 20634e1c6; régua por aparelho nascida do git ls-tree da referência; controles oficial pura e pista pura reprovam; F5 = juntar na oficial só localmente, nada no ar."
+    },
+    {
+     "quando": "05/11 16:15",
+     "texto": "F3: Em curso: 1ª junção d965d3e6d (oficial + notebook 0d82a2dd8), 0 conflitos; iPhone = oficial (diff vazio); falta juntar onde-perdeu-nuvem 20634e1c6 e as provas."
+    }
+   ]
   },
   {
    "id": "2",

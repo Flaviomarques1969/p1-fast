@@ -29,8 +29,12 @@ for x in 69ffaa672 97550d245 eb4621845 c0d1d1801 4b866482f; do git merge-base --
 git worktree add -q --detach "$T/novo" $REF && git worktree add -q --detach "$T/hoje" $BASE || { falha "não criei as cópias de trabalho"; }
 trap 'git -C "$REPO" worktree remove --force "$T/novo" 2>/dev/null; git -C "$REPO" worktree remove --force "$T/hoje" 2>/dev/null; rm -rf "$T"' EXIT
 cp "$T/novo/tests/node-smoke-gravador-video.mjs" "$T/novo/tests/node-smoke-religacao-video-notebook.mjs" "$T/hoje/tests/"
+# o módulo do gravador vai junto: sem ele o controle cai por ERR_MODULE_NOT_FOUND (motivo errado); com ele, quem reprova é a página
+cp "$T/novo/web/teste-aparelhos/gravador-video.js" "$T/hoje/web/teste-aparelhos/"
+AMB="not a git repository\|Command failed\|Cannot find module\|ERR_MODULE_NOT_FOUND"
 roda(){ (cd "$1" && node tests/node-smoke-gravador-video.mjs > "$1.grav.txt" 2>&1; echo $?; node tests/node-smoke-religacao-video-notebook.mjs > "$1.rel.txt" 2>&1; echo $?); }
 set -- $(roda "$T/novo"); [ "$1" = 0 ] && ok "gravador verde na versão nova ($(tail -1 "$T/novo.grav.txt"))" || falha "gravador reprova na versão nova"; [ "$2" = 0 ] && ok "religação verde na versão nova ($(tail -1 "$T/novo.rel.txt"))" || falha "religação reprova na versão nova"
-set -- $(roda "$T/hoje"); [ "$1" != 0 ] && ok "CONTROLE: gravador reprova no notebook de hoje" || falha "CONTROLE: gravador passou no notebook de hoje (régua cega)"
-grep -q "not a git repository\|Command failed" "$T/hoje.rel.txt" && falha "CONTROLE da religação reprovou por erro de ambiente, não pela página" || { [ "$2" != 0 ] && ok "CONTROLE: religação reprova no notebook de hoje ($(tail -1 "$T/hoje.rel.txt"))" || falha "CONTROLE: religação passou no notebook de hoje (régua cega)"; }
+set -- $(roda "$T/hoje")
+grep -q "$AMB" "$T/hoje.grav.txt" && falha "CONTROLE do gravador reprovou por erro de ambiente, não pela página" || { [ "$1" != 0 ] && ok "CONTROLE: gravador reprova na volta ideal sozinha ($(tail -1 "$T/hoje.grav.txt"))" || falha "CONTROLE: gravador passou na volta ideal sozinha (régua cega)"; }
+grep -q "$AMB" "$T/hoje.rel.txt" && falha "CONTROLE da religação reprovou por erro de ambiente, não pela página" || { [ "$2" != 0 ] && ok "CONTROLE: religação reprova na volta ideal sozinha ($(tail -1 "$T/hoje.rel.txt"))" || falha "CONTROLE: religação passou na volta ideal sozinha (régua cega)"; }
 echo "$OK ok, $FA falha"; [ $FA = 0 ]

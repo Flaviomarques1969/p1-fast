@@ -126,12 +126,104 @@ terminar, e aí passar para a próxima".
   que a branch claude/notebook-versao-unica-20261105 = 0335415f4 + vídeo, e combinar UM botão só na página-ponte
   (o pacote 1a inclui a volta ideal; se ela publicar antes, o 1a só acrescenta o vídeo). Página-ponte intocada até aqui.
 
+## ITEM 1a — F4 feita (05/11 ~16h00)
+- Revisor independente (Agent general-purpose, só leitura): APROVADO COM RESSALVAS, nenhum achado alto. Relatório
+  inteiro: `revisor-item-1a-20261105.md` (nesta pasta).
+- Ressalvas de RÉGUA aplicadas na catraca (v3; cópia da v2 em $TMPDIR/provas-item-1a.sh.v2-antes-ressalvas):
+  gravador-video.js copiado no controle; guarda de "Cannot find module"/ERR_MODULE_NOT_FOUND nas duas provas do controle;
+  rótulo "notebook de hoje" trocado por "volta ideal sozinha" (o notebook roda f73e1d3bc, não 0335415f4).
+  Resultado: `./provas-item-1a.sh` → 14 ok, 0 falha; controle agora reprova pelo motivo certo: gravador 29 ok/10 falha,
+  religação 6 ok/2 falha. `./provas-item-1a.sh 0335415f4` → 7 falhas (saída 1); cockpit-numeros-melhor-volta → 6 falhas.
+- CORREÇÃO do número da F3: a religação no controle dá "6 ok, 2 falha" (não "3/3 falha" como anotado na F3).
+- Ressalvas de OPERAÇÃO (médias) vão para o PACOTE: c399a9fc3 declarado no ENTRA (muda a transmissão; nunca rodou com a
+  Daily real); reiniciar o notebook antes da pista; validar /api/vivo com "ver":4 e /api/gravar listando um .webm; TESTE
+  AO VIVO em casa com a câmera antes do dia de pista; instalar com a injeção desligada; conferir qual cópia
+  (P1fast × p1fast-video) o início automático usa; olhar o processador no ensaio.
+
+## ITEM 1a — F5 e fecho (05/11 16h0x)
+- PACOTE `.claude-exec/PACOTE-notebook-versao-unica.md` (frase: "P1 Fast notebook volta ideal e gravação do vídeo");
+  ponte preparada em `.claude-exec/ponte-notebook-versao-unica/` (.cmd CRLF 165/165 + cartao-index.html); página-ponte real
+  intocada (sha1 892a450230c8). Gerenciador: 1a = PRONTO-ESPERANDO-FRASE.
+- Coordenação: a janela «P1FAST - volta ideal no painel» (sessão volta-ideal-26) concordou: carimbou o
+  PACOTE-volta-ideal-notebook como SUBSTITUÍDO, concluiu a pendência p1fast-volta-ideal-retomar-20261105 ("absorvida pelo
+  pacote 1a") e liberou a reserva. A frase da volta ideal sozinha NÃO vale mais; só a do 1a.
+
+## ITEM 1b — F1 (05/11 16h07, só leitura; git merge-tree, nada escrito no git)
+- Pontas (git merge-base / rev-list): oficial claude/fase2-ia-temperatura 72218c08c (61 commits só dela desde a base
+  47eff2567 de 05/07). Linha da pista = tronco comum até 1b9857db6 (27/10) e 3 galhos: notebook-versao-unica 0d82a2dd8
+  (13 próprios, PRONTO 1a); onde-perdeu-nuvem 20634e1c6 (41 próprios, MIGRADO 01/11; contém volta-sozinha e a TV até
+  30/10); tv-box-aovivo-e2 f0e58f58e e freadas-por-volta b5664524b = SÓ auto-saves depois de 30/10/31/10 (obra em curso
+  de outras janelas: Apple TV com 8 arquivos sem commit; freadas).
+- Simulação oficial + cada ponta: 10 conflitos (tv: 11, + api/video/room.js). notebook × onde-perdeu: 1 (package.json).
+  Conflitos: HomeView.swift e project.pbxproj (iPhone: oficial 254+/88- de 11/07 e 09/10; pista só +45/+4 de um
+  auto-save 31/10 — página da volta, PaginaVoltaView.swift), web/cockpit/cloud-bridge.js (ponte única: oficial +13/-1 de
+  11/07 × pista +31/-4 de 27/10 GPS/TV), tests/node-smoke-arquitetura-dado.mjs, package.json, MainWindow.Live.cs e
+  RaceBoxBleReader.cs (notebook: oficial 05/07 limites da Garagem × pista 27/10 GPS/RaceBox; LimitesCarro.cs JÁ está na
+  pista), api/video/room.js, e 3 papéis (.claude-exec/PLANO-MIGRACAO-PRODUCAO.md, registro-correcoes.md, mockup).
+- CRITÉRIO DE ACEITE (rascunho): uma branch nova a partir da oficial que junta oficial + notebook-versao-unica +
+  onde-perdeu-nuvem, e em que cada aparelho, compilado dela, sai IGUAL ao que roda hoje ou ao pacote pronto: iPhone = ios/
+  da oficial (app 8e82a251c instalado; cockpit-app.html congelado intacto); notebook = windows/cockpit + web/teste-aparelhos
+  de 0d82a2dd8; nuvem = supabase/ de 20634e1c6 (MIGRADO). Diferença que sobrar = listada e explicada, nunca silenciosa.
+- Decisão técnica (minha, regra "versão FINAL na hora"): só entra o que está MIGRADO ou PRONTO; os auto-saves em curso da
+  TV/Apple TV e das freadas ficam com as janelas donas, que juntam quando fecharem. Publicação continua só por PACOTE
+  (o tronco já carrega a coluna do mapa da TV SEGURADA em 28/10 — anotar no NÃO ENTRA de todo pacote da TV).
+- PRÓXIMO (F2/F3): worktree nova ~/Projetos/p1fast-worktrees/linha-unica, branch claude/linha-unica-20261105 a partir de
+  72218c08c; merge de notebook-versao-unica e depois onde-perdeu-nuvem; resolver por aparelho (ios/ = oficial; windows/ e
+  web/teste-aparelhos = pista; cloud-bridge.js, smoke da arquitetura e package.json = união conferida linha a linha);
+  catraca provas-item-1b.sh com régua da fonte (árvore de cada aparelho × commit de referência, git diff vazio) + controle
+  que reprova + npm run smoke + dotnet test Domain + compilação do iPhone.
+
+## RETOMADA 1105-1607 (05/11 ~16h15, janela nova após /clear) — passe × fonte
+- Passe dizia: 1a PRONTO-ESPERANDO-FRASE; 1b ABERTO em F1; pontas oficial 72218c08c, notebook 0d82a2dd8, onde-perdeu
+  20634e1c6. Conferido agora (git rev-parse): as três IGUAIS. Mudou só o que fica de fora: tv-box-aovivo-e2 foi de
+  f0e58f58e para f01e20c14 (auto-save 16:08) e trabalho/volta-ideal-notebook ganhou c73b1da5e (auto-save 16:06) — o diff
+  0335415f4..c73b1da5e só tem papéis (.claude-exec/PACOTE-volta-ideal-notebook.md e ponte-volta-ideal/), nenhum código:
+  o 1a não muda. onde-perdeu-app b3de3f934 JÁ está na oficial (merge-base --is-ancestor = SIM).
+- Território: p1fast-gestao-1105 (tty013) com esta pasta + worktree notebook-versao-unica; nenhuma outra reserva P1.
+
+## ITEM 1b — F2 (05/11 ~16h20) — plano
+- Critério de aceite (confirmado do F1): branch claude/linha-unica-20261105, a partir da oficial 72218c08c, com
+  notebook-versao-unica 0d82a2dd8 e onde-perdeu-nuvem 20634e1c6 juntos; cada aparelho compilado dela sai igual à
+  referência: iPhone = ios/ de 72218c08c; notebook = windows/ + web/teste-aparelhos de 0d82a2dd8; nuvem = supabase/ +
+  api/ de 20634e1c6 (MIGRADO). Arquivo compartilhado (cloud-bridge.js, smoke da arquitetura, package.json) = união, com
+  cada lado provado pelo seu teste. Diferença que sobrar = listada e explicada.
+- Passos: (1) ler registro de correções de HomeView.swift/cockpit-app.html antes; (2) worktree
+  ~/Projetos/p1fast-worktrees/linha-unica (reserva no território); (3) merge 0d82a2dd8, resolver; merge 20634e1c6,
+  resolver; (4) catraca provas-item-1b.sh com a régua nascendo da fonte (lista de arquivos de cada aparelho tirada do
+  git ls-tree da referência, não digitada) + controle que reprova (a oficial pura e a pista pura têm de reprovar);
+  npm run smoke; dotnet test do Domain; compilar o app do iPhone; (5) F4 revisor independente; (6) F5: a linha única
+  vira a oficial por fast-forward/merge LOCAL de claude/fase2-ia-temperatura (nada vai ao GitHub nem ao ar; nenhum
+  aparelho muda); sem PACOTE de produção — publicação continua pelos pacotes de cada aparelho.
+- NÃO ENTRA: auto-saves em curso da TV/Apple TV (f01e20c14) e das freadas (b5664524b) — donas juntam ao fechar;
+  rastro-sem-bico 69ffaa672; quadro UBX bruto 97550d245; FT450.
+
+## ITEM 1b — F3 em curso (05/11 16h15, hora do date)
+- Worktree ~/Projetos/p1fast-worktrees/linha-unica (reservada em p1fast-gestao-1105), branch claude/linha-unica-20261105.
+- 1ª junção FEITA: d965d3e6d = oficial 72218c08c + notebook 0d82a2dd8, 0 conflitos restantes. Resolução (detalhe na
+  mensagem do commit): ios/ = oficial (git diff 72218c08c -- ios/ vazio); windows/ + web/teste-aparelhos = 0d82a2dd8
+  exceto LivePanel.cs (demo, Invariant da oficial); cloud-bridge = pista + onPainel; package.json = união exata (60
+  chaves, 89 provas no smoke); CASAS da trava = união; Vista Piloto = união; registro = união (66, sem duplicar).
+- FICA FORA (achados, levar ao Flávio no fim do 1b): (a) página da volta DENTRO do app do iPhone (63447f667, 27/10,
+  item 6 da obra do GPS; nunca instalada nem empacotada; o app tem hoje o «onde perdeu» nativo de 01/11);
+  (b) gravação do vídeo NA NUVEM (conserto 30/06, só na oficial, nunca subiu — painel do ar = sha1 020d50100674 = base
+  05/07; trocada em 28/10 pela gravação local do 1a).
+- RISCO A CONFERIR NA PROVA: as provas da pista node-smoke-pagina-volta e node-smoke-gps-fonte-unica conferem «cópia
+  iOS idêntica» — com ios/ = oficial elas devem reprovar nesse ponto; triagem régua × sistema antes de mexer.
+- PRÓXIMO: git merge claude/onde-perdeu-nuvem-20261031 (20634e1c6) na linha-unica (esperado: 1 conflito, package.json);
+  depois catraca provas-item-1b.sh + npm run smoke + dotnet test Domain + xcodebuild do iPhone (copiar
+  Config/.env.xcconfig da pasta oficial antes) → F4 revisor.
+
+## RETOMADA 1105-1616 (05/11 16h17, janela nova após /clear) — passe × fonte
+- Passe dizia: 1b em F3, linha-unica d965d3e6d, oficial 72218c08c, notebook 0d82a2dd8, onde-perdeu 20634e1c6.
+  Conferido agora (git rev-parse): as quatro IGUAIS. Worktree limpa (git status vazio). Território da worktree:
+  dono p1fast-gestao-1105, janela viva «P1FAST - gestão das pendências» (esta). Segue do passo 1 (2ª junção).
+
 <!-- PLACAR-GERENCIADOR -->
-Placar gerado por gerenciador.py em 05/11 15:58 (fonte: fila.json).
+Placar gerado por gerenciador.py em 05/11 16:17 (fonte: fila.json).
 | # | item | estado · fase | auditoria (F4) | última prova |
 |---|---|---|---|---|
-| 1a | notebook: volta ideal + gravador numa versão | ABERTO · F3 | — | F3: branch claude/notebook-versao-unica-20261105 (worktree p1fast-worktrees/notebook-versao-unica) = 0335415f4 + 010053fad/0a16fef36/0d82a2dd8 (cherry-pick de c399a9fc3/47558b64a/5d0c5886d; conflito só no arquivo da prova da religação, resolvido com a versão de c399a9fc3). Provas: gravador 39/0 (sabotagem 507 → 38/1), religação 8/0 (notebook de hoje 3/3 falha), Chrome 18/0 APROVADO (página de hoje grava 0), Domain 720/720. |
-| 1b | juntar versão da pista com a do iPhone | AGUARDANDO · — | — | — |
+| 1a | notebook: volta ideal + gravador numa versão | PRONTO-ESPERANDO-FRASE · F5 | catraca provas-item-1a.sh + revisor: APROVADO COM RESSALVAS (revisor-item-1a-20261105.md) | PRONTO-ESPERANDO-FRASE: Frase entregue: MIGRAR PARA PRODUÇÃO: P1 Fast notebook volta ideal e gravação do vídeo (PACOTE-notebook-versao-unica.md). Nada no ar. |
+| 1b | juntar versão da pista com a do iPhone | ABERTO · F3 | — | F3: Em curso: 1ª junção d965d3e6d (oficial + notebook 0d82a2dd8), 0 conflitos; iPhone = oficial (diff vazio); falta juntar onde-perdeu-nuvem 20634e1c6 e as provas. |
 | 2 | app do celular sem vencer | AGUARDANDO · — | — | — |
 | 3 | relógio do GPS em tudo | AGUARDANDO · — | — | — |
 | 4 | acelerar × rolar + zerar no box | AGUARDANDO · — | — | — |
