@@ -57,11 +57,11 @@
   .circ-wrap{display:grid;grid-template-columns:minmax(0,1fr);gap:10px}
   #circ svg{display:block;width:100%;max-width:470px;height:auto;margin:0 auto}
   .leitura{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
-  .leitura div{background:var(--card2);border:1px solid var(--line);border-radius:10px;padding:9px 12px;min-width:0}
+  .leitura > div{background:var(--card2);border:1px solid var(--line);border-radius:10px;padding:9px 12px;min-width:0}
   .leitura .k{font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--mut2);font-weight:700}
   .leitura .x{font-size:20px;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .leitura .x small{font-size:13px;color:var(--mut);font-weight:500;margin-left:4px}
-  .leitura .larga{grid-column:span 3}
+  .leitura > .larga{grid-column:span 3}
   .leitura .larga .x{font-size:16px;white-space:normal}
   .play{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
   .trilho{flex:1;min-width:160px;accent-color:#8b98ad}
@@ -137,7 +137,7 @@
       </div>
     </section>
     <section class="card circ-wrap">
-      <h2>Círculo de aderência <span class="un">onde o carro está agora · cada ponto = 2 m de pista</span></h2>
+      <h2>Círculo de aderência <span class="un">onde o carro está agora · cada ponto = 4 m de pista</span></h2>
       <div id="circ"></div>
       <div class="leitura" id="leitura"></div>
     </section>
@@ -178,7 +178,7 @@ const st = {sel: MELHOR, cmp: 'manha-1', cam: 'uso', i: 0, zoom: null, play: fal
 const CURVAS = D.curvas;
 const TRC = D.trechos;
 const FASE = {f: 'Freando', c: 'Freando e virando', k: 'Virando', s: 'Virando e acelerando', r: 'Reta (quem manda é o motor)'};
-const RITMO4 = 4560;   // volta 4: daqui em diante já ia para o box
+const RITMO4 = 4350;   // volta 4: daqui em diante já ia para o box
 
 /* ---------- escalas de cor ---------- */
 const hex = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
@@ -301,9 +301,9 @@ function desenhaCirculo() {
   s += `<text x="${CC}" y="16" text-anchor="middle" class="rot">acelera</text><text x="${CC}" y="${CS - 6}" text-anchor="middle" class="rot">freia</text>`;
   s += `<text x="6" y="${CC - 8}" class="rot">curva à</text><text x="6" y="${CC + 18}" class="rot">esquerda</text><text x="${CS - 6}" y="${CC - 8}" text-anchor="end" class="rot">curva à</text><text x="${CS - 6}" y="${CC + 18}" text-anchor="end" class="rot">direita</text>`;
   const [ax, ay] = cxy(-1.12, 0); s += `<text x="${ax}" y="${ay + 4}" text-anchor="middle" class="eixo" style="fill:#f5b544">sobra na freada</text>`;
-  s += `<text x="${CC + RM * 0.72}" y="${CC - RM * 0.72 - 6}" class="eixo">máximo que o carro já mostrou: ${nf(D.latMax, 2)} G</text>`;
+  s += `<text x="${CC + RM * 0.74 + 4}" y="${CC - RM * 0.74 - 4}" class="eixo">${nf(D.latMax, 2)} G</text>`;
   s += `<g id="vivo"></g></svg>`;
-  $('#circ').innerHTML = s + `<div class="nota">Linha cinza cheia = o contorno que o Bruno usou nas 4 voltas (98% dos pontos ficam dentro). Tracejado = os ${nf(D.latMax, 2)} G de lado que o carro já aguentou. A área âmbar é aderência que sobrou no freio e no freio com curva.</div>`;
+  $('#circ').innerHTML = s + `<div class="nota">Linha cinza cheia = o contorno que o Bruno usou nas 4 voltas (em cada direção, 98% dos pontos com 0,3 G ou mais ficam dentro). Tracejado = os ${nf(D.latMax, 2)} G de lado que o carro já aguentou. A área âmbar é a aderência que sobraria no freio e no freio com curva <b>se</b> o pneu aguentar freando o mesmo que aguenta de lado — hipótese, não medição.</div>`;
   desenhaVivo();
 }
 function desenhaVivo() {
@@ -396,7 +396,7 @@ function desenhaCurvas() {
     const l = c.voltas[st.sel]; const eu = c.melhorVolta === st.sel;
     const cab = !l ? '<span>fora (box)</span>' : eu ? '<span class="melhor">melhor das voltas</span>' : `<span class="perde">+${nf(l.perdaS, 2)} s</span>`;
     const ant = l && l.freioM != null ? c.deM - l.freioM : null;
-    const met = !l ? '' : `<div class="met"><span>Freada <b>${ant >= 0 ? mt(ant) + ' m antes' : mt(-ant) + ' m dentro'}</b></span><span>Freio médio <b>${nf(Math.abs(l.freioMedioG), 2)} G</b> (pico ${nf(Math.abs(l.freioPicoG), 2)})</span>
+    const met = !l ? '' : `<div class="met"><span>Começa a frear <b>${ant >= 0 ? mt(ant) + ' m antes' : mt(-ant) + ' m dentro'}</b></span><span>Freio médio <b>${nf(Math.abs(l.freioMedioG), 2)} G</b> (pico ${nf(Math.abs(l.freioPicoG), 2)})</span>
       <span>Sem carga na entrada <b>${nf(l.vazioS, 1)} s</b></span><span>Lateral sustentado <b>${nf(l.latSustG, 2)} G</b></span>
       <span>Mínima <b>${nf(l.vmin, 1)} km/h</b></span><span>Saída <b>${nf(l.saida, 1)} km/h</b></span></div>`;
     const mx = Math.max(0.2, ...Object.values(c.voltas).map(x => x.perdaS));
@@ -425,19 +425,19 @@ function desenhaEvol() {
 function textos() {
   const R = D.resumo, r1 = R['manha-1'], r3 = R[MELHOR], v1 = VID['manha-1'], v3 = VID[MELHOR];
   const queda = v1.tempoCerebroS - v3.tempoCerebroS;
-  $('#veredito').innerHTML = `O Bruno já usa bem a força de lado (<b>${nf(r3.latSustG, 2)} G</b> sustentado nas curvas da melhor volta), mas <b>freia pela metade</b>: a freada média fica em ${nf(Math.abs(r3.freioMedioG), 2)} G, e na entrada das curvas o carro passa ${nf(r3.vazioS, 1)} s por volta perdendo velocidade com pouca carga no pneu. Da volta 1 para a 3 esse tempo sem carga caiu de ${nf(r1.vazioS, 1)} s para ${nf(r3.vazioS, 1)} s — e a volta caiu ${nf(queda, 1)} s junto.`;
+  $('#veredito').innerHTML = `O Bruno já usa bem a força de lado (<b>${nf(r3.latSustG, 2)} G</b> sustentado nas curvas da melhor volta), mas <b>freia leve</b>: a freada média fica em ${nf(Math.abs(r3.freioMedioG), 2)} G, e na entrada das curvas o carro passa ${nf(r3.vazioS, 1)} s por volta perdendo velocidade com pouca carga no pneu. Da volta 1 para a 3 esse tempo sem carga caiu de ${nf(r1.vazioS, 1)} s para ${nf(r3.vazioS, 1)} s — e a volta ficou ${nf(queda, 1)} s mais rápida no mesmo período (as duas coisas andaram juntas; uma não explica a outra sozinha).`;
   $('#nums').innerHTML =
-    `<div class="num"><div class="v">${nf(Math.abs(r3.freioMedioG), 2)}<small>G de freio médio</small></div><div class="r">contra <b>${nf(r3.latSustG, 2)} G</b> de lateral sustentado e pico de freio de <b>${nf(Math.abs(VID['manha-2'].freioPicoCru), 2)} G</b> que ele mesmo já fez (volta 2). O freio é o lado do círculo menos usado.</div></div>` +
+    `<div class="num"><div class="v">${nf(Math.abs(r3.freioMedioG), 2)}<small>G de freio médio</small></div><div class="r">contra <b>${nf(r3.latSustG, 2)} G</b> de lateral sustentado; a freada mais forte que ele já sustentou chega a <b>${nf(D.freioEnv, 2)} G</b> (contorno das 4 voltas). Entre o que o piloto controla — freio e curva — o freio é o lado menos usado (na aceleração quem limita é o motor).</div></div>` +
     `<div class="num"><div class="v">${nf(r3.vazioS, 1)}<small>s por volta sem carga</small></div><div class="r">desacelerando para as 7 curvas com menos de 0,5 G no carro (volta 3). Na volta 1 eram <b>${nf(r1.vazioS, 1)} s</b>.</div></div>` +
-    `<div class="num"><div class="v">${nf(D.ganhoMedidoV3S, 2)}<small>s medido</small></div><div class="r">que a melhor volta ainda ganha juntando a melhor entrada que ele mesmo fez em cada curva. Mais <b>${nf(r3.estGanhoFreioS, 2)} s</b><span class="est">estimativa</span> se a freada média subir para ${nf(D.estAlvoFreioG, 1)} G.</div></div>`;
+    `<div class="num"><div class="v">${nf(D.ganhoMedidoV3S, 2)}<small>s medido</small></div><div class="r">que a melhor volta ainda ganha se, em cada curva, fizer o que a melhor das 4 voltas fez ali. Outra conta, à parte: <b>${nf(r3.estGanhoFreioS, 2)} s</b><span class="est">estimativa</span> se a freada média subir para ${nf(D.estAlvoFreioG, 1)} G — não se soma com o medido.</div></div>`;
   const fx3 = v3.tempoPorFaseS;
   $('#ops').innerHTML =
     `<div class="op"><div class="k f">O que funciona</div><p>Força lateral firme e subindo a cada volta: ${nf(r1.latSustG, 2)} → ${nf(R['manha-2'].latSustG, 2)} → ${nf(r3.latSustG, 2)} G sustentado. Na Curva 2 a volta 3 segurou ${nf(CURVAS[1].voltas[MELHOR].latSustG, 2)} G e passou ${nf(CURVAS[1].voltas[MELHOR].vmin - CURVAS[1].voltas['manha-1'].vmin, 1)} km/h mais rápida que a volta 1 na mínima.</p></div>` +
-    `<div class="op"><div class="k p">Onde sobra aderência</div><p>Freada longa e leve: ${nf(r3.tempoFreioS, 1)} s por volta freando nas 7 curvas, a ${nf(Math.abs(r3.freioMedioG), 2)} G em média. E quase nada de freio junto com curva: só ${nf(fx3.freiocurva, 1)} s por volta — no círculo, a diagonal de baixo fica vazia.</p></div>` +
-    `<div class="op"><div class="k o">Onde está o ganho</div><p>A volta 4 já mostrou o caminho na Junção, na Reta Oposta e no Placar: freou mais tarde e ficou menos tempo sem carga na entrada. Levar isso para as 7 curvas da volta 3 vale os ${nf(D.ganhoMedidoV3S, 2)} s medidos; frear mais forte e soltar o freio já virando é o passo seguinte.</p></div>`;
-  $('#pe').innerHTML = `<b>De onde vêm os números.</b> Sessão da manhã de 31/10 (11h19–11h33), cópia da nuvem P1 Fast (<code>sessao_dumps</code>, sessão 2026-10-31T14-19-34-408), GPS e força G do RaceBox a 25 pontos por segundo, G zerado no box em 100% dos pontos. Relógio = hora do próprio GPS (não a do notebook). Cada volta foi alinhada metro a metro no traçado da volta 3. Scripts e números: <code>.claude-exec/mapa-g-bruno-20261104/code/</code> (extrair.py → pontos.json; analisar.py → analise.json). Tempos de volta = os do cérebro da TV, os mesmos das páginas de 31/10.<br>
-  <b>Como cada número é contado.</b> Contorno do círculo = 98% dos pontos das 4 voltas em cada direção. Janela de cada curva = do começo de freada mais cedo entre as voltas menos 40 m até 100 m depois do fim da curva; "perda" = tempo da volta nessa janela menos o da volta mais rápida ali. "Sem carga" = do começo da freada (−0,3 G) até a velocidade mínima, tempo com menos de 0,5 G somando freio e lateral. Lateral sustentado = mediana do terço mais forte dentro da curva. Força G suavizada em 8 m.<br>
-  <b>Limites.</b> Só com GPS não dá para separar "acelerando" de "rolando" na reta (falta o pedal: a injeção ainda não está ligada), por isso as retas não são julgadas. A volta 4 entrou no box: conta só até a Curva do Placar. A volta da tarde ficou fora (G sem zerar no box). O ganho de ${nf(D.estAlvoFreioG, 1)} G é <b>estimativa</b> por física simples (mesma queda de velocidade, freada mais curta), não medição — e não se soma com o ganho medido, que já inclui parte da freada melhor.`;
+    `<div class="op"><div class="k p">Onde sobra aderência</div><p>Freada longa e leve: ${nf(r3.tempoFreioS, 1)} s por volta freando nas 7 curvas, a ${nf(Math.abs(r3.freioMedioG), 2)} G em média. E quase nada de freio junto com curva: só ${nf(fx3.freiocurva, 1)} s por volta — no círculo, as diagonais de baixo ficam bem dentro do lateral.</p></div>` +
+    `<div class="op"><div class="k o">Onde está o ganho</div><p>A volta 4 já mostrou o caminho na Junção e na Reta Oposta: freou mais tarde e ficou menos tempo sem carga na entrada; no Placar ela ganhou pela velocidade mínima mais alta. Fazer em cada curva da volta 3 o que a melhor volta fez ali (a 4 em quatro curvas, a 2 no S; na Curva 2 e na Bruxa a 3 já é a melhor) vale os ${nf(D.ganhoMedidoV3S, 2)} s medidos; frear mais forte e soltar o freio já virando é o passo seguinte.</p></div>`;
+  $('#pe').innerHTML = `<b>De onde vêm os números.</b> Sessão da manhã de 31/10 (11h19–11h33), cópia da nuvem P1 Fast (<code>sessao_dumps</code>, sessão 2026-10-31T14-19-34-408), GPS e força G do RaceBox a 25 pontos por segundo, sinal de G zerado do aparelho ligado em 100% dos pontos. Relógio = hora do próprio GPS (não a do notebook). Cada volta foi alinhada metro a metro no traçado da volta 3. Scripts e números: <code>.claude-exec/mapa-g-bruno-20261104/code/</code> (extrair.py → pontos.json; analisar.py → analise.json). Tempos de volta = os do cérebro da TV, os mesmos das páginas de 31/10.<br>
+  <b>Como cada número é contado.</b> Contorno do círculo = 98% dos pontos com 0,3 G ou mais das 4 voltas, em cada direção de 15°; no lado da aceleração quase não há pontos, e o contorno ali repete o vizinho. Janela de cada curva = do começo de freada mais cedo entre as voltas menos 40 m até 100 m depois do fim da curva; "perda" = tempo da volta nessa janela menos o da volta mais rápida ali. "Sem carga" = do começo da freada (−0,3 G) até a velocidade mínima, tempo com menos de 0,5 G somando freio e lateral. Lateral sustentado = mediana do terço mais forte dentro da curva. Força G suavizada em 8 m.<br>
+  <b>Limites.</b> Só com GPS não dá para separar "acelerando" de "rolando" na reta (falta o sinal do pedal), por isso as retas não são julgadas. A volta 4 entrou no box: conta só até a Curva do Placar (no metro ~4.360 ele já tira o pé). Na tabela, a coluna "freando e virando junto" é da volta inteira. A volta da tarde ficou fora (G sem zerar no box). O ganho de ${nf(D.estAlvoFreioG, 1)} G é <b>estimativa</b> por física simples (mesma queda de velocidade, freada mais curta), não medição — e não se soma com o ganho medido, que já inclui parte da freada melhor.`;
 }
 
 /* ---------- controles ---------- */
