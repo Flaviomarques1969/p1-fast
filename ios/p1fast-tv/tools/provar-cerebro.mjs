@@ -18,6 +18,9 @@ import { geoParaCommandBox } from '../../../web/cockpit/pista-brasilia-commandbo
 import { fracDe } from '../../../web/command-box/pista-cb-polyline.js';
 import { MARCO_CHEGADA_BRASILIA } from '../../../web/command-box/cerebro/cerebro-gps-tv.js';
 import { SUPABASE_URL, SUPABASE_ANON_KEY } from '../../../web/cockpit/supabase-config.js';
+import { gunzipSync } from 'node:zlib';
+import { montarPaginaVolta } from '../../../web/command-box/cerebro/cerebro-pagina-volta.js';
+import { analisarFreadas } from '../../../web/command-box/cerebro/cerebro-freadas.js';
 
 const AQUI = dirname(fileURLToPath(import.meta.url));
 const PACOTE = join(AQUI, '..', 'Resources', 'cerebro-tv.js');
@@ -82,6 +85,29 @@ t('o pacote expõe P1TV com reiniciar/conexao/gps/quadro/pista/nuvem',
   const p = JSON.parse(P1TV.pista());
   t('pista(): viewBox do Command Box e traçado com centenas de pontos',
     JSON.stringify(p.viewBox) === '[130,110,580,660]' && Array.isArray(p.pontos) && p.pontos.length > 100, p.pontos && p.pontos.length);
+
+  // giro do "mapa atelier": a régua nasce da FONTE — a regra CSS .track-transformed da página da TV web
+  // (onde o rastro e o carro da TV são pendurados). Sem ele a Apple TV mostraria a pista de lado (02/11).
+  const MOCKUP = join(AQUI, '..', '..', '..', '_design-reference', 'mockup-command-box-vista-piloto.html');
+  const giroDoCss = (html) => {
+    const m = html.match(/\.track-transformed\s*\{([^}]*)\}/);
+    if (!m) return null;
+    const tr = m[1].match(/transform:\s*rotate\(\s*(-?[\d.]+)deg\s*\)\s*scale\(\s*([\d.]+)\s*\)\s*translate\(\s*(-?[\d.]+)px\s*,\s*(-?[\d.]+)px\s*\)/);
+    const or = m[1].match(/transform-origin:\s*(-?[\d.]+)px\s+(-?[\d.]+)px/);
+    if (!tr || !or) return null;
+    const [g, s, tx, ty] = tr.slice(1).map(Number), r = (g * Math.PI) / 180;
+    const cs = Math.cos(r) * s, sn = Math.sin(r) * s;
+    return { matriz: [cs, sn, -sn, cs, cs * tx - sn * ty, sn * tx + cs * ty], origem: or.slice(1).map(Number) };
+  };
+  const igual = (a, b) => !!a && !!b && a.matriz.length === 6 && b.matriz.length === 6
+    && a.matriz.every((v, i) => Math.abs(v - b.matriz[i]) < 1e-6) && a.origem.every((v, i) => Math.abs(v - b.origem[i]) < 1e-6);
+  const css = readFileSync(MOCKUP, 'utf8');
+  const daFonte = giroDoCss(css);
+  t('pista(): giro = o da regra .track-transformed da TV web (lido do mockup, não digitado aqui)',
+    daFonte && p.giro && igual(p.giro, daFonte), JSON.stringify(p.giro));
+  // controle: se a TV web mudar o giro (ex.: -90°), a régua tem de enxergar a diferença
+  const outro = giroDoCss(css.replace(/(\.track-transformed\s*\{[^}]*rotate\()\s*-?[\d.]+deg/, '$1-90deg'));
+  t('controle: giro da TV web mudado para -90° → reprova', outro && !igual(p.giro, outro));
 }
 
 // ── 3. Voltas sobre o desenho oficial, no formato do Cockpit ─────────────────────────────────────────────────
@@ -198,6 +224,78 @@ let rodada;
 }
 // controle: mensagem que não é JSON não derruba o cérebro
 t('controle: mensagem estragada → 0 pontos, sem exceção', P1TV.gps('{nao é json', 1) === 0);
+
+// ── 4. Aba «Freadas» (obra 04/11/2026): gravação REAL de 31/10 11h19 entrando PELO CANAL ─────────────────────────
+// A régua é a conta do computador (web/volta/freadas.html = montarPaginaVolta → analisarFreadas) feita DIRETO das
+// linhas da gravação; o app recebe os MESMOS fixes como mensagens 'gps' do Cockpit (topo + lote, chaves do
+// MainWindow.Live.cs) e tem de devolver o mesmo ponto de freada, distância, G e tempo, curva por curva e volta a volta.
+{
+  const ARQ = join(AQUI, '../../../web/command-box/fixtures/volta-sozinha-2026-10-31/sessao-2026-10-31T14-19-34-408.json.gz');
+  const partes = JSON.parse(gunzipSync(readFileSync(ARQ)).toString('utf8'));
+  // leitura do formato do arquivo {parte, amostras[]} (parte 0 = cabeçalho), como amostrasDasPartes de volta-sozinha.js
+  const linhas = [];
+  for (const r of [...partes].sort((a, b) => a.parte - b.parte)) {
+    if (!r || r.parte === 0) continue;
+    const a = typeof r.amostras === 'string' ? JSON.parse(r.amostras) : r.amostras;
+    if (Array.isArray(a)) linhas.push(...a);
+  }
+  if (linhas.every((x) => x && Number.isFinite(x.Seq))) linhas.sort((a, b) => a.Seq - b.Seq);
+  const direto = analisarFreadas(montarPaginaVolta(linhas));
+
+  // os fixes no formato do canal ao vivo, em ordem de tempo, em lotes de 5 (≈ 200 ms a 25 Hz)
+  const canal = linhas.filter((l) => (l.Tipo ?? l.tipo) === 'gps' && l.Dados).map((l) => ({
+    lat: l.Dados.lat, lng: l.Dados.lon ?? l.Dados.lng, kmh: l.Dados.kmh, fix: l.Dados.fix, accM: l.Dados.hacc,
+    tWall: l.TWall, source: 'racebox', gLong: l.Dados.gLong, gLat: l.Dados.gLat, zeroOk: l.Dados.zeroOk === true,
+  })).filter((p) => Number.isFinite(p.lat) && Number.isFinite(p.lng) && Number.isFinite(p.tWall))
+    .sort((a, b) => a.tWall - b.tWall);
+  function alimentar(pts, mexe = (p) => p) {
+    P1TV.reiniciar(); P1TV.conexao('online');
+    let ultimo = 0, aceitos = 0;
+    for (let i = 0; i < pts.length; i += 5) {
+      const bl = pts.slice(i, i + 5).map(mexe), topo = bl[bl.length - 1];
+      ultimo = topo.tWall;
+      aceitos += P1TV.gps(JSON.stringify({ ...topo, lote: bl.slice(0, -1) }), ultimo + 300);
+    }
+    return { aceitos, fim: ultimo + 300 };
+  }
+
+  const vazio = (P1TV.reiniciar(), JSON.parse(P1TV.freadas(1)));
+  t('controle: antes de fechar volta → «nenhuma volta fechada», sem curvas', !vazio.ok && vazio.curvas.length === 0, JSON.stringify(vazio).slice(0, 120));
+
+  const r = alimentar(canal);
+  const tv = JSON.parse(P1TV.freadas(r.fim));
+  t('gravação de 31/10 entrou pelo canal (≥ 90% dos fixes aceitos)', r.aceitos >= canal.length * 0.9, r.aceitos + '/' + canal.length);
+  t('régua ligada: a conta direta acha 4 voltas e 7 curvas com freada medida', direto.ok && direto.voltas.length === 4
+    && direto.curvas.length === 7 && direto.curvas.every((c) => c.passagens.some((p) => p.freou)),
+    direto.voltas.length + ' voltas · ' + direto.curvas.length + ' curvas');
+  t('mesmas voltas e tempos que o computador', tv.ok && tv.voltas.length === direto.voltas.length
+    && tv.voltas.every((v, i) => v.n === direto.voltas[i].n && perto(v.tempoS, direto.voltas[i].tempoS, 0.001)),
+    JSON.stringify(tv.voltas.map((v) => v.tempoS)) + ' × ' + JSON.stringify(direto.voltas.map((v) => v.tempoS)));
+  t('mesma volta de referência (a mais rápida válida)', tv.ref && direto.ref && tv.ref.n === direto.ref.n, JSON.stringify(tv.ref));
+  let iguais = 0, total = 0; const dif = [];
+  direto.curvas.forEach((c, ci) => c.passagens.forEach((p, pi) => {
+    total++;
+    const q = tv.curvas[ci] && tv.curvas[ci].nome === c.nome ? tv.curvas[ci].passagens[pi] : null;
+    const ok = q && q.freou === p.freou && (!p.freou || (perto(q.pisou.m, p.inicio.m, 0.01) && perto(q.distM, p.distanciaFrenagemM, 0.01)
+      && perto(q.picoG, p.picoG, 0.001) && perto(q.soltou.m, p.fim.m, 0.01))) && (p.tempoS == null || perto(q.tempoS, p.tempoS, 0.001));
+    if (ok) iguais++; else dif.push(c.nome + ' V' + p.volta);
+  }));
+  t('freada curva × volta igual à do computador (onde pisou, onde soltou, distância, pico G, tempo)', iguais === total && total === 28,
+    iguais + '/' + total + ' · ' + dif.slice(0, 4).join(', '));
+  const comPonto = tv.curvas.every((c) => c.passagens.every((p) => !p.freou || (p.pisou.x != null && p.soltou.x != null)));
+  t('cada freada traz o lugar no mapa (x,y de onde pisou e soltou)', comPonto);
+  // controle: o recálculo só acontece quando fecha volta — a mesma chamada sem volta nova devolve o mesmo resultado
+  t('pedir de novo sem volta nova devolve o mesmo resultado', P1TV.freadas(r.fim + 1000) === JSON.stringify(tv));
+  // controle: G sem o zero do box (zeroOk false) → a freada NÃO pode sair medida (régua que vê o G de verdade)
+  alimentar(canal, (p) => ({ ...p, zeroOk: false }));
+  const semZero = JSON.parse(P1TV.freadas(r.fim));
+  t('controle: sem o zero do box → nenhuma freada medida, com motivo', semZero.voltas.length === 4
+    && semZero.curvas.every((c) => c.passagens.every((p) => !p.freou && !!p.motivo)),
+    JSON.stringify(semZero.curvas[0] && semZero.curvas[0].passagens[0]));
+  // controle: reiniciar zera a aba
+  P1TV.reiniciar();
+  t('controle: reiniciar zera as freadas', JSON.parse(P1TV.freadas(r.fim)).voltas.length === 0);
+}
 
 console.log(`\nRESULTADO: ${ok}/${ok + fail} ${fail ? 'REPROVADO' : 'APROVADO'}`);
 process.exit(fail ? 1 : 0);

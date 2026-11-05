@@ -8,6 +8,8 @@ import Combine
 final class ModeloTV: ObservableObject {
     @Published private(set) var quadro: Quadro?
     @Published private(set) var pista: Pista?
+    /// Aba «Freadas»: pedida ao cérebro só quando o número de voltas fechadas muda.
+    @Published private(set) var freadas: Freadas?
     @Published private(set) var falha: String?
     @Published private(set) var canalNome: String = ""
     @Published private(set) var mensagens = 0
@@ -49,7 +51,11 @@ final class ModeloTV: ObservableObject {
 
     private func atualizar() {
         guard let c = cerebro else { return }
-        quadro = c.quadro(agoraMs: ModeloTV.agoraMs)
+        let q = c.quadro(agoraMs: ModeloTV.agoraMs)
+        quadro = q
+        if let q, freadas == nil || q.nVoltas != freadas?.voltas.count {
+            freadas = c.freadas(agoraMs: ModeloTV.agoraMs)
+        }
         if let e = c.ultimoErroJS, falha == nil { falha = "cérebro: " + e }
     }
 }

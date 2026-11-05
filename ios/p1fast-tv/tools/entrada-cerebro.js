@@ -14,6 +14,8 @@
 
 import { criarCerebroGpsTv } from '../../../web/command-box/cerebro/cerebro-gps-tv.js';
 import { criarSinalTv } from '../../../web/command-box/cerebro/cerebro-tv-sinal.js';
+import { montarPaginaVolta } from '../../../web/command-box/cerebro/cerebro-pagina-volta.js';
+import { analisarFreadas } from '../../../web/command-box/cerebro/cerebro-freadas.js';
 import { pontosDoGps, criarFiltroRepetidos } from '../../../web/cockpit/gps-fonte-unica.js';
 import { POLILINHA } from '../../../web/command-box/pista-cb-polyline.js';
 import { SUPABASE_URL, SUPABASE_ANON_KEY } from '../../../web/cockpit/supabase-config.js';
@@ -35,10 +37,15 @@ export function matrizDoGiro(g) {
 }
 
 let cerebro = null, sinal = null, novo = null;
+// FREADAS (obra 04/11/2026): os pontos que o cérebro aceitou ficam guardados; a cada volta fechada a aba «Freadas»
+// refaz a comparação com o MESMO código da tela do computador (web/volta/freadas.html): montarPaginaVolta →
+// analisarFreadas. Nada de conta nova aqui — só o recorte do que a TV desenha.
+let aceitosGps = [], freadasCache = null, freadasVoltas = -1;
 function reiniciar() {
   cerebro = criarCerebroGpsTv({ guardarVoltas: true });
   sinal = criarSinalTv();
   novo = criarFiltroRepetidos();
+  aceitosGps = []; freadasCache = null; freadasVoltas = -1;
 }
 reiniciar();
 
@@ -65,6 +72,40 @@ function quadro(agoraMs) {
   };
 }
 
+const xy = (p) => (p && p.x != null ? { x: p.x, y: p.y } : null);
+const ponto = (p) => (p ? { m: num(p.m), x: num(p.x), y: num(p.y), kmh: num(p.kmh) } : null);
+
+/** PacoteFreadas → o que a aba «Freadas» da Apple TV desenha (sem séries de gráfico nem trilha: curva × volta). */
+function freadasEnxuto(F) {
+  return {
+    ok: !!F.ok, motivo: F.motivo || null, temG: !!F.temG,
+    ref: F.ref ? { n: F.ref.n, tempoS: num(F.ref.tempoS) } : null,
+    voltas: (F.voltas || []).map((v) => ({ n: v.n, tempoS: num(v.tempoS), valida: !!v.valida,
+      deltaMelhorS: num(v.deltaMelhorS), somaCurvasS: num(v.somaCurvasS) })),
+    curvas: (F.curvas || []).map((c) => ({
+      nome: c.nome, entrada: xy(c.entrada), apice: xy(c.apice), saida: xy(c.saida),
+      faixaM: num(c.consistencia && c.consistencia.faixaM),
+      passagens: c.passagens.map((p) => ({
+        volta: p.volta, ok: !!p.ok, motivo: p.motivo || null, freou: !!p.freou,
+        pisou: ponto(p.inicio), soltou: ponto(p.fim), minima: ponto(p.minima),
+        distM: num(p.distanciaFrenagemM), perdeuKmh: num(p.perdeuKmh), picoG: num(p.picoG), gMedio: num(p.gMedio),
+        tempoS: num(p.tempoS), deltaS: num(p.deltaS), vsRefM: num(p.vsRef && p.vsRef.freouM),
+      })),
+    })),
+  };
+}
+
+/** Freadas da sessão até agora — refeitas só quando fecha volta nova (cache por número de voltas). */
+function freadas(agoraMs) {
+  const n = cerebro.snapshot(agoraMs).voltas.length;
+  if (freadasCache == null || n !== freadasVoltas) {
+    freadasVoltas = n;
+    freadasCache = n ? freadasEnxuto(analisarFreadas(montarPaginaVolta(aceitosGps)))
+      : { ok: false, motivo: 'nenhuma volta fechada', temG: false, ref: null, voltas: [], curvas: [] };
+  }
+  return freadasCache;
+}
+
 globalThis.P1TV = {
   reiniciar,
   /** Estado da conexão com o canal: 'connecting' | 'online' | 'error' | 'off' (o selo usa). */
@@ -77,14 +118,21 @@ globalThis.P1TV = {
     for (const p of pontosDoGps(payload)) {
       if (!novo(p)) continue;              // reenvio do Cockpit depois de queda (mesma regra da cloud-bridge)
       sinal.chegou(p, agoraMs);
-      if (cerebro.feedGps(p)) aceitos += 1;
+      if (cerebro.feedGps(p)) { aceitos += 1; aceitosGps.push(p); }
     }
     return aceitos;
   },
+  /** Freadas curva × volta em texto JSON (aba «Freadas»; mesma conta de web/volta/freadas.html). */
+  freadas(agoraMs) { return JSON.stringify(freadas(agoraMs)); },
   /** Quadro da tela em texto JSON (o Swift decodifica). */
   quadro(agoraMs) { return JSON.stringify(quadro(agoraMs)); },
   /** Endereço da nuvem e chave PÚBLICA (anon) — a mesma da TV web (web/cockpit/supabase-config.js), sem 2ª cópia. */
   nuvem() { return JSON.stringify({ url: SUPABASE_URL, chave: SUPABASE_ANON_KEY }); },
-  /** Traçado da pista (pontos no espaço do viewBox) em texto JSON — o app desenha uma vez. */
-  pista() { return JSON.stringify({ viewBox: VIEWBOX, pontos: POLILINHA }); },
+  /** Traçado da pista (pontos no espaço do viewBox) em texto JSON — o app desenha uma vez.
+   *  giro = matriz CSS [a,b,c,d,e,f] + origem [x,y] do .track-transformed: ponto na tela =
+   *  origem + [a c; b d]·(p − origem) + [e f]. Vale para pista, rastro e carro (como na TV web). */
+  pista() {
+    return JSON.stringify({ viewBox: VIEWBOX, pontos: POLILINHA,
+      giro: { matriz: matrizDoGiro(GIRO_ATELIER), origem: GIRO_ATELIER.origem } });
+  },
 };

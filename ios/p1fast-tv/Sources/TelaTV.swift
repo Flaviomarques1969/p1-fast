@@ -5,7 +5,7 @@
 
 import SwiftUI
 
-private enum Cor {
+enum Cor {
     static let fundo = Color(red: 0x0A / 255, green: 0x0E / 255, blue: 0x18 / 255)
     static let texto1 = Color(red: 0xF5 / 255, green: 0xF0 / 255, blue: 0xE0 / 255)
     static let texto2 = texto1.opacity(0.62)
@@ -115,7 +115,9 @@ struct TelaTV: View {
             if let f = modelo.falha {
                 Text(f).foregroundColor(Cor.ruim)
             } else {
-                Text(q.map { "\($0.nVoltas) voltas · " + String(format: "%.1f km", $0.kmSessao ?? 0) } ?? "")
+                // pt-BR: "1 volta" / "2 voltas"; decimal com vírgula ("8,3 km"), como o Δ e as mensagens da mesma tela.
+                Text(q.map { "\($0.nVoltas) \($0.nVoltas == 1 ? "volta" : "voltas") · "
+                    + String(format: "%.1f", $0.kmSessao ?? 0).replacingOccurrences(of: ".", with: ",") + " km" } ?? "")
             }
             Spacer()
             Text("canal \(modelo.canalNome) · \(modelo.mensagens) mensagens")
@@ -127,7 +129,7 @@ struct TelaTV: View {
     }
 }
 
-private extension Text {
+extension Text {
     func rotulo() -> some View {
         self.font(.system(size: 22, weight: .medium)).tracking(4).foregroundColor(Cor.texto3)
     }
@@ -159,19 +161,31 @@ struct MapaPista: View {
 
     var body: some View {
         Canvas { ctx, tam in
-            guard let pista, pista.viewBox.count == 4 else { return }
-            let vb = pista.viewBox
-            let esc = min(tam.width / vb[2], tam.height / vb[3])
-            let dx = (tam.width - vb[2] * esc) / 2 - vb[0] * esc
-            let dy = (tam.height - vb[3] * esc) / 2 - vb[1] * esc
-            func p(_ x: Double, _ y: Double) -> CGPoint { CGPoint(x: x * esc + dx, y: y * esc + dy) }
+            guard let pista, pista.pontos.count > 1 else { return }
+            // 1) o mesmo giro da TV web (.track-transformed) em pista, rastro e carro;
+            // 2) a pista JÁ girada é enquadrada na área do mapa (margem = meia faixa + o box, que fica fora do traçado).
+            let giro = pista.giro
+            let girados = pista.pontos.filter { $0.count >= 2 }.map { giro.aplicar($0[0], $0[1]) }
+            let xs = girados.map(\.0), ys = girados.map(\.1)
+            let margem = 36.0
+            let x0 = (xs.min() ?? 0) - margem, x1 = (xs.max() ?? 1) + margem
+            let y0 = (ys.min() ?? 0) - margem, y1 = (ys.max() ?? 1) + margem
+            let esc = min(tam.width / (x1 - x0), tam.height / (y1 - y0))
+            let dx = (tam.width - (x1 - x0) * esc) / 2 - x0 * esc
+            let dy = (tam.height - (y1 - y0) * esc) / 2 - y0 * esc
+            // larguras acompanham a escala do giro (1,14 na TV web), para a faixa ter a mesma proporção da web
+            let escGiro = giro.matriz.count == 6 ? hypot(giro.matriz[0], giro.matriz[1]) : 1
+            func p(_ x: Double, _ y: Double) -> CGPoint {
+                let (gx, gy) = giro.aplicar(x, y)
+                return CGPoint(x: gx * esc + dx, y: gy * esc + dy)
+            }
 
             var tracado = Path()
             for (i, pt) in pista.pontos.enumerated() where pt.count >= 2 {
                 if i == 0 { tracado.move(to: p(pt[0], pt[1])) } else { tracado.addLine(to: p(pt[0], pt[1])) }
             }
             tracado.closeSubpath()
-            ctx.stroke(tracado, with: .color(Cor.texto1.opacity(0.10)), style: StrokeStyle(lineWidth: 22 * esc, lineCap: .round, lineJoin: .round))
+            ctx.stroke(tracado, with: .color(Cor.texto1.opacity(0.10)), style: StrokeStyle(lineWidth: 22 * esc * escGiro, lineCap: .round, lineJoin: .round))
             ctx.stroke(tracado, with: .color(Cor.texto1.opacity(0.28)), style: StrokeStyle(lineWidth: 1.5, lineJoin: .round))
 
             // rastro: trechos seguidos da mesma cor viram um traço só
@@ -184,7 +198,7 @@ struct MapaPista: View {
                     while i < r.count, Cor.kmh(r[i][2]) == cor {
                         trecho.addLine(to: p(r[i][0], r[i][1])); i += 1
                     }
-                    ctx.stroke(trecho, with: .color(cor), style: StrokeStyle(lineWidth: 6 * esc, lineCap: .round, lineJoin: .round))
+                    ctx.stroke(trecho, with: .color(cor), style: StrokeStyle(lineWidth: 6 * esc * escGiro, lineCap: .round, lineJoin: .round))
                 }
             }
 

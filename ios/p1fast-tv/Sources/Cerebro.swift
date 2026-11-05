@@ -29,9 +29,51 @@ struct Quadro: Decodable {
 }
 
 /// Traçado da pista no espaço do viewBox do Command Box ("130 110 580 660").
+/// `giro` = o mesmo giro do grupo .track-transformed da TV web (matriz CSS + origem), vindo do pacote.
+/// Obrigatório: pacote sem giro não decodifica (a tela mostra a falha em vez de desenhar a pista de lado).
 struct Pista: Decodable {
     let viewBox: [Double]
     let pontos: [[Double]]
+    let giro: Giro
+
+    struct Giro: Decodable {
+        let matriz: [Double]   // a, b, c, d, e, f
+        let origem: [Double]   // x, y
+
+        /// ponto na tela (espaço do viewBox) = origem + [a c; b d]·(p − origem) + [e f]
+        func aplicar(_ x: Double, _ y: Double) -> (Double, Double) {
+            guard matriz.count == 6, origem.count == 2 else { return (x, y) }
+            let ux = x - origem[0], uy = y - origem[1]
+            return (origem[0] + matriz[0] * ux + matriz[2] * uy + matriz[4],
+                    origem[1] + matriz[1] * ux + matriz[3] * uy + matriz[5])
+        }
+    }
+}
+
+/// Freadas curva × volta — espelho do freadasEnxuto() de tools/entrada-cerebro.js (conta = cerebro-freadas.js,
+/// a mesma da tela do computador web/volta/freadas.html). Metros = da LINHA DE ENTRADA da curva (negativo = antes).
+struct Freadas: Decodable {
+    struct Ref: Decodable { let n: Int; let tempoS: Double? }
+    struct Volta: Decodable { let n: Int; let tempoS: Double?; let valida: Bool; let deltaMelhorS: Double?; let somaCurvasS: Double? }
+    struct XY: Decodable { let x: Double; let y: Double }
+    struct Ponto: Decodable { let m: Double?; let x: Double?; let y: Double?; let kmh: Double? }
+    struct Passagem: Decodable {
+        let volta: Int; let ok: Bool; let motivo: String?; let freou: Bool
+        let pisou: Ponto?; let soltou: Ponto?; let minima: Ponto?
+        let distM: Double?; let perdeuKmh: Double?; let picoG: Double?; let gMedio: Double?
+        let tempoS: Double?; let deltaS: Double?; let vsRefM: Double?
+    }
+    struct Curva: Decodable {
+        let nome: String; let entrada: XY?; let apice: XY?; let saida: XY?
+        let faixaM: Double?
+        let passagens: [Passagem]
+    }
+    let ok: Bool
+    let motivo: String?
+    let temG: Bool
+    let ref: Ref?
+    let voltas: [Volta]
+    let curvas: [Curva]
 }
 
 /// Endereço da nuvem + chave pública (anon), lidos do pacote (fonte: web/cockpit/supabase-config.js).
@@ -92,6 +134,11 @@ final class Cerebro {
 
     func quadro(agoraMs: Double) -> Quadro? {
         decodificar(Quadro.self, p1tv.invokeMethod("quadro", withArguments: [agoraMs]))
+    }
+
+    /// Freadas da sessão até agora (o JS só refaz a conta quando fecha volta nova).
+    func freadas(agoraMs: Double) -> Freadas? {
+        decodificar(Freadas.self, p1tv.invokeMethod("freadas", withArguments: [agoraMs]))
     }
 
     func pista() -> Pista? { decodificar(Pista.self, p1tv.invokeMethod("pista", withArguments: [])) }

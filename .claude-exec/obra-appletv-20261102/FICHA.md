@@ -123,3 +123,56 @@ baixar o componente tvOS do Xcode (estimativa ~4 GB; disco 14 GB livres) ou tent
 Passe × conferido agora: reserva p1fast-appletv é desta janela (ttys000). Bancada longa VIVA (PID 72813, t=83 s às 19:20,
 selo ao-vivo, falha nenhuma, 0 volta ainda — termina ~19h22). 2º plano vivo: emissor 89183 (rodada 5, recusadas 0),
 Python 94913, túneis 21700/94914. Sigo do PRÓXIMO 1 (ler voltas da rodada longa) e 2 (rastro × TV web).
+
+02/11 ~19h30 — feito nesta janela (depois da RETOMADA 1102-1919):
+- TRIAGEM do "rastro por dentro": scratchpad 01cf2962/medir-desvio.mjs (distância de cada posição do carro da bancada
+  até a POLILINHA, espaço do viewBox) sobre harness-longa.txt (240 pontos): mediana 4,7 un; 35 pontos fora da faixa
+  (>11 un), TODOS na saída do box (t=1–35 s: carro parado no box a 20 un do traçado, depois a via dos boxes até 55 un);
+  na volta cronometrada (60 pontos) máx 9,8 un = dentro da faixa. = RÉGUA (meu olho na foto), 0 erro do sistema.
+- ACHADO DE VERDADE: a TV web desenha pista/rastro/carro dentro do grupo .track-transformed (rotate -106°, scale 1,14,
+  translate 300/-24, origem 596.55/580.11 — o mesmo em todas as vistas do Command Box); o app desenhava SEM giro =
+  pista de lado na Apple TV. CONSERTO: entrada-cerebro.js (GIRO_ATELIER + matrizDoGiro; pista() leva giro{matriz,origem}),
+  Cerebro.swift (Pista.giro obrigatório + aplicar), TelaTV.swift (pista, rastro e carro pelo giro; enquadra a pista já
+  girada; larguras × escala do giro). Pacote refeito (impressão 5f5afb5668a4dc7c). Backup: scratchpad 01cf2962/backup-1930/.
+  Matriz do app = a do Chrome (getComputedStyle da .track-transformed na TV web): -0.31423,-1.09584,1.09584,-0.31423,
+  -120.568,-321.210.
+- CATRACA provar-cerebro.mjs: +2 (giro lido da regra CSS do mockup, não digitado; controle -90° → reprova) = 30/30.
+- Tempo de volta app × TV web, mesmo canal: TV web v1 +5,25 · v2 +1,33 · v3 melhor 2:37.341 (19h30); bancada 6 min
+  (harness-6min.txt) fechou a mesma volta da v2 em 158,7 s (= 2:37.341 + 1,33 = 158,67). Numeração: cada tela conta
+  desde que começou a ouvir (a bancada entrou depois da web).
+- Apple TV real: xcodebuild -target … -configuration Debug SYMROOT sym-tv OBJROOT obj-tv → BUILD SUCCEEDED (build-tv5.txt),
+  0 aviso nas Sources, cerebro-tv.js dentro do .app = pacote novo. (build-tv4 falhou só por SYMROOT/Release novos: Supabase
+  não resolvido — comando errado meu, refeito com o da 19h15.)
+- Provas permanentes depois do giro: arquitetura 47 ok / 0 fail; npm run smoke:tv-app 30/30 APROVADO.
+EM 2º PLANO às ~19h32: (a) bancada CONGELADA 7 min (scratchpad 01cf2962/bancada-congelada, binário+cérebro ANTIGOS, sem
+giro — mede só voltas): harness-7min.txt + IMPRESSAO-ANTES/DEPOIS.txt (termina ~19h34; espera última = v3 da web 157,3 s
+e a v4 com melhor/Δ); (b) bancada NOVA com o giro: swift build pela fila + 60 s → harness-giro.txt, fotos-tv-giro/.
+PRÓXIMO: ler (a) e conferir contra a TV web (ver vista-piloto no meu controle); ver foto de (b) × tv-web-1930.png (mesma
+orientação?); abrir a melhor foto para ele pelo abridor; instalação = ele parear a Apple TV + componente tvOS do Xcode.
+
+## RETOMADA 1102-1931 (02/11 ~19h34, janela nova depois do /clear)
+Passe × conferido agora: reserva p1fast-appletv é desta janela (ttys000). Bancada NOVA com giro (harness-giro.txt): 61
+linhas falha=-, foto tela-60s.png = pista na MESMA orientação da TV web (reta longa embaixo, largada embaixo à esquerda,
+mesmos laços; proporção larg/alt ≈1,2 nas duas). Bancada CONGELADA 7 min ainda viva às 19:33 (t=382): voltas 157,3 (t=163)
+e 177,0 (t=332); TV web no meu controle às 19:33: v4 +19,70 sobre v3 2:37,341 = 177,04 → bate. 2º plano vivo: emissor
+89183 (rodada 6 desde 19:32:56, recusadas 0), Python 94913, túneis 21700/94914.
+Sigo: rodada nova do app girado longa (foto com ÚLTIMA/MELHOR preenchidos) + caminho de instalação na Apple TV.
+
+02/11 ~19h40 — depois da RETOMADA 1102-1931:
+- Bancada CONGELADA 7 min terminou: SAIDA=0, IMPRESSAO IGUAL (vale), 0 linha com falha; voltas 157,3 (t=163) e 177,0
+  (t=332) = v3 2:37,341 e v4 +19,70 da TV web (ver vista-piloto 19:33).
+- Rodada do app GIRADO (binário novo, harness-giro-voltas.txt, fotos-tv-giro-voltas/): volta fechada 162,6 s em t=230
+  = v1 da web (2:37,341 + 5,25 = 162,59); foto tela-240s.png = ÚLTIMA/MELHOR 2:42.586, pista na orientação da web.
+  Impressão tirada à mão às 19:39:17 (t=261) = igual à de antes → vale; rodada encerrada em t≈265 para mexer no rodapé
+  (o pkill levou junto o laço de acompanhamento: saída 144, sem efeito no dado).
+- Rodapé da tela: "1 voltas · 8.3 km" → "1 volta · 8,3 km" (TelaTV.swift rodape). Catracas: arquitetura 47/0, smoke:tv-app 30/30.
+- Instalação: Apple TV «Apple Cinema (4)» na rede (AirPlay), NÃO em modo de pareamento (sem _remotepairing-manual-pairing);
+  devicectl vê só relógio + 2 iPhones; Mac TEM tvOS_DDI em /Library/Developer/DeveloperDiskImages; certificado Apple
+  Development válido (2). Espera em 2º plano: scratchpad 01cf2962/esperar-appletv-pareamento.sh (sai quando a TV entra na
+  tela de pareamento). Roteiro pronto: instalar-na-appletv.sh <id> (compila ASSINADO -allowProvisioningUpdates
+  -allowProvisioningDeviceRegistration → devicectl install → launch).
+- 04/11 20h50: janela «P1FAST - freadas por volta (PC e TV)» assumiu este app para a aba Freadas; ver ~/Projetos/p1fast-worktrees/freadas-voltas/.claude-exec/obra-freadas-20261104/FICHA.md
+
+## 04/11 ~21h10 — aba «Freadas» (obra-freadas-20261104)
+TabView «Ao vivo» | «Freadas» compilada (appletvos, BUILD SUCCEEDED) e fotografada na bancada macOS com a gravação 31/10 11h19;
+provar-cerebro 40/40 e smoke:tv-app 40/40 depois dos retoques. Instalação junto com a próxima, quando ele parear a Apple TV.

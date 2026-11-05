@@ -54,7 +54,7 @@ export const FREADA_BORDA_G = -0.12;       // a freada vai do 1º ao último pon
 const G0 = 9.80665;
 
 /** Pontos do perfil de uma volta entre duas frações (com folga em metros antes do início). */
-function recorte(perfil, de, ate, antesM) {
+export function recorte(perfil, de, ate, antesM) {
   if (!perfil || !perfil.length) return null;
   const iEnt = perfil.findIndex(q => q.p >= de);
   if (iEnt < 0) return null;
@@ -78,7 +78,7 @@ export function medirFrenagem(pts, dEnt) {
   let iPico = -1;
   for (let i = 0; i <= iMin; i++) if (iPico < 0 || comG[i].gl < comG[iPico].gl) iPico = i;
   const freou = iIni >= 0;
-  let soltouS = null;
+  let soltouS = null, iSoltou = -1;
   if (freou) {
     // do FIM do patamar de pico (último ponto a 90% do pico) até soltar (> −0,1 G) ou chegar na mínima;
     // medir do 1º ponto do pico contaria a freada inteira e toda freada longa sairia "progressiva"
@@ -87,6 +87,7 @@ export function medirFrenagem(pts, dEnt) {
     let iSolta = iMin;
     for (let i = iFimPico; i <= iMin; i++) if (comG[i].gl > -0.1) { iSolta = i; break; }
     soltouS = r2(comG[iSolta].t - comG[iFimPico].t);
+    iSoltou = iSolta;
   }
   let iRet = -1;
   for (let i = iMin; i < comG.length; i++) if (comG[i].gl > RETOMADA_G) { iRet = i; break; }
@@ -102,6 +103,7 @@ export function medirFrenagem(pts, dEnt) {
     trail: freou && gMin < TRAIL_G,
     soltou: soltouS == null ? null : (soltouS >= SOLTOU_PROGRESSIVO_S ? 'progressivo' : 'de uma vez'),
     soltouS,
+    soltouM: iSoltou >= 0 ? r1(comG[iSoltou].d - dEnt) : null,  // onde tirou o pé do freio (> −0,1 G) ou a mínima
     kmhMin: comG[iMin].kmh,
     minimaM: r1(comG[iMin].d - dEnt),
     retomadaM: iRet >= 0 ? r1(comG[iRet].d - dEnt) : null,      // onde voltou a acelerar
