@@ -498,3 +498,12 @@ Correção: aceita `(available|connected)` como palavra inteira. Prova: controle
 ## 2026-11-01 · CONDUTA · .claude-exec/desempenho-arquitetura-20261101/anexo-desempenho-20261101.html · número velho dito no presente
 Sintoma: o anexo entregue às 12h35 dizia "o banco do Bruno, que nunca gravou stint, tem 0,8 MB" — medida de 30/10; depois da gravação de 31/10 o banco tem 1.359 MB (cópia 01/11 12h51).
 Correção: frase trocada por "0,8 MB em 30/10 → 1.359 MB em 01/11 12h51"; backup .bak-antes-bruno-1320. Prova: `ls -l` nas duas cópias (794.624 × 1.358.667.776 bytes); grep "nunca gravou" no anexo = 0. Lição: medida de aparelho leva a data e não vira "tem" sem cópia do dia.
+
+
+## 2026-10-27 · CÓDIGO · MainWindow.Live.cs + T4000Capture/Program.cs · religação derrubava a conexão do celular
+Sintoma: teste de rua — no Wi-Fi o ao-vivo funcionava, no celular nunca voltou. Causa: o laço marcava a hora da
+tentativa ANTES do ConnectAsync, que volta antes do phx_reply; conectar no celular > 2 s → o giro seguinte via
+"offline há > 2 s" e derrubava a conexão nova antes da entrada, em laço. Correção 42535e946: Domain/ReligacaoNuvem.cs
+(regra única; espera do FIM da tentativa; socket aberto sem join até 10 s). Prova: ReligacaoNuvemTests 3/3, controle
+com a regra antiga reprova 2; Domain.Tests 609/609. Prova de campo (notebook, troca Wi-Fi → celular): NÃO VERIFICADO.
+Lição: laço de religação nunca conta prazo a partir do INÍCIO de uma tentativa assíncrona que não terminou de verdade.

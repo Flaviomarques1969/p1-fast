@@ -167,38 +167,82 @@ public class PlanoStintTests
         => new(voltas, System.Array.ConvertAll(paradas, v => new ParadaStint(v, null)),
                "treinar", "frenagem", "Joao", "Brasilia", null, "teste");
 
+    // MARTELO (Flávio 2026-07-11, via canal): a barra NÃO tem mais cápsulas térmicas —
+    // 1ª e última volta são Planejadas comuns; o térmico é da TELA DEDICADA (TelaTermica).
+    // BOX (Flávio 2026-07-11/12): a parada INTERROMPE a volta, não a consome — UM marcador
+    // BOX (entrada + saída) é inserido e a volta vem DEPOIS. Sem cápsula própria de out-lap.
     [Fact]
-    public void Expande_1aAquecimento_UltimaCoolDown_ParadaBox_MeioPlanejada()
+    public void Expande_ParadaInsereUmBox_SemConsumirVolta()
     {
         var barra = PlanoStintParser.ExpandirBarra(Plano(10, 5), slots: 12);
 
         Assert.NotNull(barra);
         Assert.Equal(12, barra!.Length);
-        Assert.Equal(TipoVoltaStint.Aquecimento, barra[0]);   // volta 1
-        Assert.Equal(TipoVoltaStint.Planejada, barra[1]);     // volta 2
+        Assert.Equal(TipoVoltaStint.Planejada, barra[0]);     // volta 1
         Assert.Equal(TipoVoltaStint.Planejada, barra[3]);     // volta 4
-        Assert.Equal(TipoVoltaStint.Box, barra[4]);           // volta 5 = parada
-        Assert.Equal(TipoVoltaStint.Planejada, barra[5]);     // volta 6
-        Assert.Equal(TipoVoltaStint.CoolDown, barra[9]);      // volta 10 = última
-        Assert.Equal(TipoVoltaStint.Vaga, barra[10]);         // volta 11 = além do stint
-        Assert.Equal(TipoVoltaStint.Vaga, barra[11]);         // volta 12 = além do stint
+        Assert.Equal(TipoVoltaStint.Box, barra[4]);           // desvio (interrompe a 5ª)
+        Assert.Equal(TipoVoltaStint.Planejada, barra[5]);     // volta 5 — RETOMADA após o box
+        Assert.Equal(TipoVoltaStint.Planejada, barra[10]);    // volta 10 = última (10 P + 1 BOX = 11 cápsulas)
+        Assert.Equal(TipoVoltaStint.Vaga, barra[11]);         // slot além do stint
+        // invariante: nº de Planejadas = nº de voltas do plano (nada engolido); 1 box só
+        Assert.Equal(10, System.Linq.Enumerable.Count(barra, t => t == TipoVoltaStint.Planejada));
+        Assert.Equal(1, System.Linq.Enumerable.Count(barra, t => t == TipoVoltaStint.Box));
+    }
+
+    // O cenário EXATO do Flávio: 11 voltas, parada na 6ª → a barra retoma na 6ª depois do
+    // box (1..5, BOX, 6..11 = 12 cápsulas) — não pula pra 7ª. Revisão 12/07: sem SAÍDA.
+    [Fact]
+    public void Expande_CenarioDoFlavio_BoxNa6a_RetomaNa6a()
+    {
+        var barra = PlanoStintParser.ExpandirBarra(Plano(11, 6), slots: 40)!;
+
+        for (var i = 0; i <= 4; i++) Assert.Equal(TipoVoltaStint.Planejada, barra[i]); // 1..5
+        Assert.Equal(TipoVoltaStint.Box, barra[5]);
+        for (var i = 6; i <= 11; i++) Assert.Equal(TipoVoltaStint.Planejada, barra[i]); // 6..11
+        Assert.Equal(TipoVoltaStint.Vaga, barra[12]);
+        Assert.Equal(11, System.Linq.Enumerable.Count(barra, t => t == TipoVoltaStint.Planejada));
     }
 
     [Fact]
-    public void Expande_VoltaUnica_EhAquecimento()
+    public void Expande_DuasParadas_CadaUmaUmBox()
+    {
+        var barra = PlanoStintParser.ExpandirBarra(Plano(8, 3, 6), slots: 40)!;
+
+        // P1,P2, BOX, P3,P4,P5, BOX, P6,P7,P8
+        Assert.Equal(TipoVoltaStint.Box, barra[2]);
+        Assert.Equal(TipoVoltaStint.Planejada, barra[3]);   // volta 3 retomada
+        Assert.Equal(TipoVoltaStint.Box, barra[6]);
+        Assert.Equal(TipoVoltaStint.Planejada, barra[7]);   // volta 6 retomada
+        Assert.Equal(8, System.Linq.Enumerable.Count(barra, t => t == TipoVoltaStint.Planejada));
+        Assert.Equal(2, System.Linq.Enumerable.Count(barra, t => t == TipoVoltaStint.Box));
+        Assert.Equal(TipoVoltaStint.Vaga, barra[10]);
+    }
+
+    [Fact]
+    public void Expande_ParadaForaDoPlano_Ignorada()
+    {
+        var barra = PlanoStintParser.ExpandirBarra(Plano(5, 9), slots: 12)!;
+        Assert.DoesNotContain(TipoVoltaStint.Box, barra);
+        Assert.Equal(5, System.Linq.Enumerable.Count(barra, t => t == TipoVoltaStint.Planejada));
+    }
+
+    [Fact]
+    public void Expande_VoltaUnica_EhPlanejada()
     {
         var barra = PlanoStintParser.ExpandirBarra(Plano(1), slots: 12);
         Assert.NotNull(barra);
-        Assert.Equal(TipoVoltaStint.Aquecimento, barra![0]); // 1 volta só = aquecimento, não cool-down
+        Assert.Equal(TipoVoltaStint.Planejada, barra![0]);
         Assert.Equal(TipoVoltaStint.Vaga, barra[1]);
     }
 
     [Fact]
-    public void Expande_ParadaNaUltima_BoxTemPrecedenciaSobreCoolDown()
+    public void Expande_ParadaNaUltima_BoxAntesDaUltima()
     {
         var barra = PlanoStintParser.ExpandirBarra(Plano(5, 5), slots: 12);
         Assert.NotNull(barra);
-        Assert.Equal(TipoVoltaStint.Box, barra![4]); // volta 5 é parada E última → Box vence
+        Assert.Equal(TipoVoltaStint.Box, barra![4]);          // interrompe a 5ª
+        Assert.Equal(TipoVoltaStint.Planejada, barra[5]);     // a 5ª é rodada depois do box
+        Assert.Equal(TipoVoltaStint.Vaga, barra[6]);
     }
 
     [Fact]
@@ -207,9 +251,8 @@ public class PlanoStintTests
         var barra = PlanoStintParser.ExpandirBarra(Plano(15), slots: 12);
         Assert.NotNull(barra);
         Assert.Equal(12, barra!.Length);
-        Assert.Equal(TipoVoltaStint.Aquecimento, barra[0]);
-        Assert.Equal(TipoVoltaStint.Planejada, barra[11]); // volta 12; a cauda (incl. cool-down) não cabe
-        Assert.DoesNotContain(TipoVoltaStint.CoolDown, barra);
+        Assert.Equal(TipoVoltaStint.Planejada, barra[0]);
+        Assert.Equal(TipoVoltaStint.Planejada, barra[11]); // volta 12; a cauda não cabe
         Assert.DoesNotContain(TipoVoltaStint.Vaga, barra);
     }
 
@@ -233,9 +276,9 @@ public class PlanoStintTests
         var barra = PlanoStintParser.BarraDaRespostaNuvem(Corpo(CriadoHoje, PlanoExemplo), slots: 12, agoraIso: HojeIso);
 
         Assert.NotNull(barra);
-        Assert.Equal(TipoVoltaStint.Aquecimento, barra![0]);
-        Assert.Equal(TipoVoltaStint.Box, barra[4]);
-        Assert.Equal(TipoVoltaStint.CoolDown, barra[9]);
+        Assert.Equal(TipoVoltaStint.Planejada, barra![0]);
+        Assert.Equal(TipoVoltaStint.Box, barra[4]);         // parada na 5ª → 1 marcador BOX
+        Assert.Equal(TipoVoltaStint.Planejada, barra[5]);   // a 5ª retomada após o box
     }
 
     [Fact]

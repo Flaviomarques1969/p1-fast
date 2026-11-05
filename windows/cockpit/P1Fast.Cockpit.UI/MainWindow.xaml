@@ -62,7 +62,8 @@
                             BorderThickness="1"/>
 
                     <!-- ───────── LUZ DE FREIO ESQUERDA (vertical) ───────── -->
-                    <StackPanel HorizontalAlignment="Left"
+                    <StackPanel x:Name="BrakeLColuna"
+                                HorizontalAlignment="Left"
                                 VerticalAlignment="Center"
                                 Margin="6,0,0,0"
                                 Spacing="11">
@@ -81,7 +82,8 @@
                     </StackPanel>
 
                     <!-- ───────── LUZ DE FREIO DIREITA ───────── -->
-                    <StackPanel HorizontalAlignment="Right"
+                    <StackPanel x:Name="BrakeRColuna"
+                                HorizontalAlignment="Right"
                                 VerticalAlignment="Center"
                                 Margin="0,0,6,0"
                                 Spacing="11">
@@ -157,72 +159,373 @@
                         </StackPanel>
                     </Border>
 
-                    <!-- ───────── BARRA DE VOLTAS / STINT ───────── -->
-                    <StackPanel Orientation="Horizontal"
+                    <!-- ───────── BARRA DE VOLTAS / STINT — Direção C DINÂMICA (Flávio 2026-07-05) ─────────
+                         As cápsulas são GERADAS por código (MainWindow.BarraVoltas.cs::MontarBarra): N cápsulas
+                         = nº de voltas do stint, dividindo a largura fixa (BarTotalW=800). Cada volta traz o
+                         NÚMERO (box="BOX"); aquecimento e cool-down levam a chuvinha. A volta ATUAL fica dourada,
+                         sobe e ganha GLOW (VoltaGlow, atrás) + sinal (VoltaCaret, na frente). Pintura em RepintarBarra. -->
+                    <Rectangle x:Name="VoltaGlow" Width="128" Height="94" IsHitTestVisible="False"
+                               HorizontalAlignment="Left" VerticalAlignment="Top" Visibility="Collapsed">
+                        <Rectangle.RenderTransform><TranslateTransform x:Name="VoltaGlowXf"/></Rectangle.RenderTransform>
+                        <Rectangle.Fill>
+                            <RadialGradientBrush Center="0.5,0.5" GradientOrigin="0.5,0.5" RadiusX="0.5" RadiusY="0.5">
+                                <GradientStop Offset="0.0"  Color="#E6F0C040"/>
+                                <GradientStop Offset="0.45" Color="#7AF0C040"/>
+                                <GradientStop Offset="1.0"  Color="#00F0C040"/>
+                            </RadialGradientBrush>
+                        </Rectangle.Fill>
+                    </Rectangle>
+
+                    <StackPanel x:Name="StintBar"
+                                Orientation="Horizontal"
                                 HorizontalAlignment="Center"
                                 VerticalAlignment="Top"
                                 Margin="0,50,0,0"
-                                Spacing="3">
-                        <Border x:Name="StintBlock01" Width="65" Height="14" CornerRadius="2" Background="#606060"/>
-                        <Border x:Name="StintBlock02" Width="65" Height="14" CornerRadius="2" Background="#606060"/>
-                        <Border x:Name="StintBlock03" Width="65" Height="14" CornerRadius="2" Background="#606060"/>
-                        <Border x:Name="StintBlock04" Width="65" Height="14" CornerRadius="2" Background="#606060"/>
-                        <Border x:Name="StintBlock05" Width="65" Height="14" CornerRadius="2" Background="#606060"/>
-                        <Border x:Name="StintBlock06" Width="65" Height="14" CornerRadius="2" Background="#606060"/>
-                        <Border x:Name="StintBlock07" Width="65" Height="14" CornerRadius="2" Background="#606060"/>
-                        <Border x:Name="StintBlock08" Width="65" Height="14" CornerRadius="2" Background="#606060"/>
-                        <Border x:Name="StintBlock09" Width="65" Height="14" CornerRadius="2" Background="#606060"/>
-                        <Border x:Name="StintBlock10" Width="65" Height="14" CornerRadius="2" Background="#606060"/>
-                        <Border x:Name="StintBlock11" Width="65" Height="14" CornerRadius="2" Background="#606060"/>
-                        <Border x:Name="StintBlock12" Width="65" Height="14" CornerRadius="2" Background="#606060"/>
-                    </StackPanel>
+                                Spacing="5"/>
 
-                    <!-- ───────── DELTA à ESQUERDA ───────── -->
-                    <StackPanel x:Name="DeltaPanel"
+                    <!-- Sinal (caret) acima da cápsula da volta atual — na FRENTE das cápsulas. -->
+                    <Polygon x:Name="VoltaCaret" Points="0,0 12,0 6,7" Fill="#F0C040" IsHitTestVisible="False"
+                             HorizontalAlignment="Left" VerticalAlignment="Top" Visibility="Collapsed">
+                        <Polygon.RenderTransform><TranslateTransform x:Name="VoltaCaretXf"/></Polygon.RenderTransform>
+                    </Polygon>
+
+                    <!-- ═══ VIDRO DO MAPA CENTRAL (coach-zoom) — spec do iMac via canal 2026-07-11
+                         (coach-miolo.css + coach-zoom-live.js, estado c840e129; cores oklch→ARGB).
+                         Cartão 330×228 @ (346,84) com zoom do trecho atual + ghost + gap ao vivo.
+                         Divergências honestas do porte (WinUI): sem backdrop-blur (fundo é quase
+                         preto, o gradiente domina), sombras do box-shadow viram anéis, e o glow
+                         (feGaussianBlur 2.2) vira traço largo translúcido. O cérebro é
+                         Domain/CoachZoom.cs; a fiação/tick, MainWindow.CoachZoom.cs. -->
+                    <Grid x:Name="CoachZoomRoot" Width="330" Height="228"
+                          HorizontalAlignment="Left" VerticalAlignment="Top"
+                          Margin="346,84,0,0" IsHitTestVisible="False" Opacity="0">
+
+                        <!-- halo frio externo (0 0 34px oklch(80% .02 260 / .07)) + sombra de contato -->
+                        <Border Margin="-8" CornerRadius="24" BorderThickness="8" BorderBrush="#0AB6BECB"/>
+                        <Border Margin="-3,-2,-3,-5" CornerRadius="20" BorderThickness="3" BorderBrush="#38000000"/>
+                        <!-- recorte escuro contra o fundo (0 0 0 1px oklch(0%/.65)) -->
+                        <Border Margin="-1" CornerRadius="19" BorderThickness="1" BorderBrush="#A6000000"/>
+
+                        <!-- corpo do vidro: linear-gradient(158deg, …) -->
+                        <Rectangle RadiusX="18" RadiusY="18">
+                            <Rectangle.Fill>
+                                <LinearGradientBrush StartPoint="0.31,-0.18" EndPoint="0.69,1.18">
+                                    <GradientStop Offset="0.0"  Color="#6B252629"/>
+                                    <GradientStop Offset="0.46" Color="#8F060606"/>
+                                    <GradientStop Offset="1.0"  Color="#A8010101"/>
+                                </LinearGradientBrush>
+                            </Rectangle.Fill>
+                        </Rectangle>
+                        <!-- ::before — reflexo do topo -->
+                        <Rectangle RadiusX="18" RadiusY="18">
+                            <Rectangle.Fill>
+                                <RadialGradientBrush Center="0.5,-0.2" GradientOrigin="0.5,-0.2" RadiusX="1.3" RadiusY="0.62">
+                                    <GradientStop Offset="0.0"  Color="#12D7D7D7"/>
+                                    <GradientStop Offset="0.55" Color="#00D7D7D7"/>
+                                </RadialGradientBrush>
+                            </Rectangle.Fill>
+                        </Rectangle>
+                        <!-- ::before — FACHO especular diagonal (115deg) -->
+                        <Rectangle RadiusX="18" RadiusY="18">
+                            <Rectangle.Fill>
+                                <LinearGradientBrush StartPoint="-0.043,0.133" EndPoint="1.043,0.867">
+                                    <GradientStop Offset="0.36" Color="#00DEDEDE"/>
+                                    <GradientStop Offset="0.45" Color="#08DEDEDE"/>
+                                    <GradientStop Offset="0.50" Color="#0FF2F2F2"/>
+                                    <GradientStop Offset="0.55" Color="#08DEDEDE"/>
+                                    <GradientStop Offset="0.64" Color="#00DEDEDE"/>
+                                </LinearGradientBrush>
+                            </Rectangle.Fill>
+                        </Rectangle>
+                        <!-- ::before — matéria fria interna -->
+                        <Rectangle RadiusX="18" RadiusY="18">
+                            <Rectangle.Fill>
+                                <RadialGradientBrush Center="0.5,0.3" GradientOrigin="0.5,0.3" RadiusX="0.64" RadiusY="0.5">
+                                    <GradientStop Offset="0.0"  Color="#292A3342"/>
+                                    <GradientStop Offset="0.72" Color="#002A3342"/>
+                                </RadialGradientBrush>
+                            </Rectangle.Fill>
+                        </Rectangle>
+                        <!-- ::after — ARO DE LUZ (borda-gradiente 1.5px, acende no topo / esfria embaixo) -->
+                        <Border CornerRadius="18" BorderThickness="1.5">
+                            <Border.BorderBrush>
+                                <LinearGradientBrush StartPoint="0.5,0" EndPoint="0.5,1">
+                                    <GradientStop Offset="0.0"  Color="#42E4E4E4"/>
+                                    <GradientStop Offset="0.22" Color="#1FA4A4A4"/>
+                                    <GradientStop Offset="0.55" Color="#12555555"/>
+                                    <GradientStop Offset="1.0"  Color="#1C979FAB"/>
+                                </LinearGradientBrush>
+                            </Border.BorderBrush>
+                        </Border>
+                        <!-- aro interno + fio especular do topo + base escura (os 3 insets de 1px) -->
+                        <Border Margin="1" CornerRadius="17" BorderThickness="1" BorderBrush="#2B989898"/>
+                        <Rectangle Height="1" VerticalAlignment="Top" Margin="12,1.5,12,0" Fill="#1FF2F2F2"/>
+                        <Rectangle Height="1" VerticalAlignment="Bottom" Margin="12,0,12,1.5" Fill="#9E000000"/>
+
+                        <!-- LÂMINA INTERNA rebaixada (inset 8, raio 12): o mapa vive aqui -->
+                        <Border Margin="8" CornerRadius="12" Background="#73000000"
+                                BorderThickness="1" BorderBrush="#1F555555">
+                            <Grid>
+                                <!-- sombra interna do topo + fio de luz da base -->
+                                <Rectangle Height="7" VerticalAlignment="Top" RadiusX="11" RadiusY="11">
+                                    <Rectangle.Fill>
+                                        <LinearGradientBrush StartPoint="0.5,0" EndPoint="0.5,1">
+                                            <GradientStop Offset="0" Color="#8C000000"/>
+                                            <GradientStop Offset="1" Color="#00000000"/>
+                                        </LinearGradientBrush>
+                                    </Rectangle.Fill>
+                                </Rectangle>
+                                <Rectangle Height="1" VerticalAlignment="Bottom" Margin="10,0,10,0" Fill="#0DBEBEBE"/>
+
+                                <!-- o MUNDO do mapa (coords do svg 330×228; a câmera é um MatrixTransform
+                                     posto pelo code-behind). O Clip é o retângulo da lâmina. -->
+                                <Canvas x:Name="CzCanvas" Width="330" Height="228"
+                                        HorizontalAlignment="Left" VerticalAlignment="Top">
+                                    <Canvas.Clip>
+                                        <RectangleGeometry x:Name="CzClip" Rect="0,0,312,210"/>
+                                    </Canvas.Clip>
+                                    <Canvas x:Name="CzMundo" Opacity="0">
+                                        <Path x:Name="CzPistaBorda" Stroke="#8C585858" StrokeThickness="10"
+                                              StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"/>
+                                        <Path x:Name="CzPista" Stroke="#FF0B0B0B" StrokeThickness="8.4"
+                                              StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"/>
+                                        <Path x:Name="CzTrailCauda" StrokeThickness="2.2" Opacity="0.32"
+                                              StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
+                                        <Path x:Name="CzTrailHalo" StrokeThickness="6" Opacity="0.16"
+                                              StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
+                                        <Path x:Name="CzTrail" StrokeThickness="2.6"
+                                              StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
+                                        <Canvas x:Name="CzGdotG" Visibility="Collapsed">
+                                            <Ellipse x:Name="CzGdotHalo" Canvas.Left="-8" Canvas.Top="-8" Width="16" Height="16"
+                                                     Fill="#3800CBFF" Opacity="0.22"/>
+                                            <Ellipse Canvas.Left="-4.2" Canvas.Top="-4.2" Width="8.4" Height="8.4"
+                                                     Fill="#FF00CBFF" Opacity="0.55"
+                                                     Stroke="#80000000" StrokeThickness="0.6"/>
+                                        </Canvas>
+                                    </Canvas>
+                                    <!-- fade das bordas do mundo (aprox do mask czFade: some pro escuro da lâmina) -->
+                                    <Rectangle Width="330" Height="228">
+                                        <Rectangle.Fill>
+                                            <RadialGradientBrush Center="0.5,0.6" GradientOrigin="0.5,0.6" RadiusX="0.62" RadiusY="0.62">
+                                                <GradientStop Offset="0.72" Color="#000A0A0B"/>
+                                                <GradientStop Offset="1.0"  Color="#E60A0A0B"/>
+                                            </RadialGradientBrush>
+                                        </Rectangle.Fill>
+                                    </Rectangle>
+                                    <!-- bolinha do CARRO fixa na âncora (Flávio 11/07: símbolo fixo, sem esterço) -->
+                                    <Canvas Canvas.Left="165" Canvas.Top="145.92">
+                                        <Ellipse Canvas.Left="-10" Canvas.Top="-10" Width="20" Height="20"
+                                                 Fill="#389EF500" Opacity="0.22"/>
+                                        <Ellipse Canvas.Left="-5" Canvas.Top="-5" Width="10" Height="10"
+                                                 Fill="#FF9EF500" Stroke="#8C000000" StrokeThickness="0.7"/>
+                                    </Canvas>
+                                </Canvas>
+                            </Grid>
+                        </Border>
+
+                        <!-- rótulo (curva atual) + GAP ao vivo (sem sinal — a COR diz o lado) -->
+                        <TextBlock x:Name="CzRotulo" Text="" Margin="20,13,0,0"
+                                   HorizontalAlignment="Left" VerticalAlignment="Top"
+                                   FontSize="12" FontWeight="Black" CharacterSpacing="160"
+                                   Foreground="#FF868686"/>
+                        <TextBlock x:Name="CzGap" Text="" Margin="0,11,20,0"
+                                   HorizontalAlignment="Right" VerticalAlignment="Top"
+                                   FontFamily="Consolas" FontSize="21" FontWeight="Black"
+                                   Foreground="#FF45E059" Opacity="0"/>
+                    </Grid>
+
+                    <!-- ───────── OS 2 NÚMEROS (Flávio 2026-10-29: 40% maiores; 2026-10-30: "mais para os
+                         lados externos" — cada um encostado na borda de FORA da sua metade, a 40 da beira,
+                         para o cartão do delta caber no meio; 2026-10-30 ~11h: 20% menores e CENTRADOS no espaço
+                         de 2 algarismos — o "8" fica no meio de onde ficaria o "12", não no canto. A caixa tem a
+                         largura de um molde "88" invisível, na mesma fonte, e o número fica no centro dela; 3
+                         algarismos alargam a caixa para dentro da tela). Declarados DEPOIS do vidro do mapa: um número de 2 algarismos
+                         passa por cima da borda do mapa em vez de ficar coberto por ela; e ANTES da
+                         tela térmica e do crítico, que continuam por cima de tudo. ─────────
+                    ───────── FREADA na METADE ESQUERDA (Flávio 2026-10-28) ─────────
+                         Metros entre onde freou nesta passagem e onde freou na MESMA curva da
+                         MELHOR VOLTA, sem sinal: amarelo = antes, verde = até 10% do ponto de
+                         referência, vermelho = depois. Sem frase embaixo (saiu a do treinador). -->
+                    <StackPanel x:Name="FreadaPanel"
                                 HorizontalAlignment="Left"
                                 VerticalAlignment="Center"
-                                Width="430"
-                                Margin="72,0,0,0"
+                                Width="478"
                                 Spacing="6">
                         <StackPanel.RenderTransform>
                             <TranslateTransform Y="-30"/>
                         </StackPanel.RenderTransform>
-                        <TextBlock x:Name="DeltaText"
-                                   Text="0.00"
-                                   FontSize="116"
-                                   FontWeight="ExtraBold"
-                                   Foreground="#A0A0A0"
-                                   HorizontalAlignment="Left"/>
-                        <TextBlock x:Name="AcaoText"
-                                   Text=""
-                                   FontSize="26"
-                                   FontWeight="ExtraBold"
-                                   Foreground="#F0C040"
-                                   TextWrapping="NoWrap"
-                                   HorizontalAlignment="Left"/>
+                        <Grid x:Name="FreadaCaixa"
+                              HorizontalAlignment="Left"
+                              Margin="40,0,0,0">
+                            <TextBlock x:Name="FreadaMolde"
+                                       Text="88"
+                                       FontSize="130"
+                                       FontWeight="ExtraBold"
+                                       Opacity="0"/>
+                            <TextBlock x:Name="FreadaNum"
+                                       Text=""
+                                       FontSize="130"
+                                       FontWeight="ExtraBold"
+                                       Foreground="#4FE060"
+                                       HorizontalAlignment="Center"/>
+                        </Grid>
                     </StackPanel>
 
-                    <!-- ───────── RESULTADO DA FREADA à DIREITA ───────── -->
-                    <StackPanel x:Name="BrakeResultPanel"
+                    <!-- ───────── SAÍDA na METADE DIREITA (Flávio 2026-10-28) ───────── -->
+                    <StackPanel x:Name="SaidaPanel"
                                 HorizontalAlignment="Right"
                                 VerticalAlignment="Center"
-                                Width="220"
-                                Margin="0,0,72,0"
+                                Width="478"
                                 Spacing="4">
                         <StackPanel.RenderTransform>
                             <TranslateTransform Y="-30"/>
                         </StackPanel.RenderTransform>
-                        <!-- Resultado da freada = NÚMERO da distância (m) que freou vs o ponto da
-                             MELHOR passagem naquele trecho, COLORIDO (Flávio 2026-07-03): verde =
-                             no ponto (±0,5 m), amarelo = freou antes, vermelho = freou depois.
-                             Sem palavra. -->
-                        <TextBlock x:Name="BrakeResultNum"
-                                   Text=""
-                                   FontSize="92"
-                                   FontWeight="ExtraBold"
-                                   Foreground="#4FE060"
-                                   HorizontalAlignment="Center"/>
+                        <!-- km/h entre a velocidade de SAÍDA desta passagem e a da MESMA curva na
+                             MELHOR VOLTA, sem sinal: verde = saiu mais rápido (ou igual), vermelho =
+                             mais lento. Sem palavra. -->
+                        <Grid x:Name="SaidaCaixa"
+                              HorizontalAlignment="Right"
+                              Margin="0,0,40,0">
+                            <TextBlock x:Name="SaidaMolde"
+                                       Text="88"
+                                       FontSize="103"
+                                       FontWeight="ExtraBold"
+                                       Opacity="0"/>
+                            <TextBlock x:Name="SaidaNum"
+                                       Text=""
+                                       FontSize="103"
+                                       FontWeight="ExtraBold"
+                                       Foreground="#4FE060"
+                                       HorizontalAlignment="Center"/>
+                        </Grid>
                     </StackPanel>
+
+                    <!-- ───────── CARTÃO DO DELTA no CENTRO (Flávio 2026-10-30): "um cartão 3d com altíssima
+                         qualidade com o delta da volta em que ele está x a melhor passagem naquele carro
+                         naquela pista". Painel p1fast-cartao-delta-mapa-0013: SEM mapa (o vidro do mapa não
+                         liga na 1ª versão), delta CONTÍNUO momento a momento (Domain/DeltaAoVivo.cs), número
+                         MAIOR que os 2 dos lados (180 > 130) e, embaixo, melhor volta (esq.) e última (dir.),
+                         sem rótulo. Abaixo de 1 s só os centésimos ("42"), de 1 s para cima com vírgula ("1,07"),
+                         SEM sinal: verde = igual ou mais rápido, vermelho =
+                         mais lento (Domain/MelhorVoltaReferencia.cs::DeltaVoltaInfo).
+                         Medidas (tela 956×440): 440 de largura cabe entre a freada de 2 algarismos (40..~196) e
+                         a saída (~792..916); 208 de altura com a aura cabe entre a barra de voltas (termina em
+                         74) e a fileira do ápice (começa em 316), na mesma altura dos 2 números (Y −30).
+                         Relevo em camadas: aura da cor, sombra de contato, espessura do cartão, corpo de vidro
+                         escuro com chanfro de luz, brilho no alto e o número em relevo (sombra + 3 degraus +
+                         face em degradê). As cores são pintadas pelo código (MainWindow.DeltaVolta.cs); sem
+                         delta = cartão neutro, sem número. -->
+                    <Grid x:Name="DeltaVoltaCard"
+                          Width="440" Height="208"
+                          HorizontalAlignment="Center"
+                          VerticalAlignment="Center"
+                          IsHitTestVisible="False">
+                        <Grid.RenderTransform>
+                            <TransformGroup>
+                                <ScaleTransform x:Name="DvEscala" CenterX="220" CenterY="104" ScaleX="1" ScaleY="1"/>
+                                <TranslateTransform Y="-30"/>
+                            </TransformGroup>
+                        </Grid.RenderTransform>
+
+                        <!-- aura da cor do estado (3 anéis que somem para fora) -->
+                        <Border x:Name="DvAura3" Margin="-12" CornerRadius="40" BorderThickness="5" BorderBrush="Transparent"/>
+                        <Border x:Name="DvAura2" Margin="-8" CornerRadius="36" BorderThickness="5" BorderBrush="Transparent"/>
+                        <Border x:Name="DvAura1" Margin="-4" CornerRadius="32" BorderThickness="4" BorderBrush="Transparent"/>
+
+                        <!-- sombra de contato embaixo (o cartão "flutua" sobre a tela) -->
+                        <Border Margin="22,22,22,-18" CornerRadius="34" Background="#26000000"/>
+                        <Border Margin="12,14,12,-12" CornerRadius="30" Background="#4D000000"/>
+                        <Border Margin="4,8,4,-6" CornerRadius="28" Background="#80000000"/>
+
+                        <!-- espessura: a lâmina do cartão vista por baixo -->
+                        <Border Margin="0,7,0,-7" CornerRadius="28" BorderThickness="1" BorderBrush="#FF000000">
+                            <Border.Background>
+                                <LinearGradientBrush StartPoint="0.5,0" EndPoint="0.5,1">
+                                    <GradientStop Offset="0.0" Color="#FF1A1C20"/>
+                                    <GradientStop Offset="1.0" Color="#FF030304"/>
+                                </LinearGradientBrush>
+                            </Border.Background>
+                        </Border>
+                        <Border x:Name="DvBordaBaixo" Margin="8,0,8,-6" Height="2" VerticalAlignment="Bottom" CornerRadius="1"
+                                Background="Transparent"/>
+
+                        <!-- corpo: vidro escuro com chanfro (claro em cima, escuro embaixo) -->
+                        <Border CornerRadius="28" BorderThickness="1.5">
+                            <Border.Background>
+                                <LinearGradientBrush StartPoint="0.5,0" EndPoint="0.5,1">
+                                    <GradientStop Offset="0.0"  Color="#FF2C3036"/>
+                                    <GradientStop Offset="0.42" Color="#FF15171B"/>
+                                    <GradientStop Offset="1.0"  Color="#FF08090B"/>
+                                </LinearGradientBrush>
+                            </Border.Background>
+                            <Border.BorderBrush>
+                                <LinearGradientBrush StartPoint="0.5,0" EndPoint="0.5,1">
+                                    <GradientStop Offset="0.0"  Color="#B3FFFFFF"/>
+                                    <GradientStop Offset="0.32" Color="#29FFFFFF"/>
+                                    <GradientStop Offset="0.72" Color="#0FFFFFFF"/>
+                                    <GradientStop Offset="1.0"  Color="#73000000"/>
+                                </LinearGradientBrush>
+                            </Border.BorderBrush>
+                        </Border>
+                        <!-- tinta da cor subindo de baixo (o vidro "acende" verde ou vermelho) -->
+                        <Border x:Name="DvTinta" Margin="1.5" CornerRadius="26.5" Background="Transparent"/>
+                        <!-- chanfro interno escuro (dá profundidade à borda) -->
+                        <Border Margin="1.5" CornerRadius="26.5" BorderThickness="1" BorderBrush="#59000000"/>
+                        <!-- brilho de vidro na metade de cima -->
+                        <Border Margin="3,3,3,0" Height="92" VerticalAlignment="Top" CornerRadius="25,25,12,12">
+                            <Border.Background>
+                                <LinearGradientBrush StartPoint="0.5,0" EndPoint="0.5,1">
+                                    <GradientStop Offset="0.0" Color="#30FFFFFF"/>
+                                    <GradientStop Offset="0.6" Color="#0AFFFFFF"/>
+                                    <GradientStop Offset="1.0" Color="#00FFFFFF"/>
+                                </LinearGradientBrush>
+                            </Border.Background>
+                        </Border>
+                        <!-- filete de luz no topo -->
+                        <Border Margin="44,1.5,44,0" Height="1.2" VerticalAlignment="Top" CornerRadius="1">
+                            <Border.Background>
+                                <LinearGradientBrush StartPoint="0,0.5" EndPoint="1,0.5">
+                                    <GradientStop Offset="0.0" Color="#00FFFFFF"/>
+                                    <GradientStop Offset="0.5" Color="#D9FFFFFF"/>
+                                    <GradientStop Offset="1.0" Color="#00FFFFFF"/>
+                                </LinearGradientBrush>
+                            </Border.Background>
+                        </Border>
+
+                        <!-- o número em relevo (fonte 180, maior que os 2 números dos lados): sombra, 3 degraus e
+                             a face. Tight = a caixa do texto é só a altura dos algarismos (a vírgula desce para o
+                             vão entre o número e a linha de baixo). -->
+                        <Grid HorizontalAlignment="Center" VerticalAlignment="Top" Margin="0,20,0,0">
+                            <TextBlock x:Name="DvNumSombra" Text="" FontSize="180" FontWeight="ExtraBold" CharacterSpacing="-20"
+                                       TextLineBounds="Tight" Foreground="#A6000000" HorizontalAlignment="Center">
+                                <TextBlock.RenderTransform><TranslateTransform X="1.5" Y="13"/></TextBlock.RenderTransform>
+                            </TextBlock>
+                            <TextBlock x:Name="DvNumFundo3" Text="" FontSize="180" FontWeight="ExtraBold" CharacterSpacing="-20"
+                                       TextLineBounds="Tight" HorizontalAlignment="Center">
+                                <TextBlock.RenderTransform><TranslateTransform Y="7"/></TextBlock.RenderTransform>
+                            </TextBlock>
+                            <TextBlock x:Name="DvNumFundo2" Text="" FontSize="180" FontWeight="ExtraBold" CharacterSpacing="-20"
+                                       TextLineBounds="Tight" HorizontalAlignment="Center">
+                                <TextBlock.RenderTransform><TranslateTransform Y="4.5"/></TextBlock.RenderTransform>
+                            </TextBlock>
+                            <TextBlock x:Name="DvNumFundo1" Text="" FontSize="180" FontWeight="ExtraBold" CharacterSpacing="-20"
+                                       TextLineBounds="Tight" HorizontalAlignment="Center">
+                                <TextBlock.RenderTransform><TranslateTransform Y="2.2"/></TextBlock.RenderTransform>
+                            </TextBlock>
+                            <TextBlock x:Name="DvNum" Text="" FontSize="180" FontWeight="ExtraBold" CharacterSpacing="-20"
+                                       TextLineBounds="Tight" Foreground="#FFFFFFFF" HorizontalAlignment="Center"/>
+                        </Grid>
+
+                        <!-- linha de baixo, dentro do cartão e sem rótulo: melhor volta (a que o delta usa) à
+                             esquerda e última volta à direita, "1:21,70" (DeltaVoltaInfo.TempoDeVolta). -->
+                        <Grid VerticalAlignment="Bottom" Margin="32,0,32,18">
+                            <TextBlock x:Name="DvMelhor" Text="" FontSize="26" FontWeight="SemiBold" TextLineBounds="Tight"
+                                       Foreground="#FFA0A0A0" HorizontalAlignment="Left"/>
+                            <TextBlock x:Name="DvUltima" Text="" FontSize="26" FontWeight="SemiBold" TextLineBounds="Tight"
+                                       Foreground="#FFA0A0A0" HorizontalAlignment="Right"/>
+                        </Grid>
+                    </Grid>
+
 
                     <Border x:Name="AlertBlocoRoot"
                             HorizontalAlignment="Right"
@@ -387,6 +690,81 @@
                         </Rectangle.Fill>
                     </Rectangle>
 
+                    <!-- TELAS DEDICADAS de AQUECIMENTO / RESFRIAMENTO (Flávio 2026-07-06):
+                         durante a 1ª volta (motor frio) e a última (motor quente) a telemetria
+                         normal desativa e entra esta tela cheia. Anel = PROGRESSO rumo ao ideal,
+                         SEMPRE CRESCENTE, cor semântica VERMELHO(ruim)→VERDE(bom). Cérebro puro em
+                         Domain/TelaTermica.cs; render/gatilho/auto-retorno em MainWindow.TelaTermica.cs.
+                         Textos/cores/geometria do anel são preenchidos no code-behind. -->
+                    <Grid x:Name="TermicaOverlay" Visibility="Collapsed" IsHitTestVisible="False">
+                        <Rectangle Fill="#06101A"/>
+                        <Rectangle x:Name="TermicaGlow" Opacity="0.9"/>
+                        <Canvas>
+                            <Path x:Name="TermicaTrack" Stroke="#1A2532" StrokeThickness="22"
+                                  StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
+                            <Path x:Name="TermicaFill" StrokeThickness="22"
+                                  StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
+                            <TextBlock x:Name="TermicaTemp" Canvas.Left="90" Canvas.Top="108" Width="320"
+                                       TextAlignment="Center" FontWeight="Bold" LineHeight="140"/>
+                            <TextBlock x:Name="TermicaEstado" Canvas.Left="90" Canvas.Top="300" Width="320"
+                                       TextAlignment="Center" FontSize="21" FontWeight="SemiBold" CharacterSpacing="340"/>
+
+                            <TextBlock x:Name="TermicaHlbl" Canvas.Left="524" Canvas.Top="104" FontSize="18"
+                                       Foreground="#7D8DA0" FontWeight="SemiBold" CharacterSpacing="230"/>
+                            <TextBlock x:Name="TermicaHval" Canvas.Left="520" Canvas.Top="122" FontWeight="Bold"/>
+
+                            <Grid x:Name="TermicaTiles" Canvas.Left="524" Canvas.Top="300" Width="408" Height="108">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/><ColumnDefinition Width="14"/>
+                                    <ColumnDefinition Width="*"/><ColumnDefinition Width="14"/>
+                                    <ColumnDefinition Width="*"/>
+                                </Grid.ColumnDefinitions>
+                                <Border x:Name="Tile1" Grid.Column="0" Background="#B3111A26"
+                                        BorderThickness="1" BorderBrush="#14FFFFFF" CornerRadius="14" Padding="15,11">
+                                    <Grid>
+                                        <StackPanel>
+                                            <TextBlock x:Name="Lbl1" FontSize="15" Foreground="#7D8DA0" FontWeight="SemiBold" CharacterSpacing="140"/>
+                                            <!-- Viewbox DownOnly (Flávio 2026-07-10): valor NUNCA passa do quadro —
+                                                 fica nos 62px quando cabe e encolhe só o necessário quando não cabe
+                                                 (ex.: "11 voltas", "BOX v6", tempos 1:23.4). Vale pros 3 tiles. -->
+                                            <Viewbox StretchDirection="DownOnly" HorizontalAlignment="Left" MaxHeight="56" Margin="0,3,0,0">
+                                                <TextBlock x:Name="Val1" FontSize="62" FontWeight="Bold"/>
+                                            </Viewbox>
+                                        </StackPanel>
+                                        <TextBlock x:Name="Tag1" Text="cérebro" FontSize="11" Foreground="#99F0C040"
+                                                   HorizontalAlignment="Right" VerticalAlignment="Top" CharacterSpacing="120" Visibility="Collapsed"/>
+                                    </Grid>
+                                </Border>
+                                <Border x:Name="Tile2" Grid.Column="2" Background="#B3111A26"
+                                        BorderThickness="1" BorderBrush="#14FFFFFF" CornerRadius="14" Padding="15,11">
+                                    <Grid>
+                                        <StackPanel>
+                                            <TextBlock x:Name="Lbl2" FontSize="15" Foreground="#7D8DA0" FontWeight="SemiBold" CharacterSpacing="140"/>
+                                            <Viewbox StretchDirection="DownOnly" HorizontalAlignment="Left" MaxHeight="56" Margin="0,3,0,0">
+                                                <TextBlock x:Name="Val2" FontSize="62" FontWeight="Bold"/>
+                                            </Viewbox>
+                                        </StackPanel>
+                                        <TextBlock x:Name="Tag2" Text="cérebro" FontSize="11" Foreground="#99F0C040"
+                                                   HorizontalAlignment="Right" VerticalAlignment="Top" CharacterSpacing="120" Visibility="Collapsed"/>
+                                    </Grid>
+                                </Border>
+                                <Border x:Name="Tile3" Grid.Column="4" Background="#B3111A26"
+                                        BorderThickness="1" BorderBrush="#14FFFFFF" CornerRadius="14" Padding="15,11">
+                                    <Grid>
+                                        <StackPanel>
+                                            <TextBlock x:Name="Lbl3" FontSize="15" Foreground="#7D8DA0" FontWeight="SemiBold" CharacterSpacing="140"/>
+                                            <Viewbox StretchDirection="DownOnly" HorizontalAlignment="Left" MaxHeight="56" Margin="0,3,0,0">
+                                                <TextBlock x:Name="Val3" FontSize="62" FontWeight="Bold"/>
+                                            </Viewbox>
+                                        </StackPanel>
+                                        <TextBlock x:Name="Tag3" Text="cérebro" FontSize="11" Foreground="#99F0C040"
+                                                   HorizontalAlignment="Right" VerticalAlignment="Top" CharacterSpacing="120" Visibility="Collapsed"/>
+                                    </Grid>
+                                </Border>
+                            </Grid>
+                        </Canvas>
+                    </Grid>
+
                     <!-- CHUVA TÉRMICA (spec do canal 2026-07-04; implantada por ordem do Flávio 04/07):
                          overlay de tela cheia guiado pela ÁGUA do motor. AZUL inclinado ↘ = aquecendo
                          (abaixo da janela ideal 50–55 °C); VERMELHO ↙ = esquentando demais. 90 gotas em
@@ -394,11 +772,16 @@
                          tudo gerado no code-behind (MainWindow.Chuva.cs: InitChuva/ApplyChuva). Opacidade
                          global = fase (7 estados do cérebro ChuvaTermica), cross-fade 900 ms. O Clip é o
                          device inteiro (gota entra por cima e sai por baixo sem vazar pro letterbox).
-                         O ESCANDALOSO ≥70/≥80 NÃO é desta camada: já é o modo crítico da tela
-                         (AlertasCriticos Super → CriticoOverlay logo abaixo). -->
+                         Declarada ACIMA da TermicaOverlay (ordem do Flávio 2026-07-10): a chuva cai
+                         também nas telas de aquecimento/resfriamento — a água que guia a chuva é a
+                         mesma que guia essas telas. O ESCANDALOSO ≥70/≥80 NÃO é desta camada: já é o
+                         modo crítico da tela (AlertasCriticos Super → CriticoOverlay, acima de tudo). -->
                     <Grid x:Name="RainLayer" IsHitTestVisible="False" Opacity="0">
                         <Grid.Clip>
-                            <RectangleGeometry Rect="0,0,956,440"/>
+                            <!-- Rect atualizado no OnRootSizeChanged pra ALTURA REAL do device
+                                 (2.4): fixo em 440 cortava os respingos (Bottom) e o fundo do
+                                 painel 3:2 (~637). Nasce 956×440 (device canônico) e cresce. -->
+                            <RectangleGeometry x:Name="RainClip" Rect="0,0,956,440"/>
                         </Grid.Clip>
                         <Rectangle x:Name="RainHalo" Opacity="0.85"/>
                         <Canvas x:Name="RainCanvas"/>
@@ -408,7 +791,9 @@
                     <!-- MODO CRÍTICO (gap 6, Flávio 2026-07-03): super/críticas TOMAM a tela —
                          palavra vermelha piscando no centro + borda piscando pra visão periférica.
                          Delta/ápice/frenagem somem e as luzes apagam (code-behind AplicarModoCritico).
-                         O cluster de sensores do topo permanece (mostra o que falhou). -->
+                         O cluster de sensores do topo permanece (mostra o que falhou). FILHO MAIS
+                         ALTO do device (2026-07-10): além da lógica (2.1, _criticoAtivo), o z-order
+                         agora também garante que NADA — térmica nem chuva — cobre o alerta crítico. -->
                     <Border x:Name="CriticoBorda" Visibility="Collapsed" IsHitTestVisible="False"
                             BorderThickness="11" BorderBrush="#F5FFFFFF"/>
                     <Grid x:Name="CriticoOverlay" Visibility="Collapsed" IsHitTestVisible="False" Padding="56,0">

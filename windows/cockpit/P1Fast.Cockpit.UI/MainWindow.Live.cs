@@ -33,7 +33,9 @@ public sealed partial class MainWindow
     private Task? _liveReaderTask;   // motor USB numa thread dedicada (fora da thread da UI)
     private Task? _liveHealthTask;   // vigia de saúde da gravação, em fundo (fora da UI)
     private Task? _liveScanTask;     // fila resiliente: sobe sessões pendentes em fundo (fora da UI)
-    private Task? _planoStintTask;   // barra de voltas: 1ª leitura REST do plano real do piloto (etapa 3), em fundo
+    private Task? _planoStintTask;   // barra de voltas: leitura REST do plano real do piloto (etapa 3), em fundo
+    private readonly TrocaPlanoStint _trocaPlanoStint = new();   // vários stints no dia: quando o plano novo entra
+    private const int PlanoStintReleituraMs = 15000;
     private RaceBoxBleReader? _raceBox;
     private bool _liveParado;        // guarda de fechamento (StopLive idempotente)
 
@@ -64,7 +66,8 @@ public sealed partial class MainWindow
     // supervisor do motor — L3 —, não mais aqui no boot.)
     private void StartLive()
     {
-        StatusText.Text = "ao vivo: procurando T4000…";
+        _statusVivo = "ao vivo: procurando T4000…";   // 2.3: região efêmera, composta com o resto
+        RenderStatus();
 
         // Fechamento limpo assinado JÁ na thread da UI (M6): se a janela fechar antes do
         // IniciarLive assíncrono rodar, StopLive ainda encerra a sessão e cancela os laços —
@@ -103,8 +106,11 @@ public sealed partial class MainWindow
         // não cria recorder/RaceBox/laços numa janela morta (que ficariam órfãos e sem monitor).
         if (_liveParado) return;
 
+        _modoReplay = false;   // item 3.1: ao vivo persiste os recordes REAIS do carro (FileRecordesStore)
         IniciarFeedReal(segs, alertaLimites, aprendizadoLimites);  // timers off + cria _orquestrador com os limites do carro
         CarregarAprendizado();    // Fase 2: restaura a máxima normal do carro (memória entre sessões)
+        CarregarLuzMarcha();      // Onda 7: restaura a reação por marcha (antecipação da luz) do carro
+        InicializarPistaCoordenador();   // PISTA-C: mapeamento automático de pista nova (inerte em Brasília)
         AtualizarSensores(null);  // motor sem amostra ainda → tudo "a comunicar"
 
         _liveCts = new CancellationTokenSource();
@@ -131,7 +137,19 @@ public sealed partial class MainWindow
         try
         {
             var anon = Environment.GetEnvironmentVariable("P1FAST_SUPABASE_ANON");
-            if (!string.IsNullOrWhiteSpace(anon))
+            if (string.IsNullOrWhiteSpace(anon))
+            {
+                // 2.5 — sem a chave, NENHUM publisher nasce: o --live roda 100% LOCAL. Antes
+                // isso era SILENCIOSO (modo de falha do bug de campo de 28/06 por outra porta).
+                // Agora vira aviso VISÍVEL e persistente no status — mais duro com --producao,
+                // que pediu nuvem e não terá efeito nenhum.
+                _liveCanalRotulo = _options.Producao
+                    ? "SEM NUVEM — falta P1FAST_SUPABASE_ANON (--producao SEM efeito; 100% local)"
+                    : "SEM NUVEM — falta P1FAST_SUPABASE_ANON (100% local; app não recebe)";
+                _statusCanal = _liveCanalRotulo;
+                RenderStatus();
+            }
+            else
             {
                 // Canal: TESTE por padrão (seguro). Só vai pra PRODUÇÃO (cockpit-bubi-live,
                 // o que o app/Command Box assistem) com --producao — ordem expressa do
@@ -148,7 +166,10 @@ public sealed partial class MainWindow
                 _liveCanalRotulo = _options.Producao
                     ? "nuvem AO VIVO: PRODUÇÃO (cockpit-bubi-live) — app/Box recebem"
                     : "nuvem AO VIVO: TESTE (cockpit-bubi-dev-teste) — app NÃO recebe; suba com --producao";
-                StatusText.Text = _liveCanalRotulo;
+                // 2.3 — o rótulo do canal é uma REGIÃO persistente do status (não mais escrito
+                // cru em StatusText.Text, que o diagnóstico a 10-25 Hz apagava).
+                _statusCanal = _liveCanalRotulo;
+                RenderStatus();
                 System.Diagnostics.Debug.WriteLine($"[nuvem ao vivo] canal={canal} producao={_options.Producao}");
             }
         }
@@ -168,7 +189,7 @@ public sealed partial class MainWindow
 
         // GPS ao vivo: RaceBox Mini por Bluetooth — INDEPENDE da T4000. Best-effort:
         // sem RaceBox, segue varrendo; sem GPS a tela mostra o motor mesmo assim.
-        _raceBox = new RaceBoxBleReader(OnLiveGps, txt => DispatcherQueue.TryEnqueue(() => StatusText.Text = txt));
+        _raceBox = new RaceBoxBleReader(OnLiveGps, txt => DispatcherQueue.TryEnqueue(() => { _statusVivo = txt; RenderStatus(); }));
         _raceBox.Start(_liveCts.Token);
 
         // Motor: T4000 pela USB. O aparelho REAL (Injepro T4000, chip Microchip
@@ -216,18 +237,20 @@ public sealed partial class MainWindow
                     if (!avisouEsperando)
                     {
                         avisouEsperando = true;
-                        DispatcherQueue.TryEnqueue(() => StatusText.Text = $"ao vivo: GPS ok; esperando a T4000 (USB) plugar… · {_liveCanalRotulo}");
+                        // 2.3 — status efêmero na sua região (o canal é região à parte, não
+                        // mais concatenado aqui; a composição junta os dois sem se apagarem).
+                        DispatcherQueue.TryEnqueue(() => { _statusVivo = "ao vivo: GPS ok; esperando a T4000 (USB) plugar…"; RenderStatus(); });
                     }
                     try { await Task.Delay(1500, ct).ConfigureAwait(false); } catch { break; }
                     continue;
                 }
                 avisouEsperando = false;
-                DispatcherQueue.TryEnqueue(() => StatusText.Text = $"ao vivo: {fonte} + GPS RaceBox…");
+                DispatcherQueue.TryEnqueue(() => { _statusVivo = $"ao vivo: {fonte} + GPS RaceBox…"; RenderStatus(); });
 
                 var reader = new T3000UsbLiveReader(
                     canal,
                     onSample: OnLiveMotor,
-                    onStatus: (txt, nivel) => DispatcherQueue.TryEnqueue(() => StatusText.Text = $"ao vivo [{nivel}]: {txt}"),
+                    onStatus: (txt, nivel) => DispatcherQueue.TryEnqueue(() => { _statusVivo = $"ao vivo [{nivel}]: {txt}"; RenderStatus(); }),
                     onLog: _ => { });
                 try { await reader.RunAsync(ct).ConfigureAwait(false); }
                 catch (OperationCanceledException) { break; }
@@ -267,10 +290,13 @@ public sealed partial class MainWindow
                         // o alerta órfão do motor e mostra SEM DADOS / SEM GPS honestos.
                         _orquestrador?.VigiarFontes(motorMudo, gpsMudo);
                         AtualizarSensores(_ultimaAlerta);
+                        AtualizarTelaTermica();   // ~1 Hz: a água muda devagar, mas a tela térmica acompanha
                         // H6: perda de gravação NUNCA silenciosa — o alarme do gravador (disco
-                        // cheio/morto) aparece no status (sem tocar o layout aprovado).
-                        if (alarme is not null)
-                            StatusText.Text = $"GRAVACAO com perda: {alarme} · {_liveCanalRotulo}";
+                        // cheio/morto) aparece no status (sem tocar o layout aprovado). 2.3: é
+                        // REGIÃO própria e persistente (não some com o diagnóstico a 10-25 Hz) e
+                        // se LIMPA quando o alarme cessa — antes ficava concatenado e piscava.
+                        _statusAlarme = alarme is not null ? $"GRAVACAO com perda: {alarme}" : "";
+                        RenderStatus();
                     });
                 }
             }
@@ -290,6 +316,10 @@ public sealed partial class MainWindow
         // 0) Fase 2: grava a máxima normal aprendida NESTA sessão (memória do carro pra a
         //    próxima). Antes de tudo (rápido, síncrono) — best-effort, não trava o fechamento.
         SalvarAprendizado();
+        SalvarLuzMarcha();     // Onda 7: grava a reação por marcha aprendida NESTA sessão (memória do carro)
+        // PISTA-C (item 5): pista congelada mas ainda não salva (corrida rara entre congelar e fechar)
+        // → salva agora, best-effort (nunca trava o fechamento).
+        try { _pistaCoordenador?.TentarSalvarPendente(); } catch { /* best-effort */ }
         // 1) Encerra a sessão JÁ (síncrono, rápido): fecha o meta, nunca deixa órfã.
         //    Captura o id ANTES (Encerrar zera a sessão) pra o upload achar o .jsonl.
         string? sessaoFechada = null;
@@ -303,6 +333,11 @@ public sealed partial class MainWindow
         //     PRODUÇÃO ao vivo (cockpit-bubi-live) segue à parte e só com ordem do Flávio.
         //     Se a rede cair no meio, a varredura de pendentes (no próximo boot) retoma.
         try { DispararUploadFimDeSessao(sessaoFechada); } catch { /* best-effort */ }
+        // 1c) Fila de FIM DE APP (2026-07-09): o dia pode ter deixado VÁRIAS sessões fechadas
+        //     pela captura automática (3 stints) ainda não subidas — se o app fecha com o carro
+        //     parado, SessaoAtualId é null e, sem isto, nada delas subia até o PRÓXIMO boot.
+        //     Varre TODAS as pendentes (mesma seleção do boot) e dispara upload destacado de cada.
+        try { DispararUploadPendentesFimDeApp(sessaoFechada); } catch { /* best-effort */ }
         // 2) Cancela laços + aparelhos em FUNDO: o Cancel() roda o teardown do RaceBox
         //    (Stop() do watcher BLE), que pode bloquear alguns segundos numa pilha
         //    Bluetooth fria — não pode travar o fechamento da janela.
@@ -337,6 +372,24 @@ public sealed partial class MainWindow
         System.Diagnostics.Process.Start(psi);   // destacado: não esperamos o término
     }
 
+    // Fim de app: dispara upload DESTACADO de TODAS as sessões pendentes no disco (não só a
+    // recém-fechada). Mesma seleção do boot (PendenciasUpload): fechada + não-subida + com
+    // conteúdo. Exclui a que já foi disparada por DispararUploadFimDeSessao (evita processo
+    // dobrado; o upload é idempotente de qualquer forma). Síncrono e rápido — só lê metadados
+    // e atira processos, nunca trava o fechamento da janela. Sem chave/ferramenta: não faz nada.
+    private void DispararUploadPendentesFimDeApp(string? jaDisparada)
+    {
+        if (string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable("P1FAST_SUPABASE_ANON"))) return;
+        if (ResolveUploadExe() is null) return;
+        var pasta = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "p1fast-sessoes");
+        List<SessaoNoDisco> noDisco;
+        try { noDisco = LerSessoesDoDisco(pasta); } catch { return; }
+        var excluir = string.IsNullOrWhiteSpace(jaDisparada) ? null : new HashSet<string> { jaDisparada! };
+        var pend = PendenciasUpload.Selecionar(noDisco, excluir: excluir);
+        foreach (var id in pend)
+            try { DispararUploadFimDeSessao(id); } catch { /* best-effort: segue as outras */ }
+    }
+
     // Acha o p1fast-upload.exe ao lado do repo (dev). Best-effort: null se não existir.
     private string? ResolveUploadExe()
     {
@@ -354,8 +407,8 @@ public sealed partial class MainWindow
         return null;
     }
 
-    // Fila resiliente de upload (Fase 4): em FUNDO, sobe as sessões ENCERRADAS pendentes
-    // (sem o marcador .uploaded) com retry/backoff. O uploader é resumível+idempotente:
+    // Fila resiliente de upload (Fase 4): em FUNDO, o dia todo, sobe as sessões ENCERRADAS pendentes
+    // (sem o marcador .uploaded) com retry/backoff, só com o carro parado. O uploader é resumível+idempotente:
     // a internet da pista cai/volta → ele retoma de onde parou; entre reinícios a verdade
     // é o disco. NÃO mexe na sessão AO VIVO atual (ela sobe no fim, por DispararUpload).
     // Erro aqui NUNCA derruba a tela do piloto. Sem chave ou sem a ferramenta: não faz nada.
@@ -369,31 +422,40 @@ public sealed partial class MainWindow
 
         return Task.Run(async () =>
         {
-            // Algumas rodadas com espera crescente entre elas: se a rede está fora agora,
-            // tenta de novo daqui a pouco (a pista religa). Marcadores no disco encolhem a
-            // fila a cada rodada; quando nada fica pendente, encerra.
-            for (int rodada = 0; rodada < 6 && !ct.IsCancellationRequested; rodada++)
+            // E2 "TV do box ao vivo" (27/10, achado N5): a varredura vigia O DIA TODO. Antes eram 6
+            // rodadas só no boot, e o stint fechado pela captura automática só subia ao fechar o app
+            // (1 tentativa) ou na partida seguinte. Agora: a cada rodada, sobe o que estiver pendente;
+            // falhou (rede da pista) → tenta de novo com espera crescente (15 s … 2 min); nada
+            // pendente → olha de novo em 1 min. Só sobe com o carro PARADO (nenhuma sessão gravando):
+            // na pista o 5G é do ao vivo da TV do box.
+            int rodada = 0;
+            while (!ct.IsCancellationRequested)
             {
+                TimeSpan espera;
                 List<SessaoNoDisco> noDisco;
                 try { noDisco = LerSessoesDoDisco(pasta); }
-                catch { return; }
+                catch { noDisco = new List<SessaoNoDisco>(); }
 
                 string? idAtual;
                 lock (_liveRecLock) idAtual = _liveRecorder?.SessaoAtualId;
-                var excluir = idAtual is null ? null : new HashSet<string> { idAtual };
 
-                var pend = PendenciasUpload.Selecionar(noDisco, excluir: excluir);
-                if (pend.Count == 0) return; // nada pendente: encerra a varredura
-
-                foreach (var id in pend)
+                var pend = PendenciasUpload.Selecionar(noDisco, excluir: null);
+                if (pend.Count == 0) { rodada = 0; espera = TimeSpan.FromMinutes(1); }
+                else if (idAtual is not null) { espera = TimeSpan.FromSeconds(30); }   // carro andando: espera o box
+                else
                 {
-                    if (ct.IsCancellationRequested) return;
-                    try { await RodarUploadAsync(exe, pasta, id, ct).ConfigureAwait(false); }
-                    catch (OperationCanceledException) { return; }
-                    catch { /* falhou esta: tenta na próxima rodada (resumível) */ }
+                    foreach (var id in pend)
+                    {
+                        if (ct.IsCancellationRequested) return;
+                        try { await RodarUploadAsync(exe, pasta, id, ct).ConfigureAwait(false); }
+                        catch (OperationCanceledException) { return; }
+                        catch { /* falhou esta: tenta na próxima rodada (resumível) */ }
+                    }
+                    rodada++;
+                    espera = TimeSpan.FromSeconds(Math.Min(120, 15 * rodada));
                 }
 
-                try { await Task.Delay(TimeSpan.FromSeconds(15 * (rodada + 1)), ct).ConfigureAwait(false); }
+                try { await Task.Delay(espera, ct).ConfigureAwait(false); }
                 catch { return; }
             }
         }, ct);
@@ -466,36 +528,73 @@ public sealed partial class MainWindow
         SessionRecord? reg;
         lock (_liveRecLock) reg = _liveRecorder?.Motor(s);
 
-        // Nuvem: entrega pro laço (1 só dono do publisher — sem corrida). tWall = tempo
-        // de CAPTURA (do registro gravado), pra casar com o vídeo e ordenar certo.
-        if (_livePublisher is not null && reg is not null)
-            _liveCloudMotor.Enqueue((s, reg.TWall));
+        // Nuvem DESACOPLADA do disco (2026-07-09): o app/Command Box recebem TODA amostra do
+        // motor, mesmo quando o gravador NÃO gravou este sample — carro parado no box/aquecimento
+        // (captura automática em espera, Motor() devolve null) ou gravador que falhou ao criar.
+        // Antes o gate era `reg is not null` e o box/aquecimento nunca subia (o GPS já não tinha
+        // esse gate — prova de que era acidente). tWall = tempo de CAPTURA: usa o do registro
+        // quando gravou (casa 1:1 com o disco/vídeo), senão o relógio de parede AGORA (mesma
+        // base epoch-ms do gravador) — ordena certo e casa com o vídeo do mesmo jeito.
+        if (_livePublisher is not null)
+        {
+            long tWallMotor = reg?.TWall ?? DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
+            _liveCloudMotor.Enqueue((s, tWallMotor));
+        }
 
         var (rpm, alerta) = BridgeMotor(s);
         DispatcherQueue.TryEnqueue(() =>
         {
-            _orquestrador?.IngestMotor(rpm, alerta, s.TMono);   // TMono = relógio da histerese 2b (óleo/rica)
+            // TMono é ms (Stopwatch do leitor); o contrato do maestro é SEGUNDOS (histerese 2b
+            // do óleo/rica + Onda 7). Converte na fiação — igual ao replay (TWallMs / 1000.0).
+            _orquestrador?.IngestMotor(rpm, alerta, s.TMono / 1000.0);   // TMono ms → s (relógio da histerese 2b/Onda 7)
             _ultimaAlerta = alerta;      // guarda pro refresh de sensores quando vier GPS
             AtualizarSensores(alerta);
         });
     }
 
     // Cada fix do GPS (vem na thread do BLE): grava em disco e move a tela (curva/
-    // ápice/delta/freada). Só fix 3D entra — fix fraco não envenena o detector.
+    // ápice/delta/freada). Contrato (decisão Flávio 2026-07-11): o DISCO e a NUVEM recebem
+    // TODOS os fixes — o fraco (fix<3) vai MARCADO (campo fix, que sempre existiu no formato)
+    // e vale como rastro dos buracos de GPS pro diagnóstico de campo. Tela/LED/cérebro/auto-
+    // captura continuam SÓ com fix 3D (honestidade §9; o filtro do cérebro já reprova fraco).
     private void OnLiveGps(RaceBoxFix f)
     {
-        if (f.Fix < 3) return;
-        long tWall = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
+        bool fixBom = f.Fix >= 3;
+        // 5.3a: usa o carimbo JÁ espaçado por frame (pelo iTOW no RaceBoxBleReader). Assim,
+        // vários fixes de um mesmo notify BLE não colam no mesmo ms (dt~0 → km/h absurdo no
+        // cérebro). Fallback pra chegada só se o espaçador não informou (TWallMs == 0).
+        long tWall = f.TWallMs > 0 ? f.TWallMs : DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
+        // Item 5 (27/10): G do CARRO (zero do box + eixos provados) pela MESMA peça do cérebro
+        // (_gpsFiltro.Acel), sem aprender de novo — a TV do box só exibe, não refaz a conta.
+        // Item 6 (27/10): calculado UMA vez, ANTES do disco, e gravado também no .jsonl (chaves
+        // aditivas) — a página da volta do celular lê do arquivo e não refaz G.
+        // Item 7 (27/10): + gVert (batida vertical: zebra/buraco), mesma peça, mesmo zero da parada.
+        var gCarro = _gpsFiltro.Acel.Converter(f.GX, f.GY, f.GZ);
+        double? gLong = gCarro is { } gc ? Math.Round(gc.Long, 3) : null;
+        double? gLat = gCarro is { } gl ? Math.Round(gl.Lat, 3) : null;
+        bool zeroOk = gCarro?.ZeroOk ?? false;
+        double? gVert = gCarro?.Vert is { } gv ? Math.Round(gv, 3) : null;
         lock (_liveRecLock)
             _liveRecorder?.Gps(
-                new { lat = f.Lat, lon = f.Lng, kmh = f.Kmh, fix = f.Fix, numSV = f.NumSV, hacc = f.HaccM, heading = f.HeadingDeg },
-                rawHex: f.RawHex, velKmh: f.Kmh);
+                // gx/gy/gz = aceleração crua do RaceBox (g), gravada pro dia de bancada calibrar
+                // o eixo + verificar os offsets. gLong/gLat/zeroOk = G do carro (item 6).
+                new { lat = f.Lat, lon = f.Lng, kmh = f.Kmh, fix = f.Fix, numSV = f.NumSV, hacc = f.HaccM,
+                      gx = f.GX, gy = f.GY, gz = f.GZ, heading = f.HeadingDeg, gLong, gLat, zeroOk, gVert,
+                      // Item 9 (27/10): giro Z cru do aparelho (°/s; sinal depende da montagem — o
+                      // cérebro aprende em curva). Offset da documentação, conferido pelo rawHex.
+                      giroZ = f.GiroZ },
+                // rawHex = o quadro UBX inteiro (Flávio 26/10, painel p1fast-gps-pacote-bruto-1631 = A).
+                rawHex: f.RawHex,
+                // Velocidade de fix fraco é lixo: não pode ABRIR nem SEGURAR a captura
+                // automática por movimento (jitter de 2D pareceria "carro andando").
+                velKmh: fixBom ? f.Kmh : (double?)null);
 
         // Nuvem: ENFILEIRA todo fix (o laço da nuvem drena pelo GpsLivePublisher, fila-que-
         // não-perde, e reenvia na religação — o disco acima já guarda TODOS os fixes de
         // qualquer jeito). Chaves EXATAS do cloudSend('gps',…) de web/teste-aparelhos — não
         // quebrar consumidor. (O web amostra a 5 Hz; aqui vai o full 25 Hz, agora SEM perder fix.)
         if (_liveNuvem is not null)
+        {
             _liveCloudGps.Enqueue(new Dictionary<string, object?>
             {
                 ["lat"]   = f.Lat,
@@ -504,8 +603,28 @@ public sealed partial class MainWindow
                 ["numSV"] = f.NumSV,
                 ["fix"]   = f.Fix,
                 ["accM"]  = f.HaccM,
+                ["gx"]    = f.GX,   // aceleração crua do RaceBox (g) — chaves NOVAS, aditivas (bancada)
+                ["gy"]    = f.GY,
+                ["gz"]    = f.GZ,
                 ["tWall"] = tWall,
+                // Fonte única de posição no canal = RaceBox (Flávio 27/10, painel
+                // p1fast-gps-fonte-unica-0911 = C) — chave aditiva; o painel descarta 'iphone…'.
+                ["source"] = "racebox",
+                // Item 5: chaves ADITIVAS (docs/CONTRATO_DADOS.md §1). gLong + acelera / − freia;
+                // gLat = lado; zeroOk = já descontou o zero do box (false = orientado, não zerado).
+                ["gLong"]  = gLong,
+                ["gLat"]   = gLat,
+                ["zeroOk"] = zeroOk,
+                // Item 7: G vertical (+ para cima, sem a gravidade) — pancadas e zebras na TV do box.
+                ["gVert"]  = gVert,
+                // Item 9: giro Z cru (°/s) — "traseira saiu" na TV do box (cérebro aprende o sinal).
+                ["giroZ"]  = f.GiroZ,
             });
+        }
+
+        // Fix FRACO para AQUI: disco e nuvem já o guardaram (marcado); tela, LED e cérebro
+        // não o veem — o LED de GPS degrada honesto se só chegar fraco (gpsMudo em 5 s).
+        if (!fixBom) return;
 
         // Move a tela na thread da UI, EM ORDEM: GPS no maestro → ponte do stint (barra
         // de trechos) → sensores (MOVIMENTO acende). _ultimoGpsTick marca a chegada em
@@ -516,15 +635,33 @@ public sealed partial class MainWindow
         // (>=3 m), a MESMA peça que o replay usa. O disco e a nuvem acima já guardaram TODOS os
         // fixes crus; só o maestro recebe o filtrado, pra fix impreciso/jitter parado não gerar
         // curva/ápice/freada falsos na tela do piloto.
-        var cerebro = _gpsFiltro.Aceitar(f.Lat, f.Lng, f.Fix, f.HaccM, tWall, f.HeadingDeg);
+        // Item 1 (27/10): km/h do PRÓPRIO RaceBox é a velocidade do cérebro (dist/dt só guarda salto).
+        var cerebro = _gpsFiltro.Aceitar(f.Lat, f.Lng, f.Fix, f.HaccM, tWall, f.HeadingDeg, f.GX, f.GY, f.GZ,
+            kmhAparelho: f.Kmh);
+
+        // PISTA NOVA (PISTA-C): fix BOM (mesmos gates de qualidade — fix 3D, hacc<50) mas FORA da
+        // caixa de Brasília. O filtro do cérebro o reprova (cerebro==null) e continua reprovando; aqui
+        // ele passa a alimentar o PistaCoordenador, que aprende a pista. O filtro de Brasília NÃO é
+        // afrouxado — este é um DESVIO à parte, só pra fora da caixa.
+        bool qualidadeBoa = f.Fix >= 3 && f.HaccM < GpsFiltroAoVivo.HaccMaxM;
+        bool foraDeBrasilia = !(f.Lat >= GpsFiltroAoVivo.LatMin && f.Lat <= GpsFiltroAoVivo.LatMax
+                                && f.Lng >= GpsFiltroAoVivo.LonMin && f.Lng <= GpsFiltroAoVivo.LonMax);
+
         DispatcherQueue.TryEnqueue(() =>
         {
             if (cerebro is not null)
             {
                 _orquestrador?.IngestGps(cerebro);
                 AtualizarStint();
+                RegistrarCruzamentoLive(cerebro.Lat, cerebro.Lng);   // etapa 4: halo da volta atual ao vivo
+                AtualizarCoachZoom(cerebro);   // vidro do mapa central: MESMO fluxo filtrado do cérebro
+            }
+            else if (qualidadeBoa && foraDeBrasilia)
+            {
+                ProcessarFixPistaNova(f.Lat, f.Lng, f.Kmh, f.HeadingDeg, tWall, f.GX, f.GY, f.GZ);
             }
             AtualizarSensores(_ultimaAlerta);
+            AtualizarTelaTermica();   // telas dedicadas de aquecimento/resfriamento (Flávio 2026-07-06)
         });
     }
 
@@ -533,6 +670,9 @@ public sealed partial class MainWindow
     // ÚNICA leitura REST do .exe (PlanoStintReader) — antes ele só publicava. Roda FORA da
     // thread da UI e é best-effort total: qualquer falha vira placeholder, o boot nunca quebra.
     // Só ENFILEIRA a repintura na thread da UI (AplicarPlanoStintReal); nada de tela direto aqui.
+    // Vários stints no dia (Flávio 2026-10-29): relê a cada 15 s até o _liveCts cair; QUANDO o
+    // plano novo entra (carro parado, ou plano desta ida lido com o carro já saindo) e o zerar
+    // das voltas é decisão do TrocaPlanoStint (Domain). Rede caída mantém o plano da barra.
     private void CarregarPlanoStintReal(CancellationToken ct)
     {
         _planoStintTask = System.Threading.Tasks.Task.Run(async () =>
@@ -546,59 +686,98 @@ public sealed partial class MainWindow
                 var carroId = string.IsNullOrWhiteSpace(_options.CarroId)
                     ? PlanoStintReader.CarroIdBubi
                     : _options.CarroId!;
-                var barra = await leitor.BuscarBarraAsync(carroId, _stintBlocks.Length, ct).ConfigureAwait(false);
-                if (barra is null) return; // sem plano do dia → placeholder
-
-                var blocos = Array.ConvertAll(barra, BlockDoTipoVolta);
-                DispatcherQueue.TryEnqueue(() => AplicarPlanoStintReal(blocos));
+                while (!ct.IsCancellationRequested)
+                {
+                    try
+                    {
+                        var plano = await leitor.BuscarAsync(carroId, ct).ConfigureAwait(false);
+                        SessionEstado? estado;
+                        lock (_liveRecLock) estado = _liveRecorder?.Estado();
+                        var naPista = estado?.Gravando ?? false;
+                        DateTimeOffset? inicioIda = naPista
+                            ? DateTimeOffset.UtcNow - TimeSpan.FromSeconds(estado!.TempoS)
+                            : null;
+                        var decisao = _trocaPlanoStint.Avaliar(plano, naPista, inicioIda);
+                        var barra = PlanoStintParser.ExpandirBarra(decisao?.Plano, BarMaxSlots);
+                        if (decisao is not null && barra is not null)
+                        {
+                            var blocos = Array.ConvertAll(barra, BlockDoTipoVolta);
+                            var zerar = decisao.ZerarVoltas;
+                            DispatcherQueue.TryEnqueue(() =>
+                            {
+                                if (zerar)
+                                {
+                                    // stint novo: recomeça na volta 1, como na abertura do ao vivo
+                                    ResetVoltaAtual();
+                                    _ultimoCruzTickLive = 0;
+                                }
+                                AplicarPlanoStintReal(blocos);
+                            });
+                        }
+                    }
+                    catch (OperationCanceledException) { throw; }
+                    catch { /* best-effort: uma leitura ruim não para o laço nem mexe na barra */ }
+                    await Task.Delay(PlanoStintReleituraMs, ct).ConfigureAwait(false);
+                }
             }
             catch { /* best-effort: barra fica no placeholder, boot nunca quebra */ }
         }, ct);
     }
 
     // Laço da nuvem (C5) — UM só dono do publisher e do canal: conecta, religa sozinho
-    // (backoff ~2 s), oferece ao publisher tudo o que o motor empurrou (ele estrangula
-    // a 5 Hz e enfileira sem perder), drena pra nuvem e publica o último GPS a ~25 Hz
-    // (taxa do RaceBox; evento à parte, sem fila durável — o disco já guardou). O giro do
-    // laço (40 ms) casa com o GPS; o motor segue 5 Hz pelo throttle do Oferecer, não pelo
-    // giro. Roda em fundo até o _liveCts cair. Erro aqui NUNCA derruba a tela do piloto.
+    // (backoff ~2 s), oferece aos publishers o que o motor e o GPS empurraram, drena pra
+    // nuvem (GPS primeiro, em lotes de ~200 ms = 5 mensagens/s com os 25 Hz dentro; motor a
+    // 5 Hz pelo throttle do Oferecer) e escreve o letreiro de saúde do ao vivo. Os dois só
+    // guardam ~10 s pro ao vivo — o passado fica no disco e sobe com a gravação. Roda em
+    // fundo até o _liveCts cair. Erro aqui NUNCA derruba a tela do piloto.
     private async Task LacoNuvemAsync(CancellationToken ct)
     {
         var nuvem = _liveNuvem!;
         var pub = _livePublisher!;
         var gpsPub = _liveGpsPublisher!;
         try { await nuvem.ConnectAsync(ct).ConfigureAwait(false); } catch { /* religa abaixo */ }
-        long ultimaTentativa = Environment.TickCount64;
+        var religacao = new ReligacaoNuvem();
+        var letreiro = new LetreiroAoVivo();
+        long proxLetreiroMs = 0;
+        string? ultimoLetreiro = null;
         try
         {
             while (!ct.IsCancellationRequested)
             {
-                // 1) Motor + GPS: passa pros publishers tudo o que chegou (cada um com sua
-                //    fila-que-não-perde; o motor estrangula a 5 Hz, o GPS é lossless a 25 Hz).
+                // 1) Motor + GPS: passa pros publishers tudo o que chegou (o motor estrangula a
+                //    5 Hz; o GPS vai inteiro, em lotes de ~200 ms; os dois só guardam ~10 s pro ao vivo).
                 while (_liveCloudMotor.TryDequeue(out var item))
                     pub.Oferecer(item.s, item.tWall);
                 while (_liveCloudGps.TryDequeue(out var fix))
                     gpsPub.Oferecer(fix);
 
-                // 2) Religa se caiu (backoff ~2 s), igual ao console de captura.
-                if (!nuvem.Online)
-                {
-                    long agora = Environment.TickCount64;
-                    if (agora - ultimaTentativa > 2000)
-                    {
-                        ultimaTentativa = agora;
-                        try { await nuvem.ConnectAsync(ct).ConfigureAwait(false); } catch { /* tenta depois */ }
-                    }
-                }
+                // 2) Religa se caiu (backoff ~2 s contado do FIM da tentativa; conexão aberta
+                //    esperando a confirmação da entrada ganha até 10 s) — mesma regra do console.
+                await religacao.GarantirAsync(nuvem, ct).ConfigureAwait(false);
 
-                // 3) Drena motor E GPS (cada um reenvia TODO o acumulado quando a nuvem volta).
+                // 3) Drena GPS ANTES do motor (E2 27/10, achado N3: a posição é o que a TV do box mais
+                //    precisa; antes o motor drenava inteiro primeiro e o GPS esperava atrás dele).
+                try { await gpsPub.DrenarAsync(ct).ConfigureAwait(false); }
+                catch (OperationCanceledException) { break; }
+                catch { /* erro de envio: segura na fila, tenta no próximo giro */ }
+
                 try { await pub.DrenarAsync(ct).ConfigureAwait(false); }
                 catch (OperationCanceledException) { break; }
                 catch { /* erro de envio: segura na fila, tenta no próximo giro */ }
 
-                try { await gpsPub.DrenarAsync(ct).ConfigureAwait(false); }
-                catch (OperationCanceledException) { break; }
-                catch { /* erro de envio: segura na fila, tenta no próximo giro */ }
+                // 4) Letreiro de saúde do ao vivo (E2, achado N4), ~1 vez por segundo, na região do
+                //    canal no status: OK / CAIU há X s / ATRASADO / sem GPS. Só repinta se mudou.
+                var agoraMs = Environment.TickCount64;
+                if (agoraMs >= proxLetreiroMs)
+                {
+                    proxLetreiroMs = agoraMs + 1000;
+                    var texto = $"{_liveCanalRotulo}  ·  {letreiro.Atualizar(agoraMs, nuvem.Online, gpsPub.GetStats())}";
+                    if (texto != ultimoLetreiro)
+                    {
+                        ultimoLetreiro = texto;
+                        DispatcherQueue.TryEnqueue(() => { _statusCanal = texto; RenderStatus(); });
+                    }
+                }
 
                 try { await Task.Delay(40, ct).ConfigureAwait(false); } // ~25 Hz, taxa do RaceBox
                 catch (OperationCanceledException) { break; }
@@ -618,16 +797,52 @@ public sealed partial class MainWindow
     private static (double rpm, AmostraAlerta alerta) BridgeMotor(T3000Sample s)
         => (s.Rpm, CapturaDiaDePista.AlertaDeSample(s));
 
-    // Porta da T4000: usa --port se veio; senão a última porta COM enumerada.
+    // Porta da T4000: usa --port se veio; senão a COM que É a T4000 (devnode no registro,
+    // se ela um dia enumerar como serial); senão a última porta COM (heurística antiga).
+    // Auditoria 2026-07-11: a heurística antiga ordenava ORDINAL ("COM9" > "COM10") e
+    // podia escolher outro aparelho serial qualquer — agora a T4000 tem preferência e o
+    // desempate é pelo NÚMERO da porta.
     private static string? ResolveLivePort(string? requested)
     {
         if (!string.IsNullOrWhiteSpace(requested)) return requested;
         try
         {
             var ports = System.IO.Ports.SerialPort.GetPortNames();
-            if (ports.Length > 0) { Array.Sort(ports, StringComparer.Ordinal); return ports[^1]; }
+            if (ports.Length == 0) return null;
+            var daT4000 = ComPortDaT4000();
+            if (daT4000 is not null && Array.IndexOf(ports, daT4000) >= 0) return daT4000;
+            Array.Sort(ports, (a, b) => NumeroDaPorta(a).CompareTo(NumeroDaPorta(b)));
+            return ports[^1];
         }
         catch { /* sem acesso a portas → null */ }
         return null;
+    }
+
+    // Se a T4000 (VID_04D8&PID_014A) enumerar como porta serial, o Windows guarda o
+    // PortName no devnode dela: Enum\USB\VID_04D8&PID_014A\<serial>\Device Parameters.
+    // Best-effort: null quando não existe (o caminho normal dela é WinUSB).
+    private static string? ComPortDaT4000()
+    {
+        try
+        {
+            using var enumKey = Microsoft.Win32.Registry.LocalMachine.OpenSubKey(
+                @"SYSTEM\CurrentControlSet\Enum\USB\VID_04D8&PID_014A");
+            if (enumKey is null) return null;
+            foreach (var serial in enumKey.GetSubKeyNames())
+            {
+                using var dp = enumKey.OpenSubKey(serial + @"\Device Parameters");
+                if (dp?.GetValue("PortName") is string port && !string.IsNullOrWhiteSpace(port))
+                    return port;
+            }
+        }
+        catch { /* sem registro/acesso: segue a heurística */ }
+        return null;
+    }
+
+    private static int NumeroDaPorta(string port)
+    {
+        int n = 0;
+        foreach (var c in port) if (c >= '0' && c <= '9') n = n * 10 + (c - '0');
+        return n;
     }
 }

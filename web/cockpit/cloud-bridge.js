@@ -12,14 +12,21 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.45.0';
 import { SUPABASE_URL, SUPABASE_ANON_KEY } from './supabase-config.js';
 import { leituraPlausivel } from './t3000-usb-parser.js';
+import { pontosDoGps, criarFiltroRepetidos } from './gps-fonte-unica.js';
 
 const SUPABASE_ANON = SUPABASE_ANON_KEY;
 
-// Canal padrão = PRODUÇÃO. Override SÓ pra dev/teste via ?canal=<nome> na URL — o padrão NUNCA muda
-// (a TV de produção abre sem parâmetro → produção). Só troca qual canal a tela OUVE; nunca publica.
-const CHANNEL_NAME    = (typeof location !== 'undefined' && location.search
-  ? (new URLSearchParams(location.search).get('canal') || 'cockpit-bubi-live')
-  : 'cockpit-bubi-live');
+// Canal padrão = AO VIVO. A página aberta com ?canal=cockpit-bubi-dev-teste (TV do box no
+// ensaio) ouve o canal de teste — vale para TODOS os blocos da página, que dividem esta ponte.
+// Também dá para trocar por código antes de conectar: usarCanal(nome). Só nomes cockpit-bubi-*.
+const CANAL_VALIDO   = /^cockpit-bubi-[a-z0-9-]{1,40}$/;
+let CHANNEL_NAME     = (function () {
+  try {
+    const c = new URLSearchParams(globalThis.location && globalThis.location.search || '').get('canal');
+    if (c && CANAL_VALIDO.test(c)) return c;
+  } catch { /* fora do navegador: padrão */ }
+  return 'cockpit-bubi-live';
+})();
 const PUBLISH_HZ      = 5;
 const PUBLISH_PERIOD  = 1000 / PUBLISH_HZ;
 
@@ -27,7 +34,8 @@ let _client = null;
 let _channel = null;
 let _status = 'off';
 let _lastPublishTs = 0;
-let _stats = { sent: 0, dropped: 0, errors: 0, lastError: null };
+let _stats = { sent: 0, dropped: 0, errors: 0, lastError: null, gpsIphoneDescartados: 0, gpsRepetidos: 0 };
+const _gpsNovo = criarFiltroRepetidos();
 let _onStatusChange = () => {};
 // Vários consumidores podem ouvir a MESMA conexão (uma fonte só, todos consomem).
 // Ex.: na Vista Piloto, o HUD e o "cérebro" ouvem juntos sem abrir 2 conexões.
@@ -96,6 +104,12 @@ export function onPainel(fn) {
   if (typeof fn === 'function') _onPainel.push(fn);
 }
 
+/** Trocar o canal ANTES de conectar (depois de conectado não muda). Devolve o canal em uso. */
+export function usarCanal(nome) {
+  if (!_channel && typeof nome === 'string' && CANAL_VALIDO.test(nome)) CHANNEL_NAME = nome;
+  return CHANNEL_NAME;
+}
+
 export async function startCloudBridge() {
   if (_channel) return _status;
   _quero = true;
@@ -110,9 +124,18 @@ export async function startCloudBridge() {
       config: { broadcast: { ack: false, self: false } },
     });
     // Listeners do canal — UMA fonte só, distribuída a TODOS os ouvintes registrados.
-    // RaceBox via Central / iPhone (gps), transmissor/simulador (sample), aviso de
+    // RaceBox via Cockpit (gps — fonte ÚNICA de posição desde 27/10; ponto do iPhone é
+    // descartado em pontoGpsAceito), transmissor/simulador (sample), aviso de
     // volta (evento) e posição já calculada na nuvem (posicao).
-    _channel.on('broadcast', { event: 'gps' },     (msg) => { if (msg && msg.payload) _fan(_onGpsPoint, msg.payload); });
+    _channel.on('broadcast', { event: 'gps' },     (msg) => {
+      if (!msg || !msg.payload) return;
+      // Lote do Cockpit (E2, 27/10): 1 mensagem traz vários fixes; cada ouvinte recebe ponto a
+      // ponto, em ordem, como antes. pontosDoGps aplica pontoGpsAceito em cada um.
+      // O reenvio do Cockpit depois de uma queda repete pontos já entregues: _gpsNovo os descarta.
+      const pontos = pontosDoGps(msg.payload);
+      if (!pontos.length) { _stats.gpsIphoneDescartados += 1; return; }
+      for (const p of pontos) { if (_gpsNovo(p)) _fan(_onGpsPoint, p); else _stats.gpsRepetidos += 1; }
+    });
     _channel.on('broadcast', { event: 'sample' },  (msg) => { if (msg && msg.payload) _fan(_onSample,   msg.payload); });
     _channel.on('broadcast', { event: 'evento' },  (msg) => { if (msg && msg.payload) _fan(_onEvento,   msg.payload); });
     _channel.on('broadcast', { event: 'posicao' }, (msg) => { if (msg && msg.payload) _fan(_onPosicao,  msg.payload); });
