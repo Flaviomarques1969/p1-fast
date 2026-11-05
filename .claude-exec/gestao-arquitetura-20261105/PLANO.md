@@ -344,11 +344,50 @@ terminar, e aí passar para a próxima".
   b3bc7a394, 27/10 10:56; 63447f667 é ancestral da pista e NÃO da oficial). A linha tem só o «onde perdeu» nativo
   (ios/p1fast-core/.../OndePerdeu.swift). (b) Gravação na nuvem + room.js: ainda falta conferir quem publica
   api/video/room.js (vercel.json de cada site) antes de montar o painel.
+- 17h37: 2º revisor = REPROVADO (a catraca; conteúdo da linha confere) — revisor-item-1b-reconf-20261105.md (A1, Ma, Mb, Mc, Ba–Bf).
 - PRÓXIMO: resposta do revisor → corrigir → gerenciador.py fase 1b F4 → F5 (juntar 1d614082e na linha-unica e depois
   avançar a oficial só localmente; painel slug p1fast-linha-unica-achados-HHMM com (a) e (b)).
 
+## RETOMADA 1105-1720 (05/11 17:40, janela nova após /clear) — passe × fonte
+- Passe dizia: linha-unica 9fd5ccf02; catraca 39/0; 2º revisor REPROVADO (a catraca) com laudo em
+  revisor-item-1b-reconf-20261105.md; oficial 1ce74e0ad. Conferido agora: linha-unica 9fd5ccf02, notebook 0d82a2dd8,
+  onde-perdeu 20634e1c6 — IGUAIS; oficial andou para 5e91b3ecd (auto-save 17:39) e 72218c08c..5e91b3ecd fora de
+  .claude-exec = vazio (só papéis); worktree linha-unica limpa; território dela = esta janela. Laudo lido na íntegra.
+- Segue: triar e consertar a régua (A1, Ma, Mb, Mc, Ba–Be), rodar com os casos do revisor como controle, 3º revisor.
+
+## ITEM 1b — F4: consertos da régua pelo laudo do 2º revisor (05/11 17:40–18:0x, EM CURSO)
+- Cópia antes: provas-item-1b.sh.bak-antes-reconf2-1105. bash -n ok; AINDA NÃO RODADA.
+- FEITO na catraca (seções 1–3): P1_REPO (roda num clone); PERDA_DECLARADA d1a8aa45d (achado b, 26 linhas do painel.html —
+  conferido: d1a8aa45d acrescentou 26/26; 97550d245 acrescentou 4/4 do RawHex; 69ffaa672 0); casa = linhas ACRESCENTADAS
+  (git show -U0) + controle "sem a perda declarada = 26 sem casa"; canal lido em TODO arquivo com canal=/usarCanal( (fora
+  tests/ e backups), nome inteiro, + controle com os 4 casos dele e 6 modelos certos; união: valor do package.json, item do
+  smoke inventado, controle de TODOS os arquivos de união × cada lado, controle "apagou e voltou" e do package.json;
+  checar() devolve (caminho, motivo).
+- FEITO na linha-unica (SEM COMMIT): tests/node-smoke-gps-fonte-unica.mjs — qualquer .start(), running = <≠ false> e
+  startGps()/startImu() só dentro de start(). Limpa 26/0; 3 variações (a do revisor + 2) = 25/1.
+- FALTA na seção 5 (linhas ~284–455): (A1) checar(REF) — iphone sem nenhuma diferença; notebook só os caminhos de
+  testes_j; laudo vira lista de caminhos = arquivos do TÍTULO de cada achado (antes do 1º ":"), resolvidos por sufixo,
+  NUNCA em ios/ windows/ web/teste-aparelhos/ (troca no_laudo); controle Be = arquivos de aparelho citados no laudo − testes_j
+  saem todos como fora. (Mc) teste_net lê Ignorado/Skipped (ign=0 e total ≥ junção); n_assert sem linha de comentário +
+  asserção anulada (`true ||`) não pode crescer; controle .cs: LivePanel.cs `{t.WaterTempC,5:F1}`→`F0` → dotnet reprova
+  LivePanelTests; sem_ctl inclui .cs; controle "prova mudada sem controle reprova". (Bb) serializador NaN/±Inf/-0;
+  controles entrada ×(1+1e-6) (<3 iguais) e null→NaN. (Bc) prova sem item ✗/FAIL = herdada só com a mesma assinatura
+  (3 últimas linhas, dígitos→#, caminho da cópia→<w>) + controle. Controle novo da prova do GPS: a variação religarRapido.
+  node_modules: os.symlink de REAL (não REPO).
+- DEPOIS: rodar a catraca na linha (commit da prova antes); provar-catraca-1b-casos-revisor.sh (clone --bare --shared no
+  scratchpad, commits evil = rev2/evil-diff.txt e evil2 = rev2/evil2-diff.txt sobre a linha; P1_REPO=clone) → os 2
+  TÊM de reprovar; 3º revisor (Agent general-purpose, só leitura); gerenciador.py fase 1b F4; F5.
+- Fato (c) para o painel da F5: página que PUBLICA (index-t3000 → main-t3000.js publishSample) aberta com nome de canal
+  fora da regra publica no AO VIVO (igual ao ar desde 31/10; a ponte só avisa). Proposta: recusar publicar. Decisão dele.
+
+## RETOMADA 1105-1748 (05/11 ~17:50, janela nova após /clear) — passe × fonte
+- Passe dizia: linha-unica 9fd5ccf02 + prova do GPS sem commit; catraca seções 1–3 feitas, não rodada; oficial 5e91b3ecd.
+  Conferido agora: linha-unica 9fd5ccf02, notebook 0d82a2dd8, onde-perdeu 20634e1c6, oficial 5e91b3ecd — IGUAIS;
+  72218c08c..5e91b3ecd fora de .claude-exec = vazio; worktree linha-unica: só tests/node-smoke-gps-fonte-unica.mjs
+  modificado; território dela = esta janela; gerenciador = 1b ABERTO · F3. Segue do "FALTA na seção 5".
+
 <!-- PLACAR-GERENCIADOR -->
-Placar gerado por gerenciador.py em 05/11 16:42 (fonte: fila.json).
+Placar gerado por gerenciador.py em 05/11 17:49 (fonte: fila.json).
 | # | item | estado · fase | auditoria (F4) | última prova |
 |---|---|---|---|---|
 | 1a | notebook: volta ideal + gravador numa versão | PRONTO-ESPERANDO-FRASE · F5 | catraca provas-item-1a.sh + revisor: APROVADO COM RESSALVAS (revisor-item-1a-20261105.md) | PRONTO-ESPERANDO-FRASE: Frase entregue: MIGRAR PARA PRODUÇÃO: P1 Fast notebook volta ideal e gravação do vídeo (PACOTE-notebook-versao-unica.md). Nada no ar. |
