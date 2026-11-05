@@ -1,0 +1,20 @@
+régua: base oficial×pista 47eff2567, base notebook×pista 1b9857db6; arquivos nas 3 pontas: 2498
+UNIAO: ['.claude-exec/CONTINUAR-FASE2-MENSAGENS.md', '.claude-exec/PLANO-MIGRACAO-PRODUCAO.md', '.claude-exec/registro-correcoes.md', '_design-reference/mockup-command-box-vista-piloto.html', 'api/video/room.js', 'docs/CONTRATO_DADOS.md', 'package.json', 'tests/node-smoke-arquitetura-dado.mjs', 'web/cockpit/cloud-bridge.js']
+  ref = junção: .claude-exec/CONTINUAR-FASE2-MENSAGENS.md
+  ref = junção: .claude-exec/PLANO-MIGRACAO-PRODUCAO.md
+  ref = junção: .claude-exec/registro-correcoes.md
+  REF MUDOU, união na ref: _design-reference/mockup-command-box-vista-piloto.html -> ok | subst: 0
+  ref = junção: api/video/room.js
+  ref = junção: docs/CONTRATO_DADOS.md
+  ref = junção: package.json
+  REF MUDOU, união na ref: tests/node-smoke-arquitetura-dado.mjs -> ['pv: "  \'ios/p1fast-ios/Resources/Cockpit/web/volta/pagina-volta.h"'] | subst: 0
+  REF MUDOU, união na ref: web/cockpit/cloud-bridge.js -> ok | subst: 0
+
+.claude-exec/CONTINUAR-FASE2-MENSAGENS.md: 17 linhas novas presentes; 0 podem SUMIR sem a catraca acusar
+
+.claude-exec/PLANO-MIGRACAO-PRODUCAO.md: 12 linhas novas presentes; 0 podem SUMIR sem a catraca acusar
+
+.claude-exec/registro-correcoes.md: 450 linhas novas presentes; 0 podem SUMIR sem a catraca acusar
+
+docs/CONTRATO_DADOS.md: 34 linhas novas presentes; 0 podem SUMIR sem a catraca acusar
+saida=0

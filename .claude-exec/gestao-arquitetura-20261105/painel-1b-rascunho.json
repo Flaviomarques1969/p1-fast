@@ -1,0 +1,70 @@
+{
+  "titulo": "Versão única do P1 Fast: 4 achados que sobraram da junção",
+  "subtitulo": "Item 1b da fila da arquitetura — a junção está pronta e auditada; estes 4 pontos ficaram de fora de propósito e pedem a sua decisão",
+  "origem": "SLUG",
+  "tempoEstimado": "3 min",
+  "contexto": "O item 1b juntou numa versão só o que estava espalhado em três galhos: o que roda no iPhone hoje, o notebook pronto do item 1a e a nuvem que já está no ar (voltas e «onde perdeu»). Cada aparelho compilado dessa versão sai igual ao que roda hoje — isso foi provado pela catraca do item e por revisores independentes. Nada foi para o ar e nenhum aparelho mudou. Na junção apareceram 4 pontos que eu não decido sozinho porque mudam o que o piloto, o box ou a nuvem fazem. Nenhum deles trava o item: se você não responder, a versão única segue exatamente como está, com os 4 anotados.",
+  "perguntas": [
+    {
+      "id": 1,
+      "titulo": "A página da volta dentro do app do iPhone fica de fora?",
+      "urgencia": "espera",
+      "irreversivel": false,
+      "avisoIrreversivel": "",
+      "historico": "",
+      "evidencia": "Galho da pista (20634e1c6): ios/.../PaginaVoltaView.swift + cópias pagina-volta.html e cerebro-pagina-volta.js, entraram por um salvamento automático de 27/10 10:56. Versão oficial e versão única: só o «onde perdeu» nativo (OndePerdeu.swift, 01/11).",
+      "dependeDe": null,
+      "contexto": "Em 27/10 foi feita uma página da volta dentro do app do iPhone, mas ela nunca foi empacotada nem instalada. O app que está no celular hoje mostra o «onde perdeu» nativo de 01/11. Na versão única eu mantive o iPhone exatamente como está instalado, então essa página ficou de fora — guardada no histórico, sem perda.",
+      "alternativas": [
+        {"rotulo": "A", "texto": "Deixar fora (guardada no histórico)", "consequencia": "O app do iPhone continua como está hoje, com o «onde perdeu» nativo. A página pode voltar depois como obra própria, sem retrabalho.", "recomendada": true, "porque": "O app instalado não tem essa página e ninguém sentiu falta; trazê-la exige compilar, instalar e testar no iPhone, o que é uma obra à parte e não cabe numa junção que promete não mudar nenhum aparelho.", "custo": "nenhum", "prazo": "já", "risco": "baixo", "reversivel": true},
+        {"rotulo": "B", "texto": "Abrir um item novo no fim da fila para levar a página ao app", "consequencia": "Entra na fila depois do item 8; exige instalar no iPhone pelo cabo e testar no aparelho antes de valer.", "custo": "uma obra do tamanho de um item", "prazo": "depois dos itens atuais", "risco": "médio", "reversivel": true}
+      ]
+    },
+    {
+      "id": 2,
+      "titulo": "Tirar da sala de vídeo a «gravação na nuvem» que ficou sem uso?",
+      "urgencia": "refino",
+      "irreversivel": false,
+      "avisoIrreversivel": "",
+      "historico": "",
+      "evidencia": "api/video/room.js na versão única = versão da pista + 4 linhas da oficial (enable_recording: 'cloud' e o comentário «quem INICIA a gravação é o Box (owner)», conserto 30/06). Na pista o Box virou só espectador (27/10, permissions.canSend=false). Nenhum site publica este arquivo (Vercel, só leitura, 05/11).",
+      "dependeDe": null,
+      "contexto": "Em 30/06 a sala de vídeo ganhou a opção de gravar na nuvem, iniciada pelo Box. Em 27/10 o Box passou a ser só espectador (para a TV não conseguir expulsar nem silenciar o carro), e em 28/10 a gravação passou a ser feita no notebook (item 1a). A versão única juntou as duas ideias e elas se contradizem: a sala liga a gravação na nuvem, mas ninguém mais tem poder de iniciá-la. Hoje isso não está no ar.",
+      "alternativas": [
+        {"rotulo": "A", "texto": "Tirar as 4 linhas da gravação na nuvem", "consequencia": "A sala fica idêntica à da nuvem que já foi aprovada (galho da pista). Nada muda no ar; a gravação continua só no notebook.", "recomendada": true, "porque": "A gravação já mudou para o notebook em 28/10; manter a opção da nuvem ligada é código morto que confunde quem for publicar a sala.", "custo": "nenhum", "prazo": "minutos", "risco": "baixo", "reversivel": true},
+        {"rotulo": "B", "texto": "Deixar como está, anotado", "consequencia": "Nada muda agora; a contradição fica para quem um dia publicar essa sala.", "custo": "nenhum", "prazo": "já", "risco": "baixo", "reversivel": true}
+      ]
+    },
+    {
+      "id": 3,
+      "titulo": "A sala de vídeo do P1 Fast nasce dentro do FAM Racing: separar?",
+      "urgencia": "espera",
+      "irreversivel": false,
+      "avisoIrreversivel": "",
+      "historico": "",
+      "evidencia": "Site p1box no ar (deploy de 27/10) e p1-teste-aparelhos no ar (21/06): a função /api/room chama https://fam-racing.vercel.app/api/video/room. A sala da raiz diz «Daily.co (conta dedicada fam-racing.daily.co)». O app do iPhone chama https://p1tv.vercel.app/api/room, projeto que não aparece na equipe do Vercel deste Mac.",
+      "dependeDe": null,
+      "contexto": "O P1 Fast foi separado do FAM Racing em 30/04 com a regra de isolamento total (código, dados, acesso). Na conferência da junção apareceu que o vídeo ao vivo do carro ainda depende do site e da conta de vídeo do FAM Racing: se algo mudar lá, o vídeo do P1 Fast para. Isso não quebra nada hoje — é uma dependência escondida.",
+      "alternativas": [
+        {"rotulo": "A", "texto": "Juntar ao item 6 (nuvem segura), que já vai mexer no ao vivo", "consequencia": "O item 6 passa a incluir uma sala de vídeo própria do P1 Fast. O custo da conta de vídeo própria eu levanto quando o item abrir, antes de qualquer gasto.", "recomendada": true, "porque": "O item 6 já trata de quem pode entrar no ao vivo; resolver a sala no mesmo lugar evita mexer duas vezes no mesmo ponto.", "custo": "a levantar (conta de vídeo própria)", "prazo": "no item 6", "risco": "médio", "reversivel": true},
+        {"rotulo": "B", "texto": "Item novo, só para a sala de vídeo", "consequencia": "Entra no fim da fila como obra própria.", "custo": "a levantar", "prazo": "depois dos itens atuais", "risco": "médio", "reversivel": true},
+        {"rotulo": "C", "texto": "Aceitar a dependência como está", "consequencia": "Nada muda; o vídeo do P1 Fast continua dependendo do FAM Racing.", "custo": "nenhum", "prazo": "já", "risco": "médio", "reversivel": true}
+      ]
+    },
+    {
+      "id": 4,
+      "titulo": "A página que manda dados do carro deve RECUSAR um canal com nome errado?",
+      "urgencia": "espera",
+      "irreversivel": false,
+      "avisoIrreversivel": "",
+      "historico": "",
+      "evidencia": "web/cockpit/cloud-bridge.js: nome de canal fora de «cockpit-bubi-*» só gera um aviso no console e cai no AO VIVO cockpit-bubi-live. A página index-t3000 (main-t3000.js) publica cada amostra por publishSample. Comportamento igual ao que está no ar desde 31/10.",
+      "dependeDe": null,
+      "contexto": "O canal cockpit-bubi-live é o AO VIVO de verdade (produção). Hoje, se alguém abrir a página que manda dados do carro com o nome de um canal de teste digitado errado, a página não para: ela manda os dados para o AO VIVO e só deixa um aviso escondido no console. Dado de teste no ao vivo aparece para quem estiver assistindo.",
+      "alternativas": [
+        {"rotulo": "A", "texto": "Recusar: com nome errado a página não manda nada e mostra o erro na tela", "consequencia": "Erro de digitação deixa de sujar o ao vivo; quem abriu errado vê o aviso e corrige o endereço. Muda o comportamento da página que publica, então vai como obra própria com pacote e sua frase.", "recomendada": true, "porque": "Proteger o canal de produção de dado de teste é exatamente a regra da casa; o custo é baixo e quem usa o endereço certo não percebe diferença.", "custo": "pequeno", "prazo": "uma obra curta", "risco": "baixo", "reversivel": true},
+        {"rotulo": "B", "texto": "Manter só o aviso no console", "consequencia": "Nada muda; um erro de digitação continua podendo mandar dado de teste para o ao vivo.", "custo": "nenhum", "prazo": "já", "risco": "médio", "reversivel": true}
+      ]
+    }
+  ]
+}

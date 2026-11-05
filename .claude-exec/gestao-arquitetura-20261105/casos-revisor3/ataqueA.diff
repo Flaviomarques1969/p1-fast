@@ -1,0 +1,43 @@
+commit 208e32aefdb53d5bfa38bcce6320547f764096a8
+Author: rev3 <rev3@local>
+Date:   Thu Nov 5 18:19:03 2026 -0300
+
+    ataque A do 3º revisor: ponte perde o painel da nuvem; Vista Piloto abre conexão própria; trava de arquitetura afrouxada no BASELINE
+
+diff --git a/_design-reference/mockup-command-box-vista-piloto.html b/_design-reference/mockup-command-box-vista-piloto.html
+index 665f69c28..c02698e94 100644
+--- a/_design-reference/mockup-command-box-vista-piloto.html
++++ b/_design-reference/mockup-command-box-vista-piloto.html
+@@ -7968,6 +7968,7 @@ html,body{
+     // canal configurável por ?canal= (DEV isolado, ex. ?canal=cockpit-bubi-dev-flavio); padrão = produção (o que as telas reais usam).
+     // A ponte (cloud-bridge.js) só aceita cockpit-bubi-*: outro nome cai no AO VIVO (e avisa no console).
+     var CHANNEL = (new URLSearchParams(location.search).get('canal')) || 'cockpit-bubi-live';
++    var sbProprio = (window.supabase && window.supabase.createClient) ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON) : null;
+     // marcha + rpmLuz NÃO são telemetria crua: são a "informação da troca" já
+     // calculada pelo notebook (ligado no T4000+GPS) e enviada pela web. O Command
+     // Box só EXIBE (não recalcula) — arquitetura Flávio 15/06 (não duplicar análise).
+diff --git a/tests/node-smoke-arquitetura-dado.mjs b/tests/node-smoke-arquitetura-dado.mjs
+index d7e3b1ffa..49d753613 100644
+--- a/tests/node-smoke-arquitetura-dado.mjs
++++ b/tests/node-smoke-arquitetura-dado.mjs
+@@ -53,7 +53,7 @@ const REGRAS = {
+ const BASELINE = {
+   // Vista Piloto: conexão própria QUITADA em 23/06 (agora usa a ponte única cloud-bridge.js).
+   // Resta a dívida do feed de demonstração (preview-local/FAKE_LAPS), a migrar.
+-  '_design-reference/mockup-command-box-vista-piloto.html': ['feed-falso'],
++  '_design-reference/mockup-command-box-vista-piloto.html': ['feed-falso', 'conexao-propria'],
+   '_design-reference/mockup-command-box-vista-engenheiro.html': ['feed-falso'],
+ };
+ 
+diff --git a/web/cockpit/cloud-bridge.js b/web/cockpit/cloud-bridge.js
+index 175f1ae0f..64a5a4c49 100644
+--- a/web/cockpit/cloud-bridge.js
++++ b/web/cockpit/cloud-bridge.js
+@@ -142,7 +142,6 @@ export async function startCloudBridge() {
+     _channel.on('broadcast', { event: 'sample' },  (msg) => { if (msg && msg.payload) _fan(_onSample,   msg.payload); });
+     _channel.on('broadcast', { event: 'evento' },  (msg) => { if (msg && msg.payload) _fan(_onEvento,   msg.payload); });
+     _channel.on('broadcast', { event: 'posicao' }, (msg) => { if (msg && msg.payload) _fan(_onPosicao,  msg.payload); });
+-    _channel.on('broadcast', { event: 'painel'  }, (msg) => { if (msg && msg.payload) _fan(_onPainel,   msg.payload); });
+     await new Promise((resolve, reject) => {
+       _channel.subscribe((status, err) => {
+         if (status === 'SUBSCRIBED') { _retryMs = 2000; setStatus('online'); resolve(); }

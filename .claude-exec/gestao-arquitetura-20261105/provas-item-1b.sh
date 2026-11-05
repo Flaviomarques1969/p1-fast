@@ -32,7 +32,26 @@
 #      (×(1+1e-6), resolução medida) e NaN. Bc prova que quebra sem item ✗/FAIL só é herdada com a mesma assinatura;
 #      número e parêntese do rótulo continuam fora (declarado; mitigado: prova mudada exige controle — com controle).
 #      Bd package.json confere VALOR e item do smoke inventado; união: controle de todos os arquivos e de "apagou e voltou".
+# Reforços do 3º revisor (05/11 18h26, revisor-item-1b-3-20261105.md, REPROVADO pela catraca: arquivo liberado depois da
+#   junção ficava LIVRE — a ponte perdia o painel, a Vista Piloto abria conexão própria e a trava ganhava a dívida no
+#   BASELINE, e a catraca dava 54/0). Agora o conserto depois da junção é DESPACHADO POR CLASSE e cada classe tem a sua
+#   regra junção→ref, com controle que reprova (nenhuma classe libera o arquivo inteiro):
+#   trava (caminho = package.json scripts["smoke:arquitetura"]): os blocos TELAS, REGRAS, BASELINE, CASAS, GEO_*, VEL_*,
+#      DELTA_HOME são AVALIADOS (cwd = cópia da ref) — BASELINE, GEO_EXCLUI, GEO_BASELINE e VEL_BASELINE só encolhem;
+#      CASAS, REGRAS (mesma conta) e TELAS só crescem (sai só tela cujo arquivo não existe na ref); regex e HOME iguais;
+#      o resto do arquivo idêntico token a token; bloco sem palavra, chamada, colchete ou atribuição nova (fecha o truque
+#      []['constructor']); import novo só de leitura de arquivo (node:fs).
+#   comentário (arquivo que documentava canal fora da regra na junção): mesmo código em cada <script> (lido pelo leitor de
+#      JavaScript, comentário fora), mesmo nº de <script>, HTML igual fora de <!-- comentário -->.
+#   laudo: nada sai; só entra comentário ou aviso console.warn/error/log (com if de nomes, ${nome} simples) no lugar de
+#      uma instrução — o código sem os avisos tem de ser IGUAL ao da junção. Conserto de CÓDIGO pedido por laudo exige
+#      regra nova nesta catraca (fail-closed: arquivo do laudo que não é .js/.mjs reprova).
+#   união conferida também na REF para todos os arquivos de união (dispensa = a linha da tela que a trava aceitou tirar).
+#   conta solta linha por linha: a que entra = a que sai com a conta trocada pela casa única (nome, número ou operador
+#      novo reprova). Linha reescrita depois (papel): só em .claude-exec/ e 1:1. Forma montada de canal reprova.
+#   Leitor de JavaScript = o acorn que vem dentro do node (node --expose-internals); peça escrita no TMP da rodada.
 # Uso: provas-item-1b.sh [ref]   (padrão: claude/linha-unica-20261105). Placar "N ok, M falha"; saída 1 se falhar.
+#   Toda rodada é completa (opção com -- é ignorada e avisada).
 #   P1_REPO=<clone> provas-item-1b.sh <sha>  roda contra um clone (casos do revisor; provar-catraca-1b-casos-revisor.sh).
 REPO="${P1_REPO:-/Users/imac/Projetos/P1 Fast}"
 python3 - "$REPO" "$@" <<'PY'

@@ -457,6 +457,81 @@ terminar, e aí passar para a próxima".
   O 3º revisor (agent a44e034341b3b35bf) NÃO morreu no /clear: o transcrito dele segue crescendo nesta sessão
   (18:16, rodando o ataque h1.py em scratchpad/rev3/). Espero a notificação dele em vez de lançar outro.
 
+## ITEM 1b — F4: 3º revisor = REPROVADO (a catraca) + desenho do conserto (05/11 18:26–18:3x)
+- Laudo: revisor-item-1b-3-20261105.md (títulos começam pelo arquivo da catraca → não liberam nada). Ataque guardado em
+  casos-revisor3/ (ataqueA.diff, ataqueA.sha 208e32aef, ataqueA-saida.txt = 54/0 saida=0, h1.py/h1-saida.txt).
+  Conteúdo da linha fcdc9e163 CONFERE com o critério; o furo é a seção 5 (arquivo liberado depois da junção fica livre).
+- TRIAGEM: A1/M1 = régua (sistema certo). B1–B5 = régua, baixos.
+- CONSERTO DESENHADO (nada escrito ainda na catraca; cópia antes: provas-item-1b.sh.bak-antes-rev3-1105):
+  (1) TRAVA = caminho tirado do package.json da junção (scripts["smoke:arquitetura"]), nunca digitado. Regra J→ref: um
+      avaliador node (cwd = worktree, existsSync relativo a ela) lê TELAS, REGRAS (chave + contar), BASELINE, CASAS,
+      GEO_EXCLUI, GEO_BASELINE, VEL_BASELINE, GEO_RE, VEL_RE, GEO_HOME, VEL_HOME, DELTA_HOME; exige: BASELINE (pares
+      tela×regra), GEO_EXCLUI, GEO_BASELINE, VEL_BASELINE na ref ⊆ junção; CASAS e REGRAS na ref ⊇ junção (contar igual);
+      TELAS na ref ⊇ junção salvo tela cujo arquivo não existe na árvore da ref; regex/HOME iguais; o RESTO do arquivo
+      (fora dos blocos, sem linha vazia, comentário // e import de 'node:') idêntico. Nome não achado = FALHA.
+      Controles que TÊM de reprovar: 'conexao-propria' no BASELINE da Vista Piloto; CASA tirada; linha de código fora dos
+      blocos; TELAS de arquivo que existe tirada; GEO_EXCLUI ganhando caminho.
+  (2) canal_j (mockups): só linha de comentário muda — `//` sem `<`, crase, `${`, `/*`, `*/`, ou `<!--[^<>]*-->` inteira.
+      Controles: createClient acrescentado e `// x</script><script>…` reprovam.
+  (3) laudo (cloud-bridge.js): nenhuma linha sai; linha que entra = comentário ou aviso
+      `(else )?(if (cond sem parêntese nem atribuição))? console.warn|error|log(...)` com `${}` só de nome simples.
+      Controles: linha do painel tirada; `if (c) fetch('x')`; `${evil()}` reprovam. Declarar no cabeçalho: conserto de
+      código pedido por laudo exige regra nova (fail-closed).
+  (4) UNIÃO também na REF para os 9 arquivos de união (uniao_ok com parâmetro novo `dispensa` = linhas de TELAS que a
+      regra (1) aceitou: arquivo inexistente na ref). Controle: em cada arquivo de união (menos package.json) tirar da ref
+      uma linha acrescentada por um lado → reprova.
+  (5) B2 contas soltas: por trecho do diff, linhas que saem = linhas que entram (fora import/vazia), pareadas; nomes e
+      números da que entra (tirando M_POR_GRAU_LAT/mPorGrauLng/msParaKmh/kmhParaMs) ⊆ os da que sai; operadores
+      (+-*/%<>=!&|?:) da que entra ⊆ multiconjunto da que sai; regex da conta com fronteira ((?<![\w.])3\.6(?!\d),
+      \b110540\b, \b111320\b). Os 5 consertos reais passam (conferido à mão nesta janela); `* 1.1` e `-`→`+` reprovam.
+  (6) B3: 1:1 (uma linha nova substitui uma velha só), só em .claude-exec/, controle com linha parecida < 0,6 reprova.
+  (7) B1: opção com -- imprime "opções ignoradas: toda rodada é completa"; tirar --smoke da prova dos casos e do PLANO.
+  (8) B4: imprimir quantos arquivos de ios/ a pista perde (git diff --name-only da pista × ref -- ios/), "pelo critério".
+  (9) B5: forma montada de canal (searchParams.set('canal', …) / 'canal=' + …) fora de tests/ = FALHA (hoje 0).
+  (10) provar-catraca-1b-casos-revisor.sh: caso 3 = casos-revisor3/ataqueA.diff, exige reprovar por trava afrouxada,
+       comentário que não é comentário (Vista Piloto) e união na ref (ponte perdeu a linha do painel).
+- DEPOIS: rodar a catraca na linha (~4 min) → 0 falha; prova dos casos (3 casos) → todos reprovam pelo motivo certo;
+  4º revisor (Agent general-purpose, só leitura) → gerenciador.py fase 1b F3 (fechar) e F4 → F5 (rascunho do painel
+  pronto: painel-1b-rascunho.json nesta pasta, 4 perguntas: página da volta, gravação na nuvem, vídeo
+  dentro do FAM Racing, página que publica recusar canal errado — fatos reconferidos na fonte às 18h2x).
+
+- PONTO DE PARADA 18:30: passe ~/.claude/retomadas/20261105-1830-p1fast.md (RETOMAR 1105-1830) — segue do item (1) acima.
+
+## RETOMADA 1105-1830 (05/11 18:31, janela nova após /clear) — passe × fonte
+- Passe dizia: linha-unica fcdc9e163; gerenciador 1b ABERTO·F3; conserto da catraca desenhado (itens 1–10), nada escrito;
+  oficial 8098874dc. Conferido agora: linha-unica fcdc9e163 (worktree limpa), gerenciador 1b ABERTO·F3 — IGUAIS.
+  Oficial andou para 6546bbf61 (auto-save 18:19:25), só papéis: git diff --name-only 8098874dc 6546bbf61 fora de
+  .claude-exec/ = vazio. Na F5 juntar 6546bbf61 (ou a mais nova). Território p1fast-gestao-1105 (esta pasta) segue meu.
+  Cópia antes de escrever: PLANO.md.bak-retomada-1830; catraca: provas-item-1b.sh.bak-antes-rev3-1105 (já existia).
+
+## ITEM 1b — F4: apurado para escrever o conserto da catraca (05/11 18:31–18:4x; NADA escrito na catraca ainda)
+- Leitor de JavaScript SEM instalar nada: `node --expose-internals --no-warnings` + `require('internal/deps/acorn/acorn/dist/acorn')`
+  (acorn 8.16.0, node v26). Conferido: os 20 scripts da Vista Piloto, o 1 do comparar-voltas e a ponte leem como módulo na
+  junção 76ad01ea3 e na linha fcdc9e163. Ajudante vai como peça da catraca (escrito no TMP dela, `PECA-DE-PROVA`), modos:
+  analisa (parse + tokens com linha), tokens (linha avulsa), trava-ler (blocos const + imports node: + tokens do resto),
+  trava-avaliar (blocos avaliados por import de data: URL com cwd = cópia, existsSync relativo a ela).
+- Regra (2) comentário = por script (corte pela regra do HTML: o script acaba no 1º `</script`): mesmo nº de scripts, mesma
+  sequência de tokens sem comentário (texto cru), HTML fora dos scripts igual sem `<!--[^<>]*-->`; linha mudada com `<` só se
+  for `<!--…-->` inteira; script que não lê = texto idêntico. Crase em comentário passa (o leitor resolve o contexto).
+- Regra (3) laudo = nenhuma linha sai; entra `//…` ou aviso (regex: `(else )?(if ([\w$!&|\s]+))? console.warn|error|log(` +
+  string/crase com `${nome}` só); tokens da ref sem as linhas de aviso = tokens da junção; tokens da ref na linha do aviso =
+  tokens da linha avulsa. Arquivo do laudo que não é .js/.mjs = FALHA (regra nova exigida).
+- Regra (1) trava: além do desenho, SEGURANÇA DO BLOCO antes de avaliar — palavras do bloco na ref ⊆ as da junção ∪
+  {existsSync}; proibido `[`/`(` logo depois de nome/string/num/regexp/crase/`)`/`]`/`}`/`?.` (acesso por colchete e chamada
+  sobre resultado — fecha o truque `[]['constructor']…`); proibido `=`/`+=`/`++` no bloco; import node: novo só de leitura de
+  arquivo. Dispensa da união = linha `'<tela>',` da junção cuja tela a regra aceitou (arquivo ausente na árvore da ref).
+- Despacho por classe em vez de aceito(): trava (caminho de package.json scripts["smoke:arquitetura"]) › conta solta ›
+  pacote › teste do aparelho › prova › comentário (canal_j) › laudo › fora; cada classe roda a sua regra J→ref.
+- Regra (5) conta solta por difflib (para os controles usarem texto mexido); confere à mão os 5 consertos reais (passam) e
+  os ataques `* 1.1` (número e operador novos) e `-`→`+` (operador novo) reprovam. "Ainda lá" só em linha sem `//`.
+- Regra (6): as 2 linhas reescritas estão em .claude-exec/PLANO-MIGRACAO-PRODUCAO.md (catraca-1b-6.txt) → limitar a
+  .claude-exec/ não quebra; 1:1 com conjunto `usadas` por arquivo; controle unitário aceita_subst(<0,6) = False.
+- B5 (9): busca na linha fcdc9e163 (191 arquivos com "canal", fora tests/.claude-exec/backups): searchParams.set('canal'…),
+  'canal=' + …, URLSearchParams({canal: …}) = 0 achados; a forma crase `canal=${…}` acha 1 = o próprio aviso da ponte
+  (cloud-bridge.js:28, console.warn) → a forma crase fica FORA da regra (ou exclui linha de console.warn); as 2 do desenho = 0.
+- Controle de união na ref (4): escolher a linha tirada SEM substituta possível (substituta(...) = None), senão o .md de
+  papel aceita a remoção legitimamente e o controle sai cego por motivo errado.
+
 ## Fato (b) para o painel da F5 — sala de vídeo no ar (05/11 ~18:05, Vercel só leitura, equipe team_v8bz…)
 - Último deploy de produção READY de cada site do P1 Fast na equipe: p1box (dpl_F3jL…, 27/10 19:06) e p1-teste-aparelhos
   (dpl_Er81…, 21/06 18:44) publicam uma sala própria `api/room.js` (vira a função /api/room); p1t4000, p1-t4000, bubi e
@@ -469,8 +544,14 @@ terminar, e aí passar para a próxima".
   projeto p1tv NÃO aparece na equipe (busca "p1" = p1box, p1t4000, p1-t4000, p1-teste-aparelhos) — mora em outra conta/
   escopo; o RUNBOOK do notebook diz que p1tv = web/teste-aparelhos (Central de Pista).
 
+## RETOMADA 1105-1839 (05/11 18:40, janela nova após /clear) — passe × fonte
+- Passe dizia: linha-unica fcdc9e163; gerenciador 1b ABERTO·F3; catraca intacta (= bak-antes-rev3-1105); oficial 6546bbf61.
+  Conferido agora: worktree linha-unica em fcdc9e163 (limpa), oficial 6546bbf61, fila.json 1b ABERTO·F3, catraca sha1
+  39d54c56 = cópia bak-antes-rev3-1105 — IGUAIS. Cópia antes de escrever: PLANO.md.bak-retomada-1839.
+  Segue do PRÓXIMO PASSO 1: escrever na catraca os consertos 1–9 (desenho + «apurado»).
+
 <!-- PLACAR-GERENCIADOR -->
-Placar gerado por gerenciador.py em 05/11 17:49 (fonte: fila.json).
+Placar gerado por gerenciador.py em 05/11 18:31 (fonte: fila.json).
 | # | item | estado · fase | auditoria (F4) | última prova |
 |---|---|---|---|---|
 | 1a | notebook: volta ideal + gravador numa versão | PRONTO-ESPERANDO-FRASE · F5 | catraca provas-item-1a.sh + revisor: APROVADO COM RESSALVAS (revisor-item-1a-20261105.md) | PRONTO-ESPERANDO-FRASE: Frase entregue: MIGRAR PARA PRODUÇÃO: P1 Fast notebook volta ideal e gravação do vídeo (PACOTE-notebook-versao-unica.md). Nada no ar. |
