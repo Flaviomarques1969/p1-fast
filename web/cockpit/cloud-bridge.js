@@ -24,6 +24,8 @@ let CHANNEL_NAME     = (function () {
   try {
     const c = new URLSearchParams(globalThis.location && globalThis.location.search || '').get('canal');
     if (c && CANAL_VALIDO.test(c)) return c;
+    // Nome fora da regra NÃO cai calado no ao vivo (revisor 05/11, linha única): avisa no console.
+    if (c) console.warn(`[cloud-bridge] ?canal=${c} fora da regra (só cockpit-bubi-*) → usando o AO VIVO cockpit-bubi-live`);
   } catch { /* fora do navegador: padrão */ }
   return 'cockpit-bubi-live';
 })();
@@ -107,6 +109,7 @@ export function onPainel(fn) {
 /** Trocar o canal ANTES de conectar (depois de conectado não muda). Devolve o canal em uso. */
 export function usarCanal(nome) {
   if (!_channel && typeof nome === 'string' && CANAL_VALIDO.test(nome)) CHANNEL_NAME = nome;
+  else if (!_channel && nome) console.warn(`[cloud-bridge] usarCanal(${nome}) fora da regra (só cockpit-bubi-*) → canal segue ${CHANNEL_NAME}`);
   return CHANNEL_NAME;
 }
 

@@ -1,7 +1,7 @@
 // node-smoke-gps-fonte-unica.mjs — CATRACA do item 2 do GPS (Flávio 27/10/2026, painel
 // p1fast-gps-fonte-unica-0911 = C): a posição no canal vem SÓ do RaceBox; o iPhone não
 // publica mais e ponto 'iphone…' que chegar é descartado. Offline, sem rede.
-import { readFileSync, existsSync } from 'node:fs';
+import { readFileSync, existsSync, readdirSync } from 'node:fs';
 import { pontoGpsAceito, pontosDoGps, criarFiltroRepetidos } from '../web/cockpit/gps-fonte-unica.js';
 import { calcularPosicao } from '../tools/nuvem-posicao.mjs';
 
@@ -67,7 +67,11 @@ if (existsSync(new URL('../' + IOS_REGRA, import.meta.url))) {
   t('gps-fonte-unica: cópia do app do iPhone é idêntica', ler('web/cockpit/gps-fonte-unica.js') === ler(IOS_REGRA));
 } else {
   console.log('  PENDENTE iPhone: o app ainda não tem a peça da fonte única (gps-fonte-unica.js) — fila, item 2');
-  t('iPhone sem a peça: a ponte do app não usa a regra pela metade', !/gps-fonte-unica|pontosDoGps/.test(bridgeApp));
+  // nenhum arquivo do app cita a peça que não existe (revisor 05/11: cockpit-app.html importando a peça passava verde)
+  const PASTA_APP = new URL('../ios/p1fast-ios/Resources/Cockpit/', import.meta.url);
+  const citam = readdirSync(PASTA_APP, { recursive: true }).map(String).filter(f => /\.(js|html|mjs)$/.test(f))
+    .filter(f => /gps-fonte-unica|pontosDoGps/.test(readFileSync(new URL(f, PASTA_APP), 'utf8')));
+  t('iPhone sem a peça: nenhum arquivo do app usa a regra pela metade', citam.length === 0, citam.join(', '));
 }
 // O iPhone não publica GPS no canal por um de dois caminhos: (a) publicador = nil e nenhum criado (versão da pista);
 // (b) chave só-transmite (01/11): start() barra pela CapturaDoCelular ANTES de ligar o gravador e o publicador, o envio
@@ -77,13 +81,18 @@ const pubNil = /private let cockpitGpsPublisher: CockpitGpsPublisher\? = nil\s*$
 const corpoStart = (rec.match(/\n    func start\(\) \{[\s\S]*?\n    \}\n/) || [''])[0];
 const iGuard = corpoStart.search(/guard CapturaDoCelular\.vigente\.ligaSensorNoStint else \{[^}]*\breturn\b[^}]*\}/);
 const iRun = corpoStart.indexOf('running = true'), iPub = corpoStart.indexOf('pub.start()');
+// todo ligar do gravador e do publicador mora dentro de start(), depois da guarda (revisor 05/11: um start() paralelo
+// sem a chave passava verde)
+const nVezes = (txt, re) => (txt.match(re) || []).length;
+const RE_LIGA_PUB = /\b(pub|cockpitGpsPublisher)\s*[?!]?\s*\.start\(\)/g, RE_RUN = /\brunning\s*=\s*true\b/g;
+const soNoStart = nVezes(rec, RE_LIGA_PUB) === nVezes(corpoStart, RE_LIGA_PUB) && nVezes(rec, RE_RUN) === nVezes(corpoStart, RE_RUN);
 const chave = ler('ios/p1fast-core/Sources/P1FastCore/CapturaDoCelular.swift');
 // todo envio por ponto (pub.publish) mora no recebedor do GPS, depois da guarda do gravador ligado
 const corpoGps = (rec.match(/func locationManager\(_ manager: CLLocationManager, didUpdateLocations[\s\S]*?\n    \}\n/) || [''])[0];
 const nEnvio = (txt) => (txt.match(/pub\.publish\(/g) || []).length;
 const iLigado = corpoGps.indexOf('guard self.running else { return }');
 const envioSoLigado = nEnvio(rec) > 0 && nEnvio(rec) === nEnvio(corpoGps) && iLigado >= 0 && iLigado < corpoGps.indexOf('pub.publish(');
-const pubBarrado = iGuard >= 0 && iRun > iGuard && iPub > iRun && envioSoLigado
+const pubBarrado = iGuard >= 0 && iRun > iGuard && iPub > iRun && envioSoLigado && soNoStart
   && /public static let vigente: Plano = soTransmite\b/.test(chave)
   && /static let soTransmite = Plano\(ligaSensorNoStint: false/.test(chave);
 t('iPhone: não publica GPS no canal (publicador = nil, ou barrado pela chave só-transmite antes de ligar)', pubNil || pubBarrado);

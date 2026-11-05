@@ -2,7 +2,7 @@
 // celular — página da volta dentro do app e comparação entre duas voltas.
 // Casa da conta: web/command-box/cerebro/cerebro-pagina-volta.js. Porta de leitura: web/cockpit/arquivo-sessoes.js.
 // Offline, sem rede. Cada regra tem um CONTROLE que tem de dar o resultado oposto.
-import { readFileSync, existsSync } from 'node:fs';
+import { readFileSync, existsSync, readdirSync } from 'node:fs';
 import { dirname, join, normalize } from 'node:path';
 import { pontosDaGravacao, conferirKmh, montarPaginaVolta, compararVoltas, N_TRECHOS }
   from '../web/command-box/cerebro/cerebro-pagina-volta.js';
@@ -182,8 +182,12 @@ if (existsSync(new URL('../' + TELA_IOS, import.meta.url))) {
   t('iPhone: a tela inicial tem o botão VOLTAS GRAVADAS que abre a página', /VOLTAS GRAVADAS/.test(home) && /PaginaVoltaView/.test(home));
 } else {
   console.log('  PENDENTE iPhone: o app ainda não tem a página da volta (PaginaVoltaView.swift) — decisão do Flávio no fim do item 1b');
-  t('iPhone sem a tela: nenhuma cópia solta da página no app e nenhum botão para ela',
-    !existsSync(new URL('../' + IOS + 'web/volta/pagina-volta.html', import.meta.url)) && !/PaginaVoltaView/.test(home));
+  // nenhum arquivo do app cita a tela ou a página (revisor 05/11: a régua olhava só a HomeView)
+  const APP = new URL('../ios/p1fast-ios/', import.meta.url);
+  const citam = readdirSync(APP, { recursive: true }).map(String).filter(f => /\.(swift|js|html|mjs)$/.test(f) && !f.includes('/.build/'))
+    .filter(f => /PaginaVoltaView|pagina-volta\.html/.test(readFileSync(new URL(f, APP), 'utf8')));
+  t('iPhone sem a tela: nenhuma cópia solta da página no app e nenhum arquivo do app aponta para ela',
+    !existsSync(new URL('../' + IOS + 'web/volta/pagina-volta.html', import.meta.url)) && citam.length === 0, citam.join(', '));
 }
 
 console.log(`\npagina-volta: ${ok} ok / ${fail} fail`);

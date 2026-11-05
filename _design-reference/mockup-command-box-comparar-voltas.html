@@ -259,8 +259,9 @@ async function carregar(){
 // ───────────────────── AO VIVO (pela ponte única) ─────────────────────
 // A tela OUVE o canal pela ponte (sem conexão própria, sem publicar). Quando uma volta FECHA
 // (cruza a linha de chegada), a volta é montada com o MESMO motor e ENTRA sozinha na lista.
-// Sem carro na pista: provar com `CANAL=cb-dev-flavio node tools/nuvem-replay-gps.mjs 23-05 30`
-// e abrir a tela com ?canal=cb-dev-flavio. Canal padrão = produção, só ESCUTA (regra dura).
+// Sem carro na pista: provar com `CANAL=cockpit-bubi-dev-flavio node tools/nuvem-replay-gps.mjs 23-05 30`
+// e abrir a tela com ?canal=cockpit-bubi-dev-flavio (a ponte só aceita cockpit-bubi-*; outro nome cai no ao vivo).
+// Canal padrão = produção, só ESCUTA (regra dura).
 async function ligarAoVivo(){
   if(!estado.marco) return;
   onStatusChange(()=>atualizarChipVivo());
