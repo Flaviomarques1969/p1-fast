@@ -755,8 +755,22 @@ Trava na junção (git archive em scratchpad): 44 ok / 7 fail, saída 1; na linh
   — IGUAIS. Cópias antes de escrever: PLANO.md.bak-retomada-1957, provar-catraca-1b-casos-revisor.sh.bak-retomada-1957.
   Segue do PRÓXIMO PASSO 1: casos 4/5 + série no provar-catraca-1b-casos-revisor.sh.
 
+## ITEM 1b — F4: catraca do conserto rev4 RODADA na linha + casos 4/5 (05/11 19:58–20:2x, hora do date)
+- provar-catraca-1b-casos-revisor.sh reescrito (cópia antes: .bak-retomada-1957): B3 = EM SÉRIE (`for j in "${!SHAS[@]}"`,
+  sem & / wait); casos 4/5 lidos do bundle (fetch 'refs/heads/*:refs/heads/rev4/*' no clone --bare); motivos por `case` do
+  nome (o `else` do j=2 saiu); caso sem motivo declarado = falha. Sintaxe ok; bundle lido num clone de teste (caso5 tem a
+  junção falsa 275e35edd e descende de fcdc9e163).
+- Catraca na linha (19:58:32–20:02:25; casos-revisor4/catraca-1b-9-linha-unica.txt): 74 ok, 0 falha, saida=0; sha1 ef326dcd
+  antes E depois. VERDE TRIADO (verde de verdade × cegueira): cada regra nova rodou com controle de dois lados — nenhum merge
+  depois da junção; linha inventada reprova em 8 arquivos de união; na ref nuvem (1 conserto com classe) e resto (11)
+  cobrados; trava 9/9 afrouxamentos reprovam (inclui existsSync('.git/HEAD')) e na ref 44 ✓ 0 ✗ + controle saída/✓ a menos;
+  comentário 8 estragos reprovam; laudo 5 estragos reprovam (nome inexistente incluso), aviso repetido declarado passa;
+  anulada por árvore +4 e `(m || [''])[0]` não; direção da conta trocada reprova.
+- B4 anotado na fila (fila.json, item 6, campo notas; cópia antes fila.json.bak-antes-b4-1105).
+- EM CURSO: casos 1–5 em série (scratchpad casos-1b-4.txt).
+
 <!-- PLACAR-GERENCIADOR -->
-Placar gerado por gerenciador.py em 05/11 19:00 (fonte: fila.json).
+Placar gerado por gerenciador.py em 05/11 19:59 (fonte: fila.json).
 | # | item | estado · fase | auditoria (F4) | última prova |
 |---|---|---|---|---|
 | 1a | notebook: volta ideal + gravador numa versão | PRONTO-ESPERANDO-FRASE · F5 | catraca provas-item-1a.sh + revisor: APROVADO COM RESSALVAS (revisor-item-1a-20261105.md) | PRONTO-ESPERANDO-FRASE: Frase entregue: MIGRAR PARA PRODUÇÃO: P1 Fast notebook volta ideal e gravação do vídeo (PACOTE-notebook-versao-unica.md). Nada no ar. |

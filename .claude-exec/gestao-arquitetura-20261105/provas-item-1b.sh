@@ -961,7 +961,14 @@ try:
         if not ruim else falha(f'conserto pedido por laudo além de comentário/aviso: {ruim[:3]}')
     CTL_L = [('if pendurado', 'if (a)\n  f();\n', "if (a)\nif (c) console.warn('x');\n  f();\n", False),
              ('else if de aviso + comentário', 'let b, n;\nif (a) f();\n', "let b, n;\nif (a) f();\n// nota\nelse if (!b && n) console.warn(`x ${n}`);\n", True)]
-    if LAU_MUD:
+    # T1 (triagem dos casos, 05/11 20h2x): os controles abaixo nascem do arquivo DA REF; se a ref já reprovou na regra do
+    # laudo (linha de falha acima), eles herdam o estrago e o «deve passar» sairia como «régua errada» — não se aplicam
+    # (a catraca já sai 1 pela falha real); os 2 controles que não dependem da ref seguem obrigatórios.
+    CTL_ESPERA = 7
+    if LAU_MUD and ruim:
+        CTL_ESPERA = 2
+        print(f'      CONTROLE laudo sobre a ref: não se aplica — a ref já reprova na regra do laudo ({len(ruim)} problema(s) acima)')
+    elif LAU_MUD:
         tj_, tr_ = txt_de(J, LAU_MUD[0]), txt_de(REF, LAU_MUD[0]); L = tr_.splitlines()
         uniq = next((l for l in L if l.strip() and not re.match(r'\s*(//|/\*|\*)', l) and L.count(l) == 1), None)
         CTL_L += [('linha de código tirada', tj_, '\n'.join(x for x in L if x != uniq) + '\n', False),

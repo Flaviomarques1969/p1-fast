@@ -98,7 +98,10 @@
    "titulo": "nuvem segura",
    "estado": "AGUARDANDO",
    "fase": null,
-   "historico": []
+   "historico": [],
+   "notas": [
+    "B4 do 4º revisor (05/11, revisor-item-1b-4-20261105.md): a trava do projeto tests/node-smoke-arquitetura-dado.mjs:43 só conta `createClient\\s*\\(` literal; `['create'+'Client'](` (e window.supabase['create'+'Client']) escapa — tela poderia abrir conexão própria sem a trava acusar. Fora do 1b; entra quando o item 6 abrir."
+   ]
   },
   {
    "id": "7",
