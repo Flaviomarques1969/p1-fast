@@ -24,6 +24,7 @@
 
 import { montarPaginaVolta } from './cerebro-pagina-volta.js';
 import { PARADO_KMH, RESFRIA_FRAC } from './cerebro-gps-tv.js';
+import { M_POR_GRAU_LAT, mPorGrauLng } from '../../../src/domain/geo.js';
 
 // /2 (31/10/2026, 2ª etapa do item 1): cada volta grava ONDE PERDEU para a volta ideal da SESSÃO do app (ondePerdeu) e o
 // resumo da sessão (sessaoResumo); as voltas das outras gravações da mesma sessão são reescritas quando a ideal muda.
@@ -44,7 +45,7 @@ export const FUSO = 'America/Sao_Paulo';
 const r3 = v => Math.round(v * 1000) / 1000;
 const num = v => (typeof v === 'number' && Number.isFinite(v) ? v : null);
 function distM(a, b) {
-  const kLat = 110540, kLng = 111320 * Math.cos((a.lat * Math.PI) / 180);
+  const kLat = M_POR_GRAU_LAT, kLng = mPorGrauLng(a.lat);
   return Math.hypot((b.lat - a.lat) * kLat, (b.lng - a.lng) * kLng);
 }
 function mediana(xs) {

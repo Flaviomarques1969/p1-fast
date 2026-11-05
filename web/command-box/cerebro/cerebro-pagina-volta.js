@@ -19,6 +19,8 @@
 // ============================================================================
 
 import { criarCerebroGpsTv } from './cerebro-gps-tv.js';
+import { M_POR_GRAU_LAT, mPorGrauLng } from '../../../src/domain/geo.js';
+import { msParaKmh } from '../../../src/domain/velocidade.js';
 
 /** Pontos da comparação ao longo da volta (0 = chegada, 1 = chegada de novo). */
 export const PASSOS_COMPARACAO = 500;
@@ -32,7 +34,7 @@ export const RAZAO_LEITOR_ANTIGO = 3.6;
 function r1(v) { return Math.round(v * 10) / 10; }
 function r3(v) { return Math.round(v * 1000) / 1000; }
 function distM(a, b) {
-  const kLat = 110540, kLng = 111320 * Math.cos((a.lat * Math.PI) / 180);
+  const kLat = M_POR_GRAU_LAT, kLng = mPorGrauLng(a.lat);
   return Math.hypot((b.lat - a.lat) * kLat, (b.lng - a.lng) * kLng);
 }
 function num(v) { return typeof v === 'number' && Number.isFinite(v) ? v : null; }
@@ -87,7 +89,7 @@ export function conferirKmh(pontos) {
     }
     const dt = (pontos[j].t - pontos[i].t) / 1000;
     if (dt >= 0.8 && dt <= 1.5 && nK > 0) {
-      const kmhDist = dist / dt * 3.6;
+      const kmhDist = msParaKmh(dist / dt);
       if (kmhDist >= KMH_MIN_CONFERIR) razoes.push(somaK / nK / kmhDist);
     }
     i = j > i ? j : i + 1;

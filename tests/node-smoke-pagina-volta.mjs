@@ -168,13 +168,23 @@ t('grafo: a página puxa o cérebro, a peça da TV, a pista e a porta da nuvem',
   ['web/command-box/cerebro/cerebro-pagina-volta.js', 'web/command-box/cerebro/cerebro-gps-tv.js',
     'web/command-box/pista-cb-polyline.js', 'web/cockpit/arquivo-sessoes.js', 'web/cockpit/supabase-config.js']
     .every(f => arquivos.includes(f)), arquivos.join(', '));
-const diferentes = arquivos.filter(f => !existsSync(new URL('../' + IOS + f, import.meta.url)) || ler(IOS + f) !== ler(f));
-t(`iPhone: os ${arquivos.length} arquivos da página têm cópia idêntica no app`, diferentes.length === 0, diferentes.join(', '));
-const tela = readFileSync(new URL('../ios/p1fast-ios/Sources/Views/PaginaVoltaView.swift', import.meta.url), 'utf8');
-t('iPhone: a tela abre a página pelo cockpit:// com o mesmo caminho', /cockpit:\/\/app\/web\/volta\/pagina-volta\.html/.test(tela)
-  && /CockpitSchemeHandler/.test(tela));
+// Linha única 05/11 (item 1b): o app em uso é o da oficial, sem a página da volta (a versão do app da pista com a
+// página nunca foi instalada — achado levado ao Flávio). Com a tela no app: tudo conferido, como antes. Sem a tela:
+// PENDENTE, e nada da página pela metade no app (cópia solta da página ou botão para uma tela que não existe reprova).
+const TELA_IOS = 'ios/p1fast-ios/Sources/Views/PaginaVoltaView.swift';
 const home = ler('ios/p1fast-ios/Sources/Views/HomeView.swift');
-t('iPhone: a tela inicial tem o botão VOLTAS GRAVADAS que abre a página', /VOLTAS GRAVADAS/.test(home) && /PaginaVoltaView/.test(home));
+if (existsSync(new URL('../' + TELA_IOS, import.meta.url))) {
+  const diferentes = arquivos.filter(f => !existsSync(new URL('../' + IOS + f, import.meta.url)) || ler(IOS + f) !== ler(f));
+  t(`iPhone: os ${arquivos.length} arquivos da página têm cópia idêntica no app`, diferentes.length === 0, diferentes.join(', '));
+  const tela = ler(TELA_IOS);
+  t('iPhone: a tela abre a página pelo cockpit:// com o mesmo caminho', /cockpit:\/\/app\/web\/volta\/pagina-volta\.html/.test(tela)
+    && /CockpitSchemeHandler/.test(tela));
+  t('iPhone: a tela inicial tem o botão VOLTAS GRAVADAS que abre a página', /VOLTAS GRAVADAS/.test(home) && /PaginaVoltaView/.test(home));
+} else {
+  console.log('  PENDENTE iPhone: o app ainda não tem a página da volta (PaginaVoltaView.swift) — decisão do Flávio no fim do item 1b');
+  t('iPhone sem a tela: nenhuma cópia solta da página no app e nenhum botão para ela',
+    !existsSync(new URL('../' + IOS + 'web/volta/pagina-volta.html', import.meta.url)) && !/PaginaVoltaView/.test(home));
+}
 
 console.log(`\npagina-volta: ${ok} ok / ${fail} fail`);
 process.exit(fail ? 1 : 0);

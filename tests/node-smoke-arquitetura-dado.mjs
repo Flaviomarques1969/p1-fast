@@ -19,6 +19,7 @@
 // Roda com: npm run smoke:arquitetura   (e dentro de npm run smoke)
 
 import { readFile, readdir } from 'node:fs/promises';
+import { existsSync } from 'node:fs';
 
 // ── Telas de EXIBIÇÃO que devem obedecer (só exibem; não conectam, não calculam) ──
 const TELAS = [
@@ -31,7 +32,8 @@ const TELAS = [
   'ios/p1fast-ios/Resources/Cockpit/cockpit-app.html',
   'web/cockpit/checar-antes-de-rodar.html',
   'web/volta/pagina-volta.html',
-  'ios/p1fast-ios/Resources/Cockpit/web/volta/pagina-volta.html',
+  // cópia da página no app do iPhone: só quando o app tiver a tela (linha única 05/11, item 1b — o app em uso não tem)
+  ...(existsSync('ios/p1fast-ios/Sources/Views/PaginaVoltaView.swift') ? ['ios/p1fast-ios/Resources/Cockpit/web/volta/pagina-volta.html'] : []),
 ];
 
 // ── As regras (cada uma = um jeito de "espalhar" que a arquitetura proíbe) ──

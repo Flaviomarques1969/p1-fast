@@ -1,7 +1,7 @@
 // node-smoke-gps-fonte-unica.mjs — CATRACA do item 2 do GPS (Flávio 27/10/2026, painel
 // p1fast-gps-fonte-unica-0911 = C): a posição no canal vem SÓ do RaceBox; o iPhone não
 // publica mais e ponto 'iphone…' que chegar é descartado. Offline, sem rede.
-import { readFileSync } from 'node:fs';
+import { readFileSync, existsSync } from 'node:fs';
 import { pontoGpsAceito, pontosDoGps, criarFiltroRepetidos } from '../web/cockpit/gps-fonte-unica.js';
 import { calcularPosicao } from '../tools/nuvem-posicao.mjs';
 
@@ -57,12 +57,36 @@ const bridge = ler('web/cockpit/cloud-bridge.js');
 const ouvinteGps = (bridge.match(/event: 'gps'[\s\S]{0,700}?\}\);/) || [''])[0];
 t('cloud-bridge: ouvinte do evento gps desmonta o lote por pontosDoGps (que aplica a regra)', /pontosDoGps\(msg\.payload\)/.test(ouvinteGps)
   && /for \(const p of pontos\) \{ if \(_gpsNovo\(p\)\) _fan\(_onGpsPoint, p\)/.test(ouvinteGps));
-t('cloud-bridge: cópia do app do iPhone é idêntica', bridge === ler('ios/p1fast-ios/Resources/Cockpit/cloud-bridge.js'));
-t('gps-fonte-unica: cópia do app do iPhone é idêntica',
-  ler('web/cockpit/gps-fonte-unica.js') === ler('ios/p1fast-ios/Resources/Cockpit/gps-fonte-unica.js'));
+// iPhone (linha única 05/11, item 1b): o app em uso é o da oficial, que ainda não tem a peça da regra — a versão do app
+// da pista com a peça nunca foi instalada. Com a peça no app: as duas cópias idênticas, como antes. Sem a peça: PENDENTE
+// (fila, item 2) e o app tem de estar coerente — a ponte do app não pode usar a regra pela metade.
+const IOS_REGRA = 'ios/p1fast-ios/Resources/Cockpit/gps-fonte-unica.js';
+const bridgeApp = ler('ios/p1fast-ios/Resources/Cockpit/cloud-bridge.js');
+if (existsSync(new URL('../' + IOS_REGRA, import.meta.url))) {
+  t('cloud-bridge: cópia do app do iPhone é idêntica', bridge === bridgeApp);
+  t('gps-fonte-unica: cópia do app do iPhone é idêntica', ler('web/cockpit/gps-fonte-unica.js') === ler(IOS_REGRA));
+} else {
+  console.log('  PENDENTE iPhone: o app ainda não tem a peça da fonte única (gps-fonte-unica.js) — fila, item 2');
+  t('iPhone sem a peça: a ponte do app não usa a regra pela metade', !/gps-fonte-unica|pontosDoGps/.test(bridgeApp));
+}
+// O iPhone não publica GPS no canal por um de dois caminhos: (a) publicador = nil e nenhum criado (versão da pista);
+// (b) chave só-transmite (01/11): start() barra pela CapturaDoCelular ANTES de ligar o gravador e o publicador, o envio
+// por ponto só roda com o gravador ligado, e a chave vigente é soTransmite. Fora disso, reprova.
 const rec = ler('ios/p1fast-ios/Sources/Telemetry/LiveTelemetryRecorder.swift');
-t('iPhone: publicador GPS do canal desligado (= nil)', /private let cockpitGpsPublisher: CockpitGpsPublisher\? = nil\s*$/m.test(rec));
-t('iPhone: nenhum CockpitGpsPublisher(client:) criado no gravador', !/CockpitGpsPublisher\(client:/.test(rec));
+const pubNil = /private let cockpitGpsPublisher: CockpitGpsPublisher\? = nil\s*$/m.test(rec) && !/CockpitGpsPublisher\(client:/.test(rec);
+const corpoStart = (rec.match(/\n    func start\(\) \{[\s\S]*?\n    \}\n/) || [''])[0];
+const iGuard = corpoStart.search(/guard CapturaDoCelular\.vigente\.ligaSensorNoStint else \{[^}]*\breturn\b[^}]*\}/);
+const iRun = corpoStart.indexOf('running = true'), iPub = corpoStart.indexOf('pub.start()');
+const chave = ler('ios/p1fast-core/Sources/P1FastCore/CapturaDoCelular.swift');
+// todo envio por ponto (pub.publish) mora no recebedor do GPS, depois da guarda do gravador ligado
+const corpoGps = (rec.match(/func locationManager\(_ manager: CLLocationManager, didUpdateLocations[\s\S]*?\n    \}\n/) || [''])[0];
+const nEnvio = (txt) => (txt.match(/pub\.publish\(/g) || []).length;
+const iLigado = corpoGps.indexOf('guard self.running else { return }');
+const envioSoLigado = nEnvio(rec) > 0 && nEnvio(rec) === nEnvio(corpoGps) && iLigado >= 0 && iLigado < corpoGps.indexOf('pub.publish(');
+const pubBarrado = iGuard >= 0 && iRun > iGuard && iPub > iRun && envioSoLigado
+  && /public static let vigente: Plano = soTransmite\b/.test(chave)
+  && /static let soTransmite = Plano\(ligaSensorNoStint: false/.test(chave);
+t('iPhone: não publica GPS no canal (publicador = nil, ou barrado pela chave só-transmite antes de ligar)', pubNil || pubBarrado);
 const live = ler('windows/cockpit/P1Fast.Cockpit.UI/MainWindow.Live.cs');
 const dic = (live.match(/_liveCloudGps\.Enqueue\(new Dictionary[\s\S]{0,1800}?\}\);/) || [''])[0];
 t('Cockpit: fix do RaceBox vai ao canal com source = "racebox"', /\["source"\]\s*=\s*"racebox"/.test(dic));

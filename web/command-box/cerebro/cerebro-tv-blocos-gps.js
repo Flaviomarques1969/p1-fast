@@ -34,6 +34,8 @@
 // Sem o zero do box (zeroOk) o G não vale: a frenagem sai null com o motivo, o resto continua.
 // Cada volta fechada é medida UMA vez (cache pelo número da volta).
 
+import { kmhParaMs } from '../../../src/domain/velocidade.js';
+
 const r1 = (x) => Math.round(x * 10) / 10;
 const r2 = (x) => Math.round(x * 100) / 100;
 const r3 = (x) => Math.round(x * 1000) / 1000;
@@ -152,7 +154,7 @@ function gPelaVelocidade(perfil) {
     while (b < perfil.length - 1 && perfil[b].t - perfil[i].t < G_VEL_JANELA_S) b++;
     const pa = perfil[a], pb = perfil[b], dt = pb.t - pa.t;
     if (pa.kmh == null || pb.kmh == null || !(dt >= G_VEL_JANELA_S)) continue;
-    out[i] = (pb.kmh - pa.kmh) / 3.6 / dt / G0;
+    out[i] = kmhParaMs(pb.kmh - pa.kmh) / dt / G0;
   }
   return out;
 }

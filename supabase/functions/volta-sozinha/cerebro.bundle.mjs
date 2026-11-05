@@ -1,27 +1,41 @@
 // GERADO por tools/gerar-bundle-volta-sozinha.mjs — NÃO EDITAR. Casa da conta: web/command-box/cerebro/volta-sozinha.js
 // empacotador: esbuild@0.28.2 --bundle --format=esm --platform=neutral
+// fonte: src/domain/geo.js sha256=77d8ceb70b1436317d22706699f437ccda8f64d234276ebdc221216dd12ebfca
+// fonte: src/domain/velocidade.js sha256=8dc76b46e61d1fa8205c6c3aa28cef4eed7d95b29b526bf2976385f35f99e48a
+// fonte: web/cockpit/geo.js sha256=c628b26f8b7216a600f9aae22c338575a5dff544c9cfec0ed0543d58bcc1f508
 // fonte: web/cockpit/gps-fonte-unica.js sha256=2d6b34b442c75f2dfdc1f4798a1ef1f4797aa5bb223ac557e41c3b44bde382cd
 // fonte: web/cockpit/pista-brasilia-commandbox.js sha256=3aa311641c848466474548d64db47afcd11f8ee4eb09afe5520cf5be7ff25b29
 // fonte: web/cockpit/pista-oficial-brasilia.js sha256=eea10008c0fb19eef75d55e60986ecc27ee3df9ce9e8c537d0672441bf28577e
-// fonte: web/cockpit/trecho-detector.js sha256=72052270bcb47a18ba2d97522bddd04249ef1a51b3f22413c215418699fad030
-// fonte: web/command-box/cerebro/cerebro-gps-tv.js sha256=634919e1f9a06fd44969935563a2aad2281750e69529e598d1ac134acb1368f6
-// fonte: web/command-box/cerebro/cerebro-pagina-volta.js sha256=49ad11b0bd7f815c6f364eb1fc4f3ff0475d8f37aec174aabac2c37ccd5725f1
-// fonte: web/command-box/cerebro/chegada-gps.js sha256=36b55a209b94ba51db45a7d927fb5791e70220ce94015fc62fb7219db17a0fcc
-// fonte: web/command-box/cerebro/traseira-giro.js sha256=e7e136b36b6c5aacd29f57301cad403b25806ffd2b901c9589e19007b1f73f22
+// fonte: web/cockpit/trecho-detector.js sha256=0f47507bbfcef9066e27c0e63af47180fae16bf6db0c5a48acbcaeeb63cc7766
+// fonte: web/cockpit/velocidade.js sha256=41033786e25b67e88e4efc02f1b5bfb9f01f2c12b86c0e58de917dcf0897bd52
+// fonte: web/command-box/cerebro/cerebro-gps-tv.js sha256=35e2ace612df7cd3b7e439cc4b28d9fb8363caf60ddd755eb754e4743e8123b9
+// fonte: web/command-box/cerebro/cerebro-pagina-volta.js sha256=aa1ee44b301a508c83896e51104296cd489cee64affebd3b169c21ada34326ac
+// fonte: web/command-box/cerebro/chegada-gps.js sha256=d244a3957e625a4b2f9c7df67da68b2bcaafd46d2afe576780a7f0ad69709280
+// fonte: web/command-box/cerebro/traseira-giro.js sha256=c46b508c2df83ef53b5a580871f84147ace8dada4cf026991615dbbf3b8d286e
 // fonte: web/command-box/cerebro/trechos-volta.js sha256=e671dda911d0851b4a47c3308c49ddd4c6a42a934222876a549b4d59d29666a6
 // fonte: web/command-box/cerebro/troca-marcha-g.js sha256=4cc30d1b5609f716ae2263a0d6e11def672d6617c26cd3ac71df6fc31fc3fb29
-// fonte: web/command-box/cerebro/volta-sozinha.js sha256=e0306be86f4bfa6a79e668c2e4257ee2eda076d5c7a4e73d3d90a49ed9a60fa0
+// fonte: web/command-box/cerebro/volta-sozinha.js sha256=832eb4d993a93f2897bd3844302a5d7605f5b9d6266a1369a63b007ef6151190
 // fonte: web/command-box/pista-cb-polyline.js sha256=59bb72b8a2d8cb4ff865235a84ec8e4fcff3b8e5f70c185f372c1d02a2136300
 // fonte: web/command-box/tipos-curva-brasilia.js sha256=14dce2d929939b795b86f40b27594cf05b4ab1c45bc516a39d4a449a69e3ac2d
 // fonte: web/command-box/trechos-brasilia.js sha256=dd79eea154bbdaab29bf084ebc5c4324fad69afdd6406a611902d3cbded1b8c1
-// web/command-box/cerebro/chegada-gps.js
-var DEBOUNCE_MS = 5e3;
+// src/domain/geo.js
+var R_TERRA_M = 6378137;
+var D2R = Math.PI / 180;
+var M_POR_GRAU_LAT = 110540;
+function mPorGrauLng(lat) {
+  return 111320 * Math.cos(lat * D2R);
+}
+function distanciaPontos(a, b) {
+  const x = (b.lng - a.lng) * D2R * Math.cos((a.lat + b.lat) / 2 * D2R);
+  const y = (b.lat - a.lat) * D2R;
+  return Math.hypot(x, y) * R_TERRA_M;
+}
 function sideOfLine(p, a, b) {
   return (b.lng - a.lng) * (p.lat - a.lat) - (b.lat - a.lat) * (p.lng - a.lng);
 }
 function caminhoCruzaLinha(p0, p1, a, b) {
-  const kLat = 110540;
-  const kLng = 111320 * Math.cos(a.lat * Math.PI / 180);
+  const kLat = M_POR_GRAU_LAT;
+  const kLng = mPorGrauLng(a.lat);
   const X = (q) => (q.lng - a.lng) * kLng;
   const Y = (q) => (q.lat - a.lat) * kLat;
   const r = { x: X(p1) - X(p0), y: Y(p1) - Y(p0) };
@@ -33,6 +47,9 @@ function caminhoCruzaLinha(p0, p1, a, b) {
   const u = (qp.x * r.y - qp.y * r.x) / den;
   return v >= 0 && v <= 1 && u >= -0.5 && u <= 1.5;
 }
+
+// web/command-box/cerebro/chegada-gps.js
+var DEBOUNCE_MS = 5e3;
 function criarDetectorChegada(marco, onChegada = () => {
 }) {
   if (!marco || !marco.a_gps || !marco.b_gps) {
@@ -195,6 +212,15 @@ function criarDetectorTrocaMarcha() {
   return { ler };
 }
 
+// src/domain/velocidade.js
+var FATOR_KMH = 3.6;
+function msParaKmh(ms) {
+  return ms * FATOR_KMH;
+}
+function kmhParaMs(kmh) {
+  return kmh / FATOR_KMH;
+}
+
 // web/command-box/cerebro/traseira-giro.js
 var KMH_MIN2 = 30;
 var GLAT_MIN = 0.2;
@@ -205,7 +231,7 @@ var APRENDER_MIN = 50;
 var APRENDER_GLAT = 0.3;
 var G_MS2 = 9.80665;
 function giroEsperadoDps(gLat, kmh) {
-  const v = kmh / 3.6;
+  const v = kmhParaMs(kmh);
   return v > 0 ? gLat * G_MS2 / v * 180 / Math.PI : 0;
 }
 function criarDetectorTraseira() {
@@ -568,16 +594,7 @@ var TIPO_POR_CURVA = {
 // web/cockpit/trecho-detector.js
 var DEG2RAD = Math.PI / 180;
 var RAD2DEG = 180 / Math.PI;
-var EARTH_R_M = 6378137;
-function distMeters(a, b) {
-  const lat1 = a.lat * DEG2RAD;
-  const lat2 = b.lat * DEG2RAD;
-  const dLat = lat2 - lat1;
-  const dLng = (b.lng - a.lng) * DEG2RAD;
-  const x = dLng * Math.cos((lat1 + lat2) / 2);
-  const y = dLat;
-  return Math.sqrt(x * x + y * y) * EARTH_R_M;
-}
+var distMeters = distanciaPontos;
 var TrechoFase = Object.freeze({
   ANTES_ENTRADA: "antes-entrada",
   ENTRADA_FREIO: "entrada-freio",
@@ -616,7 +633,7 @@ function emFaixaBrasilia(lat, lng) {
   return lat < -15.7 && lat > -15.8 && lng < -47.8 && lng > -48;
 }
 function distM(a, b) {
-  const kLat = 110540, kLng = 111320 * Math.cos(a.lat * Math.PI / 180);
+  const kLat = M_POR_GRAU_LAT, kLng = mPorGrauLng(a.lat);
   return Math.hypot((b.lat - a.lat) * kLat, (b.lng - a.lng) * kLng);
 }
 function mod1(v) {
@@ -1142,7 +1159,7 @@ function r32(v) {
   return Math.round(v * 1e3) / 1e3;
 }
 function distM2(a, b) {
-  const kLat = 110540, kLng = 111320 * Math.cos(a.lat * Math.PI / 180);
+  const kLat = M_POR_GRAU_LAT, kLng = mPorGrauLng(a.lat);
   return Math.hypot((b.lat - a.lat) * kLat, (b.lng - a.lng) * kLng);
 }
 function num(v) {
@@ -1194,7 +1211,7 @@ function conferirKmh(pontos) {
     }
     const dt = (pontos[j].t - pontos[i].t) / 1e3;
     if (dt >= 0.8 && dt <= 1.5 && nK > 0) {
-      const kmhDist = dist / dt * 3.6;
+      const kmhDist = msParaKmh(dist / dt);
       if (kmhDist >= KMH_MIN_CONFERIR) razoes.push(somaK / nK / kmhDist);
     }
     i = j > i ? j : i + 1;
@@ -1297,7 +1314,7 @@ var FUSO = "America/Sao_Paulo";
 var r33 = (v) => Math.round(v * 1e3) / 1e3;
 var num2 = (v) => typeof v === "number" && Number.isFinite(v) ? v : null;
 function distM3(a, b) {
-  const kLat = 110540, kLng = 111320 * Math.cos(a.lat * Math.PI / 180);
+  const kLat = M_POR_GRAU_LAT, kLng = mPorGrauLng(a.lat);
   return Math.hypot((b.lat - a.lat) * kLat, (b.lng - a.lng) * kLng);
 }
 function mediana(xs) {
