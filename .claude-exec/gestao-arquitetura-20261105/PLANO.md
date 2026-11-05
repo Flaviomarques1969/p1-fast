@@ -71,7 +71,7 @@ F5 PACOTE-<item>.md (manifesto ENTRA/NÃO ENTRA, rollback, validação no ar) + 
    com a frase literal DELE no dia (skill migrar-producao). Item fecha como MIGRADO, PRONTO-ESPERANDO-FRASE ou BLOQUEADO.
 Placar da fila: tabela no fim deste arquivo, atualizada a cada fase (item · fase · resultado da auditoria · prova).
 
-## PLACAR (atualizado 05/11 15h40)
+## PLACAR MANUAL de 05/11 15h40 (SUBSTITUÍDO — vale o placar do gerenciador no fim do arquivo)
 | # | item | fase | auditoria | prova / onde |
 |---|------|------|-----------|--------------|
 | 1a | notebook: volta ideal + gravador numa versão | F1 feita (reconferência) | — | cherry-pick simulado de 47558b64a sobre 0335415f4 (merge-tree --merge-base=47558b64a^) exit 0; espera volta ideal publicada (janela das 16h) |
@@ -83,7 +83,16 @@ Placar da fila: tabela no fim deste arquivo, atualizada a cada fase (item · fas
 | 6 | nuvem segura | aguardando vez | — | — |
 | 7 | celular desce peças | aguardando vez | — | — |
 | 8 | TV do box | aguardando vez | — | — |
-Painel da ordem: p1fast-fila-arquitetura-1540 (aberto 05/11, escuta ligada).
+Painel da ordem: p1fast-fila-arquitetura-1540 — RESPONDIDO 05/11 15h37: ordem sugerida aprovada sem mudança
+(1a, 1b, 2, 3, 4, 5, 6, 7, 8) + orientação: "criar um gerenciador dessas nove tarefas, fazer uma por vez, auditar quando
+terminar, e aí passar para a próxima".
+
+## O GERENCIADOR (05/11) — fonte única do estado da fila
+- `fila.json` = estado; `gerenciador.py status|abrir|fase|fechar` = única forma de mexer; o placar abaixo é reescrito
+  por ele a cada comando. Travas: um item aberto por vez; anterior fechado antes; F1→F5 sem pular; F4 exige catraca
+  (arquivo) + veredito do revisor; MIGRADO/PRONTO exigem F5 + F4; BLOQUEADO exige motivo.
+- Catraca: `python3 provas-gerenciador.py` → 21 ok, 0 falha (05/11 15h4x), controle sabotado reprova 9.
+- Retomada (ponto de parada / janela nova): `python3 gerenciador.py status` e seguir do item ABERTO.
 
 ## ITEM 1a — F1 (05/11 15h45, só leitura)
 - Critério de aceite (rascunho, confirmar no F2): no notebook do Celta, a tela do piloto mostra a volta ideal (como no
@@ -93,3 +102,41 @@ Painel da ordem: p1fast-fila-arquitetura-1540 (aberto 05/11, escuta ligada).
   (servidor-video-local.ps1 v4, gravador-video.js, teste-aparelhos/index.html, smoke do gravador). Nunca a branch inteira
   do gravador (arrasta 28 commits da TV, inclusive a coluna do mapa SEGURADA).
 - Coordenação: a volta ideal é da janela da pendência das 16h — eu não publico a volta ideal; o 1a entra depois dela.
+
+## ITEM 1a — F2 (05/11 ~16h) — plano
+- Branch `claude/notebook-versao-unica-20261105` a partir de `0335415f4` + cherry-pick, nesta ordem: `c399a9fc3`
+  (Central de Pista: religação única do vídeo — o notebook em f73e1d3bc NÃO tem; sem ela sala lotada virou 558 entradas em
+  10 min), `47558b64a` (gravador), `5d0c5886d` (catraca religação × gravador 8/0, gravador 39/0).
+- O notebook recebe por um botão novo da página-ponte (molde volta-ideal.cmd); o servidor de vídeo v4 substitui o v3
+  sozinho no próximo AO VIVO (servidor-video-local.ps1, regra de VERSAO).
+- NÃO ENTRA (achados, vão para o 1b ou para decisão): 69ffaa672 rastro do mapa sem bicos (31/10, branch
+  claude/rastro-sem-bico-20261031, sem PACOTE); 97550d245 quadro UBX bruto do RaceBox (gps-pacote-bruto); FT450 (trava
+  motor/FuelTech); TV do box (coluna do mapa SEGURADA).
+
+## ITEM 1a — F3 feita / F4 em curso (05/11 15h45)
+- Catraca do item: `./provas-item-1a.sh` → 14 ok, 0 falha. Controles: `./provas-item-1a.sh 0335415f4` → 5 falhas;
+  `./provas-item-1a.sh claude/cockpit-numeros-melhor-volta-20261028` → 6 falhas. 1ª versão dela tinha 2 erros de RÉGUA
+  (package.json comparado; religação rodada fora do git) — triados e corrigidos; cópia da v1 em $TMPDIR.
+- Provas avulsas: Chrome provar-gravador-video 18/0 APROVADO (página de hoje grava 0); Domain 720/720; sabotagem do 507 pega.
+- F4: revisor independente (Agent general-purpose) lançado 15h45 — esperar o veredito; ressalva alta = voltar à F3.
+- Depois: registrar F4 no gerenciador (`fase 1a F4 ... --catraca provas-item-1a.sh --revisor "<veredito>"`), escrever
+  `.claude-exec/PACOTE-notebook-versao-unica.md` (molde PACOTE-volta-ideal-notebook: botão novo na página-ponte que
+  instala claude/notebook-versao-unica-20261105; ENTRA volta ideal + vídeo; desfazer = botão do delta contínuo).
+- COORDENAÇÃO: às 15h45 a janela da volta ideal (pendência das 16h) ainda não abriu. Quando abrir: SendMessage dizendo
+  que a branch claude/notebook-versao-unica-20261105 = 0335415f4 + vídeo, e combinar UM botão só na página-ponte
+  (o pacote 1a inclui a volta ideal; se ela publicar antes, o 1a só acrescenta o vídeo). Página-ponte intocada até aqui.
+
+<!-- PLACAR-GERENCIADOR -->
+Placar gerado por gerenciador.py em 05/11 15:58 (fonte: fila.json).
+| # | item | estado · fase | auditoria (F4) | última prova |
+|---|---|---|---|---|
+| 1a | notebook: volta ideal + gravador numa versão | ABERTO · F3 | — | F3: branch claude/notebook-versao-unica-20261105 (worktree p1fast-worktrees/notebook-versao-unica) = 0335415f4 + 010053fad/0a16fef36/0d82a2dd8 (cherry-pick de c399a9fc3/47558b64a/5d0c5886d; conflito só no arquivo da prova da religação, resolvido com a versão de c399a9fc3). Provas: gravador 39/0 (sabotagem 507 → 38/1), religação 8/0 (notebook de hoje 3/3 falha), Chrome 18/0 APROVADO (página de hoje grava 0), Domain 720/720. |
+| 1b | juntar versão da pista com a do iPhone | AGUARDANDO · — | — | — |
+| 2 | app do celular sem vencer | AGUARDANDO · — | — | — |
+| 3 | relógio do GPS em tudo | AGUARDANDO · — | — | — |
+| 4 | acelerar × rolar + zerar no box | AGUARDANDO · — | — | — |
+| 5 | painel do Bruno: não fechar; gravação leva o plano | AGUARDANDO · — | — | — |
+| 6 | nuvem segura | AGUARDANDO · — | — | — |
+| 7 | celular: peças/manutenção/freios descem | AGUARDANDO · — | — | — |
+| 8 | TV do box: acompanhar Apple TV | AGUARDANDO · — | — | — |
+<!-- /PLACAR-GERENCIADOR -->

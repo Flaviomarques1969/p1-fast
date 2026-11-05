@@ -1,0 +1,85 @@
+{
+ "origem": "painel p1fast-fila-arquitetura-1540 (Flávio 05/11 15h37: ordem sugerida aprovada + 'crie um gerenciador')",
+ "itens": [
+  {
+   "id": "1a",
+   "titulo": "notebook: volta ideal + gravador numa versão",
+   "estado": "ABERTO",
+   "fase": "F3",
+   "historico": [
+    {
+     "quando": "05/11 15:39",
+     "texto": "aberto"
+    },
+    {
+     "quando": "05/11 15:39",
+     "texto": "F1: estado reconferido 05/11 15h45: volta ideal 0335415f4 PRONTA sem frase; gravador 47558b64a fora; cherry-pick simulado exit 0; critério de aceite no PLANO (ITEM 1a — F1)"
+    },
+    {
+     "quando": "05/11 15:40",
+     "texto": "F2: plano: branch claude/notebook-versao-unica-20261105 = 0335415f4 (volta ideal) + cherry-pick c399a9fc3 (religação única do vídeo, 27/10) + 47558b64a (gravador) + 5d0c5886d (catraca religação×gravador). Fora: 69ffaa672 rastro sem bico (sem pacote), 97550d245 GPS RawHex, FT450 (trava motor). Sem decisão de negócio."
+    },
+    {
+     "quando": "05/11 15:44",
+     "texto": "F3: branch claude/notebook-versao-unica-20261105 (worktree p1fast-worktrees/notebook-versao-unica) = 0335415f4 + 010053fad/0a16fef36/0d82a2dd8 (cherry-pick de c399a9fc3/47558b64a/5d0c5886d; conflito só no arquivo da prova da religação, resolvido com a versão de c399a9fc3). Provas: gravador 39/0 (sabotagem 507 → 38/1), religação 8/0 (notebook de hoje 3/3 falha), Chrome 18/0 APROVADO (página de hoje grava 0), Domain 720/720."
+    }
+   ]
+  },
+  {
+   "id": "1b",
+   "titulo": "juntar versão da pista com a do iPhone",
+   "estado": "AGUARDANDO",
+   "fase": null,
+   "historico": []
+  },
+  {
+   "id": "2",
+   "titulo": "app do celular sem vencer",
+   "estado": "AGUARDANDO",
+   "fase": null,
+   "historico": []
+  },
+  {
+   "id": "3",
+   "titulo": "relógio do GPS em tudo",
+   "estado": "AGUARDANDO",
+   "fase": null,
+   "historico": []
+  },
+  {
+   "id": "4",
+   "titulo": "acelerar × rolar + zerar no box",
+   "estado": "AGUARDANDO",
+   "fase": null,
+   "historico": []
+  },
+  {
+   "id": "5",
+   "titulo": "painel do Bruno: não fechar; gravação leva o plano",
+   "estado": "AGUARDANDO",
+   "fase": null,
+   "historico": []
+  },
+  {
+   "id": "6",
+   "titulo": "nuvem segura",
+   "estado": "AGUARDANDO",
+   "fase": null,
+   "historico": []
+  },
+  {
+   "id": "7",
+   "titulo": "celular: peças/manutenção/freios descem",
+   "estado": "AGUARDANDO",
+   "fase": null,
+   "historico": []
+  },
+  {
+   "id": "8",
+   "titulo": "TV do box: acompanhar Apple TV",
+   "estado": "AGUARDANDO",
+   "fase": null,
+   "historico": []
+  }
+ ]
+}
