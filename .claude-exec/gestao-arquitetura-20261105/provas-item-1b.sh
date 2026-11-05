@@ -94,8 +94,43 @@ from collections import Counter
 def linhas_novas(lado, base, p):
     a = set(blob(T[base].get(p)).splitlines())
     return [l for l in blob(T[lado].get(p)).splitlines() if l not in a and l.strip()]
-def lados_de(trio):
-    return [('ofi', 'b0'), ('note', 'bt'), ('pista', 'bt')] if trio[1] == 'pistaU' else [(trio[0], trio[2]), (trio[1], trio[2])]
+# lado da PISTA já resolvido (notebook×pista com base bt) — triagem 05/11 17h57: em 4 arquivos a pista só mudou ANTES de
+# bt (n = t = bt) e comparar pista × bt não exigia nada dela; o lado da pista se compara com b0 (base oficial×pista)
+T['pv'] = {p: lado_pista(p)[0] for p in set(T['note']) | set(T['pista']) | set(T['bt']) if lado_pista(p)[0] is not None}
+def lados_de(trio, p=None):
+    if trio[1] == 'pistaU': return [('ofi', 'b0'), ('pv', 'b0')]
+    l = [(trio[0], trio[2]), (trio[1], trio[2])]          # união dentro da pista (notebook e pista mudaram desde bt)
+    if p is not None and T['ofi'].get(p) != T['b0'].get(p): l.append(('ofi', 'b0'))   # ... e a oficial também mudou
+    return l
+import difflib
+REV = {'ofi': OFI, 'pv': PISTA, 'pista': PISTA, 'note': NOTE, 'b0': B0, 'bt': BT}
+_QUANDO = {}
+def quando(p, l, lado, base):
+    """Data (epoch) do 1º commit em base..lado que pôs a linha l em p (git log -S): a fonte do "escrita depois"."""
+    k = (p, l, lado, base)
+    if k not in _QUANDO:
+        out = git('log', '--reverse', '--format=%ct', f'-S{l}', f'{REV[base]}..{REV[lado]}', '--', p, check=False).split()
+        _QUANDO[k] = int(out[0]) if out else None
+    return _QUANDO[k]
+SUBST = {}   # (caminho, linha velha) -> linha que a substitui na união
+def substituta(p, l, lado, base, lados, R):
+    """Papel (.md): a linha que um lado escreveu pode faltar na união SE outro lado reescreveu a mesma linha DEPOIS
+    (triagem 05/11 18h: PLANO-MIGRACAO-PRODUCAO.md — pista "🟡 aguardando o notebook compilar" 05/07 × oficial
+    "🟢 código no ar" 11/07; pôr a velha criaria seção duplicada e contraditória). Exige semelhança ≥ 0,6, a nova
+    presente na união, ausente no lado velho, e data do commit dela > data do commit da velha. Código nunca."""
+    if not p.endswith('.md') or len(l.strip()) < 30: return None
+    t0 = quando(p, l, lado, base)
+    if t0 is None: return None
+    meu = set(blob(T[lado].get(p)).splitlines()); cand = []
+    for o, ob in lados:
+        if o == lado or T[o].get(p) is None: continue
+        for c in linhas_novas(o, ob, p):
+            if c not in R or c in meu: continue
+            r = difflib.SequenceMatcher(None, l, c).ratio()
+            if r >= 0.6:
+                t1 = quando(p, c, o, ob)
+                if t1 and t1 > t0: cand.append((r, c))
+    return max(cand)[1] if cand else None
 def uniao_ok(p, real_txt, trio):
     """Problemas da união no TEXTO real_txt (vazio = ok)."""
     if p == 'package.json':
@@ -119,10 +154,14 @@ def uniao_ok(p, real_txt, trio):
     R = set(real_txt.splitlines()); fal = []
     if p in EQUIV and not any('CANAL_VALIDO.test(c)' in l for l in R):
         fal.append('equivalência sem o substituto (CANAL_VALIDO) — a exceção não vale mais')
-    lados = lados_de(trio)
+    lados = lados_de(trio, p)
     for lado, base in lados:
         if T[lado].get(p) is None: continue
-        fal += [f'{lado}: {l[:60]!r}' for l in linhas_novas(lado, base, p) if l not in R and l not in EQUIV.get(p, ())]
+        for l in linhas_novas(lado, base, p):
+            if l in R or l in EQUIV.get(p, ()): continue
+            sub = substituta(p, l, lado, base, lados, R)
+            if sub: SUBST[(p, l)] = sub; continue
+            fal.append(f'{lado}: {l[:60]!r}')
     # linha que um lado APAGOU não pode voltar (conta repetições: real ≤ lado + Σ acréscimos dos outros) — revisor B3
     C = {k: Counter(blob(T[k].get(p)).splitlines()) for k in {x for par in lados for x in par}}
     CR = Counter(real_txt.splitlines())
@@ -166,7 +205,9 @@ ok(f'nada do NÃO ENTRA dentro ({len(fora)} commits conferidos: galhos em curso 
 # 2) cada aparelho × referência — na ÚLTIMA junção da ref (os consertos depois dela têm regra própria, seção 5)
 J = git('rev-list', '--merges', '-n', '1', REF).strip()
 print(f'      junção conferida: {J[:9]} (última junção da ref)')
-P = checar(J, True)
+SUBST.clear(); P = checar(J, True); SUBST_J = dict(SUBST)
+for (p_, l_), s_ in SUBST_J.items():
+    print(f'      linha reescrita DEPOIS pelo outro lado (papel): {p_.split("/")[-1]}: {l_[:45]!r} -> {s_[:45]!r}')
 for area, txt in [('iphone', f'iPhone (ios/) = oficial {OFI}'), ('notebook', f'notebook (windows/ + web/teste-aparelhos) = {NOTE} (+ exceção LivePanel.cs)'),
                   ('nuvem', 'nuvem (supabase/ + api/) = o lado que mudou / união'), ('resto', 'cérebro, provas e papéis = o lado que mudou / união')]:
     ok(f'na junção: {txt}') if not P.get(area) else falha(f'na junção: {txt}: {len(P[area])} diferença(s): ' + txt_prob(P[area]))
@@ -244,16 +285,39 @@ C = checar(OFI, False)
 ok(f'CONTROLE: oficial pura reprova no notebook ({len(C.get("notebook", []))}) e na nuvem ({len(C.get("nuvem", []))})') if C.get('notebook') and C.get('nuvem') else falha(f'CONTROLE: oficial pura passou (régua cega): {dict((k, len(v)) for k, v in C.items())}')
 # união (2º revisor Bd): TODO arquivo de união, com a versão pura de CADA lado no lugar, TEM de reprovar
 UN = sorted(p for p in set(T['ofi']) | set(T['note']) | set(T['pista']) if esperado(p)[1])
-cegos = [f'{p}:{lado}' for p in UN for lado, _ in lados_de(esperado(p)[1]) if T[lado].get(p) and not uniao_ok(p, blob(T[lado][p]), esperado(p)[1])]
-nlad = sum(1 for p in UN for lado, _ in lados_de(esperado(p)[1]) if T[lado].get(p))
-ok(f'CONTROLE união: {len(UN)} arquivo(s) de união, a versão pura de cada lado no lugar reprova ({nlad - len(cegos)}/{nlad})') if UN and not cegos \
-    else falha(f'CONTROLE união: régua cega ({nlad - len(cegos)}/{nlad}): {cegos[:4]}')
+# triagem 05/11 18h: lado cuja versão pura JÁ contém tudo o que os outros acrescentaram (CONTINUAR-FASE2-MENSAGENS.md: as
+# 4 linhas da pista estão todas na oficial) É a união — não é cegueira; conta-se à parte, pela fonte (linhas literais).
+cegos, contem, so_subst, nrep, nlad = [], [], [], 0, 0
+for p in UN:
+    tr = esperado(p)[1]; lds = lados_de(tr, p)
+    for lado, _ in lds:
+        if not T[lado].get(p): continue
+        nlad += 1; txt = blob(T[lado][p])
+        if uniao_ok(p, txt, tr): nrep += 1; continue
+        S_ = set(txt.splitlines())
+        faltam = [l for o, ob in lds if o != lado and T[o].get(p) for l in linhas_novas(o, ob, p) if l not in S_]
+        if p != 'package.json' and not faltam: contem.append(f'{p.split("/")[-1]}:{lado}')
+        elif p != 'package.json' and all((p, l) in SUBST for l in faltam): so_subst.append(f'{p.split("/")[-1]}:{lado}')
+        else: cegos.append(f'{p}:{lado}')
+ok(f'CONTROLE união: {len(UN)} arquivo(s) de união, a versão pura de cada lado reprova ({nrep}/{nlad}); já contêm o outro '
+   f'inteiro: {len(contem)} {contem[:3]}; só por linha reescrita depois: {len(so_subst)} {so_subst[:3]}') if UN and nrep and not cegos \
+    else falha(f'CONTROLE união: régua cega ({nrep}/{nlad}): {cegos[:4]}')
+# controle da linha reescrita depois: (a) sem a linha NOVA na união reprova; (b) a VELHA no lugar da nova reprova (a direção
+# vem da data do commit — a velha não substitui a nova)
+RJ0 = arvore(J); fa, fb = [], []
+for (p_, l_), s_ in SUBST_J.items():
+    linhas = blob(RJ0[p_]).splitlines(); tr = esperado(p_)[1]
+    if not uniao_ok(p_, '\n'.join(x for x in linhas if x != s_) + '\n', tr): fa.append(p_)
+    if not uniao_ok(p_, '\n'.join(l_ if x == s_ else x for x in linhas) + '\n', tr): fb.append(p_)
+ok(f'CONTROLE linha reescrita: {len(SUBST_J)} na junção; sem a nova reprova e a velha no lugar da nova reprova') if SUBST_J and not fa and not fb \
+    else ok('CONTROLE linha reescrita: nenhuma na junção (regra não usada)') if not SUBST_J \
+    else falha(f'CONTROLE linha reescrita cego: sem a nova passou em {fa[:2]}; velha no lugar passou em {fb[:2]}')
 RJ = arvore(J); volta = None
 for p in UN:
     tr = esperado(p)[1]
     if p == 'package.json' or not RJ.get(p): continue
     real = blob(RJ[p]); CRj = Counter(real.splitlines())
-    for lado, base in lados_de(tr):
+    for lado, base in lados_de(tr, p):
         if not T[lado].get(p): continue
         Cl, Cb = Counter(blob(T[lado][p]).splitlines()), Counter(blob(T[base][p]).splitlines())
         l = next((x for x in Cb if x.strip() and Cl[x] < Cb[x] and CRj[x] < Cb[x]), None)
@@ -304,7 +368,7 @@ try:
     titulos = [m.group(2).split(':', 1)[0] for lf in LAUDOS for l in open(lf).read().splitlines()
                for m in [re.match(r'^\**([AM][0-9a-z])\.\s+(.*)', l)] if m]
     LAUDO_CAMINHOS = sorted({p for t_ in titulos for n in re.findall(r'[\w./-]+\.[A-Za-z]\w*', t_) for p in resolve(n)
-                             if not p.startswith(AREA_APARELHO)})
+                             if not p.startswith(AREA_APARELHO) and not p.startswith('.claude-exec/') and 'backup' not in p.lower()})
     print(f'      laudos como fonte: {len(LAUDOS)} laudo(s), {len(titulos)} achado(s) ALTO/MÉDIO → caminho(s): {LAUDO_CAMINHOS}')
     def no_laudo(f): return f in LAUDO_CAMINHOS
     # teste do notebook (dotnet, Domain): o arquivo do teste que reprovou na junção é fonte; na ref tem de passar INTEIRO —
@@ -528,12 +592,12 @@ try:
     controle('gravador do iPhone da pista (publicador = nil) → publicador aprovado', recorder_da_pista, 'tests/node-smoke-gps-fonte-unica.mjs',
              deve_passar=True, linha='iPhone: não publica GPS no canal')
     roda(wr, 'git checkout -q -- . && git clean -qfd ios')
-    # CONTROLE .cs (2º revisor Mc): o painel demo com a temperatura em F0 (era F1) TEM de derrubar o teste do notebook,
+    # CONTROLE .cs (2º revisor Mc): o painel demo com as casas F1 em F0 TEM de derrubar o teste do notebook,
     # no arquivo de teste mudado depois da junção — prova que o teste consertado continua mordendo
     PAINEL = 'windows/cockpit/P1Fast.Cockpit.T4000LiveDemo/LivePanel.cs'
     testes_mud = [f for f in provas_mud if f.endswith('.cs')]
     if testes_mud:
-        troca_em(PAINEL, '{t.WaterTempC,5:F1}', '{t.WaterTempC,5:F0}')(wr)
+        troca_em(PAINEL, '5:F1}', '5:F0}')(wr)   # TODAS as casas F1 (o exemplo tem óleo E água a 90 — mexer só na água deixava "90.0")
         net_c, arqs_c = teste_net(wr); roda(wr, 'git checkout -q -- .')
         mordeu = [f for f in testes_mud if f in arqs_c]
         CONTROLADAS.update(mordeu)

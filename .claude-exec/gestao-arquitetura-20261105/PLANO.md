@@ -386,6 +386,89 @@ terminar, e aí passar para a próxima".
   72218c08c..5e91b3ecd fora de .claude-exec = vazio; worktree linha-unica: só tests/node-smoke-gps-fonte-unica.mjs
   modificado; território dela = esta janela; gerenciador = 1b ABERTO · F3. Segue do "FALTA na seção 5".
 
+## RECADO DA JANELA «FT450 - notebook conversa pela USB e dados» (05/11 ~17:52, SendMessage, informativo) — afeta o 1a
+- 17:46 o Flávio clicou «Instalar o delta contínuo» na ponte: recebidos/20261105-174819.txt = "Already on
+  claude/delta-continuo-20261030", "agora em: f73e1d3b" (versão NÃO mudou; Debug e Release compilaram). É o novo "último
+  relatório" que a guarda do passo 0 do PACOTE-notebook-versao-unica.md confere. O atualizador fechou um cockpit aberto
+  gravando (sessao-2026-10-31T16-45-17-306.jsonl, 648.557 bytes).
+- Relógio do notebook ~5 dias e 4 h ATRASADO (relatório "31/10/2026 13:46:51" chegou 05/11 17:48:19; em 30/10 estava
+  certo) → gravações novas saem com data errada. Vai para o item 3 (relógio do GPS) e para a validação no ar do 1a.
+- index.html sem mudança dela (sha1 892a450230c8); sugestão dela: atalho para ft450.html no topo do index (decisão minha,
+  fica fora do 1a — o pacote não muda o index).
+
+## ITEM 1b — F4: seção 5 da catraca feita + 1ª rodada (05/11 17:54–17:58, hora do date)
+- FEITO na catraca (bash -n e python ok): A1 checar(REF) (iPhone 0 diferença; notebook só testes_j) + laudo = caminhos do
+  TÍTULO dos achados A?/M? de revisor-item-1b-*.md, nunca área de aparelho, sem .claude-exec/backup + controle Be (10
+  arquivos de aparelho citados saem como fora); Mc dotnet lê Ignorado (0 e total ≥ junção), asserção sem comentário,
+  anulada (true || / Skip =) não cresce + controle; .cs exige controle (LivePanel.cs 5:F1→5:F0 → LivePanelTests reprova)
+  + controle "prova sem controle"; Bb comparação exata (NaN/±Inf/-0) + controles resultado 1e-12, entrada 1e-6, null→NaN;
+  Bc assinatura (3 últimas linhas) + controle; controle religarRapido; node_modules de REAL.
+- Commit fcdc9e163 na linha-unica = prova do GPS reforçada (26/0).
+- 1ª rodada (scratchpad desta sessão catraca-1b-4.txt): 50 ok, 3 falha. TRIAGEM = 3 RÉGUA, 0 sistema:
+  (1) união cega 23/26: em CONTINUAR-FASE2-MENSAGENS.md, PLANO-MIGRACAO-PRODUCAO.md, api/video/room.js (e cloud-bridge.js)
+  n = t = bt → pista × bt não exigia nada; CONSERTADO: lado da pista = T['pv'] × b0; união dentro da pista inclui a
+  oficial quando ela mudou. (2)+(3) controle .cs cego: SampleCruise tem OilTempC 90 E WaterTempC 90 → "90.0" vinha do
+  óleo; CONSERTADO: troca TODAS as casas 5:F1} do painel. Consertos salvos, AINDA NÃO RODADOS.
+- EM SEGUNDO PLANO ao fechar a vez: provar-catraca-1b-casos-revisor.sh (rodando com a catraca ANTES destes 2 consertos;
+  casos guardados em casos-revisor2/*.diff; saídas vão para casos-revisor2/saida-*.txt). Se a rodada dela mostrar só as
+  falhas esperadas + as 3 de régua acima, vale; senão, rodar de novo depois da catraca.
+- Fato (b) para a F5: api/video/room.js da raiz não tem site ligado neste Mac (.vercel só em web/teste-aparelhos =
+  p1-teste-aparelhos e web/cockpit = p1t4000, sem pasta api); conferir no Vercel só leitura antes do painel.
+- RESULTADO da prova dos casos (17:58, catraca ANTES dos 2 consertos de régua): 10 ok, 0 falha. Caso 1 (5 estragos) = 44/9,
+  sai 1, reprova por iPhone, notebook, canal, teste do notebook (Ignorado 1) e asserção anulada (Skip). Caso 2 (provas
+  anuladas) = 46/7, sai 1, reprova por conserto fora (gps-fonte-unica.js), prova afrouxada (0→5), pacote e gps-tv. As
+  demais falhas dos 2 casos = as 3 de régua já consertadas (união, controle .cs, prova sem controle). Saídas em
+  casos-revisor2/saida-*.txt. Repetir a prova dos casos DEPOIS da rodada limpa da catraca (para fechar com a régua final).
+- PRÓXIMO: rodar a catraca de novo (bash provas-item-1b.sh --smoke > scratchpad/catraca-1b-5.txt) → 0 falha esperado;
+  ler casos-revisor2/saida-*.txt (os 2 TÊM de reprovar pelos motivos certos; rodar provar-catraca-1b-casos-revisor.sh de
+  novo se preciso); 3º revisor (Agent general-purpose, só leitura); gerenciador.py fase 1b F4; F5.
+
+## RETOMADA 1105-1759 (05/11 ~18:15, janela nova após /clear) — passe × fonte
+- Passe dizia: linha-unica fcdc9e163; catraca com os 2 consertos de régua (união pv×b0; controle .cs todas as 5:F1})
+  NÃO RODADA; prova dos casos 10/0 com a catraca anterior; gerenciador 1b F3; oficial 5e91b3ecd. Conferido agora:
+  linha-unica fcdc9e163 (worktree limpa), notebook 0d82a2dd8, onde-perdeu 20634e1c6 — IGUAIS; oficial andou para
+  8098874dc (auto-save 17:54) e 72218c08c..8098874dc fora de .claude-exec = vazio (só papéis). Segue do PRÓXIMO: catraca.
+
+## ITEM 1b — F4: 2ª rodada com a régua final + triagem (05/11 18:00–18:1x, hora do date)
+- Rodada 18:00:01–18:02:41 (scratchpad desta sessão catraca-1b-5.txt): 51 ok, 2 falha. TRIAGEM = 2 RÉGUA, 0 sistema:
+  (1) PLANO-MIGRACAO-PRODUCAO.md "união perdeu 2" = as 2 linhas da pista são a versão VELHA da seção 5 (🟡 "aguardando o
+  notebook compilar", auto-save 5836a6fad 05/07) que a oficial reescreveu DEPOIS (🟢 "código no ar", d1a8aa45d 11/07);
+  semelhança 0,72/0,69. A linha (= oficial) está certa. (2) CONTROLE união cego em CONTINUAR-FASE2-MENSAGENS.md:ofi = as 4
+  linhas que a pista acrescentou estão todas na oficial → a oficial pura É a união.
+- CONSERTO (cópia: provas-item-1b.sh.bak-antes-reescrita-1105): só em papel .md, a linha de um lado pode faltar se outro
+  lado a reescreveu DEPOIS (semelhança ≥ 0,6; data do commit tirada de git log -S; a nova tem de estar na união e não
+  no lado velho); a junção imprime cada uma. Controle união conta à parte o lado que já contém o outro inteiro (pelas
+  linhas literais). Controle novo: sem a linha nova reprova; a velha no lugar da nova reprova.
+- 3ª rodada 18:05:37–18:09:21 (catraca-1b-6.txt): 54 ok, 0 falha, saída 0; a junção imprime as 2 linhas reescritas
+  (PLANO-MIGRACAO 🟡→🟢 e "Estado"); CONTROLE união 17/19 reprovam + 1 já contém o outro (CONTINUAR-FASE2:ofi) + 1 só
+  por reescrita (PLANO-MIGRACAO:ofi); CONTROLE linha reescrita ok (sem a nova e velha no lugar reprovam).
+- Prova dos casos do 2º revisor com a régua FINAL (18:09:33–18:14:59, casos-1b-2.txt; saídas copiadas em
+  casos-revisor2/saida-*.txt): 10 ok, 0 falha. Caso 1 = 46/8, sai 1, reprova por iPhone, notebook, canal, teste do
+  notebook (Ignorado 1) e asserção anulada; caso 2 = 50/4, sai 1, reprova por conserto fora (gps-fonte-unica.js),
+  prova afrouxada (0→5), pacote e gps-tv. (CONTROLE .cs cego no caso 1 = efeito do próprio ataque: o Skip desliga o teste.)
+- EM CURSO (2º plano desde 18:1x): 3º revisor (Agent general-purpose, só leitura; ataques em scratchpad/rev3/ desta sessão).
+- PONTO DE PARADA 18:15: passe ~/.claude/retomadas/20261105-1815-p1fast.md (RETOMAR 1105-1815) — diz como pegar o laudo do 3º revisor.
+- PRÓXIMO: laudo do 3º revisor → gravar em revisor-item-1b-3-20261105.md → triar/corrigir → gerenciador.py fase 1b F4
+  (catraca 54/0 + casos 10/0 + veredito) → F5 (juntar a oficial 8098874dc na linha; painel com os fatos a, b, c).
+
+## RETOMADA 1105-1815 (05/11 18:17, janela nova após /clear) — passe × fonte
+- Passe dizia: linha-unica fcdc9e163; catraca 54/0; casos 10/0; 3º revisor rodando; gerenciador 1b F3; oficial 8098874dc.
+  Conferido agora: linha-unica fcdc9e163 (commit 17:54:05), oficial 8098874dc, gerenciador 1b ABERTO·F3 — IGUAIS.
+  O 3º revisor (agent a44e034341b3b35bf) NÃO morreu no /clear: o transcrito dele segue crescendo nesta sessão
+  (18:16, rodando o ataque h1.py em scratchpad/rev3/). Espero a notificação dele em vez de lançar outro.
+
+## Fato (b) para o painel da F5 — sala de vídeo no ar (05/11 ~18:05, Vercel só leitura, equipe team_v8bz…)
+- Último deploy de produção READY de cada site do P1 Fast na equipe: p1box (dpl_F3jL…, 27/10 19:06) e p1-teste-aparelhos
+  (dpl_Er81…, 21/06 18:44) publicam uma sala própria `api/room.js` (vira a função /api/room); p1t4000, p1-t4000, bubi e
+  command-box-tv não têm api. NENHUM site publica o `api/video/room.js` da raiz (a união contraditória B5 não está no ar).
+- Conteúdo (sha1): p1box no ar = fe9507d631aa = web/teste-aparelhos/api/room.js da pista 0d82a2dd8, do onde-perdeu e da
+  LINHA ÚNICA (E3: data de Brasília + papel tv); p1-teste-aparelhos no ar = 454019bed5c0 = a da OFICIAL (antiga, data UTC).
+  As duas chamam o backend de vídeo https://fam-racing.vercel.app/api/video/room (sala Daily nasce no projeto FAM Racing).
+- api/video/room.js da raiz: oficial 968ec570ec9a, pista/onde-perdeu 92fa52b04f92, linha e59488dd8ed2 — nenhum no ar.
+- App do iPhone (TesteAoVivoView/AssistirView) chama https://p1tv.vercel.app/api/room: o endereço responde 200, mas o
+  projeto p1tv NÃO aparece na equipe (busca "p1" = p1box, p1t4000, p1-t4000, p1-teste-aparelhos) — mora em outra conta/
+  escopo; o RUNBOOK do notebook diz que p1tv = web/teste-aparelhos (Central de Pista).
+
 <!-- PLACAR-GERENCIADOR -->
 Placar gerado por gerenciador.py em 05/11 17:49 (fonte: fila.json).
 | # | item | estado · fase | auditoria (F4) | última prova |
