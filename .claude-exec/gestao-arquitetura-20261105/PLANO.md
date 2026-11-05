@@ -320,6 +320,33 @@ terminar, e aí passar para a próxima".
   20634e1c6, linha-unica c1ef0880e — IGUAIS; git status da worktree = os 5 arquivos; 72218c08c..1d614082e fora de
   .claude-exec = vazio; território da worktree = esta janela (tty013). Segue do PRÓXIMO: commit dos 5 + catraca.
 
+## ITEM 1b — F4: catraca reforçada rodada + triagem (05/11 17:07–17:18, hora do date)
+- Commit f3af1847a na linha-unica = os 5 consertos do revisor (M1, M3, PAN_04).
+- 1ª rodada da catraca reforçada: 33 ok, 4 falha. TRIAGEM:
+  · SISTEMA (1): a Vista Piloto (_design-reference/mockup-command-box-vista-piloto.html:7968) ensinava ?canal=cb-dev-flavio
+    e ouve pela ponte → teste ouviria o ao vivo (mesmo M1, 2ª tela; também no ar/pista). Conserto 9fd5ccf02 (só comentário).
+  · RÉGUA (4): (a) index.html "?canal=cockpit-bubi-*" é o curinga da regra, lido como nome → confere com * trocado por letra;
+    (b) laudo como fonte aceitava QUALQUER nome citado (package.json, citado só como conferido, passava — controle das
+    freadas pegou 5/6) → só a parte dos ACHADOS, nome inteiro; LivePanelTests.cs passa a ter fonte própria: o teste do
+    notebook (dotnet, 13 s) que reprovou na junção (1 falha/720, LivePanelTests.cs:line 96) e 720/720 exigido na ref;
+    (c) controle do pacote mexia na ENTRADA (a conta arredonda e absorve 1e-12) → mexe no RESULTADO novo (0/3 iguais);
+    (d) herança: rótulo com número e parêntese de configuração (37×33 tabelas; excl. sessao_dumps só na oficial) →
+    rótulo sem número/parêntese E os nomes do detalhe têm de já aparecer numa ponta (volta_sozinha falta na pista também);
+    + CONTROLE herança (nome a mais no detalhe vira item novo). Teste offline nas saídas reais: [] / 1 item / volta_sozinha.
+- 3ª rodada: 39 ok, 0 falha, saída 0 (17:16:19–17:18:14; saída no scratchpad catraca-1b-3.txt). Cópias da catraca:
+  .bak-antes-revisor-1105 e .bak-antes-triagem-1105.
+- Passo 5 do passe (aviso da janela FT450): PACOTE-notebook-versao-unica.md já citava a página-ponte (ENTRA 2; NÃO ENTRA
+  "outros botões" e FT450); acrescentada a linha do NÃO ENTRA com as peças ft450.* e POST /arquivo; guarda do passo 0
+  conferida (index.html sha1 892a450230c8; último relatório "agora em: f73e1d3b").
+- EM CURSO: revisor novo (o anterior morreu com o /clear), só leitura, reconferindo consertos + regras novas.
+- Fatos para o painel da F5, já conferidos na fonte (05/11 17h2x): (a) a página da volta no app do iPhone está na pista
+  20634e1c6 (ios/: PaginaVoltaView.swift, cópia web/volta/pagina-volta.html e cerebro-pagina-volta.js; entrou pelo auto-save
+  b3bc7a394, 27/10 10:56; 63447f667 é ancestral da pista e NÃO da oficial). A linha tem só o «onde perdeu» nativo
+  (ios/p1fast-core/.../OndePerdeu.swift). (b) Gravação na nuvem + room.js: ainda falta conferir quem publica
+  api/video/room.js (vercel.json de cada site) antes de montar o painel.
+- PRÓXIMO: resposta do revisor → corrigir → gerenciador.py fase 1b F4 → F5 (juntar 1d614082e na linha-unica e depois
+  avançar a oficial só localmente; painel slug p1fast-linha-unica-achados-HHMM com (a) e (b)).
+
 <!-- PLACAR-GERENCIADOR -->
 Placar gerado por gerenciador.py em 05/11 16:42 (fonte: fila.json).
 | # | item | estado · fase | auditoria (F4) | última prova |
