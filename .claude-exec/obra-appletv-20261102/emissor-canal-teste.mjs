@@ -22,7 +22,23 @@ const { SUPABASE_URL, SUPABASE_ANON_KEY } = await import(path.join(raiz, 'web/co
 const req = createRequire(path.join('/Users/imac/Projetos/P1 Fast', 'package.json'));
 const { createClient } = req('@supabase/supabase-js');
 
-const msgs = readFileSync(arq, 'utf8').split('\n').filter(Boolean).map(l => JSON.parse(l));
+// Aceita o .jsonl pronto OU a gravação da sessão (.json.gz, ex.: web/command-box/fixtures/volta-sozinha-2026-10-31/
+// sessao-2026-10-31T14-19-34-408.json.gz), convertida aqui pela mesma regra do msgs.mjs da bancada de 04/11:
+// pontos gps da RaceBox em ordem de tempo, em mensagens de 5 (último ponto + lote com os 4 anteriores).
+function msgsDaSessao(gz) {
+  const partes = JSON.parse(gunzipSync(readFileSync(gz)).toString('utf8'));
+  const linhas = [];
+  for (const r of [...partes].sort((a, b) => a.parte - b.parte)) { if (!r || r.parte === 0) continue;
+    const a = typeof r.amostras === 'string' ? JSON.parse(r.amostras) : r.amostras; if (Array.isArray(a)) linhas.push(...a); }
+  const canal = linhas.filter(l => (l.Tipo ?? l.tipo) === 'gps' && l.Dados).map(l => ({ lat: l.Dados.lat, lng: l.Dados.lon ?? l.Dados.lng,
+    kmh: l.Dados.kmh, fix: l.Dados.fix, accM: l.Dados.hacc, tWall: l.TWall, source: 'racebox', gLong: l.Dados.gLong, gLat: l.Dados.gLat,
+    zeroOk: l.Dados.zeroOk === true })).filter(p => Number.isFinite(p.lat) && Number.isFinite(p.tWall)).sort((a, b) => a.tWall - b.tWall);
+  const out = []; for (let i = 0; i < canal.length; i += 5) { const bl = canal.slice(i, i + 5); out.push({ ...bl.at(-1), lote: bl.slice(0, -1) }); }
+  return out;
+}
+const msgs = arq.endsWith('.gz') ? msgsDaSessao(arq)
+  : readFileSync(arq, 'utf8').split('\n').filter(Boolean).map(l => JSON.parse(l));
+if (process.argv.includes('--so-converter')) { process.stdout.write(msgs.map(m => JSON.stringify(m)).join('\n')); process.exit(0); }
 if (!msgs.length) { console.error('gravação vazia'); process.exit(4); }
 const t0 = msgs[0].tWall, dur = (msgs.at(-1).tWall - t0) / 1000;
 console.log(`gravação: ${msgs.length} mensagens, ${dur.toFixed(0)} s · canal ${canal}`);
