@@ -60,3 +60,8 @@ inspector_port = 8083
 
 [analytics]
 enabled = false
+
+# Volta sozinha (mig 0055, 31/10/2026): quem chama é o relógio do banco (pg_cron + pg_net), que não carrega chave.
+# Sem a chave de serviço a função só processa a gravação pendente mais antiga (uma por chamada); reprocessar exige a chave.
+[functions.volta-sozinha]
+verify_jwt = false

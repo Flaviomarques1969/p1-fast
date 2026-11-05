@@ -17,8 +17,10 @@
 //    (ADR-006: "3 setores macro"); a posição exata das linhas é configurável (setoresFrac).
 //  - trechos (metodologia P1, painel p1fast-gps-setores-1228): cada curva de freada do cadastro aprovado
 //    (o MESMO BARRAS do carro) e a reta entre elas, cortados pela casa trechos-volta.js. Por volta: tempo,
-//    km/h ao cruzar a entrada, menor km/h (com o lugar) e km/h ao cruzar a saída. Freada e ápice medidos
-//    ficam no carro (TrechoDetector) — aqui não se refaz essa conta.
+//    km/h ao cruzar a entrada, menor km/h (com o lugar), km/h ao cruzar a saída e a distância ao ÁPICE (Flávio
+//    28/10: "distância do carro ao ápice no mapa") = menor distância de um ponto do GPS da curva ao ápice do
+//    cadastro, com a MESMA conta do carro (distMeters do TrechoDetector); na curva em curso, a menor até agora
+//    (voltaAtual.apiceAgoraM) e, ao vivo, a entrada e a menor km/h até agora (voltaAtual.trechoAgora). A freada medida fica no carro (TrechoDetector) — aqui não se refaz essa conta.
 //  - pancadas (item 7): chave gVert que o notebook publica (gz − zero de gz da parada, mesma
 //    peça AceleracaoCarro). Pancada = |gVert| passa de PANCADA_G (borda de subida); o grupo
 //    acaba quando volta abaixo; vale o pico do grupo, no lugar e na volta do pico.
@@ -30,6 +32,12 @@
 //  - traseira saiu (item 9): chave giroZ que o notebook publica (giro cru do RaceBox, °/s) contra
 //    o giro que a curva explica (gLat ÷ velocidade), pela casa traseira-giro.js. Só com zero do box;
 //    "provável" e "a conferir" (offset do giro ainda não conferido em gravação). Saída de frente NÃO.
+//  - voltas descartadas da linha do trecho e de "a última perdeu" (Flávio 28/10, painel p1fast-mapa-tv-2045:
+//    "descartar a primeira volta que é de aquecimento e a última volta que é de resfriamento"). Quem marca é a
+//    PARADA (box), não o tempo — continua sem regra de corte: parada = km/h abaixo de PARADO_KMH por PARADA_S
+//    seguidos. 'aquecimento' = 1ª volta fechada depois de uma parada; 'parada' = volta que tem a parada dentro
+//    (entrada + box + saída); 'resfriamento' = volta fechada logo antes de uma parada que começou antes de
+//    RESFRIA_FRAC da volta seguinte (box depois da linha). Nas outras contas a volta continua valendo.
 // ============================================================================
 
 import { criarDetectorChegada } from './chegada-gps.js';
@@ -41,6 +49,7 @@ import { criarDetectorTraseira } from './traseira-giro.js';
 import { montarTrechosDaVolta } from './trechos-volta.js';
 import { TRECHOS_BRASILIA } from '../trechos-brasilia.js';
 import { TIPO_POR_CURVA } from '../tipos-curva-brasilia.js';
+import { distMeters } from '../../cockpit/trecho-detector.js';
 
 /** Linha de chegada oficial de Brasília (tabela marcos, migração 0031 — a mesma da Vista Piloto). */
 export const MARCO_CHEGADA_BRASILIA = {
@@ -67,6 +76,12 @@ export const PANCADA_G = 0.15;
 /** Duas pancadas de voltas diferentes a até esta fração da volta = mesmo lugar (±0,006 ≈ ±13 m em 2,1 km). */
 export const LUGAR_FRAC = 0.006;
 
+export const PARADO_KMH = 5;      // abaixo disto o carro está parado
+export const PARADA_S = 20;
+// km rodados na sessão (o odômetro do velocímetro da TV; a conta morava na tela até 28/10): só com o carro
+// andando, sem buraco grande entre pontos, precisão boa e sem salto de posição
+export const KM_KMH_MIN = 3, KM_BURACO_MS = 2000, KM_PRECISAO_M = 10, KM_SALTO_M = 60;       // parado tanto tempo seguido = parada (box)
+export const RESFRIA_FRAC = 0.25; // parou antes de andar 1/4 da volta seguinte = a volta que acabou de fechar foi a de entrada
 const PRECISAO_MAX_M = 50;     // mesmo gate do cerebro-vivo / filtro do notebook (hacc < 50)
 const SALTO_FRAC_MAX = 0.05;   // passo maior que isto entre 2 pontos = projeção pulou: não vale como cruzamento
 const TETO_PONTOS_VOLTA = 6000;
@@ -188,6 +203,7 @@ export function criarCerebroGpsTv(opts = {}) {
   let picosUltima = null;
   let perfilVolta = [];           // opção guardarVoltas: pontos da volta corrente
   let distVolta = 0, ultimoGeoVolta = null;
+  let kmSessaoM = 0, ultimoGeoKm = null;   // odômetro da sessão
   const pancadas = [];            // item 7: {n volta da borda de subida, p fração, x, y, g pico (com sinal), t}
   let grupoPancada = null;        // pancada em curso (|gVert| ainda acima do limite)
   const trocas = [];              // item 8: {n volta da queda, x, y, t, kmh, gAntes, buracoS, provavel}
@@ -196,10 +212,20 @@ export function criarCerebroGpsTv(opts = {}) {
   const detTraseira = criarDetectorTraseira();
   let viuGiro = false;
   let cruzTrechoT = [];           // carimbos dos cruzamentos das fronteiras de trecho da volta corrente
-  let trechoMedidas = [];         // por trecho da volta corrente: {kmhEntrada, kmhMin, minX, minY, kmhSaida}
+  let trechoMedidas = [];         // por trecho da volta corrente: {kmhEntrada, kmhMin, minX, minY, kmhSaida, apiceM}
   let kmhPonto = null;            // km/h do ponto em curso (a chegada fecha a volta antes de o ponto somar)
+  let paradoDesdeT = null, paradoProg = null, paradoVoltaN = null, paradaContada = false;   // parada em curso
+  let aquecerProxima = false;     // a próxima volta a fechar é a 1ª depois de uma parada
+  let voltaTeveParada = false;    // a volta corrente tem uma parada dentro
 
-  function novaMedida(kmhEntrada) { return { kmhEntrada, kmhMin: null, minX: null, minY: null, kmhSaida: null }; }
+  function novaMedida(kmhEntrada) { return { kmhEntrada, kmhMin: null, minX: null, minY: null, kmhSaida: null, apiceM: null }; }
+  // ápice: o ponto chega mais perto do ápice cadastrado da curva i do que os anteriores? (mesma conta do carro)
+  function medirApice(i, m, lat, lng) {
+    const tr = trechos[i];
+    if (!tr || tr.tipo !== 'curva' || !tr.apiceGps) return;
+    const d = distMeters({ lat, lng }, tr.apiceGps);
+    if (m.apiceM == null || d < m.apiceM) m.apiceM = d;
+  }
 
   function contarTrocas(v) {
     const da = trocas.filter(tr => tr.n === v.n);
@@ -224,9 +250,13 @@ export function criarCerebroGpsTv(opts = {}) {
       setoresS = setoresS.map(r3);
     }
     const daVolta = pancadas.filter(p => p.n === voltaN);
-    const v = { n: voltaN, tempoS: r3(tempoS), setoresS, picosG: picosVolta.n ? picosVolta : null,
+    // inicioT/fimT: carimbos da chegada no MESMO relógio do tWall — o replay da TV (cerebro-replay.js) pula para a
+    // volta e casa o vídeo gravado (-t<ms>) por eles, sem refazer a conta da chegada.
+    const v = { n: voltaN, inicioT: inicioVoltaT, fimT: t, tempoS: r3(tempoS), setoresS, picosG: picosVolta.n ? picosVolta : null,
       pancadas: daVolta.length,
       pancadaMaxG: daVolta.length ? daVolta.reduce((m, p) => (Math.abs(p.g) > Math.abs(m) ? p.g : m), 0) : null };
+    v.descarte = voltaTeveParada ? 'parada' : (aquecerProxima ? 'aquecimento' : null);
+    if (!voltaTeveParada) aquecerProxima = false;
     v.trechos = null;
     if (trechos.length && cruzTrechoT.length === linhasTrecho.length && trechoMedidas.length === trechos.length) {
       const fim = trechoMedidas[trechoMedidas.length - 1];
@@ -234,11 +264,12 @@ export function criarCerebroGpsTv(opts = {}) {
       let antes = inicioVoltaT;
       const tempos = cruzTrechoT.map(c => { const d = (c - antes) / 1000; antes = c; return d; });
       tempos.push(tempoS - tempos.reduce((s, x) => s + x, 0));   // o último fecha na soma exata da volta
+      const marcos = [inicioVoltaT, ...cruzTrechoT, t];   // trecho i vai de marcos[i] a marcos[i+1] (loop da curva)
       v.trechos = tempos.map((d, i) => {
         const m = trechoMedidas[i];
-        return { tempoS: r3(d), kmhEntrada: m.kmhEntrada != null ? r1(m.kmhEntrada) : null,
+        return { inicioT: marcos[i], fimT: marcos[i + 1], tempoS: r3(d), kmhEntrada: m.kmhEntrada != null ? r1(m.kmhEntrada) : null,
           kmhMin: m.kmhMin != null ? r1(m.kmhMin) : null, minX: m.minX, minY: m.minY,
-          kmhSaida: m.kmhSaida != null ? r1(m.kmhSaida) : null };
+          kmhSaida: m.kmhSaida != null ? r1(m.kmhSaida) : null, apiceM: m.apiceM != null ? r1(m.apiceM) : null };
       });
     }
     contarTrocas(v);
@@ -258,7 +289,22 @@ export function criarCerebroGpsTv(opts = {}) {
     trechoMedidas = trechos.length ? [novaMedida(kmhPonto)] : [];
     rastroVolta = []; gVolta = []; picosVolta = novosPicos();
     perfilVolta = []; distVolta = 0; ultimoGeoVolta = null;
+    voltaTeveParada = false;
   });
+
+  // parada (box): marca as voltas que saem da linha do trecho e de "a última perdeu"
+  function verParada(t, kmh, prog) {
+    if (kmh == null) return;
+    if (kmh >= PARADO_KMH) { paradoDesdeT = null; paradaContada = false; return; }
+    if (paradoDesdeT == null) { paradoDesdeT = t; paradoProg = prog; paradoVoltaN = voltaN; }
+    if (paradaContada || t - paradoDesdeT < PARADA_S * 1000) return;
+    paradaContada = true;
+    aquecerProxima = true;
+    if (inicioVoltaT == null || paradoVoltaN !== voltaN) return;
+    voltaTeveParada = true;
+    const ant = voltas[voltas.length - 1];
+    if (ant && ant.n === voltaN - 1 && !ant.descarte && paradoProg != null && paradoProg < RESFRIA_FRAC) ant.descarte = 'resfriamento';
+  }
 
   /** Ponto do evento 'gps' do canal (RaceBox). Devolve true se entrou. */
   function feedGps(g) {
@@ -286,6 +332,15 @@ export function criarCerebroGpsTv(opts = {}) {
 
     const gVert = typeof g.gVert === 'number' && Number.isFinite(g.gVert) ? g.gVert : null;
     const progAqui = pos ? mod1(sentido * (pos.frac - fracChegada)) : null;
+    verParada(t, kmh, progAqui);
+
+    // 1b) km rodados na sessão
+    const aquiKm = { lat: g.lat, lng, t };
+    if (ultimoGeoKm && t - ultimoGeoKm.t < KM_BURACO_MS && (kmh || 0) >= KM_KMH_MIN && !(prec > KM_PRECISAO_M)) {
+      const d = distM(ultimoGeoKm, aquiKm);
+      if (d < KM_SALTO_M) kmSessaoM += d;
+    }
+    ultimoGeoKm = aquiKm;
 
     // 2) setores — pela fração do traçado contada da chegada
     if (pos) {
@@ -306,10 +361,12 @@ export function criarCerebroGpsTv(opts = {}) {
           const sai = trechoMedidas[trechoMedidas.length - 1];
           sai.kmhSaida = kmh;   // o ponto da fronteira vale para os dois trechos (inclusive no menor km/h)
           if (kmh != null && (sai.kmhMin == null || kmh < sai.kmhMin)) { sai.kmhMin = kmh; sai.minX = r1(pos.x); sai.minY = r1(pos.y); }
+          medirApice(trechoMedidas.length - 1, sai, g.lat, lng);
           trechoMedidas.push(novaMedida(kmh));
         }
         const m = trechoMedidas[trechoMedidas.length - 1];
         if (kmh != null && (m.kmhMin == null || kmh < m.kmhMin)) { m.kmhMin = kmh; m.minX = r1(pos.x); m.minY = r1(pos.y); }
+        medirApice(trechoMedidas.length - 1, m, g.lat, lng);
       }
       progAnterior = prog;
       if (guardarVoltas && inicioVoltaT != null && perfilVolta.length < TETO_PERFIL_VOLTA) {
@@ -409,8 +466,24 @@ export function criarCerebroGpsTv(opts = {}) {
       const parciais = [];
       let antes = inicioVoltaT;
       for (const c of cruzSetorT) { parciais.push(r3((c - antes) / 1000)); antes = c; }
+      // trechos que a volta em curso JÁ fechou (mesmo formato de volta.trechos): o quadro de curvas da TV mostra a
+      // passagem desta volta assim que o carro sai da curva, sem esperar a chegada
+      let ini = inicioVoltaT;
+      const trechosFeitos = trechos.length ? cruzTrechoT.map((c, i) => {
+        const m = trechoMedidas[i] || {}, d = (c - ini) / 1000;
+        ini = c;
+        return { tempoS: r3(d), kmhEntrada: m.kmhEntrada != null ? r1(m.kmhEntrada) : null,
+          kmhMin: m.kmhMin != null ? r1(m.kmhMin) : null, minX: m.minX, minY: m.minY,
+          kmhSaida: m.kmhSaida != null ? r1(m.kmhSaida) : null, apiceM: m.apiceM != null ? r1(m.apiceM) : null };
+      }) : null;
+      const mAgora = trechos.length ? trechoMedidas[cruzTrechoT.length] : null;
       atual = { n: voltaN, decorridoS: r3((agora.t - inicioVoltaT) / 1000), setoresS: parciais,
-        setorAtual: parciais.length + 1, trechoAtual: trechos.length ? cruzTrechoT.length + 1 : null };
+        setorAtual: parciais.length + 1, trechoAtual: trechos.length ? cruzTrechoT.length + 1 : null, trechos: trechosFeitos,
+        apiceAgoraM: mAgora && mAgora.apiceM != null ? r1(mAgora.apiceM) : null,
+        // passagem do trecho em curso, ao vivo (Flávio 28/10, item 3 de p1fast-tv-quadro-melhorias-1425): km/h ao cruzar
+        // a entrada e a menor até agora — as MESMAS medidas que viram volta.trechos[i] quando o carro sai
+        trechoAgora: mAgora ? { kmhEntrada: mAgora.kmhEntrada != null ? r1(mAgora.kmhEntrada) : null,
+          kmhMin: mAgora.kmhMin != null ? r1(mAgora.kmhMin) : null } : null };
     }
     const melhoresTrechos = trechos.map((_, i) => melhor(voltas, v => (v.trechos ? v.trechos[i].tempoS : null)));
     const idealTrechos = trechos.length && melhoresTrechos.every(s => s != null)
@@ -420,10 +493,23 @@ export function criarCerebroGpsTv(opts = {}) {
       ? ultima.trechos.map((m, i) => ({ i: i + 1, nome: trechos[i].nome, difS: r3(m.tempoS - melhoresTrechos[i]) }))
         .filter(x => x.difS > 0).sort((a, b) => b.difS - a.difS).slice(0, 3)
       : [];
+    // o mesmo, só com as voltas que valem para a linha do trecho e "a última perdeu" (sem aquecimento/resfriamento/parada)
+    const validas = voltas.filter(v => !v.descarte), ultimaValida = validas.length ? validas[validas.length - 1] : null;
+    const melhoresValidos = trechos.map((_, i) => melhor(validas, v => (v.trechos ? v.trechos[i].tempoS : null)));
+    const perdasValida = ultimaValida && ultimaValida.trechos
+      ? ultimaValida.trechos.map((m, i) => ({ i: i + 1, nome: trechos[i].nome, difS: r3(m.tempoS - melhoresValidos[i]) }))
+        .filter(x => x.difS > 0).sort((a, b) => b.difS - a.difS).slice(0, 3)
+      : [];
+    // "ideal pelos trechos" (rodapé do quadro de curvas): soma do melhor de cada trecho entre as voltas que valem
+    const idealValidas = trechos.length && melhoresValidos.every(s => s != null)
+      ? r3(melhoresValidos.reduce((s, v) => s + v, 0)) : null;
     return {
       fresco,
       agora,
+      kmSessao: r3(kmSessaoM / 1000),
       nSetores,
+      // opção guardarVoltas: o perfil da volta em curso (a faixa da volta inteira na TV compara com a melhor)
+      perfilAtual: guardarVoltas && inicioVoltaT != null ? perfilVolta : null,
       voltas: voltas.slice(),
       ultimaVolta: ultima,
       melhorVolta: melhorVolta ? { n: melhorVolta.n, tempoS: melhorVolta.tempoS } : null,
@@ -431,7 +517,10 @@ export function criarCerebroGpsTv(opts = {}) {
       melhoresSetores,
       voltaIdealS: ideal,
       voltaAtual: atual,
-      trechos: { lista: trechos, erro: cortes.erro, melhoresS: melhoresTrechos, voltaIdealS: idealTrechos, perdasUltima },
+      trechos: { lista: trechos, erro: cortes.erro, melhoresS: melhoresTrechos, voltaIdealS: idealTrechos, perdasUltima,
+        validas: { melhoresS: melhoresValidos, voltaIdealS: idealValidas, ultimaN: ultimaValida ? ultimaValida.n : null,
+          ultimaTrechos: ultimaValida ? ultimaValida.trechos : null, perdasUltima: perdasValida,
+          descartadas: voltas.filter(v => v.descarte).map(v => ({ n: v.n, motivo: v.descarte })) } },
       mapa: { volta: rastroVolta, ultima: rastroUltima },
       circuloG: {
         vivo: agora && agora.gLong != null ? { l: agora.gLong, a: agora.gLat, zeroOk: agora.zeroOk } : null,

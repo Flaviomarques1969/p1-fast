@@ -283,3 +283,36 @@ Segue do PRÓXIMO (1) da seção E5: ensaio em canal só dele (cockpit-bubi-dev-
   Local 17/0, modo URL (servidor à parte) 17/0. CONTROLE: TV sem papel 'tv' = 16/1 (E7), saída 1.
 - PACOTE .claude-exec/PACOTE-tv-box-ao-vivo.md escrito (ENTRA tv/ 39 + api/room.js + package.json; NÃO ENTRA as 41 do ar etc.).
   guarda-das-mudancas: APROVADO (nada a conferir). Nada publicado. Falta só a frase dele.
+PONTO DE PARADA 1027-1903 (27/10 ~19h03): E5 pronta em DEV (1b9857db6), PACOTE escrito, frase entregue; nada publicado — seguir do PRÓXIMO do passe 20261027-1903.
+- RETOMADA 1027-1903 (27/10, depois do /clear): estado reconferido — HEAD = origin = 1b9857db6, PACOTE sem carimbo MIGRADO, servidor 5199 = 200, sem território desta janela. Nada publicado; aguardando a frase dele.
+- MIGRADO 27/10 19:07: produção p1box = dpl_F3jLYeJ2NmS9g7xQb3Y68mpp4we5; 82/82, escopo exato, ensaio no ar 17/0; mapa atualizado; pendente: favorito da Fire TV e relatório do gps.cmd (janela «P1FAST - GPS TV modo RaceBox}).
+- 19:4x painel p1fast-tv-mac-so-gps-1937: Flávio excluiu ("esquece. já estou vendo"). Notebook atualizado 19:32 (relatório recebidos/20261027-193235.txt, via janela GPS). Obra desta janela encerrada; território liberado.
+- 20:5x–21:0x SALA DE VÍDEO CHEIA (Flávio: "câmera não entrou no tv box"; "só 1 câmera, celular não estava em uso, notebook só transmite"):
+  medido 20:58 — espectador de 15 s na TV publicada recusado "Meeting is full" (max_participants 4, api/video/room.js:104) + /api/room 429.
+  Dados ao vivo OK: 20:55 cockpit-bubi-live 31 msgs/8 s (escutar-8s.mjs), TV publicada AO VIVO 14 sat 0 km/h. Canal de teste mudo.
+  Mac: robôs do quadro (imac-3b) e do GPS (imac-9c) fechados; Chrome sem janela órfão pid 33885 (porta 9447, sessão abdcf5f9, 15:08) NÃO
+  está na sala (CDAP: sem video/iframe/api/room) — mas sequestra o AppleScript "Google Chrome" (abas reais do Flávio invisíveis).
+  Presença real da sala: consulta Daily /presence exige DAILY_API_KEY — classificador BARROU (não contornar).
+  HIPÓTESE (não provada) — web/teste-aparelhos/index.html: 'left-meeting' E 'error' chamam onVideoDown → 2 startVideo agendados por queda;
+  cada um destrói a chamada anterior e entra de novo → ciclo de reentradas pode deixar participantes-fantasma ocupando vagas.
+  PRÓXIMO: provar a hipótese em DEV (página do notebook contra sala de ensaio com Daily falso/contador de joins), corrigir (1 religação por
+  queda, guarda de reentrada), e levar ao Flávio a decisão de subir o limite de vagas (fam-racing = produção, só com a frase).
+- PONTO DE PARADA 1027-2105: diagnóstico da sala cheia anotado acima; seguir do PRÓXIMO do passe 20261027-2105.
+
+### RETOMADA 1027-2105 (27/10 ~21h1x, depois do /clear)
+- 21:07 janela GPS (imac-9c): sala destravada por ordem do Flávio — Chrome sem janela 33885 encerrado + 4 abas de prova do Claude no Chrome dele
+  fechadas (3 entravam como "Box"). Espectador 21:07 viu "Piloto" 960x540, 12,1 q/s, perda 0%. Causa principal = nossas abas do Mac.
+- HIPÓTESE PROVADA E CONSERTADA (página do notebook, web/teste-aparelhos/index.html): daily-js 0.93.0 (baixada do unpkg, sha384 = integrity da
+  página) faz destroy → leave → emite 'left-meeting' a quem ouve; a página tratava como queda nova → laço. 'error' + join rejeitado = 2 religações.
+  Catraca tests/node-smoke-religacao-video-notebook.mjs (trecho real da página + Daily falsa + relógio simulado): antes = sala lotada 3x 558 entradas
+  em 10 min, troca de sala 202; depois = 4 e 2. 8/8; CONTROLE na 1b9857db6 reprova (queda de rede simples não laçava: régua desse controle tirada).
+  Conserto: videoGeracao + videoReligarT (uma religação por vez), abdicar() invalida a geração. Backup .claude-exec/index.html.bak-20261027-antes-religacao.
+  npm run smoke + smoke:religacao-video-notebook; um a um 85/86 (só schema-parity, antiga); arquitetura 39/0. Commit c399a9fc3 + push.
+- Entrega no notebook: gps.cmd (BR = esta branch) puxa no próximo clique — avisado à janela GPS (imac-9c). Vercel/produção NÃO tocadas; sem PACOTE
+  (não passa pela Vercel). max_participants fica 4: com as abas fechadas e o laço consertado, TV + notebook = 2 vagas; sem decisão a pedir.
+- 28/10 13h18: ponto de parada RETOMAR 1028-1318 — quadro de curvas provado no cérebro (d4efae0b2); tela escrita, conferência pendente (ver FICHA da obra-mapa-coluna-20261028).
+- 28/10 14h31 ponto de parada RETOMAR 1028-1431: corrigir descarte de voltas no quadro (ver FICHA obra-mapa-coluna-20261028).
+- 28/10 14:57: ponto de parada RETOMAR 1028-1457 (passe ~/.claude/retomadas/20261028-1457-p1fast.md): itens a528b1bc0 + 336c06de9 prontos; próximo = faixa de velocidade, depois ápice, depois itens 2 e 3.
+
+- 28/10 15h20 (ponto de parada 1028-1520): faixa de velocidade PRONTA (bd6d4b241); ápice no cérebro escrito sem commit (bak-apice/); queixa nova dele: gráfico das voltas sobrepostas vazando — próximo passo 1. Migração SEGURADA.
+- 28/10 16h03 (ponto de parada 1028-1603): ápice pronto e provado em DEV sem commit próprio; falta sincronizar cópia do app iPhone (pagina-volta) e commit. Queixa do vazamento = comparativo.html da janela «P1FAST - GPS TV modo RaceBox», recado enviado. Migração SEGURADA.

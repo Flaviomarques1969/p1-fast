@@ -139,6 +139,7 @@ const CASAS = [
   'web/command-box/cerebro/cerebro-tv-blocos-gps.js',
   'web/command-box/video-tv.js',
   'web/command-box/cerebro/cerebro-pagina-volta.js',
+  'web/command-box/cerebro/volta-sozinha.js',
   'web/command-box/cerebro/troca-marcha-g.js',
   'web/command-box/cerebro/traseira-giro.js',
   'web/cockpit/arquivo-sessoes.js',

@@ -25,6 +25,8 @@
   var q = new URLSearchParams(location.search);
   window.__modoTv = q.get('tv') === '0' ? false : (q.get('tv') === '1' || !!q.get('canal'));
   if(window.__modoTv) document.documentElement.classList.add('modo-tv');
+  // REPLAY DA TV (30/10): ?replay-tv=<sessão> toca uma gravação — nenhuma camada liga o vídeo ao vivo nem a posição ao vivo
+  window.__modoReplayTv = q.has('replay-tv');
 })();
 </script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -1502,7 +1504,7 @@ html,body{
 }
 /* CARRO — temperaturas e pressões (motor/câmbio/óleo). Centro-baixo. */
 .b-carro-fixed{
-  position:absolute;left:46%;top:55%;width:9%;height:30%;
+  position:absolute;left:56%;top:73%;width:8%;height:16%;   /* no vão embaixo da Vmin: abre espaço para a coluna de dados do mapa (28/10) */
   background:rgba(10,14,24,0.55);
   border:1px solid var(--hairline);
   padding:0;
@@ -1510,7 +1512,7 @@ html,body{
 }
 /* PASSAGEM (entrada/apice/saída) — esquerda do Carro */
 .b-passagem-fixed{
-  position:absolute;left:36%;top:55%;width:9%;height:17%;
+  position:absolute;left:46%;top:55%;width:9%;height:17%;
   background:rgba(10,14,24,0.55);
   border:1px solid var(--hairline);
   padding:0;
@@ -1518,7 +1520,7 @@ html,body{
 }
 /* FRENAGEM (gráfico) — abaixo da Passagem */
 .b-frenagem-fixed{
-  position:absolute;left:36%;top:73%;width:9%;height:16%;
+  position:absolute;left:46%;top:73%;width:9%;height:16%;
   background:rgba(10,14,24,0.55);
   border:1px solid var(--hairline);
   padding:0;
@@ -1556,7 +1558,7 @@ html,body{
 }
 /* CARRO — temperaturas e pressões (motor/câmbio/óleo). Centro-baixo. */
 .b-carro-fixed{
-  position:absolute;left:46%;top:55%;width:9%;height:30%;
+  position:absolute;left:56%;top:73%;width:8%;height:16%;   /* no vão embaixo da Vmin: abre espaço para a coluna de dados do mapa (28/10) */
   background:rgba(10,14,24,0.55);
   border:1px solid var(--hairline);
   padding:0;
@@ -1564,7 +1566,7 @@ html,body{
 }
 /* PASSAGEM (entrada/apice/saída) — esquerda do Carro */
 .b-passagem-fixed{
-  position:absolute;left:36%;top:55%;width:9%;height:17%;
+  position:absolute;left:46%;top:55%;width:9%;height:17%;
   background:rgba(10,14,24,0.55);
   border:1px solid var(--hairline);
   padding:0;
@@ -1572,7 +1574,7 @@ html,body{
 }
 /* FRENAGEM (gráfico) — abaixo da Passagem */
 .b-frenagem-fixed{
-  position:absolute;left:36%;top:73%;width:9%;height:16%;
+  position:absolute;left:46%;top:73%;width:9%;height:16%;
   background:rgba(10,14,24,0.55);
   border:1px solid var(--hairline);
   padding:0;
@@ -8043,6 +8045,13 @@ html,body{
     function atualizarBlocos(){
       Object.keys(SENSOR_DE).forEach(function(id){
         var el=document.querySelector('[data-block-id="'+id+'"]'); if(!el) return;
+        // TV (28/10, Flávio: velocímetro sem "aguardando sensor"): km/h e km vêm do GPS pelo cérebro da TV
+        // → sai do cinza como o mapa; "ao vivo" só com o carro mandando agora (volta gravada DEV nunca acende)
+        if(id==='hud' && window.__modoTv && window.__tvGps && window.__tvGps.ativo){
+          el.classList.remove('cb-sem-real','cb-aguardando');
+          el.classList.toggle('cb-vivo', !window.__tvGps.dev && !!window.__tvGps.fresco);
+          return;
+        }
         var vivo=SENSOR_DE[id].some(vistoFresco);
         el.classList.toggle('cb-vivo', vivo);
         el.classList.toggle('cb-aguardando', !vivo);
@@ -8102,7 +8111,9 @@ html,body{
     // direta de updateLiveHUD não pegava (27/10) — o HUD do escopo principal chama window.__hudReal.
     window.__hudReal = function(){
       function set(f,v){ var el=document.querySelector('[data-hud="'+f+'"]'); if(el) el.textContent=v; }
-      set('velocidade', (REAL.fresh && REAL.kmh!=null) ? Math.round(REAL.kmh) : '—');
+      var tg=window.__tvGps, kmh=(window.__modoTv && tg && tg.ativo) ? tg.kmh   // TV: km/h do cérebro (null = sem dado que vale)
+        : ((REAL.fresh && REAL.kmh!=null) ? REAL.kmh : null);
+      set('velocidade', kmh!=null ? Math.round(kmh) : '—');
       if(typeof window.__updateSpeedNeedle === 'function') window.__updateSpeedNeedle();
       set('rpm',       (REAL.fresh && REAL.rpm!=null) ? REAL.rpm : '—');
       set('lambda',    (REAL.fresh && REAL.lambda!=null) ? REAL.lambda.toFixed(2) : '—');
@@ -8636,9 +8647,174 @@ html,body{
     font-family:'JetBrains Mono','SF Mono',Menlo,monospace;font-size:7px;letter-spacing:.14em;
     text-transform:uppercase;color:rgba(255,255,255,0.55);}
   .tv-legenda i{display:inline-block;width:12px;height:2px;margin-right:4px;vertical-align:middle;}
+  /* COLUNA "DADOS DA VOLTA" à direita do mapa (Flávio, painel p1fast-mapa-tv-2045, 28/10/2026: "pega esses dados que
+     estão por trás da pista e coloca do lado direito do mapa"). O mapa fica só com a pista; tudo que era texto em cima
+     dela mora aqui, em pilha: tempo/delta · quadrado MELHOR VOLTA | ÚLTIMA VOLTA · setores · trecho · contagens · G · legenda. */
+  .b-mapa-dados{position:absolute;left:30.25%;top:54%;width:15.25%;height:35%;   /* o mapa limita a pista pela altura: alargá-lo não cresce a pista, então a largura vai para a coluna */box-sizing:border-box;padding:7px 0 4px 7px;
+    display:none;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:auto auto auto auto 1fr;align-content:start;
+    gap:4px 9px;overflow:hidden;pointer-events:none;
+    font-family:'JetBrains Mono','SF Mono',Menlo,monospace;font-variant-numeric:tabular-nums;}
+  .b-mapa-dados.tv-on{display:grid;}
+  /* em cima, de lado a lado: tempos, setores, trecho; embaixo, duas colunas: círculo G | contagens + legenda */
+  .b-mapa-dados .map-overlay,.b-mapa-dados .tv-setores,.b-mapa-dados .tv-trecho{grid-column:1 / -1;}
+  .b-mapa-dados .tv-g{grid-column:1;grid-row:4 / span 2;}
+  .b-mapa-dados .tv-cont{grid-column:2;grid-row:4;}
+  .b-mapa-dados .tv-legenda{grid-column:2;grid-row:5;align-self:end;}
+  .b-mapa-dados .map-overlay{position:static;padding:0;background:none;display:block;}
+  .b-mapa-dados .mo-laps{display:grid;grid-template-columns:1fr 1fr;gap:6px 5px;width:100%;}
+  .b-mapa-dados .mo-lap{border-left:0;padding:0;align-items:flex-start;gap:3px;min-width:0;}
+  .b-mapa-dados .mo-lap.ghost{display:none;}
+  .b-mapa-dados .mo-lap.live{order:1;} .b-mapa-dados .mo-lap.delta{order:2;}
+  .b-mapa-dados .mo-lap.best-stint{order:3;} .b-mapa-dados .mo-lap.last{order:4;}
+  .b-mapa-dados .mo-lap .lk{font-size:6.5px;letter-spacing:.2em;}
+  .b-mapa-dados .mo-lap .lv{font-size:12px;}
+  /* o quadrado premium: MELHOR VOLTA ao lado da ÚLTIMA VOLTA */
+  .b-mapa-dados .mo-lap.best-stint,.b-mapa-dados .mo-lap.last{padding:6px 4px 6px 6px;border-radius:6px;
+    border:0.5px solid rgba(212,175,55,0.30);background:linear-gradient(180deg,rgba(212,175,55,0.10),rgba(212,175,55,0.02));
+    box-shadow:inset 0 1px 0 rgba(255,255,255,0.04);}
+  .b-mapa-dados .mo-lap.best-stint{border-color:rgba(63,224,140,0.34);background:linear-gradient(180deg,rgba(63,224,140,0.10),rgba(63,224,140,0.02));}
+  .b-mapa-dados .mo-lap.best-stint .lv,.b-mapa-dados .mo-lap.last .lv{font-size:10px;letter-spacing:-.01em;}
+  .b-mapa-dados .tv-setores{position:static;display:grid;grid-template-columns:1fr 1fr;gap:5px 9px;padding-top:7px;
+    border-top:0.5px solid rgba(212,175,55,0.16);}
+  .b-mapa-dados .tv-setores .s{flex-direction:row;justify-content:space-between;align-items:baseline;border-left:0;padding-left:0;gap:4px;}
+  .b-mapa-dados .tv-setores .k{font-size:6.5px;letter-spacing:.2em;}
+  .b-mapa-dados .tv-trecho,.b-mapa-dados .tv-cont{font-size:6.5px;letter-spacing:.12em;line-height:1.45;text-transform:uppercase;
+    color:rgba(212,175,55,0.62);padding-top:6px;border-top:0.5px solid rgba(212,175,55,0.16);white-space:nowrap;overflow:hidden;}
+  .b-mapa-dados .tv-trecho b,.b-mapa-dados .tv-cont b{font-weight:400;color:var(--text-1);}
+  .b-mapa-dados .tv-trecho .perdeu{color:#FF5A4E;}
+  .b-mapa-dados .tv-cont{letter-spacing:.05em;}   /* meia coluna: "traseira prov. 2 / 1" cabe inteiro */
+  .b-mapa-dados .tv-cont .ln{display:flex;justify-content:space-between;gap:6px;}
+  .b-mapa-dados .tv-cont .ap{color:rgba(255,255,255,0.40);}
+  .b-mapa-dados .tv-g{position:static;width:auto;display:flex;flex-direction:column;align-items:flex-start;gap:4px;padding-top:6px;border-top:0.5px solid rgba(212,175,55,0.16);}
+  .b-mapa-dados .tv-g svg{width:52px;height:52px;margin:0;flex:none;}
+  /* no círculo de 52 px o "ACEL"/"FREIO" do desenho sairia com 3,9 px na tela: na coluna eles saem do desenho e ficam ao lado, em cima e embaixo, no tamanho das outras letras */
+  .b-mapa-dados .tv-g{position:relative;right:auto;bottom:auto;}   /* relative sem anular o right/bottom de .tv-g empurrava o bloco 8 px para fora */
+  .b-mapa-dados .tv-g svg text{display:none;}
+  .b-mapa-dados .tv-g::before,.b-mapa-dados .tv-g::after{position:absolute;left:58px;font-size:6.5px;letter-spacing:.12em;line-height:1;}
+  .b-mapa-dados .tv-g::before{content:"ACEL";top:8px;color:rgba(63,224,140,.85);}
+  .b-mapa-dados .tv-g::after{content:"FREIO";top:49px;color:rgba(255,90,78,.85);}
+  .b-mapa-dados .tv-g .tv-g-txt{text-align:left;font-size:6.5px;line-height:1.45;letter-spacing:.02em;white-space:nowrap;}
+  .b-mapa-dados .tv-legenda{position:static;flex-wrap:wrap;gap:3px 8px;font-size:6.5px;letter-spacing:.12em;}
+  .b-mapa-dados .tv-legenda i{width:9px;}
+  .b-mapa-dados.tv-parado > *{opacity:.45;}
   /* com o cérebro da TV ligado, some o que é demonstração no mapa (deltas fictícios por trecho,
      linha branca fictícia e o "fantasma" de volta de referência que este cérebro não calcula) */
   .b-map.tv-on [data-trechos],.b-map.tv-on [data-traj-live],.b-map.tv-on [data-marker^="ghost"]{display:none;}
+  /* FAIXA DA VOLTA INTEIRA (28/10) — só na TV: o velocímetro encolheu (top 8,5% altura 24%) e a faixa mora embaixo dele */
+  .tv-faixa{display:none;}
+  /* 28/10 (tarde) — desenho da página «comparativo por trecho» de 27/10, o que ele lembrava: quadro de curvas na metade
+     direita e a faixa da volta inteira na BASE. Velocímetro, coach, painel de voltas, Δ acumulado, passagem, frenagem,
+     vmin e a coluna ao lado do mapa saem da TV (o quadro mostra velocidade, tempo, Δ, última e melhor); editor intocado */
+  html.modo-tv :is([data-block-id="hud"],[data-block-id="coach"],[data-block-id="stint"],[data-block-id="delta-acum"],
+    [data-block-id="passagem"],[data-block-id="frenagem"],[data-block-id="vmin"],[data-tv-mapa-dados]){display:none!important;}
+  html.modo-tv .tv-faixa{display:flex;flex-direction:column;gap:4px;position:absolute;left:35.6%;top:74.4%;width:63.9%;height:24.6%;
+    box-sizing:border-box;padding:9px 14px 7px;z-index:4;pointer-events:none;overflow:hidden;
+    border:0.5px solid rgba(212,175,55,0.22);border-radius:6px;background:linear-gradient(180deg,rgba(212,175,55,0.05),rgba(212,175,55,0.01));
+    font-family:'JetBrains Mono','SF Mono',Menlo,monospace;font-variant-numeric:tabular-nums;color:var(--text-1,#F5F0E0);}
+  html.modo-tv body.tv-racebox [data-block-id="hud"]{top:8.5%!important;height:24%!important;}
+  .tv-faixa .fx-h{display:flex;align-items:baseline;gap:8px;white-space:nowrap;flex:0 0 auto;}
+  /* altura FIXA do cabeçalho (28/10): o «Δ» de 15 px entrava junto com a melhor volta e empurrava o gráfico 9 px para baixo */
+  html.modo-tv .tv-faixa .fx-h{height:20px;align-items:center;overflow:hidden;}
+  .tv-faixa .fx-t{font-size:7px;letter-spacing:.22em;text-transform:uppercase;color:rgba(212,175,55,0.78);}
+  .tv-faixa .fx-s{font-size:7.5px;letter-spacing:.04em;color:rgba(245,240,224,0.62);overflow:hidden;text-overflow:ellipsis;min-width:0;}
+  .tv-faixa .fx-d{margin-left:auto;font-size:11px;}
+  .tv-faixa .fx-d.ganha{color:#3FE08C;} .tv-faixa .fx-d.perde{color:#FFB347;}
+  .tv-faixa .fx-g{flex:1 1 auto;min-height:0;}
+  .tv-faixa svg{display:block;width:100%;height:100%;}
+  .tv-faixa .fx-curva{fill:rgba(212,175,55,0.07);}
+  .tv-faixa .fx-zero{stroke:rgba(245,240,224,0.22);stroke-width:0.6;stroke-dasharray:2 2;}
+  .tv-faixa .fx-melhor polyline{stroke-width:1.4;stroke-opacity:.8;}
+  .tv-faixa .fx-atual polyline{stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;}
+  .tv-faixa .fx-grade{stroke:rgba(245,240,224,0.10);stroke-width:0.5;}
+  .tv-faixa .fx-frm{fill:#D4AF37;fill-opacity:.75;} .tv-faixa .fx-fra{fill:#FF5A4E;fill-opacity:.9;}
+  .tv-faixa .fx-ganha{fill:#3FE08C;fill-opacity:.8;} .tv-faixa .fx-perde{fill:#FFB347;fill-opacity:.8;}
+  .tv-faixa .fx-cursor{stroke:#FFFFFF;stroke-width:1;stroke-opacity:.85;}
+  .tv-faixa .fx-pe{display:flex;flex-wrap:nowrap;gap:8px;font-size:6px;letter-spacing:.12em;text-transform:uppercase;color:rgba(245,240,224,0.55);white-space:nowrap;}
+  .tv-faixa .fx-pe i{display:inline-block;width:9px;height:2px;margin-right:3px;vertical-align:middle;}
+  .tv-faixa .fx-fonte{margin-left:auto;color:rgba(212,175,55,0.70);}
+  .tv-faixa .fx-vazio{margin:auto;font-size:8px;letter-spacing:.1em;text-transform:uppercase;color:rgba(245,240,224,0.40);}
+  .tv-faixa.tv-parado .fx-g,.tv-faixa.tv-parado .fx-h{opacity:.45;}
+  /* faixa na base: letra no tamanho da TV e nome das curvas em cima de cada faixa clara */
+  html.modo-tv .tv-faixa .fx-t{font-size:9.5px;} html.modo-tv .tv-faixa .fx-s{font-size:10.5px;}
+  html.modo-tv .tv-faixa .fx-d{font-size:15px;} html.modo-tv .tv-faixa .fx-pe{font-size:8px;gap:14px;}
+  html.modo-tv .tv-faixa .fx-pe i{width:12px;}
+  .tv-faixa .fx-nomes{position:relative;flex:0 0 11px;}
+  .tv-faixa .fx-nomes span{position:absolute;top:0;transform:translateX(-50%);font-size:7.5px;letter-spacing:.12em;color:rgba(245,240,224,0.55);white-space:nowrap;}
+  /* QUADRO DE CURVAS (28/10): por curva, MELHOR × ÚLTIMA × diferença; linha da curva em curso azul acelera / vermelha freia */
+  .tv-quadro{display:none;}
+  html.modo-tv .tv-quadro{display:flex;flex-direction:column;position:absolute;left:35.6%;top:8.5%;width:63.9%;height:64.8%;z-index:4;
+    pointer-events:none;overflow:hidden;box-sizing:border-box;border-radius:10px;color:#eef1f5;
+    background:radial-gradient(120% 60% at 0% 0%,rgba(52,210,127,.035),transparent 60%),linear-gradient(180deg,#0f1217 0%,#0a0c10 100%);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.05);border:0.5px solid rgba(255,255,255,.06);
+    font-family:-apple-system,"SF Pro Display","Segoe UI",Roboto,Helvetica,Arial,sans-serif;font-variant-numeric:tabular-nums;}
+  .tv-quadro *{box-sizing:border-box;}
+  .tv-quadro .qc-rot{font-size:7.5px;letter-spacing:.22em;text-transform:uppercase;color:#7d8491;font-weight:600;white-space:nowrap;}
+  .tv-quadro .qc-topo{flex:0 0 60px;display:flex;align-items:flex-end;gap:24px;padding:0 17px 9px;border-bottom:1px solid rgba(255,255,255,.11);}
+  .tv-quadro .qc-topo > div{display:flex;flex-direction:column;gap:3px;}
+  .tv-quadro .qc-v{font-size:20px;font-weight:650;line-height:1;white-space:nowrap;}
+  .tv-quadro .qc-g{font-size:30px;font-weight:300;line-height:.9;white-space:nowrap;}
+  .tv-quadro .qc-ref{margin-left:auto;text-align:right;align-items:flex-end;}
+  .tv-quadro .qc-ref .qc-v{font-size:11.5px;font-weight:600;color:#7d8491;line-height:1.2;}
+  /* casas de LARGURA FIXA no topo (Flávio 28/10: "a tela não pode mover. tem de ser fixa"): sem elas cada número que
+     mudava de largura (tempo correndo, Δ, velocidade) empurrava os vizinhos — 60+ mudanças de posição em 3 min da 21/06.
+     Larguras para o pior caso (10:08,6 · +10,25 · 199 km/h); a referência fica com o resto e quebra em 2 linhas, sem corte. */
+  .tv-quadro .qc-topo.qc-fixo{gap:18px;}
+  .tv-quadro .qc-topo .qc-c-volta{flex:0 0 40px;} .tv-quadro .qc-topo .qc-c-tempo{flex:0 0 108px;}
+  .tv-quadro .qc-topo .qc-c-delta{flex:0 0 112px;} .tv-quadro .qc-topo .qc-c-kmh{flex:0 0 86px;}
+  .tv-quadro .qc-topo .qc-c-ult,.tv-quadro .qc-topo .qc-c-mel{flex:0 0 72px;}
+  .tv-quadro .qc-topo .qc-ref{flex:1 1 0;min-width:0;}
+  .tv-quadro .qc-topo .qc-ref .qc-v{white-space:normal;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;height:2.4em;}
+  /* plano do stint (Flávio 28/10, painel p1fast-tv-quadro-melhorias-1425 item 1): uma linha logo abaixo do topo */
+  .tv-quadro .qc-plano{flex:0 0 24px;display:flex;align-items:center;gap:14px;padding:0 17px;border-bottom:1px solid rgba(255,255,255,.11);
+    font-size:8.5px;color:#a7adb8;letter-spacing:.03em;white-space:nowrap;}
+  .tv-quadro .qc-plano > span{flex:0 0 auto;}
+  .tv-quadro .qc-plano b{font-weight:700;color:#eef1f5;}
+  .tv-quadro .qc-plano .qc-box{color:#f2b33d;} .tv-quadro .qc-plano .qc-fora{color:#7d8491;font-style:italic;}
+  .tv-quadro .qc-grade{display:grid;grid-template-columns:150px 46px repeat(5,minmax(0,1fr));align-items:center;}
+  .tv-quadro .qc-cab{flex:0 0 32px;padding:0 12px;border-bottom:1px solid rgba(255,255,255,.11);}
+  .tv-quadro .qc-cab > div{text-align:right;padding-right:42px;line-height:1.25;white-space:nowrap;}
+  .tv-quadro .qc-cab > div:first-child{text-align:left;padding-left:5px;padding-right:0;}
+  .tv-quadro .qc-un{display:block;font-size:7.5px;letter-spacing:.12em;color:#454b56;text-transform:none;font-weight:600;}
+  .tv-quadro .qc-corpo{flex:1 1 auto;display:grid;grid-auto-rows:1fr;padding:0 12px;min-height:0;}
+  .tv-quadro .qc-lin{position:relative;height:100%;border-bottom:1px solid rgba(255,255,255,.065);}
+  .tv-quadro .qc-lin:last-child{border-bottom:0;}
+  .tv-quadro .qc-lin > div{height:100%;display:flex;flex-direction:column;justify-content:center;gap:3px;padding-right:6px;}
+  .tv-quadro .qc-nome{padding-left:5px!important;}
+  .tv-quadro .qc-nome b{font-size:11px;font-weight:700;letter-spacing:.05em;line-height:1.12;text-transform:uppercase;}
+  .tv-quadro .qc-nome span{font-size:8.5px;color:#7d8491;letter-spacing:.04em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .tv-quadro .qc-tag{align-items:flex-start;padding-right:0!important;}
+  .tv-quadro .qc-tag i{font-style:normal;font-size:7.5px;letter-spacing:.18em;font-weight:700;line-height:17px;height:17px;}
+  .tv-quadro .qc-tag i:first-child{color:#86c9a2;opacity:.8;} .tv-quadro .qc-tag i:last-child{color:#a7adb8;}
+  .tv-quadro .qc-l{display:flex;justify-content:flex-end;align-items:baseline;height:17px;line-height:17px;}
+  .tv-quadro .qc-l .qc-n{white-space:nowrap;}
+  .tv-quadro .qc-l .qc-d{flex:0 0 36px;text-align:right;font-size:9.5px;font-weight:700;white-space:nowrap;}
+  .tv-quadro .qc-m .qc-n{font-size:11.5px;font-weight:500;color:#86c9a2;}
+  .tv-quadro .qc-u .qc-n{font-size:14.5px;font-weight:650;color:#eef1f5;}
+  .tv-quadro .qc-vazio{color:#454b56!important;font-weight:400!important;}
+  .tv-quadro .qc-ganhou{color:#34d27f;} .tv-quadro .qc-perdeu{color:#ff5a52;} .tv-quadro .qc-neutro{color:#7d8491;}
+  .tv-quadro .qc-chip{font-size:7.5px!important;letter-spacing:.14em;color:#34d27f;}
+  .tv-quadro .qc-agora{background:linear-gradient(90deg,rgba(242,179,61,.11) 0%,rgba(242,179,61,.035) 45%,rgba(242,179,61,0) 80%);}
+  .tv-quadro .qc-agora::before{content:"";position:absolute;left:-12px;top:7px;bottom:7px;width:2px;border-radius:2px;background:#f2b33d;box-shadow:0 0 8px rgba(242,179,61,.55);}
+  .tv-quadro .qc-agora .qc-nome span{color:#f2b33d;}
+  .tv-quadro .qc-aguardando .qc-nome b{color:#aab0bb;}
+  /* itens 2 e 3 do painel p1fast-tv-quadro-melhorias-1425: a curva em que a última volta válida mais perdeu (barra e
+     subtítulo vermelhos; a curva em curso mantém a barra âmbar) e a passagem AO VIVO da curva em curso */
+  .tv-quadro .qc-maisperdeu:not(.qc-agora)::before{content:"";position:absolute;left:-12px;top:7px;bottom:7px;width:2px;border-radius:2px;background:#ff5a52;}
+  .tv-quadro .qc-maisperdeu .qc-nome span em{font-style:normal;color:#ff5a52;}
+  .tv-quadro .qc-tag i.qc-vivo{color:#f2b33d;opacity:1;}
+  .tv-quadro .qc-perda{flex:0 0 24px;display:flex;align-items:center;gap:14px;padding:0 17px;border-top:1px solid rgba(255,255,255,.11);
+    font-size:9.5px;color:#a7adb8;letter-spacing:.03em;white-space:nowrap;overflow:hidden;}
+  .tv-quadro .qc-perda > span{flex:0 0 auto;} .tv-quadro .qc-perda .qc-rot{color:#ff5a52;}
+  .tv-quadro .qc-perda b{font-weight:700;color:#eef1f5;} .tv-quadro .qc-perda .qc-fora{color:#7d8491;font-style:italic;}
+  /* a linha reta na base da curva: trilho apagado da curva inteira e, por cima, até onde o carro chegou */
+  .tv-quadro .qc-lin > .qc-trilho{position:absolute;left:0;right:0;bottom:-1px;height:2px;padding:0!important;background:rgba(255,255,255,.07);border-radius:2px;}
+  .tv-quadro .qc-lin > .qc-prog{position:absolute;left:0;bottom:-1px;height:2px;padding:0!important;border-radius:2px;}
+  .tv-quadro .qc-pe{flex:0 0 26px;display:flex;align-items:center;gap:12px;padding:0 17px;border-top:1px solid rgba(255,255,255,.11);
+    font-size:8.5px;color:#7d8491;letter-spacing:.03em;white-space:nowrap;}
+  .tv-quadro .qc-pe b{font-weight:700;color:#eef1f5;} .tv-quadro .qc-pe .qc-soma{margin-left:auto;}
+  .tv-quadro .qc-pe > span{flex:0 0 auto;}
+  .tv-quadro .qc-pe i{display:inline-block;width:10px;height:2px;margin-right:4px;vertical-align:middle;}
+  .tv-quadro.tv-parado .qc-corpo,.tv-quadro.tv-parado .qc-topo{opacity:.45;}
   .b-map.tv-parado .tv-setores,.b-map.tv-parado .tv-g,.b-map.tv-parado .tv-rastro,
   .b-map.tv-parado .tv-consist,.b-map.tv-parado .tv-pancadas,.b-map.tv-parado .tv-trechos-mapa,.b-map.tv-parado .tv-trocas,.b-map.tv-parado .tv-traseira{opacity:.45;}
 </style>
@@ -8687,8 +8863,20 @@ html,body{
     var circ = document.createElement('div'); circ.className = 'tv-g'; circ.setAttribute('data-tv-g', '');
     circ.innerHTML = '<svg viewBox="-60 -60 120 120"></svg><div class="tv-g-txt" data-tv-g-txt></div>';
     var leg = document.createElement('div'); leg.className = 'tv-legenda'; leg.setAttribute('data-tv-legenda', '');
-    [set, cons, circ, leg].forEach(function(el){ el.style.display = 'none'; mapa.appendChild(el); });
-    return { mapa: mapa, rastro: g, pancadas: gp, trocas: gt, traseira: gs, trechosMapa: gk, cons: cons, set: set, circ: circ, circSvg: circ.querySelector('svg'),
+    var cont = document.createElement('div'); cont.className = 'tv-cont'; cont.setAttribute('data-tv-cont', '');
+    // coluna à direita do mapa (painel p1fast-mapa-tv-2045): o mapa fica só com a pista
+    // sem data-block-id: o modo RaceBox cobre de "não vem do RaceBox" todo bloco que não conhece (a coluna é parte do mapa)
+    var col = document.createElement('div'); col.className = 'b-mapa-dados'; col.setAttribute('data-tv-mapa-dados', '');
+    mapa.parentNode.insertBefore(col, mapa.nextSibling);
+    var faixa = mapa.querySelector('.map-overlay');
+    if(faixa){
+      col.appendChild(faixa);
+      var rot = { 'best-stint': 'melhor volta', last: 'última volta' };
+      Object.keys(rot).forEach(function(k){ var e = faixa.querySelector('.mo-lap.' + k + ' .lk'); if(e) e.textContent = rot[k]; });
+    }
+    cons.className = 'tv-trecho';
+    [set, cons, cont, circ, leg].forEach(function(el){ el.style.display = 'none'; col.appendChild(el); });
+    return { mapa: mapa, col: col, rastro: g, pancadas: gp, trocas: gt, traseira: gs, trechosMapa: gk, cons: cons, cont: cont, set: set, circ: circ, circSvg: circ.querySelector('svg'),
       circTxt: circ.querySelector('[data-tv-g-txt]'), leg: leg };
   }
 
@@ -8780,7 +8968,9 @@ html,body{
       : ts.ultima.map(function(p){ return tri(p, 6, .35); }).join('') + ts.volta.map(function(p){ return tri(p, 8, .9); }).join('');
   }
 
-  // trechos da metodologia: entrada (anel) e saída (ponto) de cada curva de freada; a do trecho em curso acesa
+  // trechos da metodologia: entrada (anel) e saída (ponto) de cada curva de freada; a do trecho em curso acesa.
+  // Ápice (Flávio 28/10): cruz branca no ápice cadastrado. O texto «N,N m do ápice» saiu do mapa no mesmo dia ("não
+  // precisa colocar essa informação também lá na pista"); o número continua no cérebro (apiceAgoraM / trechos[j].apiceM).
   function desenharTrechosMapa(el, s){
     var tr = s.trechos, at = s.voltaAtual, h = '';
     if(!tr || !tr.lista.length){ el.innerHTML = ''; return; }
@@ -8789,49 +8979,51 @@ html,body{
       var aceso = at && at.trechoAtual === t.i, op = aceso ? 1 : .55;
       h += '<circle cx="' + t.entrada.x + '" cy="' + t.entrada.y + '" r="' + (aceso ? 7 : 5) + '" fill="none" stroke="#D4AF37" stroke-opacity="' + op + '" stroke-width="1.8"/>'
         + '<circle cx="' + t.saida.x + '" cy="' + t.saida.y + '" r="' + (aceso ? 4.5 : 3.2) + '" fill="#D4AF37" fill-opacity="' + op + '"/>';
+      if(t.apice){
+        var a = t.apice, r = aceso ? 5 : 4;
+        h += '<path data-tv-apice="' + t.i + '" d="M' + (a.x - r) + ' ' + a.y + 'H' + (a.x + r) + 'M' + a.x + ' ' + (a.y - r) + 'V' + (a.y + r)
+          + '" stroke="#FFFFFF" stroke-opacity="' + (aceso ? .95 : .6) + '" stroke-width="1.8" stroke-linecap="round"/>';
+      }
     });
     el.innerHTML = h;
   }
 
+  // linha do trecho e "a última perdeu", na coluna ao lado do mapa (curtas: a coluna é estreita).
+  // Só voltas que valem (o cérebro descarta aquecimento, resfriamento e a volta com parada: s.trechos.validas).
   function linhasTrechos(s){
-    var tr = s.trechos, at = s.voltaAtual, ult = s.ultimaVolta, l = [];
+    var tr = s.trechos, at = s.voltaAtual, l = [];
+    var va = tr && tr.validas;
     if(!tr) return l;
     if(tr.erro){ l.push('trechos — cadastro da pista com problema'); return l; }
     if(!tr.lista.length) return l;
     var i = at && at.trechoAtual ? at.trechoAtual - 1 : null;
     if(i != null && tr.lista[i]){
-      var m = ult && ult.trechos ? ult.trechos[i] : null;
-      l.push('trecho <b>' + esc(tr.lista[i].nome) + '</b> ' + (i + 1) + '/' + tr.lista.length
-        + ' · última <b>' + fmtS(m && m.tempoS) + '</b> · melhor <b>' + fmtS(tr.melhoresS[i]) + '</b>'
+      var m = va && va.ultimaTrechos ? va.ultimaTrechos[i] : null;
+      l.push('trecho <b>' + esc(tr.lista[i].nome) + '</b> ' + (i + 1) + '/' + tr.lista.length);
+      l.push('últ <b>' + fmtS(m && m.tempoS) + '</b> · mel <b>' + fmtS(va ? va.melhoresS[i] : null) + '</b>'
         + (m && m.kmhMin != null ? ' · mín <b>' + Math.round(m.kmhMin) + '</b>' : ''));
     }
-    if(tr.perdasUltima.length) l.push('a última perdeu: ' + tr.perdasUltima.map(function(p){
-      return '<b>' + esc(p.nome) + '</b> <span class="perdeu">+' + p.difS.toFixed(2).replace('.', ',') + '</span>'; }).join(' · '));
-    if(tr.voltaIdealS != null) l.push('ideal pelos trechos <b>' + fmt(tr.voltaIdealS) + '</b>');
+    if(va && va.perdasUltima.length){ var p = va.perdasUltima[0];
+      l.push('perdeu <b>' + esc(p.nome) + '</b> <span class="perdeu">+' + p.difS.toFixed(2).replace('.', ',') + '</span>'); }
     return l;
   }
 
+  // contagens da volta (nesta / última); a consistência do stint foi para o bloco do stint
   function desenharConsistencia(ui, s){
-    var k = s.consistencia, pc = s.pancadas, l = [];
-    if(k) l.push('consistência <b>±' + k.desvioS.toFixed(2).replace('.', ',') + ' s</b> · amplitude <b>'
-      + k.amplitudeS.toFixed(2).replace('.', ',') + ' s</b> · ' + k.nVoltas + ' voltas',
-      'mais longe da média: <b>V' + k.voltaMaisFora.n + ' ' + (k.voltaMaisFora.difS >= 0 ? '+' : '−')
-      + Math.abs(k.voltaMaisFora.difS).toFixed(2).replace('.', ',') + ' s</b>');
-    else l.push('consistência — (precisa de 2 voltas)');
-    var ult = s.ultimaVolta;
-    l.push('pancadas <b>' + (s.voltaAtual ? pc.volta.length : 0) + '</b> nesta volta'
-      + (ult && ult.pancadas != null ? ' · <b>' + ult.pancadas + '</b> na última' : '')
-      + (pc.lugaresRepetidos.length ? ' · <b>' + pc.lugaresRepetidos.length + '</b> lugar(es) repetido(s)' : ''));
+    var pc = s.pancadas, ult = s.ultimaVolta, at = s.voltaAtual, c = ['<div class="ln ap"><span></span><span>nesta / última</span></div>'];   // cabeçalho curto: cabe na meia coluna
+    function par(nome, agora, ultima){ return '<div class="ln"><span>' + nome + '</span><span><b>' + agora + '</b> <span class="ap">/</span> <b>'
+      + (ultima == null ? '—' : ultima) + '</b></span></div>'; }
+    c.push(par('pancadas', at ? pc.volta.length : 0, ult && ult.pancadas));
+    if(pc.lugaresRepetidos.length) c.push('<div class="ln"><span>repetidas</span><span><b>' + pc.lugaresRepetidos.length + '</b> lugar' + (pc.lugaresRepetidos.length > 1 ? 'es' : '') + '</span></div>');
     var tr = s.trocas;
-    if(tr && tr.total) l.push('trocas (provável) <b>' + (s.voltaAtual ? tr.volta.length : 0) + '</b> nesta volta'
-      + (ult && ult.trocas != null ? ' · <b>' + ult.trocas + '</b> na última' : '')
-      + (ult && ult.trocaBuracoMedioS != null ? ' · buraco <b>' + ult.trocaBuracoMedioS.toFixed(2).replace('.', ',') + ' s</b>' : ''));
+    if(tr && tr.total) c.push(par('trocas prov.', at ? tr.volta.length : 0, ult && ult.trocas));
     var ts = s.traseira;
-    if(ts && ts.temGiro) l.push('traseira (provável · giro a conferir) <b>' + (s.voltaAtual ? ts.volta.length : 0) + '</b> nesta volta'
-      + (ult && ult.traseira != null ? ' · <b>' + ult.traseira + '</b> na última' : '')
-      + (ts.sinalAprendido ? '' : ' · aprendendo o giro nas curvas'));
+    if(ts && ts.temGiro) c.push(par('traseira prov.', at ? ts.volta.length : 0, ult && ult.traseira),
+      '<div class="ln ap"><span>giro a conferir</span><span></span></div>');   // "provável · giro a conferir", curto para a meia coluna
+    ui.cont.innerHTML = c.join('');
     var lt = linhasTrechos(s);
-    ui.cons.innerHTML = l.join('<br>') + (lt.length ? '<br><span data-tv-trechos>' + lt.join('<br>') + '</span>' : '');
+    ui.cons.innerHTML = lt.map(function(x){ return '<div style="overflow:hidden;text-overflow:ellipsis">' + x + '</div>'; }).join('');
+    ui.cons.style.display = lt.length ? '' : 'none';
   }
 
   function desenharTempos(s){
@@ -8865,10 +9057,10 @@ html,body{
     if(!s.agora) return;                       // nada do carro ainda: a tela segue como estava
     if(!window.__tvGps.ativo){
       window.__tvGps.ativo = true;
-      ui.mapa.classList.add('tv-on');
-      [ui.set, ui.cons, ui.circ, ui.leg].forEach(function(el){ el.style.display = ''; });
+      ui.mapa.classList.add('tv-on'); ui.col.classList.add('tv-on');
+      [ui.set, ui.cons, ui.cont, ui.circ, ui.leg].forEach(function(el){ el.style.display = ''; });
     }
-    ui.mapa.classList.toggle('tv-parado', !s.fresco);
+    ui.mapa.classList.toggle('tv-parado', !s.fresco); ui.col.classList.toggle('tv-parado', !s.fresco);
     window.__tvGps.fresco = s.fresco; window.__tvGps.dev = !!rotuloDev;
     if(rotuloDev && !window.__modoTv){   // demonstração: o selo nunca pode dizer "ao vivo" com dado gravado na tela
       var selo = document.getElementById('cb-live-selo'), txt = selo && selo.querySelector('.cb-txt');
@@ -8884,9 +9076,203 @@ html,body{
     desenharConsistencia(ui, s);
     desenharTempos(s);
     desenharLegenda(ui, s);
-    window.__tvGps.blocos = blocos.pacote(s);
+    window.__tvGps.kmh = s.fresco && typeof s.agora.kmh === 'number' ? s.agora.kmh : null;   // velocímetro (camada do HUD)
+    window.__tvGps.kmSessao = s.kmSessao;                                                     // odômetro (camada RaceBox)
+    window.__tvGps.blocos = blocos.pacote(s, { plano: planoLido });
+    desenharFaixa(window.__tvGps.blocos.faixa);
+    desenharQuadro(window.__tvGps.blocos.quadro, window.__tvGps.blocos.plano);
+  }
+
+  // QUADRO DE CURVAS (Flávio 28/10: a tela «comparativo por trecho» de 27/10 — "melhor volta, volta atual, delta, em
+  // LINHAS, uma linha por trecho; em cada trecho uma linhazinha que passa a partir do ponto de entrada, AZUL acelerando,
+  // VERMELHO freando"). Pinta s.quadro do cérebro dos blocos; nenhuma conta aqui além de formatar.
+  var quadroEl = null, quadroHtml = '';
+  var QC = [   // bom: +1 = maior é melhor, −1 = menor é melhor, 0 = só mostra a diferença
+    { k:'entrada', rot:'Entrada', un:'km/h', c:0, bom:1 },
+    { k:'freadaM', rot:'Freada', un:'m da entrada', c:0, bom:0 },
+    { k:'vmin', rot:'Mínima', un:'km/h', c:0, bom:1 },
+    { k:'saida', rot:'Saída', un:'km/h', c:0, bom:1 },
+    { k:'tempoS', rot:'Tempo', un:'s', c:2, bom:-1 },
+  ];
+  function qcN(v, c){ return v == null ? '—' : v.toFixed(c).replace('.', ',').replace('-', '−'); }
+  function qcSinal(v, c){ if(v == null) return ''; var a = Math.abs(v).toFixed(c).replace('.', ','); return (/^[0,]+$/.test(a) ? '±' : v > 0 ? '+' : '−') + a; }
+  function qcRelogio(s){ return s == null ? '—' : Math.floor(s / 60) + ':' + (s % 60).toFixed(1).padStart(4, '0').replace('.', ','); }
+  function qcTrilha(c){   // degradê de cortes secos: cada pedaço na cor do que o carro fez ali
+    if(!c.trilha || !c.trilha.length || !c.progresso) return '';
+    var p = c.progresso, partes = [];
+    c.trilha.forEach(function(pd, i){
+      var cor = pd.tom === 'freia' ? '#FF5A4E' : '#38BCFF', a = Math.min(100, pd.de / p * 100), b = i + 1 < c.trilha.length ? Math.min(100, c.trilha[i + 1].de / p * 100) : 100;
+      partes.push(cor + ' ' + a.toFixed(1) + '%', cor + ' ' + b.toFixed(1) + '%');
+    });
+    return 'linear-gradient(90deg,' + partes.join(',') + ')';
+  }
+  // plano do stint (pacote().plano do cérebro: o plano aprovado no celular × o que o carro fez; de outro dia não se compara)
+  function qcPlano(pl, q){
+    if(pl == null) return '<span class="qc-rot">Plano do stint</span><span>lendo…</span>';
+    if(!pl.tem) return '<span class="qc-rot">Plano do stint</span><span>nenhum plano gravado para este carro</span>';
+    var box = pl.paradas.length ? 'box na ' + pl.paradas.map(function(x){ return x.volta; }).join(', ') : 'sem parada';
+    var voltas = pl.voltas != null ? pl.voltas + ' voltas' : 'voltas —';
+    if(!pl.deHoje) return '<span class="qc-rot">Último plano</span><span data-qc="plano">' + (pl.dia ? pl.dia.split('-').reverse().slice(0, 2).join('/') : '—')
+      + ' · ' + voltas + ' · ' + box + '</span><span class="qc-fora">não é de hoje</span>';
+    var n = q && q.volta && q.volta.n != null ? q.volta.n : null;
+    var onde = n != null ? 'volta ' + n + (pl.voltas != null ? ' de ' + pl.voltas : '') : 'feitas ' + pl.feitas + (pl.voltas != null ? ' de ' + pl.voltas : '');
+    var pp = pl.proximaParada;
+    return '<span class="qc-rot">Plano</span><span data-qc="plano"><b>' + voltas + '</b> · ' + box + '</span><span>' + onde
+      + (pl.faltam != null ? ' · faltam ' + pl.faltam : '') + '</span>'
+      + (pp ? '<span class="' + (pp.emVoltas === 1 ? 'qc-box' : '') + '"><b class="qc-box">box na volta ' + pp.volta + '</b>' + (pp.emVoltas === 1 ? ' (próxima)' : ' (em ' + pp.emVoltas + ')') + '</span>'
+        : pl.paradas.length ? '<span>sem parada pela frente</span>' : '');
+  }
+  function desenharQuadro(q, plano){
+    if(!window.__modoTv) return;
+    if(!quadroEl){
+      var hud = document.querySelector('[data-block-id="hud"]');
+      if(!hud || !hud.parentNode) return;
+      quadroEl = document.createElement('div'); quadroEl.className = 'tv-quadro'; quadroEl.setAttribute('data-tv-quadro', '');
+      hud.parentNode.appendChild(quadroEl);
+    }
+    var h = '';
+    if(!q) h = '<div class="qc-topo"><div><span class="qc-rot">Quadro de curvas</span><span class="qc-v">aguardando o traçado da pista</span></div></div>';
+    else {
+      var v = q.volta || {}, d = v.deltaAgoraS;
+      h += '<div class="qc-topo qc-fixo">'
+        + '<div class="qc-c-volta"><span class="qc-rot">Volta</span><span class="qc-v" data-qc="volta">' + (v.n == null ? '—' : v.n) + '</span></div>'
+        + '<div class="qc-c-tempo"><span class="qc-rot">Tempo</span><span class="qc-g">' + qcRelogio(v.decorridoS) + '</span></div>'
+        + '<div class="qc-c-delta"><span class="qc-rot">Δ vs melhor (aqui)</span><span class="qc-g ' + (d == null ? 'qc-neutro' : d <= 0 ? 'qc-ganhou' : 'qc-perdeu') + '" data-qc="delta">' + (d == null ? '—' : qcSinal(d, 2)) + '</span></div>'
+        + '<div class="qc-c-kmh"><span class="qc-rot">Velocidade</span><span class="qc-v" data-qc="kmh">' + (q.kmh == null ? '—' : Math.round(q.kmh) + ' km/h') + '</span></div>'
+        + '<div class="qc-c-ult"><span class="qc-rot">Última</span><span class="qc-v">' + qcRelogio(q.ultimaS) + '</span></div>'
+        + '<div class="qc-c-mel"><span class="qc-rot">Melhor</span><span class="qc-v qc-ganhou">' + qcRelogio(q.melhor && q.melhor.tempoS) + '</span></div>'
+        + '<div class="qc-ref"><span class="qc-rot">Referência</span><span class="qc-v">' + (q.refVolta ? 'melhor volta válida · nº ' + q.refVolta : q.voltasFechadas ? 'sem volta válida ainda (aquecimento não conta)' : 'depois da 1ª volta completa') + '</span></div>'
+        + '</div>';
+      h += '<div class="qc-plano" data-qc-plano>' + qcPlano(plano, q) + '</div>';
+      h += '<div class="qc-grade qc-cab"><div class="qc-rot">Curva</div><div></div>'
+        + QC.map(function(col){ return '<div class="qc-rot">' + col.rot + '<span class="qc-un">' + col.un + '</span></div>'; }).join('') + '</div>';
+      h += '<div class="qc-corpo">' + q.curvas.map(function(c){
+        var sub = c.estado === 'agora' ? 'passando agora' + (c.aoVivo ? ' · ao vivo' : c.ultimaVolta ? ' · volta ' + c.ultimaVolta : '')
+          : c.ultima ? 'volta ' + c.ultimaVolta + (c.ehRef ? ' · é a referência' : '') : 'aguardando';
+        if(c.maisPerdeu && q.perda) sub += ' · <em>mais perdeu na volta ' + q.perda.volta + '</em>';
+        var lin = '<div class="qc-grade qc-lin' + (c.estado === 'agora' ? ' qc-agora' : c.estado === 'aguardando' ? ' qc-aguardando' : '')
+          + (c.maisPerdeu ? ' qc-maisperdeu' : '') + '" data-qc-curva="' + c.i + '"' + (c.aoVivo ? ' data-qc-vivo' : '') + (c.maisPerdeu ? ' data-qc-maisperdeu' : '') + '>'
+          + '<div class="qc-nome"><b>' + esc(c.nome) + '</b><span>' + sub + '</span></div><div class="qc-tag"><i>Melhor</i>' + (c.aoVivo ? '<i class="qc-vivo">Ao vivo</i>' : '<i>Última</i>') + '</div>';
+        QC.forEach(function(col, i){
+          var m = c.melhor ? c.melhor[col.k] : null, u = c.ultima ? c.ultima[col.k] : null, dl = c.delta ? c.delta[col.k] : null, dt = '', cls = 'qc-neutro';
+          if(c.ehRef && u != null) { dt = i === QC.length - 1 ? 'REF' : ''; cls = 'qc-chip'; }
+          else if(dl != null){ dt = qcSinal(dl, col.c);
+            cls = col.bom === 0 || Math.abs(dl) < (col.c ? 0.05 : 0.5) ? 'qc-neutro' : dl * col.bom > 0 ? 'qc-ganhou' : 'qc-perdeu'; }
+          lin += '<div><div class="qc-l qc-m"><span class="qc-n' + (m == null ? ' qc-vazio' : '') + '">' + qcN(m, col.c) + '</span><span class="qc-d"></span></div>'
+            + '<div class="qc-l qc-u"><span class="qc-n' + (u == null ? ' qc-vazio' : '') + '">' + qcN(u, col.c) + '</span><span class="qc-d ' + cls + '">' + dt + '</span></div></div>';
+        });
+        if(c.estado === 'agora') lin += '<div class="qc-trilho"></div><div class="qc-prog" data-qc-prog style="width:' + ((c.progresso || 0) * 100).toFixed(1) + '%;background:' + qcTrilha(c) + '"></div>';
+        return lin + '</div>';
+      }).join('') + '</div>';
+      var s = q.somaDeltaS, pd = q.perda;   // onde mais perdeu: frase pronta do cérebro (pacote().quadro.perda)
+      h += '<div class="qc-perda" data-qc-perda>' + (pd
+        ? '<span class="qc-rot">Onde mais perdeu · volta ' + pd.volta + '</span><span data-qc-perda-frase><b>' + esc(pd.frase.split(':')[0]) + '</b>' + esc(pd.frase.slice(pd.frase.indexOf(':'))) + '</span>'
+        : '<span class="qc-rot">Onde mais perdeu</span><span class="qc-fora">' + (q.refVolta ? 'nenhuma curva perdeu para a melhor na última volta válida' : 'aguardando uma volta válida') + '</span>') + '</div>';
+      h += '<div class="qc-pe"><span><b style="color:#86c9a2">MELHOR</b> = volta nº ' + (q.refVolta || '—') + ' · <b>ÚLTIMA</b> = passagem mais recente · diferença = última − melhor</span>'
+        + '<span><i style="background:#38BCFF"></i>acelera <i style="background:#FF5A4E;margin-left:8px"></i>freia</span>'
+        + '<span class="qc-soma">' + (s == null ? '' : 'Soma · última − melhor <b class="' + (Math.abs(s) < 0.05 ? 'qc-neutro' : s < 0 ? 'qc-ganhou' : 'qc-perdeu') + '">' + qcSinal(s, 2) + ' s</b>')
+        + (q.idealTrechosS == null ? '' : (s == null ? '' : ' · ') + 'Ideal pelos trechos <b>' + qcRelogio(q.idealTrechosS) + '</b>') + '</span></div>';
+    }
+    if(h !== quadroHtml){ quadroEl.innerHTML = h; quadroHtml = h; }
+    quadroEl.classList.toggle('tv-parado', !(window.__tvGps && window.__tvGps.fresco));
   }
   setInterval(quadro, 250);
+
+  // PLANO DO STINT (Flávio 28/10: "plano do stint feito no celular aparecer na TV"): a porta única de leitura
+  // (web/cockpit/treino-stint.js, só leitura). undefined = ainda não leu; falha de rede guarda o último lido.
+  var planoLido;
+  var CARRO_ID = new URLSearchParams(location.search).get('carro') || '641a81e7-3192-4e68-8183-b8401f105574';   // Bubi
+  function lerPlano(){
+    import('/web/cockpit/treino-stint.js')
+      .then(function(m){ return m.lerUltimoPlanoStint({ carroId: CARRO_ID }); })
+      .then(function(r){ if(r) planoLido = r; })
+      .catch(function(e){ console.warn('[TV-GPS] plano do stint indisponível:', e); });
+  }
+  lerPlano(); setInterval(lerPlano, 60000);
+
+  // FAIXA DA VOLTA INTEIRA (Flávio 28/10: "gráfico em linha da volta inteira, acelera e freia, volta atual ×
+  // melhor volta, cursor andando no trecho"; refeita no mesmo dia: o G pela velocidade saía serrilhado). VELOCIDADE do
+  // GPS por posição — DOURADA a melhor volta válida, AZUL a atual e VERMELHA onde a atual está freando — e, embaixo,
+  // as freadas de cada uma (melhor em dourado, atual em vermelho) para ver quem freou antes. Pinta s.faixa do cérebro.
+  var faixaEl = null, faixaHtml = '';
+  var FX = { W: 200, V0: 2, V1: 54, FM0: 57.5, FM1: 61, FA0: 62.5, FA1: 66, D0: 70, D1: 96 };
+  function fxX(k, n){ return ((k + 0.5) / n * FX.W).toFixed(1); }
+  // ESCALA FIXA (Flávio 28/10: "às vezes muda a posição quando está em operação; tem que ficar absolutamente fixo —
+  // marcou, fica naquele lugar"): era recalculada a cada quadro pela volta em curso e trocou 17 vezes em 200 s da 21/06
+  // (10–30 … 80–160 km/h), fazendo a linha já desenhada pular. Agora é uma só a sessão inteira: as voltas válidas da 21/06
+  // ficam em 80–160 km/h; 60–180 dá folga; abaixo ou acima encosta na borda (saída do box, parada).
+  var FX_ESCALA = { lo: 60, hi: 180 };
+  function fxEscala(){ return FX_ESCALA; }
+  function fxY(v, e){ var c = Math.max(e.lo, Math.min(e.hi, v)); return (FX.V1 - (c - e.lo) / (e.hi - e.lo) * (FX.V1 - FX.V0)).toFixed(1); }
+  function fxLinha(kmh, n, de, ate, e, cor){   // trechos seguidos (sem buraco) → uma polyline por trecho
+    var out = '', pts = [];
+    function fecha(){ if(pts.length > 1) out += '<polyline points="' + pts.join(' ') + '" fill="none" stroke="' + cor + '" vector-effect="non-scaling-stroke"/>'; pts = []; }
+    for(var k = de; k <= ate; k++){ if(kmh[k] == null){ fecha(); continue; } pts.push(fxX(k, n) + ',' + fxY(kmh[k], e)); }
+    fecha(); return out;
+  }
+  function fxFreadas(fr, y0, y1, cls){
+    return (fr || []).map(function(z){
+      var x0 = z.de * FX.W, x1 = Math.max(z.ate, z.de) * FX.W;
+      return '<rect class="' + cls + '" x="' + x0.toFixed(1) + '" y="' + y0 + '" width="' + Math.max(0.8, x1 - x0).toFixed(1) + '" height="' + (y1 - y0) + '"/>';
+    }).join('');
+  }
+  function fxS(x){ return (x > 0 ? '+' : x < 0 ? '−' : '') + Math.abs(x).toFixed(2).replace('.', ',') + ' s'; }
+  function desenharFaixa(f){
+    if(!window.__modoTv) return;
+    if(!faixaEl){
+      var hud = document.querySelector('[data-block-id="hud"]');
+      if(!hud || !hud.parentNode) return;
+      faixaEl = document.createElement('div'); faixaEl.className = 'tv-faixa'; faixaEl.setAttribute('data-tv-faixa', '');
+      hud.parentNode.appendChild(faixaEl);
+    }
+    var h;
+    if(!f) h = '<div class="fx-h"><span class="fx-t">volta inteira · velocidade</span></div><div class="fx-vazio">aguardando a 1ª volta</div>';
+    else {
+      var n = f.casas, e = fxEscala(), svg = '<svg viewBox="0 0 ' + FX.W + ' 100" preserveAspectRatio="none">';
+      f.curvas.forEach(function(c){
+        var x0 = c.de * FX.W, x1 = (c.ate >= c.de ? c.ate : c.ate + 1) * FX.W;   // curva que cruza a chegada fica até a borda
+        svg += '<rect class="fx-curva" x="' + x0.toFixed(1) + '" y="' + FX.V0 + '" width="' + Math.max(0.5, Math.min(FX.W, x1) - x0).toFixed(1) + '" height="' + (FX.FA1 - FX.V0) + '"/>';
+      });
+      for(var gv = e.lo + 20; gv < e.hi; gv += 20) svg += '<line class="fx-grade" x1="0" x2="' + FX.W + '" y1="' + fxY(gv, e) + '" y2="' + fxY(gv, e) + '" vector-effect="non-scaling-stroke"/>';
+      if(f.melhor){
+        svg += '<g class="fx-melhor">' + fxLinha(f.melhor.kmh, n, 0, n - 1, e, '#D4AF37') + '</g>';
+        svg += '<g data-fx-freadas="melhor">' + fxFreadas(f.melhor.freadas, FX.FM0, FX.FM1, 'fx-frm') + '</g>';
+      }
+      if(f.atual){
+        var ln = fxLinha(f.atual.kmh, n, 0, f.atual.ate, e, '#38BCFF');
+        f.atual.freadas.forEach(function(z){   // por cima da azul, o trecho da freada em vermelho
+          ln += fxLinha(f.atual.kmh, n, Math.floor(z.de * n), Math.min(f.atual.ate, Math.floor(z.ate * n)), e, '#FF5A4E');
+        });
+        svg += '<g class="fx-atual">' + ln + '</g>';
+        svg += '<g data-fx-freadas="atual">' + fxFreadas(f.atual.freadas, FX.FA0, FX.FA1, 'fx-fra') + '</g>';
+      }
+      // Δ por posição: verde = ganhando da melhor (barra para cima), âmbar = perdendo (para baixo)
+      var dm = 0.3; (f.delta || []).forEach(function(d){ if(d != null) dm = Math.max(dm, Math.abs(d)); });
+      var meio = (FX.D0 + FX.D1) / 2, meia = (FX.D1 - FX.D0) / 2;
+      svg += '<line class="fx-zero" x1="0" x2="' + FX.W + '" y1="' + meio + '" y2="' + meio + '" vector-effect="non-scaling-stroke"/>';
+      (f.delta || []).forEach(function(d, k){
+        if(d == null || d === 0) return;
+        var alt = Math.abs(d) / dm * meia;
+        svg += '<rect class="' + (d < 0 ? 'fx-ganha' : 'fx-perde') + '" x="' + (k / n * FX.W).toFixed(1) + '" width="' + (FX.W / n).toFixed(2) + '" y="' + (d < 0 ? meio - alt : meio).toFixed(1) + '" height="' + alt.toFixed(1) + '"/>';
+      });
+      if(f.cursor != null) svg += '<line class="fx-cursor" x1="' + (f.cursor * FX.W).toFixed(1) + '" x2="' + (f.cursor * FX.W).toFixed(1) + '" y1="0" y2="100" vector-effect="non-scaling-stroke"/>';
+      svg += '</svg>';
+      var quem = (f.atual ? 'v' + f.atual.n : 'fora da volta') + (f.melhor ? ' × melhor válida v' + f.melhor.n + ' ' + fmt(f.melhor.tempoS) : ' · sem volta válida ainda (aquecimento não conta)');
+      var dAg = f.deltaAgoraS;
+      h = '<div class="fx-h"><span class="fx-t">volta inteira · velocidade</span><span class="fx-s">' + quem + '</span>'
+        + (dAg != null ? '<span class="fx-d ' + (dAg <= 0 ? 'ganha' : 'perde') + '">Δ ' + fxS(dAg) + '</span>' : '') + '</div>'
+        + '<div class="fx-nomes">' + f.curvas.map(function(c){
+            var meio = (c.de + (c.ate >= c.de ? c.ate : c.ate + 1)) / 2;
+            return '<span style="left:' + (Math.min(0.97, Math.max(0.03, meio)) * 100).toFixed(1) + '%">' + esc(c.nome.replace(/^CURVA (DA |DO |DE )?/, '')) + '</span>';
+          }).join('') + '</div>'
+        + '<div class="fx-g">' + svg + '</div>'
+        + '<div class="fx-pe"><span><i style="background:#38BCFF"></i>atual</span><span><i style="background:#FF5A4E"></i>freando</span>'
+        + '<span><i style="background:#D4AF37"></i>melhor e as freadas dela</span><span><i style="background:#3FE08C"></i>ganha</span><span><i style="background:#FFB347"></i>perde</span>'
+        + '<span class="fx-fonte" data-fx-escala>' + e.lo + '–' + e.hi + ' km/h · GPS RaceBox</span></div>';
+    }
+    if(h !== faixaHtml){ faixaEl.innerHTML = h; faixaHtml = h; }
+    faixaEl.classList.toggle('tv-parado', !(window.__tvGps && window.__tvGps.fresco));
+  }
 
   var mRep = /(?:\?|&)replay-gps=([\w-]+)/.exec(location.search);
   if(mRep){
@@ -8956,22 +9342,51 @@ html,body{
   body.tv-racebox [data-block-id="video"].tv-nao-racebox::after{content:"câmera ainda não ligada à TV"!important;}
   /* bloco estreito: o aviso quebra linha dentro do bloco em vez de sair cortado pela borda */
   body.tv-racebox [data-block-id].tv-nao-racebox::after{white-space:normal!important;max-width:calc(100% - 10px);text-align:center;line-height:1.35!important;}
+  /* TV (28/10, painel p1fast-tv-blocos-sem-racebox-1151, opção B): bloco sem fonte SOME e os que têm dado
+     ocupam o lugar — coach e stint até a borda direita (era o checklist), stint até o pé (pneus e combustível),
+     frenagem até o stint (carro). Só na TV: o editor continua mostrando todos os blocos no lugar aprovado.
+     A câmera fica (diz ela mesma se não há imagem). */
+  html.modo-tv body.tv-racebox [data-block-id].tv-nao-racebox:not([data-block-id="video"]){display:none!important;}
+  html.modo-tv body.tv-racebox [data-block-id="coach"]{left:64%!important;top:9%!important;width:35.9%!important;height:35%!important;}
+  html.modo-tv body.tv-racebox [data-block-id="stint"]{left:64%!important;top:45%!important;width:35.9%!important;height:54.9%!important;}
+  html.modo-tv body.tv-racebox [data-block-id="frenagem"]{left:46%!important;width:18%!important;}
+  /* caixa com o dobro da largura: a letra cresce junto (senão sobra vazio e o número fica miúdo na TV) */
+  html.modo-tv body.tv-racebox :is([data-block-id="coach"],[data-block-id="stint"]) .tvb{padding:12px 16px;gap:8px;}
+  html.modo-tv body.tv-racebox :is([data-block-id="coach"],[data-block-id="stint"]) .tvb-t,
+  html.modo-tv body.tv-racebox :is([data-block-id="coach"],[data-block-id="stint"]) .tvb-s{font-size:10px;}
+  html.modo-tv body.tv-racebox :is([data-block-id="coach"],[data-block-id="stint"]) .tvb-pe{font-size:8px;}
+  html.modo-tv body.tv-racebox :is([data-block-id="coach"],[data-block-id="stint"]) .tvb-vazio{font-size:12px;}
+  html.modo-tv body.tv-racebox [data-block-id="coach"] .tvb-frase{font-size:24px;}
+  html.modo-tv body.tv-racebox [data-block-id="coach"] .tvb-motivo{font-size:15px;}
+  html.modo-tv body.tv-racebox [data-block-id="coach"] .tvb-s{white-space:normal;line-height:1.45;}
+  html.modo-tv body.tv-racebox [data-block-id="stint"] .tvb-big{font-size:44px;}
+  html.modo-tv body.tv-racebox [data-block-id="stint"] .tvb-big small{font-size:14px;}
+  html.modo-tv body.tv-racebox [data-block-id="stint"] .tvb-l{font-size:15px;line-height:1.3;}
+  html.modo-tv body.tv-racebox [data-block-id="stint"] .tvb-l .k{font-size:10px;}
+  html.modo-tv body.tv-racebox [data-block-id="stint"] .tvb-plano{font-size:12px;}
+  html.modo-tv body.tv-racebox [data-block-id="stint"] .tvb-plano .k{font-size:9px;}
+  html.modo-tv body.tv-racebox [data-block-id="stint"] .tvb-kpis{gap:7px;}
+  html.modo-tv body.tv-racebox [data-block-id="stint"] .tvb-kpis .kp{padding:7px 9px;gap:3px;}
+  html.modo-tv body.tv-racebox [data-block-id="stint"] .tvb-kpis .k,
+  html.modo-tv body.tv-racebox [data-block-id="stint"] .tvb-kpis .n{font-size:8.5px;}
+  html.modo-tv body.tv-racebox [data-block-id="stint"] .tvb-kpis .v{font-size:17px;}
+  html.modo-tv body.tv-racebox [data-block-id="stint"] .tvb-lista{gap:4px;}
+  html.modo-tv body.tv-racebox [data-block-id="stint"] .tvb-lista .r{font-size:13px;gap:10px;}
+  html.modo-tv body.tv-racebox [data-block-id="stint"] .tvb-lista .bar{height:6px;}
+  html.modo-tv body.tv-racebox [data-block-id="stint"] .tvb-lista .bar em{font-size:8.5px;}
 </style>
 <script type="module">
   (function(){
     // Blocos que mostram dado do RaceBox; o resto é coberto. Header: só GPS (satélites) e REC.
     // E2b: stint, Δ acumulado, passagem, frenagem, vmin e coach saem do GPS (camada BLOCOS DO GPS, abaixo)
     var DO_RACEBOX = { mapa:1, hud:1, header:1, stint:1, 'stint-bar':1, 'delta-acum':1, passagem:1, frenagem:1, vmin:1, coach:1 };
-    var est = { ativo:false, sats:null, km:0, ult:null };
+    var est = { ativo:false, sats:null };
     window.__tvRacebox = !!window.__modoTv;   // modo TV: só o real desde o 1º quadro
 
-    function raio(a,b){   // metros entre 2 pontos (haversine)
-      var R=6371000, r=Math.PI/180, dLa=(b.lat-a.lat)*r, dLo=(b.lng-a.lng)*r;
-      var h=Math.sin(dLa/2)*Math.sin(dLa/2)+Math.cos(a.lat*r)*Math.cos(b.lat*r)*Math.sin(dLo/2)*Math.sin(dLo/2);
-      return 2*R*Math.asin(Math.min(1,Math.sqrt(h)));
-    }
+    // km da sessão = conta do cérebro da TV (cerebro-gps-tv.js, kmSessao) — esta camada só pinta (28/10)
+    function kmSessao(){ var k = window.__tvGps && window.__tvGps.kmSessao; return typeof k === 'number' ? k : 0; }
     function pintarOdometro(){
-      var t = est.km.toFixed(1); while(t.length < 5) t = '0' + t;   // 000.0 … 999.9 km
+      var t = kmSessao().toFixed(1); while(t.length < 5) t = '0' + t;   // 000.0 … 999.9 km
       var cel = document.querySelectorAll('[data-hud="odometro"] .sg-odo-cell text');
       for(var i=0;i<cel.length;i++) cel[i].textContent = t.charAt(t.length - cel.length + i) || '';
     }
@@ -8996,6 +9411,7 @@ html,body{
       document.body.classList.add('tv-racebox');
       cobrir(); pintarOdometro(); pintarCabecalho();
       setInterval(function(){ cobrir(); pintarCabecalho(); }, 1000);   // blocos novos do editor também
+      setInterval(pintarOdometro, 250);   // no compasso do cérebro da TV (4 Hz)
     }
     function feed(p){
       if(!p || p.source !== 'racebox') return;
@@ -9003,18 +9419,11 @@ html,body{
       if(!bom) return;
       if(typeof p.numSV === 'number') est.sats = p.numSV;
       if(!est.ativo){ if(window.__tvGps && window.__tvGps.dev) return; ligar(); }
-      var t = typeof p.tWall === 'number' ? p.tWall : Date.now();
-      var aqui = { lat:p.lat, lng:p.lng, t:t };
-      // km rodados: só com o carro andando, precisão boa e sem buraco grande entre pontos
-      if(est.ult && t > est.ult.t && t - est.ult.t < 2000 && (p.kmh||0) >= 3 && !(p.accM > 10)){
-        var d = raio(est.ult, aqui); if(d < 60) est.km += d / 1000;
-      }
-      est.ult = aqui;
       pintarOdometro();
     }
     window.__tvRaceboxFeed = feed;   // prova fora do ar entra pelo mesmo caminho
     if(window.__modoTv) ligar();     // TV: cobre o que não tem fonte já no 1º quadro
-    window.__tvRaceboxEstado = function(){ return { ativo:est.ativo, sats:est.sats, km:+est.km.toFixed(3) }; };
+    window.__tvRaceboxEstado = function(){ return { ativo:est.ativo, sats:est.sats, km:kmSessao() }; };
     import('/web/cockpit/cloud-bridge.js').then(function(cb){
       cb.onGpsPoint(feed);
       cb.startCloudBridge().catch(function(){});
@@ -9049,6 +9458,28 @@ html,body{
   .tvb-voltas{display:flex;flex-direction:column;gap:3px;align-items:center;}
   .tvb-voltas .v{display:flex;flex-direction:column;align-items:center;font-size:8px;line-height:1.05;}
   .tvb-voltas .v i{font-style:normal;font-size:6px;color:rgba(212,175,55,0.62);}
+  .tvb-plano{font-size:7.5px;letter-spacing:.04em;line-height:1.35;color:rgba(245,240,224,0.75);padding:3px 0 4px;
+    border-bottom:0.5px solid rgba(212,175,55,0.16);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .tvb-plano .k{font-size:6.5px;letter-spacing:.14em;text-transform:uppercase;color:rgba(212,175,55,0.70);margin-right:3px;}
+  .tvb-plano b{font-weight:400;color:#FFB347;} .tvb-plano .fora{color:rgba(245,240,224,0.40);}
+  .tvb-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;}
+  .tvb-kpis .kp{display:flex;flex-direction:column;gap:2px;padding:4px 5px;border-radius:5px;min-width:0;
+    border:0.5px solid rgba(212,175,55,0.22);background:linear-gradient(180deg,rgba(212,175,55,0.07),rgba(212,175,55,0.01));}
+  .tvb-kpis .kp.best{border-color:rgba(63,224,140,0.40);background:linear-gradient(180deg,rgba(63,224,140,0.12),rgba(63,224,140,0.02));}
+  .tvb-kpis .kp.last{border-color:rgba(212,175,55,0.50);}
+  .tvb-kpis .k{font-size:6px;letter-spacing:.2em;text-transform:uppercase;color:rgba(212,175,55,0.70);}
+  .tvb-kpis .kp.best .k,.tvb-kpis .kp.best .v{color:#3FE08C;}
+  .tvb-kpis .v{font-size:10px;white-space:nowrap;}
+  .tvb-kpis .n{font-size:6px;color:rgba(245,240,224,0.45);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .tvb-lista{display:flex;flex-direction:column;gap:2px;min-height:0;overflow:hidden;}
+  .tvb-lista .r{display:grid;grid-template-columns:2.6em 5.4em minmax(0,1fr) 4.4em;align-items:center;gap:6px;font-size:8.5px;line-height:1.3;}
+  .tvb-lista .n{color:rgba(212,175,55,0.70);} .tvb-lista .d{text-align:right;color:#FFB347;}
+  .tvb-lista .bar{height:4px;border-radius:2px;background:rgba(245,240,224,0.06);position:relative;display:flex;align-items:center;}
+  .tvb-lista .bar i{display:block;height:100%;border-radius:2px;background:#FFB347;opacity:.75;}
+  .tvb-lista .bar em{font-style:normal;font-size:6px;letter-spacing:.14em;text-transform:uppercase;background:none;color:rgba(245,240,224,0.45);}
+  .tvb-lista .r.best .t,.tvb-lista .r.best .bar em{color:#3FE08C;}
+  .tvb-lista .r.last .t{color:#D4AF37;}
+  .tvb-lista .r.desc{opacity:.5;}
   .tvb-frase{font-size:15px;line-height:1.25;color:var(--text-1,#F5F0E0);}
   .tvb-motivo{font-size:10px;line-height:1.35;color:#FFB347;}
 </style>
@@ -9089,13 +9520,39 @@ html,body{
     var PINTA = {
       stint: function(p){
         var st = p && p.stint;
-        if(!st) return vazio('stint · pelo GPS', 'aguardando<br>o carro');
-        var h = cab('stint · pelo GPS', st.voltaAtual ? 'volta ' + st.voltaAtual + ' em curso' : 'fora da volta');
-        h += '<div class="tvb-big">' + st.feitas + '<small>volta' + (st.feitas === 1 ? '' : 's') + ' completa' + (st.feitas === 1 ? '' : 's') + '</small></div>';
-        h += lin('na volta', st.decorridoVoltaS != null ? volta(st.decorridoVoltaS) : '—');
-        h += lin('última', volta(st.ultimaS));
-        h += lin('melhor', st.melhor ? volta(st.melhor.tempoS) + ' · v' + st.melhor.n : '—', st.melhor ? 'ganhou' : '');
-        h += lin('média', volta(st.mediaS));
+        var T = 'voltas · pelo GPS';
+        if(!st) return vazio(T, 'aguardando<br>o carro');
+        var h = cab(T, st.voltaAtual ? 'volta ' + st.voltaAtual + ' em curso · ' + volta(st.decorridoVoltaS) : 'fora da volta');
+        // plano do stint (aprovado no celular) × o que o carro fez; plano de outro dia só como "último plano"
+        var pl = p.plano, ln;
+        if(pl === null || pl === undefined) ln = '<span class="k">plano</span> lendo…';
+        else if(!pl.tem) ln = '<span class="k">plano</span> nenhum plano do stint gravado';
+        else {
+          var box = pl.paradas.length ? 'box na ' + pl.paradas.map(function(x){ return x.volta; }).join(', ') : 'sem parada';
+          if(!pl.deHoje) ln = '<span class="k">último plano</span> ' + (pl.dia ? pl.dia.split('-').reverse().slice(0, 2).join('/') : '—')
+            + ' · ' + (pl.voltas != null ? pl.voltas + ' voltas' : '—') + ' · ' + box + ' <span class="fora">não é de hoje</span>';
+          else ln = '<span class="k">plano</span> ' + (pl.voltas != null ? pl.voltas + ' voltas · feitas ' + pl.feitas + ' · faltam ' + pl.faltam : 'feitas ' + pl.feitas)
+            + (pl.proximaParada ? ' · <b>box na volta ' + pl.proximaParada.volta + (pl.proximaParada.emVoltas === 1 ? ' (próxima)' : ' (em ' + pl.proximaParada.emVoltas + ')') + '</b>' : ' · ' + box);
+        }
+        h += '<div class="tvb-plano">' + ln + '</div>';
+        var ult = st.voltas.length ? st.voltas[st.voltas.length - 1] : null;
+        function kp(cls, k, v, n){ return '<div class="kp ' + cls + '"><span class="k">' + k + '</span><span class="v">' + v + '</span><span class="n">' + (n || '&nbsp;') + '</span></div>'; }
+        h += '<div class="tvb-kpis">' + kp('best', 'melhor', volta(st.melhor && st.melhor.tempoS), st.melhor ? 'volta ' + st.melhor.n : '')
+          + kp('last', 'última', volta(st.ultimaS), ult ? 'volta ' + ult.n + (ult.deltaS ? ' · ' + sinal(ult.deltaS, 2) : '') : '')
+          + kp('', 'média', volta(st.mediaS), st.feitas ? st.feitas + ' volta' + (st.feitas === 1 ? '' : 's') : '')
+          + kp('', 'ideal', volta(st.idealS), st.idealS != null ? 'pelos setores' : '') + '</div>';
+        if(!st.voltas.length) return h + '<div class="tvb-vazio">aguardando a 1ª volta completa</div>';
+        // lista: a mais nova em cima; barra = quanto a volta ficou atrás da melhor
+        var dMax = 0.5; st.voltas.forEach(function(v){ if(v.deltaS != null && !v.descarte) dMax = Math.max(dMax, v.deltaS); });
+        h += '<div class="tvb-lista">' + st.voltas.slice(-12).reverse().map(function(v){
+          var cls = v.melhor ? 'best' : v.ultima ? 'last' : v.descarte ? 'desc' : '';
+          var w = v.melhor || v.deltaS == null ? 0 : Math.min(100, Math.max(2, v.deltaS / dMax * 100));
+          return '<div class="r ' + cls + '"><span class="n">v' + v.n + '</span><span class="t">' + volta(v.tempoS) + '</span>'
+            + '<span class="bar">' + (v.descarte ? '<em>' + esc(v.descarte) + '</em>' : v.melhor ? '<em>melhor</em>' : '<i style="width:' + w.toFixed(0) + '%"></i>') + '</span>'
+            + '<span class="d">' + (v.melhor ? '' : sinal(v.deltaS, 2)) + '</span></div>';
+        }).join('') + '</div>';
+        var k = st.consistencia;
+        h += '<div class="tvb-pe">consistência ' + (k ? '±' + k.desvioS.toFixed(2).replace('.', ',') + ' s · mais longe v' + k.voltaMaisFora.n + ' ' + sinal(k.voltaMaisFora.difS, 2) + ' s' : '— (2 voltas)') + '</div>';
         return h;
       },
       'stint-bar': function(p){
