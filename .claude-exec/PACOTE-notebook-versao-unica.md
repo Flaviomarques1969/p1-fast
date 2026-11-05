@@ -55,6 +55,9 @@
   `provas-item-1a.sh` confere que nenhum deles está dentro).
 - App do celular, iPhone, TV do box, os outros botões da página-ponte, a cópia `C:\Users\flavi\p1fast-video`.
   Este manifesto e os papéis de `.claude-exec/`.
+- Peças do FT450 na página-ponte (outra janela, 05/11 17h0x): `ft450.html`, `ft450-cabo.cmd`, `ft450-logs.cmd`,
+  `ft450-usb.ps1` e a rota `POST /arquivo` do `servidor.py`. A migração não as toca nem as desfaz. Conferido 05/11 17h2x:
+  `index.html` continua com o sha1 `892a450230c8` (o do passo 0) e o último relatório continua dizendo "agora em: f73e1d3b".
 
 ## Provas em desenvolvimento (iMac, 05/11/2026)
 - **Catraca do item: `provas-item-1a.sh` → 14 ok, 0 falha** (05/11 ~16h00, `.claude-exec/gestao-arquitetura-20261105/`):

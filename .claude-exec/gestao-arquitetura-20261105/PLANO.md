@@ -218,8 +218,110 @@ terminar, e aí passar para a próxima".
   Conferido agora (git rev-parse): as quatro IGUAIS. Worktree limpa (git status vazio). Território da worktree:
   dono p1fast-gestao-1105, janela viva «P1FAST - gestão das pendências» (esta). Segue do passo 1 (2ª junção).
 
+## ITEM 1b — F3: 2ª junção + catraca + triagem do smoke (05/11 16:26, hora do date)
+- 2ª junção FEITA: 76ad01ea3 (linha-unica) = d965d3e6d + onde-perdeu-nuvem 20634e1c6. Conflitos: package.json (união
+  exata: 65 chaves, 94 provas) e 4 cópias iOS da página da volta (ficam FORA: ios/ = oficial). Nuvem conferida contra os
+  PACOTES do ar: supabase/ = união = ar (sync v17/pull v12/0049/0054 da oficial MIGRADOS 09/10 + volta-sozinha/0055/0056
+  MIGRADOS 31/10–01/11). api/video/room.js = união automática (enable_recording da oficial 30/06 + papel/canSend da
+  pista 27/10) — nenhum site do P1 Fast publica esse arquivo (p1tv/p1box usam web/teste-aparelhos/api/room.js = pista).
+- Catraca provas-item-1b.sh (régua do git ls-tree + bases git merge-base; --smoke opcional): 10 ok, 0 falha; CONTROLES:
+  oficial pura reprova notebook (124) e nuvem (7); pista pura reprova iPhone (88). Triagem 1: cloud-bridge.js «perdeu 5
+  linhas» = RÉGUA ERRADA (o ?canal= existe dos dois lados; o da pista, CANAL_VALIDO, cobre) → equivalência declarada só
+  para essas 5 linhas + exige CANAL_VALIDO presente.
+- Smoke item a item na linha: 88/94. TRIAGEM (rodado também nas 3 pontas):
+  · schema-parity e tv-video: já reprovam nas pontas (régua velha herdada) — não nasceram da junção.
+  · arquitetura-dado (7): a trava da OFICIAL (casa única geo.js/velocidade.js, 11/07) pega 6 contas soltas do código
+    da pista (SISTEMA: cerebro-gps-tv.js:92, cerebro-pagina-volta.js:35 e :90, volta-sozinha.js:47,
+    cerebro-tv-blocos-gps.js:155, traseira-giro.js:33) + TELAS lista a página iOS que não está no app (achado a).
+  · gps-fonte-unica e pagina-volta: conferem cópias do iPhone da versão do app da pista, nunca instalada (RÉGUA para
+    esta linha). App instalado não publica GPS na prática: start() barrado por CapturaDoCelular.vigente = soTransmite
+    (LiveTelemetryRecorder.swift:177; ios/p1fast-core/.../CapturaDoCelular.swift:50) antes do pub.start().
+  · volta-sozinha (1): pacote da função desatualizado frente a trecho-detector.js/chegada-gps.js da oficial (casa única)
+    → regerar o pacote e PROVAR que dá o mesmo resultado nas 3 gravações reais de 31/10 (pacote velho do ar × novo).
+- PRÓXIMO (decisão técnica tomada, falta fazer): (1) trocar as 6 contas soltas pela casa única (src/domain/geo.js
+  M_POR_GRAU_LAT/mPorGrauLng; src/domain/velocidade.js msParaKmh/kmhParaMs; import como chegada-gps.js);
+  (2) provas da pista: conferência do iPhone só quando o app tiver a peça (PaginaVoltaView.swift / cópia
+  gps-fonte-unica.js), imprimindo PENDENTE; publicador do iPhone aceita nil OU guard CapturaDoCelular antes de
+  pub.start(); TELAS: a página iOS só entra se o app tiver a página; CONTROLE na catraca: criar o marcador vazio numa
+  cópia temporária → a prova TEM de reprovar; (3) node tools/gerar-bundle-volta-sozinha.mjs + comparar
+  processarGravacao do pacote do ar (git show 20634e1c6:supabase/functions/volta-sozinha/cerebro.bundle.mjs) × novo nas
+  3 gravações (JSON igual; se diferir só em casa decimal remota, medir e explicar); (4) catraca ganha regra para o pacote
+  gerado (= regerado das fontes) e roda --smoke; dotnet test Domain; xcodebuild iPhone; (5) F4 revisor.
+  Cópias temporárias de trabalho no scratchpad: removidas (git worktree list: sobra só wt-gps-etapa4, de outra sessão, 27/10 — não é desta janela).
+
+## RETOMADA 1105-1627 (05/11 16h28, janela nova após /clear) — passe × fonte
+- Passe dizia: linha-unica 76ad01ea3, worktree limpa, catraca 10/0, smoke 88/94, nada aberto. Conferido agora: git log
+  da linha-unica = 76ad01ea3 no topo; git status vazio; território p1fast-gestao-1105 na janela tty013 (esta). Segue do
+  PRÓXIMO (1): trocar as 6 contas soltas pela casa única.
+
+## ITEM 1b — F3 FEITA: consertos da linha + provas (05/11 05/11 16:41, hora do date)
+- Commit c1ef0880e na linha-unica (sobre a 2ª junção 76ad01ea3):
+  · 6 contas soltas → casa única: cerebro-gps-tv.js, cerebro-pagina-volta.js, volta-sozinha.js (kLat/kLng →
+    M_POR_GRAU_LAT/mPorGrauLng de src/domain/geo.js); cerebro-pagina-volta.js, cerebro-tv-blocos-gps.js, traseira-giro.js
+    (3,6 → msParaKmh/kmhParaMs de src/domain/velocidade.js). Trava de arquitetura: 44 ok / 0 falha.
+  · Provas da pista (gps-fonte-unica, pagina-volta, TELAS da trava): conferência do iPhone só quando o app tiver a peça
+    (gps-fonte-unica.js / PaginaVoltaView.swift); sem ela imprime PENDENTE e exige o app coerente (nada pela metade).
+    Publicador GPS do iPhone: nil (pista) OU barrado pela chave só-transmite antes de ligar (oficial).
+  · Pacote da função volta-sozinha regerado das fontes. Pacote do ar (20634e1c6) × novo: processarGravacao nas 3
+    gravações reais de 31/10 = JSON IDÊNTICO byte a byte (controle: 1 número ×(1+1e-12) é acusado).
+- Catraca provas-item-1b.sh (cópia anterior: provas-item-1b.sh.bak-antes-consertos-1105): 24 ok, 0 falha, saída 0, 70 s.
+  Novas regras: composição conferida na última junção (git rev-list --merges); consertos depois dela só onde a fonte
+  acusou NA JUNÇÃO (arquivos que a trava reprovou, provas que reprovaram, SAIDA do gerador); conta solta: só sai a
+  conta e só entra a casa única; pacote = regerado byte a byte e = ar nas 3 gravações; smoke prova por prova com
+  herdadas provadas nas pontas; 6 controles do iPhone (marcador da peça → reprova; gravador da pista → passa) e 2
+  controles da regra dos consertos (README.md sai como fora; diff de prova julgado como conta reprova).
+- npm run smoke na linha: 92/94. Herdadas: schema-parity (reprova em oficial, notebook, pista); tv-video (reprova em
+  notebook e pista; a oficial não tem a prova).
+- dotnet test Domain (DOTNET_ROLL_FORWARD=Major; o Mac só tem o .NET 10): 719/720. A falha PAN_04 (LivePanelTests) é
+  HERDADA DA OFICIAL: LivePanel.cs e LivePanelTests.cs da linha = os da oficial (mesmo blob); a oficial pura reprova o
+  mesmo teste (410/411). RÉGUA ERRADA: o painel de demonstração passou a número invariante na oficial (d1a8aa45d) e o
+  teste continuou esperando o formato pt-BR. Não nasceu da junção; fica anotado como achado (programa de demonstração).
+- xcodebuild do app do iPhone (simulador, sem assinatura, .env.xcconfig copiado da pasta oficial): BUILD SUCCEEDED.
+  O projeto do app só referencia ../p1fast-core (dentro de ios/), então o app = o da oficial.
+- PRÓXIMO: F4 revisor independente → gerenciador.py fase 1b F4.
+
+## RETOMADA 1105-1641 (05/11 16:42, janela nova após /clear) — passe × fonte
+- Passe dizia: linha-unica c1ef0880e (F3 feita), catraca 24/0, smoke 92/94, Domain 719/720, xcodebuild ok, gerenciador
+  ainda em F3. Conferido agora: git log da linha-unica = c1ef0880e no topo; git status vazio; gerenciador status = 1b
+  ABERTO · F3; território p1fast-gestao-1105 na janela tty013 (esta). Segue do PRÓXIMO (1): F4 revisor independente.
+
+## ITEM 1b — F4: revisor + consertos dos achados (05/11, até 05/11 17:05, hora do date)
+- Revisor independente (Agent general-purpose): APROVADO COM RESSALVAS, nenhum alto — laudo na íntegra em
+  revisor-item-1b-20261105.md (M1 canal, M2 RawHex sem lista, M3 provas cegas; B1–B7; PAN_04 nova × notebook).
+- Consertos na worktree linha-unica, AINDA SEM COMMIT (git status: 5 arquivos):
+  · M1 web/cockpit/cloud-bridge.js: nome de canal fora da regra avisa no console (endereço e usarCanal); regra
+    cockpit-bubi-* mantida (teste-ao-vivo exige a mesma da página do notebook). Prova vm: cb-dev-flavio → ao vivo + 1
+    aviso; cockpit-bubi-dev-flavio → ele mesmo; vazio → ao vivo, 0 aviso. teste-ao-vivo 31/0; trava 44/0.
+    _design-reference/mockup-command-box-comparar-voltas.html: procedimento de teste passa a cockpit-bubi-dev-flavio
+    (só comentário). A oficial usava ?canal=cb-dev-flavio — na linha isso ouviria produção.
+  · M2 conferido: as 11 linhas do RawHex/rumo que a oficial ganhou por auto-save 26/10 (1a66a8f7d, abd39fa26) = as
+    11 de 97550d245 (galho claude/gps-pacote-bruto-20261026, também no origin); conteúdo final dos 2 arquivos idêntico.
+    Saem da linha porque windows/ = notebook; casa = o galho dono. (Corrige F1: o lado da oficial em MainWindow.Live.cs/
+    RaceBoxBleReader.cs é a683e1cbd 05/07 + esses 2 auto-saves de 26/10.)
+  · M3 tests/node-smoke-gps-fonte-unica.mjs: ligar gravador/publicador só dentro de start() (conta pub.start() e
+    running = true); sem a peça, NENHUM arquivo do app pode citá-la. tests/node-smoke-pagina-volta.mjs: sem a tela,
+    nenhum arquivo do app aponta para ela. Os 3 casos do revisor agora REPROVAM (25/1, 25/1, 43/1); linha 26/0 e 44/0.
+  · PAN_04 = RÉGUA ERRADA (d1a8aa45d passou o painel demo a FormattableString.Invariant; o teste seguia a cultura
+    local): LivePanelTests.cs compara em InvariantCulture → dotnet test Domain 720/720 (era 719/720).
+  · Catraca provas-item-1b.sh reforçada (cópia: provas-item-1b.sh.bak-antes-revisor-1105; bash -n ok, AINDA NÃO
+    RODADA): 2b NÃO ENTRA por conteúdo + controle; 2c canal pela fonte + controle (oficial reprova); controle da
+    união; laudo do revisor como fonte dos consertos; controle de obra alheia (galho freadas) no lugar do README.md;
+    prova mudada não perde asserção e .mjs mudada exige controle; controle 1e-12 do pacote; herança item por item;
+    sem worktree prune global.
+- B1/B5/B7 anotados (sem conserto): kLng difere na 16ª casa (3 gravações iguais); room.js união contraditória (vai
+  ao painel junto do achado b, gravação na nuvem); pacote volta-sozinha ≠ ar byte a byte — o próximo PACOTE dessa
+  função declara isso no ENTRA.
+- PRÓXIMO: rodar a catraca (provas-item-1b.sh --smoke) e triar o que reprovar; commit na linha-unica; pedir ao
+  MESMO revisor (SendMessage) a reconferência dos consertos; gerenciador.py fase 1b F4; depois F5.
+
+## RETOMADA 1105-1706 (05/11 17:07, janela nova após /clear) — passe × fonte
+- Passe dizia: linha-unica c1ef0880e + 5 arquivos sem commit (M1/M3/PAN_04); catraca reforçada não rodada; gerenciador
+  em F3; oficial 1d614082e (só papéis). Conferido agora: rev-parse oficial 1d614082e, notebook 0d82a2dd8, onde-perdeu
+  20634e1c6, linha-unica c1ef0880e — IGUAIS; git status da worktree = os 5 arquivos; 72218c08c..1d614082e fora de
+  .claude-exec = vazio; território da worktree = esta janela (tty013). Segue do PRÓXIMO: commit dos 5 + catraca.
+
 <!-- PLACAR-GERENCIADOR -->
-Placar gerado por gerenciador.py em 05/11 16:17 (fonte: fila.json).
+Placar gerado por gerenciador.py em 05/11 16:42 (fonte: fila.json).
 | # | item | estado · fase | auditoria (F4) | última prova |
 |---|---|---|---|---|
 | 1a | notebook: volta ideal + gravador numa versão | PRONTO-ESPERANDO-FRASE · F5 | catraca provas-item-1a.sh + revisor: APROVADO COM RESSALVAS (revisor-item-1a-20261105.md) | PRONTO-ESPERANDO-FRASE: Frase entregue: MIGRAR PARA PRODUÇÃO: P1 Fast notebook volta ideal e gravação do vídeo (PACOTE-notebook-versao-unica.md). Nada no ar. |
