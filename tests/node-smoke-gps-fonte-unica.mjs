@@ -84,8 +84,11 @@ const iRun = corpoStart.indexOf('running = true'), iPub = corpoStart.indexOf('pu
 // todo ligar do gravador e do publicador mora dentro de start(), depois da guarda (revisor 05/11: um start() paralelo
 // sem a chave passava verde)
 const nVezes = (txt, re) => (txt.match(re) || []).length;
-const RE_LIGA_PUB = /\b(pub|cockpitGpsPublisher)\s*[?!]?\s*\.start\(\)/g, RE_RUN = /\brunning\s*=\s*true\b/g;
-const soNoStart = nVezes(rec, RE_LIGA_PUB) === nVezes(corpoStart, RE_LIGA_PUB) && nVezes(rec, RE_RUN) === nVezes(corpoStart, RE_RUN);
+// 2º revisor 05/11 17h37 (Ba): variação passava — `self.running = !false; startGps(); if let p = cockpitGpsPublisher
+// { await p.start() }` numa função à parte. Agora: QUALQUER .start(), QUALQUER running = <que não seja false> e
+// qualquer chamada de startGps()/startImu() só dentro de start().
+const RE_LIGA_PUB = /\.start\(\)/g, RE_RUN = /\brunning\s*=(?!=)(?!\s*false\b)/g, RE_LIGA_SENSOR = /(?<!func )\bstart(?:Gps|Imu)\(\)/g;
+const soNoStart = [RE_LIGA_PUB, RE_RUN, RE_LIGA_SENSOR].every(re => nVezes(rec, re) === nVezes(corpoStart, re));
 const chave = ler('ios/p1fast-core/Sources/P1FastCore/CapturaDoCelular.swift');
 // todo envio por ponto (pub.publish) mora no recebedor do GPS, depois da guarda do gravador ligado
 const corpoGps = (rec.match(/func locationManager\(_ manager: CLLocationManager, didUpdateLocations[\s\S]*?\n    \}\n/) || [''])[0];
