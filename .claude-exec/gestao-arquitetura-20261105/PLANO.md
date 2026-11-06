@@ -2662,3 +2662,28 @@ PRÓXIMO: item 6 «nuvem segura» (abrir no gerenciador, F1).
   estranho passar (REPROVA). Depois: commit, iPhone (SessionManager.swift:91-98 contaEmail/contaSenha → conta do aparelho em
   Config/.env.xcconfig, fora do git; LoginView botão de teste), notebook (Upload/Program.cs:34/85–86, web/cockpit/cloud-bridge.js:141),
   página «trocar senha» (P1 do painel).
+
+## RETOMADA 1106-1139 (06/11 11h49, janela nova após /clear) — passe × fonte
+- Passe: painel v6 montado e NÃO aberto; revisor do v6 = APROVADO COM AJUSTES (M1, M2, B1–B5). Conferido agora: revisor-painel-item6-v6-20261106.md
+  existe com esse veredito; HTML v6 em .claude-perguntas/pendentes (sem SUPERADO-); JSON painel-item6-v6-1130.json; território p1fast-gestao-1105
+  é DESTA janela (ttys013). Próximo: v7 com M1/M2/B1–B5 (fato de peso → slug novo), SUPERADO- no v6, revisor de novo, abrir + escuta.
+
+## ITEM 6 — painel v7 + correção da 0058 FEITA (06/11 11h57, janela RETOMAR 1106-1139)
+- Painel v7 p1fast-item6-nuvem-segura-v7-1151 MONTADO (JSON painel-item6-v7-1151.json, gerado do v6 por troca exata de texto): M1 (velocidade
+  certa nas 2 da nuvem; a cópia enxuta do projeto ~3,6×), M2 (itens 3–5 só sobem ao GitHub depois de fechar / com B, presos ao item 6), B1–B5.
+  Reconferido na fonte antes: cópia enxuta web/command-box/fixtures/replay-hoje-2026-06-21.json razão gravada÷calculada 3,55 (soma) / 3,95
+  (mediana), 8.940 pares ≥20 km/h; NO AR (SELECT) bruta 14-40-01-885Z 0,99/1,10 (8.940 pares), BRASILIA-…-REAL 1,07/1,00 (3.439 pares).
+  Render sem janela: 4 cartões, título certo; senha 0 / e-mail 0 (controle: 3 na LoginView). v6 → SUPERADO-. Revisor do v7 rodando.
+- 0058 corrigida e commitada 10644b604 (ramo claude/item6-nuvem-segura): times_autorizados (sem regra; semente = único time com membro;
+  trava fail-closed), eh_membro_da_equipe = membro de time autorizado, ensure_personal_team (def do AR conferida 06/11 = 0011) devolve o
+  time autorizado. Conferido no AR (só SELECT): create_team TAMBÉM dá time próprio a qualquer conta (coberto pela mesma regra);
+  usuarios_time só aceita escrita de admin do time (estranho não se põe no time da equipe).
+- Prova: item6/prova-0058-rodada5-times-autorizados-20261106.txt = 9/9 (41/41); controle sabotado (regra antiga)
+  item6/prova-0058-controle-sabotada-times-autorizados-20261106.txt = 8/9 REPROVADO, 3 FAIL todos na conta estranha.
+- Para o PACOTE do passo (a) (ainda não existe; nasce quando iPhone/notebook estiverem com conta): (1) desligar cadastro aberto
+  (disable_signup=true, config do ar); (2) na hora da migration no ar, conferir antes «1 time com membro» (senão a trava para);
+  (3) criar a conta do aparelho e pô-la como «membro» do c027a716.
+- PRÓXIMO (iPhone, ainda NÃO mexido): Info.plist + Debug/Release.xcconfig ganham P1FAST_CONTA_EMAIL/P1FAST_CONTA_SENHA (vazios por padrão,
+  valor só no Config/.env.xcconfig fora do git); SessionManager.entrarSozinho lê do Bundle e, vazio, fica sem entrar (sem senha no código);
+  tirar contaEmail/contaSenha (SessionManager.swift:91-92) e o bloco ATALHOS DEV da LoginView (l.280-322 + comentário l.9-12) — o
+  --p1-login-dev da bancada passa a usar a mesma conta do Bundle. Ler SEMPRE com máscara s/[0-9]{4,}/[num]/g (registro 06/11).
