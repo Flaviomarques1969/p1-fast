@@ -41,7 +41,9 @@ export function criarOrquestra({ rest, chave, fetch: f = globalThis.fetch }) {
       };
       let jaGravadas = 0;
       if (r.status === 'pronta') {
-        const ctx = await rpc('volta_sozinha_contexto', { p_gravacao: gravacao });
+        // item 3 (mig 0057): o banco escolhe sessão e dia pelo início na HORA DO GPS que a conta calculou — o meta
+        // traz o relógio do notebook (05/11: Windows 5 d atrás = «sem-sessao» e resumo do dia de outro dia)
+        const ctx = await rpc('volta_sozinha_contexto', { p_gravacao: gravacao, p_inicio_ms: Number.isFinite(r.inicioMs) ? r.inicioMs : null });
         const timeId = ctx && ctx.carro ? ctx.carro.time_id : null;
         resultado.time_id = timeId;
         resultado.n_voltas = r.pacote.voltas.length;

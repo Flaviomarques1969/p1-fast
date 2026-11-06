@@ -8,6 +8,7 @@
 // Uso: VS_REST=http://127.0.0.1:3055 VS_CHAVE=<jwt service_role local> node tests/e2e-local-volta-sozinha.mjs
 //      (banco no ponto de partida: 3 gravações de 31/10 carregadas, tabela volta_sozinha vazia, sessão sem voltas)
 import { readFileSync } from 'node:fs';
+import { gunzipSync } from 'node:zlib';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { criarOrquestra } from '../supabase/functions/volta-sozinha/orquestra.mjs';
@@ -152,6 +153,49 @@ const ins = await fetch(`${base}/sessao_dumps`, { method: 'POST', headers: { ...
 const pend5 = await O.rpc('volta_sozinha_pendentes', { p_limite: 10 });
 t('CONTROLE: gravação com 2 de 3 partes NÃO entra na fila', ins.ok && !pend5.some(p => p.gravacao === GI), `insert ${ins.status}; fila ${JSON.stringify(pend5)}`);
 await fetch(`${base}/sessao_dumps?sessao_id=eq.${GI}`, { method: 'DELETE', headers: H });
+
+// ── 6) item 3 (mig 0057): notebook 5 d 4 h atrás, gravação COM o quadro do GPS (como chegou da pista em 05/11) ──
+// Cópia da manhã com TWall e meta 5 d 4 h atrás; o quadro (RawHex) traz a hora do GPS. As 3 de cima entram SEM o quadro
+// (régua de 31/10, relógio do notebook — tools/carregar-prova-local-volta-sozinha.mjs). Esperado: o BANCO casa a cópia
+// com a sessão do app de 31/10 e o dia 31/10, e as 4 voltas caem na hora das que já estão na sessão (± 2 s, nenhuma nova).
+const GA = 'prova-local-relogio-atras';
+const ATRAS = (5 * 24 + 4) * 3600e3;
+const bruta = JSON.parse(gunzipSync(readFileSync(join(RAIZ, 'web/command-box/fixtures/volta-sozinha-2026-10-31', `${G_MANHA}.json.gz`))).toString('utf8'));
+const atrasada = bruta.map(r => {
+  if (r.parte === 0 && r.sessao_meta) { const m = { ...r.sessao_meta }; for (const k of ['t_ini_wall', 't_fim_wall', 'started_at']) if (typeof m[k] === 'number') m[k] -= ATRAS; return { ...r, sessao_meta: m }; }
+  return Array.isArray(r.amostras) ? { ...r, amostras: r.amostras.map(a => (a && typeof a.TWall === 'number' ? { ...a, TWall: a.TWall - ATRAS } : a)) } : r;
+});
+let insA = '';
+for (const p of atrasada) {
+  const r = await fetch(`${base}/sessao_dumps`, { method: 'POST', headers: { ...H, Prefer: 'return=minimal' }, body: JSON.stringify({ sessao_id: GA, parte: p.parte, total: p.total,
+    origem: 'prova-local', envio: 'prova-local', sessao_meta: p.sessao_meta ?? null, amostras: p.amostras ?? null }) });
+  if (!r.ok) { insA = `parte ${p.parte}: ${r.status} ${(await r.text()).slice(0, 160)}`; break; }
+}
+const VSB = (await import('../supabase/functions/volta-sozinha/cerebro.bundle.mjs')).default;
+const contaA = VSB.processarGravacao(GA, atrasada);
+const diaSP = ms => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo' }).format(new Date(ms));
+t('cópia 5 d 4 h atrás carregada COM o quadro do GPS; meta do notebook em 26/10, conta na hora do GPS em 31/10', !insA
+  && atrasada.some(r => Array.isArray(r.amostras) && r.amostras.some(a => a && typeof a.RawHex === 'string'))
+  && diaSP(atrasada.find(r => r.parte === 0).sessao_meta.t_ini_wall) === '2026-10-26' && contaA.status === 'pronta' && contaA.dia === '2026-10-31' && contaA.relogio === 'gps',
+  insA || JSON.stringify([contaA.status, contaA.dia, contaA.relogio]));
+const ctxMeta = await O.rpc('volta_sozinha_contexto', { p_gravacao: GA });
+const ctxGps = await O.rpc('volta_sozinha_contexto', { p_gravacao: GA, p_inicio_ms: contaA.inicioMs });
+t('CONTROLE banco: contexto SEM o início do GPS (meta do notebook, regra da 0056) = nenhuma sessão candidata e nenhum pacote do dia',
+  ctxMeta && ctxMeta.candidatas.length === 0 && ctxMeta.pacotesDoDia.length === 0, JSON.stringify([ctxMeta?.candidatas?.length, ctxMeta?.pacotesDoDia?.length]));
+t('banco: contexto COM o início do GPS = a sessão do app de 31/10 e os pacotes das 3 gravações de 31/10',
+  ctxGps && ctxGps.candidatas.some(c => c.id === SESSAO_APP) && ctxGps.pacotesDoDia.length === 3, JSON.stringify([ctxGps?.candidatas?.map(c => c.id), ctxGps?.pacotesDoDia?.length]));
+const rA = await O.processarUma(GA);
+const linhaA = (await get(`volta_sozinha?gravacao=eq.${GA}&select=status,sessao_app_id,dia,inicio_at,time_id`))[0];
+const linhaM = (await get(`volta_sozinha?gravacao=eq.${G_MANHA}&select=inicio_at`))[0];
+t('notebook 5 d 4 h atrás: pronta na sessão do app de 31/10, time real, dia 31/10, início = o da manhã (± 2 s)', rA.status === 'pronta' && rA.sessao === SESSAO_APP
+  && linhaA?.dia === '2026-10-31' && linhaA?.time_id === TIME_REAL && Math.abs(Date.parse(linhaA?.inicio_at) - Date.parse(linhaM?.inicio_at)) < 2000,
+  JSON.stringify([rA.status, rA.erro, linhaA, linhaM]).slice(0, 300));
+const vA = await voltasDaSessao();
+t('as 4 voltas da cópia caem na hora das que já estão na sessão: reconhecidas, nenhuma nova (5 voltas na sessão)', rA.jaGravadasAoVivo === 4 && rA.inseridas === 0 && vA.length === 5,
+  JSON.stringify([rA.jaGravadasAoVivo, rA.inseridas, vA.length]));
+await fetch(`${base}/sessao_dumps?sessao_id=eq.${GA}`, { method: 'DELETE', headers: H });
+const sobraA = await get(`sessao_dumps?sessao_id=eq.${GA}&select=parte`);
+t('cópia apagada no fim (a etapa do relógio espera só as 3 gravações)', sobraA.length === 0, String(sobraA.length));
 
 console.log(`\nRESULTADO: ${ok}/${total} — ${ok === total ? 'APROVADO' : 'REPROVADO'}`);
 process.exit(ok === total ? 0 : 1);
