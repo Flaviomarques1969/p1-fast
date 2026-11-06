@@ -1161,13 +1161,13 @@ Trava na junção (git archive em scratchpad): 44 ok / 7 fail, saída 1; na linh
   shell bhp2qsnjl, lê log.txt + embedded.mobileprovision).
 
 <!-- PLACAR-GERENCIADOR -->
-Placar gerado por gerenciador.py em 06/11 02:14 (fonte: fila.json).
+Placar gerado por gerenciador.py em 06/11 02:36 (fonte: fila.json).
 | # | item | estado · fase | auditoria (F4) | última prova |
 |---|---|---|---|---|
 | 1a | notebook: volta ideal + gravador numa versão | PRONTO-ESPERANDO-FRASE · F5 | catraca provas-item-1a.sh + revisor: APROVADO COM RESSALVAS (revisor-item-1a-20261105.md) | PRONTO-ESPERANDO-FRASE: Frase entregue: MIGRAR PARA PRODUÇÃO: P1 Fast notebook volta ideal e gravação do vídeo (PACOTE-notebook-versao-unica.md). Nada no ar. |
 | 1b | juntar versão da pista com a do iPhone | CONCLUIDO-SEM-PRODUCAO · F5 | catraca provas-item-1b.sh + revisor: APROVADO COM RESSALVAS (7º revisor, revisor-item-1b-7-20261105.md; revisores 1–5 REPROVADO a catraca e consertados, 6º PARCIAL) | CONCLUIDO-SEM-PRODUCAO: Versão única da pista + iPhone junta na oficial, só local (2cdefb0c6 + c8f80bfaf); catraca 1b 87/0 na composição fcdc9e163 + conserto do canal 22/0 (controle 17 falhas); smoke oficial 93/95 (2 herdadas). Nada no ar: o iPhone instalado já é esta versão (diff ios = 0); notebook sobe com o pacote 1a. |
 | 2 | app do celular sem vencer | CONCLUIDO-SEM-PRODUCAO · F5 | catraca reassinar.sh + revisor: APROVADO COM RESSALVAS (revisor-item-2-20261106.md, 7 achados; 1,2,3,4,7 consertados e provados por mutação; 5 corrigido; 6 = decisão do Flávio) | CONCLUIDO-SEM-PRODUCAO: App do iPhone do Flávio renovado de verdade (vence 13/11 00:56) e a rotina agora troca o perfil antes de vencer, avisa com som quando não renova ou quando falta a conta Apple, e não roda duas vezes; catraca 45/45 + mutações 11/11. Ressalva: iPhone do Bruno fora do perfil novo e não medido (decisão dele em painel). Nada no ar. |
-| 3 | relógio do GPS em tudo | ABERTO · F2 | — | F2: Plano (decisões técnicas minhas, PLANO.md «RASCUNHO do F2» + ajuste): (a) decodificador lê a hora UTC do quadro (validade&7=7); RelogioGps usa essa hora e aprende a diferença notebook×GPS (maior UTC−chegada nos últimos 10 s); sem UTC = regra do iTOW de hoje + diferença. (b) gravador: ponto do GPS grava a hora do quadro; motor, eventos, início e nome da sessão = notebook + diferença; evento 'relogio' na gravação; canal leva relogio:'gps'. (c) cérebro: hora-do-gps.js (UTC do RawHex; motor/vídeo de gravação antiga pelo desvio da sessão) na página da volta, replay (vídeo junto) e conta da nuvem. (d) TV: atraso absoluto + recibo a cada 10 s (evento 'recibo-tv'); notebook grava Evento('recibo-tv'). Fora: Apple TV (outra janela), recordes; reprocessar voltas de 31/10 na nuvem e iPhone do Bruno = painel da manhã. Branch claude/relogio-gps-20261106 sobre 16aea9986. Nada no ar. |
+| 3 | relógio do GPS em tudo | ABERTO · F3 | — | F3: F3 feita no worktree relogio-gps (branch claude/relogio-gps-20261106, commits 4611f367b, 40abd314c, 2b1ccda1e, 4266983a1, 286b1ac4e sobre 16aea9986): decodificador lê a UTC do quadro + RelogioGps aprende a diferença (11 testes com 250 quadros reais de 31/10); gravador grava hora do fix, evento 'relogio', início/id na hora corrigida; tela da UI liga relógio único e recibo da TV (compila no Mac 0/0, sabotada = CS1061); cérebro hora-do-gps.js na página da volta, replay e conta da nuvem (hora-do-gps 36/36 contra a Doppler: trechos máx 0,09 s × 0,913 s pelo notebook); TV recibo (tv-honesta 51/0, 5 mutações reprovam; ReciboTvItem3Tests 32, 8 mutações reprovam). Domain 763/763; smoke:arquitetura 45/0 (sem a casa = 44/1); smoke inteiro em 286b1ac4e = 94/96 (falham só schema-parity e tv-video, herdadas — mesmas linhas na oficial). CONTRATO_DADOS registra 'relogio', 'recibo-tv' e a casa hora-do-gps.js. Nada no ar. |
 | 4 | acelerar × rolar + zerar no box | AGUARDANDO · — | — | — |
 | 5 | painel do Bruno: não fechar; gravação leva o plano | AGUARDANDO · — | — | — |
 | 6 | nuvem segura | AGUARDANDO · — | — | — |
@@ -1442,3 +1442,63 @@ Nada no ar mexido (só leitura de arquivos locais e do log da ponte).
   agora: worktree relogio-gps HEAD = 4266983a1, árvore limpa — bate; gerenciador «3 | ABERTO · F2» — bate; território
   p1fast-gestao-1105 (ttys013 = esta janela) cobre relogio-gps e esta pasta — bate.
 - Segue do PRÓXIMO PASSO (a): ligar ReciboTvRecebido em MainWindow.Live.cs; depois (b) testes C#.
+- 02h23 PASSO 2 (TV recibo) FEITO no notebook — commit 286b1ac4e no worktree relogio-gps:
+  MainWindow.Live.cs liga _liveNuvem.ReciboTvRecebido → lock(_liveRecLock) _liveRecorder?.EventoDeFora("recibo-tv", r.Dados()).
+  ReciboTvItem3Tests.cs 32 testes: recibo REAL gerado pelo cérebro JS (node, scratchpad recibo-js.mjs) lido e devolvido igual;
+  14 casos fora do contrato = null; canal: só 'recibo-tv' do nosso topic dispara ('painel'/'gps'/'evento'/outro canal/lixo não;
+  quem ouve estourar não derruba o laço); gravador: sem sessão e no box não abre, recibo de 5 em 5 s não segura (fecha por
+  silêncio, lacuna 0, duração 0) × CONTROLE Evento normal segura; recibo no buraco não esconde a lacuna de 6 s nem estica a
+  duração. Domain 763/763 (base 731). Triagem 1 falha = régua (caso montava JSON inválido). 8 mutações reprovam
+  (M1 sem sessão abre, M2 recibo segura, M3 recibo marca lacuna, M4 qualquer topic, M5 qualquer evento, M6 contagens,
+  M7 teto de atraso, M8 versão). UI compila no Mac 0/0 (181 campos); cópia sabotada = CS1061.
+  CONTRATO_DADOS.md: parágrafos «Relógio» e «Recibo da TV» na §1; linha hora-do-gps.js + recibo na linha do tv-sinal na §2.
+  smoke:arquitetura 45/0 com hora-do-gps.js nas CASAS; controle sem o arquivo = 44/1.
+  Leitores da gravação conferidos: pontosDaGravacao só pega Tipo 'gps'; hora-do-gps.js só lê evento 'relogio' → recibo não atrapalha.
+  EM 2º PLANO (desde 02h23): smoke inteiro no worktree em 286b1ac4e (node_modules emprestado, apagado no fim) → resultado em
+  /private/tmp/claude-501/-Users-imac-Projetos-P1-Fast/4e94b9ab-3c4b-4298-9acf-b4ee562821ce/scratchpad/smoke-286b1ac4e.json;
+  esperado 94/96 com as 2 herdadas (schema-parity, tv-video). Se o arquivo não existir, rodar de novo (rodar-smoke.py ao lado).
+  PRÓXIMO: conferir o smoke (e que não sobrou node_modules no worktree); gerenciador.py fase 3 F3 "<prova>"; F4 = catraca
+  provas-item-3.sh (nesta pasta) com régua da FONTE: (1) BASE 16aea9986 ancestral, 7+ commits; (2) todo arquivo de código
+  mudado (git diff BASE REF) tem teste mudado na branch que o cita pelo nome (UI = compila no Mac); (3) todo public event novo
+  do Domain (git diff) tem += na UI; (4) cópia limpa do REF (git worktree temporário + node_modules emprestado): dotnet test
+  Domain >= 763 verde + toda prova tests/*.mjs mudada na branch + smoke:arquitetura verdes; (5) CONTROLES por mutação
+  (RelogioGps pela chegada; EventoDeFora segura; horaDaLinha = TWall; tv-sinal sem conferir relogio) TÊM de reprovar, nunca
+  por módulo faltando. Depois revisor independente (Agent general-purpose, nunca fork, só leitura), F5 PACOTE, painel da
+  manhã (reprocessar 31/10 × não; ideal 154,942→155,920; iPhone do Bruno). Fora declarado: recordes (UtcNow), vídeo do
+  notebook no relógio dele, Apple TV, cópia do iPhone da ponte (sem publishReciboTv — iPhone não é TV).
+  02h23 smoke inteiro em 286b1ac4e = 94/96 em 53 s (falham só schema-parity e tv-video, as herdadas; worktree sem node_modules no fim).
+
+## RETOMADA 1106-0223b (06/11 02:26, janela nova após /clear) — passe × fonte
+- Passe: F3 inteira feita e provada em 286b1ac4e; gerenciador ainda «3 | ABERTO · F2». Conferido agora: worktree relogio-gps
+  HEAD = 286b1ac4e, árvore limpa, sem node_modules — bate; gerenciador «3 | ABERTO · F2» — bate; smoke-286b1ac4e.json = 96
+  provas, 94 rc 0, as 2 que falham = schema-parity e tv-video (herdadas) — bate; território p1fast-gestao-1105 cobre
+  relogio-gps e esta pasta — bate.
+- Segue do PRÓXIMO PASSO 1: gerenciador fase 3 F3; depois F4 (provas-item-3.sh + revisor).
+- 02:2x gerenciador fase 3 F3 REGISTRADA («item 3 -> F3»).
+- 02:3x F4 — catraca provas-item-3.sh escrita (régua do git diff 16aea9986..REF + package.json + contagem [Fact]/[InlineData];
+  cópia limpa do REF e da BASE; 3 mutações C# + 3 JS; tela da UI compila no Mac por compilar-ui-item3/ (molde guardado aqui,
+  nomes fora do .git/info/exclude); smoke inteiro com herdada = mesmas linhas de falha na BASE).
+  Rodada 1 (02:30, 126 s): 55 ok, 9 falha. TRIAGEM: 9 régua, 0 sistema — (a) 2× contrato escreve `relogio`/`recibo-tv` entre
+  crases, régua só aceitava aspas; (b) 6× dotnet test sem DOTNET_ROLL_FORWARD=Major (Mac só tem .NET 10) → 0 testes
+  rodados e as 3 mutações C# «passaram» por cegueira; (c) 1× compilador em pt-BR («0 Erro(s)»). Conserto (backup
+  provas-item-3.sh.bak-antes-triagem1-0233): export ROLL_FORWARD + DOTNET_CLI_UI_LANGUAGE=en, crase ou aspas, veredito das
+  mutações pelo trx e «0 testes rodados» = FALHA de ambiente (nunca "passou").
+- 02:3x Rodada 2 da catraca EM 2º PLANO (régua consertada) → resultado em
+  /private/tmp/claude-501/-Users-imac-Projetos-P1-Fast/f56ae3dc-9db5-430e-9788-9b90ea323aaf/scratchpad/provas-item-3-r2.txt
+  (última linha rc=N). Se o arquivo não tiver rc=, rodar de novo: bash provas-item-3.sh (≈2–4 min).
+  PRÓXIMO: triar o que reprovar (régua × sistema); verde → revisor independente (Agent general-purpose, só leitura) com o
+  caminho da catraca + PLANO «ITEM 3» + worktree relogio-gps → revisor-item-3-20261106.md; consertar; gerenciador fase 3 F4
+  --catraca provas-item-3.sh --revisor "<veredito>".
+  F5 (levantado): 3 destinos independentes, qualquer ordem — (1) notebook pela página-ponte, branch claude/relogio-gps-20261106
+  (contém o pacote 1a: 0d82a2dd8 é ancestral de 16aea9986; de 0d82a2dd8 a 16aea9986 o notebook só ganha LivePanel/T4000LiveDemo
+  + teste) → este PACOTE substitui a frase do PACOTE-notebook-versao-unica; (2) nuvem: função volta-sozinha com o bundle
+  regerado (o pacote dessa função ≠ ar byte a byte — declarar no ENTRA; conferir a versão no ar antes); (3) TV do box no
+  p1box (tv/: Vista Piloto + cloud-bridge + cerebro-tv-sinal; molde PACOTE-tv-box-ao-vivo.md, montar-p1box-tv.mjs,
+  conferir-p1box-no-ar.mjs) + página da volta/replay onde estiverem servidas (conferir). Ler o ar (só leitura) antes da frase.
+
+## RETOMADA 1106-0234b (06/11 02:36, janela nova após /clear) — passe × fonte
+- Passe: F3 registrada; F4 com catraca escrita, rodada 1 triada (9 régua, 0 sistema), rodada 2 em 2º plano. Conferido agora:
+  worktree relogio-gps HEAD = 286b1ac4e, árvore limpa, sem node_modules — bate; gerenciador «3 | ABERTO · F3» — bate;
+  rodada 2 ainda rodando (processo de 02:34 vivo, 41+ linhas, sem rc= ainda) — bate; território p1fast-gestao-1105 cobre
+  relogio-gps e esta pasta — bate.
+- Segue do PRÓXIMO PASSO 1: ler o resultado da rodada 2.
