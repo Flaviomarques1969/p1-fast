@@ -1161,13 +1161,13 @@ Trava na junção (git archive em scratchpad): 44 ok / 7 fail, saída 1; na linh
   shell bhp2qsnjl, lê log.txt + embedded.mobileprovision).
 
 <!-- PLACAR-GERENCIADOR -->
-Placar gerado por gerenciador.py em 06/11 01:05 (fonte: fila.json).
+Placar gerado por gerenciador.py em 06/11 01:40 (fonte: fila.json).
 | # | item | estado · fase | auditoria (F4) | última prova |
 |---|---|---|---|---|
 | 1a | notebook: volta ideal + gravador numa versão | PRONTO-ESPERANDO-FRASE · F5 | catraca provas-item-1a.sh + revisor: APROVADO COM RESSALVAS (revisor-item-1a-20261105.md) | PRONTO-ESPERANDO-FRASE: Frase entregue: MIGRAR PARA PRODUÇÃO: P1 Fast notebook volta ideal e gravação do vídeo (PACOTE-notebook-versao-unica.md). Nada no ar. |
 | 1b | juntar versão da pista com a do iPhone | CONCLUIDO-SEM-PRODUCAO · F5 | catraca provas-item-1b.sh + revisor: APROVADO COM RESSALVAS (7º revisor, revisor-item-1b-7-20261105.md; revisores 1–5 REPROVADO a catraca e consertados, 6º PARCIAL) | CONCLUIDO-SEM-PRODUCAO: Versão única da pista + iPhone junta na oficial, só local (2cdefb0c6 + c8f80bfaf); catraca 1b 87/0 na composição fcdc9e163 + conserto do canal 22/0 (controle 17 falhas); smoke oficial 93/95 (2 herdadas). Nada no ar: o iPhone instalado já é esta versão (diff ios = 0); notebook sobe com o pacote 1a. |
-| 2 | app do celular sem vencer | ABERTO · F3 | — | F3: F3: reassinar.sh consertado (cópia .bak-antes-perfil-novo-20261106): sem conta = aviso exato; com conta e ≤48 h = perfil que vai vencer sai do cache (guardado) e volta se a compilação falhar; renovação igual = log. --testar 26/26, controle rotina antiga saída 1. Falta prova real com a conta. Nada no ar (versão instalada continua 8e82a251c). |
-| 3 | relógio do GPS em tudo | AGUARDANDO · — | — | — |
+| 2 | app do celular sem vencer | CONCLUIDO-SEM-PRODUCAO · F5 | catraca reassinar.sh + revisor: APROVADO COM RESSALVAS (revisor-item-2-20261106.md, 7 achados; 1,2,3,4,7 consertados e provados por mutação; 5 corrigido; 6 = decisão do Flávio) | CONCLUIDO-SEM-PRODUCAO: App do iPhone do Flávio renovado de verdade (vence 13/11 00:56) e a rotina agora troca o perfil antes de vencer, avisa com som quando não renova ou quando falta a conta Apple, e não roda duas vezes; catraca 45/45 + mutações 11/11. Ressalva: iPhone do Bruno fora do perfil novo e não medido (decisão dele em painel). Nada no ar. |
+| 3 | relógio do GPS em tudo | ABERTO · F2 | — | F2: Plano (decisões técnicas minhas, PLANO.md «RASCUNHO do F2» + ajuste): (a) decodificador lê a hora UTC do quadro (validade&7=7); RelogioGps usa essa hora e aprende a diferença notebook×GPS (maior UTC−chegada nos últimos 10 s); sem UTC = regra do iTOW de hoje + diferença. (b) gravador: ponto do GPS grava a hora do quadro; motor, eventos, início e nome da sessão = notebook + diferença; evento 'relogio' na gravação; canal leva relogio:'gps'. (c) cérebro: hora-do-gps.js (UTC do RawHex; motor/vídeo de gravação antiga pelo desvio da sessão) na página da volta, replay (vídeo junto) e conta da nuvem. (d) TV: atraso absoluto + recibo a cada 10 s (evento 'recibo-tv'); notebook grava Evento('recibo-tv'). Fora: Apple TV (outra janela), recordes; reprocessar voltas de 31/10 na nuvem e iPhone do Bruno = painel da manhã. Branch claude/relogio-gps-20261106 sobre 16aea9986. Nada no ar. |
 | 4 | acelerar × rolar + zerar no box | AGUARDANDO · — | — | — |
 | 5 | painel do Bruno: não fechar; gravação leva o plano | AGUARDANDO · — | — | — |
 | 6 | nuvem segura | AGUARDANDO · — | — | — |
@@ -1207,7 +1207,7 @@ Placar gerado por gerenciador.py em 06/11 01:05 (fonte: fila.json).
   Bruno NÃO medida (o perfil de 29/10 só dele já não está no cache).
 - CRITÉRIO DE ACEITE (rascunho): (1) com a conta no Xcode, a rotina sai com perfil NOVO (vencimento ≠ do anterior, ~7 dias)
   sempre que faltar ≤ 48 h — nunca reaproveita o perfil que vai vencer; (2) sem a conta, o aviso diz exatamente «entre na
-  conta Apple no Xcode» (hoje diz «falha na compilação»); (3) iPhone do Bruno medido e dentro da rotina, ou declarado fora.
+  conta Apple no Xcode» (hoje diz «desbloqueie o iPhone perto do Mac» — frase corrigida 06/11 01h2x pelo achado 5 do revisor; antes estava «falha na compilação»); (3) iPhone do Bruno medido e dentro da rotina, ou declarado fora.
   Prova a fazer: com a conta de volta, tirar o perfil e compilar → vencimento novo (se a Apple devolver o MESMO perfil,
   o desenho muda e vira painel).
 
@@ -1249,3 +1249,122 @@ Placar gerado por gerenciador.py em 06/11 01:05 (fonte: fila.json).
   fdef2b9d em perfis-aposentados; log 00:56:36 «INSTALADO».
 - Segue: consertos dos achados 1, 2, 3, 4, 7 (cópia antes; edição numa cópia e troca atômica, porque o launchd lê o
   arquivo a cada hora); achado 5 = frase do PLANO; achado 6 = painel dele (Bruno).
+
+## ITEM 2 — F4: laudo do revisor e consertos (06/11, gravado às 01h18)
+- Laudo: revisor-item-2-20261106.md — APROVADO COM RESSALVAS, 7 achados. Cópia da rotina antes:
+  reassinar.sh.bak-antes-achados-revisor-20261106 (sha d1abbcc2…). Edição numa cópia (.novo) e troca atômica às 01:15.
+- Achado 1 (borda 48 h): decidir passou a receber SEGUNDOS contra FOLGA_H*3600, a mesma régua do perfis_a_vencer.
+- Achado 2: «NÃO renovou» agora avisa com som (a cada 6 h; 3 h com <12 h); fora da janela de 48 h (só no --agora) vira
+  log informativo, sem alarme falso.
+- Achado 3: falha de compilação classificada (aviso_da_falha): «No Accounts» = conta; iPhone longe = aviso do iPhone
+  (texto medido 06/11 01:09: compilação contra o iPhone desligado do Bruno → «xcodebuild: error: Unable to find a
+  destination…», saída 70); erro de perfil/conta OU qualquer falha depois de tirar o perfil = aviso de conta. Somado: o
+  log guardava a 1ª linha com «error», que era sempre «Writing error result bundle» (04–05/11, ~35 falhas sem motivo
+  legível) — agora guarda o erro real.
+- Achado 4: a catraca ganhou SIMULAÇÃO de ponta a ponta — a própria rotina roda numa pasta temporária com relógio fixo,
+  os 2 perfis reais guardados (fdef2b9d e 6f97e0d9, este copiado do cache às 01:1x) e xcodebuild/xcrun/avisar.sh de
+  mentira; confere o TEXTO de cada aviso. A frase de 00:57 «critério 2 provado na catraca» era exagerada (provada a
+  detecção da conta, não o aviso): agora o aviso está provado na simulação.
+- Achado 7: trava de uma rodada por vez (estado/trava-rodada com o pid; dona morta ou trava >2 h = tomada) + saída que
+  devolve o perfil tirado se a compilação não concluiu (também em TERM/INT/HUP). kill -9 no meio continua deixando o
+  perfil em perfis-aposentados — com a conta o Xcode emite outro na rodada seguinte (declarado, não consertado).
+- Achado 5: frase do F1 corrigida acima. Achado 6 (iPhone do Bruno fora do perfil novo) = decisão dele → painel.
+- PROVA: reassinar.sh --testar = 45/45 (bash 3.2, PATH do launchd, 9 s; era 26). provas-reassinar-mutacoes.sh
+  (PECA-DE-PROVA nova) = 11/11: controle passa e as 10 mutações dos achados 1, 2, 3, 4a–4d, 7a, 7b e borda REPROVAM.
+  Controle da régua: a mesma prova na rotina anterior = 1/11 (4a, 4c, 4d passavam; 7 mutações nem existem nela).
+  Rodada real 01:15 com o arquivo novo = NADA, saída 0 (vence 13/11 00:56). launchd: 64 execuções, última saída 0
+  (a de ~01:12 rodou ainda com o arquivo antigo e não logou = NADA, como previsto no passe).
+
+## RETOMADA 1106-0119 (06/11 01:2x, janela nova após /clear) — passe × fonte
+- Passe: item 2 FECHADO CONCLUIDO-SEM-PRODUCAO; nada no meio; item 3 não aberto. Conferido agora: gerenciador status =
+  2 CONCLUIDO-SEM-PRODUCAO, «ABERTO agora: nenhum · próximo a fechar: 3» — bate. reassinar.sh 01:15 (32.051 bytes) +
+  cópia .bak-antes-achados-revisor-20261106; log.txt última linha «INSTALADO no iPhone; vale até 13/11 00:56» — bate.
+- Território: nenhuma reserva em «P1 Fast» (só CDAI: cdai-fila-tarefas, imuno-acrescentar-1105, imuno-certificado-1106).
+- Oficial claude/fase2-ia-temperatura = 16aea9986 (auto-save 01:14 sobre c8f80bfaf). Arquivos de OUTRA janela (FT470):
+  .claude-exec/auditoria-ft470-20261106/ e .claude-perguntas/pendentes/p1fast-ft470-ideias-0106.html — não tocar.
+- Segue do PRÓXIMO PASSO 1: abrir item 3.
+
+## ITEM 3 — F1: reconferência na fonte (06/11 01:2x–01:4x, hora do date) — «relógio do GPS em tudo»
+Oficial claude/fase2-ia-temperatura = 16aea9986. Medição: item3-medir-hora-gps.py → item3-medicao-hora-gps-3110.json
+(nesta pasta; fonte = .claude-exec/voltas-bubi-20261031/fonte, cópia das 3 saídas de 31/10 da nuvem).
+O QUE JÁ EXISTE (git):
+- Ao vivo: desde 27/10 (090ac2586, no notebook f73e1d3bc) cada fix vai ao canal com tWall pelo RelogioGps
+  (Domain/RelogioGps.cs): âncora na CHEGADA ao notebook + avanço pelo iTOW. A TV já não compara relógios:
+  cerebro-tv-sinal.js mede atraso RELATIVO (chegada − tWall − menor da janela de 10 min).
+- Arquivo: o gravador NÃO usa essa hora — SessionRecorder.cs:247 `TWall = _wall()` (UtcNow do notebook na escrita);
+  OnLiveGps (MainWindow.Live.cs:578) não passa f.TWallMs ao Gps(). Motor (:540) e nome da sessão (:167) = UtcNow.
+- Quem lê o TWall do arquivo: cerebro-pagina-volta.js:54 (página da volta, replay) e volta-sozinha.js:174 (conta
+  da NUVEM). Logo: página da volta, replay e voltas da nuvem contam pela hora do notebook.
+- O quadro do RaceBox (payload 0xFF01) traz data/hora UTC própria: ano@4 mês@6 dia@7 h@8 min@9 s@10 validade@11
+  nano@16 — o decodificador (RaceBoxUbxParser.Decode) só lê o iTOW@0.
+MEDIDO em 31/10 (38.318 pontos com RawHex, 3 saídas):
+- validade 0x37 (data+hora válidas+resolvidas) em 38.318/38.318; iTOW − UTC = 18 s (segundos de salto) em todos.
+- passo da hora UTC do GPS = 40 ms em 38.303 de 38.315 pares (máx 81 ms = quadro perdido); TWall: 0 a 1.496 ms,
+  2.388 pares ≤5 ms.
+- TWall − UTC do GPS: mediana −454,6 / −473,4 / −737,5 ms (notebook atrás do GPS; bate com a FICHA de 31/10).
+- velocidade ponto a ponto (dist/dt, >30 km/h) erra >20 km/h: pela UTC do GPS 0+0+5 = 5 de 36.650; pelo TWall
+  2.996+14.124+6.718 = 23.838 (a FICHA de 31/10 dizia 23.842 por outro script — vale este).
+RELÓGIO DO NOTEBOOK (recado FT450 reconferido): acessos.log da ponte = notebook (192.168.31.225) baixou
+delta-continuo.cmd às 05/11 17:46:08 (hora do Mac) e o script carimbou «31/10/2026 13:46:51» (%DATE% %TIME%) →
+o relógio estava MESMO 5 d 4 h atrás. Às 19:43 (ligado há 0 min) já marcava 05/11 19:43:23 = certo de novo.
+Consequência hoje: gravação feita com o relógio errado sai com data errada e a nuvem não casa com a sessão do app
+(escolherSessaoDoApp usa inicioMs) → «sem-sessao».
+CRITÉRIO DE ACEITE (o que ele/o box vê):
+1. Toda gravação nova e todo ponto ao vivo levam a hora do PRÓPRIO GPS (data/hora UTC do quadro); motor, eventos e
+   nome da sessão no mesmo relógio corrigido — com o relógio do notebook 5 dias errado, a gravação sai com a data certa.
+2. Página da volta, replay e conta da nuvem leem essa hora (nas gravações antigas, a do quadro bruto): 31/10 cai de
+   23.838 para ≤ 5 pares com pico de velocidade.
+3. A TV mede o atraso carro→TV em segundos (chegada − hora do GPS) e devolve um recibo periódico que a gravação do
+   notebook guarda → o atraso de cada saída vira número na gravação que sobe para a nuvem.
+Nada no ar mexido (só leitura de arquivos locais e do log da ponte).
+- RASCUNHO do F2 (decisões técnicas minhas, F2 ainda NÃO registrado no gerenciador):
+  (a) RaceBoxUbxParser.Decode lê UtcMs (null se validade&7 ≠ 7); RelogioGps: quadro com UTC válida → t = UtcMs e
+      aprende a diferença notebook×GPS; sem UTC → regra de hoje (iTOW) + diferença aprendida. Testes atuais seguem.
+  (b) SessionRecorder: Gps(..., tWall: f.TWallMs) grava o carimbo do quadro; _wall = UtcNow + diferença (motor, eventos,
+      nome da sessão); meta ganha relogio:'gps' + diferença em ms (chaves aditivas). Canal: chave aditiva relogio:'gps'.
+  (c) cérebro: módulo novo web/command-box/cerebro/hora-do-gps.js (UTC do RawHex) preferido em cerebro-pagina-volta.js:54
+      e volta-sozinha.js:174 → gravações antigas também; bundle da nuvem regerado só no PACOTE; reprocessar as voltas
+      já guardadas de 31/10 = DECISÃO DELE (números de volta mudam) → painel da manhã, junto com o iPhone do Bruno.
+  (d) TV: cerebro-tv-sinal.js soma atraso ABSOLUTO (só ponto com relogio:'gps'; selo continua pelo relativo) + recibo();
+      cloud-bridge.js publishReciboTv (evento 'recibo-tv'); Vista Piloto manda a cada 10 s; notebook escuta 'recibo-tv'
+      no ReceiveLoop (SupabaseRealtimeChannel.cs:271) e grava Evento("recibo-tv"). Vídeo (gravador-video.js) fica na
+      hora do notebook — declarar. Apple TV (outra janela) fora.
+  Branch nova a partir da oficial: claude/relogio-gps-20261106 (worktree ~/Projetos/p1fast-worktrees/relogio-gps).
+
+## RETOMADA 1106-0129 (06/11, janela nova após /clear) — passe × fonte
+- Passe: item 3 ABERTO · F1 feita; rascunho do F2 escrito, não registrado; nenhum código mexido. Conferido agora:
+  gerenciador status = «3 | ABERTO · F1», «ABERTO agora: 3» — bate. Oficial claude/fase2-ia-temperatura = 16aea9986 — bate.
+- Fonte do rascunho reconferida: SessionRecorder.cs:247 `TWall = _wall()` e :166 `_wall = UtcNow` — bate; Gps(...) não
+  recebe tWall (MainWindow.Live.cs:578) — bate; RaceBoxUbxParser.Decode só lê iTOW@0 — bate; RelogioGps ancora na
+  chegada — bate; cerebro-pagina-volta.js:54 e volta-sozinha.js:174 leem TWall — bate.
+- Território: nenhuma reserva em «P1 Fast» (só CDAI: recepcao-auditoria-1106, video-imuno-1105).
+- Segue do PRÓXIMO PASSO 1: registrar F2 e abrir F3 no worktree relogio-gps.
+
+## ITEM 3 — F3 EM CURSO (06/11 01:3x–01:4x, hora do date) — worktree relogio-gps, branch claude/relogio-gps-20261106
+- Linha de base: dotnet test Domain na 16aea9986 = 720/720 (01:35, DOTNET_ROLL_FORWARD=Major).
+- ESCRITO e commitado na branch (WIP, ainda SEM compilar nem testar):
+  RaceBoxUbxParser.cs: RaceBoxDecoded.UtcMs + UtcDoQuadro(b,o) (validade&7=7, ano 2020..2100, nano ±1e9).
+  RelogioGps.cs: CarimbarRajada(itows, utcs, chegada) — fix com UTC sai na UTC; aprende DiferencaMs = maior
+    (UTC − chegada) em 10 s (janela zera se cair > 2 s = relógio do notebook pulou); sem UTC = iTOW + diferença;
+    Corrigir(notebookMs), AgoraMs(), TemDiferenca, FixesPelaUtc. Sobrecarga antiga (sem utcs) = comportamento de antes.
+  RaceBoxBleReader.cs (UI): RaceBoxFix.HoraGps; ctor recebe RelogioGps (exposto em .Relogio); passa utcs.
+  SessionRecorder.cs: ctor `relogio:` → _wall = relogio.Corrigir(base); id da sessão pelo _wall; Gps(..., tWall:)
+    grava a hora do fix; evento 'relogio' {fonte, diferencaMs, fixesPelaUtc} como 1º registro e a cada mudança > 500 ms.
+  Fixture: Domain.Tests/QuadrosReais3110.cs (gerada por item3-escolher-janela.py nesta pasta): 250 quadros seguidos
+    de sessao-2026-10-31T14-19-34-408 (Seq 8722..8971), 222 picos pelo TWall × 0 pela UTC; 237 notifies (máx 4 quadros).
+    UTC esperada (python independente): 1º quadro 1793456723720 (TWall gravado 1793456723248); último 1793456733680.
+- FALTA na F3: (1) testes Domain (parser com quadro real + validade 0 = null; relógio: UTC exata, diferença ≈ +5 d com
+  o notebook 5 d atrás, fix sem UTC = iTOW + diferença, pulo zera a janela, controle sem utcs = antigo; gravador: id/
+  InicioWall/motor na data certa com notebook 5 d atrás, gps TWall = do fix, evento relogio 1º + mudança) e rodar 720+;
+  (2) MainWindow.Live.cs: _relogioGps único → new RaceBoxBleReader(..., _relogioGps), new SessionRecorder(..., relogio:),
+  Gps(..., tWall: tWall), motor fallback _relogioGps.Corrigir(UtcNow), canal ["relogio"] = f.HoraGps ? "gps" : "notebook";
+  compilar UI pelo molde reference_p1fast_compilar_ui_winui_no_mac; (3) cérebro hora-do-gps.js (utc do RawHex + desvio da
+  sessão) em pontosDaGravacao, volta-sozinha.js:174 e vídeo do replay-tv.js; (4) TV recibo (cerebro-tv-sinal.js recibo(),
+  cloud-bridge publishReciboTv, Vista Piloto 10 s, SupabaseRealtimeChannel case "broadcast" → evento ReciboTv → gravador
+  Evento("recibo-tv")); CONTRATO_DADOS.md registra 'recibo-tv' e 'relogio'; smoke.
+
+## RETOMADA 1106-0139 (06/11, janela nova após /clear) — passe × fonte
+- Passe: F1+F2 registradas, F3 em curso no worktree relogio-gps (WIP 7ea88f67f), não compilado. Conferido agora:
+  gerenciador = «3 | ABERTO · F2» — bate; worktree HEAD = 7ea88f67f, árvore limpa — bate; território p1fast-gestao-1105
+  (ttys013 = esta janela) cobre relogio-gps e esta pasta — bate.
+- Segue do PRÓXIMO PASSO 1: compilar e rodar Domain.Tests.

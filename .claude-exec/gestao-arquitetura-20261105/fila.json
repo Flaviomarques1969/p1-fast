@@ -84,8 +84,8 @@
   {
    "id": "2",
    "titulo": "app do celular sem vencer",
-   "estado": "ABERTO",
-   "fase": "F3",
+   "estado": "CONCLUIDO-SEM-PRODUCAO",
+   "fase": "F5",
    "historico": [
     {
      "quando": "06/11 00:39",
@@ -102,15 +102,44 @@
     {
      "quando": "06/11 00:46",
      "texto": "F3: F3: reassinar.sh consertado (cópia .bak-antes-perfil-novo-20261106): sem conta = aviso exato; com conta e ≤48 h = perfil que vai vencer sai do cache (guardado) e volta se a compilação falhar; renovação igual = log. --testar 26/26, controle rotina antiga saída 1. Falta prova real com a conta. Nada no ar (versão instalada continua 8e82a251c)."
+    },
+    {
+     "quando": "06/11 01:18",
+     "texto": "F4: reassinar.sh --testar 45/45 (simulação de ponta a ponta) + provas-reassinar-mutacoes.sh 11/11 (10 defeitos do revisor reprovados); controle: rotina anterior 1/11; achados 1,2,3,4,7 consertados, 5 corrigido no PLANO, 6 = decisão dele (painel)"
+    },
+    {
+     "quando": "06/11 01:18",
+     "texto": "F5: Entrega local: rotina do Mac com o arquivo novo desde 01:15 (launchd lê a cada hora; rodada real 01:15 = NADA, saída 0); app no iPhone dele vale até 13/11 00:56 (perfil 6f97e0d9). Nada no ar: rotina local, versão instalada continua 8e82a251c."
+    },
+    {
+     "quando": "06/11 01:18",
+     "texto": "CONCLUIDO-SEM-PRODUCAO: App do iPhone do Flávio renovado de verdade (vence 13/11 00:56) e a rotina agora troca o perfil antes de vencer, avisa com som quando não renova ou quando falta a conta Apple, e não roda duas vezes; catraca 45/45 + mutações 11/11. Ressalva: iPhone do Bruno fora do perfil novo e não medido (decisão dele em painel). Nada no ar."
     }
-   ]
+   ],
+   "auditoria": {
+    "catraca": "/Users/imac/Projetos/p1fast-reassinar-celular/reassinar.sh",
+    "revisor": "APROVADO COM RESSALVAS (revisor-item-2-20261106.md, 7 achados; 1,2,3,4,7 consertados e provados por mutação; 5 corrigido; 6 = decisão do Flávio)"
+   }
   },
   {
    "id": "3",
    "titulo": "relógio do GPS em tudo",
-   "estado": "AGUARDANDO",
-   "fase": null,
-   "historico": []
+   "estado": "ABERTO",
+   "fase": "F2",
+   "historico": [
+    {
+     "quando": "06/11 01:20",
+     "texto": "aberto"
+    },
+    {
+     "quando": "06/11 01:28",
+     "texto": "F1: Reconferido: ao vivo já pela hora do GPS desde 27/10; arquivo/página/nuvem pela hora do notebook (SessionRecorder.cs:247); quadro traz UTC válida em 38.318/38.318 (31/10); picos 23.838 pelo TWall × 5 pela UTC (item3-medicao-hora-gps-3110.json); relógio do notebook 5 d atrás em 05/11 17:46 provado no acessos.log. Critério de aceite 1-3 no PLANO."
+    },
+    {
+     "quando": "06/11 01:35",
+     "texto": "F2: Plano (decisões técnicas minhas, PLANO.md «RASCUNHO do F2» + ajuste): (a) decodificador lê a hora UTC do quadro (validade&7=7); RelogioGps usa essa hora e aprende a diferença notebook×GPS (maior UTC−chegada nos últimos 10 s); sem UTC = regra do iTOW de hoje + diferença. (b) gravador: ponto do GPS grava a hora do quadro; motor, eventos, início e nome da sessão = notebook + diferença; evento 'relogio' na gravação; canal leva relogio:'gps'. (c) cérebro: hora-do-gps.js (UTC do RawHex; motor/vídeo de gravação antiga pelo desvio da sessão) na página da volta, replay (vídeo junto) e conta da nuvem. (d) TV: atraso absoluto + recibo a cada 10 s (evento 'recibo-tv'); notebook grava Evento('recibo-tv'). Fora: Apple TV (outra janela), recordes; reprocessar voltas de 31/10 na nuvem e iPhone do Bruno = painel da manhã. Branch claude/relogio-gps-20261106 sobre 16aea9986. Nada no ar."
+    }
+   ]
   },
   {
    "id": "4",

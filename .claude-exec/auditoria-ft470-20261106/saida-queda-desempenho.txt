@@ -1,0 +1,18 @@
+VELOCIDADE MÁXIMA POR RETA (km/h)
+  Reta → CURVA 01              manha-1:154 manha-2:159 manha-3:159 tarde-1:158 tarde-2:148
+  Reta → CURVA 2               manha-1:147 manha-2:164 manha-3:164 tarde-1:158 tarde-2:134
+  Reta → CURVA DA JUNÇÃO       manha-1:141 manha-2:142 manha-3:144 tarde-1:139 tarde-2:125
+  Reta → CURVA DA BRUXA        manha-1:151 manha-2:154 manha-3:153 tarde-1:146 tarde-2:82
+ÍNDICE DE ACELERAÇÃO × MANHÃ (1,00 = igual)
+  Reta → CURVA 01              140-160 km/h tarde-1:1.01(n34) tarde-2:0.67(n23)
+  Reta → CURVA 2               120-140 km/h tarde-1:1.11(n38) tarde-2:0.78(n37)
+  Reta → CURVA 2               140-160 km/h tarde-1:0.85(n62)
+  Reta → CURVA DA JUNÇÃO       100-120 km/h tarde-1:0.89(n16) tarde-2:0.44(n58)
+  Reta → CURVA DA JUNÇÃO       120-140 km/h tarde-1:0.86(n54) tarde-2:0.69(n20)
+  Reta → CURVA DA JUNÇÃO       140-160 km/h 
+  volta da quebra: metro 215 aos 5.4 s
+  volta da quebra: metro 1145 aos 35.3 s
+  volta da quebra: metro 1850 aos 59.3 s
+  parada: 125.767 s após a linha, metro 2860, 13:42:28
+CONTROLE manhã contra manhã (régua tem de dar ~1,00):
+  15 comparações: menor 0.73, maior 1.35
