@@ -981,7 +981,7 @@ try:
                       ('aviso repetido com nome declarado', tj_, '\n'.join(L[:i_av + 1] + [L[i_av]] + L[i_av + 1:]) + '\n', True)]
     erradas = [n for n, a, b, passa in CTL_L if (not regra_laudo('controle.js', a, b)[0]) != passa]
     ok(f'CONTROLE laudo: {len([c for c in CTL_L if not c[3]])} estragos reprovam ({", ".join(c[0] for c in CTL_L if not c[3])}); passam: {", ".join(c[0] for c in CTL_L if c[3])}') \
-        if not erradas and len(CTL_L) == 7 else falha(f'CONTROLE laudo: régua errada em {erradas} ({len(CTL_L)} casos)')
+        if not erradas and len(CTL_L) == CTL_ESPERA else falha(f'CONTROLE laudo: régua errada em {erradas} ({len(CTL_L)} casos)')
     # 5e) UNIÃO também na REF (o conserto depois da junção não pode desfazer a união); dispensa = a linha da tela que a
     #     trava aceitou tirar (arquivo ausente na ref)
     RREF_ = arvore(REF); un_ref = []

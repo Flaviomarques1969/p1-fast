@@ -55,7 +55,8 @@ ok    CONTROLE "ainda lá" (regra da trava): `v * 3.6` e `111320` deixados acusa
 FALHA comentário que não é comentário: ['mockup-command-box-vista-piloto.html: <script> nº 3 mudou o código']
 ok    CONTROLE comentário: 8 estragos (createClient a mais; </script> no comentário; <!--<script> no fim do //; <!-- --> entre scripts) reprovam
 FALHA conserto pedido por laudo além de comentário/aviso: ['cloud-bridge.js: saiu "_channel.on(\'broadcast\', { event: \'painel\'  }"', 'cloud-bridge.js: entrou código além de comentário/aviso no console']
-FALHA CONTROLE laudo: régua errada em ['aviso repetido com nome declarado'] (7 casos)
+      CONTROLE laudo sobre a ref: não se aplica — a ref já reprova na regra do laudo (2 problema(s) acima)
+ok    CONTROLE laudo: 1 estragos reprovam (if pendurado); passam: else if de aviso + comentário
 FALHA união na ref: ['cloud-bridge.js: ofi: "    _channel.on(\'broadcast\', { event: \'painel\'  }, (msg) => "']
 ok    CONTROLE união na ref: em 8 arquivo(s), tirar da ref uma linha que um lado acrescentou reprova
       pelo critério (iPhone = oficial 72218c08c), a linha não leva 22 arquivo(s) de ios/ que a pista mudou (17 commit(s) da pista em ios/ desde a base) — ex.: cloud-bridge.js, gps-fonte-unica.js, arquivo-sessoes.js, gps-fonte-unica.js
@@ -89,5 +90,5 @@ ok    CONTROLE .cs: painel demo em F0 derruba o teste do notebook (1 falha em ['
 ok    toda prova (.mjs/.cs) mudada depois da junção tem controle que reprova (4 com controle)
 ok    CONTROLE "prova sem controle": sem o controle de node-smoke-arquitetura-dado.mjs, a regra acusa
 ok    cópias temporárias removidas do git (sem mexer nas de outras sessões)
-69 ok, 5 falha
+70 ok, 4 falha
 saida=1

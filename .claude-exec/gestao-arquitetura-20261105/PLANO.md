@@ -767,7 +767,26 @@ Trava na junção (git archive em scratchpad): 44 ok / 7 fail, saída 1; na linh
   comentário 8 estragos reprovam; laudo 5 estragos reprovam (nome inexistente incluso), aviso repetido declarado passa;
   anulada por árvore +4 e `(m || [''])[0]` não; direção da conta trocada reprova.
 - B4 anotado na fila (fila.json, item 6, campo notas; cópia antes fila.json.bak-antes-b4-1105).
-- EM CURSO: casos 1–5 em série (scratchpad casos-1b-4.txt).
+- Casos 1–5 em série (20:02:51–20:23:01; scratchpad casos-1b-4.txt): 26 ok, 0 falha, saida=0; os 5 reprovam pelo motivo
+  esperado (caso1 65/9, caso2 69/5, ataqueA 69/5, caso4 65/9, caso5 70/4); 2 scripts com o mesmo sha1 antes e depois.
+- TRIAGEM das falhas de carona (régua × sistema), comparadas com a rodada anterior dos casos 1–3: novas e CERTAS = A1 «na ref:
+  resto» (index-t3000.html; gps-fonte-unica.js) e A5 trava forçada [existsSync→true]; cascatas já conhecidas (Skip → CONTROLE
+  .cs cego; trava reprovada → união na ref sem dispensa da tela). RÉGUA = T1: «CONTROLE laudo: régua errada em aviso
+  repetido» no ataqueA e caso4 — os controles «deve passar» nascem do arquivo DA REF e herdam o ataque. Sem buraco (só em
+  caso já reprovado), mas mensagem engana. CONSERTO T1 (cópia antes: provas-item-1b.sh.bak-antes-t1-1105, sha1 ef326dcd):
+  ref já reprovada na regra do laudo → controles sobre a ref «não se aplicam» (linha informativa), os 2 independentes seguem
+  obrigatórios (CTL_ESPERA 2; senão 7). Catraca sha1 7f50551f, 1253 linhas, py_compile + bash -n ok.
+- Rodada 10 na linha (20:24:32–20:29:43; scratchpad catraca-1b-10.txt): 74 ok, 0 falha, saida=0; CONTROLE laudo com os 7 casos
+  (5 estragos reprovam; else-if e aviso repetido passam). Casos (casos-1b-5.txt) desde 20:29:43, em série; caso1 levou 12 min
+  (teste do notebook na fila pesada).
+- EM CURSO (pedido do Flávio «audite», ~20h47): 5º revisor (Agent general-purpose, só leitura; pedido no scratchpad desta
+  sessão pedido-revisor5.md; ataques em /private/tmp/claude-501/rev5-*; 1ª rodada dele só depois de hora-10.txt com 3 linhas).
+  PRÓXIMO: laudo em revisor-item-1b-5-20261105.md → triar → gerenciador.py fase 1b F4 → F5.
+- Casos com a catraca 7f50551f (20:29:43–20:57:18; casos-revisor4/casos-1b-5.txt): 26 ok, 0 falha, saida=0; os 5 reprovam
+  pelo motivo esperado (caso1 65/9, caso2 69/5, ataqueA 70/4, caso4 66/8, caso5 70/4). «régua errada» sumiu das 5 saídas;
+  ataqueA e caso4 mostram «CONTROLE laudo sobre a ref: não se aplica». Os 2 scripts com o mesmo sha1 antes e depois.
+- Linguagem (cobrança do Flávio ~20h50: «linguagem estranha… seja simples e direto»): relato a ele sem nome de régua, código
+  de achado, sha ou arquivo — memória feedback_evitar_jargao_plano_interno.md reforçada.
 
 <!-- PLACAR-GERENCIADOR -->
 Placar gerado por gerenciador.py em 05/11 19:59 (fonte: fila.json).
