@@ -1,6 +1,6 @@
 # MIGRAR PARA PRODUÇÃO: P1 Fast zero do box e relógio do GPS no notebook e na nuvem
 
-> Status: PRONTO EM DESENVOLVIMENTO 06/11/2026 — catraca rodada 3 = {{RODADA3}}; nada no ar; frase entregue no fecho da janela
+> Status: PRONTO EM DESENVOLVIMENTO 06/11/2026 — catraca rodada 3 = 81 ok, 0 falha, rc 0; nada no ar; frase entregue no fecho da janela
 > «P1FAST - fila da arquitetura (item 4 acelerar×rolar)» (vale só com ELE escrevendo, no dia). Item 4 da fila da arquitetura
 > (`.claude-exec/gestao-arquitetura-20261105/`, gerenciador: F1–F4 feitas; revisor APROVADO COM RESSALVAS, nenhum achado alto;
 > achados 1, 2, 3, 4, 5 e 7 consertados e provados por mutação; 6 e o resto do 7 declarados abaixo).
@@ -94,7 +94,7 @@
   (`ft450*.html/.cmd/.ps1`, rota `POST /arquivo` do `servidor.py`). Este manifesto e os papéis de `.claude-exec/`.
 
 ## Provas em desenvolvimento (iMac, 06/11/2026)
-- **Catraca do item: `provas-item-4.sh`** → **rodada 3: {{RODADA3}}** (REF `0a654d6ec`) ·
+- **Catraca do item: `provas-item-4.sh`** → **rodada 3: 81 ok, 0 falha, rc 0** (REF `0a654d6ec`) ·
   `.claude-exec/gestao-arquitetura-20261105/provas-item-4-rodada3-20261106.txt`. Rodada 1 = 61/0 (verde triado: 2 pontos da
   régua consertados — prova A contava gravação sem dado; placar do M-PACOTE). Rodada 2 = 77 ok, 2 falha: triagem 2/2 RÉGUA
   (o nome do evento `ZeroParaGuardar` era lido «long» porque o tipo `Action<ZeroDoBox, long>` tem espaço); régua consertada

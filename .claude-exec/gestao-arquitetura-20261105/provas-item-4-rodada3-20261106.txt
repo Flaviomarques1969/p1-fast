@@ -116,3 +116,18 @@ ok    prova real C (zero guardado com a hora do GPS, tarde de 31/10): 25 ok, 0 f
 ok    MUTAÇÃO M6 Herdar nunca herda reprova a prova real C (21 ok, 4 falha)
 ok    MUTAÇÃO M7 parada de 1 s não solta o herdado reprova a prova real C (24 ok, 1 falha)
 ok    MUTAÇÃO M11 guarda zero fechado fora do autódromo reprova a prova real C (23 ok, 2 falha)
+ok    MUTAÇÃO M12 guarda zero fechado sem hora do GPS reprova a prova real C (24 ok, 1 falha)
+ok    MUTAÇÃO M13 herda no fix sem hora do GPS reprova a prova real C (24 ok, 1 falha)
+ok    cópia limpa depois das provas reais
+ok    smoke inteiro no REF: 94/96 verdes em 34s (lista lida do package.json)
+      (herdada) tests/node-smoke-schema-parity.mjs (4 linha(s) iguais na BASE)
+      (herdada) tests/node-smoke-tv-video.mjs (1 linha(s) iguais na BASE)
+ok    nenhuma regressão: 2 reprova(m) igual na BASE (herdadas)
+ok    smoke não sujou a cópia
+ok    docker enxerga a função da cópia (index.ts visível dentro do container)
+ok    prova local da nuvem no REF: RESULTADO: 28/28 — APROVADO (piso 28 = a do item 3)
+ok    prova local cobriu: orquestra contra a API local (tests/e2e-local-volta-sozinha.mjs)
+ok    prova local cobriu: notebook 5 d 4 h atrás: pronta na sessão do app de 31/10
+ok    prova local cobriu: roda de novo sem erro (idempotente), depois da 0055 e da 0056
+ok    prova local removeu os containers
+81 ok, 0 falha

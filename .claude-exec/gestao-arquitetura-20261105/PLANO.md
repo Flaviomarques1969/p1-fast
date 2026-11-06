@@ -1161,15 +1161,15 @@ Trava na junção (git archive em scratchpad): 44 ok / 7 fail, saída 1; na linh
   shell bhp2qsnjl, lê log.txt + embedded.mobileprovision).
 
 <!-- PLACAR-GERENCIADOR -->
-Placar gerado por gerenciador.py em 06/11 05:27 (fonte: fila.json).
+Placar gerado por gerenciador.py em 06/11 05:46 (fonte: fila.json).
 | # | item | estado · fase | auditoria (F4) | última prova |
 |---|---|---|---|---|
 | 1a | notebook: volta ideal + gravador numa versão | PRONTO-ESPERANDO-FRASE · F5 | catraca provas-item-1a.sh + revisor: APROVADO COM RESSALVAS (revisor-item-1a-20261105.md) | PRONTO-ESPERANDO-FRASE: Frase entregue: MIGRAR PARA PRODUÇÃO: P1 Fast notebook volta ideal e gravação do vídeo (PACOTE-notebook-versao-unica.md). Nada no ar. |
 | 1b | juntar versão da pista com a do iPhone | CONCLUIDO-SEM-PRODUCAO · F5 | catraca provas-item-1b.sh + revisor: APROVADO COM RESSALVAS (7º revisor, revisor-item-1b-7-20261105.md; revisores 1–5 REPROVADO a catraca e consertados, 6º PARCIAL) | CONCLUIDO-SEM-PRODUCAO: Versão única da pista + iPhone junta na oficial, só local (2cdefb0c6 + c8f80bfaf); catraca 1b 87/0 na composição fcdc9e163 + conserto do canal 22/0 (controle 17 falhas); smoke oficial 93/95 (2 herdadas). Nada no ar: o iPhone instalado já é esta versão (diff ios = 0); notebook sobe com o pacote 1a. |
 | 2 | app do celular sem vencer | CONCLUIDO-SEM-PRODUCAO · F5 | catraca reassinar.sh + revisor: APROVADO COM RESSALVAS (revisor-item-2-20261106.md, 7 achados; 1,2,3,4,7 consertados e provados por mutação; 5 corrigido; 6 = decisão do Flávio) | CONCLUIDO-SEM-PRODUCAO: App do iPhone do Flávio renovado de verdade (vence 13/11 00:56) e a rotina agora troca o perfil antes de vencer, avisa com som quando não renova ou quando falta a conta Apple, e não roda duas vezes; catraca 45/45 + mutações 11/11. Ressalva: iPhone do Bruno fora do perfil novo e não medido (decisão dele em painel). Nada no ar. |
 | 3 | relógio do GPS em tudo | PRONTO-ESPERANDO-FRASE · F5 | catraca provas-item-3.sh + revisor: APROVADO COM RESSALVAS (revisor-item-3-20261106.md; achados 1,2,3,4,6,7 consertados e provados por mutação; 5,8,9 declarados) | PRONTO-ESPERANDO-FRASE: Frase entregue: MIGRAR PARA PRODUÇÃO: P1 Fast relógio do GPS no notebook e na nuvem (PACOTE-relogio-gps.md; substitui a frase do 1a). Catraca 88/0, prova local da nuvem 28/28, revisor APROVADO COM RESSALVAS. Nada no ar. Fora do pacote, decisão dele no painel p1fast-item3-decisoes-0353: reprocessar 31/10, recibo da TV, iPhone do Bruno. |
-| 4 | acelerar × rolar + zerar no box | ABERTO · F3 | — | F3: Código na branch claude/acelerar-rolar-20261106 (worktree ~/Projetos/p1fast-worktrees/acelerar-rolar), HEAD 0a654d6ec sobre 8346198e4: A cor do rastro pela velocidade do GPS centrada (3bc429cea, 2952dd246; bundle da nuvem regerado), B zero do box guardado/herdado pela hora do GPS só no autódromo (532ce220a, c6a7872f2, 9968ab0a1), CONTRATO 019706113, régua da tela 0a654d6ec. Domain 803/803 (9968ab0a1), tela compila no Mac 0/0, prova real C 25/0, prova real A APROVADO (régua centrada). |
-| 5 | painel do Bruno: não fechar; gravação leva o plano | AGUARDANDO · — | — | — |
+| 4 | acelerar × rolar + zerar no box | PRONTO-ESPERANDO-FRASE · F5 | catraca provas-item-4.sh + revisor: APROVADO COM RESSALVAS (revisor-item-4-20261106.md; achados 1,2,3,4,5,7 consertados e provados por mutação; 6 e resto do 7 declarados no PACOTE) | PRONTO-ESPERANDO-FRASE: Frase entregue: MIGRAR PARA PRODUÇÃO: P1 Fast zero do box e relógio do GPS no notebook e na nuvem (PACOTE-acelerar-rolar.md; substitui a frase do item 3). Catraca 81/0, prova local da nuvem 28/28, revisor APROVADO COM RESSALVAS. Nada no ar. |
+| 5 | painel do Bruno: não fechar; gravação leva o plano | ABERTO · F2 | — | F2: F2 feita: plano A–D no PLANO.md (ITEM 5 — F2), sem painel |
 | 6 | nuvem segura | AGUARDANDO · — | — | — |
 | 7 | celular: peças/manutenção/freios descem | AGUARDANDO · — | — | — |
 | 8 | TV do box: acompanhar Apple TV | AGUARDANDO · — | — | — |
@@ -2018,3 +2018,100 @@ CATRACA (F4) a escrever: (1) 11h19: ≥ 90% dos «embalo com velocidade subindo�
   por declaração nova e nenhum nome-palavra-reservada. Detalhe da M3 em heredoc (sem \"). Cartão da ponte: «1ª parada no box» →
   «cada parada dentro do autódromo (GPS com hora)» (cópia cartao-index.html.bak-20261106-0530; é o que ZeroDoBoxAoVivo faz).
   RODADA 3 lançada em 2º plano → provas-item-4-rodada3-20261106.txt.
+- 05h3x F5 em curso: PACOTE-acelerar-rolar.md ESCRITO (placar da rodada 3 a preencher; substitui a frase do item 3). Fatos conferidos
+  agora: git ls-remote = main 28388f235 + delta-continuo f73e1d3bc, nenhuma branch dos itens 1a/3/4; notebook f73e1d3b (6 relatórios
+  mais novos sem versão = FT450); ponte sha1 892a450230c8; 28 arquivos que o notebook executa (22 + 6); 0057 sha256 2b150284… igual;
+  index.ts/orquestra.mjs/migrations sem diff 8346198e4..0a654d6ec; bundle volta-sozinha/3; versão velha não tem ZeroDoBoxStore.
+  SendMessage à tv-box-aovivo-33 (Apple TV; worktree tv-box-aovivo sem dono no território) com a regra nova — entregue, não lida ainda.
+  Cópia da BASE (scratchpad c65db510…/base, 8346198e4, 0 arquivo sujo) REMOVIDA da lista de worktrees.
+- 05h4x RODADA 3 = 81 ok, 0 falha, rc 0 (provas-item-4-rodada3-20261106.txt): os 2 controles novos da régua do evento ok; eventos lidos
+  ZeroFechado + ZeroParaGuardar; tela sabotada (ZeroParaGuardar) = CS1061; detalhe M3 30/54 e 105/98 (= laudo). PACOTE com o placar
+  (cópia PACOTE-acelerar-rolar.md.bak-antes-placar-20261106). gerenciador: item 4 F4 → F5 → PRONTO-ESPERANDO-FRASE (cópia
+  fila.json.bak-antes-item4-f4f5-20261106). Frase: «MIGRAR PARA PRODUÇÃO: P1 Fast zero do box e relógio do GPS no notebook e na nuvem».
+  PRÓXIMO: abrir item 5 (painel do Bruno: não fechar; gravação leva o plano) — F1; painel 0353 segue aberto (escuta rearmada).
+- 05h4x PONTO DE PARADA 1106-0536 (passe ~/.claude/retomadas/20261106-0536-p1fast.md). Próximo: painel 0353 → abrir item 5.
+
+## RETOMADA 1106-0536 (06/11, janela nova após /clear) — passe × fonte
+- Passe: item 4 PRONTO-ESPERANDO-FRASE; painel 0353 aberto; próximo = abrir item 5.
+  Conferido agora: gerenciador status = 1a/3/4 PRONTO-ESPERANDO-FRASE, 1b/2 CONCLUIDO, 5 AGUARDANDO, nenhum aberto — bate.
+  Painel 0353: sem resposta em ~/Downloads; escuta rearmada. Território: só CDAI (cdai-fila-tarefas, imuno-acrescentar-1105);
+  nada do P1 Fast reservado.
+
+## ITEM 5 — F1: reconferência na fonte (06/11 ~05h5x, só leitura) — «painel do Bruno: não fechar; gravação leva o plano»
+Fonte: resumo de 31/10 (arquitetura-dado-20261031/resumo-simples-20261031.html, linhas «Painel do Bruno»: «À tarde o programa
+parece ter sido religado andando: a saída começou a 131 km/h» → «O programa não pode fechar no meio; cada gravação leva o plano
+do stint»); código na worktree acelerar-rolar (0a654d6ec = ponta do item 4); nuvem fvhwltzhytpnhlqbttmd só leitura (MCP).
+- 31/10 TARDE NÃO FOI «RELIGADO ANDANDO» (corrige o indício de 31/10): o cronômetro do gravador (TMono) das 2 da manhã marca 3,1 h
+  (programa aberto ~08h) e o da tarde 309 s → o programa foi reaberto no almoço, ~13h30, NO BOX. O que perdeu a saída foi o GPS:
+  1º ponto bom 13:35:20 a 130,8 km/h com 5 satélites / precisão 2,17 m, subindo a 10 / 0,99 m em 2 min (manhã: 16 / 0,47 m desde o
+  1º ponto) = GPS recém-ligado pegando sinal. Medido nas cópias voltas-bubi-20261031/fonte/*.json (script inline desta F1).
+  Cobertura disso: o zero do box guardado (item 4) já devolve o G; a posição sem sinal não tem como gravar.
+- O QUE FECHA O PROGRAMA OU A GRAVAÇÃO NO MEIO (código 0a654d6ec + página-ponte):
+  (a) PROVADO: o instalador da página-ponte fecha o cockpit SEM olhar se está gravando — taskkill educado e, se não fechar,
+      taskkill /f (pagina/*.cmd linhas 60–67; o do item 4 ponte-acelerar-rolar/acelerar-rolar.cmd:62–71 é igual). Aconteceu em
+      05/11 17:46 (recebidos/20261105-174819.txt: «cockpit ABERTO agora» + gravação 16-45-17 crescendo + «fechando o cockpit aberto»).
+      Fechar educado = Encerrar("fechou-app") e sobe; forçado = órfã «interrompida» só no próximo boot.
+  (b) Erro não tratado derruba tudo: App.xaml.cs (149 linhas) não tem nenhum catch nem UnhandledException → gravação vira órfã.
+  (c) Notebook pode dormir: o cockpit não segura o Windows acordado; só o servidor de vídeo do pacote 1a (servidor-video-local.ps1:28–32,
+      SetThreadExecutionState só enquanto ELE roda). Dormir = sem dado → «silencio» fecha a gravação.
+  (d) Parada de 12 s fecha a gravação (SessionRecorder.AutoParadoMs = 12000, motivo «parado»): parada no box parte o stint em
+      gravações sem nada em comum (manhã 1 termina 11:15 a 0,17 km/h, manhã 2 abre 11:19).
+  (e) Janela é tela cheia (MainWindow.xaml.cs:1623/1638) e fechar a janela já encerra a gravação certinho (MainWindow.Live.cs:80/335).
+- O PLANO DO STINT: mora na nuvem, coluna envelopes_seguranca_stint.plano_stint (migration 0042), escrita pelo celular na aprovação.
+  31/10: envelope 9503f43b (13:56:29 UTC, carro Bubi 641a81e7, sessao_id null) com plano {aprovadoEm, carroId, ghost, modo, paradas,
+  piloto 0bcf68ea = «Bubi Marques» (tabela pilotos, 2 pilotos), proposito livre, tipoPneu, voltas 5}. O notebook JÁ lê esse plano a
+  cada 15 s (PlanoStintReader.cs, GET último envelope do carro; MainWindow.Live.cs:696–740) — só para a barra de voltas.
+  A GRAVAÇÃO NÃO LEVA NADA DELE: .jsonl só gps/t4000/evento; meta.json = Id/InicioWall/Sim/Status (+ resumo no fim); a subida
+  (Upload/Program.cs:153–157) põe em sessao_meta só carro/track/time (0000…0001)/contagens/horas. sessao_meta é jsonb → cabe sem
+  migration.
+  ACHADO: «plano do dia» compara com o relógio do NOTEBOOK (PlanoStint.cs:122 DateTimeOffset.UtcNow); com o relógio 5 d atrás
+  (05/11) o plano de hoje sairia «fora do dia» → barra no exemplo e a gravação iria sem plano.
+CRITÉRIO DE ACEITE (o que ele/o box vê):
+ 1. Toda gravação nova leva o plano do stint em vigor: id do envelope + plano inteiro (piloto, propósito, voltas, paradas, pneu,
+    aprovadoEm) no próprio arquivo (evento «plano» ao abrir e a cada troca) e na ficha que sobe (sessao_meta). Reproduzindo 31/10:
+    manhã 1, manhã 2 e tarde saem com o MESMO envelope 9503f43b e piloto Bubi Marques = o identificador comum do stint. Sem plano:
+    plano null COM o motivo (sem chave, sem rede, fora do dia) — nunca inventado.
+ 2. «Do dia» pela hora do GPS quando houver (relógio do notebook errado não apaga o plano).
+ 3. O programa não fecha no meio do stint: o instalador da ponte RECUSA fechar o cockpit que está gravando (diz por quê, nada
+    instalado); erro inesperado encerra a gravação certinha antes de cair; o notebook não dorme com o cockpit ao vivo.
+    A regra dos 12 s parado fica (a nuvem calcula por gravação, provado 28/28): o envelope em comum junta as partes.
+
+## ITEM 5 — F2: plano (06/11 ~06h) — decisões técnicas minhas, sem decisão de negócio (sem painel)
+Branch nova claude/painel-bruno-20261106 sobre 0a654d6ec (ponta do item 4, que já leva 1a+3); worktree ~/Projetos/p1fast-worktrees/painel-bruno.
+A. Plano na gravação (uma conta, um lugar — Domain): PlanoStint ganha EnvelopeId + o plano bruto do envelope; o gravador recebe o
+   plano em vigor (DefinirPlano) e escreve evento «plano» {envelopeId, envelopeCriadoEm, plano, motivo} ao ABRIR e a cada TROCA
+   no meio; a ficha final (meta.json) leva o envelope e o piloto. Sem plano = evento com plano null + motivo.
+B. Subida: Upload/Program.cs lê o evento «plano» do .jsonl e põe em sessao_meta: envelope_id, piloto_id, plano_stint (o último
+   em vigor) e envelopes (todos vistos na gravação). Sem migration (sessao_meta é jsonb); nuvem não muda.
+C. Plano do dia pela hora do GPS: a tela passa «agora» = hora do notebook + diferença do RelogioGps (item 3) quando houver.
+D. Não fechar no meio: (1) instalador da ponte (cópia nova em .claude-exec/ponte-painel-bruno/, a partir do do item 4) RECUSA
+   fechar o cockpit com gravação real aberta (*.meta.json com "Status":"gravando" e "Sim":false) — avisa e sai sem instalar;
+   (2) App.xaml.cs: erro não tratado → encerra a gravação («erro») e registra antes de cair; (3) o cockpit ao vivo segura o
+   Windows acordado (SetThreadExecutionState) e solta ao parar.
+FICA FORA: regra dos 12 s parado (as partes se juntam pelo envelope); gravar posição antes do GPS pegar sinal (impossível);
+ligar sessoes do celular (462866a8) à gravação — o envelope já é a ponte (sessao_id dele é null na fonte).
+
+## ITEM 5 — F3 A COMEÇAR (06/11 ~06h) — worktree ~/Projetos/p1fast-worktrees/painel-bruno (branch claude/painel-bruno-20261106 = 0a654d6ec, limpo)
+Território: reservado p1fast-gestao-1105 (worktree painel-bruno). Nenhum arquivo de código mexido ainda.
+Mapa do código para a F3 (lido, não reler):
+- PlanoStint.cs: record PlanoStint(...,EnvelopeCriadoEm) l.40; DaRespostaNuvem l.92 devolve null em TODA falha (sem motivo) e usa
+  DateTimeOffset.UtcNow l.122 → criar LerDaRespostaNuvem → LeituraPlanoStint(Plano, EnvelopeId, PlanoJson, Motivo) e deixar
+  DaRespostaNuvem = Ler(...).Plano (testes antigos intactos). PlanoStint ganha EnvelopeId/PlanoJson opcionais no fim.
+- PlanoStintReader.BuscarAsync (GET envelopes ...order=created_at.desc&limit=1, devolve todas as colunas, inclusive id) → LerAsync
+  com motivo (sem-chave/http-N/sem-rede).
+- MainWindow.Live.cs:696–740 laço de 15 s: BuscarAsync SEM agoraIso (relógio do notebook) → passar
+  DateTimeOffset.FromUnixTimeMilliseconds(_relogioGps.AgoraMs()) (RelogioGps.cs:97 = notebook corrigido pela diferença do GPS);
+  plano em vigor = decisao?.Plano do _trocaPlanoStint (o da barra) → _liveRecorder.DefinirPlano(...) sob _liveRecLock.
+- SessionRecorder.cs: molde = MarcarRelogio() l.224 (evento escrito direto no _store, chamado em Gravar l.278 logo após Abrir);
+  fazer MarcarPlano() igual (1º registros + a cada troca); Encerrar l.354 monta SessionResumo → acrescentar EnvelopeId/Piloto;
+  FileSessionStore.Finalizar l.540 serializa o resumo (campos novos entram no obj). Meta aberta = {"Id","InicioWall","Sim","Status":"gravando"}.
+- Upload/Program.cs:153–160 monta sessao_meta → acrescentar envelope_id, piloto_id, plano_stint, envelopes (lidos dos eventos «plano»).
+- App.xaml.cs: 149 linhas, zero catch → UnhandledException (+AppDomain/TaskScheduler) encerrando a gravação «erro».
+- Instalador: copiar .claude-exec/ponte-acelerar-rolar/acelerar-rolar.cmd → .claude-exec/ponte-painel-bruno/; guarda ANTES da l.62:
+  findstr /m /c:"\"Status\":\"gravando\"" %USERPROFILE%\p1fast-sessoes\*.meta.json com "Sim":false → recusa e sai.
+- Acordado: SetThreadExecutionState(0x80000003) no IniciarLive, 0x80000000 no StopLive (molde servidor-video-local.ps1:31–32).
+
+## RETOMADA 1106-0544 (06/11, janela nova após /clear) — passe × fonte
+- Passe: item 5 F1+F2 feitas, F3 a começar; worktree painel-bruno limpo em 0a654d6ec; painel 0353 aberto.
+  Conferido agora: gerenciador = 5 ABERTO · F2 (bate); worktree painel-bruno git status vazio, HEAD 0a654d6ec (bate);
+  painel 0353 sem resposta em ~/Downloads, escuta rearmada; território p1fast-gestao-1105 é desta janela (ttys013).

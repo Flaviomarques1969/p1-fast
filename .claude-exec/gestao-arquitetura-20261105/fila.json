@@ -164,8 +164,8 @@
   {
    "id": "4",
    "titulo": "acelerar × rolar + zerar no box",
-   "estado": "ABERTO",
-   "fase": "F3",
+   "estado": "PRONTO-ESPERANDO-FRASE",
+   "fase": "F5",
    "historico": [
     {
      "quando": "06/11 04:00",
@@ -182,15 +182,44 @@
     {
      "quando": "06/11 05:24",
      "texto": "F3: Código na branch claude/acelerar-rolar-20261106 (worktree ~/Projetos/p1fast-worktrees/acelerar-rolar), HEAD 0a654d6ec sobre 8346198e4: A cor do rastro pela velocidade do GPS centrada (3bc429cea, 2952dd246; bundle da nuvem regerado), B zero do box guardado/herdado pela hora do GPS só no autódromo (532ce220a, c6a7872f2, 9968ab0a1), CONTRATO 019706113, régua da tela 0a654d6ec. Domain 803/803 (9968ab0a1), tela compila no Mac 0/0, prova real C 25/0, prova real A APROVADO (régua centrada)."
+    },
+    {
+     "quando": "06/11 05:36",
+     "texto": "F4: catraca provas-item-4.sh rodada 3 = 81 ok, 0 falha, rc 0 (provas-item-4-rodada3-20261106.txt, REF 0a654d6ec); rodada 2 77/2 triada 2/2 RÉGUA (nome do evento) e consertada com controle"
+    },
+    {
+     "quando": "06/11 05:36",
+     "texto": "F5: PACOTE-acelerar-rolar.md escrito (substitui a frase do item 3); nuvem conferida só leitura 56 migrations/volta-sozinha v2; aviso à janela da Apple TV enviado"
+    },
+    {
+     "quando": "06/11 05:36",
+     "texto": "PRONTO-ESPERANDO-FRASE: Frase entregue: MIGRAR PARA PRODUÇÃO: P1 Fast zero do box e relógio do GPS no notebook e na nuvem (PACOTE-acelerar-rolar.md; substitui a frase do item 3). Catraca 81/0, prova local da nuvem 28/28, revisor APROVADO COM RESSALVAS. Nada no ar."
     }
-   ]
+   ],
+   "auditoria": {
+    "catraca": "provas-item-4.sh",
+    "revisor": "APROVADO COM RESSALVAS (revisor-item-4-20261106.md; achados 1,2,3,4,5,7 consertados e provados por mutação; 6 e resto do 7 declarados no PACOTE)"
+   }
   },
   {
    "id": "5",
    "titulo": "painel do Bruno: não fechar; gravação leva o plano",
-   "estado": "AGUARDANDO",
-   "fase": null,
-   "historico": []
+   "estado": "ABERTO",
+   "fase": "F2",
+   "historico": [
+    {
+     "quando": "06/11 05:37",
+     "texto": "aberto"
+    },
+    {
+     "quando": "06/11 05:42",
+     "texto": "F1: F1 feita: reconferência na fonte no PLANO.md (ITEM 5 — F1)"
+    },
+    {
+     "quando": "06/11 05:43",
+     "texto": "F2: F2 feita: plano A–D no PLANO.md (ITEM 5 — F2), sem painel"
+    }
+   ]
   },
   {
    "id": "6",
