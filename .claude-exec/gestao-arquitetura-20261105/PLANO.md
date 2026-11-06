@@ -1161,7 +1161,7 @@ Trava na junção (git archive em scratchpad): 44 ok / 7 fail, saída 1; na linh
   shell bhp2qsnjl, lê log.txt + embedded.mobileprovision).
 
 <!-- PLACAR-GERENCIADOR -->
-Placar gerado por gerenciador.py em 06/11 06:14 (fonte: fila.json).
+Placar gerado por gerenciador.py em 06/11 06:35 (fonte: fila.json).
 | # | item | estado · fase | auditoria (F4) | última prova |
 |---|---|---|---|---|
 | 1a | notebook: volta ideal + gravador numa versão | PRONTO-ESPERANDO-FRASE · F5 | catraca provas-item-1a.sh + revisor: APROVADO COM RESSALVAS (revisor-item-1a-20261105.md) | PRONTO-ESPERANDO-FRASE: Frase entregue: MIGRAR PARA PRODUÇÃO: P1 Fast notebook volta ideal e gravação do vídeo (PACOTE-notebook-versao-unica.md). Nada no ar. |
@@ -1169,7 +1169,7 @@ Placar gerado por gerenciador.py em 06/11 06:14 (fonte: fila.json).
 | 2 | app do celular sem vencer | CONCLUIDO-SEM-PRODUCAO · F5 | catraca reassinar.sh + revisor: APROVADO COM RESSALVAS (revisor-item-2-20261106.md, 7 achados; 1,2,3,4,7 consertados e provados por mutação; 5 corrigido; 6 = decisão do Flávio) | CONCLUIDO-SEM-PRODUCAO: App do iPhone do Flávio renovado de verdade (vence 13/11 00:56) e a rotina agora troca o perfil antes de vencer, avisa com som quando não renova ou quando falta a conta Apple, e não roda duas vezes; catraca 45/45 + mutações 11/11. Ressalva: iPhone do Bruno fora do perfil novo e não medido (decisão dele em painel). Nada no ar. |
 | 3 | relógio do GPS em tudo | PRONTO-ESPERANDO-FRASE · F5 | catraca provas-item-3.sh + revisor: APROVADO COM RESSALVAS (revisor-item-3-20261106.md; achados 1,2,3,4,6,7 consertados e provados por mutação; 5,8,9 declarados) | PRONTO-ESPERANDO-FRASE: Frase entregue: MIGRAR PARA PRODUÇÃO: P1 Fast relógio do GPS no notebook e na nuvem (PACOTE-relogio-gps.md; substitui a frase do 1a). Catraca 88/0, prova local da nuvem 28/28, revisor APROVADO COM RESSALVAS. Nada no ar. Fora do pacote, decisão dele no painel p1fast-item3-decisoes-0353: reprocessar 31/10, recibo da TV, iPhone do Bruno. |
 | 4 | acelerar × rolar + zerar no box | PRONTO-ESPERANDO-FRASE · F5 | catraca provas-item-4.sh + revisor: APROVADO COM RESSALVAS (revisor-item-4-20261106.md; achados 1,2,3,4,5,7 consertados e provados por mutação; 6 e resto do 7 declarados no PACOTE) | PRONTO-ESPERANDO-FRASE: Frase entregue: MIGRAR PARA PRODUÇÃO: P1 Fast zero do box e relógio do GPS no notebook e na nuvem (PACOTE-acelerar-rolar.md; substitui a frase do item 3). Catraca 81/0, prova local da nuvem 28/28, revisor APROVADO COM RESSALVAS. Nada no ar. |
-| 5 | painel do Bruno: não fechar; gravação leva o plano | ABERTO · F2 | — | F2: F2 feita: plano A–D no PLANO.md (ITEM 5 — F2), sem painel |
+| 5 | painel do Bruno: não fechar; gravação leva o plano | ABERTO · F3 | — | F3: catraca provas-item-5.sh rodada 2 = 99 ok, 0 falha, rc 0 (REF ef5a45490; provas-item-5-rodada2-20261106.txt); rodada 1 = 91/8 triada 4 RÉGUA × 0 SISTEMA |
 | 6 | nuvem segura | AGUARDANDO · — | — | — |
 | 7 | celular: peças/manutenção/freios descem | AGUARDANDO · — | — | — |
 | 8 | TV do box: acompanhar Apple TV | AGUARDANDO · — | — | — |
@@ -2251,3 +2251,61 @@ PreencherMeta e REF com MarcarPlano() fora do Gravar → reprovam), rodar, triar
 - Passe: item 5 F3, peça item5-prova-real-ficha provada (22/0), falta catraca provas-item-5.sh; painel 0353 aberto.
   Conferido agora: gerenciador = 5 ABERTO · F2 (bate); worktree painel-bruno = 8 modificados + 2 novos, HEAD 0a654d6ec, sem commit
   (bate); peça e ponte-painel-bruno/painel-bruno.cmd presentes; painel 0353 sem resposta em ~/Downloads (escuta rearmada).
+
+## ITEM 5 — F3 andamento (06/11, janela de 0613) — commit feito; catraca ESCRITA, ainda NÃO rodada
+- Contrato: o parágrafo do item 5 citava os motivos com «…» e deixava de fora carro-vazio, resposta-vazia, json-invalido →
+  completado (régua da seção 3 da catraca exige todos os motivos de MotivoSemPlano).
+- COMMIT ef5a45490 na branch claude/painel-bruno-20261106 (worktree painel-bruno, 10 arquivos, só local, nada no remoto).
+- provas-item-5.sh escrita (bash -n ok), 10 seções: (1) composição + ios/web/supabase/tests/package.json intocados + gravações
+  da peça na fonte + envelope lido; (2) citação/escopo; (3) contrato (chaves do evento/ficha/meta.json/motivos lidas do REF,
+  parágrafo ausente na BASE) + todo público novo do Domain com uso novo fora dos testes (git grep REF > BASE); (4) cópia limpa;
+  (5) Domain ≥822 + PlanoNaGravacaoItem5Tests = 12 Fact + 7 InlineData; (6) mutações M1–M15 (filtro da classe do item);
+  (7) tela compila + CS1061 sabotado + régua da tela (acordado, hora do GPS no LerAsync, UnhandledException ×2, Encerrar("erro"),
+  DefinirPlano com o plano em vigor ≥3x e no boot) com controles; (8) peça (piso 22) + mutações M1/M4/M5/M12 na peça + servidor
+  falso python em 127.0.0.1 + cópia do upload (URL trocada, zero «supabase.co») → fichas principal/sem-chave/sem-leitor +
+  controle sem PreencherMeta; (9) instalador: CRLF, BR, recusa antes do taskkill, 2 goto, PS sem ! nem %, 8 situações no pwsh +
+  2 controles; (10) cópia limpa. Juízes python escrevem em arquivo e o bash lê (bash 3.2 do Mac: pipe = subshell = placar perdido).
+PRÓXIMO: rodar `bash provas-item-5.sh > provas-item-5-rodada1-20261106.txt 2>&1` (~12 min, estimativa), triar régua × sistema
+(conferir primeiro os trechos das mutações M1A espaçamento e a extração do bloco PS), consertar, rodar de novo; depois
+gerenciador fase 5 F3, F4 revisor independente, F5 PACOTE.
+
+## RETOMADA 1106-0623 (06/11, janela nova após /clear) — passe × fonte
+- Passe: item 5 F3, commit ef5a45490, catraca provas-item-5.sh escrita e NÃO rodada; painel 0353 aberto.
+  Conferido agora: gerenciador = 5 ABERTO · F2 (bate); worktree painel-bruno HEAD ef5a45490, git status vazio (bate); arquivo
+  provas-item-5-rodada1-20261106.txt NÃO existe (bate: nunca rodou); painel 0353 sem resposta em ~/Downloads (escuta rearmada);
+  território p1fast-gestao-1105 é desta janela (ttys013).
+
+## ITEM 5 — F3 catraca rodada 1 + triagem (06/11, janela de 0623, anotado 06h29)
+- Rodada 1 (REF ef5a45490): **91 ok, 8 falha** · provas-item-5-rodada1-20261106.txt. Tudo verde no sistema: Domain 822/0, testes do
+  item 19/19, M1–M7/M9–M12/M14/M15 reprovam pelo teste, tela compila + régua da tela com controles, prova real 22/0 + M1/M4/M5/M12 na
+  peça, fichas principal (3) com envelope 9503f43b/piloto 0bcf68ea/voltas 5, controle sem PreencherMeta vê, instalador 8 situações + 2 controles.
+- TRIAGEM: 8 falhas = 4 causas, **4 RÉGUA × 0 SISTEMA**:
+  (1) régua «público novo tem uso»: git do Mac (Apple Git 2.50) não entende \b no -E → 0 até na BASE (cega) → classe de caractere +
+      2 controles que TÊM de aparecer (SessionRecorder e .Gravar na BASE). Pré-conferida à parte: 24/24 com uso novo; SessionRecorder BASE 20,
+      .Gravar BASE 2, inventado 0.
+  (2) M8 e (3) M13 reprovavam por COMPILAÇÃO (Domain tem TreatWarningsAsErrors: CS0162 inalcançável / CS0414 campo não lido) →
+      M8 = «if (plano.TemEvento || !plano.TemEvento) return;», M13 = «if ((!_planoLigado && _sessao is null) || _sessao is null) return;».
+  (4) subidas sem-chave/sem-leitor com o MESMO sessao_id da principal → servidor falso «já COMPLETA», ficha lida era a da principal
+      (5 linhas de falha) → --sessao-id=<modo>-<nome> fora da principal.
+  + ruído: re.sub count=, wait no servidor falso. Cópia antes: provas-item-5.sh.bak-triagem1-20261106; bash -n ok.
+PRÓXIMO: rodada 2 (bash provas-item-5.sh > provas-item-5-rodada2-20261106.txt 2>&1, em 2º plano, ~12 min estimativa) → 0 falha →
+gerenciador fase 5 F3 → F4 revisor (pedido pronto: revisor-item-5-PEDIDO.md) → F5 PACOTE (cartão rascunhado em
+../ponte-painel-bruno/cartao-index.html).
+
+## RETOMADA 1106-0629 (06/11, janela nova após /clear) — passe × fonte
+- Passe: item 5 F3, commit ef5a45490, rodada 1 = 91/8 triada 4 RÉGUA × 0 SISTEMA e régua consertada; rodada 2 NÃO iniciada; painel 0353 aberto.
+  Conferido agora: gerenciador = 5 ABERTO · F2 (bate); worktree painel-bruno HEAD ef5a45490, git status vazio (bate); rodada 2 sem
+  arquivo (bate: nunca rodou); provas-item-5.sh bash -n ok; painel 0353 sem resposta em ~/Downloads (6+ escutas antigas duplicadas
+  fechadas, 1 escuta nova armada); território p1fast-gestao-1105 é desta janela (ttys013).
+
+## ITEM 5 — F3 FECHADA (06/11 ~06h45, janela de 0629)
+- Rodada 2 (REF ef5a45490): **99 ok, 0 falha, rc 0** · provas-item-5-rodada2-20261106.txt.
+- Verde triado (verde de verdade × cegueira): os 4 consertos da rodada 1 viraram verde COM controle — régua dos públicos 24 membros,
+  controles SessionRecorder 20 / .Gravar 2 na BASE e inventado 0; M8 reprova o teste (2 falha) e M13 (1 falha), não mais por
+  compilação; fichas sem-chave (plano_motivo sem-chave, envelope None) e sem-leitor (sem chaves novas) lidas pelo próprio nome.
+  M1–M15 todas reprovam pelo teste; prova real 22/0 + M1/M4/M5/M12 na peça; 5/5 subidas ao servidor falso, 0 chamada estranha,
+  controle sem PreencherMeta vê; instalador 8 situações + 2 controles.
+- Rascunho do PACOTE: rascunho-pacote-painel-bruno.md (título NÃO é manifesto; vira PACOTE-painel-bruno.md depois do revisor).
+- Ar medido 06/11 ~06h4x (só leitura): nuvem 56 migrations, 14 funções, volta-sozinha v2; notebook f73e1d3b; página-ponte sha1
+  892a450230c8; GitHub só main 28388f235 + delta-continuo f73e1d3bc → nenhuma frase de 1a/3/4 usada.
+PRÓXIMO: F4 revisor independente (revisor-item-5-PEDIDO.md) → laudo revisor-item-5-20261106.md.

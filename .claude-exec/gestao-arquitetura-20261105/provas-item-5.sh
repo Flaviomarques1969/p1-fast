@@ -12,6 +12,8 @@
 # Tudo roda numa CÓPIA LIMPA do REF (git worktree temporário, apagado no fim).
 # Uso: bash provas-item-5.sh [ref]  (padrão: claude/painel-bruno-20261106). Placar "N ok, M falha"; saída 1 se falhar.
 # Leva ~12 min, estimativa (dotnet test 16x + peça da prova real 5x + 2 compilações do upload + 2 da tela + pwsh 10x):
+# Rodada 1 (06/11): o git do Mac não entende \b no -E (régua dava 0 até na BASE) e o Domain tem TreatWarningsAsErrors
+# (mutação com aviso reprova por compilação) — régua com controle positivo e mutação sem constante.
 # no fecho, rodar em 2º plano por  python3 ~/.claude/hooks/prova-na-entrega.py --recibo "<esta pasta>/provas-item-5.sh"
 AQUI="$(cd "$(dirname "$0")" && pwd)"
 REPO="/Users/imac/Projetos/p1fast-worktrees/painel-bruno"      # cópia de trabalho da branch (só o .git dela é usado)
@@ -89,7 +91,7 @@ cita "ArquivoQueNaoExisteItem5" "$T/testes-cs" && falha "CONTROLE: a régua de c
 git show "$REFC:docs/CONTRATO_DADOS.md" > "$T/contrato-ref.md"; git show "$BASE:docs/CONTRATO_DADOS.md" > "$T/contrato-base.md"
 git show "$REFC:$DOM/SessionRecorder.cs" > "$T/sr.cs"; git show "$REFC:$DOM/PlanoNaGravacao.cs" > "$T/pg.cs"
 git show "$REFC:$DOM/PlanoStint.cs" > "$T/ps.cs"; git diff $BASE "$REFC" -- $DOM > "$T/diff-dom"
-python3 - "$T/sr.cs" "$T/pg.cs" "$T/ps.cs" "$T/diff-dom" "$T/contrato-ref.md" "$T/contrato-base.md" 2>&1 <<'PY' | juiz contrato
+python3 - "$T/sr.cs" "$T/pg.cs" "$T/ps.cs" "$T/diff-dom" "$T/contrato-ref.md" "$T/contrato-base.md" > "$T/j-contrato.txt" 2>&1 <<'PY'
 import sys, re
 sr, pg, ps, dd, cref, cbase = (open(a, encoding='utf-8').read() for a in sys.argv[1:7])
 def bloco(txt, i):          # texto entre a 1ª «{» depois de i e a «}» que a fecha
@@ -122,6 +124,7 @@ print(f'OK|contrato registra as {len(tudo)} chaves/motivos lidos da fonte' if no
 print('FA|CONTROLE: o parágrafo «registra» chave inventada (régua cega)' if '`chaveInventadaItem5`' in pr else 'OK|CONTROLE: chave inventada não está no parágrafo')
 print('JUIZ-FIM')
 PY
+juiz contrato < "$T/j-contrato.txt"
 # membros públicos novos: nome tirado de cada linha «+ public …» do diff do Domain
 python3 - "$T/diff-dom" > "$T/publicos" <<'PY'
 import sys, re
@@ -136,7 +139,7 @@ for l in open(sys.argv[1], encoding='utf-8'):
     if ids: print('membro', ids[-1])
 PY
 conta_uso(){ # $1 commit, $2 tipo|membro, $3 nome → nº de usos fora dos testes (tipo: palavra inteira; membro: «.Nome»)
-  local rx; [ "$2" = tipo ] && rx="\\b$3\\b" || rx="\\.$3\\b"
+  local rx; [ "$2" = tipo ] && rx="(^|[^A-Za-z0-9_])$3([^A-Za-z0-9_]|\$)" || rx="\\.$3([^A-Za-z0-9_]|\$)"
   git grep -hcE "$rx" "$1" -- 'windows/cockpit/*.cs' ":(exclude)$DOMT/*" 2>/dev/null | awk '{s+=$1} END {print s+0}'; }
 NPUB=0; SEMUSO=""
 while read -r k n; do NPUB=$((NPUB+1))
@@ -146,6 +149,9 @@ done < "$T/publicos"
 [ "$NPUB" -ge 10 ] && ok "régua dos públicos leu $NPUB membros/tipos novos do diff do Domain" || falha "régua dos públicos leu só $NPUB (cega?): $(tr '\n' ' ' < "$T/publicos")"
 [ -z "$SEMUSO" ] && ok "todo público novo do Domain ganhou uso fora dos testes (REF > BASE)" || falha "público novo sem uso novo fora dos testes:$SEMUSO"
 r=$(conta_uso "$REFC" membro MetodoInventadoItem5); [ "$r" = 0 ] && ok "CONTROLE: membro inventado tem 0 uso" || falha "CONTROLE: membro inventado tem $r uso(s) (régua cega)"
+# controles que TÊM de aparecer (rodada 1: o \b do git do Mac deixava a régua em 0 até na BASE): tipo e membro antigos, usados na tela
+r=$(conta_uso $BASE tipo SessionRecorder); [ "$r" -ge 1 ] && ok "CONTROLE: tipo antigo SessionRecorder tem $r uso(s) fora dos testes na BASE (a régua enxerga)" || falha "CONTROLE: tipo SessionRecorder com 0 uso na BASE (régua cega)"
+r=$(conta_uso $BASE membro Gravar); [ "$r" -ge 1 ] && ok "CONTROLE: membro antigo .Gravar tem $r uso(s) fora dos testes na BASE (a régua enxerga)" || falha "CONTROLE: membro .Gravar com 0 uso na BASE (régua cega)"
 
 # ── 4) cópia limpa do REF ──
 if git worktree add -q --detach "$T/ref" "$REFC"; then ok "cópia limpa do REF criada"
@@ -213,12 +219,12 @@ mut_cs "M4 meta.json fechado sem o envelope" "$SR" "$M4A" "$M4B"
 mut_cs "M5 «do dia» ignora a hora do GPS (volta ao relógio do notebook)" "$PS" "$M5A" "$M5B"
 mut_cs "M6 ficha fica com o 1º envelope em vez do último em vigor" "$PG" "envelope = env;" "envelope ??= env;"
 mut_cs "M7 sem plano grava sem o motivo" "$SR" "motivo = p is null ? _motivoSemPlano : null," "motivo = (string?)null,"
-mut_cs "M8 a subida não preenche a ficha" "$PG" "if (!plano.TemEvento) return;" "return;"
+mut_cs "M8 a subida não preenche a ficha" "$PG" "if (!plano.TemEvento) return;" "if (plano.TemEvento || !plano.TemEvento) return;"
 mut_cs "M9 rede caída vira «resposta-vazia»" "$PR" "return LeituraPlanoStint.Sem(MotivoSemPlano.SemRede);" "return LeituraPlanoStint.Sem(MotivoSemPlano.RespostaVazia);"
 mut_cs "M10 o plano bruto do envelope não vai para a gravação" "$PS" ", PlanoJson = planoEl.GetRawText()" ""
 mut_cs "M11 o motivo dito pela tela é trocado por «sem-rede»" "$SR" "_motivoSemPlano = plano is null ? (motivoSemPlano ?? MotivoSemPlano.SemRede) : null;" "_motivoSemPlano = plano is null ? MotivoSemPlano.SemRede : null;"
 mut_cs "M12 gravação nova herda a marca da anterior (sem evento)" "$SR" "$M12A" "$M12B"
-mut_cs "M13 gravador sem leitor passa a escrever evento" "$SR" "if (!_planoLigado || _sessao is null) return;" "if (_sessao is null) return;"
+mut_cs "M13 gravador sem leitor passa a escrever evento" "$SR" "if (!_planoLigado || _sessao is null) return;" "if ((!_planoLigado && _sessao is null) || _sessao is null) return;"
 mut_cs "M14 «fora do dia» vira «sem-envelope»" "$PS" "return LeituraPlanoStint.Sem(MotivoSemPlano.ForaDoDia, envelopeId);" "return LeituraPlanoStint.Sem(MotivoSemPlano.SemEnvelope, envelopeId);"
 mut_cs "M15 ficha sem o piloto" "$PG" 'piloto = TextoOuNull(d, "pilotoId");' "piloto = null;"
 [ -z "$(git -C "$T/ref" status --porcelain)" ] && ok "cópia limpa de novo depois das mutações C#" || falha "mutação ficou na cópia: $(git -C "$T/ref" status --porcelain | tr '\n' ' ')"
@@ -238,7 +244,7 @@ if mutar "$T/uisab/MainWindow.Live.cs" "_liveRecorder.DefinirPlano(" "_liveRecor
   [ $RC != 0 ] && grep -qE 'error CS1061' "$T/uisab.txt" && ok "CONTROLE: tela sabotada (DefinirPlano inexistente) NÃO compila (CS1061)" || falha "CONTROLE: tela sabotada compilou ou falhou por outro motivo (rc $RC) — compilação cega"
 else falha "CONTROLE da tela: trecho «_liveRecorder.DefinirPlano(» não achado uma vez só"; fi
 # régua da tela: o que o critério de aceite exige da UI, lido do código do REF; cada régua com o seu controle
-python3 - "$T/ref/$UI/MainWindow.Live.cs" "$T/ref/$UI/App.xaml.cs" 2>&1 <<'PY' | juiz tela
+python3 - "$T/ref/$UI/MainWindow.Live.cs" "$T/ref/$UI/App.xaml.cs" > "$T/j-tela.txt" 2>&1 <<'PY'
 import sys, re
 live0, app0 = (open(a, encoding='utf-8').read() for a in sys.argv[1:3])
 def corpo(txt, nome):       # corpo do método «nome» (da 1ª «{» depois da declaração até a «}» que fecha)
@@ -268,6 +274,11 @@ def em_vigor(live):         # DefinirPlano recebe o plano DA BARRA (Atual), nunc
     chamadas = re.findall(r'DefinirPlano\(\s*([^,()]+)', live)
     vig = {m.group(1) for m in re.finditer(r'\bvar\s+(\w+)\s*=\s*_trocaPlanoStint\.Atual\s*;', live)} | {'_trocaPlanoStint.Atual', 'null'}
     return len(chamadas) >= 3 and all(c.strip() in vig for c in chamadas) and 'DefinirPlano(' in (corpo(live, 'IniciarLive') or '')
+def hora_notebook(live):  # a variável que vai no LerAsync passa a ser feita do relógio do notebook
+    m = re.search(r'\.LerAsync\(\s*[^,()]+,\s*[^,()]+,\s*(\w+)\s*\)', live)
+    a = re.search(r'\bvar\s+' + m.group(1) + r'\s*=([^;]+);', live)
+    assert '_relogioGps.AgoraMs()' in a.group(1)
+    return live[:a.start(1)] + a.group(1).replace('_relogioGps.AgoraMs()', 'DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()') + live[a.end(1):]
 def sub(txt, a, b):
     assert txt.count(a) >= 1, a
     return txt.replace(a, b, 1)
@@ -275,11 +286,11 @@ casos = [
   ('o cockpit ao vivo segura o Windows acordado (true no IniciarLive, false no StopLive)', acordado, live0,
      [('sem o true', sub(live0, 'SegurarWindowsAcordado(true);', '')), ('sem o false do StopLive', sub(live0, 'SegurarWindowsAcordado(false);', ''))]),
   ('«plano do dia» pela hora do GPS (LerAsync recebe a hora de _relogioGps.AgoraMs())', agora_gps, live0,
-     [('LerAsync sem a hora', re.sub(r'(\.LerAsync\(\s*[^,()]+,\s*[^,()]+),\s*\w+\s*\)', r'\1)', live0, 1)),
-      ('hora do notebook', sub(live0, 'FromUnixTimeMilliseconds(_relogioGps.AgoraMs())\n                            .ToString("O"', 'FromUnixTimeMilliseconds(DateTimeOffset.UtcNow.ToUnixTimeMilliseconds())\n                            .ToString("O"'))]),
+     [('LerAsync sem a hora', re.sub(r'(\.LerAsync\(\s*[^,()]+,\s*[^,()]+),\s*\w+\s*\)', r'\1)', live0, count=1)),
+      ('hora do notebook', hora_notebook(live0))]),
   ('erro não tratado (tela e processo) fecha a gravação antes de cair', queda, app0,
-     [('sem o da tela', re.sub(r'\n\s*UnhandledException \+=[^;]*;', '\n', app0, 1)),
-      ('sem o do processo', re.sub(r'\n\s*AppDomain\.CurrentDomain\.UnhandledException \+=[^;]*;', '\n', app0, 1))]),
+     [('sem o da tela', re.sub(r'\n\s*UnhandledException \+=[^;]*;', '\n', app0, count=1)),
+      ('sem o do processo', re.sub(r'\n\s*AppDomain\.CurrentDomain\.UnhandledException \+=[^;]*;', '\n', app0, count=1))]),
   ('EncerrarGravacaoPorErro fecha a gravação com motivo «erro»', fecha_erro, live0,
      [('sem o Encerrar', sub(live0, '.Encerrar("erro")', '.Tick()'))]),
   ('a gravação recebe o plano EM VIGOR (o da barra) no boot e a cada leitura', em_vigor, live0,
@@ -292,6 +303,7 @@ for nome, f, txt, ctrls in casos:
         print((f'OK|CONTROLE ({rot}): a régua reprova' if t2 != txt and not f(t2) else f'FA|CONTROLE ({rot}): a régua NÃO reprova (cega)'))
 print('JUIZ-FIM')
 PY
+juiz tela < "$T/j-tela.txt"
 
 # ── 8) PROVA REAL DA FICHA: as gravações de 31/10 refeitas pelo gravador do REF com o envelope real; sobem pela CÓPIA do
 #        p1fast-upload (URL trocada para o servidor falso em 127.0.0.1) e a ficha (parte 0) leva o envelope ──
@@ -384,13 +396,14 @@ else
   NUP=0; NUPOK=0
   for modo in principal sem-chave sem-leitor; do
     for f in "$T/saida/$modo"/*.jsonl; do [ -f "$f" ] || continue; NUP=$((NUP+1))
-      sobe "$T/up" "$f" "$T/sobe-$NUP.txt"; rc=$?
+      sid=$(basename "$f" .jsonl); [ "$modo" = principal ] || sid="$modo-$sid"
+      sobe "$T/up" "$f" "$T/sobe-$NUP.txt" --sessao-id="$sid"; rc=$?
       [ $rc = 0 ] && grep -q 'confirmadas na nuvem' "$T/sobe-$NUP.txt" && grep -q 'COMPLETA\.' "$T/sobe-$NUP.txt" && NUPOK=$((NUPOK+1)) || falha "subida de $modo/$(basename "$f") rc $rc: $(tail -2 "$T/sobe-$NUP.txt" | tr '\n' ' ' | cut -c1-160)"
-      echo "$modo $(basename "$f" .jsonl)" >> "$T/subidas"
+      echo "$modo $sid" >> "$T/subidas"
     done
   done
   [ "$NUP" -ge 5 ] && [ "$NUPOK" = "$NUP" ] && ok "$NUPOK/$NUP gravações subiram COMPLETAS para o servidor falso (principal + sem-chave + sem-leitor)" || falha "subidas: $NUPOK de $NUP completas (esperado ≥ 5, todas)"
-  python3 - "$T/nuvem" "$T/subidas" "$ENVJ" 2>&1 <<'PY' | juiz ficha
+  python3 - "$T/nuvem" "$T/subidas" "$ENVJ" > "$T/j-ficha.txt" 2>&1 <<'PY'
 import sys, json, os
 pasta, subidas, envj = sys.argv[1:4]
 e = json.load(open(envj))[0]; ps = e['plano_stint']
@@ -423,6 +436,7 @@ for sid in sl:
 print('OK|sem chave e sem leitor também subiram' if sc and sl else f'FA|faltou subir sem-chave ({len(sc)}) ou sem-leitor ({len(sl)})')
 print('JUIZ-FIM')
 PY
+juiz ficha < "$T/j-ficha.txt"
   [ -s "$T/nuvem/requisicoes.txt" ] && ok "o servidor falso recebeu a subida ($(grep -c '^POST' "$T/nuvem/requisicoes.txt") POST, $(grep -c '^GET' "$T/nuvem/requisicoes.txt") GET)" || falha "o servidor falso não recebeu nada (a cópia falou com quem?)"
   [ ! -s "$T/nuvem/estranhos.txt" ] && ok "nenhuma chamada estranha ao servidor falso" || falha "chamadas estranhas: $(head -3 "$T/nuvem/estranhos.txt" | tr '\n' ' ')"
   # CONTROLE: a mesma subida sem a linha do PreencherMeta → a ficha sai sem o envelope (a régua tem de ver)
@@ -433,7 +447,7 @@ PY
     [ $rc = 0 ] && [ "$m" = AUSENTE ] && ok "CONTROLE: upload sem PreencherMeta sobe a ficha SEM envelope_id (a régua da ficha vê)" || falha "CONTROLE: upload sem PreencherMeta deu rc $rc, envelope_id «$m» (esperado AUSENTE)"
   else falha "CONTROLE: cópia do upload sem PreencherMeta não preparou: $(head -2 "$T/upc.txt")"; fi
 fi
-kill "$SRVPID" 2>/dev/null; SRVPID=""
+kill "$SRVPID" 2>/dev/null; wait "$SRVPID" 2>/dev/null; SRVPID=""
 [ -z "$(git -C "$T/ref" status --porcelain)" ] && ok "cópia limpa depois da prova real" || falha "prova real sujou a cópia: $(git -C "$T/ref" status --porcelain | head -3 | tr '\n' ' ')"
 
 # ── 9) instalador da ponte: recusa fechar o cockpit que está GRAVANDO; o bloco PowerShell sai do próprio .cmd ──
@@ -442,7 +456,7 @@ pf_ab; rc=$?
 [ $rc = 0 ] && grep -q 'ABERTAS: APROVADO' "$T/ab.txt" && ok "peça deixou 1 gravação REAL e 1 SIMULADA abertas pelo gravador do REF" || falha "modo «abertas» da peça: rc $rc, $(tail -2 "$T/ab.txt" | tr '\n' ' ')"
 if [ ! -x "$PWSH" ]; then falha "pwsh não está em $PWSH (receita reference_p1fast_pwsh_no_mac)"
 else
-python3 - "$PONTE" "$RAMO" "$T/ab" "$T/sit" "$PWSH" "$PWSH_DOTNET" 2>&1 <<'PY' | juiz instalador
+python3 - "$PONTE" "$RAMO" "$T/ab" "$T/sit" "$PWSH" "$PWSH_DOTNET" > "$T/j-instalador.txt" 2>&1 <<'PY'
 import sys, re, os, json, shutil, subprocess, time
 cmd, ramo, ab, sit, pwsh, droot = sys.argv[1:7]
 raw = open(cmd, 'rb').read()
@@ -507,6 +521,7 @@ for rot, tira, nome, intruso in [('sem a condição da idade do .jsonl', " -and 
     print(f'OK|CONTROLE ({rot}): a «{nome}» passa a recusar — a régua vê' if f'GRAVANDO {intruso}' in out else f'FA|CONTROLE ({rot}): a «{nome}» continuou livre (régua cega) · {out}')
 print('JUIZ-FIM')
 PY
+juiz instalador < "$T/j-instalador.txt"
 fi
 echo "      (o invólucro cmd — for /f, if, goto — só se prova no notebook; aqui roda o PowerShell que ele chama)"
 
