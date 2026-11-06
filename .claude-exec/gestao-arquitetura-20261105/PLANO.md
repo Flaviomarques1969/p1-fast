@@ -1161,7 +1161,7 @@ Trava na junção (git archive em scratchpad): 44 ok / 7 fail, saída 1; na linh
   shell bhp2qsnjl, lê log.txt + embedded.mobileprovision).
 
 <!-- PLACAR-GERENCIADOR -->
-Placar gerado por gerenciador.py em 06/11 01:40 (fonte: fila.json).
+Placar gerado por gerenciador.py em 06/11 01:52 (fonte: fila.json).
 | # | item | estado · fase | auditoria (F4) | última prova |
 |---|---|---|---|---|
 | 1a | notebook: volta ideal + gravador numa versão | PRONTO-ESPERANDO-FRASE · F5 | catraca provas-item-1a.sh + revisor: APROVADO COM RESSALVAS (revisor-item-1a-20261105.md) | PRONTO-ESPERANDO-FRASE: Frase entregue: MIGRAR PARA PRODUÇÃO: P1 Fast notebook volta ideal e gravação do vídeo (PACOTE-notebook-versao-unica.md). Nada no ar. |
@@ -1368,3 +1368,24 @@ Nada no ar mexido (só leitura de arquivos locais e do log da ponte).
   gerenciador = «3 | ABERTO · F2» — bate; worktree HEAD = 7ea88f67f, árvore limpa — bate; território p1fast-gestao-1105
   (ttys013 = esta janela) cobre relogio-gps e esta pasta — bate.
 - Segue do PRÓXIMO PASSO 1: compilar e rodar Domain.Tests.
+- 01:5x (hora do date) F3 andou: (1) FEITO — RelogioGpsItem3Tests.cs 11 testes com os 250 quadros reais; Domain 731/731;
+  valores esperados por conta python independente (scratchpad item3/esperado*.py da janela 06/11 01:4x): UTC 1º quadro
+  1793456723720, 237 notifies, diferença 490 ms (+5 d 4 h = 446.400.490), picos 222 TWall × 0 relógio, fix sem UTC a 18 ms.
+  Triagem de 2 falhas: 1 régua (evento grava a diferença da hora em que nasceu, 472) + 1 sistema (início corrigido pela
+  diferença do FIM → agora pela 1ª aprendida). 5 mutações reprovam (M3 só depois de somar o pulo pequeno de +5 s). Commit 4611f367b.
+  (2) FEITO — MainWindow.Live.cs: _relogioGps único (leitor + gravador), Gps(tWall), fallbacks e início da ida do plano no
+  relógio corrigido, canal ["relogio"]. C# da UI compila no Mac 0 erro/0 aviso (181 campos do XAML); cópia sabotada = 1 erro.
+  Commit 40abd314c. Fora (declarar): recordes (MainWindow.Recordes.cs UtcNow), vídeo do notebook (fica no relógio dele;
+  a página/replay somam a diferença).
+  (3) EM CURSO — web/command-box/cerebro/hora-do-gps.js escrito (utcDoRawHex, relogioDaGravacao nova×antiga,
+  horaDaLinha, doNotebookParaGps), commit WIP 22f5fdc0a; FALTA ligar em pontosDaGravacao
+  (cerebro-pagina-volta.js:54 → t = horaDaLinha(l, rel)), volta-sozinha.js:174 (mesma hora + inicioMs/dia da gravação
+  antiga + difMs), replay-tv.js iniciarReplayTvDaUrl (videos inicioT = doNotebookParaGps) e smoke novo
+  hora-do-gps.smoke.mjs (fonte 31/10: pela UTC ≤ 5 pares com pico × 23.838 pelo TWall; controle) + npm run smoke.
+  (4) FALTA — TV recibo; CONTRATO_DADOS.md ('relogio', 'recibo-tv'); gerenciador fase 3 F3.
+
+## RETOMADA 1106-0151 (06/11, janela nova após /clear) — passe × fonte
+- Passe: F3 com Domain (4611f367b) e UI (40abd314c) prontos; hora-do-gps.js em WIP 22f5fdc0a, não ligado. Conferido agora:
+  worktree relogio-gps HEAD = 22f5fdc0a, árvore limpa — bate; gerenciador «3 | ABERTO · F2» — bate; território
+  p1fast-gestao-1105 (ttys013 = esta janela) cobre relogio-gps e esta pasta — bate.
+- Segue do PRÓXIMO PASSO: ligar hora-do-gps.js em cerebro-pagina-volta.js, volta-sozinha.js, replay-tv.js + smoke.
