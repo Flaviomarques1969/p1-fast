@@ -1,0 +1,190 @@
+// CATRACA do item 4 da fila da arquitetura (06/11/2026), parte B — «zerar no box em toda saída»:
+// o zero aprendido numa parada é guardado (ZeroFechado + ZeroDoBoxStore) e, com o programa reaberto, um zero guardado
+// de até 12 h vale desde o 1º ponto (AceleracaoCarro.Herdar). Cada regra tem um controle que TEM de dar o oposto.
+
+using P1Fast.Cockpit.Domain;
+using Xunit;
+
+namespace P1Fast.Cockpit.Domain.Tests;
+
+public class GpsZeroDoBoxItem4Tests
+{
+    private const double Lat = -15.77, Lon = -47.90;   // dentro da caixa de Brasília
+    // Zero medido na parada das 11:33 de 31/10 (PLANO da gestão, item 4 F1).
+    private const double Zx = -0.504, Zy = 0.061, Zz = -0.86;
+    private const long Agora = 1_761_924_000_000;       // 31/10/2026 ~13h30 (Brasília), relógio do notebook
+    private const long Hora = 3_600_000;
+
+    private static void Parar(AceleracaoCarro a, int n, double gx = Zx, double gy = Zy, double? gz = Zz)
+    {
+        for (int i = 0; i < n; i++) a.Ler(0, gx, gy, gz);
+    }
+
+    [Fact]
+    public void Z1_zero_guardado_de_2h_vale_desde_o_1o_ponto()
+    {
+        var a = new AceleracaoCarro();
+        Assert.True(a.Herdar(new ZeroDoBox(Zx, Zy, Zz), Agora - 2 * Hora, Agora));
+        Assert.True(a.ZeroOk);
+        Assert.True(a.ZeroHerdado);
+        // 1º ponto já andando a 131 km/h (31/10 à tarde): sai zerado e marcado zeroOk
+        var g = a.Converter(Zx + 0.30, Zy - 0.20, Zz + 0.05)!.Value;
+        Assert.True(g.ZeroOk);
+        Assert.Equal(0.30, g.Long, 6);
+        Assert.Equal(0.20, g.Lat, 6);
+        Assert.Equal(0.05, g.Vert!.Value, 6);
+    }
+
+    [Fact]
+    public void Z2_controle_sem_heranca_o_1o_ponto_sai_sem_zero()
+    {
+        var a = new AceleracaoCarro();
+        var g = a.Converter(Zx + 0.30, Zy - 0.20)!.Value;
+        Assert.False(g.ZeroOk);
+        Assert.Equal(Zx + 0.30, g.Long, 6);   // orientado, NÃO descontado
+    }
+
+    [Theory]
+    [InlineData(13.0, false)]   // passou de 12 h → não herda
+    [InlineData(11.9, true)]
+    [InlineData(-0.5, false)]   // 30 min «no futuro» → não herda (relógio trocado)
+    [InlineData(-0.1, true)]    // 6 min no futuro → herda (folga de 10 min)
+    public void Z3_idade_do_zero_guardado(double idadeHoras, bool herda)
+    {
+        var a = new AceleracaoCarro();
+        Assert.Equal(herda, a.Herdar(new ZeroDoBox(Zx, Zy, Zz), Agora - (long)(idadeHoras * Hora), Agora));
+        Assert.Equal(herda, a.ZeroOk);
+        Assert.Equal(herda, a.ZeroHerdado);
+    }
+
+    [Fact]
+    public void Z4_relogio_do_windows_errado_por_5_dias_nas_duas_pontas_ainda_herda()
+    {
+        // 05/11: o relógio do Windows estava 5 dias atrás. Guardar e herdar usam o MESMO relógio → idade certa.
+        long atrasado = Agora - 5 * 24 * Hora;
+        var a = new AceleracaoCarro();
+        Assert.True(a.Herdar(new ZeroDoBox(Zx, Zy, null), atrasado - 2 * Hora, atrasado));
+        Assert.Equal(AceleracaoCarro.GravidadeNominal, a.ZeroZ, 9);   // sem gz guardado: gravidade nominal
+    }
+
+    [Theory]
+    [InlineData(double.NaN, 0.0)]
+    [InlineData(0.0, double.PositiveInfinity)]
+    [InlineData(2.5, 0.0)]
+    public void Z5_controle_zero_absurdo_no_arquivo_nao_herda(double x, double y)
+    {
+        var a = new AceleracaoCarro();
+        Assert.False(a.Herdar(new ZeroDoBox(x, y, null), Agora - Hora, Agora));
+        Assert.False(a.ZeroOk);
+    }
+
+    [Fact]
+    public void Z6_zero_desta_execucao_nao_e_trocado_pelo_guardado()
+    {
+        var a = new AceleracaoCarro();
+        Parar(a, AceleracaoCarro.LeiturasMinZero, gx: -0.40, gy: 0.02);
+        Assert.False(a.Herdar(new ZeroDoBox(Zx, Zy, Zz), Agora - Hora, Agora));
+        Assert.Equal(-0.40, a.ZeroX, 6);
+        Assert.False(a.ZeroHerdado);
+    }
+
+    [Fact]
+    public void Z7_primeira_parada_de_1s_substitui_o_herdado()
+    {
+        var a = new AceleracaoCarro();
+        a.Herdar(new ZeroDoBox(Zx, Zy, Zz), Agora - Hora, Agora);
+        Parar(a, AceleracaoCarro.LeiturasMinZero - 1, gx: -0.49, gy: 0.05);
+        Assert.True(a.ZeroHerdado);                     // 24 leituras ainda não valem
+        Assert.Equal(Zx, a.ZeroX, 6);
+        a.Ler(0, -0.49, 0.05, Zz);
+        Assert.False(a.ZeroHerdado);
+        Assert.Equal(-0.49, a.ZeroX, 6);
+        Assert.Equal(0.05, a.ZeroY, 6);
+    }
+
+    [Fact]
+    public void Z8_zero_fechado_avisa_na_validacao_e_no_fim_da_parada_uma_vez_cada()
+    {
+        var a = new AceleracaoCarro();
+        var avisos = new List<ZeroDoBox>();
+        a.ZeroFechado += z => avisos.Add(z);
+        Parar(a, AceleracaoCarro.LeiturasMinZero - 1);
+        Assert.Empty(avisos);                           // controle: menos de 1 s parado não avisa
+        Parar(a, 1);
+        Assert.Single(avisos);                          // validou
+        Parar(a, 60, gx: Zx + 0.01);                    // segue parado: não avisa a cada leitura
+        Assert.Single(avisos);
+        a.Ler(40, 0.3, 0.0, Zz);                        // andou: fim da parada → média final
+        Assert.Equal(2, avisos.Count);
+        Assert.Equal(a.ZeroX, avisos[1].X, 9);
+        Assert.NotEqual(avisos[0].X, avisos[1].X);
+        Assert.Equal(a.ZeroZ, avisos[1].Z!.Value, 9);
+        a.Ler(60, 0.3, 0.0, Zz);                        // andando: nada novo
+        Assert.Equal(2, avisos.Count);
+        // controle: parada curta (10 leituras) depois de andar → não avisa
+        Parar(a, 10); a.Ler(40, 0.3, 0.0);
+        Assert.Equal(2, avisos.Count);
+    }
+
+    [Fact]
+    public void Z9_parada_sem_gz_avisa_Z_nulo()
+    {
+        var a = new AceleracaoCarro();
+        ZeroDoBox? ultimo = null;
+        a.ZeroFechado += z => ultimo = z;
+        for (int i = 0; i < AceleracaoCarro.LeiturasMinZero; i++) a.Ler(0, Zx, Zy);
+        Assert.NotNull(ultimo);
+        Assert.Null(ultimo!.Value.Z);
+    }
+
+    [Fact]
+    public void Z10_quem_ouve_e_falha_nao_derruba_a_leitura()
+    {
+        var a = new AceleracaoCarro();
+        a.ZeroFechado += _ => throw new IOException("disco cheio");
+        Parar(a, AceleracaoCarro.LeiturasMinZero);
+        Assert.True(a.ZeroOk);
+    }
+
+    [Fact]
+    public void Z11_filtro_ao_vivo_herdado_sai_com_zero_ok_no_1o_ponto_andando()
+    {
+        // Mesmo fluxo do OnLiveGps: Converter (para o disco e a nuvem) e depois Aceitar (cérebro, aprende).
+        var f = new GpsFiltroAoVivo();
+        f.Acel.Herdar(new ZeroDoBox(Zx, Zy, Zz), Agora - 2 * Hora, Agora);
+        var g = f.Acel.Converter(Zx - 0.5, Zy, Zz)!.Value;
+        Assert.True(g.ZeroOk);
+        Assert.Equal(-0.5, g.Long, 6);
+        var am = f.Aceitar(Lat, Lon, 3, 0.5, 1000, null, Zx - 0.5, Zy, Zz, kmhAparelho: 131);
+        Assert.NotNull(am);
+        Assert.True(am!.ZeroOk);
+        // controle: filtro novo sem herança → o mesmo ponto sai sem zero
+        var f2 = new GpsFiltroAoVivo();
+        Assert.False(f2.Acel.Converter(Zx - 0.5, Zy, Zz)!.Value.ZeroOk);
+        Assert.False(f2.Aceitar(Lat, Lon, 3, 0.5, 1000, null, Zx - 0.5, Zy, Zz, kmhAparelho: 131)!.ZeroOk);
+    }
+
+    [Fact]
+    public void Z12_arquivo_ida_e_volta_atomico_e_tolerante()
+    {
+        var dir = Path.Combine(Path.GetTempPath(), "p1fast-zero-" + Guid.NewGuid().ToString("N"));
+        try
+        {
+            var st = new ZeroDoBoxStore(dir);
+            Assert.Null(st.Carregar());                                   // ausente → null
+            st.Salvar(new ZeroDoBox(Zx, Zy, Zz), Agora);
+            var g = st.Carregar()!;
+            Assert.Equal(Zx, g.X, 9); Assert.Equal(Zy, g.Y, 9); Assert.Equal(Zz, g.Z!.Value, 9);
+            Assert.Equal(Agora, g.TNotebookMs);
+            Assert.False(File.Exists(st.Caminho + ".tmp"));             // não sobra meio arquivo
+            st.Salvar(new ZeroDoBox(-0.49, 0.05, null), Agora + Hora);    // reescreve por cima
+            Assert.Equal(-0.49, st.Carregar()!.X, 9);
+            Assert.Null(st.Carregar()!.Z);
+            File.WriteAllText(st.Caminho, "{ quebrado");                  // ilegível → null
+            Assert.Null(st.Carregar());
+            File.WriteAllText(st.Caminho, "{\"X\":-0.5,\"Y\":0.06}");     // sem hora → null (não herda «de sempre»)
+            Assert.Null(st.Carregar());
+        }
+        finally { try { Directory.Delete(dir, true); } catch { } }
+    }
+}
