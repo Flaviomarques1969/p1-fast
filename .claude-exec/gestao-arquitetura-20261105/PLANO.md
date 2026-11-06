@@ -1161,7 +1161,7 @@ Trava na junção (git archive em scratchpad): 44 ok / 7 fail, saída 1; na linh
   shell bhp2qsnjl, lê log.txt + embedded.mobileprovision).
 
 <!-- PLACAR-GERENCIADOR -->
-Placar gerado por gerenciador.py em 06/11 02:36 (fonte: fila.json).
+Placar gerado por gerenciador.py em 06/11 02:59 (fonte: fila.json).
 | # | item | estado · fase | auditoria (F4) | última prova |
 |---|---|---|---|---|
 | 1a | notebook: volta ideal + gravador numa versão | PRONTO-ESPERANDO-FRASE · F5 | catraca provas-item-1a.sh + revisor: APROVADO COM RESSALVAS (revisor-item-1a-20261105.md) | PRONTO-ESPERANDO-FRASE: Frase entregue: MIGRAR PARA PRODUÇÃO: P1 Fast notebook volta ideal e gravação do vídeo (PACOTE-notebook-versao-unica.md). Nada no ar. |
@@ -1522,3 +1522,83 @@ Nada no ar mexido (só leitura de arquivos locais e do log da ponte).
     na BASE 16aea9986 → montar a TV a partir da linha levaria a coluna = carona proibida. Recibo da TV (cerebro-tv-sinal.js,
     cloud-bridge.js, Vista em modo TV) só sobe como remendo sobre o tv/ do ar, ou espera a tela da TV ser liberada →
     DECISÃO DELE (vai ao painel da manhã junto com reprocessar 31/10 e iPhone do Bruno). Recomendação: esperar a tela.
+- 02:58 REVISOR do item 3 = APROVADO COM RESSALVAS (laudo revisor-item-3-20261106.md; scratchpad do revisor
+  /private/tmp/claude-501/-Users-imac-Projetos-P1-Fast/b651a041-2118-4aaa-a8e5-07876daf1acb/scratchpad/rev/ — sql-x-js.mjs, corrida.mjs).
+  Números do PLANO todos bateram. CONSERTOS A FAZER (worktree relogio-gps, sobre 286b1ac4e), nesta ordem:
+  (1) MÉDIA — nuvem casa a sessão pelo relógio do notebook: volta_sozinha_contexto (0056:27–55) usa meta.t_ini_wall
+      (Upload/Program.cs: TWall da 1ª linha) → notebook 5 d atrás = «sem-sessao» e pacotesDoDia de outro dia. A orquestra
+      (orquestra.mjs:36 → :44) JÁ tem r.inicioMs corrigido ANTES de chamar o contexto. Conserto: migration 0057
+      volta_sozinha_contexto(p_gravacao, p_inicio_ms default null) usa p_inicio_ms quando vier (dropar/recriar com
+      permissões da 0055; v2 no ar continua funcionando) + orquestra passa p_inicio_ms = r.inicioMs; prova no molde
+      rev/sql-x-js.mjs (orquestra real + imitação da regra SQL): notebook certo = pronta, 5 d atrás = pronta (antes sem-sessao)
+      + mutação (sem p_inicio_ms = sem-sessao). 0057 ENTRA no PACOTE (declarar). Avaliar também o enviador gravar o meta
+      corrigido (evento 'relogio' já está na gravação).
+  (2) MÉDIA — TV em DEV publica recibo no canal de PRODUÇÃO: Vista ?tv=1 sem ?canal cai em cockpit-bubi-live
+      (cloud-bridge.js:32) e chama publishReciboTv a cada 10 s (mockup…vista-piloto.html:9711-9714). Conserto: publishReciboTv
+      RECUSA cockpit-bubi-live fora do host de produção (p1box.vercel.app) — memória feedback-cockpit-bubi-live-e-producao;
+      prova + mutação.
+  (3)+(4) BAIXA/MÉDIA — RelogioGps.cs:112 trata atraso do Bluetooth > 2 s como pulo do relógio (zera a janela; motor/eventos
+      até 2,45 s fora) e a diferença aprendida nunca expira (Windows acerta a hora com RaceBox desligado → sessão +124 h).
+      Conserto único: detectar pulo do relógio do notebook pelo relógio MONOTÔNICO (wall − Stopwatch muda > 2 s = pulo → zera;
+      queda da chegada sozinha NÃO zera), relógio injetável nos testes; casos: aviso 2,5 s atrasado não mexe; pulo real zera;
+      Windows acerta a hora sem RaceBox = TemDiferenca false.
+  (6) BAIXA — VERSAO segue volta-sozinha/2: subir para volta-sozinha/3 (antes: grep VERSAO no app iOS e nas migrations).
+  (7) BAIXA — exigir data/hora confirmadas (byte @22) quando o bit «confirmação disponível» vier ligado.
+  (5),(8),(9) BAIXA — declarar no PACOTE: ordem do Seq em avisos concorrentes (hora-do-gps.js:89); SessaoReplay.cs e
+      SessionIntegrity.cs leem TWall cru; recibo pode se perder (janela zera antes de confirmar) ou ser recusado (TV com
+      relógio > 1 dia errado). (10) catraca: somar as provas de (1) e (2) e as mutações delas.
+  Depois: rodar provas-item-3.sh de novo (2º plano, ~4 min), triar, gerenciador fase 3 F4 --catraca provas-item-3.sh
+  --revisor "APROVADO COM RESSALVAS (revisor-item-3-20261106.md; achados 1,2,3,4,6,7 consertados e provados por mutação;
+  5,8,9 declarados)"; F5 PACOTE (notebook + função + 0057; TV = decisão dele) + painel da manhã (reprocessar 31/10; TV
+  espera a tela × remendo; iPhone do Bruno).
+- 02:58 PONTO DE PARADA 1106-0258 gravado (passe ~/.claude/retomadas/20261106-0258-p1fast.md); estado seguro: nenhum conserto começado.
+
+## RETOMADA 1106-0258 (06/11 ~03:0x, janela nova após /clear) — passe × fonte
+- Passe: revisor do item 3 APROVADO COM RESSALVAS, consertos 1,2,3+4,6,7 a fazer, nenhum começado. Conferido agora:
+  worktree relogio-gps HEAD = 286b1ac4e, árvore limpa, sem node_modules — bate; gerenciador «3 | ABERTO · F3» — bate;
+  território p1fast-gestao-1105 dono desta janela (título igual) cobre relogio-gps — bate; laudo revisor-item-3-20261106.md lido inteiro.
+- Segue do PRÓXIMO PASSO 1: conserto (1) 0057 + orquestra passa p_inicio_ms.
+- 03:1x ESTADO (nenhum arquivo do worktree editado ainda; nada no ar):
+  · Docker local ligado (colima) e imagem postgres 17.6.1.121 baixada → a prova de ponta a ponta da nuvem roda.
+  · EM 2º PLANO: prova local da nuvem na BASE do item 3 (286b1ac4e, antes de qualquer conserto) →
+    /private/tmp/claude-501/-Users-imac-Projetos-P1-Fast/6c8c4ab1-d4ad-4f1b-ad5d-9131736a08eb/scratchpad/e2e-base-286b1ac4e.txt
+    (última linha rc=N; sem rc= → rodar de novo: bash tools/prova-local-volta-sozinha.sh no worktree, ~3 min).
+    SUSPEITA a confirmar: vermelha, porque o carregador (tools/carregar-prova-local-volta-sozinha.mjs) manda as gravações COM
+    o quadro (RawHex) e a régua numeros.json é do relógio do notebook — o smoke tira o RawHex (node-smoke-volta-sozinha.mjs:43),
+    o e2e não; a catraca do item 3 NÃO roda a prova local = verde por cegueira. Triar régua × sistema antes de consertar.
+  · RASCUNHO da 0057 pronto (não copiado ao worktree):
+    /private/tmp/claude-501/-Users-imac-Projetos-P1-Fast/6c8c4ab1-d4ad-4f1b-ad5d-9131736a08eb/scratchpad/0057_volta_sozinha_contexto_hora_do_gps.sql
+    (drop da assinatura (text) antes; nova (p_gravacao text, p_inicio_ms numeric default null); v2 do ar segue igual; ordem:
+    migration ANTES da função; voltar: função v2 → drop (text,numeric) → bloco do contexto da 0056).
+  · DESENHO dos consertos (fazer nesta ordem, commit por conserto, só depois de ler a prova de base):
+    (1) orquestra.mjs:44 manda p_inicio_ms: r.inicioMs ?? null; prova-local: rodar a 0057 de novo DEPOIS de re-rodar a 0056
+        (senão ficam 2 assinaturas) + conferir «1 função de contexto só, com p_inicio_ms»; e2e: carregador sem RawHex (como o
+        smoke) + caso novo = cópia COM quadro e relógio 5 d 4 h atrás → pronta, sessão do app, dia 2026-10-31; CONTROLE: contexto
+        chamado sem p_inicio_ms nessa cópia = candidatas vazias; apagar a cópia no fim (a etapa D espera 3 gravações).
+        Smoke: régua «cada argumento que a orquestra manda existe na assinatura vigente» + revoke/grant da assinatura nova
+        (controle: só até a 0056 = falta p_inicio_ms). Mutação: orquestra sem p_inicio_ms = sem-sessao.
+    (2) cloud-bridge.js: host da página lido ao carregar; publishReciboTv RECUSA cockpit-bubi-live fora de p1box.vercel.app
+        (conta em stats, motivo em lastError); prova em tests/node-smoke-canal-recusa.mjs (carregar(search, hostname)):
+        localhost sem ?canal = não manda; p1box.vercel.app = manda (controle); localhost ?canal=cockpit-bubi-dev-teste = manda.
+        Mutação: tirar a trava = reprova.
+    (3)+(4) RelogioGps.cs: sobrecarga com chegadaMonoMs (RaceBoxBleReader.cs:271 lê o Stopwatch junto da chegada); sem mono =
+        não zera na queda (só o maior da janela de 10 s); com mono = pulo do relógio do notebook = (parede − mono) mudou > 2 s →
+        zera a janela e TemDiferenca falso até nova UTC; relógio (parede, mono) injetável no construtor para TemDiferenca checar
+        AGORA (Windows acerta a hora com o RaceBox desligado). Teste I3_R6 (r3, pulo +5 s) passa a usar mono. Casos novos:
+        aviso 2,5 s atrasado não mexe; pulo real zera; acerto sem RaceBox = TemDiferenca false. Mutações.
+    (6) VERSAO volta-sozinha/3: volta-sozinha.js:32, node-smoke-volta-sozinha.mjs:162, e2e :45 (ler VS.VERSAO); regerar o
+        bundle (esbuild@0.28.2, cabeçalho sha256). tools/gerar-fixture-onde-perdeu-app.mjs:32 FICA /2 (a fixture do iPhone é
+        saída /2 — declarar); app iOS só decodifica versao (OndePerdeu.swift:96), não compara.
+    (7) byte @22: RaceBoxUbxParser.cs:119 + hora-do-gps.js:33.
+- 03:0x PROVA LOCAL DA NUVEM na BASE do item 3 (286b1ac4e) = 20/22 REPROVADO, rc=1 (cópia: prova-local-nuvem-base-286b1ac4e-20261106.txt).
+  Suspeita CONFIRMADA: as falhas são só os números que o item 3 muda de propósito (melhor 157,341 → 157,320; ideal 154,942 →
+  155,920; tempos e hora de início das voltas; onde perdeu) — o e2e passa as gravações COM quadro e confere contra numeros.json
+  (relógio do notebook). Encanamento passou (status, sessão do app, reescritas, controles do banco, relógio pg_cron 3/3 prontas).
+  Triagem preliminar: régua (esperado da análise antiga), não sistema — confirmar caso a caso ao consertar (carregador sem
+  RawHex como o smoke + caso novo COM quadro). Docker (colima) segue LIGADO; containers da prova já removidos pelo script.
+
+## RETOMADA 1106-0306 (06/11 ~03:08, janela nova após /clear) — passe × fonte
+- Passe: nenhum conserto aplicado; prova local da nuvem na base = 20/22 (régua); rascunho 0057 no scratchpad 6c8c4ab1.
+  Conferido agora: worktree relogio-gps HEAD 286b1ac4e, árvore limpa — bate; território p1fast-gestao-1105 em /dev/ttys013
+  (esta janela) cobre relogio-gps — bate; colima running, 0 containers — bate; rascunho 0057 (5040 B) e e2e-base presentes — bate.
+- Segue do PRÓXIMO PASSO 2: conserto (1).
