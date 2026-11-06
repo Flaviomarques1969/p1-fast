@@ -2687,3 +2687,49 @@ PRÓXIMO: item 6 «nuvem segura» (abrir no gerenciador, F1).
   valor só no Config/.env.xcconfig fora do git); SessionManager.entrarSozinho lê do Bundle e, vazio, fica sem entrar (sem senha no código);
   tirar contaEmail/contaSenha (SessionManager.swift:91-92) e o bloco ATALHOS DEV da LoginView (l.280-322 + comentário l.9-12) — o
   --p1-login-dev da bancada passa a usar a mesma conta do Bundle. Ler SEMPRE com máscara s/[0-9]{4,}/[num]/g (registro 06/11).
+
+## RETOMADA 1106-1158b (06/11 12h1x, janela nova após /clear) — passe × fonte
+- Passe: revisor do v7 = APROVADO COM AJUSTES (M1–M3, b1–b9); v7 nunca aberto. Fonte agora: revisor-painel-item6-v7-20261106.md igual ao passe.
+- Reconferido na fonte (só leitura): M1 NO AR sessoes 462866a8 time c027 «ativa» 31/10 13:56–18:23 UTC = 1.618.683 de 5.051.701 leituras
+  (telemetry_samples, 32%) e 5 voltas; total 144 voltas / 68 sessões. M2: app chama ensure_personal_team a cada entrada
+  (SessionManager.swift:175); def do ar = 0011 só reaproveita time onde é ADMIN → conta «membro» ganharia time pessoal novo. M3: 6dcb6e724
+  (30/10) é ancestral da oficial (claude/fase2-ia-temperatura) e dos ramos 3/4/5/6, cada um com a senha em 6 arquivos (git grep -l, controle
+  negativo 0); main local só LoginView; GitHub (refs locais do origin) ainda sem 6dcb6e724. b1 GitHub clones 27/10=29, 28/10=168, 29/10=60,
+  30/10=0, 05/11=0 (total 297/123); ponte recebidos: 13 relatórios com fetch/pull (27/10 2, 29/10 5, 30/10 5, 05/11 1). b5 memória global
+  project_bolao_do_fam.md:36 «decidiu NÃO trocar a chave (app não-crítico)». b7 sessao_dumps 2026-10-31T16-45-17-306 enviada 05/11 20:46 UTC.
+- FATO NOVO que muda a P1: itens 3–6 NÃO mexem em ios/ (git diff oficial..painel-bruno/item6 -- ios/ vazio; controle web/ = 10 arquivos)
+  → a conta do aparelho pode subir em PACOTE PEQUENO À PARTE, antes da fila, como ADMIN do c027 (mesmo nível de hoje): regras no ar por
+  is_member/is_admin(time_id); única com uid() = volta_video_update_triagem (aceita admin); storage carro-fotos = qualquer authenticated.
+  Quando o item 6 subir, a conta do aparelho desce para «membro». App sai da oficial + só a troca da conta.
+- ACHADO para a obra do item 6: storage carro-fotos aceita INSERT/UPDATE/DELETE de QUALQUER authenticated → com cadastro aberto, um
+  estranho grava/apaga foto de carro. Entrar no passo (a)/(b) (regra por membro + disable_signup).
+- Painel v8 p1fast-item6-nuvem-segura-v8-1218 (JSON painel-item6-v8-1218.json; gerado do v7 por 10 trocas exatas + P1 refeita A/B/C:
+  A = pacote à parte recomendado, B = esperar item 6 (círculo com P2-B), C = trocar já). Sigilo senha 0 / e-mail 0 nos 2 (controle
+  LoginView 3/3); JSON embutido = arquivo; node --check ok; render headless 4 cartões, título certo. v7 → SUPERADO-. Escutas órfãs v4/v7
+  encerradas. Painel abre direto (PAINEL-SEM-REVISOR; fatos novos reconferidos por mim na fonte).
+- 12h3x PAINEL v8 ABERTO (abridor: «abriu sem tirar seu foco»), escuta monitorar.sh p1fast-item6-nuvem-segura-v8-1218 em 2º plano.
+- iPhone (conta do aparelho pela instalação): roteiro PRONTO e NÃO RODADO item6/editar_ios_conta_aparelho.py (Configuration +
+  SessionManager.entrarSozinho lê do Bundle e, sem conta, não entra; LoginView perde comentário l.9-12, uso l.59-61 e bloco ATALHOS DEV;
+  EntradaSemSenhaView ganha «Instalação sem a conta do aparelho» sem «Tentar de novo»; project.yml + Info.plist + .env.xcconfig.example
+  com P1FAST_CONTA_EMAIL/SENHA). LoginView não é usada no app (ContentView:197 usa EntradaSemSenhaView); --p1-login-dev sem uso no repo.
+  Ler arquivos com item6/ler_mascarado.py. Prova sem tocar o login do ar: compilar com .env.xcconfig do projeto principal (registro 454:
+  conferir SUPABASE_URL real no Info.plist compilado), rodar no simulador sem conta → tela «Instalação sem a conta do aparelho»; 2º build
+  com P1FAST_CONTA_*=valores falsos na linha de comando só para conferir o Info.plist (NÃO rodar: tentativa de login suja o sinal
+  «entradas por senha»). git grep da senha em ios/ = 0 depois. Commit no claude/item6-nuvem-segura (ios/ = oficial; serve ao pacote à parte).
+
+## RETOMADA 1106-1224 (06/11 ~12h3x, janela nova após /clear) — passe × fonte
+- Passe: painel v8 aberto com escuta; roteiro do iPhone escrito e não rodado; worktree nuvem-segura sem mudança. Fonte agora: nenhuma resposta
+  do v8 em ~/Downloads; escuta antiga (pid da conversa apagada) encerrada e REARMADA nesta janela; worktree limpo em 10644b604
+  (claude/item6-nuvem-segura), ios/ = oficial (git diff vazio); território p1fast-gestao-1105 = esta janela (ttys013).
+- Segue o passo 2 do passe: rodar o roteiro do iPhone, compilar no simulador, conferir Info.plist compilado, commit.
+- 12h4x iPhone FEITO e commitado 183997134 (claude/item6-nuvem-segura): roteiro editar_ios_conta_aparelho.py rodou com 2 trechos sem casar
+  (comentário do SessionManager com 12 espaços, não 8; trecho da LoginView l.9-13 passado sem regex=True — defeito do roteiro) → 2 trocas
+  corrigidas à parte (scratchpad fix2.py, cada uma 1x). xcodegen gera Info.plist IGUAL à edição; pbxproj só reordenava RegulagensView
+  (sem relação) → devolvido ao rastreado. Build Debug simulador OK; Info.plist compilado: SUPABASE_URL = nuvem real (igual ao principal),
+  P1FAST_CONTA_* vazios (0 caracteres). Rodado em simulador NOVO criado para a prova (o iPhone 17 tem app instalado de antes; não mexido,
+  segue desligado) → tela «Instalação sem a conta do aparelho», sem «Tentar de novo» (foto interna scratchpad item6-sem-conta.png);
+  simulador temporário apagado. 2º build com conta falsa na linha de comando: Info.plist recebe os valores (NÃO rodado). Senha e e-mail
+  em ios/ = 0 arquivos (controle 10644b604 = 2). Nenhuma trava do repo cita esses arquivos. Simulação sobre a oficial (merge-tree):
+  entra limpo, só os 6 arquivos de ios/ → serve ao pacote à parte da P1-A por cherry-pick.
+- Ainda com a senha no repositório (fora de ios/): 4 arquivos em .claude-exec/ (PACOTE-sem-pin-no-cadastro.md, auditoria-profunda-anexo-20261030.md,
+  ultima-tarefa-carro-celular-novo-20261030.md, voltas-bubi-20261031/fonte/sessao-…json) — a troca da senha resolve; não mexidos.
