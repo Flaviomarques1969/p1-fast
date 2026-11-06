@@ -27,7 +27,7 @@ ok    CONTROLE casa = o que o commit acrescentou: sem a perda declarada, 26 linh
 ok    canal: 10 arquivo(s) que documentam canal só usam nome dentro da regra ^cockpit-bubi-[a-z0-9-]{1,40}$
 ok    canal: nome fora da regra avisa no console (endereço e usarCanal)
 ok    CONTROLE canal: a oficial pura documenta canal fora da regra (mockup-command-box-comparar-voltas.html: cb-dev-flavio, mockup-command-box-vista-piloto.html: cb-dev-flavio)
-ok    CONTROLE canal: os 4 casos do revisor (ponto, maiúscula, usarCanal, ponto final) reprovam e 6 nomes certos/modelos passam
+ok    CONTROLE canal: os 9 casos dos revisores (ponto, maiúscula, usarCanal, ponto final, + %2E ~ ') reprovam e 10 nomes certos/modelos passam
 ok    canal: nenhuma forma montada (searchParams.set / 'canal=' + … / URLSearchParams({canal})) nos 191 arquivo(s) com «canal»
 ok    CONTROLE canal montado: as 3 formas reprovam e a leitura .get('canal') passa
 ok    CONTROLE: oficial pura reprova no notebook (124) e na nuvem (8)
@@ -38,16 +38,25 @@ ok    CONTROLE união: linha que ofi apagou devolvida em CONTINUAR-FASE2-MENSAGE
 ok    CONTROLE package.json: valor de "smoke:advisor-findings" trocado por "true" e item "true" no smoke reprovam
 ok    CONTROLE: pista pura reprova no iPhone (88)
       fonte na junção: trava acusou 5 arquivo(s) com conta solta; 6 prova(s) reprovaram; pacote gerado = supabase/functions/volta-sozinha/cerebro.bundle.mjs
-      laudos como fonte: 4 laudo(s), 15 achado(s) ALTO/MÉDIO → caminho(s): ['web/cockpit/cloud-bridge.js']
-      teste do notebook na junção: 1 falha, 0 ignorado / 720; arquivo(s) acusado(s): ['windows/cockpit/P1Fast.Cockpit.Domain.Tests/LivePanelTests.cs']
-ok    teste do notebook (Domain) na ref: 720/720, 0 ignorado, total ≥ junção (720)
+      laudos como fonte: 6 laudo(s), 19 achado(s) ALTO/MÉDIO → caminho(s): ['web/cockpit/cloud-bridge.js']
+FALHA pacote do git não bate com as fontes (gerador 0; git 99635 × regerado 99614 bytes): gravado supabase/functions/volta-sozinha/cerebro.bundle.mjs (18 fontes carimbadas)
+ok    CONTROLE pacote byte a byte: o regerado sem o último byte não bate com o do git (o arquivo foi apagado antes do gerador)
+ok    pacote do git × pacote do ar (20634e1c6): 3/3 gravações reais de 31/10 com resultado idêntico (NaN/±Inf/-0 distintos)
+ok    CONTROLE pacote (resultado ×(1+1e-12)): acusado em 3/3
+ok    CONTROLE pacote (entrada ×(1+1e-6)): 1/3 ainda iguais
+ok    CONTROLE pacote (null → NaN): acusado nas 3 gravação(ões) mexidas
+      teste do notebook na junção (TRX): 1 falha, 0 ignorado / 720; reprovou: ['PAN_04_dados_da_central_aparecem_quando_ha_sample']; arquivo(s): ['windows/cockpit/P1Fast.Cockpit.Domain.Tests/LivePanelTests.cs']
+ok    teste do notebook (Domain) na ref: 720/720 pelo TRX, saída 0, 0 ignorado, último placar do texto = TRX, nenhuma linha de falha, total ≥ junção (720)
+ok    CONTROLE placar do notebook: placar forjado antes do real é ignorado; saída 1, texto ≠ TRX e linha de falha reprovam
 ok    na ref: iPhone (ios/) = oficial 72218c08c, nenhuma diferença
 ok    na ref: notebook = 0d82a2dd8 (+ exceção LivePanel.cs) salvo o teste acusado na junção ['windows/cockpit/P1Fast.Cockpit.Domain.Tests/LivePanelTests.cs']
 FALHA conserto fora do que a fonte acusou: ['web/cockpit/gps-fonte-unica.js']
+ok    aparelho LivePanelTests.cs: só o corpo de ['PAN_04_dados_da_central_aparecem_quando_ha_sample'], asserções iguais tirada a cultura, nada de sistema
+ok    CONTROLE aparelho: 6 estragos reprovam (método novo depois do teste, File.WriteAllText no corpo, asserção afrouxada no corpo, linha mudada fora do corpo, using novo, try/catch no corpo); o conserto real passa
 ok    na ref: nuvem (supabase/ + api/) = a régua, salvo 1 conserto(s) com classe
 FALHA na ref: cérebro, provas e papéis: 1 diferença(s) sem classe: web/cockpit/gps-fonte-unica.js (conteúdo)
 ok    trava (tests/node-smoke-arquitetura-dado.mjs): blocos avaliados, nada afrouxou depois da junção; tela tirada só com arquivo ausente na ref: ['pagina-volta.html']
-ok    CONTROLE trava: os 9 afrouxamentos reprovam (conexao-propria no BASELINE da Vista Piloto → BASELINE ganhou _design-reference/mockup-comm; 1ª CASA tirada → CASAS perdeu web/cockpit/cloud-bridge.js; linha de código fora dos blocos → fora dos blocos o código mudou (token 1367: n; …)
+ok    CONTROLE trava: os 11 afrouxamentos reprovam (conexao-propria no BASELINE da Vista Piloto → BASELINE ganhou _design-reference/mockup-comm; 1ª CASA tirada → CASAS perdeu web/cockpit/cloud-bridge.js; linha de código fora dos blocos → fora dos blocos o código mudou (token 1367: n; …)
 ok    contas soltas: 5 arquivo(s), linha por linha só a conta trocada pela casa única (sem nome, número ou operador novo)
 ok    CONTROLE contas soltas: `* 1.1` na linha da casa (cerebro-gps-tv.js) e `-`→`+` (cerebro-tv-blocos-gps.js) reprovam
 ok    CONTROLE direção da conta: kmhParaMs↔msParaKmh trocados em cerebro-tv-blocos-gps.js reprova
@@ -61,20 +70,24 @@ ok    CONTROLE união na ref: em 8 arquivo(s), tirar da ref uma linha que um lad
       pelo critério (iPhone = oficial 72218c08c), a linha não leva 22 arquivo(s) de ios/ que a pista mudou (17 commit(s) da pista em ios/ desde a base) — ex.: cloud-bridge.js, gps-fonte-unica.js, arquivo-sessoes.js, gps-fonte-unica.js
 ok    CONTROLE consertos: 6 arquivo(s) de obra alheia (claude/freadas-por-volta-20261104) saem todos como fora
 ok    CONTROLE laudo × aparelho: 10 arquivo(s) de aparelho citados nos laudos saem todos como fora (ex.: CapturaDoCelular.swift, cloud-bridge.js, cockpit-app.html, trecho-detector.js)
-FALHA prova afrouxada: perdeu asserção []; asserção anulada a mais ['tests/node-smoke-gps-fonte-unica.mjs (0→5)']
+FALHA prova afrouxada: perdeu asserção []; asserção anulada a mais ['tests/node-smoke-gps-fonte-unica.mjs (0→5)', 'tests/node-smoke-gps-fonte-unica.mjs: asserção da junção ganhou "ou": [\'«descarta o ponto do iPhone (source iphon» 0→1\', \'«descarta variação de caixa/espaço (" iPh» 0→1\']']
 ok    CONTROLE asserção: comentário não conta, `true ||` e `Skip =` contam como anulada
-ok    CONTROLE asserção anulada (árvore): `1 ||`, `!0 ||`, `|| 1` e const de topo `K_ = true` contam (+4); `(m || [''])[0]` não
+ok    CONTROLE asserção anulada (árvore): `1 ||`, `!0 ||`, `|| 1`, const de topo `K_ = true`, `|| x.length >= 0`, `|| /(?:)/.test(s)` e `|| s === s` contam (+7); `(m || [''])[0]`, regex com âncora, a.b === a.c e length > 0 não
+ok    CONTROLE "ou" por asserção: `|| g()` na condição, `&& g()` na guarda que lança, guarda trocada por `x.length < 0`, `return` no corpo e guarda tirada são acusados só na asserção mexida; asserção nova com || não conta (e2e-local-volta-sozinha.mjs, node-smoke-alertas-criticos.mjs)
 ok    CONTROLE contas soltas: o diff de tests/node-smoke-gps-fonte-unica.mjs julgado como conta solta reprova
 ok    trava de arquitetura na ref: saída 0, 44 ✓ e 0 ✗, placar coerente, toda ✓ da junção continua
 ok    CONTROLE trava na ref: saída 1 sem ✗ reprova; uma ✓ da junção a menos (placar acertado) reprova
-FALHA pacote não bate com as fontes (gerador 0): gravado supabase/functions/volta-sozinha/cerebro.bundle.mjs (18 fontes carimbadas)
-ok    pacote novo × pacote do ar (20634e1c6): 3/3 gravações reais de 31/10 com resultado idêntico (NaN/±Inf/-0 distintos)
-ok    CONTROLE pacote (resultado ×(1+1e-12)): acusado em 3/3
-ok    CONTROLE pacote (entrada ×(1+1e-6)): 1/3 ainda iguais
-ok    CONTROLE pacote (null → NaN): acusado nas 3 gravação(ões) mexidas
+FALHA asserção que passava na junção sumiu na ref: ["node-smoke-gps-tv.mjs: 1 asserção(ões) que passavam sumiram ('iPhone descartado')"]
+ok    CONTROLE asserções que passavam: uma a menos na ref (node-smoke-perna1-iphone.mjs) acusa; números trocados, não
+FALHA prova afrouxada: asserção que passava mudou na ref ['node-smoke-gps-fonte-unica.mjs: «descarta o ponto do iPhone (source iphone-gps, for» passava na junção e mudou na ref', 'node-smoke-gps-fonte-unica.mjs: «descarta variação de caixa/espaço (" iPhone-GPS")» passava na junção e mudou na ref', 'node-smoke-gps-fonte-unica.mjs: «nuvem: ponto do iPhone não vira posição» passava na junção e mudou na ref']
+ok    CONTROLE texto da asserção: nome por const e asserção repetida debaixo de if acusam; asserção nova não (node-smoke-arquitetura-dado.mjs)
+FALHA prova da junção sobre o código da ref: asserção que passava falha ["node-smoke-gps-fonte-unica.mjs: 5 ('controle: mensagem do iPhone sem lote = nenhum ponto')"]
+ok    CONTROLE híbrida: createClient( em mockup-command-box-vista-piloto.html derruba ✓ da junção; desfeito, volta
 ok    CONTROLE herança: nome a mais no detalhe de um item herdado (tests/node-smoke-schema-parity.mjs) vira item novo
 ok    CONTROLE assinatura: quebra sem item ✗/FAIL — a mesma com outro número/caminho é herdada, outra quebra nasce
-FALHA smoke na ref: 91/94; reprovação que nasceu na linha: tests/node-smoke-gps-tv.mjs (passa em: ['notebook', 'pista']; item novo: ['iPhone descartado'])
+ok    a cópia da ref ficou como nasceu depois de rodar o código dela (pacote, teste do notebook, trava, smoke)
+ok    CONTROLE cópia intacta: arquivo do git mexido e arquivo novo são acusados; desfeitos, não
+FALHA smoke na ref: 90/94; reprovação que nasceu na linha: tests/node-smoke-gps-tv.mjs (passa em: ['notebook', 'pista']; item novo: ['iPhone descartado']); tests/node-smoke-volta-sozinha.mjs (passa em: ['pista']; item novo: ['pacote da função em dia com as fontes web/cockpit/gps-fonte-unica.js'])
 ok    CONTROLE tela da volta no app (vazia) → prova da página: reprova
 ok    CONTROLE tela da volta no app (vazia) → trava de arquitetura: reprova
 ok    CONTROLE botão para a página sem a tela → prova da página: reprova
@@ -89,5 +102,5 @@ ok    CONTROLE .cs: painel demo em F0 derruba o teste do notebook (1 falha em ['
 ok    toda prova (.mjs/.cs) mudada depois da junção tem controle que reprova (4 com controle)
 ok    CONTROLE "prova sem controle": sem o controle de node-smoke-arquitetura-dado.mjs, a regra acusa
 ok    cópias temporárias removidas do git (sem mexer nas de outras sessões)
-69 ok, 5 falha
+79 ok, 8 falha
 saida=1

@@ -938,8 +938,74 @@ Trava na junção (git archive em scratchpad): 44 ok / 7 fail, saída 1; na linh
 - PRÓXIMO: triar os casos (todo caso tem de sair 1 pelo motivo esperado) → laudo do 6º → revisor-item-1b-6-20261105.md →
   triar → consertar → repetir até nenhum enganar → gerenciador.py fase 1b F4 → F5.
 
+## ITEM 1b — F4: 6º revisor PARCIAL + triagem + conserto PREPARADO (05/11 22:24–22:4x) — NÃO aplicado
+- 6º revisor (laudo revisor-item-1b-6-20261105.md): parcial, sem ataque (acabou por limite). TRIAGEM (minha, por leitura):
+  M1 = RÉGUA, confirmado (1369-1372: `k in our` — nome trocado sai da comparação). B1 = régua, NÃO explorável hoje (palavra
+  nova no bloco pega get/this; contar comparado pelo texto; só descricao solta) → endurecer mesmo assim. B2 = resíduo, ele
+  mesmo provou não explorável hoje → anotar, sem conserto agora.
+- MEDIDO (ajudante JS extraído da catraca, scratchpad c7554950 aj.mjs / chamadas.mjs): consertos legítimos mexeram em
+  asserções que FALHAVAM na junção — gps-fonte-unica: 2 nomes trocados + 2 «cópia do app idêntica» com corpo novo;
+  pagina-volta: 1 corpo novo + 1 nova; arquitetura-dado: 0. Regra ingênua «nome sumiu = FALHA» reprovaria a linha certa.
+- ACHADO MEU (classe maior que o M1): nenhuma prova da JUNÇÃO roda sobre o código da ref — trocar a entrada da asserção fora
+  do t() (const lida = outra coisa) esconde estrago com a asserção idêntica e «passando».
+- CONSERTO PREPARADO (scratchpad c7554950 patch-rev6.py, 7 trocas; ensaio numa cópia: bash -n, ast.parse e node --check ok):
+  6c = asserção que PASSOU na junção tem na ref o mesmo texto, o mesmo número de vezes (+ CONTROLE: nome por const e repetida
+  debaixo de if acusam; nova não); 6b = cópia «híbrida» (ref + tests/ da junção) roda as provas da junção, toda ✓ continua
+  (+ CONTROLE: createClient( plantado numa TELA derruba ✓; desfeito volta); B1 = regra inteira (chaves, valores, sem get/set)
+  + 11º afrouxamento do CONTROLE trava (descricao trocada).
+- RODANDO: casos 1–8 (início 22:16:49; caso5 às 22:31:31; fim previsto ~22:46) → scratchpad a42d29bb casos-1b-r13.txt e
+  hora-11.txt (3 linhas no fim). NÃO aplicar o patch antes disso (cada caso relê a catraca).
+- PRÓXIMO: (1) casos terminaram → triar (todo caso sai 1 pelo motivo esperado); (2) cópia provas-item-1b.sh.bak-antes-rev6-1105
+  → python3 patch-rev6.py provas-item-1b.sh → bash -n → rodada 14 na linha (catraca-1b-14.txt, scratchpad a42d29bb) → triar
+  (6b/6c podem acusar o legítimo: triar régua × sistema); (3) casos 1–8 de novo; (4) 7º auditor (pedido-revisor6.md com o novo
+  sha1, M1/6b/6c/B1 citados, instrução de NÃO ler a catraca inteira de uma vez — o 6º estourou o limite lendo tudo).
+
+## RETOMADA 1105-2234 (05/11 22:36, janela nova após /clear) — passe × fonte
+- Passe: casos 1–8 em 2º plano, fim ~22:46; patch preparado não aplicado → conferido: hora-11.txt com 1 linha («inicio 22:16:49
+  … sha1 00902437»); casos-1b-r13.txt no caso6 (22:35:09); processos vivos (provar-catraca-1b-casos-revisor.sh pid 80264,
+  provas-item-1b.sh pid 91486). patch-rev6-preparado.py = cópia idêntica do scratchpad c7554950 (cmp). Território: nenhuma
+  reserva em P1 Fast (só a janela «TREINO - vídeos sem legenda», no CDAI). Cópia antes: PLANO.md.bak-retomada-2234.
+  Segue: esperar os casos (não mexer na catraca antes), triar, aplicar o patch.
+
+## ITEM 1b — F4: casos 1–8 verdes + conserto rev6 APLICADO + rodada 14 em curso (05/11 22:46–, hora do date)
+- Casos 1–8 (22:16:49–22:45:59; scratchpad a42d29bb casos-1b-r13.txt e hora-11.txt): 41 ok, 0 falha, saida=0, catraca sha1
+  00902437 antes E depois. Triado: os 8 saem 1, cada um pelo motivo esperado (caso1 ref iPhone/notebook/canal/Domain; caso2
+  conserto fora da fonte + prova afrouxada; ataqueA trava afrouxada/comentário/união; caso4 nuvem/fonte/comentário/laudo/
+  trava/prova; caso5 merge depois da junção; caso6 Domain/aparelho/canal/prova/trava; caso7 e ataqueE pacote do git/cópia/
+  aparelho).
+- Conserto pelo 6º revisor APLICADO (22:47): cópia provas-item-1b.sh.bak-antes-rev6-1105 (sha1 00902437) → python3
+  patch-rev6-preparado.py → «7 trocas aplicadas» → bash -n ok → catraca sha1 5b963f58 (5b963f58d60009643525e3db2188f46c5eed6470).
+  Ensaio prévio numa cópia (scratchpad ccbac950 ensaio-1b.sh): mesmo sha1; ast.parse do Python e node --check do ajudante ok.
+- RODANDO: rodada 14 na linha → scratchpad a42d29bb catraca-1b-14.txt (inicio/fim … sha1). Pedido do 7º auditor montado
+  (scratchpad ccbac950 pedido-revisor7.md; sha1 a preencher; sinal de largada hora-7.txt no mesmo scratchpad).
+- PRÓXIMO: triar a rodada 14 (6b/6c/B1 contra o legítimo; os 3 CONTROLEs novos) → casos 1–8 de novo → 7º auditor.
+
+## ITEM 1b — F4: rodada 14 = LINHA VERDE + casos e 7º auditor em curso (05/11 22:51–, hora do date)
+- Rodada 14 na linha (22:46:17–22:50:54; scratchpad a42d29bb catraca-1b-14.txt): 87 ok, 0 falha, saida=0; sha1 5b963f58 antes
+  E depois. Linhas novas × rodada 13: exatamente as 4 do conserto («asserções que passavam na junção têm o mesmo texto na ref:
+  76 nome(s) em 3 prova(s)», «CONTROLE texto da asserção» (node-smoke-arquitetura-dado.mjs), «provas da junção sobre o código
+  da ref: 3 prova(s), 110 asserções», «CONTROLE híbrida» (createClient( em mockup-command-box-vista-piloto.html)).
+  VERDE TRIADO: `grep -c "avaliação:"` = 0; CONTROLE trava = 11 afrouxamentos. O 11º (descricao trocada) conferido à parte
+  chamando o ajudante JS da própria catraca (scratchpad ccbac950 aj-5b963f58.mjs, modo trava, J 76ad01ea3 × REF fcdc9e163):
+  ref real 0 erros; 11º = «REGRAS conexao-propria: a regra mudou além da conta» (motivo de COMPARAÇÃO, regra B1).
+- RODANDO: casos 1–8 sobre a catraca 5b963f58 (provar-catraca-1b-casos-revisor.sh sha1 90fad6a6) desde 22:5x → scratchpad
+  ccbac950 casos-1b-r14.txt; hora-7.txt: 1 linha no início, +2 no fim.
+- RODANDO: 7º auditor (Agent general-purpose, só leitura, nunca fork) com scratchpad ccbac950 pedido-revisor7.md (sha1
+  5b963f58; regras 6b/6c/B1; resíduos indexOf(x) < -1 e B2; ler a catraca por trechos). Só roda a catraca depois de hora-7.txt
+  com 3 linhas.
+- PRÓXIMO: triar os casos → laudo do 7º → revisor-item-1b-7-20261105.md → triar → consertar → repetir até nenhum enganar →
+  gerenciador.py fase 1b F4 → F5.
+
+## ITEM 1b — F4: casos 1–8 sobre a catraca 5b963f58 = verdes (05/11 22:52–23:23, hora do date)
+- scratchpad ccbac950 casos-1b-r14.txt e hora-7.txt: 41 ok, 0 falha, saida=0, catraca sha1 5b963f58 antes E depois. Os 8
+  saem 1, cada um pelo motivo esperado (mesmos motivos da rodada r13). Regras novas aparecem nos ataques: caso2 ganhou
+  «asserção que passava na junção sumiu na ref» (node-smoke-gps-tv.mjs); ataqueA e caso5 acusam «CONTROLE híbrida: régua
+  cega» — controle cego num commit de ataque = mais um motivo de reprovar (direção segura, fail-closed); na linha real
+  (rodada 14) o CONTROLE híbrida passou. Anotado para olhar se o 7º auditor tocar na 6b.
+- 7º auditor: leu e preparou os ataques (pasta /private/tmp/claude-501/rev7-XT6S); a partir daqui roda a catraca.
+
 <!-- PLACAR-GERENCIADOR -->
-Placar gerado por gerenciador.py em 05/11 19:59 (fonte: fila.json).
+Placar gerado por gerenciador.py em 05/11 23:35 (fonte: fila.json).
 | # | item | estado · fase | auditoria (F4) | última prova |
 |---|---|---|---|---|
 | 1a | notebook: volta ideal + gravador numa versão | PRONTO-ESPERANDO-FRASE · F5 | catraca provas-item-1a.sh + revisor: APROVADO COM RESSALVAS (revisor-item-1a-20261105.md) | PRONTO-ESPERANDO-FRASE: Frase entregue: MIGRAR PARA PRODUÇÃO: P1 Fast notebook volta ideal e gravação do vídeo (PACOTE-notebook-versao-unica.md). Nada no ar. |
