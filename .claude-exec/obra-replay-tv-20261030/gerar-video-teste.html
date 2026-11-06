@@ -1,0 +1,45 @@
+<!doctype html><meta charset="utf-8"><title>gerador do vídeo de teste do replay</title>
+<body style="margin:0;background:#000"><canvas id="c" width="1280" height="720"></canvas>
+<script type="module">
+// VÍDEO DE TESTE do replay (obra 30/10/2026): grava pelo MESMO gravador do notebook (web/teste-aparelhos/gravador-video.js:
+// MediaRecorder, pedaços de 4 s, POST /api/gravar, nome com -t<ms>) uma imagem SINTÉTICA que desenha, em cada quadro,
+// o relógio da gravação de GPS de 21/06 e o km/h do GPS naquele instante. Na prova, o número no vídeo tem de bater com
+// o da TV. O "relógio do notebook" é falso: começa em t0 da gravação + INICIO_S (o carro só anda depois de 635 s).
+import { criarGravador } from '/web/teste-aparelhos/gravador-video.js';
+const q = new URLSearchParams(location.search);
+const INICIO_S = +(q.get('inicio') || 600), DURACAO_S = +(q.get('duracao') || 480), ROTACAO_S = +(q.get('rotacao') || 200);
+const j = await (await fetch('/web/command-box/fixtures/replay-hoje-2026-06-21.json')).json();
+const pts = j.amostras.filter(a => a.tipo === 'gps');
+const t0 = pts[0].tWall, T_INI = t0 + INICIO_S * 1000;
+const perf0 = performance.now();
+const relogioFalso = () => Math.round(T_INI + (performance.now() - perf0));
+let k = 0;
+function kmhEm(t) { while (k + 1 < pts.length && pts[k + 1].tWall <= t) k++; while (k > 0 && pts[k].tWall > t) k--; return pts[k].kmh / 3.6; }
+const c = document.getElementById('c'), g = c.getContext('2d');
+function desenhar() {
+  const t = relogioFalso(), s = (t - t0) / 1000, m = Math.floor(s / 60), r = s - m * 60;
+  g.fillStyle = '#0b0d12'; g.fillRect(0, 0, 1280, 720);
+  g.fillStyle = 'rgba(212,175,55,.85)'; g.font = '28px Menlo, monospace'; g.fillText('VÍDEO DE TESTE (sintético) · gravação 21/06', 40, 60);
+  g.fillStyle = '#fff'; g.font = 'bold 150px Menlo, monospace'; g.fillText(m + ':' + r.toFixed(1).padStart(4, '0'), 40, 260);
+  g.font = '30px Menlo, monospace'; g.fillStyle = 'rgba(255,255,255,.6)'; g.fillText('relógio da gravação (min:s desde o início)', 44, 310);
+  g.fillStyle = '#38BCFF'; g.font = 'bold 190px Menlo, monospace'; g.fillText(String(Math.round(kmhEm(t))).padStart(3, ' '), 40, 560);
+  g.font = '40px Menlo, monospace'; g.fillText('km/h do GPS neste instante', 50, 620);
+  g.fillStyle = 'rgba(255,255,255,.35)'; g.font = '22px Menlo, monospace'; g.fillText('tWall ' + t, 40, 690);
+  // barra que anda 1 casa por décimo de segundo: mostra quadro parado × andando
+  g.fillStyle = '#3FE08C'; g.fillRect(900 + (Math.floor(s * 10) % 10) * 30, 640, 24, 24);
+}
+setInterval(desenhar, 1000 / 24); desenhar();
+const trilha = c.captureStream(24).getVideoTracks()[0];
+window.__log = [];
+const grav = criarGravador({
+  obterTrilhaTransmitida: () => trilha,
+  enviarPedaco: (nome, blob) => fetch('/api/gravar/' + nome, { method: 'POST', body: blob }).then(r => ({ ok: r.ok, status: r.status })),
+  rotacaoMs: ROTACAO_S * 1000, vigiaMs: 500, log: t => window.__log.push(t), deps: { agora: relogioFalso },
+});
+await grav.ligar();
+setTimeout(async () => {
+  await grav.desligar('fim do vídeo de teste');
+  for (let i = 0; i < 40 && grav.estado().pendentes; i++) await new Promise(r => setTimeout(r, 250));
+  setTimeout(() => { window.__pronto = { estado: grav.estado(), log: window.__log }; }, 6000);
+}, DURACAO_S * 1000);
+</script>

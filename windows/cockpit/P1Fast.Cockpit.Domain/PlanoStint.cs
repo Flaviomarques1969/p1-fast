@@ -18,22 +18,25 @@ using System.Text.Json;
 
 namespace P1Fast.Cockpit.Domain;
 
-/// <summary>Tipo de cada bloco da barra de VOLTAS (Flávio 2026-07-03): a 1ª volta é
-/// aquecimento, a última é cool-down, as do meio são planejadas (inclusive box).</summary>
+/// <summary>Tipo de cada bloco da barra de VOLTAS. MARTELO do Flávio 2026-07-11 (via canal
+/// com o iMac): aquecimento e resfriamento NÃO existem mais como cápsulas — quem mostra o
+/// térmico é a TELA DEDICADA (TelaTermica). A barra é SÓ voltas planejadas + paradas (box).
+/// (A regra antiga de 2026-07-03 — 1ª=Aquecimento, última=CoolDown — foi revogada.)</summary>
 public enum TipoVoltaStint
 {
     Vaga,         // slot além do stint — não há volta planejada aqui
-    Aquecimento,  // 1ª volta — aquecendo pneus/freios
-    Planejada,    // volta de ritmo planejada pelo piloto
-    Box,          // parada no box planejada
-    CoolDown,     // última volta — desaquecendo
+    Planejada,    // volta de ritmo planejada pelo piloto (inclui a 1ª e a última)
+    Box,          // desvio pro box num marcador só = ENTRADA + volta de SAÍDA (Flávio 2026-07-12);
+                  // NÃO consome a volta planejada interrompida (ela é rodada depois do box)
 }
 
 /// <summary>Parada planejada no box: em que volta e por quê.</summary>
 public sealed record ParadaStint(int Volta, string? Motivo);
 
 /// <summary>Plano do stint aprovado pelo chefe (o subconjunto que a barra usa). Espelha o
-/// objeto plano_stint do envelope; campos ausentes ficam nulos/vazios.</summary>
+/// objeto plano_stint do envelope; campos ausentes ficam nulos/vazios. EnvelopeCriadoEm é o
+/// created_at do envelope (só vem da nuvem): identifica CADA stint do dia — vários stints,
+/// um plano novo antes de cada saída (Flávio 2026-10-29); ver TrocaPlanoStint.</summary>
 public sealed record PlanoStint(
     int Voltas,
     IReadOnlyList<ParadaStint> Paradas,
@@ -42,7 +45,8 @@ public sealed record PlanoStint(
     string? Piloto,
     string? Autodromo,
     string? AprovadoEm,
-    string Origem);
+    string Origem,
+    string? EnvelopeCriadoEm = null);
 
 /// <summary>Traduz o plano_stint do envelope (nuvem) nos tipos de volta da barra. Puro,
 /// sem rede, NUNCA lança — na dúvida devolve null e a UI cai no placeholder.</summary>
@@ -118,7 +122,9 @@ public static class PlanoStintParser
             var hoje = DiaBrasilia(agoraIso ?? DateTimeOffset.UtcNow.ToString("O", CultureInfo.InvariantCulture));
             if (aprovadoDia is null || aprovadoDia != hoje) return null;
 
-            return Validar(planoEl, "nuvem");
+            return Validar(planoEl, "nuvem") is { } plano
+                ? plano with { EnvelopeCriadoEm = createdAt }
+                : null;
         }
         catch
         {
@@ -165,37 +171,41 @@ public static class PlanoStintParser
             Origem: origem);
     }
 
-    /// <summary>Expande o plano nos TIPOS de volta de cada um dos `slots` blocos da barra (a
-    /// UI tem 12). Regra (Flávio 2026-07-03): volta 1 = Aquecimento; última volta (= Voltas,
-    /// quando o stint tem ≥ 2 voltas) = CoolDown; cada parada = Box; demais = Planejada;
-    /// slots além de Voltas = Vaga. Precedência quando um slot bate em mais de uma regra:
-    /// Box &gt; CoolDown &gt; Aquecimento &gt; Planejada (a parada no box é o sinal mais
-    /// explícito). Devolve null se o plano não dá pra montar (Voltas &lt;= 0) — a UI então
-    /// usa o placeholder. Nota: stint com mais voltas que `slots` mostra só as primeiras
-    /// `slots` voltas (a cauda, incl. o cool-down, não cabe); os planos reais têm ~10 voltas
-    /// e a barra tem 12, então isso não ocorre na prática.</summary>
+    /// <summary>Expande o plano nos TIPOS de volta de cada um dos `slots` blocos da barra.
+    /// MARTELO (Flávio 2026-07-11): a barra é SÓ voltas planejadas + desvios de box; o
+    /// térmico (aquecimento/resfriamento) é obra da TELA DEDICADA, não da barra.
+    ///
+    /// BOX (Flávio 2026-07-11/12, via canal): a parada NÃO substitui a volta planejada — ela a
+    /// INTERROMPE. Um ÚNICO marcador BOX representa o desvio inteiro (ENTRADA + volta de SAÍDA);
+    /// é inserido ENTRE as planejadas, e a volta interrompida ainda é rodada e contada DEPOIS
+    /// do box. Ex.: 11 voltas com parada na 6ª → 1..5, BOX, 6..11 (12 cápsulas). A out-lap NÃO
+    /// tem cápsula própria (revisão 2026-07-12), mas ainda acontece e conta como volta rodada
+    /// (ver MainWindow.VoltaAtual: o BOX ocupa o slot dela na contagem de voltas rodadas).
+    /// Parada fora de 1..Voltas é ignorada. Devolve null se o plano não dá pra montar
+    /// (Voltas &lt;= 0) — a UI então usa o placeholder. Sequência maior que `slots` trunca no
+    /// fim; os planos reais (~10 voltas + poucas paradas) ficam bem abaixo do teto de 40 da UI.</summary>
     public static TipoVoltaStint[]? ExpandirBarra(PlanoStint? plano, int slots)
     {
         if (plano is null || plano.Voltas <= 0 || slots <= 0) return null;
 
-        var paradaEm = new HashSet<int>();
-        foreach (var p in plano.Paradas) paradaEm.Add(p.Volta);
+        // quantas paradas interrompem cada volta (piloto pode registrar mais de uma)
+        var paradasNaVolta = new Dictionary<int, int>();
+        foreach (var p in plano.Paradas)
+            if (p.Volta >= 1 && p.Volta <= plano.Voltas)
+                paradasNaVolta[p.Volta] = paradasNaVolta.TryGetValue(p.Volta, out var q) ? q + 1 : 1;
+
+        var seq = new List<TipoVoltaStint>(plano.Voltas + paradasNaVolta.Count);
+        for (var volta = 1; volta <= plano.Voltas; volta++)
+        {
+            if (paradasNaVolta.TryGetValue(volta, out var nBox))
+                for (var k = 0; k < nBox; k++)
+                    seq.Add(TipoVoltaStint.Box);   // 1 marcador = entrada + saída do box
+            seq.Add(TipoVoltaStint.Planejada);     // a volta interrompida vem DEPOIS do box
+        }
 
         var barra = new TipoVoltaStint[slots];
         for (var i = 0; i < slots; i++)
-        {
-            var volta = i + 1; // slot 0 = volta 1
-            if (volta > plano.Voltas)
-                barra[i] = TipoVoltaStint.Vaga;
-            else if (paradaEm.Contains(volta))
-                barra[i] = TipoVoltaStint.Box;
-            else if (volta == plano.Voltas && plano.Voltas >= 2)
-                barra[i] = TipoVoltaStint.CoolDown;
-            else if (volta == 1)
-                barra[i] = TipoVoltaStint.Aquecimento;
-            else
-                barra[i] = TipoVoltaStint.Planejada;
-        }
+            barra[i] = i < seq.Count ? seq[i] : TipoVoltaStint.Vaga;
         return barra;
     }
 

@@ -76,6 +76,29 @@ public class CockpitOrchestratorTests
         Assert.Equal(Tone.Erro, c.Get().Acao.Tone); // perdeu tempo
     }
 
+    // Item 3.6: "Melhor Stint" era código morto — o maestro passava o melhor DA SESSÃO como se fosse
+    // o recorde absoluto (tempoRefS), então a passagem que ganhava sempre "batia o absoluto" e virava
+    // "Recorde". Agora o recorde absoluto vem SEMEADO pela UI (do armazém local); bater só o stint,
+    // não o absoluto, dá "Melhor Stint".
+    [Fact]
+    public void ORC_11_Ganho_sem_bater_recorde_absoluto_vira_MELHOR_STINT()
+    {
+        var c = new CockpitState();
+        var orq = new CockpitOrchestrator(c, new[] { Curva() });
+        orq.SemearRecordeTrecho("c0", 0.001);   // recorde absoluto minúsculo: a passagem rápida NÃO o bate
+
+        var t = 0.0;
+        var v1 = new List<AmostraGps>();
+        t = UmaVolta(v1, kmhBaixo: 60, t);      // referência lenta (melhor da sessão até aqui)
+        foreach (var s in v1) orq.IngestGps(s);
+
+        var v2 = new List<AmostraGps>();
+        t = UmaVolta(v2, kmhBaixo: 100, t);     // bem mais rápida: bate o stint, não o absoluto
+        foreach (var s in v2) orq.IngestGps(s);
+
+        Assert.Equal("Melhor Stint", c.Get().Acao.Texto);
+    }
+
     [Fact]
     public void ORC_10_Bolinha_registra_o_ponto_mais_proximo_da_passagem()
     {
@@ -156,6 +179,32 @@ public class CockpitOrchestratorTests
     }
 
     // Gap 1 (Flávio 2026-07-03): o Vmin da curva aparece AO VIVO e colore vs a melhor passagem.
+    [Fact]
+    public void ORC_12_Catraca_segmentos_aprendidos_nunca_substituem_detector_ATIVO()
+    {
+        // Brasília hardcoded VENCE (regra dura da onda 3): além da disciplina de chamador
+        // (PistaCoordenador inerte na caixa de Brasília), a catraca MECÂNICA — se o maestro já
+        // recebeu GPS (detector da pista configurada ATIVO), a injeção de trechos aprendidos é
+        // RECUSADA. Fora de Brasília nenhum fix chega antes da injeção, então o caso legítimo passa.
+        var aprendidos = new[]
+        {
+            new TrechoSegmento("t01", "T1",
+                new LinhaGps(new PontoGps(-0.001, 0.05), new PontoGps(0.001, 0.05)),
+                new PontoGps(0, 0.0505),
+                new LinhaGps(new PontoGps(-0.001, 0.051), new PontoGps(0.001, 0.051))),
+        };
+
+        // Caso legítimo (pista nova): maestro nasceu com trechos configurados mas SEM GPS ainda → injeta.
+        var semGps = new CockpitOrchestrator(new CockpitState(), new[] { Curva() });
+        Assert.True(semGps.AplicarSegmentosAprendidos(aprendidos));
+
+        // Sessão rodando NA pista configurada: UM fix já entrou → catraca recusa a substituição.
+        var ativo = new CockpitOrchestrator(new CockpitState(), new[] { Curva() });
+        ativo.IngestGps(new AmostraGps(0, -0.0006, 100, 0));
+        Assert.False(ativo.AplicarSegmentosAprendidos(aprendidos));
+        Assert.NotNull(ativo.EstadoDoTrecho("c0"));   // os trechos configurados seguem os donos do detector
+    }
+
     [Fact]
     public void ORC_05_Vmin_aparece_ao_vivo_e_colore_na_2a_volta()
     {

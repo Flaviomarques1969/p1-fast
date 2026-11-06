@@ -4,7 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>P1 Fast — Central de Pista (notebook)</title>
-<script crossorigin src="https://unpkg.com/@daily-co/daily-js"></script>
+<!-- versão FIXA (E3, 27/10/2026): sem versão, cada abertura podia pegar uma biblioteca nova não testada -->
+<script crossorigin="anonymous" src="https://unpkg.com/@daily-co/daily-js@0.93.0/dist/daily.js" integrity="sha384-DUI8LbxjuFzuplRn2yxGnk1uHo/rsLGFGzzyQbEvvzCgHmyvLq/dkkWEmtvAW8Kj"></script>
 <style>
   :root { color-scheme: dark; }
   * { box-sizing: border-box; }
@@ -40,6 +41,7 @@
 
 <div class="board">
   <span id="bVideo" class="pill idle">VÍDEO · parado</span>
+  <span id="bGrav" class="pill idle">GRAVAÇÃO · parada</span>
   <span id="bGps" class="pill idle">GPS · desligado</span>
   <span id="bCarro" class="pill idle">CARRO · sem dados</span>
   <span id="bNuvem" class="pill idle">NUVEM · desligada</span>
@@ -51,6 +53,7 @@
     <video id="local" autoplay muted playsinline></video>
     <select id="cams" style="display:none"></select>
     <div class="row"><span class="lbl">Transmissão</span><span id="vStatus" class="pill idle">parada</span></div>
+    <div class="row"><span class="lbl">Gravação no notebook</span><span id="gStatus" class="pill idle">parada</span></div>
     <button id="btnStart" class="primary" style="margin-top:10px">▶ Iniciar transmissão</button>
   </div>
 
@@ -103,13 +106,25 @@ const boardPill = pill;
 // Regra do projeto: dados ao vivo trafegam SÓ por este canal (não criar fonte paralela).
 const SUPABASE_URL  = 'https://fvhwltzhytpnhlqbttmd.supabase.co';
 const SUPABASE_ANON = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZ2aHdsdHpoeXRwbmhscWJ0dG1kIiwicm9sZSI6ImFub24iLCJpYXQiOjE3Nzc4MTExNDAsImV4cCI6MjA5MzM4NzE0MH0._ZpxksUnuVFhLzCB5x7bBiZ_VLQQR5cH4A1T-0-mvrA';
-const CHANNEL_NAME  = 'cockpit-bubi-live';
+// CANAL-DA-PAGINA:INICIO
+// Canal pelo endereço (?canal=cockpit-bubi-*), mesma regra da ponte web/cockpit/cloud-bridge.js
+// (E4, 27/10/2026): o atalho TESTE AO VIVO abre esta página no canal de TESTE, onde o cockpit
+// sem --producao publica — antes ela ouvia só produção e o GPS do ensaio nunca chegava ao vídeo.
+// Sem ?canal (ou nome fora da regra) = produção, como sempre (P1FAST-AO-VIVO.cmd não muda).
+function canalDaPagina(search) {
+  const pedido = new URLSearchParams(search || '').get('canal');
+  return (pedido && /^cockpit-bubi-[a-z0-9-]{1,40}$/.test(pedido)) ? pedido : 'cockpit-bubi-live';
+}
+// CANAL-DA-PAGINA:FIM
+const CHANNEL_NAME  = canalDaPagina(location.search);
+const CANAL_TESTE   = CHANNEL_NAME !== 'cockpit-bubi-live';
 
 const nuvem = { client:null, channel:null, status:'off', retryMs:2000, lastSampleTs:0, lastSampleSource:'—', sampleCount:0, sampleWindow:[] , lastSample:null };
 
 function setNuvem(status){
   nuvem.status = status;
-  const map = { off:['NUVEM · desligada','idle'], connecting:['NUVEM · conectando…','warn'], online:['NUVEM · ao vivo ✓','ok'], error:['NUVEM · religando…','bad'] };
+  const map = { off:['NUVEM · desligada','idle'], connecting:['NUVEM · conectando…','warn'],
+                online:[CANAL_TESTE ? 'NUVEM · TESTE ✓ ('+CHANNEL_NAME+')' : 'NUVEM · ao vivo ✓', 'ok'], error:['NUVEM · religando…','bad'] };
   const [txt, cls] = map[status] || ['NUVEM · '+status,'warn'];
   boardPill($('bNuvem'), txt, cls);
 }
@@ -126,7 +141,7 @@ async function connectCloud(){
     // RaceBox por BLE aqui. Este web só RELAIA o GPS da nuvem pro vídeo (sala) e mostra na tela.
     ch.on('broadcast', { event:'gps' }, msg => { if (msg && msg.payload) onCloudGps(msg.payload); });
     ch.subscribe((status, err) => {
-      if (status === 'SUBSCRIBED') { nuvem.channel = ch; nuvem.retryMs = 2000; setNuvem('online'); log('Nuvem conectada (canal do carro).'); }
+      if (status === 'SUBSCRIBED') { nuvem.channel = ch; nuvem.retryMs = 2000; setNuvem('online'); log('Nuvem conectada (canal '+CHANNEL_NAME+(CANAL_TESTE ? ' — TESTE' : '')+').'); }
       else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT' || status === 'CLOSED') {
         setNuvem('error');
         log('Nuvem caiu ('+status+'). Religando em '+(nuvem.retryMs/1000)+'s…');
@@ -323,6 +338,12 @@ function pararSim(){
 let call = null;
 let videoQuero = false;      // intenção: a transmissão deve estar no ar
 let videoRetryMs = 3000;
+// RELIGAÇÃO ÚNICA (27/10/2026, sala lotada + 429): a daily-js avisa 'left-meeting' também quando
+// ESTA página destrói a chamada velha — antes isso virava "queda nova" e o vídeo entrava e saía
+// sem parar; e erro de entrada ('error' + join rejeitado) agendava DUAS religações por queda.
+// Cada chamada ganha um número (aviso de chamada velha é ignorado) e só existe UMA religação marcada.
+let videoGeracao = 0;
+let videoReligarT = null;
 
 async function getRoom(){
   const r = await fetch('/api/room', { method:'POST' });
@@ -336,48 +357,107 @@ async function getRoom(){
 
 async function startVideo(){
   videoQuero = true;
+  clearTimeout(videoReligarT); videoReligarT = null;
+  const minha = ++videoGeracao;
   $('btnStart').disabled = true;
   try {
     pill($('vStatus'),'conectando…','warn'); boardPill($('bVideo'),'VÍDEO · conectando…','warn');
     log('Pedindo sala de vídeo…');
     const room = await getRoom();
+    if (minha !== videoGeracao) return;   // outra religação começou enquanto eu pedia a sala
     log('Sala: ' + room.roomName);
-    if (call) { try { await call.destroy(); } catch{} call = null; }
+    if (call) { const velha = call; call = null; try { await velha.destroy(); } catch{} }
+    if (minha !== videoGeracao) return;
     call = window.DailyIframe.createCallObject();
-    call.on('camera-error', e => log('Erro de câmera: ' + (e.errorMsg||e.error)));
+    salaAtual = room.roomName;
+    // chamada NOVA começa na câmera padrão: zera a marca para listCams() fixar de novo a escolhida
+    // (antes a marca velha dizia "já fixada" e a religação ficava na câmera errada).
+    camAtualId = null;
+    // Câmera com erro NÃO fica no chão: agenda a auto-cura (repicarCamera) — antes só
+    // logava. Guarda de timer: uma rajada de camera-error agenda UMA cura, não N.
+    call.on('camera-error', e => {
+      log('Erro de câmera: ' + (e.errorMsg||e.error) + ' — vou re-tentar sozinho.');
+      if (camCuraTimer) return;
+      camCuraTimer = setTimeout(() => { camCuraTimer = null; repicarCamera('erro de câmera', true); }, 2500);
+    });
     call.on('joined-meeting', () => {
+      if (minha !== videoGeracao) return;
+      videoNaSala = true;
       pill($('vStatus'),'NO AR ✓','ok'); boardPill($('bVideo'),'VÍDEO · no ar ✓','ok');
       videoRetryMs = 3000; log('Transmissão no ar.');
     });
     call.on('participant-updated', renderLocal);
-    call.on('left-meeting', onVideoDown);
-    call.on('error', e => { log('Vídeo deu erro: ' + (e.errorMsg||'desconhecido')); onVideoDown(); });
+    call.on('left-meeting', () => onVideoDown(minha));
+    call.on('error', e => { log('Vídeo deu erro: ' + (e.errorMsg||'desconhecido')); onVideoDown(minha); });
     call.on('network-connection', e => { if (e.event === 'interrupted') log('Internet do vídeo oscilou…'); });
     await call.join({ url: room.roomUrl, token: room.tokenPiloto });
+    if (minha !== videoGeracao) return;
     await call.setLocalVideo(true);
     await call.setLocalAudio(false);
+    await aplicarQualidade();
     await listCams();
     renderLocal();
   } catch(e){
+    if (minha !== videoGeracao) return;   // falha de uma chamada que já foi trocada
     pill($('vStatus'),'falhou','bad'); boardPill($('bVideo'),'VÍDEO · falhou','bad');
     log('FALHA no vídeo: ' + e.message);
     // 429 = o servidor de vídeo está LIMITANDO (pedidos demais em pouco tempo). Insistir
     // rápido só prolonga o bloqueio — espera bem mais antes de tentar de novo.
     if (e && e.status === 429) { videoRetryMs = 60000; log('Servidor de vídeo limitou (429, pedidos demais). Aguardando 60s — não adianta insistir agora.'); }
-    onVideoDown();
+    onVideoDown(minha);
   }
 }
 
-function onVideoDown(){
+function onVideoDown(minha){
+  if (minha !== videoGeracao) return;     // aviso da chamada velha (que eu mesmo destruí)
+  videoNaSala = false;
   if (!videoQuero) return;
+  if (videoReligarT) return;              // a mesma queda já tem religação marcada
   pill($('vStatus'),'religando…','warn'); boardPill($('bVideo'),'VÍDEO · religando…','warn');
   log('Vídeo caiu. Religando em '+(videoRetryMs/1000)+'s…');
   const wait = videoRetryMs;
   // teto de 60s (antes 15s): em queda persistente, espaça as tentativas pra NÃO martelar
   // o servidor de sala (era isso que estourava o 429 e travava no "religando").
   videoRetryMs = Math.min(videoRetryMs * 2, 60000);
-  setTimeout(() => { if (videoQuero) startVideo(); }, wait);
+  videoReligarT = setTimeout(() => { videoReligarT = null; if (videoQuero) startVideo(); }, wait);
 }
+
+// TETO DE QUALIDADE (E3, 27/10/2026): 720p, 24 quadros, 1 camada de no máx. 1 Mbps (~450 MB/h
+// no 5G — estimativa pela taxa, não medição). Sem teto a biblioteca subia até 1080p/várias camadas.
+const VIDEO_ENTRADA = { width: { ideal: 1280, max: 1280 }, height: { ideal: 720, max: 720 }, frameRate: { ideal: 24, max: 24 } };
+const VIDEO_ENVIO = { maxQuality: 'low', encodings: { low: { maxBitrate: 1000000, maxFramerate: 24, scaleResolutionDownBy: 1 } } };
+async function aplicarQualidade(){
+  try { await call.updateInputSettings({ video: { settings: VIDEO_ENTRADA } }); }
+  catch(e){ log('Não consegui limitar a resolução da câmera: ' + (e.message||e.errorMsg||e)); }
+  try { await call.updateSendSettings({ video: VIDEO_ENVIO }); }
+  catch(e){ log('Não consegui limitar a taxa do vídeo: ' + (e.message||e.errorMsg||e)); }
+}
+
+// RENOVAR A SALA (E3): a sala vence 2 h depois do último pedido e EXPULSA todo mundo (room.js,
+// eject_at_room_exp). A cada 30 min esta aba pede a sala de novo — o backend estende o prazo.
+// Virou o dia em Brasília (sala nova) → religa na sala nova, onde a TV também vai estar.
+let salaAtual = null;
+const RENOVAR_SALA_MS = 30 * 60 * 1000;
+setInterval(async () => {
+  if (!call || !videoQuero || !videoNaSala) return;
+  try {
+    const room = await getRoom();
+    if (room.roomName !== salaAtual) { log('Sala do dia mudou ('+room.roomName+') — religando nela.'); startVideo(); }
+  } catch(e){ log('Renovar a sala falhou ('+e.message+') — tento de novo em 30 min; a sala atual vale até 2 h.'); }
+}, RENOVAR_SALA_MS);
+
+// TELA ACESA (E3): com a página visível, o Windows não apaga a tela nem dorme (Wake Lock).
+// O servidor local (servidor-video-local.ps1) também segura o notebook acordado.
+let travaTela = null;
+async function manterAcordado(){
+  try {
+    if (!('wakeLock' in navigator) || document.visibilityState !== 'visible' || travaTela) return;
+    travaTela = await navigator.wakeLock.request('screen');
+    travaTela.addEventListener('release', () => { travaTela = null; });
+  } catch(e){ travaTela = null; }
+}
+document.addEventListener('visibilitychange', manterAcordado);
+manterAcordado();
 
 function renderLocal(){
   if(!call) return;
@@ -385,10 +465,21 @@ function renderLocal(){
   const tr = p && p.tracks && p.tracks.video && p.tracks.video.persistentTrack;
   if(tr && $('local').srcObject == null){ $('local').srcObject = new MediaStream([tr]); }
 }
-// Escolhe SEMPRE a DJI/Osmo, nunca a câmera interna do notebook.
+// Escolha da câmera (E3, 27/10/2026), nesta ordem:
+//  1. a que alguém ESCOLHEU no seletor (guardada no navegador: vale em toda religação e reabertura);
+//  2. a DJI/Osmo pelo nome;
+//  3. qualquer uma que NÃO seja a interna do notebook.
+// Antes a regra 3 recusava "webcam"/"hd camera" — nomes comuns de câmera USB (a Osmo em modo webcam
+// pode aparecer assim) — e a página caía na câmera interna. Os nomes de câmera interna ficaram.
+const CAM_GUARDADA = 'p1fast-video-camera';
+const CAM_INTERNA = /integrated|built.?in|internal|facetime|user.?facing|front|truevision|wide vision|ir camera|camera interna|câmera interna/i;
+function camGuardada(){ try { return JSON.parse(localStorage.getItem(CAM_GUARDADA) || 'null'); } catch(e){ return null; } }
+function guardarCam(d){ try { localStorage.setItem(CAM_GUARDADA, JSON.stringify({ id: d.deviceId, label: d.label || '' })); } catch(e){} }
 function escolherOsmo(devs){
-  return devs.find(d=>/dji|osmo|action/i.test(d.label||''))
-      || devs.find(d=>!/integrated|built.?in|internal|facetime|webcam|hd camera|camera interna/i.test(d.label||''))
+  const g = camGuardada();
+  return (g && (devs.find(d=>d.deviceId===g.id) || (g.label && devs.find(d=>d.label===g.label))))
+      || devs.find(d=>/dji|osmo|action/i.test(d.label||''))
+      || devs.find(d=>!CAM_INTERNA.test(d.label||''))
       || null;
 }
 async function listCams(){
@@ -396,21 +487,97 @@ async function listCams(){
     const devs = (await navigator.mediaDevices.enumerateDevices()).filter(d=>d.kind==='videoinput');
     if(devs.length === 0) return;
     // FIXA a Osmo automaticamente (e a cada religação, pois listCams roda em todo startVideo).
+    // Só re-fixa se MUDOU (camAtualId) — a vigia periódica chama isto e re-fixar a mesma
+    // câmera em loop piscaria a imagem.
     const osmo = escolherOsmo(devs);
     if(osmo){
-      try { await call.setInputDevicesAsync({ videoDeviceId: osmo.deviceId }); $('local').srcObject=null; setTimeout(renderLocal,400); } catch(e){}
-      log('Câmera fixada na DJI/Osmo: ' + (osmo.label||'externa'));
-    } else {
-      log('ATENÇÃO: não achei a DJI/Osmo — usando a câmera padrão. Conecte a Osmo (webcam USB) e religue.');
+      camAvisouSemOsmo = false;
+      if (osmo.deviceId !== camAtualId) {
+        // Log de sucesso SÓ quando fixou de verdade (bug visto em bancada 11/07: dizia
+        // "fixada" com a fixação falhando). Falha avisa UMA vez por sequência de falhas.
+        try {
+          await call.setInputDevicesAsync({ videoDeviceId: osmo.deviceId });
+          camAtualId = osmo.deviceId; $('local').srcObject=null; setTimeout(renderLocal,400);
+          camAvisouFalhaFixar = false;
+          log('Câmera fixada: ' + (osmo.label||'externa'));
+        } catch(e){
+          if (!camAvisouFalhaFixar) { camAvisouFalhaFixar = true; log('Não consegui fixar a câmera ('+(e.message||e.errorMsg||'câmera bloqueada?')+') — sigo re-tentando sozinho.'); }
+        }
+      }
+    } else if (!camAvisouSemOsmo) {
+      camAvisouSemOsmo = true;   // avisa UMA vez por ausência (a vigia repete a checagem sozinha)
+      log('ATENÇÃO: não achei a DJI/Osmo — usando a câmera padrão. Ao plugar a Osmo, troco pra ela SOZINHO.');
     }
     // seletor manual fica só de reserva (já vem na Osmo selecionada)
     if(devs.length >= 2){
       const sel = $('cams'); sel.innerHTML=''; sel.style.display='block';
       devs.forEach(d=>{ const o=document.createElement('option'); o.value=d.deviceId; o.textContent=d.label||'Câmera'; if(osmo&&d.deviceId===osmo.deviceId)o.selected=true; sel.appendChild(o); });
-      sel.onchange = async ()=>{ await call.setInputDevicesAsync({ videoDeviceId: sel.value }); $('local').srcObject=null; setTimeout(renderLocal,400); log('Câmera trocada: '+sel.selectedOptions[0].textContent); };
+      sel.onchange = async ()=>{
+        const d = devs.find(x=>x.deviceId===sel.value);
+        if (d) guardarCam(d);   // a escolha vale nas próximas religações e reaberturas
+        await call.setInputDevicesAsync({ videoDeviceId: sel.value }); camAtualId = sel.value; $('local').srcObject=null; setTimeout(renderLocal,400);
+        log('Câmera trocada e guardada: '+sel.selectedOptions[0].textContent);
+      };
     }
   } catch(e){ log('Não consegui listar câmeras: '+e.message); }
 }
+
+// ════════ VIGIA DA CÂMERA (2026-07-11): religa e troca SOZINHA, sem clique ════════
+// Reforço pedido pelo Flávio: (1) Osmo plugada DEPOIS da página abrir → troca pra ela
+// sozinho (devicechange); (2) Osmo caiu/erro no MEIO da transmissão → re-tenta até voltar.
+// A sala/Daily já se cura pelo onVideoDown; isto aqui cura a CÂMERA dentro da sala.
+let videoNaSala = false;     // true entre joined-meeting e onVideoDown (gate da vigia)
+let camAtualId = null;       // deviceId em uso (evita re-fixar a mesma câmera em loop)
+let camAvisouSemOsmo = false;// avisa "sem Osmo" uma vez só, não a cada checagem
+let camAvisouFalhaFixar = false; // avisa falha de fixação uma vez por sequência de falhas
+let camRepicando = false;    // trava de reentrada da cura
+let camCuraTimer = null;     // guarda: rajada de camera-error agenda UMA cura só
+let camLogMotivo = '', camLogRepetes = 0;  // throttle do log da cura (sem Osmo = re-tenta pra sempre)
+
+// forcar=true (câmera DOENTE: erro/trilha morta) religa o vídeo e re-fixa mesmo que o
+// deviceId não mude. forcar=false (devicechange) só TROCA se a câmera-alvo mudou —
+// plugar um fone Bluetooth não pode piscar uma imagem saudável (auditoria 2026-07-11).
+async function repicarCamera(motivo, forcar){
+  if (!call || !videoQuero || !videoNaSala || camRepicando) return;
+  camRepicando = true;
+  try {
+    if (motivo === camLogMotivo) camLogRepetes++; else { camLogMotivo = motivo; camLogRepetes = 1; }
+    if (camLogRepetes === 1 || camLogRepetes % 10 === 0)
+      log('Câmera: religando/re-escolhendo sozinho ('+motivo+(camLogRepetes>1?', tentativa '+camLogRepetes:'')+')…');
+    if (forcar) {
+      camAtualId = null;
+      try { await call.setLocalVideo(true); } catch(e){}
+    }
+    await listCams();
+  } finally { camRepicando = false; }
+}
+
+// Windows re-enumera a USB: quando a lista de câmeras muda (Osmo plugada/tirada),
+// re-escolhe sozinho. Debounce: uma plugada dispara vários eventos seguidos.
+let camDevChangeT = null;
+try {
+  navigator.mediaDevices.addEventListener('devicechange', () => {
+    clearTimeout(camDevChangeT);
+    camDevChangeT = setTimeout(() => repicarCamera('câmeras mudaram na USB', false), 1200);
+  });
+} catch(e){ /* navegador sem devicechange: a vigia periódica abaixo cobre */ }
+
+// Vigia periódica: na sala mas com vídeo local doente (câmera caiu/bloqueada/sem
+// trilha) → cura. Espaçada (mín. 8 s entre curas) pra não piscar imagem saudável.
+let camUltimaCura = 0;
+setInterval(() => {
+  if (!call || !videoQuero || !videoNaSala) return;
+  let st = null;
+  try {
+    const p = call.participants().local;
+    st = p && p.tracks && p.tracks.video ? p.tracks.video.state : null;
+  } catch(e){ return; }
+  if (st === 'playable' || st === 'sendable' || st === 'loading') return;  // saudável
+  const agora = performance.now();
+  if (agora - camUltimaCura < 8000) return;
+  camUltimaCura = agora;
+  repicarCamera('vídeo local ' + (st || 'sem trilha'), true);
+}, 3000);
 
 // ════════════════ GPS (RaceBox) com religação automática ════════════════
 const NUS_SVC = '6e400001-b5a3-f393-e0a9-e50e24dcca9e';
@@ -542,8 +709,129 @@ setInterval(()=>{
   if(call) try{ call.sendAppMessage({ t:'gps', fix:gps.fix, numSV:gps.numSV, spd:gps.spd, lat:gps.lat, lon:gps.lon, hz:gps.hz, hacc:gps.hacc, ver:gps.ver }, '*'); }catch(e){}
 }, 200);
 
+// ════════ LÍDER ÚNICO ENTRE ABAS (auditoria 2026-07-11) ════════
+// A vigia do notebook pode reabrir esta página (religações) — e duas abas transmitindo
+// seriam DOIS participantes na sala Daily. Eleição por BroadcastChannel: só a aba LÍDER
+// chama startVideo(); reservas vigiam o batimento do líder e assumem se ele sumir.
+// Desempate por antiguidade (liderDesde): num raro empate, a aba mais antiga vence e a
+// outra abdica sozinha (destrói a call).
+const bcAbas = ('BroadcastChannel' in window) ? new BroadcastChannel('p1fast-central-pista') : null;
+const abaId = Math.random().toString(36).slice(2);
+let souLider = false, liderDesde = 0, liderBateuEm = 0, reservaVigiando = false;
+
+if (bcAbas) {
+  bcAbas.onmessage = ev => {
+    const m = ev.data || {};
+    if (m.t === 'quem-e-o-lider' && souLider) bcAbas.postMessage({ t:'lider-no-ar', desde: liderDesde, id: abaId });
+    if (m.t === 'lider-no-ar') {
+      if (souLider && (m.desde < liderDesde || (m.desde === liderDesde && m.id < abaId))) { abdicar(); return; }
+      if (!souLider) liderBateuEm = performance.now();
+    }
+  };
+  setInterval(() => { if (souLider) bcAbas.postMessage({ t:'lider-no-ar', desde: liderDesde, id: abaId }); }, 2000);
+}
+
+function assumirLider(motivo){
+  if (souLider) return;
+  souLider = true; liderDesde = Date.now();
+  if (bcAbas) bcAbas.postMessage({ t:'lider-no-ar', desde: liderDesde, id: abaId });
+  log('Esta aba assume a transmissão ('+motivo+').');
+  startVideo();
+  ligarGravacao();
+}
+
+// ════════ GRAVAÇÃO DO VÍDEO TRANSMITIDO (28/10/2026) — detalhe em gravador-video.js ════════
+// Só a aba LÍDER grava (a mesma que transmite). Só liga com o servidor local do notebook
+// (GET /api/gravar responde) — a página aberta na nuvem não grava. O gravador é carregado SÓ
+// depois disso e pelo caminho a partir da raiz do servidor local: import fixo no topo derrubava a
+// página INTEIRA (transmissão junto) quando ela abre por http://localhost:8765/ (o "./" virava
+// /gravador-video.js, 404 — achado na prova de 28/10) ou num site sem o arquivo.
+function mostrarGravacao(e){
+  if (e.gravando) {
+    const min = Math.floor((Date.now() - e.inicio) / 60000);
+    const txt = (e.fonte === 'transmissao' ? 'gravando' : 'gravando a câmera') + ' · ' + (e.bytes / 1048576).toFixed(0) + ' MB · arquivo ' + e.arquivos + ' (' + min + ' min)';
+    const cls = e.erro ? 'warn' : 'ok';
+    pill($('gStatus'), txt + (e.erro ? ' · ' + e.erro : ''), cls); boardPill($('bGrav'), 'GRAVAÇÃO · ' + txt, cls);
+  } else {
+    pill($('gStatus'), e.erro || 'parada', e.erro ? 'bad' : 'idle'); boardPill($('bGrav'), 'GRAVAÇÃO · ' + (e.erro ? 'falha' : 'parada'), e.erro ? 'bad' : 'idle');
+  }
+}
+let gravador = null;
+function criarOGravador(criarGravador){ return criarGravador({
+  obterTrilhaTransmitida: () => {
+    if (!call) return null;
+    try { const p = call.participants().local; return (p && p.tracks && p.tracks.video && p.tracks.video.persistentTrack) || null; } catch(e){ return null; }
+  },
+  escolherCamera: async () => {
+    const devs = (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === 'videoinput');
+    const d = escolherOsmo(devs); return d ? d.deviceId : null;
+  },
+  enviarPedaco: (nome, blob) => fetch('/api/gravar/' + encodeURIComponent(nome), { method:'POST', body: blob }).then(r => ({ ok: r.ok, status: r.status })),
+  log, aoMudar: mostrarGravacao,
+}); }
+setInterval(() => { if (gravador) mostrarGravacao(gravador.estado()); }, 15000);
+async function ligarGravacao(){
+  try {
+    const r = await fetch('/api/gravar');
+    if (!r.ok) throw new Error('status ' + r.status);
+    const j = await r.json();
+    if (!gravador) { const mod = await import('/web/teste-aparelhos/gravador-video.js'); gravador = criarOGravador(mod.criarGravador); }
+    if (!souLider) return;   // virou reserva enquanto carregava
+    log('Gravação do vídeo ligada — pasta ' + j.pasta + ' (' + (j.livreBytes / 1073741824).toFixed(1) + ' GB livres).');
+    gravador.ligar();
+  } catch(e){
+    pill($('gStatus'), 'sem servidor local — não grava', 'warn'); boardPill($('bGrav'), 'GRAVAÇÃO · sem servidor local', 'warn');
+    log('Gravação NÃO ligada: o servidor local do notebook não respondeu (' + e.message + ').');
+  }
+}
+window.addEventListener('beforeunload', () => { if (gravador) gravador.desligar('página fechada'); });
+
+function abdicar(){
+  if (!souLider) return;
+  // typeof: a catraca da religação roda esta função sozinha, sem o resto da página
+  if (typeof gravador !== 'undefined' && gravador) gravador.desligar('outra aba assumiu');
+  souLider = false; videoQuero = false; videoNaSala = false;
+  videoGeracao++; clearTimeout(videoReligarT); videoReligarT = null;
+  if (call) { try { call.destroy(); } catch(e){} call = null; }
+  log('Outra aba mais antiga já está no ar — esta vira RESERVA.');
+  vigiarReserva();
+}
+
+function vigiarReserva(){
+  pill($('vStatus'),'reserva (outra aba no ar)','warn'); boardPill($('bVideo'),'VÍDEO · reserva (outra aba)','warn');
+  if (reservaVigiando) return;
+  reservaVigiando = true;
+  liderBateuEm = performance.now();
+  setInterval(() => {
+    if (souLider) return;
+    if (performance.now() - liderBateuEm > 8000) {
+      // jitter anti-empate: duas reservas não assumem juntas
+      setTimeout(() => {
+        if (!souLider && performance.now() - liderBateuEm > 8000) assumirLider('a aba líder sumiu');
+      }, 300 + Math.random()*1500);
+    }
+  }, 3000);
+}
+
+function eleger(){
+  if (!bcAbas) { assumirLider('navegador sem eleição entre abas'); return; }
+  bcAbas.postMessage({ t:'quem-e-o-lider' });
+  // jitter também na eleição inicial: duas abas abertas juntas não assumem as duas
+  setTimeout(() => {
+    if (liderBateuEm > 0) { log('Outra aba já transmite — esta fica de RESERVA (assume sozinha se a outra sumir).'); vigiarReserva(); }
+    else assumirLider('nenhuma outra aba no ar');
+  }, 1500 + Math.random()*700);
+}
+
+// ════════ BATIMENTO PRA VIGIA DO NOTEBOOK (auditoria 2026-07-11) ════════
+// Qualquer aba viva (líder OU reserva) avisa o servidor local a cada 5 s; a
+// VIGIA-T4000 pergunta a idade e reabre a página se ninguém bater (aba fechada/
+// navegador caiu). Na página publicada na nuvem o endpoint não existe — silêncio.
+try { fetch('/api/vivo', { method:'POST' }).catch(()=>{}); } catch(e){}
+setInterval(() => { try { fetch('/api/vivo', { method:'POST' }).catch(()=>{}); } catch(e){} }, 5000);
+
 // ════════════════ boot ════════════════
-$('btnStart').onclick = startVideo;
+$('btnStart').onclick = () => { if (souLider) startVideo(); else assumirLider('botão manual'); };
 // Item 3 (RaceBox dono único): este botão NÃO abre mais o Bluetooth daqui — senão brigaria
 // com o cockpit (.exe) pelo mesmo aparelho. O RaceBox é lido SÓ pelo .exe; o GPS chega aqui
 // pela nuvem (onCloudGps) e é repassado pro vídeo.
@@ -551,10 +839,11 @@ $('btnRb').onclick = () => { boardPill($('bGps'),'GPS · vem do cockpit pela nuv
 $('btnSim').onclick = toggleSim;
 connectCloud();
 // A Central de Pista LIGA SOZINHA (sem clique). connectCloud() já cuida do GPS/nuvem;
-// agora startVideo() liga a câmera no load. O navegador pede permissão de câmera UMA vez
-// (depois lembra) e startVideo se re-tenta sozinho (onVideoDown) até entrar no ar.
+// eleger() decide quem liga a câmera (só a aba líder chama startVideo). O navegador pede
+// permissão de câmera UMA vez (depois lembra; ou zere o clique com o
+// PERMITIR-CAMERA-SEM-CLIQUE.cmd) e startVideo se re-tenta sozinho (onVideoDown).
 // O botão "Iniciar transmissão" fica só de reserva, caso o navegador bloqueie o auto-início.
-startVideo();
+eleger();
 log('Central de pista: ligando sozinha (vídeo + GPS pela nuvem). Se o navegador pedir, permita a câmera uma vez — depois liga automático.');
 </script>
 </body>

@@ -498,3 +498,35 @@ Correção: aceita `(available|connected)` como palavra inteira. Prova: controle
 ## 2026-11-01 · CONDUTA · .claude-exec/desempenho-arquitetura-20261101/anexo-desempenho-20261101.html · número velho dito no presente
 Sintoma: o anexo entregue às 12h35 dizia "o banco do Bruno, que nunca gravou stint, tem 0,8 MB" — medida de 30/10; depois da gravação de 31/10 o banco tem 1.359 MB (cópia 01/11 12h51).
 Correção: frase trocada por "0,8 MB em 30/10 → 1.359 MB em 01/11 12h51"; backup .bak-antes-bruno-1320. Prova: `ls -l` nas duas cópias (794.624 × 1.358.667.776 bytes); grep "nunca gravou" no anexo = 0. Lição: medida de aparelho leva a data e não vira "tem" sem cópia do dia.
+
+
+## 2026-10-27 · CÓDIGO · MainWindow.Live.cs + T4000Capture/Program.cs · religação derrubava a conexão do celular
+Sintoma: teste de rua — no Wi-Fi o ao-vivo funcionava, no celular nunca voltou. Causa: o laço marcava a hora da
+tentativa ANTES do ConnectAsync, que volta antes do phx_reply; conectar no celular > 2 s → o giro seguinte via
+"offline há > 2 s" e derrubava a conexão nova antes da entrada, em laço. Correção 42535e946: Domain/ReligacaoNuvem.cs
+(regra única; espera do FIM da tentativa; socket aberto sem join até 10 s). Prova: ReligacaoNuvemTests 3/3, controle
+com a regra antiga reprova 2; Domain.Tests 609/609. Prova de campo (notebook, troca Wi-Fi → celular): NÃO VERIFICADO.
+Lição: laço de religação nunca conta prazo a partir do INÍCIO de uma tentativa assíncrona que não terminou de verdade.
+
+## 2026-10-27 — CÓDIGO — web/teste-aparelhos/index.html (vídeo do notebook: laço entra/sai na sala, 429, sala lotada)
+Sintoma: "câmera não entrou no TV box", Meeting is full + /api/room 429. Causa: daily-js 0.93.0 emite 'left-meeting' quando a própria página
+destrói a chamada velha; onVideoDown tratava como queda nova (laço), e 'error' + join rejeitado agendavam 2 religações. Correção c399a9fc3:
+geração por chamada + uma religação marcada. Prova: tests/node-smoke-religacao-video-notebook.mjs 8/8 (558→4 e 202→2 entradas; controle 1b9857db6
+reprova). Prova de campo no notebook: NÃO VERIFICADO. Lição: aviso de "saí da sala" de chamada que EU destruí nunca é queda.
+
+## 2026-10-28 · CÓDIGO · TV do box (_design-reference/mockup-command-box-vista-piloto.html, coluna do mapa) · "ACEL"/"FREIO" do círculo G com 3,9 px
+O que era: ao levar o círculo G para a coluna (52 px), os rótulos de dentro do desenho caíram de ~7,5 para 3,9 px na tela; a régua provar-coluna.mjs dava 9 px porque media letra de SVG pela escala da coluna, não do desenho (régua cega).
+Correção: na coluna os rótulos saem do desenho e ficam ao lado (::before/::after, 9,76 px); régua mede SVG pela escala real e mede os ::before/::after.
+Prova: provar-coluna.mjs fim e --pior: 0 letras < 9,7 px, 0 cobertos/cortes/fora; controle --controle-antigo acusa ACEL/FREIO 3,9 px.
+
+## 2026-10-28 · CÓDIGO · TV do box (mockup, desenharTrechosMapa) · «N,N m do ápice» cortado na borda direita do mapa
+O que era: texto sempre à direita da cruz; curva encostada na beira direita (giro da pista) saía cortada. medir-apice.mjs só olhava UM instante (fim do 21/06), onde não acontecia — régua cega.
+Correção: texto que passa da borda da .b-map vai para a esquerda da cruz (text-anchor end). Prova: medir-perda-vivo.mjs seção C (cena sintética da volta 4 reproduz o corte) APROVADO; TV anterior REPROVA («15,1 m do ápice» sai do mapa). CORRIGIDO.
+
+## 2026-10-28 · CÓDIGO · TV do box (mockup, faixa da volta inteira + topo do quadro) · tela "mudava de posição em operação"
+O que era: fxEscala recalculava a escala de km/h a cada quadro pela volta em curso (17 trocas em 200 s da 21/06 → linha já desenhada pulava); o «Δ» de 15 px empurrava o gráfico 9 px; no topo do quadro cada número que mudava de largura empurrava os vizinhos (60+ mudanças) e a referência saía do quadro.
+Correção: escala FIXA 60–180 km/h (fora encosta na borda), cabeçalho da faixa com 20 px fixos, casas do topo com largura fixa e referência em 2 linhas de altura fixa. Prova: faixa-fixa/medir-faixa-fixa.mjs e medir-topo-fixo.mjs APROVADO, TV anterior REPROVA nas duas. CORRIGIDO.
+
+## 2026-10-28 · CONDUTA · auditoria TV fixa (revisor na retomada 1028-1813) · revisor parado e relançado
+O que era: na retomada lancei um revisor novo; o da conversa anterior devolveu o laudo e eu PAREI o novo — mas a trava revisor-antes-da-entrega não enxerga revisor de antes do /clear (ficha reference_trava_revisor_nao_ve_revisor_de_antes_do_clear.md), então a abertura foi negada e precisei de um 3º revisor.
+Lição: na retomada, revisor da conversa velha serve para corrigir, mas a trava só aceita o desta conversa; NÃO parar o revisor desta conversa. NÃO VERIFICADO além da negação da trava.

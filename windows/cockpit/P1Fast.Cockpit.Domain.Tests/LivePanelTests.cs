@@ -90,11 +90,13 @@ public class LivePanelTests
     {
         var s = SampleCruise();
         var output = LivePanel.Render(MakeInput());
-        // Compara no MESMO formato que o LivePanel usa (cultura local) — senao o
-        // teste reprovava em pt-BR ("90,0") esperando o formato en-US ("90.0").
-        Assert.Contains(s.Rpm.ToString(), output);              // RPM (inteiro)
-        Assert.Contains(s.WaterTempC.ToString("F1"), output);   // temperatura (F1)
-        Assert.Contains(s.Lambda.ToString("F2"), output);       // lambda (F2)
+        // Compara no MESMO formato que o LivePanel usa — desde 11/07 (d1a8aa45d) o painel escreve os
+        // numeros em formato fixo (FormattableString.Invariant): "90.0" em qualquer maquina. Antes o teste
+        // seguia a cultura local e reprovava em pt-BR ("90,0"); regua acertada na linha unica, 05/11.
+        var inv = System.Globalization.CultureInfo.InvariantCulture;
+        Assert.Contains(s.Rpm.ToString(inv), output);              // RPM (inteiro)
+        Assert.Contains(s.WaterTempC.ToString("F1", inv), output); // temperatura (F1)
+        Assert.Contains(s.Lambda.ToString("F2", inv), output);     // lambda (F2)
     }
 
     [Fact]

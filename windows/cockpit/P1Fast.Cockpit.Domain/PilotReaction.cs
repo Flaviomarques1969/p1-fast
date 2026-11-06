@@ -29,6 +29,9 @@ public sealed record ReactionEvent(
 /// <summary>Perfil aprendido de uma tupla: tempo de reação (ms) + nº de amostras.</summary>
 public sealed record PerfilReacao(string Key, double ReactionTimeMs, int SampleCount, long LastUpdated);
 
+/// <summary>Estado persistível dos perfis de reação (a "história gravada" pra sobreviver entre sessões).</summary>
+public sealed record PilotReactionSnapshot(int Versao, IReadOnlyList<PerfilReacao> Perfis);
+
 /// <summary>Resultado da compensação: tempo de reação usado, compensação em RPM e a fonte.</summary>
 public sealed record Compensacao(double RtMs, double CompensationRpm, string Source);
 
@@ -37,9 +40,36 @@ public sealed class PilotReaction
     public const double Alpha = 0.15;
     public const int MinSamples = 10;
     public const double RtMinMs = 50, RtMaxMs = 400, DefaultRtMs = 250, WindowBeforeS = 0.2;
+    // v2 (2026-07-10): a régua da reação mudou — medida de onde a luz ACENDEU, não do alvo
+    // fixo (correção da meia-convergência, decisão Flávio). Perfis v1 foram aprendidos com a
+    // régua antiga (≈ metade da reação real) e CONTAMINARIAM o EMA novo por dezenas de trocas —
+    // a importação descarta snapshot de versão anterior (reaprende limpo).
+    // v3 (2026-07-11): a CHAVE da marcha mudou — âncora absoluta (bucket da razão giro÷km/h,
+    // DetectorMarchaOnline.AncoraDaRazao) em vez do rótulo posicional, que migrava de marcha
+    // física entre sessões (decisão Flávio). Perfis v2 keados por posição aplicariam a reação
+    // de uma marcha na outra — descartados na importação, reaprende limpo.
+    public const int SnapshotVersao = 3;
 
     private readonly Dictionary<string, PerfilReacao> _profiles = new();
     public IReadOnlyDictionary<string, PerfilReacao> Profiles => _profiles;
+
+    /// <summary>Exporta os perfis aprendidos (a "história gravada" pra persistir entre sessões).</summary>
+    public PilotReactionSnapshot ExportarEstado() => new(SnapshotVersao, _profiles.Values.ToList());
+
+    /// <summary>Restaura perfis gravados (idempotente; ignora entradas inválidas). Chamar ao abrir a
+    /// sessão. Snapshot de versão ANTERIOR à régua vigente é descartado inteiro (ver SnapshotVersao):
+    /// melhor reaprender limpo do que antecipar com perfil envenenado.</summary>
+    public void ImportarEstado(PilotReactionSnapshot? snap)
+    {
+        if (snap?.Perfis is null) return;
+        if (snap.Versao < SnapshotVersao) return;
+        foreach (var p in snap.Perfis)
+        {
+            if (p is null || string.IsNullOrEmpty(p.Key)) continue;
+            if (!double.IsFinite(p.ReactionTimeMs) || p.SampleCount < 0) continue;
+            _profiles[p.Key] = p;
+        }
+    }
 
     public static string TupleKey(string? pilotoId, string? carroId, int? gear, string? trechoId)
         => string.Join(':', new[]

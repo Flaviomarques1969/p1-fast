@@ -11,6 +11,7 @@ import { fileURLToPath } from 'node:url';
 import { realpathSync } from 'node:fs';
 import { geoParaCommandBox } from '../web/cockpit/pista-brasilia-commandbox.js';
 import { fracDe } from '../web/command-box/pista-cb-polyline.js';
+import { pontoGpsAceito, pontosDoGps } from '../web/cockpit/gps-fonte-unica.js';
 
 const CANAL_PRODUCAO = 'cockpit-bubi-live';
 
@@ -19,6 +20,7 @@ export function emFaixaBrasilia(lat, lng) { return lat < -15.7 && lat > -15.8 &&
 // CÁLCULO PURO: GPS cru -> posição pronta (ou null se inválido/fora da pista). Sem rede.
 export function calcularPosicao(g) {
   if (!g || typeof g.lat !== 'number' || typeof g.lng !== 'number') return null;
+  if (!pontoGpsAceito(g)) return null; // fonte única = RaceBox (27/10); iPhone não vira posição
   if (!emFaixaBrasilia(g.lat, g.lng)) return null;
   const p = geoParaCommandBox(g.lat, g.lng);
   const frac = fracDe(p.x, p.y);
@@ -46,7 +48,8 @@ if (executadoDireto) {
   const ch = client.channel(CANAL, { config: { broadcast: { ack: false, self: false } } });
   let n = 0;
   ch.on('broadcast', { event: 'gps' }, (msg) => {
-    try { const pos = calcularPosicao(msg && msg.payload); if (!pos) return;
+    // Lote do Cockpit (E2, 27/10): só o ponto MAIS NOVO vira posição (5 Hz, sem multiplicar mensagens).
+    try { const pts = pontosDoGps(msg && msg.payload); const pos = calcularPosicao(pts[pts.length - 1]); if (!pos) return;
       ch.send({ type: 'broadcast', event: 'posicao', payload: { ...pos, tWall: Date.now() } });
       if ((++n % 25) === 0) console.log(`[nuvem] ${n} posições · frac=${pos.frac}`);
     } catch (e) { /* não derruba o canal */ }
