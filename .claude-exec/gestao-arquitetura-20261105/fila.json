@@ -45,7 +45,7 @@
    "id": "1b",
    "titulo": "juntar versão da pista com a do iPhone",
    "estado": "ABERTO",
-   "fase": "F3",
+   "fase": "F4",
    "historico": [
     {
      "quando": "05/11 16:03",
@@ -62,8 +62,16 @@
     {
      "quando": "05/11 16:15",
      "texto": "F3: Em curso: 1ª junção d965d3e6d (oficial + notebook 0d82a2dd8), 0 conflitos; iPhone = oficial (diff vazio); falta juntar onde-perdeu-nuvem 20634e1c6 e as provas."
+    },
+    {
+     "quando": "05/11 23:36",
+     "texto": "F4: F4 feita: catraca provas-item-1b.sh sha1 5b963f58 na linha fcdc9e163 = 87 ok, 0 falha (rodada 14, 22:46–22:50); casos 1–8 dos revisores 2–5 = 41 ok, 0 falha (22:52–23:23, todos saem 1 pelo motivo certo); 7º revisor não enganou (2 rodadas, saída 1). Resíduos na direção segura: indexOf(x) < -1, B2 do 6º, B1/B2/B3 do 7º. Nada no ar."
     }
-   ]
+   ],
+   "auditoria": {
+    "catraca": "provas-item-1b.sh",
+    "revisor": "APROVADO COM RESSALVAS (7º revisor, revisor-item-1b-7-20261105.md; revisores 1–5 REPROVADO a catraca e consertados, 6º PARCIAL)"
+   }
   },
   {
    "id": "2",

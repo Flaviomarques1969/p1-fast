@@ -1004,12 +1004,61 @@ Trava na junção (git archive em scratchpad): 44 ok / 7 fail, saída 1; na linh
   (rodada 14) o CONTROLE híbrida passou. Anotado para olhar se o 7º auditor tocar na 6b.
 - 7º auditor: leu e preparou os ataques (pasta /private/tmp/claude-501/rev7-XT6S); a partir daqui roda a catraca.
 
+## ITEM 1b — F4 FECHADA: 7º revisor não enganou a catraca (05/11 23:2x–23:4x, hora do date)
+- 7º revisor (laudo revisor-item-1b-7-20261105.md): APROVADO COM RESSALVAS; 2 rodadas da catraca 5b963f58, as duas saem 1
+  (caso tela+createClient 80 ok/7 falha; comentário em arquivo de conta 84 ok/3 falha) — conferido nas saídas dele
+  (/private/tmp/claude-501/rev7-XT6S/saida-caso-*.txt) e nos commits do clone (a6dc876d6, 990acdd7c, 1 arquivo cada).
+- TRIAGEM (minha, pela leitura das linhas citadas): 0 furo (nada ruim passou); B1 (1203–1204) = régua que reprova o legítimo,
+  confirmada (entra só tira vazia e import da casa); B2 (816 × 1180) = mesma direção, latente (git grep '3\.6\s*\*' em
+  web/**/*.js de fcdc9e163 = 0); B3 (627) = ponto cego sem brecha (só chaves da junção; chave nova na ref passa pela
+  segurança do bloco e pelo «fora dos blocos»).
+- DECISÃO (ambiente, minha): catraca CONGELADA em 5b963f58. B1/B2/B3 ficam como resíduos conhecidos, todos na direção
+  segura (reprovam a mais, nunca deixam passar): mexer agora trocaria o sha1 e zeraria a prova de que ninguém enganou.
+  Se um conserto legítimo futuro bater em B1/B2, a triagem régua × sistema decide na hora.
+- Critério da decisão B do Flávio (painel p1fast-1b-conferidor-2127: consertar os furos de cada auditor e chamar o
+  próximo até nenhum enganar) = ATINGIDO no 7º. Resíduos acumulados: indexOf(x) < -1; B2 do 6º; B1/B2/B3 do 7º.
+- PRÓXIMO: gerenciador.py fase 1b F4 → F5 (linha única vira a oficial só localmente; nada ao GitHub nem ao ar).
+
+## ITEM 1b — F5 começando (05/11 23:5x): fatos do painel reconferidos no git, painel AINDA NÃO montado
+- gerenciador.py: 1b → F4 (23:4x). Reconferido no git agora: (a) PaginaVoltaView.swift existe em 20634e1c6 (1), não em
+  fcdc9e163 (0) nem na oficial 66258bd56 (0); (c) main-t3000.js:1051 publishSample; cloud-bridge.js:28 e :112 só console.warn
+  com canal fora da regra (segue no AO VIVO); (b) web/teste-aparelhos/api/room.js blob linha = pista 3ce97ce2e223 ≠ oficial
+  ffc0c50761c0; api/video/room.js da raiz difere nos 3 (oficial 0ebfd44a3e50, linha 7947e265cc52, pista 8368521f7258 — blobs
+  do git, não shasum). Vercel (no ar) só visto às 18:05 — reconferir só leitura antes de citar.
+- Oficial desde a base 72218c08c, fora de .claude-exec: só 1 arquivo (pendentes/p1fast-1b-conferidor-2127.html) → juntar
+  a linha na oficial NÃO mexe em aparelho. Atenção: juntar a oficial DENTRO da linha seria «merge depois da junção» (caso5
+  reprova) — a F5 é a linha entrando na oficial (claude/fase2-ia-temperatura), só local.
+- PRÓXIMO: painel F5 a partir do rascunho painel-1b-rascunho.json (nesta pasta, 4 perguntas: página da volta, gravação
+  na nuvem, vídeo…) + fato (c) (canal fora da regra; candidato a ir para o item 6, que já tem a nota B4); skill perguntar,
+  slug p1fast-linha-unica-achados-HHMM, revisor independente antes de abrir, escuta ligada. Depois da resposta: merge
+  LOCAL da linha na oficial → gerenciador.py fase 1b F5 → fechar 1b CONCLUIDO-SEM-PRODUCAO ("nada no ar") → abrir item 2.
+
+## RETOMADA 1105-2338 (05/11 23:4x, janela nova após /clear) — passe × fonte
+- Passe: F4 fechada, catraca 5b963f58 congelada, F5 começando, painel não montado. Conferido agora: gerenciador.py status
+  = 1b ABERTO · F4 (igual); linha claude/linha-unica-20261105 = fcdc9e163 (igual); nenhum território desta janela; Vercel
+  (só leitura, 23:4x): últimos deploys de produção iguais aos de 18:05 (p1box 27/10 19:06, p1-teste-aparelhos 21/06 18:44,
+  p1t4000 21/06 18:04) — nada novo no ar.
+- CORREÇÕES ao rascunho painel-1b-rascunho.json (achadas na fonte, não na memória):
+  * pergunta da gravação na nuvem SAI: perguntar-historico.jsonl 30/10 = decisão dele B «gravar na nuvem a própria
+    transmissão ao vivo (Daily)» (painel p1fast-replay-video-onde-1802); a linha da TV claude/tv-box-aovivo-e2-20261027
+    já traz enable_recording + start_cloud_recording + api/video/gravacoes.js (b12ace7ee 30/10 22:02). As 4 linhas NÃO são
+    código morto; a versão da TV substitui quando a janela dona juntar. Nota técnica para ela: o comentário da linha
+    («quem INICIA é o Box (owner)») fica velho — nenhum código da linha chama startRecording.
+  * fato (c) corrigido: NO AR (p1t4000, cloud-bridge = 14b9abefb de 19/06) o canal é FIXO cockpit-bubi-live, sem escolha;
+    a escolha ?canal= nasceu em d60fdb9aa (27/10, só DEV); o aviso no console é da junção (f3af1847a 05/11 17:07). O
+    programa do notebook (LivePublisher.cs) já exige permitirProducao para o AO VIVO. Recomendação: item 6.
+  * página da volta: historico = ordem do GPS aprovada 27/10 («6 celular página da volta»); app instalado 8e82a251c sem
+    PaginaVoltaView (OndePerdeu no PosStintView); recomendação mudou para «anotar como item 9» (função aprovada não some).
+  * sala de vídeo / FAM Racing: p1box no ar /api/room → fam-racing.vercel.app/api/video/room (lido no Vercel agora);
+    recomendação mudou para item novo (a janela da TV mexe na mesma sala agora).
+- Painel p1fast-linha-unica-achados-2344 montado (3 perguntas; render headless = 3 cartões); revisor independente em curso.
+
 <!-- PLACAR-GERENCIADOR -->
-Placar gerado por gerenciador.py em 05/11 23:35 (fonte: fila.json).
+Placar gerado por gerenciador.py em 05/11 23:39 (fonte: fila.json).
 | # | item | estado · fase | auditoria (F4) | última prova |
 |---|---|---|---|---|
 | 1a | notebook: volta ideal + gravador numa versão | PRONTO-ESPERANDO-FRASE · F5 | catraca provas-item-1a.sh + revisor: APROVADO COM RESSALVAS (revisor-item-1a-20261105.md) | PRONTO-ESPERANDO-FRASE: Frase entregue: MIGRAR PARA PRODUÇÃO: P1 Fast notebook volta ideal e gravação do vídeo (PACOTE-notebook-versao-unica.md). Nada no ar. |
-| 1b | juntar versão da pista com a do iPhone | ABERTO · F3 | — | F3: Em curso: 1ª junção d965d3e6d (oficial + notebook 0d82a2dd8), 0 conflitos; iPhone = oficial (diff vazio); falta juntar onde-perdeu-nuvem 20634e1c6 e as provas. |
+| 1b | juntar versão da pista com a do iPhone | ABERTO · F4 | catraca provas-item-1b.sh + revisor: APROVADO COM RESSALVAS (7º revisor, revisor-item-1b-7-20261105.md; revisores 1–5 REPROVADO a catraca e consertados, 6º PARCIAL) | F4: F4 feita: catraca provas-item-1b.sh sha1 5b963f58 na linha fcdc9e163 = 87 ok, 0 falha (rodada 14, 22:46–22:50); casos 1–8 dos revisores 2–5 = 41 ok, 0 falha (22:52–23:23, todos saem 1 pelo motivo certo); 7º revisor não enganou (2 rodadas, saída 1). Resíduos na direção segura: indexOf(x) < -1, B2 do 6º, B1/B2/B3 do 7º. Nada no ar. |
 | 2 | app do celular sem vencer | AGUARDANDO · — | — | — |
 | 3 | relógio do GPS em tudo | AGUARDANDO · — | — | — |
 | 4 | acelerar × rolar + zerar no box | AGUARDANDO · — | — | — |
