@@ -24,7 +24,7 @@ import { fileURLToPath } from 'node:url';
 let ok = 0, fail = 0;
 function t(nome, cond, det = '') { if (cond) { ok++; console.log('  ok ', nome); } else { fail++; console.log('  FAIL', nome, det ? '— ' + det : ''); } }
 const raiz = new URL('../', import.meta.url);
-const PONTE = process.argv[2] ? resolve(process.argv[2]) : new URL('web/cockpit/cloud-bridge.js', raiz).pathname;
+const PONTE = process.argv[2] ? resolve(process.argv[2]) : fileURLToPath(new URL('web/cockpit/cloud-bridge.js', raiz));   // .pathname deixava %20 na pasta «P1 Fast» (06/11)
 async function secao(nome, fn) { try { await fn(); } catch (e) { t(`seção inteira: ${nome}`, false, String(e.message).split('\n')[0]); } }
 
 // Carrega a ponte REAL com as importações trocadas por peças falsas (a nuvem não é tocada).
