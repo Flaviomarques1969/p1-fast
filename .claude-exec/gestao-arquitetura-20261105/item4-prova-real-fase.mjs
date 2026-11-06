@@ -6,7 +6,7 @@
 // A regra antiga sai do código da BASE quando a cópia da BASE é passada (argumento 2); sem ela, fica só a contagem.
 // Uso: node item4-prova-real-fase.mjs <raiz REF> <raiz BASE|-> <gravação.json>...
 // Saída: uma linha JSON por gravação {arq, pontos, embaloSubindo, viraramAcel, pctVirou, freioIgual, freioDif,
-//        mudaramFora} e, no fim, «RESULTADO: …».
+//        mudaramFora, meioCentrado, acelCaindo, embaloSemQueda} e, no fim, «RESULTADO: …».
 import { readFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 import path from 'node:path';
@@ -58,10 +58,31 @@ for (const arq of arqs) {
     const a = (v[i + W] - v[i - W]) / dt / G;
     return a > 0.01 ? 'sobe' : (a < -0.01 ? 'cai' : 'estavel');
   };
+  // Régua (4) do revisor (06/11): derivada CENTRADA ±0,5 s da velocidade do aparelho, calculada aqui direto dos pontos
+  // da gravação (não pelo cérebro); dt real 0,9–1,5 s, senão null. Na faixa do meio do G (−0,10 < gLong < +0,10) o
+  // ponto final do rastro tem de seguir essa derivada: «acel» com dv ≤ −1,05 km/h/s ou «embalo» com dv > −0,95 = erro
+  // (folga de ±0,05 em torno do limite −1,0). Sem o acerto centrado (M3) a ponta provisória fica e esta régua pega.
+  const dvCentrado = (i) => {
+    const tc = pontos[i].t; let a = i, b = i;
+    while (a > 0 && pontos[a].t > tc - 500) a--;
+    while (b < pontos.length - 1 && pontos[b].t < tc + 500) b++;
+    const dt = pontos[b].t - pontos[a].t;
+    if (pontos[a].kmh == null || pontos[b].kmh == null || dt < 900 || dt > 1500) return null;
+    return (pontos[b].kmh - pontos[a].kmh) / (dt / 1000);
+  };
   const novo = rastroComIndice(ref, pontos);
   const antigo = base ? rastroComIndice(base, pontos) : null;
   const r = { arq: path.basename(arq), pontos: novo.length, comFase: 0, embaloSubindo: 0, viraramAcel: 0,
-    freioIgual: 0, freioDif: 0, mesmoLugar: true, mudaramFora: 0, acelViraEmbalo: 0, acelViraEmbaloSubindo: 0, trocas: {} };
+    freioIgual: 0, freioDif: 0, mesmoLugar: true, mudaramFora: 0, acelViraEmbalo: 0, acelViraEmbaloSubindo: 0,
+    meioCentrado: 0, acelCaindo: 0, embaloSemQueda: 0, trocas: {} };
+  novo.forEach(({ i, q }) => {
+    const g = pontos[i].gLong;
+    if (q.fase == null || !(g > -0.1 && g < 0.1)) return;
+    const d = dvCentrado(i); if (d == null) return;
+    r.meioCentrado++;
+    if (q.fase === 'acel' && d <= -1.05) r.acelCaindo++;
+    if (q.fase === 'embalo' && d > -0.95) r.embaloSemQueda++;
+  });
   if (antigo && antigo.length !== novo.length) r.mesmoLugar = false;
   novo.forEach(({ i, q }, k) => {
     const velha = antigo ? antigo[k].q.fase : (q.fase == null ? null : ref.tv.faseDe(pontos[i].gLong));
@@ -79,11 +100,14 @@ for (const arq of arqs) {
   console.log(JSON.stringify(r));
   // regressão: ponto que era aceleração com a velocidade SUBINDO não pode virar embalo
   if (r.embaloSubindo > 0) comDado++; else semDado.push(r.arq);
-  if (r.comFase > 0 && (r.pctVirou == null || r.pctVirou < 90 || r.freioDif > 0 || !r.mesmoLugar || r.acelViraEmbaloSubindo > 0)) ruins++;
+  if (r.comFase > 0 && (r.pctVirou == null || r.pctVirou < 90 || r.freioDif > 0 || !r.mesmoLugar || r.acelViraEmbaloSubindo > 0
+    || r.acelCaindo > 0 || r.embaloSemQueda > 0)) ruins++;
+  // a régua centrada também é fail-closed: gravação com cor e sem nenhum ponto na faixa do meio com derivada = régua cega
+  if (r.comFase > 0 && r.embaloSubindo > 0 && r.meioCentrado === 0) ruins++;
 }
 // fail-closed: gravação sem nenhum «embalo com velocidade subindo» (ex.: a tarde de 31/10, sem zero = sem cor) não prova nada;
 // ela é declarada à parte e o aceite exige pelo menos 2 gravações COM dado (triagem do verde, 06/11).
 if (semDado.length) console.log(`sem dado (nenhum ponto «embalo com velocidade subindo» na regra antiga): ${semDado.join(', ')}`);
 if (comDado < 2) ruins++;
-console.log(`RESULTADO: ${ruins === 0 ? 'APROVADO' : 'REPROVADO'} (${comDado} gravação(ões) com dado de ${arqs.length}, ${ruins} ruim(ns); aceite = ≥ 90% do «embalo com velocidade subindo» vira aceleração, freio idêntico ponto a ponto)`);
+console.log(`RESULTADO: ${ruins === 0 ? 'APROVADO' : 'REPROVADO'} (${comDado} gravação(ões) com dado de ${arqs.length}, ${ruins} ruim(ns); aceite = ≥ 90% do «embalo com velocidade subindo» vira aceleração, freio idêntico ponto a ponto, faixa do meio segue a derivada centrada)`);
 process.exit(ruins === 0 ? 0 : 1);

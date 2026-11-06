@@ -1161,14 +1161,14 @@ Trava na junção (git archive em scratchpad): 44 ok / 7 fail, saída 1; na linh
   shell bhp2qsnjl, lê log.txt + embedded.mobileprovision).
 
 <!-- PLACAR-GERENCIADOR -->
-Placar gerado por gerenciador.py em 06/11 04:10 (fonte: fila.json).
+Placar gerado por gerenciador.py em 06/11 05:27 (fonte: fila.json).
 | # | item | estado · fase | auditoria (F4) | última prova |
 |---|---|---|---|---|
 | 1a | notebook: volta ideal + gravador numa versão | PRONTO-ESPERANDO-FRASE · F5 | catraca provas-item-1a.sh + revisor: APROVADO COM RESSALVAS (revisor-item-1a-20261105.md) | PRONTO-ESPERANDO-FRASE: Frase entregue: MIGRAR PARA PRODUÇÃO: P1 Fast notebook volta ideal e gravação do vídeo (PACOTE-notebook-versao-unica.md). Nada no ar. |
 | 1b | juntar versão da pista com a do iPhone | CONCLUIDO-SEM-PRODUCAO · F5 | catraca provas-item-1b.sh + revisor: APROVADO COM RESSALVAS (7º revisor, revisor-item-1b-7-20261105.md; revisores 1–5 REPROVADO a catraca e consertados, 6º PARCIAL) | CONCLUIDO-SEM-PRODUCAO: Versão única da pista + iPhone junta na oficial, só local (2cdefb0c6 + c8f80bfaf); catraca 1b 87/0 na composição fcdc9e163 + conserto do canal 22/0 (controle 17 falhas); smoke oficial 93/95 (2 herdadas). Nada no ar: o iPhone instalado já é esta versão (diff ios = 0); notebook sobe com o pacote 1a. |
 | 2 | app do celular sem vencer | CONCLUIDO-SEM-PRODUCAO · F5 | catraca reassinar.sh + revisor: APROVADO COM RESSALVAS (revisor-item-2-20261106.md, 7 achados; 1,2,3,4,7 consertados e provados por mutação; 5 corrigido; 6 = decisão do Flávio) | CONCLUIDO-SEM-PRODUCAO: App do iPhone do Flávio renovado de verdade (vence 13/11 00:56) e a rotina agora troca o perfil antes de vencer, avisa com som quando não renova ou quando falta a conta Apple, e não roda duas vezes; catraca 45/45 + mutações 11/11. Ressalva: iPhone do Bruno fora do perfil novo e não medido (decisão dele em painel). Nada no ar. |
 | 3 | relógio do GPS em tudo | PRONTO-ESPERANDO-FRASE · F5 | catraca provas-item-3.sh + revisor: APROVADO COM RESSALVAS (revisor-item-3-20261106.md; achados 1,2,3,4,6,7 consertados e provados por mutação; 5,8,9 declarados) | PRONTO-ESPERANDO-FRASE: Frase entregue: MIGRAR PARA PRODUÇÃO: P1 Fast relógio do GPS no notebook e na nuvem (PACOTE-relogio-gps.md; substitui a frase do 1a). Catraca 88/0, prova local da nuvem 28/28, revisor APROVADO COM RESSALVAS. Nada no ar. Fora do pacote, decisão dele no painel p1fast-item3-decisoes-0353: reprocessar 31/10, recibo da TV, iPhone do Bruno. |
-| 4 | acelerar × rolar + zerar no box | ABERTO · F2 | — | F2: Plano no PLANO (04h08): fase pela velocidade do GPS centrada ±0,5 s (embalo só caindo ≥ ~1 km/h/s; freio igual); zero guardado ≤ 12 h no notebook; inclinação 31° fora (item novo); branch nova sobre 8346198e4; catraca de 4 partes desenhada. Sem decisão de negócio. |
+| 4 | acelerar × rolar + zerar no box | ABERTO · F3 | — | F3: Código na branch claude/acelerar-rolar-20261106 (worktree ~/Projetos/p1fast-worktrees/acelerar-rolar), HEAD 0a654d6ec sobre 8346198e4: A cor do rastro pela velocidade do GPS centrada (3bc429cea, 2952dd246; bundle da nuvem regerado), B zero do box guardado/herdado pela hora do GPS só no autódromo (532ce220a, c6a7872f2, 9968ab0a1), CONTRATO 019706113, régua da tela 0a654d6ec. Domain 803/803 (9968ab0a1), tela compila no Mac 0/0, prova real C 25/0, prova real A APROVADO (régua centrada). |
 | 5 | painel do Bruno: não fechar; gravação leva o plano | AGUARDANDO · — | — | — |
 | 6 | nuvem segura | AGUARDANDO · — | — | — |
 | 7 | celular: peças/manutenção/freios descem | AGUARDANDO · — | — | — |
@@ -1948,3 +1948,73 @@ CATRACA (F4) a escrever: (1) 11h19: ≥ 90% dos «embalo com velocidade subindo�
   Conferido agora: worktree acelerar-rolar limpa, HEAD 9968ab0a1 — bate. Território p1fast-gestao-1105 (esta janela) com a worktree — bate
   (o «nenhum território» do passe era leitura do tty). Painel 0353: sem resposta em ~/Downloads; escuta rearmada nesta conversa. Docker
   ligado; cópia da BASE presente. Segue: Domain inteiro + tela no Mac.
+- 05h13 Domain inteiro na 9968ab0a1: 803 passaram, 0 falha (782 + 21 novos) → MINDOM 803. Tela compila no Mac: 20 arquivos, 0 erro, 0 aviso.
+- 05h14 PROVA REAL C (item4-prova-real-zero/Program.cs reescrito; cópia Program.cs.bak-antes-hora-gps-20261106): peças de verdade
+  ZeroDoBoxAoVivo + ZeroDoBoxStore (arquivo numa pasta temporária), ordem do OnLiveGps (Fix → Converter → Aceitar); hora do GPS de
+  cada ponto = RaceBoxUbxParser.UtcDoQuadro(RawHex, 6), 38318/38318 pontos; Aceitar com o TWall gravado (relógio do notebook × GPS
+  em 31/10: máx 757 ms). 25 ok, 0 falha, APROVADO: manhã 9 zeros fecharam = 9 guardados com a hora do GPS; arquivo = último (11:33:35);
+  tarde: herança pendente ao abrir, herda no fix 0, 10959/10959 com zero, idade 2,03 h; C1 = disco ponto a ponto; C2 13 h não herda;
+  C3 manhã deslocada 5 km = 9 fecharam, 0 guardados, tarde 237; C4 sem hora = 0 guardados e tarde pendente 237.
+  VERDE TRIADO (mutações no Domain, cópia no scratchpad): M6 4 FALHA · M7 1 · M11 (sem NoAutodromo) 2 · M12 (sem _horaGps no guardar) 1
+  · M13 (herda sem hora do GPS) 1 — todas pelo teste, 0 erro de compilação.
+- 05h18 RÉGUA (4) na prova real A (item4-prova-real-fase.mjs; cópia .bak-regua-centrada-20261106): faixa do meio do G com derivada centrada
+  ±0,5 s dos pontos da gravação — «acel» com dv ≤ −1,05 e «embalo» com dv > −0,95 = erro; fail-closed se gravação com cor não tiver ponto
+  medido. REF × BASE: APROVADO (11h11 meio 732, 0/0; 11h19 meio 2814, 0/0). M3 (sem acerto centrado, cópia web+src no scratchpad):
+  REPROVADO 30/54 e 105/98 (= laudo do revisor).
+- RÉGUA (3) COMMITADA 0a654d6ec: 5 testes «Cockpit (item 4)» no tests/node-smoke-gps-tv.mjs leem MainWindow.Live.cs/ZeroDoBox.cs
+  (CarregarZeroDoBox após a luz de marcha; Fix antes do Converter e do Aceitar; new ZeroDoBoxAoVivo + ZeroParaGuardar +=; GuardarZeroDoBox
+  Task.Run + fora de ordem + Salvar com tGps; .jsonl zeroHerdado). gps-tv 122/0. Mutações desses 5 AINDA NÃO conferidas.
+- PRÓXIMO: catraca provas-item-4.sh (cópia .bak-m11-m15-20261106 já feita, NADA editado ainda): MINDOM 782→803 (9968ab0a1) e texto do piso;
+  seção 3 aceita ouvinte no Domain cuja classe a tela cria (ZeroFechado ouvido em ZeroDoBoxAoVivo, «new ZeroDoBoxAoVivo(» na UI);
+  seção 7 M10 → «return g is { TGpsMs: > 0 } ? g : null;» + M11 ('if (!_horaGps || !PistaBrasilia.NoAutodromo(_lat, _lon)) return;' →
+  'if (!_horaGps) return;') M12 (→ 'if (!PistaBrasilia.NoAutodromo(_lat, _lon)) return;') M13 ('if (!horaGps || _pendente is not { } g)
+  return false;' → 'if (_pendente is not { } g) return false;') em ZeroDoBoxAoVivo.cs; M14 tira «[JsonRequired] » do X (ZeroDoBoxStore.cs);
+  M15 'AutodromoRaioM = 1200;' → '= 300;' (PistaBrasilia.cs) — trechos conferidos 1x cada; seção 8 EV = 1º evento com «+=» na UI
+  (ZeroParaGuardar); seção 9 mut_js na UI com $GT regex 'item 4': M16 apaga «CarregarZeroDoBox();» do Live.cs, M17 Fix depois do Converter,
+  M18 tira 'if (tGpsMs < _zeroDoBoxUltimoMs) return;'; seção 10 A + M3 na prova real (bloco igual ao M5); seção 10 C piso 15→25 e mut_pz
+  com arquivo + M11/M12/M13 (provados à mão: 2/1/1 FALHA). Depois rodada 2 em 2º plano → triar → F5.
+- 05h19 PONTO DE PARADA 1106-0518 (passe ~/.claude/retomadas/20261106-0518-p1fast.md). Próximo: painel 0353 → editar provas-item-4.sh → rodada 2 → F5.
+
+## RETOMADA 1106-0518 (06/11, janela nova após /clear) — passe × fonte
+- Passe: item 4 HEAD 0a654d6ec limpa; prova real C 25/0 + M6/M7/M11/M12/M13; régua A centrada APROVADO + M3 reprova; catraca NÃO editada; painel 0353 aberto.
+  Conferido agora: worktree acelerar-rolar limpa, HEAD 0a654d6ec — bate. Painel 0353: sem resposta em ~/Downloads; escuta rearmada nesta conversa.
+  Segue: editar provas-item-4.sh (cópia .bak-m11-m15-20261106 presente).
+- 05h25 CATRACA provas-item-4.sh EDITADA (cópia .bak-m11-m15-20261106; bash -n ok): MINDOM 803 (9968ab0a1); seção 3 aceita ouvinte no Domain
+  cuja classe a tela cria (+ controle «evento inventado»); seção 4 TRIAGEM ANTES DE RODAR = RÉGUA ERRADA: lia 'tWall' (argumento da chamada
+  _zeroDoBox?.Fix(…)) como chave gravada e reprovaria no CONTRATO → tira parênteses sem chaves dentro antes de ler + CONTROLE_ARG (argumento
+  não vira chave; «Gps(new { x = … })» continua lido); seção 7 M10 (TGpsMs) + M11–M15; seção 8 sabota o 1º evento com «+=» na UI;
+  seção 9 julga_js + M16–M18 (regex «Cockpit (item 4)»; M17 = Fix movido para depois do Converter, 2 trocas); seção 10 A + M3; C piso 25
+  + mut_pz com arquivo + M11/M12/M13. Rodada 2 lançada em 2º plano → provas-item-4-rodada2-20261106.txt.
+- 05h25 gerenciador: item 4 → F3 (cópia fila.json.bak-antes-item4-f3-20261106). Ar conferido (só leitura) para o PACOTE: notebook ainda
+  f73e1d3b (último relatório com versão recebidos/20261105-174819.txt; os de 21h são do acompanhamento FT450), página-ponte index sha1
+  892a450230c8. Nuvem NÃO conferida nesta rodada (conferir migrations 56 + volta-sozinha v2 antes do PACOTE). Fatos do PACOTE (git):
+  notebook executa 28 arquivos de f73e1d3bc ao REF (22 do item 3 + 7 do item 4: AceleracaoCarro, PistaBrasilia, ZeroDoBoxAoVivo,
+  ZeroDoBoxStore, MainWindow.ZeroDoBox, GpsZeroDoBoxItem4Tests; MainWindow.Live já contava); nuvem só muda o cerebro.bundle.mjs
+  (carimbo continua volta-sozinha/3); ponte = acelerar-rolar.cmd (5 linhas × relogio-gps.cmd: 2, 6, 8, 10, 159). ATENÇÃO para o PACOTE:
+  a cor nova (parte A) mora em cerebro-gps-tv.js e só aparece quando a TV do box subir (NÃO ENTRA — coluna do mapa segurada) e na
+  página da volta (não servida, item 9): com esta frase sobem só o zero do box no notebook + bundle da nuvem (mesmos números).
+- PRÓXIMO: ler provas-item-4-rodada2-20261106.txt (rodada em 2º plano desde a edição) → triar régua × sistema (verde × cegueira das
+  M11–M18) → gerenciador fase 4 F4 (--catraca provas-item-4.sh --revisor "APROVADO COM RESSALVAS…") → F5 PACOTE-acelerar-rolar.md +
+  SendMessage à janela da Apple TV + remover a cópia da BASE.
+
+## RETOMADA 1106-0525 (06/11 05:27, janela nova após /clear) — passe × fonte
+- Passe: catraca editada, rodada 2 em 2º plano; painel 0353 aberto; item 4 F3.
+  Conferido agora: rodada 2 VIVA (pid 56482, começou 05:23:54; na seção 10, prova local da nuvem) — saída parcial 126 linhas.
+  Território: worktree acelerar-rolar = p1fast-gestao-1105 = esta janela (título bate); tv-box-aovivo LIVRE no território.
+  Painel 0353: sem resposta em ~/Downloads; escuta rearmada nesta conversa. gerenciador: item 4 ABERTO · F3 — bate.
+- TRIAGEM PARCIAL (antes do placar): 2 FALHA = RÉGUA ERRADA, mesma causa: linha 73 lê o nome do evento com
+  sed 's/.*public event [^ ]+ +…/' e o tipo «Action<ZeroDoBox, long>?» tem espaço → nome lido «long» em vez de ZeroParaGuardar.
+  Fonte: o REF tem 2 eventos novos (ZeroFechado, ZeroParaGuardar) e a tela assina ZeroParaGuardar (MainWindow.ZeroDoBox.cs:33).
+  (a) seção 3 «ninguém ouve long»; (b) seção 8 «CONTROLE da tela: nenhum evento novo com += na UI». Cosmético: o python que
+  imprime o detalhe da M3 na prova A dá SyntaxError (\" dentro de aspas simples); o veredito da M3 não depende dele.
+  Conserto depois que a rodada acabar (bash lê o script enquanto roda).
+- 05h3x RODADA 2 = 77 ok, 2 falha, rc 0 (provas-item-4-rodada2-20261106.txt, REF 0a654d6ec, 05:23:54–05:3x). TRIAGEM 2/2 RÉGUA (a causa
+  acima: nome do evento lido «long»); 0 do sistema. VERDE TRIADO: M10–M15 reprovam GpsZeroDoBoxItem4Tests pelo teste (1–3 falhas,
+  0 erro de compilação — mut_cs separa CS); M16–M18 reprovam gps-tv 121/1; M3 reprova a prova real A; M11–M13 reprovam a prova C
+  (23/2, 24/1, 24/1); prova local da nuvem 28/28 (piso do item 3). Nuvem conferida só leitura (MCP fvhwltzhytpnhlqbttmd 05h3x): 56
+  migrations até 0056, 14 funções, volta-sozinha v2 — igual ao PACOTE do item 3.
+- 05h3x CONSERTO DA RÉGUA (cópia provas-item-4.sh.bak-regua-evento-20261106; bash -n ok): nome = último identificador antes de ; { =
+  (testado em 5 formatos: tipo com espaço, tupla, acessor, «= null»); CONTROLE novo com tipo com espaço + acessor; fail-closed: um nome
+  por declaração nova e nenhum nome-palavra-reservada. Detalhe da M3 em heredoc (sem \"). Cartão da ponte: «1ª parada no box» →
+  «cada parada dentro do autódromo (GPS com hora)» (cópia cartao-index.html.bak-20261106-0530; é o que ZeroDoBoxAoVivo faz).
+  RODADA 3 lançada em 2º plano → provas-item-4-rodada3-20261106.txt.

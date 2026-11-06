@@ -7,14 +7,17 @@
 # que reprova por compilação / módulo faltando conta como FALHA (motivo errado), nunca como controle bom.
 # Tudo roda numa CÓPIA LIMPA do REF (git worktree temporário + node_modules emprestado da oficial, apagados no fim).
 # Uso: bash provas-item-4.sh [ref]  (padrão: claude/acelerar-rolar-20261106). Placar "N ok, M falha"; saída 1 se falhar.
-# Leva ~15 min (dotnet test ~7x + prova real do zero 3x + compilação da tela 2x + smoke inteiro + prova local da
-# nuvem no docker ~6 min — colima LIGADO, senão a seção 12 FALHA): no fecho, rodar em 2º plano por
+# Leva ~20 min, estimativa (dotnet test ~12x + prova real do zero 6x + compilação da tela 2x + smoke inteiro + prova local
+# da nuvem no docker ~6 min — colima LIGADO, senão a seção 12 FALHA): no fecho, rodar em 2º plano por
 #   python3 ~/.claude/hooks/prova-na-entrega.py --recibo "<esta pasta>/provas-item-4.sh"
+# 06/11 rodada 2 (consertos (1)(2)(7) + régua (3)(4) do revisor): MINDOM 803; ouvinte do evento pode ser classe do Domain
+# que a tela cria; M10–M15 (zero só no autódromo com hora do GPS, arquivo exige X/Y/hora); M16–M18 (a tela liga o zero);
+# M3 também na prova real A; prova real C piso 25 + M11–M13; seção 4 não lê argumento de chamada como chave gravada.
 AQUI="$(cd "$(dirname "$0")" && pwd)"
 REPO="/Users/imac/Projetos/p1fast-worktrees/acelerar-rolar"  # cópia de trabalho da branch (só o .git dela é usado)
 OFICIAL="/Users/imac/Projetos/P1 Fast"                         # de onde vem o node_modules emprestado
 FONTE="$OFICIAL/.claude-exec/voltas-bubi-20261031/fonte"      # gravações de 31/10 (sessao_dumps, 25 Hz)
-REF="${1:-claude/acelerar-rolar-20261106}"; BASE=8346198e4; MINDOM=782
+REF="${1:-claude/acelerar-rolar-20261106}"; BASE=8346198e4; MINDOM=803
 DOM=windows/cockpit/P1Fast.Cockpit.Domain; DOMT=windows/cockpit/P1Fast.Cockpit.Domain.Tests; UI=windows/cockpit/P1Fast.Cockpit.UI
 CER=web/command-box/cerebro/cerebro-gps-tv.js
 OK=0; FA=0; ok(){ echo "ok    $1"; OK=$((OK+1)); }; falha(){ echo "FALHA $1"; FA=$((FA+1)); }
@@ -65,14 +68,31 @@ done < "$T/mudou"
 [ "$NCOD" -ge 5 ] && ok "régua viu $NCOD arquivos de código" || falha "régua viu só $NCOD arquivos de código (cega?)"
 cita "arquivo-que-nao-existe-item4.js" "$T/testes-js" && falha "CONTROLE: a régua de citação acha nome inventado (cega)" || ok "CONTROLE: nome inventado não é achado"
 
-# ── 3) todo `public event` novo do Domain tem quem ouça na tela (+=) ──
-git diff $BASE "$REFC" -- $DOM | grep -E '^\+[^+].*public event ' | sed -E 's/.*public event [^ ]+ +([A-Za-z0-9_]+).*/\1/' | sort -u > "$T/eventos"
+# ── 3) todo `public event` novo do Domain tem quem ouça: a tela (+=), ou uma classe do Domain (+=) que a tela cria
+#        (new Classe() — o ZeroFechado é ouvido pelo ZeroDoBoxAoVivo, que a tela cria no CarregarZeroDoBox) ──
+# nome do evento = o último identificador antes de «;», «{» ou «=» (o tipo pode ter espaço: Action<ZeroDoBox, long>? — rodada 2 leu «long»)
+NOME_EV='s/.*public event //; s/[[:space:]]*(;|\{|=).*//; s/.*[^A-Za-z0-9_]//'
+git diff $BASE "$REFC" -- $DOM | grep -E '^\+[^+].*public event ' | sed -E "$NOME_EV" | sort -u > "$T/eventos"
+NDECL=$(git diff $BASE "$REFC" -- $DOM | grep -E '^\+[^+].*public event ' | sort -u | wc -l | tr -d ' ')
+CEV=$(printf '%s\n' '+ public event Action<A, long>? NomeComEspaco;' '+ public event Action Acessor { add { } remove { } }' | sed -E "$NOME_EV" | tr '\n' ' ')
+[ "$CEV" = "NomeComEspaco Acessor " ] && ok "CONTROLE: régua do nome do evento lê tipo com espaço e evento com acessor ($CEV)" || falha "CONTROLE: régua do nome do evento leu «$CEV» (esperado «NomeComEspaco Acessor»)"
+[ "$(wc -l < "$T/eventos" | tr -d ' ')" = "$NDECL" ] && ! grep -qxE 'long|int|bool|double|string|object|remove|add' "$T/eventos" && ok "régua leu um nome por declaração nova ($NDECL)" || falha "régua dos eventos: $NDECL declaração(ões), nomes lidos «$(tr '\n' ' ' < "$T/eventos")»"
 [ -s "$T/eventos" ] && ok "eventos públicos novos no Domain: $(tr '\n' ' ' < "$T/eventos")" || falha "nenhum public event novo achado (o item cria ZeroFechado — régua cega?)"
-ouve(){ git grep -qE "\.$2 *\+=" "$1" -- "$UI/*.cs"; }
+ouve(){ # $1 commit, $2 evento → imprime quem ouve e volta 0; nada → volta 1
+  git grep -qE "\.$2 *\+=" "$1" -- "$UI/*.cs" && { echo "a tela"; return 0; }
+  local f c
+  for f in $(git grep -lE "\.$2 *\+=" "$1" -- "$DOM/*.cs" 2>/dev/null); do
+    for c in $(git show "$1:${f#*:}" | grep -oE 'public (sealed |static |abstract )*(partial )?class [A-Za-z0-9_]+' | awk '{print $NF}'); do
+      git grep -qE "new $c\(" "$1" -- "$UI/*.cs" && { echo "$c (Domain, criado pela tela com new $c()"; return 0; }
+    done
+  done
+  return 1
+}
 while read -r e; do
-  ouve "$REFC" "$e" && ok "a tela ouve $e (+=)" || falha "ninguém na tela ouve $e"
-  ouve $BASE "$e" && falha "CONTROLE: $e já era ouvido na BASE (régua não vê a mudança)" || ok "CONTROLE: na BASE ninguém ouve $e"
+  q=$(ouve "$REFC" "$e") && ok "$e tem quem ouça (+=): $q" || falha "ninguém ouve $e (nem a tela, nem classe do Domain que a tela cria)"
+  q=$(ouve $BASE "$e") && falha "CONTROLE: $e já era ouvido na BASE por $q (régua não vê a mudança)" || ok "CONTROLE: na BASE ninguém ouve $e"
 done < "$T/eventos"
+ouve "$REFC" "EventoInventadoItem4" > /dev/null && falha "CONTROLE: a régua acha ouvinte de evento inventado (cega)" || ok "CONTROLE: evento inventado não tem ouvinte"
 
 # ── 4) chaves NOVAS que a tela passa a gravar (objeto do .jsonl / dicionário do canal) estão no CONTRATO_DADOS ──
 git diff $BASE "$REFC" -- $UI > "$T/diff-ui"
@@ -81,15 +101,24 @@ import sys, re
 mais, menos = set(), set()
 obj = re.compile(r'(?:^|[{,])\s*([a-z][A-Za-z0-9]*)\s*(?==(?![=>])|,|\})')   # chave de objeto anônimo: «x = …», «x,», «x }»
 dic = re.compile(r'\["([a-z][A-Za-z0-9]*)"\]\s*=')                          # chave de dicionário: ["x"] =
+par = re.compile(r'\([^(){}]*\)')
+def chaves(corpo):
+    # argumento de chamada NÃO é chave gravada (rodada 2: «_zeroDoBox?.Fix(f.Lat, f.Lng, tWall, …)» dava 'tWall'):
+    # tira os parênteses fechados SEM chaves dentro antes de procurar; «Gps(new { x = … })» continua lido
+    while par.search(corpo): corpo = par.sub(' ', corpo)
+    return set(obj.findall(corpo)) | set(dic.findall(corpo))
+ctl = (chaves('        _x?.Fix(f.Lat, argInventado, f.Hora && f.T > 0);') | chaves('  new { lat = f.Lat, kmh = M.R(a, 1), zeroOk,')
+       | chaves('  _r?.Gps(new { zeroX = M.R(b, 2), dentro });'))
+print('CONTROLE_ARG', 'ok' if ctl == {'lat', 'kmh', 'zeroOk', 'zeroX', 'dentro'} else 'ERRO ' + ' '.join(sorted(ctl)))
 for l in open(sys.argv[1], encoding='utf-8'):
     if l.startswith(('+++', '---')) or l[:1] not in '+-': continue
     corpo = l[1:].split('//')[0]
     if not corpo.strip(): continue
-    ks = set(obj.findall(corpo)) | set(dic.findall(corpo))
-    (mais if l[0] == '+' else menos).update(ks)
+    (mais if l[0] == '+' else menos).update(chaves(corpo))
 print('NOVAS', *sorted(mais - menos)); print('VELHAS', *sorted(mais & menos))
 PY
 NOVAS=$(sed -n 's/^NOVAS *//p' "$T/chaves"); VELHAS=$(sed -n 's/^VELHAS *//p' "$T/chaves")
+grep -qx 'CONTROLE_ARG ok' "$T/chaves" && ok "CONTROLE: argumento de chamada não vira chave; chave do objeto (com chamada dentro) continua lida" || falha "CONTROLE da leitura de chaves: $(grep '^CONTROLE_ARG' "$T/chaves")"
 [ -n "$NOVAS" ] && ok "chaves novas gravadas pela tela: $NOVAS" || falha "nenhuma chave nova achada (o item grava zeroHerdado — régua cega?)"
 [ -n "$VELHAS" ] && ok "CONTROLE: a régua lê o objeto gravado (chaves de antes na mesma linha: $VELHAS)" || falha "CONTROLE: a régua não viu nenhuma chave de antes (não lê o objeto?)"
 for k in $NOVAS; do
@@ -129,7 +158,7 @@ pesado dotnet test "$T/ref/$DOMT" --results-directory "$T" --logger "trx;LogFile
 set -- $(contar_trx "$T/dom.trx" "$CLASSES")
 if [ "$1" = ERRO ] || [ -z "$1" ] || [ $(( $1 + $2 )) = 0 ]; then falha "dotnet test Domain não rodou nenhum teste ($(grep -m1 -iE 'framework|error|anulad|aborted' "$T/dom.txt" | cut -c1-120))"
 else
-  [ "$2" = 0 ] && [ "$1" -ge $MINDOM ] && ok "Domain $1 passaram, 0 falha (piso $MINDOM medido em c6a7872f2)" || falha "Domain: $1 passaram, $2 falharam (piso $MINDOM)"
+  [ "$2" = 0 ] && [ "$1" -ge $MINDOM ] && ok "Domain $1 passaram, 0 falha (piso $MINDOM medido em 9968ab0a1)" || falha "Domain: $1 passaram, $2 falharam (piso $MINDOM)"
   shift 2
   for kv in "$@"; do c=${kv%%=*}; n=${kv#*=}; f=$(grep -rlF "class $c" "$T/ref/$DOMT" --include=*.cs | head -1)
     esp=$(( $(grep -cE '^\s*\[Fact' "$f") + $(grep -cE '^\s*\[InlineData' "$f") ))
@@ -158,7 +187,7 @@ mut_cs(){ # $1 rótulo, $2 arquivo, $3 de, $4 para, $5 classe de teste
   elif [ "$4" -gt 0 ]; then ok "MUTAÇÃO $1 reprova $2 ($4 falha(m), $3 passa(m))"
   else falha "MUTAÇÃO $1 passou em $2 ($3 passaram, régua cega)"; fi
 }
-AC="$DOM/AceleracaoCarro.cs"; ZS="$DOM/ZeroDoBoxStore.cs"
+AC="$DOM/AceleracaoCarro.cs"; ZS="$DOM/ZeroDoBoxStore.cs"; ZA="$DOM/ZeroDoBoxAoVivo.cs"; PB="$DOM/PistaBrasilia.cs"
 # M6/M7 também rodam na prova real B (seção 10): mesmos trechos, guardados aqui
 M6A='        if (ZeroOk) return false;'; M6B='        if (ZeroOk || guardadoEmMs != long.MinValue) return false;'
 M7A=$'                ZeroHerdado = false;\n'; M7B=''
@@ -166,7 +195,16 @@ mut_cs "M6 Herdar nunca herda" "$AC" "$M6A" "$M6B" GpsZeroDoBoxItem4Tests
 mut_cs "M7 parada de 1 s não solta o herdado" "$AC" "$M7A" "$M7B" GpsZeroDoBoxItem4Tests
 mut_cs "M8 zero que fecha na validação da parada não avisa" "$AC" "if (!_paradaValeu) { _paradaValeu = true; AvisarZero(); }" "if (!_paradaValeu) { _paradaValeu = true; }" GpsZeroDoBoxItem4Tests
 mut_cs "M9 herda zero absurdo do arquivo" "$AC" $'        if (!Plausivel(zero.X) || !Plausivel(zero.Y)) return false;\n' '' GpsZeroDoBoxItem4Tests
-mut_cs "M10 arquivo sem hora vale" "$ZS" "return g is { TNotebookMs: > 0 } ? g : null;" "return g;" GpsZeroDoBoxItem4Tests
+mut_cs "M10 arquivo com hora do GPS zerada vale" "$ZS" "return g is { TGpsMs: > 0 } ? g : null;" "return g;" GpsZeroDoBoxItem4Tests
+# M11–M13 também rodam na prova real C (seção 10): mesmos trechos, guardados aqui
+M11A='if (!_horaGps || !PistaBrasilia.NoAutodromo(_lat, _lon)) return;'; M11B='if (!_horaGps) return;'
+M12B='if (!PistaBrasilia.NoAutodromo(_lat, _lon)) return;'
+M13A='if (!horaGps || _pendente is not { } g) return false;'; M13B='if (_pendente is not { } g) return false;'
+mut_cs "M11 guarda zero fechado fora do autódromo" "$ZA" "$M11A" "$M11B" GpsZeroDoBoxItem4Tests
+mut_cs "M12 guarda zero fechado sem hora do GPS" "$ZA" "$M11A" "$M12B" GpsZeroDoBoxItem4Tests
+mut_cs "M13 herda no fix sem hora do GPS" "$ZA" "$M13A" "$M13B" GpsZeroDoBoxItem4Tests
+mut_cs "M14 arquivo sem X vale" "$ZS" "[JsonRequired] public double X" "public double X" GpsZeroDoBoxItem4Tests
+mut_cs "M15 raio do autódromo 1.200 → 300 m" "$PB" "AutodromoRaioM = 1200;" "AutodromoRaioM = 300;" GpsZeroDoBoxItem4Tests
 [ -z "$(git -C "$T/ref" status --porcelain)" ] && ok "cópia limpa de novo depois das mutações C#" || falha "mutação ficou na cópia: $(git -C "$T/ref" status --porcelain | tr '\n' ' ')"
 
 # ── 8) tela da UI: C# compila no Mac contra o Domain do REF; controle sabotado (no arquivo que tem o +=) dá CS1061 ──
@@ -178,8 +216,9 @@ compila(){ # $1 pasta da UI; $2 saída
 compila "$T/ref/$UI" "$T/ui.txt"; RC=$?
 NUI=$(ls "$T/ref/$UI"/*.cs | wc -l | tr -d ' ')
 [ $RC = 0 ] && grep -qE ' 0 (Error|Erro)' "$T/ui.txt" && ok "tela da UI compila no Mac: $NUI arquivos da UI, $(grep -m1 -oE '[0-9]+ (Warning|Aviso)' "$T/ui.txt"), 0 erro" || falha "tela da UI não compila (rc $RC): $(grep -m1 -oE 'error [A-Z]+[0-9]+[^[]*' "$T/ui.txt")"
-EV=$(head -1 "$T/eventos"); ARQEV=$(cd "$T/ref" && git grep -lE "\.$EV *\+=" -- "$UI/*.cs" | head -1)
-if [ -z "$ARQEV" ]; then falha "CONTROLE da tela: nenhum arquivo da UI com «.$EV +=» para sabotar"
+EV=""; ARQEV=""   # 1º evento novo que a TELA ouve direto (o ZeroFechado é ouvido no Domain; o ZeroParaGuardar, na tela)
+while read -r e; do ARQEV=$(cd "$T/ref" && git grep -lE "\.$e *\+=" -- "$UI/*.cs" | head -1); [ -n "$ARQEV" ] && { EV=$e; break; }; done < "$T/eventos"
+if [ -z "$ARQEV" ]; then falha "CONTROLE da tela: nenhum evento novo com «+=» num arquivo da UI para sabotar ($(tr '\n' ' ' < "$T/eventos"))"
 else
   rm -rf "$T/uisab"; cp -R "$T/ref/$UI" "$T/uisab"
   S=$(python3 - "$T/uisab/$(basename "$ARQEV")" "$EV" <<'PY'
@@ -212,24 +251,36 @@ grep -v '^tests/e2e-local-' "$T/testes-js" > "$T/testes-js-node"
 while read -r t; do (cd "$T/ref" && node "$t" > "$T/js.txt" 2>&1); rc=$?
   [ $rc = 0 ] && ok "verde no REF: $t ($(grep -E '[0-9]+ *(ok|passou)|RESULTADO' "$T/js.txt" | tail -1 | tr -s ' ' | cut -c1-60))" || falha "reprova no REF: $t (rc $rc): $(tail -2 "$T/js.txt" | tr '\n' ' ' | cut -c1-160)"
 done < "$T/testes-js-node"
-mut_js(){ # $1 rótulo, $2 arquivo, $3 de, $4 para, $5 teste, $6 (opcional) regex que TEM de aparecer numa linha FAIL
-  mutar "$T/ref/$2" "$3" "$4" || { falha "MUTAÇÃO $1: trecho não achado (régua velha)"; return; }
-  (cd "$T/ref" && node "$5" > "$T/mutjs.txt" 2>&1); local rc=$?
+julga_js(){ # $1 rótulo, $2 arquivo (já mutado na cópia), $3 teste, $4 (opcional) regex que TEM de aparecer numa linha FAIL
+  (cd "$T/ref" && node "$3" > "$T/mutjs.txt" 2>&1); local rc=$?
   git -C "$T/ref" checkout -q -- "$2"
   if grep -qE "$AMB" "$T/mutjs.txt"; then falha "MUTAÇÃO $1 reprovou por erro de módulo/sintaxe (motivo errado)"
-  elif [ $rc != 0 ] && [ -n "${6:-}" ] && ! grep -E '^\s*(FAIL|FALHA|✗)' "$T/mutjs.txt" | grep -qE "$6"; then falha "MUTAÇÃO $1 reprovou, mas nenhuma linha FAIL fala de «$6» (motivo errado)"
-  elif [ $rc != 0 ]; then ok "MUTAÇÃO $1 reprova $5 ($(grep -E '[0-9]+ *(ok|fail|falha)|^RESULTADO: [0-9]+/[0-9]+' "$T/mutjs.txt" | tail -1 | tr -s ' ' | cut -c1-50))"
-  else falha "MUTAÇÃO $1 passou em $5 (régua cega)"; fi
+  elif [ $rc != 0 ] && [ -n "${4:-}" ] && ! grep -E '^\s*(FAIL|FALHA|✗)' "$T/mutjs.txt" | grep -qE "$4"; then falha "MUTAÇÃO $1 reprovou, mas nenhuma linha FAIL fala de «$4» (motivo errado)"
+  elif [ $rc != 0 ]; then ok "MUTAÇÃO $1 reprova $3 ($(grep -E '[0-9]+ *(ok|fail|falha)|^RESULTADO: [0-9]+/[0-9]+' "$T/mutjs.txt" | tail -1 | tr -s ' ' | cut -c1-50))"
+  else falha "MUTAÇÃO $1 passou em $3 (régua cega)"; fi
+}
+mut_js(){ # $1 rótulo, $2 arquivo, $3 de, $4 para, $5 teste, $6 (opcional) regex que TEM de aparecer numa linha FAIL
+  mutar "$T/ref/$2" "$3" "$4" || { git -C "$T/ref" checkout -q -- "$2"; falha "MUTAÇÃO $1: trecho não achado (régua velha)"; return; }
+  julga_js "$1" "$2" "$5" "${6:-}"
 }
 GT=tests/node-smoke-gps-tv.mjs
 M5A=$'  if (gLong >= G_ACEL) return \'acel\';\n  if (typeof dvKmhS === \'number\' && Number.isFinite(dvKmhS)) return dvKmhS <= EMBALO_KMH_S ? \'embalo\' : \'acel\';\n'
 M5B=$'  if (typeof dvKmhS === \'number\' && Number.isFinite(dvKmhS)) return dvKmhS <= EMBALO_KMH_S ? \'embalo\' : \'acel\';\n  if (gLong >= G_ACEL) return \'acel\';\n'
 mut_js "M1 cor só pelo G (regra antiga)" $CER $'  if (typeof dvKmhS === \'number\' && Number.isFinite(dvKmhS)) return dvKmhS <= EMBALO_KMH_S ? \'embalo\' : \'acel\';\n' '' $GT 'item 4'
 mut_js "M2 sem a trava de buraco no GPS" $CER $'    if (dt < 0.9 * pedido || dt > 1.5 * pedido) return null;\n' '' $GT 'buraco'
-mut_js "M3 sem o acerto pela janela centrada" $CER "      if (dv != null) q.p.fase = faseDe(q.gLong, dv);" "      /* sem acerto */" $GT 'centrada'
+M3A="      if (dv != null) q.p.fase = faseDe(q.gLong, dv);"; M3B="      /* sem acerto */"   # M3 também na prova real A (seção 10)
+mut_js "M3 sem o acerto pela janela centrada" $CER "$M3A" "$M3B" $GT 'centrada'
 mut_js "M4 limite do embalo em 0 km/h/s" $CER "export const EMBALO_KMH_S = -1.0;" "export const EMBALO_KMH_S = 0;" $GT 'item 4'
 mut_js "M5 velocidade manda também na ponta do G (+0,10)" $CER "$M5A" "$M5B" $GT 'pontas são do G'
 mut_js "M-PACOTE fonte da cor mudou e o pacote da nuvem não" $CER "export const JANELA_FASE_MS = 500;" "export const JANELA_FASE_MS = 500; /* mudou */" tests/node-smoke-volta-sozinha.mjs 'pacote da função em dia'
+# M16–M18: a TELA liga o zero do box (régua (3) do revisor) — o smoke lê a fonte da tela; a linha FAIL tem de ser «Cockpit (item 4)»
+LIVE="$UI/MainWindow.Live.cs"; ZT="$UI/MainWindow.ZeroDoBox.cs"; CK='Cockpit \(item 4\)'
+mut_js "M16 IniciarLive não carrega o zero do box" "$LIVE" "CarregarZeroDoBox();" "" $GT "$CK"
+M17F=$'        _zeroDoBox?.Fix(f.Lat, f.Lng, tWall, f.HoraGps && f.TWallMs > 0);\n'
+M17C=$'        var gCarro = _gpsFiltro.Acel.Converter(f.GX, f.GY, f.GZ);\n'
+if mutar "$T/ref/$LIVE" "$M17F" "" && mutar "$T/ref/$LIVE" "$M17C" "$M17C$M17F"; then julga_js "M17 Fix do zero depois do Converter" "$LIVE" $GT "$CK"
+else git -C "$T/ref" checkout -q -- "$LIVE"; falha "MUTAÇÃO M17: trecho não achado (régua velha)"; fi
+mut_js "M18 gravação fora de ordem volta atrás" "$ZT" "if (tGpsMs < _zeroDoBoxUltimoMs) return;" "" $GT "$CK"
 [ -z "$(git -C "$T/ref" status --porcelain)" ] && ok "cópia limpa de novo depois das mutações JS" || falha "mutação JS ficou na cópia"
 
 # ── 10) provas REAIS com as gravações de 31/10 ──
@@ -241,7 +292,7 @@ import sys, json
 for l in open(sys.argv[1], encoding='utf-8'):
     if not l.startswith('{'): continue
     r = json.loads(l)
-    print(f"      {r['arq']}: embalo subindo {r['embaloSubindo']} -> acel {r['viraramAcel']} ({r['pctVirou']}%), freio igual {r['freioIgual']} dif {r['freioDif']}, acel->embalo subindo {r['acelViraEmbaloSubindo']}")
+    print(f"      {r['arq']}: embalo subindo {r['embaloSubindo']} -> acel {r['viraramAcel']} ({r['pctVirou']}%), freio igual {r['freioIgual']} dif {r['freioDif']}, acel->embalo subindo {r['acelViraEmbaloSubindo']}; meio centrado {r.get('meioCentrado')}: acel caindo {r.get('acelCaindo')}, embalo sem queda {r.get('embaloSemQueda')}")
 PY
 grep '^sem dado' "$T/pa.txt" | sed 's/^/      /'
 [ $rc = 0 ] && grep -q 'RESULTADO: APROVADO' "$T/pa.txt" && ok "prova real A (cor do rastro, REF × BASE): $(grep RESULTADO "$T/pa.txt" | cut -c1-80)" || falha "prova real A: rc $rc, $(grep RESULTADO "$T/pa.txt" | cut -c1-120)"
@@ -251,6 +302,18 @@ if mutar "$T/ref/$CER" "$M5A" "$M5B"; then
   node "$AQUI/item4-prova-real-fase.mjs" "$T/ref" "$T/base" "${GRAV[@]}" > "$T/pam.txt" 2>&1; rc=$?; git -C "$T/ref" checkout -q -- $CER
   [ $rc != 0 ] && grep -q 'RESULTADO: REPROVADO' "$T/pam.txt" && ok "MUTAÇÃO M5 também reprova a prova real A" || falha "MUTAÇÃO M5 passou na prova real A (rc $rc)"
 else falha "MUTAÇÃO M5 (prova real): trecho não achado"; fi
+# régua (4) do revisor: sem o acerto pela janela centrada a faixa do meio do G erra nas gravações reais (medido 30/54 e 105/98)
+if mutar "$T/ref/$CER" "$M3A" "$M3B"; then
+  node "$AQUI/item4-prova-real-fase.mjs" "$T/ref" "$T/base" "${GRAV[@]}" > "$T/pam3.txt" 2>&1; rc=$?; git -C "$T/ref" checkout -q -- $CER
+  python3 - "$T/pam3.txt" <<'PY3'
+import sys, json
+for l in open(sys.argv[1], encoding='utf-8'):
+    if l.startswith('{'):
+        r = json.loads(l)
+        print(f"      M3 {r['arq']}: meio centrado {r.get('meioCentrado')}, acel caindo {r.get('acelCaindo')}, embalo sem queda {r.get('embaloSemQueda')}")
+PY3
+  [ $rc != 0 ] && grep -q 'RESULTADO: REPROVADO' "$T/pam3.txt" && ok "MUTAÇÃO M3 também reprova a prova real A (faixa do meio, derivada centrada)" || falha "MUTAÇÃO M3 passou na prova real A (rc $rc) — régua centrada cega"
+else falha "MUTAÇÃO M3 (prova real): trecho não achado"; fi
 # B) nada mais muda: TV do box, página da volta e nuvem iguais sem a cor
 node "$AQUI/item4-prova-real-igual.mjs" "$T/ref" "$T/base" "${GRAV[@]}" > "$T/pi.txt" 2>&1; rc=$?
 grep -E '^(ok|FALHA)' "$T/pi.txt" | sed 's/^/      /'
@@ -265,16 +328,19 @@ pz(){ pesado dotnet run --project "$T/pz/ProvaZero.csproj" -p:DomainProj="$T/ref
 pz "$T/pz.txt"; rc=$?
 grep -E '^(ok|FALHA|      )' "$T/pz.txt" | head -30 | sed 's/^/      /'
 NPZ=$(sed -nE 's/^([0-9]+) ok, ([0-9]+) falha$/\1 \2/p' "$T/pz.txt"); set -- $NPZ
-[ $rc = 0 ] && grep -q 'RESULTADO: APROVADO' "$T/pz.txt" && [ "${1:-0}" -ge 15 ] && [ "${2:-1}" = 0 ] && ok "prova real C (zero guardado, tarde de 31/10): $1 ok, 0 falha (piso 15 medido em c6a7872f2)" || falha "prova real C: rc $rc, «${1:-?} ok, ${2:-?} falha»: $(grep -m2 '^FALHA' "$T/pz.txt" | tr '\n' ' ' | cut -c1-200)"
-mut_pz(){ # $1 rótulo, $2 de, $3 para
-  mutar "$T/ref/$AC" "$2" "$3" || { falha "MUTAÇÃO $1 (prova real C): trecho não achado"; return; }
-  pz "$T/pzm.txt"; local rc=$?; git -C "$T/ref" checkout -q -- "$AC"
+[ $rc = 0 ] && grep -q 'RESULTADO: APROVADO' "$T/pz.txt" && [ "${1:-0}" -ge 25 ] && [ "${2:-1}" = 0 ] && ok "prova real C (zero guardado com a hora do GPS, tarde de 31/10): $1 ok, 0 falha (piso 25 medido em 9968ab0a1)" || falha "prova real C: rc $rc, «${1:-?} ok, ${2:-?} falha»: $(grep -m2 '^FALHA' "$T/pz.txt" | tr '\n' ' ' | cut -c1-200)"
+mut_pz(){ # $1 rótulo, $2 arquivo, $3 de, $4 para
+  mutar "$T/ref/$2" "$3" "$4" || { git -C "$T/ref" checkout -q -- "$2"; falha "MUTAÇÃO $1 (prova real C): trecho não achado"; return; }
+  pz "$T/pzm.txt"; local rc=$?; git -C "$T/ref" checkout -q -- "$2"
   if grep -qE 'error CS[0-9]+' "$T/pzm.txt"; then falha "MUTAÇÃO $1 na prova real C reprovou por COMPILAÇÃO: $(grep -m1 -oE 'error CS[0-9]+[^[]*' "$T/pzm.txt")"
   elif [ $rc != 0 ] && grep -q 'RESULTADO: REPROVADO' "$T/pzm.txt"; then ok "MUTAÇÃO $1 reprova a prova real C ($(grep -E '^[0-9]+ ok' "$T/pzm.txt"))"
   else falha "MUTAÇÃO $1 passou na prova real C (rc $rc) — régua cega"; fi
 }
-mut_pz "M6 Herdar nunca herda" "$M6A" "$M6B"
-mut_pz "M7 parada de 1 s não solta o herdado" "$M7A" "$M7B"
+mut_pz "M6 Herdar nunca herda" "$AC" "$M6A" "$M6B"
+mut_pz "M7 parada de 1 s não solta o herdado" "$AC" "$M7A" "$M7B"
+mut_pz "M11 guarda zero fechado fora do autódromo" "$ZA" "$M11A" "$M11B"
+mut_pz "M12 guarda zero fechado sem hora do GPS" "$ZA" "$M11A" "$M12B"
+mut_pz "M13 herda no fix sem hora do GPS" "$ZA" "$M13A" "$M13B"
 [ -z "$(git -C "$T/ref" status --porcelain)" ] && ok "cópia limpa depois das provas reais" || falha "provas reais sujaram a cópia: $(git -C "$T/ref" status --porcelain | head -3 | tr '\n' ' ')"
 
 # ── 11) smoke inteiro no REF, um por um; quem reprova TEM de reprovar igual na BASE (herdada), senão é regressão ──

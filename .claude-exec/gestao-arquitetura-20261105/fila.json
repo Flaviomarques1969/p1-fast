@@ -165,7 +165,7 @@
    "id": "4",
    "titulo": "acelerar × rolar + zerar no box",
    "estado": "ABERTO",
-   "fase": "F2",
+   "fase": "F3",
    "historico": [
     {
      "quando": "06/11 04:00",
@@ -178,6 +178,10 @@
     {
      "quando": "06/11 04:08",
      "texto": "F2: Plano no PLANO (04h08): fase pela velocidade do GPS centrada ±0,5 s (embalo só caindo ≥ ~1 km/h/s; freio igual); zero guardado ≤ 12 h no notebook; inclinação 31° fora (item novo); branch nova sobre 8346198e4; catraca de 4 partes desenhada. Sem decisão de negócio."
+    },
+    {
+     "quando": "06/11 05:24",
+     "texto": "F3: Código na branch claude/acelerar-rolar-20261106 (worktree ~/Projetos/p1fast-worktrees/acelerar-rolar), HEAD 0a654d6ec sobre 8346198e4: A cor do rastro pela velocidade do GPS centrada (3bc429cea, 2952dd246; bundle da nuvem regerado), B zero do box guardado/herdado pela hora do GPS só no autódromo (532ce220a, c6a7872f2, 9968ab0a1), CONTRATO 019706113, régua da tela 0a654d6ec. Domain 803/803 (9968ab0a1), tela compila no Mac 0/0, prova real C 25/0, prova real A APROVADO (régua centrada)."
     }
    ]
   },

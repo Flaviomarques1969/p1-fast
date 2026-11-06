@@ -1,0 +1,118 @@
+item 4 · REF claude/acelerar-rolar-20261106 = 0a654d6ec · BASE 8346198e4 · 06/11 05:30
+ok    BASE 8346198e4 (ponta do item 3) é ancestral do REF
+ok    7 commits do item acima da BASE
+ok    REF não está em nenhum ramo remoto (nada publicado)
+ok    ios/ intocado (a cópia da Apple TV mora na worktree tv-box-aovivo: aviso à janela dona na F5)
+ok    testes mudados na branch: 1 JS + 1 C#
+ok    gravações de 31/10 na fonte: 3
+ok    pacote supabase/functions/volta-sozinha/cerebro.bundle.mjs conferido por um teste do smoke (carimbo sha; M-PACOTE na seção 9)
+ok    citado num teste mudado: cerebro-gps-tv.js
+ok    citado num teste mudado: AceleracaoCarro
+ok    citado num teste mudado: PistaBrasilia
+ok    citado num teste mudado: ZeroDoBoxAoVivo
+ok    citado num teste mudado: ZeroDoBoxStore
+      (tela) windows/cockpit/P1Fast.Cockpit.UI/MainWindow.Live.cs → prova = compilação no Mac (seção 8)
+      (tela) windows/cockpit/P1Fast.Cockpit.UI/MainWindow.ZeroDoBox.cs → prova = compilação no Mac (seção 8)
+ok    régua viu 8 arquivos de código
+ok    CONTROLE: nome inventado não é achado
+ok    CONTROLE: régua do nome do evento lê tipo com espaço e evento com acessor (NomeComEspaco Acessor )
+ok    régua leu um nome por declaração nova (2)
+ok    eventos públicos novos no Domain: ZeroFechado ZeroParaGuardar 
+ok    ZeroFechado tem quem ouça (+=): ZeroDoBoxAoVivo (Domain, criado pela tela com new ZeroDoBoxAoVivo()
+ok    CONTROLE: na BASE ninguém ouve ZeroFechado
+ok    ZeroParaGuardar tem quem ouça (+=): a tela
+ok    CONTROLE: na BASE ninguém ouve ZeroParaGuardar
+ok    CONTROLE: evento inventado não tem ouvinte
+ok    CONTROLE: argumento de chamada não vira chave; chave do objeto (com chamada dentro) continua lida
+ok    chaves novas gravadas pela tela: zeroHerdado
+ok    CONTROLE: a régua lê o objeto gravado (chaves de antes na mesma linha: gLat gLong gVert gx gy gz heading zeroOk)
+ok    CONTRATO_DADOS registra 'zeroHerdado'
+ok    CONTROLE: 'zeroHerdado' não estava no contrato da BASE
+ok    CONTROLE: chave inventada não está no contrato
+      (nenhuma casa nova no cérebro: a conta do item mora em web/command-box/cerebro/cerebro-gps-tv.js, já registrada)
+ok    CONTRATO_DADOS descreve a regra nova da cor do rastro (cerebro-gps-tv.js)
+ok    CONTROLE: a regra não estava descrita na BASE
+ok    cópias limpas do REF e da BASE criadas
+ok    node_modules emprestado não suja a cópia (ignorado)
+ok    Domain 803 passaram, 0 falha (piso 803 medido em 9968ab0a1)
+ok    testes novos rodaram: GpsZeroDoBoxItem4Tests 38/38 (contagem da fonte: [Fact]+[InlineData])
+ok    MUTAÇÃO M6 Herdar nunca herda reprova GpsZeroDoBoxItem4Tests (9 falha(m), 29 passa(m))
+ok    MUTAÇÃO M7 parada de 1 s não solta o herdado reprova GpsZeroDoBoxItem4Tests (1 falha(m), 37 passa(m))
+ok    MUTAÇÃO M8 zero que fecha na validação da parada não avisa reprova GpsZeroDoBoxItem4Tests (3 falha(m), 35 passa(m))
+ok    MUTAÇÃO M9 herda zero absurdo do arquivo reprova GpsZeroDoBoxItem4Tests (3 falha(m), 35 passa(m))
+ok    MUTAÇÃO M10 arquivo com hora do GPS zerada vale reprova GpsZeroDoBoxItem4Tests (1 falha(m), 37 passa(m))
+ok    MUTAÇÃO M11 guarda zero fechado fora do autódromo reprova GpsZeroDoBoxItem4Tests (1 falha(m), 37 passa(m))
+ok    MUTAÇÃO M12 guarda zero fechado sem hora do GPS reprova GpsZeroDoBoxItem4Tests (1 falha(m), 37 passa(m))
+ok    MUTAÇÃO M13 herda no fix sem hora do GPS reprova GpsZeroDoBoxItem4Tests (1 falha(m), 37 passa(m))
+ok    MUTAÇÃO M14 arquivo sem X vale reprova GpsZeroDoBoxItem4Tests (1 falha(m), 37 passa(m))
+ok    MUTAÇÃO M15 raio do autódromo 1.200 → 300 m reprova GpsZeroDoBoxItem4Tests (2 falha(m), 36 passa(m))
+ok    cópia limpa de novo depois das mutações C#
+ok    tela da UI compila no Mac: 20 arquivos da UI, 0 Warning, 0 erro
+ok    CONTROLE: tela sabotada (ZeroParaGuardar inexistente em MainWindow.ZeroDoBox.cs) NÃO compila (CS1061)
+ok    teste mudado está no npm run smoke: tests/node-smoke-gps-tv.mjs
+ok    verde no REF: tests/node-smoke-gps-tv.mjs (gps-tv: 122 ok / 0 fail)
+ok    MUTAÇÃO M1 cor só pelo G (regra antiga) reprova tests/node-smoke-gps-tv.mjs (gps-tv: 117 ok / 5 fail)
+ok    MUTAÇÃO M2 sem a trava de buraco no GPS reprova tests/node-smoke-gps-tv.mjs (gps-tv: 121 ok / 1 fail)
+ok    MUTAÇÃO M3 sem o acerto pela janela centrada reprova tests/node-smoke-gps-tv.mjs (gps-tv: 121 ok / 1 fail)
+ok    MUTAÇÃO M4 limite do embalo em 0 km/h/s reprova tests/node-smoke-gps-tv.mjs (gps-tv: 118 ok / 4 fail)
+ok    MUTAÇÃO M5 velocidade manda também na ponta do G (+0,10) reprova tests/node-smoke-gps-tv.mjs (gps-tv: 121 ok / 1 fail)
+ok    MUTAÇÃO M-PACOTE fonte da cor mudou e o pacote da nuvem não reprova tests/node-smoke-volta-sozinha.mjs (RESULTADO: 121/122 — REPROVADO)
+ok    MUTAÇÃO M16 IniciarLive não carrega o zero do box reprova tests/node-smoke-gps-tv.mjs (gps-tv: 121 ok / 1 fail)
+ok    MUTAÇÃO M17 Fix do zero depois do Converter reprova tests/node-smoke-gps-tv.mjs (gps-tv: 121 ok / 1 fail)
+ok    MUTAÇÃO M18 gravação fora de ordem volta atrás reprova tests/node-smoke-gps-tv.mjs (gps-tv: 121 ok / 1 fail)
+ok    cópia limpa de novo depois das mutações JS
+      sessao-2026-10-31T14-11-22-032.json: embalo subindo 461 -> acel 459 (99.6%), freio igual 231 dif 0, acel->embalo subindo 0; meio centrado 732: acel caindo 0, embalo sem queda 0
+      sessao-2026-10-31T14-19-34-408.json: embalo subindo 2183 -> acel 2165 (99.2%), freio igual 861 dif 0, acel->embalo subindo 0; meio centrado 2814: acel caindo 0, embalo sem queda 0
+      sessao-2026-10-31T16-35-20-358.json: embalo subindo 0 -> acel 0 (None%), freio igual 0 dif 0, acel->embalo subindo 0; meio centrado 0: acel caindo 0, embalo sem queda 0
+      sem dado (nenhum ponto «embalo com velocidade subindo» na regra antiga): sessao-2026-10-31T16-35-20-358.json
+ok    prova real A (cor do rastro, REF × BASE): RESULTADO: APROVADO (2 gravação(ões) com dado de 3, 0 ruim(ns); aceite = ≥ 90% d
+ok    CONTROLE prova real A: regra antiga (BASE × BASE) REPROVA
+ok    MUTAÇÃO M5 também reprova a prova real A
+      M3 sessao-2026-10-31T14-11-22-032.json: meio centrado 732, acel caindo 30, embalo sem queda 54
+      M3 sessao-2026-10-31T14-19-34-408.json: meio centrado 2814, acel caindo 105, embalo sem queda 98
+      M3 sessao-2026-10-31T16-35-20-358.json: meio centrado 0, acel caindo 0, embalo sem queda 0
+ok    MUTAÇÃO M3 também reprova a prova real A (faixa do meio, derivada centrada)
+      ok    sessao-2026-10-31T14-11-22-032.json TV do box: 2 fotos (a cada volta + fim, 0 voltas) iguais sem a fase
+      ok    sessao-2026-10-31T14-11-22-032.json página da volta: 0 voltas, trechos 15 — iguais sem a fase
+      ok    sessao-2026-10-31T14-11-22-032.json nuvem: status pronta, 0 voltas, melhor — s, ideal — s — igual
+      ok    sessao-2026-10-31T14-19-34-408.json TV do box: 6 fotos (a cada volta + fim, 4 voltas) iguais sem a fase
+      ok    sessao-2026-10-31T14-19-34-408.json página da volta: 4 voltas, trechos 15 — iguais sem a fase
+      ok    sessao-2026-10-31T14-19-34-408.json nuvem: status pronta, 4 voltas, melhor 157.32 s, ideal 156.84 s — igual
+      ok    sessao-2026-10-31T16-35-20-358.json TV do box: 3 fotos (a cada volta + fim, 1 voltas) iguais sem a fase
+      ok    sessao-2026-10-31T16-35-20-358.json página da volta: 1 voltas, trechos 15 — iguais sem a fase
+      ok    sessao-2026-10-31T16-35-20-358.json nuvem: status pronta, 1 voltas, melhor 159.36 s, ideal 159.36 s — igual
+      ok    régua com dado: 5 voltas completas nas 3 gravações (piso 3)
+      ok    CONTROLE: com a fase, o comparador VÊ 2390 pontos de rastro com cor diferente (não está cego)
+ok    prova real «nada mais muda» (voltas, ideal, trechos, freada, trocas, traseira): 11 ok, 0 falha
+ok    CONTROLE «nada muda»: rastro de 5 m em vez de 4 REPROVA (6 ok, 5 falha)
+      ok    hora do GPS no quadro gravado (RawHex → UtcDoQuadro): 38318/38318 pontos
+            relógio do notebook em 31/10 × hora do GPS: maior diferença 757 ms (dia em que o Windows estava certo)
+      ok    manhã começa sem arquivo (nada a herdar)
+      ok    manhã: 9 zeros fecharam, 9 foram para o arquivo (todas as paradas no autódromo)
+      ok    manhã: cada zero guardado leva a hora do GPS do fix em que fechou (= UtcDoQuadro do quadro gravado)
+      ok    arquivo depois da manhã = o último zero guardado (gx -0.5037 gy 0.0614 gz -0.8640, hora do GPS 11:33:35)
+      ok    manhã 11h11: do 1º zero que fecha na gravação (11:15:26) ao fim, a peça reproduz o disco: 241 pontos, 0 dif. de zeroOk, 0 dif. de gLong
+      ok    manhã 11h19: do 1º zero que fecha na gravação (11:33:27) ao fim, a peça reproduz o disco: 196 pontos, 0 dif. de zeroOk, 0 dif. de gLong
+            tarde: 1º ponto 13:35:21 (hora do GPS), 130,8 km/h; idade do zero guardado pela hora do GPS 2,03 h
+      ok    tarde gravada: 237/10959 com zero (o defeito existe na fonte)
+      ok    C1 controle sem arquivo: 237/10959 pontos com zero (gravado em 31/10: 237/10959)
+      ok    C1 igual ao arquivo ponto a ponto (0 dif. de zeroOk, 0 dif. de gLong)
+      ok    C1: a tarde fecha zero na 1ª parada (13:42:29)
+      ok    P1 ao abrir o programa a herança fica PENDENTE (ainda sem zero, espera a hora do GPS)
+      ok    P1 herdou no 1º fix com hora do GPS (fix nº 0)
+      ok    P1 com o zero guardado: 10959/10959 pontos com zero (100,0%)
+      ok    P1 1º ponto (130,8 km/h) já sai com G: gLong 0.0507
+      ok    P1 zeroHerdado: 10721/10721 antes da parada das 13:42:29, 0 depois
+      ok    P1 zero herdado × zero da parada das 13:42:29: |dgx| 0.0127 |dgy| 0.0115 |dgz| 0.0090 (≤ 0,02)
+      ok    P1 gLong antes da parada a ≤ 0,02 G do gLong com o zero das 13:42:29: máx 0.0127
+      ok    P1 depois da 1ª parada o G sai IGUAL ao do controle (0 diferenças em 237 pontos)
+      ok    P1 a parada da tarde também vai para o arquivo (1 zero(s), último às 13:42:30)
+      ok    C2 zero guardado com 13 h: herdou=False, 237/10959 (tem de voltar ao gravado, 237)
+      ok    C3 manhã deslocada 5 km: 9 zeros fecharam (o filtro aceitou), 0 guardados, arquivo vazio
+      ok    C3 tarde depois da manhã deslocada: 237/10959 (sem herança, = gravado 237)
+      ok    C4 manhã sem hora do GPS: 9 zeros fecharam, 0 guardados (sem hora do GPS não se guarda)
+      ok    C4 tarde com o arquivo bom mas sem hora do GPS: herdou=False, pendente=True, 237/10959 (= gravado 237)
+ok    prova real C (zero guardado com a hora do GPS, tarde de 31/10): 25 ok, 0 falha (piso 25 medido em 9968ab0a1)
+ok    MUTAÇÃO M6 Herdar nunca herda reprova a prova real C (21 ok, 4 falha)
+ok    MUTAÇÃO M7 parada de 1 s não solta o herdado reprova a prova real C (24 ok, 1 falha)
+ok    MUTAÇÃO M11 guarda zero fechado fora do autódromo reprova a prova real C (23 ok, 2 falha)

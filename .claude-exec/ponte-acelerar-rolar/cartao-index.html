@@ -8,7 +8,7 @@
       <li>Ele fecha o cockpit aberto, baixa a versão nova, compila (2 a 3 minutos) e abre a DEMONSTRAÇÃO. O resultado volta sozinho para o iMac.</li>
       <li>Depois de instalar, <b>reinicie o notebook</b> (assim o servidor de vídeo e a página antigos saem da memória).</li>
       <li>Ainda em casa, com a câmera ligada: ícone <code>P1 FAST - TESTE AO VIVO</code> (não vai ao ar). Abra <code>http://localhost:8765/api/vivo</code> — tem de aparecer <code>"ver":4</code>. Depois de 1 minuto, abra <code>http://localhost:8765/api/gravar</code> — tem de aparecer um arquivo <code>.webm</code>.</li>
-      <li>Na pista: nada muda na tela do piloto. Na 1ª parada no box com o programa aberto, o notebook guarda o zero do acelerômetro em <code>p1fast-sessoes\zero-do-box.json</code>; se o programa for fechado e reaberto com o carro andando (como em 31/10 à tarde), ele usa esse zero desde o 1º ponto (até 12 horas depois). A gravação também passa a guardar a hora certa mesmo com o relógio do notebook errado.</li>
+      <li>Na pista: nada muda na tela do piloto. A cada parada do carro dentro do autódromo (programa aberto e GPS com hora), o notebook guarda o zero do acelerômetro em <code>p1fast-sessoes\zero-do-box.json</code>; se o programa for fechado e reaberto com o carro andando (como em 31/10 à tarde), ele usa esse zero desde o 1º ponto (até 12 horas depois) e a 1ª parada seguinte o substitui. A gravação também passa a guardar a hora certa mesmo com o relógio do notebook errado.</li>
       <li>Para voltar atrás: botão «Instalar o delta contínuo» logo abaixo (volta o notebook para a versão de 30/10).</li>
       <li>Na pista, use o ícone <code>P1 FAST - AO VIVO</code> de sempre: ele já abre a versão nova.</li>
     </ol>
