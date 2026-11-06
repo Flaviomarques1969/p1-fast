@@ -31,6 +31,9 @@ GPS (evento `gps`): `lat`, `lng`, `kmh`, `tWall` (+ `numSV`, `fix`, `accM`, `gx/
 G do carro no mesmo evento `gps` (item 5, 27/10/2026): `gLong` (+ acelera / − freia), `gLat` (lateral),
 `zeroOk` (zero do box valendo). Calculados UMA vez no notebook pela peça `AceleracaoCarro.Converter`
 (zero + eixos provados; não aprende de novo) — nenhuma tela recalcula G a partir de `gx/gy/gz`.
+`zeroHerdado` (item 4 da fila da arquitetura, 06/11/2026): o zero vigente veio do arquivo `zero-do-box.json` de uma
+saída anterior (true, até 12 h) ou de uma parada desta execução (false) — só no `.jsonl`/gravação (diagnóstico; o
+canal ao vivo não leva e nenhuma tela usa).
 `gVert` (item 7, 27/10/2026): G vertical (+ para cima, sem a gravidade = gz − zero de gz da mesma parada;
 1 G nominal até a 1ª parada) — mesma peça, mesmo evento, também gravado no `.jsonl`; `null` sem gz.
 `giroZ` (item 9, 27/10/2026): giro do aparelho em torno do eixo vertical (°/s, CRU do RaceBox; o sinal depende
