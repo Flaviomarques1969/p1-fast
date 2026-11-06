@@ -1,0 +1,75 @@
+item 3 · REF claude/relogio-gps-20261106 = 286b1ac4e · BASE 16aea9986 · 06/11 02:34
+ok    BASE 16aea9986 é ancestral do REF
+ok    7 commits do item acima da BASE
+ok    REF não está em nenhum ramo remoto (nada publicado)
+ok    iPhone (ios/) intocado — iPhone não é TV, cópia da ponte fica
+ok    testes mudados na branch: 5 JS + 3 C#
+ok    citado num teste mudado: mockup-command-box-vista-piloto.html
+ok    citado num teste mudado: cerebro.bundle.mjs
+ok    citado num teste mudado: gerar-fixture-volta-sozinha.mjs
+ok    citado num teste mudado: cloud-bridge.js
+ok    citado num teste mudado: cerebro-pagina-volta.js
+ok    citado num teste mudado: cerebro-tv-sinal.js
+ok    citado num teste mudado: hora-do-gps.js
+ok    citado num teste mudado: volta-sozinha.js
+ok    citado num teste mudado: volta-sozinha-2026-10-31
+ok    citado num teste mudado: volta-sozinha-2026-10-31
+ok    citado num teste mudado: volta-sozinha-2026-10-31
+ok    citado num teste mudado: replay-tv.js
+ok    citado num teste mudado: RaceBoxUbxParser
+ok    citado num teste mudado: ReciboTv
+ok    citado num teste mudado: RelogioGps
+ok    citado num teste mudado: SessionRecorder
+ok    citado num teste mudado: SupabaseRealtimeChannel
+      (tela) windows/cockpit/P1Fast.Cockpit.UI/MainWindow.Live.cs → prova = compilação no Mac (item 6)
+      (tela) windows/cockpit/P1Fast.Cockpit.UI/RaceBoxBleReader.cs → prova = compilação no Mac (item 6)
+ok    régua viu 19 arquivos de código
+ok    CONTROLE: nome inventado não é achado
+ok    eventos públicos novos no Domain: ReciboTvRecebido 
+ok    a tela ouve ReciboTvRecebido (+=)
+ok    CONTROLE: na BASE ninguém ouve ReciboTvRecebido
+ok    nomes de evento novos na fonte: recibo-tv relogio 
+ok    CONTRATO_DADOS registra 'recibo-tv'
+ok    CONTROLE: 'recibo-tv' não estava no contrato da BASE
+ok    CONTRATO_DADOS registra 'relogio'
+ok    CONTROLE: 'relogio' não estava no contrato da BASE
+ok    casas novas do cérebro: web/command-box/cerebro/hora-do-gps.js 
+ok    CONTRATO_DADOS tem a casa hora-do-gps.js
+ok    trava da arquitetura conhece hora-do-gps.js
+ok    CONTROLE: hora-do-gps.js não estava no contrato da BASE
+ok    cópias limpas do REF e da BASE criadas
+ok    node_modules emprestado não suja a cópia (ignorado)
+ok    Domain 763 passaram, 0 falha (piso 763 medido em 286b1ac4e)
+ok    testes novos rodaram: ReciboTvItem3Tests 32/32 (contagem da fonte: [Fact]+[InlineData])
+ok    testes novos rodaram: RelogioGpsItem3Tests 11/11 (contagem da fonte: [Fact]+[InlineData])
+ok    MUTAÇÃO M1 fix com UTC carimbado pela chegada reprova RelogioGpsItem3Tests (6 falha(m), 5 passa(m))
+ok    MUTAÇÃO M2 ponto do GPS sem a hora do fix reprova RelogioGpsItem3Tests (1 falha(m), 10 passa(m))
+ok    MUTAÇÃO M3 recibo da TV segura a sessão reprova ReciboTvItem3Tests (4 falha(m), 28 passa(m))
+ok    cópia limpa de novo depois das mutações C#
+ok    tela da UI compila no Mac: 19 arquivos da UI, 0 Warning, 0 erro
+sabotado
+ok    CONTROLE: tela sabotada (ReciboTvRecebido inexistente) NÃO compila (CS1061)
+ok    teste mudado está no npm run smoke: tests/node-smoke-arquitetura-dado.mjs
+ok    teste mudado está no npm run smoke: tests/node-smoke-gps-tv.mjs
+ok    teste mudado está no npm run smoke: tests/node-smoke-hora-do-gps.mjs
+ok    teste mudado está no npm run smoke: tests/node-smoke-tv-honesta.mjs
+ok    teste mudado está no npm run smoke: tests/node-smoke-volta-sozinha.mjs
+ok    verde no REF: tests/node-smoke-arquitetura-dado.mjs (45 ok / 0 fail)
+ok    verde no REF: tests/node-smoke-gps-tv.mjs (gps-tv: 106 ok / 0 fail)
+ok    verde no REF: tests/node-smoke-hora-do-gps.mjs ()
+ok    verde no REF: tests/node-smoke-tv-honesta.mjs (51 ok, 0 falha)
+ok    verde no REF: tests/node-smoke-volta-sozinha.mjs ()
+ok    MUTAÇÃO M4 linha da gravação fica no relógio do notebook reprova tests/node-smoke-hora-do-gps.mjs ()
+ok    MUTAÇÃO M5 TV mede atraso absoluto sem conferir relogio:'gps' reprova tests/node-smoke-tv-honesta.mjs (49 ok, 2 falha)
+ok    MUTAÇÃO M6 pacote da nuvem velho (fonte mudou, pacote não) reprova tests/node-smoke-volta-sozinha.mjs ()
+ok    cópia limpa de novo depois das mutações JS
+ok    smoke inteiro no REF: 94/96 verdes em 44s (lista lida do package.json)
+      (herdada) tests/node-smoke-schema-parity.mjs (4 linha(s) iguais na BASE)
+      (herdada) tests/node-smoke-tv-video.mjs (1 linha(s) iguais na BASE)
+ok    nenhuma regressão: 2 reprova(m) igual na BASE (herdadas)
+ok    smoke não sujou a cópia
+64 ok, 0 falha
+real 232,96
+user 61,87
+sys 12,41
+rc=0

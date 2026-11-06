@@ -1502,3 +1502,23 @@ Nada no ar mexido (só leitura de arquivos locais e do log da ponte).
   rodada 2 ainda rodando (processo de 02:34 vivo, 41+ linhas, sem rc= ainda) — bate; território p1fast-gestao-1105 cobre
   relogio-gps e esta pasta — bate.
 - Segue do PRÓXIMO PASSO 1: ler o resultado da rodada 2.
+- 02:38 Rodada 2 da catraca (régua consertada) = 64 ok, 0 falha, rc=0, 233 s (cópia do resultado nesta pasta:
+  provas-item-3-rodada2-20261106.txt). Verde triado: os «()» vazios em hora-do-gps/volta-sozinha/M4/M6 = régua de contagem
+  não casa «RESULTADO: N/M»; rodado à parte em 286b1ac4e = 36/36 e 111/111 APROVADO (verde de verdade; só exibição).
+  Controles vivos: nome inventado, 3 da BASE, tela sabotada CS1061, 6 mutações reprovam pelo teste (nenhuma por compilação/módulo).
+  Revisor independente lançado (pedido em revisor-item-3-PEDIDO.md) → revisor-item-3-20261106.md.
+- 02:41 PREPARO DA F5 (só leitura, enquanto o revisor roda):
+  · Notebook: último relatório com versão = 05/11 17:48 «agora em: f73e1d3b»; página-ponte index.html sha1 892a450230c8 —
+    premissa do PACOTE-notebook-versao-unica continua valendo.
+  · Nuvem (list_edge_functions, LEITURA): volta-sozinha v2 (01/11 10:43, PACOTE-onde-perdeu, branch 20634e1c6 — ancestral da
+    BASE 16aea9986). index.ts e orquestra.mjs do item 3 = cópia baixada do ar em 01/11 (sha 04046b04 / 13af74de); só o
+    cerebro.bundle.mjs difere, e JÁ na BASE (c1ef0880e, item 1b «contas da pista na casa única»: geo/velocidade).
+  · Medido (f5-item3/comparar-funcao-ar-base-item3.mjs, 3 gravações inteiras de 31/10): ar × base = 0 voltas diferentes
+    (hash igual de pacotes, trechos, dia e onde perdeu) → o excedente do 1b não muda número. base × item 3 = 5 voltas,
+    máx 0,021 s; melhor 157,341 → 157,32; ideal 154,942 → 155,920 (ganho 2,399 → 1,40); início anda 0,4–0,7 s (relogio gps).
+  · Notebook f73e1d3bc → 286b1ac4e (windows/ + web/teste-aparelhos/) = 22 arquivos: 10 do pacote 1a + 2 (LivePanel.cs da
+    demo T4000 + LivePanelTests.cs) + 10 do item 3. Nenhum arquivo de TV.
+  · TV do box: a coluna do mapa SEGURADA por ordem dele (28/10, PACOTE-tv-box-coluna-mapa: 4b866482f + c0d1d1801) JÁ está
+    na BASE 16aea9986 → montar a TV a partir da linha levaria a coluna = carona proibida. Recibo da TV (cerebro-tv-sinal.js,
+    cloud-bridge.js, Vista em modo TV) só sobe como remendo sobre o tv/ do ar, ou espera a tela da TV ser liberada →
+    DECISÃO DELE (vai ao painel da manhã junto com reprocessar 31/10 e iPhone do Bruno). Recomendação: esperar a tela.
