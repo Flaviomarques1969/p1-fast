@@ -1161,7 +1161,7 @@ Trava na junção (git archive em scratchpad): 44 ok / 7 fail, saída 1; na linh
   shell bhp2qsnjl, lê log.txt + embedded.mobileprovision).
 
 <!-- PLACAR-GERENCIADOR -->
-Placar gerado por gerenciador.py em 06/11 01:52 (fonte: fila.json).
+Placar gerado por gerenciador.py em 06/11 02:14 (fonte: fila.json).
 | # | item | estado · fase | auditoria (F4) | última prova |
 |---|---|---|---|---|
 | 1a | notebook: volta ideal + gravador numa versão | PRONTO-ESPERANDO-FRASE · F5 | catraca provas-item-1a.sh + revisor: APROVADO COM RESSALVAS (revisor-item-1a-20261105.md) | PRONTO-ESPERANDO-FRASE: Frase entregue: MIGRAR PARA PRODUÇÃO: P1 Fast notebook volta ideal e gravação do vídeo (PACOTE-notebook-versao-unica.md). Nada no ar. |
@@ -1389,3 +1389,56 @@ Nada no ar mexido (só leitura de arquivos locais e do log da ponte).
   worktree relogio-gps HEAD = 22f5fdc0a, árvore limpa — bate; gerenciador «3 | ABERTO · F2» — bate; território
   p1fast-gestao-1105 (ttys013 = esta janela) cobre relogio-gps e esta pasta — bate.
 - Segue do PRÓXIMO PASSO: ligar hora-do-gps.js em cerebro-pagina-volta.js, volta-sozinha.js, replay-tv.js + smoke.
+- 02:xx (hora do date) F3 (3) FEITO — commit 2b1ccda1e no worktree relogio-gps:
+  hora-do-gps.js ligado em pontosDaGravacao (página da volta + replay), volta-sozinha.js (pontos, início/fim/dia pela hora
+  da 1ª/última linha corrigida; info.relogio) e replay-tv.js (carregarSessaoReplay devolve relogio; videosNaHoraDoGps soma a
+  diferença ao vídeo do notebook). Gravação NOVA que abriu antes do 1º quadro com UTC: linhas com Seq < 1º evento 'gps'
+  somam a 1ª diferença (seqGps). Bundle da função regerado (só arquivo local; nada publicado).
+  TRIAGEM (régua × sistema): com as gravações inteiras a conta mudou trechos e ideal (154,942 → 155,920). Régua
+  independente = velocidade Doppler do GPS: 75 trechos, hora do GPS máx 0,090 s (0 acima de 0,1) × relógio do notebook
+  máx 0,913 s (8 acima); ideal Doppler 156,181 → GPS a 0,26 s, notebook a 1,24 s. Veredito: régua de 31/10 errada nos
+  trechos/ideal (min de trechos com ruído puxa a ideal para baixo); voltas mudam ≤ 0,021 s, a do box é a mesma.
+  Achado: a cópia compacta do git não tinha o quadro (teste verde por cegueira) → gerador agora guarda os 26 primeiros
+  bytes (gerador antigo RECUSOU, novo «igual» nas 3); fixture 1,3 → 1,6 MB.
+  Provas: tests/node-smoke-hora-do-gps.mjs 36/36 (compacta; no npm run smoke); node-smoke-volta-sozinha 111/111 (compacta e
+  inteiras; régua de 31/10 roda SEM o quadro = relógio do notebook, com controle); gps-tv 106/0 (régua do giroZ aceitava só
+  «d.GiroZ)»; triagem = régua; controles sem giro/GiroZx reprovam); pagina-volta 44/0, trechos-volta 24/0, replay 21/0;
+  tv-video 45/1 = herdada.
+  PARA O PAINEL DA MANHÃ (fato, não decisão minha): a ideal de 31/10 que ele viu (154,942, ganho 2,399 s) passa a 155,920
+  (ganho 1,40 s) quando a nuvem reprocessar — junto com «reprocessar as voltas de 31/10 na nuvem × não».
+  FALTA: npm run smoke inteiro no worktree; (4) TV recibo + CONTRATO_DADOS.md ('relogio', 'recibo-tv', hora-do-gps.js);
+  gerenciador fase 3 F3; F4 catraca + revisor; F5 PACOTE; painel da manhã.
+
+## RETOMADA 1106-0204 (06/11, janela nova após /clear) — passe × fonte
+- Passe: F3 com Domain (4611f367b), UI (40abd314c) e cérebro (2b1ccda1e) prontos; falta smoke inteiro, TV recibo,
+  CONTRATO_DADOS, gerenciador F3. Conferido agora (02:05): worktree relogio-gps HEAD = 2b1ccda1e, árvore limpa — bate;
+  território p1fast-gestao-1105 (ttys013 = esta janela) cobre relogio-gps e esta pasta — bate; memória já tem a linha 02:0x.
+- Segue do PRÓXIMO PASSO 1: npm run smoke inteiro no worktree relogio-gps.
+- 02:1x PASSO 1 FEITO — smoke inteiro no worktree relogio-gps (2b1ccda1e), um por um (rodar-smoke.py no scratchpad):
+  96 provas; sem node_modules 86/96 (8 = ERR_MODULE_NOT_FOUND, ambiente); com node_modules emprestado (atalho
+  temporário, ignorado por .git/info/exclude, apagado em seguida, árvore limpa) 94/96. As 2 que sobram = schema-parity
+  (11/4) e tv-video (45/1): MESMAS linhas de falha rodando na oficial (P1 Fast) = herdadas.
+- 02h13 PASSO 2 (TV recibo) EM CURSO — commit WIP no worktree relogio-gps (ver git log -1):
+  FEITO E PROVADO (JS): cerebro-tv-sinal.js mede atraso ABSOLUTO (chegada − tWall, só ponto com relogio:'gps'; selo
+  segue pelo relativo; negativo fica negativo; teto 2.000 amostras) + recibo(agora) {versao 1, tvMs, desdeMs, recebidos,
+  pontos, pontosGps, atrasoAbsMs/atrasoRelMs {min,mediana,max}, ultimoTWall, estado}; null quando nada chegou.
+  cloud-bridge.js publishReciboTv (evento 'recibo-tv'); Vista Piloto (modo TV) manda a cada 10 s com tv = id sorteado.
+  Prova tests/node-smoke-tv-honesta.mjs 51/0 (14 novos, seção 9, com controles); 5 mutações reprovam (M1 sem conferir
+  relogio, M2 recibo vazio, M3 janela não zera, M4 negativo vira 0, M5 sem teto). Cópia do iPhone da ponte = versão
+  antiga separada, intocada (iPhone não é TV).
+  ESCRITO, AINDA SEM COMPILAR (C#): ReciboTv.cs (Ler só campos conhecidos/faixa; Dados() p/ gravação);
+  SupabaseRealtimeChannel: event ReciboTvRecebido + case "broadcast" (só nosso topic, só 'recibo-tv');
+  SessionRecorder: Gravar(seguraSessao) + EventoDeFora (não abre sessão, não marca lacuna, não adia silêncio 8 s).
+  FALTA: (a) MainWindow.Live.cs após new SupabaseRealtimeChannel: _liveNuvem.ReciboTvRecebido += r => { lock
+  (_liveRecLock) _liveRecorder?.EventoDeFora("recibo-tv", r.Dados()); }; (b) testes C#: ReciboTv.Ler (válido, sem versão,
+  faixa, pontos>recebidos), canal (broadcast recibo-tv dispara; 'painel' e outro topic não), gravador (sem sessão = null
+  e não abre; recibos a cada 5 s sem GPS → Tick fecha por silêncio; CONTROLE Evento normal segura) + mutações;
+  dotnet test Domain (base 731) e compilar UI no Mac; (c) CONTRATO_DADOS.md: chave 'relogio' no gps, evento 'recibo-tv',
+  casa hora-do-gps.js na tabela §2; (d) node-smoke-arquitetura-dado.mjs CASAS += hora-do-gps.js; smoke:arquitetura;
+  (e) commit + gerenciador.py fase 3 F3 "<prova>"; depois F4 (catraca + revisor general-purpose), F5, painel da manhã.
+
+## RETOMADA 1106-0213 (06/11 02:14, janela nova após /clear) — passe × fonte
+- Passe: F3 com Domain/UI/cérebro prontos, recibo da TV JS pronto, C# do recibo em WIP 4266983a1 sem compilar. Conferido
+  agora: worktree relogio-gps HEAD = 4266983a1, árvore limpa — bate; gerenciador «3 | ABERTO · F2» — bate; território
+  p1fast-gestao-1105 (ttys013 = esta janela) cobre relogio-gps e esta pasta — bate.
+- Segue do PRÓXIMO PASSO (a): ligar ReciboTvRecebido em MainWindow.Live.cs; depois (b) testes C#.
