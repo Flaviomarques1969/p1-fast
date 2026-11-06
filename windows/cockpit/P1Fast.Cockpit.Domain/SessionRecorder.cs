@@ -131,7 +131,9 @@ public sealed class SessionRecorder
 
     private readonly ISessionStore _store;
     private readonly Func<double> _now;     // relógio monotônico (ms)
-    private readonly Func<long> _wall;      // relógio de parede (epoch ms) = tCapture
+    private readonly Func<long> _wall;      // relógio de parede (epoch ms) = tCapture — na hora do GPS quando há relógio
+    private readonly RelogioGps? _relogio;  // item 3 (06/11): diferença notebook→GPS aprendida no RaceBox
+    private long? _difGravada;              // diferença do último evento 'relogio' gravado nesta sessão
     private readonly Func<string> _gerarId;
     private readonly Action<SessionEstado, string>? _onEstado;
     private readonly int _silencioMs;
@@ -157,14 +159,19 @@ public sealed class SessionRecorder
         Func<string>? gerarId = null,
         Action<SessionEstado, string>? onEstado = null,
         int silencioMs = SilencioFimMs,
-        AutoCaptura? auto = null)
+        AutoCaptura? auto = null,
+        RelogioGps? relogio = null)
     {
         ArgumentNullException.ThrowIfNull(store);
         _store = store;
         if (now is not null) _now = now;
         else { var sw = Stopwatch.StartNew(); _now = () => sw.Elapsed.TotalMilliseconds; }
-        _wall = wall ?? (() => DateTimeOffset.UtcNow.ToUnixTimeMilliseconds());
-        _gerarId = gerarId ?? (() => "sessao-" + DateTimeOffset.UtcNow.ToString("yyyy-MM-ddTHH-mm-ss-fff", CultureInfo.InvariantCulture));
+        // Item 3 (06/11): com o relógio do RaceBox, motor/eventos/início/fim/nome da sessão saem na hora
+        // do GPS (notebook + diferença) — com o notebook 5 dias atrasado, a gravação sai com a data certa.
+        var wallBase = wall ?? (() => DateTimeOffset.UtcNow.ToUnixTimeMilliseconds());
+        _relogio = relogio;
+        _wall = relogio is null ? wallBase : () => relogio.Corrigir(wallBase());
+        _gerarId = gerarId ?? (() => "sessao-" + DateTimeOffset.FromUnixTimeMilliseconds(_wall()).ToString("yyyy-MM-ddTHH-mm-ss-fff", CultureInfo.InvariantCulture));
         _onEstado = onEstado;
         _silencioMs = silencioMs;
         _auto = auto;
@@ -189,7 +196,7 @@ public sealed class SessionRecorder
     {
         var id = _gerarId();
         _sessao = (id, _wall(), _now(), sim);
-        _seq = 0; _nGps = 0; _nMotor = 0; _dropped = 0;
+        _seq = 0; _nGps = 0; _nMotor = 0; _dropped = 0; _difGravada = null;
         _janGps.Clear(); _janMotor.Clear(); _lacunas.Clear();
         _ultimoMono = _ultimoGpsMono = _ultimoMotorMono = _now();
         try { _store.NovaSessao(new SessionMeta(id, _sessao.Value.InicioWall, sim, "gravando")); } catch { /* best-effort */ }
@@ -203,7 +210,31 @@ public sealed class SessionRecorder
             _lacunas.Add((long)Math.Round(agora - desde));
     }
 
-    private SessionRecord? Gravar(string tipo, object? dados, string? rawHex, bool sim, double? velKmh = null)
+    // Item 3 (06/11): a gravação diz em que relógio está. 1º registro da sessão = evento 'relogio'
+    // (fonte gps|notebook + diferença notebook→GPS em ms); outro a cada mudança > 500 ms (acerto da hora
+    // do Windows no meio da sessão). O vídeo do notebook usa o relógio do notebook: vídeo + diferençaMs
+    // = hora do GPS. Fora da contagem de GPS/motor; falha de escrita conta como as outras.
+    public const long MudancaRelogioMs = 500;
+
+    private void MarcarRelogio()
+    {
+        if (_relogio is null || _sessao is null) return;
+        bool tem = _relogio.TemDiferenca;
+        long? dif = tem ? _relogio.DiferencaMs : null;
+        if (_seq > 0 && (_difGravada is null) == (dif is null)
+            && (dif is null || Math.Abs(dif.Value - _difGravada!.Value) <= MudancaRelogioMs)) return;
+        _difGravada = dif;
+        var reg = new SessionRecord
+        {
+            SessaoId = _sessao.Value.Id, Seq = ++_seq, Tipo = "evento", TWall = _wall(),
+            TMono = (long)Math.Round(_now()),
+            Dados = new { nome = "relogio", dados = new { fonte = tem ? "gps" : "notebook", diferencaMs = dif, fixesPelaUtc = _relogio.FixesPelaUtc } },
+        };
+        try { _store.Gravar(reg); _okWrites++; }
+        catch { _dropped++; if (_okWrites == 0 && _dropped >= 50) _storeMorto = true; }
+    }
+
+    private SessionRecord? Gravar(string tipo, object? dados, string? rawHex, bool sim, double? velKmh = null, long? tWall = null)
     {
         double agora = _now();
         if (tipo == "gps") { _algumGps = true; _ultimoGpsQualquerMono = agora; }
@@ -238,13 +269,14 @@ public sealed class SessionRecorder
 
         if (_sessao is null) Abrir(sim);   // primeiro dado = carro ligou (ou começou a andar)
         else MarcarLacuna(agora);          // buraco dentro da sessão fica registrado
+        MarcarRelogio();                   // item 3: em que relógio a gravação está (1º registro + mudanças)
 
         var reg = new SessionRecord
         {
             SessaoId = _sessao!.Value.Id,
             Seq = ++_seq,
             Tipo = tipo,
-            TWall = _wall(),
+            TWall = tWall ?? _wall(),      // GPS: a hora do próprio quadro (item 3); o resto: relógio da sessão
             TMono = (long)Math.Round(agora),
             Dados = dados,
             RawHex = rawHex,
@@ -275,10 +307,11 @@ public sealed class SessionRecorder
 
     /// <summary>Grava um ponto de GPS cru (taxa de chegada), na mesma sessão/relógio.
     /// Passe velKmh quando souber a velocidade (ou um AmostraGps, de onde ela é lida)
-    /// pra a captura automática por movimento funcionar. Retorna null em espera/box.</summary>
-    public SessionRecord? Gps(object decoded, string? rawHex = null, bool sim = false, double? velKmh = null)
+    /// pra a captura automática por movimento funcionar. Retorna null em espera/box.
+    /// Item 3 (06/11): tWall = carimbo do fix (hora do GPS, RaceBoxFix.TWallMs); null = relógio da sessão.</summary>
+    public SessionRecord? Gps(object decoded, string? rawHex = null, bool sim = false, double? velKmh = null, long? tWall = null)
     {
-        lock (_lock) return Gravar("gps", decoded, rawHex, sim, velKmh);
+        lock (_lock) return Gravar("gps", decoded, rawHex, sim, velKmh, tWall is > 0 ? tWall : null);
     }
 
     /// <summary>Grava um evento (ex.: passou no box, marcou volta), na mesma sessão.</summary>

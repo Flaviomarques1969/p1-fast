@@ -14,6 +14,13 @@
 // nos offsets 74/76/78 da DOCUMENTAÇÃO do protocolo do RaceBox Mini — NÃO conferidos em
 // gravação ainda (nenhuma gravação até 27/10 guardou o quadro cru). A conferência é a
 // 1ª gravação com RawHex: giro Z somado no tempo × mudança do rumo do GPS.
+//
+// Item 3 da fila da arquitetura (06/11/2026, «relógio do GPS em tudo»): a DATA/HORA UTC que o
+// próprio GPS manda dentro do quadro (ano@4 u16, mês@6, dia@7, hora@8, min@9, seg@10, validade@11,
+// nano@16 i32 — protocolo RaceBox Mini) vira UtcMs. Conferida nas 3 saídas de 31/10: validade 0x37
+// em 38.318 de 38.318 quadros e passo de 40 ms em 38.303 de 38.315 pares
+// (.claude-exec/gestao-arquitetura-20261105/item3-medicao-hora-gps-3110.json). null quando a
+// validade não diz data+hora válidas e resolvidas (bits 0..2) — o relógio cai na regra do iTOW.
 
 using System;
 using System.Collections.Generic;
@@ -24,7 +31,7 @@ namespace P1Fast.Cockpit.Domain;
 public readonly record struct RaceBoxDecoded(
     double Lat, double Lng, double Kmh, int Fix, int NumSV, double HaccM,
     double? HeadingDeg, double GX, double GY, double GZ, long ITowMs, string? RawHex = null,
-    double GiroX = 0, double GiroY = 0, double GiroZ = 0);
+    double GiroX = 0, double GiroY = 0, double GiroZ = 0, long? UtcMs = null);
 
 public static class RaceBoxUbxParser
 {
@@ -94,7 +101,27 @@ public static class RaceBoxUbxParser
         double ry = BitConverter.ToInt16(b, o + 76) / 100.0;
         double rz = BitConverter.ToInt16(b, o + 78) / 100.0;
         return new RaceBoxDecoded(lat, lon, kmh, fix, numSV, hacc, heading, gx, gy, gz, itow,
-            GiroX: rx, GiroY: ry, GiroZ: rz);
+            GiroX: rx, GiroY: ry, GiroZ: rz, UtcMs: UtcDoQuadro(b, o));
+    }
+
+    /// <summary>Validade (offset 11) que diz data válida + hora válida + hora resolvida (bits 0..2).</summary>
+    public const int ValidadeUtcOk = 0x07;
+
+    /// <summary>Data/hora UTC do PRÓPRIO GPS dentro do pacote (epoch ms), ou null se o aparelho
+    /// não garante data+hora (validade &amp; 7 ≠ 7) ou o campo é impossível. o = início do payload.</summary>
+    public static long? UtcDoQuadro(byte[] b, int o)
+    {
+        if (b is null || o < 0 || o + 20 > b.Length) return null;
+        int ano = BitConverter.ToUInt16(b, o + 4);
+        int mes = b[o + 6], dia = b[o + 7], hora = b[o + 8], min = b[o + 9], seg = b[o + 10];
+        int validade = b[o + 11];
+        int nano = BitConverter.ToInt32(b, o + 16);
+        if ((validade & ValidadeUtcOk) != ValidadeUtcOk) return null;
+        if (ano < 2020 || ano > 2100 || mes < 1 || mes > 12 || dia < 1 || dia > 31
+            || hora > 23 || min > 59 || seg > 59 || nano < -1_000_000_000 || nano > 1_000_000_000) return null;
+        if (dia > DateTime.DaysInMonth(ano, mes)) return null;
+        long baseMs = new DateTimeOffset(ano, mes, dia, hora, min, seg, TimeSpan.Zero).ToUnixTimeMilliseconds();
+        return baseMs + (long)Math.Round(nano / 1e6, MidpointRounding.AwayFromZero);
     }
 
     /// <summary>Espaça os timestamps de parede dos frames de UMA MESMA rajada BLE (5.3a).
