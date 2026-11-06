@@ -2486,3 +2486,27 @@ PRÓXIMO: item 6 «nuvem segura» (abrir no gerenciador, F1).
   armazenamento da nuvem só 1 foto (carro-fotos, 16/05) → HOJE o vídeo não sobe (fica só no disco do notebook desde 28/10);
   a telemetria sim (56 gravações). A P3 do painel 0725 partiu de premissa errada («gravação na nuvem não usamos») → REFAZER a P3
   com o custo de GUARDAR o vídeo na nuvem (gravação da Daily × subir o .webm do notebook) e marcar o painel 0725 como SUPERADO.
+
+## RETOMADA 1106-0921 (06/11 09:25, janela nova após /clear) — passe × fonte
+- Passe: painéis 0725 (item 6) e 0353 (item 3) sem resposta; refazer a P3 do 0725. Fonte agora: ~/Downloads sem resposta de
+  nenhum dos dois (igual); GitHub segue PÚBLICO e nenhum ramo remoto contém 6dcb6e724 (fetch 09:25; último ramo remoto 31/10) (igual);
+  SessionManager.swift ainda com o e-mail (igual). Escutas antigas encerradas; uma nova por painel nesta janela.
+- Medido agora para a P3 nova (só leitura): org ykkroqcclgkgborsfogt = plano PRO (P1 Fast + CDAI + cdai-dev + bolão); arquivos
+  usados 63,2 GB (CDAI 56,099 · cdai-dev 7,106 · bolão 0,026 · P1 Fast 1 foto); maior dia de telemetria somada 5,96 h (26/06),
+  depois 3,73 h (30/06) [sessao_dumps parte 0, t_fim_wall − t_ini_wall]; gravador-video.js 1280×720, 24 q/s, 2,5 Mbps (~1,1 GB/h).
+  Preços lidos 09:2x: Supabase Pro 100 GB incluídos, +US$ 0,0213/GB/mês, saída 250 GB incluídos, +US$ 0,09/GB; Daily gravação
+  US$ 0,01349/min + guarda US$ 0,003/min (página não diz período).
+- Painel v2 p1fast-item6-nuvem-segura-v2-0925 montado (P1/P2/P4 iguais; P3 = como o vídeo chega à nuvem, A notebook sobe o .webm
+  ★ × B gravação da Daily; P5 = sala de vídeo própria, só ao vivo); render sem janela 5 cartões; revisor independente rodando.
+- 09:30 RESPOSTA do painel p1fast-item3-decisoes-0353 (~/Downloads, 09:30): 1-A refazer as 3 gravações de 31/10 depois que a
+  versão nova subir (pacote à parte, frase própria); 2-A medição do atraso da TV espera a tela nova da TV; 3-C (ELE TROCOU a
+  recomendação) app no iPhone do Bruno = conta Apple paga (Apple Developer) → passo dele: assinar a conta; depois eu reassino o app.
+  Gravado em ~/.claude-decisoes/perguntar-historico.jsonl. Item 3 continua PRONTO-ESPERANDO-FRASE (nada disto muda o pacote).
+- 09:3x CORREÇÃO DO FLÁVIO (injeção): «já mudamos a injeção para FT450 [...] e agora vamos mudar para 470». Conferido na nuvem (só
+  leitura, amostra por amostra em sessao_dumps): gps 720.278 amostras / 55 gravações (21/06–31/10); motor só de 21/06 = Injepro
+  (t4000 2.722 em 4 gravações do resgate + motor 1.942 em BRASILIA-2026-06-21-REAL); FuelTech = 0. t4000_live_commands 61,
+  t4000_live_events 2.582, sem regra = fechadas → legado, ficam como estão (nada apagado). A oficial claude/fase2-ia-temperatura não
+  tem o leitor FT450 (80682f11a não é ancestral) e a fonte da verdade dela diz «Injepro (T4000) lida pela USB» (l.34). Itens 1–5:
+  nenhum depende do motor (GPS, plano, vídeo, acelerômetro). Painel v2 ganhou frase no contexto + P6 (motor FuelTech na fila:
+  A item 10 quando a FT470 estiver no carro ★ × B já com a FT450). Memória: 4 fichas T4000 marcadas SUPERADAS, índice e guia FuelTech
+  atualizados; registro de correções (CONDUTA) escrito.
