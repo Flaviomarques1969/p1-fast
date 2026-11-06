@@ -263,12 +263,13 @@ public sealed class RaceBoxBleReader
         // em virada de semana, salto > 1 s ou deriva > 1 s da chegada).
         _ultimoFixTick = Environment.TickCount64;
         long chegada = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
+        long chegadaMono = Environment.TickCount64;   // item 3 (06/11): separa pulo do relógio do notebook de atraso do Bluetooth
         var itows = new long[decs.Count];
         var utcs = new long?[decs.Count];   // item 3 (06/11): hora UTC do próprio quadro (null = sem data válida)
         for (int k = 0; k < decs.Count; k++) { itows[k] = decs[k].ITowMs; utcs[k] = decs[k].UtcMs; }
         long[] tWalls;
         bool temDif;
-        lock (_relogio) { tWalls = _relogio.CarimbarRajada(itows, utcs, chegada); temDif = _relogio.TemDiferenca; }   // notifies concorrentes
+        lock (_relogio) { tWalls = _relogio.CarimbarRajada(itows, utcs, chegada, chegadaMono); temDif = _relogio.TemDiferenca; }   // notifies concorrentes
 
         // Entrega FORA do lock (o consumidor re-enfileira pra thread da UI).
         for (int k = 0; k < decs.Count; k++)

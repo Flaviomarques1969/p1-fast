@@ -42,18 +42,34 @@ public class RelogioGpsItem3Tests
         return g;
     }
 
+    /// <summary>Relógio do sistema falso (consertos (3)+(4), 06/11): parede e monotônico do «agora» do teste.</summary>
+    private sealed class RelogioFalso
+    {
+        public long Parede, Mono;
+        public (long ParedeMs, long MonoMs) Ler() => (Parede, Mono);
+    }
+    private const long Mono0 = 1_000_000;   // monotônico do 1º quadro (ms desde que o notebook ligou)
+
     /// <summary>Passa os 250 quadros pelo relógio; off(i) = erro do relógio do notebook no quadro i;
-    /// comUtc(i) = o quadro i traz UTC válida. null em comUtc = sobrecarga ANTIGA (sem utcs).</summary>
-    private static long[] Rodar(RelogioGps r, Func<int, long> off, Func<int, bool>? comUtc, Action<List<int>, long[]>? depois = null)
+    /// comUtc(i) = o quadro i traz UTC válida. null em comUtc = sobrecarga ANTIGA (sem utcs).
+    /// rf = relógio falso: o leitor passa o monotônico da chegada (como o RaceBoxBleReader) e o «agora» anda
+    /// junto; atrasoBt(i) = atraso do Bluetooth na chegada do notify (atrasa parede E monotônico).</summary>
+    private static long[] Rodar(RelogioGps r, Func<int, long> off, Func<int, bool>? comUtc, Action<List<int>, long[]>? depois = null,
+                                RelogioFalso? rf = null, Func<int, long>? atrasoBt = null)
     {
         var c = new long[Q.Count];
         foreach (var g in Notifies())
         {
             var itows = g.Select(i => Q[i].Dec.ITowMs).ToList();
-            long chegada = Q[g[^1]].TWall + off(g[^1]);
+            long bt = atrasoBt?.Invoke(g[^1]) ?? 0;
+            long chegada = Q[g[^1]].TWall + off(g[^1]) + bt;
+            long mono = Mono0 + (Q[g[^1]].TWall - Q[0].TWall) + bt;
+            if (rf is not null) { rf.Parede = chegada; rf.Mono = mono; }
+            var utcs = comUtc is null ? null : g.Select(i => comUtc(i) ? Q[i].Dec.UtcMs : null).ToList();
             long[] t = comUtc is null
                 ? r.CarimbarRajada(itows, chegada)
-                : r.CarimbarRajada(itows, g.Select(i => comUtc(i) ? Q[i].Dec.UtcMs : null).ToList(), chegada);
+                : rf is not null ? r.CarimbarRajada(itows, utcs, chegada, mono)
+                : r.CarimbarRajada(itows, utcs, chegada);
             for (int k = 0; k < g.Count; k++) c[g[k]] = t[k];
             depois?.Invoke(g, t);
         }
@@ -187,12 +203,80 @@ public class RelogioGpsItem3Tests
         Assert.Equal(DifSemAtraso - Atras5d4h, r2.DiferencaMs);
 
         // pulo PEQUENO para frente (+5 s, acerto do Windows): a janela de 10 s ainda guarda o valor velho;
-        // a regra do pulo (> 2 s abaixo) zera na hora (python: −4981 logo depois, −4510 no fim)
-        var r3 = new RelogioGps();
+        // o pulo (parede − monotônico mudou > 2 s) zera na hora (python: −4981 logo depois, −4510 no fim)
+        var rf3 = new RelogioFalso();
+        var r3 = new RelogioGps(rf3.Ler);
         var difs3 = new List<(int g0, long dif)>();
-        Rodar(r3, i => i < 125 ? 0 : 5000, _ => true, (g, _) => difs3.Add((g[0], r3.DiferencaMs)));
+        Rodar(r3, i => i < 125 ? 0 : 5000, _ => true, (g, _) => difs3.Add((g[0], r3.DiferencaMs)), rf3);
         Assert.Equal(-4981, difs3.First(d => d.g0 >= 125).dif);
         Assert.Equal(-4510, r3.DiferencaMs);
+        Assert.Equal(1, r3.PulosDoRelogio);
+        Assert.True(r3.TemDiferenca);
+        // o mesmo pulo para TRÁS (certo → 5 d atrás) pelo monotônico: zera na hora também
+        var rf2b = new RelogioFalso();
+        var r2b = new RelogioGps(rf2b.Ler);
+        var difs2b = new List<(int g0, long dif)>();
+        Rodar(r2b, i => i < 125 ? 0 : Atras5d4h, _ => true, (g, _) => difs2b.Add((g[0], r2b.DiferencaMs)), rf2b);
+        Assert.Equal(19 - Atras5d4h, difs2b.First(d => d.g0 >= 125).dif);
+        Assert.Equal(DifSemAtraso - Atras5d4h, r2b.DiferencaMs);
+        Assert.Equal(1, r2b.PulosDoRelogio);
+    }
+
+    [Fact]
+    public void I3_R7_atraso_de_2_5s_do_bluetooth_nao_e_pulo_controle_pulo_real_zera()
+    {
+        // consertos (3)+(4) do revisor (06/11): um notify que chega 2,5 s atrasado (parede E monotônico atrasam
+        // juntos) NÃO zera a janela — a diferença segura o maior dos últimos 10 s. Antes: zerava (dif −2,5 s →
+        // motor e eventos 2,45 s fora).
+        int alvo = Notifies().First(g => g[0] >= 125)[^1];
+        var rf = new RelogioFalso();
+        var r = new RelogioGps(rf.Ler);
+        var difs = new List<(int g0, long dif)>();
+        var c = Rodar(r, _ => 0, _ => true, (g, _) => difs.Add((g[^1], r.DiferencaMs)), rf, i => i == alvo ? 2500 : 0);
+        for (int i = 0; i < Q.Count; i++) Assert.Equal(Q[i].Dec.UtcMs, c[i]);   // o ponto segue na UTC do quadro
+        long antes = difs.Last(d => d.g0 < alvo).dif, depois = difs.First(d => d.g0 == alvo).dif;
+        Assert.InRange(antes, 400, DifSemAtraso);
+        Assert.Equal(antes, depois);                                            // a janela segurou
+        Assert.All(difs, d => Assert.InRange(d.dif, 400, DifSemAtraso));       // nunca caiu
+        Assert.Equal(0, r.PulosDoRelogio);
+        Assert.True(r.TemDiferenca);
+
+        // CONTROLE: os mesmos 2,5 s só na PAREDE (o monotônico não atrasou) = pulo do relógio → zera na hora
+        var rfp = new RelogioFalso();
+        var rp = new RelogioGps(rfp.Ler);
+        var difsp = new List<(int g0, long dif)>();
+        Rodar(rp, i => i == alvo ? 2500 : 0, _ => true, (g, _) => difsp.Add((g[^1], rp.DiferencaMs)), rfp);
+        Assert.InRange(difsp.First(d => d.g0 == alvo).dif, -2500, -1500);
+        Assert.Equal(2, rp.PulosDoRelogio);   // pulou para frente e voltou no notify seguinte
+    }
+
+    [Fact]
+    public void I3_R8_windows_acerta_a_hora_com_o_racebox_desligado_a_diferenca_deixa_de_valer()
+    {
+        // consertos (3)+(4) do revisor (06/11): antes a diferença aprendida nunca expirava — o Windows acertava
+        // 5 d 4 h com o RaceBox desligado e o motor/sessão iam para +124 h.
+        var rf = new RelogioFalso();
+        var r = new RelogioGps(rf.Ler);
+        Rodar(r, _ => Atras5d4h, _ => true, null, rf);
+        Assert.True(r.TemDiferenca);
+        Assert.Equal(DifSemAtraso - Atras5d4h, r.DiferencaMs);
+        // CONTROLE: RaceBox desligado 1 h, relógio sem acerto (parede e monotônico andam juntos) → a diferença vale
+        rf.Parede += 3_600_000; rf.Mono += 3_600_000;
+        Assert.True(r.TemDiferenca);
+        Assert.Equal(rf.Parede + DifSemAtraso - Atras5d4h, r.AgoraMs());
+        // Windows acerta a hora (5 d 4 h para frente) com o RaceBox ainda desligado → a diferença velha não vale
+        rf.Parede += -Atras5d4h;
+        Assert.False(r.TemDiferenca);
+        Assert.Equal(rf.Parede, r.AgoraMs());          // relógio do notebook (agora certo), não +124 h
+        Assert.Equal(777, r.Corrigir(777));
+        Assert.InRange(r.AgoraMs() - (UtcUltimo + 3_600_000), -1500, 1500);
+        // RaceBox volta: a 1ª UTC reaprende na hora (pulo contado) e a diferença volta a valer
+        long chegada = rf.Parede + 1000;
+        rf.Parede = chegada; rf.Mono += 1000;
+        r.CarimbarRajada(new[] { Q[^1].Dec.ITowMs + 3_601_000 }, new long?[] { UtcUltimo + 3_601_000 - DifSemAtraso }, chegada, rf.Mono);
+        Assert.True(r.TemDiferenca);
+        Assert.Equal(1, r.PulosDoRelogio);
+        Assert.InRange(r.DiferencaMs, -1500, 1500);
     }
 
     // ── gravador ────────────────────────────────────────────────────────────────
