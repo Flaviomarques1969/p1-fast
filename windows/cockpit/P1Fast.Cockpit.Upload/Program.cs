@@ -74,11 +74,17 @@ else
     }
 }
 var sessaoId = Arg("--sessao-id") ?? Path.GetFileNameWithoutExtension(sessPath);
+// Item 5 (06/11/2026): o plano do stint que a gravação levou (eventos 'plano' do .jsonl) vai para a
+// ficha — envelope em comum junta as partes de um stint partido pela parada no box. Conta no Domain.
+var planoDaGravacao = PlanoNaGravacao.Resumir(linhas);
 int nPartes = (linhas.Count + CHUNK - 1) / CHUNK;
 int total = nPartes + 1; // +1 do meta (parte 0)
 
 Console.WriteLine($"== p1fast-upload ==\n sessão: {sessPath}\n sessao_id: {sessaoId}");
 Console.WriteLine($" amostras: {linhas.Count} (gps={nGps} motor={nMotor})  →  {nPartes} blocos de {CHUNK} + 1 meta");
+Console.WriteLine(planoDaGravacao.TemEvento
+    ? $" plano do stint: {(planoDaGravacao.EnvelopeId ?? "nenhum (" + planoDaGravacao.Motivo + ")")} · envelopes vistos: {planoDaGravacao.Envelopes.Count}"
+    : " plano do stint: gravação sem evento 'plano' (antiga) — ficha como antes");
 if (dryRun) { Console.WriteLine(" [--dry-run] não envia nada."); return 0; }
 
 var http = new HttpClient { BaseAddress = new Uri(URL) };
@@ -156,6 +162,7 @@ object MontarParte(int parte, string envioAlvo)
             ["started_at"] = startedAt,            // relógio comum (mesmo de TWall) — âncora do vídeo
             ["t_ini_wall"] = tIni, ["t_fim_wall"] = tFim, ["enviado_por"] = "p1fast-upload",
         };
+        PlanoNaGravacao.PreencherMeta(meta, planoDaGravacao);   // item 5: envelope_id, piloto_id, plano_stint, envelopes, plano_motivo
         return new Dictionary<string, object?>
         { ["envio"] = envioAlvo, ["origem"] = "p1fast-upload", ["sessao_id"] = sessaoId, ["parte"] = 0, ["total"] = total, ["sessao_meta"] = meta };
     }

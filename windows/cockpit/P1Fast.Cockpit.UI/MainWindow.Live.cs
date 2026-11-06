@@ -120,6 +120,7 @@ public sealed partial class MainWindow
         AtualizarSensores(null);  // motor sem amostra ainda → tudo "a comunicar"
 
         _liveCts = new CancellationTokenSource();
+        SegurarWindowsAcordado(true);   // item 5: notebook dormindo = sem dado = gravação partida por «silencio»
 
         // Gravação local blindada (fonte da verdade), ANTES da nuvem. Best-effort:
         // falha de IO não derruba a tela do piloto.
@@ -134,6 +135,9 @@ public sealed partial class MainWindow
             // 'interrompida' AGORA, ANTES de qualquer amostra nova — assim a fila de upload as
             // pega. Sem isto, o dado gravado à prova de queda nunca chegava no app/Command Box.
             try { _liveRecorder.RecuperarOrfas(); } catch { /* best-effort */ }
+            // Item 5 (06/11/2026): a gravação leva o plano do stint. Até a 1ª leitura da nuvem, uma
+            // gravação que abrir sai com «ainda-nao-lido» (nunca inventado); a leitura troca na hora.
+            _liveRecorder.DefinirPlano(_trocaPlanoStint.Atual, MotivoSemPlano.AindaNaoLido);
         }
         catch { _liveRecorder = null; }
 
@@ -352,6 +356,54 @@ public sealed partial class MainWindow
         //    Bluetooth fria — não pode travar o fechamento da janela.
         var cts = _liveCts;
         _ = Task.Run(() => { try { cts?.Cancel(); } catch { /* já caindo */ } });
+        SegurarWindowsAcordado(false);   // item 5: solta o «não dormir» junto com o ao vivo
+    }
+
+    // ── Item 5 (06/11/2026, «painel do Bruno: não fechar no meio») ─────────────────────────────
+    // O cockpit ao vivo segura o Windows acordado (sistema e tela) enquanto roda: notebook dormindo
+    // = sem dado = a gravação fecha por «silencio» e o stint se parte. Mesmo molde do servidor de
+    // vídeo do pacote 1a (servidor-video-local.ps1). A trava é da thread da UI e cai sozinha se o
+    // processo morrer. Best-effort: nunca derruba a tela.
+    private const uint EsContinuous = 0x80000000, EsSystemRequired = 0x00000001, EsDisplayRequired = 0x00000002;
+
+    [System.Runtime.InteropServices.DllImport("kernel32.dll")]
+    private static extern uint SetThreadExecutionState(uint esFlags);
+
+    private static void SegurarWindowsAcordado(bool segurar)
+    {
+        try { SetThreadExecutionState(segurar ? EsContinuous | EsSystemRequired | EsDisplayRequired : EsContinuous); }
+        catch { /* fora do Windows / sem kernel32: segue */ }
+    }
+
+    /// <summary>Item 5: erro inesperado (App.UnhandledException / AppDomain) — fecha a gravação
+    /// CERTINHA («erro», meta fechado, sobe no próximo boot) e registra o erro ao lado das gravações
+    /// ANTES de o programa cair. Não espera mais que 2 s pela trava (nunca pendura a queda).</summary>
+    internal void EncerrarGravacaoPorErro(Exception? erro, string origem)
+    {
+        try
+        {
+            if (System.Threading.Monitor.TryEnter(_liveRecLock, TimeSpan.FromSeconds(2)))
+            {
+                try { _liveRecorder?.Encerrar("erro"); }
+                finally { System.Threading.Monitor.Exit(_liveRecLock); }
+            }
+        }
+        catch { /* já caindo */ }
+        RegistrarErro(erro, origem);
+        SegurarWindowsAcordado(false);
+    }
+
+    /// <summary>Uma linha por erro em p1fast-sessoes/erros-cockpit.log (ao lado das gravações). Nunca lança.</summary>
+    internal static void RegistrarErro(Exception? erro, string origem)
+    {
+        try
+        {
+            var pasta = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "p1fast-sessoes");
+            Directory.CreateDirectory(pasta);
+            File.AppendAllText(Path.Combine(pasta, "erros-cockpit.log"),
+                $"{DateTimeOffset.Now:O} [{origem}] {erro}{Environment.NewLine}");
+        }
+        catch { /* sem disco: nada a fazer */ }
     }
 
     // Dispara o p1fast-upload (ferramenta SEPARADA, fora do .exe — arquitetura) pra subir
@@ -701,7 +753,12 @@ public sealed partial class MainWindow
             {
                 using var http = new System.Net.Http.HttpClient { Timeout = TimeSpan.FromSeconds(8) };
                 var leitor = PlanoStintReader.DoAmbiente(http, log: txt => System.Diagnostics.Debug.WriteLine(txt));
-                if (leitor is null) return; // sem chave → barra no placeholder (100% local)
+                if (leitor is null)
+                {
+                    // sem chave → barra no placeholder (100% local); a gravação diz por que vai sem plano (item 5)
+                    lock (_liveRecLock) _liveRecorder?.DefinirPlano(null, MotivoSemPlano.SemChave);
+                    return;
+                }
 
                 var carroId = string.IsNullOrWhiteSpace(_options.CarroId)
                     ? PlanoStintReader.CarroIdBubi
@@ -710,7 +767,12 @@ public sealed partial class MainWindow
                 {
                     try
                     {
-                        var plano = await leitor.BuscarAsync(carroId, ct).ConfigureAwait(false);
+                        // Item 5 (06/11/2026): «plano do dia» pela hora do GPS (notebook + diferença do RaceBox,
+                        // item 3) — com o relógio do Windows 5 dias atrás (05/11) o plano de hoje sairia «fora do dia».
+                        var agoraIso = DateTimeOffset.FromUnixTimeMilliseconds(_relogioGps.AgoraMs())
+                            .ToString("O", System.Globalization.CultureInfo.InvariantCulture);
+                        var leitura = await leitor.LerAsync(carroId, ct, agoraIso).ConfigureAwait(false);
+                        var plano = leitura.Plano;
                         SessionEstado? estado;
                         lock (_liveRecLock) estado = _liveRecorder?.Estado();
                         var naPista = estado?.Gravando ?? false;
@@ -718,6 +780,10 @@ public sealed partial class MainWindow
                             ? DateTimeOffset.FromUnixTimeMilliseconds(_relogioGps.AgoraMs()) - TimeSpan.FromSeconds(estado!.TempoS)   // item 3: o plano nasce na hora da nuvem
                             : null;
                         var decisao = _trocaPlanoStint.Avaliar(plano, naPista, inicioIda);
+                        // Item 5: a gravação leva o plano EM VIGOR (o da barra; o pendente do próximo stint só
+                        // vale quando entrar). Sem plano na barra, vai o motivo desta leitura.
+                        var emVigor = _trocaPlanoStint.Atual;
+                        lock (_liveRecLock) _liveRecorder?.DefinirPlano(emVigor, emVigor is null ? leitura.Motivo : null);
                         var barra = PlanoStintParser.ExpandirBarra(decisao?.Plano, BarMaxSlots);
                         if (decisao is not null && barra is not null)
                         {

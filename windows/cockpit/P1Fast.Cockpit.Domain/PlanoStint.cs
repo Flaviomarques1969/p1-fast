@@ -46,7 +46,35 @@ public sealed record PlanoStint(
     string? Autodromo,
     string? AprovadoEm,
     string Origem,
-    string? EnvelopeCriadoEm = null);
+    string? EnvelopeCriadoEm = null,
+    string? EnvelopeId = null,
+    string? PlanoJson = null);
+
+/// <summary>Item 5 (06/11/2026, «gravação leva o plano»): uma leitura do plano na nuvem COM o
+/// porquê. Plano = o plano válido e do dia (null = barra no placeholder); EnvelopeId = id do
+/// envelope lido, mesmo quando ele não serve (fora do dia, inválido) — só diagnóstico; Motivo =
+/// por que não há plano (null quando há). A gravação guarda o motivo: «sem plano» nunca é
+/// silencioso nem inventado.</summary>
+public sealed record LeituraPlanoStint(PlanoStint? Plano, string? EnvelopeId, string? Motivo)
+{
+    public static LeituraPlanoStint Sem(string motivo, string? envelopeId = null) => new(null, envelopeId, motivo);
+}
+
+/// <summary>Os porquês de uma leitura sem plano (vão para a gravação no evento «plano»).</summary>
+public static class MotivoSemPlano
+{
+    public const string AindaNaoLido = "ainda-nao-lido";       // gravação abriu antes da 1ª leitura da nuvem
+    public const string SemChave = "sem-chave";                 // sem P1FAST_SUPABASE_ANON: 100% local
+    public const string CarroVazio = "carro-vazio";
+    public const string SemRede = "sem-rede";                   // exceção na leitura (rede, tempo esgotado)
+    public const string RespostaVazia = "resposta-vazia";
+    public const string JsonInvalido = "json-invalido";
+    public const string SemEnvelope = "sem-envelope";           // a nuvem não tem envelope deste carro
+    public const string EnvelopeSemPlano = "envelope-sem-plano"; // envelope sem plano_stint
+    public const string ForaDoDia = "fora-do-dia";              // o último envelope é de outro dia (Brasília)
+    public const string PlanoInvalido = "plano-invalido";       // plano sem voltas, ou «treinar» sem foco
+    public static string Http(int status) => "http-" + status.ToString(CultureInfo.InvariantCulture);
+}
 
 /// <summary>Traduz o plano_stint do envelope (nuvem) nos tipos de volta da barra. Puro,
 /// sem rede, NUNCA lança — na dúvida devolve null e a UI cai no placeholder.</summary>
@@ -90,8 +118,15 @@ public static class PlanoStintParser
     /// VÁLIDO e DO DIA (fuso Brasília), ou null (→ placeholder). Porta pura de
     /// buscarPlanoStintDaNuvem (treino-stint.js 106-131): nunca lança.</summary>
     public static PlanoStint? DaRespostaNuvem(string? corpoJson, string? agoraIso = null)
+        => LerDaRespostaNuvem(corpoJson, agoraIso).Plano;
+
+    /// <summary>Item 5 (06/11/2026): a MESMA decisão do DaRespostaNuvem, devolvendo também o id do
+    /// envelope, o plano bruto (PlanoJson, para a gravação) e o MOTIVO quando não há plano. O
+    /// «agora» do dia vem de fora (a tela passa a hora do GPS quando há: relógio do notebook
+    /// errado não apaga o plano de hoje). Nunca lança.</summary>
+    public static LeituraPlanoStint LerDaRespostaNuvem(string? corpoJson, string? agoraIso = null)
     {
-        if (string.IsNullOrWhiteSpace(corpoJson)) return null;
+        if (string.IsNullOrWhiteSpace(corpoJson)) return LeituraPlanoStint.Sem(MotivoSemPlano.RespostaVazia);
         try
         {
             using var doc = JsonDocument.Parse(corpoJson);
@@ -102,33 +137,38 @@ public static class PlanoStintParser
             JsonElement envelope;
             if (raiz.ValueKind == JsonValueKind.Array)
             {
-                if (raiz.GetArrayLength() == 0) return null;
+                if (raiz.GetArrayLength() == 0) return LeituraPlanoStint.Sem(MotivoSemPlano.SemEnvelope);
                 envelope = raiz[0];
             }
             else if (raiz.ValueKind == JsonValueKind.Object)
             {
                 envelope = raiz;
             }
-            else return null;
+            else return LeituraPlanoStint.Sem(MotivoSemPlano.JsonInvalido);
+
+            if (envelope.ValueKind != JsonValueKind.Object) return LeituraPlanoStint.Sem(MotivoSemPlano.JsonInvalido);
+            var envelopeId = TextoOuNull(envelope, "id");
 
             if (!envelope.TryGetProperty("plano_stint", out var planoEl)
                 || planoEl.ValueKind != JsonValueKind.Object)
-                return null; // envelope sem plano (coluna ausente/nula) → placeholder
+                return LeituraPlanoStint.Sem(MotivoSemPlano.EnvelopeSemPlano, envelopeId); // coluna ausente/nula → placeholder
 
             // REGRA DO DIA: created_at do envelope OU plano_stint.aprovadoEm.
             var createdAt = TextoOuNull(envelope, "created_at");
             var aprovadoEm = TextoOuNull(planoEl, "aprovadoEm");
             var aprovadoDia = DiaBrasilia(createdAt ?? aprovadoEm);
             var hoje = DiaBrasilia(agoraIso ?? DateTimeOffset.UtcNow.ToString("O", CultureInfo.InvariantCulture));
-            if (aprovadoDia is null || aprovadoDia != hoje) return null;
+            if (aprovadoDia is null || aprovadoDia != hoje) return LeituraPlanoStint.Sem(MotivoSemPlano.ForaDoDia, envelopeId);
 
             return Validar(planoEl, "nuvem") is { } plano
-                ? plano with { EnvelopeCriadoEm = createdAt }
-                : null;
+                ? new LeituraPlanoStint(
+                    plano with { EnvelopeCriadoEm = createdAt, EnvelopeId = envelopeId, PlanoJson = planoEl.GetRawText() },
+                    envelopeId, null)
+                : LeituraPlanoStint.Sem(MotivoSemPlano.PlanoInvalido, envelopeId);
         }
         catch
         {
-            return null; // JSON malformado / qualquer surpresa → placeholder
+            return LeituraPlanoStint.Sem(MotivoSemPlano.JsonInvalido); // JSON malformado / qualquer surpresa → placeholder
         }
     }
 

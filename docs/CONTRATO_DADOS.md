@@ -61,6 +61,18 @@ lê com desconfiança (`ReciboTv.Ler`: só campos conhecidos, números em faixa,
 como evento `recibo-tv` (`SessionRecorder.EventoDeFora`: não abre gravação, não a segura aberta, não esconde
 lacuna do carro) → o atraso de cada saída sobe com a gravação. Provas: `ReciboTvItem3Tests`,
 `tests/node-smoke-tv-honesta.mjs`.
+**Plano do stint na gravação** (evento `plano`, item 5 da fila da arquitetura, 06/11/2026, «painel do Bruno»):
+a tela lê o último envelope do carro a cada 15 s (`PlanoStintReader.LerAsync`, «do dia» pela hora do GPS) e diz
+ao gravador qual plano está NA BARRA (`SessionRecorder.DefinirPlano`; o plano do próximo stint, lido com o carro
+rodando, só vale quando entra na barra). O `.jsonl` grava o evento `plano` {`envelopeId`, `envelopeCriadoEm`,
+`pilotoId`, `voltas`, `plano` (o `plano_stint` bruto do envelope), `motivo`} no 1º registro e a cada troca; sem
+plano = `envelopeId`/`plano` nulos COM o `motivo` (`ainda-nao-lido`, `sem-chave`, `sem-rede`, `http-N`,
+`fora-do-dia`, `sem-envelope`, `envelope-sem-plano`, `plano-invalido`, `carro-vazio`, `resposta-vazia`,
+`json-invalido`), nunca inventado. O `.meta.json` fechado
+leva `EnvelopeId` e `PilotoId`. Na subida (`p1fast-upload`) a parte 0 da `sessao_dumps` ganha em `sessao_meta`
+`envelope_id`, `piloto_id`, `plano_stint` (o último em vigor), `envelopes` (todos os vistos, em ordem) e
+`plano_motivo` — gravação sem evento `plano` (antiga) sobe como antes. É o identificador comum do stint partido
+pela parada de 12 s no box. Conta única: `PlanoNaGravacao.cs` (Domain). Provas: `PlanoNaGravacaoItem5Tests`.
 
 > Se um dado NÃO está nesta lista, o carro não transmite hoje → nenhuma tela pode mostrá-lo
 > como real (ex.: temperatura de pneu, curso de amortecedor — sensor não existe).
@@ -153,6 +165,7 @@ durável **NÃO** é um 2º feed ao vivo nem uma 2ª conexão de tela.
 |---|---|---|
 | GPS ao vivo SEM perder fix (fila + reenvio) | `GpsLivePublisher` (espelha o motor) | ✅ Parte A feita (2026-06-30) |
 | Upload da gravação `.jsonl` completa | `p1fast-upload` → tabela `sessao_dumps` | ✅ Parte B (produtor) |
+| Plano do stint na ficha da gravação (item 5, 06/11/2026): eventos `plano` do `.jsonl` → `sessao_meta` (`envelope_id`, `piloto_id`, `plano_stint`, `envelopes`, `plano_motivo`) | `PlanoNaGravacao.cs` (Domain), chamado pelo `p1fast-upload` | 🧪 pronto em desenvolvimento (06/11/2026), não está no ar |
 | Disparo automático no fim da sessão | `MainWindow.Live.cs` `StopLive` (processo destacado, só `--producao`) | ✅ §7.4 feito (2026-06-30) |
 | Consumidor: lê o dump → calcula → grava | nuvem (iMac): `cerebro-coach vminKmh` → `segment_executions.vmin_*` / `padroes_telemetria_por_volta` | ⏳ lado do iMac |
 | Consumidor automático das voltas (item 1 do plano de 31/10/2026): gravação completa → `volta-sozinha.js` → `voltas` da sessão do app + `volta_sozinha` (resumo da saída e do dia) | função `supabase/functions/volta-sozinha` chamada pelo `pg_cron` a cada 1 min só quando há gravação pendente (mig 0055) | 🧪 pronto em desenvolvimento (31/10/2026), não está no ar |

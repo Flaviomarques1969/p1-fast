@@ -19,6 +19,16 @@ public partial class App : Application
     public App()
     {
         InitializeComponent();
+        // Item 5 (06/11/2026, «painel do Bruno: não fechar no meio»): erro não tratado derrubava o
+        // programa com a gravação aberta (vira órfã «interrompida» só no próximo boot). Agora, antes de
+        // cair, a gravação fecha certinha («erro») e o erro fica em p1fast-sessoes/erros-cockpit.log.
+        // Não engole o erro: o programa cai como antes (seguir rodando num estado desconhecido é pior).
+        UnhandledException += (_, e) => (_window as MainWindow)?.EncerrarGravacaoPorErro(e.Exception, "ui");
+        AppDomain.CurrentDomain.UnhandledException += (_, e) =>
+            (_window as MainWindow)?.EncerrarGravacaoPorErro(e.ExceptionObject as Exception, "processo");
+        // Tarefa de fundo com erro não observado não derruba o .NET 8 — só fica registrada.
+        System.Threading.Tasks.TaskScheduler.UnobservedTaskException += (_, e) =>
+            MainWindow.RegistrarErro(e.Exception, "tarefa");
     }
 
     protected override void OnLaunched(LaunchActivatedEventArgs args)
