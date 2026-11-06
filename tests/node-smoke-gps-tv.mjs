@@ -473,6 +473,22 @@ t('Cockpit (item 7): canal e .jsonl levam gVert da MESMA peça (Converter com f.
   && /_liveRecorder\?\.Gps\([\s\S]{0,600}?gVert[,\s][\s\S]{0,300}?\}/.test(live));
 t('Cockpit: G do canal sai da MESMA peça do cérebro (Acel.Converter), sem aprender de novo',
   /_gpsFiltro\.Acel\.Converter\(f\.GX, f\.GY(, f\.GZ)?\)/.test(live) && !/_gpsFiltro\.Acel\.Ler\(/.test(live));
+// Item 4 (06/11): zero do box guardado. A REGRA mora no Domain (ZeroDoBoxAoVivo, com teste C#); a tela só liga as
+// pontas — e a tela não roda no Mac, então quem apagar uma ponta reprova aqui (régua (3) do revisor).
+const zeroTela = ler('windows/cockpit/P1Fast.Cockpit.UI/MainWindow.ZeroDoBox.cs');
+const iniciarLive = (live.match(/private void IniciarLive\([\s\S]*?\n {4}\}\n/) || [''])[0];
+const onLiveGps = (live.match(/private void OnLiveGps\(RaceBoxFix f\)[\s\S]*?\n {4}\}\n/) || [''])[0];
+t('Cockpit (item 4): IniciarLive carrega o zero do box (CarregarZeroDoBox) logo após a luz de marcha',
+  /CarregarLuzMarcha\(\);[^\n]*\n\s*CarregarZeroDoBox\(\);/.test(iniciarLive), iniciarLive.length + ' caracteres no IniciarLive');
+t('Cockpit (item 4): OnLiveGps entrega cada fix ao zero do box (posição, hora, «hora do GPS») ANTES do Converter e do Aceitar',
+  /_zeroDoBox\?\.Fix\(f\.Lat, f\.Lng, tWall, f\.HoraGps && f\.TWallMs > 0\);[\s\S]*?_gpsFiltro\.Acel\.Converter\(f\.GX[\s\S]*?_gpsFiltro\.Aceitar\(/.test(onLiveGps),
+  onLiveGps.length + ' caracteres no OnLiveGps');
+t('Cockpit (item 4): o zero do box nasce da peça do Domain com o arquivo e a tela grava o que ela manda guardar',
+  /new ZeroDoBoxAoVivo\(_gpsFiltro\.Acel, _zeroDoBoxStore\.Carregar\(\)\)/.test(zeroTela) && /\.ZeroParaGuardar \+= GuardarZeroDoBox;/.test(zeroTela));
+t('Cockpit (item 4): guardar o zero sai da thread do RaceBox, com a hora do GPS, e gravação fora de ordem não volta atrás',
+  /void GuardarZeroDoBox\(ZeroDoBox zero, long tGpsMs\)[\s\S]*?Task\.Run\([\s\S]*?if \(tGpsMs < _zeroDoBoxUltimoMs\) return;[\s\S]*?store\.Salvar\(zero, tGpsMs\); _zeroDoBoxUltimoMs = tGpsMs;/.test(zeroTela));
+t('Cockpit (item 4): .jsonl grava zeroHerdado da MESMA peça (Acel.ZeroHerdado)',
+  /bool zeroHerdado = zeroOk && _gpsFiltro\.Acel\.ZeroHerdado;/.test(onLiveGps) && /_liveRecorder\?\.Gps\([\s\S]{0,600}?zeroHerdado[,\s]/.test(onLiveGps));
 const contrato = ler('docs/CONTRATO_DADOS.md');
 t('contrato: gLong/gLat/zeroOk registrados e casa do cérebro da TV listada',
   /gLong/.test(contrato) && /zeroOk/.test(contrato) && /cerebro-gps-tv\.js/.test(contrato));
