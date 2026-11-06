@@ -161,6 +161,9 @@ public sealed partial class MainWindow
                 // Flávio, por execução. A trava do LivePublisher só abre nesse caso.
                 var canal = _options.Producao ? LivePublisher.CanalProducao : LiveCanalTeste;
                 _liveNuvem = new SupabaseRealtimeChannel(LiveSupabaseUrl, anon, canal);
+                // Item 3 (06/11/2026): a TV do box devolve a cada 10 s quanto o dado demorou do carro até ela
+                // (evento 'recibo-tv'); vai para a gravação da saída — só com a sessão aberta, sem segurá-la.
+                _liveNuvem.ReciboTvRecebido += r => { lock (_liveRecLock) _liveRecorder?.EventoDeFora("recibo-tv", r.Dados()); };
                 _livePublisher = new LivePublisher(_liveNuvem, canal, permitirProducao: _options.Producao);
                 _liveGpsPublisher = new GpsLivePublisher(_liveNuvem, canal, permitirProducao: _options.Producao);
                 _liveCloudTask = Task.Run(() => LacoNuvemAsync(_liveCts.Token));

@@ -142,6 +142,7 @@ const CASAS = [
   'web/command-box/video-tv.js',
   'web/command-box/cerebro/cerebro-pagina-volta.js',
   'web/command-box/cerebro/volta-sozinha.js',
+  'web/command-box/cerebro/hora-do-gps.js',          // hora de cada linha no relógio do PRÓPRIO GPS (item 3, 06/11)
   'web/command-box/cerebro/troca-marcha-g.js',
   'web/command-box/cerebro/traseira-giro.js',
   'web/cockpit/arquivo-sessoes.js',
