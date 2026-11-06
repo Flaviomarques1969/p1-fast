@@ -1844,3 +1844,56 @@ CATRACA (F4) a escrever: (1) 11h19: ≥ 90% dos «embalo com velocidade subindo�
 - Passe: A fechada (3bc429cea + 2952dd246); B Domain commitada 532ce220a; tela não ligada; painel 0353 aberto.
   Conferido agora: worktree acelerar-rolar limpa, HEAD 532ce220a — bate. Território p1fast-gestao-1105 com a worktree — bate.
   Painel 0353: sem resposta em ~/Downloads; escuta pid 43351 viva. Segue: ligar o zero na tela (MainWindow.Live.cs).
+- Tela LIGADA (commit c6a7872f2): MainWindow.ZeroDoBox.cs novo (CarregarZeroDoBox no IniciarLive após a luz de marcha; Herdar com
+  UtcNow nas duas pontas; ZeroFechado assinado 1 vez → Salvar em Task.Run + lock, gravação fora de ordem não volta atrás) +
+  Live.cs: .jsonl ganha zeroHerdado. C# da tela compila no Mac 0 erro/0 aviso; sabotado (evento inexistente) = CS1061. Domain 782/782.
+- PROVA REAL B (item4-prova-real-zero/, PECA-DE-PROVA, roda numa cópia no scratchpad para não deixar bin/obj aqui): 15 ok, 0 falha,
+  APROVADO. Tarde 31/10 com o zero guardado da manhã (11:33:35, idade 1,94 h): 10959/10959 com zero (gravado 237/10959); 1º ponto
+  a 130,8 km/h já com G; zero herdado × zero da parada das 13:42:29 |dgx| 0,0127 |dgy| 0,0115 |dgz| 0,0090; depois da parada G
+  idêntico ao controle; controle sem herdar = o disco ponto a ponto (0 dif. zeroOk, 0 dif. gLong); 13 h não herda.
+  Mutações na prova real: M6 Herdar nunca herda = 4 FALHA (237/10959, 1º ponto −0,453 G); M7 parada não solta o herdado = 1 FALHA.
+  TRIAGEM (3 reprovações, as 3 da RÉGUA, nenhuma do sistema): (1) manhã comparada desde o 1º ponto — o programa estava aberto havia
+  ~3 h e já tinha zero antes de gravar; (2) entre 11:15:30 e 11:19:34 o carro ficou parado com o programa aberto aprendendo SEM
+  gravar (11h19 começa com zero −0,510, peça contínua vinha com −0,512); (3) na peça contínua o 1º «zero» da 11h19 é o fim da parada
+  da 11h11. Régua final: peça nova por gravação, compara do 1º zero que fecha nela ao fim (11h11 241 pts, 11h19 196 pts, 0 dif.).
+- Segue: F4 provas-item-4.sh + revisor.
+- F4 a escrever (provas-item-4.sh, molde provas-item-3.sh): REPO acelerar-rolar, REF claude/acelerar-rolar-20261106, BASE 8346198e4,
+  MINDOM 782 (medido em c6a7872f2). Branch muda 9 arquivos (git diff --stat). Seções: composição; citação por nome; evento ZeroFechado
+  ouvido na tela (+= em MainWindow.ZeroDoBox.cs — o sabotador da seção 8 do item 3 mexe no Live.cs: apontar para o arquivo que tem o +=);
+  Domain inteiro + GpsZeroDoBoxItem4Tests por [Fact]/[InlineData]; mutações C# (M6 Herdar nunca herda: «if (ZeroOk) return false;» →
+  «if (ZeroOk || guardadoEmMs != long.MinValue) return false;» — sem código inalcançável, o Domain trata aviso como erro; M7 tirar
+  «ZeroHerdado = false;»); tela compila + sabotada; JS gps-tv + mutações M1–M5 da parte A; prova real A (node item4-prova-real-fase.mjs
+  <ref> <base> 3 gravações) e B (item4-prova-real-zero copiado para $T, dotnet run -p:DomainProj=<ref>, + M6/M7 nele); smoke inteiro
+  REF×BASE; prova local da nuvem igual ao item 3 (28/28). Depois: revisor; F5 PACOTE + SendMessage p1fast-appletv.
+- ~04:35 PONTO DE PARADA 1106-0435 (passe ~/.claude/retomadas/20261106-0435-p1fast.md). Próximo: painel 0353 → F4 provas-item-4.sh → revisor → F5.
+
+## RETOMADA 1106-0435 (06/11, janela nova após /clear) — passe × fonte
+- Passe: A fechada; B Domain 532ce220a + tela c6a7872f2; prova real B APROVADA 15/0; falta F4, revisor, F5; painel 0353 aberto.
+  Conferido agora: worktree acelerar-rolar limpa, HEAD c6a7872f2, 9 arquivos × 8346198e4 — bate. Território p1fast-gestao-1105
+  (esta janela, ttys013) com a worktree — bate. Painel 0353: sem resposta em ~/Downloads; escutas antigas 43351/82267 vivas,
+  escuta rearmada nesta conversa. Cópia da BASE: scratchpad c65db510…/base em 8346198e4 (remover na F5). Segue: F4.
+- F4 ESCRITA (06/11 ~04h50), NÃO rodada ainda: provas-item-4.sh (sintaxe ok, bash 3.2) — 12 seções: composição; citação (pacote da
+  nuvem = carimbo sha + M-PACOTE); ZeroFechado ouvido na tela; chaves NOVAS da gravação derivadas do diff da UI → CONTRATO;
+  Domain inteiro + contagem [Fact]/[InlineData]; mutações C# M6–M10; tela compila + sabotada no arquivo do +=; JS M1–M5 + M-PACOTE;
+  provas reais A (fase, + controle BASE×BASE e M5), «nada muda» (item4-prova-real-igual.mjs, PECA-DE-PROVA nova: TV do box a cada
+  volta, página da volta e nuvem iguais sem a fase — rodada à mão 11 ok/0 falha APROVADO, 1ª rodada reprovou só pela RÉGUA (11h11
+  sem volta completa), controle PASSO_RASTRO 5 m = REPROVADO 5 falha) e C (zero, + M6/M7); smoke REF×BASE; nuvem local piso 28.
+- Achado da régua (chaves novas): zeroHerdado não estava no CONTRATO_DADOS → commit 019706113 na branch (só doc).
+- PRÓXIMO: rodar em 2º plano `bash provas-item-4.sh > provas-item-4-rodada1-20261106.txt 2>&1` (colima ligado, ~15 min), triar
+  régua × sistema; depois revisor; F5.
+- ~04:55 PONTO DE PARADA 1106-0443 (passe ~/.claude/retomadas/20261106-0443-p1fast.md). Próximo: painel 0353 → rodar provas-item-4.sh e triar → revisor → F5.
+
+## RETOMADA 1106-0443 (06/11, janela nova após /clear) — passe × fonte
+- Passe: A fechada; B Domain + tela + CONTRATO (019706113); F4 escrita e não rodada; painel 0353 aberto.
+  Conferido agora: worktree acelerar-rolar limpa, HEAD 019706113 — bate. Território p1fast-gestao-1105 (esta janela, ttys013) com a
+  worktree — bate. Painel 0353: sem resposta em ~/Downloads; escuta rearmada nesta conversa. Cópia da BASE em 8346198e4 presente;
+  docker ligado. provas-item-4-rodada1-20261106.txt NÃO existe (o passe o listava como alterado; a rodada não aconteceu). Segue: rodar F4.
+- 04h45 F4 rodada 1 lançada em 2º plano (saída provas-item-4-rodada1-20261106.txt); revisor independente lançado em paralelo
+  (pedido revisor-item-4-PEDIDO.md → laudo revisor-item-4-20261106.md; só leitura, não roda a catraca inteira).
+  Obs.: os carimbos «~05:00»/«~05:05» das seções anteriores estavam adiantados (relógio agora marca 04h45).
+- 04h50 F4 RODADA 1 = 61 ok, 0 falha, rc=0 (provas-item-4-rodada1-20261106.txt, REF 019706113). TRIAGEM DO VERDE (2 pontos, os 2 da RÉGUA):
+  (1) prova real A dava «3/3 aprovadas» contando a tarde 16-35-20 com 0 ponto de cor (sem zero = sem fase) → verde por cegueira na
+  linha; régua agora separa «sem dado» e exige ≥ 2 gravações COM dado (fail-closed). Provado: 3 gravações = APROVADO 2 com dado rc 0;
+  CONTROLES só a tarde = REPROVADO rc 1, só a 11h19 = REPROVADO rc 1. (2) M-PACOTE: real (linha FAIL «pacote da função em dia»
+  achada pelo filtro), só o placar saía vazio (o smoke escreve «RESULTADO: N/M») → leitura do placar aceita esse formato.
+  Cópias: item4-prova-real-fase.mjs.bak-triagem-verde-* e provas-item-4.sh.bak-triagem-verde-*. Rodada 2 depois do laudo do revisor.

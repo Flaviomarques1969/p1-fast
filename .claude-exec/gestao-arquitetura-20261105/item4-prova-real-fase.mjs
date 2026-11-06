@@ -46,7 +46,7 @@ function rastroComIndice(mod, pontos) {
   return lista;
 }
 
-let ruins = 0;
+let ruins = 0, comDado = 0; const semDado = [];
 for (const arq of arqs) {
   const pontos = ref.pv.pontosDaGravacao(linhasDe(arq));
   const t = pontos.map(p => p.t / 1000), v = pontos.map(p => (p.kmh ?? 0) / 3.6);
@@ -78,7 +78,12 @@ for (const arq of arqs) {
   r.pctVirou = r.embaloSubindo ? Math.round(1000 * r.viraramAcel / r.embaloSubindo) / 10 : null;
   console.log(JSON.stringify(r));
   // regressão: ponto que era aceleração com a velocidade SUBINDO não pode virar embalo
+  if (r.embaloSubindo > 0) comDado++; else semDado.push(r.arq);
   if (r.comFase > 0 && (r.pctVirou == null || r.pctVirou < 90 || r.freioDif > 0 || !r.mesmoLugar || r.acelViraEmbaloSubindo > 0)) ruins++;
 }
-console.log(`RESULTADO: ${ruins === 0 ? 'APROVADO' : 'REPROVADO'} (${arqs.length - ruins}/${arqs.length} gravações; aceite = ≥ 90% do «embalo com velocidade subindo» vira aceleração, freio idêntico ponto a ponto)`);
+// fail-closed: gravação sem nenhum «embalo com velocidade subindo» (ex.: a tarde de 31/10, sem zero = sem cor) não prova nada;
+// ela é declarada à parte e o aceite exige pelo menos 2 gravações COM dado (triagem do verde, 06/11).
+if (semDado.length) console.log(`sem dado (nenhum ponto «embalo com velocidade subindo» na regra antiga): ${semDado.join(', ')}`);
+if (comDado < 2) ruins++;
+console.log(`RESULTADO: ${ruins === 0 ? 'APROVADO' : 'REPROVADO'} (${comDado} gravação(ões) com dado de ${arqs.length}, ${ruins} ruim(ns); aceite = ≥ 90% do «embalo com velocidade subindo» vira aceleração, freio idêntico ponto a ponto)`);
 process.exit(ruins === 0 ? 0 : 1);

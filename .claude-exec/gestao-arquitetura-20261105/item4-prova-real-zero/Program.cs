@@ -42,7 +42,7 @@ List<Ponto> Carregar(string nome)
             double? N(string k) => d.TryGetProperty(k, out var v) && v.ValueKind == JsonValueKind.Number ? v.GetDouble() : null;
             lista.Add(new Ponto(s.GetProperty("Seq").GetInt64(), s.GetProperty("TMono").GetInt64(), s.GetProperty("TWall").GetInt64(),
                 N("lat") ?? double.NaN, N("lon") ?? double.NaN, N("fix") ?? 0, N("hacc") ?? 999, N("heading"), N("gx"), N("gy"), N("gz"), N("kmh"),
-                d.TryGetProperty("zeroOk", out var z) && z.ValueKind == JsonValueKind.True));
+                d.TryGetProperty("zeroOk", out var z) && z.ValueKind == JsonValueKind.True, N("gLong")));
         }
     }
     lista.Sort((a, b) => a.Seq.CompareTo(b.Seq));
@@ -53,13 +53,13 @@ List<Ponto> Carregar(string nome)
 Rodada Rodar(GpsFiltroAoVivo filtro, List<Ponto> pts)
 {
     var saida = new List<Saida>(pts.Count);
-    var zeros = new List<(ZeroDoBox z, long tWall)>();
-    long tAgora = 0;
-    void Ouvir(ZeroDoBox z) => zeros.Add((z, tAgora));
+    var zeros = new List<(ZeroDoBox z, long tWall, int idx)>();
+    long tAgora = 0; int iAgora = -1;
+    void Ouvir(ZeroDoBox z) => zeros.Add((z, tAgora, iAgora));
     filtro.Acel.ZeroFechado += Ouvir;
     foreach (var p in pts)
     {
-        tAgora = p.TWall;
+        tAgora = p.TWall; iAgora++;
         var g = filtro.Acel.Converter(p.Gx, p.Gy, p.Gz);
         bool zeroOk = g?.ZeroOk ?? false;
         saida.Add(new Saida(g?.Long, zeroOk, zeroOk && filtro.Acel.ZeroHerdado));
@@ -78,21 +78,44 @@ var filtroManha = new GpsFiltroAoVivo();
 var rm1 = Rodar(filtroManha, m1); var rm2 = Rodar(filtroManha, m2);
 var zerosManha = rm1.Zeros.Concat(rm2.Zeros).ToList();
 Item(zerosManha.Count > 0, $"manhã: {zerosManha.Count} zeros fecharam (11h11 {rm1.Zeros.Count}, 11h19 {rm2.Zeros.Count})");
-var (zGuardado, tGuardado) = zerosManha.Last();
+var (zGuardado, tGuardado, _) = zerosManha.Last();
 Console.WriteLine($"      zero guardado (último da manhã, {Hora(tGuardado)}): gx {G(zGuardado.X)} gy {G(zGuardado.Y)} gz {(zGuardado.Z is { } zz ? G(zz) : "—")}");
-int okManhaGravado = m1.Concat(m2).Count(p => p.ZeroOkGravado);
-int okManhaPeca = rm1.Saida.Concat(rm2.Saida).Count(s => s.ZeroOk);
-Item(okManhaPeca == okManhaGravado, $"manhã: a peça reproduz o gravado ({okManhaPeca} × {okManhaGravado} pontos com zero)");
+// A manhã gravada já começa COM zero (o programa estava aberto havia ~3 h e aprendeu antes de gravar) e, entre
+// as duas gravações (11:15:30 → 11:19:34), o carro ficou parado com o programa aberto aprendendo SEM gravar.
+// Por isso só se compara DENTRO de cada gravação, numa peça NOVA por gravação, do 1º zero que fecha nela (numa
+// peça nova a janela do zero começa vazia, como a do notebook depois de andar) até o fim: ali zeroOk e gLong
+// (3 casas, como o disco grava) batem ponto a ponto. Na peça contínua o 1º «zero» da 11h19 é o fim da parada
+// que veio da 11h11 — não serve de marco.
+// (Triagem 06/11: as três primeiras versões desta comparação reprovaram por régua — ver PLANO, RETOMADA 1106-0426.)
+foreach (var (nome, pts) in new[] { ("11h11", m1), ("11h19", m2) })
+{
+    var rod = Rodar(new GpsFiltroAoVivo(), pts);
+    int k = rod.Zeros.Count > 0 ? rod.Zeros[0].idx : -1;
+    int difOk = 0, difG = 0, nCmp = 0;
+    for (int i = k + 1; k >= 0 && i < pts.Count; i++)
+    {
+        nCmp++;
+        if (rod.Saida[i].ZeroOk != pts[i].ZeroOkGravado) difOk++;
+        double? gP = rod.Saida[i].GLong is { } gl ? Math.Round(gl, 3) : null;
+        if (gP != pts[i].GLongGravado) difG++;
+    }
+    Item(k >= 0 && nCmp >= AceleracaoCarro.LeiturasMinZero && difOk == 0 && difG == 0,
+        $"manhã {nome}: do 1º zero que fecha na gravação ({(k >= 0 ? Hora(pts[k].TWall) : "nenhum")}) ao fim, a peça reproduz o disco: {nCmp} pontos, {difOk} dif. de zeroOk, {difG} dif. de gLong");
+}
 
 long tAbriu = tarde[0].TWall - tarde[0].TMono;   // o programa da tarde abriu TMono ms antes do 1º ponto
 Console.WriteLine($"      programa da tarde aberto às {Hora(tAbriu)} (1º ponto {Hora(tarde[0].TWall)}, {tarde[0].Kmh:0.0} km/h); idade do zero guardado {(tAbriu - tGuardado) / 3_600_000.0:0.00} h");
 
 // ── C1: tarde sem herdar = o que aconteceu ──
+// o esperado sai do ARQUIVO (zeroOk que o notebook gravou em 31/10), não de número digitado aqui
+int okGravadoTarde = tarde.Count(p => p.ZeroOkGravado);
+Item(okGravadoTarde > 0 && okGravadoTarde < tarde.Count, $"tarde gravada: {okGravadoTarde}/{tarde.Count} com zero (o defeito existe na fonte)");
 var rc1 = Rodar(new GpsFiltroAoVivo(), tarde);
 int okC1 = rc1.Saida.Count(s => s.ZeroOk);
-Item(okC1 == 237 && tarde.Count == 10959, $"C1 controle sem herdar: {okC1}/{tarde.Count} pontos com zero (gravado em 31/10: 237/10959)");
+Item(okC1 == okGravadoTarde, $"C1 controle sem herdar: {okC1}/{tarde.Count} pontos com zero (gravado em 31/10: {okGravadoTarde}/{tarde.Count})");
 int difC1 = tarde.Select((p, i) => p.ZeroOkGravado != rc1.Saida[i].ZeroOk ? 1 : 0).Sum();
-Item(difC1 == 0, $"C1 igual ao arquivo ponto a ponto ({difC1} diferenças)");
+int difC1G = tarde.Select((p, i) => p.GLongGravado != (rc1.Saida[i].GLong is { } gl ? Math.Round(gl, 3) : (double?)null) ? 1 : 0).Sum();
+Item(difC1 == 0 && difC1G == 0, $"C1 igual ao arquivo ponto a ponto ({difC1} dif. de zeroOk, {difC1G} dif. de gLong)");
 Item(rc1.Zeros.Count > 0, $"C1: a tarde fecha zero na 1ª parada ({(rc1.Zeros.Count > 0 ? Hora(rc1.Zeros[0].tWall) : "nenhuma")})");
 var z1342 = rc1.Zeros[0].z;
 int iParada = tarde.FindIndex(p => p.TWall >= rc1.Zeros[0].tWall);
@@ -129,13 +152,13 @@ var filtroC2 = new GpsFiltroAoVivo();
 bool herdouVelho = filtroC2.Acel.Herdar(zGuardado, tAbriu - 13 * 3_600_000L, tAbriu);
 var rc2 = Rodar(filtroC2, tarde);
 int okC2 = rc2.Saida.Count(s => s.ZeroOk);
-Item(!herdouVelho && okC2 == 237, $"C2 zero guardado com 13 h: herdou={herdouVelho}, {okC2}/{tarde.Count} (tem de voltar a 237)");
+Item(!herdouVelho && okC2 == okGravadoTarde, $"C2 zero guardado com 13 h: herdou={herdouVelho}, {okC2}/{tarde.Count} (tem de voltar ao gravado, {okGravadoTarde})");
 
 Console.WriteLine($"{ok} ok, {falha} falha");
 Console.WriteLine(falha == 0 ? "RESULTADO: APROVADO" : "RESULTADO: REPROVADO");
 return falha == 0 ? 0 : 1;
 
 record Ponto(long Seq, long TMono, long TWall, double Lat, double Lon, double Fix, double Hacc, double? Heading,
-    double? Gx, double? Gy, double? Gz, double? Kmh, bool ZeroOkGravado);
+    double? Gx, double? Gy, double? Gz, double? Kmh, bool ZeroOkGravado, double? GLongGravado);
 record Saida(double? GLong, bool ZeroOk, bool ZeroHerdado);
-record Rodada(List<Saida> Saida, List<(ZeroDoBox z, long tWall)> Zeros);
+record Rodada(List<Saida> Saida, List<(ZeroDoBox z, long tWall, int idx)> Zeros);
