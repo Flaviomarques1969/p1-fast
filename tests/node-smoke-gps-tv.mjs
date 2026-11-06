@@ -89,12 +89,13 @@ function rodar(cerebro, tempos, { inicioFrac = 0.9, extra = () => ({}), pularEm 
 // 2) Círculo de G e cor do mapa
 {
   const c = criarCerebroGpsTv({ marcoChegada: MARCO, projetar });
-  // G do notebook: freando forte na 1ª metade de cada volta, curva à esquerda na 2ª
+  // G do notebook: freando forte na 1ª metade de cada volta, curva à esquerda na 2ª. A velocidade do GPS acompanha
+  // (item 4: fora da freada a fase vem dela): freio 150→70, aceleração 70→150, curva rolando a −2 km/h por s
   const extra = (tw) => {
     const fase = Math.floor((tw - 1_000_000) / 40) % 1500;
-    return fase < 400 ? { gLong: -0.8, gLat: 0.1, zeroOk: true }
-      : fase < 800 ? { gLong: 0.3, gLat: 0.0, zeroOk: true }
-      : { gLong: 0.0, gLat: -1.1, zeroOk: true };
+    return fase < 400 ? { gLong: -0.8, gLat: 0.1, zeroOk: true, kmh: 150 - fase * 0.2 }
+      : fase < 800 ? { gLong: 0.3, gLat: 0.0, zeroOk: true, kmh: 70 + (fase - 400) * 0.2 }
+      : { gLong: 0.0, gLat: -1.1, zeroOk: true, kmh: 150 - (fase - 800) * 0.08 };
   };
   rodar(c, [60, 60], { extra });
   const s = c.snapshot();
@@ -104,7 +105,68 @@ function rodar(cerebro, tempos, { inicioFrac = 0.9, extra = () => ({}), pularEm 
   t('rastro do círculo = só os últimos 3 s (≤ 76 pontos a 25 Hz)', s.circuloG.rastro.length > 60 && s.circuloG.rastro.length <= 76, s.circuloG.rastro.length);
   t('nuvem da volta a 10 Hz (~600 pontos numa volta de 60 s)', s.circuloG.ultima.length >= 590 && s.circuloG.ultima.length <= 610, s.circuloG.ultima.length);
   const fases = new Set(s.mapa.ultima.map(q => q.fase));
-  t('mapa colore freio / aceleração / embalo pelo G do carro', fases.has('freio') && fases.has('acel') && fases.has('embalo'), [...fases].join(','));
+  t('mapa colore freio / aceleração / embalo (freio pelo G, o resto pela velocidade do GPS)', fases.has('freio') && fases.has('acel') && fases.has('embalo'), [...fases].join(','));
+}
+// 2a) item 4 (06/11): acelerar × rolar pela VELOCIDADE DO GPS — cada regra com o controle da regra antiga (só G)
+{
+  // anda 30 s na pista de teste a 25 Hz com G e km/h dados por funções do tempo (s); devolve cópias do rastro nos
+  // instantes pedidos (a chegada fica em 18 s: o rastro final é só a volta de 18 a 30 s)
+  const andar = (gLongDe, kmhDe, { s = 30, copiarEm = [] } = {}) => {
+    const c = criarCerebroGpsTv({ marcoChegada: MARCO, projetar });
+    let tw = 2_000_000;
+    const copias = copiarEm.map(() => null);
+    for (let i = 0; i < s * 25; i++) {
+      tw += 40;
+      const seg = i / 25;
+      c.feedGps(ponto(0.1 + i * 0.002, tw, { gLong: gLongDe(seg), gLat: 0, zeroOk: true, kmh: kmhDe(seg) }));
+      copiarEm.forEach((em, k) => { if (copias[k] == null && seg >= em) copias[k] = JSON.parse(JSON.stringify(c.snapshot().mapa.volta)); });
+    }
+    return { rastro: c.snapshot().mapa.volta, copias };
+  };
+  const conta = (r) => r.reduce((m, q) => { m[q.fase] = (m[q.fase] || 0) + 1; return m; }, {});
+  const meio = (r) => r.slice(Math.floor(r.length * 0.1), Math.floor(r.length * 0.9));   // fora das pontas
+
+  // ganha velocidade devagar (+0,5 km/h por s ≈ 0,014 G) com G abaixo de 0,10 → aceleração (era embalo)
+  const sobe = conta(meio(andar(() => 0.05, s => 120 + 0.5 * s).rastro));
+  t('item 4: velocidade subindo devagar (G +0,05) = aceleração', sobe.acel > 0 && !sobe.embalo, JSON.stringify(sobe));
+  const sobeSemKmh = conta(meio(andar(() => 0.05, () => null).rastro));
+  t('item 4 controle: mesmo G sem velocidade do GPS = embalo (regra antiga)', sobeSemKmh.embalo > 0 && !sobeSemKmh.acel, JSON.stringify(sobeSemKmh));
+  // segurando a velocidade (fim de reta no giro) → aceleração
+  const segura = conta(meio(andar(() => -0.05, () => 135).rastro));
+  t('item 4: velocidade segurando (G −0,05) = aceleração', segura.acel > 0 && !segura.embalo, JSON.stringify(segura));
+  // rolando: a velocidade cai 2,5 km/h por s com G −0,05 → embalo
+  const rola = conta(meio(andar(() => -0.05, s => 130 - 2.5 * s).rastro));
+  t('item 4: velocidade caindo 2,5 km/h por s = embalo', rola.embalo > 0 && !rola.acel, JSON.stringify(rola));
+  // caindo menos que o limite (0,5 km/h por s) → aceleração (vento a meia carga)
+  const caiPouco = conta(meio(andar(() => -0.05, s => 130 - 0.5 * s).rastro));
+  t('item 4 controle: caindo só 0,5 km/h por s = aceleração', caiPouco.acel > 0 && !caiPouco.embalo, JSON.stringify(caiPouco));
+  // freio continua só pelo G: G −0,3 com a velocidade (mal medida) subindo = freio
+  const freia = conta(meio(andar(() => -0.3, s => 100 + s).rastro));
+  t('item 4: freio continua pelo G (−0,3 G = freio mesmo com velocidade subindo)', freia.freio > 0 && !freia.acel && !freia.embalo, JSON.stringify(freia));
+  // derivada CENTRADA: velocidade parada em 130 até 15 s, depois cai 3 km/h por s. O ponto logo depois da virada nasce
+  // «acel» (janela para trás ainda vê quase só o reto) e vira «embalo» quando chegam os 0,5 s da frente.
+  // As duas cópias (15,25 s e 16 s) são da MESMA volta (a chegada só vem em 18 s).
+  const vira = andar(() => -0.05, s => (s < 15 ? 130 : 130 - 3 * (s - 15)), { copiarEm: [15.25, 16] });
+  const [cedo, depois] = vira.copias;
+  const iVira = cedo.length - 1;
+  t('item 4: ponto logo depois da virada nasce aceleração (janela para trás)', cedo[iVira].fase === 'acel', cedo[iVira].fase);
+  t('item 4: o MESMO ponto vira embalo 0,5 s depois (janela centrada)', depois.length > iVira && depois[iVira].x === cedo[iVira].x
+    && depois[iVira].fase === 'embalo', JSON.stringify(depois[iVira]));
+  // buraco no GPS de 1,2 s: a derivada não atravessa o buraco (o ponto fica com a fase que tinha). 1,2 s e não 3 s: um
+  // buraco de 3 s já some da história (ela guarda 3 s) e o teste ficaria verde sem a trava (mutação M2, 06/11)
+  const c = criarCerebroGpsTv({ marcoChegada: MARCO, projetar });
+  let tw = 3_000_000;
+  for (let i = 0; i < 100; i++) { tw += 40; c.feedGps(ponto(0.1 + i * 0.002, tw, { gLong: -0.05, gLat: 0, zeroOk: true, kmh: 130 })); }
+  const nAntes = c.snapshot().mapa.volta.length;   // pontos do rastro antes do buraco
+  tw += 1200;
+  for (let i = 100; i < 200; i++) { tw += 40; c.feedGps(ponto(0.1 + i * 0.002, tw, { gLong: -0.05, gLat: 0, zeroOk: true, kmh: 100 })); }
+  const r = c.snapshot().mapa.volta;
+  // início da gravação: sem 0,5 s de história para trás não há derivada → o ponto fica na regra antiga (só G = embalo)
+  const inicio = r.slice(0, 5);
+  t('item 4: início da gravação sem história = regra antiga (só G)', inicio.every(q => q.fase === 'embalo'), JSON.stringify(conta(inicio)));
+  // do 1º segundo até o buraco: os pontos cuja janela da frente cairia depois do buraco NÃO viram «queda» de 30 km/h
+  const antes = r.slice(13, nAntes);
+  t('item 4: buraco de 1,2 s no GPS não vira «queda» de 30 km/h (pontos de antes seguem aceleração)', nAntes > 40 && antes.every(q => q.fase === 'acel'), JSON.stringify(conta(antes)));
 }
 // controle: G sem zero do box → mostra o ponto vivo, mas não soma pico nem colore o mapa
 {

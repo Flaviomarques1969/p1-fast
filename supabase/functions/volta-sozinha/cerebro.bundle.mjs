@@ -8,7 +8,7 @@
 // fonte: web/cockpit/pista-oficial-brasilia.js sha256=eea10008c0fb19eef75d55e60986ecc27ee3df9ce9e8c537d0672441bf28577e
 // fonte: web/cockpit/trecho-detector.js sha256=0f47507bbfcef9066e27c0e63af47180fae16bf6db0c5a48acbcaeeb63cc7766
 // fonte: web/cockpit/velocidade.js sha256=41033786e25b67e88e4efc02f1b5bfb9f01f2c12b86c0e58de917dcf0897bd52
-// fonte: web/command-box/cerebro/cerebro-gps-tv.js sha256=35e2ace612df7cd3b7e439cc4b28d9fb8363caf60ddd755eb754e4743e8123b9
+// fonte: web/command-box/cerebro/cerebro-gps-tv.js sha256=69cd4ba111794d1cfc3bf49b9da2f102676a538676c97330e8d578fa771d2567
 // fonte: web/command-box/cerebro/cerebro-pagina-volta.js sha256=c395293055e828a4ddf1879b686ede7781c104d4b5e130bf28012eca91ea099a
 // fonte: web/command-box/cerebro/chegada-gps.js sha256=d244a3957e625a4b2f9c7df67da68b2bcaafd46d2afe576780a7f0ad69709280
 // fonte: web/command-box/cerebro/hora-do-gps.js sha256=bbfd2cae7606c1dbed9865778e82acb730cbde33a4aaea96628e35d82eff4889
@@ -613,6 +613,8 @@ var SETORES_FRAC_PADRAO = [1 / 3, 2 / 3];
 var SENTIDO_BRASILIA = 1;
 var G_FREIO = -0.1;
 var G_ACEL = 0.1;
+var EMBALO_KMH_S = -1;
+var JANELA_FASE_MS = 500;
 var PASSO_RASTRO_M = 4;
 var RASTRO_G_S = 3;
 var PASSO_G_MS = 100;
@@ -640,9 +642,11 @@ function distM(a, b) {
 function mod1(v) {
   return (v % 1 + 1) % 1;
 }
-function faseDe(gLong) {
+function faseDe(gLong, dvKmhS = null) {
   if (typeof gLong !== "number") return null;
-  return gLong <= G_FREIO ? "freio" : gLong >= G_ACEL ? "acel" : "embalo";
+  if (gLong <= G_FREIO) return "freio";
+  if (typeof dvKmhS === "number" && Number.isFinite(dvKmhS)) return dvKmhS <= EMBALO_KMH_S ? "embalo" : "acel";
+  return gLong >= G_ACEL ? "acel" : "embalo";
 }
 function r12(v) {
   return Math.round(v * 10) / 10;
@@ -759,6 +763,23 @@ function criarCerebroGpsTv(opts = {}) {
   let paradoDesdeT = null, paradoProg = null, paradoVoltaN = null, paradaContada = false;
   let aquecerProxima = false;
   let voltaTeveParada = false;
+  let histKmh = [];
+  let faseAcertar = [];
+  function dvEntre(tA, tB) {
+    let a = null, b = null;
+    for (let i = histKmh.length - 1; i >= 0; i--) if (histKmh[i].t <= tA) {
+      a = histKmh[i];
+      break;
+    }
+    for (const h of histKmh) if (h.t >= tB) {
+      b = h;
+      break;
+    }
+    if (!a || !b) return null;
+    const dt = b.t - a.t, pedido = tB - tA;
+    if (dt < 0.9 * pedido || dt > 1.5 * pedido) return null;
+    return (b.kmh - a.kmh) / (dt / 1e3);
+  }
   function novaMedida(kmhEntrada) {
     return { kmhEntrada, kmhMin: null, minX: null, minY: null, kmhSaida: null, apiceM: null };
   }
@@ -893,6 +914,15 @@ function criarCerebroGpsTv(opts = {}) {
     ultimoT = t;
     const kmh = typeof g.kmh === "number" ? g.kmh : null;
     kmhPonto = kmh;
+    if (kmh != null && Number.isFinite(kmh)) {
+      histKmh.push({ t, kmh });
+      while (histKmh.length && histKmh[0].t < t - 3e3) histKmh.shift();
+    }
+    while (faseAcertar.length && t >= faseAcertar[0].t + JANELA_FASE_MS) {
+      const q = faseAcertar.shift();
+      const dv = dvEntre(q.t - JANELA_FASE_MS, q.t + JANELA_FASE_MS);
+      if (dv != null) q.p.fase = faseDe(q.gLong, dv);
+    }
     detector.ingestGps({ lat: g.lat, lng, t });
     const pos = projetar(g.lat, lng);
     const temG = typeof g.gLong === "number" && typeof g.gLat === "number";
@@ -988,12 +1018,15 @@ function criarCerebroGpsTv(opts = {}) {
     if (pos && (!ultimoRastroGeo || distM(ultimoRastroGeo, { lat: g.lat, lng }) >= PASSO_RASTRO_M)) {
       ultimoRastroGeo = { lat: g.lat, lng };
       if (rastroVolta.length < TETO_PONTOS_VOLTA) {
-        rastroVolta.push({
+        const dvAtras = zeroOk && kmh != null ? dvEntre(t - 2 * JANELA_FASE_MS, t) : null;
+        const ponto = {
           x: r12(pos.x),
           y: r12(pos.y),
           kmh: kmh != null ? Math.round(kmh) : null,
-          fase: zeroOk ? faseDe(gLong) : null
-        });
+          fase: zeroOk ? faseDe(gLong, dvAtras) : null
+        };
+        rastroVolta.push(ponto);
+        if (ponto.fase != null && ponto.fase !== "freio" && kmh != null) faseAcertar.push({ p: ponto, t, gLong });
       }
     }
     if (temG) {

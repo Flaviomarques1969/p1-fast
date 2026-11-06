@@ -11,6 +11,8 @@
 //  - posição, km/h e carimbo: evento 'gps' do RaceBox (fonte única, item 2);
 //  - G do carro: chaves gLong/gLat/zeroOk que o NOTEBOOK publica (item 5), calculadas pela
 //    peça AceleracaoCarro (zero do box + eixos provados) — aqui NÃO se recalcula G;
+//  - cor do rastro (freio / aceleração / embalo): freio pelo G (≤ −0,10 com zero do box); fora da freada, pela
+//    VELOCIDADE DO GPS (item 4 da fila da arquitetura, 06/11): embalo só caindo ≥ 1 km/h por s, derivada centrada ±0,5 s;
 //  - volta: cruzamento da linha de chegada pela MESMA geometria do chegada-gps.js;
 //  - setores: frações do traçado do Command Box a partir da chegada (geoParaCommandBox +
 //    fracDe, as peças do nuvem-posicao.mjs). Padrão = 3 setores de 1/3 da volta cada
@@ -65,6 +67,14 @@ export const SENTIDO_BRASILIA = +1;
 /** Faixas de G longitudinal que colorem o rastro (mesmo −0,10 G do "freio firme" dos itens 3 e 4). */
 export const G_FREIO = -0.10;
 export const G_ACEL = +0.10;
+/** Acelerar × rolar (item 4 da fila da arquitetura, 06/11/2026): fora da freada, a fase do rastro vem da VELOCIDADE
+ * DO GPS, não do G — a 100–135 km/h o carro ganha velocidade com menos de 0,1 G e a regra só do G pintava isso de
+ * «embalo» (31/10 11h19: 74% do «embalo» com a velocidade subindo). Rolar = a velocidade CAI pelo menos isto por
+ * segundo (km/h/s, ≈ −0,03 G); subindo ou segurando (fim de reta no giro) = aceleração. Freio continua só pelo G. */
+export const EMBALO_KMH_S = -1.0;
+/** Derivada CENTRADA da velocidade: ±JANELA_FASE_MS em volta do ponto. O ponto nasce com a janela para trás (a única
+ * que existe ao vivo) e é acertado quando chegam os 0,5 s seguintes (janela para trás atrasa a troca em ~0,5 s). */
+export const JANELA_FASE_MS = 500;
 /** Rastro do mapa: um ponto a cada 4 m (o RaceBox manda ~1 m entre leituras a 100 km/h). */
 export const PASSO_RASTRO_M = 4;
 /** Círculo de G: rastro curto ao vivo (s) e nuvem da volta (um ponto a cada 100 ms). */
@@ -94,9 +104,12 @@ function distM(a, b) {
   return Math.hypot((b.lat - a.lat) * kLat, (b.lng - a.lng) * kLng);
 }
 function mod1(v) { return ((v % 1) + 1) % 1; }
-function faseDe(gLong) {
+/** Fase do rastro. gLong = G do carro com zero do box; dvKmhS = variação da velocidade do GPS (km/h por s) ou null. */
+export function faseDe(gLong, dvKmhS = null) {
   if (typeof gLong !== 'number') return null;
-  return gLong <= G_FREIO ? 'freio' : (gLong >= G_ACEL ? 'acel' : 'embalo');
+  if (gLong <= G_FREIO) return 'freio';
+  if (typeof dvKmhS === 'number' && Number.isFinite(dvKmhS)) return dvKmhS <= EMBALO_KMH_S ? 'embalo' : 'acel';
+  return gLong >= G_ACEL ? 'acel' : 'embalo';   // sem velocidade do GPS: regra antiga, só pelo G
 }
 function r1(v) { return Math.round(v * 10) / 10; }
 function r3(v) { return Math.round(v * 1000) / 1000; }
@@ -218,6 +231,20 @@ export function criarCerebroGpsTv(opts = {}) {
   let paradoDesdeT = null, paradoProg = null, paradoVoltaN = null, paradaContada = false;   // parada em curso
   let aquecerProxima = false;     // a próxima volta a fechar é a 1ª depois de uma parada
   let voltaTeveParada = false;    // a volta corrente tem uma parada dentro
+  let histKmh = [];               // item 4: {t, kmh} dos últimos ~3 s (derivada da velocidade do GPS)
+  let faseAcertar = [];           // item 4: pontos do rastro esperando a janela da frente {p, t, gLong}
+
+  // item 4: km/h por segundo entre a última leitura até tA e a 1ª a partir de tB; null se faltar leitura ou se o
+  // intervalo real fugir de 0,9–1,5× o pedido (buraco no GPS não vira derivada)
+  function dvEntre(tA, tB) {
+    let a = null, b = null;
+    for (let i = histKmh.length - 1; i >= 0; i--) if (histKmh[i].t <= tA) { a = histKmh[i]; break; }
+    for (const h of histKmh) if (h.t >= tB) { b = h; break; }
+    if (!a || !b) return null;
+    const dt = b.t - a.t, pedido = tB - tA;
+    if (dt < 0.9 * pedido || dt > 1.5 * pedido) return null;
+    return (b.kmh - a.kmh) / (dt / 1000);
+  }
 
   function novaMedida(kmhEntrada) { return { kmhEntrada, kmhMin: null, minX: null, minY: null, kmhSaida: null, apiceM: null }; }
   // ápice: o ponto chega mais perto do ápice cadastrado da curva i do que os anteriores? (mesma conta do carro)
@@ -323,6 +350,18 @@ export function criarCerebroGpsTv(opts = {}) {
     const kmh = typeof g.kmh === 'number' ? g.kmh : null;
     kmhPonto = kmh;
 
+    // 0) item 4: velocidade do GPS guardada para a fase do rastro; pontos com a janela da frente completa são
+    // acertados pela derivada CENTRADA (o objeto do ponto é o mesmo da volta, mesmo que ela já tenha fechado)
+    if (kmh != null && Number.isFinite(kmh)) {
+      histKmh.push({ t, kmh });
+      while (histKmh.length && histKmh[0].t < t - 3000) histKmh.shift();
+    }
+    while (faseAcertar.length && t >= faseAcertar[0].t + JANELA_FASE_MS) {
+      const q = faseAcertar.shift();
+      const dv = dvEntre(q.t - JANELA_FASE_MS, q.t + JANELA_FASE_MS);
+      if (dv != null) q.p.fase = faseDe(q.gLong, dv);
+    }
+
     // 1) chegada — pode fechar a volta e zerar o estado da volta ANTES de somar este ponto
     detector.ingestGps({ lat: g.lat, lng, t });
 
@@ -418,12 +457,15 @@ export function criarCerebroGpsTv(opts = {}) {
       if (fechada) contarTraseiras(fechada);
     }
 
-    // 3) mapa: rastro da volta com velocidade e fase do G
+    // 3) mapa: rastro da volta com velocidade e fase (freio pelo G; acelerar × rolar pela velocidade do GPS, item 4)
     if (pos && (!ultimoRastroGeo || distM(ultimoRastroGeo, { lat: g.lat, lng }) >= PASSO_RASTRO_M)) {
       ultimoRastroGeo = { lat: g.lat, lng };
       if (rastroVolta.length < TETO_PONTOS_VOLTA) {
-        rastroVolta.push({ x: r1(pos.x), y: r1(pos.y), kmh: kmh != null ? Math.round(kmh) : null,
-          fase: zeroOk ? faseDe(gLong) : null });
+        const dvAtras = zeroOk && kmh != null ? dvEntre(t - 2 * JANELA_FASE_MS, t) : null;
+        const ponto = { x: r1(pos.x), y: r1(pos.y), kmh: kmh != null ? Math.round(kmh) : null,
+          fase: zeroOk ? faseDe(gLong, dvAtras) : null };
+        rastroVolta.push(ponto);
+        if (ponto.fase != null && ponto.fase !== 'freio' && kmh != null) faseAcertar.push({ p: ponto, t, gLong });
       }
     }
 
