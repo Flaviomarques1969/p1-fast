@@ -134,6 +134,8 @@ public sealed class SessionRecorder
     private readonly Func<long> _wall;      // relógio de parede (epoch ms) = tCapture — na hora do GPS quando há relógio
     private readonly RelogioGps? _relogio;  // item 3 (06/11): diferença notebook→GPS aprendida no RaceBox
     private long? _difGravada;              // diferença do último evento 'relogio' gravado nesta sessão
+    private bool _abriuSemDiferenca;        // sessão abriu antes do 1º quadro com UTC (início no relógio do notebook)
+    private long? _difPrimeira;             // 1ª diferença aprendida nesta sessão (corrige o início que nasceu sem ela)
     private readonly Func<string> _gerarId;
     private readonly Action<SessionEstado, string>? _onEstado;
     private readonly int _silencioMs;
@@ -197,6 +199,8 @@ public sealed class SessionRecorder
         var id = _gerarId();
         _sessao = (id, _wall(), _now(), sim);
         _seq = 0; _nGps = 0; _nMotor = 0; _dropped = 0; _difGravada = null;
+        _abriuSemDiferenca = _relogio is not null && !_relogio.TemDiferenca;
+        _difPrimeira = null;
         _janGps.Clear(); _janMotor.Clear(); _lacunas.Clear();
         _ultimoMono = _ultimoGpsMono = _ultimoMotorMono = _now();
         try { _store.NovaSessao(new SessionMeta(id, _sessao.Value.InicioWall, sim, "gravando")); } catch { /* best-effort */ }
@@ -224,6 +228,7 @@ public sealed class SessionRecorder
         if (_seq > 0 && (_difGravada is null) == (dif is null)
             && (dif is null || Math.Abs(dif.Value - _difGravada!.Value) <= MudancaRelogioMs)) return;
         _difGravada = dif;
+        _difPrimeira ??= dif;
         var reg = new SessionRecord
         {
             SessaoId = _sessao.Value.Id, Seq = ++_seq, Tipo = "evento", TWall = _wall(),
@@ -348,7 +353,10 @@ public sealed class SessionRecorder
             Sim = s.Sim,
             Status = "encerrada",
             MotivoFim = motivo,
-            InicioWall = s.InicioWall,
+            // item 3: abriu antes de saber a diferença (motor antes do 1º quadro com UTC) e aprendeu depois →
+            // o início vai para a hora do GPS no fechamento (o nome do arquivo fica; o evento 'relogio' diz a troca).
+            // (a 1ª diferença, não a do fim: se o Windows acertou a hora no meio, a do fim já é outra)
+            InicioWall = _abriuSemDiferenca && _difPrimeira is long di ? s.InicioWall + di : s.InicioWall,
             FimWall = _wall(),
             DuracaoS = Math.Round(durMs / 100) / 10,
             NGps = _nGps,
