@@ -2480,3 +2480,9 @@ PRÓXIMO: item 6 «nuvem segura» (abrir no gerenciador, F1).
   combinar por SendMessage na F3.
 - Painel p1fast-item6-nuvem-segura-0725: P1 credencial dos aparelhos (trava); P2 senha no app + trava do GitHub; P3 sala de
   vídeo própria; P4 gravações antigas sem tipo.
+- 07:2x painel p1fast-item6-nuvem-segura-0725 ABERTO (render sem janela 4 cartões; abridor: foco preservado); escuta ligada nesta janela. F2 no gerenciador só depois da resposta (o plano depende dela). Painel do item 3 (0353) segue aberto, escuta religada.
+- 07:4x CORREÇÃO DO FLÁVIO (conceito): vídeo + telemetria NA NUVEM, amarrados pelo GPS; replay escolhe dia → stint → volta →
+  trecho e dá play; nada grava em celular nem no Command Box. Conferido no ar agora: volta_video 0 linhas, video_streams 1 (01/07),
+  armazenamento da nuvem só 1 foto (carro-fotos, 16/05) → HOJE o vídeo não sobe (fica só no disco do notebook desde 28/10);
+  a telemetria sim (56 gravações). A P3 do painel 0725 partiu de premissa errada («gravação na nuvem não usamos») → REFAZER a P3
+  com o custo de GUARDAR o vídeo na nuvem (gravação da Daily × subir o .webm do notebook) e marcar o painel 0725 como SUPERADO.
