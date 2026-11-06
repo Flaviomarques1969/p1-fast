@@ -1143,13 +1143,30 @@ Trava na junção (git archive em scratchpad): 44 ok / 7 fail, saída 1; na linh
   fcdc9e163 = 5 ok, 17 falha. Conclusão: catraca 1b prova a composição até fcdc9e163 (87/0); 682c61c6a se prova pela
   própria prova + controle + smoke 93/95. Segue a F5 (merge LOCAL).
 
+## ITEM 1b — F5: junção LOCAL feita + smoke na oficial (06/11 00:3x)
+- Merge LOCAL --no-ff da linha na oficial: 2cdefb0c6 (pais e8b4c57ce + 682c61c6a), sem push, sem gancho git. Conferido:
+  git diff HEAD × linha em ios windows web api supabase tools tests package.json = VAZIO; controle antes (e8b4c57ce) × linha
+  = 188 arquivos. Fora disso só .claude-exec (84) + 2 painéis .claude-perguntas.
+- Na oficial: smoke:arquitetura 44 ok/0 fail. Prova nova do canal QUEBRAVA na pasta «P1 Fast» (.pathname → %20, ENOENT) →
+  conserto 035cea672 (fileURLToPath): 22/0; controles ponte fcdc9e163 = 17 falhas, prova antiga = ENOENT. Registro de
+  correções: entrada 2026-11-06 CÓDIGO.
+- Smoke inteiro na oficial 035cea672 (prova por prova, 00:34:44–00:35:19): 95 provas, 4 reprovadas = 2 herdadas
+  (schema-parity, tv-video) + 2 NOVAS SÓ NA PASTA COM ESPAÇO: node-smoke-montar-p1box-tv.mjs (0 ok/6 falha: ENOENT em
+  /Users/imac/Projetos/P1%20Fast/... = mesmo defeito .pathname) e node-smoke-religacao-video-notebook.mjs (5 ok/1 falha:
+  «controle — spawnSync git ENOENT», provável cwd com %20). TRIAGEM: régua (prova) errada × sistema certo — passavam na
+  linha (93/95, pasta sem espaço); NÃO consertadas ainda.
+- PRÓXIMO: consertar as 2 provas (fileURLToPath; achar o cwd/caminho com %20 na religação), cópia antes, controle (prova
+  antiga ENOENT na pasta com espaço), smoke de novo = 93/95 só herdadas → gerenciador.py fase 1b F5 "<prova>" → fechar 1b
+  CONCLUIDO-SEM-PRODUCAO ("nada no ar") → abrir item 2 (app sem vencer; conferência do perfil das 01:16 em 2º plano,
+  shell bhp2qsnjl, lê log.txt + embedded.mobileprovision).
+
 <!-- PLACAR-GERENCIADOR -->
-Placar gerado por gerenciador.py em 06/11 00:21 (fonte: fila.json).
+Placar gerado por gerenciador.py em 06/11 01:05 (fonte: fila.json).
 | # | item | estado · fase | auditoria (F4) | última prova |
 |---|---|---|---|---|
 | 1a | notebook: volta ideal + gravador numa versão | PRONTO-ESPERANDO-FRASE · F5 | catraca provas-item-1a.sh + revisor: APROVADO COM RESSALVAS (revisor-item-1a-20261105.md) | PRONTO-ESPERANDO-FRASE: Frase entregue: MIGRAR PARA PRODUÇÃO: P1 Fast notebook volta ideal e gravação do vídeo (PACOTE-notebook-versao-unica.md). Nada no ar. |
-| 1b | juntar versão da pista com a do iPhone | ABERTO · F4 | catraca provas-item-1b.sh + revisor: APROVADO COM RESSALVAS (7º revisor, revisor-item-1b-7-20261105.md; revisores 1–5 REPROVADO a catraca e consertados, 6º PARCIAL) | F4: F4 feita: catraca provas-item-1b.sh sha1 5b963f58 na linha fcdc9e163 = 87 ok, 0 falha (rodada 14, 22:46–22:50); casos 1–8 dos revisores 2–5 = 41 ok, 0 falha (22:52–23:23, todos saem 1 pelo motivo certo); 7º revisor não enganou (2 rodadas, saída 1). Resíduos na direção segura: indexOf(x) < -1, B2 do 6º, B1/B2/B3 do 7º. Nada no ar. |
-| 2 | app do celular sem vencer | AGUARDANDO · — | — | — |
+| 1b | juntar versão da pista com a do iPhone | CONCLUIDO-SEM-PRODUCAO · F5 | catraca provas-item-1b.sh + revisor: APROVADO COM RESSALVAS (7º revisor, revisor-item-1b-7-20261105.md; revisores 1–5 REPROVADO a catraca e consertados, 6º PARCIAL) | CONCLUIDO-SEM-PRODUCAO: Versão única da pista + iPhone junta na oficial, só local (2cdefb0c6 + c8f80bfaf); catraca 1b 87/0 na composição fcdc9e163 + conserto do canal 22/0 (controle 17 falhas); smoke oficial 93/95 (2 herdadas). Nada no ar: o iPhone instalado já é esta versão (diff ios = 0); notebook sobe com o pacote 1a. |
+| 2 | app do celular sem vencer | ABERTO · F3 | — | F3: F3: reassinar.sh consertado (cópia .bak-antes-perfil-novo-20261106): sem conta = aviso exato; com conta e ≤48 h = perfil que vai vencer sai do cache (guardado) e volta se a compilação falhar; renovação igual = log. --testar 26/26, controle rotina antiga saída 1. Falta prova real com a conta. Nada no ar (versão instalada continua 8e82a251c). |
 | 3 | relógio do GPS em tudo | AGUARDANDO · — | — | — |
 | 4 | acelerar × rolar + zerar no box | AGUARDANDO · — | — | — |
 | 5 | painel do Bruno: não fechar; gravação leva o plano | AGUARDANDO · — | — | — |
@@ -1158,3 +1175,77 @@ Placar gerado por gerenciador.py em 06/11 00:21 (fonte: fila.json).
 | 8 | TV do box: acompanhar Apple TV | AGUARDANDO · — | — | — |
 | 9 | celular: página da volta dentro do app | AGUARDANDO · — | — | — |
 <!-- /PLACAR-GERENCIADOR -->
+
+## RETOMADA 1106-0035b (06/11 00:37, janela nova após /clear) — passe × fonte
+- Passe 20261106-0035b lido. Oficial = 035cea672 sobre 2cdefb0c6 (igual ao passe); git status só PLANO.md e
+  registro-correcoes.md. As 2 provas sem dono no território. Defeito confirmado na fonte: montar-p1box-tv.mjs:23
+  `new URL('../', import.meta.url).pathname` (RAIZ com %20); religacao-video-notebook.mjs:188 cwd do `git show` =
+  `new URL('.', raiz).pathname` (%20 → spawnSync git ENOENT). Segue o PRÓXIMO PASSO 1.
+
+## ITEM 1b FECHADO (06/11 00:39) — CONCLUIDO-SEM-PRODUCAO
+- Provas da pasta com espaço consertadas na oficial: c8f80bfaf (montar-p1box-tv 17/0, religacao-video-notebook 8/0;
+  controle = versão HEAD na mesma pasta 0/6 e 5/1 ENOENT). Smoke da oficial prova por prova 00:37:52–00:38:33 = 95 provas,
+  2 reprovadas (as herdadas schema-parity e tv-video). Busca de `.pathname` em tests/*.mjs: só sobraram comentários.
+- gerenciador: 1b F5 → fechado CONCLUIDO-SEM-PRODUCAO; item 2 ABERTO 00:39. Nada no ar; sem push.
+
+## ITEM 2 — F1: reconferência na fonte (06/11 00:40–00:43, hora do date)
+- Rotina ~/Projetos/p1fast-reassinar-celular (sem dono no território): catraca reassinar.sh --testar = 15/15; fonte =
+  COMMIT-OFICIAL 8e82a251c. Perfil no cache do Xcode: UM só, fdef2b9d… «iOS Team Provisioning Profile:
+  com.flaviomarques.p1fast», criado 30/10 04:08:41 UTC (compilação manual — a rotina só compila desde 31/10), vence
+  06/11 04:08:41 UTC = 01:08 de Brasília. log.txt: 22 compilações, TODAS «assinatura nova vence 06/11 01:08».
+- TESTE (dentro da rotina autorizada, mesma versão oficial): perfil tirado do cache (cópia em
+  estado/perfil-guardado-20261106/, + cópia do app pronto) e reassinar.sh --agora → FALHA 00:41:05 «No Accounts: Add a new
+  account in Accounts settings» + «No profiles for 'com.flaviomarques.p1fast' were found». Perfil DEVOLVIDO (sha1 9523a677
+  igual), app pronto idêntico à cópia (diff -rq vazio).
+- CAUSA na fonte: defaults com.apple.dt.Xcode DVTDeveloperAccountManagerAppleIDLists = lista VAZIA (IDE.Identifiers.Prod
+  = ()); só sobrou IDEProvisioningTeamByIdentifier (time pessoal K3MU9U9952). → o Xcode está SEM a conta Apple; nenhuma
+  recompilação consegue perfil novo. Desde quando a conta saiu: não consegui verificar (só se sabe que 30/10 01:08 ela
+  existia).
+- Consequência: às 01:08 o app para de abrir no iPhone dele e a rotina NÃO renova sozinha até ele entrar com o Apple ID no
+  Xcode (senha + 2 fatores = só ele). Aviso com som enviado 00:42:13. Escuta bf4dca5i6 (60 min) espera a conta aparecer.
+- devicectl 00:43: iPhone dele (2D6E7A3B…) disponível; iPhone 15 do Bruno (A89E6EDD…) indisponível — validade do app no
+  Bruno NÃO medida (o perfil de 29/10 só dele já não está no cache).
+- CRITÉRIO DE ACEITE (rascunho): (1) com a conta no Xcode, a rotina sai com perfil NOVO (vencimento ≠ do anterior, ~7 dias)
+  sempre que faltar ≤ 48 h — nunca reaproveita o perfil que vai vencer; (2) sem a conta, o aviso diz exatamente «entre na
+  conta Apple no Xcode» (hoje diz «falha na compilação»); (3) iPhone do Bruno medido e dentro da rotina, ou declarado fora.
+  Prova a fazer: com a conta de volta, tirar o perfil e compilar → vencimento novo (se a Apple devolver o MESMO perfil,
+  o desenho muda e vira painel).
+
+## ITEM 2 — F2/F3: conserto da rotina (06/11, gravado às 00h46)
+- F2 (plano): mantém a decisão dele de 26/10 (painel p1fast-conta-apple-1612, opção B: conta gratuita + rotina). Conserto
+  na rotina, sem mudar a versão instalada (continua COMMIT-OFICIAL 8e82a251c). A conta paga (perfil de 1 ano, instalação
+  sem cabo, iPhone do Bruno junto) só volta como painel se o perfil novo NÃO sair com a conta de volta.
+- F3: ~/Projetos/p1fast-reassinar-celular/reassinar.sh (cópia reassinar.sh.bak-antes-perfil-novo-20261106). (1) sem conta
+  no Xcode: log «ATENÇÃO … a validade NÃO aumenta» + aviso «o Xcode está sem a sua conta Apple» (6 h; 3 h com <12 h);
+  falha «No Accounts» = esse aviso, não o genérico; (2) com conta e ≤48 h: o perfil do app que vai vencer sai do cache
+  para estado/perfis-aposentados (nunca apagado) → compila → falhou = volta ao cache (nunca por cima de perfil novo);
+  (3) vencimento novo ≤ antigo = log «a assinatura NÃO renovou».
+- Prova: reassinar.sh --testar = 26/26 (15 antigos + 11 novos, com perfil REAL assinado de 30/10); controle
+  --perfil-novo-no-fluxo na rotina antiga = saída 1; régua da conta no Xcode real = sem conta (1), igual ao xcodebuild.
+- A rotina já roda com o conserto (o launchd lê o arquivo a cada hora); sem a conta, o caminho é o de antes + o aviso.
+- FALTA (critério 1): a prova real — com a conta de volta, perfil novo com vencimento diferente do previsto para as
+  01h08 de hoje. Escuta bf4dca5i6.
+
+## ITEM 2 — prova real com a conta de volta (06/11, gravado às 00h57)
+- Ele pediu «abre a janela para poder entrar»: Xcode aberto pelo abridor (atrás) + janela «Apple Accounts» pelo menu, sem
+  ativar; aviso com som 00:54:52. Escuta bf4dca5i6: CONTA APARECEU 00:55:59 (régua da rotina tem_conta = 0).
+- reassinar.sh --agora 00:56:13–00:56:36, saída 0. log: «perfil que vence em até 48 h tirado do cache … fdef2b9d»,
+  «compilado; assinatura nova vence 13/11 00:56», «INSTALADO no iPhone; vale até 13/11 00:56». App pronto: perfil
+  6f97e0d9… criado 06/11 03:56:25 UTC, vence 13/11 03:56:25 UTC; ProvisionedDevices = só 00008140-… (iPhone dele).
+  Cache = só 6f97e0d9; fdef2b9d em estado/perfis-aposentados (guardado). --tem-chave saída 0; devicectl: P1 Fast
+  com.flaviomarques.p1fast instalado no iPhone dele; instalado-vence.txt = 13/11 00:56. Catraca --testar 26/26.
+- Critério 1 PROVADO no real (vencimento novo ≠ do anterior, +7 dias). Critério 2 provado na catraca + régua no Xcode
+  real sem conta (00:45). Critério 3 provado na catraca.
+- Bruno: o perfil novo NÃO lista o aparelho dele (o antigo listava 00008130-…). iPhone dele indisponível; validade do app
+  instalado lá NÃO medida.
+- F4: revisor independente lançado (Agent general-purpose, só leitura).
+
+## RETOMADA 1106-0101 (06/11 01:06, janela nova após /clear) — passe × fonte
+- Passe: laudo do revisor do item 2 salvo (APROVADO COM RESSALVAS, 7 achados) → conferido: revisor-item-2-20261106.md existe,
+  mesmo veredito e 7 achados; números de linha do laudo batem com reassinar.sh atual (303 linhas: HORAS :236, decidir :113,
+  «NÃO renovou» :284-286).
+- Passe: item 2 em F3 → conferido no gerenciador.py status (ABERTO · F3). 1b FECHADO CONCLUIDO-SEM-PRODUCAO: conferido.
+- Passe: perfil 6f97e0d9 vence 13/11 00:56, instalado → conferido: instalado-vence.txt = 13/11 00:56; cache = só 6f97e0d9;
+  fdef2b9d em perfis-aposentados; log 00:56:36 «INSTALADO».
+- Segue: consertos dos achados 1, 2, 3, 4, 7 (cópia antes; edição numa cópia e troca atômica, porque o launchd lê o
+  arquivo a cada hora); achado 5 = frase do PLANO; achado 6 = painel dele (Bruno).

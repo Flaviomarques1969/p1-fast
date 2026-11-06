@@ -44,8 +44,8 @@
   {
    "id": "1b",
    "titulo": "juntar versão da pista com a do iPhone",
-   "estado": "ABERTO",
-   "fase": "F4",
+   "estado": "CONCLUIDO-SEM-PRODUCAO",
+   "fase": "F5",
    "historico": [
     {
      "quando": "05/11 16:03",
@@ -66,6 +66,14 @@
     {
      "quando": "05/11 23:36",
      "texto": "F4: F4 feita: catraca provas-item-1b.sh sha1 5b963f58 na linha fcdc9e163 = 87 ok, 0 falha (rodada 14, 22:46–22:50); casos 1–8 dos revisores 2–5 = 41 ok, 0 falha (22:52–23:23, todos saem 1 pelo motivo certo); 7º revisor não enganou (2 rodadas, saída 1). Resíduos na direção segura: indexOf(x) < -1, B2 do 6º, B1/B2/B3 do 7º. Nada no ar."
+    },
+    {
+     "quando": "06/11 00:39",
+     "texto": "F5: F5 feita: junção LOCAL da linha claude/linha-unica-20261105 (682c61c6a, conserto do canal: fora de cockpit-bubi-* = recusa) na oficial claude/fase2-ia-temperatura = merge 2cdefb0c6, sem push; aparelhos (ios windows web api supabase tools tests package.json) = linha (diff vazio); provas consertadas para a pasta com espaço 035cea672 + c8f80bfaf (controle antigo = ENOENT); smoke da oficial prova por prova 93/95 (só herdadas schema-parity e tv-video); painel 2344 respondido (página da volta = item 9; sala de vídeo no item 6). Nada no ar."
+    },
+    {
+     "quando": "06/11 00:39",
+     "texto": "CONCLUIDO-SEM-PRODUCAO: Versão única da pista + iPhone junta na oficial, só local (2cdefb0c6 + c8f80bfaf); catraca 1b 87/0 na composição fcdc9e163 + conserto do canal 22/0 (controle 17 falhas); smoke oficial 93/95 (2 herdadas). Nada no ar: o iPhone instalado já é esta versão (diff ios = 0); notebook sobe com o pacote 1a."
     }
    ],
    "auditoria": {
@@ -76,9 +84,26 @@
   {
    "id": "2",
    "titulo": "app do celular sem vencer",
-   "estado": "AGUARDANDO",
-   "fase": null,
-   "historico": []
+   "estado": "ABERTO",
+   "fase": "F3",
+   "historico": [
+    {
+     "quando": "06/11 00:39",
+     "texto": "aberto"
+    },
+    {
+     "quando": "06/11 00:43",
+     "texto": "F1: F1 feita: Xcode SEM conta Apple (DVTDeveloperAccountManagerAppleIDLists vazio; xcodebuild 'No Accounts' 00:41:05) → 22 recompilações saíram com o mesmo perfil de 30/10 que vence 06/11 01:08; perfil devolvido (sha1 9523a677), app pronto idêntico. Critério de aceite no PLANO. Nada no ar."
+    },
+    {
+     "quando": "06/11 00:46",
+     "texto": "F2: F2: mantém a decisão B de 26/10 (conta gratuita + rotina); conserto na rotina sem mudar a versão instalada (8e82a251c); conta paga só vira painel se o perfil novo não sair com a conta de volta. Nada no ar."
+    },
+    {
+     "quando": "06/11 00:46",
+     "texto": "F3: F3: reassinar.sh consertado (cópia .bak-antes-perfil-novo-20261106): sem conta = aviso exato; com conta e ≤48 h = perfil que vai vencer sai do cache (guardado) e volta se a compilação falhar; renovação igual = log. --testar 26/26, controle rotina antiga saída 1. Falta prova real com a conta. Nada no ar (versão instalada continua 8e82a251c)."
+    }
+   ]
   },
   {
    "id": "3",
