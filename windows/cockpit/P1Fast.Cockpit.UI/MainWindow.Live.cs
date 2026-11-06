@@ -115,7 +115,7 @@ public sealed partial class MainWindow
         IniciarFeedReal(segs, alertaLimites, aprendizadoLimites);  // timers off + cria _orquestrador com os limites do carro
         CarregarAprendizado();    // Fase 2: restaura a máxima normal do carro (memória entre sessões)
         CarregarLuzMarcha();      // Onda 7: restaura a reação por marcha (antecipação da luz) do carro
-        CarregarZeroDoBox();      // item 4 (06/11): zero do G guardado (≤ 12 h) vale desde o 1º ponto; cada zero novo é guardado
+        CarregarZeroDoBox();      // item 4 (06/11): zero do G guardado (≤ 12 h pela hora do GPS) vale desde o 1º fix com hora do GPS; zero novo no autódromo é guardado
         InicializarPistaCoordenador();   // PISTA-C: mapeamento automático de pista nova (inerte em Brasília)
         AtualizarSensores(null);  // motor sem amostra ainda → tudo "a comunicar"
 
@@ -573,6 +573,9 @@ public sealed partial class MainWindow
         // vários fixes de um mesmo notify BLE não colam no mesmo ms (dt~0 → km/h absurdo no
         // cérebro). Fallback pra chegada só se o espaçador não informou (TWallMs == 0).
         long tWall = f.TWallMs > 0 ? f.TWallMs : _relogioGps.AgoraMs();   // item 3: fallback no relógio corrigido
+        // Item 4 (06/11): ANTES do Converter — no 1º fix com hora do GPS o zero guardado vira o zero vigente (este ponto
+        // já sai com ele); e a posição/hora deste fix são as que valem se um zero fechar no Aceitar lá embaixo.
+        _zeroDoBox?.Fix(f.Lat, f.Lng, tWall, f.HoraGps && f.TWallMs > 0);
         // Item 5 (27/10): G do CARRO (zero do box + eixos provados) pela MESMA peça do cérebro
         // (_gpsFiltro.Acel), sem aprender de novo — a TV do box só exibe, não refaz a conta.
         // Item 6 (27/10): calculado UMA vez, ANTES do disco, e gravado também no .jsonl (chaves

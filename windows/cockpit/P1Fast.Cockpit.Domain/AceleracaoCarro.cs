@@ -16,6 +16,7 @@
 // (o filtro do cérebro), e programa reaberto com o carro andando ficava SEM zero até a próxima parada (31/10 à tarde:
 // 2,2% dos pontos com G). Agora cada zero fechado avisa (ZeroFechado → o notebook guarda num arquivo) e, ao abrir,
 // um zero guardado com até 12 h vale desde o 1º ponto (Herdar, ZeroHerdado = true); a 1ª parada de 1 s substitui.
+// Quem decide QUAL zero se guarda (dentro do autódromo) e QUANDO se herda (1º fix com hora do GPS): ZeroDoBoxAoVivo.
 // Medido 31/10: zero das paradas 11:15, 11:33 e 13:42 variou ≤ 0,011 G em 2h30.
 
 namespace P1Fast.Cockpit.Domain;
@@ -125,7 +126,7 @@ public sealed class AceleracaoCarro
     /// <summary>Item 4 (06/11): usa um zero GUARDADO numa saída anterior enquanto esta execução ainda não aprendeu o
     /// seu. Só herda sem zero vigente, com o arquivo de até <see cref="HerancaMaxHoras"/> h (e no máximo
     /// <see cref="HerancaFolgaFuturoMin"/> min «no futuro») e valores plausíveis. guardadoEmMs e agoraMs vêm do MESMO
-    /// relógio (o do notebook): um relógio do Windows errado por dias erra igual nas duas pontas. true = herdou.</summary>
+    /// relógio — o do GPS (ZeroDoBoxAoVivo, conserto (2) do revisor, 06/11): o do Windows pula dias entre boots. true = herdou.</summary>
     public bool Herdar(ZeroDoBox zero, long guardadoEmMs, long agoraMs)
     {
         if (ZeroOk) return false;

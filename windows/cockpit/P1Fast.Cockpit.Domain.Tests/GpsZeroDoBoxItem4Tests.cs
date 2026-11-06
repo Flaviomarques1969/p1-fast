@@ -1,6 +1,9 @@
 // CATRACA do item 4 da fila da arquitetura (06/11/2026), parte B — «zerar no box em toda saída»:
 // o zero aprendido numa parada é guardado (ZeroFechado + ZeroDoBoxStore) e, com o programa reaberto, um zero guardado
 // de até 12 h vale desde o 1º ponto (AceleracaoCarro.Herdar). Cada regra tem um controle que TEM de dar o oposto.
+// Consertos do revisor (06/11, Z13–Z20): a herança espera o 1º fix com HORA DO GPS e a idade é medida nela (o relógio do
+// Windows pulou 5 dias entre boots em 05/11); só se GUARDA zero que fecha dentro do autódromo (PistaBrasilia.NoAutodromo)
+// num fix com hora do GPS (ZeroDoBoxAoVivo); o arquivo sem X, Y ou TGpsMs não vale.
 
 using P1Fast.Cockpit.Domain;
 using Xunit;
@@ -12,8 +15,13 @@ public class GpsZeroDoBoxItem4Tests
     private const double Lat = -15.77, Lon = -47.90;   // dentro da caixa de Brasília
     // Zero medido na parada das 11:33 de 31/10 (PLANO da gestão, item 4 F1).
     private const double Zx = -0.504, Zy = 0.061, Zz = -0.86;
-    private const long Agora = 1_761_924_000_000;       // 31/10/2026 ~13h30 (Brasília), relógio do notebook
+    private const long Agora = 1_761_924_000_000;       // 31/10/2026 ~13h30 (Brasília), hora do GPS
     private const long Hora = 3_600_000;
+    // Paradas REAIS de 31/10 (meio de cada parada nas gravações, .claude-exec/voltas-bubi-20261031/fonte):
+    private const double ParadaLat = -15.7729071, ParadaLon = -47.8998055;     // 11h19, a 41 m da linha de chegada
+    private const double ParadaTardeLat = -15.774166, ParadaTardeLon = -47.8966875;   // tarde, a 402 m
+    private const double LongeLat = -15.7796655, LongeLon = -47.8959235;     // ponto da pista mais longe da linha (894 m)
+    private const double ForaLat = -15.80, ForaLon = -47.90;                 // ~3 km ao sul: dentro do DF, fora do autódromo
 
     private static void Parar(AceleracaoCarro a, int n, double gx = Zx, double gy = Zy, double? gz = Zz)
     {
@@ -58,12 +66,12 @@ public class GpsZeroDoBoxItem4Tests
     }
 
     [Fact]
-    public void Z4_relogio_do_windows_errado_por_5_dias_nas_duas_pontas_ainda_herda()
+    public void Z4_herdar_so_compara_as_duas_horas_e_sem_gz_vale_a_gravidade_nominal()
     {
-        // 05/11: o relógio do Windows estava 5 dias atrás. Guardar e herdar usam o MESMO relógio → idade certa.
-        long atrasado = Agora - 5 * 24 * Hora;
+        // Herdar mede a idade só pelas duas horas que recebe (quem passa as do GPS é o ZeroDoBoxAoVivo, Z13–Z14).
+        long outroDia = Agora - 5 * 24 * Hora;
         var a = new AceleracaoCarro();
-        Assert.True(a.Herdar(new ZeroDoBox(Zx, Zy, null), atrasado - 2 * Hora, atrasado));
+        Assert.True(a.Herdar(new ZeroDoBox(Zx, Zy, null), outroDia - 2 * Hora, outroDia));
         Assert.Equal(AceleracaoCarro.GravidadeNominal, a.ZeroZ, 9);   // sem gz guardado: gravidade nominal
     }
 
@@ -175,7 +183,7 @@ public class GpsZeroDoBoxItem4Tests
             st.Salvar(new ZeroDoBox(Zx, Zy, Zz), Agora);
             var g = st.Carregar()!;
             Assert.Equal(Zx, g.X, 9); Assert.Equal(Zy, g.Y, 9); Assert.Equal(Zz, g.Z!.Value, 9);
-            Assert.Equal(Agora, g.TNotebookMs);
+            Assert.Equal(Agora, g.TGpsMs);
             Assert.False(File.Exists(st.Caminho + ".tmp"));             // não sobra meio arquivo
             st.Salvar(new ZeroDoBox(-0.49, 0.05, null), Agora + Hora);    // reescreve por cima
             Assert.Equal(-0.49, st.Carregar()!.X, 9);
@@ -186,5 +194,131 @@ public class GpsZeroDoBoxItem4Tests
             Assert.Null(st.Carregar());
         }
         finally { try { Directory.Delete(dir, true); } catch { } }
+    }
+
+    [Theory]
+    [InlineData("{\"X\":-0.5,\"Y\":0.06,\"TGpsMs\":1761924000000}", true)]                 // controle: completo vale (Z é opcional)
+    [InlineData("{\"Y\":0.06,\"TGpsMs\":1761924000000}", false)]                           // sem X: antes virava zero (0, …) herdado
+    [InlineData("{\"X\":-0.5,\"TGpsMs\":1761924000000}", false)]                           // sem Y
+    [InlineData("{\"X\":-0.5,\"Y\":0.06,\"TGpsMs\":0}", false)]                            // hora zerada
+    [InlineData("{\"X\":-0.5,\"Y\":0.06,\"TNotebookMs\":1761924000000}", false)]           // formato velho (hora do Windows)
+    public void Z13_arquivo_exige_X_Y_e_hora_do_GPS(string json, bool vale)
+    {
+        var dir = Path.Combine(Path.GetTempPath(), "p1fast-zero-" + Guid.NewGuid().ToString("N"));
+        try
+        {
+            var st = new ZeroDoBoxStore(dir);
+            File.WriteAllText(st.Caminho, json);
+            Assert.Equal(vale, st.Carregar() is not null);
+        }
+        finally { try { Directory.Delete(dir, true); } catch { } }
+    }
+
+    private static ZeroDoBoxGuardado Guardado(long tGpsMs) => new() { X = Zx, Y = Zy, Z = Zz, TGpsMs = tGpsMs };
+
+    [Fact]
+    public void Z14_heranca_espera_o_1o_fix_com_hora_do_GPS_e_vale_nele()
+    {
+        var f = new GpsFiltroAoVivo();
+        var zb = new ZeroDoBoxAoVivo(f.Acel, Guardado(Agora - 2 * Hora));
+        Assert.True(zb.HerancaPendente);
+        // fix sem hora do GPS (aparelho ainda sem data): não herda — a idade não dá para medir
+        Assert.False(zb.Fix(ParadaLat, ParadaLon, Agora - 5 * 24 * Hora, horaGps: false));
+        Assert.False(f.Acel.ZeroOk);
+        Assert.True(zb.HerancaPendente);
+        Assert.False(f.Acel.Converter(Zx - 0.5, Zy, Zz)!.Value.ZeroOk);
+        // 1º fix com hora do GPS: herda NELE, antes do Converter → este ponto já sai zerado
+        Assert.True(zb.Fix(ParadaLat, ParadaLon, Agora, horaGps: true));
+        Assert.False(zb.HerancaPendente);
+        var g = f.Acel.Converter(Zx - 0.5, Zy, Zz)!.Value;
+        Assert.True(g.ZeroOk);
+        Assert.Equal(-0.5, g.Long, 6);
+        Assert.True(f.Acel.ZeroHerdado);
+    }
+
+    [Theory]
+    [InlineData(2.0, true)]
+    [InlineData(11.9, true)]
+    [InlineData(13.0, false)]
+    [InlineData(124.0, false)]   // 05/11: relógio do Windows 5 d 4 h atrás num boot — pela hora do GPS a idade é a real
+    public void Z15_idade_da_heranca_pela_hora_do_GPS(double idadeHoras, bool herda)
+    {
+        var f = new GpsFiltroAoVivo();
+        var zb = new ZeroDoBoxAoVivo(f.Acel, Guardado(Agora - (long)(idadeHoras * Hora)));
+        Assert.Equal(herda, zb.Fix(Lat, Lon, Agora, horaGps: true));
+        Assert.Equal(herda, f.Acel.ZeroOk);
+        Assert.False(zb.HerancaPendente);   // uma tentativa só
+        Assert.False(zb.Fix(Lat, Lon, Agora + Hora, horaGps: true));
+    }
+
+    [Fact]
+    public void Z16_sem_arquivo_nada_pendente_e_nada_herdado()
+    {
+        var f = new GpsFiltroAoVivo();
+        var zb = new ZeroDoBoxAoVivo(f.Acel, null);
+        Assert.False(zb.HerancaPendente);
+        Assert.False(zb.Fix(Lat, Lon, Agora, horaGps: true));
+        Assert.False(f.Acel.ZeroOk);
+    }
+
+    // Uma parada de 1 s + a saída, pela mesma ordem do OnLiveGps (Fix → Converter → Aceitar). Devolve os zeros a guardar.
+    private static List<(ZeroDoBox Zero, long TMs)> PararEAndar(GpsFiltroAoVivo f, ZeroDoBoxAoVivo zb, double lat, double lon, bool horaGps)
+    {
+        var guardar = new List<(ZeroDoBox, long)>();
+        zb.ZeroParaGuardar += (z, t) => guardar.Add((z, t));
+        long t = Agora;
+        for (int i = 0; i < AceleracaoCarro.LeiturasMinZero + 10; i++, t += 40)
+        {
+            zb.Fix(lat, lon, t, horaGps);
+            f.Acel.Converter(Zx, Zy, Zz);
+            f.Aceitar(lat, lon, 3, 0.5, t, null, Zx, Zy, Zz, kmhAparelho: 0);
+        }
+        zb.Fix(lat + 0.0001, lon, t, horaGps);   // andou ~11 m: fim da parada
+        f.Aceitar(lat + 0.0001, lon, 3, 0.5, t, null, Zx + 0.2, Zy, Zz, kmhAparelho: 20);
+        return guardar;
+    }
+
+    [Fact]
+    public void Z17_zero_que_fecha_no_autodromo_com_hora_do_GPS_e_guardado_com_a_hora_do_fix()
+    {
+        var f = new GpsFiltroAoVivo();
+        var zb = new ZeroDoBoxAoVivo(f.Acel, null);
+        var g = PararEAndar(f, zb, ParadaLat, ParadaLon, horaGps: true);
+        Assert.Equal(2, g.Count);                                                   // validação + fim da parada
+        Assert.Equal(Agora + (AceleracaoCarro.LeiturasMinZero - 1) * 40, g[0].TMs);  // hora do GPS da 25ª leitura parada
+        Assert.Equal(Zx, g[0].Zero.X, 6);
+        Assert.True(f.Acel.ZeroOk);
+    }
+
+    [Fact]
+    public void Z18_controle_zero_que_fecha_fora_do_autodromo_vale_na_memoria_mas_nao_e_guardado()
+    {
+        var f = new GpsFiltroAoVivo();
+        var zb = new ZeroDoBoxAoVivo(f.Acel, null);
+        Assert.Empty(PararEAndar(f, zb, ForaLat, ForaLon, horaGps: true));
+        Assert.True(f.Acel.ZeroOk);    // o zero desta execução continua valendo (só não vira arquivo)
+    }
+
+    [Fact]
+    public void Z19_controle_zero_que_fecha_sem_hora_do_GPS_nao_e_guardado()
+    {
+        var f = new GpsFiltroAoVivo();
+        var zb = new ZeroDoBoxAoVivo(f.Acel, null);
+        Assert.Empty(PararEAndar(f, zb, ParadaLat, ParadaLon, horaGps: false));
+        Assert.True(f.Acel.ZeroOk);
+    }
+
+    [Theory]
+    [InlineData(ParadaLat, ParadaLon, true)]                 // parada da 11h19 (41 m)
+    [InlineData(-15.7723432, -47.8985375, true)]             // parada da 11h11 (176 m)
+    [InlineData(ParadaTardeLat, ParadaTardeLon, true)]       // parada da tarde (402 m)
+    [InlineData(LongeLat, LongeLon, true)]                   // o ponto da pista mais longe da linha (894 m)
+    [InlineData(ForaLat, ForaLon, false)]                    // ~3 km: dentro da caixa do DF, fora do autódromo
+    [InlineData(-15.7835, -47.8960, false)]                  // ~1,3 km da linha, já fora do raio
+    [InlineData(double.NaN, ParadaLon, false)]
+    public void Z20_PistaBrasilia_NoAutodromo_pelas_paradas_reais_de_31_10(double lat, double lon, bool dentro)
+    {
+        Assert.Equal(dentro, PistaBrasilia.NoAutodromo(lat, lon));
+        Assert.True(GpsFiltroAoVivo.QualidadeOk(ForaLat, ForaLon, 3, 0.5));   // o «fora» é um fix bom do DF (o filtro aceitaria)
     }
 }
