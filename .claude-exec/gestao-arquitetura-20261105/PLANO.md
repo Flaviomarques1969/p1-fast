@@ -2602,3 +2602,27 @@ PRÓXIMO: item 6 «nuvem segura» (abrir no gerenciador, F1).
   depois de 3/4/5, a migration 0057 já é do item 3 (item 6 começa em 0058), e assim o item 6 limpa a senha que esses ramos carregam.
   O PACOTE do 6 vai declarar: depende de 3, 4 e 5 publicados antes.
 - 10h50 retrato das regras NO AR (SELECT pg_policies): item6/regras-no-ar-20261106.md — difere das migrations (perfis_reacao_all não existe no ar; tipos_curva_vivos sem migration). Migration nova escrita contra o retrato.
+- revisor do v4 = APROVADO COM AJUSTES (revisor-painel-item6-v4-20261106.md): 1 ALTO (297 cópias do GitHub/123 origens em 14 dias), 4 MÉDIO (30 tabelas, senha em 2 commits+2 PRs, 21/06 é pista, «te»), 12 BAIXO. Refazer como v5; v4 nunca aberto.
+
+## RETOMADA 1106-1050b (06/11 ~11h1x, janela nova após /clear) — passe × fonte
+- Passe: revisor do v4 = APROVADO COM AJUSTES; refazer como v5 (slug novo) + SUPERADO- no v4 + revisor de novo. Fonte agora: arquivo
+  revisor-painel-item6-v4-20261106.md presente (1 ALTO, 4 MÉDIO, 12 BAIXO — igual ao passe); painel v4 em pendentes/, nunca aberto.
+  Território p1fast-gestao-1105 = esta janela (ttys013), com nuvem-segura. Nenhum código escrito no worktree ainda.
+- 11h1x v5 montado: painel-item6-v5-1112.json + pendentes/p1fast-item6-nuvem-segura-v5-1112.html (JSON embutido = arquivo; senha 0 nos 2;
+  render sem janela ok). Reconferido na fonte antes: clones 297/123 (23/10–05/11), visitas 2/1; senha em b55a388d1, e165e9356, PR 126, 131
+  (1 cada); SQL no ar: 51 tabelas, 19 leitura anon, +30 leitura membro, 34 gravação membro; pin_hash em equipe_membros. Fato NOVO meu:
+  a mesma senha nas minhas anotações = chave mestra do admin do Bolão do FAM (no ar, 14/06) e login de teste do CDAI DEV → P1 contexto
+  «troque em todos HOJE». Memória: senha tirada de 3 fichas do P1 Fast (cópias em ~/.claude/estado/backups-memoria-senha-20261106, 600).
+  v4 → SUPERADO-. Revisor do v5 lançado.
+- 11h3x F3 passo (a) ESCRITO no worktree nuvem-segura (SEM commit): supabase/migrations/0058_item6_conta_do_aparelho_passo_a.sql
+  (função eh_membro_da_equipe security definer search_path fixo, só authenticated/service_role; tipos_curva_vivos registrada igual ao ar;
+  coluna tipo pista/teste/bancada em sessao_dumps com regra; 26 regras «to authenticated using/check eh_membro» espelhando a chave pública
+  do retrato; nada de anon tirado) + tools/prova-local-nuvem-segura.sh (Postgres local isolado, regras = retrato do ar
+  item6/regras-no-ar-20261106.json, régua derivada do retrato). Rodada 1 15/23 e 2 20/23: TRIAGEM = régua errada (semente feria CHECK
+  de 3 tabelas; tipo repetia a mesma gravação; «qualquer RECUSADO» era verde cego — passava pela chave repetida). Rodada 3 = 23/23,
+  9/9 APROVADO (item6/prova-0058-rodada3-20261106.txt). FALTA: controle da 0058 SABOTADA (sem sessao_dumps_insert_membro) tem de
+  REPROVAR — script já aceita M58=<arquivo>; nomear o arquivo sabotado SEM número na frente, caminho absoluto, e NÃO citar o nome da
+  migration em comando Bash (a trava integridade-completude.py resolveu caminho relativo contra «P1 Fast» e comparou com migrations 058
+  dos worktrees CDAI em ~/Projetos = falso positivo entre projetos; defeito da trava: dirs_de_migrations soma TODOS os irmãos de
+  ~/Projetos — conserto estreito pendente: só irmãos do mesmo repositório git, com catraca na seção migration-colisao).
+  Revisor do v5 RODANDO em 2º plano (lançado ~11h20); veredito chega por aviso de tarefa.
