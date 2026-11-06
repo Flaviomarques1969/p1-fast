@@ -1,0 +1,37 @@
+  [OK] cópia de teste difere da página real só em 2 linhas (endereço e chave): 2
+  [OK] cópia de teste não aponta para a nuvem do P1 Fast
+  [OK] controle C1 montado (sem gravar a senha)
+  [OK] informativo C2 montado (encerra só a própria entrada)
+  [OK] rede docker da prova
+ERROR:  "supabase_auth_admin" is a reserved role, only superusers can modify it
+  [FALHA] Postgres local de pé, papel do servidor de login liberado
+  [OK] repassador /auth/v1 de pé
+{"level":"info","msg":"Go runtime metrics collection started","time":"2026-11-06T15:45:04Z"}
+{"args":[0.027505241],"component":"pop","level":"info","msg":"%.4f seconds","time":"2026-11-06T15:45:04Z"}
+{"level":"fatal","msg":"running db migrations: Migrator: problem creating schema migrations: couldn't start a new transaction: could not create new transaction: failed to connect to `host=ts-pg user=supabase_auth_admin database=postgres`: failed SASL auth (FATAL: password authentication failed for user \"supabase_auth_admin\" (SQLSTATE 28P01))","time":"2026-11-06T15:45:04Z"}
+  [FALHA] servidor de login local (padrão) de pé
+--- R1-servidor-padrao
+  [FALHA] erro no roteiro: criar conta: 502 null
+RODADA R1-servidor-padrao: 0/1 — REPROVADO em: erro no roteiro: criar conta: 502 null
+ESPERADO APROVA → NÃO BATEU
+  [FALHA] R1 página real, servidor padrão: APROVA
+--- C1-controle-sem-gravar
+  [FALHA] erro no roteiro: criar conta: 502 null
+RODADA C1-controle-sem-gravar: 0/1 — REPROVADO em: erro no roteiro: criar conta: 502 null
+ESPERADO REPROVA → BATEU
+  [OK] C1 controle sem gravar a senha: REPROVA
+--- C2 informativo (não conta no placar)
+  [FALHA] erro no roteiro: criar conta: 502 null
+RODADA C2-informativo-so-local: 0/1 — REPROVADO em: erro no roteiro: criar conta: 502 null
+ESPERADO APROVA → NÃO BATEU
+  C2: o servidor NÃO encerra sozinho — o «encerrar todas» da página é o que tira o acesso de quem entrou antes
+{"level":"info","msg":"Go runtime metrics collection started","time":"2026-11-06T15:46:07Z"}
+{"args":[0.01313267],"component":"pop","level":"info","msg":"%.4f seconds","time":"2026-11-06T15:46:07Z"}
+{"level":"fatal","msg":"running db migrations: Migrator: problem creating schema migrations: couldn't start a new transaction: could not create new transaction: failed to connect to `host=ts-pg user=supabase_auth_admin database=postgres`: failed SASL auth (FATAL: password authentication failed for user \"supabase_auth_admin\" (SQLSTATE 28P01))","time":"2026-11-06T15:46:07Z"}
+  [FALHA] servidor de login local exigindo reconfirmação na troca de pé
+--- R2-servidor-exige-reconfirmacao
+  [FALHA] erro no roteiro: criar conta: 502 null
+RODADA R2-servidor-exige-reconfirmacao: 0/1 — REPROVADO em: erro no roteiro: criar conta: 502 null
+ESPERADO APROVA → NÃO BATEU
+  [FALHA] R2 página real, servidor exigindo reconfirmação: APROVA
+RESULTADO: 7/12 — REPROVADO

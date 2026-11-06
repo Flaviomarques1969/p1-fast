@@ -2733,3 +2733,53 @@ PRÓXIMO: item 6 «nuvem segura» (abrir no gerenciador, F1).
   entra limpo, só os 6 arquivos de ios/ → serve ao pacote à parte da P1-A por cherry-pick.
 - Ainda com a senha no repositório (fora de ios/): 4 arquivos em .claude-exec/ (PACOTE-sem-pin-no-cadastro.md, auditoria-profunda-anexo-20261030.md,
   ultima-tarefa-carro-celular-novo-20261030.md, voltas-bubi-20261031/fonte/sessao-…json) — a troca da senha resolve; não mexidos.
+
+## ITEM 6 — RESPOSTA DO PAINEL v8 (06/11 12h39, ~/Downloads/resposta-perguntar-p1fast-item6-nuvem-segura-v8-1218.txt)
+- P1 = C (trocar a senha assim que a página de troca existir, aceitando o iPhone parado até a versão nova) · P2 = A (fechar o GitHub
+  depois de pôr no notebook uma chave só-leitura, testada; fechar com a frase dele) · P3 = A (FuelTech = item 10, começa quando a FT470
+  estiver no carro; data prevista: ele não sabe) · P4 = A (as 3 de 31/10 ficam no ar refeitas e marcadas «pista»; as outras 53 saem,
+  inclusive 21/06 — 2 pacotes com frase, junto dos itens 3 e 6).
+- P1 em obra (decisão técnica minha): a página NÃO precisa ir para o ar — roda no Mac dele (file://) e fala direto com o login da nuvem;
+  a troca é ele digitando (nenhuma escrita minha no ar). Arquivos no worktree nuvem-segura, SEM commit:
+  tools/trocar-senha/trocar-senha.html (nuvem real + chave pública anon = a do web/cockpit/supabase-config.js e do iPhone; supabase-js
+  2.45.0 UMD com integridade sha384; sem guardar nada; entra com a atual → updateUser → signOut global; mín. 12, confirmação, ≠ atual),
+  tools/prova-local-trocar-senha.sh + tools/prova-trocar-senha.mjs (Postgres 17.6.1.121 + GoTrue v2.197.0 locais, repassador /auth/v1,
+  Chromium sem janela via playwright-core de /Users/imac/cdai-node-modules-ar-dpl_AkAq; R1 padrão, R2 reconfirmação ligada, C1 controle
+  sem gravar → tem de reprovar SÓ em «senha antiga deixa de entrar», C2 informativo escopo local).
+- Rodada 1 (item6/trocar-senha/prova-trocar-senha-rodada1.txt) 7/12: TRIAGEM = régua (papel supabase_auth_admin só se altera com o
+  superusuário supabase_admin + PGPASSWORD; controle C1 «batia» por erro = verde cego) → consertados.
+- Rodada 2 (…-rodada2.txt) 9/12 REPROVADO: validações da página OK (atual errada, diferentes sem chamar a nuvem, <12, igual à atual,
+  campos limpos, nada guardado); mas no caminho certo a PÁGINA diz «não conferem» com a senha certa, enquanto a chamada direta entra.
+  Suspeita (não provada): a chamada da página (origem file:// = «null») é barrada no repassador local, que não responde CORS como a porta
+  da nuvem → régua. E defeito REAL da página: qualquer erro do signIn vira «não conferem» (rede/CORS inclusive) → separar status 400
+  (credencial) de erro de rede (motivo()).
+
+## RETOMADA 1106-1249 (06/11 ~13h, janela nova após /clear) — passe × fonte
+- Passe: página de troca + prova no worktree nuvem-segura SEM commit, rodada 2 = 9/12; suspeita CORS não provada. Fonte agora: igual
+  (3 arquivos não rastreados, último commit 183997134; nenhum contêiner de pé).
+- TRIAGEM (rodada 3, item6/trocar-senha/prova-trocar-senha-rodada3-triagem.txt, régua com registro da rede da página): toda chamada da
+  página = «POST /token FALHOU net::ERR_FAILED» — inclusive no T1 (senha errada), que passava = verde cego; conclusão do C2 da rodada 2 não vale.
+  Causa medida: pré-voo OPTIONS com Origin null — nuvem real (curl, só leitura, sem credencial) = 200, allow-origin *, allow-headers
+  apikey,authorization,content-type,x-client-info,x-supabase-api-version; GoTrue local direto = 204 SEM nenhum allow-* quando o pedido inclui
+  apikey (só content-type → 204 com allow-*). Respostas normais: os dois põem allow-origin. → RÉGUA (repassador) + defeito REAL da página.
+- Consertos: página — credencialRecusada() (invalid_credentials) = «não conferem»; o resto diz o motivo (rede → «Sem conexão com a nuvem»;
+  e-mail não confirmado; limite de tentativas com regex estreita). Régua — repassador responde OPTIONS com os 4 cabeçalhos da nuvem;
+  T1 exige 400 vindo da nuvem; T6 novo (rede cortada → «sem conexão», nunca «não conferem», senha antiga intacta); C1 espera EXATAMENTE
+  2 falhas («senha antiga deixa de entrar» + «senha nova entra» — sem gravar, a nova também não entra; a expectativa de 1 alvo nunca
+  bateria); C2 só conclui se a troca chegou ao fim.
+- RODADA 4 (item6/trocar-senha/prova-trocar-senha-rodada4.txt) = 12/12 APROVADO: R1 15/15, R2 (reconfirmação ligada) 15/15, C1 13/15 BATEU
+  nos 2 alvos, C2 15/15 → o servidor de login JÁ derruba as outras entradas ao trocar a senha (renovar = 400); o «encerrar todas» é reforço.
+- Sigilo: senha 0 / e-mail 0 nos 3 arquivos (controle SessionManager@10644b604 = 1/1); chave da página = a do web/cockpit/supabase-config.js,
+  papel anon. Commit a3e0a9767 (claude/item6-nuvem-segura).
+- Mesma senha em outros sistemas: as anotações do Claude a citam em 3 fichas fora do P1 Fast (memória global: project_bolao_do_fam.md,
+  project_cdai_embalagem_compra_unidade_estoque.md, project_cdai_voz_separacao_aovivo_estado_2026-06-15.md) — se ainda entra lá: NÃO testado.
+- TROCA FEITA PELO FLÁVIO às 13h09min49 (16:09:49 UTC), conferida no registro de login da nuvem (auth_logs, só leitura, ~20h): conta
+  04fef19d… (flaviomarques@me.com) — POST /token senha 200 → PUT /user 200 (user_modified) → POST /logout 204 (todas as entradas).
+  ~20h ele relatou «páginas em branco… não estão entrando»: aba da página de troca no Chrome dele carregada (título certo, 550 letras de
+  texto; meu controle lê a página inteira); «Voltas do Bubi» gráficos/replay não entram na nuvem (dados embutidos). Esperado parar: o app
+  do iPhone (decisão C). A confirmar com ele qual página está em branco. Próximo: pacote do iPhone (cherry-pick 183997134).
+
+## RETOMADA 1106-2049 (06/11 ~21h, janela nova após /clear) — passe × fonte
+- Passe: troca de senha feita por ele 13h09; página a3e0a9767; iPhone 183997134 pronto; próximo = pacote do iPhone. Fonte agora: ramo
+  claude/item6-nuvem-segura topo a3e0a9767 (183997134 abaixo), worktree limpo; 183997134 só nesse ramo (não na oficial); ios/ da oficial
+  (HEAD 0f55f7bfd) = ios/ de 183997134^ (diff vazio) → cherry-pick entra limpo. Território p1fast-gestao-1105 = esta janela (ttys013).

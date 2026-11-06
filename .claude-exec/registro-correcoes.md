@@ -556,3 +556,11 @@ Correção: 4 fichas da T4000 marcadas SUPERADAS (cópias .bak-antes-fueltech-20
 ## 2026-11-06 · CONDUTA · ios/p1fast-ios/Sources/Auth/LoginView.swift (worktree nuvem-segura) · máscara de leitura deixou passar número de 6 dígitos sem aspas
 O que era: li a LoginView com máscara só para `"[0-9]{6}"` (entre aspas); a linha 302 tem o número fora de aspas e ele apareceu na saída do terminal (transcrição local da sessão; nenhum arquivo, memória ou painel gravado com ele). A senha já é pública no GitHub desde 06/05 (troca = P1 do painel).
 Correção: máscara forte `s/[0-9]{4,}/[num]/g` + e-mail em toda leitura desses arquivos; a obra do item 6 tira o número dos 2 arquivos. Lição: em arquivo com segredo, mascarar QUALQUER sequência de dígitos, não só a forma esperada.
+
+## 2026-11-06 · CÓDIGO · tools/trocar-senha/trocar-senha.html + tools/prova-local-trocar-senha.sh (worktree nuvem-segura) · página dizia «senha não confere» em falha de rede; prova 9/12 com verde cego
+O que era: todo erro da entrada virava «não conferem»; na prova, o servidor de login cru recusava o pré-voo que pede «apikey» (a nuvem real libera) → a página morria em net::ERR_FAILED e até o T1 «senha errada» passava sem chegar ao servidor; o controle C1 esperava 1 falha onde a lógica dá 2.
+Correção: página separa recusa de credencial × «sem conexão»; repassador responde o pré-voo com os cabeçalhos copiados da nuvem (curl OPTIONS 06/11); T1 exige 400 da nuvem; T6 novo (rede cortada); C1 = 2 alvos exatos. Prova: rodada 4 = 12/12, C1 BATEU (commit a3e0a9767). CORRIGIDO. Lição: prova de página contra servidor local registra a rede da página antes de acreditar no texto da tela.
+
+## 2026-11-06 · CONDUTA · item 6, troca de senha (página tools/trocar-senha) · pedi 3 vezes uma troca que ele já tinha feito às 13h09
+O que era: ele perguntou «o que está esperando?» e eu respondi da minha conversa («falta você trocar») sem olhar o registro de login da nuvem, que eu posso ler e mostrava a troca feita às 13h09; segui repetindo instruções e reabri a página.
+Correção: conferido no auth_logs (entrada 200, gravação 200, encerrar todas 204), aba fechada, área de transferência limpa. Lição: ação dele que deixa rastro (login, nuvem, arquivo) se confere no rastro ANTES de repetir o pedido ou dizer que espero por ele.
