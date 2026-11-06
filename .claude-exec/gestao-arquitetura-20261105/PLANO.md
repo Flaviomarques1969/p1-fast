@@ -1602,3 +1602,71 @@ Nada no ar mexido (só leitura de arquivos locais e do log da ponte).
   Conferido agora: worktree relogio-gps HEAD 286b1ac4e, árvore limpa — bate; território p1fast-gestao-1105 em /dev/ttys013
   (esta janela) cobre relogio-gps — bate; colima running, 0 containers — bate; rascunho 0057 (5040 B) e e2e-base presentes — bate.
 - Segue do PRÓXIMO PASSO 2: conserto (1).
+- 03:16 CONSERTO (1) ESCRITO no worktree relogio-gps (sobre 286b1ac4e, NÃO commitado; 5 arquivos alterados + a migration nova):
+  · migration 0057 «volta_sozinha_contexto_hora_do_gps» na pasta de migrations do worktree (= rascunho; cópia também em
+    scratchpad 393fd044…/scratchpad/0057-rascunho.sql). Gancho de numeração: com caminho RELATIVO ele mede ~/Projetos inteiro
+    e acusa o 057_telefonia do CDAI (outro banco) — falso positivo; com caminho ABSOLUTO do worktree passa. Nenhum 0057 em branch do P1.
+  · orquestra.mjs:44 manda p_inicio_ms (Number.isFinite(r.inicioMs) ? r.inicioMs : null).
+  · tests/node-smoke-volta-sozinha.mjs = 122/122 APROVADO. Seção 10 nova: argumentos × assinatura vigente (controle: até 0056
+    falta p_inicio_ms), drop da (text) antes da nova, revoke/grant (text, numeric), contexto vigente = 0056 + UMA troca,
+    migration só troca o contexto, orquestra real + banco simulado com a regra LIDA da migration: notebook certo = pronta;
+    5 d 4 h atrás = pronta, dia 31/10, início ±2 s; CONTROLE com a regra da 0056 = sem-sessao, dia 26/10.
+    TRIAGEM 1 falha = RÉGUA errada (1/1): vigente() pulava o «$$;» do fim e engolia a função seguinte (régua antiga do
+    onde-perdeu, frouxa) → recorte consertado (fail-closed) + CONTROLE «recorte para no fim DELA».
+  · Mutações (cópia em scratchpad 393fd044…/mut1, roteiro mutar-1.sh): 7/7 REPROVAM — orquestra sem p_inicio_ms; sem a 0057;
+    0057 sem o drop; coalesce na ordem errada; sem grant; janela 120 h; recorte antigo.
+  · tools/carregar-prova-local-volta-sozinha.mjs: as 3 gravações entram SEM RawHex (como o smoke).
+  · tests/e2e-local-volta-sozinha.mjs etapa 6: cópia da manhã COM quadro, 5 d 4 h atrás (via REST) → contexto sem p_inicio_ms =
+    0 candidatas/0 pacotes (CONTROLE); com = sessão do app + 3 pacotes; processarUma = pronta, dia 31/10, início ±2 s da manhã,
+    jaGravadasAoVivo 4, inseridas 0; apaga a cópia no fim. node --check ok.
+  · tools/prova-local-volta-sozinha.sh: roda a 0057 de novo depois da 0055/0056; UMA função de contexto (p_gravacao text,
+    p_inicio_ms numeric); coalesce(p_inicio_ms…) no prosrc; CONTROLE 0056 sem p_inicio_ms; login do app não chama o contexto
+    novo. bash -n ok.
+  FALTA do (1): rodar bash tools/prova-local-volta-sozinha.sh no worktree (colima LIGADO; ~3 min; 2º plano; saída no scratchpad)
+  → tem de sair APROVADO (antes 20/22 por régua) → triar → commit do conserto (1). Depois (2), (3)+(4), (6), (7).
+
+## RETOMADA 1106-0316b (06/11 ~03:17, janela nova após /clear) — passe × fonte
+- Passe: conserto (1) escrito, NÃO commitado; smoke 122/122; 7/7 mutações; e2e etapa 6 + carregador + prova-local escritos, não rodados.
+  Conferido agora: worktree relogio-gps HEAD 286b1ac4e, 5 alterados (+146/−6) + 0057 nova (5040 B) — bate; colima running,
+  0 containers — bate; território: listar não mostra p1fast-gestao-1105 (só CDAI) — tarefa segue no worktree desta obra.
+- Segue do PRÓXIMO PASSO 1: rodar a prova local da nuvem com o conserto (1).
+- 03:2x CONSERTO (1) PROVADO E COMMITADO fb50da426: prova local da nuvem 28/28 APROVADO (e2e 39/39, relógio pg_cron 8/8; antes, na
+  base, 20/22 por régua) — cópia prova-local-nuvem-conserto1-20261106.txt; smoke volta-sozinha 122/122; 7/7 mutações.
+- 03:2x CONSERTO (2) COMMITADO 66be03188: publishReciboTv recusa cockpit-bubi-live fora de p1box.vercel.app (ouvir segue livre);
+  canal-recusa 31/31 (seção 4 nova, 2 controles que publicam); 5/5 mutações reprovam (roteiro na janela 1d7ef019 scratchpad/mut2);
+  tv-honesta 51/51; arquitetura 45/0.
+- 03:2x CONSERTOS (3)+(4) COMMITADOS 2261bfff2: RelogioGps compara parede − Environment.TickCount64 (leitor passa o monotônico da
+  chegada); atraso de 2,5 s do Bluetooth não zera; acerto do Windows sem RaceBox derruba TemDiferenca. Domain 765/765 (+R7, +R8);
+  5/5 mutações reprovam (scratchpad 1d7ef019…/mutar-34.py); tela compila 0/0 (sabotada CS1061).
+  FALTA: (6) VERSAO volta-sozinha/3, (7) byte @22, catraca provas-item-3.sh somando (1),(2),(3)+(4) com mutações, F4, F5.
+- 03:26 CONSERTO (6) ESCRITO, NÃO commitado (worktree relogio-gps sobre 2261bfff2; 4 arquivos): VERSAO volta-sozinha/3
+  (volta-sozinha.js:32 com comentário), pacote da função regerado (corpo muda só a linha do VERSAO), smoke :162 exige /3,
+  e2e lê a versão do pacote (VS_DO_PACOTE) e exige /3. Smoke volta-sozinha 122/122; hora-do-gps 36/36; MUTAÇÃO (fonte+pacote
+  de volta a /2, cópia scratchpad 1d7ef019…/mut6) = 120/122 REPROVA. tools/gerar-fixture-onde-perdeu-app.mjs:32 FICA /2 (fixture
+  do iPhone é saída /2 — declarar no PACOTE).
+  EM 2º PLANO: prova local da nuvem com a /3 → /private/tmp/claude-501/-Users-imac-Projetos-P1-Fast/1d7ef019-5595-4b1b-98bc-b7a2caf4883f/scratchpad/e2e-conserto6.txt
+  (última linha rc=N; sem rc= → rodar de novo: bash tools/prova-local-volta-sozinha.sh no worktree, ~6 min). Tem de sair 28/28
+  → commit do (6) (só os 4 arquivos).
+  (7) byte @22 — NADA escrito ainda. Desenho: @22 bit5 0x20 = confirmação disponível → exigir bits 6-7 (0xC0); sem bit5 = aceita
+  pela validade @11. Dado real 31/10 = 0xEA/0xFA em 38.318/38.318 (laudo). C#: RaceBoxUbxParser.UtcDoQuadro — checagem de
+  tamanho o+23; teste I3_P2 casos 0x20 → null, 0x60 → null, 0x00 → UTC, controle 0xEA → UTC. JS: hora-do-gps.js utcDoRawHex
+  (tamanho (6+23)*2) + node-smoke-hora-do-gps.mjs ao lado da linha 76 (mesmos casos). Mutações: sem a regra; exige 0xC0 sempre.
+
+## RETOMADA 1106-0326 (06/11 ~03:28, janela nova após /clear) — passe × fonte
+- Passe: (1),(2),(3)+(4) commitados; (6) escrito NÃO commitado, prova local da nuvem /3 em 2º plano; (7) não começado.
+  Conferido agora: worktree relogio-gps HEAD 2261bfff2, 4 arquivos alterados (volta-sozinha.js, cerebro.bundle.mjs, smoke, e2e) — bate;
+  prova local AINDA RODANDO (pid 52179, começou 03:25; containers vs-pg/vs-rest/vs-edge de pé; e2e já mostrou 39/39 APROVADO;
+  sem rc= ainda) — segue em 2º plano; território: listar não mostra o P1 (só CDAI).
+- Segue do PRÓXIMO PASSO 1 (esperar rc=) e, em paralelo, PASSO 2: conserto (7) byte @22.
+- 03:3x CONSERTO (6) PROVADO E COMMITADO 1801238ed: prova local da nuvem 28/28 APROVADO rc=0 (e2e 39/39 — a checagem da /3 mora em
+  «as 5 voltas levam a ideal da SESSÃO», passou 3×; relógio pg_cron 8/8) — cópia prova-local-nuvem-conserto6-20261106.txt.
+- 03:4x CONSERTO (7) byte @22 ESCRITO (worktree relogio-gps sobre 1801238ed, NÃO commitado):
+  · C# RaceBoxUbxParser.UtcDoQuadro: tamanho o+23; @22 bit5 ligado exige 0xC0. I3_P2 + 8 casos (curto sem @22, dado real E0,
+    0x20/0x60/0xA0 → null, 0x00/0xEA/0xFA → UTC). Domain 765/765. Mutações (cópia scratchpad f0347265…/mut7, mutar-7cs.py) 4/4 REPROVAM.
+  · JS hora-do-gps.js utcDoRawHex: mesma regra (tamanho (6+23)*2). smoke hora-do-gps 43/43 (+7: dado real 38.318/38.318 com E0,
+    0x20/0x60/0xA0 → null, 0x00/EA/FA → hora, curto sem @22). Mutações (cópia mut7js, mutar-7js.py, pacote regerado) 4/4 REPROVAM.
+  · TRIAGEM da 1ª rodada (14 falhas hora-do-gps + 1 volta-sozinha) = RÉGUA 15/15: a cópia compacta do git (gerar-fixture-volta-sozinha
+    .mjs) cortava o quadro em 26 bytes, antes do @22 → toda hora sumia. Gravação real guarda o quadro inteiro. Conserto: corte 29
+    bytes. CONTROLE: gerador com 26 + regra nova = RECUSADO, nada gravado; com 29 = 3 gravações + resumo do dia «igual» → regravou.
+  · Pacote da função regerado; volta-sozinha 122/122; arquitetura 45/0. Prova local da nuvem com o (7) em 2º plano:
+    scratchpad f0347265…/e2e-conserto7.txt (rc= no fim).
