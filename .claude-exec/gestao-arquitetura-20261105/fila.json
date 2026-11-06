@@ -124,8 +124,8 @@
   {
    "id": "3",
    "titulo": "relógio do GPS em tudo",
-   "estado": "ABERTO",
-   "fase": "F3",
+   "estado": "PRONTO-ESPERANDO-FRASE",
+   "fase": "F5",
    "historico": [
     {
      "quando": "06/11 01:20",
@@ -142,15 +142,44 @@
     {
      "quando": "06/11 02:25",
      "texto": "F3: F3 feita no worktree relogio-gps (branch claude/relogio-gps-20261106, commits 4611f367b, 40abd314c, 2b1ccda1e, 4266983a1, 286b1ac4e sobre 16aea9986): decodificador lê a UTC do quadro + RelogioGps aprende a diferença (11 testes com 250 quadros reais de 31/10); gravador grava hora do fix, evento 'relogio', início/id na hora corrigida; tela da UI liga relógio único e recibo da TV (compila no Mac 0/0, sabotada = CS1061); cérebro hora-do-gps.js na página da volta, replay e conta da nuvem (hora-do-gps 36/36 contra a Doppler: trechos máx 0,09 s × 0,913 s pelo notebook); TV recibo (tv-honesta 51/0, 5 mutações reprovam; ReciboTvItem3Tests 32, 8 mutações reprovam). Domain 763/763; smoke:arquitetura 45/0 (sem a casa = 44/1); smoke inteiro em 286b1ac4e = 94/96 (falham só schema-parity e tv-video, herdadas — mesmas linhas na oficial). CONTRATO_DADOS registra 'relogio', 'recibo-tv' e a casa hora-do-gps.js. Nada no ar."
+    },
+    {
+     "quando": "06/11 03:58",
+     "texto": "F4: catraca provas-item-3.sh rodada 4 = 88 ok, 0 falha, rc=0 (provas-item-3-rodada4-20261106.txt; rodada 3 = 86/1, triagem 1/1 régua: cópia fora do que o colima monta, consertada e provada com controle); prova local da nuvem 28/28 (prova-local-nuvem-rodada4-20261106.txt); REF 8346198e4 limpo"
+    },
+    {
+     "quando": "06/11 03:58",
+     "texto": "F5: PACOTE-relogio-gps.md escrito (ENTRA/NÃO ENTRA, desfazer, validação no ar); ar lido 06/11 04h0x só leitura: 56 migrations até 0056, 14 funções, volta-sozinha v2; notebook f73e1d3b (relatório 20261105-174819); ponte index.html sha1 892a450230c8; GitHub sem a branch; instalador relogio-gps.cmd 165 linhas CRLF, 5 linhas ≠ do 1a"
+    },
+    {
+     "quando": "06/11 03:58",
+     "texto": "PRONTO-ESPERANDO-FRASE: Frase entregue: MIGRAR PARA PRODUÇÃO: P1 Fast relógio do GPS no notebook e na nuvem (PACOTE-relogio-gps.md; substitui a frase do 1a). Catraca 88/0, prova local da nuvem 28/28, revisor APROVADO COM RESSALVAS. Nada no ar. Fora do pacote, decisão dele no painel p1fast-item3-decisoes-0353: reprocessar 31/10, recibo da TV, iPhone do Bruno."
     }
-   ]
+   ],
+   "auditoria": {
+    "catraca": "provas-item-3.sh",
+    "revisor": "APROVADO COM RESSALVAS (revisor-item-3-20261106.md; achados 1,2,3,4,6,7 consertados e provados por mutação; 5,8,9 declarados)"
+   }
   },
   {
    "id": "4",
    "titulo": "acelerar × rolar + zerar no box",
-   "estado": "AGUARDANDO",
-   "fase": null,
-   "historico": []
+   "estado": "ABERTO",
+   "fase": "F2",
+   "historico": [
+    {
+     "quando": "06/11 04:00",
+     "texto": "aberto"
+    },
+    {
+     "quando": "06/11 04:06",
+     "texto": "F1: Reconferido na fonte 06/11 04h: fase = faseDe(gLong) ±0,10 G em cerebro-gps-tv.js (TV, página da volta, bundle da nuvem, cópia Apple TV); embalo da 11h19 = 74% velocidade subindo; tarde 31/10 zeroOk 2,2% (programa aberto ~13h30, 1º ponto 130,8 km/h); zero estável ≤0,011 G no dia. Critério de aceite 3 linhas no PLANO."
+    },
+    {
+     "quando": "06/11 04:08",
+     "texto": "F2: Plano no PLANO (04h08): fase pela velocidade do GPS centrada ±0,5 s (embalo só caindo ≥ ~1 km/h/s; freio igual); zero guardado ≤ 12 h no notebook; inclinação 31° fora (item novo); branch nova sobre 8346198e4; catraca de 4 partes desenhada. Sem decisão de negócio."
+    }
+   ]
   },
   {
    "id": "5",

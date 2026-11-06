@@ -1161,14 +1161,14 @@ Trava na junção (git archive em scratchpad): 44 ok / 7 fail, saída 1; na linh
   shell bhp2qsnjl, lê log.txt + embedded.mobileprovision).
 
 <!-- PLACAR-GERENCIADOR -->
-Placar gerado por gerenciador.py em 06/11 02:59 (fonte: fila.json).
+Placar gerado por gerenciador.py em 06/11 04:10 (fonte: fila.json).
 | # | item | estado · fase | auditoria (F4) | última prova |
 |---|---|---|---|---|
 | 1a | notebook: volta ideal + gravador numa versão | PRONTO-ESPERANDO-FRASE · F5 | catraca provas-item-1a.sh + revisor: APROVADO COM RESSALVAS (revisor-item-1a-20261105.md) | PRONTO-ESPERANDO-FRASE: Frase entregue: MIGRAR PARA PRODUÇÃO: P1 Fast notebook volta ideal e gravação do vídeo (PACOTE-notebook-versao-unica.md). Nada no ar. |
 | 1b | juntar versão da pista com a do iPhone | CONCLUIDO-SEM-PRODUCAO · F5 | catraca provas-item-1b.sh + revisor: APROVADO COM RESSALVAS (7º revisor, revisor-item-1b-7-20261105.md; revisores 1–5 REPROVADO a catraca e consertados, 6º PARCIAL) | CONCLUIDO-SEM-PRODUCAO: Versão única da pista + iPhone junta na oficial, só local (2cdefb0c6 + c8f80bfaf); catraca 1b 87/0 na composição fcdc9e163 + conserto do canal 22/0 (controle 17 falhas); smoke oficial 93/95 (2 herdadas). Nada no ar: o iPhone instalado já é esta versão (diff ios = 0); notebook sobe com o pacote 1a. |
 | 2 | app do celular sem vencer | CONCLUIDO-SEM-PRODUCAO · F5 | catraca reassinar.sh + revisor: APROVADO COM RESSALVAS (revisor-item-2-20261106.md, 7 achados; 1,2,3,4,7 consertados e provados por mutação; 5 corrigido; 6 = decisão do Flávio) | CONCLUIDO-SEM-PRODUCAO: App do iPhone do Flávio renovado de verdade (vence 13/11 00:56) e a rotina agora troca o perfil antes de vencer, avisa com som quando não renova ou quando falta a conta Apple, e não roda duas vezes; catraca 45/45 + mutações 11/11. Ressalva: iPhone do Bruno fora do perfil novo e não medido (decisão dele em painel). Nada no ar. |
-| 3 | relógio do GPS em tudo | ABERTO · F3 | — | F3: F3 feita no worktree relogio-gps (branch claude/relogio-gps-20261106, commits 4611f367b, 40abd314c, 2b1ccda1e, 4266983a1, 286b1ac4e sobre 16aea9986): decodificador lê a UTC do quadro + RelogioGps aprende a diferença (11 testes com 250 quadros reais de 31/10); gravador grava hora do fix, evento 'relogio', início/id na hora corrigida; tela da UI liga relógio único e recibo da TV (compila no Mac 0/0, sabotada = CS1061); cérebro hora-do-gps.js na página da volta, replay e conta da nuvem (hora-do-gps 36/36 contra a Doppler: trechos máx 0,09 s × 0,913 s pelo notebook); TV recibo (tv-honesta 51/0, 5 mutações reprovam; ReciboTvItem3Tests 32, 8 mutações reprovam). Domain 763/763; smoke:arquitetura 45/0 (sem a casa = 44/1); smoke inteiro em 286b1ac4e = 94/96 (falham só schema-parity e tv-video, herdadas — mesmas linhas na oficial). CONTRATO_DADOS registra 'relogio', 'recibo-tv' e a casa hora-do-gps.js. Nada no ar. |
-| 4 | acelerar × rolar + zerar no box | AGUARDANDO · — | — | — |
+| 3 | relógio do GPS em tudo | PRONTO-ESPERANDO-FRASE · F5 | catraca provas-item-3.sh + revisor: APROVADO COM RESSALVAS (revisor-item-3-20261106.md; achados 1,2,3,4,6,7 consertados e provados por mutação; 5,8,9 declarados) | PRONTO-ESPERANDO-FRASE: Frase entregue: MIGRAR PARA PRODUÇÃO: P1 Fast relógio do GPS no notebook e na nuvem (PACOTE-relogio-gps.md; substitui a frase do 1a). Catraca 88/0, prova local da nuvem 28/28, revisor APROVADO COM RESSALVAS. Nada no ar. Fora do pacote, decisão dele no painel p1fast-item3-decisoes-0353: reprocessar 31/10, recibo da TV, iPhone do Bruno. |
+| 4 | acelerar × rolar + zerar no box | ABERTO · F2 | — | F2: Plano no PLANO (04h08): fase pela velocidade do GPS centrada ±0,5 s (embalo só caindo ≥ ~1 km/h/s; freio igual); zero guardado ≤ 12 h no notebook; inclinação 31° fora (item novo); branch nova sobre 8346198e4; catraca de 4 partes desenhada. Sem decisão de negócio. |
 | 5 | painel do Bruno: não fechar; gravação leva o plano | AGUARDANDO · — | — | — |
 | 6 | nuvem segura | AGUARDANDO · — | — | — |
 | 7 | celular: peças/manutenção/freios descem | AGUARDANDO · — | — | — |
@@ -1670,3 +1670,131 @@ Nada no ar mexido (só leitura de arquivos locais e do log da ponte).
     bytes. CONTROLE: gerador com 26 + regra nova = RECUSADO, nada gravado; com 29 = 3 gravações + resumo do dia «igual» → regravou.
   · Pacote da função regerado; volta-sozinha 122/122; arquitetura 45/0. Prova local da nuvem com o (7) em 2º plano:
     scratchpad f0347265…/e2e-conserto7.txt (rc= no fim).
+- 03:5x CONSERTO (7) PROVADO E COMMITADO 8346198e4: prova local da nuvem 28/28 APROVADO rc=0 (a etapa «cópia 5 d 4 h atrás COM o
+  quadro» depende do @22 na cópia compacta — passou) — cópia prova-local-nuvem-conserto7-20261106.txt. Worktree limpo.
+- 03:5x CATRACA provas-item-3.sh SOMADA, NÃO RODADA (backup provas-item-3.sh.bak-antes-consertos-0345; bash -n ok; editor em
+  scratchpad f0347265…/editar-catraca-item3.py): MINDOM 765; seção 2 cita migration pelo número («mig 0057» — régua errada:
+  o smoke lê a pasta inteira); mut_cs M7..M10 ((3)+(4) e (7)); mut_js ganha $6 = motivo obrigatório numa linha FAIL; M11..M14
+  ((1),(2),(6),(7)) + M-MIG (sem a 0057 → seção 10 reprova); 9b gerador da cópia (29 = byte a byte igual ao git; CONTROLE 26 =
+  RECUSADO); e2e-local sai da seção 9 e roda na seção 12 = prova local da nuvem NO REF (piso 28, 3 linhas ok obrigatórias,
+  containers removidos). ~12–15 min; colima LIGADO.
+  PRÓXIMO: rodar a catraca em 2º plano (saída nesta pasta, provas-item-3-rodada3-20261106.txt) → triar régua × sistema →
+  F4 (gerenciador.py fase 3 F4) → F5 PACOTE + painel da manhã.
+
+## RETOMADA 1106-0340 (06/11 ~03:42, janela nova após /clear) — passe × fonte
+- Passe: consertos (1),(2),(3)+(4),(6),(7) commitados; catraca provas-item-3.sh somada, bash -n ok, NÃO rodada.
+  Conferido agora: worktree relogio-gps HEAD 8346198e4, árvore limpa — bate; colima running, 0 containers — bate; catraca 280 linhas,
+  bash -n ok — bate; nenhuma prova local rodando. Território: listar mostra só CDAI (video-imuno-1105) — terreno do P1 livre.
+- Segue do PRÓXIMO PASSO 1: rodar a catraca em 2º plano → provas-item-3-rodada3-20261106.txt (rc= no fim).
+- 03h48 PREPARO DA F5 (catraca rodada 3 ainda rodando em 2º plano, seção 12 = prova local da nuvem; containers vs-pg/vs-rest
+  de pé; resultado em provas-item-3-rodada3-20261106.txt, rc= no fim; 89 linhas até a seção 11 = tudo «ok», 0 FALHA):
+  · Ar lido às 03h4x (só leitura): 56 migrations até 0056; 14 funções; volta-sozinha v2. Notebook f73e1d3b (relatório
+    20261105-174819); ponte index.html sha1 892a450230c8; GitHub sem relogio-gps/notebook-versao-unica.
+  · Nuvem: só 0057 (sha256 2b150284…) + volta-sozinha (orquestra + bundle; index.ts = ar 44b8320e). pull/sync diferem de
+    20634e1c6 mas = ar (linha oficial); NÃO deployar.
+  · Notebook: 22 arquivos executados (10 do 1a + 2 LivePanel + 10 item 3); árvore inteira muda 976 arquivos (papéis/iOS/web
+    que o notebook não executa — cockpit lê de web/ só a fixture passagens-bubi, inalterada).
+  · ESCRITOS: ../ponte-relogio-gps/relogio-gps.cmd (5 linhas do .cmd do 1a trocadas, CRLF 165/165) + cartao-index.html;
+    ../PACOTE-relogio-gps.md (rascunho completo; falta só o placar da catraca rodada 3 na seção Provas).
+  · Página da volta: não servida no ar nem no app (item 9). replay-tv.js é da Vista Piloto (TV) → NÃO ENTRA.
+  PRÓXIMO: ler rodada 3 → triar → preencher placar no PACOTE → gerenciador fase 3 F4 → F5 → painel da manhã
+  (slug p1fast-item3-decisoes-HHMM; PAINEL-SEM-REVISOR existe → abre direto; 3 perguntas: reprocessar 31/10 [rec. A
+  reprocessar: ideal 155,920 mais perto da Doppler 156,181 que 154,942]; TV esperar a tela × remendo [rec. esperar];
+  iPhone do Bruno [achado 6 do revisor do item 2]) → fechar item 3 PRONTO-ESPERANDO-FRASE → item 4.
+
+## RETOMADA 1106-0348 (06/11 ~03:50, janela nova após /clear) — passe × fonte
+- Passe: catraca rodada 3 em 2º plano, 89 linhas tudo «ok», rodando seção 12; PACOTE rascunho sem placar.
+  Conferido agora (03:49): arquivo da rodada 3 com 89 linhas, 0 FALHA, sem rc= — bate; processo vivo (bash provas-item-3.sh
+  pid 60504 desde 03:42 → fila-pesada rodando tools/prova-local-volta-sozinha.sh desde 03:44); vs-pg/vs-rest de pé — bate.
+  PACOTE-relogio-gps.md com «RESULTADO DA RODADA 3 (preencher)» — bate. Território: só CDAI listado — P1 livre.
+- Segue do PRÓXIMO PASSO 1: esperar rc= da rodada 3 (Monitor) → triar → placar no PACOTE → F4 → F5 → painel da manhã.
+- 03:5x RODADA 3 da catraca: 86 ok, 1 FALHA, rc=1 (provas-item-3-rodada3-20261106.txt). Única falha = seção 12 (prova local
+  da nuvem no REF: «CONTROLE 403» e «relógio processou 0»). TRIAGEM 1/1 = RÉGUA: a cópia da catraca vinha do mktemp
+  (/var/folders) e o colima (mounts: []) só monta $HOME → a função chegava VAZIA no edge-runtime (vs-edge sumido às 03:49).
+  Prova: arquivo numa pasta do mktemp = container vê pasta vazia; mesmo arquivo em ~/.cache = container vê o arquivo. O
+  mesmo commit 8346198e4 deu 28/28 rodando da worktree (em $HOME). Conserto da régua (backup
+  provas-item-3.sh.bak-antes-montagem-0355): T em ~/.cache; seção 12 confere ANTES que o docker enxerga index.ts da cópia
+  (senão FALHA com motivo); log inteiro da nuvem copiado para prova-local-nuvem-rodada4-20261106.txt. Rodada 4 em 2º plano.
+- 04:0x RODADA 4 = 88 ok, 0 falha, rc=0 (provas-item-3-rodada4-20261106.txt; nuvem 28/28 em prova-local-nuvem-rodada4-20261106.txt;
+  containers removidos; ~/.cache sem sobra). Ar relido 04h0x (só leitura): 56 migrations até 0056, 14 funções, volta-sozinha v2;
+  notebook f73e1d3b (último relatório com versão 20261105-174819; os de depois são FT450); ponte 892a450230c8; GitHub sem a branch.
+  PACOTE-relogio-gps.md: status PRONTO + placar (cópia PACOTE-relogio-gps.md.bak-antes-placar-0405). Gerenciador: F4 → F5 →
+  item 3 FECHADO PRONTO-ESPERANDO-FRASE (cópia fila.json.bak-antes-item3-f4-0405). Painel p1fast-item3-decisoes-0353 ABERTO
+  (3 perguntas, renderizado 3/3 cartões; escuta ligada): reprocessar 31/10 [rec. A], TV esperar [rec. A], Bruno reinstalar
+  sob demanda [rec. A]. Números do painel reconferidos 03h5x (cmp com o bundle 8346198e4 nas 3 gravações; smoke 43/43).
+  PRÓXIMO: item 4 (acelerar × rolar + zerar no box) — abrir e F1.
+- 04:0x PONTO DE PARADA 1106-0359 (passe ~/.claude/retomadas/20261106-0359-p1fast.md). Próximo: painel 0353 → item 4.
+
+## RETOMADA 1106-0359 (06/11 04:00, janela nova após /clear) — passe × fonte
+- Passe: item 3 FECHADO PRONTO-ESPERANDO-FRASE; painel p1fast-item3-decisoes-0353 aberto com escuta; próximo = item 4.
+  Conferido agora (04:00): gerenciador status = item 3 PRONTO-ESPERANDO-FRASE, item 4 AGUARDANDO, nenhum aberto — bate.
+  Resposta do painel em ~/Downloads: nenhuma ainda; escuta antiga (pid 43351) viva + escuta rearmada nesta conversa.
+  Território: p1fast-gestao-1105 em /dev/ttys013 = esta janela (título reescrito) — bate.
+- Segue: abrir item 4 → F1 (reconferir na fonte acelerar × rolar + zerar no box).
+
+## ITEM 4 — F1: reconferência na fonte (06/11 04h00–04h08, só leitura) — «acelerar × rolar + zerar no box»
+Fonte dos números: as 3 gravações de 31/10 em ../voltas-bubi-20261031/fonte/ (sessao_dumps, 25 Hz); scripts nesta pasta
+item4-medir-acel-rolar.py e item4-medir-inclinacao.py; código na worktree relogio-gps (HEAD 8346198e4 = ponta do item 3).
+- ONDE MORA HOJE: a fase do rastro (freio/acel/embalo) é UMA conta só: faseDe(gLong) em web/command-box/cerebro/cerebro-gps-tv.js
+  (corte ±0,10 G do G do aparelho, e só com zeroOk). Consumidores: mapa da TV do box, página da volta (web/volta/pagina-volta.html,
+  cores freio/embalo/aceleração), bundle da nuvem (supabase/functions/volta-sozinha/cerebro.bundle.mjs) e a cópia da Apple TV
+  (ios/p1fast-tv/Resources/cerebro-tv.js na worktree tv-box-aovivo = território da janela p1fast-appletv — NÃO escrever lá).
+- O ZERO: windows/cockpit/P1Fast.Cockpit.Domain/AceleracaoCarro.cs aprende sozinho com o carro parado (km/h do aparelho < 0,5 por
+  1 s), mas SÓ através de GpsFiltroAoVivo.Aceitar → exige posição boa (fix 3, precisão < 50 m, dentro de Brasília); o zero não é
+  guardado: programa reaberto = sem zero até a próxima parada.
+- MEDIDO (acelerar × rolar), sessão 11h19 (>30 km/h): dos 9.748 pontos que a conta chama de «embalo», a velocidade do GPS estava
+  SUBINDO em 74%, estável 6%, caindo 20% (11h11: 56/14/30%). «freio» = 99% caindo; «acel» = 97% subindo → só o embalo erra.
+- MEDIDO (zero), tarde de 31/10: 1º ponto gravado a 130,8 km/h com zeroOk=false (numSV 5); o relógio do gravador marcava 309 s
+  (TMono) → programa aberto ~13h30 e nenhum ponto passou o filtro de posição antes de o carro estar a 131 km/h; zero só às 13:42:29,
+  na parada da Bruxa → 2,2% dos pontos com G. Manhã: zeroOk 100% desde o 1º ponto (programa aberto havia 3,1 h).
+- MEDIDO (zero estável no dia): parada 11:15 gx −0,512 gy 0,055 · 11:33 −0,504 / 0,061 · 13:42 −0,505 / 0,050 → variação ≤ 0,011 G
+  em 2h30. O zero da manhã, guardado, teria servido à tarde (erro ≤ 0,011 G contra 0,5 G sem zero).
+- ACHADO FORA DO ESCOPO (declarar, não consertar aqui): o aparelho está montado inclinado ~31° (zero gx −0,51 / gz −0,86). O zero por
+  subtração deixa o G longitudinal ~18% MENOR que o real (inclinação gLong/aceleração do GPS 0,823; corrigindo pela direção da
+  gravidade sobe para 0,956, correlação 0,933 → 0,948; pico de freada −0,908 → −0,994). Mexer nisso muda a escala que os detectores
+  de troca de marcha/traseira usam (calibrados no valor de hoje) → vira item à parte, decisão dele.
+- Tremor parado (motor ligado) mediana 0,003 G, máx 0,020; andando 5–40 km/h p5 0,015 → não separa limpo; aprender zero SEM posição
+  boa fica FORA (risco de zero falso); a guarda é o zero salvo.
+CRITÉRIO DE ACEITE (o que o box vê):
+ 1. Mapa da TV e página da volta: trecho em que o carro GANHA velocidade (mesmo devagar, < 0,1 G a 135 km/h) pinta «aceleração»;
+    «embalo» só onde a velocidade do GPS não sobe e não é freada. Na 11h19, ≥ 90% dos pontos «embalo com velocidade subindo» viram
+    acel; «freio» não muda (mesmos pontos).
+ 2. Toda saída tem G zerado desde o 1º ponto, mesmo com o programa reaberto com o carro andando: a tarde de 31/10 reproduzida com o
+    zero da manhã guardado sai com zeroOk 100% (hoje 2,2%) e gLong a ≤ 0,02 G do zero da parada das 13:42.
+ 3. Nada mais muda: voltas, volta ideal, trechos, freada, trocas, traseira — iguais aos de hoje nas gravações de 31/10 (catraca compara).
+
+## ITEM 4 — F2: plano (06/11 04h08) — decisões técnicas minhas, sem decisão de negócio (sem painel)
+Medição da escolha: item4-escolher-janela-subida.py (31/10 11h19 e 11h11). Janela PARA TRÁS atrasa a troca (15–22% de discordância
+com a derivada centrada = atraso de 0,5 s nas transições, justo onde mora a lição «sem coast entre soltar freio e abrir acelerador»).
+A. ACELERAR × ROLAR (uma conta, um lugar: faseDe em web/command-box/cerebro/cerebro-gps-tv.js):
+   - freio: igual a hoje (gLong ≤ −0,10 com zeroOk) — não muda nenhum ponto de freada.
+   - embalo (rolar) só quando a VELOCIDADE DO GPS CAI ≥ ~1 km/h por segundo (≈ −0,03 G; rolar a 100–135 km/h perde 2,5–3,5 km/h/s
+     pelo vento + atrito + freio-motor = ESTIMATIVA física); subindo OU segurando a velocidade (fim de reta no giro) = acel.
+   - derivada CENTRADA ±0,5 s da velocidade do aparelho: ponto do rastro nasce com fase provisória (janela para trás) e é acertado
+     0,5 s depois; na virada da volta os pendentes ficam com a provisória. Sem km/h → regra antiga.
+   - consumidores sem mudança de código: mapa da TV, página da volta. Nuvem: volta-sozinha NÃO guarda rastro (volta enxuta) →
+     números da nuvem iguais, mas o pacote da função é carimbado pelo sha da fonte (tests/node-smoke-volta-sozinha.mjs) → regerar o
+     bundle (tools/gerar-bundle-volta-sozinha.mjs) e provar que a prova local dá o MESMO resultado do item 3.
+   - cópia da Apple TV (ios/p1fast-tv/Resources/cerebro-tv.js, worktree tv-box-aovivo): AVISAR a janela p1fast-appletv por
+     SendMessage na F5 (arquivo + regra); não escrever lá.
+B. ZERO NO BOX EM TODA SAÍDA (notebook: AceleracaoCarro.cs + quem cria o GpsFiltroAoVivo da tela ao vivo):
+   - guardar o último zero aprendido (gx/gy/gz + hora) num arquivo do notebook a cada parada que fecha o zero;
+   - ao abrir o programa, zero guardado com ≤ 12 h vale desde o 1º ponto (ZeroOk=true, marcado «herdado» no diagnóstico); a 1ª
+     parada de ≥ 1 s com posição boa substitui (como hoje). > 12 h ou arquivo ilegível = comportamento de hoje.
+   - aprender zero SEM posição boa: FORA (tremor parado × andando não separa limpo — F1).
+C. FORA DO ITEM (declarar no PACOTE e no fecho): aparelho inclinado ~31° → G ~18% menor que o real; corrigir pela direção da
+   gravidade muda a escala dos detectores de troca/traseira → item novo para ele decidir.
+D. Branch nova claude/acelerar-rolar-20261106 a partir de 8346198e4 (ponta do item 3, que espera a frase), worktree
+   ~/Projetos/p1fast-worktrees/acelerar-rolar; o PACOTE do item 4 sobe JUNTO com o do item 3 (substitui a frase do item 3).
+CATRACA (F4) a escrever: (1) 11h19: ≥ 90% dos «embalo com velocidade subindo» viram acel; freio idêntico ponto a ponto; controle
+   = regra antiga reprova; (2) tarde 31/10 com zero guardado da 11h33: zeroOk 100% e gLong a ≤ 0,02 G do zero das 13:42; controle
+   sem arquivo = 2,2%; zero com 13 h = não herda; (3) voltas/ideal/trechos/trocas/traseira das 3 gravações iguais às do item 3;
+   (4) smokes do cérebro + Domain C# + prova local da nuvem igual ao item 3.
+- 04h09 PONTO DE PARADA 1106-0409 (passe ~/.claude/retomadas/20261106-0409-p1fast.md). Próximo: painel 0353 → item 4 F3 (worktree acelerar-rolar sobre 8346198e4).
+
+## RETOMADA 1106-0409 (06/11 04:10, janela nova após /clear) — passe × fonte
+- Passe: item 3 PRONTO-ESPERANDO-FRASE; item 4 F1/F2 feitas, F3 não começou; painel 0353 aberto.
+  Conferido agora: gerenciador status = item 3 PRONTO-ESPERANDO-FRASE, item 4 ABERTO · F2 — bate. Worktree relogio-gps HEAD 8346198e4,
+  limpa — bate. Nenhuma worktree acelerar-rolar — bate (F3 não começou). Resposta do painel 0353 em ~/Downloads: nenhuma; escuta pid
+  43351 viva. Território: nenhuma reserva P1 Fast viva (listar mostra só CDAI) → reservo a worktree nova na F3.
+- Segue: item 4 F3.
