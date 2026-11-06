@@ -1897,3 +1897,54 @@ CATRACA (F4) a escrever: (1) 11h19: ≥ 90% dos «embalo com velocidade subindo�
   CONTROLES só a tarde = REPROVADO rc 1, só a 11h19 = REPROVADO rc 1. (2) M-PACOTE: real (linha FAIL «pacote da função em dia»
   achada pelo filtro), só o placar saía vazio (o smoke escreve «RESULTADO: N/M») → leitura do placar aceita esse formato.
   Cópias: item4-prova-real-fase.mjs.bak-triagem-verde-* e provas-item-4.sh.bak-triagem-verde-*. Rodada 2 depois do laudo do revisor.
+- 05h02 LAUDO DO REVISOR (revisor-item-4-20261106.md): APROVADO COM RESSALVAS, nenhum alto; números do PLANO batem (|dgx| 0,0123 × 0,0127 = 3 casas
+  do gLong gravado). TRIAGEM (8 + 1 fora do escopo) e o que fazer — NADA consertado ainda, código lido (AceleracaoCarro.cs, MainWindow.ZeroDoBox.cs,
+  MainWindow.Live.cs OnLiveGps ~l.569: tWall = f.TWallMs já no relógio do GPS do item 3; f.HoraGps diz se a hora veio do GPS):
+  (1) MÉDIA SISTEMA — zero herdado sem conferência (qualquer parada no DF vale; zero de mesa = −0,5 G → rastro todo «freio» e TrechoDetector
+      do piloto usa o G). CONSERTO: só GUARDAR zero que fechou perto do autódromo — raio da linha de chegada (PistaBrasilia) MEDIDO nas
+      gravações de 31/10 (distância máx. dos pontos + folga; constante nova em PistaBrasilia.cs, fonte única) → bancada/casa ficam fora.
+      Precisa da posição da parada: o ZeroFechado dispara dentro do Aceitar (tem lat/lon) — passar a posição ou checar na tela. Declarar:
+      aparelho remontado NO MESMO DIA dentro do autódromo continua herdando até a 1ª parada.
+  (2) MÉDIA SISTEMA — idade pelo relógio do Windows (pula entre boots). CONSERTO: carimbar o zero com a hora do GPS (tWall do ponto com
+      f.HoraGps) e a herança fica PENDENTE no IniciarLive; confirmada só no 1º ponto com hora do GPS, ANTES do Converter: idade pela hora do
+      GPS ≤ 12 h e ≥ −10 min; arquivo sem carimbo do GPS = não herda (fail-closed). Testes Z novos + mutação.
+  (3) MÉDIA RÉGUA — catraca não prova que a tela chama CarregarZeroDoBox(); GuardarZeroDoBox sem teste. CONSERTO: teste de fonte no molde
+      dos testes «Cockpit:» existentes (achar: grep -rn "Cockpit:" tests windows) + mutação na catraca que apaga a chamada (Live.cs:118).
+  (4) BAIXA/MÉDIA RÉGUA — prova real A não pega M3 (sem acerto centrado: 92,8%/97,0% APROVADO). CONSERTO: régua do revisor na prova A —
+      faixa do meio: «acel» com derivada centrada ≤ −1,05 km/h/s e «embalo» com > −0,95 têm de ser 0 (REF 0/0; M3 30/54 e 105/98) + M3 na
+      prova real A na catraca. Scripts dele: /private/tmp/claude-501/-Users-imac-Projetos-P1-Fast/87ed13de-c392-43e8-9a8b-f2fa1ef6ffa3/scratchpad/scripts/regua-centrada.mjs
+  (5) BAIXA RÉGUA — embalo→acel com velocidade caindo não julgado: coberto pelo (4).
+  (6) BAIXA INFORMATIVO — ponta do rastro troca de cor 0,5 s depois em 7,5%/3,6% dos pontos: DECLARAR no PACOTE.
+  (7) BAIXA SISTEMA — JSON válido sem X/Y vira zero (0,0) herdado (ZeroDoBoxStore.cs:45): CONSERTAR (exigir X e Y); relógio voltando no meio
+      impede salvar os seguintes (lado seguro): DECLARAR.
+  (8) rodada 2 da catraca pendente (régua da triagem do verde já trocada).
+  FORA DO ESCOPO (declarar): pancadas da TV usam gVert sem olhar zeroOk (cerebro-gps-tv.js:429); a herança com gz melhora desde o 1º ponto.
+  Peças da ponte do item 4 PRONTAS em ../ponte-acelerar-rolar/ (acelerar-rolar.cmd = relogio-gps.cmd com 5 linhas trocadas, CRLF 165/165;
+  cartao-index.html). Ar conferido (só leitura): notebook f73e1d3b (recebidos/20261105-174819.txt), ponte index sha1 892a450230c8.
+  Notebook executa 26 arquivos novos/mudados de f73e1d3bc ao REF (22 do item 3 + 4 do item 4).
+  PRÓXIMO: consertos (1)(2)(7) no Domain/tela com testes + (3)(4) na régua → rodada 2 da catraca → PACOTE-acelerar-rolar.md (substitui o do
+  item 3) → SendMessage à janela da Apple TV (sessão tv-box-aovivo-33; conferir dona com territorio.sh conferir na worktree tv-box-aovivo).
+- 05h03 PONTO DE PARADA 1106-0503 (passe ~/.claude/retomadas/20261106-0503-p1fast.md). Próximo: painel 0353 → consertos (1)(2)(7) + régua (3)(4) → rodada 2 → F5.
+
+## RETOMADA 1106-0503 (06/11, janela nova após /clear) — passe × fonte
+- Passe: item 4 F4 rodada 1 61/0 (régua triada); laudo do revisor APROVADO COM RESSALVAS, 8 achados triados, nada consertado; painel 0353 aberto.
+  Conferido agora: worktree acelerar-rolar limpa, HEAD 019706113 — bate. Território p1fast-gestao-1105 (esta janela, ttys013) com a
+  worktree — bate. Painel 0353: sem resposta em ~/Downloads; escuta rearmada nesta conversa. Segue: consertos (1)(2)(7), régua (3)(4).
+- 05h10 CONSERTOS (1)(2)(7) ESCRITOS E COMMITADOS (9968ab0a1): ZeroDoBoxAoVivo.cs novo (Domain: herança pendente
+  até o 1º fix com hora do GPS; guarda só zero fechado no autódromo com hora do GPS — evento ZeroParaGuardar); PistaBrasilia ChegadaMeio +
+  AutodromoRaioM 1200 + NoAutodromo (MEDIDO 31/10, script scratchpad raio.py: ponto mais longe 894 m, paradas 41/176/402 m, 38.318 pontos);
+  ZeroDoBoxStore TGpsMs + [JsonRequired] X/Y/TGpsMs; tela: CarregarZeroDoBox cria o ZeroDoBoxAoVivo, OnLiveGps chama _zeroDoBox.Fix ANTES
+  do Converter (horaGps = f.HoraGps && f.TWallMs > 0). Testes: GpsZeroDoBoxItem4Tests 38/38 (17 antigos + 21 novos Z13–Z20; Z4 renomeado).
+  FALTA: Domain inteiro (piso MINDOM sobe) + tela compila no Mac; prova real C (item4-prova-real-zero/Program.cs) passar a usar ZeroDoBoxAoVivo
+  com a hora UTC do RawHex (RaceBoxUbxParser.UtcDoQuadro(bytes, 6)) + C3 manhã deslocada 5 km = 0 guardado + C4 sem hora do GPS = não herda;
+  catraca: M10 → «TGpsMs: > 0»; M11 tira NoAutodromo do AoFecharZero; M12 tira _horaGps do AoFecharZero; M13 herda sem horaGps
+  («if (!horaGps || _pendente is not { } g)» → «if (_pendente is not { } g)»); M14 tira [JsonRequired] do X; M15 raio 1200 → 300;
+  seção 3 aceita ouvinte no Domain cuja classe a tela cria (ZeroFechado agora é ouvido no ZeroDoBoxAoVivo) e seção 8 sabota o 1º
+  evento que tem «+=» na UI (ZeroParaGuardar). Depois: régua (3) teste de fonte + (4) derivada centrada → rodada 2 → F5.
+- 05h11 PONTO DE PARADA 1106-0510 (passe ~/.claude/retomadas/20261106-0510-p1fast.md). Próximo: painel 0353 → Domain inteiro + tela no Mac → prova real C com hora do GPS → catraca M10–M15 + régua (3)(4) → rodada 2 → F5.
+
+## RETOMADA 1106-0510 (06/11, janela nova após /clear) — passe × fonte
+- Passe: consertos (1)(2)(7) commitados 9968ab0a1, GpsZeroDoBoxItem4Tests 38/38; Domain inteiro e tela no Mac não rodados; painel 0353 aberto.
+  Conferido agora: worktree acelerar-rolar limpa, HEAD 9968ab0a1 — bate. Território p1fast-gestao-1105 (esta janela) com a worktree — bate
+  (o «nenhum território» do passe era leitura do tty). Painel 0353: sem resposta em ~/Downloads; escuta rearmada nesta conversa. Docker
+  ligado; cópia da BASE presente. Segue: Domain inteiro + tela no Mac.
