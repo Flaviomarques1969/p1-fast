@@ -108,7 +108,9 @@
    "fase": null,
    "historico": [],
    "notas": [
-    "B4 do 4º revisor (05/11, revisor-item-1b-4-20261105.md): a trava do projeto tests/node-smoke-arquitetura-dado.mjs:43 só conta `createClient\\s*\\(` literal; `['create'+'Client'](` (e window.supabase['create'+'Client']) escapa — tela poderia abrir conexão própria sem a trava acusar. Fora do 1b; entra quando o item 6 abrir."
+    "B4 do 4º revisor (05/11, revisor-item-1b-4-20261105.md): a trava do projeto tests/node-smoke-arquitetura-dado.mjs:43 só conta `createClient\\s*\\(` literal; `['create'+'Client'](` (e window.supabase['create'+'Client']) escapa — tela poderia abrir conexão própria sem a trava acusar. Fora do 1b; entra quando o item 6 abrir.",
+    "Painel p1fast-linha-unica-achados-2344 (06/11 00:20, decisão dele = B, trocou a recomendação A): a SALA DE VÍDEO própria do P1 Fast entra NESTE item. Hoje p1box e p1-teste-aparelhos (no ar) chamam fam-racing.vercel.app/api/video/room (projeto FAM Racing, publicado 26/04; conta fam-racing.daily.co); o app do iPhone chama p1tv.vercel.app/api/room (projeto fora da equipe do Vercel deste Mac). O replay de 30/10 (obra-replay-tv-20261030, worktree tv-box-aovivo, PARADO desde 02/11 esperando a chave da Daily) só vai ao ar com este item, salvo mudar o site do FAM Racing. Custo da conta de vídeo própria: levantar ao abrir, ANTES de qualquer gasto (decisão de compra = dele). A obra do replay é de outra janela: combinar por SendMessage, nunca puxar.",
+    "Também do 1b (06/11 00:12): a página web/teste-aparelhos (notebook) recusa canal fora de cockpit-bubi-* só com o conserto guardado em conserto-canal-pagina-notebook.diff — entra com o pacote 1a antes da frase dele; se não entrar lá, entra aqui."
    ]
   },
   {
@@ -124,6 +126,16 @@
    "estado": "AGUARDANDO",
    "fase": null,
    "historico": []
+  },
+  {
+   "id": "9",
+   "titulo": "celular: página da volta dentro do app",
+   "estado": "AGUARDANDO",
+   "fase": null,
+   "historico": [],
+   "notas": [
+    "Painel p1fast-linha-unica-achados-2344 (06/11 00:20, decisão dele = A): função aprovada em 27/10 («6 — celular: página da volta»), feita no galho da pista (20634e1c6, ios/p1fast-ios/Sources/Views/PaginaVoltaView.swift, auto-save 27/10 10:56) e NUNCA instalada (app 8e82a251c sem ela; mostra o «onde perdeu» no PosStintView). Fica fora da versão única; terminar com instalação pelo cabo e teste no aparelho. A página da volta no navegador (web/volta/pagina-volta.html) já está na versão única."
+   ]
   }
  ]
 }

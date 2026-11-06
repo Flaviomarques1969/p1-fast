@@ -1053,8 +1053,98 @@ Trava na junção (git archive em scratchpad): 44 ok / 7 fail, saída 1; na linh
     recomendação mudou para item novo (a janela da TV mexe na mesma sala agora).
 - Painel p1fast-linha-unica-achados-2344 montado (3 perguntas; render headless = 3 cartões); revisor independente em curso.
 
+## ITEM 1b — F5: revisor do painel = 5 correções obrigatórias; painel NÃO aberto (06/11 00:0x, hora do date)
+- Laudo: revisor-painel-f5-2344-20261106.md (nesta pasta). Junção linha → oficial SIMULADA (git merge-tree, só leitura):
+  0 conflitos, árvore d6cf7c1e; ios/ windows/ web/ api/ supabase/ tools/ tests/ package.json = idênticos à linha; só
+  .claude-exec (81) + .claude-perguntas/pendentes/p1fast-1b-conferidor-2127.html diferem. Auto-save NÃO faz push (grep).
+- DECISÃO técnica (minha, regra dura 18/06): o ponto do canal (P3) SAI do painel e vira conserto em DEV ANTES da F5 —
+  na ponte da linha, ?canal= fora de cockpit-bubi-* = RECUSA (não conecta, erro visível), nunca cai no AO VIVO. Sem ?canal
+  segue o padrão de hoje (AO VIVO), que é o comportamento do ar. Prova: teste node (nome errado recusa; cb-dev-flavio
+  recusa; cockpit-bubi-dev-teste usa; sem nome = live) + controle (ponte atual REPROVA) + catraca 5b963f58 na linha nova
+  (conserto depois da junção só onde a fonte acusou: conferir se o laudo que cita cloud-bridge.js cobre; triagem se reprovar).
+- PRÓXIMO: (1) conferir o aviso «app do iPhone vale até 06/11 01:08» no log da rotina (urgente; é o item 2) e dizer a ele;
+  (2) conserto do canal na linha + provas; (3) corrigir o painel (correções 1–3 do laudo; P2 com replay parado desde 02/11
+  esperando a chave da Daily dele; P1 com ressalva da página web) → render → abrir → escuta; (4) com a resposta: F5.
+
+## RETOMADA 1106-0003 (06/11 00:04, janela nova após /clear) — passe × fonte
+- Passe 20261106-0003 lido. Território p1fast-gestao-1105 = esta janela (ttys013), sem dono alheio nos caminhos.
+- Validade do app (passe: «vale até 06/11 01:08», não conferido) → CONFERIDO na fonte:
+  /Users/imac/Projetos/p1fast-reassinar-celular/log.txt (122 linhas) + perfil embutido no app pronto
+  (security cms): «iOS Team Provisioning Profile: com.flaviomarques.p1fast», criado 30/10 04:08:41 UTC, VENCE
+  06/11 04:08:41 UTC = 01:08 de Brasília; aparelhos 00008130-… e 00008140-… (o dele). Desde 31/10 17:39 TODA
+  recompilação devolve o MESMO perfil (o Xcode reaproveita perfil ainda válido) → as ~40 reinstalações de 04–05/11
+  não estenderam nada. Madrugadas: compilação falha quando o iPhone sai do alcance (04/11 01h–08h; 05/11 23h–04h).
+  Consequência: o app para de abrir às 01:08; volta quando a rotina (hora em hora, ~:12) recompilar com o iPhone ao
+  alcance E o Xcode emitir perfil novo (a conferir às 01:1x). Isto É o item 2 (app sem vencer) — conserto do desenho
+  fica para o item 2; agora: aviso a ele + conferência da renovação depois de 01:08.
+
+## ITEM 1b — F5: conserto do canal FEITO na linha + validade do app conferida (06/11 00:04–00:16, hora do date)
+- Aviso a ele enviado 00:06:05 (avisar.sh «P1 Fast no iPhone para às 01:08 — deixe o iPhone perto do Mac»).
+  Conferência da renovação depois de 01:08: shell de fundo bcadg4l1b espera até 01:16 e lê log.txt + perfil do app pronto
+  (/Users/imac/Projetos/p1fast-reassinar-celular). Se o perfil novo NÃO sair, diagnosticar (ultima-compilacao.txt) = item 2.
+- Conserto do canal: linha claude/linha-unica-20261105 commit 682c61c6a (3 arquivos: web/cockpit/cloud-bridge.js,
+  package.json, tests/node-smoke-canal-recusa.mjs). Regra: sem ?canal = AO VIVO; cockpit-bubi-* = esse canal; fora
+  (inclusive vazio) = canal null, não conecta nem religa, status error, motivo em getStats().lastError; usarCanal igual.
+  Prova: node tests/node-smoke-canal-recusa.mjs = 22 ok/0 falha (saída 0); CONTROLE ponte de fcdc9e163 = 5 ok/17 falha
+  (saída 1). Smoke da linha 682c61c6a, prova por prova: 93/95 (herdadas schema-parity e tv-video, as mesmas de antes;
+  node_modules = atalho para o REAL, ignorado por .git/info/exclude).
+- ACHADO: a página web/teste-aparelhos (notebook, PACOTE 1a) tem a MESMA falha (nome errado → AO VIVO, e o simulador
+  dela publica). NÃO mexida na linha (a catraca 1b exige a página = pacote 1a). Conserto pronto guardado em
+  conserto-canal-pagina-notebook.diff (nesta pasta: página + catraca E4 node-smoke-teste-ao-vivo.mjs com «fora → null»);
+  entra com o notebook (pacote 1a, antes da frase dele, ou item 6). Dizer no painel.
+- RODANDO: catraca 1b (sha1 5b963f58) na REF 682c61c6a → scratchpad 20a60012 catraca-1b-15.txt (shell bes96a25x).
+  Esperado: reprovar SÓ nos 3 arquivos do conserto (classe «conserto depois da junção» sem laudo de fonte que cubra o
+  código novo). Triagem: régua certa × conserto novo legítimo → a catraca 1b continua provando a composição até
+  fcdc9e163 (87/0); o commit 682c61c6a se prova pela catraca própria (22/0 + controle 17 falhas) + smoke 93/95.
+- Painel: correções 1–3 do laudo AINDA NÃO aplicadas. Fatos a reconferir antes de escrever: obra do replay parada desde
+  02/11 (FICHA obra-replay-tv-20261030 NÃO achada em .claude-exec/ por esse nome; procurar), medicao-daily.log 02/11 14:43
+  erro 401 (não achado ainda), b12ace7ee = 30/10 22:02 e 103b1d594 = 01/11 18:28 (CONFERIDOS, auto-saves), 26 linhas
+  startRecording do painel.html (d1a8aa45d). JSON-base: scratchpad c7bb1f90 painel-1b-f5.json (8317 bytes).
+
+## RETOMADA 1106-0014 (06/11 00:15, janela nova após /clear) — passe × fonte
+- Passe 20261106-0014 lido. Território: nenhum desta janela na lista; caminhos do item não estão com outra janela.
+- Catraca 1b na REF 682c61c6a (catraca-1b-15.txt): AINDA RODANDO às 00:15 (processo da conversa velha, início 00:12:46);
+  escuta desta janela espera a linha «fim». Renovação do app: conferir depois de 01:08 (ainda não é hora).
+- Fatos do painel reconferidos na fonte agora: obra do replay = FICHA em p1fast-worktrees/tv-box-aovivo/.claude-exec/
+  obra-replay-tv-20261030/ (não na pasta do projeto — por isso não achava); medicao-daily.log 02/11 14:43 = «Daily GET / → 401
+  … nada foi criado»; FICHA l.273: vigia esgotou 02/11 17h05, última linha 02/11 18h22 (selo curto) → PARADA esperando a chave
+  da conta fam-racing.daily.co (FICHA l.250). iPhone: diff ios/ 8e82a251c × linha = 0 linhas. Notebook = PACOTE-notebook-
+  versao-unica.md (frase pendente). Nuvem: catraca l.14–15 «mesmo resultado do pacote do ar nas 3 gravações reais de 31/10».
+  Página do teste do notebook: oficial tem 38 linhas a mais que a linha (gravação startRecording, d1a8aa45d de 11/07; o
+  site de teste no ar é de 21/06). Página da volta na WEB: web/volta/pagina-volta.html continua na linha.
+- PAINEL-SEM-REVISOR existe (16/10) → painel abre direto; o v1 já passou pelo revisor (laudo 2344).
+
+- 00:2x: painel v2 (painel-f5/painel-1b-f5-v2.json; v1 guardado em painel-f5/*.bak-v1) = correções 1–3 do laudo aplicadas,
+  P3 do canal TIRADA (consertada em DEV, 682c61c6a; página do notebook leva o mesmo conserto com o pacote 1a — dito no
+  contexto); P2 com replay parado + «não vai ao ar antes do item, salvo mudar o site do FAM Racing», recomendação A ajustada
+  para «logo depois do item 6». Render sem janela = 2 cartões, 0 erro (controle v1 = 3). ABERTO 00:2x (abridor: foco
+  devolvido); escuta monitorar.sh p1fast-linha-unica-achados-2344 ligada. Conferência do app às 01:16 em 2º plano.
+
+## ITEM 1b — F5: resposta do painel 2344 (06/11 00:20) e fila atualizada
+- Resposta (~/Downloads/resposta-perguntar-p1fast-linha-unica-achados-2344.txt): 1 = A (página da volta no app = ITEM 9,
+  fim da fila); 2 = B, trocando a recomendação (sala de vídeo própria JUNTA AO ITEM 6). Gravado em perguntar-historico.jsonl.
+- fila.json (backup fila.json.bak-antes-painel-2344-0021): item 9 criado; item 6 com 2 notas (sala de vídeo + replay
+  parado; página do notebook se o conserto do canal não entrar no pacote 1a). provas-gerenciador.py = 26 ok, 0 falha.
+- PRÓXIMO: veredito da catraca 1b na 682c61c6a (presa na fila pesada: dotnet test) → triagem → merge LOCAL da linha na
+  oficial → conferir árvore de aparelhos = linha → gerenciador fase 1b F5 → fechar CONCLUIDO-SEM-PRODUCAO → abrir item 2.
+
+## ITEM 1b — F5: catraca 1b na 682c61c6a = 81 ok, 6 falha — TRIAGEM (06/11 00:3x)
+- catraca-1b-15.txt (scratchpad 20a60012): início 00:12:46, fim 00:32:33 (ficou na fila pesada: dotnet test), sha1 5b963f58,
+  saída 1, 81 ok / 6 falha. Arquivos fcdc9e163..682c61c6a = SÓ 3: package.json, tests/node-smoke-canal-recusa.mjs,
+  web/cockpit/cloud-bridge.js (git diff --name-only).
+- Triagem das 6 (uma a uma): (1) «conserto fora do que a fonte acusou» package.json + prova nova; (2) «2 diferenças sem
+  classe» os mesmos 2; (3) «conserto pedido por laudo além de comentário/aviso» cloud-bridge.js (a recusa muda o
+  comportamento, de propósito); (4) «união na ref» chave smoke:canal-recusa + linha da ponte; (5) «asserção anulada a mais
+  0→1» = t(`seção inteira`, false, …) no catch — constante FALSE = falha garantida (fail-closed), não afrouxa: régua
+  conservadora, direção segura; (6) «prova mudada sem controle» = a régua não conhece a prova nova; o controle dela roda por
+  fora. → 6/6 = conserto novo legítimo nos 3 arquivos (régua certa em acusar mudança pós-junção sem laudo); 0 = sistema errado.
+  Resto da catraca verde: iPhone = oficial, notebook = 0d82a2dd8 (720/720), nuvem 3/3 gravações, smoke 93/95 (2 herdadas).
+- Prova própria do conserto refeita 00:3x: node tests/node-smoke-canal-recusa.mjs = 22 ok, 0 falha; CONTROLE ponte de
+  fcdc9e163 = 5 ok, 17 falha. Conclusão: catraca 1b prova a composição até fcdc9e163 (87/0); 682c61c6a se prova pela
+  própria prova + controle + smoke 93/95. Segue a F5 (merge LOCAL).
+
 <!-- PLACAR-GERENCIADOR -->
-Placar gerado por gerenciador.py em 05/11 23:39 (fonte: fila.json).
+Placar gerado por gerenciador.py em 06/11 00:21 (fonte: fila.json).
 | # | item | estado · fase | auditoria (F4) | última prova |
 |---|---|---|---|---|
 | 1a | notebook: volta ideal + gravador numa versão | PRONTO-ESPERANDO-FRASE · F5 | catraca provas-item-1a.sh + revisor: APROVADO COM RESSALVAS (revisor-item-1a-20261105.md) | PRONTO-ESPERANDO-FRASE: Frase entregue: MIGRAR PARA PRODUÇÃO: P1 Fast notebook volta ideal e gravação do vídeo (PACOTE-notebook-versao-unica.md). Nada no ar. |
@@ -1066,4 +1156,5 @@ Placar gerado por gerenciador.py em 05/11 23:39 (fonte: fila.json).
 | 6 | nuvem segura | AGUARDANDO · — | — | — |
 | 7 | celular: peças/manutenção/freios descem | AGUARDANDO · — | — | — |
 | 8 | TV do box: acompanhar Apple TV | AGUARDANDO · — | — | — |
+| 9 | celular: página da volta dentro do app | AGUARDANDO · — | — | — |
 <!-- /PLACAR-GERENCIADOR -->

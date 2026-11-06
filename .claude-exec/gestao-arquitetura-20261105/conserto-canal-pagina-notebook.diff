@@ -1,0 +1,73 @@
+diff --git a/web/teste-aparelhos/index.html b/web/teste-aparelhos/index.html
+index e7bfb11b0..56b1f9495 100644
+--- a/web/teste-aparelhos/index.html
++++ b/web/teste-aparelhos/index.html
+@@ -110,10 +110,13 @@ const SUPABASE_ANON = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFz
+ // Canal pelo endereço (?canal=cockpit-bubi-*), mesma regra da ponte web/cockpit/cloud-bridge.js
+ // (E4, 27/10/2026): o atalho TESTE AO VIVO abre esta página no canal de TESTE, onde o cockpit
+ // sem --producao publica — antes ela ouvia só produção e o GPS do ensaio nunca chegava ao vídeo.
+-// Sem ?canal (ou nome fora da regra) = produção, como sempre (P1FAST-AO-VIVO.cmd não muda).
++// Sem ?canal = produção, como sempre (P1FAST-AO-VIVO.cmd não muda). Nome FORA da regra = RECUSA (null, 06/11,
++// revisor do painel F5): a página não conecta — nunca cai calada no AO VIVO (o simulador desta página PUBLICA).
++// Catraca: tests/node-smoke-canal-recusa.mjs.
+ function canalDaPagina(search) {
+   const pedido = new URLSearchParams(search || '').get('canal');
+-  return (pedido && /^cockpit-bubi-[a-z0-9-]{1,40}$/.test(pedido)) ? pedido : 'cockpit-bubi-live';
++  if (pedido === null) return 'cockpit-bubi-live';
++  return /^cockpit-bubi-[a-z0-9-]{1,40}$/.test(pedido) ? pedido : null;
+ }
+ // CANAL-DA-PAGINA:FIM
+ const CHANNEL_NAME  = canalDaPagina(location.search);
+@@ -124,12 +127,14 @@ const nuvem = { client:null, channel:null, status:'off', retryMs:2000, lastSampl
+ function setNuvem(status){
+   nuvem.status = status;
+   const map = { off:['NUVEM · desligada','idle'], connecting:['NUVEM · conectando…','warn'],
+-                online:[CANAL_TESTE ? 'NUVEM · TESTE ✓ ('+CHANNEL_NAME+')' : 'NUVEM · ao vivo ✓', 'ok'], error:['NUVEM · religando…','bad'] };
++                online:[CANAL_TESTE ? 'NUVEM · TESTE ✓ ('+CHANNEL_NAME+')' : 'NUVEM · ao vivo ✓', 'ok'], error:['NUVEM · religando…','bad'],
++                recusado:['NUVEM · canal recusado (só cockpit-bubi-*)','bad'] };
+   const [txt, cls] = map[status] || ['NUVEM · '+status,'warn'];
+   boardPill($('bNuvem'), txt, cls);
+ }
+ 
+ async function connectCloud(){
++  if (!CHANNEL_NAME) { setNuvem('recusado'); log('Canal recusado: ?canal fora da regra (só cockpit-bubi-*) — a página NÃO conecta (nunca cai no AO VIVO).'); return; }
+   if (nuvem.channel) { try { await nuvem.channel.unsubscribe(); } catch{} nuvem.channel = null; }
+   setNuvem('connecting');
+   try {
+@@ -158,7 +163,7 @@ async function connectCloud(){
+ }
+ 
+ function cloudSend(event, payload){
+-  if (!nuvem.channel || nuvem.status !== 'online') return false;
++  if (!CHANNEL_NAME || !nuvem.channel || nuvem.status !== 'online') return false;
+   try { nuvem.channel.send({ type:'broadcast', event, payload }); return true; }
+   catch(e){ return false; }
+ }
+diff --git a/tests/node-smoke-teste-ao-vivo.mjs b/tests/node-smoke-teste-ao-vivo.mjs
+index f51790903..19647e30c 100644
+--- a/tests/node-smoke-teste-ao-vivo.mjs
++++ b/tests/node-smoke-teste-ao-vivo.mjs
+@@ -6,7 +6,8 @@
+ //  - abre o RELEASE recém-compilado (nunca o Debug) e não sobe 2ª cópia (RaceBox é de um programa só);
+ //  - a página de vídeo ouve o canal do endereço (?canal=), o MESMO onde o cockpit sem --producao publica
+ //    (antes ela ouvia fixo cockpit-bubi-live e o GPS do ensaio nunca chegava ao vídeo);
+-//  - sem ?canal (ou nome fora da regra) a página continua em produção, como sempre;
++//  - sem ?canal a página continua em produção, como sempre; nome FORA da regra = recusa (06/11, catraca
++//    tests/node-smoke-canal-recusa.mjs — antes caía no AO VIVO, e esta página publica o simulador);
+ //  - os 2 ícones apontam para .cmd que existem.
+ // Cada regra tem controle (o caso que TEM de dar o oposto).
+ // Roda com: node tests/node-smoke-teste-ao-vivo.mjs   (e dentro de npm run smoke)
+@@ -84,9 +85,10 @@ await secao('3) página de vídeo ouve o canal do endereço', () => {
+   const canalCs = (cs.match(/LiveCanalTeste\s*=\s*"([^"]+)"/) || [])[1];
+   t('?canal=<canal de teste do cockpit> → ouve o teste', f('?canal=' + canalCs) === canalCs, f('?canal=' + canalCs));
+   t('sem ?canal → produção (P1FAST-AO-VIVO.cmd não muda)', f('') === 'cockpit-bubi-live' && f(undefined) === 'cockpit-bubi-live');
+-  t('controle: nome fora da regra → produção', f('?canal=outro') === 'cockpit-bubi-live');
+-  t('controle: maiúscula fora da regra → produção', f('?canal=cockpit-bubi-LIVE') === 'cockpit-bubi-live');
+-  t('controle: nome comprido demais → produção', f('?canal=cockpit-bubi-' + 'a'.repeat(41)) === 'cockpit-bubi-live');
++  // 06/11: nome fora da regra deixou de cair na produção — é RECUSA (null; a página não conecta)
++  t('controle: nome fora da regra → recusa (nunca produção)', f('?canal=outro') === null);
++  t('controle: maiúscula fora da regra → recusa (nunca produção)', f('?canal=cockpit-bubi-LIVE') === null);
++  t('controle: nome comprido demais → recusa (nunca produção)', f('?canal=cockpit-bubi-' + 'a'.repeat(41)) === null);
+   t('a página usa o canal do endereço', /const CHANNEL_NAME\s*=\s*canalDaPagina\(location\.search\)/.test(html));
+   t('controle: não sobrou canal fixo de produção na página', !/const CHANNEL_NAME\s*=\s*'cockpit-bubi-live'/.test(html));
+   // Mesma regra da ponte da TV (web/cockpit/cloud-bridge.js): a TV e a página de vídeo aceitam os mesmos nomes.

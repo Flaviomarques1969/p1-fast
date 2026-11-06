@@ -1,0 +1,40 @@
+{
+  "titulo": "Versão única do P1 Fast: 2 pontos que sobraram da junção",
+  "subtitulo": "Item 1b da fila da arquitetura — a junção está pronta e auditada; estes 2 pontos ficaram de fora de propósito e pedem a sua decisão sobre ONDE cada um vai morar",
+  "origem": "p1fast-linha-unica-achados-2344",
+  "tempoEstimado": "3 min",
+  "contexto": "O item 1b juntou numa versão só o que estava espalhado em três galhos. Peça por peça: o iPhone sai igual ao app instalado hoje (a versão do «celular só transmite»); o notebook sai igual ao pacote pronto do item 1a (volta ideal + gravação do vídeo, que espera a sua frase); a nuvem (voltas e «onde perdeu») dá o mesmo resultado do que está no ar nas 3 gravações reais de 31/10. A catraca do item deu 87 conferências certas e 0 falha, e o 7º revisor independente tentou enganá-la e não conseguiu. Nada foi para o ar e nenhum aparelho mudou.\n\nUm ponto eu já resolvi sozinho, por ser regra sua (dado de teste nunca no AO VIVO, 18/06): na versão de desenvolvimento, um nome de canal de teste digitado errado na página web do carro caía no AO VIVO; agora a página recusa, não manda nada e mostra o erro (22 conferências certas; a versão antiga reprova em 17). A página de teste do notebook tem o mesmo defeito e leva o mesmo conserto junto com o pacote do item 1a, antes da sua frase.\n\nPara você saber (não precisa decidir aqui): o replay da TV que você decidiu em 30/10 (gravar na nuvem a transmissão ao vivo) está PARADO desde 02/11 esperando a chave da conta de vídeo, que só você tem. A versão única também deixa de fora um trecho da página de teste do notebook que ligava essa gravação — ele está na versão de desenvolvimento desde julho e nunca foi ao ar (o site de teste no ar é de 21/06); o replay volta pela obra da TV, não por esse trecho.\n\nSobraram 2 pontos que mexem no que o piloto ou o box veem. Nenhum muda a versão única agora: a pergunta é só onde cada um vai ser resolvido.",
+  "perguntas": [
+    {
+      "id": 1,
+      "titulo": "A página da volta dentro do app do iPhone vira item da fila ou fica só guardada?",
+      "urgencia": "espera",
+      "irreversivel": false,
+      "avisoIrreversivel": "",
+      "historico": "Em 27/10 você aprovou a ordem das funções do GPS com «6 — celular: página da volta». Em 31/10 a ideia 1 virou o «onde perdeu» no app (no ar desde 01/11), e a página da volta ficou de fora daquele pacote.",
+      "evidencia": "Galho da pista (20634e1c6): ios/p1fast-ios/Sources/Views/PaginaVoltaView.swift, entrou por um salvamento automático de 27/10 10:56. App instalado no iPhone (versão 8e82a251c): não tem a PaginaVoltaView; mostra o «onde perdeu» no fim do stint (PosStintView). Versão única: app igual ao instalado (diferença nos arquivos do iPhone = 0 linhas). A página da volta no NAVEGADOR (web/volta/pagina-volta.html) continua na versão única. PACOTE-onde-perdeu.md, NÃO ENTRA: «página da volta».",
+      "dependeDe": null,
+      "contexto": "Em 27/10 foi feita uma página da volta dentro do app do iPhone, mas ela nunca chegou ao app que está no celular. Na versão única eu mantive o iPhone exatamente como está instalado, então essa tela do app ficou de fora — guardada no histórico, sem perda. A página da volta que abre no navegador do computador NÃO saiu: continua na versão única. Falta decidir se a tela do app entra na fila para ser terminada ou se fica só guardada.",
+      "alternativas": [
+        {"rotulo": "A", "texto": "Anotar como item 9, no fim da fila", "consequencia": "Nada muda agora. Quando chegar a vez, a tela entra no app com instalação pelo cabo e teste no aparelho, como qualquer item.", "recomendada": true, "porque": "Foi uma função que você aprovou em 27/10; uma junção não deve fazer função aprovada sumir em silêncio. Anotar na fila não custa nada agora e garante que ela não se perca.", "custo": "nenhum agora", "prazo": "depois do item 8", "risco": "baixo", "reversivel": true},
+        {"rotulo": "B", "texto": "Deixar só guardada no histórico, sem item", "consequencia": "No celular, o «onde perdeu» do fim do stint fica como a resposta; a página completa da volta só no navegador. A tela do app só volta se você pedir de novo.", "custo": "nenhum", "prazo": "já", "risco": "baixo", "reversivel": true}
+      ]
+    },
+    {
+      "id": 2,
+      "titulo": "A sala de vídeo do P1 Fast ainda nasce dentro do FAM Racing: onde resolver a separação?",
+      "urgencia": "espera",
+      "irreversivel": false,
+      "avisoIrreversivel": "",
+      "historico": "Em 30/04 o P1 Fast foi separado do FAM Racing com isolamento total (código, dados, acesso). Em 30/10 você decidiu que o replay da TV vem da gravação da transmissão ao vivo na nuvem. O plano desta fila (05/11) já anotou o ao vivo frágil (sala de vídeo de 4 vagas) para o item 3 ou 6.",
+      "evidencia": "No ar (Vercel, só leitura): site p1box (publicado 27/10 19:06) e site p1-teste-aparelhos (publicado 21/06 18:44) — a função /api/room dos dois chama https://fam-racing.vercel.app/api/video/room, do projeto FAM Racing (publicado 26/04), cuja sala é diferente de todas as versões do P1 Fast. A obra do replay espera a chave da conta de vídeo fam-racing.daily.co (ficha da obra; tentativa de 02/11 14:43 = chave recusada, nada criado). O app do iPhone instalado chama https://p1tv.vercel.app/api/room (responde, mas o projeto p1tv não aparece na equipe do Vercel deste Mac).",
+      "dependeDe": null,
+      "contexto": "Na conferência da junção apareceu que o vídeo ao vivo do carro ainda depende do site e da conta de vídeo do FAM Racing: se algo mudar lá, o vídeo do P1 Fast para. Isso não quebra nada hoje — é uma dependência escondida. E ela trava o replay: a gravação na nuvem que você decidiu em 30/10 precisa que a sala nasça com a gravação ligada, e a sala do ar é criada pelo site do FAM Racing. A obra do replay mexeu nessa sala entre 30/10 e 01/11 e está parada desde 02/11 esperando a chave.",
+      "alternativas": [
+        {"rotulo": "A", "texto": "Item novo na fila só para a sala de vídeo própria, logo depois do item 6", "consequencia": "O replay de 30/10 não vai ao ar antes deste item, a não ser publicando mudança no site do FAM Racing. O custo de uma conta de vídeo própria eu levanto quando o item abrir, antes de qualquer gasto; a chave que o replay espera passa a ser a da conta nova.", "recomendada": true, "porque": "O item 6 trata do canal de dados (separar teste de pista, fechar a leitura aberta); a sala de vídeo é outra peça e envolve uma compra que depende de você. Separada, ela não trava o item 6; logo depois dele, o replay não espera os itens 7 e 8.", "custo": "a levantar (conta de vídeo própria)", "prazo": "depois do item 6", "risco": "médio", "reversivel": true},
+        {"rotulo": "B", "texto": "Juntar ao item 6 (nuvem segura)", "consequencia": "O item 6 passa a incluir a sala de vídeo própria do P1 Fast; fica maior e só fecha depois da decisão de compra da conta de vídeo. O replay sai junto com o item 6.", "custo": "a levantar (conta de vídeo própria)", "prazo": "no item 6", "risco": "médio", "reversivel": true},
+        {"rotulo": "C", "texto": "Aceitar a dependência como está", "consequencia": "Nada muda na fila; o vídeo do P1 Fast continua dependendo do FAM Racing, e o replay só vai ao ar publicando mudança no site do FAM Racing (fura o isolamento de 30/04).", "custo": "nenhum", "prazo": "já", "risco": "médio", "reversivel": true}
+      ]
+    }
+  ]
+}

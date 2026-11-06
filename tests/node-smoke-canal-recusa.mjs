@@ -19,6 +19,7 @@
 //   (o argumento serve para o controle: a ponte de antes do conserto TEM de reprovar aqui)
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
 
 let ok = 0, fail = 0;
 function t(nome, cond, det = '') { if (cond) { ok++; console.log('  ok ', nome); } else { fail++; console.log('  FAIL', nome, det ? '— ' + det : ''); } }

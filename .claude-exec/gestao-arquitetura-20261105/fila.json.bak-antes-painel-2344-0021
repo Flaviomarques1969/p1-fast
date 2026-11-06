@@ -1,0 +1,129 @@
+{
+ "origem": "painel p1fast-fila-arquitetura-1540 (Flávio 05/11 15h37: ordem sugerida aprovada + 'crie um gerenciador')",
+ "itens": [
+  {
+   "id": "1a",
+   "titulo": "notebook: volta ideal + gravador numa versão",
+   "estado": "PRONTO-ESPERANDO-FRASE",
+   "fase": "F5",
+   "historico": [
+    {
+     "quando": "05/11 15:39",
+     "texto": "aberto"
+    },
+    {
+     "quando": "05/11 15:39",
+     "texto": "F1: estado reconferido 05/11 15h45: volta ideal 0335415f4 PRONTA sem frase; gravador 47558b64a fora; cherry-pick simulado exit 0; critério de aceite no PLANO (ITEM 1a — F1)"
+    },
+    {
+     "quando": "05/11 15:40",
+     "texto": "F2: plano: branch claude/notebook-versao-unica-20261105 = 0335415f4 (volta ideal) + cherry-pick c399a9fc3 (religação única do vídeo, 27/10) + 47558b64a (gravador) + 5d0c5886d (catraca religação×gravador). Fora: 69ffaa672 rastro sem bico (sem pacote), 97550d245 GPS RawHex, FT450 (trava motor). Sem decisão de negócio."
+    },
+    {
+     "quando": "05/11 15:44",
+     "texto": "F3: branch claude/notebook-versao-unica-20261105 (worktree p1fast-worktrees/notebook-versao-unica) = 0335415f4 + 010053fad/0a16fef36/0d82a2dd8 (cherry-pick de c399a9fc3/47558b64a/5d0c5886d; conflito só no arquivo da prova da religação, resolvido com a versão de c399a9fc3). Provas: gravador 39/0 (sabotagem 507 → 38/1), religação 8/0 (notebook de hoje 3/3 falha), Chrome 18/0 APROVADO (página de hoje grava 0), Domain 720/720."
+    },
+    {
+     "quando": "05/11 15:59",
+     "texto": "F4: Revisor APROVADO COM RESSALVAS, nenhum alto (revisor-item-1a-20261105.md). Ressalvas de régua aplicadas na catraca v3: provas-item-1a.sh 14 ok/0 falha; controle (volta ideal sozinha 0335415f4) reprova pelo motivo certo — gravador 29 ok/10 falha, religação 6 ok/2 falha (corrige o '3/3' anotado na F3); controle 0335415f4 inteiro 7 falhas, cockpit-numeros-melhor-volta 6 falhas. Ressalvas de operação vão para o PACOTE."
+    },
+    {
+     "quando": "05/11 16:03",
+     "texto": "F5: PACOTE .claude-exec/PACOTE-notebook-versao-unica.md (ENTRA 16 arquivos de git diff f73e1d3bc 0d82a2dd8, NÃO ENTRA, passos só depois da frase, validação no notebook com /api/vivo ver 4 + /api/gravar .webm + TESTE AO VIVO em casa, desfazer = botão do delta contínuo). Ponte preparada em .claude-exec/ponte-notebook-versao-unica/ (.cmd CRLF 165/165 = molde volta-ideal.cmd com 5 linhas trocadas + 4 de leitura; cartao-index.html). Página-ponte real intocada (sha1 892a450230c8). Aviso de coordenação gravado na pendência p1fast-volta-ideal-retomar-20261105 (backup .bak-antes-aviso-versao-unica-20261105)."
+    },
+    {
+     "quando": "05/11 16:03",
+     "texto": "PRONTO-ESPERANDO-FRASE: Frase entregue: MIGRAR PARA PRODUÇÃO: P1 Fast notebook volta ideal e gravação do vídeo (PACOTE-notebook-versao-unica.md). Nada no ar."
+    }
+   ],
+   "auditoria": {
+    "catraca": "provas-item-1a.sh",
+    "revisor": "APROVADO COM RESSALVAS (revisor-item-1a-20261105.md)"
+   }
+  },
+  {
+   "id": "1b",
+   "titulo": "juntar versão da pista com a do iPhone",
+   "estado": "ABERTO",
+   "fase": "F4",
+   "historico": [
+    {
+     "quando": "05/11 16:03",
+     "texto": "aberto"
+    },
+    {
+     "quando": "05/11 16:07",
+     "texto": "F1: Só leitura (merge-tree): oficial 72218c08c × pista (tronco até 1b9857db6 + notebook 0d82a2dd8 PRONTO, onde-perdeu 20634e1c6 MIGRADO; tv e freadas só auto-saves em curso). 10 conflitos (iPhone HomeView/pbxproj, cloud-bridge.js, smoke da arquitetura, package.json, MainWindow.Live/RaceBoxBleReader, 3 papéis). Critério de aceite rascunhado no PLANO (seção ITEM 1b — F1)."
+    },
+    {
+     "quando": "05/11 16:10",
+     "texto": "F2: Plano no PLANO.md (ITEM 1b — F2): branch claude/linha-unica-20261105 de 72218c08c + merge 0d82a2dd8 + 20634e1c6; régua por aparelho nascida do git ls-tree da referência; controles oficial pura e pista pura reprovam; F5 = juntar na oficial só localmente, nada no ar."
+    },
+    {
+     "quando": "05/11 16:15",
+     "texto": "F3: Em curso: 1ª junção d965d3e6d (oficial + notebook 0d82a2dd8), 0 conflitos; iPhone = oficial (diff vazio); falta juntar onde-perdeu-nuvem 20634e1c6 e as provas."
+    },
+    {
+     "quando": "05/11 23:36",
+     "texto": "F4: F4 feita: catraca provas-item-1b.sh sha1 5b963f58 na linha fcdc9e163 = 87 ok, 0 falha (rodada 14, 22:46–22:50); casos 1–8 dos revisores 2–5 = 41 ok, 0 falha (22:52–23:23, todos saem 1 pelo motivo certo); 7º revisor não enganou (2 rodadas, saída 1). Resíduos na direção segura: indexOf(x) < -1, B2 do 6º, B1/B2/B3 do 7º. Nada no ar."
+    }
+   ],
+   "auditoria": {
+    "catraca": "provas-item-1b.sh",
+    "revisor": "APROVADO COM RESSALVAS (7º revisor, revisor-item-1b-7-20261105.md; revisores 1–5 REPROVADO a catraca e consertados, 6º PARCIAL)"
+   }
+  },
+  {
+   "id": "2",
+   "titulo": "app do celular sem vencer",
+   "estado": "AGUARDANDO",
+   "fase": null,
+   "historico": []
+  },
+  {
+   "id": "3",
+   "titulo": "relógio do GPS em tudo",
+   "estado": "AGUARDANDO",
+   "fase": null,
+   "historico": []
+  },
+  {
+   "id": "4",
+   "titulo": "acelerar × rolar + zerar no box",
+   "estado": "AGUARDANDO",
+   "fase": null,
+   "historico": []
+  },
+  {
+   "id": "5",
+   "titulo": "painel do Bruno: não fechar; gravação leva o plano",
+   "estado": "AGUARDANDO",
+   "fase": null,
+   "historico": []
+  },
+  {
+   "id": "6",
+   "titulo": "nuvem segura",
+   "estado": "AGUARDANDO",
+   "fase": null,
+   "historico": [],
+   "notas": [
+    "B4 do 4º revisor (05/11, revisor-item-1b-4-20261105.md): a trava do projeto tests/node-smoke-arquitetura-dado.mjs:43 só conta `createClient\\s*\\(` literal; `['create'+'Client'](` (e window.supabase['create'+'Client']) escapa — tela poderia abrir conexão própria sem a trava acusar. Fora do 1b; entra quando o item 6 abrir."
+   ]
+  },
+  {
+   "id": "7",
+   "titulo": "celular: peças/manutenção/freios descem",
+   "estado": "AGUARDANDO",
+   "fase": null,
+   "historico": []
+  },
+  {
+   "id": "8",
+   "titulo": "TV do box: acompanhar Apple TV",
+   "estado": "AGUARDANDO",
+   "fase": null,
+   "historico": []
+  }
+ ]
+}
