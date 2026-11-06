@@ -239,9 +239,13 @@ public sealed class SessionRecorder
         catch { _dropped++; if (_okWrites == 0 && _dropped >= 50) _storeMorto = true; }
     }
 
-    private SessionRecord? Gravar(string tipo, object? dados, string? rawHex, bool sim, double? velKmh = null, long? tWall = null)
+    private SessionRecord? Gravar(string tipo, object? dados, string? rawHex, bool sim, double? velKmh = null, long? tWall = null,
+                                  bool seguraSessao = true)
     {
         double agora = _now();
+        // Item 3 (06/11): registro que vem de FORA do carro (recibo da TV) só entra com a sessão já aberta e não
+        // conta como sinal de vida — não abre sessão, não marca lacuna e não adia o fim por silêncio.
+        if (!seguraSessao && _sessao is null) return null;
         if (tipo == "gps") { _algumGps = true; _ultimoGpsQualquerMono = agora; }
 
         // ── Captura AUTOMÁTICA por movimento (sem botão): abre quando o carro começa a
@@ -273,7 +277,7 @@ public sealed class SessionRecorder
         }
 
         if (_sessao is null) Abrir(sim);   // primeiro dado = carro ligou (ou começou a andar)
-        else MarcarLacuna(agora);          // buraco dentro da sessão fica registrado
+        else if (seguraSessao) MarcarLacuna(agora);   // buraco dentro da sessão fica registrado
         MarcarRelogio();                   // item 3: em que relógio a gravação está (1º registro + mudanças)
 
         var reg = new SessionRecord
@@ -292,7 +296,7 @@ public sealed class SessionRecorder
         try { _store.Gravar(reg); _okWrites++; }
         catch { _dropped++; if (_okWrites == 0 && _dropped >= 50) _storeMorto = true; }
 
-        _ultimoMono = agora;
+        if (seguraSessao) _ultimoMono = agora;
         if (tipo == "gps") { _nGps++; _ultimoGpsMono = agora; _janGps.Add(agora); }
         else if (tipo == "t4000") { _nMotor++; _ultimoMotorMono = agora; _janMotor.Add(agora); }
         return reg;
@@ -323,6 +327,14 @@ public sealed class SessionRecorder
     public SessionRecord? Evento(string nome, object? dados = null, bool sim = false)
     {
         lock (_lock) return Gravar("evento", new { nome, dados }, null, sim);
+    }
+
+    /// <summary>Item 3 (06/11/2026): evento que chega de FORA do carro (recibo da TV do box). Só grava com a sessão
+    /// aberta (null em espera/box) e NÃO segura a sessão: não abre, não marca lacuna, não adia o fim por silêncio —
+    /// recibo de 10 em 10 s (ou de duas TVs) não pode manter aberta a gravação de um carro desligado.</summary>
+    public SessionRecord? EventoDeFora(string nome, object? dados = null)
+    {
+        lock (_lock) return Gravar("evento", new { nome, dados }, null, false, seguraSessao: false);
     }
 
     /// <summary>Vigia do fim: chamar ~1x/s. Sem dado há silencioMs => carro desligou.

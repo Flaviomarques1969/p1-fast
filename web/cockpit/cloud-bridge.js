@@ -42,7 +42,7 @@ let _client = null;
 let _channel = null;
 let _status = 'off';
 let _lastPublishTs = 0;
-let _stats = { sent: 0, dropped: 0, errors: 0, lastError: null, gpsIphoneDescartados: 0, gpsRepetidos: 0 };
+let _stats = { sent: 0, dropped: 0, errors: 0, lastError: null, gpsIphoneDescartados: 0, gpsRepetidos: 0, recibosTv: 0 };
 const _gpsNovo = criarFiltroRepetidos();
 let _onStatusChange = () => {};
 // Vários consumidores podem ouvir a MESMA conexão (uma fonte só, todos consomem).
@@ -224,6 +224,23 @@ export function publishEvento(payload) {
   if (!_channel || _status !== 'online') return false;
   try {
     _channel.send({ type: 'broadcast', event: 'evento', payload: { ...payload, tWall: Date.now() } });
+    return true;
+  } catch (e) {
+    _stats.errors += 1;
+    _stats.lastError = String(e && e.message || e);
+    return false;
+  }
+}
+
+/** Recibo da TV do box (item 3 da fila da arquitetura, 06/11/2026, «relógio do GPS em tudo»): a TV devolve
+ *  no canal, a cada 10 s, quanto o dado demorou do carro até ela (chegada − hora do GPS), montado pelo cérebro
+ *  cerebro-tv-sinal.js (recibo()). O notebook escuta o evento 'recibo-tv' e grava na sessão — a tela não calcula.
+ *  Sem throttle (1 a cada 10 s); recibo vazio (null) não sai. */
+export function publishReciboTv(recibo) {
+  if (!_channel || _status !== 'online' || !recibo || typeof recibo !== 'object') return false;
+  try {
+    _channel.send({ type: 'broadcast', event: 'recibo-tv', payload: recibo });
+    _stats.recibosTv += 1;
     return true;
   } catch (e) {
     _stats.errors += 1;
