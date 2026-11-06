@@ -413,7 +413,7 @@ t('contrato: gLong/gLat/zeroOk registrados e casa do cérebro da TV listada',
 t('contrato (item 7): gVert registrado', /gVert/.test(contrato));
 t('Cockpit (item 9): canal e .jsonl levam giroZ do RaceBox; leitor BLE repassa d.GiroZ',
   /\["giroZ"\]\s*=\s*f\.GiroZ/.test(dic) && /_liveRecorder\?\.Gps\([\s\S]{0,900}?giroZ\s*=\s*f\.GiroZ[\s\S]{0,100}?\}/.test(live)
-  && /tWalls\[k\], d\.RawHex, d\.GiroZ\)/.test(ler('windows/cockpit/P1Fast.Cockpit.UI/RaceBoxBleReader.cs')));
+  && /tWalls\[k\], d\.RawHex, d\.GiroZ\s*[,)]/.test(ler('windows/cockpit/P1Fast.Cockpit.UI/RaceBoxBleReader.cs')));   // item 3 (06/11): pode vir HoraGps depois
 t('contrato (item 9): giroZ registrado e casa da traseira listada', /giroZ/.test(contrato) && /traseira-giro\.js/.test(contrato));
 const tela = ler('_design-reference/mockup-command-box-vista-piloto.html');
 const camada = (tela.match(/<!-- TV-GPS item 5[\s\S]*?<\/script>/) || [''])[0];

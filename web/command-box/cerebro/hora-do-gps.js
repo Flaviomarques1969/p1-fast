@@ -10,6 +10,9 @@
 // Duas épocas de gravação, uma regra para cada (fonte da verdade = a própria gravação):
 //  • NOVA (tem o evento 'relogio' que o gravador do notebook escreve desde o item 3): TWall já está na hora
 //    do GPS. diferencaMs (notebook → GPS) do evento serve para o que nasceu no relógio do notebook — o vídeo.
+//    Se a sessão abriu antes do 1º quadro com UTC (motor ligado antes do GPS), o 1º evento diz fonte
+//    'notebook' e as linhas até o 1º evento 'gps' (pela ordem Seq) estão no relógio do notebook: somam a
+//    1ª diferença aprendida (a mesma que o gravador usa para corrigir o início no fechamento).
 //  • ANTIGA (sem o evento): ponto com RawHex de UTC válida = essa UTC; o resto (ponto sem UTC, vídeo) = TWall
 //    + o desvio da sessão (mediana de UTC − TWall dos pontos que têm as duas). Sem nenhuma UTC: TWall puro.
 // Peça pura: só lê as linhas, não abre conexão, não guarda estado.
@@ -49,24 +52,26 @@ function eventoRelogio(l) {
 
 /**
  * Relógio da gravação inteira.
- * → { epoca: 'nova'|'antiga', fonte: 'gps'|'notebook', difMs, pontosComUtc }
+ * → { epoca: 'nova'|'antiga', fonte: 'gps'|'notebook', difMs, pontosComUtc, seqGps? }
  *   difMs = quanto somar a um carimbo do relógio do notebook (vídeo; na antiga, ponto sem UTC) para cair
  *   na hora do GPS (null = não se sabe; tratar como 0).
+ *   seqGps (só na nova que abriu no relógio do notebook) = Seq do 1º evento 'gps'; linha com Seq menor soma difMs.
  */
 export function relogioDaGravacao(linhas) {
-  let ev = null;
+  let ev = null, seqGps = null, abriuNoNotebook = false, viuEvento = false;
   const difs = [];
   for (const l of linhas || []) {
     const e = eventoRelogio(l);
-    if (e && !ev && e.fonte === 'gps' && num(e.diferencaMs) != null) ev = e;
+    if (e && !viuEvento) { viuEvento = true; abriuNoNotebook = e.fonte !== 'gps'; }
+    if (e && !ev && e.fonte === 'gps' && num(e.diferencaMs) != null) { ev = e; seqGps = num(l.Seq); }
     if (tipoDe(l) === 'gps' && l.RawHex) {
       const u = utcDoRawHex(l.RawHex), t = twallDe(l);
       if (u != null && t != null) difs.push(u - t);
     }
   }
-  const temEvento = (linhas || []).some(l => eventoRelogio(l));
-  if (temEvento) {
-    return { epoca: 'nova', fonte: ev ? 'gps' : 'notebook', difMs: ev ? num(ev.diferencaMs) : null, pontosComUtc: difs.length };
+  if (viuEvento) {
+    return { epoca: 'nova', fonte: ev ? 'gps' : 'notebook', difMs: ev ? num(ev.diferencaMs) : null, pontosComUtc: difs.length,
+      seqGps: ev && abriuNoNotebook ? seqGps : null };
   }
   if (!difs.length) return { epoca: 'antiga', fonte: 'notebook', difMs: null, pontosComUtc: 0 };
   difs.sort((a, b) => a - b);
@@ -78,7 +83,11 @@ export function relogioDaGravacao(linhas) {
 /** Hora (epoch ms, relógio do GPS) de UMA linha, dado o relógio da gravação. null = sem carimbo. */
 export function horaDaLinha(l, rel) {
   const t = twallDe(l);
-  if (!rel || rel.epoca === 'nova') return t;                 // a gravação nova já grava na hora do GPS
+  if (!rel) return t;
+  if (rel.epoca === 'nova') {                                 // a gravação nova já grava na hora do GPS…
+    const s = l ? num(l.Seq) : null;                          // …menos o trecho antes do 1º quadro com UTC
+    return t != null && rel.seqGps != null && s != null && s < rel.seqGps ? t + (rel.difMs || 0) : t;
+  }
   if (tipoDe(l) === 'gps' && l.RawHex) { const u = utcDoRawHex(l.RawHex); if (u != null) return u; }
   return t == null ? null : t + (rel.difMs || 0);
 }

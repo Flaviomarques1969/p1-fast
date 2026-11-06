@@ -15,6 +15,7 @@
 
 import { criarReplay, listaDeVideos, PULO_MS } from './cerebro/cerebro-replay.js';
 import { pontosDaGravacao, conferirKmh } from './cerebro/cerebro-pagina-volta.js';
+import { relogioDaGravacao, doNotebookParaGps } from './cerebro/hora-do-gps.js';
 
 export const FIXTURES_DEV = { '21-06': '/web/command-box/fixtures/replay-hoje-2026-06-21.json' };
 export const PULO_REMOTO_MS = 10000;
@@ -35,9 +36,18 @@ export async function carregarSessaoReplay(id, { fetchFn = globalThis.fetch, bai
     const baixar = baixarSessao || (await import('../cockpit/arquivo-sessoes.js')).baixarSessao;
     linhas = await baixar(id);
   }
-  const pts = pontosDaGravacao(linhas);
+  const relogio = relogioDaGravacao(linhas);     // item 3 (06/11): pontos na hora do PRÓPRIO GPS
+  const pts = pontosDaGravacao(linhas, relogio);
   const k = conferirKmh(pts);
-  return { pontos: k.fator === 1 ? pts : pts.map(p => ({ ...p, kmh: p.kmh == null ? null : p.kmh * k.fator })), aviso: k.aviso };
+  return { pontos: k.fator === 1 ? pts : pts.map(p => ({ ...p, kmh: p.kmh == null ? null : p.kmh * k.fator })), aviso: k.aviso, relogio };
+}
+
+/**
+ * Vídeos do notebook (nome …-t<ms>.webm, relógio do NOTEBOOK) → mesma hora dos pontos (relógio do GPS):
+ * soma a diferença notebook→GPS da gravação (hora-do-gps.js). Sem diferença conhecida, fica como está.
+ */
+export function videosNaHoraDoGps(videos, relogio) {
+  return (videos || []).map(v => ({ ...v, inicioT: doNotebookParaGps(v.inicioT, relogio) }));
 }
 
 /** Lista de vídeos: base '' = o próprio site (DEV: servidor-replay.mjs); senão o servidor do notebook. */
@@ -283,12 +293,12 @@ export function ligarReplayTv({ replay, bloco, baseVideo = '', aoPasso, faixasVi
 export async function iniciarReplayTvDaUrl({ busca, criarCerebro, bloco, aoPasso, win = globalThis.window, fetchFn }) {
   const q = new URLSearchParams(busca);
   const id = q.get('replay-tv');
-  const { pontos, aviso } = await carregarSessaoReplay(id, { fetchFn: fetchFn || ((u, o) => win.fetch(u, o)) });
+  const { pontos, aviso, relogio } = await carregarSessaoReplay(id, { fetchFn: fetchFn || ((u, o) => win.fetch(u, o)) });
   if (!pontos.length) throw new Error('gravação sem pontos de GPS');
   let videos = [], base = null;
   if (q.has('video')) {
     base = q.get('video') === 'local' || q.get('video') === '' ? '' : q.get('video').replace(/\/+$/, '');
-    try { videos = await carregarVideosReplay(base, { fetchFn: fetchFn || ((u, o) => win.fetch(u, o)) }); }
+    try { videos = videosNaHoraDoGps(await carregarVideosReplay(base, { fetchFn: fetchFn || ((u, o) => win.fetch(u, o)) }), relogio); }
     catch (e) { console.warn('[REPLAY TV] lista de vídeos indisponível:', e); }
   }
   const volta = q.get('volta') != null ? +q.get('volta') : undefined;

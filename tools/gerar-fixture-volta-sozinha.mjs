@@ -23,9 +23,13 @@ const PASTA = args[0] || process.env.P1_VOLTAS_31_10 || '/Users/imac/Projetos/P1
 const DESTINO = join(AQUI, '../web/command-box/fixtures/volta-sozinha-2026-10-31');
 
 // O que SAI de cada amostra: nenhum cérebro lê (conferido por grep em 31/10) e a prova de igualdade abaixo confirma.
-// RawHex = o pacote binário do GPS (já decodificado em Dados); SessaoId repete o nome da gravação; TMono = relógio do
-// notebook (o cálculo usa TWall); numSV/heading/gy não entram na conta da volta.
-const SAI_DA_AMOSTRA = ['RawHex', 'SessaoId', 'TMono'];
+// SessaoId repete o nome da gravação; TMono = relógio do notebook (o cálculo usa TWall); numSV/heading/gy não entram
+// na conta da volta.
+// RawHex (o quadro binário do GPS) FICA, cortado nos RAWHEX_BYTES primeiros bytes: desde o item 3 (06/11) a conta lê
+// dele a data/hora UTC do próprio GPS (cerebro/hora-do-gps.js: cabeçalho B5 62 + payload até o nano @16..19 = 26
+// bytes). O resto do quadro já está decodificado em Dados. A prova de igualdade abaixo recusa se o corte mudar algo.
+const SAI_DA_AMOSTRA = ['SessaoId', 'TMono'];
+const RAWHEX_BYTES = 26;
 const SAI_DOS_DADOS = ['numSV', 'heading', 'gy'];
 // CONTROLE da régua: `--tirar-tambem kmh` tira um campo que o cálculo USA → o gerador TEM de recusar (e não grava nada).
 if (TIRAR_TAMBEM) SAI_DOS_DADOS.push(TIRAR_TAMBEM);
@@ -37,6 +41,7 @@ function compactar(linhas) {
       out.amostras = r.amostras.map(a => {
         const b = { ...a };
         for (const k of SAI_DA_AMOSTRA) delete b[k];
+        if (typeof b.RawHex === 'string') b.RawHex = b.RawHex.slice(0, RAWHEX_BYTES * 2);
         if (a.Dados && typeof a.Dados === 'object') {
           b.Dados = { ...a.Dados };
           for (const k of SAI_DOS_DADOS) delete b.Dados[k];

@@ -9,12 +9,13 @@
 // fonte: web/cockpit/trecho-detector.js sha256=0f47507bbfcef9066e27c0e63af47180fae16bf6db0c5a48acbcaeeb63cc7766
 // fonte: web/cockpit/velocidade.js sha256=41033786e25b67e88e4efc02f1b5bfb9f01f2c12b86c0e58de917dcf0897bd52
 // fonte: web/command-box/cerebro/cerebro-gps-tv.js sha256=35e2ace612df7cd3b7e439cc4b28d9fb8363caf60ddd755eb754e4743e8123b9
-// fonte: web/command-box/cerebro/cerebro-pagina-volta.js sha256=aa1ee44b301a508c83896e51104296cd489cee64affebd3b169c21ada34326ac
+// fonte: web/command-box/cerebro/cerebro-pagina-volta.js sha256=c395293055e828a4ddf1879b686ede7781c104d4b5e130bf28012eca91ea099a
 // fonte: web/command-box/cerebro/chegada-gps.js sha256=d244a3957e625a4b2f9c7df67da68b2bcaafd46d2afe576780a7f0ad69709280
+// fonte: web/command-box/cerebro/hora-do-gps.js sha256=4ca64fcc07b649c53c85b2a29729a02fe6603d768a5d4fd7cdbdef0b3fb60e28
 // fonte: web/command-box/cerebro/traseira-giro.js sha256=c46b508c2df83ef53b5a580871f84147ace8dada4cf026991615dbbf3b8d286e
 // fonte: web/command-box/cerebro/trechos-volta.js sha256=e671dda911d0851b4a47c3308c49ddd4c6a42a934222876a549b4d59d29666a6
 // fonte: web/command-box/cerebro/troca-marcha-g.js sha256=4cc30d1b5609f716ae2263a0d6e11def672d6617c26cd3ac71df6fc31fc3fb29
-// fonte: web/command-box/cerebro/volta-sozinha.js sha256=832eb4d993a93f2897bd3844302a5d7605f5b9d6266a1369a63b007ef6151190
+// fonte: web/command-box/cerebro/volta-sozinha.js sha256=7c37779b969da8ecb3dfd9feb8cb3727e9b9a5a7cfe393ac299c2135d41cdc41
 // fonte: web/command-box/pista-cb-polyline.js sha256=59bb72b8a2d8cb4ff865235a84ec8e4fcff3b8e5f70c185f372c1d02a2136300
 // fonte: web/command-box/tipos-curva-brasilia.js sha256=14dce2d929939b795b86f40b27594cf05b4ab1c45bc516a39d4a449a69e3ac2d
 // fonte: web/command-box/trechos-brasilia.js sha256=dd79eea154bbdaab29bf084ebc5c4324fad69afdd6406a611902d3cbded1b8c1
@@ -1149,6 +1150,95 @@ function criarCerebroGpsTv(opts = {}) {
   return { feedGps, snapshot, _fracChegada: fracChegada };
 }
 
+// web/command-box/cerebro/hora-do-gps.js
+var OFFSET_PAYLOAD = 6;
+var VALIDADE_OK = 7;
+function num(v) {
+  return typeof v === "number" && Number.isFinite(v) ? v : null;
+}
+function byteDe(hex, i) {
+  const b = parseInt(hex.substr(i * 2, 2), 16);
+  return Number.isNaN(b) ? null : b;
+}
+function utcDoRawHex(hex) {
+  if (typeof hex !== "string" || hex.length < (OFFSET_PAYLOAD + 20) * 2) return null;
+  const o = OFFSET_PAYLOAD;
+  const b = (k) => byteDe(hex, o + k);
+  if (byteDe(hex, 0) !== 181 || byteDe(hex, 1) !== 98) return null;
+  const val = b(11);
+  if (val == null || (val & VALIDADE_OK) !== VALIDADE_OK) return null;
+  const ano = b(4) | b(5) << 8, mes = b(6), dia = b(7), h = b(8), mi = b(9), s = b(10);
+  let nano = b(16) | b(17) << 8 | b(18) << 16 | b(19) << 24;
+  if ([ano, mes, dia, h, mi, s].some((x) => x == null || Number.isNaN(x))) return null;
+  if (ano < 2020 || ano > 2100 || mes < 1 || mes > 12 || dia < 1 || dia > 31 || h > 23 || mi > 59 || s > 59) return null;
+  if (nano < -1e9 || nano > 1e9) return null;
+  const diasNoMes = new Date(Date.UTC(ano, mes, 0)).getUTCDate();
+  if (dia > diasNoMes) return null;
+  const r = nano / 1e6;
+  return Date.UTC(ano, mes - 1, dia, h, mi, s) + (r >= 0 ? Math.floor(r + 0.5) : -Math.floor(-r + 0.5));
+}
+function tipoDe(l) {
+  return l && (l.Tipo ?? l.tipo);
+}
+function twallDe(l) {
+  return l ? num(l.TWall ?? l.tWall ?? (l.Dados && l.Dados.tWall)) : null;
+}
+function eventoRelogio(l) {
+  if (!l || tipoDe(l) !== "evento") return null;
+  const d = l.Dados && typeof l.Dados === "object" ? l.Dados : null;
+  return d && d.nome === "relogio" && d.dados && typeof d.dados === "object" ? d.dados : null;
+}
+function relogioDaGravacao(linhas) {
+  let ev = null, seqGps = null, abriuNoNotebook = false, viuEvento = false;
+  const difs = [];
+  for (const l of linhas || []) {
+    const e = eventoRelogio(l);
+    if (e && !viuEvento) {
+      viuEvento = true;
+      abriuNoNotebook = e.fonte !== "gps";
+    }
+    if (e && !ev && e.fonte === "gps" && num(e.diferencaMs) != null) {
+      ev = e;
+      seqGps = num(l.Seq);
+    }
+    if (tipoDe(l) === "gps" && l.RawHex) {
+      const u = utcDoRawHex(l.RawHex), t = twallDe(l);
+      if (u != null && t != null) difs.push(u - t);
+    }
+  }
+  if (viuEvento) {
+    return {
+      epoca: "nova",
+      fonte: ev ? "gps" : "notebook",
+      difMs: ev ? num(ev.diferencaMs) : null,
+      pontosComUtc: difs.length,
+      seqGps: ev && abriuNoNotebook ? seqGps : null
+    };
+  }
+  if (!difs.length) return { epoca: "antiga", fonte: "notebook", difMs: null, pontosComUtc: 0 };
+  difs.sort((a, b) => a - b);
+  const m = difs.length >> 1;
+  const med = difs.length % 2 ? difs[m] : Math.round((difs[m - 1] + difs[m]) / 2);
+  return { epoca: "antiga", fonte: "gps", difMs: med, pontosComUtc: difs.length };
+}
+function horaDaLinha(l, rel) {
+  const t = twallDe(l);
+  if (!rel) return t;
+  if (rel.epoca === "nova") {
+    const s = l ? num(l.Seq) : null;
+    return t != null && rel.seqGps != null && s != null && s < rel.seqGps ? t + (rel.difMs || 0) : t;
+  }
+  if (tipoDe(l) === "gps" && l.RawHex) {
+    const u = utcDoRawHex(l.RawHex);
+    if (u != null) return u;
+  }
+  return t == null ? null : t + (rel.difMs || 0);
+}
+function doNotebookParaGps(ms, rel) {
+  const n = num(ms);
+  return n == null ? null : n + (rel && rel.difMs || 0);
+}
+
 // web/command-box/cerebro/cerebro-pagina-volta.js
 var KMH_MIN_CONFERIR = 15;
 var RAZAO_LEITOR_ANTIGO = 3.6;
@@ -1162,27 +1252,27 @@ function distM2(a, b) {
   const kLat = M_POR_GRAU_LAT, kLng = mPorGrauLng(a.lat);
   return Math.hypot((b.lat - a.lat) * kLat, (b.lng - a.lng) * kLng);
 }
-function num(v) {
+function num2(v) {
   return typeof v === "number" && Number.isFinite(v) ? v : null;
 }
-function pontosDaGravacao(linhas) {
+function pontosDaGravacao(linhas, rel = relogioDaGravacao(linhas)) {
   const out = [];
   for (const l of linhas || []) {
     if (!l || typeof l !== "object") continue;
     const tipo = l.Tipo ?? l.tipo;
     if (tipo != null && tipo !== "gps") continue;
     const d = l.Dados && typeof l.Dados === "object" ? l.Dados : l;
-    const lat = num(d.lat), lng = num(d.lng ?? d.lon), t = num(l.TWall ?? l.tWall ?? d.tWall);
+    const lat = num2(d.lat), lng = num2(d.lng ?? d.lon), t = num2(horaDaLinha(l, rel));
     if (lat == null || lng == null || t == null) continue;
     out.push({
       lat,
       lng,
       t,
-      kmh: num(d.kmh),
-      fix: num(d.fix),
-      hacc: num(d.hacc ?? d.accM),
-      gLong: num(d.gLong),
-      gLat: num(d.gLat),
+      kmh: num2(d.kmh),
+      fix: num2(d.fix),
+      hacc: num2(d.hacc ?? d.accM),
+      gLong: num2(d.gLong),
+      gLat: num2(d.gLat),
       zeroOk: d.zeroOk === true,
       source: typeof d.source === "string" ? d.source : "racebox"
     });
@@ -1312,7 +1402,7 @@ var MESMA_VOLTA_MS = 2e3;
 var DESVIO_TRECHO_BOX = 0.08;
 var FUSO = "America/Sao_Paulo";
 var r33 = (v) => Math.round(v * 1e3) / 1e3;
-var num2 = (v) => typeof v === "number" && Number.isFinite(v) ? v : null;
+var num3 = (v) => typeof v === "number" && Number.isFinite(v) ? v : null;
 function distM3(a, b) {
   const kLat = M_POR_GRAU_LAT, kLng = mPorGrauLng(a.lat);
   return Math.hypot((b.lat - a.lat) * kLat, (b.lng - a.lng) * kLng);
@@ -1341,7 +1431,7 @@ function json(v) {
   }
 }
 function diaDe(ms) {
-  if (num2(ms) == null) return null;
+  if (num3(ms) == null) return null;
   return new Intl.DateTimeFormat("en-CA", { timeZone: FUSO, year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date(ms));
 }
 function conferirPartes(linhas) {
@@ -1371,7 +1461,7 @@ function amostrasDasPartes(linhas) {
   return out;
 }
 function escolherSessaoDoApp({ inicioMs, carroId, timeId }, candidatas) {
-  if (num2(inicioMs) == null || !timeId) return null;
+  if (num3(inicioMs) == null || !timeId) return null;
   const ok = [];
   for (const s of candidatas || []) {
     if (!s || !s.id || s.time_id !== timeId) continue;
@@ -1417,31 +1507,35 @@ function processarGravacao(gravacao, linhas) {
   const base = { gravacao, versao: VERSAO, partes: { total: partes.total, recebidas: partes.recebidas, motivo: partes.motivo } };
   if (!partes.completa) return { ...base, status: "incompleta" };
   const meta = partes.meta;
-  const inicioMs = num2(meta.t_ini_wall) ?? num2(meta.started_at);
+  const amostras = amostrasDasPartes(linhas);
+  const rel = relogioDaGravacao(amostras);
+  const horas = amostras.map((a) => num3(horaDaLinha(a, rel))).filter((t) => t != null);
+  const inicioMs = horas.length ? horas[0] : doNotebookParaGps(num3(meta.t_ini_wall) ?? num3(meta.started_at), rel);
+  const fimMs = horas.length ? horas[horas.length - 1] : doNotebookParaGps(num3(meta.t_fim_wall), rel);
   const info = {
     carroId: meta.carro_id || null,
     trackId: meta.track_id || null,
     timeGravado: meta.time_id || null,
     inicioMs,
-    fimMs: num2(meta.t_fim_wall),
-    dia: diaDe(inicioMs)
+    fimMs,
+    dia: diaDe(inicioMs),
+    relogio: rel.fonte
   };
   if (info.trackId !== PISTA_BRASILIA_ID) return { ...base, ...info, status: "pista-sem-cadastro" };
-  const amostras = amostrasDasPartes(linhas);
   const pv = montarPaginaVolta(amostras);
   const pontos = (() => {
     const o = [];
     for (const a of amostras) {
       const d = a && (a.Dados || a);
-      const t = num2(a && (a.TWall ?? a.tWall));
-      const lat = num2(d && d.lat), lng = num2(d && (d.lng ?? d.lon));
-      if (t != null && lat != null && lng != null) o.push({ t, lat, lng, kmh: num2(d.kmh) });
+      const t = num3(horaDaLinha(a, rel));
+      const lat = num3(d && d.lat), lng = num3(d && (d.lng ?? d.lon));
+      if (t != null && lat != null && lng != null) o.push({ t, lat, lng, kmh: num3(d.kmh) });
     }
     return o.sort((x, y) => x.t - y.t);
   })();
   const ultima = pv.voltas.length ? pv.voltas[pv.voltas.length - 1] : null;
   let boxN = null;
-  if (ultima && num2(ultima.fimT) != null) {
+  if (ultima && num3(ultima.fimT) != null) {
     const m = metrosAteParar(pontos, ultima.fimT);
     if (m != null && m < RESFRIA_FRAC * (ultima.distM || 0)) boxN = ultima.n;
   }
@@ -1502,7 +1596,7 @@ function resumoDoDia(pacotes) {
     for (const x of elegiveis) {
       if (i >= x.ate) continue;
       const t = x.v.trechos[i].tempoS;
-      if (num2(t) != null && (m == null || t < m.tempoS)) m = { i: i + 1, nome, tempoS: t, gravacao: x.g, n: x.v.n, inicioT: x.v.inicioT };
+      if (num3(t) != null && (m == null || t < m.tempoS)) m = { i: i + 1, nome, tempoS: t, gravacao: x.g, n: x.v.n, inicioT: x.v.inicioT };
     }
     return m || { i: i + 1, nome, tempoS: null };
   });
@@ -1547,8 +1641,8 @@ function ondePerdeuDaSessao(pacotes) {
   const porVolta = {};
   for (const p of lista) for (const v of p.voltas) {
     const k = chaveVolta(p.gravacao, v.n);
-    const trechos = Array.isArray(v.trechos) ? v.trechos.map((t) => num2(t && t.tempoS)) : [];
-    if (motivoInvalida(v) || resumo.idealS == null || num2(v.tempoS) == null || trechos.length !== mt.length || trechos.some((x) => x == null)) {
+    const trechos = Array.isArray(v.trechos) ? v.trechos.map((t) => num3(t && t.tempoS)) : [];
+    if (motivoInvalida(v) || resumo.idealS == null || num3(v.tempoS) == null || trechos.length !== mt.length || trechos.some((x) => x == null)) {
       porVolta[k] = null;
       continue;
     }
@@ -1599,7 +1693,7 @@ function linhasDeVoltas({ gravacao, pacote, sessao, existentes, calc }) {
   const inserir = [];
   let jaGravadas = 0;
   for (const v of pacote && pacote.voltas || []) {
-    const ini = num2(v.inicioT);
+    const ini = num3(v.inicioT);
     if (ini != null && outras.some((e) => e.inicio_at && Math.abs(Date.parse(e.inicio_at) - ini) <= MESMA_VOLTA_MS)) {
       jaGravadas++;
       continue;

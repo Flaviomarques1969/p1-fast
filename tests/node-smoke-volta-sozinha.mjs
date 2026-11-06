@@ -36,7 +36,14 @@ if (!existsSync(join(PASTA, 'numeros.json')) || arquivos.length !== 3) {
 console.log(`  (gravações: ${EXT === '.json.gz' ? 'cópia compacta do git' : 'inteiras'} — ${DIR_GRAV})`);
 const N = JSON.parse(readFileSync(join(PASTA, 'numeros.json'), 'utf8'));
 const ler = f => { const b = readFileSync(join(DIR_GRAV, f)); return JSON.parse(EXT === '.json.gz' ? gunzipSync(b).toString('utf8') : b.toString('utf8')); };
-const gravacoes = arquivos.map(f => ({ id: f.slice(0, -EXT.length), linhas: ler(f) }));
+// Item 3 (06/11, relógio do GPS): a análise de 31/10 (numeros.json) foi medida no relógio do NOTEBOOK (TWall). Para esta
+// régua continuar valendo, as gravações entram aqui SEM o quadro bruto (RawHex) — a conta cai no TWall, como em 31/10.
+// A hora do próprio GPS (que a conta usa quando o quadro existe) se prova em tests/node-smoke-hora-do-gps.mjs, contra a
+// velocidade Doppler do GPS (régua que não depende de carimbo). Lá: trechos da análise erravam até 0,9 s; voltas ≤ 0,05 s.
+const semQuadro = linhas => linhas.map(r => (Array.isArray(r.amostras) ? { ...r, amostras: r.amostras.map(a => { if (!a || !('RawHex' in a)) return a; const { RawHex, ...b } = a; return b; }) } : r));
+const gravacoes = arquivos.map(f => ({ id: f.slice(0, -EXT.length), linhas: semQuadro(ler(f)) }));
+t('CONTROLE item 3: as gravações TÊM o quadro bruto (senão esta régua não estaria tirando nada)',
+  arquivos.some(f => ler(f).some(r => Array.isArray(r.amostras) && r.amostras.some(a => a && typeof a.RawHex === 'string'))));
 // rótulo da análise (manha-N / tarde-N) → gravação + número da volta, pela HORA de início (numeros.json traz HH:MM:SS)
 const hora = ms => new Intl.DateTimeFormat('pt-BR', { timeZone: 'America/Sao_Paulo', hour: '2-digit', minute: '2-digit', second: '2-digit' }).format(new Date(ms));
 
