@@ -1161,7 +1161,7 @@ Trava na junção (git archive em scratchpad): 44 ok / 7 fail, saída 1; na linh
   shell bhp2qsnjl, lê log.txt + embedded.mobileprovision).
 
 <!-- PLACAR-GERENCIADOR -->
-Placar gerado por gerenciador.py em 06/11 06:35 (fonte: fila.json).
+Placar gerado por gerenciador.py em 06/11 07:21 (fonte: fila.json).
 | # | item | estado · fase | auditoria (F4) | última prova |
 |---|---|---|---|---|
 | 1a | notebook: volta ideal + gravador numa versão | PRONTO-ESPERANDO-FRASE · F5 | catraca provas-item-1a.sh + revisor: APROVADO COM RESSALVAS (revisor-item-1a-20261105.md) | PRONTO-ESPERANDO-FRASE: Frase entregue: MIGRAR PARA PRODUÇÃO: P1 Fast notebook volta ideal e gravação do vídeo (PACOTE-notebook-versao-unica.md). Nada no ar. |
@@ -1169,8 +1169,8 @@ Placar gerado por gerenciador.py em 06/11 06:35 (fonte: fila.json).
 | 2 | app do celular sem vencer | CONCLUIDO-SEM-PRODUCAO · F5 | catraca reassinar.sh + revisor: APROVADO COM RESSALVAS (revisor-item-2-20261106.md, 7 achados; 1,2,3,4,7 consertados e provados por mutação; 5 corrigido; 6 = decisão do Flávio) | CONCLUIDO-SEM-PRODUCAO: App do iPhone do Flávio renovado de verdade (vence 13/11 00:56) e a rotina agora troca o perfil antes de vencer, avisa com som quando não renova ou quando falta a conta Apple, e não roda duas vezes; catraca 45/45 + mutações 11/11. Ressalva: iPhone do Bruno fora do perfil novo e não medido (decisão dele em painel). Nada no ar. |
 | 3 | relógio do GPS em tudo | PRONTO-ESPERANDO-FRASE · F5 | catraca provas-item-3.sh + revisor: APROVADO COM RESSALVAS (revisor-item-3-20261106.md; achados 1,2,3,4,6,7 consertados e provados por mutação; 5,8,9 declarados) | PRONTO-ESPERANDO-FRASE: Frase entregue: MIGRAR PARA PRODUÇÃO: P1 Fast relógio do GPS no notebook e na nuvem (PACOTE-relogio-gps.md; substitui a frase do 1a). Catraca 88/0, prova local da nuvem 28/28, revisor APROVADO COM RESSALVAS. Nada no ar. Fora do pacote, decisão dele no painel p1fast-item3-decisoes-0353: reprocessar 31/10, recibo da TV, iPhone do Bruno. |
 | 4 | acelerar × rolar + zerar no box | PRONTO-ESPERANDO-FRASE · F5 | catraca provas-item-4.sh + revisor: APROVADO COM RESSALVAS (revisor-item-4-20261106.md; achados 1,2,3,4,5,7 consertados e provados por mutação; 6 e resto do 7 declarados no PACOTE) | PRONTO-ESPERANDO-FRASE: Frase entregue: MIGRAR PARA PRODUÇÃO: P1 Fast zero do box e relógio do GPS no notebook e na nuvem (PACOTE-acelerar-rolar.md; substitui a frase do item 3). Catraca 81/0, prova local da nuvem 28/28, revisor APROVADO COM RESSALVAS. Nada no ar. |
-| 5 | painel do Bruno: não fechar; gravação leva o plano | ABERTO · F3 | — | F3: catraca provas-item-5.sh rodada 2 = 99 ok, 0 falha, rc 0 (REF ef5a45490; provas-item-5-rodada2-20261106.txt); rodada 1 = 91/8 triada 4 RÉGUA × 0 SISTEMA |
-| 6 | nuvem segura | AGUARDANDO · — | — | — |
+| 5 | painel do Bruno: não fechar; gravação leva o plano | PRONTO-ESPERANDO-FRASE · F5 | catraca provas-item-5.sh + revisor: APROVADO COM RESSALVAS (revisor-item-5-20261106.md; 1–4 consertados e provados por mutação; 5–7 declarados) | PRONTO-ESPERANDO-FRASE: PACOTE-painel-bruno.md pronto e provado em DEV (catraca rodada 4 116/0, revisor APROVADO COM RESSALVAS, 1–4 consertados); nada no ar; frase entregue no fecho da janela. |
+| 6 | nuvem segura | ABERTO · F1 | — | F1: F1 06/11 07:2x (PLANO.md §ITEM 6 — F1 FEITA): no ar 13 tabelas de dado do carro abertas a leitura anon, 9 a escrita, 4 a alteração; canal ao vivo público (realtime.messages sem regra); só o iPhone faz login; sessao_dumps 56 gravações sem campo de tipo; conserto do canal da página do notebook fora de toda linha. Critério de aceite em 3 linhas no PLANO. |
 | 7 | celular: peças/manutenção/freios descem | AGUARDANDO · — | — | — |
 | 8 | TV do box: acompanhar Apple TV | AGUARDANDO · — | — | — |
 | 9 | celular: página da volta dentro do app | AGUARDANDO · — | — | — |
@@ -2343,3 +2343,140 @@ PRÓXIMO: aplicar (1+2), (3), (4) + testes → dotnet test Domain (piso 822 + no
 commit na branch → gerenciador fase 5 F4 --catraca provas-item-5.sh --revisor "APROVADO COM RESSALVAS (revisor-item-5-20261106.md; 1–4
 consertados e provados por mutação; 5–7 declarados)" → F5: rascunho-pacote-painel-bruno.md vira PACOTE-painel-bruno.md (7 campos
 «A PREENCHER») + cartão para a página-ponte → medir o ar de novo → frase.
+
+## ITEM 5 — F4 consertos (1+2)(3) APLICADOS no worktree painel-bruno (06/11 06h58, janela RETOMAR 1106-0651) — SEM commit ainda
+- Arquivos (não commitados, sobre ef5a45490): PlanoStint.cs (MotivoSemPlano.PlanoPendente), PlanoNaGravacao.cs (ParaGravar; agoraIso null = agora,
+  como o parser; data ilegível = mantém o da barra), SessionRecorder.cs (chave e _ultimoPlanoDaSessao só depois do Gravar ok), MainWindow.Live.cs
+  (boot e leitura passam por ParaGravar: «var (planoBoot, motivoBoot)» e «var (planoGravar, motivoGravar)»), CONTRATO_DADOS (plano-pendente + regrava),
+  testes I5_F1..F4 + helper SemPlano + loja FalhaNoPlano (Pista aceita loja).
+- Prova: dotnet test Domain = 826 passaram, 0 falha (822 + 4). Mutações à mão (filtro PlanoNaGravacaoItem5Tests, 23 testes): M16 chave antes da
+  escrita 1 falha; M17 _ultimo antes da escrita 1 falha; M18 pendente→leitura.Motivo 2 falhas; M19 sem o dia (dia.Length > 0) 2 falhas. Restaurado.
+- FALTA: (4) painel-bruno.cmd -LiteralPath + acesso negado = recusa; régua provas-item-5.sh (.bak antes): em_vigor novo (DefinirPlano só com null ou
+  variável desconstruída de ParaGravar(_trocaPlanoStint.Atual, …); controles: «Atual cru», «ParaGravar(plano» na leitura, «sem o boot»), M16–M19 no
+  mut_cs, seção 9: tira-controle com «Get-Item -LiteralPath $l», situações «pasta com colchete» (GRAVANDO) e «acesso negado» (chmod 000 → SEM CONFERIDO;
+  chmod 755 de volta), controles «-Path volta» e «SilentlyContinue volta»; MINDOM 822→826; BASE fica 0a654d6ec → commit na branch → rodada 3 em 2º plano.
+
+## RETOMADA 1106-0658 (06/11, janela nova após /clear) — passe × fonte
+- Passe: 6 arquivos M no worktree painel-bruno sobre ef5a45490; branch claude/painel-bruno-20261106. Conferido agora: git status = os mesmos 6 M, HEAD ef5a45490, branch certa. BATE.
+- Painel p1fast-item3-decisoes-0353: sem resposta em ~/Downloads; escuta antiga encerrada e UMA nova ligada nesta janela.
+- Território: nenhuma reserva de outra sessão sobre P1 Fast (listar mostra só CDAI). Segue do conserto (4).
+
+## ITEM 5 — F4 conserto (4) + régua + commit (06/11 07h04, janela RETOMAR 1106-0658)
+- Conserto (4) em ponte-painel-bruno/painel-bruno.cmd (cópia painel-bruno.cmd.bak-20261106-conserto4; CRLF 193/193): -LiteralPath em Test-Path/Get-ChildItem/
+  Get-Content/Get-Item; pasta que existe e não lista → $ok=$false → sem CONFERIDO → recusa. ACHADO MEDIDO no pwsh do Mac: Get-ChildItem COM -Filter engole
+  o acesso negado (0 itens, sem erro); sem -Filter dá «Access ... is denied». Por isso a listagem saiu sem -Filter e o nome se confere no laço (-notlike).
+  Prova à mão: «col[a]» → GRAVANDO viva + CONFERIDO; acesso negado → nada (recusa); sem pasta → CONFERIDO; controles -Path, SilentlyContinue e -Filter → CONFERIDO.
+- Régua provas-item-5.sh (cópia .bak-20261106-rodada3): MINDOM 826; M16–M19; em_vigor = DefinirPlano só com null ou o par de ParaGravar(_trocaPlanoStint.Atual, …)
+  (controles Atual cru, ParaGravar(plano na leitura, motivo trocado, sem o boot — juiz da tela rodado à parte no worktree: 16 OK); seção 9 com CONFERIDO esperado,
+  situações «pasta com colchete» e «acesso negado» (chmod 000/755) e 5 controles. Trechos de M16–M19 = 1x cada; M12 intacta.
+- Commit d77114eef na branch claude/painel-bruno-20261106 (só local). Rodada 3 em 2º plano → provas-item-5-rodada3-20261106.txt (impressão digital antes/depois).
+- (07h05) Enquanto a rodada 3 roda (2º plano, saída provas-item-5-rodada3-20261106.txt, linhas IMPRESSAO ANTES/DEPOIS + RC no fim):
+  · AR MEDIDO de novo (só leitura): nuvem fvhwltzhytpnhlqbttmd 56 migrations (até 0056), 14 funções, volta-sozinha v2 (MCP list_migrations/list_edge_functions);
+    GitHub main 28388f235, delta-continuo f73e1d3bc, nenhuma painel-bruno/acelerar-rolar/relogio-gps/notebook-versao-unica (git ls-remote); página-ponte
+    index.html sha1 892a450230c8 com botão «Instalar o delta contínuo»; notebook f73e1d3b (recebidos/20261105-174819.txt «agora em»). Tudo igual ao rascunho.
+  · ENTRA 7 com a ponta d77114eef: 35 arquivos (git diff --name-only f73e1d3bc d77114eef -- windows/ web/teste-aparelhos/), 7 novos do item 5; supabase/ios/web 0.
+  · DESFAZER confirmado na fonte: a versão velha (f73e1d3bc) já escreve/lê Tipo «evento» (SessionRecorder.cs:285, resumo :513–514 só conta gps/t4000;
+    Upload/Program.cs:69–70 só conta gps/motor) → gravação com o evento 'plano' continua legível por ela.
+  · Cartão (cópia cartao-index.html.bak-20261106-conserto): «não entra em descanso por inatividade … (tampa, botão, bateria no fim continuam desligando)»
+    + «se não conseguir conferir (pasta sem acesso), também recusa».
+  · Instalador agora 193 linhas CRLF (PACOTE dizia 191).
+PRÓXIMO: rodada 3 terminar → triar → 0 falha → gerenciador fase 5 F4 --catraca provas-item-5.sh --revisor "APROVADO COM RESSALVAS (revisor-item-5-20261106.md;
+1–4 consertados e provados por mutação; 5–7 declarados)" → F5: rascunho → PACOTE-painel-bruno.md (ponta d77114eef; catraca rodada 3; Domain 826; instalador
+10 situações + 5 controles, CRLF 193; M1–M19; revisor APROVADO COM RESSALVAS; limites 5–7 + outro usuário do Windows; desfazer confirmado) → frase no fecho.
+
+## RETOMADA 1106-0705 (06/11, janela nova após /clear) — passe × fonte
+- Passe: commit d77114eef na claude/painel-bruno-20261106, worktree limpo; rodada 3 rodando em 2º plano. Conferido agora: HEAD d77114eef, status limpo, branch certa;
+  processo provas-item-5.sh vivo (pid 29177), saída com IMPRESSAO ANTES e prova real 22/0 já escrita. BATE. Nada mexido no worktree, .cmd, régua nem peça.
+- Painel p1fast-item3-decisoes-0353: sem resposta em ~/Downloads; escuta antiga encerrada, UMA nova ligada nesta janela.
+- Território: reserva p1fast-gestao-1105 (esta obra) cobre painel-bruno e a pasta da gestão; nenhuma outra sessão sobre P1 Fast.
+
+## ITEM 5 — F4 rodada 3 + triagem + rodada 4 (06/11 07h10, janela RETOMAR 1106-0705)
+- Rodada 3 (provas-item-5-rodada3-20261106.txt): 109 ok, 2 falha, RC=1, IMPRESSAO IGUAL (vale). TRIAGEM na mão: 2 RÉGUA × 0 SISTEMA.
+  · F1 «público novo sem uso: static» — o leitor dos públicos cortou no 1º «(» e pegou «static» de
+    «public static (PlanoStint? Plano, string? Motivo) ParaGravar(…)» (retorno em par). Sistema: .ParaGravar fora dos testes REF 3 × BASE 0
+    (MainWindow.Live.cs:141 e :790 + comentário :789). Régua errada.
+  · F2 «bloco com 5 -LiteralPath e/ou -Path solto» — regex -Path\b casou dentro de Test-Path/Join-Path (nomes de comando). Sistema: 5 -LiteralPath,
+    0 -Path solto (regex (?<![\w-])-Path\b). Régua errada.
+- Conserto da régua (cópia provas-item-5.sh.bak-20261106-rodada4): leitor tira o par do retorno antes de achar o nome; fail-closed «palavra reservada
+  como nome» + «leu ParaGravar» + CONTROLE (Inventado com par / método comum); -Path solto com lookbehind + 2 CONTROLES (troca 1 -LiteralPath → vê;
+  Test-Path/Join-Path sozinhos → não conta). Trechos testados isolados contra a fonte: 26 membros, ParaGravar lido, 0 reservada, controles certos.
+- Rodada 4 em 2º plano → provas-item-5-rodada4-20261106.txt.
+- Rascunho do PACOTE preenchido (cópia rascunho-pacote-painel-bruno.md.bak-20261106-f5); falta só o placar da catraca na seção Provas e no Status.
+- AR medido ~07h08 (só leitura): nuvem 56 migrations (até 0056), 14 funções, volta-sozinha v2 (MCP); GitHub main 28388f235, delta-continuo f73e1d3bc,
+  nenhuma branch dos itens (ls-remote); página-ponte 892a450230c8, sem .cmd de painel/acelerar/relógio; notebook f73e1d3b (20261105-174819.txt). Igual.
+- (07h16) Rodada 4 (provas-item-5-rodada4-20261106.txt): **116 ok, 0 falha, RC=0, IMPRESSAO IGUAL (vale)**. Linhas novas verdes: «não leu palavra reservada»,
+  «leu ParaGravar», CONTROLE do par, «todo público novo ganhou uso», «-LiteralPath 5x e nenhum -Path» + 2 CONTROLES. Verde triado (cada conserto com controle).
+  Defeito de EXIBIÇÃO achado na saída (não de condição): bash 3.2 do Mac come o byte quando a variável vem colada em «»» — linhas 84, 164, 476 da régua
+  («$chave»», «$CTRLPAR»», «$m»»): só a mensagem perde o valor; nenhuma comparação passa por elas. Régua NÃO mexida depois da medição; no próximo toque usar ${VAR}.
+- Gerenciador: item 5 F4 (catraca + revisor) → F5 → FECHADO PRONTO-ESPERANDO-FRASE (cópia fila.json.bak-antes-item5-f4-20261106).
+- Manifesto: .claude-exec/PACOTE-painel-bruno.md (do rascunho; 0 campo a preencher; 0057 sha256 2b150284… conferido no worktree; supabase/ igual ao item 4).
+  Substitui a frase do PACOTE-acelerar-rolar (que substituía relógio-gps e notebook-versao-unica).
+- Achado fora do escopo, NÃO mexido (vai no fecho): subida conta pontos do motor por "Tipo":"motor", gravador escreve "t4000" → n_motor 0 na ficha ao vivo.
+PRÓXIMO: item 6 «nuvem segura» (abrir no gerenciador, F1).
+
+## ITEM 6 «nuvem segura» — ABERTO, F1 começada (06/11 07h17, janela RETOMAR 1106-0705)
+- Gerenciador: abrir 6 (cópia fila.json.bak-antes-item6-abrir-20261106). Escopo (PLANO §A FILA, item 6): separar teste de pista; fechar a leitura aberta;
+  ao vivo não aceitar dado de quem só tem o endereço. Notas da fila: B4 (trava createClient literal escapa com ['create'+'Client']), SALA DE VÍDEO própria
+  (decisão B do painel 2344 — custo levantar ANTES de gastar; compra = decisão dele; replay da TV é de outra janela, combinar por SendMessage),
+  conserto-canal-pagina-notebook.diff (se não entrou no 1a).
+- Fonte de 31/10 (arquitetura-dado-20261031/FICHA.md:54–57): sessao_dumps com 55 «sessões» misturadas (testes, cópias, bancada, pista) sem campo de tipo;
+  regras de 0048: anon INSERT check(true) + SELECT using(true) (0050 não mexeu) → quem tem a chave pública lê tudo e acrescenta. Ao vivo: canal efêmero,
+  quem tem o endereço vê e pode mandar dado falso (resumo-simples-20261031). Lateral: telemetry_samples 3,5 GB / 5,05 M linhas.
+- AINDA NÃO RECONFERIDO HOJE (próximo passo, só leitura): pg_policies das tabelas do P1 Fast no ar (MCP execute_sql SELECT), get_advisors security,
+  quem escreve/lê cada tabela (CONTRATO_DADOS + git grep from(' / channel(' em web/ ios/ windows/), como o notebook publica o ao vivo (LivePublisher.cs,
+  GpsLivePublisher.cs: chave anon? permitirProducao), e a trava tests/node-smoke-arquitetura-dado.mjs:43. Depois: critério de aceite em 1–3 linhas → F1.
+
+## RETOMADA 1106-0718 (06/11 07:19, janela nova após /clear) — passe × fonte
+- Passe: item 6 aberto, F1 começada; painel p1fast-item3-decisoes-0353 sem resposta. Fonte agora: gerenciador status = 6 ABERTO sem fase
+  (igual); ~/Downloads sem resposta do painel (igual) → escuta antiga encerrada e UMA nova ligada nesta janela. Território
+  p1fast-gestao-1105 segue desta obra (sem reserva nova).
+
+## ITEM 6 — F1 FEITA (06/11 07:2x, só leitura; nuvem fvhwltzhytpnhlqbttmd via MCP SELECT, nada escrito no ar)
+- Regras de acesso no ar (pg_policy + has_table_privilege, 06/11 07:2x): 13 tabelas de DADO DO CARRO abertas para leitura de quem
+  só tem a chave pública (using true): sessao_dumps, voltas, sessoes, envelopes_seguranca_stint, melhores_passagens_trecho,
+  padroes_telemetria_por_volta, perfis_reacao_piloto, pontos_troca_aprendidos, qualidade_troca_marcha, tipos_curva_vivos,
+  manutencoes, pneus, volta_sozinha. Destas, 9 também aceitam ESCRITA anon (check true): as 10 primeiras menos sessoes; e 4
+  aceitam ALTERAR anon (padroes, perfis, pontos_troca, tipos_curva). 6 de referência com leitura pública (tracks,
+  track_layouts, track_segments, licoes, marcos, pendencias_template) = aceitável. t4000_live_* sem regra = fechadas.
+- Ao vivo: realtime.messages SEM nenhuma regra; a ponte (web/cockpit/cloud-bridge.js:141/145), o notebook
+  (SupabaseRealtimeChannel.cs:125, apikey=anon) e o iPhone (CockpitGpsPublisher.swift:37) entram em canal PÚBLICO
+  cockpit-bubi-live → quem tem a chave pública (está dentro de toda página) + o nome do canal vê e manda ponto falso.
+- Login: só o app do iPhone faz login (Sources/Auth/SessionManager.swift:105); notebook, TV e Command Box usam só a chave
+  pública → fechar exige credencial própria nesses aparelhos (desenho na F2; caminho com consequência = painel).
+- sessao_dumps: 56 gravações / 1.496 partes (50 p1fast-upload 27/06–05/11, 5 resgate 21/06, 1 resume-test 01/07); colunas
+  id, criado_em, envio, origem, sessao_id, parte, total, sessao_meta, amostras — NENHUM campo de tipo (pista × teste × bancada).
+- Alerta de segurança do Supabase (get_advisors 06/11 10:19 UTC): 7 funções SECURITY DEFINER executáveis sem login
+  (_diag_storage_state, aceitar_convite, create_team, criar_convite, ensure_personal_team, is_admin, is_member); 4 funções
+  com search_path solto; proteção de senha vazada desligada.
+- B4 confirmado: tests/node-smoke-arquitetura-dado.mjs:43 só conta `createClient\s*\(` literal.
+- Conserto do canal da página do notebook (conserto-canal-pagina-notebook.diff): NÃO entrou em linha nenhuma (grep "? pedido :
+  null" = 0 na oficial claude/fase2-ia-temperatura, 0 em painel-bruno, 0 em notebook-versao-unica) → entra neste item.
+- Sala de vídeo (decisão B do painel 2344): continua a do FAM Racing; custo da própria = levantar na F2 antes de qualquer gasto.
+- CRITÉRIO DE ACEITE (o que ele/o box vê):
+  1. Quem só tem a chave pública não lê nem grava dado do carro (as 13 tabelas acima): só aparelho da equipe com credencial
+     própria; notebook, iPhone, TV e Command Box seguem funcionando (prova: pedido sem credencial RECUSADO, com credencial OK).
+  2. O ao vivo vira canal fechado: sem credencial não entra nem injeta ponto (controle: intruso recusado; box recebe).
+  3. Toda gravação diz PISTA / TESTE / BANCADA e as listas de sessão mostram pista por padrão; a sala de vídeo deixa de
+     depender do FAM Racing (compra, se houver, decidida por ele com o custo na mesa).
+
+## ITEM 6 — F2 (06/11 07:2x) — plano curto
+- ACHADO NOVO (06/11 07:2x, fonte: gh repo view + git): o repositório github.com/Flaviomarques1969/p1-fast é PÚBLICO e o app do
+  iPhone leva e-mail e senha da conta do Flávio no código (ios/p1fast-ios/Sources/Auth/SessionManager.swift:90–91, commit
+  6dcb6e724 de 30/10, «entrarSozinho»). NÃO está no GitHub (git branch -r --contains 6dcb6e724 = vazio após fetch; último ramo
+  remoto 31/10). No GitHub público só existe a chave pública anon (decodificada: role anon) — nenhuma chave de serviço.
+  Trava pre-push que recusaria a senha: NEGADA pela permissão automática (persistência) → pergunta no painel, não contornar.
+- Plano (cada passo em DEV, branch nova da oficial claude/fase2-ia-temperatura; nada no ar):
+  P1 Tipo da gravação: coluna tipo (pista/teste/bancada) em sessao_dumps + o notebook carimba ao subir + listas mostram pista.
+  P2 Credencial por aparelho (decisão dele no painel): contas de aparelho da equipe; regras das 13 tabelas trocam «true» por
+     is_member(time_id) (ou por aparelho da equipe); a senha pessoal sai do app do iPhone.
+  P3 Canal ao vivo privado (private:true + regras em realtime.messages): notebook/iPhone mandam, box recebe; intruso recusado.
+  P4 Funções SECURITY DEFINER sem execução anon; search_path fixo (técnico, eu decido). Trava B4 (createClient escondido).
+  P5 Página do notebook: conserto-canal-pagina-notebook.diff.
+  P6 Sala de vídeo própria (Daily) se ele aprovar a conta — custo levantado (daily.co/pricing/video-sdk, 06/11): 10.000
+     minutos-pessoa/mês grátis; depois US$ 0,004 por minuto-pessoa; gravação na nuvem US$ 0,01349/min (NÃO usamos: o vídeo
+     grava no disco do notebook); a página não diz se pede cartão para começar.
+  Publicação em DOIS passos (cada um com frase própria): (a) aparelhos e telas com credencial, aceitando os dois jeitos;
+  (b) só depois de ver todos entrando com credencial, fechar a nuvem. Apple TV (worktree tv-box-aovivo) = outra janela:
+  combinar por SendMessage na F3.
+- Painel p1fast-item6-nuvem-segura-0725: P1 credencial dos aparelhos (trava); P2 senha no app + trava do GitHub; P3 sala de
+  vídeo própria; P4 gravações antigas sem tipo.

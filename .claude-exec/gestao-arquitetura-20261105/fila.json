@@ -204,8 +204,8 @@
   {
    "id": "5",
    "titulo": "painel do Bruno: não fechar; gravação leva o plano",
-   "estado": "ABERTO",
-   "fase": "F3",
+   "estado": "PRONTO-ESPERANDO-FRASE",
+   "fase": "F5",
    "historico": [
     {
      "quando": "06/11 05:37",
@@ -222,15 +222,40 @@
     {
      "quando": "06/11 06:35",
      "texto": "F3: catraca provas-item-5.sh rodada 2 = 99 ok, 0 falha, rc 0 (REF ef5a45490; provas-item-5-rodada2-20261106.txt); rodada 1 = 91/8 triada 4 RÉGUA × 0 SISTEMA"
+    },
+    {
+     "quando": "06/11 07:15",
+     "texto": "F4: F4: laudo revisor-item-5-20261106.md APROVADO COM RESSALVAS; achados 1,2,3,4 consertados (d77114eef + painel-bruno.cmd -LiteralPath) e provados por mutação M16–M19 + situações colchete/acesso negado com controles; 5,6,7 declarados no PACOTE. Catraca provas-item-5.sh rodada 4 = 116 ok, 0 falha, rc 0, impressão IGUAL (provas-item-5-rodada4-20261106.txt; REF d77114eef). Rodada 3 = 109/2 → triagem 2 RÉGUA × 0 SISTEMA (leitor dos públicos leu «static» no retorno em par; -Path casava em Test-Path/Join-Path), régua consertada com controles."
+    },
+    {
+     "quando": "06/11 07:16",
+     "texto": "F5: F5: manifesto .claude-exec/PACOTE-painel-bruno.md («P1 Fast painel do Bruno, zero do box e relógio do GPS no notebook e na nuvem»), ponta d77114eef (commits ef5a45490 + d77114eef), substitui a frase do PACOTE-acelerar-rolar; catraca rodada 4 = 116/0; ar medido 06/11 ~07h08 igual ao manifesto (nuvem 56/14/v2, GitHub sem as branches, página-ponte 892a450230c8, notebook f73e1d3b); nada no ar."
+    },
+    {
+     "quando": "06/11 07:16",
+     "texto": "PRONTO-ESPERANDO-FRASE: PACOTE-painel-bruno.md pronto e provado em DEV (catraca rodada 4 116/0, revisor APROVADO COM RESSALVAS, 1–4 consertados); nada no ar; frase entregue no fecho da janela."
     }
-   ]
+   ],
+   "auditoria": {
+    "catraca": "provas-item-5.sh",
+    "revisor": "APROVADO COM RESSALVAS (revisor-item-5-20261106.md; 1–4 consertados e provados por mutação; 5–7 declarados)"
+   }
   },
   {
    "id": "6",
    "titulo": "nuvem segura",
-   "estado": "AGUARDANDO",
-   "fase": null,
-   "historico": [],
+   "estado": "ABERTO",
+   "fase": "F1",
+   "historico": [
+    {
+     "quando": "06/11 07:17",
+     "texto": "aberto"
+    },
+    {
+     "quando": "06/11 07:21",
+     "texto": "F1: F1 06/11 07:2x (PLANO.md §ITEM 6 — F1 FEITA): no ar 13 tabelas de dado do carro abertas a leitura anon, 9 a escrita, 4 a alteração; canal ao vivo público (realtime.messages sem regra); só o iPhone faz login; sessao_dumps 56 gravações sem campo de tipo; conserto do canal da página do notebook fora de toda linha. Critério de aceite em 3 linhas no PLANO."
+    }
+   ],
    "notas": [
     "B4 do 4º revisor (05/11, revisor-item-1b-4-20261105.md): a trava do projeto tests/node-smoke-arquitetura-dado.mjs:43 só conta `createClient\\s*\\(` literal; `['create'+'Client'](` (e window.supabase['create'+'Client']) escapa — tela poderia abrir conexão própria sem a trava acusar. Fora do 1b; entra quando o item 6 abrir.",
     "Painel p1fast-linha-unica-achados-2344 (06/11 00:20, decisão dele = B, trocou a recomendação A): a SALA DE VÍDEO própria do P1 Fast entra NESTE item. Hoje p1box e p1-teste-aparelhos (no ar) chamam fam-racing.vercel.app/api/video/room (projeto FAM Racing, publicado 26/04; conta fam-racing.daily.co); o app do iPhone chama p1tv.vercel.app/api/room (projeto fora da equipe do Vercel deste Mac). O replay de 30/10 (obra-replay-tv-20261030, worktree tv-box-aovivo, PARADO desde 02/11 esperando a chave da Daily) só vai ao ar com este item, salvo mudar o site do FAM Racing. Custo da conta de vídeo própria: levantar ao abrir, ANTES de qualquer gasto (decisão de compra = dele). A obra do replay é de outra janela: combinar por SendMessage, nunca puxar.",

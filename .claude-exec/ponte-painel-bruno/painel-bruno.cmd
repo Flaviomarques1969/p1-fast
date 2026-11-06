@@ -62,12 +62,14 @@ REM Item 5 (06/11): NAO fecha o cockpit que esta GRAVANDO de verdade (05/11 17:4
 REM um cockpit no meio de uma gravacao). Gravacao viva = <id>.meta.json com "Status" gravando e "Sim" false
 REM E o <id>.jsonl escrito nos ultimos 2 minutos (gravacao viva escreve varias vezes por segundo; orfa velha
 REM de queda fica de fora). Se a conferencia nao rodar, tambem recusa (melhor nao instalar que cortar o stint).
+REM -LiteralPath: pasta do usuario com colchete nao vira curinga; pasta que existe mas nao lista (acesso negado) = sem CONFERIDO = recusa.
+REM Sem -Filter na listagem: com -Filter o PowerShell engole o acesso negado e devolve lista vazia (medido 06/11); o nome se confere no laco.
 set "GRAVANDO="
 set "CONF="
 tasklist /fi "imagename eq P1Fast.Cockpit.UI.exe" | find /i "P1Fast.Cockpit.UI.exe" >nul
 if not errorlevel 1 (
   echo --- conferindo se o cockpit esta gravando >> "%LOG%"
-  for /f "usebackq tokens=1,2" %%a in (`powershell -NoProfile -Command "$d=Join-Path $env:USERPROFILE 'p1fast-sessoes'; $lim=(Get-Date).AddMinutes(-2); foreach($m in (Get-ChildItem -Path $d -Filter '*.meta.json' -ErrorAction SilentlyContinue)){ try { $j=ConvertFrom-Json (Get-Content -Raw -Path $m.FullName) } catch { continue }; if($j.Status -eq 'gravando' -and $j.Sim -eq $false){ $l=Join-Path $d ($j.Id+'.jsonl'); if((Test-Path $l) -and ((Get-Item $l).LastWriteTime -gt $lim)){ 'GRAVANDO '+$j.Id } } }; 'CONFERIDO'"`) do (
+  for /f "usebackq tokens=1,2" %%a in (`powershell -NoProfile -Command "$d=Join-Path $env:USERPROFILE 'p1fast-sessoes'; $lim=(Get-Date).AddMinutes(-2); $ok=$true; if(Test-Path -LiteralPath $d){ try { $ms=Get-ChildItem -LiteralPath $d -ErrorAction Stop } catch { $ok=$false; $ms=@() }; foreach($m in $ms){ if($m.Name -notlike '*.meta.json'){ continue }; try { $j=ConvertFrom-Json (Get-Content -Raw -LiteralPath $m.FullName) } catch { continue }; if($j.Status -eq 'gravando' -and $j.Sim -eq $false){ $l=Join-Path $d ($j.Id+'.jsonl'); if((Test-Path -LiteralPath $l) -and ((Get-Item -LiteralPath $l).LastWriteTime -gt $lim)){ 'GRAVANDO '+$j.Id } } } }; if($ok){'CONFERIDO'}"`) do (
     if "%%a"=="GRAVANDO" set "GRAVANDO=%%b"
     if "%%a"=="CONFERIDO" set "CONF=1"
   )

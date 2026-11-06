@@ -14,6 +14,9 @@
 # Leva ~12 min, estimativa (dotnet test 16x + peça da prova real 5x + 2 compilações do upload + 2 da tela + pwsh 10x):
 # Rodada 1 (06/11): o git do Mac não entende \b no -E (régua dava 0 até na BASE) e o Domain tem TreatWarningsAsErrors
 # (mutação com aviso reprova por compilação) — régua com controle positivo e mutação sem constante.
+# Rodada 3 (06/11): laudo do revisor (revisor-item-5-20261106.md) — a tela grava o que sai de PlanoNaGravacao.ParaGravar
+# (pendente e barra de ontem não viram plano), a marca do plano só depois da escrita ok, instalador com -LiteralPath e
+# pasta que não lista = recusa (M16–M19 + situações «pasta com colchete» e «acesso negado»).
 # no fecho, rodar em 2º plano por  python3 ~/.claude/hooks/prova-na-entrega.py --recibo "<esta pasta>/provas-item-5.sh"
 AQUI="$(cd "$(dirname "$0")" && pwd)"
 REPO="/Users/imac/Projetos/p1fast-worktrees/painel-bruno"      # cópia de trabalho da branch (só o .git dela é usado)
@@ -22,7 +25,7 @@ FONTE="$OFICIAL/.claude-exec/voltas-bubi-20261031/fonte"      # gravações de 3
 PONTE="$OFICIAL/.claude-exec/ponte-painel-bruno/painel-bruno.cmd"
 PECA="$AQUI/item5-prova-real-ficha"; ENVJ="$PECA/envelope-9503f43b.json"
 RAMO=claude/painel-bruno-20261106
-REF="${1:-$RAMO}"; BASE=0a654d6ec; MINDOM=822; MINPECA=22
+REF="${1:-$RAMO}"; BASE=0a654d6ec; MINDOM=826; MINPECA=22
 DOM=windows/cockpit/P1Fast.Cockpit.Domain; DOMT=windows/cockpit/P1Fast.Cockpit.Domain.Tests
 UI=windows/cockpit/P1Fast.Cockpit.UI; UP=windows/cockpit/P1Fast.Cockpit.Upload
 PWSH="$HOME/.dotnet/tools/pwsh"; PWSH_DOTNET="/opt/homebrew/Cellar/dotnet/10.0.107/libexec"
@@ -134,6 +137,8 @@ for l in open(sys.argv[1], encoding='utf-8'):
     if not re.match(r'\s*public\s', c): continue
     m = re.search(r'\b(?:class|record|struct|interface|enum)\s+(\w+)', c)
     if m: print('tipo', m.group(1)); continue
+    # retorno em par «public static (A a, B b) Nome(…)»: o par sai antes de procurar o nome (rodada 3 leu «static»)
+    c = re.sub(r'^(\s*public(?:\s+\w+)*?)\s*\([^()]*\)\s+(?=[A-Za-z_]\w*\s*[(<])', r'\1 PAR ', c, count=1)
     cut = min([c.index(x) for x in '(={;' if x in c] or [len(c)])
     ids = re.findall(r'[A-Za-z_]\w*', c[:cut])
     if ids: print('membro', ids[-1])
@@ -146,6 +151,17 @@ while read -r k n; do NPUB=$((NPUB+1))
   r=$(conta_uso "$REFC" "$k" "$n"); b=$(conta_uso $BASE "$k" "$n"); [ "$k" = tipo ] && r=$((r-1))
   [ "$r" -gt "$b" ] || SEMUSO="$SEMUSO $n($k: REF $r, BASE $b)"
 done < "$T/publicos"
+# fail-closed: nome de membro que é palavra reservada do C# = a régua leu errado (rodada 3: «static»)
+RESERV=$(awk '$2 ~ /^(public|static|async|readonly|override|virtual|abstract|sealed|const|new|partial|void|PAR)$/ {printf " %s", $2}' "$T/publicos")
+[ -z "$RESERV" ] && ok "régua dos públicos não leu palavra reservada como nome de membro" || falha "régua dos públicos leu palavra reservada como nome:$RESERV"
+grep -qx 'membro ParaGravar' "$T/publicos" && ok "régua dos públicos leu ParaGravar (método com retorno em par)" || falha "régua dos públicos NÃO leu ParaGravar (retorno em par)"
+CTRLPAR=$(printf '+    public static (int A, string? B) Inventado(int x)\n+    public void Normal(int a) => Outro(a);\n' | python3 -c '
+import sys,re
+for l in sys.stdin:
+    c=l[1:]
+    c=re.sub(r"^(\s*public(?:\s+\w+)*?)\s*\([^()]*\)\s+(?=[A-Za-z_]\w*\s*[(<])", r"\1 PAR ", c, count=1)
+    cut=min([c.index(x) for x in "(={;" if x in c] or [len(c)]); print(re.findall(r"[A-Za-z_]\w*", c[:cut])[-1])' | tr '\n' ' ')
+[ "$CTRLPAR" = "Inventado Normal " ] && ok "CONTROLE: o leitor tira o par do retorno e não estraga método comum («$CTRLPAR»)" || falha "CONTROLE do leitor de públicos: leu «$CTRLPAR» (esperado «Inventado Normal »)"
 [ "$NPUB" -ge 10 ] && ok "régua dos públicos leu $NPUB membros/tipos novos do diff do Domain" || falha "régua dos públicos leu só $NPUB (cega?): $(tr '\n' ' ' < "$T/publicos")"
 [ -z "$SEMUSO" ] && ok "todo público novo do Domain ganhou uso fora dos testes (REF > BASE)" || falha "público novo sem uso novo fora dos testes:$SEMUSO"
 r=$(conta_uso "$REFC" membro MetodoInventadoItem5); [ "$r" = 0 ] && ok "CONTROLE: membro inventado tem 0 uso" || falha "CONTROLE: membro inventado tem $r uso(s) (régua cega)"
@@ -227,6 +243,12 @@ mut_cs "M12 gravação nova herda a marca da anterior (sem evento)" "$SR" "$M12A
 mut_cs "M13 gravador sem leitor passa a escrever evento" "$SR" "if (!_planoLigado || _sessao is null) return;" "if ((!_planoLigado && _sessao is null) || _sessao is null) return;"
 mut_cs "M14 «fora do dia» vira «sem-envelope»" "$PS" "return LeituraPlanoStint.Sem(MotivoSemPlano.ForaDoDia, envelopeId);" "return LeituraPlanoStint.Sem(MotivoSemPlano.SemEnvelope, envelopeId);"
 mut_cs "M15 ficha sem o piloto" "$PG" 'piloto = TextoOuNull(d, "pilotoId");' "piloto = null;"
+# rodada 3 (laudo do revisor): 3 = marca só depois da escrita; 1 = pendente diz «plano-pendente»; 2 = barra de ontem não vai
+M16A='_store.Gravar(reg); _okWrites++;'$'\n''            // laudo do revisor (06/11, achado 3)'
+mut_cs "M16 a marca do plano vem ANTES da escrita (falhou, não regrava)" "$SR" "$M16A" "_chavePlanoGravada = chave; $M16A"
+mut_cs "M17 o último plano da sessão vem ANTES da escrita (meta.json diz o que o .jsonl não tem)" "$SR" "$M16A" "if (p is not null) _ultimoPlanoDaSessao = p; $M16A"
+mut_cs "M18 plano pendente com a barra vazia sai com o motivo da leitura" "$PG" "return (null, MotivoSemPlano.PlanoPendente);" "return (null, leitura.Motivo);"
+mut_cs "M19 a barra de ontem vai para a gravação de hoje (sem o dia)" "$PG" "dia == hoje)" "dia.Length > 0)"
 [ -z "$(git -C "$T/ref" status --porcelain)" ] && ok "cópia limpa de novo depois das mutações C#" || falha "mutação ficou na cópia: $(git -C "$T/ref" status --porcelain | tr '\n' ' ')"
 
 # ── 7) tela: compila no Mac contra o Domain do REF (controle sabotado dá CS1061) + régua da tela lida da fonte ──
@@ -270,10 +292,12 @@ def queda(app):             # os dois UnhandledException encerram a gravação
 def fecha_erro(live):
     c = corpo(live, 'EncerrarGravacaoPorErro') or ''
     return '.Encerrar("erro")' in c
-def em_vigor(live):         # DefinirPlano recebe o plano DA BARRA (Atual), nunca o lido cru; ≥3 chamadas; uma no boot
-    chamadas = re.findall(r'DefinirPlano\(\s*([^,()]+)', live)
-    vig = {m.group(1) for m in re.finditer(r'\bvar\s+(\w+)\s*=\s*_trocaPlanoStint\.Atual\s*;', live)} | {'_trocaPlanoStint.Atual', 'null'}
-    return len(chamadas) >= 3 and all(c.strip() in vig for c in chamadas) and 'DefinirPlano(' in (corpo(live, 'IniciarLive') or '')
+def em_vigor(live):         # DefinirPlano só recebe null ou o par que saiu de PlanoNaGravacao.ParaGravar(_trocaPlanoStint.Atual, …)
+    # (rodada 3: a conta «em vigor + do dia + pendente» mora no Domain); ≥3 chamadas; uma no boot
+    chamadas = re.findall(r'DefinirPlano\(\s*(\w+)\s*,\s*([^()]+?)\s*\)', live)
+    par = {m.group(1): m.group(2) for m in re.finditer(r'\bvar\s*\(\s*(\w+)\s*,\s*(\w+)\s*\)\s*=\s*PlanoNaGravacao\.ParaGravar\(\s*_trocaPlanoStint\.Atual\s*,', live)}
+    boa = lambda p, m: p == 'null' or par.get(p) == m
+    return len(par) >= 2 and len(chamadas) >= 3 and all(boa(p, m) for p, m in chamadas) and 'DefinirPlano(' in (corpo(live, 'IniciarLive') or '')
 def hora_notebook(live):  # a variável que vai no LerAsync passa a ser feita do relógio do notebook
     m = re.search(r'\.LerAsync\(\s*[^,()]+,\s*[^,()]+,\s*(\w+)\s*\)', live)
     a = re.search(r'\bvar\s+' + m.group(1) + r'\s*=([^;]+);', live)
@@ -282,6 +306,9 @@ def hora_notebook(live):  # a variável que vai no LerAsync passa a ser feita do
 def sub(txt, a, b):
     assert txt.count(a) >= 1, a
     return txt.replace(a, b, 1)
+def sub_ultima(txt, a, b):  # troca a ÚLTIMA ocorrência (a leitura vem depois do boot no arquivo)
+    i = txt.rindex(a)
+    return txt[:i] + b + txt[i + len(a):]
 casos = [
   ('o cockpit ao vivo segura o Windows acordado (true no IniciarLive, false no StopLive)', acordado, live0,
      [('sem o true', sub(live0, 'SegurarWindowsAcordado(true);', '')), ('sem o false do StopLive', sub(live0, 'SegurarWindowsAcordado(false);', ''))]),
@@ -294,8 +321,10 @@ casos = [
   ('EncerrarGravacaoPorErro fecha a gravação com motivo «erro»', fecha_erro, live0,
      [('sem o Encerrar', sub(live0, '.Encerrar("erro")', '.Tick()'))]),
   ('a gravação recebe o plano EM VIGOR (o da barra) no boot e a cada leitura', em_vigor, live0,
-     [('plano lido cru', sub(live0, '= _trocaPlanoStint.Atual;', '= plano;')),
-      ('sem o boot', sub(live0, '_liveRecorder.DefinirPlano(_trocaPlanoStint.Atual, MotivoSemPlano.AindaNaoLido);', ''))]),
+     [('Atual cru na leitura', sub(live0, 'DefinirPlano(planoGravar, motivoGravar)', 'DefinirPlano(_trocaPlanoStint.Atual, motivoGravar)')),
+      ('ParaGravar(plano na leitura', sub_ultima(live0, 'ParaGravar(_trocaPlanoStint.Atual', 'ParaGravar(plano')),
+      ('motivo trocado', sub(live0, 'DefinirPlano(planoGravar, motivoGravar)', 'DefinirPlano(planoGravar, MotivoSemPlano.SemRede)')),
+      ('sem o boot', sub(live0, '_liveRecorder.DefinirPlano(planoBoot, motivoBoot);', ''))]),
 ]
 for nome, f, txt, ctrls in casos:
     print(('OK|' if f(txt) else 'FA|NÃO: ') + nome)
@@ -477,6 +506,11 @@ m = re.search(r'powershell -NoProfile -Command "(.*?)"`\)', t)
 ps = m.group(1) if m else ''
 print('OK|bloco PowerShell achado no próprio .cmd' if ps else 'FA|bloco PowerShell não achado no .cmd')
 print('OK|bloco PowerShell sem «!» nem «%» (o cmd com EnableDelayedExpansion não come nada)' if ps and '!' not in ps and '%' not in ps else 'FA|bloco PowerShell tem «!» ou «%» (o cmd come)')
+nlit = ps.count('-LiteralPath')
+solto = lambda x: re.search(r'(?<![\w-])-Path\b', x)   # parâmetro -Path; Test-Path/Join-Path são nomes de comando (rodada 3)
+print(f'OK|bloco usa -LiteralPath ({nlit}x) e nenhum -Path (colchete no nome do usuário não vira curinga)' if nlit >= 5 and not solto(ps) else f'FA|bloco com {nlit} -LiteralPath e/ou -Path solto')
+print('OK|CONTROLE: um -LiteralPath trocado por -Path a régua vê' if solto(ps.replace('-LiteralPath', '-Path', 1)) else 'FA|CONTROLE: -Path trocado no bloco e a régua não viu')
+print('OK|CONTROLE: Test-Path/Join-Path sozinhos não contam como -Path' if not solto('if(Test-Path -LiteralPath $d){ $l=Join-Path $d x }') else 'FA|CONTROLE: a régua confunde Test-Path/Join-Path com -Path')
 env = dict(os.environ, DOTNET_ROOT=droot)
 def roda(script, home):
     p = subprocess.run([pwsh, '-NoProfile', '-Command', script], env=dict(env, USERPROFILE=home), capture_output=True, text=True, timeout=120)
@@ -497,28 +531,46 @@ def pasta(nome, itens):
             t0 = time.time() - idade_min * 60; os.utime(j, (t0, t0))
     return home
 R, S = 'sessao-viva-real', 'sessao-viva-sim'
-situ = [
-  ('viva', [(R, R, 0, None, False, True)], {R}),
-  ('mista (órfã de 30 min + viva)', [(R, R, 0, None, False, True), (R, 'orfa-30min', 30, None, False, True)], {R}),
-  ('simulada aberta', [(S, S, 0, None, False, True)], set()),
-  ('órfã de 10 min', [(R, 'orfa-10min', 10, None, False, True)], set()),
-  ('fechada', [(R, 'fechada', 0, 'encerrada', False, True)], set()),
-  ('meta quebrado', [(R, 'quebrado', 0, None, True, True)], set()),
-  ('sem .jsonl', [(R, 'sem-jsonl', 0, None, False, False)], set()),
-  ('sem pasta', None, set()),
+COL, NEG = 'pasta com colchete (usuário «s8[a]»)', 'acesso negado (a pasta existe e não lista)'
+situ = [  # (nome, itens, GRAVANDO esperado, CONFERIDO esperado, sufixo do nome do usuário, trancar a pasta)
+  ('viva', [(R, R, 0, None, False, True)], {R}, True, '', False),
+  ('mista (órfã de 30 min + viva)', [(R, R, 0, None, False, True), (R, 'orfa-30min', 30, None, False, True)], {R}, True, '', False),
+  ('simulada aberta', [(S, S, 0, None, False, True)], set(), True, '', False),
+  ('órfã de 10 min', [(R, 'orfa-10min', 10, None, False, True)], set(), True, '', False),
+  ('fechada', [(R, 'fechada', 0, 'encerrada', False, True)], set(), True, '', False),
+  ('meta quebrado', [(R, 'quebrado', 0, None, True, True)], set(), True, '', False),
+  ('sem .jsonl', [(R, 'sem-jsonl', 0, None, False, False)], set(), True, '', False),
+  ('sem pasta', None, set(), True, '', False),
+  (COL, [(R, R, 0, None, False, True)], {R}, True, '[a]', False),
+  (NEG, [(R, R, 0, None, False, True)], set(), False, '', True),   # sem CONFERIDO = o .cmd recusa
 ]
-homes = {}
-for k, (nome, itens, esp) in enumerate(situ):
-    homes[nome] = pasta(f's{k}', itens)
-    out, err = roda(ps, homes[nome])
+homes, trancada = {}, {}
+def roda_em(script, nome):   # pasta trancada (chmod 000) só durante a chamada; destranca sempre (a limpeza precisa)
+    d = trancada.get(nome)
+    if d: os.chmod(d, 0)
+    try: return roda(script, homes[nome])
+    finally:
+        if d: os.chmod(d, 0o755)
+for k, (nome, itens, esp, conf, suf, tranca) in enumerate(situ):
+    homes[nome] = pasta(f's{k}{suf}', itens)
+    if tranca: trancada[nome] = os.path.join(homes[nome], 'p1fast-sessoes')
+    out, err = roda_em(ps, nome)
     grav = {x.split()[1] for x in out if x.startswith('GRAVANDO ')}
-    bom = out[-1:] == ['CONFERIDO'] and grav == esp
-    print(('OK|' if bom else 'FA|') + f'situação «{nome}»: GRAVANDO {sorted(grav) or "nenhuma"} (esperado {sorted(esp) or "nenhuma"}), CONFERIDO {out[-1:] == ["CONFERIDO"]}' + ('' if bom else f' · saída {out} · erro {err[:120]}'))
-for rot, tira, nome, intruso in [('sem a condição da idade do .jsonl', " -and ((Get-Item $l).LastWriteTime -gt $lim)", 'órfã de 10 min', 'orfa-10min'),
-                                 ('sem a condição Sim = false', " -and $j.Sim -eq $false", 'simulada aberta', S)]:
-    if ps.count(tira) != 1: print(f'FA|CONTROLE ({rot}): trecho aparece {ps.count(tira)}x no bloco'); continue
-    out, err = roda(ps.replace(tira, ''), homes[nome])
-    print(f'OK|CONTROLE ({rot}): a «{nome}» passa a recusar — a régua vê' if f'GRAVANDO {intruso}' in out else f'FA|CONTROLE ({rot}): a «{nome}» continuou livre (régua cega) · {out}')
+    tem = out[-1:] == ['CONFERIDO'] if conf else 'CONFERIDO' not in out
+    bom = tem and grav == esp
+    print(('OK|' if bom else 'FA|') + f'situação «{nome}»: GRAVANDO {sorted(grav) or "nenhuma"} (esperado {sorted(esp) or "nenhuma"}), CONFERIDO {"CONFERIDO" in out} (esperado {conf})' + ('' if bom else f' · saída {out} · erro {err[:120]}'))
+ctrls = [  # (rótulo, de, para, trocar todas, situação, a régua vê se…, efeito)
+  ('sem a condição da idade do .jsonl', " -and ((Get-Item -LiteralPath $l).LastWriteTime -gt $lim)", '', False, 'órfã de 10 min', lambda o: 'GRAVANDO orfa-10min' in o, 'passa a recusar'),
+  ('sem a condição Sim = false', " -and $j.Sim -eq $false", '', False, 'simulada aberta', lambda o: f'GRAVANDO {S}' in o, 'passa a recusar'),
+  ('-Path volta no lugar de -LiteralPath', '-LiteralPath', '-Path', True, COL, lambda o: f'GRAVANDO {R}' not in o, 'deixa de ver a gravação viva'),
+  ('-ErrorAction SilentlyContinue volta na listagem', '-ErrorAction Stop', '-ErrorAction SilentlyContinue', False, NEG, lambda o: 'CONFERIDO' in o, 'passa a dar CONFERIDO'),
+  ('-Filter volta na listagem', 'Get-ChildItem -LiteralPath $d -ErrorAction Stop', "Get-ChildItem -LiteralPath $d -Filter '*.meta.json' -ErrorAction Stop", False, NEG, lambda o: 'CONFERIDO' in o, 'passa a dar CONFERIDO (pwsh engole o acesso negado com -Filter)'),
+]
+for rot, de, para, todas, nome, viu, efeito in ctrls:
+    n = ps.count(de)
+    if n < 1 or (not todas and n != 1): print(f'FA|CONTROLE ({rot}): trecho aparece {n}x no bloco'); continue
+    out, err = roda_em(ps.replace(de, para), nome)
+    print(f'OK|CONTROLE ({rot}): a «{nome}» {efeito} — a régua vê' if viu(out) else f'FA|CONTROLE ({rot}): a «{nome}» não mudou (régua cega) · {out}')
 print('JUIZ-FIM')
 PY
 juiz instalador < "$T/j-instalador.txt"

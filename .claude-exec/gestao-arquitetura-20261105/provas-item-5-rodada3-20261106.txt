@@ -1,0 +1,144 @@
+IMPRESSAO ANTES: d77114eefb10689829b1330de735406f1a5d27a5 696286819ae2b93808b29db87c9f0e6dabd1c446 af337745779274e2c4234f938ddeb9cbcf69233b 1cf0b0d305679483f296eec9f7f001396f8648ee 
+item 5 · REF claude/painel-bruno-20261106 = d77114eef · BASE 0a654d6ec · 06/11 07:03
+ok    BASE 0a654d6ec (ponta do item 4) é ancestral do REF
+ok    2 commit(s) do item acima da BASE
+ok    REF não está em nenhum ramo remoto (nada publicado)
+ok    ios intocado (nuvem, telas web e iPhone não mudam neste item)
+ok    web intocado (nuvem, telas web e iPhone não mudam neste item)
+ok    supabase intocado (nuvem, telas web e iPhone não mudam neste item)
+ok    tests intocado (nuvem, telas web e iPhone não mudam neste item)
+ok    package.json intocado (nuvem, telas web e iPhone não mudam neste item)
+ok    testes C# mudados na branch: windows/cockpit/P1Fast.Cockpit.Domain.Tests/PlanoNaGravacaoItem5Tests.cs 
+ok    gravações de 31/10 da peça na fonte: 3 (sessao-2026-10-31T14-11-22-032.json sessao-2026-10-31T14-19-34-408.json sessao-2026-10-31T16-35-20-358.json )
+ok    envelope real lido da fonte: 9503f43b-a02d-4186-b65a-2016f4d31f50 · piloto 0bcf68ea-1898-474f-ae18-a51002e937c2 · 5 voltas
+      (contrato) docs/CONTRATO_DADOS.md → seção 3
+ok    citado num teste mudado: PlanoNaGravacao
+ok    citado num teste mudado: PlanoStint
+ok    citado num teste mudado: PlanoStintReader
+ok    citado num teste mudado: SessionRecorder
+ok    citado num teste mudado: TrocaPlanoStint
+      (tela) windows/cockpit/P1Fast.Cockpit.UI/App.xaml.cs → compila no Mac + régua da tela (seção 7)
+      (tela) windows/cockpit/P1Fast.Cockpit.UI/MainWindow.Live.cs → compila no Mac + régua da tela (seção 7)
+      (subida) windows/cockpit/P1Fast.Cockpit.Upload/Program.cs → prova real da ficha contra servidor falso (seção 8)
+ok    régua viu 8 arquivos de código
+ok    CONTROLE: nome inventado não é achado
+ok    régua leu da fonte: evento ['envelopeId', 'envelopeCriadoEm', 'pilotoId', 'voltas', 'plano', 'motivo'] · ficha ['envelope_id', 'piloto_id', 'plano_stint', 'envelopes', 'plano_motivo'] · meta.json ['EnvelopeId', 'PilotoId'] · motivos ['ainda-nao-lido', 'sem-chave', 'carro-vazio', 'sem-rede', 'resposta-vazia', 'json-invalido', 'sem-envelope', 'envelope-sem-plano', 'fora-do-dia', 'plano-invalido', 'plano-pendente', 'http-N']
+ok    CONTRATO_DADOS do REF tem o parágrafo «Plano do stint na gravação»
+ok    CONTROLE: a BASE não tem o parágrafo (a régua vê a mudança)
+ok    contrato registra as 25 chaves/motivos lidos da fonte
+ok    CONTROLE: chave inventada não está no parágrafo
+ok    régua dos públicos leu 26 membros/tipos novos do diff do Domain
+FALHA público novo sem uso novo fora dos testes: static(membro: REF 0, BASE 0)
+ok    CONTROLE: membro inventado tem 0 uso
+ok    CONTROLE: tipo antigo SessionRecorder tem 20 uso(s) fora dos testes na BASE (a régua enxerga)
+ok    CONTROLE: membro antigo .Gravar tem 2 uso(s) fora dos testes na BASE (a régua enxerga)
+ok    cópia limpa do REF criada
+ok    Domain 826 passaram, 0 falha (piso 826 medido no worktree em 06/11)
+ok    testes novos rodaram: PlanoNaGravacaoItem5Tests 23/23 (contagem da fonte: [Fact]+[InlineData])
+ok    MUTAÇÃO M1 gravação nova não marca o plano no começo reprova PlanoNaGravacaoItem5Tests (8 falha(m), 15 passa(m))
+ok    MUTAÇÃO M2 o mesmo plano regrava a cada registro reprova PlanoNaGravacaoItem5Tests (7 falha(m), 16 passa(m))
+ok    MUTAÇÃO M3 a barra troca e o «em vigor» não acompanha reprova PlanoNaGravacaoItem5Tests (4 falha(m), 19 passa(m))
+ok    MUTAÇÃO M4 meta.json fechado sem o envelope reprova PlanoNaGravacaoItem5Tests (2 falha(m), 21 passa(m))
+ok    MUTAÇÃO M5 «do dia» ignora a hora do GPS (volta ao relógio do notebook) reprova PlanoNaGravacaoItem5Tests (15 falha(m), 8 passa(m))
+ok    MUTAÇÃO M6 ficha fica com o 1º envelope em vez do último em vigor reprova PlanoNaGravacaoItem5Tests (1 falha(m), 22 passa(m))
+ok    MUTAÇÃO M7 sem plano grava sem o motivo reprova PlanoNaGravacaoItem5Tests (4 falha(m), 19 passa(m))
+ok    MUTAÇÃO M8 a subida não preenche a ficha reprova PlanoNaGravacaoItem5Tests (2 falha(m), 21 passa(m))
+ok    MUTAÇÃO M9 rede caída vira «resposta-vazia» reprova PlanoNaGravacaoItem5Tests (1 falha(m), 22 passa(m))
+ok    MUTAÇÃO M10 o plano bruto do envelope não vai para a gravação reprova PlanoNaGravacaoItem5Tests (3 falha(m), 20 passa(m))
+ok    MUTAÇÃO M11 o motivo dito pela tela é trocado por «sem-rede» reprova PlanoNaGravacaoItem5Tests (4 falha(m), 19 passa(m))
+ok    MUTAÇÃO M12 gravação nova herda a marca da anterior (sem evento) reprova PlanoNaGravacaoItem5Tests (1 falha(m), 22 passa(m))
+ok    MUTAÇÃO M13 gravador sem leitor passa a escrever evento reprova PlanoNaGravacaoItem5Tests (1 falha(m), 22 passa(m))
+ok    MUTAÇÃO M14 «fora do dia» vira «sem-envelope» reprova PlanoNaGravacaoItem5Tests (3 falha(m), 20 passa(m))
+ok    MUTAÇÃO M15 ficha sem o piloto reprova PlanoNaGravacaoItem5Tests (3 falha(m), 20 passa(m))
+ok    MUTAÇÃO M16 a marca do plano vem ANTES da escrita (falhou, não regrava) reprova PlanoNaGravacaoItem5Tests (1 falha(m), 22 passa(m))
+ok    MUTAÇÃO M17 o último plano da sessão vem ANTES da escrita (meta.json diz o que o .jsonl não tem) reprova PlanoNaGravacaoItem5Tests (1 falha(m), 22 passa(m))
+ok    MUTAÇÃO M18 plano pendente com a barra vazia sai com o motivo da leitura reprova PlanoNaGravacaoItem5Tests (2 falha(m), 21 passa(m))
+ok    MUTAÇÃO M19 a barra de ontem vai para a gravação de hoje (sem o dia) reprova PlanoNaGravacaoItem5Tests (2 falha(m), 21 passa(m))
+ok    cópia limpa de novo depois das mutações C#
+ok    tela da UI compila no Mac: 20 arquivos da UI, 0 Warning, 0 erro
+ok    CONTROLE: tela sabotada (DefinirPlano inexistente) NÃO compila (CS1061)
+ok    o cockpit ao vivo segura o Windows acordado (true no IniciarLive, false no StopLive)
+ok    CONTROLE (sem o true): a régua reprova
+ok    CONTROLE (sem o false do StopLive): a régua reprova
+ok    «plano do dia» pela hora do GPS (LerAsync recebe a hora de _relogioGps.AgoraMs())
+ok    CONTROLE (LerAsync sem a hora): a régua reprova
+ok    CONTROLE (hora do notebook): a régua reprova
+ok    erro não tratado (tela e processo) fecha a gravação antes de cair
+ok    CONTROLE (sem o da tela): a régua reprova
+ok    CONTROLE (sem o do processo): a régua reprova
+ok    EncerrarGravacaoPorErro fecha a gravação com motivo «erro»
+ok    CONTROLE (sem o Encerrar): a régua reprova
+ok    a gravação recebe o plano EM VIGOR (o da barra) no boot e a cada leitura
+ok    CONTROLE (Atual cru na leitura): a régua reprova
+ok    CONTROLE (ParaGravar(plano na leitura): a régua reprova
+ok    CONTROLE (motivo trocado): a régua reprova
+ok    CONTROLE (sem o boot): a régua reprova
+      ok    as 3 gravações de 31/10 carregadas da fonte
+      ok    manhã: antes do envelope (31/10 10:56:29) a nuvem respondia «sem-envelope», depois o plano
+      ok    P: 3 gravações (≥ 3: as janelas de 31/10)
+      ok    P janela 11h11: uma gravação abre no 1º ponto original e 6333/6333 pontos de GPS gravados
+      ok    P janela 11h19: uma gravação abre no 1º ponto original e 21026/21026 pontos de GPS gravados
+      ok    P janela tarde: uma gravação abre no 1º ponto original e 10959/10959 pontos de GPS gravados
+      ok    P sessao-2026-10-31T14-11-22-094: evento 'plano' nos 2 primeiros registros (Seq 2; 1º registro: evento/relogio)
+      ok    P sessao-2026-10-31T14-11-22-094: envelope 9503f43b-a02d-4186-b65a-2016f4d31f50, piloto 0bcf68ea-1898-474f-ae18-a51002e937c2, plano bruto igual ao envelope: True
+      ok    P sessao-2026-10-31T14-11-22-094: 1 evento(s) 'plano' (o plano não mudou: 1)
+      ok    P sessao-2026-10-31T14-11-22-094: meta.json fechado (encerrada, parado) leva EnvelopeId 9503f43b-a02d-4186-b65a-2016f4d31f50 e PilotoId
+      ok    P sessao-2026-10-31T14-19-34-479: evento 'plano' nos 2 primeiros registros (Seq 2; 1º registro: evento/relogio)
+      ok    P sessao-2026-10-31T14-19-34-479: envelope 9503f43b-a02d-4186-b65a-2016f4d31f50, piloto 0bcf68ea-1898-474f-ae18-a51002e937c2, plano bruto igual ao envelope: True
+      ok    P sessao-2026-10-31T14-19-34-479: 1 evento(s) 'plano' (o plano não mudou: 1)
+      ok    P sessao-2026-10-31T14-19-34-479: meta.json fechado (encerrada, parado) leva EnvelopeId 9503f43b-a02d-4186-b65a-2016f4d31f50 e PilotoId
+      ok    P sessao-2026-10-31T16-35-20-403: evento 'plano' nos 2 primeiros registros (Seq 2; 1º registro: evento/relogio)
+      ok    P sessao-2026-10-31T16-35-20-403: envelope 9503f43b-a02d-4186-b65a-2016f4d31f50, piloto 0bcf68ea-1898-474f-ae18-a51002e937c2, plano bruto igual ao envelope: True
+      ok    P sessao-2026-10-31T16-35-20-403: 1 evento(s) 'plano' (o plano não mudou: 1)
+      ok    P sessao-2026-10-31T16-35-20-403: meta.json fechado (encerrada, parado) leva EnvelopeId 9503f43b-a02d-4186-b65a-2016f4d31f50 e PilotoId
+      ok    C1 sem chave: 1 gravação(ões) com 1 evento 'plano' = null + motivo «sem-chave», meta sem envelope
+      ok    C2 sem leitor: 1 gravação(ões), 0 evento(s) 'plano' (gravador antigo como antes: 0)
+      ok    C3 «agora» pelo notebook 5 d atrás: 2 gravações sem plano, motivo «fora-do-dia» (o defeito que o item conserta)
+      ok    C3 «agora» pela hora do GPS com o notebook 5 d atrás: 2 gravações com o envelope 9503f43b
+ok    prova real das gravações de 31/10 (gravador do REF, envelope real): 22 ok, 0 falha (piso 22 medido em 06/11)
+ok    MUTAÇÃO M1 gravação nova não marca o plano no começo reprova a prova real (16 ok, 6 falha; 1ª: P sessao-2026-10-31T14-11-22-094: evento 'plano' nos 2 primeiros registros (Seq 78; )
+ok    MUTAÇÃO M4 meta.json fechado sem o envelope reprova a prova real (19 ok, 3 falha; 1ª: P sessao-2026-10-31T14-11-22-094: meta.json fechado (encerrada, parado) leva Envelop)
+ok    MUTAÇÃO M5 «do dia» pelo relógio do notebook reprova a prova real (14 ok, 8 falha; 1ª: manhã: antes do envelope (31/10 10:56:29) a nuvem respondia «sem-envelope», depois o)
+ok    MUTAÇÃO M12 gravação nova herda a marca da anterior reprova a prova real (16 ok, 6 falha; 1ª: P sessao-2026-10-31T14-19-34-479: evento 'plano' nos 2 primeiros registros (Seq —; 1)
+ok    cópia do p1fast-upload compilada com a URL em http://127.0.0.1:52254 (zero «supabase.co» na cópia; Domain do REF)
+ok    5/5 gravações subiram COMPLETAS para o servidor falso (principal + sem-chave + sem-leitor)
+ok    principal: 3 fichas (≥ 3: as janelas de 31/10)
+ok    ficha sessao-2026-10-31T14-11-22-094: envelope_id 9503f43b-a02d-4186-b65a-2016f4d31f50, piloto_id 0bcf68ea-1898-474f-ae18-a51002e937c2, plano_stint igual ao envelope True (voltas 5), envelopes ['9503f43b-a02d-4186-b65a-2016f4d31f50']
+ok    ficha sessao-2026-10-31T14-19-34-479: envelope_id 9503f43b-a02d-4186-b65a-2016f4d31f50, piloto_id 0bcf68ea-1898-474f-ae18-a51002e937c2, plano_stint igual ao envelope True (voltas 5), envelopes ['9503f43b-a02d-4186-b65a-2016f4d31f50']
+ok    ficha sessao-2026-10-31T16-35-20-403: envelope_id 9503f43b-a02d-4186-b65a-2016f4d31f50, piloto_id 0bcf68ea-1898-474f-ae18-a51002e937c2, plano_stint igual ao envelope True (voltas 5), envelopes ['9503f43b-a02d-4186-b65a-2016f4d31f50']
+ok    ficha sem chave sem-chave-sessao-2026-10-31T14-11-22-094: envelope_id None, plano_motivo sem-chave, envelopes []
+ok    ficha da gravação sem evento (antiga) sem-leitor-sessao-2026-10-31T14-11-22-094: sobe como antes, sem as chaves novas (nenhuma)
+ok    sem chave e sem leitor também subiram
+ok    o servidor falso recebeu a subida (109 POST, 10 GET)
+ok    nenhuma chamada estranha ao servidor falso
+ok    CONTROLE: upload sem PreencherMeta sobe a ficha SEM envelope_id (a régua da ficha vê)
+ok    cópia limpa depois da prova real
+ok    peça deixou 1 gravação REAL e 1 SIMULADA abertas pelo gravador do REF
+ok    instalador com CRLF em todas as 193 linhas
+ok    instalador baixa a branch do item (BR=claude/painel-bruno-20261106)
+ok    bloco de recusa (linha 67) vem ANTES do 1º taskkill (linha 94)
+ok    as 2 recusas saem sem instalar (2 «goto :enviar» no bloco)
+ok    bloco PowerShell achado no próprio .cmd
+ok    bloco PowerShell sem «!» nem «%» (o cmd com EnableDelayedExpansion não come nada)
+FALHA bloco com 5 -LiteralPath e/ou -Path solto
+ok    situação «viva»: GRAVANDO ['sessao-viva-real'] (esperado ['sessao-viva-real']), CONFERIDO True (esperado True)
+ok    situação «mista (órfã de 30 min + viva)»: GRAVANDO ['sessao-viva-real'] (esperado ['sessao-viva-real']), CONFERIDO True (esperado True)
+ok    situação «simulada aberta»: GRAVANDO nenhuma (esperado nenhuma), CONFERIDO True (esperado True)
+ok    situação «órfã de 10 min»: GRAVANDO nenhuma (esperado nenhuma), CONFERIDO True (esperado True)
+ok    situação «fechada»: GRAVANDO nenhuma (esperado nenhuma), CONFERIDO True (esperado True)
+ok    situação «meta quebrado»: GRAVANDO nenhuma (esperado nenhuma), CONFERIDO True (esperado True)
+ok    situação «sem .jsonl»: GRAVANDO nenhuma (esperado nenhuma), CONFERIDO True (esperado True)
+ok    situação «sem pasta»: GRAVANDO nenhuma (esperado nenhuma), CONFERIDO True (esperado True)
+ok    situação «pasta com colchete (usuário «s8[a]»)»: GRAVANDO ['sessao-viva-real'] (esperado ['sessao-viva-real']), CONFERIDO True (esperado True)
+ok    situação «acesso negado (a pasta existe e não lista)»: GRAVANDO nenhuma (esperado nenhuma), CONFERIDO False (esperado False)
+ok    CONTROLE (sem a condição da idade do .jsonl): a «órfã de 10 min» passa a recusar — a régua vê
+ok    CONTROLE (sem a condição Sim = false): a «simulada aberta» passa a recusar — a régua vê
+ok    CONTROLE (-Path volta no lugar de -LiteralPath): a «pasta com colchete (usuário «s8[a]»)» deixa de ver a gravação viva — a régua vê
+ok    CONTROLE (-ErrorAction SilentlyContinue volta na listagem): a «acesso negado (a pasta existe e não lista)» passa a dar CONFERIDO — a régua vê
+ok    CONTROLE (-Filter volta na listagem): a «acesso negado (a pasta existe e não lista)» passa a dar CONFERIDO (pwsh engole o acesso negado com -Filter) — a régua vê
+      (o invólucro cmd — for /f, if, goto — só se prova no notebook; aqui roda o PowerShell que ele chama)
+ok    cópia limpa no fim
+109 ok, 2 falha
+IMPRESSAO DEPOIS: d77114eefb10689829b1330de735406f1a5d27a5 696286819ae2b93808b29db87c9f0e6dabd1c446 af337745779274e2c4234f938ddeb9cbcf69233b 1cf0b0d305679483f296eec9f7f001396f8648ee 
+IMPRESSAO: IGUAL (vale)
+RC=1
