@@ -1161,7 +1161,7 @@ Trava na junção (git archive em scratchpad): 44 ok / 7 fail, saída 1; na linh
   shell bhp2qsnjl, lê log.txt + embedded.mobileprovision).
 
 <!-- PLACAR-GERENCIADOR -->
-Placar gerado por gerenciador.py em 06/11 07:21 (fonte: fila.json).
+Placar gerado por gerenciador.py em 06/11 09:51 (fonte: fila.json).
 | # | item | estado · fase | auditoria (F4) | última prova |
 |---|---|---|---|---|
 | 1a | notebook: volta ideal + gravador numa versão | PRONTO-ESPERANDO-FRASE · F5 | catraca provas-item-1a.sh + revisor: APROVADO COM RESSALVAS (revisor-item-1a-20261105.md) | PRONTO-ESPERANDO-FRASE: Frase entregue: MIGRAR PARA PRODUÇÃO: P1 Fast notebook volta ideal e gravação do vídeo (PACOTE-notebook-versao-unica.md). Nada no ar. |
@@ -2510,3 +2510,36 @@ PRÓXIMO: item 6 «nuvem segura» (abrir no gerenciador, F1).
   nenhum depende do motor (GPS, plano, vídeo, acelerômetro). Painel v2 ganhou frase no contexto + P6 (motor FuelTech na fila:
   A item 10 quando a FT470 estiver no carro ★ × B já com a FT450). Memória: 4 fichas T4000 marcadas SUPERADAS, índice e guia FuelTech
   atualizados; registro de correções (CONDUTA) escrito.
+
+## RETOMADA 1106-0934 (06/11 ~10h, janela nova após /clear) — passe × fonte
+- Passe: revisor do v2 REPROVOU (revisor-painel-item6-v2-20261106.md); v2 renomeado SUPERADO-, nunca aberto; refazer como v3. Fonte agora:
+  arquivo de achados presente (igual); SUPERADO-…-v2-0925.html presente (igual); NOVO: resposta do painel 0725 chegou 09:36
+  (~/Downloads/resposta-perguntar-p1fast-item6-nuvem-segura-0725.txt) — o passe ainda não a tinha.
+- RESPOSTA 0725 (09:36), lida e aplicada:
+  P1 credencial dos aparelhos → ele marcou «excluir» + orientação: «Command Box passa a se chamar TV Box; vai ser um app dentro da
+     Apple TV; veja a melhor forma». = forma DELEGADA. DECISÃO MINHA (técnica): conta própria por aparelho (iPhone, notebook, TV Box
+     na Apple TV), entrada UMA vez na instalação, guardada no aparelho; credencial NUNCA no código; publicação em 2 passos (aparelhos
+     com credencial aceitando os 2 jeitos → depois fechar a nuvem). Memória p1fast-tv-box-app-apple-tv-2026-11-06.md.
+  P2 senha no app → «excluir/não fazer» — MAS respondida sobre premissa ERRADA minha («ainda NÃO está no GitHub»). Volta corrigida no v3.
+  P3 sala de vídeo própria → B: fica na conta do FAM Racing (descontinuado; «pode usar ele como infraestrutura»). Sem conta nova.
+  P4 gravações antigas → «só massa para testes; não queremos eles na produção». Só existe UMA nuvem do P1 Fast (fvhwltzhytpnhlqbttmd,
+     a de produção; código web cita só ela, 5×) → plano: cópia das 56 no Mac como massa de teste das provas; tirar do ar = PACOTE com
+     frase própria e cópia guardada antes (apagar dado no ar). Gravação nova nasce com tipo.
+- Vídeo na nuvem (P3 do v2): NÃO volta ao painel. Vale a decisão dele de 30/10 21h59 (painel p1fast-replay-video-onde-1802 = B,
+  a sala grava a própria transmissão), já construída por outra janela (worktree tv-box-aovivo). Ponto aberto que é DELA: gravação
+  da Daily é só plano pago e ninguém sabe o login da conta fam-racing — chave da Daily não está em nenhum .env local (conferido).
+- Conferido agora para a P2 do v3 (só leitura): GitHub PUBLIC (gh repo view); senha em 107 dos 190 ramos remotos, sempre só em
+  ios/p1fast-ios/Sources/Auth/LoginView.swift (3×), 1º no main em b55a388d1 (06/05, PR #126); senha de 6 caracteres (tamanho, não
+  impressa); acerto no JSON de 31/10 = coincidência numérica (TMono). Nuvem (SELECT): 1 usuário; 26 sessões da conta — 8 do app
+  p1fast-ios (7 redes 179.x, 07/05→02/11) + 18 por curl/8.7.1 de 187.91.46.174 (07–09/05); nenhum aparelho de outro tipo;
+  last_sign_in_at 11/07 (a entrada automática de 30/10 nunca rodou: os celulares usam sessão guardada); registro de auditoria da
+  nuvem VAZIO (0 linhas) → tentativa de entrada não é visível por aqui. Doc Supabase (guides/auth/sessions): troca de senha PODE
+  encerrar as sessões («depending on configuration»). CI: última execução 24/06; 0 forks, 0 estrelas.
+- Revisor A1: o botão «Ligar FT450 ao vivo» NÃO lê motor (ficha ponte l.120–132 conferida); FT450 ao vivo só pela CAN; pela USB só
+  o datalogger interno baixado no FTManager depois. Guia FuelTech da memória corrigido (backup .bak-20261106-botao-usb).
+- 09:49 painel v3 p1fast-item6-nuvem-segura-v3-0949 MONTADO (JSON painel-item6-v3-0949.json; render sem janela: 3 cartões + contexto
+  fora do script): P1 senha pública — quando trocar (A no dia em que a nuvem fecha ★ × B hoje); P2 GitHub público — fechar (A privado
+  depois da chave de leitura no notebook ★ × B público + trava); P3 motor FuelTech corrigido (A item 10 com a FT470 ★ × B FT450 pela
+  CAN × C datalogger interno depois da sessão). Notebook busca no GitHub: 13 de 37 relatórios em recebidos/ (27/10→05/11).
+  Recado à janela tv-box-aovivo-33 (SendMessage): TV Box = app Apple TV; Daily fica fam-racing; conferir se fam-racing grava; as 56
+  antigas vão sair do ar. Revisor independente rodando sobre o v3.

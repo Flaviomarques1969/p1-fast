@@ -1,0 +1,124 @@
+{
+ "titulo": "P1 Fast — nuvem segura (item 6 da fila)",
+ "subtitulo": "Sua resposta das 09h36 está aplicada; sobram a senha (que eu tinha descrito errado), o GitHub aberto e quando o motor entra",
+ "origem": "p1fast-item6-nuvem-segura-v3-0949",
+ "tempoEstimado": "3 min",
+ "contexto": "Recebi a sua resposta do painel das 07h25 (chegou às 09h36) e já apliquei: (1) a forma de os aparelhos se identificarem ficou comigo, como você pediu — cada aparelho (iPhone, notebook e o TV Box, que passa a ser um app na Apple TV) terá uma conta própria, digitada uma vez na instalação e guardada nele, nunca escrita no código; (2) o vídeo ao vivo continua na conta do FAM Racing; (3) as 56 gravações antigas viram só massa de teste: guardo uma cópia no Mac e tirá-las do ar vai num pacote com a sua frase. O vídeo na nuvem segue a sua decisão de 30/10 (a sala de vídeo grava a própria transmissão), que outra janela está montando — não reabro aqui. O que volta é a senha: no painel das 07h25 eu escrevi que ela ainda não estava no GitHub. Estava errado — ela está lá desde 06/05, e você respondeu em cima do meu erro. Nada do que está aqui vai ao ar sem a sua frase.",
+ "perguntas": [
+  {
+   "id": 1,
+   "titulo": "A senha da sua conta do P1 Fast está pública no GitHub desde 06/05 — quando você troca?",
+   "urgencia": "trava",
+   "irreversivel": false,
+   "avisoIrreversivel": "",
+   "historico": "No painel das 07h25 você marcou «não fazer» nesta pergunta — mas ali eu tinha escrito, errado, que a senha ainda não estava no GitHub.",
+   "evidencia": "Conferido hoje de manhã, só lendo: o GitHub do P1 Fast é PÚBLICO; a senha está em 107 dos 190 ramos de lá, sempre no mesmo arquivo (a tela de entrada do app, LoginView.swift, botão de teste, 3 vezes), desde 06/05 (PR #126). É a mesma senha da entrada automática do app (SessionManager.swift). A conta é administradora do time. Na nuvem: 26 sessões abertas nessa conta — 8 do app do iPhone e 18 por linha de comando (curl) entre 07 e 09/05, provavelmente as primeiras provas feitas no Mac (não consegui provar); nenhum aparelho de outro tipo. A nuvem não guarda registro de tentativas de entrada (0 linhas), então não dá para afirmar que ninguém tentou. Hoje a nuvem já aceita leitura de 13 tabelas e gravação em 9 com a chave pública (medido às 07h2x); a senha soma o acesso de administrador.",
+   "dependeDe": null,
+   "contexto": "Trocar a senha é passo seu (a conta é sua). Pela documentação da nuvem, a troca PODE desconectar os aparelhos já conectados; e o app do iPhone, se perder a conexão, tenta entrar sozinho com a senha antiga e fica parado na tela «Primeira entrada precisa de internet», sem campo para digitar senha. Em qualquer alternativa: se essa senha é usada em outro lugar seu (banco, cartão, e-mail, Apple, celular), troque lá HOJE.",
+   "alternativas": [
+    {
+     "rotulo": "A",
+     "texto": "Trocar no mesmo dia em que a nuvem fecha: eu faço em desenvolvimento a versão do app sem senha no código (conta própria do aparelho), ela é instalada nos iPhones, e aí você troca a senha",
+     "consequencia": "Nada para de funcionar na pista. A senha continua valendo por mais alguns dias (a obra + a instalação; no iPhone do Bruno, até a conta Apple paga que você vai assinar), além dos 6 meses em que já esteve aberta.",
+     "recomendada": true,
+     "porque": "Enquanto a nuvem estiver aberta para quem tem a chave pública, trocar só a senha fecha pouco — e pode parar o app no meio da semana. Trocar no dia em que a nuvem fecha resolve as duas portas juntas, sem risco de parar o app.",
+     "custo": "R$ 0",
+     "prazo": "junto com a obra do item 6 (1 a 2 dias em desenvolvimento + instalação; estimativa)",
+     "risco": "médio",
+     "reversivel": true
+    },
+    {
+     "rotulo": "B",
+     "texto": "Trocar hoje (eu te guio no painel do Supabase: Authentication → Users → sua conta → recuperação de senha por e-mail)",
+     "consequencia": "Fecha hoje o acesso de administrador. Os iPhones (o seu e o do Bruno) podem cair e o app ficar parado até a versão nova estar instalada neles — no do Bruno, isso depende da conta Apple paga. O resto da nuvem continua aberto à chave pública até a obra do item 6.",
+     "custo": "R$ 0",
+     "prazo": "5 min seus",
+     "risco": "médio",
+     "reversivel": true
+    }
+   ]
+  },
+  {
+   "id": 2,
+   "titulo": "O GitHub do P1 Fast é público (qualquer pessoa lê o código). Fechamos?",
+   "urgencia": "espera",
+   "irreversivel": false,
+   "avisoIrreversivel": "",
+   "historico": "",
+   "evidencia": "Conferido hoje: repositório Flaviomarques1969/p1-fast com visibilidade PÚBLICA; 0 cópias públicas (forks) e 0 estrelas registradas; as provas automáticas do GitHub rodaram pela última vez em 24/06. O notebook atualiza buscando a versão no GitHub (13 relatórios dele na ponte do notebook, de 27/10 a 05/11, mostram «From https://github.com/Flaviomarques1969/p1-fast»). Não conferi se o notebook tem acesso de conta ao GitHub.",
+   "dependeDe": null,
+   "contexto": "Foi por estar público que a senha vazou. Fechar não apaga o que alguém já tenha copiado — por isso a troca da senha (pergunta 1) vale de qualquer jeito.",
+   "alternativas": [
+    {
+     "rotulo": "A",
+     "texto": "Fechar (privado), na ordem certa: primeiro eu garanto que o notebook continua conseguindo buscar a versão nova (chave só de leitura do GitHub no notebook, testada); aí eu fecho",
+     "consequencia": "Daí em diante só a sua conta vê o código. Até a chave de leitura estar no notebook, nada muda (continua público). Se as provas automáticas do GitHub voltarem a rodar, passam a gastar do orçamento pago do GitHub.",
+     "recomendada": true,
+     "porque": "O código e as regras do produto deixam de ficar expostos, e a ordem evita que o notebook pare de atualizar perto de um dia de pista.",
+     "custo": "R$ 0",
+     "prazo": "meio dia de obra + uma passada no notebook (estimativa)",
+     "risco": "baixo",
+     "reversivel": true
+    },
+    {
+     "rotulo": "B",
+     "texto": "Continua público, com uma trava no Mac que recusa enviar ao GitHub qualquer versão com senha ou chave escrita",
+     "consequencia": "O código continua visível a qualquer pessoa; segredo novo não sobe a partir deste Mac (o notebook e o GitHub pelo navegador ficam fora da trava).",
+     "custo": "R$ 0",
+     "prazo": "na hora",
+     "risco": "médio",
+     "reversivel": true
+    }
+   ]
+  },
+  {
+   "id": 3,
+   "titulo": "Dado do motor da FuelTech na nuvem (para o replay ter motor junto com vídeo e GPS): quando entra na fila?",
+   "urgencia": "espera",
+   "irreversivel": false,
+   "avisoIrreversivel": "",
+   "historico": "",
+   "evidencia": "Conferido na nuvem 06/11 (só leitura, amostra por amostra): todo dado de motor guardado lá é da Injepro de 21/06 — 4.664 amostras em 5 gravações; de 21/06 a 31/10 só GPS. A versão oficial do notebook ainda está montada para a Injepro. A FT450 só entrega dado AO VIVO pela rede CAN: precisa de um adaptador USB-CAN e da ligação na FT450 (2 fios + terra + resistor) com ajuste no FTManager; existe um leitor para isso, de 09/10, fora da versão oficial. Pela USB, a FT450 só entrega o registro interno dela (datalogger), baixado no FTManager depois da sessão, e só se ele estiver ligado. O botão «Ligar FT450 ao vivo» de 05/11 NÃO lê o motor (só acompanha o cabo e o FTManager). NÃO conferi se a FT470 fala a mesma língua da FT450.",
+   "dependeDe": null,
+   "contexto": "O seu conceito de replay junta vídeo, GPS e motor. Hoje o motor da FuelTech não tem caminho até a nuvem, e a central vai mudar para a FT470.",
+   "alternativas": [
+    {
+     "rotulo": "A",
+     "texto": "Entra como item 10 da fila e começa quando a FT470 estiver no carro: primeiro confiro no manual e no protocolo da FT470 se o leitor da FT450 serve; depois o notebook lê, grava e sobe o motor junto com o GPS, já pela porta fechada do item 6",
+     "consequencia": "Até a FT470 chegar, o replay na nuvem não terá motor. Nenhuma obra nem compra gasta na FT450 que vai sair.",
+     "recomendada": true,
+     "porque": "A troca já está decidida; fazer agora para a FT450 arrisca refazer e exige compra e ligação no carro.",
+     "custo": "R$ 0",
+     "prazo": "começa com a FT470 instalada; o tamanho da obra só depois de ler o protocolo dela",
+     "risco": "baixo",
+     "reversivel": true
+    },
+    {
+     "rotulo": "B",
+     "texto": "Já com a FT450, ao vivo pela rede CAN: compra do adaptador USB-CAN, ligação na FT450 e o leitor de 09/10 entra na versão oficial do notebook",
+     "consequencia": "Motor ao vivo nas próximas idas à pista com a FT450; parte do trabalho pode ser refeita na troca para a FT470.",
+     "custo": "adaptador USB-CAN (preço não levantado) + a ligação no carro",
+     "prazo": "1 a 2 dias de obra em desenvolvimento + a instalação no carro (estimativa)",
+     "risco": "médio",
+     "reversivel": true
+    },
+    {
+     "rotulo": "C",
+     "texto": "Ponte sem mexer no carro: depois de cada sessão, o registro interno da FT450 é baixado no FTManager e eu subo para a nuvem, casado com o GPS pela hora",
+     "consequencia": "Motor no replay, mas só depois da sessão (nada ao vivo). Depende de o registro interno estar ligado na FT450 e de eu conseguir ler o arquivo do FTManager — não conferi esse formato.",
+     "custo": "R$ 0",
+     "prazo": "a medir: só sei depois de ver um arquivo baixado",
+     "risco": "médio",
+     "reversivel": true
+    }
+   ],
+   "parametros": [
+    {
+     "nome": "data prevista da FT470 no carro",
+     "valorSugerido": "(preencha — não sei)",
+     "porque": "Define quando o item 10 começa."
+    }
+   ]
+  }
+ ]
+}
