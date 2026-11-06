@@ -34,6 +34,10 @@
 	<string>P1 Fast usa o microfone no vídeo ao vivo do espelhamento (no teste o app não publica áudio).</string>
 	<key>NSMotionUsageDescription</key>
 	<string>P1 Fast usa o acelerômetro do iPhone pra medir aceleração lateral, longitudinal e curvas durante o stint.</string>
+	<key>P1FAST_CONTA_EMAIL</key>
+	<string>$(P1FAST_CONTA_EMAIL)</string>
+	<key>P1FAST_CONTA_SENHA</key>
+	<string>$(P1FAST_CONTA_SENHA)</string>
 	<key>SUPABASE_ANON_KEY</key>
 	<string>$(SUPABASE_ANON_KEY)</string>
 	<key>SUPABASE_URL</key>

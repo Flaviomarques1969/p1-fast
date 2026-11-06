@@ -88,6 +88,9 @@ targets:
         SUPABASE_URL: $(SUPABASE_URL)
         SUPABASE_ANON_KEY: $(SUPABASE_ANON_KEY)
         DAILY_API_KEY: $(DAILY_API_KEY)
+        # Item 6 (06/11/2026): conta própria do aparelho — valor só no Config/.env.xcconfig (fora do git).
+        P1FAST_CONTA_EMAIL: $(P1FAST_CONTA_EMAIL)
+        P1FAST_CONTA_SENHA: $(P1FAST_CONTA_SENHA)
         # MS-2.1 — permissões pra captura ao vivo (CoreMotion + GPS).
         NSLocationWhenInUseUsageDescription: P1 Fast usa GPS pra gravar a telemetria do stint enquanto você pilota.
         NSLocationAlwaysAndWhenInUseUsageDescription: Se a tela apagar ou outro app tomar foco durante o stint, P1 Fast continua gravando o GPS pra não perder voltas. O acelerômetro pausa em background — limitação do iOS — então mantenha a tela aberta sempre que possível.

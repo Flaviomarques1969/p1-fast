@@ -74,7 +74,7 @@ final class SessionManager: ObservableObject {
             // 30/10/2026: "não queremos usar senha nem pin no app p1 fast").
             // A renovação acontece quando a rede voltar. Sem conta guardada
             // (celular novo) ou conta encerrada na nuvem (o SDK apaga do
-            // aparelho) → entra sozinho na conta única.
+            // aparelho) → entra sozinho na conta do aparelho.
             if error is URLError, let guardada = client.auth.currentSession {
                 applySession(guardada)
             } else {
@@ -83,18 +83,24 @@ final class SessionManager: ObservableObject {
         }
     }
 
-    /// Conta única do P1 Fast: todo celular entra nela sozinho, sem tela
-    /// de e-mail nem senha (Flávio, 30/10/2026, painel
-    /// p1fast-conta-sem-senha-2152 = A). Mesma conta do botão de teste da
-    /// LoginView; todos os celulares estão no mesmo time.
-    static let contaEmail = "Flaviomarques@me.com"
-    static let contaSenha = "121212"
+    /// Conta própria DESTE aparelho (item 6 da fila, 06/11/2026): vem da
+    /// instalação (Config/.env.xcconfig, fora do git → Info.plist), nunca do
+    /// código. Sem tela de e-mail nem senha (Flávio, 30/10/2026, painel
+    /// p1fast-conta-sem-senha = A). Instalação sem a conta → não tenta
+    /// entrar e a tela diz "Instalação sem a conta do aparelho".
+    var temContaDoAparelho: Bool { Configuration.hasContaDoAparelho }
 
-    /// Celular novo (ou conta encerrada na nuvem): entra na conta única.
+    /// Celular novo (ou conta encerrada na nuvem): entra na conta do aparelho.
     /// Sem internet fica `.unauthenticated` → tela "Primeira entrada
     /// precisa de internet", com "Tentar de novo" (sem senha).
     func entrarSozinho() async {
-        await signIn(email: Self.contaEmail, password: Self.contaSenha)
+        guard Configuration.hasContaDoAparelho else {
+            state = .unauthenticated
+            lastError = nil
+            return
+        }
+        await signIn(email: Configuration.contaDoAparelhoEmail,
+                     password: Configuration.contaDoAparelhoSenha)
     }
 
     func signIn(email: String, password: String) async {

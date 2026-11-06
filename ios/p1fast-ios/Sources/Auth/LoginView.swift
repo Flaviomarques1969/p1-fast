@@ -6,11 +6,6 @@
 //   2. Google Sign In (placeholder nesta sprint)
 //   3. Email + senha (funcional via SessionManager)
 //
-// Em Debug build, botão extra "Entrar como Flávio (dev)" tenta login
-// com Flaviomarques@me.com + senha 1212 (precisa conta criada no
-// dashboard Supabase — Authentication → Users → Add user). Em
-// Release, esse botão não aparece.
-//
 // Apple e Google ficam como placeholder porque exigem config extra:
 //   - Apple: capability "Sign in with Apple" no Xcode + nonce flow
 //     no dashboard Supabase
@@ -56,9 +51,6 @@ struct LoginView: View {
                 if showEmailFields { emailFields }
                 if let info = infoTemporario, !info.isEmpty { infoLine(info) }
                 if let erro = session.lastError, !erro.isEmpty { erroLine(erro) }
-                #if DEBUG
-                devBypass
-                #endif
             }
         }
     }
@@ -271,55 +263,6 @@ struct LoginView: View {
             .frame(maxWidth: .infinity, alignment: .leading)
     }
 
-    // MARK: - Dev bypass (só Debug build)
-
-    #if DEBUG
-    private var devBypass: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            Divider()
-                .background(Color.border)
-                .padding(.vertical, Spacing.sm)
-            Text("ATALHOS DEV")
-                .font(.system(size: 10, weight: .semibold))
-                .tracking(0.6)
-                .foregroundStyle(Color.textFaint)
-            Button(action: devBypassTap) {
-                Text(session.isWorking ? "Entrando como Flávio…" : "Entrar como Flávio (dev)")
-                    .font(.system(size: 13, weight: .medium))
-                    .foregroundStyle(Color.textMuted)
-                    .padding(.horizontal, 12)
-                    .padding(.vertical, 9)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .background(Color.surfaceRaised)
-                    .overlay(
-                        RoundedRectangle(cornerRadius: Radius.sm, style: .continuous)
-                            .stroke(Color.border, lineWidth: 1)
-                    )
-                    .cornerRadius(Radius.sm)
-            }
-            .buttonStyle(.plain)
-            .disabled(session.isWorking)
-            Text("Tenta logar com Flaviomarques@me.com / 121212.")
-                .font(.system(size: 11, weight: .regular))
-                .foregroundStyle(Color.textFaint)
-        }
-        .task {
-            // Bancada de testes (11/07): --p1-login-dev aperta este botão sozinho,
-            // pra validação automatizada de telas logadas no simulador. Só Debug.
-            if ProcessInfo.processInfo.arguments.contains("--p1-login-dev"), !session.isWorking {
-                devBypassTap()
-            }
-        }
-    }
-
-    private func devBypassTap() {
-        Task {
-            // Senha "121212" — Supabase exige mínimo 6 chars; "1212"
-            // original foi rejeitado. Mesmo espírito (curta, fácil).
-            await session.signIn(email: "Flaviomarques@me.com", password: "121212")
-        }
-    }
-    #endif
 }
 
 #Preview("LoginView") {
@@ -339,6 +282,22 @@ struct LoginView: View {
 struct EntradaSemSenhaView: View {
     @EnvironmentObject private var session: SessionManager
 
+    private var titulo: String {
+        if !session.isClientReady { return "Servidor não configurado" }
+        if !session.temContaDoAparelho { return "Instalação sem a conta do aparelho" }
+        return "Primeira entrada precisa de internet"
+    }
+
+    private var explicacao: String {
+        if !session.isClientReady {
+            return "Esta build não tem a chave da nuvem. Peça uma instalação nova do app."
+        }
+        if !session.temContaDoAparelho {
+            return "Esta build não tem a conta deste aparelho na nuvem. Peça uma instalação nova do app."
+        }
+        return "Ligue o Wi-Fi ou os dados do celular e toque em Tentar de novo. Depois da primeira vez, o app abre mesmo sem sinal."
+    }
+
     var body: some View {
         ZStack {
             Color.surface.ignoresSafeArea()
@@ -348,18 +307,16 @@ struct EntradaSemSenhaView: View {
                         .font(.system(size: 11, weight: .semibold))
                         .tracking(1.32)
                         .foregroundStyle(Color.textFaint)
-                    Text(session.isClientReady ? "Primeira entrada precisa de internet" : "Servidor não configurado")
+                    Text(titulo)
                         .font(.system(size: 28, weight: .semibold))
                         .tracking(-0.6)
                         .foregroundStyle(Color.text)
-                    Text(session.isClientReady
-                         ? "Ligue o Wi-Fi ou os dados do celular e toque em Tentar de novo. Depois da primeira vez, o app abre mesmo sem sinal."
-                         : "Esta build não tem a chave da nuvem. Peça uma instalação nova do app.")
+                    Text(explicacao)
                         .font(.system(size: 14, weight: .regular))
                         .foregroundStyle(Color.textMuted)
                         .padding(.top, 4)
                 }
-                if session.isClientReady {
+                if session.isClientReady && session.temContaDoAparelho {
                     Button(action: { Task { await session.entrarSozinho() } }) {
                         Text(session.isWorking ? "Entrando…" : "Tentar de novo")
                             .font(Font.bodyP1)
