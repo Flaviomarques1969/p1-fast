@@ -1161,7 +1161,7 @@ Trava na junção (git archive em scratchpad): 44 ok / 7 fail, saída 1; na linh
   shell bhp2qsnjl, lê log.txt + embedded.mobileprovision).
 
 <!-- PLACAR-GERENCIADOR -->
-Placar gerado por gerenciador.py em 06/11 05:46 (fonte: fila.json).
+Placar gerado por gerenciador.py em 06/11 06:02 (fonte: fila.json).
 | # | item | estado · fase | auditoria (F4) | última prova |
 |---|---|---|---|---|
 | 1a | notebook: volta ideal + gravador numa versão | PRONTO-ESPERANDO-FRASE · F5 | catraca provas-item-1a.sh + revisor: APROVADO COM RESSALVAS (revisor-item-1a-20261105.md) | PRONTO-ESPERANDO-FRASE: Frase entregue: MIGRAR PARA PRODUÇÃO: P1 Fast notebook volta ideal e gravação do vídeo (PACOTE-notebook-versao-unica.md). Nada no ar. |
@@ -2115,3 +2115,69 @@ Mapa do código para a F3 (lido, não reler):
 - Passe: item 5 F1+F2 feitas, F3 a começar; worktree painel-bruno limpo em 0a654d6ec; painel 0353 aberto.
   Conferido agora: gerenciador = 5 ABERTO · F2 (bate); worktree painel-bruno git status vazio, HEAD 0a654d6ec (bate);
   painel 0353 sem resposta em ~/Downloads, escuta rearmada; território p1fast-gestao-1105 é desta janela (ttys013).
+
+## ITEM 5 — F3 EM CURSO (06/11, janela de 0544) — worktree painel-bruno, SEM commit ainda (git status mostra os arquivos)
+FEITO (código escrito, Domain compila, testes Domain: antigos 803/803 antes dos novos; novos PlanoNaGravacaoItem5Tests 18/18):
+- A Domain: PlanoStint (+EnvelopeId, +PlanoJson), LeituraPlanoStint + MotivoSemPlano, PlanoStintParser.LerDaRespostaNuvem
+  (DaRespostaNuvem = .Plano); PlanoStintReader.LerAsync (BuscarAsync = .Plano; cancelamento do laço sobe); TrocaPlanoStint.Atual;
+  SessionRecorder.DefinirPlano/MarcarPlano (evento 'plano' só se a tela ligou o leitor — gravador antigo/console intacto),
+  SessionResumo.EnvelopeId/PilotoId no meta.json. Novo PlanoNaGravacao.cs (Resumir + PreencherMeta).
+- B Upload/Program.cs: PlanoNaGravacao.Resumir(linhas) + PreencherMeta(meta) (envelope_id, piloto_id, plano_stint, envelopes, plano_motivo).
+- C MainWindow.Live.cs: LerAsync com agoraIso = _relogioGps.AgoraMs(); DefinirPlano(_trocaPlanoStint.Atual, motivo) a cada leitura;
+  sem chave → DefinirPlano(null,"sem-chave"); boot → DefinirPlano(Atual,"ainda-nao-lido").
+- D2 App.xaml.cs: UnhandledException + AppDomain → MainWindow.EncerrarGravacaoPorErro (Encerrar("erro"), TryEnter 2 s,
+  erros-cockpit.log); TaskScheduler.UnobservedTaskException → RegistrarErro. D3: SegurarWindowsAcordado(true/false) em
+  IniciarLive/StopLive (SetThreadExecutionState 0x80000003 / 0x80000000).
+- Envelope real conferido na nuvem (MCP, só leitura, 06/11): 9503f43b-a02d-4186-b65a-2016f4d31f50, created_at
+  2026-10-31 13:56:29.959007+00, piloto 0bcf68ea-1898-474f-ae18-a51002e937c2, voltas 5, paradas [], tipoPneu semi-slick 195/50 r15.
+FALTA na F3: (1) suíte Domain inteira (803+18); (2) compilar a UI (receita reference_p1fast_compilar_ui_winui_no_mac / pasta
+compilar-ui-item3); (3) D1 instalador .claude-exec/ponte-painel-bruno/ (cópia do acelerar-rolar.cmd + recusa com *.meta.json
+"Status":"gravando" e "Sim":false); (4) mutações (tirar MarcarPlano do Gravar, agoraIso de volta ao notebook, PreencherMeta vazio)
+→ testes reprovam; (5) catraca provas-item-5.sh derivada do git diff (régua da fonte, 2 controles); (6) commit na branch
+claude/painel-bruno-20261106; (7) gerenciador: registrar F3. Depois F4 revisor independente e F5 PACOTE (substitui a frase do item 4).
+ACHADO fora do escopo (não mexido): Upload conta n_motor por "Tipo":"motor", mas o gravador escreve "t4000" → n_motor 0 na ficha
+das gravações ao vivo (31/10: n_motor 0 nas 3). Anotar para o Flávio no fecho do item.
+
+## RETOMADA 1106-0555 (06/11, janela nova após /clear) — passe × fonte
+- Passe: item 5 F3 em curso, código A/B/C/D2/D3 escrito sem commit; 803+18 testes; painel 0353 aberto.
+  Conferido agora: gerenciador = 5 ABERTO · F2 (bate); worktree painel-bruno = 7 modificados + 2 novos, HEAD 0a654d6ec (bate);
+  painel 0353 sem resposta em ~/Downloads (escuta rearmada); território p1fast-gestao-1105 é desta janela (ttys013).
+
+## ITEM 5 — F3 andamento (06/11, janela de 0555)
+FEITO E PROVADO nesta janela (código do worktree painel-bruno ainda SEM commit):
+- Suíte Domain inteira no worktree: 821/821 (dotnet test, 7 s) = 803 antigos + 18 novos.
+- UI compila no Mac (molde compilar-ui-item3, 181 campos do XAML): 0 erro, 0 aviso. Upload (p1fast-upload) compila: 0 erro, 0 aviso.
+- D1 escrito: .claude-exec/ponte-painel-bruno/painel-bruno.cmd (cópia do acelerar-rolar.cmd, CRLF, 191 linhas). diff = só cabeçalho,
+  title, BR=claude/painel-bruno-20261106, linha do relatório, recado da demonstração + bloco de recusa ANTES do taskkill: cockpit
+  aberto → PowerShell procura <id>.meta.json com Status gravando + Sim false E <id>.jsonl escrito há < 2 min (órfã velha de queda
+  não trava; RecuperarOrfas só roda no IniciarLive) → «[RECUSADO] ... GRAVANDO» e goto :enviar; conferência que não roda
+  (sem CONFERIDO) também recusa. Trecho PowerShell extraído do próprio .cmd e rodado no Mac (pwsh 7.6.2 em
+  ~/.dotnet/tools/pwsh com DOTNET_ROOT=/opt/homebrew/Cellar/dotnet/10.0.107/libexec) em 8 situações: vivo → GRAVANDO; misto
+  (órfã 30 min + viva) → GRAVANDO só a viva; sim, órfã 10 min, fechada, meta quebrado, sem .jsonl, sem pasta → só CONFERIDO.
+  O invólucro cmd (for /f, if, goto) só se prova no notebook — declarar.
+- Programa de subida: as linhas do .jsonl entram TODAS em `linhas` (evento incluído) → Resumir vê o evento 'plano'. URL é const
+  de PRODUÇÃO: nunca rodar sem --dry-run.
+PRÓXIMO (catraca provas-item-5.sh, molde provas-item-4.sh, BASE 0a654d6ec, REF claude/painel-bruno-20261106, MINDOM 821):
+ (1) composição: BASE ancestral, REF fora do remoto, ios/ web/ supabase/ intocados (nuvem não muda);
+ (2) arquivo .cs do Domain mudado citado por nome em teste mudado; UI = compila; Upload/Program.cs = prova (6);
+ (3) Domain inteiro ≥ 821 + PlanoNaGravacaoItem5Tests = [Fact]+[InlineData] da fonte;
+ (4) mutações C#: tirar MarcarPlano() do Gravar; PreencherMeta vira return; `Atual = plano;` some do TrocaPlanoStint;
+     Finalizar sem EnvelopeId; LerDaRespostaNuvem ignora agoraIso; Resumir fica com o 1º envelope; motivo não gravado;
+ (5) UI: compila + controle sabotado (DefinirPlano→DefinirPlanoQueNaoExiste dá CS1061); régua do diff: todo método público novo
+     do Domain chamado fora dos testes; critério 2/3 na tela: LerAsync recebe agoraIso de _relogioGps.AgoraMs() (controle:
+     mutar para LerAsync(carroId, ct) e para UtcNow → régua reprova), SegurarWindowsAcordado(true) no IniciarLive/(false) no
+     StopLive, App.xaml.cs liga UnhandledException+AppDomain → EncerrarGravacaoPorErro (controle: tirar um → reprova);
+ (6) prova real da ficha: cópia do Upload com a const URL trocada por http://127.0.0.1:<porta> + servidor python falso (GET
+     devolve [], POST guarda o corpo) → .jsonl feitos pelo SessionRecorder do REF com o envelope real 9503f43b (projeto-peça
+     tipo item4-prova-real-zero, pontos GPS das 3 gravações de 31/10 em voltas-bubi-20261031/fonte) → parte 0 de cada uma tem
+     envelope_id 9503f43b + piloto 0bcf68ea + plano_stint.voltas 5; controle: cópia sem a linha PreencherMeta → reprova;
+ (7) instalador: BR = REF; recusa antes do 1º taskkill; 2 goto :enviar; CRLF; as 8 situações no pwsh; controles: sem a condição
+     LastWriteTime a órfã recusa, sem `$j.Sim -eq $false` a simulação recusa → régua tem de ver.
+ Depois: commit na branch; gerenciador fase 5 F3; F4 revisor independente (Agent general-purpose, nunca fork); F5 PACOTE
+ (substitui a frase do item 4) + cartão da ponte (cópia de ponte-acelerar-rolar/cartao-index.html, recado novo: «se o
+ cockpit estiver gravando, o instalador recusa»); antes de oferecer frase, medir o ar só leitura.
+
+## RETOMADA 1106-0601 (06/11, janela nova após /clear) — passe × fonte
+- Passe: item 5 F3 andamento (Domain 821, UI+Upload compilam, instalador escrito), falta catraca provas-item-5.sh; painel 0353 aberto.
+  Conferido agora: gerenciador = 5 ABERTO · F2 (bate); worktree painel-bruno = 7 modificados + 2 novos, HEAD 0a654d6ec, sem commit
+  (bate); painel 0353 sem resposta em ~/Downloads (escuta rearmada); território: nenhuma reserva de outra janela no P1 Fast.
