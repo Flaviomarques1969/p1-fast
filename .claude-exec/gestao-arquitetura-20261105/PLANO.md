@@ -2309,3 +2309,37 @@ gerenciador fase 5 F3 → F4 revisor (pedido pronto: revisor-item-5-PEDIDO.md) �
 - Ar medido 06/11 ~06h4x (só leitura): nuvem 56 migrations, 14 funções, volta-sozinha v2; notebook f73e1d3b; página-ponte sha1
   892a450230c8; GitHub só main 28388f235 + delta-continuo f73e1d3bc → nenhuma frase de 1a/3/4 usada.
 PRÓXIMO: F4 revisor independente (revisor-item-5-PEDIDO.md) → laudo revisor-item-5-20261106.md.
+
+## ITEM 5 — F4 laudo chegou (06/11 ~07h0x, janela de 0629) — consertos DESENHADOS, código ainda NÃO mexido
+- Laudo revisor-item-5-20261106.md: **APROVADO COM RESSALVAS** (1 média, 5 baixas; números do PLANO todos batem na fonte).
+- DECISÃO (técnica, minha): consertar 1, 2, 3, 4 com teste + mutação; declarar 5, 6, 7 no PACOTE; cartão sem prometer demais.
+- Desenho dos consertos (worktree painel-bruno, sobre ef5a45490):
+  (1+2) Domain, uma conta num lugar só — PlanoNaGravacao.ParaGravar(PlanoStint? atual, LeituraPlanoStint leitura, string? agoraIso)
+        → (Plano, Motivo): atual do dia (DiaBrasilia(atual.EnvelopeCriadoEm ?? atual.AprovadoEm) == DiaBrasilia(agoraIso), ou hoje
+        desconhecido) → (atual, null); senão leitura.Plano não nulo → (null, MotivoSemPlano.PlanoPendente = "plano-pendente");
+        senão atual não nulo (é de outro dia) → (null, ForaDoDia); senão (null, leitura.Motivo ?? SemRede).
+        Tela MainWindow.Live.cs:785–786 troca para `var (planoGravar, motivoGravar) = PlanoNaGravacao.ParaGravar(_trocaPlanoStint.Atual,
+        leitura, agoraIso); DefinirPlano(planoGravar, motivoGravar)`. A barra NÃO muda (comportamento antigo; declarar).
+        CONTRATO_DADOS: acrescentar «plano-pendente» à lista de motivos do parágrafo (régua da seção 3 exige todos).
+        Testes novos: R1 (pendente com barra vazia → «plano-pendente»), R2 (Atual de ontem → null «fora-do-dia»; de hoje → atual),
+        pendente com Atual de outro dia → «plano-pendente».
+  (3)   SessionRecorder.MarcarPlano: `_chavePlanoGravada = chave` e `_ultimoPlanoDaSessao = p` só DEPOIS do _store.Gravar ok
+        (falha → próxima chamada regrava). Teste com store que falha 1 escrita (procurar dublê de ISessionStore nos testes).
+        ATENÇÃO mutação M12 (linha 214 da catraca) mira `_chavePlanoGravada = null; _ultimoPlanoDaSessao = null;` — não mexer nessa linha.
+  (4)   painel-bruno.cmd linha 70: -LiteralPath em Get-ChildItem, Get-Content, Test-Path, Get-Item; pasta existe e a listagem
+        dá erro (acesso negado) → sem CONFERIDO → recusa (Test-Path -LiteralPath $d antes; Get-ChildItem -ErrorAction Stop em try).
+        Sem «!» nem «%». Catraca seção 9 (~linha 508): situação nova «pasta com colchete» → GRAVANDO a viva; controle: -Path volta → a
+        régua vê.
+- RÉGUA A ACOMPANHAR (provas-item-5.sh, cópia .bak antes): em_vigor (linhas 273–276, 296–298) hoje exige DefinirPlano(<Atual|var=Atual|null>,
+  …) → passar a aceitar planoGravar vindo de ParaGravar(_trocaPlanoStint.Atual, …) e o controle «plano lido cru» passar a trocar
+  `ParaGravar(_trocaPlanoStint.Atual` por `ParaGravar(plano`; M11 (linha 225) segue valendo; mutações novas: ParaGravar sem o dia
+  (R2), pendente → leitura.Motivo (R1), MarcarPlano com a chave antes da escrita (3), -Path no lugar de -LiteralPath (4).
+- Declarar no PACOTE: 5 (hora do arquivo no NTFS/PowerShell 5.1/invólucro cmd só no notebook; validação pós: instalador com gravação
+  real aberta > 3 min = [RECUSADO]); 6 (SetThreadExecutionState só segura o descanso por inatividade — tampa/botão/bateria crítica
+  desligam; tela fica acesa, que é o desejado para o piloto; erro nativo do WinUI não passa pelo aviso); 7 (peça usa relógio
+  verdadeiro; conversão coberta por I5_R1); outro usuário do Windows rodando o instalador não acha a pasta (notebook é de um usuário).
+- Cartão: «o notebook não dorme com o cockpit ao vivo» → «o notebook não entra em descanso por inatividade com o cockpit ao vivo».
+PRÓXIMO: aplicar (1+2), (3), (4) + testes → dotnet test Domain (piso 822 + novos) → ajustar régua → rodada 3 em 2º plano → 0 falha →
+commit na branch → gerenciador fase 5 F4 --catraca provas-item-5.sh --revisor "APROVADO COM RESSALVAS (revisor-item-5-20261106.md; 1–4
+consertados e provados por mutação; 5–7 declarados)" → F5: rascunho-pacote-painel-bruno.md vira PACOTE-painel-bruno.md (7 campos
+«A PREENCHER») + cartão para a página-ponte → medir o ar de novo → frase.
