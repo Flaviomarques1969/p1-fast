@@ -143,6 +143,10 @@ function rodar(cerebro, tempos, { inicioFrac = 0.9, extra = () => ({}), pularEm 
   // freio continua só pelo G: G −0,3 com a velocidade (mal medida) subindo = freio
   const freia = conta(meio(andar(() => -0.3, s => 100 + s).rastro));
   t('item 4: freio continua pelo G (−0,3 G = freio mesmo com velocidade subindo)', freia.freio > 0 && !freia.acel && !freia.embalo, JSON.stringify(freia));
+  // aceleração pelo G continua: G +0,15 com a velocidade (da janela de 1 s) ainda caindo = aceleração (triagem 06/11:
+  // na transição saindo do embalo a janela ainda vê a queda de antes)
+  const gManda = conta(meio(andar(() => 0.15, s => 130 - 2.5 * s).rastro));
+  t('item 4: G ≥ +0,10 = aceleração mesmo com a velocidade caindo (as pontas são do G)', gManda.acel > 0 && !gManda.embalo, JSON.stringify(gManda));
   // derivada CENTRADA: velocidade parada em 130 até 15 s, depois cai 3 km/h por s. O ponto logo depois da virada nasce
   // «acel» (janela para trás ainda vê quase só o reto) e vira «embalo» quando chegam os 0,5 s da frente.
   // As duas cópias (15,25 s e 16 s) são da MESMA volta (a chegada só vem em 18 s).

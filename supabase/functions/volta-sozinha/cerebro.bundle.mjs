@@ -8,7 +8,7 @@
 // fonte: web/cockpit/pista-oficial-brasilia.js sha256=eea10008c0fb19eef75d55e60986ecc27ee3df9ce9e8c537d0672441bf28577e
 // fonte: web/cockpit/trecho-detector.js sha256=0f47507bbfcef9066e27c0e63af47180fae16bf6db0c5a48acbcaeeb63cc7766
 // fonte: web/cockpit/velocidade.js sha256=41033786e25b67e88e4efc02f1b5bfb9f01f2c12b86c0e58de917dcf0897bd52
-// fonte: web/command-box/cerebro/cerebro-gps-tv.js sha256=69cd4ba111794d1cfc3bf49b9da2f102676a538676c97330e8d578fa771d2567
+// fonte: web/command-box/cerebro/cerebro-gps-tv.js sha256=90c87b96e5ccc6cca4355c628aff16dffa9de610d78902a59dfe2b7fd055dacd
 // fonte: web/command-box/cerebro/cerebro-pagina-volta.js sha256=c395293055e828a4ddf1879b686ede7781c104d4b5e130bf28012eca91ea099a
 // fonte: web/command-box/cerebro/chegada-gps.js sha256=d244a3957e625a4b2f9c7df67da68b2bcaafd46d2afe576780a7f0ad69709280
 // fonte: web/command-box/cerebro/hora-do-gps.js sha256=bbfd2cae7606c1dbed9865778e82acb730cbde33a4aaea96628e35d82eff4889
@@ -645,8 +645,9 @@ function mod1(v) {
 function faseDe(gLong, dvKmhS = null) {
   if (typeof gLong !== "number") return null;
   if (gLong <= G_FREIO) return "freio";
+  if (gLong >= G_ACEL) return "acel";
   if (typeof dvKmhS === "number" && Number.isFinite(dvKmhS)) return dvKmhS <= EMBALO_KMH_S ? "embalo" : "acel";
-  return gLong >= G_ACEL ? "acel" : "embalo";
+  return "embalo";
 }
 function r12(v) {
   return Math.round(v * 10) / 10;
@@ -1026,7 +1027,7 @@ function criarCerebroGpsTv(opts = {}) {
           fase: zeroOk ? faseDe(gLong, dvAtras) : null
         };
         rastroVolta.push(ponto);
-        if (ponto.fase != null && ponto.fase !== "freio" && kmh != null) faseAcertar.push({ p: ponto, t, gLong });
+        if (ponto.fase != null && gLong > G_FREIO && gLong < G_ACEL && kmh != null) faseAcertar.push({ p: ponto, t, gLong });
       }
     }
     if (temG) {
