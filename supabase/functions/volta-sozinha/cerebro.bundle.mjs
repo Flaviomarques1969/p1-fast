@@ -11,7 +11,7 @@
 // fonte: web/command-box/cerebro/cerebro-gps-tv.js sha256=35e2ace612df7cd3b7e439cc4b28d9fb8363caf60ddd755eb754e4743e8123b9
 // fonte: web/command-box/cerebro/cerebro-pagina-volta.js sha256=c395293055e828a4ddf1879b686ede7781c104d4b5e130bf28012eca91ea099a
 // fonte: web/command-box/cerebro/chegada-gps.js sha256=d244a3957e625a4b2f9c7df67da68b2bcaafd46d2afe576780a7f0ad69709280
-// fonte: web/command-box/cerebro/hora-do-gps.js sha256=4ca64fcc07b649c53c85b2a29729a02fe6603d768a5d4fd7cdbdef0b3fb60e28
+// fonte: web/command-box/cerebro/hora-do-gps.js sha256=bbfd2cae7606c1dbed9865778e82acb730cbde33a4aaea96628e35d82eff4889
 // fonte: web/command-box/cerebro/traseira-giro.js sha256=c46b508c2df83ef53b5a580871f84147ace8dada4cf026991615dbbf3b8d286e
 // fonte: web/command-box/cerebro/trechos-volta.js sha256=e671dda911d0851b4a47c3308c49ddd4c6a42a934222876a549b4d59d29666a6
 // fonte: web/command-box/cerebro/troca-marcha-g.js sha256=4cc30d1b5609f716ae2263a0d6e11def672d6617c26cd3ac71df6fc31fc3fb29
@@ -1153,6 +1153,8 @@ function criarCerebroGpsTv(opts = {}) {
 // web/command-box/cerebro/hora-do-gps.js
 var OFFSET_PAYLOAD = 6;
 var VALIDADE_OK = 7;
+var CONFIRMACAO_DISPONIVEL = 32;
+var DATA_HORA_CONFIRMADAS = 192;
 function num(v) {
   return typeof v === "number" && Number.isFinite(v) ? v : null;
 }
@@ -1161,12 +1163,14 @@ function byteDe(hex, i) {
   return Number.isNaN(b) ? null : b;
 }
 function utcDoRawHex(hex) {
-  if (typeof hex !== "string" || hex.length < (OFFSET_PAYLOAD + 20) * 2) return null;
+  if (typeof hex !== "string" || hex.length < (OFFSET_PAYLOAD + 23) * 2) return null;
   const o = OFFSET_PAYLOAD;
   const b = (k) => byteDe(hex, o + k);
   if (byteDe(hex, 0) !== 181 || byteDe(hex, 1) !== 98) return null;
   const val = b(11);
   if (val == null || (val & VALIDADE_OK) !== VALIDADE_OK) return null;
+  const conf = b(22);
+  if (conf == null || conf & CONFIRMACAO_DISPONIVEL && (conf & DATA_HORA_CONFIRMADAS) !== DATA_HORA_CONFIRMADAS) return null;
   const ano = b(4) | b(5) << 8, mes = b(6), dia = b(7), h = b(8), mi = b(9), s = b(10);
   let nano = b(16) | b(17) << 8 | b(18) << 16 | b(19) << 24;
   if ([ano, mes, dia, h, mi, s].some((x) => x == null || Number.isNaN(x))) return null;

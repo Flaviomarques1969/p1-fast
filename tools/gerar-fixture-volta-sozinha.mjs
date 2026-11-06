@@ -26,10 +26,12 @@ const DESTINO = join(AQUI, '../web/command-box/fixtures/volta-sozinha-2026-10-31
 // SessaoId repete o nome da gravação; TMono = relógio do notebook (o cálculo usa TWall); numSV/heading/gy não entram
 // na conta da volta.
 // RawHex (o quadro binário do GPS) FICA, cortado nos RAWHEX_BYTES primeiros bytes: desde o item 3 (06/11) a conta lê
-// dele a data/hora UTC do próprio GPS (cerebro/hora-do-gps.js: cabeçalho B5 62 + payload até o nano @16..19 = 26
-// bytes). O resto do quadro já está decodificado em Dados. A prova de igualdade abaixo recusa se o corte mudar algo.
+// dele a data/hora UTC do próprio GPS (cerebro/hora-do-gps.js: cabeçalho B5 62 + payload até o byte de confirmação de
+// data/hora @22 = 29 bytes; até 06/11 03h eram 26, só até o nano @16..19 — com a regra do @22 o corte de 26 apagava a
+// hora de todo quadro, e esta prova de igualdade RECUSOU). O resto do quadro já está decodificado em Dados. A prova de
+// igualdade abaixo recusa se o corte mudar algo.
 const SAI_DA_AMOSTRA = ['SessaoId', 'TMono'];
-const RAWHEX_BYTES = 26;
+const RAWHEX_BYTES = 29;
 const SAI_DOS_DADOS = ['numSV', 'heading', 'gy'];
 // CONTROLE da régua: `--tirar-tambem kmh` tira um campo que o cálculo USA → o gerador TEM de recusar (e não grava nada).
 if (TIRAR_TAMBEM) SAI_DOS_DADOS.push(TIRAR_TAMBEM);

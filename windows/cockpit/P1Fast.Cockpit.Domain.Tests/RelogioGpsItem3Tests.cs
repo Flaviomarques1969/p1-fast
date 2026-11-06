@@ -122,6 +122,15 @@ public class RelogioGpsItem3Tests
         Assert.Null(RaceBoxUbxParser.UtcDoQuadro(Mexe(b => b[o + 6] = 13), o));           // mês 13
         Assert.Null(RaceBoxUbxParser.UtcDoQuadro(Mexe(b => { b[o + 6] = 11; b[o + 7] = 31; }), o)); // 31/11
         Assert.Null(RaceBoxUbxParser.UtcDoQuadro(Q[0].Bytes[..20], o));                   // quadro curto
+        Assert.Null(RaceBoxUbxParser.UtcDoQuadro(Q[0].Bytes[..(o + 22)], o));             // curto: falta o @22
+        // byte @22 (achado 7 do revisor): confirmação disponível exige data E hora confirmadas
+        Assert.Equal(0xEA & 0xE0, Q[0].Bytes[o + 22] & 0xE0);                             // dado real 31/10
+        Assert.Null(RaceBoxUbxParser.UtcDoQuadro(Mexe(b => b[o + 22] = 0x20), o));        // disponível, nada confirmado
+        Assert.Null(RaceBoxUbxParser.UtcDoQuadro(Mexe(b => b[o + 22] = 0x60), o));        // só a data confirmada
+        Assert.Null(RaceBoxUbxParser.UtcDoQuadro(Mexe(b => b[o + 22] = 0xA0), o));        // só a hora confirmada
+        Assert.Equal(UtcPrimeiro, RaceBoxUbxParser.UtcDoQuadro(Mexe(b => b[o + 22] = 0x00), o)); // sem confirmação: vale @11
+        Assert.Equal(UtcPrimeiro, RaceBoxUbxParser.UtcDoQuadro(Mexe(b => b[o + 22] = 0xEA), o)); // controle 0xEA
+        Assert.Equal(UtcPrimeiro, RaceBoxUbxParser.UtcDoQuadro(Mexe(b => b[o + 22] = 0xFA), o)); // controle 0xFA
     }
 
     // ── relógio ─────────────────────────────────────────────────────────────────

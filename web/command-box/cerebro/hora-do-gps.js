@@ -19,18 +19,24 @@
 
 const OFFSET_PAYLOAD = 6;            // B5 62 classe id len(2) → payload
 const VALIDADE_OK = 0x07;            // data válida + hora válida + hora resolvida (mesma regra do C#)
+const CONFIRMACAO_DISPONIVEL = 0x20; // byte @22 bit 5: o aparelho sabe dizer se confirmou data/hora
+const DATA_HORA_CONFIRMADAS = 0xc0;  // byte @22 bits 6-7: data E hora confirmadas (31/10: 0xEA/0xFA em 38.318/38.318)
 
 function num(v) { return typeof v === 'number' && Number.isFinite(v) ? v : null; }
 function byteDe(hex, i) { const b = parseInt(hex.substr(i * 2, 2), 16); return Number.isNaN(b) ? null : b; }
 
-/** Data/hora UTC (epoch ms) do quadro UBX inteiro em hexa (RawHex do gravador), ou null. */
+/** Data/hora UTC (epoch ms) do quadro UBX inteiro em hexa (RawHex do gravador), ou null. Com a confirmação
+ *  disponível (@22 bit 5) exige data e hora confirmadas — protege da hora só do relógio interno num início a frio;
+ *  sem o bit 5 vale a validade @11 (mesma regra do C# RaceBoxUbxParser.UtcDoQuadro). */
 export function utcDoRawHex(hex) {
-  if (typeof hex !== 'string' || hex.length < (OFFSET_PAYLOAD + 20) * 2) return null;
+  if (typeof hex !== 'string' || hex.length < (OFFSET_PAYLOAD + 23) * 2) return null;
   const o = OFFSET_PAYLOAD;
   const b = k => byteDe(hex, o + k);
   if (byteDe(hex, 0) !== 0xb5 || byteDe(hex, 1) !== 0x62) return null;
   const val = b(11);
   if (val == null || (val & VALIDADE_OK) !== VALIDADE_OK) return null;
+  const conf = b(22);
+  if (conf == null || ((conf & CONFIRMACAO_DISPONIVEL) && (conf & DATA_HORA_CONFIRMADAS) !== DATA_HORA_CONFIRMADAS)) return null;
   const ano = b(4) | (b(5) << 8), mes = b(6), dia = b(7), h = b(8), mi = b(9), s = b(10);
   let nano = (b(16) | (b(17) << 8) | (b(18) << 16) | (b(19) << 24));   // int32 com sinal (<<24 já dá o sinal)
   if ([ano, mes, dia, h, mi, s].some(x => x == null || Number.isNaN(x))) return null;

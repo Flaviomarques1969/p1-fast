@@ -107,16 +107,26 @@ public static class RaceBoxUbxParser
     /// <summary>Validade (offset 11) que diz data válida + hora válida + hora resolvida (bits 0..2).</summary>
     public const int ValidadeUtcOk = 0x07;
 
+    /// <summary>Byte de data/hora (offset 22): bit 5 = o aparelho sabe dizer se confirmou; bits 6-7 = data e
+    /// hora confirmadas. Com o bit 5 ligado, exige os dois (protege da hora só do relógio interno num início a
+    /// frio); sem o bit 5, vale a validade @11. Dado real 31/10: 0xEA/0xFA em 38.318 de 38.318 quadros.</summary>
+    public const int ConfirmacaoDisponivel = 0x20;
+    public const int DataHoraConfirmadas = 0xC0;
+
     /// <summary>Data/hora UTC do PRÓPRIO GPS dentro do pacote (epoch ms), ou null se o aparelho
-    /// não garante data+hora (validade &amp; 7 ≠ 7) ou o campo é impossível. o = início do payload.</summary>
+    /// não garante data+hora (validade &amp; 7 ≠ 7, ou confirmação disponível @22 sem data e hora
+    /// confirmadas) ou o campo é impossível. o = início do payload.</summary>
     public static long? UtcDoQuadro(byte[] b, int o)
     {
-        if (b is null || o < 0 || o + 20 > b.Length) return null;
+        if (b is null || o < 0 || o + 23 > b.Length) return null;
         int ano = BitConverter.ToUInt16(b, o + 4);
         int mes = b[o + 6], dia = b[o + 7], hora = b[o + 8], min = b[o + 9], seg = b[o + 10];
         int validade = b[o + 11];
         int nano = BitConverter.ToInt32(b, o + 16);
         if ((validade & ValidadeUtcOk) != ValidadeUtcOk) return null;
+        int confirmacao = b[o + 22];
+        if ((confirmacao & ConfirmacaoDisponivel) != 0
+            && (confirmacao & DataHoraConfirmadas) != DataHoraConfirmadas) return null;
         if (ano < 2020 || ano > 2100 || mes < 1 || mes > 12 || dia < 1 || dia > 31
             || hora > 23 || min > 59 || seg > 59 || nano < -1_000_000_000 || nano > 1_000_000_000) return null;
         if (dia > DateTime.DaysInMonth(ano, mes)) return null;

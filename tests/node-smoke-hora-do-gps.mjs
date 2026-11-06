@@ -77,6 +77,16 @@ t('CONTROLE quadro: validade 0 → sem hora', H.utcDoRawHex(trocaByte(hx, 6 + 11
 t('CONTROLE quadro: cabeçalho errado → sem hora', H.utcDoRawHex(trocaByte(hx, 0, 0xb4)) === null);
 t('CONTROLE quadro: quadro curto → sem hora', H.utcDoRawHex(hx.slice(0, 50)) === null);
 t('CONTROLE quadro: 30 de fevereiro → sem hora', H.utcDoRawHex(trocaByte(trocaByte(hx, 6 + 6, 2), 6 + 7, 30)) === null);
+// byte @22 (achado 7 do revisor): confirmação disponível (bit 5) exige data E hora confirmadas (bits 6-7)
+let n22 = 0, conf22 = 0;
+for (const g of G) for (const a of gpsDe(g.am)) if (a.RawHex) { n22++; if ((parseInt(a.RawHex.substr((6 + 22) * 2, 2), 16) & 0xe0) === 0xe0) conf22++; }
+t(`quadro @22: dado real de 31/10 tem confirmação disponível + data e hora confirmadas em ${conf22} de ${n22}`, n22 > 30000 && conf22 === n22);
+t('CONTROLE quadro @22: confirmação disponível sem nada confirmado (0x20) → sem hora', H.utcDoRawHex(trocaByte(hx, 6 + 22, 0x20)) === null);
+t('CONTROLE quadro @22: só a data confirmada (0x60) → sem hora', H.utcDoRawHex(trocaByte(hx, 6 + 22, 0x60)) === null);
+t('CONTROLE quadro @22: só a hora confirmada (0xA0) → sem hora', H.utcDoRawHex(trocaByte(hx, 6 + 22, 0xa0)) === null);
+t('quadro @22: sem confirmação disponível (0x00) → vale a validade @11', H.utcDoRawHex(trocaByte(hx, 6 + 22, 0x00)) === 1793456723720);
+t('quadro @22: controle 0xEA e 0xFA → hora do quadro', H.utcDoRawHex(trocaByte(hx, 6 + 22, 0xea)) === 1793456723720 && H.utcDoRawHex(trocaByte(hx, 6 + 22, 0xfa)) === 1793456723720);
+t('CONTROLE quadro: curto, falta o @22 → sem hora', H.utcDoRawHex(hx.slice(0, (6 + 22) * 2)) === null);
 
 // ── 2) picos de velocidade ponto a ponto (definição da medição item3-medir-hora-gps.py: pares seguidos por Seq, >30 km/h,
 //        dist/dt × velocidade média do aparelho erra > 20 km/h ou dt ≤ 0) ──
