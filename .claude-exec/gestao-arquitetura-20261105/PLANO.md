@@ -1161,7 +1161,7 @@ Trava na junção (git archive em scratchpad): 44 ok / 7 fail, saída 1; na linh
   shell bhp2qsnjl, lê log.txt + embedded.mobileprovision).
 
 <!-- PLACAR-GERENCIADOR -->
-Placar gerado por gerenciador.py em 06/11 09:51 (fonte: fila.json).
+Placar gerado por gerenciador.py em 06/11 10:47 (fonte: fila.json).
 | # | item | estado · fase | auditoria (F4) | última prova |
 |---|---|---|---|---|
 | 1a | notebook: volta ideal + gravador numa versão | PRONTO-ESPERANDO-FRASE · F5 | catraca provas-item-1a.sh + revisor: APROVADO COM RESSALVAS (revisor-item-1a-20261105.md) | PRONTO-ESPERANDO-FRASE: Frase entregue: MIGRAR PARA PRODUÇÃO: P1 Fast notebook volta ideal e gravação do vídeo (PACOTE-notebook-versao-unica.md). Nada no ar. |
@@ -1170,7 +1170,7 @@ Placar gerado por gerenciador.py em 06/11 09:51 (fonte: fila.json).
 | 3 | relógio do GPS em tudo | PRONTO-ESPERANDO-FRASE · F5 | catraca provas-item-3.sh + revisor: APROVADO COM RESSALVAS (revisor-item-3-20261106.md; achados 1,2,3,4,6,7 consertados e provados por mutação; 5,8,9 declarados) | PRONTO-ESPERANDO-FRASE: Frase entregue: MIGRAR PARA PRODUÇÃO: P1 Fast relógio do GPS no notebook e na nuvem (PACOTE-relogio-gps.md; substitui a frase do 1a). Catraca 88/0, prova local da nuvem 28/28, revisor APROVADO COM RESSALVAS. Nada no ar. Fora do pacote, decisão dele no painel p1fast-item3-decisoes-0353: reprocessar 31/10, recibo da TV, iPhone do Bruno. |
 | 4 | acelerar × rolar + zerar no box | PRONTO-ESPERANDO-FRASE · F5 | catraca provas-item-4.sh + revisor: APROVADO COM RESSALVAS (revisor-item-4-20261106.md; achados 1,2,3,4,5,7 consertados e provados por mutação; 6 e resto do 7 declarados no PACOTE) | PRONTO-ESPERANDO-FRASE: Frase entregue: MIGRAR PARA PRODUÇÃO: P1 Fast zero do box e relógio do GPS no notebook e na nuvem (PACOTE-acelerar-rolar.md; substitui a frase do item 3). Catraca 81/0, prova local da nuvem 28/28, revisor APROVADO COM RESSALVAS. Nada no ar. |
 | 5 | painel do Bruno: não fechar; gravação leva o plano | PRONTO-ESPERANDO-FRASE · F5 | catraca provas-item-5.sh + revisor: APROVADO COM RESSALVAS (revisor-item-5-20261106.md; 1–4 consertados e provados por mutação; 5–7 declarados) | PRONTO-ESPERANDO-FRASE: PACOTE-painel-bruno.md pronto e provado em DEV (catraca rodada 4 116/0, revisor APROVADO COM RESSALVAS, 1–4 consertados); nada no ar; frase entregue no fecho da janela. |
-| 6 | nuvem segura | ABERTO · F1 | — | F1: F1 06/11 07:2x (PLANO.md §ITEM 6 — F1 FEITA): no ar 13 tabelas de dado do carro abertas a leitura anon, 9 a escrita, 4 a alteração; canal ao vivo público (realtime.messages sem regra); só o iPhone faz login; sessao_dumps 56 gravações sem campo de tipo; conserto do canal da página do notebook fora de toda linha. Critério de aceite em 3 linhas no PLANO. |
+| 6 | nuvem segura | ABERTO · F2 | — | F2: F2 06/11 ~10h4x (PLANO.md §ITEM 6 — F2 REVISTA): resposta 0725 aplicada — conta própria por aparelho (iPhone, notebook, TV Box na Apple TV), senha sai do código, 13 tabelas só membro, canal privado, tipo da gravação, SECURITY DEFINER/search_path, conserto da página do notebook, sala de vídeo SAI (fica FAM Racing), 56 antigas = cópia no Mac + pacote com frase (31/10 espera P4 do painel v4). Publicação em 2 passos com frase cada. Worktree nuvem-segura da oficial; prova em Postgres local. |
 | 7 | celular: peças/manutenção/freios descem | AGUARDANDO · — | — | — |
 | 8 | TV do box: acompanhar Apple TV | AGUARDANDO · — | — | — |
 | 9 | celular: página da volta dentro do app | AGUARDANDO · — | — | — |
@@ -2543,3 +2543,62 @@ PRÓXIMO: item 6 «nuvem segura» (abrir no gerenciador, F1).
   CAN × C datalogger interno depois da sessão). Notebook busca no GitHub: 13 de 37 relatórios em recebidos/ (27/10→05/11).
   Recado à janela tv-box-aovivo-33 (SendMessage): TV Box = app Apple TV; Daily fica fam-racing; conferir se fam-racing grava; as 56
   antigas vão sair do ar. Revisor independente rodando sobre o v3.
+- ~10h revisor do v3 = REPROVADO (revisor-painel-item6-v3-20261106.md): P1 refazer (troca de senha ENCERRA sessões; app do Bruno já
+  parado; senha = admin +35 tabelas e convite ao time; não há página para digitar senha nova; recomendação vira «trocar com o app novo no
+  iPhone do Flávio»); contexto: vídeo parado desde 02/11 esperando ELE copiar a chave da Daily + gravação só em plano pago; M4 confirmar
+  que o «refazer 31/10» também é só massa de teste. v3 NÃO aberto; refazer como v4 (slug novo), revisor de novo, aí abrir + escuta.
+- v3 HTML renomeado SUPERADO- (nunca aberto: 0 registros no abridor.log); refazer como v4 com slug novo.
+
+## RETOMADA 1106-0951 (06/11, janela nova após /clear) — passe × fonte
+- Passe: revisor do v3 REPROVADO, achados em revisor-painel-item6-v3-20261106.md; próximo = corrigir JSON e regerar. Fonte agora: arquivo
+  presente (6 ALTO, 6 MÉDIO, 8 BAIXO — igual); v3 já renomeado SUPERADO- (git: D pendentes/…v3-0949.html, ?? SUPERADO-…v3-0949.html);
+  PLANO já dizia «refazer como v4 com slug novo». Resposta 0725 relida (~/Downloads): item 1 «excluir» + «veja a melhor forma» (M3 confere).
+  Item 3 1-A (09:30) = refazer as 3 gravações de 31/10 com a versão nova (pacote próprio) × resposta 0725 P4 (09:36) «antigas só massa de
+  teste, não queremos no ar» → as 3 de 31/10 estão nas 56 → vira P4 do v4 (decisão dele, não minha). Território p1fast-gestao-1105 = esta
+  janela (ttys013).
+
+## ITEM 6 — F2 REVISTA (06/11 ~10h4x, janela RETOMAR 1106-0951) — plano com a resposta 0725 aplicada
+- Onde: worktree NOVO ../p1fast-worktrees/nuvem-segura, branch claude/item6-nuvem-segura saída da oficial claude/fase2-ia-temperatura.
+  Prova de banco em Postgres local (docker/colima, imagem 17.6.1.121, como no item 3) — a única nuvem do P1 Fast é a de produção.
+- P1 Tipo da gravação: coluna tipo (pista/teste/bancada) em sessao_dumps; o notebook carimba ao subir; listas mostram pista por padrão.
+- P2 Conta própria por aparelho (DECIDIDO 0725, forma delegada): iPhone, notebook e TV Box (app na Apple TV) com conta própria do time,
+  posta por mim na instalação e guardada no aparelho; app segue sem senha nem PIN (regra 30/10); a senha pessoal SAI do código do app
+  (SessionManager + botão de teste da LoginView). Regras das 13 tabelas: «true» → membro do time (conferir coluna de time em cada uma na F3).
+- P3 Canal ao vivo privado (realtime private + regras em realtime.messages): notebook/iPhone mandam, box recebe; intruso recusado.
+- P4 Funções SECURITY DEFINER sem execução anon + search_path fixo (técnico). Trava B4 (createClient escondido).
+- P5 Página do notebook: conserto-canal-pagina-notebook.diff.
+- P6 Sala de vídeo própria: SAI do item (0725 P3 = B, fica FAM Racing como infraestrutura).
+- P7 Gravações antigas (0725 P4): cópia das 56 no Mac como massa de teste das provas; tirar do ar = PACOTE próprio com frase. As 3 de
+  31/10 dependem da P4 do painel v4 (ficam no ar refeitas × saem com as outras).
+- Publicação em DOIS passos, cada um com frase: (a) aparelhos com conta própria, nuvem aceitando os dois jeitos; (b) depois de ver todos
+  entrando com conta, fechar a nuvem e o canal.
+- FORA deste item (painel v4): quando ele troca a senha (P1 — passo dele; eu preparo o caminho para digitar a senha nova); GitHub público
+  (P2); motor FuelTech (P3 → item 10). Apple TV/TV Box = janela tv-box-aovivo-33 (combinar por SendMessage, não puxar).
+
+## ITEM 6 — F3 começada (06/11 ~10h4x) — worktree ../p1fast-worktrees/nuvem-segura (branch claude/item6-nuvem-segura, base 924734285)
+- Território p1fast-gestao-1105 + nuvem-segura (reivindicar soma). Gerenciador: 6 → F2.
+- Mapa só leitura (create table nas migrations do worktree): coluna time_id só em voltas, sessoes, manutencoes, pneus, volta_sozinha;
+  carro_id sem time em melhores_passagens_trecho, padroes_telemetria_por_volta; NENHUMA coluna de time em sessao_dumps,
+  envelopes_seguranca_stint, perfis_reacao_piloto, pontos_troca_aprendidos, qualidade_troca_marcha; tipos_curva_vivos sem create
+  table nas migrations (criada fora delas? conferir no ar, SELECT). → decisão técnica minha: regra «quem é membro de algum time»
+  (há 1 time só) em vez de «membro do time da linha»; tabelas com time_id podem usar a regra fina depois.
+- Quem usa as 13 tabelas (git ls-files do worktree, sem testes/_archive; regex '"<tabela>"'): NOTEBOOK web/cockpit (chave pública):
+  arquivo-sessoes.js + resgate.html (sessao_dumps), session-recorder.js (sessoes), voltas-persister.js (sessoes, voltas),
+  treino-stint.js (envelopes), melhores-loader.js, padrao-persister.js, pilot-reaction-persister.js, pontos-troca-persister.js,
+  checar-antes-de-rodar/cockpit-volta-real/configuracao-stint.html (pneus). NOTEBOOK .exe: P1Fast.Cockpit.Upload/Program.cs (sessao_dumps),
+  Domain/PlanoStint.cs + UI/MainWindow.TelaTermica.cs (voltas), Domain/PlanoStintReader.cs (envelopes). TV: web/command-box/replay-hoje.html
+  (voltas). iPhone (logado): ios/p1fast-core + p1fast-ios (voltas, sessoes, manutencoes, pneus, envelopes). Funções da nuvem
+  (supabase/functions health/ingest/public-stream/pull/stream-start/sync): sessoes, voltas, pneus, manutencoes. qualidade_troca_marcha,
+  tipos_curva_vivos, volta_sozinha: nenhum uso direto no web/notebook (volta_sozinha = orquestra do item 3/4?) — conferir na F3.
+- Fato que manda no desenho (migrations do worktree): as regras abertas são quase todas «to anon» (sessao_dumps insert/select 0048:21–24,
+  voltas, sessoes, pneus, manutencoes, pontos_troca, envelopes, qualidade, perfis, melhores, padroes) → um aparelho que ENTRA com conta
+  própria (papel authenticated) PERDE esse acesso. Logo o passo (a) da publicação tem de ACRESCENTAR regras «authenticated + membro do
+  time» ao lado das de anon (os dois jeitos), e só o passo (b) tira as de anon. Exceção: perfis_reacao_all «for all using(true)» sem
+  papel = aberta a todos; sai no (b). Notebook hoje: Upload/Program.cs:34/85–86 usa a chave pública como apikey E como Bearer;
+  web/cockpit/cloud-bridge.js:141 createClient com a chave pública.
+- BASE TROCADA (decisão técnica, 06/11 ~10h4x): itens 3→4→5 estão empilhados (relogio-gps ⊂ acelerar-rolar ⊂ painel-bruno; base comum
+  com a oficial 16aea9986) e a oficial não mudou código desde então (git diff 16aea9986..oficial sem .claude-exec/.claude-perguntas = vazio).
+  O worktree nuvem-segura (sem commit nem mudança própria) foi posto em claude/painel-bruno-20261106 (d77114eef). Motivo: o item 6 sobe
+  depois de 3/4/5, a migration 0057 já é do item 3 (item 6 começa em 0058), e assim o item 6 limpa a senha que esses ramos carregam.
+  O PACOTE do 6 vai declarar: depende de 3, 4 e 5 publicados antes.
+- 10h50 retrato das regras NO AR (SELECT pg_policies): item6/regras-no-ar-20261106.md — difere das migrations (perfis_reacao_all não existe no ar; tipos_curva_vivos sem migration). Migration nova escrita contra o retrato.
