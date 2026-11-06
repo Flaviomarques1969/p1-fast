@@ -264,9 +264,7 @@ public sealed class SessionRecorder
         if (!_planoLigado || _sessao is null) return;   // gravador sem leitor de plano (console, testes antigos): como antes
         var chave = ChavePlano(_planoEmVigor, _motivoSemPlano);
         if (chave == _chavePlanoGravada) return;
-        _chavePlanoGravada = chave;
         var p = _planoEmVigor;
-        if (p is not null) _ultimoPlanoDaSessao = p;
         object? planoBruto = null;
         if (p?.PlanoJson is { } pj)
         {
@@ -291,7 +289,14 @@ public sealed class SessionRecorder
                 },
             },
         };
-        try { _store.Gravar(reg); _okWrites++; }
+        try
+        {
+            _store.Gravar(reg); _okWrites++;
+            // laudo do revisor (06/11, achado 3): só marca DEPOIS da escrita ok — falhou, o próximo registro tenta de
+            // novo, e o .meta.json nunca diz um envelope que o .jsonl (e a ficha da nuvem) não tem.
+            _chavePlanoGravada = chave;
+            if (p is not null) _ultimoPlanoDaSessao = p;
+        }
         catch { _dropped++; if (_okWrites == 0 && _dropped >= 50) _storeMorto = true; }
     }
 

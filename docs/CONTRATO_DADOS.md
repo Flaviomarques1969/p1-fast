@@ -64,12 +64,14 @@ lacuna do carro) → o atraso de cada saída sobe com a gravação. Provas: `Rec
 **Plano do stint na gravação** (evento `plano`, item 5 da fila da arquitetura, 06/11/2026, «painel do Bruno»):
 a tela lê o último envelope do carro a cada 15 s (`PlanoStintReader.LerAsync`, «do dia» pela hora do GPS) e diz
 ao gravador qual plano está NA BARRA (`SessionRecorder.DefinirPlano`; o plano do próximo stint, lido com o carro
-rodando, só vale quando entra na barra). O `.jsonl` grava o evento `plano` {`envelopeId`, `envelopeCriadoEm`,
+rodando, só vale quando entra na barra, e a barra de outro dia não vai para a gravação — conta única
+`PlanoNaGravacao.ParaGravar`). O `.jsonl` grava o evento `plano` {`envelopeId`, `envelopeCriadoEm`,
 `pilotoId`, `voltas`, `plano` (o `plano_stint` bruto do envelope), `motivo`} no 1º registro e a cada troca; sem
 plano = `envelopeId`/`plano` nulos COM o `motivo` (`ainda-nao-lido`, `sem-chave`, `sem-rede`, `http-N`,
 `fora-do-dia`, `sem-envelope`, `envelope-sem-plano`, `plano-invalido`, `carro-vazio`, `resposta-vazia`,
-`json-invalido`), nunca inventado. O `.meta.json` fechado
-leva `EnvelopeId` e `PilotoId`. Na subida (`p1fast-upload`) a parte 0 da `sessao_dumps` ganha em `sessao_meta`
+`json-invalido`, `plano-pendente` = a nuvem tem o plano e ele espera o carro parar para entrar na barra), nunca
+inventado; evento que falha na escrita é tentado de novo no registro seguinte. O `.meta.json` fechado
+leva `EnvelopeId` e `PilotoId` (só de evento que foi escrito). Na subida (`p1fast-upload`) a parte 0 da `sessao_dumps` ganha em `sessao_meta`
 `envelope_id`, `piloto_id`, `plano_stint` (o último em vigor), `envelopes` (todos os vistos, em ordem) e
 `plano_motivo` — gravação sem evento `plano` (antiga) sobe como antes. É o identificador comum do stint partido
 pela parada de 12 s no box. Conta única: `PlanoNaGravacao.cs` (Domain). Provas: `PlanoNaGravacaoItem5Tests`.

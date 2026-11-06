@@ -137,7 +137,11 @@ public sealed partial class MainWindow
             try { _liveRecorder.RecuperarOrfas(); } catch { /* best-effort */ }
             // Item 5 (06/11/2026): a gravação leva o plano do stint. Até a 1ª leitura da nuvem, uma
             // gravação que abrir sai com «ainda-nao-lido» (nunca inventado); a leitura troca na hora.
-            _liveRecorder.DefinirPlano(_trocaPlanoStint.Atual, MotivoSemPlano.AindaNaoLido);
+            // A barra de ontem (programa aberto de um dia para o outro) não vai para a gravação de hoje.
+            var (planoBoot, motivoBoot) = PlanoNaGravacao.ParaGravar(_trocaPlanoStint.Atual,
+                LeituraPlanoStint.Sem(MotivoSemPlano.AindaNaoLido),
+                DateTimeOffset.FromUnixTimeMilliseconds(_relogioGps.AgoraMs()).ToString("O", System.Globalization.CultureInfo.InvariantCulture));
+            _liveRecorder.DefinirPlano(planoBoot, motivoBoot);
         }
         catch { _liveRecorder = null; }
 
@@ -781,9 +785,10 @@ public sealed partial class MainWindow
                             : null;
                         var decisao = _trocaPlanoStint.Avaliar(plano, naPista, inicioIda);
                         // Item 5: a gravação leva o plano EM VIGOR (o da barra; o pendente do próximo stint só
-                        // vale quando entrar). Sem plano na barra, vai o motivo desta leitura.
-                        var emVigor = _trocaPlanoStint.Atual;
-                        lock (_liveRecLock) _liveRecorder?.DefinirPlano(emVigor, emVigor is null ? leitura.Motivo : null);
+                        // vale quando entrar) e só se for do DIA. Sem plano, vai o motivo — a conta mora no Domain
+                        // (PlanoNaGravacao.ParaGravar: «plano-pendente», «fora-do-dia» ou o motivo desta leitura).
+                        var (planoGravar, motivoGravar) = PlanoNaGravacao.ParaGravar(_trocaPlanoStint.Atual, leitura, agoraIso);
+                        lock (_liveRecLock) _liveRecorder?.DefinirPlano(planoGravar, motivoGravar);
                         var barra = PlanoStintParser.ExpandirBarra(decisao?.Plano, BarMaxSlots);
                         if (decisao is not null && barra is not null)
                         {

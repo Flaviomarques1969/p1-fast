@@ -136,8 +136,8 @@ public class PlanoNaGravacaoItem5Tests
         public readonly string Pasta = NovaPasta();
         public readonly SessionRecorder Rec;
         private int _n;
-        public Pista()
-            => Rec = new SessionRecorder(new FileSessionStore(Pasta), now: () => Mono, wall: () => Wall,
+        public Pista(Func<string, ISessionStore>? loja = null)
+            => Rec = new SessionRecorder(loja?.Invoke(Pasta) ?? new FileSessionStore(Pasta), now: () => Mono, wall: () => Wall,
                                          gerarId: () => "sessao-i5-" + (++_n), auto: new AutoCaptura());
         public void Andar(double segundos, double kmh)
         {
@@ -374,5 +374,156 @@ public class PlanoNaGravacaoItem5Tests
         });
         Assert.Equal("A", depois.EnvelopeId);
         Assert.Null(depois.Motivo);
+    }
+
+    // ── F: consertos do laudo do revisor (06/11/2026, revisor-item-5-20261106.md, achados 1, 2 e 3) ──────────
+
+    private const string Envelope0111 = """
+    [{"id":"bbbbbbbb-0000-4000-8000-000000000003","created_at":"2026-11-01T15:00:00+00:00",
+      "plano_stint":{"piloto":"0bcf68ea-1898-474f-ae18-a51002e937c2","voltas":6,"paradas":[],
+                     "proposito":"livre","aprovadoEm":"2026-11-01T15:00:00Z"}}]
+    """;
+
+    private static void SemPlano(string motivo, (PlanoStint? Plano, string? Motivo) r)
+    {
+        Assert.Null(r.Plano);
+        Assert.Equal(motivo, r.Motivo);
+    }
+
+    [Fact]
+    public void I5_F1_plano_lido_e_pendente_com_a_barra_vazia_grava_plano_pendente_e_nao_sem_rede()
+    {
+        // achado 1: o 1º plano do dia é aprovado mais de 3 min depois de o carro sair; a nuvem respondeu COM plano,
+        // ele fica pendente e a barra continua vazia → a gravação diz «plano-pendente» (antes saía «sem-rede», inventado)
+        var p = new Pista();
+        var troca = new TrocaPlanoStint();
+        p.Rec.DefinirPlano(troca.Atual, MotivoSemPlano.AindaNaoLido);
+        p.Andar(5, 60);
+        var l = PlanoStintParser.LerDaRespostaNuvem(Envelope3110Outro, "2026-10-31T16:20:30Z");
+        Assert.NotNull(l.Plano);
+        Assert.Null(l.Motivo);
+        Assert.Null(troca.Avaliar(l.Plano, carroNaPista: true,
+            inicioIdaUtc: DateTimeOffset.Parse("2026-10-31T14:11:22Z", CultureInfo.InvariantCulture)));
+        Assert.Null(troca.Atual);
+        var (plano, motivo) = PlanoNaGravacao.ParaGravar(troca.Atual, l, "2026-10-31T16:20:30Z");
+        Assert.Null(plano);
+        Assert.Equal(MotivoSemPlano.PlanoPendente, motivo);
+        p.Rec.DefinirPlano(plano, motivo);
+        p.Andar(5, 60);
+        p.Rec.Encerrar("manual");
+        var evs = EventosPlano(p.Jsonl("sessao-i5-1"));
+        Assert.Equal(2, evs.Count);
+        Assert.Equal(MotivoSemPlano.AindaNaoLido, Txt(evs[0], "motivo"));
+        Assert.Equal(MotivoSemPlano.PlanoPendente, Txt(evs[1], "motivo"));
+        Assert.Equal(MotivoSemPlano.PlanoPendente, PlanoNaGravacao.Resumir(File.ReadLines(p.Jsonl("sessao-i5-1"))).Motivo);
+    }
+
+    [Fact]
+    public void I5_F2_barra_de_ontem_nao_vai_para_a_gravacao_de_hoje()
+    {
+        // achado 2: programa aberto de 31/10 para 01/11, sem plano novo; a barra ainda mostra o de 31/10
+        var troca = new TrocaPlanoStint();
+        troca.Avaliar(PlanoStintParser.LerDaRespostaNuvem(Envelope3110, Agora3110).Plano, carroNaPista: false);
+        Assert.Equal(EnvelopeId, troca.Atual!.EnvelopeId);
+
+        // no dia (inclusive 23h30 de Brasília = 02h30 UTC do dia seguinte): vale o da barra
+        Assert.Same(troca.Atual, PlanoNaGravacao.ParaGravar(troca.Atual, LeituraPlanoStint.Sem(MotivoSemPlano.SemRede), Agora3110).Plano);
+        Assert.Same(troca.Atual, PlanoNaGravacao.ParaGravar(troca.Atual, LeituraPlanoStint.Sem(MotivoSemPlano.SemRede), "2026-11-01T02:30:00Z").Plano);
+        // hora ilegível: não há como julgar o dia → vale o da barra (nunca inventa «fora-do-dia»)
+        Assert.Same(troca.Atual, PlanoNaGravacao.ParaGravar(troca.Atual, LeituraPlanoStint.Sem(MotivoSemPlano.SemRede), "lixo").Plano);
+
+        // 01/11 de manhã: a nuvem ainda devolve o envelope de 31/10 → «fora-do-dia»; a barra não muda
+        const string Agora0111 = "2026-11-01T12:00:00Z";
+        var l = PlanoStintParser.LerDaRespostaNuvem(Envelope3110, Agora0111);
+        Assert.Equal(MotivoSemPlano.ForaDoDia, l.Motivo);
+        Assert.Null(troca.Avaliar(l.Plano, carroNaPista: false));
+        Assert.Equal(EnvelopeId, troca.Atual!.EnvelopeId);
+        var (plano, motivo) = PlanoNaGravacao.ParaGravar(troca.Atual, l, Agora0111);
+        Assert.Null(plano);
+        Assert.Equal(MotivoSemPlano.ForaDoDia, motivo);
+        // rede caída no dia seguinte: também não leva o de ontem (o motivo é o do dia, não o da rede)
+        SemPlano(MotivoSemPlano.ForaDoDia, PlanoNaGravacao.ParaGravar(troca.Atual, LeituraPlanoStint.Sem(MotivoSemPlano.SemRede), Agora0111));
+
+        var p = new Pista();
+        p.Wall = DateTimeOffset.Parse(Agora0111, CultureInfo.InvariantCulture).ToUnixTimeMilliseconds();
+        p.Rec.DefinirPlano(plano, motivo);
+        p.Andar(5, 60);
+        var r = p.Rec.Encerrar("manual");
+        Assert.Null(r!.EnvelopeId);
+        var ev = Assert.Single(EventosPlano(p.Jsonl("sessao-i5-1")));
+        Assert.Equal(JsonValueKind.Null, ev.GetProperty("envelopeId").ValueKind);
+        Assert.Equal(MotivoSemPlano.ForaDoDia, Txt(ev, "motivo"));
+    }
+
+    [Fact]
+    public void I5_F3_plano_de_hoje_pendente_com_a_barra_de_ontem_grava_plano_pendente()
+    {
+        var troca = new TrocaPlanoStint();
+        troca.Avaliar(PlanoStintParser.LerDaRespostaNuvem(Envelope3110, Agora3110).Plano, carroNaPista: false);
+        // 01/11: carro saiu 14h00 UTC; o chefe aprova o plano de hoje às 15h00 (fora da janela da saída) → pendente
+        var l = PlanoStintParser.LerDaRespostaNuvem(Envelope0111, "2026-11-01T15:00:20Z");
+        Assert.NotNull(l.Plano);
+        Assert.Null(troca.Avaliar(l.Plano, carroNaPista: true,
+            inicioIdaUtc: DateTimeOffset.Parse("2026-11-01T14:00:00Z", CultureInfo.InvariantCulture)));
+        Assert.Equal(EnvelopeId, troca.Atual!.EnvelopeId);                       // a barra ainda é a de ontem
+        SemPlano(MotivoSemPlano.PlanoPendente, PlanoNaGravacao.ParaGravar(troca.Atual, l, "2026-11-01T15:00:20Z"));
+        // o carro para: o plano de hoje entra na barra e na gravação
+        Assert.NotNull(troca.Avaliar(l.Plano, carroNaPista: false));
+        var (plano, motivo) = PlanoNaGravacao.ParaGravar(troca.Atual, l, "2026-11-01T15:10:00Z");
+        Assert.Equal("bbbbbbbb-0000-4000-8000-000000000003", plano!.EnvelopeId);
+        Assert.Null(motivo);
+    }
+
+    /// <summary>Loja de disco que falha nas N primeiras escritas do evento 'plano' (o resto passa).</summary>
+    private sealed class FalhaNoPlano : ISessionStore
+    {
+        private readonly FileSessionStore _f;
+        private int _restam;
+        public int Falhas;
+        public FalhaNoPlano(string pasta, int falhas) { _f = new FileSessionStore(pasta); _restam = falhas; }
+        public void NovaSessao(SessionMeta meta) => _f.NovaSessao(meta);
+        public void Gravar(SessionRecord r)
+        {
+            if (_restam > 0 && r.Tipo == "evento"
+                && JsonSerializer.Serialize(r.Dados).Contains("\"nome\":\"plano\"", StringComparison.Ordinal))
+            {
+                _restam--; Falhas++;
+                throw new IOException("disco ocupado (simulado)");
+            }
+            _f.Gravar(r);
+        }
+        public void Finalizar(string id, SessionResumo resumo) => _f.Finalizar(id, resumo);
+        public SessionResumoParcial ResumirSessao(string id) => _f.ResumirSessao(id);
+        public IReadOnlyList<SessionMeta> ListarSessoes() => _f.ListarSessoes();
+        public IReadOnlyList<SessionRecord> LerSessao(string id) => _f.LerSessao(id);
+        public IReadOnlyList<string> ListarDadosSemMeta() => _f.ListarDadosSemMeta();
+    }
+
+    [Fact]
+    public void I5_F4_evento_plano_que_falha_na_escrita_volta_no_registro_seguinte_e_o_meta_nao_inventa()
+    {
+        // achado 3: uma falha passageira de disco bem no evento 'plano' não deixa a gravação inteira sem ele
+        FalhaNoPlano? loja = null;
+        var p = new Pista(pasta => loja = new FalhaNoPlano(pasta, falhas: 1));
+        p.Rec.DefinirPlano(PlanoStintParser.LerDaRespostaNuvem(Envelope3110, Agora3110).Plano);
+        p.Andar(3, 40);
+        var r = p.Rec.Encerrar("manual");
+        Assert.Equal(1, loja!.Falhas);
+        var ev = Assert.Single(EventosPlano(p.Jsonl("sessao-i5-1")));
+        Assert.Equal(EnvelopeId, Txt(ev, "envelopeId"));
+        Assert.Equal(EnvelopeId, r!.EnvelopeId);
+        Assert.Equal(EnvelopeId, PlanoNaGravacao.Resumir(File.ReadLines(p.Jsonl("sessao-i5-1"))).EnvelopeId);
+
+        // disco que recusa TODA escrita do plano: o .meta.json não diz um envelope que o .jsonl não tem
+        FalhaNoPlano? sempre = null;
+        var q = new Pista(pasta => sempre = new FalhaNoPlano(pasta, falhas: int.MaxValue));
+        q.Rec.DefinirPlano(PlanoStintParser.LerDaRespostaNuvem(Envelope3110, Agora3110).Plano);
+        q.Andar(3, 40);
+        var rq = q.Rec.Encerrar("manual");
+        Assert.True(sempre!.Falhas > 1);                                        // tentou de novo a cada registro
+        Assert.Empty(EventosPlano(q.Jsonl("sessao-i5-1")));
+        Assert.Null(rq!.EnvelopeId);
+        using var meta = JsonDocument.Parse(File.ReadAllText(q.Meta("sessao-i5-1")));
+        Assert.True(!meta.RootElement.TryGetProperty("EnvelopeId", out var e) || e.ValueKind == JsonValueKind.Null);
     }
 }

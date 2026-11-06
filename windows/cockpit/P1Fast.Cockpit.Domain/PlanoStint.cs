@@ -73,6 +73,7 @@ public static class MotivoSemPlano
     public const string EnvelopeSemPlano = "envelope-sem-plano"; // envelope sem plano_stint
     public const string ForaDoDia = "fora-do-dia";              // o último envelope é de outro dia (Brasília)
     public const string PlanoInvalido = "plano-invalido";       // plano sem voltas, ou «treinar» sem foco
+    public const string PlanoPendente = "plano-pendente";       // a nuvem tem o plano, mas ele espera o carro parar para entrar na barra
     public static string Http(int status) => "http-" + status.ToString(CultureInfo.InvariantCulture);
 }
 

@@ -7,6 +7,7 @@
 // Por que importa: a parada de 12 s no box parte o stint em várias gravações (31/10: manhã 1, manhã 2
 // e tarde) sem nada em comum. O envelope do plano é o identificador comum do stint.
 
+using System.Globalization;
 using System.Text.Json;
 
 namespace P1Fast.Cockpit.Domain;
@@ -23,6 +24,29 @@ public sealed record PlanoDaGravacao(
 
 public static class PlanoNaGravacao
 {
+    /// <summary>O que a gravação leva a cada leitura da nuvem (laudo do revisor, 06/11/2026, achados 1 e 2).
+    /// `atual` = o plano da barra (TrocaPlanoStint.Atual); `leitura` = o que a nuvem disse agora; `agoraIso` = a hora
+    /// do GPS (null = agora, como no PlanoStintParser). Regras, nesta ordem:
+    ///   • plano da barra do DIA (Brasília) → ele, sem motivo. Sem como julgar o dia (hora ou data ilegível) → ele;
+    ///   • a nuvem tem plano, mas ele espera o carro parar para entrar na barra → nenhum, «plano-pendente»
+    ///     (antes saía «sem-rede», que é inventado: a rede respondeu);
+    ///   • a barra ficou com o plano de OUTRO dia (programa aberto de um dia para o outro) → nenhum, «fora-do-dia»
+    ///     (antes a gravação de hoje levava o envelope de ontem e juntava dias diferentes na nuvem);
+    ///   • senão → nenhum, com o motivo da leitura.
+    /// A barra não muda (continua mostrando o que mostrava). Puro, nunca lança.</summary>
+    public static (PlanoStint? Plano, string? Motivo) ParaGravar(PlanoStint? atual, LeituraPlanoStint leitura, string? agoraIso)
+    {
+        if (atual is not null)
+        {
+            var hoje = PlanoStintParser.DiaBrasilia(agoraIso ?? DateTimeOffset.UtcNow.ToString("O", CultureInfo.InvariantCulture));
+            var dia = PlanoStintParser.DiaBrasilia(atual.EnvelopeCriadoEm ?? atual.AprovadoEm);
+            if (hoje is null || dia is null || dia == hoje) return (atual, null);
+        }
+        if (leitura.Plano is not null) return (null, MotivoSemPlano.PlanoPendente);
+        if (atual is not null) return (null, MotivoSemPlano.ForaDoDia);
+        return (null, leitura.Motivo ?? MotivoSemPlano.SemRede);
+    }
+
     /// <summary>Resume os eventos 'plano' das linhas cruas do .jsonl. O plano que vale é o ÚLTIMO
     /// com envelope (o que estava em vigor no fim); Envelopes = todos os envelopes vistos, em ordem,
     /// sem repetir; Motivo só quando a gravação inteira ficou sem plano (o último motivo).</summary>
