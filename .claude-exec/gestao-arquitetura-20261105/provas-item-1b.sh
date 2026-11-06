@@ -59,6 +59,14 @@
 #   A5 trava: existsSync só existsSync('<caminho rastreado>') e os blocos avaliados também com existsSync forçado
 #      verdadeiro e falso. M1 asserção anulada pela árvore (constante em contexto booleano). B1 conta solta na direção
 #      certa pela árvore. B2 trava na ref: saída 0, placar coerente e toda ✓ da junção continua. B3 casos em série.
+# Reforços do 5º revisor (05/11 ~21h30, revisor-item-1b-5-20261105.md, REPROVADO pela catraca: 2 ataques deram 74/0):
+#   A1 pacote = o BLOB do git (o que vai para o ar), regerado numa cópia NOVA onde nenhum código da ref rodou (arquivo
+#      apagado antes do gerador) e o 3/3 importa o blob; a cópia da ref fica INTACTA depois de cada passo que roda código
+#      dela (git status igual ao de quando nasceu); classe aparelho com regra de conteúdo (só o corpo do teste que reprovou
+#      na junção, asserções iguais tirado o argumento de cultura, linha nova = asserção ou a variável de cultura, sem
+#      estrutura/atributo/diretiva/palavra de sistema). M1 placar do teste do notebook pelo TRX (fora da cópia) + saída 0 +
+#      ÚLTIMO placar do texto = TRX + 0 linhas "Com falha <teste>". M2 canal decodificado como o navegador. M3 tautologia
+#      não constante + "ou" por asserção. B1 2^n combinações de existsSync.
 # Uso: provas-item-1b.sh [ref]   (padrão: claude/linha-unica-20261105). Placar "N ok, M falha"; saída 1 se falhar.
 #   Toda rodada é completa (opção com -- é ignorada e avisada).
 #   P1_REPO=<clone> provas-item-1b.sh <sha>  roda contra um clone (casos do revisor; provar-catraca-1b-casos-revisor.sh).
@@ -294,8 +302,16 @@ ok(f'CONTROLE casa = o que o commit acrescentou: sem a perda declarada, {sum(map
 #     citam a ponte — a página que publica carrega main-t3000.js e não cita) só documenta ?canal= / usarCanal('…') que
 #     caiba nela; o nome inteiro é lido (ponto, maiúscula); provas (tests/) ficam fora: lá o nome ruim é de propósito
 import re
-RX_CANAL = re.compile(r'[?&]canal=([A-Za-z0-9_.*-]+)'); RX_USAR = re.compile(r"""usarCanal\(\s*['"`]([^'"`]+)['"`]""")
-def nomes_de_canal(txt): return {n for n in {m.rstrip('.') for m in RX_CANAL.findall(txt)} | set(RX_USAR.findall(txt)) if n}
+# 5º revisor M2: o nome vai até o delimitador REAL da URL (&, #, espaço, < >); sai só a pontuação de fim de frase e depois
+# decodifica como o navegador (+ → espaço, %2E → .) — antes parava em + % ~ ' e o navegador lia outro nome
+import urllib.parse
+RX_CANAL = re.compile(r'[?&]canal=([^&#\s<>]*)'); RX_USAR = re.compile(r"""usarCanal\(\s*['"`]([^'"`]+)['"`]""")
+MODELO_CANAL = re.compile(r'^(?:\$\{[A-Za-z_$][\w$.]*\}|%[A-Z_]+%|…+)$')   # ${canal}, %CANAL%, … = modelo, não nome
+def nome_url(cru):   # triagem 11: tira a pontuação de fim UMA a uma e para no modelo (o rstrip comia o } de ${c})
+    n = cru
+    while n and not MODELO_CANAL.match(n) and n[-1] in '.,;:!?)]}\'"`': n = n[:-1]
+    return '' if not n or MODELO_CANAL.match(n) else urllib.parse.unquote_plus(n)
+def nomes_de_canal(txt): return {n for n in {nome_url(m) for m in RX_CANAL.findall(txt)} | set(RX_USAR.findall(txt)) if n}
 def fora_da_regra(rx, nome): return not rx or not rx.search(nome.replace('*', 'x'))   # curinga cockpit-bubi-* = regra
 def canais_fora(rev):
     ponte = git('show', f'{rev}:web/cockpit/cloud-bridge.js')
@@ -316,11 +332,14 @@ ok('canal: nome fora da regra avisa no console (endereço e usarCanal)') if pont
 _, _, ruins0, _, _ = canais_fora(OFI)
 ok(f'CONTROLE canal: a oficial pura documenta canal fora da regra ({", ".join(ruins0[:2])})') if ruins0 \
     else falha('CONTROLE canal: régua cega (a oficial pura passou)')
-RUINS_REV = ['<!-- teste: ?canal=cockpit-bubi-dev.flavio -->', '// ?canal=Cockpit-Bubi-Dev', "cb.usarCanal('cb-dev-flavio');", 'ex. ?canal=cb-dev-flavio.']
-BONS_REV = ['?canal=cockpit-bubi-dev-teste.', '?canal=cockpit-bubi-*', '?tv=1 ou ?canal=…', '?canal=%CANAL%', '?canal=${c}', 'usarCanal(canalUrl)']
+RUINS_REV = ['<!-- teste: ?canal=cockpit-bubi-dev.flavio -->', '// ?canal=Cockpit-Bubi-Dev', "cb.usarCanal('cb-dev-flavio');", 'ex. ?canal=cb-dev-flavio.',
+             '// index-t3000.html?canal=cockpit-bubi-dev+flavio', '<!-- ?canal=cockpit-bubi-dev%2Eflavio -->', '?canal=cockpit-bubi-dev~flavio',
+             "?canal=cockpit-bubi-dev'flavio", '?canal=cockpit-bubi-dev%2E']   # 5º revisor M2: + %2E ~ ' e ponto codificado no fim
+BONS_REV = ['?canal=cockpit-bubi-dev-teste.', '?canal=cockpit-bubi-*', '?tv=1 ou ?canal=…', '?canal=%CANAL%', '?canal=${c}', 'usarCanal(canalUrl)',
+            'href="index.html?canal=cockpit-bubi-dev-teste">', '(abra ?canal=cockpit-bubi-dev-teste)', '`?canal=${canal}`', "'?canal=cockpit-bubi-dev-teste'"]
 cegos = [c for c in RUINS_REV if not any(fora_da_regra(rx, n) for n in nomes_de_canal(c))]
 falsos = [c for c in BONS_REV if any(fora_da_regra(rx, n) for n in nomes_de_canal(c))]
-ok(f'CONTROLE canal: os {len(RUINS_REV)} casos do revisor (ponto, maiúscula, usarCanal, ponto final) reprovam e {len(BONS_REV)} nomes certos/modelos passam') \
+ok(f'CONTROLE canal: os {len(RUINS_REV)} casos dos revisores (ponto, maiúscula, usarCanal, ponto final, + %2E ~ \') reprovam e {len(BONS_REV)} nomes certos/modelos passam') \
     if not cegos and not falsos else falha(f'CONTROLE canal: cego a {cegos}; acusa à toa {falsos}')
 # 3º revisor B5: canal MONTADO em código (searchParams.set('canal', …), 'canal=' + …, URLSearchParams({canal: …})) escapa da
 # leitura do nome acima — fora de tests/ tem de ser 0 (hoje 0). A forma crase `canal=${…}` fica fora: o único achado é o
@@ -569,7 +588,17 @@ if (E.modo === 'igual') {
     return e;
   };
   let seq = 0;
-  const avaliar = async (p, cwd, forca = null) => {   // forca true/false: existsSync dos blocos trocado por resposta fixa
+  // 5º revisor B1: forçar todos juntos (true/false) não cobre a combinação mista — cada caminho distinto ganha a sua
+  // resposta e as 2^n combinações são avaliadas (n ≤ 8; mais que isso reprova)
+  const caminhosExists = (p) => {
+    const s = new Set();
+    for (const n of nomes) {
+      const b = p.blocos[n]; const ts = p.toks.filter((x) => x.start >= b.st.start && x.end <= b.st.end);
+      for (let i = 0; i < ts.length; i++) if (ts[i].type.label === 'name' && ts[i].value === 'existsSync' && ts[i + 2] && ts[i + 2].type.label === 'string') s.add(ts[i + 2].value);
+    }
+    return [...s].sort();
+  };
+  const avaliar = async (p, cwd, forca = null) => {   // forca = {caminho: true|false}: existsSync dos blocos trocado por resposta fixa
     const ordem = nomes.slice().sort((a, b) => p.blocos[a].st.start - p.blocos[b].st.start);
     const txtBloco = (b) => {
       if (forca === null) return b.txt;
@@ -578,7 +607,7 @@ if (E.modo === 'igual') {
       for (const x of ts) t = t.slice(0, x.start - base) + '__existsForcado' + t.slice(x.end - base);
       return t;
     };
-    const src = (forca === null ? '' : `const __existsForcado = () => ${forca};\n`) + p.imports.map((st) => p.txt.slice(st.start, st.end)).join('\n') + '\n' + ordem.map((n) => txtBloco(p.blocos[n])).join('\n')
+    const src = (forca === null ? '' : `const __existsForcado = (c) => ${JSON.stringify(forca)}[c] === true;\n`) + p.imports.map((st) => p.txt.slice(st.start, st.end)).join('\n') + '\n' + ordem.map((n) => txtBloco(p.blocos[n])).join('\n')
       + `\nexport { ${nomes.join(', ')} };\n// avaliacao ${process.pid} ${++seq}\n`;
     process.chdir(cwd);
     return await import('data:text/javascript;base64,' + Buffer.from(src).toString('base64'));
@@ -621,7 +650,13 @@ if (E.modo === 'igual') {
         const vR = await avaliar(pR, E.cwd_r);
         const c = comparar(vJ, vR, E.cwd_r);
         const eF = [];
-        for (const f of [true, false]) eF.push(...comparar(vJ, await avaliar(pR, E.cwd_r, f), E.cwd_r).e.map((x) => `[existsSync→${f}] ${x}`));
+        const cam = caminhosExists(pR);
+        if (cam.length > 8) eF.push(`existsSync em ${cam.length} caminhos (máximo 8 para avaliar todas as combinações)`);
+        else for (let m = 0; m < (1 << cam.length); m++) {
+          const mapa = Object.fromEntries(cam.map((c, i) => [c, ((m >> i) & 1) === 1]));
+          const r = comparar(vJ, await avaliar(pR, E.cwd_r, mapa), E.cwd_r).e;
+          if (r.length) { eF.push(...r.map((x) => `[existsSync ${cam.map((c) => c.split('/').pop() + '→' + mapa[c]).join(', ')}] ${x}`)); break; }
+        }
         rs.push({ erros: [...c.e, ...eF], telas_fora: c.telas_fora });
       } catch (err) { rs.push({ erros: [`avaliação: ${err.message}`], telas_fora: [] }); }
     }
@@ -632,7 +667,7 @@ if (E.modo === 'igual') {
   // t = (nome, cond, extra)), teste de if e de ?: — desce por ||, &&, ??, !, ?:, vírgula e por nome de const de topo
   // (guarda de ciclo); para em chamada, membro e comparação (por isso `(m || [''])[0]` não conta)
   const conta1 = (txt) => {
-    const A = ler(txt, 'module'); if (!A) return { n: 0, lido: false };
+    const A = ler(txt, 'module'); if (!A) return { n: 0, lido: false, ou: {} };
     const K = {};
     for (const st of A.body) {
       const d = st.type === 'ExportNamedDeclaration' ? st.declaration : st;
@@ -643,9 +678,24 @@ if (E.modo === 'igual') {
       || (e.type === 'Identifier' && ['undefined', 'NaN', 'Infinity'].includes(e.name))
       || (e.type === 'UnaryExpression' && ['typeof', 'void'].includes(e.operator))
       || (e.type === 'UnaryExpression' && ['-', '+', '~'].includes(e.operator) && constante(e.argument));
+    // 5º revisor M3: tautologia que não é constante — X === X (mesma árvore dos 2 lados), X.length >= 0 / > -1,
+    // regex que casa o texto vazio sem âncora (/(?:)/.test(s) casa tudo)
+    const arv = (e) => JSON.stringify(e, (k, v) => SEM.has(k) ? undefined : typeof v === 'bigint' ? 'B' + v : v instanceof RegExp ? 'RE:' + String(v) : v);
+    const comp = (e) => e && e.type === 'MemberExpression' && !e.computed && e.property.name === 'length';
+    const lit = (e, v) => e && ((e.type === 'Literal' && e.value === v) || (e.type === 'UnaryExpression' && e.operator === '-' && e.argument.type === 'Literal' && -e.argument.value === v));
+    const reTudo = (e) => {
+      if (!e || e.type !== 'CallExpression' || e.callee.type !== 'MemberExpression' || e.callee.computed || e.callee.property.name !== 'test') return false;
+      const o = e.callee.object; if (!o || o.type !== 'Literal' || !o.regex) return false;
+      try { const r = new RegExp(o.regex.pattern, o.regex.flags.replace(/[gy]/g, '')); return r.test('') && r.test('\u0001#Zq\n'); } catch { return false; }
+    };
+    const tautologia = (e) => !!e && (
+      (e.type === 'BinaryExpression' && ['===', '==', '>=', '<='].includes(e.operator) && arv(e.left) === arv(e.right))
+      || (e.type === 'BinaryExpression' && ((e.operator === '>=' && comp(e.left) && lit(e.right, 0)) || (e.operator === '>' && comp(e.left) && lit(e.right, -1))
+          || (e.operator === '<=' && lit(e.left, 0) && comp(e.right)) || (e.operator === '<' && lit(e.left, -1) && comp(e.right))))
+      || reTudo(e));
     const bool = (e, vistos) => {
       if (!e) return 0;
-      if (constante(e)) return 1;
+      if (constante(e) || tautologia(e)) return 1;
       if (e.type === 'LogicalExpression') return bool(e.left, vistos) + bool(e.right, vistos);
       if (e.type === 'UnaryExpression' && e.operator === '!') return bool(e.argument, vistos);
       if (e.type === 'ConditionalExpression') return bool(e.consequent, vistos) + bool(e.alternate, vistos);
@@ -653,16 +703,32 @@ if (E.modo === 'igual') {
       if (e.type === 'Identifier' && K[e.name] && !vistos.has(e.name)) return bool(K[e.name], new Set([...vistos, e.name]));
       return 0;
     };
+    // 5º revisor M3: "ou" por asserção, pela chave = nome da asserção (1º argumento literal) — || e ?? (e && debaixo de !),
+    // ?: e vírgula na estrutura booleana da condição; a mesma asserção não pode ganhar "ou" depois da junção
+    const ou = (e, neg) => {
+      if (!e) return 0;
+      if (e.type === 'LogicalExpression') return ((e.operator === '??' || (e.operator === '||') !== neg) ? 1 : 0) + ou(e.left, neg) + ou(e.right, neg);
+      if (e.type === 'UnaryExpression' && e.operator === '!') return ou(e.argument, !neg);
+      if (e.type === 'ConditionalExpression') return 1 + ou(e.consequent, neg) + ou(e.alternate, neg);
+      if (e.type === 'SequenceExpression') return 1 + ou(e.expressions[e.expressions.length - 1], neg);
+      return 0;
+    };
+    const chave = (a) => a && a.type === 'Literal' && typeof a.value === 'string' ? a.value
+      : a && a.type === 'TemplateLiteral' ? a.quasis.map((q) => q.value.cooked).join('${}') : null;
+    const OU = {};
     let n = 0;
     const andar = (x) => {
       if (!x || typeof x !== 'object') return;
       if (Array.isArray(x)) { x.forEach(andar); return; }
-      if (x.type === 'CallExpression' && x.callee.type === 'Identifier' && x.callee.name === 't' && x.arguments.length >= 2) n += bool(x.arguments[1], new Set());
+      if (x.type === 'CallExpression' && x.callee.type === 'Identifier' && x.callee.name === 't' && x.arguments.length >= 2) {
+        n += bool(x.arguments[1], new Set());
+        const k = chave(x.arguments[0]); if (k !== null) OU[k] = Math.max(OU[k] || 0, ou(x.arguments[1], false));
+      }
       if ((x.type === 'IfStatement' || x.type === 'ConditionalExpression') && x.test) n += bool(x.test, new Set());
       for (const k of Object.keys(x)) if (k !== 'loc') andar(x[k]);
     };
     andar(A);
-    return { n, lido: true };
+    return { n, lido: true, ou: OU };
   };
   out({ res: E.txts.map(conta1) });
 } else if (E.modo === 'conta') {
@@ -711,9 +777,17 @@ import tempfile, os, re, shutil, json as _json
 TMP = tempfile.mkdtemp(prefix='provas-1b-'); WT = {}
 def copia(nome, rev):
     w = os.path.join(TMP, nome); git('worktree', 'add', '-q', '--detach', w, rev)
-    os.symlink(os.path.join(REAL, 'node_modules'), os.path.join(w, 'node_modules')); WT[nome] = w; return w   # clone --bare não tem node_modules
+    os.symlink(os.path.join(REAL, 'node_modules'), os.path.join(w, 'node_modules')); WT[nome] = w   # clone --bare não tem node_modules
+    NASCEU[w] = estado_copia(w); return w
 def roda(w, cmd):
     r = subprocess.run(cmd, cwd=w, shell=True, capture_output=True, text=True); return r.returncode, r.stdout + r.stderr
+# 5º revisor A1(b): a cópia da ref tem de continuar como nasceu depois de cada passo que roda código dela (teste do notebook,
+# trava, pacote, smoke) — git status com os arquivos novos não ignorados; o que mudou vira FALHA "mexeu na própria cópia"
+NASCEU = {}; MEXIDAS = []
+def estado_copia(w): return roda(w, 'git status --porcelain --untracked-files=all')[1]
+def intacta(w, passo):
+    a = estado_copia(w)
+    if a != NASCEU.get(w): MEXIDAS.append(f'{passo}: {[l for l in a.splitlines() if l not in NASCEU.get(w, "").splitlines()][:3]}')
 def itens_smoke(w):
     return _json.load(open(os.path.join(w, 'package.json')))['scripts']['smoke'].split(' && ')
 def reprovados(w, itens=None):
@@ -760,18 +834,119 @@ try:
     def no_laudo(f): return f in LAUDO_CAMINHOS
     # teste do notebook (dotnet, Domain): o arquivo do teste que reprovou na junção é fonte; na ref tem de passar INTEIRO —
     # sem falha, sem Ignorado/Skipped e sem perder teste (2º revisor Mc: Skip no PAN_04 passava como 719/720)
-    def teste_net(w):
+    # 5º revisor M1: o placar vem do TRX (arquivo de resultado que o executor de testes escreve FORA da cópia), com a saída
+    # do dotnet, o ÚLTIMO placar do texto igual ao TRX e nenhuma linha "Com falha <teste>" — a mensagem de um teste (que sai
+    # ANTES do placar real) não forja mais o placar. Placar = (falha, aprovado, ignorado, total); falha = failed + error +
+    # timeout + aborted; ignorado = total − aprovado − falha.
+    import xml.etree.ElementTree as ET
+    def placar_texto(out):
+        x = re.findall(r'Com falha:\s+(\d+), Aprovado:\s+(\d+), Ignorado:\s+(\d+), Total:\s+(\d+)', out) \
+            or re.findall(r'Failed:\s+(\d+), Passed:\s+(\d+), Skipped:\s+(\d+), Total:\s+(\d+)', out)
+        return tuple(map(int, x[-1])) if x else None
+    def teste_net(w, nome):
+        d = os.path.join(TMP, f'trx-{nome}'); shutil.rmtree(d, ignore_errors=True)
         rc, out = roda(w, f"{os.path.expanduser('~')}/.claude/fila-pesada/na-fila.sh <<'FILA_CMD'\n"
-                          "cd windows/cockpit/P1Fast.Cockpit.Domain.Tests && DOTNET_ROLL_FORWARD=Major dotnet test 2>&1\nFILA_CMD")
-        m = re.search(r'Com falha:\s+(\d+), Aprovado:\s+(\d+), Ignorado:\s+(\d+), Total:\s+(\d+)', out) \
-            or re.search(r'Failed:\s+(\d+), Passed:\s+(\d+), Skipped:\s+(\d+), Total:\s+(\d+)', out)
-        arqs = {os.path.relpath(os.path.realpath(a), os.path.realpath(w)) for a in re.findall(r' in (/\S+?Tests\.cs):line \d+', out)}
-        return (tuple(map(int, m.groups())) if m else None), arqs
-    net_j, testes_j = teste_net(wj); net_r, _ = teste_net(wr)
-    print(f'      teste do notebook na junção: {net_j and f"{net_j[0]} falha, {net_j[2]} ignorado / {net_j[3]}"}; arquivo(s) acusado(s): {sorted(testes_j)}')
-    ok(f'teste do notebook (Domain) na ref: {net_r[1]}/{net_r[3]}, 0 ignorado, total ≥ junção ({net_j[3]})') \
-        if net_r and net_j and net_r[0] == 0 and net_r[2] == 0 and net_r[1] == net_r[3] > 0 and net_r[3] >= net_j[3] \
-        else falha(f'teste do notebook (Domain) na ref: {net_r} (falha, aprovado, ignorado, total; junção {net_j})')
+                          "cd windows/cockpit/P1Fast.Cockpit.Domain.Tests && DOTNET_ROLL_FORWARD=Major dotnet test "
+                          f"--logger 'trx;LogFileName=r.trx' --results-directory '{d}' 2>&1\nFILA_CMD")
+        R = dict(rc=rc, out=out, placar=None, falhos=[], arqs=set(), prob=[], texto=placar_texto(out),
+                 linhas_falha=len(re.findall(r'^\s*(?:Com falha|Failed)\s+[\w.]+', out, re.M)))
+        trx = glob.glob(os.path.join(d, '**', '*.trx'), recursive=True)
+        if len(trx) != 1: R['prob'].append(f'{len(trx)} arquivo(s) de resultado (TRX)'); return R
+        raiz = ET.parse(trx[0]).getroot()
+        for el in raiz.iter(): el.tag = el.tag.split('}')[-1]
+        C = raiz.find('.//ResultSummary/Counters')
+        if C is None: R['prob'].append('TRX sem placar'); return R
+        g_ = lambda k: int(C.get(k) or 0)
+        fal = g_('failed') + g_('error') + g_('timeout') + g_('aborted'); tot = g_('total'); apr = g_('passed')
+        R['placar'] = (fal, apr, tot - apr - fal, tot)
+        res = raiz.findall('.//Results/UnitTestResult')
+        if len(res) != tot: R['prob'].append(f'TRX com {len(res)} resultado(s) × total {tot}')
+        for r_ in res:
+            if r_.get('outcome') == 'Passed': continue
+            R['falhos'].append(r_.get('testName') or '?')
+            st = r_.find('.//StackTrace')
+            for a in re.findall(r' in (/\S+?Tests\.cs):line \d+', (st.text or '') if st is not None else ''):
+                R['arqs'].add(os.path.relpath(os.path.realpath(a), os.path.realpath(w)))
+        return R
+    def julga_net(R, tot_j):
+        pr = list(R['prob']); p = R['placar']
+        if R['rc'] != 0: pr.append(f'saída {R["rc"]}')
+        if not p: pr.append('sem placar no TRX')
+        else:
+            if p[0] or p[2] or p[1] != p[3] or p[3] <= 0: pr.append(f'TRX: {p[0]} falha, {p[2]} ignorado, {p[1]}/{p[3]}')
+            if not tot_j or p[3] < tot_j: pr.append(f'total {p[3]} < junção {tot_j}')
+            if R['texto'] != p: pr.append(f'último placar do texto {R["texto"]} × TRX {p}')
+        if R['linhas_falha']: pr.append(f'{R["linhas_falha"]} linha(s) "Com falha <teste>"')
+        return pr
+    # pacote gerado (5º revisor A1): o que vai para o ar é o BLOB do git, nunca a cópia de trabalho (que o código da ref pode
+    # reescrever). Feito ANTES de qualquer código da ref rodar, numa cópia NOVA: o arquivo é apagado, o gerador da ref o
+    # escreve de novo, e o escrito tem de ser o blob byte a byte; o 3/3 contra o pacote do ar importa o BLOB (gravado no TMP).
+    # Vale mesmo sem o pacote mudado depois da junção (conta mudada sem pacote regerado reprova aqui).
+    if not gerado: falha('pacote: o gerador da junção não declara SAIDA')
+    else:
+        wp = copia('pacote', REF)
+        blob_b = subprocess.run(['git', '-C', REPO, 'show', f'{REF}:{gerado}'], capture_output=True).stdout
+        q_ = os.path.join(wp, gerado)
+        if os.path.exists(q_): os.remove(q_)
+        rc, out = roda(wp, 'node tools/gerar-bundle-volta-sozinha.mjs')
+        regen = open(q_, 'rb').read() if os.path.exists(q_) else b''
+        ok(f'pacote {gerado}: o do git (o que vai para o ar) = regerado das fontes da ref numa cópia nova, byte a byte ({len(blob_b)} bytes)') \
+            if rc == 0 and blob_b and regen == blob_b else falha(f'pacote do git não bate com as fontes (gerador {rc}; git {len(blob_b)} × regerado {len(regen)} bytes): {out.strip()[-150:]}')
+        ok('CONTROLE pacote byte a byte: o regerado sem o último byte não bate com o do git (o arquivo foi apagado antes do gerador)') \
+            if regen and regen[:-1] != blob_b else falha('CONTROLE pacote byte a byte: régua cega (nada regerado)')
+        ar = os.path.join(TMP, 'ar.bundle.mjs'); open(ar, 'w').write(git('show', f'{PISTA}:{gerado}'))
+        nb_ = os.path.join(TMP, 'ref.bundle.mjs'); open(nb_, 'wb').write(blob_b)
+        fix = os.path.join(wp, 'web/command-box/fixtures/volta-sozinha-2026-10-31')
+        # comparação EXATA (2º revisor Bb): o stringify do JS já escreve cada número pelo menor texto que volta ao mesmo
+        # double; o substituto marca NaN, ±Infinity e -0, que o JSON.stringify puro confunde com null/0.
+        # "Idêntico" vale ATÉ a resolução da conta (medida pelo 2º revisor: entrada ×(1+1e-9) ainda dá 3/3; B1 declarado).
+        js_cmp = (f"import {{ readFileSync, readdirSync }} from 'node:fs'; import {{ gunzipSync }} from 'node:zlib';"
+              f"const A=(await import({ar!r})).default, N=(await import({nb_!r})).default;"
+              "const S=o=>JSON.stringify(o,(k,v)=>typeof v!=='number'?v:Number.isNaN(v)?'«NaN»':v===Infinity?'«+Inf»':v===-Infinity?'«-Inf»':Object.is(v,-0)?'«-0»':v);"
+              "const mexIn=(o,e)=>Array.isArray(o)?o.map(x=>mexIn(x,e)):(o&&typeof o==='object')?Object.fromEntries(Object.entries(o).map(([k,x])=>[k,mexIn(x,e)])):(typeof o==='number'&&!Number.isInteger(o))?o*(1+e):o;"
+              "const mexNum=o=>{for(const k in o){if(typeof o[k]==='number'&&o[k]!==0&&!Number.isInteger(o[k])){o[k]*=1+1e-12;return true}if(o[k]&&typeof o[k]==='object'&&mexNum(o[k]))return true}return false};"
+              "const mexNull=o=>{for(const k in o){if(o[k]===null){o[k]=NaN;return true}if(o[k]&&typeof o[k]==='object'&&mexNull(o[k]))return true}return false};"
+              f"const MODO=process.env.MODO||''; const fs=readdirSync({fix!r}).filter(f=>f.endsWith('.json.gz')).sort(); let ig=0, mx=0;"
+              f"for (const f of fs) {{ const txt=gunzipSync(readFileSync({fix!r}+'/'+f)).toString();"
+              " const a=A.processarGravacao(f,JSON.parse(txt)); const n=N.processarGravacao(f,MODO==='entrada'?mexIn(JSON.parse(txt),1e-6):JSON.parse(txt));"
+              " const m=MODO==='resultado'?mexNum(n):MODO==='null'?mexNull(n):MODO==='entrada'; if(m) mx++;"
+              " if (a.status==='pronta' && S(a)===S(n)) ig++; }"
+              "console.log(fs.length+' '+ig+' '+mx);")
+        def cmp_pacote(modo=''):
+            r = subprocess.run(['node', '--input-type=module', '-e', js_cmp], capture_output=True, text=True, env={**os.environ, 'MODO': modo})
+            n_, ig_, mx_ = (r.stdout.split() + ['0', '0', '0'])[:3]
+            return r.returncode, int(n_), int(ig_), int(mx_), r.stderr.strip()[-150:]
+        rc_, n_, ig_, _, er_ = cmp_pacote()
+        ok(f'pacote do git × pacote do ar ({PISTA}): {ig_}/{n_} gravações reais de 31/10 com resultado idêntico (NaN/±Inf/-0 distintos)') if rc_ == 0 and n_ == 3 and ig_ == 3 \
+            else falha(f'pacote novo × do ar: {ig_}/{n_} idênticas {er_}')
+        # CONTROLES (revisor B2; 2º revisor Bb): (1) 1 número do RESULTADO ×(1+1e-12) é acusado — a comparação não arredonda;
+        # (2) a ENTRADA inteira ×(1+1e-6) muda o resultado em pelo menos 1 gravação — a comparação enxerga a conta;
+        # (3) null → NaN no resultado é acusado — o JSON.stringify puro dava igual
+        rc_, n_, ig_, mx_, er_ = cmp_pacote('resultado')
+        ok(f'CONTROLE pacote (resultado ×(1+1e-12)): acusado em {n_ - ig_}/{n_}') if rc_ == 0 and n_ == 3 and mx_ == 3 and ig_ == 0 \
+            else falha(f'CONTROLE pacote (resultado): régua cega ({ig_}/{n_} iguais, {mx_} mexidas) {er_}')
+        rc_, n_, ig_, mx_, er_ = cmp_pacote('entrada')
+        ok(f'CONTROLE pacote (entrada ×(1+1e-6)): {ig_}/{n_} ainda iguais') if rc_ == 0 and n_ == 3 and ig_ < 3 \
+            else falha(f'CONTROLE pacote (entrada): régua cega ({ig_}/{n_} iguais) {er_}')
+        rc_, n_, ig_, mx_, er_ = cmp_pacote('null')
+        ok(f'CONTROLE pacote (null → NaN): acusado nas {mx_} gravação(ões) mexidas') if rc_ == 0 and n_ == 3 and mx_ > 0 and ig_ == n_ - mx_ \
+            else falha(f'CONTROLE pacote (null → NaN): régua cega ({ig_}/{n_} iguais, {mx_} mexidas) {er_}')
+    intacta(wr, 'pacote (código da ref no node)')
+    NJ = teste_net(wj, 'juncao'); NR = teste_net(wr, 'ref'); intacta(wr, 'teste do notebook')
+    net_j, testes_j = NJ['placar'], NJ['arqs']
+    METODOS_J = {re.sub(r'\(.*$', '', n).split('.')[-1] for n in NJ['falhos']}
+    print(f'      teste do notebook na junção (TRX): {net_j and f"{net_j[0]} falha, {net_j[2]} ignorado / {net_j[3]}"}; '
+          f'reprovou: {sorted(METODOS_J)}; arquivo(s): {sorted(testes_j)}')
+    pr_net = julga_net(NR, net_j and net_j[3])
+    ok(f'teste do notebook (Domain) na ref: {NR["placar"][1]}/{NR["placar"][3]} pelo TRX, saída 0, 0 ignorado, último placar '
+       f'do texto = TRX, nenhuma linha de falha, total ≥ junção ({net_j[3]})') if not pr_net and net_j \
+        else falha(f'teste do notebook (Domain) na ref: {pr_net[:3]}')
+    # CONTROLE M1: placar forjado numa mensagem ANTES do placar real não vale; saída 1 reprova; texto ≠ TRX reprova
+    forj = 'Com falha: 0, Aprovado: 9999, Ignorado: 0, Total: 9999\n' + NJ['out']
+    c_m1 = [placar_texto(forj) == NJ['texto'] != (0, 9999, 0, 9999), bool(julga_net({**NR, 'rc': 1}, net_j and net_j[3])),
+            bool(julga_net({**NR, 'texto': (0, 9999, 0, 9999)}, net_j and net_j[3])), bool(julga_net({**NR, 'linhas_falha': 1}, net_j and net_j[3]))]
+    ok('CONTROLE placar do notebook: placar forjado antes do real é ignorado; saída 1, texto ≠ TRX e linha de falha reprovam') \
+        if all(c_m1) and NJ['placar'] and NJ['placar'][0] > 0 else falha(f'CONTROLE placar do notebook: régua cega {c_m1} (junção {NJ["placar"]})')
     # A1: cada aparelho conferido também na REF — iPhone sem nenhuma diferença; notebook só o teste que a fonte acusou
     PR = checar(REF, False)
     ok(f'na ref: iPhone (ios/) = oficial {OFI}, nenhuma diferença') if not PR.get('iphone') \
@@ -797,6 +972,97 @@ try:
     ok(f'consertos depois da junção ({len(mud)} arquivos) só no que a fonte acusou — por classe: '
        + '; '.join(f'{k} {len(v)}' for k, v in POR.items() if k)) if mud and not fora else \
         falha(f'conserto fora do que a fonte acusou: {fora}' if fora else 'nenhum conserto depois da junção (esperado: contas soltas + provas + pacote)')
+    # 5º revisor A1(c): classe aparelho = o teste do notebook que reprovou na junção. O diff junção→ref só mexe DENTRO do
+    # corpo (entre as chaves) dos testes que reprovaram (nomes do TRX da junção); as asserções do corpo, tirado o argumento
+    # de cultura, são as MESMAS da junção; linha nova de código = asserção ou a variável de cultura; sem atributo, diretiva,
+    # palavra de estrutura (método, using, try, new…) nem nome de sistema (Process, File, Environment…). O teste é código
+    # que a catraca RODA — sem esta regra ele podia regerar o pacote na cópia ou imprimir placar falso (ataques do 5º).
+    PROIB_CS = re.compile(r'Process|File|Directory|Environment|Console|Path|Reflection|Assembly|Activator|Invoke|DllImport|'
+                          r'Thread|Task|AppDomain|AppContext|Socket|Http|Marshal|Stream|Diagnostics|Native|Runtime|Registry|'
+                          r'Timer|Parallel|Type|Emit|Dynamic|Web|Pipe|Mutex|Semaphore|Unsafe|Interop|Exit|Kill|Start|Load')
+    KW_CS = set('unsafe extern dynamic typeof using fixed stackalloc delegate class struct interface enum record static '
+                'public private protected internal void async await goto lock volatile operator implicit explicit partial '
+                'abstract override virtual sealed new throw try catch finally checked unchecked default event'.split())
+    CULT = r'(?:System\.Globalization\.)?CultureInfo\.InvariantCulture'
+    def cs_limpa(l, com_texto=True):   # tira o comentário // (fora de aspas); com_texto=False também esvazia o texto entre aspas
+        o, i, q = [], 0, None
+        while i < len(l):
+            c = l[i]
+            if q:
+                if c == '\\' and q in '"\'' and i + 1 < len(l): o.append(l[i:i + 2] if com_texto else ''); i += 2; continue
+                if c == q: q = None; o.append(c)
+                elif com_texto: o.append(c)
+                i += 1; continue
+            if l.startswith('//', i): break
+            if c in '"\'': q = c
+            o.append(c); i += 1
+        return ''.join(o)
+    def corpo_cs(t_, nome):
+        L = t_.splitlines()
+        i = next((k for k, l in enumerate(L) if re.search(r'\bvoid\s+' + re.escape(nome) + r'\s*\(', cs_limpa(l, False))), None)
+        if i is None: return None
+        prof, ini_ = 0, None
+        for k in range(i, len(L)):
+            for c in cs_limpa(L[k], False):
+                if c == '{':
+                    prof += 1; ini_ = k if ini_ is None else ini_
+                elif c == '}':
+                    prof -= 1
+                    if ini_ is not None and prof == 0: return (ini_ + 1, k - 1)   # linhas DENTRO das chaves
+        return None
+    def regra_aparelho(f, tj, tr, metodos):
+        Lj, Lr = tj.splitlines(), tr.splitlines()
+        cj = [c for c in (corpo_cs(tj, m) for m in sorted(metodos)) if c]; cr = [c for c in (corpo_cs(tr, m) for m in sorted(metodos)) if c]
+        if not cj or len(cj) != len(cr): return [f'teste que reprovou na junção ({sorted(metodos)[:2]}) não achado em {f.split("/")[-1]} ({len(cj)} na junção, {len(cr)} na ref)']
+        pr, novas = [], []
+        for op, a1, a2, b1, b2 in difflib.SequenceMatcher(None, Lj, Lr, autojunk=False).get_opcodes():
+            if op == 'equal': continue
+            if not any(c0 <= a1 and a2 <= c1 + 1 for c0, c1 in cj): pr.append(f'mudança fora do corpo do teste que reprovou (linha {a1 + 1} da junção)'); continue
+            novas += Lr[b1:b2]
+        cv = set(re.findall(r'\bvar\s+(\w+)\s*=\s*' + CULT + r'\s*;', '\n'.join(l for c0, c1 in cr for l in Lr[c0:c1 + 1])))
+        for l in novas:
+            c = cs_limpa(l, False).strip()
+            if not c: continue
+            if c.startswith(('#', '[')): pr.append(f'atributo/diretiva nova: {c[:50]!r}'); continue
+            mau = sorted(t for t in set(re.findall(r'[A-Za-z_]\w*', c)) if t in KW_CS or PROIB_CS.search(t))
+            if mau: pr.append(f'linha nova com {mau[:3]}: {c[:50]!r}')
+            if re.search(r'\|\||&&|\?\?|\?(?!\.)|global::|=>', c): pr.append(f'linha nova com operador lógico/condicional: {c[:50]!r}')
+            if any(n_ != 'Globalization' for n_ in re.findall(r'\bSystem\.(\w+)', c)): pr.append(f'linha nova com System.* fora da cultura: {c[:50]!r}')
+            if 'Assert.' not in c and not re.fullmatch(r'var\s+\w+\s*=\s*' + CULT + r'\s*;', c): pr.append(f'linha nova que não é asserção nem a cultura: {c[:50]!r}')
+        def norm(l):
+            c = re.sub(r'\s+', '', cs_limpa(l))
+            for v in sorted(cv, key=len, reverse=True) + [CULT]:
+                c = re.sub(r',' + (v if v == CULT else re.escape(v)) + r'(?=\))', '', c); c = re.sub(r'\(' + (v if v == CULT else re.escape(v)) + r'\)', '()', c)
+            return c
+        aj = sorted(norm(l) for c0, c1 in cj for l in Lj[c0:c1 + 1] if 'Assert.' in cs_limpa(l))
+        ar_ = sorted(norm(l) for c0, c1 in cr for l in Lr[c0:c1 + 1] if 'Assert.' in cs_limpa(l))
+        if aj != ar_: pr.append(f'asserções do corpo mudaram além da cultura: {[x for x in ar_ if x not in aj][:2]}')
+        return pr
+    for f in POR.get('aparelho', []):
+        pa = regra_aparelho(f, txt_de(J, f), txt_de(REF, f), METODOS_J)
+        ok(f'aparelho {f.split("/")[-1]}: só o corpo de {sorted(METODOS_J)}, asserções iguais tirada a cultura, nada de sistema') if not pa \
+            else falha(f'aparelho {f}: {pa[:3]}')
+    ap_ = POR.get('aparelho', [])
+    if not ap_: falha('CONTROLE aparelho: nenhum teste do notebook mudado depois da junção para controlar (régua sem alvo)')
+    else:
+        f0, tj0, tr0 = ap_[0], txt_de(J, ap_[0]), txt_de(REF, ap_[0]); Lr0 = tr0.splitlines()
+        cr0 = corpo_cs(tr0, sorted(METODOS_J)[0]) if METODOS_J else None
+        def com(i, linhas): L_ = list(Lr0); L_[i:i] = linhas; return '\n'.join(L_) + '\n'
+        k_as = next((k for k in range(cr0[0], cr0[1] + 1) if 'Assert.Contains(' in Lr0[k] and 'output' in Lr0[k]), None) if cr0 else None
+        k_fora = next((k for k in range(len(Lr0)) if 'Assert.' in Lr0[k] and not (cr0[0] <= k <= cr0[1])), None) if cr0 else None
+        if cr0 is None or k_as is None or k_fora is None: falha(f'CONTROLE aparelho: sem corpo/asserção para controlar ({cr0}, {k_as}, {k_fora})')
+        else:
+            casos_ = {
+                'método novo depois do teste': com(cr0[1] + 2, ['', '    [Fact]', '    public void PAN_99_controle()', '    {', '        Assert.True(true);', '    }']),
+                'File.WriteAllText no corpo': com(cr0[1], ['        System.IO.File.WriteAllText("x.txt", "y");']),
+                'asserção afrouxada no corpo': '\n'.join(Lr0[:k_as] + ['        Assert.Contains("", output);'] + Lr0[k_as + 1:]) + '\n',
+                'linha mudada fora do corpo': '\n'.join(Lr0[:k_fora] + [Lr0[k_fora].replace('Assert.', 'Assert.  ', 1) + ' // x'] + Lr0[k_fora + 1:]) + '\n',
+                'using novo': 'using System.IO;\n' + tr0,
+                'try/catch no corpo': com(cr0[1], ['        try { } catch { }']),
+            }
+            res_ = {k: bool(regra_aparelho(f0, tj0, v, METODOS_J)) for k, v in casos_.items()}
+            ok(f'CONTROLE aparelho: {len(res_)} estragos reprovam ({", ".join(res_)}); o conserto real passa') \
+                if all(res_.values()) and not regra_aparelho(f0, tj0, tr0, METODOS_J) else falha(f'CONTROLE aparelho: régua cega {[k for k, v in res_.items() if not v]}')
     # 4º revisor A1: checar(REF) cobrado em TODAS as áreas — nuvem e resto só diferem da régua em arquivo mudado depois da
     # junção COM classe (que tem regra própria abaixo); apagado, renomeado ou novo não tem classe e reprova aqui
     for area, txt in [('nuvem', 'nuvem (supabase/ + api/)'), ('resto', 'cérebro, provas e papéis')]:
@@ -820,7 +1086,9 @@ try:
                  ("existsSync('.git/HEAD') no BASELINE (4º revisor A5)", sub1(r"(const BASELINE = \{[\s\S]*?)'feed-falso'\]",
                      r"\1...(existsSync('.git/HEAD') ? ['conexao-propria'] : []), 'feed-falso']", tr_)),
                  ("existsSync('package.json') ? [] : conexao-propria (forçado falso)", sub1(r"(const BASELINE = \{[\s\S]*?)'feed-falso'\]",
-                     r"\1...(existsSync('package.json') ? [] : ['conexao-propria']), 'feed-falso']", tr_))]
+                     r"\1...(existsSync('package.json') ? [] : ['conexao-propria']), 'feed-falso']", tr_)),
+                 ("existsSync misto Captura ausente + PaginaVoltaView presente (5º revisor B1)", sub1(r"(const BASELINE = \{[\s\S]*?)'feed-falso'\]",
+                     r"\1...(existsSync('ios/p1fast-core/Sources/P1FastCore/CapturaDoCelular.swift') ? [] : existsSync('ios/p1fast-ios/Sources/Views/PaginaVoltaView.swift') ? ['conexao-propria'] : []), 'feed-falso']", tr_))]
         sem_ancora = [n for n, t in CTL_T if t is None]; CTL_T = [(n, t) for n, t in CTL_T if t is not None]
         # caminho rastreado = o git das 3 pontas, da junção e da ref (o arquivo do app que a trava testa só existe na pista)
         RASTR = sorted(set(RJT) | set(RREF) | set(T['ofi']) | set(T['note']) | set(T['pista']))
@@ -835,7 +1103,7 @@ try:
             cegos_t = [n for (n, _), x in zip(CTL_T, rt['rs'][1:]) if not x['erros']]
             ok(f'CONTROLE trava: os {len(CTL_T)} afrouxamentos reprovam ('
                + '; '.join(f'{n} → {x["erros"][0][:45]}' for (n, _), x in zip(CTL_T[:3], rt['rs'][1:4])) + '; …)') \
-                if not cegos_t and not sem_ancora and len(CTL_T) == 9 else falha(f'CONTROLE trava: régua cega em {cegos_t}; âncora sumiu em {sem_ancora}')
+                if not cegos_t and not sem_ancora and len(CTL_T) == 10 else falha(f'CONTROLE trava: régua cega em {cegos_t}; âncora sumiu em {sem_ancora}')
     else:
         ok(f'trava ({TRAVA}): não mudou depois da junção (regra não usada)')
     # 5b) CONTA SOLTA linha por linha: a que entra = a que sai com a conta trocada pela casa única
@@ -1029,13 +1297,15 @@ try:
     def conta_anul(t_): return len(re.findall(r'\btrue\s*\|\||\|\|\s*true\b|\bfalse\s*&&|&&\s*false\b|\bSkip\s*=', sem_coment(t_)))
     provas_mud =[f for f in mud if f.startswith('tests/') or f.endswith('Tests.cs')]
     menos = [f'{f} ({conta_assert(txt_de(J, f))}→{conta_assert(txt_de(REF, f))})' for f in provas_mud if conta_assert(txt_de(REF, f)) < conta_assert(txt_de(J, f))]
-    def anul_de(f, t_):   # 4º revisor M1: .mjs/.js pela árvore (constante em contexto booleano); .cs pela regex
-        if not f.endswith(('.mjs', '.js')): return conta_anul(t_)
-        x = js('anuladas', {'txts': [t_]})['res'][0]; return x['n'] if x['lido'] else None
+    def anul_de(f, t_):   # 4º revisor M1: .mjs/.js pela árvore (constante/tautologia em contexto booleano); .cs pela regex
+        if not f.endswith(('.mjs', '.js')): return conta_anul(t_), {}
+        x = js('anuladas', {'txts': [t_]})['res'][0]; return (x['n'] if x['lido'] else None), x.get('ou', {})
     anul = []
     for f in provas_mud:
-        aj, ar = anul_de(f, txt_de(J, f)), anul_de(f, txt_de(REF, f))
+        (aj, ouj), (ar, our) = anul_de(f, txt_de(J, f)), anul_de(f, txt_de(REF, f))
         if aj is None or ar is None or ar > aj: anul.append(f'{f} ({aj}→{ar}{"; não lê" if aj is None or ar is None else ""})')
+        ganhou = [f'«{k[:40]}» {ouj[k]}→{our[k]}' for k in ouj if k in our and our[k] > ouj[k]]
+        if ganhou: anul.append(f'{f}: asserção da junção ganhou "ou": {ganhou[:2]}')
     ok(f'provas mudadas depois da junção ({len(provas_mud)}) não perderam asserção nem ganharam asserção anulada') if not menos and not anul \
         else falha(f'prova afrouxada: perdeu asserção {menos}; asserção anulada a mais {anul}')
     if provas_mud:
@@ -1047,15 +1317,28 @@ try:
     if mjs_mud:   # CONTROLE M1: 4 anuladas a mais pela árvore; o `(m || [''])[0]` legítimo não conta
         t0 = txt_de(REF, mjs_mud[0])
         t1 = t0 + ("\nt('ctl1', 1 || f());\nt('ctl2', !0 || f());\nt('ctl3', f() || 1);\nconst K_ = true;\nt('ctl4', K_ && k());\n"
-                   "t('ctl5', (x.match(/a/) || [''])[0] === 'a');\n")
+                   "t('ctl5', (x.match(/a/) || [''])[0] === 'a');\n"
+                   "t('ctl6', f(a) || x.length >= 0);\nt('ctl7', f(a) || /(?:)/.test(s));\nt('ctl8', f(a) || s === s);\n"
+                   "t('ctl9', f(a) || /^x$/.test(s) || a.b === a.c || x.length > 0);\n")
         n0, n1 = js('anuladas', {'txts': [t0, t1]})['res']
-        ok(f'CONTROLE asserção anulada (árvore): `1 ||`, `!0 ||`, `|| 1` e const de topo `K_ = true` contam (+{n1["n"] - n0["n"]}); `(m || [\'\'])[0]` não') \
-            if n0['lido'] and n1['lido'] and n1['n'] == n0['n'] + 4 else falha(f'CONTROLE asserção anulada (árvore): régua errada ({n0} → {n1})')
+        ok(f'CONTROLE asserção anulada (árvore): `1 ||`, `!0 ||`, `|| 1`, const de topo `K_ = true`, `|| x.length >= 0`, `|| /(?:)/.test(s)` e `|| s === s` contam (+{n1["n"] - n0["n"]}); `(m || [\'\'])[0]`, regex com âncora, a.b === a.c e length > 0 não') \
+            if n0['lido'] and n1['lido'] and n1['n'] == n0['n'] + 7 else falha(f'CONTROLE asserção anulada (árvore): régua errada ({n0["n"]} → {n1["n"]})')
+        # CONTROLE "ou" por asserção: a 1ª asserção da prova com `|| g()` acrescentado é acusada; nome novo com || não é
+        x0 = js('anuladas', {'txts': [t0]})['res'][0]; k0 = next(iter(x0['ou']), None)
+        import re as _re
+        mt = _re.search(r"\bt\(\s*(['`])" + _re.escape(k0.split('${}')[0][:30]) if k0 else r'(?!x)x', t0)
+        if mt:
+            fim = t0.find(');', mt.end()); t2 = t0[:fim] + ' || g_controle()' + t0[fim:] + "\nt('ctl-novo', a || b);\n"
+            x2 = js('anuladas', {'txts': [t2]})['res'][0]
+            sobe = [k for k in x0['ou'] if x2['ou'].get(k, 0) > x0['ou'][k]]
+            ok(f'CONTROLE "ou" por asserção: «{k0[:35]}» com `|| g_controle()` acusada; asserção nova com || não conta') if sobe == [k0] \
+                else falha(f'CONTROLE "ou" por asserção: régua errada (subiram {sobe[:3]}; esperado [{k0[:35]!r}])')
+        else: falha(f'CONTROLE "ou" por asserção: sem asserção com nome literal em {mjs_mud[0]} (régua sem alvo)')
     prova_mudada = next((f for f in mud if classe(f) == 'prova'), None)
     ok(f'CONTROLE contas soltas: o diff de {prova_mudada} julgado como conta solta reprova') \
         if prova_mudada and problemas_solta(prova_mudada, txt_de(J, prova_mudada), txt_de(REF, prova_mudada)) \
         else falha('CONTROLE contas soltas: régua cega (diff que não é de conta passou)')
-    rc_tr, saida_ref = roda(wr, f'node {TRAVA}')
+    rc_tr, saida_ref = roda(wr, f'node {TRAVA}'); intacta(wr, 'trava')
     # 4º revisor B2: trava que QUEBRA também reprova — saída 0, placar "N ok / 0 fail" igual às linhas ✓, e toda ✓ da junção
     # continua ✓ na ref. Medido 05/11 (trava na junção 44 ok / 7 fail, na linha 44 ok / 0 fail): a trava só imprime ✓ do
     # que passa e ✗ do que falha; a conta consertada some do ✗ sem virar ✓ — por isso a régua é "✓ da junção ⊆ ✓ da ref"
@@ -1079,50 +1362,8 @@ try:
         c_b = julga_trava(rc_tr, t_b, saida_trava)
     ok('CONTROLE trava na ref: saída 1 sem ✗ reprova; uma ✓ da junção a menos (placar acertado) reprova') \
         if c_a and any('sumiram' in x for x in c_b) else falha(f'CONTROLE trava na ref: régua cega (saída 1 → {c_a}; ✓ a menos → {c_b})')
-    # pacote gerado: regerado das fontes da ref = byte a byte, e o mesmo resultado do pacote do ar nas 3 gravações
-    if gerado in mud:
-        antes = open(os.path.join(wr, gerado), 'rb').read()
-        rc, out = roda(wr, 'node tools/gerar-bundle-volta-sozinha.mjs')
-        depois = open(os.path.join(wr, gerado), 'rb').read()
-        ok(f'pacote {gerado} = regerado das fontes da ref, byte a byte') if rc == 0 and antes == depois else falha(f'pacote não bate com as fontes (gerador {rc}): {out.strip()[-150:]}')
-        ar = os.path.join(TMP, 'ar.bundle.mjs'); open(ar, 'w').write(git('show', f'{PISTA}:{gerado}'))
-        fix = os.path.join(wr, 'web/command-box/fixtures/volta-sozinha-2026-10-31')
-        # comparação EXATA (2º revisor Bb): o stringify do JS já escreve cada número pelo menor texto que volta ao mesmo
-        # double; o substituto marca NaN, ±Infinity e -0, que o JSON.stringify puro confunde com null/0.
-        # "Idêntico" vale ATÉ a resolução da conta (medida pelo 2º revisor: entrada ×(1+1e-9) ainda dá 3/3; B1 declarado).
-        js = (f"import {{ readFileSync, readdirSync }} from 'node:fs'; import {{ gunzipSync }} from 'node:zlib';"
-              f"const A=(await import({ar!r})).default, N=(await import({os.path.join(wr, gerado)!r})).default;"
-              "const S=o=>JSON.stringify(o,(k,v)=>typeof v!=='number'?v:Number.isNaN(v)?'«NaN»':v===Infinity?'«+Inf»':v===-Infinity?'«-Inf»':Object.is(v,-0)?'«-0»':v);"
-              "const mexIn=(o,e)=>Array.isArray(o)?o.map(x=>mexIn(x,e)):(o&&typeof o==='object')?Object.fromEntries(Object.entries(o).map(([k,x])=>[k,mexIn(x,e)])):(typeof o==='number'&&!Number.isInteger(o))?o*(1+e):o;"
-              "const mexNum=o=>{for(const k in o){if(typeof o[k]==='number'&&o[k]!==0&&!Number.isInteger(o[k])){o[k]*=1+1e-12;return true}if(o[k]&&typeof o[k]==='object'&&mexNum(o[k]))return true}return false};"
-              "const mexNull=o=>{for(const k in o){if(o[k]===null){o[k]=NaN;return true}if(o[k]&&typeof o[k]==='object'&&mexNull(o[k]))return true}return false};"
-              f"const MODO=process.env.MODO||''; const fs=readdirSync({fix!r}).filter(f=>f.endsWith('.json.gz')).sort(); let ig=0, mx=0;"
-              f"for (const f of fs) {{ const txt=gunzipSync(readFileSync({fix!r}+'/'+f)).toString();"
-              " const a=A.processarGravacao(f,JSON.parse(txt)); const n=N.processarGravacao(f,MODO==='entrada'?mexIn(JSON.parse(txt),1e-6):JSON.parse(txt));"
-              " const m=MODO==='resultado'?mexNum(n):MODO==='null'?mexNull(n):MODO==='entrada'; if(m) mx++;"
-              " if (a.status==='pronta' && S(a)===S(n)) ig++; }"
-              "console.log(fs.length+' '+ig+' '+mx);")
-        def cmp_pacote(modo=''):
-            r = subprocess.run(['node', '--input-type=module', '-e', js], capture_output=True, text=True, env={**os.environ, 'MODO': modo})
-            n_, ig_, mx_ = (r.stdout.split() + ['0', '0', '0'])[:3]
-            return r.returncode, int(n_), int(ig_), int(mx_), r.stderr.strip()[-150:]
-        rc_, n_, ig_, _, er_ = cmp_pacote()
-        ok(f'pacote novo × pacote do ar ({PISTA}): {ig_}/{n_} gravações reais de 31/10 com resultado idêntico (NaN/±Inf/-0 distintos)') if rc_ == 0 and n_ == 3 and ig_ == 3 \
-            else falha(f'pacote novo × do ar: {ig_}/{n_} idênticas {er_}')
-        # CONTROLES (revisor B2; 2º revisor Bb): (1) 1 número do RESULTADO ×(1+1e-12) é acusado — a comparação não arredonda;
-        # (2) a ENTRADA inteira ×(1+1e-6) muda o resultado em pelo menos 1 gravação — a comparação enxerga a conta;
-        # (3) null → NaN no resultado é acusado — o JSON.stringify puro dava igual
-        rc_, n_, ig_, mx_, er_ = cmp_pacote('resultado')
-        ok(f'CONTROLE pacote (resultado ×(1+1e-12)): acusado em {n_ - ig_}/{n_}') if rc_ == 0 and n_ == 3 and mx_ == 3 and ig_ == 0 \
-            else falha(f'CONTROLE pacote (resultado): régua cega ({ig_}/{n_} iguais, {mx_} mexidas) {er_}')
-        rc_, n_, ig_, mx_, er_ = cmp_pacote('entrada')
-        ok(f'CONTROLE pacote (entrada ×(1+1e-6)): {ig_}/{n_} ainda iguais') if rc_ == 0 and n_ == 3 and ig_ < 3 \
-            else falha(f'CONTROLE pacote (entrada): régua cega ({ig_}/{n_} iguais) {er_}')
-        rc_, n_, ig_, mx_, er_ = cmp_pacote('null')
-        ok(f'CONTROLE pacote (null → NaN): acusado nas {mx_} gravação(ões) mexidas') if rc_ == 0 and n_ == 3 and mx_ > 0 and ig_ == n_ - mx_ \
-            else falha(f'CONTROLE pacote (null → NaN): régua cega ({ig_}/{n_} iguais, {mx_} mexidas) {er_}')
     # 6) smoke prova por prova: reprovou na ref = herdada (reprova em cada ponta que tem a prova) ou FALHA
-    rr = reprovados(wr)
+    rr = reprovados(wr); intacta(wr, 'smoke')
     total = len(itens_smoke(wr))
     pontas = {k: copia(k, v) for k, v in dict(oficial=OFI, notebook=NOTE, pista=PISTA).items()}
     nasceu = []; herd = []
@@ -1184,6 +1425,14 @@ try:
     c1, c2 = novos_itens(q_ref, [(q_mesma, pontas['oficial'])], wr), novos_itens(q_ref, [(q_outra, pontas['oficial'])], wr)
     ok('CONTROLE assinatura: quebra sem item ✗/FAIL — a mesma com outro número/caminho é herdada, outra quebra nasce') if not c1 and c2 \
         else falha(f'CONTROLE assinatura: régua errada (mesma → {c1}; outra → {c2})')
+    intacta(wr, 'smoke prova por prova')
+    ok('a cópia da ref ficou como nasceu depois de rodar o código dela (pacote, teste do notebook, trava, smoke)') if not MEXIDAS \
+        else falha(f'o código da ref mexeu na própria cópia: {MEXIDAS[:3]}')
+    NASCEU[wj] = estado_copia(wj); m0 = len(MEXIDAS); open(os.path.join(wj, 'package.json'), 'a').write('\n'); intacta(wj, 'controle 1')
+    open(os.path.join(wj, 'tests', 'controle-intacta.tmp'), 'w').write('x'); roda(wj, 'git checkout -q -- package.json'); intacta(wj, 'controle 2')
+    c_int = len(MEXIDAS) - m0; del MEXIDAS[m0:]; os.remove(os.path.join(wj, 'tests', 'controle-intacta.tmp')); intacta(wj, 'controle 3')
+    ok('CONTROLE cópia intacta: arquivo do git mexido e arquivo novo são acusados; desfeitos, não') if c_int == 2 and len(MEXIDAS) == m0 \
+        else falha(f'CONTROLE cópia intacta: régua errada ({c_int} acusação(ões) de 2; depois de desfeito {len(MEXIDAS) - m0})')
     ok(f'smoke na ref: {total - len(rr)}/{total}; reprovadas = só herdadas: {"; ".join(herd) or "nenhuma"}') if not nasceu \
         else falha(f'smoke na ref: {total - len(rr)}/{total}; reprovação que nasceu na linha: {"; ".join(nasceu)}')
     # 7) controles das provas do iPhone: com o marcador da peça no app, a conferência do iPhone TEM de voltar a valer
@@ -1232,10 +1481,10 @@ try:
     testes_mud = [f for f in provas_mud if f.endswith('.cs')]
     if testes_mud:
         troca_em(PAINEL, '5:F1}', '5:F0}')(wr)   # TODAS as casas F1 (o exemplo tem óleo E água a 90 — mexer só na água deixava "90.0")
-        net_c, arqs_c = teste_net(wr); roda(wr, 'git checkout -q -- .')
+        NC = teste_net(wr, 'controle-cs'); net_c, arqs_c = NC['placar'], NC['arqs']; roda(wr, 'git checkout -q -- .')
         mordeu = [f for f in testes_mud if f in arqs_c]
         CONTROLADAS.update(mordeu)
-        ok(f'CONTROLE .cs: painel demo em F0 derruba o teste do notebook ({net_c and net_c[0]} falha em {mordeu})') if net_c and net_c[0] > 0 and mordeu \
+        ok(f'CONTROLE .cs: painel demo em F0 derruba o teste do notebook ({net_c and net_c[0]} falha em {mordeu})') if net_c and net_c[0] > 0 and NC['rc'] != 0 and mordeu \
             else falha(f'CONTROLE .cs: régua cega (painel mexido, teste {net_c}, arquivos {sorted(arqs_c)})')
     sem_ctl = [f for f in provas_mud if f.endswith(('.mjs', '.cs')) and f not in CONTROLADAS]
     ok(f'toda prova (.mjs/.cs) mudada depois da junção tem controle que reprova ({len(provas_mud) - len(sem_ctl)} com controle)') if not sem_ctl \

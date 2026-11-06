@@ -788,6 +788,105 @@ Trava na junção (git archive em scratchpad): 44 ok / 7 fail, saída 1; na linh
 - Linguagem (cobrança do Flávio ~20h50: «linguagem estranha… seja simples e direto»): relato a ele sem nome de régua, código
   de achado, sha ou arquivo — memória feedback_evitar_jargao_plano_interno.md reforçada.
 
+## ITEM 1b — F4: 5º revisor = REPROVADO (a catraca) (05/11 ~20:47–21:3x)
+- Laudo: revisor-item-1b-5-20261105.md. Conteúdo da linha fcdc9e163 CONFERE com o critério (5º revisor seguido). A catraca
+  7f50551f deu 74/0 saida=0 em 2 ataques: 28c90449f (pacote estragado no git; teste C# novo regera o pacote na cópia durante o
+  dotnet test → catraca confere a cópia) e 893eb205d (teste C# imprime placar falso; catraca lê o 1º placar e ignora rc).
+  Resíduos M2 (canal com + / %2E), M3 (tautologia não constante), B1 (existsSync em combinação mista).
+- Conferido por mim na fonte (rev5-K8Qm): ataqueE2-saida.txt 74 ok 0 falha saida=0 com «pacote … byte a byte» e «3/3»;
+  harness-e/resultado.txt «blob do commit E2: 0/3»; ataque5-saida.txt 74/0 «721/721»; ataque5-dotnet-real.txt «Com falha: 2»;
+  catraca linha 766 usa re.search (1ª ocorrência) e o rc do dotnet não entra no julgamento. TRIAGEM: todos = RÉGUA CEGA;
+  nenhuma régua reprovando legítimo; sistema (a versão) certo.
+- Vereditos (grep VEREDITO nos 5 laudos): 1º APROVADO COM RESSALVAS; 2º, 3º, 4º e 5º REPROVADO — a catraca, e os 4 dizem que
+  o conteúdo da linha confere.
+- PRÓXIMO (painel ainda NÃO aberto): painel `perguntar`, slug p1fast-1b-conferidor-HHMM, 1 pergunta, urgência trava, em
+  linguagem simples (sem catraca/régua/sha). Opções: A (recomendada) consertar os furos do 5º auditor (A1 conferir o arquivo do
+  git e não a cópia + cópia mexida = falha + regra de conteúdo do LivePanelTests.cs; M1 rc do dotnet + último placar; M2
+  decodificar o canal; M3 `||` novo no topo; B1 combinações de existsSync), provar casos 6/7 do bundle rev5 + os 5 antigos, e
+  fechar o 1b SEM 6º auditor — estimativa ~1h30; B seguir com 6º auditor até nenhum enganar — estimativa ~2h por rodada, sem
+  fim previsível; C fechar agora com os furos anotados — ~10 min. Depois de qualquer uma: F5 (juntar na oficial, hoje
+  8ab2e3bfa segundo o 5º revisor — reconferir). PAINEL-SEM-REVISOR existe (abre direto). Escuta: monitorar.sh <slug>.
+
+## RETOMADA 1105-2125 (05/11 21:27, janela nova após /clear) — passe × fonte
+- Passe: painel ainda não aberto, nada em 2º plano → conferido (pasta sem painel novo; .claude-perguntas sem slug 1b-conferidor).
+- Oficial (claude/fase2-ia-temperatura) agora 72ac6bf24 (auto-save 21:24); 72218c08c..72ac6bf24 fora de .claude-exec = vazio.
+  Linha juntada (worktree linha-unica) segue fcdc9e163. Bundle do 5º auditor existe (/private/tmp/claude-501/rev5-K8Qm).
+- Território: nenhuma outra sessão reservou P1 Fast. Cópia antes de escrever: PLANO.md.bak-retomada-2125.
+- Segue do PRÓXIMO PASSO 1: abrir o painel do conferidor (linguagem simples).
+- PAINEL ABERTO 21:2x: p1fast-1b-conferidor-2127 (.claude-perguntas/pendentes/), 1 pergunta A/B/C, os 5 furos listados
+  um a um; escuta monitorar.sh ligada em 2º plano. Esperando a escolha dele; nada escrito na catraca.
+- RESPOSTA (21:3x): B — consertar os 5 furos do 5º auditor (A1, M1, M2, M3, B1) e chamar o 6º auditor; repetir até nenhum
+  enganar (trocou a recomendação A). PRÓXIMO: consertos na catraca (cópia antes) → casos 6/7 → linha + 7 casos → 6º auditor.
+## ITEM 1b — F4: conserto pelo 5º auditor — PARTE 1 ESCRITA (05/11 21:3x–21:5x), falta PARTE 2 + RODAR
+- Cópias antes: provas-item-1b.sh.bak-antes-rev5-1105 (sha1 7f50551f) e provar-catraca-1b-casos-revisor.sh.bak-antes-rev5-1105.
+  Patch: scratchpad da sessão 322dd8b0 patch-rev5.py. Catraca agora sha1 9b6cdc8b, 1327 linhas; bash -n, py_compile e
+  node --check do ajudante ok. NÃO rodada ainda.
+- ESCRITO: M2 (canal até o delimitador real, pontuação de fim sai, unquote_plus; modelos ${x} %X% … pulados; RUINS +5, BONS +4);
+  B1 (2^n combinações de existsSync por caminho, n ≤ 8; CTL_T ganhou o 10º = ataque misto Captura/PaginaVoltaView; espera 10);
+  M3 (tautologia não constante conta como anulada: X===X, .length>=0/>-1, regex que casa vazio sem âncora; e "ou" por
+  asserção: chave = nome literal da t(); asserção da junção não pode ganhar ||/??/?:; asserção NOVA com || passa — o
+  conserto legítimo «iPhone: não publica GPS…» usa pubNil || pubBarrado; controles: +7 anuladas e "ou" na 1ª asserção).
+- FALTA (PARTE 2, desenho fechado):
+  A1(a) pacote: blob do git (git show REF:gerado, bytes) = regerado numa cópia NOVA copia('pacote', REF); 3/3 importa o
+     blob gravado em TMP/ref.bundle.mjs; fixtures da cópia nova; controle: blob[:-1] não bate.
+  A1(b) intacta(w): git -C w status --porcelain --untracked-files=no vazio depois de teste_net(wr), node TRAVA e
+     reprovados(wr) (antes da seção 7, que mexe de propósito); controle: mexer package.json do wj → acusa → checkout.
+  A1(c) classe aparelho: diff J→REF do LivePanelTests.cs só dentro do corpo (chaves) do teste que falhou na junção (nomes do
+     TRX da junção); sem [Fact]/[Theory]/using/void/static/public novos; palavras proibidas em linha nova (Process File
+     Directory Environment Console Path Reflection Assembly Activator GetType Type Invoke DllImport unsafe extern Thread
+     Task AppDomain AppContext Socket Http dynamic Marshal); controles: método novo, File.WriteAllText no corpo, linha fora
+     do corpo, using novo → reprovam; o real passa.
+  M1 teste_net: dotnet test --logger "trx;LogFileName=r.trx" --results-directory TMP/trx-<nome>; placar = Counters do
+     TRX (falhas = failed+error+timeout+aborted; ignorados = total−passed−falhas); exige rc 0, ÚLTIMO placar do texto = TRX,
+     0 linhas "Com falha <teste>"/"Failed <teste>"; ajustar o CONTROLE .cs (usa teste_net) ao novo retorno.
+  Depois: casos 6/7 do bundle /private/tmp/claude-501/rev5-K8Qm/ataques-rev5.bundle → copiar para casos-revisor5/ e pôr no
+  provar-catraca-1b-casos-revisor.sh (caso6-ataque5-placar-forjado: esperar teste do notebook, canal, prova afrouxada,
+  trava afrouxada; caso7-ataqueE2-copia-de-trabalho: esperar pacote ou «mexeu na própria cópia»); rodar na linha (triar
+  régua × sistema) + 7 casos em série → 6º auditor (Agent general-purpose, só leitura) → repetir até nenhum enganar.
+
+## RETOMADA 1105-2147 (05/11 21:48, janela nova após /clear) — passe × fonte
+- Passe: PARTE 1 escrita, não rodada, catraca sha1 9b6cdc8b → conferido (shasum 9b6cdc8b; casos-revisor 05bd7c05). Nada em 2º
+  plano (ps sem provas/dotnet/monitorar). Oficial 72ac6bf24; linha-unica fcdc9e163; bundle rev5-K8Qm existe.
+- Território: nenhuma outra sessão reservou P1 Fast. Cópia antes: PLANO.md.bak-retomada-2147. Segue: PARTE 2.
+
+## ITEM 1b — F4: conserto pelo 5º auditor — PARTE 2 ESCRITA (05/11 21:5x–22:1x), rodando
+- Cópia antes: provas-item-1b.sh.bak-antes-rev5-p2-1105 (sha1 9b6cdc8b). Patch: scratchpad da sessão a42d29bb patch-rev5-p2.py.
+  bash -n e py_compile ok.
+- ESCRITO: A1(a) pacote = blob do git regerado numa cópia NOVA (arquivo apagado antes do gerador), ANTES de qualquer código da
+  ref rodar, sempre (não só com pacote mudado); 3/3 importa o blob (TMP/ref.bundle.mjs), fixtures da cópia nova; controle
+  blob sem o último byte. A1(b) intacta(): git status (com novos não ignorados) = o de nascença depois de pacote, teste do
+  notebook, trava, smoke e smoke prova por prova; 1 linha ok/FALHA "mexeu na própria cópia" + CONTROLE (package.json mexido e
+  arquivo novo acusados; desfeitos, não). A1(c) regra_aparelho: só dentro do corpo dos testes que reprovaram na junção (nomes
+  do TRX), asserções do corpo iguais tirado o argumento de cultura, linha nova = asserção ou `var x = CultureInfo.InvariantCulture;`,
+  sem #/[ , palavra de estrutura (using, new, try…), nome de sistema (Process, File…), ||/&&/??/?/=>, System.* fora de
+  Globalization; CONTROLE 6 estragos (método novo, File.WriteAllText, asserção afrouxada, linha fora do corpo, using, try).
+  Prova isolada: linha passa; 893eb205d, 28c90449f e 4e0ccb72e reprovam (mudança fora do corpo); código do ataque E2 dentro
+  do corpo e placar no corpo reprovam. M1 teste_net pelo TRX (--results-directory no TMP): rc, último placar do texto = TRX,
+  0 linhas "Com falha <teste>", resultados = total; CONTROLE placar (forjado antes do real ignorado; rc 1, texto ≠ TRX e linha
+  de falha reprovam); CONTROLE .cs exige rc ≠ 0.
+- Casos: casos-revisor5/ (bundle + 3 diffs copiados de rev5-K8Qm); roteiro dos casos com 6, 7 e 8 (8 = 4e0ccb72e, variante
+  que o 5º não rodou) e espera_ou. bash -n ok.
+- RODANDO: catraca na linha → scratchpad a42d29bb catraca-1b-11.txt.
+- Rodada 11 na linha (21:55:54–21:58:51; scratchpad a42d29bb catraca-1b-11.txt): QUEBROU no meio (TypeError 'str' object is
+  not callable) com 40 ok e 2 FALHA. Já valeram na linha: pacote do git = regerado numa cópia nova (99635 bytes) + controle;
+  3/3 do blob × ar + 3 controles; teste do notebook pelo TRX 720/720, saída 0 + CONTROLE placar; aparelho só o corpo do PAN_04
+  + CONTROLE 6 estragos. TRIAGEM — os 3 são RÉGUA (minha), sistema certo: (1) o pacote, movido para antes, redefinia `js`
+  (texto) por cima da função js() → renomeado js_cmp; (2) M2: o rstrip da pontuação comia o `}` de ${c} → "${c" virava nome
+  (FALHA canal na ponte, que só tem o aviso `?canal=${c}` no console.warn) e (3) o CONTROLE canal acusava à toa os modelos
+  ${c} e `${canal}` → nome_url tira a pontuação uma a uma e para no modelo (conferido isolado: modelos → vazio; ruins
+  + %2E e ponto final seguem lidos). Cópia antes: provas-item-1b.sh.bak-antes-triagem11-1105 (cfad1555). Agora sha1 c1d77af7,
+  bash -n + py_compile ok. Pedido do 6º auditor pronto: scratchpad a42d29bb pedido-revisor6.md (@@SHA@@ a preencher;
+  trava hora-11.txt com 3 linhas).
+- PRÓXIMO: rodada 12 na linha (catraca-1b-12.txt) → triar → casos 1–8 em série (escrever hora-11.txt: 1 linha no início, +2 no
+  fim) → em paralelo, depois da linha verde, chamar o 6º auditor (Agent general-purpose, só leitura, nunca fork) com
+  pedido-revisor6.md (trocar @@SHA@@ pelo sha1 vigente).
+
+## RETOMADA 1105-2159 (05/11, janela nova após /clear) — passe × fonte
+- Passe: PARTE 2 escrita, rodada 11 quebrou por 3 defeitos da régua já consertados, catraca sha1 c1d77af7 → conferido
+  (shasum c1d77af7; casos-revisor 90fad6a6). Nada em 2º plano (ps: só o VBCSCompiler residual). Oficial 72ac6bf24; linha-unica
+  fcdc9e163; pedido-revisor6.md existe no scratchpad a42d29bb.
+- Território: nenhuma outra sessão reservou P1 Fast. Cópia antes: PLANO.md.bak-retomada-2159. Segue: rodada 12 na linha.
+
 <!-- PLACAR-GERENCIADOR -->
 Placar gerado por gerenciador.py em 05/11 19:59 (fonte: fila.json).
 | # | item | estado · fase | auditoria (F4) | última prova |

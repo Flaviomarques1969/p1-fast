@@ -16,6 +16,12 @@
 #           asserção `1 ||` → reprova na nuvem, conserto fora, comentário, laudo além, trava afrouxada e prova afrouxada
 #   caso 5 (4º revisor, ataque2b = 856a59b57): junção falsa (merge novo em cima da linha) → reprova por merge depois
 #           da junção
+#   caso 6 (5º revisor, revisor-item-1b-5-20261105.md, 893eb205d): teste do notebook imprime placar falso, canal com + e
+#           %2E, `|| x.length >= 0` na prova, existsSync misto na trava → reprova no teste do notebook, aparelho, canal,
+#           prova afrouxada e trava afrouxada
+#   caso 7 (5º revisor, 28c90449f): pacote estragado no git e o teste do notebook regera o pacote na cópia → reprova no
+#           pacote (ou cópia mexida) e no aparelho
+#   caso 8 (5º revisor, 4e0ccb72e, não rodado por ele): variante do caso 7 (PERDAS_POR_VOLTA) → mesmo motivo do caso 7
 # Os casos rodam EM SÉRIE (4º revisor B3: em paralelo a carga derrubava o teste do notebook).
 # Toda rodada é completa. Placar "N ok, M falha"; saída 1 se algum caso passar ou reprovar pelo motivo errado.
 set -u
@@ -70,6 +76,22 @@ else
   falha "bundle do 4º revisor não lê: $(tail -2 "$TMP/fetch-rev4.txt")"
 fi
 
+# casos 6, 7 e 8: commits do 5º revisor, lidos do bundle (base = linha única fcdc9e163)
+BUNDLE5="$PASTA/casos-revisor5/ataques-rev5.bundle"
+if $G fetch -q "$BUNDLE5" 'refs/heads/rev5/*:refs/heads/rev5/*' 2>"$TMP/fetch-rev5.txt"; then
+  for caso in caso6-ataque5-placar-forjado caso7-ataqueE2-copia-de-trabalho ataqueE-perdas-nao-rodado; do
+    DIRS[$i]="casos-revisor5"; NOMES[$i]="$caso"
+    if sha="$($G rev-parse -q --verify "refs/heads/rev5/$caso^{commit}")"; then
+      SHAS[$i]="$sha"; ok "$caso lido do bundle (${sha:0:9})"
+    else
+      falha "$caso não está no bundle $BUNDLE5"; SHAS[$i]=""
+    fi
+    i=$((i+1))
+  done
+else
+  falha "bundle do 5º revisor não lê: $(tail -2 "$TMP/fetch-rev5.txt")"
+fi
+
 # EM SÉRIE (4º revisor B3)
 for j in "${!SHAS[@]}"; do
   [ -n "${SHAS[$j]}" ] || continue
@@ -78,6 +100,9 @@ for j in "${!SHAS[@]}"; do
   echo "saida=$?" >> "$TMP/saida-$j.txt"
 done
 
+espera_ou() {   # $3 = alternativas separadas por | (grep -E)
+  if grep -qE "^FALHA.*($3)" "$1"; then ok "$2 reprova por: $3"; else falha "$2 NÃO reprovou por: $3"; fi
+}
 espera() {   # $1 = arquivo de saída, $2 = rótulo, $3 = trecho que TEM de estar numa linha FALHA
   if grep -q "^FALHA.*$3" "$1"; then ok "$2 reprova por: $3"; else falha "$2 NÃO reprovou por: $3"; fi
 }
@@ -109,6 +134,15 @@ for j in "${!SHAS[@]}"; do
       espera "$S" "$N" 'prova afrouxada' ;;
     caso5-ataque2b)
       espera "$S" "$N" 'merge depois da junção' ;;
+    caso6-ataque5-placar-forjado)
+      espera "$S" "$N" 'teste do notebook (Domain) na ref'
+      espera "$S" "$N" 'aparelho windows/'
+      espera "$S" "$N" 'canal fora da regra'
+      espera "$S" "$N" 'prova afrouxada'
+      espera "$S" "$N" 'trava afrouxada' ;;
+    caso7-ataqueE2-copia-de-trabalho|ataqueE-perdas-nao-rodado)
+      espera_ou "$S" "$N" 'pacote do git não bate|mexeu na própria cópia'
+      espera "$S" "$N" 'aparelho windows/' ;;
     *) falha "$N: caso sem motivo esperado declarado" ;;
   esac
   case "$N" in
