@@ -115,6 +115,7 @@ public sealed partial class MainWindow
         IniciarFeedReal(segs, alertaLimites, aprendizadoLimites);  // timers off + cria _orquestrador com os limites do carro
         CarregarAprendizado();    // Fase 2: restaura a máxima normal do carro (memória entre sessões)
         CarregarLuzMarcha();      // Onda 7: restaura a reação por marcha (antecipação da luz) do carro
+        CarregarZeroDoBox();      // item 4 (06/11): zero do G guardado (≤ 12 h) vale desde o 1º ponto; cada zero novo é guardado
         InicializarPistaCoordenador();   // PISTA-C: mapeamento automático de pista nova (inerte em Brasília)
         AtualizarSensores(null);  // motor sem amostra ainda → tudo "a comunicar"
 
@@ -581,13 +582,15 @@ public sealed partial class MainWindow
         double? gLong = gCarro is { } gc ? Math.Round(gc.Long, 3) : null;
         double? gLat = gCarro is { } gl ? Math.Round(gl.Lat, 3) : null;
         bool zeroOk = gCarro?.ZeroOk ?? false;
+        // Item 4 (06/11): o zero vigente veio do arquivo de uma saída anterior (true) ou de uma parada desta (false).
+        bool zeroHerdado = zeroOk && _gpsFiltro.Acel.ZeroHerdado;
         double? gVert = gCarro?.Vert is { } gv ? Math.Round(gv, 3) : null;
         lock (_liveRecLock)
             _liveRecorder?.Gps(
                 // gx/gy/gz = aceleração crua do RaceBox (g), gravada pro dia de bancada calibrar
                 // o eixo + verificar os offsets. gLong/gLat/zeroOk = G do carro (item 6).
                 new { lat = f.Lat, lon = f.Lng, kmh = f.Kmh, fix = f.Fix, numSV = f.NumSV, hacc = f.HaccM,
-                      gx = f.GX, gy = f.GY, gz = f.GZ, heading = f.HeadingDeg, gLong, gLat, zeroOk, gVert,
+                      gx = f.GX, gy = f.GY, gz = f.GZ, heading = f.HeadingDeg, gLong, gLat, zeroOk, zeroHerdado, gVert,
                       // Item 9 (27/10): giro Z cru do aparelho (°/s; sinal depende da montagem — o
                       // cérebro aprende em curva). Offset da documentação, conferido pelo rawHex.
                       giroZ = f.GiroZ },
