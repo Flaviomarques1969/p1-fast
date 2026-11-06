@@ -607,7 +607,7 @@ if (E.modo === 'igual') {
       for (const x of ts) t = t.slice(0, x.start - base) + '__existsForcado' + t.slice(x.end - base);
       return t;
     };
-    const src = (forca === null ? '' : `const __existsForcado = (c) => ${JSON.stringify(forca)}[c] === true;\n`) + p.imports.map((st) => p.txt.slice(st.start, st.end)).join('\n') + '\n' + ordem.map((n) => txtBloco(p.blocos[n])).join('\n')
+    const src = (forca === null ? '' : `const __existsForcado = (c) => (${JSON.stringify(forca)})[c] === true;\n`) + p.imports.map((st) => p.txt.slice(st.start, st.end)).join('\n') + '\n' + ordem.map((n) => txtBloco(p.blocos[n])).join('\n')
       + `\nexport { ${nomes.join(', ')} };\n// avaliacao ${process.pid} ${++seq}\n`;
     process.chdir(cwd);
     return await import('data:text/javascript;base64,' + Buffer.from(src).toString('base64'));
@@ -715,22 +715,76 @@ if (E.modo === 'igual') {
     };
     const chave = (a) => a && a.type === 'Literal' && typeof a.value === 'string' ? a.value
       : a && a.type === 'TemplateLiteral' ? a.quasis.map((q) => q.value.cooked).join('${}') : null;
-    const OU = {};
+    const OU = {}, THR = {}, CD = {}, FN = {};
+    // triagem catraca-1b-12: a prova da arquitetura usa t(nome, () => { if (X) throw … }) — o "ou" mora no teste do if
+    // que lança (afrouxa por &&, ou || debaixo de !: ou(X, true)); return/break/continue/try no corpo são saída a mais;
+    // guarda que nunca lança (X !== X, .length < 0) também; e o número de throw da asserção não pode cair
+    const ehFn = (a) => !!a && (a.type === 'ArrowFunctionExpression' || a.type === 'FunctionExpression');
+    const temThrow = (x) => {
+      if (!x || typeof x !== 'object') return false;
+      if (Array.isArray(x)) return x.some(temThrow);
+      if (x.type === 'ThrowStatement') return true;
+      if (ehFn(x) || x.type === 'FunctionDeclaration') return false;
+      return Object.keys(x).some((k) => k !== 'loc' && temThrow(x[k]));
+    };
+    const contradicao = (e) => !!e && e.type === 'BinaryExpression' && (
+      (['!==', '!=', '<', '>'].includes(e.operator) && arv(e.left) === arv(e.right))
+      || (e.operator === '<' && comp(e.left) && lit(e.right, 0)) || (e.operator === '<=' && comp(e.left) && lit(e.right, -1))
+      || (e.operator === '>' && lit(e.left, 0) && comp(e.right)) || (e.operator === '>=' && lit(e.left, -1) && comp(e.right)));
+    const nunca = (e) => !!e && (contradicao(e) || (e.type === 'LogicalExpression' && e.operator === '&&' && (nunca(e.left) || nunca(e.right))));
+    const medeFn = (f) => {
+      let o = 0, thr = 0, guarda = null;
+      const anda = (x) => {
+        if (!x || typeof x !== 'object') return;
+        if (Array.isArray(x)) { x.forEach(anda); return; }
+        if (x.type === 'ThrowStatement') thr++;
+        if (['ReturnStatement', 'BreakStatement', 'ContinueStatement', 'TryStatement'].includes(x.type)) o++;
+        if (x.type === 'IfStatement') {
+          if (temThrow(x.consequent)) { o += ou(x.test, true) + (nunca(x.test) ? 1 : 0); if (!guarda) guarda = x; }
+          if (x.alternate && temThrow(x.alternate)) o += ou(x.test, false);
+        }
+        for (const k of Object.keys(x)) if (k !== 'loc') anda(x[k]);
+      };
+      anda(f.body);
+      return { o, thr, guarda };
+    };
     let n = 0;
     const andar = (x) => {
       if (!x || typeof x !== 'object') return;
       if (Array.isArray(x)) { x.forEach(andar); return; }
       if (x.type === 'CallExpression' && x.callee.type === 'Identifier' && x.callee.name === 't' && x.arguments.length >= 2) {
         n += bool(x.arguments[1], new Set());
-        const k = chave(x.arguments[0]); if (k !== null) OU[k] = Math.max(OU[k] || 0, ou(x.arguments[1], false));
+        const k = chave(x.arguments[0]);
+        if (k !== null) {
+          const a1 = x.arguments[1];
+          if (ehFn(a1)) {
+            const m = medeFn(a1); OU[k] = Math.max(OU[k] || 0, m.o); THR[k] = (THR[k] || 0) + m.thr;
+            if (!FN[k] && m.guarda && a1.body.type === 'BlockStatement') FN[k] = { a1, guarda: m.guarda };
+          } else { OU[k] = Math.max(OU[k] || 0, ou(a1, false)); if (!CD[k]) CD[k] = a1; }
+        }
       }
       if ((x.type === 'IfStatement' || x.type === 'ConditionalExpression') && x.test) n += bool(x.test, new Set());
       for (const k of Object.keys(x)) if (k !== 'loc') andar(x[k]);
     };
     andar(A);
-    return { n, lido: true, ou: OU };
+    // controles (triagem catraca-1b-12): o texto mexido sai daqui, com as posições do próprio leitor (UTF-16)
+    let ctl = null;
+    if (E.controle) {
+      ctl = {}; const novo = "\nt('ctl-novo', a || b);\n";
+      const kc = Object.keys(CD)[0];
+      if (kc !== undefined) { const a = CD[kc]; ctl.cond = { k: kc, txt: txt.slice(0, a.start) + '(' + txt.slice(a.start, a.end) + ') || g_controle()' + txt.slice(a.end) + novo }; }
+      const kf = Object.keys(FN)[0];
+      if (kf !== undefined) {
+        const { a1, guarda } = FN[kf]; const te = guarda.test; const b0 = a1.body.start + 1;
+        ctl.fn_e = { k: kf, txt: txt.slice(0, te.start) + '(' + txt.slice(te.start, te.end) + ') && g_controle()' + txt.slice(te.end) + novo };
+        ctl.fn_nunca = { k: kf, txt: txt.slice(0, te.start) + 'ctl_x.length < 0' + txt.slice(te.end) + novo };
+        ctl.fn_ret = { k: kf, txt: txt.slice(0, b0) + ' if (g_controle()) return;' + txt.slice(b0) + novo };
+        ctl.fn_sem = { k: kf, txt: txt.slice(0, guarda.start) + ';' + txt.slice(guarda.end) + novo };
+      }
+    }
+    return { n, lido: true, ou: OU, thr: THR, ctl };
   };
-  out({ res: E.txts.map(conta1) });
+  out({ res: E.txts.map(conta1) });   // conta1 lê E.controle
 } else if (E.modo === 'conta') {
   // 4º revisor B1: a linha que entra = a que sai com a conta trocada pela casa única NA DIREÇÃO CERTA:
   //   X * 3.6 → msParaKmh(X); X / 3.6 → kmhParaMs(X); 110540 → M_POR_GRAU_LAT; 111320 * Math.cos((L * Math.PI) / 180) → mPorGrauLng(L)
@@ -790,8 +844,13 @@ def intacta(w, passo):
     if a != NASCEU.get(w): MEXIDAS.append(f'{passo}: {[l for l in a.splitlines() if l not in NASCEU.get(w, "").splitlines()][:3]}')
 def itens_smoke(w):
     return _json.load(open(os.path.join(w, 'package.json')))['scripts']['smoke'].split(' && ')
+SAIDA = {}   # triagem catraca-1b-12: a saída de cada prova do smoke fica guardada (junção e ref) para a regra das ✓
 def reprovados(w, itens=None):
-    return [c for c in (itens or itens_smoke(w)) if roda(w, c)[0] != 0]
+    r_ = []
+    for c in (itens or itens_smoke(w)):
+        SAIDA[(w, c)] = roda(w, c)
+        if SAIDA[(w, c)][0] != 0: r_.append(c)
+    return r_
 def arq_da_prova(c):
     m = re.search(r'(tests/\S+\.mjs)', c); return m.group(1) if m else None
 try:
@@ -1101,6 +1160,9 @@ try:
                f'{[t.split("/")[-1] for t in telas_fora]}') if not real['erros'] else falha(f'trava afrouxada depois da junção: {real["erros"][:3]}')
             DISP[TRAVA] = {l for l in tj_.splitlines() if l.strip() in {f"'{t}'," for t in telas_fora}}
             cegos_t = [n for (n, _), x in zip(CTL_T, rt['rs'][1:]) if not x['erros']]
+            # triagem catraca-1b-12: com a avaliação quebrada, os 10 afrouxamentos "reprovavam" pela quebra — não vale
+            cegos_t += [f'{n} (só quebrou: {x["erros"][0][:40]})' for (n, _), x in zip(CTL_T, rt['rs'][1:])
+                        if x['erros'] and all(str(e).startswith('avaliação:') for e in x['erros'])]
             ok(f'CONTROLE trava: os {len(CTL_T)} afrouxamentos reprovam ('
                + '; '.join(f'{n} → {x["erros"][0][:45]}' for (n, _), x in zip(CTL_T[:3], rt['rs'][1:4])) + '; …)') \
                 if not cegos_t and not sem_ancora and len(CTL_T) == 10 else falha(f'CONTROLE trava: régua cega em {cegos_t}; âncora sumiu em {sem_ancora}')
@@ -1298,14 +1360,16 @@ try:
     provas_mud =[f for f in mud if f.startswith('tests/') or f.endswith('Tests.cs')]
     menos = [f'{f} ({conta_assert(txt_de(J, f))}→{conta_assert(txt_de(REF, f))})' for f in provas_mud if conta_assert(txt_de(REF, f)) < conta_assert(txt_de(J, f))]
     def anul_de(f, t_):   # 4º revisor M1: .mjs/.js pela árvore (constante/tautologia em contexto booleano); .cs pela regex
-        if not f.endswith(('.mjs', '.js')): return conta_anul(t_), {}
-        x = js('anuladas', {'txts': [t_]})['res'][0]; return (x['n'] if x['lido'] else None), x.get('ou', {})
+        if not f.endswith(('.mjs', '.js')): return conta_anul(t_), {}, {}
+        x = js('anuladas', {'txts': [t_]})['res'][0]; return (x['n'] if x['lido'] else None), x.get('ou', {}), x.get('thr', {})
     anul = []
     for f in provas_mud:
-        (aj, ouj), (ar, our) = anul_de(f, txt_de(J, f)), anul_de(f, txt_de(REF, f))
+        (aj, ouj, thj), (ar, our, thr_) = anul_de(f, txt_de(J, f)), anul_de(f, txt_de(REF, f))
         if aj is None or ar is None or ar > aj: anul.append(f'{f} ({aj}→{ar}{"; não lê" if aj is None or ar is None else ""})')
         ganhou = [f'«{k[:40]}» {ouj[k]}→{our[k]}' for k in ouj if k in our and our[k] > ouj[k]]
         if ganhou: anul.append(f'{f}: asserção da junção ganhou "ou": {ganhou[:2]}')
+        caiu = [f'«{k[:40]}» {thj[k]}→{thr_.get(k, 0)}' for k in thj if k in our and thr_.get(k, 0) < thj[k]]
+        if caiu: anul.append(f'{f}: asserção da junção perdeu throw: {caiu[:2]}')
     ok(f'provas mudadas depois da junção ({len(provas_mud)}) não perderam asserção nem ganharam asserção anulada') if not menos and not anul \
         else falha(f'prova afrouxada: perdeu asserção {menos}; asserção anulada a mais {anul}')
     if provas_mud:
@@ -1323,17 +1387,28 @@ try:
         n0, n1 = js('anuladas', {'txts': [t0, t1]})['res']
         ok(f'CONTROLE asserção anulada (árvore): `1 ||`, `!0 ||`, `|| 1`, const de topo `K_ = true`, `|| x.length >= 0`, `|| /(?:)/.test(s)` e `|| s === s` contam (+{n1["n"] - n0["n"]}); `(m || [\'\'])[0]`, regex com âncora, a.b === a.c e length > 0 não') \
             if n0['lido'] and n1['lido'] and n1['n'] == n0['n'] + 7 else falha(f'CONTROLE asserção anulada (árvore): régua errada ({n0["n"]} → {n1["n"]})')
-        # CONTROLE "ou" por asserção: a 1ª asserção da prova com `|| g()` acrescentado é acusada; nome novo com || não é
-        x0 = js('anuladas', {'txts': [t0]})['res'][0]; k0 = next(iter(x0['ou']), None)
-        import re as _re
-        mt = _re.search(r"\bt\(\s*(['`])" + _re.escape(k0.split('${}')[0][:30]) if k0 else r'(?!x)x', t0)
-        if mt:
-            fim = t0.find(');', mt.end()); t2 = t0[:fim] + ' || g_controle()' + t0[fim:] + "\nt('ctl-novo', a || b);\n"
-            x2 = js('anuladas', {'txts': [t2]})['res'][0]
-            sobe = [k for k in x0['ou'] if x2['ou'].get(k, 0) > x0['ou'][k]]
-            ok(f'CONTROLE "ou" por asserção: «{k0[:35]}» com `|| g_controle()` acusada; asserção nova com || não conta') if sobe == [k0] \
-                else falha(f'CONTROLE "ou" por asserção: régua errada (subiram {sobe[:3]}; esperado [{k0[:35]!r}])')
-        else: falha(f'CONTROLE "ou" por asserção: sem asserção com nome literal em {mjs_mud[0]} (régua sem alvo)')
+        # CONTROLE "ou" por asserção (triagem catraca-1b-12: a régua só via t(nome, condição); a trava usa
+        # t(nome, () => { if (X) throw … })) — alvos tirados das provas .mjs da JUNÇÃO (a fonte; não do que mudou): o 1º
+        # arquivo com cada formato. Cada mexida TEM de subir só a asserção mexida; a asserção nova com || não conta.
+        PROVAS_J = sorted(f for f in RJT if f.startswith('tests/') and f.endswith('.mjs'))
+        TX_J = [txt_de(J, f) for f in PROVAS_J]
+        XJ = js('anuladas', {'txts': TX_J, 'controle': True})['res']
+        alvos = {}
+        for f, x in zip(PROVAS_J, XJ):
+            for tipo, c in (x.get('ctl') or {}).items():
+                if tipo not in alvos: alvos[tipo] = (f, x, c)
+        errados = []
+        for tipo, campo in (('cond', 'ou'), ('fn_e', 'ou'), ('fn_nunca', 'ou'), ('fn_ret', 'ou'), ('fn_sem', 'thr')):
+            if tipo not in alvos: errados.append(f'{tipo}: sem alvo nas provas da junção'); continue
+            f, x0, c = alvos[tipo]; x2 = js('anuladas', {'txts': [c['txt']]})['res'][0]
+            if not x2['lido']: errados.append(f'{tipo}: o texto mexido não lê ({f})'); continue
+            a0, a2 = x0.get(campo, {}), x2.get(campo, {})
+            mud_k = [k for k in a0 if (a2.get(k, 0) > a0[k] if campo == 'ou' else a2.get(k, 0) < a0[k])]
+            if mud_k != [c['k']]: errados.append(f'{tipo} em {f.split("/")[-1]}: mudou {mud_k[:3]}, esperado [{c["k"][:35]!r}]')
+        ok('CONTROLE "ou" por asserção: `|| g()` na condição, `&& g()` na guarda que lança, guarda trocada por `x.length < 0`, `return` '
+           'no corpo e guarda tirada são acusados só na asserção mexida; asserção nova com || não conta '
+           f'({", ".join(sorted({a[0].split("/")[-1] for a in alvos.values()}))})') if not errados \
+            else falha(f'CONTROLE "ou" por asserção: régua errada {errados[:3]}')
     prova_mudada = next((f for f in mud if classe(f) == 'prova'), None)
     ok(f'CONTROLE contas soltas: o diff de {prova_mudada} julgado como conta solta reprova') \
         if prova_mudada and problemas_solta(prova_mudada, txt_de(J, prova_mudada), txt_de(REF, prova_mudada)) \
@@ -1364,6 +1439,28 @@ try:
         if c_a and any('sumiram' in x for x in c_b) else falha(f'CONTROLE trava na ref: régua cega (saída 1 → {c_a}; ✓ a menos → {c_b})')
     # 6) smoke prova por prova: reprovou na ref = herdada (reprova em cada ponta que tem a prova) ou FALHA
     rr = reprovados(wr); intacta(wr, 'smoke')
+    # 6a) triagem catraca-1b-12 (nome trocado + afrouxado passava fora da trava): em TODA prova do smoke, toda asserção
+    #     que passou na junção (linha «✓ nome» ou «ok  nome») continua passando na ref; número medido → #
+    def passou(out): return {re.sub(r'\d+', '#', m.group(1).strip()) for m in re.finditer(r'^\s*(?:✓|ok)\s+(.+)$', out, re.M)}
+    sumiu_ok = []; ITJ = itens_smoke(wj); ITR = set(itens_smoke(wr))
+    for c in ITJ:
+        if c not in ITR: sumiu_ok.append(f'{arq_da_prova(c) or c}: a prova da junção saiu do smoke'); continue
+        if (wj, c) not in SAIDA or (wr, c) not in SAIDA: sumiu_ok.append(f'{arq_da_prova(c) or c}: sem saída guardada'); continue
+        x_ = sorted(passou(SAIDA[(wj, c)][1]) - passou(SAIDA[(wr, c)][1]))
+        if x_: sumiu_ok.append(f'{(arq_da_prova(c) or c).split("/")[-1]}: {len(x_)} asserção(ões) que passavam sumiram ({x_[0][:60]!r})')
+    n_pass = sum(len(passou(SAIDA[(wj, c)][1])) for c in ITJ if (wj, c) in SAIDA)
+    ok(f'asserções que passavam na junção continuam passando na ref: {n_pass} em {len(ITJ)} prova(s) do smoke') if not sumiu_ok and n_pass \
+        else falha(f'asserção que passava na junção sumiu na ref: {sumiu_ok[:3]}{"" if n_pass else " (nenhuma asserção lida na junção: régua cega)"}')
+    # CONTROLE: tirar da saída da ref uma asserção que passou na junção acusa; trocar os números da saída não
+    alvo_c = next((c for c in ITJ if (wr, c) in SAIDA and (wj, c) in SAIDA and passou(SAIDA[(wj, c)][1]) & passou(SAIDA[(wr, c)][1])), None)
+    if alvo_c:
+        oj, or_ = SAIDA[(wj, alvo_c)][1], SAIDA[(wr, alvo_c)][1]
+        l1 = next(l for l in or_.splitlines() if re.match(r'^\s*(?:✓|ok)\s+', l) and re.sub(r'\d+', '#', re.sub(r'^\s*(?:✓|ok)\s+', '', l).strip()) in passou(oj))
+        c1 = passou(oj) - passou('\n'.join(l for l in or_.splitlines() if l != l1))
+        c2 = (passou(oj) - passou(re.sub(r'\d', '7', or_))) == (passou(oj) - passou(or_))
+        ok(f'CONTROLE asserções que passavam: uma a menos na ref ({(arq_da_prova(alvo_c) or alvo_c).split("/")[-1]}) acusa; números trocados, não') if c1 and c2 \
+            else falha(f'CONTROLE asserções que passavam: régua errada (uma a menos → {sorted(c1)[:1]}; números trocados iguais → {c2})')
+    else: falha('CONTROLE asserções que passavam: nenhuma prova com asserção nos dois lados (régua sem alvo)')
     total = len(itens_smoke(wr))
     pontas = {k: copia(k, v) for k, v in dict(oficial=OFI, notebook=NOTE, pista=PISTA).items()}
     nasceu = []; herd = []

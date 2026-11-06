@@ -887,6 +887,57 @@ Trava na junção (git archive em scratchpad): 44 ok / 7 fail, saída 1; na linh
   fcdc9e163; pedido-revisor6.md existe no scratchpad a42d29bb.
 - Território: nenhuma outra sessão reservou P1 Fast. Cópia antes: PLANO.md.bak-retomada-2159. Segue: rodada 12 na linha.
 
+## ITEM 1b — F4: rodada 12 + triagem + conserto (05/11 22:00–22:2x, hora do date)
+- Rodada 12 na linha (22:00:46–22:04:47; scratchpad a42d29bb catraca-1b-12.txt): 78 ok, 3 FALHA, saida=1; sha1 c1d77af7 antes
+  E depois. TRIAGEM — as 3 são RÉGUA (minha), sistema certo:
+  (1) «trava afrouxada: avaliação: Unexpected token ':'» — o existsSync forçado (B1) montava `(c) => {"caminho":true}[c]`,
+      seta que devolve objeto sem parênteses = bloco → erro de sintaxe (reproduzido isolado no node; com parênteses dá
+      [true,false]). ACHADO junto: com a avaliação quebrada, os 10 afrouxamentos do CONTROLE trava "reprovavam" pela quebra
+      → o controle saiu ok por cegueira.
+  (2) «união na ref: node-smoke-arquitetura-dado.mjs: pv: 'ios/…/pagina-volta.html'» — cascata do (1): sem avaliação,
+      telas_fora vazio → a dispensa da linha da tela (arquivo ausente na ref) não nasceu. Rodada 10 passava a mesma linha.
+  (3) «CONTROLE "ou" por asserção: régua errada (subiram [])» — o controle novo ACERTOU: a regra M3 só via t(nome, condição);
+      a trava usa t(nome, () => { if (X) throw … }) e o controle enfiou o `|| g()` dentro da mensagem do throw. Ponto cego
+      real da régua (afrouxar a guarda que lança passava).
+- Medido para o desenho (clone --bare no scratchpad 1e2e8f27 medj/): gps-fonte-unica e pagina-volta imprimem «ok  nome» /
+  «FAIL nome» (não ✓); na linha toda «ok» da junção continua «ok» (gps 23/23; página da volta as 40 vistas).
+- CONSERTO (cópia antes: provas-item-1b.sh.bak-antes-triagem12-1105, sha1 c1d77af7; patch: scratchpad 1e2e8f27
+  patch-triagem12.py, 12 trocas): (a) parênteses no existsSync forçado + CONTROLE trava exige motivo ≠ quebra da avaliação;
+  (b) formato t(nome, fn): "ou" = ou(teste do if que lança, negado) + return/break/continue/try no corpo + guarda que nunca
+  lança (X !== X, .length < 0); throw da asserção da junção não pode cair; CONTROLE com 5 mexidas (|| na condição, && na
+  guarda, guarda trocada por x.length < 0, return no corpo, guarda tirada) tiradas das 105 provas .mjs DA JUNÇÃO; (c) em
+  TODA prova do smoke, asserção que passou na junção («✓» ou «ok», número → #) continua passando na ref; prova da junção
+  que sai do smoke reprova; CONTROLE (uma a menos acusa; números trocados não). Agora sha1 00902437, 1599 linhas;
+  bash -n, py_compile e node --check ok.
+- Prova isolada (ajudante sobre as provas do clone): 5/5 controles acusam só a asserção mexida (cond em
+  e2e-local-volta-sozinha.mjs; fn em node-smoke-alertas-criticos.mjs); as 3 provas que a linha mudou: nada acusado.
+- RESÍDUO conhecido (vai no pedido do 6º): guarda trocada por expressão sempre falsa fora dos moldes (ex.: indexOf(x) < -1)
+  não é pega pela árvore — a asserção segue «passando».
+- RODANDO: rodada 13 na linha → scratchpad a42d29bb catraca-1b-13.txt.
+- PRÓXIMO: triar a rodada 13 (régua × sistema; conferir que «CONTROLE trava» agora mostra motivo de comparação, não quebra)
+  → linha verde → casos 1–8 em série (provar-catraca-1b-casos-revisor.sh; hora-11.txt no scratchpad a42d29bb: 1 linha no
+  início, +2 no fim) → pedido-revisor6.md: trocar @@SHA@@ pelo sha1 vigente e citar as regras novas da triagem 12 + o
+  resíduo conhecido → 6º auditor (Agent general-purpose, só leitura, nunca fork). Clone de medição: scratchpad 1e2e8f27
+  medj/ (apagar no fim).
+
+## RETOMADA 1105-2212 (05/11 22:13, janela nova após /clear) — passe × fonte
+- Passe: rodada 13 em 2º plano, catraca sha1 00902437 → conferido (shasum 00902437; catraca-1b-13.txt «inicio 22:12:00 sha1
+  00902437», 3 processos provas-item-1b vivos às 22:13). Território: só esta janela (p1fast-gestao-1105) reservou P1 Fast.
+  Cópia antes: PLANO.md.bak-retomada-2212. Segue: esperar a rodada 13 e triar.
+
+## ITEM 1b — F4: rodada 13 = LINHA VERDE + casos e 6º auditor em curso (05/11 22:16–, hora do date)
+- Rodada 13 na linha (22:12:00–22:16:02; scratchpad a42d29bb catraca-1b-13.txt): 83 ok, 0 falha, saida=0; sha1 00902437 antes
+  E depois. VERDE TRIADO (verde de verdade × cegueira): «CONTROLE trava» mostra motivos de COMPARAÇÃO (BASELINE ganhou…, CASAS
+  perdeu…, fora dos blocos o código mudou…); `grep -c "avaliação:"` na saída = 0; a regra (provas-item-1b.sh ~1163) põe como
+  cego todo afrouxamento cujos erros são só «avaliação:». «"ou" por asserção» ok (5 mexidas acusadas só na asserção mexida);
+  «asserções que passavam» ok (uma a menos acusa; números trocados não). As 3 FALHAs da rodada 12 sumiram (união na ref ok).
+- RODANDO: casos 1–8 em série (provar-catraca-1b-casos-revisor.sh, sha1 90fad6a6) desde ~22:18 → scratchpad a42d29bb
+  casos-1b-r13.txt; hora-11.txt: 1 linha no início, +2 no fim (fim + resultado).
+- RODANDO: 6º auditor (Agent general-purpose, só leitura) com pedido-revisor6.md (sha1 00902437, regras da triagem 12, resíduo
+  indexOf(x) < -1); ele só roda a catraca depois de hora-11.txt com 3 linhas. Linha única fcdc9e163 (conferido, sem mudança).
+- PRÓXIMO: triar os casos (todo caso tem de sair 1 pelo motivo esperado) → laudo do 6º → revisor-item-1b-6-20261105.md →
+  triar → consertar → repetir até nenhum enganar → gerenciador.py fase 1b F4 → F5.
+
 <!-- PLACAR-GERENCIADOR -->
 Placar gerado por gerenciador.py em 05/11 19:59 (fonte: fila.json).
 | # | item | estado · fase | auditoria (F4) | última prova |
