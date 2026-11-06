@@ -17,6 +17,7 @@
 import { readFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import vm from 'node:vm';
+import { fileURLToPath } from 'node:url';
 
 let ok = 0, fail = 0;
 function t(nome, cond, det = '') { if (cond) { ok++; console.log('  ok ', nome); } else { fail++; console.log('  FAIL', nome, det ? '— ' + det : ''); } }
@@ -185,7 +186,7 @@ try {
 
 // CONTROLE: a página de antes do conserto TEM de reprovar (régua que só passa é régua desligada).
 try {
-  const velho = execFileSync('git', ['show', `${ANTES_DO_CONSERTO}:${PAGINA}`], { cwd: new URL('.', raiz).pathname, encoding: 'utf8', maxBuffer: 8 << 20 });
+  const velho = execFileSync('git', ['show', `${ANTES_DO_CONSERTO}:${PAGINA}`], { cwd: fileURLToPath(raiz), encoding: 'utf8', maxBuffer: 8 << 20 });
   const ant = julgar(await rodarCenarios(velho, 'controle ' + ANTES_DO_CONSERTO));
   t('CONTROLE: versão sem guarda reprova a sala lotada', !ant.lotada);
   t('CONTROLE: versão sem guarda reprova a virada de dia', !ant.virouDia);

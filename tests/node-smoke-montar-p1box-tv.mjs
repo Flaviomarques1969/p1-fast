@@ -15,12 +15,14 @@ import { readFileSync, writeFileSync, existsSync, mkdtempSync, cpSync, readdirSy
 import { createHash } from 'node:crypto';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 
 let ok = 0, fail = 0;
 function t(nome, cond, det = '') { if (cond) { ok++; console.log('  ok ', nome); } else { fail++; console.log('  FAIL', nome, det ? '— ' + det : ''); } }
 async function secao(nome, fn) { try { await fn(); } catch (e) { t(`seção inteira: ${nome}`, false, String(e.message).split('\n')[0]); } }
 
-const RAIZ = new URL('../', import.meta.url).pathname;
+// fileURLToPath, nunca .pathname: na pasta «P1 Fast» o .pathname devolve %20 e tudo dá ENOENT (06/11).
+const RAIZ = fileURLToPath(new URL('../', import.meta.url));
 const MONTADOR = join(RAIZ, 'tools/montar-p1box-tv.mjs');
 const BASE_AR = join(RAIZ, '.claude-exec/p1box-ar-20261027/arquivos');
 const MANIFESTO = join(RAIZ, '.claude-exec/p1box-ar-20261027/MANIFESTO-AR.sha256');
