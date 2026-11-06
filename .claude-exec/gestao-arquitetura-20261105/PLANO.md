@@ -1798,3 +1798,49 @@ CATRACA (F4) a escrever: (1) 11h19: ≥ 90% dos «embalo com velocidade subindo�
   limpa — bate. Nenhuma worktree acelerar-rolar — bate (F3 não começou). Resposta do painel 0353 em ~/Downloads: nenhuma; escuta pid
   43351 viva. Território: nenhuma reserva P1 Fast viva (listar mostra só CDAI) → reservo a worktree nova na F3.
 - Segue: item 4 F3.
+
+## ITEM 4 — F3 EM CURSO (06/11 04:15) — worktree ~/Projetos/p1fast-worktrees/acelerar-rolar, branch claude/acelerar-rolar-20261106 (sobre 8346198e4), SEM commit ainda
+- Território: reivindicado p1fast-gestao-1105 + o caminho da worktree.
+- A ESCRITO (não commitado): web/command-box/cerebro/cerebro-gps-tv.js — EMBALO_KMH_S −1,0 e JANELA_FASE_MS 500 exportados; faseDe(gLong, dvKmhS)
+  exportada (freio só pelo G; com km/h: embalo se dv ≤ −1 km/h/s, senão acel; sem km/h: regra antiga); histKmh (3 s) + dvEntre(tA,tB)
+  (intervalo real 0,9–1,5× o pedido, senão null); ponto do rastro nasce com janela para trás (t−1 s..t) e entra em faseAcertar; acertado
+  pela centrada ±0,5 s quando chega t+0,5 s (mesmo objeto, inclusive depois de a volta fechar — melhor que o plano F2, que deixava provisória).
+- tests/node-smoke-gps-tv.mjs: bloco 2 com km/h coerente com o G; bloco 2a novo (9 testes item 4). Rodada: 8 primeiros ok; o 9º/10º
+  («o MESMO ponto vira embalo» e «buraco de 3 s») deram ERRO de execução (saída cortada) — PRÓXIMO: rodar node tests/node-smoke-gps-tv.mjs 2>&1 | tail -30,
+  ver o erro (provável vira.rastro[iVira] indefinido/índice) e consertar o TESTE ou a conta.
+- Depois: regerar bundle (node tools/gerar-bundle-volta-sozinha.mjs) + smoke volta-sozinha; B (AceleracaoCarro: Herdar(ZeroDoBox, agoraMs)
+  ≤ 12 h e ≥ −10 min, ZeroHerdado, AoFecharZero na validação da parada e no fim da parada; arquivo ~/p1fast-sessoes/zero-do-box.json
+  atômico como RecordesStore; UI: CarregarZeroDoBox() em IniciarLive antes do RaceBox; jsonl ganha zeroHerdado); prova real B = console
+  csproj na pasta da gestão (PECA-DE-PROVA) que roda 11h11+11h19 → zero → tarde com Herdar (Converter antes de Aceitar, igual OnLiveGps);
+  controle sem herdar tem de dar 237/10959 = 2,2% (o gravado).
+- 04:16 PONTO DE PARADA 1106-0416 (passe ~/.claude/retomadas/20261106-0416-p1fast.md). Próximo: painel 0353 → ver erro dos 2 testes finais do bloco 2a → bundle → parte B.
+
+## RETOMADA 1106-0416 (06/11 ~04:25, janela nova após /clear) — passe × fonte
+- Passe: A escrita, bloco 2a 8 ok + 2 com erro de execução; B não começou; painel 0353 aberto.
+  Conferido agora: worktree acelerar-rolar sem commit, 2 arquivos alterados (cerebro-gps-tv.js, node-smoke-gps-tv.mjs) — bate. Território
+  da worktree = p1fast-gestao-1105, esta janela — bate. Painel 0353: sem resposta em ~/Downloads; escuta pid 43351 viva.
+- Erro dos 2 testes: TESTE errado (régua), não a conta. (1) «o MESMO ponto vira embalo»: a pista de teste cruza a chegada em 18 s, o rastro
+  final era da volta nova e o índice caía fora → teste passou a tirar 2 cópias da MESMA volta (15,25 s e 16 s). (2) «buraco»: os 7 «embalo»
+  eram os 7 primeiros pontos da gravação (sem 0,5 s de história = regra antiga, como desenhado) → teste novo declara esse início; o do
+  buraco olha do 1º s até o buraco. Mutação M2 (tirar a trava de buraco) ficou VERDE com buraco de 3 s (a história de 3 s já o apagava =
+  verde por cegueira) → buraco passou a 1,2 s; agora M2 reprova.
+- Mutações (todas reprovam): M1 faseDe só pelo G 5 FAIL · M2 sem trava de buraco 1 FAIL · M3 sem acerto centrado 1 FAIL · M4 limite 0 km/h/s 4 FAIL.
+- Provas: gps-tv 116/0 · volta-sozinha 122/122 (bundle regerado, 19 fontes) · arquitetura 45/0 · gps-fonte-unica 26/0 · tv-blocos-gps 26/0 ·
+  hora-do-gps 43/43 · pagina-volta 44/0 · tv-replay 53/0 · tv-apice 16/0 · tv-quadro-curvas 35/0 · trechos-volta 24/0 · tv-faixa-volta 37/0.
+- ~05:00 A FECHADA: commits 3bc429cea + 2952dd246. Triagem da prova real: 15 pontos G +0,10..+0,21 viravam embalo (sistema errado) →
+  as pontas da cor são do G (freio ≤ −0,10, acel ≥ +0,10), a velocidade do GPS decide só a faixa do meio. Prova real
+  item4-prova-real-fase.mjs (REF × cópia da BASE no scratchpad): 11h11 99,6% · 11h19 99,2% do «embalo subindo» viram acel, freio
+  idêntico, nenhuma acel→embalo, APROVADO 3/3; M1–M5 reprovam (M5 também na prova real). gps-tv 117/0; CONTRATO_DADOS descreve a regra.
+- B (Domain) COMMITADA: AceleracaoCarro.Herdar/ZeroHerdado/ZeroFechado + ZeroDoBoxStore + GpsZeroDoBoxItem4Tests (12 casos) — 35/35 com
+  GpsBaseItem1Tests. FALTA: (1) tela MainWindow.Live.cs: CarregarZeroDoBox() em IniciarLive logo após CarregarLuzMarcha (store
+  ~/p1fast-sessoes, assina _gpsFiltro.Acel.ZeroFechado UMA vez → Salvar(z, DateTimeOffset.UtcNow ms); Herdar com o mesmo relógio) +
+  jsonl ganha zeroHerdado = _gpsFiltro.Acel.ZeroHerdado; compilar a tela no Mac (receita compilar-ui-item3/); (2) Domain inteiro
+  (≥ 765 + 12); (3) prova real B = console csproj aqui (PECA-DE-PROVA) — 11h11+11h19 pelo GpsFiltroAoVivo (Converter antes de Aceitar),
+  último ZeroFechado → tarde com Herdar: zeroOk 100% e zero a ≤ 0,02 G do fechado às 13:42; controle sem herdar = 237/10959;
+  (4) F4 provas-item-4.sh + revisor; F5 PACOTE + SendMessage p1fast-appletv. Cópia da BASE em scratchpad/base (git worktree) — remover no fim.
+- ~05:05 PONTO DE PARADA 1106-0426 (passe ~/.claude/retomadas/20261106-0426-p1fast.md). Próximo: painel 0353 → ligar zero na tela + compilar → Domain inteiro → prova real B.
+
+## RETOMADA 1106-0426 (06/11, janela nova após /clear) — passe × fonte
+- Passe: A fechada (3bc429cea + 2952dd246); B Domain commitada 532ce220a; tela não ligada; painel 0353 aberto.
+  Conferido agora: worktree acelerar-rolar limpa, HEAD 532ce220a — bate. Território p1fast-gestao-1105 com a worktree — bate.
+  Painel 0353: sem resposta em ~/Downloads; escuta pid 43351 viva. Segue: ligar o zero na tela (MainWindow.Live.cs).

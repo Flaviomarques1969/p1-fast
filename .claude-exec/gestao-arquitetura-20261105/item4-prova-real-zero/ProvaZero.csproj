@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- PECA-DE-PROVA: chamado por provas-item-4.sh (item 4 parte B, prova real do zero guardado). -->
+  <!-- DomainProj vem obrigatório da linha de comando (aponta o Domain da cópia que se quer provar). -->
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <OutputType>Exe</OutputType>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="$(DomainProj)" />
+  </ItemGroup>
+</Project>
