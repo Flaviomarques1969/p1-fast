@@ -1,0 +1,12 @@
+{
+  "version": 2,
+  "dgSpecHash": "4wiDvyAoQAo=",
+  "success": true,
+  "projectFilePath": "/Users/imac/Projetos/P1 Fast/.claude-exec/gestao-arquitetura-20261105/item5-prova-real-ficha/ProvaFicha.csproj",
+  "expectedPackageFiles": [
+    "/Users/imac/.nuget/packages/microsoft.netcore.app.ref/8.0.26/microsoft.netcore.app.ref.8.0.26.nupkg.sha512",
+    "/Users/imac/.nuget/packages/microsoft.aspnetcore.app.ref/8.0.26/microsoft.aspnetcore.app.ref.8.0.26.nupkg.sha512",
+    "/Users/imac/.nuget/packages/microsoft.netcore.app.host.osx-arm64/8.0.26/microsoft.netcore.app.host.osx-arm64.8.0.26.nupkg.sha512"
+  ],
+  "logs": []
+}

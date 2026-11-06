@@ -1161,7 +1161,7 @@ Trava na junção (git archive em scratchpad): 44 ok / 7 fail, saída 1; na linh
   shell bhp2qsnjl, lê log.txt + embedded.mobileprovision).
 
 <!-- PLACAR-GERENCIADOR -->
-Placar gerado por gerenciador.py em 06/11 06:02 (fonte: fila.json).
+Placar gerado por gerenciador.py em 06/11 06:14 (fonte: fila.json).
 | # | item | estado · fase | auditoria (F4) | última prova |
 |---|---|---|---|---|
 | 1a | notebook: volta ideal + gravador numa versão | PRONTO-ESPERANDO-FRASE · F5 | catraca provas-item-1a.sh + revisor: APROVADO COM RESSALVAS (revisor-item-1a-20261105.md) | PRONTO-ESPERANDO-FRASE: Frase entregue: MIGRAR PARA PRODUÇÃO: P1 Fast notebook volta ideal e gravação do vídeo (PACOTE-notebook-versao-unica.md). Nada no ar. |
@@ -2181,3 +2181,73 @@ PRÓXIMO (catraca provas-item-5.sh, molde provas-item-4.sh, BASE 0a654d6ec, REF 
 - Passe: item 5 F3 andamento (Domain 821, UI+Upload compilam, instalador escrito), falta catraca provas-item-5.sh; painel 0353 aberto.
   Conferido agora: gerenciador = 5 ABERTO · F2 (bate); worktree painel-bruno = 7 modificados + 2 novos, HEAD 0a654d6ec, sem commit
   (bate); painel 0353 sem resposta em ~/Downloads (escuta rearmada); território: nenhuma reserva de outra janela no P1 Fast.
+
+## ITEM 5 — F3 andamento (06/11, janela de 0601) — worktree painel-bruno, AINDA SEM commit
+FEITO nesta janela (provado: dotnet test Domain no worktree = 822/822, 0 falha):
+- SessionRecorder.PlanoEmVigor REMOVIDO (propriedade pública sem nenhum uso fora — a régua «todo público novo tem uso» ia reprovar).
+- Teste novo I5_S2_ficha_leva_o_ultimo_plano_em_vigor_e_o_plano_bruto_dele (A→B dá B/p2/voltas 8; evento sem plano depois
+  não apaga) — fecha a brecha: a mutação «Resumir fica com o 1º envelope» (envelope = env → envelope ??= env) passava em tudo.
+- docs/CONTRATO_DADOS.md: parágrafo «Plano do stint na gravação» (evento `plano` + chaves) após o Recibo da TV, e linha na
+  tabela do upload (PlanoNaGravacao.cs). Chaves do evento: envelopeId envelopeCriadoEm pilotoId voltas plano motivo;
+  sessao_meta: envelope_id piloto_id plano_stint envelopes plano_motivo.
+DESENHO FECHADO da catraca provas-item-5.sh (falta escrever; molde provas-item-4.sh, BASE 0a654d6ec, MINDOM 822):
+ (1) composição + ios/ web/ supabase/ intocados; (2) citação: PlanoStint, PlanoStintReader, SessionRecorder, TrocaPlanoStint,
+ PlanoNaGravacao citados no teste; UI = compila; Upload = prova (6); (3) Domain ≥822 + [Fact]+[InlineData] da fonte;
+ contrato: cada chave nova do evento e do sessao_meta (lidas do diff do Domain: `nome = "plano"` dados {…} e meta["x"]) está
+ no CONTRATO_DADOS do REF e não na BASE;
+ (4) mutações C# (todas TÊM de reprovar por teste): MarcarPlano() fora do Gravar; `if (chave == _chavePlanoGravada) return;`
+ some; `Atual = plano;` some; Finalizar sem `resumo.EnvelopeId, `; agoraIso ignorado (DiaBrasilia(DateTimeOffset.UtcNow…));
+ `envelope = env;` → `envelope ??= env;`; `motivo = p is null ? _motivoSemPlano : null,` → `motivo = (string?)null,`;
+ PreencherMeta `if (!plano.TemEvento) return;` → `return;`; LerAsync catch SemRede → RespostaVazia;
+ (5) UI compila + controle DefinirPlano→DefinirPlanoQueNaoExiste (CS1061); régua: todo método/propriedade pública nova do
+ Domain usada fora dos testes (controle: nome inventado); LerAsync na tela recebe variável feita de _relogioGps.AgoraMs()
+ (controles: sem o 3º argumento; UtcNow no lugar); SegurarWindowsAcordado(true) dentro do IniciarLive e (false) dentro do
+ StopLive (corpo por chaves; controle: tirar); App.xaml.cs UnhandledException e AppDomain…UnhandledException → EncerrarGravacaoPorErro
+ (controle: tirar um); DefinirPlano chamado ≥3x na tela (boot, sem chave, laço);
+ (6) PROVA REAL DA FICHA: peça nova item5-prova-real-ficha/ (ProvaFicha.csproj molde ProvaZero.csproj + Program.cs + o envelope
+ 9503f43b em JSON, origem = leitura MCP só leitura de 06/11): manhã 14-11-22 + 14-19-34 num gravador (TMono contínuo), tarde
+ 16-35-20 num gravador NOVO (programa reaberto), AutoCaptura como a tela, Tick a cada 1 s (também nos buracos), leitura a cada
+ 15 s (LerDaRespostaNuvem com hora do GPS do quadro/TWall → TrocaPlanoStint.Avaliar → DefinirPlano(Atual, motivo)); modo extra
+ deixa 1 gravação REAL aberta (Sim false) e 1 simulada aberta para a seção 7. Subida: cópia do Upload com
+ `const string URL = "https://fvhwltzhytpnhlqbttmd.supabase.co";` trocada por http://127.0.0.1:<porta> (exigir 1 troca e zero
+ «supabase.co» na cópia; ProjectReference absoluto para o Domain do REF), servidor python falso (GET partes da sessao_id,
+ POST guarda a parte 0, resto 404 em estranhos.txt), P1FAST_SUPABASE_ANON falsa; cada .jsonl → rc 0 COMPLETA; parte 0 de TODAS
+ com envelope_id 9503f43b-a02d-4186-b65a-2016f4d31f50, piloto_id 0bcf68ea-1898-474f-ae18-a51002e937c2, plano_stint.voltas 5,
+ envelopes [9503f43b…]; ≥3 gravações cobrindo as 3 janelas de 31/10; evento plano nos 2 primeiros registros de cada .jsonl.
+ Controles: Upload sem a linha PreencherMeta → reprova; REF com MarcarPlano() fora do Gravar → reprova (evento não está no começo).
+ (7) instalador ponte-painel-bruno/painel-bruno.cmd: BR = REF; bloco de recusa antes do 1º taskkill; 2 `goto :enviar` no bloco;
+ CRLF em todas as linhas; PS extraído do próprio .cmd rodado no pwsh (~/.dotnet/tools/pwsh, DOTNET_ROOT=
+ /opt/homebrew/Cellar/dotnet/10.0.107/libexec, USERPROFILE=pasta falsa) em 8 situações (viva real da peça → GRAVANDO; mista
+ órfã 30 min + viva → só a viva; simulada; órfã 10 min; fechada; meta quebrado; sem .jsonl; sem pasta → só CONFERIDO);
+ controles: sem `-and ((Get-Item $l).LastWriteTime -gt $lim)` a órfã recusa; sem `-and $j.Sim -eq $false` a simulada recusa.
+
+## RETOMADA 1106-0606 (06/11, janela nova após /clear) — passe × fonte
+- Passe: item 5 F3 andamento (Domain 822/822, PlanoEmVigor removido, I5_S2, CONTRATO_DADOS), falta peça item5-prova-real-ficha +
+  catraca provas-item-5.sh; painel 0353 aberto.
+  Conferido agora: gerenciador = 5 ABERTO · F2 (bate); worktree painel-bruno = 8 modificados + 2 novos, HEAD 0a654d6ec, sem commit
+  (bate); painel 0353 sem resposta em ~/Downloads (escuta rearmada).
+
+## ITEM 5 — F3 andamento (06/11, janela de 0606) — peça da prova real FEITA E PROVADA; catraca ainda não escrita
+- Peça nova item5-prova-real-ficha/ (ProvaFicha.csproj molde ProvaZero, Program.cs, envelope-9503f43b.json = leitura só-leitura MCP
+  de 06/11, formato PostgREST). Laço igual ao da tela (boot DefinirPlano(Atual,«ainda-nao-lido»), leitura a cada 15 s desde o boot,
+  Tick 1 s, RelogioGps, AutoCaptura); «nuvem» devolve «[]» antes do created_at e o envelope depois.
+  Rodada contra o Domain do worktree painel-bruno: 22 ok, 0 falha, RESULTADO: APROVADO (27 s, dotnet run). Medido: manhã 694 leituras
+  «sem-envelope» + 150 com plano, tarde 52 com plano; 3 gravações (14-11-22, 14-19-34, 16-35-20) com 6333/6333, 21026/21026,
+  10959/10959 pontos; em cada uma o evento 'plano' é o Seq 2 (Seq 1 = 'relogio'), envelope 9503f43b + piloto 0bcf68ea + plano bruto
+  igual ao envelope, 1 evento só, meta.json «encerrada/parado» com EnvelopeId/PilotoId. C1 sem chave → motivo «sem-chave»;
+  C2 sem leitor → 0 eventos; C3 notebook 5 d atrás: «agora» pelo notebook → «fora-do-dia» (2 gravações sem plano); pela hora do GPS
+  → envelope 9503f43b.
+  Saídas para a catraca: <saída>/principal (3 .jsonl) e <saída>/sem-chave (1) — sobem pela cópia do Upload contra o servidor falso.
+  Modo `abertas <pasta> <envelope.json>`: 1 gravação real + 1 simulada abertas (seção 7) — escrito, AINDA NÃO RODADO.
+- CORREÇÃO do achado fora do escopo: as 3 gravações de 31/10 têm ZERO registros t4000 (só gps: 6333/21026/10959) → o n_motor 0 de
+  31/10 NÃO prova nada. O achado de código continua de pé (Upload conta "Tipo":"motor", o gravador escreve "t4000"), mas sem
+  exemplo real medido; dizer assim ao Flávio.
+PRÓXIMO: escrever provas-item-5.sh pelo desenho da seção «janela de 0601» (seção 6 usa esta peça: rodar → subir principal + sem-chave
+pela cópia do Upload com a URL trocada para http://127.0.0.1:<porta> + servidor python falso → parte 0 com envelope_id/piloto_id/
+plano_stint.voltas/envelopes do envelope-9503f43b.json; sem-chave → plano_motivo «sem-chave»; controles: Upload sem a linha
+PreencherMeta e REF com MarcarPlano() fora do Gravar → reprovam), rodar, triar, commit na branch, gerenciador F3.
+
+## RETOMADA 1106-0613 (06/11, janela nova após /clear) — passe × fonte
+- Passe: item 5 F3, peça item5-prova-real-ficha provada (22/0), falta catraca provas-item-5.sh; painel 0353 aberto.
+  Conferido agora: gerenciador = 5 ABERTO · F2 (bate); worktree painel-bruno = 8 modificados + 2 novos, HEAD 0a654d6ec, sem commit
+  (bate); peça e ponte-painel-bruno/painel-bruno.cmd presentes; painel 0353 sem resposta em ~/Downloads (escuta rearmada).

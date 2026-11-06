@@ -1,0 +1,110 @@
+{
+  "version": 3,
+  "targets": {
+    "net8.0": {
+      "P1Fast.Cockpit.Domain/1.0.0": {
+        "type": "project",
+        "framework": ".NETCoreApp,Version=v8.0",
+        "compile": {
+          "bin/placeholder/P1Fast.Cockpit.Domain.dll": {}
+        },
+        "runtime": {
+          "bin/placeholder/P1Fast.Cockpit.Domain.dll": {}
+        }
+      }
+    }
+  },
+  "libraries": {
+    "P1Fast.Cockpit.Domain/1.0.0": {
+      "type": "project",
+      "path": "../../../../p1fast-worktrees/painel-bruno/windows/cockpit/P1Fast.Cockpit.Domain/P1Fast.Cockpit.Domain.csproj",
+      "msbuildProject": "../../../../p1fast-worktrees/painel-bruno/windows/cockpit/P1Fast.Cockpit.Domain/P1Fast.Cockpit.Domain.csproj"
+    }
+  },
+  "projectFileDependencyGroups": {
+    "net8.0": [
+      "P1Fast.Cockpit.Domain >= 1.0.0"
+    ]
+  },
+  "packageFolders": {
+    "/Users/imac/.nuget/packages/": {}
+  },
+  "project": {
+    "version": "1.0.0",
+    "restore": {
+      "projectUniqueName": "/Users/imac/Projetos/P1 Fast/.claude-exec/gestao-arquitetura-20261105/item5-prova-real-ficha/ProvaFicha.csproj",
+      "projectName": "ProvaFicha",
+      "projectPath": "/Users/imac/Projetos/P1 Fast/.claude-exec/gestao-arquitetura-20261105/item5-prova-real-ficha/ProvaFicha.csproj",
+      "packagesPath": "/Users/imac/.nuget/packages/",
+      "outputPath": "/Users/imac/Projetos/P1 Fast/.claude-exec/gestao-arquitetura-20261105/item5-prova-real-ficha/obj/",
+      "projectStyle": "PackageReference",
+      "configFilePaths": [
+        "/Users/imac/.nuget/NuGet/NuGet.Config"
+      ],
+      "originalTargetFrameworks": [
+        "net8.0"
+      ],
+      "sources": {
+        "/opt/homebrew/Cellar/dotnet/10.0.107/libexec/library-packs": {},
+        "https://api.nuget.org/v3/index.json": {}
+      },
+      "frameworks": {
+        "net8.0": {
+          "targetAlias": "net8.0",
+          "projectReferences": {
+            "/Users/imac/Projetos/p1fast-worktrees/painel-bruno/windows/cockpit/P1Fast.Cockpit.Domain/P1Fast.Cockpit.Domain.csproj": {
+              "projectPath": "/Users/imac/Projetos/p1fast-worktrees/painel-bruno/windows/cockpit/P1Fast.Cockpit.Domain/P1Fast.Cockpit.Domain.csproj"
+            }
+          }
+        }
+      },
+      "warningProperties": {
+        "warnAsError": [
+          "NU1605"
+        ]
+      },
+      "restoreAuditProperties": {
+        "enableAudit": "true",
+        "auditLevel": "low",
+        "auditMode": "direct"
+      },
+      "SdkAnalysisLevel": "10.0.100"
+    },
+    "frameworks": {
+      "net8.0": {
+        "targetAlias": "net8.0",
+        "imports": [
+          "net461",
+          "net462",
+          "net47",
+          "net471",
+          "net472",
+          "net48",
+          "net481"
+        ],
+        "assetTargetFallback": true,
+        "warn": true,
+        "downloadDependencies": [
+          {
+            "name": "Microsoft.AspNetCore.App.Ref",
+            "version": "[8.0.26, 8.0.26]"
+          },
+          {
+            "name": "Microsoft.NETCore.App.Host.osx-arm64",
+            "version": "[8.0.26, 8.0.26]"
+          },
+          {
+            "name": "Microsoft.NETCore.App.Ref",
+            "version": "[8.0.26, 8.0.26]"
+          }
+        ],
+        "frameworkReferences": {
+          "Microsoft.NETCore.App": {
+            "privateAssets": "all"
+          }
+        },
+        "runtimeIdentifierGraphPath": "/opt/homebrew/Cellar/dotnet/10.0.107/libexec/sdk/10.0.107/PortableRuntimeIdentifierGraph.json"
+      }
+    }
+  }
+}
