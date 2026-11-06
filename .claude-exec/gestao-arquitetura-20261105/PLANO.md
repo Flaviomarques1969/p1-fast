@@ -1161,7 +1161,7 @@ Trava na junção (git archive em scratchpad): 44 ok / 7 fail, saída 1; na linh
   shell bhp2qsnjl, lê log.txt + embedded.mobileprovision).
 
 <!-- PLACAR-GERENCIADOR -->
-Placar gerado por gerenciador.py em 06/11 10:47 (fonte: fila.json).
+Placar gerado por gerenciador.py em 06/11 11:36 (fonte: fila.json).
 | # | item | estado · fase | auditoria (F4) | última prova |
 |---|---|---|---|---|
 | 1a | notebook: volta ideal + gravador numa versão | PRONTO-ESPERANDO-FRASE · F5 | catraca provas-item-1a.sh + revisor: APROVADO COM RESSALVAS (revisor-item-1a-20261105.md) | PRONTO-ESPERANDO-FRASE: Frase entregue: MIGRAR PARA PRODUÇÃO: P1 Fast notebook volta ideal e gravação do vídeo (PACOTE-notebook-versao-unica.md). Nada no ar. |
@@ -2626,3 +2626,39 @@ PRÓXIMO: item 6 «nuvem segura» (abrir no gerenciador, F1).
   dos worktrees CDAI em ~/Projetos = falso positivo entre projetos; defeito da trava: dirs_de_migrations soma TODOS os irmãos de
   ~/Projetos — conserto estreito pendente: só irmãos do mesmo repositório git, com catraca na seção migration-colisao).
   Revisor do v5 RODANDO em 2º plano (lançado ~11h20); veredito chega por aviso de tarefa.
+
+## RETOMADA 1106-1120 (06/11 11h36, janela nova após /clear) — passe × fonte
+- Passe: revisor do v5 = APROVADO COM AJUSTES (M1–M3, B1–B7); prova 23/23; roteiro «já aceita M58=». Fonte agora: revisor-painel-item6-v5-20261106.md
+  presente (igual ao passe); o roteiro NÃO aceitava M58 (o sed da conversa anterior não pegou) → ajustado agora.
+- Reconferido no AR (só SELECT): 21/06 = 6 gravações (5 do resgate enviadas 21/06, 14-37-52 vazia; BRASILIA-2026-06-21-REAL enviada 27/06);
+  motor t4000 86+684+10+1.942 + REAL = 4.664 em 5; auth.users 1, last_sign_in_at 11/07 15:57 UTC; 26 conexões; usuarios_time 1; convites 0;
+  volta_sozinha 31/10 = 4 gravações, 5 voltas. CDAI DEV: ficha de 19/08 l.37 «recusada»; MEMORY.md.bak-20260923-senha l.70 «recusados em 28/08»;
+  mesma string (impressão digital md5 igual nos 3 lugares, senha não exibida).
+- v6 montado: painel-item6-v6-1130.json + pendentes/p1fast-item6-nuvem-segura-v6-1130.html (M1, M2, B1–B6 aplicados; JSON embutido = arquivo;
+  senha 0; render sem janela ok). M3: modelo global ~/.claude/skills/perguntar/template.html «Por que estou trazendo isto a você»
+  (cópia .bak-antes-te-20261106). v5 → SUPERADO-. Revisor do v6 lançado (general-purpose, só leitura).
+- Controle da prova: 0058 sabotada (sem sessao_dumps_insert_membro) = 8/9 REPROVADO, aponta sessao_dumps/INSERT
+  (item6/prova-0058-controle-sabotada-20261106.txt); verdadeira de novo = 9/9, 23/23 (item6/prova-0058-rodada4-20261106.txt).
+- Trava consertada (ambiente): integridade-completude.py só compara com pasta vizinha que divide ≥1 nome de migration (mesmo projeto 52–1.822,
+  outro 0); self-test 174/174 (+2), controle sem o filtro = FALHA; registrado em ~/.claude-exec/registro-correcoes.md.
+- B7: as 2 cópias .bak da memória do P1 Fast com a senha foram para ~/.claude/estado/backups-memoria-senha-20261106 (600); memória P1 Fast = 0.
+  Memória de OUTROS projetos (Bolão, CDAI) não mexida: a troca de senha as torna obsoletas.
+- Commit 98e0cb700 no ramo claude/item6-nuvem-segura (0058 + roteiro de prova). Próximo: veredito do revisor do v6 → abrir; passo (b).
+
+## ITEM 6 — ACHADO DE SEGURANÇA NA 0058 (06/11 11h38) — desenho decidido, a escrever na próxima janela
+- Fonte (só leitura no ar): cadastro aberto (GET /auth/v1/settings: disable_signup=false, mailer_autoconfirm=false, só e-mail);
+  ensure_personal_team (def NO AR, SECURITY DEFINER, anon/authenticated executam) cria «Equipe pessoal» + admin para QUALQUER conta sem
+  time como admin. 0058 commitada (98e0cb700) usa eh_membro = «está em usuarios_time» → estranho que se cadastra, confirma o e-mail e
+  chama ensure_personal_team vira «membro». Hoje não piora (anon já abre as 13), mas o passo (b) ficaria falso.
+- Times no ar: c027a716 «Flavio P1 Fast» (1 admin, 139 voltas, 67 sessões) e 00000000 «P1 Fast — Padrão» (0 membros, 5 voltas, 1 sessão).
+  usuarios_time.role ∈ admin|membro|chefe_equipe.
+- DECISÃO TÉCNICA (minha): (1) tabela public.times_autorizados (time_id pk → times, RLS ligada sem regra, revoke anon/authenticated),
+  semente = times com membro na hora da migration, com trava fail-closed «esperado 1 time com membro» (raise se ≠); (2) eh_membro =
+  membro de time AUTORIZADO; (3) ensure_personal_team (create or replace, partir da def DO AR acima): devolve primeiro o time
+  AUTORIZADO onde a conta é membro (qualquer papel), senão o comportamento de hoje → conta do aparelho entra como «membro» do c027a716
+  e não ganha time próprio; (4) PACOTE do passo (a): desligar cadastro aberto (disable_signup=true) = config do ar, com a frase.
+- PROVA a acrescentar no tools/prova-local-nuvem-segura.sh: conta ESTRANHA com time próprio (ensure_personal_team) segue recusada nas
+  13; conta «membro» do time autorizado: ensure_personal_team devolve o time autorizado (não cria); controle = eh_membro antigo deixa o
+  estranho passar (REPROVA). Depois: commit, iPhone (SessionManager.swift:91-98 contaEmail/contaSenha → conta do aparelho em
+  Config/.env.xcconfig, fora do git; LoginView botão de teste), notebook (Upload/Program.cs:34/85–86, web/cockpit/cloud-bridge.js:141),
+  página «trocar senha» (P1 do painel).
