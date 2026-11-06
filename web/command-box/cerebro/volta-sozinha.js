@@ -29,7 +29,10 @@ import { M_POR_GRAU_LAT, mPorGrauLng } from '../../../src/domain/geo.js';
 
 // /2 (31/10/2026, 2ª etapa do item 1): cada volta grava ONDE PERDEU para a volta ideal da SESSÃO do app (ondePerdeu) e o
 // resumo da sessão (sessaoResumo); as voltas das outras gravações da mesma sessão são reescritas quando a ideal muda.
-export const VERSAO = 'volta-sozinha/2';
+// /3 (06/11/2026, item 3 da fila da arquitetura, «relógio do GPS em tudo»): a conta corre na hora do PRÓPRIO GPS
+// (hora-do-gps.js) e a sessão do app é escolhida pelo início do GPS (migration 0057) — os números mudam de propósito
+// (melhor, ideal, tempos e início das voltas); o carimbo separa as voltas novas das gravadas pela /2.
+export const VERSAO = 'volta-sozinha/3';
 /** Única pista com linha de chegada e trechos cadastrados no cérebro (marco 0031 + trechos-brasilia.js). */
 export const PISTA_BRASILIA_ID = 'e8335412-3312-54fe-b634-db2d02c7fa81';
 /** Time que o uploader do notebook carimba quando não sabe o time de verdade (não é time de ninguém). */

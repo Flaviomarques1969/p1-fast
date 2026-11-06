@@ -15,7 +15,7 @@
 // fonte: web/command-box/cerebro/traseira-giro.js sha256=c46b508c2df83ef53b5a580871f84147ace8dada4cf026991615dbbf3b8d286e
 // fonte: web/command-box/cerebro/trechos-volta.js sha256=e671dda911d0851b4a47c3308c49ddd4c6a42a934222876a549b4d59d29666a6
 // fonte: web/command-box/cerebro/troca-marcha-g.js sha256=4cc30d1b5609f716ae2263a0d6e11def672d6617c26cd3ac71df6fc31fc3fb29
-// fonte: web/command-box/cerebro/volta-sozinha.js sha256=7c37779b969da8ecb3dfd9feb8cb3727e9b9a5a7cfe393ac299c2135d41cdc41
+// fonte: web/command-box/cerebro/volta-sozinha.js sha256=e3095d69b301da91e9c5ab71c512ddfc1242a9f1f204f0b3f947c663e9752a46
 // fonte: web/command-box/pista-cb-polyline.js sha256=59bb72b8a2d8cb4ff865235a84ec8e4fcff3b8e5f70c185f372c1d02a2136300
 // fonte: web/command-box/tipos-curva-brasilia.js sha256=14dce2d929939b795b86f40b27594cf05b4ab1c45bc516a39d4a449a69e3ac2d
 // fonte: web/command-box/trechos-brasilia.js sha256=dd79eea154bbdaab29bf084ebc5c4324fad69afdd6406a611902d3cbded1b8c1
@@ -1394,7 +1394,7 @@ function montarPaginaVolta(linhas, opts = {}) {
 }
 
 // web/command-box/cerebro/volta-sozinha.js
-var VERSAO = "volta-sozinha/2";
+var VERSAO = "volta-sozinha/3";
 var PISTA_BRASILIA_ID = "e8335412-3312-54fe-b634-db2d02c7fa81";
 var TIME_PADRAO_UPLOADER = "00000000-0000-4000-9000-000000000001";
 var JANELA_SESSAO_H = 12;

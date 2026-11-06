@@ -12,6 +12,7 @@ import { gunzipSync } from 'node:zlib';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { criarOrquestra } from '../supabase/functions/volta-sozinha/orquestra.mjs';
+import VS_DO_PACOTE from '../supabase/functions/volta-sozinha/cerebro.bundle.mjs';   // versão carimbada = a do pacote servido
 
 const RAIZ = join(dirname(fileURLToPath(import.meta.url)), '..');
 const N = JSON.parse(readFileSync(join(RAIZ, 'web/command-box/fixtures/volta-sozinha-2026-10-31/numeros.json'), 'utf8'));
@@ -43,7 +44,7 @@ const confere = (perdas, regua) => Array.isArray(perdas) && perdas.length === re
 const iMelhor = N.voltas.findIndex(v => v[0] === N.melhor[0]), iTarde = N.voltas.findIndex(v => v[0] === 'tarde-1'), iBox = N.voltas.findIndex(v => v[5]);
 function conferirOndePerdeu(v, prefixo) {
   t(`${prefixo}: as 5 voltas levam a ideal da SESSÃO ${N.ideal} s (as da manhã reescritas quando a tarde chegou)`, v.length === 5
-    && v.every(x => Math.abs((x.tempos_por_parcial?.sessaoResumo?.idealS ?? 0) - N.ideal) < 0.0005 && x.tempos_por_parcial.sessaoResumo.versao === 'volta-sozinha/2'),
+    && v.every(x => Math.abs((x.tempos_por_parcial?.sessaoResumo?.idealS ?? 0) - N.ideal) < 0.0005 && x.tempos_por_parcial.sessaoResumo.versao === VS_DO_PACOTE.VERSAO && VS_DO_PACOTE.VERSAO === 'volta-sozinha/3'),
     JSON.stringify(v.map(x => x.tempos_por_parcial?.sessaoResumo?.idealS)));
   t(`${prefixo}: melhor volta (${N.melhor[0]}) = onde perdeu da análise, marcada melhor`, v[iMelhor]?.tempos_por_parcial?.ondePerdeu?.melhor === true
     && confere(v[iMelhor].tempos_por_parcial.ondePerdeu.perdas, reguaMelhor), JSON.stringify(v[iMelhor]?.tempos_por_parcial?.ondePerdeu));

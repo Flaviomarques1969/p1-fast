@@ -159,7 +159,7 @@ const chave = rot => porRotulo[rot] && (porRotulo[rot].g + '#' + porRotulo[rot].
 const calc = ondePerdeuDaSessao(res.map(r => r.pacote));     // em 31/10 as 3 gravações caíram na mesma sessão do app
 const sr = calc.sessaoResumo;
 t(`sessão: ideal ${N.ideal}, melhor ${N.melhor[2]}, ganho ${N.ganhoIdeal} (= análise), versão carimbada`, perto(sr.idealS, N.ideal, 0.002)
-  && sr.melhorS === N.melhor[2] && perto(sr.ganhoIdealS, N.ganhoIdeal, 0.002) && sr.versao === VERSAO && VERSAO === 'volta-sozinha/2', JSON.stringify(sr).slice(0, 200));
+  && sr.melhorS === N.melhor[2] && perto(sr.ganhoIdealS, N.ganhoIdeal, 0.002) && sr.versao === VERSAO && VERSAO === 'volta-sozinha/3', JSON.stringify(sr).slice(0, 200));
 t('sessão: a melhor volta é a ' + N.melhor[0], sr.melhor && sr.melhor.gravacao + '#' + sr.melhor.n === chave(N.melhor[0]));
 const top3Melhor = N.perdasDaMelhor.filter(p => p[1] > 0).sort((a, b) => b[1] - a[1]).slice(0, PERDAS_POR_VOLTA);
 const confere = (perdas, regua) => perdas.length === regua.length && regua.every(([nome, dif], i) => perdas[i].nome === nome && perto(perdas[i].difS, dif, 0.002));
