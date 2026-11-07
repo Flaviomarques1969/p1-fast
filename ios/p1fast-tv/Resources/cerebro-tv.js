@@ -1,6 +1,6 @@
 // GERADO por ios/p1fast-tv/tools/empacotar-cerebro.mjs — NÃO EDITAR À MÃO.
-// impressao-da-fonte: 2d5ec1b07ca310b4
-// fontes (31): ios/p1fast-tv/tools/entrada-cerebro.js, src/domain/geo.js, src/domain/velocidade.js, web/cockpit/catalogo-treinos.js, web/cockpit/cockpit-state.js, web/cockpit/geo.js, web/cockpit/gps-fonte-unica.js, web/cockpit/historico-velocidades.js, web/cockpit/mensagens-pedagogicas.js, web/cockpit/pista-brasilia-commandbox.js, web/cockpit/pista-oficial-brasilia.js, web/cockpit/supabase-config.js, web/cockpit/trecho-detector.js, web/cockpit/treino-stint.js, web/cockpit/velocidade.js, web/command-box/cerebro/cerebro-freadas.js, web/command-box/cerebro/cerebro-gps-tv.js, web/command-box/cerebro/cerebro-pagina-volta.js, web/command-box/cerebro/cerebro-tv-blocos-gps.js, web/command-box/cerebro/cerebro-tv-sinal.js, web/command-box/cerebro/cerebro-tv-visoes.js, web/command-box/cerebro/chegada-gps.js, web/command-box/cerebro/freadas-mapa.js, web/command-box/cerebro/hora-do-gps.js, web/command-box/cerebro/traseira-giro.js, web/command-box/cerebro/trechos-volta.js, web/command-box/cerebro/troca-marcha-g.js, web/command-box/cerebro/velocidades-extremas.js, web/command-box/pista-cb-polyline.js, web/command-box/tipos-curva-brasilia.js, web/command-box/trechos-brasilia.js
+// impressao-da-fonte: 6209f0fb6c332d51
+// fontes (32): ios/p1fast-tv/tools/entrada-cerebro.js, src/domain/geo.js, src/domain/velocidade.js, web/cockpit/catalogo-treinos.js, web/cockpit/cockpit-state.js, web/cockpit/geo.js, web/cockpit/gps-fonte-unica.js, web/cockpit/historico-velocidades.js, web/cockpit/mensagens-pedagogicas.js, web/cockpit/pista-brasilia-commandbox.js, web/cockpit/pista-oficial-brasilia.js, web/cockpit/supabase-config.js, web/cockpit/trecho-detector.js, web/cockpit/treino-stint.js, web/cockpit/velocidade.js, web/command-box/cerebro/barra-freada.js, web/command-box/cerebro/cerebro-freadas.js, web/command-box/cerebro/cerebro-gps-tv.js, web/command-box/cerebro/cerebro-pagina-volta.js, web/command-box/cerebro/cerebro-tv-blocos-gps.js, web/command-box/cerebro/cerebro-tv-sinal.js, web/command-box/cerebro/cerebro-tv-visoes.js, web/command-box/cerebro/chegada-gps.js, web/command-box/cerebro/freadas-mapa.js, web/command-box/cerebro/hora-do-gps.js, web/command-box/cerebro/traseira-giro.js, web/command-box/cerebro/trechos-volta.js, web/command-box/cerebro/troca-marcha-g.js, web/command-box/cerebro/velocidades-extremas.js, web/command-box/pista-cb-polyline.js, web/command-box/tipos-curva-brasilia.js, web/command-box/trechos-brasilia.js
 (() => {
   // src/domain/geo.js
   var R_TERRA_M = 6378137;
@@ -3386,6 +3386,137 @@
     };
   }
 
+  // web/command-box/cerebro/barra-freada.js
+  var ESCALA_BARRA_M = 300;
+  var PONTOS_TRILHA_BARRA = 40;
+  var APICE_PERTO_U = 10;
+  var APICE_PASSOU_M = 10;
+  var r18 = (x) => Math.round(x * 10) / 10;
+  var r24 = (x) => Math.round(x * 100) / 100;
+  function apiceDaPassagem(pts, dEnt, apice) {
+    if (!apice || typeof apice.x !== "number") return null;
+    let best = null, bestD2 = Infinity;
+    for (const q of pts) {
+      if (q.x == null || q.y == null) continue;
+      const d2 = (q.x - apice.x) ** 2 + (q.y - apice.y) ** 2;
+      if (d2 < bestD2) {
+        bestD2 = d2;
+        best = q;
+      }
+    }
+    if (!best || Math.sqrt(bestD2) > APICE_PERTO_U) return null;
+    const ultimo = pts[pts.length - 1];
+    return ultimo.d - best.d >= APICE_PASSOU_M ? r18(best.d - dEnt) : null;
+  }
+  function medir(perfil, tr, n, { aoVivo = false, apiceReserva = null } = {}) {
+    const base = { volta: n, aoVivo };
+    const rc = perfil ? recorte(perfil, tr.de, tr.ate, ANTES_DA_ENTRADA_M) : null;
+    if (!rc) return { ...base, ok: false, motivo: aoVivo ? "carro ainda não entrou na curva" : "volta sem pontos nesta curva" };
+    const f = medirFrenagem(rc.pts, rc.dEnt);
+    if (!f.ok) return { ...base, ok: false, motivo: f.motivo };
+    const proprio = apiceDaPassagem(rc.pts, rc.dEnt, tr.apice);
+    const apiceM = proprio != null ? proprio : apiceReserva;
+    const comG = rc.pts.filter((q) => q.gl != null);
+    const ultimo = comG[comG.length - 1];
+    if (!f.freou) {
+      return {
+        ...base,
+        ok: true,
+        freou: false,
+        apiceM,
+        apiceDaVolta: proprio != null,
+        kmhMin: f.kmhMin != null ? Math.round(f.kmhMin) : null,
+        freando: false
+      };
+    }
+    const pisouM = f.inicioFreadaM;
+    const soltouM = f.soltouM != null ? f.soltouM : f.minimaM;
+    const freando = aoVivo && ultimo && ultimo.gl <= SOLTOU_G && ultimo.d - rc.dEnt >= pisouM;
+    const qIni = comG.find((q) => q.d - rc.dEnt >= pisouM - 0.05) || null;
+    const naFreada = comG.filter((q) => q.d - rc.dEnt >= pisouM - 0.05 && q.d - rc.dEnt <= soltouM + 0.05);
+    const passo = Math.max(1, Math.ceil(naFreada.length / PONTOS_TRILHA_BARRA));
+    const antes = (m) => apiceM != null ? r18(apiceM - m) : null;
+    const trilha = apiceM == null ? [] : naFreada.filter((q, k) => k % passo === 0 || k === naFreada.length - 1).map((q) => ({ a: r18(apiceM - (q.d - rc.dEnt)), g: r24(q.gl) }));
+    return {
+      ...base,
+      ok: true,
+      freou: true,
+      freando,
+      apiceM,
+      apiceDaVolta: proprio != null,
+      pisouAntesM: antes(pisouM),
+      // «freou a N m do ápice»
+      soltouAntesM: antes(soltouM),
+      // onde tirou o pé (> −0,1 G); negativo = soltou depois do ápice
+      distanciaM: r18(soltouM - pisouM),
+      // tamanho da freada
+      kmhPisou: qIni && qIni.kmh != null ? Math.round(qIni.kmh) : null,
+      // velocidade quando pisou
+      kmhMin: f.kmhMin != null ? Math.round(f.kmhMin) : null,
+      picoG: f.picoFreioG,
+      trilha
+    };
+  }
+  function curvaEmFoco(s, lista) {
+    const at = s.voltaAtual;
+    const iAgora = at && typeof at.trechoAtual === "number" ? at.trechoAtual - 1 : null;
+    if (iAgora != null && lista[iAgora]) {
+      for (let i = iAgora; i >= 0; i--) if (lista[i].tipo === "curva") return { idx: i, fonte: "atual", emCurso: i === iAgora };
+    }
+    for (let i = lista.length - 1; i >= 0; i--) if (lista[i].tipo === "curva") return { idx: i, fonte: "ultima", emCurso: false };
+    return null;
+  }
+  function barraDaFreada(s) {
+    const vazio = (motivo) => ({
+      ok: false,
+      motivo,
+      escalaM: ESCALA_BARRA_M,
+      freioG: FREIO_G,
+      curva: null,
+      emCurso: false,
+      agora: null,
+      melhor: null,
+      dif: null
+    });
+    if (!s) return vazio("aguardando o cérebro");
+    const lista = s.trechos && s.trechos.lista || [];
+    if (!lista.some((t) => t.tipo === "curva")) return vazio("pista sem curvas cadastradas");
+    const foco = curvaEmFoco(s, lista);
+    if (!foco) return vazio("pista sem curvas cadastradas");
+    const tr = lista[foco.idx];
+    const voltas = Array.isArray(s.voltas) ? s.voltas : [];
+    const ref = s.referencia && Array.isArray(s.referencia.trechos) ? s.referencia.trechos[foco.idx] : null;
+    const vRef = ref ? voltas.find((v) => v.n === ref.n) : null;
+    const melhor = vRef && vRef.perfil ? medir(vRef.perfil, tr, vRef.n) : null;
+    if (melhor) melhor.tempoS = ref.tempoS;
+    let agora = null;
+    const apiceReserva = melhor && melhor.apiceM != null ? melhor.apiceM : null;
+    if (foco.fonte === "atual" && Array.isArray(s.perfilAtual)) {
+      agora = medir(s.perfilAtual, tr, s.voltaAtual ? s.voltaAtual.n : null, { aoVivo: foco.emCurso, apiceReserva });
+    } else if (voltas.length && voltas[voltas.length - 1].perfil) {
+      const u = voltas[voltas.length - 1];
+      agora = medir(u.perfil, tr, u.n, { apiceReserva });
+    }
+    const dif = agora && melhor && agora.freou && melhor.freou && agora.pisouAntesM != null && melhor.pisouAntesM != null ? {
+      pisouM: r18(agora.pisouAntesM - melhor.pisouAntesM),
+      // > 0 = pisou mais cedo que na melhor
+      distanciaM: agora.freando ? null : r18(agora.distanciaM - melhor.distanciaM),
+      kmh: agora.kmhPisou != null && melhor.kmhPisou != null ? agora.kmhPisou - melhor.kmhPisou : null
+    } : null;
+    return {
+      ok: true,
+      motivo: null,
+      escalaM: ESCALA_BARRA_M,
+      freioG: FREIO_G,
+      curva: { i: tr.i, nome: tr.nome },
+      emCurso: foco.emCurso,
+      agora,
+      melhor: melhor || null,
+      semMelhor: melhor ? null : "sem volta válida nesta curva ainda",
+      dif
+    };
+  }
+
   // web/cockpit/catalogo-treinos.js
   var TREINOS = Object.freeze([
     {
@@ -3777,7 +3908,9 @@
       // o navegador não desenha triângulo nenhum sem giro no canal (`!ts.temGiro → ''`): a mesma regra sai pronta daqui
       traseira: ts.temGiro ? { volta: xys(ts.volta), ultima: xys(ts.ultima) } : { volta: [], ultima: [] },
       // freada desenhada (07/11): o MESMO desenho da TV do navegador no modo TV (só a volta em curso), pronto para pintar
-      freadas: desenhoDasFreadas(s.mapa && s.mapa.freadas, { comUltima: false })
+      freadas: desenhoDasFreadas(s.mapa && s.mapa.freadas, { comUltima: false }),
+      // barra da freada à esquerda do mapa (07/11): curva em foco, pisou/soltou/intensidade e a melhor passagem — pronta
+      barraFreada: barraDaFreada(s)
     };
   }
   function quadro(agoraMs) {

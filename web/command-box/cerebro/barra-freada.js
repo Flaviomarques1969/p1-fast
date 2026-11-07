@@ -19,11 +19,15 @@
 // próxima curva começar). Antes da 1ª curva da volta, a última curva da volta anterior.
 // ============================================================================
 
-import { recorte, medirFrenagem, ANTES_DA_ENTRADA_M, FREIO_G, SOLTOU_G } from './cerebro-tv-blocos-gps.js';
+import { recorte, medirFrenagem, ANTES_DA_ENTRADA_M } from './cerebro-tv-blocos-gps.js';
+import { FREIO_G, SOLTOU_G } from './freadas-mapa.js';
 
-export const ESCALA_BARRA_M = 160;     // alto da barra = 160 m antes do ápice (31/10: a freada mais cedo pisou a 128 m)
+export const ESCALA_BARRA_M = 300;     // alto da barra = 300 m antes do ápice (31/10 manhã: a freada mais cedo pisou a
+                                       // 277,5 m do ápice, CURVA DA JUNÇÃO v3; a mais tarde a 114 m, CURVA "S")
 export const PONTOS_TRILHA_BARRA = 40; // intensidade: até 40 pedaços da freada (do pisou ao soltou)
-export const APICE_PERTO_U = 12;       // ponto do traçado a até 12 unidades do desenho (~10 m) = passou pelo ápice
+export const APICE_PERTO_U = 10;       // ponto do traçado a até 10 unidades do desenho (~16 m; 31/10: 1 un = 1,58 m) = passou
+export const APICE_PASSOU_M = 10;      // pelo ápice — e só depois de andar 10 m além do ponto mais perto (ao vivo, o ponto
+                                       // mais perto ainda muda enquanto o carro chega)
 
 const r1 = (x) => Math.round(x * 10) / 10;
 const r2 = (x) => Math.round(x * 100) / 100;
@@ -37,7 +41,9 @@ function apiceDaPassagem(pts, dEnt, apice) {
     const d2 = (q.x - apice.x) ** 2 + (q.y - apice.y) ** 2;
     if (d2 < bestD2) { bestD2 = d2; best = q; }
   }
-  return best && Math.sqrt(bestD2) <= APICE_PERTO_U ? r1(best.d - dEnt) : null;
+  if (!best || Math.sqrt(bestD2) > APICE_PERTO_U) return null;
+  const ultimo = pts[pts.length - 1];
+  return ultimo.d - best.d >= APICE_PASSOU_M ? r1(best.d - dEnt) : null;
 }
 
 /**

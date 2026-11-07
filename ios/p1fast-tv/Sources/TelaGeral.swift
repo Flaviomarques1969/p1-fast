@@ -385,23 +385,154 @@ struct NumerosForcaG: View {
 
 // MARK: - mapa da visão geral (asfalto, rastro pela fase do G, curvas do cadastro, trocas, traseira, carro)
 
+/// Barra vertical da freada à esquerda do mapa (pedido do Flávio, 07/11/2026: intensidade da freada, onde pisou e onde
+/// soltou, comparada com a MELHOR passagem da curva). Só DESENHA barraDaFreada (web/command-box/cerebro/barra-freada.js).
+/// Eixo = metros ANTES do ápice: alto = escalaM (300 m, fixo), linha dourada = ápice, embaixo até 30 m depois dele.
+/// Faixa da esquerda (estreita, dourada) = melhor passagem; faixa da direita = agora, no vermelho do freio — mais forte
+/// quanto mais G. Risco grosso = pisou, risco fino = soltou. Embaixo: PISOU (m do ápice), FREADA (m) e KM/H ao pisar —
+/// agora em branco, melhor em dourado.
+struct BarraFreadaView: View {
+    let k: CGFloat
+    let b: BarraFreada?
+    static let depoisDoApiceM: Double = 30   // soltou depois do ápice ainda aparece (até 30 m)
+    static let gCheio: Double = 1.2          // G de freada que pinta a cor cheia
+
+    var body: some View {
+        VStack(spacing: 3 * k) {
+            Text(nomeCurto).font(fg(6.5, k, .bold, mono: true)).foregroundColor(CorG.rot)
+                .lineLimit(2).minimumScaleFactor(0.5).multilineTextAlignment(.center)
+                .frame(maxWidth: .infinity, minHeight: 16 * k)
+            Canvas { ctx, tam in desenhar(ctx, tam) }
+            VStack(spacing: 3 * k) {
+                linha("PISOU", b?.agora?.pisouAntesM, b?.melhor?.pisouAntesM)
+                linha("FREADA", b?.agora?.freando == true ? nil : b?.agora?.distanciaM, b?.melhor?.distanciaM)
+                linha("KM/H", b?.agora?.kmhPisou, b?.melhor?.kmhPisou)
+            }
+        }
+        .padding(.vertical, 6 * k).padding(.horizontal, 2 * k)
+    }
+
+    private var nomeCurto: String {
+        guard let c = b?.curva else { return "FREADA" }
+        let n = c.nome.uppercased()
+        return n.hasPrefix("CURVA ") ? String(n.dropFirst(6)) : n
+    }
+
+    private func numero(_ v: Double?) -> String { v.map { String(Int($0.rounded())) } ?? "–" }
+
+    private func linha(_ rotulo: String, _ agora: Double?, _ melhor: Double?) -> some View {
+        VStack(spacing: 0) {
+            Text(rotulo).font(fg(5, k, .bold, mono: true)).foregroundColor(CorG.un)
+            Text(numero(agora)).font(fg(8, k, .bold, mono: true)).foregroundColor(CorG.texto)
+            Text(numero(melhor)).font(fg(7, k, .regular, mono: true)).foregroundColor(Cor.ouro)
+        }
+        .lineLimit(1).minimumScaleFactor(0.5).frame(maxWidth: .infinity)
+    }
+
+    private func desenhar(_ ctx: GraphicsContext, _ tam: CGSize) {
+        guard tam.width > 2, tam.height > 10 else { return }
+        let alto = b?.escalaM ?? 300
+        let total = alto + BarraFreadaView.depoisDoApiceM
+        func y(_ a: Double) -> CGFloat {
+            let c = min(alto, max(-BarraFreadaView.depoisDoApiceM, a))
+            return CGFloat((alto - c) / total) * tam.height
+        }
+        let folga = max(1, 1.5 * k)
+        let melhorX = 0.0, melhorL = tam.width * 0.36
+        let agoraX = melhorL + folga, agoraL = tam.width - agoraX
+        let raio = min(3 * k, melhorL / 2)
+        for (x, l) in [(melhorX, melhorL), (agoraX, agoraL)] {
+            ctx.fill(Path(roundedRect: CGRect(x: x, y: 0, width: l, height: tam.height), cornerRadius: raio),
+                     with: .color(Color(hex: 0x282D34, 0.75)))
+        }
+        // réguas a cada 100 m e o ápice (dourado)
+        for m in stride(from: 100.0, to: alto, by: 100) {
+            ctx.fill(Path(CGRect(x: 0, y: y(m), width: tam.width, height: max(0.5, 0.5 * k))), with: .color(.white.opacity(0.10)))
+        }
+        ctx.fill(Path(CGRect(x: 0, y: y(0) - max(0.5, 0.6 * k), width: tam.width, height: max(1, 1.2 * k))),
+                 with: .color(Cor.ouro.opacity(0.75)))
+
+        func passagem(_ p: BarraFreada.Passagem?, _ x: CGFloat, _ l: CGFloat, risco: Color) {
+            guard let p, p.ok, p.freou == true else { return }
+            let t = p.trilha ?? []
+            if t.count > 1 {
+                for i in 0..<(t.count - 1) {
+                    let y1 = y(t[i].a), y2 = y(t[i + 1].a)
+                    let forca = min(1, max(0, -t[i].g / BarraFreadaView.gCheio))
+                    ctx.fill(Path(CGRect(x: x, y: min(y1, y2), width: l, height: max(1, abs(y2 - y1) + 0.5))),
+                             with: .color(CorG.freio.opacity(0.18 + 0.82 * forca)))
+                }
+            }
+            if let a = p.pisouAntesM {
+                ctx.fill(Path(CGRect(x: x, y: y(a) - max(1, 1 * k), width: l, height: max(2, 2 * k))), with: .color(risco))
+            }
+            if let a = p.soltouAntesM, p.freando != true {
+                ctx.fill(Path(CGRect(x: x, y: y(a) - max(0.5, 0.5 * k), width: l, height: max(1, 1 * k))),
+                         with: .color(risco.opacity(0.7)))
+            }
+            if p.freando == true {
+                ctx.stroke(Path(roundedRect: CGRect(x: x, y: 0, width: l, height: tam.height), cornerRadius: raio),
+                           with: .color(CorG.freio), lineWidth: max(1, 1.2 * k))
+            }
+        }
+        passagem(b?.melhor, melhorX, melhorL, risco: Cor.ouro)
+        passagem(b?.agora, agoraX, agoraL, risco: CorG.texto)
+    }
+}
+
 struct MapaGeral: View {
     let k: CGFloat
     let pista: Pista?
     let quadro: Quadro?
     let extra: MapaExtra?
 
+    /// barra da freada (07/11): 3 × a largura do asfalto (traço de 22 unidades do traçado)
+    static let barraEmAsfaltos: Double = 3
+
     var body: some View {
-        ZStack(alignment: .topTrailing) {
-            Canvas { ctx, tam in desenhar(ctx, tam) }
-            if quadro?.selo.codigo == "ao-vivo" {
-                Text("AO VIVO").font(fg(7, k, .bold, mono: true)).tracking(7 * 0.12 * k).foregroundColor(Cor.seloOn)
-                    .padding(.horizontal, 7 * k).padding(.vertical, 3 * k)
-                    .background(Capsule().fill(Cor.seloOn.opacity(0.12)))
-                    .overlay(Capsule().stroke(Cor.seloOn.opacity(0.45), lineWidth: max(0.5, 0.5 * k)))
-                    .padding(.top, 8 * k).padding(.trailing, 12 * k)
+        // barra da freada à ESQUERDA, de cima a baixo; a pista no resto. A largura da barra sai da MESMA escala da pista
+        // (3 × o asfalto), resolvida junto com o encaixe: esc = min(L / (w + 66·giro), A / h) — o Canvas da pista,
+        // com a largura que sobra, chega à mesma escala sozinho.
+        GeometryReader { g in
+            let lb = larguraBarra(g.size)
+            HStack(spacing: 0) {
+                BarraFreadaView(k: k, b: extra?.barraFreada)
+                    .frame(width: lb, height: g.size.height)
+                ZStack(alignment: .topTrailing) {
+                    Canvas { ctx, tam in desenhar(ctx, tam) }
+                    if quadro?.selo.codigo == "ao-vivo" {
+                        Text("AO VIVO").font(fg(7, k, .bold, mono: true)).tracking(7 * 0.12 * k).foregroundColor(Cor.seloOn)
+                            .padding(.horizontal, 7 * k).padding(.vertical, 3 * k)
+                            .background(Capsule().fill(Cor.seloOn.opacity(0.12)))
+                            .overlay(Capsule().stroke(Cor.seloOn.opacity(0.45), lineWidth: max(0.5, 0.5 * k)))
+                            .padding(.top, 8 * k).padding(.trailing, 12 * k)
+                    }
+                }
+                .frame(width: max(0, g.size.width - lb), height: g.size.height)
             }
         }
+    }
+
+    /// enquadramento do modo TV (viewBoxTv, «meet»); sem ele, a pista girada com margem (como a etapa 1)
+    private func enquadramento(_ pista: Pista) -> (Double, Double, Double, Double) {
+        if let vb = pista.viewBoxTv, vb.count == 4 { return (vb[0], vb[1], vb[2], vb[3]) }
+        let g = pista.pontos.filter { $0.count >= 2 }.map { pista.giro.aplicar($0[0], $0[1]) }
+        let xs = g.map(\.0), ys = g.map(\.1)
+        let x0 = (xs.min() ?? 0) - 36, y0 = (ys.min() ?? 0) - 36
+        return (x0, y0, (xs.max() ?? 1) + 36 - x0, (ys.max() ?? 1) + 36 - y0)
+    }
+
+    private func escalaDoGiro(_ giro: Pista.Giro) -> Double {
+        giro.matriz.count == 6 ? hypot(giro.matriz[0], giro.matriz[1]) : 1
+    }
+
+    /// largura da barra na tela = 3 × 22 unidades do traçado, na escala em que a pista cabe no que sobra
+    private func larguraBarra(_ tam: CGSize) -> CGFloat {
+        guard let pista, pista.pontos.count > 1 else { return 0 }
+        let (_, _, w, h) = enquadramento(pista)
+        let lbU = MapaGeral.barraEmAsfaltos * 22 * escalaDoGiro(pista.giro)
+        let esc = min(tam.width / (w + lbU), tam.height / h)
+        return max(0, lbU * esc)
     }
 
     /// corPonto do mockup: fase do G (freio, acelerando, embalo) ou, sem G, a cor da velocidade
@@ -417,20 +548,11 @@ struct MapaGeral: View {
     private func desenhar(_ ctx: GraphicsContext, _ tam: CGSize) {
         guard let pista, pista.pontos.count > 1 else { return }
         let giro = pista.giro
-        // enquadramento do modo TV (viewBoxTv, «meet»); sem ele, a pista girada com margem (como a etapa 1)
-        var x0: Double, y0: Double, w: Double, h: Double
-        if let vb = pista.viewBoxTv, vb.count == 4 {
-            (x0, y0, w, h) = (vb[0], vb[1], vb[2], vb[3])
-        } else {
-            let g = pista.pontos.filter { $0.count >= 2 }.map { giro.aplicar($0[0], $0[1]) }
-            let xs = g.map(\.0), ys = g.map(\.1)
-            x0 = (xs.min() ?? 0) - 36; y0 = (ys.min() ?? 0) - 36
-            w = (xs.max() ?? 1) + 36 - x0; h = (ys.max() ?? 1) + 36 - y0
-        }
+        let (x0, y0, w, h) = enquadramento(pista)
         let esc = min(tam.width / w, tam.height / h)
         let dx = (tam.width - w * esc) / 2 - x0 * esc
         let dy = (tam.height - h * esc) / 2 - y0 * esc
-        let escGiro = giro.matriz.count == 6 ? hypot(giro.matriz[0], giro.matriz[1]) : 1
+        let escGiro = escalaDoGiro(giro)
         let u = esc * escGiro   // 1 unidade do traçado na tela
         func p(_ x: Double, _ y: Double) -> CGPoint {
             let (gx, gy) = giro.aplicar(x, y)

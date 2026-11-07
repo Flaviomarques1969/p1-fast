@@ -258,6 +258,47 @@ struct MapaExtra: Decodable {
     let trocas: Marcas?
     let traseira: Marcas?
     let freadas: Freadas?
+    /// barra da freada à esquerda do mapa (07/11) — barraDaFreada de web/command-box/cerebro/barra-freada.js; nil em
+    /// cérebro antigo
+    let barraFreada: BarraFreada?
+}
+
+/// Barra vertical da freada (pedido do Flávio, 07/11/2026): a curva em foco, a passagem de agora e a melhor passagem
+/// válida daquela curva. Espelho de barraDaFreada (web/command-box/cerebro/barra-freada.js) — conta nenhuma aqui.
+/// Eixo = metros ANTES do ápice (0 = ápice, embaixo; escalaM no alto).
+struct BarraFreada: Decodable {
+    struct Curva: Decodable { let i: Int; let nome: String }
+    /// um pedaço da freada: a = metros antes do ápice, g = G longitudinal (negativo = freando)
+    struct Ponto: Decodable { let a: Double; let g: Double }
+    struct Passagem: Decodable {
+        let volta: Int?
+        let aoVivo: Bool?
+        let ok: Bool
+        let motivo: String?
+        let freou: Bool?
+        let freando: Bool?
+        let apiceM: Double?
+        let pisouAntesM: Double?
+        let soltouAntesM: Double?
+        let distanciaM: Double?
+        let kmhPisou: Double?
+        let kmhMin: Double?
+        let picoG: Double?
+        let trilha: [Ponto]?
+        let tempoS: Double?
+    }
+    /// agora − melhor: pisouM > 0 = pisou mais cedo; distanciaM > 0 = freada mais longa; kmh > 0 = chegou mais rápido
+    struct Dif: Decodable { let pisouM: Double?; let distanciaM: Double?; let kmh: Double? }
+    let ok: Bool
+    let motivo: String?
+    let escalaM: Double
+    let freioG: Double
+    let curva: Curva?
+    let emCurso: Bool
+    let agora: Passagem?
+    let melhor: Passagem?
+    let semMelhor: String?
+    let dif: Dif?
 }
 
 /// Endereço da nuvem + chave pública (anon), lidos do pacote (fonte: web/cockpit/supabase-config.js).

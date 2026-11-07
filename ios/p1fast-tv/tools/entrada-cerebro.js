@@ -25,6 +25,7 @@ import { pontosDoGps, criarFiltroRepetidos } from '../../../web/cockpit/gps-font
 import { POLILINHA } from '../../../web/command-box/pista-cb-polyline.js';
 import { criarCerebroTvBlocosGps } from '../../../web/command-box/cerebro/cerebro-tv-blocos-gps.js';
 import { desenhoDasFreadas } from '../../../web/command-box/cerebro/freadas-mapa.js';
+import { barraDaFreada } from '../../../web/command-box/cerebro/barra-freada.js';
 import { lerUltimoPlanoStint } from '../../../web/cockpit/treino-stint.js';
 import { lerHistoricoVelocidades } from '../../../web/cockpit/historico-velocidades.js';
 import { SUPABASE_URL, SUPABASE_ANON_KEY } from '../../../web/cockpit/supabase-config.js';
@@ -144,6 +145,8 @@ function mapa(agoraMs) {
     traseira: ts.temGiro ? { volta: xys(ts.volta), ultima: xys(ts.ultima) } : { volta: [], ultima: [] },
     // freada desenhada (07/11): o MESMO desenho da TV do navegador no modo TV (só a volta em curso), pronto para pintar
     freadas: desenhoDasFreadas(s.mapa && s.mapa.freadas, { comUltima: false }),
+    // barra da freada à esquerda do mapa (07/11): curva em foco, pisou/soltou/intensidade e a melhor passagem — pronta
+    barraFreada: barraDaFreada(s),
   };
 }
 
