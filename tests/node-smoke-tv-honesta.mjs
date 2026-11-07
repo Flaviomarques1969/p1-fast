@@ -152,5 +152,55 @@ console.log('9) replay: selo curto e pequeno (Flávio 02/11 — rótulo cru "ses
   t('CSS: selo do replay preso no quadro (escala da TV)', /html\.modo-tv #cb-live-selo\.cb-replay\{[^}]*font-size:calc\(11px \* var\(--tv-escala,1\)\)/.test(html));
 }
 
+console.log('10) atraso de verdade carro→TV e recibo a cada 10 s (item 3 da fila da arquitetura, 06/11/2026)');
+{
+  // relógio da TV = hora do GPS (internet); rede de 850 ms: o selo segue AO VIVO (relativo) e o absoluto mostra 850 ms
+  const G = (tWall) => P(tWall, { relogio: 'gps' });
+  const s = criarSinalTv(); s.conexao('online');
+  for (let i = 0; i < 250; i++) s.chegou(G(T0 + i * 40), T0 + i * 40 + 850);
+  const fim = T0 + 249 * 40 + 850;
+  const e = s.estado(fim + 50);
+  t('ponto com relogio gps: selo AO VIVO pelo relativo e atraso absoluto 850 ms', e.codigo === 'ao-vivo' && e.atrasoAbsMs === 850, e);
+  const r = s.recibo(fim + 100);
+  t('recibo: versão 1, 250 pontos, 250 com hora do GPS', r && r.versao === 1 && r.recebidos === 250 && r.pontos === 250 && r.pontosGps === 250, r);
+  t('recibo: atraso absoluto menor/mediana/maior = 850', r && r.atrasoAbsMs && r.atrasoAbsMs.min === 850 && r.atrasoAbsMs.mediana === 850 && r.atrasoAbsMs.max === 850, r && r.atrasoAbsMs);
+  t('recibo: janela começa na 1ª chegada e diz o estado e o último tWall', r && r.desdeMs === T0 + 850 && r.estado === 'ao-vivo' && r.ultimoTWall === T0 + 249 * 40, r);
+  t('nada chegou depois do recibo → null (não manda recibo vazio)', s.recibo(fim + 10_100) === null);
+  // rajada: 1 ponto de 3,2 s no meio de 9 rápidos → a mediana fica no normal e o maior mostra o pico
+  for (let i = 0; i < 9; i++) s.chegou(G(fim + 20_000 + i * 40), fim + 20_000 + i * 40 + 300);
+  s.chegou(G(fim + 20_400), fim + 20_400 + 3200);
+  const r2 = s.recibo(fim + 25_000);
+  t('rajada: mediana 300 ms e maior 3.200 ms no recibo', r2 && r2.atrasoAbsMs.mediana === 300 && r2.atrasoAbsMs.max === 3200 && r2.pontos === 10, r2 && r2.atrasoAbsMs);
+  // controle 1: o MESMO fluxo sem relogio (Cockpit antigo) não tem atraso absoluto — o tWall pode ser do notebook
+  const c = criarSinalTv(); c.conexao('online');
+  for (let i = 0; i < 50; i++) c.chegou(P(T0 + i * 40), T0 + i * 40 + 850);
+  const ce = c.estado(T0 + 49 * 40 + 900), cr = c.recibo(T0 + 49 * 40 + 900);
+  t('controle: sem relogio → atrasoAbsMs null no estado e no recibo (pontosGps 0)', ce.atrasoAbsMs === null && cr.atrasoAbsMs === null && cr.pontosGps === 0 && cr.pontos === 50, { ce, cr });
+  // controle 2: relogio 'notebook' (aparelho ainda sem data do GPS) também fica fora do absoluto
+  const n = criarSinalTv(); n.conexao('online');
+  n.chegou(P(T0, { relogio: 'notebook' }), T0 + 446_400_000);   // notebook 5 dias atrás: absoluto seria 5 dias
+  t('controle: relogio notebook (5 dias errado) não vira atraso absoluto', n.estado(T0 + 446_400_100).atrasoAbsMs === null);
+  // ponto sem posição conta como recebido, não como ponto
+  const sp = criarSinalTv(); sp.conexao('online');
+  sp.chegou({ lat: 0, lng: 0, fix: 0, numSV: 3, tWall: T0, relogio: 'gps' }, T0 + 500);
+  const rsp = sp.recibo(T0 + 1000);
+  t('GPS sem posição: recibo com recebidos 1, pontos 0, sem atraso', rsp && rsp.recebidos === 1 && rsp.pontos === 0 && rsp.atrasoAbsMs === null && rsp.estado === 'sem-posicao', rsp);
+  // relógio da TV atrasado: o absoluto sai negativo (o erro aparece, não vira zero)
+  const ng = criarSinalTv(); ng.conexao('online');
+  ng.chegou(G(T0), T0 - 200);
+  t('TV com relógio 200 ms atrasado → absoluto −200 (não esconde o erro)', ng.estado(T0).atrasoAbsMs === -200, ng.estado(T0));
+  // teto de memória: página que não pede recibo não cresce sem fim
+  const m = criarSinalTv(); m.conexao('online');
+  for (let i = 0; i < 3000; i++) m.chegou(G(T0 + i * 40), T0 + i * 40 + 100);
+  const rm = m.recibo(T0 + 3000 * 40 + 200);
+  t('teto: 3.000 pontos contados, resumo sobre no máximo 2.000 amostras', rm.pontos === 3000 && rm.pontosGps === 2000, { pontos: rm.pontos, pontosGps: rm.pontosGps });
+  // fonte: a página manda o recibo a cada 10 s pela ponte única, e a ponte publica no evento 'recibo-tv'
+  const html = ler('_design-reference/mockup-command-box-vista-piloto.html');
+  const bridge = ler('web/cockpit/cloud-bridge.js');
+  t('Vista Piloto (modo TV): sinal.recibo → cb.publishReciboTv a cada 10.000 ms', /var r = sinal\.recibo\(Date\.now\(\)\);\s*if\(r && typeof cb\.publishReciboTv === 'function'\) cb\.publishReciboTv\(/.test(html) && /\}, 10000\);/.test(html));
+  t('ponte: publishReciboTv manda o evento recibo-tv', /export function publishReciboTv\(recibo\)/.test(bridge) && /event: 'recibo-tv', payload: recibo/.test(bridge));
+  t('controle: a página não abre conexão própria para o recibo', !/createClient/.test(html));
+}
+
 console.log(`\n${ok} ok, ${fail} falha`);
 process.exit(fail ? 1 : 0);

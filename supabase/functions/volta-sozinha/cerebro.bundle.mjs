@@ -8,13 +8,14 @@
 // fonte: web/cockpit/pista-oficial-brasilia.js sha256=eea10008c0fb19eef75d55e60986ecc27ee3df9ce9e8c537d0672441bf28577e
 // fonte: web/cockpit/trecho-detector.js sha256=0f47507bbfcef9066e27c0e63af47180fae16bf6db0c5a48acbcaeeb63cc7766
 // fonte: web/cockpit/velocidade.js sha256=41033786e25b67e88e4efc02f1b5bfb9f01f2c12b86c0e58de917dcf0897bd52
-// fonte: web/command-box/cerebro/cerebro-gps-tv.js sha256=281107b6031a5bf6fbbe945d9421adc9e6e852fb4d7996336b89b19d50200903
-// fonte: web/command-box/cerebro/cerebro-pagina-volta.js sha256=89a0fd44c5032d712c2e2da838ae38108a20b5efb9b677bc14a8eaf6d9b71a2d
+// fonte: web/command-box/cerebro/cerebro-gps-tv.js sha256=e5cf0070fc6c6847bdff9c5d90abbfc552a2898381770ab865b68128b9cdb3ba
+// fonte: web/command-box/cerebro/cerebro-pagina-volta.js sha256=9fdb18522072d3f0a7a632f3c7d59cb31b4bf948d9141535e38199e97186c0b3
 // fonte: web/command-box/cerebro/chegada-gps.js sha256=d244a3957e625a4b2f9c7df67da68b2bcaafd46d2afe576780a7f0ad69709280
+// fonte: web/command-box/cerebro/hora-do-gps.js sha256=30f3f27117bd7d60350cad9058538281988fd0e584b855d3f6602ad57bfccb2c
 // fonte: web/command-box/cerebro/traseira-giro.js sha256=c46b508c2df83ef53b5a580871f84147ace8dada4cf026991615dbbf3b8d286e
 // fonte: web/command-box/cerebro/trechos-volta.js sha256=e671dda911d0851b4a47c3308c49ddd4c6a42a934222876a549b4d59d29666a6
 // fonte: web/command-box/cerebro/troca-marcha-g.js sha256=4cc30d1b5609f716ae2263a0d6e11def672d6617c26cd3ac71df6fc31fc3fb29
-// fonte: web/command-box/cerebro/volta-sozinha.js sha256=4096d9519afcae5120b099496923b45750a9d21cf4a53035cebefaa0f3ac000d
+// fonte: web/command-box/cerebro/volta-sozinha.js sha256=093cc2aabbe3f3b83c6344b87f6738a4b5e12d8ce9544635bd986853c2623fbf
 // fonte: web/command-box/pista-cb-polyline.js sha256=59bb72b8a2d8cb4ff865235a84ec8e4fcff3b8e5f70c185f372c1d02a2136300
 // fonte: web/command-box/tipos-curva-brasilia.js sha256=14dce2d929939b795b86f40b27594cf05b4ab1c45bc516a39d4a449a69e3ac2d
 // fonte: web/command-box/trechos-brasilia.js sha256=792f1bb8e29537b718d8acf524e0f7c89ac8d1100d042050323ab73a47aed723
@@ -612,6 +613,8 @@ var SETORES_FRAC_PADRAO = [1 / 3, 2 / 3];
 var SENTIDO_BRASILIA = 1;
 var G_FREIO = -0.1;
 var G_ACEL = 0.1;
+var EMBALO_KMH_S = -1;
+var JANELA_FASE_MS = 500;
 var PASSO_RASTRO_M = 4;
 var RASTRO_G_S = 3;
 var PASSO_G_MS = 100;
@@ -651,9 +654,12 @@ function distM(a, b) {
 function mod1(v) {
   return (v % 1 + 1) % 1;
 }
-function faseDe(gLong) {
+function faseDe(gLong, dvKmhS = null) {
   if (typeof gLong !== "number") return null;
-  return gLong <= G_FREIO ? "freio" : gLong >= G_ACEL ? "acel" : "embalo";
+  if (gLong <= G_FREIO) return "freio";
+  if (gLong >= G_ACEL) return "acel";
+  if (typeof dvKmhS === "number" && Number.isFinite(dvKmhS)) return dvKmhS <= EMBALO_KMH_S ? "embalo" : "acel";
+  return "embalo";
 }
 function r12(v) {
   return Math.round(v * 10) / 10;
@@ -797,6 +803,23 @@ function criarCerebroGpsTv(opts = {}) {
   let aquecerProxima = false;
   let voltaTeveParada = false;
   let buracoIniVolta = null;
+  let histKmh = [];
+  let faseAcertar = [];
+  function dvEntre(tA, tB) {
+    let a = null, b = null;
+    for (let i = histKmh.length - 1; i >= 0; i--) if (histKmh[i].t <= tA) {
+      a = histKmh[i];
+      break;
+    }
+    for (const h of histKmh) if (h.t >= tB) {
+      b = h;
+      break;
+    }
+    if (!a || !b) return null;
+    const dt = b.t - a.t, pedido = tB - tA;
+    if (dt < 0.9 * pedido || dt > 1.5 * pedido) return null;
+    return (b.kmh - a.kmh) / (dt / 1e3);
+  }
   function novaMedida(kmhEntrada) {
     return { kmhEntrada, kmhMin: null, minX: null, minY: null, kmhSaida: null, apiceM: null };
   }
@@ -969,6 +992,15 @@ function criarCerebroGpsTv(opts = {}) {
     const kmh = typeof g.kmh === "number" ? g.kmh : null;
     kmhPonto = kmh;
     if (agora && t - agora.t > SEM_DADO_MS && paradoDesdeT != null && !paradaContada) marcarParada();
+    if (kmh != null && Number.isFinite(kmh)) {
+      histKmh.push({ t, kmh });
+      while (histKmh.length && histKmh[0].t < t - 3e3) histKmh.shift();
+    }
+    while (faseAcertar.length && t >= faseAcertar[0].t + JANELA_FASE_MS) {
+      const q = faseAcertar.shift();
+      const dv = dvEntre(q.t - JANELA_FASE_MS, q.t + JANELA_FASE_MS);
+      if (dv != null) q.p.fase = faseDe(q.gLong, dv);
+    }
     detector.ingestGps({ lat: g.lat, lng, t });
     const pos = projetar(g.lat, lng);
     const temG = typeof g.gLong === "number" && typeof g.gLat === "number";
@@ -1090,12 +1122,15 @@ function criarCerebroGpsTv(opts = {}) {
     if (pos && (!ultimoRastroGeo || distM(ultimoRastroGeo, { lat: g.lat, lng }) >= PASSO_RASTRO_M)) {
       ultimoRastroGeo = { lat: g.lat, lng };
       if (rastroVolta.length < TETO_PONTOS_VOLTA) {
-        rastroVolta.push({
+        const dvAtras = zeroOk && kmh != null ? dvEntre(t - 2 * JANELA_FASE_MS, t) : null;
+        const ponto = {
           x: r12(pos.x),
           y: r12(pos.y),
           kmh: kmh != null ? Math.round(kmh) : null,
-          fase: zeroOk ? faseDe(gLong) : null
-        });
+          fase: zeroOk ? faseDe(gLong, dvAtras) : null
+        };
+        rastroVolta.push(ponto);
+        if (ponto.fase != null && gLong > G_FREIO && gLong < G_ACEL && kmh != null) faseAcertar.push({ p: ponto, t, gLong });
       }
     }
     if (temG) {
@@ -1294,6 +1329,99 @@ function criarCerebroGpsTv(opts = {}) {
   return { feedGps, snapshot, pontosAceitos, _fracChegada: fracChegada };
 }
 
+// web/command-box/cerebro/hora-do-gps.js
+var OFFSET_PAYLOAD = 6;
+var VALIDADE_OK = 7;
+var CONFIRMACAO_DISPONIVEL = 32;
+var DATA_HORA_CONFIRMADAS = 192;
+function num(v) {
+  return typeof v === "number" && Number.isFinite(v) ? v : null;
+}
+function byteDe(hex, i) {
+  const b = parseInt(hex.substr(i * 2, 2), 16);
+  return Number.isNaN(b) ? null : b;
+}
+function utcDoRawHex(hex) {
+  if (typeof hex !== "string" || hex.length < (OFFSET_PAYLOAD + 23) * 2) return null;
+  const o = OFFSET_PAYLOAD;
+  const b = (k) => byteDe(hex, o + k);
+  if (byteDe(hex, 0) !== 181 || byteDe(hex, 1) !== 98) return null;
+  const val = b(11);
+  if (val == null || (val & VALIDADE_OK) !== VALIDADE_OK) return null;
+  const conf = b(22);
+  if (conf == null || conf & CONFIRMACAO_DISPONIVEL && (conf & DATA_HORA_CONFIRMADAS) !== DATA_HORA_CONFIRMADAS) return null;
+  const ano = b(4) | b(5) << 8, mes = b(6), dia = b(7), h = b(8), mi = b(9), s = b(10);
+  let nano = b(16) | b(17) << 8 | b(18) << 16 | b(19) << 24;
+  if ([ano, mes, dia, h, mi, s].some((x) => x == null || Number.isNaN(x))) return null;
+  if (ano < 2020 || ano > 2100 || mes < 1 || mes > 12 || dia < 1 || dia > 31 || h > 23 || mi > 59 || s > 59) return null;
+  if (nano < -1e9 || nano > 1e9) return null;
+  const diasNoMes = new Date(Date.UTC(ano, mes, 0)).getUTCDate();
+  if (dia > diasNoMes) return null;
+  const r = nano / 1e6;
+  return Date.UTC(ano, mes - 1, dia, h, mi, s) + (r >= 0 ? Math.floor(r + 0.5) : -Math.floor(-r + 0.5));
+}
+function tipoDe(l) {
+  return l && (l.Tipo ?? l.tipo);
+}
+function twallDe(l) {
+  return l ? num(l.TWall ?? l.tWall ?? (l.Dados && l.Dados.tWall)) : null;
+}
+function eventoRelogio(l) {
+  if (!l || tipoDe(l) !== "evento") return null;
+  const d = l.Dados && typeof l.Dados === "object" ? l.Dados : null;
+  return d && d.nome === "relogio" && d.dados && typeof d.dados === "object" ? d.dados : null;
+}
+function relogioDaGravacao(linhas) {
+  let ev = null, seqGps = null, abriuNoNotebook = false, viuEvento = false;
+  const difs = [];
+  for (const l of linhas || []) {
+    const e = eventoRelogio(l);
+    if (e && !viuEvento) {
+      viuEvento = true;
+      abriuNoNotebook = e.fonte !== "gps";
+    }
+    if (e && !ev && e.fonte === "gps" && num(e.diferencaMs) != null) {
+      ev = e;
+      seqGps = num(l.Seq);
+    }
+    if (tipoDe(l) === "gps" && l.RawHex) {
+      const u = utcDoRawHex(l.RawHex), t = twallDe(l);
+      if (u != null && t != null) difs.push(u - t);
+    }
+  }
+  if (viuEvento) {
+    return {
+      epoca: "nova",
+      fonte: ev ? "gps" : "notebook",
+      difMs: ev ? num(ev.diferencaMs) : null,
+      pontosComUtc: difs.length,
+      seqGps: ev && abriuNoNotebook ? seqGps : null
+    };
+  }
+  if (!difs.length) return { epoca: "antiga", fonte: "notebook", difMs: null, pontosComUtc: 0 };
+  difs.sort((a, b) => a - b);
+  const m = difs.length >> 1;
+  const med = difs.length % 2 ? difs[m] : Math.round((difs[m - 1] + difs[m]) / 2);
+  return { epoca: "antiga", fonte: "gps", difMs: med, pontosComUtc: difs.length };
+}
+function horaDaLinha(l, rel) {
+  const t = twallDe(l);
+  if (!rel) return t;
+  if (rel.epoca === "nova") {
+    const s = l ? num(l.Seq) : null;
+    return t != null && rel.seqGps != null && s != null && s < rel.seqGps ? t + (rel.difMs || 0) : t;
+  }
+  if (tipoDe(l) === "gps" && l.RawHex) {
+    const u = utcDoRawHex(l.RawHex);
+    if (u != null) return u;
+  }
+  return t == null ? null : t + (rel.difMs || 0);
+}
+function doNotebookParaGps(ms, rel) {
+  const n = num(ms);
+  return n == null ? null : n + (rel && rel.difMs || 0);
+}
+
 // web/command-box/cerebro/cerebro-pagina-volta.js
 var KMH_MIN_CONFERIR = 15;
 var RAZAO_LEITOR_ANTIGO = 3.6;
@@ -1307,32 +1435,32 @@ function distM2(a, b) {
   const kLat = M_POR_GRAU_LAT, kLng = mPorGrauLng(a.lat);
   return Math.hypot((b.lat - a.lat) * kLat, (b.lng - a.lng) * kLng);
 }
-function num(v) {
+function num2(v) {
   return typeof v === "number" && Number.isFinite(v) ? v : null;
 }
-function pontosDaGravacao(linhas) {
+function pontosDaGravacao(linhas, rel = relogioDaGravacao(linhas)) {
   const out = [];
   for (const l of linhas || []) {
     if (!l || typeof l !== "object") continue;
     const tipo = l.Tipo ?? l.tipo;
     if (tipo != null && tipo !== "gps") continue;
     const d = l.Dados && typeof l.Dados === "object" ? l.Dados : l;
-    const lat = num(d.lat), lng = num(d.lng ?? d.lon), t = num(l.TWall ?? l.tWall ?? d.tWall ?? (d === l ? l.t : null));
+    const lat = num2(d.lat), lng = num2(d.lng ?? d.lon), t = num2(horaDaLinha(l, rel) ?? (d === l ? l.t : null));
     if (lat == null || lng == null || t == null) continue;
     out.push({
       lat,
       lng,
       t,
-      kmh: num(d.kmh),
-      fix: num(d.fix),
-      hacc: num(d.hacc ?? d.accM),
-      gLong: num(d.gLong),
-      gLat: num(d.gLat),
+      kmh: num2(d.kmh),
+      fix: num2(d.fix),
+      hacc: num2(d.hacc ?? d.accM),
+      gLong: num2(d.gLong),
+      gLat: num2(d.gLat),
       zeroOk: d.zeroOk === true,
       // erro 9 (07/11): pancada vertical e giro da traseira seguem para o replay (sem eles, Suspensão e traseira somem no
       // estudo de outro dia); gravação antiga sem os dois → null, e o cérebro diz «sem gVert» em vez de «pista lisa»
-      gVert: num(d.gVert),
-      giroZ: num(d.giroZ),
+      gVert: num2(d.gVert),
+      giroZ: num2(d.giroZ),
       source: typeof d.source === "string" ? d.source : "racebox"
     });
   }
@@ -1495,7 +1623,7 @@ function paginaDoSnapshot(snap, sessao, memo) {
 }
 
 // web/command-box/cerebro/volta-sozinha.js
-var VERSAO = "volta-sozinha/2";
+var VERSAO = "volta-sozinha/3";
 var PISTA_BRASILIA_ID = "e8335412-3312-54fe-b634-db2d02c7fa81";
 var TIME_PADRAO_UPLOADER = "00000000-0000-4000-9000-000000000001";
 var JANELA_SESSAO_H = 12;
@@ -1503,7 +1631,7 @@ var MESMA_VOLTA_MS = 2e3;
 var DESVIO_TRECHO_BOX2 = 0.08;
 var FUSO = FUSO_PISTA;
 var r33 = (v) => Math.round(v * 1e3) / 1e3;
-var num2 = (v) => typeof v === "number" && Number.isFinite(v) ? v : null;
+var num3 = (v) => typeof v === "number" && Number.isFinite(v) ? v : null;
 function distM3(a, b) {
   const kLat = M_POR_GRAU_LAT, kLng = mPorGrauLng(a.lat);
   return Math.hypot((b.lat - a.lat) * kLat, (b.lng - a.lng) * kLng);
@@ -1532,7 +1660,7 @@ function json(v) {
   }
 }
 function diaDe(ms) {
-  return diaDaPista(num2(ms));
+  return diaDaPista(num3(ms));
 }
 function conferirPartes(linhas) {
   const rows = (linhas || []).filter((r) => r && Number.isInteger(r.parte));
@@ -1561,7 +1689,7 @@ function amostrasDasPartes(linhas) {
   return out;
 }
 function escolherSessaoDoApp({ inicioMs, carroId, timeId }, candidatas) {
-  if (num2(inicioMs) == null || !timeId) return null;
+  if (num3(inicioMs) == null || !timeId) return null;
   const ok = [];
   for (const s of candidatas || []) {
     if (!s || !s.id || s.time_id !== timeId) continue;
@@ -1607,31 +1735,35 @@ function processarGravacao(gravacao, linhas) {
   const base = { gravacao, versao: VERSAO, partes: { total: partes.total, recebidas: partes.recebidas, motivo: partes.motivo } };
   if (!partes.completa) return { ...base, status: "incompleta" };
   const meta = partes.meta;
-  const inicioMs = num2(meta.t_ini_wall) ?? num2(meta.started_at);
+  const amostras = amostrasDasPartes(linhas);
+  const rel = relogioDaGravacao(amostras);
+  const horas = amostras.map((a) => num3(horaDaLinha(a, rel))).filter((t) => t != null);
+  const inicioMs = horas.length ? horas[0] : doNotebookParaGps(num3(meta.t_ini_wall) ?? num3(meta.started_at), rel);
+  const fimMs = horas.length ? horas[horas.length - 1] : doNotebookParaGps(num3(meta.t_fim_wall), rel);
   const info = {
     carroId: meta.carro_id || null,
     trackId: meta.track_id || null,
     timeGravado: meta.time_id || null,
     inicioMs,
-    fimMs: num2(meta.t_fim_wall),
-    dia: diaDe(inicioMs)
+    fimMs,
+    dia: diaDe(inicioMs),
+    relogio: rel.fonte
   };
   if (info.trackId !== PISTA_BRASILIA_ID) return { ...base, ...info, status: "pista-sem-cadastro" };
-  const amostras = amostrasDasPartes(linhas);
   const pv = montarPaginaVolta(amostras);
   const pontos = (() => {
     const o = [];
     for (const a of amostras) {
       const d = a && (a.Dados || a);
-      const t = num2(a && (a.TWall ?? a.tWall));
-      const lat = num2(d && d.lat), lng = num2(d && (d.lng ?? d.lon));
-      if (t != null && lat != null && lng != null) o.push({ t, lat, lng, kmh: num2(d.kmh) });
+      const t = num3(horaDaLinha(a, rel));
+      const lat = num3(d && d.lat), lng = num3(d && (d.lng ?? d.lon));
+      if (t != null && lat != null && lng != null) o.push({ t, lat, lng, kmh: num3(d.kmh) });
     }
     return o.sort((x, y) => x.t - y.t);
   })();
   const ultima = pv.voltas.length ? pv.voltas[pv.voltas.length - 1] : null;
   let boxN = null;
-  if (ultima && num2(ultima.fimT) != null) {
+  if (ultima && num3(ultima.fimT) != null) {
     const m = metrosAteParar(pontos, ultima.fimT);
     if (m != null && m < RESFRIA_FRAC * (ultima.distM || 0)) boxN = ultima.n;
   }
@@ -1692,7 +1824,7 @@ function resumoDoDia(pacotes) {
     for (const x of elegiveis) {
       if (i >= x.ate) continue;
       const t = x.v.trechos[i].tempoS;
-      if (num2(t) != null && (m == null || t < m.tempoS)) m = { i: i + 1, nome, tempoS: t, gravacao: x.g, n: x.v.n, inicioT: x.v.inicioT };
+      if (num3(t) != null && (m == null || t < m.tempoS)) m = { i: i + 1, nome, tempoS: t, gravacao: x.g, n: x.v.n, inicioT: x.v.inicioT };
     }
     return m || { i: i + 1, nome, tempoS: null };
   });
@@ -1737,8 +1869,8 @@ function ondePerdeuDaSessao(pacotes) {
   const porVolta = {};
   for (const p of lista) for (const v of p.voltas) {
     const k = chaveVolta(p.gravacao, v.n);
-    const trechos = Array.isArray(v.trechos) ? v.trechos.map((t) => num2(t && t.tempoS)) : [];
-    if (motivoInvalida(v) || resumo.idealS == null || num2(v.tempoS) == null || trechos.length !== mt.length || trechos.some((x) => x == null)) {
+    const trechos = Array.isArray(v.trechos) ? v.trechos.map((t) => num3(t && t.tempoS)) : [];
+    if (motivoInvalida(v) || resumo.idealS == null || num3(v.tempoS) == null || trechos.length !== mt.length || trechos.some((x) => x == null)) {
       porVolta[k] = null;
       continue;
     }
@@ -1789,7 +1921,7 @@ function linhasDeVoltas({ gravacao, pacote, sessao, existentes, calc }) {
   const inserir = [];
   let jaGravadas = 0;
   for (const v of pacote && pacote.voltas || []) {
-    const ini = num2(v.inicioT);
+    const ini = num3(v.inicioT);
     if (ini != null && outras.some((e) => e.inicio_at && Math.abs(Date.parse(e.inicio_at) - ini) <= MESMA_VOLTA_MS)) {
       jaGravadas++;
       continue;

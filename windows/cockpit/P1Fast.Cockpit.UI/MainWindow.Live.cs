@@ -37,6 +37,11 @@ public sealed partial class MainWindow
     private readonly TrocaPlanoStint _trocaPlanoStint = new();   // vários stints no dia: quando o plano novo entra
     private const int PlanoStintReleituraMs = 15000;
     private RaceBoxBleReader? _raceBox;
+    // Item 3 da fila da arquitetura (06/11/2026, «relógio do GPS em tudo»): UM relógio para o leitor do
+    // RaceBox (carimbo de cada fix = hora UTC do próprio quadro) e para o gravador (motor, eventos, início e
+    // nome da sessão = notebook + diferença aprendida). Com o relógio do Windows 5 dias atrás (05/11), a
+    // gravação sai com a data certa.
+    private readonly RelogioGps _relogioGps = new();
     private bool _liveParado;        // guarda de fechamento (StopLive idempotente)
 
     // Filtro de GPS pro CÉREBRO (H3): a MESMA peça do replay (qualidade hacc/caixa + decimação
@@ -110,6 +115,7 @@ public sealed partial class MainWindow
         IniciarFeedReal(segs, alertaLimites, aprendizadoLimites);  // timers off + cria _orquestrador com os limites do carro
         CarregarAprendizado();    // Fase 2: restaura a máxima normal do carro (memória entre sessões)
         CarregarLuzMarcha();      // Onda 7: restaura a reação por marcha (antecipação da luz) do carro
+        CarregarZeroDoBox();      // item 4 (06/11): zero do G guardado (≤ 12 h pela hora do GPS) vale desde o 1º fix com hora do GPS; zero novo no autódromo é guardado
         InicializarPistaCoordenador();   // PISTA-C: mapeamento automático de pista nova (inerte em Brasília)
         AtualizarSensores(null);  // motor sem amostra ainda → tudo "a comunicar"
 
@@ -123,7 +129,7 @@ public sealed partial class MainWindow
             // M5 (decisão Flávio 2026-07-03): captura AUTOMÁTICA por movimento — grava quando o
             // carro ANDA (>=15 km/h) e fecha quando fica PARADO (~12 s no box). 1 sessão = 1 ida
             // à pista; o motor em marcha lenta no box NÃO abre nem segura a gravação (só o GPS).
-            _liveRecorder = new SessionRecorder(new FileSessionStore(pasta), auto: new AutoCaptura());
+            _liveRecorder = new SessionRecorder(new FileSessionStore(pasta), auto: new AutoCaptura(), relogio: _relogioGps);
             // H1: sessões que ficaram 'gravando' (queda de energia/crash sem fechar) viram
             // 'interrompida' AGORA, ANTES de qualquer amostra nova — assim a fila de upload as
             // pega. Sem isto, o dado gravado à prova de queda nunca chegava no app/Command Box.
@@ -156,6 +162,9 @@ public sealed partial class MainWindow
                 // Flávio, por execução. A trava do LivePublisher só abre nesse caso.
                 var canal = _options.Producao ? LivePublisher.CanalProducao : LiveCanalTeste;
                 _liveNuvem = new SupabaseRealtimeChannel(LiveSupabaseUrl, anon, canal);
+                // Item 3 (06/11/2026): a TV do box devolve a cada 10 s quanto o dado demorou do carro até ela
+                // (evento 'recibo-tv'); vai para a gravação da saída — só com a sessão aberta, sem segurá-la.
+                _liveNuvem.ReciboTvRecebido += r => { lock (_liveRecLock) _liveRecorder?.EventoDeFora("recibo-tv", r.Dados()); };
                 _livePublisher = new LivePublisher(_liveNuvem, canal, permitirProducao: _options.Producao);
                 _liveGpsPublisher = new GpsLivePublisher(_liveNuvem, canal, permitirProducao: _options.Producao);
                 _liveCloudTask = Task.Run(() => LacoNuvemAsync(_liveCts.Token));
@@ -189,7 +198,7 @@ public sealed partial class MainWindow
 
         // GPS ao vivo: RaceBox Mini por Bluetooth — INDEPENDE da T4000. Best-effort:
         // sem RaceBox, segue varrendo; sem GPS a tela mostra o motor mesmo assim.
-        _raceBox = new RaceBoxBleReader(OnLiveGps, txt => DispatcherQueue.TryEnqueue(() => { _statusVivo = txt; RenderStatus(); }));
+        _raceBox = new RaceBoxBleReader(OnLiveGps, txt => DispatcherQueue.TryEnqueue(() => { _statusVivo = txt; RenderStatus(); }), _relogioGps);
         _raceBox.Start(_liveCts.Token);
 
         // Motor: T4000 pela USB. O aparelho REAL (Injepro T4000, chip Microchip
@@ -537,7 +546,7 @@ public sealed partial class MainWindow
         // base epoch-ms do gravador) — ordena certo e casa com o vídeo do mesmo jeito.
         if (_livePublisher is not null)
         {
-            long tWallMotor = reg?.TWall ?? DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
+            long tWallMotor = reg?.TWall ?? _relogioGps.AgoraMs();   // item 3: mesmo relógio do gravador
             _liveCloudMotor.Enqueue((s, tWallMotor));
         }
 
@@ -563,7 +572,10 @@ public sealed partial class MainWindow
         // 5.3a: usa o carimbo JÁ espaçado por frame (pelo iTOW no RaceBoxBleReader). Assim,
         // vários fixes de um mesmo notify BLE não colam no mesmo ms (dt~0 → km/h absurdo no
         // cérebro). Fallback pra chegada só se o espaçador não informou (TWallMs == 0).
-        long tWall = f.TWallMs > 0 ? f.TWallMs : DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
+        long tWall = f.TWallMs > 0 ? f.TWallMs : _relogioGps.AgoraMs();   // item 3: fallback no relógio corrigido
+        // Item 4 (06/11): ANTES do Converter — no 1º fix com hora do GPS o zero guardado vira o zero vigente (este ponto
+        // já sai com ele); e a posição/hora deste fix são as que valem se um zero fechar no Aceitar lá embaixo.
+        _zeroDoBox?.Fix(f.Lat, f.Lng, tWall, f.HoraGps && f.TWallMs > 0);
         // Item 5 (27/10): G do CARRO (zero do box + eixos provados) pela MESMA peça do cérebro
         // (_gpsFiltro.Acel), sem aprender de novo — a TV do box só exibe, não refaz a conta.
         // Item 6 (27/10): calculado UMA vez, ANTES do disco, e gravado também no .jsonl (chaves
@@ -573,13 +585,15 @@ public sealed partial class MainWindow
         double? gLong = gCarro is { } gc ? Math.Round(gc.Long, 3) : null;
         double? gLat = gCarro is { } gl ? Math.Round(gl.Lat, 3) : null;
         bool zeroOk = gCarro?.ZeroOk ?? false;
+        // Item 4 (06/11): o zero vigente veio do arquivo de uma saída anterior (true) ou de uma parada desta (false).
+        bool zeroHerdado = zeroOk && _gpsFiltro.Acel.ZeroHerdado;
         double? gVert = gCarro?.Vert is { } gv ? Math.Round(gv, 3) : null;
         lock (_liveRecLock)
             _liveRecorder?.Gps(
                 // gx/gy/gz = aceleração crua do RaceBox (g), gravada pro dia de bancada calibrar
                 // o eixo + verificar os offsets. gLong/gLat/zeroOk = G do carro (item 6).
                 new { lat = f.Lat, lon = f.Lng, kmh = f.Kmh, fix = f.Fix, numSV = f.NumSV, hacc = f.HaccM,
-                      gx = f.GX, gy = f.GY, gz = f.GZ, heading = f.HeadingDeg, gLong, gLat, zeroOk, gVert,
+                      gx = f.GX, gy = f.GY, gz = f.GZ, heading = f.HeadingDeg, gLong, gLat, zeroOk, zeroHerdado, gVert,
                       // Item 9 (27/10): giro Z cru do aparelho (°/s; sinal depende da montagem — o
                       // cérebro aprende em curva). Offset da documentação, conferido pelo rawHex.
                       giroZ = f.GiroZ },
@@ -587,7 +601,10 @@ public sealed partial class MainWindow
                 rawHex: f.RawHex,
                 // Velocidade de fix fraco é lixo: não pode ABRIR nem SEGURAR a captura
                 // automática por movimento (jitter de 2D pareceria "carro andando").
-                velKmh: fixBom ? f.Kmh : (double?)null);
+                velKmh: fixBom ? f.Kmh : (double?)null,
+                // Item 3 (06/11): o ponto grava a hora do PRÓPRIO fix (UTC do quadro), não a da escrita
+                // no disco — antes os quadros de uma rajada colavam no mesmo ms (222 picos falsos em 10 s de 31/10).
+                tWall: f.TWallMs > 0 ? f.TWallMs : (long?)null);
 
         // Nuvem: ENFILEIRA todo fix (o laço da nuvem drena pelo GpsLivePublisher, fila-que-
         // não-perde, e reenvia na religação — o disco acima já guarda TODOS os fixes de
@@ -619,6 +636,9 @@ public sealed partial class MainWindow
                 ["gVert"]  = gVert,
                 // Item 9: giro Z cru (°/s) — "traseira saiu" na TV do box (cérebro aprende o sinal).
                 ["giroZ"]  = f.GiroZ,
+                // Item 3 (06/11): em que relógio está o tWall — "gps" (hora do quadro / iTOW + diferença) ou
+                // "notebook" (aparelho ainda sem data). Chave aditiva; a TV só mede atraso absoluto com "gps".
+                ["relogio"] = f.HoraGps ? "gps" : "notebook",
             });
         }
 
@@ -695,7 +715,7 @@ public sealed partial class MainWindow
                         lock (_liveRecLock) estado = _liveRecorder?.Estado();
                         var naPista = estado?.Gravando ?? false;
                         DateTimeOffset? inicioIda = naPista
-                            ? DateTimeOffset.UtcNow - TimeSpan.FromSeconds(estado!.TempoS)
+                            ? DateTimeOffset.FromUnixTimeMilliseconds(_relogioGps.AgoraMs()) - TimeSpan.FromSeconds(estado!.TempoS)   // item 3: o plano nasce na hora da nuvem
                             : null;
                         var decisao = _trocaPlanoStint.Avaliar(plano, naPista, inicioIda);
                         var barra = PlanoStintParser.ExpandirBarra(decisao?.Plano, BarMaxSlots);

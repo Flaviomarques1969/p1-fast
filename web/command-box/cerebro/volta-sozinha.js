@@ -23,12 +23,16 @@
 // ============================================================================
 
 import { montarPaginaVolta } from './cerebro-pagina-volta.js';
+import { relogioDaGravacao, horaDaLinha, doNotebookParaGps } from './hora-do-gps.js';
 import { PARADO_KMH, RESFRIA_FRAC, FUSO_PISTA, diaDaPista } from './cerebro-gps-tv.js';
 import { M_POR_GRAU_LAT, mPorGrauLng } from '../../../src/domain/geo.js';
 
 // /2 (31/10/2026, 2ª etapa do item 1): cada volta grava ONDE PERDEU para a volta ideal da SESSÃO do app (ondePerdeu) e o
 // resumo da sessão (sessaoResumo); as voltas das outras gravações da mesma sessão são reescritas quando a ideal muda.
-export const VERSAO = 'volta-sozinha/2';
+// /3 (06/11/2026, item 3 da fila da arquitetura, «relógio do GPS em tudo»): a conta corre na hora do PRÓPRIO GPS
+// (hora-do-gps.js) e a sessão do app é escolhida pelo início do GPS (migration 0057) — os números mudam de propósito
+// (melhor, ideal, tempos e início das voltas); o carimbo separa as voltas novas das gravadas pela /2.
+export const VERSAO = 'volta-sozinha/3';
 /** Única pista com linha de chegada e trechos cadastrados no cérebro (marco 0031 + trechos-brasilia.js). */
 export const PISTA_BRASILIA_ID = 'e8335412-3312-54fe-b634-db2d02c7fa81';
 /** Time que o uploader do notebook carimba quando não sabe o time de verdade (não é time de ninguém). */
@@ -158,16 +162,22 @@ export function processarGravacao(gravacao, linhas) {
   const base = { gravacao, versao: VERSAO, partes: { total: partes.total, recebidas: partes.recebidas, motivo: partes.motivo } };
   if (!partes.completa) return { ...base, status: 'incompleta' };
   const meta = partes.meta;
-  const inicioMs = num(meta.t_ini_wall) ?? num(meta.started_at);
+  const amostras = amostrasDasPartes(linhas);
+  // item 3 (06/11): início, fim e dia no relógio do PRÓPRIO GPS (hora-do-gps.js). O meta do enviador traz o
+  // TWall da 1ª e da última linha — com o relógio do Windows 5 d atrás (05/11), a data saía errada e a
+  // gravação não casava com a sessão do app. Hora da 1ª/última linha corrigida; sem linha, meta + diferença.
+  const rel = relogioDaGravacao(amostras);
+  const horas = amostras.map(a => num(horaDaLinha(a, rel))).filter(t => t != null);
+  const inicioMs = horas.length ? horas[0] : doNotebookParaGps(num(meta.t_ini_wall) ?? num(meta.started_at), rel);
+  const fimMs = horas.length ? horas[horas.length - 1] : doNotebookParaGps(num(meta.t_fim_wall), rel);
   const info = { carroId: meta.carro_id || null, trackId: meta.track_id || null, timeGravado: meta.time_id || null,
-    inicioMs, fimMs: num(meta.t_fim_wall), dia: diaDe(inicioMs) };
+    inicioMs, fimMs, dia: diaDe(inicioMs), relogio: rel.fonte };
   if (info.trackId !== PISTA_BRASILIA_ID) return { ...base, ...info, status: 'pista-sem-cadastro' };
 
-  const amostras = amostrasDasPartes(linhas);
   // a MESMA conta da página da volta — e os voltas com inicioT/fimT/descarte que ela ainda não repassa
   const pv = montarPaginaVolta(amostras);
   const pontos = (() => { const o = []; for (const a of amostras) {
-    const d = a && (a.Dados || a); const t = num(a && (a.TWall ?? a.tWall));
+    const d = a && (a.Dados || a); const t = num(horaDaLinha(a, rel));
     const lat = num(d && d.lat), lng = num(d && (d.lng ?? d.lon));
     if (t != null && lat != null && lng != null) o.push({ t, lat, lng, kmh: num(d.kmh) });
   } return o.sort((x, y) => x.t - y.t); })();

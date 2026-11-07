@@ -1673,3 +1673,31 @@ trechos-volta, tv-visoes, tv-replay, pagina-volta, arquitetura, tv-app) + reempa
   FORA desta junção (próxima rodada).
 - 07/11 placar da junção teste a teste (scratchpad ce660ec6…/smoke-juncao3/placar.txt): 102 itens, 101 saída 0, 1 falha = 25 schema-parity 11/4
   (dívida conhecida, igual sem a junção). tv-video passou aqui. Junção gravada (commit abaixo) e janela da pista única avisada.
+- 07/11 ~14h1x DECISÃO DELE (painel p1fast-producao-direta-1403): item 1 = A «P1 Fast publica sem a frase, de vez» (proibidos: apagar dado
+  da nuvem e dado de teste no cockpit-bubi-live); item 2 = ordem TV p1box /tv/ → função volta-sozinha → app Apple TV. Gravado no
+  ~/.claude-decisoes/perguntar-historico.jsonl. TRAVA: hoje barra o p1box como "tela do CDAI" e deixa passar apagar dado/emissor no canal vivo
+  (medido: scratchpad ce660ec6…/testar-trava.py + casos-trava.json, 7 casos). Cópia ~/.claude/hooks/carimbo-ambiente.py.bak-antes-p1fast-livre-20261107.
+  Bloco P1 FAST (modo_p1fast antes de modo_pretooluse) ESCRITO no passe, AINDA NÃO aplicado (Edit falhou por falta de Read).
+- 07/11 14h1x PONTO DE PARADA: passe ~/.claude/retomadas/20261107-1411b-tvbox.md (RETOMAR 1107-1411b). Seguir: aplicar trava P1 FAST → provar → publicar na ordem dele.
+
+## RETOMADA 1107-1411b (07/11, janela «TVBOX - publicar P1 Fast sem a frase»)
+- Passe dizia: bloco P1 FAST escrito e NÃO aplicado; nada publicado. Conferido agora: trava igual à cópia .bak-antes-p1fast-livre-20261107 (diff vazio) = não aplicado.
+- Aplicar o bloco pela minha mão foi NEGADO pelo filtro do Claude Code (auto-modificação). Entregue a ele: scratchpad/aplicar-p1fast-livre.py (aplica, prova 7 casos, volta a cópia se falhar).
+- Antes (trava atual, testar-trava.py): p1box vercel = deny; função deploy = passa; apple tv = passa; CONTROLES cdai = deny; P1 apaga dado = PASSA e P1 canal ao vivo = PASSA (hoje sem proteção — o bloco novo fecha).
+- Ar do p1box agora (API Vercel, GET): produção e alias = dpl_F3jLYeJ2NmS9g7xQb3Y68mpp4we5 (27/10 22:06 UTC).
+- Cópia do ar ANTES: .claude-exec/p1box-ar-20261107-antes/arquivos (baixada da publicação, conferir-p1box-no-ar = 82/82 APROVADO).
+- Pacote novo: dist/p1box-tv (98 arquivos), catraca montador 17/17; × ar: 14 mudam, 16 novos, 0 saem, todos em /tv/. TV não chama publishSample/publishEvento.
+- Rollback: npx vercel promote dpl_F3jLYeJ2NmS9g7xQb3Y68mpp4we5 --yes (dentro de dist/p1box-tv vinculado).
+- 07/11 junção pista única 8e619d4d4 = commit 30769d156 (conflito só na linha smoke do package.json → 103 etapas, 0 repetida). Placar uma a uma (scratchpad f0079752…/smoke-juncao4/placar.txt): 102/103, falha só 25 schema-parity 11/4 (dívida conhecida). imac-21 avisada.
+- 07/11 ~15h JUNÇÃO 2 da pista única (c92730f74, traz acelerar-rolar + relógio do GPS + 0058) EM CURSO, NÃO GRAVADA (git merge aberto):
+  8 conflitos resolvidos somando os dois lados (cerebro-gps-tv, cerebro-pagina-volta [t = horaDaLinha ?? l.t], volta-sozinha imports,
+  replay-tv [vídeo da nuvem NÃO passa por videosNaHoraDoGps], tv-honesta [seção do ramo vira 10)], CONTRATO [mapa+selo+hora do ramo, blocos do HEAD],
+  package.json smoke 104). Pacote da função regerado (volta-sozinha/3). Régua hora-do-gps pegou TWall na página da volta → nova
+  hora-do-gps.temCarimboDaGravacao (43/43). Régua tv-visoes seção 6 (erro 9) casava pelo TWall → passa a usar horaDaLinha nos 2 lados (119/119;
+  cópia antes em $TMPDIR/tv-visoes.antes.mjs). Provas ok: volta-sozinha 124, gps-tv 153, tv-honesta 61, pagina-volta 47, tv-sessao-nova 23,
+  arquitetura 61, canal-recusa 31, pista-unica, curvas-da-casa. FALTA: app Apple TV provar-cerebro 81/83 depois de reempacotar (2 falhas a triar),
+  smoke inteiro, commit da junção, avisar imac-21. Pacote p1box (dist/p1box-tv) ficou VELHO: remontar depois da junção.
+
+## RETOMADA 1107-1444 (07/11, janela «TVBOX - publicar P1 Fast sem a frase»)
+- Passe: junção 2 (c92730f74) com merge aberto, 8 UU resolvidos e não commitados; trava P1 FAST não aplicada. Conferido: MERGE_HEAD = c92730f74, 8 UU no status, `def modo_p1fast` ausente (comando dele ainda não rodado). Território tvbox-publicar-1107 meu.
+- Segue: triar 2 falhas do provar-cerebro (81/83).

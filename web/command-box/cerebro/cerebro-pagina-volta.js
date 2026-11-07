@@ -19,6 +19,7 @@
 // ============================================================================
 
 import { criarCerebroGpsTv, SEM_DADO_MS } from './cerebro-gps-tv.js';
+import { relogioDaGravacao, horaDaLinha, temCarimboDaGravacao } from './hora-do-gps.js';
 import { M_POR_GRAU_LAT, mPorGrauLng } from '../../../src/domain/geo.js';
 import { msParaKmh } from '../../../src/domain/velocidade.js';
 
@@ -45,15 +46,18 @@ function num(v) { return typeof v === 'number' && Number.isFinite(v) ? v : null;
  * amostra do replay {tipo:'gps', tWall, lat, lon, kmh}, o próprio ponto do canal {lat, lng, kmh, tWall} e o ponto que
  * esta função devolve {lat, lng, t} (sem tWall, o instante é o t — a MESMA leitura do feedGps do cérebro da TV; antes
  * de 07/11 o ponto do replay, que só tem t, ficava de fora e a Frenagem do replay dizia «nenhuma volta fechada»).
+ * Hora de cada ponto = relógio do PRÓPRIO GPS (hora-do-gps.js, item 3 de 06/11): gravação antiga lê a UTC do
+ * quadro bruto (RawHex); a nova já grava nessa hora. rel = relogioDaGravacao(linhas), quando quem chama já tem.
+ * O ponto só com t já está na hora do GPS (saiu desta função) e entra como está.
  */
-export function pontosDaGravacao(linhas) {
+export function pontosDaGravacao(linhas, rel = relogioDaGravacao(linhas)) {
   const out = [];
   for (const l of linhas || []) {
     if (!l || typeof l !== 'object') continue;
     const tipo = l.Tipo ?? l.tipo;
     if (tipo != null && tipo !== 'gps') continue;
     const d = l.Dados && typeof l.Dados === 'object' ? l.Dados : l;
-    const lat = num(d.lat), lng = num(d.lng ?? d.lon), t = num(l.TWall ?? l.tWall ?? d.tWall ?? (d === l ? l.t : null));
+    const lat = num(d.lat), lng = num(d.lng ?? d.lon), t = num(horaDaLinha(l, rel) ?? (d === l ? l.t : null));
     if (lat == null || lng == null || t == null) continue;
     out.push({
       lat, lng, t,
@@ -260,7 +264,7 @@ function motivoPontoFora(g) {
   const tipo = g.Tipo ?? g.tipo;
   if (tipo != null && tipo !== 'gps') return 'tipo ' + tipo;
   if (g.Dados && typeof g.Dados === 'object') return 'ponto com Dados (linha do .jsonl)';
-  if (g.TWall != null) return 'ponto com TWall (linha do .jsonl)';
+  if (temCarimboDaGravacao(g)) return 'ponto com o carimbo da gravação (linha do .jsonl)';
   // instante: tWall; sem tWall, o t (feedGps do cérebro e pontosDaGravacao leem igual — ponto do replay só tem t)
   if (g.tWall != null ? num(g.tWall) == null : num(g.t) == null) return g.tWall != null ? 'tWall não é número' : 'sem tWall nem t';
   if (num(g.lat) == null) return 'lat não é número';

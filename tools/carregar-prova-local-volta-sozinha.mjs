@@ -19,7 +19,11 @@ out.push(`insert into public.sessoes (id,time_id,carro_id,status,data_inicio,dat
  on conflict (id) do nothing;`);
 for (const f of fs.readdirSync(F).filter(n => n.endsWith('.json.gz')).sort()) {
   const g = f.replace(/\.json\.gz$/, '');
-  const partes = JSON.parse(zlib.gunzipSync(fs.readFileSync(path.join(F, f))).toString('utf8'));
+  // Item 3 (06/11): a régua da prova (numeros.json, análise de 31/10) foi medida no relógio do NOTEBOOK. As 3 gravações
+  // entram SEM o quadro bruto (RawHex) — a conta cai no TWall, como em 31/10 (o mesmo que tests/node-smoke-volta-sozinha.mjs
+  // faz). O caminho COM o quadro (hora do GPS, notebook 5 d atrás) é a etapa 6 de tests/e2e-local-volta-sozinha.mjs.
+  const partes = JSON.parse(zlib.gunzipSync(fs.readFileSync(path.join(F, f))).toString('utf8')).map(p => (Array.isArray(p.amostras)
+    ? { ...p, amostras: p.amostras.map(a => { if (!a || !('RawHex' in a)) return a; const { RawHex, ...b } = a; return b; }) } : p));
   for (const p of partes) {
     out.push(`insert into public.sessao_dumps (sessao_id,parte,total,origem,envio,sessao_meta,amostras) values (${q(g)},${p.parte},${p.total},'prova-local','prova-local',${p.sessao_meta == null ? 'null' : q(JSON.stringify(p.sessao_meta)) + '::jsonb'},${p.amostras == null ? 'null' : q(JSON.stringify(p.amostras)) + '::jsonb'}) on conflict (sessao_id,parte) do nothing;`);
   }

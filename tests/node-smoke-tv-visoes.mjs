@@ -18,6 +18,7 @@ import { FREOU_NO_PONTO_M, freouForaDoPonto, motivosDaPerda } from '../web/comma
 import { montarPaginaVolta } from '../web/command-box/cerebro/cerebro-pagina-volta.js';
 import { analisarFreadas } from '../web/command-box/cerebro/cerebro-freadas.js';
 import { pontosDaGravacao, KMH_MIN_CONFERIR, RAZAO_LEITOR_ANTIGO } from '../web/command-box/cerebro/cerebro-pagina-volta.js';
+import { relogioDaGravacao, horaDaLinha } from '../web/command-box/cerebro/hora-do-gps.js';
 const DIR_SOB_PROVA = process.env.VISOES ? new URL('.', pathToFileURL(process.env.VISOES)).href : new URL('../web/command-box/cerebro/', import.meta.url).href;
 const PV = await import(DIR_SOB_PROVA + 'cerebro-pagina-volta.js');   // criarPaginaAoVivo, paginaDoSnapshot, conferirKmh sob prova
 const FR = await import(DIR_SOB_PROVA + 'cerebro-freadas.js');        // analisarFreadas(pacote, { memo }) sob prova
@@ -341,8 +342,18 @@ console.log('6. replay (pontosDaGravacao) leva gVert e giroZ: a Suspensão do re
   // chave = a do «linha repetida» de pontosDaGravacao (instante, lugar e km/h): a gravação tem 3 pares no mesmo instante e lugar
   const chaveP = (lat, lng, tt, kmh) => tt + '|' + lat + '|' + lng + '|' + kmh;
   const fin = (v) => (typeof v === 'number' && Number.isFinite(v) ? v : null);
+  // 07/11 (junção do item 3, relógio do GPS): o replay lê cada linha na hora do PRÓPRIO GPS (horaDaLinha); a chave e o
+  // canal desta comparação usam a MESMA hora — senão a régua mede a troca de relógio, não a passagem do gVert/giroZ
+  const rel = relogioDaGravacao(linhas);
   const daLinha = new Map();
-  for (const l of linhas) if ((l.Tipo ?? l.tipo) === 'gps' && l.Dados) daLinha.set(chaveP(l.Dados.lat, l.Dados.lon ?? l.Dados.lng, l.TWall, fin(l.Dados.kmh)), l.Dados);
+  for (const l of linhas) if ((l.Tipo ?? l.tipo) === 'gps' && l.Dados) daLinha.set(chaveP(l.Dados.lat, l.Dados.lon ?? l.Dados.lng, horaDaLinha(l, rel), fin(l.Dados.kmh)), l.Dados);
+  const horaDe = new Map(linhas.filter(l => (l.Tipo ?? l.tipo) === 'gps' && l.Dados).map(l => [l, horaDaLinha(l, rel)]));
+  const canalGps = linhas.filter(l => horaDe.has(l)).map(l => ({
+    lat: l.Dados.lat, lng: l.Dados.lon ?? l.Dados.lng, kmh: l.Dados.kmh, fix: l.Dados.fix, accM: l.Dados.hacc,
+    tWall: horaDe.get(l), source: 'racebox', gLong: l.Dados.gLong, gLat: l.Dados.gLat, zeroOk: l.Dados.zeroOk === true,
+    ...(Number.isFinite(l.Dados.gVert) ? { gVert: l.Dados.gVert } : {}), ...(Number.isFinite(l.Dados.giroZ) ? { giroZ: l.Dados.giroZ } : {}),
+  })).filter(p => Number.isFinite(p.lat) && Number.isFinite(p.lng) && Number.isFinite(p.tWall)).sort((a, b) => a.tWall - b.tWall);
+  t('régua: a gravação de 31/10 tem a hora do GPS (senão esta seção mede o relógio antigo)', rel.fonte === 'gps' && rel.pontosComUtc > 10000, rel);
   let comVert = 0, comGiro = 0, diferentes = 0;
   for (const p of doReplay) {
     const d = daLinha.get(chaveP(p.lat, p.lng, p.t, p.kmh));
@@ -353,7 +364,7 @@ console.log('6. replay (pontosDaGravacao) leva gVert e giroZ: a Suspensão do re
   t('replay 31/10: cada ponto chega com o MESMO gVert e giroZ da linha gravada', diferentes === 0 && comVert > 10000 && comGiro > 10000,
     { pontos: doReplay.length, comVert, comGiro, diferentes });
   const suDe = (pts) => { const cx = criarCerebroGpsTv({ guardarVoltas: true }); for (const p of pts) cx.feedGps(p); return pacoteSuspensao(cx.snapshot()); };
-  const suCanal = suDe(canal), suReplay = suDe(doReplay);
+  const suCanal = suDe(canalGps), suReplay = suDe(doReplay);
   t('régua ligada: no canal há pancadas, lugares e giro', suCanal.pancadas.temGVert && suCanal.pancadas.total > 0
     && suCanal.pancadas.lugares.length > 0 && suCanal.traseira.temGiro, { total: suCanal.pancadas.total, lugares: suCanal.pancadas.lugares.length });
   t('replay 31/10: Suspensão (pancadas, lugares, traseira) = a do canal', json(suReplay) === json(suCanal),

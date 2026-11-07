@@ -36,7 +36,8 @@ namespace P1Fast.Cockpit.UI;
 // já gravadas sem voltar à pista (Flávio 26/10, painel p1fast-gps-pacote-bruto-1631 = A).
 public readonly record struct RaceBoxFix(double Lat, double Lng, double Kmh, int Fix, int NumSV, double HaccM,
     double? HeadingDeg = null, double GX = 0, double GY = 0, double GZ = 0, long TWallMs = 0, string? RawHex = null,
-    double GiroZ = 0);   // item 9: giro em torno do eixo vertical do aparelho (°/s), offset a conferir
+    double GiroZ = 0,    // item 9: giro em torno do eixo vertical do aparelho (°/s), offset a conferir
+    bool HoraGps = false); // item 3 (06/11): TWallMs está na hora do GPS (UTC do quadro ou iTOW + diferença aprendida)
 
 public sealed class RaceBoxBleReader
 {
@@ -68,14 +69,18 @@ public sealed class RaceBoxBleReader
     private const int WatchdogSemPrimeiroFixMs = 10000;
     private long _ultimoFixTick;   // Environment.TickCount64 do último fix decodificado
     // Relógio dos fixes pelo iTOW do GPS (item 1, 27/10). Reancora sozinho na religação (salto de iTOW).
-    private readonly RelogioGps _relogio = new();
+    // Item 3 (06/11): o MESMO relógio é o do gravador (motor/eventos/sessão) — vem de fora (MainWindow).
+    private readonly RelogioGps _relogio;
+    /// <summary>Relógio dos fixes (hora do GPS + diferença notebook→GPS aprendida).</summary>
+    public RelogioGps Relogio => _relogio;
     private long _assinadoTick;    // Environment.TickCount64 de quando a assinatura BLE nasceu
     private Task? _watchdogTask;
 
-    public RaceBoxBleReader(Action<RaceBoxFix> onFix, Action<string>? onStatus = null)
+    public RaceBoxBleReader(Action<RaceBoxFix> onFix, Action<string>? onStatus = null, RelogioGps? relogio = null)
     {
         _onFix = onFix ?? throw new ArgumentNullException(nameof(onFix));
         _onStatus = onStatus;
+        _relogio = relogio ?? new RelogioGps();
     }
 
     /// <summary>Começa a varrer por um dispositivo "RaceBox*" e a assinar os pacotes.</summary>
@@ -258,17 +263,21 @@ public sealed class RaceBoxBleReader
         // em virada de semana, salto > 1 s ou deriva > 1 s da chegada).
         _ultimoFixTick = Environment.TickCount64;
         long chegada = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
+        long chegadaMono = Environment.TickCount64;   // item 3 (06/11): separa pulo do relógio do notebook de atraso do Bluetooth
         var itows = new long[decs.Count];
-        for (int k = 0; k < decs.Count; k++) itows[k] = decs[k].ITowMs;
+        var utcs = new long?[decs.Count];   // item 3 (06/11): hora UTC do próprio quadro (null = sem data válida)
+        for (int k = 0; k < decs.Count; k++) { itows[k] = decs[k].ITowMs; utcs[k] = decs[k].UtcMs; }
         long[] tWalls;
-        lock (_relogio) tWalls = _relogio.CarimbarRajada(itows, chegada);   // notifies concorrentes
+        bool temDif;
+        lock (_relogio) { tWalls = _relogio.CarimbarRajada(itows, utcs, chegada, chegadaMono); temDif = _relogio.TemDiferenca; }   // notifies concorrentes
 
         // Entrega FORA do lock (o consumidor re-enfileira pra thread da UI).
         for (int k = 0; k < decs.Count; k++)
         {
             var d = decs[k];
             _onFix(new RaceBoxFix(d.Lat, d.Lng, d.Kmh, d.Fix, d.NumSV, d.HaccM,
-                                  d.HeadingDeg, d.GX, d.GY, d.GZ, tWalls[k], d.RawHex, d.GiroZ));
+                                  d.HeadingDeg, d.GX, d.GY, d.GZ, tWalls[k], d.RawHex, d.GiroZ,
+                                  HoraGps: d.UtcMs is not null || temDif));
         }
     }
 }

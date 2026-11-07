@@ -41,6 +41,9 @@ GPS (evento `gps`): `lat`, `lng`, `kmh`, `tWall` (+ `numSV`, `fix`, `accM`, `gx/
 G do carro no mesmo evento `gps` (item 5, 27/10/2026): `gLong` (+ acelera / − freia), `gLat` (lateral),
 `zeroOk` (zero do box valendo). Calculados UMA vez no notebook pela peça `AceleracaoCarro.Converter`
 (zero + eixos provados; não aprende de novo) — nenhuma tela recalcula G a partir de `gx/gy/gz`.
+`zeroHerdado` (item 4 da fila da arquitetura, 06/11/2026): o zero vigente veio do arquivo `zero-do-box.json` de uma
+saída anterior (true, até 12 h) ou de uma parada desta execução (false) — só no `.jsonl`/gravação (diagnóstico; o
+canal ao vivo não leva e nenhuma tela usa).
 `gVert` (item 7, 27/10/2026): G vertical (+ para cima, sem a gravidade = gz − zero de gz da mesma parada;
 1 G nominal até a 1ª parada) — mesma peça, mesmo evento, também gravado no `.jsonl`; `null` sem gz.
 `giroZ` (item 9, 27/10/2026): giro do aparelho em torno do eixo vertical (°/s, CRU do RaceBox; o sinal depende
@@ -50,6 +53,24 @@ documentação e ainda NÃO foi conferido em gravação (conferir pela 1ª grava
 painel `p1fast-gps-fonte-unica-0911` = C). O iPhone não publica mais `gps`; ponto `source: 'iphone…'`
 é descartado na ponte (`web/cockpit/gps-fonte-unica.js`, catraca `tests/node-smoke-gps-fonte-unica.mjs`).
 **Lote** (E2 da obra TV do box ao vivo, 27/10/2026): o Cockpit publica 1 mensagem `gps` a cada ~200 ms (5/s, contra a cota do Supabase). O TOPO é o fix mais novo, com as chaves acima (consumidor antigo vê 5 Hz e não quebra); a chave aditiva `lote` = lista dos fixes anteriores do intervalo, em ordem de tempo (fidelidade 25 Hz). Só a ponte desmonta (`pontosDoGps`) e entrega ponto a ponto a cada ouvinte; reenvio do Cockpit depois de queda repete pontos — a ponte descarta o repetido pelo `tWall` (`criarFiltroRepetidos`). O ao vivo leva só os últimos ~10 s; o passado sobe pela gravação (`sessao_dumps`). Provas: `GpsLivePublisherTests`, `tests/node-smoke-tv-envio-lote.mjs`, `tests/node-smoke-gps-fonte-unica.mjs`.
+**Relógio** (item 3 da fila da arquitetura, 06/11/2026, «relógio do GPS em tudo»): chave aditiva `relogio` no
+evento `gps` (topo e cada fix do `lote`). `'gps'` = o `tWall` é a hora UTC do PRÓPRIO quadro do RaceBox
+(`RaceBoxUbxParser` lê a data/hora do quadro; `RelogioGps.cs` aprende a diferença notebook × GPS); `'notebook'`
+ou ausente (Cockpit antigo) = relógio do notebook. Na gravação (`.jsonl`): ponto `gps` grava a hora do quadro;
+motor, eventos, início e nome da sessão = relógio do notebook + a diferença aprendida; evento `relogio`
+{`fonte`, `diferencaMs`, `fixesPelaUtc`} no 1º registro e a cada mudança > 500 ms. O vídeo do notebook fica no
+relógio dele (vídeo + `diferencaMs` = hora do GPS). Provas: `RelogioGpsItem3Tests` (250 quadros reais de 31/10),
+`tests/node-smoke-hora-do-gps.mjs`.
+**Recibo da TV** (evento `recibo-tv`, item 3, 06/11/2026) — o ÚNICO dado que vai da TV para o canal: a cada
+10 s a Vista Piloto (modo TV) publica pela ponte (`publishReciboTv`) o recibo montado pelo cérebro
+(`cerebro-tv-sinal.js` → `recibo()`): {`versao` 1, `tv` (id sorteado ao abrir a página), `tvMs`, `desdeMs`,
+`recebidos`, `pontos`, `pontosGps`, `atrasoAbsMs` e `atrasoRelMs` {`min`, `mediana`, `max`}, `ultimoTWall`,
+`estado`}. `atrasoAbsMs` = chegada no relógio da TV − hora do GPS (só ponto com `relogio:'gps'`; carrega o erro
+do relógio da TV e pode sair negativo); nada chegou = não manda. O notebook escuta só esse evento do NOSSO canal,
+lê com desconfiança (`ReciboTv.Ler`: só campos conhecidos, números em faixa, texto ≤ 40) e grava na sessão aberta
+como evento `recibo-tv` (`SessionRecorder.EventoDeFora`: não abre gravação, não a segura aberta, não esconde
+lacuna do carro) → o atraso de cada saída sobe com a gravação. Provas: `ReciboTvItem3Tests`,
+`tests/node-smoke-tv-honesta.mjs`.
 
 > Se um dado NÃO está nesta lista, o carro não transmite hoje → nenhuma tela pode mostrá-lo
 > como real (ex.: temperatura de pneu, curso de amortecedor — sensor não existe).
@@ -69,8 +90,9 @@ Cada cálculo tem UMA casa. Telas usam a casa; **proibido** recriar a conta dent
 | Coach de IA de stint (segundos — cockpit 10,5") | `web/command-box/cerebro/cerebro-coach-stint.js` |
 | Alerta preditivo (temperatura) | `web/command-box/cerebro/cerebro-preditivo.js` |
 | Chegada / linha por GPS | `web/command-box/cerebro/chegada-gps.js` |
-| TV do box: mapa com km/h e G, círculo de G, voltas e setores (item 5 do GPS); pancadas, lugares repetidos e consistência das voltas (item 7); km rodados na sessão (`kmSessao`, odômetro do velocímetro — a camada RaceBox não soma mais distância) e o km/h do velocímetro na TV (`agora.kmh`), 28/10 | `web/command-box/cerebro/cerebro-gps-tv.js` |
-| TV do box: o selo AO VIVO / ATRASADO / SEM SINAL / AGUARDANDO / SEM CONEXÃO (idade do dado pelo carimbo tWall, ordem, fix ≥ 3; E1 da obra TV do box ao vivo, 27/10) — a TV só pinta o estado | `web/command-box/cerebro/cerebro-tv-sinal.js` |
+| TV do box: mapa com km/h e G (cor do rastro: freio ≤ −0,10 G e aceleração ≥ +0,10 G pelo G; na faixa do meio, embalo só com a velocidade do GPS caindo ≥ 1 km/h por s, derivada centrada ±0,5 s — item 4 da fila da arquitetura, 06/11), círculo de G, voltas e setores (item 5 do GPS); pancadas, lugares repetidos e consistência das voltas (item 7); km rodados na sessão (`kmSessao`, odômetro do velocímetro — a camada RaceBox não soma mais distância) e o km/h do velocímetro na TV (`agora.kmh`), 28/10 | `web/command-box/cerebro/cerebro-gps-tv.js` |
+| TV do box: o selo AO VIVO / ATRASADO / SEM SINAL / AGUARDANDO / SEM CONEXÃO (idade do dado pelo carimbo tWall, ordem, fix ≥ 3; E1 da obra TV do box ao vivo, 27/10) — a TV só pinta o estado; 06/11 (item 3): atraso ABSOLUTO carro→TV (só ponto com `relogio:'gps'`) e o recibo a cada 10 s (`recibo()`, evento `recibo-tv`) | `web/command-box/cerebro/cerebro-tv-sinal.js` |
+| Hora de cada linha da gravação no relógio do PRÓPRIO GPS (item 3, 06/11/2026): gravação nova = carimbo do quadro + diferença do evento `relogio`; gravação antiga = UTC do quadro bruto (`RawHex`) e, para motor/vídeo, o desvio da sessão — usada pela página da volta, replay (vídeo junto) e conta da nuvem. Catraca `tests/node-smoke-hora-do-gps.mjs` | `web/command-box/cerebro/hora-do-gps.js` |
 | TV do box: blocos que saem do GPS — stint (voltas, tempos, melhor, média), Δ acumulado contra a melhor da sessão, curva da vez (passagem entrada/mínima/saída × melhor passagem, frenagem pelo G MEDIDO do RaceBox: início da freada, pico, trail na mínima, soltou progressivo/de uma vez, retomada; vmin × distância) e coach pela maior perda (E2b da obra TV do box ao vivo, 27/10) — a TV só pinta o pacote; o que não sai do GPS (recorde histórico, pneu, preditivo) fica "—"; 28/10: `faixa` = a volta INTEIRA por posição (G atual × melhor — medido com o zero do box nas duas, senão o G das duas pela velocidade do GPS, fonte escrita na tela —, Δ de tempo por posição, cursor, curvas) e `plano` = plano do stint aprovado no celular × voltas feitas (plano de outro dia só como "último plano, de <dia>"); stint ganhou `idealS`, `voltas[].ultima/descarte`. Catraca `tests/node-smoke-tv-faixa-volta.mjs`; 28/10 (tarde): `quadro` = quadro de curvas da TV (por curva: MELHOR passagem × ÚLTIMA passagem × diferença em entrada/freada/mínima/saída/tempo, curva em curso com o progresso e a trilha acelera/freia, soma das diferenças e ideal pelos trechos), lido de `voltaAtual.trechos` do cérebro do GPS. Catraca `tests/node-smoke-tv-quadro-curvas.mjs`; 06/11 (pedido do Flávio olhando a TV): `faixa.anteriores` = as 3 últimas voltas fechadas (a mais nova primeiro, km/h por posição, tempo, válida/descarte), `tempoG` = tempo acelerando (G ≥ 0) / freando (G ≤ −0,10) / aliviando da volta em curso, da última válida e da melhor (só com o zero do box; sem sensor de pedal), `nuvemG` = nuvem ACUMULADA da sessão de G longitudinal × lateral (casas de 0,05 G, só com o zero do box; cada casa = [G long, G lat, pontos, intensidade 0–1 pronta para pintar]) + ponto ao vivo e rastro do `circuloG`, `posicao` = linha ABAIXO do quadro da pista ("zoom da pista", Flávio 06/11 ~23h55): de lado (m) do carro × linha da melhor volta válida no mesmo ponto (`desvioM`, negativo = esquerda), meio da linha = média das voltas válidas ali, `carroM` = bolinha e `ghost.m` = fantasma da MELHOR volta contra esse meio (fase pelo G; > 25 m = não mede). Catraca `tests/node-smoke-tv-tempo-nuvem-posicao.mjs` | `web/command-box/cerebro/cerebro-tv-blocos-gps.js` |
 | Leitura do último plano do stint do carro (com o dia, fuso de Brasília; só leitura de `envelopes_seguranca_stint`) — TV lê a cada 60 s | `web/cockpit/treino-stint.js` → `lerUltimoPlanoStint` |
 | TV do box: câmera do carro ao vivo (E3 da obra TV do box ao vivo, 27/10) — o vídeo NÃO passa pelo canal `cockpit-bubi-live`: a TV pede a sala do dia à ponte do próprio site (`/api/room`, papel `tv` = só assiste, sem acesso do piloto), escolhe a trilha do carro e pinta o selo CÂMERA AO VIVO / SEM VÍDEO HÁ X / AGUARDANDO A CÂMERA / SEM CONEXÃO (ao vivo só com quadro novo ≤ 3 s), religa 3→60 s e renova a sala a cada 30 min; biblioteca Daily com versão fixa e selo de integridade (fonte: `DAILY_JS`). Catraca `tests/node-smoke-tv-video.mjs` | `web/command-box/video-tv.js` |

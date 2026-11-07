@@ -35,6 +35,13 @@ let CHANNEL_NAME     = (function () {
   console.warn(`[cloud-bridge] ${_canalRecusado} → canal RECUSADO, a ponte não conecta (nunca cai no AO VIVO)`);
   return null;
 })();
+// Host da página, lido ao carregar (06/11, conserto (2) do revisor do item 3): o recibo da TV só sai no AO VIVO
+// quando a página é a TV do ar (p1box.vercel.app). A TV aberta em DEV (localhost) sem ?canal OUVE o AO VIVO
+// — ouvir pode — mas publicar recibo de DEV no canal de produção NÃO (regra dura de 18/06).
+const HOST_DO_AR     = 'p1box.vercel.app';
+const HOST_DA_PAGINA = (function () {
+  try { return String(globalThis.location && globalThis.location.hostname || ''); } catch { return ''; }
+})();
 const PUBLISH_HZ      = 5;
 const PUBLISH_PERIOD  = 1000 / PUBLISH_HZ;
 
@@ -42,7 +49,7 @@ let _client = null;
 let _channel = null;
 let _status = 'off';
 let _lastPublishTs = 0;
-let _stats = { sent: 0, dropped: 0, errors: 0, lastError: null, gpsIphoneDescartados: 0, gpsRepetidos: 0 };
+let _stats = { sent: 0, dropped: 0, errors: 0, lastError: null, gpsIphoneDescartados: 0, gpsRepetidos: 0, recibosTv: 0, recibosTvRecusados: 0 };
 const _gpsNovo = criarFiltroRepetidos();
 let _onStatusChange = () => {};
 // Vários consumidores podem ouvir a MESMA conexão (uma fonte só, todos consomem).
@@ -224,6 +231,31 @@ export function publishEvento(payload) {
   if (!_channel || _status !== 'online') return false;
   try {
     _channel.send({ type: 'broadcast', event: 'evento', payload: { ...payload, tWall: Date.now() } });
+    return true;
+  } catch (e) {
+    _stats.errors += 1;
+    _stats.lastError = String(e && e.message || e);
+    return false;
+  }
+}
+
+/** Recibo da TV do box (item 3 da fila da arquitetura, 06/11/2026, «relógio do GPS em tudo»): a TV devolve
+ *  no canal, a cada 10 s, quanto o dado demorou do carro até ela (chegada − hora do GPS), montado pelo cérebro
+ *  cerebro-tv-sinal.js (recibo()). O notebook escuta o evento 'recibo-tv' e grava na sessão — a tela não calcula.
+ *  Sem throttle (1 a cada 10 s); recibo vazio (null) não sai.
+ *  RECUSA o AO VIVO (cockpit-bubi-live) fora da TV do ar (host p1box.vercel.app): conta em recibosTvRecusados e
+ *  diz o motivo em lastError. Canal de teste (cockpit-bubi-dev-*) publica de qualquer host.
+ *  Catraca: tests/node-smoke-canal-recusa.mjs, seção 4. */
+export function publishReciboTv(recibo) {
+  if (!_channel || _status !== 'online' || !recibo || typeof recibo !== 'object') return false;
+  if (CHANNEL_NAME === 'cockpit-bubi-live' && HOST_DA_PAGINA !== HOST_DO_AR) {
+    _stats.recibosTvRecusados += 1;
+    _stats.lastError = `recibo da TV recusado: AO VIVO só da TV do ar (${HOST_DO_AR}), página em «${HOST_DA_PAGINA || 'sem host'}»`;
+    return false;
+  }
+  try {
+    _channel.send({ type: 'broadcast', event: 'recibo-tv', payload: recibo });
+    _stats.recibosTv += 1;
     return true;
   } catch (e) {
     _stats.errors += 1;

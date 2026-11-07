@@ -20,6 +20,7 @@ import { MARCO_CHEGADA_BRASILIA } from '../../../web/command-box/cerebro/cerebro
 import { SUPABASE_URL, SUPABASE_ANON_KEY } from '../../../web/cockpit/supabase-config.js';
 import { gunzipSync } from 'node:zlib';
 import { montarPaginaVolta } from '../../../web/command-box/cerebro/cerebro-pagina-volta.js';
+import { relogioDaGravacao, horaDaLinha } from '../../../web/command-box/cerebro/hora-do-gps.js';
 import { analisarFreadas } from '../../../web/command-box/cerebro/cerebro-freadas.js';
 import { criarCerebroGpsTv } from '../../../web/command-box/cerebro/cerebro-gps-tv.js';
 import { VISOES, pacoteSuspensao, pacoteMotor, criarLeitorMotor } from '../../../web/command-box/cerebro/cerebro-tv-visoes.js';
@@ -258,10 +259,15 @@ t('controle: mensagem estragada → 0 pontos, sem exceção', P1TV.gps('{nao é 
   if (linhas.every((x) => x && Number.isFinite(x.Seq))) linhas.sort((a, b) => a.Seq - b.Seq);
   const direto = analisarFreadas(montarPaginaVolta(linhas));
 
-  // os fixes no formato do canal ao vivo, em ordem de tempo, em lotes de 5 (≈ 200 ms a 25 Hz)
+  // os fixes no formato do canal ao vivo, em ordem de tempo, em lotes de 5 (≈ 200 ms a 25 Hz).
+  // 07/11 (junção do item 3, relógio do GPS): desde o item 3 o notebook manda no canal a hora do PRÓPRIO GPS
+  // (MainWindow.Live.cs: tWall = f.TWallMs, relógio corrigido) e a conta do computador também lê a hora do GPS
+  // (horaDaLinha). O arquivo de 31/10 é da época antiga (TWall = escrita no disco do Windows): o canal simulado
+  // leva a hora do GPS da linha, como o notebook de hoje mandaria.
+  const rel = relogioDaGravacao(linhas);
   const canal = linhas.filter((l) => (l.Tipo ?? l.tipo) === 'gps' && l.Dados).map((l) => ({
     lat: l.Dados.lat, lng: l.Dados.lon ?? l.Dados.lng, kmh: l.Dados.kmh, fix: l.Dados.fix, accM: l.Dados.hacc,
-    tWall: l.TWall, source: 'racebox', gLong: l.Dados.gLong, gLat: l.Dados.gLat, zeroOk: l.Dados.zeroOk === true,
+    tWall: horaDaLinha(l, rel), source: 'racebox', gLong: l.Dados.gLong, gLat: l.Dados.gLat, zeroOk: l.Dados.zeroOk === true,
   })).filter((p) => Number.isFinite(p.lat) && Number.isFinite(p.lng) && Number.isFinite(p.tWall))
     .sort((a, b) => a.tWall - b.tWall);
   function alimentar(pts, mexe = (p) => p) {

@@ -9999,6 +9999,13 @@ html,body{
       cb.onGpsPoint(function(p){ if(sinal.chegou(p, Date.now()).maisNovo) novo = p; });
       var lerStatus = function(){ sinal.conexao(cb.getStatus()); };
       lerStatus(); setInterval(lerStatus, 500);
+      // RECIBO (item 3, 06/11/2026): a cada 10 s a TV devolve ao notebook quanto o dado demorou do carro até
+      // ela (o cérebro monta; null = nada chegou, não manda). tv = qual aparelho (sorteado ao abrir a página).
+      var tvId = Math.random().toString(36).slice(2, 10);
+      setInterval(function(){
+        var r = sinal.recibo(Date.now());
+        if(r && typeof cb.publishReciboTv === 'function') cb.publishReciboTv(Object.assign({ tv: tvId }, r));
+      }, 10000);
       cb.startCloudBridge().catch(function(){});
     }).catch(function(e){
       console.warn('[SINAL DA TV] ponte não carregou — recarrego em 15 s:', e);
