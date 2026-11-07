@@ -273,6 +273,22 @@ t('régua ligada: a gravação de 31/10 fecha 4 voltas e a melhor é a 3', V.len
   t('controle: a janela do trecho conta desdeS ≤ t < ateS', jan.total === 1 && jan.casas.get(10 * 1000) === 1, [...jan.casas.entries()]);
 }
 
+// ════ 3b) nuvem na TELA — Flávio 07/11 ~11h20: «pode tirar [...] força G, reta, curva três passagens embaixo lá o ícone do
+// legenda do fantasma, pode deixar as outras coisas». A TV do navegador (desenharNuvem) não escreve mais «FORÇA G», o rótulo
+// do trecho nem a legenda do fantasma; ficam anéis, ACEL, FREIO, casas, bolinha viva e o fantasma. (O app: provar-cerebro.mjs.)
+// MOCKUP=<outro arquivo> roda a mesma régua noutra versão (controle com a cópia de antes).
+{
+  const HTML = readFileSync(process.env.MOCKUP || new URL('../_design-reference/mockup-command-box-vista-piloto.html', import.meta.url), 'utf8');
+  // sem os comentários (o comentário cita o que saiu; só o código desenha)
+  const corpo = (HTML.match(/function desenharNuvem\(n, pos\)\{[\s\S]*?\n  \}\n/) || [''])[0].replace(/^\s*\/\/.*$/gm, '');
+  t('nuvem na TV: régua ligada — achou desenharNuvem com anéis, ACEL, FREIO, casas e o fantasma',
+    corpo.length > 800 && /anéis 0,5 · 1 · 1,5 G/.test(corpo) && />ACEL</.test(corpo) && />FREIO</.test(corpo)
+      && /n\.celulas\.forEach/.test(corpo) && /class="nv-fant"/.test(corpo) && /n\.vivo/.test(corpo), corpo.length);
+  const sobra = ['FORÇA G', 'n.rotulo', 'semFantasma', 'fantasma = ', 'sem fantasma', 'nv-rot', 'nv-leg', 'sem G do RaceBox']
+    .filter(x => corpo.includes(x));
+  t('nuvem na TV: sem título «FORÇA G», sem rótulo «<trecho> · N passagens», sem legenda do fantasma', sobra.length === 0, sobra);
+}
+
 // ════ 4) posicao — a posição na LARGURA DO ASFALTO DESENHADO NO MAPA (Flávio 07/11 01h06) ════
 {
   // régua da FONTE: o desenho da pista no mockup (o mesmo que a TV mostra), lido aqui sem passar pelo cérebro

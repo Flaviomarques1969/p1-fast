@@ -1,5 +1,5 @@
 // GERADO por ios/p1fast-tv/tools/empacotar-cerebro.mjs — NÃO EDITAR À MÃO.
-// impressao-da-fonte: a8f05b5e06fb151c
+// impressao-da-fonte: 78fd5f753c835607
 // fontes (23): ios/p1fast-tv/tools/entrada-cerebro.js, web/cockpit/catalogo-treinos.js, web/cockpit/cockpit-state.js, web/cockpit/gps-fonte-unica.js, web/cockpit/mensagens-pedagogicas.js, web/cockpit/pista-brasilia-commandbox.js, web/cockpit/pista-oficial-brasilia.js, web/cockpit/supabase-config.js, web/cockpit/trecho-detector.js, web/cockpit/treino-stint.js, web/command-box/cerebro/cerebro-freadas.js, web/command-box/cerebro/cerebro-gps-tv.js, web/command-box/cerebro/cerebro-pagina-volta.js, web/command-box/cerebro/cerebro-tv-blocos-gps.js, web/command-box/cerebro/cerebro-tv-sinal.js, web/command-box/cerebro/cerebro-tv-visoes.js, web/command-box/cerebro/chegada-gps.js, web/command-box/cerebro/traseira-giro.js, web/command-box/cerebro/trechos-volta.js, web/command-box/cerebro/troca-marcha-g.js, web/command-box/pista-cb-polyline.js, web/command-box/tipos-curva-brasilia.js, web/command-box/trechos-brasilia.js
 (() => {
   // web/command-box/cerebro/chegada-gps.js
@@ -763,6 +763,16 @@
     let kmSessaoM = 0, ultimoGeoKm = null;
     const pancadas = [];
     let grupoPancada = null;
+    let lugaresGuardados = null, lugaresChave = null;
+    function lugaresDaSessao() {
+      const u = pancadas[pancadas.length - 1];
+      const chave = pancadas.length + "|" + (u ? u.g + "|" + u.p : "-");
+      if (chave !== lugaresChave) {
+        lugaresGuardados = lugaresRepetidos(pancadas);
+        lugaresChave = chave;
+      }
+      return lugaresGuardados;
+    }
     const trocas = [];
     const detTroca = criarDetectorTrocaMarcha();
     const traseiras = [];
@@ -1231,7 +1241,7 @@
           total: pancadas.length,
           volta: pancadas.filter((p) => p.n === voltaN && p.x != null).map((p) => ({ x: p.x, y: p.y, g: p.g })),
           ultima: ultima ? pancadas.filter((p) => p.n === ultima.n && p.x != null).map((p) => ({ x: p.x, y: p.y, g: p.g })) : [],
-          lugaresRepetidos: lugaresRepetidos(pancadas)
+          lugaresRepetidos: lugaresDaSessao()
         },
         consistencia: consistenciaDe(validas, nSetores),
         trocas: {

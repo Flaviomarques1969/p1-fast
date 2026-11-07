@@ -1,0 +1,20 @@
+== ANTES (de novo, rodada 1)
+== COM JIT · 21026 pontos · 4206 mensagens · total 24.8 s
+gps() por mensagem: mediana 0.29 ms · p99 5.04 · pior 102.4
+quadro(): mediana 4.50 ms · p99 46.25 · texto 280–22916 bytes
+freadas() ao fechar volta: v1=1473 ms · v2=1688 ms · v3=1122 ms · v4=4475 ms
+== DEPOIS (de novo, rodada 1)
+== COM JIT · 21026 pontos · 4206 mensagens · total 13.9 s
+gps() por mensagem: mediana 0.30 ms · p99 6.20 · pior 109.0
+quadro(): mediana 0.14 ms · p99 18.94 · texto 280–22916 bytes
+freadas() ao fechar volta: v1=1997 ms · v2=914 ms · v3=1329 ms · v4=1326 ms
+== ANTES (de novo, rodada 2)
+== COM JIT · 21026 pontos · 4206 mensagens · total 13.4 s
+gps() por mensagem: mediana 0.26 ms · p99 1.09 · pior 66.5
+quadro(): mediana 3.24 ms · p99 15.21 · texto 280–22916 bytes
+freadas() ao fechar volta: v1=634 ms · v2=659 ms · v3=961 ms · v4=992 ms
+== DEPOIS (de novo, rodada 2)
+== COM JIT · 21026 pontos · 4206 mensagens · total 7.9 s
+gps() por mensagem: mediana 0.25 ms · p99 1.02 · pior 5.4
+quadro(): mediana 0.09 ms · p99 11.19 · texto 280–22916 bytes
+freadas() ao fechar volta: v1=430 ms · v2=631 ms · v3=893 ms · v4=1290 ms

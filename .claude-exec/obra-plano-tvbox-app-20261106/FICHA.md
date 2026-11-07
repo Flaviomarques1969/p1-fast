@@ -1300,3 +1300,98 @@ trechos-volta, tv-visoes, tv-replay, pagina-volta, arquitetura, tv-app) + reempa
   · Build simulador BUILD SUCCEEDED (scratchpad 7b438f5b…/build-sim-erro3.txt), app instalado = pacote novo (cmp), aberto 11:21:13; foto
     sim-erro3-p.png: AO VIVO, 132 km/h, aguardando a 1ª chegada.
   · PRÓXIMO: erros 4b, 4, 5, 7, 8, 9, 10 (um por vez, mesma receita).
+- 07/11 até 11h4x (conversa 1107-1114) — ERRO 4b NO CÉREBRO + RÉGUA; PEDIDO NOVO «nuvem sem textos» (parte 1) NAS TELAS; FALTAM travas, reempacote, simulador:
+  · Medição ANTES (medicoes-tela/erro4b/medir-lugares.mjs = cópia do bench do conferente com pacote por argumento; antes.saida.txt):
+    quadro() mediana 0,08 ms nos 200 primeiros × 9,15 ms nos 200 últimos (31/10 com gVert, pacote a8f05b5e). DEPOIS: NÃO medido ainda.
+  · cerebro-gps-tv.js (cópia _versoes/cerebro-gps-tv-antes-erro4b-1107.js): lugaresDaSessao() guarda a lista; chave = nº de pancadas + g|p
+    da ÚLTIMA pancada (só ela muda). Decisão minha, diferente do desenho da ficha («só grupos fechados»): resultado IDÊNTICO ao de antes
+    em todo quadro. 1ª chave (com «em curso») refazia ao terminar a pancada — a régua pegou (31/1.288), corrigido.
+  · Régua tests/node-smoke-gps-tv.mjs seção 3h (cópia _versoes/node-smoke-gps-tv-antes-erro4b-1107.mjs): 31/10 real com gVert, quadro a cada
+    10 pontos: sem ponto acima do limite entre 2 quadros = MESMA lista (===); listas ≤ quadros com pancada + 1; lista = cérebro do zero em
+    4 marcos + 2 com pancada em curso + fim. gps-tv 128/0. CONTROLE com o cérebro antigo: 126/2 (1.288 de 1.288 refaziam; 2.102 listas
+    em 2.102 quadros).
+  · PEDIDO NOVO do Flávio via janela imac-18 (uds:/tmp/cc-socks/84588.sock, ttys000, ~11h20, ditado): «no mapa de força G pode tirar [...]
+    força G, reta, curva três passagens embaixo lá o ícone do legenda do fantasma [...] o ponto de entrada do trecho, pode colocar ele a
+    25 metros antes da primeira frenagem que você tem aí nessas voltas, daquele trecho». Respondi «recebi, faço».
+    PARTE 1 FEITA nas telas (cópias _versoes/*-antes-nuvem-textos-1107.*): mockup desenharNuvem sem «FORÇA G», nv-rot e legenda
+    (nv-leg/nv-leg2); TelaGeral NuvemForcaG idem (fantasma() simplificado, sem o ramo vazio). Cérebro NÃO mexido (rotulo/semFantasma
+    seguem no pacote). Régua tv-tempo-nuvem-posicao seção 3b (lê o mockup sem comentários; MOCKUP=<arquivo> para controle): 81/81;
+    controle com o mockup antigo 80/81. Triagem 1 reprova = régua (casava o meu comentário). provar-cerebro.mjs: prova da NuvemForcaG
+    trocada (sem «FORÇA G»/rotulo/semFantasma/legenda) — AINDA NÃO RODADA.
+    PARTE 2 (entrada 25 m antes da 1ª freada): a entrada do trecho = linha de entrada do cadastro BARRAS aprovado 27/05
+    (trechos-brasilia.js → trechos-volta.js), a mesma do cockpit, tempo por trecho e ideal. Mudar só a janela da nuvem × o sistema todo
+    = decisão DELE → PAINEL (recomendação: só a janela da nuvem/TV). NÃO aberto ainda.
+  · PRÓXIMO: (1) travas: gps-tv, tv-blocos-gps, tv-quadro-curvas, tv-faixa-volta, tv-tempo-nuvem-posicao, trechos-volta, tv-visoes,
+    tv-replay, pagina-volta (45/1 = base), arquitetura; (2) controle da prova do app com TelaGeral antiga (cópia _versoes) → tem de
+    reprovar; reempacotar cerebro-tv.js (node empacotar-cerebro.mjs em ios/p1fast-tv/tools) + npm run smoke:tv-app; (3) build simulador
+    (xcodebuild -project p1fast-tv.xcodeproj -scheme p1fast-tv -configuration Debug -destination "platform=tvOS Simulator,id=89F5D023-…"
+    -derivedDataPath /var/folders/ss/dwyhpt3x077377bznnz3ftpm0000gn/T/p1fast-tv-dd CODE_SIGNING_ALLOWED=NO build; simctl install +
+    terminate + 3 s + launch), foto da nuvem no app e na :5198 (recarregar sem cache); (4) medir DEPOIS do 4b (COM_GVERT=1 node
+    medicoes-tela/erro4b/medir-lugares.mjs $PWD > depois.saida.txt); (5) painel da parte 2 (skill perguntar) + responder imac-18 com o que
+    mudou e a prova; (6) erros 4, 5, 7, 8, 9, 10.
+- 07/11 11h3x PONTO DE PARADA gravado: passe /Users/imac/.claude/retomadas/20261107-1129b-tvbox.md (RETOMAR 1107-1129b); seguir do PRÓXIMO do 2º bloco «(conversa 1107-1114)».
+### RETOMADA 1107-1129b (07/11 ~11h4x, conversa nova depois do /clear; escrita antes da 1ª escrita)
+- Passe × conferido: território tvbox-igual-1107 vivo em ttys002 com os 5 caminhos — confere; emissor 66256, :5199 35349, :5198 68114 vivos —
+  confere; simulador 89F5D023 Booted — confere; painel 2307 sem resposta em ~/Downloads — confere; escuta órfã 54965 (conversa anterior)
+  encerrada (o aviso «failed 144» é dela), UMA nova desta conversa; git: auto-save 11:27 levou cérebro 4b, régua gps-tv 3h, mockup sem textos
+  e as cópias _versoes; seguem M no disco TelaGeral.swift, provar-cerebro.mjs, régua nuvem, FICHA — confere. Pacote cerebro-tv.js
+  (e09156ca…) ainda SEM o 4b (0 «lugaresDaSessao») — confere «falta reempacotar». Sem _mut no disco. Sigo do PRÓXIMO (1): travas.
+- 07/11 11h32 RESPOSTA DO PAINEL p1fast-tvbox-visoes-2307 (~/Downloads/resposta-perguntar-p1fast-tvbox-visoes-2307.txt, lida inteira 11h5x):
+  · Item 1 ORDEM: (1) 11 erros do cérebro com prova; (2) VOLTA viva (diferença, fantasma, linha de posição); (3) CURVAS com corte ~10 s/volta;
+    (4) STINT com o carro no box rodando a melhor volta em replay + «pronto para sair»; (5) FREADA e estudo sem vídeo; (6) CARRO (G com rastro).
+  · Item 2 EXCLUÍDO, orientação: TV mede contra a MELHOR VOLTA DO DIA; no cockpit do piloto a passagem compara com a melhor passagem daquele
+    carro naquele trecho com aquele pneu, e o delta é contra a melhor volta de SEMPRE daquele carro.
+  · Item 3 A: o estado do carro escolhe a tela, um corte por volta, mão no controle trava 90 s.
+  · Item 4 EXCLUÍDO: não há corrida de posição; a corrida é contra o próprio tempo.
+  · Item 5 ORDEM: (1) conta Apple paga (passo DELE); (2) conta própria da TV na nuvem; (3) porta só de leitura para as gravações.
+  · Item 6 C: recibo do atraso no app adiado até a fonte estar consertada.
+  · Item 7 C: fica a pista desenhada no mapa (sem bordas reais).
+  · Item 8 B ÂMBAR no freio (regra 09/07); EMERGÊNCIA/risco no carro → todas as bolinhas da faixa longitudinal abaixo da pista VERMELHO PISCANDO.
+  · Item 9 ORDEM da coluna: Visão geral, Frenagem, Motor, Suspensão, VOLTA, CURVAS, STINT, CARRO.
+  · Efeito agora: nenhum desvio — sigo nos 11 erros (item 1 passo 1). Itens 3/8/9 entram nas etapas seguintes do item 1.
+- 07/11 até 11h4x (conversa 1107-1129b) — ERRO 4b FECHADO + PARTE 1 da nuvem FECHADA (app e TV); PARTE 2 decidida por ele (via imac-18):
+  · (correção: a resposta do painel foi lida ~11h3x, não 11h5x.)
+  · Travas (scratchpad 7b6fce96…/travas-4b/): gps-tv 128/0, tv-blocos-gps 28/0, tv-quadro-curvas 35/0, tv-faixa-volta 37/0,
+    tv-tempo-nuvem-posicao 81/81, trechos-volta 26/0, tv-visoes 64/0, tv-replay 65/0, arquitetura 52/0, pagina-volta 45/1 (a MESMA falha
+    da linha de base: cerebro-pagina-volta.js e cerebro-gps-tv.js desatualizados em ios/p1fast-ios/Resources/Cockpit — fora do território).
+  · Prova do app: 1ª rodada 72/73 — TRIAGEM = régua (casava o meu comentário em TelaGeral.swift:347). provar-cerebro.mjs agora tira os
+    comentários «//» da NuvemForcaG antes de procurar e aceita TELA_GERAL=<arquivo> para o controle. Novo 73/73; CONTROLE com
+    _versoes/TelaGeral-antes-nuvem-textos-1107.swift 72/73 (sobra «FORÇA G», rotulo, semFantasma, «fantasma = », «sem fantasma», «sem G do RaceBox»).
+  · Pacote refeito: impressão 78fd5f753c835607 (165 KB, 23 fontes; 2 «lugaresDaSessao»); smoke:tv-app 73/73.
+  · Build simulador BUILD SUCCEEDED (scratchpad build-sim-4b.txt); instalado, pacote no simulador = pacote novo (cmp); aberto 11:39:41.
+    Foto sim-nuvem-4b-a.png: nuvem só com ACEL, FREIO e «anéis 0,5 · 1 · 1,5 G».
+  · TV :5198 recarregada no meu controle 11:40:19; DOM da .tv-nuvem: textos ACEL / FREIO / «anéis 0,5 · 1 · 1,5 G», 0 nv-rot/nv-leg —
+    IGUAL ao app. O «FORÇA G» que sobra na página é o título da faixa «TEMPO DA VOLTA · PELA FORÇA G» (não é a nuvem; fica). Foto tv5198-nuvem-4b.png.
+  · Medição 4b (medicoes-tela/erro4b/): depois.saida.txt sozinho = quadro do fim 9,15 → 0,24 ms, mas p99/freadas piores → triado com
+    pareado.saida.txt (antes/depois intercalados, 2 rodadas, Mac com 7,5 de 8 GB de troca usados): quadro mediana 4,50→0,14 e 3,24→0,09 ms;
+    p99 46,25→18,94 e 15,21→11,19; total 24,8→13,9 e 13,4→7,9 s. A piora da 1ª rodada era carga da máquina. freadas() ao fechar volta
+    0,4–4,5 s varia com a carga nos DOIS pacotes (não é do 4b; anotar para o erro da freada).
+  · PARTE 2 DECIDIDA POR ELE (imac-18, ~11h35, palavras dele): pista ÚNICA — entrada, saída, ápice num componente só que todas as telas
+    consultam; os 25 m antes da 1ª freada valem para o sistema todo. A obra do componente é da imac-18 (terreno livre); ela me chama antes
+    de tocar o meu território. Eu NÃO crio corte de entrada próprio na nuvem. Painel da parte 2: NÃO abrir (cancelado).
+    Respondi à imac-18 com as 7 cópias da pista que a TV lê (trechos-brasilia/trechos-volta, tipos-curva, pista-cb-polyline+entrada-cerebro,
+    path #track do mockup:3554, MARCO_CHEGADA/SETORES em cerebro-gps-tv, ANTES_DA_ENTRADA_M=150 e larguras em cerebro-tv-blocos-gps,
+    pista-oficial/pista-commandbox) + apices-semente-brasilia do cockpit.
+  · PRÓXIMO: erros 4, 5, 7, 8, 9, 10 (um por vez, mesma receita).
+- 07/11 ~11h5x (conversa 1107-1129b) — ERRO 4 (freadas travam a tela ao fechar volta): LEVANTADO E DESENHADO, NENHUM CÓDIGO MEXIDO ainda.
+  · Perfil medido (scratchpad 7b6fce96…/perfil-freadas.mjs, 31/10 com gVert, 20.697 aceitos, 4 voltas, 3 rodadas): montarPaginaVolta
+    408/618/929 ms × analisarFreadas 8/20/35 ms — o peso é a REMONTAGEM (criarFreadasDaSessao.ler cria cérebro novo e passa a sessão inteira).
+  · Fato do código: o cérebro ao vivo do app já nasce com guardarVoltas+guardarPontos (entrada-cerebro.js:51); v.perfil de volta fechada =
+    o MESMO array para sempre (cerebro-gps-tv.js:342/359 — perfilVolta novo a cada volta) → dá para guardar a medida por volta (WeakMap no perfil).
+    O snapshot NÃO traz temG da sessão (montarPaginaVolta calcula: algum aceito com zeroOk && gLong != null).
+  · DESENHO (decisão minha, técnica): (1) cerebro-pagina-volta.js: separar paginaDoSnapshot(snap, sessao) de montarPaginaVolta (refator puro;
+    a página da gravação sai idêntica); (2) cerebro-freadas.js: analisarFreadas(pacote, { memo }) reaproveita medirPassagem por (perfil, i)
+    — deltaS/vsRef/consistência/voltas se refazem sempre; (3) cerebro-tv-visoes.js criarFreadasDaSessao.ler usa o snap AO VIVO
+    (paginaDoSnapshot) + temG incremental pelos pontos novos, sem cérebro novo; cache novo se o cérebro for outro (replay).
+    A «linha separada» (2ª máquina JS, arquiteto A2) fica para a obra do estudo/replay se a medição mostrar que a conta ficou em poucos ms.
+  · Prova a montar: régua em tests/node-smoke-tv-visoes.mjs (ou nova seção) — no 31/10 com gVert e no 21/06 sem G, a cada volta fechada
+    freadasEnxuto(caminho antigo montarPaginaVolta) === caminho novo (JSON igual; diferença = triar); controle: tirar o memo/forçar perfil
+    trocado → tem de pegar; medir de novo (medir-lugares.mjs DEPOIS, intercalado com o pacote antes, igual ao 4b).
+  · PRÓXIMO: cópias _versoes/*-antes-erro4-1107.* (cerebro-pagina-volta, cerebro-freadas, cerebro-tv-visoes, régua) → escrever (1)(2)(3) →
+    régua + controle → travas → reempacotar + smoke:tv-app → simulador → medir. Depois erros 5, 7, 8, 9, 10.
+- 07/11 11h4x PONTO DE PARADA gravado: passe /Users/imac/.claude/retomadas/20261107-1146-tvbox.md (RETOMAR 1107-1146); seguir do PRÓXIMO do último bloco «(conversa 1107-1129b)» (erro 4).
+### RETOMADA 1107-1146 (07/11 ~11h5x, conversa nova depois do /clear; escrita antes da 1ª escrita)
+- Passe × conferido: território tvbox-igual-1107 vivo em ttys002 com os 5 caminhos — confere; emissor 66256, :5199 35349, :5198 68114 vivos —
+  confere; simulador 89F5D023 Booted — confere; resposta do painel 2307 em ~/Downloads (lida) e nenhuma escuta viva — confere; git: último
+  auto-save 11:27; seguem M no disco cerebro-tv.js (pacote 4b), TelaGeral.swift, provar-cerebro.mjs, régua nuvem, FICHA — confere. Sem _mut
+  no disco; nenhuma cópia *-antes-erro4-1107 ainda. Sigo do PRÓXIMO: erro 4 (cópias → código (1)(2)(3) → régua + controle → travas → app → medir).

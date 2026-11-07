@@ -402,9 +402,14 @@ t('controle: mensagem estragada → 0 pontos, sem exceção', P1TV.gps('{nao é 
     t('app: cada campo da NuvemG do Swift existe no pacote da nuvem (inclui fantasma, motivo e rótulo)',
       campos.length >= 8 && falta.length === 0 && ['ghost', 'semFantasma', 'rotulo'].every((c) => campos.includes(c)), JSON.stringify({ campos, falta }));
     const tela = readFileSync(join(AQUI, '..', 'Sources', 'TelaGeral.swift'), 'utf8');
-    const nf = (tela.match(/struct NuvemForcaG: View \{[\s\S]*?\n\}/) || [''])[0];
-    t('app: a nuvem não desenha mais rastro e pinta o fantasma, o rótulo e o motivo prontos do cérebro',
-      nf.length > 500 && !/rastro/.test(nf) && /n\?\.ghost/.test(nf) && /rotulo/.test(nf) && /semFantasma/.test(nf), nf.length);
+    // TELA_GERAL=<arquivo> troca a tela lida (controle com a versão antiga); os comentários saem antes de procurar (só conta código)
+    const telaLida = process.env.TELA_GERAL ? readFileSync(process.env.TELA_GERAL, 'utf8') : tela;
+    const nf = ((telaLida.match(/struct NuvemForcaG: View \{[\s\S]*?\n\}/) || [''])[0]).replace(/\/\/[^\n]*/g, '');
+    // Flávio 07/11 ~11h20: saem da nuvem o título «FORÇA G», o rótulo do trecho e a legenda do fantasma (igual à TV do navegador)
+    const sobra = ['"FORÇA G"', 'rotulo', 'semFantasma', 'fantasma = ', 'sem fantasma', 'sem G do RaceBox'].filter((x) => nf.includes(x));
+    t('app: a nuvem não desenha rastro, pinta o fantasma e NÃO escreve «FORÇA G», rótulo do trecho nem legenda do fantasma',
+      nf.length > 500 && !/rastro/.test(nf) && /n\?\.ghost/.test(nf) && /"ACEL"/.test(nf) && /"FREIO"/.test(nf) && sobra.length === 0,
+      JSON.stringify({ tamanho: nf.length, sobra }));
   }
   // controle: a mesma casa sobre um cérebro SEM voltas guardadas → outro pacote (a comparação enxerga diferença)
   const semVoltas = criarCerebroGpsTv({ guardarVoltas: false });

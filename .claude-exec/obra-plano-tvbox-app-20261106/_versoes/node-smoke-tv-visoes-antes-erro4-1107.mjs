@@ -1,0 +1,181 @@
+// node-smoke-tv-visoes.mjs — CATRACA das VISÕES da TV do box (Flávio, 07/11/2026 ~02h25: «coloque os botões ali do lado
+// direito [...] clica no botão, a gente muda aqui [...] a visão que a gente está olhando» — visão geral, frenagem, saúde do
+// motor, suspensão). Casa única das contas: web/command-box/cerebro/cerebro-tv-visoes.js (TV do navegador + app da Apple TV).
+// Gravação REAL de 31/10 11h19, no formato que o notebook publica no canal (com gVert e giroZ); offline.
+// A régua sai da FONTE, não do pacote: voltas e tempos = o cérebro da TV que recebeu os mesmos pontos; pancadas = contagem
+// própria sobre os pontos que o cérebro aceitou; motor = amostras que a própria prova manda.
+// Mutação: VISOES=<cópia do cerebro-tv-visoes.js> roda a prova contra outra versão (a cópia precisa ter os vizinhos ao lado —
+// ex.: cópia de web/ no scratchpad).
+import { readFileSync } from 'node:fs';
+import { gunzipSync } from 'node:zlib';
+import { pathToFileURL } from 'node:url';
+const V = await import(process.env.VISOES ? pathToFileURL(process.env.VISOES).href : '../web/command-box/cerebro/cerebro-tv-visoes.js');
+const { VISOES, visaoDe, visaoVizinha, freadasEnxuto, criarFreadasDaSessao, CANAIS_MOTOR, MOTOR_SEM_LUGAR_NO_CANAL,
+  criarLeitorMotor, pacoteMotor, pacoteSuspensao } = V;
+import { criarCerebroGpsTv, PANCADA_G, PARADO_KMH, SEM_DADO_MS } from '../web/command-box/cerebro/cerebro-gps-tv.js';
+import { montarPaginaVolta } from '../web/command-box/cerebro/cerebro-pagina-volta.js';
+import { analisarFreadas } from '../web/command-box/cerebro/cerebro-freadas.js';
+
+let ok = 0, fail = 0;
+const t = (nome, cond, extra) => { if (cond) { ok++; console.log('  ok ', nome); } else { fail++; console.log('  FAIL', nome, extra !== undefined ? JSON.stringify(extra) : ''); } };
+
+// ── 1. botões: ordem, teclas, id da URL, setas ──
+console.log('1. botões das visões');
+t('4 visões na ordem geral · frenagem · motor · suspensão', VISOES.map(v => v.id).join(',') === 'geral,frenagem,motor,suspensao', VISOES.map(v => v.id));
+t('teclas 1-4 na mesma ordem', VISOES.map(v => v.tecla).join('') === '1234');
+t('nomes dos botões', VISOES.map(v => v.nome).join('|') === 'Visão geral|Frenagem|Motor|Suspensão', VISOES.map(v => v.nome));
+t('lista congelada (tela não muda a ordem)', Object.isFrozen(VISOES) && VISOES.every(Object.isFrozen));
+t('visaoDe: id válido passa', visaoDe('frenagem') === 'frenagem' && visaoDe('suspensao') === 'suspensao');
+t('visaoDe: lixo, vazio, maiúscula → visão geral', visaoDe('xyz') === 'geral' && visaoDe(undefined) === 'geral' && visaoDe('') === 'geral' && visaoDe('Frenagem') === 'geral');
+t('seta para baixo: geral → frenagem → motor → suspensão', visaoVizinha('geral', 1) === 'frenagem' && visaoVizinha('frenagem', 1) === 'motor' && visaoVizinha('motor', 1) === 'suspensao');
+t('seta para cima: suspensão → motor', visaoVizinha('suspensao', -1) === 'motor');
+t('não dá a volta nas pontas', visaoVizinha('suspensao', 1) === 'suspensao' && visaoVizinha('geral', -1) === 'geral');
+t('seta a partir de id inválido parte da visão geral', visaoVizinha('lixo', 1) === 'frenagem');
+
+// ── a gravação de 31/10 no formato do canal (o mesmo do emissor de teste e do notebook: + gVert, giroZ) ──
+const partes = JSON.parse(gunzipSync(readFileSync(new URL('../web/command-box/fixtures/volta-sozinha-2026-10-31/sessao-2026-10-31T14-19-34-408.json.gz', import.meta.url))).toString('utf8'));
+const linhas = [];
+for (const r of [...partes].sort((a, b) => a.parte - b.parte)) {
+  if (!r || r.parte === 0) continue;
+  const a = typeof r.amostras === 'string' ? JSON.parse(r.amostras) : r.amostras;
+  if (Array.isArray(a)) linhas.push(...a);
+}
+const canal = linhas.filter(l => (l.Tipo ?? l.tipo) === 'gps' && l.Dados).map(l => ({
+  lat: l.Dados.lat, lng: l.Dados.lon ?? l.Dados.lng, kmh: l.Dados.kmh, fix: l.Dados.fix, accM: l.Dados.hacc,
+  tWall: l.TWall, source: 'racebox', gLong: l.Dados.gLong, gLat: l.Dados.gLat, zeroOk: l.Dados.zeroOk === true,
+  ...(Number.isFinite(l.Dados.gVert) ? { gVert: l.Dados.gVert } : {}), ...(Number.isFinite(l.Dados.giroZ) ? { giroZ: l.Dados.giroZ } : {}),
+})).filter(p => Number.isFinite(p.lat) && Number.isFinite(p.lng) && Number.isFinite(p.tWall)).sort((a, b) => a.tWall - b.tWall);
+const semVert = canal.map(({ gVert, giroZ, ...resto }) => resto);
+
+// ── 2. frenagem ──
+console.log('2. frenagem (a mesma conta da tela Freadas do app: montarPaginaVolta → analisarFreadas)');
+const c = criarCerebroGpsTv({ guardarVoltas: true, guardarPontos: true });
+const F = criarFreadasDaSessao();
+const aceitos = [];
+let antesDaVolta = null, primeiraVolta = null, pacoteVolta1 = null;
+const porFechamento = [];   // a cada volta fechada: freadas lidas na hora × voltas do cérebro naquele instante
+let nVoltas = 0;
+for (const p of canal) {
+  if (!c.feedGps(p)) continue;
+  aceitos.push(p);
+  if (aceitos.length === 500) { const s = c.snapshot(p.tWall); antesDaVolta = { n: s.voltas.length, fr: F.ler(c, s) }; }
+  const s = c.snapshot(p.tWall);
+  if (s.voltas.length !== nVoltas) {
+    nVoltas = s.voltas.length;
+    const fr = F.ler(c, s);
+    porFechamento.push({ n: nVoltas, fr, tempos: s.voltas.map(v => ({ n: v.n, tempoS: v.tempoS })) });
+    if (nVoltas === 1) { primeiraVolta = fr; pacoteVolta1 = c.snapshot(p.tWall); }
+  }
+}
+const sFim = c.snapshot(canal.at(-1).tWall);
+const fr = F.ler(c, sFim);
+t('pontos guardados = pontos que o cérebro aceitou', c.pontosAceitos().length === aceitos.length && aceitos.length > 10000, { guardados: c.pontosAceitos().length, aceitos: aceitos.length });
+t('ponto guardado é o mesmo que entrou (sem cópia)', c.pontosAceitos()[0] === aceitos[0] && c.pontosAceitos().at(-1) === aceitos.at(-1));
+t('antes da 1ª volta: «nenhuma volta fechada»', antesDaVolta && antesDaVolta.n === 0 && antesDaVolta.fr.ok === false && antesDaVolta.fr.motivo === 'nenhuma volta fechada', antesDaVolta && { n: antesDaVolta.n, motivo: antesDaVolta.fr.motivo });
+t('a gravação fecha 4 voltas', sFim.voltas.length === 4, sFim.voltas.map(v => v.n + ':' + v.tempoS + (v.descarte ? '(' + v.descarte + ')' : '')));
+t('freadas no fim: ok, com G', fr.ok === true && fr.temG === true, { ok: fr.ok, motivo: fr.motivo, temG: fr.temG });
+// ao vivo (snap.fresco): a página é montada SEM fim de transmissão — a parada em curso ainda não conta (07/11)
+t('mesma conta da tela Freadas (montarPaginaVolta → analisarFreadas), ao vivo', sFim.fresco === true && JSON.stringify(fr) === JSON.stringify(freadasEnxuto(analisarFreadas(montarPaginaVolta(c.pontosAceitos(), { transmissaoAcabou: false })))));
+// régua de fora: as voltas da tela de frenagem batem com as do cérebro da TV (os dois recebem os mesmos pontos)
+const temposTv = new Map(sFim.voltas.map(v => [v.n, v.tempoS]));
+const difMax = Math.max(...fr.voltas.map(v => (temposTv.has(v.n) ? Math.abs(v.tempoS - temposTv.get(v.n)) : Infinity)));
+t('voltas da frenagem = voltas da TV (mesmo nº e tempo ≤ 1 ms)', fr.voltas.length === sFim.voltas.length && difMax <= 0.001, { frenagem: fr.voltas.map(v => v.n + ':' + v.tempoS), tv: sFim.voltas.map(v => v.n + ':' + v.tempoS) });
+const validas = fr.voltas.filter(v => v.valida);
+const maisRapida = validas.reduce((a, v) => (a == null || v.tempoS < a.tempoS ? v : a), null);
+t('referência = a volta válida mais rápida', fr.ref && maisRapida && fr.ref.n === maisRapida.n && fr.ref.tempoS === maisRapida.tempoS, { ref: fr.ref, maisRapida });
+t('7 curvas, uma passagem por volta em cada', fr.curvas.length === 7 && fr.curvas.every(k => k.passagens.length === fr.voltas.length), fr.curvas.map(k => k.nome + ':' + k.passagens.length));
+t('cada passagem que freou tem onde pisou e onde soltou', fr.curvas.every(k => k.passagens.every(p => !p.freou || (p.pisou && p.soltou && p.pisou.m != null && p.soltou.m != null))));
+t('a cada volta fechada, a frenagem já mostra aquela volta', porFechamento.length === 4 && porFechamento.every(f => f.fr.voltas.length === f.n), porFechamento.map(f => f.n + '→' + f.fr.voltas.length));
+// cache: refeita só quando fecha volta nova ou o cérebro é outro
+t('cache: mesma volta = mesmo pacote (sem refazer)', F.ler(c, sFim) === fr && F.ler(c, c.snapshot()) === fr);
+t('cache: volta nova = pacote novo', primeiraVolta && primeiraVolta !== fr && primeiraVolta.voltas.length === 1);
+// fim da transmissão (depois das réguas do cache: o snapshot muda o cérebro c): o snapshot passa do SEM_DADO_MS com o carro parado → V4 vira resfriamento no cérebro E nas Freadas
+const sAcabou = c.snapshot(canal.at(-1).tWall + SEM_DADO_MS + 1);
+const frAcabou = F.ler(c, sAcabou);
+const v4Tv = sAcabou.voltas.find(v => v.n === 4), v4Fr = frAcabou.voltas.find(v => v.n === 4), v4Vivo = fr.voltas.find(v => v.n === 4);
+t('fim da transmissão: Freadas refeitas (pacote novo)', frAcabou !== fr && sAcabou.fresco === false);
+t('fim da transmissão: V4 não vale nos dois (TV e Freadas); ao vivo valia', v4Tv && v4Tv.descarte === 'resfriamento' && v4Fr && v4Fr.valida === false && v4Vivo && v4Vivo.valida === true,
+  { tv: v4Tv && v4Tv.descarte, freadas: v4Fr && v4Fr.valida, vivo: v4Vivo && v4Vivo.valida });
+t('fim da transmissão: mesma conta da página da volta (padrão = gravação acabada)', JSON.stringify(frAcabou) === JSON.stringify(freadasEnxuto(analisarFreadas(montarPaginaVolta(c.pontosAceitos())))));
+t('controle: a página ao vivo ≠ a página da gravação acabada', JSON.stringify(frAcabou) !== JSON.stringify(fr));
+const c2 = criarCerebroGpsTv({ guardarVoltas: true, guardarPontos: true });
+for (const p of canal) c2.feedGps(p);
+const fr2 = F.ler(c2, c2.snapshot());
+t('cache: cérebro novo (replay recria) = pacote novo, mesma conta', fr2 !== fr && JSON.stringify(fr2) === JSON.stringify(fr));
+// sem a opção guardarPontos: diz o motivo (não conta sobre lista vazia)
+const c3 = criarCerebroGpsTv({ guardarVoltas: true });
+for (const p of canal) c3.feedGps(p);
+const fr3 = criarFreadasDaSessao().ler(c3, c3.snapshot());
+t('sem guardarPontos: o cérebro não guarda nada', c3.pontosAceitos().length === 0);
+t('sem guardarPontos: frenagem diz o motivo', fr3.ok === false && /guardarPontos/.test(fr3.motivo || ''), { ok: fr3.ok, motivo: fr3.motivo, voltas: fr3.voltas.length });
+t('sem cérebro: frenagem não quebra', criarFreadasDaSessao().ler(null, null).ok === false);
+
+// ── 3. motor ──
+console.log('3. motor (injeção FuelTech: nada chega ao canal hoje)');
+const m0 = pacoteMotor(sFim, criarLeitorMotor().estado(), canal.at(-1).tWall);
+t('sem amostra: sem fonte, 0 amostras', m0.temFonte === false && m0.amostras === 0 && m0.ultimaHaS === null);
+t('sem amostra: diz que nada chegou e por quê', typeof m0.semFonteTexto === 'string' && /FuelTech/.test(m0.semFonteTexto) && /ainda não existe/.test(m0.semFonteTexto));
+t('sem amostra: nenhum canal com número (nada fictício)', m0.canais.length === CANAIS_MOTOR.length && m0.canais.every(k => k.valor === null && k.n === 0));
+t('o que a FuelTech mede e o canal não leva: 6 itens', m0.semLugarNoCanal.length === 6 && m0.semLugarNoCanal.length === MOTOR_SEM_LUGAR_NO_CANAL.length);
+t('trocas prováveis: total = o do cérebro da TV', m0.trocas.provavel === true && m0.trocas.total === sFim.trocas.total && m0.trocas.total > 0, { motor: m0.trocas.total, tv: sFim.trocas.total });
+t('trocas por volta = as do cérebro', m0.trocas.porVolta.length === sFim.voltas.length && m0.trocas.porVolta.every((v, i) => v.n === sFim.voltas[i].n && v.trocas === sFim.voltas[i].trocas), m0.trocas.porVolta.map(v => v.n + ':' + v.trocas));
+t('soma das voltas ≤ total da sessão', m0.trocas.porVolta.reduce((a, v) => a + (v.trocas || 0), 0) <= m0.trocas.total);
+const L = criarLeitorMotor();
+const r1 = L.amostra({ rpm: 5200, tpsPct: 87, lambda: 0.86, source: 'fueltech' }, 1000);
+const r2 = L.amostra({ foo: 1, source: 'x' }, 1100);
+const r3 = L.amostra({ rpm: NaN }, 1200);
+const r4 = L.amostra({ rpm: 5300, waterTempC: 92, source: 'fueltech' }, 2000);
+const r5 = L.amostra(null, 2100);
+const e = L.estado();
+t('amostra com canal conta; sem canal, NaN e vazio não', r1 && !r2 && !r3 && r4 && !r5 && e.n === 2, { r1, r2, r3, r4, r5, n: e.n });
+t('guarda o último valor de cada canal e quantas vezes veio', e.canais.rpm.n === 2 && e.canais.rpm.valor === 5300 && e.canais.tpsPct.valor === 87 && e.canais.waterTempC.valor === 92 && e.canais.mapBar.n === 0 && e.canais.mapBar.valor === null);
+const m1 = pacoteMotor(sFim, e, 3500);
+t('com amostra: tem fonte, idade da última = 1,5 s', m1.temFonte && m1.amostras === 2 && m1.ultimaHaS === 1.5 && m1.fonte === 'fueltech' && m1.semFonteTexto === null, { temFonte: m1.temFonte, haS: m1.ultimaHaS, fonte: m1.fonte });
+t('com amostra: canal que não veio segue sem número', m1.canais.find(k => k.chave === 'mapBar').valor === null && m1.canais.find(k => k.chave === 'rpm').valor === 5300);
+t('estado devolvido é cópia (tela não altera o leitor)', (() => { e.canais.rpm.valor = 1; return L.estado().canais.rpm.valor === 5300; })());
+L.reiniciar();
+t('reiniciar zera (replay novo)', L.estado().n === 0 && L.estado().canais.rpm.valor === null);
+
+// ── 4. suspensão ──
+console.log('4. suspensão (sem sensor de curso: pancadas do G vertical e traseira pelo giro)');
+const su = pacoteSuspensao(sFim);
+let leit = 0, acima = 0;
+for (const p of aceitos) if (typeof p.gVert === 'number' && p.kmh != null && p.kmh >= PARADO_KMH) { leit++; if (Math.abs(p.gVert) > PANCADA_G) acima++; }
+const pctRegua = Math.round((1000 * acima) / leit) / 10;
+t('diz que não há sensor de curso', su.temSensorCurso === false && /sensor de curso/.test(su.semSensorTexto));
+t('com gVert no canal: temGVert', su.pancadas.temGVert === true);
+t('limite da pancada = 0,15 G (o do cérebro)', su.pancadas.limiteG === PANCADA_G && PANCADA_G === 0.15);
+t('leituras andando = contagem própria sobre os pontos aceitos', su.pancadas.leituras === leit && leit > 0, { pacote: su.pancadas.leituras, regua: leit });
+t('% acima do limite = contagem própria', su.pancadas.pctAcima === pctRegua, { pacote: su.pancadas.pctAcima, regua: pctRegua });
+// controle que DEVE falhar: a mesma régua com o limite errado (0,10 G) dá outro número — a régua enxerga a diferença
+let acima10 = 0; for (const p of aceitos) if (typeof p.gVert === 'number' && p.kmh != null && p.kmh >= PARADO_KMH && Math.abs(p.gVert) > 0.10) acima10++;
+t('controle: com o limite errado (0,10 G) a régua NÃO bate', Math.round((1000 * acima10) / leit) / 10 !== su.pancadas.pctAcima, { com010: Math.round((1000 * acima10) / leit) / 10, pacote: su.pancadas.pctAcima });
+t('pancadas: total = o do cérebro', su.pancadas.total === sFim.pancadas.total && su.pancadas.total > 0, { pacote: su.pancadas.total, tv: sFim.pancadas.total });
+t('pancadas por volta = as do cérebro', su.pancadas.porVolta.length === sFim.voltas.length && su.pancadas.porVolta.every((v, i) => v.n === sFim.voltas[i].n && v.pancadas === (sFim.voltas[i].pancadas || 0)), su.pancadas.porVolta.map(v => v.n + ':' + v.pancadas));
+t('lugares repetidos: no máximo 8, cada um em 2+ voltas', su.pancadas.lugares.length > 0 && su.pancadas.lugares.length <= 8 && su.pancadas.lugares.every(l => l.voltas.length >= 2), su.pancadas.lugares.map(l => l.voltas.length));
+const lugTv = sFim.pancadas.lugaresRepetidos || [];
+// régua própria (07/11 03h1x): os 8 que se repetem em mais voltas e, no empate, de maior |G| — mostrados na ordem da pista
+const chaveL = (l) => l.frac + '|' + l.n + '|' + l.maxG;
+const regua8 = lugTv.slice().sort((a, b) => b.voltas.length - a.voltas.length || Math.abs(b.maxG) - Math.abs(a.maxG)).slice(0, 8);
+const noPacote = su.pancadas.lugares.map(chaveL);
+t('lugares = os 8 de mais voltas e maior pancada (régua própria)', su.pancadas.lugares.length === Math.min(8, lugTv.length) && regua8.every((l) => noPacote.includes(chaveL(l))), { pacote: noPacote, regua: regua8.map(chaveL) });
+t('lugares na ordem da pista (fração crescente)', su.pancadas.lugares.every((l, i, a) => i === 0 || a[i - 1].frac <= l.frac), su.pancadas.lugares.map(l => l.frac));
+t('lugaresTotal = quantos o cérebro achou', su.pancadas.lugaresTotal === lugTv.length && lugTv.length > 8, { pacote: su.pancadas.lugaresTotal, tv: lugTv.length });
+// controle que DEVE dar diferente nesta gravação: a regra velha (8 primeiros da lista do cérebro) escolhe outros lugares
+const velha8 = lugTv.slice(0, 8).map(chaveL);
+t('controle: a regra velha (8 primeiros) escolhe outros lugares', velha8.some((k) => !noPacote.includes(k)), { velha: velha8 });
+const distMed = (() => { const a = sFim.voltas.map(v => v.distM).filter(Number.isFinite).sort((p, q) => p - q); return a.length % 2 ? a[(a.length - 1) / 2] : (a[a.length / 2 - 1] + a[a.length / 2]) / 2; })();
+t('lugar: metros = fração × volta mediana', su.pancadas.lugares.every(l => l.m === Math.round(l.frac * distMed)), { distMed, l: su.pancadas.lugares.map(l => [l.frac, l.m]) });
+t('lugar: nome do trecho da pista', su.pancadas.lugares.every(l => typeof l.trecho === 'string' && l.trecho.length > 0), su.pancadas.lugares.map(l => l.trecho));
+t('traseira: com giro no canal', su.traseira.temGiro === true && su.traseira.provavel === true);
+t('traseira: total = o do cérebro', su.traseira.total === sFim.traseira.total, { pacote: su.traseira.total, tv: sFim.traseira.total });
+// sem gVert/giroZ (canal velho, emissor antes de 07/11): a tela não diz «pista lisa»
+const c4 = criarCerebroGpsTv({ guardarVoltas: true });
+for (const p of semVert) c4.feedGps(p);
+const su4 = pacoteSuspensao(c4.snapshot());
+t('sem gVert no canal: temGVert falso, % nula, 0 pancadas', su4.pancadas.temGVert === false && su4.pancadas.pctAcima === null && su4.pancadas.leituras === 0 && su4.pancadas.total === 0, su4.pancadas);
+t('sem giroZ no canal: temGiro falso', su4.traseira.temGiro === false);
+t('pacote sem snapshot não quebra', pacoteSuspensao(null).pancadas.total === 0 && pacoteMotor(null, null, null).trocas.total === 0);
+
+console.log(`\n${ok} ok, ${fail} falha${fail === 1 ? '' : 's'}`);
+process.exit(fail ? 1 : 0);

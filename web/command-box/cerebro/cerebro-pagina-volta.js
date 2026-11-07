@@ -76,22 +76,50 @@ export function pontosDaGravacao(linhas) {
  * leitor antigo (3,6×, medido em 27/10 na gravação de 21/06) — qualquer outra divergência só avisa.
  */
 export function conferirKmh(pontos) {
+  const c = criarConferenciaKmh();
+  for (const p of pontos) c.somar(p);
+  return c.resultado();
+}
+
+/**
+ * A MESMA conferência de conferirKmh, ponto a ponto (erro 4, 07/11: a tela de freadas da TV não refaz a sessão a cada
+ * volta). Janelas de 1 s sem sobreposição, abertas no 1º ponto e fechadas no 1º ponto que passa de 1 s; a janela em
+ * curso entra no resultado como entraria na conta da lista inteira (a última janela vai até o último ponto).
+ * conferirKmh passa por aqui: as duas dão o mesmo número por construção.
+ * @returns {{ somar(p: {t, lat, lng, kmh}): void, resultado(): object }}
+ */
+export function criarConferenciaKmh() {
   const razoes = [];
-  let i = 0;
-  while (i < pontos.length - 1) {
-    let j = i, dist = 0, somaK = 0, nK = 0;
-    while (j < pontos.length - 1 && pontos[j].t - pontos[i].t < 1000) {
-      dist += distM(pontos[j], pontos[j + 1]);
-      if (pontos[j].kmh != null) { somaK += pontos[j].kmh; nK++; }
-      j++;
-    }
-    const dt = (pontos[j].t - pontos[i].t) / 1000;
+  let ini = null, ant = null, dist = 0, somaK = 0, nK = 0;
+  function razaoAte(fim) {
+    const dt = (fim.t - ini.t) / 1000;
     if (dt >= 0.8 && dt <= 1.5 && nK > 0) {
       const kmhDist = dist / dt * 3.6;
-      if (kmhDist >= KMH_MIN_CONFERIR) razoes.push(somaK / nK / kmhDist);
+      if (kmhDist >= KMH_MIN_CONFERIR) return somaK / nK / kmhDist;
     }
-    i = j > i ? j : i + 1;
+    return null;
   }
+  return {
+    somar(p) {
+      if (ini == null) { ini = p; ant = p; return; }
+      dist += distM(ant, p);
+      if (ant.kmh != null) { somaK += ant.kmh; nK++; }
+      ant = p;
+      if (p.t - ini.t >= 1000) {
+        const r = razaoAte(p);
+        if (r != null) razoes.push(r);
+        ini = p; dist = 0; somaK = 0; nK = 0;
+      }
+    },
+    resultado() {
+      const todas = razoes.slice();
+      if (ini != null && ant !== ini) { const r = razaoAte(ant); if (r != null) todas.push(r); }
+      return conclusaoKmh(todas);
+    },
+  };
+}
+
+function conclusaoKmh(razoes) {
   if (razoes.length < 10) return { razao: null, janelas: razoes.length, fator: 1, aviso: null };
   razoes.sort((a, b) => a - b);
   const razao = r3(razoes[Math.floor(razoes.length / 2)]);
