@@ -1716,3 +1716,20 @@ trechos-volta, tv-visoes, tv-replay, pagina-volta, arquitetura, tv-app) + reempa
 - CORREÇÃO do passe: «o app mostra volta de resfriamento» era FALSO — motivoInvalida dá prioridade a entradaBox; no banco a volta 4 segue motivo «entrou no box», só pacote.voltas[4].descarte = resfriamento. Comentário da fonte corrigido.
 - Pedido dele (via imac-21, 15h1x): «lá na Apple TV não tá rodando, põe lá pra rodar com dados reais» → assumido; próximo: app Apple TV.
 - 07/11 15h16 (pedido dele via imac-21: «lá na Apple TV não tá rodando, põe lá pra rodar com dados reais»): canal cockpit-bubi-dev-appletv recebia (73 msgs/15 s, emissor pid 23701 desde 13:36 com a manhã de 31/10); o app no aparelho era de antes das junções. Pacote do cérebro conferido = fonte (reempacotar não mudou nada). instalar-na-appletv.sh → BUILD SUCCEEDED, instalado e aberto 15:16:44 (pid 1111 no aparelho). Perfil vence 14/11 00:45 UTC (13/11 21h45). Mesma versão no simulador: foto 1 = AO VIVO, 0 km/h no box (pausa do emissor); foto 2 (40 s depois) = 128 km/h, carro no mapa, rastro acelera/freia (scratchpad af5eaf70…/appletv-geral2.jpg). Simulador desligado depois. Emissor depende do Mac ligado.
+
+## PEDIDO 07/11 ~15h30 — FREADA DESENHADA NA PISTA DA VISÃO GERAL (território tvbox-freada-pista-1107)
+Ditado dele: «na pista não está mostrando o desenho da frenagem, o trajeto da frenagem: a hora que ele freia, a intensidade, ao final,
+e o trajeto (curva freando não é reta) — com cuidado com o GPS». Nada editado ainda; levantamento feito:
+- Hoje o mapa só pinta o rastro por fase (vermelho = G ≤ −0,10, largura fixa 6): cerebro-gps-tv.js passo 3 (PASSO_RASTRO_M 4 m);
+  TV web desenharRastro (_design-reference/mockup-command-box-vista-piloto.html:8952); app MapaGeral (ios/p1fast-tv/Sources/TelaGeral.swift:431).
+- Pacote de freadas (cerebro-freadas.js) já tem trilha {x,y,g} por curva, mas freadasEnxuto (cerebro-tv-visoes.js:58) a descarta e nada a desenha.
+- Régua da freada = medirFrenagem (cerebro-tv-blocos-gps.js:122): começa com 2 pontos seguidos < FREIO_G (−0,25), solta no 1º > −0,1.
+PLANO (decidido, padrão da tela mantido, só soma):
+1. Módulo novo web/command-box/cerebro/freadas-mapa.js: FREIO_G (move de blocos; blocos reexporta), SOLTOU_G = −0,1 (medirFrenagem passa a usar),
+   PASSO_FREADA_M 2, JUNTAR_FREADA_M 15 (alívio e volta = mesma freada), tetos; criarFreadasDoMapa({distM}) → ponto({x,y,kmh,g,geo}), novaVolta(), snapshot().
+   Zona = {ini{x,y,kmh}, fim{x,y,kmh}|null (em curso), picoG, pts[{x,y,g}]} — TODO ponto do GPS aceito (não o rastro de 4 m), sem colar na linha.
+2. cerebro-gps-tv.js: chamar em cada ponto (g = zeroOk ? gLong : null), novaVolta() no callback da chegada, snapshot mapa.freadas {volta, ultima}.
+3. Telas só desenham: largura 4→12 u e cor âmbar→vermelho pela |G| (0,25→1,2), marca de INÍCIO (anel + «0,9 G» do pico) e de FIM (ponto branco);
+   volta atual forte, última apagada. TV web (desenharRastro/novo grupo) + app (entrada-cerebro.js mapa() leva freadas; MapaExtra + MapaGeral).
+4. Provas: smoke novo da freadas-mapa (início/fim/junção/controle sem zeroOk), smoke:tv-app, arquitetura, tv-visoes; regerar bundle volta-sozinha
+   e cerebro-tv.js do app; foto simulador; publicar p1box (montar-p1box-tv + conferir) e função; reinstalar Apple TV; anotar PLANO-MIGRACAO-PRODUCAO.md.
