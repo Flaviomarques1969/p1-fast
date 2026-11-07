@@ -1777,3 +1777,10 @@ Ditado: «pode retirar os losangos, as bolas e os quadrados da pista na tela, po
   Provas: gps-tv 155/155 (2 travas novas; controle com os arquivos antigos = 2 FAIL), tv-app 83/83, freadas-mapa 47/47, arquitetura 62/62,
   tv-visoes 119/119; xcodebuild simulador SUCCEEDED + foto (só cruz, freada, rastro, carro); TV web no meu controle: 0 losango, 0 anel/ponto
   dourado, 7 cruzes, 68 traços de freada. No ar: p1box dpl_DWczdNmiwkAoQ3skfQ7qX7wDkHfE 100/100; Apple TV 16:09. Falta: PARTE 2 (ápice) = painel.
+- 07/11 ~16h15 PEDIDO via janela imac-21 (Flávio): «Vmin maior = delta verde, menor = vermelho». CONFERIDO: já é assim. Código: QC vmin bom:+1
+  (mockup :9196/9263; TelaGeral.swift :587/869) e tomKmh (bloco Vmin, :9784). Ao vivo (meu controle, :5199): CURVA 01 109→106 «−3» qc-perdeu
+  rgb(255,90,82); CURVA 2 92→98 «+6» qc-ganhou rgb(52,210,127); JUNÇÃO 91→96 «+4» verde. Nada alterado. Detalhe: |Δ| < 0,5 km/h fica cinza no
+  quadro, e no bloco Vmin Δ entre −1 e 0 fica «perto» (âmbar) — só mudar se ele pedir.
+- PRÓXIMO: PARTE 2 (ápice) = painel perguntar (evidência: apice-20261107/medicao-*.txt; casa = BARRAS-…-2026-05-27.json, apice_gps, lido por
+  trechos-brasilia.js, apices-semente (cockpit), CurvasDaCasaBrasilia.swift (iPhone), volta-sozinha bundle (nuvem), cerebro-tv.js) → revisor → abrir
+  → monitorar.sh. Recomendação: recalcular do GPS real (ponto mais curvo da trajetória, por dentro) e regerar todos.
