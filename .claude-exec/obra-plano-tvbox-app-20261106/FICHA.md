@@ -1873,3 +1873,13 @@ Ditado: «pode retirar os losangos, as bolas e os quadrados da pista na tela, po
   ganhou as 2 bordas (linhas brancas, ±meia largura na perpendicular; muda com o botão da largura; camada própria). Conferido no meu controle:
   2 linhas, largura 12,00 m em todos os 1.060 pontos; caminho do carro 1.059/1.059 pontos dentro das bordas (maior 6,02 m do meio; scratchpad dentro.mjs);
   foto Junção ok; smoke:proposta-desenho 45/45. Cópia antes: desenho-pista-20261107/desenho.html.bak-antes-bordas. TROCA NAS TVs PARADA até ele olhar.
+- 07/11 17h5x PEDIDO (ditado): «na tela [...] do desenho [...] não me permitiu finalizar lá [...] foi respondido lá e foi ajustado» → desenho.html virou
+  editor: arrastar linha do meio ou borda (vizinhança acompanha em cosseno, alcance 15–200 m, padrão 50), Desfazer, Voltar à proposta, observação,
+  «Finalizar e salvar» → POST /api/salvar-desenho (tools/servidor-editor-apices.py, servidor 5198 religado) grava web/editor-pista/desenho-aprovado.json
+  (cópia da anterior em _design-reference/versions/DESENHO-APROVADO-ANTES-*.json; log versions/editor-desenho.log, ignorado pelo git); reabre com a versão dele.
+  NÃO toca a linha oficial. Provado em bancada própria (cópia em scratchpad, porta 5207, apagada): arrasto 9,43 = 9,43, 19 pontos mexidos, longe 0;
+  finalizar gravou; reabrir mostrou a versão; 2ª gravação guardou cópia; voltar/desfazer ok; arrastar fora da pista move só o mapa. Contador: «Voltar» passou
+  a contar ajuste. smoke:proposta-desenho 51/51 (6 novas: servidor aceita/recusa 3 controles, tela); mutação sem trava de salto 50/51.
+  Cópias antes: desenho-pista-20261107/desenho.html.bak-antes-finalizar e servidor-editor-apices.py.bak-antes-desenho. Escuta do «Finalizar» ligada.
+  DEPOIS QUE ELE FINALIZAR: levar desenho-aprovado.json para o #track da TV (pontos → path), regerar pista-cb-polyline, bundle volta-sozinha, cerebro-tv.js,
+  provas (proposta-desenho tem a regra «oficial intocada» → mudar para «oficial = desenho aprovado»), publicar como às 17h20; decidir ASFALTO_MEIA_U (35 m × 12 m).

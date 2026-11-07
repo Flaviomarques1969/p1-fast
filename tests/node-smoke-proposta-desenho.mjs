@@ -47,5 +47,20 @@ for (const f of ['web/command-box/pista-cb-polyline.js', '_design-reference/mock
   let igual = false; try { execSync(`git diff --quiet HEAD -- "${f}"`); igual = true; } catch {}
   t('oficial intocada: ' + f, igual);
 }
+// FINALIZAR NA TELA (Flávio 07/11 ~17h50): a validação do servidor aceita a proposta e recusa linha estranha/salto/fora do mapa
+{
+  const py = (pedido) => execSync(`python3 -c "import sys,json; sys.path.insert(0,'tools'); import importlib.util as u; s=u.spec_from_file_location('srv','tools/servidor-editor-apices.py'); m=u.module_from_spec(s); s.loader.exec_module(m)
+try:
+  m.validar_desenho(json.load(sys.stdin)); print('ACEITA')
+except Exception as e: print('RECUSA', e)"`, { input: JSON.stringify(pedido) }).toString().trim();
+  t('servidor: aceita a proposta de 12 m', py({ largura_m: 12, pontos: P12.pontos, ajustes: 0 }) === 'ACEITA');
+  t('controle servidor: recusa linha com poucos pontos', py({ largura_m: 12, pontos: [[400, 400]] }).startsWith('RECUSA'));
+  const salto = P12.pontos.map((p, i) => i === 300 ? [p[0] + 60, p[1]] : p);
+  t('controle servidor: recusa salto na linha', py({ largura_m: 12, pontos: salto }).startsWith('RECUSA'));
+  t('controle servidor: recusa largura absurda', py({ largura_m: 80, pontos: P12.pontos }).startsWith('RECUSA'));
+  const tela = readFileSync('web/editor-pista/desenho.html', 'utf8');
+  t('tela: botão Finalizar e salvar chama a rota do servidor', tela.includes('id="salvar"') && tela.includes("/api/salvar-desenho"));
+  t('tela: reabre com a versão finalizada dele', tela.includes("fetch('desenho-aprovado.json'"));
+}
 console.log(`linha cinza de hoje: carro chega a ${c2.pior.toFixed(1)} m dela (proposta 12 m: ${caminhoCabe(P12.pontos, 12).pior.toFixed(1)} m)`);
 console.log(`${ok}/${ok + falha} ok`); process.exit(falha ? 1 : 0);
