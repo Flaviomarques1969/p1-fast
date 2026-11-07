@@ -1958,3 +1958,7 @@ Ditado: «pode retirar os losangos, as bolas e os quadrados da pista na tela, po
 - 0059: filtro barrou de novo. TV p1box: prévia dpl_CSAPx5VSx2ay5LtaCAq5nu99ur3M 102/102, promoção barrada pelo filtro. Apple TV: instalada e aberta do 4d795a02b. Detalhe no PLANO.
 - FALTA (dele, com `!`): promover a prévia e aplicar a 0059 + linha em schema_migrations.
 - 07/11 ~18h5x ele rodou as 2 linhas com `!`: TV p1box no ar dpl_DuTodC4hFAfcjUKGkfGnPJNUnru8 (102/102), 0059 aplicada e registrada; porta da TV acha a regulagem (5 voltas, 4 gravações). Obra das velocidades ENCERRADA.
+
+## RETOMADA/PARADA 1107-1854 (07/11, janela «TVBOX - delta do trecho, freada e bordas»)
+- Pedido novo ~18h5x (delta do trecho × melhor de todos os tempos na regulagem; barra de freada fixa, números grandes, de baixo para cima, melhor em verde, vermelho afinando = trail braking; bordas cortadas na Apple TV). Nada alterado. Passe ~/.claude/retomadas/20261107-1854-tvbox.md.
+- 07/11 ~18h5x BOLINHA 12 m NO AR: ele respondeu «pode fazer agora» (sem salvar o painel) → apliquei a recomendação (1-A, 2-A). Medida na volta de teste (voltas 2-3): 311 leituras, 44 além da borda real (6 m) → bolinha encosta na borda; maior afastamento 4,80 u ≈ 7,6 m. Publicado: p1box dpl_5JLdNZVMsYVDyhmgMUZ7beMQrsUU, Apple TV 18:58 (detalhe no PLANO-MIGRACAO-PRODUCAO). Pendência p1fast-tvbox-grossura-pista-resposta concluída. FALTA: painel do vídeo na Apple TV (fornecedor/custo).
