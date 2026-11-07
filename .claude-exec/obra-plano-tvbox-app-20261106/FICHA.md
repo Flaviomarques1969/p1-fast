@@ -743,3 +743,104 @@ Passe × conferido agora: território tvbox-visoes-1107 em /dev/ttys002 = esta j
 Passe × conferido agora: território tvbox-visoes-1107 em /dev/ttys002 = esta janela — confere; emissor TESTE pid 66256 (24 min, rodada 2 550/871 s,
 recusadas 0), :5199 pid 35349 e :5198 pid 68114 vivos — confere; git último c95940614 (03:03); cerebro-tv-visoes.js md5 452d3f52…, mockup md5 76d52d4a….
 Sigo: (1) reempacotar cérebro do app + smoke:tv-app + smoke:arquitetura; (2) item 5 app Apple TV; (3) item 6 painel.
+- 07/11 03h14–03h2x (retomada 1107-0312) — ITEM 5 (app) ESCRITO, AINDA NÃO COMPILADO:
+  · JS: tools/entrada-cerebro.js importa VISOES/criarFreadasDaSessao/criarLeitorMotor/pacoteMotor/pacoteSuspensao de cerebro-tv-visoes.js;
+    cérebro com guardarPontos:true (sai aceitosGps e a freadasEnxuto local); portas novas P1TV.visoes/amostra/motor/suspensao.
+    Pacote refeito (impressão 2c226911789891dd, 115 KB, 19 fontes). provar-cerebro.mjs + seção 5 (10 provas novas): 50/50 saída 0
+    (scratchpad 585d99c1…/scratchpad/prova-app-visoes.txt); CONTRAPROVA pacote com a regra antiga dos lugares → 48/50 saída 1
+    (contraprova-app-lugares.txt); pacote restaurado (md5 igual).
+  · Swift: Cerebro.swift (Visao/Motor/Suspensao + visoes()/amostra()/motor()/suspensao()); CanalAoVivo.swift ouve 'sample'
+    (aoChegarAmostra); ModeloTV.swift (visoes, visao, motor, suspensao, escolher(), lerVisao() a 2 Hz só da visão aberta);
+    NOVOS TelaVisoes.swift (TelaRaiz: conteúdo + ColunaVisoes 250 pt à direita, focusSection, defaultFocus, SeloCurto, peças comuns),
+    TelaMotor.swift, TelaSuspensao.swift (MapaLugares); P1FastTVApp.swift TabView → TelaRaiz; TelaFreadas.swift «FRENAGEM», larguras
+    menores, ref + 5 mais recentes (voltasNaTela). Cópias antes: _versoes/*-antes-visoes-20261107.* (Cerebro, CanalAoVivo, ModeloTV,
+    TelaFreadas, provar-cerebro, pacote).
+  · PRÓXIMO: xcodegen --spec project.yml (arquivos novos) → compilar (xcodebuild -target … appletvos, ver FICHA appletv) — atenção ao
+    aviso do SourceKit «unable to type-check in reasonable time» em TelaMotor.swift:43 (cartao: quebrar a expressão se o compilador
+    reclamar) → instalar (instalar-na-appletv.sh 8608a76f34388fab00e2bcb636da9fb5fe33f523 8608a76f34388fab00e2bcb636da9fb5fe33f523;
+    launch pelo 1141E663-769C-5786-B3B1-58146AD26722) → provar (foto pela bancada do Mac ou devicectl) → npm run smoke:arquitetura +
+    smoke:tv-app → item 6 (painel).
+- 07/11 03h21: ponto de parada RETOMAR 1107-0321 (passe ~/.claude/retomadas/20261107-0321-tvbox.md). Próximo: xcodegen + compilar o app.
+
+## RETOMADA 1107-0321 (07/11 ~03h25, depois do /clear; escrita antes da 1ª escrita)
+Passe × conferido agora: território tvbox-visoes-1107 em /dev/ttys002 = esta janela — confere; emissor TESTE pid 66256 (33 min, rodada 3 200/871 s,
+recusadas 0), :5199 pid 35349 e :5198 pid 68114 vivos — confere; pacote cerebro-tv.js md5 9af0e087…, cerebro-tv-visoes.js md5 452d3f52…;
+git último 400dd7d2e (03:20; TelaVisoes.swift já no auto-save; TelaMotor/TelaSuspensao ainda fora do git). Sigo do passo 1: xcodegen + compilar.
+- 07/11 03h22–03h3x (retomada 1107-0321) — ITEM 5 (app) COMPILADO, INSTALADO E PROVADO NO SIMULADOR:
+  · xcodegen OK; xcodebuild -target appletvos26.4 sem assinatura → BUILD SUCCEEDED, 0 aviso em Sources (scratchpad 3e68e4a7…/build-visoes1.txt);
+    cerebro-tv.js dentro do .app md5 9af0e087… = Resources.
+  · instalar-na-appletv.sh 8608… 8608… → BUILD assinado + perfil inclui a TV + «App installed» (instalar-visoes.txt); ABRIR FALHOU:
+    «System is asleeping - foreground app launch forbidden» = a Apple TV estava DORMINDO (03h23). Não acordei a TV de madrugada (liga a tela da casa/box).
+  · ACHADO: o Mac TEM simulador tvOS 26.4 (Apple TV 4K 3ª geração 1080p, 89F5D023…) — a anotação «sem simulador» da memória está velha.
+    Prova pelo simulador SEM janela (simctl boot/install/launch/io screenshot; não abre o app Simulator, não tira foco).
+  · Entrada nova ModeloTV.ligar: argumento de abertura «-visao <id>» (papel do ?visao= da TV do navegador), para fotografar cada visão.
+  · 2 DEFEITOS achados na foto e consertados: (a) foco com .plain = placa bege do tvOS vazando até a borda e apagando o ouro → EstiloSemPlaca
+    (TelaVisoes.swift) na coluna e na lista de curvas (TelaFreadas), foco = moldura branca + 1,04×; (b) coluna andava 62 px para a esquerda
+    na Frenagem (filete 1608 × 1670 na geral) → TelaRaiz com GeometryReader e larguras fixas; refoto: filete 1670 na Frenagem (corte-espera.png).
+  · Travas: smoke:arquitetura 51 ok/0; smoke:tv-app 50/50 APROVADO; node tests/node-smoke-tv-visoes.mjs 60 ok/0 (smoke-*.txt no scratchpad).
+  · 03h39 FRENAGEM no simulador com volta fechada: V1 2:42.586, −53 m · 0 m · 109 m · 48 km/h · −0,73 · −0,39 · 8,09 s = MESMOS números da TV do
+    navegador às 03h08 (app = navegador); coluna fixa (filete 1670), nada cortado (scratchpad 3e68e4a7…/prova-app-frenagem.png).
+  · Relançar com «simctl launch --terminate-running-process» deixa o app ATRÁS da tela inicial (corrida do PineBoard, log 03:39:26 — não é queda,
+    processo vivo). Receita certa: simctl terminate → 3 s → simctl launch.
+  · 03h40 MOTOR no simulador: aviso honesto, 7 canais «—» sem leitura, sem lugar no canal, trocas prováveis (sim-motor.png). DEFEITO de texto
+    «1 trocas» → função contagem() (TelaVisoes.swift) em TelaMotor (2) e TelaSuspensao (1); TV do navegador: qtd() no bloco VISÕES do mockup
+    (3 trocas). Conferido no navegador (meu controle, x=q1794033732): «… · 3 trocas na volta atual.», página desenhou.
+  · Afirmação da PROPOSTA/ANEXO reconferida no pacote NOVO: tempoG/nuvemG/anteriores 0, medirFrenagem 2 (antigo = novo) — continua valendo.
+  · PAINEL: evidência da pergunta 3 está VELHA («o app tem duas abas fixas … P1FastTVApp.swift:14-17») → trocar por «a tela só muda quando alguém
+    aperta um botão da coluna de visões (TelaVisoes.swift, 07/11)»; procurar outras citações de «duas abas»/«Freadas» no painel/PROPOSTA/ANEXO
+    (a busca com ugrep estourou complexidade — usar python). Contexto do painel: somar 1 frase das visões entregues + pergunta nova (ordenar)
+    «quais visões ficam na coluna e em que ordem» (as 4 dele + VOLTA/CURVAS/STINT/CARRO da comissão).
+  · 03h41:58 SUSPENSÃO aberta no simulador (pid 62832), esperando volta fechar (~03h47).
+- 07/11 03h43: ponto de parada RETOMAR 1107-0343 (passe ~/.claude/retomadas/20261107-0343-tvbox.md). Próximo: foto da Suspensão, travas de novo, reinstalar, painel.
+
+## RETOMADA 1107-0343 (07/11 03h45, depois do /clear; escrita antes da 1ª escrita)
+Passe × conferido agora: território tvbox-visoes-1107 em /dev/ttys002 = esta janela — confere; emissor TESTE pid 66256 (55 min, rodada 4 700/871 s,
+recusadas 0), :5199 pid 35349 e :5198 pid 68114 vivos — confere; simulador 89F5D023… ligado — confere; pacote cerebro-tv.js md5 9af0e087… (igual),
+mockup md5 aeabdcea… (mudou desde 03h12 = conserto qtd()), git último 400dd7d2e (03:20). Sigo do passo 1: foto da Suspensão → travas → reinstalar → painel.
+- 07/11 03h44–03h50 (retomada 1107-0343):
+  · Travas de novo (mockup e Swift mudaram depois das 03h27): smoke:arquitetura 51 ok/0, smoke:tv-app 50/50 APROVADO, node-smoke-tv-visoes 60 ok/0
+    (scratchpad dde91f32…/smoke-*.txt).
+  · REINSTALADO na Apple TV 03h45 (build assinado das fontes de 03h45, cerebro-tv.js md5 9af0e087…, 0 aviso em Sources): «App installed» e
+    ABERTO desta vez (devicectl: processo p1fast-tv pid 884 vivo na TV). Não traz ainda o conserto das colunas abaixo → reinstalar de novo.
+  · 03h48 SUSPENSÃO no simulador com volta fechada: 297 pancadas, 7893 leituras, 14,8%, V1·resfriamento 147 pancadas maior G 0,57, 8 lugares de 19
+    no mapa e na tabela (sim-suspensao-b.png). DEFEITO: «Reta → CURVA DA JUNÇÃO» espremido encostando no metro → colunas da tabela de lugares
+    50/290/110/190/100 (eram 50/230/130/200/120; cópia _versoes/TelaSuspensao-antes-colunas-0350.swift). Compilado p/ simulador (0 aviso em
+    Sources), instalado, aberto 03h50 com -visao suspensao; a volta fecha ~04h02.
+  · PAINEL: cópias _versoes/*-antes-retomada0343.*; contexto do topo + 1 frase das visões; pergunta 2 «abas» → «visões»; evidência da pergunta 3
+    trocada (TelaVisoes.swift:67); pergunta 9 nova (ordenar: quais visões na coluna, 4 existentes + 4 da comissão); ANEXO: frase das abas e
+    TelaFreadas.swift:186 → :208. Revisor (Agent general-purpose, só leitura) conferindo os textos novos.
+  · Revisor dos textos novos (Agent general-purpose, só leitura): tudo CONFERE, 3 correções aplicadas — P9-A deixa claro que os blocos de 06/11 e a
+    linha de posição estão só na TV do navegador (app: tempo, melhor e mapa); ANEXO «MOTOR não é visão… CanalAoVivo.swift:62» reescrito (Motor já é
+    botão; app ouve também `sample`, CanalAoVivo.swift:73); P6 evidência → CanalAoVivo.swift:65-78. PROPOSTA: «MOTOR já tem botão desde 07/11…».
+    Painel remontado (9 perguntas, 0 «duas abas»), carregado no meu Chrome sem janela via :5198: 9 cartões, pergunta 9 desenhada.
+  · REINSTALADO na Apple TV 03h51 COM o conserto das colunas (build assinado 03:51:37, 0 aviso em Sources), aberto: processo pid 887 vivo.
+  · SUSPENSÃO app × navegador (mesma volta do emissor): V1 resfriamento 147 pancadas, maior G 0,57, traseira 0 nas DUAS telas (navegador lido às
+    03h5x pelo meu controle, x=q1794033732; app sim-suspensao-b.png 03h48).
+  · 04h02 SUSPENSÃO no simulador COM o conserto: «Reta → CURVA DA JUNÇÃO» cabe com folga antes de «1846 m» (sim-suspensao-c.png); V1 167/0,59,
+    V2 152/0,56, V3 resfriamento 147/0,57 (= navegador 147/0,57), 677 pancadas, 8 de 64 lugares.
+  · Travas finais (Swift mudou): smoke:arquitetura 51 ok/0, smoke:tv-app 50/50 APROVADO, node-smoke-tv-visoes 60 ok/0 (smoke-*2.txt).
+  · Memória atualizada: reference_p1fast_appletv_freadas_e_bancada_mac.md (coluna de visões 07/11; receita do simulador com -derivedDataPath).
+  · 04h0x ABERTOS painel p1fast-tvbox-visoes-2307 (9 perguntas) + PROPOSTA + ANEXO + aba da TV :5198 (canal cockpit-bubi-dev-appletv): o Mac
+    estava na tela de bloqueio, o abridor ENFILEIROU as 4 abas para quando ele for ao Chrome. Escuta monitorar.sh ligada em 2º plano.
+  · Simulador desligado. FICAM LIGADOS de propósito: emissor do canal de TESTE pid 66256 (alimenta a TV do navegador e o app da Apple TV, que
+    ouve cockpit-bubi-dev-appletv pelo project.yml) e servidores :5199/:5198. Território tvbox-visoes-1107 liberado.
+  · ITEM 5 (app) CONCLUÍDO. ITEM 6 (painel) ABERTO esperando a resposta dele. Nada a migrar (só DEV).
+
+## ORDEM NOVA DELE — 07/11 08h09 (foto da visão geral da TV do navegador, mapa poluído)
+Palavras dele: «estes textos vermelhos na pista têm de sumir, e as bolinhas brancas e os círculos. o que são eles? estão poluindo a pista».
+Lido no código (mockup-command-box-vista-piloto.html), nada alterado ainda:
+  · desenharPancadas (~8724): anel laranja #FF8C66 r=15 + texto «N voltas» = lugar onde o G vertical bate em 2+ voltas (item 7, 27/10);
+    bolinha branca forte = pancada da volta atual, apagada = da volta anterior. «110 voltas» = o emissor de teste repetiu a mesma volta a noite toda.
+  · desenharTrocas (~8737): losango azul = troca de marcha (item 8). Item 9 (~8743): marca onde a traseira saiu. Bolinhas VERDES e riscos
+    amarelos: origem AINDA NÃO CONFERIDA.
+PRÓXIMO: tirar da visão geral (navegador; o app não desenha nada disso) as pancadas, os anéis e os textos «N voltas» — a Suspensão já mostra
+os lugares numerados no mapa dela —; conferir de onde vêm as bolinhas verdes, os losangos e os riscos e mostrar a ele antes de tirar o resto;
+rodar smoke:arquitetura, node tests/node-smoke-tv-visoes.mjs e as provas do item 7 (procurar teste que exija o anel na visão geral) e mostrar a aba :5198.
+- 07/11 08h1x: ponto de parada RETOMAR 1107-0810 (passe ~/.claude/retomadas/20261107-0810-tvbox.md). Próximo: limpar a pista da visão geral (anéis, «N voltas», bolinhas brancas).
+
+## RETOMADA 1107-0810 (07/11, depois do /clear; escrita antes da 1ª escrita)
+Passe × conferido agora: emissor TESTE pid 66256, :5199 pid 35349 e :5198 pid 68114 vivos — confere; mockup md5 aeabdcea… (igual ao das 03h5x —
+nada mexido desde a ordem das 08h09) — confere; território: só video-imuno-1105 (CDAI, outra janela), nada nesta worktree; resposta do painel
+p1fast-tvbox-visoes-2307 AINDA NÃO chegou (~/Downloads sem arquivo). Lido agora no código: desenharTrechosMapa (~8754) = anel DOURADO na entrada,
+ponto dourado na saída e cruz branca no ápice de cada curva (trechos da metodologia, 27–28/10). Sigo do passo 1: tirar da visão geral anéis laranja,
+«N voltas» e bolinhas brancas (desenharPancadas), sem mexer na visão Suspensão.

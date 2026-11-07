@@ -35,6 +35,10 @@ final class ModeloTV: ObservableObject {
             cerebro = c
             pista = c.pista()
             visoes = c.visoes()
+            // `-visao <id>` na abertura (ex.: simctl launch … -visao motor) abre direto naquela visão — o mesmo papel do
+            // ?visao= da TV do navegador; serve à prova no simulador. Sem o argumento, abre na visão geral.
+            let args = ProcessInfo.processInfo.arguments
+            if let i = args.firstIndex(of: "-visao"), i + 1 < args.count { escolher(args[i + 1]) }
             guard let nuvem = c.nuvem() else { falha = "o pacote não trouxe o endereço da nuvem"; return }
             let nome = nomeCanal ?? (Bundle.main.object(forInfoDictionaryKey: "P1TV_CANAL") as? String) ?? ""
             guard CanalAoVivo.canalValido(nome) else { falha = "canal inválido no app: «\(nome)»"; return }

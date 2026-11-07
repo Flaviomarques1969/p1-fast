@@ -3,7 +3,7 @@
  "subtitulo": "Comissão de 8 olhares, 06 e 07/11. Proposta e anexo abertos junto com este painel.",
  "origem": "p1fast-tvbox-visoes-2307",
  "tempoEstimado": "6 min",
- "contexto": "A comissão propôs o app da TV Box (Apple TV) em 5 visões vivas por tema da corrida: VOLTA, CURVAS, FREADA, STINT e CARRO. Os seus 6 itens de 06/11 já estão de pé na TV do navegador em desenvolvimento, inclusive a linha de posição embaixo do mapa, refeita em 07/11 do jeito que você descreveu: a bolinha aparece assim que a tela recebe o carro na pista, sem esperar a chegada, e anda na largura da pista desenhada no mapa, o fantasma fica atrás dela na melhor passagem do trecho e o anel pisca verde quando o trecho sai melhor; o app ainda não recebe essas contas. Antes de qualquer tela nova no app, a recomendação é consertar a fonte (11 erros no cérebro), porque hoje a volta que entra no box conta como válida e contamina a volta ideal. Nada foi para o ar, e nada vai para produção por este painel. Responder aqui define a ordem da obra e o que cada tela mede.",
+ "contexto": "A comissão propôs o app da TV Box (Apple TV) em 5 visões vivas por tema da corrida: VOLTA, CURVAS, FREADA, STINT e CARRO. Os seus 6 itens de 06/11 já estão de pé na TV do navegador em desenvolvimento, inclusive a linha de posição embaixo do mapa, refeita em 07/11 do jeito que você descreveu: a bolinha aparece assim que a tela recebe o carro na pista, sem esperar a chegada, e anda na largura da pista desenhada no mapa, o fantasma fica atrás dela na melhor passagem do trecho e o anel pisca verde quando o trecho sai melhor; o app ainda não recebe essas contas. Em 07/11 a TV do navegador e o app da Apple TV ganharam a coluna de VISÕES no lado direito (Visão geral, Frenagem, Motor e Suspensão), trocadas pelo controle; o app novo já está instalado na Apple TV, e o Motor avisa que o canal ainda não traz a leitura da injeção. Antes de qualquer tela nova no app, a recomendação é consertar a fonte (11 erros no cérebro), porque hoje a volta que entra no box conta como válida e contamina a volta ideal. Nada foi para o ar, e nada vai para produção por este painel. Responder aqui define a ordem da obra e o que cada tela mede.",
  "perguntas": [
   {
    "id": 1,
@@ -64,7 +64,7 @@
    "historico": "",
    "evidencia": "Hoje circulam 5 voltas ideais diferentes para 31/10: 155,172 · 157,263 · 154,942 · 154,124 · 156,651 s (anexo, item 3, erro 2).",
    "dependeDe": null,
-   "contexto": "Hoje o cérebro tem três «melhor» diferentes (a melhor de todas, a melhor válida e a melhor passagem de cada curva), e o app usa duas delas, em abas diferentes: a aba Ao vivo mostra «MELHOR» = a melhor de todas, e a aba Freadas compara com a melhor válida. A VOLTA e a CURVAS vão usar uma referência só, com o nome dela escrito na tela. O fantasma da linha de posição fica de fora desta pergunta: você pediu em 07/11 que ele fique «na melhor passagem, naquele ponto», e é assim que está.",
+   "contexto": "Hoje o cérebro tem três «melhor» diferentes (a melhor de todas, a melhor válida e a melhor passagem de cada curva), e o app usa duas delas, em visões diferentes: a Visão geral mostra «MELHOR» = a melhor de todas, e a Frenagem compara com a melhor válida. A VOLTA e a CURVAS vão usar uma referência só, com o nome dela escrito na tela. O fantasma da linha de posição fica de fora desta pergunta: você pediu em 07/11 que ele fique «na melhor passagem, naquele ponto», e é assim que está.",
    "alternativas": [
     {
      "rotulo": "A",
@@ -98,7 +98,7 @@
    "irreversivel": false,
    "avisoIrreversivel": "",
    "historico": "",
-   "evidencia": "Hoje não há troca automática: o app tem duas abas fixas, «Ao vivo» e «Freadas» (App/P1FastTVApp.swift:14-17).",
+   "evidencia": "Hoje não há troca automática: a tela só muda quando alguém aperta um botão da coluna de VISÕES, no controle (ios/p1fast-tv/Sources/TelaVisoes.swift:67, desde 07/11).",
    "dependeDe": null,
    "contexto": "Proposta do crítico: o estado do carro escolhe a tela (sem dado = espera com replay; andando = VOLTA; no box = STINT), um corte para CURVAS por volta, e a mão no controle trava a troca por 90 s.",
    "alternativas": [
@@ -195,7 +195,7 @@
    "irreversivel": false,
    "avisoIrreversivel": "",
    "historico": "Em 06/11, 03h53 (painel p1fast-item3-decisoes-0353, pergunta 2), você decidiu que o recibo do atraso sobe «junto com a tela nova da TV»: era a TV do navegador; a Apple TV ficou fora daquela obra.",
-   "evidencia": "O recibo já existe em desenvolvimento no ramo claude/relogio-gps-20261106, fora do main: a TV do navegador publica só o evento «recibo-tv», a cada 10 s, e recusa o canal de produção fora do site do box (web/cockpit/cloud-bridge.js daquele ramo). O app da Apple TV só ouve (CanalAoVivo.swift:62).",
+   "evidencia": "O recibo já existe em desenvolvimento no ramo claude/relogio-gps-20261106, fora do main: a TV do navegador publica só o evento «recibo-tv», a cada 10 s, e recusa o canal de produção fora do site do box (web/cockpit/cloud-bridge.js daquele ramo). O app da Apple TV só ouve: escuta o GPS e as amostras do motor e não publica nada (CanalAoVivo.swift:65-78).",
    "dependeDe": null,
    "contexto": "O recibo do atraso é a TV devolver no canal, a cada 10 s, quanto o dado demorou do carro até ela. Ele quebra a regra «a TV só ouve», e o canal cockpit-bubi-live é produção. A pergunta agora é só se o APP também manda.",
    "alternativas": [
@@ -287,6 +287,68 @@
      "consequencia": "Respeita a regra, mas âmbar já é «perdeu tempo» nas outras telas e as duas coisas se confundem.",
      "risco": "médio",
      "reversivel": true
+    }
+   ]
+  },
+  {
+   "id": 9,
+   "titulo": "Quais visões ficam na coluna da direita, e em que ordem?",
+   "tipo": "ordenar",
+   "urgencia": "espera",
+   "irreversivel": false,
+   "avisoIrreversivel": "",
+   "historico": "",
+   "evidencia": "Hoje a coluna tem 4 visões: Visão geral, Frenagem, Motor e Suspensão, as 4 que você citou em 07/11 (a ordem na coluna foi minha; web/command-box/cerebro/cerebro-tv-visoes.js:27, a mesma lista no app). As outras 4 são telas da comissão que ainda não existem.",
+   "dependeDe": null,
+   "contexto": "Cada botão é uma tela inteira na TV, escolhida pelo controle. Marque as que ficam e arraste para a ordem em que aparecem na coluna. Tirar uma aqui não apaga nada: ela só sai da coluna.",
+   "alternativas": [
+    {
+     "rotulo": "A",
+     "texto": "Visão geral (já existe): tempo da volta, a melhor e o mapa",
+     "consequencia": "Continua sendo a tela de partida. Na TV do navegador ela já tem também a linha de posição e os outros blocos de 06/11; no app, ainda não: lá mostra tempo, melhor e mapa.",
+     "porque": "É a única que mostra tudo de uma vez."
+    },
+    {
+     "rotulo": "B",
+     "texto": "Frenagem (já existe): onde pisou, quanto freou e quanto perdeu em cada curva, volta a volta",
+     "consequencia": "É a FREADA da comissão; já mostra os mesmos números na TV e no app.",
+     "porque": "Conta pronta e conferida nas duas telas em 07/11."
+    },
+    {
+     "rotulo": "C",
+     "texto": "Motor (já existe): saúde do motor pelos canais da injeção e as trocas de marcha prováveis",
+     "consequencia": "Hoje os canais da injeção ficam «—» até a leitura da FuelTech entrar no canal; as trocas de marcha saem do G do RaceBox.",
+     "porque": "Fica pronta para quando a leitura da injeção chegar."
+    },
+    {
+     "rotulo": "D",
+     "texto": "Suspensão (já existe): pancadas do G vertical e a traseira saindo pelo giro",
+     "consequencia": "Sem sensor de curso, mostra o que o RaceBox dá; as pancadas que se repetem também estariam no CARRO (H).",
+     "porque": "Mostra onde o carro bate, volta a volta."
+    },
+    {
+     "rotulo": "E",
+     "texto": "VOLTA (comissão, nova): diferença para a melhor e o carro fantasma, em tela cheia",
+     "consequencia": "Pode tomar o lugar da Visão geral com o carro andando.",
+     "porque": "É a recomendação principal da comissão (pergunta 1, item B)."
+    },
+    {
+     "rotulo": "F",
+     "texto": "CURVAS (comissão, nova): em qual curva ganhou ou perdeu, depois de cada volta",
+     "consequencia": "Entra depois do conserto da fonte (pergunta 1, item A).",
+     "porque": "Conta já pronta no cérebro."
+    },
+    {
+     "rotulo": "G",
+     "texto": "STINT (comissão, nova): ritmo, voltas que faltam e a parada",
+     "consequencia": "É a candidata a tela principal em corrida (pergunta 4).",
+     "porque": "A TV deixa de ficar parada com o carro no box."
+    },
+    {
+     "rotulo": "H",
+     "texto": "CARRO (comissão, nova): círculo de G com rastro e as pancadas que se repetem",
+     "consequencia": "Parte dela já está na Suspensão (D); pode virar uma só.",
+     "porque": "Mostra quanto pneu ele usa."
     }
    ]
   }

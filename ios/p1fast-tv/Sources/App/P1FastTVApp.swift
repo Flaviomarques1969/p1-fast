@@ -1,5 +1,7 @@
 // P1FastTVApp.swift — app da Apple TV da TV do box (P1 Fast).
-// Canal ao vivo (CanalAoVivo) → cérebro JS da TV web (Cerebro) → quadro pronto (ModeloTV) → TelaTV só desenha.
+// Canal ao vivo (CanalAoVivo) → cérebro JS da TV web (Cerebro) → pacotes prontos (ModeloTV) → as telas só desenham.
+// VISÕES (07/11/2026): coluna de botões no extremo direito (TelaRaiz em TelaVisoes.swift) — Visão geral, Frenagem, Motor,
+// Suspensão —, a mesma navegação da TV do navegador. Até 07/11 eram 2 abas fixas («Ao vivo» e «Freadas»).
 
 import SwiftUI
 import UIKit
@@ -10,11 +12,7 @@ struct P1FastTVApp: App {
 
     var body: some Scene {
         WindowGroup {
-            // duas abas no controle remoto: a tela ao vivo de sempre e a comparação de freadas volta a volta (04/11)
-            TabView {
-                TelaTV(modelo: modelo).tabItem { Text("Ao vivo") }
-                TelaFreadas(freadas: modelo.freadas, pista: modelo.pista).tabItem { Text("Freadas") }
-            }
+            TelaRaiz(modelo: modelo)
                 .onAppear {
                     // a TV do box fica ligada a sessão inteira: a Apple TV não pode cair no descanso de tela
                     UIApplication.shared.isIdleTimerDisabled = true

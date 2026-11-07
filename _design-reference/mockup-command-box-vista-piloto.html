@@ -8723,6 +8723,10 @@ html,body{
 
   // item 7: pancadas da volta (branco) e da última (apagado); anel laranja = lugar que bate em 2+ voltas
   function desenharPancadas(el, pc){
+    // TV (Flávio 07/11 08h09): «estes textos vermelhos na pista têm de sumir, e as bolinhas brancas e os círculos […] estão
+    // poluindo a pista». Na TV a pista não leva pancada, anel nem «N voltas»; a contagem segue na coluna (pancadas/repetidas)
+    // e os lugares numerados ficam na visão SUSPENSÃO (mapaLugares). Fora da TV a demonstração continua igual.
+    if(window.__modoTv){ el.innerHTML = ''; return; }
     var h = '';
     pc.lugaresRepetidos.forEach(function(l){
       if(l.x == null) return;
@@ -9804,6 +9808,7 @@ html,body{
       var f = Math.pow(10, casas), arred = Math.round(v * f) / f, txt = Math.abs(arred).toFixed(casas).replace('.', ',');
       return (arred === 0 ? '' : arred < 0 ? '−' : sinal ? '+' : '') + txt;
     }
+    function qtd(n, um, varios){ return n + ' ' + (n === 1 ? um : varios); }
     function tempoVolta(s){
       if(typeof s !== 'number' || !isFinite(s)) return '—';
       var m = Math.floor(s / 60), r = s - m * 60;
@@ -10004,7 +10009,7 @@ html,body{
       var T = M.trocas;
       h += '<div><div class="tvv-rot">Trocas de marcha prováveis (pelo G do RaceBox, não pela injeção)</div>';
       if(!T.porVolta.length) h += '<div class="tvv-sub" style="margin-top:8px">Nenhuma volta fechada ainda' +
-        (T.voltaAtual ? ' · ' + T.voltaAtual + ' trocas na volta atual' : '') + '.</div>';
+        (T.voltaAtual ? ' · ' + qtd(T.voltaAtual, 'troca', 'trocas') + ' na volta atual' : '') + '.</div>';
       else {
         h += '<table class="tvv-tab"><tr><th>VOLTA</th><th>TEMPO</th><th>TROCAS</th><th>BURACO MÉDIO</th></tr>';
         T.porVolta.slice(-8).forEach(function(v){
@@ -10012,7 +10017,7 @@ html,body{
             '</td><td>' + tempoVolta(v.tempoS) + '</td><td>' + (v.trocas == null ? '—' : v.trocas) + '</td><td>' +
             (v.buracoMedioS == null ? '—' : numBR(v.buracoMedioS, 2) + ' s') + '</td></tr>';
         });
-        h += '</table><div class="tvv-nota" style="margin-top:6px">' + T.total + ' trocas na sessão · ' + T.voltaAtual +
+        h += '</table><div class="tvv-nota" style="margin-top:6px">' + qtd(T.total, 'troca', 'trocas') + ' na sessão · ' + T.voltaAtual +
           ' na volta atual. Buraco = tempo sem aceleração na troca. Provável: sai do G, a injeção é que vai confirmar.</div>';
       }
       return h + '</div></div>';
@@ -10053,7 +10058,7 @@ html,body{
           '</td><td>' + v.pancadas + '</td><td>' + numBR(v.maxG, 2) + '</td><td>' + (t.traseira == null ? '—' : t.traseira) + '</td><td>' +
           (t.maxDps == null ? '—' : numBR(t.maxDps) + ' °/s') + '</td></tr>';
       });
-      if(!P.porVolta.length) h += '<tr><td colspan="5" class="msg">Nenhuma volta fechada ainda (' + P.voltaAtual + ' pancadas na volta atual).</td></tr>';
+      if(!P.porVolta.length) h += '<tr><td colspan="5" class="msg">Nenhuma volta fechada ainda (' + qtd(P.voltaAtual, 'pancada', 'pancadas') + ' na volta atual).</td></tr>';
       h += '</table><div class="tvv-nota" style="margin-top:6px">Traseira saindo = provável, pelo giro (a conferir). ' +
         (T.temGiro ? (T.sinalAprendido ? 'Sinal do giro aprendido.' : 'Sinal do giro ainda não aprendido.') : 'O canal não trouxe o giro nesta sessão.') +
         ' ' + T.total + ' na sessão.</div></div>';

@@ -8,12 +8,15 @@
 
 /* Begin PBXBuildFile section */
 		3311AB66E970F2454C9A28F5 /* Cerebro.swift in Sources */ = {isa = PBXBuildFile; fileRef = CF9725CE8AE4823B7E91D61F /* Cerebro.swift */; };
+		5EEB9EB91681C725AF24168A /* TelaMotor.swift in Sources */ = {isa = PBXBuildFile; fileRef = 807D2863F36F5AA3C16AC753 /* TelaMotor.swift */; };
 		6408E0E51888EDFD02169D5A /* ModeloTV.swift in Sources */ = {isa = PBXBuildFile; fileRef = 624CDBAF4995126AB553740B /* ModeloTV.swift */; };
 		675EFAB293852D3277E13D73 /* P1FastTVApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 17FC6A6D4D9E991AB8FF4C95 /* P1FastTVApp.swift */; };
 		720A27759F9A6E6C9AB0DF7F /* Supabase in Frameworks */ = {isa = PBXBuildFile; productRef = A9422530F570C6CE3CD75BAD /* Supabase */; };
 		7B811E97DF5C841F9B77076E /* cerebro-tv.js in Resources */ = {isa = PBXBuildFile; fileRef = A769753389890601F011E411 /* cerebro-tv.js */; };
 		88B043C967AADE20D35DD087 /* CanalAoVivo.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7B81C2D1061DD32B82D54493 /* CanalAoVivo.swift */; };
+		968C1D1A595583CDF379074A /* TelaSuspensao.swift in Sources */ = {isa = PBXBuildFile; fileRef = A2C7467D23D52D2CAE0F1731 /* TelaSuspensao.swift */; };
 		A6A41BA462B175262622ECFB /* TelaTV.swift in Sources */ = {isa = PBXBuildFile; fileRef = CA34F6E67962C1CA2AE813BB /* TelaTV.swift */; };
+		CC889C880EBC6F1C102A1BFE /* TelaVisoes.swift in Sources */ = {isa = PBXBuildFile; fileRef = F60BBBE7C114200217335D8A /* TelaVisoes.swift */; };
 		F2BCBAF217064712727572E6 /* TelaFreadas.swift in Sources */ = {isa = PBXBuildFile; fileRef = 74EBAF263D1291D2E1F1B61F /* TelaFreadas.swift */; };
 /* End PBXBuildFile section */
 
@@ -23,10 +26,13 @@
 		624CDBAF4995126AB553740B /* ModeloTV.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ModeloTV.swift; sourceTree = "<group>"; };
 		74EBAF263D1291D2E1F1B61F /* TelaFreadas.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TelaFreadas.swift; sourceTree = "<group>"; };
 		7B81C2D1061DD32B82D54493 /* CanalAoVivo.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CanalAoVivo.swift; sourceTree = "<group>"; };
+		807D2863F36F5AA3C16AC753 /* TelaMotor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TelaMotor.swift; sourceTree = "<group>"; };
+		A2C7467D23D52D2CAE0F1731 /* TelaSuspensao.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TelaSuspensao.swift; sourceTree = "<group>"; };
 		A769753389890601F011E411 /* cerebro-tv.js */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.javascript; path = "cerebro-tv.js"; sourceTree = "<group>"; };
 		CA34F6E67962C1CA2AE813BB /* TelaTV.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TelaTV.swift; sourceTree = "<group>"; };
 		CF9725CE8AE4823B7E91D61F /* Cerebro.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Cerebro.swift; sourceTree = "<group>"; };
 		D2CE5CEC686DAF6D012DA0D4 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
+		F60BBBE7C114200217335D8A /* TelaVisoes.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TelaVisoes.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -74,7 +80,10 @@
 				CF9725CE8AE4823B7E91D61F /* Cerebro.swift */,
 				624CDBAF4995126AB553740B /* ModeloTV.swift */,
 				74EBAF263D1291D2E1F1B61F /* TelaFreadas.swift */,
+				807D2863F36F5AA3C16AC753 /* TelaMotor.swift */,
+				A2C7467D23D52D2CAE0F1731 /* TelaSuspensao.swift */,
 				CA34F6E67962C1CA2AE813BB /* TelaTV.swift */,
+				F60BBBE7C114200217335D8A /* TelaVisoes.swift */,
 				B31C8E5822BD72CCBCE5260E /* App */,
 			);
 			path = Sources;
@@ -169,7 +178,10 @@
 				6408E0E51888EDFD02169D5A /* ModeloTV.swift in Sources */,
 				675EFAB293852D3277E13D73 /* P1FastTVApp.swift in Sources */,
 				F2BCBAF217064712727572E6 /* TelaFreadas.swift in Sources */,
+				5EEB9EB91681C725AF24168A /* TelaMotor.swift in Sources */,
+				968C1D1A595583CDF379074A /* TelaSuspensao.swift in Sources */,
 				A6A41BA462B175262622ECFB /* TelaTV.swift in Sources */,
+				CC889C880EBC6F1C102A1BFE /* TelaVisoes.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

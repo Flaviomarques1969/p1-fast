@@ -11,18 +11,24 @@ struct TelaRaiz: View {
     @ObservedObject var modelo: ModeloTV
 
     var body: some View {
-        HStack(spacing: 0) {
-            Group {
-                switch modelo.visao {
-                case "frenagem": TelaFreadas(freadas: modelo.freadas, pista: modelo.pista)
-                case "motor": TelaMotor(motor: modelo.motor)
-                case "suspensao": TelaSuspensao(suspensao: modelo.suspensao, pista: modelo.pista)
-                default: TelaTV(modelo: modelo)
+        // Larguras FIXAS medidas da tela: a coluna mora sempre no extremo direito e a visão recebe exatamente o resto.
+        // Com largura flexível a coluna andava 62 px para a esquerda na Frenagem (foto do simulador, 07/11) —
+        // os botões pulavam ao trocar de visão.
+        GeometryReader { g in
+            HStack(spacing: 0) {
+                Group {
+                    switch modelo.visao {
+                    case "frenagem": TelaFreadas(freadas: modelo.freadas, pista: modelo.pista)
+                    case "motor": TelaMotor(motor: modelo.motor)
+                    case "suspensao": TelaSuspensao(suspensao: modelo.suspensao, pista: modelo.pista)
+                    default: TelaTV(modelo: modelo)
+                    }
                 }
+                .frame(width: max(0, g.size.width - ColunaVisoes.largura), height: g.size.height)
+                .clipped()
+                ColunaVisoes(modelo: modelo)
+                    .frame(width: ColunaVisoes.largura, height: g.size.height)
             }
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
-            ColunaVisoes(modelo: modelo)
-                .frame(width: ColunaVisoes.largura)
         }
         .background(Cor.fundo.ignoresSafeArea())
         // a coluna mora no extremo direito da tela (como na TV do navegador); em cima e embaixo fica a margem da TV
@@ -70,8 +76,18 @@ struct ColunaVisoes: View {
                 .overlay(RoundedRectangle(cornerRadius: 12)
                     .stroke(focado ? Cor.texto1 : (ativa ? Cor.ouro.opacity(0.6) : Color.clear), lineWidth: focado ? 3 : 1.5))
         }
-        .buttonStyle(.plain)
+        .buttonStyle(EstiloSemPlaca())
+        .scaleEffect(focado ? 1.04 : 1)
+        .animation(.easeOut(duration: 0.12), value: focado)
         .focused($foco, equals: v.id)
+    }
+}
+
+/// Botão das telas da TV SEM a placa clara do tvOS: com `.plain` o foco virava uma placa bege que vazava da coluna até a
+/// borda da tela e apagava o texto em ouro (foto do simulador, 07/11). O foco é desenhado pelo próprio botão (moldura).
+struct EstiloSemPlaca: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label.opacity(configuration.isPressed ? 0.75 : 1)
     }
 }
 
@@ -177,6 +193,9 @@ struct AguardandoVisao: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 }
+
+/// "1 troca" / "3 trocas": número com a palavra no singular ou no plural.
+func contagem(_ n: Int, _ um: String, _ varios: String) -> String { "\(n) " + (n == 1 ? um : varios) }
 
 /// "V3" + o motivo do descarte, quando a volta não vale.
 func rotuloVolta(_ n: Int, _ descarte: String?) -> String { "V\(n)" + (descarte.map { " · \($0)" } ?? "") }

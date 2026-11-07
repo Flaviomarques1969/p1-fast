@@ -1,12 +1,13 @@
-// TelaFreadas.swift — aba «Freadas» do app da Apple TV (obra 04/11/2026, pedido do Flávio: comparar, curva por curva e
-// volta a volta, onde pisou no freio na pista, a força G, a distância freando e o resultado na volta).
-// Só DESENHA o pacote pronto do cérebro (Freadas = cerebro-freadas.js, a MESMA conta da tela do computador
-// web/volta/freadas.html). Cores da volta = as da tela do computador (referência sempre ouro). Metros = da LINHA DE
-// ENTRADA da curva: negativo = antes da linha.
+// TelaFreadas.swift — visão FRENAGEM do app da Apple TV (obra 04/11/2026, pedido do Flávio: comparar, curva por curva e
+// volta a volta, onde pisou no freio na pista, a força G, a distância freando e o resultado na volta; até 07/11 era a
+// aba «Freadas»). Só DESENHA o pacote pronto do cérebro (Freadas = cerebro-freadas.js pela casa das visões
+// cerebro-tv-visoes.js, a MESMA da visão Frenagem da TV do navegador). Cores da volta = as da TV do navegador
+// (referência sempre ouro). Metros = da LINHA DE ENTRADA da curva: negativo = antes da linha.
+// Na tela cabem a referência + as 5 voltas mais recentes (chips e tabela); a conta continua com todas.
 
 import SwiftUI
 
-/// cor de cada volta: a referência (mais rápida válida) é ouro; as outras seguem a PALETA de web/volta/freadas.html
+/// cor de cada volta: a referência (mais rápida válida) é ouro; as outras seguem a PALETA da visão Frenagem da TV do navegador
 private func corHex(_ h: Int) -> Color {
     let r = Double((h >> 16) & 0xFF) / 255, g = Double((h >> 8) & 0xFF) / 255, b = Double(h & 0xFF) / 255
     return Color(red: r, green: g, blue: b)
@@ -17,6 +18,16 @@ func corDaVolta(_ n: Int, _ f: Freadas) -> Color {
     if let r = f.ref, r.n == n { return Cor.ouro }
     let outras = f.voltas.map(\.n).filter { $0 != f.ref?.n }
     return PALETA[max(0, outras.firstIndex(of: n) ?? 0) % PALETA.count]
+}
+
+/// Voltas que cabem na tela: a referência + as mais recentes, até `maximo` (só recorte do desenho; a conta usa todas).
+func voltasNaTela(_ f: Freadas, maximo: Int = 6) -> [Int] {
+    let ns = f.voltas.map(\.n)
+    guard ns.count > maximo else { return ns }
+    let ref = f.ref?.n
+    var sel = Set(ns.filter { $0 != ref }.suffix(ref == nil ? maximo : maximo - 1))
+    if let ref { sel.insert(ref) }
+    return ns.filter { sel.contains($0) }
 }
 
 /// número em pt-BR (vírgula), com sinal opcional; "—" quando não há
@@ -47,7 +58,7 @@ struct TelaFreadas: View {
                 conteudo(f)
             } else {
                 VStack(spacing: 18) {
-                    Text("FREADAS").rotulo()
+                    Text("FRENAGEM").rotulo()
                     Text(freadas?.motivo.map { "Ainda sem freadas: \($0)." } ?? "Aguardando o cérebro.")
                         .font(.system(size: 36, weight: .light)).foregroundColor(Cor.texto2)
                     Text("A comparação aparece quando o carro fecha a primeira volta.")
@@ -67,14 +78,22 @@ struct TelaFreadas: View {
     private func conteudo(_ f: Freadas) -> some View {
         let i = min(escolhida ?? indiceInicial(f), f.curvas.count - 1)
         let c = f.curvas[i]
+        let naTela = voltasNaTela(f)
         return VStack(alignment: .leading, spacing: 0) {
             HStack(alignment: .firstTextBaseline) {
-                Text("FREADAS · VOLTA A VOLTA").font(.system(size: 28, weight: .semibold)).tracking(6).foregroundColor(Cor.ouro)
+                Text("FRENAGEM · VOLTA A VOLTA").font(.system(size: 28, weight: .semibold)).tracking(6).foregroundColor(Cor.ouro)
                 if !f.temG {
                     Text("sem força G nesta sessão").font(.system(size: 22)).foregroundColor(Cor.ruim)
                 }
                 Spacer()
-                ForEach(f.voltas, id: \.n) { v in
+                if naTela.count < f.voltas.count {
+                    Text("ref + \(naTela.count - (f.ref == nil ? 0 : 1)) mais recentes de \(f.voltas.count) voltas")
+                        .font(.system(size: 20)).foregroundColor(Cor.texto3)
+                }
+            }
+            .padding(.bottom, 10)
+            HStack(spacing: 0) {
+                ForEach(f.voltas.filter { naTela.contains($0.n) }, id: \.n) { v in
                     HStack(spacing: 8) {
                         Circle().fill(corDaVolta(v.n, f)).frame(width: 14, height: 14)
                         Text("V\(v.n) " + tempoVolta(v.tempoS) + (v.valida ? "" : " (descarte)"))
@@ -84,29 +103,30 @@ struct TelaFreadas: View {
                             Text("+" + numBR(d, casas: 2)).font(.system(size: 20).monospacedDigit()).foregroundColor(Cor.ruim)
                         }
                     }
-                    .padding(.leading, 18)
+                    .padding(.trailing, 28)
                 }
+                Spacer(minLength: 0)
             }
-            .padding(.bottom, 14)
+            .padding(.bottom, 12)
             .overlay(Rectangle().fill(Cor.filete).frame(height: 1), alignment: .bottom)
 
-            HStack(alignment: .top, spacing: 40) {
+            HStack(alignment: .top, spacing: 32) {
                 listaCurvas(f, i)
-                    .frame(width: 330)
-                VStack(alignment: .leading, spacing: 18) {
-                    HStack(alignment: .top, spacing: 32) {
+                    .frame(width: 290)
+                VStack(alignment: .leading, spacing: 16) {
+                    HStack(alignment: .top, spacing: 28) {
                         MapaCurva(pista: pista, curva: c, freadas: f)
-                            .frame(width: 900, height: 560)
+                            .frame(width: 760, height: 440)
                             .background(Cor.texto1.opacity(0.03))
                         resumoCurva(c, f)
                     }
-                    tabela(c, f)
+                    tabela(c, f, naTela)
                 }
             }
-            .padding(.top, 22)
+            .padding(.top, 18)
         }
-        .padding(.horizontal, 72)
-        .padding(.vertical, 40)
+        .padding(.leading, 56).padding(.trailing, 24)
+        .padding(.vertical, 32)
     }
 
     private func listaCurvas(_ f: Freadas, _ sel: Int) -> some View {
@@ -123,8 +143,9 @@ struct TelaFreadas: View {
                     .padding(.horizontal, 18).padding(.vertical, 10)
                     .foregroundColor(i == sel ? Cor.ouro : Cor.texto1)
                     .background(RoundedRectangle(cornerRadius: 10).fill(i == sel ? Cor.ouro.opacity(0.14) : Color.clear))
+                    .overlay(RoundedRectangle(cornerRadius: 10).stroke(foco == i ? Cor.texto1 : Color.clear, lineWidth: 3))
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(EstiloSemPlaca())
                 .focused($foco, equals: i)
             }
             Text("m = quanto o ponto onde pisou\nvariou entre as voltas válidas").font(.system(size: 18)).foregroundColor(Cor.texto3)
@@ -160,10 +181,11 @@ struct TelaFreadas: View {
     }
 
     // tabela da curva escolhida, uma linha por volta
-    private static let colunas: [(String, CGFloat)] = [("VOLTA", 210), ("PISOU", 150), ("× REF", 140), ("FREANDO", 160),
-        ("PERDEU", 160), ("PICO G", 130), ("G MÉDIO", 130), ("CURVA", 150), ("× REF", 130)]
+    // larguras para caber ao lado da coluna das visões (1920 − 250 pt da coluna − margens)
+    private static let colunas: [(String, CGFloat)] = [("VOLTA", 170), ("PISOU", 130), ("× REF", 120), ("FREANDO", 140),
+        ("PERDEU", 140), ("PICO G", 110), ("G MÉDIO", 120), ("CURVA", 130), ("× REF", 110)]
 
-    private func tabela(_ c: Freadas.Curva, _ f: Freadas) -> some View {
+    private func tabela(_ c: Freadas.Curva, _ f: Freadas, _ naTela: [Int]) -> some View {
         VStack(alignment: .leading, spacing: 0) {
             HStack(spacing: 0) {
                 ForEach(Array(Self.colunas.enumerated()), id: \.offset) { _, col in
@@ -172,12 +194,12 @@ struct TelaFreadas: View {
                 }
             }
             .padding(.bottom, 8)
-            ForEach(c.passagens, id: \.volta) { p in
+            ForEach(c.passagens.filter { naTela.contains($0.volta) }, id: \.volta) { p in
                 let v = f.voltas.first { $0.n == p.volta }
                 HStack(spacing: 0) {
                     HStack(spacing: 10) {
                         Circle().fill(corDaVolta(p.volta, f)).frame(width: 14, height: 14)
-                        Text("V\(p.volta)").font(.system(size: 26, weight: .semibold))
+                        Text("V\(p.volta)").font(.system(size: 24, weight: .semibold))
                         if v?.valida == false { Text("desc.").font(.system(size: 18)).foregroundColor(Cor.texto3) }
                     }
                     .frame(width: Self.colunas[0].1, alignment: .leading)
@@ -196,11 +218,11 @@ struct TelaFreadas: View {
                     celula(p.tempoS.map { numBR($0, casas: 2) + " s" } ?? "—", 7)
                     celula(p.deltaS.map { numBR($0, casas: 2, sinal: true) } ?? "—", 8, cor: corDif(p.deltaS))
                 }
-                .padding(.vertical, 7)
+                .padding(.vertical, 5)
                 .overlay(Rectangle().fill(Cor.filete).frame(height: 1), alignment: .top)
             }
             Text("PISOU = metros da linha de entrada (− = antes) · × REF = − pisou mais cedo que a referência (menos de 3 m = sem cor) · FREANDO = da pisada até soltar · CURVA = tempo no trecho")
-                .font(.system(size: 17)).foregroundColor(Cor.texto3).padding(.top, 10)
+                .font(.system(size: 16)).foregroundColor(Cor.texto3).padding(.top, 8).fixedSize(horizontal: false, vertical: true)
         }
     }
 
@@ -211,7 +233,8 @@ struct TelaFreadas: View {
     }
 
     private func celula(_ t: String, _ col: Int, cor: Color = Cor.texto1) -> some View {
-        Text(t).font(.system(size: 26, weight: .light).monospacedDigit()).foregroundColor(cor)
+        Text(t).font(.system(size: 24, weight: .light).monospacedDigit()).foregroundColor(cor)
+            .lineLimit(1).minimumScaleFactor(0.75)
             .frame(width: Self.colunas[col].1, alignment: .leading)
     }
 }
