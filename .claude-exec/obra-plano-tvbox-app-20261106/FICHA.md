@@ -1862,3 +1862,8 @@ Ditado: «pode retirar os losangos, as bolas e os quadrados da pista na tela, po
 - PRÓXIMO: painel perguntar (slug p1fast-desenho-pista-HHMM; PAINEL-SEM-REVISOR existe → abre direto): P1 adotar a proposta (A em todas as telas
   da TV com cópia da linha antiga / B só nos trechos ruins / C ajusta à mão no editor / D manter) + P2 largura (10/12/14/16, recomendar 12);
   abrir com abrir-sem-foco.sh + monitorar.sh; abrir também desenho.html no Chrome dele (chrome-dev.sh abrir http://127.0.0.1:5198/web/editor-pista/desenho.html).
+
+## RETOMADA 1107-1726b (07/11, depois do /clear)
+- Passe × conferido: HEAD 39f4d6a06 (= passe), git limpo, servidor 5198 responde 200. Segue do PRÓXIMO: painel da decisão do desenho cinza + abrir desenho.html.
+- 07/11 17h3x painel p1fast-desenho-pista-1727 montado (P1 adotar A/B/C/D, rec. A; P2 largura 10/12/14/16, rec. 12), renderizado sem janela (2 cartões = 2
+  perguntas); abridor segurou painel e desenho.html até ele ir ao Chrome (ele estava no Terminal); escuta ligada. Nada no ar mudou.
