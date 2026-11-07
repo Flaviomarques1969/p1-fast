@@ -1751,3 +1751,6 @@ HEAD a19e79662. Território tvbox-freada-pista-1107 não estava na lista → rei
 ## RETOMADA 1107-1540 (07/11, depois do /clear)
 Passe × conferido: git status = os 13 arquivos da obra modificados + 3 novos (smoke e 2 cópias de antes), HEAD 6f02c8e23; território
 tvbox-freada-pista-1107 vivo (freadas-mapa.js, cerebro-gps-tv.js, blocos). Segue do PRÓXIMO PASSO 1 (simulador + fotos).
+- 07/11 15h4x FEITO E NO AR (RETOMADA 1107-1540): simulador BUILD SUCCEEDED, foto 40 s/80 s com freadas (scratchpad 3737617e…/freada-2.png); TV web local 88 traços em #tv-freadas (tvweb-freada.png).
+  Commit dd1b78e9b. Publicado: p1box dpl_UAHMmf7XhJX3fwSw6p1xfQN9CkvG (100/100; antes dpl_FsLz…, cópia p1box-ar-20261107-antes-freada), função volta-sozinha v7 (GET 405; antes v6 = 855f7132a, cópia volta-sozinha-v6-no-ar-antes-freada/),
+  Apple TV reinstalada e aberta 15:48. Detalhe em PLANO-MIGRACAO-PRODUCAO.md. Falta só ele olhar na TV.
