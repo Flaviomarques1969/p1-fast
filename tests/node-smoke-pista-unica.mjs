@@ -105,7 +105,8 @@ const BASELINE_DIVIDAS = {   // SÓ ENCOLHE: consertou → tire daqui (a catraca
 // A nuvem (track_segments) é escrita por migration: a de número MAIOR que tem a pista é a que vale lá; as outras são histórico.
 // Enquanto a vigente não tiver a casa (entrada e saída de todas as curvas, nenhuma entrada antiga) é dívida desta chave:
 const DIVIDA_NUVEM = 'NUVEM track_segments';
-BASELINE_DIVIDAS[DIVIDA_NUVEM] = 'migration vigente da pista ainda com a entrada de 27/05 — sai com a migration nova (pacote de produção)';
+// 07/11: dívida da nuvem RESOLVIDA pela 0058 (gerada da casa por tools/gerar-migration-pista-nuvem.mjs) — saiu da BASELINE.
+const TEXTO_DIVIDA_NUVEM = 'migration vigente da pista ainda com a entrada de 27/05 — sai com a migration nova (pacote de produção)';
 const DIVIDAS_SEM_COORDENADA = [   // ponto cego dos detectores: a prova é o texto da cópia
   { arquivo: '_design-reference/mockup-command-box-vista-piloto.html', marca: 'var CURVES = [', o: 'CURVES do mockup da TV (frações à mão)' },
   // 07/11: nome e ordem das curvas já saem da casa (curvas-da-casa-brasilia.*); sobra o DESENHO (x/y/t/ápice da "volta 5", parcial)
@@ -141,7 +142,8 @@ export function julgar(achados, existe) {
     if (ehMigration(f)) {
       if (f !== vigente) { relato.push(`migration superada: ${f}`); continue; }
       const falta = PECAS_NUVEM.filter(p => !ids.includes(p.id));
-      if (falta.length || antigas.length) { dividasVistas.add(DIVIDA_NUVEM); relato.push(`DÍVIDA ${DIVIDA_NUVEM}: ${f} (${antigas.length} entradas antigas, faltam ${falta.length})`); }
+      if (falta.length || antigas.length) { dividasVistas.add(DIVIDA_NUVEM); relato.push(`DÍVIDA ${DIVIDA_NUVEM}: ${f} (${antigas.length} entradas antigas, faltam ${falta.length})`);
+        if (!BASELINE_DIVIDAS[DIVIDA_NUVEM]) falhas.push(`NUVEM desatualizada: a migration vigente ${f} não tem a pista da casa (${antigas.length} entradas antigas, faltam ${falta.length}) — rode node tools/gerar-migration-pista-nuvem.mjs`); }
       else relato.push(`migration vigente em dia: ${f}`);
       continue;
     }
@@ -206,7 +208,10 @@ t('controle: gerada de ápices com uma entrada antiga dentro → reprova "GERADA
 const dividaControle = 'web/tela-fantasma/pista-velha.json';   // dívida sintética: listada na baseline e ausente da árvore
 const semDivida = (() => { BASELINE_DIVIDAS[dividaControle] = 'controle'; try { return julgar(new Map(achados), existe).falhas; } finally { delete BASELINE_DIVIDAS[dividaControle]; } })();
 t('controle: dívida que some da varredura → reprova "tire da BASELINE"', semDivida.some(x => x.includes('dívida resolvida') && x.includes(dividaControle)), semDivida.join(' | '));
-const nuvemEmDia = (() => { const m = new Map(achados); m.set('supabase/migrations/9999_pista_unica.sql', { md5: 'y', exame: examinar(JSON.stringify(casa)) }); return julgar(m, existe).falhas; })();
+const nuvemEmDia = (() => { BASELINE_DIVIDAS[DIVIDA_NUVEM] = TEXTO_DIVIDA_NUVEM; try { const m = new Map(achados); m.set('supabase/migrations/9999_pista_unica.sql', { md5: 'y', exame: examinar(JSON.stringify(casa)) }); return julgar(m, existe).falhas; } finally { delete BASELINE_DIVIDAS[DIVIDA_NUVEM]; } })();
+// controle: migration nova com a entrada ANTIGA de 27/05 volta a ser dívida (a vigente manda) → reprova sem estar na BASELINE
+const nuvemVelha = (() => { const m = new Map(achados); m.set('supabase/migrations/9999_pista_velha.sql', { md5: 'z', exame: examinar(readFileSync(RAIZ + 'supabase/migrations/0030_barras_aprovadas_flavio.sql', 'utf8')) }); return julgar(m, existe).falhas; })();
+t('controle: migration nova com a entrada de 27/05 → a nuvem volta a reprovar', nuvemVelha.some(x => x.includes('dívida') || x.includes('NUVEM') || x.includes('9999_pista_velha')), nuvemVelha.join(' | '));
 t('controle: migration nova com a casa → dívida da nuvem resolvida pede "tire da BASELINE"', nuvemEmDia.some(x => x.includes('dívida resolvida') && x.includes(DIVIDA_NUVEM)), nuvemEmDia.join(' | '));
 
 // ─────────────────────── (B) a entrada nas voltas ───────────────────────
