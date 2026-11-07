@@ -1784,3 +1784,14 @@ Ditado: «pode retirar os losangos, as bolas e os quadrados da pista na tela, po
 - PRÓXIMO: PARTE 2 (ápice) = painel perguntar (evidência: apice-20261107/medicao-*.txt; casa = BARRAS-…-2026-05-27.json, apice_gps, lido por
   trechos-brasilia.js, apices-semente (cockpit), CurvasDaCasaBrasilia.swift (iPhone), volta-sozinha bundle (nuvem), cerebro-tv.js) → revisor → abrir
   → monitorar.sh. Recomendação: recalcular do GPS real (ponto mais curvo da trajetória, por dentro) e regerar todos.
+
+## RETOMADA 1107-1611b (07/11, depois do /clear)
+- Passe × conferido: HEAD be60b42d8 (= passe), git só com a pasta de cópia do ar p1box-ar-20261107-antes-so-apice/ sem registro; território
+  tvbox-apice-1107 não aparece mais na lista (só sessões do CDAI). Segue do PRÓXIMO PASSO 1: painel do ápice.
+- 07/11 16h1x PAINEL DO ÁPICE montado: .claude-perguntas/pendentes/p1fast-apice-certo-1613.html (1 pergunta, A recalcular do GPS real fixo /
+  B ápice vivo da melhor volta / C ele marca à mão; renderizado sem janela: 1 cartão). Achado: a nuvem (0030) já define ápice = «lugar mais dentro
+  da curva na melhor passagem» e o cockpit web (main-t3000.js:638) usa o da melhor passagem, com a marca de 27/05 só como reserva. Revisor rodando.
+- 07/11 16h2x REVISOR do painel: 8 correções aplicadas no mesmo arquivo (5 de 8 pelo carro, não 6; JUNÇÃO 42 m e VITÓRIA 29 m fora do lugar ao longo;
+  cockpit Windows do carro lê apice_gps DIRETO (MainWindow.Live.cs:90 → SessaoReplay.cs:183; bolinha, distância, luz de freio), não como reserva;
+  regra 27/05 = menor raio (web/cockpit/apice-calculator.js); entradas às 12h06 = 25 m antes da freada (14h19); iPhone lê cópia em
+  ios/p1fast-ios/Resources/Cockpit/BARRAS-…json). Re-renderizado: 1 cartão. Aba ENFILEIRADA 16:18 (ele no Terminal); escuta ligada.
