@@ -1867,3 +1867,9 @@ Ditado: «pode retirar os losangos, as bolas e os quadrados da pista na tela, po
 - Passe × conferido: HEAD 39f4d6a06 (= passe), git limpo, servidor 5198 responde 200. Segue do PRÓXIMO: painel da decisão do desenho cinza + abrir desenho.html.
 - 07/11 17h3x painel p1fast-desenho-pista-1727 montado (P1 adotar A/B/C/D, rec. A; P2 largura 10/12/14/16, rec. 12), renderizado sem janela (2 cartões = 2
   perguntas); abridor segurou painel e desenho.html até ele ir ao Chrome (ele estava no Terminal); escuta ligada. Nada no ar mudou.
+- 07/11 17h4x RESPOSTA do painel p1fast-desenho-pista-1727: 1 = A (adotar em todas as telas da TV, cópia da antiga), 2 = 12 m. Levantamento de quem usa
+  o #track feito (mockup #track + CURVES do simulador em fração; posicao usa ASFALTO_MEIA_U=11 u ≈ 35 m desenhados, não 12 m — ponto a decidir).
+  PEDIDO NOVO ~17h45 (antes da troca): «coloca na proposta de pista os dois lados da pista para a gente ver considerando 12 metros» → desenho.html
+  ganhou as 2 bordas (linhas brancas, ±meia largura na perpendicular; muda com o botão da largura; camada própria). Conferido no meu controle:
+  2 linhas, largura 12,00 m em todos os 1.060 pontos; caminho do carro 1.059/1.059 pontos dentro das bordas (maior 6,02 m do meio; scratchpad dentro.mjs);
+  foto Junção ok; smoke:proposta-desenho 45/45. Cópia antes: desenho-pista-20261107/desenho.html.bak-antes-bordas. TROCA NAS TVs PARADA até ele olhar.

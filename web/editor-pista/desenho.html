@@ -48,7 +48,7 @@ button.b.sel{border-color:var(--ok);background:rgba(52,210,127,.12)}
 <div class="app">
   <div class="mapa">
     <svg id="mapa" viewBox="130 110 580 660" aria-label="Mapa da pista de Brasília: linha atual e proposta">
-      <g id="g-prop-faixa"></g><g id="g-atual"></g><g id="g-rastro"></g><g id="g-prop"></g><g id="g-apices"></g><g id="g-nomes"></g>
+      <g id="g-prop-faixa"></g><g id="g-atual"></g><g id="g-bordas"></g><g id="g-rastro"></g><g id="g-prop"></g><g id="g-apices"></g><g id="g-nomes"></g>
     </svg>
     <div class="info" id="info">Escolha uma curva ao lado para aproximar. Roda do mouse aproxima; arrastar move o mapa.</div>
     <div class="zoom"><button class="b" id="z-mais" title="Aproximar">+</button><button class="b" id="z-menos" title="Afastar">−</button><button class="b" id="z-tudo" title="Pista inteira" style="width:auto;padding:0 10px">Tudo</button></div>
@@ -56,7 +56,7 @@ button.b.sel{border-color:var(--ok);background:rgba(52,210,127,.12)}
   <aside class="lado">
     <div>
       <h1>Desenho da pista — proposta</h1>
-      <p class="ajuda">Cinza = desenho de hoje (o da TV). Verde = proposta, refeita das passagens reais de 31/10 com a sua regra: antes e depois da curva o carro está na borda de fora; no ápice que você marcou, na borda de dentro. A faixa verde é o asfalto na largura escolhida. Nada muda na TV por esta tela.</p>
+      <p class="ajuda">Cinza = desenho de hoje (o da TV). Verde = proposta, refeita das passagens reais de 31/10 com a sua regra: antes e depois da curva o carro está na borda de fora; no ápice que você marcou, na borda de dentro. As duas linhas brancas são as bordas da pista na largura escolhida (o carro tem de caber entre elas); a faixa verde é o asfalto na largura escolhida. Nada muda na TV por esta tela.</p>
     </div>
     <div>
       <h2>Largura da pista</h2>
@@ -71,6 +71,7 @@ button.b.sel{border-color:var(--ok);background:rgba(52,210,127,.12)}
     <div class="camadas">
       <label><input type="checkbox" id="c-atual" checked> <span class="sw" style="background:#9aa4ae"></span> Desenho de hoje</label>
       <label><input type="checkbox" id="c-prop" checked> <span class="sw" style="background:var(--ok)"></span> Proposta (meio da pista e asfalto)</label>
+      <label><input type="checkbox" id="c-bordas" checked> <span class="sw" style="background:#f2f5f8"></span> <span id="rot-bordas">Bordas da pista (12 m)</span></label>
       <label><input type="checkbox" id="c-rastro" checked> <span class="sw" style="background:#3fa9ff"></span> Rastro real do carro (31/10)</label>
     </div>
   </aside>
@@ -101,11 +102,25 @@ function fixos() {
     el('path', { d: `M${p.x - r} ${p.y}H${p.x + r}M${p.x} ${p.y - r}V${p.y + r}`, stroke: '#ffffff', 'stroke-width': 1.1, 'stroke-linecap': 'round' }, $('g-apices'));
   }
 }
+// as DUAS BORDAS da pista (Flávio 07/11 ~17h40: «coloca na proposta de pista os dois lados da pista ... considerando 12 metros»):
+// cada ponto da linha do meio afastado meia largura para cada lado, na perpendicular ao sentido do carro.
+function bordas(pts, meia) {
+  const n = pts.length, esq = [], dir = [];
+  for (let i = 0; i < n; i++) {
+    const a = pts[(i - 1 + n) % n], b = pts[(i + 1) % n], dx = b[0] - a[0], dy = b[1] - a[1], l = Math.hypot(dx, dy) || 1;
+    const nx = dy / l, ny = -dx / l;   // tela com y para baixo: (dy,-dx) aponta para a esquerda de quem anda
+    esq.push([pts[i][0] + nx * meia, pts[i][1] + ny * meia]); dir.push([pts[i][0] - nx * meia, pts[i][1] - ny * meia]);
+  }
+  return { esq, dir };
+}
 function desenhar() {
-  const P = prop(), fx = $('g-prop-faixa'), g = $('g-prop'); fx.innerHTML = ''; g.innerHTML = '';
+  const P = prop(), fx = $('g-prop-faixa'), g = $('g-prop'), gb = $('g-bordas'); fx.innerHTML = ''; g.innerHTML = ''; gb.innerHTML = '';
+  const B = bordas(P.pontos, W / 2 * PXM);
+  for (const lado of [B.esq, B.dir]) el('polyline', { points: pontos([...lado, lado[0]]), fill: 'none', stroke: '#f2f5f8', 'stroke-width': 1.1, 'stroke-linejoin': 'round', 'data-borda': lado === B.esq ? 'esquerda' : 'direita' }, gb);
   const pts = pontos([...P.pontos, P.pontos[0]]);
   el('polyline', { points: pts, fill: 'none', stroke: 'rgba(52,210,127,.16)', 'stroke-width': W * PXM, 'stroke-linejoin': 'round' }, fx);
-  el('polyline', { points: pts, fill: 'none', stroke: '#34d27f', 'stroke-width': 1.4, 'stroke-linejoin': 'round' }, g);
+  el('polyline', { points: pts, fill: 'none', stroke: '#34d27f', 'stroke-width': 1, 'stroke-linejoin': 'round', 'stroke-dasharray': '4 3' }, g);
+  $('rot-bordas').textContent = 'Bordas da pista (' + W + ' m)';
   const nomes = $('g-nomes'); nomes.innerHTML = '';
   TRECHOS_BRASILIA.forEach((t) => { const a = xy(t.apices_gps?.[0] || t.apice_gps), tx = el('text', { x: a.x + 7, y: a.y - 7, fill: sel === t.nome ? '#e8edf2' : '#8793a0', 'font-size': sel === t.nome ? 9 : 7, 'pointer-events': 'none' }, nomes); tx.textContent = t.nome; });
   $('larg').innerHTML = '';
@@ -140,10 +155,10 @@ svg.addEventListener('pointermove', (ev) => { if (!gesto) return; const k = vb.w
 svg.addEventListener('pointerup', () => { gesto = null; svg.classList.remove('arrastando'); });
 svg.addEventListener('wheel', (ev) => { ev.preventDefault(); const p = pontoSvg(ev); zoom(ev.deltaY > 0 ? 1.15 : 1 / 1.15, p.x, p.y); }, { passive: false });
 $('z-mais').onclick = () => zoom(1 / 1.4); $('z-menos').onclick = () => zoom(1.4); $('z-tudo').onclick = () => { vb = { ...VB0 }; aplicarVB(); sel = null; desenhar(); };
-for (const [c, g] of [['c-atual', 'g-atual'], ['c-rastro', 'g-rastro']]) $(c).onchange = (e) => { $(g).style.display = e.target.checked ? '' : 'none'; };
+for (const [c, g] of [['c-atual', 'g-atual'], ['c-rastro', 'g-rastro'], ['c-bordas', 'g-bordas']]) $(c).onchange = (e) => { $(g).style.display = e.target.checked ? '' : 'none'; };
 $('c-prop').onchange = (e) => { for (const g of ['g-prop', 'g-prop-faixa']) $(g).style.display = e.target.checked ? '' : 'none'; };
 fixos(); desenhar();
-window.__desenhoPista = { PROPOSTAS, largura: () => W, focar };
+window.__desenhoPista = { PROPOSTAS, largura: () => W, focar, bordas, PXM };
 </script>
 </body>
 </html>
