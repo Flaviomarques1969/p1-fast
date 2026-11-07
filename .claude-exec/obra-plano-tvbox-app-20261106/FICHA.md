@@ -92,3 +92,59 @@ Janela: «P1FAST - plano do app da TV Box». Só planejamento: nenhum código do
   .claude-perguntas/pendentes/p1fast-tvbox-visoes-2307.html existem; território sem reserva sobre esta worktree; emissor de teste
   (pid 51814) e servidor :5199 (pid 77825) vivos. Nada de código do projeto mudou.
 - Agora: revisor 2 (Agent general-purpose, só leitura) sobre PROPOSTA + ANEXO + painel → corrigir → abrir → escuta do painel.
+- 06/11 23h2x: revisor 2 entregou (7 erros, 12 ajustes, nenhum número medido errado) → REVISOR-2-proposta.md; cópias
+  *-antes-revisor2-20261106-2324.* em _versoes/. Correções AINDA NÃO aplicadas (veio ordem nova dele, abaixo).
+- 06/11 ~23h25 — ORDEM NOVA DELE sobre a TV Box do navegador (localhost:5199, mockup-command-box-vista-piloto.html?tv=1),
+  palavras dele: "No painel volta inteira velocidade [...] quando ele conclui e começa uma nova, você pode ir deixando as
+  marcações em cores diferentes, em linha sólida [...] pra gente ver a constância das últimas três voltas, aí você vai
+  sumindo com uma e trazendo outra" · "a pista [...] você não tá aproveitando ali o espaço [...] proporcionalmente ali ocupar
+  um espaço bem melhor" · "a mesma coisa o vídeo tem um espaço à direita ali e você pode aproveitar melhor" · "você não
+  colocou a linha [...] embaixo da pista, você pode colocar lá de um lado ao outro" · "lá em cima, onde nós temos um espaço à
+  direita ali, você pode colocar um quadro, um glass cockpit bem bonito, do tempo que ele ficou com o pé acelerando no fundo,
+  e do tempo que ele ficou freando."
+  → 5 itens na TELA DE DEV: (1) faixa da volta inteira com as 3 últimas voltas em cores, linha sólida, rodando; (2) mapa maior;
+  (3) vídeo maior à direita; (4) linha de posição sob a pista, de ponta a ponta; (5) quadro no alto à direita: tempo acelerando
+  e tempo freando. ATENÇÃO: não há sensor de pedal no canal (só G do RaceBox): «pé no fundo» de verdade só com a FuelTech.
+- 06/11 ~23h27 — e mais, palavras dele: "no mapa onde está o vídeo, eu gostaria que você colocasse sobre o vídeo um mapa
+  acumulativo de força G, que a gente conseguisse ver o vídeo, mas que a gente visse esse mapa acumulativo da distribuição
+  da força G." → item (6): nuvem acumulada de G (G lateral × G longitudinal) translúcida POR CIMA do vídeo.
+- 06/11 ~23h45 — LEVANTADO para os 6 itens (nenhum código mudou ainda):
+  · Tela = _design-reference/mockup-command-box-vista-piloto.html?tv=1 (quadro 1280×720 escalado; modo TV em html.modo-tv).
+    Janela dele: Chrome 1920×958 (osascript JXA) → quadro 16:9 com faixas vazias dos lados. Foto 1920×1080:
+    scratchpad/tv-1080.png (script scratchpad/foto-tv.cjs, NODE_PATH=~/Documents/Sistemas/cdai/frontend/node_modules).
+  · Posições hoje: vídeo .b-video left 4.5% top 8.12% w 30% h 45%; mapa .b-map left 4.5% top 53% w 25% h 36%
+    (sobra 89–100% embaixo e 29,5–35,6% à direita); quadro de curvas .tv-quadro left 35.6% top 8.5% w 63.9% h 64.8%;
+    faixa .tv-faixa left 35.6% top 74.4% w 63.9% h 24.6%; cabeçalho .b-header 0–7.98% com .gap-fill vazio entre marca e
+    células BAT/GPS (que mostram só "—" no modo RaceBox).
+  · Faixa: desenharFaixa(f) linha ~8936 do mockup pinta blocos.faixa de web/command-box/cerebro/cerebro-tv-blocos-gps.js
+    (pacote(), ~l.356: casasDaVolta(perfil,fechada) → {kmh[200],t,ate,freadas}; cache casasMelhor por n).
+    s.voltas[i].perfil = {t,p,d,kmh,x,y,gl,ga,z} (guardarVoltas). Gravação 31/10 traz gLong/gLat/zeroOk do RaceBox.
+  · Régua de fase = a do rastro: G_FREIO −0,10 / G_ACEL +0,10 e faseDe() em cerebro-gps-tv.js:65-66, :96-99 (NÃO usar
+    FREIO_G −0,25 / RETOMADA_G 0,08, que são de detectar freada — erro 2 do revisor 2).
+  · Círculo de G já existe no cérebro: snapshot.circuloG {vivo, rastro (3 s), volta (10 Hz), ultima}.
+  · Linha de base das provas (antes de mexer): tv-faixa-volta 37/0, tv-blocos-gps 26/0, gps-tv 106/0, tv-quadro-curvas
+    35/0, arquitetura-dado 48/0, tv-honesta 47/0. Falta rodar smoke:tv-app (cérebro empacotado no app) no fim.
+  PLANO DE EXECUÇÃO (decidido, sem painel — é ordem dele):
+  (1) cérebro blocos: faixa.anteriores = 3 últimas voltas fechadas {n,tempoS,valida,kmh[200]} (cache por n);
+      tempoG = {atual, ultima, melhor} cada {acelS, freioS, embaloS} pela régua do rastro (dt entre pontos, teto 0,5 s,
+      só z=zeroOk); nuvemG acumulada da sessão (grade ±1,5 G, cache por volta fechada) + vivo + rastro 3 s;
+      posicao = desvio lateral (m) do carro × linha da melhor volta válida no mesmo ponto (projeção no segmento,
+      sinal pelo produto vetorial, escala xy→m = comprimento xy da volta ÷ distM), fase pela régua do rastro.
+      Provas novas em tests/ (controle que deve aparecer e que deve faltar).
+  (2) tela (só CSS/JS do modo TV, cópia .bak antes): vídeo 16:9 left 4.5% top 8.12% w 30.6% h 30.6% (sem tarja);
+      nuvem de G translúcida sobre o vídeo (quadrado à direita do vídeo); mapa left 4.5% top 39.5% w 30.6% h ~51%;
+      linha de posição 91–99% de ponta a ponta sob o mapa, rótulos honestos ("sem as bordas da pista: o meio é a linha
+      da melhor volta vN"; bolinha vermelha freando / azul acelerando / cinza embalo; anel = melhor passagem no meio);
+      faixa: 3 últimas voltas em linha sólida com cores próprias (violeta/rosa/verde-água, a mais velha mais apagada),
+      legenda com o nº de cada; quadro «glass cockpit» no .gap-fill do cabeçalho: ACELERANDO e FREANDO (tempo e % da
+      volta atual × última), rótulo "pela força G — pé no fundo de verdade só com o sensor da FuelTech".
+  (3) provas + foto 1920×1080 + abrir a aba por chrome-dev.sh abrir; depois voltar às correções do revisor 2 (PROPOSTA,
+      ANEXO, painel) incluindo estes 6 itens, e abrir painel + páginas.
+- 06/11 23h3x: ponto de parada RETOMAR 1106-2331 (passe ~/.claude/retomadas/20261106-2331-p1fast.md). Próximo: passo (1) do PLANO DE EXECUÇÃO acima.
+
+## RETOMADA 1106-2331 (06/11 ~23h5x, conversa nova depois do /clear)
+- Passe × conferido agora: FICHA com o PLANO DE EXECUÇÃO (6 itens) no fim; REVISOR-2-proposta.md existe; território sem
+  reserva sobre esta worktree (p1fast-gestao-1105 tem outras worktrees, não esta); emissor (pid 51814) e servidor :5199
+  (pid 77825) vivos; código do projeto intacto (só a FICHA modificada no git). cerebro-tv-blocos-gps.js 483 l,
+  cerebro-gps-tv.js 559 l, mockup 9492 l.
+- Agora: passo (1) do PLANO DE EXECUÇÃO (cérebro blocos: anteriores, tempoG, nuvemG, posicao + prova nova).
