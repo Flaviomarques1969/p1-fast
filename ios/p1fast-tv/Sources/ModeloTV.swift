@@ -16,6 +16,11 @@ final class ModeloTV: ObservableObject {
     /// Visões MOTOR e SUSPENSÃO: pedidas ao cérebro 2× por segundo, só enquanto a visão está aberta.
     @Published private(set) var motor: Motor?
     @Published private(set) var suspensao: Suspensao?
+    /// VISÃO GERAL (07/11, «igual à TV do navegador»): o pacote dos blocos e o que o mapa desenha por cima do rastro,
+    /// 4 vezes por segundo (o compasso do quadro da TV do navegador, 250 ms); a posição na pista a cada tique (10 Hz).
+    @Published private(set) var blocos: Blocos?
+    @Published private(set) var mapaExtra: MapaExtra?
+    @Published private(set) var posicao: Blocos.Posicao?
     @Published private(set) var falha: String?
     @Published private(set) var canalNome: String = ""
     @Published private(set) var mensagens = 0
@@ -24,6 +29,12 @@ final class ModeloTV: ObservableObject {
     private var canal: CanalAoVivo?
     private var relogio: Timer?
     private var tiques = 0
+    private var ultimoPlanoMs: Double = 0
+
+    /// Carro do plano do stint: o mesmo padrão da TV do navegador (CARRO_ID do mockup = Bubi); `-carro <id>` na abertura
+    /// faz o papel do ?carro= da página.
+    static let carroPadrao = "641a81e7-3192-4e68-8183-b8401f105574"
+    private var carroId = ModeloTV.carroPadrao
 
     static var agoraMs: Double { Date().timeIntervalSince1970 * 1000 }
 
@@ -39,6 +50,7 @@ final class ModeloTV: ObservableObject {
             // ?visao= da TV do navegador; serve à prova no simulador. Sem o argumento, abre na visão geral.
             let args = ProcessInfo.processInfo.arguments
             if let i = args.firstIndex(of: "-visao"), i + 1 < args.count { escolher(args[i + 1]) }
+            if let i = args.firstIndex(of: "-carro"), i + 1 < args.count { carroId = args[i + 1] }
             guard let nuvem = c.nuvem() else { falha = "o pacote não trouxe o endereço da nuvem"; return }
             let nome = nomeCanal ?? (Bundle.main.object(forInfoDictionaryKey: "P1TV_CANAL") as? String) ?? ""
             guard CanalAoVivo.canalValido(nome) else { falha = "canal inválido no app: «\(nome)»"; return }
@@ -80,6 +92,16 @@ final class ModeloTV: ObservableObject {
         if let q, freadas == nil || q.nVoltas != freadas?.voltas.count {
             freadas = c.freadas(agoraMs: ModeloTV.agoraMs)
         }
+        if visao == "geral" {
+            posicao = c.posicao(agoraMs: ModeloTV.agoraMs)
+            if tiques % 5 == 0 || tiques % 5 == 2 { lerGeral(c) }
+        }
+        // plano do stint a cada 60 s, como o setInterval(lerPlano, 60000) da TV do navegador
+        let agora = ModeloTV.agoraMs
+        if agora - ultimoPlanoMs >= 60_000 {
+            ultimoPlanoMs = agora
+            c.lerPlano(carroId: carroId)
+        }
         tiques += 1
         if tiques % 5 == 0 { lerVisao() }
         if let e = c.ultimoErroJS, falha == nil { falha = "cérebro: " + e }
@@ -91,7 +113,13 @@ final class ModeloTV: ObservableObject {
         switch visao {
         case "motor": motor = c.motor(agoraMs: ModeloTV.agoraMs)
         case "suspensao": suspensao = c.suspensao(agoraMs: ModeloTV.agoraMs)
+        case "geral": lerGeral(c)
         default: break
         }
+    }
+
+    private func lerGeral(_ c: Cerebro) {
+        blocos = c.blocos(agoraMs: ModeloTV.agoraMs)
+        mapaExtra = c.mapa(agoraMs: ModeloTV.agoraMs)
     }
 }

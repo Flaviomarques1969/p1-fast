@@ -374,8 +374,12 @@ function rodar(cerebro, tempos, { inicioFrac = 0.9, extra = () => ({}), pularEm 
   // controle: lentidão abaixo de 5 km/h por 10 s (menos que a parada) não descarta nada
   const c = sessao([[0.5, 1, 30, 80], [0, 0.4, 24, 80], [0.4, 0.401, 10, 3], [0.401, 1, 36, 80], [0, 1, 60, 80], [0, 0.2, 12, 80]]);
   t('controle: 10 s devagar não é parada — nenhuma volta descartada', JSON.stringify(motivos(c)) === JSON.stringify([null, null]), JSON.stringify(motivos(c)));
-  t('as outras contas não mudam: melhor volta e consistência continuam com todas as voltas',
-    b.melhorVolta && b.melhorVolta.n === 2 && b.voltas.length === 6 && b.consistencia && b.consistencia.nVoltas === 6, JSON.stringify(b.consistencia));
+  // erro 2 (07/11): melhor volta, referência e consistência só com as voltas que valem (1, 2 e 6: 62, 60 e 61 s);
+  // controle: com todas as voltas a consistência contaria 6 (a régua velha de 28/10)
+  t('melhor volta, referência e consistência só com as voltas que valem (1, 2 e 6)',
+    b.melhorVolta && b.melhorVolta.n === 2 && b.referencia && b.referencia.n === 2 && b.voltas.length === 6 && b.consistencia
+      && b.consistencia.nVoltas === 3 && b.consistencia.mediaS === 61 && b.ultimaValidaN === 6, JSON.stringify(b.consistencia));
+  t('controle: com todas as voltas a consistência seria de 6 (régua velha) — aqui não é', !!b.consistencia && b.consistencia.nVoltas !== b.voltas.length);
   // gravação REAL de 21/06 (a mesma da TV, km/h ÷ 3,6): a 1ª volta (3:14,95) é a de aquecimento e o "perdeu
   // CURVA 01 +1,38" que a TV mostrava vinha dela; com uma só volta que vale não há perda a mostrar
   const j = JSON.parse(ler('web/command-box/fixtures/replay-hoje-2026-06-21.json'));
@@ -383,15 +387,23 @@ function rodar(cerebro, tempos, { inicioFrac = 0.9, extra = () => ({}), pularEm 
   for (const p of j.amostras) if (p.tipo === 'gps') r.feedGps(typeof p.kmh === 'number' ? { ...p, kmh: p.kmh / 3.6 } : p);
   const sr = r.snapshot();
   t('21/06: volta 1 = aquecimento, volta 2 vale', JSON.stringify(motivos(sr)) === JSON.stringify(['aquecimento', null]), JSON.stringify(motivos(sr)));
-  t('21/06: "perdeu" sem a volta de aquecimento = nenhuma (antes: CURVA 01 +1,38)', sr.trechos.validas.perdasUltima.length === 0
-    && sr.trechos.perdasUltima.length > 0 && sr.trechos.perdasUltima[0].nome === 'CURVA 01', JSON.stringify(sr.trechos.perdasUltima));
+  // erro 2 (07/11): o "perdeu" da TV (trechos.perdasUltima) também é só das voltas que valem — um número só
+  const iC1 = sr.trechos.lista.findIndex(x => x.nome === 'CURVA 01');
+  const perdaC1Todas = iC1 >= 0 ? Math.round((sr.voltas[1].trechos[iC1].tempoS - sr.voltas[0].trechos[iC1].tempoS) * 1000) / 1000 : null;
+  t('21/06: "perdeu" sem a volta de aquecimento = nenhuma, nos dois campos (antes: CURVA 01 +1,38)', sr.trechos.validas.perdasUltima.length === 0
+    && sr.trechos.perdasUltima.length === 0, JSON.stringify(sr.trechos.perdasUltima));
+  t('controle: com a volta de aquecimento junto, a CURVA 01 mostraria +1,38 (V2 − V1, conta à mão)', perdaC1Todas === 1.379, perdaC1Todas);
   t('21/06: melhor de cada trecho = o da volta 2', sr.trechos.validas.melhoresS.every((m, i) => m === sr.voltas[1].trechos[i].tempoS));
   // "ideal pelos trechos" (rodapé do quadro de curvas) = soma dos melhores das voltas que valem
   const somaV2 = Math.round(sr.voltas[1].trechos.reduce((x, m) => x + m.tempoS, 0) * 1000) / 1000;
   t('21/06: ideal pelos trechos que valem = soma dos trechos da volta 2', sr.trechos.validas.voltaIdealS === somaV2,
     sr.trechos.validas.voltaIdealS + ' x ' + somaV2);
-  t('controle: o ideal com todas as voltas (aquecimento junto) é outro número', sr.trechos.voltaIdealS != null
-    && sr.trechos.voltaIdealS < sr.trechos.validas.voltaIdealS, sr.trechos.voltaIdealS + ' x ' + sr.trechos.validas.voltaIdealS);
+  // erro 2 (07/11): ideal da TV = ideal das voltas que valem = o da referência (um número só)
+  const idealTodas = Math.round(sr.voltas[0].trechos.reduce((x, m, i) => x + Math.min(m.tempoS, sr.voltas[1].trechos[i].tempoS), 0) * 1000) / 1000;
+  t('21/06: ideal da TV = ideal das voltas que valem = ideal da referência', sr.trechos.voltaIdealS === sr.trechos.validas.voltaIdealS
+    && !!sr.referencia && sr.referencia.idealS === sr.trechos.voltaIdealS && sr.referencia.idealComo === 'trechos', sr.trechos.voltaIdealS + ' x ' + sr.trechos.validas.voltaIdealS);
+  t('controle: o ideal com todas as voltas (aquecimento junto, conta à mão) é outro número', idealTodas < sr.trechos.voltaIdealS,
+    idealTodas + ' x ' + sr.trechos.voltaIdealS);
   t('controle: sem trechos no circuito o ideal é nulo, nunca zero', a.trechos.lista.length === 0 && a.trechos.validas.voltaIdealS === null,
     a.trechos.lista.length + ' trechos, ideal ' + a.trechos.validas.voltaIdealS);
 }

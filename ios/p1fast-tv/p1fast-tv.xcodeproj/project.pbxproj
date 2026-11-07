@@ -16,12 +16,14 @@
 		88B043C967AADE20D35DD087 /* CanalAoVivo.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7B81C2D1061DD32B82D54493 /* CanalAoVivo.swift */; };
 		968C1D1A595583CDF379074A /* TelaSuspensao.swift in Sources */ = {isa = PBXBuildFile; fileRef = A2C7467D23D52D2CAE0F1731 /* TelaSuspensao.swift */; };
 		A6A41BA462B175262622ECFB /* TelaTV.swift in Sources */ = {isa = PBXBuildFile; fileRef = CA34F6E67962C1CA2AE813BB /* TelaTV.swift */; };
+		C4CB0EF23FDE93183591A865 /* TelaGeral.swift in Sources */ = {isa = PBXBuildFile; fileRef = 11C2BE0DDCCA552706C34155 /* TelaGeral.swift */; };
 		CC889C880EBC6F1C102A1BFE /* TelaVisoes.swift in Sources */ = {isa = PBXBuildFile; fileRef = F60BBBE7C114200217335D8A /* TelaVisoes.swift */; };
 		F2BCBAF217064712727572E6 /* TelaFreadas.swift in Sources */ = {isa = PBXBuildFile; fileRef = 74EBAF263D1291D2E1F1B61F /* TelaFreadas.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
 		075B7E8A3D4E5FABF0653F95 /* p1fast-tv.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = "p1fast-tv.app"; sourceTree = BUILT_PRODUCTS_DIR; };
+		11C2BE0DDCCA552706C34155 /* TelaGeral.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TelaGeral.swift; sourceTree = "<group>"; };
 		17FC6A6D4D9E991AB8FF4C95 /* P1FastTVApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = P1FastTVApp.swift; sourceTree = "<group>"; };
 		624CDBAF4995126AB553740B /* ModeloTV.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ModeloTV.swift; sourceTree = "<group>"; };
 		74EBAF263D1291D2E1F1B61F /* TelaFreadas.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TelaFreadas.swift; sourceTree = "<group>"; };
@@ -80,6 +82,7 @@
 				CF9725CE8AE4823B7E91D61F /* Cerebro.swift */,
 				624CDBAF4995126AB553740B /* ModeloTV.swift */,
 				74EBAF263D1291D2E1F1B61F /* TelaFreadas.swift */,
+				11C2BE0DDCCA552706C34155 /* TelaGeral.swift */,
 				807D2863F36F5AA3C16AC753 /* TelaMotor.swift */,
 				A2C7467D23D52D2CAE0F1731 /* TelaSuspensao.swift */,
 				CA34F6E67962C1CA2AE813BB /* TelaTV.swift */,
@@ -178,6 +181,7 @@
 				6408E0E51888EDFD02169D5A /* ModeloTV.swift in Sources */,
 				675EFAB293852D3277E13D73 /* P1FastTVApp.swift in Sources */,
 				F2BCBAF217064712727572E6 /* TelaFreadas.swift in Sources */,
+				C4CB0EF23FDE93183591A865 /* TelaGeral.swift in Sources */,
 				5EEB9EB91681C725AF24168A /* TelaMotor.swift in Sources */,
 				968C1D1A595583CDF379074A /* TelaSuspensao.swift in Sources */,
 				A6A41BA462B175262622ECFB /* TelaTV.swift in Sources */,

@@ -8820,7 +8820,10 @@ html,body{
     por('[data-overlay-live]', s.voltaAtual ? fmt(s.voltaAtual.decorridoS) : 'saída');
     var d = por('[data-overlay-delta]', s.deltaUltimaS == null ? '—'
       : (s.deltaUltimaS >= 0 ? '+' : '−') + Math.abs(s.deltaUltimaS).toFixed(3));
-    if(d){ d.classList.toggle('pos', (s.deltaUltimaS || 0) > 0); d.classList.toggle('neg', (s.deltaUltimaS || 0) < 0); }
+    if(d){ d.classList.toggle('pos', (s.deltaUltimaS || 0) > 0); d.classList.toggle('neg', (s.deltaUltimaS || 0) < 0);
+      // 07/11 (erro 2): o Δ é da última volta VÁLIDA contra a melhor válida; se a última fechada não vale (box), diz de qual é
+      var lk = d.parentNode && d.parentNode.querySelector('.lk');
+      if(lk) lk.textContent = s.ultimaValidaN != null && s.ultimaVolta && s.ultimaVolta.n !== s.ultimaValidaN ? 'delta · V' + s.ultimaValidaN : 'delta'; }
   }
 
   function desenharLegenda(ui, s){
@@ -8961,9 +8964,10 @@ html,body{
       h += '<div class="qc-perda" data-qc-perda>' + (pd
         ? '<span class="qc-rot">Onde mais perdeu · volta ' + pd.volta + '</span><span data-qc-perda-frase><b>' + esc(pd.frase.split(':')[0]) + '</b>' + esc(pd.frase.slice(pd.frase.indexOf(':'))) + '</span>'
         : '<span class="qc-rot">Onde mais perdeu</span><span class="qc-fora">' + (q.refVolta ? 'nenhuma curva perdeu para a melhor na última volta válida' : 'aguardando uma volta válida') + '</span>') + '</div>';
-      h += '<div class="qc-pe"><span><b style="color:#86c9a2">MELHOR</b> = volta nº ' + (q.refVolta || '—') + ' · <b>ÚLTIMA</b> = passagem mais recente · diferença = última − melhor</span>'
+      // 07/11 (erro 2): MELHOR de cada linha = a melhor passagem VÁLIDA daquela curva (s.referencia.trechos), não uma volta só
+      h += '<div class="qc-pe"><span><b style="color:#86c9a2">MELHOR</b> = sua melhor passagem válida em cada curva · <b>ÚLTIMA</b> = passagem mais recente · diferença = última − melhor</span>'
         + '<span><i style="background:#38BCFF"></i>acelera <i style="background:#FF5A4E;margin-left:8px"></i>freia</span>'
-        + '<span class="qc-soma">' + (s == null ? '' : 'Soma · última − melhor <b class="' + (Math.abs(s) < 0.05 ? 'qc-neutro' : s < 0 ? 'qc-ganhou' : 'qc-perdeu') + '">' + qcSinal(s, 2) + ' s</b>')
+        + '<span class="qc-soma">' + (s == null ? '' : 'Falta para a ideal nas curvas <b class="' + (Math.abs(s) < 0.05 ? 'qc-neutro' : s < 0 ? 'qc-ganhou' : 'qc-perdeu') + '">' + qcSinal(s, 2) + ' s</b>')
         + (q.idealTrechosS == null ? '' : (s == null ? '' : ' · ') + 'Ideal pelos trechos <b>' + qcRelogio(q.idealTrechosS) + '</b>') + '</span></div>';
     }
     if(h !== quadroHtml){ quadroEl.innerHTML = h; quadroHtml = h; }
@@ -9504,8 +9508,9 @@ html,body{
         function kp(cls, k, v, n){ return '<div class="kp ' + cls + '"><span class="k">' + k + '</span><span class="v">' + v + '</span><span class="n">' + (n || '&nbsp;') + '</span></div>'; }
         h += '<div class="tvb-kpis">' + kp('best', 'melhor', volta(st.melhor && st.melhor.tempoS), st.melhor ? 'volta ' + st.melhor.n : '')
           + kp('last', 'última', volta(st.ultimaS), ult ? 'volta ' + ult.n + (ult.deltaS ? ' · ' + sinal(ult.deltaS, 2) : '') : '')
-          + kp('', 'média', volta(st.mediaS), st.feitas ? st.feitas + ' volta' + (st.feitas === 1 ? '' : 's') : '')
-          + kp('', 'ideal', volta(st.idealS), st.idealS != null ? 'pelos setores' : '') + '</div>';
+          // 07/11 (erro 2): média só das voltas que valem; ideal = a do cérebro (pelos trechos; sem trechos, pelos setores)
+          + kp('', 'média', volta(st.mediaS), st.feitas ? (st.nValidas != null ? st.nValidas : st.feitas) + ' válida' + ((st.nValidas != null ? st.nValidas : st.feitas) === 1 ? '' : 's') : '')
+          + kp('', 'ideal', volta(st.idealS), st.idealS != null ? (st.idealComo === 'setores' ? 'pelos setores' : 'pelos trechos') : '') + '</div>';
         if(!st.voltas.length) return h + '<div class="tvb-vazio">aguardando a 1ª volta completa</div>';
         // lista: a mais nova em cima; barra = quanto a volta ficou atrás da melhor
         var dMax = 0.5; st.voltas.forEach(function(v){ if(v.deltaS != null && !v.descarte) dMax = Math.max(dMax, v.deltaS); });

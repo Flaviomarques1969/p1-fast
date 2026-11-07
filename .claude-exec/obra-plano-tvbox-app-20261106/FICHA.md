@@ -962,3 +962,243 @@ Sigo do passo 2: Cerebro.swift (blocos/mapa/posicao/plano) + ModeloTV + TelaGera
 Passe × conferido agora: emissor TESTE pid 66256, :5199 pid 35349, :5198 pid 68114 vivos — confere; território tvbox-igual-1107 nesta janela
 (ttys002) — confere; painel p1fast-tvbox-visoes-2307 sem resposta (~/Downloads sem arquivo); pacote impressão 44e95dda1c827251 — confere.
 Sigo do passo 2: Cerebro.swift (structs + blocos/mapa/posicao/plano) → ModeloTV → TelaGeral.swift. Leitura econômica (janela anterior estourou lendo).
+- 07/11 ~09h0x (retomada 1107-0841) SWIFT ESCRITO, AINDA NÃO COMPILADO (cópias antes: _versoes/{Cerebro,ModeloTV,TelaVisoes,TelaTV}-antes-geral-0841.swift):
+  · Cerebro.swift: structs Blocos (stint, quadro=Curvas, plano, faixa, posicao, nuvemG, tempoG; cada bloco com try? próprio), MapaExtra; Pista.viewBoxTv;
+    blocos/mapa/posicao(agoraMs); lerPlano(carroId) com `pedir` @convention(block) → URLSession → respostaPlano no MainActor; planoLido() texto cru.
+  · ModeloTV.swift: @Published blocos/mapaExtra/posicao; na visão geral posição a cada tique (10 Hz), blocos+mapa nos tiques %5 ∈ {0,2}; plano a cada
+    60 s (carro padrão Bubi; «-carro <id>» na abertura); lerVisao «geral» lê na hora.
+  · TelaGeral.swift NOVO: base 1280×720 × k (arranjo medido), CabecalhoGeral, GlassTempoG, ColunaVoltas, CaixaVideo (aviso «vídeo ainda não chega no app
+    da Apple TV»), NuvemForcaG, MapaGeral (viewBoxTv, asfalto, rastro pela fase, curvas/trocas/traseira, carro vermelho como na foto), PosicaoNaPista,
+    QuadroCurvas+LinhaCurva, FaixaVolta. TelaVisoes.swift: default → TelaGeral (TelaTV.swift preservado, não usado na geral).
+  PRÓXIMO: xcodegen --spec project.yml → compilar (receita do simulador com -derivedDataPath na memória reference_p1fast_appletv_freadas_e_bancada_mac.md)
+  → consertar erros → simulador: foto × nav-geral-0845.png → travas (smoke:tv-app, smoke:arquitetura, node-smoke-tv-visoes, node-smoke-gps-tv)
+  → conferir o plano chegando no JavaScriptCore (microtarefas da Promise) → reinstalar na Apple TV → painel p1fast-tvbox-visoes-2307.
+
+## RETOMADA 1107-0850 (07/11, depois do /clear; escrita antes da 1ª escrita)
+Passe × conferido agora: emissor TESTE pid 66256, :5199 pid 35349, :5198 pid 68114 vivos — confere; território tvbox-igual-1107 nesta janela
+(ttys002) — confere; painel p1fast-tvbox-visoes-2307 sem resposta (~/Downloads sem arquivo); git status: Cerebro/ModeloTV/TelaVisoes modificados +
+TelaGeral.swift novo — confere. Sigo do passo 1: xcodegen → compilar no simulador tvOS → consertar erros.
+- 07/11 ~08h5x (retomada 1107-0850) COMPILADO E ABERTO NO SIMULADOR:
+  · 1º build: 1 erro (TelaGeral.swift:214, Text concatenado longo estoura o type-check) → função textoTempos em partes → BUILD SUCCEEDED
+    (log scratchpad build-sim-2.txt). Simulador 89F5D023: abre na Visão geral; plano do stint CHEGA dentro do app («31/10 · 5 voltas · sem parada ·
+    não é de hoje», igual ao navegador) → passo 3 do passe (microtarefas da Promise) dispensado: funciona sem drenar.
+  · Acertos × foto nav-geral-0845.png: marca com espaços literais do mockup («P 1 · F A S T», «B R A S Í L I A»), à esquerda, linha fina à direita,
+    5.384 m com .06em; nuvem G: letter-spacing só em ACEL/FREIO/FORÇA G (o «sem G do RaceBox» encostava no ACEL).
+  · Travas: smoke:tv-app 71/71 APROVADO · smoke:arquitetura 52 ok/0 fail · node-smoke-tv-visoes 60 ok/0 · node-smoke-gps-tv 108 ok/0.
+  · Em curso: 6 fotos de minuto em minuto (scratchpad sim-geral-t1..t6.png) para ver voltas/faixa/coluna VOLTAS/rastro pela fase preenchidos.
+  · Foto t3 (08h58, 1:01 de volta 1): rastro do mapa PELA FASE (verde/vermelho/ouro) como no navegador, nuvem com células, glass com barras,
+    quadro das curvas com valores e «passando agora · ao vivo», faixa com a velocidade e as freadas — tudo vivo no app.
+  · Acertos da rodada (cópia antes: _versoes/TelaVisoes-antes-coluna-igual-0905.swift): coluna de visões = .tv-visoes do mockup (e = min(W/1412, H/720),
+    largura 132·e, topo 64·e, número da tecla em cima do nome, ativa ouro .14 + borda ouro, foco = borda ouro .45); selo = #cb-live-selo do modo TV
+    (pílula 22 px no canto); tela ignora a margem de segurança da TV (como o navegador); etiquetas «Melhor/Última/Ao vivo» sem maiúsculas (mockup).
+  · Foto t6 (09h01, volta 2): IGUAL ao navegador com dado real — volta 2 1:24,2 Δ −1,05, última/melhor 2:38,7, glass 3 linhas, coluna VOLTAS «v1 melhor»,
+    quadro com diferenças e REF, «Soma · última − melhor −0,71 s · Ideal pelos trechos 2:38,7», faixa v2 × v1 com ganha/freadas, linha de posição com
+    fantasma. Foto da coluna nova: scratchpad sim-coluna-1.png (selo em pílula, VISÕES numeradas) — confere com nav-geral-0845.png.
+  · 09h02 INSTALADO E ABERTO NA APPLE TV: instalar-na-appletv.sh 8608… 8608… → BUILD assinado, perfil inclui a TV, «App installed», «Launched»
+    (log scratchpad instalar-geral.txt); devicectl processes: p1fast-tv rodando (pid 1005) às 09:02:47.
+  · Escolha minha (ambiente da tela): foco do controle = borda ouro .45 do :focus-visible do navegador (antes era moldura branca 1,04×) — «igual».
+    Se na TV o foco ficar difícil de ver, voltar a moldura branca (cópia _versoes/TelaVisoes-antes-coluna-igual-0905.swift).
+  PRÓXIMO: (1) painel p1fast-tvbox-visoes-2307 tem 3 frases VELHAS: contexto «o app ainda não recebe essas contas»; Q4-A porque «porta de leitura do
+    plano no app, que ainda não existe»; Q5-C porque «o STINT do app não tem plano» → hoje o app lê o plano pela MESMA leitura do navegador
+    (lerUltimoPlanoStint via pedir/URLSession, entrada-cerebro.js:60-86) e mostra a Visão geral igual; cópia antes: _versoes/painel-…-antes-app-igual-0900.json;
+    editar JSON → montar-painel.py <template> <json> .claude-perguntas/pendentes/p1fast-tvbox-visoes-2307.html → reabrir (abrir-sem-foco.sh) → monitorar.sh
+    em 2º plano (há 2 escutas órfãs de conversas antigas: pids 8124 e 36653). (2) abrir a aba :5198 ?tv=1&canal=cockpit-bubi-dev-appletv para ele comparar
+    com a Apple TV. (3) commit não pedido — o auto-save leva.
+
+## RETOMADA 1107-0903b (07/11 ~09h1x, depois do /clear; escrita antes da 1ª escrita)
+Passe × conferido agora: território tvbox-igual-1107 em ttys002 (esta janela) — confere; emissor 66256, :5199 35349, :5198 68114 vivos — confere;
+painel p1fast-tvbox-visoes-2307 sem resposta em ~/Downloads — confere; escutas órfãs 8124 e 36653 vivas (mesmo slug, conversas anteriores desta
+janela) → encerro e religo UMA escuta desta conversa; git status igual ao passe. Sigo do passo 1: corrigir as 3 frases velhas do painel.
+- 07/11 ~09h0x (retomada 1107-0903b) PAINEL p1fast-tvbox-visoes-2307 ATUALIZADO (cópia antes: _versoes/painel-…-antes-app-igual-0900.json, idêntica ao
+  JSON antes da edição — cmp): contexto «o app ainda não recebe essas contas» → «desde 07/11 o app mostra a mesma Visão geral, com as mesmas contas
+  (inclusive a linha de posição) e o plano do stint lido pela mesma leitura»; Q4-A porque → «não depende de nada novo: o plano não diz se o dia é
+  corrida»; Q4-B → «depende de o plano passar a dizer que é corrida (hoje não diz)»; Q5-C → «Porta só de leitura para as GRAVAÇÕES» (o plano já é
+  lido); Q5-B porque + «a leitura do plano também usa o acesso anônimo»; Q2-C → «o plano passe a dizer qual pneu (hoje não diz)». Fontes:
+  entrada-cerebro.js:60-86 + Cerebro.swift:330-349 (app lê o plano); treino-stint.js:115-124 (chave anônima; sem campo corrida/pneu — grep vazio);
+  ios/p1fast-tv/Sources sem leitura de gravação (grep vazio). Remontado (9 perguntas), recarregado no Chrome dele, escutas órfãs 8124/36653
+  encerradas, UMA escuta nova desta conversa ligada.
+
+## OBRA «11 ERROS DO CÉREBRO» — autorizada pelo Flávio 07/11 ~09h1x («sim. pode corrigir os 11 erros»)
+Lista e ordem: ANEXO-app-tvbox.html §3 (= comissao/06-critico.md §5 + 4b do conferente). Território tvbox-igual-1107 ampliado (web/command-box/cerebro,
+tests, mockup-command-box-vista-piloto.html, ios/p1fast-tv). NENHUM código mexido ainda (só leitura). Números citados nas linhas do crítico são de
+versão antiga — conferir no arquivo atual (cerebro-gps-tv.js 595 l.; cerebro-tv-blocos-gps.js 760 l.).
+DESENHO (decidido, seguir):
+- Erros 1+2+6 juntos, casa cerebro-gps-tv.js:
+  · 6: parada conta também quando a TRANSMISSÃO ACABA com o carro parado (snapshot(nowMs): nowMs − agora.t > SEM_DADO_MS e paradoDesdeT != null e
+    !paradaContada → mesma marcação do verParada, idempotente); expor snapshot.parado {desdeT, s, contada}. Testes que passam o fim da gravação devem
+    chamar snapshot(últimoT + SEM_DADO_MS + 1) (conferir montarPaginaVolta em cerebro-pagina-volta.js:146-190).
+  · 1: a volta 'resfriamento' (= parou antes de RESFRIA_FRAC depois da linha = entrou no box) ganha validade POR TRECHO, regra ÚNICA adotada do
+    volta-sozinha.js do outro ramo (commit 1801238ed, resumoDoDia): varre do ÚLTIMO trecho para trás; sai o trecho cujo tempo foge > 8% (DESVIO_TRECHO_BOX)
+    da mediana das voltas válidas; para no 1º que não foge; sem volta válida, sai a volta inteira. Aquecimento/parada: nenhum trecho vale (regra 28/10).
+    Campo por volta: v.trechosValem (nº de trechos do início que valem) ou equivalente.
+  · 2: UMA função de referência no cérebro: snapshot.referencia = { n, tempoS, nome «melhor válida do dia · V3», idealS, idealComo 'trechos'|'setores',
+    trechos[i] = {n, tempoS} melhor passagem VÁLIDA }; melhorVolta/deltaUltimaS/melhoresSetores/voltaIdealS passam a ser só de válidas (voltaIdealS = a
+    ideal única: trechos se houver, senão setores); trechos.melhoresS/voltaIdealS/perdasUltima = os mesmos números das válidas; consistência e média só
+    válidas; Δ acumulado soma só válidas. Blocos (curva, coach, posicao/fantasma, quadro, verde) usam s.referencia.trechos[i].n em vez dos laços próprios.
+    Consumidores a conferir: mockup :8714-8823, :9511-9519; entrada-cerebro.js:131-132; cerebro-pagina-volta.js:170-185; web/volta/pagina-volta.html.
+    Testes que hoje afirmam a DIFERENÇA (node-smoke-gps-tv.mjs:393 «ideal com todas é outro número») viram «mesmo número» + controle que reprova.
+  · Prova: gravação 31/10 (fixture volta-sozinha-2026-10-31) → V4 'resfriamento', S/reta final fora; ideal ≠ 155,172 (com V4 inteira); referência V3.
+- 3: chegada-gps.js:51-60 — buraco entre os 2 pontos da linha > KM_BURACO_MS → volta(s) com tempo não confiável, fora da referência (motivo no pacote).
+- 4b: lugaresRepetidos(pancadas) só refaz quando FECHA um grupo (cache pelo nº de grupos fechados). 4: freadas incrementais fora da linha da tela
+  (entrada-cerebro.js ~99-107 + ModeloTV.swift; conferir).
+- 5: regra «sessão nova» no cérebro (dia de Brasília diferente ou buraco longo sem dado) → reiniciar; app e TV do navegador usam a mesma.
+- 7: LUGAR_FRAC → LUGAR_M = 13 m ÷ 5.476 m (traçado oficial, provar-cerebro.mjs:155); comentário certo; faixa diz «velocidade» (casa ~27 m).
+- 8: cerebro-replay.js (~241-245) janela da curva começa na pisada (inicioFreadaM), senão ANTES_DA_ENTRADA_M.
+- 9: cerebro-pagina-volta.js pontosDaGravacao repassa gVert e giroZ.
+- 10: régua única «freou no ponto» = 5 m exportada do cérebro; TelaFreadas.swift (~208, 3 m) lê do pacote.
+Cada um: catraca + controle que reprova; no fim todas as travas (smoke:gps-tv, tv-blocos-gps, tv-quadro-curvas, tv-faixa-volta, tv-tempo-nuvem-posicao,
+trechos-volta, tv-visoes, tv-replay, pagina-volta, arquitetura, tv-app) + reempacotar o cérebro do app (ios/p1fast-tv/Resources/cerebro-tv.js) + simulador.
+
+### RETOMADA 1107-0918 (07/11, conversa nova depois do /clear)
+- Passe diz: nada de código mexido; território tvbox-igual-1107 ampliado. CONFERIDO: território vivo nesta janela (ttys002) com os 5 caminhos;
+  git status mostra ios/p1fast-tv/* modificados (obra anterior «app igual ao navegador»), cérebro web sem modificação. Painel 2307 sem resposta
+  em ~/Downloads; escuta velha encerrada e rearmada nesta conversa. Segundo plano vivo: emissor 66256, :5199 (35349), :5198 (68114).
+- Pedido NOVO (via janela imac-78, palavras dele ~09h20): NUVEM DE G sobre o vídeo — sai o rastro branco; fica bolinha viva; nova bolinha
+  FANTASMA = G da melhor passagem válida do trecho em curso na mesma fração; casas amarelas = só passagens do trecho em curso (histórico +
+  volta atual); trocou de trecho, limpa; rótulo «Curva 01 · N passagens». Vale TV web e app. ASSUMIDO por esta janela, entra logo depois do erro 2.
+- 07/11 ~09h3x (conversa 1107-0918) — AINDA NENHUM CÓDIGO MEXIDO. Feito: cópias em _versoes/*-antes-11erros-1107.js (cerebro-gps-tv,
+  cerebro-tv-blocos-gps, cerebro-pagina-volta, entrada-cerebro). LINHA DE BASE das travas (antes de mexer): gps-tv 108/0, tv-blocos-gps 26/0,
+  tv-faixa-volta 37/0, tv-quadro-curvas 35/0, tv-tempo-nuvem-posicao 72/72, tv-visoes 60/0, tv-replay 65/0, trechos-volta 24/0, arquitetura 52/0,
+  pagina-volta 45/1 — a falha JÁ EXISTIA: «iPhone: os 16 arquivos da página têm cópia idêntica no app» (ios/p1fast-ios/Resources/Cockpit/web
+  desatualizado em cerebro-pagina-volta.js e cerebro-gps-tv.js; fora do território — só anotar, não recopiar o app do iPhone).
+- Detalhes de desenho fechados nesta leitura (seguir):
+  · erro 6: montarPaginaVolta (cerebro-pagina-volta.js:155) passa a chamar snapshot(último t + SEM_DADO_MS + 1) — gravação acabada = transmissão
+    acabou. TV web chama snapshot(relogio()), app snapshot(agoraMs): os dois já passam o relógio; __aplicarPainelStint chama sem nowMs (não marca).
+  · erro 2: deltaUltimaS = última VÁLIDA − melhor válida (expor ultimaValidaN); overlay da TV (mockup desenharTempos ~8816) mostra o Δ com o nº.
+    stint.voltas continua com todas (cada uma com descarte), deltaS contra a melhor válida; média/total/consistência/Δ acumulado só válidas.
+    melhoresSetores só de voltas sem descarte. Quadro: MELHOR por curva = s.referencia.trechos[i] (n por linha) → mudar o rótulo
+    «MELHOR = volta nº X» no mockup (~8937, ~8964) e TelaGeral.swift (~675, ~776) para «MELHOR = sua melhor passagem válida em cada curva»;
+    somaDeltaS passa a ser «quanto falta para a ideal». Faixa (volta inteira) segue com a melhor volta válida (referencia.n).
+  · Consumidores conferidos por grep: mockup 8714-8720 (setores/ideal), 8778-8792 (linhasTrechos lê s.trechos.validas — manter o campo), 8816-8823,
+    8937/8963/8964/8967, 9505-9519; entrada-cerebro.js:131-132; cerebro-pagina-volta.js:170-185; web/volta/pagina-volta.html:150-176,302-311;
+    TelaGeral.swift 675/763/776/798; TelaTV.swift:88; Cerebro.swift:24,156. Testes que mudam: node-smoke-gps-tv.mjs:56-58,366-396;
+    node-smoke-trechos-volta.mjs:84-94; tv-quadro-curvas:79-101,203; tv-blocos-gps:69-86; tv-faixa-volta:158; tv-tempo-nuvem-posicao:71,298.
+- Combinados com outras janelas (07/11 ~09h3x): imac-78 passou a NUVEM DE G para esta janela e encerrou (não escreve aqui). imac-54 («P1FAST -
+  estudo freada no mapa da TV», worktree tv-freada-mapa) faz estudo do mapa (ápice, pisou/soltou, linha da melhor passagem) SEM tocar aqui;
+  avisei que esta janela não mexe em desenharTrechosMapa/desenharTrocas/mapa do TelaGeral, e que a melhor passagem mora em
+  s.referencia.trechos[i].n — prometi avisar quando a referência estiver commitada.
+
+### RETOMADA 1107-0924 (07/11, conversa nova depois do /clear; escrita antes da 1ª escrita de código)
+- Passe × conferido: território tvbox-igual-1107 vivo em ttys002 (esta janela) com os 5 caminhos — confere; emissor 66256, :5199 35349,
+  :5198 68114 vivos — confere; painel 2307 sem resposta em ~/Downloads — confere; escuta órfã 36338 (conversa anterior) encerrada, UMA nova
+  desta conversa; git status igual ao passe (cérebro web sem modificação). Sigo do passo 2: erros 1+2+6 em cerebro-gps-tv.js.
+- 07/11 até 09h31 (conversa 1107-0924) — AINDA NENHUM CÓDIGO MEXIDO. Li inteiros cerebro-gps-tv.js, cerebro-tv-blocos-gps.js, cerebro-replay.js
+  (:55-215), entrada-cerebro.js:88-180, Cerebro.swift, TelaTV.swift:75-100, mockup 3604-3626/8706-8830/8925-8975/9495-9525. Desenho FECHADO (escrever direto):
+  · cerebro-gps-tv.js: export DESVIO_TRECHO_BOX = 0.08 + mediana(); marcarParada() tirada do verParada (mesmo corpo); no snapshot, ANTES das contas:
+    if (nowMs != null && agora && nowMs − agora.t > SEM_DADO_MS && paradoDesdeT != null && !paradaContada) marcarParada(); expor
+    snapshot.parado = {desdeT, s, contada} | null. marcarValidade(validas) a cada snapshot: sem descarte → v.trechosValem = nº de trechos;
+    'resfriamento' com trechos → varre do último para trás contra a mediana das válidas com todos os trechos (> 8% sai; para no 1º que não foge;
+    sem válidas = 0); aquecimento/parada/sem trechos → 0. referencia SEMPRE objeto: {n, tempoS, nome 'melhor volta válida · V<n>', idealS,
+    idealComo 'trechos'|'setores'|null, trechos[i] = {n, tempoS}|null (só i < v.trechosValem, empate = a 1ª), fora[{n, motivo, trechosValem}]}.
+    melhorVolta/ultimaValidaN/deltaUltimaS (última VÁLIDA − melhor válida)/melhoresSetores (só sem descarte)/voltaIdealS (= referencia.idealS)/
+    trechos.melhoresS = validas.melhoresS = referencia.trechos[i].tempoS; trechos.voltaIdealS = validas.voltaIdealS; perdasUltima = perdasValida;
+    consistencia = consistenciaDe(validas). Atualizar o cabeçalho (parágrafo dos descartes + referência única).
+  · cerebro-replay.js: indexarSessao → c.snapshot(tFim + SEM_DADO_MS + 1); no passo(), quando vira fim (t >= TFIM) chamar UMA vez
+    exibido.c.snapshot(TFIM + SEM_DADO_MS + 1) (marca a parada sem mudar o tCerebro da tela — a TV do replay continua "fresca" no fim).
+  · cerebro-pagina-volta.js:155 snapshot(null) → snapshot(último t + SEM_DADO_MS + 1).
+  · blocos: validasEMelhor → melhorV = a volta de s.referencia.n; refDoTrecho(i) = a volta de s.referencia.trechos[i].n (curva, coach, posicao/
+    fantasma, quadro por linha com refVolta próprio); stint.mediaS/totalS/nValidas só válidas, deltaS de cada volta contra a melhor válida,
+    idealS = s.referencia.idealS + idealComo; deltaAcum soma só válidas, contra 'melhor volta válida'; quadro.melhor/refVolta = melhor volta
+    (faixa e cabeçalho), MELHOR de cada linha = melhor passagem válida da curva.
+  · telas: mockup desenharTempos mostra o Δ com «· V<ultimaValidaN>» quando a última volta não é a válida; stint «média» com «N válidas» e «ideal
+    pelos trechos|setores»; quadro rodapé «MELHOR = sua melhor passagem válida em cada curva» e soma = «quanto falta para a ideal»; entrada-cerebro
+    quadro() ganha deltaN = s.ultimaValidaN; TelaTV.swift mostra «· v<deltaN>» no Δ quando deltaN ≠ ultima.n; TelaGeral.swift 675/776/794-799 iguais
+    ao mockup. web/volta/pagina-volta.html está FORA do território: conferir (territorio.sh conferir) antes de mexer; se só lê os campos, não muda.
+
+### RETOMADA 1107-0930 (07/11, conversa nova depois do /clear; escrita antes da 1ª escrita de código)
+- Passe × conferido: território tvbox-igual-1107 vivo em ttys002 com os 5 caminhos — confere; emissor 66256, :5199 35349, :5198 68114 vivos —
+  confere; painel 2307 sem resposta em ~/Downloads — confere; escuta órfã 86509 (conversa anterior) encerrada, UMA nova desta conversa;
+  git status igual ao passe (cérebro web sem modificação). Sigo do passo 2: escrever erros 1+2+6 pelo desenho fechado em «(conversa 1107-0924)».
+- 07/11 ~09h5x (conversa 1107-0930) — ERROS 1+2+6 ESCRITOS no cérebro (sintaxe ok, node --check), telas AINDA NÃO:
+  · cerebro-gps-tv.js (595→658 l.): DESVIO_TRECHO_BOX 0.08 + mediana; marcarParada() tirada do verParada; snapshot marca a parada quando
+    nowMs − agora.t > SEM_DADO_MS com carro parado; snapshot.parado; marcarValidade → v.trechosValem; snapshot.referencia (sempre objeto);
+    melhorVolta/ultimaValidaN/deltaUltimaS/melhoresSetores/voltaIdealS/trechos.melhoresS/voltaIdealS/perdasUltima/consistencia só válidas; cabeçalho.
+  · cerebro-replay.js: import SEM_DADO_MS; indexarSessao snapshot(tFim+SEM_DADO_MS+1); alimentar() marca o fim UMA vez (b.fimVisto).
+  · cerebro-pagina-volta.js: snapshot(último t + SEM_DADO_MS + 1).
+  · cerebro-tv-blocos-gps.js: referenciaDe(s) {melhorV, refDoTrecho(i)} no lugar dos laços próprios (curva, coach, posicao/fantasma,
+    quadro por linha com refVolta, perda por curva); stint nValidas/média/total só válidas, idealS/idealComo da referência; deltaAcum
+    contra 'melhor volta válida', soma só válidas (lista com valida), ultimaN; cabeçalho.
+  · PROVA 31/10 (script /private/tmp/claude-501/-Users-imac-Projetos-p1fast-worktrees-tv-box-aovivo/3b412a6f-b501-4b88-a50d-93a7c5a0fd3f/scratchpad/prova-31-10.mjs,
+    antes = cópia _versoes): ANTES V4 177,037 valendo, ideal trechos 155,172, consistência 4 voltas; DEPOIS com fim da transmissão:
+    V4 [resfriamento] trechosValem 12/15, ideal 155,990 (trechos), referência V3 157,341, Δ 0 (última válida V3), consistência 3 voltas.
+  · TRAVAS depois (linha de base entre parênteses): gps-tv 105/3 (108/0), tv-blocos-gps 23/3 (26/0), trechos-volta 22/2 (24/0),
+    tv-visoes 58/2 (60/0), pagina-volta 45/1 (45/1 igual), faixa 37/0, quadro 35/0, nuvem-posicao 72/72, replay 65/0, arquitetura 52/0.
+    TRIAGEM: 9 = régua velha (afirmam melhor/ideal/perdas/Δ acum/consistência com TODAS as voltas — mudança do desenho): gps-tv «as outras
+    contas não mudam», «21/06 perdeu sem aquecimento», «controle ideal com todas é outro número»; tv-blocos-gps «Δ acumulado soma as voltas»,
+    «coach aponta o trecho» e «coach vírgula» (21/06 só V2 válida → sem perda: trocar a fixture/afirmação), trechos-volta «ideal 158,172» e
+    «a última perdeu». 2 = SISTEMA (tv-visoes «mesma conta da tela Freadas» e «cache: cérebro novo»): criarFreadasDaSessao (cerebro-tv-visoes.js:80)
+    guarda o cache só por nº de voltas e montarPaginaVolta agora trata o fim dos pontos como fim da transmissão → V4 resfriamento num, não no outro.
+  · CONSERTO DECIDIDO (fazer já na próxima conversa): (a) feedGps: antes do detector.ingestGps, if (agora && t − agora.t > SEM_DADO_MS &&
+    paradoDesdeT != null && !paradaContada) marcarParada() — buraco na transmissão com carro parado conta igual ao vivo e no replay/página;
+    (b) montarPaginaVolta(linhas, opts): opção transmissaoAcabou (padrão true; tirar do spread para o cérebro) → snapshot(último t + SEM_DADO_MS + 1)
+    só se true, senão snapshot(último t); (c) criarFreadasDaSessao.ler: chave do cache = nº de voltas + assinatura dos descartes
+    (snap.voltas.map(v => v.descarte||'').join(',')) e montarPaginaVolta(pontos, { transmissaoAcabou: snap.fresco === false });
+    (d) tv-visoes:77 comparar com montarPaginaVolta(pontos, { transmissaoAcabou: false }) + caso novo: snapshot(último+SEM_DADO_MS+1) → Freadas
+    refeitas, V4 não vale = montarPaginaVolta(pontos) padrão. Depois: atualizar as 9 réguas velhas com controle que reprova; seguir o passo 2
+    do passe (telas: mockup, entrada-cerebro deltaN, TelaTV.swift, TelaGeral.swift; pagina-volta.html fora do território → conferir).
+
+### RETOMADA 1107-0941 (07/11, conversa nova depois do /clear; escrita antes da 1ª escrita de código)
+- Passe × conferido: território tvbox-igual-1107 vivo em ttys002 com os 5 caminhos — confere; emissor 66256, :5199 35349, :5198 68114 vivos —
+  confere; painel 2307 sem resposta em ~/Downloads — confere; escuta órfã 36040 (conversa anterior) encerrada, UMA nova desta conversa;
+  git status = cérebro web modificado em 4 arquivos (erros 1+2+6) — confere. Sigo do passo 2: conserto (a)-(d) da tela Freadas.
+- 07/11 até 09h57 (conversa 1107-0941) — CONSERTO (a)-(d) FEITO E PROVADO + 8 RÉGUAS VELHAS ATUALIZADAS:
+  · (a) cerebro-gps-tv.js feedGps: buraco > SEM_DADO_MS com carro parado no último ponto → marcarParada() antes do detector.ingestGps.
+  · (b) cerebro-pagina-volta.js: opção transmissaoAcabou (padrão true, fora do spread do cérebro).
+  · (c) cerebro-tv-visoes.js criarFreadasDaSessao: chave = nº voltas + descartes + fim/vivo; acabou = snap.fresco === false || snap.parado.contada
+    (a parada em curso que já contou na TV conta na página); montarPaginaVolta(pontos, { transmissaoAcabou: acabou }).
+  · (d) tv-visoes: «mesma conta ao vivo» com transmissaoAcabou:false + 4 casos novos do fim da transmissão (depois das réguas do cache).
+  · Réguas velhas trocadas (erro 2 = só válidas): gps-tv 3 (+3 controles: consistência ≠ 6 voltas, CURVA 01 +1,379 à mão, ideal com todas à mão);
+    tv-blocos-gps: atalho semDescarte (apagava v.descarte) trocado por rodar(…, semBox) = a mesma gravação a partir do 1º ponto andando
+    (PARADO_KMH) — as 2 voltas valem pelo próprio cérebro; Δ acum só válidas + controle soma as 2 sem box; trechos-volta: ideal 159,597
+    (só V2) + controle 158,172 à mão; «a última perdeu» vazio com 1 válida, conta provada na gravação sem box.
+  · TRAVAS: gps-tv 111/0, tv-blocos-gps 28/0, trechos-volta 26/0, tv-visoes 64/0, faixa 37/0, quadro 35/0, nuvem-posicao 72/72, replay 65/0,
+    arquitetura 52/0, pagina-volta 45/1 (a falha antiga do app do iPhone, fora do território — igual à linha de base).
+  · CONTROLE (espelho fora do repositório em scratchpad/controle-antes, cérebro = git HEAD = cópias _versoes): gps-tv 5 FAIL, tv-blocos-gps 1,
+    trechos-volta 3, tv-visoes 3 (e 5 só com o cache velho em scratchpad/controle-visoes) — as réguas novas reprovam o cérebro antigo.
+  · Prova 31/10 rerodada: igual (V4 resfriamento 12/15, ideal 155,172→155,990, referência V3, consistência 3).
+  · PRÓXIMO: telas (passo 4 do passe 1107-0941).
+- 07/11 até 09h57 (conversa 1107-0941) — TELAS ESCRITAS (ainda NÃO provadas na tela nem no simulador; smoke:tv-app e reempacote NÃO rodados):
+  · mockup (cópia _versoes/mockup-antes-telas-11erros-1107.html): desenharTempos rótulo «delta · V<ultimaValidaN>» quando a última fechada
+    não vale; stint «N válidas» (st.nValidas) + ideal «pelos trechos|pelos setores» (st.idealComo); quadro rodapé «MELHOR = sua melhor
+    passagem válida em cada curva» e soma «Falta para a ideal nas curvas». Referência do topo (melhor volta válida · nº) mantida.
+  · app: entrada-cerebro.js quadro() deltaN = s.ultimaValidaN; Cerebro.swift Quadro.deltaN; TelaTV.swift Δ «· v<n>» quando deltaN ≠ ultima.n
+    (cópias _versoes/TelaTV-antes-11erros-1107.swift, Cerebro-antes-telas-11erros-1107.swift); TelaGeral.swift 777/797 iguais ao mockup
+    (cópia _versoes/TelaGeral-antes-telas-11erros-1107.swift); 675 já igual (não mexido).
+  · web/volta/pagina-volta.html: território LIVRE, só lê os campos — não muda.
+  · Travas depois das telas: gps-tv 111/0, quadro 35/0, arquitetura 52/0 (as demais não tocadas por esta etapa).
+  · Git: auto-save não commitou desde 08:45 → a referência ainda NÃO está commitada; aviso à imac-54 (passo 5) fica para quando estiver.
+  · PRÓXIMO: npm run smoke:tv-app + reempacotar cerebro-tv.js + build/simulador tvOS; foto do meu controle da TV do navegador
+    (:5199/:5198) conferindo os 3 textos; avisar imac-54; depois NUVEM DE G e erros 3, 4b, 4, 5, 7, 8, 9, 10.
+- 07/11 09h57 PONTO DE PARADA gravado: passe /Users/imac/.claude/retomadas/20261107-0956-tvbox.md (RETOMAR 1107-0956); seguir do PRÓXIMO do bloco acima.
+
+### RETOMADA 1107-0956 (07/11 09h59, conversa nova depois do /clear; escrita antes da 1ª escrita)
+- Passe × conferido: território tvbox-igual-1107 vivo em ttys002 com os 5 caminhos — confere; emissor 66256, :5199 35349, :5198 68114 vivos —
+  confere; painel 2307 sem resposta em ~/Downloads — confere; escuta órfã 1265 (conversa anterior) encerrada, UMA nova desta conversa;
+  git status = cérebro + telas modificados, último auto-save 08:45 (referência ainda NÃO commitada) — confere. Sigo do passo 2: smoke:tv-app,
+  reempacote, build/simulador.
+- 07/11 até 10h20 (conversa 1107-0956) — APP E TV PROVADOS COM O CÉREBRO NOVO:
+  · smoke:tv-app ANTES do reempacote 67/71 (controle: pacote velho reprova — impressão 44e95dda × fonte fc09007a; Visão geral ≠); pacote
+    refeito (cópia _versoes/cerebro-tv-pacote-antes-11erros-1107.js; impressão fc09007a24de55ea, 160 KB, 23 fontes); DEPOIS 71/71 APROVADO
+    (provar-cerebro.mjs, 3 min 52 s).
+  · build simulador tvOS BUILD SUCCEEDED (0 erro); app instalado e aberto no simulador 89F5D023 (10h13). Foto 10h19 (scratchpad
+    sim-geral-2.png): V1 2:37,3 melhor, V2 2:57,0 marcada «não vale» na faixa (v2*), rodapé «MELHOR = sua melhor passagem válida em cada
+    curva» + «Falta para a ideal nas curvas +0,73 s · Ideal pelos trechos 2:36,1», referência «melhor volta válida · nº 1».
+  · TV do navegador, replay 31/10 no meu controle (:5199, 8×, pulado ao fim): stint nValidas 3, V4[resfriamento], ideal 155,99, falta +0,86;
+    «delta · V3» certo no overlay (escondido no modo TV — só Command Box); bloco «média N válidas / ideal pelos trechos» = disposição antiga
+    da TV (não aparece na Visão geral). TV ao vivo (:5198, recarregada 10h13): V1[resfriamento] 177,037 = a volta de box entre repetições.
+  · ACHADO (ambiente de prova, não sistema): o replay no meu controle usou cerebro-replay.js VELHO (transferSize 0 = cache do navegador sem
+    perguntar ao servidor; fetch no-store traz o novo). Limpei com CDP Network.clearBrowserCache (script scratchpad/limpar-cache.cjs, NODE_PATH
+    do cdai/frontend) → fim certo. Risco: a aba do Chrome DELE em :5199 pode ter a mesma cópia velha do replay — ao abrir para ele, avisar
+    «recarregar com Cmd+Shift+R» ou trocar a porta. Prova em node do mesmo caminho (scratchpad/replay-fim.mjs): tocar até o fim e pular 99,9%
+    + tocar → V4[resfriamento] 12/15, ideal 155,99 nos dois.
+  · TelaTV.swift (Δ «· v<n>») NÃO é aberta por ninguém (TelaRaiz → TelaVisoes/TelaGeral): mudança inofensiva, sem prova de tela.
+  · PRÓXIMO: (1) foto do app × TV ao vivo no MESMO instante (as duas ouvem o emissor; conferir V e números iguais); (2) abrir a aba
+    :5198 no Chrome dele (chrome-dev.sh abrir); (3) git log — se o auto-save commitou o cérebro, avisar imac-54 (s.referencia.trechos[i].n);
+    (4) NUVEM DE G; depois erros 3, 4b, 4, 5, 7, 8, 9, 10.
+- 07/11 10h2x PONTO DE PARADA gravado: passe /Users/imac/.claude/retomadas/20261107-1019-tvbox.md (RETOMAR 1107-1019); seguir do PRÓXIMO do bloco «(conversa 1107-0956)».
+
+### RETOMADA 1107-1019 (07/11 ~10h2x, conversa nova depois do /clear; escrita antes da 1ª escrita)
+- Passe × conferido: território tvbox-igual-1107 vivo em ttys002 com os 5 caminhos — confere; emissor 66256, :5199 35349, :5198 68114 vivos —
+  confere; simulador 89F5D023 ligado — confere; painel 2307 sem resposta em ~/Downloads — confere; escuta órfã 13356 (conversa anterior)
+  encerrada, UMA nova desta conversa; git log: último auto-save 08:45 → cérebro ainda NÃO commitado (aviso à imac-54 segue esperando).
+  Sigo do PRÓXIMO (1): foto do app × TV ao vivo no mesmo instante.

@@ -130,6 +130,9 @@ function quadro(agoraMs) {
     ultima: s.ultimaVolta ? { n: s.ultimaVolta.n, tempoS: num(s.ultimaVolta.tempoS) } : null,
     melhor: s.melhorVolta ? { n: s.melhorVolta.n, tempoS: num(s.melhorVolta.tempoS) } : null,
     deltaUltimaS: num(s.deltaUltimaS),
+    // 07/11 (erro 2): o Δ é da última volta VÁLIDA (contra a melhor válida); deltaN diz qual é — a tela mostra quando
+    // a última fechada não vale (box)
+    deltaN: s.ultimaValidaN != null ? s.ultimaValidaN : null,
     nVoltas: s.voltas.length,
     kmSessao: num(s.kmSessao),
     rastro: (s.mapa && s.mapa.volta || []).map((p) => [p.x, p.y, p.kmh == null ? -1 : p.kmh, FASE_NUM[p.fase] || 0]),

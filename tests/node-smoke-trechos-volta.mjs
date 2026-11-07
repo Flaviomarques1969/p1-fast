@@ -5,7 +5,7 @@
 // Fonte: _design-reference/BARRAS-BRASILIA-FLAVIO-APROVADO-2026-05-27.json (o mesmo que o carro lê).
 // Offline. Cada regra tem um CONTROLE que tem de dar o resultado oposto.
 import { readFileSync } from 'node:fs';
-import { criarCerebroGpsTv } from '../web/command-box/cerebro/cerebro-gps-tv.js';
+import { criarCerebroGpsTv, PARADO_KMH } from '../web/command-box/cerebro/cerebro-gps-tv.js';
 import { TRECHOS_BRASILIA, FONTE_TRECHOS_BRASILIA } from '../web/command-box/trechos-brasilia.js';
 import { TIPO_POR_CURVA } from '../web/command-box/tipos-curva-brasilia.js';
 
@@ -79,19 +79,32 @@ t('real 21/06: 2 voltas fechadas, cada uma com um tempo por trecho', fechadas.le
   && fechadas.every(v => v.trechos && v.trechos.length === s.trechos.lista.length), fechadas.length);
 t('real 21/06: a soma dos trechos = tempo da volta (±0,002)', fechadas.every(v => perto(soma(v.trechos.map(x => x.tempoS)), v.tempoS, 0.002)),
   fechadas.map(v => soma(v.trechos.map(x => x.tempoS)) + ' × ' + v.tempoS).join('; '));
-t('real 21/06: tempos 194,953 e 159,597; ideal pelos trechos 158,172 (≤ melhor volta)',
-  perto(fechadas[0].tempoS, 194.953, 0.002) && perto(fechadas[1].tempoS, 159.597, 0.002)
-  && perto(s.trechos.voltaIdealS, 158.172, 0.002) && s.trechos.voltaIdealS <= fechadas[1].tempoS, s.trechos.voltaIdealS);
+// erro 2 (07/11): o ideal pelos trechos é só das voltas que valem — a volta 1 é aquecimento (box antes da linha),
+// então o ideal = a própria volta 2 (159,597). Controle: com as duas voltas (conta à mão) seria 158,172.
+const idealTodas = soma(fechadas[1].trechos.map((x, i) => Math.min(x.tempoS, fechadas[0].trechos[i].tempoS)));
+t('real 21/06: tempos 194,953 e 159,597; ideal pelos trechos que valem 159,597 (só a volta 2 vale)',
+  perto(fechadas[0].tempoS, 194.953, 0.002) && perto(fechadas[1].tempoS, 159.597, 0.002) && fechadas[0].descarte === 'aquecimento'
+  && perto(s.trechos.voltaIdealS, 159.597, 0.002) && s.trechos.voltaIdealS <= fechadas[1].tempoS, s.trechos.voltaIdealS);
+t('controle: com a volta de aquecimento junto o ideal seria 158,172 (conta à mão)', perto(idealTodas, 158.172, 0.002)
+  && !perto(idealTodas, s.trechos.voltaIdealS, 0.002), idealTodas);
 t('real 21/06: mínima do trecho ≤ entrada e ≤ saída, com o lugar', fechadas.every(v => v.trechos.every(x =>
   x.kmhMin != null && x.kmhMin <= x.kmhEntrada + 1e-9 && x.kmhMin <= x.kmhSaida + 1e-9 && x.minX != null)));
 t('real 21/06: a saída de um trecho é a entrada do seguinte (mesmo ponto da fronteira)',
   fechadas.every(v => v.trechos.every((x, i) => i === 0 || x.kmhEntrada === v.trechos[i - 1].kmhSaida)));
 t('real 21/06: volta em curso sabe o trecho atual (3ª volta para no 6º, a gravação acaba ali)',
   s.voltaAtual && s.voltaAtual.n === 3 && s.voltaAtual.trechoAtual === 6, JSON.stringify(s.voltaAtual));
-const pu = s.trechos.perdasUltima;
+// "a última perdeu" só entre as voltas que valem: com a volta 1 de aquecimento não há com quem comparar (vazio).
+// Para provar a conta, a mesma gravação a partir do 1º ponto andando (sem o box antes da 1ª volta: as duas valem).
+t('"a última perdeu" com só uma volta que vale = nada (não compara com o aquecimento)', s.trechos.perdasUltima.length === 0,
+  JSON.stringify(s.trechos.perdasUltima));
+const cerSemBox = criarCerebroGpsTv();
+for (const p of pts.slice(pts.findIndex(a => typeof a.kmh === 'number' && a.kmh >= PARADO_KMH))) cerSemBox.feedGps(p);
+const sSB = cerSemBox.snapshot(null);
+const pu = sSB.trechos.perdasUltima;
 t('"a última perdeu": só trecho pior que o melhor, do maior para o menor, até 3, com a conta certa',
-  pu.length > 0 && pu.length <= 3 && pu.every((x, i) => x.difS > 0 && (i === 0 || pu[i - 1].difS >= x.difS)
-    && perto(x.difS, fechadas[1].trechos[x.i - 1].tempoS - s.trechos.melhoresS[x.i - 1], 0.001)), JSON.stringify(pu));
+  sSB.voltas.length === 2 && sSB.voltas.every(v => !v.descarte)
+  && pu.length > 0 && pu.length <= 3 && pu.every((x, i) => x.difS > 0 && (i === 0 || pu[i - 1].difS >= x.difS)
+    && perto(x.difS, sSB.voltas[1].trechos[x.i - 1].tempoS - sSB.trechos.melhoresS[x.i - 1], 0.001)), JSON.stringify(pu));
 // controle: cadastro quebrado não derruba volta nem setor — só some o trecho
 const cerQ = criarCerebroGpsTv({ trechos: invertida, tipoPorCurva: TIPO_POR_CURVA });
 for (const p of pts) cerQ.feedGps(p);

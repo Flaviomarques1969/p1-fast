@@ -74,21 +74,28 @@ export function freadasEnxuto(F) {
 const SEM_VOLTA = Object.freeze({ ok: false, motivo: 'nenhuma volta fechada', temG: false, ref: null, voltas: [], curvas: [] });
 
 /**
- * Freadas da sessão até agora, refeitas só quando fecha volta nova ou o cérebro é outro (replay recria o cérebro).
+ * Freadas da sessão até agora, refeitas só quando fecha volta nova, muda o descarte de alguma volta (o 'resfriamento'
+ * chega depois, quando o carro para na volta seguinte ou a transmissão acaba), a transmissão acaba/volta, ou o
+ * cérebro é outro (replay recria o cérebro). A página é montada com o MESMO fim de transmissão do snapshot
+ * (snap.fresco / snap.parado.contada) — senão a parada em curso viraria descarte num lado e não no outro (07/11).
  * @returns {{ ler(cerebro, snap): object }}  cerebro = criarCerebroGpsTv({ guardarPontos: true }); snap = cerebro.snapshot(...)
  */
 export function criarFreadasDaSessao() {
-  let pontosVistos = null, voltasVistas = -1, cache = null;
+  let pontosVistos = null, chaveVista = null, cache = null;
   return {
     ler(cerebro, snap) {
       const pontos = cerebro && typeof cerebro.pontosAceitos === 'function' ? cerebro.pontosAceitos() : null;
-      const n = snap && Array.isArray(snap.voltas) ? snap.voltas.length : 0;
-      if (cache && pontos === pontosVistos && n === voltasVistas) return cache;
-      pontosVistos = pontos; voltasVistas = n;
+      const voltas = snap && Array.isArray(snap.voltas) ? snap.voltas : [];
+      const n = voltas.length;
+      // a parada em curso já contou no cérebro da TV (transmissão acabou, ou parado > PARADA_S) = conta também na página
+      const acabou = !!snap && (snap.fresco === false || !!(snap.parado && snap.parado.contada));
+      const chave = n + '|' + voltas.map((v) => v.descarte || '').join(',') + '|' + (acabou ? 'fim' : 'vivo');
+      if (cache && pontos === pontosVistos && chave === chaveVista) return cache;
+      pontosVistos = pontos; chaveVista = chave;
       // sem a opção guardarPontos o cérebro devolve [] (nunca null): com volta fechada e nenhum ponto guardado, dizer o motivo
       if (!n) cache = SEM_VOLTA;
       else if (!pontos || !pontos.length) cache = { ...SEM_VOLTA, motivo: 'o cérebro não guarda os pontos (opção guardarPontos desligada)' };
-      else cache = freadasEnxuto(analisarFreadas(montarPaginaVolta(pontos)));
+      else cache = freadasEnxuto(analisarFreadas(montarPaginaVolta(pontos, { transmissaoAcabou: acabou })));
       return cache;
     },
   };

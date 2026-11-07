@@ -4,8 +4,8 @@
 //
 // Entra: o snapshot do cerebro-gps-tv criado com { guardarVoltas: true } (voltas fechadas com perfil ponto a
 // ponto {t,p,d,kmh,x,y,gl,ga,z}). Sai: um pacote pronto por bloco — a TV só pinta.
-//   stint       volta atual, voltas feitas, tempo de cada uma, melhor, média, decorrido
-//   deltaAcum   Δ de cada volta e Δ acumulado contra a MELHOR DA SESSÃO (recorde histórico não sai do GPS)
+//   stint       volta atual, voltas feitas, tempo de cada uma, melhor, média (das válidas), decorrido
+//   deltaAcum   Δ de cada volta e Δ acumulado (só das válidas) contra a MELHOR VOLTA VÁLIDA (recorde histórico não sai do GPS)
 //   curva       a curva da vez (a atual; numa reta, a próxima) com:
 //     passagem  entrada / mínima / saída em km/h da ÚLTIMA volta × a passagem mais rápida do trecho, Δ s
 //     frenagem  G longitudinal MEDIDO pelo RaceBox: onde começou a frear (m antes da entrada), pico,
@@ -20,10 +20,10 @@
 //               da melhor volta válida inteira, com as FREADAS de cada uma (zonasDeFreada: só onde a velocidade
 //               cai de verdade); Δ de tempo por posição (onde ganha ou perde para a melhor).
 //   quadro      quadro de curvas (Flávio 28/10, a tela «comparativo por trecho» de 27/10 levada à TV): por curva, na
-//               ordem da volta, MELHOR (passagem da melhor volta) × ÚLTIMA (a mais recente, já desta volta quando o
+//               ordem da volta, MELHOR (a melhor passagem VÁLIDA da curva — 07/11, referência única) × ÚLTIMA (a mais recente, já desta volta quando o
 //               carro saiu da curva) — entrada, freada (só com G medido), mínima, saída, tempo — e a diferença; na
 //               curva em curso, progresso e trilha acelera/freia (G da faixa) e a passagem AO VIVO (entrada e mínima até
-//               agora); soma das diferenças e ideal pelos trechos; a curva em que a última volta válida mais perdeu
+//               agora); soma das diferenças (= quanto falta para a ideal) e ideal pelos trechos; a curva em que a última volta válida mais perdeu
 //               para a melhor e o motivo medido (perda)
 //   plano       o plano do stint aprovado no celular (envelopes_seguranca_stint, lido pela porta de
 //               web/cockpit/treino-stint.js) × o que o carro fez: voltas planejadas, feitas, faltam, próxima
@@ -39,9 +39,13 @@
 //               68 s do meio; a parte ≥ +0,10 (o verde do mapa) sai em forteS. Entre os dois = aliviando. Não há sensor
 //               de pedal no canal: é "pela força G", não "pé no fundo" (isso só com a injeção FuelTech).
 //               Sem o zero do box o tempo vai para semG.
-//   nuvemG      (Flávio 06/11: "sobre o vídeo um mapa acumulativo de força G") a distribuição ACUMULADA da sessão de
-//               G lateral × G longitudinal (casas de NUVEM_G_PASSO até ±NUVEM_G_LIMITE, só com o zero do box), mais o
-//               ponto ao vivo e o rastro curto do círculo de G do cérebro do GPS
+//   nuvemG      (Flávio 06/11: "sobre o vídeo um mapa acumulativo de força G"; refeita 07/11 ~09h20, pedido dele pela janela
+//               imac-78) G lateral × G longitudinal (casas de NUVEM_G_PASSO até ±NUVEM_G_LIMITE, só com o zero do box) SÓ DO
+//               TRECHO EM CURSO: as passagens dele que valem (v.trechosValem — a de box/aquecimento/parada não entra: o carro
+//               parado no box enchia a casa do zero e apagava o resto) + a volta em curso desde que entrou no trecho; trocou de
+//               trecho, a nuvem recomeça. Ponto ao vivo do círculo de G (o rastro branco saiu) e o FANTASMA = o G da melhor
+//               passagem VÁLIDA do trecho (s.referencia.trechos[i]) no MESMO ponto da pista (fração p do carro agora).
+//               rotulo «Curva 01 · N passagens» pronto (TV e app escrevem o mesmo texto).
 //   posicao     (Flávio 07/11 01h06, corrigindo o conceito de 06/11: "como se tirasse uma faixa na perpendicular da pista onde
 //               o carro está [...] um zoom da pista, mas só na faixinha [...] ele está ligado com o mapa da pista") a posição
 //               do carro na LARGURA DO ASFALTO DESENHADO NO MAPA, no corte perpendicular onde ele está: o ponto do carro
@@ -54,9 +58,13 @@
 //               Vale o quanto o desenho do mapa casa com o GPS: o projeto não tem as bordas reais (1 unidade do mapa
 //               ≈ 1,59 m; o asfalto desenhado tem ~35 m de largura — .claude-exec/obra-plano-tvbox-app-20261106/
 //               medicoes-tela/pista-do-mapa, 07/11). posicao(s) refaz só este bloco (a TV o pinta no compasso do GPS).
-// Referência de curva, coach, faixa e quadro = só voltas VÁLIDAS (sem v.descarte: aquecimento, resfriamento, parada —
-// Flávio 28/10, item 6 de p1fast-mapa-tv-2045); sem volta válida fechada, não há referência nem diferença. A lista do
-// stint e o Δ acumulado continuam com todas as voltas (é o histórico; cada volta leva o seu descarte).
+// Referência de curva, coach, fantasma, faixa e quadro = a REFERÊNCIA ÚNICA do cérebro do GPS (s.referencia, 07/11 erro 2):
+// a melhor volta VÁLIDA (faixa, cabeçalho do quadro, tempoG) e a melhor passagem VÁLIDA de cada trecho (curva, coach,
+// fantasma, linha MELHOR do quadro) — aqui ninguém procura a melhor sozinho, só acha a volta pelo número. Válida = sem
+// v.descarte (aquecimento, resfriamento, parada — Flávio 28/10, item 6 de p1fast-mapa-tv-2045); a de resfriamento vale
+// só nos trechos de antes do box (v.trechosValem). Sem volta válida fechada, não há referência nem diferença. A lista do
+// stint continua com todas as voltas (é o histórico; cada volta leva o seu descarte); média, total, ideal e Δ acumulado
+// só das válidas.
 // Sem o zero do box (zeroOk) o G não vale: a frenagem sai null com o motivo, o resto continua.
 // Cada volta fechada é medida UMA vez (cache pelo número da volta).
 
@@ -290,13 +298,15 @@ function tempoGDe(n, a) {
 }
 
 const NUVEM_L = Math.round(NUVEM_G_LIMITE / NUVEM_G_PASSO);   // casas de cada lado do zero
-/** Conta os pontos do perfil (só com o zero do box) nas casas da nuvem de G. `acc` continua de onde parou. */
-export function somarNuvemG(perfil, acc) {
+/** Conta os pontos do perfil (só com o zero do box) nas casas da nuvem de G. `acc` continua de onde parou. Com desdeS/ateS
+ *  (segundos desde a largada da volta, o q.t do perfil) só conta os pontos do trecho: desdeS ≤ q.t < ateS. */
+export function somarNuvemG(perfil, acc, desdeS, ateS) {
   const a = acc || { casas: new Map(), total: 0, i: 0 };
   const c = (g) => Math.max(-NUVEM_L, Math.min(NUVEM_L, Math.round(g / NUVEM_G_PASSO)));
   for (let i = a.i; i < perfil.length; i++) {
     const q = perfil[i];
     if (q.z !== true || typeof q.gl !== 'number' || typeof q.ga !== 'number') continue;
+    if ((desdeS != null && !(q.t >= desdeS)) || (ateS != null && !(q.t < ateS))) continue;
     const k = c(q.gl) * 1000 + c(q.ga);
     a.casas.set(k, (a.casas.get(k) || 0) + 1);
     a.total++;
@@ -352,6 +362,38 @@ export function pontoNoCorte(linha, p) {
   if (dp > FANTASMA_JANELA_FRAC) return null;
   const t = dp > 0 ? (p - a.p) / dp : 0;
   return { x: a.x + t * (b.x - a.x), y: a.y + t * (b.y - a.y) };
+}
+
+/** Pontos de uma volta FECHADA com G medido (zero do box) do lado certo da chegada, para achar o G num ponto da pista. */
+export function linhaGDaVolta(v) {
+  if (!v || !v.perfil || v.perfil.length < 10) return null;
+  const vale = naVolta(v.perfil, true);
+  const pts = v.perfil.filter(q => vale(q) && q.z === true && typeof q.gl === 'number' && typeof q.ga === 'number');
+  return pts.length ? { n: v.n, pts } : null;
+}
+/** O G (l = longitudinal, a = lateral) que a volta tinha no ponto p da pista: interpola entre os 2 pontos com G em volta de
+ *  p. Buraco maior que FANTASMA_JANELA_FRAC = null (não inventa). Mesma busca do pontoNoCorte. */
+export function gNoCorte(linha, p) {
+  if (!linha || p == null || !linha.pts.length) return null;
+  const pts = linha.pts;
+  let lo = 0, hi = pts.length - 1;
+  if (p <= pts[lo].p || p >= pts[hi].p) {
+    const k = p <= pts[lo].p ? lo : hi;
+    return Math.abs(pts[k].p - p) <= FANTASMA_JANELA_FRAC ? { l: pts[k].gl, a: pts[k].ga } : null;
+  }
+  while (hi - lo > 1) { const mid = (lo + hi) >> 1; if (pts[mid].p <= p) lo = mid; else hi = mid; }
+  const a = pts[lo], b = pts[hi], dp = b.p - a.p;
+  if (dp > FANTASMA_JANELA_FRAC) return null;
+  const t = dp > 0 ? (p - a.p) / dp : 0;
+  return { l: r3(a.gl + t * (b.gl - a.gl)), a: r3(a.ga + t * (b.ga - a.ga)) };
+}
+/** Janela do trecho i numa volta fechada, em segundos desde a largada (o q.t do perfil): [desdeS, ateS). */
+function janelaDoTrecho(v, i) {
+  const tr = v && v.trechos ? v.trechos[i] : null;
+  if (!tr || tr.inicioT == null || tr.fimT == null) return null;
+  const t0 = v.trechos[0].inicioT;
+  const ultimo = i === v.trechos.length - 1;
+  return { desdeS: (tr.inicioT - t0) / 1000, ateS: ultimo ? Infinity : (tr.fimT - t0) / 1000 };
 }
 
 function tom(difS) { return difS == null ? null : difS <= 0 ? 'ganhou' : difS < 0.1 ? 'perto' : 'perdeu'; }
@@ -479,7 +521,7 @@ export function criarCerebroTvBlocosGps() {
   // Antes de o carro cruzar a 1ª chegada (página aberta no meio da sessão) não há volta em curso: a bolinha sai do ponto de
   // agora do cérebro do GPS (s.pontoAgora), sem fantasma e sem verde — antes a TV ficava «aguardando o carro na pista» até a
   // chegada (51–71 s ao abrir, medido ao vivo em 07/11).
-  function blocoPosicao(s, validas, melhorV) {
+  function blocoPosicao(s, melhorV, refDoTrecho) {
     const pa = s.perfilAtual, va = s.voltaAtual || null;
     const q = va && pa && pa.length ? pa[pa.length - 1] : s.pontoAgora;
     if (!q) return null;
@@ -497,8 +539,7 @@ export function criarCerebroTvBlocosGps() {
     let ghost = null, semFantasma = !melhorV ? 'falta uma volta válida fechada' : !va ? 'o carro ainda não cruzou a chegada nesta tela' : null;
     if (melhorV && va) {
       const i = va.trechoAtual != null ? va.trechoAtual - 1 : null;
-      let ref = null;
-      if (i != null && lista[i]) for (const v of validas) if (v.trechos && v.trechos[i] && (ref == null || v.trechos[i].tempoS < ref.trechos[i].tempoS)) ref = v;
+      const ref = i != null && lista[i] ? refDoTrecho(i) : null;   // a melhor passagem válida do trecho (s.referencia)
       const como = ref ? 'melhor passagem do trecho' : 'melhor volta';
       const vg = ref || melhorV;
       const xy = pontoNoCorte(linhaDe(vg), q.p);
@@ -524,17 +565,21 @@ export function criarCerebroTvBlocosGps() {
     }
     return { ...base, carro, ghost, semFantasma: ghost ? null : semFantasma, verde };
   }
-  function validasEMelhor(s) {
-    const validas = (s.voltas || []).filter(v => !v.descarte);
-    return { validas, melhorV: validas.reduce((m, v) => (m == null || v.tempoS < m.tempoS ? v : m), null) };
+  // REFERÊNCIA ÚNICA (07/11, erro 2): a melhor volta válida e a melhor passagem válida de cada trecho vêm prontas do
+  // cérebro do GPS (s.referencia); aqui só se acha o objeto da volta (com perfil e trechos) pelo número
+  function referenciaDe(s) {
+    const voltas = s.voltas || [], ref = s.referencia || null;
+    const daVolta = (n) => (n == null ? null : voltas.find(v => v.n === n) || null);
+    return { melhorV: ref ? daVolta(ref.n) : null,
+      refDoTrecho: (i) => { const r = ref && ref.trechos ? ref.trechos[i] : null; return r ? daVolta(r.n) : null; } };
   }
   /** Só o bloco de posição, para a TV pintar a bolinha no compasso do GPS: o perfil da volta em curso do snapshot é o
    *  mesmo array que o cérebro do GPS segue enchendo (e, antes da 1ª chegada, s.pontoAgora é o mesmo objeto que ele segue
    *  mudando), então o ponto lido é o do carro agora. */
   function posicao(s) {
     if (!s) return null;
-    const { validas, melhorV } = validasEMelhor(s);
-    return blocoPosicao(s, validas, melhorV);
+    const { melhorV, refDoTrecho } = referenciaDe(s);
+    return blocoPosicao(s, melhorV, refDoTrecho);
   }
 
   /** s = snapshot do cerebro-gps-tv (guardarVoltas: true). */
@@ -542,12 +587,14 @@ export function criarCerebroTvBlocosGps() {
     if (!s) return null;
     const voltas = s.voltas || [];
     const lista = (s.trechos && s.trechos.lista) || [];
-    const melhor = s.melhorVolta;
-    const tempos = voltas.map(v => v.tempoS);
+    const melhor = s.melhorVolta;   // a melhor volta VÁLIDA (referência única do cérebro do GPS)
+    const tempos = voltas.filter(v => !v.descarte).map(v => v.tempoS);   // média e total: só as voltas que valem
+    const refS = s.referencia || null;
     const stint = {
       voltaAtual: s.voltaAtual ? s.voltaAtual.n : null,
       decorridoVoltaS: s.voltaAtual ? s.voltaAtual.decorridoS : null,
       feitas: voltas.length,
+      nValidas: tempos.length,
       voltas: voltas.map((v, i) => ({ n: v.n, tempoS: v.tempoS, deltaS: melhor ? r3(v.tempoS - melhor.tempoS) : null,
         melhor: !!melhor && v.n === melhor.n, ultima: i === voltas.length - 1, descarte: v.descarte || null })),
       melhor: melhor ? { n: melhor.n, tempoS: melhor.tempoS } : null,
@@ -555,13 +602,17 @@ export function criarCerebroTvBlocosGps() {
       mediaS: tempos.length ? r3(tempos.reduce((a, b) => a + b, 0) / tempos.length) : null,
       totalS: tempos.length ? r3(tempos.reduce((a, b) => a + b, 0)) : null,
       consistencia: s.consistencia || null,   // repassa a conta do cérebro do GPS (a tela do stint só exibe)
-      idealS: s.voltaIdealS != null ? s.voltaIdealS : null,   // soma dos melhores setores (mesma conta do mapa)
+      // a ideal ÚNICA do cérebro do GPS: pelos trechos (melhor passagem válida de cada um); sem trechos, pelos setores
+      idealS: refS && refS.idealS != null ? refS.idealS : (s.voltaIdealS != null ? s.voltaIdealS : null),
+      idealComo: refS ? refS.idealComo || null : null,
     };
     let acum = 0;
     const deltaAcum = {
-      contra: 'melhor da sessão',
-      voltas: stint.voltas.map(v => { acum += v.deltaS || 0; return { n: v.n, deltaS: v.deltaS, acumS: r3(acum) }; }),
+      contra: 'melhor volta válida',
+      // a volta que não vale fica na lista com o Δ dela, mas não soma no acumulado
+      voltas: stint.voltas.map(v => { if (!v.descarte) acum += v.deltaS || 0; return { n: v.n, deltaS: v.deltaS, acumS: r3(acum), valida: !v.descarte }; }),
       ultimaDeltaS: s.deltaUltimaS != null ? s.deltaUltimaS : null,
+      ultimaN: s.ultimaValidaN != null ? s.ultimaValidaN : null,
     };
 
     // a curva da vez: o trecho atual se for curva; numa reta, a curva seguinte
@@ -578,13 +629,12 @@ export function criarCerebroTvBlocosGps() {
     // volta de aquecimento e a de resfriamento — o cérebro do GPS marca v.descarte; parada também não vale)
     const validas = voltas.filter(v => !v.descarte);
     const ultima = validas.length ? validas[validas.length - 1] : null;
-    const melhorV = validas.reduce((m, v) => (m == null || v.tempoS < m.tempoS ? v : m), null);
+    const { melhorV, refDoTrecho } = referenciaDe(s);
     if (iCurva >= 0) {
       const tr = lista[iCurva];
       curva = { i: iCurva + 1, nome: tr.nome, tipoCurva: tr.tipoCurva || null, passagem: null, frenagem: null, vmin: null };
-      // referência = a volta válida com a passagem MAIS RÁPIDA deste trecho
-      let ref = null;
-      for (const v of validas) if (v.trechos && v.trechos[iCurva] && (ref == null || v.trechos[iCurva].tempoS < ref.trechos[iCurva].tempoS)) ref = v;
+      // referência = a melhor passagem VÁLIDA deste trecho (s.referencia.trechos)
+      const ref = refDoTrecho(iCurva);
       if (ultima && ultima.trechos && ref) {
         const u = ultima.trechos[iCurva], r = ref.trechos[iCurva];
         const dif = (a, b) => (a != null && b != null ? r1(a - b) : null);
@@ -617,8 +667,7 @@ export function criarCerebroTvBlocosGps() {
     const maior = perdas.find(p => lista[p.i - 1] && lista[p.i - 1].tipo === 'curva') || perdas[0] || null;
     if (maior && ultima && ultima.trechos) {
       const i = maior.i - 1;
-      let ref = null;
-      for (const v of validas) if (v.trechos && v.trechos[i] && (ref == null || v.trechos[i].tempoS < ref.trechos[i].tempoS)) ref = v;
+      const ref = refDoTrecho(i);
       const u = ultima.trechos[i], r = ref ? ref.trechos[i] : null;
       const mu = r && lista[i].tipo === 'curva' ? medidas(ultima, lista)[i] : null;
       const mr = mu && ref ? medidas(ref, lista)[i] : null;
@@ -655,20 +704,20 @@ export function criarCerebroTvBlocosGps() {
       };
     }
 
-    return { stint, deltaAcum, curva, coach, faixa, quadro: montarQuadro(s, lista, ultima, vMelhor, faixa, stint),
+    return { stint, deltaAcum, curva, coach, faixa, quadro: montarQuadro(s, lista, ultima, vMelhor, refDoTrecho, faixa, stint),
       plano: planoDoStint(opts.plano, stint),
       tempoG: blocoTempoG(s, ultima, vMelhor), nuvemG: blocoNuvemG(s, voltas),
-      posicao: blocoPosicao(s, validas, vMelhor) };
+      posicao: blocoPosicao(s, vMelhor, refDoTrecho) };
   }
 
-  // quadro: uma linha por CURVA, na ordem da volta — MELHOR (a passagem da melhor volta VÁLIDA) × ÚLTIMA (a mais
-  // recente: desta volta se o carro já saiu da curva, senão da última volta válida) e a diferença; na curva em que o
-  // carro está, o progresso e a trilha (onde freou e onde não, pelas freadas da faixa da volta em curso)
-  function montarQuadro(s, lista, ultimaV, vMelhor, faixa, stint) {
+  // quadro: uma linha por CURVA, na ordem da volta — MELHOR (a melhor passagem VÁLIDA da curva, s.referencia.trechos —
+  // 07/11, referência única) × ÚLTIMA (a mais recente: desta volta se o carro já saiu da curva, senão da última volta
+  // válida) e a diferença; na curva em que o carro está, o progresso e a trilha (onde freou e onde não, pelas freadas da
+  // faixa da volta em curso). Soma das diferenças = quanto a ÚLTIMA falta para a ideal pelas curvas.
+  function montarQuadro(s, lista, ultimaV, vMelhor, refDoTrecho, faixa, stint) {
     if (!lista.length) return null;
     const at = s.voltaAtual, feitos = (at && at.trechos) || [];
     const iAgora = at && at.trechoAtual ? at.trechoAtual - 1 : null;
-    const ref = vMelhor && vMelhor.trechos ? vMelhor : null;
     const passagem = (m, fr) => (m ? { entrada: m.kmhEntrada, freadaM: fr && fr.ok && fr.inicioFreadaM != null ? fr.inicioFreadaM : null,
       vmin: m.kmhMin, saida: m.kmhSaida, tempoS: m.tempoS } : null);
     let somaDeltaS = null;
@@ -689,6 +738,7 @@ export function criarCerebroTvBlocosGps() {
         u = ultimaV.trechos[i]; uN = ultimaV.n;
         const mu = medidas(ultimaV, lista)[i]; uFr = mu ? mu.frenagem : null;
       }
+      const ref = refDoTrecho(i);   // a melhor passagem válida desta curva
       const mr = ref ? medidas(ref, lista)[i] : null;
       const pu = passagem(u, uFr), pm = passagem(ref ? ref.trechos[i] : null, mr ? mr.frenagem : null);
       const ehRef = !!(pu && ref && uN === ref.n);
@@ -722,21 +772,23 @@ export function criarCerebroTvBlocosGps() {
         }
       }
       curvas.push({ i: i + 1, nome: tr.nome, estado: agora ? 'agora' : u ? 'feita' : 'aguardando',
-        ultimaVolta: uN, ehRef, aoVivo, maisPerdeu: false, melhor: pm, ultima: pu, delta, progresso, trilha });
+        ultimaVolta: uN, refVolta: ref ? ref.n : null, ehRef, aoVivo, maisPerdeu: false, melhor: pm, ultima: pu, delta, progresso, trilha });
     });
     // onde mais perdeu (Flávio 28/10, item 2 de p1fast-tv-quadro-melhorias-1425): a curva em que a ÚLTIMA VOLTA VÁLIDA
-    // fechada mais perdeu para a MELHOR do quadro (a mesma referência da coluna MELHOR — o número bate com a linha) e o
-    // motivo medido, no formato «<curva>: perdeu X s — mínima N km/h abaixo da sua melhor». Última = melhor → nada.
+    // fechada mais perdeu para a MELHOR do quadro (a mesma referência da coluna MELHOR, por curva — o número bate com a
+    // linha) e o motivo medido, no formato «<curva>: perdeu X s — mínima N km/h abaixo da sua melhor». Sem perda → nada.
     let perda = null;
-    if (ref && ultimaV && ultimaV.trechos && ultimaV.n !== ref.n) {
+    if (ultimaV && ultimaV.trechos) {
       lista.forEach((tr, i) => {
-        if (tr.tipo !== 'curva' || !ultimaV.trechos[i] || !ref.trechos[i]) return;
+        const ref = refDoTrecho(i);
+        if (tr.tipo !== 'curva' || !ref || ref.n === ultimaV.n || !ultimaV.trechos[i] || !ref.trechos[i]) return;
         const difS = r3(ultimaV.trechos[i].tempoS - ref.trechos[i].tempoS);
-        if (difS > 0 && (perda == null || difS > perda.perdeuS)) perda = { i: i + 1, nome: tr.nome, perdeuS: difS };
+        if (difS > 0 && (perda == null || difS > perda.perdeuS)) perda = { i: i + 1, nome: tr.nome, perdeuS: difS, ref };
       });
       if (perda) {
-        const k = perda.i - 1, mu = medidas(ultimaV, lista)[k], mr = medidas(ref, lista)[k];
+        const ref = perda.ref, k = perda.i - 1, mu = medidas(ultimaV, lista)[k], mr = medidas(ref, lista)[k];
         const motivos = motivosDaPerda(ultimaV.trechos[k], ref.trechos[k], mu && mu.frenagem, mr && mr.frenagem);
+        delete perda.ref;
         perda = { ...perda, volta: ultimaV.n, refVolta: ref.n, motivos,
           frase: `${perda.nome}: perdeu ${virg(perda.perdeuS.toFixed(2))} s` + (motivos.length ? ' — ' + motivos.map(m => m.texto).join(' · ') : '') };
         curvas.find(c => c.i === perda.i).maisPerdeu = true;
@@ -746,7 +798,7 @@ export function criarCerebroTvBlocosGps() {
       perda,
       volta: at ? { n: at.n, decorridoS: at.decorridoS, deltaAgoraS: faixa ? faixa.deltaAgoraS : null } : null,
       kmh: s.fresco && s.agora && typeof s.agora.kmh === 'number' ? r1(s.agora.kmh) : null,
-      ultimaS: stint.ultimaS, melhor: vMelhor ? { n: vMelhor.n, tempoS: vMelhor.tempoS } : null, refVolta: ref ? ref.n : null,
+      ultimaS: stint.ultimaS, melhor: vMelhor ? { n: vMelhor.n, tempoS: vMelhor.tempoS } : null, refVolta: vMelhor ? vMelhor.n : null,
       voltasFechadas: stint.feitas,   // > 0 sem referência = só voltas descartadas até agora (a tela diz "sem volta válida")
       idealTrechosS: s.trechos && s.trechos.validas ? s.trechos.validas.voltaIdealS : null,
       somaDeltaS, curvas,

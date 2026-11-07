@@ -85,15 +85,17 @@ struct TelaTV: View {
             linha("VOLTA " + (q?.volta.map { String($0.n) } ?? "—"),
                   tempoVolta(q?.volta?.decorridoS), cor: Cor.texto1, grande: true)
             linha("ÚLTIMA" + (q?.ultima.map { " · \($0.n)" } ?? ""), tempoVolta(q?.ultima?.tempoS), cor: Cor.texto1,
-                  extra: delta(q?.deltaUltimaS))
+                  extra: delta(q?.deltaUltimaS, volta: q?.deltaN, ultima: q?.ultima?.n))
             linha("MELHOR" + (q?.melhor.map { " · \($0.n)" } ?? ""), tempoVolta(q?.melhor?.tempoS), cor: Cor.ouro)
             Spacer(minLength: 0)
         }
     }
 
-    private func delta(_ d: Double?) -> (String, Color)? {
+    /// Δ da última volta VÁLIDA contra a melhor válida; se a última fechada não vale (box), diz de qual volta é o Δ
+    private func delta(_ d: Double?, volta: Int?, ultima: Int?) -> (String, Color)? {
         guard let d, d.isFinite else { return nil }
-        let txt = (d > 0 ? "+" : d < 0 ? "−" : "") + String(format: "%.2f", abs(d)).replacingOccurrences(of: ".", with: ",")
+        var txt = (d > 0 ? "+" : d < 0 ? "−" : "") + String(format: "%.2f", abs(d)).replacingOccurrences(of: ".", with: ",")
+        if let volta, volta != ultima { txt += " · v\(volta)" }
         return (txt, d > 0.005 ? Cor.ruim : Cor.bom)
     }
 

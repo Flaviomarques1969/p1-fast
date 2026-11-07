@@ -11,52 +11,62 @@ struct TelaRaiz: View {
     @ObservedObject var modelo: ModeloTV
 
     var body: some View {
-        // Larguras FIXAS medidas da tela: a coluna mora sempre no extremo direito e a visão recebe exatamente o resto.
-        // Com largura flexível a coluna andava 62 px para a esquerda na Frenagem (foto do simulador, 07/11) —
-        // os botões pulavam ao trocar de visão.
+        // IGUAL à TV do navegador (escalar() do mockup, 07/11): escala e = min(W / (1280 + 132), H / 720); a coluna das visões
+        // tem 132·e no extremo direito e a visão recebe o resto (a visão geral desenha 1280×720·e nele). Larguras FIXAS:
+        // com largura flexível a coluna andava na Frenagem (foto do simulador, 07/11) e os botões pulavam ao trocar de visão.
         GeometryReader { g in
-            HStack(spacing: 0) {
-                Group {
-                    switch modelo.visao {
-                    case "frenagem": TelaFreadas(freadas: modelo.freadas, pista: modelo.pista)
-                    case "motor": TelaMotor(motor: modelo.motor)
-                    case "suspensao": TelaSuspensao(suspensao: modelo.suspensao, pista: modelo.pista)
-                    default: TelaTV(modelo: modelo)
+            let e = min(g.size.width / (1280 + 132), g.size.height / 720)
+            let col = 132 * e
+            ZStack(alignment: .topTrailing) {
+                HStack(spacing: 0) {
+                    Group {
+                        switch modelo.visao {
+                        case "frenagem": TelaFreadas(freadas: modelo.freadas, pista: modelo.pista)
+                        case "motor": TelaMotor(motor: modelo.motor)
+                        case "suspensao": TelaSuspensao(suspensao: modelo.suspensao, pista: modelo.pista)
+                        default: TelaGeral(modelo: modelo)
+                        }
                     }
+                    .frame(width: max(0, g.size.width - col), height: g.size.height)
+                    .clipped()
+                    ColunaVisoes(modelo: modelo, e: e)
+                        .frame(width: col, height: g.size.height)
                 }
-                .frame(width: max(0, g.size.width - ColunaVisoes.largura), height: g.size.height)
-                .clipped()
-                ColunaVisoes(modelo: modelo)
-                    .frame(width: ColunaVisoes.largura, height: g.size.height)
+                // #cb-live-selo no modo TV: canto de cima à direita, tamanho fixo (22 px) como no navegador
+                SeloCurto(selo: modelo.quadro?.selo).padding(.top, 14).padding(.trailing, 18)
             }
         }
         .background(Cor.fundo.ignoresSafeArea())
-        // a coluna mora no extremo direito da tela (como na TV do navegador); em cima e embaixo fica a margem da TV
-        .ignoresSafeArea(edges: .horizontal)
+        // a TV do navegador usa a tela inteira; a margem em cima e embaixo sai sozinha da proporção 1412×720
+        .ignoresSafeArea()
     }
 }
 
-/// Coluna de botões das visões, no extremo direito. Clique (botão central do controle) troca a visão.
+/// Coluna de botões das visões, no extremo direito — a .tv-visoes do mockup (topo 64·e, folga 12·e, botões com o número
+/// da tecla em cima do nome). Clique (botão central do controle) troca a visão; o foco é a borda do :hover do navegador.
 struct ColunaVisoes: View {
-    static let largura: CGFloat = 250
     @ObservedObject var modelo: ModeloTV
+    let e: CGFloat
     @FocusState private var foco: String?
 
+    static let ouro1 = Color(red: 0xF0 / 255, green: 0xDC / 255, blue: 0xA0 / 255)   // --gold-1
+    static let ouro3 = Color(red: 0xC9 / 255, green: 0xA9 / 255, blue: 0x61 / 255)   // --gold-3
+    static let fundoBotao = Color(red: 10 / 255, green: 14 / 255, blue: 24 / 255).opacity(0.55)
+
     var body: some View {
-        VStack(alignment: .leading, spacing: 16) {
-            SeloCurto(selo: modelo.quadro?.selo)
-            Text("VISÕES").rotulo().padding(.top, 28)
+        VStack(alignment: .leading, spacing: 8 * e) {
+            Text("VISÕES").font(.system(size: 9 * e, weight: .semibold)).tracking(9 * 0.18 * e)
+                .foregroundColor(Cor.texto3).padding(.bottom, 2 * e)
             ForEach(modelo.visoes, id: \.id) { v in
                 botao(v)
             }
             if modelo.visoes.isEmpty {
-                Text("O cérebro não trouxe a lista de visões.").font(.system(size: 20)).foregroundColor(Cor.ruim)
+                Text("O cérebro não trouxe a lista de visões.").font(.system(size: 10 * e)).foregroundColor(Cor.ruim)
             }
             Spacer(minLength: 0)
         }
-        .padding(.leading, 22).padding(.trailing, 40).padding(.vertical, 40)
+        .padding(.horizontal, 12 * e).padding(.top, 64 * e)
         .frame(maxHeight: .infinity, alignment: .top)
-        .overlay(Rectangle().fill(Cor.filete).frame(width: 1), alignment: .leading)
         .focusSection()
         .defaultFocus($foco, modelo.visao)
     }
@@ -64,21 +74,21 @@ struct ColunaVisoes: View {
     private func botao(_ v: Visao) -> some View {
         let ativa = v.id == modelo.visao
         let focado = foco == v.id
+        let borda: Color = ativa ? Cor.ouro : (focado ? Cor.ouro.opacity(0.45) : Cor.filete)
         return Button { modelo.escolher(v.id) } label: {
-            Text(v.nome)
-                .font(.system(size: 26, weight: ativa ? .semibold : .regular))
-                .foregroundColor(ativa ? Cor.ouro : Cor.texto1)
-                .lineLimit(1).minimumScaleFactor(0.8)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(.horizontal, 20).padding(.vertical, 16)
-                .background(RoundedRectangle(cornerRadius: 12)
-                    .fill(ativa ? Cor.ouro.opacity(0.14) : Cor.texto1.opacity(focado ? 0.10 : 0.03)))
-                .overlay(RoundedRectangle(cornerRadius: 12)
-                    .stroke(focado ? Cor.texto1 : (ativa ? Cor.ouro.opacity(0.6) : Color.clear), lineWidth: focado ? 3 : 1.5))
+            VStack(alignment: .leading, spacing: 3 * e) {
+                Text(v.tecla).font(.system(size: 8 * e)).tracking(8 * 0.14 * e)
+                    .foregroundColor(ativa ? Self.ouro3 : Cor.texto3)
+                Text(v.nome).font(.system(size: 12 * e, weight: ativa ? .semibold : .medium)).tracking(12 * 0.04 * e)
+                    .foregroundColor(ativa ? Self.ouro1 : (focado ? Cor.texto1 : Cor.texto2))
+                    .lineLimit(1).minimumScaleFactor(0.8)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(10 * e)
+            .background(RoundedRectangle(cornerRadius: 8 * e).fill(ativa ? Cor.ouro.opacity(0.14) : Self.fundoBotao))
+            .overlay(RoundedRectangle(cornerRadius: 8 * e).stroke(borda, lineWidth: max(1, 0.75 * e)))
         }
         .buttonStyle(EstiloSemPlaca())
-        .scaleEffect(focado ? 1.04 : 1)
-        .animation(.easeOut(duration: 0.12), value: focado)
         .focused($foco, equals: v.id)
     }
 }
@@ -95,15 +105,19 @@ struct EstiloSemPlaca: ButtonStyle {
 struct SeloCurto: View {
     let selo: Quadro.Selo?
     var body: some View {
+        // #cb-live-selo em modo TV: pílula rgba(10,12,16,.82), borda #2a2f3a, texto 700 22 px .06em #cfd3d8, bolinha 16 px
         let codigo = selo?.codigo ?? "conectando"
         let cor: Color = codigo == "ao-vivo" ? Cor.seloOn
             : (codigo == "sem-sinal" || codigo == "sem-conexao") ? Cor.seloErro : Cor.seloEspera
-        HStack(alignment: .top, spacing: 12) {
-            Circle().fill(cor).frame(width: 14, height: 14).padding(.top, 6)
+        HStack(spacing: 12) {
+            Circle().fill(cor).frame(width: 16, height: 16)
             Text(selo?.texto ?? "CONECTANDO À NUVEM…")
-                .font(.system(size: 19, weight: .semibold)).tracking(1).lineLimit(3)
-                .foregroundColor(Cor.texto2)
+                .font(.system(size: 22, weight: .bold)).tracking(22 * 0.06).lineLimit(1)
+                .foregroundColor(Color(red: 0xCF / 255, green: 0xD3 / 255, blue: 0xD8 / 255))
         }
+        .padding(.horizontal, 18).padding(.vertical, 10)
+        .background(Capsule().fill(Color(red: 10 / 255, green: 12 / 255, blue: 16 / 255).opacity(0.82)))
+        .overlay(Capsule().stroke(Color(red: 0x2A / 255, green: 0x2F / 255, blue: 0x3A / 255), lineWidth: 1))
     }
 }
 

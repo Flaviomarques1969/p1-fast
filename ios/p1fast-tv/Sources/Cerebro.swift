@@ -22,9 +22,12 @@ struct Quadro: Decodable {
     let ultima: Tempo?
     let melhor: Tempo?
     let deltaUltimaS: Double?
+    /// a volta do Δ (a última VÁLIDA; 07/11 erro 2) — difere de `ultima.n` quando a última fechada não vale (box)
+    let deltaN: Int?
     let nVoltas: Int
     let kmSessao: Double?
-    /// [x, y, kmh] — kmh = -1 quando o ponto não tem velocidade
+    /// [x, y, kmh, fase] — kmh = -1 quando o ponto não tem velocidade; fase 0 = sem G (pinta pela velocidade),
+    /// 1 = freio, 2 = acelerando, 3 = embalo (FASE_NUM de tools/entrada-cerebro.js, o corPonto da TV do navegador)
     let rastro: [[Double]]
 }
 
@@ -124,6 +127,112 @@ struct Suspensao: Decodable {
     let traseira: Traseira
 }
 
+/// VISÃO GERAL (Flávio 07/11: «no apple tv tem de ser igual a esta tela» — a TV do navegador): espelho do
+/// blocos.pacote(s, {plano}) de web/command-box/cerebro/cerebro-tv-blocos-gps.js, o MESMO pacote que a TV do navegador
+/// pinta. Cada bloco se lê sozinho (`try?`): um bloco com formato inesperado vira «aguardando» e não apaga os outros.
+struct Blocos: Decodable {
+    struct Stint: Decodable {
+        struct Volta: Decodable { let n: Int; let tempoS: Double?; let deltaS: Double?; let melhor: Bool?; let descarte: String? }
+        let voltas: [Volta]
+    }
+    struct Curvas: Decodable {
+        struct Perda: Decodable { let volta: Int?; let frase: String? }
+        struct Volta: Decodable { let n: Int?; let decorridoS: Double?; let deltaAgoraS: Double? }
+        struct Tempo: Decodable { let n: Int?; let tempoS: Double? }
+        /// Uma coluna do quadro (Entrada, Freada, Mínima, Saída, Tempo) — chaves = QC do mockup.
+        struct Valores: Decodable {
+            let entrada: Double?; let freadaM: Double?; let vmin: Double?; let saida: Double?; let tempoS: Double?
+            subscript(_ k: String) -> Double? {
+                switch k { case "entrada": return entrada; case "freadaM": return freadaM; case "vmin": return vmin
+                case "saida": return saida; default: return tempoS }
+            }
+        }
+        struct Pedaco: Decodable { let de: Double; let tom: String }
+        struct Curva: Decodable {
+            let i: Int; let nome: String; let estado: String
+            let ultimaVolta: Int?; let ehRef: Bool?; let aoVivo: Bool?; let maisPerdeu: Bool?
+            let melhor: Valores?; let ultima: Valores?; let delta: Valores?
+            let progresso: Double?; let trilha: [Pedaco]?
+        }
+        let perda: Perda?; let volta: Volta?; let kmh: Double?; let ultimaS: Double?; let melhor: Tempo?
+        let refVolta: Int?; let voltasFechadas: Int?; let idealTrechosS: Double?; let somaDeltaS: Double?
+        let curvas: [Curva]
+    }
+    /// Plano do stint aprovado no celular × o que o carro fez (lerUltimoPlanoStint, web/cockpit/treino-stint.js).
+    struct Plano: Decodable {
+        struct Parada: Decodable { let volta: Int; let motivo: String? }
+        struct Proxima: Decodable { let volta: Int; let emVoltas: Int }
+        let tem: Bool; let deHoje: Bool?; let dia: String?; let voltas: Int?
+        let paradas: [Parada]?; let feitas: Int?; let faltam: Int?; let proximaParada: Proxima?
+    }
+    /// Volta inteira · velocidade (faixa de baixo): kmh/delta em `casas` pedaços da volta; nil = buraco.
+    struct Faixa: Decodable {
+        struct Freada: Decodable { let de: Double; let ate: Double }
+        struct Linha: Decodable {
+            let n: Int; let tempoS: Double?; let kmh: [Double?]; let freadas: [Freada]?
+            let ate: Int?; let valida: Bool?; let descarte: String?
+        }
+        struct Curva: Decodable { let nome: String; let de: Double; let ate: Double }
+        let casas: Int; let melhor: Linha?; let atual: Linha?; let anteriores: [Linha]?
+        let cursor: Double?; let delta: [Double?]?; let deltaAgoraS: Double?; let curvas: [Curva]
+    }
+    /// Posição na pista (faixa perpendicular): frac −1 borda esquerda … +1 borda direita.
+    struct Posicao: Decodable {
+        struct Carro: Decodable { let frac: Double; let m: Double?; let alem: Bool?; let lado: String? }
+        struct Trecho: Decodable { let i: Int?; let nome: String?; let tempoS: Double? }
+        struct Ghost: Decodable { let volta: Int?; let como: String?; let trecho: Trecho?; let frac: Double; let alem: Bool? }
+        struct Verde: Decodable { let trecho: Double?; let nome: String?; let ganhouS: Double? }
+        let fase: String?; let carro: Carro?; let ghost: Ghost?; let semFantasma: String?; let verde: Verde?; let motivo: String?
+    }
+    /// Nuvem de força G da sessão (sobre o vídeo): células [long, lat, n, intensidade 0–1].
+    struct NuvemG: Decodable {
+        struct P: Decodable { let l: Double; let a: Double; let zeroOk: Bool? }
+        let passo: Double; let total: Double?; let maxN: Double?; let voltas: Int?
+        let celulas: [[Double?]]; let vivo: P?; let rastro: [P]?
+    }
+    /// Tempo da volta pela força G (glass do cabeçalho).
+    struct TempoG: Decodable {
+        struct Linha: Decodable {
+            let n: Int?; let ok: Bool; let motivo: String?
+            let acelS: Double?; let alivioS: Double?; let freioS: Double?
+            let acelPct: Double?; let alivioPct: Double?; let freioPct: Double?
+        }
+        let atual: Linha?; let ultima: Linha?; let melhor: Linha?
+    }
+
+    let stint: Stint?
+    let quadro: Curvas?
+    let plano: Plano?
+    let faixa: Faixa?
+    let posicao: Posicao?
+    let nuvemG: NuvemG?
+    let tempoG: TempoG?
+
+    enum Chave: String, CodingKey { case stint, quadro, plano, faixa, posicao, nuvemG, tempoG }
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: Chave.self)
+        stint = try? c.decodeIfPresent(Stint.self, forKey: .stint)
+        quadro = try? c.decodeIfPresent(Curvas.self, forKey: .quadro)
+        plano = try? c.decodeIfPresent(Plano.self, forKey: .plano)
+        faixa = try? c.decodeIfPresent(Faixa.self, forKey: .faixa)
+        posicao = try? c.decodeIfPresent(Posicao.self, forKey: .posicao)
+        nuvemG = try? c.decodeIfPresent(NuvemG.self, forKey: .nuvemG)
+        tempoG = try? c.decodeIfPresent(TempoG.self, forKey: .tempoG)
+    }
+}
+
+/// O que o mapa da visão geral desenha por cima da pista e do rastro (P1TV.mapa): curvas do cadastro (entrada, saída,
+/// ápice; a do trecho atual acesa), trocas de marcha prováveis e traseira (volta atual × anterior). x/y no espaço da pista.
+struct MapaExtra: Decodable {
+    struct XY: Decodable { let x: Double; let y: Double }
+    struct Curva: Decodable { let i: Int; let nome: String; let entrada: XY?; let saida: XY?; let apice: XY? }
+    struct Marcas: Decodable { let volta: [XY]; let ultima: [XY] }
+    let trechoAtual: Int?
+    let curvas: [Curva]
+    let trocas: Marcas?
+    let traseira: Marcas?
+}
+
 /// Endereço da nuvem + chave pública (anon), lidos do pacote (fonte: web/cockpit/supabase-config.js).
 struct Nuvem: Decodable {
     let url: String
@@ -205,6 +314,48 @@ final class Cerebro {
     }
 
     func pista() -> Pista? { decodificar(Pista.self, p1tv.invokeMethod("pista", withArguments: [])) }
+
+    /// VISÃO GERAL: o pacote dos blocos da TV do navegador, sobre o mesmo snapshot das outras portas.
+    func blocos(agoraMs: Double) -> Blocos? { decodificar(Blocos.self, p1tv.invokeMethod("blocos", withArguments: [agoraMs])) }
+
+    /// Curvas, trocas e traseira por cima do rastro no mapa da visão geral.
+    func mapa(agoraMs: Double) -> MapaExtra? { decodificar(MapaExtra.self, p1tv.invokeMethod("mapa", withArguments: [agoraMs])) }
+
+    /// Só a posição na pista — o compasso rápido (10 Hz) da bolinha e do fantasma.
+    func posicao(agoraMs: Double) -> Blocos.Posicao? {
+        decodificar(Blocos.Posicao.self, p1tv.invokeMethod("posicao", withArguments: [agoraMs]))
+    }
+
+    /// Pede ao cérebro o último plano do stint do carro. A consulta (tabela, filtro, dia) é a da fonte
+    /// (lerUltimoPlanoStint); o JavaScriptCore não tem fetch, então o GET sai por aqui (URLSession) e a resposta volta
+    /// por P1TV.respostaPlano. Leitura que falha guarda o último plano lido (igual à TV do navegador).
+    func lerPlano(carroId: String) {
+        let pedir: @convention(block) (Double, String, String) -> Void = { [weak self] id, endereco, cabecalhosJson in
+            guard let url = URL(string: endereco) else {
+                MainActor.assumeIsolated { self?.respostaPlano(id: id, status: 0, corpo: "") }
+                return
+            }
+            var req = URLRequest(url: url, timeoutInterval: 15)
+            if let d = cabecalhosJson.data(using: .utf8),
+               let cab = try? JSONSerialization.jsonObject(with: d) as? [String: String] {
+                for (k, v) in cab { req.setValue(v, forHTTPHeaderField: k) }
+            }
+            URLSession.shared.dataTask(with: req) { dados, resposta, _ in
+                let status = (resposta as? HTTPURLResponse)?.statusCode ?? 0
+                let corpo = dados.flatMap { String(data: $0, encoding: .utf8) } ?? ""
+                Task { @MainActor in self?.respostaPlano(id: id, status: status, corpo: corpo) }
+            }.resume()
+        }
+        let funcao = JSValue(object: pedir, in: ctx) as Any
+        p1tv.invokeMethod("lerPlano", withArguments: [carroId, funcao])
+    }
+
+    private func respostaPlano(id: Double, status: Int, corpo: String) {
+        p1tv.invokeMethod("respostaPlano", withArguments: [id, status, corpo])
+    }
+
+    /// O plano lido agora, em texto cru (o formato de lerUltimoPlanoStint) — prova na bancada; "null" = ainda não leu.
+    func planoLido() -> String { p1tv.invokeMethod("planoLido", withArguments: [])?.toString() ?? "null" }
 
     func nuvem() -> Nuvem? { decodificar(Nuvem.self, p1tv.invokeMethod("nuvem", withArguments: [])) }
 

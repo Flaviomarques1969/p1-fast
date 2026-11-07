@@ -3,7 +3,7 @@
  "subtitulo": "Comissão de 8 olhares, 06 e 07/11. Proposta e anexo abertos junto com este painel.",
  "origem": "p1fast-tvbox-visoes-2307",
  "tempoEstimado": "6 min",
- "contexto": "A comissão propôs o app da TV Box (Apple TV) em 5 visões vivas por tema da corrida: VOLTA, CURVAS, FREADA, STINT e CARRO. Os seus 6 itens de 06/11 já estão de pé na TV do navegador em desenvolvimento, inclusive a linha de posição embaixo do mapa, refeita em 07/11 do jeito que você descreveu: a bolinha aparece assim que a tela recebe o carro na pista, sem esperar a chegada, e anda na largura da pista desenhada no mapa, o fantasma fica atrás dela na melhor passagem do trecho e o anel pisca verde quando o trecho sai melhor; o app ainda não recebe essas contas. Em 07/11 a TV do navegador e o app da Apple TV ganharam a coluna de VISÕES no lado direito (Visão geral, Frenagem, Motor e Suspensão), trocadas pelo controle; o app novo já está instalado na Apple TV, e o Motor avisa que o canal ainda não traz a leitura da injeção. Antes de qualquer tela nova no app, a recomendação é consertar a fonte (11 erros no cérebro), porque hoje a volta que entra no box conta como válida e contamina a volta ideal. Nada foi para o ar, e nada vai para produção por este painel. Responder aqui define a ordem da obra e o que cada tela mede.",
+ "contexto": "A comissão propôs o app da TV Box (Apple TV) em 5 visões vivas por tema da corrida: VOLTA, CURVAS, FREADA, STINT e CARRO. Os seus 6 itens de 06/11 já estão de pé na TV do navegador em desenvolvimento, inclusive a linha de posição embaixo do mapa, refeita em 07/11 do jeito que você descreveu: a bolinha aparece assim que a tela recebe o carro na pista, sem esperar a chegada, e anda na largura da pista desenhada no mapa, o fantasma fica atrás dela na melhor passagem do trecho e o anel pisca verde quando o trecho sai melhor. Desde 07/11 o app da Apple TV mostra a mesma Visão geral da TV do navegador, com as mesmas contas (inclusive essa linha de posição) e o plano do stint lido pela mesma leitura. Em 07/11 a TV do navegador e o app da Apple TV ganharam a coluna de VISÕES no lado direito (Visão geral, Frenagem, Motor e Suspensão), trocadas pelo controle; o app novo já está instalado na Apple TV, e o Motor avisa que o canal ainda não traz a leitura da injeção. Antes de qualquer tela nova no app, a recomendação é consertar a fonte (11 erros no cérebro), porque hoje a volta que entra no box conta como válida e contamina a volta ideal. Nada foi para o ar, e nada vai para produção por este painel. Responder aqui define a ordem da obra e o que cada tela mede.",
  "perguntas": [
   {
    "id": 1,
@@ -85,7 +85,7 @@
     {
      "rotulo": "C",
      "texto": "A melhor do dia com o mesmo pneu",
-     "consequencia": "Mais justa entre jogos de pneu, mas precisa que o plano diga qual pneu está no carro (porta de leitura, pergunta 5).",
+     "consequencia": "Mais justa entre jogos de pneu, mas precisa que o plano do stint passe a dizer qual pneu está no carro (hoje ele não diz).",
      "risco": "médio",
      "reversivel": true
     }
@@ -136,14 +136,14 @@
      "texto": "STINT, ligado no controle quando a corrida começa",
      "consequencia": "Funciona sem porta nova; alguém do box aperta uma vez no começo da corrida.",
      "recomendada": true,
-     "porque": "Não depende da porta de leitura do plano no app, que ainda não existe (a TV do navegador já lê o plano).",
+     "porque": "Não depende de nada novo: o plano do stint, que o app já lê desde 07/11, não diz se o dia é corrida.",
      "risco": "baixo",
      "reversivel": true
     },
     {
      "rotulo": "B",
      "texto": "STINT, ligado sozinho pelo plano do dia",
-     "consequencia": "Ninguém precisa lembrar; depende da porta só de leitura para o plano (pergunta 5).",
+     "consequencia": "Ninguém precisa lembrar; depende de o plano do dia passar a dizer que é corrida (hoje ele não diz).",
      "risco": "médio",
      "reversivel": true
     },
@@ -178,13 +178,13 @@
      "rotulo": "B",
      "texto": "Conta própria da TV na nuvem",
      "consequencia": "A TV continua ouvindo o canal quando a nuvem fechar o acesso anônimo.",
-     "porque": "Sem ela a TV fica surda no dia em que o acesso anônimo fechar."
+     "porque": "Sem ela a TV fica surda no dia em que o acesso anônimo fechar (a leitura do plano também usa esse acesso)."
     },
     {
      "rotulo": "C",
-     "texto": "Porta só de leitura para o plano e as gravações",
-     "consequencia": "No app, o STINT ganha o plano e o estudo de outro dia passa a existir.",
-     "porque": "Sem ela, o STINT do app não tem plano (a TV do navegador já lê) e a FREADA não estuda dia anterior."
+     "texto": "Porta só de leitura para as gravações",
+     "consequencia": "No app, a FREADA passa a estudar dia anterior.",
+     "porque": "O plano o app já lê desde 07/11, pela mesma leitura da TV do navegador; sem esta porta, a FREADA não estuda dia anterior."
     }
    ]
   },

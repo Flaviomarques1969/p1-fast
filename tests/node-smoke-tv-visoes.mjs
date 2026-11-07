@@ -12,7 +12,7 @@ import { pathToFileURL } from 'node:url';
 const V = await import(process.env.VISOES ? pathToFileURL(process.env.VISOES).href : '../web/command-box/cerebro/cerebro-tv-visoes.js');
 const { VISOES, visaoDe, visaoVizinha, freadasEnxuto, criarFreadasDaSessao, CANAIS_MOTOR, MOTOR_SEM_LUGAR_NO_CANAL,
   criarLeitorMotor, pacoteMotor, pacoteSuspensao } = V;
-import { criarCerebroGpsTv, PANCADA_G, PARADO_KMH } from '../web/command-box/cerebro/cerebro-gps-tv.js';
+import { criarCerebroGpsTv, PANCADA_G, PARADO_KMH, SEM_DADO_MS } from '../web/command-box/cerebro/cerebro-gps-tv.js';
 import { montarPaginaVolta } from '../web/command-box/cerebro/cerebro-pagina-volta.js';
 import { analisarFreadas } from '../web/command-box/cerebro/cerebro-freadas.js';
 
@@ -74,7 +74,8 @@ t('ponto guardado é o mesmo que entrou (sem cópia)', c.pontosAceitos()[0] === 
 t('antes da 1ª volta: «nenhuma volta fechada»', antesDaVolta && antesDaVolta.n === 0 && antesDaVolta.fr.ok === false && antesDaVolta.fr.motivo === 'nenhuma volta fechada', antesDaVolta && { n: antesDaVolta.n, motivo: antesDaVolta.fr.motivo });
 t('a gravação fecha 4 voltas', sFim.voltas.length === 4, sFim.voltas.map(v => v.n + ':' + v.tempoS + (v.descarte ? '(' + v.descarte + ')' : '')));
 t('freadas no fim: ok, com G', fr.ok === true && fr.temG === true, { ok: fr.ok, motivo: fr.motivo, temG: fr.temG });
-t('mesma conta da tela Freadas (montarPaginaVolta → analisarFreadas)', JSON.stringify(fr) === JSON.stringify(freadasEnxuto(analisarFreadas(montarPaginaVolta(c.pontosAceitos())))));
+// ao vivo (snap.fresco): a página é montada SEM fim de transmissão — a parada em curso ainda não conta (07/11)
+t('mesma conta da tela Freadas (montarPaginaVolta → analisarFreadas), ao vivo', sFim.fresco === true && JSON.stringify(fr) === JSON.stringify(freadasEnxuto(analisarFreadas(montarPaginaVolta(c.pontosAceitos(), { transmissaoAcabou: false })))));
 // régua de fora: as voltas da tela de frenagem batem com as do cérebro da TV (os dois recebem os mesmos pontos)
 const temposTv = new Map(sFim.voltas.map(v => [v.n, v.tempoS]));
 const difMax = Math.max(...fr.voltas.map(v => (temposTv.has(v.n) ? Math.abs(v.tempoS - temposTv.get(v.n)) : Infinity)));
@@ -88,6 +89,15 @@ t('a cada volta fechada, a frenagem já mostra aquela volta', porFechamento.leng
 // cache: refeita só quando fecha volta nova ou o cérebro é outro
 t('cache: mesma volta = mesmo pacote (sem refazer)', F.ler(c, sFim) === fr && F.ler(c, c.snapshot()) === fr);
 t('cache: volta nova = pacote novo', primeiraVolta && primeiraVolta !== fr && primeiraVolta.voltas.length === 1);
+// fim da transmissão (depois das réguas do cache: o snapshot muda o cérebro c): o snapshot passa do SEM_DADO_MS com o carro parado → V4 vira resfriamento no cérebro E nas Freadas
+const sAcabou = c.snapshot(canal.at(-1).tWall + SEM_DADO_MS + 1);
+const frAcabou = F.ler(c, sAcabou);
+const v4Tv = sAcabou.voltas.find(v => v.n === 4), v4Fr = frAcabou.voltas.find(v => v.n === 4), v4Vivo = fr.voltas.find(v => v.n === 4);
+t('fim da transmissão: Freadas refeitas (pacote novo)', frAcabou !== fr && sAcabou.fresco === false);
+t('fim da transmissão: V4 não vale nos dois (TV e Freadas); ao vivo valia', v4Tv && v4Tv.descarte === 'resfriamento' && v4Fr && v4Fr.valida === false && v4Vivo && v4Vivo.valida === true,
+  { tv: v4Tv && v4Tv.descarte, freadas: v4Fr && v4Fr.valida, vivo: v4Vivo && v4Vivo.valida });
+t('fim da transmissão: mesma conta da página da volta (padrão = gravação acabada)', JSON.stringify(frAcabou) === JSON.stringify(freadasEnxuto(analisarFreadas(montarPaginaVolta(c.pontosAceitos())))));
+t('controle: a página ao vivo ≠ a página da gravação acabada', JSON.stringify(frAcabou) !== JSON.stringify(fr));
 const c2 = criarCerebroGpsTv({ guardarVoltas: true, guardarPontos: true });
 for (const p of canal) c2.feedGps(p);
 const fr2 = F.ler(c2, c2.snapshot());

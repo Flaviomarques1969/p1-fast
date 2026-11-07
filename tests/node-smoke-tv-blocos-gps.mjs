@@ -4,7 +4,7 @@
 // o G do RaceBox, a parte da frenagem usa (a) passagens sintéticas de resposta conhecida e (b) a volta real com
 // o G montado pela física da própria volta (Δkm/h ÷ Δt). Offline, sem rede.
 import { readFileSync } from 'node:fs';
-import { criarCerebroGpsTv } from '../web/command-box/cerebro/cerebro-gps-tv.js';
+import { criarCerebroGpsTv, PARADO_KMH } from '../web/command-box/cerebro/cerebro-gps-tv.js';
 import { criarCerebroTvBlocosGps, medirFrenagem, serieDistancia } from '../web/command-box/cerebro/cerebro-tv-blocos-gps.js';
 
 let ok = 0, fail = 0;
@@ -51,10 +51,14 @@ function passagem({ freiaEm = -40, trailG = -0.15, soltaS = 0.8, z = true } = {}
 // ── 2) Gravação REAL 21/06 pelo cérebro do GPS + a casa nova ──
 const fx = JSON.parse(readFileSync(new URL('../web/command-box/fixtures/replay-hoje-2026-06-21.json', import.meta.url), 'utf8'));
 const pts = fx.amostras.filter(a => a.tipo === 'gps').map(a => ({ ...a, lng: a.lon, kmh: a.kmh / 3.6, source: 'racebox' }));
-function rodar(comG) {
+// semBox: a mesma gravação a partir do 1º ponto andando (sem a parada do box antes da 1ª volta → a volta 1 não é
+// aquecimento e as duas valem). Substitui o atalho velho de apagar v.descarte do snapshot: desde 07/11 (erro 2) a
+// referência, as perdas e o ideal vêm prontos do cérebro do GPS, então «todas valem» tem de sair do próprio cérebro.
+const iAndando = pts.findIndex(a => a.kmh >= PARADO_KMH);
+function rodar(comG, semBox = false) {
   const c = criarCerebroGpsTv({ guardarVoltas: true });
   let ant = null;
-  for (const a of pts) {
+  for (const a of (semBox ? pts.slice(iAndando) : pts)) {
     const p = { ...a };
     if (comG) {   // G longitudinal pela física da própria volta (Δv/Δt), zero do box valendo
       p.gLong = ant && a.tWall > ant.tWall ? ((a.kmh - ant.kmh) / 3.6) / ((a.tWall - ant.tWall) / 1000) / 9.81 : 0;
@@ -69,25 +73,31 @@ const b0 = criarCerebroTvBlocosGps().pacote(s0);
 t('real: 2 voltas fechadas, melhor = volta 2 (2:39,6)', b0.stint.feitas === 2 && b0.stint.melhor.n === 2 && b0.stint.melhor.tempoS === s0.melhorVolta.tempoS, b0.stint);
 t('real: volta atual = 3', b0.stint.voltaAtual === 3, b0.stint.voltaAtual);
 t('real: Δ da volta 1 contra a melhor = diferença dos tempos', b0.deltaAcum.voltas[0].deltaS === Math.round((s0.voltas[0].tempoS - s0.voltas[1].tempoS) * 1000) / 1000, b0.deltaAcum);
-t('real: Δ acumulado soma as voltas', b0.deltaAcum.voltas[1].acumS === b0.deltaAcum.voltas[0].deltaS, b0.deltaAcum.voltas);
+// erro 2 (07/11): o Δ acumulado soma só as voltas que valem; a de aquecimento fica na lista com o Δ dela
+t('real: Δ acumulado soma só as válidas (a volta 1 é aquecimento: fica na lista, não soma)', b0.deltaAcum.voltas[0].valida === false
+  && b0.deltaAcum.voltas[0].deltaS > 30 && b0.deltaAcum.voltas[0].acumS === 0 && b0.deltaAcum.voltas[1].acumS === 0
+  && b0.deltaAcum.contra === 'melhor volta válida' && b0.deltaAcum.ultimaN === 2, b0.deltaAcum.voltas);
 t('real: curva da vez é um trecho de CURVA do cadastro', b0.curva && s0.trechos.lista[b0.curva.i - 1].tipo === 'curva', b0.curva && b0.curva.nome);
 t('real: passagem = os km/h medidos pelo cérebro na última volta', b0.curva.passagem.minima.kmh === s0.ultimaVolta.trechos[b0.curva.i - 1].kmhMin, b0.curva.passagem);
 t('real: sem G na gravação → frenagem diz "sem G do RaceBox" (não inventa)', b0.curva.frenagem && b0.curva.frenagem.ok === false && /sem G/.test(b0.curva.frenagem.motivo), b0.curva.frenagem);
 t('real: gráfico de km/h da curva sai mesmo sem G', b0.curva.vmin.serie && b0.curva.vmin.serie.length === 24, b0.curva.vmin);
 // coach só entre voltas VÁLIDAS (Flávio 28/10, item 6 de p1fast-mapa-tv-2045): em 21/06 a volta 1 é aquecimento e só a
-// volta 2 vale → não há com quem comparar. Para provar a conta do coach, a mesma gravação SEM a marca de descarte
-// (todas as voltas valem → as listas "válidas" do cérebro são as de todas as voltas)
-const semDescarte = (s) => ({ ...s, voltas: s.voltas.map(v => ({ ...v, descarte: null })),
-  trechos: { ...s.trechos, validas: { ...s.trechos.validas, perdasUltima: s.trechos.perdasUltima } } });
+// volta 2 vale → não há com quem comparar. Para provar a conta do coach, a mesma gravação sem o box antes da 1ª volta
+// (rodar(…, semBox): as duas voltas valem, pelo próprio cérebro)
 t('real: só uma volta válida (a 1 é aquecimento) → coach não compara com o aquecimento (null)',
   s0.voltas[0].descarte === 'aquecimento' && b0.coach === null, b0.coach);
-const b0v = criarCerebroTvBlocosGps().pacote(semDescarte(s0));
-t('real: coach aponta o trecho de maior perda do cérebro', b0v.coach && b0v.coach.perdeuS > 0 && b0v.coach.nome === s0.trechos.lista[b0v.coach.trecho - 1].nome
-  && b0v.coach.perdeuS === s0.trechos.perdasUltima.find(x => x.i === b0v.coach.trecho).difS, b0v.coach);
+const s0v = rodar(false, true);
+const b0v = criarCerebroTvBlocosGps().pacote(s0v);
+t('sem o box: as duas voltas valem, mesmos tempos', s0v.voltas.length === 2 && s0v.voltas.every(v => !v.descarte)
+  && s0v.voltas.every((v, i) => v.tempoS === s0.voltas[i].tempoS), s0v.voltas.map(v => v.n + ':' + v.tempoS + ':' + v.descarte));
+t('controle: sem o box o Δ acumulado soma as duas (volta 1 + volta 2)', b0v.deltaAcum.voltas[1].acumS === b0v.deltaAcum.voltas[0].deltaS
+  && b0v.deltaAcum.voltas[0].deltaS > 30, b0v.deltaAcum.voltas);
+t('real: coach aponta o trecho de maior perda do cérebro', b0v.coach && b0v.coach.perdeuS > 0 && b0v.coach.nome === s0v.trechos.lista[b0v.coach.trecho - 1].nome
+  && b0v.coach.perdeuS === s0v.trechos.validas.perdasUltima.find(x => x.i === b0v.coach.trecho).difS, b0v.coach);
 
 const s1 = rodar(true);
 const b1 = criarCerebroTvBlocosGps().pacote(s1);
-const b1v = criarCerebroTvBlocosGps().pacote(semDescarte(s1));
+const b1v = criarCerebroTvBlocosGps().pacote(rodar(true, true));
 const fr = b1.curva.frenagem;
 t('real + G: frenagem medida na curva da vez', fr && fr.ok === true, fr);
 t('real + G: série do G da última volta e da referência para o gráfico', fr.serie && fr.serie.length === 24 && fr.serieRef && fr.serieRef.length === 24, fr && [fr.serie && fr.serie.length, fr.serieRef && fr.serieRef.length]);

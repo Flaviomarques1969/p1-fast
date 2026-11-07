@@ -18,7 +18,7 @@
 //    aqui só se subtrai. Pista sem cadastro (ou volta sem os trechos) cai no corte antigo de 20 fatias.
 // ============================================================================
 
-import { criarCerebroGpsTv } from './cerebro-gps-tv.js';
+import { criarCerebroGpsTv, SEM_DADO_MS } from './cerebro-gps-tv.js';
 
 /** Pontos da comparação ao longo da volta (0 = chegada, 1 = chegada de novo). */
 export const PASSOS_COMPARACAO = 500;
@@ -143,7 +143,11 @@ export function montarPaginaVolta(linhas, opts = {}) {
   const crus = pontosDaGravacao(linhas);
   const kmh = conferirKmh(crus);
   const pontos = kmh.fator === 1 ? crus : crus.map(p => (p.kmh == null ? p : { ...p, kmh: p.kmh * kmh.fator }));
-  const cerebro = criarCerebroGpsTv({ ...opts, guardarVoltas: true });
+  // transmissaoAcabou (padrão true): a gravação acabada conta como fim da transmissão; quem monta a página de uma
+  // sessão AINDA ao vivo (tela Freadas da TV, snap.fresco) passa false — senão a parada em curso viraria descarte
+  // num lugar e não no outro. Fica fora do que vai para o cérebro.
+  const { transmissaoAcabou = true, ...optsCerebro } = opts;
+  const cerebro = criarCerebroGpsTv({ ...optsCerebro, guardarVoltas: true });
   let aceitos = 0, kmhMax = null, temG = false;
   for (const p of pontos) {
     if (cerebro.feedGps({ ...p, tWall: p.t })) {
@@ -152,7 +156,9 @@ export function montarPaginaVolta(linhas, opts = {}) {
       if (p.zeroOk && p.gLong != null) temG = true;
     }
   }
-  const snap = cerebro.snapshot(null);
+  // gravação acabada = transmissão acabou: o relógio passa do SEM_DADO_MS e conta a parada em curso (erro 6, 07/11)
+  const ultT = crus.length ? crus[crus.length - 1].t : null;
+  const snap = cerebro.snapshot(ultT == null ? null : (transmissaoAcabou ? ultT + SEM_DADO_MS + 1 : ultT));
   const voltas = snap.voltas.map(v => {
     let vMax = null, vMin = null;
     for (const s of v.perfil) {

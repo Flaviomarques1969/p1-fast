@@ -1,5 +1,5 @@
 // GERADO por ios/p1fast-tv/tools/empacotar-cerebro.mjs — NÃO EDITAR À MÃO.
-// impressao-da-fonte: 44e95dda1c827251
+// impressao-da-fonte: fc09007a24de55ea
 // fontes (23): ios/p1fast-tv/tools/entrada-cerebro.js, web/cockpit/catalogo-treinos.js, web/cockpit/cockpit-state.js, web/cockpit/gps-fonte-unica.js, web/cockpit/mensagens-pedagogicas.js, web/cockpit/pista-brasilia-commandbox.js, web/cockpit/pista-oficial-brasilia.js, web/cockpit/supabase-config.js, web/cockpit/trecho-detector.js, web/cockpit/treino-stint.js, web/command-box/cerebro/cerebro-freadas.js, web/command-box/cerebro/cerebro-gps-tv.js, web/command-box/cerebro/cerebro-pagina-volta.js, web/command-box/cerebro/cerebro-tv-blocos-gps.js, web/command-box/cerebro/cerebro-tv-sinal.js, web/command-box/cerebro/cerebro-tv-visoes.js, web/command-box/cerebro/chegada-gps.js, web/command-box/cerebro/traseira-giro.js, web/command-box/cerebro/trechos-volta.js, web/command-box/cerebro/troca-marcha-g.js, web/command-box/pista-cb-polyline.js, web/command-box/tipos-curva-brasilia.js, web/command-box/trechos-brasilia.js
 (() => {
   // web/command-box/cerebro/chegada-gps.js
@@ -623,6 +623,7 @@
   var KM_PRECISAO_M = 10;
   var KM_SALTO_M = 60;
   var RESFRIA_FRAC = 0.25;
+  var DESVIO_TRECHO_BOX = 0.08;
   var PRECISAO_MAX_M = 50;
   var SALTO_FRAC_MAX = 0.05;
   var TETO_PONTOS_VOLTA = 6e3;
@@ -653,6 +654,12 @@
   function desvio(xs) {
     const m = media(xs);
     return Math.sqrt(media(xs.map((v) => (v - m) * (v - m))));
+  }
+  function mediana(xs) {
+    const s = xs.filter((x) => x != null).sort((a, b) => a - b);
+    if (!s.length) return null;
+    const m = s.length >> 1;
+    return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2;
   }
   function lugaresRepetidos(pancadas) {
     const ps = pancadas.filter((p) => p.n >= 1 && p.p != null).slice().sort((a, b) => a.p - b.p);
@@ -862,6 +869,14 @@
       ultimoGeoVolta = null;
       voltaTeveParada = false;
     });
+    function marcarParada() {
+      paradaContada = true;
+      aquecerProxima = true;
+      if (inicioVoltaT == null || paradoVoltaN !== voltaN) return;
+      voltaTeveParada = true;
+      const ant = voltas[voltas.length - 1];
+      if (ant && ant.n === voltaN - 1 && !ant.descarte && paradoProg != null && paradoProg < RESFRIA_FRAC) ant.descarte = "resfriamento";
+    }
     function verParada(t, kmh, prog) {
       if (kmh == null) return;
       if (kmh >= PARADO_KMH) {
@@ -875,12 +890,33 @@
         paradoVoltaN = voltaN;
       }
       if (paradaContada || t - paradoDesdeT < PARADA_S * 1e3) return;
-      paradaContada = true;
-      aquecerProxima = true;
-      if (inicioVoltaT == null || paradoVoltaN !== voltaN) return;
-      voltaTeveParada = true;
-      const ant = voltas[voltas.length - 1];
-      if (ant && ant.n === voltaN - 1 && !ant.descarte && paradoProg != null && paradoProg < RESFRIA_FRAC) ant.descarte = "resfriamento";
+      marcarParada();
+    }
+    function marcarValidade(validas) {
+      const nT = trechos.length;
+      const comTodos = (v) => nT > 0 && Array.isArray(v.trechos) && v.trechos.length === nT;
+      const refs = validas.filter(comTodos);
+      for (const v of voltas) {
+        if (!comTodos(v)) {
+          v.trechosValem = 0;
+          continue;
+        }
+        if (!v.descarte) {
+          v.trechosValem = nT;
+          continue;
+        }
+        if (v.descarte !== "resfriamento" || !refs.length) {
+          v.trechosValem = 0;
+          continue;
+        }
+        let ate = nT;
+        for (let i = nT - 1; i >= 0; i--) {
+          const med = mediana(refs.map((r) => r.trechos[i].tempoS));
+          if (med == null || Math.abs(v.trechos[i].tempoS / med - 1) > DESVIO_TRECHO_BOX) ate = i;
+          else break;
+        }
+        v.trechosValem = ate;
+      }
     }
     function feedGps(g) {
       if (!g || typeof g.lat !== "number") return false;
@@ -896,6 +932,7 @@
       ultimoT = t;
       const kmh = typeof g.kmh === "number" ? g.kmh : null;
       kmhPonto = kmh;
+      if (agora && t - agora.t > SEM_DADO_MS && paradoDesdeT != null && !paradaContada) marcarParada();
       detector.ingestGps({ lat: g.lat, lng, t });
       const pos = projetar(g.lat, lng);
       const temG = typeof g.gLong === "number" && typeof g.gLat === "number";
@@ -1058,11 +1095,35 @@
     }
     function snapshot(nowMs) {
       const fresco = agora != null && (nowMs == null || nowMs - agora.t <= SEM_DADO_MS);
-      const melhorVolta = voltas.length ? voltas.reduce((m, v) => m == null || v.tempoS < m.tempoS ? v : m, null) : null;
-      const melhoresSetores = [];
-      for (let i = 0; i < nSetores; i++) melhoresSetores.push(melhor(voltas, (v) => v.setoresS ? v.setoresS[i] : null));
-      const ideal = melhoresSetores.every((s) => s != null) ? r3(melhoresSetores.reduce((s, v) => s + v, 0)) : null;
+      if (nowMs != null && agora && nowMs - agora.t > SEM_DADO_MS && paradoDesdeT != null && !paradaContada) marcarParada();
       const ultima = voltas.length ? voltas[voltas.length - 1] : null;
+      const validas = voltas.filter((v) => !v.descarte), ultimaValida = validas.length ? validas[validas.length - 1] : null;
+      marcarValidade(validas);
+      const melhorVolta = validas.reduce((m, v) => m == null || v.tempoS < m.tempoS ? v : m, null);
+      const melhoresSetores = [];
+      for (let i = 0; i < nSetores; i++) melhoresSetores.push(melhor(validas, (v) => v.setoresS ? v.setoresS[i] : null));
+      const idealSetores = melhoresSetores.every((s) => s != null) ? r3(melhoresSetores.reduce((s, v) => s + v, 0)) : null;
+      const refTrechos = trechos.map((_, i) => {
+        let m = null;
+        for (const v of voltas) {
+          if (!(i < v.trechosValem)) continue;
+          const x = v.trechos[i].tempoS;
+          if (x != null && (m == null || x < m.tempoS)) m = { n: v.n, tempoS: x };
+        }
+        return m;
+      });
+      const melhoresValidos = refTrechos.map((r) => r ? r.tempoS : null);
+      const idealValidas = trechos.length && refTrechos.every((r) => r) ? r3(melhoresValidos.reduce((s, v) => s + v, 0)) : null;
+      const idealS = idealValidas != null ? idealValidas : idealSetores;
+      const referencia = {
+        n: melhorVolta ? melhorVolta.n : null,
+        tempoS: melhorVolta ? melhorVolta.tempoS : null,
+        nome: melhorVolta ? "melhor volta válida · V" + melhorVolta.n : null,
+        idealS,
+        idealComo: idealValidas != null ? "trechos" : idealSetores != null ? "setores" : null,
+        trechos: refTrechos,
+        fora: voltas.filter((v) => v.descarte).map((v) => ({ n: v.n, motivo: v.descarte, trechosValem: v.trechosValem }))
+      };
       let atual = null;
       if (inicioVoltaT != null && agora) {
         const parciais = [];
@@ -1102,16 +1163,12 @@
           } : null
         };
       }
-      const melhoresTrechos = trechos.map((_, i) => melhor(voltas, (v) => v.trechos ? v.trechos[i].tempoS : null));
-      const idealTrechos = trechos.length && melhoresTrechos.every((s) => s != null) ? r3(melhoresTrechos.reduce((s, v) => s + v, 0)) : null;
-      const perdasUltima = ultima && ultima.trechos ? ultima.trechos.map((m, i) => ({ i: i + 1, nome: trechos[i].nome, difS: r3(m.tempoS - melhoresTrechos[i]) })).filter((x) => x.difS > 0).sort((a, b) => b.difS - a.difS).slice(0, 3) : [];
-      const validas = voltas.filter((v) => !v.descarte), ultimaValida = validas.length ? validas[validas.length - 1] : null;
-      const melhoresValidos = trechos.map((_, i) => melhor(validas, (v) => v.trechos ? v.trechos[i].tempoS : null));
       const perdasValida = ultimaValida && ultimaValida.trechos ? ultimaValida.trechos.map((m, i) => ({ i: i + 1, nome: trechos[i].nome, difS: r3(m.tempoS - melhoresValidos[i]) })).filter((x) => x.difS > 0).sort((a, b) => b.difS - a.difS).slice(0, 3) : [];
-      const idealValidas = trechos.length && melhoresValidos.every((s) => s != null) ? r3(melhoresValidos.reduce((s, v) => s + v, 0)) : null;
       return {
         fresco,
         agora,
+        // parada em curso (box): desde quando, há quantos segundos (até o último ponto) e se já contou
+        parado: paradoDesdeT != null && agora ? { desdeT: paradoDesdeT, s: r12((agora.t - paradoDesdeT) / 1e3), contada: paradaContada } : null,
         kmSessao: r3(kmSessaoM / 1e3),
         nSetores,
         // opção guardarVoltas: o perfil da volta em curso (a faixa da volta inteira na TV compara com a melhor)
@@ -1120,17 +1177,20 @@
         pontoAgora: guardarVoltas && temPontoAgora ? pontoAgora : null,
         voltas: voltas.slice(),
         ultimaVolta: ultima,
+        // só voltas válidas (referência única): a melhor, a última que vale e o Δ dela contra a melhor
         melhorVolta: melhorVolta ? { n: melhorVolta.n, tempoS: melhorVolta.tempoS } : null,
-        deltaUltimaS: ultima && melhorVolta ? r3(ultima.tempoS - melhorVolta.tempoS) : null,
+        ultimaValidaN: ultimaValida ? ultimaValida.n : null,
+        deltaUltimaS: ultimaValida && melhorVolta ? r3(ultimaValida.tempoS - melhorVolta.tempoS) : null,
         melhoresSetores,
-        voltaIdealS: ideal,
+        voltaIdealS: idealS,
+        referencia,
         voltaAtual: atual,
         trechos: {
           lista: trechos,
           erro: cortes.erro,
-          melhoresS: melhoresTrechos,
-          voltaIdealS: idealTrechos,
-          perdasUltima,
+          melhoresS: melhoresValidos,
+          voltaIdealS: idealValidas,
+          perdasUltima: perdasValida,
           validas: {
             melhoresS: melhoresValidos,
             voltaIdealS: idealValidas,
@@ -1158,7 +1218,7 @@
           ultima: ultima ? pancadas.filter((p) => p.n === ultima.n && p.x != null).map((p) => ({ x: p.x, y: p.y, g: p.g })) : [],
           lugaresRepetidos: lugaresRepetidos(pancadas)
         },
-        consistencia: consistenciaDe(voltas, nSetores),
+        consistencia: consistenciaDe(validas, nSetores),
         trocas: {
           provavel: true,
           total: trocas.length,
@@ -1368,7 +1428,8 @@
     const crus = pontosDaGravacao(linhas);
     const kmh = conferirKmh(crus);
     const pontos = kmh.fator === 1 ? crus : crus.map((p) => p.kmh == null ? p : { ...p, kmh: p.kmh * kmh.fator });
-    const cerebro2 = criarCerebroGpsTv({ ...opts, guardarVoltas: true });
+    const { transmissaoAcabou = true, ...optsCerebro } = opts;
+    const cerebro2 = criarCerebroGpsTv({ ...optsCerebro, guardarVoltas: true });
     let aceitos = 0, kmhMax = null, temG = false;
     for (const p of pontos) {
       if (cerebro2.feedGps({ ...p, tWall: p.t })) {
@@ -1377,7 +1438,8 @@
         if (p.zeroOk && p.gLong != null) temG = true;
       }
     }
-    const snap = cerebro2.snapshot(null);
+    const ultT = crus.length ? crus[crus.length - 1].t : null;
+    const snap = cerebro2.snapshot(ultT == null ? null : transmissaoAcabou ? ultT + SEM_DADO_MS + 1 : ultT);
     const voltas = snap.voltas.map((v) => {
       let vMax = null, vMin = null;
       for (const s of v.perfil) {
@@ -1856,7 +1918,7 @@
         rastro: cg.rastro || []
       };
     }
-    function blocoPosicao(s, validas, melhorV) {
+    function blocoPosicao(s, melhorV, refDoTrecho) {
       const pa = s.perfilAtual, va = s.voltaAtual || null;
       const q = va && pa && pa.length ? pa[pa.length - 1] : s.pontoAgora;
       if (!q) return null;
@@ -1882,10 +1944,7 @@
       let ghost = null, semFantasma = !melhorV ? "falta uma volta válida fechada" : !va ? "o carro ainda não cruzou a chegada nesta tela" : null;
       if (melhorV && va) {
         const i = va.trechoAtual != null ? va.trechoAtual - 1 : null;
-        let ref = null;
-        if (i != null && lista[i]) {
-          for (const v of validas) if (v.trechos && v.trechos[i] && (ref == null || v.trechos[i].tempoS < ref.trechos[i].tempoS)) ref = v;
-        }
+        const ref = i != null && lista[i] ? refDoTrecho(i) : null;
         const como = ref ? "melhor passagem do trecho" : "melhor volta";
         const vg = ref || melhorV;
         const xy3 = pontoNoCorte(linhaDe(vg), q.p);
@@ -1907,25 +1966,34 @@
       }
       return { ...base, carro, ghost, semFantasma: ghost ? null : semFantasma, verde };
     }
-    function validasEMelhor(s) {
-      const validas = (s.voltas || []).filter((v) => !v.descarte);
-      return { validas, melhorV: validas.reduce((m, v) => m == null || v.tempoS < m.tempoS ? v : m, null) };
+    function referenciaDe(s) {
+      const voltas = s.voltas || [], ref = s.referencia || null;
+      const daVolta = (n) => n == null ? null : voltas.find((v) => v.n === n) || null;
+      return {
+        melhorV: ref ? daVolta(ref.n) : null,
+        refDoTrecho: (i) => {
+          const r = ref && ref.trechos ? ref.trechos[i] : null;
+          return r ? daVolta(r.n) : null;
+        }
+      };
     }
     function posicao(s) {
       if (!s) return null;
-      const { validas, melhorV } = validasEMelhor(s);
-      return blocoPosicao(s, validas, melhorV);
+      const { melhorV, refDoTrecho } = referenciaDe(s);
+      return blocoPosicao(s, melhorV, refDoTrecho);
     }
     function pacote(s, opts = {}) {
       if (!s) return null;
       const voltas = s.voltas || [];
       const lista = s.trechos && s.trechos.lista || [];
       const melhor = s.melhorVolta;
-      const tempos = voltas.map((v) => v.tempoS);
+      const tempos = voltas.filter((v) => !v.descarte).map((v) => v.tempoS);
+      const refS = s.referencia || null;
       const stint = {
         voltaAtual: s.voltaAtual ? s.voltaAtual.n : null,
         decorridoVoltaS: s.voltaAtual ? s.voltaAtual.decorridoS : null,
         feitas: voltas.length,
+        nValidas: tempos.length,
         voltas: voltas.map((v, i) => ({
           n: v.n,
           tempoS: v.tempoS,
@@ -1940,17 +2008,20 @@
         totalS: tempos.length ? r33(tempos.reduce((a, b) => a + b, 0)) : null,
         consistencia: s.consistencia || null,
         // repassa a conta do cérebro do GPS (a tela do stint só exibe)
-        idealS: s.voltaIdealS != null ? s.voltaIdealS : null
-        // soma dos melhores setores (mesma conta do mapa)
+        // a ideal ÚNICA do cérebro do GPS: pelos trechos (melhor passagem válida de cada um); sem trechos, pelos setores
+        idealS: refS && refS.idealS != null ? refS.idealS : s.voltaIdealS != null ? s.voltaIdealS : null,
+        idealComo: refS ? refS.idealComo || null : null
       };
       let acum = 0;
       const deltaAcum = {
-        contra: "melhor da sessão",
+        contra: "melhor volta válida",
+        // a volta que não vale fica na lista com o Δ dela, mas não soma no acumulado
         voltas: stint.voltas.map((v) => {
-          acum += v.deltaS || 0;
-          return { n: v.n, deltaS: v.deltaS, acumS: r33(acum) };
+          if (!v.descarte) acum += v.deltaS || 0;
+          return { n: v.n, deltaS: v.deltaS, acumS: r33(acum), valida: !v.descarte };
         }),
-        ultimaDeltaS: s.deltaUltimaS != null ? s.deltaUltimaS : null
+        ultimaDeltaS: s.deltaUltimaS != null ? s.deltaUltimaS : null,
+        ultimaN: s.ultimaValidaN != null ? s.ultimaValidaN : null
       };
       let iCurva = -1;
       if (lista.length) {
@@ -1966,12 +2037,11 @@
       let curva = null;
       const validas = voltas.filter((v) => !v.descarte);
       const ultima = validas.length ? validas[validas.length - 1] : null;
-      const melhorV = validas.reduce((m, v) => m == null || v.tempoS < m.tempoS ? v : m, null);
+      const { melhorV, refDoTrecho } = referenciaDe(s);
       if (iCurva >= 0) {
         const tr = lista[iCurva];
         curva = { i: iCurva + 1, nome: tr.nome, tipoCurva: tr.tipoCurva || null, passagem: null, frenagem: null, vmin: null };
-        let ref = null;
-        for (const v of validas) if (v.trechos && v.trechos[iCurva] && (ref == null || v.trechos[iCurva].tempoS < ref.trechos[iCurva].tempoS)) ref = v;
+        const ref = refDoTrecho(iCurva);
         if (ultima && ultima.trechos && ref) {
           const u = ultima.trechos[iCurva], r = ref.trechos[iCurva];
           const dif = (a, b) => a != null && b != null ? r14(a - b) : null;
@@ -2013,8 +2083,7 @@
       const maior = perdas.find((p) => lista[p.i - 1] && lista[p.i - 1].tipo === "curva") || perdas[0] || null;
       if (maior && ultima && ultima.trechos) {
         const i = maior.i - 1;
-        let ref = null;
-        for (const v of validas) if (v.trechos && v.trechos[i] && (ref == null || v.trechos[i].tempoS < ref.trechos[i].tempoS)) ref = v;
+        const ref = refDoTrecho(i);
         const u = ultima.trechos[i], r = ref ? ref.trechos[i] : null;
         const mu = r && lista[i].tipo === "curva" ? medidas(ultima, lista)[i] : null;
         const mr = mu && ref ? medidas(ref, lista)[i] : null;
@@ -2064,18 +2133,17 @@
         curva,
         coach,
         faixa,
-        quadro: montarQuadro(s, lista, ultima, vMelhor, faixa, stint),
+        quadro: montarQuadro(s, lista, ultima, vMelhor, refDoTrecho, faixa, stint),
         plano: planoDoStint(opts.plano, stint),
         tempoG: blocoTempoG(s, ultima, vMelhor),
         nuvemG: blocoNuvemG(s, voltas),
-        posicao: blocoPosicao(s, validas, vMelhor)
+        posicao: blocoPosicao(s, vMelhor, refDoTrecho)
       };
     }
-    function montarQuadro(s, lista, ultimaV, vMelhor, faixa, stint) {
+    function montarQuadro(s, lista, ultimaV, vMelhor, refDoTrecho, faixa, stint) {
       if (!lista.length) return null;
       const at = s.voltaAtual, feitos = at && at.trechos || [];
       const iAgora = at && at.trechoAtual ? at.trechoAtual - 1 : null;
-      const ref = vMelhor && vMelhor.trechos ? vMelhor : null;
       const passagem = (m, fr) => m ? {
         entrada: m.kmhEntrada,
         freadaM: fr && fr.ok && fr.inicioFreadaM != null ? fr.inicioFreadaM : null,
@@ -2101,6 +2169,7 @@
           const mu = medidas(ultimaV, lista)[i];
           uFr = mu ? mu.frenagem : null;
         }
+        const ref = refDoTrecho(i);
         const mr = ref ? medidas(ref, lista)[i] : null;
         const pu = passagem(u, uFr), pm = passagem(ref ? ref.trechos[i] : null, mr ? mr.frenagem : null);
         const ehRef = !!(pu && ref && uN === ref.n);
@@ -2133,6 +2202,7 @@
           nome: tr.nome,
           estado: agora ? "agora" : u ? "feita" : "aguardando",
           ultimaVolta: uN,
+          refVolta: ref ? ref.n : null,
           ehRef,
           aoVivo,
           maisPerdeu: false,
@@ -2144,15 +2214,17 @@
         });
       });
       let perda = null;
-      if (ref && ultimaV && ultimaV.trechos && ultimaV.n !== ref.n) {
+      if (ultimaV && ultimaV.trechos) {
         lista.forEach((tr, i) => {
-          if (tr.tipo !== "curva" || !ultimaV.trechos[i] || !ref.trechos[i]) return;
+          const ref = refDoTrecho(i);
+          if (tr.tipo !== "curva" || !ref || ref.n === ultimaV.n || !ultimaV.trechos[i] || !ref.trechos[i]) return;
           const difS = r33(ultimaV.trechos[i].tempoS - ref.trechos[i].tempoS);
-          if (difS > 0 && (perda == null || difS > perda.perdeuS)) perda = { i: i + 1, nome: tr.nome, perdeuS: difS };
+          if (difS > 0 && (perda == null || difS > perda.perdeuS)) perda = { i: i + 1, nome: tr.nome, perdeuS: difS, ref };
         });
         if (perda) {
-          const k = perda.i - 1, mu = medidas(ultimaV, lista)[k], mr = medidas(ref, lista)[k];
+          const ref = perda.ref, k = perda.i - 1, mu = medidas(ultimaV, lista)[k], mr = medidas(ref, lista)[k];
           const motivos = motivosDaPerda(ultimaV.trechos[k], ref.trechos[k], mu && mu.frenagem, mr && mr.frenagem);
+          delete perda.ref;
           perda = {
             ...perda,
             volta: ultimaV.n,
@@ -2169,7 +2241,7 @@
         kmh: s.fresco && s.agora && typeof s.agora.kmh === "number" ? r14(s.agora.kmh) : null,
         ultimaS: stint.ultimaS,
         melhor: vMelhor ? { n: vMelhor.n, tempoS: vMelhor.tempoS } : null,
-        refVolta: ref ? ref.n : null,
+        refVolta: vMelhor ? vMelhor.n : null,
         voltasFechadas: stint.feitas,
         // > 0 sem referência = só voltas descartadas até agora (a tela diz "sem volta válida")
         idealTrechosS: s.trechos && s.trechos.validas ? s.trechos.validas.voltaIdealS : null,
@@ -2402,17 +2474,20 @@
   }
   var SEM_VOLTA = Object.freeze({ ok: false, motivo: "nenhuma volta fechada", temG: false, ref: null, voltas: [], curvas: [] });
   function criarFreadasDaSessao() {
-    let pontosVistos = null, voltasVistas = -1, cache = null;
+    let pontosVistos = null, chaveVista = null, cache = null;
     return {
       ler(cerebro2, snap) {
         const pontos = cerebro2 && typeof cerebro2.pontosAceitos === "function" ? cerebro2.pontosAceitos() : null;
-        const n = snap && Array.isArray(snap.voltas) ? snap.voltas.length : 0;
-        if (cache && pontos === pontosVistos && n === voltasVistas) return cache;
+        const voltas = snap && Array.isArray(snap.voltas) ? snap.voltas : [];
+        const n = voltas.length;
+        const acabou = !!snap && (snap.fresco === false || !!(snap.parado && snap.parado.contada));
+        const chave = n + "|" + voltas.map((v) => v.descarte || "").join(",") + "|" + (acabou ? "fim" : "vivo");
+        if (cache && pontos === pontosVistos && chave === chaveVista) return cache;
         pontosVistos = pontos;
-        voltasVistas = n;
+        chaveVista = chave;
         if (!n) cache = SEM_VOLTA;
         else if (!pontos || !pontos.length) cache = { ...SEM_VOLTA, motivo: "o cérebro não guarda os pontos (opção guardarPontos desligada)" };
-        else cache = freadasEnxuto(analisarFreadas(montarPaginaVolta(pontos)));
+        else cache = freadasEnxuto(analisarFreadas(montarPaginaVolta(pontos, { transmissaoAcabou: acabou })));
         return cache;
       }
     };
@@ -2498,7 +2573,7 @@
       }
     };
   }
-  function mediana(xs) {
+  function mediana2(xs) {
     const a = xs.filter((x) => x != null).slice().sort((p, q) => p - q);
     if (!a.length) return null;
     return a.length % 2 ? a[(a.length - 1) / 2] : (a[a.length / 2 - 1] + a[a.length / 2]) / 2;
@@ -2521,7 +2596,7 @@
     const pc = s.pancadas || { temGVert: false, total: 0, volta: [], lugaresRepetidos: [] };
     const tr = s.traseira || { temGiro: false, sinalAprendido: false, total: 0, volta: [] };
     const voltas = Array.isArray(s.voltas) ? s.voltas : [];
-    const distVolta = mediana(voltas.map((v) => num2(v.distM)));
+    const distVolta = mediana2(voltas.map((v) => num2(v.distM)));
     const lista = s.trechos && s.trechos.lista;
     return {
       temSensorCurso: false,
@@ -2899,6 +2974,9 @@
       ultima: s.ultimaVolta ? { n: s.ultimaVolta.n, tempoS: num3(s.ultimaVolta.tempoS) } : null,
       melhor: s.melhorVolta ? { n: s.melhorVolta.n, tempoS: num3(s.melhorVolta.tempoS) } : null,
       deltaUltimaS: num3(s.deltaUltimaS),
+      // 07/11 (erro 2): o Δ é da última volta VÁLIDA (contra a melhor válida); deltaN diz qual é — a tela mostra quando
+      // a última fechada não vale (box)
+      deltaN: s.ultimaValidaN != null ? s.ultimaValidaN : null,
       nVoltas: s.voltas.length,
       kmSessao: num3(s.kmSessao),
       rastro: (s.mapa && s.mapa.volta || []).map((p) => [p.x, p.y, p.kmh == null ? -1 : p.kmh, FASE_NUM[p.fase] || 0])

@@ -1,0 +1,1074 @@
+// TelaGeral.swift — VISÃO GERAL do app da Apple TV IGUAL à TV do navegador (Flávio, 07/11/2026: «está tela não tem nada a
+// ver com o que está no apple tv. no apple tv tem de ser igual a esta tela» — http://localhost:5198/…?tv=1).
+// Arranjo MEDIDO na TV do navegador (quadro 1280×720 do modo TV): cabeçalho, tempo pela força G, coluna VOLTAS, vídeo com a
+// nuvem G por cima, mapa, posição na pista, quadro das curvas e a faixa da volta inteira. Cada bloco é desenhado na base
+// 1280×720 e multiplicado por k = min(L/1280, A/720) — posições E fontes (sem scaleEffect, para o texto não borrar).
+// Só DESENHA o pacote pronto do cérebro (Blocos = blocos.pacote da TV do navegador; MapaExtra; Quadro): conta nenhuma aqui
+// além de converter número em posição na tela e o formato do número (os mesmos qcN/qcSinal/qcRelogio/fxY do mockup).
+
+import SwiftUI
+
+extension Color {
+    /// 0xRRGGBB → cor (com opacidade opcional), para copiar as cores do CSS da TV do navegador sem conversão de cabeça.
+    init(hex: UInt32, _ opacidade: Double = 1) {
+        self.init(red: Double((hex >> 16) & 0xFF) / 255, green: Double((hex >> 8) & 0xFF) / 255,
+                  blue: Double(hex & 0xFF) / 255, opacity: opacidade)
+    }
+}
+
+/// Cores do CSS do modo TV (mockup: .tv-quadro/.qc-*, .tv-faixa/.fx-*, .tv-posicao/.ps-*, .tv-glass/.gl-*).
+enum CorG {
+    static let rot = Color(hex: 0x7D8491)
+    static let un = Color(hex: 0x454B56)
+    static let texto = Color(hex: 0xEEF1F5)
+    static let melhor = Color(hex: 0x86C9A2)
+    static let ganhou = Color(hex: 0x34D27F)
+    static let perdeu = Color(hex: 0xFF5A52)
+    static let agora = Color(hex: 0xF2B33D)
+    static let ultimaTag = Color(hex: 0xA7ADB8)
+    static let aguardando = Color(hex: 0xAAB0BB)
+    static let acel = Color(hex: 0x38BCFF)
+    static let freio = Color(hex: 0xFF5A4E)
+    static let alivio = Color(hex: 0x9AA3B2)
+    static let alivioBarra = Color(hex: 0x5B6270)
+    static let verde = Color(hex: 0x3FE08C)
+    static let laranja = Color(hex: 0xFFB347)
+    static let neutroVolta = Color(hex: 0xEAD9A0)
+    static let creme = Color(hex: 0xF5F0E0)
+    static let anteriores = [Color(hex: 0xA78BFA), Color(hex: 0xF472B6), Color(hex: 0x2DD4BF)]
+    static let opAnteriores = [0.9, 0.62, 0.38]
+    static let troca = Color(hex: 0x7DD3FC)
+    static let traseira = Color(hex: 0xC4A1FF)
+    static let carro = Color(hex: 0xFF3B3B)
+
+    /// COR_FASE do mockup (bolinha da posição e ponto vivo da nuvem)
+    static func fase(_ f: String?) -> Color? {
+        switch f { case "freio": return freio; case "acel": return acel; case "alivio": return alivio; default: return nil }
+    }
+}
+
+// MARK: - formatos (os do mockup, vírgula decimal e sinal tipográfico)
+
+/// qcN: número com c casas, vírgula e «−»
+func qcN(_ v: Double?, _ c: Int) -> String {
+    guard let v, v.isFinite else { return "—" }
+    return String(format: "%.\(c)f", v).replacingOccurrences(of: ".", with: ",").replacingOccurrences(of: "-", with: "−")
+}
+
+/// qcSinal: «±» quando arredonda a zero, senão «+» ou «−»
+func qcSinal(_ v: Double?, _ c: Int) -> String {
+    guard let v, v.isFinite else { return "" }
+    let a = String(format: "%.\(c)f", abs(v)).replacingOccurrences(of: ".", with: ",")
+    let zero = a.allSatisfy { $0 == "0" || $0 == "," }
+    return (zero ? "±" : v > 0 ? "+" : "−") + a
+}
+
+/// qcRelogio: m:ss,d
+func qcRelogio(_ s: Double?) -> String {
+    guard let s, s.isFinite else { return "—" }
+    let m = Int(floor(s / 60)), r = s.truncatingRemainder(dividingBy: 60)
+    let t = String(format: "%.1f", r)
+    return "\(m):" + (t.count < 4 ? "0" : "") + t.replacingOccurrences(of: ".", with: ",")
+}
+
+/// fonte na base 1280×720 multiplicada por k
+func fg(_ px: CGFloat, _ k: CGFloat, _ peso: Font.Weight = .regular, mono: Bool = false) -> Font {
+    .system(size: px * k, weight: peso, design: mono ? .monospaced : .default)
+}
+
+extension View {
+    /// a caixa com fio dourado dos blocos da TV do navegador (glass, faixa, coluna de voltas)
+    func caixaOuro(_ k: CGFloat, raio: CGFloat = 6, fundo: Double = 0.05) -> some View {
+        self.background(LinearGradient(colors: [Cor.ouro.opacity(fundo), Cor.ouro.opacity(fundo / 5)], startPoint: .top, endPoint: .bottom))
+            .clipShape(RoundedRectangle(cornerRadius: raio * k))
+            .overlay(RoundedRectangle(cornerRadius: raio * k).stroke(Cor.ouro.opacity(0.22), lineWidth: max(0.5, 0.5 * k)))
+    }
+}
+
+// MARK: - a tela
+
+struct TelaGeral: View {
+    @ObservedObject var modelo: ModeloTV
+
+    var body: some View {
+        GeometryReader { g in
+            let k = min(g.size.width / 1280, g.size.height / 720)
+            let parado = modelo.quadro?.fresco != true
+            ZStack(alignment: .topLeading) {
+                bloco(k, 2, 0, 1277, 57) { CabecalhoGeral(k: k, quadro: modelo.quadro) }
+                bloco(k, 177, 5, 533, 48) { GlassTempoG(k: k, t: modelo.blocos?.tempoG) }
+                bloco(k, 0, 61, 51, 583) { ColunaVoltas(k: k, stint: modelo.blocos?.stint) }
+                bloco(k, 57.6, 58.5, 512, 288) { CaixaVideo(k: k) }
+                bloco(k, 382, 113, 178, 178) {
+                    NuvemForcaG(k: k, n: modelo.blocos?.nuvemG, fase: modelo.posicao?.fase).opacity(parado ? 0.45 : 1)
+                }
+                bloco(k, 57.6, 350, 512, 313) {
+                    MapaGeral(k: k, pista: modelo.pista, quadro: modelo.quadro, extra: modelo.mapaExtra)
+                }
+                bloco(k, 57.6, 666, 512, 47) { PosicaoNaPista(k: k, p: modelo.posicao, parado: parado) }
+                bloco(k, 582, 61, 696, 467) { QuadroCurvas(k: k, q: modelo.blocos?.quadro, plano: modelo.blocos?.plano, parado: parado) }
+                bloco(k, 582, 536, 696, 177) { FaixaVolta(k: k, f: modelo.blocos?.faixa, parado: parado) }
+            }
+            .frame(width: 1280 * k, height: 720 * k, alignment: .topLeading)
+            .position(x: g.size.width / 2, y: g.size.height / 2)
+        }
+    }
+
+    private func bloco<V: View>(_ k: CGFloat, _ x: CGFloat, _ y: CGFloat, _ w: CGFloat, _ h: CGFloat,
+                                @ViewBuilder _ v: () -> V) -> some View {
+        v().frame(width: w * k, height: h * k, alignment: .topLeading).offset(x: x * k, y: y * k)
+    }
+}
+
+// MARK: - cabeçalho (marca + células do RaceBox)
+
+struct CabecalhoGeral: View {
+    let k: CGFloat
+    let quadro: Quadro?
+
+    var body: some View {
+        HStack(spacing: 0) {
+            // marca: texto FIXO do mockup (P1·FAST / BRASÍLIA / 5.384 m)
+            // o mockup escreve as letras COM espaço («P 1 · F A S T», «B R A S Í L I A»), alinhadas à esquerda, linha fina à direita
+            VStack(alignment: .leading, spacing: 2 * k) {
+                Text("P 1 · F A S T").font(fg(8, k, .medium)).tracking(8 * 0.32 * k).foregroundColor(Cor.ouro.opacity(0.7))
+                Text("B R A S Í L I A").font(fg(13, k, .thin)).tracking(13 * 0.20 * k).foregroundColor(Cor.texto1)
+                Text("5.384 m").font(fg(15, k, .light)).tracking(15 * 0.06 * k).foregroundColor(Cor.ouro)
+            }
+            .lineLimit(1)
+            .padding(.leading, 8 * k)
+            .frame(width: 166 * k, alignment: .leading)
+            .frame(maxHeight: .infinity)
+            .overlay(Rectangle().fill(Cor.ouro.opacity(0.18)).frame(width: max(0.5, 0.5 * k)), alignment: .trailing)
+            Spacer().frame(width: (714 - 166) * k)
+            // células: no modo TV só o GPS (satélites) tem dado; o resto «—», como pintarCabecalho do mockup
+            let chaves = [["BAT", "GPS", "T4000", "5G", "RT"], ["TEMP", "ALT", "HPA", "REC", "TIER"]]
+            VStack(spacing: 0) {
+                ForEach(0..<2, id: \.self) { l in
+                    HStack(spacing: 0) {
+                        ForEach(chaves[l], id: \.self) { c in
+                            VStack(alignment: .leading, spacing: 1 * k) {
+                                Text(c).font(fg(7, k, mono: true)).tracking(7 * 0.2 * k).foregroundColor(Cor.ouro.opacity(0.55))
+                                Text(valor(c)).font(fg(13, k, .medium, mono: true)).foregroundColor(Cor.texto1)
+                            }
+                            .padding(.leading, 6 * k)
+                            .frame(width: 87 * k, height: 28 * k, alignment: .leading)
+                            .overlay(Rectangle().fill(Cor.ouro.opacity(0.12)).frame(width: max(0.5, 0.5 * k)), alignment: .leading)
+                        }
+                    }
+                }
+            }
+            Spacer(minLength: 0)
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .overlay(Rectangle().fill(Cor.ouro.opacity(0.18)).frame(height: max(1, k)), alignment: .bottom)
+    }
+
+    private func valor(_ c: String) -> String {
+        guard c == "GPS", quadro?.fresco == true, let s = quadro?.selo.sats else { return "—" }
+        return "\(Int(s))sat"
+    }
+}
+
+// MARK: - tempo da volta pela força G (glass)
+
+struct GlassTempoG: View {
+    let k: CGFloat
+    let t: Blocos.TempoG?
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 1 * k) {
+            HStack(spacing: 8 * k) {
+                Text("TEMPO DA VOLTA · PELA FORÇA G").tracking(6.5 * 0.2 * k).foregroundColor(Cor.ouro.opacity(0.8))
+                Spacer(minLength: 0)
+                Text("pé no fundo de verdade só com o sensor da FuelTech").foregroundColor(Cor.texto1.opacity(0.5))
+            }
+            .font(fg(6.5, k, mono: true)).frame(height: 8 * k)
+            if let t {
+                linha("ATUAL", t.atual); linha("ÚLTIMA", t.ultima); linha("MELHOR", t.melhor)
+            } else {
+                Text("aguardando a 1ª volta com G do RaceBox").italic().font(fg(7.5, k, mono: true))
+                    .foregroundColor(Cor.texto1.opacity(0.4)).frame(height: 11 * k)
+            }
+        }
+        .lineLimit(1)
+        .padding(.horizontal, 10 * k).padding(.vertical, 3 * k)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .caixaOuro(k, fundo: 0.06)
+    }
+
+    /// «acel 12,3 · alív 4,5 · freio 8,9 s» — em partes (numa expressão só estoura o type-check)
+    private func textoTempos(_ x: Blocos.TempoG.Linha) -> Text {
+        let sep = Text(" · ").foregroundColor(Cor.texto1.opacity(0.7))
+        let a: Text = Text("acel ").foregroundColor(CorG.acel) + Text(n1(x.acelS)).fontWeight(.medium).foregroundColor(CorG.acel)
+        let b: Text = Text("alív ").foregroundColor(CorG.alivio) + Text(n1(x.alivioS)).fontWeight(.medium).foregroundColor(CorG.alivio)
+        let c: Text = Text("freio ").foregroundColor(CorG.freio) + Text(n1(x.freioS) + " s").fontWeight(.medium).foregroundColor(CorG.freio)
+        let ab: Text = a + sep + b
+        return ab + sep + c
+    }
+
+    private func n1(_ v: Double?) -> String { v.map { String(format: "%.1f", $0).replacingOccurrences(of: ".", with: ",") } ?? "—" }
+
+    @ViewBuilder private func linha(_ rot: String, _ x: Blocos.TempoG.Linha?) -> some View {
+        HStack(spacing: 8 * k) {
+            (Text(rot + " ").foregroundColor(Cor.texto1.opacity(0.62))
+             + Text(x?.n.map { "V\($0)" } ?? "").fontWeight(.semibold).foregroundColor(Cor.texto1))
+                .tracking(7.5 * 0.1 * k).frame(width: 66 * k, alignment: .leading)
+            if let x, x.ok {
+                GeometryReader { g in
+                    HStack(spacing: 0) {
+                        Rectangle().fill(CorG.acel).frame(width: g.size.width * (x.acelPct ?? 0) / 100)
+                        Rectangle().fill(CorG.alivioBarra).frame(width: g.size.width * (x.alivioPct ?? 0) / 100)
+                        Rectangle().fill(CorG.freio).frame(width: g.size.width * (x.freioPct ?? 0) / 100)
+                        Spacer(minLength: 0)
+                    }
+                    .background(Cor.texto1.opacity(0.08))
+                    .clipShape(RoundedRectangle(cornerRadius: 2 * k))
+                }
+                .frame(height: 5 * k)
+                textoTempos(x).frame(width: 204 * k, alignment: .trailing)
+            } else {
+                Text(x == nil ? "—" : (x?.motivo ?? "sem G")).italic().foregroundColor(Cor.texto1.opacity(0.4))
+                Spacer(minLength: 0)
+            }
+        }
+        .font(fg(7.5, k, mono: true)).frame(height: 11 * k)
+    }
+}
+
+// MARK: - coluna VOLTAS (stint-bar)
+
+struct ColunaVoltas: View {
+    let k: CGFloat
+    let stint: Blocos.Stint?
+
+    var body: some View {
+        VStack(spacing: 5 * k) {
+            Text("VOLTAS").font(fg(7, k, mono: true)).tracking(7 * 0.12 * k).foregroundColor(Cor.ouro.opacity(0.78))
+                .padding(.top, 8 * k)
+            if let v = stint?.voltas, !v.isEmpty {
+                ForEach(v.suffix(22), id: \.n) { volta in
+                    VStack(spacing: 0) {
+                        Text("v\(volta.n)").font(fg(6, k, mono: true)).foregroundColor(Cor.ouro.opacity(0.62))
+                        Text(volta.melhor == true ? "melhor" : qcSinal(volta.deltaS, 2))
+                            .font(fg(8, k, mono: true)).foregroundColor(cor(volta))
+                    }
+                }
+            } else {
+                Text("—").font(fg(8, k, mono: true)).foregroundColor(Cor.texto3)
+            }
+            Spacer(minLength: 0)
+        }
+        .lineLimit(1).minimumScaleFactor(0.7)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .caixaOuro(k, fundo: 0.03)
+    }
+
+    /// tomS do mockup: ≤ 0 ganhou (verde), < 0,1 s quase igual (creme), senão perdeu (laranja)
+    private func cor(_ v: Blocos.Stint.Volta) -> Color {
+        if v.melhor == true { return CorG.verde }
+        guard let d = v.deltaS else { return Cor.texto3 }
+        return d <= 0 ? CorG.verde : d < 0.1 ? CorG.neutroVolta : CorG.laranja
+    }
+}
+
+// MARK: - vídeo (a Apple TV ainda não recebe a sala de vídeo)
+
+struct CaixaVideo: View {
+    let k: CGFloat
+    var body: some View {
+        ZStack(alignment: .bottomLeading) {
+            Rectangle().fill(Color.black.opacity(0.55))
+            HStack(spacing: 7 * k) {
+                Circle().fill(CorG.freio).frame(width: 6 * k, height: 6 * k)
+                Text("VÍDEO AINDA NÃO CHEGA NO APP DA APPLE TV").font(fg(8.5, k, .medium, mono: true))
+                    .tracking(8.5 * 0.12 * k).foregroundColor(Cor.texto1.opacity(0.85))
+            }
+            .padding(.horizontal, 10 * k).padding(.vertical, 6 * k)
+            .background(Capsule().fill(Color.black.opacity(0.7)))
+            .overlay(Capsule().stroke(Cor.texto1.opacity(0.18), lineWidth: max(0.5, 0.5 * k)))
+            .padding(.leading, 12 * k).padding(.bottom, 14 * k)
+        }
+        .overlay(Rectangle().stroke(Cor.ouro.opacity(0.12), lineWidth: max(0.5, 0.5 * k)))
+    }
+}
+
+// MARK: - nuvem de força G (sobre o vídeo)
+
+struct NuvemForcaG: View {
+    let k: CGFloat
+    let n: Blocos.NuvemG?
+    let fase: String?
+
+    var body: some View {
+        Canvas { ctx, tam in
+            // viewBox −60..60 do mockup → caixa da tela; G_ESCALA 1,5 → kG = 55/1,5 unidades por G
+            let s = min(tam.width, tam.height) / 120
+            let cx = tam.width / 2, cy = tam.height / 2
+            func p(_ x: Double, _ y: Double) -> CGPoint { CGPoint(x: cx + x * s, y: cy + y * s) }
+            let kG = 55.0 / 1.5
+            for r in [0.5, 1.0, 1.5] {
+                let rr = r * kG * s
+                ctx.stroke(Path(ellipseIn: CGRect(x: cx - rr, y: cy - rr, width: 2 * rr, height: 2 * rr)),
+                           with: .color(Cor.ouro.opacity(r == 1 ? 0.45 : 0.22)), lineWidth: 0.6 * s)
+            }
+            var eixos = Path()
+            eixos.move(to: p(-56, 0)); eixos.addLine(to: p(56, 0)); eixos.move(to: p(0, -56)); eixos.addLine(to: p(0, 56))
+            ctx.stroke(eixos, with: .color(Cor.ouro.opacity(0.20)), lineWidth: 0.5 * s)
+            if let n, (n.maxN ?? 0) > 0 {
+                let w = n.passo * kG * s
+                for c in n.celulas where c.count >= 2 {
+                    guard let l = c[0], let a = c[1] else { continue }
+                    let int = c.count > 3 ? (c[3] ?? 0) : 0
+                    let centro = p(a * kG, -l * kG)
+                    ctx.fill(Path(CGRect(x: centro.x - w / 2, y: centro.y - w / 2, width: w, height: w)),
+                             with: .color(Cor.ouro.opacity(0.14 + 0.76 * int)))
+                }
+            }
+            if let r = n?.rastro, r.count > 1 {
+                var linha = Path()
+                for (i, q) in r.enumerated() {
+                    let pt = p(q.a * kG, -q.l * kG)
+                    if i == 0 { linha.move(to: pt) } else { linha.addLine(to: pt) }
+                }
+                ctx.stroke(linha, with: .color(.white.opacity(0.6)), lineWidth: 0.9 * s)
+            }
+            if let v = n?.vivo {
+                let c = p(v.a * kG, -v.l * kG), rr = 3.6 * s
+                let cor = v.zeroOk == true ? (CorG.fase(fase) ?? CorG.creme) : CorG.alivio
+                let bola = Path(ellipseIn: CGRect(x: c.x - rr, y: c.y - rr, width: 2 * rr, height: 2 * rr))
+                ctx.fill(bola, with: .color(cor))
+                ctx.stroke(bola, with: .color(.white), lineWidth: 0.7 * s)
+            }
+            // letter-spacing só onde o mockup põe (ACEL, FREIO, FORÇA G); o resto sem — senão «sem G do RaceBox» encosta no ACEL
+            func texto(_ t: String, _ x: Double, _ y: Double, _ tam: Double, _ cor: Color, _ ancora: UnitPoint, _ esp: Double = 0) {
+                ctx.draw(Text(t).font(.system(size: tam * s)).tracking(esp * s).foregroundColor(cor), at: p(x, y), anchor: ancora)
+            }
+            texto("ACEL", 0, -45, 6, CorG.acel.opacity(0.85), .bottom, 0.6)
+            texto("FREIO", 0, 51, 6, CorG.freio.opacity(0.85), .bottom, 0.6)
+            texto("FORÇA G", -58, -53, 5, Cor.ouro.opacity(0.85), .bottomLeading, 0.5)
+            let sessao = (n?.total ?? 0) > 0 ? "sessão · \(n?.voltas ?? 0)" + ((n?.voltas ?? 0) == 1 ? " volta" : " voltas") : "sem G do RaceBox"
+            texto(sessao, -58, -46, 5, Cor.texto1.opacity(0.6), .bottomLeading)
+            texto("anéis 0,5 · 1 · 1,5 G", 58, 58, 5, Cor.texto1.opacity(0.5), .bottomTrailing)
+        }
+    }
+}
+
+// MARK: - mapa da visão geral (asfalto, rastro pela fase do G, curvas do cadastro, trocas, traseira, carro)
+
+struct MapaGeral: View {
+    let k: CGFloat
+    let pista: Pista?
+    let quadro: Quadro?
+    let extra: MapaExtra?
+
+    var body: some View {
+        ZStack(alignment: .topTrailing) {
+            Canvas { ctx, tam in desenhar(ctx, tam) }
+            if quadro?.selo.codigo == "ao-vivo" {
+                Text("AO VIVO").font(fg(7, k, .bold, mono: true)).tracking(7 * 0.12 * k).foregroundColor(Cor.seloOn)
+                    .padding(.horizontal, 7 * k).padding(.vertical, 3 * k)
+                    .background(Capsule().fill(Cor.seloOn.opacity(0.12)))
+                    .overlay(Capsule().stroke(Cor.seloOn.opacity(0.45), lineWidth: max(0.5, 0.5 * k)))
+                    .padding(.top, 8 * k).padding(.trailing, 12 * k)
+            }
+        }
+    }
+
+    /// corPonto do mockup: fase do G (freio, acelerando, embalo) ou, sem G, a cor da velocidade
+    private func corPonto(_ r: [Double]) -> Color {
+        switch r.count > 3 ? Int(r[3]) : 0 {
+        case 1: return CorG.freio
+        case 2: return CorG.verde
+        case 3: return Cor.ouro
+        default: return Cor.kmh(r.count > 2 ? r[2] : nil)
+        }
+    }
+
+    private func desenhar(_ ctx: GraphicsContext, _ tam: CGSize) {
+        guard let pista, pista.pontos.count > 1 else { return }
+        let giro = pista.giro
+        // enquadramento do modo TV (viewBoxTv, «meet»); sem ele, a pista girada com margem (como a etapa 1)
+        var x0: Double, y0: Double, w: Double, h: Double
+        if let vb = pista.viewBoxTv, vb.count == 4 {
+            (x0, y0, w, h) = (vb[0], vb[1], vb[2], vb[3])
+        } else {
+            let g = pista.pontos.filter { $0.count >= 2 }.map { giro.aplicar($0[0], $0[1]) }
+            let xs = g.map(\.0), ys = g.map(\.1)
+            x0 = (xs.min() ?? 0) - 36; y0 = (ys.min() ?? 0) - 36
+            w = (xs.max() ?? 1) + 36 - x0; h = (ys.max() ?? 1) + 36 - y0
+        }
+        let esc = min(tam.width / w, tam.height / h)
+        let dx = (tam.width - w * esc) / 2 - x0 * esc
+        let dy = (tam.height - h * esc) / 2 - y0 * esc
+        let escGiro = giro.matriz.count == 6 ? hypot(giro.matriz[0], giro.matriz[1]) : 1
+        let u = esc * escGiro   // 1 unidade do traçado na tela
+        func p(_ x: Double, _ y: Double) -> CGPoint {
+            let (gx, gy) = giro.aplicar(x, y)
+            return CGPoint(x: gx * esc + dx, y: gy * esc + dy)
+        }
+
+        var tracado = Path()
+        for (i, pt) in pista.pontos.enumerated() where pt.count >= 2 {
+            if i == 0 { tracado.move(to: p(pt[0], pt[1])) } else { tracado.addLine(to: p(pt[0], pt[1])) }
+        }
+        tracado.closeSubpath()
+        let caixa = tracado.boundingRect
+        let cima = CGPoint(x: caixa.midX, y: caixa.minY), baixo = CGPoint(x: caixa.midX, y: caixa.maxY)
+        // zebra/escape (traço 30) e asfalto (traço 22) com os degradês do mockup; linha central tracejada bem leve
+        ctx.stroke(tracado, with: .linearGradient(Gradient(colors: [Color(hex: 0x3A3328, 0.85), Color(hex: 0x1F1B14, 0.85)]),
+                                                  startPoint: cima, endPoint: baixo),
+                   style: StrokeStyle(lineWidth: 30 * u, lineCap: .round, lineJoin: .round))
+        ctx.stroke(tracado, with: .linearGradient(Gradient(colors: [Color(hex: 0x707684), Color(hex: 0x42464E), Color(hex: 0x282D34)]),
+                                                  startPoint: cima, endPoint: baixo),
+                   style: StrokeStyle(lineWidth: 22 * u, lineCap: .round, lineJoin: .round))
+        ctx.stroke(tracado, with: .color(.white.opacity(0.10)),
+                   style: StrokeStyle(lineWidth: max(0.6, 0.4 * u), dash: [3 * u, 9 * u]))
+
+        // linha de chegada: 2 riscos dourados (espaço do traçado)
+        var largada = Path()
+        for x in [407.0, 423.0] { largada.move(to: p(x, 695)); largada.addLine(to: p(x, 720)) }
+        ctx.stroke(largada, with: .color(Cor.ouro), lineWidth: 1.5 * u)
+
+        // rastro: trechos seguidos da mesma cor viram um traço só
+        if let r = quadro?.rastro, r.count > 1 {
+            var i = 1
+            while i < r.count {
+                let cor = corPonto(r[i])
+                var trecho = Path()
+                trecho.move(to: p(r[i - 1][0], r[i - 1][1]))
+                while i < r.count, corPonto(r[i]) == cor {
+                    trecho.addLine(to: p(r[i][0], r[i][1])); i += 1
+                }
+                ctx.stroke(trecho, with: .color(cor), style: StrokeStyle(lineWidth: 6 * u, lineCap: .round, lineJoin: .round))
+            }
+        }
+
+        if let extra {
+            // curvas do cadastro: anel na entrada, ponto na saída, cruz no ápice — a do trecho atual acesa
+            for c in extra.curvas {
+                let aceso = c.i == extra.trechoAtual
+                let op = aceso ? 1.0 : 0.55
+                if let e = c.entrada {
+                    let r = (aceso ? 7 : 5) * u, q = p(e.x, e.y)
+                    ctx.stroke(Path(ellipseIn: CGRect(x: q.x - r, y: q.y - r, width: 2 * r, height: 2 * r)),
+                               with: .color(Cor.ouro.opacity(op)), lineWidth: 1.2 * u)
+                }
+                if let s = c.saida {
+                    let r = (aceso ? 4.5 : 3.2) * u, q = p(s.x, s.y)
+                    ctx.fill(Path(ellipseIn: CGRect(x: q.x - r, y: q.y - r, width: 2 * r, height: 2 * r)), with: .color(Cor.ouro.opacity(op)))
+                }
+                if let a = c.apice {
+                    let r = (aceso ? 5 : 4) * u, q = p(a.x, a.y)
+                    var cruz = Path()
+                    cruz.move(to: CGPoint(x: q.x - r, y: q.y - r)); cruz.addLine(to: CGPoint(x: q.x + r, y: q.y + r))
+                    cruz.move(to: CGPoint(x: q.x - r, y: q.y + r)); cruz.addLine(to: CGPoint(x: q.x + r, y: q.y - r))
+                    ctx.stroke(cruz, with: .color(.white.opacity(op)), lineWidth: 1.1 * u)
+                }
+            }
+            // trocas de marcha prováveis (losango azul) e traseira (triângulo lilás): volta anterior apagada, atual forte
+            func marcas(_ m: MapaExtra.Marcas?, _ cor: Color, _ rUlt: Double, _ rVolta: Double, losango: Bool) {
+                guard let m else { return }
+                for (lista, r, op) in [(m.ultima, rUlt, 0.35), (m.volta, rVolta, 0.9)] {
+                    for xy in lista {
+                        let q = p(xy.x, xy.y), rr = r * u
+                        var f = Path()
+                        if losango {
+                            f.move(to: CGPoint(x: q.x, y: q.y - rr)); f.addLine(to: CGPoint(x: q.x + rr, y: q.y))
+                            f.addLine(to: CGPoint(x: q.x, y: q.y + rr)); f.addLine(to: CGPoint(x: q.x - rr, y: q.y))
+                        } else {
+                            f.move(to: CGPoint(x: q.x, y: q.y - rr)); f.addLine(to: CGPoint(x: q.x + rr * 0.87, y: q.y + rr * 0.5))
+                            f.addLine(to: CGPoint(x: q.x - rr * 0.87, y: q.y + rr * 0.5))
+                        }
+                        f.closeSubpath()
+                        ctx.stroke(f, with: .color(cor.opacity(op)), lineWidth: 1.2 * u)
+                    }
+                }
+            }
+            marcas(extra.trocas, CorG.troca, 5, 7, losango: true)
+            marcas(extra.traseira, CorG.traseira, 6, 8, losango: false)
+        }
+
+        if let c = quadro?.carro {
+            let centro = p(c.x, c.y)
+            let viva = quadro?.fresco == true
+            let cor = viva ? CorG.carro : Cor.texto3
+            for (r, op) in [(22.0 * k, 0.12), (14.0 * k, 0.25)] {
+                ctx.fill(Path(ellipseIn: CGRect(x: centro.x - r, y: centro.y - r, width: 2 * r, height: 2 * r)), with: .color(cor.opacity(op)))
+            }
+            let r = 7.0 * k
+            let ponto = Path(ellipseIn: CGRect(x: centro.x - r, y: centro.y - r, width: 2 * r, height: 2 * r))
+            ctx.fill(ponto, with: .color(cor))
+            ctx.stroke(ponto, with: .color(.white.opacity(0.9)), lineWidth: 1.5 * k)
+        }
+    }
+}
+
+// MARK: - posição na pista (faixa perpendicular)
+
+struct PosicaoNaPista: View {
+    let k: CGFloat
+    let p: Blocos.Posicao?
+    let parado: Bool
+    @State private var pisca = false
+
+    var body: some View {
+        VStack(spacing: 0) {
+            HStack(spacing: 8 * k) {
+                Text("POSIÇÃO NA PISTA").tracking(6.5 * 0.2 * k).foregroundColor(Cor.ouro.opacity(0.78))
+                valor
+                Spacer(minLength: 0)
+                legenda
+            }
+            .font(fg(6.5, k, mono: true)).frame(height: 9 * k)
+            Spacer(minLength: 0)
+            GeometryReader { g in
+                let largura = g.size.width
+                ZStack(alignment: .leading) {
+                    RoundedRectangle(cornerRadius: 7 * k)
+                        .fill(LinearGradient(colors: [Color(hex: 0x5C616D), Color(hex: 0x42464E), Color(hex: 0x30353C)],
+                                             startPoint: .top, endPoint: .bottom))
+                        .overlay(RoundedRectangle(cornerRadius: 7 * k).stroke(CorG.creme.opacity(0.10), lineWidth: max(0.5, k)))
+                        .padding(.vertical, 2 * k)
+                    if let c = p?.carro {
+                        if let gh = p?.ghost {
+                            Circle().fill(CorG.creme).frame(width: 6 * k, height: 6 * k)
+                                .overlay(Circle().stroke(Color(hex: 0x02030A, 0.85), lineWidth: k))
+                                .opacity(gh.alem == true ? 0.55 : 1)
+                                .position(x: x(gh.frac, largura), y: 9 * k)
+                                .animation(.linear(duration: 0.2), value: gh.frac)
+                        }
+                        ZStack {
+                            Circle().stroke(CorG.verde, lineWidth: 2.5 * k).frame(width: 28 * k, height: 28 * k)
+                                .opacity(p?.verde != nil && pisca ? 1 : 0)
+                            Circle().fill(CorG.fase(p?.fase) ?? CorG.creme).frame(width: 18 * k, height: 18 * k)
+                                .overlay(Circle().stroke(.white.opacity(0.85), lineWidth: k))
+                                .shadow(color: .black.opacity(0.6), radius: 3 * k)
+                        }
+                        .opacity(c.alem == true ? 0.55 : 1)
+                        .position(x: x(c.frac, largura), y: 9 * k)
+                        .animation(.linear(duration: 0.2), value: c.frac)
+                    } else {
+                        Text(p == nil ? "aguardando o carro na pista" : (p?.motivo ?? "sem posição"))
+                            .font(fg(7, k, mono: true)).tracking(7 * 0.1 * k).foregroundColor(Cor.texto1.opacity(0.5))
+                            .frame(maxWidth: .infinity)
+                    }
+                }
+            }
+            .frame(height: 18 * k)
+            .opacity(parado ? 0.45 : 1)
+            Spacer(minLength: 0)
+            HStack {
+                Text("esquerda"); Spacer(); Text("centro · largura da pista desenhada no mapa"); Spacer(); Text("direita")
+            }
+            .font(fg(6.5, k, mono: true)).tracking(6.5 * 0.08 * k).foregroundColor(Cor.texto1.opacity(0.5)).frame(height: 9 * k)
+        }
+        .lineLimit(1)
+        .onReceive(Timer.publish(every: 0.25, on: .main, in: .common).autoconnect()) { _ in pisca.toggle() }
+    }
+
+    /// −1 borda esquerda … +1 borda direita → x na pílula
+    private func x(_ frac: Double, _ largura: CGFloat) -> CGFloat { CGFloat(50 + frac * 50) / 100 * largura }
+
+    private func fmtM(_ m: Double) -> String { String(format: "%.1f", abs(m)).replacingOccurrences(of: ".", with: ",") + " m" }
+
+    private var valor: Text {
+        guard let p, let c = p.carro else { return Text("") }
+        var lado: String
+        if c.lado == "centro" { lado = "no centro" } else {
+            lado = (c.m.map { fmtM($0) + " " } ?? "") + (c.lado == "esquerda" ? "à esquerda" : "à direita")
+            if c.alem == true { lado += " (fora do asfalto)" }
+        }
+        var t = Text("carro " + lado).foregroundColor(CorG.creme)
+        if let v = p.verde {
+            let nome = v.nome ?? "T\(Int(v.trecho ?? 0))"
+            let ganho = String(format: "%.2f", v.ganhouS ?? 0).replacingOccurrences(of: ".", with: ",")
+            t = t + Text(" · \(nome) melhor −\(ganho) s").foregroundColor(CorG.verde)
+        }
+        return t
+    }
+
+    @ViewBuilder private var legenda: some View {
+        if let p, let g = p.ghost {
+            let trecho = g.trecho.map { " " + ($0.nome ?? "T\($0.i ?? 0)") } ?? ""
+            HStack(spacing: 3 * k) {
+                Circle().fill(CorG.creme).frame(width: 5 * k, height: 5 * k)
+                Text("fantasma = " + (g.como ?? "") + trecho + " (v\(g.volta ?? 0))")
+            }
+            .foregroundColor(Cor.texto1.opacity(0.62))
+        } else if let p, p.carro != nil {
+            Text("sem fantasma: " + (p.semFantasma ?? "falta uma volta válida fechada")).foregroundColor(Cor.texto1.opacity(0.62))
+        }
+    }
+}
+
+// MARK: - quadro das curvas
+
+/// Colunas do quadro (QC do mockup): chave, rótulo, unidade, casas, bom (+1 maior é melhor, −1 menor é melhor, 0 só mostra)
+private let QC: [(k: String, rot: String, un: String, c: Int, bom: Int)] = [
+    ("entrada", "ENTRADA", "km/h", 0, 1), ("freadaM", "FREADA", "m da entrada", 0, 0), ("vmin", "MÍNIMA", "km/h", 0, 1),
+    ("saida", "SAÍDA", "km/h", 0, 1), ("tempoS", "TEMPO", "s", 2, -1),
+]
+
+struct QuadroCurvas: View {
+    let k: CGFloat
+    let q: Blocos.Curvas?
+    let plano: Blocos.Plano?
+    let parado: Bool
+
+    var body: some View {
+        VStack(spacing: 0) {
+            if let q {
+                topo(q).opacity(parado ? 0.45 : 1)
+                linhaPlano(q)
+                cabecalho
+                VStack(spacing: 0) {
+                    ForEach(q.curvas, id: \.i) { c in LinhaCurva(k: k, c: c, perda: q.perda) }
+                }
+                .padding(.horizontal, 12 * k)
+                .frame(maxHeight: .infinity)
+                .opacity(parado ? 0.45 : 1)
+                linhaPerda(q)
+                pe(q)
+            } else {
+                HStack(alignment: .bottom, spacing: 12 * k) {
+                    rotulo("Quadro de curvas")
+                    Text("aguardando o traçado da pista").font(fg(20, k, .semibold))
+                    Spacer(minLength: 0)
+                }
+                .padding(.horizontal, 17 * k).padding(.bottom, 9 * k).frame(height: 60 * k, alignment: .bottom)
+                Spacer(minLength: 0)
+            }
+        }
+        .foregroundColor(CorG.texto)
+        .lineLimit(1)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(LinearGradient(colors: [Color(hex: 0x0F1217), Color(hex: 0x0A0C10)], startPoint: .top, endPoint: .bottom))
+        .clipShape(RoundedRectangle(cornerRadius: 10 * k))
+    }
+
+    private func rotulo(_ t: String) -> some View {
+        Text(t.uppercased()).font(fg(7.5, k, .semibold)).tracking(7.5 * 0.22 * k).foregroundColor(CorG.rot)
+    }
+
+    private func filete() -> some View { Rectangle().fill(.white.opacity(0.11)).frame(height: max(1, k)) }
+
+    private func celula<V: View>(_ rot: String, _ largura: CGFloat?, @ViewBuilder _ v: () -> V) -> some View {
+        VStack(alignment: .leading, spacing: 3 * k) { rotulo(rot); v() }
+            .frame(width: largura.map { $0 * k }, alignment: .leading)
+    }
+
+    @ViewBuilder private func topo(_ q: Blocos.Curvas) -> some View {
+        let d = q.volta?.deltaAgoraS
+        HStack(alignment: .bottom, spacing: 12 * k) {
+            celula("Volta", 40) { Text(q.volta?.n.map(String.init) ?? "—").font(fg(20, k, .semibold)) }
+            celula("Tempo", 108) { Text(qcRelogio(q.volta?.decorridoS)).font(fg(30, k, .light)) }
+            celula("Δ vs melhor (aqui)", 112) {
+                Text(d == nil ? "—" : qcSinal(d, 2)).font(fg(30, k, .light))
+                    .foregroundColor(d == nil ? CorG.rot : d! <= 0 ? CorG.ganhou : CorG.perdeu)
+            }
+            celula("Velocidade", 86) { Text(q.kmh.map { "\(Int($0.rounded())) km/h" } ?? "—").font(fg(20, k, .semibold)) }
+            celula("Última", 72) { Text(qcRelogio(q.ultimaS)).font(fg(20, k, .semibold)) }
+            celula("Melhor", 72) { Text(qcRelogio(q.melhor?.tempoS)).font(fg(20, k, .semibold)).foregroundColor(CorG.ganhou) }
+            VStack(alignment: .trailing, spacing: 3 * k) {
+                rotulo("Referência")
+                Text(q.refVolta.map { "melhor volta válida · nº \($0)" }
+                     ?? ((q.voltasFechadas ?? 0) > 0 ? "sem volta válida ainda (aquecimento não conta)" : "depois da 1ª volta completa"))
+                    .font(fg(11.5, k, .semibold)).foregroundColor(CorG.rot).multilineTextAlignment(.trailing).lineLimit(2)
+            }
+            .frame(maxWidth: .infinity, alignment: .trailing)
+        }
+        .minimumScaleFactor(0.8)
+        .padding(.horizontal, 17 * k).padding(.bottom, 9 * k)
+        .frame(height: 60 * k, alignment: .bottom)
+        filete()
+    }
+
+    /// qcPlano do mockup: plano do stint aprovado no celular × o que o carro fez
+    @ViewBuilder private func linhaPlano(_ q: Blocos.Curvas) -> some View {
+        HStack(spacing: 14 * k) {
+            if let pl = plano {
+                if !pl.tem {
+                    rotulo("Plano do stint"); Text("nenhum plano gravado para este carro")
+                } else {
+                    let paradas = pl.paradas ?? []
+                    let box = paradas.isEmpty ? "sem parada" : "box na " + paradas.map { String($0.volta) }.joined(separator: ", ")
+                    let voltas = pl.voltas.map { "\($0) voltas" } ?? "voltas —"
+                    if pl.deHoje != true {
+                        rotulo("Último plano")
+                        Text(diaCurto(pl.dia) + " · " + voltas + " · " + box)
+                        Text("não é de hoje").italic().foregroundColor(CorG.rot)
+                    } else {
+                        rotulo("Plano")
+                        (Text(voltas).fontWeight(.bold).foregroundColor(CorG.texto) + Text(" · " + box))
+                        Text(onde(q, pl) + (pl.faltam.map { " · faltam \($0)" } ?? ""))
+                        if let pp = pl.proximaParada {
+                            (Text("box na volta \(pp.volta)").fontWeight(.bold).foregroundColor(CorG.agora)
+                             + Text(pp.emVoltas == 1 ? " (próxima)" : " (em \(pp.emVoltas))"))
+                                .foregroundColor(pp.emVoltas == 1 ? CorG.agora : CorG.ultimaTag)
+                        } else if !paradas.isEmpty {
+                            Text("sem parada pela frente")
+                        }
+                    }
+                }
+            } else {
+                rotulo("Plano do stint"); Text("lendo…")
+            }
+            Spacer(minLength: 0)
+        }
+        .font(fg(8.5, k)).foregroundColor(CorG.ultimaTag)
+        .padding(.horizontal, 17 * k).frame(height: 24 * k)
+        filete()
+    }
+
+    private func diaCurto(_ dia: String?) -> String {
+        guard let dia else { return "—" }
+        return dia.split(separator: "-").reversed().prefix(2).joined(separator: "/")
+    }
+
+    private func onde(_ q: Blocos.Curvas, _ pl: Blocos.Plano) -> String {
+        let de = pl.voltas.map { " de \($0)" } ?? ""
+        if let n = q.volta?.n { return "volta \(n)" + de }
+        return "feitas \(pl.feitas ?? 0)" + de
+    }
+
+    private var cabecalho: some View {
+        VStack(spacing: 0) {
+            HStack(spacing: 0) {
+                rotulo("Curva").padding(.leading, 5 * k).frame(width: 150 * k, alignment: .leading)
+                Spacer().frame(width: 46 * k)
+                ForEach(QC, id: \.k) { col in
+                    VStack(alignment: .trailing, spacing: 1 * k) {
+                        rotulo(col.rot)
+                        Text(col.un).font(fg(7.5, k, .semibold)).tracking(7.5 * 0.12 * k).foregroundColor(CorG.un)
+                    }
+                    .padding(.trailing, 42 * k)
+                    .frame(maxWidth: .infinity, alignment: .trailing)
+                }
+            }
+            .padding(.horizontal, 12 * k).frame(height: 32 * k)
+            filete()
+        }
+    }
+
+    @ViewBuilder private func linhaPerda(_ q: Blocos.Curvas) -> some View {
+        filete()
+        HStack(spacing: 14 * k) {
+            if let pd = q.perda, let frase = pd.frase {
+                Text("ONDE MAIS PERDEU · VOLTA \(pd.volta ?? 0)").font(fg(7.5, k, .semibold)).tracking(7.5 * 0.22 * k).foregroundColor(CorG.perdeu)
+                let corte = frase.firstIndex(of: ":") ?? frase.endIndex
+                (Text(String(frase[..<corte])).fontWeight(.bold).foregroundColor(CorG.texto) + Text(String(frase[corte...])))
+            } else {
+                Text("ONDE MAIS PERDEU").font(fg(7.5, k, .semibold)).tracking(7.5 * 0.22 * k).foregroundColor(CorG.perdeu)
+                Text(q.refVolta != nil ? "nenhuma curva perdeu para a melhor na última volta válida" : "aguardando uma volta válida")
+                    .italic().foregroundColor(CorG.rot)
+            }
+            Spacer(minLength: 0)
+        }
+        .font(fg(8.5, k)).foregroundColor(CorG.ultimaTag)
+        .padding(.horizontal, 17 * k).frame(height: 24 * k)
+    }
+
+    @ViewBuilder private func pe(_ q: Blocos.Curvas) -> some View {
+        filete()
+        VStack(alignment: .leading, spacing: 3 * k) {
+            HStack(spacing: 12 * k) {
+                (Text("MELHOR").fontWeight(.bold).foregroundColor(CorG.melhor) + Text(" = volta nº \(q.refVolta.map(String.init) ?? "—") · ")
+                 + Text("ÚLTIMA").fontWeight(.bold).foregroundColor(CorG.texto) + Text(" = passagem mais recente · diferença = última − melhor"))
+                HStack(spacing: 4 * k) {
+                    Rectangle().fill(CorG.acel).frame(width: 10 * k, height: 2 * k); Text("acelera")
+                    Rectangle().fill(CorG.freio).frame(width: 10 * k, height: 2 * k).padding(.leading, 8 * k); Text("freia")
+                }
+            }
+            HStack(spacing: 0) {
+                Spacer(minLength: 0)
+                somaIdeal(q)
+            }
+        }
+        .font(fg(8.5, k)).foregroundColor(CorG.rot)
+        .padding(.horizontal, 17 * k).padding(.vertical, 5 * k)
+    }
+
+    private func somaIdeal(_ q: Blocos.Curvas) -> Text {
+        var t = Text("")
+        if let s = q.somaDeltaS {
+            let cor = abs(s) < 0.05 ? CorG.rot : s < 0 ? CorG.ganhou : CorG.perdeu
+            t = t + Text("Soma · última − melhor ") + Text(qcSinal(s, 2) + " s").fontWeight(.bold).foregroundColor(cor)
+        }
+        if let i = q.idealTrechosS {
+            t = t + Text((q.somaDeltaS == nil ? "" : " · ") + "Ideal pelos trechos ") + Text(qcRelogio(i)).fontWeight(.bold).foregroundColor(CorG.texto)
+        }
+        return t
+    }
+}
+
+/// Uma curva do quadro: nome + situação, «Melhor/Última» (ou «Ao vivo»), as 5 colunas e, na curva de agora, a trilha do
+/// que o carro fez até aqui (azul acelera, vermelho freia).
+struct LinhaCurva: View {
+    let k: CGFloat
+    let c: Blocos.Curvas.Curva
+    let perda: Blocos.Curvas.Perda?
+
+    var body: some View {
+        let agora = c.estado == "agora"
+        let barra: Color? = agora ? CorG.agora : (c.maisPerdeu == true ? CorG.perdeu : nil)
+        HStack(spacing: 0) {
+            VStack(alignment: .leading, spacing: 3 * k) {
+                Text(c.nome.uppercased()).font(fg(11, k, .bold)).tracking(11 * 0.05 * k)
+                    .foregroundColor(c.estado == "aguardando" ? CorG.aguardando : CorG.texto).lineLimit(2).minimumScaleFactor(0.8)
+                sub.font(fg(8.5, k)).foregroundColor(agora ? CorG.agora : CorG.rot)
+            }
+            .padding(.leading, 5 * k).frame(width: 150 * k, alignment: .leading)
+            VStack(alignment: .leading, spacing: 3 * k) {
+                // .qc-tag i do mockup NÃO tem text-transform: «Melhor», «Última», «Ao vivo»
+                Text("Melhor").foregroundColor(CorG.melhor.opacity(0.8)).frame(height: 17 * k)
+                Text(c.aoVivo == true ? "Ao vivo" : "Última").foregroundColor(c.aoVivo == true ? CorG.agora : CorG.ultimaTag).frame(height: 17 * k)
+            }
+            .font(fg(7.5, k, .bold)).tracking(7.5 * 0.18 * k)
+            .frame(width: 46 * k, alignment: .leading)
+            ForEach(Array(QC.enumerated()), id: \.offset) { i, col in coluna(i, col) }
+        }
+        .frame(maxHeight: .infinity)
+        .background(agora ? LinearGradient(stops: [.init(color: CorG.agora.opacity(0.11), location: 0),
+                                                     .init(color: CorG.agora.opacity(0.035), location: 0.45),
+                                                     .init(color: CorG.agora.opacity(0), location: 0.8)],
+                                             startPoint: .leading, endPoint: .trailing) : nil)
+        .overlay(alignment: .leading) {
+            if let barra {
+                RoundedRectangle(cornerRadius: k).fill(barra).frame(width: 2 * k).padding(.vertical, 7 * k)
+                    .shadow(color: agora ? CorG.agora.opacity(0.55) : .clear, radius: 4 * k).offset(x: -12 * k)
+            }
+        }
+        .overlay(alignment: .bottom) {
+            if agora {
+                GeometryReader { g in
+                    ZStack(alignment: .leading) {
+                        Rectangle().fill(.white.opacity(0.07))
+                        trilha(g.size.width)
+                    }
+                }
+                .frame(height: 2 * k)
+            } else {
+                Rectangle().fill(.white.opacity(0.065)).frame(height: max(0.5, 0.5 * k))
+            }
+        }
+    }
+
+    private var sub: Text {
+        var s: String
+        if c.estado == "agora" {
+            s = "passando agora" + (c.aoVivo == true ? " · ao vivo" : c.ultimaVolta.map { " · volta \($0)" } ?? "")
+        } else if c.ultima != nil {
+            s = "volta \(c.ultimaVolta.map(String.init) ?? "—")" + (c.ehRef == true ? " · é a referência" : "")
+        } else { s = "aguardando" }
+        var t = Text(s)
+        if c.maisPerdeu == true, let pd = perda { t = t + Text(" · mais perdeu na volta \(pd.volta ?? 0)").foregroundColor(CorG.perdeu) }
+        return t
+    }
+
+    /// qcTrilha: pedaços secos na cor do que o carro fez, até o progresso na curva
+    private func trilha(_ largura: CGFloat) -> some View {
+        let p = c.progresso ?? 0
+        let pedacos = c.trilha ?? []
+        return HStack(spacing: 0) {
+            ForEach(Array(pedacos.enumerated()), id: \.offset) { i, pd in
+                let a = min(1, pd.de / max(p, 1e-9)), b = i + 1 < pedacos.count ? min(1, pedacos[i + 1].de / max(p, 1e-9)) : 1
+                Rectangle().fill(pd.tom == "freia" ? CorG.freio : CorG.acel).frame(width: max(0, b - a) * largura * p)
+            }
+            if pedacos.isEmpty { Rectangle().fill(CorG.agora).frame(width: largura * p) }
+            Spacer(minLength: 0)
+        }
+    }
+
+    private func coluna(_ i: Int, _ col: (k: String, rot: String, un: String, c: Int, bom: Int)) -> some View {
+        let m = c.melhor?[col.k], u = c.ultima?[col.k], dl = c.delta?[col.k]
+        var dt = "", cor = CorG.rot, chip = false
+        if c.ehRef == true, u != nil {
+            dt = i == QC.count - 1 ? "REF" : ""; cor = CorG.ganhou; chip = true
+        } else if let dl {
+            dt = qcSinal(dl, col.c)
+            cor = col.bom == 0 || abs(dl) < (col.c > 0 ? 0.05 : 0.5) ? CorG.rot : Double(col.bom) * dl > 0 ? CorG.ganhou : CorG.perdeu
+        }
+        return VStack(alignment: .trailing, spacing: 3 * k) {
+            HStack(alignment: .firstTextBaseline, spacing: 0) {
+                Text(qcN(m, col.c)).font(fg(11.5, k, m == nil ? .regular : .medium)).foregroundColor(m == nil ? CorG.un : CorG.melhor)
+                Spacer().frame(width: 36 * k)
+            }
+            .frame(height: 17 * k)
+            HStack(alignment: .firstTextBaseline, spacing: 0) {
+                Text(qcN(u, col.c)).font(fg(14.5, k, u == nil ? .regular : .semibold)).foregroundColor(u == nil ? CorG.un : CorG.texto)
+                Text(dt).font(fg(chip ? 7.5 : 9.5, k, .bold)).tracking(chip ? 7.5 * 0.14 * k : 0).foregroundColor(cor)
+                    .frame(width: 36 * k, alignment: .trailing)
+            }
+            .frame(height: 17 * k)
+        }
+        .padding(.trailing, 6 * k)
+        .frame(maxWidth: .infinity, alignment: .trailing)
+    }
+}
+
+// MARK: - volta inteira · velocidade (faixa de baixo)
+
+struct FaixaVolta: View {
+    let k: CGFloat
+    let f: Blocos.Faixa?
+    let parado: Bool
+
+    // FX do mockup: largura 200 × altura 100; velocidade V0–V1, freadas melhor FM, atual FA, diferença D
+    private static let W = 200.0, V0 = 2.0, V1 = 54.0, FM0 = 57.5, FM1 = 61.0, FA0 = 62.5, FA1 = 66.0, D0 = 70.0, D1 = 96.0
+    private static let lo = 60.0, hi = 180.0
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 4 * k) {
+            cabecalho.frame(height: 20 * k).opacity(parado ? 0.45 : 1)
+            if let f {
+                nomes(f).frame(height: 11 * k)
+                Canvas { ctx, tam in desenhar(ctx, tam, f) }.opacity(parado ? 0.45 : 1)
+                pe(f)
+            } else {
+                Text("AGUARDANDO A 1ª VOLTA").font(fg(8, k, mono: true)).tracking(8 * 0.1 * k)
+                    .foregroundColor(Cor.texto1.opacity(0.4)).frame(maxWidth: .infinity, maxHeight: .infinity)
+            }
+        }
+        .lineLimit(1)
+        .padding(.top, 9 * k).padding(.horizontal, 14 * k).padding(.bottom, 7 * k)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        .caixaOuro(k)
+    }
+
+    private func fxS(_ x: Double) -> String {
+        (x > 0 ? "+" : x < 0 ? "−" : "") + String(format: "%.2f", abs(x)).replacingOccurrences(of: ".", with: ",") + " s"
+    }
+
+    private var cabecalho: some View {
+        HStack(alignment: .center, spacing: 8 * k) {
+            Text("VOLTA INTEIRA · VELOCIDADE").font(fg(9.5, k, mono: true)).tracking(9.5 * 0.22 * k).foregroundColor(Cor.ouro.opacity(0.78))
+            if let f {
+                let quem = (f.atual.map { "v\($0.n)" } ?? "fora da volta")
+                    + (f.melhor.map { " × melhor válida v\($0.n) " + tempoVolta($0.tempoS) } ?? " · sem volta válida ainda (aquecimento não conta)")
+                Text(quem).font(fg(10.5, k, mono: true)).tracking(10.5 * 0.04 * k).foregroundColor(Cor.texto1.opacity(0.62))
+                Spacer(minLength: 0)
+                if let d = f.deltaAgoraS {
+                    Text("Δ " + fxS(d)).font(fg(15, k, mono: true)).foregroundColor(d <= 0 ? CorG.verde : CorG.laranja)
+                }
+            } else { Spacer(minLength: 0) }
+        }
+    }
+
+    private func nomes(_ f: Blocos.Faixa) -> some View {
+        GeometryReader { g in
+            ForEach(Array(f.curvas.enumerated()), id: \.offset) { _, c in
+                let meio = (c.de + (c.ate >= c.de ? c.ate : c.ate + 1)) / 2
+                Text(nomeCurto(c.nome)).font(fg(7.5, k, mono: true)).tracking(7.5 * 0.12 * k).foregroundColor(Cor.texto1.opacity(0.55))
+                    .fixedSize()
+                    .position(x: min(0.97, max(0.03, meio)) * g.size.width, y: g.size.height / 2)
+            }
+        }
+    }
+
+    /// o mockup tira «CURVA », «CURVA DA », «CURVA DO », «CURVA DE » do começo do nome
+    private func nomeCurto(_ n: String) -> String {
+        for p in ["CURVA DA ", "CURVA DO ", "CURVA DE ", "CURVA "] where n.hasPrefix(p) { return String(n.dropFirst(p.count)) }
+        return n
+    }
+
+    private func pe(_ f: Blocos.Faixa) -> some View {
+        HStack(spacing: 14 * k) {
+            item(CorG.acel, "atual"); item(CorG.freio, "freando"); item(Cor.ouro, "melhor e freadas")
+            item(CorG.verde, "ganha"); item(CorG.laranja, "perde")
+            if let ant = f.anteriores, !ant.isEmpty {
+                HStack(spacing: 6 * k) {
+                    ForEach(Array(ant.enumerated()), id: \.offset) { i, a in
+                        HStack(spacing: 3 * k) {
+                            Rectangle().fill(CorG.anteriores[a.n % 3].opacity(CorG.opAnteriores[min(i, 2)])).frame(width: 12 * k, height: 2 * k)
+                            Text("v\(a.n)" + (a.valida == false ? "*" : ""))
+                        }
+                    }
+                    if ant.contains(where: { $0.valida == false }) { Text("*não vale") }
+                }
+            }
+            Spacer(minLength: 0)
+            Text("60–180 KM/H · GPS RACEBOX").foregroundColor(Cor.ouro.opacity(0.7))
+        }
+        .font(fg(8, k, mono: true)).tracking(8 * 0.12 * k).foregroundColor(Cor.texto1.opacity(0.55))
+    }
+
+    private func item(_ cor: Color, _ t: String) -> some View {
+        HStack(spacing: 3 * k) { Rectangle().fill(cor).frame(width: 12 * k, height: 2 * k); Text(t.uppercased()) }
+    }
+
+    private func desenhar(_ ctx: GraphicsContext, _ tam: CGSize, _ f: Blocos.Faixa) {
+        let W = Self.W, n = max(1, f.casas)
+        func X(_ x: Double) -> CGFloat { x / W * tam.width }
+        func Y(_ y: Double) -> CGFloat { y / 100 * tam.height }
+        func fxY(_ v: Double) -> Double {
+            let c = max(Self.lo, min(Self.hi, v))
+            return Self.V1 - (c - Self.lo) / (Self.hi - Self.lo) * (Self.V1 - Self.V0)
+        }
+        func fxX(_ i: Int) -> Double { (Double(i) + 0.5) / Double(n) * W }
+        func retangulo(_ x0: Double, _ y0: Double, _ w: Double, _ h: Double) -> Path {
+            Path(CGRect(x: X(x0), y: Y(y0), width: X(w), height: Y(h)))
+        }
+        func linha(_ kmh: [Double?], _ de: Int, _ ate: Int, _ cor: Color, _ largura: CGFloat) {
+            var trecho = Path(), pontos = 0
+            func fecha() { if pontos > 1 { ctx.stroke(trecho, with: .color(cor), style: StrokeStyle(lineWidth: largura, lineCap: .round, lineJoin: .round)) }; trecho = Path(); pontos = 0 }
+            if de <= ate {
+                for i in de...ate {
+                    guard i >= 0, i < kmh.count, let v = kmh[i] else { fecha(); continue }
+                    let pt = CGPoint(x: X(fxX(i)), y: Y(fxY(v)))
+                    if pontos == 0 { trecho.move(to: pt) } else { trecho.addLine(to: pt) }
+                    pontos += 1
+                }
+            }
+            fecha()
+        }
+
+        for c in f.curvas {
+            let x0 = c.de * W, x1 = (c.ate >= c.de ? c.ate : c.ate + 1) * W
+            ctx.fill(retangulo(x0, Self.V0, max(0.5, min(W, x1) - x0), Self.FA1 - Self.V0), with: .color(Cor.ouro.opacity(0.07)))
+        }
+        var gv = Self.lo + 20
+        while gv < Self.hi {
+            var l = Path(); l.move(to: CGPoint(x: 0, y: Y(fxY(gv)))); l.addLine(to: CGPoint(x: tam.width, y: Y(fxY(gv))))
+            ctx.stroke(l, with: .color(CorG.creme.opacity(0.10)), lineWidth: 0.5 * k)
+            gv += 20
+        }
+        let ant = f.anteriores ?? []
+        for ia in stride(from: ant.count - 1, through: 0, by: -1) {
+            linha(ant[ia].kmh, 0, n - 1, CorG.anteriores[ant[ia].n % 3].opacity(CorG.opAnteriores[min(ia, 2)]), 1 * k)
+        }
+        func freadas(_ fr: [Blocos.Faixa.Freada]?, _ y0: Double, _ y1: Double, _ cor: Color) {
+            for z in fr ?? [] {
+                let x0 = z.de * W, x1 = max(z.ate, z.de) * W
+                ctx.fill(retangulo(x0, y0, max(0.8, x1 - x0), y1 - y0), with: .color(cor))
+            }
+        }
+        if let m = f.melhor {
+            linha(m.kmh, 0, n - 1, Cor.ouro.opacity(0.8), 1.4 * k)
+            freadas(m.freadas, Self.FM0, Self.FM1, Cor.ouro.opacity(0.75))
+        }
+        if let a = f.atual {
+            let ate = a.ate ?? (n - 1)
+            linha(a.kmh, 0, ate, CorG.acel, 1.9 * k)
+            for z in a.freadas ?? [] {   // por cima da azul, o trecho da freada em vermelho
+                linha(a.kmh, Int(floor(z.de * Double(n))), min(ate, Int(floor(z.ate * Double(n)))), CorG.freio, 1.9 * k)
+            }
+            freadas(a.freadas, Self.FA0, Self.FA1, CorG.freio.opacity(0.9))
+        }
+        let deltas = f.delta ?? []
+        let dm = deltas.reduce(0.3) { r, d in d.map { max(r, abs($0)) } ?? r }
+        let meio = (Self.D0 + Self.D1) / 2, meia = (Self.D1 - Self.D0) / 2
+        var zero = Path(); zero.move(to: CGPoint(x: 0, y: Y(meio))); zero.addLine(to: CGPoint(x: tam.width, y: Y(meio)))
+        ctx.stroke(zero, with: .color(CorG.creme.opacity(0.22)), style: StrokeStyle(lineWidth: 0.6 * k, dash: [2 * k, 2 * k]))
+        for (i, d) in deltas.enumerated() {
+            guard let d, d != 0 else { continue }
+            let alt = abs(d) / dm * meia
+            ctx.fill(retangulo(Double(i) / Double(n) * W, d < 0 ? meio - alt : meio, W / Double(n), alt),
+                     with: .color((d < 0 ? CorG.verde : CorG.laranja).opacity(0.8)))
+        }
+        if let c = f.cursor {
+            var l = Path(); l.move(to: CGPoint(x: X(c * W), y: 0)); l.addLine(to: CGPoint(x: X(c * W), y: tam.height))
+            ctx.stroke(l, with: .color(.white.opacity(0.85)), lineWidth: 1 * k)
+        }
+    }
+}

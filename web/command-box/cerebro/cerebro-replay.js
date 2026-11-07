@@ -21,6 +21,8 @@
 //    ele é o relógio-mestre (o dado espera o vídeo, nunca o contrário). ajusteMs corrige o atraso do vídeo.
 // ============================================================================
 
+import { SEM_DADO_MS } from './cerebro-gps-tv.js';
+
 export const VELOCIDADES = [0.25, 0.5, 1, 2, 4, 8];
 export const PULO_MS = 5000;              // botões −5 s / +5 s (controle remoto: ±10 s)
 export const VOLTA_DO_INICIO_MS = 2000;   // "volta anterior" com mais que isto andado = volta ao começo desta
@@ -66,7 +68,8 @@ export function indexarSessao(pontos, criarCerebro) {
     if (tMov == null && typeof p.kmh === 'number' && p.kmh >= MOVIMENTO_KMH) tMov = tDe(p);
   }
   const t0 = pontos.length ? tDe(pontos[0]) : null, tFim = pontos.length ? tDe(pontos[pontos.length - 1]) : null;
-  const s = tFim != null ? c.snapshot(tFim) : null;
+  // a gravação acabou = a transmissão acabou: o relógio passa do SEM_DADO_MS e o cérebro conta a parada em curso (erro 6)
+  const s = tFim != null ? c.snapshot(tFim + SEM_DADO_MS + 1) : null;
   const lista = (s && s.trechos && s.trechos.lista) || [];
   const voltas = ((s && s.voltas) || []).filter(v => v.inicioT != null && v.fimT != null).map(v => ({
     n: v.n, inicioT: v.inicioT, fimT: v.fimT, tempoS: v.tempoS, descarte: v.descarte || null,
@@ -118,6 +121,9 @@ export function criarReplay(o) {
       b.c.feedGps(p); b.tFed = tDe(p);
       if (++n % 200 === 0 && relogioCpu() > prazo) break;
     }
+    // comeu a gravação inteira = a transmissão acabou: UMA vez, o mesmo fim do índice (conta a parada em curso, erro 6).
+    // A tela segue pedindo snapshot(tCerebro()) = TFIM, então continua "fresca" no fim.
+    if (b.i >= pts.length && !b.fimVisto && TFIM != null) { b.fimVisto = true; b.c.snapshot(TFIM + SEM_DADO_MS + 1); }
     return b.i >= pts.length || tDe(pts[b.i]) > alvo;
   }
 
