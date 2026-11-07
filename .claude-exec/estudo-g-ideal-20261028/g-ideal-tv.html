@@ -1,0 +1,295 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TV do box — G ideal por curva</title>
+<style>
+:root{
+  --fundo:#0a0c10; --fundo-2:#0f1217; --linha:rgba(255,255,255,.11); --linha-2:rgba(255,255,255,.065);
+  --t1:#eef1f5; --t2:#a7adb8; --t3:#7d8491; --t4:#454b56;
+  --ouro:#D4AF37; --verde:#34d27f; --ambar:#f2b33d; --azul:#7DD3FC;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;background:#000;overflow:hidden}
+body{display:flex;align-items:center;justify-content:center;color:var(--t1);
+  font-family:-apple-system,"SF Pro Display","Segoe UI",Roboto,Helvetica,Arial,sans-serif;font-variant-numeric:tabular-nums}
+/* palco fixo 1920×1080 (a TV do box); escala para caber na janela */
+#palco{width:1920px;height:1080px;flex:0 0 auto;transform-origin:center center;display:flex;flex-direction:column;
+  background:radial-gradient(120% 60% at 0% 0%,rgba(52,210,127,.035),transparent 60%),linear-gradient(180deg,var(--fundo-2) 0%,var(--fundo) 100%)}
+.rot{font-size:15px;letter-spacing:.22em;text-transform:uppercase;color:var(--t3);font-weight:600;white-space:nowrap}
+.aviso{position:absolute;top:0;left:50%;transform:translateX(-50%);background:rgba(242,179,61,.14);color:var(--ambar);
+  font-size:14px;letter-spacing:.14em;font-weight:700;padding:5px 18px;border-radius:0 0 8px 8px;text-transform:uppercase}
+
+/* topo */
+.topo{flex:0 0 118px;display:flex;align-items:flex-end;gap:56px;padding:0 44px 20px;border-bottom:1px solid var(--linha);position:relative}
+.topo > div{display:flex;flex-direction:column;gap:8px}
+.topo .v{font-size:40px;font-weight:650;line-height:1;white-space:nowrap}
+.topo .titulo .v{font-size:34px;font-weight:300;letter-spacing:.02em}
+.topo .foco .v{color:var(--ambar)}
+.topo .fonte{margin-left:auto;text-align:right;align-items:flex-end}
+.topo .fonte .v{font-size:20px;font-weight:600;color:var(--t2)}
+
+/* corpo */
+.corpo{flex:1 1 auto;display:grid;grid-template-columns:1080px 1fr;min-height:0}
+.grafico{position:relative;border-right:1px solid var(--linha);padding:26px 30px 18px 44px;display:flex;flex-direction:column}
+.grafico .cab{display:flex;align-items:baseline;gap:22px;margin-bottom:6px}
+.grafico .cab b{font-size:30px;font-weight:700;letter-spacing:.04em;text-transform:uppercase}
+.grafico .cab span{font-size:19px;color:var(--t2)}
+svg text{font-family:inherit}
+.lista{display:flex;flex-direction:column;min-height:0}
+.lista .cab-lista{flex:0 0 58px;display:grid;grid-template-columns:250px minmax(0,1fr) 130px;column-gap:22px;align-items:center;padding:0 34px;border-bottom:1px solid var(--linha)}
+.lista .cab-lista div:last-child{text-align:right}
+.curvas{flex:1 1 auto;display:grid;grid-auto-rows:1fr;min-height:0}
+.curva{position:relative;display:grid;grid-template-columns:250px minmax(0,1fr) 130px;column-gap:22px;align-items:center;padding:0 34px;border-bottom:1px solid var(--linha-2);cursor:pointer}
+.curva:last-child{border-bottom:0}
+.curva .nome > b{display:block;font-size:19px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.curva .nome > span{display:block;font-size:16px;margin-top:4px;color:var(--t3);white-space:nowrap}
+.curva .ganho{text-align:right}
+.curva .ganho > b{display:block;font-size:24px;font-weight:650}
+.curva .ganho > span{display:block;font-size:14px;color:var(--t3);letter-spacing:.08em;text-transform:uppercase;margin-top:3px}
+.curva.foco{background:linear-gradient(90deg,rgba(242,179,61,.11) 0%,rgba(242,179,61,.035) 45%,rgba(242,179,61,0) 80%)}
+.curva.foco::before{content:"";position:absolute;left:0;top:10px;bottom:10px;width:3px;border-radius:2px;background:var(--ambar);box-shadow:0 0 10px rgba(242,179,61,.55)}
+.st-ponto{color:var(--verde)} .st-faltou{color:var(--azul)} .st-passou{color:var(--ambar)} .st-apr{color:var(--t3)}
+
+/* rodapé: a frase */
+.rodape{flex:0 0 92px;display:flex;align-items:center;gap:26px;padding:0 44px;border-top:1px solid var(--linha);font-size:26px;color:var(--t2)}
+.rodape b{color:var(--t1);font-weight:650}
+.legenda{display:flex;gap:26px;margin-left:auto;font-size:16px;color:var(--t3);white-space:nowrap}
+.legenda i{display:inline-block;width:14px;height:14px;border-radius:50%;vertical-align:-1px;margin-right:7px}
+</style>
+</head>
+<body>
+<div id="palco">
+  <div class="topo">
+    <div class="aviso">Desenho · dados simulados</div>
+    <div class="titulo"><span class="rot">Tela da TV</span><span class="v">G ideal × velocidade</span></div>
+    <div><span class="rot">Volta</span><span class="v" id="volta">—</span></div>
+    <div class="foco"><span class="rot">Curva em foco</span><span class="v" id="focoNome">—</span></div>
+    <div><span class="rot">Curvas no ponto</span><span class="v" id="noPonto">—</span></div>
+    <div><span class="rot">Maior ganho</span><span class="v" id="ganhoTotal">—</span></div>
+    <div class="fonte"><span class="rot">Fonte do G</span><span class="v">RaceBox · G lateral</span></div>
+  </div>
+
+  <div class="corpo">
+    <div class="grafico">
+      <div class="cab"><b id="gNome">—</b><span id="gSub">—</span></div>
+      <svg id="svg" width="1006" height="700" viewBox="0 0 1006 700"></svg>
+    </div>
+    <div class="lista">
+      <div class="cab-lista"><div class="rot">Curva</div><div class="rot">Onde a última caiu</div><div class="rot">A ganhar</div></div>
+      <div class="curvas" id="curvas"></div>
+    </div>
+  </div>
+
+  <div class="rodape">
+    <div id="frase">—</div>
+    <div class="legenda">
+      <span><i style="background:var(--ouro)"></i>melhor volta</span>
+      <span><i style="background:var(--t1)"></i>última volta</span>
+      <span><i style="background:#5b6170"></i>outras voltas</span>
+      <span><i style="background:rgba(52,210,127,.45)"></i>faixa ideal</span>
+    </div>
+  </div>
+</div>
+
+<script>
+// ---------------------------------------------------------------------------------------------
+// PROTÓTIPO. Os números abaixo são SIMULADOS (nenhuma gravação de pista tem G do RaceBox ainda).
+// Por volta e por curva entram 2 números: G lateral sustentado (média do G lateral no miolo da curva)
+// e km/h na SAÍDA da curva (o cérebro da TV já mede kmhSaida por curva). A conta é uma parábola
+// pelos pontos das voltas válidas: o topo dela é o G ideal; a faixa ideal é onde a saída fica a
+// menos de 1 km/h do topo. Com menos de 5 voltas válidas na curva: "aprendendo".
+// ---------------------------------------------------------------------------------------------
+const MIN_VOLTAS = 5, TOL_KMH = 1;
+const CURVAS = [
+  { nome: 'Curva 01',            gIdeal: 1.12, vTopo: 98,  n: 8 },
+  { nome: 'Curva da reta oposta', gIdeal: 1.05, vTopo: 112, n: 8 },
+  { nome: 'Curva 2',             gIdeal: 0.98, vTopo: 87,  n: 8 },
+  { nome: 'Curva da junção',     gIdeal: 1.18, vTopo: 104, n: 8 },
+  { nome: 'Curva da bruxa',      gIdeal: 1.10, vTopo: 93,  n: 8 },
+  { nome: 'Curva do placar',     gIdeal: 1.02, vTopo: 81,  n: 8 },
+  { nome: 'Curva "S"',           gIdeal: 0.92, vTopo: 76,  n: 3 },
+  { nome: 'Curva da vitória',    gIdeal: 1.15, vTopo: 101, n: 8 },
+];
+// G que o piloto fez em cada volta (simulado): espalhado em volta do ideal; a última volta varia por curva
+const DESVIO_ULTIMA = [+0.14, -0.02, -0.15, +0.03, +0.11, -0.10, 0, +0.01];
+let semente = 7;
+function rnd() { semente = (semente * 16807) % 2147483647; return (semente - 1) / 2147483646; }
+function saidaSimulada(c, g) {
+  const d = g - c.gIdeal;
+  const pena = d > 0 ? 260 * d * d : 150 * d * d;   // passar do ponto custa mais que faltar (arrasta o pneu)
+  return c.vTopo - pena + (rnd() - 0.5) * 1.6;
+}
+CURVAS.forEach((c, i) => {
+  c.voltas = [];
+  for (let k = 1; k <= c.n; k++) {
+    const g = k === c.n ? c.gIdeal + DESVIO_ULTIMA[i] : c.gIdeal + (rnd() - 0.5) * 0.36;
+    c.voltas.push({ n: k + 1, g: +g.toFixed(3), kmh: +saidaSimulada(c, g).toFixed(1) });
+  }
+});
+
+// parábola por mínimos quadrados: kmh = a·g² + b·g + c
+function ajustar(pts) {
+  let s0 = pts.length, s1 = 0, s2 = 0, s3 = 0, s4 = 0, t0 = 0, t1 = 0, t2 = 0;
+  for (const p of pts) { const x = p.g, y = p.kmh; s1 += x; s2 += x*x; s3 += x*x*x; s4 += x*x*x*x; t0 += y; t1 += x*y; t2 += x*x*y; }
+  const M = [[s4, s3, s2, t2], [s3, s2, s1, t1], [s2, s1, s0, t0]];
+  for (let i = 0; i < 3; i++) { for (let j = i + 1; j < 3; j++) { const f = M[j][i] / M[i][i]; for (let k = i; k < 4; k++) M[j][k] -= f * M[i][k]; } }
+  const c = M[2][3] / M[2][2], b = (M[1][3] - M[1][2] * c) / M[1][1], a = (M[0][3] - M[0][2] * c - M[0][1] * b) / M[0][0];
+  return { a, b, c, f: g => a*g*g + b*g + c };
+}
+function analisar(c) {
+  const ultima = c.voltas[c.voltas.length - 1];
+  const melhor = c.voltas.reduce((m, v) => (v.kmh > m.kmh ? v : m));
+  if (c.voltas.length < MIN_VOLTAS) return { c, ultima, melhor, aprendendo: true };
+  const fit = ajustar(c.voltas);
+  if (!(fit.a < 0)) return { c, ultima, melhor, aprendendo: true };
+  const gTopo = -fit.b / (2 * fit.a), vTopo = fit.f(gTopo);
+  const meia = Math.sqrt(TOL_KMH / -fit.a);
+  const faixa = [gTopo - meia, gTopo + meia];
+  const status = ultima.g < faixa[0] ? 'faltou' : ultima.g > faixa[1] ? 'passou' : 'ponto';
+  const ganho = Math.max(0, vTopo - fit.f(ultima.g));
+  return { c, ultima, melhor, fit, gTopo, vTopo, faixa, status, ganho };
+}
+const fmt = (x, d = 2) => x.toFixed(d).replace('.', ',');
+const G_MIN = 0.6, G_MAX = 1.5;
+const TXT = { ponto: 'no ponto', faltou: 'faltou G', passou: 'passou do ponto' };
+
+// ---- lista à direita -------------------------------------------------------------------------
+const AN = CURVAS.map(analisar);
+let foco = 4;   // curva da bruxa
+function barra(an) {
+  const W = 400, H = 70, x = g => 10 + (g - G_MIN) / (G_MAX - G_MIN) * (W - 20);
+  let s = `<svg width="100%" height="${H}" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" style="display:block;overflow:visible">`;
+  s += `<line x1="10" x2="${W-10}" y1="38" y2="38" stroke="rgba(255,255,255,.14)" stroke-width="2"/>`;
+  for (const g of [0.8, 1.0, 1.2, 1.4]) s += `<text x="${x(g)}" y="66" fill="#454b56" font-size="13" text-anchor="middle">${fmt(g,1)}</text>`;
+  if (!an.aprendendo) {
+    s += `<rect x="${x(an.faixa[0])}" y="26" width="${x(an.faixa[1]) - x(an.faixa[0])}" height="24" rx="4" fill="rgba(52,210,127,.30)"/>`;
+    s += `<line x1="${x(an.gTopo)}" x2="${x(an.gTopo)}" y1="22" y2="54" stroke="#34d27f" stroke-width="2"/>`;
+  }
+  for (const v of an.c.voltas) if (v !== an.ultima && v !== an.melhor) s += `<circle cx="${x(v.g)}" cy="38" r="4" fill="#5b6170"/>`;
+  s += `<circle cx="${x(an.melhor.g)}" cy="38" r="7" fill="#D4AF37"/>`;
+  const cor = an.aprendendo ? '#eef1f5' : { ponto: '#34d27f', faltou: '#7DD3FC', passou: '#f2b33d' }[an.status];
+  s += `<circle cx="${x(an.ultima.g)}" cy="38" r="9" fill="#0a0c10" stroke="${cor}" stroke-width="3"/>`;
+  s += `<text x="${x(an.ultima.g)}" y="17" fill="${cor}" font-size="15" font-weight="700" text-anchor="middle">${fmt(an.ultima.g)} g</text>`;
+  return s + '</svg>';
+}
+function desenharLista() {
+  const el = document.getElementById('curvas');
+  el.innerHTML = AN.map((an, i) => {
+    const sub = an.aprendendo
+      ? `<span class="st-apr">aprendendo · ${an.c.voltas.length} de ${MIN_VOLTAS} voltas</span>`
+      : `<span>ideal <b style="color:#eef1f5">${fmt(an.gTopo)} g</b> · <b class="st-${an.status}">${TXT[an.status]}</b></span>`;
+    const ganho = an.aprendendo ? `<b class="st-apr">—</b><span>sem ideal</span>`
+      : an.status === 'ponto' ? `<b class="st-ponto">0</b><span>km/h</span>`
+      : `<b class="st-${an.status}">+${fmt(an.ganho, 1)}</b><span>km/h</span>`;
+    return `<div class="curva${i === foco ? ' foco' : ''}" data-i="${i}"><div class="nome"><b>${an.c.nome}</b>${sub}</div>
+      <div>${barra(an)}</div><div class="ganho">${ganho}</div></div>`;
+  }).join('');
+  el.querySelectorAll('.curva').forEach(d => d.onclick = () => { foco = +d.dataset.i; tudo(); parar = true; });
+}
+
+// ---- gráfico grande da curva em foco ---------------------------------------------------------
+function desenharGrafico() {
+  const an = AN[foco], c = an.c, svg = document.getElementById('svg');
+  const W = 1006, H = 700, L = 86, R = 24, T = 54, B = 76;
+  const ks = c.voltas.map(v => v.kmh), vMin = Math.floor(Math.min(...ks) - 4), vMax = Math.ceil(Math.max(...ks, an.vTopo || 0) + 3);
+  const x = g => L + (g - G_MIN) / (G_MAX - G_MIN) * (W - L - R);
+  const y = k => T + (vMax - k) / (vMax - vMin) * (H - T - B);
+  let s = `<defs><clipPath id="area"><rect x="${L}" y="${T}" width="${W-L-R}" height="${H-T-B}"/></clipPath></defs>`;
+  // grade
+  for (let g = 0.6; g <= 1.501; g += 0.1) {
+    s += `<line x1="${x(g)}" x2="${x(g)}" y1="${T}" y2="${H-B}" stroke="rgba(255,255,255,.05)"/>`;
+    s += `<text x="${x(g)}" y="${H-B+30}" fill="#7d8491" font-size="17" text-anchor="middle">${fmt(g,1)}</text>`;
+  }
+  const passoK = (vMax - vMin) > 24 ? 5 : 2;
+  for (let k = Math.ceil(vMin / passoK) * passoK; k <= vMax; k += passoK) {
+    s += `<line x1="${L}" x2="${W-R}" y1="${y(k)}" y2="${y(k)}" stroke="rgba(255,255,255,.05)"/>`;
+    s += `<text x="${L-14}" y="${y(k)+6}" fill="#7d8491" font-size="17" text-anchor="end">${k}</text>`;
+  }
+  s += `<text x="${(L + W - R) / 2}" y="${H-12}" fill="#a7adb8" font-size="17" letter-spacing="3" text-anchor="middle">G LATERAL NO MIOLO DA CURVA (g)</text>`;
+  s += `<text transform="translate(22 ${(T + H - B) / 2}) rotate(-90)" fill="#a7adb8" font-size="17" letter-spacing="3" text-anchor="middle">KM/H NA SAÍDA DA CURVA</text>`;
+  if (!an.aprendendo) {
+    // zonas
+    s += `<rect x="${L}" y="${T}" width="${x(an.faixa[0]) - L}" height="${H-T-B}" fill="rgba(125,211,252,.035)"/>`;
+    s += `<rect x="${x(an.faixa[1])}" y="${T}" width="${W-R - x(an.faixa[1])}" height="${H-T-B}" fill="rgba(242,179,61,.035)"/>`;
+    s += `<rect x="${x(an.faixa[0])}" y="${T}" width="${x(an.faixa[1]) - x(an.faixa[0])}" height="${H-T-B}" fill="rgba(52,210,127,.13)"/>`;
+    s += `<text x="${L+16}" y="${T+28}" fill="#7DD3FC" font-size="19" font-weight="700" letter-spacing="2">POUCO G</text>`;
+    s += `<text x="${L+16}" y="${T+52}" fill="#7DD3FC" font-size="17" opacity=".8">dava para levar mais</text>`;
+    s += `<text x="${W-R-16}" y="${T+28}" fill="#f2b33d" font-size="19" font-weight="700" letter-spacing="2" text-anchor="end">G DEMAIS</text>`;
+    s += `<text x="${W-R-16}" y="${T+52}" fill="#f2b33d" font-size="17" opacity=".8" text-anchor="end">arrastou o pneu, perdeu saída</text>`;
+    // parábola
+    let d = '';
+    for (let g = G_MIN; g <= G_MAX + 1e-9; g += 0.01) {
+      const k = an.fit.f(g); if (k < vMin - 2) continue;
+      d += (d ? 'L' : 'M') + x(g).toFixed(1) + ' ' + y(Math.max(k, vMin)).toFixed(1);
+    }
+    s += `<path d="${d}" fill="none" stroke="rgba(52,210,127,.75)" stroke-width="2.5" stroke-dasharray="7 6" clip-path="url(#area)"/>`;
+    // topo
+    s += `<line x1="${x(an.gTopo)}" x2="${x(an.gTopo)}" y1="${T}" y2="${H-B}" stroke="#34d27f" stroke-width="2"/>`;
+    s += `<text x="${x(an.gTopo)}" y="${T-14}" fill="#34d27f" font-size="21" font-weight="700" text-anchor="middle">IDEAL ${fmt(an.gTopo)} g · ${fmt(an.vTopo,0)} km/h</text>`;
+  }
+  // pontos
+  for (const v of c.voltas) {
+    if (v === an.ultima || v === an.melhor) continue;
+    s += `<circle cx="${x(v.g)}" cy="${y(v.kmh)}" r="9" fill="#5b6170"/>`;
+    s += `<text x="${x(v.g)+14}" y="${y(v.kmh)+6}" fill="#7d8491" font-size="15">V${v.n}</text>`;
+  }
+  s += `<circle cx="${x(an.melhor.g)}" cy="${y(an.melhor.kmh)}" r="13" fill="#D4AF37"/>`;
+  s += `<text x="${x(an.melhor.g)+20}" y="${y(an.melhor.kmh)+7}" fill="#D4AF37" font-size="18" font-weight="700">V${an.melhor.n} melhor</text>`;
+  if (an.ultima !== an.melhor) {
+    const cor = an.aprendendo ? '#eef1f5' : { ponto: '#34d27f', faltou: '#7DD3FC', passou: '#f2b33d' }[an.status];
+    if (!an.aprendendo && an.status !== 'ponto') {
+      s += `<line x1="${x(an.ultima.g)}" y1="${y(an.ultima.kmh)}" x2="${x(an.gTopo)}" y2="${y(an.vTopo)}" stroke="${cor}" stroke-width="2" stroke-dasharray="4 5" opacity=".7"/>`;
+    }
+    s += `<circle cx="${x(an.ultima.g)}" cy="${y(an.ultima.kmh)}" r="15" fill="#0a0c10" stroke="${cor}" stroke-width="4"/>`;
+    s += `<text x="${x(an.ultima.g)}" y="${y(an.ultima.kmh)+44}" fill="${cor}" font-size="19" font-weight="700" text-anchor="middle">V${an.ultima.n} última · ${fmt(an.ultima.g)} g · ${fmt(an.ultima.kmh,0)} km/h</text>`;
+  }
+  // AO VIVO: o G da passagem em curso (simulado, anda sozinho)
+  s += `<g id="vivo"><line id="vivoL" y1="${T}" y2="${H-B}" stroke="#eef1f5" stroke-width="2" opacity=".55"/>
+        <text id="vivoT" y="${H-B-12}" fill="#eef1f5" font-size="16" font-weight="700" text-anchor="middle" opacity=".8"></text></g>`;
+  svg.innerHTML = s;
+  vivoX = x; vivoG = G_MIN;
+
+  document.getElementById('gNome').textContent = c.nome;
+  document.getElementById('gSub').textContent = an.aprendendo
+    ? `aprendendo — ${c.voltas.length} de ${MIN_VOLTAS} voltas válidas para achar o ideal`
+    : `${c.voltas.length} voltas válidas · faixa ideal ${fmt(an.faixa[0])} a ${fmt(an.faixa[1])} g`;
+  document.getElementById('focoNome').textContent = c.nome;
+}
+
+function desenharTopoERodape() {
+  const prontas = AN.filter(a => !a.aprendendo);
+  document.getElementById('volta').textContent = Math.max(...CURVAS.map(c => c.voltas[c.voltas.length - 1].n));
+  document.getElementById('noPonto').textContent = `${prontas.filter(a => a.status === 'ponto').length} de ${prontas.length}`;
+  // km/h de saída de curvas diferentes NÃO se somam: mostra a curva onde há mais a ganhar
+  const fora = prontas.filter(a => a.status !== 'ponto').sort((p, q) => q.ganho - p.ganho)[0];
+  document.getElementById('ganhoTotal').textContent = fora ? `${fora.c.nome} +${fmt(fora.ganho, 1)} km/h` : 'nenhum';
+  const an = AN[foco];
+  let f;
+  if (an.aprendendo) f = `<b>${an.c.nome}:</b> ainda aprendendo — faltam ${MIN_VOLTAS - an.c.voltas.length} voltas válidas para achar o G ideal.`;
+  else if (an.status === 'ponto') f = `<b>${an.c.nome}:</b> no ponto — ${fmt(an.ultima.g)} g, dentro da faixa ideal.`;
+  else if (an.status === 'passou') f = `<b>${an.c.nome}:</b> passou do ponto — ${fmt(an.ultima.g)} g, ideal ${fmt(an.gTopo)} g. Arrastou e saiu <b>${fmt(an.ganho,1)} km/h</b> mais lento.`;
+  else f = `<b>${an.c.nome}:</b> faltou G — ${fmt(an.ultima.g)} g, ideal ${fmt(an.gTopo)} g. Dava para levar mais e sair <b>${fmt(an.ganho,1)} km/h</b> mais rápido.`;
+  document.getElementById('frase').innerHTML = f;
+}
+
+let vivoX = null, vivoG = 0.6, parar = false, tick = 0;
+function animarVivo() {
+  tick++;
+  const an = AN[foco];
+  const alvo = (an.aprendendo ? an.c.gIdeal : an.gTopo) + Math.sin(tick / 23) * 0.16;
+  vivoG += (alvo - vivoG) * 0.08;
+  const l = document.getElementById('vivoL'), t = document.getElementById('vivoT');
+  if (l && vivoX) { const px = vivoX(vivoG); l.setAttribute('x1', px); l.setAttribute('x2', px); t.setAttribute('x', px); t.textContent = `AO VIVO ${fmt(vivoG)} g`; }
+  requestAnimationFrame(animarVivo);
+}
+function tudo() { desenharLista(); desenharGrafico(); desenharTopoERodape(); }
+function escala() { const p = document.getElementById('palco'); p.style.transform = `scale(${Math.min(innerWidth / 1920, innerHeight / 1080)})`; }
+addEventListener('resize', escala);
+escala(); tudo(); animarVivo();
+// na TV a curva em foco acompanha o carro; no desenho ela gira sozinha a cada 7 s (clique numa curva para fixar)
+setInterval(() => { if (parar) return; foco = (foco + 1) % AN.length; tudo(); }, 7000);
+</script>
+</body>
+</html>

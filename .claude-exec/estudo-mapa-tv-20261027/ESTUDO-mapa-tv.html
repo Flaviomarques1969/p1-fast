@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mapa da TV — estudo</title>
+<style>
+  :root{--bg:#07090d;--card:#11151d;--line:#1f2733;--line2:#2a3442;
+        --txt:#e8edf5;--mut:#8b98ad;--mut2:#5f6c80;--ok:#3ddc97;--bad:#ff5c5c;--warn:#f5b544}
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{background:var(--bg);color:var(--txt);font-family:'Inter',-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;font-size:16px;line-height:1.6}
+  .wrap{width:100%;max-width:1500px;margin:0 auto;padding:52px 44px 80px}
+  .kicker{font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:var(--mut2);font-weight:700}
+  h1{font-size:38px;font-weight:750;letter-spacing:-.025em;margin:12px 0 26px}
+  .frase{font-size:22px;line-height:1.5;letter-spacing:-.012em;border-left:4px solid var(--warn);padding:6px 0 6px 24px;margin-bottom:44px;max-width:1150px}
+  .frase b{font-weight:700}
+  h2{font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:var(--mut2);font-weight:800;margin:0 0 18px;display:flex;align-items:center;gap:12px}
+  h2::after{content:"";flex:1;height:1px;background:var(--line)}
+  section{margin-bottom:48px}
+  .nums{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
+  @media(max-width:900px){.nums{grid-template-columns:1fr}.wrap{padding:32px 20px 60px}h1{font-size:28px}.frase{font-size:19px}}
+  .n{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:26px 28px}
+  .n .v{font-size:46px;font-weight:760;letter-spacing:-.035em;line-height:1;font-variant-numeric:tabular-nums;color:var(--bad)}
+  .n .v small{font-size:22px;color:var(--mut2);font-weight:600}
+  .n .d{font-size:14.5px;color:var(--mut);margin-top:12px}
+  ul{list-style:none}
+  li{padding:15px 0;border-bottom:1px solid var(--line);display:grid;grid-template-columns:230px 1fr;gap:24px;align-items:baseline}
+  @media(max-width:900px){li{grid-template-columns:1fr;gap:4px}}
+  li:last-child{border-bottom:0}
+  li .k{font-weight:650;font-size:15px}
+  li .t{color:var(--mut);font-size:15px}
+  li .k.ok{color:var(--ok)}
+  .passos{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:26px 30px}
+  .passos p{color:var(--mut);font-size:15.5px}
+  .passos p + p{margin-top:12px}
+  .passos b{color:var(--txt)}
+  .pe{margin-top:44px;padding-top:20px;border-top:1px solid var(--line);color:var(--mut2);font-size:13px;line-height:1.7}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="kicker">P1 Fast · TV do box · estudo do espaço do mapa · 27 de outubro de 2026</div>
+  <h1>O essencial, em uma página</h1>
+
+  <p class="frase">A pista e o que está dentro dela funcionam; o problema é o texto em volta, escrito <b>em cima da pista</b> e pequeno demais para a TV — a arrumação <b>C</b> tira o texto de cima do traçado e deixa a pista <b>54% maior</b>, e falta você escolher para onde vai o que sai do mapa.</p>
+
+  <section>
+    <h2>Os três números que importam</h2>
+    <div class="nums">
+      <div class="n"><div class="v">69%<small> → 0%</small></div><div class="d">da pista fica hoje embaixo de algum texto ou desenho (413 de 600 pontos medidos); nas arrumações A e C, nenhum ponto.</div></div>
+      <div class="n"><div class="v" style="color:var(--ok)">+54%</div><div class="d">de área de pista na arrumação C (492×411 px contra 396×331 hoje), usando a coluna livre abaixo do vídeo.</div></div>
+      <div class="n"><div class="v">26<small> → 0</small></div><div class="d">textos em letra de 9 px ou menos na tela hoje (14 deles em cima da pista); na C nenhum; na A sobram 2 (ACEL/FREIO no círculo G), que ficam ainda menores, 4,65 px. Os tempos (18 px) e os setores (15 px) já têm esse tamanho hoje e não mudam.</div></div>
+    </div>
+  </section>
+
+  <section>
+    <h2>O que está feito e o que falta</h2>
+    <ul>
+      <li><span class="k ok">Medição feita</span><span class="t">46 peças no mapa; o tempo da volta vaza do bloco, o "melhor" fica sempre vazio e o selo "ao vivo" cobre parte do rótulo "delta" e um quinto do tempo da volta.</span></li>
+      <li><span class="k ok">Arrumação A pronta</span><span class="t">Tempos e setores em cima, contagens e picos de força G numa faixa embaixo, círculo G pequeno no canto de cima; consistência, linhas do trecho e o "melhor" saem do mapa; a pista fica 10% menor que hoje.</span></li>
+      <li><span class="k ok">Arrumação C pronta</span><span class="t">Só os tempos em cima e os setores no canto vazio; além do que sai na A, saem também contagens, força G e legenda.</span></li>
+      <li><span class="k ok">Consertos feitos</span><span class="t">A linha da curva em andamento fica vermelha na freada e amarela no resto, sem a fronteira balançar (0 de 78 leituras); o selo do mapa na página de comparação diz "gravação", não "ao vivo"; a faixa da A não perde mais a legenda nem os lugares repetidos.</span></li>
+      <li><span class="k">Falta: sua escolha</span><span class="t">Qual arrumação e para onde vai cada peça que sai, no painel p1fast-mapa-tv-2045.</span></li>
+      <li><span class="k">Falta: levar para a TV</span><span class="t">Hoje é protótipo por fora, na página de comparação do Mac; a TV publicada não mudou.</span></li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>O caminho</h2>
+    <div class="passos">
+      <p><b>Você vê as três andando</b> na página de comparação (botões HOJE / A / C embaixo) e escolhe no painel.</p>
+      <p><b>Eu aplico a escolha na TV em desenvolvimento,</b> combinando com a janela «P1FAST - tela no Box ao vivo», e provo com a mesma régua (zero ponto da pista coberto).</p>
+      <p><b>Publicar na TV do box</b> sai num pacote próprio e depende da sua frase de migração.</p>
+    </div>
+  </section>
+
+  <div class="pe">
+    Medido em 27/10/2026 num Chrome sem janela (1920×1080), com a gravação de 21/06 tocando na página de comparação, pelas réguas <b>prototipo/provar-mapa.mjs</b> (600 pontos do traçado; ponto coberto = embaixo de texto ou desenho do bloco) e <b>prototipo/medir-achados.mjs</b> (tamanho de cada letra; as contagens variam um pouco com o texto do momento); linha da curva por <b>provar-trilha3.mjs</b>, selo por <b>provar-selo.mjs</b>, faixa da A por <b>provar-faixa.mjs</b>. O detalhamento, com as fotos dos três modos e cada medição, está em <b>ANEXO-estudo-mapa-tv.html</b> — esta página é o resumo dele.
+  </div>
+
+</div>
+</body>
+</html>

@@ -1,0 +1,30 @@
+leituras 7345 parado 190
+ruído G parado (desvio): gx 0.015 gy 0.006 gz 0.004
+ruído G bruto rodando >30 km/h (desvio do bruto menos média 0,5 s): gx 0.015 gy 0.015 gz 0.022
+metros entre leituras: a 60 km/h 0.67, a 100 km/h 1.11, a 150 km/h 1.67
+precisão mediana 0.28 m, p95 0.35 m
+freadas detectadas: 11
+    63.6s dur 6.4s   57-> 20 km/h  pico -0.28 G  dist 70 m
+    84.3s dur 3.6s   75-> 49 km/h  pico -0.30 G  dist 62 m
+    99.0s dur 11.2s   76-> 25 km/h  pico -0.30 G  dist 151 m
+   139.1s dur 10.2s   75-> 27 km/h  pico -0.24 G  dist 145 m
+   149.8s dur 1.0s   27-> 25 km/h  pico -0.14 G  dist 7 m
+   154.0s dur 1.2s   26-> 20 km/h  pico -0.17 G  dist 8 m
+   165.6s dur 3.6s   33-> 20 km/h  pico -0.22 G  dist 27 m
+   204.3s dur 3.4s   31-> 20 km/h  pico -0.20 G  dist 24 m
+   216.9s dur 0.9s   24-> 20 km/h  pico -0.23 G  dist 5 m
+   237.8s dur 0.9s   24-> 20 km/h  pico -0.19 G  dist 6 m
+   252.9s dur 1.8s   27-> 20 km/h  pico -0.18 G  dist 12 m
+curvas detectadas (|lateral|>0,15 G por 0,8 s): 8
+    52.1s esq  pico 0.34 G  Vmin  15 km/h em +0.0s do início
+    70.7s dir  pico 0.23 G  Vmin  15 km/h em +1.0s do início
+    78.8s esq  pico 0.18 G  Vmin  57 km/h em +0.0s do início
+   107.3s esq  pico 0.42 G  Vmin  25 km/h em +2.8s do início
+   148.4s esq  pico 0.37 G  Vmin  25 km/h em +3.0s do início
+   157.5s esq  pico 0.30 G  Vmin  16 km/h em +1.1s do início
+   167.1s dir  pico 0.21 G  Vmin  20 km/h em +2.0s do início
+   209.7s dir  pico 0.22 G  Vmin  16 km/h em +0.9s do início
+trocas de marcha prováveis (G cai ~0 e volta durante aceleração): 0
+pancadas verticais (>0,15 G): 19
+G combinado: máx 0.43, p95 0.33
+tempo acima de 20 km/h: {'acel': '23%', 'freio': '53%', 'embalo': '24%'}

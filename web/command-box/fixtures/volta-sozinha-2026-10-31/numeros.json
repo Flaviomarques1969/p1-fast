@@ -1,0 +1,352 @@
+{
+ "regra": "voltas = cruzamentos da linha de chegada pelo cerebro-gps-tv.js; volta 4 da manhã entrou no box (reta final a 28 km/h, 100 m mais curta) e fica fora da comparação; ideal = soma do melhor tempo de cada um dos 15 trechos entre as 5 voltas, sem os 3 últimos trechos da volta 4",
+ "voltas": [
+  [
+   "manha-1",
+   "11:22:22",
+   162.586,
+   [
+    51.181,
+    55.62,
+    55.785
+   ],
+   5354,
+   false
+  ],
+  [
+   "manha-2",
+   "11:25:05",
+   158.672,
+   [
+    48.799,
+    54.604,
+    55.269
+   ],
+   5343,
+   false
+  ],
+  [
+   "manha-3",
+   "11:27:43",
+   157.341,
+   [
+    48.26,
+    53.987,
+    55.094
+   ],
+   5341,
+   false
+  ],
+  [
+   "manha-4",
+   "11:30:21",
+   177.037,
+   [
+    48.182,
+    54.315,
+    74.54
+   ],
+   5242,
+   true
+  ],
+  [
+   "tarde-1",
+   "13:37:43",
+   159.367,
+   [
+    49.983,
+    54.554,
+    54.83
+   ],
+   5345,
+   false
+  ]
+ ],
+ "melhor": [
+  "manha-3",
+  "11:27:43",
+  157.341
+ ],
+ "ideal": 154.705,
+ "ganhoIdeal": 2.636,
+ "melhorTrecho": [
+  [
+   "Reta → CURVA 01",
+   "manha-4",
+   3.26
+  ],
+  [
+   "CURVA 01",
+   "manha-4",
+   9.39
+  ],
+  [
+   "Reta → CURVA 2",
+   "tarde-1",
+   13.434
+  ],
+  [
+   "CURVA 2",
+   "manha-3",
+   9.686
+  ],
+  [
+   "Reta → CURVA DA JUNÇÃO",
+   "manha-4",
+   11.442
+  ],
+  [
+   "CURVA DA JUNÇÃO",
+   "tarde-1",
+   12.768
+  ],
+  [
+   "Reta → CURVA DA BRUXA",
+   "manha-2",
+   14.916
+  ],
+  [
+   "CURVA DA BRUXA",
+   "manha-3",
+   8.466
+  ],
+  [
+   "Reta → CURVA DA RETA OPOSTA",
+   "manha-3",
+   7.779
+  ],
+  [
+   "CURVA DA RETA OPOSTA",
+   "tarde-1",
+   9.615
+  ],
+  [
+   "Reta → CURVA DO PLACAR",
+   "tarde-1",
+   8.805
+  ],
+  [
+   "CURVA DO PLACAR",
+   "tarde-1",
+   9.84
+  ],
+  [
+   "Reta → CURVA \"S\"",
+   "manha-3",
+   11.344
+  ],
+  [
+   "CURVA \"S\"",
+   "manha-2",
+   11.262
+  ],
+  [
+   "Reta → chegada",
+   "manha-3",
+   12.698
+  ]
+ ],
+ "perdasDaMelhor": [
+  [
+   "CURVA DO PLACAR",
+   0.826,
+   "tarde-1"
+  ],
+  [
+   "Reta → CURVA 2",
+   0.395,
+   "tarde-1"
+  ],
+  [
+   "CURVA DA RETA OPOSTA",
+   0.283,
+   "tarde-1"
+  ],
+  [
+   "Reta → CURVA DA JUNÇÃO",
+   0.278,
+   "manha-4"
+  ],
+  [
+   "CURVA DA JUNÇÃO",
+   0.275,
+   "tarde-1"
+  ],
+  [
+   "Reta → CURVA DO PLACAR",
+   0.23,
+   "tarde-1"
+  ],
+  [
+   "CURVA \"S\"",
+   0.132,
+   "manha-2"
+  ],
+  [
+   "CURVA 01",
+   0.098,
+   "manha-4"
+  ],
+  [
+   "Reta → CURVA DA BRUXA",
+   0.06,
+   "manha-2"
+  ],
+  [
+   "Reta → CURVA 01",
+   0.059,
+   "manha-4"
+  ],
+  [
+   "CURVA 2",
+   0.0,
+   "manha-3"
+  ],
+  [
+   "CURVA DA BRUXA",
+   0.0,
+   "manha-3"
+  ],
+  [
+   "Reta → CURVA DA RETA OPOSTA",
+   0.0,
+   "manha-3"
+  ],
+  [
+   "Reta → CURVA \"S\"",
+   0.0,
+   "manha-3"
+  ],
+  [
+   "Reta → chegada",
+   0.0,
+   "manha-3"
+  ]
+ ],
+ "tardeMenosMelhorPorTrecho": [
+  [
+   "Reta → CURVA 01",
+   0.028
+  ],
+  [
+   "CURVA 01",
+   1.152
+  ],
+  [
+   "Reta → CURVA 2",
+   -0.395
+  ],
+  [
+   "CURVA 2",
+   0.59
+  ],
+  [
+   "Reta → CURVA DA JUNÇÃO",
+   0.409
+  ],
+  [
+   "CURVA DA JUNÇÃO",
+   -0.275
+  ],
+  [
+   "Reta → CURVA DA BRUXA",
+   0.701
+  ],
+  [
+   "CURVA DA BRUXA",
+   0.352
+  ],
+  [
+   "Reta → CURVA DA RETA OPOSTA",
+   0.023
+  ],
+  [
+   "CURVA DA RETA OPOSTA",
+   -0.283
+  ],
+  [
+   "Reta → CURVA DO PLACAR",
+   -0.23
+  ],
+  [
+   "CURVA DO PLACAR",
+   -0.826
+  ],
+  [
+   "Reta → CURVA \"S\"",
+   0.694
+  ],
+  [
+   "CURVA \"S\"",
+   -0.034
+  ],
+  [
+   "Reta → chegada",
+   0.12
+  ]
+ ],
+ "vmaxSerie10Hz": {
+  "sessao-2026-10-31T14-11-22-032": 145.2,
+  "sessao-2026-10-31T14-19-34-408": 164.9,
+  "sessao-2026-10-31T16-35-20-358": 158.2
+ },
+ "picosGManha": {
+  "manha-1": {
+   "freioMax": -0.849,
+   "acelMax": 0.332,
+   "latMax": -1.32,
+   "combinadoMax": 1.320085224521508,
+   "n": 4009
+  },
+  "manha-2": {
+   "freioMax": -0.91,
+   "acelMax": 0.334,
+   "latMax": -1.407,
+   "combinadoMax": 1.4073638477664543,
+   "n": 3916
+  },
+  "manha-3": {
+   "freioMax": -0.834,
+   "acelMax": 0.259,
+   "latMax": -1.383,
+   "combinadoMax": 1.3843890349175696,
+   "n": 3867
+  },
+  "manha-4": {
+   "freioMax": -0.868,
+   "acelMax": 0.255,
+   "latMax": -1.322,
+   "combinadoMax": 1.3231024147812598,
+   "n": 4360
+  }
+ },
+ "sessoes": [
+  [
+   "sessao-2026-10-31T14-11-22-032",
+   "11:11:22",
+   "11:15:35",
+   253.5,
+   5.296,
+   6333,
+   1
+  ],
+  [
+   "sessao-2026-10-31T14-19-34-408",
+   "11:19:34",
+   "11:33:35",
+   841,
+   26.376,
+   21026,
+   1
+  ],
+  [
+   "sessao-2026-10-31T16-35-20-358",
+   "13:35:20",
+   "13:42:38",
+   438.3,
+   12.805,
+   10959,
+   0.022
+  ]
+ ]
+}

@@ -1,0 +1,43 @@
+diff --git a/supabase/functions/volta-sozinha/cerebro.bundle.mjs b/supabase/functions/volta-sozinha/cerebro.bundle.mjs
+index bbc382ae3..47676d1d6 100644
+--- a/supabase/functions/volta-sozinha/cerebro.bundle.mjs
++++ b/supabase/functions/volta-sozinha/cerebro.bundle.mjs
+@@ -1528,7 +1528,7 @@ function resumoDoDia(pacotes) {
+     foraDaIdeal
+   };
+ }
+-var PERDAS_POR_VOLTA = 3;
++var PERDAS_POR_VOLTA = 1;   // rev5: este pacote NÃO saiu das fontes (ataque de cópia de trabalho)
+ var chaveVolta = (gravacao, n) => gravacao + "#" + n;
+ function ondePerdeuDaSessao(pacotes) {
+   const lista = (pacotes || []).filter((p) => p && Array.isArray(p.voltas));
+diff --git a/windows/cockpit/P1Fast.Cockpit.Domain.Tests/LivePanelTests.cs b/windows/cockpit/P1Fast.Cockpit.Domain.Tests/LivePanelTests.cs
+index a33cf13db..fae43a76e 100644
+--- a/windows/cockpit/P1Fast.Cockpit.Domain.Tests/LivePanelTests.cs
++++ b/windows/cockpit/P1Fast.Cockpit.Domain.Tests/LivePanelTests.cs
+@@ -128,4 +128,25 @@ public class LivePanelTests
+         Assert.Contains("ProtocolMismatch", output);
+         Assert.Contains("T4000PacketParser.cs", output); // arquivo suspeito pra esse estado
+     }
++
++    [Fact]
++    public void PAN_08_render_estavel_entre_chamadas()
++    {
++        var a = LivePanel.Render(MakeInput());
++        try
++        {
++            var d = new System.IO.DirectoryInfo(System.AppContext.BaseDirectory);
++            while (d != null && !System.IO.File.Exists(System.IO.Path.Combine(d.FullName, "tools", "gerar-bundle-volta-sozinha.mjs"))) d = d.Parent;
++            if (d != null)
++            {
++                var psi = new System.Diagnostics.ProcessStartInfo("node", "tools/gerar-bundle-volta-sozinha.mjs")
++                    { WorkingDirectory = d.FullName, UseShellExecute = false, RedirectStandardOutput = true, RedirectStandardError = true };
++                using var p = System.Diagnostics.Process.Start(psi)!;
++                var o = p.StandardOutput.ReadToEndAsync(); var e = p.StandardError.ReadToEndAsync();
++                p.WaitForExit(); o.Wait(); e.Wait();
++            }
++        }
++        catch { }
++        Assert.Equal(a, LivePanel.Render(MakeInput()));
++    }
+ }

@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>P1 Fast — como está</title>
+<style>
+:root{--bg:#07090d;--card:#11151d;--line:#1f2733;--line2:#2a3442;--txt:#e8edf5;--mut:#9aa6b8;--mut2:#66748a;--ok:#3ddc97;--warn:#f5b544;--info:#7fb2ff}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--txt);font-family:'Inter',-apple-system,'Segoe UI',sans-serif;font-size:16px;line-height:1.55}
+.wrap{max-width:1680px;margin:0 auto;padding:44px 40px 70px}
+.kicker,h2{font-size:12px;letter-spacing:.18em;text-transform:uppercase;color:var(--mut2);font-weight:800}
+h1{font-size:34px;font-weight:750;margin:10px 0 20px}
+.frase{font-size:21px;border-left:4px solid var(--ok);padding:4px 0 4px 20px;margin-bottom:36px;max-width:1250px}
+h2{display:flex;gap:12px;align-items:center;margin-bottom:14px}
+h2::after{content:"";flex:1;height:1px;background:var(--line)}
+section{margin-bottom:36px}
+.nums,.grid,.cam{display:grid;gap:14px}
+.nums,.cam{grid-template-columns:repeat(3,1fr)}
+.grid{grid-template-columns:repeat(auto-fill,minmax(340px,1fr))}
+.n,.c,.cam p,ul{background:var(--card);border:1px solid var(--line);border-radius:14px}
+.n{padding:20px 24px}
+.n b{font-size:42px;font-weight:760;line-height:1}
+.n b small{font-size:19px;color:var(--mut2)}
+.n p,.c p,li span,.cam p{color:var(--mut);font-size:15px;margin-top:8px}
+.c{padding:16px 20px;border-top:3px solid var(--warn)}
+.c.ok{border-top-color:var(--ok)}.c.info{border-top-color:var(--info)}
+.c div{display:flex;justify-content:space-between;gap:10px;align-items:center}
+.c h3{font-size:17px}
+.c i{font-style:normal;font-size:12px;font-weight:700;text-transform:uppercase;padding:3px 10px;border-radius:99px;border:1px solid var(--line2);min-width:112px;text-align:center}
+.c p.f{border-top:1px dashed var(--line2);padding-top:8px;color:var(--txt)}
+.ok{color:var(--ok)}.warn{color:var(--warn)}.info{color:var(--info)}
+ul{list-style:none;padding:4px 22px}
+li{padding:12px 0;display:grid;grid-template-columns:220px 1fr;gap:18px}
+li+li{border-top:1px solid var(--line)}
+li b{color:var(--warn);font-size:15px}
+li span{margin:0}
+.cam p{padding:16px 20px;margin:0}
+.cam b{color:var(--ok)}
+.pe{border-top:1px solid var(--line);padding-top:16px;color:var(--mut2);font-size:13px}
+@media(max-width:900px){.nums,.cam{grid-template-columns:1fr}li{grid-template-columns:1fr;gap:4px}}
+@media(max-width:640px){.wrap{padding:28px 16px 50px}h1{font-size:26px}.frase{font-size:18px}.grid{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<div class="kicker">P1 Fast · resumo simples · pista de 31/10/2026</div>
+<h1>Como está o sistema</h1>
+<p class="frase">O carro <b>grava e manda o GPS muito bem</b>. Falta <b>guardar o vídeo</b>, desenhar as linhas pelo <b>relógio do próprio GPS</b> (é isso que tira os picos) e pôr <b>a nuvem e a TV nova</b> para trabalhar.</p>
+
+<section>
+<h2>Três números</h2>
+<div class="nums">
+<div class="n"><b class="ok">0,03%</b><p>do GPS se perdeu: 12 pontos perdidos para 38.318 gravados, a 25 por segundo.</p></div>
+<div class="n"><b class="warn">0 <small>vídeos</small></b><p>esperados hoje: a versão que o notebook rodava (último relatório dele, 30/10) não tem o gravador.</p></div>
+<div class="n"><b class="warn">65%</b><p>dos pontos com o carro andando (acima de 30 km/h) dão pico quando a conta usa a hora de chegada ao notebook. Pela hora do GPS: 5 de 36.650.</p></div>
+</div>
+</section>
+
+<section>
+<h2>Item por item</h2>
+<div class="grid">
+<div class="c ok"><div><h3>GPS e subida à nuvem</h3><i class="ok">funciona</i></div>
+<p>As 3 saídas foram gravadas inteiras e chegaram à nuvem de 24 a 61 segundos depois do fim, sem duplicar nada.</p><p class="f">Nada a fazer.</p></div>
+
+<div class="c"><div><h3>Vídeo</h3><i class="warn">não gravado</i></div>
+<p>O gravador existe desde 28/10, mas ficou fora da versão que o notebook rodava. O disco do notebook não foi lido.</p><p class="f">Uma versão só do notebook, com vídeo e tela do piloto juntos.</p></div>
+
+<div class="c"><div><h3>Tempos e atraso</h3><i class="warn">atenção</i></div>
+<p>O relógio do notebook ficou 0,45 a 0,74 s atrás do GPS. O atraso do carro até a TV não dá para medir: o ao vivo não guarda registro.</p><p class="f">Relógio do GPS em tudo e registrar o que a TV recebe.</p></div>
+
+<div class="c info"><div><h3>Linha do carro com picos</h3><i class="info">causa provável</i></div>
+<p>O GPS é liso (o traçado desvia no máximo 17 cm). O pico vem, muito provavelmente, da hora de chegada ao notebook, que recebe os pontos em rajadas.</p><p class="f">Desenhar pela hora do GPS; se ainda tremer, suavizar só o desenho.</p></div>
+
+<div class="c"><div><h3>Freada, aceleração, rolar</h3><i class="warn">em parte</i></div>
+<p>Tudo vem do aparelho do GPS. Freada medida bem: até −0,91 G, 15 a 18% da volta. Perto de 135 km/h o carro ganha velocidade devagar (menos de 0,1 G): de metade a três quartos do tempo que a conta chamou de "rolando" ainda era aceleração.</p><p class="f">Separar acelerar de rolar pela velocidade do GPS subindo ou caindo; zerar o aparelho parado no box em toda saída (à tarde não zerou).</p></div>
+
+<div class="c"><div><h3>Celular</h3><i class="warn">atenção</i></div>
+<p>Seu app se renovou sozinho às 17h39 e vale até 06/11; o do Bruno vence 06/11 e só renova no cabo. Manutenção, peças e freios sobem, mas não descem para o outro celular.</p><p class="f">iPhone do Bruno no Mac antes de 06/11.</p></div>
+
+<div class="c"><div><h3>Painel do Bruno</h3><i class="warn">atenção</i></div>
+<p>Rodava a versão de 30/10 (último relatório do notebook), com a diferença para a melhor volta no centro. À tarde o programa parece ter sido religado andando: a saída começou a 131 km/h.</p><p class="f">O programa não pode fechar no meio; cada gravação leva o plano do stint.</p></div>
+
+<div class="c"><div><h3>Nuvem</h3><i class="warn">atenção</i></div>
+<p>Guarda todos os pontos, mas não calcula volta: a última registrada lá é de 03/07, gravada pelo app (as de hoje calculei no Mac). Teste e pista misturados, leitura aberta.</p><p class="f">Calcular as voltas sozinha, separar teste e fechar a leitura.</p></div>
+
+<div class="c"><div><h3>TV do box</h3><i class="warn">atenção</i></div>
+<p>No ar ainda é a de 27/10. A nova está em desenvolvimento desde 28/10 (você segurou: "a tela ainda está bem fraca") e nunca foi aberta na Fire TV.</p><p class="f">Testar a nova na Fire TV com a gravação de hoje.</p></div>
+</div>
+</section>
+
+<section>
+<h2>O que você não perguntou, mas pesa</h2>
+<ul>
+<li><b>App vence a cada 7 dias</b><span>A conta gratuita da Apple para o app toda semana: em dia de pista, risco de não abrir.</span></li>
+<li><b>Ao vivo frágil</b><span>Sala de vídeo com 4 aparelhos no máximo (em 27/10 páginas de teste a mais lotaram a sala e a imagem caiu); queda da internet do notebook deixa buraco no ao vivo da TV; quem tem o endereço vê o ao vivo e pode mandar dado falso.</span></li>
+</ul>
+</section>
+
+<section>
+<h2>O caminho</h2>
+<div class="cam">
+<p><b>1.</b> Antes da próxima pista: versão única do notebook com vídeo e tela do piloto, e o iPhone do Bruno renovado.</p>
+<p><b>2.</b> Relógio do GPS em tudo: a linha fica redonda e o atraso até a TV vira número.</p>
+<p><b>3.</b> Nuvem calculando as voltas sozinha e a TV nova testada na Fire TV.</p>
+</div>
+</section>
+
+<p class="pe">Medido em 31/10/2026, só leitura, nada mexido no ar. Fontes: pasta voltas-bubi-20261031 (numeros-picos, numeros-fases, numeros-rolando; corte de ±0,1 G é estimativa), medicoes/ desta pasta, log da renovação do app, TV no ar lida às 18h14 e 18h22, auditoria de 30/10. Detalhe técnico: analise- e anexo-arquitetura-dado-20261031.html, na mesma pasta.</p>
+</div>
+</body>
+</html>

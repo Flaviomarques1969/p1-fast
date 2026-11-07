@@ -1,0 +1,46 @@
+{
+  "info" : {
+    "arguments" : [
+      "devicectl",
+      "device",
+      "info",
+      "apps",
+      "--device",
+      "2D6E7A3B-1449-5BE6-8D82-18F969ED0CCB",
+      "--bundle-id",
+      "com.flaviomarques.p1fast",
+      "--json-output",
+      "apps-iphone-flavio.json"
+    ],
+    "commandType" : "devicectl.device.info.apps",
+    "environment" : {
+      "TERM" : "xterm-256color"
+    },
+    "jsonVersion" : 3,
+    "outcome" : "success",
+    "version" : "518.27"
+  },
+  "result" : {
+    "apps" : [
+      {
+        "appClip" : false,
+        "builtByDeveloper" : true,
+        "bundleIdentifier" : "com.flaviomarques.p1fast",
+        "bundleVersion" : "1",
+        "defaultApp" : false,
+        "hidden" : false,
+        "internalApp" : false,
+        "name" : "P1 Fast",
+        "removable" : true,
+        "url" : "file:///private/var/containers/Bundle/Application/99B3FD38-9415-4C12-94EB-5FB0B8B212FC/p1fast-ios.app/",
+        "version" : "0.1.0"
+      }
+    ],
+    "defaultAppsIncluded" : false,
+    "deviceIdentifier" : "2D6E7A3B-1449-5BE6-8D82-18F969ED0CCB",
+    "hiddenAppsIncluded" : false,
+    "internalAppsIncluded" : false,
+    "matchingBundleIdentifier" : "com.flaviomarques.p1fast",
+    "removableAppsIncluded" : true
+  }
+}

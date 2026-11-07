@@ -1,0 +1,104 @@
+{
+ "sessao-2026-10-31T14-11-22-032.json": {
+  "pontos": 6333,
+  "validade": {
+   "55": 6333
+  },
+  "validos": 6333,
+  "dia_utc_primeiro": "2026-10-31T14:11:22.479638+00:00",
+  "twall_menos_utc_ms": {
+   "mediana": -454.6,
+   "p01": -474.6,
+   "p99": -212.6
+  },
+  "itow_menos_utc_s": [
+   345618
+  ],
+  "dt_utc_ms": {
+   "min": 40.0,
+   "max": 80.0,
+   "iguais40": 6323
+  },
+  "dt_twall_ms": {
+   "min": 0,
+   "max": 692,
+   "ate5": 435
+  },
+  "vel_erro_20kmh_pela_utc": [
+   5642,
+   0
+  ],
+  "vel_erro_20kmh_pelo_twall": [
+   5642,
+   2996
+  ]
+ },
+ "sessao-2026-10-31T14-19-34-408.json": {
+  "pontos": 21026,
+  "validade": {
+   "55": 21026
+  },
+  "validos": 21026,
+  "dia_utc_primeiro": "2026-10-31T14:19:34.879565+00:00",
+  "twall_menos_utc_ms": {
+   "mediana": -473.4,
+   "p01": -494.4,
+   "p99": -239.5
+  },
+  "itow_menos_utc_s": [
+   345618
+  ],
+  "dt_utc_ms": {
+   "min": 40.0,
+   "max": 81.0,
+   "iguais40": 21024
+  },
+  "dt_twall_ms": {
+   "min": 0,
+   "max": 673,
+   "ate5": 1389
+  },
+  "vel_erro_20kmh_pela_utc": [
+   20527,
+   0
+  ],
+  "vel_erro_20kmh_pelo_twall": [
+   20527,
+   14124
+  ]
+ },
+ "sessao-2026-10-31T16-35-20-358.json": {
+  "pontos": 10959,
+  "validade": {
+   "55": 10959
+  },
+  "validos": 10959,
+  "dia_utc_primeiro": "2026-10-31T16:35:21.079552+00:00",
+  "twall_menos_utc_ms": {
+   "mediana": -737.5,
+   "p01": -755.5,
+   "p99": -418.5
+  },
+  "itow_menos_utc_s": [
+   345618
+  ],
+  "dt_utc_ms": {
+   "min": 40.0,
+   "max": 81.0,
+   "iguais40": 10956
+  },
+  "dt_twall_ms": {
+   "min": 0,
+   "max": 1496,
+   "ate5": 564
+  },
+  "vel_erro_20kmh_pela_utc": [
+   10481,
+   5
+  ],
+  "vel_erro_20kmh_pelo_twall": [
+   10481,
+   6718
+  ]
+ }
+}

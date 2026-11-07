@@ -1524,3 +1524,30 @@ trechos-volta, tv-visoes, tv-replay, pagina-volta, arquitetura, tv-app) + reempa
 - Passe × conferido: território tvbox-igual-1107 vivo em ttys002 com os 5 caminhos — confere; emissor 66256, :5199 35349, :5198 68114 vivos —
   confere; simulador 89F5D023 Booted — confere; git: último auto-save 12:30, M no disco os 9 arquivos do passe + 7 cópias _versoes erro10 — confere;
   placar travas-erro10.txt já anotado acima (12h4x) — confere. Sigo do PRÓXIMO: xcodebuild simulador com erro 10 → fotos → erros 5, 7, 8.
+- 07/11 12h4x (conversa 1107-1238) — ERRO 10 NO APP: xcodebuild simulador BUILD SUCCEEDED, 0 aviso de código (só o appintents de sempre)
+  (scratchpad f102d69e…/build-erro10.txt); app instalado com o pacote 1be181cb (= Resources, tem noPontoM), aberto -visao frenagem 12h41.
+  1ª foto 12h45 (app e TV do navegador): «nenhuma volta fechada» ainda — fotos de novo a cada 2 min em 2º plano (frenagem-erro10-*-N.png).
+- 07/11 12h4x — PEDIDO DA JANELA imac-18 (PISTA ÚNICA, decisão do Flávio 07/11 ~11h35 na memória p1fast-tvbox-decisoes-painel-visoes):
+  trazer claude/pista-unica-20261107 (33616c392; 138 commits deles × 30 meus desde b0c3f1d2a). Antes: commit 1a9e2f60a (erros 9+10) e
+  marcador de volta backup/tv-box-antes-pista-unica-1107 (= 1a9e2f60a; desfazer = git reset --hard nele).
+  Junção --no-commit, 9 conflitos resolvidos: registro-correcoes e CONTRATO_DADOS = os dois blocos; room.js = só comentário, fica o meu
+  (30/10, gravação na nuvem); cerebro-tv-blocos-gps e cerebro-pagina-volta = imports dos dois + msParaKmh na minha conta incremental
+  (erro 4) e faixaKmh meu; package.json smoke = união (100 etapas, 0 repetida) + smoke:tv-app e smoke:canal-recusa;
+  node-smoke-gps-tv e node-smoke-trechos-volta = regra do erro 2 (só voltas que valem) com os CONTROLES nos números novos da pista única
+  (com a volta de aquecimento: só CURVA DA BRUXA +0,112 e ideal 159,485; antes CURVA 01 +1,379 e 158,172);
+  cópia do iPhone cerebro-gps-tv.js = APAGADA como na linha oficial (a pasta ios/p1fast-ios/Resources/Cockpit/web/command-box saiu
+  na linha única 76ad01ea3; a prova da página trata como PENDENTE). Pacote do app regerado: 1be181cb → 3d8cd64c (impressão
+  d816fed0cdf3e689; cópia antes _versoes/cerebro-tv-pacote-antes-pista-unica-1107.js). Smoke etapa por etapa em 2º plano
+  (scratchpad f102d69e…/smoke-juncao/placar.txt).
+- 07/11 12h47 — ERRO 10 FECHADO NAS DUAS TELAS: foto do simulador (scratchpad f102d69e…/frenagem-erro10-app-1.png, app 1be181cb) mostra a
+  Frenagem com V1 3:35,228 (descarte), CURVA 01 e o rodapé «(até 5 m = no ponto, sem cor)»; TV do navegador :5198 (frenagem-erro10-web-1.png)
+  com o mesmo texto lido da página («× REF = − pisou mais cedo que a referência (até 5 m = no ponto, sem cor)»).
+- 07/11 12h5x ESTADO SEGURO: junção da pista única com conflitos RESOLVIDOS e marcados, NÃO commitada (MERGE_HEAD aberto); smoke das 100
+  etapas rodando em 2º plano → scratchpad f102d69e…/smoke-juncao/placar.txt (linha RESULTADO no fim; logs por etapa NNN.log).
+  PRÓXIMO: ler placar (base deles: 94/96, falhas conhecidas schema-parity e tv-video «versão 3 do servidor» — iguais em 1e82cd26a;
+  conferir também tv-visoes, tv-tempo-nuvem-posicao, tv-replay, tv-app, pista-unica, pagina-volta) → triar falha nova régua × sistema →
+  git commit da junção → responder à janela imac-18 (SendMessage) com o resultado → recompilar app no simulador com o pacote 3d8cd64c →
+  erro 8 (com a pista única a entrada já vem antes da pisada: provar no replay que o loop da curva contém a pisada nas passagens de 31/10,
+  controle = versão anterior _design-reference/versions/BARRAS-BRASILIA-ANTES-DE-2026-11-07.json; SEM corte próprio de entrada, decisão
+  pista única) → erro 7 (LUGAR_M em metros: o cérebro só tem fração; pista-cb-polyline COMPRIMENTO é em unidade do mapa — usar a distância
+  medida da volta, distM, para converter) → erro 5.

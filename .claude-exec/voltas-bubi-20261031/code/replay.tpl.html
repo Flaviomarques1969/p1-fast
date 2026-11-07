@@ -1,0 +1,317 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Voltas do Bubi 31/10 — replay</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css" integrity="sha384-sHL9NAb7lN7rfvG5lfHpm643Xkcjzp4jFvuavGOndn6pjVqS6ny56CAt3nsEVT4H" crossorigin="anonymous">
+<style>
+  :root{--bg:#07090d;--card:#11151d;--card2:#0c1017;--line:#1f2733;--line2:#2a3442;
+        --txt:#e8edf5;--mut:#8b98ad;--mut2:#5f6c80;--ok:#3ddc97;--warn:#f5b544}
+  *{box-sizing:border-box;margin:0;padding:0}
+  html{scrollbar-color:#2a3442 #07090d;scrollbar-width:thin}
+  body{background:var(--bg);color:var(--txt);font-family:'Inter',-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;font-size:15px;line-height:1.5}
+  .wrap{width:100%;max-width:1800px;margin:0 auto;padding:28px 32px 40px}
+  @media(max-width:900px){.wrap{padding:20px 16px 40px}}
+  .topo{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:14px}
+  .kicker{font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:var(--mut2);font-weight:700}
+  .nav{display:flex;gap:10px;flex-wrap:wrap}
+  .nav a{color:var(--txt);text-decoration:none;font-size:14px;font-weight:600;background:var(--card);border:1px solid var(--line2);border-radius:999px;padding:7px 16px;display:inline-flex;align-items:center;gap:8px}
+  .nav a:hover{border-color:var(--mut2)}
+  .nav a.atual{color:var(--mut2);pointer-events:none}
+  svg.ic{width:15px;height:15px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+  h1{font-size:30px;font-weight:750;letter-spacing:-.025em;margin:2px 0 14px}
+  .escolha{display:flex;flex-wrap:wrap;gap:8px 10px;align-items:center;margin-bottom:14px}
+  .escolha .rot{font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--mut2);font-weight:700;margin-right:4px}
+  .escolha .sep{width:1px;height:24px;background:var(--line2);margin:0 6px}
+  .chip{display:inline-flex;align-items:center;gap:8px;background:var(--card);border:1px solid var(--line2);border-radius:999px;padding:6px 13px 6px 9px;font-size:14px;color:var(--mut);cursor:pointer;user-select:none;font-variant-numeric:tabular-nums;font-family:inherit}
+  .chip .sw{width:11px;height:11px;border-radius:50%;flex:none}
+  .chip.on{color:var(--txt);background:#1a2130}
+  .chip:hover{border-color:var(--mut2)}
+  .chip .tag{font-size:12px;color:var(--mut2)}
+  .palco{display:grid;grid-template-columns:1fr 360px;gap:16px;align-items:stretch}
+  @media(max-width:1100px){.palco{grid-template-columns:1fr}}
+  #mapa{height:calc(100vh - 290px);min-height:460px;border-radius:14px;border:1px solid var(--line);background:#0c1017}
+  .leaflet-container{background:#0c1017;font-family:inherit}
+  .leaflet-control-attribution{background:rgba(7,9,13,.75)!important;color:var(--mut2)!important;font-size:11px}
+  .leaflet-control-attribution a{color:var(--mut)!important}
+  .leaflet-bar a{background:#11151d!important;color:var(--txt)!important;border-color:#2a3442!important}
+  .rotulo-curva{background:rgba(7,9,13,.78);border:1px solid #2a3442;color:#e8edf5;font-size:12px;font-weight:600;padding:2px 7px;border-radius:6px;box-shadow:none}
+  .rotulo-curva::before{display:none}
+  .aviso{display:none;margin-bottom:10px;color:var(--warn);font-size:14px}
+  .hud{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px 20px;display:flex;flex-direction:column;gap:14px}
+  .hud .quem{display:flex;align-items:center;gap:10px;font-weight:700;font-size:16px}
+  .hud .quem i{width:12px;height:12px;border-radius:50%}
+  .hud .estado{color:var(--mut);font-size:14px;margin-top:-8px}
+  .vel{font-size:76px;font-weight:780;letter-spacing:-.04em;line-height:1;font-variant-numeric:tabular-nums}
+  .vel small{font-size:20px;color:var(--mut2);font-weight:600;letter-spacing:0;margin-left:6px}
+  .grade2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .cx{background:var(--card2);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+  .cx .k{font-size:11.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--mut2);font-weight:700}
+  .cx .v{font-size:22px;font-weight:720;font-variant-numeric:tabular-nums;margin-top:2px}
+  .cx .v.ok{color:var(--ok)} .cx .v.warn{color:var(--warn)}
+  .cx .s{font-size:12.5px;color:var(--mut)}
+  .trecho{font-size:17px;font-weight:650}
+  .gbox{display:flex;gap:14px;align-items:center}
+  .gbox .txt{font-size:13.5px;color:var(--mut);font-variant-numeric:tabular-nums}
+  .controles{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:12px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 14px}
+  .play{width:44px;height:44px;border-radius:50%;background:#e8edf5;color:#07090d;border:0;cursor:pointer;display:grid;place-items:center;flex:none}
+  .play svg{width:20px;height:20px;fill:currentColor}
+  .vels{display:flex;gap:6px}
+  .vels .chip{padding:5px 11px}
+  input[type=range]{flex:1;min-width:200px;accent-color:#e8edf5;height:28px}
+  .tempo{font-variant-numeric:tabular-nums;color:var(--mut);font-size:14px;min-width:140px;text-align:right}
+  .lig{display:inline-flex;align-items:center;gap:7px;color:var(--mut);font-size:14px;cursor:pointer;user-select:none}
+  .lig input{accent-color:#e8edf5;width:16px;height:16px}
+  .pe{margin-top:16px;color:var(--mut2);font-size:13px;line-height:1.7}
+  .pe a{color:var(--mut)}
+  kbd{background:var(--card);border:1px solid var(--line2);border-radius:5px;padding:0 5px;font-size:12px;color:var(--mut);font-family:inherit}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="topo">
+    <div class="kicker">P1 Fast · Bubi em Brasília · 31 de outubro de 2026</div>
+    <nav class="nav" aria-label="Páginas das voltas">
+      <a href="analise-voltas-bubi-20261031.html"><svg class="ic" viewBox="0 0 24 24"><path d="M5 4h14v16H5z"/><path d="M8 9h8M8 13h8M8 17h5"/></svg>Análise</a>
+      <a href="graficos-voltas-bubi-20261031.html"><svg class="ic" viewBox="0 0 24 24"><path d="M4 20V4M4 20h16"/><path d="M7 15l4-5 3 3 5-7"/></svg>Gráficos</a>
+      <a class="atual" href="replay-voltas-bubi-20261031.html"><svg class="ic" viewBox="0 0 24 24"><path d="M8 5l11 7-11 7z"/></svg>Replay</a>
+    </nav>
+  </div>
+  <h1>Replay das voltas</h1>
+  <div class="escolha" id="escolha"></div>
+  <div class="aviso" id="aviso">Sem internet para carregar o mapa de satélite: a pista aparece desenhada, sem a foto.</div>
+  <div class="palco">
+    <div id="mapa"></div>
+    <aside class="hud" aria-live="off">
+      <div><div class="quem" id="hQuem"></div><div class="estado" id="hEstado"></div></div>
+      <div class="vel" id="hVel">0<small>km/h</small></div>
+      <div class="grade2">
+        <div class="cx"><div class="k">Tempo da volta</div><div class="v" id="hCrono">—</div><div class="s" id="hHora">—</div></div>
+        <div class="cx"><div class="k">Para a melhor</div><div class="v" id="hDelta">—</div><div class="s" id="hDeltaS">melhor volta 2:37,341</div></div>
+      </div>
+      <div class="cx"><div class="k">Trecho</div><div class="trecho" id="hTrecho">—</div><div class="s" id="hMetro">—</div></div>
+      <div class="cx"><div class="k">Força G</div><div class="gbox"><svg id="hG" width="132" height="132" viewBox="0 0 132 132"></svg><div class="txt" id="hGtxt"></div></div></div>
+    </aside>
+  </div>
+  <div class="controles">
+    <button class="play" id="bPlay" aria-label="Tocar ou pausar"><svg viewBox="0 0 24 24" id="icPlay"><path d="M7 4l13 8-13 8z"/></svg></button>
+    <div class="vels" id="vels"></div>
+    <input type="range" id="regua" min="0" max="1000" step="1" value="0" aria-label="Posição no tempo">
+    <span class="tempo" id="tTempo">0:00 / 0:00</span>
+    <label class="lig"><input type="checkbox" id="cFant" checked>Fantasma da melhor volta</label>
+    <label class="lig"><input type="checkbox" id="cSeguir">Seguir o carro</label>
+  </div>
+  <div class="pe">
+    <kbd>espaço</kbd> toca/pausa · <kbd>←</kbd> <kbd>→</kbd> volta/avança 5 s. O carro anda no tempo real gravado (25 pontos por segundo, mostrado a cada décimo); o fantasma (círculo tracejado) é a melhor volta do dia largando junto. "Para a melhor" compara, no mesmo ponto da pista, o tempo desta volta com o da melhor: âmbar = atrás, verde = à frente. Mapa de satélite: Esri World Imagery. Resumo em <a href="analise-voltas-bubi-20261031.html">Análise</a>; curvas de velocidade em <a href="graficos-voltas-bubi-20261031.html">Gráficos</a>.
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js" integrity="sha384-cxOPjt7s7Iz04uaHJceBmS+qpjv2JkIHNVcuOrM+YHwZOmJGBXI00mdUXEq65HTH" crossorigin="anonymous"></script>
+<script>
+const D = /*__DADOS__*/null;
+const V = D.voltas, T = D.trechos, G = D.grade, S = D.sessoes, PASSO = D.passoM;
+const BEST = V.find(v => v.id === D.melhor);
+const COR = {'manha-1':'#3987e5','manha-2':'#d95926','manha-3':'#199e70','manha-4':'#c98500','tarde-1':'#d55181'};
+const NOME = {'manha-1':'Manhã · volta 1','manha-2':'Manhã · volta 2','manha-3':'Manhã · volta 3','manha-4':'Manhã · volta 4','tarde-1':'Tarde · volta 1'};
+const SNOME = ['Sessão 11h11 · instalação', 'Sessão 11h19 · manhã', 'Sessão 13h35 · tarde'];
+const CORS = '#e8edf5';
+const CURVAS = {'CURVA 01':'Curva 01','CURVA 2':'Curva 2','CURVA DA JUNÇÃO':'Curva da Junção','CURVA DA BRUXA':'Curva da Bruxa','CURVA DA RETA OPOSTA':'Curva da Reta Oposta','CURVA DO PLACAR':'Curva do Placar','CURVA "S"':'Curva "S"'};
+const CURTA = {'CURVA 01':'Curva 01','CURVA 2':'Curva 2','CURVA DA JUNÇÃO':'Junção','CURVA DA BRUXA':'Bruxa','CURVA DA RETA OPOSTA':'Reta Oposta','CURVA DO PLACAR':'Placar','CURVA "S"':'"S"'};
+const nomeT = n => n.replace(/CURVA.*$/, m => CURVAS[m] || m);
+const nf = (x, d = 1) => Number(x).toLocaleString('pt-BR', {minimumFractionDigits: d, maximumFractionDigits: d});
+const sinal = (x, d = 2) => (x > 0 ? '+' : x < 0 ? '−' : '') + nf(Math.abs(x), d);
+const fmtVolta = (s, d = 3) => { const m = Math.floor(s / 60), r = s - m * 60; return m + ':' + (r < 10 ? '0' : '') + nf(r, d); };
+const fmtMin = s => { s = Math.max(0, Math.floor(s)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
+const horaBR = ms => new Date(ms - 3 * 3600e3).toISOString().slice(11, 19);
+const $ = s => document.querySelector(s);
+
+/* ---------- leitura dos dados no instante tau ---------- */
+// volta (eixo de metros): acha o ponto pelo tempo da própria volta
+function lerVolta(v, tau) {
+  const t = v.t, n = t.length;
+  if (tau <= t[0]) return pontoVolta(v, 0, 0);
+  if (tau >= t[n - 1]) return pontoVolta(v, n - 2, 1);
+  let a = 0, b = n - 1; while (b - a > 1) { const m = (a + b) >> 1; if (t[m] <= tau) a = m; else b = m; }
+  return pontoVolta(v, a, (tau - t[a]) / ((t[a + 1] - t[a]) || 1));
+}
+const mix = (x, y, f) => (x == null || y == null) ? (x ?? y) : x + (y - x) * f;
+function pontoVolta(v, i, f) {
+  return {lat: mix(v.lat[i], v.lat[i + 1], f), lng: mix(v.lng[i], v.lng[i + 1], f), kmh: mix(v.kmh[i], v.kmh[i + 1], f),
+          gl: v.gl ? mix(v.gl[i], v.gl[i + 1], f) : null, ga: v.ga ? mix(v.ga[i], v.ga[i + 1], f) : null, m: G[i] + f * PASSO};
+}
+// tempo da melhor volta para chegar ao metro m
+function tempoMelhorEm(m) { const x = m / PASSO, i = Math.min(G.length - 2, Math.max(0, Math.floor(x))); return mix(BEST.t[i], BEST.t[i + 1], x - i); }
+// sessão inteira (série de 10 Hz): [ms, lat, lng, kmh, gLong, gLat]
+function lerSerie(s, tau) {
+  const a = s.serie, ms = tau * 1000, n = a.length;
+  if (ms <= a[0][0]) return {lat: a[0][1], lng: a[0][2], kmh: a[0][3], gl: a[0][4], ga: a[0][5]};
+  if (ms >= a[n - 1][0]) { const p = a[n - 1]; return {lat: p[1], lng: p[2], kmh: p[3], gl: p[4], ga: p[5]}; }
+  let lo = 0, hi = n - 1; while (hi - lo > 1) { const m = (lo + hi) >> 1; if (a[m][0] <= ms) lo = m; else hi = m; }
+  const p = a[lo], q = a[hi], f = (ms - p[0]) / ((q[0] - p[0]) || 1);
+  return {lat: mix(p[1], q[1], f), lng: mix(p[2], q[2], f), kmh: mix(p[3], q[3], f), gl: mix(p[4], q[4], f), ga: mix(p[5], q[5], f)};
+}
+function trechoEm(m) { for (let k = 0; k < T.length; k++) if (m >= T[k].deM && m < T[k].ateM) return k; return T.length - 1; }
+
+/* ---------- o que está tocando ---------- */
+const st = {modo: 'sessao', alvo: 1, tau: 0, vel: 4, tocando: false};
+function duracao() { return st.modo === 'volta' ? V.find(v => v.id === st.alvo).tempoS : S[st.alvo].durS; }
+function gValido() { return st.modo === 'volta' ? !!V.find(v => v.id === st.alvo).gl : S[st.alvo].zeroG >= 0.5; }
+// estado no instante: carro, fantasma, volta em curso
+function estadoEm(tau) {
+  if (st.modo === 'volta') {
+    const v = V.find(q => q.id === st.alvo), p = lerVolta(v, tau);
+    return {p, cor: COR[v.id], volta: v, tl: tau, fant: v.id !== D.melhor ? lerVolta(BEST, tau) : null};
+  }
+  const s = S[st.alvo], si = st.alvo;
+  const v = V.find(q => q.sessao === si && tau >= q.inicioRelS && tau < q.inicioRelS + q.tempoS);
+  if (v) { const tl = tau - v.inicioRelS; return {p: lerVolta(v, tl), cor: COR[v.id], volta: v, tl, fant: v.id !== D.melhor ? lerVolta(BEST, tl) : null}; }
+  return {p: lerSerie(s, tau), cor: CORS, volta: null, tl: null, fant: null};
+}
+
+/* ---------- mapa (Leaflet; sem internet, desenho próprio) ---------- */
+const trilho = BEST.lat.map((la, i) => [la, BEST.lng[i]]);
+function mapaLeaflet() {
+  const map = L.map('mapa', {zoomSnap: 0.25, attributionControl: true});
+  map.createPane('carros'); map.getPane('carros').style.zIndex = 700;   // carro e fantasma por cima dos nomes das curvas
+  const tiles = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {maxNativeZoom: 19, maxZoom: 20, attribution: 'Imagem de satélite &copy; Esri'}).addTo(map);
+  let falhas = 0; tiles.on('tileerror', () => { if (++falhas === 4) $('#aviso').style.display = 'block'; });
+  L.polyline(trilho.concat([trilho[0]]), {color: '#07090d', weight: 9, opacity: .55}).addTo(map);
+  L.polyline(trilho.concat([trilho[0]]), {color: '#e8edf5', weight: 2.5, opacity: .8}).addTo(map);
+  // nome da curva afastado do traçado, para fora do centro da pista
+  const cLat = trilho.reduce((a, q) => a + q[0], 0) / trilho.length, cLng = trilho.reduce((a, q) => a + q[1], 0) / trilho.length;
+  for (const t of T) if (t.tipo === 'curva') {
+    const a = Math.round(t.deM / PASSO), b = Math.round(t.ateM / PASSO), mid = trilho[Math.round((a + b) / 2)];
+    const dx = (mid[1] - cLng) * Math.cos(cLat * Math.PI / 180), dy = mid[0] - cLat, n = Math.hypot(dx, dy) || 1;
+    const dir = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'right' : 'left') : (dy > 0 ? 'top' : 'bottom');
+    const off = {right: [14, 0], left: [-14, 0], top: [0, -14], bottom: [0, 14]}[dir];
+    L.tooltip({permanent: true, direction: dir, offset: off, className: 'rotulo-curva', interactive: false}).setLatLng(mid).setContent(CURTA[t.nome]).addTo(map);
+  }
+  L.circleMarker(trilho[0], {radius: 5, color: '#07090d', weight: 2, fillColor: '#e8edf5', fillOpacity: 1}).bindTooltip('Linha de chegada').addTo(map);
+  const rastro = L.polyline([], {color: '#fff', weight: 4, opacity: .85, pane: 'carros'}).addTo(map);
+  const fant = L.circleMarker(trilho[0], {pane: 'carros', radius: 8, color: '#e8edf5', weight: 2, dashArray: '3 3', fillColor: '#e8edf5', fillOpacity: .18}).addTo(map);
+  const carro = L.circleMarker(trilho[0], {pane: 'carros', radius: 8, color: '#07090d', weight: 2.5, fillColor: '#fff', fillOpacity: 1}).addTo(map);
+  map.fitBounds(L.latLngBounds(trilho), {padding: [30, 30]});
+  return {
+    carro(ll, cor) { carro.setLatLng(ll); carro.setStyle({fillColor: cor}); },
+    fantasma(ll) { if (ll) { fant.setLatLng(ll); fant.setStyle({opacity: 1, fillOpacity: .18}); } else fant.setStyle({opacity: 0, fillOpacity: 0}); },
+    rastro(lls, cor) { rastro.setLatLngs(lls); rastro.setStyle({color: cor}); },
+    seguir(ll, on) { if (on) map.setView(ll, Math.max(map.getZoom(), 17.5), {animate: false}); },
+    enquadrar() { map.fitBounds(L.latLngBounds(trilho), {padding: [30, 30]}); }
+  };
+}
+function mapaSvg() {
+  $('#aviso').style.display = 'block';
+  const host = $('#mapa'), W = host.clientWidth, H = host.clientHeight, p = 30;
+  const lat0 = trilho[0][0], k = Math.cos(lat0 * Math.PI / 180);
+  const raw = ll => [ll[1] * k, -ll[0]], pr = trilho.map(raw);
+  const xs = pr.map(q => q[0]), ys = pr.map(q => q[1]), mnx = Math.min(...xs), mxx = Math.max(...xs), mny = Math.min(...ys), mxy = Math.max(...ys);
+  const sc = Math.min((W - 2 * p) / (mxx - mnx), (H - 2 * p) / (mxy - mny)), ox = (W - (mxx - mnx) * sc) / 2, oy = (H - (mxy - mny) * sc) / 2;
+  const P = ll => { const q = raw(ll); return [ox + (q[0] - mnx) * sc, oy + (q[1] - mny) * sc]; };
+  const d = trilho.map((ll, i) => (i ? 'L' : 'M') + P(ll).map(n => n.toFixed(1)).join(' ')).join('') + 'Z';
+  host.innerHTML = `<svg width="${W}" height="${H}"><path d="${d}" fill="none" stroke="#1f2733" stroke-width="12"/><path d="${d}" fill="none" stroke="#8b98ad" stroke-width="2"/><polyline id="sR" fill="none" stroke-width="4"/><circle id="sF" r="8" fill="none" stroke="#e8edf5" stroke-width="2" stroke-dasharray="3 3"/><circle id="sC" r="8" stroke="#07090d" stroke-width="2.5"/></svg>`;
+  return {
+    carro(ll, cor) { const q = P(ll); const c = $('#sC'); c.setAttribute('cx', q[0]); c.setAttribute('cy', q[1]); c.setAttribute('fill', cor); },
+    fantasma(ll) { const c = $('#sF'); if (!ll) { c.style.display = 'none'; return; } const q = P(ll); c.style.display = ''; c.setAttribute('cx', q[0]); c.setAttribute('cy', q[1]); },
+    rastro(lls, cor) { const r = $('#sR'); r.setAttribute('points', lls.map(ll => P(ll).join(',')).join(' ')); r.setAttribute('stroke', cor); },
+    seguir() {}, enquadrar() {}
+  };
+}
+const mapa = (typeof L !== 'undefined') ? mapaLeaflet() : mapaSvg();
+
+/* ---------- G no painel ---------- */
+function desenharG(gl, ga, ok) {
+  const c = 66, k = 52 / 1.6;
+  let s = '';
+  for (const g of [0.5, 1, 1.5]) s += `<circle cx="${c}" cy="${c}" r="${g * k}" fill="none" stroke="#1f2733"/>`;
+  s += `<line x1="${c - 54}" x2="${c + 54}" y1="${c}" y2="${c}" stroke="#1f2733"/><line y1="${c - 54}" y2="${c + 54}" x1="${c}" x2="${c}" stroke="#1f2733"/>`;
+  if (ok && gl != null && ga != null) s += `<circle cx="${c + ga * k}" cy="${c - gl * k}" r="6" fill="#e8edf5" stroke="#07090d" stroke-width="2"/>`;
+  $('#hG').innerHTML = s;
+  $('#hGtxt').innerHTML = !ok ? 'G sem calibração nesta saída (a gravação começou com o carro andando).' :
+    (gl == null ? '—' : `${gl < -0.05 ? 'Freando' : gl > 0.05 ? 'Acelerando' : 'Embalado'} ${nf(Math.abs(gl), 2)} G<br>Lateral ${nf(Math.abs(ga), 2)} G<br><span style="color:var(--mut2)">anéis: 0,5 · 1,0 · 1,5 G</span>`);
+}
+
+/* ---------- desenho de um instante ---------- */
+function quadro() {
+  const e = estadoEm(st.tau), p = e.p, dur = duracao();
+  mapa.carro([p.lat, p.lng], e.cor);
+  mapa.fantasma($('#cFant').checked && e.fant ? [e.fant.lat, e.fant.lng] : null);
+  const r = []; for (let k = 32; k >= 0; k--) { const tt = st.tau - k * 0.25; if (tt < 0) continue; const q = estadoEm(tt).p; if (q.lat != null) r.push([q.lat, q.lng]); }
+  mapa.rastro(r, e.cor);
+  mapa.seguir([p.lat, p.lng], $('#cSeguir').checked);
+  $('#hVel').innerHTML = `${nf(p.kmh ?? 0, 0)}<small>km/h</small>`;
+  const t0 = st.modo === 'volta' ? S[e.volta.sessao].t0 + e.volta.inicioRelS * 1000 : S[st.alvo].t0;
+  $('#hHora').textContent = 'Hora ' + horaBR(t0 + st.tau * 1000);
+  if (e.volta) {
+    const m = Math.min(p.m, G[G.length - 1]), dl = e.tl - tempoMelhorEm(m), k = trechoEm(m);
+    $('#hCrono').textContent = fmtVolta(e.tl, 1);
+    const hd = $('#hDelta');
+    if (e.volta.id === D.melhor) { hd.textContent = 'é a melhor'; hd.className = 'v ok'; }
+    else { hd.textContent = sinal(dl, 2) + ' s'; hd.className = 'v ' + (dl > 0.005 ? 'warn' : dl < -0.005 ? 'ok' : ''); }
+    $('#hTrecho').textContent = nomeT(T[k].nome);
+    $('#hMetro').textContent = nf(m, 0) + ' m desde a linha · volta de ' + fmtVolta(e.volta.tempoS) + (e.volta.entrouBox ? ' (entrou no box)' : '');
+    $('#hQuem').innerHTML = `<i style="background:${COR[e.volta.id]}"></i>${NOME[e.volta.id]}`;
+  } else {
+    $('#hCrono').textContent = '—'; $('#hDelta').textContent = '—'; $('#hDelta').className = 'v';
+    $('#hTrecho').textContent = 'Fora de volta cronometrada'; $('#hMetro').textContent = '—';
+    $('#hQuem').innerHTML = `<i style="background:${CORS}"></i>${SNOME[st.alvo]}`;
+  }
+  // texto de estado da sessão
+  if (st.modo === 'sessao') {
+    const si = st.alvo, vs = V.filter(v => v.sessao === si);
+    let txt;
+    if (!vs.length) txt = 'Volta de instalação: nenhuma volta cronometrada';
+    else if (e.volta) txt = `Volta ${vs.indexOf(e.volta) + 1} de ${vs.length} desta saída`;
+    else if (st.tau < vs[0].inicioRelS) txt = 'Antes da 1ª passagem pela linha';
+    else txt = 'Depois da última passagem pela linha';
+    $('#hEstado').textContent = txt + ' · ' + S[si].inicio.slice(0, 5).replace(':', 'h') + '–' + S[si].fim.slice(0, 5).replace(':', 'h');
+  } else $('#hEstado').textContent = 'Volta aberta às ' + e.volta.inicio.slice(0, 8) + ($('#cFant').checked && e.fant ? ' · fantasma = melhor volta' : '');
+  desenharG(p.gl, p.ga, gValido());
+  $('#regua').value = Math.round(st.tau / dur * 1000);
+  $('#tTempo').textContent = fmtMin(st.tau) + ' / ' + fmtMin(dur) + (st.vel !== 1 ? ' · ' + st.vel + '×' : '');
+}
+
+/* ---------- controles ---------- */
+function escolher(modo, alvo) { st.modo = modo; st.alvo = alvo; st.tau = 0; desenharEscolha(); quadro(); }
+function desenharEscolha() {
+  let h = '<span class="rot">Voltas</span>';
+  for (const v of V) h += `<button class="chip${st.modo === 'volta' && st.alvo === v.id ? ' on' : ''}" data-m="volta" data-a="${v.id}"><span class="sw" style="background:${COR[v.id]}"></span>${NOME[v.id]} · ${fmtVolta(v.tempoS)}${v.id === D.melhor ? ' <span class="tag">melhor</span>' : ''}${v.entrouBox ? ' <span class="tag">box</span>' : ''}</button>`;
+  h += '<span class="sep"></span><span class="rot">Saídas inteiras</span>';
+  S.forEach((s, i) => { h += `<button class="chip${st.modo === 'sessao' && st.alvo === i ? ' on' : ''}" data-m="sessao" data-a="${i}"><span class="sw" style="background:${CORS}"></span>${SNOME[i]} · ${fmtMin(s.durS)}</button>`; });
+  $('#escolha').innerHTML = h;
+  document.querySelectorAll('#escolha .chip').forEach(b => b.onclick = () => escolher(b.dataset.m, b.dataset.m === 'sessao' ? +b.dataset.a : b.dataset.a));
+}
+function desenharVels() {
+  $('#vels').innerHTML = [1, 2, 4, 8, 16].map(x => `<button class="chip${st.vel === x ? ' on' : ''}" data-x="${x}">${x}×</button>`).join('');
+  document.querySelectorAll('#vels .chip').forEach(b => b.onclick = () => { st.vel = +b.dataset.x; desenharVels(); quadro(); });
+}
+function tocar(on) {
+  st.tocando = on;
+  if (on && st.tau >= duracao() - 0.05) st.tau = 0;
+  $('#icPlay').innerHTML = on ? '<path d="M6 4h4v16H6zM14 4h4v16h-4z"/>' : '<path d="M7 4l13 8-13 8z"/>';
+  if (on) { ult = performance.now(); requestAnimationFrame(passo); }
+}
+let ult = 0;
+function passo(agora) {
+  if (!st.tocando) return;
+  const dt = Math.min(0.1, (agora - ult) / 1000); ult = agora;
+  st.tau = Math.min(duracao(), st.tau + dt * st.vel);
+  quadro();
+  if (st.tau >= duracao()) { tocar(false); return; }
+  requestAnimationFrame(passo);
+}
+$('#bPlay').onclick = () => tocar(!st.tocando);
+$('#regua').oninput = e => { st.tau = e.target.value / 1000 * duracao(); quadro(); };
+$('#cFant').onchange = quadro;
+$('#cSeguir').onchange = () => { if (!$('#cSeguir').checked) mapa.enquadrar(); quadro(); };
+document.addEventListener('keydown', e => {
+  if (e.target.tagName === 'INPUT' && e.target.type !== 'range' && e.target.type !== 'checkbox') return;
+  if (e.code === 'Space') { e.preventDefault(); tocar(!st.tocando); }
+  else if (e.code === 'ArrowRight') { st.tau = Math.min(duracao(), st.tau + 5); quadro(); e.preventDefault(); }
+  else if (e.code === 'ArrowLeft') { st.tau = Math.max(0, st.tau - 5); quadro(); e.preventDefault(); }
+});
+desenharEscolha(); desenharVels(); quadro();
+console.log('[replay] pronto', {leaflet: typeof L !== 'undefined', voltas: V.length, sessoes: S.length});
+</script>
+</body>
+</html>

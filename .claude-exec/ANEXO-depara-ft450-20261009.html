@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FT450 no conjunto — anexo</title>
+<style>
+  :root{--bg:#07090d;--card:#11151d;--line:#1f2733;--txt:#e8edf5;--mut:#8b98ad;--mut2:#5f6c80;--ok:#3ddc97;--bad:#ff5c5c;--warn:#f5b544}
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{background:var(--bg);color:var(--txt);font-family:'Inter',-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;font-size:15px;line-height:1.55}
+  .wrap{width:100%;max-width:1600px;margin:0 auto;padding:44px 40px 80px}
+  .kicker{font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:var(--mut2);font-weight:700}
+  h1{font-size:30px;font-weight:750;letter-spacing:-.02em;margin:10px 0 8px}
+  .sub{color:var(--mut);margin-bottom:36px;max-width:1100px}
+  h2{font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:var(--mut2);font-weight:800;margin:40px 0 14px;display:flex;align-items:center;gap:12px}
+  h2::after{content:"";flex:1;height:1px;background:var(--line)}
+  table{width:100%;border-collapse:collapse;background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+  th{font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--mut2);text-align:left;padding:12px 14px;border-bottom:1px solid var(--line);font-weight:800}
+  td{padding:11px 14px;border-bottom:1px solid var(--line);vertical-align:top;color:var(--mut)}
+  td:first-child{color:var(--txt);font-weight:600;white-space:nowrap}
+  tr:last-child td{border-bottom:0}
+  .ok{color:var(--ok);font-weight:650}.bad{color:var(--bad);font-weight:650}.warn{color:var(--warn);font-weight:650}
+  code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.9em;color:var(--txt)}
+  p.nota{color:var(--mut);margin:10px 0 0;max-width:1100px}
+  .pe{margin-top:44px;padding-top:20px;border-top:1px solid var(--line);color:var(--mut2);font-size:13px;line-height:1.7}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="kicker">P1 Fast · anexo do de-para FT450 · 9 de outubro de 2026</div>
+  <h1>De-para: o que o conjunto consome × o que a FT450 entrega</h1>
+  <p class="sub">Leitura do código no worktree da obra (branch <code>claude/ft450-fueltech-ftcan</code>). "Injepro" = de onde o campo vinha pela USB (bloco RI). "FT450" = de onde vem pela rede CAN (pacote fixo 0x600..0x608 a 100 Hz; "tempo real" = MeasureIDs em 0x0FF..0x3FF, só com "Enviar dados de tempo real" ligado no FTManager). "Quem consome" veio de busca por campo em <code>windows/cockpit</code>, <code>web</code> e <code>ios</code>.</p>
+
+  <h2>A — Campo a campo (a amostra que todo o conjunto lê)</h2>
+  <table>
+    <tr><th>Campo</th><th>Injepro</th><th>FT450</th><th>Quem consome</th><th>Efeito</th></tr>
+    <tr><td>rpm</td><td>bloco RI</td><td>0x602 (pacote fixo) · 0x0042 (tempo real, 1 kHz)</td><td>.exe (painel, luz de marcha, gate de carga dos alertas); nuvem: 266 leituras na web; replay; upload</td><td class="ok">igual</td></tr>
+    <tr><td>batteryV</td><td>bloco RI</td><td>0x0009 só com tempo real; ausente = 0 V</td><td>alerta BATERIA no .exe (<code>AlertasCriticos.cs:197</code>) e na web (<code>alertas-criticos.js:139</code>); iPhone</td><td class="ok">corrigido hoje: 0 V = sem dado (commit 99af8f7d1)</td></tr>
+    <tr><td>waterTempC</td><td>bloco RI</td><td>0x600</td><td>MOTOR_QUENTE / AQUECENDO, chuva térmica (<code>CockpitOrchestrator.cs:104</code>), IA de temperatura; web 31 leituras</td><td class="ok">igual</td></tr>
+    <tr><td>airTempC</td><td>bloco RI</td><td>0x600 (precisa sensor de ar numa entrada; padrão da FT = entrada 7)</td><td>nuvem (8 leituras)</td><td class="ok">igual se o sensor estiver na FT450</td></tr>
+    <tr><td>lambda</td><td>bloco RI (sonda banda larga)</td><td>0x0027 (sonda do escape) ou 0x0051 (média da ECU); sem sonda = 0</td><td>MISTURA POBRE/RICA: .exe guarda 0,3–1,6 (M3); web <code>alertas-criticos.js:130</code> NÃO guarda 0</td><td class="warn">precisa a sonda numa entrada da FT450 (ou WB-O2 Nano na CAN); na web, lambda 0 vira "RICA" falsa — comportamento pré-existente, já valia para a Injepro sem sonda</td></tr>
+    <tr><td>tpsPct · mapBar</td><td>bloco RI</td><td>0x600</td><td>gate de carga, telas</td><td class="ok">igual</td></tr>
+    <tr><td>pedalAceleradorPct</td><td>bloco RI</td><td>0x0284 só com tempo real</td><td>nuvem (13 leituras)</td><td class="warn">sem dado se "tempo real" estiver desligado</td></tr>
+    <tr><td>pedalFreioPct</td><td>bloco RI (pedal em %)</td><td>não existe → 0</td><td>iPhone <code>cockpit-app.html:623</code> ("fre"); <code>freio-trecho.js:94</code> escolhe o canal que varia ≥ 3</td><td class="bad">só o canal de pressão sobra: FRENADA depende do sensor de pressão na FT450</td></tr>
+    <tr><td>pressaoFreioBar</td><td>sensor do P1 Fast (instalado 15–16/06) lido pela Injepro</td><td>0x0151 / 0x608 bytes 6–7, se o sensor estiver numa entrada configurada como "Pressão de freio"</td><td><code>freio-trecho.js</code>, cérebro, iPhone</td><td class="bad">religar e configurar o sensor na FT450</td></tr>
+    <tr><td>speedKmh</td><td>bloco RI</td><td>0x000A (tração) / 0x0290 / maior roda; sem sensor de roda = 0</td><td>publicado; o cérebro calcula a marcha pela velocidade do GPS (<code>gear-detector-online.js:2</code>), não por este campo</td><td class="ok">sem impacto esperado; confirmar na bancada</td></tr>
+    <tr><td>accelXg/Yg/Zg</td><td>null</td><td>0x606 chega cru (multiplicador "TBD" no documento) → null</td><td>nuvem (5 leituras, todas tolerantes a null)</td><td class="ok">igual (sem dado)</td></tr>
+    <tr><td>fuelInjectionBalanced</td><td>tempo por cilindro → régua de equilíbrio</td><td>a FuelTech não publica tempo por cilindro → sempre <code>true</code></td><td>alerta FALHANDO (.exe e web), replay</td><td class="warn">FALHANDO nunca acende com a FT450 (perda assumida; nunca falso)</td></tr>
+    <tr><td>fuelTimeA · fuelInjectionSpread</td><td>bloco RI</td><td>vazio / 0</td><td>pacote da nuvem</td><td class="ok">sem dado</td></tr>
+    <tr><td>mapaAtual</td><td>bloco RI</td><td>0x0280 só com tempo real</td><td>nuvem (4 leituras)</td><td class="warn">sem dado se "tempo real" desligado</td></tr>
+    <tr><td>alarmes (baixaPressaoOleo…)</td><td>bits do bloco RI</td><td>Flags de alerta 0x0225/0x0226 só com tempo real; chave ausente = sem dado</td><td>OLEO_BAIXO (.exe e web), statusSinais</td><td class="warn">óleo só alarma com "tempo real" ligado; a FT450 dá a pressão de óleo direta (0x601) — oportunidade (tabela D)</td></tr>
+    <tr><td>cronometroParcialS / TotalS</td><td>bloco RI</td><td>não existe → null</td><td>iPhone <code>cockpit-app.html:626</code> (só mostra se for número); nuvem</td><td class="ok">some sem erro</td></tr>
+    <tr><td>marcha</td><td>não publicada</td><td>0x601 bytes 6–7 (não publicada)</td><td>web calcula por RPM × velocidade GPS (133 leituras)</td><td class="ok">igual</td></tr>
+    <tr><td>egtC</td><td>só por aparelho externo</td><td>0x003D (EGT CAN repassado pela ECU)</td><td>nuvem (2 leituras)</td><td class="ok">igual (opcional)</td></tr>
+    <tr><td>NOVOS: oilPressBar · fuelPressBar · oilTempC · ignicaoAvancoDeg · injecaoDutyAPct · rpmLuzDeMarchaEcu</td><td>null</td><td>0x601 / 0x602 / 0x608 / tempo real</td><td>ainda ninguém (não entram no pacote da nuvem <code>LivePublisher.StripSample</code>); a web já tem leituras de oilTempC/oilPressBar preparadas (4 cada)</td><td class="warn">oportunidade (tabela D)</td></tr>
+  </table>
+  <p class="nota">Sanidade: a mesma régua física da Injepro (<code>T3000RIBlockParser.LeituraPlausivel</code>) barra amostra impossível; campo ausente não é avaliado. A gravação continua com o rótulo <code>"t4000"</code> (<code>SessionRecorder.cs:256</code>) porque replay, integridade e upload filtram por ele (<code>SessaoReplay.cs:91</code>, <code>SessionIntegrity.cs:59</code>); renomear quebraria as sessões antigas.</p>
+
+  <h2>B — Peça a peça (a cadeia do notebook Windows até as telas)</h2>
+  <table>
+    <tr><th>Peça</th><th>Hoje (Injepro)</th><th>Com a FT450</th><th>Estado</th></tr>
+    <tr><td>Código → GitHub</td><td>branch no iMac, notebook puxa pelo git (único canal entre as máquinas)</td><td>3 commits na branch <code>claude/ft450-fueltech-ftcan</code>, só no iMac</td><td class="warn">falta subir (pede seu ok)</td></tr>
+    <tr><td>CI (GitHub Actions)</td><td><code>windows-cockpit.yml</code>: Domain em ubuntu; interface em windows-latest só quando UI/Domain mudam (PR)</td><td>Domain já verde no Mac; interface só compila no CI</td><td class="warn">prova dos 2 arquivos da tela depende do PR</td></tr>
+    <tr><td>Compilar o .exe no notebook</td><td><code>dotnet build P1Fast.Cockpit.UI.csproj</code> (x64 Debug), roteiro <code>CONTINUAR-ligar-dado-real-cockpit-2026-06-25.md</code> linha 26; os .cmd apontam para <code>bin\x64\Debug</code></td><td>igual, depois do pull</td><td class="warn">falta (notebook)</td></tr>
+    <tr><td>Lançadores .cmd</td><td><code>--live [--producao] --display-index 2</code></td><td>já passam <code>--central=ft450</code> (3 arquivos); voltar = <code>--central=t4000</code></td><td class="ok">feito</td></tr>
+    <tr><td>Tomada física</td><td>WinUSB direto na Injepro</td><td>adaptador USB-CAN slcan = porta COM (<code>LiveUsbChannel</code>, DTR/RTS ligados)</td><td class="warn">compra (painel aberto); driver: CDC nativo do Windows nos CANable; clones com chip serial podem pedir driver — conferir na compra</td></tr>
+    <tr><td>Escolha da porta</td><td>—</td><td><code>ResolveLivePort</code>: <code>--port</code> manda; senão a última COM por ordem de texto (<code>MainWindow.Live.cs:660–670</code>; "COM10" &lt; "COM3")</td><td class="bad">risco com portas Bluetooth; fixar <code>--port=COMx</code> no lançador após a bancada (correção da ordenação fica para quando a interface compilar)</td></tr>
+    <tr><td>Configuração da central</td><td>nenhuma</td><td>FTManager: Comunicação CAN → Porta CAN A = FTCAN 2.0 + "Pacote fixo de dados" + "Enviar dados de tempo real"</td><td class="warn">falta (preparador ou você)</td></tr>
+    <tr><td>Fios</td><td>cabo USB</td><td>conector A: pino 15 CAN A (−) amarelo/azul, pino 16 CAN A (+) branco/vermelho; terminador 120 Ω obrigatório</td><td class="warn">falta</td></tr>
+    <tr><td>Sensores do P1 Fast</td><td>freio e sonda lidos pela Injepro</td><td>pressão de freio e sonda em entradas da FT450, configuradas</td><td class="bad">falta / confirmar com o preparador</td></tr>
+    <tr><td>GPS (RaceBox)</td><td>Bluetooth no .exe</td><td>inalterado</td><td class="ok">feito</td></tr>
+    <tr><td>Gravação · replay · integridade · upload</td><td>.jsonl com tipo "t4000"; upload manda <code>Tipo "motor"</code> só com rpm</td><td>inalterados, aceitam a amostra da FT450</td><td class="ok">feito</td></tr>
+    <tr><td>Nuvem (<code>cockpit-bubi-live</code>)</td><td><code>StripSample</code>, chaves camelCase do cloud-bridge</td><td>mesmas chaves; batteryV null quando 0 V</td><td class="ok">feito</td></tr>
+    <tr><td>Mensagens do piloto (24)</td><td>água, lambda, bateria, óleo (flag), FALHANDO, pneu, câmbio</td><td>água igual; lambda e óleo dependem dos ajustes; bateria corrigida; FALHANDO nunca</td><td class="warn">ver tabela A</td></tr>
+    <tr><td>Sonda de motor (bancada)</td><td><code>p1fast-motor-probe</code> (WinUSB)</td><td><code>--central=ft450 [--port=COMx]</code> + captura crua <code>ft450-can-*.txt</code></td><td class="ok">feito; prova física pendente</td></tr>
+  </table>
+
+  <h2>C — Achados com prova</h2>
+  <table>
+    <tr><th>Achado</th><th>Prova</th><th>Situação</th></tr>
+    <tr><td>BATERIA falsa</td><td><code>FtcanDecoder.Snapshot</code>: <code>batteryV = … ?? 0</code>; <code>AlertasCriticos.cs:197</code> alarma com carga e tensão &lt; 12,5 V; <code>alertas-criticos.js:139</code> idem na web</td><td class="ok">corrigido: <code>CapturaDiaDePista.AlertaDeSample</code> e <code>LivePublisher.StripSample</code> tratam 0 V como null; provas PONTE_04 e Bateria_zero_vai_para_a_nuvem; bateria 453/454</td></tr>
+    <tr><td>Interface sem compilar</td><td>o Mac não compila WinUI; <code>P1Fast.Cockpit.MotorProbe.csproj</code> compila só <code>LiveUsbChannel.cs</code> por link; o job da interface roda em windows-latest no PR</td><td class="warn">pendente: subir a branch e abrir o PR</td></tr>
+    <tr><td>Porta COM por ordem de texto</td><td><code>MainWindow.Live.cs:660–670</code> (<code>Array.Sort(ports, StringComparer.Ordinal)</code>)</td><td class="warn">não corrigido aqui (arquivo da interface); mitigação: <code>--port</code></td></tr>
+    <tr><td>Lambda 0 na nuvem</td><td><code>alertas-criticos.js:130–132</code> sem a guarda 0,3–1,6 que o .exe tem (<code>CapturaDiaDePista.cs</code>, M3)</td><td class="warn">pré-existente; sonda na FT450 resolve na origem; conserto da web em obra própria (mudar o pacote pode quebrar telas que formatam o número)</td></tr>
+    <tr><td>FRENADA depende do sensor de pressão</td><td><code>freio-trecho.js:94–98</code> escolhe entre pressão e pedal pelo canal que varia; a FT450 não tem pedal em %</td><td class="bad">religar o sensor na FT450</td></tr>
+    <tr><td>Gravação rotulada "t4000"</td><td><code>SessionRecorder.cs:256</code>; filtros em <code>SessaoReplay.cs:91</code>, <code>SessionIntegrity.cs:59</code></td><td class="ok">compatível; só o nome engana (não renomear)</td></tr>
+  </table>
+
+  <h2>D — Oportunidades que a FT450 abre (não fazem parte desta obra)</h2>
+  <table>
+    <tr><th>Oportunidade</th><th>De onde vem</th><th>O que exige</th></tr>
+    <tr><td>Óleo baixo pela pressão real, sem depender da flag</td><td>0x601 bytes 0–1 (pressão de óleo, bar) já na amostra (<code>OilPressBar</code>)</td><td>regra no .exe + publicar <code>oilPressBar</code> no pacote; sensor de óleo na entrada da FT450 (padrão da FT = entrada 4)</td></tr>
+    <tr><td>IA de temperatura (Fase 2): o "achado" de que o carro não mede óleo nem ambiente muda</td><td>0x600 (temp. do ar), 0x602/0x608 (temp. do óleo)</td><td>sensores nas entradas da FT450 + publicar <code>airTempC</code> (já vai) e <code>oilTempC</code></td></tr>
+    <tr><td>Luz de marcha pelo RPM que a central já conhece</td><td>0x0221 (tempo real) → <code>RpmLuzDeMarchaEcu</code></td><td>hoje o limiar é fixo em 6050 (<code>ShiftLightModos.cs:39</code>); decisão sua</td></tr>
+    <tr><td>Avanço e duty dos bicos nas telas de engenharia</td><td>0x0047, 0x0045, 0x011F..0x0122 (tempo real)</td><td>publicar no pacote + telas</td></tr>
+  </table>
+
+  <h2>E — O que só a bancada prova</h2>
+  <table>
+    <tr><th>Item</th><th>Como</th></tr>
+    <tr><td>Adaptador abre como COM e aceita S8/O</td><td><code>p1fast-motor-probe --central=ft450 --port=COMx</code></td></tr>
+    <tr><td>FT450 transmite 0x600..0x608 e o ProductTypeID que usa</td><td>captura crua; estatísticas da sonda (FramesEcu, EcuProductId)</td></tr>
+    <tr><td>"Tempo real" traz bateria, flags, pedal, mapa</td><td>captura crua; <code>batteryV</code> deixa de ser null na nuvem</td></tr>
+    <tr><td>Escalas contra o FTManager</td><td>RPM, TPS, MAP, temperaturas lado a lado</td></tr>
+    <tr><td>Terminador e fios</td><td>com e sem terminador; invertido = "nenhum quadro"</td></tr>
+    <tr><td>Religação</td><td>desplugar/replugar o adaptador com o motor ligado</td></tr>
+    <tr><td>Porta certa</td><td>listar as COM do notebook; fixar <code>--port</code> no .cmd</td></tr>
+  </table>
+
+  <div class="pe">
+    Leitura feita em 09/10/2026, 17h10–17h18, no worktree <code>~/Projetos/p1fast-worktrees/ft450-fueltech</code> (commits eb4621845, 80682f11a, 99af8f7d1). Contagens "n leituras" = ocorrências do nome do campo em <code>web/</code> e <code>ios/</code> (busca por palavra inteira), um indicador de uso, não de telas. Resumo de uma página: <b>RELATORIO-depara-ft450-20261009.html</b>.
+  </div>
+</div>
+</body>
+</html>

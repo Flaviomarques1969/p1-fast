@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Voltas do Bubi 31/10 — o essencial</title>
+<style>
+  :root{--bg:#07090d;--card:#11151d;--line:#1f2733;--line2:#2a3442;
+        --txt:#e8edf5;--mut:#8b98ad;--mut2:#5f6c80;--ok:#3ddc97;--warn:#f5b544}
+  *{box-sizing:border-box;margin:0;padding:0}
+  html{scrollbar-color:#2a3442 #07090d;scrollbar-width:thin}
+  body{background:var(--bg);color:var(--txt);font-family:'Inter',-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;font-size:16px;line-height:1.6}
+  .wrap{width:100%;max-width:1500px;margin:0 auto;padding:40px 44px 80px}
+  .topo{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:28px}
+  .nav{display:flex;gap:10px;flex-wrap:wrap}
+  .nav a{color:var(--txt);text-decoration:none;font-size:14px;font-weight:600;background:var(--card);border:1px solid var(--line2);border-radius:999px;padding:7px 16px;display:inline-flex;align-items:center;gap:8px}
+  .nav a:hover{border-color:var(--mut2)}
+  .nav a.atual{color:var(--mut2);pointer-events:none}
+  .nav svg{width:15px;height:15px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+  .kicker{font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:var(--mut2);font-weight:700}
+  h1{font-size:38px;font-weight:750;letter-spacing:-.025em;margin:12px 0 26px}
+  .frase{font-size:22px;line-height:1.5;letter-spacing:-.012em;border-left:4px solid var(--warn);padding:6px 0 6px 24px;margin-bottom:44px;max-width:1150px}
+  .frase b{font-weight:700}
+  h2{font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:var(--mut2);font-weight:800;margin:0 0 18px;display:flex;align-items:center;gap:12px}
+  h2::after{content:"";flex:1;height:1px;background:var(--line)}
+  section{margin-bottom:48px}
+  .nums{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
+  @media(max-width:900px){.nums{grid-template-columns:1fr}.wrap{padding:28px 16px 60px}h1{font-size:28px}.frase{font-size:19px}}
+  .n{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:26px 28px}
+  .n .v{font-size:46px;font-weight:760;letter-spacing:-.035em;line-height:1;font-variant-numeric:tabular-nums;color:var(--txt)}
+  .n .v.ok{color:var(--ok)}
+  .n .v.warn{color:var(--warn)}
+  .n .v small{font-size:22px;color:var(--mut2);font-weight:600}
+  .n .d{font-size:14.5px;color:var(--mut);margin-top:12px}
+  ul{list-style:none}
+  li{padding:15px 0;border-bottom:1px solid var(--line);display:grid;grid-template-columns:230px 1fr;gap:24px;align-items:baseline}
+  @media(max-width:900px){li{grid-template-columns:1fr;gap:4px}}
+  li:last-child{border-bottom:0}
+  li .k{font-weight:650;font-size:15px}
+  li .t{color:var(--mut);font-size:15px;font-variant-numeric:tabular-nums}
+  li .t b{color:var(--txt);font-weight:650}
+  li .k.ok{color:var(--ok)}
+  li .k.warn{color:var(--warn)}
+  .passos{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:26px 30px}
+  .passos p{color:var(--mut);font-size:15.5px}
+  .passos p + p{margin-top:12px}
+  .passos b{color:var(--txt)}
+  .pe{margin-top:44px;padding-top:20px;border-top:1px solid var(--line);color:var(--mut2);font-size:13px;line-height:1.7}
+  .pe a{color:var(--mut)}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="topo">
+    <div class="kicker">P1 Fast · Bubi em Brasília · 31 de outubro de 2026</div>
+    <nav class="nav" aria-label="Páginas das voltas">
+      <a class="atual" href="analise-voltas-bubi-20261031.html"><svg viewBox="0 0 24 24"><path d="M5 4h14v16H5z"/><path d="M8 9h8M8 13h8M8 17h5"/></svg>Análise</a>
+      <a href="graficos-voltas-bubi-20261031.html"><svg viewBox="0 0 24 24"><path d="M4 20V4M4 20h16"/><path d="M7 15l4-5 3 3 5-7"/></svg>Gráficos</a>
+      <a href="replay-voltas-bubi-20261031.html"><svg viewBox="0 0 24 24"><path d="M8 5l11 7-11 7z"/></svg>Replay</a>
+    </nav>
+  </div>
+  <h1>As voltas de hoje, em uma página</h1>
+
+  <p class="frase">O Bubi fechou <b>4 voltas válidas</b> hoje e a melhor foi <b>2:37,341</b>; juntando o melhor trecho de cada volta dava <b>2:34,942</b> — há cerca de <b>2,4 s</b> a ganhar (estimativa), e a maior fatia está na <b>Curva do Placar</b>, onde justamente a melhor volta foi a mais lenta do dia.</p>
+
+  <section>
+    <h2>Os três números que importam</h2>
+    <div class="nums">
+      <div class="n"><div class="v ok">2:37,341</div><div class="d">Melhor volta do dia: volta 3 da manhã, aberta às 11h27. Da 1ª para a 3ª volta da manhã o tempo caiu 5,2 s.</div></div>
+      <div class="n"><div class="v warn">2,4 <small>s</small></div><div class="d">Estimativa do que dá para tirar: somando o melhor tempo de cada um dos 15 trechos, a volta ideal é 2:34,942.</div></div>
+      <div class="n"><div class="v warn">0,7 <small>s</small></div><div class="d">Estimativa só na Curva do Placar: a melhor volta levou 8,850 s ali; a volta da tarde fez em 8,125 s.</div></div>
+    </div>
+  </section>
+
+  <section>
+    <h2>O que os dados mostram</h2>
+    <ul>
+      <li><span class="k ok">As voltas</span><span class="t">Manhã <b>2:42,586</b> · <b>2:38,672</b> · <b>2:37,341</b>; a 4ª (2:57,037) entrou no box e fica fora da comparação; tarde <b>2:39,367</b>.</span></li>
+      <li><span class="k warn">Onde a melhor perde</span><span class="t">Curva do Placar 0,73 s · reta até a Junção 0,36 · reta até o Placar 0,33 · Curva da Reta Oposta 0,32 · Curva da Junção 0,23 — juntas, 1,97 s.</span></li>
+      <li><span class="k">Tarde × melhor</span><span class="t">Ficou 2,0 s atrás: perdeu 3,8 s nos trechos piores (os maiores: 1,1 s na Curva 01, 0,8 s na reta até a Bruxa e 0,7 s na reta até o "S") e ganhou 1,8 s nos melhores (1,4 s da Curva da Reta Oposta até o fim do Placar).</span></li>
+      <li><span class="k">O Placar, por dentro</span><span class="t">À tarde o carro chegou no Placar a 128 km/h e fez a curva a 89 km/h no ponto mais lento; na melhor volta chegou a 119 e desceu a 83.</span></li>
+      <li><span class="k">Velocidade e força G</span><span class="t">Máxima de 165 km/h na reta (manhã) e 158 à tarde; freada mais forte −0,91 G e curva mais forte 1,41 G, ambas na volta 2 da manhã.</span></li>
+      <li><span class="k">A saída da tarde</span><span class="t">O G da tarde não vale (a gravação começou com o carro já a 131 km/h, sem o zero do G); na volta seguinte o carro andou cerca de 2 km normal, foi perdendo velocidade e parou na entrada da Curva da Bruxa, 2,9 km depois da linha — o dado não diz por quê.</span></li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>De onde vêm os 2,4 segundos (estimativa)</h2>
+    <div class="passos">
+      <p><b>Quem tem os trechos melhores.</b> Dos 2,4 s, 1,7 s estão em trechos onde a volta da tarde foi mais rápida que a melhor, 0,5 s na volta 4 (antes de ela ir para o box) e 0,1 s na volta 2.</p>
+      <p><b>O pedaço maior.</b> Da Curva da Reta Oposta ao fim da Curva do Placar a tarde foi 1,4 s mais rápida — 0,7 s só no Placar, onde as outras quatro voltas passaram entre 8,13 e 8,46 s.</p>
+      <p><b>É conta teórica.</b> Ela junta trechos de voltas diferentes, e o que se ganha num trecho pode custar no seguinte: logo depois do Placar, a tarde devolveu 0,7 s na reta até o "S".</p>
+    </div>
+  </section>
+
+  <div class="pe">
+    Medido em 31/10/2026 sobre as 3 sessões que o notebook do carro subiu para a nuvem do P1 Fast (GPS RaceBox, 25 pontos por segundo, sinal 3D em 100% dos pontos), com as voltas cortadas pela mesma régua da TV do box. Os números, com a regra de cada um, estão em <b>numeros.json</b> e <b>numeros-extra.json</b> na pasta da obra; os fatos das sessões (velocidade no começo, onde o carro parou, pontos por segundo) estão na <b>FICHA.md</b>, conferidos no dado cru. O detalhe visual está em <a href="graficos-voltas-bubi-20261031.html">Gráficos</a> e <a href="replay-voltas-bubi-20261031.html">Replay</a> — esta página é o resumo deles.
+  </div>
+
+</div>
+</body>
+</html>

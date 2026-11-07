@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Auditoria P1 Fast — carro e senha</title>
+<style>
+  :root{--bg:#07090d;--card:#11151d;--line:#1f2733;--line2:#2a3442;
+        --txt:#e8edf5;--mut:#8b98ad;--mut2:#5f6c80;--ok:#3ddc97;--bad:#ff5c5c;--warn:#f5b544}
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{background:var(--bg);color:var(--txt);font-family:'Inter',-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;font-size:16px;line-height:1.6}
+  .wrap{width:100%;max-width:1500px;margin:0 auto;padding:52px 44px 80px}
+  .kicker{font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:var(--mut2);font-weight:700}
+  h1{font-size:38px;font-weight:750;letter-spacing:-.025em;margin:12px 0 26px}
+  .frase{font-size:22px;line-height:1.5;letter-spacing:-.012em;border-left:4px solid var(--warn);padding:6px 0 6px 24px;margin-bottom:44px;max-width:1150px}
+  .frase b{font-weight:700}
+  h2{font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:var(--mut2);font-weight:800;margin:0 0 18px;display:flex;align-items:center;gap:12px}
+  h2::after{content:"";flex:1;height:1px;background:var(--line)}
+  section{margin-bottom:48px}
+  .nums{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
+  @media(max-width:900px){.nums{grid-template-columns:1fr}.wrap{padding:32px 16px 60px}h1{font-size:28px}.frase{font-size:19px}}
+  .n{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:26px 28px}
+  .n .v{font-size:46px;font-weight:760;letter-spacing:-.035em;line-height:1;font-variant-numeric:tabular-nums;color:var(--bad)}
+  .n .v.ok{color:var(--ok)}
+  .n .v.warn{color:var(--warn)}
+  .n .v small{font-size:22px;color:var(--mut2);font-weight:600}
+  .n .d{font-size:14.5px;color:var(--mut);margin-top:12px}
+  ul{list-style:none}
+  li{padding:15px 0;border-bottom:1px solid var(--line);display:grid;grid-template-columns:230px 1fr;gap:24px;align-items:baseline}
+  @media(max-width:900px){li{grid-template-columns:1fr;gap:4px}}
+  li:last-child{border-bottom:0}
+  li .k{font-weight:650;font-size:15px}
+  li .t{color:var(--mut);font-size:15px}
+  li .k.ok{color:var(--ok)}
+  li .k.bad{color:var(--bad)}
+  li .k.warn{color:var(--warn)}
+  .passos{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:26px 30px}
+  .passos p{color:var(--mut);font-size:15.5px}
+  .passos p + p{margin-top:12px}
+  .passos b{color:var(--txt)}
+  .pe{margin-top:44px;padding-top:20px;border-top:1px solid var(--line);color:var(--mut2);font-size:13px;line-height:1.7}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="kicker">P1 Fast · auditoria do carro e da senha no iPhone do Bruno · 30 de outubro de 2026</div>
+  <h1>O essencial, em uma página</h1>
+
+  <p class="frase">O carro está consertado e a senha da entrada saiu, mas <b>a senha não saiu do app inteiro</b>: o "Checklist do stint" ainda pede PIN, e o app do Bruno para de abrir em 06/11 se ninguém reinstalar pelo cabo.</p>
+
+  <section>
+    <h2>Os três números que importam</h2>
+    <div class="nums">
+      <div class="n"><div class="v">1 <small>lugar</small></div><div class="d">ainda pede PIN no app: Evento → "Checklist do stint" → tocar no nome. O conserto está compilado e conferido em desenvolvimento; falta instalar no Bruno, com o celular no cabo.</div></div>
+      <div class="n"><div class="v warn">06/11 <small>01h08</small></div><div class="d">o app do Bruno para de abrir. Nenhuma rotina renova o celular dele (a automática só cuida do seu).</div></div>
+      <div class="n"><div class="v ok">0 <small>vínculos quebrados</small></div><div class="d">no celular do Bruno às 16:35: o Bolinha está lá e não há carro a mais. A conferência reprova os 2 casos quebrados de teste, então dá para confiar nela.</div></div>
+    </div>
+  </section>
+
+  <section>
+    <h2>O que está feito e o que falta</h2>
+    <ul>
+      <li><span class="k ok">Carro (feito)</span><span class="t">Instalado no Bruno às 15:46. O Bolinha aparece e o registro que faltava existe no celular. O "Cadastrar carro" não foi testado no aparelho, porque a frota fica só com o Bolinha; a prova dele é o teste automático em desenvolvimento.</span></li>
+      <li><span class="k ok">Senha da entrada (feita)</span><span class="t">A porta "Quem está usando?" com PIN foi desligada. Instalada às 16:11, e o app novo rodou às 16:35.</span></li>
+      <li><span class="k bad">Senha no checklist (falta)</span><span class="t">Ao abrir o checklist de um stint, quem tem PIN (Flávio, Bubi, Allan, Dri) ainda tem que digitar o PIN. Uma conferência independente do código confirmou que é o único lugar que sobrou.</span></li>
+      <li><span class="k ok">Seu iPhone (automático)</span><span class="t">A rotina já aponta para a versão sem a porta de entrada e reinstala sozinha a partir de 31/10, por volta das 15h, com o seu iPhone por perto e desbloqueado. Essa versão ainda tem o PIN do checklist.</span></li>
+      <li><span class="k warn">Validade do Bruno (falta)</span><span class="t">O celular do Bruno é renovado só pelo cabo, a cada 7 dias, porque a decisão vigente (26/10) é continuar na conta gratuita da Apple. O de hoje vale até 06/11 às 01h08.</span></li>
+      <li><span class="k bad">Meus erros (registrados)</span><span class="t">Eu disse que a senha tinha saído sem procurar todos os lugares que pedem PIN. A primeira resposta descreveu a senha errada, e uma espera ficou parada 11 min por um erro meu.</span></li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>O caminho</h2>
+    <div class="passos">
+      <p><b>Instalar o conserto do checklist no Bruno.</b> Ele está pronto; com o celular no cabo, você cola a frase do chat e eu instalo e confiro. Isso não muda o prazo de 06/11.</p>
+      <p><b>Antes de 06/11, reinstalar no Bruno pelo cabo.</b> É o custo da conta gratuita da Apple que você escolheu em 26/10.</p>
+      <p><b>Risco menor, fora deste pacote:</b> o app instalado é a versão de teste. Se a conta da nuvem sair, a tela de entrar mostra o botão "Entrar como Flávio (dev)".</p>
+    </div>
+  </section>
+
+  <div class="pe">
+    Medido em 30/10/2026, das 16h35 às 16h52, de quatro fontes:
+    <br>– cópia do banco do iPhone do Bruno às 16:35:50, com a conferência do carro rodada sobre ela e sobre 2 cópias quebradas de propósito;
+    <br>– estado dos aparelhos lido no Mac (<code>devicectl</code>): a leitura do iPhone do Bruno às 16:44 falhou, porque ele já estava fora do cabo, e a prova de que só o P1 Fast mudou nele é a leitura das 16:11:42;
+    <br>– código da linha oficial (HEAD <code>048c52d05</code>), conferido por mim e por um revisor independente;
+    <br>– rotina <code>reassinar.sh</code> (COMMIT-OFICIAL 837dc761c, catraca 15/15).
+    <br>O detalhamento, com a prova de cada item, está em <b>PACOTE-carro-celular-novo.md</b>, <b>PACOTE-sem-pin-na-entrada.md</b> e <b>PACOTE-sem-pin-no-checklist.md</b> (pasta <code>P1 Fast/.claude-exec</code>).
+  </div>
+
+</div>
+</body>
+</html>

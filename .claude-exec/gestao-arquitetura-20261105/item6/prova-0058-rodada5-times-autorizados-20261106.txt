@@ -1,0 +1,54 @@
+  ok   retrato das regras do ar presente (/Users/imac/Projetos/P1 Fast/.claude-exec/gestao-arquitetura-20261105/item6/regras-no-ar-20261106.json)
+  ok   migration 0058 presente
+  ok   docker (colima) ligado
+  ok   imagem public.ecr.aws/supabase/postgres:17.6.1.121 presente
+  ok   rede docker isolada
+  ok   CONTROLE: banco da prova não enxerga a internet (sem DNS externo)
+  ok   CONTROLE: a 0058 NÃO está na montagem inicial
+  ok   migrations 0001..0057 (fora as 5 conhecidas da história)
+  ok   as 13 tabelas do retrato existem no banco da prova
+  ok   regras das 13 tabelas = retrato do ar (32 de 32)
+  ok   régua: 26 permissões da chave pública em 13 tabelas (lidas do retrato)
+  ok   membro da prova cadastrado na equipe
+  ok   uma linha de semente em cada uma das 13 tabelas
+  ok   ANTES: chave pública faz as 26 permissões do retrato
+  ok   CONTROLE ANTES: conta de membro é recusada em 23 de 23 permissões (o buraco que a 0058 fecha)
+  ok   CONTROLE ANTES: função eh_membro_da_equipe ainda não existe
+  ok   a 0058 roda
+  ok   a 0058 roda de novo sem erro (idempotente)
+  ok   DEPOIS: chave pública continua fazendo as 26 permissões (nada de anon foi tirado)
+  ok   DEPOIS: conta de membro faz TODAS as 26 permissões da chave pública
+  ok   DEPOIS: conta que NÃO é membro segue recusada (só lê o que já é aberto a qualquer conta no ar: melhores_passagens_trecho, padroes_telemetria_por_volta, volta_sozinha)
+  ok   regras de anon nas tabelas: 24 = 24 do retrato (passo a não tira nenhuma)
+  ok   CONTROLE: chave pública NÃO chama a função de membro
+  ok   função de membro: membro = sim
+  ok   função de membro: conta de fora = não
+  ok   função de membro: roda como dona e com caminho de busca fixo
+  ok   tipo da gravação «pista» aceito
+  ok   tipo da gravação «teste» aceito
+  ok   tipo da gravação «bancada» aceito
+  ok   tipo da gravação «None» aceito
+  ok   tipo da gravação «qualquer» RECUSADO pela regra do tipo
+  ok   lista de times autorizados = só o time da equipe (semente da 0058)
+  ok   conta de fora chama ensure_personal_team e ganha um time PRÓPRIO (o caminho do cadastro aberto)
+  ok   conta de fora é admin do time próprio
+  ok   conta de fora cria mais um time por create_team
+  ok   COM 2 TIMES PRÓPRIOS: conta de fora segue recusada nas 13 tabelas (só lê o que já é aberto a qualquer conta)
+  ok   função de membro: conta de fora com time próprio = não
+  ok   membro (papel «membro») do time autorizado: ensure_personal_team devolve o time autorizado
+  ok   membro do time autorizado: nenhum time novo criado (3 times antes e depois)
+  ok   CONTROLE: conta de fora NÃO consegue se autorizar
+  ok   CONTROLE: conta de membro não lê a lista de autorizados
+  ok   CONTROLE: chave pública não lê a lista de autorizados
+  ok   CONTROLE: conta de fora NÃO se põe no time da equipe
+  ok   CONTROLE: com a regra ANTIGA a conta de fora com time próprio PASSA em 23 permissões (a régua enxerga o buraco)
+  ok   a 0058 roda pela 3ª vez (restaura a regra nova, lista mantida)
+  ok   depois de restaurar: conta de fora recusada de novo
+  ok   lista de autorizados segue com 1 time depois da 3ª rodada
+  ok   TRAVA: lista vazia + 3 times com membro → a 0058 PARA
+  ok   depois da trava: lista intacta (a transação desfez tudo)
+
+PARCIAL 41/41
+  ok   régua derivada do retrato (detalhe acima)
+
+RESULTADO: 9/9 — APROVADO

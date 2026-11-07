@@ -1,0 +1,482 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mapa da força G</title>
+<style>
+  :root{--bg:#07090d;--card:#11151d;--card2:#0c1017;--line:#1f2733;--line2:#2a3442;
+        --txt:#e8edf5;--mut:#8b98ad;--mut2:#5f6c80;--ok:#3ddc97;--warn:#f5b544}
+  *{box-sizing:border-box;margin:0;padding:0}
+  html{scrollbar-color:#2a3442 #07090d;scrollbar-width:thin}
+  body{background:var(--bg);color:var(--txt);font-family:'Inter',-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;font-size:15px;line-height:1.55}
+  .wrap{width:100%;max-width:1760px;margin:0 auto;padding:32px 40px 80px}
+  @media(max-width:900px){.wrap{padding:22px 16px 60px}}
+  .topo{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:18px}
+  .kicker{font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:var(--mut2);font-weight:700}
+  .nav{display:flex;gap:10px;flex-wrap:wrap}
+  .nav a{color:var(--txt);text-decoration:none;font-size:14px;font-weight:600;background:var(--card);border:1px solid var(--line2);border-radius:999px;padding:7px 16px;display:inline-flex;align-items:center;gap:8px}
+  .nav a:hover{border-color:var(--mut2)}
+  .nav a.atual{color:var(--mut2);pointer-events:none}
+  svg.ic{width:15px;height:15px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+  h1{font-size:34px;font-weight:750;letter-spacing:-.025em;margin:4px 0 8px}
+  .veredito{font-size:19px;line-height:1.5;color:var(--txt);max-width:1250px;margin-bottom:20px;font-weight:450}
+  .veredito b{font-weight:700}
+  .nums{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-bottom:22px}
+  @media(max-width:900px){.nums{grid-template-columns:1fr}}
+  .num{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px 22px}
+  .num .v{font-size:40px;font-weight:760;letter-spacing:-.03em;font-variant-numeric:tabular-nums;line-height:1.1}
+  .num .v small{font-size:17px;font-weight:600;color:var(--mut);letter-spacing:0;margin-left:6px}
+  .num .r{font-size:14px;color:var(--mut);margin-top:6px;line-height:1.45}
+  .num .r b{color:var(--txt);font-weight:650}
+  .est{font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--warn);font-weight:750;border:1px solid rgba(245,181,68,.4);border-radius:6px;padding:1px 6px;margin-left:6px;vertical-align:2px}
+  .filtros{position:sticky;top:0;z-index:6;background:rgba(7,9,13,.95);backdrop-filter:blur(6px);display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;padding:12px 0;margin-bottom:16px;border-bottom:1px solid var(--line)}
+  .grupo{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+  .grupo > span{font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--mut2);font-weight:750;margin-right:4px}
+  .chip{display:inline-flex;align-items:center;gap:8px;background:var(--card);border:1px solid var(--line2);border-radius:999px;padding:6px 13px 6px 10px;font-size:14px;color:var(--mut);cursor:pointer;user-select:none;font-variant-numeric:tabular-nums;font-family:inherit}
+  .chip .sw{width:11px;height:11px;border-radius:50%;flex:none}
+  .chip.oco .sw{background:transparent!important;border:2px solid currentColor}
+  .chip.on{color:var(--txt);border-color:#4a5568;background:#18202c}
+  .chip:hover{border-color:var(--mut2)}
+  .btn{display:inline-flex;align-items:center;gap:7px;background:var(--card);border:1px solid var(--line2);color:var(--txt);border-radius:999px;padding:6px 14px;font-size:14px;cursor:pointer;font-family:inherit}
+  .btn:hover{border-color:var(--mut2)}
+  .btn.on{background:#18202c;border-color:#4a5568}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px 20px 14px;margin-bottom:16px;min-width:0}
+  .card h2{font-size:12px;letter-spacing:.16em;text-transform:uppercase;color:var(--mut);font-weight:800;margin-bottom:10px;display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
+  .card h2 .un{letter-spacing:.02em;text-transform:none;font-weight:500;color:var(--mut2);font-size:13px}
+  .duo{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);gap:16px}
+  @media(max-width:1150px){.duo{grid-template-columns:1fr}}
+  svg text{font-family:inherit}
+  #mapa{position:relative}
+  #mapa svg{display:block;width:100%;height:auto;cursor:crosshair}
+  .leg{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:8px;color:var(--mut);font-size:13px}
+  .leg .bar{width:220px;height:10px;border-radius:5px}
+  .leg .tk{display:flex;justify-content:space-between;width:220px;font-size:12px;color:var(--mut2);font-variant-numeric:tabular-nums}
+  .leg .cx{display:flex;flex-direction:column;gap:3px}
+  .leg i.cinza{display:inline-block;width:22px;height:4px;border-radius:2px;background:#3a3f48;vertical-align:2px;margin-right:6px}
+  .circ-wrap{display:grid;grid-template-columns:minmax(0,1fr);gap:10px}
+  #circ svg{display:block;width:100%;max-width:470px;height:auto;margin:0 auto}
+  .leitura{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+  .leitura > div{background:var(--card2);border:1px solid var(--line);border-radius:10px;padding:9px 12px;min-width:0}
+  .leitura .k{font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--mut2);font-weight:700}
+  .leitura .x{font-size:20px;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .leitura .x small{font-size:13px;color:var(--mut);font-weight:500;margin-left:4px}
+  .leitura > .larga{grid-column:span 3}
+  .leitura .larga .x{font-size:16px;white-space:normal}
+  .play{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+  .trilho{flex:1;min-width:160px;accent-color:#8b98ad}
+  .eixo{fill:var(--mut2);font-size:12px;font-variant-numeric:tabular-nums}
+  .rot{fill:var(--mut);font-size:12px;font-weight:600}
+  .nota{color:var(--mut2);font-size:13px;margin-top:6px;line-height:1.5}
+  #tracos svg{display:block;width:100%;cursor:crosshair}
+  .curvas{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:14px;margin-bottom:16px}
+  .cc{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:15px 16px 13px;cursor:pointer;transition:border-color .15s}
+  .cc:hover{border-color:var(--mut2)}
+  .cc.sel{border-color:#8b98ad;background:#141a24}
+  .cc h3{font-size:15px;font-weight:750;display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+  .cc h3 span{font-size:13px;font-weight:600;color:var(--mut);font-variant-numeric:tabular-nums;white-space:nowrap}
+  .cc h3 span.perde{color:var(--warn)}
+  .cc h3 span.melhor{color:var(--ok)}
+  .cc .diag{font-size:13.5px;color:var(--txt);margin:7px 0 9px;line-height:1.45;min-height:39px}
+  .cc .met{display:grid;grid-template-columns:1fr 1fr;gap:3px 14px;font-size:13px;color:var(--mut);font-variant-numeric:tabular-nums}
+  .cc .met b{color:var(--txt);font-weight:650}
+  .cc .barras{margin-top:10px;display:grid;grid-template-columns:52px 1fr 54px;gap:3px 8px;align-items:center;font-size:12px;color:var(--mut2);font-variant-numeric:tabular-nums}
+  .cc .barras .b{height:8px;border-radius:0 4px 4px 0;min-width:2px}
+  .cc .barras .zero{height:8px;display:flex;align-items:center;color:var(--ok);font-size:11px;font-weight:700;letter-spacing:.06em}
+  .cc .barras em{font-style:normal;text-align:right}
+  table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums;min-width:900px}
+  .tab-wrap{overflow-x:auto}
+  th,td{padding:9px 12px;border-bottom:1px solid var(--line);text-align:right;font-size:14px;white-space:nowrap}
+  th{font-size:11.5px;color:var(--mut2);text-transform:uppercase;letter-spacing:.09em;font-weight:700;white-space:normal;vertical-align:bottom}
+  th.nm,td.nm{text-align:left}
+  td.nm i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:8px;vertical-align:0}
+  td small{color:var(--mut2);font-size:12px;margin-left:4px}
+  td.best{color:var(--ok);font-weight:700}
+  .ops{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+  @media(max-width:1000px){.ops{grid-template-columns:1fr}}
+  .op{background:var(--card2);border:1px solid var(--line);border-radius:12px;padding:14px 16px}
+  .op .k{font-size:11px;letter-spacing:.14em;text-transform:uppercase;font-weight:800;margin-bottom:6px}
+  .op .k.f{color:var(--ok)}.op .k.p{color:var(--warn)}.op .k.o{color:#9ec5f4}
+  .op p{font-size:14px;color:var(--txt);line-height:1.5}
+  .op p+p{margin-top:6px}
+  .pe{margin-top:26px;padding-top:16px;border-top:1px solid var(--line);color:var(--mut2);font-size:13px;line-height:1.7}
+  .pe b{color:var(--mut);font-weight:650}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="topo">
+    <div class="kicker">P1 Fast · Bubi em Brasília · piloto Bruno · manhã de 31 de outubro de 2026</div>
+    <nav class="nav" aria-label="Páginas das voltas">
+      <a href="../voltas-bubi-20261031/analise-voltas-bubi-20261031.html"><svg class="ic" viewBox="0 0 24 24"><path d="M5 4h14v16H5z"/><path d="M8 9h8M8 13h8M8 17h5"/></svg>Análise</a>
+      <a href="../voltas-bubi-20261031/graficos-voltas-bubi-20261031.html"><svg class="ic" viewBox="0 0 24 24"><path d="M4 20V4M4 20h16"/><path d="M7 15l4-5 3 3 5-7"/></svg>Gráficos</a>
+      <a href="../voltas-bubi-20261031/replay-voltas-bubi-20261031.html"><svg class="ic" viewBox="0 0 24 24"><path d="M8 5l11 7-11 7z"/></svg>Replay</a>
+      <a class="atual" href="#"><svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 4v16M4 12h16"/></svg>Mapa da força G</a>
+    </nav>
+  </div>
+  <h1>Mapa da força G — as 4 voltas do Bruno</h1>
+  <p class="veredito" id="veredito"></p>
+  <div class="nums" id="nums"></div>
+
+  <div class="filtros">
+    <div class="grupo" id="gVolta"><span>Volta</span></div>
+    <div class="grupo" id="gCmp"><span>Comparar com</span></div>
+    <div class="grupo" id="gCam"><span>Cor do mapa</span></div>
+  </div>
+
+  <div class="duo">
+    <section class="card">
+      <h2 id="tMapa">Pista <span class="un" id="uMapa"></span></h2>
+      <div id="mapa"></div>
+      <div class="leg" id="leg"></div>
+      <div class="play" style="margin-top:12px">
+        <button class="btn" id="bPlay" aria-label="Tocar a volta"><svg class="ic" viewBox="0 0 24 24"><path d="M8 5l11 7-11 7z"/></svg><span>Tocar</span></button>
+        <span id="gVel" class="grupo"></span>
+        <input type="range" class="trilho" id="trilho" min="0" max="1000" value="0" aria-label="Posição na volta">
+        <button class="btn" id="bVolta" style="display:none"><svg class="ic" viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 3-6.2"/><path d="M4 4v4h4"/></svg>Volta inteira</button>
+      </div>
+    </section>
+    <section class="card circ-wrap">
+      <h2>Círculo de aderência <span class="un">onde o carro está agora · cada ponto = 2 m de pista</span></h2>
+      <div id="circ"></div>
+      <div class="leitura" id="leitura"></div>
+    </section>
+  </div>
+
+  <section class="card">
+    <h2>Ao longo da volta <span class="un" id="uTracos">km/h, freio/aceleração e força lateral · passe o mouse para mover o carro · clique numa faixa de curva para ampliar</span></h2>
+    <div id="tracos"></div>
+  </section>
+
+  <h2 class="kicker" style="margin:22px 0 10px">Curva por curva — clique para ampliar no mapa</h2>
+  <div class="curvas" id="curvas"></div>
+
+  <section class="card">
+    <h2>Eficiência × tempo, volta a volta <span class="un">a coluna "sem carga na entrada" é o tempo entre o começo da freada e a velocidade mínima com menos de 0,5 G no carro</span></h2>
+    <div class="tab-wrap" id="evol"></div>
+  </section>
+
+  <section class="card">
+    <h2>Onde está o ganho</h2>
+    <div class="ops" id="ops"></div>
+  </section>
+
+  <div class="pe" id="pe"></div>
+</div>
+<script>
+const D = /*__DADOS__*/null;
+const COR = {'manha-1':'#3987e5','manha-2':'#d95926','manha-3':'#199e70','manha-4':'#c98500'};
+const V = D.voltas, VID = Object.fromEntries(V.map(v => [v.id, v])), N = V[0].t.length, PASSO = D.passoM;
+const MELHOR = 'manha-3';
+const nome = id => 'Volta ' + VID[id].n;
+const $ = s => document.querySelector(s);
+const nf = (x, d = 1) => x == null || isNaN(x) ? '—' : x.toLocaleString('pt-BR', {minimumFractionDigits: d, maximumFractionDigits: d});
+const sinal = (x, d = 2) => (x > 0 ? '+' : x < 0 ? '−' : '') + nf(Math.abs(x), d);
+const mt = m => Math.round(m).toLocaleString('pt-BR');
+const tempo = s => { const m = Math.floor(s / 60); return m + ':' + nf(s - 60 * m, 3).padStart(6, '0'); };
+const st = {sel: MELHOR, cmp: 'manha-1', cam: 'uso', i: 0, zoom: null, play: false, vel: 2, tau: 0};
+const CURVAS = D.curvas;
+const TRC = D.trechos;
+const FASE = {f: 'Freando', c: 'Freando e virando', k: 'Virando', s: 'Virando e acelerando', r: 'Reta (quem manda é o motor)'};
+const RITMO4 = 4560;   // volta 4: daqui em diante já ia para o box
+
+/* ---------- escalas de cor ---------- */
+const hex = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
+const rgb = a => '#' + a.map(x => Math.round(x).toString(16).padStart(2, '0')).join('');
+function rampa(stops) { const S = stops.map(hex); return f => { f = Math.max(0, Math.min(1, f)); const p = f * (S.length - 1), i = Math.min(S.length - 2, Math.floor(p)), r = p - i; return rgb(S[i].map((x, k) => x + (S[i + 1][k] - x) * r)); }; }
+const AZUL = rampa(['#184f95', '#256abf', '#3987e5', '#6da7ec', '#9ec5f4', '#cde2fb']);
+const VERM = rampa(['#45453f', '#7d4140', '#b84e4d', '#e66767', '#f4a3a2']);
+const AZD = rampa(['#45453f', '#2a5fa0', '#3987e5', '#86b6ef']);
+const LAR = rampa(['#3a3a36', '#7a4a2c', '#b8592a', '#eb6834', '#f6a27a']);
+const CINZA = '#3a3f48';
+
+/* perda por metro: ritmo (s a cada 100 m, janela de 20 m) − o melhor ritmo das voltas naquele ponto */
+const ritmo = {};
+for (const v of V) { const r = new Array(N).fill(null); for (let i = 5; i < N - 5; i++) { if (v.entrouBox && i * PASSO > RITMO4) continue; r[i] = (v.t[i + 5] - v.t[i - 5]) / (10 * PASSO) * 100; } ritmo[v.id] = r; }
+const melhorRitmo = Array.from({length: N}, (_, i) => { let m = Infinity; for (const v of V) if (ritmo[v.id][i] != null) m = Math.min(m, ritmo[v.id][i]); return isFinite(m) ? m : null; });
+
+const CAM = {
+  uso:   {rot: 'Aderência usada', un: 'quanto do G que o próprio carro já mostrou naquela direção está sendo usado · reta em cinza (lá quem limita é o motor)',
+          cor: (v, i) => v.fase[i] === 'r' ? null : AZUL(v.uso[i]), leg: () => legBar(AZUL, ['0%', '50%', '100%'], 'reta: motor manda')},
+  g:     {rot: 'Força G total', un: 'freio, aceleração e lateral somados · quanto mais claro, mais força no pneu',
+          cor: (v, i) => AZUL(Math.hypot(v.gl[i], v.ga[i]) / 1.3), leg: () => legBar(AZUL, ['0 G', '0,65 G', '1,3 G'])},
+  fl:    {rot: 'Freio × acelerador', un: 'vermelho = freando (até −0,8 G) · azul = acelerando (até +0,3 G) · cinza = nem um nem outro',
+          cor: (v, i) => { const x = v.gl[i]; return x < 0 ? VERM(-x / 0.8) : AZD(x / 0.3); }, leg: () => legDiv()},
+  perda: {rot: 'Onde perde tempo', un: 'segundos perdidos a cada 100 m contra a volta mais rápida naquele ponto (entre as 4)',
+          cor: (v, i) => { const r = ritmo[v.id][i], b = melhorRitmo[i]; return r == null || b == null ? null : LAR((r - b) / 0.15); }, leg: () => legBar(LAR, ['0', '0,075 s', '0,15 s / 100 m'], 'fora (volta 4 já no box)')}
+};
+function legBar(f, tk, cinza) {
+  const g = Array.from({length: 11}, (_, k) => f(k / 10)).join(',');
+  return `<div class="cx"><div class="bar" style="background:linear-gradient(90deg,${g})"></div><div class="tk">${tk.map(t => `<span>${t}</span>`).join('')}</div></div>` + (cinza ? `<span><i class="cinza"></i>${cinza}</span>` : '');
+}
+function legDiv() {
+  const a = Array.from({length: 6}, (_, k) => VERM(1 - k / 5)), b = Array.from({length: 6}, (_, k) => AZD(k / 5));
+  return `<div class="cx"><div class="bar" style="background:linear-gradient(90deg,${a.concat(b).join(',')})"></div><div class="tk"><span>freia −0,8 G</span><span>0</span><span>acelera +0,3 G</span></div></div>`;
+}
+
+/* ---------- projeção do mapa ---------- */
+const R0 = VID[MELHOR], LAT0 = R0.lat[0], KX = Math.cos(LAT0 * Math.PI / 180) * 111320, KY = 110540;
+const PX = {}; for (const v of V) PX[v.id] = v.lat.map((la, i) => [(v.lng[i] - R0.lng[0]) * KX, -(la - LAT0) * KY]);
+const BB = (() => { let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9; for (const [x, y] of PX[MELHOR]) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); } return {x0, x1, y0, y1}; })();
+const idxM = m => Math.max(0, Math.min(N - 1, Math.round(m / PASSO)));
+function caixa(m0, m1) { let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9; for (let i = idxM(m0); i <= idxM(m1); i++) { const [x, y] = PX[MELHOR][i]; x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); } return {x0, x1, y0, y1}; }
+
+let mapaVB = null, mapaK = 1;
+function desenhaMapa() {
+  const W = 1000, H = 640;
+  let b = st.zoom == null ? BB : caixa(CURVAS[st.zoom].janelaDeM, CURVAS[st.zoom].janelaAteM);
+  const pad = st.zoom == null ? 60 : 50;
+  let w = b.x1 - b.x0, h = b.y1 - b.y0; const asp = W / H;
+  if (w / h > asp) { const nh = w / asp; b = {...b, y0: b.y0 - (nh - h) / 2, y1: b.y1 + (nh - h) / 2}; h = nh; } else { const nw = h * asp; b = {...b, x0: b.x0 - (nw - w) / 2, x1: b.x1 + (nw - w) / 2}; w = nw; }
+  const k = w / (W - 2 * pad); mapaK = k;
+  mapaVB = [b.x0 - pad * k, b.y0 - pad * k, w + 2 * pad * k, h + 2 * pad * k];
+  const v = VID[st.sel], P = PX[st.sel], cam = CAM[st.cam];
+  let s = `<svg viewBox="${mapaVB.join(' ')}" role="img" aria-label="Mapa da pista colorido por ${cam.rot}">`;
+  // pista de fundo
+  s += `<polyline points="${PX[MELHOR].map(p => p[0].toFixed(1) + ',' + p[1].toFixed(1)).join(' ')}" fill="none" stroke="#161c26" stroke-width="${16 * k}" stroke-linejoin="round" stroke-linecap="round"/>`;
+  // linha colorida, juntando trechos da mesma cor
+  let run = null, out = '';
+  const fecha = () => { if (run && run.pts.length > 1) out += `<polyline points="${run.pts.join(' ')}" fill="none" stroke="${run.c || CINZA}" stroke-width="${(run.c ? 6 : 3.5) * k}" stroke-linecap="round" stroke-linejoin="round"/>`; };
+  for (let i = 0; i < N - 1; i++) {
+    let c = cam.cor(v, i); if (c) { const q = hex(c).map(x => Math.round(x / 12) * 12); c = rgb(q.map(x => Math.min(255, x))); }
+    const p = P[i][0].toFixed(1) + ',' + P[i][1].toFixed(1), p2 = P[i + 1][0].toFixed(1) + ',' + P[i + 1][1].toFixed(1);
+    if (!run || run.c !== c) { fecha(); run = {c, pts: [p]}; }
+    run.pts.push(p2);
+  }
+  fecha(); s += out;
+  // linha de chegada
+  const [lx, ly] = P[0]; s += `<circle cx="${lx}" cy="${ly}" r="${5 * k}" fill="none" stroke="#e8edf5" stroke-width="${1.5 * k}"/>`;
+  s += `<text x="${lx + 10 * k}" y="${ly + 20 * k}" class="rot" style="font-size:${12 * k}px">chegada</text>`;
+  // marcas: começo da freada (F) e velocidade mínima (anel) desta volta
+  for (const c of CURVAS) {
+    const l = c.voltas[st.sel]; if (!l) continue;
+    if (l.freioM != null) { const [x, y] = P[idxM(l.freioM)]; s += `<rect x="${x - 4 * k}" y="${y - 4 * k}" width="${8 * k}" height="${8 * k}" fill="#e66767" stroke="#07090d" stroke-width="${2 * k}"/>`; }
+    const [x, y] = P[idxM(l.vminM)]; s += `<circle cx="${x}" cy="${y}" r="${5 * k}" fill="#07090d" stroke="#e8edf5" stroke-width="${2 * k}"/>`;
+  }
+  // nomes das curvas
+  for (const c of CURVAS) {
+    const t = TRC[c.trechoI]; const mid = idxM((t.deM + t.ateM) / 2); const [x, y] = PX[MELHOR][mid];
+    const cx = (BB.x0 + BB.x1) / 2, cy = (BB.y0 + BB.y1) / 2; const dx = x - cx, dy = y - cy, dl = Math.hypot(dx, dy) || 1;
+    const ox = x + dx / dl * 34 * k, oy = y + dy / dl * 34 * k;
+    s += `<text x="${ox}" y="${oy}" text-anchor="${dx > 0 ? 'start' : 'end'}" class="rot" style="font-size:${13 * k}px;cursor:pointer" data-z="${CURVAS.indexOf(c)}">${c.nome.replace('CURVA ', '').replace('DA ', '').replace('DO ', '')}</text>`;
+  }
+  s += `<g id="carros"></g></svg>`;
+  $('#mapa').innerHTML = s;
+  $('#tMapa').firstChild.textContent = cam.rot + ' — ' + nome(st.sel) + ' ';
+  $('#uMapa').textContent = cam.un;
+  $('#leg').innerHTML = cam.leg() + `<span style="display:inline-flex;align-items:center;gap:6px"><svg width="12" height="12"><rect x="2" y="2" width="8" height="8" fill="#e66767"/></svg>começo da freada</span><span style="display:inline-flex;align-items:center;gap:6px"><svg width="14" height="14"><circle cx="7" cy="7" r="5" fill="#07090d" stroke="#e8edf5" stroke-width="2"/></svg>velocidade mínima</span>`;
+  const svg = $('#mapa svg');
+  svg.addEventListener('mousemove', e => { if (st.play) return; const pt = svg.createSVGPoint(); pt.x = e.clientX; pt.y = e.clientY; const q = pt.matrixTransform(svg.getScreenCTM().inverse()); let bi = 0, bd = Infinity; const P2 = PX[st.sel]; const i0 = st.zoom == null ? 0 : idxM(CURVAS[st.zoom].janelaDeM), i1 = st.zoom == null ? N - 1 : idxM(CURVAS[st.zoom].janelaAteM); for (let i = i0; i <= i1; i++) { const d = (P2[i][0] - q.x) ** 2 + (P2[i][1] - q.y) ** 2; if (d < bd) { bd = d; bi = i; } } if (Math.sqrt(bd) < 40 * mapaK) moveCursor(bi); });
+  svg.querySelectorAll('[data-z]').forEach(el => el.addEventListener('click', () => ampliar(+el.dataset.z)));
+  desenhaCarros();
+}
+function idxNoTempo(v, tau) { let lo = 0, hi = N - 1; while (lo < hi) { const m = (lo + hi) >> 1; if (v.t[m] < tau) lo = m + 1; else hi = m; } return lo; }
+function desenhaCarros() {
+  const g = $('#carros'); if (!g) return; const k = mapaK; const v = VID[st.sel];
+  let s = '';
+  if (st.cmp) { const c = VID[st.cmp]; const j = idxNoTempo(c, v.t[st.i]); const [x, y] = PX[st.cmp][j]; s += `<circle cx="${x}" cy="${y}" r="${7 * k}" fill="#07090d" stroke="${COR[st.cmp]}" stroke-width="${3 * k}"/>`; }
+  const [x, y] = PX[st.sel][st.i]; s += `<circle cx="${x}" cy="${y}" r="${9 * k}" fill="${COR[st.sel]}" stroke="#07090d" stroke-width="${3 * k}"/>`;
+  g.innerHTML = s;
+}
+
+/* ---------- círculo de aderência ---------- */
+const CS = 470, CC = CS / 2, ESC = 165 / 1.4;   // 1,4 G no raio de 165 px
+const cxy = (gl, ga) => [CC - ga * ESC, CC - gl * ESC];   // direita do desenho = curva à direita (G lateral negativo no RaceBox)
+function envPts() { return D.envelope.map((r, i) => { const a = (i * 15 + 7.5) * Math.PI / 180; return cxy(r * Math.sin(a), r * Math.cos(a)); }); }
+function desenhaCirculo() {
+  const v = VID[st.sel]; let s = `<svg viewBox="0 0 ${CS} ${CS}" role="img" aria-label="Círculo de aderência">`;
+  for (const r of [0.5, 1.0]) s += `<circle cx="${CC}" cy="${CC}" r="${r * ESC}" fill="none" stroke="#1f2733"/><text x="${CC + 4}" y="${CC - r * ESC - 4}" class="eixo">${nf(r, 1)} G</text>`;
+  s += `<line x1="${CC - 175}" y1="${CC}" x2="${CC + 175}" y2="${CC}" stroke="#1f2733"/><line x1="${CC}" y1="${CC - 175}" x2="${CC}" y2="${CC + 175}" stroke="#1f2733"/>`;
+  // sobra de aderência na metade de baixo (freio): entre o envelope e o círculo do máximo lateral
+  const E = envPts(), RM = D.latMax * ESC;
+  let sobra = ''; const idx = []; for (let i = 0; i < 24; i++) { const a = i * 15 + 7.5; if (a > 187 && a < 353) idx.push(i); }
+  const arco = idx.map(i => { const a = (i * 15 + 7.5) * Math.PI / 180; return cxy(D.latMax * Math.sin(a), D.latMax * Math.cos(a)); });
+  sobra = 'M' + arco.map(p => p.map(x => x.toFixed(1)).join(',')).join('L') + 'L' + idx.slice().reverse().map(i => E[i].map(x => x.toFixed(1)).join(',')).join('L') + 'Z';
+  s += `<path d="${sobra}" fill="rgba(245,181,68,.10)" stroke="none"/>`;
+  s += `<circle cx="${CC}" cy="${CC}" r="${RM}" fill="none" stroke="#8b98ad" stroke-dasharray="5 5"/>`;
+  s += `<polygon points="${E.map(p => p.map(x => x.toFixed(1)).join(',')).join(' ')}" fill="rgba(232,237,245,.05)" stroke="#5f6c80" stroke-width="1.5"/>`;
+  // nuvem da volta escolhida
+  let d = ''; for (let i = 0; i < N; i += 2) { const [x, y] = cxy(v.gl[i], v.ga[i]); d += `M${x.toFixed(1)} ${y.toFixed(1)}h2.2v2.2h-2.2z`; }
+  s += `<path d="${d}" fill="${COR[st.sel]}" opacity=".35"/>`;
+  s += `<text x="${CC}" y="16" text-anchor="middle" class="rot">acelera</text><text x="${CC}" y="${CS - 6}" text-anchor="middle" class="rot">freia</text>`;
+  s += `<text x="6" y="${CC - 8}" class="rot">curva à</text><text x="6" y="${CC + 18}" class="rot">esquerda</text><text x="${CS - 6}" y="${CC - 8}" text-anchor="end" class="rot">curva à</text><text x="${CS - 6}" y="${CC + 18}" text-anchor="end" class="rot">direita</text>`;
+  const [ax, ay] = cxy(-1.12, 0); s += `<text x="${ax}" y="${ay + 4}" text-anchor="middle" class="eixo" style="fill:#f5b544">sobra na freada</text>`;
+  s += `<text x="${CC + RM * 0.74 + 4}" y="${CC - RM * 0.74 - 4}" class="eixo">${nf(D.latMax, 2)} G</text>`;
+  s += `<g id="vivo"></g></svg>`;
+  $('#circ').innerHTML = s + `<div class="nota">Linha cinza cheia = o contorno que o Bruno usou nas 4 voltas (98% dos pontos ficam dentro). Tracejado = os ${nf(D.latMax, 2)} G de lado que o carro já aguentou. A área âmbar é aderência que sobrou no freio e no freio com curva.</div>`;
+  desenhaVivo();
+}
+function desenhaVivo() {
+  const g = $('#vivo'); if (!g) return; const v = VID[st.sel], i = st.i; let s = '';
+  const i0 = Math.max(0, i - 40); let p = ''; for (let j = i0; j <= i; j++) { const [x, y] = cxy(v.gl[j], v.ga[j]); p += (j === i0 ? 'M' : 'L') + x.toFixed(1) + ' ' + y.toFixed(1); }
+  s += `<path d="${p}" fill="none" stroke="${COR[st.sel]}" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>`;
+  if (st.cmp) { const c = VID[st.cmp]; const [x, y] = cxy(c.gl[i], c.ga[i]); s += `<circle cx="${x}" cy="${y}" r="7" fill="#07090d" stroke="${COR[st.cmp]}" stroke-width="3"/>`; }
+  const [x, y] = cxy(v.gl[i], v.ga[i]); s += `<circle cx="${x}" cy="${y}" r="9" fill="${COR[st.sel]}" stroke="#07090d" stroke-width="3"/>`;
+  g.innerHTML = s;
+  // leitura
+  const m = i * PASSO, tr = TRC.find(t => m >= t.deM && m < t.ateM) || TRC[TRC.length - 1];
+  const lado = v.ga[i] < -0.1 ? ' à direita' : v.ga[i] > 0.1 ? ' à esquerda' : '';
+  const dif = st.cmp ? v.t[i] - VID[st.cmp].t[i] : null;
+  $('#leitura').innerHTML =
+    `<div><div class="k">Velocidade</div><div class="x">${nf(v.kmh[i], 1)}<small>km/h</small></div></div>` +
+    `<div><div class="k">${v.gl[i] < 0 ? 'Freio' : 'Aceleração'}</div><div class="x">${nf(Math.abs(v.gl[i]), 2)}<small>G</small></div></div>` +
+    `<div><div class="k">Lateral</div><div class="x">${nf(Math.abs(v.ga[i]), 2)}<small>G${lado}</small></div></div>` +
+    `<div><div class="k">Aderência usada</div><div class="x">${v.fase[i] === 'r' ? '—<small>reta</small>' : nf(100 * Math.min(1, v.uso[i]), 0) + '<small>%</small>'}</div></div>` +
+    `<div><div class="k">Tempo na volta</div><div class="x">${nf(v.t[i], 2)}<small>s</small></div></div>` +
+    `<div><div class="k">${st.cmp ? 'Contra a ' + nome(st.cmp) : 'Metro'}</div><div class="x">${st.cmp ? sinal(dif, 2) + '<small>s</small>' : mt(m)}</div></div>` +
+    `<div class="larga"><div class="k">O que o carro está fazendo · ${tr.nome} · metro ${mt(m)}</div><div class="x">${FASE[v.fase[i]]}</div></div>`;
+}
+
+/* ---------- traços ao longo da volta ---------- */
+let TX = null;
+function desenhaTracos() {
+  const el = $('#tracos'); const W = Math.max(600, el.clientWidth || 1200), ML = 58, MR = 14, H1 = 120, GAP = 26;
+  const m0 = st.zoom == null ? 0 : CURVAS[st.zoom].janelaDeM, m1 = st.zoom == null ? (N - 1) * PASSO : CURVAS[st.zoom].janelaAteM;
+  const i0 = idxM(m0), i1 = idxM(m1);
+  const X = m => ML + (m - m0) / (m1 - m0) * (W - ML - MR); TX = {X, m0, m1, ML, MR, W};
+  const painéis = [
+    {rot: 'Velocidade (km/h)', f: (v, i) => v.kmh[i], lo: null, hi: null},
+    {rot: 'Freio (−) e aceleração (+) em G', f: (v, i) => v.gl[i], lo: -1, hi: 0.5, zero: true},
+    {rot: 'Força lateral em G', f: (v, i) => Math.abs(v.ga[i]), lo: 0, hi: 1.45}
+  ];
+  const ids = [st.cmp, st.sel].filter(Boolean);
+  let Ht = 22 + painéis.length * (H1 + GAP); let s = `<svg viewBox="0 0 ${W} ${Ht}" height="${Ht}" role="img" aria-label="Velocidade e força G ao longo da volta">`;
+  // faixas de curva
+  for (const c of CURVAS) { const t = TRC[c.trechoI]; if (t.ateM < m0 || t.deM > m1) continue; const a = X(Math.max(m0, t.deM)), b = X(Math.min(m1, t.ateM)); s += `<rect x="${a}" y="18" width="${b - a}" height="${Ht - 18}" fill="#151b25" data-z="${CURVAS.indexOf(c)}" style="cursor:pointer"/><text x="${(a + b) / 2}" y="13" text-anchor="middle" class="rot" style="font-size:11px">${st.zoom == null ? c.nome.replace('CURVA ', '').replace('DA ', '').replace('DO ', '') : c.nome}</text>`; }
+  painéis.forEach((p, k) => {
+    const y0 = 22 + k * (H1 + GAP);
+    let lo = p.lo, hi = p.hi;
+    if (lo == null) { lo = Infinity; hi = -Infinity; for (const id of ids) for (let i = i0; i <= i1; i++) { const x = p.f(VID[id], i); lo = Math.min(lo, x); hi = Math.max(hi, x); } const pd = (hi - lo) * 0.08; lo = Math.floor((lo - pd) / 10) * 10; hi = Math.ceil((hi + pd) / 10) * 10; }
+    const Y = x => y0 + H1 - (x - lo) / (hi - lo) * H1; p.Y = Y; p.y0 = y0;
+    s += `<text x="${ML}" y="${y0 - 4}" class="rot" style="font-size:11.5px">${p.rot}</text>`;
+    const tks = p.lo == null ? [lo, (lo + hi) / 2, hi] : (k === 1 ? [-1, -0.5, 0, 0.5] : [0, 0.5, 1, 1.4]);
+    for (const tk of tks) s += `<line x1="${ML}" x2="${W - MR}" y1="${Y(tk)}" y2="${Y(tk)}" stroke="${p.zero && tk === 0 ? '#3a4454' : '#1a212c'}"/><text x="${ML - 8}" y="${Y(tk) + 4}" text-anchor="end" class="eixo">${p.lo == null ? Math.round(tk) : nf(tk, 1)}</text>`;
+    for (const id of ids) {
+      const v = VID[id]; let d = '';
+      for (let i = i0; i <= i1; i++) { if (v.entrouBox && i * PASSO > RITMO4 + 300) break; d += (i === i0 ? 'M' : 'L') + X(i * PASSO).toFixed(1) + ' ' + Y(Math.max(lo, Math.min(hi, p.f(v, i)))).toFixed(1); }
+      s += `<path d="${d}" fill="none" stroke="${COR[id]}" stroke-width="${id === st.sel ? 2 : 1.6}" ${id === st.sel ? '' : 'stroke-dasharray="5 3"'} stroke-linejoin="round"/>`;
+    }
+  });
+  TX.painéis = painéis;
+  const nt = st.zoom == null ? 1000 : 50; for (let m = Math.ceil(m0 / nt) * nt; m <= m1; m += nt) s += `<text x="${X(m)}" y="${Ht - 2}" text-anchor="middle" class="eixo">${mt(m)} m</text>`;
+  s += `<g id="cursorT"></g></svg>`;
+  el.innerHTML = s;
+  $('#uTracos').innerHTML = `${nome(st.sel)} em linha cheia${st.cmp ? `, ${nome(st.cmp)} tracejada` : ''} · passe o mouse para mover o carro · clique numa faixa de curva para ampliar`;
+  const svg = el.querySelector('svg');
+  svg.addEventListener('mousemove', e => { if (st.play) return; const r = svg.getBoundingClientRect(); const x = (e.clientX - r.left) / r.width * W; const m = m0 + (x - ML) / (W - ML - MR) * (m1 - m0); if (m >= m0 && m <= m1) moveCursor(idxM(m)); });
+  svg.querySelectorAll('[data-z]').forEach(r => r.addEventListener('click', () => ampliar(+r.dataset.z)));
+  desenhaCursorT();
+}
+function desenhaCursorT() {
+  const g = $('#cursorT'); if (!g || !TX) return; const m = st.i * PASSO; if (m < TX.m0 || m > TX.m1) { g.innerHTML = ''; return; }
+  const x = TX.X(m); let s = `<line x1="${x}" x2="${x}" y1="18" y2="${22 + 3 * 146 - 20}" stroke="#8b98ad" stroke-width="1"/>`;
+  const v = VID[st.sel]; const fs = [v.kmh[st.i], v.gl[st.i], Math.abs(v.ga[st.i])];
+  TX.painéis.forEach((p, k) => { const y = p.Y(Math.max(k === 1 ? -1 : k === 2 ? 0 : -1e9, Math.min(k === 1 ? 0.5 : k === 2 ? 1.45 : 1e9, fs[k]))); s += `<circle cx="${x}" cy="${y}" r="4.5" fill="${COR[st.sel]}" stroke="#11151d" stroke-width="2"/>`; });
+  g.innerHTML = s;
+}
+
+/* ---------- cartões das curvas ---------- */
+function diagnostico(c, id) {
+  const l = c.voltas[id]; if (!l) return 'A volta 4 já ia para o box neste ponto.';
+  const ref = c.melhorVolta === id ? Object.keys(c.voltas).filter(k => k !== id).sort((a, b) => c.voltas[b].perdaS - c.voltas[a].perdaS)[0] : c.melhorVolta;
+  const r = c.voltas[ref]; const eu = c.melhorVolta === id;
+  const A = eu ? l : r, B = eu ? r : l;   // A = a mais rápida, B = a mais lenta
+  const ganho = (eu ? r.perdaS : l.perdaS);
+  const p = [];
+  if (A.freioM != null && B.freioM != null && Math.abs(A.freioM - B.freioM) >= 4) p.push(`freou ${mt(Math.abs(A.freioM - B.freioM))} m ${A.freioM > B.freioM ? 'depois' : 'antes'}`);
+  if (Math.abs(A.vazioS - B.vazioS) >= 0.2) p.push(`ficou ${nf(Math.abs(A.vazioS - B.vazioS), 1)} s ${A.vazioS < B.vazioS ? 'a menos' : 'a mais'} sem carga na entrada`);
+  if (Math.abs(A.latSustG - B.latSustG) >= 0.03) p.push(`segurou ${nf(Math.abs(A.latSustG - B.latSustG), 2)} G ${A.latSustG > B.latSustG ? 'a mais' : 'a menos'} de lado`);
+  if (Math.abs(A.vmin - B.vmin) >= 1) p.push(`passou ${nf(Math.abs(A.vmin - B.vmin), 1)} km/h ${A.vmin > B.vmin ? 'mais rápido' : 'mais devagar'} na mínima`);
+  if (Math.abs(A.saida - B.saida) >= 0.8) p.push(`saiu ${nf(Math.abs(A.saida - B.saida), 1)} km/h ${A.saida > B.saida ? 'mais rápido' : 'mais devagar'}`);
+  const lista = p.slice(0, 3); const txt = lista.length ? lista.slice(0, -1).join(', ') + (lista.length > 1 ? ' e ' : '') + lista[lista.length - 1] : 'fez a curva quase igual';
+  return eu ? `Melhor das voltas aqui. Contra a ${nome(ref)} (${sinal(-ganho, 2)} s), ${txt}.` : `A ${nome(ref)} fez esta curva ${nf(ganho, 2)} s mais rápido: ${txt}.`;
+}
+function desenhaCurvas() {
+  $('#curvas').innerHTML = CURVAS.map((c, z) => {
+    const l = c.voltas[st.sel]; const eu = c.melhorVolta === st.sel;
+    const cab = !l ? '<span>fora (box)</span>' : eu ? '<span class="melhor">melhor das voltas</span>' : `<span class="perde">+${nf(l.perdaS, 2)} s</span>`;
+    const ant = l && l.freioM != null ? c.deM - l.freioM : null;
+    const met = !l ? '' : `<div class="met"><span>Começa a frear <b>${ant >= 0 ? mt(ant) + ' m antes' : mt(-ant) + ' m dentro'}</b></span><span>Freio médio <b>${nf(Math.abs(l.freioMedioG), 2)} G</b> (pico ${nf(Math.abs(l.freioPicoG), 2)})</span>
+      <span>Sem carga na entrada <b>${nf(l.vazioS, 1)} s</b></span><span>Lateral sustentado <b>${nf(l.latSustG, 2)} G</b></span>
+      <span>Mínima <b>${nf(l.vmin, 1)} km/h</b></span><span>Saída <b>${nf(l.saida, 1)} km/h</b></span></div>`;
+    const mx = Math.max(0.2, ...Object.values(c.voltas).map(x => x.perdaS));
+    const bars = `<div class="barras">${V.filter(v => c.voltas[v.id]).map(v => { const x = c.voltas[v.id].perdaS; return `<span>${nome(v.id)}</span>${x === 0 ? '<span class="zero">MELHOR</span>' : `<span class="b" style="width:${(x / mx * 100).toFixed(1)}%;background:${COR[v.id]}"></span>`}<em>${x === 0 ? nf(c.melhorJanelaS, 2) + ' s' : '+' + nf(x, 2) + ' s'}</em>`; }).join('')}</div>`;
+    return `<div class="cc${st.zoom === z ? ' sel' : ''}" data-z="${z}"><h3>${c.nome}${cab}</h3><div class="diag">${diagnostico(c, st.sel)}</div>${met}${bars}</div>`;
+  }).join('');
+  document.querySelectorAll('.cc').forEach(el => el.addEventListener('click', () => ampliar(+el.dataset.z)));
+}
+
+/* ---------- eficiência × tempo ---------- */
+function desenhaEvol() {
+  const R = D.resumo; const ids = V.map(v => v.id);
+  const best = (k, f) => { const vals = ids.filter(id => !VID[id].entrouBox).map(id => R[id][k]); return f(...vals); };
+  const linha = id => { const v = VID[id], r = R[id], fx = v.tempoPorFaseS; const cl = (k, f) => !v.entrouBox && r[k] === best(k, f) ? ' class="best"' : '';
+    return `<tr><td class="nm"><i style="background:${COR[id]}"></i>${nome(id)}<small>${v.inicio.slice(0, 5)}</small></td>
+      <td${!v.entrouBox && v.tempoCerebroS === Math.min(...ids.filter(x => !VID[x].entrouBox).map(x => VID[x].tempoCerebroS)) ? ' class="best"' : ''}>${tempo(v.tempoCerebroS)}${v.entrouBox ? '<small>entrou no box</small>' : ''}</td>
+      <td${cl('vazioS', Math.min)}>${nf(r.vazioS, 1)} s</td><td${cl('freioMedioG', Math.min)}>${nf(Math.abs(r.freioMedioG), 2)} G</td>
+      <td>${nf(fx.freiocurva || 0, 1)} s</td>
+      <td${cl('latSustG', Math.max)}>${nf(r.latSustG, 2)} G</td><td${cl('usoEntrada', Math.max)}>${nf(100 * r.usoEntrada, 0)}%</td>
+      <td${cl('perdaS', Math.min)}>+${nf(r.perdaS, 2)} s</td><td>${nf(r.estGanhoFreioS, 2)} s</td><td>${r.nCurvas}</td></tr>`; };
+  $('#evol').innerHTML = `<table><thead><tr><th class="nm">Volta</th><th>Tempo da volta</th><th>Sem carga na entrada (soma)</th><th>Freio médio</th><th>Freando e virando junto</th><th>Lateral sustentado (média)</th><th>Aderência usada na entrada</th><th>Perda nas curvas contra a melhor de cada uma</th><th>Ganho se o freio médio for ${nf(D.estAlvoFreioG, 1)} G <span class="est">estimativa</span></th><th>Curvas</th></tr></thead><tbody>${ids.map(linha).join('')}</tbody></table>
+  <div class="nota">Verde = melhor entre as voltas 1 a 3 (a volta 4 entrou no box e só conta 6 curvas). Quanto menos tempo sem carga e mais aderência usada na entrada, menor a perda nas curvas — a volta 1 para a 3 mostra isso em todas as colunas.</div>`;
+}
+
+/* ---------- textos do topo e do fim ---------- */
+function textos() {
+  const R = D.resumo, r1 = R['manha-1'], r3 = R[MELHOR], v1 = VID['manha-1'], v3 = VID[MELHOR];
+  const queda = v1.tempoCerebroS - v3.tempoCerebroS;
+  $('#veredito').innerHTML = `O Bruno já usa bem a força de lado (<b>${nf(r3.latSustG, 2)} G</b> sustentado nas curvas da melhor volta), mas <b>freia pela metade</b>: a freada média fica em ${nf(Math.abs(r3.freioMedioG), 2)} G, e na entrada das curvas o carro passa ${nf(r3.vazioS, 1)} s por volta perdendo velocidade com pouca carga no pneu. Da volta 1 para a 3 esse tempo sem carga caiu de ${nf(r1.vazioS, 1)} s para ${nf(r3.vazioS, 1)} s — e a volta caiu ${nf(queda, 1)} s junto.`;
+  $('#nums').innerHTML =
+    `<div class="num"><div class="v">${nf(Math.abs(r3.freioMedioG), 2)}<small>G de freio médio</small></div><div class="r">contra <b>${nf(r3.latSustG, 2)} G</b> de lateral sustentado e pico de freio de <b>${nf(Math.abs(VID['manha-2'].freioPicoCru), 2)} G</b> que ele mesmo já fez (volta 2). O freio é o lado do círculo menos usado.</div></div>` +
+    `<div class="num"><div class="v">${nf(r3.vazioS, 1)}<small>s por volta sem carga</small></div><div class="r">desacelerando para as 7 curvas com menos de 0,5 G no carro (volta 3). Na volta 1 eram <b>${nf(r1.vazioS, 1)} s</b>.</div></div>` +
+    `<div class="num"><div class="v">${nf(D.ganhoMedidoV3S, 2)}<small>s medido</small></div><div class="r">que a melhor volta ainda ganha juntando a melhor entrada que ele mesmo fez em cada curva. Mais <b>${nf(r3.estGanhoFreioS, 2)} s</b><span class="est">estimativa</span> se a freada média subir para ${nf(D.estAlvoFreioG, 1)} G.</div></div>`;
+  const fx3 = v3.tempoPorFaseS;
+  $('#ops').innerHTML =
+    `<div class="op"><div class="k f">O que funciona</div><p>Força lateral firme e subindo a cada volta: ${nf(r1.latSustG, 2)} → ${nf(R['manha-2'].latSustG, 2)} → ${nf(r3.latSustG, 2)} G sustentado. Na Curva 2 a volta 3 segurou ${nf(CURVAS[1].voltas[MELHOR].latSustG, 2)} G e passou ${nf(CURVAS[1].voltas[MELHOR].vmin - CURVAS[1].voltas['manha-1'].vmin, 1)} km/h mais rápida que a volta 1 na mínima.</p></div>` +
+    `<div class="op"><div class="k p">Onde sobra aderência</div><p>Freada longa e leve: ${nf(r3.tempoFreioS, 1)} s por volta freando nas 7 curvas, a ${nf(Math.abs(r3.freioMedioG), 2)} G em média. E quase nada de freio junto com curva: só ${nf(fx3.freiocurva, 1)} s por volta — no círculo, a diagonal de baixo fica vazia.</p></div>` +
+    `<div class="op"><div class="k o">Onde está o ganho</div><p>A volta 4 já mostrou o caminho na Junção, na Reta Oposta e no Placar: freou mais tarde e ficou menos tempo sem carga na entrada. Levar isso para as 7 curvas da volta 3 vale os ${nf(D.ganhoMedidoV3S, 2)} s medidos; frear mais forte e soltar o freio já virando é o passo seguinte.</p></div>`;
+  $('#pe').innerHTML = `<b>De onde vêm os números.</b> Sessão da manhã de 31/10 (11h19–11h33), cópia da nuvem P1 Fast (<code>sessao_dumps</code>, sessão 2026-10-31T14-19-34-408), GPS e força G do RaceBox a 25 pontos por segundo, G zerado no box em 100% dos pontos. Relógio = hora do próprio GPS (não a do notebook). Cada volta foi alinhada metro a metro no traçado da volta 3. Scripts e números: <code>.claude-exec/mapa-g-bruno-20261104/code/</code> (extrair.py → pontos.json; analisar.py → analise.json). Tempos de volta = os do cérebro da TV, os mesmos das páginas de 31/10.<br>
+  <b>Como cada número é contado.</b> Contorno do círculo = 98% dos pontos das 4 voltas em cada direção. Janela de cada curva = do começo de freada mais cedo entre as voltas menos 40 m até 100 m depois do fim da curva; "perda" = tempo da volta nessa janela menos o da volta mais rápida ali. "Sem carga" = do começo da freada (−0,3 G) até a velocidade mínima, tempo com menos de 0,5 G somando freio e lateral. Lateral sustentado = mediana do terço mais forte dentro da curva. Força G suavizada em 8 m.<br>
+  <b>Limites.</b> Só com GPS não dá para separar "acelerando" de "rolando" na reta (falta o pedal: a injeção ainda não está ligada), por isso as retas não são julgadas. A volta 4 entrou no box: conta só até a Curva do Placar. A volta da tarde ficou fora (G sem zerar no box). O ganho de ${nf(D.estAlvoFreioG, 1)} G é <b>estimativa</b> por física simples (mesma queda de velocidade, freada mais curta), não medição — e não se soma com o ganho medido, que já inclui parte da freada melhor.`;
+}
+
+/* ---------- controles ---------- */
+function controles() {
+  $('#gVolta').insertAdjacentHTML('beforeend', V.map(v => `<button class="chip" data-v="${v.id}"><i class="sw" style="background:${COR[v.id]}"></i>${nome(v.id)} <span style="color:var(--mut2)">${tempo(v.tempoCerebroS)}</span></button>`).join(''));
+  $('#gCmp').insertAdjacentHTML('beforeend', `<button class="chip" data-c="">nenhuma</button>` + V.map(v => `<button class="chip oco" data-c="${v.id}"><i class="sw" style="color:${COR[v.id]}"></i>${nome(v.id)}</button>`).join(''));
+  $('#gCam').insertAdjacentHTML('beforeend', Object.entries(CAM).map(([k, c]) => `<button class="chip" data-k="${k}">${c.rot}</button>`).join(''));
+  $('#gVel').innerHTML = [1, 2, 4, 8].map(x => `<button class="btn" data-vel="${x}">${x}×</button>`).join('');
+  document.querySelectorAll('[data-v]').forEach(b => b.onclick = () => { st.sel = b.dataset.v; if (st.cmp === st.sel) st.cmp = null; tudo(); });
+  document.querySelectorAll('[data-c]').forEach(b => b.onclick = () => { st.cmp = b.dataset.c || null; if (st.cmp === st.sel) st.cmp = null; tudo(); });
+  document.querySelectorAll('[data-k]').forEach(b => b.onclick = () => { st.cam = b.dataset.k; marca(); desenhaMapa(); });
+  document.querySelectorAll('[data-vel]').forEach(b => b.onclick = () => { st.vel = +b.dataset.vel; marca(); });
+  $('#bPlay').onclick = () => { st.play = !st.play; if (st.play) { const r = faixa(); if (st.i >= r[1] - 1) st.i = r[0]; st.tau = VID[st.sel].t[st.i]; ult = null; requestAnimationFrame(passo); } marca(); };
+  $('#bVolta').onclick = () => ampliar(null);
+  $('#trilho').oninput = e => { const r = faixa(); moveCursor(Math.round(r[0] + (r[1] - r[0]) * e.target.value / 1000)); };
+  window.addEventListener('resize', () => desenhaTracos());
+}
+function marca() {
+  document.querySelectorAll('[data-v]').forEach(b => b.classList.toggle('on', b.dataset.v === st.sel));
+  document.querySelectorAll('[data-c]').forEach(b => { b.classList.toggle('on', (b.dataset.c || null) === st.cmp); b.style.display = b.dataset.c === st.sel ? 'none' : ''; });
+  document.querySelectorAll('[data-k]').forEach(b => b.classList.toggle('on', b.dataset.k === st.cam));
+  document.querySelectorAll('[data-vel]').forEach(b => b.classList.toggle('on', +b.dataset.vel === st.vel));
+  $('#bPlay').innerHTML = st.play ? '<svg class="ic" viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg><span>Pausar</span>' : '<svg class="ic" viewBox="0 0 24 24"><path d="M8 5l11 7-11 7z"/></svg><span>Tocar</span>';
+  $('#bVolta').style.display = st.zoom == null ? 'none' : '';
+}
+const faixa = () => st.zoom == null ? [0, N - 1] : [idxM(CURVAS[st.zoom].janelaDeM), idxM(CURVAS[st.zoom].janelaAteM)];
+let ult = null;
+function passo(ts) {
+  if (!st.play) return;
+  if (ult != null) st.tau += (ts - ult) / 1000 * st.vel; ult = ts;
+  const v = VID[st.sel], r = faixa(); let i = idxNoTempo(v, st.tau);
+  if (i >= r[1] || (v.entrouBox && i * PASSO > RITMO4 + 300 && st.zoom == null && i >= N - 1)) { i = r[0]; st.tau = v.t[i]; }
+  moveCursor(Math.max(r[0], i), true);
+  requestAnimationFrame(passo);
+}
+function moveCursor(i, doPlay) { st.i = i; if (!doPlay) st.tau = VID[st.sel].t[i]; desenhaCarros(); desenhaVivo(); desenhaCursorT(); const r = faixa(); $('#trilho').value = Math.round((i - r[0]) / Math.max(1, r[1] - r[0]) * 1000); }
+function ampliar(z) { st.zoom = z; const r = faixa(); if (st.i < r[0] || st.i > r[1]) st.i = r[0]; marca(); desenhaMapa(); desenhaTracos(); desenhaCurvas(); moveCursor(st.i); }
+function tudo() { marca(); desenhaMapa(); desenhaCirculo(); desenhaTracos(); desenhaCurvas(); moveCursor(st.i); }
+textos(); controles(); desenhaEvol(); st.i = idxM(CURVAS[1].janelaDeM + 90); tudo();
+</script>
+</body>
+</html>

@@ -1,0 +1,295 @@
+{
+ "origem": "painel p1fast-fila-arquitetura-1540 (Flávio 05/11 15h37: ordem sugerida aprovada + 'crie um gerenciador')",
+ "itens": [
+  {
+   "id": "1a",
+   "titulo": "notebook: volta ideal + gravador numa versão",
+   "estado": "PRONTO-ESPERANDO-FRASE",
+   "fase": "F5",
+   "historico": [
+    {
+     "quando": "05/11 15:39",
+     "texto": "aberto"
+    },
+    {
+     "quando": "05/11 15:39",
+     "texto": "F1: estado reconferido 05/11 15h45: volta ideal 0335415f4 PRONTA sem frase; gravador 47558b64a fora; cherry-pick simulado exit 0; critério de aceite no PLANO (ITEM 1a — F1)"
+    },
+    {
+     "quando": "05/11 15:40",
+     "texto": "F2: plano: branch claude/notebook-versao-unica-20261105 = 0335415f4 (volta ideal) + cherry-pick c399a9fc3 (religação única do vídeo, 27/10) + 47558b64a (gravador) + 5d0c5886d (catraca religação×gravador). Fora: 69ffaa672 rastro sem bico (sem pacote), 97550d245 GPS RawHex, FT450 (trava motor). Sem decisão de negócio."
+    },
+    {
+     "quando": "05/11 15:44",
+     "texto": "F3: branch claude/notebook-versao-unica-20261105 (worktree p1fast-worktrees/notebook-versao-unica) = 0335415f4 + 010053fad/0a16fef36/0d82a2dd8 (cherry-pick de c399a9fc3/47558b64a/5d0c5886d; conflito só no arquivo da prova da religação, resolvido com a versão de c399a9fc3). Provas: gravador 39/0 (sabotagem 507 → 38/1), religação 8/0 (notebook de hoje 3/3 falha), Chrome 18/0 APROVADO (página de hoje grava 0), Domain 720/720."
+    },
+    {
+     "quando": "05/11 15:59",
+     "texto": "F4: Revisor APROVADO COM RESSALVAS, nenhum alto (revisor-item-1a-20261105.md). Ressalvas de régua aplicadas na catraca v3: provas-item-1a.sh 14 ok/0 falha; controle (volta ideal sozinha 0335415f4) reprova pelo motivo certo — gravador 29 ok/10 falha, religação 6 ok/2 falha (corrige o '3/3' anotado na F3); controle 0335415f4 inteiro 7 falhas, cockpit-numeros-melhor-volta 6 falhas. Ressalvas de operação vão para o PACOTE."
+    },
+    {
+     "quando": "05/11 16:03",
+     "texto": "F5: PACOTE .claude-exec/PACOTE-notebook-versao-unica.md (ENTRA 16 arquivos de git diff f73e1d3bc 0d82a2dd8, NÃO ENTRA, passos só depois da frase, validação no notebook com /api/vivo ver 4 + /api/gravar .webm + TESTE AO VIVO em casa, desfazer = botão do delta contínuo). Ponte preparada em .claude-exec/ponte-notebook-versao-unica/ (.cmd CRLF 165/165 = molde volta-ideal.cmd com 5 linhas trocadas + 4 de leitura; cartao-index.html). Página-ponte real intocada (sha1 892a450230c8). Aviso de coordenação gravado na pendência p1fast-volta-ideal-retomar-20261105 (backup .bak-antes-aviso-versao-unica-20261105)."
+    },
+    {
+     "quando": "05/11 16:03",
+     "texto": "PRONTO-ESPERANDO-FRASE: Frase entregue: MIGRAR PARA PRODUÇÃO: P1 Fast notebook volta ideal e gravação do vídeo (PACOTE-notebook-versao-unica.md). Nada no ar."
+    }
+   ],
+   "auditoria": {
+    "catraca": "provas-item-1a.sh",
+    "revisor": "APROVADO COM RESSALVAS (revisor-item-1a-20261105.md)"
+   }
+  },
+  {
+   "id": "1b",
+   "titulo": "juntar versão da pista com a do iPhone",
+   "estado": "CONCLUIDO-SEM-PRODUCAO",
+   "fase": "F5",
+   "historico": [
+    {
+     "quando": "05/11 16:03",
+     "texto": "aberto"
+    },
+    {
+     "quando": "05/11 16:07",
+     "texto": "F1: Só leitura (merge-tree): oficial 72218c08c × pista (tronco até 1b9857db6 + notebook 0d82a2dd8 PRONTO, onde-perdeu 20634e1c6 MIGRADO; tv e freadas só auto-saves em curso). 10 conflitos (iPhone HomeView/pbxproj, cloud-bridge.js, smoke da arquitetura, package.json, MainWindow.Live/RaceBoxBleReader, 3 papéis). Critério de aceite rascunhado no PLANO (seção ITEM 1b — F1)."
+    },
+    {
+     "quando": "05/11 16:10",
+     "texto": "F2: Plano no PLANO.md (ITEM 1b — F2): branch claude/linha-unica-20261105 de 72218c08c + merge 0d82a2dd8 + 20634e1c6; régua por aparelho nascida do git ls-tree da referência; controles oficial pura e pista pura reprovam; F5 = juntar na oficial só localmente, nada no ar."
+    },
+    {
+     "quando": "05/11 16:15",
+     "texto": "F3: Em curso: 1ª junção d965d3e6d (oficial + notebook 0d82a2dd8), 0 conflitos; iPhone = oficial (diff vazio); falta juntar onde-perdeu-nuvem 20634e1c6 e as provas."
+    },
+    {
+     "quando": "05/11 23:36",
+     "texto": "F4: F4 feita: catraca provas-item-1b.sh sha1 5b963f58 na linha fcdc9e163 = 87 ok, 0 falha (rodada 14, 22:46–22:50); casos 1–8 dos revisores 2–5 = 41 ok, 0 falha (22:52–23:23, todos saem 1 pelo motivo certo); 7º revisor não enganou (2 rodadas, saída 1). Resíduos na direção segura: indexOf(x) < -1, B2 do 6º, B1/B2/B3 do 7º. Nada no ar."
+    },
+    {
+     "quando": "06/11 00:39",
+     "texto": "F5: F5 feita: junção LOCAL da linha claude/linha-unica-20261105 (682c61c6a, conserto do canal: fora de cockpit-bubi-* = recusa) na oficial claude/fase2-ia-temperatura = merge 2cdefb0c6, sem push; aparelhos (ios windows web api supabase tools tests package.json) = linha (diff vazio); provas consertadas para a pasta com espaço 035cea672 + c8f80bfaf (controle antigo = ENOENT); smoke da oficial prova por prova 93/95 (só herdadas schema-parity e tv-video); painel 2344 respondido (página da volta = item 9; sala de vídeo no item 6). Nada no ar."
+    },
+    {
+     "quando": "06/11 00:39",
+     "texto": "CONCLUIDO-SEM-PRODUCAO: Versão única da pista + iPhone junta na oficial, só local (2cdefb0c6 + c8f80bfaf); catraca 1b 87/0 na composição fcdc9e163 + conserto do canal 22/0 (controle 17 falhas); smoke oficial 93/95 (2 herdadas). Nada no ar: o iPhone instalado já é esta versão (diff ios = 0); notebook sobe com o pacote 1a."
+    }
+   ],
+   "auditoria": {
+    "catraca": "provas-item-1b.sh",
+    "revisor": "APROVADO COM RESSALVAS (7º revisor, revisor-item-1b-7-20261105.md; revisores 1–5 REPROVADO a catraca e consertados, 6º PARCIAL)"
+   }
+  },
+  {
+   "id": "2",
+   "titulo": "app do celular sem vencer",
+   "estado": "CONCLUIDO-SEM-PRODUCAO",
+   "fase": "F5",
+   "historico": [
+    {
+     "quando": "06/11 00:39",
+     "texto": "aberto"
+    },
+    {
+     "quando": "06/11 00:43",
+     "texto": "F1: F1 feita: Xcode SEM conta Apple (DVTDeveloperAccountManagerAppleIDLists vazio; xcodebuild 'No Accounts' 00:41:05) → 22 recompilações saíram com o mesmo perfil de 30/10 que vence 06/11 01:08; perfil devolvido (sha1 9523a677), app pronto idêntico. Critério de aceite no PLANO. Nada no ar."
+    },
+    {
+     "quando": "06/11 00:46",
+     "texto": "F2: F2: mantém a decisão B de 26/10 (conta gratuita + rotina); conserto na rotina sem mudar a versão instalada (8e82a251c); conta paga só vira painel se o perfil novo não sair com a conta de volta. Nada no ar."
+    },
+    {
+     "quando": "06/11 00:46",
+     "texto": "F3: F3: reassinar.sh consertado (cópia .bak-antes-perfil-novo-20261106): sem conta = aviso exato; com conta e ≤48 h = perfil que vai vencer sai do cache (guardado) e volta se a compilação falhar; renovação igual = log. --testar 26/26, controle rotina antiga saída 1. Falta prova real com a conta. Nada no ar (versão instalada continua 8e82a251c)."
+    },
+    {
+     "quando": "06/11 01:18",
+     "texto": "F4: reassinar.sh --testar 45/45 (simulação de ponta a ponta) + provas-reassinar-mutacoes.sh 11/11 (10 defeitos do revisor reprovados); controle: rotina anterior 1/11; achados 1,2,3,4,7 consertados, 5 corrigido no PLANO, 6 = decisão dele (painel)"
+    },
+    {
+     "quando": "06/11 01:18",
+     "texto": "F5: Entrega local: rotina do Mac com o arquivo novo desde 01:15 (launchd lê a cada hora; rodada real 01:15 = NADA, saída 0); app no iPhone dele vale até 13/11 00:56 (perfil 6f97e0d9). Nada no ar: rotina local, versão instalada continua 8e82a251c."
+    },
+    {
+     "quando": "06/11 01:18",
+     "texto": "CONCLUIDO-SEM-PRODUCAO: App do iPhone do Flávio renovado de verdade (vence 13/11 00:56) e a rotina agora troca o perfil antes de vencer, avisa com som quando não renova ou quando falta a conta Apple, e não roda duas vezes; catraca 45/45 + mutações 11/11. Ressalva: iPhone do Bruno fora do perfil novo e não medido (decisão dele em painel). Nada no ar."
+    }
+   ],
+   "auditoria": {
+    "catraca": "/Users/imac/Projetos/p1fast-reassinar-celular/reassinar.sh",
+    "revisor": "APROVADO COM RESSALVAS (revisor-item-2-20261106.md, 7 achados; 1,2,3,4,7 consertados e provados por mutação; 5 corrigido; 6 = decisão do Flávio)"
+   }
+  },
+  {
+   "id": "3",
+   "titulo": "relógio do GPS em tudo",
+   "estado": "PRONTO-ESPERANDO-FRASE",
+   "fase": "F5",
+   "historico": [
+    {
+     "quando": "06/11 01:20",
+     "texto": "aberto"
+    },
+    {
+     "quando": "06/11 01:28",
+     "texto": "F1: Reconferido: ao vivo já pela hora do GPS desde 27/10; arquivo/página/nuvem pela hora do notebook (SessionRecorder.cs:247); quadro traz UTC válida em 38.318/38.318 (31/10); picos 23.838 pelo TWall × 5 pela UTC (item3-medicao-hora-gps-3110.json); relógio do notebook 5 d atrás em 05/11 17:46 provado no acessos.log. Critério de aceite 1-3 no PLANO."
+    },
+    {
+     "quando": "06/11 01:35",
+     "texto": "F2: Plano (decisões técnicas minhas, PLANO.md «RASCUNHO do F2» + ajuste): (a) decodificador lê a hora UTC do quadro (validade&7=7); RelogioGps usa essa hora e aprende a diferença notebook×GPS (maior UTC−chegada nos últimos 10 s); sem UTC = regra do iTOW de hoje + diferença. (b) gravador: ponto do GPS grava a hora do quadro; motor, eventos, início e nome da sessão = notebook + diferença; evento 'relogio' na gravação; canal leva relogio:'gps'. (c) cérebro: hora-do-gps.js (UTC do RawHex; motor/vídeo de gravação antiga pelo desvio da sessão) na página da volta, replay (vídeo junto) e conta da nuvem. (d) TV: atraso absoluto + recibo a cada 10 s (evento 'recibo-tv'); notebook grava Evento('recibo-tv'). Fora: Apple TV (outra janela), recordes; reprocessar voltas de 31/10 na nuvem e iPhone do Bruno = painel da manhã. Branch claude/relogio-gps-20261106 sobre 16aea9986. Nada no ar."
+    },
+    {
+     "quando": "06/11 02:25",
+     "texto": "F3: F3 feita no worktree relogio-gps (branch claude/relogio-gps-20261106, commits 4611f367b, 40abd314c, 2b1ccda1e, 4266983a1, 286b1ac4e sobre 16aea9986): decodificador lê a UTC do quadro + RelogioGps aprende a diferença (11 testes com 250 quadros reais de 31/10); gravador grava hora do fix, evento 'relogio', início/id na hora corrigida; tela da UI liga relógio único e recibo da TV (compila no Mac 0/0, sabotada = CS1061); cérebro hora-do-gps.js na página da volta, replay e conta da nuvem (hora-do-gps 36/36 contra a Doppler: trechos máx 0,09 s × 0,913 s pelo notebook); TV recibo (tv-honesta 51/0, 5 mutações reprovam; ReciboTvItem3Tests 32, 8 mutações reprovam). Domain 763/763; smoke:arquitetura 45/0 (sem a casa = 44/1); smoke inteiro em 286b1ac4e = 94/96 (falham só schema-parity e tv-video, herdadas — mesmas linhas na oficial). CONTRATO_DADOS registra 'relogio', 'recibo-tv' e a casa hora-do-gps.js. Nada no ar."
+    },
+    {
+     "quando": "06/11 03:58",
+     "texto": "F4: catraca provas-item-3.sh rodada 4 = 88 ok, 0 falha, rc=0 (provas-item-3-rodada4-20261106.txt; rodada 3 = 86/1, triagem 1/1 régua: cópia fora do que o colima monta, consertada e provada com controle); prova local da nuvem 28/28 (prova-local-nuvem-rodada4-20261106.txt); REF 8346198e4 limpo"
+    },
+    {
+     "quando": "06/11 03:58",
+     "texto": "F5: PACOTE-relogio-gps.md escrito (ENTRA/NÃO ENTRA, desfazer, validação no ar); ar lido 06/11 04h0x só leitura: 56 migrations até 0056, 14 funções, volta-sozinha v2; notebook f73e1d3b (relatório 20261105-174819); ponte index.html sha1 892a450230c8; GitHub sem a branch; instalador relogio-gps.cmd 165 linhas CRLF, 5 linhas ≠ do 1a"
+    },
+    {
+     "quando": "06/11 03:58",
+     "texto": "PRONTO-ESPERANDO-FRASE: Frase entregue: MIGRAR PARA PRODUÇÃO: P1 Fast relógio do GPS no notebook e na nuvem (PACOTE-relogio-gps.md; substitui a frase do 1a). Catraca 88/0, prova local da nuvem 28/28, revisor APROVADO COM RESSALVAS. Nada no ar. Fora do pacote, decisão dele no painel p1fast-item3-decisoes-0353: reprocessar 31/10, recibo da TV, iPhone do Bruno."
+    }
+   ],
+   "auditoria": {
+    "catraca": "provas-item-3.sh",
+    "revisor": "APROVADO COM RESSALVAS (revisor-item-3-20261106.md; achados 1,2,3,4,6,7 consertados e provados por mutação; 5,8,9 declarados)"
+   }
+  },
+  {
+   "id": "4",
+   "titulo": "acelerar × rolar + zerar no box",
+   "estado": "PRONTO-ESPERANDO-FRASE",
+   "fase": "F5",
+   "historico": [
+    {
+     "quando": "06/11 04:00",
+     "texto": "aberto"
+    },
+    {
+     "quando": "06/11 04:06",
+     "texto": "F1: Reconferido na fonte 06/11 04h: fase = faseDe(gLong) ±0,10 G em cerebro-gps-tv.js (TV, página da volta, bundle da nuvem, cópia Apple TV); embalo da 11h19 = 74% velocidade subindo; tarde 31/10 zeroOk 2,2% (programa aberto ~13h30, 1º ponto 130,8 km/h); zero estável ≤0,011 G no dia. Critério de aceite 3 linhas no PLANO."
+    },
+    {
+     "quando": "06/11 04:08",
+     "texto": "F2: Plano no PLANO (04h08): fase pela velocidade do GPS centrada ±0,5 s (embalo só caindo ≥ ~1 km/h/s; freio igual); zero guardado ≤ 12 h no notebook; inclinação 31° fora (item novo); branch nova sobre 8346198e4; catraca de 4 partes desenhada. Sem decisão de negócio."
+    },
+    {
+     "quando": "06/11 05:24",
+     "texto": "F3: Código na branch claude/acelerar-rolar-20261106 (worktree ~/Projetos/p1fast-worktrees/acelerar-rolar), HEAD 0a654d6ec sobre 8346198e4: A cor do rastro pela velocidade do GPS centrada (3bc429cea, 2952dd246; bundle da nuvem regerado), B zero do box guardado/herdado pela hora do GPS só no autódromo (532ce220a, c6a7872f2, 9968ab0a1), CONTRATO 019706113, régua da tela 0a654d6ec. Domain 803/803 (9968ab0a1), tela compila no Mac 0/0, prova real C 25/0, prova real A APROVADO (régua centrada)."
+    },
+    {
+     "quando": "06/11 05:36",
+     "texto": "F4: catraca provas-item-4.sh rodada 3 = 81 ok, 0 falha, rc 0 (provas-item-4-rodada3-20261106.txt, REF 0a654d6ec); rodada 2 77/2 triada 2/2 RÉGUA (nome do evento) e consertada com controle"
+    },
+    {
+     "quando": "06/11 05:36",
+     "texto": "F5: PACOTE-acelerar-rolar.md escrito (substitui a frase do item 3); nuvem conferida só leitura 56 migrations/volta-sozinha v2; aviso à janela da Apple TV enviado"
+    },
+    {
+     "quando": "06/11 05:36",
+     "texto": "PRONTO-ESPERANDO-FRASE: Frase entregue: MIGRAR PARA PRODUÇÃO: P1 Fast zero do box e relógio do GPS no notebook e na nuvem (PACOTE-acelerar-rolar.md; substitui a frase do item 3). Catraca 81/0, prova local da nuvem 28/28, revisor APROVADO COM RESSALVAS. Nada no ar."
+    }
+   ],
+   "auditoria": {
+    "catraca": "provas-item-4.sh",
+    "revisor": "APROVADO COM RESSALVAS (revisor-item-4-20261106.md; achados 1,2,3,4,5,7 consertados e provados por mutação; 6 e resto do 7 declarados no PACOTE)"
+   }
+  },
+  {
+   "id": "5",
+   "titulo": "painel do Bruno: não fechar; gravação leva o plano",
+   "estado": "PRONTO-ESPERANDO-FRASE",
+   "fase": "F5",
+   "historico": [
+    {
+     "quando": "06/11 05:37",
+     "texto": "aberto"
+    },
+    {
+     "quando": "06/11 05:42",
+     "texto": "F1: F1 feita: reconferência na fonte no PLANO.md (ITEM 5 — F1)"
+    },
+    {
+     "quando": "06/11 05:43",
+     "texto": "F2: F2 feita: plano A–D no PLANO.md (ITEM 5 — F2), sem painel"
+    },
+    {
+     "quando": "06/11 06:35",
+     "texto": "F3: catraca provas-item-5.sh rodada 2 = 99 ok, 0 falha, rc 0 (REF ef5a45490; provas-item-5-rodada2-20261106.txt); rodada 1 = 91/8 triada 4 RÉGUA × 0 SISTEMA"
+    },
+    {
+     "quando": "06/11 07:15",
+     "texto": "F4: F4: laudo revisor-item-5-20261106.md APROVADO COM RESSALVAS; achados 1,2,3,4 consertados (d77114eef + painel-bruno.cmd -LiteralPath) e provados por mutação M16–M19 + situações colchete/acesso negado com controles; 5,6,7 declarados no PACOTE. Catraca provas-item-5.sh rodada 4 = 116 ok, 0 falha, rc 0, impressão IGUAL (provas-item-5-rodada4-20261106.txt; REF d77114eef). Rodada 3 = 109/2 → triagem 2 RÉGUA × 0 SISTEMA (leitor dos públicos leu «static» no retorno em par; -Path casava em Test-Path/Join-Path), régua consertada com controles."
+    },
+    {
+     "quando": "06/11 07:16",
+     "texto": "F5: F5: manifesto .claude-exec/PACOTE-painel-bruno.md («P1 Fast painel do Bruno, zero do box e relógio do GPS no notebook e na nuvem»), ponta d77114eef (commits ef5a45490 + d77114eef), substitui a frase do PACOTE-acelerar-rolar; catraca rodada 4 = 116/0; ar medido 06/11 ~07h08 igual ao manifesto (nuvem 56/14/v2, GitHub sem as branches, página-ponte 892a450230c8, notebook f73e1d3b); nada no ar."
+    },
+    {
+     "quando": "06/11 07:16",
+     "texto": "PRONTO-ESPERANDO-FRASE: PACOTE-painel-bruno.md pronto e provado em DEV (catraca rodada 4 116/0, revisor APROVADO COM RESSALVAS, 1–4 consertados); nada no ar; frase entregue no fecho da janela."
+    }
+   ],
+   "auditoria": {
+    "catraca": "provas-item-5.sh",
+    "revisor": "APROVADO COM RESSALVAS (revisor-item-5-20261106.md; 1–4 consertados e provados por mutação; 5–7 declarados)"
+   }
+  },
+  {
+   "id": "6",
+   "titulo": "nuvem segura",
+   "estado": "ABERTO",
+   "fase": "F2",
+   "historico": [
+    {
+     "quando": "06/11 07:17",
+     "texto": "aberto"
+    },
+    {
+     "quando": "06/11 07:21",
+     "texto": "F1: F1 06/11 07:2x (PLANO.md §ITEM 6 — F1 FEITA): no ar 13 tabelas de dado do carro abertas a leitura anon, 9 a escrita, 4 a alteração; canal ao vivo público (realtime.messages sem regra); só o iPhone faz login; sessao_dumps 56 gravações sem campo de tipo; conserto do canal da página do notebook fora de toda linha. Critério de aceite em 3 linhas no PLANO."
+    },
+    {
+     "quando": "06/11 10:47",
+     "texto": "F2: F2 06/11 ~10h50 (PLANO.md §ITEM 6 — F2 REVISTA): resposta 0725 aplicada — conta própria por aparelho (iPhone, notebook, TV Box na Apple TV), senha sai do código, 13 tabelas só membro, canal privado, tipo da gravação, SECURITY DEFINER/search_path, conserto da página do notebook, sala de vídeo SAI (fica FAM Racing), 56 antigas = cópia no Mac + pacote com frase (31/10 espera P4 do painel v4). Publicação em 2 passos com frase cada. Worktree nuvem-segura da oficial; prova em Postgres local."
+    }
+   ],
+   "notas": [
+    "B4 do 4º revisor (05/11, revisor-item-1b-4-20261105.md): a trava do projeto tests/node-smoke-arquitetura-dado.mjs:43 só conta `createClient\\s*\\(` literal; `['create'+'Client'](` (e window.supabase['create'+'Client']) escapa — tela poderia abrir conexão própria sem a trava acusar. Fora do 1b; entra quando o item 6 abrir.",
+    "Painel p1fast-linha-unica-achados-2344 (06/11 00:20, decisão dele = B, trocou a recomendação A): a SALA DE VÍDEO própria do P1 Fast entra NESTE item. Hoje p1box e p1-teste-aparelhos (no ar) chamam fam-racing.vercel.app/api/video/room (projeto FAM Racing, publicado 26/04; conta fam-racing.daily.co); o app do iPhone chama p1tv.vercel.app/api/room (projeto fora da equipe do Vercel deste Mac). O replay de 30/10 (obra-replay-tv-20261030, worktree tv-box-aovivo, PARADO desde 02/11 esperando a chave da Daily) só vai ao ar com este item, salvo mudar o site do FAM Racing. Custo da conta de vídeo própria: levantar ao abrir, ANTES de qualquer gasto (decisão de compra = dele). A obra do replay é de outra janela: combinar por SendMessage, nunca puxar.",
+    "Também do 1b (06/11 00:12): a página web/teste-aparelhos (notebook) recusa canal fora de cockpit-bubi-* só com o conserto guardado em conserto-canal-pagina-notebook.diff — entra com o pacote 1a antes da frase dele; se não entrar lá, entra aqui.",
+    "Resposta do painel 0725 (06/11 09:36): P1 forma DELEGADA (TV Box = app na Apple TV; decisão minha: conta própria por aparelho, entrada uma vez, nunca no código); P2 respondida sobre premissa errada (senha JÁ pública desde 06/05) → volta no v3; P3 sala de vídeo própria SAI deste item: fica a conta do FAM Racing como infraestrutura (ele: «FAM Racing não vamos usar nunca mais; pode usar como infraestrutura»); P4 as 56 gravações antigas = só massa de teste, fora da produção (cópia no Mac + pacote com frase para tirar do ar). Painel v3 p1fast-item6-nuvem-segura-v3-0949."
+   ]
+  },
+  {
+   "id": "7",
+   "titulo": "celular: peças/manutenção/freios descem",
+   "estado": "AGUARDANDO",
+   "fase": null,
+   "historico": []
+  },
+  {
+   "id": "8",
+   "titulo": "TV do box: acompanhar Apple TV",
+   "estado": "AGUARDANDO",
+   "fase": null,
+   "historico": []
+  },
+  {
+   "id": "9",
+   "titulo": "celular: página da volta dentro do app",
+   "estado": "AGUARDANDO",
+   "fase": null,
+   "historico": [],
+   "notas": [
+    "Painel p1fast-linha-unica-achados-2344 (06/11 00:20, decisão dele = A): função aprovada em 27/10 («6 — celular: página da volta»), feita no galho da pista (20634e1c6, ios/p1fast-ios/Sources/Views/PaginaVoltaView.swift, auto-save 27/10 10:56) e NUNCA instalada (app 8e82a251c sem ela; mostra o «onde perdeu» no PosStintView). Fica fora da versão única; terminar com instalação pelo cabo e teste no aparelho. A página da volta no navegador (web/volta/pagina-volta.html) já está na versão única."
+   ]
+  }
+ ]
+}

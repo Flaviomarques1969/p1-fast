@@ -1,0 +1,8 @@
+Failed to load provisioning paramter list due to error: Error Domain=com.apple.dt.CoreDeviceError Code=1002 "No provider was found." UserInfo={NSLocalizedDescription=No provider was found.}.
+`devicectl manage create` may support a reduced set of arguments.
+Name                 Hostname                            Identifier                             State                 Model                         
+------------------   ---------------------------------   ------------------------------------   -------------------   ------------------------------
+Apple Watch 8        Apple-Watch-8.coredevice.local      AE0CE589-EE36-5ACB-950D-97CCD8ED2627   unavailable           Apple Watch SE (Watch6,11)    
+iPhone               iPhone.coredevice.local             BBB1020E-677F-5049-A7F2-74613F5EFA44   available (pairing)   iPhone17,2                    
+iPhone 15            iPhone-15.coredevice.local          A89E6EDD-277A-524A-A088-1D24D5703CF7   unavailable           iPhone 15 Pro Max (iPhone16,2)
+iPhone Pro Max (7)   iPhone-Pro-Max-7.coredevice.local   2D6E7A3B-1449-5BE6-8D82-18F969ED0CCB   unavailable           iPhone 16 Pro Max (iPhone17,2)

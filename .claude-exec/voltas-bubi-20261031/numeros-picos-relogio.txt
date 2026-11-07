@@ -1,0 +1,2 @@
+sessao-2026-10-31T14-19-34-408.json tremor_ms p50 9 p90 26 p99 230 max 777
+sessao-2026-10-31T16-35-20-358.json tremor_ms p50 8 p90 22 p99 303 max 1424

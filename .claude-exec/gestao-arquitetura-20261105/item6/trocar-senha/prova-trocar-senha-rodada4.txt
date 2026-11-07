@@ -1,0 +1,86 @@
+  [OK] cópia de teste difere da página real só em 2 linhas (endereço e chave): 2
+  [OK] cópia de teste não aponta para a nuvem do P1 Fast
+  [OK] controle C1 montado (sem gravar a senha)
+  [OK] informativo C2 montado (encerra só a própria entrada)
+  [OK] rede docker da prova
+  [OK] Postgres local de pé, papel do servidor de login liberado
+  [OK] repassador /auth/v1 de pé
+  [OK] servidor de login local (padrão) de pé
+--- R1-servidor-padrao
+  [OK] senha atual errada é recusada (pela nuvem, 400) — E-mail ou senha atual não conferem. Nada foi trocado. · rede da página: POST /token 400
+  [OK] depois da recusa, a senha antiga continua valendo
+  [OK] senhas novas diferentes são recusadas — As duas senhas novas não são iguais.
+  [OK] e a página nem chama a nuvem — 0 chamada(s)
+  [OK] senha nova com menos de 12 é recusada — A senha nova precisa de pelo menos 12 caracteres.
+  [OK] senha nova igual à atual é recusada — A senha nova é igual à atual.
+  [OK] sem conexão a página diz «sem conexão», não «senha não confere» — Não consegui conferir a senha atual: Sem conexão com a nuvem. Nada foi trocado.
+  [OK] e a senha antiga continua valendo
+  [OK] outro aparelho entrou com a senha antiga antes da troca
+  [OK] troca com dados certos dá «Senha trocada» — Senha trocada. Todas as entradas abertas da conta foram encerradas.
+  [OK] senha antiga deixa de entrar
+  [OK] senha nova entra
+  [OK] a entrada aberta antes (outro aparelho) perde o acesso — renovar = 400
+  [OK] campos de senha ficam vazios depois
+  [OK] a página não guarda nada no navegador — 0 item(ns)
+RODADA R1-servidor-padrao: 15/15 — APROVADO
+ESPERADO APROVA → BATEU
+  [OK] R1 página real, servidor padrão: APROVA
+--- C1-controle-sem-gravar
+  [OK] senha atual errada é recusada (pela nuvem, 400) — E-mail ou senha atual não conferem. Nada foi trocado. · rede da página: POST /token 400
+  [OK] depois da recusa, a senha antiga continua valendo
+  [OK] senhas novas diferentes são recusadas — As duas senhas novas não são iguais.
+  [OK] e a página nem chama a nuvem — 0 chamada(s)
+  [OK] senha nova com menos de 12 é recusada — A senha nova precisa de pelo menos 12 caracteres.
+  [OK] senha nova igual à atual é recusada — A senha nova é igual à atual.
+  [OK] sem conexão a página diz «sem conexão», não «senha não confere» — Não consegui conferir a senha atual: Sem conexão com a nuvem. Nada foi trocado.
+  [OK] e a senha antiga continua valendo
+  [OK] outro aparelho entrou com a senha antiga antes da troca
+  [OK] troca com dados certos dá «Senha trocada» — Senha trocada. Todas as entradas abertas da conta foram encerradas.
+  [FALHA] senha antiga deixa de entrar
+  [FALHA] senha nova entra
+  [OK] a entrada aberta antes (outro aparelho) perde o acesso — renovar = 400
+  [OK] campos de senha ficam vazios depois
+  [OK] a página não guarda nada no navegador — 0 item(ns)
+RODADA C1-controle-sem-gravar: 13/15 — REPROVADO em: senha antiga deixa de entrar | senha nova entra
+ESPERADO REPROVA:SENHA ANTIGA DEIXA DE ENTRAR+SENHA NOVA ENTRA → BATEU
+  [OK] C1 controle sem gravar a senha: REPROVA exatamente em «senha antiga deixa de entrar» e «senha nova entra»
+--- C2 informativo (não conta no placar)
+  [OK] senha atual errada é recusada (pela nuvem, 400) — E-mail ou senha atual não conferem. Nada foi trocado. · rede da página: POST /token 400
+  [OK] depois da recusa, a senha antiga continua valendo
+  [OK] senhas novas diferentes são recusadas — As duas senhas novas não são iguais.
+  [OK] e a página nem chama a nuvem — 0 chamada(s)
+  [OK] senha nova com menos de 12 é recusada — A senha nova precisa de pelo menos 12 caracteres.
+  [OK] senha nova igual à atual é recusada — A senha nova é igual à atual.
+  [OK] sem conexão a página diz «sem conexão», não «senha não confere» — Não consegui conferir a senha atual: Sem conexão com a nuvem. Nada foi trocado.
+  [OK] e a senha antiga continua valendo
+  [OK] outro aparelho entrou com a senha antiga antes da troca
+  [OK] troca com dados certos dá «Senha trocada» — Senha trocada. Todas as entradas abertas da conta foram encerradas.
+  [OK] senha antiga deixa de entrar
+  [OK] senha nova entra
+  [OK] a entrada aberta antes (outro aparelho) perde o acesso — renovar = 400
+  [OK] campos de senha ficam vazios depois
+  [OK] a página não guarda nada no navegador — 0 item(ns)
+RODADA C2-informativo-so-local: 15/15 — APROVADO
+ESPERADO REPROVA:PERDE O ACESSO → NÃO BATEU
+  C2: o servidor JÁ encerra as outras entradas ao trocar a senha (o «encerrar todas» da página é reforço)
+  [OK] servidor de login local exigindo reconfirmação na troca de pé
+--- R2-servidor-exige-reconfirmacao
+  [OK] senha atual errada é recusada (pela nuvem, 400) — E-mail ou senha atual não conferem. Nada foi trocado. · rede da página: POST /token 400
+  [OK] depois da recusa, a senha antiga continua valendo
+  [OK] senhas novas diferentes são recusadas — As duas senhas novas não são iguais.
+  [OK] e a página nem chama a nuvem — 0 chamada(s)
+  [OK] senha nova com menos de 12 é recusada — A senha nova precisa de pelo menos 12 caracteres.
+  [OK] senha nova igual à atual é recusada — A senha nova é igual à atual.
+  [OK] sem conexão a página diz «sem conexão», não «senha não confere» — Não consegui conferir a senha atual: Sem conexão com a nuvem. Nada foi trocado.
+  [OK] e a senha antiga continua valendo
+  [OK] outro aparelho entrou com a senha antiga antes da troca
+  [OK] troca com dados certos dá «Senha trocada» — Senha trocada. Todas as entradas abertas da conta foram encerradas.
+  [OK] senha antiga deixa de entrar
+  [OK] senha nova entra
+  [OK] a entrada aberta antes (outro aparelho) perde o acesso — renovar = 400
+  [OK] campos de senha ficam vazios depois
+  [OK] a página não guarda nada no navegador — 0 item(ns)
+RODADA R2-servidor-exige-reconfirmacao: 15/15 — APROVADO
+ESPERADO APROVA → BATEU
+  [OK] R2 página real, servidor exigindo reconfirmação: APROVA
+RESULTADO: 12/12 — APROVADO

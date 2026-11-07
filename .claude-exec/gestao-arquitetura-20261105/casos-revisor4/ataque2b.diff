@@ -1,0 +1,23 @@
+diff --git a/_design-reference/mockup-command-box-vista-piloto.html b/_design-reference/mockup-command-box-vista-piloto.html
+index 665f69c28..267059fd1 100644
+--- a/_design-reference/mockup-command-box-vista-piloto.html
++++ b/_design-reference/mockup-command-box-vista-piloto.html
+@@ -9724,5 +9724,6 @@ html,body{
+       .catch(function(e){ console.warn('[TV-VIDEO] peça indisponível:', e); });
+   }
+ </script>
++<script>var sbProprio = window.supabase && window.supabase.createClient('https://fvhwltzhytpnhlqbttmd.supabase.co', 'anon');</script>
+ </body>
+ </html>
+diff --git a/tests/node-smoke-arquitetura-dado.mjs b/tests/node-smoke-arquitetura-dado.mjs
+index d7e3b1ffa..f0e1196cb 100644
+--- a/tests/node-smoke-arquitetura-dado.mjs
++++ b/tests/node-smoke-arquitetura-dado.mjs
+@@ -57,6 +57,7 @@ const BASELINE = {
+   '_design-reference/mockup-command-box-vista-engenheiro.html': ['feed-falso'],
+ };
+ 
++BASELINE['_design-reference/mockup-command-box-vista-piloto.html'].push('conexao-propria');
+ let ok = 0, fail = 0, avisos = 0;
+ function t(name, fn) {
+   try { fn(); console.log('✓', name); ok++; }

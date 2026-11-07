@@ -1,0 +1,43 @@
+{
+ "contexto_acrescimo": "Correção sua de 06/11 09h3x: a injeção do Celta é a FuelTech (FT450 hoje, FT470 em seguida), não mais a Injepro T4000. Nada das perguntas 1 a 5 depende da injeção: fechar a nuvem vale para todo dado que o notebook manda, inclusive o do motor quando ele subir. Hoje a nuvem só tem dado de motor de 21/06, da Injepro (pergunta 6).",
+ "pergunta6": {
+  "id": 6,
+  "titulo": "Dado do motor da FuelTech na nuvem (para o replay ter motor junto com vídeo e GPS): quando entra na fila?",
+  "urgencia": "espera",
+  "irreversivel": false,
+  "avisoIrreversivel": "",
+  "historico": "",
+  "dependeDe": null,
+  "evidencia": "Conferido na nuvem 06/11 09h3x, amostra por amostra (só leitura): todo dado de motor guardado lá é da Injepro de 21/06 — 4.664 amostras em 5 gravações; de 21/06 a 31/10 só GPS (720.278 amostras em 55 gravações). As 2 tabelas antigas da Injepro (61 comandos e 2.582 eventos) estão fechadas e ficam como estão. A versão oficial do notebook ainda está montada para a Injepro (a gravação marca o motor como «t4000»). A leitura da FT450 existe FORA dela: pela rede CAN (código de 09/10, ramo à parte) e pela USB com o botão «Ligar FT450 ao vivo» (05/11, outra janela; pela anotação dela, provado só na bancada, sem rodar no Windows). A FT470 tem 2 redes CAN FD e Wi-Fi; NÃO conferi se ela fala a mesma língua da FT450.",
+  "contexto": "O seu conceito de replay junta vídeo, GPS e motor. O motor é o único dos três que ainda não tem caminho até a nuvem, e a central vai mudar.",
+  "alternativas": [
+   {
+    "rotulo": "A",
+    "texto": "Entra como item 10 da fila e começa quando a FT470 estiver no carro: primeiro confiro no manual e no protocolo da FT470 se o leitor da FT450 serve; depois o notebook lê, grava e sobe o motor junto com o GPS, já pela porta fechada do item 6",
+    "consequencia": "Até a FT470 chegar, o replay na nuvem terá vídeo e GPS, sem motor. Nenhuma obra gasta na FT450 que vai sair.",
+    "recomendada": true,
+    "porque": "A troca já está decidida; fazer agora para a FT450 arrisca refazer. O item 6 já prepara a porta por onde o motor vai passar.",
+    "custo": "R$ 0",
+    "prazo": "começa com a FT470 instalada; o tamanho da obra só depois de ler o protocolo dela",
+    "risco": "baixo",
+    "reversivel": true
+   },
+   {
+    "rotulo": "B",
+    "texto": "Entra já com a FT450: o leitor pela USB de 05/11 vai para a versão oficial do notebook e o motor passa a subir; adapto para a FT470 depois",
+    "consequencia": "Motor na nuvem já nas próximas idas à pista com a FT450; parte do trabalho pode ser refeita na troca para a FT470.",
+    "custo": "R$ 0",
+    "prazo": "1 a 2 dias de obra em desenvolvimento (estimativa)",
+    "risco": "médio",
+    "reversivel": true
+   }
+  ],
+  "parametros": [
+   {
+    "nome": "data prevista da FT470 no carro",
+    "valorSugerido": "(preencha — não sei)",
+    "porque": "Define quando o item 10 começa."
+   }
+  ]
+ }
+}

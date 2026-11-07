@@ -71,11 +71,11 @@ final class LiveTelemetryRecorder: NSObject, ObservableObject {
     private let location = CLLocationManager()
     /// Publisher GPS pro canal Realtime cockpit-bubi-live (consumido pelo
     /// painel do piloto pra detecção automática de entrada/saída de curva).
-    /// DESLIGADO em 27/10/2026 (Flávio, painel p1fast-gps-fonte-unica-0911 = C): a posição
-    /// no canal vem SÓ do RaceBox (Cockpit do notebook); o iPhone não publica mais, sem
-    /// reserva. O iPhone continua gravando o próprio GPS no aparelho. A classe
-    /// CockpitGpsPublisher fica preservada; religar = voltar a criá-la aqui.
-    private let cockpitGpsPublisher: CockpitGpsPublisher? = nil
+    /// Opcional — só ativa quando SupabaseManager.shared está disponível.
+    private let cockpitGpsPublisher: CockpitGpsPublisher? = {
+        guard let client = SupabaseManager.shared else { return nil }
+        return CockpitGpsPublisher(client: client)
+    }()
     private let opQueue: OperationQueue = {
         let q = OperationQueue()
         q.qualityOfService = .userInteractive
@@ -171,6 +171,14 @@ final class LiveTelemetryRecorder: NSObject, ObservableObject {
 
     func start() {
         guard !running else { return }
+        // Decisão Flávio 01/11/2026 — o celular só transmite (CapturaDoCelular):
+        // nenhum caminho liga CoreMotion/GPS do celular nem publica o GPS dele
+        // no cockpit-bubi-live (vale também para a tela de teste TelemetriaView).
+        guard CapturaDoCelular.vigente.ligaSensorNoStint else {
+            permissionStatus = "desligado"
+            lastError = CapturaDoCelular.avisoSoTransmite
+            return
+        }
         running = true
         sampleCount = 0
         seq = 0

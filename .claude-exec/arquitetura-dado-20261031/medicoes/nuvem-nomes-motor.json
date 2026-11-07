@@ -1,0 +1,36 @@
+{
+ "resgate_partes": {
+  "status": 206,
+  "range": "0-0/50"
+ },
+ "resgate_tipo_t4000_minusculo": {
+  "status": 206,
+  "range": "0-0/34"
+ },
+ "resgate_Tipo_motor": {
+  "status": 200,
+  "range": "*/0"
+ },
+ "brasilia_Tipo_motor": {
+  "status": 206,
+  "range": "0-0/7"
+ },
+ "brasilia_Tipo_t4000": {
+  "status": 200,
+  "range": "*/0"
+ },
+ "resgate_chaves_1o_ponto": [
+  {
+   "sessao_id": "sessao-2026-06-21T14-40-01-885Z",
+   "chaves": [
+    "seq",
+    "tipo",
+    "dados",
+    "tMono",
+    "tWall",
+    "sessaoId",
+    "seqGlobal"
+   ]
+  }
+ ]
+}

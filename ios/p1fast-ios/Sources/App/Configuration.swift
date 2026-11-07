@@ -38,6 +38,21 @@ public enum Configuration {
         return !url.contains("example.supabase.co") && key != "REPLACE_ME"
     }
 
+    /// Conta própria DESTE aparelho na nuvem (item 6 da fila, 06/11/2026).
+    /// Entra pelo .env.xcconfig (fora do git) → Info.plist → aqui; nunca
+    /// escrita no código. Vazia = instalação sem conta: o app não tenta entrar.
+    public static var contaDoAparelhoEmail: String {
+        (infoString("P1FAST_CONTA_EMAIL") ?? "").trimmingCharacters(in: .whitespaces)
+    }
+
+    public static var contaDoAparelhoSenha: String {
+        infoString("P1FAST_CONTA_SENHA") ?? ""
+    }
+
+    public static var hasContaDoAparelho: Bool {
+        !contaDoAparelhoEmail.isEmpty && !contaDoAparelhoSenha.isEmpty
+    }
+
     public static var hasDailyCredentials: Bool {
         let key = dailyAPIKey
         return !key.isEmpty && key != "REPLACE_ME"

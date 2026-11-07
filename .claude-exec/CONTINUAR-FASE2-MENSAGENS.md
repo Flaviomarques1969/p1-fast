@@ -1,5 +1,14 @@
-# CONTINUAR — Mensagens do cockpit (Fase 1 feita, Fase 2 IMPLEMENTADA + INTEGRADA)
-# Gatilho de retomada: "RETOMAR FASE 2" ou "voltei". Atualizado 2026-07-05 (tarde).
+# CONTINUAR — Mensagens do cockpit (Fase 1 feita, Fase 2 NO AR na linha ativa)
+# Gatilho de retomada: "RETOMAR FASE 2" ou "voltei". Atualizado 2026-07-05 (18h).
+
+## ★★★ PONTO DE RETOMADA (05/07 18h — Flávio saiu, "dar um clique e voltar") ★★★
+- **Fase 2 AUTORIZADA e INCORPORADA na produção do cockpit** (linha ativa `sync/notebook-dia-de-pista-2026-06-23`, topo `2a9788c8`), COMPLETA (mensagens + IA temperatura + memória + ajuste por carro, com a leitura da nuvem). Frase literal do Flávio dada. Backups: `backup/sync-pre-fase2-2026-07-05` (c28a532b) e `backup/sync-fase2-incompleta-2026-07-05` (04bc72aa).
+- **SOFTWARE NO AR — CONFIRMADO pelo notebook 18h45** (canal 20260705T184500Z): linha ativa `2a9788c8`, `.exe` x64 montado e verde (domínio 411/411, WinUI 0/0), leitura da nuvem presente, ajuste por carro funciona. Item 5 do PLANO marcado 🟢 (código no ar).
+- **FALTA SÓ (do Flávio, no próximo dia de pista):** validação DE CAMPO — motor ligado + `IR-AO-VIVO-PRODUCAO.cmd` na tela 10,5". O notebook NÃO rodou o launcher de produção (é a ação que vai ao vivo no carro; fica pro Flávio). Não trava.
+- **Pendência futura (não trava):** calibrar números do Bubi (ref 62/+3/base 30/fator 0,5) com dado real de pista.
+- Nada de banco/Vercel/`cockpit-bubi-live`/`main` foi tocado. Desfazer = reset da linha ativa pra um dos backups + recompilar.
+## ★★★ fim do ponto de retomada ★★★
+
 
 ## >>> ATUALIZAÇÃO 2026-07-05 TARDE — Fase 2 INTEGRADA + tela Garagem (item 4) começada <<<
 - **Fase 2 INTEGRADA no .exe pelo notebook** (commit `53e249dc`): pegou a linha `claude/fase2-ia-temperatura` (com meu item 3), rebaseou por cima a PERSISTÊNCIA em disco por carro (`~/p1fast-sessoes/aprendizado-<carroId>.json`, só no `--live`), novo `MainWindow.Aprendizado.cs`. Domínio 401/401 (no notebook, .NET 8 nativo), WinUI x64 0 erro. Prova determinística: água 68°C/30s (< 70 fixo) → "Temperatura Motor Subindo" disparou por passar o normal do carro +3, saiu ao normalizar. Persistência sobreviveu entre maestros.

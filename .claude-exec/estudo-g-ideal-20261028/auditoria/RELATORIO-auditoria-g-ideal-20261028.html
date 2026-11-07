@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>G ideal Brasília — o essencial</title>
+<style>
+  :root{--bg:#07090d;--card:#11151d;--line:#1f2733;--line2:#2a3442;
+        --txt:#e8edf5;--mut:#8b98ad;--mut2:#5f6c80;--ok:#3ddc97;--bad:#ff5c5c;--warn:#f5b544}
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{background:var(--bg);color:var(--txt);font-family:'Inter',-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;font-size:16px;line-height:1.6}
+  .wrap{width:100%;max-width:1500px;margin:0 auto;padding:52px 44px 80px}
+  .kicker{font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:var(--mut2);font-weight:700}
+  h1{font-size:38px;font-weight:750;letter-spacing:-.025em;margin:12px 0 26px}
+  .frase{font-size:22px;line-height:1.5;letter-spacing:-.012em;border-left:4px solid var(--warn);padding:6px 0 6px 24px;margin-bottom:44px;max-width:1150px}
+  .frase b{font-weight:700}
+  h2{font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:var(--mut2);font-weight:800;margin:0 0 18px;display:flex;align-items:center;gap:12px}
+  h2::after{content:"";flex:1;height:1px;background:var(--line)}
+  section{margin-bottom:48px}
+  .nums{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
+  @media(max-width:900px){.nums{grid-template-columns:1fr}.wrap{padding:32px 20px 60px}h1{font-size:28px}.frase{font-size:19px}}
+  .n{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:26px 28px}
+  .n .v{font-size:46px;font-weight:760;letter-spacing:-.035em;line-height:1;font-variant-numeric:tabular-nums;color:var(--bad)}
+  .n .v.ok{color:var(--ok)}
+  .n .v.warn{color:var(--warn)}
+  .n .v small{font-size:22px;color:var(--mut2);font-weight:600}
+  .n .d{font-size:14.5px;color:var(--mut);margin-top:12px}
+  ul{list-style:none}
+  li{padding:15px 0;border-bottom:1px solid var(--line);display:grid;grid-template-columns:230px 1fr;gap:24px;align-items:baseline}
+  @media(max-width:900px){li{grid-template-columns:1fr;gap:4px}}
+  li:last-child{border-bottom:0}
+  li .k{font-weight:650;font-size:15px}
+  li .t{color:var(--mut);font-size:15px}
+  li .k.ok{color:var(--ok)}
+  li .k.warn{color:var(--warn)}
+  .passos{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:26px 30px}
+  .passos p{color:var(--mut);font-size:15.5px}
+  .passos p + p{margin-top:12px}
+  .passos b{color:var(--txt)}
+  .pe{margin-top:44px;padding-top:20px;border-top:1px solid var(--line);color:var(--mut2);font-size:13px;line-height:1.7}
+  .pe b{color:var(--mut)}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="kicker">P1 Fast · Auditoria do G ideal no Autódromo Nelson Piquet · 28 de outubro de 2026</div>
+  <h1>O essencial, em uma página</h1>
+
+  <p class="frase">Na volta válida de 21/06 a técnica já está certa na maioria das curvas — a menor velocidade vem antes do ápice ou nele —, e os dois pontos a trabalhar são <b>duas saídas: Placar e Junção</b>; a tela do G ideal está pronta como protótipo, mas só vale com o G do RaceBox e pelo menos 5 voltas válidas por curva.</p>
+
+  <section>
+    <h2>Os três números que importam</h2>
+    <div class="nums">
+      <div class="n"><div class="v ok">5 <small>de 6</small></div><div class="d">curvas com o ápice bem medido fazem a velocidade mínima antes ou no ápice, como manda a boa prática. A exceção é o Placar.</div></div>
+      <div class="n"><div class="v">+2,5 <small>km/h</small></div><div class="d">é o que o carro ganha nos 80 m depois do ápice do Placar. Na Bruxa, na Reta Oposta e no S ganha de +10,8 a +14,4. O Placar entra a 123 e sai a 98 km/h: sinal de que passa do ponto na entrada (a confirmar com o G e mais voltas).</div></div>
+      <div class="n"><div class="v warn">696 <small>m</small></div><div class="d">de reta depois da Junção (estimativa pelo GPS), a mais longa das retas estimadas, e a Junção só ganha +3,6 km/h depois do ápice (+8,0 pela outra fonte). Pela boa prática, é uma das duas saídas que mais valem; a outra é a Vitória, que dá na reta principal (803 m pela imprensa, a mais rápida da volta: 160,6 km/h) e ainda depende do cadastro do ápice conferido.</div></div>
+    </div>
+  </section>
+
+  <section>
+    <h2>O que está feito e o que falta</h2>
+    <ul>
+      <li><span class="k ok">Protótipo da tela</span><span class="t">A tela separada do G ideal para a TV do box existe com dados simulados; a conta achou o ideal plantado com erro de até 0,03 g.</span></li>
+      <li><span class="k ok">Pista confirmada</span><span class="t">A volta de 21/06 mede 5.351 m, perto dos 5.384 m do traçado novo de nov/2025 (imprensa), e 6 das 8 curvas passam a até 10,4 m do ápice cadastrado: o cadastro é do traçado atual.</span></li>
+      <li><span class="k warn">Placar</span><span class="t">Na volta válida, é a única curva com a mínima depois do ápice e a pior retomada: sinal de que o carro chega rápido demais e perde a saída (a confirmar).</span></li>
+      <li><span class="k warn">Junção</span><span class="t">A saída é fraca bem antes da maior reta da volta, que é onde cada km/h a mais se carrega até a freada seguinte.</span></li>
+      <li><span class="k">Cadastro de 2 curvas</span><span class="t">Na Curva 01 e na Vitória o carro passa a 15 e 23 m do ápice cadastrado; é preciso conferir o ponto antes de usar a métrica nelas.</span></li>
+      <li><span class="k">Falta o dado real</span><span class="t">A gravação de 21/06 não tem G e tem só 1 volta válida; a conta do G ideal precisa do RaceBox e de pelo menos 5 voltas por curva.</span></li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>O caminho</h2>
+    <div class="passos">
+      <p><b>No próximo treino, trabalhar Placar e Junção.</b> No Placar, frear um pouco antes para que a mínima venha antes do ápice; na Junção, sacrificar a entrada para acelerar mais cedo.</p>
+      <p><b>Gravar a próxima sessão com o RaceBox e várias voltas válidas.</b> Com isso a conta do G ideal roda com dado real e diz, curva a curva, se sobra ou falta G.</p>
+      <p><b>Levar a tela para a TV oficial é decisão sua.</b> Hoje ela é só protótipo; o estudo do G ideal não mexeu na TV do box.</p>
+    </div>
+  </section>
+
+  <div class="pe">
+    Revisado por conferência independente contra a fonte (11 ressalvas de redação aplicadas, nenhum número errado). Medido em 28/10/2026 pelo script <b>auditoria/vmin_vs_apice.py</b> sobre a gravação real de 21/06/2026 (<b>web/command-box/fixtures/replay-hoje-2026-06-21.json</b>, volta 2 = 159,552 s); resultados em <b>auditoria/saida.txt</b> e <b>auditoria/vmin_vs_apice.json</b>. A posição da mínima e a retomada depois do ápice foram conferidas por duas fontes de velocidade (o km/h do aparelho e o km/h calculado pela distância entre pontos do GPS); os demais números vêm de uma fonte só. O detalhamento, com a tabela por curva, os controles e as fontes de boa prática, continua em <b>ANEXO-auditoria-g-ideal-20261028.html</b> — esta página é o resumo dele.
+  </div>
+
+</div>
+</body>
+</html>

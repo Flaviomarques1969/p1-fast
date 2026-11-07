@@ -1,0 +1,65 @@
+# P1 Fast — gestão das pendências da arquitetura (um item por vez, auditado a cada fase)
+
+Pedido literal (04/11/2026, janela «P1FAST - conferir correções arquitetura»): "amanhã às 15:30 vc monta um processo de
+gestão para fazer cada um deles em linha, um por vez, auditando a cada fase. então faça faseado e gerencie. na conta da
+claude no Pessoal. não na da cdai."
+Origem dos itens: resumo de 31/10 (.claude-exec/arquitetura-dado-20261031/resumo-simples-20261031.html) × conferência de
+04/11 (git log --all desde 31/10, PACOTE-*.md, fichas das obras). Rascunho escrito em 04/11; a janela de 05/11 15h30
+RECONFERE cada estado na fonte antes de usar (pode ter mudado à noite).
+
+## Estado em 04/11 (conferido na fonte nesta data)
+- FEITO: nuvem calcula as voltas sozinha (PACOTE-volta-sozinha.md, MIGRADO 31/10 23:07) + onde perdeu/volta ideal
+  (PACOTE-onde-perdeu.md, MIGRADO 01/11 10:49). Celular só transmite (PACOTE-celular-so-transmite.md, MIGRADO 02/11 14:24,
+  app do Bruno reinstalado pelo cabo nessa hora).
+- ABERTO: os itens da fila abaixo. Notebook segue em f73e1d3bc (30/10). Gravador 47558b64a fora da linha oficial
+  claude/fase2-ia-temperatura (git merge-base --is-ancestor = NAO). Migrations novas desde 31/10: só 0055 e 0056.
+
+## OUTRAS JANELAS NA MESA (não puxar o trabalho delas — falar com a dona por SendMessage/ListAgents)
+- p1fast-gps — «gravar o vídeo transmitido pelo notebook» (dona do gravador 47558b64a).
+- p1fast-appletv — app nativo da Apple TV (worktree ~/Projetos/p1fast-worktrees/tv-box-aovivo).
+- Pendência p1fast-volta-ideal-retomar-20261105 (abre 05/11 16h, conta Pessoal): volta ideal no painel do notebook,
+  branch 0335415f4 sobre f73e1d3bc, espera a frase dele. MEXE NA VERSÃO DO NOTEBOOK = colide com o item 1.
+- Pendência p1fast-freadas-appletv-20261105 (abre 05/11 16h, conta Pessoal): instalar a aba «Freadas» na Apple TV.
+Conferir também: ~/.claude/territorio/territorio.sh listar | grep -i p1 ; ls .claude-exec/ultima-tarefa*.md.
+
+## A FILA (ordem sugerida = "O caminho" do resumo de 31/10; ele pode reordenar)
+1. Versão ÚNICA do notebook: tela do piloto atual (f73e1d3bc) + gravador de vídeo (47558b64a) + volta ideal (0335415f4,
+   se ele já tiver publicado) numa linha só, que vira a linha oficial. Combinar com p1fast-gps e com a janela da volta ideal.
+2. App do celular sem vencer: hoje a conta gratuita da Apple faz o app vencer a cada 7 dias (renovação só no cabo).
+   Medir a validade atual nos 2 iPhones; a saída definitiva (conta paga de desenvolvedor) é DECISÃO DE NEGÓCIO = painel.
+3. Relógio do GPS em tudo: o desenho da linha e as contas usam a hora do próprio GPS, não a de chegada ao notebook
+   (é o que tira os picos: 65% dos pontos acima de 30 km/h × 5 de 36.650 pela hora do GPS); registrar o que a TV recebe
+   para o atraso carro→TV virar número.
+4. Freada / aceleração / rolar: separar acelerar de rolar pela velocidade do GPS subindo ou caindo; zerar o aparelho
+   parado no box em toda saída (à tarde de 31/10 não zerou).
+5. Painel do Bruno: o programa não pode fechar no meio do stint; cada gravação leva o plano do stint (piloto incluído).
+6. Nuvem segura: separar teste de pista e fechar a leitura aberta; ao vivo não aceitar dado de quem só tem o endereço.
+7. Celular: manutenção, peças e freios descem para o outro celular (hoje só sobem).
+8. TV do box: a direção mudou para o app da Apple TV (outra janela). Aqui só acompanhar; se a TV de navegador na Fire TV
+   ainda vale ou se cai, é decisão dele (painel).
+(Ao vivo frágil — sala de vídeo de 4 vagas, buraco quando cai a internet do notebook — entra no item 3 ou 6, conforme a
+leitura da fonte.)
+
+## O CICLO DE CADA ITEM (nenhum item começa antes de o anterior fechar a fase 5 ou ficar BLOQUEADO com motivo)
+F1 Reconferir na fonte o estado do item (código, nuvem só leitura, fichas) → escrever "critério de aceite" em 1-3 linhas
+   do que ele/o box vê.
+F2 Plano curto do item; decisão de negócio com 2+ caminhos = painel `perguntar` (escuta ligada).
+F3 Construir em DESENVOLVIMENTO (branch nova a partir da linha oficial; nunca main; nada no ar).
+F4 AUDITORIA DA FASE: catraca do item (prova do caminho feliz + infeliz, com controle que deve reprovar) + agente revisor
+   independente (Agent general-purpose, nunca fork) conferindo código e números contra o critério de aceite. Reprovou =
+   triagem régua × sistema, volta à F3.
+F5 PACOTE-<item>.md (manifesto ENTRA/NÃO ENTRA, rollback, validação no ar) + frase pronta para ele copiar. Produção só
+   com a frase literal DELE no dia (skill migrar-producao). Item fecha como MIGRADO, PRONTO-ESPERANDO-FRASE ou BLOQUEADO.
+Placar da fila: tabela no fim deste arquivo, atualizada a cada fase (item · fase · resultado da auditoria · prova).
+
+## PLACAR
+| # | item | fase | auditoria | prova / onde |
+|---|------|------|-----------|--------------|
+| 1 | versão única do notebook | — | — | — |
+| 2 | app sem vencer | — | — | — |
+| 3 | relógio do GPS | — | — | — |
+| 4 | acelerar × rolar | — | — | — |
+| 5 | painel do Bruno | — | — | — |
+| 6 | nuvem segura | — | — | — |
+| 7 | celular desce peças | — | — | — |
+| 8 | TV do box | — | — | — |

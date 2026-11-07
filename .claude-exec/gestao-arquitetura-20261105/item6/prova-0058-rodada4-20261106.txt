@@ -1,0 +1,36 @@
+  ok   retrato das regras do ar presente (/Users/imac/Projetos/P1 Fast/.claude-exec/gestao-arquitetura-20261105/item6/regras-no-ar-20261106.json)
+  ok   migration 0058 presente
+  ok   docker (colima) ligado
+  ok   imagem public.ecr.aws/supabase/postgres:17.6.1.121 presente
+  ok   rede docker isolada
+  ok   CONTROLE: banco da prova não enxerga a internet (sem DNS externo)
+  ok   CONTROLE: a 0058 NÃO está na montagem inicial
+  ok   migrations 0001..0057 (fora as 5 conhecidas da história)
+  ok   as 13 tabelas do retrato existem no banco da prova
+  ok   regras das 13 tabelas = retrato do ar (32 de 32)
+  ok   régua: 26 permissões da chave pública em 13 tabelas (lidas do retrato)
+  ok   membro da prova cadastrado na equipe
+  ok   uma linha de semente em cada uma das 13 tabelas
+  ok   ANTES: chave pública faz as 26 permissões do retrato
+  ok   CONTROLE ANTES: conta de membro é recusada em 23 de 23 permissões (o buraco que a 0058 fecha)
+  ok   CONTROLE ANTES: função eh_membro_da_equipe ainda não existe
+  ok   a 0058 roda
+  ok   a 0058 roda de novo sem erro (idempotente)
+  ok   DEPOIS: chave pública continua fazendo as 26 permissões (nada de anon foi tirado)
+  ok   DEPOIS: conta de membro faz TODAS as 26 permissões da chave pública
+  ok   DEPOIS: conta que NÃO é membro segue recusada (só lê o que já é aberto a qualquer conta no ar: melhores_passagens_trecho, padroes_telemetria_por_volta, volta_sozinha)
+  ok   regras de anon nas tabelas: 24 = 24 do retrato (passo a não tira nenhuma)
+  ok   CONTROLE: chave pública NÃO chama a função de membro
+  ok   função de membro: membro = sim
+  ok   função de membro: conta de fora = não
+  ok   função de membro: roda como dona e com caminho de busca fixo
+  ok   tipo da gravação «pista» aceito
+  ok   tipo da gravação «teste» aceito
+  ok   tipo da gravação «bancada» aceito
+  ok   tipo da gravação «None» aceito
+  ok   tipo da gravação «qualquer» RECUSADO pela regra do tipo
+
+PARCIAL 23/23
+  ok   régua derivada do retrato (detalhe acima)
+
+RESULTADO: 9/9 — APROVADO

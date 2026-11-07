@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>G ideal Brasília — anexo</title>
+<style>
+  :root{--bg:#07090d;--card:#11151d;--line:#1f2733;--line2:#2a3442;
+        --txt:#e8edf5;--mut:#8b98ad;--mut2:#5f6c80;--ok:#3ddc97;--bad:#ff5c5c;--warn:#f5b544}
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{background:var(--bg);color:var(--txt);font-family:'Inter',-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;font-size:15px;line-height:1.6}
+  .wrap{width:100%;max-width:1600px;margin:0 auto;padding:48px 44px 80px}
+  @media(max-width:900px){.wrap{padding:28px 16px 60px}}
+  .kicker{font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:var(--mut2);font-weight:700}
+  h1{font-size:32px;font-weight:750;letter-spacing:-.02em;margin:10px 0 18px}
+  h2{font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:var(--mut2);font-weight:800;margin:40px 0 16px;display:flex;align-items:center;gap:12px}
+  h2::after{content:"";flex:1;height:1px;background:var(--line)}
+  p{color:var(--mut);max-width:1200px}
+  p + p{margin-top:10px}
+  p b, li b{color:var(--txt)}
+  .tab{overflow-x:auto;border:1px solid var(--line);border-radius:12px;background:var(--card)}
+  table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums;font-size:14px}
+  th,td{padding:10px 14px;text-align:right;border-bottom:1px solid var(--line);white-space:nowrap}
+  th:first-child,td:first-child{text-align:left}
+  th{color:var(--mut2);font-size:11px;letter-spacing:.08em;text-transform:uppercase;font-weight:750}
+  tr:last-child td{border-bottom:0}
+  td.ok{color:var(--ok)} td.bad{color:var(--bad)} td.warn{color:var(--warn)} td.mut{color:var(--mut2)}
+  ul{list-style:none}
+  ul li{padding:10px 0;border-bottom:1px solid var(--line);color:var(--mut)}
+  ul li:last-child{border-bottom:0}
+  a{color:#7fb4ff}
+  .nota{font-size:13px;color:var(--mut2);margin-top:10px}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="kicker">P1 Fast · Anexo da auditoria do G ideal · 28 de outubro de 2026</div>
+  <h1>Anexo — prova de cada número</h1>
+  <p>Resumo em uma página: <b>RELATORIO-auditoria-g-ideal-20261028.html</b>. Fonte única dos números abaixo: <b>auditoria/saida.txt</b> e <b>auditoria/vmin_vs_apice.json</b>, gerados por <b>auditoria/vmin_vs_apice.py</b> sobre <b>replay-hoje-2026-06-21.json</b> (gravação real de 21/06/2026). Nada foi medido de novo para este anexo.</p>
+
+  <h2>A gravação e a pista</h2>
+  <ul>
+    <li><b>Voltas completas na gravação:</b> 194,743 s · 5.252 m · máx 149 km/h (volta 1, não válida) e <b>159,552 s · 5.351 m · máx 161 km/h (volta 2, a válida)</b>.</li>
+    <li><b>Traçado:</b> o autódromo foi reaberto em nov/2025 com o traçado modernizado de 5.384 m e 16 curvas (Correio Braziliense, 28/11/2025). A volta 2 mede 5.351 m (diferença de 33 m, 0,6%), então o cadastro de curvas usado é do traçado novo.</li>
+    <li><b>Maior reta:</b> a imprensa cita 803 m para a maior reta; a medida aqui (~696 m depois da Junção) é <b>estimativa</b>: distância de ápice a ápice menos metade do comprimento cadastrado de cada curva (supõe o ápice no meio da curva), por isso não bate com a imprensa. A da Junção é a mais longa das 8 estimadas. Ressalva: a reta mais <b>rápida</b> é a principal, Vitória → Curva 01 (máxima da volta 2, 160,6 km/h em t = 857,7 s); a estimativa dela (516 m) saiu da passagem da volta 3 e depende justamente das duas curvas com cadastro a conferir.</li>
+  </ul>
+
+  <h2>Volta 2 (válida), curva a curva</h2>
+  <div class="tab"><table>
+    <thead><tr>
+      <th>Curva</th><th>Passou do ápice cadastrado (m)</th><th>Entrada km/h</th><th>Mínima km/h</th><th>No ápice km/h</th><th>Saída km/h</th>
+      <th>Mínima antes do ápice (m) · aparelho</th><th>· pela distância</th><th>Zona da mínima ±1 km/h (m)</th>
+      <th>Ganho 80 m após o ápice · aparelho</th><th>· pela distância</th><th>Reta depois (m)</th><th>Leitura</th>
+    </tr></thead>
+    <tbody>
+      <tr><td>Curva 01</td><td class="warn">15,0</td><td>141</td><td>114,7</td><td>120,6</td><td>124</td><td>95,6</td><td>64,7</td><td>98 a 92</td><td>+4,7</td><td>+4,4</td><td>634</td><td class="mut">ápice a conferir</td></tr>
+      <tr><td>Curva 2</td><td>2,5</td><td>117</td><td>97,8</td><td>98,6</td><td>112</td><td>−8,8</td><td>8,7</td><td>1 a −11</td><td>+10,3</td><td>+9,7</td><td>493</td><td class="ok">no ápice</td></tr>
+      <tr><td>Junção</td><td>7,7</td><td>113</td><td>98,1</td><td>101,1</td><td>116</td><td>39,8</td><td>38,7</td><td>42 a 28</td><td class="warn">+3,6</td><td class="warn">+8,0</td><td class="warn">696</td><td class="warn">mínima certa, saída fraca</td></tr>
+      <tr><td>Bruxa</td><td>8,0</td><td>98</td><td>92,2</td><td>95,6</td><td>109</td><td>42,1</td><td>48,3</td><td>44 a 29</td><td>+11,7</td><td>+9,7</td><td>377</td><td class="ok">antes do ápice</td></tr>
+      <tr><td>Reta Oposta</td><td>0,4</td><td>102</td><td>85,8</td><td>88,9</td><td>101</td><td>35,4</td><td>27,6</td><td>42 a 32</td><td>+10,8</td><td>+10,2</td><td>386</td><td class="ok">antes do ápice</td></tr>
+      <tr><td>Placar</td><td>0,9</td><td>123</td><td>91,9</td><td>93,9</td><td>98</td><td class="bad">−36,1</td><td class="bad">−6,2</td><td class="bad">−28 a −57</td><td class="bad">+2,5</td><td class="bad">+4,1</td><td>430</td><td class="bad">mínima depois do ápice</td></tr>
+      <tr><td>S</td><td>10,4</td><td>102</td><td>85,3</td><td>85,6</td><td>113</td><td>2,9</td><td>23,1</td><td>4 a −1</td><td>+14,4</td><td>+13,1</td><td>58</td><td class="ok">no ápice</td></tr>
+      <tr><td>Vitória</td><td class="warn">22,6</td><td>115</td><td>115,0</td><td>121,4</td><td>126</td><td>73,4</td><td>48,9</td><td>79 a 70</td><td>+2,8</td><td>−0,2</td><td>516</td><td class="mut">ápice a conferir; mínima = km/h na linha de entrada</td></tr>
+    </tbody>
+  </table></div>
+  <p class="nota">Positivo = a mínima veio ANTES do ápice; negativo = DEPOIS. "Passou do ápice cadastrado" = menor distância entre o GPS e o ponto de ápice do cadastro; até 10,4 m foi tratado como ápice confiável (6 curvas), acima disso a métrica não vale até conferir o cadastro (Curva 01 e Vitória). O km/h no ápice da coluna "ganho 80 m" do saida.txt usa outro recorte em três curvas (Bruxa 95,8 × 95,6; Placar 93,6 × 93,9; S 85,8 × 85,6); a diferença é de 0,2 a 0,3 km/h e não muda a leitura. O corte de 10,4 m é o valor do S; ele se sustenta porque a curva seguinte na fila já está a 15,0 m. Ganho "pela distância" calculado das duas velocidades que o saida.txt imprime (ex.: Junção 99,0 → 107,0 = +8,0).</p>
+
+  <h2>Volta 1 (não válida) — mesma leitura, para comparar</h2>
+  <div class="tab"><table>
+    <thead><tr><th>Curva</th><th>Passou do ápice (m)</th><th>Entrada</th><th>Mínima</th><th>Saída</th><th>Mínima antes do ápice · aparelho</th><th>· pela distância</th><th>Zona ±1 km/h</th></tr></thead>
+    <tbody>
+      <tr><td>Curva 2</td><td>3,3</td><td>103</td><td>90,8</td><td>105</td><td>−10,3</td><td>−16,4</td><td>−8 a −13</td></tr>
+      <tr><td>Junção</td><td>7,8</td><td>107</td><td>92,5</td><td>116</td><td>56,0</td><td>−28,7</td><td>61 a 47</td></tr>
+      <tr><td>Bruxa</td><td>7,1</td><td>100</td><td>94,2</td><td>109</td><td>40,7</td><td>30,2</td><td>46 a 32</td></tr>
+      <tr><td>Reta Oposta</td><td>1,0</td><td>96</td><td>86,7</td><td>99</td><td>28,3</td><td>45,9</td><td>30 a 26</td></tr>
+      <tr><td>Placar</td><td>4,6</td><td>125</td><td>84,2</td><td>96</td><td class="bad">−12,5</td><td class="bad">−20,0</td><td class="bad">−11 a −27</td></tr>
+      <tr><td>S</td><td>9,6</td><td>104</td><td>86,4</td><td>112</td><td>16,6</td><td>14,6</td><td>18 a 15</td></tr>
+      <tr><td>Vitória</td><td>23,8</td><td>115</td><td>113,9</td><td>124</td><td>83,0</td><td>71,5</td><td>85 a 80</td></tr>
+    </tbody>
+  </table></div>
+  <p class="nota">Na volta 1 o Placar também faz a mínima depois do ápice, nas duas fontes — no Placar o padrão se repete. A Curva 2 da volta 1 também cai depois do ápice nas duas fontes (pela zona, a volta 1 dá 4 de 6), e na volta 2 a zona dela fica quase toda depois do ápice (+1 a −11): é a terceira curva a observar. A Junção da volta 1 mostra o limite da medida: o aparelho põe a mínima 56 m antes e a distância põe 29 m depois.</p>
+
+  <h2>Controles e limites da medida</h2>
+  <ul>
+    <li><b>Duas fontes de velocidade.</b> Cada posição de mínima foi medida pelo km/h do aparelho e pelo km/h calculado da distância entre pontos do GPS. Elas divergem até ~31 m na volta 2 (Curva 01: 95,6 × 64,7; Placar: 36,1 × 6,2 depois) e chegam a 85 m na Junção da volta 1 (56,0 antes × 28,7 depois). Por isso a leitura usa a <b>zona</b> onde a velocidade está a até 1 km/h da mínima, não um ponto.</li>
+    <li><b>O que a fonte confirma nas duas réguas:</b> Bruxa, Reta Oposta e Junção (volta 2) com mínima antes do ápice; Placar com mínima depois — o sinal bate nas duas fontes nas duas voltas.</li>
+    <li><b>Sem G nesta gravação.</b> A auditoria usa só posição e velocidade; o G do RaceBox ainda não está gravado. Com ele, o pico do G lateral tende a marcar o ápice real: na gravação de rua de 27/10 (a única com G) acertou 10 de 12 curvas a até 6 m — ainda não provado em pista.</li>
+    <li><b>Uma volta válida.</b> Uma volta mostra o padrão, não a média do piloto; a conta do G ideal (parábola G × saída) precisa de pelo menos 5 voltas válidas por curva.</li>
+  </ul>
+
+  <h2>O que a boa prática diz e como foi aplicado</h2>
+  <ul>
+    <li><b>O resultado de uma curva é a saída e a reta seguinte, não o G de pico.</b> Por isso a tela do G ideal mede km/h de saída contra G sustentado no miolo — G alto com saída ruim é G demais. (<a href="https://purpl.app/blog/corner-exit-speed/">Purpl — Corner Exit Speed</a>)</li>
+    <li><b>"Devagar na entrada, rápido na saída": frear um pouco antes, mínima cedo, ápice tardio.</b> É a régua da coluna "mínima antes do ápice". (<a href="https://driver61.com/uni/different-corner-technique/">Driver61 — Different Corners &amp; Techniques</a>)</li>
+    <li><b>A curva que dá na reta mais longa é a prioridade nº 1; vale sacrificar entrada por saída.</b> Por isso a Junção (696 m de reta depois) é o segundo alvo. (<a href="https://hpacademy.com/courses/race-driving-fundamentals/prioritising-circuit-corners-prioritising-circuit-corners">HP Academy — Prioritising circuit corners</a>; <a href="https://www.allenbergracingschools.com/expert-advice/race-tracks-three-corners-types/">Allen Berg Racing Schools — três tipos de curva</a>)</li>
+    <li><b>Tração dianteira (o carro do projeto é o Celta "Bubi" com motor Onix 1.4, tração dianteira — ficha do carro + manual de pilotagem FWD em docs/research/tecnicas-pilotagem-fwd-touring-2026-06-10): peso na frente na entrada, acelerador progressivo, endireitar o volante cedo — acelerar cedo demais gera "power understeer" (o carro abre).</b> Combina com a saída fraca do Placar se ele chega rápido demais. (<a href="https://blayze.io/blog/car-racing/what-is-understeer-and-how-to-correct-it">Blayze — understeer</a>; <a href="https://jalopnik.com/how-to-adjust-your-driving-for-rear-wheel-front-wheel-5932661">Jalopnik — tração dianteira</a>)</li>
+    <li><b>Em sequência de curvas, sacrifica-se a primeira para fazer bem a que abre a reta.</b> Vale para S → Vitória (só 58 m entre elas): o S pode sair menos rápido se a Vitória ganhar a saída para a reta de 516 m. (Driver61, mesmo link acima)</li>
+  </ul>
+
+  <h2>Fontes da pista</h2>
+  <ul>
+    <li><a href="https://edicao.correiobraziliense.com.br/correiobraziliense/2025/11/28/13532e/pdf/A15-CID-2811-DIG.pdf">Correio Braziliense, 28/11/2025</a> — reforma, traçado de 5.384 m, 16 curvas.</li>
+    <li><a href="https://www.poder360.com.br/poder-sportsmkt/apos-11-anos-fechado-autodromo-de-brasilia-recebe-etapa-da-stock-car/">Poder360</a> — reabertura com a Stock Car em 30/11/2025.</li>
+    <li><a href="https://www.tnh1.com.br/tnh1-variedades/?p=4561">TNH1</a> — maior reta de 803 m (valor de imprensa, não medido aqui).</li>
+  </ul>
+
+</div>
+</body>
+</html>

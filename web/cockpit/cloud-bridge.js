@@ -19,13 +19,21 @@ const SUPABASE_ANON = SUPABASE_ANON_KEY;
 // Canal padrão = AO VIVO. A página aberta com ?canal=cockpit-bubi-dev-teste (TV do box no
 // ensaio) ouve o canal de teste — vale para TODOS os blocos da página, que dividem esta ponte.
 // Também dá para trocar por código antes de conectar: usarCanal(nome). Só nomes cockpit-bubi-*.
+// Nome FORA da regra = RECUSA (06/11, revisor do painel F5): a ponte não abre canal nenhum (status 'error',
+// motivo em getStats().lastError) — NUNCA cai no AO VIVO. Antes, um nome velho de teste (cb-dev-flavio)
+// numa página que publica mandaria dado de teste para a TV do box no ar. Catraca: tests/node-smoke-canal-recusa.mjs.
 const CANAL_VALIDO   = /^cockpit-bubi-[a-z0-9-]{1,40}$/;
+let _canalRecusado   = null;   // motivo da recusa (null = canal aceito)
 let CHANNEL_NAME     = (function () {
+  let c = null;
   try {
-    const c = new URLSearchParams(globalThis.location && globalThis.location.search || '').get('canal');
-    if (c && CANAL_VALIDO.test(c)) return c;
+    c = new URLSearchParams(globalThis.location && globalThis.location.search || '').get('canal');
   } catch { /* fora do navegador: padrão */ }
-  return 'cockpit-bubi-live';
+  if (c === null) return 'cockpit-bubi-live';          // sem ?canal = AO VIVO, igual ao ar
+  if (CANAL_VALIDO.test(c)) return c;
+  _canalRecusado = `?canal=${c} fora da regra (só cockpit-bubi-*)`;
+  console.warn(`[cloud-bridge] ${_canalRecusado} → canal RECUSADO, a ponte não conecta (nunca cai no AO VIVO)`);
+  return null;
 })();
 const PUBLISH_HZ      = 5;
 const PUBLISH_PERIOD  = 1000 / PUBLISH_HZ;
@@ -43,6 +51,7 @@ let _onGpsPoint = [];
 let _onSample = [];
 let _onEvento = [];   // aviso de volta/trecho (consumido pelo cérebro)
 let _onPosicao = [];  // posição já calculada pela NUVEM — a tela só exibe
+let _onPainel = [];   // PainelPronto já calculado pela NUVEM (cérebro) — a tela só exibe
 let _retryMs = 2000;
 let _retryTimer = null;
 let _quero = false; // intenção: a ponte deve ficar no ar (religa sozinha se cair)
@@ -97,13 +106,33 @@ export function onPosicao(fn) {
   if (typeof fn === 'function') _onPosicao.push(fn);
 }
 
-/** Trocar o canal ANTES de conectar (depois de conectado não muda). Devolve o canal em uso. */
-export function usarCanal(nome) {
-  if (!_channel && typeof nome === 'string' && CANAL_VALIDO.test(nome)) CHANNEL_NAME = nome;
-  return CHANNEL_NAME;
+/** Registrar callback pro PAINEL PRONTO (PainelPronto) já calculado na nuvem pelo
+ *  cérebro (tools/nuvem-cerebro.mjs). A tela só EXIBE — não recalcula nada. */
+export function onPainel(fn) {
+  if (typeof fn === 'function') _onPainel.push(fn);
 }
 
+/** Trocar o canal ANTES de conectar (depois de conectado não muda). Devolve o canal em uso
+ *  (null = recusado: nome fora da regra; a ponte não conecta). Nome certo por código vence o endereço. */
+export function usarCanal(nome) {
+  if (_channel || nome === undefined || nome === null) return CHANNEL_NAME;
+  if (typeof nome === 'string' && CANAL_VALIDO.test(nome)) { CHANNEL_NAME = nome; _canalRecusado = null; return CHANNEL_NAME; }
+  CHANNEL_NAME = null;
+  _canalRecusado = `usarCanal(${nome}) fora da regra (só cockpit-bubi-*)`;
+  console.warn(`[cloud-bridge] ${_canalRecusado} → canal RECUSADO, a ponte não conecta (nunca cai no AO VIVO)`);
+  return null;
+}
+
+/** Canal em uso e, se recusado, o motivo (para a tela mostrar). */
+export function getCanal() { return { canal: CHANNEL_NAME, recusado: _canalRecusado }; }
+
 export async function startCloudBridge() {
+  if (!CHANNEL_NAME) {           // canal recusado: não conecta nem tenta de novo
+    _quero = false;
+    _stats.lastError = 'canal recusado: ' + _canalRecusado;
+    setStatus('error');
+    return _status;
+  }
   if (_channel) return _status;
   _quero = true;
   setStatus('connecting');
@@ -132,6 +161,7 @@ export async function startCloudBridge() {
     _channel.on('broadcast', { event: 'sample' },  (msg) => { if (msg && msg.payload) _fan(_onSample,   msg.payload); });
     _channel.on('broadcast', { event: 'evento' },  (msg) => { if (msg && msg.payload) _fan(_onEvento,   msg.payload); });
     _channel.on('broadcast', { event: 'posicao' }, (msg) => { if (msg && msg.payload) _fan(_onPosicao,  msg.payload); });
+    _channel.on('broadcast', { event: 'painel'  }, (msg) => { if (msg && msg.payload) _fan(_onPainel,   msg.payload); });
     await new Promise((resolve, reject) => {
       _channel.subscribe((status, err) => {
         if (status === 'SUBSCRIBED') { _retryMs = 2000; setStatus('online'); resolve(); }

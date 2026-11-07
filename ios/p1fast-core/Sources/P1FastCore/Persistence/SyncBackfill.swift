@@ -46,6 +46,15 @@ public enum SyncBackfill {
         "manutencoes",
         // Estoque unificado (geral + por carro) — sincroniza desde 2026-06-14.
         "estoque_item",
+        // Fase 1 multi-aparelho (2026-06-25): equipe + checklists. time_id
+        // direto; sem FK entre si; o time já existe na nuvem via
+        // ensure_personal_team. Vão no fim (não são parents de ninguém).
+        "equipe_membros",
+        "stint_check",
+        "dia_check",
+        // Regulagens (09/10/2026, nuvem 0054): desempenho de cada versão.
+        // Depois de `configuracoes` (a versão é o parent na nuvem).
+        "regulagem_avaliacoes",
     ]
 
     /// Roda o backfill. Retorna o nº total de rows enfileiradas (0 quando
@@ -82,6 +91,8 @@ public enum SyncBackfill {
         "combustiveis", "pneus", "eventos",
         "pecas_locais", "pecas", "pecas_movimentacoes", "manutencoes",
         "estoque_item",
+        "equipe_membros", "stint_check", "dia_check",
+        "regulagem_avaliacoes",
     ]
 
     private static func backfillTable(

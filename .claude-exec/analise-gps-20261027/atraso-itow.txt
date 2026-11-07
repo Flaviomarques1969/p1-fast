@@ -1,0 +1,5 @@
+limiar 0.50 G: freadas fortes 8, percebidas pelo método atual 0 
+limiar 0.20 G: freadas fortes 8, percebidas pelo método atual 1 ; atraso mediano 1.92 s = 41.1 m (máx 1.92 s)
+limiar 0.15 G: freadas fortes 8, percebidas pelo método atual 4 ; atraso mediano 2.54 s = 49.8 m (máx 3.28 s)
+marcações de freada (-0,5 G) com o acelerômetro sem frear: 0
+desaceleração calculada pelo método atual: mín -0.24 G, máx 0.66 G (acelerômetro: mín -0.28, máx 0.31)

@@ -1,0 +1,82 @@
+  ok   CONTROLE: banco da prova não enxerga a internet (sem DNS externo)
+  ok   migrations 0001..0057 (fora as 5 conhecidas da história)
+  ok   a 0055 criou as 7 funções volta_sozinha_*
+  ok   a 0055 roda de novo sem erro (idempotente)
+  ok   a 0056 (onde perdeu) entrou na lista
+  ok   a 0056 roda de novo sem erro (idempotente)
+  ok   a 0057 (contexto na hora do GPS) entrou na lista
+  ok   a 0057 roda de novo sem erro (idempotente), depois da 0055 e da 0056
+  ok   contexto vigente: UMA função só, (p_gravacao, p_inicio_ms) — a (text) da 0056 saiu
+  ok   contexto vigente: o início que a conta manda vence o t_ini_wall do meta
+  ok   CONTROLE: a 0056 não conhece p_inicio_ms (a régua distingue)
+  ok   gravar vigente no banco = o da 0056 (bloco reescrever)
+  ok   contexto vigente no banco segue com o bloco da 0056 (sessaoDasGravacoes)
+  ok   CONTROLE: a 0055 não tem nenhum dos dois trechos (a régua distingue)
+  ok   relógio: um agendamento só, mesmo rodando a 0055 duas vezes
+  ok   relógio local apontado para a função local e desligado antes da carga
+  ok   CONTROLE: público não chama a fila
+  ok   CONTROLE: login do app não chama o contexto novo (0057)
+  ok   CONTROLE: login do app não grava resultado
+  ok   CONTROLE: nem a chave de serviço aciona o relógio
+  ok   CONTROLE: público não escreve na tabela
+  ok   carga: time, carro, sessão do app e 3 gravações
+  ok   carga: 14 + 44 + 23 partes (as do ar)
+      ok   ponto de partida: 3 gravações pendentes, na ordem da hora
+      ok   processou as 3, todas prontas na sessão do app
+      ok   CONTROLE: gravação curta das 11h11 (sem volta fechada) = 0 voltas
+      ok   manhã = 4 voltas inseridas; tarde = 1
+      ok   melhor da manhã = 157.341 s (análise)
+      ok   ideal do dia (depois da tarde) = 154.942 s (análise)
+      ok   fila vazia depois de processar (o relógio não chama mais nada)
+      ok   sessão do app tem 5 voltas, números 1..5
+      ok   tempo de cada volta = análise (ms)
+      ok   hora de início de cada volta = análise (Brasília)
+      ok   volta do box = inválida "entrou no box"; as outras valem
+      ok   voltas no time REAL do carro (não no padrão do envio), origem painel-ao-vivo, marcadas volta-sozinha
+      ok   tabela de controle: 3 linhas prontas, sessão do app, time real
+      ok   resumo do dia gravado na tarde: ideal 154.942 s, melhor 157.341 s
+      ok   onde perdeu: as 5 voltas levam a ideal da SESSÃO 154.942 s (as da manhã reescritas quando a tarde chegou)
+      ok   onde perdeu: melhor volta (manha-3) = onde perdeu da análise, marcada melhor
+      ok   onde perdeu: volta da tarde = (tarde − melhor) + (melhor − melhor trecho) da análise
+      ok   onde perdeu: CONTROLE volta do box sem onde perdeu
+      ok   a tarde reescreveu as 4 voltas da manhã; a manhã não tinha o que reescrever (a curta não tem volta)
+      ok   reprocessar a manhã (forçado): 4 atualizadas, 0 novas, 0 apagadas
+      ok   depois do reprocesso: mesmas 5 voltas, mesmos ids, números 1..5
+      ok   CONTROLE: reprocessar sem mudança não reescreve a volta da tarde (não acorda o celular à toa)
+      ok   depois do reprocesso: as 5 voltas levam a ideal da SESSÃO 154.942 s (as da manhã reescritas quando a tarde chegou)
+      ok   depois do reprocesso: melhor volta (manha-3) = onde perdeu da análise, marcada melhor
+      ok   depois do reprocesso: volta da tarde = (tarde − melhor) + (melhor − melhor trecho) da análise
+      ok   depois do reprocesso: CONTROLE volta do box sem onde perdeu
+      ok   CONTROLE banco: reescrita mudando o n da volta = recusada, nada gravado (5 voltas iguais)
+      ok   CONTROLE banco: reescrita apontando para outra gravação = recusada, nada gravado (5 voltas iguais)
+      ok   CONTROLE banco: reescrita de volta da PRÓPRIA gravação (essas vão por voltas, não por reescrever) = recusada, nada gravado (5 voltas iguais)
+      ok   depois dos controles: a tarde reprocessada volta a ficar pronta, 5 voltas, mesmos ids
+      ok   CONTROLE: sem forçar, gravação já pronta não é reprocessada (ocupada)
+      ok   duas chamadas juntas: pelo menos uma grava, nenhuma duplica (5 voltas), linha segue pronta
+      ok   CONTROLE: gravação com 2 de 3 partes NÃO entra na fila
+      ok   cópia 5 d 4 h atrás carregada COM o quadro do GPS; meta do notebook em 26/10, conta na hora do GPS em 31/10
+      ok   CONTROLE banco: contexto SEM o início do GPS (meta do notebook, regra da 0056) = nenhuma sessão candidata e nenhum pacote do dia
+      ok   banco: contexto COM o início do GPS = a sessão do app de 31/10 e os pacotes das 3 gravações de 31/10
+      ok   notebook 5 d 4 h atrás: pronta na sessão do app de 31/10, time real, dia 31/10, início = o da manhã (± 2 s)
+      ok   as 4 voltas da cópia caem na hora das que já estão na sessão: reconhecidas, nenhuma nova (5 voltas na sessão)
+      ok   cópia apagada no fim (a etapa do relógio espera só as 3 gravações)
+    
+    RESULTADO: 39/39 — APROVADO
+  ok   orquestra contra a API local (tests/e2e-local-volta-sozinha.mjs)
+  ok   CONTROLE: função servida no edge-runtime recusa reprocessar sem a chave de serviço (403)
+  ok   relógio: pg_cron → pg_net → função → banco processou as 3 sozinho
+  ok   relógio: as chamadas da função voltaram 200
+      ok   relógio: as 3 gravações prontas na sessão do app, time real
+      ok   relógio: fila vazia
+      ok   relógio: 5 voltas, números 1..5, tempos = análise
+      ok   relógio: melhor da manhã 157.341 s e ideal do dia 154.942 s
+      ok   relógio: as 5 voltas levam a ideal da SESSÃO 154.942 s (as da manhã reescritas quando a tarde chegou)
+      ok   relógio: melhor volta (manha-3) = onde perdeu da análise, marcada melhor
+      ok   relógio: volta da tarde = (tarde − melhor) + (melhor − melhor trecho) da análise
+      ok   relógio: CONTROLE volta do box sem onde perdeu
+    
+    RESULTADO: 8/8 — APROVADO
+  ok   relógio: banco conferido com a mesma régua (VS_MODO=relogio)
+
+RESULTADO: 28/28 — APROVADO
+rc=0

@@ -1,0 +1,74 @@
+inicio 18:20:29
+régua: base oficial×pista 47eff2567, base notebook×pista 1b9857db6; arquivos nas 3 pontas: 2498
+ok    oficial (72218c08c) está dentro
+ok    notebook (0d82a2dd8) está dentro
+ok    pista no ar (20634e1c6) está dentro
+ok    nada do NÃO ENTRA dentro (12 commits conferidos: galhos em curso + 2 avulsos)
+      junção conferida: 76ad01ea3 (última junção da ref)
+      união conferida: .claude-exec/CONTINUAR-FASE2-MENSAGENS.md
+      união conferida: .claude-exec/PLANO-MIGRACAO-PRODUCAO.md
+      união conferida: .claude-exec/registro-correcoes.md
+      união conferida: _design-reference/mockup-command-box-vista-piloto.html
+      união conferida: api/video/room.js
+      união conferida: docs/CONTRATO_DADOS.md
+      união conferida: package.json
+      união conferida: tests/node-smoke-arquitetura-dado.mjs
+      união conferida: web/cockpit/cloud-bridge.js
+      linha reescrita DEPOIS pelo outro lado (papel): PLANO-MIGRACAO-PRODUCAO.md: '## 5. 🟡 Fase 2 do cockpit (mensagens + IA de ' -> '## 5. 🟢 Fase 2 do cockpit (mensagens + IA de '
+      linha reescrita DEPOIS pelo outro lado (papel): PLANO-MIGRACAO-PRODUCAO.md: '- **Estado:** iMac INCORPOROU na linha ativa ' -> '- **Estado:** iMac INCORPOROU na linha ativa '
+ok    na junção: iPhone (ios/) = oficial 72218c08c
+ok    na junção: notebook (windows/ + web/teste-aparelhos) = 0d82a2dd8 (+ exceção LivePanel.cs)
+ok    na junção: nuvem (supabase/ + api/) = o lado que mudou / união
+ok    na junção: cérebro, provas e papéis = o lado que mudou / união
+ok    notebook: 30 linha(s) da oficial fora da linha, todas acrescentadas por commit do NÃO ENTRA ou perda declarada (69ffaa672 0, 97550d245 4, d1a8aa45d 26 = achado b — gravação do vídeo na nuvem no painel de teste (painel da F5)): painel.html 26; MainWindow.Live.cs 2; RaceBoxBleReader.cs 2
+ok    CONTROLE NÃO ENTRA por conteúdo: sem os commits de fora, 30 linha(s) ficam sem casa
+ok    CONTROLE casa = o que o commit acrescentou: sem a perda declarada, 26 linha(s) ficam sem casa (painel.html 26)
+ok    canal: 10 arquivo(s) que documentam canal só usam nome dentro da regra ^cockpit-bubi-[a-z0-9-]{1,40}$
+ok    canal: nome fora da regra avisa no console (endereço e usarCanal)
+ok    CONTROLE canal: a oficial pura documenta canal fora da regra (mockup-command-box-comparar-voltas.html: cb-dev-flavio, mockup-command-box-vista-piloto.html: cb-dev-flavio)
+ok    CONTROLE canal: os 4 casos do revisor (ponto, maiúscula, usarCanal, ponto final) reprovam e 6 nomes certos/modelos passam
+ok    CONTROLE: oficial pura reprova no notebook (124) e na nuvem (8)
+ok    CONTROLE união: 9 arquivo(s) de união, a versão pura de cada lado reprova (17/19); já contêm o outro inteiro: 1 ['CONTINUAR-FASE2-MENSAGENS.md:ofi']; só por linha reescrita depois: 1 ['PLANO-MIGRACAO-PRODUCAO.md:ofi']
+ok    CONTROLE linha reescrita: 2 na junção; sem a nova reprova e a velha no lugar da nova reprova
+ok    CONTROLE união: linha que ofi apagou devolvida em CONTINUAR-FASE2-MENSAGENS.md reprova ('# CONTINUAR — Mensagens do cockpit (Fase')
+ok    CONTROLE package.json: valor de "smoke:advisor-findings" trocado por "true" e item "true" no smoke reprovam
+ok    CONTROLE: pista pura reprova no iPhone (88)
+      fonte na junção: trava acusou 5 arquivo(s) com conta solta; 6 prova(s) reprovaram; pacote gerado = supabase/functions/volta-sozinha/cerebro.bundle.mjs
+      laudos como fonte: 2 laudo(s), 7 achado(s) ALTO/MÉDIO → caminho(s): ['web/cockpit/cloud-bridge.js']
+      teste do notebook na junção: 1 falha, 0 ignorado / 720; arquivo(s) acusado(s): ['windows/cockpit/P1Fast.Cockpit.Domain.Tests/LivePanelTests.cs']
+ok    teste do notebook (Domain) na ref: 720/720, 0 ignorado, total ≥ junção (720)
+ok    na ref: iPhone (ios/) = oficial 72218c08c, nenhuma diferença
+ok    na ref: notebook = 0d82a2dd8 (+ exceção LivePanel.cs) salvo o teste acusado na junção ['windows/cockpit/P1Fast.Cockpit.Domain.Tests/LivePanelTests.cs']
+ok    consertos depois da junção (13 arquivos) só no que a fonte acusou
+ok    contas soltas: 5 arquivo(s), só sai a conta e só entra a casa única
+ok    CONTROLE consertos: 6 arquivo(s) de obra alheia (claude/freadas-por-volta-20261104) saem todos como fora
+ok    CONTROLE laudo × aparelho: 10 arquivo(s) de aparelho citados nos laudos saem todos como fora (ex.: CapturaDoCelular.swift, cloud-bridge.js, cockpit-app.html, trecho-detector.js)
+ok    provas mudadas depois da junção (4) não perderam asserção nem ganharam asserção anulada
+ok    CONTROLE asserção: comentário não conta, `true ||` e `Skip =` contam como anulada
+ok    CONTROLE contas soltas: o diff de tests/node-smoke-arquitetura-dado.mjs julgado como conta solta reprova
+ok    trava de arquitetura na ref: 0 reprovação
+ok    pacote supabase/functions/volta-sozinha/cerebro.bundle.mjs = regerado das fontes da ref, byte a byte
+ok    pacote novo × pacote do ar (20634e1c6): 3/3 gravações reais de 31/10 com resultado idêntico (NaN/±Inf/-0 distintos)
+ok    CONTROLE pacote (resultado ×(1+1e-12)): acusado em 3/3
+ok    CONTROLE pacote (entrada ×(1+1e-6)): 1/3 ainda iguais
+ok    CONTROLE pacote (null → NaN): acusado nas 3 gravação(ões) mexidas
+ok    CONTROLE herança: nome a mais no detalhe de um item herdado (tests/node-smoke-schema-parity.mjs) vira item novo
+ok    CONTROLE assinatura: quebra sem item ✗/FAIL — a mesma com outro número/caminho é herdada, outra quebra nasce
+ok    smoke na ref: 92/94; reprovadas = só herdadas: tests/node-smoke-schema-parity.mjs (reprova em oficial, notebook, pista, item por item); tests/node-smoke-tv-video.mjs (reprova em notebook, pista, item por item)
+ok    CONTROLE tela da volta no app (vazia) → prova da página: reprova
+ok    CONTROLE tela da volta no app (vazia) → trava de arquitetura: reprova
+ok    CONTROLE botão para a página sem a tela → prova da página: reprova
+ok    CONTROLE peça gps-fonte-unica no app (vazia) → prova do GPS: reprova
+ok    CONTROLE chave do celular volta a ligar o sensor → prova do GPS: reprova
+ok    CONTROLE start() paralelo sem a chave → prova do GPS: reprova
+ok    CONTROLE religarRapido(): running = !false + publicador fora de start() → prova do GPS (2º revisor Ba): reprova
+ok    CONTROLE página do app importa a peça que não existe → prova do GPS: reprova
+ok    CONTROLE outra tela do app aponta para a página → prova da página: reprova
+ok    CONTROLE gravador do iPhone da pista (publicador = nil) → publicador aprovado: passa
+ok    CONTROLE .cs: painel demo em F0 derruba o teste do notebook (1 falha em ['windows/cockpit/P1Fast.Cockpit.Domain.Tests/LivePanelTests.cs'])
+ok    toda prova (.mjs/.cs) mudada depois da junção tem controle que reprova (4 com controle)
+ok    CONTROLE "prova sem controle": sem o controle de node-smoke-arquitetura-dado.mjs, a regra acusa
+ok    cópias temporárias removidas do git (sem mexer nas de outras sessões)
+54 ok, 0 falha
+saida=0
+fim 18:23:59

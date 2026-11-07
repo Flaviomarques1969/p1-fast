@@ -1,0 +1,7 @@
+zero parado: gx -0.048  lateral -0.035  (190 leituras)
+desvio médio GPS - RaceBox: sem zero 0.049, com zero 0.001
+tempo acima de 20 km/h (com zero): {'acel': '31%', 'freio': '33%', 'embalo': '36%'}
+maior aceleração 0.30 G, maior frenagem -0.26 G
+trocas de marcha prováveis: 2
+   163.4s   33 km/h  G antes 0.13  buraco 0.23s
+   235.2s   26 km/h  G antes 0.09  buraco 0.15s

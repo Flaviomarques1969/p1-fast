@@ -1,0 +1,40 @@
+{
+ "linhas": 1492,
+ "pares_duplicados": 0,
+ "envios_por_sessao_mais_de_1": [
+  [
+   "RESUME-TESTE-notebook-2026-07-01",
+   2
+  ]
+ ],
+ "track_carro": {
+  "e8335412-3312-54fe-b634-db2d02c7fa81 | 641a81e7-3192-4e68-8183-b8401f105574": 48,
+  "- | test-resume": 1,
+  "- | -": 6
+ },
+ "sessoes": {
+  "status": 206,
+  "range": "0-1/68",
+  "amostra": "[{\"id\":\"462866a8-d6c3-47b5-982d-dc6212fc9908\",\"time_id\":\"c027a716-dc05-4d3c-9b8f-59f288d5e12c\",\"evento_id\":\"68ce1ad2-bbb5-40c3-affb-906f9d2c8e96\",\"carro_id\":null,\"piloto_id\":\"0bcf68ea-1898-474f-ae18-a51002e937c2\",\"configuracao_id\":null,\"status\":\"ativa\",\"data_inicio\":\"2026-10-31T13:56:29.986+00:00\",\"data_fim\":null,\"voltas_planejadas\":5,\"objetivo\":\"Rodar livre\",\"created_at\":\"2026-10-31T13:56:29.986+00:00\",\"updated_at\":\"2026-10-31T13:56:48.335473+00:00\",\"pneu_id\":\"b2bf8213-633a-4da0-be27-8bc9ac706acb\",\"combustivel_id\":\"183eadf9-23e5-411e-baf5-7a3f87057051\",\"qt_combustivel_litros\":50,\"paradas_box\":\"[]\",\"ia_ligada\":false,\"mapa_ghost_ligado\":false,\"licao_id\":null,\"cancelado_em\":null,\"pilotos_revez"
+ },
+ "voltas": {
+  "status": 206,
+  "range": "0-1/139",
+  "amostra": "[{\"id\":\"0c01940d-9dff-40ea-b685-dbfde780f0cb\",\"time_id\":\"00000000-0000-4000-9000-000000000001\",\"sessao_id\":\"eb1b0cdd-651c-4a8b-8e7e-aa9d703c4652\",\"numero\":5,\"tempo_ms\":null,\"tempos_por_parcial\":null,\"valida\":true,\"motivo_invalidacao\":null,\"inicio_at\":\"2026-06-21T14:57:42.678+00:00\",\"created_at\":\"2026-07-03T13:39:13.333871+00:00\",\"updated_at\":\"2026-07-03T13:39:13.333871+00:00\",\"origem\":\"app\"}, \n {\"id\":\"5bac91c6-67c5-4762-8047-bd8f9f8be15a\",\"time_id\":\"00000000-0000-4000-9000-000000000001\",\"sessao_id\":\"eb1b0cdd-651c-4a8b-8e7e-aa9d703c4652\",\"numero\":4,\"tempo_ms\":67799,\"tempos_por_parcial\":null,\"valida\":true,\"motivo_invalidacao\":null,\"inicio_at\":\"2026-06-21T14:56:34.879+00:00\",\"created_at\":\"2026-"
+ },
+ "segment_executions": {
+  "status": 200,
+  "range": "*/0",
+  "amostra": "[]"
+ },
+ "melhores_passagens_trecho": {
+  "status": 206,
+  "range": "0-1/8",
+  "amostra": "[{\"id\":\"46084669-baca-4f53-bd00-a3cd9a0aad0c\",\"carro_id\":\"641a81e7-3192-4e68-8183-b8401f105574\",\"track_id\":\"e8335412-3312-54fe-b634-db2d02c7fa81\",\"layout_id\":null,\"segment_id\":\"96baf23c-1b45-5bd6-8d07-a4d3c1670161\",\"tipo_pneu\":\"radial-185-14\",\"tempo_trecho_s\":9.253,\"pontos_json\":[{\"t\": 1782053675716, \"kmh\": 106.9, \"lat\": -15.7768326, \"lng\": -47.9015157, \"sub\": \"entrada\", \"motor\": {\"rpm\": 4039}, \"fracao\": 0}, {\"t\": 1782053675835, \"kmh\": 105.6, \"lat\": -15.7768282, \"lng\": -47.9015471, \"sub\": null, \"motor\": {\"rpm\": 4039}, \"fracao\": 0.0138}, {\"t\": 1782053675969, \"kmh\": 101.5, \"lat\": -15.776824, \"lng\": -47.9015777, \"sub\": null, \"motor\": {\"rpm\": 4039}, \"fracao\": 0.0272}, {\"t\": 1782053676076, \"kmh\":"
+ },
+ "envelopes_seguranca_stint": {
+  "status": 206,
+  "range": "0-1/15",
+  "amostra": "[{\"id\":\"9503f43b-a02d-4186-b65a-2016f4d31f50\",\"sessao_id\":null,\"carro_id\":\"641a81e7-3192-4e68-8183-b8401f105574\",\"modo_stint\":\"agressivo\",\"tipo_pneu\":\"semi-slick 195/50 r15\",\"vida_pneu_faixa\":\"0-30\",\"config_cambio\":\"padrao\",\"rpm_max_absoluto\":6300,\"rpm_min_motor_celsius\":80,\"forca_lateral_max_g\":0.50,\"aprovado_por_user_id\":null,\"aprovado_em\":\"2026-10-31T13:56:29.959007+00:00\",\"observacoes\":\"Envelope aprovado via app (celular). Máximo desempenho — troca na potência máxima (6050 rpm), teto 6300.\",\"created_at\":\"2026-10-31T13:56:29.959007+00:00\",\"plano_stint\":{\"modo\": \"agressivo\", \"ghost\": false, \"piloto\": \"0bcf68ea-1898-474f-ae18-a51002e937c2\", \"voltas\": 5, \"carroId\": \"641a81e7-3192-4e68-8183-b"
+ }
+}

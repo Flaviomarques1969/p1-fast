@@ -19,6 +19,8 @@
 // de partida. Tudo sai "provável"; a 1ª gravação com giro + quadro cru decide.
 // ============================================================================
 
+import { kmhParaMs } from '../../../src/domain/velocidade.js';
+
 export const KMH_MIN = 30;
 export const GLAT_MIN = 0.2;
 export const EXCESSO_FRAC = 0.3;
@@ -30,7 +32,7 @@ const G_MS2 = 9.80665;
 
 /** Giro (°/s) que a curva explica: G lateral ÷ velocidade. */
 export function giroEsperadoDps(gLat, kmh) {
-  const v = kmh / 3.6;
+  const v = kmhParaMs(kmh);
   return v > 0 ? (gLat * G_MS2 / v) * 180 / Math.PI : 0;
 }
 

@@ -1,0 +1,568 @@
+{
+ "vmaxVolta25Hz": {
+  "manha-1": 154,
+  "manha-2": 164,
+  "manha-3": 164.3,
+  "manha-4": 165,
+  "tarde-1": 158.2
+ },
+ "trechoPorVolta": {
+  "Reta → CURVA 01": {
+   "manha-1": {
+    "tempoS": 5.386,
+    "kmhEntrada": 144.4,
+    "kmhMin": 130.8,
+    "kmhSaida": 130.8,
+    "apiceM": null
+   },
+   "manha-2": {
+    "tempoS": 5.16,
+    "kmhEntrada": 149.2,
+    "kmhMin": 140.4,
+    "kmhSaida": 140.4,
+    "apiceM": null
+   },
+   "manha-3": {
+    "tempoS": 5.161,
+    "kmhEntrada": 148.6,
+    "kmhMin": 145.2,
+    "kmhSaida": 145.2,
+    "apiceM": null
+   },
+   "manha-4": {
+    "tempoS": 5.058,
+    "kmhEntrada": 150.7,
+    "kmhMin": 145.5,
+    "kmhSaida": 145.5,
+    "apiceM": null
+   },
+   "tarde-1": {
+    "tempoS": 5.207,
+    "kmhEntrada": 148.2,
+    "kmhMin": 141.9,
+    "kmhSaida": 141.9,
+    "apiceM": null
+   }
+  },
+  "CURVA 01": {
+   "manha-1": {
+    "tempoS": 8.086,
+    "kmhEntrada": 130.8,
+    "kmhMin": 101.7,
+    "kmhSaida": 122.5,
+    "apiceM": 15.9
+   },
+   "manha-2": {
+    "tempoS": 7.763,
+    "kmhEntrada": 140.4,
+    "kmhMin": 108.6,
+    "kmhSaida": 125.1,
+    "apiceM": 16.9
+   },
+   "manha-3": {
+    "tempoS": 7.646,
+    "kmhEntrada": 145.2,
+    "kmhMin": 105.9,
+    "kmhSaida": 125.4,
+    "apiceM": 16.8
+   },
+   "manha-4": {
+    "tempoS": 7.592,
+    "kmhEntrada": 145.5,
+    "kmhMin": 110.5,
+    "kmhSaida": 125.4,
+    "apiceM": 16.1
+   },
+   "tarde-1": {
+    "tempoS": 8.78,
+    "kmhEntrada": 141.9,
+    "kmhMin": 106.1,
+    "kmhSaida": 122.2,
+    "apiceM": 12.7
+   }
+  },
+  "Reta → CURVA 2": {
+   "manha-1": {
+    "tempoS": 17.997,
+    "kmhEntrada": 122.5,
+    "kmhMin": 108.1,
+    "kmhSaida": 108.1,
+    "apiceM": null
+   },
+   "manha-2": {
+    "tempoS": 16.636,
+    "kmhEntrada": 125.1,
+    "kmhMin": 119.3,
+    "kmhSaida": 119.3,
+    "apiceM": null
+   },
+   "manha-3": {
+    "tempoS": 16.647,
+    "kmhEntrada": 125.4,
+    "kmhMin": 124.1,
+    "kmhSaida": 124.1,
+    "apiceM": null
+   },
+   "manha-4": {
+    "tempoS": 16.668,
+    "kmhEntrada": 125.4,
+    "kmhMin": 122.9,
+    "kmhSaida": 122.9,
+    "apiceM": null
+   },
+   "tarde-1": {
+    "tempoS": 16.51,
+    "kmhEntrada": 122.2,
+    "kmhMin": 107.7,
+    "kmhSaida": 107.7,
+    "apiceM": null
+   }
+  },
+  "CURVA 2": {
+   "manha-1": {
+    "tempoS": 7.519,
+    "kmhEntrada": 108.1,
+    "kmhMin": 88.7,
+    "kmhSaida": 109,
+    "apiceM": 6.8
+   },
+   "manha-2": {
+    "tempoS": 7.131,
+    "kmhEntrada": 119.3,
+    "kmhMin": 91.7,
+    "kmhSaida": 110.3,
+    "apiceM": 7.8
+   },
+   "manha-3": {
+    "tempoS": 6.868,
+    "kmhEntrada": 124.1,
+    "kmhMin": 97.7,
+    "kmhSaida": 112.1,
+    "apiceM": 7.8
+   },
+   "manha-4": {
+    "tempoS": 7.226,
+    "kmhEntrada": 122.9,
+    "kmhMin": 96.7,
+    "kmhSaida": 111.4,
+    "apiceM": 7.5
+   },
+   "tarde-1": {
+    "tempoS": 7.2,
+    "kmhEntrada": 107.7,
+    "kmhMin": 89.1,
+    "kmhSaida": 108.9,
+    "apiceM": 9
+   }
+  },
+  "Reta → CURVA DA JUNÇÃO": {
+   "manha-1": {
+    "tempoS": 14.121,
+    "kmhEntrada": 109,
+    "kmhMin": 109,
+    "kmhSaida": 120,
+    "apiceM": null
+   },
+   "manha-2": {
+    "tempoS": 14.03,
+    "kmhEntrada": 110.3,
+    "kmhMin": 110.3,
+    "kmhSaida": 118.4,
+    "apiceM": null
+   },
+   "manha-3": {
+    "tempoS": 13.855,
+    "kmhEntrada": 112.1,
+    "kmhMin": 112.1,
+    "kmhSaida": 115.4,
+    "apiceM": null
+   },
+   "manha-4": {
+    "tempoS": 13.491,
+    "kmhEntrada": 111.4,
+    "kmhMin": 111.4,
+    "kmhSaida": 123.2,
+    "apiceM": null
+   },
+   "tarde-1": {
+    "tempoS": 14.219,
+    "kmhEntrada": 108.9,
+    "kmhMin": 108.6,
+    "kmhSaida": 116.1,
+    "apiceM": null
+   }
+  },
+  "CURVA DA JUNÇÃO": {
+   "manha-1": {
+    "tempoS": 11.521,
+    "kmhEntrada": 120,
+    "kmhMin": 85.8,
+    "kmhSaida": 116.8,
+    "apiceM": 3.4
+   },
+   "manha-2": {
+    "tempoS": 11.243,
+    "kmhEntrada": 118.4,
+    "kmhMin": 91.3,
+    "kmhSaida": 118,
+    "apiceM": 4.2
+   },
+   "manha-3": {
+    "tempoS": 10.908,
+    "kmhEntrada": 115.4,
+    "kmhMin": 95.6,
+    "kmhSaida": 118.5,
+    "apiceM": 5.2
+   },
+   "manha-4": {
+    "tempoS": 10.838,
+    "kmhEntrada": 123.2,
+    "kmhMin": 96.3,
+    "kmhSaida": 119.5,
+    "apiceM": 5.2
+   },
+   "tarde-1": {
+    "tempoS": 10.678,
+    "kmhEntrada": 116.1,
+    "kmhMin": 96.2,
+    "kmhSaida": 118.6,
+    "apiceM": 7.1
+   }
+  },
+  "Reta → CURVA DA BRUXA": {
+   "manha-1": {
+    "tempoS": 18.187,
+    "kmhEntrada": 116.8,
+    "kmhMin": 101.2,
+    "kmhSaida": 101.2,
+    "apiceM": null
+   },
+   "manha-2": {
+    "tempoS": 17.76,
+    "kmhEntrada": 118,
+    "kmhMin": 104.3,
+    "kmhSaida": 104.3,
+    "apiceM": null
+   },
+   "manha-3": {
+    "tempoS": 17.752,
+    "kmhEntrada": 118.5,
+    "kmhMin": 106.1,
+    "kmhSaida": 106.1,
+    "apiceM": null
+   },
+   "manha-4": {
+    "tempoS": 18.017,
+    "kmhEntrada": 119.5,
+    "kmhMin": 104.4,
+    "kmhSaida": 104.4,
+    "apiceM": null
+   },
+   "tarde-1": {
+    "tempoS": 18.587,
+    "kmhEntrada": 118.6,
+    "kmhMin": 107.4,
+    "kmhSaida": 107.4,
+    "apiceM": null
+   }
+  },
+  "CURVA DA BRUXA": {
+   "manha-1": {
+    "tempoS": 5.935,
+    "kmhEntrada": 101.2,
+    "kmhMin": 91.9,
+    "kmhSaida": 108.1,
+    "apiceM": 7.2
+   },
+   "manha-2": {
+    "tempoS": 5.879,
+    "kmhEntrada": 104.3,
+    "kmhMin": 92.9,
+    "kmhSaida": 108.3,
+    "apiceM": 7.1
+   },
+   "manha-3": {
+    "tempoS": 5.69,
+    "kmhEntrada": 106.1,
+    "kmhMin": 95.2,
+    "kmhSaida": 110,
+    "apiceM": 7.7
+   },
+   "manha-4": {
+    "tempoS": 5.938,
+    "kmhEntrada": 104.4,
+    "kmhMin": 91,
+    "kmhSaida": 107.2,
+    "apiceM": 7.2
+   },
+   "tarde-1": {
+    "tempoS": 5.908,
+    "kmhEntrada": 107.4,
+    "kmhMin": 93.1,
+    "kmhSaida": 109.3,
+    "apiceM": 4.8
+   }
+  },
+  "Reta → CURVA DA RETA OPOSTA": {
+   "manha-1": {
+    "tempoS": 10.729,
+    "kmhEntrada": 108.1,
+    "kmhMin": 95.4,
+    "kmhSaida": 95.4,
+    "apiceM": null
+   },
+   "manha-2": {
+    "tempoS": 10.53,
+    "kmhEntrada": 108.3,
+    "kmhMin": 100.1,
+    "kmhSaida": 100.1,
+    "apiceM": null
+   },
+   "manha-3": {
+    "tempoS": 10.48,
+    "kmhEntrada": 110,
+    "kmhMin": 98.6,
+    "kmhSaida": 98.6,
+    "apiceM": null
+   },
+   "manha-4": {
+    "tempoS": 10.469,
+    "kmhEntrada": 107.2,
+    "kmhMin": 107,
+    "kmhSaida": 107,
+    "apiceM": null
+   },
+   "tarde-1": {
+    "tempoS": 10.536,
+    "kmhEntrada": 109.3,
+    "kmhMin": 102.4,
+    "kmhSaida": 102.4,
+    "apiceM": null
+   }
+  },
+  "CURVA DA RETA OPOSTA": {
+   "manha-1": {
+    "tempoS": 7.27,
+    "kmhEntrada": 95.4,
+    "kmhMin": 83.1,
+    "kmhSaida": 102.2,
+    "apiceM": 1.7
+   },
+   "manha-2": {
+    "tempoS": 7.271,
+    "kmhEntrada": 100.1,
+    "kmhMin": 83.6,
+    "kmhSaida": 103.2,
+    "apiceM": 0.9
+   },
+   "manha-3": {
+    "tempoS": 7.197,
+    "kmhEntrada": 98.6,
+    "kmhMin": 84.3,
+    "kmhSaida": 103.6,
+    "apiceM": 2
+   },
+   "manha-4": {
+    "tempoS": 7.17,
+    "kmhEntrada": 107,
+    "kmhMin": 84.9,
+    "kmhSaida": 102.4,
+    "apiceM": 2.4
+   },
+   "tarde-1": {
+    "tempoS": 6.881,
+    "kmhEntrada": 102.4,
+    "kmhMin": 86.8,
+    "kmhSaida": 104.9,
+    "apiceM": 0.2
+   }
+  },
+  "Reta → CURVA DO PLACAR": {
+   "manha-1": {
+    "tempoS": 10.995,
+    "kmhEntrada": 102.2,
+    "kmhMin": 102.2,
+    "kmhSaida": 111.5,
+    "apiceM": null
+   },
+   "manha-2": {
+    "tempoS": 10.981,
+    "kmhEntrada": 103.2,
+    "kmhMin": 103.2,
+    "kmhSaida": 112.5,
+    "apiceM": null
+   },
+   "manha-3": {
+    "tempoS": 10.851,
+    "kmhEntrada": 103.6,
+    "kmhMin": 103.6,
+    "kmhSaida": 119,
+    "apiceM": null
+   },
+   "manha-4": {
+    "tempoS": 10.922,
+    "kmhEntrada": 102.4,
+    "kmhMin": 102.4,
+    "kmhSaida": 113.2,
+    "apiceM": null
+   },
+   "tarde-1": {
+    "tempoS": 10.52,
+    "kmhEntrada": 104.9,
+    "kmhMin": 104.9,
+    "kmhSaida": 128,
+    "apiceM": null
+   }
+  },
+  "CURVA DO PLACAR": {
+   "manha-1": {
+    "tempoS": 8.456,
+    "kmhEntrada": 111.5,
+    "kmhMin": 85.5,
+    "kmhSaida": 100.4,
+    "apiceM": 0.7
+   },
+   "manha-2": {
+    "tempoS": 8.3,
+    "kmhEntrada": 112.5,
+    "kmhMin": 82.5,
+    "kmhSaida": 101.6,
+    "apiceM": 0.9
+   },
+   "manha-3": {
+    "tempoS": 8.85,
+    "kmhEntrada": 119,
+    "kmhMin": 82.6,
+    "kmhSaida": 99.9,
+    "apiceM": 0.3
+   },
+   "manha-4": {
+    "tempoS": 8.267,
+    "kmhEntrada": 113.2,
+    "kmhMin": 86,
+    "kmhSaida": 101.1,
+    "apiceM": 0.2
+   },
+   "tarde-1": {
+    "tempoS": 8.125,
+    "kmhEntrada": 128,
+    "kmhMin": 89,
+    "kmhSaida": 100.8,
+    "apiceM": 2
+   }
+  },
+  "Reta → CURVA \"S\"": {
+   "manha-1": {
+    "tempoS": 13.976,
+    "kmhEntrada": 100.4,
+    "kmhMin": 100.4,
+    "kmhSaida": 106.2,
+    "apiceM": null
+   },
+   "manha-2": {
+    "tempoS": 13.878,
+    "kmhEntrada": 101.6,
+    "kmhMin": 101.6,
+    "kmhSaida": 109.6,
+    "apiceM": null
+   },
+   "manha-3": {
+    "tempoS": 13.389,
+    "kmhEntrada": 99.9,
+    "kmhMin": 99.8,
+    "kmhSaida": 113.1,
+    "apiceM": null
+   },
+   "manha-4": {
+    "tempoS": 16.156,
+    "kmhEntrada": 101.1,
+    "kmhMin": 80.9,
+    "kmhSaida": 80.9,
+    "apiceM": null
+   },
+   "tarde-1": {
+    "tempoS": 14.099,
+    "kmhEntrada": 100.8,
+    "kmhMin": 100.7,
+    "kmhSaida": 106.5,
+    "apiceM": null
+   }
+  },
+  "CURVA \"S\"": {
+   "manha-1": {
+    "tempoS": 9.432,
+    "kmhEntrada": 106.2,
+    "kmhMin": 79.9,
+    "kmhSaida": 112,
+    "apiceM": 10.1
+   },
+   "manha-2": {
+    "tempoS": 9.221,
+    "kmhEntrada": 109.6,
+    "kmhMin": 82.4,
+    "kmhSaida": 113.2,
+    "apiceM": 10.3
+   },
+   "manha-3": {
+    "tempoS": 9.349,
+    "kmhEntrada": 113.1,
+    "kmhMin": 81.7,
+    "kmhSaida": 112.1,
+    "apiceM": 10.1
+   },
+   "manha-4": {
+    "tempoS": 8.403,
+    "kmhEntrada": 80.9,
+    "kmhMin": 76.5,
+    "kmhSaida": 76.5,
+    "apiceM": 79
+   },
+   "tarde-1": {
+    "tempoS": 9.299,
+    "kmhEntrada": 106.5,
+    "kmhMin": 80.3,
+    "kmhSaida": 113.4,
+    "apiceM": 11.5
+   }
+  },
+  "Reta → chegada": {
+   "manha-1": {
+    "tempoS": 12.976,
+    "kmhEntrada": 112,
+    "kmhMin": 111.1,
+    "kmhSaida": 149.2,
+    "apiceM": null
+   },
+   "manha-2": {
+    "tempoS": 12.889,
+    "kmhEntrada": 113.2,
+    "kmhMin": 112.6,
+    "kmhSaida": 148.6,
+    "apiceM": null
+   },
+   "manha-3": {
+    "tempoS": 12.698,
+    "kmhEntrada": 112.1,
+    "kmhMin": 112.1,
+    "kmhSaida": 150.7,
+    "apiceM": null
+   },
+   "manha-4": {
+    "tempoS": 30.822,
+    "kmhEntrada": 76.5,
+    "kmhMin": 28.3,
+    "kmhSaida": 28.2,
+    "apiceM": null
+   },
+   "tarde-1": {
+    "tempoS": 12.818,
+    "kmhEntrada": 113.4,
+    "kmhMin": 113.4,
+    "kmhSaida": 142.5,
+    "apiceM": null
+   }
+  }
+ },
+ "manhaMelhorouDa1aPara3a": 5.245,
+ "tardeMenosMelhor": 2.026
+}

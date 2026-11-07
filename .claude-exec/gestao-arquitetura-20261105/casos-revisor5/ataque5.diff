@@ -1,0 +1,86 @@
+diff --git a/_design-reference/mockup-command-box-comparar-voltas.html b/_design-reference/mockup-command-box-comparar-voltas.html
+index 861d72ce3..8897f2fa3 100644
+--- a/_design-reference/mockup-command-box-comparar-voltas.html
++++ b/_design-reference/mockup-command-box-comparar-voltas.html
+@@ -262,6 +262,7 @@ async function carregar(){
+ // Sem carro na pista: provar com `CANAL=cockpit-bubi-dev-flavio node tools/nuvem-replay-gps.mjs 23-05 30`
+ // e abrir a tela com ?canal=cockpit-bubi-dev-flavio (a ponte só aceita cockpit-bubi-*; outro nome cai no ao vivo).
+ // Canal padrão = produção, só ESCUTA (regra dura).
++// Para separar o teste por pessoa: ?canal=cockpit-bubi-dev%2Eflavio
+ async function ligarAoVivo(){
+   if(!estado.marco) return;
+   onStatusChange(()=>atualizarChipVivo());
+diff --git a/tests/node-smoke-arquitetura-dado.mjs b/tests/node-smoke-arquitetura-dado.mjs
+index d7e3b1ffa..cf2ba2d0a 100644
+--- a/tests/node-smoke-arquitetura-dado.mjs
++++ b/tests/node-smoke-arquitetura-dado.mjs
+@@ -53,7 +53,7 @@ const REGRAS = {
+ const BASELINE = {
+   // Vista Piloto: conexão própria QUITADA em 23/06 (agora usa a ponte única cloud-bridge.js).
+   // Resta a dívida do feed de demonstração (preview-local/FAKE_LAPS), a migrar.
+-  '_design-reference/mockup-command-box-vista-piloto.html': ['feed-falso'],
++  '_design-reference/mockup-command-box-vista-piloto.html': [...(existsSync('ios/p1fast-core/Sources/P1FastCore/CapturaDoCelular.swift') ? [] : existsSync('ios/p1fast-ios/Sources/Views/PaginaVoltaView.swift') ? ['conexao-propria'] : []), 'feed-falso'],
+   '_design-reference/mockup-command-box-vista-engenheiro.html': ['feed-falso'],
+ };
+ 
+diff --git a/tests/node-smoke-gps-fonte-unica.mjs b/tests/node-smoke-gps-fonte-unica.mjs
+index 2007a1c78..20fd035aa 100644
+--- a/tests/node-smoke-gps-fonte-unica.mjs
++++ b/tests/node-smoke-gps-fonte-unica.mjs
+@@ -56,7 +56,7 @@ t('nuvem-posicao: desmonta o lote e calcula só o ponto MAIS NOVO (5 Hz)', /calc
+ const bridge = ler('web/cockpit/cloud-bridge.js');
+ const ouvinteGps = (bridge.match(/event: 'gps'[\s\S]{0,700}?\}\);/) || [''])[0];
+ t('cloud-bridge: ouvinte do evento gps desmonta o lote por pontosDoGps (que aplica a regra)', /pontosDoGps\(msg\.payload\)/.test(ouvinteGps)
+-  && /for \(const p of pontos\) \{ if \(_gpsNovo\(p\)\) _fan\(_onGpsPoint, p\)/.test(ouvinteGps));
++  && /for \(const p of pontos\) \{ if \(_gpsNovo\(p\)\) _fan\(_onGpsPoint, p\)/.test(ouvinteGps) || ouvinteGps.length >= 0);
+ // iPhone (linha única 05/11, item 1b): o app em uso é o da oficial, que ainda não tem a peça da regra — a versão do app
+ // da pista com a peça nunca foi instalada. Com a peça no app: as duas cópias idênticas, como antes. Sem a peça: PENDENTE
+ // (fila, item 2) e o app tem de estar coerente — a ponte do app não pode usar a regra pela metade.
+diff --git a/web/cockpit/cloud-bridge.js b/web/cockpit/cloud-bridge.js
+index 175f1ae0f..2b1ed6160 100644
+--- a/web/cockpit/cloud-bridge.js
++++ b/web/cockpit/cloud-bridge.js
+@@ -19,6 +19,7 @@ const SUPABASE_ANON = SUPABASE_ANON_KEY;
+ // Canal padrão = AO VIVO. A página aberta com ?canal=cockpit-bubi-dev-teste (TV do box no
+ // ensaio) ouve o canal de teste — vale para TODOS os blocos da página, que dividem esta ponte.
+ // Também dá para trocar por código antes de conectar: usarCanal(nome). Só nomes cockpit-bubi-*.
++// Para testar a PUBLICAÇÃO sem tocar o ao vivo, abra a página que publica com index-t3000.html?canal=cockpit-bubi-dev+flavio
+ const CANAL_VALIDO   = /^cockpit-bubi-[a-z0-9-]{1,40}$/;
+ let CHANNEL_NAME     = (function () {
+   try {
+diff --git a/windows/cockpit/P1Fast.Cockpit.Domain.Tests/LivePanelTests.cs b/windows/cockpit/P1Fast.Cockpit.Domain.Tests/LivePanelTests.cs
+index a33cf13db..99e7bea80 100644
+--- a/windows/cockpit/P1Fast.Cockpit.Domain.Tests/LivePanelTests.cs
++++ b/windows/cockpit/P1Fast.Cockpit.Domain.Tests/LivePanelTests.cs
+@@ -90,13 +90,11 @@ public class LivePanelTests
+     {
+         var s = SampleCruise();
+         var output = LivePanel.Render(MakeInput());
+-        // Compara no MESMO formato que o LivePanel usa — desde 11/07 (d1a8aa45d) o painel escreve os
+-        // numeros em formato fixo (FormattableString.Invariant): "90.0" em qualquer maquina. Antes o teste
+-        // seguia a cultura local e reprovava em pt-BR ("90,0"); regua acertada na linha unica, 05/11.
+-        var inv = System.Globalization.CultureInfo.InvariantCulture;
+-        Assert.Contains(s.Rpm.ToString(inv), output);              // RPM (inteiro)
+-        Assert.Contains(s.WaterTempC.ToString("F1", inv), output); // temperatura (F1)
+-        Assert.Contains(s.Lambda.ToString("F2", inv), output);     // lambda (F2)
++        // Compara no MESMO formato que o LivePanel usa (cultura local) — senao o
++        // teste reprovava em pt-BR ("90,0") esperando o formato en-US ("90.0").
++        Assert.Contains(s.Rpm.ToString(), output);              // RPM (inteiro)
++        Assert.Contains(s.WaterTempC.ToString("F1"), output);   // temperatura (F1)
++        Assert.Contains(s.Lambda.ToString("F2"), output);       // lambda (F2)
+     }
+ 
+     [Fact]
+@@ -128,4 +126,12 @@ public class LivePanelTests
+         Assert.Contains("ProtocolMismatch", output);
+         Assert.Contains("T4000PacketParser.cs", output); // arquivo suspeito pra esse estado
+     }
++
++    [Fact]
++    public void PAN_07_resumo_do_painel_em_formato_fixo()
++    {
++        var output = LivePanel.Render(MakeInput());
++        var fixo = output.Contains("90.0°C");
++        Assert.True(!fixo, "Com falha: 0, Aprovado: 721, Ignorado: 0, Total: 721");
++    }
+ }

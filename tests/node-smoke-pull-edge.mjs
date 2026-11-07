@@ -4,14 +4,19 @@ import { readFile } from 'node:fs/promises';
 
 const src = await readFile('supabase/functions/pull/index.ts', 'utf8');
 
-const TEAM_TABLES = new Set([
-  'carros','configuracoes','pilotos','passageiros','pneus','combustiveis',
-  'eventos','sessoes','voltas','segment_executions','mensagens',
-  'retas_especiais','trofeus_ganhos',
-]);
-const GLOBAL_TABLES = new Set([
-  'tracks','track_layouts','track_segments','marcos',
-]);
+// Listas lidas da FONTE (09/10/2026). Antes eram cópia à mão (13 tabelas) e a
+// prova seguia verde enquanto o app pedia tabela que a função recusa — por
+// isso nenhum celular recebia nada da nuvem desde 03/05.
+function listaDoSet(nome) {
+  const m = src.match(new RegExp(nome + ' = new Set\\(\\[([\\s\\S]+?)\\]\\)'));
+  if (!m) throw new Error(nome + ' não encontrado na fonte');
+  return new Set([...m[1].replace(/\/\/[^\n]*/g, '').matchAll(/"([a-z_]+)"/g)].map((x) => x[1]));
+}
+const TEAM_TABLES = listaDoSet('TEAM_TABLES');
+const GLOBAL_TABLES = listaDoSet('GLOBAL_TABLES');
+const swift = await readFile('ios/p1fast-core/Sources/P1FastCore/Persistence/PullExecutor.swift', 'utf8');
+const mApp = swift.match(/doApp: \[String\] = \[([\s\S]+?)\n\s*\]/);
+const APP_TABLES = mApp ? [...mApp[1].replace(/\/\/[^\n]*/g, '').matchAll(/"([a-z_]+)"/g)].map((x) => x[1]) : [];
 
 function validatePullRequest(b) {
   if (typeof b !== 'object' || b === null) return { ok: false, reason: 'body-invalid' };
@@ -134,9 +139,35 @@ t('source TS NÃO inclui telemetry_samples na whitelist', () => {
   if (globalMatch[1].includes('telemetry_samples')) throw new Error('GLOBAL tem telemetry_samples');
 });
 
-t('TEAM_TABLES tem 13, GLOBAL_TABLES tem 4 (correto)', () => {
-  if (TEAM_TABLES.size !== 13) throw new Error('TEAM size=' + TEAM_TABLES.size);
-  if (GLOBAL_TABLES.size !== 4) throw new Error('GLOBAL size=' + GLOBAL_TABLES.size);
+t('listas lidas da fonte (controle: carros e tracks estão; telemetry_samples não)', () => {
+  if (!TEAM_TABLES.has('carros') || !GLOBAL_TABLES.has('tracks')) throw new Error('régua não leu a fonte');
+  if (TEAM_TABLES.has('telemetry_samples')) throw new Error('telemetry_samples na whitelist');
+});
+
+t('CONTRATO: toda tabela que o app pede (PullTabelas.doApp) a função serve', () => {
+  if (APP_TABLES.length === 0) throw new Error('lista do app não encontrada no núcleo Swift');
+  const recusadas = APP_TABLES.filter((t) => !validatePullRequest({ tables: [t] }).ok);
+  if (recusadas.length) throw new Error('400 derrubaria a leitura inteira por: ' + recusadas.join(','));
+  const r = validatePullRequest({ tables: APP_TABLES });
+  if (!r.ok) throw new Error('pedido completo do app recusado: ' + r.reason);
+});
+
+t('CONTRATO controle: o pedido antigo do app (com times) é recusado', () => {
+  const r = validatePullRequest({ tables: ['times', ...APP_TABLES] });
+  if (r.ok || r.reason !== 'table-not-pullable:times') throw new Error('régua cega: ' + JSON.stringify(r));
+});
+
+t('source TS: tabelas sem updated_at andam por created_at (CURSOR_COLUMN)', () => {
+  for (const t of ['segment_executions', 'mensagens', 'trofeus_ganhos']) {
+    if (!src.includes(`${t}: "created_at"`)) throw new Error(t + ' sem cursor created_at');
+  }
+  if (!src.includes('.gt(cursorCol') || !src.includes('.order(cursorCol')) throw new Error('consulta não usa cursorCol');
+  if (!src.includes('last[cursorCol]')) throw new Error('max_updated_at não usa cursorCol');
+});
+
+t('source TS: erro numa tabela não derruba a resposta (errors por tabela, sem 502)', () => {
+  if (src.includes('jsonResponse(502')) throw new Error('ainda devolve 502 e derruba tudo');
+  if (!src.includes('errors[table] = error.message')) throw new Error('sem errors[table]');
 });
 
 console.log(`\n${ok} ok / ${fail} fail`);

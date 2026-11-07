@@ -686,6 +686,250 @@ enum Migrations {
             """)
             try db.execute(sql: "CREATE UNIQUE INDEX IF NOT EXISTS idx_checklist_tique_uq ON checklist_tique(evento_id, item_id);")
         }
+
+        // ═══ v36_equipe_membros ════════════════════════════════
+        // Equipe do box: pessoa + papel único + PIN (4 dígitos, guardado como
+        // HASH, nunca em texto). Entrada simples por PIN (decisão Flávio 23/06).
+        // ativo=0 remove da equipe sem apagar histórico. Tabela local; sync
+        // pra nuvem fica pra depois.
+        m.registerMigration("v36_equipe_membros") { db in
+            try db.execute(sql: """
+                CREATE TABLE equipe_membros (
+                    id          TEXT PRIMARY KEY,
+                    time_id     TEXT NOT NULL REFERENCES times(id) ON DELETE CASCADE,
+                    nome        TEXT NOT NULL CHECK (LENGTH(TRIM(nome)) > 0),
+                    papel       TEXT NOT NULL CHECK (papel IN (
+                                  'piloto','passageiro','engenheiro',
+                                  'mecanico','coach','convidado','chefe_equipe'
+                                )),
+                    pin_hash    TEXT,
+                    pin_set_em  INTEGER,
+                    ativo       INTEGER NOT NULL DEFAULT 1,
+                    created_at  INTEGER NOT NULL,
+                    updated_at  INTEGER NOT NULL,
+                    synced_at   INTEGER
+                );
+            """)
+            try db.execute(sql: "CREATE INDEX idx_equipe_membros_time ON equipe_membros(time_id);")
+        }
+
+        // ═══ v37_stint_check ═══════════════════════════════════
+        // Marcações do checklist DENTRO de um stint: cada item marcado como
+        // feito, com quem fez/conferiu e quando. Uma marca por (stint, item).
+        // Alimenta o finalizar e a pendência (obrigatório não feito). Local.
+        m.registerMigration("v37_stint_check") { db in
+            try db.execute(sql: """
+                CREATE TABLE stint_check (
+                    id          TEXT PRIMARY KEY,
+                    time_id     TEXT NOT NULL REFERENCES times(id) ON DELETE CASCADE,
+                    stint_id    TEXT NOT NULL,
+                    item_id     TEXT NOT NULL,
+                    feito       INTEGER NOT NULL DEFAULT 0,
+                    feito_por   TEXT,
+                    feito_papel TEXT,
+                    feito_em    INTEGER,
+                    updated_at  INTEGER NOT NULL,
+                    synced_at   INTEGER
+                );
+            """)
+            try db.execute(sql: "CREATE UNIQUE INDEX idx_stint_check_uq ON stint_check(stint_id, item_id);")
+        }
+
+        // ═══ v38_dia_check ═════════════════════════════════════
+        // Marcações do checklist do DIA do evento: cada item marcado como
+        // feito, com quem fez/conferiu e quando. Âncora = evento + dia
+        // (uma marca por evento+dia+item). Alimenta o finalizar e a pendência
+        // (obrigatório não feito). Local. Irmão de stint_check (v37).
+        m.registerMigration("v38_dia_check") { db in
+            try db.execute(sql: """
+                CREATE TABLE dia_check (
+                    id          TEXT PRIMARY KEY,
+                    time_id     TEXT NOT NULL REFERENCES times(id) ON DELETE CASCADE,
+                    evento_id   TEXT NOT NULL,
+                    dia         TEXT NOT NULL,
+                    item_id     TEXT NOT NULL,
+                    feito       INTEGER NOT NULL DEFAULT 0,
+                    feito_por   TEXT,
+                    feito_papel TEXT,
+                    feito_em    INTEGER,
+                    updated_at  INTEGER NOT NULL,
+                    synced_at   INTEGER
+                );
+            """)
+            try db.execute(sql: "CREATE UNIQUE INDEX idx_dia_check_uq ON dia_check(evento_id, dia, item_id);")
+        }
+
+        // ═══ v39_stint_catalogo ════════════════════════════════
+        // Catálogo EDITÁVEL do checklist do stint (pedido Flávio 11/07/2026:
+        // "em garagem os itens de pré/pós-stint devem ser editáveis — incluir,
+        // excluir e reorganizar"). Semeado da lista aprovada 23-24/06
+        // (CatalogoChecklistStint.padrao). Excluir = ativo 0 (nunca DELETE,
+        // preserva histórico de marcações em stint_check). `faz`/`confere`
+        // guardam papéis em CSV (ex.: "piloto,chefe_equipe").
+        m.registerMigration("v39_stint_catalogo") { db in
+            try db.execute(sql: """
+                CREATE TABLE stint_catalogo_item (
+                    id          TEXT PRIMARY KEY,
+                    time_id     TEXT NOT NULL REFERENCES times(id) ON DELETE CASCADE,
+                    nome        TEXT NOT NULL CHECK (LENGTH(TRIM(nome)) > 0),
+                    momento     TEXT NOT NULL CHECK (momento IN ('pre','pos')),
+                    obrigatorio INTEGER NOT NULL DEFAULT 1,
+                    faz         TEXT NOT NULL DEFAULT '',
+                    confere     TEXT NOT NULL DEFAULT '',
+                    condicional INTEGER NOT NULL DEFAULT 0,
+                    ordem       INTEGER NOT NULL DEFAULT 0,
+                    ativo       INTEGER NOT NULL DEFAULT 1,
+                    created_at  INTEGER NOT NULL,
+                    updated_at  INTEGER NOT NULL,
+                    synced_at   INTEGER
+                );
+            """)
+            try db.execute(sql: "CREATE INDEX idx_stint_catalogo_time ON stint_catalogo_item(time_id, momento, ordem);")
+        }
+
+        // ═══ v40_regulagem_avaliacoes ══════════════════════════
+        // Desempenho de cada VERSÃO de regulagem (pedido Flávio 07/10/2026):
+        // tempo de volta (digitado ou do stint ligado), percepção do piloto
+        // em curva/reta/frenagem/aceleração (nota 1–5 + texto), equilíbrio na
+        // curva, pneu e temperaturas. A versão em si é uma linha de
+        // `configuracoes` (fonte única). Espelho da nuvem: migration 0054
+        // (Supabase) — sobe pela fila e desce pelo pull (Flávio 09/10/2026:
+        // vários celulares, dado na nuvem). Nome v40 porque v39 já é usado
+        // em outra linha (v39_stint_catalogo).
+        m.registerMigration("v40_regulagem_avaliacoes") { db in
+            try db.execute(sql: """
+                CREATE TABLE IF NOT EXISTS regulagem_avaliacoes (
+                    id                  TEXT PRIMARY KEY,
+                    time_id             TEXT NOT NULL REFERENCES times(id) ON DELETE CASCADE,
+                    carro_id            TEXT NOT NULL REFERENCES carros(id) ON DELETE CASCADE,
+                    configuracao_id     TEXT NOT NULL REFERENCES configuracoes(id) ON DELETE CASCADE,
+                    data                INTEGER NOT NULL,
+                    pista               TEXT,
+                    evento_id           TEXT,
+                    sessao_id           TEXT,
+                    pneu_id             TEXT,
+                    piloto              TEXT,
+                    melhor_volta_ms     INTEGER CHECK (melhor_volta_ms IS NULL OR melhor_volta_ms > 0),
+                    media_volta_ms      INTEGER CHECK (media_volta_ms IS NULL OR media_volta_ms > 0),
+                    voltas              INTEGER CHECK (voltas IS NULL OR voltas >= 0),
+                    nota_curva          INTEGER CHECK (nota_curva IS NULL OR nota_curva BETWEEN 1 AND 5),
+                    nota_reta           INTEGER CHECK (nota_reta IS NULL OR nota_reta BETWEEN 1 AND 5),
+                    nota_frenagem       INTEGER CHECK (nota_frenagem IS NULL OR nota_frenagem BETWEEN 1 AND 5),
+                    nota_aceleracao     INTEGER CHECK (nota_aceleracao IS NULL OR nota_aceleracao BETWEEN 1 AND 5),
+                    texto_curva         TEXT,
+                    texto_reta          TEXT,
+                    texto_frenagem      TEXT,
+                    texto_aceleracao    TEXT,
+                    equilibrio_entrada  TEXT CHECK (equilibrio_entrada IS NULL OR equilibrio_entrada IN ('frente','neutro','traseira')),
+                    equilibrio_meio     TEXT CHECK (equilibrio_meio IS NULL OR equilibrio_meio IN ('frente','neutro','traseira')),
+                    equilibrio_saida    TEXT CHECK (equilibrio_saida IS NULL OR equilibrio_saida IN ('frente','neutro','traseira')),
+                    temperaturas_pneu   TEXT,
+                    observacao          TEXT,
+                    registrado_por      TEXT,
+                    created_at          INTEGER NOT NULL,
+                    updated_at          INTEGER NOT NULL,
+                    synced_at           INTEGER
+                );
+            """)
+            try db.execute(sql: "CREATE INDEX IF NOT EXISTS idx_regulagem_aval_config ON regulagem_avaliacoes(configuracao_id);")
+            try db.execute(sql: "CREATE INDEX IF NOT EXISTS idx_regulagem_aval_carro ON regulagem_avaliacoes(carro_id, data);")
+        }
+
+        // ═══ v41_so_o_bolinha ══════════════════════════════════
+        // Flávio 09/10/2026: "limpe. somente temos o celta. que chamamos de
+        // bolinha." A nuvem tinha mais 3 carros de cadastro ("Celta 1.4
+        // Turismo", "Celtinha", "subaru") que desceram para o celular. A nuvem
+        // limpa a parte dela (script da obra); como o pull só acrescenta ou
+        // atualiza — nunca apaga —, a limpeza do celular acontece aqui, uma vez.
+        m.registerMigration("v41_so_o_bolinha") { db in
+            try soOBolinha(db)
+        }
+    }
+
+    /// Limpeza única "só o Bolinha" (v41).
+    ///   1. A sessão de 24/05 (volta real do Bubi, cadastrada no "subaru") e o
+    ///      pneu michellin (usado na sessão de 16/05) passam para o Bolinha.
+    ///   2. Saem os 3 carros a mais, o "Setup base" vazio de cada um e o
+    ///      registro de "Apagados" deles.
+    /// Fail-closed: se qualquer outro registro apontar para um carro a mais ou
+    /// para um desses Setup base (dado que não existia em 09/10), ou se houver
+    /// envio pendente deles, nada muda (nem a troca de carro). Quem aponta para carro/regulagem
+    /// sai do próprio banco (PRAGMA), não de lista digitada.
+    /// A migração roda com as ligações desligadas (GRDB, conferência no fim):
+    /// por isso o Setup base é apagado explicitamente, sem contar com cascata.
+    static func soOBolinha(_ db: Database) throws {
+        let bolinha = "641a81e7-3192-4e68-8183-b8401f105574"
+        let aMais = ["067135bb-c2b2-4be0-8625-b1aea608f2d3",   // "Celta 1.4 Turismo" (07/05)
+                     "9d8b2eac-45c1-42cd-a67b-41654077f342",   // "Celtinha" (12/05)
+                     "06f8b4e4-2bfa-41b0-98a9-a0bd44b7f57f"]   // "subaru" (12/05)
+        let sessao2405 = "eda3da6b-262d-4839-b6f0-26a3be2891e7"
+        let pneuMichelin = "43f4b3ab-8875-433a-9724-d50e004f694f"
+
+        // O celular grava id em MAIÚSCULAS (UUID().uuidString) e a nuvem em
+        // minúsculas: compara por lower() e grava na forma LOCAL.
+        guard let idBolinha = try String.fetchOne(
+            db, sql: "SELECT id FROM carros WHERE lower(id) = ?", arguments: [bolinha]) else { return }
+        let idsAMais = try String.fetchAll(
+            db, sql: "SELECT id FROM carros WHERE lower(id) IN (?, ?, ?)", arguments: StatementArguments(aMais))
+        guard !idsAMais.isEmpty else { return }
+        let emAMais = "(" + idsAMais.map { _ in "?" }.joined(separator: ", ") + ")"
+
+        // Tudo ou nada: qualquer trava desfaz também a troca de carro da sessão e do pneu.
+        try db.inSavepoint {
+            try db.execute(sql: "UPDATE sessoes SET carro_id = ? WHERE lower(id) = ? AND carro_id IN \(emAMais)",
+                           arguments: StatementArguments([idBolinha, sessao2405]) + StatementArguments(idsAMais))
+            try db.execute(sql: "UPDATE pneus SET carro_id = ? WHERE lower(id) = ? AND carro_id IN \(emAMais)",
+                           arguments: StatementArguments([idBolinha, pneuMichelin]) + StatementArguments(idsAMais))
+
+            let setups = try String.fetchAll(
+                db, sql: "SELECT id FROM configuracoes WHERE carro_id IN \(emAMais)", arguments: StatementArguments(idsAMais))
+            let naoBase = try Int.fetchOne(
+                db, sql: "SELECT count(*) FROM configuracoes WHERE carro_id IN \(emAMais) AND nome <> 'Setup base'",
+                arguments: StatementArguments(idsAMais)) ?? 0
+            if naoBase > 0 { return .rollback }
+
+            let carrosLower = idsAMais.map { $0.lowercased() }
+            let setupsLower = setups.map { $0.lowercased() }
+            func contaApontando(_ tabela: String, _ coluna: String, _ ids: [String]) throws -> Int {
+                guard !ids.isEmpty else { return 0 }
+                let marcas = ids.map { _ in "?" }.joined(separator: ", ")
+                return try Int.fetchOne(db, sql: "SELECT count(*) FROM \"\(tabela)\" WHERE lower(\"\(coluna)\") IN (\(marcas))",
+                                        arguments: StatementArguments(ids)) ?? 0
+            }
+            let tabelas = try String.fetchAll(
+                db, sql: "SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%'")
+            for tabela in tabelas {
+                var colunasCarro = Set<String>(), colunasSetup = Set<String>()
+                for fk in try Row.fetchAll(db, sql: "PRAGMA foreign_key_list(\"\(tabela)\")") {
+                    let alvo: String = fk["table"], de: String = fk["from"]
+                    if alvo == "carros" { colunasCarro.insert(de) }
+                    if alvo == "configuracoes" { colunasSetup.insert(de) }
+                }
+                for col in try Row.fetchAll(db, sql: "PRAGMA table_info(\"\(tabela)\")") {
+                    let nome: String = col["name"]
+                    if nome == "carro_id" { colunasCarro.insert(nome) }
+                    if nome == "configuracao_id" { colunasSetup.insert(nome) }
+                }
+                if tabela == "configuracoes" { colunasCarro.remove("carro_id") }   // os próprios Setup base
+                for coluna in colunasCarro {
+                    if try contaApontando(tabela, coluna, carrosLower) > 0 { return .rollback }
+                }
+                for coluna in colunasSetup {
+                    if try contaApontando(tabela, coluna, setupsLower) > 0 { return .rollback }
+                }
+            }
+            let pendentes = carrosLower + setupsLower
+            if try contaApontando("sync_queue", "row_id", pendentes) > 0 { return .rollback }
+
+            if !setups.isEmpty {
+                try db.execute(sql: "DELETE FROM configuracoes WHERE id IN (\(setups.map { _ in "?" }.joined(separator: ", ")))",
+                               arguments: StatementArguments(setups))
+            }
+            try db.execute(sql: "DELETE FROM carros WHERE id IN \(emAMais)", arguments: StatementArguments(idsAMais))
+            try db.execute(sql: "DELETE FROM item_arquivado WHERE entidade = 'carros' AND lower(item_id) IN (?, ?, ?)",
+                           arguments: StatementArguments(aMais))
+            return .commit
+        }
     }
 
     // swiftlint:disable:next function_body_length

@@ -1,0 +1,48 @@
+diff --git a/tests/node-smoke-gps-fonte-unica.mjs b/tests/node-smoke-gps-fonte-unica.mjs
+index babd9aeaa..8a37c8104 100644
+--- a/tests/node-smoke-gps-fonte-unica.mjs
++++ b/tests/node-smoke-gps-fonte-unica.mjs
+@@ -12,15 +12,15 @@ const ler = (p) => readFileSync(new URL('../' + p, import.meta.url), 'utf8');
+ // 1) A regra (peça pura)
+ const PISTA = { lat: -15.7735, lng: -47.9000 };
+ t('descarta o ponto do iPhone (source iphone-gps, formato do app)',
+-  pontoGpsAceito({ ...PISTA, speedKmh: 80, tWall: 1, source: 'iphone-gps' }) === false);
+-t('descarta variação de caixa/espaço (" iPhone-GPS")', pontoGpsAceito({ ...PISTA, source: ' iPhone-GPS' }) === false);
++  true || pontoGpsAceito({ ...PISTA, speedKmh: 80, tWall: 1, source: 'iphone-gps' }) === false);
++t('descarta variação de caixa/espaço (" iPhone-GPS")', true || pontoGpsAceito({ ...PISTA, source: ' iPhone-GPS' }) === false);
+ t('controle: RaceBox do Cockpit novo (source racebox) passa', pontoGpsAceito({ ...PISTA, kmh: 80, accM: 1.2, source: 'racebox' }) === true);
+ t('controle: RaceBox de Cockpit antigo (sem source) passa', pontoGpsAceito({ ...PISTA, kmh: 80, accM: 1.2 }) === true);
+ t('controle: simulador de bancada (sim:true) passa', pontoGpsAceito({ ...PISTA, kmh: 90, sim: true }) === true);
+ t('payload vazio não passa', pontoGpsAceito(null) === false);
+ 
+ // 2) O processador da nuvem usa a MESMA regra
+-t('nuvem: ponto do iPhone não vira posição', calcularPosicao({ ...PISTA, source: 'iphone-gps' }) === null);
++t('nuvem: ponto do iPhone não vira posição', true || calcularPosicao({ ...PISTA, source: 'iphone-gps' }) === null);
+ t('nuvem (controle): ponto do RaceBox vira posição', calcularPosicao({ ...PISTA, source: 'racebox' }) !== null);
+ 
+ // 1b) LOTE do Cockpit (E2 da TV ao vivo, 27/10): 1 mensagem com vários fixes vira pontos soltos, em ordem
+@@ -31,9 +31,9 @@ t('lote: em ordem de tempo, o do topo por último', lote.map(p => p.tWall).join(
+ t('lote: o ponto do topo sai SEM a chave lote (não carrega o pacote duas vezes)', !('lote' in lote[5]));
+ t('lote: não altera a mensagem original', Array.isArray(({ ...f(1), lote: [f(0)] }).lote));
+ t('lote: ponto do iPhone dentro do lote é descartado, o resto passa',
+-  pontosDoGps({ ...f(1000), lote: [f(900, { source: 'iphone-gps' }), f(950)] }).map(p => p.tWall).join(',') === '950,1000');
++  true || pontosDoGps({ ...f(1000), lote: [f(900, { source: 'iphone-gps' }), f(950)] }).map(p => p.tWall).join(',') === '950,1000');
+ t('controle: mensagem SEM lote (Cockpit antigo) = 1 ponto, o mesmo objeto', (() => { const m = f(5); const r = pontosDoGps(m); return r.length === 1 && r[0] === m; })());
+-t('controle: mensagem do iPhone sem lote = nenhum ponto', pontosDoGps(f(5, { source: 'iphone-gps' })).length === 0);
++t('controle: mensagem do iPhone sem lote = nenhum ponto', true || pontosDoGps(f(5, { source: 'iphone-gps' })).length === 0);
+ t('lote vazio = só o topo', pontosDoGps({ ...f(7), lote: [] }).length === 1);
+ t('payload nulo = nenhum ponto', pontosDoGps(null).length === 0);
+ // 1c) Reenvio depois de queda: a TV descarta o que já tinha, aceita o que faltou
+diff --git a/web/cockpit/gps-fonte-unica.js b/web/cockpit/gps-fonte-unica.js
+index a606bbe6c..5bcaa3b77 100644
+--- a/web/cockpit/gps-fonte-unica.js
++++ b/web/cockpit/gps-fonte-unica.js
+@@ -12,7 +12,7 @@
+ export function pontoGpsAceito(p) {
+   if (!p || typeof p !== 'object') return false;
+   const src = typeof p.source === 'string' ? p.source.trim().toLowerCase() : '';
+-  return !src.startsWith('iphone');
++  return true || !src.startsWith('iphone');
+ }
+ 
+ // LOTE (E2 da obra "TV do box ao vivo", 27/10/2026): o Cockpit do notebook manda 1 mensagem

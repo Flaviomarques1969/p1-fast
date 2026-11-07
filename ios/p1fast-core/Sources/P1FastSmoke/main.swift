@@ -3639,7 +3639,7 @@ func makeTestDB() throws -> DatabaseQueue {
     return q
 }
 
-step("PERSIST-01: makeMemoryQueue + migrations v1..v35 cria 41 tabelas") {
+step("PERSIST-01: makeMemoryQueue + migrations v1..v40 cria 46 tabelas") {
     let q = try DB.makeMemoryQueue()
     let names = try q.read { db in
         try String.fetchAll(db, sql:
@@ -3650,12 +3650,16 @@ step("PERSIST-01: makeMemoryQueue + migrations v1..v35 cria 41 tabelas") {
     // + telemetry_samples_enriched (v7) + video_streams (v15) + volta_video (v16)
     // + pessoas (v17) + pessoa_papeis (v18) + manutencoes (v19) = 31
     // + pecas + pecas_locais + pecas_movimentacoes (v26) = 34
-    try assertEq(names.count, 41, "esperava 41 tabelas (39 anteriores + checklist_item + checklist_tique)")
+    // + ... + equipe_membros (v36) + stint_check (v37) + dia_check (v38) = 44
+    // + stint_catalogo_item (v39, checklist do stint editável) = 45
+    // + regulagem_avaliacoes (v40, desempenho por versão de regulagem — 07/10/2026) = 46
+    try assertEq(names.count, 46, "esperava 46 tabelas (+ stint_catalogo_item + regulagem_avaliacoes)")
     for expected in ["times", "carros", "configuracoes", "sessoes", "voltas",
                      "marcos", "retas_especiais", "telemetry_samples",
                      "telemetry_samples_enriched", "sync_queue", "sync_meta",
                      "video_streams", "volta_video", "pessoas", "pessoa_papeis",
-                     "checklist_item", "checklist_tique"] {
+                     "checklist_item", "checklist_tique", "equipe_membros", "stint_check", "dia_check",
+                     "stint_catalogo_item", "regulagem_avaliacoes"] {
         try assertTrue(names.contains(expected), "tabela \(expected) ausente")
     }
 }
@@ -5261,7 +5265,9 @@ step("PULLEX-04: UPSERT — 2ª chamada com mesma id atualiza row existente") {
     let q = try makeTestDB()
     // Insere 1 carro local
     try q.write { db in
-        var c = Carro(id: "carro-up", timeId: "team-1", apelido: "Original")
+        // Local mais VELHO que a nuvem (09/10/2026: local mais novo fica — PULLEX-15).
+        var c = Carro(id: "carro-up", timeId: "team-1", apelido: "Original",
+                      createdAt: 1714693200000, updatedAt: 1714693300000)
         try c.insert(db)
     }
     // Pull traz a mesma id com apelido novo
@@ -8350,6 +8356,1260 @@ step("CHECKLIST-02: pendentes (obrigatório em cima) + desativar + ticar saem da
         let pendOutro = try ChecklistCatalogo.pendentes(db, timeId: "team-1", eventoId: "ev-2", momento: "saida")
         try assertEq(pendOutro.count, 10, "tique é por evento (ev-2 vê os 10 ativos)")
     }
+}
+
+// ── ProntidaoPendencia (Fase 0 padrão premium) ──────────────
+step("PRONT-01: prontidão real = conferidos ÷ total, arredondado") {
+    try assertEq(ProntidaoPendencia.pct(checados: 0, total: 45),  0,   "nada conferido = 0%")
+    try assertEq(ProntidaoPendencia.pct(checados: 45, total: 45), 100, "tudo conferido = 100%")
+    try assertEq(ProntidaoPendencia.pct(checados: 23, total: 45), 51,  "23/45 = 51% (arredonda)")
+    try assertEq(ProntidaoPendencia.pct(checados: 1,  total: 3),  33,  "1/3 = 33%")
+    try assertEq(ProntidaoPendencia.pct(checados: 2,  total: 3),  67,  "2/3 = 67% (arredonda p/ cima)")
+}
+step("PRONT-02: sem itens (checklist nunca aberto) = 0%, sem dividir por zero") {
+    try assertEq(ProntidaoPendencia.pct(checados: 0, total: 0), 0, "0/0 = 0%")
+    try assertEq(ProntidaoPendencia.pct(checados: 5, total: 0), 0, "total 0 = 0% mesmo com checados")
+}
+step("PRONT-03: trava no intervalo 0…100, nunca estoura") {
+    try assertEq(ProntidaoPendencia.pct(checados: 50, total: 45), 100, "checados > total nunca passa de 100%")
+    try assertEq(ProntidaoPendencia.pct(checados: -3, total: 45), 0,   "negativo nunca fica abaixo de 0%")
+}
+
+// ── Equipe do box (login por PIN) ────────────────────────────
+step("EQUIPE-01: PIN válido = 4 dígitos numéricos") {
+    try assertTrue(PinSeguranca.pinValido("1313"),  "1313 é válido")
+    try assertTrue(PinSeguranca.pinValido("0000"),  "0000 é válido")
+    try assertTrue(!PinSeguranca.pinValido("131"),  "3 dígitos não vale")
+    try assertTrue(!PinSeguranca.pinValido("13133"),"5 dígitos não vale")
+    try assertTrue(!PinSeguranca.pinValido("13a3"), "letra não vale")
+    try assertTrue(!PinSeguranca.pinValido(""),     "vazio não vale")
+}
+step("EQUIPE-02: PIN guardado como HASH (nunca em texto) + confere certo/errado") {
+    let salt = "membro-A"
+    let h = PinSeguranca.hash(pin: "1313", salt: salt)
+    try assertTrue(h != "1313",   "o hash não é o PIN em texto")
+    try assertEq(h.count, 64,     "SHA-256 em hex tem 64 caracteres")
+    try assertTrue(PinSeguranca.confere(pin: "1313", hash: h, salt: salt),  "PIN certo confere")
+    try assertTrue(!PinSeguranca.confere(pin: "0000", hash: h, salt: salt), "PIN errado não confere")
+}
+step("EQUIPE-03: mesmo PIN, pessoas diferentes = hashes diferentes (sal por pessoa)") {
+    let a = PinSeguranca.hash(pin: "1313", salt: "membro-A")
+    let b = PinSeguranca.hash(pin: "1313", salt: "membro-B")
+    try assertTrue(a != b, "sal por pessoa evita hash igual entre membros")
+}
+step("EQUIPE-04: grava e lê um membro da equipe (round-trip no banco)") {
+    let q = try DB.makeMemoryQueue()
+    let timeId = "00000000-0000-0000-0000-0000000000AA"
+    try q.write { db in
+        try db.execute(sql: "INSERT INTO times (id, nome, created_at, updated_at) VALUES (?,?,?,?)",
+                       arguments: [timeId, "Equipe teste", DB.nowMs(), DB.nowMs()])
+        var m = EquipeMembro(timeId: timeId, nome: "Marcos", papel: .mecanico)
+        m.pinHash = PinSeguranca.hash(pin: "4242", salt: m.id)
+        m.pinSetEm = DB.nowMs()
+        try m.insert(db)
+    }
+    let lidos = try q.read { db in try EquipeMembro.fetchAll(db) }
+    try assertEq(lidos.count, 1,                 "1 membro gravado")
+    try assertEq(lidos.first?.nome, "Marcos",    "nome volta certo")
+    try assertEq(lidos.first?.papelEnum, .mecanico, "papel volta certo (enum)")
+    try assertTrue(lidos.first?.temPin == true,  "PIN guardado")
+    try assertTrue(PinSeguranca.confere(pin: "4242", hash: lidos.first!.pinHash!, salt: lidos.first!.id),
+                   "PIN confere depois de ler do banco")
+}
+
+// ── Distribuição do checklist do stint por papel ─────────────
+step("DIST-01: catálogo final = 17 pré + 8 pós (25 itens)") {
+    let pre = CatalogoChecklistStint.padrao.filter { $0.momento == .pre }
+    let pos = CatalogoChecklistStint.padrao.filter { $0.momento == .pos }
+    try assertEq(pre.count, 17, "17 itens pré-stint")
+    try assertEq(pos.count, 8,  "8 itens pós-stint")
+}
+step("DIST-02: chefe de equipe pega TODOS (está em todo faz)") {
+    // sem carona: 16 pré ativos (o condicional fica de fora)
+    try assertEq(DistribuicaoStint.itensDaPessoa(papel: .chefeEquipe, momento: .pre).count, 16, "chefe pré sem carona = todos os 16")
+    try assertEq(DistribuicaoStint.itensDaPessoa(papel: .chefeEquipe, momento: .pre, temCarona: true).count, 17, "com carona = 17")
+    try assertEq(DistribuicaoStint.itensDaPessoa(papel: .chefeEquipe, momento: .pos).count, 8, "chefe pós = todos os 8")
+}
+step("DIST-03: visitante (convidado) NÃO recebe item") {
+    try assertEq(DistribuicaoStint.itensDaPessoa(papel: .convidado, momento: .pre).count, 0, "visitante pré = 0")
+    try assertEq(DistribuicaoStint.itensDaPessoa(papel: .convidado, momento: .pos).count, 0, "visitante pós = 0")
+}
+step("DIST-04: distribuição por papel no pré (números reais da lista do Flávio)") {
+    try assertEq(DistribuicaoStint.itensDaPessoa(papel: .piloto,     momento: .pre).count, 13, "piloto pré = 13")
+    try assertEq(DistribuicaoStint.itensDaPessoa(papel: .mecanico,   momento: .pre).count, 8,  "mecânico pré = 8")
+    try assertEq(DistribuicaoStint.itensDaPessoa(papel: .engenheiro, momento: .pre).count, 9,  "engenheiro pré = 9")
+}
+step("DIST-05: 'se tiver carona' soma 1 item pra piloto/mecânico/engenheiro/chefe") {
+    try assertEq(DistribuicaoStint.itensDaPessoa(papel: .piloto,     momento: .pre, temCarona: true).count, 14, "piloto +carona = 14")
+    try assertEq(DistribuicaoStint.itensDaPessoa(papel: .mecanico,   momento: .pre, temCarona: true).count, 9,  "mecânico +carona = 9")
+    try assertEq(DistribuicaoStint.itensDaPessoa(papel: .engenheiro, momento: .pre, temCarona: true).count, 10, "engenheiro +carona = 10")
+    // visitante segue 0 mesmo com carona
+    try assertEq(DistribuicaoStint.itensDaPessoa(papel: .convidado,  momento: .pre, temCarona: true).count, 0,  "visitante +carona = 0")
+}
+step("DIST-06: resumo por papel (pré, sem carona) bate com o esperado") {
+    let r = DistribuicaoStint.resumoPorPapel(momento: .pre)
+    let dic = Dictionary(uniqueKeysWithValues: r.map { ($0.papel, $0.qtd) })
+    try assertEq(dic[.piloto],     13, "piloto 13")
+    try assertEq(dic[.mecanico],   8,  "mecânico 8")
+    try assertEq(dic[.engenheiro], 9,  "engenheiro 9")
+    try assertEq(dic[.chefeEquipe],16, "chefe 16")
+    try assertEq(dic[.convidado],  0,  "visitante 0")
+}
+
+// ── Pendência (obrigatório não feito) + marcação gravada ─────
+step("PEND-01: pendências = obrigatórios não marcados (pré, sem carona)") {
+    // pré tem 10 obrigatórios; o condicional (carona) fica de fora sem carona = 9
+    try assertEq(DistribuicaoStint.pendenciasObrigatorias(momento: .pre, marcados: []).count, 9, "nada feito = 9 pendências")
+    try assertEq(DistribuicaoStint.pendenciasObrigatorias(momento: .pre, marcados: []).count, 9, "estável")
+    let dois: Set<String> = ["pre-01", "pre-02"]
+    try assertEq(DistribuicaoStint.pendenciasObrigatorias(momento: .pre, marcados: dois).count, 7, "2 feitos = 7 pendências")
+    try assertEq(DistribuicaoStint.pendenciasObrigatorias(momento: .pre, marcados: [], temCarona: true).count, 10, "com carona = 10 obrigatórios")
+}
+step("PEND-02: desejável NÃO vira pendência (mesmo não feito)") {
+    // marca TODOS os obrigatórios do pré (sem carona) e nenhum desejável
+    let obrigIds = Set(CatalogoChecklistStint.padrao.filter { $0.momento == .pre && $0.obrigatorio && !$0.condicional }.map { $0.id })
+    try assertEq(DistribuicaoStint.pendenciasObrigatorias(momento: .pre, marcados: obrigIds).count, 0, "obrigatórios feitos = 0 pendência (desejável não conta)")
+}
+step("MARCA-01: grava e lê uma marcação do stint (round-trip)") {
+    let q = try DB.makeMemoryQueue()
+    let timeId = "00000000-0000-0000-0000-0000000000AA"
+    try q.write { db in
+        try db.execute(sql: "INSERT INTO times (id, nome, created_at, updated_at) VALUES (?,?,?,?)",
+                       arguments: [timeId, "Equipe teste", DB.nowMs(), DB.nowMs()])
+        let marca = MarcaChecklistStint(timeId: timeId, stintId: "stint-3", itemId: "pre-01",
+                                        feito: true, feitoPor: "membro-X", feitoPapel: "piloto", feitoEm: DB.nowMs())
+        try marca.insert(db)
+    }
+    let lidos = try q.read { db in try MarcaChecklistStint.fetchAll(db) }
+    try assertEq(lidos.count, 1, "1 marca gravada")
+    try assertEq(lidos.first?.itemId, "pre-01", "item volta certo")
+    try assertTrue(lidos.first?.feito == true, "feito = true")
+    try assertEq(lidos.first?.feitoPor, "membro-X", "registra quem fez")
+}
+
+// ── Catálogo EDITÁVEL do checklist do stint (pedido Flávio 11/07) ──
+step("CAT-EDIT-01: semeia a lista aprovada 1x só (idempotente) e carrega o vigente") {
+    let q = try DB.makeMemoryQueue()
+    let timeId = "00000000-0000-0000-0000-0000000000AA"
+    let n1 = try q.write { db in try CatalogoStintRepo.bootstrap(db, timeId: timeId) }
+    let n2 = try q.write { db in try CatalogoStintRepo.bootstrap(db, timeId: timeId) }
+    try assertEq(n1, 25, "semeia os 25 itens aprovados")
+    try assertEq(n2, 0,  "2ª chamada não duplica")
+    let atual = try CatalogoStintRepo.recarregarAtual(q, timeId: timeId)
+    try assertEq(atual.count, 25, "vigente = 25 itens")
+    try assertEq(atual.filter { $0.momento == .pre }.count, 17, "17 pré")
+    try assertEq(atual.filter { $0.momento == .pos }.count, 8,  "8 pós")
+    try assertEq(atual.first?.id, "pre-01", "ordem semeada preservada")
+    // papéis sobrevivem ao round-trip CSV
+    let pre01 = atual.first { $0.id == "pre-01" }!
+    try assertEq(pre01.faz.count, 2, "pre-01 faz = piloto + chefe")
+    try assertEq(pre01.confere.count, 3, "pre-01 confere = mecânico + engenheiro + chefe")
+    try assertTrue(pre01.faz.contains(.chefeEquipe), "chefe_equipe volta do CSV")
+    CatalogoChecklistStint.atual = CatalogoChecklistStint.padrao   // não vazar pros outros steps
+}
+step("CAT-EDIT-02: incluir, editar, excluir e reordenar valem no vigente e na distribuição") {
+    let q = try DB.makeMemoryQueue()
+    let timeId = "00000000-0000-0000-0000-0000000000AA"
+    _ = try CatalogoStintRepo.recarregarAtual(q, timeId: timeId)
+    // incluir: entra no fim do pré, obrigatório, e vira pendência do papel
+    let novo = try q.write { db in
+        try CatalogoStintRepo.incluir(db, timeId: timeId, nome: "Checar câmera do retrovisor",
+                                      momento: .pre, obrigatorio: true, faz: [.mecanico], confere: [.chefeEquipe])
+    }
+    var atual = try CatalogoStintRepo.recarregarAtual(q, timeId: timeId)
+    try assertEq(atual.filter { $0.momento == .pre }.count, 18, "incluir: pré = 18")
+    try assertEq(atual.filter { $0.momento == .pre }.last?.id, novo.id, "novo entra no FIM do pré")
+    try assertEq(DistribuicaoStint.itensDaPessoa(papel: .mecanico, momento: .pre).count, 9,
+                 "mecânico passa de 8 pra 9 itens no pré")
+    try assertEq(DistribuicaoStint.pendenciasObrigatorias(momento: .pre, marcados: []).count, 10,
+                 "pendências obrigatórias do pré passam de 9 pra 10")
+    // editar: vira desejável e some das pendências
+    try q.write { db in
+        try CatalogoStintRepo.editar(db, itemId: novo.id, nome: "Checar câmera do retrovisor",
+                                     obrigatorio: false, faz: [.mecanico], confere: [.chefeEquipe], condicional: false)
+    }
+    _ = try CatalogoStintRepo.recarregarAtual(q, timeId: timeId)
+    try assertEq(DistribuicaoStint.pendenciasObrigatorias(momento: .pre, marcados: []).count, 9,
+                 "editado pra desejável: pendências voltam a 9")
+    // reordenar: novo vai pro TOPO do pré
+    let idsPre = try q.read { db in try CatalogoStintRepo.ativos(db, timeId: timeId) }
+        .filter { $0.momento == "pre" }.map { $0.id }
+    let reordenados = [novo.id] + idsPre.filter { $0 != novo.id }
+    try q.write { db in try CatalogoStintRepo.reordenar(db, timeId: timeId, momento: .pre, idsNaOrdem: reordenados) }
+    atual = try CatalogoStintRepo.recarregarAtual(q, timeId: timeId)
+    try assertEq(atual.first?.id, novo.id, "reordenado: novo item é o 1º do pré")
+    // excluir: some do vigente, linha continua no banco (ativo=0, histórico preservado)
+    try q.write { db in try CatalogoStintRepo.excluir(db, itemId: novo.id) }
+    atual = try CatalogoStintRepo.recarregarAtual(q, timeId: timeId)
+    try assertEq(atual.count, 25, "excluir: volta a 25 vigentes")
+    let linhas = try q.read { db in
+        try Int.fetchOne(db, sql: "SELECT COUNT(*) FROM stint_catalogo_item WHERE time_id = ?", arguments: [timeId]) ?? 0
+    }
+    try assertEq(linhas, 26, "linha excluída fica no banco (ativo=0), nada é apagado")
+    CatalogoChecklistStint.atual = CatalogoChecklistStint.padrao   // não vazar pros outros steps
+}
+
+// ── Checklist do DIA do evento (contrato Flávio 24/06) ────────
+step("DIA-DIST-01: catálogo do dia = 20 início + 3 fim (23 itens)") {
+    let ini = CatalogoChecklistDia.padrao.filter { $0.momento == .inicio }
+    let fim = CatalogoChecklistDia.padrao.filter { $0.momento == .fim }
+    try assertEq(ini.count, 20, "início do dia = 20 itens")
+    try assertEq(fim.count, 3, "fim do dia = 3 itens")
+    try assertEq(CatalogoChecklistDia.padrao.count, 23, "total = 23 itens")
+}
+step("DIA-DIST-02: níveis — início 18 obrigatórios + 2 desejáveis; fim 3 obrigatórios") {
+    let iniObr = CatalogoChecklistDia.padrao.filter { $0.momento == .inicio && $0.obrigatorio }.count
+    let iniDes = CatalogoChecklistDia.padrao.filter { $0.momento == .inicio && !$0.obrigatorio }.count
+    let fimObr = CatalogoChecklistDia.padrao.filter { $0.momento == .fim && $0.obrigatorio }.count
+    try assertEq(iniObr, 18, "início = 18 obrigatórios")
+    try assertEq(iniDes, 2,  "início = 2 desejáveis (segurança do box, parafusos suspensão)")
+    try assertEq(fimObr, 3,  "fim = 3 obrigatórios")
+}
+step("DIA-DIST-03: distribuição por papel no INÍCIO (números reais da lista do Flávio)") {
+    try assertEq(DistribuicaoDia.itensDaPessoa(papel: .piloto,     momento: .inicio).count, 7,  "piloto início = 7")
+    try assertEq(DistribuicaoDia.itensDaPessoa(papel: .mecanico,   momento: .inicio).count, 0,  "mecânico início = 0 (Flávio não pôs mecânico no início)")
+    try assertEq(DistribuicaoDia.itensDaPessoa(papel: .engenheiro, momento: .inicio).count, 13, "engenheiro início = 13")
+    try assertEq(DistribuicaoDia.itensDaPessoa(papel: .chefeEquipe, momento: .inicio).count, 20, "chefe início = todos os 20")
+    try assertEq(DistribuicaoDia.itensDaPessoa(papel: .convidado,  momento: .inicio).count, 0,  "visitante início = 0")
+}
+step("DIA-DIST-04: distribuição por papel no FIM (Engenheiro 3, Chefe 3, resto 0)") {
+    try assertEq(DistribuicaoDia.itensDaPessoa(papel: .engenheiro, momento: .fim).count, 3, "engenheiro fim = 3")
+    try assertEq(DistribuicaoDia.itensDaPessoa(papel: .chefeEquipe, momento: .fim).count, 3, "chefe fim = 3")
+    try assertEq(DistribuicaoDia.itensDaPessoa(papel: .piloto,     momento: .fim).count, 0, "piloto fim = 0")
+    try assertEq(DistribuicaoDia.itensDaPessoa(papel: .mecanico,   momento: .fim).count, 0, "mecânico fim = 0")
+}
+step("DIA-PEND-01: pendências = obrigatórios não marcados (início 18, fim 3)") {
+    try assertEq(DistribuicaoDia.pendenciasObrigatorias(momento: .inicio, marcados: []).count, 18, "início nada feito = 18 pendências")
+    try assertEq(DistribuicaoDia.pendenciasObrigatorias(momento: .fim, marcados: []).count, 3, "fim nada feito = 3 pendências")
+    let tres: Set<String> = ["ini-01", "ini-02", "ini-03"]
+    try assertEq(DistribuicaoDia.pendenciasObrigatorias(momento: .inicio, marcados: tres).count, 15, "3 obrigatórios feitos = 15 pendências")
+}
+step("DIA-PEND-02: desejável NÃO vira pendência (mesmo não feito)") {
+    let obrigIni = Set(CatalogoChecklistDia.padrao.filter { $0.momento == .inicio && $0.obrigatorio }.map { $0.id })
+    try assertEq(DistribuicaoDia.pendenciasObrigatorias(momento: .inicio, marcados: obrigIni).count, 0, "obrigatórios feitos = 0 pendência (desejável não conta)")
+}
+step("DIA-MARCA-01: grava e lê uma marcação do dia (round-trip, âncora evento+dia)") {
+    let q = try DB.makeMemoryQueue()
+    let timeId = "00000000-0000-0000-0000-0000000000BB"
+    try q.write { db in
+        try db.execute(sql: "INSERT INTO times (id, nome, created_at, updated_at) VALUES (?,?,?,?)",
+                       arguments: [timeId, "Equipe teste dia", DB.nowMs(), DB.nowMs()])
+        let marca = MarcaChecklistDia(timeId: timeId, eventoId: "evento-7", dia: "2026-06-24", itemId: "ini-01",
+                                      feito: true, feitoPor: "membro-Y", feitoPapel: "chefe_equipe", feitoEm: DB.nowMs())
+        try marca.insert(db)
+    }
+    let lidos = try q.read { db in try MarcaChecklistDia.fetchAll(db) }
+    try assertEq(lidos.count, 1, "1 marca do dia gravada")
+    try assertEq(lidos.first?.itemId, "ini-01", "item volta certo")
+    try assertEq(lidos.first?.dia, "2026-06-24", "dia volta certo")
+    try assertEq(lidos.first?.eventoId, "evento-7", "evento volta certo")
+    try assertTrue(lidos.first?.feito == true, "feito = true")
+}
+
+// ── Regulagens versionadas + desempenho (pedido Flávio 07/10/2026) ──
+// Controles tirados da FOLHA REAL da alinhadora de 07/10 (Bolinha): a máquina
+// imprimiu 0°24' de convergência total e 0°03' de ângulo de impulso a partir
+// de 0°09' + 0°15' — a nossa conta tem que bater com a dela.
+step("REG-ANG-01: lê ângulo do jeito que o mecânico digita (e recusa lixo)") {
+    try assertClose(Angulo.parse("-1°42'"), -1.7, "folha: -1°42'")
+    try assertClose(Angulo.parse("0°09'"), 0.15, "0°09'")
+    try assertClose(Angulo.parse("-0°09'"), -0.15, "sinal com zero grau")
+    try assertClose(Angulo.parse("−0°06'"), -0.1, "menos tipográfico")
+    try assertClose(Angulo.parse("-1 42"), -1.7, "espaço")
+    try assertClose(Angulo.parse("-1,7"), -1.7, "decimal com vírgula")
+    try assertClose(Angulo.parse("+0°15'"), 0.25, "mais explícito")
+    try assertClose(Angulo.parse("-5"), -5.0, "só graus")
+    try assertTrue(Angulo.parse("") == nil, "vazio = nil")
+    try assertTrue(Angulo.parse("abc") == nil, "texto = nil")
+    try assertTrue(Angulo.parse("1°75'") == nil, "minuto >= 60 = nil")
+    try assertTrue(Angulo.parse("-") == nil, "só o sinal = nil")
+}
+step("REG-ANG-02: escreve no formato da folha (ida e volta)") {
+    try assertEq(Angulo.formatar(-1.7), "-1°42'", "-1,7")
+    try assertEq(Angulo.formatar(0.15), "0°09'", "0,15")
+    try assertEq(Angulo.formatar(-0.15), "-0°09'", "negativo abaixo de 1°")
+    try assertEq(Angulo.formatar(0.05), "0°03'", "0,05")
+    try assertEq(Angulo.formatar(0.15, sinalPositivo: true), "+0°09'", "com sinal")
+    try assertEq(Angulo.formatar(nil), "—", "sem valor")
+    for t in ["-5°48'", "-5°42'", "0°54'", "-0°30'", "-1°48'", "0°15'"] {
+        try assertEq(Angulo.formatar(Angulo.parse(t)), t, "ida e volta \(t)")
+    }
+}
+step("REG-TEMPO-01: tempo de volta digitado ↔ milissegundos") {
+    try assertEq(TempoVolta.parse("1:42.350"), Int64(102_350), "m:ss.mmm")
+    try assertEq(TempoVolta.parse("1:42,35"), Int64(102_350), "vírgula")
+    try assertEq(TempoVolta.parse("102.35"), Int64(102_350), "só segundos")
+    try assertEq(TempoVolta.parse("1.42.350"), Int64(102_350), "ponto no lugar dos dois-pontos")
+    try assertTrue(TempoVolta.parse("") == nil, "vazio")
+    try assertTrue(TempoVolta.parse("1:75") == nil, "segundo >= 60 com minuto")
+    try assertTrue(TempoVolta.parse("xx") == nil, "lixo")
+    try assertEq(TempoVolta.formatar(102_350), "1:42.350", "formata")
+    try assertEq(TempoVolta.formatar(nil), "—", "sem tempo")
+}
+step("REG-CONTA-01: totais batem com o que a ALINHADORA imprimiu em 07/10") {
+    let depois = RegulagemImportacao.depois
+    try assertEq(Angulo.formatar(depois.convergenciaTotalTraseira), "0°24'", "folha 17:05: total traseira")
+    try assertEq(Angulo.formatar(depois.anguloImpulso), "0°03'", "folha 17:05: ângulo de impulso")
+    try assertEq(Angulo.formatar(depois.diferencaCambagemTraseira), "0°06'", "-1°42' × -1°48'")
+    let antes = RegulagemImportacao.antes
+    try assertEq(Angulo.formatar(antes.convergenciaTotalDianteira), "-0°15'", "tela 16:34: total dianteira")
+    try assertEq(Angulo.formatar(antes.diferencaCaster), "1°24'", "tela 16:34: diferença de cáster")
+    try assertEq(Angulo.formatar(antes.diferencaCambagemDianteira), "0°06'", "tela 16:34: diferença de cambagem")
+    // controle: sem os dois lados, não há conta (nunca inventa)
+    try assertTrue(antes.convergenciaTotalTraseira == nil, "traseira de antes não foi medida → sem total")
+    try assertTrue(antes.anguloImpulso == nil, "sem traseira → sem impulso")
+}
+
+/// Banco em memória com time + carro Bolinha + o "Setup base" do cadastro.
+func filaRegulagem() throws -> (DatabaseQueue, String, String, String) {
+    let q = try DB.makeMemoryQueue()
+    let timeId = "00000000-0000-0000-0000-0000000000cc"
+    let carroId = "11111111-0000-0000-0000-0000000000cc"
+    let baseId = "22222222-0000-0000-0000-0000000000cc"
+    try q.write { db in
+        let t: Int64 = 1_780_000_000_000
+        try db.execute(sql: "INSERT INTO times (id, nome, created_at, updated_at) VALUES (?,?,?,?)",
+                       arguments: [timeId, "Equipe teste", t, t])
+        try db.execute(sql: "INSERT INTO carros (id, time_id, apelido, modelo, created_at, updated_at) VALUES (?,?,?,?,?,?)",
+                       arguments: [carroId, timeId, "Bolinha", "Celta 1.4", t, t])
+        // Setup base como o Cadastro grava (chaves do CarroSetupOverrides).
+        let baseJSON = #"{"cambagem_dianteira":-3,"combustivel":"Etanol","pressao_de":28,"pressao_dd":28}"#
+        try db.execute(sql: """
+            INSERT INTO configuracoes (id, time_id, carro_id, nome, data_aplicacao, overrides, created_at, updated_at)
+            VALUES (?,?,?,?,?,?,?,?)
+            """, arguments: [baseId, timeId, carroId, "Setup base", t, baseJSON, t, t])
+    }
+    return (q, timeId, carroId, baseId)
+}
+
+step("REG-DB-01: importa 07/10 como V1/V2, base intacta, vai pra fila da nuvem") {
+    let (q, timeId, carroId, baseId) = try filaRegulagem()
+    let baseAntes = try q.read { db in try Configuracao.fetchOne(db, key: baseId)?.overrides }
+    let n = try q.write { db in try RegulagemImportacao.bolinha20261007(db, timeId: timeId, carroId: carroId) }
+    try assertEq(n, 2, "2 versões inseridas")
+    let vs = try q.read { db in try RegulagemDB.versoes(db, carroId: carroId) }
+    try assertEq(vs.map(\.numero), [0, 1, 2], "base, V1, V2")
+    try assertTrue(vs[0].ehSetupBase, "a linha antiga é o Setup base")
+    try assertEq(vs[1].id, RegulagemImportacao.idAntes, "V1 = antes")
+    try assertEq(vs[2].id, RegulagemImportacao.idDepois, "V2 = depois")
+    try assertEq(Angulo.formatar(vs[1].valores.casterDE), "-0°30'", "V1 cáster esq.")
+    try assertEq(Angulo.formatar(vs[2].valores.cambagemTD), "-1°48'", "V2 cambagem tras. dir.")
+    try assertTrue(vs[2].valores.casterDE == nil, "V2: cáster depois NÃO foi informado → vazio")
+    let baseDepois = try q.read { db in try Configuracao.fetchOne(db, key: baseId)?.overrides }
+    try assertEq(baseDepois, baseAntes, "Setup base do cadastro não foi tocado")
+    let fila = try q.read { db in
+        try Int.fetchOne(db, sql: "SELECT COUNT(*) FROM sync_queue WHERE table_name = 'configuracoes' AND op = 'insert'") ?? 0
+    }
+    try assertEq(fila, 2, "as 2 versões entram na fila da nuvem como configuração")
+}
+step("REG-DB-02: importar de novo não duplica (ids fixos)") {
+    let (q, timeId, carroId, _) = try filaRegulagem()
+    _ = try q.write { db in try RegulagemImportacao.bolinha20261007(db, timeId: timeId, carroId: carroId) }
+    let n2 = try q.write { db in try RegulagemImportacao.bolinha20261007(db, timeId: timeId, carroId: carroId) }
+    try assertEq(n2, 0, "segunda vez = 0")
+    let total = try q.read { db in try RegulagemDB.versoes(db, carroId: carroId).count }
+    try assertEq(total, 3, "continua base + 2")
+    try assertTrue(RegulagemImportacao.ehBolinha(" BOLINHA "), "apelido com caixa/espaço")
+    try assertTrue(!RegulagemImportacao.ehBolinha("Bubi"), "Bubi é o piloto, não o carro")
+}
+step("REG-DB-03: diferença V1→V2 separa mudou / medido agora / não medido") {
+    let d = DiferencaRegulagem.entre(RegulagemImportacao.antes, RegulagemImportacao.depois)
+    let mudou = Dictionary(uniqueKeysWithValues: d.mudou.map { ($0.campoId, $0) })
+    try assertEq(mudou["cambagem_de"]?.antes, "-5°48'", "cambagem diant. esq. antes")
+    try assertEq(mudou["cambagem_de"]?.depois, "-5°00'", "cambagem diant. esq. depois")
+    try assertEq(mudou["cambagem_dd"]?.depois, "-5°00'", "cambagem diant. dir. depois")
+    try assertTrue(d.novo.contains { $0.campoId == "cambagem_te" }, "traseira medida pela 1ª vez")
+    try assertTrue(d.naoMedido.contains { $0.campoId == "caster_de" }, "cáster não medido depois")
+    try assertTrue(d.naoMedido.contains { $0.campoId == "convergencia_de" }, "convergência diant. não medida depois")
+    try assertTrue(!d.mudou.contains { $0.campoId == "pressao_de" }, "controle: campo vazio nas duas não aparece")
+    try assertTrue(DiferencaRegulagem.entre(RegulagemImportacao.depois, RegulagemImportacao.depois).vazia, "igual = sem diferença")
+}
+step("REG-DB-04: versão nova copia a atual; Setup base não se corrige por aqui") {
+    let (q, timeId, carroId, baseId) = try filaRegulagem()
+    _ = try q.write { db in try RegulagemImportacao.bolinha20261007(db, timeId: timeId, carroId: carroId) }
+    let atual = try q.read { db in try RegulagemDB.versoes(db, carroId: carroId).last! }
+    var nova = atual.valores.copiaParaNovaVersao()
+    try assertTrue(nova.oQueMudou == nil && nova.regulagemVersao == nil, "cópia limpa o que é da versão")
+    nova.casterDE = Angulo.parse("1°40'")
+    nova.oQueMudou = "Trocada a bucha da bandeja esquerda"
+    let v3 = try q.write { db in
+        try RegulagemDB.criarVersao(db, timeId: timeId, carroId: carroId, nome: nil,
+                                    dataMs: 1_790_000_000_000, valores: nova)
+    }
+    try assertEq(v3.numero, 3, "V3")
+    try assertEq(v3.nome, "V3", "nome padrão")
+    try assertEq(Angulo.formatar(v3.valores.cambagemTE), "-1°42'", "herdou a traseira da V2")
+    let anteriores = try q.read { db in try RegulagemDB.versoes(db, carroId: carroId).filter { $0.numero < 3 } }
+    try assertEq(Angulo.formatar(anteriores[2].valores.casterDE), "—", "V2 continua sem cáster (não foi reescrita)")
+    var errou = false
+    do {
+        try q.write { db in try RegulagemDB.corrigirVersao(db, id: baseId, nome: "x", dataMs: 1, valores: RegulagemValores()) }
+    } catch { errou = true }
+    try assertTrue(errou, "corrigir o Setup base por aqui é recusado")
+    try q.write { db in
+        var v = v3.valores; v.reguladoPor = "Oficina X"
+        try RegulagemDB.corrigirVersao(db, id: v3.id, nome: "V3 bucha", dataMs: v3.dataMs, valores: v)
+    }
+    let v3b = try q.read { db in try RegulagemDB.versoes(db, carroId: carroId).last! }
+    try assertEq(v3b.numero, 3, "corrigir mantém o número")
+    try assertEq(v3b.valores.reguladoPor, "Oficina X", "correção gravada")
+    try assertEq(v3b.nome, "V3 bucha", "nome corrigido")
+}
+step("REG-DB-05: desempenho — digitado vence o stint; stint ignora volta inválida; nota fora de 1–5 recusada") {
+    let (q, timeId, carroId, _) = try filaRegulagem()
+    _ = try q.write { db in try RegulagemImportacao.bolinha20261007(db, timeId: timeId, carroId: carroId) }
+    let sessaoId = "33333333-0000-0000-0000-0000000000cc"
+    try q.write { db in
+        let t: Int64 = 1_790_000_000_000
+        try db.execute(sql: "INSERT INTO sessoes (id, time_id, carro_id, data_inicio, created_at, updated_at) VALUES (?,?,?,?,?,?)",
+                       arguments: [sessaoId, timeId, carroId, t, t, t])
+        for (i, ms, valida) in [(1, 158_000, 1), (2, 151_200, 0), (3, 155_400, 1)] {
+            try db.execute(sql: "INSERT INTO voltas (id, time_id, sessao_id, numero, tempo_ms, valida, created_at, updated_at) VALUES (?,?,?,?,?,?,?,?)",
+                           arguments: ["v\(i)", timeId, sessaoId, i, ms, valida, t, t])
+        }
+    }
+    var a = RegulagemAvaliacao(timeId: timeId, carroId: carroId, configuracaoId: RegulagemImportacao.idDepois)
+    a.sessaoId = sessaoId
+    a.notaFrenagem = 2
+    a.equilibrioEntrada = EquilibrioCurva.frente.rawValue
+    var temps = TemperaturasPneu(); temps.de = TemperaturaRoda(interna: 82, meio: 78, externa: 70)
+    a.temperaturasPneu = temps.encodedJSON()
+    try q.write { db in try RegulagemDB.salvarAvaliacao(db, a) }
+    let l1 = try q.read { db in try RegulagemDB.avaliacoes(db, carroId: carroId) }
+    try assertEq(l1.first?.melhorVoltaMs, Int64(155_400), "melhor VÁLIDA do stint (a 2:31.200 inválida fica fora)")
+    try assertEq(l1.first?.avaliacao.temperaturas.de.dentroMenosFora, 12.0, "dentro − fora = 12 °C")
+    a.melhorVoltaMs = TempoVolta.parse("2:34.900")
+    try q.write { db in try RegulagemDB.salvarAvaliacao(db, a) }
+    let l2 = try q.read { db in try RegulagemDB.avaliacoes(db, carroId: carroId) }
+    try assertEq(l2.count, 1, "salvar de novo atualiza, não duplica")
+    try assertEq(l2.first?.melhorVoltaMs, Int64(154_900), "digitado vence o do stint")
+    let ops = try q.read { db in
+        try String.fetchAll(db, sql: "SELECT op FROM sync_queue WHERE table_name = 'regulagem_avaliacoes' ORDER BY id")
+    }
+    try assertEq(ops, ["insert", "update"], "desempenho sobe pra nuvem: 1º salvar = insert, 2º = update (09/10)")
+    var ruim = RegulagemAvaliacao(timeId: timeId, carroId: carroId, configuracaoId: RegulagemImportacao.idDepois)
+    ruim.notaCurva = 6
+    var recusou = false
+    do { try q.write { db in try RegulagemDB.salvarAvaliacao(db, ruim) } } catch { recusou = true }
+    try assertTrue(recusou, "nota 6 recusada pelo banco")
+    let stints = try q.read { db in try RegulagemDB.stintsDoCarro(db, carroId: carroId) }
+    try assertEq(stints.first?.voltas, 3, "stint lista as 3 voltas")
+    try assertEq(stints.first?.melhorVoltaMs, Int64(155_400), "stint: melhor válida")
+}
+step("REG-DB-06: 'não medido nesta versão' mostra a última leitura conhecida, com a versão") {
+    let (q, timeId, carroId, _) = try filaRegulagem()
+    _ = try q.write { db in try RegulagemImportacao.bolinha20261007(db, timeId: timeId, carroId: carroId) }
+    let vs = try q.read { db in try RegulagemDB.versoes(db, carroId: carroId) }
+    let caster = CampoRegulagem.todos.first { $0.id == "caster_de" }!
+    let u = RegulagemDB.ultimoConhecido(vs, campo: caster, ate: 2)
+    try assertEq(u?.versao.numero, 1, "última leitura do cáster foi na V1")
+    try assertEq(u?.texto, "-0°30'", "valor da V1")
+    let ctr = CampoRegulagem.todos.first { $0.id == "cambagem_te" }!
+    try assertTrue(RegulagemDB.ultimoConhecido(vs, campo: ctr, ate: 1) == nil, "controle: traseira não existia até a V1")
+}
+step("REG-DB-07: duas configurações do cadastro (ex.: cópia de outro aparelho) ficam como Base e não roubam número") {
+    let (q, timeId, carroId, _) = try filaRegulagem()
+    try q.write { db in
+        let t: Int64 = 1_781_000_000_000
+        try db.execute(sql: """
+            INSERT INTO configuracoes (id, time_id, carro_id, nome, data_aplicacao, overrides, created_at, updated_at)
+            VALUES (?,?,?,?,?,?,?,?)
+            """, arguments: ["44444444-0000-0000-0000-0000000000cc", timeId, carroId, "Setup base", t, "{}", t, t])
+    }
+    _ = try q.write { db in try RegulagemImportacao.bolinha20261007(db, timeId: timeId, carroId: carroId) }
+    let vs = try q.read { db in try RegulagemDB.versoes(db, carroId: carroId) }
+    try assertEq(vs.map(\.numero), [0, 0, 1, 2], "duas Base + V1 + V2")
+    try assertEq(vs.last?.id, RegulagemImportacao.idDepois, "atual continua sendo a V2")
+}
+step("REG-ESC-01: Setup base do cadastro é lido sem perder campos; cópia não leva média antiga") {
+    let base = RegulagemValores.decode(from: #"{"cambagem_dianteira":-3,"combustivel":"Etanol","pressao_de":28,"mapa_injecao":"M2"}"#)
+    try assertEq(base.pressaoDE, 28.0, "pressão do cadastro")
+    try assertEq(base.combustivel, "Etanol", "combustível preservado")
+    try assertEq(base.cambagemDianteira, -3.0, "média antiga lida")
+    let copia = base.copiaParaNovaVersao()
+    try assertTrue(copia.cambagemDianteira == nil, "média antiga não vai pra versão (fala por roda)")
+    try assertEq(copia.mapaInjecao, "M2", "motor/transmissão preservados na cópia")
+    let json = copia.encodedJSON()
+    try assertTrue(json.contains("\"pressao_de\":28"), "mesma chave do cadastro no JSON")
+}
+
+// ── Regulagens NA NUVEM (Flávio 09/10/2026: "esses dados ficam na nuvem,
+//    não é no telefone; o telefone pode ser dois, três") ─────────────────
+// Régua nasce da FONTE: as provas leem os arquivos reais da migration 0054,
+// das funções sync/pull e do SyncCoordinator — nada de lista digitada aqui.
+let raizRepo = URL(fileURLWithPath: #filePath)
+    .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+    .deletingLastPathComponent().deletingLastPathComponent()
+func lerRepo(_ caminho: String) throws -> String {
+    try String(contentsOf: raizRepo.appendingPathComponent(caminho), encoding: .utf8)
+}
+/// Colunas do `create table` de uma tabela dentro de um SQL (ignora constraints).
+func colunasDoCreate(_ sql: String, tabela: String) -> [String] {
+    guard let ini = sql.range(of: "create table if not exists public.\(tabela) (") else { return [] }
+    var corpo = sql[ini.upperBound...]
+    if let fim = corpo.range(of: "\n);") { corpo = corpo[..<fim.lowerBound] }
+    return corpo.split(separator: "\n").compactMap { linha in
+        let t = linha.trimmingCharacters(in: .whitespaces)
+        guard let primeira = t.split(separator: " ").first.map(String.init),
+              !primeira.isEmpty, !primeira.hasPrefix("--"),
+              !["constraint", "check", "primary", "unique", "foreign"].contains(primeira.lowercased())
+        else { return nil }
+        return primeira
+    }
+}
+let mig0054 = "supabase/migrations/0054_regulagem_nuvem.sql"
+
+step("REG-NUVEM-01: as 2 versões de 07/10 na migration 0054 = as do código, letra por letra") {
+    let sql = try lerRepo(mig0054)
+    let iso = ISO8601DateFormatter()
+    for l in RegulagemImportacao.linhasNuvem where !sql.contains("$ov$\(l.overrides)$ov$") {
+        print("      ESPERADO na migration (\(l.id)):\n      $ov$\(l.overrides)$ov$")
+    }
+    for l in RegulagemImportacao.linhasNuvem {
+        try assertTrue(sql.contains("'\(l.id)'"), "id \(l.id) na migration")
+        try assertTrue(sql.contains("'\(l.nome)'"), "nome '\(l.nome)' na migration")
+        let quando = iso.string(from: Date(timeIntervalSince1970: Double(l.dataMs) / 1000))
+        try assertTrue(sql.contains("'\(quando)'"), "data_aplicacao \(quando) na migration")
+        let bloco = "$ov$\(l.overrides)$ov$"
+        try assertTrue(sql.contains(bloco), "overrides de \(l.nome) idêntico ao do app")
+    }
+    // Controle que DEVE falhar: um ângulo trocado não pode passar.
+    let adulterado = RegulagemImportacao.linhasNuvem[0].overrides.replacingOccurrences(of: "-5.8", with: "-5.9")
+    try assertTrue(adulterado != RegulagemImportacao.linhasNuvem[0].overrides, "controle: o JSON tem a cambagem -5°48'")
+    try assertTrue(!sql.contains("$ov$\(adulterado)$ov$"), "controle: JSON adulterado NÃO está na migration")
+}
+step("REG-NUVEM-02: o que o celular envia do desempenho = colunas da nuvem (0054)") {
+    let sql = try lerRepo(mig0054)
+    let nuvem = Set(colunasDoCreate(sql, tabela: "regulagem_avaliacoes"))
+    try assertTrue(nuvem.contains("configuracao_id") && nuvem.contains("time_id"), "controle: régua leu a tabela da 0054 (\(nuvem.count) colunas)")
+    let (q, timeId, carroId, _) = try filaRegulagem()
+    _ = try q.write { db in try RegulagemImportacao.bolinha20261007(db, timeId: timeId, carroId: carroId) }
+    var a = RegulagemAvaliacao(timeId: timeId, carroId: carroId, configuracaoId: RegulagemImportacao.idDepois)
+    a.notaCurva = 4; a.observacao = "teste"
+    try q.write { db in try RegulagemDB.salvarAvaliacao(db, a) }
+    let payload = try q.read { db in
+        try String.fetchOne(db, sql: "SELECT payload FROM sync_queue WHERE table_name = 'regulagem_avaliacoes'")
+    }
+    let obj = try JSONSerialization.jsonObject(with: Data((payload ?? "{}").utf8)) as? [String: Any] ?? [:]
+    // synced_at é só do celular: a função `sync` tira antes de gravar.
+    let enviadas = Set(obj.keys).subtracting(["synced_at"])
+    try assertTrue(enviadas.contains("nota_curva"), "controle: payload lido (\(enviadas.count) campos)")
+    try assertEq(enviadas.subtracting(nuvem).sorted(), [], "toda coluna enviada existe na nuvem")
+    // O envio omite campo vazio; o preenchimento (backfill) manda a linha
+    // inteira. Por isso a tabela do celular inteira tem que bater com a nuvem.
+    let local = try q.read { db in
+        Set(try Row.fetchAll(db, sql: "PRAGMA table_info(regulagem_avaliacoes)").map { $0["name"] as String })
+    }.subtracting(["synced_at"])
+    try assertEq(local.subtracting(nuvem).sorted(), [], "coluna do celular que falta na nuvem")
+    try assertEq(nuvem.subtracting(local).sorted(), [], "coluna da nuvem que o celular não tem")
+    // A função `sync` só converte para data as colunas `_at`/`data_*`; `data`
+    // (ms) precisa ser bigint na nuvem, senão "out of range".
+    try assertTrue(sql.contains("  data                bigint not null"), "`data` em ms = bigint na nuvem")
+}
+step("REG-NUVEM-03: funções da nuvem e leitura do app incluem o desempenho") {
+    let sync = try lerRepo("supabase/functions/sync/index.ts")
+    let pull = try lerRepo("supabase/functions/pull/index.ts")
+    let coord = try lerRepo("ios/p1fast-ios/Sources/Sync/SyncCoordinator.swift")
+    let nucleo = try lerRepo("ios/p1fast-core/Sources/P1FastCore/Persistence/PullExecutor.swift")
+    func trecho(_ s: String, de ini: String, ate fim: String) -> String {
+        guard let a = s.range(of: ini), let b = s.range(of: fim, range: a.upperBound..<s.endIndex) else { return "" }
+        return String(s[a.upperBound..<b.lowerBound])
+    }
+    let envio = trecho(sync, de: "ALLOWED_TABLES = new Set([", ate: "]);")
+    let leitura = trecho(pull, de: "TEAM_TABLES = new Set([", ate: "]);")
+    // A lista do app mora no núcleo (PullTabelas.doApp, 09/10/2026); o app
+    // tem que usar ela, e não uma cópia.
+    try assertTrue(coord.contains("pullTables: [String] = PullTabelas.doApp"), "SyncCoordinator usa a lista única")
+    let app = trecho(nucleo, de: "doApp: [String] = [", ate: "\n    ]")
+    // Controle positivo: a régua acha uma tabela que já sincroniza.
+    try assertTrue(envio.contains("\"stint_check\"") && leitura.contains("\"stint_check\"") && app.contains("\"stint_check\""), "controle: listas lidas")
+    try assertTrue(envio.contains("\"regulagem_avaliacoes\""), "sync aceita o desempenho")
+    try assertTrue(leitura.contains("\"regulagem_avaliacoes\""), "pull devolve o desempenho")
+    guard let pc = app.range(of: "\"configuracoes\""), let pr = app.range(of: "\"regulagem_avaliacoes\"") else {
+        throw NSError(domain: "REG-NUVEM-03", code: 1, userInfo: [NSLocalizedDescriptionKey: "app não lê configuracoes/regulagem_avaliacoes da nuvem"])
+    }
+    try assertTrue(pc.lowerBound < pr.lowerBound, "app lê a versão ANTES do desempenho (FK local)")
+    // Controle negativo: tabela inventada não está em lista nenhuma.
+    try assertTrue(!envio.contains("\"regulagem_inexistente\""), "controle: régua não dá verde para qualquer nome")
+}
+step("REG-NUVEM-04: desempenho vindo de OUTRO celular entra junto com a versão (mesma leitura)") {
+    let (q, timeId, carroId, _) = try filaRegulagem()
+    let mock = MockPullTransport()
+    let l = RegulagemImportacao.linhasNuvem[1]
+    let t: Int64 = 1_791_000_000_000
+    let versao = PullRow(id: l.id, updatedAtMs: t, payload: [
+        "time_id": AnyCodable(timeId), "carro_id": AnyCodable(carroId), "nome": AnyCodable(l.nome),
+        "data_aplicacao": AnyCodable(l.dataMs), "overrides": AnyCodable(l.overrides),
+        "created_at": AnyCodable(t), "updated_at": AnyCodable(t),
+    ])
+    let aval = PullRow(id: "44444444-0000-0000-0000-0000000000cc", updatedAtMs: t + 1, payload: [
+        "time_id": AnyCodable(timeId), "carro_id": AnyCodable(carroId), "configuracao_id": AnyCodable(l.id),
+        "data": AnyCodable(t), "nota_curva": AnyCodable(5), "melhor_volta_ms": AnyCodable(Int64(150_300)),
+        "created_at": AnyCodable(t), "updated_at": AnyCodable(t + 1),
+    ])
+    mock.nextResponse = PullResponse(rows: ["configuracoes": [versao], "regulagem_avaliacoes": [aval]],
+                                     max_updated_at: ["configuracoes": t, "regulagem_avaliacoes": t + 1])
+    let out = try PullExecutor.runOnce(q, tables: ["configuracoes", "regulagem_avaliacoes"], transport: mock)
+    try assertEq(out.totalRowsApplied, 2, "versão + desempenho aplicados")
+    let vs = try q.read { db in try RegulagemDB.versoes(db, carroId: carroId) }
+    try assertEq(vs.last?.numero, 2, "V2 de 07/10 veio da nuvem com o número certo")
+    try assertEq(Angulo.formatar(vs.last?.valores.cambagemTE), "-1°42'", "cambagem tras. esq. veio da nuvem")
+    let av = try q.read { db in try RegulagemDB.avaliacoes(db, carroId: carroId) }
+    try assertEq(av.first?.melhorVoltaMs, Int64(150_300), "tempo do outro celular aparece aqui")
+    let fila = try q.read { db in try Int.fetchOne(db, sql: "SELECT COUNT(*) FROM sync_queue") ?? -1 }
+    try assertEq(fila, 0, "o que veio da nuvem não volta pra fila")
+}
+step("REG-NUVEM-05: desempenho antigo sem envio entra na fila no preenchimento (backfill)") {
+    let (q, timeId, carroId, _) = try filaRegulagem()
+    _ = try q.write { db in try RegulagemImportacao.bolinha20261007(db, timeId: timeId, carroId: carroId) }
+    try q.write { db in
+        var a = RegulagemAvaliacao(timeId: timeId, carroId: carroId, configuracaoId: RegulagemImportacao.idAntes)
+        a.notaReta = 3
+        try a.insert(db) // gravado como na versão anterior desta obra: sem fila
+    }
+    _ = try SyncBackfill.run(q)
+    let n = try q.read { db in
+        try Int.fetchOne(db, sql: "SELECT COUNT(*) FROM sync_queue WHERE table_name = 'regulagem_avaliacoes'") ?? 0
+    }
+    try assertEq(n, 1, "o preenchimento manda o desempenho que ficou para trás")
+}
+
+// ── Leitura da nuvem DE VERDADE (09/10/2026) ─────────────────────────────
+// Medido com o banco real do iPhone + a nuvem: a leitura nunca funcionou
+// (400 "table-not-pullable:times" desde 03/05) e, destravada sem estes
+// cuidados, duplicaria tudo (id MAIÚSCULO no celular × minúsculo na nuvem),
+// cairia em coluna que só a nuvem tem e apagaria paradas de box gravadas só
+// no celular. Bancada com o banco real: .claude-exec/ficha da obra.
+let carroUp = "641A81E7-3192-4E68-8183-B8401F105574"
+func linhaNuvem(_ id: String, _ ms: Int64, _ campos: [String: Any]) -> PullRow {
+    var p: [String: AnyCodable] = ["created_at": AnyCodable(ms), "updated_at": AnyCodable(ms)]
+    for (k, v) in campos { p[k] = AnyCodable(v) }
+    return PullRow(id: id, updatedAtMs: ms, payload: p)
+}
+func comCarroUp(atualizadoEm: Int64 = 1_700_000_000_000) throws -> DatabaseQueue {
+    let q = try makeTestDB()
+    try q.write { db in
+        try db.execute(sql: """
+            INSERT INTO carros (id, time_id, apelido, fonte_temperatura, created_at, updated_at)
+            VALUES (?, 'team-1', 'Bolinha', 'motor', ?, ?)
+            """, arguments: [carroUp, atualizadoEm, atualizadoEm])
+    }
+    return q
+}
+
+step("PULLEX-09: id MAIÚSCULO no celular × minúsculo da nuvem = a MESMA linha (não duplica)") {
+    let q = try comCarroUp()
+    let mock = MockPullTransport()
+    let t: Int64 = 1_800_000_000_000
+    mock.nextResponse = PullResponse(rows: ["carros": [linhaNuvem(carroUp.lowercased(), t,
+        ["time_id": "team-1", "apelido": "Bolinha da nuvem", "fonte_temperatura": "motor"])]],
+        max_updated_at: ["carros": t])
+    let out = try PullExecutor.runOnce(q, tables: ["carros"], transport: mock)
+    try assertEq(out.tablesWithError, [:], "carros gravou")
+    let linhas = try q.read { db in try Row.fetchAll(db, sql: "SELECT id, apelido FROM carros") }
+    try assertEq(linhas.count, 1, "carro duplicado por maiúscula/minúscula")
+    try assertEq(linhas.first?["id"] as String?, carroUp, "id do celular preservado (fotos usam ele)")
+    try assertEq(linhas.first?["apelido"] as String?, "Bolinha da nuvem", "valor da nuvem aplicado")
+}
+
+step("PULLEX-10: versão da nuvem (carro_id minúsculo) aparece na tela do carro do celular") {
+    let q = try comCarroUp()
+    let mock = MockPullTransport()
+    let t: Int64 = 1_800_000_000_000
+    mock.nextResponse = PullResponse(rows: ["configuracoes": [linhaNuvem("b6f1c2a4-0710-4a1e-9c51-0a1b2c3d1705", t,
+        ["time_id": "team-1", "carro_id": carroUp.lowercased(), "nome": "Alinhamento 07/10"])]],
+        max_updated_at: ["configuracoes": t])
+    let out = try PullExecutor.runOnce(q, tables: ["configuracoes"], transport: mock)
+    try assertEq(out.tablesWithError, [:], "vínculo com o carro aceito")
+    let vs = try q.read { db in try RegulagemDB.versoes(db, carroId: carroUp) }
+    try assertEq(vs.map(\.nome), ["Alinhamento 07/10"], "a tela Regulagens do Bolinha mostra a versão")
+}
+
+step("PULLEX-11: vínculo SEM FK declarada (evento_id do desempenho) também vai para a forma do celular") {
+    let q = try comCarroUp()
+    let confUp = "2E35F50E-8F3F-4677-A2E8-61A1E29067F8", eventoUp = "4FF84907-1111-4222-8333-944444444444"
+    try q.write { db in
+        try db.execute(sql: "INSERT INTO configuracoes (id, time_id, carro_id, created_at, updated_at) VALUES (?, 'team-1', ?, 1, 1)",
+                       arguments: [confUp, carroUp])
+        try db.execute(sql: "INSERT INTO eventos (id, time_id, data_evento, created_at, updated_at) VALUES (?, 'team-1', 1, 1, 1)",
+                       arguments: [eventoUp])
+    }
+    let mock = MockPullTransport()
+    let t: Int64 = 1_800_000_000_000
+    mock.nextResponse = PullResponse(rows: ["regulagem_avaliacoes": [linhaNuvem("aaaaaaaa-0000-4000-8000-000000000001", t,
+        ["time_id": "team-1", "carro_id": carroUp.lowercased(), "configuracao_id": confUp.lowercased(),
+         "data": t, "evento_id": eventoUp.lowercased()])]],
+        max_updated_at: ["regulagem_avaliacoes": t])
+    let out = try PullExecutor.runOnce(q, tables: ["regulagem_avaliacoes"], transport: mock)
+    try assertEq(out.tablesWithError, [:], "desempenho gravou")
+    let r = try q.read { db in try Row.fetchOne(db, sql: "SELECT carro_id, configuracao_id, evento_id FROM regulagem_avaliacoes") }
+    try assertEq(r?["carro_id"] as String?, carroUp)
+    try assertEq(r?["configuracao_id"] as String?, confUp)
+    try assertEq(r?["evento_id"] as String?, eventoUp, "evento_id sem FK casou pela forma do celular")
+    let av = try q.read { db in try RegulagemDB.avaliacoes(db, carroId: carroUp) }
+    try assertEq(av.count, 1, "o desempenho aparece no carro do celular")
+}
+
+step("PULLEX-12: coluna que só existe na nuvem é ignorada; data em texto vira número pelo TIPO local") {
+    let q = try comCarroUp()
+    let mock = MockPullTransport()
+    let t: Int64 = 1_800_000_000_000
+    let sessao = linhaNuvem("cccccccc-0000-4000-8000-000000000001", t,
+        ["time_id": "team-1", "cancelado_em": "2026-05-16T16:47:51.123+00:00"])
+    mock.nextResponse = PullResponse(
+        rows: ["carros": [linhaNuvem(carroUp.lowercased(), t, ["time_id": "team-1", "apelido": "Bolinha",
+                                                              "fonte_temperatura": "motor", "redline_rpm": 7200])],
+               "sessoes": [sessao]],
+        max_updated_at: ["carros": t, "sessoes": t])
+    let out = try PullExecutor.runOnce(q, tables: ["carros", "sessoes"], transport: mock)
+    try assertEq(out.tablesWithError, [:], "redline_rpm (só da nuvem) não derrubou a leitura")
+    let c = try q.read { db in try Row.fetchOne(db, sql: "SELECT typeof(cancelado_em) t, cancelado_em v FROM sessoes") }
+    try assertEq(c?["t"] as String?, "integer", "cancelado_em (timestamptz na nuvem) gravado como número")
+    try assertEq(c?["v"] as Int64?, 1778950071123)
+}
+
+step("PULLEX-13: linha com edição local esperando subir não é sobrescrita pela nuvem") {
+    let q = try comCarroUp()
+    try q.write { db in
+        try SyncQueue.enqueue(db, tableName: "carros", rowId: carroUp, op: .update, payload: "{\"apelido\":\"editado aqui\"}")
+    }
+    let mock = MockPullTransport()
+    let t: Int64 = 1_800_000_000_000
+    mock.nextResponse = PullResponse(rows: ["carros": [linhaNuvem(carroUp.lowercased(), t,
+        ["time_id": "team-1", "apelido": "versão da nuvem", "fonte_temperatura": "motor"])]],
+        max_updated_at: ["carros": t])
+    let out = try PullExecutor.runOnce(q, tables: ["carros"], transport: mock)
+    try assertEq(out.totalRowsApplied, 0, "nada aplicado por cima da edição pendente")
+    let ap = try q.read { db in try String.fetchOne(db, sql: "SELECT apelido FROM carros") }
+    try assertEq(ap, "Bolinha", "a edição local continua (sobe primeiro)")
+}
+
+step("PULLEX-14: só-acrescenta (dado de pista, ADR-003): sessão do celular fica; sessão nova entra") {
+    let q = try comCarroUp()
+    let sessaoUp = "AA8A7917-0000-4000-8000-000000000001"
+    try q.write { db in
+        try db.execute(sql: """
+            INSERT INTO sessoes (id, time_id, carro_id, paradas_box, ia_ligada, created_at, updated_at)
+            VALUES (?, 'team-1', ?, '[{"motivo":"apertar parafuso de roda","volta":5}]', 1, 1, 1)
+            """, arguments: [sessaoUp, carroUp])
+    }
+    let mock = MockPullTransport()
+    let t: Int64 = 1_800_000_000_000   // nuvem "mais nova" (carimbo em massa de 23/06)
+    mock.nextResponse = PullResponse(rows: ["sessoes": [
+        linhaNuvem(sessaoUp.lowercased(), t, ["time_id": "team-1", "paradas_box": "[]", "ia_ligada": false]),
+        linhaNuvem("dddddddd-0000-4000-8000-000000000001", t, ["time_id": "team-1", "carro_id": carroUp.lowercased()]),
+    ]], max_updated_at: ["sessoes": t])
+    let out = try PullExecutor.runOnce(q, tables: ["sessoes"], transport: mock, soAcrescenta: PullTabelas.soAcrescenta)
+    try assertEq(out.totalRowsApplied, 1, "só a sessão nova entrou")
+    let p = try q.read { db in try String.fetchOne(db, sql: "SELECT paradas_box FROM sessoes WHERE id = ?", arguments: [sessaoUp]) }
+    try assertEq(p, "[{\"motivo\":\"apertar parafuso de roda\",\"volta\":5}]", "parada de box do celular preservada")
+    let n = try q.read { db in try Int.fetchOne(db, sql: "SELECT COUNT(*) FROM sessoes") }
+    try assertEq(n, 2, "sessão nova da nuvem entrou")
+    let nova = try q.read { db in try String.fetchOne(db, sql: "SELECT carro_id FROM sessoes WHERE id LIKE 'dddddddd%'") }
+    try assertEq(nova, carroUp, "a sessão nova aponta para o carro do celular")
+    // Controle: sem a regra (como era), a nuvem apagaria a parada de box.
+    let q2 = try comCarroUp()
+    try q2.write { db in
+        try db.execute(sql: "INSERT INTO sessoes (id, time_id, paradas_box, created_at, updated_at) VALUES (?, 'team-1', '[{\"volta\":5}]', 1, 1)",
+                       arguments: [sessaoUp])
+    }
+    _ = try PullExecutor.runOnce(q2, tables: ["sessoes"], transport: mock)
+    let p2 = try q2.read { db in try String.fetchOne(db, sql: "SELECT paradas_box FROM sessoes WHERE id = ?", arguments: [sessaoUp]) }
+    try assertEq(p2, "[]", "controle: sem só-acrescenta a nuvem sobrescreve (a régua enxerga)")
+}
+
+step("PULLEX-15: linha do celular mais nova que a da nuvem fica como está") {
+    let q = try comCarroUp(atualizadoEm: 1_900_000_000_000)
+    let mock = MockPullTransport()
+    let t: Int64 = 1_800_000_000_000
+    mock.nextResponse = PullResponse(rows: ["carros": [linhaNuvem(carroUp.lowercased(), t,
+        ["time_id": "team-1", "apelido": "versão velha da nuvem", "fonte_temperatura": "motor"])]],
+        max_updated_at: ["carros": t])
+    _ = try PullExecutor.runOnce(q, tables: ["carros"], transport: mock)
+    let ap = try q.read { db in try String.fetchOne(db, sql: "SELECT apelido FROM carros") }
+    try assertEq(ap, "Bolinha")
+}
+
+step("PULLEX-16: erro numa tabela não segura as outras, e o ponteiro dela não anda") {
+    let q = try makeTestDB()
+    let mock = MockPullTransport()
+    let t: Int64 = 1_800_000_000_000
+    // Versão cujo carro não existe em lugar nenhum → FK recusa (configuracoes).
+    mock.nextResponse = PullResponse(rows: [
+        "configuracoes": [linhaNuvem("eeeeeeee-0000-4000-8000-000000000001", t,
+                                     ["time_id": "team-1", "carro_id": "ffffffff-0000-4000-8000-000000000001"])],
+        "pilotos": [linhaNuvem("eeeeeeee-0000-4000-8000-000000000002", t, ["time_id": "team-1", "nome": "Bubi"])],
+    ], max_updated_at: ["configuracoes": t, "pilotos": t])
+    let out = try PullExecutor.runOnce(q, tables: ["configuracoes", "pilotos"], transport: mock)
+    try assertTrue(out.tablesWithError["configuracoes"] != nil, "erro da versão órfã reportado")
+    try assertEq(out.totalRowsApplied, 1, "piloto entrou mesmo assim")
+    let cur = try q.read { db in (try PullCursor.get(db, tableName: "configuracoes"), try PullCursor.get(db, tableName: "pilotos")) }
+    try assertEq(cur.0, 0, "ponteiro da tabela com erro parado (tenta de novo)")
+    try assertEq(cur.1, t, "ponteiro da tabela boa avançou")
+}
+
+step("PULLEX-17: data só-dia do evento volta como meia-noite LOCAL; nascimento segue UTC") {
+    let json = #"{"id":"4ff84907-aaaa-4bbb-8ccc-dddddddddddd","data_evento":"2026-06-20","nascimento":"2010-02-09","updated_at":"2026-06-20T10:00:00Z"}"#
+    let row = try JSONDecoder().decode(PullRow.self, from: json.data(using: .utf8)!)
+    var cal = Calendar(identifier: .gregorian); cal.timeZone = .current
+    let meiaNoiteLocal = Int64(cal.date(from: DateComponents(year: 2026, month: 6, day: 20))!.timeIntervalSince1970 * 1000)
+    try assertEq(row.payload["data_evento"]?.value as? Int64, meiaNoiteLocal, "20/06 no fuso do aparelho (não 19/06)")
+    try assertEq(row.payload["nascimento"]?.value as? Int64, Int64(1265673600000), "nascimento continua meia-noite UTC")
+}
+
+step("PULL-CONTRATO-01: toda tabela que o app pede, a função serve (fonte: os dois arquivos)") {
+    let pull = try lerRepo("supabase/functions/pull/index.ts")
+    func lista(_ s: String, de ini: String, ate fim: String) -> [String] {
+        guard let a = s.range(of: ini), let b = s.range(of: fim, range: a.upperBound..<s.endIndex) else { return [] }
+        let corpo = s[a.upperBound..<b.lowerBound].split(separator: "\n").map { $0.split(separator: "/").first ?? "" }.joined(separator: "\n")
+        return corpo.components(separatedBy: "\"").enumerated().filter { $0.offset % 2 == 1 }.map(\.element)
+    }
+    let servidas = Set(lista(pull, de: "TEAM_TABLES = new Set([", ate: "]);"))
+    try assertTrue(servidas.contains("carros") && servidas.contains("regulagem_avaliacoes"), "controle: whitelist lida")
+    let faltam = PullTabelas.doApp.filter { !servidas.contains($0) }
+    try assertEq(faltam, [], "o app pede tabela que a função recusa (400 derruba a leitura INTEIRA)")
+    try assertTrue(PullTabelas.soAcrescenta.isSubset(of: Set(PullTabelas.doApp)), "só-acrescenta ⊆ lista do app")
+    // Controle negativo: a régua reprova a lista de antes (pedia "times").
+    try assertTrue(!servidas.contains("times"), "controle: a lista antiga (com times) seria reprovada")
+    // Tabelas sem updated_at na nuvem (medido 09/10) andam por created_at na função.
+    for t in ["segment_executions", "mensagens", "trofeus_ganhos"] {
+        try assertTrue(pull.contains("\(t): \"created_at\""), "\(t) anda por created_at na função")
+    }
+}
+
+// ── ONDE PERDEU TEMPO (31/10/2026, item 1 do plano, 2ª etapa) ──────────
+// A nuvem (volta-sozinha/2) grava em voltas.tempos_por_parcial um OBJETO jsonb com a volta ideal da sessão e onde cada
+// volta perdeu. O celular descartava objeto no pull e nunca regravava volta que já tinha (só-acrescenta).
+// RÉGUA DA FONTE: ios/p1fast-core/fixtures/onde-perdeu-2026-10-31.json, gerada por tools/gerar-fixture-onde-perdeu-app.mjs
+// rodando o cérebro da nuvem sobre as 3 gravações reais de 31/10; `regua` = numeros.json da análise (nada digitado aqui).
+let caminhoFixOndePerdeu = "ios/p1fast-core/fixtures/onde-perdeu-2026-10-31.json"
+func fixOndePerdeu() throws -> (voltas: [[String: Any]], regua: [String: Any]) {
+    let o = try JSONSerialization.jsonObject(with: Data(try lerRepo(caminhoFixOndePerdeu).utf8)) as? [String: Any]
+    guard let o, let v = o["voltas"] as? [[String: Any]], let r = o["regua"] as? [String: Any], v.count == 5 else {
+        throw NSError(domain: "fixture", code: 1, userInfo: [NSLocalizedDescriptionKey: "fixture do onde perdeu ilegível: \(caminhoFixOndePerdeu)"])
+    }
+    return (v, r)
+}
+func textoJSON(_ o: Any) throws -> String {
+    String(decoding: try JSONSerialization.data(withJSONObject: o, options: [.sortedKeys]), as: UTF8.self)
+}
+/// Resposta do pull como chega da rede (JSON → JSONDecoder), não PullRow montado à mão: o caminho real do objeto.
+func respostaDoPull(_ tabelas: [String: [[String: Any]]], _ ms: Int64) throws -> PullResponse {
+    let corpo: [String: Any] = ["rows": tabelas, "max_updated_at": tabelas.mapValues { _ in ms }]
+    return try JSONDecoder().decode(PullResponse.self, from: JSONSerialization.data(withJSONObject: corpo))
+}
+func isoDe(_ ms: Int64) -> String {
+    let f = ISO8601DateFormatter(); f.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+    return f.string(from: Date(timeIntervalSince1970: Double(ms) / 1000))
+}
+let opSessao = "5E55A0A0-0000-4000-8000-000000000031"   // sessão do celular (MAIÚSCULA, como o Swift gera)
+func opIdVolta(_ k: Int) -> String { "0a0a0a0a-0000-4000-8000-00000000003\(k)" }
+/// Linha de `voltas` como a nuvem devolve: campos da fixture + id/sessão/time/datas. `tp` troca o tempos_por_parcial.
+func linhaVoltaNuvem(_ v: [String: Any], _ k: Int, _ ms: Int64, tp: Any? = nil) -> [String: Any] {
+    var l = v
+    l.removeValue(forKey: "rotulo")
+    l["id"] = opIdVolta(k)
+    l["time_id"] = "team-1"
+    l["sessao_id"] = opSessao.lowercased()
+    l["created_at"] = isoDe(ms); l["updated_at"] = isoDe(ms)
+    if let tp { l["tempos_por_parcial"] = tp }
+    if l["motivo_invalidacao"] is NSNull { l.removeValue(forKey: "motivo_invalidacao") }
+    return l
+}
+func comSessaoOndePerdeu() throws -> DatabaseQueue {
+    let q = try makeTestDB()
+    try q.write { db in
+        try db.execute(sql: "INSERT INTO sessoes (id, time_id, created_at, updated_at) VALUES (?, 'team-1', 1, 1)", arguments: [opSessao])
+    }
+    return q
+}
+/// Igualdade de valor JSON (ordem das chaves e 3 × 3.0 não importam) — juiz independente do ValorJSON.
+func mesmoJSON(_ texto: String?, _ o: Any) -> Bool {
+    guard let texto, let a = try? JSONSerialization.jsonObject(with: Data(texto.utf8)) as? NSDictionary,
+          let b = o as? NSDictionary else { return false }
+    return a.isEqual(b)
+}
+
+step("PULLEX-18: objeto jsonb da volta sozinha chega e fica como TEXTO no celular; lista de outra coluna segue fora") {
+    let (voltas, _) = try fixOndePerdeu()
+    let q = try comSessaoOndePerdeu()
+    let t: Int64 = 1_800_000_000_000
+    let lista: [[String: Any]] = [["motivo": "pneu", "volta": 5]]
+    let mock = MockPullTransport()
+    mock.nextResponse = try respostaDoPull([
+        "sessoes": [["id": "dddddddd-0000-4000-8000-000000000031", "time_id": "team-1", "paradas_box": lista,
+                     "created_at": isoDe(t), "updated_at": isoDe(t)],
+                    ["id": "dddddddd-0000-4000-8000-000000000032", "time_id": "team-1",
+                     "created_at": isoDe(t), "updated_at": isoDe(t)]],
+        "voltas": voltas.enumerated().map { linhaVoltaNuvem($0.element, $0.offset + 1, t) },
+    ], t)
+    let out = try PullExecutor.runOnce(q, tables: ["sessoes", "voltas"], transport: mock, soAcrescenta: PullTabelas.soAcrescenta)
+    try assertEq(out.tablesWithError, [:], "pull sem erro")
+    let locais = try q.read { db in try Row.fetchAll(db, sql: "SELECT id, sessao_id, numero, typeof(tempos_por_parcial) ty, tempos_por_parcial tp FROM voltas ORDER BY numero") }
+    try assertEq(locais.count, 5, "as 5 voltas da nuvem entraram")
+    for (k, l) in locais.enumerated() {
+        try assertEq(l["ty"] as String?, "text", "volta \(k + 1): tempos_por_parcial guardado como texto")
+        try assertTrue(mesmoJSON(l["tp"], voltas[k]["tempos_por_parcial"] as Any), "volta \(k + 1): texto = objeto da nuvem (mesmo valor)")
+        try assertEq(l["sessao_id"] as String?, opSessao, "volta \(k + 1) aponta para a sessão do celular")
+    }
+    let tp3: String? = locais[2]["tp"]
+    try assertTrue(tp3?.contains("\"n\":3") == true && tp3?.contains("CURVA DO PLACAR") == true, "inteiro sai sem .0 e nome com acento intacto: \(tp3 ?? "nil")")
+    // CONTROLE: lista de sessoes.paradas_box (fora de jsonQueChegaComoObjeto) segue ignorada = igual à sessão que não mandou nada.
+    let pb = try q.read { db in try String.fetchAll(db, sql: "SELECT paradas_box FROM sessoes WHERE id LIKE 'dddddddd%' ORDER BY id") }
+    try assertEq(pb.count, 2, "as 2 sessões novas entraram")
+    try assertEq(pb[0], pb[1], "CONTROLE: a lista da nuvem não gravou em paradas_box (a parada do celular manda)")
+    try assertTrue(!pb[0].contains("pneu"), "CONTROLE: régua enxerga a lista (\(pb[0]))")
+    // Volta que veio da nuvem não volta para a fila de envio.
+    let fila = try q.read { db in try Int.fetchOne(db, sql: "SELECT COUNT(*) FROM sync_queue WHERE table_name = 'voltas'") }
+    try assertEq(fila, 0, "volta da nuvem não entra na fila de envio")
+}
+
+step("PULLEX-19: a nuvem reescreve o onde perdeu da volta DELA; volta do celular e objeto alheio ficam") {
+    let (voltas, regua) = try fixOndePerdeu()
+    let q = try comSessaoOndePerdeu()
+    let t1: Int64 = 1_800_000_000_000, t2 = t1 + 60_000
+    // 1º pull = o que está no ar hoje: volta-sozinha/1 (sem ondePerdeu nem sessaoResumo).
+    func versao1(_ v: [String: Any]) -> [String: Any] {
+        var tp = v["tempos_por_parcial"] as! [String: Any]
+        tp.removeValue(forKey: "ondePerdeu"); tp.removeValue(forKey: "sessaoResumo"); tp["versao"] = "volta-sozinha/1"
+        return tp
+    }
+    let mock = MockPullTransport()
+    mock.nextResponse = try respostaDoPull(["voltas": voltas.enumerated().map { linhaVoltaNuvem($0.element, $0.offset + 1, t1, tp: versao1($0.element)) }], t1)
+    _ = try PullExecutor.runOnce(q, tables: ["voltas"], transport: mock, soAcrescenta: PullTabelas.soAcrescenta)
+    let antes = try q.read { db in try String.fetchAll(db, sql: "SELECT tempos_por_parcial FROM voltas ORDER BY numero") }
+    try assertEq(antes.count, 5)
+    try assertTrue(antes.allSatisfy { OndePerdeu.ler($0) != nil && OndePerdeu.ler($0)?.daSessao == nil }, "versão 1 chegou (sem resumo da sessão)")
+    // Volta do CELULAR (id do celular, tempos dele) e volta vazia que recebe objeto sem fonte volta-sozinha.
+    let voltaCelular = "C0C0C0C0-0000-4000-8000-000000000031", voltaVazia = "C0C0C0C0-0000-4000-8000-000000000032"
+    try q.write { db in
+        try db.execute(sql: "INSERT INTO voltas (id, time_id, sessao_id, numero, tempo_ms, tempos_por_parcial, created_at, updated_at) VALUES (?, 'team-1', ?, 6, 160000, '{\"cp1\":12.3}', 1, 1)",
+                       arguments: [voltaCelular, opSessao])
+        try db.execute(sql: "INSERT INTO voltas (id, time_id, sessao_id, numero, tempo_ms, created_at, updated_at) VALUES (?, 'team-1', ?, 7, 161000, 1, 1)",
+                       arguments: [voltaVazia, opSessao])
+    }
+    // 2º pull = depois da 0056 + reprocessar: a nuvem reescreve as 5 (v2) e, por hipótese, manda objeto nas do celular.
+    var linhas2 = voltas.enumerated().map { linhaVoltaNuvem($0.element, $0.offset + 1, t2) }
+    var daNuvemNaDoCelular = linhaVoltaNuvem(voltas[0], 1, t2); daNuvemNaDoCelular["id"] = voltaCelular.lowercased(); daNuvemNaDoCelular["numero"] = 6
+    var semFonte = linhaVoltaNuvem(voltas[1], 2, t2, tp: ["cp1": 11.1]); semFonte["id"] = voltaVazia.lowercased(); semFonte["numero"] = 7
+    linhas2 += [daNuvemNaDoCelular, semFonte]
+    mock.nextResponse = try respostaDoPull(["voltas": linhas2], t2)
+    let out = try PullExecutor.runOnce(q, tables: ["voltas"], transport: mock, soAcrescenta: PullTabelas.soAcrescenta)
+    try assertEq(out.tablesWithError, [:])
+    try assertEq(out.totalRowsApplied, 5, "só as 5 voltas da nuvem foram regravadas")
+    let depois = try q.read { db in try String.fetchAll(db, sql: "SELECT tempos_por_parcial FROM voltas WHERE id NOT LIKE 'C0C0%' ORDER BY numero") }
+    for (k, tp) in depois.enumerated() {
+        try assertTrue(mesmoJSON(tp, voltas[k]["tempos_por_parcial"] as Any), "volta \(k + 1): versão 2 da nuvem chegou")
+    }
+    try assertTrue(abs((OndePerdeu.resumoDaSessao(depois)?.idealS ?? 0) - (regua["ideal"] as! Double)) < 0.002, "ideal da sessão chegou ao celular")
+    let cel = try q.read { db in try String.fetchOne(db, sql: "SELECT tempos_por_parcial FROM voltas WHERE id = ?", arguments: [voltaCelular]) }
+    try assertEq(cel, "{\"cp1\":12.3}", "CONTROLE: volta gravada pelo celular nunca é sobrescrita")
+    let vaz = try q.read { db in try String.fetchOne(db, sql: "SELECT tempos_por_parcial FROM voltas WHERE id = ?", arguments: [voltaVazia]) }
+    try assertEq(vaz, nil, "CONTROLE: objeto que não é da volta sozinha não fura o só-acrescenta")
+    let fila = try q.read { db in try Int.fetchOne(db, sql: "SELECT COUNT(*) FROM sync_queue WHERE table_name = 'voltas'") }
+    try assertEq(fila, 0, "a reescrita não volta para a fila de envio")
+    // CONTROLE: com edição local pendente, a reescrita espera (regra 3 do upsert continua valendo).
+    let q2 = try comSessaoOndePerdeu()
+    mock.nextResponse = try respostaDoPull(["voltas": [linhaVoltaNuvem(voltas[2], 3, t1, tp: versao1(voltas[2]))]], t1)
+    _ = try PullExecutor.runOnce(q2, tables: ["voltas"], transport: mock, soAcrescenta: PullTabelas.soAcrescenta)
+    try q2.write { db in try SyncQueue.enqueue(db, tableName: "voltas", rowId: opIdVolta(3), op: .update, payload: "{}") }
+    mock.nextResponse = try respostaDoPull(["voltas": [linhaVoltaNuvem(voltas[2], 3, t2)]], t2)
+    let out2 = try PullExecutor.runOnce(q2, tables: ["voltas"], transport: mock, soAcrescenta: PullTabelas.soAcrescenta)
+    try assertEq(out2.totalRowsApplied, 0, "CONTROLE: edição pendente segura a reescrita")
+}
+
+step("ONDE-PERDEU-01: leitura do onde perdeu = números da análise de 31/10; volta do box e texto alheio = nil") {
+    let (voltas, regua) = try fixOndePerdeu()
+    let textos = try voltas.map { try textoJSON($0["tempos_por_parcial"] as Any) }
+    let ideal = regua["ideal"] as! Double, ganho = regua["ganhoIdeal"] as! Double
+    let melhor = regua["melhor"] as! [Any]
+    func perto(_ a: Double?, _ b: Double, _ tol: Double = 0.002) -> Bool { a.map { abs($0 - b) <= tol } ?? false }
+    let s = OndePerdeu.resumoDaSessao(textos)
+    try assertTrue(perto(s?.idealS, ideal) && perto(s?.ganhoIdealS, ganho) && perto(s?.melhorS, melhor[2] as! Double),
+                   "sessão: ideal \(ideal), melhor \(melhor[2]), ganho \(ganho) — leu \(String(describing: s))")
+    try assertEq(s?.nVoltas, 5); try assertEq(s?.nValem, 4)
+    // perdas da melhor = 3 maiores positivas da análise, na ordem
+    let top3 = (regua["perdasDaMelhor"] as! [[Any]]).map { ($0[0] as! String, $0[1] as! Double) }
+        .filter { $0.1 > 0 }.sorted { $0.1 > $1.1 }.prefix(3)
+    try assertEq(s?.perdasDaMelhor.map(\.nome), top3.map(\.0), "nomes das perdas da melhor")
+    try assertTrue(zip(s?.perdasDaMelhor ?? [], top3).allSatisfy { perto($0.difS, $1.1) }, "valores das perdas da melhor")
+    let regVoltas = regua["voltas"] as! [[Any]]
+    for (k, v) in voltas.enumerated() {
+        let rot = v["rotulo"] as! String
+        let r = regVoltas.first { ($0[0] as! String) == rot }!
+        let box = r[5] as! Bool, tempo = r[2] as! Double
+        let op = OndePerdeu.ler(textos[k])
+        try assertTrue(op != nil, "\(rot): texto da volta sozinha é lido")
+        if box {
+            try assertTrue(op?.daVolta == nil, "CONTROLE \(rot): volta do box não tem onde perdeu")
+        } else {
+            try assertTrue(perto(op?.daVolta?.perdaS, tempo - ideal, 0.003), "\(rot): perda = tempo − ideal (\(op?.daVolta?.perdaS ?? -1))")
+            try assertEq(op?.daVolta?.melhor, rot == (melhor[0] as! String), "\(rot): marcada como melhor só a \(melhor[0])")
+            try assertTrue((op?.daVolta?.perdas.count ?? 9) <= 3 && (op?.daVolta?.perdas.allSatisfy { $0.difS > 0 } ?? false), "\(rot): até 3 perdas, todas positivas")
+        }
+    }
+    let m = OndePerdeu.ler(textos[voltas.firstIndex { ($0["rotulo"] as! String) == (melhor[0] as! String) }!])
+    try assertEq(m?.daVolta?.perdas.map(\.nome), top3.map(\.0), "a melhor volta perde onde a análise diz")
+    try assertTrue(m?.daVolta?.perdas.first?.i ?? 0 > 0, "número do trecho lido como inteiro (não virou sim/não)")
+    // CONTROLES
+    try assertTrue(OndePerdeu.ler("{\"cp1\":12.3}") == nil, "CONTROLE: volta do celular = nil")
+    try assertTrue(OndePerdeu.ler(nil) == nil && OndePerdeu.ler("") == nil && OndePerdeu.ler("lixo") == nil, "CONTROLE: vazio/lixo = nil")
+    var v1 = voltas[2]["tempos_por_parcial"] as! [String: Any]
+    v1.removeValue(forKey: "ondePerdeu"); v1.removeValue(forKey: "sessaoResumo")
+    let l1 = OndePerdeu.ler(try textoJSON(v1))
+    try assertTrue(l1 != nil && l1?.daVolta == nil && l1?.daSessao == nil, "CONTROLE: versão 1 = lida, sem onde perdeu (tela fica como era)")
+    try assertTrue(OndePerdeu.resumoDaSessao([try textoJSON(v1), "{\"cp1\":1}", nil]) == nil, "CONTROLE: sem resumo da v2 = nada a mostrar")
+    // resumo mais completo vence (reescrita ainda não chegou em todas)
+    var menor = voltas[0]["tempos_por_parcial"] as! [String: Any]
+    var sr = menor["sessaoResumo"] as! [String: Any]; sr["nVoltas"] = 4; sr["idealS"] = 155.5; menor["sessaoResumo"] = sr
+    try assertTrue(perto(OndePerdeu.resumoDaSessao([try textoJSON(menor), textos[4]])?.idealS, ideal), "resumo com mais voltas vence")
+    try assertTrue(perto(OndePerdeu.resumoDaSessao([try textoJSON(menor)])?.idealS, 155.5), "CONTROLE: só o resumo menor = ele mesmo (régua enxerga)")
+    try assertTrue(OndePerdeu.eDaNuvem(textos[0]) && !OndePerdeu.eDaNuvem("{\"cp1\":1}") && !OndePerdeu.eDaNuvem(nil), "eDaNuvem lê só o campo fonte")
+}
+
+// ── SÓ O BOLINHA (v41, Flávio 09/10/2026: "limpe. somente temos o celta") ──
+// Banco montado como o iPhone dele em 09/10: ids do celular em MAIÚSCULAS,
+// os que desceram da nuvem em minúsculas; o "subaru" já estava em Apagados.
+let sbSubaru = "06F8B4E4-2BFA-41B0-98A9-A0BD44B7F57F"
+let sbTurismo = "067135bb-c2b2-4be0-8625-b1aea608f2d3"
+let sbCeltinha = "9d8b2eac-45c1-42cd-a67b-41654077f342"
+let sbSessao2405 = "EDA3DA6B-262D-4839-B6F0-26A3BE2891E7"
+let sbSessao1605 = "AA8A7917-069B-47CA-8C16-D3BE76E979F6"
+let sbPneu = "43F4B3AB-8875-433A-9724-D50E004F694F"
+func soBolinhaAntesDaV41(_ extra: (Database) throws -> Void = { _ in }) throws -> DatabaseQueue {
+    var config = Configuration()
+    config.foreignKeysEnabled = true
+    let q = try DatabaseQueue(configuration: config)
+    try DB.migrator.migrate(q, upTo: "v40_regulagem_avaliacoes")
+    try q.write { db in
+        try db.execute(sql: "INSERT INTO times (id, nome, created_at, updated_at) VALUES ('team-1', 'Equipe', 1, 1)")
+        for (id, apelido) in [(carroUp, "Bolinha"), (sbSubaru, "subaru"), (sbTurismo, "Celta 1.4 Turismo"), (sbCeltinha, "Celtinha")] {
+            try db.execute(sql: "INSERT INTO carros (id, time_id, apelido, created_at, updated_at) VALUES (?, 'team-1', ?, 1, 1)",
+                           arguments: [id, apelido])
+        }
+        for (id, carro, nome) in [("CFG-B1", carroUp, "Setup base"), ("CFG-B2", carroUp, "Alinhamento 07/10 · cambagem diant. -5°"),
+                                  ("03b45b5a-db57-40b7-bedb-7dbf4dfc9552", sbSubaru, "Setup base"),
+                                  ("c4a1c2c1-a166-49a4-a3ed-b5b2e749f03d", sbTurismo, "Setup base"),
+                                  ("b9bec3f2-630d-4e62-9ccb-f5685d2a45d9", sbCeltinha, "Setup base")] {
+            try db.execute(sql: "INSERT INTO configuracoes (id, time_id, carro_id, nome, created_at, updated_at) VALUES (?, 'team-1', ?, ?, 1, 1)",
+                           arguments: [id, carro, nome])
+        }
+        try db.execute(sql: "INSERT INTO pneus (id, time_id, carro_id, marca, created_at, updated_at) VALUES ('PNEU-B', 'team-1', ?, 'Yokohama A09', 1, 1)", arguments: [carroUp])
+        try db.execute(sql: "INSERT INTO pneus (id, time_id, carro_id, marca, created_at, updated_at) VALUES (?, 'team-1', ?, 'michellin', 1, 1)", arguments: [sbPneu, sbSubaru])
+        try db.execute(sql: "INSERT INTO sessoes (id, time_id, carro_id, created_at, updated_at) VALUES (?, 'team-1', ?, 1, 1)", arguments: [sbSessao2405, sbSubaru])
+        try db.execute(sql: "INSERT INTO sessoes (id, time_id, pneu_id, paradas_box, created_at, updated_at) VALUES (?, 'team-1', ?, '[{\"volta\":5}]', 1, 1)", arguments: [sbSessao1605, sbPneu])
+        try db.execute(sql: "INSERT INTO sessoes (id, time_id, carro_id, created_at, updated_at) VALUES ('SES-B', 'team-1', ?, 1, 1)", arguments: [carroUp])
+        try db.execute(sql: "INSERT INTO item_arquivado (id, entidade, item_id, rotulo, arquivado_em) VALUES ('ARQ-1', 'carros', ?, 'subaru', 1)", arguments: [sbSubaru])
+        try extra(db)
+    }
+    return q
+}
+/// Retrato do que importa: carros, de quem é cada regulagem/pneu/sessão e o que está em Apagados.
+func soBolinhaRetrato(_ q: DatabaseQueue) throws -> String {
+    try q.read { db in
+        let carros = try String.fetchAll(db, sql: "SELECT apelido FROM carros ORDER BY apelido").joined(separator: ",")
+        let cfg = try String.fetchAll(db, sql: "SELECT id || '>' || carro_id FROM configuracoes ORDER BY id").joined(separator: ",")
+        let pn = try String.fetchAll(db, sql: "SELECT id || '>' || carro_id FROM pneus ORDER BY id").joined(separator: ",")
+        let ses = try String.fetchAll(db, sql: "SELECT id || '>' || coalesce(carro_id, '-') || '/' || coalesce(pneu_id, '-') || '/' || paradas_box FROM sessoes ORDER BY id").joined(separator: ",")
+        let arq = try String.fetchAll(db, sql: "SELECT item_id FROM item_arquivado ORDER BY item_id").joined(separator: ",")
+        return "carros[\(carros)] cfg[\(cfg)] pneus[\(pn)] sessoes[\(ses)] apagados[\(arq)]"
+    }
+}
+func soBolinhaLimpo(_ q: DatabaseQueue) throws -> Bool {
+    let r = try soBolinhaRetrato(q)
+    return r == "carros[Bolinha] cfg[CFG-B1>\(carroUp),CFG-B2>\(carroUp)] pneus[\(sbPneu)>\(carroUp),PNEU-B>\(carroUp)] "
+        + "sessoes[\(sbSessao1605)>-/\(sbPneu)/[{\"volta\":5}],\(sbSessao2405)>\(carroUp)/-/[],SES-B>\(carroUp)/-/[]] apagados[]"
+}
+
+step("SOBOLINHA-01: v41 deixa só o Bolinha; volta de 24/05 e pneu michellin passam para ele; nada do Bolinha muda") {
+    let q = try soBolinhaAntesDaV41()
+    try assertTrue(try q.read { db in try Int.fetchOne(db, sql: "SELECT count(*) FROM carros") } == 4, "controle: o banco começa com os 4 carros")
+    try assertTrue(!(try soBolinhaLimpo(q)), "controle: a régua reprova o banco ANTES da v41")
+    try DB.migrator.migrate(q)
+    try assertTrue(try soBolinhaLimpo(q), "depois da v41: \(try soBolinhaRetrato(q))")
+}
+
+step("SOBOLINHA-02: tudo ou nada — peça cadastrada num carro a mais: nada muda (nem a troca de carro)") {
+    let q = try soBolinhaAntesDaV41 { db in
+        try db.execute(sql: "INSERT INTO pecas (id, time_id, carro_id, nome, area, created_at, updated_at) VALUES ('PECA-X', 'team-1', ?, 'Escapamento', 'motor', 1, 1)", arguments: [sbCeltinha])
+    }
+    let antes = try soBolinhaRetrato(q)
+    try DB.migrator.migrate(q)
+    try assertEq(try soBolinhaRetrato(q), antes, "nada mudou")
+}
+
+step("SOBOLINHA-03: tudo ou nada — regulagem de verdade (não 'Setup base') num carro a mais: nada muda") {
+    let q = try soBolinhaAntesDaV41 { db in
+        try db.execute(sql: "INSERT INTO configuracoes (id, time_id, carro_id, nome, created_at, updated_at) VALUES ('CFG-X', 'team-1', ?, 'Chuva', 1, 1)", arguments: [sbTurismo])
+    }
+    let antes = try soBolinhaRetrato(q)
+    try DB.migrator.migrate(q)
+    try assertEq(try soBolinhaRetrato(q), antes, "nada mudou")
+}
+
+step("SOBOLINHA-04: tudo ou nada — envio pendente de um carro a mais (subiria de volta para a nuvem): nada muda") {
+    let q = try soBolinhaAntesDaV41 { db in
+        try db.execute(sql: "INSERT INTO sync_queue (table_name, row_id, op, created_at) VALUES ('carros', ?, 'update', 1)", arguments: [sbCeltinha])
+    }
+    let antes = try soBolinhaRetrato(q)
+    try DB.migrator.migrate(q)
+    try assertEq(try soBolinhaRetrato(q), antes, "nada mudou")
+}
+
+step("SOBOLINHA-05: celular sem o Bolinha (instalação nova) — a v41 não mexe em nada nem quebra") {
+    _ = try makeTestDB()   // banco vazio: todas as migrações, inclusive a v41
+    let q = try soBolinhaAntesDaV41 { db in
+        try db.execute(sql: "DELETE FROM sessoes WHERE carro_id = ?", arguments: [carroUp])
+        try db.execute(sql: "DELETE FROM carros WHERE id = ?", arguments: [carroUp])
+    }
+    let antes = try soBolinhaRetrato(q)
+    try DB.migrator.migrate(q)
+    try assertEq(try soBolinhaRetrato(q), antes, "sem o Bolinha, nada muda")
+}
+
+step("SOBOLINHA-06: depois da v41 a leitura da nuvem limpa entra sem erro e não ressuscita nada") {
+    let q = try soBolinhaAntesDaV41()
+    try DB.migrator.migrate(q)
+    let mock = MockPullTransport()
+    let t: Int64 = 1_900_000_000_000
+    mock.nextResponse = PullResponse(rows: [
+        "pneus": [linhaNuvem(sbPneu.lowercased(), t, ["time_id": "team-1", "carro_id": carroUp.lowercased(), "marca": "michellin"])],
+        "sessoes": [linhaNuvem(sbSessao2405.lowercased(), t, ["time_id": "team-1", "carro_id": carroUp.lowercased()])],
+    ], max_updated_at: ["pneus": t, "sessoes": t])
+    _ = try PullExecutor.runOnce(q, tables: ["pneus", "sessoes"], transport: mock, soAcrescenta: PullTabelas.soAcrescenta)
+    try assertTrue(try soBolinhaLimpo(q), "continua só o Bolinha: \(try soBolinhaRetrato(q))")
+}
+
+// ── celular novo: o registro interno do time não desce da nuvem (30/10/2026) ──
+// Medido no iPhone do Bruno (30/10 00h5x): logado no time c027a716…, mas o banco
+// do celular só tinha o registro AA (semeado antes do login). `times` não está no
+// pull; carros/configurações/pilotos exigem o pai → FOREIGN KEY, nada desce e o
+// "Cadastrar carro" quebra. O Bolinha nunca aparecia no celular novo.
+let timeDaNuvem = "c027a716-dc05-4d3c-9b8f-59f288d5e12c"
+func celularNovo() throws -> DatabaseQueue {
+    let q = try DB.makeMemoryQueue()
+    try q.write { db in
+        try Time(id: "00000000-0000-0000-0000-0000000000AA", nome: "Equipe Bolinha").insert(db)
+    }
+    return q
+}
+
+step("CARRONOVO-01: celular novo recebe o carro da nuvem mesmo sem o registro do time no banco local") {
+    let q = try celularNovo()
+    let mock = MockPullTransport()
+    let t: Int64 = 1_900_000_000_000
+    let bolinha = "641a81e7-0000-4000-8000-000000000001"
+    mock.nextResponse = PullResponse(rows: [
+        "carros": [linhaNuvem(bolinha, t, ["time_id": timeDaNuvem, "apelido": "Bolinha", "fonte_temperatura": "motor"])],
+        "configuracoes": [linhaNuvem("c0f1a2b3-0000-4000-8000-000000000002", t,
+            ["time_id": timeDaNuvem, "carro_id": bolinha, "nome": "Setup base"])],
+        "pilotos": [linhaNuvem("b1b1b1b1-0000-4000-8000-000000000003", t, ["time_id": timeDaNuvem, "nome": "Bruno"])],
+    ], max_updated_at: ["carros": t, "configuracoes": t, "pilotos": t])
+    let out = try PullExecutor.runOnce(q, tables: ["carros", "configuracoes", "pilotos"], transport: mock)
+    try assertEq(out.tablesWithError, [:], "nenhuma tabela recusada")
+    let (carros, confs, pilotos) = try q.read { db in (
+        try String.fetchAll(db, sql: "SELECT apelido FROM carros WHERE time_id = ?", arguments: [timeDaNuvem]),
+        try Int.fetchOne(db, sql: "SELECT COUNT(*) FROM configuracoes") ?? 0,
+        try Int.fetchOne(db, sql: "SELECT COUNT(*) FROM pilotos") ?? 0) }
+    try assertEq(carros, ["Bolinha"], "o Bolinha aparece no celular novo")
+    try assertEq(confs, 1, "regulagem do Bolinha desceu")
+    try assertEq(pilotos, 1, "piloto desceu")
+}
+
+step("CARRONOVO-02: o registro do time criado pela leitura da nuvem é um só e não toca o que já existe") {
+    let q = try celularNovo()
+    let mock = MockPullTransport()
+    let t: Int64 = 1_900_000_000_000
+    mock.nextResponse = PullResponse(rows: ["carros": [
+        linhaNuvem("641a81e7-0000-4000-8000-000000000001", t, ["time_id": timeDaNuvem, "apelido": "Bolinha", "fonte_temperatura": "motor"]),
+        linhaNuvem("641a81e7-0000-4000-8000-000000000009", t, ["time_id": timeDaNuvem, "apelido": "Reserva", "fonte_temperatura": "motor"]),
+    ]], max_updated_at: ["carros": t])
+    _ = try PullExecutor.runOnce(q, tables: ["carros"], transport: mock)
+    _ = try PullExecutor.runOnce(q, tables: ["carros"], transport: mock)
+    let times = try q.read { db in try Row.fetchAll(db, sql: "SELECT id, nome FROM times ORDER BY id") }
+    try assertEq(times.map { $0["id"] as String }, ["00000000-0000-0000-0000-0000000000AA", timeDaNuvem], "2 registros, sem cópia")
+    try assertEq(times.first?["nome"] as String?, "Equipe Bolinha", "registro que já existia ficou como estava")
+}
+
+step("CARRONOVO-03: cadastrar carro no celular novo (time sem registro local) não quebra") {
+    let q = try celularNovo()
+    try q.write { db in
+        try Time.garantirLocal(db, id: timeDaNuvem)
+        try Time.garantirLocal(db, id: timeDaNuvem)
+        try Carro(id: UUID().uuidString, timeId: timeDaNuvem, apelido: "Teste", modelo: nil, categoria: nil, cor: nil,
+                  combustivel: "etanol", fonteTemperatura: .motor, createdAt: DB.nowMs(), updatedAt: DB.nowMs(),
+                  syncedAt: nil).insert(db)
+    }
+    let n = try q.read { db in try Int.fetchOne(db, sql: "SELECT COUNT(*) FROM times WHERE id = ?", arguments: [timeDaNuvem]) }
+    try assertEq(n, 1, "um registro só, mesmo chamado 2×")
+}
+
+step("CARRONOVO-04 (controle): sem garantir o registro, o cadastro AINDA dá FOREIGN KEY — a régua enxerga a pane") {
+    let q = try celularNovo()
+    var deuErro = false
+    do {
+        try q.write { db in
+            try Carro(id: UUID().uuidString, timeId: timeDaNuvem, apelido: "Teste", modelo: nil, categoria: nil, cor: nil,
+                      combustivel: "etanol", fonteTemperatura: .motor, createdAt: DB.nowMs(), updatedAt: DB.nowMs(),
+                      syncedAt: nil).insert(db)
+        }
+    } catch { deuErro = "\(error)".contains("FOREIGN KEY") }
+    try assertTrue(deuErro, "esperava FOREIGN KEY sem o registro do time")
+}
+
+// ─── CELULAR SÓ TRANSMITE (decisão Flávio 01/11/2026) ───────────
+// "não usamos os dados de acelerômetro nem de GPS do celular. ele serve
+// somente para transmitir." — o app não liga o sensor no stint e o sensor
+// antigo guardado não sobe; nada guardado é apagado.
+
+/// Banco com 1 sessão e `n` amostras do sensor do celular ainda pendentes.
+func comSensorPendente(_ n: Int) throws -> DatabaseQueue {
+    let q = try makeTestDB()
+    try q.write { db in
+        var s = Sessao(id: "ses-cel", timeId: "team-1")
+        try s.insert(db)
+        for i in 0..<n {
+            var a = TelemetrySample(
+                timeId: "team-1", sessaoId: "ses-cel", seq: i,
+                t: 1_700_000_000_000 + Int64(i), tMono: Double(i),
+                payload: "{\"source\":\"iphone-imu\",\"signalQuality\":\"GOOD\"}"
+            )
+            try a.insert(db)
+        }
+    }
+    return q
+}
+
+step("CELULAR-01: plano vigente = celular só transmite (não liga sensor no stint, não sobe o sensor guardado)") {
+    try assertEq(CapturaDoCelular.vigente, CapturaDoCelular.soTransmite)
+    try assertEq(CapturaDoCelular.vigente.ligaSensorNoStint, false)
+    try assertEq(CapturaDoCelular.vigente.sobeSensorGuardado, false)
+    // CONTROLE: o plano de antes (religar) é diferente — a régua distingue os dois.
+    try assertTrue(CapturaDoCelular.sensorLigado != CapturaDoCelular.vigente, "sensorLigado ≠ vigente")
+    try assertEq(CapturaDoCelular.sensorLigado.ligaSensorNoStint, true)
+}
+
+step("CELULAR-02: envio a cada 60 s com o plano vigente não chama a nuvem e não mexe no que está guardado") {
+    let q = try comSensorPendente(1500)
+    let mock = MockTelemetryTransport()
+    mock.nextResult = IngestResult(accepted: 1000, rejected: 0)
+    let out = try CapturaDoCelular.subirSensorGuardado(q, transport: mock)
+    try assertEq(out.processedCount, 0)
+    try assertEq(out.chunksUploaded, 0)
+    try assertTrue(mock.lastUploaded.isEmpty, "a nuvem não devia ser chamada")
+    let guardadas = try q.read { db in try Int.fetchOne(db, sql: "SELECT COUNT(*) FROM telemetry_samples") }
+    try assertEq(guardadas, 1500, "nada apagado")
+    try assertEq(try TelemetryUploader.pendingCount(q), 1500, "nada marcado como enviado")
+}
+
+step("CELULAR-03 (controle): com o plano de antes (sensorLigado), o MESMO envio sobe — a régua enxerga a subida") {
+    let q = try comSensorPendente(1500)
+    let mock = MockTelemetryTransport()
+    mock.nextResult = IngestResult(accepted: 1000, rejected: 0)
+    let out = try CapturaDoCelular.subirSensorGuardado(q, transport: mock, plano: CapturaDoCelular.sensorLigado)
+    try assertEq(out.processedCount, 1500)
+    try assertEq(mock.lastUploaded.count, 2, "2 pacotes (1000 + 500)")
+    try assertEq(try TelemetryUploader.pendingCount(q), 0, "tudo marcado como enviado")
 }
 
 // ── relatório ────────────────────────────────────────────────

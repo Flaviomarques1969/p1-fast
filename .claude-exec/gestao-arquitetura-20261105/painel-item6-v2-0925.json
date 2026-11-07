@@ -1,0 +1,186 @@
+{
+ "titulo": "P1 Fast — nuvem segura (item 6 da fila)",
+ "subtitulo": "Quem pode ver e mandar dado do carro na nuvem — e onde o vídeo fica guardado",
+ "origem": "p1fast-item6-nuvem-segura-v2-0925",
+ "tempoEstimado": "4 min",
+ "contexto": "Estou no item 6 da fila da arquitetura (os itens 1 a 5 estão prontos em desenvolvimento, esperando a sua frase). Conferi a nuvem do P1 Fast hoje às 07h2x, só lendo. Resultado: quem tem a chave pública — que vai dentro de toda página do sistema e está no GitHub, que é PÚBLICO — consegue ler 13 tabelas de dado do carro (gravações, voltas, sessões, plano do stint, manutenção, pneus, aprendizados) e gravar em 9 delas. O ao vivo (cockpit-bubi-live) é um canal aberto: quem souber o nome vê os pontos e pode mandar ponto falso para a TV. Hoje só o app do iPhone faz login; notebook, TV e Command Box usam só a chave pública. E as 56 gravações na nuvem não dizem se são pista, teste ou bancada. Nada do que eu proponho vai ao ar sem a sua frase; a publicação seria em dois passos (primeiro os aparelhos aprendem a se identificar, depois a nuvem fecha), para nada parar no dia de pista. ESTE PAINEL SUBSTITUI o de 07h25: lá eu escrevi que «gravação de vídeo na nuvem não usamos», e você corrigiu o conceito — vídeo e telemetria ficam NA NUVEM, amarrados pelo GPS, e o replay escolhe dia → stint → volta → trecho. Conferi no ar: hoje a telemetria sobe (56 gravações), mas o vídeo NÃO — desde 28/10 ele fica só no disco do notebook. A pergunta 3 agora é sobre isso; a sala de vídeo própria virou a pergunta 5.",
+ "perguntas": [
+  {
+   "id": 1,
+   "titulo": "Como os aparelhos sem login (notebook, TV, Command Box, app da Apple TV) passam a se identificar na nuvem?",
+   "urgencia": "trava",
+   "irreversivel": false,
+   "avisoIrreversivel": "",
+   "historico": "",
+   "evidencia": "Conferido no ar 06/11 07h2x: 13 tabelas com leitura aberta à chave pública, 9 com gravação aberta, 4 que aceitam alteração (padrões de telemetria, reação do piloto, pontos de troca, tipos de curva). Canal ao vivo sem nenhuma regra de acesso.",
+   "dependeDe": null,
+   "contexto": "Para fechar a porta, cada aparelho precisa de uma identificação própria. Sem isso, fechar a nuvem pararia a TV e o notebook.",
+   "alternativas": [
+    {
+     "rotulo": "A",
+     "texto": "Cada aparelho da equipe ganha uma conta própria; a entrada é feita UMA vez na instalação e fica guardada no aparelho",
+     "consequencia": "Fecha leitura e gravação para quem é de fora, e o ao vivo passa a recusar ponto falso. Aparelho perdido = eu desligo só a conta dele. Na pista não muda nada depois da primeira entrada.",
+     "recomendada": true,
+     "porque": "É o que o item 6 pede (fechar a leitura aberta e não aceitar dado de quem só tem o endereço) e aproveita o controle de equipe que a nuvem já tem.",
+     "custo": "R$ 0",
+     "prazo": "1 a 2 dias de obra em desenvolvimento (estimativa)",
+     "risco": "médio",
+     "reversivel": true
+    },
+    {
+     "rotulo": "B",
+     "texto": "Só quem MANDA dado (notebook e iPhone) ganha conta agora; TV e Command Box continuam lendo com a chave pública",
+     "consequencia": "Acaba o dado falso e a gravação por estranhos, mas qualquer um com a chave pública continua vendo gravações, voltas, manutenção e o ao vivo.",
+     "custo": "R$ 0",
+     "prazo": "1 dia de obra em desenvolvimento (estimativa)",
+     "risco": "baixo",
+     "reversivel": true
+    }
+   ]
+  },
+  {
+   "id": 2,
+   "titulo": "Sua senha está dentro do app do iPhone — o que fazemos?",
+   "urgencia": "trava",
+   "irreversivel": false,
+   "avisoIrreversivel": "",
+   "historico": "",
+   "evidencia": "ios/p1fast-ios/Sources/Auth/SessionManager.swift linhas 90–91: e-mail Flaviomarques@me.com e a senha escritos no código (entrada automática, commit de 30/10). Ainda NÃO está no GitHub (conferido hoje: nenhum ramo do GitHub tem esse commit; o último envio foi em 31/10). O GitHub do P1 Fast é PÚBLICO. Tentei pôr uma trava que impede essa senha de subir ao GitHub e a permissão automática do Claude Code barrou.",
+   "dependeDe": null,
+   "contexto": "Se alguém enviar esta versão ao GitHub, a sua senha fica pública. E quem tiver o app instalado (o seu iPhone e o do Bruno) leva a senha dentro.",
+   "alternativas": [
+    {
+     "rotulo": "A",
+     "texto": "Você autoriza a trava agora (o Mac recusa enviar ao GitHub qualquer versão com senha escrita), eu troco a senha do app por uma conta de aparelho e, depois que o app novo estiver no iPhone, você troca a senha da sua conta do P1 Fast",
+     "consequencia": "A senha nunca sobe ao GitHub; o app continua entrando sozinho, mas com uma conta que não é a sua. Se você usa essa mesma senha em outro lugar (Apple, e-mail), troque lá já.",
+     "recomendada": true,
+     "porque": "Fecha o risco hoje sem parar o app e tira a senha pessoal do código para sempre.",
+     "custo": "R$ 0",
+     "prazo": "trava: na hora; app: junto com a obra do item 6",
+     "risco": "baixo",
+     "reversivel": true
+    },
+    {
+     "rotulo": "B",
+     "texto": "Sem trava; só tiro a senha do app junto com a obra do item 6",
+     "consequencia": "Até a obra terminar, um envio ao GitHub (meu ou de outra janela) publicaria a senha.",
+     "custo": "R$ 0",
+     "prazo": "junto com a obra",
+     "risco": "alto",
+     "reversivel": true
+    }
+   ]
+  },
+  {
+   "id": 3,
+   "titulo": "Vídeo na nuvem junto com a telemetria: como o vídeo chega lá?",
+   "urgencia": "trava",
+   "irreversivel": false,
+   "avisoIrreversivel": "",
+   "historico": "",
+   "evidencia": "Conferido no ar 06/11 (nuvem do P1 Fast, só leitura): tabela de vídeo por volta (volta_video) com 0 linhas; armazenamento de arquivos com 1 foto e nenhum vídeo; telemetria com 56 gravações. O notebook grava hoje o vídeo no próprio disco, um arquivo a cada 10 min, 1280×720, 24 quadros, 2,5 Mbps (gravador-video.js) = cerca de 1,1 GB por hora (conta pela taxa). Maior dia de telemetria na nuvem: 6,0 h somadas (26/06); segundo: 3,7 h (30/06) — soma das gravações por dia, SQL de 06/11. Plano da nuvem: Pro, com 100 GB de arquivos incluídos para a CONTA inteira (P1 Fast + CDAI + CDAI de desenvolvimento + bolão); usado hoje 63,2 GB (CDAI 56,1 + CDAI desenvolvimento 7,1). Preços oficiais lidos hoje: supabase.com/pricing — GB extra US$ 0,0213 por mês; 250 GB de saída por mês incluídos, depois US$ 0,09 por GB. daily.co/pricing/video-sdk — gravação na nuvem US$ 0,01349 por minuto gravado + guarda US$ 0,003 por minuto (a página não diz se é por mês).",
+   "dependeDe": null,
+   "contexto": "Para o replay dia → stint → volta → trecho, o vídeo precisa estar na mesma nuvem que a telemetria, com o relógio do GPS dentro (o nome de cada arquivo do notebook já leva esse relógio). Conta minha (estimativa) para um dia de pista de 5 horas: cerca de 5,6 GB de vídeo.",
+   "alternativas": [
+    {
+     "rotulo": "A",
+     "texto": "O notebook sobe para a nuvem do P1 Fast os arquivos de vídeo que ele já grava (pedaço de 10 min a cada 10 min, quando a internet do box deixa; o que faltar sobe sozinho quando o notebook pegar Wi-Fi)",
+     "consequencia": "Vídeo e telemetria na mesma nuvem, na qualidade do disco do notebook (720p). Se a internet cair na pista, nada se perde: o arquivo está no notebook e sobe depois. Os 36,8 GB livres do plano cabem cerca de 6 dias de pista de 5 h; depois disso, cada dia de pista guardado custa uns US$ 0,12 por mês (estimativa). Assistir usa a cota de saída do plano (250 GB por mês para a conta inteira; um dia inteiro assistido ≈ 5,6 GB).",
+     "recomendada": true,
+     "porque": "Usa a gravação que já existe, não perde vídeo quando a internet cai, guarda tudo no mesmo lugar da telemetria e custa quase nada.",
+     "custo": "R$ 0 nos primeiros ~6 dias; depois ~US$ 0,12 por dia de pista, por mês guardado (estimativa)",
+     "prazo": "1 a 2 dias de obra em desenvolvimento (estimativa)",
+     "risco": "baixo",
+     "reversivel": true
+    },
+    {
+     "rotulo": "B",
+     "texto": "A sala de vídeo da Daily grava na nuvem dela o que foi transmitido ao vivo",
+     "consequencia": "Precisa da sala de vídeo própria (pergunta 5): na sala do FAM Racing a gravação sairia na conta deles. Grava só o que chegou pela internet: queda de sinal na pista = buraco no vídeo. O vídeo fica na Daily, separado da telemetria; para o replay por trecho teria de ser copiado para a nossa nuvem do mesmo jeito.",
+     "custo": "~US$ 4,05 por dia de pista de 5 h para gravar + US$ 0,90 de guarda (estimativa pelos preços da página)",
+     "prazo": "meio dia de obra + a cópia para a nossa nuvem (estimativa)",
+     "risco": "médio",
+     "reversivel": true
+    }
+   ],
+   "parametros": [
+    {
+     "nome": "horas de vídeo por dia de pista",
+     "valorSugerido": "5 h",
+     "porque": "Maior dia de telemetria já gravado na nuvem: 6,0 h (26/06); segundo: 3,7 h (30/06). Se você souber o número real de um dia de pista, troque aqui."
+    },
+    {
+     "nome": "onde entra na fila",
+     "valorSugerido": "no item 6, junto com a sala de vídeo",
+     "porque": "Você já tinha posto a sala de vídeo própria neste item (06/11 00h20); o vídeo na nuvem é a mesma frente."
+    }
+   ]
+  },
+  {
+   "id": 4,
+   "titulo": "Gravações antigas na nuvem sem tipo (pista, teste ou bancada): qual o MÉTODO para marcar?",
+   "urgencia": "refino",
+   "irreversivel": false,
+   "avisoIrreversivel": "",
+   "historico": "",
+   "evidencia": "Conferido no ar hoje: 56 gravações — 50 do notebook (27/06 a 05/11), 5 do resgate de 21/06, 1 de teste de 01/07. Nenhuma coluna de tipo.",
+   "dependeDe": null,
+   "contexto": "Aqui você decide só o método. Nenhuma gravação é marcada nesta resposta: se escolher A, cada gravação vem depois num painel próprio, uma por linha, com nome, data e o tipo que eu proponho, para você aprovar ou trocar. Daqui para frente, toda gravação nova já nasce com o tipo.",
+   "alternativas": [
+    {
+     "rotulo": "A",
+     "texto": "Eu proponho o tipo de cada uma (pelo nome, pela origem e pela velocidade gravada) e te mostro a lista para conferir antes de marcar",
+     "consequencia": "A TV e a página da volta passam a listar só pista, inclusive no histórico.",
+     "recomendada": true,
+     "porque": "Limpa as listas sem apagar nada e você confere antes.",
+     "custo": "R$ 0",
+     "prazo": "1 hora (estimativa)",
+     "risco": "baixo",
+     "reversivel": true
+    },
+    {
+     "rotulo": "B",
+     "texto": "As antigas ficam «sem tipo» e aparecem numa lista à parte",
+     "consequencia": "Zero trabalho agora; as antigas misturadas continuam numa aba separada.",
+     "custo": "R$ 0",
+     "prazo": "—",
+     "risco": "baixo",
+     "reversivel": true
+    }
+   ]
+  },
+  {
+   "id": 5,
+   "titulo": "Sala de vídeo própria do P1 Fast (você decidiu em 06/11 00h20 que ela entra neste item): crio a conta?",
+   "urgencia": "espera",
+   "irreversivel": false,
+   "avisoIrreversivel": "",
+   "historico": "Em 06/11 00h20 (painel 2344) você escolheu B: a sala de vídeo própria entra no item 6, com o custo levantado antes de qualquer gasto.",
+   "evidencia": "Preço oficial (daily.co/pricing/video-sdk, lido hoje): 10.000 minutos-pessoa por mês grátis; depois, US$ 0,004 por minuto-pessoa. A página não diz se pede cartão para começar. Hoje a sala nasce na conta do FAM Racing (fam-racing.daily.co) e o replay da TV está parado desde 02/11 esperando essa chave.",
+   "dependeDe": null,
+   "contexto": "Esta pergunta é só sobre o AO VIVO (a imagem que vai para a TV e o Command Box). Estimativa minha: um dia de pista de 5 horas com 4 telas na sala = 1.200 minutos-pessoa, então uns 8 dias de pista por mês cabem no grátis; acima disso, cerca de US$ 4,80 por dia. Se na pergunta 3 você escolher B, a sala própria passa a ser obrigatória.",
+   "alternativas": [
+    {
+     "rotulo": "A",
+     "texto": "Você cria a conta grátis da Daily em nome do P1 Fast e me passa a chave por um arquivo no Mac (eu digo qual); eu ligo a sala própria em desenvolvimento",
+     "consequencia": "O vídeo deixa de depender do site do FAM Racing e o replay da TV pode andar. Custo zero dentro dos 10.000 minutos.",
+     "recomendada": true,
+     "porque": "Cumpre a sua decisão de 06/11 sem gasto previsto e destrava o replay da TV.",
+     "custo": "R$ 0 até 10.000 min/mês; depois US$ 0,004 por minuto-pessoa",
+     "prazo": "5 min seus + meio dia de obra (estimativa)",
+     "risco": "baixo",
+     "reversivel": true
+    },
+    {
+     "rotulo": "B",
+     "texto": "Fica na sala do FAM Racing por enquanto",
+     "consequencia": "Nada muda no vídeo; o replay da TV continua parado.",
+     "custo": "R$ 0",
+     "prazo": "—",
+     "risco": "baixo",
+     "reversivel": true
+    }
+   ]
+  }
+ ]
+}

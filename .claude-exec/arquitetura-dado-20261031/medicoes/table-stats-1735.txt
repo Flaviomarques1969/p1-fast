@@ -1,0 +1,59 @@
+Initialising login role...
+Connecting to remote database...
+
+  
+   Name                                | Table size | Index size | Total size | Estimated row count | Seq scans 
+  -------------------------------------|------------|------------|------------|---------------------|-----------
+   public.telemetry_samples            | 2693 MB    | 785 MB     | 3478 MB    | 5053212             | 100       
+   public.sessao_dumps                 | 43 MB      | 400 kB     | 44 MB      | 1492                | 40        
+   public.t4000_live_events            | 896 kB     | 272 kB     | 1168 kB    | 2582                | 15        
+   public.sessoes                      | 56 kB      | 144 kB     | 200 kB     | 68                  | 2209287   
+   public.melhores_passagens_trecho    | 112 kB     | 80 kB      | 192 kB     | 8                   | 201       
+   public.evento_pendencias            | 72 kB      | 72 kB      | 144 kB     | 135                 | 24        
+   public.dyno_curve                   | 64 kB      | 48 kB      | 112 kB     | 79                  | 14        
+   public.pontos_troca_aprendidos      | 48 kB      | 64 kB      | 112 kB     | 6                   | 783       
+   public.voltas                       | 64 kB      | 48 kB      | 112 kB     | 139                 | 176       
+   public.t4000_live_commands          | 80 kB      | 32 kB      | 112 kB     | 61                  | 17        
+   public.track_segments               | 56 kB      | 48 kB      | 104 kB     | 8                   | 485       
+   public.perfis_reacao_piloto         | 40 kB      | 64 kB      | 104 kB     | 4                   | 1093      
+   public.evento_dias                  | 16 kB      | 64 kB      | 80 kB      | 1                   | 7         
+   public.padroes_telemetria_por_volta | 16 kB      | 64 kB      | 80 kB      | 1                   | 42        
+   public.video_streams                | 16 kB      | 64 kB      | 80 kB      | 1                   | 39        
+   public.eventos                      | 16 kB      | 56 kB      | 72 kB      | 4                   | 5609      
+   public.estoque_item                 | 16 kB      | 48 kB      | 64 kB      | 2                   | 8         
+   public.marcos                       | 16 kB      | 48 kB      | 64 kB      | 4                   | 21        
+   public.pecas                        | 16 kB      | 48 kB      | 64 kB      | 2                   | 25        
+   public.configuracoes                | 16 kB      | 48 kB      | 64 kB      | 3                   | 28        
+   public.segment_executions           | 16 kB      | 48 kB      | 64 kB      | 17                  | 148       
+   public.pneus                        | 16 kB      | 48 kB      | 64 kB      | 3                   | 25        
+   public.gear_ratios                  | 8192 bytes | 48 kB      | 56 kB      | 5                   | 10        
+   public.equipe_membros               | 16 kB      | 32 kB      | 48 kB      | 4                   | 3         
+   public.pendencias_template          | 16 kB      | 32 kB      | 48 kB      | 45                  | 10        
+   public.envelopes_seguranca_stint    | 16 kB      | 32 kB      | 48 kB      | 15                  | 3464      
+   public.pilotos                      | 16 kB      | 32 kB      | 48 kB      | 2                   | 13        
+   public.combustiveis                 | 16 kB      | 32 kB      | 48 kB      | 1                   | 7         
+   public.track_layouts                | 16 kB      | 32 kB      | 48 kB      | 1                   | 45        
+   public.carros                       | 16 kB      | 32 kB      | 48 kB      | 2                   | 123       
+   public.pecas_locais                 | 16 kB      | 32 kB      | 48 kB      | 18                  | 15        
+   public.pecas_movimentacoes          | 16 kB      | 32 kB      | 48 kB      | 11                  | 16        
+   public.manutencoes                  | 16 kB      | 32 kB      | 48 kB      | 1                   | 37        
+   public.tipos_curva_vivos            | 16 kB      | 32 kB      | 48 kB      | 8                   | 5         
+   public.volta_video                  | 8192 bytes | 32 kB      | 40 kB      | 0                   | 24        
+   public.convites_time                | 8192 bytes | 32 kB      | 40 kB      | 0                   | 4         
+   public.regulagem_avaliacoes         | 8192 bytes | 32 kB      | 40 kB      | 0                   | 11        
+   public.trofeus_ganhos               | 8192 bytes | 24 kB      | 32 kB      | 0                   | 12        
+   public.licoes                       | 8192 bytes | 24 kB      | 32 kB      | 0                   | 7         
+   public.times                        | 16 kB      | 16 kB      | 32 kB      | 2                   | 16        
+   public.usuarios_time                | 16 kB      | 16 kB      | 32 kB      | 1                   | 8         
+   public.tracks                       | 16 kB      | 16 kB      | 32 kB      | 1                   | 17        
+   public.mensagens                    | 8192 bytes | 24 kB      | 32 kB      | 0                   | 11        
+   public.freios                       | 8192 bytes | 24 kB      | 32 kB      | 0                   | 10        
+   public.stint_check                  | 8192 bytes | 24 kB      | 32 kB      | 0                   | 6         
+   public.dia_check                    | 8192 bytes | 24 kB      | 32 kB      | 0                   | 4         
+   public.retas_especiais              | 0 bytes    | 24 kB      | 24 kB      | 0                   | 109       
+   public.telemetry_samples_enriched   | 0 bytes    | 24 kB      | 24 kB      | 0                   | 21        
+   public.passageiros                  | 8192 bytes | 16 kB      | 24 kB      | 0                   | 10        
+   public.qualidade_troca_marcha       | 0 bytes    | 16 kB      | 16 kB      | 0                   | 25        
+
+A new version of Supabase CLI is available: v2.122.0 (currently installed v2.101.0)
+We recommend updating regularly for new features and bug fixes: https://supabase.com/docs/guides/cli/getting-started#updating-the-supabase-cli

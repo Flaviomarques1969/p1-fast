@@ -15,6 +15,12 @@
 //
 // Voltas reais vêm de `voltas` (gravadas em `StintRepository.finalize`).
 // Sprint 1B substitui o gerador determinístico por dado de cockpit real.
+//
+// 31/10/2026 (item 1 do plano, "onde perdeu tempo"): cartão "Volta ideal" +
+// onde a melhor volta perdeu, e uma 2ª linha em cada volta. A conta é da
+// NUVEM (volta-sozinha/2) e chega pronta em voltas.tempos_por_parcial; aqui
+// só se EXIBE (OndePerdeu.ler / resumoDaSessao). Sem o resumo (volta gravada
+// pelo celular, versão 1) nada aparece e a tela fica como era.
 
 import SwiftUI
 import P1FastCore
@@ -60,6 +66,7 @@ struct PosStintView: View {
                 contextHead(stint: s)
                 hero(stint: s)
                 summary4Stats
+                ondePerdeuCard
                 voltasSection
                 notaSection
                 if let erro = loadError {
@@ -217,7 +224,123 @@ struct PosStintView: View {
         }
     }
 
+    // MARK: - Volta ideal / Onde perdeu (conta da nuvem — só exibe)
+
+    private var resumoOndePerdeu: OndePerdeu.DaSessao? {
+        OndePerdeu.resumoDaSessao(voltas.map(\.temposPorParcial))
+    }
+
+    @ViewBuilder
+    private var ondePerdeuCard: some View {
+        if let r = resumoOndePerdeu, let ideal = r.idealS {
+            VStack(alignment: .leading, spacing: 10) {
+                HStack(alignment: .firstTextBaseline) {
+                    VStack(alignment: .leading, spacing: 4) {
+                        rotuloCartao("Volta ideal")
+                        Text(formatTempoMs(msDe(ideal)))
+                            .font(.system(size: 26, weight: .semibold))
+                            .monospacedDigit()
+                            .tracking(-0.52)
+                            .foregroundStyle(Color.accent)
+                            .lineLimit(1)
+                    }
+                    Spacer(minLength: Spacing.md)
+                    if let ganho = r.ganhoIdealS, ganho > 0 {
+                        VStack(alignment: .trailing, spacing: 4) {
+                            rotuloCartao("A ganhar")
+                            Text(segundosFmt(ganho))
+                                .font(.system(size: 18, weight: .semibold))
+                                .monospacedDigit()
+                                .foregroundStyle(Color.text)
+                                .lineLimit(1)
+                        }
+                    }
+                }
+                Text("Soma dos melhores trechos do stint\(r.nValem.map { " · \($0) volta\($0 == 1 ? "" : "s") valem" } ?? "")")
+                    .font(.system(size: 12, weight: .regular))
+                    .monospacedDigit()
+                    .foregroundStyle(Color.textMuted)
+                if !r.perdasDaMelhor.isEmpty {
+                    Rectangle().fill(Color.border).frame(height: 1)
+                    rotuloCartao("Onde a melhor volta perdeu")
+                    VStack(spacing: 8) {
+                        ForEach(r.perdasDaMelhor, id: \.i) { p in
+                            HStack(spacing: Spacing.md) {
+                                Text(p.nome)
+                                    .font(.system(size: 14, weight: .medium))
+                                    .foregroundStyle(Color.text)
+                                    .lineLimit(1)
+                                    .minimumScaleFactor(0.85)
+                                Spacer(minLength: 0)
+                                Text("+" + segundosFmt(p.difS))
+                                    .font(.system(size: 14, weight: .semibold))
+                                    .monospacedDigit()
+                                    .foregroundStyle(Color.atencao)
+                            }
+                        }
+                    }
+                }
+            }
+            .padding(18)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(
+                RoundedRectangle(cornerRadius: Radius.md, style: .continuous)
+                    .fill(Color.surfaceRaised)
+            )
+            .overlay(
+                RoundedRectangle(cornerRadius: Radius.md, style: .continuous)
+                    .stroke(Color.border, lineWidth: 1)
+            )
+        }
+    }
+
+    private func rotuloCartao(_ texto: String) -> some View {
+        Text(texto.uppercased())
+            .font(.system(size: 11, weight: .semibold))
+            .tracking(1.32) // 0.12em em 11pt
+            .foregroundStyle(Color.textFaint)
+            .lineLimit(1)
+    }
+
+    /// 2ª linha da volta: quanto ficou da ideal e o trecho onde mais perdeu.
+    /// nil = a nuvem não mandou onde perdeu (volta do box, do celular, versão 1).
+    private func perdaLinha(_ v: Volta) -> String? {
+        guard let d = OndePerdeu.ler(v.temposPorParcial)?.daVolta else { return nil }
+        if d.perdaS <= 0 { return "Na volta ideal" }
+        var partes = ["+\(segundosFmt(d.perdaS)) da ideal"]
+        if let p = d.perdas.first { partes.append("mais em \(p.nome) +\(segundosFmt(p.difS))") }
+        return partes.joined(separator: " · ")
+    }
+
+    private func msDe(_ segundos: Double) -> Int { Int((segundos * 1000).rounded()) }
+    private func segundosFmt(_ s: Double) -> String { String(format: "%.3fs", s) }
+
     private func voltaRow(_ v: Volta) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            voltaLinhaPrincipal(v)
+            if let linha = perdaLinha(v) {
+                Text(linha)
+                    .font(.system(size: 12, weight: .regular))
+                    .monospacedDigit()
+                    .foregroundStyle(Color.textMuted)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.8)
+                    .padding(.leading, 36 + Spacing.md)
+            }
+        }
+        .padding(.horizontal, Spacing.md)
+        .padding(.vertical, 12)
+        .background(
+            RoundedRectangle(cornerRadius: Radius.md, style: .continuous)
+                .fill(Color.surfaceRaised)
+        )
+        .overlay(
+            RoundedRectangle(cornerRadius: Radius.md, style: .continuous)
+                .stroke(Color.border, lineWidth: 1)
+        )
+    }
+
+    private func voltaLinhaPrincipal(_ v: Volta) -> some View {
         HStack(alignment: .center, spacing: Spacing.md) {
             Text("#\(v.numero)")
                 .font(.system(size: 13, weight: .semibold))
@@ -240,16 +363,6 @@ struct PosStintView: View {
                 }
             }
         }
-        .padding(.horizontal, Spacing.md)
-        .padding(.vertical, 12)
-        .background(
-            RoundedRectangle(cornerRadius: Radius.md, style: .continuous)
-                .fill(Color.surfaceRaised)
-        )
-        .overlay(
-            RoundedRectangle(cornerRadius: Radius.md, style: .continuous)
-                .stroke(Color.border, lineWidth: 1)
-        )
     }
 
     // MARK: - Nota

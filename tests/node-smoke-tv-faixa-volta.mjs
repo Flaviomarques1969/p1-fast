@@ -96,8 +96,24 @@ const pts = fx.amostras.filter(a => a.tipo === 'gps').map(a => ({ ...a, lng: a.l
   // freadas da melhor válida (volta 2): uma por curva, e a velocidade cai de verdade em cada uma
   const fr = fx3.melhor.freadas || [], curvas = fx3.curvas;
   t('freadas da melhor válida: uma por curva (' + curvas.length + '), sem freada a mais', fr.length === curvas.length, fr.map(z => [z.de, z.ate]));
-  t('cada curva tem a sua freada terminando perto da entrada (até 3% da volta antes, 2% depois)',
-    curvas.every(cv => fr.some(z => z.ate >= cv.de - 0.03 && z.ate <= cv.de + 0.02)), curvas.map(cv => cv.de));
+  // PISTA ÚNICA (Flávio 07/11/2026: "vamos fixar o ponto de entrada. mas ele precisa ser antes do ponto de frenagem"):
+  // a entrada fica 25 m antes da freada mais cedo, então a freada de cada curva COMEÇA depois da entrada e perto dela.
+  // Medido em 21/06 (volta 2): começa 4 a 34 m depois. A régua antiga ("freada TERMINA perto da entrada") era do
+  // cadastro de 27/05, em que a freada começava 34 a 100 m ANTES da entrada.
+  const freadaDaCurva = (frs, cv) => frs.some(z => z.de >= cv.de && z.de <= cv.de + 0.02);
+  t('cada curva tem a sua freada COMEÇANDO depois da entrada e perto dela (até 2% da volta) — entrada antes da frenagem',
+    curvas.every(cv => freadaDaCurva(fr, cv)), curvas.map(cv => [cv.nome, cv.de, (fr.find(z => z.ate >= cv.de) || {}).de]));
+  {
+    // CONTROLE: o cadastro anterior (27/05, guardado em _design-reference/versions/) tem de REPROVAR esta régua
+    const antiga = JSON.parse(readFileSync(new URL('../_design-reference/versions/BARRAS-BRASILIA-ANTES-DE-2026-11-07.json', import.meta.url), 'utf8'));
+    const { TIPO_POR_CURVA } = await import('../web/command-box/tipos-curva-brasilia.js');
+    const cA = criarCerebroGpsTv({ guardarVoltas: true, trechos: antiga.trechos, tipoPorCurva: TIPO_POR_CURVA });
+    let u3A = null;
+    for (const p of pts) { cA.feedGps(p); const sA = cA.snapshot(); if (sA.voltaAtual && sA.voltaAtual.n === 3) u3A = sA; }
+    const fA = criarCerebroTvBlocosGps().pacote(u3A).faixa;
+    const ruins = fA.curvas.filter(cv => !freadaDaCurva(fA.melhor.freadas || [], cv)).map(cv => cv.nome);
+    t('controle: com o cadastro de 27/05 a régua reprova (freada começando antes da entrada)', ruins.length >= 5, ruins);
+  }
   const quedaReal = (z) => { const pz = perf.filter(q => q.p >= z.de && q.p <= z.ate && !(q.d < 300 && q.p > 0.5) && q.kmh != null); return pz.length > 1 ? [pz[0].kmh - pz[pz.length - 1].kmh, Math.max(...pz.map(q => q.kmh)) - pz[0].kmh] : null; };
   t('em cada freada a velocidade do GPS cai ≥ 8 km/h do começo ao fim e não sobe no meio (≤ 2 km/h)',
     fr.length > 0 && fr.every(z => { const r = quedaReal(z); return r && r[0] >= 8 && r[1] <= 2; }), fr.map(quedaReal));

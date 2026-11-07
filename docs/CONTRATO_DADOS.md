@@ -65,7 +65,8 @@ Cada cálculo tem UMA casa. Telas usam a casa; **proibido** recriar a conta dent
 | Caminho ao vivo (canal → pacote pronto) | `web/command-box/cerebro/cerebro-vivo.js` |
 | Consolidação do painel (PainelPronto) | `web/command-box/cerebro/cerebro-painel.js` |
 | Velocidade | `web/command-box/cerebro/cerebro-velocidade.js` |
-| Coach (lições) | `web/command-box/cerebro/cerebro-coach.js` |
+| Coach (lições, km/h — Command Box/TV) | `web/command-box/cerebro/cerebro-coach.js` |
+| Coach de IA de stint (segundos — cockpit 10,5") | `web/command-box/cerebro/cerebro-coach-stint.js` |
 | Alerta preditivo (temperatura) | `web/command-box/cerebro/cerebro-preditivo.js` |
 | Chegada / linha por GPS | `web/command-box/cerebro/chegada-gps.js` |
 | TV do box: mapa com km/h e G, círculo de G, voltas e setores (item 5 do GPS); pancadas, lugares repetidos e consistência das voltas (item 7); km rodados na sessão (`kmSessao`, odômetro do velocímetro — a camada RaceBox não soma mais distância) e o km/h do velocímetro na TV (`agora.kmh`), 28/10 | `web/command-box/cerebro/cerebro-gps-tv.js` |
@@ -77,6 +78,7 @@ Cada cálculo tem UMA casa. Telas usam a casa; **proibido** recriar a conta dent
 | TV do box: VÍDEO do replay = a transmissão ao vivo gravada NA NUVEM pela Daily (decisão do Flávio 30/10/2026, painel p1fast-replay-video-onde-1802 = B) — lista das gravações prontas (início em ms + duração + endereço do arquivo) e "fechar" a gravação em curso para virar arquivo; a sala liga a gravação quando o acesso do Piloto entra | `api/video/gravacoes.js` (+ `api/video/room.js`: `enable_recording`/`start_cloud_recording`) |
 | Página da volta e comparação entre 2 voltas no celular (item 6 do GPS; volta/setor vêm da MESMA peça da TV) | `web/command-box/cerebro/cerebro-pagina-volta.js` |
 | Freadas volta a volta (Flávio 04/11/2026): por curva × volta, onde pisou (x/y no mapa e m da linha de entrada), onde soltou, distância de frenagem, km/h perdidos, pico e G médio (G MEDIDO do RaceBox, mesma `medirFrenagem` da TV), Δ de tempo da curva × a volta válida mais rápida, consistência do ponto de freada e séries G/km/h × distância para o gráfico; entra o PacoteVolta da página da volta. Catraca `tests/node-smoke-freadas.mjs` (branch das freadas); no app da Apple TV, aba «Freadas» pela porta `ios/p1fast-tv/tools/entrada-cerebro.js` → `P1TV.freadas()`, catraca `ios/p1fast-tv/tools/provar-cerebro.mjs` §4 | `web/command-box/cerebro/cerebro-freadas.js` |
+| Volta calculada SOZINHA na nuvem depois de cada saída (item 1 do plano de 31/10/2026): partes completas da gravação → mesma conta da página da volta → voltas na sessão do app (casada pelo time do carro e horário) + melhor volta, ideal do dia e onde a melhor perdeu; volta que terminou no box fica fora da melhor e só os trechos de antes do box entram na ideal. Encanamento (só lê e grava): `supabase/functions/volta-sozinha`. Catraca `tests/node-smoke-volta-sozinha.mjs`; ponta a ponta em banco local `tools/prova-local-volta-sozinha.sh` | `web/command-box/cerebro/volta-sozinha.js` |
 | Troca de marcha PROVÁVEL pelo G longitudinal (item 8 do GPS; critério da análise de 27/10, em fluxo; só com zero do box; a TV recebe por volta `trocas`/`trocaBuracoMedioS` e `s.trocas` do cérebro da TV) | `web/command-box/cerebro/troca-marcha-g.js` |
 | Traseira saiu PROVÁVEL pelo giro (item 9 do GPS; giro do carro acima do que a curva explica = G lateral ÷ velocidade; sinal aprendido em curva; só com zero do box; a TV recebe por volta `traseira`/`traseiraMaxDps` e `s.traseira` do cérebro da TV; saída de FRENTE não se mede sem ângulo do volante) | `web/command-box/cerebro/traseira-giro.js` |
 | Frenagem | `web/command-box/frenagem-real.js` · `frenagem-curvas-reais.js` |
@@ -86,6 +88,7 @@ Cada cálculo tem UMA casa. Telas usam a casa; **proibido** recriar a conta dent
 | Forma do trail por tipo de curva | `web/command-box/forma-trail-tipo.js` |
 | Traçado da pista | `web/command-box/pista-cb-polyline.js` |
 | Tipos de curva de Brasília | `web/command-box/tipos-curva-brasilia.js` |
+| **Pista: entrada, saída e ápice de cada curva** (PISTA ÚNICA, Flávio 07/11/2026: "tudo tem que estar num componente só, que todas as telas consultam"). Entrada FIXA = 25 m antes da freada mais cedo das voltas medidas; só muda quando alguém roda `tools/gerar-entradas-pista.mjs` e o recálculo **só recua** (nunca põe a entrada depois de uma freada medida); a versão anterior fica em `_design-reference/versions/` e é citada na "origem" da casa. Cópias só GERADAS da casa: `web/command-box/trechos-brasilia.js` (`tools/gerar-trechos-brasilia.mjs`), bundle da nuvem `supabase/functions/volta-sozinha/cerebro.bundle.mjs`, cópia idêntica do app iOS. Catraca: `npm run smoke:pista-unica` (varredura de cópias + entrada antes da freada nas voltas gravadas) | `_design-reference/BARRAS-BRASILIA-FLAVIO-APROVADO-2026-05-27.json` |
 
 > Hoje esses módulos ainda rodam no navegador da tela. O passo DEFINITIVO é hospedá-los como
 > serviço na nuvem (a TV/celular só exibem). A casa de cada conta é a MESMA nos dois cenários —
@@ -115,6 +118,21 @@ Estado em 2026-06-23 (medido no código):
 
 Quando uma dessas for limpa, **remover do `BASELINE`** em `node-smoke-arquitetura-dado.mjs`.
 A trava avisa quando uma linha do baseline já pode ser removida.
+
+**Pista (entrada/saída/ápice) — cópias próprias que ainda não leem da casa** (medido em 07/11/2026 pela varredura de
+`tests/node-smoke-pista-unica.mjs`; baseline `BASELINE_DIVIDAS` + `DIVIDAS_SEM_COORDENADA` lá, que só encolhe):
+
+| Onde | Dívida | A fazer |
+|---|---|---|
+| Nuvem `track_segments` (migration 0030) | entradas de 27/05 (7 de 8) | migration nova com a casa — pacote de produção |
+| Cockpit web `web/cockpit/apices-semente-brasilia.js` | ápices próprios (4 voltas de 27/05) | ler o ápice da casa |
+| `PONTOS-TRECHOS-BRASILIA-2026-05-28.json`, `SUBIR-NO-SQL-EDITOR-2026-05-28.sql`, `relatorios/EDITOR-BARRAS-BRASILIA-2026-05-28.html` | pontos de 28/05 (entrada = 30 m antes do ápice) | aposentar ou ler da casa |
+| TV: `CURVES` do mockup | frações do traçado à mão | ler da casa (obra da TV) |
+| iPhone: `SeedBrasilia.swift` / `src/domain/seed-tracks.js` | ápice em x/y da "volta 5" | ler da casa |
+| Cockpit do iPhone e `cockpit-volta-real.html` | entrada = chegar a 40 m do ápice (`RAIO = 40, SAIR = 60`) | usar a linha da casa (formato da tela congelado: só lógica) |
+
+Ponto cego declarado: cópia SEM coordenada (fração, x/y de desenho, raio) não aparece na varredura; as conhecidas estão
+na lista pelo texto que as prova.
 
 ---
 
@@ -146,6 +164,7 @@ durável **NÃO** é um 2º feed ao vivo nem uma 2ª conexão de tela.
 | Upload da gravação `.jsonl` completa | `p1fast-upload` → tabela `sessao_dumps` | ✅ Parte B (produtor) |
 | Disparo automático no fim da sessão | `MainWindow.Live.cs` `StopLive` (processo destacado, só `--producao`) | ✅ §7.4 feito (2026-06-30) |
 | Consumidor: lê o dump → calcula → grava | nuvem (iMac): `cerebro-coach vminKmh` → `segment_executions.vmin_*` / `padroes_telemetria_por_volta` | ⏳ lado do iMac |
+| Consumidor automático das voltas (item 1 do plano de 31/10/2026): gravação completa → `volta-sozinha.js` → `voltas` da sessão do app + `volta_sozinha` (resumo da saída e do dia) | função `supabase/functions/volta-sozinha` chamada pelo `pg_cron` a cada 1 min só quando há gravação pendente (mig 0055) | 🧪 pronto em desenvolvimento (31/10/2026), não está no ar |
 | Porta ÚNICA de leitura do arquivo (GET com a chave pública, sessão inteira ou erro) | `web/cockpit/arquivo-sessoes.js` | ✅ item 6 do GPS (27/10/2026) |
 
 **Regra que NÃO muda:** as telas continuam só EXIBINDO (seção 3). O arquivo durável é lido pelo

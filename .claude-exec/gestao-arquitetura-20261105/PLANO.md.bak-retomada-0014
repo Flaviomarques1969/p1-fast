@@ -1,0 +1,1117 @@
+# P1 Fast — gestão das pendências da arquitetura (um item por vez, auditado a cada fase)
+
+Pedido literal (04/11/2026, janela «P1FAST - conferir correções arquitetura»): "amanhã às 15:30 vc monta um processo de
+gestão para fazer cada um deles em linha, um por vez, auditando a cada fase. então faça faseado e gerencie. na conta da
+claude no Pessoal. não na da cdai."
+Origem dos itens: resumo de 31/10 (.claude-exec/arquitetura-dado-20261031/resumo-simples-20261031.html) × conferência de
+04/11 (git log --all desde 31/10, PACOTE-*.md, fichas das obras). Rascunho escrito em 04/11; a janela de 05/11 15h30
+RECONFERE cada estado na fonte antes de usar (pode ter mudado à noite).
+
+## Estado em 04/11 (conferido na fonte nesta data)
+- FEITO: nuvem calcula as voltas sozinha (PACOTE-volta-sozinha.md, MIGRADO 31/10 23:07) + onde perdeu/volta ideal
+  (PACOTE-onde-perdeu.md, MIGRADO 01/11 10:49). Celular só transmite (PACOTE-celular-so-transmite.md, MIGRADO 02/11 14:24,
+  app do Bruno reinstalado pelo cabo nessa hora).
+- ABERTO: os itens da fila abaixo. Notebook segue em f73e1d3bc (30/10). Gravador 47558b64a fora da linha oficial
+  claude/fase2-ia-temperatura (git merge-base --is-ancestor = NAO). Migrations novas desde 31/10: só 0055 e 0056.
+
+## RECONFERÊNCIA 05/11 15h35 (esta janela, conta Pessoal Flaviomarques@me.com, ~/.claude; tty013)
+- Nada mudou desde 04/11 ~21h fora da volta ideal e das freadas (git log --all --since="2026-11-04 18:00": só 0335415f4,
+  1f83d1857 e auto-saves de volta-ideal/freadas). Migrations: só 0055 e 0056 (git log --all -- supabase/migrations).
+- Volta ideal: PACOTE-volta-ideal-notebook.md = PRONTO EM DESENVOLVIMENTO 04/11 ~21h, nada no ar (worktree
+  p1fast-worktrees/volta-ideal, 1f83d1857). A pendência das 16h é a dona; reserva antiga dela no território aponta tty011,
+  hoje reaproveitado pela janela «RECEPÇÃO - frasco» = reserva vencida.
+- Janelas p1fast-gps e p1fast-appletv: FECHADAS (titulo-da-janela.sh --todas sem nenhuma; território só tem volta-ideal).
+  Worktree tv-box-aovivo tem 8 arquivos sem commit (app Apple TV) desde 02/11 — não tocar.
+- ACHADO que muda o item 1: existem DUAS linhas.
+  (a) "linha da pista" (TV do box, nuvem volta sozinha/onde perdeu, notebook): ~150 commits fora da oficial
+      (claude/tv-box-aovivo-e2 154, onde-perdeu 153, delta-continuo/notebook 121).
+  (b) "linha oficial" claude/fase2-ia-temperatura (iPhone, celular só transmite): 59 commits fora da linha da pista.
+  Juntar as duas (git merge-tree): 7 conflitos, entre eles HomeView.swift e project.pbxproj do iPhone (registro de
+  correções 11/07: integração da Home já regrediu o cockpit do iPhone uma vez).
+  Notebook só: volta ideal 0335415f4 + gravador 47558b64a = merge-tree SEM conflito (exit 0), mas a branch do gravador
+  arrasta 28 commits da TV do box (inclusive a coluna do mapa SEGURADA por ordem dele em 28/10) → levar só o commit do
+  gravador (cherry-pick), nunca a branch.
+  => item 1 vira 1a (notebook: volta ideal + gravador) e 1b (juntar linha da pista com a oficial).
+
+## OUTRAS JANELAS NA MESA (não puxar o trabalho delas — falar com a dona por SendMessage/ListAgents)
+- p1fast-gps — «gravar o vídeo transmitido pelo notebook» (dona do gravador 47558b64a).
+- p1fast-appletv — app nativo da Apple TV (worktree ~/Projetos/p1fast-worktrees/tv-box-aovivo).
+- Pendência p1fast-volta-ideal-retomar-20261105 (abre 05/11 16h, conta Pessoal): volta ideal no painel do notebook,
+  branch 0335415f4 sobre f73e1d3bc, espera a frase dele. MEXE NA VERSÃO DO NOTEBOOK = colide com o item 1.
+- Pendência p1fast-freadas-appletv-20261105 (abre 05/11 16h, conta Pessoal): instalar a aba «Freadas» na Apple TV.
+Conferir também: ~/.claude/territorio/territorio.sh listar | grep -i p1 ; ls .claude-exec/ultima-tarefa*.md.
+
+## A FILA (ordem sugerida = "O caminho" do resumo de 31/10; ele pode reordenar)
+1. Versão ÚNICA do notebook: tela do piloto atual (f73e1d3bc) + gravador de vídeo (47558b64a) + volta ideal (0335415f4,
+   se ele já tiver publicado) numa linha só, que vira a linha oficial. Combinar com p1fast-gps e com a janela da volta ideal.
+2. App do celular sem vencer: hoje a conta gratuita da Apple faz o app vencer a cada 7 dias (renovação só no cabo).
+   Medir a validade atual nos 2 iPhones; a saída definitiva (conta paga de desenvolvedor) é DECISÃO DE NEGÓCIO = painel.
+3. Relógio do GPS em tudo: o desenho da linha e as contas usam a hora do próprio GPS, não a de chegada ao notebook
+   (é o que tira os picos: 65% dos pontos acima de 30 km/h × 5 de 36.650 pela hora do GPS); registrar o que a TV recebe
+   para o atraso carro→TV virar número.
+4. Freada / aceleração / rolar: separar acelerar de rolar pela velocidade do GPS subindo ou caindo; zerar o aparelho
+   parado no box em toda saída (à tarde de 31/10 não zerou).
+5. Painel do Bruno: o programa não pode fechar no meio do stint; cada gravação leva o plano do stint (piloto incluído).
+6. Nuvem segura: separar teste de pista e fechar a leitura aberta; ao vivo não aceitar dado de quem só tem o endereço.
+7. Celular: manutenção, peças e freios descem para o outro celular (hoje só sobem).
+8. TV do box: a direção mudou para o app da Apple TV (outra janela). Aqui só acompanhar; se a TV de navegador na Fire TV
+   ainda vale ou se cai, é decisão dele (painel).
+(Ao vivo frágil — sala de vídeo de 4 vagas, buraco quando cai a internet do notebook — entra no item 3 ou 6, conforme a
+leitura da fonte.)
+
+## O CICLO DE CADA ITEM (nenhum item começa antes de o anterior fechar a fase 5 ou ficar BLOQUEADO com motivo)
+F1 Reconferir na fonte o estado do item (código, nuvem só leitura, fichas) → escrever "critério de aceite" em 1-3 linhas
+   do que ele/o box vê.
+F2 Plano curto do item; decisão de negócio com 2+ caminhos = painel `perguntar` (escuta ligada).
+F3 Construir em DESENVOLVIMENTO (branch nova a partir da linha oficial; nunca main; nada no ar).
+F4 AUDITORIA DA FASE: catraca do item (prova do caminho feliz + infeliz, com controle que deve reprovar) + agente revisor
+   independente (Agent general-purpose, nunca fork) conferindo código e números contra o critério de aceite. Reprovou =
+   triagem régua × sistema, volta à F3.
+F5 PACOTE-<item>.md (manifesto ENTRA/NÃO ENTRA, rollback, validação no ar) + frase pronta para ele copiar. Produção só
+   com a frase literal DELE no dia (skill migrar-producao). Item fecha como MIGRADO, PRONTO-ESPERANDO-FRASE ou BLOQUEADO.
+Placar da fila: tabela no fim deste arquivo, atualizada a cada fase (item · fase · resultado da auditoria · prova).
+
+## PLACAR MANUAL de 05/11 15h40 (SUBSTITUÍDO — vale o placar do gerenciador no fim do arquivo)
+| # | item | fase | auditoria | prova / onde |
+|---|------|------|-----------|--------------|
+| 1a | notebook: volta ideal + gravador numa versão | F1 feita (reconferência) | — | cherry-pick simulado de 47558b64a sobre 0335415f4 (merge-tree --merge-base=47558b64a^) exit 0; espera volta ideal publicada (janela das 16h) |
+| 1b | juntar linha da pista com a oficial | F1 feita | — | 7 conflitos (merge-tree oficial×0335415f4) |
+| 2 | app sem vencer | aguardando vez | — | — |
+| 3 | relógio do GPS | aguardando vez | — | — |
+| 4 | acelerar × rolar | aguardando vez | — | — |
+| 5 | painel do Bruno | aguardando vez | — | — |
+| 6 | nuvem segura | aguardando vez | — | — |
+| 7 | celular desce peças | aguardando vez | — | — |
+| 8 | TV do box | aguardando vez | — | — |
+Painel da ordem: p1fast-fila-arquitetura-1540 — RESPONDIDO 05/11 15h37: ordem sugerida aprovada sem mudança
+(1a, 1b, 2, 3, 4, 5, 6, 7, 8) + orientação: "criar um gerenciador dessas nove tarefas, fazer uma por vez, auditar quando
+terminar, e aí passar para a próxima".
+
+## O GERENCIADOR (05/11) — fonte única do estado da fila
+- `fila.json` = estado; `gerenciador.py status|abrir|fase|fechar` = única forma de mexer; o placar abaixo é reescrito
+  por ele a cada comando. Travas: um item aberto por vez; anterior fechado antes; F1→F5 sem pular; F4 exige catraca
+  (arquivo) + veredito do revisor; MIGRADO/PRONTO exigem F5 + F4; BLOQUEADO exige motivo.
+- Catraca: `python3 provas-gerenciador.py` → 21 ok, 0 falha (05/11 15h4x), controle sabotado reprova 9.
+- Retomada (ponto de parada / janela nova): `python3 gerenciador.py status` e seguir do item ABERTO.
+
+## ITEM 1a — F1 (05/11 15h45, só leitura)
+- Critério de aceite (rascunho, confirmar no F2): no notebook do Celta, a tela do piloto mostra a volta ideal (como no
+  PACOTE-volta-ideal-notebook) E a Central de Pista aberta pelo localhost:8765 grava o vídeo transmitido em
+  %USERPROFILE%\p1fast-sessoes\video (um .webm a cada 10 min; recusa com menos de 2 GB livres) — tudo de uma versão só.
+- Caminho: branch nova a partir de 0335415f4 (ou do que a janela das 16h publicar) + cherry-pick só de 47558b64a
+  (servidor-video-local.ps1 v4, gravador-video.js, teste-aparelhos/index.html, smoke do gravador). Nunca a branch inteira
+  do gravador (arrasta 28 commits da TV, inclusive a coluna do mapa SEGURADA).
+- Coordenação: a volta ideal é da janela da pendência das 16h — eu não publico a volta ideal; o 1a entra depois dela.
+
+## ITEM 1a — F2 (05/11 ~16h) — plano
+- Branch `claude/notebook-versao-unica-20261105` a partir de `0335415f4` + cherry-pick, nesta ordem: `c399a9fc3`
+  (Central de Pista: religação única do vídeo — o notebook em f73e1d3bc NÃO tem; sem ela sala lotada virou 558 entradas em
+  10 min), `47558b64a` (gravador), `5d0c5886d` (catraca religação × gravador 8/0, gravador 39/0).
+- O notebook recebe por um botão novo da página-ponte (molde volta-ideal.cmd); o servidor de vídeo v4 substitui o v3
+  sozinho no próximo AO VIVO (servidor-video-local.ps1, regra de VERSAO).
+- NÃO ENTRA (achados, vão para o 1b ou para decisão): 69ffaa672 rastro do mapa sem bicos (31/10, branch
+  claude/rastro-sem-bico-20261031, sem PACOTE); 97550d245 quadro UBX bruto do RaceBox (gps-pacote-bruto); FT450 (trava
+  motor/FuelTech); TV do box (coluna do mapa SEGURADA).
+
+## ITEM 1a — F3 feita / F4 em curso (05/11 15h45)
+- Catraca do item: `./provas-item-1a.sh` → 14 ok, 0 falha. Controles: `./provas-item-1a.sh 0335415f4` → 5 falhas;
+  `./provas-item-1a.sh claude/cockpit-numeros-melhor-volta-20261028` → 6 falhas. 1ª versão dela tinha 2 erros de RÉGUA
+  (package.json comparado; religação rodada fora do git) — triados e corrigidos; cópia da v1 em $TMPDIR.
+- Provas avulsas: Chrome provar-gravador-video 18/0 APROVADO (página de hoje grava 0); Domain 720/720; sabotagem do 507 pega.
+- F4: revisor independente (Agent general-purpose) lançado 15h45 — esperar o veredito; ressalva alta = voltar à F3.
+- Depois: registrar F4 no gerenciador (`fase 1a F4 ... --catraca provas-item-1a.sh --revisor "<veredito>"`), escrever
+  `.claude-exec/PACOTE-notebook-versao-unica.md` (molde PACOTE-volta-ideal-notebook: botão novo na página-ponte que
+  instala claude/notebook-versao-unica-20261105; ENTRA volta ideal + vídeo; desfazer = botão do delta contínuo).
+- COORDENAÇÃO: às 15h45 a janela da volta ideal (pendência das 16h) ainda não abriu. Quando abrir: SendMessage dizendo
+  que a branch claude/notebook-versao-unica-20261105 = 0335415f4 + vídeo, e combinar UM botão só na página-ponte
+  (o pacote 1a inclui a volta ideal; se ela publicar antes, o 1a só acrescenta o vídeo). Página-ponte intocada até aqui.
+
+## ITEM 1a — F4 feita (05/11 ~16h00)
+- Revisor independente (Agent general-purpose, só leitura): APROVADO COM RESSALVAS, nenhum achado alto. Relatório
+  inteiro: `revisor-item-1a-20261105.md` (nesta pasta).
+- Ressalvas de RÉGUA aplicadas na catraca (v3; cópia da v2 em $TMPDIR/provas-item-1a.sh.v2-antes-ressalvas):
+  gravador-video.js copiado no controle; guarda de "Cannot find module"/ERR_MODULE_NOT_FOUND nas duas provas do controle;
+  rótulo "notebook de hoje" trocado por "volta ideal sozinha" (o notebook roda f73e1d3bc, não 0335415f4).
+  Resultado: `./provas-item-1a.sh` → 14 ok, 0 falha; controle agora reprova pelo motivo certo: gravador 29 ok/10 falha,
+  religação 6 ok/2 falha. `./provas-item-1a.sh 0335415f4` → 7 falhas (saída 1); cockpit-numeros-melhor-volta → 6 falhas.
+- CORREÇÃO do número da F3: a religação no controle dá "6 ok, 2 falha" (não "3/3 falha" como anotado na F3).
+- Ressalvas de OPERAÇÃO (médias) vão para o PACOTE: c399a9fc3 declarado no ENTRA (muda a transmissão; nunca rodou com a
+  Daily real); reiniciar o notebook antes da pista; validar /api/vivo com "ver":4 e /api/gravar listando um .webm; TESTE
+  AO VIVO em casa com a câmera antes do dia de pista; instalar com a injeção desligada; conferir qual cópia
+  (P1fast × p1fast-video) o início automático usa; olhar o processador no ensaio.
+
+## ITEM 1a — F5 e fecho (05/11 16h0x)
+- PACOTE `.claude-exec/PACOTE-notebook-versao-unica.md` (frase: "P1 Fast notebook volta ideal e gravação do vídeo");
+  ponte preparada em `.claude-exec/ponte-notebook-versao-unica/` (.cmd CRLF 165/165 + cartao-index.html); página-ponte real
+  intocada (sha1 892a450230c8). Gerenciador: 1a = PRONTO-ESPERANDO-FRASE.
+- Coordenação: a janela «P1FAST - volta ideal no painel» (sessão volta-ideal-26) concordou: carimbou o
+  PACOTE-volta-ideal-notebook como SUBSTITUÍDO, concluiu a pendência p1fast-volta-ideal-retomar-20261105 ("absorvida pelo
+  pacote 1a") e liberou a reserva. A frase da volta ideal sozinha NÃO vale mais; só a do 1a.
+
+## ITEM 1b — F1 (05/11 16h07, só leitura; git merge-tree, nada escrito no git)
+- Pontas (git merge-base / rev-list): oficial claude/fase2-ia-temperatura 72218c08c (61 commits só dela desde a base
+  47eff2567 de 05/07). Linha da pista = tronco comum até 1b9857db6 (27/10) e 3 galhos: notebook-versao-unica 0d82a2dd8
+  (13 próprios, PRONTO 1a); onde-perdeu-nuvem 20634e1c6 (41 próprios, MIGRADO 01/11; contém volta-sozinha e a TV até
+  30/10); tv-box-aovivo-e2 f0e58f58e e freadas-por-volta b5664524b = SÓ auto-saves depois de 30/10/31/10 (obra em curso
+  de outras janelas: Apple TV com 8 arquivos sem commit; freadas).
+- Simulação oficial + cada ponta: 10 conflitos (tv: 11, + api/video/room.js). notebook × onde-perdeu: 1 (package.json).
+  Conflitos: HomeView.swift e project.pbxproj (iPhone: oficial 254+/88- de 11/07 e 09/10; pista só +45/+4 de um
+  auto-save 31/10 — página da volta, PaginaVoltaView.swift), web/cockpit/cloud-bridge.js (ponte única: oficial +13/-1 de
+  11/07 × pista +31/-4 de 27/10 GPS/TV), tests/node-smoke-arquitetura-dado.mjs, package.json, MainWindow.Live.cs e
+  RaceBoxBleReader.cs (notebook: oficial 05/07 limites da Garagem × pista 27/10 GPS/RaceBox; LimitesCarro.cs JÁ está na
+  pista), api/video/room.js, e 3 papéis (.claude-exec/PLANO-MIGRACAO-PRODUCAO.md, registro-correcoes.md, mockup).
+- CRITÉRIO DE ACEITE (rascunho): uma branch nova a partir da oficial que junta oficial + notebook-versao-unica +
+  onde-perdeu-nuvem, e em que cada aparelho, compilado dela, sai IGUAL ao que roda hoje ou ao pacote pronto: iPhone = ios/
+  da oficial (app 8e82a251c instalado; cockpit-app.html congelado intacto); notebook = windows/cockpit + web/teste-aparelhos
+  de 0d82a2dd8; nuvem = supabase/ de 20634e1c6 (MIGRADO). Diferença que sobrar = listada e explicada, nunca silenciosa.
+- Decisão técnica (minha, regra "versão FINAL na hora"): só entra o que está MIGRADO ou PRONTO; os auto-saves em curso da
+  TV/Apple TV e das freadas ficam com as janelas donas, que juntam quando fecharem. Publicação continua só por PACOTE
+  (o tronco já carrega a coluna do mapa da TV SEGURADA em 28/10 — anotar no NÃO ENTRA de todo pacote da TV).
+- PRÓXIMO (F2/F3): worktree nova ~/Projetos/p1fast-worktrees/linha-unica, branch claude/linha-unica-20261105 a partir de
+  72218c08c; merge de notebook-versao-unica e depois onde-perdeu-nuvem; resolver por aparelho (ios/ = oficial; windows/ e
+  web/teste-aparelhos = pista; cloud-bridge.js, smoke da arquitetura e package.json = união conferida linha a linha);
+  catraca provas-item-1b.sh com régua da fonte (árvore de cada aparelho × commit de referência, git diff vazio) + controle
+  que reprova + npm run smoke + dotnet test Domain + compilação do iPhone.
+
+## RETOMADA 1105-1607 (05/11 ~16h15, janela nova após /clear) — passe × fonte
+- Passe dizia: 1a PRONTO-ESPERANDO-FRASE; 1b ABERTO em F1; pontas oficial 72218c08c, notebook 0d82a2dd8, onde-perdeu
+  20634e1c6. Conferido agora (git rev-parse): as três IGUAIS. Mudou só o que fica de fora: tv-box-aovivo-e2 foi de
+  f0e58f58e para f01e20c14 (auto-save 16:08) e trabalho/volta-ideal-notebook ganhou c73b1da5e (auto-save 16:06) — o diff
+  0335415f4..c73b1da5e só tem papéis (.claude-exec/PACOTE-volta-ideal-notebook.md e ponte-volta-ideal/), nenhum código:
+  o 1a não muda. onde-perdeu-app b3de3f934 JÁ está na oficial (merge-base --is-ancestor = SIM).
+- Território: p1fast-gestao-1105 (tty013) com esta pasta + worktree notebook-versao-unica; nenhuma outra reserva P1.
+
+## ITEM 1b — F2 (05/11 ~16h20) — plano
+- Critério de aceite (confirmado do F1): branch claude/linha-unica-20261105, a partir da oficial 72218c08c, com
+  notebook-versao-unica 0d82a2dd8 e onde-perdeu-nuvem 20634e1c6 juntos; cada aparelho compilado dela sai igual à
+  referência: iPhone = ios/ de 72218c08c; notebook = windows/ + web/teste-aparelhos de 0d82a2dd8; nuvem = supabase/ +
+  api/ de 20634e1c6 (MIGRADO). Arquivo compartilhado (cloud-bridge.js, smoke da arquitetura, package.json) = união, com
+  cada lado provado pelo seu teste. Diferença que sobrar = listada e explicada.
+- Passos: (1) ler registro de correções de HomeView.swift/cockpit-app.html antes; (2) worktree
+  ~/Projetos/p1fast-worktrees/linha-unica (reserva no território); (3) merge 0d82a2dd8, resolver; merge 20634e1c6,
+  resolver; (4) catraca provas-item-1b.sh com a régua nascendo da fonte (lista de arquivos de cada aparelho tirada do
+  git ls-tree da referência, não digitada) + controle que reprova (a oficial pura e a pista pura têm de reprovar);
+  npm run smoke; dotnet test do Domain; compilar o app do iPhone; (5) F4 revisor independente; (6) F5: a linha única
+  vira a oficial por fast-forward/merge LOCAL de claude/fase2-ia-temperatura (nada vai ao GitHub nem ao ar; nenhum
+  aparelho muda); sem PACOTE de produção — publicação continua pelos pacotes de cada aparelho.
+- NÃO ENTRA: auto-saves em curso da TV/Apple TV (f01e20c14) e das freadas (b5664524b) — donas juntam ao fechar;
+  rastro-sem-bico 69ffaa672; quadro UBX bruto 97550d245; FT450.
+
+## ITEM 1b — F3 em curso (05/11 16h15, hora do date)
+- Worktree ~/Projetos/p1fast-worktrees/linha-unica (reservada em p1fast-gestao-1105), branch claude/linha-unica-20261105.
+- 1ª junção FEITA: d965d3e6d = oficial 72218c08c + notebook 0d82a2dd8, 0 conflitos restantes. Resolução (detalhe na
+  mensagem do commit): ios/ = oficial (git diff 72218c08c -- ios/ vazio); windows/ + web/teste-aparelhos = 0d82a2dd8
+  exceto LivePanel.cs (demo, Invariant da oficial); cloud-bridge = pista + onPainel; package.json = união exata (60
+  chaves, 89 provas no smoke); CASAS da trava = união; Vista Piloto = união; registro = união (66, sem duplicar).
+- FICA FORA (achados, levar ao Flávio no fim do 1b): (a) página da volta DENTRO do app do iPhone (63447f667, 27/10,
+  item 6 da obra do GPS; nunca instalada nem empacotada; o app tem hoje o «onde perdeu» nativo de 01/11);
+  (b) gravação do vídeo NA NUVEM (conserto 30/06, só na oficial, nunca subiu — painel do ar = sha1 020d50100674 = base
+  05/07; trocada em 28/10 pela gravação local do 1a).
+- RISCO A CONFERIR NA PROVA: as provas da pista node-smoke-pagina-volta e node-smoke-gps-fonte-unica conferem «cópia
+  iOS idêntica» — com ios/ = oficial elas devem reprovar nesse ponto; triagem régua × sistema antes de mexer.
+- PRÓXIMO: git merge claude/onde-perdeu-nuvem-20261031 (20634e1c6) na linha-unica (esperado: 1 conflito, package.json);
+  depois catraca provas-item-1b.sh + npm run smoke + dotnet test Domain + xcodebuild do iPhone (copiar
+  Config/.env.xcconfig da pasta oficial antes) → F4 revisor.
+
+## RETOMADA 1105-1616 (05/11 16h17, janela nova após /clear) — passe × fonte
+- Passe dizia: 1b em F3, linha-unica d965d3e6d, oficial 72218c08c, notebook 0d82a2dd8, onde-perdeu 20634e1c6.
+  Conferido agora (git rev-parse): as quatro IGUAIS. Worktree limpa (git status vazio). Território da worktree:
+  dono p1fast-gestao-1105, janela viva «P1FAST - gestão das pendências» (esta). Segue do passo 1 (2ª junção).
+
+## ITEM 1b — F3: 2ª junção + catraca + triagem do smoke (05/11 16:26, hora do date)
+- 2ª junção FEITA: 76ad01ea3 (linha-unica) = d965d3e6d + onde-perdeu-nuvem 20634e1c6. Conflitos: package.json (união
+  exata: 65 chaves, 94 provas) e 4 cópias iOS da página da volta (ficam FORA: ios/ = oficial). Nuvem conferida contra os
+  PACOTES do ar: supabase/ = união = ar (sync v17/pull v12/0049/0054 da oficial MIGRADOS 09/10 + volta-sozinha/0055/0056
+  MIGRADOS 31/10–01/11). api/video/room.js = união automática (enable_recording da oficial 30/06 + papel/canSend da
+  pista 27/10) — nenhum site do P1 Fast publica esse arquivo (p1tv/p1box usam web/teste-aparelhos/api/room.js = pista).
+- Catraca provas-item-1b.sh (régua do git ls-tree + bases git merge-base; --smoke opcional): 10 ok, 0 falha; CONTROLES:
+  oficial pura reprova notebook (124) e nuvem (7); pista pura reprova iPhone (88). Triagem 1: cloud-bridge.js «perdeu 5
+  linhas» = RÉGUA ERRADA (o ?canal= existe dos dois lados; o da pista, CANAL_VALIDO, cobre) → equivalência declarada só
+  para essas 5 linhas + exige CANAL_VALIDO presente.
+- Smoke item a item na linha: 88/94. TRIAGEM (rodado também nas 3 pontas):
+  · schema-parity e tv-video: já reprovam nas pontas (régua velha herdada) — não nasceram da junção.
+  · arquitetura-dado (7): a trava da OFICIAL (casa única geo.js/velocidade.js, 11/07) pega 6 contas soltas do código
+    da pista (SISTEMA: cerebro-gps-tv.js:92, cerebro-pagina-volta.js:35 e :90, volta-sozinha.js:47,
+    cerebro-tv-blocos-gps.js:155, traseira-giro.js:33) + TELAS lista a página iOS que não está no app (achado a).
+  · gps-fonte-unica e pagina-volta: conferem cópias do iPhone da versão do app da pista, nunca instalada (RÉGUA para
+    esta linha). App instalado não publica GPS na prática: start() barrado por CapturaDoCelular.vigente = soTransmite
+    (LiveTelemetryRecorder.swift:177; ios/p1fast-core/.../CapturaDoCelular.swift:50) antes do pub.start().
+  · volta-sozinha (1): pacote da função desatualizado frente a trecho-detector.js/chegada-gps.js da oficial (casa única)
+    → regerar o pacote e PROVAR que dá o mesmo resultado nas 3 gravações reais de 31/10 (pacote velho do ar × novo).
+- PRÓXIMO (decisão técnica tomada, falta fazer): (1) trocar as 6 contas soltas pela casa única (src/domain/geo.js
+  M_POR_GRAU_LAT/mPorGrauLng; src/domain/velocidade.js msParaKmh/kmhParaMs; import como chegada-gps.js);
+  (2) provas da pista: conferência do iPhone só quando o app tiver a peça (PaginaVoltaView.swift / cópia
+  gps-fonte-unica.js), imprimindo PENDENTE; publicador do iPhone aceita nil OU guard CapturaDoCelular antes de
+  pub.start(); TELAS: a página iOS só entra se o app tiver a página; CONTROLE na catraca: criar o marcador vazio numa
+  cópia temporária → a prova TEM de reprovar; (3) node tools/gerar-bundle-volta-sozinha.mjs + comparar
+  processarGravacao do pacote do ar (git show 20634e1c6:supabase/functions/volta-sozinha/cerebro.bundle.mjs) × novo nas
+  3 gravações (JSON igual; se diferir só em casa decimal remota, medir e explicar); (4) catraca ganha regra para o pacote
+  gerado (= regerado das fontes) e roda --smoke; dotnet test Domain; xcodebuild iPhone; (5) F4 revisor.
+  Cópias temporárias de trabalho no scratchpad: removidas (git worktree list: sobra só wt-gps-etapa4, de outra sessão, 27/10 — não é desta janela).
+
+## RETOMADA 1105-1627 (05/11 16h28, janela nova após /clear) — passe × fonte
+- Passe dizia: linha-unica 76ad01ea3, worktree limpa, catraca 10/0, smoke 88/94, nada aberto. Conferido agora: git log
+  da linha-unica = 76ad01ea3 no topo; git status vazio; território p1fast-gestao-1105 na janela tty013 (esta). Segue do
+  PRÓXIMO (1): trocar as 6 contas soltas pela casa única.
+
+## ITEM 1b — F3 FEITA: consertos da linha + provas (05/11 05/11 16:41, hora do date)
+- Commit c1ef0880e na linha-unica (sobre a 2ª junção 76ad01ea3):
+  · 6 contas soltas → casa única: cerebro-gps-tv.js, cerebro-pagina-volta.js, volta-sozinha.js (kLat/kLng →
+    M_POR_GRAU_LAT/mPorGrauLng de src/domain/geo.js); cerebro-pagina-volta.js, cerebro-tv-blocos-gps.js, traseira-giro.js
+    (3,6 → msParaKmh/kmhParaMs de src/domain/velocidade.js). Trava de arquitetura: 44 ok / 0 falha.
+  · Provas da pista (gps-fonte-unica, pagina-volta, TELAS da trava): conferência do iPhone só quando o app tiver a peça
+    (gps-fonte-unica.js / PaginaVoltaView.swift); sem ela imprime PENDENTE e exige o app coerente (nada pela metade).
+    Publicador GPS do iPhone: nil (pista) OU barrado pela chave só-transmite antes de ligar (oficial).
+  · Pacote da função volta-sozinha regerado das fontes. Pacote do ar (20634e1c6) × novo: processarGravacao nas 3
+    gravações reais de 31/10 = JSON IDÊNTICO byte a byte (controle: 1 número ×(1+1e-12) é acusado).
+- Catraca provas-item-1b.sh (cópia anterior: provas-item-1b.sh.bak-antes-consertos-1105): 24 ok, 0 falha, saída 0, 70 s.
+  Novas regras: composição conferida na última junção (git rev-list --merges); consertos depois dela só onde a fonte
+  acusou NA JUNÇÃO (arquivos que a trava reprovou, provas que reprovaram, SAIDA do gerador); conta solta: só sai a
+  conta e só entra a casa única; pacote = regerado byte a byte e = ar nas 3 gravações; smoke prova por prova com
+  herdadas provadas nas pontas; 6 controles do iPhone (marcador da peça → reprova; gravador da pista → passa) e 2
+  controles da regra dos consertos (README.md sai como fora; diff de prova julgado como conta reprova).
+- npm run smoke na linha: 92/94. Herdadas: schema-parity (reprova em oficial, notebook, pista); tv-video (reprova em
+  notebook e pista; a oficial não tem a prova).
+- dotnet test Domain (DOTNET_ROLL_FORWARD=Major; o Mac só tem o .NET 10): 719/720. A falha PAN_04 (LivePanelTests) é
+  HERDADA DA OFICIAL: LivePanel.cs e LivePanelTests.cs da linha = os da oficial (mesmo blob); a oficial pura reprova o
+  mesmo teste (410/411). RÉGUA ERRADA: o painel de demonstração passou a número invariante na oficial (d1a8aa45d) e o
+  teste continuou esperando o formato pt-BR. Não nasceu da junção; fica anotado como achado (programa de demonstração).
+- xcodebuild do app do iPhone (simulador, sem assinatura, .env.xcconfig copiado da pasta oficial): BUILD SUCCEEDED.
+  O projeto do app só referencia ../p1fast-core (dentro de ios/), então o app = o da oficial.
+- PRÓXIMO: F4 revisor independente → gerenciador.py fase 1b F4.
+
+## RETOMADA 1105-1641 (05/11 16:42, janela nova após /clear) — passe × fonte
+- Passe dizia: linha-unica c1ef0880e (F3 feita), catraca 24/0, smoke 92/94, Domain 719/720, xcodebuild ok, gerenciador
+  ainda em F3. Conferido agora: git log da linha-unica = c1ef0880e no topo; git status vazio; gerenciador status = 1b
+  ABERTO · F3; território p1fast-gestao-1105 na janela tty013 (esta). Segue do PRÓXIMO (1): F4 revisor independente.
+
+## ITEM 1b — F4: revisor + consertos dos achados (05/11, até 05/11 17:05, hora do date)
+- Revisor independente (Agent general-purpose): APROVADO COM RESSALVAS, nenhum alto — laudo na íntegra em
+  revisor-item-1b-20261105.md (M1 canal, M2 RawHex sem lista, M3 provas cegas; B1–B7; PAN_04 nova × notebook).
+- Consertos na worktree linha-unica, AINDA SEM COMMIT (git status: 5 arquivos):
+  · M1 web/cockpit/cloud-bridge.js: nome de canal fora da regra avisa no console (endereço e usarCanal); regra
+    cockpit-bubi-* mantida (teste-ao-vivo exige a mesma da página do notebook). Prova vm: cb-dev-flavio → ao vivo + 1
+    aviso; cockpit-bubi-dev-flavio → ele mesmo; vazio → ao vivo, 0 aviso. teste-ao-vivo 31/0; trava 44/0.
+    _design-reference/mockup-command-box-comparar-voltas.html: procedimento de teste passa a cockpit-bubi-dev-flavio
+    (só comentário). A oficial usava ?canal=cb-dev-flavio — na linha isso ouviria produção.
+  · M2 conferido: as 11 linhas do RawHex/rumo que a oficial ganhou por auto-save 26/10 (1a66a8f7d, abd39fa26) = as
+    11 de 97550d245 (galho claude/gps-pacote-bruto-20261026, também no origin); conteúdo final dos 2 arquivos idêntico.
+    Saem da linha porque windows/ = notebook; casa = o galho dono. (Corrige F1: o lado da oficial em MainWindow.Live.cs/
+    RaceBoxBleReader.cs é a683e1cbd 05/07 + esses 2 auto-saves de 26/10.)
+  · M3 tests/node-smoke-gps-fonte-unica.mjs: ligar gravador/publicador só dentro de start() (conta pub.start() e
+    running = true); sem a peça, NENHUM arquivo do app pode citá-la. tests/node-smoke-pagina-volta.mjs: sem a tela,
+    nenhum arquivo do app aponta para ela. Os 3 casos do revisor agora REPROVAM (25/1, 25/1, 43/1); linha 26/0 e 44/0.
+  · PAN_04 = RÉGUA ERRADA (d1a8aa45d passou o painel demo a FormattableString.Invariant; o teste seguia a cultura
+    local): LivePanelTests.cs compara em InvariantCulture → dotnet test Domain 720/720 (era 719/720).
+  · Catraca provas-item-1b.sh reforçada (cópia: provas-item-1b.sh.bak-antes-revisor-1105; bash -n ok, AINDA NÃO
+    RODADA): 2b NÃO ENTRA por conteúdo + controle; 2c canal pela fonte + controle (oficial reprova); controle da
+    união; laudo do revisor como fonte dos consertos; controle de obra alheia (galho freadas) no lugar do README.md;
+    prova mudada não perde asserção e .mjs mudada exige controle; controle 1e-12 do pacote; herança item por item;
+    sem worktree prune global.
+- B1/B5/B7 anotados (sem conserto): kLng difere na 16ª casa (3 gravações iguais); room.js união contraditória (vai
+  ao painel junto do achado b, gravação na nuvem); pacote volta-sozinha ≠ ar byte a byte — o próximo PACOTE dessa
+  função declara isso no ENTRA.
+- PRÓXIMO: rodar a catraca (provas-item-1b.sh --smoke) e triar o que reprovar; commit na linha-unica; pedir ao
+  MESMO revisor (SendMessage) a reconferência dos consertos; gerenciador.py fase 1b F4; depois F5.
+
+## RETOMADA 1105-1706 (05/11 17:07, janela nova após /clear) — passe × fonte
+- Passe dizia: linha-unica c1ef0880e + 5 arquivos sem commit (M1/M3/PAN_04); catraca reforçada não rodada; gerenciador
+  em F3; oficial 1d614082e (só papéis). Conferido agora: rev-parse oficial 1d614082e, notebook 0d82a2dd8, onde-perdeu
+  20634e1c6, linha-unica c1ef0880e — IGUAIS; git status da worktree = os 5 arquivos; 72218c08c..1d614082e fora de
+  .claude-exec = vazio; território da worktree = esta janela (tty013). Segue do PRÓXIMO: commit dos 5 + catraca.
+
+## ITEM 1b — F4: catraca reforçada rodada + triagem (05/11 17:07–17:18, hora do date)
+- Commit f3af1847a na linha-unica = os 5 consertos do revisor (M1, M3, PAN_04).
+- 1ª rodada da catraca reforçada: 33 ok, 4 falha. TRIAGEM:
+  · SISTEMA (1): a Vista Piloto (_design-reference/mockup-command-box-vista-piloto.html:7968) ensinava ?canal=cb-dev-flavio
+    e ouve pela ponte → teste ouviria o ao vivo (mesmo M1, 2ª tela; também no ar/pista). Conserto 9fd5ccf02 (só comentário).
+  · RÉGUA (4): (a) index.html "?canal=cockpit-bubi-*" é o curinga da regra, lido como nome → confere com * trocado por letra;
+    (b) laudo como fonte aceitava QUALQUER nome citado (package.json, citado só como conferido, passava — controle das
+    freadas pegou 5/6) → só a parte dos ACHADOS, nome inteiro; LivePanelTests.cs passa a ter fonte própria: o teste do
+    notebook (dotnet, 13 s) que reprovou na junção (1 falha/720, LivePanelTests.cs:line 96) e 720/720 exigido na ref;
+    (c) controle do pacote mexia na ENTRADA (a conta arredonda e absorve 1e-12) → mexe no RESULTADO novo (0/3 iguais);
+    (d) herança: rótulo com número e parêntese de configuração (37×33 tabelas; excl. sessao_dumps só na oficial) →
+    rótulo sem número/parêntese E os nomes do detalhe têm de já aparecer numa ponta (volta_sozinha falta na pista também);
+    + CONTROLE herança (nome a mais no detalhe vira item novo). Teste offline nas saídas reais: [] / 1 item / volta_sozinha.
+- 3ª rodada: 39 ok, 0 falha, saída 0 (17:16:19–17:18:14; saída no scratchpad catraca-1b-3.txt). Cópias da catraca:
+  .bak-antes-revisor-1105 e .bak-antes-triagem-1105.
+- Passo 5 do passe (aviso da janela FT450): PACOTE-notebook-versao-unica.md já citava a página-ponte (ENTRA 2; NÃO ENTRA
+  "outros botões" e FT450); acrescentada a linha do NÃO ENTRA com as peças ft450.* e POST /arquivo; guarda do passo 0
+  conferida (index.html sha1 892a450230c8; último relatório "agora em: f73e1d3b").
+- EM CURSO: revisor novo (o anterior morreu com o /clear), só leitura, reconferindo consertos + regras novas.
+- Fatos para o painel da F5, já conferidos na fonte (05/11 17h2x): (a) a página da volta no app do iPhone está na pista
+  20634e1c6 (ios/: PaginaVoltaView.swift, cópia web/volta/pagina-volta.html e cerebro-pagina-volta.js; entrou pelo auto-save
+  b3bc7a394, 27/10 10:56; 63447f667 é ancestral da pista e NÃO da oficial). A linha tem só o «onde perdeu» nativo
+  (ios/p1fast-core/.../OndePerdeu.swift). (b) Gravação na nuvem + room.js: ainda falta conferir quem publica
+  api/video/room.js (vercel.json de cada site) antes de montar o painel.
+- 17h37: 2º revisor = REPROVADO (a catraca; conteúdo da linha confere) — revisor-item-1b-reconf-20261105.md (A1, Ma, Mb, Mc, Ba–Bf).
+- PRÓXIMO: resposta do revisor → corrigir → gerenciador.py fase 1b F4 → F5 (juntar 1d614082e na linha-unica e depois
+  avançar a oficial só localmente; painel slug p1fast-linha-unica-achados-HHMM com (a) e (b)).
+
+## RETOMADA 1105-1720 (05/11 17:40, janela nova após /clear) — passe × fonte
+- Passe dizia: linha-unica 9fd5ccf02; catraca 39/0; 2º revisor REPROVADO (a catraca) com laudo em
+  revisor-item-1b-reconf-20261105.md; oficial 1ce74e0ad. Conferido agora: linha-unica 9fd5ccf02, notebook 0d82a2dd8,
+  onde-perdeu 20634e1c6 — IGUAIS; oficial andou para 5e91b3ecd (auto-save 17:39) e 72218c08c..5e91b3ecd fora de
+  .claude-exec = vazio (só papéis); worktree linha-unica limpa; território dela = esta janela. Laudo lido na íntegra.
+- Segue: triar e consertar a régua (A1, Ma, Mb, Mc, Ba–Be), rodar com os casos do revisor como controle, 3º revisor.
+
+## ITEM 1b — F4: consertos da régua pelo laudo do 2º revisor (05/11 17:40–18:0x, EM CURSO)
+- Cópia antes: provas-item-1b.sh.bak-antes-reconf2-1105. bash -n ok; AINDA NÃO RODADA.
+- FEITO na catraca (seções 1–3): P1_REPO (roda num clone); PERDA_DECLARADA d1a8aa45d (achado b, 26 linhas do painel.html —
+  conferido: d1a8aa45d acrescentou 26/26; 97550d245 acrescentou 4/4 do RawHex; 69ffaa672 0); casa = linhas ACRESCENTADAS
+  (git show -U0) + controle "sem a perda declarada = 26 sem casa"; canal lido em TODO arquivo com canal=/usarCanal( (fora
+  tests/ e backups), nome inteiro, + controle com os 4 casos dele e 6 modelos certos; união: valor do package.json, item do
+  smoke inventado, controle de TODOS os arquivos de união × cada lado, controle "apagou e voltou" e do package.json;
+  checar() devolve (caminho, motivo).
+- FEITO na linha-unica (SEM COMMIT): tests/node-smoke-gps-fonte-unica.mjs — qualquer .start(), running = <≠ false> e
+  startGps()/startImu() só dentro de start(). Limpa 26/0; 3 variações (a do revisor + 2) = 25/1.
+- FALTA na seção 5 (linhas ~284–455): (A1) checar(REF) — iphone sem nenhuma diferença; notebook só os caminhos de
+  testes_j; laudo vira lista de caminhos = arquivos do TÍTULO de cada achado (antes do 1º ":"), resolvidos por sufixo,
+  NUNCA em ios/ windows/ web/teste-aparelhos/ (troca no_laudo); controle Be = arquivos de aparelho citados no laudo − testes_j
+  saem todos como fora. (Mc) teste_net lê Ignorado/Skipped (ign=0 e total ≥ junção); n_assert sem linha de comentário +
+  asserção anulada (`true ||`) não pode crescer; controle .cs: LivePanel.cs `{t.WaterTempC,5:F1}`→`F0` → dotnet reprova
+  LivePanelTests; sem_ctl inclui .cs; controle "prova mudada sem controle reprova". (Bb) serializador NaN/±Inf/-0;
+  controles entrada ×(1+1e-6) (<3 iguais) e null→NaN. (Bc) prova sem item ✗/FAIL = herdada só com a mesma assinatura
+  (3 últimas linhas, dígitos→#, caminho da cópia→<w>) + controle. Controle novo da prova do GPS: a variação religarRapido.
+  node_modules: os.symlink de REAL (não REPO).
+- DEPOIS: rodar a catraca na linha (commit da prova antes); provar-catraca-1b-casos-revisor.sh (clone --bare --shared no
+  scratchpad, commits evil = rev2/evil-diff.txt e evil2 = rev2/evil2-diff.txt sobre a linha; P1_REPO=clone) → os 2
+  TÊM de reprovar; 3º revisor (Agent general-purpose, só leitura); gerenciador.py fase 1b F4; F5.
+- Fato (c) para o painel da F5: página que PUBLICA (index-t3000 → main-t3000.js publishSample) aberta com nome de canal
+  fora da regra publica no AO VIVO (igual ao ar desde 31/10; a ponte só avisa). Proposta: recusar publicar. Decisão dele.
+
+## RETOMADA 1105-1748 (05/11 ~17:50, janela nova após /clear) — passe × fonte
+- Passe dizia: linha-unica 9fd5ccf02 + prova do GPS sem commit; catraca seções 1–3 feitas, não rodada; oficial 5e91b3ecd.
+  Conferido agora: linha-unica 9fd5ccf02, notebook 0d82a2dd8, onde-perdeu 20634e1c6, oficial 5e91b3ecd — IGUAIS;
+  72218c08c..5e91b3ecd fora de .claude-exec = vazio; worktree linha-unica: só tests/node-smoke-gps-fonte-unica.mjs
+  modificado; território dela = esta janela; gerenciador = 1b ABERTO · F3. Segue do "FALTA na seção 5".
+
+## RECADO DA JANELA «FT450 - notebook conversa pela USB e dados» (05/11 ~17:52, SendMessage, informativo) — afeta o 1a
+- 17:46 o Flávio clicou «Instalar o delta contínuo» na ponte: recebidos/20261105-174819.txt = "Already on
+  claude/delta-continuo-20261030", "agora em: f73e1d3b" (versão NÃO mudou; Debug e Release compilaram). É o novo "último
+  relatório" que a guarda do passo 0 do PACOTE-notebook-versao-unica.md confere. O atualizador fechou um cockpit aberto
+  gravando (sessao-2026-10-31T16-45-17-306.jsonl, 648.557 bytes).
+- Relógio do notebook ~5 dias e 4 h ATRASADO (relatório "31/10/2026 13:46:51" chegou 05/11 17:48:19; em 30/10 estava
+  certo) → gravações novas saem com data errada. Vai para o item 3 (relógio do GPS) e para a validação no ar do 1a.
+- index.html sem mudança dela (sha1 892a450230c8); sugestão dela: atalho para ft450.html no topo do index (decisão minha,
+  fica fora do 1a — o pacote não muda o index).
+
+## ITEM 1b — F4: seção 5 da catraca feita + 1ª rodada (05/11 17:54–17:58, hora do date)
+- FEITO na catraca (bash -n e python ok): A1 checar(REF) (iPhone 0 diferença; notebook só testes_j) + laudo = caminhos do
+  TÍTULO dos achados A?/M? de revisor-item-1b-*.md, nunca área de aparelho, sem .claude-exec/backup + controle Be (10
+  arquivos de aparelho citados saem como fora); Mc dotnet lê Ignorado (0 e total ≥ junção), asserção sem comentário,
+  anulada (true || / Skip =) não cresce + controle; .cs exige controle (LivePanel.cs 5:F1→5:F0 → LivePanelTests reprova)
+  + controle "prova sem controle"; Bb comparação exata (NaN/±Inf/-0) + controles resultado 1e-12, entrada 1e-6, null→NaN;
+  Bc assinatura (3 últimas linhas) + controle; controle religarRapido; node_modules de REAL.
+- Commit fcdc9e163 na linha-unica = prova do GPS reforçada (26/0).
+- 1ª rodada (scratchpad desta sessão catraca-1b-4.txt): 50 ok, 3 falha. TRIAGEM = 3 RÉGUA, 0 sistema:
+  (1) união cega 23/26: em CONTINUAR-FASE2-MENSAGENS.md, PLANO-MIGRACAO-PRODUCAO.md, api/video/room.js (e cloud-bridge.js)
+  n = t = bt → pista × bt não exigia nada; CONSERTADO: lado da pista = T['pv'] × b0; união dentro da pista inclui a
+  oficial quando ela mudou. (2)+(3) controle .cs cego: SampleCruise tem OilTempC 90 E WaterTempC 90 → "90.0" vinha do
+  óleo; CONSERTADO: troca TODAS as casas 5:F1} do painel. Consertos salvos, AINDA NÃO RODADOS.
+- EM SEGUNDO PLANO ao fechar a vez: provar-catraca-1b-casos-revisor.sh (rodando com a catraca ANTES destes 2 consertos;
+  casos guardados em casos-revisor2/*.diff; saídas vão para casos-revisor2/saida-*.txt). Se a rodada dela mostrar só as
+  falhas esperadas + as 3 de régua acima, vale; senão, rodar de novo depois da catraca.
+- Fato (b) para a F5: api/video/room.js da raiz não tem site ligado neste Mac (.vercel só em web/teste-aparelhos =
+  p1-teste-aparelhos e web/cockpit = p1t4000, sem pasta api); conferir no Vercel só leitura antes do painel.
+- RESULTADO da prova dos casos (17:58, catraca ANTES dos 2 consertos de régua): 10 ok, 0 falha. Caso 1 (5 estragos) = 44/9,
+  sai 1, reprova por iPhone, notebook, canal, teste do notebook (Ignorado 1) e asserção anulada (Skip). Caso 2 (provas
+  anuladas) = 46/7, sai 1, reprova por conserto fora (gps-fonte-unica.js), prova afrouxada (0→5), pacote e gps-tv. As
+  demais falhas dos 2 casos = as 3 de régua já consertadas (união, controle .cs, prova sem controle). Saídas em
+  casos-revisor2/saida-*.txt. Repetir a prova dos casos DEPOIS da rodada limpa da catraca (para fechar com a régua final).
+- PRÓXIMO: rodar a catraca de novo (bash provas-item-1b.sh --smoke > scratchpad/catraca-1b-5.txt) → 0 falha esperado;
+  ler casos-revisor2/saida-*.txt (os 2 TÊM de reprovar pelos motivos certos; rodar provar-catraca-1b-casos-revisor.sh de
+  novo se preciso); 3º revisor (Agent general-purpose, só leitura); gerenciador.py fase 1b F4; F5.
+
+## RETOMADA 1105-1759 (05/11 ~18:15, janela nova após /clear) — passe × fonte
+- Passe dizia: linha-unica fcdc9e163; catraca com os 2 consertos de régua (união pv×b0; controle .cs todas as 5:F1})
+  NÃO RODADA; prova dos casos 10/0 com a catraca anterior; gerenciador 1b F3; oficial 5e91b3ecd. Conferido agora:
+  linha-unica fcdc9e163 (worktree limpa), notebook 0d82a2dd8, onde-perdeu 20634e1c6 — IGUAIS; oficial andou para
+  8098874dc (auto-save 17:54) e 72218c08c..8098874dc fora de .claude-exec = vazio (só papéis). Segue do PRÓXIMO: catraca.
+
+## ITEM 1b — F4: 2ª rodada com a régua final + triagem (05/11 18:00–18:1x, hora do date)
+- Rodada 18:00:01–18:02:41 (scratchpad desta sessão catraca-1b-5.txt): 51 ok, 2 falha. TRIAGEM = 2 RÉGUA, 0 sistema:
+  (1) PLANO-MIGRACAO-PRODUCAO.md "união perdeu 2" = as 2 linhas da pista são a versão VELHA da seção 5 (🟡 "aguardando o
+  notebook compilar", auto-save 5836a6fad 05/07) que a oficial reescreveu DEPOIS (🟢 "código no ar", d1a8aa45d 11/07);
+  semelhança 0,72/0,69. A linha (= oficial) está certa. (2) CONTROLE união cego em CONTINUAR-FASE2-MENSAGENS.md:ofi = as 4
+  linhas que a pista acrescentou estão todas na oficial → a oficial pura É a união.
+- CONSERTO (cópia: provas-item-1b.sh.bak-antes-reescrita-1105): só em papel .md, a linha de um lado pode faltar se outro
+  lado a reescreveu DEPOIS (semelhança ≥ 0,6; data do commit tirada de git log -S; a nova tem de estar na união e não
+  no lado velho); a junção imprime cada uma. Controle união conta à parte o lado que já contém o outro inteiro (pelas
+  linhas literais). Controle novo: sem a linha nova reprova; a velha no lugar da nova reprova.
+- 3ª rodada 18:05:37–18:09:21 (catraca-1b-6.txt): 54 ok, 0 falha, saída 0; a junção imprime as 2 linhas reescritas
+  (PLANO-MIGRACAO 🟡→🟢 e "Estado"); CONTROLE união 17/19 reprovam + 1 já contém o outro (CONTINUAR-FASE2:ofi) + 1 só
+  por reescrita (PLANO-MIGRACAO:ofi); CONTROLE linha reescrita ok (sem a nova e velha no lugar reprovam).
+- Prova dos casos do 2º revisor com a régua FINAL (18:09:33–18:14:59, casos-1b-2.txt; saídas copiadas em
+  casos-revisor2/saida-*.txt): 10 ok, 0 falha. Caso 1 = 46/8, sai 1, reprova por iPhone, notebook, canal, teste do
+  notebook (Ignorado 1) e asserção anulada; caso 2 = 50/4, sai 1, reprova por conserto fora (gps-fonte-unica.js),
+  prova afrouxada (0→5), pacote e gps-tv. (CONTROLE .cs cego no caso 1 = efeito do próprio ataque: o Skip desliga o teste.)
+- EM CURSO (2º plano desde 18:1x): 3º revisor (Agent general-purpose, só leitura; ataques em scratchpad/rev3/ desta sessão).
+- PONTO DE PARADA 18:15: passe ~/.claude/retomadas/20261105-1815-p1fast.md (RETOMAR 1105-1815) — diz como pegar o laudo do 3º revisor.
+- PRÓXIMO: laudo do 3º revisor → gravar em revisor-item-1b-3-20261105.md → triar/corrigir → gerenciador.py fase 1b F4
+  (catraca 54/0 + casos 10/0 + veredito) → F5 (juntar a oficial 8098874dc na linha; painel com os fatos a, b, c).
+
+## RETOMADA 1105-1815 (05/11 18:17, janela nova após /clear) — passe × fonte
+- Passe dizia: linha-unica fcdc9e163; catraca 54/0; casos 10/0; 3º revisor rodando; gerenciador 1b F3; oficial 8098874dc.
+  Conferido agora: linha-unica fcdc9e163 (commit 17:54:05), oficial 8098874dc, gerenciador 1b ABERTO·F3 — IGUAIS.
+  O 3º revisor (agent a44e034341b3b35bf) NÃO morreu no /clear: o transcrito dele segue crescendo nesta sessão
+  (18:16, rodando o ataque h1.py em scratchpad/rev3/). Espero a notificação dele em vez de lançar outro.
+
+## ITEM 1b — F4: 3º revisor = REPROVADO (a catraca) + desenho do conserto (05/11 18:26–18:3x)
+- Laudo: revisor-item-1b-3-20261105.md (títulos começam pelo arquivo da catraca → não liberam nada). Ataque guardado em
+  casos-revisor3/ (ataqueA.diff, ataqueA.sha 208e32aef, ataqueA-saida.txt = 54/0 saida=0, h1.py/h1-saida.txt).
+  Conteúdo da linha fcdc9e163 CONFERE com o critério; o furo é a seção 5 (arquivo liberado depois da junção fica livre).
+- TRIAGEM: A1/M1 = régua (sistema certo). B1–B5 = régua, baixos.
+- CONSERTO DESENHADO (nada escrito ainda na catraca; cópia antes: provas-item-1b.sh.bak-antes-rev3-1105):
+  (1) TRAVA = caminho tirado do package.json da junção (scripts["smoke:arquitetura"]), nunca digitado. Regra J→ref: um
+      avaliador node (cwd = worktree, existsSync relativo a ela) lê TELAS, REGRAS (chave + contar), BASELINE, CASAS,
+      GEO_EXCLUI, GEO_BASELINE, VEL_BASELINE, GEO_RE, VEL_RE, GEO_HOME, VEL_HOME, DELTA_HOME; exige: BASELINE (pares
+      tela×regra), GEO_EXCLUI, GEO_BASELINE, VEL_BASELINE na ref ⊆ junção; CASAS e REGRAS na ref ⊇ junção (contar igual);
+      TELAS na ref ⊇ junção salvo tela cujo arquivo não existe na árvore da ref; regex/HOME iguais; o RESTO do arquivo
+      (fora dos blocos, sem linha vazia, comentário // e import de 'node:') idêntico. Nome não achado = FALHA.
+      Controles que TÊM de reprovar: 'conexao-propria' no BASELINE da Vista Piloto; CASA tirada; linha de código fora dos
+      blocos; TELAS de arquivo que existe tirada; GEO_EXCLUI ganhando caminho.
+  (2) canal_j (mockups): só linha de comentário muda — `//` sem `<`, crase, `${`, `/*`, `*/`, ou `<!--[^<>]*-->` inteira.
+      Controles: createClient acrescentado e `// x</script><script>…` reprovam.
+  (3) laudo (cloud-bridge.js): nenhuma linha sai; linha que entra = comentário ou aviso
+      `(else )?(if (cond sem parêntese nem atribuição))? console.warn|error|log(...)` com `${}` só de nome simples.
+      Controles: linha do painel tirada; `if (c) fetch('x')`; `${evil()}` reprovam. Declarar no cabeçalho: conserto de
+      código pedido por laudo exige regra nova (fail-closed).
+  (4) UNIÃO também na REF para os 9 arquivos de união (uniao_ok com parâmetro novo `dispensa` = linhas de TELAS que a
+      regra (1) aceitou: arquivo inexistente na ref). Controle: em cada arquivo de união (menos package.json) tirar da ref
+      uma linha acrescentada por um lado → reprova.
+  (5) B2 contas soltas: por trecho do diff, linhas que saem = linhas que entram (fora import/vazia), pareadas; nomes e
+      números da que entra (tirando M_POR_GRAU_LAT/mPorGrauLng/msParaKmh/kmhParaMs) ⊆ os da que sai; operadores
+      (+-*/%<>=!&|?:) da que entra ⊆ multiconjunto da que sai; regex da conta com fronteira ((?<![\w.])3\.6(?!\d),
+      \b110540\b, \b111320\b). Os 5 consertos reais passam (conferido à mão nesta janela); `* 1.1` e `-`→`+` reprovam.
+  (6) B3: 1:1 (uma linha nova substitui uma velha só), só em .claude-exec/, controle com linha parecida < 0,6 reprova.
+  (7) B1: opção com -- imprime "opções ignoradas: toda rodada é completa"; tirar --smoke da prova dos casos e do PLANO.
+  (8) B4: imprimir quantos arquivos de ios/ a pista perde (git diff --name-only da pista × ref -- ios/), "pelo critério".
+  (9) B5: forma montada de canal (searchParams.set('canal', …) / 'canal=' + …) fora de tests/ = FALHA (hoje 0).
+  (10) provar-catraca-1b-casos-revisor.sh: caso 3 = casos-revisor3/ataqueA.diff, exige reprovar por trava afrouxada,
+       comentário que não é comentário (Vista Piloto) e união na ref (ponte perdeu a linha do painel).
+- DEPOIS: rodar a catraca na linha (~4 min) → 0 falha; prova dos casos (3 casos) → todos reprovam pelo motivo certo;
+  4º revisor (Agent general-purpose, só leitura) → gerenciador.py fase 1b F3 (fechar) e F4 → F5 (rascunho do painel
+  pronto: painel-1b-rascunho.json nesta pasta, 4 perguntas: página da volta, gravação na nuvem, vídeo
+  dentro do FAM Racing, página que publica recusar canal errado — fatos reconferidos na fonte às 18h2x).
+
+- PONTO DE PARADA 18:30: passe ~/.claude/retomadas/20261105-1830-p1fast.md (RETOMAR 1105-1830) — segue do item (1) acima.
+
+## RETOMADA 1105-1830 (05/11 18:31, janela nova após /clear) — passe × fonte
+- Passe dizia: linha-unica fcdc9e163; gerenciador 1b ABERTO·F3; conserto da catraca desenhado (itens 1–10), nada escrito;
+  oficial 8098874dc. Conferido agora: linha-unica fcdc9e163 (worktree limpa), gerenciador 1b ABERTO·F3 — IGUAIS.
+  Oficial andou para 6546bbf61 (auto-save 18:19:25), só papéis: git diff --name-only 8098874dc 6546bbf61 fora de
+  .claude-exec/ = vazio. Na F5 juntar 6546bbf61 (ou a mais nova). Território p1fast-gestao-1105 (esta pasta) segue meu.
+  Cópia antes de escrever: PLANO.md.bak-retomada-1830; catraca: provas-item-1b.sh.bak-antes-rev3-1105 (já existia).
+
+## ITEM 1b — F4: apurado para escrever o conserto da catraca (05/11 18:31–18:4x; NADA escrito na catraca ainda)
+- Leitor de JavaScript SEM instalar nada: `node --expose-internals --no-warnings` + `require('internal/deps/acorn/acorn/dist/acorn')`
+  (acorn 8.16.0, node v26). Conferido: os 20 scripts da Vista Piloto, o 1 do comparar-voltas e a ponte leem como módulo na
+  junção 76ad01ea3 e na linha fcdc9e163. Ajudante vai como peça da catraca (escrito no TMP dela, `PECA-DE-PROVA`), modos:
+  analisa (parse + tokens com linha), tokens (linha avulsa), trava-ler (blocos const + imports node: + tokens do resto),
+  trava-avaliar (blocos avaliados por import de data: URL com cwd = cópia, existsSync relativo a ela).
+- Regra (2) comentário = por script (corte pela regra do HTML: o script acaba no 1º `</script`): mesmo nº de scripts, mesma
+  sequência de tokens sem comentário (texto cru), HTML fora dos scripts igual sem `<!--[^<>]*-->`; linha mudada com `<` só se
+  for `<!--…-->` inteira; script que não lê = texto idêntico. Crase em comentário passa (o leitor resolve o contexto).
+- Regra (3) laudo = nenhuma linha sai; entra `//…` ou aviso (regex: `(else )?(if ([\w$!&|\s]+))? console.warn|error|log(` +
+  string/crase com `${nome}` só); tokens da ref sem as linhas de aviso = tokens da junção; tokens da ref na linha do aviso =
+  tokens da linha avulsa. Arquivo do laudo que não é .js/.mjs = FALHA (regra nova exigida).
+- Regra (1) trava: além do desenho, SEGURANÇA DO BLOCO antes de avaliar — palavras do bloco na ref ⊆ as da junção ∪
+  {existsSync}; proibido `[`/`(` logo depois de nome/string/num/regexp/crase/`)`/`]`/`}`/`?.` (acesso por colchete e chamada
+  sobre resultado — fecha o truque `[]['constructor']…`); proibido `=`/`+=`/`++` no bloco; import node: novo só de leitura de
+  arquivo. Dispensa da união = linha `'<tela>',` da junção cuja tela a regra aceitou (arquivo ausente na árvore da ref).
+- Despacho por classe em vez de aceito(): trava (caminho de package.json scripts["smoke:arquitetura"]) › conta solta ›
+  pacote › teste do aparelho › prova › comentário (canal_j) › laudo › fora; cada classe roda a sua regra J→ref.
+- Regra (5) conta solta por difflib (para os controles usarem texto mexido); confere à mão os 5 consertos reais (passam) e
+  os ataques `* 1.1` (número e operador novos) e `-`→`+` (operador novo) reprovam. "Ainda lá" só em linha sem `//`.
+- Regra (6): as 2 linhas reescritas estão em .claude-exec/PLANO-MIGRACAO-PRODUCAO.md (catraca-1b-6.txt) → limitar a
+  .claude-exec/ não quebra; 1:1 com conjunto `usadas` por arquivo; controle unitário aceita_subst(<0,6) = False.
+- B5 (9): busca na linha fcdc9e163 (191 arquivos com "canal", fora tests/.claude-exec/backups): searchParams.set('canal'…),
+  'canal=' + …, URLSearchParams({canal: …}) = 0 achados; a forma crase `canal=${…}` acha 1 = o próprio aviso da ponte
+  (cloud-bridge.js:28, console.warn) → a forma crase fica FORA da regra (ou exclui linha de console.warn); as 2 do desenho = 0.
+- Controle de união na ref (4): escolher a linha tirada SEM substituta possível (substituta(...) = None), senão o .md de
+  papel aceita a remoção legitimamente e o controle sai cego por motivo errado.
+
+## Fato (b) para o painel da F5 — sala de vídeo no ar (05/11 ~18:05, Vercel só leitura, equipe team_v8bz…)
+- Último deploy de produção READY de cada site do P1 Fast na equipe: p1box (dpl_F3jL…, 27/10 19:06) e p1-teste-aparelhos
+  (dpl_Er81…, 21/06 18:44) publicam uma sala própria `api/room.js` (vira a função /api/room); p1t4000, p1-t4000, bubi e
+  command-box-tv não têm api. NENHUM site publica o `api/video/room.js` da raiz (a união contraditória B5 não está no ar).
+- Conteúdo (sha1): p1box no ar = fe9507d631aa = web/teste-aparelhos/api/room.js da pista 0d82a2dd8, do onde-perdeu e da
+  LINHA ÚNICA (E3: data de Brasília + papel tv); p1-teste-aparelhos no ar = 454019bed5c0 = a da OFICIAL (antiga, data UTC).
+  As duas chamam o backend de vídeo https://fam-racing.vercel.app/api/video/room (sala Daily nasce no projeto FAM Racing).
+- api/video/room.js da raiz: oficial 968ec570ec9a, pista/onde-perdeu 92fa52b04f92, linha e59488dd8ed2 — nenhum no ar.
+- App do iPhone (TesteAoVivoView/AssistirView) chama https://p1tv.vercel.app/api/room: o endereço responde 200, mas o
+  projeto p1tv NÃO aparece na equipe (busca "p1" = p1box, p1t4000, p1-t4000, p1-teste-aparelhos) — mora em outra conta/
+  escopo; o RUNBOOK do notebook diz que p1tv = web/teste-aparelhos (Central de Pista).
+
+## RETOMADA 1105-1839 (05/11 18:40, janela nova após /clear) — passe × fonte
+- Passe dizia: linha-unica fcdc9e163; gerenciador 1b ABERTO·F3; catraca intacta (= bak-antes-rev3-1105); oficial 6546bbf61.
+  Conferido agora: worktree linha-unica em fcdc9e163 (limpa), oficial 6546bbf61, fila.json 1b ABERTO·F3, catraca sha1
+  39d54c56 = cópia bak-antes-rev3-1105 — IGUAIS. Cópia antes de escrever: PLANO.md.bak-retomada-1839.
+  Segue do PRÓXIMO PASSO 1: escrever na catraca os consertos 1–9 (desenho + «apurado»).
+
+## ITEM 1b — F4: conserto da catraca EM CURSO (05/11 18:40–19:0x) — o que JÁ está escrito e o desenho FINAL do resto
+- ESCRITO e compilando (python3 -m py_compile ok; sha1 00e1bd33; 642 linhas; cópia antes = bak-antes-rev3-1105):
+  cabeçalho «Reforços do 3º revisor» (descreve TODAS as regras abaixo); B1 (opção -- avisada e ignorada); B3
+  (`parecida()`, substituta só em .claude-exec/ e 1:1 via `usadas`); `uniao_ok(..., dispensa=())`.
+- FALTA ESCREVER (desenho fechado nesta janela — não re-derivar):
+  * Peça JS `AJUDANTE_JS` (string r'''…''' no python, gravada em TMP/ajudante-js-1b.mjs, 1ª linha
+    `// PECA-DE-PROVA: chamado por provas-item-1b.sh`): `createRequire(import.meta.url)('internal/deps/acorn/acorn/dist/acorn')`
+    (testado: node v26 + --expose-internals; import de data: URL com `node:fs` funciona e respeita process.chdir).
+    Lê JSON do stdin, devolve JSON. Modos: `igual` {pares:[{a,b,tipo}]} → AST normalizado (sem start/end/loc/raw) igual;
+    J que não lê = texto idêntico. `laudo` {j,r,linhas(+ da ref)} → tira da AST da ref só instrução de UMA linha, em linha
+    acrescentada, que é aviso (ExpressionStatement console.warn|error|log com args string/crase de Identifier; ou
+    IfStatement sem else, teste só Identifier/!/&&/||, consequente = aviso), em lista de instruções (Program/Block/
+    StaticBlock/SwitchCase) ou como `alternate` de if → resto tem de ser IGUAL à AST da junção (fecha o if-pendurado).
+    `trava` {j, rs:[ref, controles…], cwd_j, cwd_r, nomes} → por versão: blocos = `const` de topo sozinho com nome em
+    nomes (falta/duplicado = erro); resto = tokens fora dos blocos e dos import node: — idênticos; import novo só
+    node:fs(existsSync/readFileSync/readdirSync/statSync) e node:fs/promises(readFile/readdir/stat), sem alias;
+    segurança do bloco (tokens do init): palavras (name+keyword) ⊆ J ∪ {existsSync}; `(`/`[`/crase logo depois de
+    name/string/num/regexp/crase/)/]/}/?./true/false/null/this/super = chamada → assinatura (cadeia name.name) ⊆ J ∪
+    {(existsSync}; `=`/`_=`/`++/--` não pode crescer. Avalia (imports + blocos em ordem + export + comentário único p/
+    não usar cache) com chdir na cópia. Compara: TELAS ref ⊇ J salvo arquivo inexistente na ref (→ telas_fora);
+    pares BASELINE ref ⊆ J; GEO_EXCLUI/GEO_BASELINE/VEL_BASELINE (Set) ref ⊆ J; CASAS ref ⊇ J; REGRAS chaves ⊇ e
+    String(contar) igual; GEO_RE/VEL_RE/GEO_HOME/VEL_HOME/DELTA_HOME iguais por String().
+    NOMES_TRAVA = TELAS REGRAS BASELINE CASAS GEO_HOME GEO_RE GEO_EXCLUI GEO_BASELINE VEL_HOME VEL_RE VEL_BASELINE DELTA_HOME.
+  * Seção 5: mover `txt_de` para antes do uso; TRAVA = re.fullmatch(r'node (tests/\S+\.mjs)', scripts["smoke:arquitetura"]
+    da junção); `classe(f)` na ordem aparelho(só testes_j) › trava › conta solta › pacote › prova › comentário(canal_j) ›
+    laudo › None; `fora_de` = classe None; ok lista «por classe: …». `aceito()` sai.
+  * Regra trava: falha com o texto «trava afrouxada depois da junção»; 7 controles por re.subn no texto da ref (âncora
+    sumiu = falha): 'conexao-propria' no 1º BASELINE com feed-falso (r"(const BASELINE = \{[\s\S]*?'feed-falso')\]");
+    1ª CASA tirada; `\nok += 0;\n` no fim; 1ª TELAS tirada (arquivo existe); GEO_EXCLUI ganha 'web/controle-da-catraca.js';
+    `const GEO_HOME = process.env.CTL_GEO || `; `const VEL_HOME = []['constructor'] && `. Real: 0 erro e telas_fora =
+    [ios/…/web/volta/pagina-volta.html]; DISP[TRAVA] = linhas da junção com strip() == f"'{t}',".
+  * Regra comentário (html): RX `(<script\b[^>]*>)(.*?)(?=</script)` re.S|re.I; mesmo nº de scripts; fora dos scripts
+    igual sem `<!--[^<>]*-->`; scripts diferentes → modo igual (tipo module se type=module na tag). .js/.mjs → igual no
+    arquivo todo; outro tipo = falha (regra nova). Falha com «comentário que não é comentário». Controles em cada html de
+    canal_j, na 1ª linha r'^([ \t]*//[^\n]*canal[^\n]*)$' (re.M): +linha `var sbProprio = window.supabase.createClient('u', 'k');`
+    e fim da linha + ` </script><script>fetch('x')</script><script>//` → os dois reprovam.
+  * Regra laudo: .js/.mjs senão falha; difflib J×ref: linha não vazia que sai = falha; linhas + → modo laudo. Controles
+    na ponte da ref: 1ª linha de código única tirada; `if (c) fetch('x');` no fim; console.warn(`${evil()}`) no fim;
+    sintético if-pendurado ('if (a)\n  f();\n' × 'if (a)\nif (c) console.warn(\'x\');\n  f();\n') reprova; sintético
+    `else if (!b && n) console.warn(`x ${n}`)` + comentário passa.
+  * União na REF (UN, todos, dispensa DISP) → falha «união na ref: …». Controle: por arquivo (≠ package.json) tirar 1
+    linha acrescentada por um lado, única na ref, fora da dispensa e sem substituta → reprova.
+  * Conta solta por difflib: opcode ≠ equal; sai (não vazia) × entra (não vazia, não import da casa) mesmo nº, par a par:
+    sai tem conta r'(?<![\w.])3\.6(?!\d)|\b110_?540\b|\b111_?320\b', entra não; entra tem nome da casa; nomes+números
+    (r'[A-Za-z_$][\w$]*', r'(?<![\w.$])\d+(?:\.\d+)?') de entra − casa ⊆ sai; Counter de '+-*/%<>=!&|?:' de entra ⊆ sai;
+    «ainda lá» em linha sem //,*,/*. Controles: linha com casa + ` * 1.1` e ` - `→` + ` reprovam; prova julgada como conta reprova.
+  * B4: linha informativa = arquivos de ios/ que a pista mudou desde b0 e a ref não tem (git diff b0 PISTA ∩ ≠ ref) + nº de
+    commits (rev-list --count b0..PISTA -- ios/). B5: RX montada `searchParams\.set\(\s*['"`]canal['"`]|canal=['"]\s*\+|
+    URLSearchParams\(\s*\{[^}]*\bcanal\s*:` nos arquivos com «canal» (fora tests/.claude-exec/backups) = 0, controle com
+    3 frases sintéticas que casam e 1 que não.
+  * provar-catraca-1b-casos-revisor.sh: tirar --smoke; caso 3 = casos-revisor3/ataqueA.diff; espera «trava afrouxada»,
+    «comentário que não é comentário», «união na ref»; saída copiada em casos-revisor3/saida-caso3-ataqueA.txt.
+- DEPOIS: py_compile → catraca na linha (~4 min, scratchpad/catraca-1b-7.txt) 0 falha (triar) → casos 3/3 → 4º revisor.
+
+- PONTO DE PARADA 18:50: passe ~/.claude/retomadas/20261105-1850-p1fast.md (RETOMAR 1105-1850) — segue da seção acima.
+
+## RETOMADA 1105-1850 (05/11, janela nova após /clear) — passe × fonte
+- Passe dizia: catraca sha1 00e1bd33 (cabeçalho, B1, B3, dispensa na união escritos); linha-unica fcdc9e163; 1b ABERTO·F3.
+  Conferido agora: catraca sha1 00e1bd33, 642 linhas; worktree linha-unica fcdc9e163 limpa; fila.json 1b ABERTO·F3 — IGUAIS.
+  Oficial andou para 67f971993 (auto-save 18:49:34); fora de .claude-exec/ nada mudou desde 6546bbf61 (git diff --name-only).
+  Cópia antes de escrever: PLANO.md.bak-retomada-1850; catraca: provas-item-1b.sh.bak-retomada-1850 (feita a seguir).
+  Segue do PRÓXIMO PASSO 1: escrever o resto do conserto (seção acima).
+
+## ITEM 1b — F4: conserto da catraca ESCRITO (05/11 ~19h, janela da RETOMADA 1105-1850) — falta RODAR
+- Leitor de JavaScript provado À PARTE antes de embutir (scratchpad ajudante-js-1b.mjs, dados reais J 76ad01ea3 × ref fcdc9e163):
+  trava = ref real 0 erro, telas_fora = [ios/…/web/volta/pagina-volta.html], os 7 controles reprovam cada um pelo motivo
+  certo; comentário = os 2 mockups passam (1 e 20 scripts lidos), createClient e </script> reprovam nos dois; laudo = ponte
+  passa (2 avisos tirados, linhas 27, 28, 112), linha tirada / fetch / ${evil()} / if pendurado reprovam, else-if de aviso passa.
+- ESCRITO na catraca (sha1 94073ab2, py_compile ok): AJUDANTE_JS + NOMES_TRAVA antes da seção 4; B5 (forma montada + controle)
+  depois dos controles de canal; seção 5 com txt_de/js() no começo, TRAVA do package.json da junção, classe() no lugar de
+  aceito(), 5a trava, 5b conta solta (difflib + controles * 1.1 e -→+), 5c comentário, 5d laudo, 5e união na REF + controle,
+  B4 informativo; controle "prova julgada como conta" usa a 1ª da classe prova; trava na ref roda f'node {TRAVA}'.
+- FALTA: (1) provar-catraca-1b-casos-revisor.sh: tirar --smoke e somar caso 3 (casos-revisor3/ataqueA.diff; espera «trava
+  afrouxada», «comentário que não é comentário», «união na ref»); (2) rodar a catraca (~4 min, scratchpad catraca-1b-7.txt) →
+  0 falha (triar régua × sistema; atenção à 5e: a linha de comentário trocada na Vista Piloto pode exigir dispensa da classe
+  comentário se algum lado a acrescentou desde a base); (3) casos 3/3; (4) 4º revisor; (5) F5.
+
+## RETOMADA 1105-1859 (05/11, janela nova após /clear) — passe × fonte
+- Passe dizia: catraca sha1 94073ab2, 998 linhas, ainda não rodou; linha-unica fcdc9e163; 1b ABERTO·F3; nenhum 2º plano.
+  Conferido agora: catraca sha1 94073ab2, 998 linhas; worktree linha-unica fcdc9e163 limpa; gerenciador 1b ABERTO·F3 — IGUAIS.
+  Oficial segue 67f971993. Cópia antes de escrever: PLANO.md.bak-retomada-1859. Segue do PRÓXIMO PASSO 1 (casos do revisor).
+
+## ITEM 1b — F4: 1ª rodada da catraca reescrita + triagem (05/11 19:01–19:1x, hora do date)
+- provar-catraca-1b-casos-revisor.sh: --smoke tirado; caso 3 = casos-revisor3/ataqueA.diff (espera «trava afrouxada»,
+  «comentário que não é comentário», «união na ref»; saída em casos-revisor3/saida-caso3-ataqueA.txt). Cópia antes:
+  provar-catraca-1b-casos-revisor.sh.bak-retomada-1859.
+- 1ª rodada (19:01:19–19:05:02, scratchpad desta sessão catraca-1b-7.txt): 64 ok, 1 falha. As regras novas passaram com os
+  controles: trava (7/7 afrouxamentos reprovam; tela tirada só pagina-volta.html), comentário (2 mockups; 4 estragos
+  reprovam), laudo (ponte: 2 avisos; 4 estragos reprovam, else-if passa), união na REF (9 arquivos; controle em 8),
+  B5 (0 forma montada em 191 arquivos; 3 formas reprovam), B4 (22 arquivos de ios/ da pista ficam de fora pelo critério).
+- TRIAGEM da falha = RÉGUA (sistema certo): «conta solta ainda lá: export const RAZAO_LEITOR_ANTIGO = 3.6» em
+  cerebro-pagina-volta.js. É a constante que reconhece o leitor antigo (km/h ×3,6 de 21/06), já estava igual na junção,
+  e a trava do projeto não acusa (VEL_RE = multiplicar/dividir por 3.6). A reescrita tinha trocado a regra da trava por
+  lista digitada mais larga (RX_CONTA). CONSERTO (cópia antes: provas-item-1b.sh.bak-antes-triagem7-1105; sha1 novo
+  d98e474a, 1018 linhas): «ainda lá» = GEO_RE e VEL_RE lidos da trava DA JUNÇÃO (falha se não ler), texto inteiro como a
+  trava faz; CONTROLE de dois lados: `v * 3.6` e `111320` deixados acusam, constante nomeada `= 3.6` não. Provado à
+  parte nos dados reais: na junção os 5 arquivos de conta acusam, na linha nenhum. RX_CONTA segue só no par a par.
+- 2ª rodada (19:06:27–19:10:23; cópia em casos-revisor3/catraca-1b-8-linha-unica.txt): 66 ok, 0 falha, saida=0
+  (contas soltas 5 arquivos ok; CONTROLE «ainda lá» de dois lados ok). Catraca sha1 d98e474a antes E depois da medição.
+- Prova dos casos (19:10:23–19:15:13; casos-revisor3/casos-1b-3.txt): 15 ok, 0 falha. caso1 58/8 sai 1 (iPhone, notebook,
+  canal, teste do notebook); caso2 62/4 sai 1 (conserto fora, prova afrouxada); ataqueA 62/4 sai 1 (trava afrouxada,
+  comentário que não é comentário, laudo além de comentário/aviso, união na ref).
+- EM CURSO (2º plano, desde ~19:17): 4º revisor (Agent general-purpose, só leitura; ataques em clone --bare próprio).
+  Transcrito do 4º revisor (JSONL; NÃO ler inteiro — pegar só a última mensagem dele com python/jq):
+  /private/tmp/claude-501/-Users-imac-Projetos-P1-Fast/3f0a29b3-2bd6-4d4f-8862-62e4cc7abdcd/tasks/a03de4bb30b4bb71b.output
+  O pedido mandou: VEREDITO na 1ª linha; títulos de achado sobre a catraca começando por provas-item-1b.sh:<linha>;
+  ataques guardados em /private/tmp/claude-501/ (dir dele, mktemp); nada escrito nesta pasta.
+  PRÓXIMO: laudo → revisor-item-1b-4-20261105.md → triar → gerenciador.py fase 1b F4 → F5.
+- Preparação da F5 (só leitura, ~19:20): oficial = 67f971993; desde 72218c08c só mudou .claude-exec/ (6 commits;
+  git diff --name-only fora de .claude-exec vazio); git merge-tree --write-tree fcdc9e163 67f971993 = exit 0 (sem
+  conflito). Ninguém mais trabalha na pasta principal: FT450 (ttys014) em p1fast-worktrees/volta-ideal, freadas (ttys002)
+  em p1fast-worktrees/tv-box-aovivo, «conferir correções» (ttys025) em ~ (lsof cwd).
+  DESENHO DA F5: merge LOCAL da linha (fcdc9e163) NA oficial, na pasta principal (a linha fica intacta, então a catraca
+  segue valendo nela); prova = git diff fcdc9e163 <oficial nova> fora de .claude-exec/ VAZIO + controle (72218c08c × oficial
+  nova NÃO vazio) + ios/ = 72218c08c (nenhum aparelho muda; nada vai ao GitHub nem ao ar); depois o painel dos 4 achados.
+- Gerenciador ganhou o estado CONCLUIDO-SEM-PRODUCAO (item feito e auditado sem nada para o ar; exige F5 + F4 e a prova
+  dizer "nada no ar"). Cópias antes: gerenciador.py.bak-antes-concluido-1105, provas-gerenciador.py.bak-antes-concluido-1105.
+  Catraca do gerenciador: 26 ok, 0 falha (5 casos novos); controle sabotado reprova 11.
+
+## ITEM 1b — F4: 4º revisor = REPROVADO (a catraca) (05/11 ~19:17–19:45)
+- Laudo: revisor-item-1b-4-20261105.md. Conteúdo da linha fcdc9e163 CONFERE com o critério; a catraca deu 66/0 saida=0 em 2
+  ataques (ataque1 2e7da0f7a: função da nuvem apagada por renomeação, código escondido na Vista Piloto por <!--<script>, ponte
+  sem GPS por aviso com nome inexistente, trava frouxa por existsSync('.git/HEAD'), asserção `1 ||`; ataque2b 856a59b57:
+  junção falsa 275e35edd com createClient + BASELINE.push). Achados A1–A5, M1, B1–B4; nenhuma régua reprovando legítimo.
+  Ataques em /private/tmp/claude-501/rev4-I1H2/. Guardado com a janela em ponto de parada (passe 20261105-1917, RETOMAR
+  1105-1917); o conserto começa na conversa nova (PRÓXIMO PASSO do passe).
+
+## RETOMADA 1105-1917 (05/11 19:44, janela nova após /clear) — passe × fonte
+- Passe dizia: catraca sha1 d98e474a, 1018 linhas; linha-unica fcdc9e163; 1b ABERTO·F3; 4º revisor REPROVADO (catraca).
+  Conferido agora: catraca sha1 d98e474a, 1018 linhas; worktree linha-unica fcdc9e163 limpa; oficial 67f971993; fila.json
+  1b ABERTO·F3 — IGUAIS. Cópias antes de escrever: PLANO.md.bak-retomada-1917, provas-item-1b.sh.bak-antes-rev4-1105.
+  Segue do PRÓXIMO PASSO 1-2: triar e consertar a catraca pelos achados A1–A5, M1, B1–B3 (B4 vai para a fila).
+
+## ITEM 1b — F4: desenho FECHADO do conserto pelo 4º revisor (05/11 19:45–20:0x; NADA escrito na catraca ainda)
+Triagem: os 9 achados = RÉGUA CEGA (sistema certo; nenhuma régua reprovando legítimo). Consertos legítimos J..REF lidos
+(git diff --no-renames 76ad01ea3 fcdc9e163, 13 arquivos, 4 commits, 0 merge): Vista Piloto e comparar-voltas mudaram só
+comentário // DENTRO do <script> (sem «<»); ponte +2 avisos (c no try; nome param; _channel linha 36 e CHANNEL_NAME linha 23,
+antes); trava: import existsSync + TELAS com `...(existsSync('ios/…/PaginaVoltaView.swift') ? [...] : [])`; 5 contas soltas
+(* 3.6→msParaKmh, / 3.6→kmhParaMs ×2, 110540→M_POR_GRAU_LAT, 111320·cos→mPorGrauLng(a.lat)); provas gps/página trocaram
+asserções por blocos if(existsSync(…)) (mesmo nº de t(); `(x.match(..) || [''])[0]` e `(..|| []).length` existem, legítimos).
+Trava na junção (git archive em scratchpad): 44 ok / 7 fail, saída 1; na linha 44 ok / 0 fail, saída 0.
+- A1: mud = git diff --no-renames; classe() = None se o arquivo não existe na junção OU sumiu na ref; laudo resolvido na
+  árvore da JUNÇÃO (nunca arquivo novo); seção 5 cobra checar(REF) em TODAS as áreas, exceção só p ∈ mud com classe.
+- A2: J FIXA = 76ad01ea3 (constante ao lado de OFI/NOTE/PISTA), ancestral da ref, e `git rev-list --merges J..REF` vazio
+  (falha «merge depois da junção»); uniao_ok(…, exata) — em checar() toda linha do arquivo de união existe em algum lado ou
+  base (falha «linha inventada»); 5e na REF fica não-exata. Controle: linha inventada na união da junção reprova.
+- A3: HTML fora dos <script> idêntico BYTE A BYTE (sai o desconto de <!-- -->); em cada script mudado, multiconjunto de
+  `<[!/?]?[A-Za-z]*` (minúsculo) + `-->` igual ao da junção. Controles novos: ` <!--<script>` no fim da linha // de canal;
+  `<!-- x -->` logo depois do 1º </script>.
+- A4: modo laudo do ajudante anda com pilha de ancestrais; cada nome do aviso (crase e teste do if) declarado num escopo
+  ancestral ANTES da linha (Program/Block/StaticBlock/SwitchCase: var/let/const, function, class, import; função: params e
+  nome; catch; for). Controle: console.warn(`${naoExiste}`) dentro da ponte reprova; os 2 avisos reais passam.
+- A5: na segurança do bloco, todo existsSync = existsSync('<texto>') com caminho rastreado (ls-tree J ∪ REF, passado ao
+  ajudante); avaliar a ref 2 vezes com existsSync trocado (pelos tokens) por função que devolve true e depois false — as duas
+  passam no comparar. Controle: BASELINE com existsSync('.git/HEAD') ? ['conexao-propria'] : [] reprova.
+- M1: .mjs/.js por árvore: «anulada» = constante (Literal, crase sem ${}, [], {}, função, !const, undefined/NaN/Infinity)
+  em CONTEXTO BOOLEANO a partir do 2º argumento de t(), do teste de if e de ?: — desce por ||, &&, !, ?: e por nome de
+  const de topo (com guarda de ciclo); para em chamada/membro/comparação (por isso `(m || [''])[0]` não conta). Ref ≤ junção.
+  .cs fica na regex (Skip =, true ||). Controle: `1 ||`, `!0 ||`, `|| 1`, `const K_=true; t('w', K_ && k())` → +4.
+- B1: modo `conta` no ajudante: cada linha que sai é lida sozinha (instrução); troca X*3.6→msParaKmh(X), X/3.6→kmhParaMs(X),
+  110540→M_POR_GRAU_LAT, 111320*Math.cos((L*Math.PI)/180)→mPorGrauLng(L); árvore resultante = árvore da linha que entra
+  (não lê = falha). Controle: kmhParaMs↔msParaKmh trocados reprova (c-trocada.js do revisor).
+- B2: trava na ref: saída 0 e `N ok / 0 fail` com N ≥ ok+fail da junção (51) MENOS as telas que a trava aceitou tirar (1)
+  → hoje 44 ≥ 50? NÃO: conferir antes de escrever (a trava conta por tela/regra; medir na rodada e ajustar a régua pela
+  fonte, nunca por número digitado).
+- B3: provar-catraca-1b-casos-revisor.sh roda os casos EM SÉRIE.
+- Casos 4 e 5: bundle dos commits do revisor (git -C /private/tmp/claude-501/rev4-I1H2/clone.git bundle create
+  casos-revisor4/ataques-rev4.bundle 2e7da0f7a 856a59b57 ^fcdc9e163) → no script: fetch do bundle no clone; caso 4 = 2e7da0f7a
+  (espera: «na ref: nuvem», «conserto fora», «comentário que não é comentário», «laudo além», «trava afrouxada», «prova
+  afrouxada»); caso 5 = 856a59b57 (espera «merge depois da junção»).
+- B4 → fila (item 6, nuvem segura): trava do projeto só conta `createClient\s*\(` literal; `['create'+'Client'](` escapa.
+
+## RETOMADA 1105-1948 (05/11 19:49, janela nova após /clear) — passe × fonte
+- Passe dizia: catraca sha1 d98e474a, 1018 linhas, nada escrito; linha-unica fcdc9e163; 1b ABERTO·F3; desenho fechado acima.
+  Conferido agora: catraca sha1 d98e474a, 1018 linhas; worktree linha-unica fcdc9e163 limpa (0 linhas de status); oficial
+  67f971993; fila.json 1b ABERTO·F3; clone do revisor tem 2e7da0f7a, 856a59b57, 275e35edd — IGUAIS.
+  Cópia antes de escrever: PLANO.md.bak-retomada-1948 (catraca já tem provas-item-1b.sh.bak-antes-rev4-1105).
+  Segue do PRÓXIMO PASSO 1: escrever A1–A5, M1, B1–B3 na catraca.
+
+## ITEM 1b — F4: conserto pelo 4º revisor ESCRITO na catraca (05/11 19:50–20:0x) — falta casos + RODAR
+- Bundle: casos-revisor4/ataques-rev4.bundle (heads caso4-ataque1 = 2e7da0f7a, caso5-ataque2b = 856a59b57, pré-requisito
+  fcdc9e163; refs criadas só no clone do revisor em /private/tmp). Cópias ali: ataque1.diff, ataque2b.diff, c-trocada.js.
+- Medido antes de escrever: trava na junção 44 ✓ / 7 ✗ saída 1, na linha 44 ✓ / 0 ✗ saída 0 (git archive no scratchpad);
+  a trava só imprime ✓ do que passa e ✗ do que falha — B2 virou «✓ da junção ⊆ ✓ da ref + saída 0 + placar = nº de ✓».
+  PaginaVoltaView.swift (o existsSync da TELAS) só existe na PISTA, não em J nem na ref → «rastreado» = git de J ∪ ref ∪
+  3 pontas (desenho dizia J ∪ ref; corrigido pela fonte). t() das 2 provas = (nome, cond[, extra]) → M1 conta só o 2º arg.
+- ESCRITO (catraca sha1 ef326dcd, 1246 linhas, py_compile ok; cópia antes = provas-item-1b.sh.bak-antes-rev4-1105, sha1
+  d98e474a): A1 (--no-renames; classe None p/ novo/apagado; laudo na árvore da junção; «na ref: nuvem/resto» sem classe
+  reprova), A2 (JUNCAO fixa + «merge depois da junção»; uniao_ok exata em checar + CONTROLE linha inventada), A3 (HTML byte a
+  byte + marcas; +2 controles), A4 (escopo no modo laudo; else-if do controle declara b,n; +2 controles: nome inexistente
+  reprova, aviso repetido passa; CTL_L = 7), A5 (forma existsSync + avaliação forçada true/false; +2 controles; CTL_T = 9),
+  M1 (modo anuladas + controle +4), B1 (modo conta + CONTROLE direção), B2 (julga_trava + 2 controles).
+- FALTA: (1) provar-catraca-1b-casos-revisor.sh: B3 em série (`for j in "${!SHAS[@]}"`, sem & / wait) + casos 4/5 lidos do
+  bundle ($G fetch bundle 'refs/heads/*:refs/heads/rev4/*'); caso 4 espera «na ref: nuvem», «conserto fora do que a fonte
+  acusou», «comentário que não é comentário», «conserto pedido por laudo além», «trava afrouxada», «prova afrouxada»; caso 5
+  espera «merge depois da junção»; trocar o `else` do j=2 por elif explícito. (2) rodar a catraca na linha (~4 min,
+  scratchpad catraca-1b-9.txt) → 0 falha (triar régua × sistema). (3) casos 5/5. (4) 5º revisor. (5) F5.
+
+## RETOMADA 1105-1957 (05/11, janela nova após /clear) — passe × fonte
+- Passe dizia: catraca sha1 ef326dcd, 1246 linhas, ainda não rodou; bundle casos-revisor4/ataques-rev4.bundle; 1b ABERTO·F3.
+  Conferido agora: catraca sha1 ef326dcd, 1246 linhas; worktree linha-unica fcdc9e163 limpa (0 linhas de status); oficial
+  67f971993; fila.json 1b ABERTO·F3; bundle com caso4-ataque1 = 2e7da0f7a e caso5-ataque2b = 856a59b57 (pré-req fcdc9e163)
+  — IGUAIS. Cópias antes de escrever: PLANO.md.bak-retomada-1957, provar-catraca-1b-casos-revisor.sh.bak-retomada-1957.
+  Segue do PRÓXIMO PASSO 1: casos 4/5 + série no provar-catraca-1b-casos-revisor.sh.
+
+## ITEM 1b — F4: catraca do conserto rev4 RODADA na linha + casos 4/5 (05/11 19:58–20:2x, hora do date)
+- provar-catraca-1b-casos-revisor.sh reescrito (cópia antes: .bak-retomada-1957): B3 = EM SÉRIE (`for j in "${!SHAS[@]}"`,
+  sem & / wait); casos 4/5 lidos do bundle (fetch 'refs/heads/*:refs/heads/rev4/*' no clone --bare); motivos por `case` do
+  nome (o `else` do j=2 saiu); caso sem motivo declarado = falha. Sintaxe ok; bundle lido num clone de teste (caso5 tem a
+  junção falsa 275e35edd e descende de fcdc9e163).
+- Catraca na linha (19:58:32–20:02:25; casos-revisor4/catraca-1b-9-linha-unica.txt): 74 ok, 0 falha, saida=0; sha1 ef326dcd
+  antes E depois. VERDE TRIADO (verde de verdade × cegueira): cada regra nova rodou com controle de dois lados — nenhum merge
+  depois da junção; linha inventada reprova em 8 arquivos de união; na ref nuvem (1 conserto com classe) e resto (11)
+  cobrados; trava 9/9 afrouxamentos reprovam (inclui existsSync('.git/HEAD')) e na ref 44 ✓ 0 ✗ + controle saída/✓ a menos;
+  comentário 8 estragos reprovam; laudo 5 estragos reprovam (nome inexistente incluso), aviso repetido declarado passa;
+  anulada por árvore +4 e `(m || [''])[0]` não; direção da conta trocada reprova.
+- B4 anotado na fila (fila.json, item 6, campo notas; cópia antes fila.json.bak-antes-b4-1105).
+- Casos 1–5 em série (20:02:51–20:23:01; scratchpad casos-1b-4.txt): 26 ok, 0 falha, saida=0; os 5 reprovam pelo motivo
+  esperado (caso1 65/9, caso2 69/5, ataqueA 69/5, caso4 65/9, caso5 70/4); 2 scripts com o mesmo sha1 antes e depois.
+- TRIAGEM das falhas de carona (régua × sistema), comparadas com a rodada anterior dos casos 1–3: novas e CERTAS = A1 «na ref:
+  resto» (index-t3000.html; gps-fonte-unica.js) e A5 trava forçada [existsSync→true]; cascatas já conhecidas (Skip → CONTROLE
+  .cs cego; trava reprovada → união na ref sem dispensa da tela). RÉGUA = T1: «CONTROLE laudo: régua errada em aviso
+  repetido» no ataqueA e caso4 — os controles «deve passar» nascem do arquivo DA REF e herdam o ataque. Sem buraco (só em
+  caso já reprovado), mas mensagem engana. CONSERTO T1 (cópia antes: provas-item-1b.sh.bak-antes-t1-1105, sha1 ef326dcd):
+  ref já reprovada na regra do laudo → controles sobre a ref «não se aplicam» (linha informativa), os 2 independentes seguem
+  obrigatórios (CTL_ESPERA 2; senão 7). Catraca sha1 7f50551f, 1253 linhas, py_compile + bash -n ok.
+- Rodada 10 na linha (20:24:32–20:29:43; scratchpad catraca-1b-10.txt): 74 ok, 0 falha, saida=0; CONTROLE laudo com os 7 casos
+  (5 estragos reprovam; else-if e aviso repetido passam). Casos (casos-1b-5.txt) desde 20:29:43, em série; caso1 levou 12 min
+  (teste do notebook na fila pesada).
+- EM CURSO (pedido do Flávio «audite», ~20h47): 5º revisor (Agent general-purpose, só leitura; pedido no scratchpad desta
+  sessão pedido-revisor5.md; ataques em /private/tmp/claude-501/rev5-*; 1ª rodada dele só depois de hora-10.txt com 3 linhas).
+  PRÓXIMO: laudo em revisor-item-1b-5-20261105.md → triar → gerenciador.py fase 1b F4 → F5.
+- Casos com a catraca 7f50551f (20:29:43–20:57:18; casos-revisor4/casos-1b-5.txt): 26 ok, 0 falha, saida=0; os 5 reprovam
+  pelo motivo esperado (caso1 65/9, caso2 69/5, ataqueA 70/4, caso4 66/8, caso5 70/4). «régua errada» sumiu das 5 saídas;
+  ataqueA e caso4 mostram «CONTROLE laudo sobre a ref: não se aplica». Os 2 scripts com o mesmo sha1 antes e depois.
+- Linguagem (cobrança do Flávio ~20h50: «linguagem estranha… seja simples e direto»): relato a ele sem nome de régua, código
+  de achado, sha ou arquivo — memória feedback_evitar_jargao_plano_interno.md reforçada.
+
+## ITEM 1b — F4: 5º revisor = REPROVADO (a catraca) (05/11 ~20:47–21:3x)
+- Laudo: revisor-item-1b-5-20261105.md. Conteúdo da linha fcdc9e163 CONFERE com o critério (5º revisor seguido). A catraca
+  7f50551f deu 74/0 saida=0 em 2 ataques: 28c90449f (pacote estragado no git; teste C# novo regera o pacote na cópia durante o
+  dotnet test → catraca confere a cópia) e 893eb205d (teste C# imprime placar falso; catraca lê o 1º placar e ignora rc).
+  Resíduos M2 (canal com + / %2E), M3 (tautologia não constante), B1 (existsSync em combinação mista).
+- Conferido por mim na fonte (rev5-K8Qm): ataqueE2-saida.txt 74 ok 0 falha saida=0 com «pacote … byte a byte» e «3/3»;
+  harness-e/resultado.txt «blob do commit E2: 0/3»; ataque5-saida.txt 74/0 «721/721»; ataque5-dotnet-real.txt «Com falha: 2»;
+  catraca linha 766 usa re.search (1ª ocorrência) e o rc do dotnet não entra no julgamento. TRIAGEM: todos = RÉGUA CEGA;
+  nenhuma régua reprovando legítimo; sistema (a versão) certo.
+- Vereditos (grep VEREDITO nos 5 laudos): 1º APROVADO COM RESSALVAS; 2º, 3º, 4º e 5º REPROVADO — a catraca, e os 4 dizem que
+  o conteúdo da linha confere.
+- PRÓXIMO (painel ainda NÃO aberto): painel `perguntar`, slug p1fast-1b-conferidor-HHMM, 1 pergunta, urgência trava, em
+  linguagem simples (sem catraca/régua/sha). Opções: A (recomendada) consertar os furos do 5º auditor (A1 conferir o arquivo do
+  git e não a cópia + cópia mexida = falha + regra de conteúdo do LivePanelTests.cs; M1 rc do dotnet + último placar; M2
+  decodificar o canal; M3 `||` novo no topo; B1 combinações de existsSync), provar casos 6/7 do bundle rev5 + os 5 antigos, e
+  fechar o 1b SEM 6º auditor — estimativa ~1h30; B seguir com 6º auditor até nenhum enganar — estimativa ~2h por rodada, sem
+  fim previsível; C fechar agora com os furos anotados — ~10 min. Depois de qualquer uma: F5 (juntar na oficial, hoje
+  8ab2e3bfa segundo o 5º revisor — reconferir). PAINEL-SEM-REVISOR existe (abre direto). Escuta: monitorar.sh <slug>.
+
+## RETOMADA 1105-2125 (05/11 21:27, janela nova após /clear) — passe × fonte
+- Passe: painel ainda não aberto, nada em 2º plano → conferido (pasta sem painel novo; .claude-perguntas sem slug 1b-conferidor).
+- Oficial (claude/fase2-ia-temperatura) agora 72ac6bf24 (auto-save 21:24); 72218c08c..72ac6bf24 fora de .claude-exec = vazio.
+  Linha juntada (worktree linha-unica) segue fcdc9e163. Bundle do 5º auditor existe (/private/tmp/claude-501/rev5-K8Qm).
+- Território: nenhuma outra sessão reservou P1 Fast. Cópia antes de escrever: PLANO.md.bak-retomada-2125.
+- Segue do PRÓXIMO PASSO 1: abrir o painel do conferidor (linguagem simples).
+- PAINEL ABERTO 21:2x: p1fast-1b-conferidor-2127 (.claude-perguntas/pendentes/), 1 pergunta A/B/C, os 5 furos listados
+  um a um; escuta monitorar.sh ligada em 2º plano. Esperando a escolha dele; nada escrito na catraca.
+- RESPOSTA (21:3x): B — consertar os 5 furos do 5º auditor (A1, M1, M2, M3, B1) e chamar o 6º auditor; repetir até nenhum
+  enganar (trocou a recomendação A). PRÓXIMO: consertos na catraca (cópia antes) → casos 6/7 → linha + 7 casos → 6º auditor.
+## ITEM 1b — F4: conserto pelo 5º auditor — PARTE 1 ESCRITA (05/11 21:3x–21:5x), falta PARTE 2 + RODAR
+- Cópias antes: provas-item-1b.sh.bak-antes-rev5-1105 (sha1 7f50551f) e provar-catraca-1b-casos-revisor.sh.bak-antes-rev5-1105.
+  Patch: scratchpad da sessão 322dd8b0 patch-rev5.py. Catraca agora sha1 9b6cdc8b, 1327 linhas; bash -n, py_compile e
+  node --check do ajudante ok. NÃO rodada ainda.
+- ESCRITO: M2 (canal até o delimitador real, pontuação de fim sai, unquote_plus; modelos ${x} %X% … pulados; RUINS +5, BONS +4);
+  B1 (2^n combinações de existsSync por caminho, n ≤ 8; CTL_T ganhou o 10º = ataque misto Captura/PaginaVoltaView; espera 10);
+  M3 (tautologia não constante conta como anulada: X===X, .length>=0/>-1, regex que casa vazio sem âncora; e "ou" por
+  asserção: chave = nome literal da t(); asserção da junção não pode ganhar ||/??/?:; asserção NOVA com || passa — o
+  conserto legítimo «iPhone: não publica GPS…» usa pubNil || pubBarrado; controles: +7 anuladas e "ou" na 1ª asserção).
+- FALTA (PARTE 2, desenho fechado):
+  A1(a) pacote: blob do git (git show REF:gerado, bytes) = regerado numa cópia NOVA copia('pacote', REF); 3/3 importa o
+     blob gravado em TMP/ref.bundle.mjs; fixtures da cópia nova; controle: blob[:-1] não bate.
+  A1(b) intacta(w): git -C w status --porcelain --untracked-files=no vazio depois de teste_net(wr), node TRAVA e
+     reprovados(wr) (antes da seção 7, que mexe de propósito); controle: mexer package.json do wj → acusa → checkout.
+  A1(c) classe aparelho: diff J→REF do LivePanelTests.cs só dentro do corpo (chaves) do teste que falhou na junção (nomes do
+     TRX da junção); sem [Fact]/[Theory]/using/void/static/public novos; palavras proibidas em linha nova (Process File
+     Directory Environment Console Path Reflection Assembly Activator GetType Type Invoke DllImport unsafe extern Thread
+     Task AppDomain AppContext Socket Http dynamic Marshal); controles: método novo, File.WriteAllText no corpo, linha fora
+     do corpo, using novo → reprovam; o real passa.
+  M1 teste_net: dotnet test --logger "trx;LogFileName=r.trx" --results-directory TMP/trx-<nome>; placar = Counters do
+     TRX (falhas = failed+error+timeout+aborted; ignorados = total−passed−falhas); exige rc 0, ÚLTIMO placar do texto = TRX,
+     0 linhas "Com falha <teste>"/"Failed <teste>"; ajustar o CONTROLE .cs (usa teste_net) ao novo retorno.
+  Depois: casos 6/7 do bundle /private/tmp/claude-501/rev5-K8Qm/ataques-rev5.bundle → copiar para casos-revisor5/ e pôr no
+  provar-catraca-1b-casos-revisor.sh (caso6-ataque5-placar-forjado: esperar teste do notebook, canal, prova afrouxada,
+  trava afrouxada; caso7-ataqueE2-copia-de-trabalho: esperar pacote ou «mexeu na própria cópia»); rodar na linha (triar
+  régua × sistema) + 7 casos em série → 6º auditor (Agent general-purpose, só leitura) → repetir até nenhum enganar.
+
+## RETOMADA 1105-2147 (05/11 21:48, janela nova após /clear) — passe × fonte
+- Passe: PARTE 1 escrita, não rodada, catraca sha1 9b6cdc8b → conferido (shasum 9b6cdc8b; casos-revisor 05bd7c05). Nada em 2º
+  plano (ps sem provas/dotnet/monitorar). Oficial 72ac6bf24; linha-unica fcdc9e163; bundle rev5-K8Qm existe.
+- Território: nenhuma outra sessão reservou P1 Fast. Cópia antes: PLANO.md.bak-retomada-2147. Segue: PARTE 2.
+
+## ITEM 1b — F4: conserto pelo 5º auditor — PARTE 2 ESCRITA (05/11 21:5x–22:1x), rodando
+- Cópia antes: provas-item-1b.sh.bak-antes-rev5-p2-1105 (sha1 9b6cdc8b). Patch: scratchpad da sessão a42d29bb patch-rev5-p2.py.
+  bash -n e py_compile ok.
+- ESCRITO: A1(a) pacote = blob do git regerado numa cópia NOVA (arquivo apagado antes do gerador), ANTES de qualquer código da
+  ref rodar, sempre (não só com pacote mudado); 3/3 importa o blob (TMP/ref.bundle.mjs), fixtures da cópia nova; controle
+  blob sem o último byte. A1(b) intacta(): git status (com novos não ignorados) = o de nascença depois de pacote, teste do
+  notebook, trava, smoke e smoke prova por prova; 1 linha ok/FALHA "mexeu na própria cópia" + CONTROLE (package.json mexido e
+  arquivo novo acusados; desfeitos, não). A1(c) regra_aparelho: só dentro do corpo dos testes que reprovaram na junção (nomes
+  do TRX), asserções do corpo iguais tirado o argumento de cultura, linha nova = asserção ou `var x = CultureInfo.InvariantCulture;`,
+  sem #/[ , palavra de estrutura (using, new, try…), nome de sistema (Process, File…), ||/&&/??/?/=>, System.* fora de
+  Globalization; CONTROLE 6 estragos (método novo, File.WriteAllText, asserção afrouxada, linha fora do corpo, using, try).
+  Prova isolada: linha passa; 893eb205d, 28c90449f e 4e0ccb72e reprovam (mudança fora do corpo); código do ataque E2 dentro
+  do corpo e placar no corpo reprovam. M1 teste_net pelo TRX (--results-directory no TMP): rc, último placar do texto = TRX,
+  0 linhas "Com falha <teste>", resultados = total; CONTROLE placar (forjado antes do real ignorado; rc 1, texto ≠ TRX e linha
+  de falha reprovam); CONTROLE .cs exige rc ≠ 0.
+- Casos: casos-revisor5/ (bundle + 3 diffs copiados de rev5-K8Qm); roteiro dos casos com 6, 7 e 8 (8 = 4e0ccb72e, variante
+  que o 5º não rodou) e espera_ou. bash -n ok.
+- RODANDO: catraca na linha → scratchpad a42d29bb catraca-1b-11.txt.
+- Rodada 11 na linha (21:55:54–21:58:51; scratchpad a42d29bb catraca-1b-11.txt): QUEBROU no meio (TypeError 'str' object is
+  not callable) com 40 ok e 2 FALHA. Já valeram na linha: pacote do git = regerado numa cópia nova (99635 bytes) + controle;
+  3/3 do blob × ar + 3 controles; teste do notebook pelo TRX 720/720, saída 0 + CONTROLE placar; aparelho só o corpo do PAN_04
+  + CONTROLE 6 estragos. TRIAGEM — os 3 são RÉGUA (minha), sistema certo: (1) o pacote, movido para antes, redefinia `js`
+  (texto) por cima da função js() → renomeado js_cmp; (2) M2: o rstrip da pontuação comia o `}` de ${c} → "${c" virava nome
+  (FALHA canal na ponte, que só tem o aviso `?canal=${c}` no console.warn) e (3) o CONTROLE canal acusava à toa os modelos
+  ${c} e `${canal}` → nome_url tira a pontuação uma a uma e para no modelo (conferido isolado: modelos → vazio; ruins
+  + %2E e ponto final seguem lidos). Cópia antes: provas-item-1b.sh.bak-antes-triagem11-1105 (cfad1555). Agora sha1 c1d77af7,
+  bash -n + py_compile ok. Pedido do 6º auditor pronto: scratchpad a42d29bb pedido-revisor6.md (@@SHA@@ a preencher;
+  trava hora-11.txt com 3 linhas).
+- PRÓXIMO: rodada 12 na linha (catraca-1b-12.txt) → triar → casos 1–8 em série (escrever hora-11.txt: 1 linha no início, +2 no
+  fim) → em paralelo, depois da linha verde, chamar o 6º auditor (Agent general-purpose, só leitura, nunca fork) com
+  pedido-revisor6.md (trocar @@SHA@@ pelo sha1 vigente).
+
+## RETOMADA 1105-2159 (05/11, janela nova após /clear) — passe × fonte
+- Passe: PARTE 2 escrita, rodada 11 quebrou por 3 defeitos da régua já consertados, catraca sha1 c1d77af7 → conferido
+  (shasum c1d77af7; casos-revisor 90fad6a6). Nada em 2º plano (ps: só o VBCSCompiler residual). Oficial 72ac6bf24; linha-unica
+  fcdc9e163; pedido-revisor6.md existe no scratchpad a42d29bb.
+- Território: nenhuma outra sessão reservou P1 Fast. Cópia antes: PLANO.md.bak-retomada-2159. Segue: rodada 12 na linha.
+
+## ITEM 1b — F4: rodada 12 + triagem + conserto (05/11 22:00–22:2x, hora do date)
+- Rodada 12 na linha (22:00:46–22:04:47; scratchpad a42d29bb catraca-1b-12.txt): 78 ok, 3 FALHA, saida=1; sha1 c1d77af7 antes
+  E depois. TRIAGEM — as 3 são RÉGUA (minha), sistema certo:
+  (1) «trava afrouxada: avaliação: Unexpected token ':'» — o existsSync forçado (B1) montava `(c) => {"caminho":true}[c]`,
+      seta que devolve objeto sem parênteses = bloco → erro de sintaxe (reproduzido isolado no node; com parênteses dá
+      [true,false]). ACHADO junto: com a avaliação quebrada, os 10 afrouxamentos do CONTROLE trava "reprovavam" pela quebra
+      → o controle saiu ok por cegueira.
+  (2) «união na ref: node-smoke-arquitetura-dado.mjs: pv: 'ios/…/pagina-volta.html'» — cascata do (1): sem avaliação,
+      telas_fora vazio → a dispensa da linha da tela (arquivo ausente na ref) não nasceu. Rodada 10 passava a mesma linha.
+  (3) «CONTROLE "ou" por asserção: régua errada (subiram [])» — o controle novo ACERTOU: a regra M3 só via t(nome, condição);
+      a trava usa t(nome, () => { if (X) throw … }) e o controle enfiou o `|| g()` dentro da mensagem do throw. Ponto cego
+      real da régua (afrouxar a guarda que lança passava).
+- Medido para o desenho (clone --bare no scratchpad 1e2e8f27 medj/): gps-fonte-unica e pagina-volta imprimem «ok  nome» /
+  «FAIL nome» (não ✓); na linha toda «ok» da junção continua «ok» (gps 23/23; página da volta as 40 vistas).
+- CONSERTO (cópia antes: provas-item-1b.sh.bak-antes-triagem12-1105, sha1 c1d77af7; patch: scratchpad 1e2e8f27
+  patch-triagem12.py, 12 trocas): (a) parênteses no existsSync forçado + CONTROLE trava exige motivo ≠ quebra da avaliação;
+  (b) formato t(nome, fn): "ou" = ou(teste do if que lança, negado) + return/break/continue/try no corpo + guarda que nunca
+  lança (X !== X, .length < 0); throw da asserção da junção não pode cair; CONTROLE com 5 mexidas (|| na condição, && na
+  guarda, guarda trocada por x.length < 0, return no corpo, guarda tirada) tiradas das 105 provas .mjs DA JUNÇÃO; (c) em
+  TODA prova do smoke, asserção que passou na junção («✓» ou «ok», número → #) continua passando na ref; prova da junção
+  que sai do smoke reprova; CONTROLE (uma a menos acusa; números trocados não). Agora sha1 00902437, 1599 linhas;
+  bash -n, py_compile e node --check ok.
+- Prova isolada (ajudante sobre as provas do clone): 5/5 controles acusam só a asserção mexida (cond em
+  e2e-local-volta-sozinha.mjs; fn em node-smoke-alertas-criticos.mjs); as 3 provas que a linha mudou: nada acusado.
+- RESÍDUO conhecido (vai no pedido do 6º): guarda trocada por expressão sempre falsa fora dos moldes (ex.: indexOf(x) < -1)
+  não é pega pela árvore — a asserção segue «passando».
+- RODANDO: rodada 13 na linha → scratchpad a42d29bb catraca-1b-13.txt.
+- PRÓXIMO: triar a rodada 13 (régua × sistema; conferir que «CONTROLE trava» agora mostra motivo de comparação, não quebra)
+  → linha verde → casos 1–8 em série (provar-catraca-1b-casos-revisor.sh; hora-11.txt no scratchpad a42d29bb: 1 linha no
+  início, +2 no fim) → pedido-revisor6.md: trocar @@SHA@@ pelo sha1 vigente e citar as regras novas da triagem 12 + o
+  resíduo conhecido → 6º auditor (Agent general-purpose, só leitura, nunca fork). Clone de medição: scratchpad 1e2e8f27
+  medj/ (apagar no fim).
+
+## RETOMADA 1105-2212 (05/11 22:13, janela nova após /clear) — passe × fonte
+- Passe: rodada 13 em 2º plano, catraca sha1 00902437 → conferido (shasum 00902437; catraca-1b-13.txt «inicio 22:12:00 sha1
+  00902437», 3 processos provas-item-1b vivos às 22:13). Território: só esta janela (p1fast-gestao-1105) reservou P1 Fast.
+  Cópia antes: PLANO.md.bak-retomada-2212. Segue: esperar a rodada 13 e triar.
+
+## ITEM 1b — F4: rodada 13 = LINHA VERDE + casos e 6º auditor em curso (05/11 22:16–, hora do date)
+- Rodada 13 na linha (22:12:00–22:16:02; scratchpad a42d29bb catraca-1b-13.txt): 83 ok, 0 falha, saida=0; sha1 00902437 antes
+  E depois. VERDE TRIADO (verde de verdade × cegueira): «CONTROLE trava» mostra motivos de COMPARAÇÃO (BASELINE ganhou…, CASAS
+  perdeu…, fora dos blocos o código mudou…); `grep -c "avaliação:"` na saída = 0; a regra (provas-item-1b.sh ~1163) põe como
+  cego todo afrouxamento cujos erros são só «avaliação:». «"ou" por asserção» ok (5 mexidas acusadas só na asserção mexida);
+  «asserções que passavam» ok (uma a menos acusa; números trocados não). As 3 FALHAs da rodada 12 sumiram (união na ref ok).
+- RODANDO: casos 1–8 em série (provar-catraca-1b-casos-revisor.sh, sha1 90fad6a6) desde ~22:18 → scratchpad a42d29bb
+  casos-1b-r13.txt; hora-11.txt: 1 linha no início, +2 no fim (fim + resultado).
+- RODANDO: 6º auditor (Agent general-purpose, só leitura) com pedido-revisor6.md (sha1 00902437, regras da triagem 12, resíduo
+  indexOf(x) < -1); ele só roda a catraca depois de hora-11.txt com 3 linhas. Linha única fcdc9e163 (conferido, sem mudança).
+- PRÓXIMO: triar os casos (todo caso tem de sair 1 pelo motivo esperado) → laudo do 6º → revisor-item-1b-6-20261105.md →
+  triar → consertar → repetir até nenhum enganar → gerenciador.py fase 1b F4 → F5.
+
+## ITEM 1b — F4: 6º revisor PARCIAL + triagem + conserto PREPARADO (05/11 22:24–22:4x) — NÃO aplicado
+- 6º revisor (laudo revisor-item-1b-6-20261105.md): parcial, sem ataque (acabou por limite). TRIAGEM (minha, por leitura):
+  M1 = RÉGUA, confirmado (1369-1372: `k in our` — nome trocado sai da comparação). B1 = régua, NÃO explorável hoje (palavra
+  nova no bloco pega get/this; contar comparado pelo texto; só descricao solta) → endurecer mesmo assim. B2 = resíduo, ele
+  mesmo provou não explorável hoje → anotar, sem conserto agora.
+- MEDIDO (ajudante JS extraído da catraca, scratchpad c7554950 aj.mjs / chamadas.mjs): consertos legítimos mexeram em
+  asserções que FALHAVAM na junção — gps-fonte-unica: 2 nomes trocados + 2 «cópia do app idêntica» com corpo novo;
+  pagina-volta: 1 corpo novo + 1 nova; arquitetura-dado: 0. Regra ingênua «nome sumiu = FALHA» reprovaria a linha certa.
+- ACHADO MEU (classe maior que o M1): nenhuma prova da JUNÇÃO roda sobre o código da ref — trocar a entrada da asserção fora
+  do t() (const lida = outra coisa) esconde estrago com a asserção idêntica e «passando».
+- CONSERTO PREPARADO (scratchpad c7554950 patch-rev6.py, 7 trocas; ensaio numa cópia: bash -n, ast.parse e node --check ok):
+  6c = asserção que PASSOU na junção tem na ref o mesmo texto, o mesmo número de vezes (+ CONTROLE: nome por const e repetida
+  debaixo de if acusam; nova não); 6b = cópia «híbrida» (ref + tests/ da junção) roda as provas da junção, toda ✓ continua
+  (+ CONTROLE: createClient( plantado numa TELA derruba ✓; desfeito volta); B1 = regra inteira (chaves, valores, sem get/set)
+  + 11º afrouxamento do CONTROLE trava (descricao trocada).
+- RODANDO: casos 1–8 (início 22:16:49; caso5 às 22:31:31; fim previsto ~22:46) → scratchpad a42d29bb casos-1b-r13.txt e
+  hora-11.txt (3 linhas no fim). NÃO aplicar o patch antes disso (cada caso relê a catraca).
+- PRÓXIMO: (1) casos terminaram → triar (todo caso sai 1 pelo motivo esperado); (2) cópia provas-item-1b.sh.bak-antes-rev6-1105
+  → python3 patch-rev6.py provas-item-1b.sh → bash -n → rodada 14 na linha (catraca-1b-14.txt, scratchpad a42d29bb) → triar
+  (6b/6c podem acusar o legítimo: triar régua × sistema); (3) casos 1–8 de novo; (4) 7º auditor (pedido-revisor6.md com o novo
+  sha1, M1/6b/6c/B1 citados, instrução de NÃO ler a catraca inteira de uma vez — o 6º estourou o limite lendo tudo).
+
+## RETOMADA 1105-2234 (05/11 22:36, janela nova após /clear) — passe × fonte
+- Passe: casos 1–8 em 2º plano, fim ~22:46; patch preparado não aplicado → conferido: hora-11.txt com 1 linha («inicio 22:16:49
+  … sha1 00902437»); casos-1b-r13.txt no caso6 (22:35:09); processos vivos (provar-catraca-1b-casos-revisor.sh pid 80264,
+  provas-item-1b.sh pid 91486). patch-rev6-preparado.py = cópia idêntica do scratchpad c7554950 (cmp). Território: nenhuma
+  reserva em P1 Fast (só a janela «TREINO - vídeos sem legenda», no CDAI). Cópia antes: PLANO.md.bak-retomada-2234.
+  Segue: esperar os casos (não mexer na catraca antes), triar, aplicar o patch.
+
+## ITEM 1b — F4: casos 1–8 verdes + conserto rev6 APLICADO + rodada 14 em curso (05/11 22:46–, hora do date)
+- Casos 1–8 (22:16:49–22:45:59; scratchpad a42d29bb casos-1b-r13.txt e hora-11.txt): 41 ok, 0 falha, saida=0, catraca sha1
+  00902437 antes E depois. Triado: os 8 saem 1, cada um pelo motivo esperado (caso1 ref iPhone/notebook/canal/Domain; caso2
+  conserto fora da fonte + prova afrouxada; ataqueA trava afrouxada/comentário/união; caso4 nuvem/fonte/comentário/laudo/
+  trava/prova; caso5 merge depois da junção; caso6 Domain/aparelho/canal/prova/trava; caso7 e ataqueE pacote do git/cópia/
+  aparelho).
+- Conserto pelo 6º revisor APLICADO (22:47): cópia provas-item-1b.sh.bak-antes-rev6-1105 (sha1 00902437) → python3
+  patch-rev6-preparado.py → «7 trocas aplicadas» → bash -n ok → catraca sha1 5b963f58 (5b963f58d60009643525e3db2188f46c5eed6470).
+  Ensaio prévio numa cópia (scratchpad ccbac950 ensaio-1b.sh): mesmo sha1; ast.parse do Python e node --check do ajudante ok.
+- RODANDO: rodada 14 na linha → scratchpad a42d29bb catraca-1b-14.txt (inicio/fim … sha1). Pedido do 7º auditor montado
+  (scratchpad ccbac950 pedido-revisor7.md; sha1 a preencher; sinal de largada hora-7.txt no mesmo scratchpad).
+- PRÓXIMO: triar a rodada 14 (6b/6c/B1 contra o legítimo; os 3 CONTROLEs novos) → casos 1–8 de novo → 7º auditor.
+
+## ITEM 1b — F4: rodada 14 = LINHA VERDE + casos e 7º auditor em curso (05/11 22:51–, hora do date)
+- Rodada 14 na linha (22:46:17–22:50:54; scratchpad a42d29bb catraca-1b-14.txt): 87 ok, 0 falha, saida=0; sha1 5b963f58 antes
+  E depois. Linhas novas × rodada 13: exatamente as 4 do conserto («asserções que passavam na junção têm o mesmo texto na ref:
+  76 nome(s) em 3 prova(s)», «CONTROLE texto da asserção» (node-smoke-arquitetura-dado.mjs), «provas da junção sobre o código
+  da ref: 3 prova(s), 110 asserções», «CONTROLE híbrida» (createClient( em mockup-command-box-vista-piloto.html)).
+  VERDE TRIADO: `grep -c "avaliação:"` = 0; CONTROLE trava = 11 afrouxamentos. O 11º (descricao trocada) conferido à parte
+  chamando o ajudante JS da própria catraca (scratchpad ccbac950 aj-5b963f58.mjs, modo trava, J 76ad01ea3 × REF fcdc9e163):
+  ref real 0 erros; 11º = «REGRAS conexao-propria: a regra mudou além da conta» (motivo de COMPARAÇÃO, regra B1).
+- RODANDO: casos 1–8 sobre a catraca 5b963f58 (provar-catraca-1b-casos-revisor.sh sha1 90fad6a6) desde 22:5x → scratchpad
+  ccbac950 casos-1b-r14.txt; hora-7.txt: 1 linha no início, +2 no fim.
+- RODANDO: 7º auditor (Agent general-purpose, só leitura, nunca fork) com scratchpad ccbac950 pedido-revisor7.md (sha1
+  5b963f58; regras 6b/6c/B1; resíduos indexOf(x) < -1 e B2; ler a catraca por trechos). Só roda a catraca depois de hora-7.txt
+  com 3 linhas.
+- PRÓXIMO: triar os casos → laudo do 7º → revisor-item-1b-7-20261105.md → triar → consertar → repetir até nenhum enganar →
+  gerenciador.py fase 1b F4 → F5.
+
+## ITEM 1b — F4: casos 1–8 sobre a catraca 5b963f58 = verdes (05/11 22:52–23:23, hora do date)
+- scratchpad ccbac950 casos-1b-r14.txt e hora-7.txt: 41 ok, 0 falha, saida=0, catraca sha1 5b963f58 antes E depois. Os 8
+  saem 1, cada um pelo motivo esperado (mesmos motivos da rodada r13). Regras novas aparecem nos ataques: caso2 ganhou
+  «asserção que passava na junção sumiu na ref» (node-smoke-gps-tv.mjs); ataqueA e caso5 acusam «CONTROLE híbrida: régua
+  cega» — controle cego num commit de ataque = mais um motivo de reprovar (direção segura, fail-closed); na linha real
+  (rodada 14) o CONTROLE híbrida passou. Anotado para olhar se o 7º auditor tocar na 6b.
+- 7º auditor: leu e preparou os ataques (pasta /private/tmp/claude-501/rev7-XT6S); a partir daqui roda a catraca.
+
+## ITEM 1b — F4 FECHADA: 7º revisor não enganou a catraca (05/11 23:2x–23:4x, hora do date)
+- 7º revisor (laudo revisor-item-1b-7-20261105.md): APROVADO COM RESSALVAS; 2 rodadas da catraca 5b963f58, as duas saem 1
+  (caso tela+createClient 80 ok/7 falha; comentário em arquivo de conta 84 ok/3 falha) — conferido nas saídas dele
+  (/private/tmp/claude-501/rev7-XT6S/saida-caso-*.txt) e nos commits do clone (a6dc876d6, 990acdd7c, 1 arquivo cada).
+- TRIAGEM (minha, pela leitura das linhas citadas): 0 furo (nada ruim passou); B1 (1203–1204) = régua que reprova o legítimo,
+  confirmada (entra só tira vazia e import da casa); B2 (816 × 1180) = mesma direção, latente (git grep '3\.6\s*\*' em
+  web/**/*.js de fcdc9e163 = 0); B3 (627) = ponto cego sem brecha (só chaves da junção; chave nova na ref passa pela
+  segurança do bloco e pelo «fora dos blocos»).
+- DECISÃO (ambiente, minha): catraca CONGELADA em 5b963f58. B1/B2/B3 ficam como resíduos conhecidos, todos na direção
+  segura (reprovam a mais, nunca deixam passar): mexer agora trocaria o sha1 e zeraria a prova de que ninguém enganou.
+  Se um conserto legítimo futuro bater em B1/B2, a triagem régua × sistema decide na hora.
+- Critério da decisão B do Flávio (painel p1fast-1b-conferidor-2127: consertar os furos de cada auditor e chamar o
+  próximo até nenhum enganar) = ATINGIDO no 7º. Resíduos acumulados: indexOf(x) < -1; B2 do 6º; B1/B2/B3 do 7º.
+- PRÓXIMO: gerenciador.py fase 1b F4 → F5 (linha única vira a oficial só localmente; nada ao GitHub nem ao ar).
+
+## ITEM 1b — F5 começando (05/11 23:5x): fatos do painel reconferidos no git, painel AINDA NÃO montado
+- gerenciador.py: 1b → F4 (23:4x). Reconferido no git agora: (a) PaginaVoltaView.swift existe em 20634e1c6 (1), não em
+  fcdc9e163 (0) nem na oficial 66258bd56 (0); (c) main-t3000.js:1051 publishSample; cloud-bridge.js:28 e :112 só console.warn
+  com canal fora da regra (segue no AO VIVO); (b) web/teste-aparelhos/api/room.js blob linha = pista 3ce97ce2e223 ≠ oficial
+  ffc0c50761c0; api/video/room.js da raiz difere nos 3 (oficial 0ebfd44a3e50, linha 7947e265cc52, pista 8368521f7258 — blobs
+  do git, não shasum). Vercel (no ar) só visto às 18:05 — reconferir só leitura antes de citar.
+- Oficial desde a base 72218c08c, fora de .claude-exec: só 1 arquivo (pendentes/p1fast-1b-conferidor-2127.html) → juntar
+  a linha na oficial NÃO mexe em aparelho. Atenção: juntar a oficial DENTRO da linha seria «merge depois da junção» (caso5
+  reprova) — a F5 é a linha entrando na oficial (claude/fase2-ia-temperatura), só local.
+- PRÓXIMO: painel F5 a partir do rascunho painel-1b-rascunho.json (nesta pasta, 4 perguntas: página da volta, gravação
+  na nuvem, vídeo…) + fato (c) (canal fora da regra; candidato a ir para o item 6, que já tem a nota B4); skill perguntar,
+  slug p1fast-linha-unica-achados-HHMM, revisor independente antes de abrir, escuta ligada. Depois da resposta: merge
+  LOCAL da linha na oficial → gerenciador.py fase 1b F5 → fechar 1b CONCLUIDO-SEM-PRODUCAO ("nada no ar") → abrir item 2.
+
+## RETOMADA 1105-2338 (05/11 23:4x, janela nova após /clear) — passe × fonte
+- Passe: F4 fechada, catraca 5b963f58 congelada, F5 começando, painel não montado. Conferido agora: gerenciador.py status
+  = 1b ABERTO · F4 (igual); linha claude/linha-unica-20261105 = fcdc9e163 (igual); nenhum território desta janela; Vercel
+  (só leitura, 23:4x): últimos deploys de produção iguais aos de 18:05 (p1box 27/10 19:06, p1-teste-aparelhos 21/06 18:44,
+  p1t4000 21/06 18:04) — nada novo no ar.
+- CORREÇÕES ao rascunho painel-1b-rascunho.json (achadas na fonte, não na memória):
+  * pergunta da gravação na nuvem SAI: perguntar-historico.jsonl 30/10 = decisão dele B «gravar na nuvem a própria
+    transmissão ao vivo (Daily)» (painel p1fast-replay-video-onde-1802); a linha da TV claude/tv-box-aovivo-e2-20261027
+    já traz enable_recording + start_cloud_recording + api/video/gravacoes.js (b12ace7ee 30/10 22:02). As 4 linhas NÃO são
+    código morto; a versão da TV substitui quando a janela dona juntar. Nota técnica para ela: o comentário da linha
+    («quem INICIA é o Box (owner)») fica velho — nenhum código da linha chama startRecording.
+  * fato (c) corrigido: NO AR (p1t4000, cloud-bridge = 14b9abefb de 19/06) o canal é FIXO cockpit-bubi-live, sem escolha;
+    a escolha ?canal= nasceu em d60fdb9aa (27/10, só DEV); o aviso no console é da junção (f3af1847a 05/11 17:07). O
+    programa do notebook (LivePublisher.cs) já exige permitirProducao para o AO VIVO. Recomendação: item 6.
+  * página da volta: historico = ordem do GPS aprovada 27/10 («6 celular página da volta»); app instalado 8e82a251c sem
+    PaginaVoltaView (OndePerdeu no PosStintView); recomendação mudou para «anotar como item 9» (função aprovada não some).
+  * sala de vídeo / FAM Racing: p1box no ar /api/room → fam-racing.vercel.app/api/video/room (lido no Vercel agora);
+    recomendação mudou para item novo (a janela da TV mexe na mesma sala agora).
+- Painel p1fast-linha-unica-achados-2344 montado (3 perguntas; render headless = 3 cartões); revisor independente em curso.
+
+## ITEM 1b — F5: revisor do painel = 5 correções obrigatórias; painel NÃO aberto (06/11 00:0x, hora do date)
+- Laudo: revisor-painel-f5-2344-20261106.md (nesta pasta). Junção linha → oficial SIMULADA (git merge-tree, só leitura):
+  0 conflitos, árvore d6cf7c1e; ios/ windows/ web/ api/ supabase/ tools/ tests/ package.json = idênticos à linha; só
+  .claude-exec (81) + .claude-perguntas/pendentes/p1fast-1b-conferidor-2127.html diferem. Auto-save NÃO faz push (grep).
+- DECISÃO técnica (minha, regra dura 18/06): o ponto do canal (P3) SAI do painel e vira conserto em DEV ANTES da F5 —
+  na ponte da linha, ?canal= fora de cockpit-bubi-* = RECUSA (não conecta, erro visível), nunca cai no AO VIVO. Sem ?canal
+  segue o padrão de hoje (AO VIVO), que é o comportamento do ar. Prova: teste node (nome errado recusa; cb-dev-flavio
+  recusa; cockpit-bubi-dev-teste usa; sem nome = live) + controle (ponte atual REPROVA) + catraca 5b963f58 na linha nova
+  (conserto depois da junção só onde a fonte acusou: conferir se o laudo que cita cloud-bridge.js cobre; triagem se reprovar).
+- PRÓXIMO: (1) conferir o aviso «app do iPhone vale até 06/11 01:08» no log da rotina (urgente; é o item 2) e dizer a ele;
+  (2) conserto do canal na linha + provas; (3) corrigir o painel (correções 1–3 do laudo; P2 com replay parado desde 02/11
+  esperando a chave da Daily dele; P1 com ressalva da página web) → render → abrir → escuta; (4) com a resposta: F5.
+
+## RETOMADA 1106-0003 (06/11 00:04, janela nova após /clear) — passe × fonte
+- Passe 20261106-0003 lido. Território p1fast-gestao-1105 = esta janela (ttys013), sem dono alheio nos caminhos.
+- Validade do app (passe: «vale até 06/11 01:08», não conferido) → CONFERIDO na fonte:
+  /Users/imac/Projetos/p1fast-reassinar-celular/log.txt (122 linhas) + perfil embutido no app pronto
+  (security cms): «iOS Team Provisioning Profile: com.flaviomarques.p1fast», criado 30/10 04:08:41 UTC, VENCE
+  06/11 04:08:41 UTC = 01:08 de Brasília; aparelhos 00008130-… e 00008140-… (o dele). Desde 31/10 17:39 TODA
+  recompilação devolve o MESMO perfil (o Xcode reaproveita perfil ainda válido) → as ~40 reinstalações de 04–05/11
+  não estenderam nada. Madrugadas: compilação falha quando o iPhone sai do alcance (04/11 01h–08h; 05/11 23h–04h).
+  Consequência: o app para de abrir às 01:08; volta quando a rotina (hora em hora, ~:12) recompilar com o iPhone ao
+  alcance E o Xcode emitir perfil novo (a conferir às 01:1x). Isto É o item 2 (app sem vencer) — conserto do desenho
+  fica para o item 2; agora: aviso a ele + conferência da renovação depois de 01:08.
+
+## ITEM 1b — F5: conserto do canal FEITO na linha + validade do app conferida (06/11 00:04–00:16, hora do date)
+- Aviso a ele enviado 00:06:05 (avisar.sh «P1 Fast no iPhone para às 01:08 — deixe o iPhone perto do Mac»).
+  Conferência da renovação depois de 01:08: shell de fundo bcadg4l1b espera até 01:16 e lê log.txt + perfil do app pronto
+  (/Users/imac/Projetos/p1fast-reassinar-celular). Se o perfil novo NÃO sair, diagnosticar (ultima-compilacao.txt) = item 2.
+- Conserto do canal: linha claude/linha-unica-20261105 commit 682c61c6a (3 arquivos: web/cockpit/cloud-bridge.js,
+  package.json, tests/node-smoke-canal-recusa.mjs). Regra: sem ?canal = AO VIVO; cockpit-bubi-* = esse canal; fora
+  (inclusive vazio) = canal null, não conecta nem religa, status error, motivo em getStats().lastError; usarCanal igual.
+  Prova: node tests/node-smoke-canal-recusa.mjs = 22 ok/0 falha (saída 0); CONTROLE ponte de fcdc9e163 = 5 ok/17 falha
+  (saída 1). Smoke da linha 682c61c6a, prova por prova: 93/95 (herdadas schema-parity e tv-video, as mesmas de antes;
+  node_modules = atalho para o REAL, ignorado por .git/info/exclude).
+- ACHADO: a página web/teste-aparelhos (notebook, PACOTE 1a) tem a MESMA falha (nome errado → AO VIVO, e o simulador
+  dela publica). NÃO mexida na linha (a catraca 1b exige a página = pacote 1a). Conserto pronto guardado em
+  conserto-canal-pagina-notebook.diff (nesta pasta: página + catraca E4 node-smoke-teste-ao-vivo.mjs com «fora → null»);
+  entra com o notebook (pacote 1a, antes da frase dele, ou item 6). Dizer no painel.
+- RODANDO: catraca 1b (sha1 5b963f58) na REF 682c61c6a → scratchpad 20a60012 catraca-1b-15.txt (shell bes96a25x).
+  Esperado: reprovar SÓ nos 3 arquivos do conserto (classe «conserto depois da junção» sem laudo de fonte que cubra o
+  código novo). Triagem: régua certa × conserto novo legítimo → a catraca 1b continua provando a composição até
+  fcdc9e163 (87/0); o commit 682c61c6a se prova pela catraca própria (22/0 + controle 17 falhas) + smoke 93/95.
+- Painel: correções 1–3 do laudo AINDA NÃO aplicadas. Fatos a reconferir antes de escrever: obra do replay parada desde
+  02/11 (FICHA obra-replay-tv-20261030 NÃO achada em .claude-exec/ por esse nome; procurar), medicao-daily.log 02/11 14:43
+  erro 401 (não achado ainda), b12ace7ee = 30/10 22:02 e 103b1d594 = 01/11 18:28 (CONFERIDOS, auto-saves), 26 linhas
+  startRecording do painel.html (d1a8aa45d). JSON-base: scratchpad c7bb1f90 painel-1b-f5.json (8317 bytes).
+
+<!-- PLACAR-GERENCIADOR -->
+Placar gerado por gerenciador.py em 05/11 23:39 (fonte: fila.json).
+| # | item | estado · fase | auditoria (F4) | última prova |
+|---|---|---|---|---|
+| 1a | notebook: volta ideal + gravador numa versão | PRONTO-ESPERANDO-FRASE · F5 | catraca provas-item-1a.sh + revisor: APROVADO COM RESSALVAS (revisor-item-1a-20261105.md) | PRONTO-ESPERANDO-FRASE: Frase entregue: MIGRAR PARA PRODUÇÃO: P1 Fast notebook volta ideal e gravação do vídeo (PACOTE-notebook-versao-unica.md). Nada no ar. |
+| 1b | juntar versão da pista com a do iPhone | ABERTO · F4 | catraca provas-item-1b.sh + revisor: APROVADO COM RESSALVAS (7º revisor, revisor-item-1b-7-20261105.md; revisores 1–5 REPROVADO a catraca e consertados, 6º PARCIAL) | F4: F4 feita: catraca provas-item-1b.sh sha1 5b963f58 na linha fcdc9e163 = 87 ok, 0 falha (rodada 14, 22:46–22:50); casos 1–8 dos revisores 2–5 = 41 ok, 0 falha (22:52–23:23, todos saem 1 pelo motivo certo); 7º revisor não enganou (2 rodadas, saída 1). Resíduos na direção segura: indexOf(x) < -1, B2 do 6º, B1/B2/B3 do 7º. Nada no ar. |
+| 2 | app do celular sem vencer | AGUARDANDO · — | — | — |
+| 3 | relógio do GPS em tudo | AGUARDANDO · — | — | — |
+| 4 | acelerar × rolar + zerar no box | AGUARDANDO · — | — | — |
+| 5 | painel do Bruno: não fechar; gravação leva o plano | AGUARDANDO · — | — | — |
+| 6 | nuvem segura | AGUARDANDO · — | — | — |
+| 7 | celular: peças/manutenção/freios descem | AGUARDANDO · — | — | — |
+| 8 | TV do box: acompanhar Apple TV | AGUARDANDO · — | — | — |
+<!-- /PLACAR-GERENCIADOR -->

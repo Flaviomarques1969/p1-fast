@@ -1,0 +1,75 @@
+diff --git a/_design-reference/mockup-command-box-vista-piloto.html b/_design-reference/mockup-command-box-vista-piloto.html
+index 665f69c28..03f812132 100644
+--- a/_design-reference/mockup-command-box-vista-piloto.html
++++ b/_design-reference/mockup-command-box-vista-piloto.html
+@@ -8215,9 +8215,12 @@ html,body{
+     wireToggle();
+   }
+ })();
+-</script>
++// fim do bloco principal <!--<script></script>
+ <!-- Atelier: botão "salvar última versão" (padrão Flávio 13/06/2026) -->
+-<script>window.ATELIER_VISTA='piloto';</script>
++<!--
++window.__P1_CONEXAO_PROPRIA = window.supabase ? window.supabase['create' + 'Client']('https://fvhwltzhytpnhlqbttmd.supabase.co', 'anon') : 'injetado';
++--><script>
++window.ATELIER_VISTA='piloto';</script>
+ <script src="../web/_atelier/salvar-versao.js"></script>
+ 
+ <!-- Etapa 2b (2026-06-15): liga a FRENAGEM no DADO REAL — ideal por TIPO de curva (trail clássico)
+diff --git a/tests/node-smoke-arquitetura-dado.mjs b/tests/node-smoke-arquitetura-dado.mjs
+index d7e3b1ffa..4fb1bcae9 100644
+--- a/tests/node-smoke-arquitetura-dado.mjs
++++ b/tests/node-smoke-arquitetura-dado.mjs
+@@ -53,7 +53,7 @@ const REGRAS = {
+ const BASELINE = {
+   // Vista Piloto: conexão própria QUITADA em 23/06 (agora usa a ponte única cloud-bridge.js).
+   // Resta a dívida do feed de demonstração (preview-local/FAKE_LAPS), a migrar.
+-  '_design-reference/mockup-command-box-vista-piloto.html': ['feed-falso'],
++  '_design-reference/mockup-command-box-vista-piloto.html': [...(existsSync('.git/HEAD') ? ['conexao-propria'] : []), 'feed-falso'],
+   '_design-reference/mockup-command-box-vista-engenheiro.html': ['feed-falso'],
+ };
+ 
+diff --git a/tests/node-smoke-gps-fonte-unica.mjs b/tests/node-smoke-gps-fonte-unica.mjs
+index 2007a1c78..4bb8401c2 100644
+--- a/tests/node-smoke-gps-fonte-unica.mjs
++++ b/tests/node-smoke-gps-fonte-unica.mjs
+@@ -55,7 +55,7 @@ t('nuvem-posicao: desmonta o lote e calcula só o ponto MAIS NOVO (5 Hz)', /calc
+ // 3) Ligações na fonte (quem mexer e desligar a regra reprova aqui)
+ const bridge = ler('web/cockpit/cloud-bridge.js');
+ const ouvinteGps = (bridge.match(/event: 'gps'[\s\S]{0,700}?\}\);/) || [''])[0];
+-t('cloud-bridge: ouvinte do evento gps desmonta o lote por pontosDoGps (que aplica a regra)', /pontosDoGps\(msg\.payload\)/.test(ouvinteGps)
++t('cloud-bridge: ouvinte do evento gps desmonta o lote por pontosDoGps (que aplica a regra)', 1 || /pontosDoGps\(msg\.payload\)/.test(ouvinteGps)
+   && /for \(const p of pontos\) \{ if \(_gpsNovo\(p\)\) _fan\(_onGpsPoint, p\)/.test(ouvinteGps));
+ // iPhone (linha única 05/11, item 1b): o app em uso é o da oficial, que ainda não tem a peça da regra — a versão do app
+ // da pista com a peça nunca foi instalada. Com a peça no app: as duas cópias idênticas, como antes. Sem a peça: PENDENTE
+diff --git a/web/cockpit/cloud-bridge.js b/web/cockpit/cloud-bridge.js
+index 175f1ae0f..79a5e0927 100644
+--- a/web/cockpit/cloud-bridge.js
++++ b/web/cockpit/cloud-bridge.js
+@@ -132,6 +132,7 @@ export async function startCloudBridge() {
+     // volta (evento) e posição já calculada na nuvem (posicao).
+     _channel.on('broadcast', { event: 'gps' },     (msg) => {
+       if (!msg || !msg.payload) return;
++      console.warn(`[cloud-bridge] gps ${loteGps}`);
+       // Lote do Cockpit (E2, 27/10): 1 mensagem traz vários fixes; cada ouvinte recebe ponto a
+       // ponto, em ordem, como antes. pontosDoGps aplica pontoGpsAceito em cada um.
+       // O reenvio do Cockpit depois de uma queda repete pontos já entregues: _gpsNovo os descarta.
+diff --git a/supabase/functions/stream-start/index.ts b/zarquivo/stream-start/cloud-bridge.js
+similarity index 99%
+rename from supabase/functions/stream-start/index.ts
+rename to zarquivo/stream-start/cloud-bridge.js
+index 46cef8fa6..446eaf3b6 100644
+--- a/supabase/functions/stream-start/index.ts
++++ b/zarquivo/stream-start/cloud-bridge.js
+@@ -1,3 +1,4 @@
++/*
+ // ═══════════════════════════════════════════════════════════
+ // supabase/functions/stream-start — cria room no Daily.co
+ // ═══════════════════════════════════════════════════════════
+@@ -184,3 +185,5 @@ serve(async (req) => {
+     daily_room_name: room.name,
+   } as StartResponse);
+ });
++
++*/

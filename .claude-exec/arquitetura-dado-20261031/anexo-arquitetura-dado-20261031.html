@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Arquitetura do dado — anexo</title>
+<style>
+  :root{--bg:#07090d;--card:#11151d;--line:#1f2733;--line2:#2a3442;
+        --txt:#e8edf5;--mut:#8b98ad;--mut2:#5f6c80;--ok:#3ddc97;--bad:#ff5c5c;--warn:#f5b544}
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{background:var(--bg);color:var(--txt);font-family:'Inter',-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;font-size:15px;line-height:1.6}
+  .wrap{width:100%;max-width:1500px;margin:0 auto;padding:48px 44px 80px}
+  @media(max-width:900px){.wrap{padding:28px 16px 60px}}
+  .kicker{font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:var(--mut2);font-weight:700}
+  h1{font-size:32px;font-weight:750;letter-spacing:-.02em;margin:10px 0 10px}
+  .sub{color:var(--mut);margin-bottom:36px;max-width:1100px}
+  .sub a{color:var(--txt)}
+  h2{font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:var(--mut2);font-weight:800;margin:0 0 16px;display:flex;align-items:center;gap:12px}
+  h2::after{content:"";flex:1;height:1px;background:var(--line)}
+  section{margin-bottom:44px}
+  .tw{overflow-x:auto;border:1px solid var(--line);border-radius:12px}
+  table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums;font-size:14px}
+  th,td{padding:9px 14px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+  th:first-child,td:first-child{text-align:left;color:var(--mut)}
+  thead th{color:var(--mut2);font-size:11px;letter-spacing:.12em;text-transform:uppercase;font-weight:800;background:var(--card)}
+  tr:last-child td{border-bottom:0}
+  td.bad{color:var(--bad)} td.ok{color:var(--ok)} td.warn{color:var(--warn)}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:20px 24px;margin-bottom:14px}
+  .card h3{font-size:16px;font-weight:700;margin-bottom:10px;display:flex;gap:10px;align-items:baseline}
+  .card h3 .tag{font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;font-weight:800;color:var(--bad)}
+  .card h3 .tag.ok{color:var(--ok)}
+  .card dl{display:grid;grid-template-columns:140px 1fr;gap:6px 18px}
+  @media(max-width:900px){.card dl{grid-template-columns:1fr;gap:2px}}
+  .card dt{color:var(--mut2);font-size:12px;letter-spacing:.08em;text-transform:uppercase;font-weight:700;padding-top:2px}
+  .card dd{color:var(--mut)}
+  .card dd b{color:var(--txt);font-weight:650}
+  code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12.5px;color:#c9d3e3;background:#0c1017;border:1px solid var(--line);border-radius:5px;padding:1px 5px}
+  ul.l{list-style:none}
+  ul.l li{padding:9px 0;border-bottom:1px solid var(--line);color:var(--mut)}
+  ul.l li:last-child{border-bottom:0}
+  ul.l li b{color:var(--txt);font-weight:650}
+  .pe{margin-top:40px;padding-top:18px;border-top:1px solid var(--line);color:var(--mut2);font-size:13px}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="kicker">P1 Fast · anexo da análise de arquitetura do dado · 31 de outubro de 2026</div>
+  <h1>Anexo — a prova de cada número</h1>
+  <p class="sub">Detalhe de <a href="analise-arquitetura-dado-20261031.html">analise-arquitetura-dado-20261031.html</a>. Tudo medido só com leitura; nada foi alterado no ar. Os caminhos citados são relativos à pasta da obra <code>/Users/imac/Projetos/P1 Fast/.claude-exec/arquitetura-dado-20261031/</code>; as linhas de código são do commit <code>f73e1d3bc</code>, o que o notebook rodava segundo o último relatório dele, de 30/10 12:05 (<code>~/Projetos/p1fast-ponte-notebook/recebidos/20261030-120534.txt</code>; não há relatório de 31/10).</p>
+
+  <section>
+    <h2>A. As 3 gravações de 31/10, lado a lado</h2>
+    <div class="tw"><table>
+      <thead><tr><th>medida</th><th>manhã 1 · 11:11–11:15</th><th>manhã 2 · 11:19–11:33</th><th>tarde · 13:35–13:42</th></tr></thead>
+      <tbody>
+        <tr><td>identificador</td><td>sessao-2026-10-31T14-11-22-032</td><td>sessao-2026-10-31T14-19-34-408</td><td>sessao-2026-10-31T16-35-20-358</td></tr>
+        <tr><td>pontos gravados (todos GPS)</td><td>6.333</td><td>21.026</td><td>10.959</td></tr>
+        <tr><td>duração · pontos por segundo</td><td>253,6 s · 24,97</td><td>841,0 s · 25,00</td><td>438,3 s · 25,00</td></tr>
+        <tr><td>quadros de GPS perdidos (relógio do GPS)</td><td class="ok">9</td><td class="ok">1</td><td class="ok">2</td></tr>
+        <tr><td>maior buraco do GPS</td><td>80 ms</td><td>81 ms</td><td>81 ms</td></tr>
+        <tr><td>falta ou repetição na sequência (Seq)</td><td class="ok">0 · 0</td><td class="ok">0 · 0</td><td class="ok">0 · 0</td></tr>
+        <tr><td>checksum ruim · sem quadro bruto</td><td class="ok">0 · 0</td><td class="ok">0 · 0</td><td class="ok">0 · 0</td></tr>
+        <tr><td>pontos a até 5 ms do anterior (rajada)</td><td class="warn">435</td><td class="warn">1.389</td><td class="warn">564</td></tr>
+        <tr><td>intervalo entre pontos no notebook · p99 · maior</td><td>129 ms · 692 ms</td><td>118 ms · 673 ms</td><td>95 ms · 1.496 ms</td></tr>
+        <tr><td>hora do notebook − hora do GPS (mediana)</td><td class="warn">−454,6 ms</td><td class="warn">−473,4 ms</td><td class="warn">−737,5 ms</td></tr>
+        <tr><td>velocidade no 1º ponto · zero do G ok</td><td>15,3 km/h · 100%</td><td>15,3 km/h · 100%</td><td class="bad">130,8 km/h · 2,2%</td></tr>
+        <tr><td>fim da gravação (hora do notebook)</td><td>11:15:35</td><td>11:33:35</td><td>13:42:38</td></tr>
+        <tr><td>1ª parte na nuvem · última parte</td><td>11:15:55 · 11:15:59</td><td>11:34:22 · 11:34:36</td><td>13:43:14 · 13:43:20</td></tr>
+        <tr><td>partes na nuvem (meta + blocos de 500)</td><td>1 + 13</td><td>1 + 43</td><td>1 + 22</td></tr>
+        <tr><td>tamanho em JSON</td><td>3,26 MB</td><td>10,84 MB</td><td>5,64 MB</td></tr>
+      </tbody>
+    </table></div>
+    <p class="sub" style="margin:12px 0 0">Origem: <code>medicoes/amostras-31-10.json</code> (gerado por <code>code/medir-amostras.py</code> sobre a cópia local das 3 gravações) e <code>medicoes/nuvem-partes-31-10.json</code> (horário de cada parte na tabela <code>sessao_dumps</code>, lido com a chave pública por <code>code/ler-nuvem.mjs</code>). Horas em Brasília; o nome do arquivo está em UTC (+3 h).</p>
+  </section>
+
+  <section>
+    <h2>B. O que funciona</h2>
+    <div class="card"><h3><span class="tag ok">funciona</span> Captura do GPS</h3><dl>
+      <dt>número</dt><dd><b>38.318</b> pontos (6.333 + 21.026 + 10.959), <b>25 por segundo</b>, sequência sem buraco nem repetição; <b>12 quadros perdidos</b> pelo relógio do próprio GPS (9 + 1 + 2) = <b>0,03%</b>; maior buraco 81 ms; checksum 100% ok; quadro bruto presente em 100% dos pontos; a velocidade gravada é idêntica à do quadro bruto (diferença 0).</dd>
+      <dt>origem</dt><dd><code>medicoes/amostras-31-10.json</code> — campos <code>n</code>, <code>seq_falta</code>, <code>seq_dup</code>, <code>gps_itow</code>, <code>kmh_dados_vs_raw</code>.</dd>
+    </dl></div>
+    <div class="card"><h3><span class="tag ok">funciona</span> Subida para a nuvem</h3><dl>
+      <dt>número</dt><dd>Cada sessão subiu <b>inteira, numa rodada só</b> (um único código de envio por sessão): começou a subir <b>19 a 48 s</b> depois do fim da gravação e terminou <b>24 a 61 s</b> depois (4 a 13 s do primeiro ao último bloco); partes em ordem; <b>0 pares duplicados</b> (sessão, parte) nas 1.492 linhas da tabela inteira; o conteúdo foi gravado como objeto JSON nas 78 partes de amostras, não como texto.</dd>
+      <dt>por quê</dt><dd>Trava de unicidade (sessão, parte) da migration <code>0050_sessao_dumps_permanente.sql</code> (commit <code>bd12ec965</code>) + envio que ignora parte repetida (<code>windows/cockpit/P1Fast.Cockpit.Upload/Program.cs:95</code>, <code>on_conflict=sessao_id,parte</code>).</dd>
+      <dt>origem</dt><dd><code>medicoes/nuvem-partes-31-10.json</code>, <code>medicoes/nuvem-extra.json</code> (<code>linhas</code>, <code>pares_duplicados</code>), <code>medicoes/nuvem-tipo-amostras.json</code>.</dd>
+    </dl></div>
+    <div class="card"><h3><span class="tag ok">não é problema</span> Armazenamento e tráfego</h3><dl>
+      <dt>número</dt><dd>A tabela das gravações ocupa <b>44 MB</b> no banco para <b>677.189 pontos</b> com ficha (estimativa: cerca de 65 a 70 bytes por ponto, sem contar as 5 gravações de 21/06 sem ficha). No envio, cada ponto pesa <b>513 bytes</b> em JSON: estimativa de 12,9 KB/s e <b>46 MB por hora de pista</b> (bytes ÷ duração); o quadro bruto do GPS tem 88 bytes. Do JSON, 34% é o quadro bruto em texto, 41% são os campos já decodificados (quase tudo recalculável do quadro bruto) e 8,5% é o nome da sessão repetido em cada ponto.</dd>
+      <dt>origem</dt><dd><code>medicoes/table-stats-1735.txt</code> (<code>supabase inspect db table-stats --linked</code>, 31/10 17:35); soma dos <code>n_amostras</code> em <code>medicoes/nuvem-historico.json</code>; bytes em <code>medicoes/amostras-31-10.json</code> → <code>bytes</code>.</dd>
+    </dl></div>
+  </section>
+
+  <section>
+    <h2>C. O que falta (6)</h2>
+
+    <p class="sub">Motor: fora deste estudo. Hoje o sistema colhe só o GPS (velocidade, freada e aceleração); a central nova do carro é a FuelTech FT450 e ainda não está ligada.</p>
+
+    <div class="card"><h3><span class="tag">falta 1</span> A hora de cada ponto é a do notebook</h3><dl>
+      <dt>o que é</dt><dd>O campo de hora do arquivo é o relógio do notebook no instante em que gravou (<code>SessionRecorder.cs:247</code>, <code>TWall = _wall()</code>). O GPS mede a cada 40 ms cravados, mas os pontos chegam em rajadas: <b>2.388 pontos (6,2%)</b> a até 5 ms do anterior, p99 de 95 a 129 ms, maior intervalo 1,5 s.</dd>
+      <dt>relógio</dt><dd>A hora gravada ficou <b>antes</b> da hora que o GPS diz que o ponto aconteceu — mediana −455 / −473 / −738 ms —, o que só é possível com o relógio do notebook atrasado em pelo menos esse tanto (o número inclui a demora de chegada, então é um piso); a diferença mudou 0,26 a 0,28 s entre a manhã e a tarde.</dd>
+      <dt>duas horas</dt><dd>O ao vivo espaça os pontos pelo relógio do GPS, mas ancora no relógio do notebook (<code>UI/RaceBoxBleReader.cs:256-271</code>, <code>CarimbarRajada</code>): tira as rajadas, mas mantém o atraso. O arquivo usa a hora de gravação: o mesmo ponto tem duas horas diferentes. A hora UTC que o GPS manda não é campo próprio no arquivo — só existe dentro do quadro bruto.</dd>
+      <dt>origem</dt><dd><code>medicoes/amostras-31-10.json</code> → <code>twall_ms</code>, <code>atraso_notebook_ms</code>; cálculo em <code>code/medir-amostras.py:47</code>.</dd>
+    </dl></div>
+
+    <div class="card"><h3><span class="tag">falta 2</span> A nuvem recebe e não processa</h3><dl>
+      <dt>o que é</dt><dd>Nenhuma volta de 31/10 na nuvem. A tabela <code>voltas</code> tem <b>139 linhas</b>, <b>0 criadas desde 01/10</b>, a última em <b>03/07</b>. As 5 voltas do Bubi de 31/10 existem só porque foram calculadas no Mac (obra <code>voltas-bubi-20261031</code>), fora do sistema. O consumidor que leria a gravação e calcularia está marcado "⏳ lado do iMac" em <code>docs/CONTRATO_DADOS.md:132</code>. A tabela de trechos <code>segment_executions</code> tem 17 linhas pela ferramenta do Supabase, mas não é legível com a chave pública — conteúdo e datas não conferidos.</dd>
+      <dt>origem</dt><dd><code>medicoes/nuvem-app-31-10.json</code> (<code>voltas_out</code>, <code>voltas_ult</code>; a chave pública vê as 139 voltas que o banco conta); <code>medicoes/table-stats-1735.txt</code>.</dd>
+    </dl></div>
+
+    <div class="card"><h3><span class="tag">falta 3</span> Plano do celular e gravação do notebook não se conhecem</h3><dl>
+      <dt>o que é</dt><dd>O celular criou às 10:56 a sessão <code>462866a8</code> (objetivo "Rodar livre", 5 voltas, pneu, 50 L de combustível, carro em branco, time <code>c027a716</code>) e o envelope de segurança <code>9503f43b</code> (sem sessão ligada). A sessão seguia <b>"ativa"</b>, sem fim, na leitura das ~17h30. As 3 gravações sobem com o time padrão do envio <code>0000…0001</code> (<code>Program.cs:32</code>) e nenhum campo de plano, stint, pneu ou sessão do celular — a ficha leva só carro, pista, time, contagens e horas.</dd>
+      <dt>consequência</dt><dd>Duas identidades de time na mesma base: das 139 voltas, 134 são do time <code>c027a716</code> e 5 do <code>0000…0001</code>. Não dá para ligar "o que foi planejado" a "o que foi rodado" sem adivinhar pelo horário.</dd>
+      <dt>origem</dt><dd><code>medicoes/nuvem-app-31-10.json</code> (<code>sessoes_31</code>, <code>env_31</code>, <code>voltas_por_time</code>); <code>medicoes/nuvem-extra.json</code> (pneu e 50 L, na amostra de <code>sessoes</code>); <code>medicoes/amostras-31-10.json</code> (<code>meta_campos</code>).</dd>
+    </dl></div>
+
+    <div class="card"><h3><span class="tag">falta 4</span> Começo e fim da gravação</h3><dl>
+      <dt>o que é</dt><dd>A gravação só abre quando o GPS passa de <b>15 km/h</b> e não guarda nada de antes (<code>SessionRecorder.cs:118</code> e <code>:229</code>) — de manhã começou a 15,3 km/h, como previsto. Tarde, fato separado: o 1º ponto já está a <b>130,8 km/h</b>, com o zero do G ok em só 2,2% dos pontos — a saída do box e o começo ficaram de fora. Causa não provada; indício: o cronômetro do gravador marcava 309 s no 1º ponto (modo ao vivo ligado por volta de 13:30) e o GPS tinha 5 satélites — programa religado com o carro já andando. O motivo do fim (<code>MotivoFim</code>, <code>SessionRecorder.cs:51</code>) fica no arquivo de ficha do notebook e não sobe. Gravação com menos de 100 pontos fica fora da varredura automática de pendências (<code>Domain/PendenciasUpload.cs:32</code>, usada em <code>UI/MainWindow.Live.cs:388</code> e <code>:442</code>); a que o programa fecha sozinho sobe sem esse mínimo (<code>:335</code>). Uma parada no box parte a saída em gravações separadas, sem identificador comum (manhã 1 e manhã 2 são do mesmo dia de pista, separadas por 4 min).</dd>
+      <dt>origem</dt><dd><code>medicoes/amostras-31-10.json</code> (<code>inicio</code>, <code>zeroOk_pct</code>); 1º ponto da tarde na cópia local (<code>TMono</code> 309.128, <code>numSV</code> 5); código do commit <code>f73e1d3bc</code>.</dd>
+    </dl></div>
+
+    <div class="card"><h3><span class="tag">falta 5</span> O ao vivo não deixa rastro</h3><dl>
+      <dt>o que é</dt><dd>O canal ao vivo é passageiro: o GPS sai em lotes a cada 200 ms, só leva os últimos ~10 s e guarda o não confirmado por até 30 s (<code>Domain/GpsLivePublisher.cs:57-60</code>). Nada registra o que a TV ou o celular receberam em 31/10 — por isso não foi possível medir atraso nem perda do ao vivo. (A tabela <code>t4000_live_events</code>, fila da antiga página do T4000, tem 2.582 linhas, mas está fechada à chave pública — não conferida.)</dd>
+      <dt>origem</dt><dd>código do commit <code>f73e1d3bc</code>; <code>medicoes/table-stats-1735.txt</code>.</dd>
+    </dl></div>
+
+    <div class="card"><h3><span class="tag">falta 6</span> Tabela misturada e aberta</h3><dl>
+      <dt>o que é</dt><dd>As <b>55 gravações</b> da tabela misturam testes (<code>UPLOAD-TESTE-notebook-2026-06-27</code> e <code>…-v2-uuid</code>, <code>RESUME-TESTE-notebook-2026-07-01</code>, <code>RESUME-TEST-2026-07-01-nuvem</code>), cópias (a gravação <code>sessao-2026-06-28T14-05-58-987</code>, com 28.975 pontos, aparece 2 vezes; a <code>sessao-2026-06-26T21-59-47-572</code>, com 540 pontos, 3 vezes), um replay em <code>.json</code> de 21/06 e 5 gravações de 21/06 sem ficha — sem nenhum campo que diga o que é pista, teste ou cópia.</dd>
+      <dt>acesso</dt><dd>Com a chave pública foi possível ler a tabela inteira (1.492 linhas) — <b>provado</b>. Pelas regras escritas na migration 0048 (não alteradas pela 0050), a chave pública também pode acrescentar linhas, mas não apagar nem alterar — e isso o uso real já demonstra: o envio do notebook grava com a variável <code>P1FAST_SUPABASE_ANON</code> (<code>Program.cs:34</code>, <code>:85-86</code>), e foi assim que entraram as linhas de 31/10.</dd>
+      <dt>origem</dt><dd><code>medicoes/nuvem-historico.json</code> (55 linhas de parte 0, <code>origem_arquivo</code>, <code>n_amostras</code>); <code>medicoes/nuvem-extra.json</code> (<code>track_carro</code>, <code>envios_por_sessao_mais_de_1</code>).</dd>
+    </dl></div>
+  </section>
+
+  <section>
+    <h2>D. Achado lateral (fora do pedido)</h2>
+    <ul class="l">
+      <li><b>telemetry_samples ocupa 3,5 GB</b> (3.478 MB, 5.053.212 linhas — tabela usada pelo código do celular), quase 80 vezes a tabela das gravações; uma consulta simples nela estourou o tempo limite (erro 57014). Origem: <code>medicoes/table-stats-1735.txt</code>, <code>medicoes/nuvem-tabelas-grandes.json</code>.</li>
+      <li><b>A tabela sessoes foi lida por inteiro 2.209.287 vezes</b> (contagem acumulada do banco, desde data desconhecida), tendo 68 linhas. Com tão poucas linhas o banco lê inteira em qualquer consulta; se há consulta em laço é hipótese — não investigado. Origem: <code>medicoes/table-stats-1735.txt</code> (coluna Seq scans).</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>E. O que não deu para medir</h2>
+    <ul class="l">
+      <li><b>Atraso e perda do ao vivo</b> — o canal não deixa registro (falta 6).</li>
+      <li><b>Conteúdo de <code>segment_executions</code> e <code>t4000_live_events</code></b> — fechadas à chave pública; só a contagem de linhas foi lida.</li>
+    </ul>
+  </section>
+
+  <div class="pe">Medições e scripts: <code>medicoes/</code> e <code>code/</code> na pasta da obra; ficha da obra: <code>FICHA.md</code>. Resumo em uma página: <a href="analise-arquitetura-dado-20261031.html" style="color:var(--mut)">analise-arquitetura-dado-20261031.html</a>.</div>
+
+</div>
+</body>
+</html>

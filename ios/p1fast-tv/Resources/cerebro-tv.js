@@ -1,15 +1,25 @@
 // GERADO por ios/p1fast-tv/tools/empacotar-cerebro.mjs — NÃO EDITAR À MÃO.
-// impressao-da-fonte: a04c9ebf1bf0fd03
-// fontes (23): ios/p1fast-tv/tools/entrada-cerebro.js, web/cockpit/catalogo-treinos.js, web/cockpit/cockpit-state.js, web/cockpit/gps-fonte-unica.js, web/cockpit/mensagens-pedagogicas.js, web/cockpit/pista-brasilia-commandbox.js, web/cockpit/pista-oficial-brasilia.js, web/cockpit/supabase-config.js, web/cockpit/trecho-detector.js, web/cockpit/treino-stint.js, web/command-box/cerebro/cerebro-freadas.js, web/command-box/cerebro/cerebro-gps-tv.js, web/command-box/cerebro/cerebro-pagina-volta.js, web/command-box/cerebro/cerebro-tv-blocos-gps.js, web/command-box/cerebro/cerebro-tv-sinal.js, web/command-box/cerebro/cerebro-tv-visoes.js, web/command-box/cerebro/chegada-gps.js, web/command-box/cerebro/traseira-giro.js, web/command-box/cerebro/trechos-volta.js, web/command-box/cerebro/troca-marcha-g.js, web/command-box/pista-cb-polyline.js, web/command-box/tipos-curva-brasilia.js, web/command-box/trechos-brasilia.js
+// impressao-da-fonte: d816fed0cdf3e689
+// fontes (27): ios/p1fast-tv/tools/entrada-cerebro.js, src/domain/geo.js, src/domain/velocidade.js, web/cockpit/catalogo-treinos.js, web/cockpit/cockpit-state.js, web/cockpit/geo.js, web/cockpit/gps-fonte-unica.js, web/cockpit/mensagens-pedagogicas.js, web/cockpit/pista-brasilia-commandbox.js, web/cockpit/pista-oficial-brasilia.js, web/cockpit/supabase-config.js, web/cockpit/trecho-detector.js, web/cockpit/treino-stint.js, web/cockpit/velocidade.js, web/command-box/cerebro/cerebro-freadas.js, web/command-box/cerebro/cerebro-gps-tv.js, web/command-box/cerebro/cerebro-pagina-volta.js, web/command-box/cerebro/cerebro-tv-blocos-gps.js, web/command-box/cerebro/cerebro-tv-sinal.js, web/command-box/cerebro/cerebro-tv-visoes.js, web/command-box/cerebro/chegada-gps.js, web/command-box/cerebro/traseira-giro.js, web/command-box/cerebro/trechos-volta.js, web/command-box/cerebro/troca-marcha-g.js, web/command-box/pista-cb-polyline.js, web/command-box/tipos-curva-brasilia.js, web/command-box/trechos-brasilia.js
 (() => {
-  // web/command-box/cerebro/chegada-gps.js
-  var DEBOUNCE_MS = 5e3;
+  // src/domain/geo.js
+  var R_TERRA_M = 6378137;
+  var D2R = Math.PI / 180;
+  var M_POR_GRAU_LAT = 110540;
+  function mPorGrauLng(lat) {
+    return 111320 * Math.cos(lat * D2R);
+  }
+  function distanciaPontos(a, b) {
+    const x = (b.lng - a.lng) * D2R * Math.cos((a.lat + b.lat) / 2 * D2R);
+    const y = (b.lat - a.lat) * D2R;
+    return Math.hypot(x, y) * R_TERRA_M;
+  }
   function sideOfLine(p, a, b) {
     return (b.lng - a.lng) * (p.lat - a.lat) - (b.lat - a.lat) * (p.lng - a.lng);
   }
   function caminhoCruzaLinha(p0, p1, a, b) {
-    const kLat = 110540;
-    const kLng = 111320 * Math.cos(a.lat * Math.PI / 180);
+    const kLat = M_POR_GRAU_LAT;
+    const kLng = mPorGrauLng(a.lat);
     const X = (q) => (q.lng - a.lng) * kLng;
     const Y = (q) => (q.lat - a.lat) * kLat;
     const r = { x: X(p1) - X(p0), y: Y(p1) - Y(p0) };
@@ -21,6 +31,9 @@
     const u = (qp.x * r.y - qp.y * r.x) / den;
     return v >= 0 && v <= 1 && u >= -0.5 && u <= 1.5;
   }
+
+  // web/command-box/cerebro/chegada-gps.js
+  var DEBOUNCE_MS = 5e3;
   function criarDetectorChegada(marco, onChegada = () => {
   }) {
     if (!marco || !marco.a_gps || !marco.b_gps) {
@@ -210,6 +223,15 @@
     return { ler };
   }
 
+  // src/domain/velocidade.js
+  var FATOR_KMH = 3.6;
+  function msParaKmh(ms) {
+    return ms * FATOR_KMH;
+  }
+  function kmhParaMs(kmh) {
+    return kmh / FATOR_KMH;
+  }
+
   // web/command-box/cerebro/traseira-giro.js
   var KMH_MIN2 = 30;
   var GLAT_MIN = 0.2;
@@ -220,7 +242,7 @@
   var APRENDER_GLAT = 0.3;
   var G_MS2 = 9.80665;
   function giroEsperadoDps(gLat, kmh) {
-    const v = kmh / 3.6;
+    const v = kmhParaMs(kmh);
     return v > 0 ? gLat * G_MS2 / v * 180 / Math.PI : 0;
   }
   function criarDetectorTraseira() {
@@ -332,12 +354,12 @@
       "nome": "CURVA 01",
       "entrada_line_gps": {
         "a": {
-          "lat": -15.7721115,
-          "lng": -47.8981304
+          "lat": -15.772147,
+          "lng": -47.898942
         },
         "b": {
-          "lat": -15.7719055,
-          "lng": -47.8982869
+          "lat": -15.7723863,
+          "lng": -47.8988498
         }
       },
       "saida_line_gps": {
@@ -361,12 +383,12 @@
       "nome": "CURVA DA RETA OPOSTA",
       "entrada_line_gps": {
         "a": {
-          "lat": -15.7736357,
-          "lng": -47.9012942
+          "lat": -15.7738283,
+          "lng": -47.9004248
         },
         "b": {
-          "lat": -15.7738691,
-          "lng": -47.9013007
+          "lat": -15.7735953,
+          "lng": -47.9004402
         }
       },
       "saida_line_gps": {
@@ -390,12 +412,12 @@
       "nome": "CURVA 2",
       "entrada_line_gps": {
         "a": {
-          "lat": -15.7788292,
-          "lng": -47.8958051
+          "lat": -15.7777681,
+          "lng": -47.8956002
         },
         "b": {
-          "lat": -15.7788084,
-          "lng": -47.8954879
+          "lat": -15.7777931,
+          "lng": -47.8959171
         }
       },
       "saida_line_gps": {
@@ -419,12 +441,12 @@
       "nome": "CURVA DA JUNÇÃO",
       "entrada_line_gps": {
         "a": {
-          "lat": -15.7788678,
-          "lng": -47.9012248
+          "lat": -15.7789217,
+          "lng": -47.9004853
         },
         "b": {
-          "lat": -15.7791192,
-          "lng": -47.9012172
+          "lat": -15.7786759,
+          "lng": -47.9005409
         }
       },
       "saida_line_gps": {
@@ -448,12 +470,12 @@
       "nome": "CURVA DA BRUXA",
       "entrada_line_gps": {
         "a": {
-          "lat": -15.7742106,
-          "lng": -47.8967117
+          "lat": -15.7751628,
+          "lng": -47.896941
         },
         "b": {
-          "lat": -15.7742424,
-          "lng": -47.8969517
+          "lat": -15.7751769,
+          "lng": -47.8966992
         }
       },
       "saida_line_gps": {
@@ -477,12 +499,12 @@
       "nome": "CURVA DO PLACAR",
       "entrada_line_gps": {
         "a": {
-          "lat": -15.7745902,
-          "lng": -47.8985342
+          "lat": -15.7748094,
+          "lng": -47.8991685
         },
         "b": {
-          "lat": -15.7744208,
-          "lng": -47.898723
+          "lat": -15.7749891,
+          "lng": -47.8989902
         }
       },
       "saida_line_gps": {
@@ -506,12 +528,12 @@
       "nome": 'CURVA "S"',
       "entrada_line_gps": {
         "a": {
-          "lat": -15.776674,
-          "lng": -47.9014559
+          "lat": -15.7770507,
+          "lng": -47.9008287
         },
         "b": {
-          "lat": -15.7769575,
-          "lng": -47.9015447
+          "lat": -15.7767558,
+          "lng": -47.9008015
         }
       },
       "saida_line_gps": {
@@ -583,16 +605,7 @@
   // web/cockpit/trecho-detector.js
   var DEG2RAD = Math.PI / 180;
   var RAD2DEG = 180 / Math.PI;
-  var EARTH_R_M = 6378137;
-  function distMeters(a, b) {
-    const lat1 = a.lat * DEG2RAD;
-    const lat2 = b.lat * DEG2RAD;
-    const dLat = lat2 - lat1;
-    const dLng = (b.lng - a.lng) * DEG2RAD;
-    const x = dLng * Math.cos((lat1 + lat2) / 2);
-    const y = dLat;
-    return Math.sqrt(x * x + y * y) * EARTH_R_M;
-  }
+  var distMeters = distanciaPontos;
   var TrechoFase = Object.freeze({
     ANTES_ENTRADA: "antes-entrada",
     ENTRADA_FREIO: "entrada-freio",
@@ -637,7 +650,7 @@
     return lat < -15.7 && lat > -15.8 && lng < -47.8 && lng > -48;
   }
   function distM(a, b) {
-    const kLat = 110540, kLng = 111320 * Math.cos(a.lat * Math.PI / 180);
+    const kLat = M_POR_GRAU_LAT, kLng = mPorGrauLng(a.lat);
     return Math.hypot((b.lat - a.lat) * kLat, (b.lng - a.lng) * kLng);
   }
   function mod1(v) {
@@ -1371,7 +1384,7 @@
     return Math.round(v * 1e3) / 1e3;
   }
   function distM2(a, b) {
-    const kLat = 110540, kLng = 111320 * Math.cos(a.lat * Math.PI / 180);
+    const kLat = M_POR_GRAU_LAT, kLng = mPorGrauLng(a.lat);
     return Math.hypot((b.lat - a.lat) * kLat, (b.lng - a.lng) * kLng);
   }
   function num(v) {
@@ -1423,7 +1436,7 @@
     function razaoAte(fim) {
       const dt = (fim.t - ini.t) / 1e3;
       if (dt >= 0.8 && dt <= 1.5 && nK > 0) {
-        const kmhDist = dist / dt * 3.6;
+        const kmhDist = msParaKmh(dist / dt);
         if (kmhDist >= KMH_MIN_CONFERIR) return somaK / nK / kmhDist;
       }
       return null;
@@ -1774,7 +1787,7 @@
       while (b < perfil.length - 1 && perfil[b].t - perfil[i].t < G_VEL_JANELA_S) b++;
       const pa = perfil[a], pb = perfil[b], dt = pb.t - pa.t;
       if (pa.kmh == null || pb.kmh == null || !(dt >= G_VEL_JANELA_S)) continue;
-      out[i] = (pb.kmh - pa.kmh) / 3.6 / dt / G0;
+      out[i] = kmhParaMs(pb.kmh - pa.kmh) / dt / G0;
     }
     return out;
   }

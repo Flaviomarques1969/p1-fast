@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GPS do P1 Fast — anexo</title>
+<style>
+  :root{--bg:#07090d;--card:#11151d;--line:#1f2733;--line2:#2a3442;
+        --txt:#e8edf5;--mut:#8b98ad;--mut2:#5f6c80;--ok:#3ddc97;--bad:#ff5c5c;--warn:#f5b544;--info:#6aa8ff}
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{background:var(--bg);color:var(--txt);font-family:'Inter',-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;font-size:15px;line-height:1.6}
+  .wrap{width:100%;max-width:1600px;margin:0 auto;padding:48px 44px 80px}
+  @media(max-width:900px){.wrap{padding:28px 16px 60px}}
+  .kicker{font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:var(--mut2);font-weight:700}
+  h1{font-size:32px;font-weight:750;letter-spacing:-.02em;margin:10px 0 10px}
+  .sub{color:var(--mut);margin-bottom:40px}
+  .sub a{color:var(--mut)}
+  h2{font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:var(--mut2);font-weight:800;margin:44px 0 16px;display:flex;align-items:center;gap:12px}
+  h2::after{content:"";flex:1;height:1px;background:var(--line)}
+  .tbl{overflow-x:auto;border:1px solid var(--line);border-radius:12px}
+  table{width:100%;border-collapse:collapse;min-width:900px}
+  th,td{text-align:left;padding:11px 14px;border-bottom:1px solid var(--line);vertical-align:top}
+  th{font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--mut2);font-weight:800;background:var(--card)}
+  tr:last-child td{border-bottom:0}
+  td{color:var(--mut)}
+  td:first-child{color:var(--txt);font-weight:600}
+  td.num{font-variant-numeric:tabular-nums;white-space:nowrap;color:var(--txt)}
+  .tag{display:inline-block;font-size:11.5px;font-weight:700;padding:1px 8px;border-radius:6px;border:1px solid var(--line2);white-space:nowrap}
+  .t-ok{color:var(--ok);border-color:#1f4a3a}
+  .t-bad{color:var(--bad);border-color:#4a2626}
+  .t-warn{color:var(--warn);border-color:#4a3a1f}
+  .t-info{color:var(--info);border-color:#22344f}
+  code{font-family:'SF Mono',ui-monospace,Menlo,monospace;font-size:12.5px;color:#c7d2e3}
+  p.nota{color:var(--mut);margin-top:12px;max-width:1200px}
+  .pe{margin-top:44px;padding-top:20px;border-top:1px solid var(--line);color:var(--mut2);font-size:13px;line-height:1.7}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="kicker">P1 Fast · anexo da análise do GPS · 27 de outubro de 2026</div>
+  <h1>Anexo — origem de cada número e funções por tela</h1>
+  <p class="sub">Detalhe de <a href="analise-gps-desempenho-20261027.html">analise-gps-desempenho-20261027.html</a>. Medição: volta de rua gravada pelo notebook em 27/10/2026 das 00h24 às 00h29 pela versão de ensaio (etapa 4) do cockpit; arquivo chegou ao iMac às 00h45 (<code>~/Projetos/p1fast-ponte-notebook/gravacoes/20261027-004524-…jsonl</code>). 7.345 leituras do RaceBox em 293,8 s, 190 delas com o carro parado. Scripts e saídas em <code>~/Projetos/P1 Fast/.claude-exec/analise-gps-20261027/</code>.</p>
+
+  <h2>1. O que o RaceBox entrega (medido)</h2>
+  <div class="tbl"><table>
+    <tr><th>Medida</th><th>Valor</th><th>O que significa</th><th>Origem</th></tr>
+    <tr><td>Leituras por segundo</td><td class="num">25,0</td><td>Medido: 7.345 leituras em 293,8 s. Daí, por conta: ponto a cada 0,67 m a 60 km/h, 1,11 m a 100 km/h, 1,67 m a 150 km/h.</td><td>contagem na gravação; metros em <code>capacidade.txt</code></td></tr>
+    <tr><td>Precisão da posição</td><td class="num">0,28 m (p95 0,35 m)</td><td>Precisão que o próprio aparelho informa (não aferida por nós). Suficiente para marcar freada e ápice a poucos metros.</td><td><code>capacidade.txt</code></td></tr>
+    <tr><td>Ruído do G</td><td class="num">≈ 0,015 G</td><td>Parado: gx 0,015 · gy 0,006 · gz 0,004. Rodando acima de 30 km/h: 0,015 · 0,015 · 0,022. Bem abaixo de uma freada (0,2 G ou mais).</td><td><code>capacidade.txt</code></td></tr>
+    <tr><td>Zero do suporte (parado)</td><td class="num">gx −0,048 · lateral −0,035</td><td>O aparelho fica levemente inclinado no carro. Descontando esse zero, a diferença média (na volta inteira) entre o G calculado pelo GPS e o G do acelerômetro cai de 0,049 para 0,001 G.</td><td><code>capacidade2.txt</code></td></tr>
+    <tr><td>Fases acima de 20 km/h</td><td class="num">31% · 33% · 36%</td><td>Acelerando · freando · embalo, com o zero descontado. Sem o zero dava 23% · 53% · 24% — mais da metade da volta pareceria freada.</td><td><code>capacidade2.txt</code> × <code>capacidade.txt</code></td></tr>
+    <tr><td>Freadas e curvas reconhecidas pelo G</td><td class="num">11 freadas · 8 curvas</td><td>Trechos acima de 0,12 G de freio e de 0,15 G lateral, sem referência externa para conferir. Contados sem descontar o zero do suporte: freada mais forte −0,30 G, curva 0,42 G, combinado 0,43. Com o zero descontado, a maior frenagem é −0,26 G.</td><td><code>capacidade.txt</code>; frenagem com zero em <code>capacidade2.txt</code></td></tr>
+    <tr><td>Pancadas verticais</td><td class="num">19</td><td>Batidas acima de 0,15 G no eixo vertical (buracos, lombadas; na pista: zebras).</td><td><code>capacidade.txt</code></td></tr>
+    <tr><td>Troca de marcha pelo G</td><td class="num">2 prováveis</td><td><span class="tag t-warn">não provado</span> Na rua aparecem só 2 "buracos" no G durante aceleração; outro critério (em <code>capacidade.txt</code>) achou 0. Precisa ser provado na pista.</td><td><code>capacidade2.txt</code> × <code>capacidade.txt</code></td></tr>
+  </table></div>
+
+  <h2>2. Detector de freada do cockpit hoje × acelerômetro</h2>
+  <p class="nota">O cockpit do notebook (.exe) marca freada pela queda de velocidade, calculada pela distância entre posições (ponto aceito a cada 3 m ou mais), com média de 5 pontos e limiar de 0,5 G (<code>windows/cockpit/P1Fast.Cockpit.Domain/TrechoDetector.cs:30-31</code>; o protótipo web usa o mesmo limiar em <code>web/cockpit/trecho-detector.js:119</code>). O cockpit real só procura freada depois de cruzar a entrada de um trecho da pista, uma vez por trecho; por isso a tabela abaixo é <b>simulação da mesma conta</b> rodada sobre a volta inteira, não marcação real. Comparação contra o acelerômetro do RaceBox na mesma volta. "Freada real" aqui = 8 freadas acima de 25 km/h com mais de 0,12 G, vistas só pelo passado (como seria ao vivo); é um critério mais rígido que o da seção 1, que conta 11.</p>
+  <div class="tbl"><table>
+    <tr><th>Cenário (simulado)</th><th>Cruzamentos do limiar 0,5 G sem freada</th><th>"Desaceleração" calculada</th><th>Freadas reais percebidas (de 8)</th><th>Atraso mediano</th><th>Origem</th></tr>
+    <tr><td>Conta pela posição com o relógio da chegada do dado (como a versão principal do código faz)</td><td class="num">11 (≈7 episódios)</td><td class="num">−1,84 a +3,86 G</td><td class="num">6 a 0,20 G</td><td class="num">0,60 s / 13,5 m (a 0,20 G)</td><td><code>atraso.txt</code></td></tr>
+    <tr><td>Conta pela posição com o relógio ideal do GPS (melhor caso; a versão de ensaio só corrige dentro de cada pacote Bluetooth e fica entre as duas linhas)</td><td class="num">0</td><td class="num">−0,24 a +0,66 G</td><td class="num">0 a 0,50 G · 4 a 0,15 G</td><td class="num">2,54 s / 49,8 m mediana, máx. 3,28 s (a 0,15 G)</td><td><code>atraso-itow.txt</code></td></tr>
+    <tr><td>Acelerômetro do RaceBox (referência)</td><td class="num">—</td><td class="num">−0,28 a +0,31 G</td><td class="num">8</td><td class="num">imediato</td><td><code>atraso.txt</code></td></tr>
+  </table></div>
+  <p class="nota">Leitura: com o relógio da chegada, a conta pela posição oscila de −1,84 a +3,86 G numa rua onde o acelerômetro, no sentido do carro, nunca passou de 0,31 G, e cruza o limiar de freada sem freada. A 0,50 G ela "percebe" 5 das 8 freadas, mas nenhuma freada real passou de 0,31 G: quem cruza é o ruído, por isso a tabela usa 0,20 G. Com o relógio ideal do GPS os cruzamentos falsos somem, mas a freada passa a ser percebida, em mediana, 2,5 s e 50 m depois, e só 4 das 8. Quanto a versão de ensaio dá na prática não foi medido. O acelerômetro não tem nenhum dos dois problemas. <span class="tag t-warn">estimativa</span> No autódromo as freadas são mais fortes e o atraso deve ser menor; medir no treino de sábado 31/10.</p>
+
+  <h2>3. Estado do código (lido no repositório)</h2>
+  <div class="tbl"><table>
+    <tr><th>Peça</th><th>Hoje</th><th>Onde</th></tr>
+    <tr><td>Leitor do RaceBox no notebook (versão principal do código)</td><td>Lê posição, velocidade, rumo, satélites e precisão; <b>não lê o G</b>. A velocidade do RaceBox é descartada e recalculada pela distância/tempo.</td><td><code>GpsFiltroAoVivo.cs</code>, <code>RaceBoxBleReader</code> (branch <code>claude/fase2-ia-temperatura</code>)</td></tr>
+    <tr><td>Versão de ensaio (etapa 4) — a que gravou a volta</td><td>Lê G e relógio do GPS, espaça pelo relógio do GPS os pontos que chegam no mesmo pacote, grava gx/gy/gz e já os manda no canal ao vivo (nenhuma tela lê) — com o aviso no código "ainda não alimenta a lógica da tela". Ainda calcula a velocidade pela posição. Tem a volta ao vivo.</td><td><code>MainWindow.Live.cs:552-561, 581-583</code> (branch <code>claude/gps-pacote-bruto-etapa4-20261027</code>)</td></tr>
+    <tr><td>Canal ao vivo (nuvem)</td><td>Na versão principal, o notebook publica posição como <code>{lat,lng,kmh,numSV,fix,accM,tWall}</code>, sem G. O G que as telas leem no canal vem da injeção do carro, não do RaceBox.</td><td><code>GpsLivePublisher.cs:9</code>; <code>web/cockpit/t3000-usb-parser.js:156-161</code>; <code>web/cockpit/cloud-bridge.js:224</code></td></tr>
+    <tr><td>iPhone</td><td>Usa GPS e sensores próprios, não conversa com o RaceBox, e publica posição no <b>mesmo canal</b> e no mesmo evento <code>gps</code> que o notebook (até 5 por segundo, campo <code>speedKmh</code> no lugar de <code>kmh</code>, etiqueta <code>iphone-gps</code>). Nenhuma tela filtra pela etiqueta. <span class="tag t-bad">risco</span> a TV mistura as duas fontes. A decisão ADR-007 já diz "1 aparelho = 1 fonte por sessão".</td><td><code>ios/p1fast-ios/Sources/Telemetry/CockpitGpsPublisher.swift:23,29,57</code></td></tr>
+    <tr><td>Filtro de precisão do Command Box (TV)</td><td>Confere o campo <code>hacc</code>, mas o canal manda <code>accM</code>: o filtro de pontos ruins do corte de volta nunca atua.</td><td><code>web/command-box/cerebro/cerebro-vivo.js:66</code></td></tr>
+    <tr><td>Command Box (TV) — mapa, delta, frenagem</td><td>O mapa já anda pela posição ao vivo do canal (volta gravada só no modo de teste). Frenagem e passagem por curva vêm de voltas gravadas; o delta é zero no modo real e sintético na demonstração; setores não têm código (só a decisão ADR-006).</td><td><code>_design-reference/mockup-command-box-vista-piloto.html</code> (funções <code>__aplicarFrenagemReal</code>, <code>liveDelta</code>)</td></tr>
+  </table></div>
+
+  <h2>4. Funções possíveis, por tela</h2>
+  <div class="tbl"><table>
+    <tr><th>Função</th><th>Tela</th><th>Estado</th><th>Depende de</th><th>Prova</th></tr>
+    <tr><td>Zerar o sensor com o carro parado no box</td><td>Base (notebook)</td><td><span class="tag t-info">novo</span></td><td>—</td><td><span class="tag t-ok">medido</span> diferença média 0,049 → 0,001 G</td></tr>
+    <tr><td>Usar G e velocidade do RaceBox no cérebro do notebook</td><td>Base (notebook)</td><td><span class="tag t-warn">parcial</span> leitura pronta na versão de ensaio; a conta é nova</td><td>zerar no box</td><td><span class="tag t-ok">simulado</span> elimina o ruído e o atraso da seção 2</td></tr>
+    <tr><td>Relógio do GPS em cada ponto</td><td>Base (notebook)</td><td><span class="tag t-warn">parcial</span> só dentro de cada pacote, na versão de ensaio</td><td>—</td><td><span class="tag t-ok">simulado</span> 11 cruzamentos → 0, mas 2,5 s de atraso</td></tr>
+    <tr><td>Uma fonte só no canal ao vivo (notebook × iPhone)</td><td>Base (canal)</td><td><span class="tag t-info">novo</span></td><td>—</td><td><span class="tag t-bad">risco</span> lido no código; apoiado na ADR-007</td></tr>
+    <tr><td>Volta ao vivo (corte de volta no notebook)</td><td>Base (notebook)</td><td><span class="tag t-warn">parcial</span> na versão de ensaio</td><td>relógio do GPS</td><td>a provar na pista</td></tr>
+    <tr><td>Ponto de freada exato pelo acelerômetro</td><td>Cockpit</td><td><span class="tag t-info">novo</span></td><td>base</td><td><span class="tag t-ok">simulado</span> a conta atual atrasa até 2,5 s (mediana) ou oscila</td></tr>
+    <tr><td>Ápice e velocidade mínima pelo pico do G lateral</td><td>Cockpit · TV</td><td><span class="tag t-info">novo</span></td><td>base</td><td><span class="tag t-warn">indício</span> 8 trechos de curva na rua, sem referência para conferir</td></tr>
+    <tr><td>Frear na curva (G combinado de freio e curva)</td><td>Cockpit · TV</td><td><span class="tag t-info">novo</span></td><td>base</td><td>a provar na pista</td></tr>
+    <tr><td>Tempo em embalo (nem acelerando nem freando)</td><td>Cockpit · TV · Celular</td><td><span class="tag t-info">novo</span></td><td>zerar no box</td><td><span class="tag t-ok">medido</span> 36% na rua</td></tr>
+    <tr><td>Troca de marcha pelo G</td><td>Cockpit · TV</td><td><span class="tag t-info">novo</span></td><td>base</td><td><span class="tag t-warn">não provado</span> 2 prováveis</td></tr>
+    <tr><td>Mapa ao vivo com velocidade e G</td><td>TV</td><td><span class="tag t-warn">parcial</span> o mapa já anda ao vivo; falta velocidade e G nele</td><td>uma fonte só no canal</td><td>—</td></tr>
+    <tr><td>Círculo de G ao vivo e por volta</td><td>TV · Celular</td><td><span class="tag t-info">novo</span></td><td>G no canal</td><td>—</td></tr>
+    <tr><td>Tempos de volta e setores</td><td>TV · Celular</td><td><span class="tag t-warn">parcial</span> volta existe; setores só no papel</td><td>volta ao vivo</td><td>—</td></tr>
+    <tr><td>Pancadas e zebras (suspensão)</td><td>TV</td><td><span class="tag t-info">novo</span></td><td>G vertical no canal</td><td><span class="tag t-warn">indício</span> 19 batidas acima de 0,15 G na rua</td></tr>
+    <tr><td>Consistência entre voltas</td><td>TV · Celular</td><td><span class="tag t-info">novo</span></td><td>volta ao vivo</td><td>—</td></tr>
+    <tr><td>Página da volta (mapa, velocidade, G)</td><td>Celular</td><td><span class="tag t-ok">pronto</span> gerada no iMac; falta no app</td><td>—</td><td>gerada na volta de 27/10</td></tr>
+    <tr><td>Comparar duas voltas</td><td>Celular · TV</td><td><span class="tag t-info">novo</span></td><td>página da volta</td><td>—</td></tr>
+    <tr><td>Saída de traseira e de frente (rotação × curva)</td><td>Cockpit · TV · Celular</td><td><span class="tag t-info">novo</span></td><td>rotação do RaceBox provada</td><td>aguarda gravação com o quadro completo (a de 27/10 não tem)</td></tr>
+  </table></div>
+
+  <div class="pe">
+    Todos os números das seções 1 e 2 saem dos scripts <code>capacidade.py</code>, <code>capacidade2.py</code>, <code>atraso.py</code> e <code>atraso-itow.py</code> rodados sobre a gravação de 27/10 00h45; as saídas estão nos <code>.txt</code> de mesmo nome. A seção 3 foi lida no repositório <code>~/Projetos/P1 Fast</code> em 27/10/2026. A coluna "estado" da seção 4 resume as seções 1–3 e o levantamento <code>INVENTARIO-WEB-BOX.md</code> da mesma pasta.
+  </div>
+
+</div>
+</body>
+</html>

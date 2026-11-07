@@ -1,0 +1,35 @@
+{
+ "manha-1": {
+  "freando_pct": 15.0,
+  "acelerando_pct": 36.9,
+  "rolando_pct": 48.1,
+  "tempo_s": 162.54,
+  "freioMaxG": -0.849,
+  "acelMaxG": 0.332
+ },
+ "manha-2": {
+  "freando_pct": 15.6,
+  "acelerando_pct": 41.0,
+  "rolando_pct": 43.4,
+  "tempo_s": 158.61,
+  "freioMaxG": -0.91,
+  "acelMaxG": 0.334
+ },
+ "manha-3": {
+  "freando_pct": 14.8,
+  "acelerando_pct": 41.8,
+  "rolando_pct": 43.4,
+  "tempo_s": 157.28,
+  "freioMaxG": -0.834,
+  "acelMaxG": 0.259
+ },
+ "manha-4": {
+  "freando_pct": 17.6,
+  "acelerando_pct": 29.3,
+  "rolando_pct": 53.0,
+  "tempo_s": 176.94,
+  "freioMaxG": -0.868,
+  "acelMaxG": 0.255
+ },
+ "tarde-1": "sem G"
+}

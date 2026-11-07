@@ -389,12 +389,16 @@ function rodar(cerebro, tempos, { inicioFrac = 0.9, extra = () => ({}), pularEm 
   for (const p of j.amostras) if (p.tipo === 'gps') r.feedGps(typeof p.kmh === 'number' ? { ...p, kmh: p.kmh / 3.6 } : p);
   const sr = r.snapshot();
   t('21/06: volta 1 = aquecimento, volta 2 vale', JSON.stringify(motivos(sr)) === JSON.stringify(['aquecimento', null]), JSON.stringify(motivos(sr)));
-  // erro 2 (07/11): o "perdeu" da TV (trechos.perdasUltima) também é só das voltas que valem — um número só
-  const iC1 = sr.trechos.lista.findIndex(x => x.nome === 'CURVA 01');
-  const perdaC1Todas = iC1 >= 0 ? Math.round((sr.voltas[1].trechos[iC1].tempoS - sr.voltas[0].trechos[iC1].tempoS) * 1000) / 1000 : null;
-  t('21/06: "perdeu" sem a volta de aquecimento = nenhuma, nos dois campos (antes: CURVA 01 +1,38)', sr.trechos.validas.perdasUltima.length === 0
+  // erro 2 (07/11): o "perdeu" da TV (trechos.perdasUltima) também é só das voltas que valem — um número só.
+  // PISTA ÚNICA (07/11/2026, entrada 25 m antes da freada mais cedo): contando a volta de aquecimento, o único trecho em que
+  // ela "ganha" da volta 2 é a CURVA DA BRUXA (8,819 × 8,931 s = +0,112); no cadastro de 27/05 era a CURVA 01 +1,379 (falso
+  // ganho da entrada antiga). Controle: com a volta de aquecimento junto HÁ perda a mostrar; sem ela, nenhuma.
+  const perdasTodas = sr.trechos.lista.map((x, i) => ({ nome: x.nome,
+    difS: Math.round((sr.voltas[1].trechos[i].tempoS - sr.voltas[0].trechos[i].tempoS) * 1000) / 1000 })).filter(x => x.difS > 0);
+  t('21/06: "perdeu" sem a volta de aquecimento = nenhuma, nos dois campos', sr.trechos.validas.perdasUltima.length === 0
     && sr.trechos.perdasUltima.length === 0, JSON.stringify(sr.trechos.perdasUltima));
-  t('controle: com a volta de aquecimento junto, a CURVA 01 mostraria +1,38 (V2 − V1, conta à mão)', perdaC1Todas === 1.379, perdaC1Todas);
+  t('controle: com a volta de aquecimento junto, só a CURVA DA BRUXA mostraria perda, +0,112 (V2 − V1, conta à mão; CURVA 01 +1,379 no cadastro de 27/05)',
+    perdasTodas.length === 1 && perdasTodas[0].nome === 'CURVA DA BRUXA' && Math.abs(perdasTodas[0].difS - 0.112) <= 0.002, JSON.stringify(perdasTodas));
   t('21/06: melhor de cada trecho = o da volta 2', sr.trechos.validas.melhoresS.every((m, i) => m === sr.voltas[1].trechos[i].tempoS));
   // "ideal pelos trechos" (rodapé do quadro de curvas) = soma dos melhores das voltas que valem
   const somaV2 = Math.round(sr.voltas[1].trechos.reduce((x, m) => x + m.tempoS, 0) * 1000) / 1000;

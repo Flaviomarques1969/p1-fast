@@ -85,6 +85,7 @@ public struct AnyCodable: Codable, Equatable {
         case let v as Double: try c.encode(v)
         case let v as Bool:   try c.encode(v)
         case is NSNull:       try c.encodeNil()
+        case let v as JSONAninhado: try c.encode(v.texto)
         default:
             try c.encode(String(describing: value))
         }

@@ -3,7 +3,8 @@
 // ═══════════════════════════════════════════════════════════
 // Aberto ao tocar num carro na Garagem. Topo = foto grande do carro
 // edge-to-edge esmaecendo pra baixo (hero premium), com nome e stats
-// na frente; embaixo = 3 botões: Cadastro · Manutenção · Estoque.
+// na frente; embaixo = botões: Cadastro · Manutenção · Regulagens · Estoque
+// (Regulagens entrou em 07/10/2026).
 
 import SwiftUI
 import UIKit
@@ -219,6 +220,11 @@ struct CarroHubView: View {
             NavigationLink(value: HomeNavTarget.manutencao(carroId: carroId)) {
                 botaoLabel(icone: "wrench.and.screwdriver.fill", titulo: "Manutenção · consumíveis",
                            subtitulo: "Checagem e troca dos 30 itens · vida das peças", cor: Color.bom)
+            }
+            .buttonStyle(.plain)
+            NavigationLink(value: HomeNavTarget.regulagens(carroId: carroId)) {
+                botaoLabel(icone: "dial.medium.fill", titulo: "Regulagens · setup",
+                           subtitulo: "Alinhamento, suspensão e pneu por versão · desempenho de cada uma", cor: Color.ouro)
             }
             .buttonStyle(.plain)
             NavigationLink(value: HomeNavTarget.estoque(carroId: carroId)) {

@@ -69,10 +69,38 @@ final class SessionManager: ObservableObject {
             let session = try await client.auth.session
             applySession(session)
         } catch {
-            // Sem session válida ou refresh falhou — só vai pra login.
-            // Não-fatal: SDK limpa storage corrompido por conta própria.
-            state = .unauthenticated
+            // Sem internet na pista com a conta vencida (vence de hora em
+            // hora): fica na conta guardada, sem tela de senha (Flávio,
+            // 30/10/2026: "não queremos usar senha nem pin no app p1 fast").
+            // A renovação acontece quando a rede voltar. Sem conta guardada
+            // (celular novo) ou conta encerrada na nuvem (o SDK apaga do
+            // aparelho) → entra sozinho na conta do aparelho.
+            if error is URLError, let guardada = client.auth.currentSession {
+                applySession(guardada)
+            } else {
+                await entrarSozinho()
+            }
         }
+    }
+
+    /// Conta própria DESTE aparelho (item 6 da fila, 06/11/2026): vem da
+    /// instalação (Config/.env.xcconfig, fora do git → Info.plist), nunca do
+    /// código. Sem tela de e-mail nem senha (Flávio, 30/10/2026, painel
+    /// p1fast-conta-sem-senha = A). Instalação sem a conta → não tenta
+    /// entrar e a tela diz "Instalação sem a conta do aparelho".
+    var temContaDoAparelho: Bool { Configuration.hasContaDoAparelho }
+
+    /// Celular novo (ou conta encerrada na nuvem): entra na conta do aparelho.
+    /// Sem internet fica `.unauthenticated` → tela "Primeira entrada
+    /// precisa de internet", com "Tentar de novo" (sem senha).
+    func entrarSozinho() async {
+        guard Configuration.hasContaDoAparelho else {
+            state = .unauthenticated
+            lastError = nil
+            return
+        }
+        await signIn(email: Configuration.contaDoAparelhoEmail,
+                     password: Configuration.contaDoAparelhoSenha)
     }
 
     func signIn(email: String, password: String) async {
@@ -121,6 +149,8 @@ final class SessionManager: ObservableObject {
         lastError = nil
         currentTeamId = nil
         UserDefaults.standard.removeObject(forKey: TeamContext.storageKey)
+        // Outra conta no mesmo celular não herda o nome do "registrado por".
+        CurrentPersonStore.sairStatic()
     }
 
     /// Token atual pra Sprint B usar no Authorization header. nil

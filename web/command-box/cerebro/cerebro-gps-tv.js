@@ -64,6 +64,7 @@ import { criarDetectorTrocaMarcha } from './troca-marcha-g.js';
 import { criarDetectorTraseira } from './traseira-giro.js';
 import { montarTrechosDaVolta } from './trechos-volta.js';
 import { TRECHOS_BRASILIA } from '../trechos-brasilia.js';
+import { M_POR_GRAU_LAT, mPorGrauLng } from '../../../src/domain/geo.js';
 import { TIPO_POR_CURVA } from '../tipos-curva-brasilia.js';
 import { distMeters } from '../../cockpit/trecho-detector.js';
 
@@ -116,7 +117,7 @@ const TETO_PERFIL_VOLTA = 20000;   // perfil da volta (opção guardarVoltas): 2
 
 function emFaixaBrasilia(lat, lng) { return lat < -15.7 && lat > -15.8 && lng < -47.8 && lng > -48.0; }
 function distM(a, b) {
-  const kLat = 110540, kLng = 111320 * Math.cos((a.lat * Math.PI) / 180);
+  const kLat = M_POR_GRAU_LAT, kLng = mPorGrauLng(a.lat);
   return Math.hypot((b.lat - a.lat) * kLat, (b.lng - a.lng) * kLng);
 }
 function mod1(v) { return ((v % 1) + 1) % 1; }

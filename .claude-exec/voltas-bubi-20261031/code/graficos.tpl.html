@@ -1,0 +1,394 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Voltas do Bubi 31/10 — gráficos</title>
+<style>
+  :root{--bg:#07090d;--card:#11151d;--card2:#0c1017;--line:#1f2733;--line2:#2a3442;
+        --txt:#e8edf5;--mut:#8b98ad;--mut2:#5f6c80;--ok:#3ddc97;--warn:#f5b544}
+  *{box-sizing:border-box;margin:0;padding:0}
+  html{scrollbar-color:#2a3442 #07090d;scrollbar-width:thin}
+  body{background:var(--bg);color:var(--txt);font-family:'Inter',-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;font-size:15px;line-height:1.55}
+  .wrap{width:100%;max-width:1700px;margin:0 auto;padding:36px 40px 80px}
+  @media(max-width:900px){.wrap{padding:24px 16px 60px}}
+  .topo{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:20px}
+  .kicker{font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:var(--mut2);font-weight:700}
+  .nav{display:flex;gap:10px;flex-wrap:wrap}
+  .nav a{color:var(--txt);text-decoration:none;font-size:14px;font-weight:600;background:var(--card);border:1px solid var(--line2);border-radius:999px;padding:7px 16px;display:inline-flex;align-items:center;gap:8px}
+  .nav a:hover{border-color:var(--mut2)}
+  .nav a.atual{color:var(--mut2);pointer-events:none}
+  .nav svg,.btn svg{width:15px;height:15px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+  h1{font-size:34px;font-weight:750;letter-spacing:-.025em;margin:6px 0 6px}
+  .sub{color:var(--mut);font-size:15px;margin-bottom:22px;max-width:1100px}
+  .filtros{position:sticky;top:0;z-index:5;background:rgba(7,9,13,.94);backdrop-filter:blur(6px);display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:12px 0;margin-bottom:18px;border-bottom:1px solid var(--line)}
+  .chip{display:inline-flex;align-items:center;gap:9px;background:var(--card);border:1px solid var(--line2);border-radius:999px;padding:7px 14px 7px 10px;font-size:14px;color:var(--mut2);cursor:pointer;user-select:none;font-variant-numeric:tabular-nums}
+  .chip .sw{width:12px;height:12px;border-radius:50%;border:2px solid currentColor;flex:none}
+  .chip .sw.trac{border-style:dashed}
+  .tempos .nm i.trac,.dica i.trac{background:transparent;border:2px dashed}
+  .chip.on{color:var(--txt)}
+  .chip .tag{font-size:12px;color:var(--mut2)}
+  .chip:hover{border-color:var(--mut2)}
+  .zoom{margin-left:auto;display:flex;align-items:center;gap:10px;color:var(--mut);font-size:14px}
+  .btn{display:inline-flex;align-items:center;gap:7px;background:var(--card);border:1px solid var(--line2);color:var(--txt);border-radius:999px;padding:7px 14px;font-size:14px;cursor:pointer;font-family:inherit}
+  .btn:hover{border-color:var(--mut2)}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px 22px 16px;margin-bottom:18px}
+  .card h2{font-size:12px;letter-spacing:.16em;text-transform:uppercase;color:var(--mut);font-weight:800;margin-bottom:12px;display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
+  .card h2 .un{letter-spacing:.02em;text-transform:none;font-weight:500;color:var(--mut2);font-size:13px}
+  .duo{display:grid;grid-template-columns:1.25fr 1fr;gap:18px}
+  @media(max-width:1100px){.duo{grid-template-columns:1fr}}
+  .chart svg,#mapa svg,#gcirc svg{display:block}
+  .chart text,#mapa text,#gcirc text{font-family:inherit}
+  .eixo{fill:var(--mut2);font-size:12px;font-variant-numeric:tabular-nums}
+  .faixa-r{fill:var(--mut);font-size:12px;font-weight:600}
+  .nota{color:var(--mut2);font-size:13px;margin-top:8px}
+  /* tempos */
+  .tempos{display:grid;grid-template-columns:minmax(150px,210px) 1fr minmax(110px,140px) minmax(260px,330px);gap:0 18px;align-items:center}
+  @media(max-width:900px){.tempos{grid-template-columns:120px 1fr 96px}.tempos .set{display:none}}
+  .tempos > div{padding:9px 0;border-bottom:1px solid var(--line)}
+  .tempos .h{font-size:12px;color:var(--mut2);text-transform:uppercase;letter-spacing:.12em;font-weight:700;padding-top:0}
+  .tempos .nm{display:flex;align-items:center;gap:9px;font-weight:600}
+  .tempos .nm i{width:10px;height:10px;border-radius:50%;flex:none}
+  .tempos .tm{font-size:17px;font-weight:700;font-variant-numeric:tabular-nums;text-align:right}
+  .tempos .tm small{display:block;font-size:12.5px;font-weight:500;color:var(--mut)}
+  .tempos .set{font-size:13.5px;color:var(--mut);font-variant-numeric:tabular-nums}
+  .tempos .set b{color:var(--ok);font-weight:650}
+  .barra{height:14px;position:relative}
+  .barra span{position:absolute;left:0;top:0;bottom:0;border-radius:0 4px 4px 0}
+  .barra .corte{position:absolute;top:-3px;bottom:-3px;width:2px;background:var(--card);transform:skewX(-18deg)}
+  .barra em{position:absolute;top:-2px;font-style:normal;font-size:12.5px;color:var(--mut);white-space:nowrap}
+  .tempos .fora{opacity:.55}
+  /* tabela */
+  .tab-wrap{overflow-x:auto}
+  table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums;min-width:860px}
+  th,td{padding:8px 12px;border-bottom:1px solid var(--line);text-align:right;font-size:14px;white-space:nowrap}
+  th{font-size:12px;color:var(--mut2);text-transform:uppercase;letter-spacing:.1em;font-weight:700}
+  th.nm,td.nm{text-align:left}
+  th .sw{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px;vertical-align:1px}
+  td small{display:block;font-size:12.5px;color:var(--mut2)}
+  td.best{color:var(--ok);font-weight:700}
+  td.box{color:var(--mut2)}
+  td.perde{color:var(--warn);font-weight:650}
+  tr.curva td.nm{font-weight:650}
+  tr.linha{cursor:pointer}
+  tr.linha:hover td{background:#151b25}
+  tr.sel td{background:#18202c}
+  tr.tot td{border-top:2px solid var(--line2);font-weight:700;border-bottom:0}
+  .dica{position:fixed;pointer-events:none;z-index:20;background:#0b0e14;border:1px solid var(--line2);border-radius:10px;padding:10px 12px;font-size:13.5px;min-width:230px;box-shadow:0 8px 26px rgba(0,0,0,.5);display:none;font-variant-numeric:tabular-nums}
+  .dica .t1{color:var(--mut);font-size:12.5px;margin-bottom:6px}
+  .dica .l{display:grid;grid-template-columns:12px 1fr auto auto;gap:4px 10px;align-items:center}
+  .dica i{width:10px;height:10px;border-radius:50%}
+  .dica .v{color:var(--txt);font-weight:650;text-align:right}
+  .dica .d{color:var(--mut);text-align:right;min-width:58px}
+  .pe{margin-top:30px;padding-top:18px;border-top:1px solid var(--line);color:var(--mut2);font-size:13px;line-height:1.7}
+  .pe a{color:var(--mut)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="topo">
+    <div class="kicker">P1 Fast · Bubi em Brasília · 31 de outubro de 2026</div>
+    <nav class="nav" aria-label="Páginas das voltas">
+      <a href="analise-voltas-bubi-20261031.html"><svg viewBox="0 0 24 24"><path d="M5 4h14v16H5z"/><path d="M8 9h8M8 13h8M8 17h5"/></svg>Análise</a>
+      <a class="atual" href="graficos-voltas-bubi-20261031.html"><svg viewBox="0 0 24 24"><path d="M4 20V4M4 20h16"/><path d="M7 15l4-5 3 3 5-7"/></svg>Gráficos</a>
+      <a href="replay-voltas-bubi-20261031.html"><svg viewBox="0 0 24 24"><path d="M8 5l11 7-11 7z"/></svg>Replay</a>
+    </nav>
+  </div>
+  <h1>Como foram as voltas</h1>
+  <p class="sub">Passe o mouse em qualquer gráfico ou no mapa: o mesmo ponto da pista acende em todos. Clique num gráfico, numa faixa de curva ou numa linha da tabela para ampliar aquele trecho.</p>
+
+  <div class="filtros" id="filtros"></div>
+
+  <section class="card"><h2>Tempo de cada volta <span class="un">diferença para a melhor volta e os 3 setores (melhor setor em verde)</span></h2><div id="tempos" class="tempos"></div></section>
+  <section class="card"><h2>Velocidade ao longo da volta <span class="un">km/h · eixo de baixo = metros desde a linha de chegada · faixas = curvas · tracejado = volta que não fechou</span></h2><div id="gVel" class="chart"></div></section>
+  <section class="card"><h2>Diferença para a melhor volta <span class="un">segundos acumulados · acima da linha = mais lento que a melhor · abaixo = mais rápido · linha suavizada a cada 35 m</span></h2><div id="gDelta" class="chart"></div><div id="notaDelta" class="nota"></div></section>
+  <div class="duo">
+    <section class="card"><h2>Onde o carro está na pista <span class="un">traçado da melhor volta · ponto = posição de cada volta no mesmo metro</span></h2><div id="mapa"></div></section>
+    <section class="card"><h2>Círculo de força G <span class="un">só manhã · cada ponto = um décimo de segundo</span></h2><div id="gcirc"></div><div id="gpicos" class="nota"></div></section>
+  </div>
+  <section class="card"><h2>Tempo por trecho <span class="un">segundos · embaixo, a menor velocidade do trecho · verde = melhor do trecho entre as voltas</span></h2><div class="tab-wrap" id="tabela"></div></section>
+
+  <div class="pe">
+    Fonte: as 3 sessões de 31/10/2026 que o notebook do carro subiu para a nuvem do P1 Fast (GPS RaceBox, 25 pontos por segundo). Voltas e trechos cortados pela mesma régua da TV do box; cada volta foi alinhada à melhor pelo ponto da pista (passo de 5 m). A volta 4 da manhã entrou no box no fim: nos 3 últimos trechos ela não conta para o "melhor do trecho". O G da tarde não aparece porque a gravação começou com o carro andando, sem zerar no box. A volta 2 da tarde não fechou: o carro perdeu velocidade e parou antes da Curva da Bruxa; ela aparece tracejada só na velocidade, no mapa e na dica, e fica fora dos tempos, da tabela e da volta ideal. Resumo em <a href="analise-voltas-bubi-20261031.html">Análise</a>; animação em <a href="replay-voltas-bubi-20261031.html">Replay</a>.
+  </div>
+</div>
+<div id="dica" class="dica"></div>
+
+<script>
+const D = /*__DADOS__*/null;
+const V = D.voltas, T = D.trechos, G = D.grade, PASSO = D.passoM;
+const L = G[G.length - 1];
+const BEST = V.find(v => v.id === D.melhor);
+// volta que NÃO fechou (parou na pista): cinza claro tracejado — validado contra as 5 cores (CVD e visão normal)
+const VI = D.interrompidas || [], VT = V.concat(VI);
+const COR = {'manha-1':'#3987e5','manha-2':'#d95926','manha-3':'#199e70','manha-4':'#c98500','tarde-1':'#d55181','tarde-2':'#c3c2b7'};
+const NOME = {'manha-1':'Manhã · volta 1','manha-2':'Manhã · volta 2','manha-3':'Manhã · volta 3','manha-4':'Manhã · volta 4','tarde-1':'Tarde · volta 1','tarde-2':'Tarde · volta 2'};
+const CURTO = {'manha-1':'M1','manha-2':'M2','manha-3':'M3','manha-4':'M4','tarde-1':'T1','tarde-2':'T2'};
+const CURVAS = {'CURVA 01':'Curva 01','CURVA 2':'Curva 2','CURVA DA JUNÇÃO':'Curva da Junção','CURVA DA BRUXA':'Curva da Bruxa','CURVA DA RETA OPOSTA':'Curva da Reta Oposta','CURVA DO PLACAR':'Curva do Placar','CURVA "S"':'Curva "S"'};
+const CURTA = {'CURVA 01':'Curva 01','CURVA 2':'Curva 2','CURVA DA JUNÇÃO':'Junção','CURVA DA BRUXA':'Bruxa','CURVA DA RETA OPOSTA':'Reta Oposta','CURVA DO PLACAR':'Placar','CURVA "S"':'"S"'};
+const nomeT = n => n.replace(/CURVA.*$/, m => CURVAS[m] || m);
+const nf = (x, d = 1) => Number(x).toLocaleString('pt-BR', {minimumFractionDigits: d, maximumFractionDigits: d});
+const sinal = (x, d = 2) => (x > 0 ? '+' : x < 0 ? '−' : '') + nf(Math.abs(x), d);
+const fmtVolta = s => { const m = Math.floor(s / 60), r = s - m * 60; return m + ':' + (r < 10 ? '0' : '') + nf(r, 3); };
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;');
+// volta 4 entrou no box: a partir do trecho 12 (Reta → "S") não conta como "melhor do trecho"
+const contaTrecho = (v, i) => !(v.entrouBox && i >= 12);
+// picos de alinhamento ponto a ponto: o desenho usa a mediana de 7 pontos (35 m); tabela e números não mudam
+for (const v of V) { const a = v.delta, n = a.length; v.deltaS = a.map((_, i) => { const j = a.slice(Math.max(0, i - 3), Math.min(n, i + 4)).filter(x => x != null).sort((x, y) => x - y); return j.length ? j[j.length >> 1] : null; }); }
+const st = {vis: new Set(VT.filter(v => !v.entrouBox).map(v => v.id)), i: null, x0: 0, x1: L, zoom: null};
+
+function trechoEm(m) { for (let k = 0; k < T.length; k++) if (m >= T[k].deM && m < T[k].ateM) return k; return T.length - 1; }
+const ondeParou = v => nomeT(T[trechoEm(v.paradoM)].nome);
+function niceStep(r, n) { const s = r / n, p = Math.pow(10, Math.floor(Math.log10(s))), f = s / p; return (f < 1.5 ? 1 : f < 3 ? 2 : f < 7 ? 5 : 10) * p; }
+function ticks(lo, hi, n) { const s = niceStep(hi - lo, n), out = []; for (let v = Math.ceil(lo / s) * s; v <= hi + 1e-9; v += s) out.push(+v.toFixed(6)); return {s, out}; }
+
+/* ---------- filtros (legenda) ---------- */
+function desenharFiltros() {
+  let h = '';
+  for (const v of VT) {
+    const on = st.vis.has(v.id);
+    h += `<span class="chip${on ? ' on' : ''}" data-v="${v.id}" role="button" aria-pressed="${on}"><span class="sw${v.parcial ? ' trac' : ''}" style="color:${COR[v.id]};background:${on && !v.parcial ? COR[v.id] : 'transparent'}"></span>${NOME[v.id]} · ${v.parcial ? 'não fechou' : fmtVolta(v.tempoS)}${v.id === D.melhor ? ' <span class="tag">melhor</span>' : ''}${v.entrouBox ? ' <span class="tag">entrou no box</span>' : ''}${v.parcial ? ' <span class="tag">parou na pista</span>' : ''}</span>`;
+  }
+  h += `<span class="zoom">${st.zoom != null ? `Ampliado: <b>${esc(nomeT(T[st.zoom].nome))}</b>` : ''}<button class="btn" id="btnTudo" ${st.zoom == null ? 'style="display:none"' : ''}><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>Ver a volta inteira</button></span>`;
+  $('#filtros').innerHTML = h;
+  document.querySelectorAll('.chip').forEach(c => c.onclick = () => {
+    const id = c.dataset.v;
+    if (st.vis.has(id)) { if (st.vis.size > 1) st.vis.delete(id); } else st.vis.add(id);
+    tudo();
+  });
+  const b = $('#btnTudo'); if (b) b.onclick = () => ampliar(null);
+}
+function ampliar(k) {
+  st.zoom = k;
+  if (k == null) { st.x0 = 0; st.x1 = L; }
+  else { const t = T[k], pad = Math.max(60, (t.ateM - t.deM) * 0.25); st.x0 = Math.max(0, t.deM - pad); st.x1 = Math.min(L, t.ateM + pad); }
+  tudo();
+}
+
+/* ---------- tempos por volta ---------- */
+function desenharTempos() {
+  const validas = V.filter(v => !v.entrouBox);
+  const gapMax = Math.max(...validas.map(v => v.tempoS - BEST.tempoS)) * 1.6;
+  const melhorSet = [0, 1, 2].map(s => Math.min(...validas.map(v => v.setoresS[s])));
+  let h = '<div class="h">Volta</div><div class="h">Diferença para a melhor</div><div class="h" style="text-align:right">Tempo</div><div class="h set">Setores 1 · 2 · 3</div>';
+  for (const v of V) {
+    const gap = v.tempoS - BEST.tempoS, cortado = gap > gapMax, w = cortado ? 76 : gap / gapMax * 100;
+    const fora = v.entrouBox ? ' fora' : '';
+    h += `<div class="nm${fora}"><i style="background:${COR[v.id]}"></i>${NOME[v.id]}</div>`;
+    h += `<div class="barra${fora}">${gap > 0 ? `<span style="width:${w}%;background:${COR[v.id]}"></span>` : ''}${cortado ? `<span class="corte" style="left:calc(${w}% - 14px)"></span>` : ''}<em style="left:calc(${w}% + ${gap > 0 ? 8 : 0}px)">${gap > 0 ? sinal(gap, 3) + ' s' : 'melhor volta'}${v.entrouBox ? ' · entrou no box' : ''}</em></div>`;
+    h += `<div class="tm${fora}">${fmtVolta(v.tempoS)}<small>aberta ${v.inicio.slice(0, 5).replace(':', 'h')}</small></div>`;
+    h += `<div class="set${fora}">${v.setoresS.map((s, k) => (!v.entrouBox && s === melhorSet[k]) ? `<b>${nf(s, 3)}</b>` : nf(s, 3)).join(' · ')}</div>`;
+  }
+  for (const v of VI) {   // volta que não fechou: sem tempo, diz onde e quando parou
+    h += `<div class="nm"><i class="trac" style="border-color:${COR[v.id]}"></i>${NOME[v.id]}</div>`;
+    h += `<div class="barra"><em style="left:0">não fechou · parou em ${esc(ondeParou(v))}, ${nf(v.distM, 0)} m depois da linha, ${nf(v.paradoS, 0)} s depois de abrir a volta</em></div>`;
+    h += `<div class="tm">—<small>aberta ${v.inicio.slice(0, 5).replace(':', 'h')} · parou ${v.paradoHora.slice(0, 5).replace(':', 'h')}</small></div>`;
+    h += `<div class="set">—</div>`;
+  }
+  $('#tempos').innerHTML = h;
+}
+
+/* ---------- gráficos de linha (velocidade e delta) ---------- */
+const CH = {};
+function desenharLinhas(id, campo, H, incluiZero, fmtY, unidade) {
+  const host = document.getElementById(id), W = host.clientWidth, m = {l: 56, r: 62, t: 30, b: 32};
+  const pw = W - m.l - m.r, ph = H - m.t - m.b;
+  const i0 = Math.max(0, Math.floor(st.x0 / PASSO)), i1 = Math.min(G.length - 1, Math.ceil(st.x1 / PASSO));
+  const vis = VT.filter(v => st.vis.has(v.id) && v[campo]);   // a volta que não fechou não tem diferença acumulada
+  let lo = Infinity, hi = -Infinity;
+  for (const v of vis) for (let i = i0; i <= i1; i++) { const y = v[campo][i]; if (y == null) continue; if (y < lo) lo = y; if (y > hi) hi = y; }
+  if (incluiZero) { lo = Math.min(lo, 0); hi = Math.max(hi, 0); }
+  if (!isFinite(lo)) { lo = 0; hi = 1; }
+  const pad = (hi - lo) * 0.08 || 1; lo -= pad; hi += pad;
+  const ty = ticks(lo, hi, 5);
+  const X = x => m.l + (x - st.x0) / (st.x1 - st.x0) * pw, Y = y => m.t + (hi - y) / (hi - lo) * ph;
+  let s = `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(unidade)}"><defs><clipPath id="cp-${id}"><rect x="${m.l}" y="${m.t - 3}" width="${pw}" height="${ph + 6}"/></clipPath></defs>`;
+  T.forEach((t, k) => {
+    if (t.tipo !== 'curva') return;
+    const a = Math.max(t.deM, st.x0), b = Math.min(t.ateM, st.x1); if (b <= a) return;
+    s += `<rect x="${X(a)}" y="${m.t}" width="${X(b) - X(a)}" height="${ph}" fill="${st.zoom === k ? '#1b2330' : '#161c26'}"/>`;
+    if (X(b) - X(a) > 34) s += `<text class="faixa-r" x="${(X(a) + X(b)) / 2}" y="${m.t - 10}" text-anchor="middle">${esc(CURTA[t.nome] || t.nome)}</text>`;
+  });
+  for (const y of ty.out) s += `<line x1="${m.l}" x2="${m.l + pw}" y1="${Y(y)}" y2="${Y(y)}" stroke="#1f2733" stroke-width="1"/><text class="eixo" x="${m.l - 8}" y="${Y(y) + 4}" text-anchor="end">${fmtY(y, ty.s)}</text>`;
+  const tx = ticks(st.x0, st.x1, Math.max(3, Math.floor(pw / 120)));
+  for (const x of tx.out) s += `<line x1="${X(x)}" x2="${X(x)}" y1="${m.t + ph}" y2="${m.t + ph + 5}" stroke="#2a3442"/><text class="eixo" x="${X(x)}" y="${m.t + ph + 20}" text-anchor="middle">${nf(x, 0)} m</text>`;
+  if (incluiZero) s += `<line x1="${m.l}" x2="${m.l + pw}" y1="${Y(0)}" y2="${Y(0)}" stroke="#8b98ad" stroke-width="1" stroke-dasharray="4 4"/>`;
+  s += `<g clip-path="url(#cp-${id})">`;
+  const ordem = vis.slice().sort((a, b) => (a.id === D.melhor) - (b.id === D.melhor));   // melhor por cima
+  for (const v of ordem) {
+    let d = '', pen = false;
+    for (let i = i0; i <= i1; i++) { const y = v[campo][i]; if (y == null) { pen = false; continue; } d += (pen ? 'L' : 'M') + X(G[i]).toFixed(1) + ' ' + Y(y).toFixed(1); pen = true; }
+    s += `<path d="${d}" fill="none" stroke="${COR[v.id]}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"${v.parcial ? ' stroke-dasharray="7 5"' : ''}/>`;
+  }
+  // onde a volta que não fechou parou: marca + rótulo no próprio ponto
+  for (const v of vis) {
+    if (!v.parcial || v.ultimoI < i0 || v.ultimoI > i1) continue;
+    const px = X(G[v.ultimoI]), py = Y(v[campo][v.ultimoI]), esq = px > m.l + pw - 150;
+    s += `<circle cx="${px}" cy="${py}" r="5" fill="${COR[v.id]}" stroke="#11151d" stroke-width="2"/>`;
+    s += `<text class="faixa-r" x="${px + (esq ? -10 : 10)}" y="${py - 8}" text-anchor="${esq ? 'end' : 'start'}">${CURTO[v.id]} parou</text>`;
+  }
+  s += '</g>';
+  // rótulos diretos no fim (anti-colisão simples) — só de quem tem dado no fim da janela
+  const fim = vis.filter(v => v[campo][i1] != null).map(v => ({v, y: Y(v[campo][i1])})).sort((a, b) => a.y - b.y);
+  for (let k = 1; k < fim.length; k++) if (fim[k].y - fim[k - 1].y < 15) fim[k].y = fim[k - 1].y + 15;
+  for (const f of fim) s += `<circle cx="${m.l + pw + 10}" cy="${f.y}" r="4" fill="${COR[f.v.id]}"/><text class="eixo" x="${m.l + pw + 18}" y="${f.y + 4}">${CURTO[f.v.id]}</text>`;
+  s += `<g class="cruz" style="display:none"><line y1="${m.t}" y2="${m.t + ph}" stroke="#e8edf5" stroke-opacity=".55" stroke-width="1"/>${vis.map(v => `<circle data-v="${v.id}" r="4.5" fill="${COR[v.id]}" stroke="#11151d" stroke-width="2"/>`).join('')}</g>`;
+  s += `<rect class="hit" x="${m.l}" y="${m.t}" width="${pw}" height="${ph}" fill="transparent" style="cursor:crosshair"/></svg>`;
+  host.innerHTML = s;
+  CH[id] = {X, Y, campo, m, pw};
+  const hit = host.querySelector('.hit');
+  const idx = e => { const r = hit.getBoundingClientRect(); const x = st.x0 + (e.clientX - r.left) / r.width * (st.x1 - st.x0); return Math.max(0, Math.min(G.length - 1, Math.round(x / PASSO))); };
+  hit.onmousemove = e => mostrar(idx(e), e);
+  hit.onmouseleave = () => mostrar(null);
+  hit.onclick = e => { const k = trechoEm(G[idx(e)]); ampliar(st.zoom === k ? null : k); };
+}
+
+/* ---------- mapa ---------- */
+let MP = null;
+function desenharMapa() {
+  const host = $('#mapa'), W = host.clientWidth, H = Math.max(300, Math.round(W * 0.66)), p = 34;
+  const lat0 = BEST.lat.reduce((a, b) => a + b) / BEST.lat.length, lng0 = BEST.lng.reduce((a, b) => a + b) / BEST.lng.length, k = Math.cos(lat0 * Math.PI / 180);
+  const raw = (la, ln) => [(ln - lng0) * k, -(la - lat0)];
+  const pr = BEST.lat.map((la, i) => raw(la, BEST.lng[i]));
+  const xs = pr.map(q => q[0]), ys = pr.map(q => q[1]);
+  const minx = Math.min(...xs), maxx = Math.max(...xs), miny = Math.min(...ys), maxy = Math.max(...ys);
+  const sc = Math.min((W - 2 * p) / (maxx - minx), (H - 2 * p) / (maxy - miny));
+  const ox = (W - (maxx - minx) * sc) / 2, oy = (H - (maxy - miny) * sc) / 2;
+  const P = (la, ln) => { const q = raw(la, ln); return [ox + (q[0] - minx) * sc, oy + (q[1] - miny) * sc]; };
+  const pts = BEST.lat.map((la, i) => P(la, BEST.lng[i]));
+  const seg = (a, b) => { let d = ''; for (let i = a; i <= b && i < pts.length; i++) d += (i === a ? 'M' : 'L') + pts[i][0].toFixed(1) + ' ' + pts[i][1].toFixed(1); return d; };
+  let s = `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="Traçado da pista">`;
+  s += `<path d="${seg(0, pts.length - 1)}Z" fill="none" stroke="#1f2733" stroke-width="14" stroke-linejoin="round"/>`;
+  s += `<path d="${seg(0, pts.length - 1)}Z" fill="none" stroke="#5f6c80" stroke-width="2" stroke-linejoin="round"/>`;
+  const cx = pts.reduce((a, q) => a + q[0], 0) / pts.length, cy = pts.reduce((a, q) => a + q[1], 0) / pts.length;
+  T.forEach((t, kk) => {
+    const a = Math.round(t.deM / PASSO), b = Math.round(t.ateM / PASSO);
+    if (t.tipo === 'curva') s += `<path d="${seg(a, b)}" fill="none" stroke="#8b98ad" stroke-width="3" stroke-linecap="round"/>`;
+    if (st.zoom === kk) s += `<path d="${seg(a, b)}" fill="none" stroke="#e8edf5" stroke-width="5" stroke-linecap="round"/>`;
+    if (t.tipo === 'curva') {
+      const mid = pts[Math.round((a + b) / 2)], dx = mid[0] - cx, dy = mid[1] - cy, n = Math.hypot(dx, dy) || 1;
+      const lx = mid[0] + dx / n * 22, ly = mid[1] + dy / n * 22;
+      s += `<text class="faixa-r" x="${lx}" y="${ly + 4}" text-anchor="${dx > 8 ? 'start' : dx < -8 ? 'end' : 'middle'}">${esc(CURTA[t.nome])}</text>`;
+    }
+  });
+  // linha de chegada: traço perpendicular no ponto 0
+  const a0 = pts[0], a1 = pts[2], ang = Math.atan2(a1[1] - a0[1], a1[0] - a0[0]) + Math.PI / 2;
+  s += `<line x1="${a0[0] + Math.cos(ang) * 11}" y1="${a0[1] + Math.sin(ang) * 11}" x2="${a0[0] - Math.cos(ang) * 11}" y2="${a0[1] - Math.sin(ang) * 11}" stroke="#e8edf5" stroke-width="3"/>`;
+  s += `<text class="eixo" x="${a0[0] + Math.cos(ang) * 16}" y="${a0[1] + Math.sin(ang) * 16 + 4}">linha</text>`;
+  s += `<g id="mapaPts">${VT.filter(v => st.vis.has(v.id)).map(v => `<circle data-v="${v.id}" r="6.5" fill="${COR[v.id]}" stroke="#11151d" stroke-width="2" style="display:none"/>`).join('')}</g>`;
+  s += `<rect id="mapaHit" x="0" y="0" width="${W}" height="${H}" fill="transparent" style="cursor:crosshair"/></svg>`;
+  host.innerHTML = s;
+  MP = {P, pts};
+  const hit = $('#mapaHit');
+  hit.onmousemove = e => {
+    const r = hit.getBoundingClientRect(), x = (e.clientX - r.left) * W / r.width, y = (e.clientY - r.top) * H / r.height;
+    let bi = -1, bd = 1e9; for (let i = 0; i < pts.length; i++) { const d = (pts[i][0] - x) ** 2 + (pts[i][1] - y) ** 2; if (d < bd) { bd = d; bi = i; } }
+    mostrar(bd < 900 ? bi : null, e);
+  };
+  hit.onmouseleave = () => mostrar(null);
+  hit.onclick = () => { if (st.i != null) { const k = trechoEm(G[st.i]); ampliar(st.zoom === k ? null : k); } };
+}
+
+/* ---------- círculo de G (manhã) ---------- */
+let GC = null;
+function desenharG() {
+  const host = $('#gcirc'), W = host.clientWidth, S = Math.min(W, 470), cx = W / 2, cy = S / 2, R = S / 2 - 34, GMAX = 1.6, k = R / GMAX;
+  const comG = V.filter(v => st.vis.has(v.id) && v.nuvemG);
+  let s = `<svg width="${W}" height="${S}" viewBox="0 0 ${W} ${S}" role="img" aria-label="Círculo de força G">`;
+  for (const g of [0.5, 1.0, 1.5]) s += `<circle cx="${cx}" cy="${cy}" r="${g * k}" fill="none" stroke="#1f2733"/><text class="eixo" x="${cx + g * k * 0.707 + 4}" y="${cy - g * k * 0.707 - 4}">${nf(g, 1)} G</text>`;
+  s += `<line x1="${cx - R}" x2="${cx + R}" y1="${cy}" y2="${cy}" stroke="#1f2733"/><line y1="${cy - R}" y2="${cy + R}" x1="${cx}" x2="${cx}" stroke="#1f2733"/>`;
+  s += `<text class="faixa-r" x="${cx}" y="${cy - R - 12}" text-anchor="middle">aceleração</text><text class="faixa-r" x="${cx}" y="${cy + R + 22}" text-anchor="middle">freio</text>`;
+  s += `<text class="faixa-r" x="${cx - R - 6}" y="${cy - 8}" text-anchor="end">lateral</text><text class="faixa-r" x="${cx + R + 6}" y="${cy - 8}">lateral</text>`;
+  for (const v of comG) {
+    let d = ''; for (const q of v.nuvemG) { const x = cx + q[1] * k, y = cy - q[0] * k; d += `M${x.toFixed(1)} ${y.toFixed(1)}h2v2h-2z`; }
+    s += `<path d="${d}" fill="${COR[v.id]}" fill-opacity=".45"/>`;
+  }
+  s += `<g id="gPts">${comG.map(v => `<circle data-v="${v.id}" r="6.5" fill="${COR[v.id]}" stroke="#11151d" stroke-width="2" style="display:none"/>`).join('')}</g>`;
+  if (!comG.length) s += `<text class="faixa-r" x="${cx}" y="${cy + 4}" text-anchor="middle">Ligue uma volta da manhã para ver o G</text>`;
+  host.innerHTML = s + '</svg>';
+  GC = {cx, cy, k};
+  $('#gpicos').innerHTML = comG.map(v => `${NOME[v.id]}: freio ${sinal(v.picosG.freioMax, 2)} G · aceleração ${sinal(v.picosG.acelMax, 2)} G · lateral ${nf(Math.abs(v.picosG.latMax), 2)} G`).join('<br>') +
+    (st.vis.has('tarde-1') ? '<br>Tarde fora deste círculo: a gravação começou com o carro andando, sem zerar o G no box.' : '');
+}
+
+/* ---------- tabela trecho × volta ---------- */
+function desenharTabela() {
+  let h = '<table><thead><tr><th class="nm">Trecho</th>' + V.map(v => `<th><span class="sw" style="background:${COR[v.id]}"></span>${CURTO[v.id]}${v.id === D.melhor ? ' · melhor' : ''}${v.entrouBox ? ' · box' : ''}</th>`).join('') + '<th>Melhor do trecho</th><th>A melhor volta perde</th></tr></thead><tbody>';
+  let ideal = 0;
+  T.forEach((t, i) => {
+    const cands = V.filter(v => contaTrecho(v, i)).map(v => ({v, s: v.trechos[i].tempoS}));
+    const b = cands.reduce((a, c) => c.s < a.s ? c : a);
+    ideal += b.s;
+    const perde = BEST.trechos[i].tempoS - b.s;
+    h += `<tr class="linha ${t.tipo}${st.zoom === i ? ' sel' : ''}" data-k="${i}"><td class="nm">${esc(nomeT(t.nome))}</td>`;
+    for (const v of V) {
+      const x = v.trechos[i], ok = contaTrecho(v, i);
+      h += `<td class="${!ok ? 'box' : v === b.v ? 'best' : ''}">${nf(x.tempoS, 3)}<small>${!ok ? 'indo para o box' : 'mín ' + nf(x.kmhMin, 0) + ' km/h'}</small></td>`;
+    }
+    h += `<td>${nf(b.s, 3)}<small>${CURTO[b.v.id]}</small></td><td class="${perde > 0.0005 ? 'perde' : ''}">${perde > 0.0005 ? sinal(perde, 3) : '—'}</td></tr>`;
+  });
+  h += '<tr class="tot"><td class="nm">Volta</td>' + V.map(v => `<td>${fmtVolta(v.tempoS)}</td>`).join('') + `<td>${fmtVolta(ideal)}<small>volta ideal</small></td><td class="perde">${sinal(BEST.tempoS - ideal, 3)}</td></tr></tbody></table>`;
+  $('#tabela').innerHTML = h;
+  document.querySelectorAll('tr.linha').forEach(r => r.onclick = () => { const k = +r.dataset.k; ampliar(st.zoom === k ? null : k); window.scrollTo({top: $('#gVel').getBoundingClientRect().top + scrollY - 140, behavior: 'smooth'}); });
+  window.__ideal = ideal;
+}
+
+/* ---------- cursor comum ---------- */
+function mostrar(i, e) {
+  st.i = i;
+  const dica = $('#dica');
+  for (const id of ['gVel', 'gDelta']) {
+    const c = CH[id], g = document.querySelector('#' + id + ' .cruz'); if (!c || !g) continue;
+    if (i == null || G[i] < st.x0 || G[i] > st.x1) { g.style.display = 'none'; continue; }
+    g.style.display = '';
+    const x = c.X(G[i]); const ln = g.querySelector('line'); ln.setAttribute('x1', x); ln.setAttribute('x2', x);
+    g.querySelectorAll('circle').forEach(ci => { const v = VT.find(q => q.id === ci.dataset.v), y = v[c.campo][i]; if (y == null) { ci.style.display = 'none'; return; } ci.style.display = ''; ci.setAttribute('cx', x); ci.setAttribute('cy', c.Y(y)); });
+  }
+  document.querySelectorAll('#mapaPts circle').forEach(ci => {
+    const v = VT.find(q => q.id === ci.dataset.v);
+    if (i == null || v.lat[i] == null) { ci.style.display = 'none'; return; }
+    const q = MP.P(v.lat[i], v.lng[i]); ci.style.display = ''; ci.setAttribute('cx', q[0]); ci.setAttribute('cy', q[1]);
+  });
+  document.querySelectorAll('#gPts circle').forEach(ci => {
+    const v = V.find(q => q.id === ci.dataset.v);
+    if (i == null || !v.gl || v.gl[i] == null) { ci.style.display = 'none'; return; }
+    ci.style.display = ''; ci.setAttribute('cx', GC.cx + v.ga[i] * GC.k); ci.setAttribute('cy', GC.cy - v.gl[i] * GC.k);
+  });
+  if (i == null || !e) { dica.style.display = 'none'; return; }
+  const k = trechoEm(G[i]);
+  let h = `<div class="t1">${nf(G[i], 0)} m · ${esc(nomeT(T[k].nome))}</div><div class="l">`;
+  for (const v of VT) if (st.vis.has(v.id)) {
+    if (v.parcial) {   // diferença crua (t da volta − t da melhor no mesmo metro); depois do ponto em que parou, nada
+      const ok = v.kmh[i] != null;
+      h += `<i class="trac" style="border-color:${COR[v.id]}"></i><span>${NOME[v.id]}</span><span class="v">${ok ? nf(v.kmh[i], 0) + ' km/h' : '—'}</span><span class="d">${ok ? sinal(v.t[i] - BEST.t[i], 1) + ' s' : 'já tinha parado'}</span>`;
+      continue;
+    }
+    const dl = v.deltaS[i];
+    h += `<i style="background:${COR[v.id]}"></i><span>${NOME[v.id]}</span><span class="v">${nf(v.kmh[i], 0)} km/h</span><span class="d">${v.id === D.melhor ? 'referência' : sinal(dl, 2) + ' s'}</span>`;
+  }
+  dica.innerHTML = h + '</div>';
+  dica.style.display = 'block';
+  const bw = dica.offsetWidth, bh = dica.offsetHeight;
+  let x = e.clientX + 18, y = e.clientY + 18;
+  if (x + bw > innerWidth - 8) x = e.clientX - bw - 18;
+  if (y + bh > innerHeight - 8) y = e.clientY - bh - 18;
+  dica.style.left = x + 'px'; dica.style.top = y + 'px';
+}
+
+function tudo() {
+  desenharFiltros(); desenharTempos();
+  desenharLinhas('gVel', 'kmh', 330, false, (y) => nf(y, 0), 'Velocidade em km/h ao longo da volta');
+  desenharLinhas('gDelta', 'deltaS', 270, true, (y, s) => sinal(y, s < 0.1 ? 2 : s < 1 ? 1 : 0) + ' s', 'Diferença em segundos para a melhor volta');
+  desenharMapa(); desenharG(); desenharTabela();
+  $('#notaDelta').innerHTML = VI.filter(v => st.vis.has(v.id)).map(v => `${NOME[v.id]} fica fora deste gráfico: ela não fechou e, no ponto em que parou, já estava ${nf(v.atrasNoFimS, 1)} s atrás da melhor — a escala esmagaria as outras voltas.`).join('<br>');
+  mostrar(null);
+}
+tudo();
+// redesenha só quando a LARGURA muda (a altura muda a cada redesenho e não pode disparar outro)
+let rz, larg = document.querySelector('.wrap').clientWidth;
+new ResizeObserver(() => { const w = document.querySelector('.wrap').clientWidth; if (w === larg) return; larg = w; clearTimeout(rz); rz = setTimeout(tudo, 120); }).observe(document.querySelector('.wrap'));
+console.log('[voltas] ideal calculada na página', window.__ideal.toFixed(3), '— melhor', BEST.tempoS);
+</script>
+</body>
+</html>

@@ -78,6 +78,8 @@ private enum AppRoute {
     case telemetria
     case testeAoVivo
     case assistir
+    case assistirDemo
+    case reverVoltaDemo
 
     static var fromLaunchArgs: AppRoute {
         let args = ProcessInfo.processInfo.arguments
@@ -103,6 +105,8 @@ private enum AppRoute {
         if args.contains("--p1-setup-avancado") { return .setupAvancado }
         if args.contains("--p1-telemetria") { return .telemetria }
         if args.contains("--p1-teste-aovivo") { return .testeAoVivo }
+        if args.contains("--p1-rever-volta-demo") { return .reverVoltaDemo }
+        if args.contains("--p1-assistir-demo") { return .assistirDemo }
         if args.contains("--p1-assistir") { return .assistir }
         if args.contains("--p1-eventos") { return .eventos }
         return .home
@@ -126,9 +130,6 @@ struct ContentView: View {
         // vertical o esconde. O app por baixo nunca desmonta → estado preservado.
         // Sobreposição (ZStack) + giro na mão = confiável no aparelho real, sem
         // depender da rotação nativa do iOS (que falhava).
-        // DEV: --p1-force-ls-right/-left força o giro (testar o overlay no
-        // simulador sem sensor); --p1-overlay-only troca o app por um fundo
-        // cinza pra ver SÓ o overlay e qualquer desalinho.
         let ang = forcedLandscape ?? orientation.landscapeAngle
         ZStack {
             if ProcessInfo.processInfo.arguments.contains("--p1-overlay-only") {
@@ -142,10 +143,8 @@ struct ContentView: View {
             CockpitPilotoView(angle: ang ?? 90)
                 .opacity(ang != nil ? 1 : 0)
                 .allowsHitTesting(ang != nil)
-                // Tela cheia REAL: como o cockpit é overlay dentro do ZStack (que
-                // respeita a área segura), sem isto a "ilha" do topo empurrava o
-                // painel pra baixo (faixa preta em cima + corte embaixo). Ignorar
-                // a área segura AQUI faz o overlay ocupar a tela inteira, centrado.
+                // Tela cheia REAL: ignorar a área segura AQUI faz o overlay
+                // ocupar a tela inteira, centrado (senão a ilha empurra o painel).
                 .ignoresSafeArea()
                 .zIndex(100)
         }
@@ -162,9 +161,12 @@ struct ContentView: View {
 
     @ViewBuilder private var appContent: some View {
         if ProcessInfo.processInfo.arguments.contains("--p1-cockpit") {
-            // Atalho SÓ-DEV pra ver/screenshot o Cockpit do Piloto no simulador
-            // sem login (a tela não depende de repositórios).
-            CockpitPilotoView(onClose: {})
+            // Atalho SÓ-DEV (sem login): placeholder em retrato. GIRE o simulador
+            // pra horizontal que o cockpit nativo aparece por cima (vSize compacto).
+            ZStack {
+                Color.black.ignoresSafeArea()
+                Text("Gire o celular →").foregroundStyle(.white).font(.title3)
+            }
         } else if ProcessInfo.processInfo.arguments.contains("--p1-hub-mock") {
             // Atalho SÓ-DEV pra validar o hub do carro no simulador sem login.
             HubMockLauncher()
@@ -189,7 +191,10 @@ struct ContentView: View {
             Splash(stateLabel: "DB: falhou\n\(message)", isError: true)
         case (.ok, .unauthenticated):
             if let queue = database.queue {
-                LoginView()
+                // Sem senha (30/10/2026): o celular entra sozinho; só cai
+                // aqui sem internet na primeira entrada. LoginView fica no
+                // código, fora do caminho.
+                EntradaSemSenhaView()
                     // Repos não são necessários na tela de login, mas
                     // queue precisa estar pronta antes de logar pra
                     // que ReadyRoot construa imediatamente após auth
@@ -240,6 +245,8 @@ private struct ReadyRoot: View {
     @StateObject private var reachability: Reachability
     @StateObject private var syncCoordinator: SyncCoordinator
     @StateObject private var stintCaptureCoordinator: StintCaptureCoordinator
+    /// Login (conta do time) — o time chega da nuvem DEPOIS desta tela abrir.
+    @EnvironmentObject private var session: SessionManager
     /// Fase do app (ativo/segundo plano) — quando volta a ATIVO, reabilita e
     /// envia o que ficou parado, sem o usuário precisar tocar em nada.
     @Environment(\.scenePhase) private var scenePhase
@@ -248,6 +255,13 @@ private struct ReadyRoot: View {
     @StateObject private var pecaRepo: PecaRepository
     @StateObject private var estoqueRepo: EstoqueRepository
     @StateObject private var arquivoRepo: ArquivoRepository
+    /// Equipe do box (papel + PIN) — alimenta a aba Equipe e o grupo Checklist
+    /// da Garagem premium.
+    @StateObject private var equipeStore: EquipeStore
+    /// Pessoa logada no app (login por PIN da entrada). O app lembra quem é.
+    @StateObject private var currentPerson = CurrentPersonStore()
+    /// Equipe já lida do banco (pra decidir se mostra o login da pessoa sem piscar a tela).
+    @State private var equipeCarregada = false
     /// Histórico de navegação estável (ver NavRouter em HomeView.swift):
     /// criado UMA vez aqui pra não se perder quando os repositórios acima
     /// publicam e re-renderizam esta view.
@@ -271,6 +285,7 @@ private struct ReadyRoot: View {
         _pecaRepo = StateObject(wrappedValue: PecaRepository(queue: queue))
         _estoqueRepo = StateObject(wrappedValue: EstoqueRepository(queue: queue))
         _arquivoRepo = StateObject(wrappedValue: ArquivoRepository(queue: queue))
+        _equipeStore = StateObject(wrappedValue: EquipeStore(queue: queue))
         let reach = Reachability()
         _reachability = StateObject(wrappedValue: reach)
         _syncCoordinator = StateObject(
@@ -282,7 +297,7 @@ private struct ReadyRoot: View {
     }
 
     var body: some View {
-        routedView
+        conteudoComLogin
             .environmentObject(carroRepo)
             .environmentObject(eventoRepo)
             .environmentObject(pilotoRepo)
@@ -302,43 +317,30 @@ private struct ReadyRoot: View {
             .environmentObject(pecaRepo)
             .environmentObject(estoqueRepo)
             .environmentObject(arquivoRepo)
+            .environmentObject(equipeStore)
+            .environmentObject(currentPerson)
             .environmentObject(router)
-            .task {
-                await carroRepo.bootstrap()
-                // EventoRepo seeda o TrackRow brasília — TrackRepo
-                // (Prompt #19) complementa com layout + segments + marcos
-                // e precisa rodar DEPOIS pra evitar duplicar a inserção.
-                await eventoRepo.bootstrap()
-                // PilotoRepo seeda os 2 pilotos canônicos. Tem que rodar
-                // antes do StintRepo pra que o reloadPilotos pegue eles.
-                await pilotoRepo.bootstrap()
-                await passageiroRepo.bootstrap()
-                await combustivelRepo.bootstrap()
-                await stintRepo.bootstrap()
-                await pneuRepo.bootstrap()
-                await freioRepo.bootstrap()
-                await trackRepo.bootstrap()
-                await licaoRepo.bootstrap()
-                await pendenciaRepo.bootstrap()
-                await pecaRepo.bootstrap()
-                await estoqueRepo.bootstrap()
-                await arquivoRepo.bootstrap()
-                // Sprint E.1: enfileira retroativamente rows com
-                // synced_at IS NULL que vieram de versões anteriores
-                // (carros/eventos criados antes do fix de enqueue nos
-                // repos). Idempotente — confere existência prévia em
-                // sync_queue antes de inserir. Roda em background pra
-                // não atrasar UI.
-                let q = queue
-                Task.detached(priority: .background) {
-                    do {
-                        let total = try SyncBackfill.run(q)
-                        if total > 0 {
-                            print("SyncBackfill: enfileiradas \(total) rows pendentes")
-                        }
-                    } catch {
-                        print("SyncBackfill error: \(error)")
-                    }
+            .environment(\.databaseQueue, queue)
+            .task { await carregarTudo() }
+            .onChange(of: session.currentTeamId) { antigo, novo in
+                // 1º login num celular novo: as telas carregaram antes de a nuvem
+                // dizer qual é o time, o registro local do time não nasceu e tudo
+                // dava FOREIGN KEY (iPhone do Bruno, 30/10/2026). Carrega de novo
+                // com o time certo e já busca o que está na nuvem.
+                guard novo != nil, novo != antigo else { return }
+                Task {
+                    await carregarTudo()
+                    await syncCoordinator.pullNow()
+                }
+            }
+            .onChange(of: syncCoordinator.ultimaDescidaComDados) { _, _ in
+                // O que desceu da nuvem (carro, eventos, pilotos, combustíveis)
+                // aparece na lista sem reabrir o app.
+                Task {
+                    try? await carroRepo.reload()
+                    try? await eventoRepo.reload()
+                    try? await pilotoRepo.reload()
+                    try? await combustivelRepo.reload()
                 }
             }
             .onChange(of: scenePhase) { _, newPhase in
@@ -348,6 +350,84 @@ private struct ReadyRoot: View {
                     Task { await syncCoordinator.onBecameActive() }
                 }
             }
+    }
+
+    /// Carrega o banco do celular nos repositórios (sementes, registro local do
+    /// time, listas). Roda na subida e de novo quando a nuvem informa o time.
+    private func carregarTudo() async {
+        equipeStore.carregar()
+        equipeCarregada = true
+        // Checklist do stint EDITÁVEL (Flávio 11/07): semeia a lista
+        // aprovada na 1ª subida e carrega o catálogo vigente do banco,
+        // pra execução do stint/pendências já nascerem com a lista editada.
+        _ = try? CatalogoStintRepo.recarregarAtual(
+            queue, timeId: TeamContext.currentTeamId ?? "00000000-0000-0000-0000-0000000000AA")
+        await carroRepo.bootstrap()
+        // EventoRepo seeda o TrackRow brasília — TrackRepo
+        // (Prompt #19) complementa com layout + segments + marcos
+        // e precisa rodar DEPOIS pra evitar duplicar a inserção.
+        await eventoRepo.bootstrap()
+        // PilotoRepo seeda os 2 pilotos canônicos. Tem que rodar
+        // antes do StintRepo pra que o reloadPilotos pegue eles.
+        await pilotoRepo.bootstrap()
+        await passageiroRepo.bootstrap()
+        await combustivelRepo.bootstrap()
+        await stintRepo.bootstrap()
+        // Detecta o stint que já está rolando (se houver) pra a primeira
+        // tela mostrar "Stint ao vivo" já na abertura (Etapa 1, Flávio 25/06).
+        await stintRepo.carregarStintAtivo()
+        await pneuRepo.bootstrap()
+        await freioRepo.bootstrap()
+        await trackRepo.bootstrap()
+        await licaoRepo.bootstrap()
+        await pendenciaRepo.bootstrap()
+        // Prontidão do herói da Home: carrega (SOMENTE LEITURA) as
+        // pendências do evento de hoje / próximo, pra o anel do herói já
+        // nascer com dado real. Não monta checklist (não escreve) — se o
+        // evento nunca teve pendências criadas, fica nil (anel some).
+        if let heroId = (eventoRepo.eventoAtivoHoje() ?? eventoRepo.proximoEvento())?.id {
+            try? await pendenciaRepo.reloadInstancesForEvento(heroId)
+            try? await pendenciaRepo.reloadExtras(heroId)
+        }
+        await pecaRepo.bootstrap()
+        await estoqueRepo.bootstrap()
+        await arquivoRepo.bootstrap()
+        // Sprint E.1: enfileira retroativamente rows com
+        // synced_at IS NULL que vieram de versões anteriores
+        // (carros/eventos criados antes do fix de enqueue nos
+        // repos). Idempotente — confere existência prévia em
+        // sync_queue antes de inserir. Roda em background pra
+        // não atrasar UI.
+        let q = queue
+        Task.detached(priority: .background) {
+            do {
+                let total = try SyncBackfill.run(q)
+                if total > 0 {
+                    print("SyncBackfill: enfileiradas \(total) rows pendentes")
+                }
+            } catch {
+                print("SyncBackfill error: \(error)")
+            }
+        }
+    }
+
+    /// Login por pessoa DESLIGADO (Flávio, 30/10/2026: "nunca usamos senha no
+    /// app p1 fast ... tire esta senha"). A equipe tem PIN desde 25/06 e a porta
+    /// "Quem está usando?" travou o Bubi no celular novo. O app abre direto,
+    /// como numa equipe sem PIN; a tela e os PINs continuam guardados.
+    private var precisaLoginPessoa: Bool { false }
+
+    @ViewBuilder
+    private var conteudoComLogin: some View {
+        if !equipeCarregada {
+            Splash(stateLabel: "Iniciando…", isError: false)
+        } else if precisaLoginPessoa {
+            PersonLoginView(equipe: equipeStore) { membro in
+                currentPerson.entrar(membro)
+            }
+        } else {
+            routedView
+        }
     }
 
     /// Closure passada pra `HomeView` montar a `TelemetriaView` do
@@ -378,17 +458,52 @@ private struct ReadyRoot: View {
         let carros = carroRepo.carros
         let eventos = eventoRepo.eventos
         if carros.isEmpty && eventos.isEmpty { return .empty }
+        // Prontidão do herói: pendências do evento de hoje > próximo evento.
+        // Somente leitura — usa o que já está carregado no pendenciaRepo (o
+        // preload read-only do bootstrap traz as pendências do herói). Sem
+        // instâncias montadas → nil (anel some, dado honesto).
+        let heroId = (eventoRepo.eventoAtivoHoje() ?? eventoRepo.proximoEvento())?.id
+        let (pct, abertas) = prontidaoDoEvento(heroId)
         let data = HomeData(
             carrosTotal: carros.count,
             eventosTotal: eventos.count,
             stintsTotal: carroRepo.stintsPorCarro.values.reduce(0, +),
             voltasTotal: carroRepo.voltasTotal,
             melhorVoltaMs: carroRepo.melhorVoltaMs,
+            prontidaoPct: pct,
+            pendenciasAbertas: abertas,
             eventoAtivoHoje: eventoRepo.eventoAtivoHoje().map(eventoCard),
             proximoEvento: eventoRepo.proximoEvento().map(eventoCard),
-            carrosRecentes: carros.prefix(3).map(carroCard)
+            carrosRecentes: carros.prefix(3).map(carroCard),
+            stintAoVivo: stintRepo.stintAtivo.map(stintAoVivoInfo)
         )
         return .filled(data)
+    }
+
+    /// Prontidão (pendências resolvidas / total) do evento do herói, SOMENTE
+    /// LEITURA sobre o que já está no pendenciaRepo. Sem id ou sem instâncias
+    /// montadas → (nil, 0): o herói mostra estado honesto (anel some). As
+    /// instâncias são criadas quando o usuário abre a aba Pendências — a Home
+    /// nunca escreve/monta checklist.
+    private func prontidaoDoEvento(_ eventoId: String?) -> (pct: Int?, abertas: Int) {
+        guard let id = eventoId else { return (nil, 0) }
+        let grupos = pendenciaRepo.grupos(forEventoId: id)
+        let total = grupos.reduce(0) { $0 + $1.total }
+        let check = grupos.reduce(0) { $0 + $1.checados }
+        guard total > 0 else { return (nil, 0) }
+        let pct = Int((Double(check) / Double(total) * 100).rounded())
+        return (pct, max(0, total - check))
+    }
+
+    /// Stint ativo (status='ativa') → resumo pro card "Stint ao vivo" do topo
+    /// da primeira tela (Etapa 1, Flávio 25/06).
+    private func stintAoVivoInfo(_ s: Stint) -> StintAoVivoInfo {
+        let tipo = s.objetivoDecomposto.tipo
+        return StintAoVivoInfo(
+            titulo: tipo.isEmpty ? "Stint livre" : tipo,
+            piloto: s.pilotoNome,
+            voltas: s.voltasCount
+        )
     }
 
     private func eventoCard(_ ev: EventoView) -> EventoMock {
@@ -438,6 +553,10 @@ private struct ReadyRoot: View {
                 telemetriaDevView: telemetriaBuilder,
                 onStintTap: stintTapDecision
             )
+            // Recarrega o stint ao vivo toda vez que a Home aparece — cobre o
+            // caso do bootstrap ter rodado antes do time do usuário estar pronto
+            // (Etapa 1, Flávio 25/06). Some/aparece sem precisar reabrir o app.
+            .task { await stintRepo.carregarStintAtivo() }
         case .homeEmpty:
             HomeView(
                 state: .empty,
@@ -495,6 +614,10 @@ private struct ReadyRoot: View {
             TesteAoVivoView()
         case .assistir:
             AssistirView()
+        case .assistirDemo:
+            AssistirView(demo: true)
+        case .reverVoltaDemo:
+            ReverVoltaDemoView()
         }
     }
 }

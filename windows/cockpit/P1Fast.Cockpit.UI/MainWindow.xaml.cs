@@ -122,6 +122,7 @@ public sealed partial class MainWindow : Window
     // Animações demo: varredura sequencial do shift e da luz de freio (com flash no topo).
     private Microsoft.UI.Dispatching.DispatcherQueueTimer? _brakeTimer;
     private Microsoft.UI.Dispatching.DispatcherQueueTimer? _shiftSweepTimer;
+    private Microsoft.UI.Dispatching.DispatcherQueueTimer? _deltaDemoTimer;
     private int _brakeStep;
     private int _shiftStep;
 
@@ -216,6 +217,7 @@ public sealed partial class MainWindow : Window
         _options = options;
         InitializeComponent();
         ApplyDisplayPlacement();
+        AplicarPrimeiraVersao();
 
         _leds = new[] { Led01, Led02, Led03, Led04, Led05, Led06, Led07, Led08, Led09,
                         Led10, Led11, Led12, Led13, Led14, Led15, Led16, Led17 };
@@ -234,6 +236,7 @@ public sealed partial class MainWindow : Window
         foreach (var g in _ledGlows)        InitGlow(g, 60, 13);
         foreach (var g in _brakeLeftGlow)   InitGlow(g, 72, 14);
         foreach (var g in _brakeRightGlow)  InitGlow(g, 72, 14);
+        AplicarFreioNaBarraDeBaixo();
         _sensorsMotor  = new Shape[] { SensorRpm, SensorAcel, SensorFreioPedal, SensorAgua, SensorLambda, SensorBateria, SensorAlarme };
         _sensorsMov    = new Shape[] { SensorGps, SensorAccel };
         _sensorsChassi = new Shape[] { SensorPneus, SensorSusp, SensorCambio, SensorFreioDed, SensorDirecao };
@@ -244,12 +247,14 @@ public sealed partial class MainWindow : Window
             {
                 if (keys.Contains("trechoStatus")) ApplyHalo(cur.TrechoStatus);
                 if (keys.Contains("shift"))        ApplyShift(cur.Shift);
-                if (keys.Contains("delta"))        ApplyDelta(cur.Delta);
-                if (keys.Contains("acao"))         ApplyAcao(cur.Acao);
+                // Números grandes = freada/saída vs a melhor volta (Flávio 2026-10-28). Delta de tempo e
+                // frase do treinador seguem no estado (web/publicação), mas não aparecem mais no notebook.
+                if (keys.Contains("numeros"))      ApplyNumeros(cur.Numeros);
                 if (keys.Contains("apex"))         ApplyApex(cur.Apex);
                 if (keys.Contains("message"))      ApplyMessage(cur.Message);
                 if (keys.Contains("freio"))        ApplyFreio(cur.Freio);
                 if (keys.Contains("chuva"))        ApplyChuva(cur.Chuva);
+                if (keys.Contains("deltaVolta"))   ApplyDeltaVolta(cur.DeltaVolta);
                 UpdateStatusText();
             });
         });
@@ -257,10 +262,10 @@ public sealed partial class MainWindow : Window
         var initial = _cockpitState.Get();
         ApplyHalo(initial.TrechoStatus);
         ApplyShift(initial.Shift);
-        ApplyDelta(initial.Delta);
-        ApplyAcao(initial.Acao);
+        ApplyNumeros(initial.Numeros);
         ApplyApex(initial.Apex);
         ApplyMessage(initial.Message);
+        ApplyDeltaVolta(initial.DeltaVolta);
 
         // 2.7 — flags conflitantes NÃO passam em silêncio: a precedência real é
         // Demo > Replay > Live > TelaTermica e --producao só vale com --live. Se o operador
@@ -288,6 +293,25 @@ public sealed partial class MainWindow : Window
             _demoTimer.Start();
             ApplyScene(0);
 
+            // Cartão do delta ANDANDO (Flávio 2026-10-30: "o delta tem de andar o tempo todo"): 10×/s, como o
+            // delta ao vivo a cada GPS, indo de uma cena à seguinte no tempo de uma cena. É o único dono do
+            // delta na demo (ApplyScene só põe a linha de baixo).
+            if (TelaPrimeiraVersao.Ligada)
+            {
+                var passosPorCena = (int)Math.Round(_demoTimer.Interval.TotalMilliseconds / 100);
+                var passo = 0;
+                _deltaDemoTimer = DispatcherQueue.CreateTimer();
+                _deltaDemoTimer.Interval = TimeSpan.FromMilliseconds(100);
+                _deltaDemoTimer.Tick += (_, _) =>
+                {
+                    passo++;
+                    _cockpitState.SetDeltaVolta(TelaPrimeiraVersao.DeltaVoltaDemoAndando(
+                        passo / passosPorCena, (double)(passo % passosPorCena) / passosPorCena));
+                };
+                _cockpitState.SetDeltaVolta(TelaPrimeiraVersao.DeltaVoltaDemoAndando(0, 0));
+                _deltaDemoTimer.Start();
+            }
+
             // Luz de freio: varre 0→9 (sequencial), pisca vermelho no fim, repete.
             _brakeTimer = DispatcherQueue.CreateTimer();
             _brakeTimer.Interval = TimeSpan.FromMilliseconds(120);
@@ -296,10 +320,14 @@ public sealed partial class MainWindow : Window
 
             // Shift light de marcha: varre das pontas pro centro (sequencial), pisca
             // vermelho ao atingir o topo (ponto de troca), reinicia. É o "RPM subindo".
-            _shiftSweepTimer = DispatcherQueue.CreateTimer();
-            _shiftSweepTimer.Interval = TimeSpan.FromMilliseconds(110);
-            _shiftSweepTimer.Tick += (_, _) => { DemoShiftRender(_shiftStep); _shiftStep = (_shiftStep + 1) % 16; };
-            _shiftSweepTimer.Start();
+            // 1ª versão: a barra de baixo é da luz de freio — a varredura de marcha não roda.
+            if (TelaPrimeiraVersao.ShiftDeGiroNaTela())
+            {
+                _shiftSweepTimer = DispatcherQueue.CreateTimer();
+                _shiftSweepTimer.Interval = TimeSpan.FromMilliseconds(110);
+                _shiftSweepTimer.Tick += (_, _) => { DemoShiftRender(_shiftStep); _shiftStep = (_shiftStep + 1) % 16; };
+                _shiftSweepTimer.Start();
+            }
         }
         else if (_options.Replay)
         {
@@ -317,6 +345,38 @@ public sealed partial class MainWindow : Window
             AtualizarStint();            // monta a barra (placeholder) → UltimoBlocoReal/painel válidos
             StartTelaTermicaDemo();
         }
+    }
+
+    // 1ª versão (Flávio 2026-10-29): nenhuma mensagem ESCRITA na tela. Com a chave ligada, os textos
+    // da TelaPrimeiraVersao.TextosEscondidos nascem Collapsed aqui, e ApplyMessage/AplicarModoCritico
+    // não os ligam. Todo o resto da tela segue como antes.
+    private void AplicarPrimeiraVersao()
+    {
+        if (TelaPrimeiraVersao.MostraTextos()) return;   // chave desligada: a tela de antes
+        AlertBlocoRoot.Visibility = Visibility.Collapsed;
+        StatusText.Visibility = Visibility.Collapsed;
+        CriticoBorda.Visibility = Visibility.Collapsed;
+        CriticoOverlay.Visibility = Visibility.Collapsed;
+    }
+
+    // 1ª versão (Flávio 2026-10-29 ~23h): a luz de freio vai para a barra de 17 luzes de baixo. As 2 colunas
+    // verticais saem da tela e os 9 degraus de cada lado passam a ser as luzes da barra, das pontas para o
+    // centro — ApplyBrake, o pisca do ponto e a demo do freio seguem iguais, só acendem embaixo.
+    private void AplicarFreioNaBarraDeBaixo()
+    {
+        if (!TelaPrimeiraVersao.FreioNaBarraDeBaixo()) return;   // chave desligada: as colunas dos lados
+        BrakeLColuna.Visibility = Visibility.Collapsed;
+        BrakeRColuna.Visibility = Visibility.Collapsed;
+        var degraus = Enumerable.Range(0, LuzFreio.FreioN).Select(TelaPrimeiraVersao.LuzesDoDegrau).ToArray();
+        _brakeLeft      = degraus.Select(p => _leds[p.Esquerda]).ToArray();
+        _brakeRight     = degraus.Select(p => _leds[p.Direita]).ToArray();
+        _brakeLeftGlow  = degraus.Select(p => _ledGlows[p.Esquerda]).ToArray();
+        _brakeRightGlow = degraus.Select(p => _ledGlows[p.Direita]).ToArray();
+
+        // Lavado do ponto de freada BRANCO, o mais forte possível (Flávio 2026-10-29 ~0h: "wash branco o mais forte
+        // que você puder onde for o wash"): a tela inteira em branco puro, opaco no pico (WashFreio). Chave
+        // desligada: o vermelho que nasce em cima (MainWindow.xaml, 03/07).
+        BrakeWashRect.Fill = new SolidColorBrush(White);
     }
 
     // ── Varredura demo do SHIFT (marcha) ──────────────────────
@@ -444,6 +504,11 @@ public sealed partial class MainWindow : Window
         if (step <= 9)                               ApplyBrake(step);
         else if (step == 10 || step == 12 || step == 14) RenderAllBrake(LedShiftRed, on: true);
         else                                         ApplyBrake(0);
+
+        // 1ª versão (Flávio 2026-10-29 ~23h50: "a função de wash sumiu quando chega o ponto da frenagem"): a barra
+        // de baixo é da luz de freio e a varredura de marcha (que trazia o wash da troca) não roda — no ponto, a
+        // demo lava a tela como o freio real (ApplyFreio; branco na 1ª versão). Chave desligada: a demo de antes.
+        if (step == 10 && TelaPrimeiraVersao.FreioNaBarraDeBaixo()) WashFreio();
     }
 
     private void RenderAllBrake(Color color, bool on)
@@ -469,6 +534,7 @@ public sealed partial class MainWindow : Window
         AlertaLimites? alertaLimites = null, AprendizadoLimites? aprendizadoLimites = null)
     {
         _demoTimer?.Stop();
+        _deltaDemoTimer?.Stop();
         _brakeTimer?.Stop();
         _shiftSweepTimer?.Stop();
         _orquestrador = new CockpitOrchestrator(_cockpitState, curvas,
@@ -476,7 +542,9 @@ public sealed partial class MainWindow : Window
         _segsAtivos = curvas ?? Array.Empty<TrechoSegmento>();  // ponte do stint (replay E live)
         _barraVoltasAplicada = false;   // redesenha a barra de voltas (placeholder) nesta sessão/loop
         InicializarRecordes();          // armazém de recordes LOCAL (Flávio 2026-07-06): carrega + assina o evento
-        InicializarCoachZoom();         // vidro do mapa central (spec do iMac 2026-07-11) — replay E live
+        // Vidro do mapa central (spec do iMac 2026-07-11) — replay E live. Na 1ª versão o centro é do cartão
+        // do delta (painel p1fast-cartao-delta-mapa-0013): o mapa não liga e o CoachZoomRoot fica em Opacity 0.
+        if (TelaPrimeiraVersao.MapaNaTela()) InicializarCoachZoom();
     }
 
     /// <summary>Amostra de motor (rotação + dados pros alertas). Thread-safe.
@@ -726,8 +794,21 @@ public sealed partial class MainWindow : Window
         if (s.StintPattern is not null)
             ApplyStintPattern(s.StintPattern);
 
-        // Resultado da freada (à direita) — espelha o ponto de freio do trecho.
-        ApplyBrakeResult(s.FreioEstado, s.FreioAtualM, s.FreioRefM);
+        // Números grandes no demo: a freada da cena vs a referência da cena (sem saída nas cenas).
+        // As cenas medem da ENTRADA (maior = freou depois); os números medem até o ÁPICE (maior =
+        // freou antes) — por isso o espelho 2·ref − atual. Na 1ª versão (só os 2 números na tela) a
+        // demo usa casos que mostram as cores dos dois lados (TelaPrimeiraVersao.NumerosDemo).
+        if (TelaPrimeiraVersao.Ligada)
+        {
+            _cockpitState.SetNumeros(TelaPrimeiraVersao.NumerosDemo(index));
+            // Cartão do centro na demo: a linha de baixo (melhor / última volta). O delta anda pelo _deltaDemoTimer.
+            var (melhorMs, ultimaMs) = TelaPrimeiraVersao.VoltasDemo(index);
+            ApplyVoltasDoCartao(melhorMs, ultimaMs);
+        }
+        else
+            _cockpitState.SetNumeros(s.FreioAtualM > 0 && s.FreioRefM > 0
+                ? NumerosInfo.Comparar(2 * s.FreioRefM - s.FreioAtualM, null, new ReferenciaCurva(s.FreioRefM, null))
+                : NumerosInfo.Vazio());
 
         // Sensores: motor/movimento comunicando (verde); chassi "a instalar" (vermelho).
         // Falha de motor (mensagem GRAVE) acende água/lambda/alarme em amarelo.
@@ -776,6 +857,7 @@ public sealed partial class MainWindow : Window
 
     private void ApplyShift(ShiftState shift)
     {
+        if (!TelaPrimeiraVersao.ShiftDeGiroNaTela()) return;   // 1ª versão: a barra de baixo é da luz de freio
         if (_leds.Length != 17) return;
 
         // Upshift = vinha em RPM alto (level>=5) e caiu — em modo Lit nos dois
@@ -1053,21 +1135,6 @@ public sealed partial class MainWindow : Window
         _   => LedOff,
     };
 
-    // ── Resultado da freada (à direita, espelha o delta) ───
-    private void ApplyBrakeResult(ApexEstado estado, double atualM, double refM)
-    {
-        // NÚMERO da distância (m) COLORIDO (Flávio 2026-07-03). Sem comparação = verde.
-        if (atualM <= 0 || refM <= 0)
-        {
-            BrakeResultNum.Text = "";   // sem comparação = em branco (nunca "—")
-            BrakeResultNum.Foreground = new SolidColorBrush(Bom);
-            return;
-        }
-        var diff = (int)Math.Round(atualM - refM);
-        BrakeResultNum.Text = Math.Abs(diff).ToString();
-        BrakeResultNum.Foreground = new SolidColorBrush(ColorForApexEstado(estado));
-    }
-
     // ── Luz de freio REAL (observada do CockpitState, comandada pelo maestro) ──
     // Lit (0..9) enche por tempo; FlashSeq sobe → pisca no ponto; resultado à direita.
     private int _lastBrakeFlashSeq;
@@ -1078,7 +1145,6 @@ public sealed partial class MainWindow : Window
     {
         _lastBrakeLit = f.Lit;
         ApplyBrake(f.Lit);
-        ApplyFreioResultado(f);
 
         if (f.FlashSeq != _lastBrakeFlashSeq)
         {
@@ -1088,21 +1154,21 @@ public sealed partial class MainWindow : Window
         }
     }
 
-    private void ApplyFreioResultado(FreioState f)
+    // Os 2 números grandes (Flávio 2026-10-28), vs a MESMA curva na MELHOR VOLTA, sem sinal e sem
+    // frase — a cor diz a direção. Esquerda = freada (m): amarelo = freou ANTES, verde = até 10% do
+    // ponto de referência, vermelho = freou DEPOIS. Direita = saída (km/h): verde = mais rápido,
+    // vermelho = mais lento. Sem referência da curva = EM BRANCO, nunca "—" (Flávio 2026-07-03).
+    private void ApplyNumeros(NumerosInfo n)
     {
-        // NÚMERO da distância (m) que freou vs o ponto da melhor passagem, COLORIDO (Flávio
-        // 2026-07-03): verde = no ponto (±0,5 m), amarelo = freou antes, vermelho = freou depois.
-        // Sem palavra. Repouso/referência = verde.
-        var color = f.ResultadoTom switch
+        FreadaNum.Text = n.FreadaM is { } f ? f.ToString() : "";
+        FreadaNum.Foreground = new SolidColorBrush(n.FreadaTom switch
         {
             FreioTom.Foco => Foco,   // freou ANTES  → amarelo
             FreioTom.Erro => Erro,   // freou DEPOIS → vermelho
-            _             => Bom,    // no ponto / repouso → verde
-        };
-        // Sem resultado ainda (sem referência / 1ª passagem) = EM BRANCO, nunca "—"
-        // (o traço aparecia por cima da mensagem — Flávio 2026-07-03).
-        BrakeResultNum.Text = f.ResultadoM is { } m ? m.ToString() : "";
-        BrakeResultNum.Foreground = new SolidColorBrush(color);
+            _             => Bom,    // dentro dos 10% → verde
+        });
+        SaidaNum.Text = n.SaidaKmh is { } s ? s.ToString() : "";
+        SaidaNum.Foreground = new SolidColorBrush(n.SaidaTom == Tone.Erro ? Erro : Bom);
     }
 
     // Pisca as luzes laterais todas vermelhas no ponto de freada e restaura o nível.
@@ -1155,31 +1221,9 @@ public sealed partial class MainWindow : Window
         }
     }
 
-    private void ApplyDelta(DeltaInfo delta)
-    {
-        // Sem sinal (+/-): a COR diz se é bom (verde) ou ruim (vermelho) — nem sempre
-        // negativo é ruim. Mostra só o valor absoluto.
-        var txt = string.IsNullOrEmpty(delta.Value) ? "0.00" : delta.Value.TrimStart('+', '-', ' ');
-        DeltaText.Text = txt;
-        DeltaText.Foreground = new SolidColorBrush(ColorForTone(delta.Tone, fallback: Muted));
-    }
-
-    private void ApplyAcao(AcaoInfo acao)
-    {
-        AcaoText.Text = acao.Texto ?? string.Empty;
-        AcaoText.Foreground = new SolidColorBrush(ColorForTone(acao.Tone, fallback: Foco));
-    }
-
     // Tira o prefixo de trecho/curva ("C6 — ", "V7 — ") — fica só a mensagem.
     private static string StripCurva(string? texto) =>
         System.Text.RegularExpressions.Regex.Replace(texto ?? string.Empty, @"^[CV]\d+\s*[—\-:]\s*", "");
-
-    private static Color ColorForTone(Tone tone, Color fallback) => tone switch
-    {
-        Tone.Bom    => Bom,
-        Tone.Erro   => Erro,
-        _           => fallback,
-    };
 
     private void ApplyApex(ApexState apex)
     {
@@ -1320,6 +1364,15 @@ public sealed partial class MainWindow : Window
 
     private void ApplyMessage(P1Fast.Cockpit.Domain.Message? msg)
     {
+        // 1ª versão: nenhuma mensagem escrita aparece, nem a comum nem a GRAVE; números, mapa e ápice
+        // ficam onde estão (a mensagem segue no estado para a gravação e a TV).
+        if (!TelaPrimeiraVersao.MensagensNaTela())
+        {
+            StopAlertPulse();
+            AlertBlocoRoot.Visibility = Visibility.Collapsed;
+            return;
+        }
+
         // Gap 6: mensagem GRAVE (super/crítica) = MODO CRÍTICO — toma a tela inteira.
         var critico = msg is { Tipo: P1Fast.Cockpit.Domain.MsgTipo.Grave };
         AplicarModoCritico(critico, msg?.Texto ?? "");
@@ -1332,11 +1385,12 @@ public sealed partial class MainWindow : Window
             return;
         }
 
+        // 1ª versão: a mensagem não aparece (sai no início do método), e não pode tirar a SAÍDA da direita.
         if (msg is null)
         {
             StopAlertPulse();
             AlertBlocoRoot.Visibility = Visibility.Collapsed;
-            BrakeResultPanel.Visibility = Visibility.Visible;   // mensagem saiu → volta a FREADA
+            if (TelaPrimeiraVersao.MensagensNaTela()) SaidaPanel.Visibility = Visibility.Visible;   // mensagem saiu → volta a SAÍDA
             return;
         }
 
@@ -1344,7 +1398,7 @@ public sealed partial class MainWindow : Window
         AlertText.Text = msg.Texto;
         AlertText.Foreground = new SolidColorBrush(Sistema);
         AlertBlocoRoot.Visibility = Visibility.Visible;
-        BrakeResultPanel.Visibility = Visibility.Collapsed;     // mensagem ocupa a direita → some a FREADA
+        if (TelaPrimeiraVersao.MensagensNaTela()) SaidaPanel.Visibility = Visibility.Collapsed;     // mensagem ocupa a direita → some a SAÍDA
         StopAlertPulse();
     }
 
@@ -1353,6 +1407,7 @@ public sealed partial class MainWindow : Window
     // O cluster de sensores do topo permanece (mostra o que falhou). Só visual — não toca dados.
     private void AplicarModoCritico(bool on, string texto)
     {
+        if (!TelaPrimeiraVersao.MensagensNaTela()) return;   // 1ª versão: o crítico escrito não aparece
         if (on) CriticoMsg.Text = texto;
         CriticoOverlay.Visibility = on ? Visibility.Visible : Visibility.Collapsed;
         CriticoBorda.Visibility   = on ? Visibility.Visible : Visibility.Collapsed;
@@ -1360,10 +1415,12 @@ public sealed partial class MainWindow : Window
         if (CoachZoomRoot is not null)
             CoachZoomRoot.Visibility = on ? Visibility.Collapsed : Visibility.Visible;
 
+        // 1ª versão: o crítico não aparece (sai no início do método) e não apaga os 2 números — senão a
+        // tela do piloto ficaria preta durante o alerta.
         var normal = on ? Visibility.Collapsed : Visibility.Visible;
-        DeltaPanel.Visibility = normal;
+        if (TelaPrimeiraVersao.MensagensNaTela()) FreadaPanel.Visibility = normal;
         ApiceRow.Visibility   = normal;
-        if (on) BrakeResultPanel.Visibility = Visibility.Collapsed;
+        if (on && TelaPrimeiraVersao.MensagensNaTela()) SaidaPanel.Visibility = Visibility.Collapsed;
 
         // 2.1 — CRÍTICO SEMPRE VENCE a tela térmica (que é declarada DEPOIS no XAML e, opaca,
         // cobriria o alerta). Ao ENTRAR no crítico: some com a térmica AGORA e trava a reabertura

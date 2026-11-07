@@ -34,6 +34,8 @@ public final class SyncCoordinator: ObservableObject {
     @Published public private(set) var pendingItems: [SyncQueueItem] = []
     /// Itens da sync_queue que estouraram o limite (attempts >= 5).
     @Published public private(set) var deadLetterItems: [SyncQueueItem] = []
+    /// Última leitura da nuvem que gravou alguma linha — as listas recarregam.
+    @Published public private(set) var ultimaDescidaComDados: Date?
 
     /// Limite usado pra separar pending vs dead-letter (precisa bater com o
     /// SyncDrainer.maxAttempts default).
@@ -191,17 +193,10 @@ public final class SyncCoordinator: ObservableObject {
         Task { @MainActor in await self.drainPull() }
     }
 
-    /// Tabelas que entram no pull (catch-up de servidor). Inclui catálogos
-    /// públicos (tracks, licoes, pendencias_template) + dados do time.
-    private static let pullTables: [String] = [
-        "times", "usuarios_time",
-        "tracks", "track_layouts", "track_segments", "marcos", "retas_especiais",
-        "carros", "configuracoes", "pilotos", "passageiros", "pneus", "combustiveis",
-        "eventos", "sessoes", "voltas", "segment_executions",
-        "licoes", "pendencias_template", "evento_pendencias",
-        "mensagens", "trofeus_ganhos",
-        "estoque_item",
-    ]
+    /// Tabelas que entram no pull (catch-up de servidor) — lista única em
+    /// `PullTabelas.doApp` (P1FastCore), conferida pela prova PULL-CONTRATO
+    /// contra a whitelist da função `pull`.
+    private static let pullTables: [String] = PullTabelas.doApp
 
     private func drainSync() async {
         guard Configuration.isConfigured, reachability.isReachable, !draining else { return }
@@ -235,9 +230,14 @@ public final class SyncCoordinator: ObservableObject {
         guard Configuration.isConfigured, reachability.isReachable else { return }
         do {
             let outcome = try await Task.detached(priority: .background) { [queue, pullTransport] in
-                try PullExecutor.runOnce(queue, tables: Self.pullTables, transport: pullTransport)
+                try PullExecutor.runOnce(queue, tables: Self.pullTables, transport: pullTransport,
+                                         soAcrescenta: PullTabelas.soAcrescenta)
             }.value
             print("SyncCoordinator pull: \(outcome.totalRowsApplied) rows in \(outcome.tables.count) tables")
+            if outcome.totalRowsApplied > 0 { ultimaDescidaComDados = Date() }
+            for (tabela, erro) in outcome.tablesWithError.sorted(by: { $0.key < $1.key }) {
+                print("SyncCoordinator pull: tabela \(tabela) não gravou — \(erro)")
+            }
         } catch {
             print("SyncCoordinator.drainPull error: \(error)")
         }
@@ -246,8 +246,11 @@ public final class SyncCoordinator: ObservableObject {
     private func drainTelemetry() async {
         guard Configuration.isConfigured, reachability.isReachable else { return }
         do {
+            // Decisão Flávio 01/11/2026 — o celular só transmite: o sensor
+            // antigo guardado não sobe mais (nem é lido a cada 60 s); fica no
+            // celular como está, nada apagado. Ver CapturaDoCelular.
             let outcome = try await Task.detached(priority: .background) { [queue, telemetryTransport] in
-                try TelemetryUploader.upload(queue, transport: telemetryTransport)
+                try CapturaDoCelular.subirSensorGuardado(queue, transport: telemetryTransport)
             }.value
             if outcome.acceptedCount > 0 {
                 print("SyncCoordinator telemetry: uploaded \(outcome.acceptedCount) samples")

@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Desempenho do P1 Fast — anexo</title>
+<style>
+  :root{--bg:#07090d;--card:#11151d;--line:#1f2733;--line2:#2a3442;
+        --txt:#e8edf5;--mut:#8b98ad;--mut2:#5f6c80;--ok:#3ddc97;--bad:#ff5c5c;--warn:#f5b544}
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{background:var(--bg);color:var(--txt);font-family:'Inter',-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;font-size:15px;line-height:1.6}
+  .wrap{width:100%;max-width:1500px;margin:0 auto;padding:48px 44px 80px}
+  @media(max-width:900px){.wrap{padding:28px 16px 60px}}
+  .kicker{font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:var(--mut2);font-weight:700}
+  h1{font-size:32px;font-weight:750;letter-spacing:-.02em;margin:10px 0 10px}
+  .sub{color:var(--mut);margin-bottom:36px;max-width:1150px}
+  .sub a{color:var(--txt)}
+  h2{font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:var(--mut2);font-weight:800;margin:0 0 16px;display:flex;align-items:center;gap:12px}
+  h2::after{content:"";flex:1;height:1px;background:var(--line)}
+  section{margin-bottom:44px}
+  .tw{overflow-x:auto;border:1px solid var(--line);border-radius:12px}
+  table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums;font-size:14px}
+  th,td{padding:9px 14px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+  td:first-child{color:var(--mut);white-space:nowrap}
+  td.o{color:var(--mut2);font-size:13px}
+  thead th{color:var(--mut2);font-size:11px;letter-spacing:.12em;text-transform:uppercase;font-weight:800;background:var(--card)}
+  tr:last-child td{border-bottom:0}
+  td.warn{color:var(--warn)} td.ok{color:var(--ok)}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:20px 24px;margin-bottom:14px}
+  .card h3{font-size:16px;font-weight:700;margin-bottom:10px;display:flex;gap:10px;align-items:baseline}
+  .card h3 .tag{font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;font-weight:800;color:var(--warn)}
+  .card h3 .tag.ok{color:var(--ok)}
+  .card h3 .tag.inf{color:var(--mut2)}
+  .card dl{display:grid;grid-template-columns:140px 1fr;gap:6px 18px}
+  @media(max-width:900px){.card dl{grid-template-columns:1fr;gap:2px}}
+  .card dt{color:var(--mut2);font-size:12px;letter-spacing:.08em;text-transform:uppercase;font-weight:700;padding-top:2px}
+  .card dd{color:var(--mut)}
+  .card dd b{color:var(--txt);font-weight:650}
+  code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12.5px;color:#c9d3e3;background:#0c1017;border:1px solid var(--line);border-radius:5px;padding:1px 5px}
+  ul.l{list-style:none}
+  ul.l li{padding:9px 0;border-bottom:1px solid var(--line);color:var(--mut)}
+  ul.l li:last-child{border-bottom:0}
+  ul.l li b{color:var(--txt);font-weight:650}
+  .pe{margin-top:40px;padding-top:18px;border-top:1px solid var(--line);color:var(--mut2);font-size:13px}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="kicker">P1 Fast · anexo da análise de desempenho de dados e vídeo · 1º de novembro de 2026</div>
+  <h1>Anexo — a origem de cada número</h1>
+  <p class="sub">Detalhe de <a href="analise-desempenho-20261101.html">analise-desempenho-20261101.html</a>. Tudo medido ou lido só com leitura; nada foi alterado no ar. As anotações brutas estão em <code>/Users/imac/Projetos/P1 Fast/.claude-exec/desempenho-arquitetura-20261101/medicoes/</code> (<code>nuvem-20261101.md</code>, <code>leitura-notebook-piloto.md</code>, <code>leitura-tv-box-video.md</code>, <code>leitura-app-iphone-nuvem.md</code> e a cópia da página da TV publicada, <code>tv-no-ar-20261101-1158.html</code>). Cada achado diz se é <b>medido</b>, <b>simulado</b>, <b>estimativa</b> (conta) ou <b>inferido</b> (lido no código, sem medição). Fora do escopo: motor/FuelTech; a obra do replay da TV é de outra janela e aqui só foi lida.</p>
+
+  <section>
+    <h2>A. Nuvem — banco do P1 Fast (produção, só leitura, 01/11 ~11h55–12h20)</h2>
+    <div class="tw"><table>
+      <thead><tr><th>medida</th><th>valor</th><th>origem</th></tr></thead>
+      <tbody>
+        <tr><td>banco inteiro</td><td>3.540 MB</td><td class="o"><code>pg_database_size</code> · nuvem-20261101.md</td></tr>
+        <tr><td>tabela de telemetria (<code>telemetry_samples</code>)</td><td class="warn">3.478 MB · 5.053.212 linhas (98% do banco, com índices e todos os dias; a parte do sensor foi medida na sessão de 31/10)</td><td class="o"><code>pg_total_relation_size</code> + <code>n_live_tup</code></td></tr>
+        <tr><td>índices dessa tabela</td><td>chave 108 MB · (sessao_id, seq) 339 MB · (sessao_id, t) 338 MB</td><td class="o">idem</td></tr>
+        <tr><td>gravações do notebook (<code>sessao_dumps</code>)</td><td>44 MB · 1.492 linhas</td><td class="o">idem</td></tr>
+        <tr><td>demais tabelas · arquivos</td><td>menos de 1,2 MB cada · 1 arquivo (foto do carro, 442 kB)</td><td class="o">idem</td></tr>
+        <tr><td>telemetria por dia de subida</td><td>31/10 = 1.618.683 · 17/05 = 1.503.647 · 22/05 = 769.569 · demais dias menores</td><td class="o">contagem por data de chegada</td></tr>
+        <tr><td>a sessão de 31/10</td><td>1 sessão (<code>462866a8…</code>, criada pelo app) · subida 13:57:19–18:23:25 UTC (10:57–15:23 em Brasília) · 16.007 s = 4 h 27 min · 101,1 linhas por segundo</td><td class="o">campo <code>t</code> e data de chegada</td></tr>
+        <tr><td>de quem são as linhas</td><td class="warn">sensor de movimento do iPhone (<code>iphone-imu</code>) 99,0% · painel do celular (<code>cockpit-mobile</code>) 1,0%</td><td class="o">amostra de 1 em 50 linhas (32.374)</td></tr>
+        <tr><td>peso da sessão de 31/10</td><td>831 MB sem índices · conteúdo (<code>payload</code>) de ~439 bytes por linha (máx. 460)</td><td class="o"><code>sum(pg_column_size)</code>; payload: média das últimas 2.000</td></tr>
+        <tr><td>o que cada linha leva</td><td>aceleração (3 eixos), giro (3 eixos), fonte, hora, hora monotônica e qualidade de sinal — repetidos dentro e fora de <code>extras</code></td><td class="o">leitura do conteúdo</td></tr>
+        <tr><td>gravações do notebook de 31/10</td><td>11:11 = 14 partes, 0,90 MB · 11:19 = 44 partes, 3,11 MB · 13:35 = 23 partes, 1,60 MB (já compactadas pelo banco)</td><td class="o"><code>pg_column_size</code> por sessão, 01/11 ~12h20</td></tr>
+        <tr><td>laço de leitura antigo em <code>sessoes</code></td><td class="ok">parou: 2.209.287 leituras completas em 31/10 17:35 × 2.209.305 agora (+18 em ~18 h)</td><td class="o"><code>seq_scan</code> · table-stats-1735.txt</td></tr>
+        <tr><td>tarefas agendadas</td><td>1 (volta-sozinha), a cada minuto, ativa</td><td class="o"><code>cron.job</code></td></tr>
+        <tr><td>plano e custo de disco</td><td class="ok">plano Pro: 8 GB por projeto incluídos, depois US$ 0,125 por GB/mês; cresce sozinho +50% perto do limite</td><td class="o">organização “pro” (ferramenta do Supabase) + supabase.com/pricing, consulta de 01/11</td></tr>
+      </tbody>
+    </table></div>
+    <p class="sub" style="margin:14px 0 0">Leitura: com 3,5 de 8 GB incluídos, <b>custo não é o problema</b>. O problema é o peso gastar internet na pista, encher o celular e ser guardado sem ninguém ler (se a internet do celular disputa com o vídeo do notebook não foi medido).</p>
+  </section>
+
+  <section>
+    <h2>B. App do celular (iPhone)</h2>
+    <div class="card"><h3>O app nunca apaga telemetria <span class="tag">medido na cópia de maio</span></h3><dl>
+      <dt>o que</dt><dd>Cópia do banco do iPhone do Flávio de 25/05 (<code>~/Documents/p1fast-backup-recovered-20260525-230630.sqlite</code>, aberta só para leitura): arquivo de <b>2.549 MB</b>, dos quais 2.548 MB são telemetria e seus 4 índices; <b>3.197.378</b> linhas brutas, das quais 96,7% já tinham subido e continuavam guardadas e 3,3% (104.670) esperavam envio; + <b>3.197.276</b> do filtro de Kalman, 100% nunca enviadas; 42 stints, ~8,9 h de captura → ~287 MB por hora. O banco do iPhone do Bruno tinha 0,8 MB em 30/10, antes de gravar; na cópia de 01/11 às 12h51, depois da gravação de 31/10, já tem <b>1.359 MB</b> (<code>p1fast-backups/celular-bruno-20261101-1251-antes-do-sem-senha</code>).</dd>
+      <dt>onde</dt><dd>O sensor é pedido a 100 leituras por segundo em <code>LiveTelemetryRecorder.swift:223</code>; ele e <code>LiveKalmanProcessor.swift</code> gravam; não há apagamento de telemetria (busca por DELETE; o app só apaga a fila de envio e cadastros). A regra de telemetria só-acrescenta é a ADR-014.</dd>
+      <dt>hoje</dt><dd>Em 01/11 10h48 uma cópia do banco do app no iPhone do Flávio tinha <b>2,4 GB</b> (tamanho visto; conteúdo não medido; cópia apagada depois de lida — <code>.claude-exec/PACOTE-onde-perdeu.md</code>). Pelos dois tamanhos não dá para dizer se cresceu ou foi zerado no meio.</dd>
+    </dl></div>
+    <div class="card"><h3>A busca do que falta enviar varre a tabela inteira <span class="tag">medido no Mac</span></h3><dl>
+      <dt>o que</dt><dd>A cada 60 s o app procura as linhas ainda não enviadas, sem índice para isso. Na cópia, no Mac: <b>7,6 s</b> mesmo sem nada pendente; <b>4,5 a 12,6 s</b> para montar cada lote; <b>8 ms</b> com o índice. O índice foi apontado em 25/05 e não foi criado.</dd>
+      <dt>onde</dt><dd><code>TelemetryUploader.swift:90-99</code> (filtra <code>uploaded_at IS NULL</code>), sem índice em <code>uploaded_at</code> (<code>Migrations.swift:1213-1214</code>); uma conexão só, sem modo WAL (<code>DB.swift:18-24</code>); <code>SyncCoordinator.swift:186</code>; escrita síncrona na tela (<code>GaragemView.swift:678</code>).</dd>
+      <dt>limite</dt><dd>Que isso trave a tela no iPhone é <b>inferido</b>; não foi medido no aparelho.</dd>
+    </dl></div>
+    <div class="card"><h3>A telemetria sobe e ninguém lê <span class="tag">lido no código</span></h3><dl>
+      <dt>o que</dt><dd>Busca em <code>web/</code>, <code>src/</code>, <code>supabase/functions/</code>, <code>tools/</code> e <code>windows/</code>: só quem escreve e a verificação de saúde; nenhuma tela ou conta lê. A entrada grava sem trava de sequência (<code>ingest/index.ts:182</code>; o índice de <code>0001_initial.sql:316</code> não é único) → um reenvio pode duplicar.</dd>
+    </dl></div>
+    <div class="card"><h3>A descida da nuvem é lenta e pesada <span class="tag inf">inferido</span></h3><dl>
+      <dt>o que</dt><dd>Desce a cada 5 min (<code>SyncCoordinator.swift:82, :189</code>); a volta da internet só dispara o envio; o pós-stint carrega uma vez (<code>PosStintView.swift:59</code>); o aviso “tem mais” é ignorado; 18 tabelas num pedido com limite de 60 s (<code>URLSessionTransports.swift:51-52</code>); o marcador de onde parou é em milissegundos e a hora gravada em microssegundos, sem desempate (<code>pull/index.ts:145-150</code>); 2 consultas de estrutura + até 120 buscas por linha (<code>PullExecutor.swift:366-407</code>).</dd>
+      <dt>efeito</dt><dd>“Onde perdeu” pode chegar até ~10 min depois de parar (<b>estimativa</b>: 4 + 1 + 5 min).</dd>
+    </dl></div>
+    <ul class="l">
+      <li><b>Fotos sem redução:</b> ~3 MB cada (17 MB na cópia de 01/11). <b>Vídeo do app sem teto</b> de qualidade no código (<code>StreamCoordinator.swift:274-277</code>).</li>
+      <li>Na linha oficial (o app que está no iPhone) o celular não roda cérebro em JavaScript — o “onde perdeu” é em Swift — e não guarda vídeo. Nas versões em obra (f73 e <code>tv-box-aovivo</code>) a página da volta do app passa a rodar <code>cerebro-gps-tv.js</code>; aí um conserto no cérebro também exige um novo build do app.</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>C. Notebook do piloto</h2>
+    <p class="sub" style="margin-bottom:14px">Base: commit <code>f73e1d3bc</code>, o que o notebook roda segundo o último relatório dele (<code>~/Projetos/p1fast-ponte-notebook/recebidos/20261030-120534.txt</code>, 30/10 12:05). Linha oficial = ramo <code>claude/fase2-ia-temperatura</code>, commit <code>547f69e78</code>, de onde sai a publicação. Pelo <code>git rev-list</code> (conferido 01/11): <b>121 commits</b> na f73 que a oficial não tem — <b>96</b> tirando 10 junções e 15 salvamentos automáticos — e <b>48</b> na oficial que a f73 não tem — <b>13</b> tirando 5 junções e 30 automáticos. A tela do piloto é nativa (WinUI/C#).</p>
+    <div class="card"><h3>km/h e freada atrasados só na linha oficial <span class="tag">simulado</span></h3><dl>
+      <dt>o que</dt><dd>Na oficial (<code>GpsFiltroAoVivo.cs:51-55</code>, <code>MainWindow.Live.cs:488</code>, <code>TrechoDetector.cs:30-31,151</code>) a freada é detectada ~2,5 s depois (simulação: limiar 0,15 G, 4 de 8 freadas — <code>.claude-exec/analise-gps-20261027/atraso-itow.txt</code> e <code>atraso.txt</code>), e o carimbo atual gera 11 freadas falsas em 5 min. A f73 corrige (<code>GpsFiltroAoVivo.cs:89</code>, <code>RaceBoxBleReader.cs:264</code>, <code>TrechoDetector.cs:190-233</code>) e compila em modo final; a oficial ainda compila em modo de depuração (<code>P1FAST-AO-VIVO.cmd:17</code>).</dd>
+    </dl></div>
+    <div class="card"><h3>O cérebro usa uma parte dos pontos do GPS <span class="tag">simulado</span></h3><dl>
+      <dt>o que</dt><dd>Sobre a gravação das 11:19 de 31/10 (21.026 pontos): aproveita <b>19%</b> a 40–80 km/h (~5 por segundo), <b>32%</b> a 80–120 (~8/s) e <b>41%</b> a 120–160 (~10/s), por causa do corte de 3 m entre pontos (<code>GpsFiltroAoVivo.cs:73-75</code>, <code>TrechoDetector.cs:45,195</code>). Usar a força G direto a 25 por segundo avisaria ~0,3 s antes (<b>estimativa</b>).</dd>
+    </dl></div>
+    <div class="card"><h3>Gravar no disco divide o caminho com a tela <span class="tag inf">inferido</span></h3><dl>
+      <dt>o que</dt><dd>A gravação acontece na mesma linha que recebe o Bluetooth, com trava, gravando a cada ponto e forçando o disco a cada 10 (<code>MainWindow.Live.cs:577-590</code>, <code>SessionRecorder.cs:462-476</code>). Sem medição de atraso nem do tipo de disco.</dd>
+    </dl></div>
+    <div class="card"><h3>Arquivo grande e subida <span class="tag">medido</span></h3><dl>
+      <dt>o que</dt><dd>O arquivo de gravação tem 516 bytes por ponto, 0,77 MB por minuto, 46 MB por hora (3 sessões de 31/10): 36% é o quadro bruto do GPS, 42% dado recalculável e 8% o nome da sessão, repetido em todo ponto. Compactado: 10,9 → 2,3 MB (4,7 vezes menor). Na nuvem o banco já guarda compactado (tabela A); o ganho é na internet da pista e na descida para replay. A f73 sobe durante o dia, com o carro parado, em partes de 500 e retomando; a oficial só sobe ao fechar, com 6 tentativas ao ligar (<code>MainWindow.Live.cs:375</code>). Cada sessão chegou entre 24 e 61 s depois de acabar (estudo de 31/10).</dd>
+    </dl></div>
+    <div class="card"><h3>O ao vivo vai e volta pela internet no mesmo notebook <span class="tag">lido no código</span></h3><dl>
+      <dt>o que</dt><dd>Lotes de 200 ms, 5 por segundo, fila de 10 s, validade de 5 s, religa sozinho (<code>GpsLivePublisher.cs:57-60</code>, <code>SupabaseRealtimeChannel.cs:108</code>); ~232 bytes por ponto, ~50 kbit/s (<b>estimativa</b>). A página do vídeo, aberta no mesmo notebook, baixa da nuvem o GPS que o programa acabou de subir, para repassar à sala de vídeo (<code>web/teste-aparelhos/index.html:140,692</code>).</dd>
+    </dl></div>
+  </section>
+
+  <section>
+    <h2>D. TV do box</h2>
+    <p class="sub" style="margin-bottom:14px">Aparelho: Fire TV Stick 4K Max (<code>docs/ARQUITETURA_DEFINITIVA.md:69</code>). <b>Nenhuma medição foi feita no aparelho</b>; a ficha do replay registra “Fire TV (Silk) NÃO testado”. Comparação entre a página publicada (<code>p1box.vercel.app/tv/</code>, baixada às 11:58) e a versão em obra (<code>tv-box-aovivo</code>, HEAD <code>b12ace7ee</code> + alterações da obra do replay, montada e medida no Mac).</p>
+    <div class="tw"><table>
+      <thead><tr><th>medida</th><th>publicada (01/11 11:58)</th><th>versão em obra</th></tr></thead>
+      <tbody>
+        <tr><td>página</td><td>411.122 bytes · 117.667 comprimida</td><td>456 KB (270 KB de JS e 140 KB de estilo embutidos) · 129 KB comprimida</td></tr>
+        <tr><td>módulos e peças</td><td>14 módulos JS (5 fixos + 9 sob demanda)</td><td>47 peças locais = 998 KB · ~300 KB comprimidas</td></tr>
+        <tr><td>demonstração</td><td class="warn">voltas fictícias (<code>FAKE_LAPS</code>, 24 citações), <code>preview-local</code> (1) e 3 arquivos de exemplo citados</td><td class="warn">no modo TV baixa 16 módulos só de demonstração (91 KB) + 3 arquivos de exemplo (125 KB) em 7 pedidos (HTML:8014–8206)</td></tr>
+        <tr><td>cache</td><td><code>max-age=0, must-revalidate</code>: confere com o servidor a cada abertura</td><td>sem regra de cache (<code>tools/montar-p1box-tv.mjs</code>)</td></tr>
+        <tr><td>relógio da tela</td><td>30 quadros por segundo (linha 6808)</td><td>30 por segundo (HTML:6810/7163), ~15 funções por quadro</td></tr>
+        <tr><td>sites de fora</td><td colspan="2">nas duas: Google Fonts e Supabase na página; esm.sh (supabase-js), unpkg (daily-js) e Daily pelos módulos <code>cloud-bridge.js</code> e <code>video-tv.js</code></td></tr>
+        <tr><td>conta na própria TV</td><td class="warn">importa os cérebros, entre eles os 3 que a linha oficial não tem: <code>cerebro-gps-tv.js</code>, <code>cerebro-tv-blocos-gps.js</code> e <code>cerebro-tv-sinal.js</code></td><td>idem</td></tr>
+      </tbody>
+    </table></div>
+    <div class="card" style="margin-top:14px"><h3>Trabalho escondido a cada quadro <span class="tag inf">lido no código</span></h3><dl>
+      <dt>o que</dt><dd>Na versão em obra: o delta acumulado redesenha todo quadro (5829-5875, 7139) mesmo coberto (9187-9188); a luz de troca roda 10 vezes por segundo coberta (7888); o fantasma é calculado escondido (7116/7119 × 9417); o rastro do mapa é refeito do zero 4 vezes por segundo (8599, 8785); ~13 temporizadores, 45 animações sem fim, 46 sombras de brilho, 1 desfoque; palco de 1280×720 ampliado.</dd>
+      <dt>medido</dt><dd>O cérebro, no iMac (21/06, 26.805 pontos, 17,9 min): 66 µs por ponto; quadro de 4 por segundo em 1,6–1,9 ms. No Fire TV: <b>inferido</b>.</dd>
+    </dl></div>
+    <div class="card"><h3>Ao vivo: bom desenho, dois furos <span class="tag inf">efeito inferido</span></h3><dl>
+      <dt>o que</dt><dd>Uma conexão, lotes de 200 ms (<code>gps-fonte-unica.js:18-24</code>), espera de 2 a 15 s. O limite de 8 s não cancela a assinatura (<code>cloud-bridge.js:149</code> × 152-157), e a recarga em 15 s (HTML:9455-9457) não sai da sala de vídeo (<code>video-tv.js</code> sem saída ao fechar).</dd>
+    </dl></div>
+  </section>
+
+  <section>
+    <h2>E. Vídeo</h2>
+    <ul class="l">
+      <li><b>Uma qualidade só:</b> o notebook manda 720p, 24 quadros por segundo, teto de 1 Mbps, sem camadas (<code>teste-aparelhos/index.html:427-428</code> na obra da TV; <code>index.html:410-411</code> na f73), codec não fixado; ~450 MB por hora (<b>estimativa</b>). A TV só assiste (<code>video-tv.js:168</code>; <code>room.js:152-163</code>).</li>
+      <li><b>Nunca medidos:</b> o atraso do vídeo e o processador do notebook, em lugar nenhum.</li>
+      <li><b>Entrada em 3 passos (tempo não medido):</b> p1box → fam-racing → Daily em 3 chamadas em sequência (<code>api/video/room.js:118-166</code>) a cada religação e a cada 30 min; o acesso de Piloto é criado mesmo quando quem pede é a TV (que nunca o recebe).</li>
+      <li><b>Sala única:</b> uma por dia, com o evento fixo <code>p1-teste-aparelhos</code> (<code>teste-aparelhos/api/room.js:15</code>), no máximo 4 vagas (<code>api/video/room.js:104</code>): teste, robô ou aba esquecida ocupa vaga.</li>
+      <li><b>Gravação na nuvem (obra do replay, de outra janela, ainda não publicada):</b> liga quando o Piloto entra (<code>api/video/room.js:148</code>) e nenhum código chama “fechar” (0 chamadas em <code>web/</code>) → gravaria todo o tempo em que o notebook está na sala. Preço anotado na ficha do replay (página da Daily, não conferido por mim): US$ 0,01349 por minuto gravado (~US$ 0,81 por hora, ~US$ 6,5 por dia de 8 h, <b>estimativa</b>) + armazenamento de US$ 0,003 por minuto. A gravação sai em 1080p, 30 quadros, 5 Mbps para uma fonte de 720p/1 Mbps; o início vem em segundos inteiros → 505 a 923 ms de desencontro na bancada.</li>
+      <li><b>Gravador local no notebook:</b> o commit <code>47558b64a</code> não está na f73 nem na oficial; quando entrar, grava em VP9 a 2,5 Mbps (<code>gravador-video.js:16,18</code>) — um 2º codificador por software no mesmo notebook (<b>inferido</b>) — e o servidor local atende um pedido por vez.</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>F. Código — cópias e linha oficial</h2>
+    <ul class="l">
+      <li><b>Cérebro da TV:</b> <code>cerebro-gps-tv.js</code> aparece 17 vezes no disco — 2 cópias (web e app) em cada um dos 8 ramos de trabalho abertos, mais 1 numa montagem — com 4 versões diferentes entre os ramos (<code>shasum</code>); a pasta principal e a linha oficial não têm nem ele nem <code>video-tv.js</code>. A catraca que compara cópias só cobre a página da volta (<code>tests/node-smoke-pagina-volta.mjs:166-171</code>).</li>
+      <li><b>Painel dentro do app:</b> a cópia do painel no app tem 14 arquivos iguais aos da web, 4 diferentes (o <code>cloud-bridge.js</code> do app não tem o evento “painel”) e 6 só no app; nenhuma trava compara.</li>
+      <li><b>Volta detectada em 5 lugares:</b> <code>Detector.swift</code>, <code>src/telemetry/detector.js</code>, <code>functions/detector/detector.ts</code>, o cérebro da volta-sozinha e o C# do notebook.</li>
+      <li><b>Linha oficial atrás do ar:</b> <code>547f69e78</code> não tem a função volta-sozinha, as migrations 0050/0055/0056 nem os 3 cérebros que a TV publicada importa — <code>cerebro-gps-tv.js</code>, <code>cerebro-tv-blocos-gps.js</code> e <code>cerebro-tv-sinal.js</code> (<code>git cat-file</code>). Um conserto no cérebro = republicar a TV e a web, e, quando a página da volta entrar no app, um novo build dele.</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>G. O que já funciona</h2>
+    <ul class="l">
+      <li><b>Sem internet nada se perde:</b> o notebook grava no disco antes da nuvem e sobe em partes sem duplicar; o celular guarda e reenvia e, nos cadastros, conta “já existe” como sucesso (a telemetria pode duplicar no reenvio, seção B); a fila se reabilita e o erro numa tabela não derruba as outras.</li>
+      <li><b>Ao vivo:</b> fila com confirmação; a tela do piloto só redesenha com dado novo; a TV usa uma conexão para todos os blocos, junta em lotes, descarta repetido e religa com espera crescente; selo honesto de “ao vivo” medido por quadro de vídeo novo.</li>
+      <li><b>Vídeo:</b> teto de 720p/1 Mbps no notebook; só uma aba transmite; a TV nunca recebe acesso de Piloto; biblioteca da Daily com verificação de integridade; o notebook não dorme.</li>
+      <li><b>Nuvem:</b> a volta-sozinha guarda pacote enxuto, reivindica o trabalho e o relógio só chama quando há pendente; o laço antigo de leitura em <code>sessoes</code> parou.</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>H. O que não foi medido</h2>
+    <ul class="l">
+      <li>Processador, memória e quadros por segundo no <b>Fire TV</b>; processador e disco do <b>notebook</b>; travada de tela no <b>iPhone</b>; <b>atraso do vídeo</b> de ponta a ponta.</li>
+      <li>O conteúdo do banco atual do iPhone (a cópia de 01/11 só teve o tamanho visto); se a internet do celular disputa com o vídeo do notebook na pista; o tempo de entrada na sala de vídeo; o efeito real dos dois furos do ao vivo da TV; o custo real da gravação na Daily.</li>
+    </ul>
+  </section>
+
+  <div class="pe">
+    Anotações e cópias em <code>/Users/imac/Projetos/P1 Fast/.claude-exec/desempenho-arquitetura-20261101/</code> (FICHA.md e medicoes/). Linhas de código: notebook na f73 <code>f73e1d3bc</code>; TV e vídeo na obra <code>tv-box-aovivo</code>; app do iPhone na linha oficial <code>547f69e78</code> (linhas conferidas pelo revisor independente em 01/11). Revisão independente feita em 01/11: 14 apontamentos, todos corrigidos nesta versão. Este anexo complementa o estudo de 31/10 em <code>.claude-exec/arquitetura-dado-20261031/</code>.
+  </div>
+
+</div>
+</body>
+</html>

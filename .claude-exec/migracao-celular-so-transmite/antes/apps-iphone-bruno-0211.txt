@@ -1,0 +1,18 @@
+Failed to load provisioning paramter list due to error: Error Domain=com.apple.dt.CoreDeviceError Code=1002 "No provider was found." UserInfo={NSLocalizedDescription=No provider was found.}.
+`devicectl manage create` may support a reduced set of arguments.
+ERROR: A connection to this device could not be established. (com.apple.dt.CoreDeviceError error 4000 (0xFA0))
+       DeviceIdentifier = A89E6EDD-277A-524A-A088-1D24D5703CF7
+       ----------------------------------------
+           Internal logic error: Connection was invalidated (com.apple.CoreDevice.ControlChannelConnectionError error 1 (0x01))
+       ----------------------------------------
+               Transport error (com.apple.CoreDevice.ControlChannelConnectionError error 0 (0x00))
+       ----------------------------------------
+                   The operation couldn’t be completed. (Network.NWError error 60 - Operation timed out)
+                   NSDescription = Operation timed out
+       ----------------------------------------
+           Internal logic error: Connection was invalidated (com.apple.CoreDevice.ControlChannelConnectionError error 1 (0x01))
+       ----------------------------------------
+               Transport error (com.apple.CoreDevice.ControlChannelConnectionError error 0 (0x00))
+       ----------------------------------------
+                   The operation couldn’t be completed. (Network.NWError error 60 - Operation timed out)
+                   NSDescription = Operation timed out

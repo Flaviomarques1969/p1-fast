@@ -1,0 +1,269 @@
+{
+ "sessao-2026-10-31T14-11-22-032": {
+  "n": 6333,
+  "n_meta": 6333,
+  "n_motor": 0,
+  "partes": 13,
+  "tam_parte": [
+   333,
+   500
+  ],
+  "ordem_partes_ok": true,
+  "seq_falta": 0,
+  "seq_dup": 0,
+  "dur_s": 253.6,
+  "pontos_s": 24.97,
+  "twall_ms": {
+   "med": 39.0,
+   "p05": 2.0,
+   "p95": 72.0,
+   "p99": 129.0,
+   "max": 692,
+   "n_gt_100": 110,
+   "n_gt_200": 20,
+   "n_gt_1000": 0,
+   "n_le_5": 435
+  },
+  "tmono_ms": {
+   "med": 39.0,
+   "max": 692,
+   "dif_twall_max": 70
+  },
+  "gps_itow": {
+   "med": 40.0,
+   "max": 80,
+   "quadros_perdidos": 9,
+   "buracos": 9,
+   "maior_buraco_ms": 80,
+   "repetidos": 0,
+   "sem_rawhex": 0,
+   "checksum_ruim": 0
+  },
+  "atraso_notebook_ms": {
+   "med": -454.6,
+   "p05": -471.6,
+   "p95": -381.6,
+   "p99": -209.9,
+   "max": 203.4,
+   "espalhamento_p05_p95": 90.0
+  },
+  "kmh_dados_vs_raw": {
+   "max_dif": 0.0
+  },
+  "bytes": {
+   "por_amostra_med": 513,
+   "rawhex_med": 176,
+   "dados_med": 208,
+   "sessaoid_med": 44,
+   "total_json": 3258295,
+   "por_segundo": 12849,
+   "por_hora_MB": 46.3,
+   "pct_rawhex": 34.2,
+   "pct_dados": 40.8,
+   "pct_sessaoid": 8.6,
+   "raw_binario_bytes": 88
+  },
+  "inicio": {
+   "kmh": 15.3,
+   "zeroOk": true,
+   "hora": "11:11:22"
+  },
+  "fim": {
+   "kmh": 0.2,
+   "hora": "11:15:35"
+  },
+  "zeroOk_pct": 100.0,
+  "meta_campos": [
+   "carro_id",
+   "enviado_por",
+   "n_amostras",
+   "n_gps",
+   "n_motor",
+   "origem_arquivo",
+   "sessao_id_origem",
+   "started_at",
+   "t_fim_wall",
+   "t_ini_wall",
+   "time_id",
+   "track_id"
+  ]
+ },
+ "sessao-2026-10-31T14-19-34-408": {
+  "n": 21026,
+  "n_meta": 21026,
+  "n_motor": 0,
+  "partes": 43,
+  "tam_parte": [
+   26,
+   500
+  ],
+  "ordem_partes_ok": true,
+  "seq_falta": 0,
+  "seq_dup": 0,
+  "dur_s": 841.0,
+  "pontos_s": 25.0,
+  "twall_ms": {
+   "med": 39,
+   "p05": 2.0,
+   "p95": 71.0,
+   "p99": 118.0,
+   "max": 673,
+   "n_gt_100": 308,
+   "n_gt_200": 58,
+   "n_gt_1000": 0,
+   "n_le_5": 1389
+  },
+  "tmono_ms": {
+   "med": 39,
+   "max": 673,
+   "dif_twall_max": 49
+  },
+  "gps_itow": {
+   "med": 40,
+   "max": 81,
+   "quadros_perdidos": 1,
+   "buracos": 1,
+   "maior_buraco_ms": 81,
+   "repetidos": 0,
+   "sem_rawhex": 0,
+   "checksum_ruim": 0
+  },
+  "atraso_notebook_ms": {
+   "med": -473.4,
+   "p05": -491.5,
+   "p95": -413.5,
+   "p99": -239.5,
+   "max": 308.5,
+   "espalhamento_p05_p95": 78.0
+  },
+  "kmh_dados_vs_raw": {
+   "max_dif": 0.0
+  },
+  "bytes": {
+   "por_amostra_med": 514.0,
+   "rawhex_med": 176.0,
+   "dados_med": 208.0,
+   "sessaoid_med": 44.0,
+   "total_json": 10844912,
+   "por_segundo": 12895,
+   "por_hora_MB": 46.4,
+   "pct_rawhex": 34.1,
+   "pct_dados": 40.8,
+   "pct_sessaoid": 8.5,
+   "raw_binario_bytes": 88
+  },
+  "inicio": {
+   "kmh": 15.3,
+   "zeroOk": true,
+   "hora": "11:19:34"
+  },
+  "fim": {
+   "kmh": 0.1,
+   "hora": "11:33:35"
+  },
+  "zeroOk_pct": 100.0,
+  "meta_campos": [
+   "carro_id",
+   "enviado_por",
+   "n_amostras",
+   "n_gps",
+   "n_motor",
+   "origem_arquivo",
+   "sessao_id_origem",
+   "started_at",
+   "t_fim_wall",
+   "t_ini_wall",
+   "time_id",
+   "track_id"
+  ]
+ },
+ "sessao-2026-10-31T16-35-20-358": {
+  "n": 10959,
+  "n_meta": 10959,
+  "n_motor": 0,
+  "partes": 22,
+  "tam_parte": [
+   459,
+   500
+  ],
+  "ordem_partes_ok": true,
+  "seq_falta": 0,
+  "seq_dup": 0,
+  "dur_s": 438.3,
+  "pontos_s": 25.0,
+  "twall_ms": {
+   "med": 40.0,
+   "p05": 5.0,
+   "p95": 69.0,
+   "p99": 95.0,
+   "max": 1496,
+   "n_gt_100": 87,
+   "n_gt_200": 14,
+   "n_gt_1000": 1,
+   "n_le_5": 564
+  },
+  "tmono_ms": {
+   "med": 40.0,
+   "max": 1496,
+   "dif_twall_max": 47
+  },
+  "gps_itow": {
+   "med": 40.0,
+   "max": 81,
+   "quadros_perdidos": 2,
+   "buracos": 2,
+   "maior_buraco_ms": 81,
+   "repetidos": 0,
+   "sem_rawhex": 0,
+   "checksum_ruim": 0
+  },
+  "atraso_notebook_ms": {
+   "med": -737.5,
+   "p05": -752.5,
+   "p95": -700.5,
+   "p99": -417.7,
+   "max": 719.5,
+   "espalhamento_p05_p95": 52.0
+  },
+  "kmh_dados_vs_raw": {
+   "max_dif": 0.0
+  },
+  "bytes": {
+   "por_amostra_med": 513,
+   "rawhex_med": 176,
+   "dados_med": 210,
+   "sessaoid_med": 44,
+   "total_json": 5644082,
+   "por_segundo": 12876,
+   "por_hora_MB": 46.4,
+   "pct_rawhex": 34.2,
+   "pct_dados": 41.2,
+   "pct_sessaoid": 8.5,
+   "raw_binario_bytes": 88
+  },
+  "inicio": {
+   "kmh": 130.8,
+   "zeroOk": false,
+   "hora": "13:35:20"
+  },
+  "fim": {
+   "kmh": 0.1,
+   "hora": "13:42:38"
+  },
+  "zeroOk_pct": 2.2,
+  "meta_campos": [
+   "carro_id",
+   "enviado_por",
+   "n_amostras",
+   "n_gps",
+   "n_motor",
+   "origem_arquivo",
+   "sessao_id_origem",
+   "started_at",
+   "t_fim_wall",
+   "t_ini_wall",
+   "time_id",
+   "track_id"
+  ]
+ }
+}

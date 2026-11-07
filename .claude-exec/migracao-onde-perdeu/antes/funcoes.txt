@@ -1,0 +1,21 @@
+
+  
+   ID                                   | NAME                   | SLUG                   | STATUS | VERSION | UPDATED_AT (UTC)    
+  --------------------------------------|------------------------|------------------------|--------|---------|---------------------
+   1aa19d99-d3ec-4170-9a24-c5c3b1d67d80 | health                 | health                 | ACTIVE | 7       | 2026-05-03 18:06:31 
+   e4020a0b-bbc8-4b7c-8ac6-c780c514dae7 | ingest                 | ingest                 | ACTIVE | 7       | 2026-05-03 18:06:32 
+   e298b09b-01fc-4b9c-8fe7-79b4d0723189 | pull                   | pull                   | ACTIVE | 12      | 2026-10-09 22:04:51 
+   3e824a21-9b08-4b3c-af7a-b5be0a7ab9e7 | sync                   | sync                   | ACTIVE | 17      | 2026-10-09 20:57:50 
+   c5b98ecf-3dad-4fd3-9f87-230ee7a267b1 | detector               | detector               | ACTIVE | 7       | 2026-05-06 20:37:29 
+   5261509d-5ee2-4af1-9178-e1f7fbc793db | stream-start           | stream-start           | ACTIVE | 6       | 2026-05-12 13:40:00 
+   5bdc682f-48bd-452f-a2b7-67bbdcfd89b6 | stream-end             | stream-end             | ACTIVE | 6       | 2026-05-12 13:40:01 
+   f6b222d3-4f29-4b9b-8097-05d530c4c94f | stream-heartbeat       | stream-heartbeat       | ACTIVE | 6       | 2026-05-12 13:40:03 
+   2e35040e-ac57-4db1-93ee-6d237c3929df | event-stream-link      | event-stream-link      | ACTIVE | 6       | 2026-05-12 13:47:00 
+   3879a5d0-1c03-4f3c-9da9-502fc9a03770 | public-stream          | public-stream          | ACTIVE | 6       | 2026-05-12 13:47:01 
+   6f3e0942-6749-4d1c-96a5-29248922d6f4 | daily-recording-hook   | daily-recording-hook   | ACTIVE | 6       | 2026-05-27 18:12:48 
+   e58a9d0f-5066-40aa-90ad-a0b8503af6d5 | video-registrar        | video-registrar        | ACTIVE | 4       | 2026-07-01 17:28:03 
+   b467398a-64bb-4b3d-b8a1-73bd0278afab | daily-recording-access | daily-recording-access | ACTIVE | 8       | 2026-07-01 19:28:09 
+   011e30bf-5508-40da-8124-7f2f9ab4e121 | volta-sozinha          | volta-sozinha          | ACTIVE | 1       | 2026-11-01 02:02:14 
+
+A new version of Supabase CLI is available: v2.122.0 (currently installed v2.101.0)
+We recommend updating regularly for new features and bug fixes: https://supabase.com/docs/guides/cli/getting-started#updating-the-supabase-cli

@@ -1,0 +1,13 @@
+Failed to load provisioning paramter list due to error: Error Domain=com.apple.dt.CoreDeviceError Code=1002 "No provider was found." UserInfo={NSLocalizedDescription=No provider was found.}.
+`devicectl manage create` may support a reduced set of arguments.
+20:19:11  Acquired tunnel connection to device.
+20:19:11  Enabling developer disk image services.
+ERROR: The developer disk image could not be mounted on this device. (com.apple.dt.CoreDeviceError error 12040 (0x2F08))
+       DeviceIdentifier = 2D6E7A3B-1449-5BE6-8D82-18F969ED0CCB
+       ----------------------------------------
+           The developer disk image could not be unmounted on this device. (com.apple.dt.CoreDeviceError error 12010 (0x2EEA))
+       ----------------------------------------
+               The operation failed since the device is locked. (com.apple.dt.CoreDeviceError error 10003 (0x2713))
+               NSLocalizedRecoverySuggestion = Unlock the device and try again.
+       ----------------------------------------
+                   The device is locked. (com.apple.mobiledevice error -402652958 (0xE80000E2))
