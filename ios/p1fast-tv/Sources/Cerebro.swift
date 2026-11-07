@@ -142,6 +142,20 @@ struct Blocos: Decodable {
     struct Curvas: Decodable {
         struct Perda: Decodable { let volta: Int?; let frase: String? }
         struct Volta: Decodable { let n: Int?; let decorridoS: Double?; let deltaAgoraS: Double? }
+        /// painel da Força G (07/11 ~18h5x): Δ da última curva fechada × melhor passagem de todos os tempos dela na
+        /// regulagem — espelho de deltaDoTrecho (web/command-box/cerebro/delta-trecho-historico.js), conta nenhuma aqui
+        struct DeltaTrecho: Decodable {
+            struct Curva: Decodable { let i: Int; let nome: String }
+            let ok: Bool
+            let motivo: String?
+            let curva: Curva?
+            let volta: Int?
+            let tempoS: Double?
+            let melhorS: Double?
+            let deltaS: Double?
+            let melhorDe: String?
+            let base: String?
+        }
         struct Tempo: Decodable { let n: Int?; let tempoS: Double? }
         /// Uma coluna do quadro (Entrada, Freada, Mínima, Saída, Tempo) — chaves = QC do mockup.
         struct Valores: Decodable {
@@ -164,6 +178,8 @@ struct Blocos: Decodable {
         /// Topo do quadro (Flávio 07/11): máx/mín de todas as voltas na regulagem atual e da melhor volta
         /// (velocidades-extremas.js). base: 'regulagem' | 'carro' | 'sessao'.
         let velocidades: Velocidades?
+        /// Δ da última curva fechada × melhor de todos os tempos (07/11 ~18h5x); nil em cérebro antigo
+        let deltaTrecho: DeltaTrecho?
     }
     struct Velocidades: Decodable {
         struct Faixa: Decodable { let max: Double?; let min: Double?; let n: Int? }

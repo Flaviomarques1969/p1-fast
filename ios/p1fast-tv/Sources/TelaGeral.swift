@@ -355,31 +355,43 @@ struct NuvemForcaG: View {
     }
 }
 
-/// desenharForcaNum do mockup (Flávio 07/11 ~17h47: «inclua lá no painel [...] qual tempo que está na volta, qual é o delta
-/// da melhor volta, qual é a velocidade [...] grande»): os MESMOS números do topo do quadro (blocos.quadro), só exibidos.
+/// desenharForcaNum do mockup. Flávio 07/11 ~18h5x: «só o delta do trecho [...] contra a melhor passagem de todos os
+/// tempos naquela configuração do carro» — saíram o tempo da volta e o km/h. Só ESCREVE q.deltaTrecho (deltaDoTrecho,
+/// web/command-box/cerebro/delta-trecho-historico.js): a última curva que o carro fechou × o menor tempo válido dela.
 struct NumerosForcaG: View {
     let k: CGFloat
     let q: Blocos.Curvas?
 
     var body: some View {
-        let d = q?.volta?.deltaAgoraS
-        HStack(spacing: 12 * k) {
+        let dt = q?.deltaTrecho
+        let d = dt?.ok == true ? dt?.deltaS : nil
+        HStack(spacing: 10 * k) {
             Spacer(minLength: 0)
-            casa("Tempo", qcRelogio(q?.volta?.decorridoS), CorG.creme)
-            casa("Δ melhor", d == nil ? "—" : qcSinal(d, 2), d == nil ? CorG.rot : d! <= 0 ? CorG.ganhou : CorG.perdeu)
-            casa("km/h", q?.kmh.map { String(Int($0.rounded())) } ?? "—", CorG.creme)
+            VStack(alignment: .trailing, spacing: 2 * k) {
+                Text(rotulo(dt)).font(fg(6.5, k, .semibold)).tracking(6.5 * 0.18 * k).foregroundColor(CorG.creme.opacity(0.62))
+                Text(base(dt)).font(fg(5.5, k, .regular)).tracking(5.5 * 0.12 * k).foregroundColor(CorG.creme.opacity(0.42))
+            }
+            Text(d == nil ? "—" : qcSinal(d, 2)).font(fg(26, k, .semibold))
+                .foregroundColor(d == nil ? CorG.rot : d! <= 0 ? CorG.ganhou : CorG.perdeu)
         }
         .padding(.horizontal, 8 * k).padding(.vertical, 3 * k)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(RoundedRectangle(cornerRadius: 8 * k).fill(Color(red: 2 / 255, green: 3 / 255, blue: 10 / 255).opacity(0.55)))
-        .lineLimit(1)
+        .lineLimit(1).minimumScaleFactor(0.6)
     }
 
-    private func casa(_ rot: String, _ v: String, _ cor: Color) -> some View {
-        VStack(alignment: .trailing, spacing: 2 * k) {
-            Text(rot.uppercased()).font(fg(6.5, k, .semibold)).tracking(6.5 * 0.18 * k).foregroundColor(CorG.creme.opacity(0.62))
-            Text(v).font(fg(22, k, .semibold)).foregroundColor(cor)
-        }
+    /// «Δ CURVA 2» (nome do cadastro sem o «CURVA » da frente quando sobra nome: «Δ JUNÇÃO»)
+    private func rotulo(_ dt: Blocos.Curvas.DeltaTrecho?) -> String {
+        guard let n = dt?.curva?.nome.uppercased() else { return "Δ TRECHO" }
+        let curto = n.hasPrefix("CURVA DA ") || n.hasPrefix("CURVA DO ") ? String(n.dropFirst(9)) : n
+        return "Δ " + curto
+    }
+
+    private func base(_ dt: Blocos.Curvas.DeltaTrecho?) -> String {
+        guard let dt else { return "" }
+        if dt.ok != true { return dt.motivo ?? "" }
+        switch dt.base { case "regulagem": return "× melhor da regulagem"; case "carro": return "× melhor do carro"
+        default: return "× melhor da sessão" }
     }
 }
 
@@ -429,22 +441,25 @@ struct BarraFreadaView: View {
         .lineLimit(1).minimumScaleFactor(0.5).frame(maxWidth: .infinity)
     }
 
+    /// Eixo DE BAIXO PARA CIMA (07/11 ~18h5x, Flávio: «a frenagem sempre pode fazer ela de baixo pra cima»): embaixo =
+    /// escalaM antes do ápice, o carro sobe pela barra, linha dourada do ápice perto do alto, em cima até 30 m depois dele.
     private func desenhar(_ ctx: GraphicsContext, _ tam: CGSize) {
         guard tam.width > 2, tam.height > 10 else { return }
         let alto = b?.escalaM ?? 300
         let total = alto + BarraFreadaView.depoisDoApiceM
         func y(_ a: Double) -> CGFloat {
             let c = min(alto, max(-BarraFreadaView.depoisDoApiceM, a))
-            return CGFloat((alto - c) / total) * tam.height
+            return CGFloat((c + BarraFreadaView.depoisDoApiceM) / total) * tam.height
         }
-        let folga = max(1, 1.5 * k)
-        let melhorX = 0.0, melhorL = tam.width * 0.36
+        let folga = max(2, 3 * k)
+        let melhorX = 0.0, melhorL = (tam.width - folga) / 2
         let agoraX = melhorL + folga, agoraL = tam.width - agoraX
         let raio = min(3 * k, melhorL / 2)
-        for (x, l) in [(melhorX, melhorL), (agoraX, agoraL)] {
-            ctx.fill(Path(roundedRect: CGRect(x: x, y: 0, width: l, height: tam.height), cornerRadius: raio),
-                     with: .color(Color(hex: 0x282D34, 0.75)))
-        }
+        // fundo: faixa da MELHOR em verde (07/11, Flávio: «coloca o fundo da faixa da melhor volta verde»); agora em cinza
+        ctx.fill(Path(roundedRect: CGRect(x: melhorX, y: 0, width: melhorL, height: tam.height), cornerRadius: raio),
+                 with: .color(CorG.melhor.opacity(0.30)))
+        ctx.fill(Path(roundedRect: CGRect(x: agoraX, y: 0, width: agoraL, height: tam.height), cornerRadius: raio),
+                 with: .color(Color(hex: 0x282D34, 0.85)))
         // réguas a cada 100 m e o ápice (dourado)
         for m in stride(from: 100.0, to: alto, by: 100) {
             ctx.fill(Path(CGRect(x: 0, y: y(m), width: tam.width, height: max(0.5, 0.5 * k))), with: .color(.white.opacity(0.10)))
@@ -452,15 +467,19 @@ struct BarraFreadaView: View {
         ctx.fill(Path(CGRect(x: 0, y: y(0) - max(0.5, 0.6 * k), width: tam.width, height: max(1, 1.2 * k))),
                  with: .color(Cor.ouro.opacity(0.75)))
 
+        // vermelho com LARGURA pela força (07/11, Flávio: «apertou tudo no freio, é a faixa cheia [...] foi soltando, você vai
+        // afinando a faixa vermelha, para a gente poder ver o trail braking»): largura = min(1, −G / gCheio), centrada.
         func passagem(_ p: BarraFreada.Passagem?, _ x: CGFloat, _ l: CGFloat, risco: Color) {
             guard let p, p.ok, p.freou == true else { return }
             let t = p.trilha ?? []
             if t.count > 1 {
                 for i in 0..<(t.count - 1) {
                     let y1 = y(t[i].a), y2 = y(t[i + 1].a)
-                    let forca = min(1, max(0, -t[i].g / BarraFreadaView.gCheio))
-                    ctx.fill(Path(CGRect(x: x, y: min(y1, y2), width: l, height: max(1, abs(y2 - y1) + 0.5))),
-                             with: .color(CorG.freio.opacity(0.18 + 0.82 * forca)))
+                    let forca = BarraFreadaView.larguraDaForca(t[i].g)
+                    guard forca > 0 else { continue }
+                    let lv = l * forca
+                    ctx.fill(Path(CGRect(x: x + (l - lv) / 2, y: min(y1, y2), width: lv, height: max(1, abs(y2 - y1) + 0.5))),
+                             with: .color(CorG.freio.opacity(0.95)))
                 }
             }
             if let a = p.pisouAntesM {

@@ -8883,6 +8883,8 @@ html,body{
   .tv-forca-num > div{display:flex;flex-direction:column;align-items:flex-end;justify-content:center;gap:2px;}
   .tv-forca-num .fn-rot{font-size:6.5px;letter-spacing:.18em;text-transform:uppercase;color:rgba(245,240,224,.62);white-space:nowrap;}
   .tv-forca-num .fn-v{font-size:22px;font-weight:650;line-height:1;white-space:nowrap;}
+  .tv-forca-num{align-items:center;} .tv-forca-num .fn-base{font-size:5.5px;letter-spacing:.12em;color:rgba(245,240,224,.42);white-space:nowrap;}
+  .tv-forca-num .fn-v.fn-delta{font-size:26px;}
   .tv-forca-num .fn-ganhou{color:#34d27f;} .tv-forca-num .fn-perdeu{color:#ff5a52;} .tv-forca-num .fn-neutro{color:#7d8491;}
   .tv-forca-num.tv-parado{opacity:.45;}
   /* glass: o vão do cabeçalho entre a marca P1·FAST e as células BAT/GPS (x 178–712 do quadro 1280×720) */
@@ -9425,16 +9427,17 @@ html,body{
     pinta('tv-nuvem', h + '</svg>');
   }
 
-  // NÚMEROS DA VOLTA NO PAINEL DA FORÇA G (Flávio 07/11 ~17h47: «inclua lá no painel [...] qual tempo que está na volta, qual é
-  // o delta da melhor volta, qual é a velocidade que ele está naquele momento, coloca ali também grande, pode ser no lugar
-  // aquele texto que tem em cima à direita»): canto de cima à direita do vídeo, acima da nuvem. Os MESMOS números do topo do
-  // quadro de curvas (blocos.quadro: volta.decorridoS, volta.deltaAgoraS, kmh) — a tela não conta nada.
+  // PAINEL DA FORÇA G (Flávio 07/11 ~17h47 pôs os números da volta; ~18h5x: «só o delta do trecho [...] contra a melhor
+  // passagem de todos os tempos naquela configuração do carro» — saíram o tempo e o km/h). Só ESCREVE q.deltaTrecho
+  // (deltaDoTrecho, web/command-box/cerebro/delta-trecho-historico.js): última curva fechada × o menor tempo válido dela.
   function desenharForcaNum(q){
     if(!window.__modoTv) return;
-    var v = (q && q.volta) || {}, d = v.deltaAgoraS;
-    pinta('tv-forca-num', '<div><span class="fn-rot">Tempo</span><span class="fn-v">' + qcRelogio(v.decorridoS) + '</span></div>'
-      + '<div><span class="fn-rot">Δ melhor</span><span class="fn-v ' + (d == null ? 'fn-neutro' : d <= 0 ? 'fn-ganhou' : 'fn-perdeu') + '">' + (d == null ? '—' : qcSinal(d, 2)) + '</span></div>'
-      + '<div><span class="fn-rot">km/h</span><span class="fn-v">' + (q && q.kmh != null ? Math.round(q.kmh) : '—') + '</span></div>');
+    var dt = (q && q.deltaTrecho) || null, d = dt && dt.ok ? dt.deltaS : null;
+    var nome = dt && dt.curva ? String(dt.curva.nome).toUpperCase() : '';
+    var curto = /^CURVA D[AO] /.test(nome) ? nome.slice(9) : nome;
+    var base = !dt ? '' : !dt.ok ? (dt.motivo || '') : dt.base === 'regulagem' ? '× melhor da regulagem' : dt.base === 'carro' ? '× melhor do carro' : '× melhor da sessão';
+    pinta('tv-forca-num', '<div><span class="fn-rot">Δ ' + (curto || 'trecho') + '</span><span class="fn-base">' + base + '</span></div>'
+      + '<span class="fn-v fn-delta ' + (d == null ? 'fn-neutro' : d <= 0 ? 'fn-ganhou' : 'fn-perdeu') + '">' + (d == null ? '—' : qcSinal(d, 2)) + '</span>');
   }
 
   // GLASS (Flávio 06/11: quadro «glass cockpit» do tempo acelerando e do tempo freando): volta em curso × última × melhor,

@@ -8,8 +8,12 @@
 //      (404) = segue sem regulagem: todas as gravações do carro, e o rótulo da tela diz isso.
 //   2. voltas gravadas: volta_sozinha do carro (leitura aberta) desde que a regulagem começou a valer; de cada volta só
 //      n, tempoS, kmhMax, kmhMin e descarte (pacote->voltas, a conta da nuvem).
+//   3. (07/11 ~18h5x, delta do trecho) as MESMAS gravações inteiras em `pacotes` — { gravacao, trechosNomes, voltas } com
+//      o tempo de cada trecho (voltas[].trechos[].tempoS), inicioT e entradaBox: a conta do «melhor de todos os tempos»
+//      de cada curva é de web/command-box/cerebro/delta-trecho-historico.js (pela regra da nuvem, resumoDoDia).
 //
-// Devolve null se não deu para ler (sem rede, erro HTTP), ou { regulagem: { id, nome, desde } | null, voltas, gravacoes }.
+// Devolve null se não deu para ler (sem rede, erro HTTP), ou
+// { regulagem: { id, nome, desde } | null, voltas, gravacoes, pacotes }.
 
 import { SUPABASE_URL, SUPABASE_ANON_KEY } from './supabase-config.js';
 
@@ -33,18 +37,22 @@ export async function lerHistoricoVelocidades({ carroId, fetchFn, url, anonKey }
     }
     const desde = regulagem ? `&inicio_at=gte.${encodeURIComponent(regulagem.desde)}` : '';
     const rv = await f(`${base}/rest/v1/volta_sozinha?carro_id=eq.${id}${desde}` +
-      '&select=gravacao,inicio_at,voltas:pacote->voltas&order=inicio_at.desc', { headers });
+      '&select=gravacao,inicio_at,trechosNomes:pacote->trechosNomes,voltas:pacote->voltas&order=inicio_at.desc', { headers });
     if (!rv.ok) return null;
     const gravs = await rv.json();
     if (!Array.isArray(gravs)) return null;
-    const voltas = [];
+    const voltas = [], pacotes = [];
     for (const g of gravs) {
+      pacotes.push({ gravacao: g.gravacao, trechosNomes: Array.isArray(g.trechosNomes) ? g.trechosNomes : [],
+        voltas: (Array.isArray(g.voltas) ? g.voltas : []).map((v) => ({ n: v.n ?? null, inicioT: v.inicioT ?? null,
+          tempoS: v.tempoS ?? null, descarte: v.descarte || null, entradaBox: !!v.entradaBox,
+          trechos: Array.isArray(v.trechos) ? v.trechos.map((t) => ({ tempoS: t && t.tempoS != null ? t.tempoS : null })) : null })) });
       for (const v of (Array.isArray(g.voltas) ? g.voltas : [])) {
         voltas.push({ gravacao: g.gravacao, n: v.n ?? null, tempoS: v.tempoS ?? null,
           kmhMax: v.kmhMax ?? null, kmhMin: v.kmhMin ?? null, descarte: v.descarte || null });
       }
     }
-    return { regulagem, voltas, gravacoes: gravs.length };
+    return { regulagem, voltas, gravacoes: gravs.length, pacotes };
   } catch {
     return null;
   }

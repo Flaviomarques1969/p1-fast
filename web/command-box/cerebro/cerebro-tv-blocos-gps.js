@@ -75,6 +75,7 @@ import { geoParaCommandBox } from '../../cockpit/pista-brasilia-commandbox.js';
 import { kmhParaMs } from '../../../src/domain/velocidade.js';
 import { FREIO_G, SOLTOU_G } from './freadas-mapa.js';
 import { velocidadesExtremas } from './velocidades-extremas.js';
+import { deltaDoTrecho } from './delta-trecho-historico.js';
 
 const r1 = (x) => Math.round(x * 10) / 10;
 const r2 = (x) => Math.round(x * 100) / 100;
@@ -783,6 +784,9 @@ export function criarCerebroTvBlocosGps() {
     // topo do quadro (Flávio 07/11): maior/menor velocidade de todas as voltas na regulagem atual e da melhor volta —
     // a conta é de velocidades-extremas.js; opts.historicoVel = a leitura de web/cockpit/historico-velocidades.js
     if (quadro) quadro.velocidades = velocidadesExtremas({ voltas, melhor: vMelhor, historico: opts.historicoVel, memo: memoFaixa });
+    // painel da Força G (Flávio 07/11 ~18h5x): só o Δ da última curva fechada × a melhor passagem de TODOS os tempos dela
+    // na regulagem atual — a conta é de delta-trecho-historico.js (mesmo histórico opts.historicoVel)
+    if (quadro) quadro.deltaTrecho = deltaDoTrecho(s, opts.historicoVel);
     return { stint, deltaAcum, curva, coach, faixa, quadro,
       plano: planoDoStint(opts.plano, stint),
       tempoG: blocoTempoG(s, ultima, vMelhor), nuvemG: blocoNuvemG(s, voltas, refDoTrecho),
