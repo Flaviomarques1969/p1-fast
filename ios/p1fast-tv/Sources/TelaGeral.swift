@@ -443,44 +443,18 @@ struct MapaGeral: View {
         }
 
         if let extra {
-            // curvas do cadastro: anel na entrada, ponto na saída, cruz no ápice — a do trecho atual acesa
+            // curvas do cadastro: só a cruz no ápice, a do trecho atual acesa. Sem anel de entrada, ponto de saída, losango
+            // (troca) nem triângulo (traseira) — Flávio 07/11 ~15h55: «pode retirar os losangos, as bolas e os quadrados da
+            // pista, deixar só o ápice»; a contagem de trocas/traseira segue na coluna, como na TV web.
             for c in extra.curvas {
                 let aceso = c.i == extra.trechoAtual
                 let op = aceso ? 1.0 : 0.55
-                if let e = c.entrada {
-                    let r = (aceso ? 7 : 5) * u, q = p(e.x, e.y)
-                    ctx.stroke(Path(ellipseIn: CGRect(x: q.x - r, y: q.y - r, width: 2 * r, height: 2 * r)),
-                               with: .color(Cor.ouro.opacity(op)), lineWidth: 1.2 * u)
-                }
-                if let s = c.saida {
-                    let r = (aceso ? 4.5 : 3.2) * u, q = p(s.x, s.y)
-                    ctx.fill(Path(ellipseIn: CGRect(x: q.x - r, y: q.y - r, width: 2 * r, height: 2 * r)), with: .color(Cor.ouro.opacity(op)))
-                }
                 if let a = c.apice {
                     let r = (aceso ? 5 : 4) * u, q = p(a.x, a.y)
                     var cruz = Path()
                     cruz.move(to: CGPoint(x: q.x - r, y: q.y - r)); cruz.addLine(to: CGPoint(x: q.x + r, y: q.y + r))
                     cruz.move(to: CGPoint(x: q.x - r, y: q.y + r)); cruz.addLine(to: CGPoint(x: q.x + r, y: q.y - r))
                     ctx.stroke(cruz, with: .color(.white.opacity(op)), lineWidth: 1.1 * u)
-                }
-            }
-            // trocas de marcha prováveis (losango azul) e traseira (triângulo lilás): volta anterior apagada, atual forte
-            func marcas(_ m: MapaExtra.Marcas?, _ cor: Color, _ rUlt: Double, _ rVolta: Double, losango: Bool) {
-                guard let m else { return }
-                for (lista, r, op) in [(m.ultima, rUlt, 0.35), (m.volta, rVolta, 0.9)] {
-                    for xy in lista {
-                        let q = p(xy.x, xy.y), rr = r * u
-                        var f = Path()
-                        if losango {
-                            f.move(to: CGPoint(x: q.x, y: q.y - rr)); f.addLine(to: CGPoint(x: q.x + rr, y: q.y))
-                            f.addLine(to: CGPoint(x: q.x, y: q.y + rr)); f.addLine(to: CGPoint(x: q.x - rr, y: q.y))
-                        } else {
-                            f.move(to: CGPoint(x: q.x, y: q.y - rr)); f.addLine(to: CGPoint(x: q.x + rr * 0.87, y: q.y + rr * 0.5))
-                            f.addLine(to: CGPoint(x: q.x - rr * 0.87, y: q.y + rr * 0.5))
-                        }
-                        f.closeSubpath()
-                        ctx.stroke(f, with: .color(cor.opacity(op)), lineWidth: 1.2 * u)
-                    }
                 }
             }
             // freada desenhada (07/11): faixa pela força + traço onde pisou e onde soltou — pronto do cérebro, como na TV web
@@ -491,8 +465,6 @@ struct MapaGeral: View {
                     ctx.stroke(seg, with: .color(Color(hex: UInt32(l[5]), l[6])), style: StrokeStyle(lineWidth: l[4] * u, lineCap: .round))
                 }
             }
-            marcas(extra.trocas, CorG.troca, 5, 7, losango: true)
-            marcas(extra.traseira, CorG.traseira, 6, 8, losango: false)
         }
 
         if let c = quadro?.carro {

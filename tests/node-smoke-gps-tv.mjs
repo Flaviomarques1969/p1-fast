@@ -728,6 +728,14 @@ t('TV (item 9): camada desenha a traseira do pacote, dentro do quadro, só com g
   /s\.traseira/.test(camada) && /if\(ts && ts\.temGiro\) c\.push\(par\('traseira prov\.'[^;]*giro a conferir/.test(camada)
   && /el\.innerHTML = !ts \|\| !ts\.temGiro \?/.test(camada)
   && /function quadro\(\)[\s\S]*?desenharTraseira\(ui\.traseira, s\.traseira\);[\s\S]*?\n  \}/.test(camada));
+t('TV (07/11 ~15h55): pista SÓ com o ápice — sem losango, triângulo, anel de entrada nem ponto de saída no modo TV (fora da TV igual)',
+  /function desenharTrocas\(el, tr\)\{\n\s*if\(window\.__modoTv\)\{ el\.innerHTML = ''; return; \}/.test(camada)
+  && /function desenharTraseira\(el, ts\)\{\n\s*if\(window\.__modoTv\)\{ el\.innerHTML = ''; return; \}/.test(camada)
+  && /if\(!window\.__modoTv\) h \+= '<circle cx="' \+ t\.entrada\.x/.test(camada)
+  && /data-tv-apice=/.test(camada) && /function los\(p, r, op\)/.test(camada));
+{ const app = ler('ios/p1fast-tv/Sources/TelaGeral.swift');
+  t('app Apple TV (07/11 ~15h55): pista SÓ com o ápice — sem anel/ponto/losango/triângulo; cruz e freada ficam',
+    !/c\.entrada|c\.saida|marcas\(extra\.|losango:|ellipseIn: CGRect\(x: q\.x/.test(app) && /if let a = c\.apice/.test(app) && /extra\.freadas/.test(app)); }
 t('TV (item 9): camada não julga giro (sem detector, EXCESSO_ ou giro esperado na tela)',
   !/criarDetectorTraseira|traseira-giro|EXCESSO_|giroEsperado|giroZ/.test(camada));
 t('TV: a camada só exibe (não projeta GPS nem refaz G/volta)',

@@ -1768,3 +1768,7 @@ Ditado: «pode retirar os losangos, as bolas e os quadrados da pista na tela, po
 - PRÓXIMO: (1) tirar as marcas na TV web (modo TV) e no app → provas → publicar p1box + app; (2) ápice: o conserto mexe na casa única
   (cockpit do carro, iPhone, nuvem, «N m do ápice») = decisão dele → painel perguntar com recomendação: ápice recalculado do GPS real
   (ponto mais curvo da trajetória do carro nas voltas válidas, por DENTRO), aplicado na casa e regerado em todos.
+
+## RETOMADA 1107-1555 (07/11, depois do /clear)
+- Passe diz: nada editado do pedido «só o ápice»; ar = dpl_UAHMmf7XhJX3fwSw6p1xfQN9CkvG. Conferido agora: git limpo (só a pasta de cópia do ar
+  p1box-ar-20261107-antes-freada/ sem registro), HEAD 133159f4f; território tvbox-apice-1107 não estava mais na lista → reservado de novo.

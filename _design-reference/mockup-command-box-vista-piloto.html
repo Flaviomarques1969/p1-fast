@@ -9042,7 +9042,10 @@ html,body{
   }
 
   // item 8: losango onde o G caiu na troca (volta corrente forte, última apagada)
+  // TV (Flávio 07/11 ~15h55: «pode retirar os losangos, as bolas e os quadrados da pista, deixar só o ápice»): na TV a pista
+  // não leva losango (troca), triângulo (traseira) nem anel/ponto de entrada e saída; a contagem segue na coluna.
   function desenharTrocas(el, tr){
+    if(window.__modoTv){ el.innerHTML = ''; return; }
     function los(p, r, op){ return '<path d="M' + p.x + ' ' + (p.y - r) + ' L' + (p.x + r) + ' ' + p.y + ' L' + p.x + ' ' + (p.y + r)
       + ' L' + (p.x - r) + ' ' + p.y + ' Z" fill="none" stroke="#7DD3FC" stroke-opacity="' + op + '" stroke-width="1.6"/>'; }
     el.innerHTML = tr.ultima.map(function(p){ return los(p, 5, .35); }).join('') + tr.volta.map(function(p){ return los(p, 7, .9); }).join('');
@@ -9050,6 +9053,7 @@ html,body{
 
   // item 9: triângulo onde a traseira saiu (volta corrente forte, última apagada)
   function desenharTraseira(el, ts){
+    if(window.__modoTv){ el.innerHTML = ''; return; }
     function tri(p, r, op){ return '<path d="M' + p.x + ' ' + (p.y - r) + ' L' + (p.x + r) + ' ' + (p.y + r * .8) + ' L' + (p.x - r)
       + ' ' + (p.y + r * .8) + ' Z" fill="none" stroke="#C4A1FF" stroke-opacity="' + op + '" stroke-width="1.6"/>'; }
     el.innerHTML = !ts || !ts.temGiro ? ''
@@ -9065,7 +9069,7 @@ html,body{
     tr.lista.forEach(function(t){
       if(t.tipo !== 'curva') return;
       var aceso = at && at.trechoAtual === t.i, op = aceso ? 1 : .55;
-      h += '<circle cx="' + t.entrada.x + '" cy="' + t.entrada.y + '" r="' + (aceso ? 7 : 5) + '" fill="none" stroke="#D4AF37" stroke-opacity="' + op + '" stroke-width="1.8"/>'
+      if(!window.__modoTv) h += '<circle cx="' + t.entrada.x + '" cy="' + t.entrada.y + '" r="' + (aceso ? 7 : 5) + '" fill="none" stroke="#D4AF37" stroke-opacity="' + op + '" stroke-width="1.8"/>'
         + '<circle cx="' + t.saida.x + '" cy="' + t.saida.y + '" r="' + (aceso ? 4.5 : 3.2) + '" fill="#D4AF37" fill-opacity="' + op + '"/>';
       if(t.apice){
         var a = t.apice, r = aceso ? 5 : 4;
