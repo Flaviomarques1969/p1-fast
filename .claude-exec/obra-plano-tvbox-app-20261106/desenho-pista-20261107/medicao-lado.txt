@@ -1,0 +1,29 @@
+linha cinza: 2241 pts, 5299 m de comprimento (fecha a 0.0 m), 0.633 px/m; carro anda NA ordem da linha; 19892 pontos usados (>50 km/h, <60 m da linha)
+
+curva | gira | ápice: lado do carro×cinza no ápice (m) | antes da entrada (40 m) | no ápice (±10 m) | na saída (±10 m) | pior ponto na curva
+CURVA 01 | DIREITA 98° | ápice marcado a 5.2 m | 0.1 | 6.5 | 8.3 | 9.0 m em 483 m
+CURVA 2 | DIREITA 109° | ápice marcado a -1.9 m | 0.3 | -1.1 | -2.4 | -2.4 m em 1368 m
+CURVA DA JUNÇÃO | DIREITA 197° | ápice marcado a 13.1 m | -9.6 | 14.0 | 15.2 | 16.0 m em 2128 m
+CURVA DA BRUXA | ESQUERDA -97° | ápice marcado a -11.6 m | -3.2 | -12.2 | -1.8 | -12.4 m em 2913 m
+CURVA DA RETA OPOSTA | ESQUERDA -137° | ápice marcado a 2.3 m | -6.3 | 1.6 | 15.0 | 15.1 m em 3528 m
+CURVA DO PLACAR | DIREITA 160° | ápice marcado a 8.6 m | 2.8 | 11.5 | 8.0 | 13.6 m em 4048 m
+CURVA "S" | DIREITA 55° | ápice marcado a -7.1 m | -10.1 | -6.0 | -6.3 | -13.4 m em 4598 m
+CURVA DA VITÓRIA | DIREITA 94° | ápice marcado a -4.0 m | -6.3 | -2.1 | 4.2 | -8.1 m em 4848 m
+
+trechos da volta onde o carro passa a mais de 7 m da linha cinza (mediana das passagens; 7 m ≈ meia pista de 14 m, ESTIMATIVA):
+  348–393 m (50 m): pior 8.0 m (carro à esquerda) · perto de CURVA 01
+  453–583 m (135 m): pior 9.5 m (carro à esquerda) · perto de CURVA 01
+  608–608 m (5 m): pior 7.5 m (carro à esquerda) 
+  623–633 m (15 m): pior 7.9 m (carro à esquerda) 
+  643–653 m (15 m): pior 7.7 m (carro à esquerda) 
+  663–663 m (5 m): pior 7.1 m (carro à esquerda) 
+  1453–1903 m (455 m): pior -10.5 m (carro à direita) · perto de CURVA DA JUNÇÃO
+  2013–2478 m (470 m): pior 16.0 m (carro à esquerda) · perto de CURVA DA JUNÇÃO
+  2878–2968 m (95 m): pior -12.4 m (carro à direita) · perto de CURVA DA BRUXA
+  3293–3433 m (145 m): pior -14.9 m (carro à direita) · perto de CURVA DA RETA OPOSTA
+  3473–3738 m (270 m): pior 15.1 m (carro à esquerda) · perto de CURVA DA RETA OPOSTA
+  3993–4133 m (145 m): pior 13.6 m (carro à esquerda) · perto de CURVA DO PLACAR
+  4418–4688 m (275 m): pior -13.4 m (carro à direita) · perto de CURVA "S"
+  4758–4853 m (100 m): pior -12.0 m (carro à direita) · perto de CURVA "S", CURVA DA VITÓRIA
+
+volta inteira: distância carro×cinza mediana 5.7 m, p90 12.3 m, máx 16.0 m; 2180 de 5300 m acima de 7 m

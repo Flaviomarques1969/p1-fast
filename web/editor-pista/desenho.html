@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Desenho da pista — proposta</title>
+<!--
+  Proposta do desenho cinza da pista (Flávio, 07/11/2026 ~17h15: «RETA OPOSTA bem fora», «JUNÇÃO bem ruim»; regra dele: antes da
+  curva o carro anda pelo lado de fora; no ápice marcado o carro está na borda de dentro).
+  SÓ COMPARAÇÃO: a linha oficial (#track da TV, pista-cb-polyline.js) NÃO muda por esta tela.
+  Dados: web/editor-pista/proposta-desenho.js (tools/gerar-proposta-desenho-pista.mjs), rastro-editor.js, trechos-brasilia.js.
+  Mapa no MESMO espaço da TV (viewBox 130 110 580 660).
+-->
+<style>
+:root{--fundo:#07090c;--painel:#0e1217;--linha:#1c232c;--texto:#e8edf2;--fraco:#8793a0;--ouro:#D4AF37;--sel:#3fa9ff;--ok:#34d27f;--erro:#ff5a52}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--fundo);color:var(--texto);font:14px/1.4 -apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",sans-serif}
+.app{display:grid;grid-template-columns:1fr 340px;height:100vh}
+.mapa{position:relative;overflow:hidden;border-right:1px solid var(--linha)}
+svg{width:100%;height:100%;display:block;touch-action:none;cursor:grab}
+svg.arrastando{cursor:grabbing}
+.lado{background:var(--painel);padding:18px 16px;display:flex;flex-direction:column;gap:14px;overflow:auto}
+h1{font-size:17px;margin:0;font-weight:600}
+h2{font-size:12px;margin:0 0 6px;font-weight:600;color:var(--fraco);text-transform:uppercase;letter-spacing:.6px}
+.ajuda{color:var(--fraco);font-size:12.5px;margin:0}
+.larg{display:flex;gap:6px}
+button.b{border:1px solid #2c3845;background:#141a21;color:var(--texto);border-radius:8px;padding:8px 12px;font:inherit;cursor:pointer}
+button.b:hover{border-color:#3d4b5a}
+button.b.sel{border-color:var(--ok);background:rgba(52,210,127,.12)}
+.curvas{display:flex;flex-direction:column;gap:4px}
+.curva{display:flex;justify-content:space-between;align-items:center;padding:7px 10px;border:1px solid var(--linha);border-radius:8px;cursor:pointer;background:transparent;color:var(--texto);font:inherit;text-align:left}
+.curva:hover{border-color:#2c3845}
+.curva.sel{border-color:var(--sel);background:rgba(63,169,255,.08)}
+.curva .n{font-variant-numeric:tabular-nums;font-size:12.5px;color:var(--fraco)}
+.curva .n.muito{color:var(--ouro)}
+.camadas{display:flex;flex-direction:column;gap:6px;font-size:13px;color:var(--fraco)}
+.camadas label{display:flex;gap:8px;align-items:center;cursor:pointer}
+.sw{display:inline-block;width:18px;height:3px;border-radius:2px}
+.numeros{display:grid;grid-template-columns:1fr auto;gap:3px 10px;font-size:13px}
+.numeros span:nth-child(even){font-variant-numeric:tabular-nums;text-align:right}
+.zoom{position:absolute;right:12px;bottom:12px;display:flex;gap:6px}
+.zoom button{width:34px;height:34px;padding:0}
+.info{position:absolute;left:12px;bottom:12px;color:var(--fraco);font-size:12px;background:rgba(7,9,12,.75);padding:6px 9px;border-radius:6px;max-width:60%}
+@media (max-width:820px){.app{grid-template-columns:1fr;grid-template-rows:60vh auto}}
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="mapa">
+    <svg id="mapa" viewBox="130 110 580 660" aria-label="Mapa da pista de Brasília: linha atual e proposta">
+      <g id="g-prop-faixa"></g><g id="g-atual"></g><g id="g-rastro"></g><g id="g-prop"></g><g id="g-apices"></g><g id="g-nomes"></g>
+    </svg>
+    <div class="info" id="info">Escolha uma curva ao lado para aproximar. Roda do mouse aproxima; arrastar move o mapa.</div>
+    <div class="zoom"><button class="b" id="z-mais" title="Aproximar">+</button><button class="b" id="z-menos" title="Afastar">−</button><button class="b" id="z-tudo" title="Pista inteira" style="width:auto;padding:0 10px">Tudo</button></div>
+  </div>
+  <aside class="lado">
+    <div>
+      <h1>Desenho da pista — proposta</h1>
+      <p class="ajuda">Cinza = desenho de hoje (o da TV). Verde = proposta, refeita das passagens reais de 31/10 com a sua regra: antes e depois da curva o carro está na borda de fora; no ápice que você marcou, na borda de dentro. A faixa verde é o asfalto na largura escolhida. Nada muda na TV por esta tela.</p>
+    </div>
+    <div>
+      <h2>Largura da pista</h2>
+      <div class="larg" id="larg"></div>
+      <p class="ajuda" style="margin-top:6px">A largura oficial não foi encontrada; escolha a que parece certa no mapa.</p>
+    </div>
+    <div>
+      <h2>Quanto o desenho anda, por curva</h2>
+      <div class="curvas" id="curvas"></div>
+    </div>
+    <div class="numeros" id="numeros"></div>
+    <div class="camadas">
+      <label><input type="checkbox" id="c-atual" checked> <span class="sw" style="background:#9aa4ae"></span> Desenho de hoje</label>
+      <label><input type="checkbox" id="c-prop" checked> <span class="sw" style="background:var(--ok)"></span> Proposta (meio da pista e asfalto)</label>
+      <label><input type="checkbox" id="c-rastro" checked> <span class="sw" style="background:#3fa9ff"></span> Rastro real do carro (31/10)</label>
+    </div>
+  </aside>
+</div>
+<script type="module">
+import { geoParaCommandBox } from '../cockpit/pista-brasilia-commandbox.js';
+import { POLILINHA } from '../command-box/pista-cb-polyline.js';
+import { RASTRO } from './rastro-editor.js';
+import { TRECHOS_BRASILIA } from '../command-box/trechos-brasilia.js';
+import { PROPOSTAS, LINHA_ATUAL_M } from './proposta-desenho.js';
+
+const NS = 'http://www.w3.org/2000/svg', svg = document.getElementById('mapa'), $ = (id) => document.getElementById(id);
+const VB0 = { x: 130, y: 110, w: 580, h: 660 }; let vb = { ...VB0 };
+const o = geoParaCommandBox(-15.775, -47.899), ax = geoParaCommandBox(-15.775, -47.898), ay = geoParaCommandBox(-15.774, -47.899);
+const PXM = (Math.hypot(ax.x - o.x, ax.y - o.y) / 107.127 + Math.hypot(ay.x - o.x, ay.y - o.y) / 110.540) / 2;
+const xy = (p) => geoParaCommandBox(p.lat, p.lng);
+function el(tag, attrs, pai) { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); if (pai) pai.appendChild(e); return e; }
+let W = 12, sel = null;
+const prop = () => PROPOSTAS.find((p) => p.largura_m === W);
+const pontos = (a) => a.map((p) => p[0] + ',' + p[1]).join(' ');
+
+function fixos() {
+  el('polyline', { points: pontos(POLILINHA), fill: 'none', stroke: '#9aa4ae', 'stroke-width': 1.4, 'stroke-linejoin': 'round', 'stroke-dasharray': '5 3' }, $('g-atual'));
+  const cores = ['#3fa9ff', '#7cc4ff', '#2f7fd0'];
+  RASTRO.forEach((r, i) => r.trechos.forEach((t) => el('polyline', { points: t.map((p) => p[0] + ',' + p[1]).join(' '), fill: 'none', stroke: cores[i % 3], 'stroke-opacity': .3, 'stroke-width': .6 }, $('g-rastro'))));
+  for (const t of TRECHOS_BRASILIA) for (const a of (t.apices_gps?.length ? t.apices_gps : [t.apice_gps])) {
+    const p = xy(a), r = 3.2;
+    el('path', { d: `M${p.x - r} ${p.y}H${p.x + r}M${p.x} ${p.y - r}V${p.y + r}`, stroke: '#ffffff', 'stroke-width': 1.1, 'stroke-linecap': 'round' }, $('g-apices'));
+  }
+}
+function desenhar() {
+  const P = prop(), fx = $('g-prop-faixa'), g = $('g-prop'); fx.innerHTML = ''; g.innerHTML = '';
+  const pts = pontos([...P.pontos, P.pontos[0]]);
+  el('polyline', { points: pts, fill: 'none', stroke: 'rgba(52,210,127,.16)', 'stroke-width': W * PXM, 'stroke-linejoin': 'round' }, fx);
+  el('polyline', { points: pts, fill: 'none', stroke: '#34d27f', 'stroke-width': 1.4, 'stroke-linejoin': 'round' }, g);
+  const nomes = $('g-nomes'); nomes.innerHTML = '';
+  TRECHOS_BRASILIA.forEach((t) => { const a = xy(t.apices_gps?.[0] || t.apice_gps), tx = el('text', { x: a.x + 7, y: a.y - 7, fill: sel === t.nome ? '#e8edf2' : '#8793a0', 'font-size': sel === t.nome ? 9 : 7, 'pointer-events': 'none' }, nomes); tx.textContent = t.nome; });
+  $('larg').innerHTML = '';
+  for (const p of PROPOSTAS) { const b = document.createElement('button'); b.className = 'b' + (p.largura_m === W ? ' sel' : ''); b.textContent = p.largura_m + ' m'; b.onclick = () => { W = p.largura_m; desenhar(); }; $('larg').appendChild(b); }
+  const box = $('curvas'); box.innerHTML = '';
+  for (const c of P.porCurva) {
+    const b = document.createElement('button'); b.className = 'curva' + (sel === c.nome ? ' sel' : '');
+    b.innerHTML = '<span></span><span class="n"></span>'; b.children[0].textContent = c.nome;
+    b.children[1].textContent = 'até ' + c.max_m.toFixed(1).replace('.', ',') + ' m'; if (c.max_m >= 12) b.children[1].classList.add('muito');
+    b.onclick = () => { sel = c.nome; focar(c.nome); desenhar(); }; box.appendChild(b);
+  }
+  const f = (x) => String(x).replace('.', ',');
+  $('numeros').innerHTML = '';
+  for (const [k, v] of [['Comprimento do desenho de hoje', LINHA_ATUAL_M.toLocaleString('pt-BR') + ' m'], ['Comprimento da proposta', P.comprimento_m.toLocaleString('pt-BR') + ' m'], ['Comprimento oficial da pista', '5.476 m'], ['Quanto anda, na metade da volta', 'até ' + f(P.deslocamento_mediano_m) + ' m'], ['Quanto anda, no pior ponto', f(P.deslocamento_max_m) + ' m']]) {
+    const a = document.createElement('span'), b = document.createElement('span'); a.textContent = k; b.textContent = v; $('numeros').append(a, b);
+  }
+}
+function aplicarVB() { svg.setAttribute('viewBox', `${vb.x} ${vb.y} ${vb.w} ${vb.h}`); }
+function pontoSvg(ev) { const p = svg.createSVGPoint(); p.x = ev.clientX; p.y = ev.clientY; return p.matrixTransform(svg.getScreenCTM().inverse()); }
+function zoom(f, cx, cy) { const nw = Math.min(VB0.w * 1.2, Math.max(VB0.w / 40, vb.w * f)), k = nw / vb.w; if (cx == null) { cx = vb.x + vb.w / 2; cy = vb.y + vb.h / 2; } vb = { x: cx - (cx - vb.x) * k, y: cy - (cy - vb.y) * k, w: nw, h: vb.h * k }; aplicarVB(); }
+function focar(nome) {
+  const t = TRECHOS_BRASILIA.find((x) => x.nome === nome);
+  const pts = [t.entrada_line_gps.a, t.entrada_line_gps.b, t.saida_line_gps.a, t.saida_line_gps.b, ...(t.apices_gps || [t.apice_gps])].map(xy);
+  const xs = pts.map((p) => p.x), ys = pts.map((p) => p.y), m = 30, asp = VB0.w / VB0.h;
+  let w = Math.max(...xs) - Math.min(...xs) + 2 * m, h = Math.max(...ys) - Math.min(...ys) + 2 * m; if (w / h > asp) h = w / asp; else w = h * asp;
+  vb = { x: (Math.min(...xs) + Math.max(...xs)) / 2 - w / 2, y: (Math.min(...ys) + Math.max(...ys)) / 2 - h / 2, w, h }; aplicarVB();
+  $('info').textContent = nome + ': a proposta anda até ' + prop().porCurva.find((c) => c.nome === nome).max_m.toFixed(1).replace('.', ',') + ' m em relação ao desenho de hoje (largura ' + W + ' m).';
+}
+let gesto = null;
+svg.addEventListener('pointerdown', (ev) => { gesto = { x0: ev.clientX, y0: ev.clientY, vb0: { ...vb } }; svg.setPointerCapture(ev.pointerId); svg.classList.add('arrastando'); });
+svg.addEventListener('pointermove', (ev) => { if (!gesto) return; const k = vb.w / svg.clientWidth; vb = { ...gesto.vb0, x: gesto.vb0.x - (ev.clientX - gesto.x0) * k, y: gesto.vb0.y - (ev.clientY - gesto.y0) * k }; aplicarVB(); });
+svg.addEventListener('pointerup', () => { gesto = null; svg.classList.remove('arrastando'); });
+svg.addEventListener('wheel', (ev) => { ev.preventDefault(); const p = pontoSvg(ev); zoom(ev.deltaY > 0 ? 1.15 : 1 / 1.15, p.x, p.y); }, { passive: false });
+$('z-mais').onclick = () => zoom(1 / 1.4); $('z-menos').onclick = () => zoom(1.4); $('z-tudo').onclick = () => { vb = { ...VB0 }; aplicarVB(); sel = null; desenhar(); };
+for (const [c, g] of [['c-atual', 'g-atual'], ['c-rastro', 'g-rastro']]) $(c).onchange = (e) => { $(g).style.display = e.target.checked ? '' : 'none'; };
+$('c-prop').onchange = (e) => { for (const g of ['g-prop', 'g-prop-faixa']) $(g).style.display = e.target.checked ? '' : 'none'; };
+fixos(); desenhar();
+window.__desenhoPista = { PROPOSTAS, largura: () => W, focar };
+</script>
+</body>
+</html>
