@@ -23,6 +23,8 @@ import { montarPaginaVolta } from '../../../web/command-box/cerebro/cerebro-pagi
 import { analisarFreadas } from '../../../web/command-box/cerebro/cerebro-freadas.js';
 import { criarCerebroGpsTv } from '../../../web/command-box/cerebro/cerebro-gps-tv.js';
 import { VISOES, pacoteSuspensao, pacoteMotor, criarLeitorMotor } from '../../../web/command-box/cerebro/cerebro-tv-visoes.js';
+import { criarCerebroTvBlocosGps } from '../../../web/command-box/cerebro/cerebro-tv-blocos-gps.js';
+import { lerUltimoPlanoStint } from '../../../web/cockpit/treino-stint.js';
 
 const AQUI = dirname(fileURLToPath(import.meta.url));
 const PACOTE = join(AQUI, '..', 'Resources', 'cerebro-tv.js');
@@ -68,8 +70,9 @@ const ctx = abrirCerebro();
 t('contexto sem navegador: não existe window, document, setTimeout nem console',
   vm.runInContext('[typeof window, typeof document, typeof setTimeout, typeof console].join()', ctx) === 'undefined,undefined,undefined,undefined');
 const P1TV = ctx.P1TV;
-t('o pacote expõe P1TV com reiniciar/conexao/gps/quadro/pista/nuvem/freadas/visoes/amostra/motor/suspensao',
-  P1TV && ['reiniciar', 'conexao', 'gps', 'quadro', 'pista', 'nuvem', 'freadas', 'visoes', 'amostra', 'motor', 'suspensao']
+t('o pacote expõe P1TV com reiniciar/conexao/gps/quadro/pista/nuvem/freadas/visoes/amostra/motor/suspensao/blocos/mapa/posicao/lerPlano/respostaPlano/planoLido',
+  P1TV && ['reiniciar', 'conexao', 'gps', 'quadro', 'pista', 'nuvem', 'freadas', 'visoes', 'amostra', 'motor', 'suspensao',
+    'blocos', 'mapa', 'posicao', 'lerPlano', 'respostaPlano', 'planoLido']
     .every((k) => typeof P1TV[k] === 'function'));
 {
   const n = JSON.parse(P1TV.nuvem());
@@ -111,6 +114,15 @@ t('o pacote expõe P1TV com reiniciar/conexao/gps/quadro/pista/nuvem/freadas/vis
   // controle: se a TV web mudar o giro (ex.: -90°), a régua tem de enxergar a diferença
   const outro = giroDoCss(css.replace(/(\.track-transformed\s*\{[^}]*rotate\()\s*-?[\d.]+deg/, '$1-90deg'));
   t('controle: giro da TV web mudado para -90° → reprova', outro && !igual(p.giro, outro));
+
+  // enquadramento do mapa no MODO TV (07/11, «Apple TV igual à TV do navegador»): a régua é o viewBox que o bloco do
+  // modo TV do mockup grava no SVG do mapa (svgMapa.setAttribute('viewBox', …)), lido do arquivo, não digitado aqui
+  const vbTv = (html) => { const m = html.match(/svgMapa\.setAttribute\('viewBox',\s*'([-\d.\s]+)'\)/); return m ? m[1].trim().split(/\s+/).map(Number) : null; };
+  const vbFonte = vbTv(css);
+  t('pista(): enquadramento do mapa = o viewBox do modo TV da TV web (lido do mockup)',
+    vbFonte && vbFonte.length === 4 && JSON.stringify(p.viewBoxTv) === JSON.stringify(vbFonte), JSON.stringify(p.viewBoxTv) + ' × ' + JSON.stringify(vbFonte));
+  const vbOutro = vbTv(css.replace(/(svgMapa\.setAttribute\('viewBox',\s*')-81\.3/, '$1-90'));
+  t('controle: viewBox do modo TV mudado no mockup → reprova', vbOutro && JSON.stringify(p.viewBoxTv) !== JSON.stringify(vbOutro));
 }
 
 // ── 3. Voltas sobre o desenho oficial, no formato do Cockpit ─────────────────────────────────────────────────
@@ -200,8 +212,9 @@ let rodada;
   t('selo AO VIVO com satélites', q.selo.codigo === 'ao-vivo' && q.selo.sats === 18, JSON.stringify(q.selo));
   t('carro dentro do quadro da pista, com velocidade', q.carro && q.carro.x > 130 && q.carro.x < 710 && q.carro.y > 110 && q.carro.y < 770 && q.kmh > 50,
     JSON.stringify(q.carro));
-  t('rastro da volta em curso com pontos x/y/km/h', Array.isArray(q.rastro) && q.rastro.length > 5 && q.rastro.every((p) => p.length === 3),
-    q.rastro && q.rastro.length);
+  t('rastro da volta em curso com pontos x/y/km/h/fase', Array.isArray(q.rastro) && q.rastro.length > 5
+    && q.rastro.every((p) => p.length === 4 && [0, 1, 2, 3].includes(p[3])), q.rastro && q.rastro.length);
+  t('controle: volta sem G no canal → rastro sem fase (0 = pinta pela velocidade)', q.rastro.every((p) => p[3] === 0));
   t('quilometragem da sessão ≈ 3,13 voltas (±10%)', perto(q.kmSessao, PERIMETRO * 3.13 / 1000, PERIMETRO * 3.13 / 1000 * 0.1), q.kmSessao);
   // controles do selo: sem chegar nada por 10 s → SEM SINAL; nuvem caiu → SEM CONEXÃO
   const q10 = JSON.parse(P1TV.quadro(rodada.fim + 10_000));
@@ -345,6 +358,102 @@ t('controle: mensagem estragada → 0 pontos, sem exceção', P1TV.gps('{nao é 
     && semG.pancadas.lugares.length === 0 && !semG.traseira.temGiro);
   P1TV.reiniciar();
   t('controle: reiniciar zera o motor', JSON.parse(P1TV.motor(1)).amostras === 0);
+
+  // ── 6. VISÃO GERAL (07/11/2026, Flávio: «no apple tv tem de ser igual a esta tela» — a TV do navegador) ─────────────
+  // Régua = o que a TV do navegador pinta: criarCerebroTvBlocosGps().pacote(snapshot, {plano}) (mockup ~8871), rodando
+  // DIRETO da fonte sobre um cérebro alimentado com os mesmos pontos. O app é lido a cada mensagem (≈ 5 Hz, mais que os
+  // 4 Hz do ModeloTV): a casa dele guarda conta de uma leitura para a outra e não pode desviar da casa nova da régua.
+  P1TV.reiniciar(); P1TV.conexao('online');
+  const direto6 = criarCerebroGpsTv({ guardarVoltas: true, guardarPontos: true });
+  const pontos6 = [];
+  let fim6 = 0, iguais6 = 0, conferidos6 = 0, primeiraDif = null, nMsg = 0, meio = null;
+  const conferir = new Set([200, 700, 1300, 1900, 2500, 3100]);   // mensagens: no meio de voltas diferentes
+  for (let i = 0; i < comG.length; i += 5) {
+    const bl = comG.slice(i, i + 5), topo = bl[bl.length - 1];
+    fim6 = topo.tWall + 300; nMsg++;
+    P1TV.gps(JSON.stringify({ ...topo, lote: bl.slice(0, -1) }), fim6);
+    for (const p of bl) direto6.feedGps(p);
+    const doApp = P1TV.blocos(fim6);
+    if (conferir.has(nMsg)) {
+      conferidos6++;
+      const daRegua = JSON.stringify(criarCerebroTvBlocosGps().pacote(direto6.snapshot(fim6), { plano: undefined }));
+      if (doApp === daRegua) iguais6++; else if (!primeiraDif) primeiraDif = nMsg;
+      // no meio de uma volta (msg 1300): o rastro da volta em curso, do app e do cérebro da régua, para a fase do G
+      if (nMsg === 1300) meio = { q: JSON.parse(P1TV.quadro(fim6)), regua: JSON.parse(JSON.stringify(direto6.snapshot(fim6).mapa.volta)) };   // cópia: o array do cérebro é vivo
+    }
+  }
+  const bApp = JSON.parse(P1TV.blocos(fim6));
+  const bRegua = criarCerebroTvBlocosGps().pacote(direto6.snapshot(fim6), { plano: undefined });
+  t('VISÃO GERAL: pacote dos blocos do app = o da TV do navegador no fim da gravação de 31/10',
+    JSON.stringify(bApp) === JSON.stringify(bRegua), Object.keys(bApp).join(','));
+  t('VISÃO GERAL: igual também no meio de voltas diferentes, com o app lido a cada mensagem',
+    conferidos6 === conferir.size && iguais6 === conferidos6, iguais6 + '/' + conferidos6 + (primeiraDif ? ' · 1ª diferença na msg ' + primeiraDif : ''));
+  t('régua ligada: o pacote traz quadro das 7 curvas, faixa, posição, nuvem G, tempo pela força G e as 4 voltas do stint',
+    bApp.quadro && bApp.quadro.curvas.length === 7 && bApp.faixa && bApp.posicao && bApp.nuvemG && bApp.tempoG
+      && bApp.stint.voltas.length === 4 && bApp.plano === null,
+    JSON.stringify({ curvas: bApp.quadro && bApp.quadro.curvas.length, voltas: bApp.stint.voltas.length, plano: bApp.plano }));
+  // controle: a mesma casa sobre um cérebro SEM voltas guardadas → outro pacote (a comparação enxerga diferença)
+  const semVoltas = criarCerebroGpsTv({ guardarVoltas: false });
+  for (const p of comG) semVoltas.feedGps(p);
+  t('controle: cérebro sem voltas guardadas → pacote diferente do app',
+    JSON.stringify(criarCerebroTvBlocosGps().pacote(semVoltas.snapshot(fim6), { plano: undefined })) !== JSON.stringify(bApp));
+  t('posição: P1TV.posicao = o bloco posição do mesmo pacote', P1TV.posicao(fim6) === JSON.stringify(bApp.posicao));
+
+  // rastro com a FASE do G: o navegador pinta corPonto(p) = p.fase ? COR[fase] : corKmh — o app recebe o número da fase
+  const qG = meio.q, rastroRegua = meio.regua;   // no meio de uma volta (no fim da gravação o carro já está entrando no box)
+  const FN = { freio: 1, acel: 2, embalo: 3 };
+  t('rastro: fase de cada ponto = a do cérebro (1 freio · 2 acel · 3 embalo · 0 sem G)',
+    qG.rastro.length === rastroRegua.length && qG.rastro.every((p, k) => p[3] === (FN[rastroRegua[k].fase] || 0)),
+    qG.rastro.length + ' × ' + rastroRegua.length);
+  t('régua ligada: com G e zero do box, o rastro tem freio, aceleração e embalo',
+    [1, 2, 3].every((f) => qG.rastro.some((p) => p[3] === f)), JSON.stringify([1, 2, 3].map((f) => qG.rastro.filter((p) => p[3] === f).length)));
+
+  // mapa: curvas (entrada, ápice, saída) com a do trecho em curso, trocas e traseira — o que o navegador põe na pista
+  const mp = JSON.parse(P1TV.mapa(fim6)), sR = direto6.snapshot(fim6);
+  const curvasR = sR.trechos.lista.filter((x) => x.tipo === 'curva');
+  t('mapa: as 7 curvas do cadastro com entrada, ápice e saída (no espaço do desenho)',
+    mp.curvas.length === 7 && mp.curvas.every((c, k) => c.i === curvasR[k].i && c.entrada.x === curvasR[k].entrada.x
+      && c.saida.y === curvasR[k].saida.y && c.apice && c.apice.x === curvasR[k].apice.x), mp.curvas.length);
+  t('mapa: trecho em curso = o do cérebro', mp.trechoAtual === sR.voltaAtual.trechoAtual, mp.trechoAtual);
+  t('mapa: trocas da volta e da última = as do cérebro', JSON.stringify(mp.trocas.volta) === JSON.stringify(sR.trocas.volta.map((p) => ({ x: p.x, y: p.y })))
+    && JSON.stringify(mp.trocas.ultima) === JSON.stringify(sR.trocas.ultima.map((p) => ({ x: p.x, y: p.y }))) && mp.trocas.ultima.length > 0,
+    mp.trocas.volta.length + ' / ' + mp.trocas.ultima.length);
+  t('mapa: com giro no canal, traseira = a do cérebro', sR.traseira.temGiro
+    && JSON.stringify(mp.traseira.ultima) === JSON.stringify(sR.traseira.ultima.map((p) => ({ x: p.x, y: p.y }))),
+    mp.traseira.volta.length + ' / ' + mp.traseira.ultima.length);
+  // controle: canal sem giro → nenhum triângulo da traseira (o navegador também não desenha)
+  alimentar(canal);
+  const mpSem = JSON.parse(P1TV.mapa(r.fim));
+  t('controle: canal sem giro → mapa sem traseira', mpSem.traseira.volta.length === 0 && mpSem.traseira.ultima.length === 0
+    && mpSem.curvas.length === 7);
+
+  // PLANO DO STINT: a MESMA leitura da TV do navegador (lerUltimoPlanoStint) — o Swift faz o GET pelo `pedir` e devolve
+  // a resposta por respostaPlano. Régua: a função da fonte chamada direto com um fetch falso que dá a MESMA resposta.
+  const CARRO = '641a81e7-3192-4e68-8183-b8401f105574';
+  const corpoPlano = JSON.stringify([{ plano_stint: { proposito: 'treino', foco: 'frenagem', voltas: 12, paradas: [{ volta: 6, motivo: 'pneu' }], tipoPneu: 'slick' },
+    created_at: '2026-11-07T11:00:00Z' }]);
+  const agoraIso = '2026-11-07T12:00:00Z';
+  const fetchFalso = (status, corpo) => () => Promise.resolve({ ok: status >= 200 && status < 300, status, json: () => Promise.resolve(JSON.parse(corpo)) });
+  const reguaPlano = await lerUltimoPlanoStint({ carroId: CARRO, fetchFn: fetchFalso(200, corpoPlano), agoraIso });
+  const pedidos = [];
+  const pedir = (id, url, cab) => pedidos.push({ id, url, cab: JSON.parse(cab) });
+  const leu = P1TV.lerPlano(CARRO, pedir, agoraIso);
+  await Promise.resolve();
+  t('plano: o app pede o MESMO endereço da TV do navegador, com a chave pública', pedidos.length === 1
+    && pedidos[0].url === SUPABASE_URL + '/rest/v1/envelopes_seguranca_stint?carro_id=eq.' + CARRO + '&order=created_at.desc&limit=1'
+    && pedidos[0].cab.apikey === SUPABASE_ANON_KEY, pedidos[0] && pedidos[0].url);
+  t('plano: resposta 200 entregue → Promise resolve com plano lido', P1TV.respostaPlano(pedidos[0].id, 200, corpoPlano) === true && (await leu) === true);
+  t('plano: o plano lido = o da leitura da fonte', P1TV.planoLido() === JSON.stringify(reguaPlano), P1TV.planoLido());
+  const bPlano = JSON.parse(P1TV.blocos(r.fim));
+  t('plano: o pacote dos blocos traz o plano de hoje (foco, 12 voltas, parada na 6)', bPlano.plano && bPlano.plano.tem && bPlano.plano.deHoje
+    && bPlano.plano.voltas === 12 && bPlano.plano.paradas.length === 1, JSON.stringify(bPlano.plano));
+  // controle: o servidor falha (500) → a leitura não troca o último plano lido (igual ao `if(r) planoLido = r` do mockup)
+  const leu500 = P1TV.lerPlano(CARRO, pedir, agoraIso);
+  await Promise.resolve();
+  P1TV.respostaPlano(pedidos[1].id, 500, '{"erro":"x"}');
+  t('controle: resposta 500 → leitura falha e guarda o último plano', (await leu500) === false && P1TV.planoLido() === JSON.stringify(reguaPlano));
+  t('controle: resposta com id que ninguém pediu é ignorada', P1TV.respostaPlano(999, 200, corpoPlano) === false);
+  P1TV.reiniciar();
 }
 
 console.log(`\nRESULTADO: ${ok}/${ok + fail} ${fail ? 'REPROVADO' : 'APROVADO'}`);

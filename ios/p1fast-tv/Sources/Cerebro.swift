@@ -35,6 +35,9 @@ struct Pista: Decodable {
     let viewBox: [Double]
     let pontos: [[Double]]
     let giro: Giro
+    /// Enquadramento do mapa no MODO TV (x, y, largura, altura no espaço JÁ girado; encaixe «meet») — o mesmo retângulo
+    /// que a TV do navegador põe no SVG do mapa (VIEWBOX_TV de tools/entrada-cerebro.js, conferido pela catraca).
+    let viewBoxTv: [Double]?
 
     struct Giro: Decodable {
         let matriz: [Double]   // a, b, c, d, e, f

@@ -422,6 +422,14 @@ t('TV (item 7): camada desenha pancadas, lugares repetidos e consistência do pa
   /s\.pancadas/.test(camada) && /lugaresRepetidos/.test(camada) && /s\.consistencia/.test(camada)
   // chamadas DENTRO do quadro da TV (definir a função sem chamar não desenha nada)
   && /function quadro\(\)[\s\S]*?desenharPancadas\(ui\.pancadas, s\.pancadas\);[\s\S]*?desenharConsistencia\(ui, s\);[\s\S]*?\n  \}/.test(camada));
+// Flávio 07/11 08h09: «estes textos vermelhos na pista têm de sumir, e as bolinhas brancas e os círculos» — na TV a pista
+// fica sem pancada, anel e «N voltas» (a contagem continua na coluna; os lugares numerados, na visão Suspensão).
+t('TV (07/11): pista da TV sem pancadas, anéis nem «N voltas» (sai antes de desenhar, só no modo TV)',
+  /function desenharPancadas\(el, pc\)\{[\s\S]{0,700}?if\(window\.__modoTv\)\{ el\.innerHTML = ''; return; \}\s*var h = '';/.test(camada)
+  && /function desenharConsistencia[\s\S]*?par\('pancadas'/.test(camada));
+t('TV (07/11): marcas da volta de DEMONSTRAÇÃO (alfinetes de ápice da volta fictícia, riscos de entrada/saída) fora da pista',
+  /html\.modo-tv \.b-map \[data-points\], html\.modo-tv \.b-map \[data-signs\]\{display:none;\}/.test(tela)
+  && /if\(!window\.__modoTv\) updateReveal\(liveT\);/.test(tela) && !/\n\s*updateReveal\(liveT\);/.test(tela));
 t('TV (item 7): camada não conta pancada nem consistência (sem PANCADA_G/desvio na tela)',
   !/PANCADA_G|gVert\s*[<>]|Math\.sqrt/.test(camada));
 t('TV (item 8): camada desenha as trocas do pacote, dentro do quadro, marcadas "provável"',

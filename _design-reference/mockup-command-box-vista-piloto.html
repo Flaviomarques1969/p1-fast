@@ -7128,7 +7128,7 @@ html,body{
       else setLiveColor(currentDelta < 0, offTrack, hasAnyCritical(liveT));
 
       detectLapWrap(liveT);
-      updateReveal(liveT);
+      if(!window.__modoTv) updateReveal(liveT);   // TV (07/11): não pinta ápice pela volta fictícia (marcas escondidas no CSS)
       updateTrajectoryLive(liveT);
       updatePassagemFromLap(liveT);
       updateFrenagemFromLap(liveT);
@@ -9645,6 +9645,10 @@ html,body{
     font-size:calc(11px * var(--tv-escala,1));}
   html.modo-tv #cb-live-selo.cb-replay .cb-dot{width:calc(7px * var(--tv-escala,1));height:calc(7px * var(--tv-escala,1));}
   html.modo-tv .b-map [data-trechos], html.modo-tv .b-map [data-traj-live], html.modo-tv .b-map [data-marker^="ghost"]{display:none;}
+  /* TV (07/11): marcas da volta de DEMONSTRAÇÃO fora da pista — riscos dourados de entrada/saída, alfinetes de ápice (verdes/vermelhos
+     pela volta fictícia FAKE_LAPS) e plaquinhas, em 8 curvas inventadas do mockup. As curvas de verdade (cadastro) são as da camada
+     tv-trechos-mapa (anel, ponto e cruz do ápice). */
+  html.modo-tv .b-map [data-points], html.modo-tv .b-map [data-signs]{display:none;}
   .b-map.tv-carro-ausente [data-marker^="live"]{display:none;}
   .b-map.tv-carro-parado [data-marker^="live"]{opacity:.35;filter:grayscale(1);}
 </style>

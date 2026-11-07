@@ -844,3 +844,121 @@ nada mexido desde a ordem das 08h09) — confere; território: só video-imuno-1
 p1fast-tvbox-visoes-2307 AINDA NÃO chegou (~/Downloads sem arquivo). Lido agora no código: desenharTrechosMapa (~8754) = anel DOURADO na entrada,
 ponto dourado na saída e cruz branca no ápice de cada curva (trechos da metodologia, 27–28/10). Sigo do passo 1: tirar da visão geral anéis laranja,
 «N voltas» e bolinhas brancas (desenharPancadas), sem mexer na visão Suspensão.
+- 07/11 08h1x (retomada 1107-0810) PISTA DA VISÃO GERAL LIMPA (TV do navegador; o app da Apple TV não desenha nada disso):
+  · Cópia antes: _versoes/mockup-antes-pista-limpa-0810.html (md5 aeabdcea…).
+  · desenharPancadas: modo TV sai vazio (sem bolinha branca, anel laranja, «N voltas»); coluna segue «pancadas N / repetidas».
+  · ACHADO: as bolinhas VERDES e os riscos AMARELOS eram a camada de DEMONSTRAÇÃO do mockup ([data-points]: 8 curvas inventadas,
+    alfinete de ápice pintado por FAKE_LAPS.apexOffsetM) — dado fictício na TV. Escondida no modo TV (CSS) e updateReveal desligado no modo TV.
+  · FICAM na pista (dado de verdade): anel dourado pequeno (entrada), ponto dourado (saída), cruz branca (ápice) das 7 curvas do cadastro;
+    losango azul (troca provável, item 8); triângulo lilás (traseira, item 9, só com giro); rastro colorido; linha de chegada.
+  · Provas: node-smoke-gps-tv 108 ok/0 (+2 novos; controle com a cópia antiga 106/2 fail), smoke:arquitetura 51 ok/0, node-smoke-tv-visoes
+    60 ok/0, smoke:tv-app 50/50 APROVADO (scratchpad 321a8c43…/smoke-*.txt). Tela (meu controle, depois de location.reload): pancadas na pista 0,
+    alfinete verde 0, [data-points] display none, trocas 1, trechos 21, coluna «pancadas 9». Fotos antes-pista.png / depois-pista.png.
+  · Aba :5198 recarregada no Chrome dele (abridor: já estava aberta, recarregou no fundo). Registro de correções: entrada 2026-11-07.
+
+## ORDEM NOVA DELE — 07/11 (antes das 08h21): APPLE TV IGUAL À TV DO NAVEGADOR
+Palavras dele: «http://localhost:5198/…?tv=1&canal=cockpit-bubi-dev-appletv está tela não tem nada a ver com o que está no apple tv. no apple tv
+tem de ser igual a esta tela.» → VIRA a ordem de 06/11 ~21h55 («não portar o navegador; comissão desenha algo melhor»). Sigo a de hoje; aviso a ele.
+Caminho: o app recebe do MESMO cérebro o pacote dos blocos (cerebro-tv-blocos-gps.js → pacote(s,{plano}): quadro, faixa, posicao, nuvemG, tempoG,
+plano) por uma porta nova P1TV.blocos no tools/entrada-cerebro.js (sem conta nova no Swift) e o SwiftUI desenha a VISÃO GERAL com o mesmo arranjo
+da TV do navegador (cabeçalho, coluna de voltas, vídeo + nuvem G, mapa com rastro/trechos/carro/trocas, posição, quadro das curvas, faixa, coluna
+de visões). Vídeo: a Daily não tem kit de tvOS (A CONFERIR) → caixa com o aviso honesto até resolver. Território tvbox-igual-1107.
+- 07/11 até 08h21 LEVANTAMENTO (nada de código escrito ainda nesta ordem):
+  · Arranjo MEDIDO na TV do navegador (meu controle, janela 1920×831): header 148,0 1475×66 · tv-glass (tempo pela força G) 350,6 616×55 ·
+    selo AO VIVO 1735,14 167×44 · stint-bar (coluna VOLTAS) 145,71 59×673 · video 212,67 591×332 · tv-nuvem (nuvem G sobre o vídeo) 587,131 206×206 ·
+    mapa 212,404 591×361 · tv-posicao 212,769 591×54 · tv-quadro 817,71 804×538 · tv-faixa 817,618 804×204 · tv-visoes 1768,74 152×272.
+  · Dados: TODOS os blocos saem de blocos.pacote(s,{plano}) (web/command-box/cerebro/cerebro-tv-blocos-gps.js:541, conta pura) com o cérebro
+    criarCerebroGpsTv({guardarVoltas:true, guardarPontos:true}) — o MESMO que o app já cria (tools/entrada-cerebro.js). Desenho no mockup:
+    desenharQuadro 8918, pinta 8984, desenharPosicao 9002, desenharNuvem 9046, desenharGlass 9077, desenharFaixa 9136, cabeçalho RaceBox 9343+
+    (pintarCabecalho, odômetro), mapa: desenharRastro 8666 / desenharTrechosMapa 8760 / desenharTrocas 8743 (cores COR/corKmh 8607-8626).
+  · Plano do stint: navegador lê por lerUltimoPlanoStint({carroId}) (web/cockpit/treino-stint.js:115, fetch à envelopes_seguranca_stint;
+    carro padrão Bubi 641a81e7-3192-4e68-8183-b8401f105574). JavaScriptCore não tem fetch → Swift faz o GET e entrega a resposta à MESMA função
+    por um fetchFn (Promise resolvida pelo Swift), sem copiar regra.
+  PRÓXIMO: (1) porta P1TV.blocos(agoraMs) + P1TV.lerPlano no tools/entrada-cerebro.js → empacotar-cerebro.mjs → provar-cerebro.mjs (+ item novo:
+  blocos do app = blocos do navegador na mesma gravação); (2) SwiftUI da VISÃO GERAL no arranjo medido acima (nova TelaGeral.swift; Visão geral
+  da coluna passa a abrir ela); (3) simulador tvOS: foto do app × foto do navegador na mesma volta; (4) reinstalar na Apple TV; (5) memória:
+  ordem de 07/11 vira a de 06/11 (feedback_p1fast_tvbox_app_comissao_2026-11-06.md). Vídeo: conferir se a Daily tem kit de tvOS.
+- 07/11 08h22: ponto de parada RETOMAR 1107-0821 (passe ~/.claude/retomadas/20261107-0821-tvbox.md). Próximo: porta P1TV.blocos + lerPlano no entrada-cerebro.js. Memória: decisão de 07/11 gravada (feedback_p1fast_tvbox_app_comissao_2026-11-06.md).
+
+## RETOMADA 1107-0821 (07/11, depois do /clear; escrita antes da 1ª escrita)
+Passe × conferido agora: emissor TESTE pid 66256, :5199 pid 35349, :5198 pid 68114 vivos — confere; território tvbox-igual-1107 nesta janela
+(ttys002: ios/p1fast-tv + pasta da obra) — confere; resposta do painel p1fast-tvbox-visoes-2307 NÃO chegou (~/Downloads vazio); mockup md5 agora
+e433215a… (depois da limpeza da pista das 08h1x — esperado). Sigo do passo 1: porta P1TV.blocos + P1TV.lerPlano no tools/entrada-cerebro.js.
+- 07/11 ~08h2x (retomada 1107-0821) PASSO 1 FEITO EM PARTE — porta nova no cérebro do app (tools/entrada-cerebro.js; cópias antes em
+  _versoes/*-antes-blocos-0821.*): P1TV.blocos(agoraMs) = JSON de blocos.pacote(snapshot, {plano}) (casa nasce no reiniciar(), como
+  novoCerebro() do mockup), P1TV.posicao(agoraMs), P1TV.lerPlano(carroId, pedir, agoraIso) → lerUltimoPlanoStint com fetchFn que chama
+  `pedir(id,url,cabecalhosJson)` do Swift, P1TV.respostaPlano(id,status,corpo) resolve a Promise, P1TV.planoLido(). Pacote refeito
+  (155 KB, 23 fontes, impressão 97a402ea…) e provar-cerebro 50/50 APROVADO — AINDA SEM o item novo «blocos do app = blocos do navegador».
+  FALTA no passo 1: (a) item na catraca: P1TV.blocos(fim) === JSON.stringify(criarCerebroTvBlocosGps().pacote(direto.snapshot(fim),{plano:undefined}))
+  na gravação de 31/10 + controle (cérebro sem voltas ≠); plano: fetchFn falso → respostaPlano(200,'[{"plano_stint":{...},"created_at":...}]')
+  → blocos().plano.tem === true; controle status 500 guarda o último. (b) rastro com a FASE: quadro().rastro hoje = [x,y,kmh];
+  o navegador pinta corPonto(p) = p.fase ? COR[fase] (freio #FF5A4E, acel #3FE08C, embalo #D4AF37) : corKmh → acrescentar 4º número
+  (0 nada,1 freio,2 acel,3 embalo) e o Swift usar. (c) porta P1TV.mapa(agoraMs): trechos (lista: tipo, i, entrada/saida/apice x,y) +
+  trechoAtual, trocas {volta,ultima} (losango #7DD3FC), traseira {temGiro, volta, ultima} (triângulo #C4A1FF) — desenhos em
+  mockup 8743-8796. Mapa do modo TV: viewBox '-81.3 168.05 972.6 594.6' (mockup 9664).
+  ARRANJO para o SwiftUI (base 1280×720 do quadro da TV; escala = min(W/1280,H/720) na área sem a coluna das visões):
+  header x2 y0 1277×57 · glass x177 y5 533×48 · coluna VOLTAS x0 y61 51×583 · vídeo x57.6 y58.5 512×288 · nuvem G x382 y113 178×178 ·
+  mapa x57.6 y350 512×313 · posição x57.6 y666 512×47 · quadro x582 y61 696×467 · faixa x582 y536 696×177. CSS e formatos: mockup
+  8425-8600 (qc-*, fx-*, ps-*, gl-*), desenharQuadro 8918, Posicao 9002, Nuvem 9046 (G_ESCALA 1,5; k=55/1,5), Glass 9077, Faixa 9136
+  (FX W200 V0 2 V1 54 FM 57,5-61 FA 62,5-66 D 70-96; escala fixa 60–180 km/h; anteriores #A78BFA/#F472B6/#2DD4BF op .9/.62/.38),
+  coluna voltas 9523 (v.n, «melhor» verde ou ±delta). Cabeçalho: «P1·FAST / BRASÍLIA / 5.384 m» é texto FIXO do mockup (3476-3502);
+  células BAT GPS T4000 5G RT / TEMP ALT HPa REC TIER: no modo TV só GPS = satélites, o resto «—».
+- 07/11 ~08h2x: ponto de parada (janela passou de 200 mil). Próximo: (a)(b)(c) acima → TelaGeral.swift.
+- 07/11 08h26: ponto de parada RETOMAR 1107-0826 (passe ~/.claude/retomadas/20261107-0826-tvbox.md). Próximo: item (a) na catraca, (b) fase do rastro, (c) porta P1TV.mapa → TelaGeral.swift.
+
+## RETOMADA 1107-0826 (07/11, depois do /clear; escrita antes da 1ª escrita)
+Passe × conferido agora: emissor TESTE pid 66256, :5199 pid 35349, :5198 pid 68114 vivos — confere; território tvbox-igual-1107 nesta janela
+(ttys002) — confere; painel p1fast-tvbox-visoes-2307 sem resposta (~/Downloads vazio); provar-cerebro 50/50 APROVADO, impressão 97a402ea — confere.
+Sigo do item (a) catraca blocos app = navegador, (b) fase no rastro, (c) porta P1TV.mapa → TelaGeral.swift.
+- 07/11 ~08h3x (retomada 1107-0826) (a)(b)(c) FEITOS E PROVADOS no cérebro do app (tools/entrada-cerebro.js; cópia antes = _versoes/*-antes-blocos-0821.*):
+  · (b) quadro().rastro = [x, y, kmh, fase] (0 sem G, 1 freio, 2 acel, 3 embalo — FASE_NUM sobre p.fase do cérebro).
+  · (c) P1TV.mapa(agoraMs) = { trechoAtual, curvas[{i,nome,entrada,saida,apice}], trocas{volta,ultima}, traseira{volta,ultima} (vazia sem giro) };
+    pista() ganhou viewBoxTv [-81.3,168.05,972.6,594.6] (VIEWBOX_TV; a catraca lê do mockup svgMapa.setAttribute).
+  · Pacote refeito: 157 KB, 23 fontes, impressão 44e95dda1c827251. provar-cerebro 71/71 APROVADO (era 50; +21 itens: blocos app = régua no
+    fim e em 6 pontos no meio de voltas com o app lido a cada mensagem; posicao; fase do rastro = cérebro + régua ligada (as 3 fases) + controle
+    sem G; mapa curvas/trecho/trocas/traseira + controle sem giro; viewBoxTv + controle; plano: URL+chave, 200 → plano = lerUltimoPlanoStint
+    da fonte, blocos.plano de hoje, controle 500 guarda o último, id desconhecido ignorado; controle cérebro sem voltas ≠).
+  · 2 reprovações no caminho, ambas RÉGUA ERRADA (triadas): fase medida no fim da gravação (7 pontos, carro entrando no box) → medida no
+    meio da volta (msg 1300); rastro guardado por referência (array vivo cresceu 675→1166) → cópia na hora.
+  PRÓXIMO: TelaGeral.swift no arranjo medido + Cerebro.swift (blocos/mapa/posicao/pedir plano) + ModeloTV (blocos 4 Hz, plano 60 s).
+- 07/11 ~08h3x LEITURA para a TelaGeral.swift (nada de Swift escrito ainda): foto da TV do navegador = scratchpad 612904a9…/nav-geral-0845.png
+  (1920×831). Mockup: quadro 8880-9001 (QC colunas Entrada/Freada/Mínima/Saída/Tempo, qcSinal, qcRelogio m:ss,d, qcPlano, trilha), posição 9002,
+  nuvem 9046 (k=55/1,5, anéis 0,5/1/1,5, celulas [l,a,n,int] op .14+.76·int), glass 9077 (barras acel #38BCFF/alív #5B6270/freio #FF5A4E),
+  faixa 9136 (FX, escala 60–180, anteriores, freadas, delta, cursor, nomes), CSS 8425-8600 (tv-quadro/qc-*, fx-*, ps-*, gl-*, tv-nuvem),
+  coluna VOLTAS = renderizador 'stint-bar' 9523, cabeçalho pintarCabecalho 9358, asfalto <linearGradient id="asphalt"> 3529, #track 3554
+  (NÃO dar grep com saída nessa linha: o path inteiro tem ~25 KB). Plano do Swift: desenhar em base 1280×720 com fator k = min(W/1280,H/720)
+  multiplicando posições e fontes (sem scaleEffect, para o texto não borrar).
+- 07/11 08h36: ponto de parada RETOMAR 1107-0836 (passe ~/.claude/retomadas/20261107-0836-tvbox.md). Próximo: Cerebro.swift/ModeloTV + TelaGeral.swift.
+
+## RETOMADA 1107-0836 (07/11, depois do /clear; escrita antes da 1ª escrita)
+Passe × conferido agora: emissor TESTE pid 66256, :5199 pid 35349, :5198 pid 68114 vivos — confere; território tvbox-igual-1107 nesta janela
+(ttys002) — confere; painel p1fast-tvbox-visoes-2307 sem resposta (~/Downloads vazio); pacote Resources/cerebro-tv.js impressão 44e95dda1c827251 — confere.
+Sigo do passo 2: Cerebro.swift (blocos/mapa/posicao/plano) + ModeloTV + TelaGeral.swift.
+- 07/11 ~08h4x (retomada 1107-0836) LEITURA CONCLUÍDA, NADA de Swift escrito ainda (janela chegou a 200 mil):
+  · Amostra REAL do que o cérebro do app devolve: amostra-blocos-msg2500.json nesta pasta (gerada por amostra-blocos.mjs: `node amostra-blocos.mjs 2500 <saida>`,
+    roda o pacote Resources/cerebro-tv.js num contexto pelado sobre a gravação de 31/10). Foto-alvo copiada para nav-geral-0845.png nesta pasta.
+  · Formatos p/ os struct Swift (todos opcionais onde pode vir null): blocos = {stint{voltas[{n,tempoS,deltaS,melhor,ultima,descarte}],melhor,...},
+    quadro{perda{volta,frase,...}|null, volta{n,decorridoS,deltaAgoraS}, kmh, ultimaS, melhor{n,tempoS}, refVolta, voltasFechadas, idealTrechosS,
+    somaDeltaS, curvas[{i,nome,estado('agora'|'feita'|'aguardando'),ultimaVolta,ehRef,aoVivo,maisPerdeu,melhor/ultima/delta{entrada,freadaM,vmin,saida,tempoS}|null,
+    progresso|null, trilha[{de,tom('freia'|'acelera')}]|null}]}, plano (null=lendo | {tem:false} | {tem,deHoje,dia,voltas,paradas[{volta,motivo}],
+    feitas,faltam,proximaParada{volta,emVoltas}}), faixa{casas,melhor{n,tempoS,kmh[],freadas[{de,ate}]},atual{n,kmh[],ate,freadas},
+    anteriores[{n,tempoS,valida,descarte,kmh[]}],cursor,delta[],deltaAgoraS,curvas[{nome,de,ate}]} (kmh/delta podem ter null),
+    posicao{fase,carro{frac,m,alem,lado}|null,ghost{volta,como,trecho{i,nome,tempoS},frac,alem}|null,semFantasma,verde{trecho,nome,ganhouS}|null,motivo},
+    nuvemG{passo,limiteG,total,maxN,voltas,celulas[[c0,c1,n,int]],vivo{l,a,zeroOk}|null,rastro[{l,a}]} (x=a·k ou c1·k, y=−l·k ou −c0·k, k=55/1,5 no viewBox −60..60),
+    tempoG{atual/ultima/melhor{n,ok,motivo,acelS,alivioS,freioS,acelPct,alivioPct,freioPct}}. mapa = {trechoAtual,curvas[{i,nome,entrada,saida,apice}],trocas{volta,ultima},traseira{volta,ultima}}.
+  · Desenho (mockup): rastro corPonto = fase? COR[freio #FF5A4E, acel #3FE08C, embalo #D4AF37] : corKmh, traço 6 no espaço girado; curvas: anel entrada r5 (aceso r7)
+    #D4AF37 op .55/1, ponto saída r3,2/4,5, cruz branca ápice r4/5; trocas losango #7DD3FC r5 op.35 (última)/r7 op.9; traseira triângulo #C4A1FF r6/8;
+    asfalto: runoff traço 30 (#3A3328→#1F1B14, op .85) + asfalto traço 22 gradiente vertical #707684/#42464E/#282D34 + linha central branca .4 tracejada 3 9 op .10;
+    largada: 2 linhas #D4AF37 1,5 em x407/423 y695–720 (espaço do traçado). Enquadramento: pontos girados → viewBoxTv [-81.3,168.05,972.6,594.6] meet.
+    Cabeçalho: brand 13% (P 1 · F A S T 8px .32em #D4AF37 op.7; B R A S Í L I A 13px peso 200 .20em; 5.384 m 15px peso 300 ouro); células x716–1150 (5×2,
+    chave 7px .20em rgba(212,175,55,.55), valor 13px peso 500 #F5F0E0); linha de baixo rgba(212,175,55,.18). Coluna VOLTAS: «voltas» 7px .12em ouro .78;
+    por volta «v1» 6px ouro .62 e valor 8px (melhor #3FE08C «melhor»; ±delta: ≤0 #3FE08C, <0,1 #EAD9A0, senão #FFB347). Fontes/cores do quadro, faixa, posição,
+    nuvem e glass: CSS do mockup 8425-8600 (tamanhos em px do quadro 1280×720 → multiplicar por k).
+  PRÓXIMO (sem mudança): Cerebro.swift (structs acima + blocos/mapa/posicao + lerPlano com `pedir` @convention(block) → URLSession → respostaPlano no MainActor;
+  Pista ganha viewBoxTv opcional) → ModeloTV (blocos+mapa nos tiques %5 ∈ {0,2} = 4 Hz, posição 10 Hz, plano a cada 60 s, carro Bubi) → TelaGeral.swift → TelaRaiz «geral».
+- 07/11 08h41: ponto de parada RETOMAR 1107-0841 (passe ~/.claude/retomadas/20261107-0841-tvbox.md). Próximo: Cerebro.swift/ModeloTV + TelaGeral.swift (formatos no bloco LEITURA CONCLUÍDA acima).
+
+## RETOMADA 1107-0841 (07/11, depois do /clear; escrita antes da 1ª escrita)
+Passe × conferido agora: emissor TESTE pid 66256, :5199 pid 35349, :5198 pid 68114 vivos — confere; território tvbox-igual-1107 nesta janela
+(ttys002) — confere; painel p1fast-tvbox-visoes-2307 sem resposta (~/Downloads sem arquivo); pacote impressão 44e95dda1c827251 — confere.
+Sigo do passo 2: Cerebro.swift (structs + blocos/mapa/posicao/plano) → ModeloTV → TelaGeral.swift. Leitura econômica (janela anterior estourou lendo).
