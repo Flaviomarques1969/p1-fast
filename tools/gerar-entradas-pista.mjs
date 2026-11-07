@@ -123,6 +123,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   const casa = JSON.parse(readFileSync(CASA_PISTA, 'utf8'));
   const canais = gravacoes.map(lerGravacao);
   const { cadastro, relato } = calcularEntradas(canais, casa);
+  for (const t of casa.trechos) if (!relato.find(r => r.nome === t.nome)) relato.push({ nome: t.nome, fica: `tipo ${TIPO_POR_CURVA[t.nome] || '?'}: não é trecho de freada no corte da volta` });
   for (const r of relato) console.log(r.fica ? `${r.nome}: fica (${r.fica})` : `${r.nome}: entrada recua ${-r.recuoM} m (freada mais cedo v${r.volta} ${r.pisouM} m; ajuste fino ${r.ajusteFinoM} m; largura ${r.larguraM} m)`);
   if (!gravar) { console.log('\n(sem --gravar: nada gravado)'); process.exit(0); }
   const hoje = new Date().toISOString().slice(0, 10);

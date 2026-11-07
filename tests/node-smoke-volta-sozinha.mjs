@@ -77,8 +77,14 @@ const [melhorRot, , melhorT] = N.melhor;
 t(`melhor volta do dia = ${melhorRot} ${melhorT}`, dia.melhor && dia.melhor.tempoS === melhorT && porRotulo[melhorRot] && dia.melhor.inicioT === porRotulo[melhorRot].inicioT, JSON.stringify(dia.melhor));
 t(`volta ideal do dia = ${N.ideal} (sem os trechos da volta que entrou no box)`, perto(dia.idealS, N.ideal, 0.002), dia.idealS);
 t(`ganho da ideal = ${N.ganhoIdeal}`, perto(dia.ganhoIdealS, N.ganhoIdeal, 0.002), dia.ganhoIdealS);
-t('trechos fora da ideal = os 3 últimos da volta do box', dia.foraDaIdeal.length === 1 && dia.foraDaIdeal[0].nomes.length === 3
-  && dia.foraDaIdeal[0].deTrecho === dia.melhorTrecho.length - 2, JSON.stringify(dia.foraDaIdeal));
+// Pista única de 07/11 (entrada 25 m antes da freada mais cedo): a régua da análise segue cortando a volta do box do
+// "Reta → S" em diante (regra por LUGAR, em numeros.json); o cálculo corta pelos trechos do fim que fogem da mediana. Com a
+// entrada nova só o trecho pelo box (o último) foge; os de antes dele são lentos e não entram na ideal de nenhum jeito.
+// Régua: o corte do cálculo pega o trecho pelo box e nunca começa ANTES do corte da análise (lido do texto da regra).
+const corteAnalise = (() => { const m = /sem os (\d+) últimos trechos/.exec(N.regra || ''); return m ? dia.melhorTrecho.length - Number(m[1]) : null; })();
+t('trechos fora da ideal: a volta do box sai no trecho pelo box (o último) e nunca antes do corte da análise', corteAnalise != null
+  && dia.foraDaIdeal.length === 1 && dia.foraDaIdeal[0].nomes.at(-1) === dia.melhorTrecho.at(-1).nome
+  && dia.foraDaIdeal[0].deTrecho > corteAnalise, JSON.stringify({ corteAnalise, fora: dia.foraDaIdeal }));
 for (const [nome, rot, tempo] of N.melhorTrecho) {
   const m = dia.melhorTrecho.find(x => x.nome === nome);
   t(`melhor ${nome}: ${tempo} (${rot})`, m && perto(m.tempoS, tempo, 0.002) && porRotulo[rot] && m.inicioT === porRotulo[rot].inicioT, m && (m.tempoS + ' ' + hora(m.inicioT)));
@@ -88,9 +94,24 @@ t('onde a melhor perdeu = 3 maiores perdas da análise, na ordem', dia.perdasDaM
   && top3.every(([nome, dif], i) => dia.perdasDaMelhor[i].nome === nome && perto(dia.perdasDaMelhor[i].difS, dif, 0.002)),
   JSON.stringify(dia.perdasDaMelhor.map(p => [p.nome, p.difS])));
 t('a volta do box não vale para a melhor (motivo "entrou no box")', dia.voltas.filter(v => v.motivo === 'entrou no box').length === 1 && dia.nValem === N.voltas.length - 1);
-// CONTROLE da régua do box: sem a regra, a ideal cai para o valor errado
-const semRegra = resumoDoDia(res.map(r => ({ ...r.pacote, voltas: r.pacote.voltas.map(v => ({ ...v, entradaBox: false })) })));
-t('CONTROLE: sem a regra do box a ideal sai errada (mais baixa que a da análise)', semRegra.idealS != null && semRegra.idealS < N.ideal - 0.5, semRegra.idealS);
+// Com a entrada de 27/05 a linha do "S" caía no meio da desaceleração da volta do box e dava um "S" falso de 8,403 s (a
+// regra do box tirava; sem ela a ideal caía para 154,124). Com a entrada de 07/11 o falso recorde sumiu: sem a regra a ideal
+// é a mesma.
+const semBox = pacs => pacs.map(p => ({ ...p, voltas: p.voltas.map(v => ({ ...v, entradaBox: false })) }));
+const semRegra = resumoDoDia(semBox(res.map(r => r.pacote)));
+t('pista de 07/11: a volta do box não tem trecho falso mais rápido (sem a regra do box a ideal é a mesma)', semRegra.idealS != null && perto(semRegra.idealS, N.ideal, 0.002), semRegra.idealS);
+// CONTROLE da régua do box (tem de morder): a volta do box com o trecho pelo box 1 s mais rápido que o melhor das outras
+// (o atalho do box, 100 m mais curto) — com a regra a ideal fica a da análise; sem ela cai para o valor errado.
+const comAtalho = res.map(r => r.pacote).map(p => ({ ...p, voltas: p.voltas.map(v => {
+  if (!v.entradaBox) return v;
+  const ult = v.trechos.length - 1;
+  const melhorOutras = Math.min(...res.flatMap(r => r.pacote.voltas).filter(x => !x.entradaBox && x.trechos?.length === v.trechos.length).map(x => x.trechos[ult].tempoS));
+  return { ...v, trechos: v.trechos.map((tr, i) => (i === ult ? { ...tr, tempoS: Math.round((melhorOutras - 1) * 1000) / 1000 } : tr)) };
+}) }));
+const atalhoComRegra = resumoDoDia(comAtalho), atalhoSemRegra = resumoDoDia(semBox(comAtalho));
+t('CONTROLE: atalho do box 1 s mais rápido — com a regra a ideal fica a da análise, sem a regra sai errada (mais baixa)',
+  perto(atalhoComRegra.idealS, N.ideal, 0.002) && atalhoSemRegra.idealS != null && atalhoSemRegra.idealS < N.ideal - 0.5,
+  JSON.stringify([atalhoComRegra.idealS, atalhoSemRegra.idealS]));
 // CONTROLE: volta do box sozinha (sem outras para comparar) sai inteira da ideal
 const soBox = resumoDoDia([{ ...res[1].pacote, voltas: res[1].pacote.voltas.filter(v => v.entradaBox) }]);
 t('CONTROLE: volta do box sem outras voltas para comparar = fora da ideal inteira (ideal vazia)', soBox.idealS == null && soBox.foraDaIdeal[0].deTrecho === 1);

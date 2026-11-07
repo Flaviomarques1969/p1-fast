@@ -9,12 +9,12 @@ export const TRECHOS_BRASILIA = [
   "nome": "CURVA 01",
   "entrada_line_gps": {
    "a": {
-    "lat": -15.7721115,
-    "lng": -47.8981304
+    "lat": -15.772147,
+    "lng": -47.898942
    },
    "b": {
-    "lat": -15.7719055,
-    "lng": -47.8982869
+    "lat": -15.7723863,
+    "lng": -47.8988498
    }
   },
   "saida_line_gps": {
@@ -38,12 +38,12 @@ export const TRECHOS_BRASILIA = [
   "nome": "CURVA DA RETA OPOSTA",
   "entrada_line_gps": {
    "a": {
-    "lat": -15.7736357,
-    "lng": -47.9012942
+    "lat": -15.7738283,
+    "lng": -47.9004248
    },
    "b": {
-    "lat": -15.7738691,
-    "lng": -47.9013007
+    "lat": -15.7735953,
+    "lng": -47.9004402
    }
   },
   "saida_line_gps": {
@@ -67,12 +67,12 @@ export const TRECHOS_BRASILIA = [
   "nome": "CURVA 2",
   "entrada_line_gps": {
    "a": {
-    "lat": -15.7788292,
-    "lng": -47.8958051
+    "lat": -15.7777681,
+    "lng": -47.8956002
    },
    "b": {
-    "lat": -15.7788084,
-    "lng": -47.8954879
+    "lat": -15.7777931,
+    "lng": -47.8959171
    }
   },
   "saida_line_gps": {
@@ -96,12 +96,12 @@ export const TRECHOS_BRASILIA = [
   "nome": "CURVA DA JUNÇÃO",
   "entrada_line_gps": {
    "a": {
-    "lat": -15.7788678,
-    "lng": -47.9012248
+    "lat": -15.7789217,
+    "lng": -47.9004853
    },
    "b": {
-    "lat": -15.7791192,
-    "lng": -47.9012172
+    "lat": -15.7786759,
+    "lng": -47.9005409
    }
   },
   "saida_line_gps": {
@@ -125,12 +125,12 @@ export const TRECHOS_BRASILIA = [
   "nome": "CURVA DA BRUXA",
   "entrada_line_gps": {
    "a": {
-    "lat": -15.7742106,
-    "lng": -47.8967117
+    "lat": -15.7751628,
+    "lng": -47.896941
    },
    "b": {
-    "lat": -15.7742424,
-    "lng": -47.8969517
+    "lat": -15.7751769,
+    "lng": -47.8966992
    }
   },
   "saida_line_gps": {
@@ -154,12 +154,12 @@ export const TRECHOS_BRASILIA = [
   "nome": "CURVA DO PLACAR",
   "entrada_line_gps": {
    "a": {
-    "lat": -15.7745902,
-    "lng": -47.8985342
+    "lat": -15.7748094,
+    "lng": -47.8991685
    },
    "b": {
-    "lat": -15.7744208,
-    "lng": -47.898723
+    "lat": -15.7749891,
+    "lng": -47.8989902
    }
   },
   "saida_line_gps": {
@@ -183,12 +183,12 @@ export const TRECHOS_BRASILIA = [
   "nome": "CURVA \"S\"",
   "entrada_line_gps": {
    "a": {
-    "lat": -15.776674,
-    "lng": -47.9014559
+    "lat": -15.7770507,
+    "lng": -47.9008287
    },
    "b": {
-    "lat": -15.7769575,
-    "lng": -47.9015447
+    "lat": -15.7767558,
+    "lng": -47.9008015
    }
   },
   "saida_line_gps": {

@@ -56,7 +56,7 @@ export const FREADA_BORDA_G = -0.12;       // a freada vai do 1º ao último pon
 const G0 = 9.80665;
 
 /** Pontos do perfil de uma volta entre duas frações (com folga em metros antes do início). */
-function recorte(perfil, de, ate, antesM) {
+export function recorte(perfil, de, ate, antesM) {
   if (!perfil || !perfil.length) return null;
   const iEnt = perfil.findIndex(q => q.p >= de);
   if (iEnt < 0) return null;

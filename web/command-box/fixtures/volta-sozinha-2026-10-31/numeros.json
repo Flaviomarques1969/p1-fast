@@ -67,78 +67,78 @@
   "11:27:43",
   157.341
  ],
- "ideal": 154.942,
- "ganhoIdeal": 2.399,
+ "ideal": 154.705,
+ "ganhoIdeal": 2.636,
  "melhorTrecho": [
   [
    "Reta → CURVA 01",
    "manha-4",
-   5.058
+   3.26
   ],
   [
    "CURVA 01",
    "manha-4",
-   7.592
+   9.39
   ],
   [
    "Reta → CURVA 2",
    "tarde-1",
-   16.51
+   13.434
   ],
   [
    "CURVA 2",
    "manha-3",
-   6.868
+   9.686
   ],
   [
    "Reta → CURVA DA JUNÇÃO",
    "manha-4",
-   13.491
+   11.442
   ],
   [
    "CURVA DA JUNÇÃO",
    "tarde-1",
-   10.678
+   12.768
   ],
   [
    "Reta → CURVA DA BRUXA",
-   "manha-3",
-   17.752
+   "manha-2",
+   14.916
   ],
   [
    "CURVA DA BRUXA",
    "manha-3",
-   5.69
+   8.466
   ],
   [
    "Reta → CURVA DA RETA OPOSTA",
-   "manha-4",
-   10.469
+   "manha-3",
+   7.779
   ],
   [
    "CURVA DA RETA OPOSTA",
    "tarde-1",
-   6.881
+   9.615
   ],
   [
    "Reta → CURVA DO PLACAR",
    "tarde-1",
-   10.52
+   8.805
   ],
   [
    "CURVA DO PLACAR",
    "tarde-1",
-   8.125
+   9.84
   ],
   [
    "Reta → CURVA \"S\"",
    "manha-3",
-   13.389
+   11.344
   ],
   [
    "CURVA \"S\"",
    "manha-2",
-   9.221
+   11.262
   ],
   [
    "Reta → chegada",
@@ -149,52 +149,52 @@
  "perdasDaMelhor": [
   [
    "CURVA DO PLACAR",
-   0.725,
-   "tarde-1"
-  ],
-  [
-   "Reta → CURVA DA JUNÇÃO",
-   0.364,
-   "manha-4"
-  ],
-  [
-   "Reta → CURVA DO PLACAR",
-   0.331,
-   "tarde-1"
-  ],
-  [
-   "CURVA DA RETA OPOSTA",
-   0.316,
-   "tarde-1"
-  ],
-  [
-   "CURVA DA JUNÇÃO",
-   0.23,
+   0.826,
    "tarde-1"
   ],
   [
    "Reta → CURVA 2",
-   0.137,
+   0.395,
+   "tarde-1"
+  ],
+  [
+   "CURVA DA RETA OPOSTA",
+   0.283,
+   "tarde-1"
+  ],
+  [
+   "Reta → CURVA DA JUNÇÃO",
+   0.278,
+   "manha-4"
+  ],
+  [
+   "CURVA DA JUNÇÃO",
+   0.275,
+   "tarde-1"
+  ],
+  [
+   "Reta → CURVA DO PLACAR",
+   0.23,
    "tarde-1"
   ],
   [
    "CURVA \"S\"",
-   0.128,
+   0.132,
+   "manha-2"
+  ],
+  [
+   "CURVA 01",
+   0.098,
+   "manha-4"
+  ],
+  [
+   "Reta → CURVA DA BRUXA",
+   0.06,
    "manha-2"
   ],
   [
    "Reta → CURVA 01",
-   0.103,
-   "manha-4"
-  ],
-  [
-   "CURVA 01",
-   0.054,
-   "manha-4"
-  ],
-  [
-   "Reta → CURVA DA RETA OPOSTA",
-   0.011,
+   0.059,
    "manha-4"
   ],
   [
@@ -203,12 +203,12 @@
    "manha-3"
   ],
   [
-   "Reta → CURVA DA BRUXA",
+   "CURVA DA BRUXA",
    0.0,
    "manha-3"
   ],
   [
-   "CURVA DA BRUXA",
+   "Reta → CURVA DA RETA OPOSTA",
    0.0,
    "manha-3"
   ],
@@ -226,59 +226,59 @@
  "tardeMenosMelhorPorTrecho": [
   [
    "Reta → CURVA 01",
-   0.046
+   0.028
   ],
   [
    "CURVA 01",
-   1.134
+   1.152
   ],
   [
    "Reta → CURVA 2",
-   -0.137
+   -0.395
   ],
   [
    "CURVA 2",
-   0.332
+   0.59
   ],
   [
    "Reta → CURVA DA JUNÇÃO",
-   0.364
+   0.409
   ],
   [
    "CURVA DA JUNÇÃO",
-   -0.23
+   -0.275
   ],
   [
    "Reta → CURVA DA BRUXA",
-   0.835
+   0.701
   ],
   [
    "CURVA DA BRUXA",
-   0.218
+   0.352
   ],
   [
    "Reta → CURVA DA RETA OPOSTA",
-   0.056
+   0.023
   ],
   [
    "CURVA DA RETA OPOSTA",
-   -0.316
+   -0.283
   ],
   [
    "Reta → CURVA DO PLACAR",
-   -0.331
+   -0.23
   ],
   [
    "CURVA DO PLACAR",
-   -0.725
+   -0.826
   ],
   [
    "Reta → CURVA \"S\"",
-   0.71
+   0.694
   ],
   [
    "CURVA \"S\"",
-   -0.05
+   -0.034
   ],
   [
    "Reta → chegada",
