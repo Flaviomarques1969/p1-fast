@@ -1933,3 +1933,11 @@ Ditado: «pode retirar os losangos, as bolas e os quadrados da pista na tela, po
   nuvem |frac|>0,3 porque a linha nova passa mais perto do carro — maior |frac| 0,44), bateria 106/107 (só schema-parity, antigo). Ajuste dos anéis (pedido imac-d6) aplicado.
   Publicado da cópia limpa do git: p1box dpl_GEjh8emYS7Jf2xpknmjbyNHfrx4f, volta-sozinha v9, Apple TV 18:14. Trabalho sem gravar da imac-d6 NÃO subiu.
   PRÓXIMO: painel da GROSSURA do traço (34,8 m desenhados × 12 m reais) e o vídeo no app da Apple TV.
+- 07/11 18h2x PAINEL DA GROSSURA montado: .claude-perguntas/pendentes/p1fast-grossura-pista-1815.html (2 perguntas: bolinha 12 m reais [rec. A] × traço
+  do mapa [rec. manter]; renderizado headless: 2 cartões, 5 opções). Revisor independente LANÇADO 18h2x (só leitura) — esperar terminar, corrigir, abrir
+  com abrir-sem-foco.sh pelo caminho por extenso e ligar monitorar.sh p1fast-grossura-pista-1815. NÃO ABERTO AINDA.
+- 07/11 18h2x VÍDEO NA APPLE TV — pesquisa (fontes na web, conferidas hoje): (a) Daily HLS: só grava no S3 da AWS do cliente (Daily não hospeda),
+  atraso 12–20 s (docs.daily.co/guides/products/live-streaming-recording/hls); preço HLS US$ 0,03/min codificado, RTMP US$ 0,015/min (daily.co/pricing/video-sdk).
+  (b) Cloudflare Stream: entrada RTMP grátis, entrega US$ 1 por 1.000 min, gravação US$ 5/mês por 1.000 min; toca HLS no AVPlayer do tvOS.
+  Caminho candidato: sala Daily do notebook → RTMP do Daily (US$ 0,015/min) → Cloudflare Stream → HLS no AVPlayer do app (atraso ~10–20 s, não medido).
+  (c) LiveKit Swift SDK declara tvOS (17+, conferir Package.swift) mas exigiria trocar o transmissor do notebook. PRÓXIMO: painel do fornecedor/custo.
