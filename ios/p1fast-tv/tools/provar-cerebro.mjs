@@ -475,5 +475,73 @@ t('controle: mensagem estragada → 0 pontos, sem exceção', P1TV.gps('{nao é 
   P1TV.reiniciar();
 }
 
+// SESSÃO NOVA (erro 5, 07/11): a TV fica ligada; o 1º ponto de um DIA DA PISTA novo recomeça cérebro, blocos, freadas e
+// motor; o plano lido segue (a leitura diz «não é de hoje») (regra criarVigiaSessao do cérebro). Buraco no MESMO dia (manhã → tarde) não recomeça: a TV mede contra
+// a melhor volta DO DIA (decisão do Flávio 07/11). CONTROLE: o mesmo pacote com a regra desligada tem de reprovar.
+{
+  const corpoPlanoSessao = JSON.stringify([{ plano_stint: { proposito: 'treino', foco: 'frenagem', voltas: 12, paradas: [], tipoPneu: 'slick' },
+    created_at: '2026-10-31T11:00:00Z' }]);
+  async function cenarioSessao(P) {
+    const o = {};
+    P.reiniciar(); P.conexao('online');
+    const manha = correr(P, [100, 96, 98], { t0: Date.parse('2026-10-31T09:00:00-03:00') });
+    P.amostra(JSON.stringify({ rpm: 5200, tpsPct: 80 }), manha.fim);
+    o.manha = JSON.parse(P.quadro(manha.fim));
+    o.sessaoManha = JSON.parse(P.sessao ? P.sessao() : 'null');
+    const tarde = correr(P, [101], { t0: Date.parse('2026-10-31T15:00:00-03:00') });   // 6 h depois, mesmo dia
+    o.tarde = JSON.parse(P.quadro(tarde.fim));
+    o.sessaoTarde = JSON.parse(P.sessao ? P.sessao() : 'null');
+    const pedidos = [];
+    const leu = P.lerPlano('641a81e7-3192-4e68-8183-b8401f105574', (id, url, cab) => pedidos.push({ id }), '2026-10-31T12:00:00Z');
+    await Promise.resolve();
+    P.respostaPlano(pedidos[0].id, 200, corpoPlanoSessao); await leu;
+    o.planoAntes = P.planoLido();
+    o.motorAntes = JSON.parse(P.motor(tarde.fim)).amostras;
+    const amanha = correr(P, [103], { t0: Date.parse('2026-11-01T09:00:00-03:00') });  // dia seguinte, TV ligada
+    o.amanha = JSON.parse(P.quadro(amanha.fim));
+    o.sessaoAmanha = JSON.parse(P.sessao ? P.sessao() : 'null');
+    o.freadasAmanha = JSON.parse(P.freadas(amanha.fim)).voltas.length;
+    o.motorAmanha = JSON.parse(P.motor(amanha.fim)).amostras;
+    o.planoAmanha = P.planoLido();
+    P.reiniciar();
+    return o;
+  }
+  const regra = (o) => ({
+    manha3: o.manha.nVoltas === 3 && o.manha.melhor && perto(o.manha.melhor.tempoS, 96, 0.5),
+    tardeGuardaMelhor: o.tarde.melhor && perto(o.tarde.melhor.tempoS, 96, 0.5) && o.tarde.nVoltas >= 4 && o.sessaoTarde && o.sessaoTarde.recomecos === 0,
+    amanhaRecomeca: o.amanha.nVoltas === 1 && o.amanha.melhor && perto(o.amanha.melhor.tempoS, 103, 0.5) && o.amanha.melhor.n === 1,
+    sessaoDiz: !!o.sessaoAmanha && o.sessaoAmanha.dia === '2026-11-01' && o.sessaoAmanha.recomecos === 1,
+    freadasDoDia: o.freadasAmanha <= 1,
+    motorZera: o.motorAntes > 0 && o.motorAmanha === 0,
+    planoSegue: o.planoAntes !== 'null' && o.planoAmanha === o.planoAntes,
+  });
+  const o = await cenarioSessao(P1TV), r = regra(o);
+  t('sessão: manhã de 31/10 com 3 voltas, melhor 96 s', r.manha3, JSON.stringify(o.manha.melhor) + ' · ' + o.manha.nVoltas);
+  t('sessão: tarde do MESMO dia (6 h sem dado) não recomeça — a melhor da manhã (96 s) continua', r.tardeGuardaMelhor,
+    JSON.stringify(o.tarde.melhor) + ' · ' + o.tarde.nVoltas + ' · ' + JSON.stringify(o.sessaoTarde));
+  t('sessão: dia seguinte com a TV ligada → recomeça; 1 volta, melhor = a de hoje (103 s, V1), nunca a de ontem', r.amanhaRecomeca,
+    JSON.stringify(o.amanha.melhor) + ' · ' + o.amanha.nVoltas);
+  t('sessão: o app diz o dia da sessão (2026-11-01) e que recomeçou 1 vez', r.sessaoDiz, JSON.stringify(o.sessaoAmanha));
+  t('sessão: as freadas recomeçam junto (só a volta de hoje)', r.freadasDoDia, o.freadasAmanha);
+  t('sessão: o motor de ontem sai (0 amostras)', r.motorZera, o.motorAntes + ' → ' + o.motorAmanha);
+  t('sessão: o plano lido segue (a leitura a cada minuto é que diz «não é de hoje»)', r.planoSegue, o.planoAntes.slice(0, 40) + ' → ' + o.planoAmanha);
+  // CONTROLE: a mesma fonte com a regra desligada (vigia nunca diz «sessão nova») → o dia seguinte mede contra ontem
+  const semRegra = await montarPacote({ plugins: [{
+    name: 'controle-sem-sessao-nova',
+    setup(b) {
+      b.onLoad({ filter: /cerebro-gps-tv\.js$/ }, (a) => {
+        const src = readFileSync(a.path, 'utf8'), alvo = 'const nova = dia != null && d !== dia;';
+        if (!src.includes(alvo)) throw new Error('controle: a linha da regra mudou — atualize o controle');
+        return { contents: src.replace(alvo, 'const nova = false;'), loader: 'js' };
+      });
+    },
+  }] });
+  const oC = await cenarioSessao(abrirCerebro(semRegra.codigo).P1TV), rC = regra(oC);
+  t('controle: sem a regra, o dia seguinte guarda a melhor de ONTEM (96 s) → REPROVA', !rC.amanhaRecomeca && !rC.sessaoDiz
+    && oC.amanha.melhor && perto(oC.amanha.melhor.tempoS, 96, 0.5), JSON.stringify(oC.amanha.melhor) + ' · ' + oC.amanha.nVoltas);
+  t('controle: sem a regra, o motor de ontem fica → REPROVA', !rC.motorZera, oC.motorAmanha);
+  t('controle: sem a regra, a manhã e a tarde ficam IGUAIS (a regra só age na troca de dia)', rC.manha3 && rC.tardeGuardaMelhor);
+}
+
 console.log(`\nRESULTADO: ${ok}/${ok + fail} ${fail ? 'REPROVADO' : 'APROVADO'}`);
 process.exit(fail ? 1 : 0);

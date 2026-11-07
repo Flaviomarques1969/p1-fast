@@ -8887,7 +8887,7 @@ html,body{
   .tv-faixa .fx-ant polyline{stroke-width:1.1;stroke-linecap:round;stroke-linejoin:round;}
 </style>
 <script type="module">
-  import { criarCerebroGpsTv } from '/web/command-box/cerebro/cerebro-gps-tv.js';
+  import { criarCerebroGpsTv, criarVigiaSessao } from '/web/command-box/cerebro/cerebro-gps-tv.js';
   import { criarCerebroTvBlocosGps } from '/web/command-box/cerebro/cerebro-tv-blocos-gps.js';
 
   var COR = { freio:'#FF5A4E', acel:'#3FE08C', embalo:'#D4AF37' };
@@ -9578,7 +9578,14 @@ html,body{
       // e da TV podem divergir; comparar Date.now() com tWall acusaria parado à toa).
       var ultTw = null, chegou = 0;
       relogio = function(){ return ultTw == null ? Date.now() : ultTw + (performance.now() - chegou); };
-      cb.onGpsPoint(function(p){ if(cerebro.feedGps(p)){ ultTw = p.tWall; chegou = performance.now(); } });
+      // SESSÃO NOVA (erro 5, 07/11): a regra é do cérebro (criarVigiaSessao — dia da pista diferente; buraco no mesmo dia
+      // não conta); aqui só a ação, a MESMA do app da Apple TV (entrada-cerebro.js): cérebro, blocos e as visões (freadas
+      // e motor, pelo contador sessaoN) recomeçam e este ponto já entra na sessão nova; o plano segue (diz «não é de hoje»).
+      var vigia = criarVigiaSessao();
+      window.__tvGps.sessao = function(){ return vigia.estado(); };
+      cb.onGpsPoint(function(p){
+        if(vigia.ponto(p)){ cerebro = novoCerebro(); window.__tvGps.sessaoN = vigia.estado().recomecos; }
+        if(cerebro.feedGps(p)){ ultTw = p.tWall; chegou = performance.now(); } });
       // mesmo canal do resto da tela (?canal=cockpit-bubi-dev-teste no ensaio); sem ?canal = AO VIVO
       var canalUrl = new URLSearchParams(location.search).get('canal');
       if(canalUrl && cb.usarCanal) cb.usarCanal(canalUrl);
@@ -10099,7 +10106,12 @@ html,body{
     var NS = 'http://www.w3.org/2000/svg';
     var replay = !!window.__modoReplayTv;
     var visao = visaoDe(new URLSearchParams(location.search).get('visao'));
-    var freadas = criarFreadasDaSessao(), leitor = criarLeitorMotor(), curvaSel = null, ultimoHtml = null;
+    var freadas = criarFreadasDaSessao(), leitor = criarLeitorMotor(), curvaSel = null, ultimoHtml = null, sessaoVista = 0;
+    // sessão nova (erro 5): o motor e as freadas são da sessão — recomeçam quando o cérebro da visão geral recomeça
+    function conferirSessao(){
+      var n = (window.__tvGps && window.__tvGps.sessaoN) || 0;
+      if(n !== sessaoVista){ sessaoVista = n; freadas = criarFreadasDaSessao(); leitor = criarLeitorMotor(); }
+    }
 
     // ── formatos (iguais aos do app: numBR e tempoVolta de ios/p1fast-tv/Sources) ──
     function numBR(v, casas, sinal){
@@ -10167,7 +10179,7 @@ html,body{
     // ── motor: amostras 'sample' do canal, pela MESMA ponte (uma entrada, todos consomem); no replay a TV não ouve o canal ──
     if(!replay){
       import('/web/cockpit/cloud-bridge.js')
-        .then(function(cb){ cb.onSample(function(s){ leitor.amostra(s, Date.now()); }); })
+        .then(function(cb){ cb.onSample(function(s){ conferirSessao(); leitor.amostra(s, Date.now()); }); })
         .catch(function(e){ console.warn('[VISÕES DA TV] ponte indisponível para o motor:', e); });
     }
 
@@ -10233,6 +10245,7 @@ html,body{
       return s + '</g></svg>';
     }
     function htmlFrenagem(snap){
+      conferirSessao();
       var F = freadas.ler(window.__tvGps.cerebroAtual && window.__tvGps.cerebroAtual(), snap);
       if(!F.ok || !F.curvas.length){
         return '<div class="tvv-vazio" data-tvv="frenagem-vazia"><div class="tvv-tit">Frenagem · volta a volta</div><div class="g">' +
@@ -10293,6 +10306,7 @@ html,body{
 
     // ── MOTOR ──
     function htmlMotor(snap){
+      conferirSessao();
       var M = pacoteMotor(snap, leitor.estado(), Date.now());
       var h = '<div class="tvv-cab"><span class="tvv-tit">Motor · saúde</span><span class="tvv-sub">Injeção ' + esc(M.injecao) + '</span>' +
         (M.temFonte ? '<span class="tvv-sub">' + M.amostras + ' amostras' + (M.fonte ? ' de ' + esc(M.fonte) : '') +

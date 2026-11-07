@@ -1631,3 +1631,38 @@ trechos-volta, tv-visoes, tv-replay, pagina-volta, arquitetura, tv-app) + reempa
   + 7 cópias _versoes/*-antes-erro7-1107.* ✔; pacotes d47355c8 (app) e a1c1e087 (função) pelo sha256 ✔; emissor 66256, servidores
   35349/68114 vivos ✔; simulador 89F5D023 Booted ✔; tests/zz-* já não existem (provas temporárias apagadas). Sigo: travas restantes do
   erro 7 → app no simulador + foto da legenda → commit → erro 5.
+- 07/11 13h3x Mac REINICIOU (13:26): scratchpad, derivedData, emissor, servidores e simulador caíram. Religados: simulador 89F5D023, emissor
+  TESTE (pid 23701, canal cockpit-bubi-dev-appletv). Servidores :5198/:5199 NÃO religados.
+- 07/11 13h4x ERRO 7 FECHADO: 16 travas 0 falha (tv-blocos-gps 28, tv-quadro-curvas 36, tv-tempo-nuvem-posicao 81, trechos-volta 26, tv-visoes 118,
+  tv-replay 68, pagina-volta 47, arquitetura 60, volta-sozinha 112, gps-tv 137, tv-faixa-volta 42, tv-apice 16, tv-honesta 47, tv-video 60,
+  tv-envio-lote 18, tv-app 73/73); app BUILD SUCCEEDED (pacote d47355c8 dentro do .app); foto do simulador 13:46 = Visão geral com legenda
+  «MELHOR E FREADAS (CASA 27 M)» cabendo na linha da faixa ✔. COMMIT: o auto-save 3b7f08e42 (13:44:21) levou o erro 7 inteiro (+ cópias e a
+  1ª parte do erro 5 no cerebro-gps-tv.js) com a mensagem «auto-save» — nada perdido.
+- 07/11 13h5x ERRO 5 — CÓDIGO FEITO, travas em 2º plano, NÃO commitado:
+  · cerebro-gps-tv.js: FUSO_PISTA + diaDaPista(ms) (casa única do dia; Intl conferido no jsc do Mac) + criarVigiaSessao() {ponto(p) → true no
+    1º ponto de DIA DA PISTA diferente; estado() {dia, recomecos}}. Buraco no MESMO dia NÃO recomeça (decisão «melhor do dia» 07/11).
+  · volta-sozinha.js: FUSO = FUSO_PISTA; diaDe = diaDaPista (sem fórmula própria). Pacote da função regerado 17ea8b30 (no ar intocada).
+  · entrada-cerebro.js (app): vigia nasce no reiniciar; gps() pergunta ao vigia depois do filtro de repetidos → recomecarSessao() (cérebro,
+    freadas, motor, blocos; selo, filtro, plano lido e vigia ficam); P1TV.sessao(). Pacote do app a6ba6151 (impressão 07ffe1fe50b9e817).
+  · mockup (TV do navegador): import criarVigiaSessao; ao vivo onGpsPoint pergunta ao vigia → cerebro = novoCerebro() + __tvGps.sessaoN;
+    visões: conferirSessao() antes de freadas.ler, pacoteMotor e leitor.amostra (recomeça freadas e motor).
+  · Plano do stint NÃO recomeça (a foto mostra que a leitura a cada minuto já diz «não é de hoje»).
+  · Provas: provar-cerebro.mjs 83/83 (10 novas: manhã 96 s, tarde mesmo dia mantém, dia seguinte 1 volta 103 s, sessao(), freadas, motor,
+    plano segue; 3 CONTROLES com pacote montado com a regra desligada → reprovam). tests/node-smoke-tv-sessao-nova.mjs 23/0 (dia, casa única
+    com volta-sozinha, vigia, controle UTC, navegador por texto + 2 controles; 1 falha triada = RÉGUA lia o 1º dos 3 onGpsPoint → corrigida).
+    No smoke do package.json (depois do tv-visoes) + script smoke:tv-sessao-nova.
+  · Cópias antes: _versoes/{cerebro-gps-tv,volta-sozinha,entrada-cerebro,mockup}-antes-erro5-1107.*, volta-sozinha-cerebro.bundle-antes-erro5-1107.mjs.
+  · EM 2º PLANO: todas as travas → scratchpad 51e4ed96…/travas-erro5/placar.txt; xcodebuild → scratchpad 51e4ed96…/build-erro5.txt.
+  · PRÓXIMO: ler placar e build → instalar no simulador + foto → commit do erro 5 (arquivos: cerebro-gps-tv.js, volta-sozinha.js, entrada-cerebro.js,
+    provar-cerebro.mjs, mockup, tests/node-smoke-tv-sessao-nova.mjs, package.json, 2 pacotes, FICHA, _versoes) → junção da pista única
+    2f78992b0 (package.json "smoke": manter as duas pontas; node-smoke-pista-unica.mjs = a dela) → avisar a janela da pista única (agora «imac-21»).
+  · 07/11 13h5x build do erro 5: [exited with code 0] (ver build-erro5.txt; conferir sha do cerebro-tv.js no .app = a6ba6151).
+- 07/11 13h51 PONTO DE PARADA: passe /Users/imac/.claude/retomadas/20261107-1351-tvbox.md (RETOMAR 1107-1351). Seguir: placar travas-erro5 → simulador + foto → commit erro 5 → junção pista única 2f78992b0.
+
+### RETOMADA 1107-1351 (07/11, conversa nova depois do /clear; escrita antes da 1ª escrita)
+- Passe × conferido agora: território tvbox-igual-1107 tinha sumido da lista → reivindicado de novo (7 caminhos, janela ttys010) ✔;
+  HEAD 3b7f08e42 ✔ (cerebro-gps-tv.js com criarVigiaSessao já está nele, pelo auto-save); 8 arquivos M + 2 novos do erro 5 ✔;
+  placar das travas do erro 5: 17/17 saida=0 (tasks/b2lv9gnmp.output) ✔; .app no derivedData com cerebro-tv.js a6ba6151 = fonte ✔;
+  simulador 89F5D023 Booted ✔; emissor TESTE 23701 vivo ✔. Sigo: simulador + foto → commit erro 5 → junção pista única.
+- 07/11 RETOMADA 1351: app do erro 5 instalado no simulador 89F5D023 (pid 78749) + foto da Visão geral: ao vivo, 101 km/h, carro no mapa,
+  «aguardando a 1ª volta», plano «31/10 · não é de hoje» ✔ (foto no scratchpad ce660ec6…/erro5-visao-geral.png). Commit do erro 5 a seguir.

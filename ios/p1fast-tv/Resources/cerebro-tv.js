@@ -1,5 +1,5 @@
 // GERADO por ios/p1fast-tv/tools/empacotar-cerebro.mjs — NÃO EDITAR À MÃO.
-// impressao-da-fonte: 792beb517e27ebeb
+// impressao-da-fonte: 07ffe1fe50b9e817
 // fontes (27): ios/p1fast-tv/tools/entrada-cerebro.js, src/domain/geo.js, src/domain/velocidade.js, web/cockpit/catalogo-treinos.js, web/cockpit/cockpit-state.js, web/cockpit/geo.js, web/cockpit/gps-fonte-unica.js, web/cockpit/mensagens-pedagogicas.js, web/cockpit/pista-brasilia-commandbox.js, web/cockpit/pista-oficial-brasilia.js, web/cockpit/supabase-config.js, web/cockpit/trecho-detector.js, web/cockpit/treino-stint.js, web/cockpit/velocidade.js, web/command-box/cerebro/cerebro-freadas.js, web/command-box/cerebro/cerebro-gps-tv.js, web/command-box/cerebro/cerebro-pagina-volta.js, web/command-box/cerebro/cerebro-tv-blocos-gps.js, web/command-box/cerebro/cerebro-tv-sinal.js, web/command-box/cerebro/cerebro-tv-visoes.js, web/command-box/cerebro/chegada-gps.js, web/command-box/cerebro/traseira-giro.js, web/command-box/cerebro/trechos-volta.js, web/command-box/cerebro/troca-marcha-g.js, web/command-box/pista-cb-polyline.js, web/command-box/tipos-curva-brasilia.js, web/command-box/trechos-brasilia.js
 (() => {
   // src/domain/geo.js
@@ -638,6 +638,30 @@
   var RESFRIA_FRAC = 0.25;
   var DESVIO_TRECHO_BOX = 0.08;
   var BURACO_LINHA_MS = 250;
+  var FUSO_PISTA = "America/Sao_Paulo";
+  var fmtDiaPista = new Intl.DateTimeFormat("en-CA", { timeZone: FUSO_PISTA, year: "numeric", month: "2-digit", day: "2-digit" });
+  function diaDaPista(ms) {
+    if (typeof ms !== "number" || !Number.isFinite(ms)) return null;
+    return fmtDiaPista.format(new Date(ms));
+  }
+  function criarVigiaSessao() {
+    let dia = null, n = 0;
+    return {
+      /** true = este ponto abre uma sessão nova (recomeçar antes de dar o ponto ao cérebro). */
+      ponto(p) {
+        const d = diaDaPista(p && p.tWall);
+        if (d == null) return false;
+        const nova = dia != null && d !== dia;
+        dia = d;
+        if (nova) n += 1;
+        return nova;
+      },
+      /** Dia da sessão em curso (null antes do 1º ponto) e quantas vezes a sessão recomeçou desde que a tela abriu. */
+      estado() {
+        return { dia, recomecos: n };
+      }
+    };
+  }
   var MOTIVO_SINAL = "sinal falhou";
   function trechoVale(v, i) {
     return !!v && Number.isInteger(i) && i >= (v.trechosDesde || 0) && i < (v.trechosValem || 0);
@@ -3200,6 +3224,7 @@
   var freadasSessao = null;
   var leitorMotor = null;
   var blocos = null;
+  var vigia = null;
   function reiniciar() {
     cerebro = criarCerebroGpsTv({ guardarVoltas: true, guardarPontos: true });
     sinal = criarSinalTv();
@@ -3207,9 +3232,16 @@
     freadasSessao = criarFreadasDaSessao();
     leitorMotor = criarLeitorMotor();
     blocos = criarCerebroTvBlocosGps();
+    vigia = criarVigiaSessao();
   }
-  reiniciar();
+  function recomecarSessao() {
+    cerebro = criarCerebroGpsTv({ guardarVoltas: true, guardarPontos: true });
+    freadasSessao = criarFreadasDaSessao();
+    leitorMotor = criarLeitorMotor();
+    blocos = criarCerebroTvBlocosGps();
+  }
   var planoLido;
+  reiniciar();
   var pedidosPlano = /* @__PURE__ */ new Map();
   var seqPlano = 0;
   function lerPlano(carroId, pedir, agoraIso) {
@@ -3292,10 +3324,15 @@
       let aceitos = 0;
       for (const p of pontosDoGps(payload)) {
         if (!novo(p)) continue;
+        if (vigia.ponto(p)) recomecarSessao();
         sinal.chegou(p, agoraMs);
         if (cerebro.feedGps(p)) aceitos += 1;
       }
       return aceitos;
+    },
+    /** Sessão em curso (erro 5): { dia, recomecos } em texto JSON — dia da pista do último ponto e quantas vezes recomeçou. */
+    sessao() {
+      return JSON.stringify(vigia.estado());
     },
     /** Freadas curva × volta em texto JSON (visão FRENAGEM; conta = cerebro-freadas.js, a mesma da TV do navegador). */
     freadas(agoraMs) {

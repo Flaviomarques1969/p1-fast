@@ -16,7 +16,7 @@
 // O pacote Resources/cerebro-tv.js é GERADO a partir daqui por tools/empacotar-cerebro.mjs.
 // Nunca editar o pacote à mão: a catraca tools/provar-cerebro.mjs reprova pacote fora de dia com a fonte.
 
-import { criarCerebroGpsTv } from '../../../web/command-box/cerebro/cerebro-gps-tv.js';
+import { criarCerebroGpsTv, criarVigiaSessao } from '../../../web/command-box/cerebro/cerebro-gps-tv.js';
 import { criarSinalTv } from '../../../web/command-box/cerebro/cerebro-tv-sinal.js';
 import { VISOES, criarFreadasDaSessao, criarLeitorMotor, pacoteMotor, pacoteSuspensao }
   from '../../../web/command-box/cerebro/cerebro-tv-visoes.js';
@@ -42,7 +42,7 @@ export function matrizDoGiro(g) {
   return [cs, sn, -sn, cs, cs * g.tx - sn * g.ty, sn * g.tx + cs * g.ty];
 }
 
-let cerebro = null, sinal = null, novo = null, freadasSessao = null, leitorMotor = null, blocos = null;
+let cerebro = null, sinal = null, novo = null, freadasSessao = null, leitorMotor = null, blocos = null, vigia = null;
 // VISÕES (07/11/2026): o cérebro guarda os pontos que aceitou (opção guardarPontos); a visão FRENAGEM refaz a comparação
 // a cada volta fechada e MOTOR/SUSPENSÃO leem o pacote do cérebro — tudo por cerebro-tv-visoes.js, o MESMO módulo da TV
 // do navegador. (Até 07/11 a lista de pontos e o recorte das freadas moravam aqui; mudaram para lá sem mudar a conta.)
@@ -54,8 +54,19 @@ function reiniciar() {
   leitorMotor = criarLeitorMotor();
   // a casa dos blocos nasce junto com o cérebro, como novoCerebro() da TV do navegador (mockup ~8835)
   blocos = criarCerebroTvBlocosGps();
+  vigia = criarVigiaSessao();
 }
-reiniciar();
+
+// SESSÃO NOVA (erro 5, 07/11): a regra é do cérebro (criarVigiaSessao, cerebro-gps-tv.js — dia da pista diferente; buraco
+// no mesmo dia não conta); aqui só a ação, a MESMA da TV do navegador: recomeçar o que é da sessão. Ficam o selo e o
+// filtro de repetidos (são da conexão, não da sessão), o plano lido e o próprio vigia (guarda o dia que acabou de abrir).
+function recomecarSessao() {
+  cerebro = criarCerebroGpsTv({ guardarVoltas: true, guardarPontos: true });
+  freadasSessao = criarFreadasDaSessao();
+  leitorMotor = criarLeitorMotor();
+  blocos = criarCerebroTvBlocosGps();
+  // o plano do stint NÃO recomeça: a leitura (lerUltimoPlanoStint, a cada minuto) já diz «não é de hoje» pelo dia de Brasília
+}
 
 // PLANO DO STINT (Flávio 28/10: "plano do stint feito no celular aparecer na TV"): a MESMA porta de leitura da TV do
 // navegador (lerUltimoPlanoStint, web/cockpit/treino-stint.js). undefined = ainda não leu; leitura que falhou (null)
@@ -63,6 +74,7 @@ reiniciar();
 // fetchFn que pede o GET ao Swift (`pedir(id, url, cabecalhosJson)`) e devolve uma Promise que o Swift resolve depois
 // por P1TV.respostaPlano(id, status, corpo). A consulta (tabela, filtro, dia de Brasília) continua só na fonte.
 let planoLido;
+reiniciar();
 const pedidosPlano = new Map();
 let seqPlano = 0;
 function lerPlano(carroId, pedir, agoraIso) {
@@ -153,11 +165,14 @@ globalThis.P1TV = {
     let aceitos = 0;
     for (const p of pontosDoGps(payload)) {
       if (!novo(p)) continue;              // reenvio do Cockpit depois de queda (mesma regra da cloud-bridge)
+      if (vigia.ponto(p)) recomecarSessao();   // dia da pista novo: este ponto já entra na sessão nova
       sinal.chegou(p, agoraMs);
       if (cerebro.feedGps(p)) aceitos += 1;
     }
     return aceitos;
   },
+  /** Sessão em curso (erro 5): { dia, recomecos } em texto JSON — dia da pista do último ponto e quantas vezes recomeçou. */
+  sessao() { return JSON.stringify(vigia.estado()); },
   /** Freadas curva × volta em texto JSON (visão FRENAGEM; conta = cerebro-freadas.js, a mesma da TV do navegador). */
   freadas(agoraMs) { return JSON.stringify(freadas(agoraMs)); },
   /** As visões da TV na ordem dos botões (coluna da direita) — [{id, nome, tecla}] em texto JSON. */

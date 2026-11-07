@@ -8,13 +8,13 @@
 // fonte: web/cockpit/pista-oficial-brasilia.js sha256=eea10008c0fb19eef75d55e60986ecc27ee3df9ce9e8c537d0672441bf28577e
 // fonte: web/cockpit/trecho-detector.js sha256=0f47507bbfcef9066e27c0e63af47180fae16bf6db0c5a48acbcaeeb63cc7766
 // fonte: web/cockpit/velocidade.js sha256=41033786e25b67e88e4efc02f1b5bfb9f01f2c12b86c0e58de917dcf0897bd52
-// fonte: web/command-box/cerebro/cerebro-gps-tv.js sha256=5abb87ff9bfcc8f612e1dbdae17239355f983dfcd164eb42e2f628c8e7fa5b52
+// fonte: web/command-box/cerebro/cerebro-gps-tv.js sha256=281107b6031a5bf6fbbe945d9421adc9e6e852fb4d7996336b89b19d50200903
 // fonte: web/command-box/cerebro/cerebro-pagina-volta.js sha256=89a0fd44c5032d712c2e2da838ae38108a20b5efb9b677bc14a8eaf6d9b71a2d
 // fonte: web/command-box/cerebro/chegada-gps.js sha256=d244a3957e625a4b2f9c7df67da68b2bcaafd46d2afe576780a7f0ad69709280
 // fonte: web/command-box/cerebro/traseira-giro.js sha256=c46b508c2df83ef53b5a580871f84147ace8dada4cf026991615dbbf3b8d286e
 // fonte: web/command-box/cerebro/trechos-volta.js sha256=e671dda911d0851b4a47c3308c49ddd4c6a42a934222876a549b4d59d29666a6
 // fonte: web/command-box/cerebro/troca-marcha-g.js sha256=4cc30d1b5609f716ae2263a0d6e11def672d6617c26cd3ac71df6fc31fc3fb29
-// fonte: web/command-box/cerebro/volta-sozinha.js sha256=832eb4d993a93f2897bd3844302a5d7605f5b9d6266a1369a63b007ef6151190
+// fonte: web/command-box/cerebro/volta-sozinha.js sha256=4096d9519afcae5120b099496923b45750a9d21cf4a53035cebefaa0f3ac000d
 // fonte: web/command-box/pista-cb-polyline.js sha256=59bb72b8a2d8cb4ff865235a84ec8e4fcff3b8e5f70c185f372c1d02a2136300
 // fonte: web/command-box/tipos-curva-brasilia.js sha256=14dce2d929939b795b86f40b27594cf05b4ab1c45bc516a39d4a449a69e3ac2d
 // fonte: web/command-box/trechos-brasilia.js sha256=792f1bb8e29537b718d8acf524e0f7c89ac8d1100d042050323ab73a47aed723
@@ -627,6 +627,12 @@ var KM_SALTO_M = 60;
 var RESFRIA_FRAC = 0.25;
 var DESVIO_TRECHO_BOX = 0.08;
 var BURACO_LINHA_MS = 250;
+var FUSO_PISTA = "America/Sao_Paulo";
+var fmtDiaPista = new Intl.DateTimeFormat("en-CA", { timeZone: FUSO_PISTA, year: "numeric", month: "2-digit", day: "2-digit" });
+function diaDaPista(ms) {
+  if (typeof ms !== "number" || !Number.isFinite(ms)) return null;
+  return fmtDiaPista.format(new Date(ms));
+}
 var MOTIVO_SINAL = "sinal falhou";
 function trechoVale(v, i) {
   return !!v && Number.isInteger(i) && i >= (v.trechosDesde || 0) && i < (v.trechosValem || 0);
@@ -1495,7 +1501,7 @@ var TIME_PADRAO_UPLOADER = "00000000-0000-4000-9000-000000000001";
 var JANELA_SESSAO_H = 12;
 var MESMA_VOLTA_MS = 2e3;
 var DESVIO_TRECHO_BOX2 = 0.08;
-var FUSO = "America/Sao_Paulo";
+var FUSO = FUSO_PISTA;
 var r33 = (v) => Math.round(v * 1e3) / 1e3;
 var num2 = (v) => typeof v === "number" && Number.isFinite(v) ? v : null;
 function distM3(a, b) {
@@ -1526,8 +1532,7 @@ function json(v) {
   }
 }
 function diaDe(ms) {
-  if (num2(ms) == null) return null;
-  return new Intl.DateTimeFormat("en-CA", { timeZone: FUSO, year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date(ms));
+  return diaDaPista(num2(ms));
 }
 function conferirPartes(linhas) {
   const rows = (linhas || []).filter((r) => r && Number.isInteger(r.parte));

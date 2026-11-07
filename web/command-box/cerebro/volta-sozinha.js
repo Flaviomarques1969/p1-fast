@@ -23,7 +23,7 @@
 // ============================================================================
 
 import { montarPaginaVolta } from './cerebro-pagina-volta.js';
-import { PARADO_KMH, RESFRIA_FRAC } from './cerebro-gps-tv.js';
+import { PARADO_KMH, RESFRIA_FRAC, FUSO_PISTA, diaDaPista } from './cerebro-gps-tv.js';
 import { M_POR_GRAU_LAT, mPorGrauLng } from '../../../src/domain/geo.js';
 
 // /2 (31/10/2026, 2ª etapa do item 1): cada volta grava ONDE PERDEU para a volta ideal da SESSÃO do app (ondePerdeu) e o
@@ -39,8 +39,8 @@ export const JANELA_SESSAO_H = 12;
 export const MESMA_VOLTA_MS = 2000;
 /** Volta que terminou no box: trecho do fim que foge mais que isto da mediana das outras voltas sai da ideal. */
 export const DESVIO_TRECHO_BOX = 0.08;
-/** Fuso do dia da pista. */
-export const FUSO = 'America/Sao_Paulo';
+/** Fuso do dia da pista — a casa é o cérebro (cerebro-gps-tv.js, FUSO_PISTA; erro 5, 07/11). */
+export const FUSO = FUSO_PISTA;
 
 const r3 = v => Math.round(v * 1000) / 1000;
 const num = v => (typeof v === 'number' && Number.isFinite(v) ? v : null);
@@ -66,12 +66,8 @@ function json(v) {
   try { return JSON.parse(v); } catch { return null; }
 }
 
-/** Dia da pista (AAAA-MM-DD, fuso de Brasília) de um instante em ms. */
-export function diaDe(ms) {
-  if (num(ms) == null) return null;
-  return new Intl.DateTimeFormat('en-CA', { timeZone: FUSO, year: 'numeric', month: '2-digit', day: '2-digit' })
-    .format(new Date(ms));
-}
+/** Dia da pista (AAAA-MM-DD, fuso de Brasília) de um instante em ms — a MESMA conta do cérebro da TV (diaDaPista). */
+export function diaDe(ms) { return diaDaPista(num(ms)); }
 
 /**
  * Confere se a gravação chegou inteira: partes 0..total-1, cada uma uma vez, todas com o mesmo total.
