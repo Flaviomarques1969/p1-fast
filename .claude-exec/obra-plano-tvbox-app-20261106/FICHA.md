@@ -1891,3 +1891,4 @@ Ditado: «pode retirar os losangos, as bolas e os quadrados da pista na tela, po
   se o pacote declara tvOS (Package.swift platforms); se não, caminho alternativo (HLS/AVPlayer, ou outro player WebRTC que rode no tvOS). Escuta do
   «Finalizar» do desenho segue ligada (arquivo web/editor-pista/desenho-aprovado.json). Avisar o Flávio NA MINHA janela quando o vídeo estiver no app.
 - 07/11 17h48 PONTO DE PARADA 1107-1748 (passe ~/.claude/retomadas/20261107-1748-tvbox.md): esperando ele finalizar o desenho; vídeo na Apple TV não iniciado.
+- 07/11 17h5x mockup e TelaGeral.swift LIBERADOS para imac-d6 (pedido Força G/velocidades); combinar antes de mexer no #track e na CaixaVideo.
