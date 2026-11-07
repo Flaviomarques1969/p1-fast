@@ -179,6 +179,8 @@ struct Blocos: Decodable {
         struct Curva: Decodable { let nome: String; let de: Double; let ate: Double }
         let casas: Int; let melhor: Linha?; let atual: Linha?; let anteriores: [Linha]?
         let cursor: Double?; let delta: [Double?]?; let deltaAgoraS: Double?; let curvas: [Curva]
+        /// erro 7 (07/11): metros de cada casa (pela volta medida); a freada da faixa é aproximada a esse tanto.
+        let casaM: Double?
     }
     /// Posição na pista (faixa perpendicular): frac −1 borda esquerda … +1 borda direita.
     struct Posicao: Decodable {

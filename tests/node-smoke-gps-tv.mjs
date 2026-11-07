@@ -5,7 +5,7 @@
 import { readFileSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
 import * as GPS from '../web/command-box/cerebro/cerebro-gps-tv.js';
-const { criarCerebroGpsTv, SEM_DADO_MS, PANCADA_G, LUGAR_FRAC, PARADO_KMH, PARADA_S, RESFRIA_FRAC } = GPS;
+const { criarCerebroGpsTv, SEM_DADO_MS, PANCADA_G, LUGAR_M, PARADO_KMH, PARADA_S, RESFRIA_FRAC } = GPS;
 import { criarDetectorTrocaMarcha } from '../web/command-box/cerebro/troca-marcha-g.js';
 import { criarDetectorTraseira, giroEsperadoDps, APRENDER_MIN } from '../web/command-box/cerebro/traseira-giro.js';
 
@@ -155,7 +155,7 @@ function rodar(cerebro, tempos, { inicioFrac = 0.9, extra = () => ({}), pularEm 
     JSON.stringify(s.voltas.map(v => v.pancadaMaxG)));
   const L = s.pancadas.lugaresRepetidos;
   t('item 7: lugar repetido = o de 0,505 nas voltas 1 e 2 (o da volta 3 sozinho não entra)',
-    L.length === 1 && L[0].voltas.join() === '1,2' && perto(L[0].frac, 0.505, LUGAR_FRAC), JSON.stringify(L));
+    L.length === 1 && L[0].voltas.join() === '1,2' && perto(L[0].frac, 0.505, LUGAR_M / s.pancadas.voltaMedidaM), JSON.stringify(L));
   t('item 7: pancadas da última volta no mapa (x/y/g)', s.pancadas.ultima.length === 1 && s.pancadas.ultima[0].x != null);
   // consistência: esperado DERIVADO das voltas que o próprio cérebro fechou
   const ts = s.voltas.map(v => v.tempoS), m = ts.reduce((a, b) => a + b, 0) / ts.length;
@@ -181,6 +181,52 @@ function rodar(cerebro, tempos, { inicioFrac = 0.9, extra = () => ({}), pularEm 
   t('controle item 7: 1 volta fechada = sem consistência (null)', c2.snapshot().consistencia === null);
   const fonte = ler('web/command-box/cerebro/cerebro-gps-tv.js').replace(/\/\/.*$/gm, '');
   t('item 7: sem regra de corte inventada (107%) no cérebro', !/1\.07|107/.test(fonte));
+}
+// 3b2) ERRO 7 (07/11) — «mesmo lugar» de pancada é em METROS (LUGAR_M), convertido pela volta MEDIDA, não fração fixa.
+// Antes: LUGAR_FRAC 0,006 com «±13 m em 2,1 km»; em Brasília (5.476 m) valia ±33 m. Dois mundos de tamanhos diferentes:
+// a régua em metros dá a mesma resposta nos dois; a fração fixa erra um de cada lado (CONTROLE = a versão anterior reprova).
+{
+  // régua independente: perímetro pela haversine (raio médio da Terra), não pela conta do cérebro
+  const hav = (a, b) => { const R = 6371008.8, r = Math.PI / 180, dLa = (b.lat - a.lat) * r, dLo = (b.lng - a.lng) * r;
+    const h = Math.sin(dLa / 2) ** 2 + Math.cos(a.lat * r) * Math.cos(b.lat * r) * Math.sin(dLo / 2) ** 2; return 2 * R * Math.asin(Math.sqrt(h)); };
+  const noCirculo = (R, fr) => ({ lat: C.lat + R * Math.sin(2 * Math.PI * fr), lng: C.lng + R * Math.cos(2 * Math.PI * fr) });
+  const perimetro = (R) => { let m = 0; for (let i = 0; i < 20000; i++) m += hav(noCirculo(R, i / 20000), noCirculo(R, (i + 1) / 20000)); return m; };
+  /** 3 voltas num círculo de raio R (graus), ~1 m entre pontos a 25 Hz; pancada curta nas voltas 1 e 2 separadas por `sepM`. */
+  function mundo(R, sepM, criar = (o) => criarCerebroGpsTv(o)) {
+    const per = perimetro(R), marco = { a_gps: { lat: C.lat, lng: C.lng + R * 0.75 }, b_gps: { lat: C.lat, lng: C.lng + R * 1.25 } };
+    const c = criar({ marcoChegada: marco, projetar });
+    const passo = 1 / Math.round(per);            // ~1 m por ponto
+    const centro = { 1: 0.40, 2: 0.40 + sepM / per };
+    let tw = 1_000_000;
+    const manda = (fr, v) => { tw += 40; const p = noCirculo(R, fr);
+      const bate = centro[v] != null && Math.abs(fr - centro[v]) < passo * 1.5 ? 0.5 : 0.02;
+      c.feedGps({ ...p, kmh: 90, fix: 3, accM: 0.4, tWall: tw, source: 'racebox', gVert: bate }); };
+    for (let fr = 0.97; fr < 1; fr += passo) manda(fr, 0);
+    for (let v = 1; v <= 3; v++) for (let i = 1; i <= Math.round(per); i++) manda((i * passo) % 1 + 1e-7, v);
+    for (let i = 1; i <= 30; i++) manda(i * passo, 4);
+    return { s: c.snapshot(), per };
+  }
+  const G = 0.008, P = 0.002;   // ~5,4 km (o tamanho de Brasília) e ~1,4 km
+  const g20 = mundo(G, 20), g10 = mundo(G, 10), p10 = mundo(P, 10), p20 = mundo(P, 20);
+  t('erro 7: a volta medida pelo cérebro bate com o perímetro (régua independente, ±1%)',
+    [g20, p10].every(m => m.s.voltas.length === 3 && perto(m.s.pancadas.voltaMedidaM, m.per, m.per * 0.01)),
+    JSON.stringify([g20, p10].map(m => [m.s.voltas.length, m.s.pancadas.voltaMedidaM, Math.round(m.per)])));
+  t('erro 7: o pacote diz a régua (lugarM = ' + LUGAR_M + ' m)', g20.s.pancadas.lugarM === LUGAR_M && LUGAR_M === 13);
+  t('erro 7: pista de ~5,4 km, pancadas a 10 m nas voltas 1 e 2 = MESMO lugar', g10.s.pancadas.lugaresRepetidos.length === 1
+    && g10.s.pancadas.lugaresRepetidos[0].voltas.join() === '1,2', JSON.stringify(g10.s.pancadas.lugaresRepetidos));
+  t('erro 7 CONTROLE: pista de ~5,4 km, a 20 m = lugares DIFERENTES (fração fixa 0,006 = ±33 m juntava)',
+    g20.s.pancadas.total === 2 && g20.s.pancadas.lugaresRepetidos.length === 0, JSON.stringify(g20.s.pancadas));
+  t('erro 7: pista de ~1,4 km, a 10 m = MESMO lugar (fração fixa 0,006 = ±8 m separava)',
+    p10.s.pancadas.total === 2 && p10.s.pancadas.lugaresRepetidos.length === 1, JSON.stringify(p10.s.pancadas.lugaresRepetidos));
+  t('erro 7 CONTROLE: pista de ~1,4 km, a 20 m = lugares DIFERENTES', p20.s.pancadas.lugaresRepetidos.length === 0,
+    JSON.stringify(p20.s.pancadas.lugaresRepetidos));
+  // sem volta medida (nenhuma volta fechada) não se compara lugar — nem com 2 pancadas
+  const so1 = criarCerebroGpsTv({ marcoChegada: MARCO, projetar });
+  rodar(so1, [], { extra: (tw, fr) => ({ gVert: fr > 0.95 ? 0.5 : 0 }) });
+  t('erro 7: sem volta fechada = volta medida null e nenhum lugar repetido', so1.snapshot().pancadas.voltaMedidaM === null
+    && so1.snapshot().pancadas.lugaresRepetidos.length === 0, JSON.stringify(so1.snapshot().pancadas));
+  const fonte7 = ler('web/command-box/cerebro/cerebro-gps-tv.js');
+  t('erro 7: nenhuma fração fixa de «mesmo lugar» no cérebro (LUGAR_FRAC saiu)', !/LUGAR_FRAC/.test(fonte7) && /export const LUGAR_M = 13;/.test(fonte7));
 }
 // 3c) Item 7 na gravação REAL de 27/10 (rua, 7.345 leituras; recorte só de gz/km/h): o cérebro conta as
 // MESMAS pancadas que a régua independente da análise (capacidade.py: borda de subida de |gz−1| > 0,15).
@@ -520,15 +566,19 @@ t('erro 3: os blocos da TV (nuvem de G) usam a MESMA regra de trecho que vale (t
   const doZero = (ate, agoraMs) => { const c = criarCerebroGpsTv(); for (let i = 0; i <= ate; i++) c.feedGps(pts[i]); return c.snapshot(agoraMs).pancadas.lugaresRepetidos; };
   const c = criarCerebroGpsTv();
   let quadros = 0, semPancadaEntre = 0, mudouSemPancada = 0, anterior = null, houvePancada = false;
+  // erro 7 (07/11): a volta fechada muda a volta medida (a régua em metros) — é motivo legítimo para refazer a lista
+  let vmAnterior = null, quadrosVoltaNova = 0;
   const listas = new Set(), divergentes = [];
   let comEmCurso = 0;
   for (let i = 0; i < pts.length; i++) {
     c.feedGps(pts[i]);
     if (acima(pts[i])) houvePancada = true;
     if (i % PASSO !== PASSO - 1) continue;
-    const L = c.snapshot(pts[i].tWall + 300).pancadas.lugaresRepetidos;
+    const sq = c.snapshot(pts[i].tWall + 300), L = sq.pancadas.lugaresRepetidos, vm = sq.pancadas.voltaMedidaM;
     quadros++; listas.add(L);
-    if (anterior && !houvePancada) { semPancadaEntre++; if (L !== anterior) mudouSemPancada++; }
+    if (anterior && vm !== vmAnterior) quadrosVoltaNova++;
+    else if (anterior && !houvePancada) { semPancadaEntre++; if (L !== anterior) mudouSemPancada++; }
+    vmAnterior = vm;
     if (marcos.has(i)) {
       if (acima(pts[i])) comEmCurso++;
       const z = doZero(i, pts[i].tWall + 300);
@@ -543,6 +593,8 @@ t('erro 3: os blocos da TV (nuvem de G) usam a MESMA regra de trecho que vale (t
     [sFim.pancadas.total, sFim.pancadas.lugaresRepetidos.length, semPancadaEntre]);
   t('erro 4b: quadro sem pancada nova nem pico subindo devolve a MESMA lista (não refaz a conta)',
     mudouSemPancada === 0, `${mudouSemPancada} de ${semPancadaEntre} quadros refizeram sem motivo`);
+  t('erro 7: só o quadro da volta que mudou a volta medida refaz por esse motivo (≤ nº de voltas fechadas)',
+    quadrosVoltaNova >= 1 && quadrosVoltaNova <= sFim.voltas.length, [quadrosVoltaNova, sFim.voltas.length]);
   t('erro 4b: a conta é refeita só quando há pancada — listas diferentes bem abaixo do nº de quadros',
     listas.size <= quadros - semPancadaEntre + 1, `${listas.size} listas em ${quadros} quadros (${quadros - semPancadaEntre} com pancada)`);
   t('erro 4b: lista guardada = conta do zero com os mesmos pontos (4 marcos + 2 com pancada em curso) e no fim',

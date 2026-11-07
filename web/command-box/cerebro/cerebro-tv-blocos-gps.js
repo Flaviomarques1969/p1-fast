@@ -751,6 +751,9 @@ export function criarCerebroTvBlocosGps() {
       const ultP = perfilAtual ? perfilAtual[perfilAtual.length - 1].p : null;
       faixa = {
         casas: FAIXA_BINS,
+        // erro 7 (07/11): tamanho de cada casa em metros, pela distância MEDIDA da melhor volta (a mesma de blocoPosicao).
+        // Em Brasília ~27 m: a marca de freada da faixa é aproximada a esse tanto; o ponto de freada medido é a Frenagem.
+        casaM: vMelhor && vMelhor.distM > 0 ? Math.round(vMelhor.distM / FAIXA_BINS) : null,
         fonte: 'gps',   // velocidade do GPS do RaceBox (Flávio 28/10: "só vamos usar o GPS do RaceBox")
         melhor: cm ? { n: vMelhor.n, tempoS: vMelhor.tempoS, kmh: cm.kmh, freadas: cm.freadas } : null,
         atual: ca ? { n: s.voltaAtual.n, kmh: ca.kmh, ate: ca.ate, freadas: ca.freadas } : null,

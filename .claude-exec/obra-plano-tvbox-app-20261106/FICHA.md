@@ -1573,12 +1573,61 @@ trechos-volta, tv-visoes, tv-replay, pagina-volta, arquitetura, tv-app) + reempa
     regerado com tools/gerar-bundle-volta-sozinha.mjs (cópia antes: _versoes/volta-sozinha-cerebro.bundle-antes-juncao-1107.mjs).
     Resultado 112/112. A FUNÇÃO NO AR NÃO FOI TOCADA (publicar o pacote novo = MIGRAR; ver se VERSAO sobe para reprocessar).
   · smoke inteiro de novo em 2º plano → scratchpad ab954941…/smoke-juncao2/placar.txt.
-- 07/11 13h1x smoke de novo (scratchpad ab954941…/smoke-juncao2/placar.txt): 99 ok / 1 falha — só 025 schema-parity 11/4, IGUAL no lado
+- 07/11 13h0x smoke de novo (scratchpad ab954941…/smoke-juncao2/placar.txt): 99 ok / 1 falha — só 025 schema-parity 11/4, IGUAL no lado
   da pista única (33616c392, rodado agora num worktree temporário, mesmas 4 linhas: PG 53 × 51, GRDB 46 × 44) = dívida da linha oficial.
   arquitetura 60/0, volta-sozinha 112/112, pista-unica APROVADO, gps-tv 128/0, pagina-volta 47/0, trechos-volta 26/0, tv-video 60/0,
   tv-visoes 118/0, tv-tempo-nuvem-posicao 81/81, tv-app 73/73.
-- 07/11 13h1x ERRO 8 FECHADO (prova, sem código novo no replay — decisão pista única: sem corte próprio de entrada): tests/node-smoke-tv-replay.mjs
+- 07/11 13h0x ERRO 8 FECHADO (prova, sem código novo no replay — decisão pista única: sem corte próprio de entrada): tests/node-smoke-tv-replay.mjs
   bloco «ERRO 8» — nas 3 gravações de 31/10, 27 pisadas medidas (recorte + medirFrenagem, a medida da TV) nas 7 curvas de freada da casa;
   em todas, replay.irPara(pisada) + loopTrecho() liga o loop DAQUELA curva e o loop começa antes da pisada. CONTROLE: com a versão anterior
   (_design-reference/versions/BARRAS-BRASILIA-ANTES-DE-2026-11-07.json) alguma pisada fica fora → morde. tv-replay 68/0 (era 65/0).
   Cópia antes: _versoes/node-smoke-tv-replay-antes-erro8-1107.mjs.
+- 07/11 13h0x avisada a janela imac-18 (SendMessage) com junção, conflitos, réguas e pacote da função. Resposta dela: o
+  cerebro.bundle.mjs fica COMIGO (ela não regera). Próximo pacote dela (para a próxima junção): 7acc38b73 web/cockpit/apices-semente-brasilia.js
+  GERADO por tools/gerar-trechos-brasilia.mjs (trechos-brasilia.js sai igual byte a byte); re-etiquetar-passagens-offline.js lê a casa; 3 arquivos
+  de 28/05 vão por git mv para _design-reference/_history/pista-2026-05-28/; tests/node-smoke-pista-unica.mjs mudou (conflito = fica a dela).
+  Ela não toca trechos-volta, cerebro-gps-tv, cerebro-tv-blocos-gps, mockup nem ios/p1fast-tv.
+- 07/11 13h0x app recompilado com o pacote da junção (impressão d816fed0cdf3e689): BUILD SUCCEEDED, 0 aviso (scratchpad ab954941…/build-juncao.txt).
+- 07/11 13h0x app instalado no simulador 89F5D023 (pacote 3d8cd64c = Resources, conferido pelo sha) e aberto -visao frenagem (pid 15938);
+  fotos em 2º plano a cada 75 s → scratchpad ab954941…/frenagem-juncao-app-1..4.png (olhar: Frenagem com volta fechada, rodapé «até 5 m»).
+- 07/11 13h0x ERRO 7 — SÓ LEITURA, nenhum código mexido: LUGAR_FRAC = 0.006 em cerebro-gps-tv.js:94 (comentário «±13 m em 2,1 km» errado;
+  pista = 5.476 m pelo provar-cerebro.mjs:155 → 0,006 = ±33 m, estimativa do crítico). Usos: só lugaresRepetidos (cerebro-gps-tv.js:140-157)
+  e o teste node-smoke-gps-tv.mjs:158 (perto(frac, 0.505, LUGAR_FRAC)). Pancada tem p (fração); para metros usar a distância medida da volta
+  (v.distM, guardarVoltas) ou d do perfil. Faixa: FAIXA_BINS = 200 (cerebro-tv-blocos-gps.js:86) → casa ≈ 27 m; texto da faixa tem de dizer
+  que mostra VELOCIDADE, não freada (crítico 06-critico.md:220). PRÓXIMO: LUGAR_M = 13 com conversão pela distância da volta + controle;
+  depois ERRO 5 (sessão nova no cérebro).
+- 07/11 13h01 PONTO DE PARADA: passe /Users/imac/.claude/retomadas/20261107-1300-tvbox.md (RETOMAR 1107-1300). Seguir: fotos do simulador
+  (scratchpad ab954941…/frenagem-juncao-app-1..4.png) → erro 7 → erro 5. Memória nova: reference_p1fast_bundle_volta_sozinha_e_pacote_tv.md.
+  (Carimbos «13h1x/13h2x» desta conversa estavam adiantados; corrigidos para 13h0x pelo relógio.)
+
+### RETOMADA 1107-1300 (07/11 13h02, conversa nova depois do /clear; escrita antes da 1ª escrita)
+- Passe × conferido agora: território tvbox-igual-1107 é desta janela (ttys002) ✔; HEAD 55b8a9ca3 ✔; só FICHA modificada ✔;
+  emissor 66256 e servidores 35349/68114 vivos ✔; simulador 89F5D023 Booted ✔. Fotos: só 1 e 2 existiam às 13h02 (2º plano
+  a cada 75 s) e as duas mostram «Ainda sem freadas: nenhuma volta fechada» — app aberto às 13h00, a 1ª volta do emissor
+  ainda não fechou; esperar 3 e 4. Seguir: erro 7 → erro 5.
+- 07/11 13h05 fotos do simulador (scratchpad ab954941…/frenagem-juncao-app-1..4.png): 1–3 iguais (md5 3ca8ebb0…, «nenhuma volta
+  fechada», app aberto antes de a 1ª volta do emissor fechar); 4 (13h04) = FRENAGEM · VOLTA A VOLTA com V1 2:42.586 fechada, 7 curvas,
+  Curva 01 «Referência = V1 (mais rápida válida)», tabela PISOU +26 m · FREANDO 109 m · PERDEU 48 km/h, rodapé «(até 5 m = no ponto,
+  sem cor)» ✔. App da junção conferido em tela.
+- 07/11 13h2x ERRO 7 — CÓDIGO FEITO, travas parciais (NÃO commitado ainda):
+  · cerebro-gps-tv.js: LUGAR_FRAC 0,006 saiu → LUGAR_M = 13 (metros); lugaresRepetidos(pancadas, voltaM) converte pela MEDIANA dos
+    metros medidos das voltas fechadas (metrosVolta, sempre — com ou sem guardarVoltas, sem teto); sem volta medida → nenhum lugar;
+    chave do cache inclui voltaMedidaM; pacote pancadas.lugarM e pancadas.voltaMedidaM. Comentário certo (5.476 m, provar-cerebro.mjs).
+  · cerebro-tv-blocos-gps.js: faixa.casaM = round(distM da melhor ÷ 200) (21/06: 27 m). Legenda nas DUAS telas: «melhor e freadas
+    (casa N m)» (mockup linha ~9486 e TelaGeral.swift:976; Cerebro.swift Faixa.casaM).
+  · Provas: gps-tv 137/0 (bloco 3b2 «ERRO 7»: mundos de ~5,4 km e ~1,4 km, régua haversine independente, 2 CONTROLES; erro 4b aceita
+    o quadro da volta nova como motivo); contraprova no cérebro antigo 129/8. tv-faixa-volta 42/0 (bloco 5); contraprova 41/1.
+    Medida 31/10 manhã (scratchpad e4cf0f7d…/erro7-31-10-antes-depois.txt): voltas 5354/5343/5341/5242 m, lugares 65 → 107
+    (tolerância ±32,1 m → ±13 m).
+  · Pacotes regerados: ios/p1fast-tv/Resources/cerebro-tv.js 3d8cd64c → d47355c8 (impressão 792beb517e27ebeb);
+    supabase/functions/volta-sozinha/cerebro.bundle.mjs 7ab7a2e4 → a1c1e087 (função no ar intocada). Cópias antes em _versoes/*-antes-erro7-1107.*.
+  · FALTA (próximo passo): travas tv-blocos-gps, tv-quadro-curvas, tv-tempo-nuvem-posicao, trechos-volta, tv-visoes, tv-replay,
+    pagina-volta, arquitetura, volta-sozinha, smoke:tv-app → xcodebuild simulador → foto da Visão geral (legenda da faixa cabe?) → commit.
+    Depois ERRO 5 (sessão nova).
+- 07/11 13h12 PONTO DE PARADA: passe /Users/imac/.claude/retomadas/20261107-1312-tvbox.md (RETOMAR 1107-1312). Seguir: travas restantes do erro 7 → app no simulador + foto da legenda → commit → erro 5.
+
+### RETOMADA 1107-1312 (07/11, conversa nova depois do /clear; escrita antes da 1ª escrita)
+- Passe × conferido agora: território tvbox-igual-1107 desta janela (ttys002) ✔; HEAD 55b8a9ca3 ✔; erro 7 NÃO commitado — 10 arquivos M
+  + 7 cópias _versoes/*-antes-erro7-1107.* ✔; pacotes d47355c8 (app) e a1c1e087 (função) pelo sha256 ✔; emissor 66256, servidores
+  35349/68114 vivos ✔; simulador 89F5D023 Booted ✔; tests/zz-* já não existem (provas temporárias apagadas). Sigo: travas restantes do
+  erro 7 → app no simulador + foto da legenda → commit → erro 5.

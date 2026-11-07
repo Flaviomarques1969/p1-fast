@@ -973,7 +973,7 @@ struct FaixaVolta: View {
 
     private func pe(_ f: Blocos.Faixa) -> some View {
         HStack(spacing: 14 * k) {
-            item(CorG.acel, "atual"); item(CorG.freio, "freando"); item(Cor.ouro, "melhor e freadas")
+            item(CorG.acel, "atual"); item(CorG.freio, "freando"); item(Cor.ouro, "melhor e freadas" + (f.casaM.map { " (casa \(Int($0.rounded())) m)" } ?? ""))
             item(CorG.verde, "ganha"); item(CorG.laranja, "perde")
             if let ant = f.anteriores, !ant.isEmpty {
                 HStack(spacing: 6 * k) {

@@ -90,8 +90,11 @@ export const PASSO_G_MS = 100;
 export const SEM_DADO_MS = 2500;
 /** Pancada vertical (zebra, buraco): |gVert| acima disto. Mesmo 0,15 G da análise de 27/10 (capacidade.py: 19 na gravação). */
 export const PANCADA_G = 0.15;
-/** Duas pancadas de voltas diferentes a até esta fração da volta = mesmo lugar (±0,006 ≈ ±13 m em 2,1 km). */
-export const LUGAR_FRAC = 0.006;
+/** Duas pancadas de voltas diferentes a até estes METROS ao longo da volta = mesmo lugar. Erro 7 (07/11): era a fração
+ *  fixa 0,006 com o comentário «±13 m em 2,1 km», mas a pista de Brasília tem 5.476 m (traçado oficial medido em
+ *  ios/p1fast-tv/tools/provar-cerebro.mjs) → valia ±33 m. Agora a régua é em metros e vira fração pela distância MEDIDA
+ *  das voltas fechadas (mediana, a mesma conta de distância da página da volta), sem número de pista escrito à mão. */
+export const LUGAR_M = 13;
 
 export const PARADO_KMH = 5;      // abaixo disto o carro está parado
 export const PARADA_S = 20;
@@ -105,6 +108,44 @@ export const DESVIO_TRECHO_BOX = 0.08;
  *  Medido em 07/11 nas gravações reais: os 8 cruzamentos tiveram 10 a 52 ms entre os pontos; na sessão inteira, intervalo
  *  acima de 250 ms aconteceu 39 vezes em 20.697 pontos (31/10) e 13 em 26.780 (21/06), máximo 673 e 920 ms. */
 export const BURACO_LINHA_MS = 250;
+
+/** Fuso do dia da pista (Brasília). Casa ÚNICA do «dia da pista»: volta-sozinha.js (diaDe) usa esta conta. */
+export const FUSO_PISTA = 'America/Sao_Paulo';
+const fmtDiaPista = new Intl.DateTimeFormat('en-CA', { timeZone: FUSO_PISTA, year: 'numeric', month: '2-digit', day: '2-digit' });
+/** Dia da pista (AAAA-MM-DD, fuso de Brasília) de um instante em ms; null sem instante. Conferido no JavaScriptCore do
+ *  Mac (o motor do app da Apple TV) em 07/11: 23h30 de Brasília = 02h30 UTC do dia seguinte ainda é o mesmo dia. */
+export function diaDaPista(ms) {
+  if (typeof ms !== 'number' || !Number.isFinite(ms)) return null;
+  return fmtDiaPista.format(new Date(ms));
+}
+
+/**
+ * SESSÃO NOVA (erro 5, 07/11/2026). A TV fica ligada (P1FastTVApp.swift) e o app nunca recomeçava o cérebro: ligada de
+ * ontem, mediria hoje contra a melhor de ontem. Regra ÚNICA, aqui no cérebro; o app da Apple TV (entrada-cerebro.js) e
+ * a TV do navegador (mockup) perguntam a ESTE vigia antes de dar o ponto ao cérebro e, quando ele diz «sessão nova»,
+ * recomeçam tudo (cérebro, blocos, freadas, motor) e esse ponto já entra na sessão nova.
+ *  - Sessão nova = o ponto é de um DIA DA PISTA diferente do último ponto visto (relógio do próprio ponto, tWall).
+ *  - Buraco longo sem dado NO MESMO DIA (almoço, troca de piloto) NÃO recomeça: a TV mede contra a MELHOR VOLTA DO
+ *    DIA (decisão do Flávio 07/11, painel p1fast-tvbox-visoes-2307) — recomeçar no almoço apagaria a melhor da manhã.
+ *  - O 1º ponto (nada visto antes) não é «sessão nova»: o cérebro já nasce vazio.
+ *  - Ponto sem tWall não muda o dia visto (não decide nada).
+ */
+export function criarVigiaSessao() {
+  let dia = null, n = 0;
+  return {
+    /** true = este ponto abre uma sessão nova (recomeçar antes de dar o ponto ao cérebro). */
+    ponto(p) {
+      const d = diaDaPista(p && p.tWall);
+      if (d == null) return false;
+      const nova = dia != null && d !== dia;
+      dia = d;
+      if (nova) n += 1;
+      return nova;
+    },
+    /** Dia da sessão em curso (null antes do 1º ponto) e quantas vezes a sessão recomeçou desde que a tela abriu. */
+    estado() { return { dia, recomecos: n }; },
+  };
+}
 export const MOTIVO_SINAL = 'sinal falhou';
 /** O trecho i da volta v vale para a referência? (validade por trecho: erros 1 e 3) */
 export function trechoVale(v, i) {
@@ -136,12 +177,15 @@ function mediana(xs) {
   return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2;
 }
 
-/** Lugares onde há pancada em 2+ voltas diferentes (fração da volta a até LUGAR_FRAC, com a volta da chegada). */
-function lugaresRepetidos(pancadas) {
+/** Lugares onde há pancada em 2+ voltas diferentes (até LUGAR_M ao longo da volta, com a volta da chegada).
+ *  voltaM = metros de uma volta (mediana das voltas fechadas); sem volta medida não há como comparar → nenhum lugar. */
+function lugaresRepetidos(pancadas, voltaM) {
+  if (!(voltaM > 0)) return [];
+  const tolFrac = LUGAR_M / voltaM;
   const ps = pancadas.filter(p => p.n >= 1 && p.p != null).slice().sort((a, b) => a.p - b.p);
   const grupos = [];
   for (const p of ps) {
-    const g = grupos.find(gr => Math.min(Math.abs(p.p - gr.p), 1 - Math.abs(p.p - gr.p)) <= LUGAR_FRAC);
+    const g = grupos.find(gr => Math.min(Math.abs(p.p - gr.p), 1 - Math.abs(p.p - gr.p)) <= tolFrac);
     if (g) { g.itens.push(p); g.p = media(g.itens.map(i => i.p)); } else grupos.push({ p: p.p, itens: [p] });
   }
   return grupos
@@ -252,6 +296,10 @@ export function criarCerebroGpsTv(opts = {}) {
   const pontoAgora = { p: null, kmh: null, x: null, y: null, gl: null, ga: null, z: false };
   let temPontoAgora = false;
   let distVolta = 0, ultimoGeoVolta = null;
+  // erro 7: metros de cada volta fechada, SEMPRE (com ou sem guardarVoltas, sem o teto do perfil) — é a régua que
+  // converte LUGAR_M em fração. Mesma soma de distM entre pontos com posição no mapa que o perfil usa.
+  let metrosVolta = 0, ultimoGeoMetros = null, voltaMedidaM = null;
+  const metrosDasVoltas = [];
   let kmSessaoM = 0, ultimoGeoKm = null;   // odômetro da sessão
   const pancadas = [];            // item 7: {n volta da borda de subida, p fração, x, y, g pico (com sinal), t}
   let grupoPancada = null;        // pancada em curso (|gVert| ainda acima do limite)
@@ -263,8 +311,8 @@ export function criarCerebroGpsTv(opts = {}) {
   let lugaresGuardados = null, lugaresChave = null;
   function lugaresDaSessao() {
     const u = pancadas[pancadas.length - 1];
-    const chave = pancadas.length + '|' + (u ? u.g + '|' + u.p : '-');
-    if (chave !== lugaresChave) { lugaresGuardados = lugaresRepetidos(pancadas); lugaresChave = chave; }
+    const chave = pancadas.length + '|' + (u ? u.g + '|' + u.p : '-') + '|' + voltaMedidaM;   // volta medida nova = régua nova
+    if (chave !== lugaresChave) { lugaresGuardados = lugaresRepetidos(pancadas, voltaMedidaM); lugaresChave = chave; }
     return lugaresGuardados;
   }
   const trocas = [];              // item 8: {n volta da queda, x, y, t, kmh, gAntes, buracoS, provavel}
@@ -341,6 +389,7 @@ export function criarCerebroGpsTv(opts = {}) {
     contarTrocas(v);
     contarTraseiras(v);
     if (guardarVoltas) { v.perfil = perfilVolta; v.rastro = rastroVolta; v.distM = Math.round(distVolta); }
+    if (metrosVolta > 0) { metrosDasVoltas.push(metrosVolta); voltaMedidaM = Math.round(mediana(metrosDasVoltas)); }
     voltas.push(v);
     rastroUltima = rastroVolta; gUltima = gVolta; picosUltima = picosVolta.n ? picosVolta : null;
   }
@@ -358,6 +407,7 @@ export function criarCerebroGpsTv(opts = {}) {
     trechoMedidas = trechos.length ? [novaMedida(kmhPonto)] : [];
     rastroVolta = []; gVolta = []; picosVolta = novosPicos();
     perfilVolta = []; distVolta = 0; ultimoGeoVolta = null;
+    metrosVolta = 0; ultimoGeoMetros = null;
     voltaTeveParada = false;
   });
 
@@ -477,6 +527,11 @@ export function criarCerebroGpsTv(opts = {}) {
         medirApice(trechoMedidas.length - 1, m, g.lat, lng);
       }
       progAnterior = prog;
+      if (inicioVoltaT != null) {   // erro 7: metros da volta, sempre
+        const aquiM = { lat: g.lat, lng };
+        if (ultimoGeoMetros) metrosVolta += distM(ultimoGeoMetros, aquiM);
+        ultimoGeoMetros = aquiM;
+      }
       if (guardarVoltas) {
         pontoAgora.p = Math.round(prog * 1e5) / 1e5; pontoAgora.kmh = kmh != null ? r1(kmh) : null;
         pontoAgora.x = r1(pos.x); pontoAgora.y = r1(pos.y);
@@ -680,6 +735,7 @@ export function criarCerebroGpsTv(opts = {}) {
         volta: pancadas.filter(p => p.n === voltaN && p.x != null).map(p => ({ x: p.x, y: p.y, g: p.g })),
         ultima: ultima ? pancadas.filter(p => p.n === ultima.n && p.x != null).map(p => ({ x: p.x, y: p.y, g: p.g })) : [],
         lugaresRepetidos: lugaresDaSessao(),
+        lugarM: LUGAR_M, voltaMedidaM,   // erro 7: a régua do «mesmo lugar» e a volta medida que a converte
       },
       consistencia: consistenciaDe(validas, nSetores),
       trocas: {

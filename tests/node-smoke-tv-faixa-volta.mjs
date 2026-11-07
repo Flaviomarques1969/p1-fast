@@ -174,5 +174,36 @@ const pts = fx.amostras.filter(a => a.tipo === 'gps').map(a => ({ ...a, lng: a.l
   t('voltas: ideal = soma dos melhores setores do cérebro', st.idealS === s.voltaIdealS, [st.idealS, s.voltaIdealS]);
 }
 
+// ── 5) erro 7 (07/11): a faixa diz o tamanho da casa em metros (a freada nela é aproximada a esse tanto) ──
+// Régua independente: distância da melhor volta pela haversine dos pontos do perfil, não pela conta do cérebro.
+{
+  const c = criarCerebroGpsTv({ guardarVoltas: true });
+  for (const p of pts) c.feedGps(p);
+  const s = c.snapshot(), f = criarCerebroTvBlocosGps().pacote(s).faixa;
+  const vm = s.voltas.find(v => f && f.melhor && v.n === f.melhor.n);
+  const R = 6371000, r = Math.PI / 180;
+  let m = 0;
+  const pp = (pts.filter(p => vm && p.tWall >= vm.inicioT && p.tWall <= vm.fimT));
+  for (let i = 1; i < pp.length; i++) { const a = pp[i - 1], b = pp[i];
+    const h = Math.sin((b.lat - a.lat) * r / 2) ** 2 + Math.cos(a.lat * r) * Math.cos(b.lat * r) * Math.sin((b.lng - a.lng) * r / 2) ** 2;
+    m += 2 * R * Math.asin(Math.min(1, Math.sqrt(h))); }
+  const esperado = vm && vm.distM ? Math.round(vm.distM / FAIXA_BINS) : null;
+  t('erro 7: faixa.casaM = metros da melhor volta ÷ casas (21/06: ~27 m)', f && f.casaM === esperado && f.casaM >= 25 && f.casaM <= 29,
+    [f && f.casaM, esperado, vm && vm.distM]);
+  t('erro 7: a distância da volta que dá a casa bate com a régua independente (±2%)',
+    vm && pp.length >= 100 && Math.abs(m - vm.distM) <= vm.distM * 0.02, [Math.round(m), vm && vm.distM, pp.length]);
+  // CONTROLE: sem volta válida não há casa em metros (null, não um número inventado)
+  const c0 = criarCerebroGpsTv({ guardarVoltas: true });
+  for (const p of pts.slice(0, 400)) c0.feedGps(p);
+  const f0 = criarCerebroTvBlocosGps().pacote(c0.snapshot()).faixa;
+  t('erro 7 CONTROLE: sem melhor volta → casaM null', !f0 || f0.casaM === null, f0 && f0.casaM);
+  // as duas telas mostram a casa na legenda e só pintam o número do cérebro
+  const tela = readFileSync(new URL('../_design-reference/mockup-command-box-vista-piloto.html', import.meta.url), 'utf8');
+  const sw = readFileSync(new URL('../ios/p1fast-tv/Sources/TelaGeral.swift', import.meta.url), 'utf8');
+  t('erro 7: TV do navegador e app escrevem «melhor e freadas (casa N m)» com o f.casaM do cérebro',
+    /melhor e freadas' \+ \(f\.casaM \? ' \(casa ' \+ f\.casaM \+ ' m\)' : ''\)/.test(tela)
+    && /"melhor e freadas" \+ \(f\.casaM\.map \{ " \(casa \\\(Int\(\$0\.rounded\(\)\)\) m\)" \} \?\? ""\)/.test(sw));
+}
+
 console.log(`\ntv-faixa-volta: ${ok} ok / ${fail} fail`);
 process.exit(fail ? 1 : 0);

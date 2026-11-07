@@ -1,5 +1,5 @@
 // GERADO por ios/p1fast-tv/tools/empacotar-cerebro.mjs — NÃO EDITAR À MÃO.
-// impressao-da-fonte: d816fed0cdf3e689
+// impressao-da-fonte: 792beb517e27ebeb
 // fontes (27): ios/p1fast-tv/tools/entrada-cerebro.js, src/domain/geo.js, src/domain/velocidade.js, web/cockpit/catalogo-treinos.js, web/cockpit/cockpit-state.js, web/cockpit/geo.js, web/cockpit/gps-fonte-unica.js, web/cockpit/mensagens-pedagogicas.js, web/cockpit/pista-brasilia-commandbox.js, web/cockpit/pista-oficial-brasilia.js, web/cockpit/supabase-config.js, web/cockpit/trecho-detector.js, web/cockpit/treino-stint.js, web/cockpit/velocidade.js, web/command-box/cerebro/cerebro-freadas.js, web/command-box/cerebro/cerebro-gps-tv.js, web/command-box/cerebro/cerebro-pagina-volta.js, web/command-box/cerebro/cerebro-tv-blocos-gps.js, web/command-box/cerebro/cerebro-tv-sinal.js, web/command-box/cerebro/cerebro-tv-visoes.js, web/command-box/cerebro/chegada-gps.js, web/command-box/cerebro/traseira-giro.js, web/command-box/cerebro/trechos-volta.js, web/command-box/cerebro/troca-marcha-g.js, web/command-box/pista-cb-polyline.js, web/command-box/tipos-curva-brasilia.js, web/command-box/trechos-brasilia.js
 (() => {
   // src/domain/geo.js
@@ -628,7 +628,7 @@
   var PASSO_G_MS = 100;
   var SEM_DADO_MS = 2500;
   var PANCADA_G = 0.15;
-  var LUGAR_FRAC = 6e-3;
+  var LUGAR_M = 13;
   var PARADO_KMH = 5;
   var PARADA_S = 20;
   var KM_KMH_MIN = 3;
@@ -679,11 +679,13 @@
     const m = s.length >> 1;
     return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2;
   }
-  function lugaresRepetidos(pancadas) {
+  function lugaresRepetidos(pancadas, voltaM) {
+    if (!(voltaM > 0)) return [];
+    const tolFrac = LUGAR_M / voltaM;
     const ps = pancadas.filter((p) => p.n >= 1 && p.p != null).slice().sort((a, b) => a.p - b.p);
     const grupos = [];
     for (const p of ps) {
-      const g = grupos.find((gr) => Math.min(Math.abs(p.p - gr.p), 1 - Math.abs(p.p - gr.p)) <= LUGAR_FRAC);
+      const g = grupos.find((gr) => Math.min(Math.abs(p.p - gr.p), 1 - Math.abs(p.p - gr.p)) <= tolFrac);
       if (g) {
         g.itens.push(p);
         g.p = media(g.itens.map((i) => i.p));
@@ -773,15 +775,17 @@
     const pontoAgora = { p: null, kmh: null, x: null, y: null, gl: null, ga: null, z: false };
     let temPontoAgora = false;
     let distVolta = 0, ultimoGeoVolta = null;
+    let metrosVolta = 0, ultimoGeoMetros = null, voltaMedidaM = null;
+    const metrosDasVoltas = [];
     let kmSessaoM = 0, ultimoGeoKm = null;
     const pancadas = [];
     let grupoPancada = null;
     let lugaresGuardados = null, lugaresChave = null;
     function lugaresDaSessao() {
       const u = pancadas[pancadas.length - 1];
-      const chave = pancadas.length + "|" + (u ? u.g + "|" + u.p : "-");
+      const chave = pancadas.length + "|" + (u ? u.g + "|" + u.p : "-") + "|" + voltaMedidaM;
       if (chave !== lugaresChave) {
-        lugaresGuardados = lugaresRepetidos(pancadas);
+        lugaresGuardados = lugaresRepetidos(pancadas, voltaMedidaM);
         lugaresChave = chave;
       }
       return lugaresGuardados;
@@ -879,6 +883,10 @@
         v.rastro = rastroVolta;
         v.distM = Math.round(distVolta);
       }
+      if (metrosVolta > 0) {
+        metrosDasVoltas.push(metrosVolta);
+        voltaMedidaM = Math.round(mediana(metrosDasVoltas));
+      }
       voltas.push(v);
       rastroUltima = rastroVolta;
       gUltima = gVolta;
@@ -900,6 +908,8 @@
       perfilVolta = [];
       distVolta = 0;
       ultimoGeoVolta = null;
+      metrosVolta = 0;
+      ultimoGeoMetros = null;
       voltaTeveParada = false;
     });
     function marcarParada() {
@@ -1017,6 +1027,11 @@
           medirApice(trechoMedidas.length - 1, m, g.lat, lng);
         }
         progAnterior = prog;
+        if (inicioVoltaT != null) {
+          const aquiM = { lat: g.lat, lng };
+          if (ultimoGeoMetros) metrosVolta += distM(ultimoGeoMetros, aquiM);
+          ultimoGeoMetros = aquiM;
+        }
         if (guardarVoltas) {
           pontoAgora.p = Math.round(prog * 1e5) / 1e5;
           pontoAgora.kmh = kmh != null ? r12(kmh) : null;
@@ -1254,7 +1269,10 @@
           total: pancadas.length,
           volta: pancadas.filter((p) => p.n === voltaN && p.x != null).map((p) => ({ x: p.x, y: p.y, g: p.g })),
           ultima: ultima ? pancadas.filter((p) => p.n === ultima.n && p.x != null).map((p) => ({ x: p.x, y: p.y, g: p.g })) : [],
-          lugaresRepetidos: lugaresDaSessao()
+          lugaresRepetidos: lugaresDaSessao(),
+          lugarM: LUGAR_M,
+          voltaMedidaM
+          // erro 7: a régua do «mesmo lugar» e a volta medida que a converte
         },
         consistencia: consistenciaDe(validas, nSetores),
         trocas: {
@@ -2358,6 +2376,9 @@
         const ultP = perfilAtual ? perfilAtual[perfilAtual.length - 1].p : null;
         faixa = {
           casas: FAIXA_BINS,
+          // erro 7 (07/11): tamanho de cada casa em metros, pela distância MEDIDA da melhor volta (a mesma de blocoPosicao).
+          // Em Brasília ~27 m: a marca de freada da faixa é aproximada a esse tanto; o ponto de freada medido é a Frenagem.
+          casaM: vMelhor && vMelhor.distM > 0 ? Math.round(vMelhor.distM / FAIXA_BINS) : null,
           fonte: "gps",
           // velocidade do GPS do RaceBox (Flávio 28/10: "só vamos usar o GPS do RaceBox")
           melhor: cm ? { n: vMelhor.n, tempoS: vMelhor.tempoS, kmh: cm.kmh, freadas: cm.freadas } : null,

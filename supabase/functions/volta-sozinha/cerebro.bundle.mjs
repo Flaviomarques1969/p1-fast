@@ -8,7 +8,7 @@
 // fonte: web/cockpit/pista-oficial-brasilia.js sha256=eea10008c0fb19eef75d55e60986ecc27ee3df9ce9e8c537d0672441bf28577e
 // fonte: web/cockpit/trecho-detector.js sha256=0f47507bbfcef9066e27c0e63af47180fae16bf6db0c5a48acbcaeeb63cc7766
 // fonte: web/cockpit/velocidade.js sha256=41033786e25b67e88e4efc02f1b5bfb9f01f2c12b86c0e58de917dcf0897bd52
-// fonte: web/command-box/cerebro/cerebro-gps-tv.js sha256=b2baed50240f6d311b3ffca6ab696b3dbf520a9ee75064d36f9e07c3dede29bc
+// fonte: web/command-box/cerebro/cerebro-gps-tv.js sha256=5abb87ff9bfcc8f612e1dbdae17239355f983dfcd164eb42e2f628c8e7fa5b52
 // fonte: web/command-box/cerebro/cerebro-pagina-volta.js sha256=89a0fd44c5032d712c2e2da838ae38108a20b5efb9b677bc14a8eaf6d9b71a2d
 // fonte: web/command-box/cerebro/chegada-gps.js sha256=d244a3957e625a4b2f9c7df67da68b2bcaafd46d2afe576780a7f0ad69709280
 // fonte: web/command-box/cerebro/traseira-giro.js sha256=c46b508c2df83ef53b5a580871f84147ace8dada4cf026991615dbbf3b8d286e
@@ -617,7 +617,7 @@ var RASTRO_G_S = 3;
 var PASSO_G_MS = 100;
 var SEM_DADO_MS = 2500;
 var PANCADA_G = 0.15;
-var LUGAR_FRAC = 6e-3;
+var LUGAR_M = 13;
 var PARADO_KMH = 5;
 var PARADA_S = 20;
 var KM_KMH_MIN = 3;
@@ -668,11 +668,13 @@ function mediana(xs) {
   const m = s.length >> 1;
   return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2;
 }
-function lugaresRepetidos(pancadas) {
+function lugaresRepetidos(pancadas, voltaM) {
+  if (!(voltaM > 0)) return [];
+  const tolFrac = LUGAR_M / voltaM;
   const ps = pancadas.filter((p) => p.n >= 1 && p.p != null).slice().sort((a, b) => a.p - b.p);
   const grupos = [];
   for (const p of ps) {
-    const g = grupos.find((gr) => Math.min(Math.abs(p.p - gr.p), 1 - Math.abs(p.p - gr.p)) <= LUGAR_FRAC);
+    const g = grupos.find((gr) => Math.min(Math.abs(p.p - gr.p), 1 - Math.abs(p.p - gr.p)) <= tolFrac);
     if (g) {
       g.itens.push(p);
       g.p = media(g.itens.map((i) => i.p));
@@ -762,15 +764,17 @@ function criarCerebroGpsTv(opts = {}) {
   const pontoAgora = { p: null, kmh: null, x: null, y: null, gl: null, ga: null, z: false };
   let temPontoAgora = false;
   let distVolta = 0, ultimoGeoVolta = null;
+  let metrosVolta = 0, ultimoGeoMetros = null, voltaMedidaM = null;
+  const metrosDasVoltas = [];
   let kmSessaoM = 0, ultimoGeoKm = null;
   const pancadas = [];
   let grupoPancada = null;
   let lugaresGuardados = null, lugaresChave = null;
   function lugaresDaSessao() {
     const u = pancadas[pancadas.length - 1];
-    const chave = pancadas.length + "|" + (u ? u.g + "|" + u.p : "-");
+    const chave = pancadas.length + "|" + (u ? u.g + "|" + u.p : "-") + "|" + voltaMedidaM;
     if (chave !== lugaresChave) {
-      lugaresGuardados = lugaresRepetidos(pancadas);
+      lugaresGuardados = lugaresRepetidos(pancadas, voltaMedidaM);
       lugaresChave = chave;
     }
     return lugaresGuardados;
@@ -868,6 +872,10 @@ function criarCerebroGpsTv(opts = {}) {
       v.rastro = rastroVolta;
       v.distM = Math.round(distVolta);
     }
+    if (metrosVolta > 0) {
+      metrosDasVoltas.push(metrosVolta);
+      voltaMedidaM = Math.round(mediana(metrosDasVoltas));
+    }
     voltas.push(v);
     rastroUltima = rastroVolta;
     gUltima = gVolta;
@@ -889,6 +897,8 @@ function criarCerebroGpsTv(opts = {}) {
     perfilVolta = [];
     distVolta = 0;
     ultimoGeoVolta = null;
+    metrosVolta = 0;
+    ultimoGeoMetros = null;
     voltaTeveParada = false;
   });
   function marcarParada() {
@@ -1006,6 +1016,11 @@ function criarCerebroGpsTv(opts = {}) {
         medirApice(trechoMedidas.length - 1, m, g.lat, lng);
       }
       progAnterior = prog;
+      if (inicioVoltaT != null) {
+        const aquiM = { lat: g.lat, lng };
+        if (ultimoGeoMetros) metrosVolta += distM(ultimoGeoMetros, aquiM);
+        ultimoGeoMetros = aquiM;
+      }
       if (guardarVoltas) {
         pontoAgora.p = Math.round(prog * 1e5) / 1e5;
         pontoAgora.kmh = kmh != null ? r12(kmh) : null;
@@ -1243,7 +1258,10 @@ function criarCerebroGpsTv(opts = {}) {
         total: pancadas.length,
         volta: pancadas.filter((p) => p.n === voltaN && p.x != null).map((p) => ({ x: p.x, y: p.y, g: p.g })),
         ultima: ultima ? pancadas.filter((p) => p.n === ultima.n && p.x != null).map((p) => ({ x: p.x, y: p.y, g: p.g })) : [],
-        lugaresRepetidos: lugaresDaSessao()
+        lugaresRepetidos: lugaresDaSessao(),
+        lugarM: LUGAR_M,
+        voltaMedidaM
+        // erro 7: a régua do «mesmo lugar» e a volta medida que a converte
       },
       consistencia: consistenciaDe(validas, nSetores),
       trocas: {

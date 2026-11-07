@@ -9483,7 +9483,8 @@ html,body{
           }).join('') + '</div>'
         + '<div class="fx-g">' + svg + '</div>'
         + '<div class="fx-pe"><span><i style="background:#38BCFF"></i>atual</span><span><i style="background:#FF5A4E"></i>freando</span>'
-        + '<span><i style="background:#D4AF37"></i>melhor e freadas</span><span><i style="background:#3FE08C"></i>ganha</span><span><i style="background:#FFB347"></i>perde</span>'
+        // erro 7 (07/11): a freada da faixa cai numa casa de ~27 m — a legenda diz o tamanho (do cérebro, f.casaM)
+        + '<span><i style="background:#D4AF37"></i>melhor e freadas' + (f.casaM ? ' (casa ' + f.casaM + ' m)' : '') + '</span><span><i style="background:#3FE08C"></i>ganha</span><span><i style="background:#FFB347"></i>perde</span>'
         + (f.anteriores && f.anteriores.length ? '<span data-fx-ant-leg>' + f.anteriores.map(function(a, i){
             return '<i style="background:' + FX_ANT_COR[a.n % 3] + ';opacity:' + FX_ANT_OP[i] + '"></i>v' + a.n + (a.valida ? '' : '*');
           }).join(' ') + (f.anteriores.some(function(a){ return !a.valida; }) ? ' <span style="letter-spacing:0">*não vale</span>' : '') + '</span>' : '')
