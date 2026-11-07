@@ -1970,3 +1970,24 @@ Ditado: «pode retirar os losangos, as bolas e os quadrados da pista na tela, po
 
 ## RETOMADA 1107-1905 (07/11 ~19h1x, janela «TVBOX - delta do trecho, freada e bordas», ttys004)
 - Passe × conferido: HEAD 615388e21 (= passe); git status = os 7 arquivos do item 1 + 2 novos, nada commitado; território tvbox-delta-freada-1107 vivo nesta janela. Sigo do passo 1 (package.json + bateria).
+- 07/11 19h1x (RETOMADA 1107-1905) FEITO EM CÓDIGO, NÃO COMMITADO: package.json (smoke:tv-delta-trecho + no smoke, cópia antes em _versoes/antes-delta-trecho-20261107/package.json);
+  BARRA: TelaGeral.swift — largura FIXA 26 (base 1280; saiu o 3× asfalto), eixo de BAIXO PARA CIMA, fundo da faixa da melhor em CorG.melhor 0,30, vermelho com
+  LARGURA = min(1, −G/1,2) centrado (larguraDaForca), números saíram da barra para NumerosFreadaView (22/16/7/9) no canto de cima à esquerda do mapa (vazio
+  visto na foto scratchpad b8840b68…/antes-p.png). BORDAS: TelaVisoes.swift TelaRaiz com margemLado 4,6% de cada lado (= TelaInicio 88 px), fundo até a borda.
+  Território TelaVisoes/TelaInicio estava LIVRE (reserva da pista 3D já solta) → reservado. Cópias antes: _versoes/antes-barra-fixa-20261107/ (TelaGeral, TelaVisoes, catraca).
+  Catraca tv-barra-freada 23 → 34 (trail braking em dado real: largura lida do gCheio do Swift, controle com largura antiga = 0 afinam; 6 regras do desenho +
+  CONTROLE com a tela de antes reprovando as 6). Vizinhas verdes: delta 34, velocidades 36, visoes 119, arquitetura 64, blocos 28, quadro 36, tempo-nuvem 84, tv-app 84.
+  xcodebuild (cópia limpa scratchpad b8840b68…/limpo + xcodegen; simulador próprio F04A1F9D): BUILD SUCCEEDED.
+- 07/11 19h16 estado ao fechar a vez: o auto-save fbfca7247 (19h09) gravou o trabalho do delta; NÃO COMMITADO ainda: TelaGeral.swift (barra), TelaVisoes.swift (margem), catraca da barra.
+  Bateria `npm run smoke` = rc 1 parada no schema-parity (4 falhas ANTIGAS, triadas: tabelas GRDB × PG, nada meu toca banco) → rodando cada prova da corrente em separado
+  (placar em scratchpad b8840b68…/placar.txt; «0 cmd» = passou). Fotos do app novo no simulador F04A1F9D saindo em scratchpad b8840b68…/depois1-p.png e depois2-p.png.
+  PRÓXIMO: ver placar (só schema-parity pode falhar) → ver fotos (barra fixa, de baixo p/ cima, verde, vermelho afinando, números grandes sem cobrir a pista, margens) →
+  commit só dos meus 3 arquivos → Apple TV (instalar-na-appletv.sh de cópia limpa do HEAD + xcodegen) → p1box (tools/montar-p1box-tv.mjs; cópia do ar antes; o mockup do
+  delta mudou; «P1 é direto», promote barrado pelo filtro → linha com `!` para ele) → PLANO-MIGRACAO-PRODUCAO → liberar território.
+- 07/11 19h16 PONTO DE PARADA 1107-1916 (passe ~/.claude/retomadas/20261107-1916-tvbox.md): seguir das fotos + placar.
+
+## RETOMADA 1107-1916 (07/11 ~19h2x, janela «TVBOX - delta do trecho, freada e bordas», ttys004)
+- Passe × conferido: HEAD fbfca7247 (= passe); git status = TelaGeral, TelaVisoes, catraca da barra, FICHA + 2 cópias _versoes; território tvbox-delta-freada-1107 vivo.
+- Placar (scratchpad b8840b68…/placar.txt): 109 passaram, 1 falhou = node-smoke-schema-parity (antigo, triado). Corrente = 110 linhas.
+- Foto depois1-p.png (simulador F04A1F9D) × antes-p.png: barra estreita fixa, fundo verde da melhor, vermelho afinando (trail braking) de baixo para cima até o ápice,
+  números grandes 211/99/158 no canto de cima à esquerda do mapa SEM cobrir a pista, margem lateral visível dos dois lados. Nenhum ajuste necessário.

@@ -39,7 +39,7 @@ const pontosDe = (f) => pontosDaGravacao(amostrasDasPartes(JSON.parse(gunzipSync
 function rodar(arq) {
   const c = criarCerebroGpsTv({ guardarVoltas: true });
   const r = { amostras: 0, freou: 0, freando: 0, comMelhor: 0, comDif: 0, pisou: [], dist: [], kmh: [], trilhaMinG: 0,
-    trilhaForaEscala: 0, curvas: new Set(), msPorBarra: 0 };
+    trilhaForaEscala: 0, curvas: new Set(), msPorBarra: 0, trilhas: [] };
   let k = 0, ms = 0;
   for (const p of pontosDe(arq)) {
     c.feedGps({ ...p, tWall: p.t }); k++;
@@ -58,6 +58,7 @@ function rodar(arq) {
       if (a.distanciaM != null && !a.freando) r.dist.push(a.distanciaM);
       if (a.kmhPisou != null) r.kmh.push(a.kmhPisou);
       for (const q of a.trilha || []) { r.trilhaMinG = Math.min(r.trilhaMinG, q.g); if (q.a > b.escalaM) r.trilhaForaEscala++; }
+      if (!a.freando && (a.trilha || []).length > 2) r.trilhas.push(a.trilha);
     }
     if (b.melhor && b.melhor.ok) r.comMelhor++;
     if (b.dif) r.comDif++;
@@ -83,6 +84,26 @@ if (arqs.length === 3) {
   t('manhã: nenhum pedaço da trilha acima do alto da barra', manha.trilhaForaEscala === 0, manha.trilhaForaEscala);
   t('manhã: mais de uma curva entra em foco ao longo da sessão', manha.curvas.size > 1, [...manha.curvas]);
   t('manhã: conta leve (< 5 ms por barra; a TV pede a cada quadro do mapa)', manha.msPorBarra < 5, manha.msPorBarra);
+  // trail braking (07/11 ~18h5x): a LARGURA do vermelho = min(1, −G / gCheio) — gCheio lido do Swift (régua da fonte).
+  // Na freada fechada de verdade a faixa tem de ENCHER e depois AFINAR (alívio do pedal) — senão o desenho não mostra nada.
+  const gCheio = Number((readFileSync(join(AQUI, '../ios/p1fast-tv/Sources/TelaGeral.swift'), 'utf8').match(/static let gCheio: Double = ([\d.]+)/) || [])[1]);
+  const largura = (g) => Math.min(1, Math.max(0, -g / gCheio));
+  // forma de cada freada fechada: depois do pico, quantos pedaços ficam ENTRE 20% e 80% do pico = afinamento gradual
+  // (trail braking). Só cair de cheio a zero no fim não conta — isso toda freada faz quando o pé sai.
+  const forma = (l) => { const pico = Math.max(...l); const iPico = l.indexOf(pico);
+    const meio = l.slice(iPico + 1).filter((x) => x > pico * 0.2 && x < pico * 0.8).length; return { pico, meio }; };
+  const formas = manha.trilhas.map((tr) => forma(tr.map((q) => largura(q.g))));
+  const cheias = formas.filter((f) => f.pico >= 0.6);
+  const graduais = cheias.filter((f) => f.meio >= 2);
+  console.log('  larguras (manhã):', JSON.stringify({ gCheio, freadasFechadas: formas.length, comPico60: cheias.length,
+    afinamGradual: graduais.length }));
+  t('gCheio lido do Swift (número)', gCheio > 0, gCheio);
+  t('manhã: freadas fechadas com pico ≥ 60% da largura (a faixa enche)', cheias.length > 0, cheias.length);
+  t('manhã: freadas cheias que AFINAM aos poucos depois do pico (≥ 2 pedaços entre 20% e 80%) aparecem',
+    graduais.length > 0, [graduais.length, cheias.length]);
+  // CONTROLE: o desenho de antes pintava a faixa INTEIRA (só a opacidade mudava) → largura constante → nada afina
+  const antigas = manha.trilhas.map((tr) => forma(tr.map(() => 1)));
+  t('CONTROLE: com a largura antiga (faixa inteira) nenhuma freada afina', antigas.every((f) => f.meio === 0), antigas.filter((f) => f.meio).length);
 
   const tarde = rodar(arqs[2]);
   console.log('  tarde 31/10:', JSON.stringify({ amostras: tarde.amostras, freou: tarde.freou, curvas: [...tarde.curvas] }));
@@ -103,6 +124,38 @@ if (arqs.length === 3) {
   t('Cerebro.swift: todo campo da barra existe no struct BarraFreada', faltam.length === 0, faltam);
   const tela = readFileSync(join(AQUI, '../ios/p1fast-tv/Sources/TelaGeral.swift'), 'utf8');
   t('TelaGeral.swift: o mapa desenha a barra (BarraFreadaView)', /BarraFreadaView\(/.test(tela));
+}
+
+// ── Parte 4: o desenho pedido em 07/11 ~18h5x (barra fixa, de baixo para cima, melhor verde, vermelho afinando, números
+// grandes no vazio do mapa) e a margem de TV (bordas cortadas). Cada regra roda na tela ATUAL e na cópia de ANTES
+// (_versoes/antes-barra-fixa-20261107): a de antes tem de reprovar todas — senão a régua está cega. ──
+function regrasDoDesenho(geral, visoes) {
+  const r = {};
+  r.barraFixa = /static let larguraBarraFixa: CGFloat = \d+/.test(geral) && /MapaGeral\.larguraBarraFixa \* k/.test(geral)
+    && !/barraEmAsfaltos/.test(geral);
+  r.deBaixoParaCima = /return CGFloat\(\(c \+ BarraFreadaView\.depoisDoApiceM\) \/ total\) \* tam\.height/.test(geral);
+  r.melhorVerde = /CorG\.melhor\.opacity\(0\.\d+\)\)\)/.test(geral) && /fundo: faixa da MELHOR em verde/.test(geral);
+  r.vermelhoPelaLargura = /let lv = l \* forca/.test(geral) && /x: x \+ \(l - lv\) \/ 2/.test(geral)
+    && /static func larguraDaForca/.test(geral);
+  const nums = (geral.match(/struct NumerosFreadaView[\s\S]*?\n}\n/) || [''])[0];
+  const tamanhos = [...nums.matchAll(/fg\((\d+(?:\.\d+)?), k/g)].map((m) => Number(m[1]));
+  r.numerosGrandes = /NumerosFreadaView\(k: k, b: extra\?\.barraFreada\)/.test(geral) && tamanhos.length > 0
+    && Math.max(...tamanhos) >= 20 && Math.min(...tamanhos) >= 7;
+  r.margemDeTv = /static let margemLado: CGFloat = 0\.0\d+/.test(visoes) && /\.offset\(x: mx\)/.test(visoes)
+    && /g0\.size\.width - 2 \* mx/.test(visoes);
+  return r;
+}
+{
+  const V = join(AQUI, '../.claude-exec/obra-plano-tvbox-app-20261106/_versoes/antes-barra-fixa-20261107');
+  const geral = readFileSync(join(AQUI, '../ios/p1fast-tv/Sources/TelaGeral.swift'), 'utf8');
+  const visoes = readFileSync(join(AQUI, '../ios/p1fast-tv/Sources/TelaVisoes.swift'), 'utf8');
+  const agora = regrasDoDesenho(geral, visoes);
+  for (const [nome, passou] of Object.entries(agora)) t('desenho 07/11: ' + nome, passou);
+  if (existsSync(join(V, 'TelaGeral.swift')) && existsSync(join(V, 'TelaVisoes.swift'))) {
+    const antes = regrasDoDesenho(readFileSync(join(V, 'TelaGeral.swift'), 'utf8'), readFileSync(join(V, 'TelaVisoes.swift'), 'utf8'));
+    const cegas = Object.entries(antes).filter(([, passou]) => passou).map(([n]) => n);
+    t('CONTROLE: a tela de ANTES reprova todas as regras do desenho', cegas.length === 0, cegas);
+  }
 }
 
 console.log(`\nRESULTADO: ${ok} ok, ${fail} falha`);

@@ -9,19 +9,25 @@ import SwiftUI
 
 struct TelaRaiz: View {
     @ObservedObject var modelo: ModeloTV
+    static let margemLado: CGFloat = 0.046   // 4,6% da largura de cada lado (88 px em 1920), igual à TelaInicio
 
     var body: some View {
         // IGUAL à TV do navegador (escalar() do mockup, 07/11): escala e = min(W / (1280 + 132), H / 720); a coluna das visões
         // tem 132·e no extremo direito e a visão recebe o resto (a visão geral desenha 1280×720·e nele). Larguras FIXAS:
         // com largura flexível a coluna andava na Frenagem (foto do simulador, 07/11) e os botões pulavam ao trocar de visão.
-        GeometryReader { g in
-            let e = min(g.size.width / (1280 + 132), g.size.height / 720)
+        // ÁREA SEGURA DA TV (07/11 ~18h5x, Flávio: «a tela [...] tá perdendo conteúdo pra esquerda e pra direita»): a TV do box
+        // corta as bordas (overscan). Todo o conteúdo fica dentro de MARGEM_LADO de cada lado — a mesma margem da tela inicial
+        // (TelaInicio: 88 px em 1920 = 4,6%); só o fundo vai até a borda. Em cima e embaixo a proporção 1412×720 já deixa folga.
+        GeometryReader { g0 in
+            let mx = g0.size.width * TelaRaiz.margemLado
+            let g = CGSize(width: max(0, g0.size.width - 2 * mx), height: g0.size.height)
+            let e = min(g.width / (1280 + 132), g.height / 720)
             let col = 132 * e
             ZStack(alignment: .topTrailing) {
                 // PISTA 3D (07/11): tela cheia — a foto do Celta passa por trás da coluna; a pista centraliza no que sobra
                 if modelo.visao == "pista" {
                     TelaPista(modelo: modelo, reservaDireita: col)
-                        .frame(width: g.size.width, height: g.size.height)
+                        .frame(width: g.width, height: g.height)
                 }
                 HStack(spacing: 0) {
                     Group {
@@ -33,14 +39,16 @@ struct TelaRaiz: View {
                         default: TelaGeral(modelo: modelo)
                         }
                     }
-                    .frame(width: max(0, g.size.width - col), height: g.size.height)
+                    .frame(width: max(0, g.width - col), height: g.height)
                     .clipped()
                     ColunaVisoes(modelo: modelo, e: e)
-                        .frame(width: col, height: g.size.height)
+                        .frame(width: col, height: g.height)
                 }
                 // #cb-live-selo no modo TV: canto de cima à direita, tamanho fixo (22 px) como no navegador
                 SeloCurto(selo: modelo.quadro?.selo).padding(.top, 14).padding(.trailing, 18)
             }
+            .frame(width: g.width, height: g.height)
+            .offset(x: mx)
         }
         .background(Cor.fundo.ignoresSafeArea())
         // a TV do navegador usa a tela inteira; a margem em cima e embaixo sai sozinha da proporção 1412×720

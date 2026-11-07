@@ -399,46 +399,21 @@ struct NumerosForcaG: View {
 
 /// Barra vertical da freada à esquerda do mapa (pedido do Flávio, 07/11/2026: intensidade da freada, onde pisou e onde
 /// soltou, comparada com a MELHOR passagem da curva). Só DESENHA barraDaFreada (web/command-box/cerebro/barra-freada.js).
-/// Eixo = metros ANTES do ápice: alto = escalaM (300 m, fixo), linha dourada = ápice, embaixo até 30 m depois dele.
-/// Faixa da esquerda (estreita, dourada) = melhor passagem; faixa da direita = agora, no vermelho do freio — mais forte
-/// quanto mais G. Risco grosso = pisou, risco fino = soltou. Embaixo: PISOU (m do ápice), FREADA (m) e KM/H ao pisar —
-/// agora em branco, melhor em dourado.
+/// Eixo = metros ANTES do ápice, de BAIXO PARA CIMA (07/11 ~18h5x): embaixo = escalaM (300 m, fixo), linha dourada =
+/// ápice perto do alto, em cima até 30 m depois dele. Faixa da esquerda = melhor passagem, fundo VERDE; faixa da direita =
+/// agora, fundo cinza. O vermelho do freio tem LARGURA pela força (cheia = freio todo; afina ao soltar = trail braking).
+/// Risco grosso = pisou, risco fino = soltou. Tamanho FIXO (07/11: «tem que ficar sempre igual, dentro dela é que você
+/// movimenta a frenagem»): MapaGeral.larguraBarraFixa. Os números (PISOU, FREADA, KM/H) saíram daqui: NumerosFreadaView,
+/// grandes, no espaço vazio do mapa.
 struct BarraFreadaView: View {
     let k: CGFloat
     let b: BarraFreada?
     static let depoisDoApiceM: Double = 30   // soltou depois do ápice ainda aparece (até 30 m)
-    static let gCheio: Double = 1.2          // G de freada que pinta a cor cheia
+    static let gCheio: Double = 1.2          // G de freada que enche a largura da faixa (freio todo)
 
     var body: some View {
-        VStack(spacing: 3 * k) {
-            Text(nomeCurto).font(fg(6.5, k, .bold, mono: true)).foregroundColor(CorG.rot)
-                .lineLimit(2).minimumScaleFactor(0.5).multilineTextAlignment(.center)
-                .frame(maxWidth: .infinity, minHeight: 16 * k)
-            Canvas { ctx, tam in desenhar(ctx, tam) }
-            VStack(spacing: 3 * k) {
-                linha("PISOU", b?.agora?.pisouAntesM, b?.melhor?.pisouAntesM)
-                linha("FREADA", b?.agora?.freando == true ? nil : b?.agora?.distanciaM, b?.melhor?.distanciaM)
-                linha("KM/H", b?.agora?.kmhPisou, b?.melhor?.kmhPisou)
-            }
-        }
-        .padding(.vertical, 6 * k).padding(.horizontal, 2 * k)
-    }
-
-    private var nomeCurto: String {
-        guard let c = b?.curva else { return "FREADA" }
-        let n = c.nome.uppercased()
-        return n.hasPrefix("CURVA ") ? String(n.dropFirst(6)) : n
-    }
-
-    private func numero(_ v: Double?) -> String { v.map { String(Int($0.rounded())) } ?? "–" }
-
-    private func linha(_ rotulo: String, _ agora: Double?, _ melhor: Double?) -> some View {
-        VStack(spacing: 0) {
-            Text(rotulo).font(fg(5, k, .bold, mono: true)).foregroundColor(CorG.un)
-            Text(numero(agora)).font(fg(8, k, .bold, mono: true)).foregroundColor(CorG.texto)
-            Text(numero(melhor)).font(fg(7, k, .regular, mono: true)).foregroundColor(Cor.ouro)
-        }
-        .lineLimit(1).minimumScaleFactor(0.5).frame(maxWidth: .infinity)
+        Canvas { ctx, tam in desenhar(ctx, tam) }
+            .padding(.vertical, 6 * k).padding(.horizontal, 2 * k)
     }
 
     /// Eixo DE BAIXO PARA CIMA (07/11 ~18h5x, Flávio: «a frenagem sempre pode fazer ela de baixo pra cima»): embaixo =
@@ -494,8 +469,47 @@ struct BarraFreadaView: View {
                            with: .color(CorG.freio), lineWidth: max(1, 1.2 * k))
             }
         }
-        passagem(b?.melhor, melhorX, melhorL, risco: Cor.ouro)
+        passagem(b?.melhor, melhorX, melhorL, risco: CorG.texto)
         passagem(b?.agora, agoraX, agoraL, risco: CorG.texto)
+    }
+
+    /// fração da largura da faixa que o vermelho ocupa: 0 sem freio, 1 com gCheio ou mais (freio todo)
+    static func larguraDaForca(_ g: Double) -> CGFloat { CGFloat(min(1, max(0, -g / gCheio))) }
+}
+
+/// Números da freada, GRANDES, no espaço do mapa que a pista não usa (07/11 ~18h5x, Flávio: «os números [...] estão muito
+/// pequenos [...] você consegue usar um espaço maior, porque tem muito espaço ali, sem a pista estar usando»).
+/// Nome da curva em cima; por linha: rótulo, agora (branco) e melhor (verde, a cor do fundo da faixa da melhor).
+struct NumerosFreadaView: View {
+    let k: CGFloat
+    let b: BarraFreada?
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 5 * k) {
+            Text(nomeCurto).font(fg(9, k, .bold, mono: true)).foregroundColor(CorG.rot)
+                .lineLimit(1).minimumScaleFactor(0.5)
+            linha("PISOU", b?.agora?.pisouAntesM, b?.melhor?.pisouAntesM)
+            linha("FREADA", b?.agora?.freando == true ? nil : b?.agora?.distanciaM, b?.melhor?.distanciaM)
+            linha("KM/H", b?.agora?.kmhPisou, b?.melhor?.kmhPisou)
+        }
+    }
+
+    private var nomeCurto: String {
+        guard let c = b?.curva else { return "FREADA" }
+        return c.nome.uppercased()
+    }
+
+    private func numero(_ v: Double?) -> String { v.map { String(Int($0.rounded())) } ?? "–" }
+
+    private func linha(_ rotulo: String, _ agora: Double?, _ melhor: Double?) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Text(rotulo).font(fg(7, k, .bold, mono: true)).foregroundColor(CorG.rot)
+            HStack(alignment: .firstTextBaseline, spacing: 6 * k) {
+                Text(numero(agora)).font(fg(22, k, .bold, mono: true)).foregroundColor(CorG.texto)
+                Text(numero(melhor)).font(fg(16, k, .semibold, mono: true)).foregroundColor(CorG.melhor)
+            }
+        }
+        .lineLimit(1).minimumScaleFactor(0.6)
     }
 }
 
@@ -505,20 +519,25 @@ struct MapaGeral: View {
     let quadro: Quadro?
     let extra: MapaExtra?
 
-    /// barra da freada (07/11): 3 × a largura do asfalto (traço de 22 unidades do traçado)
-    static let barraEmAsfaltos: Double = 3
+    /// barra da freada: largura FIXA na base 1280×720 (07/11 ~18h5x: «diminuir o tamanho da faixa [...] ela tem que ficar
+    /// sempre igual»). Antes era 3 × o asfalto na escala da pista (mudava com a pista).
+    static let larguraBarraFixa: CGFloat = 26
 
     var body: some View {
-        // barra da freada à ESQUERDA, de cima a baixo; a pista no resto. A largura da barra sai da MESMA escala da pista
-        // (3 × o asfalto), resolvida junto com o encaixe: esc = min(L / (w + 66·giro), A / h) — o Canvas da pista,
-        // com a largura que sobra, chega à mesma escala sozinho.
+        // barra da freada à ESQUERDA, de cima a baixo, largura fixa; a pista no resto. Números grandes da freada no canto
+        // de cima à esquerda do mapa — o vazio entre a barra e o grampo da esquerda (foto do simulador 07/11 19h2x).
         GeometryReader { g in
-            let lb = larguraBarra(g.size)
+            let lb = barraFreadaVisivel ? MapaGeral.larguraBarraFixa * k : 0
             HStack(spacing: 0) {
                 BarraFreadaView(k: k, b: extra?.barraFreada)
                     .frame(width: lb, height: g.size.height)
                 ZStack(alignment: .topTrailing) {
                     Canvas { ctx, tam in desenhar(ctx, tam) }
+                    if barraFreadaVisivel {
+                        NumerosFreadaView(k: k, b: extra?.barraFreada)
+                            .padding(.leading, 8 * k).padding(.top, 8 * k)
+                            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+                    }
                     if quadro?.selo.codigo == "ao-vivo" {
                         Text("AO VIVO").font(fg(7, k, .bold, mono: true)).tracking(7 * 0.12 * k).foregroundColor(Cor.seloOn)
                             .padding(.horizontal, 7 * k).padding(.vertical, 3 * k)
@@ -545,14 +564,8 @@ struct MapaGeral: View {
         giro.matriz.count == 6 ? hypot(giro.matriz[0], giro.matriz[1]) : 1
     }
 
-    /// largura da barra na tela = 3 × 22 unidades do traçado, na escala em que a pista cabe no que sobra
-    private func larguraBarra(_ tam: CGSize) -> CGFloat {
-        guard let pista, pista.pontos.count > 1 else { return 0 }
-        let (_, _, w, h) = enquadramento(pista)
-        let lbU = MapaGeral.barraEmAsfaltos * 22 * escalaDoGiro(pista.giro)
-        let esc = min(tam.width / (w + lbU), tam.height / h)
-        return max(0, lbU * esc)
-    }
+    /// a barra (e os números) só aparecem com a pista desenhada — como antes (largura 0 sem pista)
+    private var barraFreadaVisivel: Bool { (pista?.pontos.count ?? 0) > 1 }
 
     /// corPonto do mockup: fase do G (freio, acelerando, embalo) ou, sem G, a cor da velocidade
     private func corPonto(_ r: [Double]) -> Color {
