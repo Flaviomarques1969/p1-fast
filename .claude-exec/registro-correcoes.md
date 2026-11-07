@@ -69,3 +69,11 @@ Correção: página servida por https (rota falsa), navegador conferido ANTES de
 ## 2026-11-02 · CONDUTA · passo a passo da chave da Daily (obra replay TV) · instrução que se anulava
 O que era: pedi "copie a chave" e depois "copie e cole este comando com pbpaste" — copiar o comando trocou a chave na área de transferência; o arquivo ficou com o próprio comando (76 caracteres = o comando) e a Daily devolveu 401 (o robô parou sem criar nada).
 Lição: passo que lê a área de transferência nunca pode pedir a ele para copiar outra coisa no meio; agora uma vigia pega a chave pelo formato assim que ele clica em copiar. NÃO VERIFICADO até a chave chegar.
+
+## 2026-11-07 · CONDUTA · ios/p1fast-tv/Resources/cerebro-tv.js (cérebro empacotado no app da TV) · «o app já leva as contas» sem abrir o pacote
+O que era: na PROPOSTA/ANEXO/painel escrevi que as contas dos 6 itens (posicao, tempoG, nuvemG, faixa.anteriores) «já vão no cérebro que o app empacota», copiando uma nota da FICHA; o empacotador só leva o que entrada-cerebro.js alcança e o pacote tinha 0 ocorrências (controle medirFrenagem: 2). O 3º revisor pegou.
+Correção: as 3 peças dizem «o app ainda não recebe; falta abrir a porta, reempacotar e desenhar». Lição: «está no pacote» se prova com busca NO PACOTE e controle positivo, nunca com a prova da fonte web (42/42 roda contra web/). CORRIGIDO no texto (busca refeita 07/11: 0 × controle 2).
+
+## 2026-11-07 · CÓDIGO · web/command-box/cerebro/cerebro-tv-blocos-gps.js (blocoPosicao, meio da linha de posição) · bolinha e fantasma presos na ponta
+O que era: o meio da linha era a MÉDIA de todas as passagens até 25 m; as voltas de box (contadas como válidas) ficam 10–20 m fora na faixa do box e puxavam o meio ~4 m → na TV do navegador a bolinha e o fantasma ficavam a 3–15% da linha (medido ao vivo, 15 amostras). Ele: «não está funcionando».
+Correção: meio = MEDIANA das passagens até 5 m (POSICAO_MEIO_M). Prova: tests/node-smoke-tv-tempo-nuvem-posicao.mjs 44/44; contraprova no cérebro antigo 43/44 (volta torta 15 m move o meio −0,8→+2,9 m); controle 2 m entra. Medição ao vivo depois: medicoes-tela/linha-posicao-aovivo-depois-20261107.jsonl.

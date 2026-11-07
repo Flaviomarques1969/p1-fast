@@ -1,0 +1,9 @@
+# node olhar-posicao.mjs <raiz da worktree> — 07/11 02h2x, cérebro md5 0821577f872d3f0cbca91c87531d2f80, gravação 31/10, 1 amostra a cada 25 pontos
+volta 1 {"n":160,"carro":160,"ghost":0,"verde":0,"fora":0,"como":{}} carro×fantasma |Δfrac| med - p90 -
+volta 2 {"n":157,"carro":157,"ghost":157,"verde":52,"fora":0,"como":{"melhor passagem do trecho":157}} carro×fantasma |Δfrac| med 0.030 p90 0.088
+volta 3 {"n":154,"carro":154,"ghost":154,"verde":40,"fora":0,"como":{"melhor passagem do trecho":154}} carro×fantasma |Δfrac| med 0.027 p90 0.082
+volta 4 {"n":175,"carro":157,"ghost":157,"verde":28,"fora":18,"como":{"melhor passagem do trecho":157}} carro×fantasma |Δfrac| med 0.046 p90 1.171
+volta 5 {"n":16,"carro":4,"ghost":4,"verde":0,"fora":12,"como":{"melhor passagem do trecho":4}} carro×fantasma |Δfrac| med 1.117 p90 1.123
+exemplo {"base":"pista do mapa","meiaU":11,"meiaM":17.5,"fresco":true,"fase":"acel","p":0.00247,"carro":{"u":-1.3,"frac":-0.117,"m":-2.1,"alem":false,"lado":"esquerda"},"ghost":{"volta":2,"como":"melhor passagem do trecho","trecho":{"i":1,"nome":"Reta → CURVA 01","tempoS":5.16},"u":-1.5,"frac":-0.14,"m":-2.4,"alem":false},"verde":null}
+verde exemplos [{"trecho":1,"nome":"Reta → CURVA 01","ganhouS":0.226,"desdeS":0.5},{"trecho":1,"nome":"Reta → CURVA 01","ganhouS":0.226,"desdeS":1.5},{"trecho":1,"nome":"Reta → CURVA 01","ganhouS":0.226,"desdeS":2.5}]
+tempo médio de posicao(s): 0.013 ms em 827 chamadas

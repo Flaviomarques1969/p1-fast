@@ -320,3 +320,6 @@ PONTO DE PARADA 1027-1903 (27/10 ~19h03): E5 pronta em DEV (1b9857db6), PACOTE e
 - 07/11 00h0x: 6 itens da TV Box web — tela escrita no mockup (modo TV), falta refotografar + catracas + abrir a aba → FICHA da obra-plano-tvbox-app-20261106 (ponto de parada RETOMAR 1107-0008).
 
 - 07/11 00h4x: PROPOSTA da TV Box reescrita (revisor 2 + decisões 23h55); faltam ANEXO, painel, REVISOR-3 e abrir — roteiro no fim de .claude-exec/obra-plano-tvbox-app-20261106/FICHA.md; passe 20261107-0030.
+- 07/11 01h20: linha de posição refeita no CONCEITO dele (largura da pista do mapa): CÉREBRO pronto e provado (54/54); falta a TELA, app, medir ao vivo, textos e painel → FICHA da obra-plano-tvbox-app-20261106 (passe 20261107-0120)
+
+- 07/11 01h31 — ponto de parada RETOMAR 1107-0131 (passe ~/.claude/retomadas/20261107-0131-p1fast.md): tela da linha de posição feita e provada em DEV; faltam medir fantasma/verde ao vivo, textos, REVISOR-4, painel. Nada no ar.

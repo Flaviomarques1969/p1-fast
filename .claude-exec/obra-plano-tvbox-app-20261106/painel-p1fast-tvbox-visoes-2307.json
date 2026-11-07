@@ -3,7 +3,7 @@
  "subtitulo": "Comissão de 8 olhares, 06 e 07/11. Proposta e anexo abertos junto com este painel.",
  "origem": "p1fast-tvbox-visoes-2307",
  "tempoEstimado": "6 min",
- "contexto": "A comissão propôs o app da TV Box (Apple TV) em 5 visões vivas por tema da corrida: VOLTA, CURVAS, FREADA, STINT e CARRO. Os seus 6 itens de 06/11 já estão de pé na TV do navegador em desenvolvimento, inclusive a linha de posição embaixo do mapa com o fantasma da melhor volta válida. Antes de qualquer tela nova no app, a recomendação é consertar a fonte (11 erros no cérebro), porque hoje a volta que entra no box conta como válida e contamina a volta ideal. Nada foi para o ar, e nada vai para produção por este painel. Responder aqui define a ordem da obra e o que cada tela mede.",
+ "contexto": "A comissão propôs o app da TV Box (Apple TV) em 5 visões vivas por tema da corrida: VOLTA, CURVAS, FREADA, STINT e CARRO. Os seus 6 itens de 06/11 já estão de pé na TV do navegador em desenvolvimento, inclusive a linha de posição embaixo do mapa com o fantasma da melhor volta válida (consertada em 07/11: a volta de box puxava o meio da linha e prendia a bolinha na ponta); o app ainda não recebe essas contas. Antes de qualquer tela nova no app, a recomendação é consertar a fonte (11 erros no cérebro), porque hoje a volta que entra no box conta como válida e contamina a volta ideal. Nada foi para o ar, e nada vai para produção por este painel. Responder aqui define a ordem da obra e o que cada tela mede.",
  "perguntas": [
   {
    "id": 1,
@@ -44,7 +44,7 @@
     {
      "rotulo": "E",
      "texto": "FREADA e o estudo sem vídeo (repetir a curva, câmera lenta)",
-     "consequencia": "O modo de estudo nasce; precisa da porta só de leitura para as gravações (pergunta 5).",
+     "consequencia": "O modo de estudo nasce com as voltas do dia, guardadas no próprio app; estudar outro dia precisa da porta só de leitura (pergunta 5).",
      "porque": "Pesa no estudo, não no ao vivo."
     },
     {
@@ -136,7 +136,7 @@
      "texto": "STINT, ligado no controle quando a corrida começa",
      "consequencia": "Funciona sem porta nova; alguém do box aperta uma vez no começo da corrida.",
      "recomendada": true,
-     "porque": "Não depende da porta de leitura do plano, que ainda não existe.",
+     "porque": "Não depende da porta de leitura do plano no app, que ainda não existe (a TV do navegador já lê o plano).",
      "risco": "baixo",
      "reversivel": true
     },
@@ -183,8 +183,8 @@
     {
      "rotulo": "C",
      "texto": "Porta só de leitura para o plano e as gravações",
-     "consequencia": "O STINT ganha o plano e o estudo de outro dia passa a existir.",
-     "porque": "Sem ela, o STINT não tem plano e a FREADA não estuda dia anterior."
+     "consequencia": "No app, o STINT ganha o plano e o estudo de outro dia passa a existir.",
+     "porque": "Sem ela, o STINT do app não tem plano (a TV do navegador já lê) e a FREADA não estuda dia anterior."
     }
    ]
   },
@@ -197,7 +197,7 @@
    "historico": "Em 06/11, 03h53 (painel p1fast-item3-decisoes-0353, pergunta 2), você decidiu que o recibo do atraso sobe «junto com a tela nova da TV»: era a TV do navegador; a Apple TV ficou fora daquela obra.",
    "evidencia": "O recibo já existe em desenvolvimento no ramo claude/relogio-gps-20261106, fora do main: a TV do navegador publica só o evento «recibo-tv», a cada 10 s, e recusa o canal de produção fora do site do box (web/cockpit/cloud-bridge.js daquele ramo). O app da Apple TV só ouve (CanalAoVivo.swift:62).",
    "dependeDe": null,
-   "contexto": "O recibo quebra a regra «a TV só ouve», e o canal cockpit-bubi-live é produção. A pergunta agora é só se o APP também manda.",
+   "contexto": "O recibo do atraso é a TV devolver no canal, a cada 10 s, quanto o dado demorou do carro até ela. Ele quebra a regra «a TV só ouve», e o canal cockpit-bubi-live é produção. A pergunta agora é só se o APP também manda.",
    "alternativas": [
     {
      "rotulo": "A",
@@ -277,7 +277,7 @@
      "texto": "Vermelho no freio, como exceção declarada da regra de 09/07",
      "consequencia": "O vermelho aparece a cada freada na linha de posição, no quadro do tempo freando e na FREADA; continua significando freio, não «ruim».",
      "recomendada": true,
-     "porque": "É o seu pedido e é como a telemetria de equipe costuma mostrar o freio; é o carro freando, não alarme.",
+     "porque": "É o seu pedido; aqui o vermelho quer dizer o carro freando, não alarme.",
      "risco": "baixo",
      "reversivel": true
     },

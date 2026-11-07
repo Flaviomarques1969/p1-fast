@@ -8551,19 +8551,27 @@ html,body{
   .tv-posicao .ps-dir{margin-left:auto;}
   .tv-posicao .ps-v{color:var(--text-1,#F5F0E0);}
   .tv-posicao .ps-trilho{position:relative;flex:0 0 18px;}
-  .tv-posicao .ps-linha{position:absolute;left:0;right:0;top:50%;height:1px;background:rgba(245,240,224,0.28);}
-  .tv-posicao .ps-tic{position:absolute;top:50%;width:1px;height:6px;margin:-3px 0 0 -0.5px;background:rgba(245,240,224,0.30);}
-  .tv-posicao .ps-tic.ps-meio{height:14px;margin-top:-7px;width:1.5px;background:rgba(212,175,55,0.85);}
-  .tv-posicao .ps-bola,.tv-posicao .ps-fant{position:absolute;top:50%;width:13px;height:13px;margin:-6.5px 0 0 -6.5px;border-radius:50%;box-sizing:border-box;
-    transition:left .2s linear;}
-  /* fantasma CREME, não dourado: vermelho do freio × dourado = 7,8 de separação para daltônico (deutan); creme fica ≥ 23,4 contra
-     freia/acelera/alivia (cores-fantasma.saida.txt da obra, 07/11) */
-  .tv-posicao .ps-fant{background:rgba(245,240,224,0.30);border:1.5px solid rgba(245,240,224,0.90);}
-  .tv-posicao .ps-dir b{font-weight:400;color:#F5F0E0;} /* «fantasma» na cor do fantasma: liga a legenda ao desenho sem etiqueta flutuante (a «v3» encostava no texto de cima) */
-  .tv-posicao .ps-bola{border:1px solid rgba(255,255,255,0.85);box-shadow:0 0 6px rgba(0,0,0,.6);z-index:2;}
+  /* pílula = o ASFALTO DESENHADO no mapa (Flávio 07/11 01h06: "um zoom da pista, mas só na faixinha"): ponta esquerda = borda
+     esquerda do asfalto do mapa, ponta direita = borda direita, meio = linha central (#track). Mesmas cores do asfalto do mapa
+     (gradiente #asphalt). Sem linha cinza nem marcas no meio ("não precisa dessa linha cinza"). */
+  .tv-posicao .ps-pista{position:absolute;left:0;right:0;top:2px;bottom:2px;border-radius:7px;
+    background:linear-gradient(180deg,#5C616D 0%,#42464E 50%,#30353C 100%);box-shadow:inset 0 0 0 1px rgba(245,240,224,0.10);}
+  /* o canal entrega os 25 pontos/s do GPS em 5 pacotes de 5 (último ponto + lote, web/cockpit/cloud-bridge.js): a bolinha recebe
+     o ponto mais novo a cada ~0,2 s e desliza até ele em 0,2 s — anda contínua, sem pular, com até 0,2 s de atraso (medido 07/11) */
+  .tv-posicao .ps-bola,.tv-posicao .ps-fant{position:absolute;top:50%;border-radius:50%;box-sizing:border-box;transition:left .2s linear;}
+  /* fantasma = bullet pequeno ATRÁS da bolinha ("não é nem uma bola, um bullet [...] ele fica atrás dessa bola"): creme, não dourado
+     (vermelho do freio × dourado = 7,8 de separação para daltônico; creme ≥ 23,4 contra freia/acelera/alivia — cores-fantasma.saida.txt) */
+  .tv-posicao .ps-fant{width:6px;height:6px;margin:-3px 0 0 -3px;background:#F5F0E0;box-shadow:0 0 0 1px rgba(2,3,10,0.85);z-index:1;}
+  .tv-posicao .ps-bola{width:18px;height:18px;margin:-9px 0 0 -9px;border:1px solid rgba(255,255,255,0.85);box-shadow:0 0 6px rgba(0,0,0,.6);z-index:2;}
+  /* anel externo verde piscando: o carro acabou de fechar um trecho melhor que a melhor passagem dele (posicao.verde) */
+  .tv-posicao .ps-bola::after{content:'';position:absolute;left:-5px;top:-5px;right:-5px;bottom:-5px;border-radius:50%;border:2.5px solid #3FE08C;opacity:0;}
+  .tv-posicao .ps-bola.ps-verde::after{animation:ps-pisca .5s steps(2,jump-none) infinite;}
+  @keyframes ps-pisca{from{opacity:1}to{opacity:0}}
+  .tv-posicao .ps-v b{font-weight:400;color:#3FE08C;}
+  .tv-posicao .ps-dir i{display:inline-block;width:5px;height:5px;border-radius:50%;background:#F5F0E0;margin-right:3px;vertical-align:1px;}
   .tv-posicao .ps-alem{opacity:.55;}
   .tv-posicao .ps-vazio{position:absolute;left:0;right:0;top:50%;transform:translateY(-50%);text-align:center;font-size:7px;letter-spacing:.1em;
-    text-transform:uppercase;color:rgba(245,240,224,0.45);background:#02030A;}
+    text-transform:uppercase;color:rgba(245,240,224,0.55);}
   .tv-posicao.tv-parado .ps-trilho{opacity:.45;}
   /* nuvem de G: lado direito do vídeo (quadrado de 62% da altura do vídeo), translúcida para a pista seguir à vista */
   html.modo-tv .tv-nuvem{display:block;position:absolute;left:29.92%;top:15.72%;width:13.95%;height:24.8%;z-index:5;pointer-events:none;
@@ -8657,7 +8665,7 @@ html,body{
   // pontos do rastro → um path por trecho de mesma cor
   function desenharRastro(el, volta, ultima){
     var h = '';
-    if(ultima.length > 1){
+    if(ultima.length > 1 && !window.__modoTv){   // modo TV sem a linha cinza da última volta (Flávio 07/11 01h06)
       h += '<path class="tv-ultima" d="M' + ultima.map(function(p){ return p.x + ' ' + p.y; }).join(' L') + '"/>';
     }
     var i = 0;
@@ -8829,6 +8837,7 @@ html,body{
     if(!ui) return;
     var s = cerebro.snapshot(relogio());
     if(!s.agora) return;                       // nada do carro ainda: a tela segue como estava
+    sPos = s; cerebroDoPos = cerebro;          // laço da posição (40 ms) segue o carro sobre este snapshot
     if(posDoReplay && window.__cbPos) window.__cbPos.pushGps(s.agora.lat, s.agora.lng, 'replay');   // carro do mapa no instante do replay
     if(!window.__tvGps.ativo){
       window.__tvGps.ativo = true;
@@ -8975,48 +8984,55 @@ html,body{
   function fmtM(m){ return Math.abs(m).toFixed(1).replace('.', ',') + ' m'; }
   function ladoM(m){ return Math.abs(m) < 0.05 ? 'no meio' : fmtM(m) + (m < 0 ? ' à esq.' : ' à dir.'); }
 
-  // LINHA DE POSIÇÃO (Flávio 06/11 ~23h55: "embaixo [do quadro da pista], uma linha que vai pegar de um lado ao outro [...]
-  // como se fosse um zoom da pista [...] uma bola pequena, do tamanho da bolinha que você está usando na pista [...] desliza
-  // na horizontal [...] e aí você bota um Ghost [...] na melhor volta"). Bolinha = o carro (posicao.carroM), fantasma = a
-  // melhor volta no mesmo ponto (posicao.ghost.m), os dois contra o meio = média das voltas válidas ali (sem bordas da pista
-  // no projeto). Bolinha e fantasma são fixos no DOM e só mudam de lugar: deslizam, não piscam.
+  // LINHA DE POSIÇÃO (Flávio 07/11 01h06, corrigindo o conceito de 06/11: "é como se tirasse uma faixa na perpendicular da
+  // pista onde o carro está naquele momento [...] um zoom da pista, mas só na faixinha [...] se ele está freando a bolinha fica
+  // vermelha, se ele acelera a bolinha fica azul. Se ele passou o melhor trecho, a parte exterior dela pisca em verde [...] um
+  // bullet, que representa o ghost [...] ele fica atrás dessa bola, na melhor passagem, naquele ponto [...] na velocidade [...]
+  // do GPS"). A pílula é o asfalto desenhado no mapa; a bolinha vai a posicao.carro.frac (−1 borda esquerda … +1 borda direita),
+  // o fantasma a posicao.ghost.frac, a cor pela posicao.fase, o anel verde enquanto posicao.verde — tudo pronto do cérebro
+  // (cerebro-tv-blocos-gps.js, bloco posicao). Aqui só se converte fração em % da pílula. Bolinha e fantasma são fixos no DOM
+  // e só mudam de lugar: deslizam, não piscam. Pintada no compasso do GPS (laço de 40 ms abaixo), não no do quadro (250 ms).
   var PS = null;
   function desenharPosicao(p){
     if(!window.__modoTv) return;
-    var lim = p && p.limiteM ? p.limiteM : 5;
     if(!PS){
-      var tic = '';
-      for(var m = -lim; m <= lim; m++) tic += '<div class="ps-tic' + (m === 0 ? ' ps-meio' : '') + '" style="left:' + (50 + m / lim * 50).toFixed(2) + '%"></div>';
       var e = pinta('tv-posicao', '<div class="ps-h"><span class="ps-t">Posição na pista</span><span class="ps-v" data-ps-v></span>'
-        + '<span class="ps-dir"><b>fantasma</b> = <span data-ps-leg></span> · bolinha = o carro</span></div>'
-        + '<div class="ps-trilho"><div class="ps-linha"></div>' + tic + '<div class="ps-fant" data-ps-fant></div>'
+        + '<span class="ps-dir" data-ps-leg></span></div>'
+        + '<div class="ps-trilho"><div class="ps-pista"></div><div class="ps-fant" data-ps-fant></div>'
         + '<div class="ps-bola" data-ps-bola></div><div class="ps-vazio" data-ps-vazio></div></div>'
-        + '<div class="ps-p"><span>esquerda ' + lim + ' m</span><span data-ps-meio style="margin:0 auto"></span><span>direita ' + lim + ' m</span></div>');
+        + '<div class="ps-p"><span>esquerda</span><span style="margin:0 auto">centro · largura da pista desenhada no mapa</span><span>direita</span></div>');
       if(!e) return;
       PS = { el: e, v: e.querySelector('[data-ps-v]'), leg: e.querySelector('[data-ps-leg]'), fant: e.querySelector('[data-ps-fant]'),
-        bola: e.querySelector('[data-ps-bola]'), vazio: e.querySelector('[data-ps-vazio]'),
-        meio: e.querySelector('[data-ps-meio]') };
+        bola: e.querySelector('[data-ps-bola]'), vazio: e.querySelector('[data-ps-vazio]'), h: {} };
     }
     pinta('tv-posicao', null);
-    function x(m){ return (50 + Math.max(-lim, Math.min(lim, m)) / lim * 50).toFixed(2) + '%'; }
+    function x(f){ return (50 + f * 50).toFixed(2) + '%'; }
     function txt(el, t){ if(el.textContent !== t) el.textContent = t; }
-    var vale = p && p.carroM != null;
-    PS.bola.style.display = vale ? '' : 'none';
-    PS.fant.style.display = vale && p.ghost ? '' : 'none';
-    PS.vazio.style.display = vale ? 'none' : '';
-    txt(PS.vazio, !p ? 'aguardando a melhor volta válida e o carro na pista' : vale ? '' : (p.motivo || 'sem posição'));
-    txt(PS.leg, p && p.refVolta ? 'melhor volta nº ' + p.refVolta : 'melhor volta');
-    txt(PS.meio, p && p.meio ? 'meio = média das voltas válidas (' + p.meio.voltas.length + ') · sem bordas da pista' : 'meio = média das voltas válidas · sem bordas da pista');
-    if(!vale){ txt(PS.v, ''); return; }
-    PS.bola.style.left = x(p.carroM);
+    function htm(k, el, t){ if(PS.h[k] !== t){ el.innerHTML = t; PS.h[k] = t; } }
+    var c = p && p.carro, g = c && p.ghost;
+    PS.bola.style.display = c ? '' : 'none';
+    PS.fant.style.display = g ? '' : 'none';
+    PS.vazio.style.display = c ? 'none' : '';
+    txt(PS.vazio, !p ? 'aguardando o carro na pista' : c ? '' : (p.motivo || 'sem posição'));
+    htm('leg', PS.leg, g ? '<i></i>fantasma = ' + esc(g.como) + (g.trecho ? ' ' + esc(g.trecho.nome || ('T' + g.trecho.i)) : '') + ' (v' + g.volta + ')'
+      : c ? 'sem fantasma: falta uma volta válida fechada' : '');
+    if(!c){ htm('v', PS.v, ''); PS.bola.classList.remove('ps-verde'); return; }
+    PS.bola.style.left = x(c.frac);
     PS.bola.style.background = COR_FASE[p.fase] || '#F5F0E0';
-    PS.bola.classList.toggle('ps-alem', !!p.alem);
-    if(p.ghost){
-      PS.fant.style.left = x(p.ghost.m);
-      PS.fant.classList.toggle('ps-alem', !!p.ghost.alem);
-    }
-    txt(PS.v, 'carro ' + ladoM(p.carroM) + (p.ghost ? ' · melhor ' + ladoM(p.ghost.m) : ''));
+    PS.bola.classList.toggle('ps-alem', !!c.alem);
+    PS.bola.classList.toggle('ps-verde', !!p.verde);
+    if(g){ PS.fant.style.left = x(g.frac); PS.fant.classList.toggle('ps-alem', !!g.alem); }
+    var lado = c.lado === 'centro' ? 'no centro' : (c.m != null ? fmtM(c.m) + ' ' : '') + (c.lado === 'esquerda' ? 'à esquerda' : 'à direita') + (c.alem ? ' (fora do asfalto)' : '');
+    htm('v', PS.v, 'carro ' + esc(lado) + (p.verde ? ' · <b>' + esc(p.verde.nome || ('T' + p.verde.trecho)) + ' melhor −'
+      + p.verde.ganhouS.toFixed(2).replace('.', ',') + ' s</b>' : ''));
   }
+  // compasso do GPS: o cérebro dos blocos refaz SÓ a posição do último ponto do carro (blocos.posicao, ~0,013 ms) a cada 40 ms,
+  // sobre o snapshot do último quadro (o perfil da volta em curso é o mesmo array que o cérebro do GPS segue enchendo)
+  var sPos = null, cerebroDoPos = null;
+  setInterval(function(){
+    if(!window.__modoTv || !sPos || cerebroDoPos !== cerebro || !blocos) return;
+    desenharPosicao(blocos.posicao(sPos));
+  }, 40);
 
   // NUVEM DE G (Flávio 06/11: "sobre o vídeo um mapa acumulativo de força G"): casas da sessão inteira (nuvemG.celulas =
   // [G longitudinal, G lateral, pontos], só com o zero do box), mais escura onde o carro passou mais vezes; o ponto vivo e o

@@ -1,13 +1,15 @@
 // node-smoke-tv-tempo-nuvem-posicao.mjs — CATRACA do pedido de 06/11/2026 para a TV Box (Flávio, olhando a TV do
 // navegador): (1) a faixa «volta inteira · velocidade» com as 3 últimas voltas em linha sólida, "vai sumindo com uma e
 // trazendo outra"; (2) o quadro «glass cockpit» do tempo acelerando e do tempo freando; (3) a nuvem ACUMULADA de força G
-// sobre o vídeo; (4) a linha de posição ABAIXO do quadro da pista, "zoom da pista" (bolinha = o carro de lado agora,
-// vermelha freando / azul acelerando; fantasma = onde a MELHOR volta passou naquele ponto; meio da linha = média das
-// voltas válidas ali — Flávio 06/11 ~23h55). Casa: web/command-box/cerebro/cerebro-tv-blocos-gps.js (faixa.anteriores, tempoG,
+// sobre o vídeo; (4) a linha de posição ABAIXO do quadro da pista, "zoom da pista" — conceito CORRIGIDO por ele em 07/11
+// 01h06: a posição do carro na LARGURA DO ASFALTO DESENHADO NO MAPA, no corte perpendicular onde ele está (bolinha vermelha
+// freando / azul acelerando; fantasma = a MELHOR PASSAGEM do trecho no mesmo corte; anel verde = fechou o trecho melhor que
+// o melhor). Casa: web/command-box/cerebro/cerebro-tv-blocos-gps.js (faixa.anteriores, tempoG,
 // nuvemG, posicao). Gravação REAL de 31/10 11h19 (G do RaceBox com o zero do box); offline.
 // A régua de cada conta sai DIRETO das linhas da gravação (lat/lng/G/tempo de cada fix), não do perfil do cérebro:
 //   tempo por fase = soma dos intervalos entre os fixes da janela da volta; nuvem = contagem dos fixes com zero do box;
-//   de lado = distância em METROS no chão (lat/lng), sem passar pelo desenho do Command Box — confere escala e lado.
+//   posição = conta própria contra a linha central lida do <path id="track"> do mockup (não da polilinha do cérebro) e o
+//   lado conferido em METROS no chão (lat/lng, ponto empurrado para a esquerda/direita de quem anda).
 import { readFileSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
 import { pathToFileURL } from 'node:url';
@@ -15,9 +17,11 @@ import { criarCerebroGpsTv, G_FREIO, G_ACEL } from '../web/command-box/cerebro/c
 // Mutação: BLOCOS=<cópia do cerebro-tv-blocos-gps.js> roda a prova contra outra versão
 const B = await import(process.env.BLOCOS ? pathToFileURL(process.env.BLOCOS).href : '../web/command-box/cerebro/cerebro-tv-blocos-gps.js');
 const { criarCerebroTvBlocosGps, FAIXA_BINS, ANTERIORES_N, TEMPO_ACEL_G, TEMPO_G_TETO_S, NUVEM_G_PASSO, NUVEM_G_LIMITE,
-  desvioLateral, somarNuvemG, faseG } = B;
+  ladoNaPista, pontoNoCorte, ASFALTO_MEIA_U, ESCAPE_MEIA_U, VERDE_S, somarNuvemG, faseG } = B;
+import { geoParaCommandBox } from '../web/cockpit/pista-brasilia-commandbox.js';
 
 let ok = 0, fail = 0;
+const virgula = (x) => x.toFixed(2).replace('.', ',');
 const t = (nome, cond, extra) => { if (cond) { ok++; console.log('  ok ', nome); } else { fail++; console.log('  FAIL', nome, extra !== undefined ? JSON.stringify(extra) : ''); } };
 
 // ── a gravação de 31/10, no formato do canal (mesma leitura de ios/p1fast-tv/tools/provar-cerebro.mjs) ──
@@ -48,12 +52,15 @@ function rodar(pts, cada, aoPacote) {
 }
 
 const amostras = [];   // posição a cada 25 pontos (≈ 1 s)
+const casaRapida = (s) => criarCerebroTvBlocosGps().posicao ? criarCerebroTvBlocosGps().posicao(s) : null;   // o caminho da TV a 25 Hz
 const viuAnteriores = [];
 // o snapshot entrega o perfil da volta em curso por REFERÊNCIA (o array segue crescendo até a volta fechar): a amostra
 // guarda a cópia e a fase do último ponto daquele instante, senão a conta de depois veria a volta inteira
 const R = rodar(canal, 25, (s, b, p) => {
   const pa = s.perfilAtual ? s.perfilAtual.slice() : null;
-  if (b.posicao && b.posicao.desvioM != null) amostras.push({ s, b, p, pa, faseUlt: pa && pa.length ? faseG(pa[pa.length - 1]) : null });
+  if (b.posicao) amostras.push({ s, b, p, pa, faseUlt: pa && pa.length ? faseG(pa[pa.length - 1]) : null,
+    va: s.voltaAtual ? { ...s.voltaAtual, trechos: s.voltaAtual.trechos ? s.voltaAtual.trechos.slice() : null } : null,
+    rapida: casaRapida(s) });
   if (b.faixa && s.voltaAtual) viuAnteriores.push({ n: s.voltaAtual.n, ant: b.faixa.anteriores.map(a => a.n) });
 });
 const S = R.s, PAC = R.b, V = S.voltas;
@@ -170,91 +177,149 @@ t('régua ligada: a gravação de 31/10 fecha 4 voltas e a melhor é a 3', V.len
     borda.total === 2 && borda.casas.get(-L * 1000 + L) === 1 && borda.casas.get(0) === 1, [...borda.casas.entries()]);
 }
 
-// ════ 4) posicao ════
+// ════ 4) posicao — a posição na LARGURA DO ASFALTO DESENHADO NO MAPA (Flávio 07/11 01h06) ════
 {
-  // controles de lado com uma linha reta conhecida (traçado do Command Box: y para baixo)
-  const reta = { pts: Array.from({ length: 11 }, (_, i) => ({ x: i * 10, y: 0, p: i / 10 })), mPorXy: 1 };
-  const volta = { pts: reta.pts.map((q, i) => ({ x: 100 - i * 10, y: 0, p: i / 10 })), mPorXy: 1 };
-  const e = desvioLateral(reta, 50, -2, 0.5), d = desvioLateral(reta, 50, 3, 0.5), r = desvioLateral(volta, 50, -2, 0.5);
-  t('controle: andando para a direita da tela, ponto acima = ESQUERDA (−2 m), abaixo = direita (+3 m)', e.m === -2 && d.m === 3, [e.m, d.m]);
-  t('controle: andando ao contrário, o mesmo ponto troca de lado (+2 m)', r.m === 2, r.m);
-  t('controle: fora da janela de ±2% da volta não acha linha', desvioLateral(reta, 50, -2, 0.95) === null || Math.abs(desvioLateral(reta, 50, -2, 0.95).m) > 2);
+  // régua da FONTE: o desenho da pista no mockup (o mesmo que a TV mostra), lido aqui sem passar pelo cérebro
+  const HTML = readFileSync(new URL('../_design-reference/mockup-command-box-vista-piloto.html', import.meta.url), 'utf8');
+  const asf = /<use href="#track"[^>]*stroke="url\(#asphalt\)"[^>]*stroke-width="(\d+(?:\.\d+)?)"/.exec(HTML);
+  const esc = /<use href="#track"[^>]*stroke="url\(#runoff\)"[^>]*stroke-width="(\d+(?:\.\d+)?)"/.exec(HTML);
+  t('fonte: meia largura do asfalto do cérebro = metade do traço do asfalto no mockup', asf && +asf[1] === 2 * ASFALTO_MEIA_U, [asf && asf[1], ASFALTO_MEIA_U]);
+  t('fonte: meia largura do escape do cérebro = metade do traço da zebra/escape no mockup', esc && +esc[1] === 2 * ESCAPE_MEIA_U, [esc && esc[1], ESCAPE_MEIA_U]);
+  const D = /<path[^>]*id="track"[^>]*\sd="([^"]+)"/.exec(HTML)[1];
+  const toks = D.replace(/,/g, ' ').trim().split(/\s+/), TR = [];
+  let i = 0, cx = 0, cy = 0, sx = 0, sy = 0;
+  while (i < toks.length) {
+    const c = toks[i];
+    if (c === 'M') { cx = +toks[i + 1]; cy = +toks[i + 2]; sx = cx; sy = cy; TR.push([cx, cy]); i += 3; }
+    else if (c === 'C') {
+      const p1 = [+toks[i + 1], +toks[i + 2]], p2 = [+toks[i + 3], +toks[i + 4]], p3 = [+toks[i + 5], +toks[i + 6]];
+      for (let k = 1; k <= 8; k++) { const q = k / 8, w = 1 - q;
+        TR.push([w * w * w * cx + 3 * w * w * q * p1[0] + 3 * w * q * q * p2[0] + q * q * q * p3[0], w * w * w * cy + 3 * w * w * q * p1[1] + 3 * w * q * q * p2[1] + q * q * q * p3[1]]); }
+      cx = p3[0]; cy = p3[1]; i += 7;
+    } else if (c === 'Z' || c === 'z') { if (cx !== sx || cy !== sy) TR.push([sx, sy]); i += 1; } else i += 1;
+  }
+  // lado contra a linha central do mockup: segmento mais perto, produto vetorial (y para baixo: negativo = esquerda)
+  const ladoFonte = (x, y) => { let m = Infinity, cr = 0;
+    for (let k = 1; k < TR.length; k++) { const a = TR[k - 1], b = TR[k], vx = b[0] - a[0], vy = b[1] - a[1], sq = vx * vx + vy * vy; if (!sq) continue;
+      let q = ((x - a[0]) * vx + (y - a[1]) * vy) / sq; q = q < 0 ? 0 : q > 1 ? 1 : q;
+      const px = a[0] + q * vx, py = a[1] + q * vy, d = Math.hypot(x - px, y - py); if (d < m) { m = d; cr = vx * (y - py) - vy * (x - px); } }
+    return cr < 0 ? -m : m; };
+  t('fonte: a linha central lida do mockup tem pontos (régua ligada)', TR.length > 2000, TR.length);
 
-  // régua da fonte: de lado em METROS no chão (lat/lng → metros locais, norte para cima), contra os fixes da melhor
-  // volta (3), sem passar pelo desenho do Command Box. Esquerda de quem anda = produto vetorial positivo (y para cima).
+  // controles de geometria na própria linha central: em cima = centro; empurrado 5,5 u para a esquerda de quem anda = −5,5
+  const k0 = 700, a = TR[k0], b = TR[k0 + 1], l = Math.hypot(b[0] - a[0], b[1] - a[1]), nx = (b[1] - a[1]) / l, ny = -(b[0] - a[0]) / l;   // (nx,ny) = esquerda (y para baixo)
+  const meioSeg = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+  t('controle: ponto em cima da linha central → 0', Math.abs(ladoNaPista(meioSeg[0], meioSeg[1])) < 0.05, ladoNaPista(meioSeg[0], meioSeg[1]));
+  const e55 = ladoNaPista(meioSeg[0] + nx * 5.5, meioSeg[1] + ny * 5.5), d55 = ladoNaPista(meioSeg[0] - nx * 5.5, meioSeg[1] - ny * 5.5);
+  t('controle: 5,5 u à esquerda de quem anda → −5,5 (metade do asfalto); à direita → +5,5', Math.abs(e55 + 5.5) < 0.1 && Math.abs(d55 - 5.5) < 0.1, [e55, d55]);
+
+  // lado conferido NO CHÃO: um fix real da volta 3 empurrado 5 m para a esquerda de quem anda (rumo pelos fixes, norte
+  // para cima, metros locais) → no mapa vai para a esquerda ~5 m ÷ (metros por unidade); para a direita, o contrário
   const melhor = V[2];
   const fx3 = R.aceitos.filter(p => p.tWall >= melhor.inicioT && p.tWall <= melhor.fimT);
-  const lat0 = fx3[0].lat, kLat = 110540, kLng = 111320 * Math.cos(lat0 * Math.PI / 180);
-  const m = (p) => ({ x: (p.lng - fx3[0].lng) * kLng, y: (p.lat - lat0) * kLat });
-  const L3 = fx3.map(m);
-  // ponto mais perto de q numa trajetória em metros (projeção no segmento)
-  function projetar(L, q) {
-    let best = null;
-    for (let i = 0; i < L.length - 1; i++) {
-      const a = L[i], b = L[i + 1], dx = b.x - a.x, dy = b.y - a.y, l2 = dx * dx + dy * dy;
-      if (!l2) continue;
-      const u = Math.max(0, Math.min(1, ((q.x - a.x) * dx + (q.y - a.y) * dy) / l2));
-      const px = a.x + u * dx, py = a.y + u * dy, dd = Math.hypot(q.x - px, q.y - py);
-      if (best == null || dd < best.d) best = { d: dd, cruz: dx * (q.y - py) - dy * (q.x - px), x: px, y: py };
-    }
-    return best;
-  }
-  const ladoNoChaoXY = (q) => { const b = projetar(L3, q); return b.cruz > 0 ? -b.d : b.d; };   // negativo = esquerda (mesma convenção do pacote)
-  const ladoNoChao = (p) => ladoNoChaoXY(m(p));
-  const da4 = amostras.filter(a => a.s.voltaAtual.n === 4 && a.b.posicao.refVolta === 3);
-  const pares = da4.map(a => ({ tv: a.b.posicao.desvioM, chao: ladoNoChao(a.p) })).filter(x => Math.abs(x.chao) < 8);
-  const difs = pares.map(x => Math.abs(x.tv - x.chao)).sort((a, b) => a - b);
-  const mesmoLado = pares.filter(x => Math.abs(x.chao) > 0.6).every(x => Math.sign(x.tv) === Math.sign(x.chao));
-  t('volta 4 × linha da volta 3: de lado igual à conta no chão (mediana ≤ 0,3 m, p90 ≤ 0,6 m; ≥ 100 amostras)',
-    pares.length >= 100 && difs[difs.length >> 1] <= 0.3 && difs[Math.floor(difs.length * 0.9)] <= 0.6,
-    [pares.length, difs[difs.length >> 1], difs[Math.floor(difs.length * 0.9)]]);
-  t('volta 4: o lado (esquerda/direita) bate com a conta no chão sempre que passa de 0,6 m', mesmoLado,
-    pares.filter(x => Math.abs(x.chao) > 0.6 && Math.sign(x.tv) !== Math.sign(x.chao)).slice(0, 3));
-  t('controle: a bolinha anda dos dois lados (esquerda e direita aparecem na volta 4)',
-    da4.some(a => a.b.posicao.lado === 'esquerda') && da4.some(a => a.b.posicao.lado === 'direita'));
-  t('fase da bolinha = fase do G do último ponto (freio/acel/alivio)', amostras.every(a => a.b.posicao.fase === a.faseUlt));
-  t('controle: a bolinha fica vermelha (freio) e azul (acel) em algum momento', amostras.some(a => a.b.posicao.fase === 'freio') && amostras.some(a => a.b.posicao.fase === 'acel'));
-  // FANTASMA = a melhor volta naquele ponto; MEIO da linha = média das voltas válidas ali (a melhor conta 0)
-  t('fantasma é sempre a melhor volta válida (ghost.volta = refVolta)', amostras.every(a => a.b.posicao.ghost && a.b.posicao.ghost.volta === a.b.posicao.refVolta));
-  t('bolinha − fantasma = de lado contra a melhor (carroM − ghost.m = desvioM, ±0,1 m do arredondamento)',
-    amostras.every(a => Math.abs(a.b.posicao.carroM - a.b.posicao.ghost.m - a.b.posicao.desvioM) <= 0.1001));
-  const da2 = amostras.filter(a => a.s.voltaAtual.n === 2);
-  t('controle: volta 2 em curso (só a volta 1 válida) → o meio é a própria melhor: fantasma em 0 e bolinha = desvio',
-    da2.length > 0 && da2.every(a => a.b.posicao.ghost.m === 0 && a.b.posicao.carroM === a.b.posicao.desvioM && a.b.posicao.meio.voltas.join() === '1'),
-    da2.slice(0, 2).map(a => a.b.posicao));
-  t('controle: volta 4 em curso (voltas 1, 2 e 3 válidas) → o fantasma sai do meio (> 0,3 m) em algum ponto',
-    da4.some(a => Math.abs(a.b.posicao.ghost.m) > 0.3), da4.length);
-  // régua da fonte do fantasma: no chão, a passagem das voltas 1 e 2 mais perto do carro, medida contra a linha da 3;
-  // meio = média (com a 3 = 0); fantasma no chão = −meio
-  const fxDe = (v) => R.aceitos.filter(p => p.tWall >= v.inicioT && p.tWall <= v.fimT).map(m);
-  const L1 = fxDe(V[0]), L2 = fxDe(V[1]);
-  const paresG = da4.map(a => {
-    const q = m(a.p), lados = [0];
-    for (const L of [L1, L2]) { const pr = projetar(L, q); if (pr.d < 8) { const o = ladoNoChaoXY(pr); if (Math.abs(o) <= 25) lados.push(o); } }
-    return { tv: a.b.posicao.ghost.m, chao: -lados.reduce((x, y) => x + y, 0) / lados.length, n: lados.length, tvN: a.b.posicao.meio.voltas.length };
-  }).filter(x => x.n === 3 && x.tvN === 3);
-  const difG = paresG.map(x => Math.abs(x.tv - x.chao)).sort((a, b) => a - b);
-  t('volta 4: fantasma igual à conta no chão (mediana ≤ 0,3 m, p90 ≤ 0,6 m; ≥ 100 amostras)',
-    paresG.length >= 100 && difG[difG.length >> 1] <= 0.3 && difG[Math.floor(difG.length * 0.9)] <= 0.6,
-    [paresG.length, difG[difG.length >> 1], difG[Math.floor(difG.length * 0.9)]]);
-  t('controle: antes de existir melhor volta (volta 1) não há posição', amostras.every(a => a.s.voltaAtual.n >= 2));
-  // controle: carro empurrado de lado por metros conhecidos (perpendicular ao rumo; escala = metros do GPS ÷ desenho da
-  // melhor volta). 10 m → mede ~10 m a mais (deve aparecer); 40 m → além do POSICAO_LONGE_M, não mede e diz o motivo (deve faltar)
-  const pf3 = melhor.perfil;
-  let xy3 = 0;
-  for (let i = 1; i < pf3.length; i++) xy3 += Math.hypot(pf3[i].x - pf3[i - 1].x, pf3[i].y - pf3[i - 1].y);
-  const uPorM = xy3 / melhor.distM;
-  const a0 = da4.find(a => a.pa.length > 20 && a.b.posicao.p > 0.3 && a.b.posicao.p < 0.7 && Math.abs(a.b.posicao.desvioM) < 2);
-  const empurrar = (metros) => {
-    const pa = a0.pa.slice(), ul = pa[pa.length - 1], an = pa[pa.length - 6];
-    const dx = ul.x - an.x, dy = ul.y - an.y, l = Math.hypot(dx, dy);
-    pa[pa.length - 1] = { ...ul, x: ul.x - dy / l * metros * uPorM, y: ul.y + dx / l * metros * uPorM };
-    return criarCerebroTvBlocosGps().pacote({ ...a0.s, perfilAtual: pa }).posicao;
+  const kLat = 110540, kLng = (lat) => 111320 * Math.cos(lat * Math.PI / 180);
+  const mPorU = melhor.distM / TR.reduce((acc, p, k) => k ? acc + Math.hypot(p[0] - TR[k - 1][0], p[1] - TR[k - 1][1]) : 0, 0);
+  const empurrarNoChao = (f0, f1, metros) => {   // metros > 0 = esquerda de quem anda
+    const ex = (f1.lng - f0.lng) * kLng(f0.lat), ny_ = (f1.lat - f0.lat) * kLat, l2 = Math.hypot(ex, ny_);
+    const lx = -ny_ / l2, ly = ex / l2;   // esquerda com norte para cima
+    return { lat: f1.lat + ly * metros / kLat, lng: f1.lng + lx * metros / kLng(f1.lat) };
   };
-  const dez = empurrar(10), longe = empurrar(40);
-  t('controle: carro empurrado 10 m de lado → mede ~10 m a mais (±1,5 m)', dez.desvioM != null && Math.abs(Math.abs(dez.desvioM - a0.b.posicao.desvioM) - 10) <= 1.5,
-    [a0.b.posicao.desvioM, dez.desvioM]);
-  t('controle: carro empurrado 40 m de lado → desvio, bolinha e fantasma null com motivo', longe.desvioM === null && longe.carroM === null && longe.ghost === null && /fora da linha/.test(longe.motivo), longe);
+  const provasChao = [];
+  for (let k = 200; k < fx3.length - 10 && provasChao.length < 40; k += 97) {
+    const f0 = fx3[k - 5], f1 = fx3[k], base = geoParaCommandBox(f1.lat, f1.lng);
+    const e = empurrarNoChao(f0, f1, 5), d = empurrarNoChao(f0, f1, -5);
+    const pe = geoParaCommandBox(e.lat, e.lng), pd = geoParaCommandBox(d.lat, d.lng);
+    const u0 = ladoNaPista(base.x, base.y), ue = ladoNaPista(pe.x, pe.y), ud = ladoNaPista(pd.x, pd.y);
+    if (Math.abs(u0) < 8) provasChao.push({ dE: ue - u0, dD: ud - u0 });
+  }
+  const esperado = 5 / mPorU;
+  t('NO CHÃO: 5 m para a esquerda de quem anda → a bolinha vai para a esquerda; para a direita → direita (≥ 30 pontos da volta 3)',
+    provasChao.length >= 30 && provasChao.every(x => x.dE < 0 && x.dD > 0), [provasChao.length, provasChao.find(x => !(x.dE < 0 && x.dD > 0))]);
+  const errosEsc = provasChao.map(x => Math.abs(Math.abs(x.dE) - esperado) / esperado).sort((p, q) => p - q);
+  t(`NO CHÃO: 5 m viram ${virgula(esperado)} u no mapa (mediana do erro ≤ 15%)`, errosEsc[errosEsc.length >> 1] <= 0.15, errosEsc[errosEsc.length >> 1]);
+
+  // a posição do pacote × a conta da fonte, no último ponto de cada amostra
+  const comCarro = amostras.filter(x => x.b.posicao.carro);
+  const difFonte = comCarro.map(x => { const q = x.pa[x.pa.length - 1]; return Math.abs(x.b.posicao.carro.u - ladoFonte(q.x, q.y)); }).sort((p, q) => p - q);
+  t('bolinha = a conta da fonte (linha central do mockup) no ponto do carro (máx ≤ 0,06 u do arredondamento; ≥ 400 amostras)',
+    comCarro.length >= 400 && difFonte[difFonte.length - 1] <= 0.06, [comCarro.length, difFonte[difFonte.length - 1]]);
+  t('frac = lado ÷ meia largura do asfalto, preso em −1..+1',
+    comCarro.every(x => { const c = x.b.posicao.carro; return Math.abs(c.frac - Math.max(-1, Math.min(1, c.u / ASFALTO_MEIA_U))) <= 0.006; }));
+  const v23 = comCarro.filter(x => x.va.n === 2 || x.va.n === 3);
+  t('voltas 2 e 3 (válidas): o carro sempre dentro do asfalto desenhado (|frac| < 1)', v23.length >= 250 && v23.every(x => !x.b.posicao.carro.alem), v23.length);
+  t('controle: a bolinha anda dos dois lados (esquerda e direita aparecem na volta 3)',
+    v23.some(x => x.b.posicao.carro.lado === 'esquerda') && v23.some(x => x.b.posicao.carro.lado === 'direita'));
+  t('controle: a bolinha usa a largura (|frac| > 0,5 em algum ponto da volta 3)', v23.some(x => Math.abs(x.b.posicao.carro.frac) > 0.5));
+  t('fase da bolinha = fase do G do último ponto (freio/acel/alivio)', amostras.every(x => x.b.posicao.fase === x.faseUlt));
+  t('controle: a bolinha fica vermelha (freio) e azul (acel) em algum momento', amostras.some(x => x.b.posicao.fase === 'freio') && amostras.some(x => x.b.posicao.fase === 'acel'));
+  t('a posição já vale na volta 1 (só precisa do mapa) — sem fantasma, porque ainda não há volta válida',
+    amostras.some(x => x.va.n === 1 && x.b.posicao.carro) && amostras.filter(x => x.va.n === 1).every(x => x.b.posicao.ghost === null));
+
+  // box/saída: fora do escape desenhado não se mede (deve faltar) — e o motivo diz isso
+  const fora = amostras.filter(x => !x.b.posicao.carro);
+  t('controle: na entrada do box (volta 4/5) o carro sai da pista do mapa → sem bolinha, com motivo',
+    fora.length > 0 && fora.every(x => { const q = x.pa[x.pa.length - 1]; return Math.abs(ladoFonte(q.x, q.y)) > ESCAPE_MEIA_U && /fora da pista do mapa/.test(x.b.posicao.motivo); }),
+    fora.length);
+
+  // FANTASMA = a melhor passagem do trecho em curso (volta válida com o menor tempo daquele trecho), no MESMO corte da pista
+  const comG = amostras.filter(x => x.b.posicao.ghost);
+  const refDe = (x) => { const iT = x.va.trechoAtual - 1; let r = null;
+    for (const v of x.s.voltas) if (!v.descarte && v.trechos && v.trechos[iT] && (r == null || v.trechos[iT].tempoS < r.trechos[iT].tempoS)) r = v; return r; };
+  t('fantasma = a volta da melhor passagem do trecho em curso (≥ 400 amostras)', comG.length >= 400 && comG.every(x => x.b.posicao.ghost.volta === refDe(x).n),
+    comG.filter(x => x.b.posicao.ghost.volta !== refDe(x).n).slice(0, 2).map(x => [x.va.n, x.va.trechoAtual, x.b.posicao.ghost.volta]));
+  t('controle: na volta 4 o fantasma troca de volta conforme o trecho (vem da 2 e da 3)',
+    new Set(comG.filter(x => x.va.n === 4).map(x => x.b.posicao.ghost.volta)).size >= 2, [...new Set(comG.filter(x => x.va.n === 4).map(x => x.b.posicao.ghost.volta))]);
+  t('controle: na volta 2 só a 1 é válida → o fantasma é sempre a volta 1', comG.filter(x => x.va.n === 2).length > 0 && comG.filter(x => x.va.n === 2).every(x => x.b.posicao.ghost.volta === 1));
+  // a régua do corte: o ponto da volta do fantasma com a fração mais perto do carro, medido contra a linha do mockup
+  const difCorte = comG.map(x => { const v = x.s.voltas.find(w => w.n === x.b.posicao.ghost.volta), p = x.b.posicao.p;
+    let best = null; for (const q of v.perfil) if (q.x != null && q.p != null && (best == null || Math.abs(q.p - p) < Math.abs(best.p - p))) best = q;
+    return Math.abs(x.b.posicao.ghost.u - ladoFonte(best.x, best.y)); }).sort((p, q) => p - q);
+  t('fantasma = onde aquela volta passou no mesmo corte (× ponto do GPS mais perto: mediana ≤ 0,3 u, p95 ≤ 1 u)',
+    difCorte[difCorte.length >> 1] <= 0.3 && difCorte[Math.floor(difCorte.length * 0.95)] <= 1, [difCorte[difCorte.length >> 1], difCorte[Math.floor(difCorte.length * 0.95)]]);
+  t('controle: buraco no GPS maior que a janela não inventa o fantasma', pontoNoCorte({ pts: [{ p: 0.1, x: 0, y: 0 }, { p: 0.2, x: 10, y: 0 }] }, 0.15) === null
+    && Math.abs(pontoNoCorte({ pts: [{ p: 0.1, x: 0, y: 0 }, { p: 0.102, x: 10, y: 0 }] }, 0.101).x - 5) < 1e-6);
+
+  // VERDE = o último trecho fechado nesta volta saiu melhor que a melhor passagem dele (régua: os tempos das voltas fechadas)
+  const comV = amostras.filter(x => x.b.posicao.verde);
+  const verdeCerto = (x) => { const vd = x.b.posicao.verde, j = vd.trecho - 1, feitos = x.va.trechos;
+    if (!feitos || feitos.length !== j + 1) return false;
+    let m = null; for (const v of x.s.voltas) if (!v.descarte && v.trechos && v.trechos[j] && (m == null || v.trechos[j].tempoS < m)) m = v.trechos[j].tempoS;
+    const desde = x.va.decorridoS - feitos.reduce((acc, f) => acc + f.tempoS, 0);
+    return m != null && feitos[j].tempoS < m && Math.abs(vd.ganhouS - (m - feitos[j].tempoS)) < 0.002 && desde <= VERDE_S + 0.05; };
+  t('verde só quando o trecho que acabou de fechar foi melhor que a melhor passagem, por até VERDE_S', comV.length > 0 && comV.every(verdeCerto), comV.filter(x => !verdeCerto(x)).slice(0, 2).map(x => x.b.posicao.verde));
+  t('controle: na volta 1 nunca há verde (não existe melhor passagem antes)', amostras.filter(x => x.va.n === 1).every(x => !x.b.posicao.verde));
+  const semVerdeErrado = amostras.filter(x => x.b.posicao.carro && !x.b.posicao.verde && x.va.trechos && x.va.trechos.length && x.s.trechos.validas.melhoresS).filter(x => {
+    const j = x.va.trechos.length - 1, m = x.s.trechos.validas.melhoresS[j], desde = x.va.decorridoS - x.va.trechos.reduce((acc, f) => acc + f.tempoS, 0);
+    return m != null && x.va.trechos[j].tempoS < m && desde <= VERDE_S - 0.05; });
+  // (com o carro fora da pista do mapa — box — não há bolinha nem anel: esses instantes não contam)
+  t('controle: trecho melhor que o melhor, ainda dentro de VERDE_S, nunca fica sem verde (com a bolinha na pista)', semVerdeErrado.length === 0, semVerdeErrado.map(x => ({ n: x.va.n, feitos: x.va.trechos.length, dec: x.va.decorridoS, soma: x.va.trechos.reduce((a, f) => a + f.tempoS, 0), tr: x.va.trechos[x.va.trechos.length - 1].tempoS, m: x.s.trechos.validas.melhoresS[x.va.trechos.length - 1], pos: x.b.posicao })));
+
+  // carro empurrado no mapa (perpendicular à linha central): +5 u → 5 u para a direita; +20 u → fora da pista (deve faltar)
+  const a0 = comCarro.find(x => x.va.n === 3 && Math.abs(x.b.posicao.carro.u) < 2 && x.pa.length > 50);
+  const empurrarMapa = (w) => { const pa = a0.pa.slice(), q = pa[pa.length - 1];
+    let kk = 1, m = Infinity; for (let k = 1; k < TR.length; k++) { const d = Math.hypot((TR[k][0] + TR[k - 1][0]) / 2 - q.x, (TR[k][1] + TR[k - 1][1]) / 2 - q.y); if (d < m) { m = d; kk = k; } }
+    const A = TR[kk - 1], Bp = TR[kk], L = Math.hypot(Bp[0] - A[0], Bp[1] - A[1]), rx = -(Bp[1] - A[1]) / L, ry = (Bp[0] - A[0]) / L;   // direita (y para baixo)
+    pa[pa.length - 1] = { ...q, x: q.x + rx * w, y: q.y + ry * w };
+    return criarCerebroTvBlocosGps().pacote({ ...a0.s, perfilAtual: pa }).posicao; };
+  const mais5 = empurrarMapa(5), mais20 = empurrarMapa(20);
+  t('controle: carro empurrado 5 u para a direita → +5 u (±0,3) e frac +0,45', mais5.carro && Math.abs(mais5.carro.u - a0.b.posicao.carro.u - 5) <= 0.3
+    && Math.abs(mais5.carro.frac - a0.b.posicao.carro.frac - 5 / ASFALTO_MEIA_U) <= 0.03, [a0.b.posicao.carro, mais5.carro]);
+  t('controle: carro empurrado 20 u → fora da pista do mapa: sem bolinha e sem fantasma, com motivo', mais20.carro === null && mais20.ghost === null && /fora da pista/.test(mais20.motivo), mais20);
+
+  // o caminho rápido da TV (posicao(s), no compasso do GPS) = o mesmo bloco do pacote, e acompanha o carro entre pacotes
+  t('posicao(s) = pacote(s).posicao (o mesmo cérebro)', amostras.every(x => JSON.stringify(x.rapida) === JSON.stringify(x.b.posicao)));
+  {
+    const c = criarCerebroGpsTv({ guardarVoltas: true }), casa = criarCerebroTvBlocosGps();
+    let k = 0, s0 = null, depois = 0, ultimoP = null;
+    for (const p of canal) {
+      if (!c.feedGps(p)) continue;
+      if (++k === 9000) s0 = c.snapshot(p.tWall);
+      else if (s0 && depois < 10) { depois++; }
+      if (s0 && depois === 10) { ultimoP = s0.perfilAtual[s0.perfilAtual.length - 1].p; break; }
+    }
+    const pr = casa.posicao(s0);
+    t('posicao(s) segue o carro: 10 pontos depois do snapshot, mede o ponto mais novo (mesmo array do perfil)', pr && pr.p === ultimoP && s0.perfilAtual.length > 10, [pr && pr.p, ultimoP]);
+  }
 }
 
 console.log(`\nRESULTADO: ${ok}/${ok + fail} ${fail ? 'REPROVADO' : 'APROVADO'}`);

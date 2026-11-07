@@ -42,12 +42,18 @@
 //   nuvemG      (Flávio 06/11: "sobre o vídeo um mapa acumulativo de força G") a distribuição ACUMULADA da sessão de
 //               G lateral × G longitudinal (casas de NUVEM_G_PASSO até ±NUVEM_G_LIMITE, só com o zero do box), mais o
 //               ponto ao vivo e o rastro curto do círculo de G do cérebro do GPS
-//   posicao     (Flávio 06/11, a linha ABAIXO do quadro da pista, "zoom da pista": bolinha = o carro, fantasma = a melhor
-//               volta naquele ponto) de lado em metros no mesmo ponto da pista: desvioM = carro × linha da MELHOR VOLTA
-//               VÁLIDA (negativo = à esquerda de quem anda); o meio da linha da tela é a MÉDIA das voltas válidas ali (o
-//               projeto não tem as bordas da pista — só a linha central do desenho, que fica ~9,5 m do carro: memória
-//               pista-sem-bordas 06/11) → carroM = bolinha, ghost.m = fantasma, os dois contra esse meio; fase do G agora
-//               pela régua do tempoG (bolinha vermelha freando / azul acelerando)
+//   posicao     (Flávio 07/11 01h06, corrigindo o conceito de 06/11: "como se tirasse uma faixa na perpendicular da pista onde
+//               o carro está [...] um zoom da pista, mas só na faixinha [...] ele está ligado com o mapa da pista") a posição
+//               do carro na LARGURA DO ASFALTO DESENHADO NO MAPA, no corte perpendicular onde ele está: o ponto do carro
+//               (x, y do mapa — a mesma conta que desenha o carro no mapa) projetado na linha central oficial (#track =
+//               pista-cb-polyline.js) → lado com sinal (negativo = à esquerda de quem anda) ÷ meia largura do asfalto
+//               desenhado (ASFALTO_MEIA_U) = carro.frac, de −1 (borda esquerda) a +1 (borda direita). Fantasma = a MELHOR
+//               PASSAGEM do trecho em curso (a volta válida com o menor tempo naquele trecho; sem trechos, a melhor volta
+//               válida) no MESMO corte da pista. verde = o trecho que o carro acabou de fechar foi melhor que a melhor
+//               passagem dele (por VERDE_S). Fase do G pela régua do tempoG (bolinha vermelha freando / azul acelerando).
+//               Vale o quanto o desenho do mapa casa com o GPS: o projeto não tem as bordas reais (1 unidade do mapa
+//               ≈ 1,59 m; o asfalto desenhado tem ~35 m de largura — .claude-exec/obra-plano-tvbox-app-20261106/
+//               medicoes-tela/pista-do-mapa, 07/11). posicao(s) refaz só este bloco (a TV o pinta no compasso do GPS).
 // Referência de curva, coach, faixa e quadro = só voltas VÁLIDAS (sem v.descarte: aquecimento, resfriamento, parada —
 // Flávio 28/10, item 6 de p1fast-mapa-tv-2045); sem volta válida fechada, não há referência nem diferença. A lista do
 // stint e o Δ acumulado continuam com todas as voltas (é o histórico; cada volta leva o seu descarte).
@@ -55,6 +61,7 @@
 // Cada volta fechada é medida UMA vez (cache pelo número da volta).
 
 import { G_FREIO, G_ACEL } from './cerebro-gps-tv.js';
+import { POLILINHA, COMPRIMENTO } from '../pista-cb-polyline.js';
 
 const r1 = (x) => Math.round(x * 10) / 10;
 const r2 = (x) => Math.round(x * 100) / 100;
@@ -78,10 +85,12 @@ export const TEMPO_G_TETO_S = 0.5;         // tempo por fase: buraco maior que i
 export const TEMPO_ACEL_G = 0;             // acelerando = ganhando velocidade (o porquê no cabeçalho: medido em 31/10)
 export const NUVEM_G_PASSO = 0.05;         // nuvem de G: casa de 0,05 G
 export const NUVEM_G_LIMITE = 1.5;         // ±1,5 G (acima disso entra na casa da borda)
-export const POSICAO_JANELA_FRAC = 0.02;   // posição: a linha da melhor volta é procurada a até ±2% da volta do carro
-export const POSICAO_LIMITE_M = 5;         // a linha da tela vai de −5 m a +5 m da linha da melhor volta
-export const POSICAO_LONGE_M = 25;         // mais longe que isso da linha = fora do traçado (box, saída): não se mede
-export const POSICAO_NA_LINHA_M = 0.25;    // até isso de lado = em cima da linha
+export const ASFALTO_MEIA_U = 11;          // posição: meia largura do ASFALTO desenhado no mapa (stroke-width 22 do <use href="#track">
+                                            // do asfalto no mockup-command-box-vista-piloto.html; a catraca confere no mockup)
+export const ESCAPE_MEIA_U = 15;           // meia largura da zebra/escape desenhada (stroke-width 30): além disso = fora da pista
+export const POSICAO_CENTRO_FRAC = 0.05;   // até 5% da meia largura de lado = no centro
+export const FANTASMA_JANELA_FRAC = 0.005; // fantasma: buraco no GPS da volta maior que isso (~27 m) no corte = não inventa o ponto
+export const VERDE_S = 4;                  // o anel verde pisca por isso depois que o carro fecha um trecho melhor que o melhor
 const G0 = 9.80665;
 
 /** Pontos do perfil de uma volta entre duas frações (com folga em metros antes do início). */
@@ -307,25 +316,42 @@ function linhaDaVolta(v) {
   return xy > 0 ? { n: v.n, pts, mPorXy: v.distM / xy } : null;
 }
 
-/** Distância lateral (m) do ponto (x, y) à linha, perto da fração p. Negativo = à ESQUERDA de quem anda (o traçado do
- *  Command Box tem o y para baixo: produto vetorial negativo = esquerda). Devolve também o ponto projetado na linha. */
-export function desvioLateral(linha, x, y, p) {
-  if (!linha || x == null || y == null || p == null) return null;
-  const perto = (q) => { const d = Math.abs(q - p); return Math.min(d, 1 - d) <= POSICAO_JANELA_FRAC; };
-  let best = null;
-  const pts = linha.pts;
-  for (let i = 0; i < pts.length - 1; i++) {
-    const a = pts[i], b = pts[i + 1];
-    if (!perto(a.p) && !perto(b.p)) continue;
-    const dx = b.x - a.x, dy = b.y - a.y, l2 = dx * dx + dy * dy;
-    if (!l2) continue;
-    const u = Math.max(0, Math.min(1, ((x - a.x) * dx + (y - a.y) * dy) / l2));
-    const px = a.x + u * dx, py = a.y + u * dy, d = Math.hypot(x - px, y - py);
-    if (best == null || d < best.d) best = { d, cruz: dx * (y - py) - dy * (x - px), px, py };
+/** Lado do ponto (x, y do mapa) contra a linha central OFICIAL da pista (#track): unidades do mapa, com sinal — negativo =
+ *  à ESQUERDA de quem anda (o traçado corre no sentido da volta e o y do Command Box é para baixo: produto vetorial
+ *  negativo = esquerda). O segmento mais perto é o mesmo que dá a fração da volta (fracDe), então é o corte perpendicular
+ *  onde o carro está desenhado no mapa. */
+export function ladoNaPista(x, y) {
+  if (x == null || y == null) return null;
+  let m = Infinity, cruz = 0;
+  for (let i = 1; i < POLILINHA.length; i++) {
+    const a = POLILINHA[i - 1], b = POLILINHA[i];
+    const vx = b[0] - a[0], vy = b[1] - a[1], sq = vx * vx + vy * vy;
+    if (!sq) continue;
+    let t = ((x - a[0]) * vx + (y - a[1]) * vy) / sq;
+    t = t < 0 ? 0 : t > 1 ? 1 : t;
+    const px = a[0] + t * vx, py = a[1] + t * vy, d2 = (x - px) * (x - px) + (y - py) * (y - py);
+    if (d2 < m) { m = d2; cruz = vx * (y - py) - vy * (x - px); }
   }
-  if (!best) return null;
-  const m = best.d * linha.mPorXy;
-  return { m: best.cruz < 0 ? -m : m, px: best.px, py: best.py };
+  if (m === Infinity) return null;
+  const d = Math.sqrt(m);
+  return cruz < 0 ? -d : d;
+}
+
+/** Onde uma volta fechada passou no corte p da pista (fração desde a chegada): x, y do mapa interpolados entre os dois
+ *  pontos do GPS daquela volta em volta de p. Buraco maior que FANTASMA_JANELA_FRAC = null (não inventa). */
+export function pontoNoCorte(linha, p) {
+  if (!linha || p == null || !linha.pts.length) return null;
+  const pts = linha.pts;
+  let lo = 0, hi = pts.length - 1;
+  if (p <= pts[lo].p || p >= pts[hi].p) {
+    const k = p <= pts[lo].p ? lo : hi;
+    return Math.abs(pts[k].p - p) <= FANTASMA_JANELA_FRAC ? { x: pts[k].x, y: pts[k].y } : null;
+  }
+  while (hi - lo > 1) { const mid = (lo + hi) >> 1; if (pts[mid].p <= p) lo = mid; else hi = mid; }
+  const a = pts[lo], b = pts[hi], dp = b.p - a.p;
+  if (dp > FANTASMA_JANELA_FRAC) return null;
+  const t = dp > 0 ? (p - a.p) / dp : 0;
+  return { x: a.x + t * (b.x - a.x), y: a.y + t * (b.y - a.y) };
 }
 
 function tom(difS) { return difS == null ? null : difS <= 0 ? 'ganhou' : difS < 0.1 ? 'perto' : 'perdeu'; }
@@ -447,34 +473,57 @@ export function criarCerebroTvBlocosGps() {
       vivo: cg.vivo || null, rastro: cg.rastro || [] };
   }
 
-  // de lado na pista (Flávio 06/11 ~23h55: "uma linha [...] abaixo da pista [...] como se fosse um zoom da pista [...] uma
-  // bola pequena [...] mostra qual é a posição que o carro está [...] e aí você bota um Ghost [...] na melhor volta, onde ele
-  // estava naquele ponto da pista"). O projeto não tem as bordas da pista: o MEIO da linha é a média das voltas válidas
-  // naquele ponto (cada uma medida contra a linha da melhor; a melhor = 0). Bolinha = o carro agora, fantasma = a melhor volta,
-  // as duas na mesma régua — com uma volta válida só, a média é a própria melhor e o fantasma fica no meio.
+  // posição na pista (Flávio 07/11 01h06 — o porquê no cabeçalho, bloco posicao): o carro na largura do asfalto desenhado,
+  // no corte da pista onde ele está; fantasma = a melhor passagem do trecho em curso no mesmo corte; verde = acabou de fechar
+  // um trecho melhor que a melhor passagem. Com o carro fora da pista desenhada (box, saída) não se mede.
   function blocoPosicao(s, validas, melhorV) {
     const pa = s.perfilAtual;
-    if (!melhorV || !melhorV.perfil || !pa || !pa.length || !s.voltaAtual) return null;
-    const ref = linhaDe(melhorV);
-    if (!ref) return null;
+    if (!pa || !pa.length || !s.voltaAtual) return null;
     const q = pa[pa.length - 1];
-    const base = { refVolta: melhorV.n, limiteM: POSICAO_LIMITE_M, fresco: !!s.fresco, fase: faseG(q), p: q.p };
-    const d = desvioLateral(ref, q.x, q.y, q.p);
-    if (!d || Math.abs(d.m) > POSICAO_LONGE_M) return { ...base, desvioM: null, carroM: null, ghost: null, motivo: 'fora da linha da melhor volta' };
-    const lados = [], mediaDe = [];
-    for (const v of validas) {
-      if (v.n === melhorV.n) { lados.push(0); mediaDe.push(v.n); continue; }
-      const lv = linhaDe(v);
-      const naV = lv ? desvioLateral(lv, q.x, q.y, q.p) : null;   // o ponto da volta v no mesmo lugar da pista
-      const dv = naV ? desvioLateral(ref, naV.px, naV.py, q.p) : null;
-      if (dv && Math.abs(dv.m) <= POSICAO_LONGE_M) { lados.push(dv.m); mediaDe.push(v.n); }   // passagem fora (box) não entra
+    const mPorU = melhorV && melhorV.distM > 0 ? melhorV.distM / COMPRIMENTO : null;   // metros por unidade do mapa
+    const base = { base: 'pista do mapa', meiaU: ASFALTO_MEIA_U, meiaM: mPorU ? r1(ASFALTO_MEIA_U * mPorU) : null,
+      fresco: !!s.fresco, fase: faseG(q), p: q.p };
+    const u = ladoNaPista(q.x, q.y);
+    if (u == null || Math.abs(u) > ESCAPE_MEIA_U) return { ...base, carro: null, ghost: null, verde: null, motivo: 'fora da pista do mapa (box ou saída)' };
+    const ponto = (w) => ({ u: r1(w), frac: r3(Math.max(-1, Math.min(1, w / ASFALTO_MEIA_U))), m: mPorU ? r1(w * mPorU) : null,
+      alem: Math.abs(w) > ASFALTO_MEIA_U });
+    const carro = { ...ponto(u), lado: Math.abs(u) <= POSICAO_CENTRO_FRAC * ASFALTO_MEIA_U ? 'centro' : u < 0 ? 'esquerda' : 'direita' };
+    const lista = (s.trechos && s.trechos.lista) || [];
+    let ghost = null, semFantasma = melhorV ? null : 'falta uma volta válida fechada';
+    if (melhorV) {
+      const i = s.voltaAtual.trechoAtual != null ? s.voltaAtual.trechoAtual - 1 : null;
+      let ref = null;
+      if (i != null && lista[i]) for (const v of validas) if (v.trechos && v.trechos[i] && (ref == null || v.trechos[i].tempoS < ref.trechos[i].tempoS)) ref = v;
+      const como = ref ? 'melhor passagem do trecho' : 'melhor volta';
+      const vg = ref || melhorV;
+      const xy = pontoNoCorte(linhaDe(vg), q.p);
+      const ug = xy ? ladoNaPista(xy.x, xy.y) : null;
+      if (ug != null && Math.abs(ug) <= ESCAPE_MEIA_U) {
+        ghost = { volta: vg.n, como, trecho: ref ? { i: i + 1, nome: lista[i].nome, tempoS: ref.trechos[i].tempoS } : null, ...ponto(ug) };
+      }
     }
-    const media = lados.reduce((a, b) => a + b, 0) / lados.length;
-    const desvioM = r1(d.m), carroM = r1(d.m - media), ghostM = r1(-media);
-    const lado = Math.abs(desvioM) <= POSICAO_NA_LINHA_M ? 'na linha' : desvioM < 0 ? 'esquerda' : 'direita';
-    return { ...base, desvioM, lado, carroM, alem: Math.abs(carroM) > POSICAO_LIMITE_M,
-      ghost: { volta: melhorV.n, m: ghostM, alem: Math.abs(ghostM) > POSICAO_LIMITE_M },
-      meio: { voltas: mediaDe.sort((a, b) => a - b), mediaContraMelhorM: r1(media) } };
+    // verde: o último trecho que esta volta fechou × a melhor passagem dele entre as voltas válidas (s.trechos.validas.melhoresS)
+    let verde = null;
+    const feitos = s.voltaAtual.trechos, melhores = s.trechos && s.trechos.validas ? s.trechos.validas.melhoresS : null;
+    if (feitos && feitos.length && melhores && s.voltaAtual.decorridoS != null) {
+      const j = feitos.length - 1, mj = melhores[j];
+      const desdeS = s.voltaAtual.decorridoS - feitos.reduce((a, x) => a + x.tempoS, 0);
+      if (mj != null && feitos[j].tempoS < mj && desdeS >= 0 && desdeS <= VERDE_S) {
+        verde = { trecho: j + 1, nome: lista[j] ? lista[j].nome : null, ganhouS: r3(mj - feitos[j].tempoS), desdeS: r1(desdeS) };
+      }
+    }
+    return { ...base, carro, ghost, verde };
+  }
+  function validasEMelhor(s) {
+    const validas = (s.voltas || []).filter(v => !v.descarte);
+    return { validas, melhorV: validas.reduce((m, v) => (m == null || v.tempoS < m.tempoS ? v : m), null) };
+  }
+  /** Só o bloco de posição, para a TV pintar a bolinha no compasso do GPS: o perfil da volta em curso do snapshot é o
+   *  mesmo array que o cérebro do GPS segue enchendo, então o último ponto é o do carro agora. */
+  function posicao(s) {
+    if (!s) return null;
+    const { validas, melhorV } = validasEMelhor(s);
+    return blocoPosicao(s, validas, melhorV);
   }
 
   /** s = snapshot do cerebro-gps-tv (guardarVoltas: true). */
@@ -693,8 +742,8 @@ export function criarCerebroTvBlocosGps() {
     };
   }
 
-  return { pacote };
+  return { pacote, posicao };
 }
 
 export default { criarCerebroTvBlocosGps, medirFrenagem, serieDistancia, planoDoStint, zonasDeFreada,
-  faseG, somarTempoG, somarNuvemG, desvioLateral };
+  faseG, somarTempoG, somarNuvemG, ladoNaPista, pontoNoCorte };

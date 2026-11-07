@@ -1,0 +1,10 @@
+COMPRIMENTO do #track (unidades): 3354.6
+volta 1 162.586s descarte=- distM=5354 u/m=0.6266 m/u=1.596 | |lado| u: med 3.6 p90 7.9 max 10.7 | dentro do asfalto (≤11u) 100% | com sinal: p10 -7.2 med -0.1 p90 6.0
+volta 2 158.672s descarte=- distM=5343 u/m=0.6279 m/u=1.593 | |lado| u: med 3.5 p90 7.8 max 10.2 | dentro do asfalto (≤11u) 100% | com sinal: p10 -7.0 med 0.3 p90 5.8
+volta 3 157.341s descarte=- distM=5341 u/m=0.6281 m/u=1.592 | |lado| u: med 3.4 p90 7.9 max 10.6 | dentro do asfalto (≤11u) 100% | com sinal: p10 -7.2 med 0.2 p90 6.3
+volta 4 177.037s descarte=- distM=5242 u/m=0.6399 m/u=1.563 | |lado| u: med 5.4 p90 15.7 max 46.9 | dentro do asfalto (≤11u) 78% | com sinal: p10 -7.1 med 0.9 p90 15.7
+mediana com sinal por 1/20 da volta (u):
+ v1 -0 -5 -5 -1 +0 +5 +6 -6 -7 -3 +2 +2 +5 -7 -2 -6 +3 +5 +2 -3
+ v2 -0 -4 -3 -1 +1 +4 +6 -5 -7 -3 +2 +2 +5 -8 -1 -6 +4 +6 +2 -3
+ v3 -0 -4 -3 -1 +1 +5 +7 -5 -8 -3 +1 +3 +5 -8 -1 -5 +3 +6 +2 -3
+ v4 +0 -4 -4 -1 +1 +5 +6 -5 -7 -4 +2 -0 +4 -8 -3 -5 +3 +30 +18 +11

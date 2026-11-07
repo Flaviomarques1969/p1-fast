@@ -346,3 +346,101 @@ Janela: «P1FAST - plano do app da TV Box». Só planejamento: nenhum código do
   em cerebro-tv-blocos-gps.js:455-479, ou volta 4 do box. Página dele: localhost:5199/…mockup…?tv=1&canal=cockpit-bubi-dev-appletv;
   meu controle (chrome-dev.sh, porta 9340) tem a mesma página aberta. REVISOR-3 foi lançado ANTES da queixa (resultado fica na
   conversa antiga): depois do conserto, rodar o REVISOR-3 de novo sobre as 3 peças.
+- 07/11 01h06 — ELE CORRIGIU O CONCEITO (com foto da TV do navegador; palavras dele, essenciais): "é como se tirasse uma faixa na
+  perpendicular da pista onde o carro está naquele momento [...] se ele está lá na reta do box e ele está no centro da pista a bolinha
+  fica no centro; se o carro vai um pouquinho para a direita, a bolinha vai para a direita [...] um zoom da pista, mas só na faixinha
+  [...] se ele está freando a bolinha fica vermelha, se ele acelera a bolinha fica azul. Se ele passou o melhor trecho, a parte exterior
+  dela pisca em verde. Então ele está ligado com o mapa da pista: na medida em que ele está fazendo uma curva, que ele vai mais para a
+  esquerda, a bolinha vai lá na esquerda [...] metade esquerda [...] mais para fora ela vai andando para a esquerda. Não precisa dessa
+  linha cinza que você está colocando na pista. Além disso, um outro ponto pequeno, não é nem uma bola, um bullet, que representa o
+  ghost, onde ele estava, ele fica atrás dessa bola, na melhor passagem, naquele ponto [...] tirando os slides da pista [...] na
+  velocidade de 25 Hz / 20 Hz do GPS."
+  → O QUE EU TINHA FEITO ESTAVA ERRADO NO CONCEITO: eu media o lado contra o traçado das outras voltas (meio = mediana das válidas).
+    O certo é a posição ABSOLUTA na largura da PISTA DESENHADA NO MAPA.
+  → FONTES CONFERIDAS: pista do mapa = #track (linha central oficial) com asfalto stroke 22 e zebra/escape 30 (mockup:3559-3561);
+    o GPS já vira unidades do mapa no cérebro (geoParaCommandBox, cerebro-gps-tv.js:44; fracDe de ../pista-cb-polyline.js:45).
+    «linha cinza» do mapa = path .tv-ultima (última volta, branco 30%, mockup:8340 e 8661); a reta que corta o miolo na foto dele é o
+    salto do emissor quando a gravação recomeça.
+  → PLANO (DEV, uma peça por vez, cópias antes):
+    1. CÉREBRO (blocoPosicao): projetar o último ponto do carro (x,y do mapa) na linha central oficial (a MESMA de #track: conferir
+       que pista-cb-polyline.js = o d do #track) → desvio com sinal (esquerda/direita de quem anda) em unidades do mapa → posição
+       −1..+1 = desvio ÷ meia largura do ASFALTO (11 unidades; constante única com catraca contra mockup:3561) + metros (escala da
+       volta, uPorM). FANTASMA = desvio, no mesmo ponto da linha central, da MELHOR PASSAGEM daquele trecho (palavra dele hoje:
+       «melhor passagem»; antes, 23h55, «melhor volta» — trocar é uma linha; dizer qual ficou). PISCA VERDE = trecho que acabou de
+       fechar com tempo melhor que o melhor trecho (trechos.melhoresS no snapshot, cerebro-gps-tv.js:520) → campo verdeAte (ms).
+       Fase (cor) continua faseG. Tirar POSICAO_MEIO_M/mediana (conceito errado) — cópia em _versoes/antes-meio-mediana-20261107/.
+    2. TELA (só modo TV): faixa = a largura do asfalto (pílula como na foto dele), SEM linha cinza no meio; bolinha (18 px) vermelha/
+       azul/cinza pela fase, anel externo pisca verde enquanto verdeAte; fantasma = PONTO pequeno (bullet ~6 px) ATRÁS da bolinha;
+       legenda «esquerda / centro / direita» da pista. Mapa: tirar o path .tv-ultima.
+    3. PROVA: casos com o carro empurrado de lado (centro → 0; +5 m → lado certo e proporcional); controle: o mesmo ponto na outra
+       mão inverte o lado; contraprova reprova no código antigo; catracas da linha de base; app reempacotado + smoke:tv-app.
+    4. MEDIR AO VIVO na página dele (chrome-dev.sh js, amostra rápida — cada leitura ~14 s, usar Promise com setInterval DENTRO da
+       página como na 1ª amostra) e abrir a aba dele (chrome-dev.sh abrir).
+    5. Depois: textos da PROPOSTA/ANEXO 1b/painel (P7 perde sentido: a linha usa a pista do mapa) → REVISOR-4 → painel → abrir.
+  → Ressalva a declarar: a posição vale o quanto o desenho oficial casa com o GPS (o carro ficava a ~9,5 m da linha central na medida
+    de 06/11, linha-posicao/medir-linha-posicao.saida.txt (2)) — medir isso nas unidades do mapa antes de prometer «exatamente».
+
+## RETOMADA 1107-0111 (07/11, conversa nova depois do /clear)
+- Passe × conferido agora: emissor pid 51814 e servidor :5199 pid 77825 vivos; território sem reserva sobre esta worktree; a polilinha
+  oficial (pista-cb-polyline.js) regenerada do #track ATUAL do mockup dá o MESMO md5 (f4041eee…) — a linha central do cérebro = a do mapa.
+- Cópias antes desta rodada: _versoes/antes-pista-do-mapa-20261107/ (cérebro, prova, mockup, cerebro-tv.js do app).
+- MEDIÇÃO nova (medicoes-tela/pista-do-mapa/medir-asfalto.mjs + .saida.txt, gravação 31/10): 1 unidade do mapa = 1,59 m no chão
+  (comprimento do #track 3354,6 u × volta de 5341 m); o asfalto DESENHADO (traço 22) tem ~35 m de largura no chão; nas voltas 1–3
+  100% dos pontos do carro caem dentro do asfalto desenhado (|lado| mediana 3,5 u, p90 7,9 u, máx 10,7 u de 11); volta 4 (box) 78%.
+  O padrão de lado por 1/20 da volta se REPETE nas 3 voltas (−5 −5 … +6 −6 −7): é o traçado do piloto somado ao erro do desenho —
+  sem as bordas reais não dá para separar os dois. Entre voltas o carro muda ~0,7 u (1,07 m): o fantasma vai ficar quase atrás da bolinha.
+- 07/11 01h3x — PASSO 1 (CÉREBRO) FEITO E PROVADO: cerebro-tv-blocos-gps.js — blocoPosicao reescrito (posição = lado do último ponto
+  contra a linha central OFICIAL POLILINHA ÷ ASFALTO_MEIA_U=11 → carro {u, frac −1..+1, m, lado, alem}; fora de ESCAPE_MEIA_U=15 =
+  sem bolinha, motivo «fora da pista do mapa (box ou saída)»; fantasma = MELHOR PASSAGEM do trecho em curso (ghost {volta, como,
+  trecho, u, frac, m}; sem trechos = melhor volta) no mesmo corte p (pontoNoCorte, janela 0,005); verde {trecho, nome, ganhouS, desdeS}
+  por VERDE_S=4 s depois de fechar trecho melhor que s.trechos.validas.melhoresS). Saíram POSICAO_*/desvioLateral/mediana (cópia em
+  _versoes/antes-pista-do-mapa-20261107/). Novo: casa.posicao(s) = só este bloco, para a TV pintar no compasso do GPS (lê o último
+  ponto do MESMO array perfilAtual; 0,013 ms por chamada no node — medicoes-tela/pista-do-mapa/olhar-posicao.mjs).
+  Prova tests/node-smoke-tv-tempo-nuvem-posicao.mjs seção 4 reescrita: 54/54 (régua da fonte = <path id="track"> e traços 22/30 do
+  mockup lidos pela prova; lado conferido NO CHÃO com fix empurrado 5 m esq./dir.; fantasma × ponto mais perto da volta; verde ×
+  tempos das voltas; controles que devem faltar: box, +20 u, volta 1 sem fantasma/verde, buraco no GPS). Triagem de 2 reprovações:
+  as 2 eram régua minha (igualdade exata de ponto flutuante; controle do verde contava instantes no box sem bolinha). Contraprova:
+  BLOCOS=<cópia antiga> → saída 1 (quebra). Arquitetura 48/0.
+  Na gravação de 31/10: carro × fantasma |Δfrac| mediana 0,03 (o fantasma fica quase atrás da bolinha, como ele descreveu).
+- FALTA (na ordem): (2) TELA do modo TV no mockup (desenharPosicao ~l.8985: pílula = asfalto, sem linha cinza/tics; bolinha 18 px
+  pela fase com anel verde piscando enquanto posicao.verde; fantasma = bullet ~6 px ATRÁS (z-index menor); legenda «esquerda · centro
+  · direita da pista do mapa»; laço próprio setInterval 40 ms chamando blocos.posicao(sDoUltimoQuadro) — guardar s no quadro();
+  tirar o path .tv-ultima do desenharRastro SÓ no modo TV) → (3) catracas da linha de base + reempacotar o app (npm run smoke:tv-app)
+  → (4) medir ao vivo na página dele + chrome-dev.sh abrir … → (5) textos PROPOSTA/ANEXO 1b/painel (P7 perde sentido) → REVISOR-4 →
+  painel → abrir → monitorar.sh p1fast-tvbox-visoes-2307.
+
+## RETOMADA 1107-0120 (07/11, conversa nova depois do /clear)
+- Passe × conferido agora: prova do cérebro 54/54 (rodada de novo); emissor pid 51814 e servidor :5199 pid 77825 vivos (curl 200);
+  território sem reserva sobre esta worktree; mockup e cerebro-tv.js do app idênticos às cópias de 01:15 (_versoes/antes-pista-do-mapa-20261107/,
+  cmp) — a TELA ainda desenha a versão antiga e o app ainda leva o cérebro antigo.
+- Agora: PASSO 2 (tela do modo TV) → catracas + reempacotar → medir ao vivo → textos → REVISOR-4 → painel.
+- 07/11 — PASSO 2 (TELA) FEITO EM DEV: mockup-command-box-vista-piloto.html (só modo TV) — CSS .tv-posicao: pílula .ps-pista = asfalto
+  (gradiente do #asphalt), sem .ps-linha/.ps-tic; bolinha 18 px pela fase; fantasma = bullet 6 px creme cheio, z-index 1 (atrás);
+  anel verde ::after pisca (.ps-verde, 0,5 s) enquanto posicao.verde; deslize .2s (o canal entrega 5 pacotes de 5 pontos/s).
+  desenharPosicao nova (x = 50 + frac×50; legenda «fantasma = <como> <trecho> (vN)»; texto pelo carro.lado/carro.m; vazio = motivo;
+  rodapé «esquerda · centro · largura da pista desenhada no mapa · direita»); laço setInterval 40 ms → blocos.posicao(sPos) (sPos e
+  cerebroDoPos guardados no quadro()); desenharRastro sem o path .tv-ultima SÓ no modo TV.
+  Catracas da linha de base, todas sem falha: arquitetura 48 · gps-tv 106 · posição 54 · faixa 37 · quadro 35 · vídeo 60 · replay 65 ·
+  blocos 26 · ápice 16 · honesta 47. App: empacotar-cerebro (impressão b8a188aa6ddf924b; só a linha da impressão mudou) → smoke:tv-app 40/40.
+  O app NÃO recebe a posição: o pacote tem 0 blocoPosicao (controle medirFrenagem 2) — entrada-cerebro.js não importa os blocos.
+- MEDIDO AO VIVO (meu controle, aba x=1794025530, versão com deslize .08s): carro apareceu 57,8 s depois de abrir (cruzou a linha);
+  20 s: 501 leituras, 0 sem bolinha, 0 lado incoerente com o texto, cores azul 391 / cinza 36 / vermelho 74, .tv-ultima 0, linhas cinza 0,
+  bolinha muda 5,0 vezes/s (= 5 pacotes/s) → deslize virou .2s. Fantasma/verde ainda não vistos (falta volta fechada na aba).
+  EM SEGUNDO PLANO: medição longa (scratchpad desta sessão, medir-pos3.js → medida3.txt; aba x=1794025733 com o deslize .2s) espera
+  o fantasma aparecer (até 420 s) e amostra 30 s: fantasma visível / escondido atrás da bolinha, anel verde.
+- TEXTOS (passo 5) — cópias feitas: _versoes/*-antes-linha-do-mapa-20261107.* (PROPOSTA, ANEXO, painel). Ainda NÃO editados. A fazer:
+  PROPOSTA l.63 ainda diz «as contas deles já vão no cérebro que o app empacota» (FALSO; o rodapé l.82 já diz o contrário — sobra do
+  erro 1 do REVISOR-3); ANEXO 1b (l.61-77) inteira no conceito antigo (meio = mediana, ±5 m, fantasma vazado) → reescrever pela pista
+  do mapa; tabela: trocar a linha (2) pela medida nova (|lado| mediana 3,4–3,6 u ≈ 5,6 m, p90 ~7,9 u, máx 10,7 u, 100% no asfalto
+  nas voltas 1–3; volta 4 78% — medicoes-tela/pista-do-mapa/medir-asfalto.saida.txt) e declarar que os 9,3–9,7 m antigos são contra
+  OUTRO desenho (pista-oficial-brasilia.js do cockpit, geoParaDesenho), não o mapa da TV; escala 1 u = 1,59 m, asfalto ~35 m.
+  Painel: contexto (l.6), P1 B consequência, P7 reescrita «as bordas reais entram depois?» (A satélite · B aprender · C ficar com a
+  pista do mapa, recomendada — é o conceito dele de 07/11). olhar-posicao.mjs falhou ao rodar sem argumento (raiz undefined): ver
+  como a sessão anterior chamou (precisa do caminho da worktree) e guardar .saida.txt para citar o |Δfrac| 0,03.
+- 07/11 01h31 — ponto de parada RETOMAR 1107-0131 (passe ~/.claude/retomadas/20261107-0131-p1fast.md). Próximo: item 1 do passe.
+
+## RETOMADA 1107-0221 (07/11, conversa nova depois do /clear — passe 1107-0131)
+- Passe × conferido agora: medida3.txt VAZIO (a medição longa morreu com a conversa anterior); emissor pid 51814 e servidor :5199
+  pid 77825 vivos (curl 200); aba x=1794025733 segue aberta no meu controle; território sem reserva sobre esta worktree.
+  Impressão: mockup 4d63053e…, cérebro 0821577f…, cerebro-tv.js do app 29d9f4f9… (tudo ainda fora de commit: auto-save f1a571be6 00:51).
+- Agora: rodar a medição de novo (fantasma/anel verde) → textos → REVISOR-4 → painel → abrir.
