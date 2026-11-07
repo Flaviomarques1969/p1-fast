@@ -112,7 +112,6 @@ A trava avisa quando uma linha do baseline já pode ser removida.
 | Onde | Dívida | A fazer |
 |---|---|---|
 | Nuvem `track_segments` (migration 0030) | entradas de 27/05 (7 de 8) | migration nova com a casa — pacote de produção |
-| `PONTOS-TRECHOS-BRASILIA-2026-05-28.json`, `SUBIR-NO-SQL-EDITOR-2026-05-28.sql`, `relatorios/EDITOR-BARRAS-BRASILIA-2026-05-28.html` | pontos de 28/05 (entrada = 30 m antes do ápice) | aposentar ou ler da casa |
 | TV: `CURVES` do mockup | frações do traçado à mão | ler da casa (obra da TV) |
 | iPhone: `SeedBrasilia.swift` / `src/domain/seed-tracks.js` | ápice em x/y da "volta 5" | ler da casa |
 | Cockpit do iPhone e `cockpit-volta-real.html` | entrada = chegar a 40 m do ápice (`RAIO = 40, SAIR = 60`) | usar a linha da casa (formato da tela congelado: só lógica) |

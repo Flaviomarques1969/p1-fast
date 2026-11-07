@@ -96,9 +96,8 @@ const DADO_MEDIDO = {   // GPS/passagens gravados na pista: coincidem com a casa
   'relatorios/passagens-bubi-reetiquetadas-2026-06-14.json': 'passagens medidas re-etiquetadas (14/06)',
 };
 const BASELINE_DIVIDAS = {   // SÓ ENCOLHE: consertou → tire daqui (a catraca reprova enquanto a linha ficar)
-  '_design-reference/PONTOS-TRECHOS-BRASILIA-2026-05-28.json': 'pontos de 28/05 (entrada = 30 m antes do ápice); lido por tools/re-etiquetar-passagens-offline.js',
-  '_design-reference/SUBIR-NO-SQL-EDITOR-2026-05-28.sql': 'SQL avulso de 28/05 com os PONTOS',
-  'relatorios/EDITOR-BARRAS-BRASILIA-2026-05-28.html': 'editor visual com os pontos embutidos',
+  // (07/11: os PONTOS de 28/05, o SQL avulso e o editor visual foram para _design-reference/_history/pista-2026-05-28/;
+  //  o re-etiquetador offline passou a ler a casa)
 };
 // A nuvem (track_segments) é escrita por migration: a de número MAIOR que tem a pista é a que vale lá; as outras são histórico.
 // Enquanto a vigente não tiver a casa (entrada e saída de todas as curvas, nenhuma entrada antiga) é dívida desta chave:
@@ -201,8 +200,8 @@ const apicesSemUm = (() => { const m = new Map(achados); const g = m.get(geradaA
 t('controle: gerada só de ápices sem um ápice → reprova "GERADA desatualizada"', apicesSemUm.some(x => x.includes('GERADA desatualizada') && x.includes(geradaApices)), apicesSemUm.join(' | '));
 const apicesComAntiga = (() => { const m = new Map(achados); m.set(geradaApices, { md5: 'w', exame: examinar(ler(geradaApices) + '\n' + JSON.stringify(ref)) }); return julgar(m, existe).falhas; })();
 t('controle: gerada de ápices com uma entrada antiga dentro → reprova "GERADA desatualizada"', apicesComAntiga.some(x => x.includes('GERADA desatualizada') && x.includes(geradaApices) && x.includes('ANTIGA')), apicesComAntiga.join(' | '));
-const dividaControle = '_design-reference/PONTOS-TRECHOS-BRASILIA-2026-05-28.json';
-const semDivida = (() => { const m = new Map(achados); m.delete(dividaControle); return julgar(m, existe).falhas; })();
+const dividaControle = 'web/tela-fantasma/pista-velha.json';   // dívida sintética: listada na baseline e ausente da árvore
+const semDivida = (() => { BASELINE_DIVIDAS[dividaControle] = 'controle'; try { return julgar(new Map(achados), existe).falhas; } finally { delete BASELINE_DIVIDAS[dividaControle]; } })();
 t('controle: dívida que some da varredura → reprova "tire da BASELINE"', semDivida.some(x => x.includes('dívida resolvida') && x.includes(dividaControle)), semDivida.join(' | '));
 const nuvemEmDia = (() => { const m = new Map(achados); m.set('supabase/migrations/9999_pista_unica.sql', { md5: 'y', exame: examinar(JSON.stringify(casa)) }); return julgar(m, existe).falhas; })();
 t('controle: migration nova com a casa → dívida da nuvem resolvida pede "tire da BASELINE"', nuvemEmDia.some(x => x.includes('dívida resolvida') && x.includes(DIVIDA_NUVEM)), nuvemEmDia.join(' | '));
