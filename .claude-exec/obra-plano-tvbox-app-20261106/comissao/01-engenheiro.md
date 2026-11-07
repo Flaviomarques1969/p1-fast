@@ -135,7 +135,7 @@ e o "MELHOR" em ouro (`TelaTV.swift:89`) — unificar.
   curto para "mostra a Junção da volta 9".
 - **Troca automática (recomendo):** quando a volta fecha (o número de voltas muda), V2 aparece por cerca de 8 s com a volta
   que acabou e devolve para V1. Não aparece em volta de aquecimento, resfriamento ou com box (`descarte`, gps-tv:258, 306):
-  nelas a perda não é calculada (blocos:455).
+  o quadro só compara voltas válidas (blocos:305-306), então o resumo repetiria uma volta antiga.
 
 ---
 
@@ -169,7 +169,7 @@ e o "MELHOR" em ouro (`TelaTV.swift:89`) — unificar.
 | "Voltou a acelerar" | `retomadaM` — blocos:109, pelo G (> +0,08 G, blocos:44) | EXISTE, mas NÃO pode se chamar PAce: PAce é o sensor do acelerador × GPS, nunca pelo G (memória `p1-fast-trechos-metodologia-ordem-da-volta-2026-10-27.md:18-19`). Rótulo honesto: "voltou a acelerar (G)". PAce de verdade: FONTE NÃO EXISTE — precisa do TPS da FuelTech |
 | Eficiência da freada ao longo do stint (metros freando para perder os mesmos km/h) | — | FONTE NÃO EXISTE — o dado existe por passagem (freadas:81-83); falta a conta de tendência no cérebro. É o "E1 freio" do painel de 06/11 (`perguntar-historico.jsonl:2910`) já possível com GPS + G |
 
-- **"No ponto" precisa de UMA régua:** o desenho aprovado de 15/06 usa 3 m (memória `p1-fast-frenagem-command-box-redesenho-2026-06-15.md:19, 22`);
+- **"No ponto" precisa de UMA régua:** o desenho aprovado de 15/06 usa 3 m (memória `p1-fast-frenagem-command-box-redesenho-2026-06-15.md:22, 27`);
   o motivo da perda usa 5 m (blocos:231). Escolher uma só antes de pintar o número grande.
 - **AO VIVO × ESTUDO:** mesma visão. No estudo ela fica parada na curva escolhida e mostra TODAS as voltas: para cima /
   para baixo no controle passa de volta em volta (cada uma acende no zoom e no gráfico); Play toca a curva em loop, 0,25×
@@ -257,7 +257,7 @@ e o "MELHOR" em ouro (`TelaTV.swift:89`) — unificar.
 | E1 desempenho contra ele mesmo (motor e freio) | Motor pelo GPS, já hoje: velocidade de ponta em cada reta, volta a volta, e o tempo da reta. Freio: ver V3 (eficiência da freada) | Tempo da reta EXISTE (gps-tv:268-273). Ponta da reta: FONTE NÃO EXISTE — conta nova pequena (maior km/h dentro de cada reta). A entrada da curva seguinte NÃO serve: a linha de entrada fica depois do começo da freada (blocos:45). Sinal indireto (vento, vácuo, saída da curva anterior mudam a ponta): mostrar junto a saída da curva anterior (`kmhSaida`, gps-tv:272) |
 | E2 saúde do motor | água, óleo, bateria e "estoura em N voltas" | FONTE NÃO EXISTE (sem FuelTech). A projeção já existe para temperatura (`cerebro-preditivo.js:30`) e acende com o dado |
 | E3 mistura sonda × alvo | lambda medido × alvo, por trecho | `lambda` está no contrato (`CONTRATO_DADOS.md:35`); alvo e correção NÃO — FONTE NÃO EXISTE. Ignorar freada com corte (memória FuelTech :32) |
-| E4 motor × trecho, com patinagem | rpm subindo mais que a velocidade do GPS na saída de curva | FONTE NÃO EXISTE — precisa de rpm e marcha (memória FuelTech :39-41) |
+| E4 motor × trecho, com patinagem | rpm subindo mais que a velocidade do GPS na saída de curva | FONTE NÃO EXISTE — precisa de rpm e marcha (memória FuelTech :38-41) |
 | E5 troca real × ideal | rpm na troca × ponto ideal | Troca provável pelo G EXISTE (`troca-marcha-g.js`). rpm na troca: FONTE NÃO EXISTE. O ideal de hoje é 6.050 rpm (`marcha-real.js:5, 27`), do dinamômetro do Onix 1.4 (memória `p1-fast-celta-bubi-dyno-2026-05-18.md`); o motor agora é 2.2 e os números do 1.4 não valem (memória FuelTech :14, 17-18) — precisa do dinamômetro do 2.2 |
 
 - **Requisito antes de cruzar motor com trecho:** motor e GPS no mesmo relógio (memória FuelTech :50). A ponte web carimba

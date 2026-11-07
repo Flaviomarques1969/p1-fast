@@ -35,3 +35,9 @@ Janela: «P1FAST - plano do app da TV Box». Só planejamento: nenhum código do
 - Agora: COMISSÃO em 2 ondas (Agent general-purpose; nunca Workflow). Onda 1 = 5 olhares em paralelo, cada um grava em
   comissao/0N-<olhar>.md. Onda 2 = CRÍTICO + CONFERENTE + AVALIADOR VISUAL sobre os 5 relatórios. Depois: síntese (1 folha +
   anexo), revisor independente, painel clicável.
+- 06/11 22h12–22h20: ONDA 1 entregue — comissao/01-engenheiro.md (358 l), 02-chefe-equipe.md (352), 03-piloto-coach.md (395),
+  04-diretor-tv.md (450), 05-arquiteto-tvos.md (457) (wc -l). 22h2x: ONDA 2 disparada (06-critico, 07-conferente,
+  08-avaliador-visual). Medições do arquiteto (scratchpad/bench, Mac, gravação 31/10): conta das freadas refeita do zero a
+  cada volta na linha da tela (388→946 ms com JIT; 3,3→8,4 s sem JIT) — risco de tela congelar na Apple TV, NÃO medido no aparelho.
+- À parte (ambiente): teto do foco 5.578 → 3.968 B (3 obras CDAI concluídas movidas para baixo do marcador; backup
+  ~/.claude/FOCO-ATUAL.md.bak-antes-teto-20261106-2202; 150 entradas antes e depois).
