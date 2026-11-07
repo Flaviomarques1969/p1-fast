@@ -7,7 +7,9 @@
 //  C4 a entrada nova vem ANTES (ou junto) da antiga em toda passagem casada;
 //  C7 passagem fechada pela rede de segurança (sem cruzar a saída) NÃO vale — é a saída do box;
 //  C6 salto do GPS (> 100 m em < 1 s) não cruza linha; passo de corrida com relógio de 1 ms (armadilha) não é salto;
-//  C5 a tela usa a peça: cockpit-volta-real.html importa passoCurva e não tem mais a regra do raio.
+//  C5 as telas usam a peça: cockpit-volta-real.html (notebook) e cockpit-app.html (iPhone) importam passoCurva e não
+//     têm mais a regra do raio; C8 a cópia do iPhone é idêntica à da web; C9 com o detector do iPhone as passagens
+//     saem iguais às da web.
 // Controles (resultado oposto obrigatório): curva com a linha de entrada fora da pista → C1 reprova; regra antiga
 // reprova C4 contra ela mesma deslocada (entrada depois); sem o filtro de salto → C2 reprova (passagem falsa no box).
 import { readFileSync } from 'node:fs';

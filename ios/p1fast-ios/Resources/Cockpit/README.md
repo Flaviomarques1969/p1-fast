@@ -16,8 +16,12 @@ pra cá (relativos `./`). Backup congelado do aprovado:
 - `cockpit-state.js`    ← idêntico  (importado)
 - `cockpit-renderer.js` ← idêntico  (importado)
 - `live-data-bridge.js` ← idêntico  (importado)
-- `apice-calculator.js`, `trecho-detector.js` ← SOBRA da vitrine antiga; o painel aprovado
-  NÃO importa estes dois (podem ser removidos numa limpeza).
+- `curva-pela-linha.js` ← idêntico (importado; PISTA ÚNICA 07/11: em qual curva o carro está,
+  pelas linhas de entrada/saída da casa — catraca `npm run smoke:cockpit-curva-linha` confere o md5)
+- `trecho-detector.js`  ← NÃO é sobra: importado pelo `live-data-bridge.js` e pelo
+  `curva-pela-linha.js` desta pasta. Difere do da web (kLat 110540, sem geo.js) — sincronia é
+  outra obra; a catraca confere que as passagens saem iguais às da web.
+- `apice-calculator.js` ← também NÃO é sobra: importado pelo `live-data-bridge.js` (conferido 07/11).
 - `volta-real-pista-24-05.json` ← dados da volta real (GPS + motor) que o replay reproduz
 - `BARRAS-BRASILIA-FLAVIO-APROVADO-2026-05-27.json` ← curvas/ápices de Brasília
 
@@ -26,7 +30,8 @@ pra cá (relativos `./`). Backup congelado do aprovado:
 2. Refazer o ajuste de apresentação (bloco `<style>`/`fit()`).
 3. Trocar os 2 `fetch()` absolutos (`/web/cockpit/fixtures/...`, `/_design-reference/...`)
    por relativos `./`.
-4. Recopiar os 3 módulos JS e os 2 JSON se tiverem mudado.
+4. Recopiar os módulos JS (`cockpit-state.js`, `cockpit-renderer.js`, `live-data-bridge.js`,
+   `curva-pela-linha.js`) e os 2 JSON se tiverem mudado.
 
 ## Por que embutido e não da web publicada
 `index-t3000.html` é a página do NOTEBOOK: lê a injeção pela USB (WebSerial), que não existe
