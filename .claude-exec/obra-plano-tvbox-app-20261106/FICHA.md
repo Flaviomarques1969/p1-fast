@@ -1883,3 +1883,10 @@ Ditado: «pode retirar os losangos, as bolas e os quadrados da pista na tela, po
   Cópias antes: desenho-pista-20261107/desenho.html.bak-antes-finalizar e servidor-editor-apices.py.bak-antes-desenho. Escuta do «Finalizar» ligada.
   DEPOIS QUE ELE FINALIZAR: levar desenho-aprovado.json para o #track da TV (pontos → path), regerar pista-cb-polyline, bundle volta-sozinha, cerebro-tv.js,
   provas (proposta-desenho tem a regra «oficial intocada» → mudar para «oficial = desenho aprovado»), publicar como às 17h20; decidir ASFALTO_MEIA_U (35 m × 12 m).
+- 07/11 ~17h55 PEDIDO NOVO (via janela imac-21 «P1FAST - notebook», palavras dele: «sim. faça o vídeo aparecer»): VÍDEO da câmera do carro no APP DA
+  APPLE TV (ios/p1fast-tv, TelaGeral.swift:277 CaixaVideo com «VÍDEO AINDA NÃO CHEGA NO APP DA APPLE TV»). Fatos da imac-21: notebook transmite
+  (servidor de vídeo v4; p1fast-ponte-notebook/recebidos/20261107-1741*.txt); TV do navegador recebe às 17:50 (<video> 1280x720); caminho web =
+  web/command-box/video-tv.js → POST /api/room do p1box {papel:'tv'} → sala Daily do dia (api/video/room.js, EVENT_ID p1-teste-aparelhos), só assiste,
+  renova a cada 30 min. Achado meu (não verificado ainda): tvOS não tem WebKit; o daily-client-ios está em ios/p1fast-core/Package.resolved — CONFERIR
+  se o pacote declara tvOS (Package.swift platforms); se não, caminho alternativo (HLS/AVPlayer, ou outro player WebRTC que rode no tvOS). Escuta do
+  «Finalizar» do desenho segue ligada (arquivo web/editor-pista/desenho-aprovado.json). Avisar o Flávio NA MINHA janela quando o vídeo estiver no app.
