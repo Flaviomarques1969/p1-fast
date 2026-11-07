@@ -102,6 +102,9 @@ struct TelaGeral: View {
                 bloco(k, 382, 113, 178, 178) {
                     NuvemForcaG(k: k, n: modelo.blocos?.nuvemG, fase: modelo.posicao?.fase).opacity(parado ? 0.45 : 1)
                 }
+                // números da volta no painel da Força G (07/11 ~17h47): canto de cima à direita do vídeo, acima da nuvem
+                // (mockup .tv-forca-num: left 24,6% top 8,9% largura 19,6% altura 6,4% do quadro 1280×720)
+                bloco(k, 315, 64, 251, 46) { NumerosForcaG(k: k, q: modelo.blocos?.quadro).opacity(parado ? 0.45 : 1) }
                 bloco(k, 57.6, 350, 512, 313) {
                     MapaGeral(k: k, pista: modelo.pista, quadro: modelo.quadro, extra: modelo.mapaExtra)
                 }
@@ -347,7 +350,35 @@ struct NuvemForcaG: View {
             // («<trecho> · N passagens») e a legenda do fantasma; o cérebro segue mandando rotulo/semFantasma, a tela não escreve.
             texto("ACEL", 0, -38.5, 6, CorG.acel.opacity(0.85), .bottom, 0.6)
             texto("FREIO", 0, 44.5, 6, CorG.freio.opacity(0.85), .bottom, 0.6)
-            texto("anéis 0,5 · 1 · 1,5 G", 58, -53, 5, Cor.texto1.opacity(0.5), .bottomTrailing)
+            // Flávio 07/11 ~17h47: saiu também o texto dos anéis (os anéis ficam) — os números da volta foram para NumerosForcaG
+        }
+    }
+}
+
+/// desenharForcaNum do mockup (Flávio 07/11 ~17h47: «inclua lá no painel [...] qual tempo que está na volta, qual é o delta
+/// da melhor volta, qual é a velocidade [...] grande»): os MESMOS números do topo do quadro (blocos.quadro), só exibidos.
+struct NumerosForcaG: View {
+    let k: CGFloat
+    let q: Blocos.Curvas?
+
+    var body: some View {
+        let d = q?.volta?.deltaAgoraS
+        HStack(spacing: 12 * k) {
+            Spacer(minLength: 0)
+            casa("Tempo", qcRelogio(q?.volta?.decorridoS), CorG.creme)
+            casa("Δ melhor", d == nil ? "—" : qcSinal(d, 2), d == nil ? CorG.rot : d! <= 0 ? CorG.ganhou : CorG.perdeu)
+            casa("km/h", q?.kmh.map { String(Int($0.rounded())) } ?? "—", CorG.creme)
+        }
+        .padding(.horizontal, 8 * k).padding(.vertical, 3 * k)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(RoundedRectangle(cornerRadius: 8 * k).fill(Color(red: 2 / 255, green: 3 / 255, blue: 10 / 255).opacity(0.55)))
+        .lineLimit(1)
+    }
+
+    private func casa(_ rot: String, _ v: String, _ cor: Color) -> some View {
+        VStack(alignment: .trailing, spacing: 2 * k) {
+            Text(rot.uppercased()).font(fg(6.5, k, .semibold)).tracking(6.5 * 0.18 * k).foregroundColor(CorG.creme.opacity(0.62))
+            Text(v).font(fg(22, k, .semibold)).foregroundColor(cor)
         }
     }
 }
@@ -649,18 +680,42 @@ struct QuadroCurvas: View {
             celula("Velocidade", 86) { Text(q.kmh.map { "\(Int($0.rounded())) km/h" } ?? "—").font(fg(20, k, .semibold)) }
             celula("Última", 72) { Text(qcRelogio(q.ultimaS)).font(fg(20, k, .semibold)) }
             celula("Melhor", 72) { Text(qcRelogio(q.melhor?.tempoS)).font(fg(20, k, .semibold)).foregroundColor(CorG.ganhou) }
-            VStack(alignment: .trailing, spacing: 3 * k) {
-                rotulo("Referência")
-                Text(q.refVolta.map { "melhor volta válida · nº \($0)" }
-                     ?? ((q.voltasFechadas ?? 0) > 0 ? "sem volta válida ainda (aquecimento não conta)" : "depois da 1ª volta completa"))
-                    .font(fg(11.5, k, .semibold)).foregroundColor(CorG.rot).multilineTextAlignment(.trailing).lineLimit(2)
-            }
-            .frame(maxWidth: .infinity, alignment: .trailing)
+            quadranteVelocidades(q)
         }
         .minimumScaleFactor(0.8)
         .padding(.horizontal, 17 * k).padding(.bottom, 9 * k)
         .frame(height: 60 * k, alignment: .bottom)
         filete()
+    }
+
+    /// qcVelocidades do mockup (Flávio 07/11 ~17h47): no lugar da «Referência», máx/mín de TODAS as voltas na regulagem atual
+    /// e da MELHOR volta válida (nº N). Pronto do cérebro (quadro.velocidades, velocidades-extremas.js); a tela só exibe.
+    @ViewBuilder private func quadranteVelocidades(_ q: Blocos.Curvas) -> some View {
+        let vl = q.velocidades
+        let rotT = vl?.base == "regulagem" ? "Todas · regulagem" : vl?.base == "carro" ? "Todas · do carro" : "Todas · sessão"
+        let rotM = q.refVolta.map { "Melhor · nº \($0)" } ?? ((q.voltasFechadas ?? 0) > 0 ? "Melhor · sem válida" : "Melhor volta")
+        let kmh: (Double?) -> String = { $0.map { String(Int($0.rounded())) } ?? "—" }
+        VStack(alignment: .leading, spacing: 2 * k) {
+            Spacer(minLength: 0)
+            HStack(alignment: .lastTextBaseline, spacing: 4 * k) {
+                Spacer(minLength: 0)
+                rotulo("Máx").frame(width: 34 * k, alignment: .trailing)
+                rotulo("Mín").frame(width: 34 * k, alignment: .trailing)
+            }
+            linhaVel(rotT, kmh(vl?.todas?.max), kmh(vl?.todas?.min), CorG.texto)
+            linhaVel(rotM, kmh(vl?.melhor?.max), kmh(vl?.melhor?.min), CorG.ganhou)
+        }
+        .padding(.top, 6 * k)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomLeading)
+    }
+
+    private func linhaVel(_ rot: String, _ mx: String, _ mn: String, _ cor: Color) -> some View {
+        HStack(alignment: .lastTextBaseline, spacing: 4 * k) {
+            Text(rot.uppercased()).font(fg(7.5, k, .semibold)).tracking(7.5 * 0.12 * k).foregroundColor(CorG.rot)
+                .truncationMode(.tail).frame(maxWidth: .infinity, alignment: .leading)
+            Text(mx).font(fg(16, k, .semibold)).foregroundColor(cor).frame(width: 34 * k, alignment: .trailing)
+            Text(mn).font(fg(16, k, .semibold)).foregroundColor(cor).frame(width: 34 * k, alignment: .trailing)
+        }
     }
 
     /// qcPlano do mockup: plano do stint aprovado no celular × o que o carro fez

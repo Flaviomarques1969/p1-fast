@@ -207,7 +207,7 @@ export function montarPaginaVolta(linhas, opts = {}) {
 }
 
 /** Faixa de km/h de uma volta fechada pelo perfil (memo: o perfil de volta fechada nunca muda no cérebro). */
-function faixaKmh(perfil, memo) {
+export function faixaKmh(perfil, memo) {
   const guardada = memo ? memo.get(perfil) : null;
   if (guardada) return guardada;
   let vMax = null, vMin = null;

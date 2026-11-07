@@ -161,6 +161,14 @@ struct Blocos: Decodable {
         let perda: Perda?; let volta: Volta?; let kmh: Double?; let ultimaS: Double?; let melhor: Tempo?
         let refVolta: Int?; let voltasFechadas: Int?; let idealTrechosS: Double?; let somaDeltaS: Double?
         let curvas: [Curva]
+        /// Topo do quadro (Flávio 07/11): máx/mín de todas as voltas na regulagem atual e da melhor volta
+        /// (velocidades-extremas.js). base: 'regulagem' | 'carro' | 'sessao'.
+        let velocidades: Velocidades?
+    }
+    struct Velocidades: Decodable {
+        struct Faixa: Decodable { let max: Double?; let min: Double?; let n: Int? }
+        struct Regulagem: Decodable { let nome: String?; let desde: String? }
+        let todas: Faixa?; let base: String?; let regulagem: Regulagem?; let melhor: Faixa?
     }
     /// Plano do stint aprovado no celular × o que o carro fez (lerUltimoPlanoStint, web/cockpit/treino-stint.js).
     struct Plano: Decodable {
@@ -367,6 +375,8 @@ final class Cerebro {
         }
         let funcao = JSValue(object: pedir, in: ctx) as Any
         p1tv.invokeMethod("lerPlano", withArguments: [carroId, funcao])
+        // 07/11: as voltas gravadas do carro na regulagem atual (máx/mín do quadro) — mesmo `pedir`, mesma resposta
+        p1tv.invokeMethod("lerHistorico", withArguments: [carroId, funcao])
     }
 
     private func respostaPlano(id: Double, status: Int, corpo: String) {

@@ -11,6 +11,7 @@
 //   - criarCerebroTvBlocosGps              (VISÃO GERAL, 07/11: quadro das curvas, faixa da volta, posição, nuvem e tempo
 //                                           pela força G, coluna das voltas — o MESMO pacote que a TV do navegador pinta)
 //   - lerUltimoPlanoStint                  (plano do stint do celular: a MESMA leitura da TV web; o Swift faz o GET)
+//   - lerHistoricoVelocidades              (07/11: voltas gravadas na regulagem atual, para o máx/mín do quadro; idem)
 // e expõe globalThis.P1TV para o Swift. Nenhuma regra de pista nasce aqui.
 //
 // O pacote Resources/cerebro-tv.js é GERADO a partir daqui por tools/empacotar-cerebro.mjs.
@@ -25,6 +26,7 @@ import { POLILINHA } from '../../../web/command-box/pista-cb-polyline.js';
 import { criarCerebroTvBlocosGps } from '../../../web/command-box/cerebro/cerebro-tv-blocos-gps.js';
 import { desenhoDasFreadas } from '../../../web/command-box/cerebro/freadas-mapa.js';
 import { lerUltimoPlanoStint } from '../../../web/cockpit/treino-stint.js';
+import { lerHistoricoVelocidades } from '../../../web/cockpit/historico-velocidades.js';
 import { SUPABASE_URL, SUPABASE_ANON_KEY } from '../../../web/cockpit/supabase-config.js';
 
 // viewBox do traço da pista do Command Box (o mesmo da página: "130 110 580 660")
@@ -75,6 +77,8 @@ function recomecarSessao() {
 // fetchFn que pede o GET ao Swift (`pedir(id, url, cabecalhosJson)`) e devolve uma Promise que o Swift resolve depois
 // por P1TV.respostaPlano(id, status, corpo). A consulta (tabela, filtro, dia de Brasília) continua só na fonte.
 let planoLido;
+// HISTÓRICO DAS VELOCIDADES (Flávio 07/11): lido junto com o plano, pelo mesmo `pedir`; falha guarda o último lido.
+let historicoVel;
 reiniciar();
 const pedidosPlano = new Map();
 let seqPlano = 0;
@@ -87,6 +91,17 @@ function lerPlano(carroId, pedir, agoraIso) {
   });
   return lerUltimoPlanoStint({ carroId, fetchFn, agoraIso: agoraIso || undefined })
     .then((r) => { if (r) planoLido = r; return !!r; });
+}
+// histórico das velocidades: a MESMA porta da TV do navegador (lerHistoricoVelocidades), pelo mesmo `pedir` e a mesma
+// resposta (respostaPlano — os números de pedido são um só contador). true = leu; false = falhou (guarda o último).
+function lerHistorico(carroId, pedir) {
+  if (typeof pedir !== 'function') return Promise.resolve(false);
+  const fetchFn = (url, opts) => new Promise((resolve) => {
+    const id = ++seqPlano;
+    pedidosPlano.set(id, resolve);
+    pedir(id, url, JSON.stringify((opts && opts.headers) || {}));
+  });
+  return lerHistoricoVelocidades({ carroId, fetchFn }).then((h) => { if (h) historicoVel = h; return !!h; });
 }
 function respostaPlano(id, status, corpo) {
   const resolve = pedidosPlano.get(id);
@@ -194,7 +209,7 @@ globalThis.P1TV = {
   suspensao(agoraMs) { return JSON.stringify(pacoteSuspensao(cerebro.snapshot(agoraMs))); },
   /** VISÃO GERAL em texto JSON: o pacote dos blocos da TV do navegador (blocos.pacote(s, {plano}) — quadro das curvas,
    *  plano, faixa, posição, nuvem G, tempo pela força G, stint), sobre o MESMO snapshot que as outras portas leem. */
-  blocos(agoraMs) { return JSON.stringify(blocos.pacote(cerebro.snapshot(agoraMs), { plano: planoLido })); },
+  blocos(agoraMs) { return JSON.stringify(blocos.pacote(cerebro.snapshot(agoraMs), { plano: planoLido, historicoVel })); },
   /** O que o mapa da visão geral desenha por cima do rastro (curvas, trocas, traseira) em texto JSON. */
   mapa(agoraMs) { return JSON.stringify(mapa(agoraMs)); },
   /** Só a posição na pista (barra de baixo do mapa) — o compasso rápido do carro, como blocos.posicao da TV web. */
@@ -205,6 +220,10 @@ globalThis.P1TV = {
   respostaPlano,
   /** O plano lido agora, cru (undefined = ainda não leu) — para a prova e o rodapé. */
   planoLido() { return planoLido === undefined ? 'null' : JSON.stringify(planoLido); },
+  /** Pede as voltas gravadas do carro na regulagem atual (Promise; os GETs saem pelo `pedir` do Swift). */
+  lerHistorico,
+  /** O histórico de velocidades lido agora (prova na bancada); "null" = ainda não leu. */
+  historicoVel() { return historicoVel === undefined ? 'null' : JSON.stringify(historicoVel); },
   /** Quadro da tela em texto JSON (o Swift decodifica). */
   quadro(agoraMs) { return JSON.stringify(quadro(agoraMs)); },
   /** Endereço da nuvem e chave PÚBLICA (anon) — a mesma da TV web (web/cockpit/supabase-config.js), sem 2ª cópia. */

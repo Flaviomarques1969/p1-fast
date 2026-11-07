@@ -8765,6 +8765,12 @@ html,body{
   .tv-quadro .qc-topo .qc-c-delta{flex:0 0 112px;} .tv-quadro .qc-topo .qc-c-kmh{flex:0 0 86px;}
   .tv-quadro .qc-topo .qc-c-ult,.tv-quadro .qc-topo .qc-c-mel{flex:0 0 72px;}
   .tv-quadro .qc-topo .qc-ref{flex:1 1 0;min-width:0;}
+  /* quadrante das velocidades (07/11): ocupa a casa que era da «Referência» e a altura toda do topo (o vão de cima) */
+  .tv-quadro .qc-topo .qc-vel{flex:1 1 0;min-width:0;align-self:stretch;display:flex;flex-direction:column;justify-content:flex-end;gap:2px;padding-top:6px;}
+  .tv-quadro .qc-vel .qv-l{display:grid;grid-template-columns:1fr 34px 34px;align-items:baseline;column-gap:4px;}
+  .tv-quadro .qc-vel .qv-l .qc-rot{letter-spacing:.12em;overflow:hidden;text-overflow:ellipsis;}
+  .tv-quadro .qc-vel .qv-cab .qc-rot{text-align:right;}
+  .tv-quadro .qc-vel b{font-size:16px;font-weight:650;line-height:1;text-align:right;}
   .tv-quadro .qc-topo .qc-ref .qc-v{white-space:normal;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;height:2.4em;}
   /* plano do stint (Flávio 28/10, painel p1fast-tv-quadro-melhorias-1425 item 1): uma linha logo abaixo do topo */
   .tv-quadro .qc-plano{flex:0 0 24px;display:flex;align-items:center;gap:14px;padding:0 17px;border-bottom:1px solid rgba(255,255,255,.11);
@@ -8865,6 +8871,17 @@ html,body{
     border-radius:50%;background:radial-gradient(circle at 50% 50%,rgba(2,3,10,0.55) 0%,rgba(2,3,10,0.38) 62%,rgba(2,3,10,0) 72%);}
   .tv-nuvem svg{display:block;width:100%;height:100%;overflow:visible;}
   .tv-nuvem.tv-parado{opacity:.45;}
+  /* números da volta no painel da Força G (07/11 ~17h47): canto de cima à direita do vídeo, acima da nuvem (y 64–110 do
+     quadro 1280×720; vídeo x 57–570, nuvem começa em y 113). Grandes, sobre fundo translúcido para ler por cima da imagem. */
+  .tv-forca-num{display:none;}
+  html.modo-tv .tv-forca-num{display:flex;justify-content:flex-end;gap:12px;position:absolute;left:24.6%;top:8.9%;width:19.6%;height:6.4%;
+    box-sizing:border-box;padding:3px 8px;z-index:5;pointer-events:none;border-radius:8px;background:rgba(2,3,10,0.55);
+    font-family:-apple-system,"SF Pro Display","Segoe UI",Roboto,Helvetica,Arial,sans-serif;font-variant-numeric:tabular-nums;color:#F5F0E0;}
+  .tv-forca-num > div{display:flex;flex-direction:column;align-items:flex-end;justify-content:center;gap:2px;}
+  .tv-forca-num .fn-rot{font-size:6.5px;letter-spacing:.18em;text-transform:uppercase;color:rgba(245,240,224,.62);white-space:nowrap;}
+  .tv-forca-num .fn-v{font-size:22px;font-weight:650;line-height:1;white-space:nowrap;}
+  .tv-forca-num .fn-ganhou{color:#34d27f;} .tv-forca-num .fn-perdeu{color:#ff5a52;} .tv-forca-num .fn-neutro{color:#7d8491;}
+  .tv-forca-num.tv-parado{opacity:.45;}
   /* glass: o vão do cabeçalho entre a marca P1·FAST e as células BAT/GPS (x 178–712 do quadro 1280×720) */
   html.modo-tv .tv-glass{display:flex;flex-direction:column;justify-content:center;gap:1px;position:absolute;left:13.9%;top:0.7%;width:41.7%;height:6.6%;
     box-sizing:border-box;padding:3px 10px;z-index:5;pointer-events:none;overflow:hidden;
@@ -9179,11 +9196,12 @@ html,body{
     desenharLegenda(ui, s);
     window.__tvGps.kmh = s.fresco && typeof s.agora.kmh === 'number' ? s.agora.kmh : null;   // velocímetro (camada do HUD)
     window.__tvGps.kmSessao = s.kmSessao;                                                     // odômetro (camada RaceBox)
-    window.__tvGps.blocos = blocos.pacote(s, { plano: planoLido });
+    window.__tvGps.blocos = blocos.pacote(s, { plano: planoLido, historicoVel: historicoVel });
     desenharFaixa(window.__tvGps.blocos.faixa);
     desenharQuadro(window.__tvGps.blocos.quadro, window.__tvGps.blocos.plano);
     desenharPosicao(window.__tvGps.blocos.posicao);
     desenharNuvem(window.__tvGps.blocos.nuvemG, window.__tvGps.blocos.posicao);
+    desenharForcaNum(window.__tvGps.blocos.quadro);
     desenharGlass(window.__tvGps.blocos.tempoG);
   }
 
@@ -9200,6 +9218,20 @@ html,body{
   ];
   function qcN(v, c){ return v == null ? '—' : v.toFixed(c).replace('.', ',').replace('-', '−'); }
   function qcSinal(v, c){ if(v == null) return ''; var a = Math.abs(v).toFixed(c).replace('.', ','); return (/^[0,]+$/.test(a) ? '±' : v > 0 ? '+' : '−') + a; }
+  // QUADRANTE DAS VELOCIDADES (Flávio 07/11 ~17h47: «qual a maior velocidade em todas as voltas daquela configuração [...] a
+  // menor [...] de todos os tempos naquela configuração de carro e aí a mesma informação mas da melhor volta»): no lugar do texto
+  // «Referência · melhor volta válida nº N» e no vão acima dele. Pronto do cérebro (quadro.velocidades, velocidades-extremas.js):
+  // base 'regulagem' = voltas válidas gravadas na regulagem atual + as desta sessão; 'carro' = sem saber a regulagem; 'sessao' =
+  // histórico ainda não lido. Melhor = a melhor volta válida da sessão (a referência da TV, nº N).
+  function qcVelocidades(q){
+    var vl = q.velocidades || {}, t = vl.todas, m = vl.melhor;
+    var rotT = vl.base === 'regulagem' ? 'Todas · regulagem' : vl.base === 'carro' ? 'Todas · do carro' : 'Todas · sessão';
+    var rotM = q.refVolta ? 'Melhor · nº ' + q.refVolta : q.voltasFechadas ? 'Melhor · sem válida' : 'Melhor volta';
+    function k(x){ return x == null ? '—' : Math.round(x); }
+    return '<div class="qc-vel" data-qc-vel><div class="qv-l qv-cab"><span></span><span class="qc-rot">Máx</span><span class="qc-rot">Mín</span></div>'
+      + '<div class="qv-l" data-qv="todas"><span class="qc-rot">' + rotT + '</span><b>' + k(t && t.max) + '</b><b>' + k(t && t.min) + '</b></div>'
+      + '<div class="qv-l" data-qv="melhor"><span class="qc-rot">' + rotM + '</span><b class="qc-ganhou">' + k(m && m.max) + '</b><b class="qc-ganhou">' + k(m && m.min) + '</b></div></div>';
+  }
   function qcRelogio(s){ return s == null ? '—' : Math.floor(s / 60) + ':' + (s % 60).toFixed(1).padStart(4, '0').replace('.', ','); }
   function qcTrilha(c){   // degradê de cortes secos: cada pedaço na cor do que o carro fez ali
     if(!c.trilha || !c.trilha.length || !c.progresso) return '';
@@ -9245,7 +9277,7 @@ html,body{
         + '<div class="qc-c-kmh"><span class="qc-rot">Velocidade</span><span class="qc-v" data-qc="kmh">' + (q.kmh == null ? '—' : Math.round(q.kmh) + ' km/h') + '</span></div>'
         + '<div class="qc-c-ult"><span class="qc-rot">Última</span><span class="qc-v">' + qcRelogio(q.ultimaS) + '</span></div>'
         + '<div class="qc-c-mel"><span class="qc-rot">Melhor</span><span class="qc-v qc-ganhou">' + qcRelogio(q.melhor && q.melhor.tempoS) + '</span></div>'
-        + '<div class="qc-ref"><span class="qc-rot">Referência</span><span class="qc-v">' + (q.refVolta ? 'melhor volta válida · nº ' + q.refVolta : q.voltasFechadas ? 'sem volta válida ainda (aquecimento não conta)' : 'depois da 1ª volta completa') + '</span></div>'
+        + qcVelocidades(q)
         + '</div>';
       h += '<div class="qc-plano" data-qc-plano>' + qcPlano(plano, q) + '</div>';
       h += '<div class="qc-grade qc-cab"><div class="qc-rot">Curva</div><div></div>'
@@ -9381,11 +9413,23 @@ html,body{
     }
     h += '<text x="0" y="-38.5" fill="rgba(56,188,255,.85)" font-size="6" text-anchor="middle" letter-spacing="0.6">ACEL</text>';
     h += '<text x="0" y="44.5" fill="rgba(255,90,78,.85)" font-size="6" text-anchor="middle" letter-spacing="0.6">FREIO</text>';
-    h += '<text x="58" y="-53" fill="rgba(245,240,224,.50)" font-size="5" text-anchor="end">anéis 0,5 · 1 · 1,5 G</text>';
+    // Flávio 07/11 ~17h47 («pode tirar o texto que tem em cima [...] anéis»): saiu o texto dos anéis; os anéis ficam.
     // Flávio 07/11 ~11h20 («pode tirar [...] força G, reta, curva três passagens embaixo lá o ícone do legenda do fantasma»):
     // saíram o título «FORÇA G», o rótulo «<trecho> · N passagens» e a legenda do fantasma. O cérebro segue mandando
-    // rotulo/semFantasma (dado); a tela só deixou de escrever. Ficam anéis, eixos, ACEL, FREIO, casas, bolinha e fantasma.
+    // rotulo/semFantasma (dado); a tela só deixou de escrever. Ficam anéis (sem texto), eixos, ACEL, FREIO, casas, bolinha e fantasma.
     pinta('tv-nuvem', h + '</svg>');
+  }
+
+  // NÚMEROS DA VOLTA NO PAINEL DA FORÇA G (Flávio 07/11 ~17h47: «inclua lá no painel [...] qual tempo que está na volta, qual é
+  // o delta da melhor volta, qual é a velocidade que ele está naquele momento, coloca ali também grande, pode ser no lugar
+  // aquele texto que tem em cima à direita»): canto de cima à direita do vídeo, acima da nuvem. Os MESMOS números do topo do
+  // quadro de curvas (blocos.quadro: volta.decorridoS, volta.deltaAgoraS, kmh) — a tela não conta nada.
+  function desenharForcaNum(q){
+    if(!window.__modoTv) return;
+    var v = (q && q.volta) || {}, d = v.deltaAgoraS;
+    pinta('tv-forca-num', '<div><span class="fn-rot">Tempo</span><span class="fn-v">' + qcRelogio(v.decorridoS) + '</span></div>'
+      + '<div><span class="fn-rot">Δ melhor</span><span class="fn-v ' + (d == null ? 'fn-neutro' : d <= 0 ? 'fn-ganhou' : 'fn-perdeu') + '">' + (d == null ? '—' : qcSinal(d, 2)) + '</span></div>'
+      + '<div><span class="fn-rot">km/h</span><span class="fn-v">' + (q && q.kmh != null ? Math.round(q.kmh) : '—') + '</span></div>');
   }
 
   // GLASS (Flávio 06/11: quadro «glass cockpit» do tempo acelerando e do tempo freando): volta em curso × última × melhor,
@@ -9420,6 +9464,16 @@ html,body{
       .catch(function(e){ console.warn('[TV-GPS] plano do stint indisponível:', e); });
   }
   lerPlano(); setInterval(lerPlano, 60000);
+  // HISTÓRICO DAS VELOCIDADES (Flávio 07/11): voltas gravadas do carro na regulagem atual (porta única de leitura
+  // web/cockpit/historico-velocidades.js, só GET); a conta do máx/mín é do cérebro (quadro.velocidades). Falha guarda o último.
+  var historicoVel;
+  function lerHistoricoVel(){
+    import('/web/cockpit/historico-velocidades.js')
+      .then(function(m){ return m.lerHistoricoVelocidades({ carroId: CARRO_ID }); })
+      .then(function(r){ if(r) historicoVel = r; })
+      .catch(function(e){ console.warn('[TV-GPS] histórico das velocidades indisponível:', e); });
+  }
+  lerHistoricoVel(); setInterval(lerHistoricoVel, 60000);
 
   // FAIXA DA VOLTA INTEIRA (Flávio 28/10: "gráfico em linha da volta inteira, acelera e freia, volta atual ×
   // melhor volta, cursor andando no trecho"; refeita no mesmo dia: o G pela velocidade saía serrilhado). VELOCIDADE do

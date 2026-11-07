@@ -72,6 +72,7 @@ import { G_FREIO, G_ACEL, PARADO_KMH, trechoVale } from './cerebro-gps-tv.js';
 import { POLILINHA, COMPRIMENTO } from '../pista-cb-polyline.js';
 import { kmhParaMs } from '../../../src/domain/velocidade.js';
 import { FREIO_G, SOLTOU_G } from './freadas-mapa.js';
+import { velocidadesExtremas } from './velocidades-extremas.js';
 
 const r1 = (x) => Math.round(x * 10) / 10;
 const r2 = (x) => Math.round(x * 100) / 100;
@@ -642,6 +643,7 @@ export function criarCerebroTvBlocosGps() {
     return blocoPosicao(s, melhorV, refDoTrecho);
   }
 
+  const memoFaixa = new WeakMap();   // máx/mín de km/h por perfil de volta fechada (não muda)
   /** s = snapshot do cerebro-gps-tv (guardarVoltas: true). */
   function pacote(s, opts = {}) {
     if (!s) return null;
@@ -767,7 +769,11 @@ export function criarCerebroTvBlocosGps() {
       };
     }
 
-    return { stint, deltaAcum, curva, coach, faixa, quadro: montarQuadro(s, lista, ultima, vMelhor, refDoTrecho, faixa, stint),
+    const quadro = montarQuadro(s, lista, ultima, vMelhor, refDoTrecho, faixa, stint);
+    // topo do quadro (Flávio 07/11): maior/menor velocidade de todas as voltas na regulagem atual e da melhor volta —
+    // a conta é de velocidades-extremas.js; opts.historicoVel = a leitura de web/cockpit/historico-velocidades.js
+    if (quadro) quadro.velocidades = velocidadesExtremas({ voltas, melhor: vMelhor, historico: opts.historicoVel, memo: memoFaixa });
+    return { stint, deltaAcum, curva, coach, faixa, quadro,
       plano: planoDoStint(opts.plano, stint),
       tempoG: blocoTempoG(s, ultima, vMelhor), nuvemG: blocoNuvemG(s, voltas, refDoTrecho),
       posicao: blocoPosicao(s, vMelhor, refDoTrecho) };
