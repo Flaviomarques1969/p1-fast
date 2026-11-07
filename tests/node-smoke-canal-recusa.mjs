@@ -31,7 +31,7 @@ async function secao(nome, fn) { try { await fn(); } catch (e) { t(`seção inte
 // Cada carga é um módulo novo: o canal é decidido ao carregar, pelo endereço da página.
 const fonte = readFileSync(PONTE, 'utf8');
 let carga = 0;
-async function carregar(search) {
+async function carregar(search, hostname = 'localhost') {
   const linhasImport = fonte.match(/^import [^\n]*;$/gm) || [];
   if (!linhasImport.some((l) => /supabase-js/.test(l))) throw new Error('a ponte não importa o supabase-js (fonte mudou?)');
   let src = fonte;
@@ -52,7 +52,7 @@ async function carregar(search) {
   const reg = globalThis.__canalRecusa[id] = { abertos: [], enviados: [], avisos: [] };
   const avisoOriginal = console.warn;
   console.warn = (...a) => reg.avisos.push(a.join(' '));
-  globalThis.location = { search };
+  globalThis.location = { search, hostname };
   try {
     const mod = await import('data:text/javascript;charset=utf-8,' + encodeURIComponent(prologo + src));
     return { mod, reg };
@@ -97,6 +97,32 @@ await secao('3) ponte: usarCanal()', async () => {
   const d2 = d.mod.usarCanal('cockpit-bubi-dev-teste');
   const sd = await d.mod.startCloudBridge();
   t('nome certo por código depois de endereço errado → usa o nome certo (escolha explícita)', d2 === 'cockpit-bubi-dev-teste' && sd === 'online' && d.reg.abertos.join() === 'cockpit-bubi-dev-teste', `${d2} ${sd} ${d.reg.abertos}`);
+});
+
+// 4) Recibo da TV (06/11, conserto (2) do revisor do item 3): a TV aberta em DEV sem ?canal OUVE o AO VIVO, mas o
+//    recibo dela NÃO pode sair no canal de produção — só a TV do ar (p1box.vercel.app) publica recibo no AO VIVO.
+const recibo = { versao: 1, tv: 'teste', tvMs: 1, atrasoMs: 300 };
+await secao('4) recibo da TV: AO VIVO só da TV do ar', async () => {
+  const a = await carregar('', 'localhost');
+  const sa = await a.mod.startCloudBridge();
+  t('localhost sem ?canal: OUVE o AO VIVO (abre o canal — ouvir pode)', sa === 'online' && a.reg.abertos.join() === 'cockpit-bubi-live', `${sa} ${a.reg.abertos}`);
+  t('localhost sem ?canal: recibo NÃO sai no AO VIVO', a.mod.publishReciboTv(recibo) === false && a.reg.enviados.length === 0, a.reg.enviados.join());
+  const st = a.mod.getStats();
+  t('…conta a recusa e diz o motivo', st.recibosTvRecusados === 1 && st.recibosTv === 0 && /recibo da TV recusado/.test(String(st.lastError)), JSON.stringify(st));
+  const v = await carregar('', 'p1box-git-main-flavio.vercel.app');
+  await v.mod.startCloudBridge();
+  t('prévia da Vercel (outro host) sem ?canal: recibo NÃO sai no AO VIVO', v.mod.publishReciboTv(recibo) === false && v.reg.enviados.length === 0, v.reg.enviados.join());
+  const sem = await carregar('', '');
+  await sem.mod.startCloudBridge();
+  t('página sem host (arquivo/robô) sem ?canal: recibo NÃO sai no AO VIVO', sem.mod.publishReciboTv(recibo) === false && sem.reg.enviados.length === 0, sem.reg.enviados.join());
+  const ar = await carregar('?tv=1', 'p1box.vercel.app');
+  await ar.mod.startCloudBridge();
+  t('CONTROLE: TV do ar (p1box.vercel.app) → recibo sai no AO VIVO', ar.mod.publishReciboTv(recibo) === true && ar.reg.enviados.join() === 'cockpit-bubi-live:recibo-tv', ar.reg.enviados.join());
+  t('CONTROLE: …e conta como recibo enviado', ar.mod.getStats().recibosTv === 1 && ar.mod.getStats().recibosTvRecusados === 0, JSON.stringify(ar.mod.getStats()));
+  const dev = await carregar('?tv=1&canal=cockpit-bubi-dev-teste', 'localhost');
+  await dev.mod.startCloudBridge();
+  t('CONTROLE: localhost no canal de teste → recibo sai no canal de teste', dev.mod.publishReciboTv(recibo) === true && dev.reg.enviados.join() === 'cockpit-bubi-dev-teste:recibo-tv', dev.reg.enviados.join());
+  t('recibo vazio (null) não sai nem no canal de teste', dev.mod.publishReciboTv(null) === false && dev.reg.enviados.length === 1, dev.reg.enviados.join());
 });
 
 console.log(`\n${ok} ok, ${fail} falha`);

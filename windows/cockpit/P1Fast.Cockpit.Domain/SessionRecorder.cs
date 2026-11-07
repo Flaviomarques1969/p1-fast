@@ -131,7 +131,11 @@ public sealed class SessionRecorder
 
     private readonly ISessionStore _store;
     private readonly Func<double> _now;     // relógio monotônico (ms)
-    private readonly Func<long> _wall;      // relógio de parede (epoch ms) = tCapture
+    private readonly Func<long> _wall;      // relógio de parede (epoch ms) = tCapture — na hora do GPS quando há relógio
+    private readonly RelogioGps? _relogio;  // item 3 (06/11): diferença notebook→GPS aprendida no RaceBox
+    private long? _difGravada;              // diferença do último evento 'relogio' gravado nesta sessão
+    private bool _abriuSemDiferenca;        // sessão abriu antes do 1º quadro com UTC (início no relógio do notebook)
+    private long? _difPrimeira;             // 1ª diferença aprendida nesta sessão (corrige o início que nasceu sem ela)
     private readonly Func<string> _gerarId;
     private readonly Action<SessionEstado, string>? _onEstado;
     private readonly int _silencioMs;
@@ -157,14 +161,19 @@ public sealed class SessionRecorder
         Func<string>? gerarId = null,
         Action<SessionEstado, string>? onEstado = null,
         int silencioMs = SilencioFimMs,
-        AutoCaptura? auto = null)
+        AutoCaptura? auto = null,
+        RelogioGps? relogio = null)
     {
         ArgumentNullException.ThrowIfNull(store);
         _store = store;
         if (now is not null) _now = now;
         else { var sw = Stopwatch.StartNew(); _now = () => sw.Elapsed.TotalMilliseconds; }
-        _wall = wall ?? (() => DateTimeOffset.UtcNow.ToUnixTimeMilliseconds());
-        _gerarId = gerarId ?? (() => "sessao-" + DateTimeOffset.UtcNow.ToString("yyyy-MM-ddTHH-mm-ss-fff", CultureInfo.InvariantCulture));
+        // Item 3 (06/11): com o relógio do RaceBox, motor/eventos/início/fim/nome da sessão saem na hora
+        // do GPS (notebook + diferença) — com o notebook 5 dias atrasado, a gravação sai com a data certa.
+        var wallBase = wall ?? (() => DateTimeOffset.UtcNow.ToUnixTimeMilliseconds());
+        _relogio = relogio;
+        _wall = relogio is null ? wallBase : () => relogio.Corrigir(wallBase());
+        _gerarId = gerarId ?? (() => "sessao-" + DateTimeOffset.FromUnixTimeMilliseconds(_wall()).ToString("yyyy-MM-ddTHH-mm-ss-fff", CultureInfo.InvariantCulture));
         _onEstado = onEstado;
         _silencioMs = silencioMs;
         _auto = auto;
@@ -189,7 +198,9 @@ public sealed class SessionRecorder
     {
         var id = _gerarId();
         _sessao = (id, _wall(), _now(), sim);
-        _seq = 0; _nGps = 0; _nMotor = 0; _dropped = 0;
+        _seq = 0; _nGps = 0; _nMotor = 0; _dropped = 0; _difGravada = null;
+        _abriuSemDiferenca = _relogio is not null && !_relogio.TemDiferenca;
+        _difPrimeira = null;
         _janGps.Clear(); _janMotor.Clear(); _lacunas.Clear();
         _ultimoMono = _ultimoGpsMono = _ultimoMotorMono = _now();
         try { _store.NovaSessao(new SessionMeta(id, _sessao.Value.InicioWall, sim, "gravando")); } catch { /* best-effort */ }
@@ -203,9 +214,38 @@ public sealed class SessionRecorder
             _lacunas.Add((long)Math.Round(agora - desde));
     }
 
-    private SessionRecord? Gravar(string tipo, object? dados, string? rawHex, bool sim, double? velKmh = null)
+    // Item 3 (06/11): a gravação diz em que relógio está. 1º registro da sessão = evento 'relogio'
+    // (fonte gps|notebook + diferença notebook→GPS em ms); outro a cada mudança > 500 ms (acerto da hora
+    // do Windows no meio da sessão). O vídeo do notebook usa o relógio do notebook: vídeo + diferençaMs
+    // = hora do GPS. Fora da contagem de GPS/motor; falha de escrita conta como as outras.
+    public const long MudancaRelogioMs = 500;
+
+    private void MarcarRelogio()
+    {
+        if (_relogio is null || _sessao is null) return;
+        bool tem = _relogio.TemDiferenca;
+        long? dif = tem ? _relogio.DiferencaMs : null;
+        if (_seq > 0 && (_difGravada is null) == (dif is null)
+            && (dif is null || Math.Abs(dif.Value - _difGravada!.Value) <= MudancaRelogioMs)) return;
+        _difGravada = dif;
+        _difPrimeira ??= dif;
+        var reg = new SessionRecord
+        {
+            SessaoId = _sessao.Value.Id, Seq = ++_seq, Tipo = "evento", TWall = _wall(),
+            TMono = (long)Math.Round(_now()),
+            Dados = new { nome = "relogio", dados = new { fonte = tem ? "gps" : "notebook", diferencaMs = dif, fixesPelaUtc = _relogio.FixesPelaUtc } },
+        };
+        try { _store.Gravar(reg); _okWrites++; }
+        catch { _dropped++; if (_okWrites == 0 && _dropped >= 50) _storeMorto = true; }
+    }
+
+    private SessionRecord? Gravar(string tipo, object? dados, string? rawHex, bool sim, double? velKmh = null, long? tWall = null,
+                                  bool seguraSessao = true)
     {
         double agora = _now();
+        // Item 3 (06/11): registro que vem de FORA do carro (recibo da TV) só entra com a sessão já aberta e não
+        // conta como sinal de vida — não abre sessão, não marca lacuna e não adia o fim por silêncio.
+        if (!seguraSessao && _sessao is null) return null;
         if (tipo == "gps") { _algumGps = true; _ultimoGpsQualquerMono = agora; }
 
         // ── Captura AUTOMÁTICA por movimento (sem botão): abre quando o carro começa a
@@ -237,14 +277,15 @@ public sealed class SessionRecorder
         }
 
         if (_sessao is null) Abrir(sim);   // primeiro dado = carro ligou (ou começou a andar)
-        else MarcarLacuna(agora);          // buraco dentro da sessão fica registrado
+        else if (seguraSessao) MarcarLacuna(agora);   // buraco dentro da sessão fica registrado
+        MarcarRelogio();                   // item 3: em que relógio a gravação está (1º registro + mudanças)
 
         var reg = new SessionRecord
         {
             SessaoId = _sessao!.Value.Id,
             Seq = ++_seq,
             Tipo = tipo,
-            TWall = _wall(),
+            TWall = tWall ?? _wall(),      // GPS: a hora do próprio quadro (item 3); o resto: relógio da sessão
             TMono = (long)Math.Round(agora),
             Dados = dados,
             RawHex = rawHex,
@@ -255,7 +296,7 @@ public sealed class SessionRecorder
         try { _store.Gravar(reg); _okWrites++; }
         catch { _dropped++; if (_okWrites == 0 && _dropped >= 50) _storeMorto = true; }
 
-        _ultimoMono = agora;
+        if (seguraSessao) _ultimoMono = agora;
         if (tipo == "gps") { _nGps++; _ultimoGpsMono = agora; _janGps.Add(agora); }
         else if (tipo == "t4000") { _nMotor++; _ultimoMotorMono = agora; _janMotor.Add(agora); }
         return reg;
@@ -275,16 +316,25 @@ public sealed class SessionRecorder
 
     /// <summary>Grava um ponto de GPS cru (taxa de chegada), na mesma sessão/relógio.
     /// Passe velKmh quando souber a velocidade (ou um AmostraGps, de onde ela é lida)
-    /// pra a captura automática por movimento funcionar. Retorna null em espera/box.</summary>
-    public SessionRecord? Gps(object decoded, string? rawHex = null, bool sim = false, double? velKmh = null)
+    /// pra a captura automática por movimento funcionar. Retorna null em espera/box.
+    /// Item 3 (06/11): tWall = carimbo do fix (hora do GPS, RaceBoxFix.TWallMs); null = relógio da sessão.</summary>
+    public SessionRecord? Gps(object decoded, string? rawHex = null, bool sim = false, double? velKmh = null, long? tWall = null)
     {
-        lock (_lock) return Gravar("gps", decoded, rawHex, sim, velKmh);
+        lock (_lock) return Gravar("gps", decoded, rawHex, sim, velKmh, tWall is > 0 ? tWall : null);
     }
 
     /// <summary>Grava um evento (ex.: passou no box, marcou volta), na mesma sessão.</summary>
     public SessionRecord? Evento(string nome, object? dados = null, bool sim = false)
     {
         lock (_lock) return Gravar("evento", new { nome, dados }, null, sim);
+    }
+
+    /// <summary>Item 3 (06/11/2026): evento que chega de FORA do carro (recibo da TV do box). Só grava com a sessão
+    /// aberta (null em espera/box) e NÃO segura a sessão: não abre, não marca lacuna, não adia o fim por silêncio —
+    /// recibo de 10 em 10 s (ou de duas TVs) não pode manter aberta a gravação de um carro desligado.</summary>
+    public SessionRecord? EventoDeFora(string nome, object? dados = null)
+    {
+        lock (_lock) return Gravar("evento", new { nome, dados }, null, false, seguraSessao: false);
     }
 
     /// <summary>Vigia do fim: chamar ~1x/s. Sem dado há silencioMs => carro desligou.
@@ -315,7 +365,10 @@ public sealed class SessionRecorder
             Sim = s.Sim,
             Status = "encerrada",
             MotivoFim = motivo,
-            InicioWall = s.InicioWall,
+            // item 3: abriu antes de saber a diferença (motor antes do 1º quadro com UTC) e aprendeu depois →
+            // o início vai para a hora do GPS no fechamento (o nome do arquivo fica; o evento 'relogio' diz a troca).
+            // (a 1ª diferença, não a do fim: se o Windows acertou a hora no meio, a do fim já é outra)
+            InicioWall = _abriuSemDiferenca && _difPrimeira is long di ? s.InicioWall + di : s.InicioWall,
             FimWall = _wall(),
             DuracaoS = Math.Round(durMs / 100) / 10,
             NGps = _nGps,

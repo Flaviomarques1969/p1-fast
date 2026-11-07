@@ -4,7 +4,7 @@
 #   · Postgres (supabase/postgres 17.6.1.121, com pg_cron e pg_net) SÓ na rede docker --internal (não alcança a internet);
 #   · o relógio da migration é reapontado para a função LOCAL e desligado ANTES de qualquer dado entrar;
 #   · PostgREST v12.2.12 e edge-runtime v1.77.8 locais, chave de serviço gerada aqui (segredo de prova).
-# Etapas: A) migrations 0001..0056 · B) carga (time/carro/sessão do app copiados do ar + 3 gravações de 31/10 do git)
+# Etapas: A) migrations 0001..0057 · B) carga (time/carro/sessão do app copiados do ar + 3 gravações de 31/10 do git)
 #         C) orquestra direto contra a API local (tests/e2e-local-volta-sozinha.mjs)
 #         D) zera, liga o relógio e espera pg_cron → pg_net → função → banco fazerem sozinhos (VS_MODO=relogio)
 # Uso: bash tools/prova-local-volta-sozinha.sh [--manter]   (--manter deixa os containers de pé para olhar)
@@ -53,9 +53,16 @@ PSQL -c "select count(*) from pg_proc where proname like 'volta_sozinha_%'" | gr
 docker exec vs-pg psql -U postgres -h localhost -v ON_ERROR_STOP=1 -q -f /migs/0055_volta_sozinha.sql >/dev/null 2>&1; passo $? "a 0055 roda de novo sem erro (idempotente)"
 M56=$(ls "$TMP" | grep '^0056_'); [ -n "$M56" ]; passo $? "a 0056 (onde perdeu) entrou na lista"
 docker exec vs-pg psql -U postgres -h localhost -v ON_ERROR_STOP=1 -q -f "/migs/$M56" >/dev/null 2>&1; passo $? "a 0056 roda de novo sem erro (idempotente)"
+# 0057 (item 3, contexto na hora do GPS): roda de novo DEPOIS da 0055/0056 repetidas (elas recriam o contexto (text)) — a
+# 0057 tira essa assinatura e deixa UMA função de contexto só, com p_inicio_ms (com duas a API não sabe qual chamar)
+M57=$(ls "$TMP" | grep '^0057_'); [ -n "$M57" ]; passo $? "a 0057 (contexto na hora do GPS) entrou na lista"
+docker exec vs-pg psql -U postgres -h localhost -v ON_ERROR_STOP=1 -q -f "/migs/$M57" >/dev/null 2>&1; passo $? "a 0057 roda de novo sem erro (idempotente), depois da 0055 e da 0056"
+PSQL -c "select string_agg(pg_get_function_identity_arguments(oid), ' | ') from pg_proc where proname = 'volta_sozinha_contexto'" | grep -qx "p_gravacao text, p_inicio_ms numeric"; passo $? "contexto vigente: UMA função só, (p_gravacao, p_inicio_ms) — a (text) da 0056 saiu"
+PSQL -c "select count(*) from pg_proc where proname = 'volta_sozinha_contexto' and position('coalesce(p_inicio_ms, nullif(v_meta->>''t_ini_wall''' in prosrc) > 0" | grep -qx 1; passo $? "contexto vigente: o início que a conta manda vence o t_ini_wall do meta"
+grep -c "p_inicio_ms" "$TMP/$M56" | grep -qx 0; passo $? "CONTROLE: a 0056 não conhece p_inicio_ms (a régua distingue)"
 # gravar/contexto vigentes no banco = os da 0056: trecho exato do código (controle: a 0055 não tem nenhum dos dois)
 PSQL -c "select count(*) from pg_proc where proname = 'volta_sozinha_gravar' and position('coalesce(p_resultado->''reescrever''' in prosrc) > 0" | grep -qx 1; passo $? "gravar vigente no banco = o da 0056 (bloco reescrever)"
-PSQL -c "select count(*) from pg_proc where proname = 'volta_sozinha_contexto' and position('''sessaoDasGravacoes''' in prosrc) > 0" | grep -qx 1; passo $? "contexto vigente no banco = o da 0056 (sessaoDasGravacoes)"
+PSQL -c "select count(*) from pg_proc where proname = 'volta_sozinha_contexto' and position('''sessaoDasGravacoes''' in prosrc) > 0" | grep -qx 1; passo $? "contexto vigente no banco segue com o bloco da 0056 (sessaoDasGravacoes)"
 grep -c "coalesce(p_resultado->'reescrever'\|'sessaoDasGravacoes'" "$TMP/0055_volta_sozinha.sql" | grep -qx 0; passo $? "CONTROLE: a 0055 não tem nenhum dos dois trechos (a régua distingue)"
 PSQL -c "select count(*) from cron.job where jobname='volta-sozinha'" | grep -qx 1; passo $? "relógio: um agendamento só, mesmo rodando a 0055 duas vezes"
 # ANTES de qualquer dado: relógio para a função LOCAL e desligado
@@ -65,6 +72,7 @@ PSQL -c "select command||'|'||active from cron.job where jobname='volta-sozinha'
 # permissões, direto no banco
 neg() { docker exec vs-pg psql -U postgres -h localhost -tA -c "set role $1; $2" 2>&1 | grep -q "permission denied"; }
 neg anon "select * from public.volta_sozinha_pendentes(1)"; passo $? "CONTROLE: público não chama a fila"
+neg authenticated "select public.volta_sozinha_contexto('x', 1)"; passo $? "CONTROLE: login do app não chama o contexto novo (0057)"
 neg authenticated "select public.volta_sozinha_gravar('x','{}')"; passo $? "CONTROLE: login do app não grava resultado"
 neg service_role "select public.volta_sozinha_disparar('http://x')"; passo $? "CONTROLE: nem a chave de serviço aciona o relógio"
 neg anon "insert into public.volta_sozinha (gravacao) values ('x')"; passo $? "CONTROLE: público não escreve na tabela"

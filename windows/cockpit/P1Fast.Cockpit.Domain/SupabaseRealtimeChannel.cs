@@ -107,6 +107,12 @@ public sealed class SupabaseRealtimeChannel : ILiveChannel, IConfirmaEntrega, IA
 
     public const int HeartbeatSegundosDefault = 5;
 
+    /// <summary>Item 3 da fila da arquitetura (06/11/2026): a TV do box devolveu um recibo (evento 'recibo-tv' no
+    /// NOSSO canal) — quanto o dado demorou do carro até ela. Chamado no fio do laço de recebimento: quem ouve
+    /// tranca o que precisar (o gravador). Recibo inválido não dispara (ReciboTv.Ler = null).</summary>
+    public event Action<ReciboTv>? ReciboTvRecebido;
+    public const string EventoReciboTv = "recibo-tv";
+
     public SupabaseRealtimeChannel(
         string supabaseUrl,
         string anonKey,
@@ -334,6 +340,20 @@ public sealed class SupabaseRealtimeChannel : ILiveChannel, IConfirmaEntrega, IA
                     // Servidor recusou/fechou o NOSSO canal => offline (a religação do dono do
                     // laço da nuvem dispara porque Online passa a ser false).
                     if (topic == _topic || topic is null) MarcarDesconectado(socket);
+                    break;
+
+                case "broadcast":
+                    // Item 3 (06/11): só o recibo da TV interessa ao notebook; os outros broadcasts do canal
+                    // (painel, posição, evento…) seguem ignorados. Só do NOSSO topic.
+                    if (topic != _topic) break;
+                    if (root.TryGetProperty("payload", out var bp) && bp.ValueKind == JsonValueKind.Object
+                        && bp.TryGetProperty("event", out var be) && be.ValueKind == JsonValueKind.String
+                        && be.GetString() == EventoReciboTv
+                        && bp.TryGetProperty("payload", out var rp)
+                        && ReciboTv.Ler(rp) is { } recibo)
+                    {
+                        try { ReciboTvRecebido?.Invoke(recibo); } catch { /* quem ouve não derruba o laço */ }
+                    }
                     break;
             }
         }

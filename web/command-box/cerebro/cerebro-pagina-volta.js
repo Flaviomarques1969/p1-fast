@@ -19,6 +19,7 @@
 // ============================================================================
 
 import { criarCerebroGpsTv } from './cerebro-gps-tv.js';
+import { relogioDaGravacao, horaDaLinha } from './hora-do-gps.js';
 import { M_POR_GRAU_LAT, mPorGrauLng } from '../../../src/domain/geo.js';
 import { msParaKmh } from '../../../src/domain/velocidade.js';
 
@@ -43,15 +44,17 @@ function num(v) { return typeof v === 'number' && Number.isFinite(v) ? v : null;
  * Linhas da gravação → pontos no formato do evento 'gps' do canal, em ordem, sem repetição.
  * Aceita: linha do .jsonl do notebook {Tipo:'gps', TWall, Dados:{lat, lon, kmh, fix, hacc, gLong, gLat, zeroOk}},
  * amostra do replay {tipo:'gps', tWall, lat, lon, kmh} e o próprio ponto do canal {lat, lng, kmh, tWall}.
+ * Hora de cada ponto = relógio do PRÓPRIO GPS (hora-do-gps.js, item 3 de 06/11): gravação antiga lê a UTC do
+ * quadro bruto (RawHex); a nova já grava nessa hora. rel = relogioDaGravacao(linhas), quando quem chama já tem.
  */
-export function pontosDaGravacao(linhas) {
+export function pontosDaGravacao(linhas, rel = relogioDaGravacao(linhas)) {
   const out = [];
   for (const l of linhas || []) {
     if (!l || typeof l !== 'object') continue;
     const tipo = l.Tipo ?? l.tipo;
     if (tipo != null && tipo !== 'gps') continue;
     const d = l.Dados && typeof l.Dados === 'object' ? l.Dados : l;
-    const lat = num(d.lat), lng = num(d.lng ?? d.lon), t = num(l.TWall ?? l.tWall ?? d.tWall);
+    const lat = num(d.lat), lng = num(d.lng ?? d.lon), t = num(horaDaLinha(l, rel));
     if (lat == null || lng == null || t == null) continue;
     out.push({
       lat, lng, t,

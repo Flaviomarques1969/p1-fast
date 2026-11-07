@@ -36,7 +36,14 @@ if (!existsSync(join(PASTA, 'numeros.json')) || arquivos.length !== 3) {
 console.log(`  (gravações: ${EXT === '.json.gz' ? 'cópia compacta do git' : 'inteiras'} — ${DIR_GRAV})`);
 const N = JSON.parse(readFileSync(join(PASTA, 'numeros.json'), 'utf8'));
 const ler = f => { const b = readFileSync(join(DIR_GRAV, f)); return JSON.parse(EXT === '.json.gz' ? gunzipSync(b).toString('utf8') : b.toString('utf8')); };
-const gravacoes = arquivos.map(f => ({ id: f.slice(0, -EXT.length), linhas: ler(f) }));
+// Item 3 (06/11, relógio do GPS): a análise de 31/10 (numeros.json) foi medida no relógio do NOTEBOOK (TWall). Para esta
+// régua continuar valendo, as gravações entram aqui SEM o quadro bruto (RawHex) — a conta cai no TWall, como em 31/10.
+// A hora do próprio GPS (que a conta usa quando o quadro existe) se prova em tests/node-smoke-hora-do-gps.mjs, contra a
+// velocidade Doppler do GPS (régua que não depende de carimbo). Lá: trechos da análise erravam até 0,9 s; voltas ≤ 0,05 s.
+const semQuadro = linhas => linhas.map(r => (Array.isArray(r.amostras) ? { ...r, amostras: r.amostras.map(a => { if (!a || !('RawHex' in a)) return a; const { RawHex, ...b } = a; return b; }) } : r));
+const gravacoes = arquivos.map(f => ({ id: f.slice(0, -EXT.length), linhas: semQuadro(ler(f)) }));
+t('CONTROLE item 3: as gravações TÊM o quadro bruto (senão esta régua não estaria tirando nada)',
+  arquivos.some(f => ler(f).some(r => Array.isArray(r.amostras) && r.amostras.some(a => a && typeof a.RawHex === 'string'))));
 // rótulo da análise (manha-N / tarde-N) → gravação + número da volta, pela HORA de início (numeros.json traz HH:MM:SS)
 const hora = ms => new Intl.DateTimeFormat('pt-BR', { timeZone: 'America/Sao_Paulo', hour: '2-digit', minute: '2-digit', second: '2-digit' }).format(new Date(ms));
 
@@ -173,7 +180,7 @@ const chave = rot => porRotulo[rot] && (porRotulo[rot].g + '#' + porRotulo[rot].
 const calc = ondePerdeuDaSessao(res.map(r => r.pacote));     // em 31/10 as 3 gravações caíram na mesma sessão do app
 const sr = calc.sessaoResumo;
 t(`sessão: ideal ${N.ideal}, melhor ${N.melhor[2]}, ganho ${N.ganhoIdeal} (= análise), versão carimbada`, perto(sr.idealS, N.ideal, 0.002)
-  && sr.melhorS === N.melhor[2] && perto(sr.ganhoIdealS, N.ganhoIdeal, 0.002) && sr.versao === VERSAO && VERSAO === 'volta-sozinha/2', JSON.stringify(sr).slice(0, 200));
+  && sr.melhorS === N.melhor[2] && perto(sr.ganhoIdealS, N.ganhoIdeal, 0.002) && sr.versao === VERSAO && VERSAO === 'volta-sozinha/3', JSON.stringify(sr).slice(0, 200));
 t('sessão: a melhor volta é a ' + N.melhor[0], sr.melhor && sr.melhor.gravacao + '#' + sr.melhor.n === chave(N.melhor[0]));
 const top3Melhor = N.perdasDaMelhor.filter(p => p[1] > 0).sort((a, b) => b[1] - a[1]).slice(0, PERDAS_POR_VOLTA);
 const confere = (perdas, regua) => perdas.length === regua.length && regua.every(([nome, dif], i) => perdas[i].nome === nome && perto(perdas[i].difS, dif, 0.002));
@@ -343,8 +350,10 @@ function vigente(nome, ate = MIGS[MIGS.length - 1]) {
     const txt = readFileSync(join(RAIZ, 'supabase/migrations', f), 'utf8');
     const i = txt.indexOf(`create or replace function public.${nome}(`);
     if (i < 0) continue;
-    const j = txt.indexOf('$$;', txt.indexOf('$$', txt.indexOf(' as $$', i) + 5) + 2);
-    def = txt.slice(i, j > 0 ? j + 3 : undefined); onde = f;
+    // corpo = do «as $$» até o PRIMEIRO «$$;» depois dele (06/11: o recorte antigo pulava esse e engolia a função
+    // seguinte inteira — a régua achava campo no texto da vizinha). Sem os dois marcadores = vazio (reprova).
+    const k = txt.indexOf(' as $$', i), j = k < 0 ? -1 : txt.indexOf('$$;', k + 6);
+    def = j > 0 ? txt.slice(i, j + 3) : ''; onde = f;
   }
   return { def: def || '', onde };
 }
@@ -369,6 +378,86 @@ const del55 = deletes(sql), del56 = deletes(sql56);
 t('CONTROLE migration 0056: não cria tabela, não mexe no relógio, e não apaga nada que a 0055 já não apagava', sql56.length > 0
   && !/create table (?!temporary)|drop table (?!if exists pg_temp)|cron\./i.test(sql56.replace(/^\s*--.*$/gm, '')) && del56.length === 1 && del56.every(d => del55.includes(d)),
   JSON.stringify(del56.filter(d => !del55.includes(d))));
+
+// ── 10) item 3 (mig 0057, 06/11): o banco escolhe sessão do app e dia pelo início na HORA DO GPS ──
+// Achado 1 do revisor (revisor-item-3-20261106.md): a conta já corrigia o início pelo GPS, mas o contexto (0056) usava o
+// t_ini_wall do meta (relógio do notebook) → notebook 5 d atrás = «sem-sessao» e resumo do dia de outro dia.
+// Régua da FONTE: assinatura e regra lidas da migration vigente; argumentos lidos da orquestra.
+const MIG56 = MIGS.find(x => x.startsWith('0056_')) || '';
+t('CONTROLE régua: o recorte de cada função vigente para no fim DELA (uma criação só, termina em $$;)', ['volta_sozinha_contexto', 'volta_sozinha_gravar', 'volta_sozinha_partes']
+  .every(n => [undefined, MIG56].every(ate => { const d = vigente(n, ate).def; return d.length > 200 && (d.match(/create or replace function/g) || []).length === 1 && d.endsWith('$$;'); })));
+function assinatura(nome, ate) {
+  const v = vigente(nome, ate), m = /^create or replace function public\.\w+\(([^)]*)\)/.exec(v.def);
+  const ps = m ? m[1].split(',').map(s => s.trim()).filter(Boolean) : [];
+  return { nomes: ps.map(p => p.split(/\s+/)[0]), tipos: ps.map(p => p.split(/\s+/)[1]).join(', '), onde: v.onde };
+}
+const chamadasOrq = [...ORQ.matchAll(/rpc\('(\w+)',\s*\{([^}]*)\}\)/g)].map(m => ({ nome: m[1], args: [...m[2].matchAll(/(?:^|,)\s*(\w+)\s*:/g)].map(x => x[1]) }));
+const faltaArg = ate => chamadasOrq.flatMap(c => c.args.filter(a => !assinatura(c.nome, ate).nomes.includes(a)).map(a => `${c.nome}.${a}`));
+t(`cada argumento que a função manda existe na assinatura vigente do banco (${chamadasOrq.length} chamadas)`, chamadasOrq.length >= 6 && faltaArg().length === 0, faltaArg().join());
+t('CONTROLE régua: só até a 0056, falta p_inicio_ms no contexto (a régua distingue)', faltaArg(MIG56).join() === 'volta_sozinha_contexto.p_inicio_ms', faltaArg(MIG56).join());
+const aCtx = assinatura('volta_sozinha_contexto'), aCtx56 = assinatura('volta_sozinha_contexto', MIG56);
+const sqlCtx = aCtx.onde ? readFileSync(join(RAIZ, 'supabase/migrations', aCtx.onde), 'utf8') : '';
+const semComent = s => s.replace(/^\s*--.*$/gm, '');
+t(`migration ${aCtx.onde}: a assinatura velha do contexto (${aCtx56.tipos}) sai ANTES da nova (${aCtx.tipos}) nascer — com duas a API não sabe qual chamar`,
+  aCtx.tipos === 'text, numeric' && aCtx56.tipos === 'text' && (() => { const s = semComent(sqlCtx); const i = s.indexOf(`drop function if exists public.volta_sozinha_contexto(${aCtx56.tipos});`);
+    return i >= 0 && i < s.indexOf('create or replace function public.volta_sozinha_contexto('); })(), `${aCtx56.tipos} → ${aCtx.tipos}`);
+t(`migration ${aCtx.onde}: o contexto novo fecha ao público e abre só à chave de serviço`,
+  new RegExp(`revoke all on function public\\.volta_sozinha_contexto\\(${aCtx.tipos}\\) from public, anon, authenticated`).test(sqlCtx)
+  && new RegExp(`grant execute on function public\\.volta_sozinha_contexto\\(${aCtx.tipos}\\) to service_role`).test(sqlCtx));
+const corpoSql = d => semComent(d).replace(/\s+/g, ' ').trim();
+const d56 = vigente('volta_sozinha_contexto', MIG56).def, dVig = vigente('volta_sozinha_contexto').def;
+t('contexto vigente = o da 0056 com UMA troca só: o início que a conta mandou vence o t_ini_wall do meta (nulo = igual à 0056)',
+  corpoSql(d56).replace('(p_gravacao text)', '(p_gravacao text, p_inicio_ms numeric default null)').replace('v_ms := coalesce(nullif(', 'v_ms := coalesce(p_inicio_ms, nullif(') === corpoSql(dVig));
+t(`CONTROLE migration ${aCtx.onde}: não cria tabela, não apaga dado, não mexe no relógio nem em outra função`, sqlCtx.length > 0
+  && !/create table|drop table|delete from|cron\.|update public\./i.test(semComent(sqlCtx))
+  && (semComent(sqlCtx).match(/create or replace function public\.(\w+)/g) || []).join() === 'create or replace function public.volta_sozinha_contexto'
+  && (semComent(sqlCtx).match(/drop function if exists public\.(\w+)/g) || []).join() === 'drop function if exists public.volta_sozinha_contexto');
+{
+  // banco simulado que segue a regra do contexto LIDA da migration (até `ate`): início = p_inicio_ms quando a regra o usa
+  // e ele veio, senão o t_ini_wall do meta; candidata = sessão do app aberta até N h antes desse início (N lido do SQL).
+  const ATRAS = (5 * 24 + 4) * 3600e3;          // 05/11: Windows 5 d 4 h atrás
+  const atrasar = ls => ls.map(r => {
+    if (r.parte === 0 && r.sessao_meta) { const m = { ...r.sessao_meta }; for (const k of ['t_ini_wall', 't_fim_wall', 'started_at']) if (typeof m[k] === 'number') m[k] -= ATRAS; return { ...r, sessao_meta: m }; }
+    return Array.isArray(r.amostras) ? { ...r, amostras: r.amostras.map(a => (a && typeof a.TWall === 'number' ? { ...a, TWall: a.TWall - ATRAS } : a)) } : r;
+  });
+  const gM = gravacoes[1], comQuadro = ler(arquivos[1]);     // a manhã de 31/10 COM o quadro do GPS (RawHex), como chega da pista
+  async function rodar(linhas, ate) {
+    const def = vigente('volta_sozinha_contexto', ate).def;
+    const usaInicio = /v_ms := coalesce\(p_inicio_ms,/.test(def);
+    const horasJanela = Number((/between v_ini - interval '(\d+) hours' and v_ini/.exec(def) || [])[1]);
+    const gravados = []; let diaDoBanco = null;
+    const f = async (url, init) => {
+      const nome = url.split('/rpc/')[1], args = JSON.parse(init.body);
+      let corpo;
+      if (nome === 'volta_sozinha_reivindicar') corpo = true;
+      else if (nome === 'volta_sozinha_partes') corpo = linhas;
+      else if (nome === 'volta_sozinha_contexto') {
+        const m = linhas.find(r => r.parte === 0).sessao_meta;
+        const vIni = usaInicio && args.p_inicio_ms != null ? Number(args.p_inicio_ms) : (m.t_ini_wall ?? m.started_at);
+        const ini = Date.parse(sApp.data_inicio);
+        diaDoBanco = diaDe(vIni);
+        corpo = { carro: { id: m.carro_id, time_id: TIME }, candidatas: horasJanela > 0 && ini >= vIni - horasJanela * 3600e3 && ini <= vIni ? [sApp] : [],
+          voltas: [], pacotesDoDia: [], sessaoDasGravacoes: {} };
+      } else if (nome === 'volta_sozinha_gravar') { gravados.push(args.p_resultado); corpo = { inseridas: args.p_resultado.voltas.length }; }
+      else return new Response('rpc desconhecida ' + nome, { status: 404 });
+      return new Response(JSON.stringify(corpo), { status: 200 });
+    };
+    const r = await criarOrquestra({ rest: 'http://banco/rest/v1', chave: 'chave-servico', fetch: f }).processarUma(gM.id);
+    return { r, gr: gravados[0] || {}, diaDoBanco, horasJanela };
+  }
+  const certo = await rodar(comQuadro);
+  t('hora do GPS: notebook certo, gravação com quadro = pronta na sessão do app, dia 31/10', certo.gr.status === 'pronta' && certo.gr.sessao_app_id === 'sessao-app'
+    && certo.gr.dia === '2026-10-31' && certo.diaDoBanco === '2026-10-31' && certo.horasJanela === 12, JSON.stringify([certo.gr.status, certo.gr.dia, certo.diaDoBanco, certo.horasJanela]));
+  const atr = atrasar(comQuadro);
+  t('CONTROLE: a cópia está mesmo 5 d 4 h atrás no relógio do notebook (meta = 26/10)', diaDe(atr.find(r => r.parte === 0).sessao_meta.t_ini_wall) === '2026-10-26');
+  const vig = await rodar(atr);
+  t('hora do GPS: notebook 5 d 4 h atrás = pronta na MESMA sessão do app, dia 31/10 no banco e na conta, início = o real (± 2 s)',
+    vig.gr.status === 'pronta' && vig.gr.sessao_app_id === 'sessao-app' && vig.gr.dia === '2026-10-31' && vig.diaDoBanco === '2026-10-31'
+    && Math.abs(Date.parse(vig.gr.inicio_at) - meta.inicioMs) < 2000 && vig.gr.voltas.length === 4, JSON.stringify([vig.gr.status, vig.gr.dia, vig.diaDoBanco, vig.gr.inicio_at]));
+  const velho = await rodar(atr, MIG56);
+  t('CONTROLE: com o contexto da 0056 (meta do notebook) a mesma cópia cai em sem-sessao, dia 26/10 no banco — o defeito que a 0057 tira',
+    velho.gr.status === 'sem-sessao' && velho.diaDoBanco === '2026-10-26' && velho.gr.voltas.length === 0, JSON.stringify([velho.gr.status, velho.diaDoBanco]));
+}
 
 console.log(`\nRESULTADO: ${ok}/${ok + fail} — ${fail ? 'REPROVADO' : 'APROVADO'}`);
 process.exit(fail ? 1 : 0);
