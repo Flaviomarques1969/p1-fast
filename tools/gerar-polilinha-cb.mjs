@@ -9,7 +9,7 @@ const m = /<path[^>]*id="track"[^>]*\sd="([^"]+)"/.exec(HTML);
 if (!m) { console.error('NAO achei o #track no mockup'); process.exit(1); }
 const D = m[1];
 
-// mesmo parser do tools/recalibrar-mapa-command-box.mjs (M + cúbicas C ... Z)
+// mesmo parser do tools/recalibrar-mapa-command-box.mjs (M + cúbicas C ... Z) + retas L (desenho aprovado, 07/11)
 function parseTrackPath(d) {
   const toks = d.replace(/,/g, ' ').trim().split(/\s+/);
   const pts = []; let i = 0, cx = 0, cy = 0, sx = 0, sy = 0;
@@ -22,6 +22,7 @@ function parseTrackPath(d) {
     if (c === 'M') { cx=+toks[i+1]; cy=+toks[i+2]; sx=cx; sy=cy; pts.push([cx,cy]); i+=3; }
     else if (c === 'C') { const p1=[+toks[i+1],+toks[i+2]], p2=[+toks[i+3],+toks[i+4]], p3=[+toks[i+5],+toks[i+6]];
       cubic([cx,cy],p1,p2,p3,8); cx=p3[0]; cy=p3[1]; i+=7; }
+    else if (c === 'L') { cx=+toks[i+1]; cy=+toks[i+2]; pts.push([cx,cy]); i+=3; }   // reta: desenho aprovado do Flávio (07/11), um ponto por ponto dele
     else if (c === 'Z' || c === 'z') { if (cx!==sx||cy!==sy) pts.push([sx,sy]); i+=1; }
     else i+=1;
   }

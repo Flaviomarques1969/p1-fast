@@ -1892,3 +1892,7 @@ Ditado: «pode retirar os losangos, as bolas e os quadrados da pista na tela, po
   «Finalizar» do desenho segue ligada (arquivo web/editor-pista/desenho-aprovado.json). Avisar o Flávio NA MINHA janela quando o vídeo estiver no app.
 - 07/11 17h48 PONTO DE PARADA 1107-1748 (passe ~/.claude/retomadas/20261107-1748-tvbox.md): esperando ele finalizar o desenho; vídeo na Apple TV não iniciado.
 - 07/11 17h5x mockup e TelaGeral.swift LIBERADOS para imac-d6 (pedido Força G/velocidades); combinar antes de mexer no #track e na CaixaVideo.
+
+## RETOMADA 1107-1748 (07/11, depois do /clear)
+- Passe × conferido: HEAD 9fae5224f (= passe), desenho-aprovado.json NÃO existe (ele não finalizou), servidor 5198 no ar. Escuta religada.
+  Sigo no vídeo do app da Apple TV enquanto ele não finaliza.

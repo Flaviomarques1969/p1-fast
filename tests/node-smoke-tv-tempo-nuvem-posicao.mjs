@@ -308,6 +308,7 @@ t('régua ligada: a gravação de 31/10 fecha 4 voltas e a melhor é a 3', V.len
       for (let k = 1; k <= 8; k++) { const q = k / 8, w = 1 - q;
         TR.push([w * w * w * cx + 3 * w * w * q * p1[0] + 3 * w * q * q * p2[0] + q * q * q * p3[0], w * w * w * cy + 3 * w * w * q * p1[1] + 3 * w * q * q * p2[1] + q * q * q * p3[1]]); }
       cx = p3[0]; cy = p3[1]; i += 7;
+    } else if (c === 'L') { cx = +toks[i + 1]; cy = +toks[i + 2]; TR.push([cx, cy]); i += 3;   // reta (desenho aprovado do Flávio, 07/11)
     } else if (c === 'Z' || c === 'z') { if (cx !== sx || cy !== sy) TR.push([sx, sy]); i += 1; } else i += 1;
   }
   // lado contra a linha central do mockup: segmento mais perto, produto vetorial (y para baixo: negativo = esquerda)
@@ -316,7 +317,8 @@ t('régua ligada: a gravação de 31/10 fecha 4 voltas e a melhor é a 3', V.len
       let q = ((x - a[0]) * vx + (y - a[1]) * vy) / sq; q = q < 0 ? 0 : q > 1 ? 1 : q;
       const px = a[0] + q * vx, py = a[1] + q * vy, d = Math.hypot(x - px, y - py); if (d < m) { m = d; cr = vx * (y - py) - vy * (x - px); } }
     return cr < 0 ? -m : m; };
-  t('fonte: a linha central lida do mockup tem pontos (régua ligada)', TR.length > 2000, TR.length);
+  const N_FONTE = (D.match(/[MCL]/g) || []).length;   // régua da FONTE: um ponto por M/L, 8 por C (07/11: a linha passou a ser retas do desenho aprovado)
+  t('fonte: a linha central lida do mockup tem todos os pontos do traço (régua ligada)', N_FONTE > 500 && TR.length >= N_FONTE, [TR.length, N_FONTE]);
 
   // controles de geometria na própria linha central: em cima = centro; empurrado 5,5 u para a esquerda de quem anda = −5,5
   const k0 = 700, a = TR[k0], b = TR[k0 + 1], l = Math.hypot(b[0] - a[0], b[1] - a[1]), nx = (b[1] - a[1]) / l, ny = -(b[0] - a[0]) / l;   // (nx,ny) = esquerda (y para baixo)

@@ -1,13 +1,18 @@
 // node-smoke-proposta-desenho.mjs — catraca da PROPOSTA do desenho da pista (07/11/2026; tools/gerar-proposta-desenho-pista.mjs).
 // Confere, para cada largura: (1) o caminho real do carro cabe no asfalto proposto (≤ meia largura do meio da pista);
 // (2) cada ápice marcado pelo Flávio fica na BORDA (a meia largura do meio), do lado de dentro da curva;
-// (3) a linha oficial NÃO mudou (POLILINHA e #track iguais ao commit; a proposta é só camada).
+// (3) ADOTADA (painel p1fast-desenho-pista-1727 = A, 12 m; finalizada por ele na tela às 17:50 de 07/11): a linha oficial da TV
+//     (#track do mockup e POLILINHA) = web/editor-pista/desenho-aprovado.json, ponto a ponto; o cockpit do piloto continua intocado.
 // Controles (têm de reprovar): proposta deslocada uma largura para o lado; a linha cinza de hoje no lugar da proposta.
 import { readFileSync } from 'node:fs';
 import { execSync } from 'node:child_process';
 const R = process.cwd();
 const { PROPOSTAS, CAMINHO_DO_CARRO, CURVAS } = await import(R + '/web/editor-pista/proposta-desenho.js');
 const { POLILINHA } = await import(R + '/web/command-box/pista-cb-polyline.js');
+// linha cinza ANTERIOR (a de antes da adoção), lida do commit em que ainda valia — controle de que a régua enxerga a diferença
+const LINHA_ANTERIOR = (() => { const s = execSync('git show 9fae5224f:web/command-box/pista-cb-polyline.js').toString();
+  return JSON.parse(/export const POLILINHA = (\[.*?\]);/s.exec(s)[1]); })();
+const APROVADO = JSON.parse(readFileSync(R + '/web/editor-pista/desenho-aprovado.json', 'utf8'));
 const { TRECHOS_BRASILIA } = await import(R + '/web/command-box/trechos-brasilia.js');
 const { geoParaCommandBox: G } = await import(R + '/web/cockpit/pista-brasilia-commandbox.js');
 const o = G(-15.775, -47.899), ax = G(-15.775, -47.898), ay = G(-15.774, -47.899);
@@ -39,13 +44,23 @@ for (const P of PROPOSTAS) {
 // controles
 const P12 = PROPOSTAS.find((p) => p.largura_m === 12);
 const deslocada = P12.pontos.map((p) => [p[0] + 12 * PXM, p[1]]);
-const c1 = caminhoCabe(deslocada, 12), c2 = caminhoCabe(POLILINHA, 12);
+const c1 = caminhoCabe(deslocada, 12), c2 = caminhoCabe(LINHA_ANTERIOR, 12);
 t('controle: proposta deslocada 12 m REPROVA', !c1.cabe, `pior ${c1.pior.toFixed(1)}`);
-t('controle: linha cinza de hoje REPROVA (carro fora do asfalto de 12 m)', !c2.cabe, `pior ${c2.pior.toFixed(1)}`);
-// oficial intocada
-for (const f of ['web/command-box/pista-cb-polyline.js', '_design-reference/mockup-command-box-vista-piloto.html', 'web/cockpit/pista-oficial-brasilia.js']) {
-  let igual = false; try { execSync(`git diff --quiet HEAD -- "${f}"`); igual = true; } catch {}
-  t('oficial intocada: ' + f, igual);
+t('controle: linha cinza anterior REPROVA (carro fora do asfalto de 12 m)', !c2.cabe, `pior ${c2.pior.toFixed(1)}`);
+// oficial da TV = desenho aprovado (fonte: desenho-aprovado.json), ponto a ponto
+{
+  const igualPontos = (A, B, tol) => A.length === B.length && A.every((p, i) => Math.abs(p[0] - B[i][0]) <= tol && Math.abs(p[1] - B[i][1]) <= tol);
+  t('aprovado: finalizado por ele, 12 m', APROVADO.largura_m === 12 && APROVADO.pontos.length > 500 && !!APROVADO.salvo_em, [APROVADO.largura_m, APROVADO.pontos.length]);
+  t('aprovado: caminho do carro cabe no asfalto de 12 m', caminhoCabe(APROVADO.pontos, 12).cabe, caminhoCabe(APROVADO.pontos, 12).pior.toFixed(2));
+  const HTML = readFileSync(R + '/_design-reference/mockup-command-box-vista-piloto.html', 'utf8');
+  const D = /<path[^>]*id="track"[^>]*\sd="([^"]+)"/.exec(HTML)[1], toks = D.replace(/,/g, ' ').trim().split(/\s+/), TR = [];
+  for (let i = 0; i < toks.length; ) { if (toks[i] === 'M' || toks[i] === 'L') { TR.push([+toks[i + 1], +toks[i + 2]]); i += 3; } else i++; }
+  t('#track do mockup = desenho aprovado (só M/L, sem curva inventada)', !/ C /.test(D) && /Z\s*$/.test(D) && igualPontos(TR, APROVADO.pontos, 0.006), [TR.length, APROVADO.pontos.length]);
+  const fecha = POLILINHA.length === APROVADO.pontos.length + 1 ? POLILINHA.slice(0, -1) : POLILINHA;
+  t('POLILINHA do cérebro = desenho aprovado', igualPontos(fecha, APROVADO.pontos, 0.006), [POLILINHA.length, APROVADO.pontos.length]);
+  t('controle: a linha anterior NÃO passa por desenho aprovado', !igualPontos(LINHA_ANTERIOR, APROVADO.pontos, 0.006));
+  let cockpit = false; try { execSync('git diff --quiet 9fae5224f -- web/cockpit/pista-oficial-brasilia.js'); cockpit = true; } catch {}
+  t('cockpit do piloto intocado: web/cockpit/pista-oficial-brasilia.js', cockpit);
 }
 // FINALIZAR NA TELA (Flávio 07/11 ~17h50): a validação do servidor aceita a proposta e recusa linha estranha/salto/fora do mapa
 {
@@ -62,5 +77,5 @@ except Exception as e: print('RECUSA', e)"`, { input: JSON.stringify(pedido) }).
   t('tela: botão Finalizar e salvar chama a rota do servidor', tela.includes('id="salvar"') && tela.includes("/api/salvar-desenho"));
   t('tela: reabre com a versão finalizada dele', tela.includes("fetch('desenho-aprovado.json'"));
 }
-console.log(`linha cinza de hoje: carro chega a ${c2.pior.toFixed(1)} m dela (proposta 12 m: ${caminhoCabe(P12.pontos, 12).pior.toFixed(1)} m)`);
+console.log(`linha cinza anterior: carro chega a ${c2.pior.toFixed(1)} m dela (proposta 12 m: ${caminhoCabe(P12.pontos, 12).pior.toFixed(1)} m)`);
 console.log(`${ok}/${ok + falha} ok`); process.exit(falha ? 1 : 0);
