@@ -1754,3 +1754,17 @@ tvbox-freada-pista-1107 vivo (freadas-mapa.js, cerebro-gps-tv.js, blocos). Segue
 - 07/11 15h4x FEITO E NO AR (RETOMADA 1107-1540): simulador BUILD SUCCEEDED, foto 40 s/80 s com freadas (scratchpad 3737617e…/freada-2.png); TV web local 88 traços em #tv-freadas (tvweb-freada.png).
   Commit dd1b78e9b. Publicado: p1box dpl_UAHMmf7XhJX3fwSw6p1xfQN9CkvG (100/100; antes dpl_FsLz…, cópia p1box-ar-20261107-antes-freada), função volta-sozinha v7 (GET 405; antes v6 = 855f7132a, cópia volta-sozinha-v6-no-ar-antes-freada/),
   Apple TV reinstalada e aberta 15:48. Detalhe em PLANO-MIGRACAO-PRODUCAO.md. Falta só ele olhar na TV.
+
+## PEDIDO 07/11 ~15h55 — PISTA SÓ COM O ÁPICE, E O ÁPICE CERTO (território tvbox-apice-1107: mockup TV + TelaGeral.swift)
+Ditado: «pode retirar os losangos, as bolas e os quadrados da pista na tela, pode deixar só o ápice, mas o ápice aí está todo errado».
+- Marcas a tirar (só desenho; o cérebro segue contando): losango azul = trocas (desenharTrocas / marcas(extra.trocas)); bolas douradas = anel
+  de ENTRADA e ponto de SAÍDA de cada curva (desenharTrechosMapa / extra.curvas entrada/saida); triângulo lilás = traseira. Fica: cruz do ápice,
+  freada, rastro, carro. Provas que citam: node-smoke-gps-tv.mjs:723/730 (desenharTrocas/Traseira no quadro()), provar-cerebro.mjs:440 (dado, não desenho).
+- ÁPICE: vem do cadastro aprovado _design-reference/BARRAS-BRASILIA-FLAVIO-APROVADO-2026-05-27.json → trechos-brasilia.js (gerado) — o MESMO
+  que o cockpit do carro, o iPhone (curvas-da-casa) e a nuvem leem. MEDIÇÃO (scripts e saídas em apice-20261107/): nas 3 gravações de 31/10,
+  a cruz fica por FORA da trajetória do carro em CURVA 01 (13–17 m), CURVA 2 (6–9), JUNÇÃO (2–13), BRUXA (5–8), «S» (10–16), toda volta;
+  RETA OPOSTA e PLACAR ok (0–2 m). No desenho: 6 de 8 cruzes do lado de fora da curva (medicao-geometria.txt). Ao longo da pista estão perto
+  do ponto mais curvo (2–17 m; JUNÇÃO 42 m) — o erro é o LADO (fora em vez de dentro), não o lugar ao longo da curva.
+- PRÓXIMO: (1) tirar as marcas na TV web (modo TV) e no app → provas → publicar p1box + app; (2) ápice: o conserto mexe na casa única
+  (cockpit do carro, iPhone, nuvem, «N m do ápice») = decisão dele → painel perguntar com recomendação: ápice recalculado do GPS real
+  (ponto mais curvo da trajetória do carro nas voltas válidas, por DENTRO), aplicado na casa e regerado em todos.

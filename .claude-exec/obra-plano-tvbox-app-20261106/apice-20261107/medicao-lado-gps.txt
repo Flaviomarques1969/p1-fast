@@ -1,0 +1,30 @@
+
+sessao-2026-10-31T14-11-22-032.json.gz
+  CURVA 01               
+  CURVA DA RETA OPOSTA   0m FORA
+  CURVA 2                7m FORA
+  CURVA DA JUNÇÃO        2m FORA
+  CURVA DA BRUXA         8m FORA
+  CURVA DO PLACAR        1m dentro
+  CURVA "S"              
+  CURVA DA VITÓRIA       0m dentro
+
+sessao-2026-10-31T14-19-34-408.json.gz
+  CURVA 01               16m FORA · 17m FORA · 17m FORA · 16m FORA
+  CURVA DA RETA OPOSTA   2m dentro · 2m dentro · 1m dentro · 2m dentro · 2m dentro
+  CURVA 2                7m FORA · 7m FORA · 8m FORA · 8m FORA · 7m FORA
+  CURVA DA JUNÇÃO        4m FORA · 3m FORA · 4m FORA · 5m FORA · 5m FORA
+  CURVA DA BRUXA         8m FORA · 7m FORA · 7m FORA · 8m FORA · 7m FORA
+  CURVA DO PLACAR        0m dentro · 1m dentro · 1m FORA · 0m FORA · 0m FORA
+  CURVA "S"              10m FORA · 10m FORA · 10m FORA · 10m FORA
+  CURVA DA VITÓRIA       26m dentro · 26m dentro · 26m dentro · 26m dentro · 0m dentro
+
+sessao-2026-10-31T16-35-20-358.json.gz
+  CURVA 01               13m FORA · 15m FORA
+  CURVA DA RETA OPOSTA   2m FORA · 0m FORA
+  CURVA 2                9m FORA · 9m FORA · 6m FORA
+  CURVA DA JUNÇÃO        13m FORA · 7m FORA · 7m FORA
+  CURVA DA BRUXA         8m dentro · 5m FORA
+  CURVA DO PLACAR        8m dentro · 2m dentro
+  CURVA "S"              16m FORA · 12m FORA
+  CURVA DA VITÓRIA       23m dentro · 24m dentro
