@@ -83,6 +83,9 @@ const GERADAS = {
   'supabase/functions/volta-sozinha/cerebro.bundle.mjs': { gerador: 'tools/gerar-bundle-volta-sozinha.mjs' },
   // só os ápices (pecas): reserva do cockpit web e do mockup comparar-voltas; era dívida até 07/11 (ápices de 27/05)
   'web/cockpit/apices-semente-brasilia.js': { gerador: 'tools/gerar-trechos-brasilia.mjs', pecas: ['apice'] },
+  // nome e ORDEM DA VOLTA das curvas para o seed do iPhone e o seed web (5ª peça, painel p1fast-semente-iphone-1359)
+  'src/domain/curvas-da-casa-brasilia.js': { gerador: 'tools/gerar-trechos-brasilia.mjs' },
+  'ios/p1fast-core/Sources/P1FastCore/CurvasDaCasaBrasilia.swift': { gerador: 'tools/gerar-trechos-brasilia.mjs' },
   // só no ramo da TV (tv-box-aovivo); quando chegarem aqui, valem as mesmas regras
   'ios/p1fast-tv/Resources/cerebro-tv.js': { gerador: 'ios/p1fast-tv/tools/empacotar-cerebro.mjs', opcional: true },
   'ios/p1fast-ios/Resources/Cockpit/web/command-box/trechos-brasilia.js': { gerador: 'cópia de web/command-box/trechos-brasilia.js', opcional: true },
@@ -105,8 +108,9 @@ const DIVIDA_NUVEM = 'NUVEM track_segments';
 BASELINE_DIVIDAS[DIVIDA_NUVEM] = 'migration vigente da pista ainda com a entrada de 27/05 — sai com a migration nova (pacote de produção)';
 const DIVIDAS_SEM_COORDENADA = [   // ponto cego dos detectores: a prova é o texto da cópia
   { arquivo: '_design-reference/mockup-command-box-vista-piloto.html', marca: 'var CURVES = [', o: 'CURVES do mockup da TV (frações à mão)' },
-  { arquivo: 'ios/p1fast-core/Sources/P1FastCore/SeedBrasilia.swift', marca: 'apex: (', o: 'Seed do iPhone (ápice x/y da "volta 5")' },
-  { arquivo: 'src/domain/seed-tracks.js', marca: "nome: 'CURVA 01',", o: 'seed-tracks (ápice x/y da "volta 5")' },
+  // 07/11: nome e ordem das curvas já saem da casa (curvas-da-casa-brasilia.*); sobra o DESENHO (x/y/t/ápice da "volta 5", parcial)
+  { arquivo: 'ios/p1fast-core/Sources/P1FastCore/SeedBrasilia.swift', marca: 'apex: (', o: 'Seed do iPhone (desenho x/y/t/ápice da "volta 5"; nome e ordem já da casa)' },
+  { arquivo: 'src/domain/seed-tracks.js', marca: 'apexReference: { x: 145, y: 645 }', o: 'seed-tracks (desenho x/y/t/ápice da "volta 5"; nome e ordem já da casa)' },
   { arquivo: 'ios/p1fast-ios/Resources/Cockpit/cockpit-app-replay.html', marca: 'const RAIO = 40, SAIR = 60;', o: 'backup do replay do iPhone (obra do giro 24–30/06; nenhuma tela abre — preservado, não mexer)' },
 ];
 

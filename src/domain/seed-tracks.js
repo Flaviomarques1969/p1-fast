@@ -16,6 +16,7 @@ import { TrackLayouts, parciaisIguais } from './track-layout.js';
 import { TrackSegments, SegmentTipo } from './track-segment.js';
 import { buildLookup, snap } from '../telemetry/path-mapper.js';
 import { logger } from '../core/logger.js';
+import { CURVAS_DA_CASA_BRASILIA } from './curvas-da-casa-brasilia.js';
 
 // 2 âncoras de calibração (lat/lng ↔ viewBox x/y) pra MockProvider sintético.
 const BRASILIA_GEO_ANCORAS = [
@@ -45,32 +46,47 @@ const BRASILIA_LAP_TIME_S = 171.038;
 //     • nextStraightLength: medido aproximadamente do path SVG
 //   Cada trecho leva uma TAG `_apex_calibration` indicando que o valor
 //   é DEFAULT — Flavio confirma/move no configurador antes de track day.
-const BRASILIA_SEGMENTS = [
+const BRASILIA_SEGMENTS_DESENHO = [
   // P1 (0.00 - 42.76s)
-  { ordem:  0, nome: 'CURVA 01',              tipo: SegmentTipo.CURVA, parcialId: 'P1', x: 145, y: 645, tNaVolta:  7.6, ehTrecho: true,
+  { casa: 'ce78dc3a-ceb4-53b7-8481-d38b62cf1f22', tipo: SegmentTipo.CURVA, parcialId: 'P1', x: 145, y: 645, tNaVolta:  7.6, ehTrecho: true,
     apexReference: { x: 145, y: 645 }, apexStrategy: 'tardio',  cornerType: 'lenta',  nextStraightLength: 280, _apex_calibration: 'DEFAULT' },
   { ordem:  1, nome: 'RETA PRINCIPAL / BOX',  tipo: SegmentTipo.RETA,  parcialId: 'P1', x: 390, y: 630, tNaVolta: 98.0, ehTrecho: false },
-  { ordem:  2, nome: 'MERGULHO DA BRUXA',     tipo: SegmentTipo.CURVA, parcialId: 'P1', x: 315, y: 305, tNaVolta: 16.5, ehTrecho: true,
+  { casa: 'bb99ec7c-cc04-5f0d-9c38-494d72558815', tipo: SegmentTipo.CURVA, parcialId: 'P1', x: 315, y: 305, tNaVolta: 16.5, ehTrecho: true,
     apexReference: { x: 315, y: 305 }, apexStrategy: 'neutro',  cornerType: 'rapida', nextStraightLength: 80,  _apex_calibration: 'DEFAULT' },
-  { ordem:  3, nome: 'CURVA 2',               tipo: SegmentTipo.CURVA, parcialId: 'P1', x: 290, y:  85, tNaVolta: 21.1, ehTrecho: true,
+  { casa: 'c175d6f2-366d-52fc-aa72-f3254202b9b2', tipo: SegmentTipo.CURVA, parcialId: 'P1', x: 290, y:  85, tNaVolta: 21.1, ehTrecho: true,
     apexReference: { x: 290, y:  85 }, apexStrategy: 'tardio',  cornerType: 'media',  nextStraightLength: 220, _apex_calibration: 'DEFAULT' },
   // P2 (42.76 - 85.52s)
-  { ordem:  4, nome: 'CURVA DA JUNÇÃO',       tipo: SegmentTipo.CURVA, parcialId: 'P2', x: 600, y: 330, tNaVolta: 31.0, ehTrecho: true,
+  { casa: 'cf329fd2-6698-5b6b-a687-a5f551a47ece', tipo: SegmentTipo.CURVA, parcialId: 'P2', x: 600, y: 330, tNaVolta: 31.0, ehTrecho: true,
     apexReference: { x: 600, y: 330 }, apexStrategy: 'neutro',  cornerType: 'media',  nextStraightLength: 180, _apex_calibration: 'DEFAULT' },
   { ordem:  5, nome: 'PISCINA',               tipo: SegmentTipo.RETA,  parcialId: 'P2', x: 460, y: 275, tNaVolta: 40.0, ehTrecho: false },
   // P3 (85.52 - 128.28s)
-  { ordem:  6, nome: 'CURVA DA BRUXA',        tipo: SegmentTipo.CURVA, parcialId: 'P3', x: 225, y: 570, tNaVolta: 51.8, ehTrecho: true,
+  { casa: '3a4a6027-55d7-50b8-b338-72c4e556afdd', tipo: SegmentTipo.CURVA, parcialId: 'P3', x: 225, y: 570, tNaVolta: 51.8, ehTrecho: true,
     apexReference: { x: 225, y: 570 }, apexStrategy: 'tardio',  cornerType: 'lenta',  nextStraightLength: 380, _apex_calibration: 'DEFAULT' },
   { ordem:  7, nome: 'RETA DO MILITAR',       tipo: SegmentTipo.RETA,  parcialId: 'P3', x: 155, y: 335, tNaVolta: 56.0, ehTrecho: false },
   // P4 (128.28 - 171.04s)
-  { ordem:  8, nome: 'CURVA DO PLACAR',       tipo: SegmentTipo.CURVA, parcialId: 'P4', x: 335, y: 475, tNaVolta: 78.6, ehTrecho: true,
+  { casa: '5dfc81d1-041c-5047-b84d-0be051b14dcd', tipo: SegmentTipo.CURVA, parcialId: 'P4', x: 335, y: 475, tNaVolta: 78.6, ehTrecho: true,
     apexReference: { x: 335, y: 475 }, apexStrategy: 'neutro',  cornerType: 'media',  nextStraightLength: 120, _apex_calibration: 'DEFAULT' },
-  { ordem:  9, nome: 'CURVA "S"',             tipo: SegmentTipo.CURVA, parcialId: 'P4', x: 630, y: 525, tNaVolta: 89.2, ehTrecho: true,
+  { casa: '96baf23c-1b45-5bd6-8d07-a4d3c1670161', tipo: SegmentTipo.CURVA, parcialId: 'P4', x: 630, y: 525, tNaVolta: 89.2, ehTrecho: true,
     apexReference: { x: 630, y: 525 }, apexStrategy: 'duplo',   cornerType: 'rapida', nextStraightLength: 60,  _apex_calibration: 'DEFAULT' },
-  { ordem: 10, nome: 'CURVA DA VITÓRIA',      tipo: SegmentTipo.CURVA, parcialId: 'P4', x: 645, y: 650, tNaVolta: 93.5, ehTrecho: true,
+  { casa: '6c64bc49-bea4-5013-8de8-b858189ee425', tipo: SegmentTipo.CURVA, parcialId: 'P4', x: 645, y: 650, tNaVolta: 93.5, ehTrecho: true,
     apexReference: { x: 645, y: 650 }, apexStrategy: 'tardio',  cornerType: 'media',  nextStraightLength: 320, _apex_calibration: 'DEFAULT' },
   { ordem: 11, nome: 'RETA OPOSTA',           tipo: SegmentTipo.RETA,  parcialId: 'P4', x: 405, y: 555, tNaVolta: 75.0, ehTrecho: false },
 ];
+
+// PISTA ÚNICA (07/11/2026, painel p1fast-semente-iphone-1359, decisão B): NOME e ORDEM de cada curva saem da casa
+// (curvas-da-casa-brasilia.js, gerado de _design-reference/BARRAS-BRASILIA-FLAVIO-APROVADO-2026-05-27.json pela ordem da
+// volta). Cada curva acima só diz QUAL curva da casa ela é (casa: id da casa) e guarda o próprio desenho (x/y/t/ápice da
+// "volta 5", parcial) — dívida conhecida, catraca tests/node-smoke-pista-unica.mjs. A ordem do ARRAY não muda (o
+// seedCalcSegmentPct usa os vizinhos dele); muda o campo ordem: a k-ª curva da volta ocupa LUGARES_DE_CURVA[k-1] e as
+// retas ficam nos lugares delas. Gêmeo de SeedBrasilia.swift (mesmos lugares; prova TRK-06 do P1FastSmoke).
+export const LUGARES_DE_CURVA = [0, 2, 3, 4, 6, 8, 9, 10];
+const BRASILIA_SEGMENTS = BRASILIA_SEGMENTS_DESENHO.map(({ casa, ...s }) => {
+  if (!casa) return s;
+  const c = CURVAS_DA_CASA_BRASILIA.find(x => x.id === casa);
+  if (!c || !(c.ordemNaVolta >= 1 && c.ordemNaVolta <= LUGARES_DE_CURVA.length)) throw new Error(`seed-tracks: curva ${casa} não está em curvas-da-casa-brasilia.js (rode node tools/gerar-trechos-brasilia.mjs)`);
+  return { ...s, ordem: LUGARES_DE_CURVA[c.ordemNaVolta - 1], nome: c.nome };
+});
+export { BRASILIA_SEGMENTS };
 
 // Parciais de Brasília: 4 janelas de tempo igual (25% cada) da volta de referência.
 // Nomes descritivos úteis pro box ("Parcial 1 — saída box → Curva 2" etc.)
