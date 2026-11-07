@@ -275,16 +275,16 @@ t('régua ligada: a gravação de 31/10 fecha 4 voltas e a melhor é a 3', V.len
 
 // ════ 3b) nuvem na TELA — Flávio 07/11 ~11h20: «pode tirar [...] força G, reta, curva três passagens embaixo lá o ícone do
 // legenda do fantasma, pode deixar as outras coisas». A TV do navegador (desenharNuvem) não escreve mais «FORÇA G», o rótulo
-// do trecho nem a legenda do fantasma; ficam anéis, ACEL, FREIO, casas, bolinha viva e o fantasma. (O app: provar-cerebro.mjs.)
+// do trecho nem a legenda do fantasma (Flávio 07/11 ~17h47: sai também o texto dos anéis); ficam anéis, ACEL, FREIO, casas, bolinha viva e o fantasma. (O app: provar-cerebro.mjs.)
 // MOCKUP=<outro arquivo> roda a mesma régua noutra versão (controle com a cópia de antes).
 {
   const HTML = readFileSync(process.env.MOCKUP || new URL('../_design-reference/mockup-command-box-vista-piloto.html', import.meta.url), 'utf8');
   // sem os comentários (o comentário cita o que saiu; só o código desenha)
   const corpo = (HTML.match(/function desenharNuvem\(n, pos\)\{[\s\S]*?\n  \}\n/) || [''])[0].replace(/^\s*\/\/.*$/gm, '');
   t('nuvem na TV: régua ligada — achou desenharNuvem com anéis, ACEL, FREIO, casas e o fantasma',
-    corpo.length > 800 && /anéis 0,5 · 1 · 1,5 G/.test(corpo) && />ACEL</.test(corpo) && />FREIO</.test(corpo)
+    corpo.length > 800 && /\[0\.5, 1\.0, 1\.5\]\.forEach/.test(corpo) && />ACEL</.test(corpo) && />FREIO</.test(corpo)
       && /n\.celulas\.forEach/.test(corpo) && /class="nv-fant"/.test(corpo) && /n\.vivo/.test(corpo), corpo.length);
-  const sobra = ['FORÇA G', 'n.rotulo', 'semFantasma', 'fantasma = ', 'sem fantasma', 'nv-rot', 'nv-leg', 'sem G do RaceBox']
+  const sobra = ['anéis', 'FORÇA G', 'n.rotulo', 'semFantasma', 'fantasma = ', 'sem fantasma', 'nv-rot', 'nv-leg', 'sem G do RaceBox']
     .filter(x => corpo.includes(x));
   t('nuvem na TV: sem título «FORÇA G», sem rótulo «<trecho> · N passagens», sem legenda do fantasma', sobra.length === 0, sobra);
 }
@@ -363,7 +363,10 @@ t('régua ligada: a gravação de 31/10 fecha 4 voltas e a melhor é a 3', V.len
   t('voltas 2 e 3 (válidas): o carro sempre dentro do asfalto desenhado (|frac| < 1)', v23.length >= 250 && v23.every(x => !x.b.posicao.carro.alem), v23.length);
   t('controle: a bolinha anda dos dois lados (esquerda e direita aparecem na volta 3)',
     v23.some(x => x.b.posicao.carro.lado === 'esquerda') && v23.some(x => x.b.posicao.carro.lado === 'direita'));
-  t('controle: a bolinha usa a largura (|frac| > 0,5 em algum ponto da volta 3)', v23.some(x => Math.abs(x.b.posicao.carro.frac) > 0.5));
+  // 07/11: com a linha do desenho finalizado (passa mais perto do caminho do carro) o maior |frac| da volta 3 caiu de > 0,5 para 0,44;
+  // o controle continua sendo «não fica parada no meio»: |frac| > 0,3.
+  t('controle: a bolinha usa a largura (|frac| > 0,3 em algum ponto da volta 3)', v23.some(x => Math.abs(x.b.posicao.carro.frac) > 0.3),
+    Math.max(...v23.map(x => Math.abs(x.b.posicao.carro.frac))));
   t('fase da bolinha = fase do G do último ponto (freio/acel/alivio)', amostras.every(x => x.b.posicao.fase === x.faseUlt));
   t('controle: a bolinha fica vermelha (freio) e azul (acel) em algum momento', amostras.some(x => x.b.posicao.fase === 'freio') && amostras.some(x => x.b.posicao.fase === 'acel'));
   t('a posição já vale na volta 1 (só precisa do mapa) — sem fantasma, porque ainda não há volta válida',

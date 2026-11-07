@@ -2,7 +2,10 @@
 // a volta é calculada sozinha na nuvem depois de cada saída.
 // Casa da conta: web/command-box/cerebro/volta-sozinha.js. Offline, sem rede.
 // RÉGUA DA FONTE: o esperado sai da análise de 31/10 (numeros.json) e das gravações reais (sessao_dumps) — nada
-// digitado à mão. Padrão: a cópia compacta no git (web/command-box/fixtures/volta-sozinha-2026-10-31, gerada por
+// digitado à mão. 07/11: numeros.json REGERADO na linha do desenho finalizado pelo Flávio (commit 27f1b057c) pelo
+// mesmo roteiro da análise; conferido contra régua INDEPENDENTE (portões GPS, analise-linha-nova/medir-portoes.mjs da
+// obra-plano-tvbox-app-20261106: erro somado 0,538 s → 0,368 s). Cópia da régua antiga: analise-linha-nova/numeros-fixture-antes.json.
+// Padrão: a cópia compacta no git (web/command-box/fixtures/volta-sozinha-2026-10-31, gerada por
 // tools/gerar-fixture-volta-sozinha.mjs, que só grava se o resultado for idêntico ao da gravação inteira).
 // P1_VOLTAS_31_10=<pasta da análise> roda sobre as gravações inteiras. Sem nenhuma das duas a prova REPROVA.
 // Cada regra tem um CONTROLE que tem de dar o resultado oposto.

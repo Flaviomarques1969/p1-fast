@@ -1911,3 +1911,21 @@ Ditado: «pode retirar os losangos, as bolas e os quadrados da pista na tela, po
   analise-linha-nova/medir-portoes.mjs): |erro médio| somado 0,538 s (antiga) → 0,368 s (nova); CURVA 2 saída pior 0,438 → 0,036 s. Roteiro da análise rodado
   numa cópia: analise-linha-nova/numeros-linha-nova.json (ideal 154,914, ganho 2,427). PRÓXIMO: levar para a fixture (cópia antes = numeros-fixture-antes.json),
   triar os 3 controles restantes, bateria verde, commit, publicar a TV web/app; painel da grossura; depois o vídeo na Apple TV (Daily 0.41 só tem iOS — conferido).
+
+## RETOMADA 1107-1801 (07/11, janela «TVBOX - desenho da pista e vídeo na Apple TV», ttys010)
+- Passe × conferido: HEAD 27f1b057c (= passe); fixture numeros.json = numeros-fixture-antes.json (md5 3860…); numeros-linha-nova.json existe.
+  Árvore com alterações da janela «TVBOX - pedido Força G e velocidades» (território tvbox-velocidades-1107: cerebro-tv-blocos-gps.js, entrada-cerebro.js,
+  cerebro-pagina-volta.js e 2 novos) — não são minhas, não entram no meu commit. Sigo do passo 1 (régua da volta-sozinha).
+- 07/11 18h0x (tvbox-velocidades-1107) CÓDIGO ESCRITO, NÃO PROVADO, NÃO COMMITADO: migration 0059_regulagem_vigente_publica.sql (função
+  regulagem_vigente(p_carro) security definer, só id/nome/desde; NÃO aplicada na nuvem — hoje rpc dá 404, a porta trata como «do carro»);
+  web/command-box/cerebro/velocidades-extremas.js (casa da conta; usa faixaKmh, agora exportada de cerebro-pagina-volta.js — bundle
+  volta-sozinha só mudou o carimbo, já no commit 27f1b057c da f5); web/cockpit/historico-velocidades.js (porta GET); blocos → quadro.velocidades;
+  mockup (anéis sem texto, .tv-forca-num, qcVelocidades no lugar da .qc-ref, lerHistoricoVel); entrada-cerebro.js lerHistorico separado
+  (lerPlano intocado); Cerebro.swift (Velocidades + chama lerHistorico); TelaGeral.swift (NumerosForcaG bloco 315,64,251,46; quadranteVelocidades).
+  cerebro-tv.js regerado (impressão 2d5ec1b07ca310b4). Cópias antes: scratchpad 84b8e7c8…/ (mockup, TelaGeral, Cerebro, cerebro-pagina-volta).
+  A f5 já trocou a régua 3b (anéis) de node-smoke-tv-tempo-nuvem-posicao.mjs.
+- 07/11 18h05 PONTO DE PARADA 1107-1805 (passe ~/.claude/retomadas/20261107-1805-tvbox.md): seguir do smoke:tv-app.
+
+## RETOMADA 1107-1805 (07/11, janela «TVBOX - pedido Força G e velocidades», sessão tvbox-velocidades-1107)
+- Passe × conferido: arquivos do passe todos presentes e não commitados (git status); território tvbox-velocidades-1107 vivo no ttys004.
+  Os 4 tests/node-smoke-* e a fixture volta-sozinha modificados são da f5 — não entram no meu commit. Sigo do passo 1 (smoke:tv-app).

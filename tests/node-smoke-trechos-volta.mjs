@@ -80,14 +80,14 @@ t('real 21/06: 2 voltas fechadas, cada uma com um tempo por trecho', fechadas.le
 t('real 21/06: a soma dos trechos = tempo da volta (±0,002)', fechadas.every(v => perto(soma(v.trechos.map(x => x.tempoS)), v.tempoS, 0.002)),
   fechadas.map(v => soma(v.trechos.map(x => x.tempoS)) + ' × ' + v.tempoS).join('; '));
 // erro 2 (07/11): o ideal pelos trechos é só das voltas que valem — a volta 1 é aquecimento (box antes da linha),
-// então o ideal = a própria volta 2 (159,597). Controle: com as duas voltas (conta à mão) seria 159,485 com a PISTA ÚNICA
-// (07/11/2026, entrada 25 m antes da freada mais cedo: só a CURVA DA BRUXA +0,112 da volta 1); era 158,172 no cadastro
+// então o ideal = a própria volta 2 (159,597). Controle: com as duas voltas (conta à mão) seria 159,491 com a PISTA ÚNICA na linha do desenho finalizado (07/11; 159,485 na linha antiga)
+// (07/11/2026, entrada 25 m antes da freada mais cedo: só a CURVA DA BRUXA +0,106 da volta 1 = 159,597 − 0,106); era 158,172 no cadastro
 // de 27/05 (falso ganho de 1,379 s da entrada antiga na CURVA 01). Tempos das voltas não mudam (a linha de chegada não mexeu).
 const idealTodas = soma(fechadas[1].trechos.map((x, i) => Math.min(x.tempoS, fechadas[0].trechos[i].tempoS)));
 t('real 21/06: tempos 194,953 e 159,597; ideal pelos trechos que valem 159,597 (só a volta 2 vale)',
   perto(fechadas[0].tempoS, 194.953, 0.002) && perto(fechadas[1].tempoS, 159.597, 0.002) && fechadas[0].descarte === 'aquecimento'
   && perto(s.trechos.voltaIdealS, 159.597, 0.002) && s.trechos.voltaIdealS <= fechadas[1].tempoS, s.trechos.voltaIdealS);
-t('controle: com a volta de aquecimento junto o ideal seria 159,485 (conta à mão; 158,172 no cadastro de 27/05)', perto(idealTodas, 159.485, 0.002)
+t('controle: com a volta de aquecimento junto o ideal seria 159,491 (conta à mão; 158,172 no cadastro de 27/05)', perto(idealTodas, 159.491, 0.002)
   && !perto(idealTodas, s.trechos.voltaIdealS, 0.002), idealTodas);
 t('real 21/06: mínima do trecho ≤ entrada e ≤ saída, com o lugar', fechadas.every(v => v.trechos.every(x =>
   x.kmhMin != null && x.kmhMin <= x.kmhEntrada + 1e-9 && x.kmhMin <= x.kmhSaida + 1e-9 && x.minX != null)));
