@@ -237,7 +237,11 @@ struct Blocos: Decodable {
 /// ápice; a do trecho atual acesa), trocas de marcha prováveis e traseira (volta atual × anterior). x/y no espaço da pista.
 struct MapaExtra: Decodable {
     struct XY: Decodable { let x: Double; let y: Double }
-    struct Curva: Decodable { let i: Int; let nome: String; let entrada: XY?; let saida: XY?; let apice: XY? }
+    struct Curva: Decodable {
+        let i: Int; let nome: String; let entrada: XY?; let saida: XY?; let apice: XY?
+        /// todos os ápices da curva (07/11: ele marca à mão e pode pôr mais de um); nil em cérebro antigo → só `apice`
+        let apices: [XY]?
+    }
     struct Marcas: Decodable { let volta: [XY]; let ultima: [XY] }
     /// Freada desenhada (07/11): cada item [x1, y1, x2, y2, largura, cor 0xRRGGBB, opacidade] — desenhoDasFreadas.
     struct Freadas: Decodable { let linhas: [[Double]]; let tracos: [[Double]] }

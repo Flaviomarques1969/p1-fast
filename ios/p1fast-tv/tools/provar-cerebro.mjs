@@ -439,6 +439,10 @@ t('controle: mensagem estragada → 0 pontos, sem exceção', P1TV.gps('{nao é 
   t('mapa: as 7 curvas do cadastro com entrada, ápice e saída (no espaço do desenho)',
     mp.curvas.length === 7 && mp.curvas.every((c, k) => c.i === curvasR[k].i && c.entrada.x === curvasR[k].entrada.x
       && c.saida.y === curvasR[k].saida.y && c.apice && c.apice.x === curvasR[k].apice.x), mp.curvas.length);
+  // 07/11: a curva pode ter mais de um ápice (marcados à mão no editor) — o app recebe TODOS, na ordem do cérebro
+  t('mapa: cada curva leva todos os ápices do cérebro (lista apices)',
+    mp.curvas.every((c, k) => Array.isArray(c.apices) && c.apices.length >= 1
+      && JSON.stringify(c.apices) === JSON.stringify(curvasR[k].apices.map((a) => ({ x: a.x, y: a.y })))), JSON.stringify(mp.curvas.map((c) => c.apices && c.apices.length)));
   t('mapa: trecho em curso = o do cérebro', mp.trechoAtual === sR.voltaAtual.trechoAtual, mp.trechoAtual);
   t('mapa: trocas da volta e da última = as do cérebro', JSON.stringify(mp.trocas.volta) === JSON.stringify(sR.trocas.volta.map((p) => ({ x: p.x, y: p.y })))
     && JSON.stringify(mp.trocas.ultima) === JSON.stringify(sR.trocas.ultima.map((p) => ({ x: p.x, y: p.y }))) && mp.trocas.ultima.length > 0,

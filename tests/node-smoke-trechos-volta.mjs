@@ -19,7 +19,7 @@ const trechosDe = (cadastro, extra = {}) => criarCerebroGpsTv({ trechos: cadastr
 
 // 1) A cópia gerada é a fonte aprovada (régua nasce da fonte: a lista sai do JSON, não de nomes digitados aqui)
 const fonte = JSON.parse(ler(FONTE_TRECHOS_BRASILIA)).trechos;
-const CAMPOS = ['id', 'ordem', 'nome', 'entrada_line_gps', 'saida_line_gps', 'apice_gps'];
+const CAMPOS = ['id', 'ordem', 'nome', 'entrada_line_gps', 'saida_line_gps', 'apice_gps', 'apices_gps'];
 const difDaFonte = (copiaMod) => fonte.length !== copiaMod.length ? ['quantidade ' + copiaMod.length + ' × ' + fonte.length]
   : fonte.flatMap((f, i) => CAMPOS.filter(k => JSON.stringify(f[k]) !== JSON.stringify(copiaMod[i][k])).map(k => f.nome + '.' + k));
 t('cópia: trechos-brasilia.js = chave "trechos" do BARRAS aprovado (todos os campos)', fonte.length > 0 && difDaFonte(TRECHOS_BRASILIA).length === 0,

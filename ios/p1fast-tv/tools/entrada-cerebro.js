@@ -121,7 +121,9 @@ function mapa(agoraMs) {
   return {
     trechoAtual: at && typeof at.trechoAtual === 'number' ? at.trechoAtual : null,
     curvas: lista.filter((t) => t.tipo === 'curva' && xy(t.entrada) && xy(t.saida))
-      .map((t) => ({ i: t.i, nome: t.nome, entrada: xy(t.entrada), saida: xy(t.saida), apice: xy(t.apice) })),
+      .map((t) => ({ i: t.i, nome: t.nome, entrada: xy(t.entrada), saida: xy(t.saida), apice: xy(t.apice),
+        // curva com mais de um ápice (07/11): todos, para a tela desenhar uma cruz em cada
+        apices: (Array.isArray(t.apices) && t.apices.length ? t.apices : [t.apice]).map(xy).filter(Boolean) })),
     trocas: { volta: xys(tr.volta), ultima: xys(tr.ultima) },
     // o navegador não desenha triângulo nenhum sem giro no canal (`!ts.temGiro → ''`): a mesma regra sai pronta daqui
     traseira: ts.temGiro ? { volta: xys(ts.volta), ultima: xys(ts.ultima) } : { volta: [], ultima: [] },

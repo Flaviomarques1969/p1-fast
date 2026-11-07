@@ -11,7 +11,9 @@ const SAIDA = 'web/command-box/trechos-brasilia.js';
 const j = JSON.parse(readFileSync(FONTE, 'utf8'));
 if (!Array.isArray(j.trechos) || !j.trechos.length) { console.error('NAO achei a chave "trechos" em ' + FONTE); process.exit(1); }
 const trechos = j.trechos.map(t => ({ id: t.id, ordem: t.ordem, nome: t.nome,
-  entrada_line_gps: t.entrada_line_gps, saida_line_gps: t.saida_line_gps, apice_gps: t.apice_gps }));
+  entrada_line_gps: t.entrada_line_gps, saida_line_gps: t.saida_line_gps, apice_gps: t.apice_gps,
+  // 07/11: curva pode ter mais de um ápice (marcados à mão no editor web/editor-pista/apices.html); só sai se a casa tiver
+  ...(Array.isArray(t.apices_gps) && t.apices_gps.length ? { apices_gps: t.apices_gps } : {}) }));
 
 const js = `// trechos-brasilia.js — GERADO por tools/gerar-trechos-brasilia.mjs. NÃO editar à mão.
 // Fonte: ${FONTE} (o mesmo arquivo que o cockpit do carro lê). Catraca: tests/node-smoke-trechos-volta.mjs.

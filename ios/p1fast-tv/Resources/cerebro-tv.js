@@ -1,5 +1,5 @@
 // GERADO por ios/p1fast-tv/tools/empacotar-cerebro.mjs — NÃO EDITAR À MÃO.
-// impressao-da-fonte: 1faf16db1df32496
+// impressao-da-fonte: c129420fa0835d50
 // fontes (29): ios/p1fast-tv/tools/entrada-cerebro.js, src/domain/geo.js, src/domain/velocidade.js, web/cockpit/catalogo-treinos.js, web/cockpit/cockpit-state.js, web/cockpit/geo.js, web/cockpit/gps-fonte-unica.js, web/cockpit/mensagens-pedagogicas.js, web/cockpit/pista-brasilia-commandbox.js, web/cockpit/pista-oficial-brasilia.js, web/cockpit/supabase-config.js, web/cockpit/trecho-detector.js, web/cockpit/treino-stint.js, web/cockpit/velocidade.js, web/command-box/cerebro/cerebro-freadas.js, web/command-box/cerebro/cerebro-gps-tv.js, web/command-box/cerebro/cerebro-pagina-volta.js, web/command-box/cerebro/cerebro-tv-blocos-gps.js, web/command-box/cerebro/cerebro-tv-sinal.js, web/command-box/cerebro/cerebro-tv-visoes.js, web/command-box/cerebro/chegada-gps.js, web/command-box/cerebro/freadas-mapa.js, web/command-box/cerebro/hora-do-gps.js, web/command-box/cerebro/traseira-giro.js, web/command-box/cerebro/trechos-volta.js, web/command-box/cerebro/troca-marcha-g.js, web/command-box/pista-cb-polyline.js, web/command-box/tipos-curva-brasilia.js, web/command-box/trechos-brasilia.js
 (() => {
   // src/domain/geo.js
@@ -300,8 +300,10 @@
     for (const c of cadastro) {
       const e = o.ondeNaVolta(meio(c.entrada_line_gps).lat, meio(c.entrada_line_gps).lng);
       const s = o.ondeNaVolta(meio(c.saida_line_gps).lat, meio(c.saida_line_gps).lng);
-      const a = o.ondeNaVolta(c.apice_gps.lat, c.apice_gps.lng);
-      if (!e || !s || !a) return { lista: [], erro: `${c.nome}: linha fora do traçado` };
+      const gpsApices = Array.isArray(c.apices_gps) && c.apices_gps.length ? c.apices_gps : [c.apice_gps];
+      const noTracado = gpsApices.map((g) => o.ondeNaVolta(g.lat, g.lng));
+      const a = noTracado[0];
+      if (!e || !s || noTracado.some((x) => !x)) return { lista: [], erro: `${c.nome}: linha fora do traçado` };
       if (!(s.p > e.p)) return { lista: [], erro: `${c.nome}: saída não vem depois da entrada (ou a curva passa pela chegada)` };
       const tipo = tipoPorCurva[c.nome] || null;
       const item = {
@@ -313,7 +315,9 @@
         entrada: { x: r1(e.x), y: r1(e.y) },
         apice: { x: r1(a.x), y: r1(a.y) },
         saida: { x: r1(s.x), y: r1(s.y) },
-        apiceGps: { lat: c.apice_gps.lat, lng: c.apice_gps.lng }
+        apiceGps: { lat: gpsApices[0].lat, lng: gpsApices[0].lng },
+        apices: noTracado.map((x) => ({ x: r1(x.x), y: r1(x.y) })),
+        apicesGps: gpsApices.map((g) => ({ lat: g.lat, lng: g.lng }))
       };
       (tipo === TIPO_PE_EMBAIXO ? peEmbaixo : curvas).push(item);
     }
@@ -338,7 +342,9 @@
         entrada: c.entrada,
         apice: c.apice,
         saida: c.saida,
-        apiceGps: c.apiceGps
+        apiceGps: c.apiceGps,
+        apices: c.apices,
+        apicesGps: c.apicesGps
       });
       cursor = c.ate;
     }
@@ -1029,7 +1035,8 @@
     function medirApice(i, m, lat, lng) {
       const tr = trechos[i];
       if (!tr || tr.tipo !== "curva" || !tr.apiceGps) return;
-      const d = distMeters({ lat, lng }, tr.apiceGps);
+      const alvos = tr.apicesGps && tr.apicesGps.length ? tr.apicesGps : [tr.apiceGps];
+      const d = Math.min(...alvos.map((g) => distMeters({ lat, lng }, g)));
       if (m.apiceM == null || d < m.apiceM) m.apiceM = d;
     }
     function contarTrocas(v) {
@@ -3613,7 +3620,15 @@
     const tr = s.trocas || {}, ts = s.traseira || {};
     return {
       trechoAtual: at && typeof at.trechoAtual === "number" ? at.trechoAtual : null,
-      curvas: lista.filter((t) => t.tipo === "curva" && xy2(t.entrada) && xy2(t.saida)).map((t) => ({ i: t.i, nome: t.nome, entrada: xy2(t.entrada), saida: xy2(t.saida), apice: xy2(t.apice) })),
+      curvas: lista.filter((t) => t.tipo === "curva" && xy2(t.entrada) && xy2(t.saida)).map((t) => ({
+        i: t.i,
+        nome: t.nome,
+        entrada: xy2(t.entrada),
+        saida: xy2(t.saida),
+        apice: xy2(t.apice),
+        // curva com mais de um ápice (07/11): todos, para a tela desenhar uma cruz em cada
+        apices: (Array.isArray(t.apices) && t.apices.length ? t.apices : [t.apice]).map(xy2).filter(Boolean)
+      })),
       trocas: { volta: xys(tr.volta), ultima: xys(tr.ultima) },
       // o navegador não desenha triângulo nenhum sem giro no canal (`!ts.temGiro → ''`): a mesma regra sai pronta daqui
       traseira: ts.temGiro ? { volta: xys(ts.volta), ultima: xys(ts.ultima) } : { volta: [], ultima: [] },

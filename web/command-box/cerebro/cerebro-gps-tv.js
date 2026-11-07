@@ -363,10 +363,12 @@ export function criarCerebroGpsTv(opts = {}) {
 
   function novaMedida(kmhEntrada) { return { kmhEntrada, kmhMin: null, minX: null, minY: null, kmhSaida: null, apiceM: null }; }
   // ápice: o ponto chega mais perto do ápice cadastrado da curva i do que os anteriores? (mesma conta do carro)
+  // Curva com mais de um ápice (07/11): vale o mais perto de todos.
   function medirApice(i, m, lat, lng) {
     const tr = trechos[i];
     if (!tr || tr.tipo !== 'curva' || !tr.apiceGps) return;
-    const d = distMeters({ lat, lng }, tr.apiceGps);
+    const alvos = tr.apicesGps && tr.apicesGps.length ? tr.apicesGps : [tr.apiceGps];
+    const d = Math.min(...alvos.map(g => distMeters({ lat, lng }, g)));
     if (m.apiceM == null || d < m.apiceM) m.apiceM = d;
   }
 

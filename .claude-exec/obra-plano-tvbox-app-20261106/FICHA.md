@@ -1795,3 +1795,32 @@ Ditado: «pode retirar os losangos, as bolas e os quadrados da pista na tela, po
   cockpit Windows do carro lê apice_gps DIRETO (MainWindow.Live.cs:90 → SessaoReplay.cs:183; bolinha, distância, luz de freio), não como reserva;
   regra 27/05 = menor raio (web/cockpit/apice-calculator.js); entradas às 12h06 = 25 m antes da freada (14h19); iPhone lê cópia em
   ios/p1fast-ios/Resources/Cockpit/BARRAS-…json). Re-renderizado: 1 cartão. Aba ENFILEIRADA 16:18 (ele no Terminal); escuta ligada.
+- 07/11 16h4x RESPOSTA DO PAINEL p1fast-apice-certo-1613: C ALTERADA — ele marca à mão no editor com o rastro real por baixo; ponto TOTALMENTE
+  LIVRE e PODE TER MAIS DE UM ÁPICE NA MESMA CURVA (gravado em perguntar-historico.jsonl).
+- 07/11 16h5x EDITOR FEITO (DEV, nada no ar): web/editor-pista/apices.html (mapa no espaço da TV, geoParaCommandBox; rastro
+  web/editor-pista/rastro-editor.js gerado por tools/gerar-rastro-editor-apices.mjs das 3 gravações de 31/10; clicar põe, arrastar move,
+  Remover/Desfazer, zoom) + tools/servidor-editor-apices.py (porta 5198, POST /api/salvar-apices → casa: apices_gps lista + apice_gps = 1º,
+  cópia em _design-reference/versions/BARRAS-BRASILIA-ANTES-APICES-<data>.json, log versions/editor-apices.log). Prova do servidor numa
+  CÓPIA (scratchpad/prova-servidor): grava 2 ápices + cópia; recusa curva vazia, curva desconhecida, ponto fora de Brasília (4/4). Página
+  sem janela: 8 cruzes, 8 curvas, 3 rastros. Servidor 5198 ligado com nohup. Aberto para ele.
+- FALTA (depois que ele salvar): TV web e Apple TV desenharem TODAS as cruzes (apices_gps) e «N m do ápice» = o mais perto; gerar-trechos-brasilia
+  levar apices_gps; copiar a casa para ios/p1fast-ios/Resources/Cockpit/; regerar bundle volta-sozinha e cerebro-tv.js; provas; publicar
+  p1box + volta-sozinha + Apple TV; avisar que iPhone e notebook (página da ponte) atualizam quando ligados. Catraca nova para o editor/servidor.
+
+## RETOMADA 1107-1650 (07/11, depois do /clear)
+- Passe × conferido: HEAD d83867e4b; git com FICHA + apices.html (botão «Tudo») sem commit; servidor 5198 VIVO (pid 74942); editor-apices.log
+  NÃO existe e nenhuma cópia BARRAS-BRASILIA-ANTES-APICES-* → ele ainda NÃO salvou. Território tvbox-apice-1107 é desta janela (ttys010).
+  Segue do PRÓXIMO PASSO 2: consumidores com vários ápices enquanto ele marca.
+- 07/11 17h0x VÁRIOS ÁPICES POR CURVA — consumidores prontos e provados em DEV (nada no ar; casa ainda sem apices_gps porque ele não salvou).
+  Cópias antes: apice-20261107/copias-antes-varios-apices/ (7 arquivos). Mudou: trechos-volta.js (curva leva apices x,y + apicesGps; apice/apiceGps
+  = 1º; qualquer ápice fora do traçado = sem trechos), cerebro-gps-tv.js medirApice = o MAIS PERTO de todos, mockup desenharTrechosMapa = uma cruz
+  por ápice, entrada-cerebro.js mapa leva apices, Cerebro.swift MapaExtra.Curva.apices, TelaGeral.swift uma cruz por ápice,
+  gerar-trechos-brasilia.mjs copia apices_gps quando a casa tiver. Catraca NOVA tests/node-smoke-varios-apices.mjs (npm run smoke:varios-apices e no
+  smoke geral) 15/15; mutação com o cérebro antigo 14/15 (reprova). Triagem: 1 régua minha errada (achava que «o mais perto» seria sempre o
+  original; na última curva o deslocado 30 m cai no caminho do carro, 0,6 m) → régua = o menor dos dois medidos sozinhos. gps-tv: trava do app
+  procurava o texto antigo «if let a = c.apice» → régua atualizada para «for a in (c.apices»; com a TelaGeral antiga reprova (154/155).
+  Provas: varios-apices 15/15, tv-apice 16/16, trechos-volta 26/26 (régua ganhou apices_gps), pista-unica APROVADO, gps-tv 155/155,
+  volta-sozinha 124/124, arquitetura 62/62, tv-app 84/84 (nova: mapa leva todos os ápices), curvas-da-casa APROVADO, tv-visoes 119/119,
+  freadas-mapa 47/47; xcodebuild tvOS simulador BUILD SUCCEEDED. Editor exercitado com mouse real no meu controle (sem salvar): pôr 8→9 cruzes
+  (Salvar acende), arrastar 60 px, Remover, Desfazer até o estado salvo (Salvar apaga); casa intocada (0 cópias ANTES-APICES).
+  FALTA: ele marcar e salvar → regerar + copiar casa para o iPhone + provas + publicar p1box, volta-sozinha, Apple TV. Escuta do salvamento ligada.

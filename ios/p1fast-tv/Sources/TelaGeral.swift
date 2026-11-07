@@ -449,7 +449,8 @@ struct MapaGeral: View {
             for c in extra.curvas {
                 let aceso = c.i == extra.trechoAtual
                 let op = aceso ? 1.0 : 0.55
-                if let a = c.apice {
+                // uma cruz por ápice (07/11: a curva pode ter mais de um, marcados à mão no editor)
+                for a in (c.apices?.isEmpty == false ? c.apices! : (c.apice.map { [$0] } ?? [])) {
                     let r = (aceso ? 5 : 4) * u, q = p(a.x, a.y)
                     var cruz = Path()
                     cruz.move(to: CGPoint(x: q.x - r, y: q.y - r)); cruz.addLine(to: CGPoint(x: q.x + r, y: q.y + r))

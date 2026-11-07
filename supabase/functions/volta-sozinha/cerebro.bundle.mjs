@@ -8,13 +8,13 @@
 // fonte: web/cockpit/pista-oficial-brasilia.js sha256=eea10008c0fb19eef75d55e60986ecc27ee3df9ce9e8c537d0672441bf28577e
 // fonte: web/cockpit/trecho-detector.js sha256=0f47507bbfcef9066e27c0e63af47180fae16bf6db0c5a48acbcaeeb63cc7766
 // fonte: web/cockpit/velocidade.js sha256=41033786e25b67e88e4efc02f1b5bfb9f01f2c12b86c0e58de917dcf0897bd52
-// fonte: web/command-box/cerebro/cerebro-gps-tv.js sha256=d1f57afd8409dba548605125dd09ecde15def13b22ab16559a75dd62afa31438
+// fonte: web/command-box/cerebro/cerebro-gps-tv.js sha256=cf76479280bb3803330d326e515fe4edebd970aacd1f1cb21f796e3b5a526ccf
 // fonte: web/command-box/cerebro/cerebro-pagina-volta.js sha256=9fdb18522072d3f0a7a632f3c7d59cb31b4bf948d9141535e38199e97186c0b3
 // fonte: web/command-box/cerebro/chegada-gps.js sha256=d244a3957e625a4b2f9c7df67da68b2bcaafd46d2afe576780a7f0ad69709280
 // fonte: web/command-box/cerebro/freadas-mapa.js sha256=eaa35d79a97e50543360b6534986c59e7ff516f12e7f141e6326da44058702ae
 // fonte: web/command-box/cerebro/hora-do-gps.js sha256=30f3f27117bd7d60350cad9058538281988fd0e584b855d3f6602ad57bfccb2c
 // fonte: web/command-box/cerebro/traseira-giro.js sha256=c46b508c2df83ef53b5a580871f84147ace8dada4cf026991615dbbf3b8d286e
-// fonte: web/command-box/cerebro/trechos-volta.js sha256=e671dda911d0851b4a47c3308c49ddd4c6a42a934222876a549b4d59d29666a6
+// fonte: web/command-box/cerebro/trechos-volta.js sha256=80e9f59ef023a22c0afbf5855acd8e7fb9dd2ebedc6174249f8f1365f32ccc20
 // fonte: web/command-box/cerebro/troca-marcha-g.js sha256=4cc30d1b5609f716ae2263a0d6e11def672d6617c26cd3ac71df6fc31fc3fb29
 // fonte: web/command-box/cerebro/volta-sozinha.js sha256=52bc645390c896e6f2e30324ee39ce74a35bc157819d837ce2faa6e9e55fb85f
 // fonte: web/command-box/pista-cb-polyline.js sha256=59bb72b8a2d8cb4ff865235a84ec8e4fcff3b8e5f70c185f372c1d02a2136300
@@ -291,8 +291,10 @@ function montarTrechosDaVolta(cadastro, o) {
   for (const c of cadastro) {
     const e = o.ondeNaVolta(meio(c.entrada_line_gps).lat, meio(c.entrada_line_gps).lng);
     const s = o.ondeNaVolta(meio(c.saida_line_gps).lat, meio(c.saida_line_gps).lng);
-    const a = o.ondeNaVolta(c.apice_gps.lat, c.apice_gps.lng);
-    if (!e || !s || !a) return { lista: [], erro: `${c.nome}: linha fora do tra\xE7ado` };
+    const gpsApices = Array.isArray(c.apices_gps) && c.apices_gps.length ? c.apices_gps : [c.apice_gps];
+    const noTracado = gpsApices.map((g) => o.ondeNaVolta(g.lat, g.lng));
+    const a = noTracado[0];
+    if (!e || !s || noTracado.some((x) => !x)) return { lista: [], erro: `${c.nome}: linha fora do tra\xE7ado` };
     if (!(s.p > e.p)) return { lista: [], erro: `${c.nome}: sa\xEDda n\xE3o vem depois da entrada (ou a curva passa pela chegada)` };
     const tipo = tipoPorCurva[c.nome] || null;
     const item = {
@@ -304,7 +306,9 @@ function montarTrechosDaVolta(cadastro, o) {
       entrada: { x: r1(e.x), y: r1(e.y) },
       apice: { x: r1(a.x), y: r1(a.y) },
       saida: { x: r1(s.x), y: r1(s.y) },
-      apiceGps: { lat: c.apice_gps.lat, lng: c.apice_gps.lng }
+      apiceGps: { lat: gpsApices[0].lat, lng: gpsApices[0].lng },
+      apices: noTracado.map((x) => ({ x: r1(x.x), y: r1(x.y) })),
+      apicesGps: gpsApices.map((g) => ({ lat: g.lat, lng: g.lng }))
     };
     (tipo === TIPO_PE_EMBAIXO ? peEmbaixo : curvas).push(item);
   }
@@ -329,7 +333,9 @@ function montarTrechosDaVolta(cadastro, o) {
       entrada: c.entrada,
       apice: c.apice,
       saida: c.saida,
-      apiceGps: c.apiceGps
+      apiceGps: c.apiceGps,
+      apices: c.apices,
+      apicesGps: c.apicesGps
     });
     cursor = c.ate;
   }
@@ -931,7 +937,8 @@ function criarCerebroGpsTv(opts = {}) {
   function medirApice(i, m, lat, lng) {
     const tr = trechos[i];
     if (!tr || tr.tipo !== "curva" || !tr.apiceGps) return;
-    const d = distMeters({ lat, lng }, tr.apiceGps);
+    const alvos = tr.apicesGps && tr.apicesGps.length ? tr.apicesGps : [tr.apiceGps];
+    const d = Math.min(...alvos.map((g) => distMeters({ lat, lng }, g)));
     if (m.apiceM == null || d < m.apiceM) m.apiceM = d;
   }
   function contarTrocas(v) {

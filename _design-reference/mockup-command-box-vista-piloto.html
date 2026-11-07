@@ -9071,11 +9071,12 @@ html,body{
       var aceso = at && at.trechoAtual === t.i, op = aceso ? 1 : .55;
       if(!window.__modoTv) h += '<circle cx="' + t.entrada.x + '" cy="' + t.entrada.y + '" r="' + (aceso ? 7 : 5) + '" fill="none" stroke="#D4AF37" stroke-opacity="' + op + '" stroke-width="1.8"/>'
         + '<circle cx="' + t.saida.x + '" cy="' + t.saida.y + '" r="' + (aceso ? 4.5 : 3.2) + '" fill="#D4AF37" fill-opacity="' + op + '"/>';
-      if(t.apice){
-        var a = t.apice, r = aceso ? 5 : 4;
+      // curva pode ter mais de um ápice (Flávio 07/11, marcados à mão no editor): uma cruz para cada
+      (t.apices && t.apices.length ? t.apices : (t.apice ? [t.apice] : [])).forEach(function(a){
+        var r = aceso ? 5 : 4;
         h += '<path data-tv-apice="' + t.i + '" d="M' + (a.x - r) + ' ' + a.y + 'H' + (a.x + r) + 'M' + a.x + ' ' + (a.y - r) + 'V' + (a.y + r)
           + '" stroke="#FFFFFF" stroke-opacity="' + (aceso ? .95 : .6) + '" stroke-width="1.8" stroke-linecap="round"/>';
-      }
+      });
     });
     el.innerHTML = h;
   }

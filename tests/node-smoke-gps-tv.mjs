@@ -735,7 +735,7 @@ t('TV (07/11 ~15h55): pista SÓ com o ápice — sem losango, triângulo, anel d
   && /data-tv-apice=/.test(camada) && /function los\(p, r, op\)/.test(camada));
 { const app = ler('ios/p1fast-tv/Sources/TelaGeral.swift');
   t('app Apple TV (07/11 ~15h55): pista SÓ com o ápice — sem anel/ponto/losango/triângulo; cruz e freada ficam',
-    !/c\.entrada|c\.saida|marcas\(extra\.|losango:|ellipseIn: CGRect\(x: q\.x/.test(app) && /if let a = c\.apice/.test(app) && /extra\.freadas/.test(app)); }
+    !/c\.entrada|c\.saida|marcas\(extra\.|losango:|ellipseIn: CGRect\(x: q\.x/.test(app) && /for a in \(c\.apices/.test(app) && /extra\.freadas/.test(app)); }   // 07/11: uma cruz por ápice (lista apices)
 t('TV (item 9): camada não julga giro (sem detector, EXCESSO_ ou giro esperado na tela)',
   !/criarDetectorTraseira|traseira-giro|EXCESSO_|giroEsperado|giroZ/.test(camada));
 t('TV: a camada só exibe (não projeta GPS nem refaz G/volta)',
