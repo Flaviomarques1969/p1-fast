@@ -1839,3 +1839,9 @@ Ditado: «pode retirar os losangos, as bolas e os quadrados da pista na tela, po
   pelas passagens reais. Atenção: pista oficial é «NÃO SUAVIZAR» e a tela do iPhone tem a pista intocável → é PROPOSTA (camada ao lado no editor,
   oficial intocada) + painel perguntar para ele aprovar. Base: rastro das 3 gravações de 31/10 (web/editor-pista/rastro-editor.js), memória
   p1fast-pista-sem-bordas (carro ~9,5 m da linha central; sem bordas).
+
+## RETOMADA 1107-1713 (07/11, depois do /clear)
+- Passe × conferido: HEAD 3116662e4 (= passe), git limpo; ar p1box = dpl_DWczdNmiwkAoQ3skfQ7qX7wDkHfE (= passe). Segue do PRÓXIMO 1.
+- 07/11 17h2x PRÓXIMO 1 FEITO E NO AR: p1box dpl_ptoimdwde72oNbwSymmDdNbDsk6b (100/100; 4 mudaram, todos em /tv/; cópia antes p1box-ar-20261107-antes-apices),
+  função volta-sozinha v8 (GET 405; 3/3 = fonte; cópia antes volta-sozinha-v7-no-ar-antes-apices/), Apple TV reinstalada e aberta 17:18. PLANO anotado.
+- PRÓXIMO: PRÓXIMO 2 (proposta do desenho cinza da pista).
