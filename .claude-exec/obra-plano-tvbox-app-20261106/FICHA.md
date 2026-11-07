@@ -1991,3 +1991,4 @@ Ditado: «pode retirar os losangos, as bolas e os quadrados da pista na tela, po
 - Placar (scratchpad b8840b68…/placar.txt): 109 passaram, 1 falhou = node-smoke-schema-parity (antigo, triado). Corrente = 110 linhas.
 - Foto depois1-p.png (simulador F04A1F9D) × antes-p.png: barra estreita fixa, fundo verde da melhor, vermelho afinando (trail braking) de baixo para cima até o ápice,
   números grandes 211/99/158 no canto de cima à esquerda do mapa SEM cobrir a pista, margem lateral visível dos dois lados. Nenhum ajuste necessário.
+- 07/11 ~19h4x: commit 4e0cfe956 (barra + margem + catraca). Apple TV instalada do HEAD (abrir falhou: TV em repouso). p1box: prévia dpl_GER3GtHpSU7hf7jBTgcN2Qpp121K 104/104; promoção barrada pelo filtro → linha `!` para ele. Cópia do ar de antes: .claude-exec/p1box-ar-20261107-antes-barra. Detalhe no PLANO.

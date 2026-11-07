@@ -1,0 +1,256 @@
+// ============================================================================
+// VISÕES DA TV — casa ÚNICA das contas das visões da TV do box (Flávio, 07/11/2026 ~02h25:
+// «coloque os botões ali do lado direito [...] clica no botão, a gente muda aqui [...] a visão que a gente está olhando»
+// — visão geral, frenagem, saúde do motor, suspensão; «depois a gente conversa sobre isso»).
+//
+// Módulo PURO (docs/CONTRATO_DADOS.md §2): recebe o pacote do cérebro da TV (cerebro-gps-tv.js → snapshot) e devolve o
+// pacote de cada visão pronto para DESENHAR. A TV do navegador (mockup ?tv=1) e o app da Apple TV (ios/p1fast-tv, pelo
+// pacote gerado de tools/entrada-cerebro.js) usam ESTE arquivo — nenhuma tela refaz conta.
+//
+// Regra de honestidade (sem dado fictício): visão sem fonte diz o que falta e de onde viria; nada de número de exemplo.
+//  - FRENAGEM: a MESMA conta da tela «Freadas» do app da Apple TV (ios/p1fast-tv/Sources/TelaFreadas.swift, até 07/11 pelo
+//    tools/entrada-cerebro.js): página da volta → analisarFreadas, sobre os pontos que o cérebro aceitou (opção
+//    guardarPontos). Refeita só quando fecha volta nova. Desde o erro 4 (07/11) a página sai do cérebro AO VIVO
+//    (criarPaginaAoVivo: só os pontos novos, voltas do snapshot dele) — o mesmo pacote de montarPaginaVolta, sem
+//    recriar o cérebro e repassar a sessão inteira a cada volta (que travava a tela 0,4–0,9 s ao fechar volta).
+//  - MOTOR: a injeção do carro é FuelTech (FT450 hoje, FT470 depois); a leitura dela pelo notebook ainda não existe
+//    (fila da arquitetura, item 10). O canal tem a entrada 'sample' (formato de web/cockpit/cloud-bridge.js stripSample,
+//    herdado da injeção antiga): o que chegar por ela aparece aqui, contado; nada chegou = a visão diz isso.
+//    O que já existe do motor pelo GPS/G: trocas de marcha PROVÁVEIS (troca-marcha-g.js, via snapshot.voltas[i].trocas).
+//  - SUSPENSÃO: não há sensor de curso da suspensão. O que existe: pancadas do G vertical (gVert do notebook) por volta e
+//    os lugares que se repetem, e «traseira saiu» pelo giro (traseira-giro.js) — tudo já contado no cerebro-gps-tv.js.
+// ============================================================================
+
+import { criarPaginaAoVivo } from './cerebro-pagina-volta.js';
+import { analisarFreadas } from './cerebro-freadas.js';
+import { PANCADA_G } from './cerebro-gps-tv.js';
+import { FREOU_NO_PONTO_M, freouForaDoPonto } from './cerebro-tv-blocos-gps.js';
+
+/** As visões da TV, na ordem dos botões (coluna da direita). tecla = atalho no teclado da TV do navegador. */
+export const VISOES = Object.freeze([
+  Object.freeze({ id: 'geral', nome: 'Visão geral', tecla: '1' }),
+  Object.freeze({ id: 'frenagem', nome: 'Frenagem', tecla: '2' }),
+  Object.freeze({ id: 'motor', nome: 'Motor', tecla: '3' }),
+  Object.freeze({ id: 'suspensao', nome: 'Suspensão', tecla: '4' }),
+]);
+
+/** id válido de visão (o que vier da URL ou do controle); qualquer outro = visão geral. */
+export function visaoDe(id) {
+  const v = VISOES.find((x) => x.id === id);
+  return v ? v.id : 'geral';
+}
+
+/** Próxima/anterior na ordem dos botões (setas do teclado e do controle remoto), sem dar a volta. */
+export function visaoVizinha(id, passo) {
+  const i = VISOES.findIndex((x) => x.id === visaoDe(id));
+  return VISOES[Math.max(0, Math.min(VISOES.length - 1, i + (passo > 0 ? 1 : -1)))].id;
+}
+
+const num = (v) => (typeof v === 'number' && Number.isFinite(v) ? v : null);
+const xy = (p) => (p && p.x != null ? { x: p.x, y: p.y } : null);
+const ponto = (p) => (p ? { m: num(p.m), x: num(p.x), y: num(p.y), kmh: num(p.kmh) } : null);
+const r3 = (v) => Math.round(v * 1000) / 1000;
+
+// ─────────────────────────────── FRENAGEM ───────────────────────────────
+
+/** PacoteFreadas (cerebro-freadas.js) → recorte que a TV desenha: curva × volta, sem séries de gráfico nem trilha.
+ *  (Morava em ios/p1fast-tv/tools/entrada-cerebro.js até 07/11; mudou para cá para a TV do navegador usar o MESMO.) */
+export function freadasEnxuto(F) {
+  return {
+    ok: !!F.ok, motivo: F.motivo || null, temG: !!F.temG,
+    noPontoM: FREOU_NO_PONTO_M,   // erro 10: a régua do «freou no ponto» que a tela escreve na legenda (a cor vem de foraDoPonto)
+    ref: F.ref ? { n: F.ref.n, tempoS: num(F.ref.tempoS) } : null,
+    voltas: (F.voltas || []).map((v) => ({ n: v.n, tempoS: num(v.tempoS), valida: !!v.valida,
+      deltaMelhorS: num(v.deltaMelhorS), somaCurvasS: num(v.somaCurvasS) })),
+    curvas: (F.curvas || []).map((c) => ({
+      nome: c.nome, entrada: xy(c.entrada), apice: xy(c.apice), saida: xy(c.saida),
+      faixaM: num(c.consistencia && c.consistencia.faixaM),
+      passagens: c.passagens.map((p) => ({
+        volta: p.volta, ok: !!p.ok, motivo: p.motivo || null, freou: !!p.freou,
+        pisou: ponto(p.inicio), soltou: ponto(p.fim), minima: ponto(p.minima),
+        distM: num(p.distanciaFrenagemM), perdeuKmh: num(p.perdeuKmh), picoG: num(p.picoG), gMedio: num(p.gMedio),
+        tempoS: num(p.tempoS), deltaS: num(p.deltaS), vsRefM: num(p.vsRef && p.vsRef.freouM),
+        foraDoPonto: freouForaDoPonto(num(p.vsRef && p.vsRef.freouM)),   // true = pinta (mais de noPontoM), false = no ponto, null = sem medida
+      })),
+    })),
+  };
+}
+
+const SEM_VOLTA = Object.freeze({ ok: false, motivo: 'nenhuma volta fechada', temG: false, noPontoM: FREOU_NO_PONTO_M, ref: null, voltas: [], curvas: [] });
+
+/**
+ * Freadas da sessão até agora, refeitas só quando fecha volta nova, muda o descarte de alguma volta (o 'resfriamento'
+ * chega depois, quando o carro para na volta seguinte ou a transmissão acaba), a transmissão acaba/volta, ou o
+ * cérebro é outro (replay recria o cérebro). A página é montada com o MESMO fim de transmissão do snapshot
+ * (snap.fresco / snap.parado.contada) — senão a parada em curso viraria descarte num lado e não no outro (07/11).
+ * A última volta do snapshot entra na chave pela IDENTIDADE (erro 4, 07/11): snapshot de um quadro antes ou de outro
+ * cérebro com o mesmo número de voltas não deixa o cache preso numa página velha.
+ * @returns {{ ler(cerebro, snap): object, caminho(): object }}
+ *   cerebro = criarCerebroGpsTv({ guardarVoltas: true, guardarPontos: true }); snap = cerebro.snapshot(...)
+ */
+export function criarFreadasDaSessao() {
+  let pontosVistos = null, chaveVista = null, ultimaVista = null, cache = null;
+  const pagina = criarPaginaAoVivo(), memo = new WeakMap();
+  return {
+    ler(cerebro, snap) {
+      const pontos = cerebro && typeof cerebro.pontosAceitos === 'function' ? cerebro.pontosAceitos() : null;
+      const voltas = snap && Array.isArray(snap.voltas) ? snap.voltas : [];
+      const n = voltas.length;
+      // a parada em curso já contou no cérebro da TV (transmissão acabou, ou parado > PARADA_S) = conta também na página
+      const acabou = !!snap && (snap.fresco === false || !!(snap.parado && snap.parado.contada));
+      const chave = n + '|' + voltas.map((v) => v.descarte || '').join(',') + '|' + (acabou ? 'fim' : 'vivo');
+      const ultima = n ? voltas[n - 1] : null;
+      if (cache && pontos === pontosVistos && chave === chaveVista && ultima === ultimaVista) return cache;
+      pontosVistos = pontos; chaveVista = chave; ultimaVista = ultima;
+      // sem a opção guardarPontos o cérebro devolve [] (nunca null): com volta fechada e nenhum ponto guardado, dizer o motivo
+      if (!n) cache = SEM_VOLTA;
+      else if (!pontos || !pontos.length) cache = { ...SEM_VOLTA, motivo: 'o cérebro não guarda os pontos (opção guardarPontos desligada)' };
+      else cache = freadasEnxuto(analisarFreadas(pagina.ler(cerebro, { transmissaoAcabou: acabou }), { memo }));
+      return cache;
+    },
+    /** Por onde saiu a última página das freadas (ao vivo, ou o caminho antigo e por quê) — régua e medição. */
+    caminho() { return pagina.caminho(); },
+  };
+}
+
+// ─────────────────────────────── MOTOR ───────────────────────────────
+
+/** Canais do motor que o canal ao vivo sabe levar (evento 'sample', formato stripSample de web/cockpit/cloud-bridge.js). */
+export const CANAIS_MOTOR = Object.freeze([
+  Object.freeze({ chave: 'rpm', nome: 'Rotação', unidade: 'rpm', casas: 0 }),
+  Object.freeze({ chave: 'tpsPct', nome: 'Borboleta (TPS)', unidade: '%', casas: 0 }),
+  Object.freeze({ chave: 'mapBar', nome: 'Pressão no coletor (MAP)', unidade: 'bar', casas: 2 }),
+  Object.freeze({ chave: 'lambda', nome: 'Lambda (mistura)', unidade: '', casas: 2 }),
+  Object.freeze({ chave: 'waterTempC', nome: 'Temperatura da água', unidade: '°C', casas: 0 }),
+  Object.freeze({ chave: 'airTempC', nome: 'Temperatura do ar', unidade: '°C', casas: 0 }),
+  Object.freeze({ chave: 'batteryV', nome: 'Bateria', unidade: 'V', casas: 1 }),
+]);
+
+/** O que a central FuelTech mede (guia FuelTech × P1 Fast de 04/11) e o formato do canal ainda NÃO tem lugar para levar. */
+export const MOTOR_SEM_LUGAR_NO_CANAL = Object.freeze([
+  'pressão e temperatura do óleo', 'pressão do combustível', 'lambda alvo e correção', 'avanço de ignição',
+  'tempo e duty de injeção por bico', 'velocidade das rodas',
+]);
+
+/** Leitor das amostras do motor que chegam pelo canal ('sample'). Só conta e guarda o último valor — conta nenhuma. */
+export function criarLeitorMotor() {
+  let n = 0, ultimaT = null, fonte = null;
+  const canais = {};
+  for (const c of CANAIS_MOTOR) canais[c.chave] = { n: 0, valor: null };
+  return {
+    /** amostra = payload do evento 'sample' do canal; agoraMs = relógio da tela (o mesmo que vai no estado). */
+    amostra(s, agoraMs) {
+      if (!s || typeof s !== 'object') return false;
+      let teve = false;
+      for (const c of CANAIS_MOTOR) {
+        const v = num(s[c.chave]);
+        if (v != null) { canais[c.chave].n++; canais[c.chave].valor = v; teve = true; }
+      }
+      if (!teve) return false;
+      n++; ultimaT = num(agoraMs); fonte = typeof s.source === 'string' ? s.source : null;
+      return true;
+    },
+    estado() { return { n, ultimaT, fonte, canais: JSON.parse(JSON.stringify(canais)) }; },
+    reiniciar() { n = 0; ultimaT = null; fonte = null; for (const k of Object.keys(canais)) canais[k] = { n: 0, valor: null }; },
+  };
+}
+
+/** Pacote da visão MOTOR. snap = snapshot do cérebro; motor = criarLeitorMotor().estado() (ou null). */
+export function pacoteMotor(snap, motor, agoraMs) {
+  const m = motor || { n: 0, ultimaT: null, fonte: null, canais: {} };
+  const haS = m.ultimaT != null && num(agoraMs) != null ? r3((agoraMs - m.ultimaT) / 1000) : null;
+  const voltas = snap && Array.isArray(snap.voltas) ? snap.voltas : [];
+  return {
+    injecao: 'FuelTech FT450 (vai para FT470)',
+    temFonte: m.n > 0,
+    amostras: m.n,
+    fonte: m.fonte,
+    ultimaHaS: haS,
+    semFonteTexto: m.n > 0 ? null
+      : 'Nenhuma amostra do motor chegou ao canal nesta sessão. A leitura da injeção FuelTech pelo notebook ainda não existe (fila da arquitetura, item 10).',
+    canais: CANAIS_MOTOR.map((c) => {
+      const k = m.canais[c.chave] || { n: 0, valor: null };
+      return { chave: c.chave, nome: c.nome, unidade: c.unidade, casas: c.casas, valor: k.n ? k.valor : null, n: k.n };
+    }),
+    semLugarNoCanal: MOTOR_SEM_LUGAR_NO_CANAL.slice(),
+    trocas: {
+      provavel: true,
+      total: snap && snap.trocas ? snap.trocas.total : 0,
+      porVolta: voltas.map((v) => ({ n: v.n, tempoS: num(v.tempoS), descarte: v.descarte || null,
+        trocas: typeof v.trocas === 'number' ? v.trocas : null, buracoMedioS: num(v.trocaBuracoMedioS) })),
+      voltaAtual: snap && snap.trocas && Array.isArray(snap.trocas.volta) ? snap.trocas.volta.length : 0,
+    },
+  };
+}
+
+// ─────────────────────────────── SUSPENSÃO ───────────────────────────────
+
+function mediana(xs) {
+  const a = xs.filter((x) => x != null).slice().sort((p, q) => p - q);
+  if (!a.length) return null;
+  return a.length % 2 ? a[(a.length - 1) / 2] : (a[a.length / 2 - 1] + a[a.length / 2]) / 2;
+}
+
+/** Nome do trecho (curva ou reta) que contém a fração p da volta (trecho pode passar pela chegada). */
+function trechoDe(lista, p) {
+  if (!Array.isArray(lista)) return null;
+  for (const t of lista) {
+    const dentro = t.de <= t.ate ? p >= t.de && p < t.ate : p >= t.de || p < t.ate;
+    if (dentro) return t.nome;
+  }
+  return null;
+}
+
+/** Quantos lugares repetidos a visão mostra (mapa + tabela). */
+export const LUGARES_NA_TELA = 8;
+
+/** Os lugares que a TV mostra: os que se repetem em MAIS voltas e, no empate, os de MAIOR pancada (|G|); depois na
+ *  ordem da pista. (Até 07/11 03h1x eram os 8 primeiros da lista do cérebro — empate em voltas = ordem da pista —, e
+ *  numa sessão com dezenas de lugares só o começo da volta aparecia.) A lista do cérebro não muda: a visão geral usa. */
+export function lugaresDaTela(lugaresRepetidos) {
+  const todos = Array.isArray(lugaresRepetidos) ? lugaresRepetidos : [];
+  return todos.map((l, i) => ({ l, i }))
+    .sort((a, b) => b.l.voltas.length - a.l.voltas.length
+      || Math.abs(num(b.l.maxG) || 0) - Math.abs(num(a.l.maxG) || 0) || a.i - b.i)
+    .slice(0, LUGARES_NA_TELA).map((o) => o.l)
+    .sort((a, b) => a.frac - b.frac);
+}
+
+/** Pacote da visão SUSPENSÃO. snap = snapshot do cérebro da TV. */
+export function pacoteSuspensao(snap) {
+  const s = snap || {};
+  const pc = s.pancadas || { temGVert: false, total: 0, volta: [], lugaresRepetidos: [] };
+  const tr = s.traseira || { temGiro: false, sinalAprendido: false, total: 0, volta: [] };
+  const voltas = Array.isArray(s.voltas) ? s.voltas : [];
+  const distVolta = mediana(voltas.map((v) => num(v.distM)));   // só com a opção guardarVoltas
+  const lista = s.trechos && s.trechos.lista;
+  return {
+    temSensorCurso: false,
+    semSensorTexto: 'O carro não tem sensor de curso da suspensão. O que existe hoje sai do RaceBox: pancadas do G vertical e a traseira saindo pelo giro.',
+    pancadas: {
+      temGVert: !!pc.temGVert,
+      limiteG: PANCADA_G,
+      total: pc.total || 0,
+      voltaAtual: Array.isArray(pc.volta) ? pc.volta.length : 0,
+      // leituras do G vertical com o carro andando e quantas passam do limite (muita leitura acima = vibração do carro)
+      leituras: pc.leituras || 0,
+      pctAcima: pc.leituras ? Math.round((1000 * (pc.leiturasAcima || 0)) / pc.leituras) / 10 : null,
+      porVolta: voltas.map((v) => ({ n: v.n, tempoS: num(v.tempoS), descarte: v.descarte || null,
+        pancadas: typeof v.pancadas === 'number' ? v.pancadas : 0, maxG: num(v.pancadaMaxG) })),
+      lugaresTotal: Array.isArray(pc.lugaresRepetidos) ? pc.lugaresRepetidos.length : 0,
+      lugares: lugaresDaTela(pc.lugaresRepetidos).map((l) => ({
+        frac: l.frac, m: distVolta != null ? Math.round(l.frac * distVolta) : null, trecho: trechoDe(lista, l.frac),
+        voltas: l.voltas.slice(), n: l.n, maxG: num(l.maxG), x: num(l.x), y: num(l.y) })),
+    },
+    traseira: {
+      provavel: true, aConferir: tr.aConferir !== false,
+      temGiro: !!tr.temGiro, sinalAprendido: !!tr.sinalAprendido,
+      total: tr.total || 0,
+      voltaAtual: Array.isArray(tr.volta) ? tr.volta.length : 0,
+      porVolta: voltas.map((v) => ({ n: v.n, traseira: typeof v.traseira === 'number' ? v.traseira : 0, maxDps: num(v.traseiraMaxDps) })),
+    },
+  };
+}
+
+export default { VISOES, visaoDe, visaoVizinha, freadasEnxuto, criarFreadasDaSessao, CANAIS_MOTOR, MOTOR_SEM_LUGAR_NO_CANAL,
+  criarLeitorMotor, pacoteMotor, LUGARES_NA_TELA, lugaresDaTela, pacoteSuspensao };
