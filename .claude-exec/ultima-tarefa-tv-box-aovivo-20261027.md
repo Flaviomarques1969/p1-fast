@@ -329,3 +329,9 @@ PONTO DE PARADA 1027-1903 (27/10 ~19h03): E5 pronta em DEV (1b9857db6), PACOTE e
 
 - 07/11 01:58 PONTO DE PARADA RETOMAR 1107-0158 (passe ~/.claude/retomadas/20261107-0158-p1fast.md): linha de posição pronta em DEV e medida ao vivo; próximo = conserto «bolinha só depois da 1ª chegada» (FICHA da obra-plano-tvbox-app-20261106, último bloco) → REVISOR-4 → painel. Nada no ar.
 - 07/11 02:14 PONTO DE PARADA RETOMAR 1107-0209 (passe ~/.claude/retomadas/20261107-0209-p1fast.md): bolinha antes da 1ª chegada CONSERTADA e provada em DEV (posição 72/72, contraprovas 63/72 e 61/72, app 40/40); falta medir ao vivo (servidor :5199 agora sem cache), aplicar REVISOR-4 (REVISOR-4-proposta.md), REVISOR-5, painel e abrir — FICHA da obra-plano-tvbox-app-20261106. Nada no ar.
+
+## 07/11 02h47 — ponto de parada 1107-0247 (obra das VISÕES da TV)
+Itens 1 e 2 da FICHA obra-plano-tvbox-app-20261106 (bloco «07/11 02h40–02h47») prontos e provados; ERRO 1 era do emissor de teste, consertado
+com prova. Próximo: reiniciar emissor, prova tests/node-smoke-tv-visoes.mjs, mockup, app da Apple TV, painel. Passe 20261107-0247. Só DEV.
+
+- 07/11 02h56 — ponto de parada RETOMAR 1107-0256 (passe ~/.claude/retomadas/20261107-0256-tvbox.md): prova das visões 57/57 pronta; próximo = item 3 (coluna de botões no mockup), desenho decidido no fim da FICHA obra-plano-tvbox-app-20261106.

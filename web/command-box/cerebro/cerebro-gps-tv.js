@@ -171,6 +171,9 @@ export function criarCerebroGpsTv(opts = {}) {
   const guardarPontos = opts.guardarPontos === true;
   const aceitos = [];             // opção guardarPontos: pontos aceitos, na ordem (o mesmo objeto que entrou)
   let viuGVert = false;           // o canal já trouxe gVert (sem ele, «nenhuma pancada» não quer dizer pista lisa)
+  // leituras de gVert com o carro andando e quantas passam de PANCADA_G (07/11: na gravação de 31/10 são 15,5% — vibração,
+  // não pancada; a visão Suspensão mostra a porcentagem para a equipe julgar o limite, sem regra nova aqui)
+  let gVertLeituras = 0, gVertAcima = 0;
   const projetar = opts.projetar || ((lat, lng) => {
     if (!emFaixaBrasilia(lat, lng)) return null;
     const p = geoParaCommandBox(lat, lng);
@@ -343,7 +346,10 @@ export function criarCerebroGpsTv(opts = {}) {
     const zeroOk = temG && g.zeroOk === true;
 
     const gVert = typeof g.gVert === 'number' && Number.isFinite(g.gVert) ? g.gVert : null;
-    if (gVert != null) viuGVert = true;
+    if (gVert != null) {
+      viuGVert = true;
+      if (kmh != null && kmh >= PARADO_KMH) { gVertLeituras++; if (Math.abs(gVert) > PANCADA_G) gVertAcima++; }
+    }
     const progAqui = pos ? mod1(sentido * (pos.frac - fracChegada)) : null;
     verParada(t, kmh, progAqui);
 
@@ -555,6 +561,7 @@ export function criarCerebroGpsTv(opts = {}) {
       },
       pancadas: {
         temGVert: viuGVert,
+        leituras: gVertLeituras, leiturasAcima: gVertAcima,
         total: pancadas.length,
         volta: pancadas.filter(p => p.n === voltaN && p.x != null).map(p => ({ x: p.x, y: p.y, g: p.g })),
         ultima: ultima ? pancadas.filter(p => p.n === ultima.n && p.x != null).map(p => ({ x: p.x, y: p.y, g: p.g })) : [],

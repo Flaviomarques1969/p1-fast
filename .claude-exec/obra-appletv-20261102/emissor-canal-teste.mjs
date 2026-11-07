@@ -40,9 +40,21 @@ function msgsDaSessao(gz) {
   const out = []; for (let i = 0; i < canal.length; i += 5) { const bl = canal.slice(i, i + 5); out.push({ ...bl.at(-1), lote: bl.slice(0, -1) }); }
   return out;
 }
-const msgs = arq.endsWith('.gz') ? msgsDaSessao(arq)
+const gravadas = arq.endsWith('.gz') ? msgsDaSessao(arq)
   : readFileSync(arq, 'utf8').split('\n').filter(Boolean).map(l => JSON.parse(l));
-if (process.argv.includes('--so-converter')) { process.stdout.write(msgs.map(m => JSON.stringify(m)).join('\n')); process.exit(0); }
+// 07/11 (erro 1 da TV): a gravação de 31/10 acaba 10,7 s depois de o carro parar no box, e a repetição emendava direto na
+// saída do box — o cérebro da TV só marca o box com 20 s parado (PARADA_S), então a volta de entrada e a de saída do box
+// passavam como válidas (fantasma e anel verde «−16,51 s» falsos). Na pista o carro fica no box e o RaceBox segue mandando:
+// entre uma repetição e a outra o emissor manda o ÚLTIMO ponto, parado, por CAIXA_S (5 mensagens/s). --uma-vez não repete.
+const CAIXA_S = 30;
+function msgsDoBox(ult, s) {
+  const out = [];
+  for (let k = 1; k <= s * 5; k++) out.push({ ...ult, kmh: Math.min(ult.kmh ?? 0, 0.1), tWall: ult.tWall + k * 200, lote: [] });
+  return out;
+}
+const msgs = umaVez || !gravadas.length ? gravadas : [...gravadas, ...msgsDoBox(gravadas.at(-1), CAIXA_S)];
+// sai só depois de a escrita terminar (com process.exit logo em seguida, o cano recebia ~70 de 4 mil linhas — 07/11)
+if (process.argv.includes('--so-converter')) { process.stdout.write(msgs.map(m => JSON.stringify(m)).join('\n') + '\n', () => process.exit(0)); await new Promise(() => {}); }
 if (!msgs.length) { console.error('gravação vazia'); process.exit(4); }
 const t0 = msgs[0].tWall, dur = (msgs.at(-1).tWall - t0) / 1000;
 console.log(`gravação: ${msgs.length} mensagens, ${dur.toFixed(0)} s · canal ${canal}`);

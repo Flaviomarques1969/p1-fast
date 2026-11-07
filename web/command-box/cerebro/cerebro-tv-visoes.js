@@ -8,8 +8,9 @@
 // pacote gerado de tools/entrada-cerebro.js) usam ESTE arquivo — nenhuma tela refaz conta.
 //
 // Regra de honestidade (sem dado fictício): visão sem fonte diz o que falta e de onde viria; nada de número de exemplo.
-//  - FRENAGEM: a MESMA conta da tela do computador (web/volta/freadas.html): montarPaginaVolta → analisarFreadas, sobre os
-//    pontos que o cérebro aceitou (opção guardarPontos). Refeita só quando fecha volta nova.
+//  - FRENAGEM: a MESMA conta da tela «Freadas» do app da Apple TV (ios/p1fast-tv/Sources/TelaFreadas.swift, até 07/11 pelo
+//    tools/entrada-cerebro.js): montarPaginaVolta → analisarFreadas, sobre os pontos que o cérebro aceitou (opção
+//    guardarPontos). Refeita só quando fecha volta nova.
 //  - MOTOR: a injeção do carro é FuelTech (FT450 hoje, FT470 depois); a leitura dela pelo notebook ainda não existe
 //    (fila da arquitetura, item 10). O canal tem a entrada 'sample' (formato de web/cockpit/cloud-bridge.js stripSample,
 //    herdado da injeção antiga): o que chegar por ela aparece aqui, contado; nada chegou = a visão diz isso.
@@ -84,8 +85,10 @@ export function criarFreadasDaSessao() {
       const n = snap && Array.isArray(snap.voltas) ? snap.voltas.length : 0;
       if (cache && pontos === pontosVistos && n === voltasVistas) return cache;
       pontosVistos = pontos; voltasVistas = n;
-      if (!pontos) cache = { ...SEM_VOLTA, motivo: 'o cérebro não guarda os pontos (opção guardarPontos desligada)' };
-      else cache = n ? freadasEnxuto(analisarFreadas(montarPaginaVolta(pontos))) : SEM_VOLTA;
+      // sem a opção guardarPontos o cérebro devolve [] (nunca null): com volta fechada e nenhum ponto guardado, dizer o motivo
+      if (!n) cache = SEM_VOLTA;
+      else if (!pontos || !pontos.length) cache = { ...SEM_VOLTA, motivo: 'o cérebro não guarda os pontos (opção guardarPontos desligada)' };
+      else cache = freadasEnxuto(analisarFreadas(montarPaginaVolta(pontos)));
       return cache;
     },
   };
@@ -195,6 +198,9 @@ export function pacoteSuspensao(snap) {
       limiteG: PANCADA_G,
       total: pc.total || 0,
       voltaAtual: Array.isArray(pc.volta) ? pc.volta.length : 0,
+      // leituras do G vertical com o carro andando e quantas passam do limite (muita leitura acima = vibração do carro)
+      leituras: pc.leituras || 0,
+      pctAcima: pc.leituras ? Math.round((1000 * (pc.leiturasAcima || 0)) / pc.leituras) / 10 : null,
       porVolta: voltas.map((v) => ({ n: v.n, tempoS: num(v.tempoS), descarte: v.descarte || null,
         pancadas: typeof v.pancadas === 'number' ? v.pancadas : 0, maxG: num(v.pancadaMaxG) })),
       lugares: (pc.lugaresRepetidos || []).slice(0, 8).map((l) => ({

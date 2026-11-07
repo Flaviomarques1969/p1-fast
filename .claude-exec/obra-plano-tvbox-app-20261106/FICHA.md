@@ -628,3 +628,72 @@ Ordem 02h25 (botões de visões) não começada — confere. Sigo: (1) aplicar R
 Passe × conferido agora: território tvbox-visoes-1107 em /dev/ttys002 = esta janela — confere; emissor TESTE pid 51814 vivo (4h53),
 :5199 pid 35349 e :5198 pid 68114 ouvindo — confere; git sem commit novo depois de 348b7da19 (02:08) — confere. Código das visões: nada
 escrito — sigo do item 1 do bloco «07/11 02h33–02h38».
+- 07/11 02h40–02h47 (retomada 1107-0238) — FEITO E PROVADO:
+  · ITEM 1 FEITO: cerebro-gps-tv.js ganhou opção guardarPontos + pontosAceitos() + pancadas.temGVert + pancadas.leituras/leiturasAcima
+    (gVert com kmh ≥ PARADO_KMH). Padrão desligado. Provas: node tests/node-smoke-gps-tv.mjs 106 ok/0 fail; smoke:tv-tempo-nuvem-posicao 72/72.
+    Cópia antes: _versoes/cerebro-gps-tv-antes-visoes-20261107.js (+ mockup, entrada-cerebro.js, P1FastTVApp.swift e emissor copiados).
+  · ITEM 2 FEITO (falta a prova em tests/): web/command-box/cerebro/cerebro-tv-visoes.js — VISOES, visaoDe, visaoVizinha, freadasEnxuto
+    (cópia da de entrada-cerebro.js; o app AINDA usa a dele — trocar no item 5), criarFreadasDaSessao().ler(cerebro, snap), CANAIS_MOTOR
+    (formato stripSample do cloud-bridge.js), MOTOR_SEM_LUGAR_NO_CANAL, criarLeitorMotor (conta 'sample' do canal), pacoteMotor,
+    pacoteSuspensao. Rodado na gravação 31/10 (scratchpad olhar-visoes.mjs): 20697 aceitos, 4 voltas, freadas ok ref V3 157,341 s 7 curvas;
+    motor sem amostra; trocas 104 (20/24/23/14 por volta); pancadas 778 (161/167/152/147), 15,4% das leituras de gVert acima de 0,15 G
+    (zero certo: parado p50 0,002) = vibração da montagem de 31/10, a visão MOSTRA a % (sem regra nova); traseira 0 com giro e sinal aprendido.
+  · AUDITORIA — 2 defeitos do EMISSOR DE TESTE (.claude-exec/obra-appletv-20261102/emissor-canal-teste.mjs, cópia em _versoes/), consertados:
+    (a) não mandava gVert/giroZ (o notebook manda: MainWindow.Live.cs ["gVert"], ["giroZ"]) → TV de teste sem pancada/traseira;
+    (b) ERRO 1 = artefato do emissor: a gravação acaba 10,7 s depois de parar no box (PARADA_S = 20) e a repetição emendava na saída do
+    box → volta de 185,4 s válida. Agora manda o último ponto parado 30 s entre repetições (CAIXA_S). (c) --so-converter cortava a saída
+    no cano (69 de 4206 linhas) → sai depois da escrita. PROVA: medicoes-tela/erro1-box/prova-erro1-box.mjs (.saida.txt): contraprova sem
+    box = nada descartado (v5 185,4 s válida); prova = v4 resfriamento, v5 215,4 s parada, v6 aquecimento → RESULTADO: APROVADO.
+    Limite que fica: 1ª volta de sessão que começa com o carro andando (sem parada vista) não vira aquecimento — regra dele («quem marca é a parada»).
+  · O EMISSOR VIVO (pid 51814) AINDA RODA O CÓDIGO VELHO → reiniciar: kill 51814; nohup node .claude-exec/obra-appletv-20261102/emissor-canal-teste.mjs
+    web/command-box/fixtures/volta-sozinha-2026-10-31/sessao-2026-10-31T14-19-34-408.json.gz cockpit-bubi-dev-appletv > <scratchpad>/emissor.log 2>&1 &
+  · PRÓXIMO: prova tests/node-smoke-tv-visoes.mjs (+ no "smoke") → ITEM 3 mockup. Atenção: replay-tv.js:189-190 usa ↑↓ (velocidade) e ←→
+    (botões) → no replay as visões trocam só por 1-4 e clique; ↑↓ só fora do replay. Mockup: novoCerebro :8831 e criarCerebro :9225 →
+    guardarPontos:true; window.__tvGps (:8833) + cerebroAtual(); .stage (:9626) left:var(--tv-cx,50%); selo replay :9636 50% → var(--tv-cx,50%);
+    escalar() :9655 → útil = innerWidth − 176. Motor: cb.onSample(leitor.amostra) pela MESMA ponte.
+
+## RETOMADA 1107-0247 (07/11 02h48, depois do /clear; escrita antes da 1ª escrita)
+Passe × conferido agora: território tvbox-visoes-1107 em /dev/ttys002 = esta janela — confere; emissor pid 51814 (código VELHO), :5199 pid 35349,
+:5198 pid 68114 vivos — confere; itens 1 e 2 + conserto do emissor dados como provados no bloco 02h40–02h47 (não refaço).
+Sigo: (1) reiniciar emissor; (2) tests/node-smoke-tv-visoes.mjs; (3) mockup; (4) app; (5) painel.
+- 07/11 02h49–03h0x (retomada 1107-0247) — FEITO E PROVADO:
+  · Emissor de TESTE reiniciado com o código novo: pid 66256 (log: scratchpad desta sessão 0d9ec0f3…/scratchpad/emissor.log —
+    «conectado 02:49:00», «rodada 1 … enviadas 1, recusadas 0»). O velho 51814 morto (saída 143 = eu que encerrei).
+  · cerebro-tv-visoes.js: comentário corrigido (citava web/volta/freadas.html, que NÃO existe; agora aponta TelaFreadas.swift) e furo
+    consertado: sem guardarPontos o cérebro devolve [] (não null) → antes contava a frenagem sobre lista vazia; agora diz o motivo.
+    Cópia antes: _versoes/cerebro-tv-visoes-antes-prova-20261107.js.
+  · PROVA tests/node-smoke-tv-visoes.mjs 57/57 (saída 0; ~4 s) — botões/teclas/setas; frenagem = mesma conta, voltas = as da TV (≤1 ms),
+    ref = válida mais rápida, 7 curvas, cache (mesma volta / volta nova / cérebro novo), sem guardarPontos; motor sem e com amostra;
+    suspensão com régua própria (leituras, % acima), controle «limite 0,10 G NÃO bate», lugares = os do cérebro; sem gVert/giroZ.
+    Chave VISOES=<cópia> para mutação. CONTRAPROVAS (cópia de web/ no scratchpad web-mut/): m1 = módulo de antes 56/57 saída 1;
+    m3 = canal do motor com 0 fictício 55/57 saída 1; m4 = % com 50 leituras a mais 56/57 saída 1 (15,3 × 15,4); m6 = 6 lugares 56/57.
+    Mutações SEM efeito (triadas, verde de verdade): m2 = +1 leitura (some no arredondamento de 0,1%); m5 = filtro «>2 voltas»
+    (os 8 primeiros lugares têm 4 voltas cada; o cérebro dá 65 lugares repetidos nesta gravação).
+  · package.json: "smoke:tv-visoes" novo + somado no "smoke" logo depois de tv-tempo-nuvem-posicao (cópia _versoes/package-antes-visoes-20261107.json).
+- PRÓXIMO = ITEM 3 (mockup, NADA escrito ainda — impressão 5e53605f…). DESENHO DECIDIDO (não refazer o levantamento):
+  · Escala: e = min(innerWidth/(1280+132), innerHeight/720); COL = 132·e (coluna à DIREITA, extremo); --tv-cx = (innerWidth − COL)/2 px.
+    escalar() fica no script SINAL DA TV (~:9655). CSS html.modo-tv .stage (~:9626) left:var(--tv-cx,50%); selo replay (~:9636)
+    «50% −» → var(--tv-cx,50%). Coluna .tv-visoes position:fixed right:0 width COL, começa abaixo do selo AO VIVO (top ~80px), fontes calc(Npx·e).
+  · Painel .tv-visao 1280×720 com o MESMO left/top/transform do .stage; fora da visão geral: .stage visibility:hidden (vídeo e cérebro seguem).
+  · TV-GPS (~:8831 novoCerebro e ~:9225 criarCerebro do replay): guardarPontos:true. window.__tvGps (~:8833) + cerebroAtual(){return cerebro}.
+  · Bloco novo «VISÕES DA TV» (script module no fim do body, só com window.__modoTv): importa cerebro-tv-visoes.js; a 2 Hz, só a visão
+    ativa: snap = window.__tvGps.snapshot(); frenagem F.ler(__tvGps.cerebroAtual(), snap); motor pacoteMotor(snap, leitor.estado(), Date.now())
+    com leitor = criarLeitorMotor() e cb.onSample(s => leitor.amostra(s, Date.now())) pela MESMA ponte (fora do replay; não chamar
+    startCloudBridge); suspensão pacoteSuspensao(snap). innerHTML só quando muda. ?visao= lido por visaoDe e gravado com replaceState.
+    Teclas: 1-4 sempre; ↑↓ só fora do replay (replay-tv.js:179-190 usa ↑↓ velocidade, ←→ botões, espaço/k/j/l/[ ]). Clique nos botões.
+  · FRENAGEM = TelaFreadas.swift: cabeçalho «FRENAGEM · VOLTA A VOLTA» + chips das voltas (ref ouro, PALETA 38BCFF B48CFF 5EEAD4 F59EC0
+    9AE66E 7DD3FC E8C3FF FFD08A, descarte apagado, +Δ vermelho); lista CURVAS clicável (faixa m; padrão = maior faixaM); zoom da curva em SVG
+    com o d do <path id="track"> (:3554) e o transform de .track-transformed (CSS :315 → ler a matriz pelo DOM), pisou (cheio), soltou (anel),
+    trecho freando; tabela VOLTA/PISOU/×REF/FREANDO/PERDEU/PICO G/G MÉDIO/CURVA/×REF (×REF pisou: <3 m sem cor) + rodapé de legenda.
+  · MOTOR: semFonteTexto em destaque, 7 canais com «—» sem amostra, lista semLugarNoCanal, trocas PROVÁVEIS por volta (tempo, trocas, buraco médio).
+  · SUSPENSÃO: semSensorTexto; pancadas (total, leituras andando, % acima de 0,15 G — dizer que % alto = o G vertical vibra muito, a
+    pancada sozinha não separa buraco de vibração), por volta (pancadas, maior G), lugares (trecho, m, voltas, maior G) + mapa da pista
+    com os lugares; traseira provável (giro a conferir) por volta.
+  · Prova do item 3: clicar troca, ativa marcada, console sem erro, chrome-dev.sh foto (aba :5198 sem cache, canal cockpit-bubi-dev-appletv),
+    smoke:arquitetura (não usar createClient/preview-local/FAKE_LAPS), smoke:tv-honesta. Depois itens 4 (app) e 5 (painel) do passe 0247.
+- 07/11 02h56: ponto de parada RETOMAR 1107-0256 (passe ~/.claude/retomadas/20261107-0256-tvbox.md). Próximo: item 1 do passe (mockup).
+
+## RETOMADA 1107-0256 (07/11 02h57, depois do /clear; escrita antes da 1ª escrita)
+Passe × conferido agora: território tvbox-visoes-1107 em /dev/ttys002 = esta janela — confere; emissor TESTE pid 66256 (código novo, rodada 1
+450 s de 871, recusadas 0), :5199 pid 35349 e :5198 pid 68114 ouvindo — confere; mockup impressão md5 5e53605f… (9701 linhas) = NÃO tocado — confere;
+git sem commit depois de 60d0b5518 (02:43). Sigo do ITEM 3 (mockup) pelo desenho decidido acima; cópia antes em _versoes/.

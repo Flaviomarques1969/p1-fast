@@ -1,0 +1,5 @@
+CONTRAPROVA (sem box, emissor até 07/11): v1 162.6 s · v2 158.7 s · v3 157.3 s · v4 177.0 s · v5 185.4 s · v6 162.6 s · v7 158.7 s · v8 157.3 s · v9 177.0 s
+    melhor 1º trecho: todas 5.058 s · só válidas 5.058 s
+PROVA (30 s parado no box):               v1 162.6 s · v2 158.7 s · v3 157.3 s · v4 177.0 s [resfriamento] · v5 215.4 s [parada] · v6 162.6 s [aquecimento] · v7 158.7 s · v8 157.3 s · v9 177.0 s [resfriamento]
+    melhor 1º trecho: todas 5.058 s · só válidas 5.16 s
+RESULTADO: APROVADO (sem box nada é descartado; com box: resfriamento + parada + aquecimento)

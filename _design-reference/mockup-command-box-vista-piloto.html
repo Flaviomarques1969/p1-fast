@@ -8828,9 +8828,10 @@ html,body{
 
   // E2b: o cérebro guarda o perfil de cada volta (guardarVoltas) para a casa dos blocos que saem do GPS
   // (stint, Δ acumulado, passagem, frenagem pelo G medido, vmin, coach); a camada BLOCOS DO GPS só pinta.
-  function novoCerebro(){ blocos = criarCerebroTvBlocosGps(); return criarCerebroGpsTv({ guardarVoltas: true }); }
+  function novoCerebro(){ blocos = criarCerebroTvBlocosGps(); return criarCerebroGpsTv({ guardarVoltas: true, guardarPontos: true }); }   // guardarPontos: visão FRENAGEM (cerebro-tv-visoes.js)
   var blocos = null, ui = null, cerebro = novoCerebro(), relogio = function(){ return Date.now(); }, rotuloDev = null, posDoReplay = false;
-  window.__tvGps = { ativo: false, feed: function(p){ return cerebro.feedGps(p); }, snapshot: function(){ return cerebro.snapshot(relogio()); } };
+  window.__tvGps = { ativo: false, feed: function(p){ return cerebro.feedGps(p); }, snapshot: function(){ return cerebro.snapshot(relogio()); },
+    cerebroAtual: function(){ return cerebro; } };   // VISÕES DA TV: a frenagem lê os pontos que ESTE cérebro aceitou
 
   function quadro(){
     if(!ui) ui = montar();
@@ -8838,6 +8839,7 @@ html,body{
     var s = cerebro.snapshot(relogio());
     if(!s.agora) return;                       // nada do carro ainda: a tela segue como estava
     sPos = s; cerebroDoPos = cerebro;          // laço da posição (40 ms) segue o carro sobre este snapshot
+    window.__tvGps.ultimo = s;                 // VISÕES DA TV leem ESTE snapshot (sem refazer a conta)
     if(posDoReplay && window.__cbPos) window.__cbPos.pushGps(s.agora.lat, s.agora.lng, 'replay');   // carro do mapa no instante do replay
     if(!window.__tvGps.ativo){
       window.__tvGps.ativo = true;
@@ -9222,7 +9224,7 @@ html,body{
       .then(function(m){
         return m.iniciarReplayTvDaUrl({
           busca: location.search,
-          criarCerebro: function(){ return criarCerebroGpsTv({ guardarVoltas: true }); },   // o MESMO cérebro do ao vivo
+          criarCerebro: function(){ return criarCerebroGpsTv({ guardarVoltas: true, guardarPontos: true }); },   // o MESMO cérebro do ao vivo
           bloco: document.querySelector('[data-block-id="video"]'),
           aoPasso: function(e, rp){
             cerebro = rp.cerebro(); relogio = rp.tCerebro;
@@ -9625,7 +9627,7 @@ html,body{
   html.modo-tv .edit-toolbar, html.modo-tv .export-panel, html.modo-tv .page-meta, html.modo-tv .legend,
   html.modo-tv #atelier-salvar-wrap, html.modo-tv .vista-toggle{display:none!important;}
   html.modo-tv .page-wrap{padding:0;min-height:0;}
-  html.modo-tv .stage{position:fixed;left:50%;top:50%;width:1280px;height:720px;aspect-ratio:auto;border:none;box-shadow:none;
+  html.modo-tv .stage{position:fixed;left:var(--tv-cx,50%);top:50%;width:1280px;height:720px;aspect-ratio:auto;border:none;box-shadow:none;
     transform:translate(-50%,-50%) scale(var(--tv-escala,1));transform-origin:center center;}
   html.modo-tv #cb-live-selo{top:14px;right:18px;padding:10px 18px;gap:12px;font-size:22px;}
   html.modo-tv #cb-live-selo .cb-dot{width:16px;height:16px;}
@@ -9633,7 +9635,7 @@ html,body{
      linha de volta/tempo/diferença. 06/11: o vão do alto virou o glass do tempo acelerando/freando → o selo foi para o canto
      de cima à esquerda do VÍDEO (x 66, y 66 do quadro 1280×720; o vídeo começa em 57,6 × 58,5). */
   html.modo-tv #cb-live-selo.cb-replay{right:auto;
-    left:calc(50% - 640px * var(--tv-escala,1) + 66px * var(--tv-escala,1));
+    left:calc(var(--tv-cx,50%) - 640px * var(--tv-escala,1) + 66px * var(--tv-escala,1));
     top:calc(50% - 360px * var(--tv-escala,1) + 66px * var(--tv-escala,1));
     padding:calc(4px * var(--tv-escala,1)) calc(10px * var(--tv-escala,1));gap:calc(6px * var(--tv-escala,1));
     font-size:calc(11px * var(--tv-escala,1));}
@@ -9652,7 +9654,14 @@ html,body{
     // Só na TV; o editor e a vista normal seguem com o viewBox do arquivo.
     var svgMapa = document.querySelector('.b-map svg');
     if(svgMapa) svgMapa.setAttribute('viewBox', '-81.3 168.05 972.6 594.6');
-    function escalar(){ raiz.style.setProperty('--tv-escala', String(Math.min(innerWidth / 1280, innerHeight / 720))); }
+    // VISÕES DA TV (Flávio 07/11): coluna de botões no extremo DIREITO, fora do quadro → o quadro 1280×720 escala na
+    // largura que sobra (1280 + 132 de coluna) e o centro dele (--tv-cx) fica à esquerda da coluna.
+    function escalar(){
+      var e = Math.min(innerWidth / (1280 + 132), innerHeight / 720), col = 132 * e;
+      raiz.style.setProperty('--tv-escala', String(e));
+      raiz.style.setProperty('--tv-col', col + 'px');
+      raiz.style.setProperty('--tv-cx', ((innerWidth - col) / 2) + 'px');
+    }
     escalar(); addEventListener('resize', escalar);
 
     var sinal = criarSinalTv(), novo = null, entregue = null, recarregaEm = null;
