@@ -8767,9 +8767,12 @@ html,body{
   .tv-quadro .qc-topo .qc-ref{flex:1 1 0;min-width:0;}
   /* quadrante das velocidades (07/11): ocupa a casa que era da «Referência» e a altura toda do topo (o vão de cima) */
   .tv-quadro .qc-topo .qc-vel{flex:1 1 0;min-width:0;align-self:stretch;display:flex;flex-direction:column;justify-content:flex-end;gap:2px;padding-top:6px;}
-  .tv-quadro .qc-vel .qv-l{display:grid;grid-template-columns:1fr 34px 34px;align-items:baseline;column-gap:4px;}
-  .tv-quadro .qc-vel .qv-l .qc-rot{letter-spacing:.12em;overflow:hidden;text-overflow:ellipsis;}
-  .tv-quadro .qc-vel .qv-cab .qc-rot{text-align:right;}
+  /* colunas TODAS | MELHOR (subtítulo embaixo: regulagem / nº N), linhas MÁX | MÍN — a 1ª versão (rótulo na linha) cortava «TO…» */
+  .tv-quadro .qc-vel .qv-l{display:grid;grid-template-columns:18px 1fr 1fr;align-items:baseline;column-gap:6px;}
+  .tv-quadro .qc-vel .qv-l > .qc-rot{letter-spacing:.04em;}
+  .tv-quadro .qc-vel .qv-h{display:flex;flex-direction:column;align-items:flex-end;gap:1px;min-width:0;}
+  .tv-quadro .qc-vel .qv-h .qc-rot{letter-spacing:.04em;}
+  .tv-quadro .qc-vel .qv-h i{font-style:normal;font-size:7px;font-weight:600;color:#7d8491;white-space:nowrap;}
   .tv-quadro .qc-vel b{font-size:16px;font-weight:650;line-height:1;text-align:right;}
   .tv-quadro .qc-topo .qc-ref .qc-v{white-space:normal;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;height:2.4em;}
   /* plano do stint (Flávio 28/10, painel p1fast-tv-quadro-melhorias-1425 item 1): uma linha logo abaixo do topo */
@@ -9225,12 +9228,14 @@ html,body{
   // histórico ainda não lido. Melhor = a melhor volta válida da sessão (a referência da TV, nº N).
   function qcVelocidades(q){
     var vl = q.velocidades || {}, t = vl.todas, m = vl.melhor;
-    var rotT = vl.base === 'regulagem' ? 'Todas · regulagem' : vl.base === 'carro' ? 'Todas · do carro' : 'Todas · sessão';
-    var rotM = q.refVolta ? 'Melhor · nº ' + q.refVolta : q.voltasFechadas ? 'Melhor · sem válida' : 'Melhor volta';
+    var subT = vl.base === 'regulagem' ? 'regulagem' : vl.base === 'carro' ? 'do carro' : 'sessão';
+    var subM = q.refVolta ? 'nº ' + q.refVolta : q.voltasFechadas ? 'sem válida' : '—';
     function k(x){ return x == null ? '—' : Math.round(x); }
-    return '<div class="qc-vel" data-qc-vel><div class="qv-l qv-cab"><span></span><span class="qc-rot">Máx</span><span class="qc-rot">Mín</span></div>'
-      + '<div class="qv-l" data-qv="todas"><span class="qc-rot">' + rotT + '</span><b>' + k(t && t.max) + '</b><b>' + k(t && t.min) + '</b></div>'
-      + '<div class="qv-l" data-qv="melhor"><span class="qc-rot">' + rotM + '</span><b class="qc-ganhou">' + k(m && m.max) + '</b><b class="qc-ganhou">' + k(m && m.min) + '</b></div></div>';
+    return '<div class="qc-vel" data-qc-vel><div class="qv-l qv-cab"><span></span>'
+      + '<span class="qv-h" data-qv="todas"><span class="qc-rot">Todas</span><i>' + subT + '</i></span>'
+      + '<span class="qv-h" data-qv="melhor"><span class="qc-rot">Melhor</span><i>' + subM + '</i></span></div>'
+      + '<div class="qv-l" data-qv="max"><span class="qc-rot">Máx</span><b>' + k(t && t.max) + '</b><b class="qc-ganhou">' + k(m && m.max) + '</b></div>'
+      + '<div class="qv-l" data-qv="min"><span class="qc-rot">Mín</span><b>' + k(t && t.min) + '</b><b class="qc-ganhou">' + k(m && m.min) + '</b></div></div>';
   }
   function qcRelogio(s){ return s == null ? '—' : Math.floor(s / 60) + ':' + (s % 60).toFixed(1).padStart(4, '0').replace('.', ','); }
   function qcTrilha(c){   // degradê de cortes secos: cada pedaço na cor do que o carro fez ali

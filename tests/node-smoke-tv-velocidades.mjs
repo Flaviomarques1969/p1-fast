@@ -118,7 +118,9 @@ t('Força G: números da volta (tempo, Δ melhor, km/h) pintados do quadro do c�
   /function desenharForcaNum\(q\)/.test(mk) && mk.includes("pinta('tv-forca-num'") && mk.includes('desenharForcaNum(window.__tvGps.blocos.quadro)')
   && mk.includes('v.decorridoS') && mk.includes('v.deltaAgoraS'));
 t('quadro: o topo pinta qcVelocidades no lugar da «Referência»', mk.includes('+ qcVelocidades(q)') && !mk.includes("<span class=\"qc-rot\">Referência</span>"));
-t('quadro: os rótulos dizem a base (regulagem / do carro / sessão)', mk.includes("'Todas · regulagem'") && mk.includes("'Todas · do carro'") && mk.includes("'Todas · sessão'"));
+t('quadro: colunas TODAS | MELHOR, linhas MÁX | MÍN, subtítulo diz a base (regulagem / do carro / sessão)',
+  mk.includes("'regulagem' : vl.base === 'carro' ? 'do carro' : 'sessão'") && mk.includes('data-qv="max"') && mk.includes('data-qv="min"')
+  && mk.includes('<span class="qc-rot">Todas</span>') && mk.includes('<span class="qc-rot">Melhor</span>'));
 t('mockup: histórico lido pela porta única e passado ao pacote', mk.includes("import('/web/cockpit/historico-velocidades.js')")
   && mk.includes('historicoVel: historicoVel'));
 t('controle: o mockup não refaz a conta (sem faixaKmh/Math.max de km/h na tela)', !/faixaKmh|velocidadesExtremas\(/.test(mk));

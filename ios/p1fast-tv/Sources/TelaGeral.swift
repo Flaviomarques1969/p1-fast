@@ -692,29 +692,38 @@ struct QuadroCurvas: View {
     /// e da MELHOR volta válida (nº N). Pronto do cérebro (quadro.velocidades, velocidades-extremas.js); a tela só exibe.
     @ViewBuilder private func quadranteVelocidades(_ q: Blocos.Curvas) -> some View {
         let vl = q.velocidades
-        let rotT = vl?.base == "regulagem" ? "Todas · regulagem" : vl?.base == "carro" ? "Todas · do carro" : "Todas · sessão"
-        let rotM = q.refVolta.map { "Melhor · nº \($0)" } ?? ((q.voltasFechadas ?? 0) > 0 ? "Melhor · sem válida" : "Melhor volta")
+        // colunas TODAS | MELHOR (subtítulo embaixo), linhas MÁX | MÍN — a 1ª versão (rótulo na linha) cortava «TO…»
+        let subT = vl?.base == "regulagem" ? "regulagem" : vl?.base == "carro" ? "do carro" : "sessão"
+        let subM = q.refVolta.map { "nº \($0)" } ?? ((q.voltasFechadas ?? 0) > 0 ? "sem válida" : "—")
         let kmh: (Double?) -> String = { $0.map { String(Int($0.rounded())) } ?? "—" }
         VStack(alignment: .leading, spacing: 2 * k) {
             Spacer(minLength: 0)
-            HStack(alignment: .lastTextBaseline, spacing: 4 * k) {
-                Spacer(minLength: 0)
-                rotulo("Máx").frame(width: 34 * k, alignment: .trailing)
-                rotulo("Mín").frame(width: 34 * k, alignment: .trailing)
+            HStack(alignment: .bottom, spacing: 6 * k) {
+                Color.clear.frame(width: 18 * k, height: 1)
+                cabVel("Todas", subT)
+                cabVel("Melhor", subM)
             }
-            linhaVel(rotT, kmh(vl?.todas?.max), kmh(vl?.todas?.min), CorG.texto)
-            linhaVel(rotM, kmh(vl?.melhor?.max), kmh(vl?.melhor?.min), CorG.ganhou)
+            linhaVel("Máx", kmh(vl?.todas?.max), kmh(vl?.melhor?.max))
+            linhaVel("Mín", kmh(vl?.todas?.min), kmh(vl?.melhor?.min))
         }
         .padding(.top, 6 * k)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomLeading)
     }
 
-    private func linhaVel(_ rot: String, _ mx: String, _ mn: String, _ cor: Color) -> some View {
-        HStack(alignment: .lastTextBaseline, spacing: 4 * k) {
-            Text(rot.uppercased()).font(fg(7.5, k, .semibold)).tracking(7.5 * 0.12 * k).foregroundColor(CorG.rot)
-                .truncationMode(.tail).frame(maxWidth: .infinity, alignment: .leading)
-            Text(mx).font(fg(16, k, .semibold)).foregroundColor(cor).frame(width: 34 * k, alignment: .trailing)
-            Text(mn).font(fg(16, k, .semibold)).foregroundColor(cor).frame(width: 34 * k, alignment: .trailing)
+    private func cabVel(_ rot: String, _ sub: String) -> some View {
+        VStack(alignment: .trailing, spacing: 1 * k) {
+            Text(rot.uppercased()).font(fg(7.5, k, .semibold)).tracking(7.5 * 0.04 * k).foregroundColor(CorG.rot)
+            Text(sub).font(fg(7, k, .semibold)).foregroundColor(CorG.rot)
+        }
+        .lineLimit(1).frame(maxWidth: .infinity, alignment: .trailing)
+    }
+
+    private func linhaVel(_ rot: String, _ todas: String, _ melhor: String) -> some View {
+        HStack(alignment: .lastTextBaseline, spacing: 6 * k) {
+            Text(rot.uppercased()).font(fg(7.5, k, .semibold)).tracking(7.5 * 0.04 * k).foregroundColor(CorG.rot)
+                .frame(width: 18 * k, alignment: .leading)
+            Text(todas).font(fg(16, k, .semibold)).foregroundColor(CorG.texto).frame(maxWidth: .infinity, alignment: .trailing)
+            Text(melhor).font(fg(16, k, .semibold)).foregroundColor(CorG.ganhou).frame(maxWidth: .infinity, alignment: .trailing)
         }
     }
 
