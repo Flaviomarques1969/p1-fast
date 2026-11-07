@@ -129,3 +129,72 @@ export function criarFreadasDoMapa(opts = {}) {
 
   return { ponto, novaVolta, snapshot };
 }
+
+// ── DESENHO (um só, para a TV do navegador e o app da Apple TV — «app = TV web», 07/11) ──
+// Sem texto e sem bolinha na pista (Flávio 07/11 08h09: «textos […], bolinhas brancas e os círculos estão poluindo a
+// pista»): a FORÇA vai na própria faixa — mais grossa e mais vermelha quanto mais forte — e um TRAÇO atravessado na
+// pista marca onde pisou (vermelho) e onde soltou (branco). A faixa fica por cima do rastro (traço 6) e dentro do
+// asfalto (traço 22). Unidades = as do traçado do Command Box.
+export const DESENHO_FREADA = {
+  gDe: 0.25, gAte: 1.0,            // |G| da faixa mais fina/laranja até a mais grossa/vermelha
+  larguraDe: 6.5, larguraAte: 14,
+  corDe: 0xFF8A3D, corAte: 0xFF1E1E,
+  tracoU: 26, tracoPisouCor: 0xFF1E1E, tracoSoltouCor: 0xFFFFFF, tracoLargura: 3,
+  opVolta: 0.95, opUltima: 0.3, escalaUltima: 0.6,
+};
+function misturar(c1, c2, f) {
+  const p = (c, s) => (c >> s) & 0xFF;
+  const m = (s) => Math.round(p(c1, s) + (p(c2, s) - p(c1, s)) * f);
+  return (m(16) << 16) | (m(8) << 8) | m(0);
+}
+/** Traço perpendicular ao trajeto em (x,y), na direção (dx,dy). */
+function traco(x, y, dx, dy, meio) {
+  const n = Math.hypot(dx, dy);
+  if (!(n > 0)) return null;
+  const px = -dy / n * meio, py = dx / n * meio;
+  return [r1(x - px), r1(y - py), r1(x + px), r1(y + py)];
+}
+/** Direção do trajeto a partir do ponto i, olhando para frente (passo>0) ou para trás, até 4 u de distância. */
+function direcao(pts, i, passo) {
+  for (let j = i + passo; j >= 0 && j < pts.length; j += passo) {
+    const dx = (pts[j].x - pts[i].x) * passo, dy = (pts[j].y - pts[i].y) * passo;
+    if (Math.hypot(dx, dy) >= 4) return [dx, dy];
+  }
+  const j = passo > 0 ? pts.length - 1 : 0;
+  return [(pts[j].x - pts[i].x) * passo, (pts[j].y - pts[i].y) * passo];
+}
+
+/**
+ * O que a tela desenha das freadas do snapshot (mapa.freadas). comUltima: desenhar a última volta apagada (a TV do
+ * navegador fora do modo TV, igual à linha da última volta do rastro; no modo TV e no app, só a volta em curso).
+ * @returns {{linhas: number[][], tracos: number[][]}} cada item [x1, y1, x2, y2, largura, cor 0xRRGGBB, opacidade]
+ */
+export function desenhoDasFreadas(freadas, { comUltima = false } = {}) {
+  const D = DESENHO_FREADA;
+  const linhas = [], tracos = [];
+  if (!freadas) return { linhas, tracos };
+  const grupos = [[freadas.volta || [], D.opVolta, 1]];
+  if (comUltima) grupos.unshift([freadas.ultima || [], D.opUltima, D.escalaUltima]);
+  for (const [zonas, op, esc] of grupos) {
+    for (const z of zonas) {
+      const pts = z.pts || [];
+      for (let i = 1; i < pts.length; i++) {
+        const g = (pts[i - 1].g + pts[i].g) / 2;
+        const f = Math.min(1, Math.max(0, (Math.abs(Math.min(0, g)) - D.gDe) / (D.gAte - D.gDe)));
+        linhas.push([pts[i - 1].x, pts[i - 1].y, pts[i].x, pts[i].y,
+          r1((D.larguraDe + (D.larguraAte - D.larguraDe) * f) * esc), misturar(D.corDe, D.corAte, f), op]);
+      }
+      if (pts.length >= 2) {
+        const [ax, ay] = direcao(pts, 0, 1);
+        const ti = traco(pts[0].x, pts[0].y, ax, ay, D.tracoU / 2 * esc);
+        if (ti) tracos.push([...ti, r1(D.tracoLargura * esc), D.tracoPisouCor, op]);
+        if (z.fim) {
+          const k = pts.length - 1, [bx, by] = direcao(pts, k, -1);
+          const tf = traco(pts[k].x, pts[k].y, bx, by, D.tracoU / 2 * esc);
+          if (tf) tracos.push([...tf, r1(D.tracoLargura * esc), D.tracoSoltouCor, op]);
+        }
+      }
+    }
+  }
+  return { linhas, tracos };
+}

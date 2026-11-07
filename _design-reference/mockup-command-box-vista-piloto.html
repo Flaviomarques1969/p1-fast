@@ -8624,6 +8624,7 @@ html,body{
 <style>
   .tv-rastro path{fill:none;stroke-linecap:round;stroke-linejoin:round;}
   .tv-rastro .tv-ultima{stroke:#FFFFFF;stroke-opacity:.30;stroke-width:3;}
+  .tv-freadas line{stroke-linecap:round;}
   .tv-setores{position:absolute;top:34px;right:12px;display:flex;gap:9px;z-index:5;pointer-events:none;
     font-family:'JetBrains Mono','SF Mono',Menlo,monospace;}
   .tv-setores .s{display:flex;flex-direction:column;align-items:flex-end;gap:2px;padding-left:9px;
@@ -8889,6 +8890,7 @@ html,body{
 <script type="module">
   import { criarCerebroGpsTv, criarVigiaSessao } from '/web/command-box/cerebro/cerebro-gps-tv.js';
   import { criarCerebroTvBlocosGps } from '/web/command-box/cerebro/cerebro-tv-blocos-gps.js';
+  import { desenhoDasFreadas } from '/web/command-box/cerebro/freadas-mapa.js';
 
   var COR = { freio:'#FF5A4E', acel:'#3FE08C', embalo:'#D4AF37' };
   var G_ESCALA = 1.5;   // borda do círculo = 1,5 G
@@ -8918,6 +8920,8 @@ html,body{
     if(!mapa || !grupo) return null;
     var g = document.createElementNS(NS, 'g'); g.setAttribute('class', 'tv-rastro'); g.setAttribute('data-tv-rastro', '');
     grupo.appendChild(g);
+    var gf = document.createElementNS(NS, 'g'); gf.setAttribute('class', 'tv-freadas'); gf.setAttribute('data-tv-freadas', '');
+    grupo.appendChild(gf);   // freada desenhada (07/11): por cima do rastro, por baixo das marcas
     var gp = document.createElementNS(NS, 'g'); gp.setAttribute('class', 'tv-pancadas'); gp.setAttribute('data-tv-pancadas', '');
     grupo.appendChild(gp);
     var gt = document.createElementNS(NS, 'g'); gt.setAttribute('class', 'tv-trocas'); gt.setAttribute('data-tv-trocas', '');
@@ -8944,7 +8948,7 @@ html,body{
     }
     cons.className = 'tv-trecho';
     [set, cons, cont, circ, leg].forEach(function(el){ el.style.display = 'none'; col.appendChild(el); });
-    return { mapa: mapa, col: col, rastro: g, pancadas: gp, trocas: gt, traseira: gs, trechosMapa: gk, cons: cons, cont: cont, set: set, circ: circ, circSvg: circ.querySelector('svg'),
+    return { mapa: mapa, col: col, rastro: g, freadas: gf, pancadas: gp, trocas: gt, traseira: gs, trechosMapa: gk, cons: cons, cont: cont, set: set, circ: circ, circSvg: circ.querySelector('svg'),
       circTxt: circ.querySelector('[data-tv-g-txt]'), leg: leg };
   }
 
@@ -8961,6 +8965,18 @@ html,body{
       h += '<path d="' + d + '" stroke="' + cor + '" stroke-width="6"/>';
       i = j;
     }
+    el.innerHTML = h;
+  }
+
+  // FREADA DESENHADA NA PISTA (Flávio 07/11 ~15h30: «a hora que ele freia, a intensidade, ao final, e o trajeto — curva
+  // freando não é reta»). O desenho sai pronto de desenhoDasFreadas (freadas-mapa.js, o MESMO do app da Apple TV): faixa
+  // mais grossa e mais vermelha quanto mais forte, traço vermelho onde pisou e branco onde soltou; sem texto nem bolinha
+  // (07/11 08h09). Fora do modo TV, a última volta apagada, como a linha da última volta do rastro.
+  function desenharFreadas(el, fr){
+    var hx = function(c){ return '#' + ('00000' + c.toString(16)).slice(-6); };
+    var d = desenhoDasFreadas(fr, { comUltima: !window.__modoTv }), h = '';
+    d.linhas.forEach(function(l){ h += '<line x1="' + l[0] + '" y1="' + l[1] + '" x2="' + l[2] + '" y2="' + l[3] + '" stroke="' + hx(l[5]) + '" stroke-opacity="' + l[6] + '" stroke-width="' + l[4] + '"/>'; });
+    d.tracos.forEach(function(l){ h += '<line x1="' + l[0] + '" y1="' + l[1] + '" x2="' + l[2] + '" y2="' + l[3] + '" stroke="' + hx(l[5]) + '" stroke-opacity="' + l[6] + '" stroke-width="' + l[4] + '"/>'; });
     el.innerHTML = h;
   }
 
@@ -9146,6 +9162,7 @@ html,body{
       if(txt && txt.textContent !== rotuloDev){ selo.className = 'cb-wait'; txt.textContent = rotuloDev; }
     }
     desenharRastro(ui.rastro, s.mapa.volta, s.mapa.ultima);
+    desenharFreadas(ui.freadas, s.mapa.freadas);
     desenharCirculo(ui, s.circuloG);
     desenharSetores(ui, s);
     desenharPancadas(ui.pancadas, s.pancadas);

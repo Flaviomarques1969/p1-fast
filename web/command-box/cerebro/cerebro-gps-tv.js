@@ -70,6 +70,7 @@ import { TRECHOS_BRASILIA } from '../trechos-brasilia.js';
 import { M_POR_GRAU_LAT, mPorGrauLng } from '../../../src/domain/geo.js';
 import { TIPO_POR_CURVA } from '../tipos-curva-brasilia.js';
 import { distMeters } from '../../cockpit/trecho-detector.js';
+import { criarFreadasDoMapa } from './freadas-mapa.js';
 
 /** Linha de chegada oficial de Brasília (tabela marcos, migração 0031 — a mesma da Vista Piloto). */
 export const MARCO_CHEGADA_BRASILIA = {
@@ -298,6 +299,7 @@ export function criarCerebroGpsTv(opts = {}) {
   const voltas = [];              // voltas fechadas
   let rastroVolta = [];           // mapa: pontos da volta corrente
   let rastroUltima = [];          // mapa: pontos da última volta fechada
+  const freadasMapa = criarFreadasDoMapa({ distM });   // mapa: freadas desenhadas (pisou, força, soltou — 07/11)
   let ultimoRastroGeo = null;
   let gRastro = [];               // círculo: últimos RASTRO_G_S segundos
   let gVolta = [];                // círculo: nuvem da volta corrente
@@ -437,6 +439,7 @@ export function criarCerebroGpsTv(opts = {}) {
     cruzTrechoT = [];
     trechoMedidas = trechos.length ? [novaMedida(kmhPonto)] : [];
     rastroVolta = []; gVolta = []; picosVolta = novosPicos();
+    freadasMapa.novaVolta();
     perfilVolta = []; distVolta = 0; ultimoGeoVolta = null;
     metrosVolta = 0; ultimoGeoMetros = null;
     voltaTeveParada = false;
@@ -643,6 +646,9 @@ export function criarCerebroGpsTv(opts = {}) {
       }
     }
 
+    // 3b) mapa: freada desenhada — CADA ponto aceito (não o rastro de 4 m), posição medida, G só com o zero do box
+    freadasMapa.ponto({ t, x: pos ? pos.x : null, y: pos ? pos.y : null, kmh, g: zeroOk ? gLong : null, geo: { lat: g.lat, lng } });
+
     // 4) círculo de G (só com G que o notebook mandou; picos só com zero do box valendo)
     if (temG) {
       gRastro.push({ t, l: gLong, a: gLat });
@@ -766,7 +772,7 @@ export function criarCerebroGpsTv(opts = {}) {
         validas: { melhoresS: melhoresValidos, voltaIdealS: idealValidas, ultimaN: ultimaValida ? ultimaValida.n : null,
           ultimaTrechos: ultimaValida ? ultimaValida.trechos : null, perdasUltima: perdasValida,
           descartadas: voltas.filter(v => v.descarte).map(v => ({ n: v.n, motivo: v.descarte })) } },
-      mapa: { volta: rastroVolta, ultima: rastroUltima },
+      mapa: { volta: rastroVolta, ultima: rastroUltima, freadas: freadasMapa.snapshot() },
       circuloG: {
         vivo: agora && agora.gLong != null ? { l: agora.gLong, a: agora.gLat, zeroOk: agora.zeroOk } : null,
         rastro: gRastro.map(p => ({ l: p.l, a: p.a })),

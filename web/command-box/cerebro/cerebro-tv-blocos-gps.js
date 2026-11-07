@@ -71,13 +71,16 @@
 import { G_FREIO, G_ACEL, PARADO_KMH, trechoVale } from './cerebro-gps-tv.js';
 import { POLILINHA, COMPRIMENTO } from '../pista-cb-polyline.js';
 import { kmhParaMs } from '../../../src/domain/velocidade.js';
+import { FREIO_G, SOLTOU_G } from './freadas-mapa.js';
 
 const r1 = (x) => Math.round(x * 10) / 10;
 const r2 = (x) => Math.round(x * 100) / 100;
 const r3 = (x) => Math.round(x * 1000) / 1000;
 const virg = (x) => String(x).replace('.', ',');   // número na frase da TV em pt-BR
 
-export const FREIO_G = -0.25;          // abaixo disso (2 pontos seguidos) = freando
+// FREIO_G (pisou: 2 pontos seguidos abaixo) e SOLTOU_G (tirou o pé) moram em freadas-mapa.js — a MESMA régua desenha a
+// freada na pista (07/11); FREIO_G segue exportado daqui para quem já importava.
+export { FREIO_G } from './freadas-mapa.js';
 export const TRAIL_G = -0.08;          // freio que sobra na mínima: abaixo disso = entrou freando (trail)
 export const RETOMADA_G = 0.08;        // acima disso depois da mínima = acelerando
 export const ANTES_DA_ENTRADA_M = 150; // a freada da curva começa na reta antes da linha de entrada
@@ -137,7 +140,7 @@ export function medirFrenagem(pts, dEnt) {
     let iFimPico = iPico;
     for (let i = iPico; i <= iMin; i++) if (comG[i].gl <= comG[iPico].gl * 0.9) iFimPico = i;
     let iSolta = iMin;
-    for (let i = iFimPico; i <= iMin; i++) if (comG[i].gl > -0.1) { iSolta = i; break; }
+    for (let i = iFimPico; i <= iMin; i++) if (comG[i].gl > SOLTOU_G) { iSolta = i; break; }
     soltouS = r2(comG[iSolta].t - comG[iFimPico].t);
     iSoltou = iSolta;
   }

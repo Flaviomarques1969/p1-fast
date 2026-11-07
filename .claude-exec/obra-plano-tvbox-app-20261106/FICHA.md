@@ -1737,3 +1737,17 @@ PLANO (decidido, padrão da tela mantido, só soma):
 ## RETOMADA 1107-1530 (07/11, depois do /clear)
 Passe × conferido: plano da seção acima confere; nenhum código editado (git status só PNGs de ensaio + pasta p1box-ar-20261107-antes);
 HEAD a19e79662. Território tvbox-freada-pista-1107 não estava na lista → reivindicado de novo. Segue do passo 1 (freadas-mapa.js).
+- 07/11 ~16h FEITO (código, não publicado): freadas-mapa.js (régua + desenho único desenhoDasFreadas; sem texto/bolinha por causa da ordem 08h09),
+  ligado no cerebro-gps-tv.js (snapshot.mapa.freadas), medirFrenagem lê FREIO_G/SOLTOU_G de lá; TV web desenharFreadas (cópia
+  mockup-antes-freada-mapa-20261107.html); app: entrada-cerebro.js mapa().freadas + MapaExtra.Freadas + TelaGeral (cópia TelaGeral-antes-freada-20261107.swift);
+  pacote do app reempacotado (impressão 1faf16db), bundle volta-sozinha regerado. PROVAS: freadas-mapa 47/47 (real 31/10: 7 freadas/volta, tarde sem zero = 0),
+  tv-app 83/83, tv-visoes 119, blocos 28, gps-tv 153, arquitetura 62, pagina-volta 47, quadro-curvas 36, volta-sozinha 124/124.
+  npm run smoke inteiro: SAIDA=1 — o último bloco impresso termina «11 ok / 4 fail» (ENTITIES) — TRIAR se é desta obra (log no scratchpad d9a153e6…/smoke-total.log).
+  FALTA: triagem do smoke inteiro → build + foto no simulador 89F5D023 → commit → publicar p1box, função volta-sozinha, Apple TV → PLANO-MIGRACAO.
+  TRIADO: os 4 vermelhos do smoke inteiro são do node-smoke-schema-parity (tabelas da nuvem × banco do iPhone: volta_sozinha
+  e checklist_* fora do GRDB) — NÃO são desta obra (nenhuma tabela mexida aqui); a bateria para nele, então as provas depois
+  dele na lista não rodaram pela bateria (as desta obra rodaram uma a uma, acima). Auto-save já levou o código (HEAD 6f02c8e23).
+
+## RETOMADA 1107-1540 (07/11, depois do /clear)
+Passe × conferido: git status = os 13 arquivos da obra modificados + 3 novos (smoke e 2 cópias de antes), HEAD 6f02c8e23; território
+tvbox-freada-pista-1107 vivo (freadas-mapa.js, cerebro-gps-tv.js, blocos). Segue do PRÓXIMO PASSO 1 (simulador + fotos).

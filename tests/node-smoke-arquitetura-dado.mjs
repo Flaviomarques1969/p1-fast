@@ -184,6 +184,7 @@ const CASAS = [
   'web/command-box/cerebro/hora-do-gps.js',          // hora de cada linha no relógio do PRÓPRIO GPS (item 3, 06/11)
   'web/command-box/cerebro/troca-marcha-g.js',
   'web/command-box/cerebro/traseira-giro.js',
+  'web/command-box/cerebro/freadas-mapa.js',       // freada desenhada na pista da TV (pisou, força, soltou — 07/11)
   'web/cockpit/arquivo-sessoes.js',
   'web/command-box/frenagem-real.js',
   'web/command-box/passagem-real.js',

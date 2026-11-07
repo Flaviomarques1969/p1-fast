@@ -23,6 +23,7 @@ import { VISOES, criarFreadasDaSessao, criarLeitorMotor, pacoteMotor, pacoteSusp
 import { pontosDoGps, criarFiltroRepetidos } from '../../../web/cockpit/gps-fonte-unica.js';
 import { POLILINHA } from '../../../web/command-box/pista-cb-polyline.js';
 import { criarCerebroTvBlocosGps } from '../../../web/command-box/cerebro/cerebro-tv-blocos-gps.js';
+import { desenhoDasFreadas } from '../../../web/command-box/cerebro/freadas-mapa.js';
 import { lerUltimoPlanoStint } from '../../../web/cockpit/treino-stint.js';
 import { SUPABASE_URL, SUPABASE_ANON_KEY } from '../../../web/cockpit/supabase-config.js';
 
@@ -124,6 +125,8 @@ function mapa(agoraMs) {
     trocas: { volta: xys(tr.volta), ultima: xys(tr.ultima) },
     // o navegador não desenha triângulo nenhum sem giro no canal (`!ts.temGiro → ''`): a mesma regra sai pronta daqui
     traseira: ts.temGiro ? { volta: xys(ts.volta), ultima: xys(ts.ultima) } : { volta: [], ultima: [] },
+    // freada desenhada (07/11): o MESMO desenho da TV do navegador no modo TV (só a volta em curso), pronto para pintar
+    freadas: desenhoDasFreadas(s.mapa && s.mapa.freadas, { comUltima: false }),
   };
 }
 

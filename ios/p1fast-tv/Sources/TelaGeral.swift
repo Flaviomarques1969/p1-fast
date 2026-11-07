@@ -483,6 +483,14 @@ struct MapaGeral: View {
                     }
                 }
             }
+            // freada desenhada (07/11): faixa pela força + traço onde pisou e onde soltou — pronto do cérebro, como na TV web
+            if let fr = extra.freadas {
+                for l in fr.linhas + fr.tracos where l.count >= 7 {
+                    var seg = Path()
+                    seg.move(to: p(l[0], l[1])); seg.addLine(to: p(l[2], l[3]))
+                    ctx.stroke(seg, with: .color(Color(hex: UInt32(l[5]), l[6])), style: StrokeStyle(lineWidth: l[4] * u, lineCap: .round))
+                }
+            }
             marcas(extra.trocas, CorG.troca, 5, 7, losango: true)
             marcas(extra.traseira, CorG.traseira, 6, 8, losango: false)
         }

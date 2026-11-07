@@ -239,10 +239,13 @@ struct MapaExtra: Decodable {
     struct XY: Decodable { let x: Double; let y: Double }
     struct Curva: Decodable { let i: Int; let nome: String; let entrada: XY?; let saida: XY?; let apice: XY? }
     struct Marcas: Decodable { let volta: [XY]; let ultima: [XY] }
+    /// Freada desenhada (07/11): cada item [x1, y1, x2, y2, largura, cor 0xRRGGBB, opacidade] — desenhoDasFreadas.
+    struct Freadas: Decodable { let linhas: [[Double]]; let tracos: [[Double]] }
     let trechoAtual: Int?
     let curvas: [Curva]
     let trocas: Marcas?
     let traseira: Marcas?
+    let freadas: Freadas?
 }
 
 /// Endereço da nuvem + chave pública (anon), lidos do pacote (fonte: web/cockpit/supabase-config.js).
