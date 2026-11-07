@@ -289,6 +289,7 @@
 import { CockpitState, ApexEstado, TrechoStatus, Tone } from './cockpit-state.js';
 import { attachRendererToDocument } from './cockpit-renderer.js';
 import { LiveDataBridge, DEFAULT_LIMITS } from './live-data-bridge.js';
+import { curvasDaCasa, passoCurva } from './curva-pela-linha.js';   // PISTA ÚNICA 07/11: entrou/saiu pelas LINHAS da casa (cópia idêntica de web/cockpit)
 
 const cockpitState = new CockpitState();
 attachRendererToDocument(cockpitState, document);
@@ -299,7 +300,6 @@ const bridge = new LiveDataBridge({
 
 const $ = id => document.getElementById(id);
 const FATOR = Number(new URLSearchParams(location.search).get('vel')) || 8;   // andaime: ?vel=1 = tempo REAL (padrão segue 8×, aprovado)
-const RAIO = 40, SAIR = 60;
 
 function metros(a, b) {
   const R = 6378137, r = Math.PI / 180;
@@ -312,6 +312,7 @@ function metros(a, b) {
 let curvas = [], pista = [], motor = [], durMax = 0;
 let iP = 0, iM = 0, start = null;
 let prevG = null, velBuf = [];
+let prevPos = null;   // posição anterior para o cruzamento das linhas de entrada/saída (curva-pela-linha.js)
 let ultKmh = 0;
 let curvaAtiva = null;
 const tempoAnterior = new Map();
@@ -487,6 +488,13 @@ function fecharPassagem(p) {
   curvaAtiva = null;
 }
 
+// Passagem que fechou sem cruzar a linha de saída (ex.: saída do box cortando o prolongamento da entrada): não grava
+// tempo nem compara — só solta a curva.
+function descartarPassagem() {
+  curvaAtiva = null;
+  $('hCurva').textContent = '—';
+}
+
 function aplicarGps(p) {
   setSensor('gps', 'ok');   // GPS comunicando (estamos recebendo posição)
   ultKmh = velDe(p);
@@ -496,19 +504,9 @@ function aplicarGps(p) {
   // MIOLO v2: posição ao vivo pro zoom central (aditivo; a curva é a ativa ou a mais próxima;
   // t/tEnt/ativa alimentam a bolinha do ghost e o acumulado da volta)
   device.dispatchEvent(new CustomEvent('coach:gps', { detail: { lat: pos.lat, lng: pos.lng, kmh: ultKmh, t: p.t, ativa: !!curvaAtiva, tEnt: curvaAtiva ? curvaAtiva.tEnt : null, curva: curvaAtiva ? curvaAtiva.c : curvaMaisProxima(pos).best } }));
-  if (!curvaAtiva) {
-    const { best, bd } = curvaMaisProxima(pos);
-    if (best && bd <= RAIO) {
-      curvaAtiva = { c: best, tEnt: p.t, vmin: ultKmh, distMin: bd };
-      device.dispatchEvent(new CustomEvent('coach:curva'));   // COACH: entrou em curva → cartão sai (segurança)
-      $('hCurva').textContent = best.nome;
-      $('hVmin').textContent = '—'; $('hApice').textContent = Math.round(bd) + ' m';
-      cockpitState.setApexPonto('entrada', { estado: ApexEstado.OK_MELHOR, valorKmh: Math.round(ultKmh), nomeCurva: best.nome });
-      cockpitState.setApexPonto('freio', { estado: ApexEstado.PENDENTE });
-      cockpitState.setApexPonto('apice', { estado: ApexEstado.PENDENTE });
-      cockpitState.setApexPonto('saida', { estado: ApexEstado.PENDENTE });
-    }
-  } else {
+  const r = passoCurva(curvaAtiva && curvaAtiva.c, prevPos, { lat: pos.lat, lng: pos.lng, t: p.t }, curvas, metros);
+  prevPos = { lat: pos.lat, lng: pos.lng, t: p.t };
+  if (curvaAtiva) {
     const d = metros(pos, curvaAtiva.c.apice);
     if (ultKmh > 0 && ultKmh < curvaAtiva.vmin) curvaAtiva.vmin = ultKmh;
     if (d < curvaAtiva.distMin) curvaAtiva.distMin = d;
@@ -525,12 +523,23 @@ function aplicarGps(p) {
       estado: dMin <= 10 ? ApexEstado.OK_MELHOR : ApexEstado.PENDENTE,
       distM: Math.round(dMin),
     });
-    if (d > SAIR) fecharPassagem(p);
+  }
+  if (r.saiu) { if (r.valida) fecharPassagem(p); else descartarPassagem(); }   // sem cruzar a saída = não vale
+  if (r.entrou) {
+    const best = r.entrou, bd = metros(pos, best.apice);
+    curvaAtiva = { c: best, tEnt: p.t, vmin: ultKmh, distMin: bd };
+    device.dispatchEvent(new CustomEvent('coach:curva'));   // COACH: entrou em curva → cartão sai (segurança)
+    $('hCurva').textContent = best.nome;
+    $('hVmin').textContent = '—'; $('hApice').textContent = Math.round(bd) + ' m';
+    cockpitState.setApexPonto('entrada', { estado: ApexEstado.OK_MELHOR, valorKmh: Math.round(ultKmh), nomeCurva: best.nome });
+    cockpitState.setApexPonto('freio', { estado: ApexEstado.PENDENTE });
+    cockpitState.setApexPonto('apice', { estado: ApexEstado.PENDENTE });
+    cockpitState.setApexPonto('saida', { estado: ApexEstado.PENDENTE });
   }
 }
 
 function resetVolta() {
-  curvaAtiva = null; prevG = null; velBuf = []; tempoAnterior.clear();
+  curvaAtiva = null; prevG = null; prevPos = null; velBuf = []; tempoAnterior.clear();
   $('hCurva').textContent = '— (reiniciando)';
   ['gps', ...SENS_MOTOR].forEach(id => setSensor(id, 'off'));   // volta a "sem comunicação" até religar
   prevDFreio = Infinity; freioArmado = true; setBrakeFill(0);
@@ -562,7 +571,7 @@ function frame(now) {
   const rc = await fetch('./BARRAS-BRASILIA-FLAVIO-APROVADO-2026-05-27.json');
   const jc = await rc.json();
   const arr = Array.isArray(jc) ? jc : (jc.segments || jc.curvas || jc.barras || Object.values(jc).find(Array.isArray));
-  curvas = arr.map(c => ({ id: c.id, nome: c.nome || c.id, apice: { lat: c.apice_gps.lat, lng: c.apice_gps.lng } }));
+  curvas = curvasDaCasa(arr);   // ápice + linhas de entrada/saída da casa única
 
   const rv = await fetch('./volta-real-pista-24-05.json');
   const jv = await rv.json();

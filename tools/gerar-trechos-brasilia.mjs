@@ -39,3 +39,13 @@ export const APICES_SEMENTE_BRASILIA = ${JSON.stringify(apices, null, 1)};
 `;
 writeFileSync(SAIDA_APICES, jsApices);
 console.log(`${SAIDA_APICES}: ${Object.keys(apices).length} ápices de ${FONTE}`);
+
+// 3ª e 4ª cópias geradas (PISTA ÚNICA, 5ª peça, 07/11/2026 — painel p1fast-semente-iphone-1359, decisão B): nome e ORDEM
+// DA VOLTA das 8 curvas para o app do iPhone (SeedBrasilia.swift) e o seed web (seed-tracks.js). Antes cada um tinha a
+// lista própria ("MERGULHO DA BRUXA" em 2º, nome antigo e lugar errado). Catraca: tests/node-smoke-curvas-da-casa.mjs
+// e tests/node-smoke-pista-unica.mjs (GERADAS).
+const { gerarCurvasDaCasa, SAIDA_CURVAS_JS, SAIDA_CURVAS_SWIFT } = await import('./curvas-da-casa.mjs');
+const gc = gerarCurvasDaCasa(j, FONTE);
+writeFileSync(SAIDA_CURVAS_JS, gc.js);
+writeFileSync(SAIDA_CURVAS_SWIFT, gc.swift);
+console.log(`${SAIDA_CURVAS_JS} + ${SAIDA_CURVAS_SWIFT}: ${gc.curvas.length} curvas na ordem da volta (${gc.curvas.map(c => c.nome).join(' → ')})`);

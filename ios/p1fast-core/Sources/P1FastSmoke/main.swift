@@ -2554,6 +2554,32 @@ step("TRK-05: Codable ida-e-volta — Track → JSON → Track preserva tudo") {
     try assertEq(back.svgPath, r.track.svgPath)
 }
 
+step("TRK-06: PISTA ÚNICA — nome e ordem das curvas saem da casa, ids antigos preservados, alinhar só nome/ordem") {
+    // Painel p1fast-semente-iphone-1359 (07/11/2026, decisão B). Gêmeo de tests/node-smoke-curvas-da-casa.mjs.
+    let segs = SeedBrasilia.make().segments
+    let curvas = segs.filter { $0.ehTrecho }.sorted { $0.ordem < $1.ordem }
+    try assertEq(curvas.map { $0.nome }, CurvasDaCasaBrasilia.curvas.map { $0.nome }, "curvas fora da ordem da volta da casa")
+    try assertEq(curvas.map { $0.ordem }, SeedBrasilia.lugaresDeCurva)
+    try assertEq(Set(segs.map { $0.id }), Set((0...11).map { "seg_brasilia_\($0)" }), "ids antigos mudaram")
+    try assertEq(Set(segs.map { $0.ordem }).count, segs.count, "dois segmentos no mesmo lugar")
+    try assertEq(segs.first { $0.id == "seg_brasilia_2" }?.nome, "CURVA DA RETA OPOSTA")
+    try assertTrue(!segs.contains { $0.nome.contains("MERGULHO") }, "nome antigo voltou")
+    // celular com a lista antiga: só nome e ordem mudam
+    let seed = segs.first { $0.id == "seg_brasilia_2" }!
+    let antiga = TrackSegmentRow(id: "seg_brasilia_2", layoutId: "lay_brasilia_principal", parcialId: "P1", ordem: 2,
+                                 ehTrecho: true, nome: "MERGULHO DA BRUXA", geometria: "{\"x\":315}",
+                                 createdAt: 1, updatedAt: 1, syncedAt: 7)
+    guard let nova = SeedBrasilia.alinharACasa(antiga, seed: seed, agoraMs: 99) else { throw Bad(msg: "linha antiga não foi alinhada") }
+    try assertEq(nova.nome, "CURVA DA RETA OPOSTA")
+    try assertEq(nova.ordem, seed.ordem)
+    try assertEq(nova.geometria, antiga.geometria, "geometria mexida")
+    try assertEq(nova.parcialId, antiga.parcialId, "parcial mexida")
+    try assertEq(nova.syncedAt, antiga.syncedAt, "entrou na fila de envio")
+    try assertTrue(SeedBrasilia.alinharACasa(nova, seed: seed, agoraMs: 100) == nil, "linha já alinhada não pode mudar de novo")
+    var outra = antiga; outra.id = "seg_brasilia_3"
+    try assertTrue(SeedBrasilia.alinharACasa(outra, seed: seed, agoraMs: 99) == nil, "controle: id diferente não alinha")
+}
+
 // ════════════════════════════════════════════════════════════
 // LessonLibrary — LL-01 .. LL-04 (paridade com node-smoke-p1-coach.mjs)
 // ════════════════════════════════════════════════════════════

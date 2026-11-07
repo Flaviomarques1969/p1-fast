@@ -184,8 +184,16 @@ final class TrackRepository: ObservableObject {
             }
 
             // --- TrackSegmentRow (12 segments) ---
+            // PISTA ÚNICA (07/11/2026): celular que já tem a pista recebe o NOME e a ORDEM da casa
+            // (SeedBrasilia.alinharACasa) — geometria, parcial e regulagem ficam como estão. Local, como o
+            // seed: não entra na fila de envio (track_segments não sobe do celular).
+            let agora = DB.nowMs()
             for seg in bundle.segments {
-                if try TrackSegmentRow.fetchOne(db, key: seg.id) == nil {
+                if let existente = try TrackSegmentRow.fetchOne(db, key: seg.id) {
+                    if let alinhada = SeedBrasilia.alinharACasa(existente, seed: seg, agoraMs: agora) {
+                        try alinhada.update(db)
+                    }
+                } else {
                     try TrackSegmentRow(
                         id: seg.id,
                         layoutId: layoutId,
