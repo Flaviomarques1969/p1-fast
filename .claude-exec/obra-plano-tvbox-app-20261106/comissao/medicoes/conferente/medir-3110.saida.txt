@@ -1,0 +1,48 @@
+== FIXTURE
+bytes texto 4758223 | partes 44 | total declarado 44
+linhas 21026 | n_gps meta 21026 | duração min 14.02
+com gVert 21026 | com giroZ 21026 | zeroOk true 21026
+kmh min/max gravado 0.0 165.0
+== pontosDaGravacao: chaves do 1º ponto = lat,lng,t,kmh,fix,hacc,gLong,gLat,zeroOk,source
+pontos com gVert depois de pontosDaGravacao 0 | com giroZ 0
+== montarPaginaVolta ms (com JIT) 320 | kmhFator 1 | temG true
+volta 1: tempo 162.586 s | descarte null | distM 5354 | kmh min 79.9 max 154 | melhor(todas) false
+volta 2: tempo 158.672 s | descarte null | distM 5343 | kmh min 82.4 max 164 | melhor(todas) false
+volta 3: tempo 157.341 s | descarte null | distM 5341 | kmh min 81.7 max 164.3 | melhor(todas) true
+volta 4: tempo 177.037 s | descarte null | distM 5242 | kmh min 28.3 max 165 | melhor(todas) false
+melhorVolta (todas) {"n":3,"tempoS":157.341}
+melhor válida 3 157.341
+ideal trechos (todas) 155.172 | ideal trechos (válidas) 155.172 | ideal setores 157.263
+descartadas []
+== ordem dos trechos: 1:(reta) | 2:CURVA 01 | 3:(reta) | 4:CURVA 2 | 5:(reta) | 6:CURVA DA JUNÇÃO | 7:(reta) | 8:CURVA DA BRUXA | 9:(reta) | 10:CURVA DA RETA OPOSTA | 11:(reta) | 12:CURVA DO PLACAR | 13:(reta) | 14:CURVA "S" | 15:(reta)
+== melhor passagem por curva (entre as 4 voltas) × passagem da melhor volta 3
+CURVA 01: tempos v1=8.086 v2=7.763 v3=7.646 v4=7.592 | melhor passagem v4 | na melhor volta perde 0.054 s
+CURVA 2: tempos v1=7.519 v2=7.131 v3=6.868 v4=7.226 | melhor passagem v3 | na melhor volta perde 0.000 s
+CURVA DA JUNÇÃO: tempos v1=11.521 v2=11.243 v3=10.908 v4=10.838 | melhor passagem v4 | na melhor volta perde 0.070 s
+CURVA DA BRUXA: tempos v1=5.935 v2=5.879 v3=5.69 v4=5.938 | melhor passagem v3 | na melhor volta perde 0.000 s
+CURVA DA RETA OPOSTA: tempos v1=7.27 v2=7.271 v3=7.197 v4=7.17 | melhor passagem v4 | na melhor volta perde 0.027 s
+CURVA DO PLACAR: tempos v1=8.456 v2=8.3 v3=8.85 v4=8.267 | melhor passagem v4 | na melhor volta perde 0.583 s
+CURVA "S": tempos v1=9.432 v2=9.221 v3=9.349 v4=8.403 | melhor passagem v4 | na melhor volta perde 0.946 s
+curvas em que a melhor passagem NÃO está na melhor volta: 5 de 7
+curvas cuja melhor passagem é da volta 4: 5
+apiceM CURVA 01 por volta: v1=15.9 v2=16.9 v3=16.8 v4=16.1
+== analisarFreadas: ref {"n":3,"tempoS":157.341} | temG true
+CURVA 01: pisou m -53.1 -42.7 -30.1 -31.9 | faixa 23 (4 voltas)
+CURVA 2: pisou m -82.4 -89.2 -77.5 -85.6 | faixa 11.7 (4 voltas)
+CURVA DA JUNÇÃO: pisou m -41.4 -44.2 -52.5 -39.4 | faixa 13.1 (4 voltas)
+CURVA DA BRUXA: pisou m -77.7 -74.9 -76 -76.5 | faixa 2.8 (4 voltas)
+CURVA DA RETA OPOSTA: pisou m -67.5 -59.5 -57.6 -47.1 | faixa 20.4 (4 voltas)
+CURVA DO PLACAR: pisou m -38.5 -38.5 -21.7 -36.7 | faixa 16.8 (4 voltas)
+CURVA "S": pisou m -48.1 -46.7 -44.3  | faixa 3.8 (3 voltas)
+pisadas: 27/28 | mais perto da linha -21.7 m | mais longe -89.2 m | todas antes da linha? true
+== tempo abaixo de 5 km/h por volta (perfil):
+volta 1: total < 5 km/h 0.0 s | maior trecho seguido 0.0 s
+volta 2: total < 5 km/h 0.0 s | maior trecho seguido 0.0 s
+volta 3: total < 5 km/h 0.0 s | maior trecho seguido 0.0 s
+volta 4: total < 5 km/h 0.0 s | maior trecho seguido 0.0 s
+== rastro (4 voltas): 4593 pontos | <60: 87 | 60-100: 744 | 100-130: 1872 | >=130: 1890
+== blocos no fim: quadro.perda CURVA 2: perdeu 0,36 s — freou 8,1 m mais cedo | coach CURVA 2: perdeu 0,36 s | coach.refVolta 3 | quadro.refVolta 3
+stint.mediaS (todas) 163.909 | média só válidas 163.909
+consistencia.nVoltas 4 | descartadas no snapshot []
+== distM por volta 5354 5343 5341 5242 | m por casa (200) na melhor 26.7
+== índice do replay: voltas 4 | JUNÇÃO v2 inicioT-fimT s 11.24

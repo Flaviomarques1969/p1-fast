@@ -41,3 +41,19 @@ Janela: «P1FAST - plano do app da TV Box». Só planejamento: nenhum código do
   cada volta na linha da tela (388→946 ms com JIT; 3,3→8,4 s sem JIT) — risco de tela congelar na Apple TV, NÃO medido no aparelho.
 - À parte (ambiente): teto do foco 5.578 → 3.968 B (3 obras CDAI concluídas movidas para baixo do marcador; backup
   ~/.claude/FOCO-ATUAL.md.bak-antes-teto-20261106-2202; 150 entradas antes e depois).
+- 06/11 ~22h31: 06-critico.md entregue (265 l). Núcleo: 27 visões/23 nomes nos 5 → cabe em 5 (VOLTA, CURVAS, FREADA, STINT,
+  CARRO; MOTOR só quando a FuelTech publicar); estado do carro escolhe a tela; 1 corte por volta (CURVAS ~10 s); mão no
+  controle trava 90 s; estudo nunca começa sozinho. Medido (Mac, gravação 31/10, scripts em comissao/medicoes/): nenhuma
+  das 4 voltas descartada; V4 (box) faz o S em 8,403 s sem frear; ideal 155,172 s com V4 × 156,651 s sem; tempo escondido
+  2,169 × 0,690 s. 10 erros de fonte a consertar ANTES de tela nova (tabela §5 do 06) + 5 perguntas para ele (§6).
+  Scripts dos agentes copiados do scratchpad para comissao/medicoes/ (bench, critico, piloto, contas, foto da TV 21h48).
+- PENDENTE em 2º plano (22h3x): 07-conferente.md e 08-avaliador-visual.md (agentes rodando). Quando chegarem: copiar
+  scratchpad/conferente/ para comissao/medicoes/conferente/; síntese = 1 folha (molde relatorio-arquitetura.html) +
+  ANEXO.html em obra-plano-tvbox-app-20261106/; revisor; abrir; painel perguntar (ordenar visões + 5 perguntas do 06 §6).
+- 06/11 22h37: ponto de parada RETOMAR 1106-2237 (passe ~/.claude/retomadas/20261106-2237-p1fast.md).
+
+## RETOMADA 1106-2237 (06/11 ~22h5x, conversa nova depois do /clear)
+- Passe × conferido agora: os 8 relatórios existem em comissao/ (01–08, wc -l: 358/352/395/450/457/265/297/381); 07 e 08
+  entregues 22h41 e 22h38. Território: nenhuma reserva sobre esta worktree (listar só mostra obra CDAI treino). Nada de código.
+- Agora: copiar scripts do conferente (scratchpad/conferente → comissao/medicoes/conferente) e do avaliador (hig/ e contas/ →
+  comissao/medicoes/avaliador), ler 07 §3 e 08 §1–3, depois síntese PROPOSTA.html + ANEXO.html, revisor, painel.

@@ -1,0 +1,8 @@
+ideal pelos trechos, voltas 1-4: 155.172 | sem a volta 4: 156.651
+tempo do último trecho (reta → chegada) por volta: v1=12.976 v2=12.889 v3=12.698 v4=30.822
+volta 1 fechou: quadro.perda = — | coach = — | melhor(todas) v1 | quadro.ref v1
+volta 2 fechou: quadro.perda = — | coach = CURVA DA RETA OPOSTA: perdeu 0,00 s (ref v1) | melhor(todas) v2 | quadro.ref v2
+volta 3 fechou: quadro.perda = — | coach = CURVA DO PLACAR: perdeu 0,55 s (ref v2) | melhor(todas) v3 | quadro.ref v3
+volta 4 fechou: quadro.perda = CURVA 2: perdeu 0,36 s — freou 8,1 m mais cedo | coach = CURVA 2: perdeu 0,36 s (ref v3) | melhor(todas) v3 | quadro.ref v3
+CURVA 01: ref curva-da-vez v4; CURVA 2: ref curva-da-vez v3; CURVA DA JUNÇÃO: ref curva-da-vez v4; CURVA DA BRUXA: ref curva-da-vez v3; CURVA DA RETA OPOSTA: ref curva-da-vez v4; CURVA DO PLACAR: ref curva-da-vez v4; CURVA "S": ref curva-da-vez v4; 
+referências no fim: melhor(todas, app) v3 · melhor válida (quadro/freadas) v3

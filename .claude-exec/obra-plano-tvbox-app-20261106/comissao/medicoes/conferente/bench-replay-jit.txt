@@ -1,0 +1,5 @@
+== COM JIT
+índice do replay (indexarSessao): 283 ms · voltas 4
+voltar do fim para o início da última volta (refaz do zero): 208 ms em 1 passo(s)
+pacote de blocos: 2103 pedidos · mediana 0.13 ms · p99 0.68 ms
+memória retida pelo pacote do app em 14 min: sem gVert 17.7 MB · com gVert/giroZ 19.9 MB

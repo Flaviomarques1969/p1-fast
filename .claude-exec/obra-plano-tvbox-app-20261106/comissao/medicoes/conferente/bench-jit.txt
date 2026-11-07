@@ -1,0 +1,4 @@
+== COM JIT · 21026 pontos · 4206 mensagens · total 11.4 s
+gps() por mensagem: mediana 0.25 ms · p99 0.59 · pior 1.9
+quadro(): mediana 2.97 ms · p99 9.71 · texto 262–20572 bytes
+freadas() ao fechar volta: v1=418 ms · v2=642 ms · v3=760 ms · v4=1049 ms

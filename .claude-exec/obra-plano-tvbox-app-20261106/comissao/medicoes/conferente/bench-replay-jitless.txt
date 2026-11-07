@@ -1,0 +1,4 @@
+== SEM JIT
+índice do replay (indexarSessao): 8002 ms · voltas 4
+voltar do fim para o início da última volta (refaz do zero): 6289 ms em 1 passo(s)
+pacote de blocos: 2103 pedidos · mediana 1.14 ms · p99 5.54 ms

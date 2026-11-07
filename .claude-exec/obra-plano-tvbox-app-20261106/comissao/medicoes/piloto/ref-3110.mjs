@@ -1,0 +1,20 @@
+import { readFileSync } from 'node:fs';
+import { gunzipSync } from 'node:zlib';
+const W = '/Users/imac/Projetos/p1fast-worktrees/tv-box-aovivo/';
+const { montarPaginaVolta } = await import(W + 'web/command-box/cerebro/cerebro-pagina-volta.js');
+const partes = JSON.parse(gunzipSync(readFileSync(process.argv[2])).toString());
+const linhas = partes.filter(p => p.parte > 0).sort((a, b) => a.parte - b.parte).flatMap(p => p.amostras);
+const pv = montarPaginaVolta(linhas);
+const val = pv.voltas.filter(v => !v.descarte && v.trechos);
+const best = val.reduce((a, v) => (!a || v.tempoS < a.tempoS ? v : a), null);
+console.log('melhor volta', best.n, best.tempoS, 'descartes', pv.voltas.map(v => v.n + ':' + (v.descarte || '-')).join(' '));
+let fora = 0, nC = 0;
+pv.trechos.lista.forEach((tr, i) => {
+  if (tr.tipo !== 'curva') return; nC++;
+  const ts = val.map(v => ({ n: v.n, t: v.trechos[i].tempoS }));
+  const m = ts.reduce((a, x) => (!a || x.t < a.t ? x : a), null);
+  if (m.n !== best.n) fora++;
+  console.log(tr.nome, ts.map(x => 'V' + x.n + ' ' + x.t).join(' · '), '→ melhor passagem V' + m.n, '(melhor volta V' + best.n + ': +' + (best.trechos[i].tempoS - m.t).toFixed(3) + ' s)');
+});
+console.log('curvas em que a melhor passagem NÃO é da melhor volta:', fora, 'de', nC);
+console.log('ideal válidas', pv.trechos.validas && pv.trechos.validas.voltaIdealS);
