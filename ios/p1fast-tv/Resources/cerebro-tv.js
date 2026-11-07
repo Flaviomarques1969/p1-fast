@@ -1,5 +1,5 @@
 // GERADO por ios/p1fast-tv/tools/empacotar-cerebro.mjs — NÃO EDITAR À MÃO.
-// impressao-da-fonte: 2a626aee7528e111
+// impressao-da-fonte: a04c9ebf1bf0fd03
 // fontes (23): ios/p1fast-tv/tools/entrada-cerebro.js, web/cockpit/catalogo-treinos.js, web/cockpit/cockpit-state.js, web/cockpit/gps-fonte-unica.js, web/cockpit/mensagens-pedagogicas.js, web/cockpit/pista-brasilia-commandbox.js, web/cockpit/pista-oficial-brasilia.js, web/cockpit/supabase-config.js, web/cockpit/trecho-detector.js, web/cockpit/treino-stint.js, web/command-box/cerebro/cerebro-freadas.js, web/command-box/cerebro/cerebro-gps-tv.js, web/command-box/cerebro/cerebro-pagina-volta.js, web/command-box/cerebro/cerebro-tv-blocos-gps.js, web/command-box/cerebro/cerebro-tv-sinal.js, web/command-box/cerebro/cerebro-tv-visoes.js, web/command-box/cerebro/chegada-gps.js, web/command-box/cerebro/traseira-giro.js, web/command-box/cerebro/trechos-volta.js, web/command-box/cerebro/troca-marcha-g.js, web/command-box/pista-cb-polyline.js, web/command-box/tipos-curva-brasilia.js, web/command-box/trechos-brasilia.js
 (() => {
   // web/command-box/cerebro/chegada-gps.js
@@ -1396,6 +1396,10 @@
         gLong: num(d.gLong),
         gLat: num(d.gLat),
         zeroOk: d.zeroOk === true,
+        // erro 9 (07/11): pancada vertical e giro da traseira seguem para o replay (sem eles, Suspensão e traseira somem no
+        // estudo de outro dia); gravação antiga sem os dois → null, e o cérebro diz «sem gVert» em vez de «pista lisa»
+        gVert: num(d.gVert),
+        giroZ: num(d.giroZ),
         source: typeof d.source === "string" ? d.source : "racebox"
       });
     }
@@ -1656,6 +1660,7 @@
   var FREADA_QUEDA_KMH = 8;
   var FREADA_BORDA_G = -0.12;
   var ANTERIORES_N = 3;
+  var FREOU_NO_PONTO_M = 5;
   var TEMPO_G_TETO_S = 0.5;
   var TEMPO_ACEL_G = 0;
   var NUVEM_G_PASSO = 0.05;
@@ -1971,6 +1976,9 @@
     const ultimo = i === v.trechos.length - 1;
     return { desdeS: (tr.inicioT - t0) / 1e3, ateS: ultimo ? Infinity : (tr.fimT - t0) / 1e3 };
   }
+  function freouForaDoPonto(dM) {
+    return typeof dM === "number" && Number.isFinite(dM) ? Math.abs(dM) > FREOU_NO_PONTO_M : null;
+  }
   function tom(difS) {
     return difS == null ? null : difS <= 0 ? "ganhou" : difS < 0.1 ? "perto" : "perdeu";
   }
@@ -1981,7 +1989,7 @@
     if (u.kmhSaida != null && r.kmhSaida != null && u.kmhSaida < r.kmhSaida - 1) motivos.push({ tipo: "saida", texto: `saída ${virg(r14(r.kmhSaida - u.kmhSaida))} km/h mais lenta` });
     if (fu && fr && fu.ok && fr.ok && fu.inicioFreadaM != null && fr.inicioFreadaM != null) {
       const cedo = r14(fr.inicioFreadaM - fu.inicioFreadaM);
-      if (cedo > 5) motivos.push({ tipo: "freada", texto: `freou ${virg(cedo)} m mais cedo` });
+      if (cedo > 0 && freouForaDoPonto(cedo)) motivos.push({ tipo: "freada", texto: `freou ${virg(cedo)} m mais cedo` });
     }
     return motivos;
   }
@@ -2676,6 +2684,8 @@
       ok: !!F.ok,
       motivo: F.motivo || null,
       temG: !!F.temG,
+      noPontoM: FREOU_NO_PONTO_M,
+      // erro 10: a régua do «freou no ponto» que a tela escreve na legenda (a cor vem de foraDoPonto)
       ref: F.ref ? { n: F.ref.n, tempoS: num2(F.ref.tempoS) } : null,
       voltas: (F.voltas || []).map((v) => ({
         n: v.n,
@@ -2704,12 +2714,14 @@
           gMedio: num2(p.gMedio),
           tempoS: num2(p.tempoS),
           deltaS: num2(p.deltaS),
-          vsRefM: num2(p.vsRef && p.vsRef.freouM)
+          vsRefM: num2(p.vsRef && p.vsRef.freouM),
+          foraDoPonto: freouForaDoPonto(num2(p.vsRef && p.vsRef.freouM))
+          // true = pinta (mais de noPontoM), false = no ponto, null = sem medida
         }))
       }))
     };
   }
-  var SEM_VOLTA = Object.freeze({ ok: false, motivo: "nenhuma volta fechada", temG: false, ref: null, voltas: [], curvas: [] });
+  var SEM_VOLTA = Object.freeze({ ok: false, motivo: "nenhuma volta fechada", temG: false, noPontoM: FREOU_NO_PONTO_M, ref: null, voltas: [], curvas: [] });
   function criarFreadasDaSessao() {
     let pontosVistos = null, chaveVista = null, ultimaVista = null, cache = null;
     const pagina = criarPaginaAoVivo(), memo = /* @__PURE__ */ new WeakMap();

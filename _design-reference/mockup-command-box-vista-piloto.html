@@ -9990,7 +9990,7 @@ html,body{
           (v && !v.valida ? ' <span class="tvv-fraco" style="font-weight:400;font-size:11px">desc.</span>' : '') + '</td>';
         if(p.freou){
           h += '<td>' + numBR(p.pisou && p.pisou.m, 0, true) + ' m</td>' +
-            '<td class="' + corDif(p.vsRefM == null ? null : -p.vsRefM, 3) + '">' + (p.vsRefM == null ? '—' : numBR(p.vsRefM, 0, true) + ' m') + '</td>' +
+            '<td class="' + (p.foraDoPonto === true ? corDif(-p.vsRefM) : '') + '">' + (p.vsRefM == null ? '—' : numBR(p.vsRefM, 0, true) + ' m') + '</td>' +
             '<td>' + numBR(p.distM) + ' m</td><td>' + numBR(p.perdeuKmh) + ' km/h</td><td>' + numBR(p.picoG, 2) + '</td><td>' + numBR(p.gMedio, 2) + '</td>';
         } else {
           h += '<td colspan="6" class="msg">' + esc(p.ok ? 'não freou' : (p.motivo || 'sem medida')) + '</td>';
@@ -10000,7 +10000,7 @@ html,body{
       });
       h += '</table><div class="tvv-nota" style="margin-top:6px">' +
         (corte ? 'Mostrando ' + ps.length + ' de ' + corte + ' voltas (a referência e as últimas). ' : '') +
-        'PISOU = metros da linha de entrada (− = antes) · × REF = − pisou mais cedo que a referência (menos de 3 m = sem cor) · FREANDO = da pisada até soltar · CURVA = tempo no trecho</div>';
+        'PISOU = metros da linha de entrada (− = antes) · × REF = − pisou mais cedo que a referência (até ' + numBR(F.noPontoM, 0) + ' m = no ponto, sem cor) · FREANDO = da pisada até soltar · CURVA = tempo no trecho</div>';
       return h + '</div></div>';
     }
 

@@ -1489,3 +1489,38 @@ trechos-volta, tv-visoes, tv-replay, pagina-volta, arquitetura, tv-app) + reempa
   confere; simulador 89F5D023 Booted — confere; git: último auto-save 11:54; M no disco freadas, pagina-volta, tv-visoes, 2 smokes e FICHA +
   _versoes/node-smoke-pagina-volta-antes-erro4-1107.mjs novo — confere; travas-erro4.txt com tv-tempo-nuvem-posicao vazio — confere.
   Sigo do PRÓXIMO: rodar tv-tempo-nuvem-posicao → reempacotar app + smoke:tv-app → simulador → medir intercalado.
+- 07/11 12h2x–12h4x (conversa 1107-1222) — ERRO 4 FECHADO NO APP; ERRO 9 ESCRITO E PROVADO:
+  · tv-tempo-nuvem-posicao 81/81 (a 10ª trava sem placar). Pacote reempacotado: cerebro-tv.js 89e401a8… → 438d9006… (impressão 2a626aee…),
+    npm run smoke:tv-app 73/73. Medição intercalada (medicoes-tela/erro4/intercalado.saida.txt, COM JIT, 2 rodadas): freadas() ao fechar
+    volta ANTES 437–1682 ms × DEPOIS 9–25 ms; SEM JIT (semjit.saida.txt, como o JavaScriptCore do app): ANTES 4.447–13.069 ms × DEPOIS
+    18–31 ms; total da sessão 50,2 s → 17,6 s. Impressão (2 pacotes + medidor) igual antes × depois nas duas — vale.
+  · Simulador: xcodebuild Debug simulador BUILD SUCCEEDED 0 aviso (scratchpad a3a5da88…/build-erro4.txt), app com o pacote 438d9006…,
+    instalado e aberto em -visao frenagem 12h29; fotos a cada 2,5 min em 2º plano (scratchpad frenagem-erro4-{1,2,3}.png).
+  · ERRO 9 (replay perdia gVert/giroZ): pontosDaGravacao repassa gVert e giroZ (null quando a gravação não tem); comentário da trava
+    motivoPontoFora atualizado. Cópias _versoes/cerebro-pagina-volta-antes-erro9-1107.js e node-smoke-pagina-volta-antes-erro9-1107.mjs.
+    Régua: seção 6 de tests/node-smoke-tv-visoes.mjs (replay 31/10 leva o mesmo gVert/giroZ de cada linha; Suspensão do replay = a do
+    canal; controle sem os 2 campos → «sem gVert»; 21/06 null e «sem gVert», não «pista lisa»). 1ª rodada 107/1 → triagem: RÉGUA (minha
+    chave sem km/h; a gravação tem 3 pares no mesmo instante e lugar) → 108/0. Mutação com a cópia antiga (scratchpad m9) → 105/3
+    (replay 0 pancadas × canal 778). Travas do cérebro rodando em 2º plano → scratchpad a3a5da88…/travas-erro9.txt.
+  · Foto do simulador (scratchpad a3a5da88…/frenagem-erro4-3.png, pacote do erro 4): Frenagem abre com V1 2:42,586, curva 01, tabela e mapa — ok.
+  · ERRO 9: travas (scratchpad a3a5da88…/travas-erro9.txt) pagina-volta 48/1 (= base, cópia do iPhone), tv-replay 65/0, arquitetura 52/0,
+    gps-tv 128/0, trechos-volta 26/0, tv-tempo-nuvem-posicao 81/81, tv-blocos-gps 28/0, tv-quadro-curvas 35/0, tv-faixa-volta 37/0.
+- 07/11 ~13h0x (conversa 1107-1222) — ERRO 10 ESCRITO E PROVADO NO NODE (régua única «freou no ponto» = 5 m):
+  · cerebro-tv-blocos-gps.js: export FREOU_NO_PONTO_M = 5 + freouForaDoPonto(dM) (|d| > 5 = fora; null sem medida); motivosDaPerda
+    (agora exportada p/ catraca) usa a régua (cedo > 0 && fora). cerebro-tv-visoes.js: pacote da Frenagem leva noPontoM e, por passagem,
+    foraDoPonto (SEM_VOLTA também leva noPontoM). Mockup (TV do navegador): coluna × REF pinta só com p.foraDoPonto === true; legenda
+    «até {F.noPontoM} m = no ponto, sem cor». App: Cerebro.swift decodifica foraDoPonto/noPontoM; TelaFreadas.swift pinta pelo foraDoPonto e
+    escreve a régua do pacote. Cópias _versoes/*-antes-erro10-1107.* (6 arquivos).
+  · Régua: seção 7 de tests/node-smoke-tv-visoes.mjs (10 testes; controle = as cópias de antes reprovam) → 118/0. Mutações (scratchpad m10a/b/c):
+    régua 3 → 5 falhas; foraDoPonto ≥ 3 na tela → 1; motivo cedo > 3 → 1. Efeito na gravação 31/10 (scratchpad contar-erro10.mjs):
+    27 freadas medidas, 20 fora da volta de referência; pintavam com 3 m 14, pintam com 5 m 12 (−4,9 e −3,8 m deixam de pintar).
+  · EM 2º PLANO (13h0x): reempacote (cópia antes: _versoes/cerebro-tv-pacote-antes-erro9-10-1107.js) + 9 travas + smoke:tv-app →
+    scratchpad a3a5da88…/travas-erro10.txt. Se incompleto, rodar de novo.
+  · PRÓXIMO: conferir travas-erro10.txt (base pagina-volta 48/1) → xcodebuild simulador + install + terminate/3 s/launch -visao frenagem →
+    foto (legenda «até 5 m») → foto da TV do navegador :5198 Frenagem (chrome-dev.sh, recarregar sem cache) → erros 5, 7, 8 (lista OBRA 11 ERROS).
+  · 07/11 12h4x travas-erro10.txt: tv-blocos-gps 28/0, tv-quadro-curvas 35/0, gps-tv 128/0, tv-faixa-volta 37/0, tv-tempo-nuvem-posicao 81/81, trechos-volta 26/0, tv-replay 65/0, pagina-volta 48/1 (= base), arquitetura 52/0, tv-app 73/73 (pacote com erros 9+10). PONTO DE PARADA: passe /Users/imac/.claude/retomadas/20261107-1238-tvbox.md (RETOMAR 1107-1238); seguir: recompilar app no simulador → fotos (legenda «até 5 m») → erros 5, 7, 8.
+
+### RETOMADA 1107-1238 (07/11, conversa nova depois do /clear; escrita antes da 1ª escrita)
+- Passe × conferido: território tvbox-igual-1107 vivo em ttys002 com os 5 caminhos — confere; emissor 66256, :5199 35349, :5198 68114 vivos —
+  confere; simulador 89F5D023 Booted — confere; git: último auto-save 12:30, M no disco os 9 arquivos do passe + 7 cópias _versoes erro10 — confere;
+  placar travas-erro10.txt já anotado acima (12h4x) — confere. Sigo do PRÓXIMO: xcodebuild simulador com erro 10 → fotos → erros 5, 7, 8.

@@ -205,7 +205,7 @@ struct TelaFreadas: View {
                     .frame(width: Self.colunas[0].1, alignment: .leading)
                     if p.freou {
                         celula(numBR(p.pisou?.m, sinal: true) + " m", 1)
-                        celula(p.vsRefM.map { numBR($0, sinal: true) + " m" } ?? "—", 2, cor: corDif(p.vsRefM.map { -$0 }, neutro: 3))
+                        celula(p.vsRefM.map { numBR($0, sinal: true) + " m" } ?? "—", 2, cor: p.foraDoPonto == true ? corDif(p.vsRefM.map { -$0 }) : Cor.texto1)
                         celula(numBR(p.distM) + " m", 3)
                         celula(numBR(p.perdeuKmh) + " km/h", 4)
                         celula(numBR(p.picoG, casas: 2), 5)
@@ -221,7 +221,7 @@ struct TelaFreadas: View {
                 .padding(.vertical, 5)
                 .overlay(Rectangle().fill(Cor.filete).frame(height: 1), alignment: .top)
             }
-            Text("PISOU = metros da linha de entrada (− = antes) · × REF = − pisou mais cedo que a referência (menos de 3 m = sem cor) · FREANDO = da pisada até soltar · CURVA = tempo no trecho")
+            Text("PISOU = metros da linha de entrada (− = antes) · × REF = − pisou mais cedo que a referência (até \(numBR(f.noPontoM)) m = no ponto, sem cor) · FREANDO = da pisada até soltar · CURVA = tempo no trecho")
                 .font(.system(size: 16)).foregroundColor(Cor.texto3).padding(.top, 8).fixedSize(horizontal: false, vertical: true)
         }
     }

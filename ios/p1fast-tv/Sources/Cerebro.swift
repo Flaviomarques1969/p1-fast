@@ -68,6 +68,8 @@ struct Freadas: Decodable {
         let pisou: Ponto?; let soltou: Ponto?; let minima: Ponto?
         let distM: Double?; let perdeuKmh: Double?; let picoG: Double?; let gMedio: Double?
         let tempoS: Double?; let deltaS: Double?; let vsRefM: Double?
+        /// erro 10 (07/11): o cérebro decide (régua única FREOU_NO_PONTO_M); true = pinta, false = no ponto, nil = sem medida
+        let foraDoPonto: Bool?
     }
     struct Curva: Decodable {
         let nome: String; let entrada: XY?; let apice: XY?; let saida: XY?
@@ -77,6 +79,8 @@ struct Freadas: Decodable {
     let ok: Bool
     let motivo: String?
     let temG: Bool
+    /// régua do «freou no ponto» em metros (FREOU_NO_PONTO_M do cérebro) — só para a legenda
+    let noPontoM: Double?
     let ref: Ref?
     let voltas: [Volta]
     let curvas: [Curva]

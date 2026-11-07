@@ -250,8 +250,8 @@ const finitoOuNada = v => typeof v !== 'number' || Number.isFinite(v);
 /**
  * Ponto que o cérebro da TV ACEITOU e que pontosDaGravacao leria diferente do que o cérebro leu (null = igual).
  * Com todos iguais, a gravação refeita por montarPaginaVolta passa pelo cérebro novo exatamente como passou pelo
- * cérebro ao vivo — então as voltas do cérebro ao vivo SÃO as da página. (gVert e giroZ ficam de fora da página:
- * só mexem em pancadas e traseira, que a página não leva.)
+ * cérebro ao vivo — então as voltas do cérebro ao vivo SÃO as da página. (gVert e giroZ não entram nesta trava: a
+ * leitura repassa os dois desde o erro 9, mas eles só mexem em pancadas e traseira, que a página não leva.)
  */
 function motivoPontoFora(g) {
   if (!g || typeof g !== 'object') return 'ponto sem formato';

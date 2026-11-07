@@ -89,6 +89,9 @@ export const FREADA_VOLTA_KMH = 2;         // a queda só acaba quando a velocid
 export const FREADA_QUEDA_KMH = 8;         // queda menor que isso é tirar o pé, não freada
 export const FREADA_BORDA_G = -0.12;       // a freada vai do 1º ao último ponto da queda desacelerando mais que isso
 export const ANTERIORES_N = 3;             // faixa: as últimas voltas fechadas em linha sólida (Flávio 06/11)
+export const FREOU_NO_PONTO_M = 5;         // erro 10 (07/11): régua ÚNICA do «freou no ponto» — até 5 m da referência = no ponto
+                                            // (3 m era ruído: a 25 Hz e ~110 km/h há ~1,2 m entre leituras). Motivo da perda,
+                                            // Frenagem da TV e do app leem daqui (freouForaDoPonto); a tela só pinta.
 export const TEMPO_G_TETO_S = 0.5;         // tempo por fase: buraco maior que isso entre 2 pontos conta só isso
 export const TEMPO_ACEL_G = 0;             // acelerando = ganhando velocidade (o porquê no cabeçalho: medido em 31/10)
 export const NUVEM_G_PASSO = 0.05;         // nuvem de G: casa de 0,05 G
@@ -398,19 +401,25 @@ function janelaDoTrecho(v, i) {
   return { desdeS: (tr.inicioT - t0) / 1000, ateS: ultimo ? Infinity : (tr.fimT - t0) / 1000 };
 }
 
+/** Ponto da freada contra a referência (dM = metros, − = pisou mais cedo): true = fora do ponto (mais de FREOU_NO_PONTO_M),
+ *  false = no ponto, null = sem medida. Casa única: motivosDaPerda e o pacote da Frenagem (cerebro-tv-visoes.js). */
+export function freouForaDoPonto(dM) {
+  return typeof dM === 'number' && Number.isFinite(dM) ? Math.abs(dM) > FREOU_NO_PONTO_M : null;
+}
+
 function tom(difS) { return difS == null ? null : difS <= 0 ? 'ganhou' : difS < 0.1 ? 'perto' : 'perdeu'; }
 
 // o porquê de uma passagem ter perdido para a referência, só com o que foi medido: mínima, saída e (com G medido nas
 // duas) onde começou a frear. u/r = passagens {kmhMin, kmhSaida}; fu/fr = frenagens (medirFrenagem) ou null.
 // Casa única do motivo — coach e quadro de curvas dizem a mesma coisa.
-function motivosDaPerda(u, r, fu, fr) {
+export function motivosDaPerda(u, r, fu, fr) {   // exportada para a catraca do erro 10 (tv-visoes seção 7)
   const motivos = [];
   if (!u || !r) return motivos;
   if (u.kmhMin != null && r.kmhMin != null && u.kmhMin < r.kmhMin - 1) motivos.push({ tipo: 'minima', texto: `mínima ${virg(r1(r.kmhMin - u.kmhMin))} km/h abaixo da sua melhor` });
   if (u.kmhSaida != null && r.kmhSaida != null && u.kmhSaida < r.kmhSaida - 1) motivos.push({ tipo: 'saida', texto: `saída ${virg(r1(r.kmhSaida - u.kmhSaida))} km/h mais lenta` });
   if (fu && fr && fu.ok && fr.ok && fu.inicioFreadaM != null && fr.inicioFreadaM != null) {
     const cedo = r1(fr.inicioFreadaM - fu.inicioFreadaM);
-    if (cedo > 5) motivos.push({ tipo: 'freada', texto: `freou ${virg(cedo)} m mais cedo` });
+    if (cedo > 0 && freouForaDoPonto(cedo)) motivos.push({ tipo: 'freada', texto: `freou ${virg(cedo)} m mais cedo` });
   }
   return motivos;
 }

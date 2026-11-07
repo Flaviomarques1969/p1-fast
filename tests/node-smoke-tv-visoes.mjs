@@ -14,6 +14,7 @@ const V = await import(process.env.VISOES ? pathToFileURL(process.env.VISOES).hr
 const { VISOES, visaoDe, visaoVizinha, freadasEnxuto, criarFreadasDaSessao, CANAIS_MOTOR, MOTOR_SEM_LUGAR_NO_CANAL,
   criarLeitorMotor, pacoteMotor, pacoteSuspensao } = V;
 import { criarCerebroGpsTv, PANCADA_G, PARADO_KMH, SEM_DADO_MS } from '../web/command-box/cerebro/cerebro-gps-tv.js';
+import { FREOU_NO_PONTO_M, freouForaDoPonto, motivosDaPerda } from '../web/command-box/cerebro/cerebro-tv-blocos-gps.js';
 import { montarPaginaVolta } from '../web/command-box/cerebro/cerebro-pagina-volta.js';
 import { analisarFreadas } from '../web/command-box/cerebro/cerebro-freadas.js';
 import { pontosDaGravacao, KMH_MIN_CONFERIR, RAZAO_LEITOR_ANTIGO } from '../web/command-box/cerebro/cerebro-pagina-volta.js';
@@ -330,6 +331,74 @@ t('controle: o mesmo canal sem mexer → caminho ao vivo', kOk.cam.aoVivo === tr
   ateVoltas(cB, 2);
   const f2 = F7.ler(cB, cB.snapshot());
   t('cache: snapshot do cérebro velho (mesmo nº de voltas) não prende a página', f1.voltas.length === 1 && f2.voltas.length === 2, { antes: f1.voltas.length, depois: f2.voltas.length });
+}
+
+// ── 6. replay leva pancada e giro (erro 9, 07/11: pontosDaGravacao largava gVert e giroZ → no replay de outro dia a
+//       Suspensão dizia «sem G vertical» e a traseira sumia, com a gravação trazendo os dois) ──
+console.log('6. replay (pontosDaGravacao) leva gVert e giroZ: a Suspensão do replay = a do canal');
+{
+  const doReplay = comoReplay(linhas);
+  // chave = a do «linha repetida» de pontosDaGravacao (instante, lugar e km/h): a gravação tem 3 pares no mesmo instante e lugar
+  const chaveP = (lat, lng, tt, kmh) => tt + '|' + lat + '|' + lng + '|' + kmh;
+  const fin = (v) => (typeof v === 'number' && Number.isFinite(v) ? v : null);
+  const daLinha = new Map();
+  for (const l of linhas) if ((l.Tipo ?? l.tipo) === 'gps' && l.Dados) daLinha.set(chaveP(l.Dados.lat, l.Dados.lon ?? l.Dados.lng, l.TWall, fin(l.Dados.kmh)), l.Dados);
+  let comVert = 0, comGiro = 0, diferentes = 0;
+  for (const p of doReplay) {
+    const d = daLinha.get(chaveP(p.lat, p.lng, p.t, p.kmh));
+    if (!d || p.gVert !== fin(d.gVert) || p.giroZ !== fin(d.giroZ)) diferentes++;
+    if (p.gVert != null) comVert++;
+    if (p.giroZ != null) comGiro++;
+  }
+  t('replay 31/10: cada ponto chega com o MESMO gVert e giroZ da linha gravada', diferentes === 0 && comVert > 10000 && comGiro > 10000,
+    { pontos: doReplay.length, comVert, comGiro, diferentes });
+  const suDe = (pts) => { const cx = criarCerebroGpsTv({ guardarVoltas: true }); for (const p of pts) cx.feedGps(p); return pacoteSuspensao(cx.snapshot()); };
+  const suCanal = suDe(canal), suReplay = suDe(doReplay);
+  t('régua ligada: no canal há pancadas, lugares e giro', suCanal.pancadas.temGVert && suCanal.pancadas.total > 0
+    && suCanal.pancadas.lugares.length > 0 && suCanal.traseira.temGiro, { total: suCanal.pancadas.total, lugares: suCanal.pancadas.lugares.length });
+  t('replay 31/10: Suspensão (pancadas, lugares, traseira) = a do canal', json(suReplay) === json(suCanal),
+    { replay: [suReplay.pancadas.total, suReplay.traseira.total], canal: [suCanal.pancadas.total, suCanal.traseira.total] });
+  const suSem = suDe(doReplay.map(({ gVert, giroZ, ...resto }) => resto));
+  t('controle: replay sem os 2 campos (a leitura antiga) → «sem gVert», sem giro, diferente do canal',
+    suSem.pancadas.temGVert === false && suSem.traseira.temGiro === false && json(suSem) !== json(suCanal));
+  const de21 = comoReplay(linhas21);
+  t('21/06 (gravação sem os 2): gVert/giroZ null, sem número inventado', de21.length > 1000 && de21.every((p) => p.gVert === null && p.giroZ === null));
+  const su21 = suDe(de21);
+  t('21/06: Suspensão diz «sem gVert» (não «pista lisa») e sem giro', su21.pancadas.temGVert === false && su21.pancadas.total === 0 && su21.traseira.temGiro === false);
+}
+
+// ── 7. régua ÚNICA do «freou no ponto» (erro 10, 07/11: a tabela da Frenagem pintava a partir de 3 m e o motivo da perda dizia
+//       «freou mais cedo» só acima de 5 m — duas réguas; 3 m é ruído a 25 Hz) ──
+console.log('7. «freou no ponto» = 5 m, uma régua só (cérebro decide, as 2 telas só pintam)');
+{
+  t('a régua é 5 m', FREOU_NO_PONTO_M === 5);
+  t('borda: 5 m = no ponto; 5,1 m (antes ou depois) = fora; sem medida = null', freouForaDoPonto(5) === false && freouForaDoPonto(-5) === false
+    && freouForaDoPonto(5.1) === true && freouForaDoPonto(-5.1) === true && freouForaDoPonto(null) === null && freouForaDoPonto(NaN) === null);
+  const fu = (m) => ({ ok: true, inicioFreadaM: m }), pas = { kmhMin: 100, kmhSaida: 100 };
+  const temCedo = (cedo) => motivosDaPerda(pas, pas, fu(100 - cedo), fu(100)).some((x) => x.tipo === 'freada');
+  t('motivo da perda: «freou mais cedo» só fora do ponto (5 não, 5,1 sim; pisar depois não é «mais cedo»)', !temCedo(5) && temCedo(5.1) && !temCedo(-8) && temCedo(12));
+  const pac = criarFreadasDaSessao().ler(c, sFim);
+  const ps = pac.curvas.flatMap((cv) => cv.passagens);
+  const medidas = ps.filter((p) => p.vsRefM != null);
+  t('pacote da Frenagem leva a régua (noPontoM = 5)', pac.noPontoM === 5);
+  t('cada passagem: foraDoPonto = |× REF| > 5 m (null sem medida)', ps.length > 0 && ps.every((p) => p.foraDoPonto === (p.vsRefM == null ? null : Math.abs(p.vsRefM) > 5)),
+    ps.filter((p) => p.foraDoPonto !== (p.vsRefM == null ? null : Math.abs(p.vsRefM) > 5)).slice(0, 3));
+  const nFora = medidas.filter((p) => p.foraDoPonto).length, entre3e5 = medidas.filter((p) => Math.abs(p.vsRefM) >= 3 && Math.abs(p.vsRefM) <= 5).length;
+  t('régua ligada (31/10): há passagem fora e no ponto; entre 3 e 5 m deixa de pintar', nFora > 0 && nFora < medidas.length && entre3e5 > 0,
+    { medidas: medidas.length, fora: nFora, entre3e5 });
+  // as 2 telas só pintam o que o pacote diz e escrevem a régua do pacote; a cópia de antes do erro 10 é o controle
+  const fonte = (rel) => readFileSync(new URL('../' + rel, import.meta.url), 'utf8');
+  const V10 = '.claude-exec/obra-plano-tvbox-app-20261106/_versoes/';
+  const telaWebOk = (h) => /p\.foraDoPonto === true \? corDif\(-p\.vsRefM\)/.test(h) && /numBR\(F\.noPontoM, 0\)/.test(h)
+    && !/corDif\(p\.vsRefM == null \? null : -p\.vsRefM, 3\)/.test(h) && !/menos de 3 m/.test(h);
+  const telaAppOk = (sw) => /p\.foraDoPonto == true \? corDif\(p\.vsRefM\.map \{ -\$0 \}\)/.test(sw) && /numBR\(f\.noPontoM\)/.test(sw)
+    && !/neutro: 3\b/.test(sw) && !/menos de 3 m/.test(sw);
+  const decodeOk = (sw) => /let foraDoPonto: Bool\?/.test(sw) && /let noPontoM: Double\?/.test(sw);
+  t('TV do navegador: a coluna × REF pinta pelo foraDoPonto e a legenda diz a régua do pacote', telaWebOk(fonte('_design-reference/mockup-command-box-vista-piloto.html')));
+  t('app: a coluna × REF pinta pelo foraDoPonto e a legenda diz a régua do pacote', telaAppOk(fonte('ios/p1fast-tv/Sources/TelaFreadas.swift')));
+  t('app: o pacote decodificado traz foraDoPonto e noPontoM', decodeOk(fonte('ios/p1fast-tv/Sources/Cerebro.swift')));
+  t('controle: as telas de antes do erro 10 (3 m) reprovam nas mesmas réguas', !telaWebOk(fonte(V10 + 'mockup-antes-erro10-1107.html'))
+    && !telaAppOk(fonte(V10 + 'TelaFreadas-antes-erro10-1107.swift')) && !decodeOk(fonte(V10 + 'Cerebro-antes-erro10-1107.swift')));
 }
 
 console.log(`\n${ok} ok, ${fail} falha${fail === 1 ? '' : 's'}`);

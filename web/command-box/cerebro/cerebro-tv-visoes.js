@@ -24,6 +24,7 @@
 import { criarPaginaAoVivo } from './cerebro-pagina-volta.js';
 import { analisarFreadas } from './cerebro-freadas.js';
 import { PANCADA_G } from './cerebro-gps-tv.js';
+import { FREOU_NO_PONTO_M, freouForaDoPonto } from './cerebro-tv-blocos-gps.js';
 
 /** As visões da TV, na ordem dos botões (coluna da direita). tecla = atalho no teclado da TV do navegador. */
 export const VISOES = Object.freeze([
@@ -57,6 +58,7 @@ const r3 = (v) => Math.round(v * 1000) / 1000;
 export function freadasEnxuto(F) {
   return {
     ok: !!F.ok, motivo: F.motivo || null, temG: !!F.temG,
+    noPontoM: FREOU_NO_PONTO_M,   // erro 10: a régua do «freou no ponto» que a tela escreve na legenda (a cor vem de foraDoPonto)
     ref: F.ref ? { n: F.ref.n, tempoS: num(F.ref.tempoS) } : null,
     voltas: (F.voltas || []).map((v) => ({ n: v.n, tempoS: num(v.tempoS), valida: !!v.valida,
       deltaMelhorS: num(v.deltaMelhorS), somaCurvasS: num(v.somaCurvasS) })),
@@ -68,12 +70,13 @@ export function freadasEnxuto(F) {
         pisou: ponto(p.inicio), soltou: ponto(p.fim), minima: ponto(p.minima),
         distM: num(p.distanciaFrenagemM), perdeuKmh: num(p.perdeuKmh), picoG: num(p.picoG), gMedio: num(p.gMedio),
         tempoS: num(p.tempoS), deltaS: num(p.deltaS), vsRefM: num(p.vsRef && p.vsRef.freouM),
+        foraDoPonto: freouForaDoPonto(num(p.vsRef && p.vsRef.freouM)),   // true = pinta (mais de noPontoM), false = no ponto, null = sem medida
       })),
     })),
   };
 }
 
-const SEM_VOLTA = Object.freeze({ ok: false, motivo: 'nenhuma volta fechada', temG: false, ref: null, voltas: [], curvas: [] });
+const SEM_VOLTA = Object.freeze({ ok: false, motivo: 'nenhuma volta fechada', temG: false, noPontoM: FREOU_NO_PONTO_M, ref: null, voltas: [], curvas: [] });
 
 /**
  * Freadas da sessão até agora, refeitas só quando fecha volta nova, muda o descarte de alguma volta (o 'resfriamento'
