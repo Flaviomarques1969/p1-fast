@@ -57,7 +57,7 @@ const c2 = invertida.find(x => x.nome === 'CURVA 2');
 const rInv = trechosDe(invertida, { tipoPorCurva: TIPO_POR_CURVA });
 t('controle: saída antes da entrada → lista vazia + erro com o nome da curva', rInv.lista.length === 0 && /CURVA 2/.test(rInv.erro || ''), rInv.erro);
 const longe = copia(TRECHOS_BRASILIA);
-longe[0].apice_gps = { lat: -23.5, lng: -46.6 };
+longe[0].apice_gps = { lat: -23.5, lng: -46.6 }; longe[0].apices_gps = [longe[0].apice_gps];   // 07/11: a lista vale por cima do apice_gps
 const rLonge = trechosDe(longe, { tipoPorCurva: TIPO_POR_CURVA });
 t('controle: linha fora do traçado → lista vazia + erro', rLonge.lista.length === 0 && /fora do traçado/.test(rLonge.erro || ''), rLonge.erro);
 const sobre = copia(TRECHOS_BRASILIA);

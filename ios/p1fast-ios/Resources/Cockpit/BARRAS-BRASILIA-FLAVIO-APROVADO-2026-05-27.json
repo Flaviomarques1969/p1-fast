@@ -1,6 +1,6 @@
 {
-  "salvo_em": "2026-11-07T15:06:27.894Z",
-  "origem": "editor visual Flávio (27/05) + entrada = 25 m antes da freada mais cedo (tools/gerar-entradas-pista.mjs, sessao-2026-10-31T14-19-34-408.json.gz); versão anterior: _design-reference/versions/BARRAS-BRASILIA-ANTES-DE-2026-11-07.json",
+  "salvo_em": "2026-11-07T20:09:58.345Z",
+  "origem": "editor visual Flávio (27/05) + entrada = 25 m antes da freada mais cedo (tools/gerar-entradas-pista.mjs, sessao-2026-10-31T14-19-34-408.json.gz); versão anterior: _design-reference/versions/BARRAS-BRASILIA-ANTES-DE-2026-11-07.json · ápices: editor de ápices do Flávio (07/11/2026 17:09)",
   "trechos": [
     {
       "id": "ce78dc3a-ceb4-53b7-8481-d38b62cf1f22",
@@ -27,9 +27,16 @@
         }
       },
       "apice_gps": {
-        "lat": -15.7720235,
-        "lng": -47.8965953
-      }
+        "lat": -15.7720833,
+        "lng": -47.8967539
+      },
+      "apices_gps": [
+        {
+          "lat": -15.7720833,
+          "lng": -47.8967539
+        }
+      ],
+      "apices_origem": "editor de ápices do Flávio (07/11/2026, rastro real de 31/10)"
     },
     {
       "id": "bb99ec7c-cc04-5f0d-9c38-494d72558815",
@@ -56,9 +63,16 @@
         }
       },
       "apice_gps": {
-        "lat": -15.7741543,
-        "lng": -47.9019472
-      }
+        "lat": -15.7741589,
+        "lng": -47.9019408
+      },
+      "apices_gps": [
+        {
+          "lat": -15.7741589,
+          "lng": -47.9019408
+        }
+      ],
+      "apices_origem": "editor de ápices do Flávio (07/11/2026, rastro real de 31/10)"
     },
     {
       "id": "c175d6f2-366d-52fc-aa72-f3254202b9b2",
@@ -85,9 +99,16 @@
         }
       },
       "apice_gps": {
-        "lat": -15.7797165,
-        "lng": -47.8959049
-      }
+        "lat": -15.7796078,
+        "lng": -47.8958819
+      },
+      "apices_gps": [
+        {
+          "lat": -15.7796078,
+          "lng": -47.8958819
+        }
+      ],
+      "apices_origem": "editor de ápices do Flávio (07/11/2026, rastro real de 31/10)"
     },
     {
       "id": "cf329fd2-6698-5b6b-a687-a5f551a47ece",
@@ -114,9 +135,16 @@
         }
       },
       "apice_gps": {
-        "lat": -15.7782949,
-        "lng": -47.9022903
-      }
+        "lat": -15.7777266,
+        "lng": -47.9019337
+      },
+      "apices_gps": [
+        {
+          "lat": -15.7777266,
+          "lng": -47.9019337
+        }
+      ],
+      "apices_origem": "editor de ápices do Flávio (07/11/2026, rastro real de 31/10)"
     },
     {
       "id": "3a4a6027-55d7-50b8-b338-72c4e556afdd",
@@ -143,9 +171,16 @@
         }
       },
       "apice_gps": {
-        "lat": -15.7736283,
-        "lng": -47.8970424
-      }
+        "lat": -15.7737025,
+        "lng": -47.8970673
+      },
+      "apices_gps": [
+        {
+          "lat": -15.7737025,
+          "lng": -47.8970673
+        }
+      ],
+      "apices_origem": "editor de ápices do Flávio (07/11/2026, rastro real de 31/10)"
     },
     {
       "id": "5dfc81d1-041c-5047-b84d-0be051b14dcd",
@@ -172,9 +207,16 @@
         }
       },
       "apice_gps": {
-        "lat": -15.7744553,
-        "lng": -47.8975928
-      }
+        "lat": -15.7748441,
+        "lng": -47.8974746
+      },
+      "apices_gps": [
+        {
+          "lat": -15.7748441,
+          "lng": -47.8974746
+        }
+      ],
+      "apices_origem": "editor de ápices do Flávio (07/11/2026, rastro real de 31/10)"
     },
     {
       "id": "96baf23c-1b45-5bd6-8d07-a4d3c1670161",
@@ -201,9 +243,16 @@
         }
       },
       "apice_gps": {
-        "lat": -15.7765917,
-        "lng": -47.9022435
-      }
+        "lat": -15.776526,
+        "lng": -47.9021616
+      },
+      "apices_gps": [
+        {
+          "lat": -15.776526,
+          "lng": -47.9021616
+        }
+      ],
+      "apices_origem": "editor de ápices do Flávio (07/11/2026, rastro real de 31/10)"
     },
     {
       "id": "6c64bc49-bea4-5013-8de8-b858189ee425",
@@ -230,9 +279,16 @@
         }
       },
       "apice_gps": {
-        "lat": -15.7742604,
-        "lng": -47.9026401
-      }
+        "lat": -15.7743052,
+        "lng": -47.9028775
+      },
+      "apices_gps": [
+        {
+          "lat": -15.7743052,
+          "lng": -47.9028775
+        }
+      ],
+      "apices_origem": "editor de ápices do Flávio (07/11/2026, rastro real de 31/10)"
     }
   ]
 }

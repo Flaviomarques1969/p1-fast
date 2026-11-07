@@ -25,7 +25,7 @@ const NORTE30 = 30 / 111320;
 const desl = (g) => ({ lat: g.lat + NORTE30, lng: g.lng });
 
 // ── 1 e 2: cadastro com 2 ápices em todas as curvas (o deslocado 30 m PRIMEIRO, o original depois) ──
-const base = copia(TRECHOS_BRASILIA);
+const base = copia(TRECHOS_BRASILIA).map(({ apices_gps, ...c }) => c);   // 1 ápice por curva (a lista da casa sai)
 const dois = base.map(c => ({ ...c, apice_gps: desl(c.apice_gps), apices_gps: [desl(c.apice_gps), c.apice_gps] }));
 const so1 = base.map(c => ({ ...c, apice_gps: desl(c.apice_gps) }));   // controle: só o deslocado
 const sBase = rodar(base), sDois = rodar(dois), sSo1 = rodar(so1);

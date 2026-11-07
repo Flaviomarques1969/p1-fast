@@ -77,7 +77,8 @@ t('na curva em curso a distância ao ápice só diminui', subiu.length === 0, su
 
 // ── controles ──
 { // ápice deslocado ~30 m para o norte: o número da volta 2 tem de mudar
-  const desl = TRECHOS_BRASILIA.map(c => ({ ...c, apice_gps: { lat: c.apice_gps.lat + 30 / 111320, lng: c.apice_gps.lng } }));
+  const mv = (g) => ({ lat: g.lat + 30 / 111320, lng: g.lng });   // 07/11: a lista apices_gps vale por cima do apice_gps — desloca as duas
+  const desl = TRECHOS_BRASILIA.map(c => ({ ...c, apice_gps: mv(c.apice_gps), ...(c.apices_gps ? { apices_gps: c.apices_gps.map(mv) } : {}) }));
   const r = rodar({ trechos: desl, tipoPorCurva: TIPO_POR_CURVA }), v = r.s.voltas.find(x => x.n === 2);
   const mudou = lista.filter((x, i) => x.tipo === 'curva' && Math.abs(v.trechos[i].apiceM - v2.trechos[i].apiceM) > 3).length;
   t('controle: ápice deslocado 30 m muda a distância nas 7 curvas', mudou === 7, mudou);

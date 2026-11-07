@@ -18,8 +18,8 @@ export const CURVAS_DA_CASA_BRASILIA = [
    }
   },
   "apice_gps": {
-   "lat": -15.7720235,
-   "lng": -47.8965953
+   "lat": -15.7720833,
+   "lng": -47.8967539
   },
   "saida_line_gps": {
    "a": {
@@ -47,8 +47,8 @@ export const CURVAS_DA_CASA_BRASILIA = [
    }
   },
   "apice_gps": {
-   "lat": -15.7797165,
-   "lng": -47.8959049
+   "lat": -15.7796078,
+   "lng": -47.8958819
   },
   "saida_line_gps": {
    "a": {
@@ -76,8 +76,8 @@ export const CURVAS_DA_CASA_BRASILIA = [
    }
   },
   "apice_gps": {
-   "lat": -15.7782949,
-   "lng": -47.9022903
+   "lat": -15.7777266,
+   "lng": -47.9019337
   },
   "saida_line_gps": {
    "a": {
@@ -105,8 +105,8 @@ export const CURVAS_DA_CASA_BRASILIA = [
    }
   },
   "apice_gps": {
-   "lat": -15.7736283,
-   "lng": -47.8970424
+   "lat": -15.7737025,
+   "lng": -47.8970673
   },
   "saida_line_gps": {
    "a": {
@@ -134,8 +134,8 @@ export const CURVAS_DA_CASA_BRASILIA = [
    }
   },
   "apice_gps": {
-   "lat": -15.7741543,
-   "lng": -47.9019472
+   "lat": -15.7741589,
+   "lng": -47.9019408
   },
   "saida_line_gps": {
    "a": {
@@ -163,8 +163,8 @@ export const CURVAS_DA_CASA_BRASILIA = [
    }
   },
   "apice_gps": {
-   "lat": -15.7744553,
-   "lng": -47.8975928
+   "lat": -15.7748441,
+   "lng": -47.8974746
   },
   "saida_line_gps": {
    "a": {
@@ -192,8 +192,8 @@ export const CURVAS_DA_CASA_BRASILIA = [
    }
   },
   "apice_gps": {
-   "lat": -15.7765917,
-   "lng": -47.9022435
+   "lat": -15.776526,
+   "lng": -47.9021616
   },
   "saida_line_gps": {
    "a": {
@@ -221,8 +221,8 @@ export const CURVAS_DA_CASA_BRASILIA = [
    }
   },
   "apice_gps": {
-   "lat": -15.7742604,
-   "lng": -47.9026401
+   "lat": -15.7743052,
+   "lng": -47.9028775
   },
   "saida_line_gps": {
    "a": {

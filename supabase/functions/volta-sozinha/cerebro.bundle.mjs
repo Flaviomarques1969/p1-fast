@@ -19,7 +19,7 @@
 // fonte: web/command-box/cerebro/volta-sozinha.js sha256=52bc645390c896e6f2e30324ee39ce74a35bc157819d837ce2faa6e9e55fb85f
 // fonte: web/command-box/pista-cb-polyline.js sha256=59bb72b8a2d8cb4ff865235a84ec8e4fcff3b8e5f70c185f372c1d02a2136300
 // fonte: web/command-box/tipos-curva-brasilia.js sha256=14dce2d929939b795b86f40b27594cf05b4ab1c45bc516a39d4a449a69e3ac2d
-// fonte: web/command-box/trechos-brasilia.js sha256=792f1bb8e29537b718d8acf524e0f7c89ac8d1100d042050323ab73a47aed723
+// fonte: web/command-box/trechos-brasilia.js sha256=8bb21024815117965a147f40983cff2ae4978543e950e8a483d8c4d9f8ce07d5
 // src/domain/geo.js
 var R_TERRA_M = 6378137;
 var D2R = Math.PI / 180;
@@ -370,9 +370,15 @@ var TRECHOS_BRASILIA = [
       }
     },
     "apice_gps": {
-      "lat": -15.7720235,
-      "lng": -47.8965953
-    }
+      "lat": -15.7720833,
+      "lng": -47.8967539
+    },
+    "apices_gps": [
+      {
+        "lat": -15.7720833,
+        "lng": -47.8967539
+      }
+    ]
   },
   {
     "id": "bb99ec7c-cc04-5f0d-9c38-494d72558815",
@@ -399,9 +405,15 @@ var TRECHOS_BRASILIA = [
       }
     },
     "apice_gps": {
-      "lat": -15.7741543,
-      "lng": -47.9019472
-    }
+      "lat": -15.7741589,
+      "lng": -47.9019408
+    },
+    "apices_gps": [
+      {
+        "lat": -15.7741589,
+        "lng": -47.9019408
+      }
+    ]
   },
   {
     "id": "c175d6f2-366d-52fc-aa72-f3254202b9b2",
@@ -428,9 +440,15 @@ var TRECHOS_BRASILIA = [
       }
     },
     "apice_gps": {
-      "lat": -15.7797165,
-      "lng": -47.8959049
-    }
+      "lat": -15.7796078,
+      "lng": -47.8958819
+    },
+    "apices_gps": [
+      {
+        "lat": -15.7796078,
+        "lng": -47.8958819
+      }
+    ]
   },
   {
     "id": "cf329fd2-6698-5b6b-a687-a5f551a47ece",
@@ -457,9 +475,15 @@ var TRECHOS_BRASILIA = [
       }
     },
     "apice_gps": {
-      "lat": -15.7782949,
-      "lng": -47.9022903
-    }
+      "lat": -15.7777266,
+      "lng": -47.9019337
+    },
+    "apices_gps": [
+      {
+        "lat": -15.7777266,
+        "lng": -47.9019337
+      }
+    ]
   },
   {
     "id": "3a4a6027-55d7-50b8-b338-72c4e556afdd",
@@ -486,9 +510,15 @@ var TRECHOS_BRASILIA = [
       }
     },
     "apice_gps": {
-      "lat": -15.7736283,
-      "lng": -47.8970424
-    }
+      "lat": -15.7737025,
+      "lng": -47.8970673
+    },
+    "apices_gps": [
+      {
+        "lat": -15.7737025,
+        "lng": -47.8970673
+      }
+    ]
   },
   {
     "id": "5dfc81d1-041c-5047-b84d-0be051b14dcd",
@@ -515,9 +545,15 @@ var TRECHOS_BRASILIA = [
       }
     },
     "apice_gps": {
-      "lat": -15.7744553,
-      "lng": -47.8975928
-    }
+      "lat": -15.7748441,
+      "lng": -47.8974746
+    },
+    "apices_gps": [
+      {
+        "lat": -15.7748441,
+        "lng": -47.8974746
+      }
+    ]
   },
   {
     "id": "96baf23c-1b45-5bd6-8d07-a4d3c1670161",
@@ -544,9 +580,15 @@ var TRECHOS_BRASILIA = [
       }
     },
     "apice_gps": {
-      "lat": -15.7765917,
-      "lng": -47.9022435
-    }
+      "lat": -15.776526,
+      "lng": -47.9021616
+    },
+    "apices_gps": [
+      {
+        "lat": -15.776526,
+        "lng": -47.9021616
+      }
+    ]
   },
   {
     "id": "6c64bc49-bea4-5013-8de8-b858189ee425",
@@ -573,9 +615,15 @@ var TRECHOS_BRASILIA = [
       }
     },
     "apice_gps": {
-      "lat": -15.7742604,
-      "lng": -47.9026401
-    }
+      "lat": -15.7743052,
+      "lng": -47.9028775
+    },
+    "apices_gps": [
+      {
+        "lat": -15.7743052,
+        "lng": -47.9028775
+      }
+    ]
   }
 ];
 

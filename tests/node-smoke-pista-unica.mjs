@@ -92,7 +92,6 @@ const GERADAS = {
 };
 const HISTORICO = ['_design-reference/versions/', '_design-reference/_history/', 'docs/_archive/'];
 const DADO_MEDIDO = {   // GPS/passagens gravados na pista: coincidem com a casa porque o ápice saiu deles, não o contrário
-  'web/teste-aparelhos/sim-gps.json': 'GPS simulado a partir de volta real (ápices de 27/05 tirados de pontos dele)',
   'ios/p1fast-ios/Resources/Cockpit/passagens-bubi-brasilia.v1.json': 'passagens medidas por curva',
   'web/command-box/fixtures/passagens-bubi-brasilia.v1.json': 'passagens medidas por curva',
   'relatorios/_passagens-bubi-ORIGINAL-snapshot-2026-06-14.json': 'passagens medidas (foto de 14/06)',
@@ -269,9 +268,21 @@ if (aMais.length) console.log('     · passagem a MAIS na linha nova (ganho): ' 
 t('R3 nenhuma passagem perdida: a linha nova é cruzada em todo lugar onde a anterior era', r3.length === 0, '\n   - ' + r3.join('\n   - '));
 
 // R4 só a entrada mudou desde a versão anterior
-const CAMPOS_FIXOS = ['id', 'ordem', 'nome', 'saida_line_gps', 'apice_gps'];
+// 07/11 17h09: o Flávio remarcou os ápices no editor (web/editor-pista/apices.html, painel p1fast-apice-certo-1613) — o ápice
+// pode mudar, mas SÓ pelo editor: apices_origem carimbado, apice_gps = 1º da lista e cópia ANTES-APICES guardada (R4b).
+const CAMPOS_FIXOS = ['id', 'ordem', 'nome', 'saida_line_gps'];
 const r4 = casa.flatMap(c => { const r = ref.find(x => x.id === c.id); return CAMPOS_FIXOS.filter(k => JSON.stringify(c[k]) !== JSON.stringify(r[k])).map(k => c.nome + '.' + k); });
-t('R4 só a entrada mudou desde a versão anterior (saída, ápice, nome, id, ordem iguais)', r4.length === 0, r4.join(', '));
+t('R4 só a entrada mudou desde a versão anterior (saída, nome, id, ordem iguais; ápice = R4b)', r4.length === 0, r4.join(', '));
+const apiceMudouSemEditor = (cs, refs) => cs.filter(c => { const r = refs.find(x => x.id === c.id);
+  if (JSON.stringify(c.apice_gps) === JSON.stringify(r.apice_gps)) return false;
+  return !(/editor de ápices/.test(c.apices_origem || '') && Array.isArray(c.apices_gps) && c.apices_gps.length
+    && JSON.stringify(c.apices_gps[0]) === JSON.stringify(c.apice_gps)); }).map(c => c.nome);
+const copiasApices = readdirSync('_design-reference/versions').filter(f => /^BARRAS-BRASILIA-ANTES-APICES-\d{8}-\d{6}\.json$/.test(f));
+const apiceMudou = casa.some(c => JSON.stringify(c.apice_gps) !== JSON.stringify(ref.find(x => x.id === c.id).apice_gps));
+t('R4b ápice só muda pelo editor (carimbo, 1º da lista) e com cópia de antes guardada', apiceMudouSemEditor(casa, ref).length === 0
+  && (!apiceMudou || copiasApices.length > 0), [apiceMudouSemEditor(casa, ref), copiasApices.length]);
+{ const mexida = JSON.parse(JSON.stringify(casa)); mexida[0].apice_gps = { lat: mexida[0].apice_gps.lat + 1e-4, lng: mexida[0].apice_gps.lng };
+  t('controle R4b: ápice mexido fora do editor (≠ 1º da lista) → reprova', apiceMudouSemEditor(mexida, ref).length === 1); }
 
 // R5 a entrada só RECUA no traçado
 const deDe = (M) => Object.fromEntries(Object.entries(M.porCurva).map(([n, c]) => [n, c.de]));
