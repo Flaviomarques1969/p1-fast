@@ -2005,3 +2005,7 @@ Ditado: «pode retirar os losangos, as bolas e os quadrados da pista na tela, po
   só — estoura). Recomendação a pesar: B se o notebook aguenta 2 envios; senão A. Depois do «sim» dele: implementar, provar no simulador, instalar.
 - 07/11 20h22 PONTO DE PARADA 1107-2022 (passe ~/.claude/retomadas/20261107-2022-tvbox.md): bolinha 12 m no ar; vídeo na Apple TV = causa achada, painel do fornecedor a montar.
 - RETOMADA 1107-2022 (07/11, janela nova): passe diz «painel do vídeo a montar, nenhum aberto» × conferido: HEAD a18e78e5c, nota 19h2x na linha 1996, sem painel aberto; sigo do PRÓXIMO PASSO 1 (conferir notebook antes de recomendar B).
+- 07/11 ~20h3x PAINEL p1fast-video-appletv-2025 montado (A Daily→Cloudflare recomendado / B notebook manda 2º vídeo à LiveKit / C trocar Daily por LiveKit).
+  Revisor independente: tudo confere; achou que o repasse RTMP da Daily é SÓ plano pago (mesma trava do replay parado desde 02/11 — conta fam-racing sem
+  login/chave conhecidos); Cloudflare tem mínimo US$ 5/mês e grava toda transmissão; LiveKit conta minutos por aparelho (B ~41 h/mês, C ~27 h/mês, estimativa).
+  Painel corrigido, renderizado (1 cartão, 3 opções), entregue ao abridor (entra como aba quando ele for ao Chrome), escuta ligada.
