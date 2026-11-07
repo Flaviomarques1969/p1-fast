@@ -33,7 +33,10 @@ function msgsDaSessao(gz) {
     const a = typeof r.amostras === 'string' ? JSON.parse(r.amostras) : r.amostras; if (Array.isArray(a)) linhas.push(...a); }
   const canal = linhas.filter(l => (l.Tipo ?? l.tipo) === 'gps' && l.Dados).map(l => ({ lat: l.Dados.lat, lng: l.Dados.lon ?? l.Dados.lng,
     kmh: l.Dados.kmh, fix: l.Dados.fix, accM: l.Dados.hacc, tWall: l.TWall, source: 'racebox', gLong: l.Dados.gLong, gLat: l.Dados.gLat,
-    zeroOk: l.Dados.zeroOk === true })).filter(p => Number.isFinite(p.lat) && Number.isFinite(p.tWall)).sort((a, b) => a.tWall - b.tWall);
+    zeroOk: l.Dados.zeroOk === true,
+    // 07/11: + gVert e giroZ — o notebook publica as duas no canal (MainWindow.Live.cs, payload 'gps': ["gVert"], ["giroZ"]);
+    // sem elas a TV de teste nunca mostrava pancada nem «traseira saiu», que a TV de verdade mostra
+    ...(Number.isFinite(l.Dados.gVert) ? { gVert: l.Dados.gVert } : {}), ...(Number.isFinite(l.Dados.giroZ) ? { giroZ: l.Dados.giroZ } : {}) })).filter(p => Number.isFinite(p.lat) && Number.isFinite(p.tWall)).sort((a, b) => a.tWall - b.tWall);
   const out = []; for (let i = 0; i < canal.length; i += 5) { const bl = canal.slice(i, i + 5); out.push({ ...bl.at(-1), lote: bl.slice(0, -1) }); }
   return out;
 }

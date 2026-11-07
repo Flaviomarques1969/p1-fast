@@ -3,7 +3,7 @@
  "subtitulo": "Comissão de 8 olhares, 06 e 07/11. Proposta e anexo abertos junto com este painel.",
  "origem": "p1fast-tvbox-visoes-2307",
  "tempoEstimado": "6 min",
- "contexto": "A comissão propôs o app da TV Box (Apple TV) em 5 visões vivas por tema da corrida: VOLTA, CURVAS, FREADA, STINT e CARRO. Os seus 6 itens de 06/11 já estão de pé na TV do navegador em desenvolvimento, inclusive a linha de posição embaixo do mapa, refeita em 07/11 do jeito que você descreveu: a bolinha anda na largura da pista desenhada no mapa, o fantasma fica atrás dela na melhor passagem do trecho e o anel pisca verde quando o trecho sai melhor; o app ainda não recebe essas contas. Antes de qualquer tela nova no app, a recomendação é consertar a fonte (11 erros no cérebro), porque hoje a volta que entra no box conta como válida e contamina a volta ideal. Nada foi para o ar, e nada vai para produção por este painel. Responder aqui define a ordem da obra e o que cada tela mede.",
+ "contexto": "A comissão propôs o app da TV Box (Apple TV) em 5 visões vivas por tema da corrida: VOLTA, CURVAS, FREADA, STINT e CARRO. Os seus 6 itens de 06/11 já estão de pé na TV do navegador em desenvolvimento, inclusive a linha de posição embaixo do mapa, refeita em 07/11 do jeito que você descreveu: a bolinha aparece assim que a tela recebe o carro na pista, sem esperar a chegada, e anda na largura da pista desenhada no mapa, o fantasma fica atrás dela na melhor passagem do trecho e o anel pisca verde quando o trecho sai melhor; o app ainda não recebe essas contas. Antes de qualquer tela nova no app, a recomendação é consertar a fonte (11 erros no cérebro), porque hoje a volta que entra no box conta como válida e contamina a volta ideal. Nada foi para o ar, e nada vai para produção por este painel. Responder aqui define a ordem da obra e o que cada tela mede.",
  "perguntas": [
   {
    "id": 1,
@@ -64,7 +64,7 @@
    "historico": "",
    "evidencia": "Hoje circulam 5 voltas ideais diferentes para 31/10: 155,172 · 157,263 · 154,942 · 154,124 · 156,651 s (anexo, item 3, erro 2).",
    "dependeDe": null,
-   "contexto": "Hoje o cérebro tem três «melhor» diferentes (a melhor de todas, a melhor válida e a melhor passagem de cada curva), e o app mostra duas delas ao mesmo tempo. A VOLTA e a CURVAS vão usar uma referência só, com o nome dela escrito na tela. O fantasma da linha de posição fica de fora desta pergunta: você pediu em 07/11 que ele fique «na melhor passagem, naquele ponto», e é assim que está.",
+   "contexto": "Hoje o cérebro tem três «melhor» diferentes (a melhor de todas, a melhor válida e a melhor passagem de cada curva), e o app usa duas delas, em abas diferentes: a aba Ao vivo mostra «MELHOR» = a melhor de todas, e a aba Freadas compara com a melhor válida. A VOLTA e a CURVAS vão usar uma referência só, com o nome dela escrito na tela. O fantasma da linha de posição fica de fora desta pergunta: você pediu em 07/11 que ele fique «na melhor passagem, naquele ponto», e é assim que está.",
    "alternativas": [
     {
      "rotulo": "A",
@@ -233,7 +233,7 @@
    "historico": "Em 17/05 você corrigiu a linha central ponto a ponto no editor da pista e mandou nunca suavizar.",
    "evidencia": "Gravação de 31/10 (medicoes-tela/pista-do-mapa/medir-asfalto.saida.txt): 1 unidade do mapa = 1,59 m no chão; o asfalto desenhado tem ~35 m de largura nessa escala; nas 3 voltas válidas, 100% dos pontos do carro caem dentro dele (afastamento da linha central: mediana 3,4 a 3,6 unidades, ~5,5 m). O lado se repete volta a volta no mesmo ponto, então é o traçado do piloto somado ao erro do desenho; sem as bordas reais não dá para separar os dois. O RaceBox declara 0,47 m de erro. O projeto não tem bordas reais e o editor da pista não tem foto de satélite.",
    "dependeDe": null,
-   "contexto": "Desde 07/11 a linha é a largura da pista DESENHADA no mapa, o conceito que você descreveu: o centro é a linha central oficial que você corrigiu em 17/05 e as pontas são as bordas do asfalto do desenho. Já funciona na TV do navegador. A pergunta é se, mais tarde, a linha passa a usar as bordas REAIS da pista, para medir a distância de verdade até a borda.",
+   "contexto": "Desde 07/11 a linha é a largura da pista DESENHADA no mapa, o conceito que você descreveu: o centro é a linha central do desenho do mapa da TV e as pontas são as bordas do asfalto do desenho. Essa linha é parecida com a que você corrigiu em 17/05, mas não é a mesma: aquela é a do cockpit, e as duas diferem até ~14 m. Já funciona na TV do navegador. A pergunta é se, mais tarde, a linha passa a usar as bordas REAIS da pista, para medir a distância de verdade até a borda.",
    "alternativas": [
     {
      "rotulo": "A",

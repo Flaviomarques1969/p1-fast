@@ -502,3 +502,129 @@ Janela: «P1FAST - plano do app da TV Box». Só planejamento: nenhum código do
   Emissor pid 51814 e servidor :5199 pid 77825 vivos (curl 200). Território: nenhuma reserva sobre esta worktree.
   Impressão antes do conserto: cerebro-gps-tv.js 748f97b6…, cerebro-tv-blocos-gps.js 2fc4ef2c…, app cerebro-tv.js ba23453a…, mockup 5e53605f….
 - Agora: conserto «bolinha antes da 1ª chegada» (cópia em _versoes/antes-bolinha-sem-volta-20261107/).
+- 07/11 até 02h12 — FEITO NESTA RETOMADA (conserto «bolinha antes da 1ª chegada»):
+  · cerebro-gps-tv.js: pontoAgora {p,kmh,x,y,gl,ga,z} (objeto ÚNICO mudado no lugar, como o perfil) a cada ponto com pos, sem
+    depender de inicioVoltaT; ponto fora do mapa de Brasília zera p/x/y; snapshot.pontoAgora (só com guardarVoltas, senão null).
+    Cópia idêntica no app do iPhone (ios/p1fast-ios/Resources/Cockpit/web/command-box/cerebro/cerebro-gps-tv.js, md5 54576184…).
+  · cerebro-tv-blocos-gps.js blocoPosicao: q = último do perfilAtual (com volta em curso) OU s.pontoAgora; sem volta em curso =
+    só o carro (ghost/verde null, «falta uma volta válida fechada»; com volta válida e sem volta em curso — não acontece — diz
+    «o carro ainda não cruzou a chegada nesta tela», nunca «falta volta»).
+  · PROVA tests/node-smoke-tv-tempo-nuvem-posicao.mjs 72/72 (15 controles novos, seção 4b: TV aberta a 30% da v3 só veria a
+    chegada 110,10 s depois; bolinha ≤ 1 s; ≥ 400 leituras; lado = conta da fonte no lat/lng do canal ≤ 0,13 u; cor; anda; sem
+    fantasma/verde; ponto vivo; fora do mapa some; ponto de agora = último do perfil; sem guardarVoltas = null; desde o box).
+    Chave nova CEREBRO=<cópia> para mutação. TRIAGEM de 2 reprovações iniciais = RÉGUA (tolerância 0,1 < arredondamento 0,12;
+    posição lida depois do laço). CONTRAPROVA: blocos antigos 63/72, cérebro antigo 61/72, ambos saída 1 (os 57 antigos passam).
+  · Linha de base sem falha nova: arquitetura 48 · gps-tv 106 · blocos 26 · faixa 37 · ápice 16 · quadro 35 · vídeo 60 · replay 65 ·
+    honesta 47 · gps-fonte-unica 28. pagina-volta 45/46 = a MESMA falha de antes (cerebro-pagina-volta.js do iPhone desatualizado
+    desde 05/11, outra obra — não mexi). App reempacotado (impressão 540842060e8f0b92; diff = só pontoAgora + impressão) →
+    smoke:tv-app 40/40; pacote segue com 0 blocoPosicao.
+  · MEDIÇÃO AO VIVO NÃO VALEU: aba x=1794028022 (só no meu controle) carregou o cérebro VELHO do cache (snapshot sem pontoAgora;
+    servidor já entregava o novo). Causa: python -m http.server sem Cache-Control. CONSERTO: servidor-sem-cache.py (nesta pasta),
+    religado 02h11 (pid 35349, nohup; Cache-Control: no-cache, 304 conferido). As 3 abas velhas da TV no meu controle fechadas.
+    A aba x=1794028022 segue aberta no meu controle (versão velha — fechar ou recarregar).
+  · REVISOR-4 CHEGOU (da conversa anterior; revisou ANTES deste conserto): 4 ERROS + 8 AJUSTES de texto → REVISOR-4-proposta.md.
+- PRÓXIMO: (1) abrir aba NOVA só no meu controle (CHROME_DEV_SEM_ABA=1 chrome-dev.sh abrir …&x=$(date +%s)) e rodar na hora
+  medicoes-tela/pista-do-mapa/espera-bolinha-2.js (confere versaoNova=true) → guardar espera-bolinha-depois.saida.txt; repetir até
+  pegar uma abertura com voltaAtual null (carro antes da chegada). (2) Aplicar os 4 ERROS + 8 AJUSTES do REVISOR-4 + ANEXO 1b
+  «bolinha antes da 1ª chegada» + contagens novas (72/72; 63/72 e 61/72) — cópias antes em _versoes/. (3) REVISOR-5 (Agent
+  general-purpose, só leitura) → corrigir → montar-painel.py → abrir aba nova da TV no Chrome dele + painel + PROPOSTA + ANEXO →
+  monitorar.sh p1fast-tvbox-visoes-2307. Registro de correções: entrada do cache do servidor (CÓDIGO, ambiente de DEV).
+- 07/11 02h14 — ponto de parada RETOMAR 1107-0209 (passe ~/.claude/retomadas/20261107-0209-p1fast.md). Próximo: item 1 do passe (medição ao vivo da versão nova).
+
+## RETOMADA 1107-0209 (07/11, conversa nova depois do /clear; escrita antes da 1ª escrita)
+- Passe × conferido agora: emissor pid 51814 vivo; servidor :5199 pid 35349 (servidor-sem-cache.py) entrega Cache-Control: no-cache e o
+  cérebro com pontoAgora (7 ocorrências); aba velha x=1794028022 ainda aberta no meu controle (id 3998C4CC…) — fechar.
+  Impressão: cerebro-gps-tv.js 54576184… (= cópia do iPhone), cerebro-tv-blocos-gps.js 10841e42…, app cerebro-tv.js c6d1a492…,
+  mockup 5e53605f…. Território: nenhuma reserva sobre esta worktree. REVISOR-4-proposta.md existe (8.114 B).
+- Agora: passo 1 do passe (medição ao vivo da versão nova numa aba recém-aberta) → textos → registro → REVISOR-5 → painel → abrir.
+- 07/11 02h10–02h16 — FEITO NESTA RETOMADA:
+  · MEDIÇÃO AO VIVO da versão nova: 1ª tentativa NÃO VALEU (aba x=1794028251 de novo com o cérebro do CACHE do Chrome: transferSize 0,
+    snapshot sem pontoAgora; servidor sem cache sozinho não apaga a cópia já guardada) → renovada com fetch {cache:'reload'} dos 54 arquivos.
+    2ª (x=1794028416): bolinha 2,4 s depois da carga, já na 1ª leitura, versaoNova=true, voltaAtual null (antes da 1ª chegada).
+    Saída: medicoes-tela/pista-do-mapa/espera-bolinha-depois.saida.txt. Antes do conserto: 70,4 s.
+  · Servidor 2 na porta 5198 (servidor-sem-cache.py 5198, pid 68114): origem nova = nada guardado no Chrome dele. Aberta no Chrome DELE
+    (chrome-dev.sh abrir … :5198 … x=1794028477; foco preservado) e medida no meu controle: bolinha na 1ª leitura (7,8 s da carga),
+    versaoNova=true, voltaAtual null. Fechadas no Chrome dele as 2 abas velhas abertas por esta janela (x=1794023877 e x=1794027434).
+  · 02h1x PERGUNTA DELE: «qual a sua dificuldade de fazer a barra de posição na pista?» → respondida (lógica da 1ª chegada; conferência
+    furada pelo cache/aba velha; volta de box válida = erro 1 aberto; pista sem bordas; conduta: medição/relatório demais antes de mostrar).
+  · Registro de correções: 2 entradas novas (bolinha antes da 1ª chegada; cache do servidor de DEV). Cópia antes em _versoes/.
+- 07/11 02h17–02h2x — TEXTOS (passo 2 do passe) APLICADOS por aplicar-revisor4.py (troca exata, para se não achar 1 vez):
+  ANEXO 17 trocas (os 4 ERROS + 8 AJUSTES do REVISOR-4; bolinha antes da 1ª chegada com a medição nova; linha nova na tabela; 72/72 e
+  contraprovas 63/72 · 61/72; linhas de hoje: posicao(s) :534, `cedo > 5` :369), PROPOSTA 3 trocas, painel 3 (contexto, P2, P7).
+  Cópias antes: _versoes/*-antes-revisor4-20261107.*. Fontes reconferidas nesta rodada: smoke 72/72 (saída 0); contraprovas rodadas
+  de novo 63/72 e 61/72 (saída 1, cópia de web/ no scratchpad); #track × linha de 17/05 rodado de novo e guardado em
+  medicoes-tela/pista-do-mapa/comparar-track-x-1705.saida.txt (mediana 1,65 u, p95 6,49, máx 8,90; controle +5 u → 2,77);
+  sequências v1/v2/v3 de medir-asfalto.saida.txt (diferença máx 2 u); «23,2 m (fora do asfalto)» na amostra 310 s da 6min;
+  foto-tv-replay-tocando-20261107.saida.txt é das 00h30; pacote do app: blocoPosicao/tempoG/nuvemG/ladoNaPista 0, medirFrenagem 2,
+  pontoAgora 13 (cérebro do GPS entra no pacote; a posição não). HTML sem tag fora de ordem; JSON válido.
+  REVISOR-5 (Agent general-purpose, só leitura) RODANDO. Depois: corrigir → montar-painel.py → abrir painel + PROPOSTA + ANEXO
+  (+ a aba da TV :5198 já está no Chrome dele) → monitorar.sh p1fast-tvbox-visoes-2307.
+
+## ORDEM NOVA DELE — 07/11 ~02h25 (antes de ir dormir): «não pare e conclua essa atividade»
+Texto dele (íntegra): «Você precisa criar um botão que seja uma forma da gente ver as abas, que pode ser lá na esquerda, que tem bastante
+espaço, pode ser na direita também, lá no extremo direito, tem uma vertical ali com bastante espaço, você pode colocar uns botões ali que são
+as visões, isso aqui é a visão geral que nós estamos olhando. A gente pode olhar uma visão da saúde do motor, uma visão de suspensão, uma
+visão da frenagem, uma tela inteira só das disciplinas da frenagem, então nós vamos ter vários botões ali que depois a gente conversa sobre
+isso, mas lá na direita você bota o botão. Então o que eu quero que você faça? Eu quero que você coloque os botões ali do lado direito, que a
+gente possa navegar, quando muda o botão lá, clica no botão, a gente muda aqui a página que a gente está olhando, a visão que a gente está
+olhando. Quero que você audite o que você fez aqui, se realmente está certo, se está tudo funcionando, corrija o que não tiver e implemente
+lá na TV Box, no app no Apple TV. Eu vou agora dormir, você não pare e conclua essa atividade.»
+O QUE ENTREGAR (leitura minha da ordem; os conteúdos das visões novas «depois a gente conversa»):
+ 1. TV do navegador (DEV, mockup ?tv=1 — a tela que ele olha, aba :5198): COLUNA VERTICAL DE BOTÕES no EXTREMO DIREITO (a faixa vazia
+    vertical), um botão por visão: VISÃO GERAL (a tela de hoje) · FRENAGEM (tela inteira só das disciplinas da frenagem, com o dado que já
+    existe: cerebro-freadas.js / blocos de frenagem) · MOTOR (saúde do motor: sem dado da injeção FuelTech no canal → tela honesta dizendo
+    isso e o que já existe, NUNCA dado fictício) · SUSPENSÃO (sem sensor de suspensão → tela honesta com o que existe do G/pancadas).
+    Clicar troca a visão; a visão ativa fica marcada. Visões novas sem conteúdo dizem o que falta. Regras: telas só EXIBEM o pacote do
+    cérebro (smoke:arquitetura), sem emoji/ícone, fundo escuro, «você».
+ 2. AUDITAR o que foi feito na TV (linha de posição, fantasma, anel verde, legendas, 6 itens de 06/11): console sem erro, cada bloco com
+    dado, medição; corrigir o que estiver errado. Defeito aberto conhecido que afeta a barra: ERRO 1 (voltas de entrada/saída do box
+    contadas como válidas → fantasma e anel verde «−16,51 s» falsos) — avaliar conserto no cérebro (descarte 'box') com prova.
+ 3. APP DA APPLE TV (ios/p1fast-tv, tvOS): mesma navegação — coluna de botões à direita, foco do controle remoto; hoje há 2 abas fixas
+    (App/P1FastTVApp.swift:14-17 «Ao vivo» e «Freadas»). Empacotar cérebro (smoke:tv-app), compilar, INSTALAR na Apple TV pareada
+    (como em .claude-exec/obra-appletv-20261102/FICHA.md), abrir e provar. Perfil grátis vence ~13/11.
+ 4. Fechar o que estava no meio: REVISOR-5 dos textos → corrigir → montar painel → abrir de manhã (painel + PROPOSTA + ANEXO) + monitorar.sh.
+Território reservado: sessão tvbox-visoes-1107 (ios/p1fast-tv, mockup, web/command-box/cerebro, a prova da posição).
+Tudo DEV; nada a migrar. Ponto de parada 02h2x logo depois desta anotação (janela em 202 mil).
+- 07/11 02h3x — REVISOR-5 chegou depois do ponto de parada 1107-0227: 2 ERROS + 6 AJUSTES, salvo em REVISOR-5-proposta.md (não aplicado).
+
+## RETOMADA 1107-0227 (07/11 02h33, depois do /clear)
+Passe × conferido agora: território tvbox-visoes-1107 nesta janela («TVBOX - botões de visões (navegador + Apple TV)») — confere; emissor do canal de TESTE pid 51814 vivo (4h46);
+servidores sem cache :5199 pid 35349 e :5198 pid 68114 vivos e ouvindo; REVISOR-5 salvo (2 ERROS + 6 AJUSTES), não aplicado — confere.
+Ordem 02h25 (botões de visões) não começada — confere. Sigo: (1) aplicar REVISOR-5 nos textos; (2) coluna de visões na TV do navegador;
+(3) auditoria + ERRO 1; (4) app da Apple TV; (5) painel.
+- 07/11 02h33–02h38 (retomada 1107-0227):
+  · REVISOR-5 APLICADO por aplicar-revisor5.py (troca exata 1 vez): ANEXO 7 (relógios 70,4×2,4 → «~91 s desde a carga, estimativa»;
+    :535→:552; frase do 1b fechada; carro×fantasma por tipo de volta, volta 4 = 0,046 ≈ 0,8 m conferido em olhar-posicao.saida.txt:5;
+    5,0/s em 30 s na pista, 4,0 e 3,9 nas de 6 min; 2ª aba 7,8 s «anotado na FICHA, sem arquivo»), PROPOSTA 3 (relógios; «sem nuvem» →
+    canal de TESTE; «assim que a tela recebe o carro na pista»), painel 1. Cópias: _versoes/*-antes-revisor5-20261107.*. HTML 0 tag fora
+    de ordem, JSON válido. Fontes reconferidas: espera-bolinha-antes.saida.txt:3 (aba 01:57:14, início 01:57:35), depois (2,4 s,
+    medicaoComecouS 2,3), cerebro-gps-tv.js:552, cerebro-tv-blocos-gps.js:484-488 (15 u), medir-pos-aovivo*.saida.txt (5,0/4,0/3,9).
+  · VISÕES — levantamento feito, NADA escrito ainda no código. Decisões (seguir sem refazer o levantamento):
+    1. Foto da TV atual (scratchpad 4178b4b9…/tv-antes-visoes.png): quadro 1280×720 escalado pelo menor lado; a faixa vazia à direita
+       é sobra da janela (numa TV 16:9 não existe) → RESERVAR a coluna: escalar() (mockup ~:9650) passa a usar largura útil
+       innerWidth − 176 px e centro --tv-cx = útil/2 (o selo do replay :9633-9640 usa «50% −» → trocar por var(--tv-cx)).
+    2. cerebro-gps-tv.js: opção nova guardarPontos (array dos pontos aceitos, push antes do return true :461; expor pontosAceitos()
+       no return :573) e viuGVert (setar onde gVert != null, :339) → snapshot.pancadas.temGVert. Padrão desligado = nada muda.
+    3. Módulo novo web/command-box/cerebro/cerebro-tv-visoes.js (casa ÚNICA das visões, TV web + app): VISOES [geral, frenagem,
+       motor, suspensao]; freadasEnxuto MOVIDO de ios/p1fast-tv/tools/entrada-cerebro.js (+ criarFreadasDaSessao com cache por nº de
+       voltas e identidade do array); pacoteMotor(s) = honesto: nenhum dado da FuelTech chega à TV; lista do que a central manda
+       (guia 04/11, memória p1-fast-fueltech-sonda-potencia-guia linha 55: rpm, pedal/TPS, MAP, lambda real/alvo, óleo pressão/temp,
+       combustível, água/ar, bateria, marcha) com «sem fonte»; o que já existe = trocas de marcha PROVÁVEIS pelo G por volta (v.trocas,
+       v.trocaBuracoMedioS). pacoteSuspensao(s) = sem sensor de curso; pancadas do G vertical por volta (v.pancadas, v.pancadaMaxG),
+       lugaresRepetidos (frac, voltas, maxG), traseira pelo giro (v.traseira, v.traseiraMaxDps, temGiro, sinalAprendido).
+    4. Mockup: guardarPontos:true em novoCerebro (:8831) e criarCerebro do replay (:9225); window.__tvGps.pontos = () =>
+       cerebro.pontosAceitos(); bloco novo «VISÕES DA TV» no fim do body: coluna .tv-visoes fixa à direita (abaixo do selo AO VIVO),
+       4 botões, ativo em ouro; painel .tv-visao 1280×720 com a mesma escala; .stage visibility:hidden fora da visão geral; ?visao=
+       na URL (replaceState), setas ↑↓ e teclas 1-4. FRENAGEM = o mesmo da TelaFreadas.swift (lista de curvas com faixa m, tabela
+       VOLTA/PISOU/×REF/FREANDO/PERDEU/PICO G/G MÉDIO/CURVA/×REF, referência ouro).
+    5. Prova nova (tests/): clicar troca a visão, ativa marcada, pacotes das visões sobre a gravação de 31/10 (o .json.gz NÃO tem a chave
+       «amostras» no topo — o teste rápido quebrou ao ler; conferir o formato como o emissor-canal-teste.mjs lê) + smoke:arquitetura.
+    6. App: Sources/App/P1FastTVApp.swift (TabView 2 abas) → coluna de botões à direita com foco do controle; entrada-cerebro.js
+       importa cerebro-tv-visoes.js; reempacotar (empacotar-cerebro.mjs) + provar-cerebro.mjs; compilar e instalar (obra-appletv-20261102/FICHA.md).
+    Referência para a conversa «depois a gente conversa»: já existem desenhos _design-reference/mockup-command-box-engenharia-motor-saude.html
+    e -saude-carro.html (com dado de exemplo — não entram na TV).
+
+## RETOMADA 1107-0238 (07/11 ~02h4x, depois do /clear; escrita antes da 1ª escrita de código)
+Passe × conferido agora: território tvbox-visoes-1107 em /dev/ttys002 = esta janela — confere; emissor TESTE pid 51814 vivo (4h53),
+:5199 pid 35349 e :5198 pid 68114 ouvindo — confere; git sem commit novo depois de 348b7da19 (02:08) — confere. Código das visões: nada
+escrito — sigo do item 1 do bloco «07/11 02h33–02h38».

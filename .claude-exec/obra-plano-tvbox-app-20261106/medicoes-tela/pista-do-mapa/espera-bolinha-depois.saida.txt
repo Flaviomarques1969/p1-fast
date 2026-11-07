@@ -1,0 +1,8 @@
+# Tempo até a bolinha aparecer numa aba recém-aberta — versão NOVA (conserto «bolinha antes da 1ª chegada», 07/11)
+# roteiro: espera-bolinha-2.js (nesta pasta) · meu controle (Chrome sem janela, porta 9340) · servidor :5199 servidor-sem-cache.py
+# 1ª tentativa NÃO VALEU: aba x=1794028251 (02:10:51) carregou cerebro-gps-tv.js do cache do Chrome (transferSize 0, deliveryType cache;
+#   snapshot sem pontoAgora) → versaoNova=false, bolinha só 115,7 s depois. Causa: cópia velha guardada antes do servidor sem cache.
+#   Renovado com fetch(...,{cache:'reload'}) dos 54 arquivos da página (cerebro-gps-tv.js: 200, no-cache, contém pontoAgora).
+1ª (não vale) x=1794028251 02:10:53→02:12:48 {"bolinhaDesdeACargaS":"115.7","versaoNova":false,"voltaAtual":1,"voltasFechadas":0,"textosAntes":{"aguardando o carro na pista":1130}}
+2ª (VALE)     x=1794028416 02:13:36→02:13:40 {"medicaoComecouS":"2.3","bolinhaDesdeACargaS":"2.4","jaEstavaNa1aLeitura":true,"canalFrescoDesdeACargaS":"2.4","versaoNova":true,"voltaAtual":null,"voltasFechadas":0,"legenda":"sem fantasma: falta uma volta válida fechada","texto":"carro no centro","textosAntes":{"":1}}
+# Comparação: antes do conserto 70,4 s (espera-bolinha-antes.saida.txt); depois 2,4 s com voltaAtual null (antes da 1ª chegada).

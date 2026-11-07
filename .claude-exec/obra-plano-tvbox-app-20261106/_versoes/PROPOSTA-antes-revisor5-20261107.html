@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>App da TV Box — a proposta</title>
+<style>
+  :root{--bg:#07090d;--card:#11151d;--line:#1f2733;--line2:#2a3442;
+        --txt:#e8edf5;--mut:#8b98ad;--mut2:#5f6c80;--ok:#3ddc97;--bad:#ff5c5c;--warn:#f5b544}
+  *{box-sizing:border-box;margin:0;padding:0}
+  html{scrollbar-color:#2a3442 #07090d}
+  body{background:var(--bg);color:var(--txt);font-family:'Inter',-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;font-size:16px;line-height:1.6}
+  .wrap{width:100%;max-width:1500px;margin:0 auto;padding:52px 44px 80px}
+  .kicker{font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:var(--mut2);font-weight:700}
+  h1{font-size:38px;font-weight:750;letter-spacing:-.025em;margin:12px 0 26px}
+  .frase{font-size:22px;line-height:1.5;letter-spacing:-.012em;border-left:4px solid var(--warn);padding:6px 0 6px 24px;margin-bottom:44px;max-width:1150px}
+  .frase b{font-weight:700}
+  h2{font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:var(--mut2);font-weight:800;margin:0 0 18px;display:flex;align-items:center;gap:12px}
+  h2::after{content:"";flex:1;height:1px;background:var(--line)}
+  section{margin-bottom:48px}
+  .nums{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
+  @media(max-width:900px){.nums{grid-template-columns:1fr}.wrap{padding:32px 16px 60px}h1{font-size:28px}.frase{font-size:19px}}
+  .n{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:26px 28px}
+  .n .v{font-size:46px;font-weight:760;letter-spacing:-.035em;line-height:1;font-variant-numeric:tabular-nums;color:var(--warn)}
+  .n .v.crit{color:var(--bad)}
+  .n .v small{font-size:22px;color:var(--mut2);font-weight:600}
+  .n .d{font-size:14.5px;color:var(--mut);margin-top:12px}
+  ul{list-style:none}
+  li{padding:15px 0;border-bottom:1px solid var(--line);display:grid;grid-template-columns:230px 1fr;gap:24px;align-items:baseline}
+  @media(max-width:900px){li{grid-template-columns:1fr;gap:4px}}
+  li:last-child{border-bottom:0}
+  li .k{font-weight:650;font-size:15px}
+  li .t{color:var(--mut);font-size:15px}
+  li .k.ok{color:var(--ok)}
+  .passos{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:26px 30px}
+  .passos p{color:var(--mut);font-size:15.5px}
+  .passos p + p{margin-top:12px}
+  .passos b{color:var(--txt)}
+  .pe{margin-top:44px;padding-top:20px;border-top:1px solid var(--line);color:var(--mut2);font-size:13px;line-height:1.7}
+  .pe a{color:var(--mut)}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="kicker">P1 Fast · app da TV Box (Apple TV) · comissão de 8 olhares · 6 e 7 de novembro de 2026</div>
+  <h1>O essencial, em uma página</h1>
+
+  <p class="frase">A comissão propõe o app da TV Box em <b>5 visões vivas por tema da corrida</b> (VOLTA, CURVAS, FREADA, STINT e CARRO), e os seus 6 itens de 06/11 já estão de pé na TV do navegador em desenvolvimento, mas <b>nenhuma tela nova no app antes de consertar a fonte</b>: a volta que entra no box conta como válida, e a conta do fechamento da volta deve travar a TV alguns segundos (estimativa).</p>
+
+  <section>
+    <h2>Os três números que importam</h2>
+    <div class="nums">
+      <div class="n"><div class="v">2,17 s <small>× 0,69 s</small></div><div class="d">"Tempo escondido" (melhor volta menos a volta ideal pelos melhores trechos; número proposto pelo chefe de equipe, que não existe em tela hoje) na gravação de 31/10: 2,17 s contando a volta que entrou no box, 0,69 s sem ela. Dos 1,48 s de diferença, 0,82 s vêm só da curva S, onde a volta do box passou sem freada detectada.</div></div>
+      <div class="n"><div class="v">8,8 s</div><div class="d">Conta que roda quando a 4ª volta fecha, medida no iMac sem o JIT (o compilador rápido do JavaScript), a aproximação mais próxima do app da Apple TV que temos (nenhum documento da Apple confirma). Foram 3,4 s na 1ª volta, e sobe a cada volta; a Apple TV do box, de 2017, não foi medida.</div></div>
+      <div class="n"><div class="v crit">~13/11</div><div class="d">Dia em que o app para de abrir na Apple TV: o perfil da conta Apple gratuita vale 7 dias, e a cada 7 dias alguém tem de reinstalar pelo Mac, inclusive num fim de semana de corrida. A conta paga resolve.</div></div>
+    </div>
+  </section>
+
+  <section>
+    <h2>O que está feito e o que falta</h2>
+    <ul>
+      <li><span class="k ok">TV do navegador</span><span class="t">Os seus 6 itens de 06/11 estão prontos e provados em desenvolvimento, inclusive a linha de posição embaixo do mapa, refeita em 07/11 do jeito que você descreveu (a largura da pista desenhada no mapa, com o fantasma na melhor passagem, e a bolinha aparecendo assim que a tela abre); o app ainda não recebe essas contas: falta levá-las ao cérebro que ele empacota e desenhá-las.</span></li>
+      <li><span class="k ok">Comissão entregue</span><span class="t">8 olhares independentes, 137 afirmações conferidas e 6 derrubadas pelo conferente, e os números do crítico e do avaliador usados aqui refeitos nesta síntese, menos as notas visuais e o ~0,7 s do fantasma.</span></li>
+      <li><span class="k">As 5 visões</span><span class="t">VOLTA (diferença para a melhor, com o carro fantasma e a linha de posição), CURVAS (onde perdeu), FREADA (estudo de uma curva), STINT (ritmo e plano, com o carro no box) e CARRO (aderência); MOTOR entra quando a FuelTech publicar.</span></li>
+      <li><span class="k">Fonte a consertar</span><span class="t">11 erros (10 do crítico e 1 do conferente), entre eles a volta do box contando como válida na referência, o buraco de sinal na chegada e duas contas que crescem sem limite na linha que desenha a tela (o quadro sobe de 0,03 para 8 ms em 14 min, causa provável as pancadas repetidas).</span></li>
+      <li><span class="k">Visual</span><span class="t">Ideias no nível da F1, com notas de 4 a 8 e a mais comum 7, porque o ouro da "melhor" se confunde com o laranja do carro para daltônico, o fantasma do mapa some embaixo do carro (até ~0,7 s de diferença, estimativa) e o fundo azul da foto de 21h48 ainda não tem causa provada.</span></li>
+      <li><span class="k">Depende de você</span><span class="t">Ordem da obra, qual "melhor", troca de tela sozinha, tela em corrida, conta Apple paga, conta própria da TV na nuvem, porta só de leitura para plano e gravações, recibo do atraso no app, bordas da pista e cor do freio estão no painel aberto junto com esta página.</span></li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>O caminho</h2>
+    <div class="passos">
+      <p><b>Primeiro a fonte:</b> os 11 erros no cérebro, cada um com prova automática na gravação de 31/10.</p>
+      <p><b>Depois a VOLTA viva no app</b>, com a base fluida e os seus itens que moram nela (faixa das voltas anteriores, mapa maior, linha de posição), e em cima dela CURVAS, STINT, FREADA e CARRO.</p>
+      <p><b>Em paralelo, os passos seus:</b> o painel e a conta Apple paga antes de ~13/11.</p>
+    </div>
+  </section>
+
+  <div class="pe">
+    Medido em 06/11 no iMac (Apple M2 Pro, Node 26, com e sem JIT), sobre a gravação real de 31/10 (21.026 pontos, 14 min, 4 voltas), sem nuvem e sem a Apple TV. Scripts e saídas em <b>comissao/medicoes/</b>: 2,17 × 0,69 s e 0,82 s em <b>critico/ideal-sem-v4.mjs</b>, rodado de novo nesta síntese; 8,8 s e 3,4 s em <b>conferente/bench-jitless.txt</b>; 0,03 → 8 ms em <b>conferente/bench-quadro-cresce.txt</b>. As 137 afirmações e as 6 derrubadas vêm do placar do conferente (<b>comissao/07-conferente.md</b>, §1); as notas de 4 a 8 (a mais comum, 7) da tabela de notas do avaliador (<b>08-avaliador-visual.md</b>, §2); o ~0,7 s é estimativa do avaliador (08, §1), não refeita. A data de ~13/11 vem da memória do projeto <b>reference_p1fast_appletv_freadas_e_bancada_mac.md</b>, linha 22. Os 6 itens da TV do navegador: ficha da obra (<b>FICHA.md</b>, blocos de 07/11) e provas rodadas em 07/11 depois da linha nova (<b>npm run smoke:tv-tempo-nuvem-posicao</b> 72/72 em 07/11 02h, depois do conserto que faz a bolinha aparecer antes da 1ª passagem pela chegada; contra o cérebro de antes desse conserto reprova 9 e 11; contra o de antes da linha nova a prova quebra; contra os de antes dos consertos da legenda, com a prova de 57 itens daquela hora, reprova 3 e 1; saída 1 em todos; ao vivo, a bolinha apareceu 2,4 s depois de abrir a tela, contra 70,4 s antes: <b>medicoes-tela/pista-do-mapa/espera-bolinha-*.saida.txt</b>); o app ainda não recebe nenhuma dessas contas: o cérebro empacotado nele (<b>ios/p1fast-tv/Resources/cerebro-tv.js</b>) não as leva (busca: 0; controle "medirFrenagem": 2) e a tela em Swift não as lê (busca nos .swift: 0; controle "freadas": 4). O detalhamento, com a origem de cada número, está em <a href="ANEXO-app-tvbox.html"><b>ANEXO-app-tvbox.html</b></a>; os 8 relatórios estão em <b>comissao/01 a 08</b>.
+  </div>
+
+</div>
+</body>
+</html>

@@ -1,0 +1,6 @@
+# #track do mapa da TV (web/command-box/pista-cb-polyline.js, POLILINHA) × linha central de 17/05 (PISTA-OFICIAL-brasilia-flavio-aprovado.txt)
+# roteiro: comparar-track-x-1705.mjs (cópia do roteiro do REVISOR-4) · rodado 07/11 02:17 · unidades do mapa (1 u ≈ 1,59 m)
+pontos 17/05: 495 · POLILINHA: 2241
+17/05 -> #track: med 1.65 p95 6.49 max 8.90
+#track -> 17/05: med 1.53 p95 6.38 max 8.78
+controle +5u em x: med 2.77

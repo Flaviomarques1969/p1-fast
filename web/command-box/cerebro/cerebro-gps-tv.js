@@ -155,6 +155,9 @@ function somarPico(p, gl, gt) {
  * @param {boolean} [opts.guardarVoltas]       item 6 (página da volta): cada volta fechada leva o
  *   perfil ponto a ponto {t s desde a chegada, p fração da volta, d m andados, kmh, x, y, gl, ga, z}
  *   e o rastro do mapa. Desligado na TV (pacote leve); a conta de volta/setor é a MESMA.
+ * @param {boolean} [opts.guardarPontos]      visões da TV (07/11): guarda cada ponto do canal que o cérebro ACEITOU,
+ *   na ordem, para as contas que refazem a sessão inteira (freadas curva × volta: montarPaginaVolta → analisarFreadas).
+ *   Lido por pontosAceitos(). Desligado = nada guardado (a conta de volta/setor é a MESMA).
  * @param {object[]|null} [opts.trechos]        cadastro de trechos da pista (formato BARRAS). Padrão: os de
  *   Brasília quando a projeção é a de Brasília; com projeção própria, nenhum (até a pista ter cadastro).
  * @param {Object<string,string>} [opts.tipoPorCurva]  nome da curva → tipo (SF = pé embaixo = reta)
@@ -165,6 +168,9 @@ export function criarCerebroGpsTv(opts = {}) {
   const nSetores = setoresFrac.length + 1;
   const sentido = opts.sentido === -1 ? -1 : SENTIDO_BRASILIA;
   const guardarVoltas = opts.guardarVoltas === true;
+  const guardarPontos = opts.guardarPontos === true;
+  const aceitos = [];             // opção guardarPontos: pontos aceitos, na ordem (o mesmo objeto que entrou)
+  let viuGVert = false;           // o canal já trouxe gVert (sem ele, «nenhuma pancada» não quer dizer pista lisa)
   const projetar = opts.projetar || ((lat, lng) => {
     if (!emFaixaBrasilia(lat, lng)) return null;
     const p = geoParaCommandBox(lat, lng);
@@ -337,6 +343,7 @@ export function criarCerebroGpsTv(opts = {}) {
     const zeroOk = temG && g.zeroOk === true;
 
     const gVert = typeof g.gVert === 'number' && Number.isFinite(g.gVert) ? g.gVert : null;
+    if (gVert != null) viuGVert = true;
     const progAqui = pos ? mod1(sentido * (pos.frac - fracChegada)) : null;
     verParada(t, kmh, progAqui);
 
@@ -458,6 +465,7 @@ export function criarCerebroGpsTv(opts = {}) {
     agora = { t, lat: g.lat, lng, kmh, gLong, gLat, zeroOk, gVert,
       gTotal: temG ? r3(Math.hypot(gLong, gLat)) : null,
       x: pos ? r1(pos.x) : null, y: pos ? r1(pos.y) : null, frac: pos ? pos.frac : null };
+    if (guardarPontos) aceitos.push(g);
     return true;
   }
 
@@ -546,6 +554,7 @@ export function criarCerebroGpsTv(opts = {}) {
         picosVolta: picosVolta.n ? { ...picosVolta } : null, picosUltima,
       },
       pancadas: {
+        temGVert: viuGVert,
         total: pancadas.length,
         volta: pancadas.filter(p => p.n === voltaN && p.x != null).map(p => ({ x: p.x, y: p.y, g: p.g })),
         ultima: ultima ? pancadas.filter(p => p.n === ultima.n && p.x != null).map(p => ({ x: p.x, y: p.y, g: p.g })) : [],
@@ -570,7 +579,10 @@ export function criarCerebroGpsTv(opts = {}) {
     };
   }
 
-  return { feedGps, snapshot, _fracChegada: fracChegada };
+  /** Opção guardarPontos: os pontos aceitos até agora (array vivo, só leitura). Sem a opção: []. */
+  function pontosAceitos() { return aceitos; }
+
+  return { feedGps, snapshot, pontosAceitos, _fracChegada: fracChegada };
 }
 
 export default { criarCerebroGpsTv };

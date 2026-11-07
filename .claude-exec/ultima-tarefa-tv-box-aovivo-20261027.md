@@ -328,3 +328,4 @@ PONTO DE PARADA 1027-1903 (27/10 ~19h03): E5 pronta em DEV (1b9857db6), PACOTE e
   provada em DEV (prova 56/56, legenda do fantasma consertada); falta medição de 6 min, aplicar ANEXO 1b, REVISOR-4, abrir painel. Nada no ar.
 
 - 07/11 01:58 PONTO DE PARADA RETOMAR 1107-0158 (passe ~/.claude/retomadas/20261107-0158-p1fast.md): linha de posição pronta em DEV e medida ao vivo; próximo = conserto «bolinha só depois da 1ª chegada» (FICHA da obra-plano-tvbox-app-20261106, último bloco) → REVISOR-4 → painel. Nada no ar.
+- 07/11 02:14 PONTO DE PARADA RETOMAR 1107-0209 (passe ~/.claude/retomadas/20261107-0209-p1fast.md): bolinha antes da 1ª chegada CONSERTADA e provada em DEV (posição 72/72, contraprovas 63/72 e 61/72, app 40/40); falta medir ao vivo (servidor :5199 agora sem cache), aplicar REVISOR-4 (REVISOR-4-proposta.md), REVISOR-5, painel e abrir — FICHA da obra-plano-tvbox-app-20261106. Nada no ar.
