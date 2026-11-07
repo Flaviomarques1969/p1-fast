@@ -1772,3 +1772,8 @@ Ditado: «pode retirar os losangos, as bolas e os quadrados da pista na tela, po
 ## RETOMADA 1107-1555 (07/11, depois do /clear)
 - Passe diz: nada editado do pedido «só o ápice»; ar = dpl_UAHMmf7XhJX3fwSw6p1xfQN9CkvG. Conferido agora: git limpo (só a pasta de cópia do ar
   p1box-ar-20261107-antes-freada/ sem registro), HEAD 133159f4f; território tvbox-apice-1107 não estava mais na lista → reservado de novo.
+- 07/11 ~16h10 PARTE 1 FEITA E NO AR (pista só com o ápice): mockup (desenharTrocas/desenharTraseira vazios e sem anel/ponto em modo TV;
+  demonstração fora da TV igual) + TelaGeral.swift (sem entrada/saída/marcas). Cópias antes: apice-20261107/copias-antes-so-apice/.
+  Provas: gps-tv 155/155 (2 travas novas; controle com os arquivos antigos = 2 FAIL), tv-app 83/83, freadas-mapa 47/47, arquitetura 62/62,
+  tv-visoes 119/119; xcodebuild simulador SUCCEEDED + foto (só cruz, freada, rastro, carro); TV web no meu controle: 0 losango, 0 anel/ponto
+  dourado, 7 cruzes, 68 traços de freada. No ar: p1box dpl_DWczdNmiwkAoQ3skfQ7qX7wDkHfE 100/100; Apple TV 16:09. Falta: PARTE 2 (ápice) = painel.
