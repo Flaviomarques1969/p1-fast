@@ -1941,3 +1941,4 @@ Ditado: «pode retirar os losangos, as bolas e os quadrados da pista na tela, po
   (b) Cloudflare Stream: entrada RTMP grátis, entrega US$ 1 por 1.000 min, gravação US$ 5/mês por 1.000 min; toca HLS no AVPlayer do tvOS.
   Caminho candidato: sala Daily do notebook → RTMP do Daily (US$ 0,015/min) → Cloudflare Stream → HLS no AVPlayer do app (atraso ~10–20 s, não medido).
   (c) LiveKit Swift SDK declara tvOS (17+, conferir Package.swift) mas exigiria trocar o transmissor do notebook. PRÓXIMO: painel do fornecedor/custo.
+- 07/11 18h18 PONTO DE PARADA 1107-1818 (passe ~/.claude/retomadas/20261107-1818-tvbox.md): linha no ar; painel da grossura montado, não aberto (revisor a relançar).
