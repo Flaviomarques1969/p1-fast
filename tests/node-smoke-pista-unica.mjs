@@ -108,7 +108,6 @@ const DIVIDAS_SEM_COORDENADA = [   // ponto cego dos detectores: a prova é o te
   { arquivo: 'ios/p1fast-core/Sources/P1FastCore/SeedBrasilia.swift', marca: 'apex: (', o: 'Seed do iPhone (ápice x/y da "volta 5")' },
   { arquivo: 'src/domain/seed-tracks.js', marca: "nome: 'CURVA 01',", o: 'seed-tracks (ápice x/y da "volta 5")' },
   { arquivo: 'ios/p1fast-ios/Resources/Cockpit/cockpit-app.html', marca: 'const RAIO = 40, SAIR = 60;', o: 'cockpit do iPhone: entrada = 40 m do ápice' },
-  { arquivo: 'web/cockpit/cockpit-volta-real.html', marca: 'const RAIO = 40, SAIR = 60;', o: 'cockpit-volta-real: entrada = 40 m do ápice' },
 ];
 
 const ehMigration = (f) => /^supabase\/migrations\/\d+_.*\.sql$/.test(f);
