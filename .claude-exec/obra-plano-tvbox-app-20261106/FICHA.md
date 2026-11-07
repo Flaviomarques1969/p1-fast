@@ -57,3 +57,23 @@ Janela: «P1FAST - plano do app da TV Box». Só planejamento: nenhum código do
   entregues 22h41 e 22h38. Território: nenhuma reserva sobre esta worktree (listar só mostra obra CDAI treino). Nada de código.
 - Agora: copiar scripts do conferente (scratchpad/conferente → comissao/medicoes/conferente) e do avaliador (hig/ e contas/ →
   comissao/medicoes/avaliador), ler 07 §3 e 08 §1–3, depois síntese PROPOSTA.html + ANEXO.html, revisor, painel.
+- 06/11 22h49 — ORDEM NOVA DELE (no meio da síntese), palavras dele: "onde você for colocar o mapa [...] na tela principal,
+  inclusive, o mapa embaixo na esquerda, é botar uma linha embaixo [...] só uma linha com uma bolinha na linha [...] embaixo do
+  mapa, de um lado ao outro, só que isso é como se fosse um zoom da pista [...] você bota os limites dos dois lados, da esquerda
+  e do lado de dentro da pista, e uma bolinha no meio [...] é como a gente pega a posição dele dentro da pista, por exemplo, ele
+  veio pelo lado esquerdo, lá por fora, aí foi fazer a tangente, aí entrou no ápice, aí a bolinha vai lá pro outro lado, lá de
+  dentro [...] quando ele freia ela fica vermelha, quando ele acelera ela fica azul, e em volta dela [...] um círculo [...] que é
+  quando ele faz a melhor passagem daquele [stint]."
+  → LINHA DE POSIÇÃO NA PISTA: sob todo mapa, de borda a borda; limite de fora × limite de dentro; bolinha = posição lateral do
+  carro agora; vermelha freando, azul acelerando; anel = posição da melhor passagem do stint no mesmo ponto da pista.
+  Antes de pôr na proposta: conferir se há bordas da pista no projeto e o erro lateral do GPS na gravação 31/10 (revisor da
+  proposta rodando; HTML só se mexe depois que ele terminar).
+- 06/11 22h50: ponto de parada RETOMAR 1106-2249 (passe ~/.claude/retomadas/20261106-2249-p1fast.md). PROPOSTA-app-tvbox.html e ANEXO-app-tvbox.html escritos, revisor a relançar, linha de posição a conferir.
+- 06/11 23h00: revisor 1 entregou (28 problemas, nenhum número medido errado) → REVISOR-1-proposta.md; passe 1106-2249 atualizado.
+
+## RETOMADA 1106-2249 (06/11 ~23h1x, conversa nova depois do /clear)
+- Passe × conferido agora: PROPOSTA (87 l) e ANEXO (188 l) existem, sem a linha de posição; REVISOR-1-proposta.md tem as 28
+  correções; território sem reserva sobre esta worktree; emissor de teste (pid 51814) e servidor :5199 (pid 77825) vivos;
+  PAINEL-SEM-REVISOR existe. Nada de código do projeto mudou.
+- Agora: (1) viabilidade da linha de posição (bordas da pista no projeto? erro lateral do GPS na 31/10?) → script e saída em
+  comissao/medicoes/linha-posicao/; (2) linha de posição + 28 correções na PROPOSTA e no ANEXO; (3) revisor 2; (4) painel; abrir.
