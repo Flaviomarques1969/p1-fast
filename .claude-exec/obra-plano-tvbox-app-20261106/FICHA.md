@@ -1824,3 +1824,18 @@ Ditado: «pode retirar os losangos, as bolas e os quadrados da pista na tela, po
   freadas-mapa 47/47; xcodebuild tvOS simulador BUILD SUCCEEDED. Editor exercitado com mouse real no meu controle (sem salvar): pôr 8→9 cruzes
   (Salvar acende), arrastar 60 px, Remover, Desfazer até o estado salvo (Salvar apaga); casa intocada (0 cópias ANTES-APICES).
   FALTA: ele marcar e salvar → regerar + copiar casa para o iPhone + provas + publicar p1box, volta-sozinha, Apple TV. Escuta do salvamento ligada.
+- 07/11 17h09 ELE SALVOU no editor: 8 curvas, 1 ápice cada (cópia _design-reference/versions/BARRAS-BRASILIA-ANTES-APICES-20261107-170958.json;
+  log versions/editor-apices.log, ignorado pelo git). Só ápices mudaram (entrada/saída intactas). Quanto andou: CURVA 01 18,2 m · RETA OPOSTA 0,9 ·
+  CURVA 2 12,3 · JUNÇÃO 73,9 · BRUXA 8,7 · PLACAR 45,1 · «S» 11,4 · VITÓRIA 25,9 (conta plana, scratch). Regerado: trechos-brasilia, apices-semente,
+  curvas-da-casa (JS+Swift), cópia do iPhone (Resources/Cockpit/BARRAS…), bundle volta-sozinha, cerebro-tv.js. Triagem de 6 falhas = 6 réguas
+  (controles que mexiam só no apice_gps; R4 «ápice fixo» → R4b «ápice só pelo editor» com controle; sim-gps.json saiu da DADO_MEDIDO por ordem da
+  própria régua). Provas todas verdes (varios-apices 15/15, tv-apice 16/16, trechos-volta 26/26, pista-unica APROVADO, curvas-da-casa, gps-tv 155,
+  volta-sozinha 124, arquitetura 62, tv-app 84, tv-visoes 119, freadas-mapa 47). Commit 50af62cbe. NADA PUBLICADO AINDA.
+- PRÓXIMO 1: publicar como às 16h10 (PLANO-MIGRACAO-PRODUCAO.md linha «~16h10»): cópia do ar dpl_DWczdNmiwkAoQ3skfQ7qX7wDkHfE → montar-p1box-tv →
+  vercel → conferir-p1box-no-ar → função volta-sozinha (cópia da v7 antes) → Apple TV reinstalar → anotar PLANO.
+- PRÓXIMO 2 — PEDIDO NOVO 07/11 ~17h15 (ditado): o DESENHO CINZA da pista está fora do lugar em alguns pontos (RETA OPOSTA «bem fora», JUNÇÃO
+  «bem ruim»); regra dele: o carro anda pelo lado de FORA antes da curva (curva p/ esquerda → lado direito; p/ direita → lado esquerdo); na CURVA 01
+  o ápice marcado é o canto DIREITO da pista no sentido do carro; na BRUXA o ápice é o lado INTERNO = ESQUERDO. Pede PROPOSTA reajustando o cinza
+  pelas passagens reais. Atenção: pista oficial é «NÃO SUAVIZAR» e a tela do iPhone tem a pista intocável → é PROPOSTA (camada ao lado no editor,
+  oficial intocada) + painel perguntar para ele aprovar. Base: rastro das 3 gravações de 31/10 (web/editor-pista/rastro-editor.js), memória
+  p1fast-pista-sem-bordas (carro ~9,5 m da linha central; sem bordas).
