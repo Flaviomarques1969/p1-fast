@@ -3,7 +3,9 @@
 // Casa da conta: web/command-box/cerebro/cerebro-gps-tv.js. Offline, sem rede.
 // Cada regra tem um CONTROLE que tem de dar o resultado oposto.
 import { readFileSync } from 'node:fs';
-import { criarCerebroGpsTv, SEM_DADO_MS, PANCADA_G, LUGAR_FRAC, PARADO_KMH, PARADA_S, RESFRIA_FRAC } from '../web/command-box/cerebro/cerebro-gps-tv.js';
+import { gunzipSync } from 'node:zlib';
+import * as GPS from '../web/command-box/cerebro/cerebro-gps-tv.js';
+const { criarCerebroGpsTv, SEM_DADO_MS, PANCADA_G, LUGAR_FRAC, PARADO_KMH, PARADA_S, RESFRIA_FRAC } = GPS;
 import { criarDetectorTrocaMarcha } from '../web/command-box/cerebro/troca-marcha-g.js';
 import { criarDetectorTraseira, giroEsperadoDps, APRENDER_MIN } from '../web/command-box/cerebro/traseira-giro.js';
 
@@ -409,6 +411,140 @@ function rodar(cerebro, tempos, { inicioFrac = 0.9, extra = () => ({}), pularEm 
 }
 t('TV: linha do trecho e "perdeu" leem só as voltas que valem (s.trechos.validas)',
   /function linhasTrechos\(s\)[\s\S]*?var va = tr && tr\.validas;[\s\S]*?va\.ultimaTrechos[\s\S]*?va\.melhoresS[\s\S]*?va\.perdasUltima/.test(ler('_design-reference/mockup-command-box-vista-piloto.html')));
+
+// 3g) Erro 3 (07/11, comissao/06-critico.md §5): BURACO DE SINAL EM CIMA DA LINHA DE CHEGADA. O detector carimba a volta
+// com o 1º ponto depois da linha; buraco ali empurra a hora do cruzamento — a volta que fecha ganha tempo e a que abre
+// perde (falsa «nova melhor»). Prova na gravação REAL de 31/10 (V1 162,586 · V2 158,672 · V3 157,341 melhor · V4 box):
+// tiro os pontos de 0,3 s antes a 1,0 s depois da linha V2→V3. Conta à mão do que tem de sair: V2 e V3 fora da referência,
+// a V2 vale até o penúltimo trecho, a V3 do 2º em diante.
+{
+  const partes = JSON.parse(gunzipSync(readFileSync(new URL('../web/command-box/fixtures/volta-sozinha-2026-10-31/sessao-2026-10-31T14-19-34-408.json.gz', import.meta.url))).toString('utf8'));
+  const linhas = [];
+  for (const r of [...partes].sort((a, b) => a.parte - b.parte)) {
+    if (!r || r.parte === 0) continue;
+    const a = typeof r.amostras === 'string' ? JSON.parse(r.amostras) : r.amostras;
+    if (Array.isArray(a)) linhas.push(...a);
+  }
+  const pts = linhas.filter(l => (l.Tipo ?? l.tipo) === 'gps' && l.Dados).map(l => ({ lat: l.Dados.lat, lng: l.Dados.lon ?? l.Dados.lng,
+    kmh: l.Dados.kmh, fix: l.Dados.fix, accM: l.Dados.hacc, tWall: l.TWall, source: 'racebox' }))
+    .filter(p => Number.isFinite(p.lat) && Number.isFinite(p.lng) && Number.isFinite(p.tWall)).sort((a, b) => a.tWall - b.tWall);
+  const fim = pts[pts.length - 1].tWall + SEM_DADO_MS + 1;
+  const rodarSem = (de, ate) => { const c = criarCerebroGpsTv(); for (const p of pts) if (!(p.tWall >= de && p.tWall < ate)) c.feedGps(p); return c.snapshot(fim); };
+  const s0 = rodarSem(0, 0);
+  const v0 = s0.voltas, nT = s0.trechos.lista.length;
+  const linha = v0[2] && v0[2].inicioT;   // cruzamento V2→V3 sem buraco
+  t('erro 3: constantes — buraco na linha acima de 250 ms; motivo «sinal falhou»',
+    GPS.BURACO_LINHA_MS === 250 && GPS.MOTIVO_SINAL === 'sinal falhou', [GPS.BURACO_LINHA_MS, GPS.MOTIVO_SINAL]);
+  t('erro 3: sem buraco, 31/10 = 4 voltas, V3 157,341 é a melhor, nenhuma «sinal falhou», 15 trechos',
+    v0.length === 4 && s0.referencia.n === 3 && s0.referencia.tempoS === 157.341 && v0.every(v => v.descarte !== 'sinal falhou') && nT === 15,
+    v0.map(v => v.n + ':' + v.tempoS + ':' + v.descarte));
+  const s1 = rodarSem(linha - 300, linha + 1000);
+  const v1 = s1.voltas;
+  // o fenômeno existe na gravação (a régua enxerga o dano): V2 mais longa e V3 mais curta que a melhor real
+  t('erro 3: o buraco empurra a hora da linha — V2 fica > 159 s e V3 < 156,5 s (seria «nova melhor» falsa)',
+    v1.length === 4 && v1[1].tempoS > 159 && v1[2].tempoS < 156.5, v1.map(v => v.n + ':' + v.tempoS));
+  t('erro 3: V2 e V3 marcadas «sinal falhou», com o buraco (> 0,25 s) no fim da V2 e no início da V3',
+    v1[1].descarte === 'sinal falhou' && v1[2].descarte === 'sinal falhou' && v1[1].buracoFimS > 0.25 && v1[1].buracoFimS === v1[2].buracoIniS
+      && v1[1].buracoIniS == null && v1[2].buracoFimS == null, v1.map(v => [v.n, v.descarte, v.buracoIniS, v.buracoFimS]));
+  t('erro 3: V1 segue valendo e V4 segue de box (resfriamento)', !v1[0].descarte && v1[3].descarte === 'resfriamento', v1.map(v => v.descarte));
+  t('erro 3: a falsa melhor NÃO vira referência — melhor volta = V1 (a única limpa), Δ só das válidas',
+    s1.referencia.n === 1 && s1.melhorVolta.n === 1 && s1.ultimaValidaN === 1 && s1.deltaUltimaS === 0
+      && s1.referencia.fora.some(f => f.n === 3 && f.motivo === 'sinal falhou' && f.buracoS > 0.25), JSON.stringify(s1.referencia.fora));
+  t('erro 3: validade por trecho — V2 vale 0..13 (perde o trecho que acaba na linha), V3 vale 1..14 (perde o que começa nela)',
+    v1[1].trechosDesde === 0 && v1[1].trechosValem === nT - 1 && v1[2].trechosDesde === 1 && v1[2].trechosValem === nT
+      && GPS.trechoVale(v1[1], nT - 2) && !GPS.trechoVale(v1[1], nT - 1) && !GPS.trechoVale(v1[2], 0) && GPS.trechoVale(v1[2], 1),
+    v1.map(v => [v.n, v.trechosDesde, v.trechosValem]));
+  // conta à mão da melhor passagem de cada trecho: V1 todos; V2 0..13; V3 1..14; V4 os do resfriamento (iguais ao sem buraco)
+  const valeMao = [[0, nT], [0, nT - 1], [1, nT], [0, v0[3].trechosValem]];
+  const refMao = s1.trechos.lista.map((_, i) => {
+    let m = null;
+    v1.forEach((v, k) => { if (i >= valeMao[k][0] && i < valeMao[k][1]) { const x = v.trechos[i].tempoS; if (m == null || x < m.tempoS) m = { n: v.n, tempoS: x }; } });
+    return m;
+  });
+  const idealMao = Math.round(refMao.reduce((a, r) => a + r.tempoS, 0) * 1000) / 1000;
+  t('erro 3: melhor passagem de cada trecho e ideal = conta à mão (sem o trecho da linha de V2 e V3)',
+    JSON.stringify(s1.referencia.trechos) === JSON.stringify(refMao) && s1.referencia.idealS === idealMao && s1.referencia.idealComo === 'trechos',
+    [s1.referencia.idealS, idealMao]);
+  t('controle: com o trecho da linha de V3 junto, a ideal seria menor (o buraco «ganhava» tempo na Reta)',
+    v1[2].trechos[0].tempoS < refMao[0].tempoS, [v1[2].trechos[0].tempoS, refMao[0].tempoS]);
+  // controles: buraco pequeno na linha (≤ 250 ms) e buraco grande longe da linha não marcam nada
+  // buraco medido na própria gravação (os pontos de 31/10 não são a 40 ms certinhos): o último antes e o 1º depois da janela
+  const buracoReal = (de, ate) => { const antes = pts.filter(p => p.tWall < de).pop(), depois = pts.find(p => p.tWall >= ate); return depois.tWall - antes.tWall; };
+  const g2 = buracoReal(linha - 40, linha + 40);
+  const s2 = rodarSem(linha - 40, linha + 40);
+  t('controle: buraco pequeno na linha (≤ 250 ms, medido) não marca (V3 continua a melhor)',
+    g2 <= 250 && g2 > 40 && s2.voltas.every(v => v.descarte !== 'sinal falhou') && s2.referencia.n === 3,
+    [g2, s2.voltas.map(v => v.n + ':' + v.tempoS + ':' + v.descarte)]);
+  const meio = Math.round((v0[2].inicioT + v0[2].fimT) / 2);
+  const s3 = rodarSem(meio - 300, meio + 1000);
+  t('controle: o mesmo buraco de 1,3 s no MEIO da V3 (longe da linha) não marca e não muda o tempo da volta',
+    s3.voltas.every(v => v.descarte !== 'sinal falhou') && s3.voltas[2].tempoS === v0[2].tempoS && s3.referencia.n === 3,
+    s3.voltas.map(v => v.n + ':' + v.tempoS + ':' + v.descarte));
+  // a volta de box continua de box: buraco na linha da V4 (que fecha antes do box) — resfriamento vence, sem perder o buraco
+  const l4 = v0[3].inicioT;
+  const s4 = rodarSem(l4 - 300, l4 + 1000);
+  t('erro 3 + erro 1: buraco na linha V3→V4 — V4 segue «resfriamento» com o buraco guardado e sem o 1º trecho',
+    s4.voltas[3].descarte === 'resfriamento' && s4.voltas[3].buracoIniS > 0.25 && s4.voltas[3].trechosDesde === 1
+      && s4.voltas[2].descarte === 'sinal falhou', s4.voltas.map(v => [v.n, v.descarte, v.buracoIniS, v.trechosDesde, v.trechosValem]));
+}
+t('erro 3: os blocos da TV (nuvem de G) usam a MESMA regra de trecho que vale (trechoVale do cérebro)',
+  /import \{[^}]*\btrechoVale\b[^}]*\} from '\.\/cerebro-gps-tv\.js'/.test(ler('web/command-box/cerebro/cerebro-tv-blocos-gps.js'))
+  && /trechoVale\(v, i\)/.test(ler('web/command-box/cerebro/cerebro-tv-blocos-gps.js'))
+  && !/i < \(v\.trechosValem/.test(ler('web/command-box/cerebro/cerebro-tv-blocos-gps.js')));
+
+// 3h) Erro 4b (07/11, comissao/07-conferente.md §3 item 1): os LUGARES REPETIDOS das pancadas eram refeitos do zero a cada
+// quadro, sobre todas as pancadas da sessão (custo crescia sem teto). Regra: entre dois quadros sem NENHUM ponto acima do
+// limite de pancada (nada nasce, nenhum pico sobe), o quadro devolve a MESMA lista; e a lista é sempre igual à de um
+// cérebro novo que faz a conta do zero com os mesmos pontos. Prova na gravação REAL de 31/10, com o G vertical.
+{
+  const partes = JSON.parse(gunzipSync(readFileSync(new URL('../web/command-box/fixtures/volta-sozinha-2026-10-31/sessao-2026-10-31T14-19-34-408.json.gz', import.meta.url))).toString('utf8'));
+  const linhas = [];
+  for (const r of [...partes].sort((a, b) => a.parte - b.parte)) {
+    if (!r || r.parte === 0) continue;
+    const a = typeof r.amostras === 'string' ? JSON.parse(r.amostras) : r.amostras;
+    if (Array.isArray(a)) linhas.push(...a);
+  }
+  const pts = linhas.filter(l => (l.Tipo ?? l.tipo) === 'gps' && l.Dados).map(l => ({ lat: l.Dados.lat, lng: l.Dados.lon ?? l.Dados.lng,
+    kmh: l.Dados.kmh, fix: l.Dados.fix, accM: l.Dados.hacc, tWall: l.TWall, source: 'racebox', gVert: l.Dados.gVert }))
+    .filter(p => Number.isFinite(p.lat) && Number.isFinite(p.lng) && Number.isFinite(p.tWall)).sort((a, b) => a.tWall - b.tWall);
+  const PASSO = 10;   // um quadro a cada 10 pontos (0,4 s a 25 Hz)
+  const acima = (p) => typeof p.gVert === 'number' && Math.abs(p.gVert) > PANCADA_G;
+  // 4 pontos espalhados + 2 com pancada EM CURSO (último ponto acima do limite) no meio da sessão
+  const emCurso = pts.map((p, i) => (acima(p) && i % PASSO === PASSO - 1 ? i : -1)).filter(i => i > 0);
+  const marcos = new Set([Math.floor(pts.length * 0.25), Math.floor(pts.length * 0.5), Math.floor(pts.length * 0.75), pts.length - 1,
+    emCurso[Math.floor(emCurso.length / 3)], emCurso[Math.floor(emCurso.length * 2 / 3)]].filter(i => i != null).map(i => i - (i % PASSO) + PASSO - 1).filter(i => i < pts.length));
+  const doZero = (ate, agoraMs) => { const c = criarCerebroGpsTv(); for (let i = 0; i <= ate; i++) c.feedGps(pts[i]); return c.snapshot(agoraMs).pancadas.lugaresRepetidos; };
+  const c = criarCerebroGpsTv();
+  let quadros = 0, semPancadaEntre = 0, mudouSemPancada = 0, anterior = null, houvePancada = false;
+  const listas = new Set(), divergentes = [];
+  let comEmCurso = 0;
+  for (let i = 0; i < pts.length; i++) {
+    c.feedGps(pts[i]);
+    if (acima(pts[i])) houvePancada = true;
+    if (i % PASSO !== PASSO - 1) continue;
+    const L = c.snapshot(pts[i].tWall + 300).pancadas.lugaresRepetidos;
+    quadros++; listas.add(L);
+    if (anterior && !houvePancada) { semPancadaEntre++; if (L !== anterior) mudouSemPancada++; }
+    if (marcos.has(i)) {
+      if (acima(pts[i])) comEmCurso++;
+      const z = doZero(i, pts[i].tWall + 300);
+      if (JSON.stringify(z) !== JSON.stringify(L)) divergentes.push(i);
+    }
+    anterior = L; houvePancada = false;
+  }
+  const sFim = c.snapshot(pts[pts.length - 1].tWall + SEM_DADO_MS + 1);
+  const zFim = doZero(pts.length - 1, pts[pts.length - 1].tWall + SEM_DADO_MS + 1);
+  t('erro 4b: régua ligada — 31/10 traz pancadas e lugares repetidos (G vertical lido)',
+    sFim.pancadas.total > 100 && sFim.pancadas.lugaresRepetidos.length > 0 && semPancadaEntre > 300,
+    [sFim.pancadas.total, sFim.pancadas.lugaresRepetidos.length, semPancadaEntre]);
+  t('erro 4b: quadro sem pancada nova nem pico subindo devolve a MESMA lista (não refaz a conta)',
+    mudouSemPancada === 0, `${mudouSemPancada} de ${semPancadaEntre} quadros refizeram sem motivo`);
+  t('erro 4b: a conta é refeita só quando há pancada — listas diferentes bem abaixo do nº de quadros',
+    listas.size <= quadros - semPancadaEntre + 1, `${listas.size} listas em ${quadros} quadros (${quadros - semPancadaEntre} com pancada)`);
+  t('erro 4b: lista guardada = conta do zero com os mesmos pontos (4 marcos + 2 com pancada em curso) e no fim',
+    marcos.size >= 5 && comEmCurso >= 2 && divergentes.length === 0 && JSON.stringify(sFim.pancadas.lugaresRepetidos) === JSON.stringify(zFim),
+    { marcos: [...marcos], comEmCurso, divergentes });
+}
 
 // 4) Ligações na fonte (quem desligar reprova aqui)
 const live = ler('windows/cockpit/P1Fast.Cockpit.UI/MainWindow.Live.cs');

@@ -100,7 +100,16 @@ export const KM_KMH_MIN = 3, KM_BURACO_MS = 2000, KM_PRECISAO_M = 10, KM_SALTO_M
 export const RESFRIA_FRAC = 0.25; // parou antes de andar 1/4 da volta seguinte = a volta que acabou de fechar foi a de entrada
 /** Volta que terminou no box: trecho do fim que foge mais que isto da mediana das voltas válidas não vale (= volta-sozinha.js). */
 export const DESVIO_TRECHO_BOX = 0.08;
-const PRECISAO_MAX_M = 50;     // mesmo gate do cerebro-vivo / filtro do notebook (hacc < 50)
+/** Erro 3: buraco entre os 2 pontos que cercam a linha de chegada acima disto (ms) = tempo da volta não confiável.
+ *  Medido em 07/11 nas gravações reais: os 8 cruzamentos tiveram 10 a 52 ms entre os pontos; na sessão inteira, intervalo
+ *  acima de 250 ms aconteceu 39 vezes em 20.697 pontos (31/10) e 13 em 26.780 (21/06), máximo 673 e 920 ms. */
+export const BURACO_LINHA_MS = 250;
+export const MOTIVO_SINAL = 'sinal falhou';
+/** O trecho i da volta v vale para a referência? (validade por trecho: erros 1 e 3) */
+export function trechoVale(v, i) {
+  return !!v && Number.isInteger(i) && i >= (v.trechosDesde || 0) && i < (v.trechosValem || 0);
+}
+const PRECISAO_MAX_M = 50;    // mesmo gate do cerebro-vivo / filtro do notebook (hacc < 50)
 const SALTO_FRAC_MAX = 0.05;   // passo maior que isto entre 2 pontos = projeção pulou: não vale como cruzamento
 const TETO_PONTOS_VOLTA = 6000;
 const TETO_PERFIL_VOLTA = 20000;   // perfil da volta (opção guardarVoltas): 25 Hz × 13 min
@@ -245,6 +254,18 @@ export function criarCerebroGpsTv(opts = {}) {
   let kmSessaoM = 0, ultimoGeoKm = null;   // odômetro da sessão
   const pancadas = [];            // item 7: {n volta da borda de subida, p fração, x, y, g pico (com sinal), t}
   let grupoPancada = null;        // pancada em curso (|gVert| ainda acima do limite)
+  // erro 4b (07/11): os lugares repetidos eram refeitos do zero a cada quadro (10×/s) sobre todas as pancadas da sessão
+  // — 0,08 ms no começo e 9,15 ms no fim da gravação de 31/10 (medicoes-tela/erro4b/antes.saida.txt). Só muda quando
+  // nasce uma pancada ou o pico da que está em curso sobe; fora disso o quadro devolve a MESMA lista (resultado idêntico).
+  // A chave olha o CONTEÚDO da última pancada (a única que ainda pode mudar), não se ela está em curso: terminar uma
+  // pancada não muda nada e não refaz a conta.
+  let lugaresGuardados = null, lugaresChave = null;
+  function lugaresDaSessao() {
+    const u = pancadas[pancadas.length - 1];
+    const chave = pancadas.length + '|' + (u ? u.g + '|' + u.p : '-');
+    if (chave !== lugaresChave) { lugaresGuardados = lugaresRepetidos(pancadas); lugaresChave = chave; }
+    return lugaresGuardados;
+  }
   const trocas = [];              // item 8: {n volta da queda, x, y, t, kmh, gAntes, buracoS, provavel}
   const detTroca = criarDetectorTrocaMarcha();
   const traseiras = [];           // item 9: {n volta do início, x, y, t, duracaoMs, excessoDps, provavel}
@@ -256,6 +277,7 @@ export function criarCerebroGpsTv(opts = {}) {
   let paradoDesdeT = null, paradoProg = null, paradoVoltaN = null, paradaContada = false;   // parada em curso
   let aquecerProxima = false;     // a próxima volta a fechar é a 1ª depois de uma parada
   let voltaTeveParada = false;    // a volta corrente tem uma parada dentro
+  let buracoIniVolta = null;      // erro 3: a volta corrente abriu num buraco de sinal na linha (s) — null = abriu limpa
 
   function novaMedida(kmhEntrada) { return { kmhEntrada, kmhMin: null, minX: null, minY: null, kmhSaida: null, apiceM: null }; }
   // ápice: o ponto chega mais perto do ápice cadastrado da curva i do que os anteriores? (mesma conta do carro)
@@ -277,7 +299,7 @@ export function criarCerebroGpsTv(opts = {}) {
     v.traseiraMaxDps = da.length ? Math.max(...da.map(e => e.excessoDps)) : null;
   }
 
-  function fecharVolta(t) {
+  function fecharVolta(t, buracoFimS) {
     const tempoS = (t - inicioVoltaT) / 1000;
     let setoresS = null;
     if (cruzSetorT.length === nSetores - 1) {
@@ -294,7 +316,11 @@ export function criarCerebroGpsTv(opts = {}) {
     const v = { n: voltaN, inicioT: inicioVoltaT, fimT: t, tempoS: r3(tempoS), setoresS, picosG: picosVolta.n ? picosVolta : null,
       pancadas: daVolta.length,
       pancadaMaxG: daVolta.length ? daVolta.reduce((m, p) => (Math.abs(p.g) > Math.abs(m) ? p.g : m), 0) : null };
-    v.descarte = voltaTeveParada ? 'parada' : (aquecerProxima ? 'aquecimento' : null);
+    // erro 3: buraco de sinal na linha de abertura e/ou na de fechamento (s); o tempo da volta não é confiável
+    v.buracoIniS = buracoIniVolta;
+    v.buracoFimS = buracoFimS != null ? buracoFimS : null;
+    v.descarte = voltaTeveParada ? 'parada' : (aquecerProxima ? 'aquecimento'
+      : (v.buracoIniS != null || v.buracoFimS != null ? MOTIVO_SINAL : null));
     if (!voltaTeveParada) aquecerProxima = false;
     v.trechos = null;
     if (trechos.length && cruzTrechoT.length === linhasTrecho.length && trechoMedidas.length === trechos.length) {
@@ -320,7 +346,10 @@ export function criarCerebroGpsTv(opts = {}) {
 
   const detector = criarDetectorChegada(marco, ({ t }) => {
     if (t == null) return;
-    if (inicioVoltaT != null) fecharVolta(t);
+    // erro 3: `agora` ainda é o ponto ANTES da linha (o detector roda antes de o ponto em curso virar `agora`)
+    const buracoS = agora && t - agora.t > BURACO_LINHA_MS ? r3((t - agora.t) / 1000) : null;
+    if (inicioVoltaT != null) fecharVolta(t, buracoS);
+    buracoIniVolta = buracoS;
     voltaN++;
     inicioVoltaT = t;
     cruzSetorT = [];
@@ -338,7 +367,9 @@ export function criarCerebroGpsTv(opts = {}) {
     if (inicioVoltaT == null || paradoVoltaN !== voltaN) return;
     voltaTeveParada = true;
     const ant = voltas[voltas.length - 1];
-    if (ant && ant.n === voltaN - 1 && !ant.descarte && paradoProg != null && paradoProg < RESFRIA_FRAC) ant.descarte = 'resfriamento';
+    // 'sinal falhou' vira 'resfriamento' (o box pesa mais); o buraco segue guardado em ant.buracoIniS/buracoFimS
+    if (ant && ant.n === voltaN - 1 && (!ant.descarte || ant.descarte === MOTIVO_SINAL) && paradoProg != null
+      && paradoProg < RESFRIA_FRAC) ant.descarte = 'resfriamento';
   }
   function verParada(t, kmh, prog) {
     if (kmh == null) return;
@@ -355,14 +386,20 @@ export function criarCerebroGpsTv(opts = {}) {
     const comTodos = v => nT > 0 && Array.isArray(v.trechos) && v.trechos.length === nT;
     const refs = validas.filter(comTodos);
     for (const v of voltas) {
+      // erro 3: abriu num buraco de sinal na linha → o 1º trecho (que começa na linha) não vale
+      v.trechosDesde = v.buracoIniS != null ? 1 : 0;
       if (!comTodos(v)) { v.trechosValem = 0; continue; }
-      if (!v.descarte) { v.trechosValem = nT; continue; }
-      if (v.descarte !== 'resfriamento' || !refs.length) { v.trechosValem = 0; continue; }
-      let ate = nT;                       // trechos 0..ate-1 valem
-      for (let i = nT - 1; i >= 0; i--) {
-        const med = mediana(refs.map(r => r.trechos[i].tempoS));
-        if (med == null || Math.abs(v.trechos[i].tempoS / med - 1) > DESVIO_TRECHO_BOX) ate = i; else break;
+      let ate = nT;                       // trechos trechosDesde..ate-1 valem
+      if (!v.descarte || v.descarte === MOTIVO_SINAL) ate = nT;
+      else if (v.descarte !== 'resfriamento' || !refs.length) ate = 0;
+      else {
+        for (let i = nT - 1; i >= 0; i--) {
+          const med = mediana(refs.map(r => r.trechos[i].tempoS));
+          if (med == null || Math.abs(v.trechos[i].tempoS / med - 1) > DESVIO_TRECHO_BOX) ate = i; else break;
+        }
       }
+      // erro 3: fechou num buraco de sinal na linha → o último trecho (que acaba na linha) não vale
+      if (v.buracoFimS != null) ate = Math.min(ate, nT - 1);
       v.trechosValem = ate;
     }
   }
@@ -550,7 +587,7 @@ export function criarCerebroGpsTv(opts = {}) {
     const refTrechos = trechos.map((_, i) => {
       let m = null;
       for (const v of voltas) {
-        if (!(i < v.trechosValem)) continue;
+        if (!trechoVale(v, i)) continue;
         const x = v.trechos[i].tempoS;
         if (x != null && (m == null || x < m.tempoS)) m = { n: v.n, tempoS: x };
       }
@@ -568,7 +605,10 @@ export function criarCerebroGpsTv(opts = {}) {
       idealS,
       idealComo: idealValidas != null ? 'trechos' : (idealSetores != null ? 'setores' : null),
       trechos: refTrechos,
-      fora: voltas.filter(v => v.descarte).map(v => ({ n: v.n, motivo: v.descarte, trechosValem: v.trechosValem })),
+      // buracoS: o maior buraco de sinal na linha (s), quando a volta tem um (erro 3) — o tempo dela não é confiável
+      fora: voltas.filter(v => v.descarte).map(v => ({ n: v.n, motivo: v.descarte, trechosValem: v.trechosValem,
+        trechosDesde: v.trechosDesde || 0,
+        buracoS: v.buracoIniS != null || v.buracoFimS != null ? Math.max(v.buracoIniS || 0, v.buracoFimS || 0) : null })),
     };
     let atual = null;
     if (inicioVoltaT != null && agora) {
@@ -638,7 +678,7 @@ export function criarCerebroGpsTv(opts = {}) {
         total: pancadas.length,
         volta: pancadas.filter(p => p.n === voltaN && p.x != null).map(p => ({ x: p.x, y: p.y, g: p.g })),
         ultima: ultima ? pancadas.filter(p => p.n === ultima.n && p.x != null).map(p => ({ x: p.x, y: p.y, g: p.g })) : [],
-        lugaresRepetidos: lugaresRepetidos(pancadas),
+        lugaresRepetidos: lugaresDaSessao(),
       },
       consistencia: consistenciaDe(validas, nSetores),
       trocas: {

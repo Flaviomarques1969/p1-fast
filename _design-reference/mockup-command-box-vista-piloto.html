@@ -9073,14 +9073,10 @@ html,body{
     }
     h += '<text x="0" y="-38.5" fill="rgba(56,188,255,.85)" font-size="6" text-anchor="middle" letter-spacing="0.6">ACEL</text>';
     h += '<text x="0" y="44.5" fill="rgba(255,90,78,.85)" font-size="6" text-anchor="middle" letter-spacing="0.6">FREIO</text>';
-    h += '<text x="-58" y="-53" fill="rgba(212,175,55,.85)" font-size="5" letter-spacing="0.5">FORÇA G</text>';
     h += '<text x="58" y="-53" fill="rgba(245,240,224,.50)" font-size="5" text-anchor="end">anéis 0,5 · 1 · 1,5 G</text>';
-    h += '<text class="nv-rot" x="-58" y="-46" fill="rgba(245,240,224,.75)" font-size="5">' + esc(n ? n.rotulo || '' : 'sem G do RaceBox') + '</text>';
-    // legenda do fantasma: qual volta ele é, ou o motivo verdadeiro de não haver (texto pronto do cérebro)
-    if(n && n.ghost) h += '<circle cx="-56" cy="56.3' + FANT + '<text class="nv-leg" x="-52" y="58" fill="rgba(245,240,224,.75)" font-size="5">fantasma = melhor passagem v' + n.ghost.volta + '</text>';
-    else if(n && n.semFantasma) h += '<circle cx="-56" cy="49.3" r="2" fill="none" stroke="rgba(245,240,224,.55)" stroke-width="0.6"/>'
-      + '<text class="nv-leg" x="-52" y="51" fill="rgba(245,240,224,.60)" font-size="5">sem fantasma:</text>'
-      + '<text class="nv-leg2" x="-58" y="58" fill="rgba(245,240,224,.60)" font-size="5">' + esc(n.semFantasma) + '</text>';
+    // Flávio 07/11 ~11h20 («pode tirar [...] força G, reta, curva três passagens embaixo lá o ícone do legenda do fantasma»):
+    // saíram o título «FORÇA G», o rótulo «<trecho> · N passagens» e a legenda do fantasma. O cérebro segue mandando
+    // rotulo/semFantasma (dado); a tela só deixou de escrever. Ficam anéis, eixos, ACEL, FREIO, casas, bolinha e fantasma.
     pinta('tv-nuvem', h + '</svg>');
   }
 

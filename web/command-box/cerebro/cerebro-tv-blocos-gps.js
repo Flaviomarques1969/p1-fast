@@ -41,7 +41,7 @@
 //               Sem o zero do box o tempo vai para semG.
 //   nuvemG      (Flávio 06/11: "sobre o vídeo um mapa acumulativo de força G"; refeita 07/11 ~09h20, pedido dele pela janela
 //               imac-78) G lateral × G longitudinal (casas de NUVEM_G_PASSO até ±NUVEM_G_LIMITE, só com o zero do box) SÓ DO
-//               TRECHO EM CURSO: as passagens dele que valem (v.trechosValem — a de box/aquecimento/parada não entra: o carro
+//               TRECHO EM CURSO: as passagens dele que valem (trechoVale — a de box/aquecimento/parada/sinal falhou não entra: o carro
 //               parado no box enchia a casa do zero e apagava o resto) + a volta em curso desde que entrou no trecho; trocou de
 //               trecho, a nuvem recomeça. Ponto ao vivo do círculo de G (o rastro branco saiu) e o FANTASMA = o G da melhor
 //               passagem VÁLIDA do trecho (s.referencia.trechos[i]) no MESMO ponto da pista (fração p do carro agora).
@@ -68,7 +68,7 @@
 // Sem o zero do box (zeroOk) o G não vale: a frenagem sai null com o motivo, o resto continua.
 // Cada volta fechada é medida UMA vez (cache pelo número da volta).
 
-import { G_FREIO, G_ACEL, PARADO_KMH } from './cerebro-gps-tv.js';
+import { G_FREIO, G_ACEL, PARADO_KMH, trechoVale } from './cerebro-gps-tv.js';
 import { POLILINHA, COMPRIMENTO } from '../pista-cb-polyline.js';
 
 const r1 = (x) => Math.round(x * 10) / 10;
@@ -499,7 +499,7 @@ export function criarCerebroTvBlocosGps() {
     }
     const tr = lista[i];
     // passagens fechadas que valem neste trecho (cada uma contada uma vez e guardada)
-    const fechadas = voltas.filter(v => v.perfil && v.trechos && i < (v.trechosValem || 0));
+    const fechadas = voltas.filter(v => v.perfil && v.trechos && trechoVale(v, i));   // erros 1 e 3: validade por trecho
     const chave = i + '|' + fechadas.map(v => v.n).join(',');
     if (!nuvemTrecho || nuvemTrecho.chave !== chave) {
       const casas = new Map();

@@ -1,0 +1,6 @@
+pacote .claude-exec/obra-plano-tvbox-app-20261106/_versoes/cerebro-tv-pacote-antes-erro4b-1107.js · a8f05b5e06fb151c
+quadro() mediana: 200 primeiros 0.08 ms · 200 últimos 9.15 ms
+== COM JIT · 21026 pontos · 4206 mensagens · total 19.0 s
+gps() por mensagem: mediana 0.30 ms · p99 6.53 · pior 82.5
+quadro(): mediana 4.53 ms · p99 34.74 · texto 280–22916 bytes
+freadas() ao fechar volta: v1=974 ms · v2=1150 ms · v3=880 ms · v4=1052 ms

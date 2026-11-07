@@ -1,5 +1,5 @@
 // GERADO por ios/p1fast-tv/tools/empacotar-cerebro.mjs — NÃO EDITAR À MÃO.
-// impressao-da-fonte: fa847fb1cb382f85
+// impressao-da-fonte: a8f05b5e06fb151c
 // fontes (23): ios/p1fast-tv/tools/entrada-cerebro.js, web/cockpit/catalogo-treinos.js, web/cockpit/cockpit-state.js, web/cockpit/gps-fonte-unica.js, web/cockpit/mensagens-pedagogicas.js, web/cockpit/pista-brasilia-commandbox.js, web/cockpit/pista-oficial-brasilia.js, web/cockpit/supabase-config.js, web/cockpit/trecho-detector.js, web/cockpit/treino-stint.js, web/command-box/cerebro/cerebro-freadas.js, web/command-box/cerebro/cerebro-gps-tv.js, web/command-box/cerebro/cerebro-pagina-volta.js, web/command-box/cerebro/cerebro-tv-blocos-gps.js, web/command-box/cerebro/cerebro-tv-sinal.js, web/command-box/cerebro/cerebro-tv-visoes.js, web/command-box/cerebro/chegada-gps.js, web/command-box/cerebro/traseira-giro.js, web/command-box/cerebro/trechos-volta.js, web/command-box/cerebro/troca-marcha-g.js, web/command-box/pista-cb-polyline.js, web/command-box/tipos-curva-brasilia.js, web/command-box/trechos-brasilia.js
 (() => {
   // web/command-box/cerebro/chegada-gps.js
@@ -624,6 +624,11 @@
   var KM_SALTO_M = 60;
   var RESFRIA_FRAC = 0.25;
   var DESVIO_TRECHO_BOX = 0.08;
+  var BURACO_LINHA_MS = 250;
+  var MOTIVO_SINAL = "sinal falhou";
+  function trechoVale(v, i) {
+    return !!v && Number.isInteger(i) && i >= (v.trechosDesde || 0) && i < (v.trechosValem || 0);
+  }
   var PRECISAO_MAX_M = 50;
   var SALTO_FRAC_MAX = 0.05;
   var TETO_PONTOS_VOLTA = 6e3;
@@ -769,6 +774,7 @@
     let paradoDesdeT = null, paradoProg = null, paradoVoltaN = null, paradaContada = false;
     let aquecerProxima = false;
     let voltaTeveParada = false;
+    let buracoIniVolta = null;
     function novaMedida(kmhEntrada) {
       return { kmhEntrada, kmhMin: null, minX: null, minY: null, kmhSaida: null, apiceM: null };
     }
@@ -788,7 +794,7 @@
       v.traseira = da.length;
       v.traseiraMaxDps = da.length ? Math.max(...da.map((e) => e.excessoDps)) : null;
     }
-    function fecharVolta(t) {
+    function fecharVolta(t, buracoFimS) {
       const tempoS = (t - inicioVoltaT) / 1e3;
       let setoresS = null;
       if (cruzSetorT.length === nSetores - 1) {
@@ -812,7 +818,9 @@
         pancadas: daVolta.length,
         pancadaMaxG: daVolta.length ? daVolta.reduce((m, p) => Math.abs(p.g) > Math.abs(m) ? p.g : m, 0) : null
       };
-      v.descarte = voltaTeveParada ? "parada" : aquecerProxima ? "aquecimento" : null;
+      v.buracoIniS = buracoIniVolta;
+      v.buracoFimS = buracoFimS != null ? buracoFimS : null;
+      v.descarte = voltaTeveParada ? "parada" : aquecerProxima ? "aquecimento" : v.buracoIniS != null || v.buracoFimS != null ? MOTIVO_SINAL : null;
       if (!voltaTeveParada) aquecerProxima = false;
       v.trechos = null;
       if (trechos.length && cruzTrechoT.length === linhasTrecho.length && trechoMedidas.length === trechos.length) {
@@ -855,7 +863,9 @@
     }
     const detector = criarDetectorChegada(marco, ({ t }) => {
       if (t == null) return;
-      if (inicioVoltaT != null) fecharVolta(t);
+      const buracoS = agora && t - agora.t > BURACO_LINHA_MS ? r3((t - agora.t) / 1e3) : null;
+      if (inicioVoltaT != null) fecharVolta(t, buracoS);
+      buracoIniVolta = buracoS;
       voltaN++;
       inicioVoltaT = t;
       cruzSetorT = [];
@@ -875,7 +885,7 @@
       if (inicioVoltaT == null || paradoVoltaN !== voltaN) return;
       voltaTeveParada = true;
       const ant = voltas[voltas.length - 1];
-      if (ant && ant.n === voltaN - 1 && !ant.descarte && paradoProg != null && paradoProg < RESFRIA_FRAC) ant.descarte = "resfriamento";
+      if (ant && ant.n === voltaN - 1 && (!ant.descarte || ant.descarte === MOTIVO_SINAL) && paradoProg != null && paradoProg < RESFRIA_FRAC) ant.descarte = "resfriamento";
     }
     function verParada(t, kmh, prog) {
       if (kmh == null) return;
@@ -897,24 +907,22 @@
       const comTodos = (v) => nT > 0 && Array.isArray(v.trechos) && v.trechos.length === nT;
       const refs = validas.filter(comTodos);
       for (const v of voltas) {
+        v.trechosDesde = v.buracoIniS != null ? 1 : 0;
         if (!comTodos(v)) {
           v.trechosValem = 0;
           continue;
         }
-        if (!v.descarte) {
-          v.trechosValem = nT;
-          continue;
-        }
-        if (v.descarte !== "resfriamento" || !refs.length) {
-          v.trechosValem = 0;
-          continue;
-        }
         let ate = nT;
-        for (let i = nT - 1; i >= 0; i--) {
-          const med = mediana(refs.map((r) => r.trechos[i].tempoS));
-          if (med == null || Math.abs(v.trechos[i].tempoS / med - 1) > DESVIO_TRECHO_BOX) ate = i;
-          else break;
+        if (!v.descarte || v.descarte === MOTIVO_SINAL) ate = nT;
+        else if (v.descarte !== "resfriamento" || !refs.length) ate = 0;
+        else {
+          for (let i = nT - 1; i >= 0; i--) {
+            const med = mediana(refs.map((r) => r.trechos[i].tempoS));
+            if (med == null || Math.abs(v.trechos[i].tempoS / med - 1) > DESVIO_TRECHO_BOX) ate = i;
+            else break;
+          }
         }
+        if (v.buracoFimS != null) ate = Math.min(ate, nT - 1);
         v.trechosValem = ate;
       }
     }
@@ -1106,7 +1114,7 @@
       const refTrechos = trechos.map((_, i) => {
         let m = null;
         for (const v of voltas) {
-          if (!(i < v.trechosValem)) continue;
+          if (!trechoVale(v, i)) continue;
           const x = v.trechos[i].tempoS;
           if (x != null && (m == null || x < m.tempoS)) m = { n: v.n, tempoS: x };
         }
@@ -1122,7 +1130,14 @@
         idealS,
         idealComo: idealValidas != null ? "trechos" : idealSetores != null ? "setores" : null,
         trechos: refTrechos,
-        fora: voltas.filter((v) => v.descarte).map((v) => ({ n: v.n, motivo: v.descarte, trechosValem: v.trechosValem }))
+        // buracoS: o maior buraco de sinal na linha (s), quando a volta tem um (erro 3) — o tempo dela não é confiável
+        fora: voltas.filter((v) => v.descarte).map((v) => ({
+          n: v.n,
+          motivo: v.descarte,
+          trechosValem: v.trechosValem,
+          trechosDesde: v.trechosDesde || 0,
+          buracoS: v.buracoIniS != null || v.buracoFimS != null ? Math.max(v.buracoIniS || 0, v.buracoFimS || 0) : null
+        }))
       };
       let atual = null;
       if (inicioVoltaT != null && agora) {
@@ -1925,7 +1940,7 @@
         return { ...base, trecho: null, rotulo: motivo, passagens: 0, total: 0, maxN: 0, celulas: [], ghost: null, semFantasma: null };
       }
       const tr = lista[i];
-      const fechadas = voltas.filter((v) => v.perfil && v.trechos && i < (v.trechosValem || 0));
+      const fechadas = voltas.filter((v) => v.perfil && v.trechos && trechoVale(v, i));
       const chave = i + "|" + fechadas.map((v) => v.n).join(",");
       if (!nuvemTrecho || nuvemTrecho.chave !== chave) {
         const casas2 = /* @__PURE__ */ new Map();

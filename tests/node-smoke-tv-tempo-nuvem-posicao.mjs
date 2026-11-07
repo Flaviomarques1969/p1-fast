@@ -166,7 +166,8 @@ t('régua ligada: a gravação de 31/10 fecha 4 voltas e a melhor é a 3', V.len
     const pts = [];
     let passagens = 0;
     for (const v of a.s.voltas) {
-      if (!v.trechos || !(i < (v.trechosValem || 0)) || !v.trechos[i]) continue;
+      // trecho vale = depois do buraco do início (trechosDesde) e antes do corte do fim (trechosValem) — erro 3, 07/11
+      if (!v.trechos || !(i >= (v.trechosDesde || 0) && i < (v.trechosValem || 0)) || !v.trechos[i]) continue;
       const fim = i === v.trechos.length - 1 ? v.trechos[i].fimT + 1 : v.trechos[i].fimT;
       const js = naJanela(v.trechos[i].inicioT, fim);
       if (js.length) { passagens++; pts.push(...js); }

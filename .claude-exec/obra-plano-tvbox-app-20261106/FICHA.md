@@ -1260,3 +1260,43 @@ trechos-volta, tv-visoes, tv-replay, pagina-volta, arquitetura, tv-app) + reempa
   confere; simulador 89F5D023 ligado — confere; painel 2307 sem resposta em ~/Downloads — confere; escuta órfã 5224 (conversa anterior)
   encerrada, UMA nova desta conversa; git status = nuvem de G no disco (blocos, régua, mockup, app), último auto-save 10:27 — confere.
   Sigo do PRÓXIMO: erro 3 (chegada-gps.js buraco na linha).
+- 07/11 até 11h3x (conversa 1107-1106) — ERRO 3 (buraco de sinal na linha) NO CÉREBRO + RÉGUA; FALTAM controle com o cérebro antigo, travas,
+  reempacote do app e simulador:
+  · Medição (scratchpad 8430d50f…/medir-buracos.mjs): 8 cruzamentos reais com 10–52 ms entre os pontos; intervalo > 250 ms = 39/20.697
+    (31/10) e 13/26.780 (21/06); máx 673 e 920 ms → BURACO_LINHA_MS = 250 (decisão minha, comentada no código).
+  · cerebro-gps-tv.js (cópia _versoes/cerebro-gps-tv-antes-erro3-1107.js): no callback do detector, `agora` = ponto antes da linha →
+    buracoS; fecharVolta(t, buracoFimS); v.buracoIniS/v.buracoFimS; descarte MOTIVO_SINAL «sinal falhou» (parada/aquecimento vencem;
+    'resfriamento' vence 'sinal falhou' em marcarParada, buraco fica guardado); marcarValidade: v.trechosDesde = 1 se buracoIni,
+    trechosValem ≤ nT−1 se buracoFim; export trechoVale(v,i) usado em refTrechos; referencia.fora + trechosDesde + buracoS. chegada-gps.js
+    NÃO mexido (regra de cruzamento igual ao espelho do cockpit). Sem buraco, 31/10 igual (V3 157,341, ideal 155,99).
+  · cerebro-tv-blocos-gps.js (cópia _versoes/…-antes-erro3-1107.js): nuvem usa trechoVale(v,i) (import do cérebro).
+  · Régua tests/node-smoke-gps-tv.mjs seção 3g (cópia _versoes/node-smoke-gps-tv-antes-erro3-1107.mjs): 31/10 com buraco −0,3/+1,0 s na
+    linha V2→V3 → V2 >159, V3 <156,5 (o dano), ambas «sinal falhou», referência = V1, trechos V2 0..13 / V3 1..14, ideal = conta à mão;
+    controles: buraco ≤250 ms medido não marca; 1,3 s no meio da V3 não marca; buraco na linha V3→V4 = V4 segue resfriamento + desde 1;
+    fonte: blocos usam trechoVale. gps-tv 124/0. Triagem 1 reprova = régua (janela de 160 ms dava buraco real > 250 ms; agora mede o buraco).
+  · NÃO FEITO: «cortar o rastro no buraco» (desenho do mapa = estudo da imac-54; anotado como pendência).
+  · PRÓXIMO: (1) controle: copiar _versoes/cerebro-gps-tv-antes-erro3-1107.js para web/command-box/cerebro/_mut-gps.js, cópia da régua em
+    tests/_mut-gps-tv.mjs com o import trocado para _mut-gps.js → tem de REPROVAR a seção 3g; apagar os 2 _mut; (2) régua da nuvem
+    tests/node-smoke-tv-tempo-nuvem-posicao.mjs:169 trocar `i < (v.trechosValem||0)` pela regra com trechosDesde (cópia já em _versoes);
+    (3) travas: tv-blocos-gps, tv-quadro-curvas, tv-faixa-volta, tv-tempo-nuvem-posicao, trechos-volta, tv-visoes, tv-replay, pagina-volta,
+    arquitetura; (4) reempacotar cerebro-tv.js + npm run smoke:tv-app + build simulador; (5) erros 4b, 4, 5, 7, 8, 9, 10.
+- 07/11 11h1x PONTO DE PARADA gravado: passe /Users/imac/.claude/retomadas/20261107-1114-tvbox.md (RETOMAR 1107-1114); seguir do PRÓXIMO do bloco «(conversa 1107-1106)».
+
+### RETOMADA 1107-1114 (07/11 ~11h2x, conversa nova depois do /clear; escrita antes da 1ª escrita)
+- Passe × conferido: território tvbox-igual-1107 vivo em ttys002 com os 5 caminhos — confere; emissor 66256, :5199 35349, :5198 68114 vivos —
+  confere; simulador 89F5D023 ligado — confere; painel 2307 sem resposta em ~/Downloads — confere; escuta órfã 67404 (conversa anterior)
+  encerrada, UMA nova desta conversa; git: auto-save 11:11 levou as cópias _versoes/*-antes-erro3-1107.* e parte do cérebro; gps-tv, blocos
+  e régua seguem M no disco — confere. Sem _mut no disco. Sigo do PRÓXIMO (1): controle da seção 3g com o cérebro antigo.
+- 07/11 até 11h2x (conversa 1107-1114) — ERRO 3 FECHADO (cérebro, régua, travas, app):
+  · Controle com o cérebro antigo (_versoes/cerebro-gps-tv-antes-erro3-1107.js como _mut-gps.js + régua cópia _mut-gps-tv.mjs; apagados):
+    gps-tv 118/6 REPROVADO — as 6 falhas são todas do erro 3 (constantes, V2/V3 «sinal falhou», referência V1, trechos 0..13/1..14, ideal,
+    V3→V4). Com o cérebro novo 124/0.
+  · Régua da nuvem tests/node-smoke-tv-tempo-nuvem-posicao.mjs:169 → regra à mão `i >= trechosDesde && i < trechosValem` (sem importar do
+    cérebro): 79/79 APROVADO.
+  · Travas: tv-blocos-gps 28/0, tv-quadro-curvas 35/0, tv-faixa-volta 37/0, trechos-volta 26/0, tv-visoes 64/0, tv-replay 65/0,
+    arquitetura 52/0, pagina-volta 45/1 (a MESMA falha da linha de base: cópia do app do iPhone desatualizada, fora do território — igual).
+  · smoke:tv-app com o pacote velho 71/73 REPROVADO (só impressão; sem buraco na gravação de 31/10 a Visão geral é igual); cópia
+    _versoes/cerebro-tv-pacote-antes-erro3-1107.js; pacote refeito impressão a8f05b5e06fb151c (164 KB, 23 fontes) → 73/73 APROVADO.
+  · Build simulador BUILD SUCCEEDED (scratchpad 7b438f5b…/build-sim-erro3.txt), app instalado = pacote novo (cmp), aberto 11:21:13; foto
+    sim-erro3-p.png: AO VIVO, 132 km/h, aguardando a 1ª chegada.
+  · PRÓXIMO: erros 4b, 4, 5, 7, 8, 9, 10 (um por vez, mesma receita).
