@@ -77,3 +77,18 @@ Janela: «P1FAST - plano do app da TV Box». Só planejamento: nenhum código do
   PAINEL-SEM-REVISOR existe. Nada de código do projeto mudou.
 - Agora: (1) viabilidade da linha de posição (bordas da pista no projeto? erro lateral do GPS na 31/10?) → script e saída em
   comissao/medicoes/linha-posicao/; (2) linha de posição + 28 correções na PROPOSTA e no ANEXO; (3) revisor 2; (4) painel; abrir.
+- 06/11 23h09 — FEITO nesta retomada: (1) linha de posição conferida, só leitura: projeto NÃO tem bordas (só a linha central de 495 pts);
+  RaceBox declara 0,47 m; leque das 3 voltas válidas no mesmo ponto 1,07 m (mediana), p95 2,43; carro a 9,3–9,7 m da linha central
+  do desenho oficial; V4 p95 24 m; controles 0,00 e 5,00 m. Cores: azul #3B82F6 × anel ciano 23,0 (deutan), × freio 58,4; controle 51,0.
+  Tudo em comissao/medicoes/linha-posicao/ (LEIA-ME.md, medir-linha-posicao.mjs/.saida.txt, cores-bolinha.py/.saida.txt).
+  (2) As 28 correções do revisor 1 + a linha de posição aplicadas na PROPOSTA e no ANEXO (seção 1b nova); cópias de antes em _versoes/.
+  (3) Painel montado, NÃO aberto: .claude-perguntas/pendentes/p1fast-tvbox-visoes-2307.html (8 perguntas; JSON em
+  .claude-exec/obra-plano-tvbox-app-20261106/painel-p1fast-tvbox-visoes-2307.json; sintaxe conferida).
+  FALTA: revisor 2 (Agent general-purpose, nunca fork) sobre PROPOSTA + ANEXO + painel (só as mudanças e a linha de posição) →
+  corrigir → abrir painel e as duas páginas por ~/.claude/abrir-sem-foco.sh → monitorar.sh p1fast-tvbox-visoes-2307 em 2º plano.
+
+## RETOMADA 1106-2309 (06/11 ~23h1x, conversa nova depois do /clear)
+- Passe × conferido agora: PROPOSTA (23h05) e ANEXO (23h07) existem; cópias de antes em _versoes/ (23h04); JSON do painel (23h08) e
+  .claude-perguntas/pendentes/p1fast-tvbox-visoes-2307.html existem; território sem reserva sobre esta worktree; emissor de teste
+  (pid 51814) e servidor :5199 (pid 77825) vivos. Nada de código do projeto mudou.
+- Agora: revisor 2 (Agent general-purpose, só leitura) sobre PROPOSTA + ANEXO + painel → corrigir → abrir → escuta do painel.

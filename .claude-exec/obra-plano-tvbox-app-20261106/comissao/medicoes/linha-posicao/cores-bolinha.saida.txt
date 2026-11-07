@@ -1,0 +1,17 @@
+par                                             normal  protan  deutan  tritan
+CONTROLE carro #FF7A1A x ciano #7DD3FC            52.6    49.7    51.0    64.0   contraste 7.8 / 12.2
+CONTROLE ciano #7DD3FC x ciano #7DD3FC             0.0     0.0     0.0     0.0   contraste 12.2 / 12.2
+acel-azul #3B82F6 x anel-ciano #7DD3FC            24.4    21.7    23.0    18.3   contraste 5.5 / 12.2
+acel-azul #3B82F6 x freio #FF5A4E                 46.0    48.6    58.4    71.7   contraste 5.5 / 6.6
+acel-azul #2F6BFF x anel-ciano #7DD3FC            30.4    25.7    26.3    23.2   contraste 4.5 / 12.2
+acel-azul #2F6BFF x freio #FF5A4E                 46.1    50.6    63.0    67.2   contraste 4.5 / 6.6
+acel-azul #4F7BFF x anel-ciano #7DD3FC            26.1    23.1    22.8    19.8   contraste 5.4 / 12.2
+acel-azul #4F7BFF x freio #FF5A4E                 44.9    49.2    59.7    70.1   contraste 5.4 / 6.6
+acel-azul #1E5BFF x anel-ciano #7DD3FC            34.8    27.8    29.4    26.7   contraste 3.9 / 12.2
+acel-azul #1E5BFF x freio #FF5A4E                 47.1    52.1    65.4    64.1   contraste 3.9 / 6.6
+acel-azul #3B82F6 x anel #F5F0E0                  46.1    43.1    47.9    43.1   contraste 5.5 / 17.9
+freio #FF5A4E x anel #F5F0E0                      38.5    33.4    26.5    38.7   contraste 6.6 / 17.9
+acel-azul #3B82F6 x anel #D4AF37                  61.0    60.9    63.8    53.6   contraste 5.5 / 9.7
+freio #FF5A4E x anel #D4AF37                      40.1    20.1     7.8    21.0   contraste 6.6 / 9.7
+freio #FF5A4E x anel-ciano #7DD3FC                57.1    44.0    46.7    68.5   contraste 6.6 / 12.2
+embalo-cinza #8B98AD x anel-ciano #7DD3FC         20.3    16.7    15.7    21.4   contraste 7.0 / 12.2

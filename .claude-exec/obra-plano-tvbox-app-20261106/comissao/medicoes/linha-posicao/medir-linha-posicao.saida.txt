@@ -1,0 +1,23 @@
+voltas V1 162.586s 4066 pts desc=- | V2 158.672s 3967 pts desc=- | V3 157.341s 3934 pts desc=- | V4 177.037s 4413 pts desc=-
+
+(1) ERRO HORIZONTAL DECLARADO PELO RACEBOX (hacc, m) — mediana · p95 · máx
+  V1: 0.48 · 0.51 · 0.52  (4066 pts)
+  V2: 0.48 · 0.51 · 0.52  (3967 pts)
+  V3: 0.47 · 0.51 · 0.52  (3934 pts)
+  V4: 0.44 · 0.49 · 0.50  (4413 pts)
+  todas: 0.47 · 0.51
+
+(2) CARRO × LINHA CENTRAL DO DESENHO OFICIAL (m; escala 0.5908 px/m) — mediana · p95 da distância
+  V1: 9.38 · 21.27
+  V2: 9.26 · 21.32
+  V3: 9.74 · 21.12
+  V4: 8.77 · 38.53
+
+(3) LADO A LADO CONTRA A TRAJETÓRIA DA V3 (casas de 10 m, 529 casas)
+  V1 × V3, |distância lateral| mediana · p95 · máx: 0.76 · 2.26 · 3.80
+  V2 × V3, |distância lateral| mediana · p95 · máx: 0.50 · 1.67 · 2.40
+  V4 × V3, |distância lateral| mediana · p95 · máx: 0.83 · 24.06 · 66.56
+  largura do leque V1–V3 (máx−mín das 3 no mesmo ponto) mediana · p95 · máx: 1.07 · 2.43 · 3.80
+  largura do leque V1–V4: 1.70 · 25.51 · 66.69
+
+(4) CONTROLES: V3 contra ela mesma (TEM de dar 0): máx 0.00 m · ponto da V3 empurrado 5 m de lado (TEM de dar ~5): mediana 5.00 m
