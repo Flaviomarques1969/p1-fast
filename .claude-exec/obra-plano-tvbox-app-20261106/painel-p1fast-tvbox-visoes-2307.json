@@ -1,140 +1,294 @@
 {
-  "titulo": "App da TV Box: ordem da obra e as decisões que só você toma",
-  "subtitulo": "Comissão de 8 olhares, 06/11. Proposta e anexo abertos junto com este painel.",
-  "origem": "p1fast-tvbox-visoes-2307",
-  "tempoEstimado": "6 min",
-  "contexto": "A comissão propôs o app da TV Box (Apple TV) em 5 visões vivas por tema da corrida: VOLTA, CURVAS, FREADA, STINT e CARRO, com a sua linha de posição na pista sob todo mapa. Antes de qualquer tela nova, a recomendação é consertar a fonte (11 erros no cérebro), porque hoje a volta que entra no box conta como válida e contamina a volta ideal. Nada de código mudou; nada vai para produção por este painel. Responder aqui define a ordem da obra e o que cada tela mede.",
-  "perguntas": [
+ "titulo": "App da TV Box: ordem da obra e as decisões que só você toma",
+ "subtitulo": "Comissão de 8 olhares, 06 e 07/11. Proposta e anexo abertos junto com este painel.",
+ "origem": "p1fast-tvbox-visoes-2307",
+ "tempoEstimado": "6 min",
+ "contexto": "A comissão propôs o app da TV Box (Apple TV) em 5 visões vivas por tema da corrida: VOLTA, CURVAS, FREADA, STINT e CARRO. Os seus 6 itens de 06/11 já estão de pé na TV do navegador em desenvolvimento, inclusive a linha de posição embaixo do mapa com o fantasma da melhor volta válida. Antes de qualquer tela nova no app, a recomendação é consertar a fonte (11 erros no cérebro), porque hoje a volta que entra no box conta como válida e contamina a volta ideal. Nada foi para o ar, e nada vai para produção por este painel. Responder aqui define a ordem da obra e o que cada tela mede.",
+ "perguntas": [
+  {
+   "id": 1,
+   "titulo": "Em que ordem fazemos a obra?",
+   "tipo": "ordenar",
+   "urgencia": "trava",
+   "irreversivel": false,
+   "avisoIrreversivel": "",
+   "historico": "",
+   "evidencia": "Gravação de 31/10: tempo escondido 2,17 s contando a volta do box × 0,69 s sem ela (critico/ideal-sem-v4.mjs, rodado de novo em 06/11).",
+   "dependeDe": null,
+   "contexto": "Cada passo deixa algo vivo na TV. A ordem listada é a minha sugestão; clique para mudar ou tirar.",
+   "alternativas": [
     {
-      "id": 1,
-      "titulo": "Em que ordem fazemos a obra?",
-      "tipo": "ordenar",
-      "urgencia": "trava",
-      "irreversivel": false,
-      "avisoIrreversivel": "",
-      "historico": "",
-      "evidencia": "Gravação de 31/10: tempo escondido 2,17 s contando a volta do box × 0,69 s sem ela (critico/ideal-sem-v4.mjs, rodado de novo em 06/11).",
-      "dependeDe": null,
-      "contexto": "Cada passo deixa algo vivo na TV. A ordem listada é a minha sugestão; clique para mudar ou tirar.",
-      "alternativas": [
-        {"rotulo": "A", "texto": "Consertar a fonte: os 11 erros do cérebro, cada um com prova automática", "consequencia": "Nenhum número novo aparece na TV até isso acabar; depois, todos os números das telas passam a ser verdadeiros.", "porque": "Sem isso, a VOLTA e a CURVAS medem contra uma referência contaminada pela volta do box."},
-        {"rotulo": "B", "texto": "VOLTA viva: diferença para a melhor, carro fantasma e a linha de posição na pista", "consequencia": "É a tela principal com o carro andando; a linha de posição entra com limites reais quando as bordas existirem (pergunta 7).", "porque": "É a de maior valor e a base fluida (carro a 60 quadros/s) nasce com ela."},
-        {"rotulo": "C", "texto": "CURVAS: em qual curva perdeu, com o corte automático de ~10 s por volta", "consequencia": "Depois de cada volta válida, a TV mostra onde ganhou e onde perdeu.", "porque": "Conta já pronta no cérebro; obra pequena e valor alto."},
-        {"rotulo": "D", "texto": "STINT: ritmo e plano, com o carro no box rodando a melhor volta em REPLAY e o «pronto para sair»", "consequencia": "A TV deixa de ficar parada quando o carro está no box.", "porque": "Depende do conserto do gatilho do box (erro 6)."},
-        {"rotulo": "E", "texto": "FREADA e o estudo sem vídeo (repetir a curva, câmera lenta)", "consequencia": "O modo de estudo nasce; precisa da porta só de leitura para as gravações (pergunta 5).", "porque": "Pesa no estudo, não no ao vivo."},
-        {"rotulo": "F", "texto": "CARRO: círculo de G com rastro e as pancadas que se repetem", "consequencia": "Mostra quanto pneu ele usa e onde o carro bate.", "porque": "Obra pequena; é a primeira a sair se a equipe não usar."}
-      ]
+     "rotulo": "A",
+     "texto": "Consertar a fonte: os 11 erros do cérebro, cada um com prova automática",
+     "consequencia": "Nenhum número novo aparece na TV até isso acabar; depois, todos os números das telas passam a ser verdadeiros.",
+     "porque": "Sem isso, a VOLTA e a CURVAS medem contra uma referência contaminada pela volta do box."
     },
     {
-      "id": 2,
-      "titulo": "Ao vivo, a TV mede contra qual «melhor»?",
-      "urgencia": "trava",
-      "irreversivel": false,
-      "avisoIrreversivel": "",
-      "historico": "",
-      "evidencia": "Hoje circulam 5 voltas ideais diferentes para 31/10: 155,172 · 157,263 · 154,942 · 154,124 · 156,651 s (anexo, item 3, erro 2).",
-      "dependeDe": null,
-      "contexto": "Hoje o app usa três «melhor» diferentes ao mesmo tempo. A VOLTA, a CURVAS e o anel da linha de posição vão usar uma referência só, com o nome dela escrito na tela.",
-      "alternativas": [
-        {"rotulo": "A", "texto": "A melhor volta válida do DIA, com a da saída escolhível no controle", "consequencia": "Referência estável o dia todo; em chuva ou troca de piloto, alguém troca para a da saída pelo controle.", "recomendada": true, "porque": "É a recomendação do crítico: um padrão claro e a exceção na mão de quem está no box.", "risco": "baixo", "reversivel": true},
-        {"rotulo": "B", "texto": "A melhor volta válida da SAÍDA (stint)", "consequencia": "Mede o ritmo de agora, mas as primeiras voltas de cada saída ficam sem diferença na tela.", "risco": "baixo", "reversivel": true},
-        {"rotulo": "C", "texto": "A melhor do dia com o mesmo pneu", "consequencia": "Mais justa entre jogos de pneu, mas precisa que o plano diga qual pneu está no carro (porta de leitura, pergunta 5).", "risco": "médio", "reversivel": true}
-      ]
+     "rotulo": "B",
+     "texto": "VOLTA viva: diferença para a melhor, carro fantasma e a linha de posição na pista",
+     "consequencia": "É a tela principal com o carro andando; a linha de posição entra como já está na TV do navegador (pergunta 7).",
+     "porque": "É a de maior valor e a base fluida (carro a 60 quadros/s) nasce com ela."
     },
     {
-      "id": 3,
-      "titulo": "A TV troca de tela sozinha?",
-      "urgencia": "espera",
-      "irreversivel": false,
-      "avisoIrreversivel": "",
-      "historico": "",
-      "evidencia": "Hoje não há troca automática: o app tem duas abas fixas, «Ao vivo» e «Freadas» (App/P1FastTVApp.swift:14-17).",
-      "dependeDe": null,
-      "contexto": "Proposta do crítico: o estado do carro escolhe a tela (sem dado = espera com replay; andando = VOLTA; no box = STINT), um corte para CURVAS por volta, e a mão no controle trava a troca por 90 s.",
-      "alternativas": [
-        {"rotulo": "A", "texto": "Sim: o estado do carro escolhe a tela, um corte por volta, e a mão no controle trava 90 s", "consequencia": "Ninguém precisa mexer no controle no box; a TV sempre mostra a tela certa para o momento.", "recomendada": true, "porque": "A TV fica viva sozinha, e quem quiser fixar uma tela só toca no controle.", "risco": "baixo", "reversivel": true},
-        {"rotulo": "B", "texto": "Não: só cartões por cima (nova melhor, não conta, sinal voltou), sem corte nunca", "consequencia": "A tela não muda sem alguém pedir; a CURVAS só aparece quando alguém escolhe.", "risco": "baixo", "reversivel": true}
-      ]
+     "rotulo": "C",
+     "texto": "CURVAS: em qual curva perdeu, com o corte automático de ~10 s por volta (se a pergunta 3 for Sim)",
+     "consequencia": "Depois de cada volta válida, a TV mostra onde ganhou e onde perdeu.",
+     "porque": "Conta já pronta no cérebro; obra pequena e valor alto."
     },
     {
-      "id": 4,
-      "titulo": "Em corrida, qual é a tela principal?",
-      "urgencia": "espera",
-      "irreversivel": false,
-      "avisoIrreversivel": "",
-      "historico": "",
-      "evidencia": "",
-      "dependeDe": null,
-      "contexto": "Sem o tempo dos rivais, a TV não sabe a posição na corrida. O crítico recomenda o STINT (ritmo, voltas que faltam, parada) como principal em corrida, com a VOLTA no controle. Hoje nenhum dado diz à TV que é corrida.",
-      "alternativas": [
-        {"rotulo": "A", "texto": "STINT, ligado no controle quando a corrida começa", "consequencia": "Funciona sem porta nova; alguém do box aperta uma vez no começo da corrida.", "recomendada": true, "porque": "Não depende da porta de leitura do plano, que ainda não existe.", "risco": "baixo", "reversivel": true},
-        {"rotulo": "B", "texto": "STINT, ligado sozinho pelo plano do dia", "consequencia": "Ninguém precisa lembrar; depende da porta só de leitura para o plano (pergunta 5).", "risco": "médio", "reversivel": true},
-        {"rotulo": "C", "texto": "VOLTA continua a principal também em corrida", "consequencia": "Mesma tela de treino; ritmo e plano só pelo controle.", "risco": "baixo", "reversivel": true}
-      ]
+     "rotulo": "D",
+     "texto": "STINT: ritmo e plano, com o carro no box rodando a melhor volta em REPLAY e o «pronto para sair»",
+     "consequencia": "A TV deixa de ficar parada quando o carro está no box.",
+     "porque": "Depende do conserto do gatilho do box (erro 6)."
     },
     {
-      "id": 5,
-      "titulo": "O que a TV precisa antes do próximo dia de pista: em que ordem?",
-      "tipo": "ordenar",
-      "urgencia": "trava",
-      "irreversivel": false,
-      "avisoIrreversivel": "",
-      "historico": "",
-      "evidencia": "O perfil da conta Apple gratuita vale 7 dias: o app para de abrir na Apple TV por volta de 13/11 (memória do projeto reference_p1fast_appletv_freadas_e_bancada_mac.md, linha 22).",
-      "dependeDe": null,
-      "contexto": "Marcar aqui é autorizar a preparação em desenvolvimento. O que for escrita no ar (conta da TV, porta na nuvem) vai em pacote e só sobe com a sua frase MIGRAR PARA PRODUÇÃO.",
-      "alternativas": [
-        {"rotulo": "A", "texto": "Conta Apple paga (passo seu)", "consequencia": "O app deixa de parar de abrir a cada 7 dias.", "porque": "Vence por volta de 13/11; sem ela a TV do box para de abrir num fim de semana de corrida."},
-        {"rotulo": "B", "texto": "Conta própria da TV na nuvem", "consequencia": "A TV continua ouvindo o canal quando a nuvem fechar o acesso anônimo.", "porque": "Sem ela a TV fica surda no dia em que o acesso anônimo fechar."},
-        {"rotulo": "C", "texto": "Porta só de leitura para o plano e as gravações", "consequencia": "O STINT ganha o plano e o estudo de outro dia passa a existir.", "porque": "Sem ela, o STINT não tem plano e a FREADA não estuda dia anterior."}
-      ]
+     "rotulo": "E",
+     "texto": "FREADA e o estudo sem vídeo (repetir a curva, câmera lenta)",
+     "consequencia": "O modo de estudo nasce; precisa da porta só de leitura para as gravações (pergunta 5).",
+     "porque": "Pesa no estudo, não no ao vivo."
     },
     {
-      "id": 6,
-      "titulo": "A TV pode escrever no canal?",
-      "urgencia": "refino",
-      "irreversivel": false,
-      "avisoIrreversivel": "",
-      "historico": "Você decidiu que o recibo do atraso sobe «junto com a tela nova da TV» (06 §6, pergunta 5).",
-      "evidencia": "",
-      "dependeDe": null,
-      "contexto": "O recibo do atraso quebra a regra «a TV só ouve», e o canal cockpit-bubi-live é produção.",
-      "alternativas": [
-        {"rotulo": "A", "texto": "A TV publica só o evento do recibo, com trava própria", "consequencia": "O atraso fica medido de ponta a ponta; abre a primeira escrita da TV num canal de produção.", "risco": "médio", "reversivel": true},
-        {"rotulo": "B", "texto": "O recibo sai por outra porta, fora do canal", "consequencia": "A TV continua só ouvindo o canal; é mais uma peça para montar.", "risco": "baixo", "reversivel": true},
-        {"rotulo": "C", "texto": "Adiar até a fonte estar consertada", "consequencia": "Nada muda agora; o recibo volta à mesa depois dos 11 erros.", "recomendada": true, "porque": "Não é o recibo que dá confiança ao box agora; é a fonte certa.", "risco": "baixo", "reversivel": true}
-      ]
-    },
-    {
-      "id": 7,
-      "titulo": "Linha de posição: de onde vêm as bordas da pista?",
-      "urgencia": "espera",
-      "irreversivel": false,
-      "avisoIrreversivel": "",
-      "historico": "Em 17/05 você corrigiu a linha central ponto a ponto no editor da pista e mandou nunca suavizar.",
-      "evidencia": "Gravação de 31/10 (linha-posicao/medir-linha-posicao.saida.txt): o RaceBox declara 0,47 m de erro; entre as 3 voltas válidas, o lado da pista no mesmo ponto varia 1,07 m (mediana); o carro fica a 9,3 a 9,7 m da linha central do desenho oficial (mediana). O projeto não tem bordas e o editor da pista não tem foto de satélite.",
-      "dependeDe": null,
-      "contexto": "O GPS é bom o bastante para a bolinha (~1 m), mas a linha precisa das duas bordas para ter limites reais. O desenho oficial não serve para isso: fica longe demais do carro.",
-      "alternativas": [
-        {"rotulo": "A", "texto": "Eu traço as duas bordas sobre a foto de satélite, encaixo no GPS das voltas e você confere no editor", "consequencia": "Limites reais desde a primeira sessão; preciso pôr a foto de satélite no editor da pista; o encaixe deve errar 1 a 2 m (estimativa).", "recomendada": true, "porque": "É o único caminho com as bordas de verdade desde o começo, e a sua conferência no editor segue o método de 17/05.", "prazo": "obra pequena a média", "risco": "baixo", "reversivel": true},
-        {"rotulo": "B", "texto": "O sistema aprende as bordas sozinho das voltas de vários dias", "consequencia": "Sem trabalho de desenho; mas nas primeiras sessões a linha só mostra a faixa que o carro já usou (hoje, 1 a 4 m), não a pista inteira.", "risco": "médio", "reversivel": true},
-        {"rotulo": "C", "texto": "Começar sem bordas: a linha mostra só o lado em relação à melhor passagem", "consequencia": "Sai junto com a VOLTA; as pontas não são os limites da pista e a tela diz isso.", "risco": "baixo", "reversivel": true}
-      ]
-    },
-    {
-      "id": 8,
-      "titulo": "Bolinha freando: vermelho, como você pediu?",
-      "urgencia": "refino",
-      "irreversivel": false,
-      "avisoIrreversivel": "",
-      "historico": "Em 09/07 você decidiu: vermelho só para crítico; perda de tempo é âmbar.",
-      "evidencia": "Azul acelerando #3B82F6 × anel ciano: 23,0 de separação para daltônico; azul × vermelho do freio: 58,4 (linha-posicao/cores-bolinha.saida.txt).",
-      "dependeDe": null,
-      "contexto": "Você pediu vermelha freando e azul acelerando. O vermelho choca com a sua regra de 09/07. O azul está resolvido: separa bem do anel da melhor passagem.",
-      "alternativas": [
-        {"rotulo": "A", "texto": "Vermelho no freio, como exceção declarada da regra de 09/07", "consequencia": "A bolinha fica vermelha a cada freada, em toda tela com mapa; o vermelho continua significando freio, não «ruim».", "recomendada": true, "porque": "É o seu pedido e é como a telemetria de equipe costuma mostrar o freio; é estado do pedal, não alarme.", "risco": "baixo", "reversivel": true},
-        {"rotulo": "B", "texto": "Âmbar no freio, seguindo a regra de 09/07", "consequencia": "Respeita a regra, mas âmbar já é «perdeu tempo» nas outras telas e as duas coisas se confundem.", "risco": "médio", "reversivel": true}
-      ]
+     "rotulo": "F",
+     "texto": "CARRO: círculo de G com rastro e as pancadas que se repetem",
+     "consequencia": "Mostra quanto pneu ele usa e onde o carro bate.",
+     "porque": "Obra pequena; é a primeira a sair se a equipe não usar."
     }
-  ]
+   ]
+  },
+  {
+   "id": 2,
+   "titulo": "Ao vivo, a TV mede contra qual «melhor»?",
+   "urgencia": "trava",
+   "irreversivel": false,
+   "avisoIrreversivel": "",
+   "historico": "",
+   "evidencia": "Hoje circulam 5 voltas ideais diferentes para 31/10: 155,172 · 157,263 · 154,942 · 154,124 · 156,651 s (anexo, item 3, erro 2).",
+   "dependeDe": null,
+   "contexto": "Hoje o cérebro tem três «melhor» diferentes (a melhor de todas, a melhor válida e a melhor passagem de cada curva), e o app mostra duas delas ao mesmo tempo. A VOLTA, a CURVAS e o fantasma da linha de posição vão usar uma referência só, com o nome dela escrito na tela.",
+   "alternativas": [
+    {
+     "rotulo": "A",
+     "texto": "A melhor volta válida do DIA, com a da saída escolhível no controle",
+     "consequencia": "Referência estável o dia todo; em chuva ou troca de piloto, alguém troca para a da saída pelo controle.",
+     "recomendada": true,
+     "porque": "É a recomendação do crítico: um padrão claro e a exceção na mão de quem está no box.",
+     "risco": "baixo",
+     "reversivel": true
+    },
+    {
+     "rotulo": "B",
+     "texto": "A melhor volta válida da SAÍDA (stint)",
+     "consequencia": "Mede o ritmo de agora, mas as primeiras voltas de cada saída ficam sem diferença na tela.",
+     "risco": "baixo",
+     "reversivel": true
+    },
+    {
+     "rotulo": "C",
+     "texto": "A melhor do dia com o mesmo pneu",
+     "consequencia": "Mais justa entre jogos de pneu, mas precisa que o plano diga qual pneu está no carro (porta de leitura, pergunta 5).",
+     "risco": "médio",
+     "reversivel": true
+    }
+   ]
+  },
+  {
+   "id": 3,
+   "titulo": "A TV troca de tela sozinha?",
+   "urgencia": "espera",
+   "irreversivel": false,
+   "avisoIrreversivel": "",
+   "historico": "",
+   "evidencia": "Hoje não há troca automática: o app tem duas abas fixas, «Ao vivo» e «Freadas» (App/P1FastTVApp.swift:14-17).",
+   "dependeDe": null,
+   "contexto": "Proposta do crítico: o estado do carro escolhe a tela (sem dado = espera com replay; andando = VOLTA; no box = STINT), um corte para CURVAS por volta, e a mão no controle trava a troca por 90 s.",
+   "alternativas": [
+    {
+     "rotulo": "A",
+     "texto": "Sim: o estado do carro escolhe a tela, um corte por volta, e a mão no controle trava 90 s",
+     "consequencia": "Ninguém precisa mexer no controle no box; a TV sempre mostra a tela certa para o momento.",
+     "recomendada": true,
+     "porque": "A TV fica viva sozinha, e quem quiser fixar uma tela só toca no controle.",
+     "risco": "baixo",
+     "reversivel": true
+    },
+    {
+     "rotulo": "B",
+     "texto": "Não: só cartões por cima (nova melhor, não conta, sinal voltou), sem corte nunca",
+     "consequencia": "A tela não muda sem alguém pedir; a CURVAS só aparece quando alguém escolhe.",
+     "risco": "baixo",
+     "reversivel": true
+    }
+   ]
+  },
+  {
+   "id": 4,
+   "titulo": "Em corrida, qual é a tela principal?",
+   "urgencia": "espera",
+   "irreversivel": false,
+   "avisoIrreversivel": "",
+   "historico": "",
+   "evidencia": "",
+   "dependeDe": null,
+   "contexto": "Sem o tempo dos rivais, a TV não sabe a posição na corrida. O crítico recomenda o STINT (ritmo, voltas que faltam, parada) como principal em corrida, com a VOLTA no controle. Hoje nenhum dado diz à TV que é corrida.",
+   "alternativas": [
+    {
+     "rotulo": "A",
+     "texto": "STINT, ligado no controle quando a corrida começa",
+     "consequencia": "Funciona sem porta nova; alguém do box aperta uma vez no começo da corrida.",
+     "recomendada": true,
+     "porque": "Não depende da porta de leitura do plano, que ainda não existe.",
+     "risco": "baixo",
+     "reversivel": true
+    },
+    {
+     "rotulo": "B",
+     "texto": "STINT, ligado sozinho pelo plano do dia",
+     "consequencia": "Ninguém precisa lembrar; depende da porta só de leitura para o plano (pergunta 5).",
+     "risco": "médio",
+     "reversivel": true
+    },
+    {
+     "rotulo": "C",
+     "texto": "VOLTA continua a principal também em corrida",
+     "consequencia": "Mesma tela de treino; ritmo e plano só pelo controle.",
+     "risco": "baixo",
+     "reversivel": true
+    }
+   ]
+  },
+  {
+   "id": 5,
+   "titulo": "O que a TV precisa antes do próximo dia de pista: em que ordem?",
+   "tipo": "ordenar",
+   "urgencia": "trava",
+   "irreversivel": false,
+   "avisoIrreversivel": "",
+   "historico": "",
+   "evidencia": "O perfil da conta Apple gratuita vale 7 dias: o app para de abrir na Apple TV por volta de 13/11 (memória do projeto reference_p1fast_appletv_freadas_e_bancada_mac.md, linha 22).",
+   "dependeDe": null,
+   "contexto": "Marcar aqui é autorizar a preparação em desenvolvimento. O que for escrita no ar (conta da TV, porta na nuvem) vai em pacote e só sobe com a sua frase MIGRAR PARA PRODUÇÃO.",
+   "alternativas": [
+    {
+     "rotulo": "A",
+     "texto": "Conta Apple paga (passo seu)",
+     "consequencia": "O app deixa de parar de abrir a cada 7 dias.",
+     "porque": "Vence por volta de 13/11; sem ela a TV do box para de abrir num fim de semana de corrida."
+    },
+    {
+     "rotulo": "B",
+     "texto": "Conta própria da TV na nuvem",
+     "consequencia": "A TV continua ouvindo o canal quando a nuvem fechar o acesso anônimo.",
+     "porque": "Sem ela a TV fica surda no dia em que o acesso anônimo fechar."
+    },
+    {
+     "rotulo": "C",
+     "texto": "Porta só de leitura para o plano e as gravações",
+     "consequencia": "O STINT ganha o plano e o estudo de outro dia passa a existir.",
+     "porque": "Sem ela, o STINT não tem plano e a FREADA não estuda dia anterior."
+    }
+   ]
+  },
+  {
+   "id": 6,
+   "titulo": "O app da Apple TV também manda o recibo do atraso?",
+   "urgencia": "refino",
+   "irreversivel": false,
+   "avisoIrreversivel": "",
+   "historico": "Em 06/11, 03h53 (painel p1fast-item3-decisoes-0353, pergunta 2), você decidiu que o recibo do atraso sobe «junto com a tela nova da TV»: era a TV do navegador; a Apple TV ficou fora daquela obra.",
+   "evidencia": "O recibo já existe em desenvolvimento no ramo claude/relogio-gps-20261106, fora do main: a TV do navegador publica só o evento «recibo-tv», a cada 10 s, e recusa o canal de produção fora do site do box (web/cockpit/cloud-bridge.js daquele ramo). O app da Apple TV só ouve (CanalAoVivo.swift:62).",
+   "dependeDe": null,
+   "contexto": "O recibo quebra a regra «a TV só ouve», e o canal cockpit-bubi-live é produção. A pergunta agora é só se o APP também manda.",
+   "alternativas": [
+    {
+     "rotulo": "A",
+     "texto": "Sim: o app também publica só o evento do recibo, com a mesma trava da TV do navegador",
+     "consequencia": "O atraso fica medido também na Apple TV; abre a primeira escrita do app num canal de produção.",
+     "risco": "médio",
+     "reversivel": true
+    },
+    {
+     "rotulo": "B",
+     "texto": "Não: o recibo fica só na TV do navegador",
+     "consequencia": "O app continua só ouvindo; o atraso até a Apple TV não é medido.",
+     "risco": "baixo",
+     "reversivel": true
+    },
+    {
+     "rotulo": "C",
+     "texto": "Adiar até a fonte estar consertada",
+     "consequencia": "Nada muda agora no app; a pergunta volta à mesa depois dos 11 erros.",
+     "recomendada": true,
+     "porque": "Não é o recibo que dá confiança ao box agora; é a fonte certa.",
+     "risco": "baixo",
+     "reversivel": true
+    }
+   ]
+  },
+  {
+   "id": 7,
+   "titulo": "Linha de posição: de onde vêm as bordas da pista?",
+   "urgencia": "espera",
+   "irreversivel": false,
+   "avisoIrreversivel": "",
+   "historico": "Em 17/05 você corrigiu a linha central ponto a ponto no editor da pista e mandou nunca suavizar.",
+   "evidencia": "Gravação de 31/10 (linha-posicao/medir-linha-posicao.saida.txt): o RaceBox declara 0,47 m de erro; entre as 3 voltas válidas, o lado da pista no mesmo ponto varia 1,07 m (mediana), somando a linha do piloto e o erro do GPS; o carro fica a 9,3 a 9,7 m da linha central do desenho oficial (mediana). O projeto não tem bordas e o editor da pista não tem foto de satélite.",
+   "dependeDe": null,
+   "contexto": "Na TV do navegador a linha já funciona sem bordas: o meio é a média das voltas válidas, as pontas ficam a 5 m para cada lado, e a tela escreve «sem bordas da pista». Para ter limites reais (distância do muro, por fora e por dentro), a linha precisa das duas bordas; o desenho oficial não serve para isso, porque fica longe demais do carro.",
+   "alternativas": [
+    {
+     "rotulo": "A",
+     "texto": "Eu traço as duas bordas sobre a foto de satélite, encaixo no GPS das voltas e você confere no editor",
+     "consequencia": "Limites reais desde a primeira sessão; preciso pôr a foto de satélite no editor da pista; o encaixe deve errar 1 a 2 m (estimativa). Pode vir depois da C sem refazer a tela.",
+     "prazo": "obra pequena a média",
+     "risco": "baixo",
+     "reversivel": true
+    },
+    {
+     "rotulo": "B",
+     "texto": "O sistema aprende as bordas sozinho das voltas de vários dias",
+     "consequencia": "Sem trabalho de desenho; mas nas primeiras sessões a linha só mostra a faixa que o carro já usou (hoje, 1 a 4 m), não a pista inteira.",
+     "risco": "médio",
+     "reversivel": true
+    },
+    {
+     "rotulo": "C",
+     "texto": "Começar sem bordas, como já está na TV do navegador: a linha mostra o lado em relação à média das voltas válidas e à melhor",
+     "consequencia": "Sai junto com a VOLTA; as pontas não são os limites da pista e a tela diz isso.",
+     "risco": "baixo",
+     "reversivel": true,
+     "recomendada": true,
+     "porque": "Já funciona na TV do navegador e não espera obra nova; as bordas podem entrar depois, pela A ou pela B, sem refazer a tela."
+    }
+   ]
+  },
+  {
+   "id": 8,
+   "titulo": "Bolinha freando: vermelho, como você pediu?",
+   "urgencia": "refino",
+   "irreversivel": false,
+   "avisoIrreversivel": "",
+   "historico": "Em 09/07 você decidiu: vermelho só para crítico; perda de tempo é âmbar.",
+   "evidencia": "Cores da TV do navegador, no pior tipo de daltonismo (linha-posicao/cores-fantasma.saida.txt): azul #38BCFF × vermelho do freio 45,8; fantasma creme × freia / acelera / alivia 26,5 / 31,6 / 23,4; azul × cinza do alívio 15,6, abaixo de ~20.",
+   "dependeDe": null,
+   "contexto": "Você pediu vermelha freando e azul acelerando; as duas saem do G longitudinal medido, porque não há sensor de pedal no canal. O vermelho choca com a sua regra de 09/07. Hoje a TV do navegador já usa vermelho.",
+   "alternativas": [
+    {
+     "rotulo": "A",
+     "texto": "Vermelho no freio, como exceção declarada da regra de 09/07",
+     "consequencia": "O vermelho aparece a cada freada na linha de posição, no quadro do tempo freando e na FREADA; continua significando freio, não «ruim».",
+     "recomendada": true,
+     "porque": "É o seu pedido e é como a telemetria de equipe costuma mostrar o freio; é o carro freando, não alarme.",
+     "risco": "baixo",
+     "reversivel": true
+    },
+    {
+     "rotulo": "B",
+     "texto": "Âmbar no freio, seguindo a regra de 09/07",
+     "consequencia": "Respeita a regra, mas âmbar já é «perdeu tempo» nas outras telas e as duas coisas se confundem.",
+     "risco": "médio",
+     "reversivel": true
+    }
+   ]
+  }
+ ]
 }

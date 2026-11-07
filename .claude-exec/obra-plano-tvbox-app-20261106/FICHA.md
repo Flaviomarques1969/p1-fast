@@ -330,3 +330,19 @@ Janela: «P1FAST - plano do app da TV Box». Só planejamento: nenhum código do
 - Passe × conferido agora: ANEXO (23h07) e painel (23h08) idênticos às cópias _versoes/*.bak-20261107-0024-antes-rev2.* (cmp);
   PROPOSTA reescrita 00h28; emissor pid 51814 e servidor :5199 pid 77825 vivos; território sem reserva sobre esta worktree.
 - Agora: aplicar o bloco «FALTA» no ANEXO e no painel → REVISOR-3 → abrir painel + PROPOSTA + ANEXO → monitorar.
+- 07/11 00h3x — FEITO o bloco «FALTA»: ANEXO (kicker, l.45, 1b reescrita com fonte de cada régua — fantasma = melhor VÁLIDA
+  cerebro-tv-blocos-gps.js:521/601; cores de COR_FASE do mockup:8960; 1c nova com os 6 itens; erro 1; §5 com «pior tipo» declarado
+  e linha nova do fantasma creme; §9 com porta só de leitura no passo 1 e base fluida dentro da VOLTA; rodapé) e painel (contexto,
+  P1 B/C, P2, P6 reescrita — recibo conferido em git show claude/relogio-gps-20261106:web/cockpit/cloud-bridge.js:242-258, fora do
+  main e deste ramo; histórico jsonl:2914 —, P7 recomenda C, P8 sem «pedal»). PROPOSTA: caminho diz quais itens moram na VOLTA.
+  Medição nova: comissao/medicoes/linha-posicao/contraste-linha.py + .saida.txt (controles 6,6/5,5/17,9 repetiram; azul 9,5, cinza 8,0).
+  Achado declarado: sem o zero do G a bolinha fica creme como o fantasma (só a forma separa). Provas de novo: tv-app 40/40, 42/42.
+  Cópias antes do revisor 3: _versoes/*-antes-revisor3-20261107-0037.*. REVISOR-3 lançado (general-purpose, só leitura).
+- 07/11 00h4x — QUEIXA DELE (palavras): "a linha embaixo que é o zoom da pista com a bolinha mostrado exatamente onde ele está
+  na pista naquele momento não está funcionando." → a linha de posição da TV do navegador NÃO está aceita; «pronta e provada»
+  na PROPOSTA (linha TV do navegador), no ANEXO (1b/1c) e no painel (contexto, P1 B, P7 C) fica SUSPENSO até o conserto.
+  Pista de partida (não investigada): a foto de 07/11 já mostrava POSICAO carroM 21,9 m → desenho preso na ponta (5 m), o que
+  não cabe numa pista (leque entre voltas válidas 1,07 m) — suspeita de casamento errado do ponto (desvioLateral/linhaDe com q.p)
+  em cerebro-tv-blocos-gps.js:455-479, ou volta 4 do box. Página dele: localhost:5199/…mockup…?tv=1&canal=cockpit-bubi-dev-appletv;
+  meu controle (chrome-dev.sh, porta 9340) tem a mesma página aberta. REVISOR-3 foi lançado ANTES da queixa (resultado fica na
+  conversa antiga): depois do conserto, rodar o REVISOR-3 de novo sobre as 3 peças.
