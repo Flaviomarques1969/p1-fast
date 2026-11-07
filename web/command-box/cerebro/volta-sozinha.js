@@ -32,7 +32,10 @@ import { M_POR_GRAU_LAT, mPorGrauLng } from '../../../src/domain/geo.js';
 // /3 (06/11/2026, item 3 da fila da arquitetura, «relógio do GPS em tudo»): a conta corre na hora do PRÓPRIO GPS
 // (hora-do-gps.js) e a sessão do app é escolhida pelo início do GPS (migration 0057) — os números mudam de propósito
 // (melhor, ideal, tempos e início das voltas); o carimbo separa as voltas novas das gravadas pela /2.
-export const VERSAO = 'volta-sozinha/3';
+// /4 (07/11/2026, junção da pista única c92730f74): o cérebro da TV passa a contar a parada quando a TRANSMISSÃO ACABA
+// com o carro parado, e a volta que terminou no box vem marcada «resfriamento» em vez de descarte null (o app mostra
+// «volta de resfriamento», não «entrou no box»); em 31/10 só a volta 4 da manhã muda, tempos, melhor e ideal iguais.
+export const VERSAO = 'volta-sozinha/4';
 /** Única pista com linha de chegada e trechos cadastrados no cérebro (marco 0031 + trechos-brasilia.js). */
 export const PISTA_BRASILIA_ID = 'e8335412-3312-54fe-b634-db2d02c7fa81';
 /** Time que o uploader do notebook carimba quando não sabe o time de verdade (não é time de ninguém). */

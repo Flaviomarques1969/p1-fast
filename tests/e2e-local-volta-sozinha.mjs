@@ -44,7 +44,7 @@ const confere = (perdas, regua) => Array.isArray(perdas) && perdas.length === re
 const iMelhor = N.voltas.findIndex(v => v[0] === N.melhor[0]), iTarde = N.voltas.findIndex(v => v[0] === 'tarde-1'), iBox = N.voltas.findIndex(v => v[5]);
 function conferirOndePerdeu(v, prefixo) {
   t(`${prefixo}: as 5 voltas levam a ideal da SESSÃO ${N.ideal} s (as da manhã reescritas quando a tarde chegou)`, v.length === 5
-    && v.every(x => Math.abs((x.tempos_por_parcial?.sessaoResumo?.idealS ?? 0) - N.ideal) < 0.0005 && x.tempos_por_parcial.sessaoResumo.versao === VS_DO_PACOTE.VERSAO && VS_DO_PACOTE.VERSAO === 'volta-sozinha/3'),
+    && v.every(x => Math.abs((x.tempos_por_parcial?.sessaoResumo?.idealS ?? 0) - N.ideal) < 0.0005 && x.tempos_por_parcial.sessaoResumo.versao === VS_DO_PACOTE.VERSAO && VS_DO_PACOTE.VERSAO === 'volta-sozinha/4'),
     JSON.stringify(v.map(x => x.tempos_por_parcial?.sessaoResumo?.idealS)));
   t(`${prefixo}: melhor volta (${N.melhor[0]}) = onde perdeu da análise, marcada melhor`, v[iMelhor]?.tempos_por_parcial?.ondePerdeu?.melhor === true
     && confere(v[iMelhor].tempos_por_parcial.ondePerdeu.perdas, reguaMelhor), JSON.stringify(v[iMelhor]?.tempos_por_parcial?.ondePerdeu));
