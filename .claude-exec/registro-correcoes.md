@@ -618,3 +618,11 @@ Correção: conferido no auth_logs (entrada 200, gravação 200, encerrar todas 
 ## 2026-11-06 · CONDUTA · migração conta do iPhone · cópia .bak do .env.xcconfig nasceu DENTRO do repositório (não ignorada)
 O que era: o .gitignore só cobre «.env.xcconfig» exato; a cópia «.env.xcconfig.bak-…» apareceu como arquivo novo e o auto-save a levaria ao git (sem senha, só a chave pública).
 Correção: movida para p1fast-backups/conta-iphone-20261106/ (600) antes de qualquer commit (`git log --all` vazio). Lição: cópia de arquivo fora do git vai para a pasta de backups, nunca ao lado dele no repositório.
+
+## 2026-11-07 · CONDUTA · fecho da junção 2 da TV box · tratei o P1 Fast como se tivesse produção («há o que migrar», «0057 pede a frase do dia»)
+O que era: ele já tinha dito que o P1 é direto e não tem produção; eu segui com o vocabulário de migração e ainda inventei uma exceção (troca de estrutura) que ele não pediu.
+Correção: memória feedback_p1fast_publica_sem_frase reescrita («P1 NÃO TEM PRODUÇÃO»), bloco da trava passa a parar só apagar DADO e teste no canal do carro; drop/recria de função livre. Lição: no P1, fecho diz «no ar / ainda não subiu», nunca migrar nem frase.
+
+## 2026-11-07 · CÓDIGO · .claude-exec/obra-plano-tvbox-app-20261106/trava-p1fast-bloco.py · o bloco nunca reconheceria a publicação da TV (p1box)
+O que era: eh_p1fast tratava as marcas genéricas «vercel --prod»/«vercel promote»/«--prod » como «outro projeto» → todo deploy do p1box seguia BLOQUEADO; o aplicador antigo teria reprovado e voltado a cópia.
+Correção: marcas genéricas fora da lista de «outro projeto» (P1FAST_MARCAS_GENERICAS); ensaio numa cópia da trava = 10/10 (5 do P1 passam, 5 controles barrados: CDAI ×2, Casa, apagar dado P1, canal do carro). Trava real ainda NÃO VERIFICADO (depende do aplicador que ele roda).

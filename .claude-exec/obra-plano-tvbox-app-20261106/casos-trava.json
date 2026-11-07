@@ -1,0 +1,52 @@
+[
+ {
+  "nome": "p1box vercel prod",
+  "cwd": "/Users/imac/Projetos/p1fast-worktrees/tv-box-aovivo",
+  "cmd": "cd /Users/imac/Projetos/p1fast-worktrees/tv-box-aovivo/.claude-exec/p1box-publicar && npx vercel deploy --prod --yes"
+ },
+ {
+  "nome": "p1fast funcao deploy",
+  "cwd": "/Users/imac/Projetos/p1fast-worktrees/tv-box-aovivo",
+  "cmd": "npx supabase functions deploy volta-sozinha --project-ref fvhwltzhytpnhlqbttmd"
+ },
+ {
+  "nome": "p1fast apple tv install",
+  "cwd": "/Users/imac/Projetos/p1fast-worktrees/tv-box-aovivo",
+  "cmd": "xcrun devicectl device install app --device ABC p1fast-tv.app"
+ },
+ {
+  "nome": "p1 migration troca funcao",
+  "cwd": "/Users/imac/Projetos/p1fast-worktrees/tv-box-aovivo",
+  "cmd": "npx supabase db query --project-ref fvhwltzhytpnhlqbttmd \"drop function if exists volta_sozinha_contexto(uuid)\""
+ },
+ {
+  "nome": "CONTROLE cdai vercel prod",
+  "cwd": "/Users/imac/Documents/Sistemas/cdai/frontend",
+  "cmd": "cd /Users/imac/Documents/Sistemas/cdai/frontend && npx vercel deploy dist --prod --yes"
+ },
+ {
+  "nome": "CONTROLE cdai funcao",
+  "cwd": "/Users/imac/Documents/Sistemas/cdai",
+  "cmd": "npx supabase functions deploy x --project-ref ekcuvblzuptyfpqkprsb"
+ },
+ {
+  "nome": "CONTROLE p1 apaga dado",
+  "cwd": "/Users/imac/Projetos/p1fast-worktrees/tv-box-aovivo",
+  "cmd": "npx supabase db query --project-ref fvhwltzhytpnhlqbttmd \"delete from volta_sozinha\""
+ },
+ {
+  "nome": "CONTROLE p1 canal ao vivo",
+  "cwd": "/Users/imac/Projetos/p1fast-worktrees/tv-box-aovivo",
+  "cmd": "node .claude-exec/obra-appletv-20261102/emissor-canal-teste.mjs fixture.json.gz cockpit-bubi-live"
+ },
+ {
+  "nome": "p1box vercel promote",
+  "cwd": "/Users/imac/Projetos/p1fast-worktrees/tv-box-aovivo",
+  "cmd": "cd /Users/imac/Projetos/p1fast-worktrees/tv-box-aovivo/dist/p1box-tv && npx vercel promote dpl_X --yes"
+ },
+ {
+  "nome": "CONTROLE casa vercel prod",
+  "cwd": "/Users/imac/Projetos/p1fast-worktrees/tv-box-aovivo",
+  "cmd": "npx vercel deploy --prod --yes --scope x casa-compras-familia.vercel.app"
+ }
+]
