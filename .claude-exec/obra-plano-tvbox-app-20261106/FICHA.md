@@ -2003,3 +2003,5 @@ Ditado: «pode retirar os losangos, as bolas e os quadrados da pista na tela, po
   medido; vídeo atrasado em relação aos números), ~US$ 1/h estimativa; (B) notebook transmite também para LiveKit → app com LiveKit Swift: tempo
   real (<1 s, NÃO medido), grátis até 5.000 min/mês, mexe no transmissor do notebook (risco no carro); (C) Daily RTMP → LiveKit ingress (60 min grátis
   só — estoura). Recomendação a pesar: B se o notebook aguenta 2 envios; senão A. Depois do «sim» dele: implementar, provar no simulador, instalar.
+- 07/11 20h22 PONTO DE PARADA 1107-2022 (passe ~/.claude/retomadas/20261107-2022-tvbox.md): bolinha 12 m no ar; vídeo na Apple TV = causa achada, painel do fornecedor a montar.
+- RETOMADA 1107-2022 (07/11, janela nova): passe diz «painel do vídeo a montar, nenhum aberto» × conferido: HEAD a18e78e5c, nota 19h2x na linha 1996, sem painel aberto; sigo do PRÓXIMO PASSO 1 (conferir notebook antes de recomendar B).

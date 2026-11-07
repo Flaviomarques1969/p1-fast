@@ -25,6 +25,10 @@
   var q = new URLSearchParams(location.search);
   window.__modoTv = q.get('tv') === '0' ? false : (q.get('tv') === '1' || !!q.get('canal'));
   if(window.__modoTv) document.documentElement.classList.add('modo-tv');
+  // PROPOSTA «VIDRO» (Flávio 07/11 ~20h15): ?proposta=vidro — pista da visão geral com acabamento de vidro 3D (sem inclinar),
+  // botões das visões numa faixa EMBAIXO e a largura da coluna da direita para VOLTAS e o quadro dos trechos. Só proposta:
+  // sem o parâmetro, a TV fica exatamente como está.
+  if(window.__modoTv && q.get('proposta') === 'vidro') document.documentElement.classList.add('proposta-vidro');
   // REPLAY DA TV (30/10): ?replay-tv=<sessão> toca uma gravação — nenhuma camada liga o vídeo ao vivo nem a posição ao vivo
   window.__modoReplayTv = q.has('replay-tv');
 })();
