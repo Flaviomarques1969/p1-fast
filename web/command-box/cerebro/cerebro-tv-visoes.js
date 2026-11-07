@@ -9,8 +9,10 @@
 //
 // Regra de honestidade (sem dado fictício): visão sem fonte diz o que falta e de onde viria; nada de número de exemplo.
 //  - FRENAGEM: a MESMA conta da tela «Freadas» do app da Apple TV (ios/p1fast-tv/Sources/TelaFreadas.swift, até 07/11 pelo
-//    tools/entrada-cerebro.js): montarPaginaVolta → analisarFreadas, sobre os pontos que o cérebro aceitou (opção
-//    guardarPontos). Refeita só quando fecha volta nova.
+//    tools/entrada-cerebro.js): página da volta → analisarFreadas, sobre os pontos que o cérebro aceitou (opção
+//    guardarPontos). Refeita só quando fecha volta nova. Desde o erro 4 (07/11) a página sai do cérebro AO VIVO
+//    (criarPaginaAoVivo: só os pontos novos, voltas do snapshot dele) — o mesmo pacote de montarPaginaVolta, sem
+//    recriar o cérebro e repassar a sessão inteira a cada volta (que travava a tela 0,4–0,9 s ao fechar volta).
 //  - MOTOR: a injeção do carro é FuelTech (FT450 hoje, FT470 depois); a leitura dela pelo notebook ainda não existe
 //    (fila da arquitetura, item 10). O canal tem a entrada 'sample' (formato de web/cockpit/cloud-bridge.js stripSample,
 //    herdado da injeção antiga): o que chegar por ela aparece aqui, contado; nada chegou = a visão diz isso.
@@ -19,7 +21,7 @@
 //    os lugares que se repetem, e «traseira saiu» pelo giro (traseira-giro.js) — tudo já contado no cerebro-gps-tv.js.
 // ============================================================================
 
-import { montarPaginaVolta } from './cerebro-pagina-volta.js';
+import { criarPaginaAoVivo } from './cerebro-pagina-volta.js';
 import { analisarFreadas } from './cerebro-freadas.js';
 import { PANCADA_G } from './cerebro-gps-tv.js';
 
@@ -78,10 +80,14 @@ const SEM_VOLTA = Object.freeze({ ok: false, motivo: 'nenhuma volta fechada', te
  * chega depois, quando o carro para na volta seguinte ou a transmissão acaba), a transmissão acaba/volta, ou o
  * cérebro é outro (replay recria o cérebro). A página é montada com o MESMO fim de transmissão do snapshot
  * (snap.fresco / snap.parado.contada) — senão a parada em curso viraria descarte num lado e não no outro (07/11).
- * @returns {{ ler(cerebro, snap): object }}  cerebro = criarCerebroGpsTv({ guardarPontos: true }); snap = cerebro.snapshot(...)
+ * A última volta do snapshot entra na chave pela IDENTIDADE (erro 4, 07/11): snapshot de um quadro antes ou de outro
+ * cérebro com o mesmo número de voltas não deixa o cache preso numa página velha.
+ * @returns {{ ler(cerebro, snap): object, caminho(): object }}
+ *   cerebro = criarCerebroGpsTv({ guardarVoltas: true, guardarPontos: true }); snap = cerebro.snapshot(...)
  */
 export function criarFreadasDaSessao() {
-  let pontosVistos = null, chaveVista = null, cache = null;
+  let pontosVistos = null, chaveVista = null, ultimaVista = null, cache = null;
+  const pagina = criarPaginaAoVivo(), memo = new WeakMap();
   return {
     ler(cerebro, snap) {
       const pontos = cerebro && typeof cerebro.pontosAceitos === 'function' ? cerebro.pontosAceitos() : null;
@@ -90,14 +96,17 @@ export function criarFreadasDaSessao() {
       // a parada em curso já contou no cérebro da TV (transmissão acabou, ou parado > PARADA_S) = conta também na página
       const acabou = !!snap && (snap.fresco === false || !!(snap.parado && snap.parado.contada));
       const chave = n + '|' + voltas.map((v) => v.descarte || '').join(',') + '|' + (acabou ? 'fim' : 'vivo');
-      if (cache && pontos === pontosVistos && chave === chaveVista) return cache;
-      pontosVistos = pontos; chaveVista = chave;
+      const ultima = n ? voltas[n - 1] : null;
+      if (cache && pontos === pontosVistos && chave === chaveVista && ultima === ultimaVista) return cache;
+      pontosVistos = pontos; chaveVista = chave; ultimaVista = ultima;
       // sem a opção guardarPontos o cérebro devolve [] (nunca null): com volta fechada e nenhum ponto guardado, dizer o motivo
       if (!n) cache = SEM_VOLTA;
       else if (!pontos || !pontos.length) cache = { ...SEM_VOLTA, motivo: 'o cérebro não guarda os pontos (opção guardarPontos desligada)' };
-      else cache = freadasEnxuto(analisarFreadas(montarPaginaVolta(pontos, { transmissaoAcabou: acabou })));
+      else cache = freadasEnxuto(analisarFreadas(pagina.ler(cerebro, { transmissaoAcabou: acabou }), { memo }));
       return cache;
     },
+    /** Por onde saiu a última página das freadas (ao vivo, ou o caminho antigo e por quê) — régua e medição. */
+    caminho() { return pagina.caminho(); },
   };
 }
 

@@ -1,5 +1,5 @@
 // GERADO por ios/p1fast-tv/tools/empacotar-cerebro.mjs — NÃO EDITAR À MÃO.
-// impressao-da-fonte: 78fd5f753c835607
+// impressao-da-fonte: 2a626aee7528e111
 // fontes (23): ios/p1fast-tv/tools/entrada-cerebro.js, web/cockpit/catalogo-treinos.js, web/cockpit/cockpit-state.js, web/cockpit/gps-fonte-unica.js, web/cockpit/mensagens-pedagogicas.js, web/cockpit/pista-brasilia-commandbox.js, web/cockpit/pista-oficial-brasilia.js, web/cockpit/supabase-config.js, web/cockpit/trecho-detector.js, web/cockpit/treino-stint.js, web/command-box/cerebro/cerebro-freadas.js, web/command-box/cerebro/cerebro-gps-tv.js, web/command-box/cerebro/cerebro-pagina-volta.js, web/command-box/cerebro/cerebro-tv-blocos-gps.js, web/command-box/cerebro/cerebro-tv-sinal.js, web/command-box/cerebro/cerebro-tv-visoes.js, web/command-box/cerebro/chegada-gps.js, web/command-box/cerebro/traseira-giro.js, web/command-box/cerebro/trechos-volta.js, web/command-box/cerebro/troca-marcha-g.js, web/command-box/pista-cb-polyline.js, web/command-box/tipos-curva-brasilia.js, web/command-box/trechos-brasilia.js
 (() => {
   // web/command-box/cerebro/chegada-gps.js
@@ -1384,7 +1384,7 @@
       const tipo = l.Tipo ?? l.tipo;
       if (tipo != null && tipo !== "gps") continue;
       const d = l.Dados && typeof l.Dados === "object" ? l.Dados : l;
-      const lat = num(d.lat), lng = num(d.lng ?? d.lon), t = num(l.TWall ?? l.tWall ?? d.tWall);
+      const lat = num(d.lat), lng = num(d.lng ?? d.lon), t = num(l.TWall ?? l.tWall ?? d.tWall ?? (d === l ? l.t : null));
       if (lat == null || lng == null || t == null) continue;
       out.push({
         lat,
@@ -1409,25 +1409,54 @@
     });
   }
   function conferirKmh(pontos) {
+    const c = criarConferenciaKmh();
+    for (const p of pontos) c.somar(p);
+    return c.resultado();
+  }
+  function criarConferenciaKmh() {
     const razoes = [];
-    let i = 0;
-    while (i < pontos.length - 1) {
-      let j = i, dist = 0, somaK = 0, nK = 0;
-      while (j < pontos.length - 1 && pontos[j].t - pontos[i].t < 1e3) {
-        dist += distM2(pontos[j], pontos[j + 1]);
-        if (pontos[j].kmh != null) {
-          somaK += pontos[j].kmh;
-          nK++;
-        }
-        j++;
-      }
-      const dt = (pontos[j].t - pontos[i].t) / 1e3;
+    let ini = null, ant = null, dist = 0, somaK = 0, nK = 0;
+    function razaoAte(fim) {
+      const dt = (fim.t - ini.t) / 1e3;
       if (dt >= 0.8 && dt <= 1.5 && nK > 0) {
         const kmhDist = dist / dt * 3.6;
-        if (kmhDist >= KMH_MIN_CONFERIR) razoes.push(somaK / nK / kmhDist);
+        if (kmhDist >= KMH_MIN_CONFERIR) return somaK / nK / kmhDist;
       }
-      i = j > i ? j : i + 1;
+      return null;
     }
+    return {
+      somar(p) {
+        if (ini == null) {
+          ini = p;
+          ant = p;
+          return;
+        }
+        dist += distM2(ant, p);
+        if (ant.kmh != null) {
+          somaK += ant.kmh;
+          nK++;
+        }
+        ant = p;
+        if (p.t - ini.t >= 1e3) {
+          const r = razaoAte(p);
+          if (r != null) razoes.push(r);
+          ini = p;
+          dist = 0;
+          somaK = 0;
+          nK = 0;
+        }
+      },
+      resultado() {
+        const todas = razoes.slice();
+        if (ini != null && ant !== ini) {
+          const r = razaoAte(ant);
+          if (r != null) todas.push(r);
+        }
+        return conclusaoKmh(todas);
+      }
+    };
+  }
+  function conclusaoKmh(razoes) {
     if (razoes.length < 10) return { razao: null, janelas: razoes.length, fator: 1, aviso: null };
     razoes.sort((a, b) => a - b);
     const razao = r32(razoes[Math.floor(razoes.length / 2)]);
@@ -1465,13 +1494,35 @@
     }
     const ultT = crus.length ? crus[crus.length - 1].t : null;
     const snap = cerebro2.snapshot(ultT == null ? null : transmissaoAcabou ? ultT + SEM_DADO_MS + 1 : ultT);
+    return paginaDoSnapshot(snap, {
+      inicioT: crus.length ? crus[0].t : null,
+      fimT: crus.length ? crus[crus.length - 1].t : null,
+      duracaoS: crus.length ? r13((crus[crus.length - 1].t - crus[0].t) / 1e3) : 0,
+      nPontos: crus.length,
+      nAceitos: aceitos,
+      kmhMax: kmhMax != null ? r13(kmhMax) : null,
+      temG,
+      kmhRazao: kmh.razao,
+      kmhFator: kmh.fator === 1 ? 1 : r32(kmh.fator),
+      avisoKmh: kmh.aviso
+    });
+  }
+  function faixaKmh(perfil, memo) {
+    const guardada = memo ? memo.get(perfil) : null;
+    if (guardada) return guardada;
+    let vMax = null, vMin = null;
+    for (const s of perfil) {
+      if (s.kmh == null) continue;
+      if (vMax == null || s.kmh > vMax) vMax = s.kmh;
+      if (vMin == null || s.kmh < vMin) vMin = s.kmh;
+    }
+    const f = { vMax, vMin };
+    if (memo) memo.set(perfil, f);
+    return f;
+  }
+  function paginaDoSnapshot(snap, sessao, memo) {
     const voltas = snap.voltas.map((v) => {
-      let vMax = null, vMin = null;
-      for (const s of v.perfil) {
-        if (s.kmh == null) continue;
-        if (vMax == null || s.kmh > vMax) vMax = s.kmh;
-        if (vMin == null || s.kmh < vMin) vMin = s.kmh;
-      }
+      const { vMax, vMin } = faixaKmh(v.perfil, memo);
       return {
         n: v.n,
         inicioT: v.inicioT ?? null,
@@ -1496,24 +1547,94 @@
       };
     });
     return {
-      sessao: {
-        inicioT: crus.length ? crus[0].t : null,
-        fimT: crus.length ? crus[crus.length - 1].t : null,
-        duracaoS: crus.length ? r13((crus[crus.length - 1].t - crus[0].t) / 1e3) : 0,
-        nPontos: crus.length,
-        nAceitos: aceitos,
-        kmhMax: kmhMax != null ? r13(kmhMax) : null,
-        temG,
-        kmhRazao: kmh.razao,
-        kmhFator: kmh.fator === 1 ? 1 : r32(kmh.fator),
-        avisoKmh: kmh.aviso
-      },
+      sessao,
       nSetores: snap.nSetores,
       voltas,
       melhorVolta: snap.melhorVolta,
       melhoresSetores: snap.melhoresSetores,
       voltaIdealS: snap.voltaIdealS,
       trechos: snap.trechos
+    };
+  }
+  var finitoOuNada = (v) => typeof v !== "number" || Number.isFinite(v);
+  function motivoPontoFora(g) {
+    if (!g || typeof g !== "object") return "ponto sem formato";
+    const tipo = g.Tipo ?? g.tipo;
+    if (tipo != null && tipo !== "gps") return "tipo " + tipo;
+    if (g.Dados && typeof g.Dados === "object") return "ponto com Dados (linha do .jsonl)";
+    if (g.TWall != null) return "ponto com TWall (linha do .jsonl)";
+    if (g.tWall != null ? num(g.tWall) == null : num(g.t) == null) return g.tWall != null ? "tWall não é número" : "sem tWall nem t";
+    if (num(g.lat) == null) return "lat não é número";
+    if (!(num(g.lng) != null || g.lng == null && num(g.lon) != null)) return "lng/lon não é número";
+    if (!finitoOuNada(g.kmh) || !finitoOuNada(g.gLong) || !finitoOuNada(g.gLat)) return "kmh ou G não finito";
+    const precCerebro = g.accM != null ? g.accM : g.hacc;
+    const precPagina = num(g.hacc ?? g.accM);
+    if (!(precCerebro == null ? precPagina == null : precCerebro === precPagina)) return "precisão lida diferente (accM × hacc)";
+    return null;
+  }
+  function criarPaginaAoVivo() {
+    const memo = /* @__PURE__ */ new WeakMap();
+    let vistos = null, lidos = 0, conf = null, kmhMax = null, temG = false, iniT = null, fimT = null, fora = null;
+    let caminho = { aoVivo: false, motivo: "nenhuma leitura" };
+    function zerar(aceitos) {
+      vistos = aceitos;
+      lidos = 0;
+      conf = criarConferenciaKmh();
+      kmhMax = null;
+      temG = false;
+      iniT = null;
+      fimT = null;
+      fora = null;
+    }
+    return {
+      ler(cerebro2, o = {}) {
+        const { transmissaoAcabou = true } = o;
+        const aceitos = cerebro2 && typeof cerebro2.pontosAceitos === "function" ? cerebro2.pontosAceitos() : [];
+        if (aceitos !== vistos || aceitos.length < lidos) zerar(aceitos);
+        const antigo = (motivo) => {
+          caminho = { aoVivo: false, motivo };
+          return montarPaginaVolta(aceitos, { transmissaoAcabou });
+        };
+        for (; lidos < aceitos.length && !fora; lidos++) {
+          const g = aceitos[lidos];
+          const m = motivoPontoFora(g);
+          if (m) {
+            fora = m + " (ponto " + (lidos + 1) + ")";
+            break;
+          }
+          const kmh2 = num(g.kmh), tg = g.tWall != null ? g.tWall : g.t;
+          conf.somar({ t: tg, lat: g.lat, lng: g.lng != null ? g.lng : g.lon, kmh: kmh2 });
+          if (kmh2 != null && (kmhMax == null || kmh2 > kmhMax)) kmhMax = kmh2;
+          if (g.zeroOk === true && num(g.gLong) != null) temG = true;
+          if (iniT == null) iniT = tg;
+          fimT = tg;
+        }
+        if (fora) return antigo(fora);
+        if (!aceitos.length) return antigo("nenhum ponto aceito");
+        const kmh = conf.resultado();
+        if (kmh.fator !== 1) return antigo("velocidade corrigida pela distância (fator " + r32(kmh.fator) + ")");
+        const snap = cerebro2.snapshot(fimT);
+        if (!snap.agora || snap.agora.t !== fimT) return antigo("snapshot não está no último ponto aceito");
+        if (snap.voltas.some((v) => !Array.isArray(v.perfil))) return antigo("volta sem perfil (cérebro sem guardarVoltas)");
+        if (transmissaoAcabou && snap.parado && !snap.parado.contada) return antigo("transmissão acabou com parada não contada");
+        caminho = { aoVivo: true, motivo: null };
+        return paginaDoSnapshot(snap, {
+          inicioT: iniT,
+          fimT,
+          duracaoS: r13((fimT - iniT) / 1e3),
+          nPontos: aceitos.length,
+          nAceitos: aceitos.length,
+          kmhMax: kmhMax != null ? r13(kmhMax) : null,
+          temG,
+          kmhRazao: kmh.razao,
+          kmhFator: 1,
+          avisoKmh: kmh.aviso
+        }, memo);
+      },
+      /** Por onde saiu a última página (régua e medição): ao vivo, ou o caminho antigo e por quê. */
+      caminho() {
+        return { ...caminho };
+      }
     };
   }
 
@@ -2441,7 +2562,23 @@
     for (let i = 0; i < pts.length; i += passo) out.push({ x: pts[i].x, y: pts[i].y });
     return out;
   }
-  function analisarFreadas(pacote) {
+  function medirPassagemGuardada(v, tr, i, memo) {
+    if (!memo || !Array.isArray(v.perfil)) return medirPassagem(v, tr, i);
+    let porTrecho = memo.get(v.perfil);
+    if (!porTrecho) {
+      porTrecho = /* @__PURE__ */ new Map();
+      memo.set(v.perfil, porTrecho);
+    }
+    let g = porTrecho.get(i);
+    if (!g || g.tr !== tr || g.trechos !== v.trechos || g.n !== v.n) {
+      const r = medirPassagem(v, tr, i);
+      g = { tr, trechos: v.trechos, n: v.n, passagem: r.passagem, serie: r.serie };
+      porTrecho.set(i, g);
+    }
+    return { passagem: { ...g.passagem }, serie: g.serie };
+  }
+  function analisarFreadas(pacote, o = {}) {
+    const memo = o && o.memo instanceof WeakMap ? o.memo : null;
     const voltasIn = pacote && Array.isArray(pacote.voltas) ? pacote.voltas : [];
     const lista = pacote && pacote.trechos && Array.isArray(pacote.trechos.lista) ? pacote.trechos.lista : [];
     const validas = voltasIn.filter((v) => !v.descarte && Number.isFinite(v.tempoS));
@@ -2462,7 +2599,7 @@
       if (tr.tipo !== "curva") return;
       const passagens = [], series = [];
       for (const v of voltasIn) {
-        const { passagem, serie } = medirPassagem(v, tr, i);
+        const { passagem, serie } = medirPassagemGuardada(v, tr, i, memo);
         passagens.push(passagem);
         if (serie) series.push(serie);
       }
@@ -2574,7 +2711,8 @@
   }
   var SEM_VOLTA = Object.freeze({ ok: false, motivo: "nenhuma volta fechada", temG: false, ref: null, voltas: [], curvas: [] });
   function criarFreadasDaSessao() {
-    let pontosVistos = null, chaveVista = null, cache = null;
+    let pontosVistos = null, chaveVista = null, ultimaVista = null, cache = null;
+    const pagina = criarPaginaAoVivo(), memo = /* @__PURE__ */ new WeakMap();
     return {
       ler(cerebro2, snap) {
         const pontos = cerebro2 && typeof cerebro2.pontosAceitos === "function" ? cerebro2.pontosAceitos() : null;
@@ -2582,13 +2720,19 @@
         const n = voltas.length;
         const acabou = !!snap && (snap.fresco === false || !!(snap.parado && snap.parado.contada));
         const chave = n + "|" + voltas.map((v) => v.descarte || "").join(",") + "|" + (acabou ? "fim" : "vivo");
-        if (cache && pontos === pontosVistos && chave === chaveVista) return cache;
+        const ultima = n ? voltas[n - 1] : null;
+        if (cache && pontos === pontosVistos && chave === chaveVista && ultima === ultimaVista) return cache;
         pontosVistos = pontos;
         chaveVista = chave;
+        ultimaVista = ultima;
         if (!n) cache = SEM_VOLTA;
         else if (!pontos || !pontos.length) cache = { ...SEM_VOLTA, motivo: "o cérebro não guarda os pontos (opção guardarPontos desligada)" };
-        else cache = freadasEnxuto(analisarFreadas(montarPaginaVolta(pontos, { transmissaoAcabou: acabou })));
+        else cache = freadasEnxuto(analisarFreadas(pagina.ler(cerebro2, { transmissaoAcabou: acabou }), { memo }));
         return cache;
+      },
+      /** Por onde saiu a última página das freadas (ao vivo, ou o caminho antigo e por quê) — régua e medição. */
+      caminho() {
+        return pagina.caminho();
       }
     };
   }

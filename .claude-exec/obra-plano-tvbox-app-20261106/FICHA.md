@@ -1395,3 +1395,97 @@ trechos-volta, tv-visoes, tv-replay, pagina-volta, arquitetura, tv-app) + reempa
   confere; simulador 89F5D023 Booted — confere; resposta do painel 2307 em ~/Downloads (lida) e nenhuma escuta viva — confere; git: último
   auto-save 11:27; seguem M no disco cerebro-tv.js (pacote 4b), TelaGeral.swift, provar-cerebro.mjs, régua nuvem, FICHA — confere. Sem _mut
   no disco; nenhuma cópia *-antes-erro4-1107 ainda. Sigo do PRÓXIMO: erro 4 (cópias → código (1)(2)(3) → régua + controle → travas → app → medir).
+- 07/11 ~12h0x (conversa 1107-1146) — ERRO 4, PASSO (1) FEITO (refator puro); (2) e (3) NÃO escritos ainda:
+  · Cópias _versoes/*-antes-erro4-1107.* (cerebro-pagina-volta, cerebro-freadas, cerebro-tv-visoes, node-smoke-tv-visoes, pacote do app).
+  · cerebro-pagina-volta.js: conferirKmh agora passa por criarConferenciaKmh() (a MESMA conta, ponto a ponto: janela fecha no 1º ponto
+    ≥ 1 s; resultado() inclui a janela em curso como a conta da lista inteira) + conclusaoKmh; montarPaginaVolta monta o resumo da sessão e
+    chama paginaDoSnapshot(snap, sessao, memo) (export novo; memo WeakMap opcional da faixa de km/h por perfil). Travas: pagina-volta 45/1
+    (= base), tv-visoes 64/0.
+  · Fatos conferidos: app (entrada-cerebro.js:50) e TV web (mockup:8838 e :9239) criam o cérebro com {guardarVoltas, guardarPontos} e
+    nada mais = mesmas opções do cérebro que montarPaginaVolta recria; snap.voltas = voltas.slice() (mesmos objetos v); perfil/rastro de
+    volta fechada nunca mudam (fecharVolta guarda o array e o detector cria outro); v.trechos nasce no fechamento e não muda; o mockup
+    passa window.__tvGps.ultimo (pode ser de 1 quadro antes) — o app passa snapshot fresco; replay-tv.js já corrige o ×3,6 antes do cérebro.
+  · DESENHO do que falta (seguir):
+    (2) cerebro-pagina-volta.js: export criarPaginaAoVivo() → ler(cerebro, snap, { transmissaoAcabou }): lê só os pontos NOVOS de
+        cerebro.pontosAceitos() (array trocou = cérebro novo = zera); por ponto: conferência (criarConferenciaKmh com {t: tWall, lat, lng,
+        kmh: num}), temG (zeroOk === true && gLong finito), kmhMax, 1º/último t, contagem; TRAVA «mesmo ponto na página»: Tipo/tipo nulo
+        ou 'gps', sem Dados/TWall, lat e tWall finitos, lng finito (ou lng nulo e lon finito), kmh/gLong/gLat número só se finito,
+        precisão accM??hacc === num(hacc??accM) (ou as duas nulas). Trava falhou, fator ≠ 1 ou alguma volta sem perfil → caminho antigo
+        montarPaginaVolta(pontos, { transmissaoAcabou }); senão paginaDoSnapshot(snap, sessao igual à de montarPaginaVolta, memo).
+    (2b) cerebro-freadas.js: analisarFreadas(pacote, { memo }) — memo WeakMap perfil → Map(i → {passagem, serie}) de medirPassagem;
+        devolve CÓPIA rasa da passagem (deltaS/vsRef são escritos nela); ref/deltaS/vsRef/consistência/voltas/mapa sempre refeitos.
+    (3) cerebro-tv-visoes.js criarFreadasDaSessao: pagina = criarPaginaAoVivo(), memo = new WeakMap(); chave do cache ganha a
+        IDENTIDADE da última volta do snap (snap de outro cérebro/quadro velho não fica preso); cache = freadasEnxuto(analisarFreadas(
+        pagina.ler(cerebro, snap, { transmissaoAcabou: acabou }), { memo })). Comentário do topo (linhas 11-13) atualizar.
+  · PRÓXIMO: escrever (2)(2b)(3) → régua nova em tests/node-smoke-tv-visoes.mjs: 31/10 com gVert e 21/06 (replay-hoje-2026-06-21.json,
+    ×3,6 = cai no caminho antigo, dizer) — a cada volta fechada e a cada ~2.000 pontos, JSON(montarPaginaVolta(aceitos,{transmissaoAcabou}))
+    === JSON(criarPaginaAoVivo.ler) e freadasEnxuto iguais; conferirKmh novo === conferirKmh da cópia _versoes nas 2 gravações; controles:
+    memo com perfil trocado pega; ponto com kmh NaN cai no caminho antigo → depois travas, reempacotar + smoke:tv-app, simulador, medir.
+- 07/11 ~12h0x PONTO DE PARADA gravado: passe /Users/imac/.claude/retomadas/20261107-1155-tvbox.md (RETOMAR 1107-1155); seguir do PRÓXIMO do último bloco «(conversa 1107-1146)» (erro 4, passos 2/2b/3).
+### RETOMADA 1107-1155 (07/11 antes de 12h04, conversa nova depois do /clear; escrita antes da 1ª escrita)
+- Passe × conferido: território tvbox-igual-1107 vivo em ttys002 com os 5 caminhos — confere; emissor 66256, :5199 35349, :5198 68114 vivos —
+  confere; simulador 89F5D023 Booted — confere; git: último auto-save 11:54 (levou o passo (1)); M no disco cerebro-pagina-volta.js e FICHA —
+  confere; as 5 cópias _versoes/*-antes-erro4-1107.* estão em .claude-exec/obra-plano-tvbox-app-20261106/_versoes/ — confere. Sigo do PRÓXIMO:
+  passos (2)(2b)(3) do erro 4.
+- 07/11 até 12h04 (conversa 1107-1155; carimbo corrigido, era «~12h3x» estimado) — ERRO 4, PASSOS (2)(2b)(3) ESCRITOS; régua NOVA ainda NÃO escrita:
+  · (2) cerebro-pagina-volta.js: motivoPontoFora(g) (trava «mesmo ponto na página»: tipo, Dados, TWall, tWall/lat/lng-lon, kmh/gLong/gLat
+    finitos, precisão accM×hacc) + export criarPaginaAoVivo() → { ler(cerebro, {transmissaoAcabou}), caminho() }: lê só os pontos novos
+    de pontosAceitos() (array outro = zera), conferência/kmhMax/temG/1º-último t incrementais; snapshot do PRÓPRIO cérebro em fimT (sem
+    efeito: a parada só se marca com relógio > SEM_DADO_MS); caminho antigo montarPaginaVolta quando: ponto fora, sem pontos, fator ≠ 1,
+    snap.agora.t ≠ fimT, volta sem perfil, ou transmissaoAcabou com snap.parado.contada === false. default export ganhou as 3 novas.
+  · (2b) cerebro-freadas.js: medirPassagemGuardada(v, tr, i, memo) (WeakMap perfil → Map(i → {tr, trechos, n, passagem, serie}); confere
+    tr/trechos/n; devolve cópia rasa) + analisarFreadas(pacote, { memo }).
+  · (3) cerebro-tv-visoes.js: criarFreadasDaSessao usa criarPaginaAoVivo + memo; chave do cache ganhou a IDENTIDADE da última volta do
+    snap (ultimaVista); novo caminho() p/ régua; comentário do topo atualizado.
+  · Travas já rodadas: tv-visoes 64/0 (as 2 réguas «mesma conta de montarPaginaVolta» — ao vivo e fim da transmissão — já passam pelo
+    caminho NOVO), pagina-volta 45/1 (= base).
+  · ACHADO a conferir (NÃO VERIFICADO): o replay (cerebro-replay.js + replay-tv.js carregarSessaoReplay) alimenta o cérebro com pontos de
+    pontosDaGravacao = {lat, lng, t, ...} SEM tWall. Então (a) na página nova → motivo «sem tWall» → caminho antigo (comportamento de antes,
+    sem regressão); (b) suspeita: o caminho ANTIGO com esses pontos dá página VAZIA (pontosDaGravacao lê t de TWall/tWall, não de t) →
+    Freadas do replay mostrariam «nenhuma volta fechada». Conferir no node antes de decidir (se confirmar: erro antigo do replay; aceitar
+    `t` na trava conserta, mas aí a régua compara com montarPaginaVolta de pontos com tWall = t).
+  · PRÓXIMO: régua nova = seção 5 em tests/node-smoke-tv-visoes.mjs: gravações 31/10 (canal, com gVert/giroZ), 21/06 corrigida ÷3,6
+    (tipo 'gps', sem G) e 21/06 crua (×3,6 → caminho antigo, motivo «fator»); a cada volta fechada e a cada ~2.000 aceitos:
+    JSON(P.ler(c,{transmissaoAcabou:false})) === JSON(montarPaginaVolta(aceitos,{transmissaoAcabou:false})) e JSON(analisarFreadas(nova,
+    {memo})) === JSON(analisarFreadas(antiga)); no fim snapshot(último+SEM_DADO_MS+1) e transmissaoAcabou true; caminho().aoVivo true
+    nas 2 primeiras; conferirKmh === laço antigo (copiar o laço da cópia _versoes como régua de fora); controles: memo da faixa com perfil
+    trocado entre V1/V2 → régua pega; memo das passagens trocado → pega; ponto com kmh NaN aceito → caminho antigo; hacc≠accM → antigo;
+    cérebro sem guardarVoltas → antigo; cache: snap de cérebro velho com mesmo n não prende (rodar a régua com VISOES=<cópia com o
+    cerebro-tv-visoes da _versoes> no scratchpad → esse teste TEM de falhar); tempo antiga × nova somado nas voltas (nova ≥ 5× mais rápida).
+    Depois: conferir o achado do replay → travas (lista do passe 1107-1155) → reempacotar + smoke:tv-app → simulador → medir. Depois 5,7,8,9,10.
+- 07/11 12h04 PONTO DE PARADA gravado: passe /Users/imac/.claude/retomadas/20261107-1203-tvbox.md (RETOMAR 1107-1203); seguir do PRÓXIMO do último bloco «(conversa 1107-1155)» (erro 4: régua nova seção 5 → achado do replay → travas → app → medir).
+### RETOMADA 1107-1203 (07/11, conversa nova depois do /clear; escrita antes da 1ª escrita)
+- Passe × conferido: território tvbox-igual-1107 vivo em ttys002 com os 5 caminhos — confere; emissor 66256, :5199 35349, :5198 68114 vivos —
+  confere; simulador 89F5D023 Booted — confere; git: último auto-save 11:54; M no disco cerebro-freadas.js, cerebro-pagina-volta.js,
+  cerebro-tv-visoes.js e FICHA (passos 2/2b/3 do erro 4 ainda não auto-salvos) — confere; cópias _versoes/*-antes-erro4-1107.* (5) — confere.
+  Sigo do PRÓXIMO: régua nova (seção 5 de tests/node-smoke-tv-visoes.mjs) → achado do replay → travas → app → medir.
+- 07/11 ~12h4x (conversa 1107-1203) — ERRO 4: RÉGUA NOVA ESCRITA E PROVADA; ACHADO DO REPLAY CONFIRMADO E CONSERTADO:
+  · Achado do replay CONFIRMADO no node (scratchpad achado-replay.mjs): replay da TV web (mockup:9242 cerebro = rp.cerebro()) dá ao cérebro
+    pontos de pontosDaGravacao {lat,lng,t} SEM tWall → cérebro aceita 20.697 e fecha 4 voltas, montarPaginaVolta lia 0 pontos → Frenagem do
+    replay = «nenhuma volta fechada», ANTES e depois do erro 4 (defeito antigo). Conserto na raiz: pontosDaGravacao lê o t do ponto plano
+    sem TWall/tWall (mesma leitura do feedGps; linha com Dados continua sem t solto) + motivoPontoFora/criarPaginaAoVivo aceitam o mesmo
+    instante (tWall, senão t). Depois: página do replay 20.697 pontos / 4 voltas, Frenagem ok pelo caminho ao vivo.
+  · Régua: seção 5 de tests/node-smoke-tv-visoes.mjs (4 gravações: 31/10 canal, 31/10 replay só t, 21/06 replay ÷3,6, 21/06 crua ×3,6 →
+    caminho antigo «fator»), página ao vivo === montarPaginaVolta e freadas iguais a cada volta + fim (+ meio da volta a cada 4.000 na
+    31/10 canal), conferirKmh === laço antigo copiado na régua, pacote entregue não muda depois, controles (faixa trocada, passagem
+    adulterada, guarda do memo, kmh NaN, accM≠hacc, sem guardarVoltas, canal sem mexer = ao vivo), cérebro trocado recomeça, cache não
+    prende com snapshot de cérebro velho, replay mostra as voltas. 101 ok / 0 falhas; tempo 31/10 nas 5 leituras: antiga ~1,1–8,7 s ×
+    nova 8–66 ms (65–131×; máquina sob pressão de memória). Régua da página: +3 testes do ponto só-t (48 ok / 1 falha = a da base, cópia
+    do app do iPhone desatualizada — linha do iPhone, fora desta obra). Cópia _versoes/node-smoke-pagina-volta-antes-erro4-1107.mjs.
+  · Mutações em cópia (scratchpad m1..m6, web+tests): m1 visões de antes (cache) → 1 falha; m2 trava desligada → 2; m3 não recomeça com
+    cérebro novo → 1; m4 guarda do memo desligada → 1; m5 memo sem cópia rasa → 0 no 1º desenho (PONTO CEGO), +teste «pacote entregue
+    não muda» → 3; m6 pontosDaGravacao sem t → 5 (+1 na régua da página). Todas reprovam.
+  · PRÓXIMO: travas (10) → reempacotar app (ios/p1fast-tv/tools: node empacotar-cerebro.mjs) + npm run smoke:tv-app → simulador 89F5D023
+    → medir intercalado com _versoes/cerebro-tv-pacote-antes-erro4-1107.js (medicoes-tela/erro4b/medir-lugares.mjs). Depois 5,7,8,9,10.
+  · 07/11 ~12h5x: as 10 travas rodando em 2º plano → saída em /private/tmp/claude-501/-Users-imac-Projetos-p1fast-worktrees-tv-box-aovivo/8158aed6-9e8a-444f-9439-f14c3cb54670/scratchpad/travas-erro4.txt
+    (uma linha por trava; base esperada: pagina-volta 48/1 = a falha da cópia do iPhone; tv-visoes 101/0). Se o arquivo estiver
+    incompleto, rodar de novo. Medição do app: medicoes-tela/erro4b/medir-lugares.mjs <raiz> [pacote] (freadas() ao fechar volta;
+    base pareado.saida.txt: v1..v4 = 430–1997 ms) — rodar ANTES (_versoes/cerebro-tv-pacote-antes-erro4-1107.js) × DEPOIS intercalado.
+  · 07/11 12h2x travas terminaram (scratchpad/travas-erro4.txt): gps-tv 128/0, tv-blocos-gps 28/0, tv-quadro-curvas 35/0, tv-faixa-volta 37/0,
+    trechos-volta 26/0, tv-visoes 102/0, tv-replay 65/0, pagina-volta 48/1 (= base), arquitetura 52/0; tv-tempo-nuvem-posicao SEM placar no
+    filtro — conferir. PONTO DE PARADA: passe /Users/imac/.claude/retomadas/20261107-1222-tvbox.md (RETOMAR 1107-1222); seguir do PRÓXIMO deste bloco.
+### RETOMADA 1107-1222 (07/11, conversa nova depois do /clear; escrita antes da 1ª escrita)
+- Passe × conferido: território tvbox-igual-1107 vivo em ttys002 com os 5 caminhos — confere; emissor 66256, :5199 35349, :5198 68114 vivos —
+  confere; simulador 89F5D023 Booted — confere; git: último auto-save 11:54; M no disco freadas, pagina-volta, tv-visoes, 2 smokes e FICHA +
+  _versoes/node-smoke-pagina-volta-antes-erro4-1107.mjs novo — confere; travas-erro4.txt com tv-tempo-nuvem-posicao vazio — confere.
+  Sigo do PRÓXIMO: rodar tv-tempo-nuvem-posicao → reempacotar app + smoke:tv-app → simulador → medir intercalado.

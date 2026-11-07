@@ -1,0 +1,29 @@
+== ANTES (rodada 1)
+pacote .claude-exec/obra-plano-tvbox-app-20261106/_versoes/cerebro-tv-pacote-antes-erro4-1107.js · 78fd5f753c835607
+quadro() mediana: 200 primeiros 0.04 ms · 200 últimos 0.13 ms
+== COM JIT · 21026 pontos · 4206 mensagens · total 8.5 s
+gps() por mensagem: mediana 0.26 ms · p99 1.64 · pior 22.1
+quadro(): mediana 0.11 ms · p99 13.54 · texto 280–22916 bytes
+freadas() ao fechar volta: v1=511 ms · v2=639 ms · v3=855 ms · v4=1365 ms
+== DEPOIS (rodada 1)
+pacote ios/p1fast-tv/Resources/cerebro-tv.js · 2a626aee7528e111
+quadro() mediana: 200 primeiros 0.04 ms · 200 últimos 0.20 ms
+== COM JIT · 21026 pontos · 4206 mensagens · total 4.9 s
+gps() por mensagem: mediana 0.27 ms · p99 1.45 · pior 75.7
+quadro(): mediana 0.10 ms · p99 12.94 · texto 280–22916 bytes
+freadas() ao fechar volta: v1=25 ms · v2=14 ms · v3=11 ms · v4=21 ms
+== ANTES (rodada 2)
+pacote .claude-exec/obra-plano-tvbox-app-20261106/_versoes/cerebro-tv-pacote-antes-erro4-1107.js · 78fd5f753c835607
+quadro() mediana: 200 primeiros 0.03 ms · 200 últimos 0.13 ms
+== COM JIT · 21026 pontos · 4206 mensagens · total 8.8 s
+gps() por mensagem: mediana 0.26 ms · p99 1.30 · pior 79.5
+quadro(): mediana 0.10 ms · p99 11.40 · texto 280–22916 bytes
+freadas() ao fechar volta: v1=437 ms · v2=960 ms · v3=916 ms · v4=1682 ms
+== DEPOIS (rodada 2)
+pacote ios/p1fast-tv/Resources/cerebro-tv.js · 2a626aee7528e111
+quadro() mediana: 200 primeiros 0.04 ms · 200 últimos 0.12 ms
+== COM JIT · 21026 pontos · 4206 mensagens · total 4.5 s
+gps() por mensagem: mediana 0.26 ms · p99 1.17 · pior 8.5
+quadro(): mediana 0.09 ms · p99 11.93 · texto 280–22916 bytes
+freadas() ao fechar volta: v1=19 ms · v2=9 ms · v3=12 ms · v4=9 ms
+IMPRESSÃO IGUAL antes×depois: 89e401a8e0484772d1063b0b1114e036 438d9006f17f9962040e3bb04cc2a2f5 30ca452e59b17f1f83ddba371f4ea170

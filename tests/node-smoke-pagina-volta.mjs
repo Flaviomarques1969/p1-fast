@@ -43,6 +43,12 @@ t('linhas que não são GPS ficam de fora', pontosDaGravacao(jsonl).length === r
 const dobrado = montarPaginaVolta(jsonl.concat(jsonl));
 t('controle: gravação com as linhas repetidas → mesma página', dobrado.sessao.nPontos === pJ.sessao.nPontos
   && dobrado.voltas.length === 2 && dobrado.voltas.every((v, i) => v.tempoS === pJ.voltas[i].tempoS), dobrado.sessao.nPontos);
+// o ponto que pontosDaGravacao devolve ({lat, lng, t}, sem tWall) é o que o replay da TV dá ao cérebro (replay-tv.js): ler de
+// novo dá os MESMOS pontos — antes de 07/11 ficavam todos de fora e a Frenagem do replay dizia «nenhuma volta fechada»
+const lidos = pontosDaGravacao(jsonl);
+t('ponto já lido (só t, como o replay entrega) lê igual', lidos.length > 1000 && JSON.stringify(pontosDaGravacao(lidos)) === JSON.stringify(lidos), pontosDaGravacao(lidos).length + ' × ' + lidos.length);
+t('ponto com t e tWall diferentes: vale o tWall (o mesmo do feedGps)', pontosDaGravacao([{ lat: -15.7, lng: -47.9, tWall: 5000, t: 9 }])[0].t === 5000);
+t('controle: linha do .jsonl (com Dados) sem TWall NÃO usa o t solto', pontosDaGravacao([{ Tipo: 'gps', t: 123, Dados: { lat: -15.7, lon: -47.9 } }]).length === 0);
 
 // 2) km/h gravado × distância andada
 t('real 21/06: km/h veio 3,6× (leitor antigo) → razão ≈3,6, fator 1/3,6 e aviso', perto(pR.sessao.kmhRazao, 3.6, 0.1)

@@ -40,7 +40,9 @@ function num(v) { return typeof v === 'number' && Number.isFinite(v) ? v : null;
 /**
  * Linhas da gravação → pontos no formato do evento 'gps' do canal, em ordem, sem repetição.
  * Aceita: linha do .jsonl do notebook {Tipo:'gps', TWall, Dados:{lat, lon, kmh, fix, hacc, gLong, gLat, zeroOk}},
- * amostra do replay {tipo:'gps', tWall, lat, lon, kmh} e o próprio ponto do canal {lat, lng, kmh, tWall}.
+ * amostra do replay {tipo:'gps', tWall, lat, lon, kmh}, o próprio ponto do canal {lat, lng, kmh, tWall} e o ponto que
+ * esta função devolve {lat, lng, t} (sem tWall, o instante é o t — a MESMA leitura do feedGps do cérebro da TV; antes
+ * de 07/11 o ponto do replay, que só tem t, ficava de fora e a Frenagem do replay dizia «nenhuma volta fechada»).
  */
 export function pontosDaGravacao(linhas) {
   const out = [];
@@ -49,12 +51,15 @@ export function pontosDaGravacao(linhas) {
     const tipo = l.Tipo ?? l.tipo;
     if (tipo != null && tipo !== 'gps') continue;
     const d = l.Dados && typeof l.Dados === 'object' ? l.Dados : l;
-    const lat = num(d.lat), lng = num(d.lng ?? d.lon), t = num(l.TWall ?? l.tWall ?? d.tWall);
+    const lat = num(d.lat), lng = num(d.lng ?? d.lon), t = num(l.TWall ?? l.tWall ?? d.tWall ?? (d === l ? l.t : null));
     if (lat == null || lng == null || t == null) continue;
     out.push({
       lat, lng, t,
       kmh: num(d.kmh), fix: num(d.fix), hacc: num(d.hacc ?? d.accM),
       gLong: num(d.gLong), gLat: num(d.gLat), zeroOk: d.zeroOk === true,
+      // erro 9 (07/11): pancada vertical e giro da traseira seguem para o replay (sem eles, Suspensão e traseira somem no
+      // estudo de outro dia); gravação antiga sem os dois → null, e o cérebro diz «sem gVert» em vez de «pista lisa»
+      gVert: num(d.gVert), giroZ: num(d.giroZ),
       source: typeof d.source === 'string' ? d.source : 'racebox',
     });
   }
@@ -187,13 +192,37 @@ export function montarPaginaVolta(linhas, opts = {}) {
   // gravação acabada = transmissão acabou: o relógio passa do SEM_DADO_MS e conta a parada em curso (erro 6, 07/11)
   const ultT = crus.length ? crus[crus.length - 1].t : null;
   const snap = cerebro.snapshot(ultT == null ? null : (transmissaoAcabou ? ultT + SEM_DADO_MS + 1 : ultT));
+  return paginaDoSnapshot(snap, {
+    inicioT: crus.length ? crus[0].t : null, fimT: crus.length ? crus[crus.length - 1].t : null,
+    duracaoS: crus.length ? r1((crus[crus.length - 1].t - crus[0].t) / 1000) : 0,
+    nPontos: crus.length, nAceitos: aceitos, kmhMax: kmhMax != null ? r1(kmhMax) : null,
+    temG, kmhRazao: kmh.razao, kmhFator: kmh.fator === 1 ? 1 : r3(kmh.fator), avisoKmh: kmh.aviso,
+  });
+}
+
+/** Faixa de km/h de uma volta fechada pelo perfil (memo: o perfil de volta fechada nunca muda no cérebro). */
+function faixaKmh(perfil, memo) {
+  const guardada = memo ? memo.get(perfil) : null;
+  if (guardada) return guardada;
+  let vMax = null, vMin = null;
+  for (const s of perfil) {
+    if (s.kmh == null) continue;
+    if (vMax == null || s.kmh > vMax) vMax = s.kmh;
+    if (vMin == null || s.kmh < vMin) vMin = s.kmh;
+  }
+  const f = { vMax, vMin };
+  if (memo) memo.set(perfil, f);
+  return f;
+}
+
+/**
+ * Snapshot do cérebro da TV (com a opção guardarVoltas) + resumo da sessão → PacoteVolta. A conta de montarPaginaVolta
+ * depois que a gravação passou pelo cérebro; separada (erro 4, 07/11) para a TV montar a página com o cérebro AO VIVO,
+ * sem refazer a sessão inteira a cada volta. memo (WeakMap, opcional) guarda a faixa de km/h de cada perfil.
+ */
+export function paginaDoSnapshot(snap, sessao, memo) {
   const voltas = snap.voltas.map(v => {
-    let vMax = null, vMin = null;
-    for (const s of v.perfil) {
-      if (s.kmh == null) continue;
-      if (vMax == null || s.kmh > vMax) vMax = s.kmh;
-      if (vMin == null || s.kmh < vMin) vMin = s.kmh;
-    }
+    const { vMax, vMin } = faixaKmh(v.perfil, memo);
     // inicioT/fimT (carimbos da chegada) e descarte (aquecimento/resfriamento/parada, regra do cérebro da TV):
     // repassados para o consumidor da nuvem (volta-sozinha.js) gravar a volta com hora e validade — 31/10/2026
     return { n: v.n, inicioT: v.inicioT ?? null, fimT: v.fimT ?? null, descarte: v.descarte || null,
@@ -206,18 +235,101 @@ export function montarPaginaVolta(linhas, opts = {}) {
       trechos: v.trechos || null, rastro: v.rastro, perfil: v.perfil };
   });
   return {
-    sessao: {
-      inicioT: crus.length ? crus[0].t : null, fimT: crus.length ? crus[crus.length - 1].t : null,
-      duracaoS: crus.length ? r1((crus[crus.length - 1].t - crus[0].t) / 1000) : 0,
-      nPontos: crus.length, nAceitos: aceitos, kmhMax: kmhMax != null ? r1(kmhMax) : null,
-      temG, kmhRazao: kmh.razao, kmhFator: kmh.fator === 1 ? 1 : r3(kmh.fator), avisoKmh: kmh.aviso,
-    },
+    sessao,
     nSetores: snap.nSetores,
     voltas,
     melhorVolta: snap.melhorVolta,
     melhoresSetores: snap.melhoresSetores,
     voltaIdealS: snap.voltaIdealS,
     trechos: snap.trechos,
+  };
+}
+
+const finitoOuNada = v => typeof v !== 'number' || Number.isFinite(v);
+
+/**
+ * Ponto que o cérebro da TV ACEITOU e que pontosDaGravacao leria diferente do que o cérebro leu (null = igual).
+ * Com todos iguais, a gravação refeita por montarPaginaVolta passa pelo cérebro novo exatamente como passou pelo
+ * cérebro ao vivo — então as voltas do cérebro ao vivo SÃO as da página. (gVert e giroZ ficam de fora da página:
+ * só mexem em pancadas e traseira, que a página não leva.)
+ */
+function motivoPontoFora(g) {
+  if (!g || typeof g !== 'object') return 'ponto sem formato';
+  const tipo = g.Tipo ?? g.tipo;
+  if (tipo != null && tipo !== 'gps') return 'tipo ' + tipo;
+  if (g.Dados && typeof g.Dados === 'object') return 'ponto com Dados (linha do .jsonl)';
+  if (g.TWall != null) return 'ponto com TWall (linha do .jsonl)';
+  // instante: tWall; sem tWall, o t (feedGps do cérebro e pontosDaGravacao leem igual — ponto do replay só tem t)
+  if (g.tWall != null ? num(g.tWall) == null : num(g.t) == null) return g.tWall != null ? 'tWall não é número' : 'sem tWall nem t';
+  if (num(g.lat) == null) return 'lat não é número';
+  if (!(num(g.lng) != null || (g.lng == null && num(g.lon) != null))) return 'lng/lon não é número';
+  if (!finitoOuNada(g.kmh) || !finitoOuNada(g.gLong) || !finitoOuNada(g.gLat)) return 'kmh ou G não finito';
+  const precCerebro = g.accM != null ? g.accM : g.hacc;
+  const precPagina = num(g.hacc ?? g.accM);
+  if (!(precCerebro == null ? precPagina == null : precCerebro === precPagina)) return 'precisão lida diferente (accM × hacc)';
+  return null;
+}
+
+/**
+ * Página da volta da sessão AO VIVO (erro 4, 07/11/2026: a tela de freadas da TV recriava o cérebro e passava a sessão
+ * inteira por ele a cada volta fechada — montarPaginaVolta 408/618/929 ms na gravação de 31/10, 3 rodadas). Lê o
+ * cérebro da TV que já está rodando (opções guardarVoltas + guardarPontos): só os pontos NOVOS desde a última leitura
+ * entram no resumo da sessão; as voltas saem do snapshot do próprio cérebro (paginaDoSnapshot).
+ * Dá o MESMO pacote de montarPaginaVolta(cerebro.pontosAceitos(), { transmissaoAcabou }) — régua em
+ * tests/node-smoke-tv-visoes.mjs — e usa esse caminho antigo quando não dá para garantir:
+ *  - algum ponto aceito que pontosDaGravacao leria diferente do cérebro (motivoPontoFora);
+ *  - velocidade com fator ≠ 1 (leitor antigo ×3,6: a página corrige o km/h e refaz a sessão);
+ *  - volta fechada sem perfil (cérebro sem guardarVoltas);
+ *  - transmissão acabou com a parada ainda não contada no cérebro (snapshot de um quadro antes).
+ * O snapshot é tirado no instante do último ponto aceito (sem efeito no cérebro: a parada só se marca com o relógio
+ * passando do SEM_DADO_MS). Cérebro outro (replay recria) = recomeça do zero.
+ * @returns {{ ler(cerebro, o?: { transmissaoAcabou?: boolean }): object, caminho(): { aoVivo: boolean, motivo: string|null } }}
+ */
+export function criarPaginaAoVivo() {
+  const memo = new WeakMap();
+  let vistos = null, lidos = 0, conf = null, kmhMax = null, temG = false, iniT = null, fimT = null, fora = null;
+  let caminho = { aoVivo: false, motivo: 'nenhuma leitura' };
+  function zerar(aceitos) {
+    vistos = aceitos; lidos = 0; conf = criarConferenciaKmh();
+    kmhMax = null; temG = false; iniT = null; fimT = null; fora = null;
+  }
+  return {
+    ler(cerebro, o = {}) {
+      const { transmissaoAcabou = true } = o;
+      const aceitos = cerebro && typeof cerebro.pontosAceitos === 'function' ? cerebro.pontosAceitos() : [];
+      if (aceitos !== vistos || aceitos.length < lidos) zerar(aceitos);
+      const antigo = motivo => {
+        caminho = { aoVivo: false, motivo };
+        return montarPaginaVolta(aceitos, { transmissaoAcabou });
+      };
+      for (; lidos < aceitos.length && !fora; lidos++) {
+        const g = aceitos[lidos];
+        const m = motivoPontoFora(g);
+        if (m) { fora = m + ' (ponto ' + (lidos + 1) + ')'; break; }
+        const kmh = num(g.kmh), tg = g.tWall != null ? g.tWall : g.t;
+        conf.somar({ t: tg, lat: g.lat, lng: g.lng != null ? g.lng : g.lon, kmh });
+        if (kmh != null && (kmhMax == null || kmh > kmhMax)) kmhMax = kmh;
+        if (g.zeroOk === true && num(g.gLong) != null) temG = true;
+        if (iniT == null) iniT = tg;
+        fimT = tg;
+      }
+      if (fora) return antigo(fora);
+      if (!aceitos.length) return antigo('nenhum ponto aceito');
+      const kmh = conf.resultado();
+      if (kmh.fator !== 1) return antigo('velocidade corrigida pela distância (fator ' + r3(kmh.fator) + ')');
+      const snap = cerebro.snapshot(fimT);
+      if (!snap.agora || snap.agora.t !== fimT) return antigo('snapshot não está no último ponto aceito');
+      if (snap.voltas.some(v => !Array.isArray(v.perfil))) return antigo('volta sem perfil (cérebro sem guardarVoltas)');
+      if (transmissaoAcabou && snap.parado && !snap.parado.contada) return antigo('transmissão acabou com parada não contada');
+      caminho = { aoVivo: true, motivo: null };
+      return paginaDoSnapshot(snap, {
+        inicioT: iniT, fimT, duracaoS: r1((fimT - iniT) / 1000),
+        nPontos: aceitos.length, nAceitos: aceitos.length, kmhMax: kmhMax != null ? r1(kmhMax) : null,
+        temG, kmhRazao: kmh.razao, kmhFator: 1, avisoKmh: kmh.aviso,
+      }, memo);
+    },
+    /** Por onde saiu a última página (régua e medição): ao vivo, ou o caminho antigo e por quê. */
+    caminho() { return { ...caminho }; },
   };
 }
 
@@ -277,4 +389,4 @@ export function compararVoltas(va, vb, o = {}) {
     distRefM: Math.round(distRef), serie, porTrechos, trechos, perdeu, ganhou, setores };
 }
 
-export default { pontosDaGravacao, conferirKmh, montarPaginaVolta, compararVoltas };
+export default { pontosDaGravacao, conferirKmh, criarConferenciaKmh, montarPaginaVolta, paginaDoSnapshot, criarPaginaAoVivo, compararVoltas };

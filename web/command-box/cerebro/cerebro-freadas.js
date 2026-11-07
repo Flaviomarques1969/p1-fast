@@ -3,7 +3,7 @@
 // freando, e a distância que ele percorreu do ponto de frenagem de cada volta, comparando isso, para a gente poder ver
 // como que ficou o comportamento do carro e o resultado disso na volta").
 //
-// Módulo PURO: entra o PacoteVolta de cerebro-pagina-volta.js (montarPaginaVolta), sai o PacoteFreadas — a tela do
+// Módulo PURO: entra o PacoteVolta de cerebro-pagina-volta.js (montarPaginaVolta ou, na TV, criarPaginaAoVivo), sai o PacoteFreadas — a tela do
 // computador (web/volta/freadas.html) e a TV do box só desenham. Não refaz G nem corte de volta/trecho: a freada de
 // cada passagem é a MESMA conta da TV (medirFrenagem / recorte / serieDistancia de cerebro-tv-blocos-gps.js); o tempo e
 // os km/h de cada curva vêm dos trechos que a peça da TV já mediu (v.trechos, alinhado com trechos.lista).
@@ -96,8 +96,33 @@ function tracado(v) {
   return out;
 }
 
-/** PacoteVolta (montarPaginaVolta) → PacoteFreadas. */
-export function analisarFreadas(pacote) {
+/**
+ * medirPassagem guardada (erro 4, 07/11/2026: a TV refaz as freadas a cada volta fechada). A passagem de uma volta
+ * FECHADA não muda: o perfil, os trechos e o n da volta ficam como estão desde o fechamento (cerebro-gps-tv.js
+ * fecharVolta) e o trecho é o do cadastro do cérebro. memo: WeakMap perfil → Map(i → medida). Sai CÓPIA rasa da
+ * passagem, porque analisarFreadas escreve deltaS/vsRef nela (a referência pode mudar a cada volta).
+ */
+function medirPassagemGuardada(v, tr, i, memo) {
+  if (!memo || !Array.isArray(v.perfil)) return medirPassagem(v, tr, i);
+  let porTrecho = memo.get(v.perfil);
+  if (!porTrecho) { porTrecho = new Map(); memo.set(v.perfil, porTrecho); }
+  let g = porTrecho.get(i);
+  if (!g || g.tr !== tr || g.trechos !== v.trechos || g.n !== v.n) {
+    const r = medirPassagem(v, tr, i);
+    g = { tr, trechos: v.trechos, n: v.n, passagem: r.passagem, serie: r.serie };
+    porTrecho.set(i, g);
+  }
+  return { passagem: { ...g.passagem }, serie: g.serie };
+}
+
+/**
+ * PacoteVolta (montarPaginaVolta / criarPaginaAoVivo) → PacoteFreadas.
+ * @param {object} [o]
+ * @param {WeakMap} [o.memo]  guarda a medida de cada passagem entre chamadas (mesma sessão, cérebro ao vivo da TV);
+ *   sem ele, tudo medido de novo. A referência, deltaS, vsRef, consistência e voltas se refazem sempre.
+ */
+export function analisarFreadas(pacote, o = {}) {
+  const memo = o && o.memo instanceof WeakMap ? o.memo : null;
   const voltasIn = pacote && Array.isArray(pacote.voltas) ? pacote.voltas : [];
   const lista = pacote && pacote.trechos && Array.isArray(pacote.trechos.lista) ? pacote.trechos.lista : [];
   const validas = voltasIn.filter(v => !v.descarte && Number.isFinite(v.tempoS));
@@ -113,7 +138,7 @@ export function analisarFreadas(pacote) {
     if (tr.tipo !== 'curva') return;
     const passagens = [], series = [];
     for (const v of voltasIn) {
-      const { passagem, serie } = medirPassagem(v, tr, i);
+      const { passagem, serie } = medirPassagemGuardada(v, tr, i, memo);
       passagens.push(passagem);
       if (serie) series.push(serie);
     }

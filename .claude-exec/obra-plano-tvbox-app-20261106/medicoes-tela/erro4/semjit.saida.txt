@@ -1,0 +1,13 @@
+== ANTES SEM JIT
+pacote .claude-exec/obra-plano-tvbox-app-20261106/_versoes/cerebro-tv-pacote-antes-erro4-1107.js · 78fd5f753c835607
+== SEM JIT · 21026 pontos · 4206 mensagens · total 50.2 s
+gps() por mensagem: mediana 2.37 ms · p99 14.88 · pior 104.5
+quadro(): mediana 0.27 ms · p99 17.91 · texto 280–22916 bytes
+freadas() ao fechar volta: v1=4447 ms · v2=6011 ms · v3=7551 ms · v4=13069 ms
+== DEPOIS SEM JIT
+pacote ios/p1fast-tv/Resources/cerebro-tv.js · 2a626aee7528e111
+== SEM JIT · 21026 pontos · 4206 mensagens · total 17.6 s
+gps() por mensagem: mediana 2.24 ms · p99 10.23 · pior 199.1
+quadro(): mediana 0.24 ms · p99 18.01 · texto 280–22916 bytes
+freadas() ao fechar volta: v1=26 ms · v2=18 ms · v3=31 ms · v4=20 ms
+IMPRESSÃO IGUAL antes×depois: 89e401a8e0484772d1063b0b1114e036 438d9006f17f9962040e3bb04cc2a2f5 30ca452e59b17f1f83ddba371f4ea170
