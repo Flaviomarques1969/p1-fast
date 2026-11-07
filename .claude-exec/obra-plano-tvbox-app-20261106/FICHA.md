@@ -1733,3 +1733,7 @@ PLANO (decidido, padrão da tela mantido, só soma):
    volta atual forte, última apagada. TV web (desenharRastro/novo grupo) + app (entrada-cerebro.js mapa() leva freadas; MapaExtra + MapaGeral).
 4. Provas: smoke novo da freadas-mapa (início/fim/junção/controle sem zeroOk), smoke:tv-app, arquitetura, tv-visoes; regerar bundle volta-sozinha
    e cerebro-tv.js do app; foto simulador; publicar p1box (montar-p1box-tv + conferir) e função; reinstalar Apple TV; anotar PLANO-MIGRACAO-PRODUCAO.md.
+
+## RETOMADA 1107-1530 (07/11, depois do /clear)
+Passe × conferido: plano da seção acima confere; nenhum código editado (git status só PNGs de ensaio + pasta p1box-ar-20261107-antes);
+HEAD a19e79662. Território tvbox-freada-pista-1107 não estava na lista → reivindicado de novo. Segue do passo 1 (freadas-mapa.js).
