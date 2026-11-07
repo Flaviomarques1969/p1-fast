@@ -626,3 +626,5 @@ Correção: memória feedback_p1fast_publica_sem_frase reescrita («P1 NÃO TEM 
 ## 2026-11-07 · CÓDIGO · .claude-exec/obra-plano-tvbox-app-20261106/trava-p1fast-bloco.py · o bloco nunca reconheceria a publicação da TV (p1box)
 O que era: eh_p1fast tratava as marcas genéricas «vercel --prod»/«vercel promote»/«--prod » como «outro projeto» → todo deploy do p1box seguia BLOQUEADO; o aplicador antigo teria reprovado e voltado a cópia.
 Correção: marcas genéricas fora da lista de «outro projeto» (P1FAST_MARCAS_GENERICAS); ensaio numa cópia da trava = 10/10 (5 do P1 passam, 5 controles barrados: CDAI ×2, Casa, apagar dado P1, canal do carro). Trava real ainda NÃO VERIFICADO (depende do aplicador que ele roda).
+
+- 07/11/2026 · CONDUTA · volta-sozinha v3×v4: afirmei (passe 1107-1507) que o app passaria a mostrar «volta de resfriamento»; a fonte (motivoInvalida: entradaBox vence) e o banco mostram «entrou no box». LIÇÃO: efeito na TELA se confere no campo que a tela lê (voltas.motivo_invalidacao), não no pacote. Prova: consulta no banco 18:11 UTC.
