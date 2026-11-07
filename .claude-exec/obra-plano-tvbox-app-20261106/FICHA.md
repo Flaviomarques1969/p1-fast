@@ -1,4 +1,4 @@
-# OBRA — Planejamento do app da TV Box (Apple TV) · aberta 06/11/2026 ~22h
+# OBRA — Planejamento do app da TV Box (Apple TV) · aberta 06/11/2026 ~21h45
 Pedido dele (06/11 ~21h55), depois de ver na TV o app inicial (pista + velocidade + Freadas, fundo azul):
 "faça um planejamento sério de como deve ser este app da tv box. considere tudo que já conversamos a respeito e tudo
 que já foi implantado no navegador em várias fases e faça uma proposta com várias visões."
@@ -6,6 +6,32 @@ Janela: «P1FAST - plano do app da TV Box». Só planejamento: nenhum código do
 
 ## Estado
 - 06/11 21h46: app inicial instalado e aberto na Apple TV (obra-appletv-20261102/FICHA.md, seção PAREADA E INSTALADA).
-- 06/11 ~22h: 3 levantamentos (só leitura) em paralelo: telas/blocos da TV Box web; decisões dele (memória+docs); estado do app
+- 06/11 ~21h45: 3 levantamentos (só leitura) em paralelo: telas/blocos da TV Box web; decisões dele (memória+docs); estado do app
   tvOS + obras abertas. Saída: proposta (página de 1 folha + anexo) + painel clicável para ele escolher visões e ordem.
-- 06/11 ~22h10: levantamento B (decisões dele) recebido — guardado em levantamento-decisoes.md desta pasta.
+- 06/11 ~21h50: levantamento B (decisões dele) recebido — guardado em levantamento-decisoes.md desta pasta.
+- 06/11 ~21h55: os 3 levantamentos voltaram e estão resumidos em LEVANTAMENTOS.md (A navegador · B decisões dele · C app tvOS).
+- 06/11 ~21h55 — DIREÇÃO NOVA DELE (vale por cima do pedido anterior): "crie uma comissão... já conversamos muito e já criamos
+  muitos elementos e componentes. use apenas as idéias e faça algo melhor... com várias visões mas de forma organizada, limpa,
+  de alto desempenho, [com] várias visões a partir de temas importantes de uma corrida."
+  → NÃO portar a TV do navegador. Comissão = agentes independentes (Agent; NUNCA a ferramenta Workflow) com olhares
+  diferentes (ex.: engenheiro de pista, chefe de equipe/estratégia, piloto/coach, diretor de transmissão de TV/visual,
+  arquiteto tvOS/desempenho), cada um com LEVANTAMENTOS.md + regras duras; propõem visões por TEMA da corrida; eu sintetizo.
+  Entrega: proposta (página de 1 folha + anexo, fundo escuro) + painel clicável (perguntar) para ele escolher/ordenar visões.
+- Ponto de parada 06/11 ~21h55 (RETOMAR 1106-2156). Nada de código mudou nesta obra.
+- 06/11 ~21h58 — MAIS 5 ORDENS DELE (mesma direção): "não quero telas estáticas. teremos duas situações: ao vivo na corrida,
+  ou replays para estudo com mecanismo que também já conversamos." · "vá fundo." · "critique." · "cheque" · "avalie se os
+  recursos visuais são os melhores do mundo. o máximo que vc consegue em qualidade."
+  → O app tem DOIS MODOS: AO VIVO (corrida) e REPLAY DE ESTUDO (mecanismo já conversado: cerebro-replay.js — dia→stint→volta→
+  trecho, tocar/pausar, ±5 s, 0,25–8×, repetir curva/volta/A–B, vídeo casado; vídeo = gravação na nuvem da transmissão ao vivo,
+  decisão 30/10). Visões VIVAS (movimento, reagem ao carro), nunca quadro estático. Comissão inclui um CRÍTICO que ataca as
+  propostas, um CONFERENTE que checa cada afirmação contra a fonte, e um AVALIADOR VISUAL contra a referência mundial
+  (transmissão de F1/WEC, telemetria de equipe tipo MoTeC/Pi/Atlas, design de Apple TV) — padrão: o máximo de qualidade.
+
+## RETOMADA 1106-2156 (06/11 ~22h, conversa nova depois do /clear)
+- Passe × conferido agora: FICHA.md e LEVANTAMENTOS.md existem (3.076 B e 9.923 B); `levantamento-decisoes.md` citado acima NÃO
+  existe na pasta (só os 2 arquivos) — o conteúdo do levantamento B está na seção B do LEVANTAMENTOS.md. Território: nenhuma
+  reserva sobre ios/p1fast-tv nem sobre esta worktree (única reserva viva é de outra obra, CDAI treino). Emissor de teste
+  (pid 51814) e servidor :5199 (pid 77825) seguem vivos. Nada de código mudou.
+- Agora: COMISSÃO em 2 ondas (Agent general-purpose; nunca Workflow). Onda 1 = 5 olhares em paralelo, cada um grava em
+  comissao/0N-<olhar>.md. Onda 2 = CRÍTICO + CONFERENTE + AVALIADOR VISUAL sobre os 5 relatórios. Depois: síntese (1 folha +
+  anexo), revisor independente, painel clicável.
