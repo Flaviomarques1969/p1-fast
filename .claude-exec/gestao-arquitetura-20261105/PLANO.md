@@ -2783,3 +2783,34 @@ PRÓXIMO: item 6 «nuvem segura» (abrir no gerenciador, F1).
 - Passe: troca de senha feita por ele 13h09; página a3e0a9767; iPhone 183997134 pronto; próximo = pacote do iPhone. Fonte agora: ramo
   claude/item6-nuvem-segura topo a3e0a9767 (183997134 abaixo), worktree limpo; 183997134 só nesse ramo (não na oficial); ios/ da oficial
   (HEAD 0f55f7bfd) = ios/ de 183997134^ (diff vazio) → cherry-pick entra limpo. Território p1fast-gestao-1105 = esta janela (ttys013).
+- 21h0x FEITO (janela RETOMAR 1106-2049): (1) cherry-pick 183997134 → f0923fa7e na oficial claude/fase2-ia-temperatura (só os 6 de ios/;
+  ios/ entre o instalado 8e82a251c e f0923fa7e = só esses 6 → sem carona). (2) Nuvem lida (só SELECT/GET): GoTrue v2.197.0; 1 conta;
+  usuarios_time só c027 admin 04fef19d; auth.users sem gatilho; ensure_personal_team do ar = reaproveita time onde é ADMIN; postgres
+  bypassrls; cadastro aberto, sem autoconfirm. (3) Conta gerada FORA do git: /Users/imac/Projetos/p1fast-backups/conta-iphone-20261106/
+  (700): conta.env (600: id f0b383b8…, e-mail iphone-flavio@p1fast.invalid — domínio reservado, ninguém recebe «esqueci a senha»; senha 32
+  letras/números) + criar-conta-iphone.sql (600, só o hash bcrypt; md5 4faa6e376da41300dc3f0d99e8307f93). (4) Prova local
+  tools/prova-local-conta-do-aparelho.sh (worktree nuvem-segura, commit 39dacf804): rodada 1 16/17 = RÉGUA (K4 lia a linha do COMMIT;
+  C2 verde cego); rodada 2 17/17 APROVADO com amostra bruta do K4 (real = c027 sem time novo; C1 sem entrada; C2 cria 3º time).
+  Saídas em item6/conta-do-iphone/prova-conta-iphone-rodada{1,2}.txt. colima desligado depois.
+- iPhone dele «unavailable» no devicectl às 21h0x (longe/bloqueado) → a instalação depende de ele estar perto do Mac.
+- FALTA (próxima janela): escrever .claude-exec/PACOTE-conta-do-iphone.md (cabeçalho «# MIGRAR PARA PRODUÇÃO: P1 Fast conta própria do
+  iPhone») — ENTRA: (a) conferir md5 do criar-conta-iphone.sql = 4faa6e37… e rodar no ar via MCP execute_sql (travas no próprio arquivo);
+  (b) conferência só leitura (2 contas, identidade, vínculo admin c027); (c) teste de entrada da conta pelo Mac (POST /token, senha lida
+  do conta.env, sem imprimir) + logout dessa entrada; (d) cópia .bak dos 2 .env.xcconfig (principal e fonte da rotina) e acrescentar
+  P1FAST_CONTA_EMAIL/SENHA nos dois; (e) COMMIT-OFICIAL = f0923fa7e + git -C fonte checkout --detach f0923fa7e (mesmo comando, a rotina
+  roda de hora em hora); (f) reassinar.sh --agora com o iPhone perto; conferir Info.plist do .app (e-mail igual, senha 32, sem imprimir).
+  Validação: auth_logs com entrada da conta do aparelho depois de ele abrir o app; tela inicial (não «Instalação sem a conta»).
+  Desfazer: delete from auth.users where id = '<CONTA_ID>' (cascata) + COMMIT-OFICIAL/fonte de volta a 8e82a251c + .env.xcconfig dos .bak.
+  NÃO ENTRA: celular do Bruno (app vencido 05/11), notebook/TV, regras da nuvem (0058), disable_signup, GitHub, tirar a conta pessoal.
+
+## RETOMADA 1106-2059 (06/11 21h0x, janela nova após /clear) — passe × fonte
+- Passe: falta só o PACOTE. Fonte agora: md5 do criar-conta-iphone.sql = 4faa6e37… (bate); conta.env 600 com as 3 chaves; f0923fa7e na
+  oficial; COMMIT-OFICIAL/fonte = 8e82a251c; nenhum .env.xcconfig com P1FAST_CONTA_*; iPhone do Flávio unavailable 21h01.
+- ACHADO: o app compilado da rotina (06/11 00:56) vale até 13/11 00:56 (> 144 h) → `--agora` reinstalaria ESSE app, sem a conta
+  (Info.plist sem P1FAST_CONTA_EMAIL). Pacote ganhou o item f: mover o .app para .bak antes do --agora (força compilar da fonte).
+- Executor da nuvem: CLI `db query --linked` e MCP = postgres (lido, só leitura; 1 conta, 1 admin c027) → pacote usa `-f` com o arquivo
+  (hash fora da conversa). Catraca da rotina hoje = 45/45 (13 s).
+- FEITO: .claude-exec/PACOTE-conta-do-iphone.md (sem hash nem senha). Nada no ar; frase entregue a ele.
+- 21:32 MIGRADO (frase dele ~21h27): conta do iPhone na nuvem (2/2/2/2), app f0923fa7e instalado e entrando (21:31:17, sem time novo);
+  rotina COMMIT-OFICIAL = f0923fa7e, 45/45. Detalhe: .claude-exec/PACOTE-conta-do-iphone.md «Resultado». Fila segue: P2-A (chave
+  só-leitura no notebook + fechar GitHub), item 10 FuelTech na fila.json, P4-A nos pacotes dos itens 3 e 6; furo da rotina (> 144 h) anotado.

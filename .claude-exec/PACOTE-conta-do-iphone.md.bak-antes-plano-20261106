@@ -1,0 +1,73 @@
+# MIGRAR PARA PRODUÇÃO: P1 Fast conta própria do iPhone
+
+> Status: PRONTO E PROVADO EM DESENVOLVIMENTO (06/11/2026 21h0x). Nada no ar: a conta não existe na nuvem, o iPhone
+> segue com o app de 06/11 00:56.
+> Origem: item 6 «nuvem segura» da fila da arquitetura (`.claude-exec/gestao-arquitetura-20261105/PLANO.md`, blocos
+> «RETOMADA 1106-2049» e «RETOMADA 1106-2059»).
+
+## O que é
+Hoje o app do iPhone entra na nuvem com a conta PESSOAL do Flávio, e a senha estava escrita no código (GitHub público).
+Ele trocou a senha às 13h09 de 06/11 — desde então o app instalado no iPhone não entra mais (esperado, decisão C).
+Este pacote dá ao iPhone uma conta SÓ DELE (`iphone-flavio@p1fast.invalid`, admin do time c027a716 — o mesmo nível da
+conta de hoje), com a senha fora do git, e instala a versão do app que lê essa conta da instalação.
+
+## As peças (conferidas 06/11 21:01)
+- App: commit `f0923fa7e` na linha oficial `claude/fase2-ia-temperatura` (cherry-pick de `183997134`; 6 arquivos de
+  `ios/`; entre o instalado `8e82a251c` e `f0923fa7e`, `ios/` muda só nesses 6 — sem carona).
+- Conta: `/Users/imac/Projetos/p1fast-backups/conta-iphone-20261106/` (pasta 700, fora do git):
+  `conta.env` (600: CONTA_ID, CONTA_EMAIL, CONTA_SENHA — 32 letras/números) e `criar-conta-iphone.sql` (600, só o hash
+  bcrypt; md5 `4faa6e376da41300dc3f0d99e8307f93`; travas dentro: exige 1 conta antes, conta inexistente, 1 admin no c027).
+- Prova local: `tools/prova-local-conta-do-aparelho.sh` (worktree `nuvem-segura`, commit `39dacf804`), servidor de login
+  na versão da nuvem (v2.197.0) e `ensure_personal_team` copiada do ar — rodada 2 = 17/17 APROVADO
+  (`.claude-exec/gestao-arquitetura-20261105/item6/conta-do-iphone/prova-conta-iphone-rodada2.txt`; rodada 1 16/17 = régua, triada).
+- Executor da nuvem: `supabase db query --linked` e MCP rodam como `postgres` (lido 21h0x, só leitura) = o papel da prova.
+
+## ENTRA
+a. Criar a conta na nuvem: `md5 -q criar-conta-iphone.sql` = `4faa6e37…` e então, do checkout principal (vínculo
+   `fvhwltzhytpnhlqbttmd`): `supabase db query --linked -f /Users/imac/Projetos/p1fast-backups/conta-iphone-20261106/criar-conta-iphone.sql`
+   (o arquivo roda como está; o hash nunca passa pela conversa).
+b. Conferência só leitura: 2 contas; 1 identidade `email` da conta nova; vínculo admin dela no c027; nenhum time novo (2 times).
+c. Teste de entrada pelo Mac: `POST /auth/v1/token?grant_type=password` com a senha lida do `conta.env` por variável
+   (nunca impressa) → 200 e `user.id` = CONTA_ID; depois `POST /auth/v1/logout` dessa entrada.
+d. Cópia `.bak-antes-conta-do-iphone-20261106` dos 2 `.env.xcconfig` (checkout principal e `fonte` da rotina) e
+   acrescentar `P1FAST_CONTA_EMAIL` / `P1FAST_CONTA_SENHA` nos dois (a rotina só copia o arquivo quando falta na fonte —
+   por isso os dois).
+e. Versão oficial da rotina: `COMMIT-OFICIAL` `8e82a251c` → `f0923fa7e` (backup `COMMIT-OFICIAL.bak-antes-conta-do-iphone-20261106`)
+   + `git -C /Users/imac/Projetos/p1fast-reassinar-celular/fonte checkout --detach f0923fa7e`, no mesmo comando
+   (a rotina roda de hora em hora; se rodasse entre os dois passos precisando reinstalar, recusaria).
+f. **Forçar a compilação nova** (achado 21h0x): o app compilado de 06/11 00:56 vale até 13/11 00:56 (> 144 h), e com
+   isso o `--agora` REINSTALARIA esse app antigo, sem a conta (Info.plist sem `P1FAST_CONTA_EMAIL`, lido 21h0x). Mover
+   `~/Library/Caches/p1fast-dd-reassinar-celular/Build/Products/Debug-iphoneos/p1fast-ios.app` para
+   `…/p1fast-ios.app.bak-antes-conta-do-iphone-20261106` → a rotina não acha app válido e compila da fonte.
+   Com o iPhone perto e desbloqueado: `/Users/imac/Projetos/p1fast-reassinar-celular/reassinar.sh --agora`.
+   Antes de dar por instalado: Info.plist do app novo com `P1FAST_CONTA_EMAIL` = CONTA_EMAIL e senha de 32 (sem imprimir);
+   `reassinar.sh --tem-chave` = 0; `log.txt` com «INSTALADO».
+
+## NÃO ENTRA
+- Celular do Bruno (app vencido em 05/11 — outro pedido), notebook, TV do box.
+- Regras da nuvem (0058), fechar o cadastro aberto (`disable_signup`), GitHub, tirar a conta pessoal do Flávio.
+- Página de troca de senha (já usada por ele às 13h09; roda no Mac, não vai para o ar).
+- Mudar a lógica do `reassinar.sh` (o furo do item f fica anotado em «Riscos»; aqui só se contorna movendo o app).
+
+## Validação pós-publicação
+1. Nuvem: `auth.users` = 2, conta nova com `email_confirmed_at`; vínculo admin c027; times = 2 (sem «Equipe pessoal» nova).
+2. Depois de o Flávio abrir o app no iPhone: registro de login da nuvem (auth_logs, só leitura) com `POST /token` 200 da
+   conta nova; `ensure_personal_team` devolve c027 (times continua 2).
+3. Tela do iPhone: abre na tela inicial com os dados do time, e não em «Instalação sem a conta do aparelho»
+   (texto de `LoginView.swift:287`; confirmação visual dele).
+4. Rotina: `reassinar.sh --testar` = 45/45 (medido 21h0x, 13 s, antes da migração); fonte em `f0923fa7e` sem alteração (BATE).
+
+## Desfazer
+- Conta: `delete from auth.users where id = '<CONTA_ID do conta.env>';` (identidade e vínculo saem junto, ON DELETE CASCADE;
+  provado na prova local: volta a 1/1/2/1).
+- Rotina: `COMMIT-OFICIAL` do `.bak` + `git -C fonte checkout --detach 8e82a251c`; os 2 `.env.xcconfig` dos `.bak`;
+  app antigo de volta do `.bak` do item f.
+- Atenção: a versão `8e82a251c` usa a senha antiga, que não vale mais desde 13h09 — desfazer o app NÃO devolve a nuvem ao iPhone.
+
+## Riscos e limites
+- iPhone longe/bloqueado (21h01: `unavailable`): os itens a–e sobem sem ele; o f espera o aparelho. A frase vale 2 h.
+- Furo da rotina (não corrigido aqui): desde o perfil novo de 06/11, trocar a versão oficial NÃO força compilar enquanto
+  o app compilado vale mais de 144 h. Toda migração de app pela rotina precisa do item f até a rotina ser consertada.
+- A rotina não confere a conta no app (só a chave da nuvem): app compilado sem `P1FAST_CONTA_*` instalaria e não entraria.
+  Coberto aqui pela conferência do item f e pelos 2 `.env.xcconfig`.
+- Cadastro da nuvem continua aberto (qualquer conta nova ganha time próprio) — outro item da fila.

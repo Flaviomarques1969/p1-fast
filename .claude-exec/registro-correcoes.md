@@ -564,3 +564,7 @@ Correção: página separa recusa de credencial × «sem conexão»; repassador 
 ## 2026-11-06 · CONDUTA · item 6, troca de senha (página tools/trocar-senha) · pedi 3 vezes uma troca que ele já tinha feito às 13h09
 O que era: ele perguntou «o que está esperando?» e eu respondi da minha conversa («falta você trocar») sem olhar o registro de login da nuvem, que eu posso ler e mostrava a troca feita às 13h09; segui repetindo instruções e reabri a página.
 Correção: conferido no auth_logs (entrada 200, gravação 200, encerrar todas 204), aba fechada, área de transferência limpa. Lição: ação dele que deixa rastro (login, nuvem, arquivo) se confere no rastro ANTES de repetir o pedido ou dizer que espero por ele.
+
+## 2026-11-06 · CONDUTA · migração conta do iPhone · cópia .bak do .env.xcconfig nasceu DENTRO do repositório (não ignorada)
+O que era: o .gitignore só cobre «.env.xcconfig» exato; a cópia «.env.xcconfig.bak-…» apareceu como arquivo novo e o auto-save a levaria ao git (sem senha, só a chave pública).
+Correção: movida para p1fast-backups/conta-iphone-20261106/ (600) antes de qualquer commit (`git log --all` vazio). Lição: cópia de arquivo fora do git vai para a pasta de backups, nunca ao lado dele no repositório.

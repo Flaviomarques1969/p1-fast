@@ -1,0 +1,24 @@
+  [OK] conta.env: id, e-mail e senha (32 letras, não exibida)
+  [OK] senha só com letras e números (o .xcconfig corta em // e expande $)
+  [OK] rede docker da prova
+  [OK] Postgres local de pé
+  [OK] servidor de login local na versão da nuvem: v2.197.0
+NOTICE:  extension "pgcrypto" already exists, skipping
+  [OK] times e usuarios_time locais (colunas e restrições do ar)
+  [OK] ensure_personal_team = cópia literal do ar
+  [OK] nuvem local no retrato do ar: 1 conta, admin do c027, 2 times
+  (arquivo final gerado agora: /Users/imac/Projetos/p1fast-backups/conta-iphone-20261106/criar-conta-iphone.sql)
+  [OK] arquivo da nuvem: sem a senha, com hash bcrypt, id, e-mail e papel admin
+  md5 do arquivo que a prova roda (= o que vai para a nuvem): 4faa6e376da41300dc3f0d99e8307f93
+--- REAL: o arquivo da nuvem, rodado pelo papel postgres (o mesmo do executor da nuvem)
+  [OK] arquivo da nuvem aplicado pelo papel postgres (antes 1/1/2/1 contas/identidades/times/vínculos)
+  [OK] depois: 1 conta, 1 identidade e 1 vínculo a mais, nenhum time novo (2/2/2/2)
+  [FALHA] K1 entra · K2 renova · K3 /user · K4 time c027 sem time novo · K5 senha errada 400 · K6 conta de hoje entra — falhou: K4
+  [OK] repetir o arquivo é barrado pela TRAVA e nada muda (TRAVA: esperado 1 conta antes, achei 2)
+  [OK] desfazer (1 linha) volta ao retrato de antes: 1/1/2/1
+--- C1 controle: hash de OUTRA senha (tem de cair em K1)
+  [OK] C1 bateu em K1 (falhou: K1 K2 K3 K4)
+--- C2 controle: conta como «membro» (tem de cair SÓ em K4)
+  [OK] C2 caiu só em K4 (ganharia «Equipe pessoal» nova): K4
+  [OK] fim: nuvem local de volta ao retrato de antes (1/1/2/1)
+RESULTADO: 16/17 — REPROVADO
