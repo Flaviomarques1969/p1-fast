@@ -289,13 +289,22 @@ t('régua ligada: a gravação de 31/10 fecha 4 voltas e a melhor é a 3', V.len
   t('nuvem na TV: sem título «FORÇA G», sem rótulo «<trecho> · N passagens», sem legenda do fantasma', sobra.length === 0, sobra);
 }
 
-// ════ 4) posicao — a posição na LARGURA DO ASFALTO DESENHADO NO MAPA (Flávio 07/11 01h06) ════
+// ════ 4) posicao — a posição na LARGURA REAL DO ASFALTO, 12 m (Flávio 07/11 01h06; 07/11 ~19h painel p1fast-grossura-pista-1815
+//      item 1 = A: contra os 12 m reais, não contra o traço desenhado de ~35 m) ════
 {
   // régua da FONTE: o desenho da pista no mockup (o mesmo que a TV mostra), lido aqui sem passar pelo cérebro
   const HTML = readFileSync(new URL('../_design-reference/mockup-command-box-vista-piloto.html', import.meta.url), 'utf8');
   const asf = /<use href="#track"[^>]*stroke="url\(#asphalt\)"[^>]*stroke-width="(\d+(?:\.\d+)?)"/.exec(HTML);
   const esc = /<use href="#track"[^>]*stroke="url\(#runoff\)"[^>]*stroke-width="(\d+(?:\.\d+)?)"/.exec(HTML);
-  t('fonte: meia largura do asfalto do cérebro = metade do traço do asfalto no mockup', asf && +asf[1] === 2 * ASFALTO_MEIA_U, [asf && asf[1], ASFALTO_MEIA_U]);
+  // régua da FONTE para a meia largura: a largura do desenho adotado (desenho-aprovado.json) × a escala do mapa, refeita aqui
+  // pelo conversor geo → mapa (a mesma conta do editor desenho.html), sem passar pelo cérebro
+  const { geoParaCommandBox: GEO } = await import('../web/cockpit/pista-brasilia-commandbox.js');
+  const LARG_M = JSON.parse(readFileSync(new URL('../web/editor-pista/desenho-aprovado.json', import.meta.url), 'utf8')).largura_m;
+  const g0 = GEO(-15.775, -47.899), gx = GEO(-15.775, -47.898), gy = GEO(-15.774, -47.899);
+  const UPM = (Math.hypot(gx.x - g0.x, gx.y - g0.y) / 107.127 + Math.hypot(gy.x - g0.x, gy.y - g0.y) / 110.540) / 2;
+  t('fonte: meia largura do asfalto do cérebro = metade da largura do desenho adotado (12 m) × escala do mapa (±0,01 u)',
+    LARG_M === 12 && Math.abs(ASFALTO_MEIA_U - LARG_M / 2 * UPM) <= 0.01, [LARG_M, UPM, ASFALTO_MEIA_U]);
+  t('controle: a meia largura NÃO é mais a metade do traço desenhado (22 u ≈ 35 m)', asf && Math.abs(+asf[1] / 2 - ASFALTO_MEIA_U) > 5, [asf && asf[1], ASFALTO_MEIA_U]);
   t('fonte: meia largura do escape do cérebro = metade do traço da zebra/escape no mockup', esc && +esc[1] === 2 * ESCAPE_MEIA_U, [esc && esc[1], ESCAPE_MEIA_U]);
   const D = /<path[^>]*id="track"[^>]*\sd="([^"]+)"/.exec(HTML)[1];
   const toks = D.replace(/,/g, ' ').trim().split(/\s+/), TR = [];
@@ -358,14 +367,22 @@ t('régua ligada: a gravação de 31/10 fecha 4 voltas e a melhor é a 3', V.len
   t('bolinha = a conta da fonte (linha central do mockup) no ponto do carro (máx ≤ 0,06 u do arredondamento; ≥ 400 amostras)',
     comCarro.length >= 400 && difFonte[difFonte.length - 1] <= 0.06, [comCarro.length, difFonte[difFonte.length - 1]]);
   t('frac = lado ÷ meia largura do asfalto, preso em −1..+1',
-    comCarro.every(x => { const c = x.b.posicao.carro; return Math.abs(c.frac - Math.max(-1, Math.min(1, c.u / ASFALTO_MEIA_U))) <= 0.006; }));
+    // tolerância = o arredondamento do u (0,05) ÷ meia largura + o do frac (0,0005)
+    comCarro.every(x => { const c = x.b.posicao.carro; return Math.abs(c.frac - Math.max(-1, Math.min(1, c.u / ASFALTO_MEIA_U))) <= 0.05 / ASFALTO_MEIA_U + 0.0006; }));
   const v23 = comCarro.filter(x => x.va.n === 2 || x.va.n === 3);
-  t('voltas 2 e 3 (válidas): o carro sempre dentro do asfalto desenhado (|frac| < 1)', v23.length >= 250 && v23.every(x => !x.b.posicao.carro.alem), v23.length);
+  const v23alem = v23.filter(x => x.b.posicao.carro.alem);
+  console.log('  (medida) voltas 2-3: ' + v23.length + ' leituras, ' + v23alem.length + ' além da borda real (6 m); maior afastamento '
+    + Math.max(...v23.map(x => Math.abs(x.b.posicao.carro.u))).toFixed(2) + ' u');
+  // (a 0,002 u da borda o frac já arredonda para ±1 sem estar além: por isso «≤ 1» do lado de dentro)
+  t('voltas 2 e 3 (válidas): além da borda real a bolinha encosta na borda (|frac| = 1, alem) e nunca passa dela',
+    v23.length >= 250 && v23.every(x => { const c = x.b.posicao.carro; return c.alem ? Math.abs(c.frac) === 1 : Math.abs(c.frac) <= 1; }), v23alem.length);
+  t('voltas 2 e 3: a maior parte da volta fica dentro dos 12 m reais (≥ 80% das leituras)', v23.length - v23alem.length >= 0.8 * v23.length,
+    [v23.length, v23alem.length]);
   t('controle: a bolinha anda dos dois lados (esquerda e direita aparecem na volta 3)',
     v23.some(x => x.b.posicao.carro.lado === 'esquerda') && v23.some(x => x.b.posicao.carro.lado === 'direita'));
   // 07/11: com a linha do desenho finalizado (passa mais perto do caminho do carro) o maior |frac| da volta 3 caiu de > 0,5 para 0,44;
   // o controle continua sendo «não fica parada no meio»: |frac| > 0,3.
-  t('controle: a bolinha usa a largura (|frac| > 0,3 em algum ponto da volta 3)', v23.some(x => Math.abs(x.b.posicao.carro.frac) > 0.3),
+  t('controle: a bolinha usa a largura (|frac| > 0,8 em algum ponto da volta 3 — com o traço de 35 m o máximo era 0,44)', v23.some(x => Math.abs(x.b.posicao.carro.frac) > 0.8),
     Math.max(...v23.map(x => Math.abs(x.b.posicao.carro.frac))));
   t('fase da bolinha = fase do G do último ponto (freio/acel/alivio)', amostras.every(x => x.b.posicao.fase === x.faseUlt));
   t('controle: a bolinha fica vermelha (freio) e azul (acel) em algum momento', amostras.some(x => x.b.posicao.fase === 'freio') && amostras.some(x => x.b.posicao.fase === 'acel'));
@@ -414,16 +431,18 @@ t('régua ligada: a gravação de 31/10 fecha 4 voltas e a melhor é a 3', V.len
   // (com o carro fora da pista do mapa — box — não há bolinha nem anel: esses instantes não contam)
   t('controle: trecho melhor que o melhor, ainda dentro de VERDE_S, nunca fica sem verde (com a bolinha na pista)', semVerdeErrado.length === 0, semVerdeErrado.map(x => ({ n: x.va.n, feitos: x.va.trechos.length, dec: x.va.decorridoS, soma: x.va.trechos.reduce((a, f) => a + f.tempoS, 0), tr: x.va.trechos[x.va.trechos.length - 1].tempoS, m: x.s.trechos.validas.melhoresS[x.va.trechos.length - 1], pos: x.b.posicao })));
 
-  // carro empurrado no mapa (perpendicular à linha central): +5 u → 5 u para a direita; +20 u → fora da pista (deve faltar)
+  // carro empurrado no mapa (perpendicular à linha central): +2 u → 2 u para a direita; +20 u → fora da pista (deve faltar)
   const a0 = comCarro.find(x => x.va.n === 3 && Math.abs(x.b.posicao.carro.u) < 2 && x.pa.length > 50);
   const empurrarMapa = (w) => { const pa = a0.pa.slice(), q = pa[pa.length - 1];
     let kk = 1, m = Infinity; for (let k = 1; k < TR.length; k++) { const d = Math.hypot((TR[k][0] + TR[k - 1][0]) / 2 - q.x, (TR[k][1] + TR[k - 1][1]) / 2 - q.y); if (d < m) { m = d; kk = k; } }
     const A = TR[kk - 1], Bp = TR[kk], L = Math.hypot(Bp[0] - A[0], Bp[1] - A[1]), rx = -(Bp[1] - A[1]) / L, ry = (Bp[0] - A[0]) / L;   // direita (y para baixo)
     pa[pa.length - 1] = { ...q, x: q.x + rx * w, y: q.y + ry * w };
     return criarCerebroTvBlocosGps().pacote({ ...a0.s, perfilAtual: pa }).posicao; };
-  const mais5 = empurrarMapa(5), mais20 = empurrarMapa(20);
-  t('controle: carro empurrado 5 u para a direita → +5 u (±0,3) e frac +0,45', mais5.carro && Math.abs(mais5.carro.u - a0.b.posicao.carro.u - 5) <= 0.3
-    && Math.abs(mais5.carro.frac - a0.b.posicao.carro.frac - 5 / ASFALTO_MEIA_U) <= 0.03, [a0.b.posicao.carro, mais5.carro]);
+  const mais5 = empurrarMapa(2), mais20 = empurrarMapa(20), mais8 = empurrarMapa(8);
+  t('controle: carro empurrado 2 u (≈ 3,2 m) para a direita → +2 u (±0,3) e frac +0,53', mais5.carro && Math.abs(mais5.carro.u - a0.b.posicao.carro.u - 2) <= 0.3
+    && Math.abs(mais5.carro.frac - a0.b.posicao.carro.frac - 2 / ASFALTO_MEIA_U) <= 0.08, [a0.b.posicao.carro, mais5.carro]);
+  t('controle: carro empurrado 8 u (≈ 12,6 m, além da borda real e dentro da zebra) → bolinha na borda direita (frac +1, alem)',
+    mais8.carro && mais8.carro.frac === 1 && mais8.carro.alem === true, mais8.carro);
   t('controle: carro empurrado 20 u → fora da pista do mapa: sem bolinha e sem fantasma, com motivo', mais20.carro === null && mais20.ghost === null && /fora da pista/.test(mais20.motivo), mais20);
   // há volta válida, mas a passagem dela neste corte ficou fora da pista do mapa (ao vivo: a saída do box contando como válida,
   // 07/11): o fantasma falta e o motivo NÃO pode dizer «falta uma volta válida» (era o que a TV escrevia)

@@ -628,3 +628,8 @@ O que era: eh_p1fast tratava as marcas genéricas «vercel --prod»/«vercel pro
 Correção: marcas genéricas fora da lista de «outro projeto» (P1FAST_MARCAS_GENERICAS); ensaio numa cópia da trava = 10/10 (5 do P1 passam, 5 controles barrados: CDAI ×2, Casa, apagar dado P1, canal do carro). Trava real ainda NÃO VERIFICADO (depende do aplicador que ele roda).
 
 - 07/11/2026 · CONDUTA · volta-sozinha v3×v4: afirmei (passe 1107-1507) que o app passaria a mostrar «volta de resfriamento»; a fonte (motivoInvalida: entradaBox vence) e o banco mostram «entrou no box». LIÇÃO: efeito na TELA se confere no campo que a tela lê (voltas.motivo_invalidacao), não no pacote. Prova: consulta no banco 18:11 UTC.
+
+## 2026-11-07 · CONDUTA · ios/p1fast-tv/Sources/App/Info.plist · xcodegen de TESTE (scratchpad) reescreveu o Info.plist do app
+Causa: project.yml de teste fora do repo com `info: { path: <Info.plist do repo> }` — o xcodegen GERA o plist nesse caminho
+(sumiram P1TV_CANAL, UILaunchScreen, nome). Correção: `git checkout --` em ~1 min (grep P1TV_CANAL = 2); teste passou a usar CÓPIA
+do plist no scratchpad + `excludes: ["App/Info.plist"]`. Lição: projeto de teste nunca aponta `info.path` para arquivo do repo.

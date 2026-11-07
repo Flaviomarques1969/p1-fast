@@ -1942,3 +1942,19 @@ Ditado: «pode retirar os losangos, as bolas e os quadrados da pista na tela, po
   Caminho candidato: sala Daily do notebook → RTMP do Daily (US$ 0,015/min) → Cloudflare Stream → HLS no AVPlayer do app (atraso ~10–20 s, não medido).
   (c) LiveKit Swift SDK declara tvOS (17+, conferir Package.swift) mas exigiria trocar o transmissor do notebook. PRÓXIMO: painel do fornecedor/custo.
 - 07/11 18h18 PONTO DE PARADA 1107-1818 (passe ~/.claude/retomadas/20261107-1818-tvbox.md): linha no ar; painel da grossura montado, não aberto (revisor a relançar).
+- 07/11 18h3x (tvbox-velocidades-1107) PROVADO EM CÓDIGO, NADA NO AR: smoke:tv-app 84/84; catraca nova tests/node-smoke-tv-velocidades.mjs 36/36
+  (no package.json: smoke:tv-velocidades e dentro do smoke); vizinhas verdes (arquitetura, quadro, blocos, tempo-nuvem 81/81, volta-sozinha 124/124...).
+  Foto replay 31/10 (scratchpad 42585f42…/depois3.png): anéis sem texto; 2:23,0 · +0,24 · 82 grandes no canto do vídeo; quadrante refeito em colunas
+  (1ª versão cortava «TO…»). xcodebuild tvOS: BUILD SUCCEEDED. Commits: auto-save + o do quadrante em colunas.
+  0059 NÃO aplicada: o filtro automático do Claude Code barrou `supabase db query --linked -f` («Production Deploy»); rpc segue 404 → a TV mostra
+  «Todas · do carro». Vínculo local: copiei project-ref/pooler-url da pasta «P1 Fast» para supabase/.temp (ignorado no git).
+  FALTA: aplicar 0059 (ele autoriza o comando no filtro ou roda com `!`), publicar p1box + Apple TV a partir do HEAD, abrir no Chrome dele, liberar território.
+  TelaGeral.swift liberado para imac-5e (barra de freada no MapaGeral).
+- 07/11 18h2x PONTO DE PARADA 1107-1820 (passe ~/.claude/retomadas/20261107-1820-tvbox.md): seguir da 0059 + publicação.
+- 07/11 RETOMADA 1107-1818: passe conferido — revisor já tinha terminado (todos os números conferem); aplicadas as 4 correções dele no painel p1fast-grossura-pista-1815 (porque/histórico de 01h06 = largura DESENHADA na época; zebra de 30 no app só na visão geral; 1-A quebra 2 provas e revê ESCAPE_MEIA_U 15). JSON válido; cópia de antes no scratchpad da sessão (painel-antes-revisor.html). Painel entregue ao abridor (entra como aba quando ele for ao Chrome); escuta ligada.
+
+## RETOMADA 1107-1820 (07/11, janela «TVBOX - pedido Força G e velocidades»)
+- Passe × conferido: HEAD 4d795a02b (= passe); ar p1box = dpl_GEjh8 (= passe); f5 sem publicação em andamento (mensagem). Ordem dele 17:02/17:54 «P1 é direto» conferida no histórico.
+- 0059: filtro barrou de novo. TV p1box: prévia dpl_CSAPx5VSx2ay5LtaCAq5nu99ur3M 102/102, promoção barrada pelo filtro. Apple TV: instalada e aberta do 4d795a02b. Detalhe no PLANO.
+- FALTA (dele, com `!`): promover a prévia e aplicar a 0059 + linha em schema_migrations.
+- 07/11 ~18h5x ele rodou as 2 linhas com `!`: TV p1box no ar dpl_DuTodC4hFAfcjUKGkfGnPJNUnru8 (102/102), 0059 aplicada e registrada; porta da TV acha a regulagem (5 voltas, 4 gravações). Obra das velocidades ENCERRADA.

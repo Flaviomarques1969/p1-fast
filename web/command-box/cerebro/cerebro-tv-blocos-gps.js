@@ -48,10 +48,11 @@
 //               rotulo «Curva 01 · N passagens» pronto (TV e app escrevem o mesmo texto).
 //   posicao     (Flávio 07/11 01h06, corrigindo o conceito de 06/11: "como se tirasse uma faixa na perpendicular da pista onde
 //               o carro está [...] um zoom da pista, mas só na faixinha [...] ele está ligado com o mapa da pista") a posição
-//               do carro na LARGURA DO ASFALTO DESENHADO NO MAPA, no corte perpendicular onde ele está: o ponto do carro
+//               do carro na LARGURA REAL DO ASFALTO (12 m; até 07/11 ~19h era a largura DESENHADA no mapa, ~35 m — painel
+//               p1fast-grossura-pista-1815 item 1 = A), no corte perpendicular onde ele está: o ponto do carro
 //               (x, y do mapa — a mesma conta que desenha o carro no mapa) projetado na linha central oficial (#track =
 //               pista-cb-polyline.js) → lado com sinal (negativo = à esquerda de quem anda) ÷ meia largura do asfalto
-//               desenhado (ASFALTO_MEIA_U) = carro.frac, de −1 (borda esquerda) a +1 (borda direita). Fantasma = a MELHOR
+//               real (ASFALTO_MEIA_U, 6 m em unidades do mapa) = carro.frac, de −1 (borda esquerda) a +1 (borda direita). Fantasma = a MELHOR
 //               PASSAGEM do trecho em curso (a volta válida com o menor tempo naquele trecho; sem trechos, a melhor volta
 //               válida) no MESMO corte da pista. verde = o trecho que o carro acabou de fechar foi melhor que a melhor
 //               passagem dele (por VERDE_S). Fase do G pela régua do tempoG (bolinha vermelha freando / azul acelerando).
@@ -70,6 +71,7 @@
 
 import { G_FREIO, G_ACEL, PARADO_KMH, trechoVale } from './cerebro-gps-tv.js';
 import { POLILINHA, COMPRIMENTO } from '../pista-cb-polyline.js';
+import { geoParaCommandBox } from '../../cockpit/pista-brasilia-commandbox.js';
 import { kmhParaMs } from '../../../src/domain/velocidade.js';
 import { FREIO_G, SOLTOU_G } from './freadas-mapa.js';
 import { velocidadesExtremas } from './velocidades-extremas.js';
@@ -101,9 +103,17 @@ export const TEMPO_G_TETO_S = 0.5;         // tempo por fase: buraco maior que i
 export const TEMPO_ACEL_G = 0;             // acelerando = ganhando velocidade (o porquê no cabeçalho: medido em 31/10)
 export const NUVEM_G_PASSO = 0.05;         // nuvem de G: casa de 0,05 G
 export const NUVEM_G_LIMITE = 1.5;         // ±1,5 G (acima disso entra na casa da borda)
-export const ASFALTO_MEIA_U = 11;          // posição: meia largura do ASFALTO desenhado no mapa (stroke-width 22 do <use href="#track">
-                                            // do asfalto no mockup-command-box-vista-piloto.html; a catraca confere no mockup)
+// Escala do mapa (unidades do Command Box por metro): a MESMA régua do editor do desenho (web/editor-pista/desenho.html, PXM),
+// dois passos de 0,001° perto da reta (107,127 m de longitude e 110,540 m de latitude em −15,775°) → ~0,633 u/m.
+const _o = geoParaCommandBox(-15.775, -47.899), _ax = geoParaCommandBox(-15.775, -47.898), _ay = geoParaCommandBox(-15.774, -47.899);
+export const MAPA_U_POR_M = (Math.hypot(_ax.x - _o.x, _ax.y - _o.y) / 107.127 + Math.hypot(_ay.x - _o.x, _ay.y - _o.y) / 110.540) / 2;
+export const PISTA_LARGURA_M = 12;         // largura REAL do asfalto (a do desenho adotado, painel p1fast-desenho-pista-1727 = A)
+// posição: meia largura REAL do asfalto em unidades do mapa (6 m ≈ 3,8 u). Flávio 07/11 ~19h, painel p1fast-grossura-pista-1815
+// item 1 = A: a bolinha mede contra os 12 m reais, não contra o traço desenhado (22 u ≈ 35 m), que ficou só visual (item 2 = A).
+export const ASFALTO_MEIA_U = PISTA_LARGURA_M / 2 * MAPA_U_POR_M;
 export const ESCAPE_MEIA_U = 15;           // meia largura da zebra/escape desenhada (stroke-width 30): além disso = fora da pista
+                                            // (box, saída). Entre 3,8 u e 15 u o carro ainda conta na pista: a bolinha encosta na
+                                            // borda (alem = true) — a linha desenhada e o GPS erram alguns metros (07/11 ~19h).
 export const POSICAO_CENTRO_FRAC = 0.05;   // até 5% da meia largura de lado = no centro
 export const FANTASMA_JANELA_FRAC = 0.005; // fantasma: buraco no GPS da volta maior que isso (~27 m) no corte = não inventa o ponto
 export const VERDE_S = 4;                  // o anel verde pisca por isso depois que o carro fecha um trecho melhor que o melhor
