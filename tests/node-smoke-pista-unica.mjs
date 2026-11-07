@@ -7,7 +7,8 @@
 //
 // (A) VARREDURA — toda cópia do cadastro no repositório (git ls-files -co, fora .claude-exec) cai numa classe; o resto REPROVA:
 //     detector 1 = "peça" da casa ou da versão anterior: linha inteira (os 4 números de a/b) ou o par do ápice;
-//     detector 2 = metade ou mais dos nomes de curva da casa + 4 coordenadas dentro do retângulo da pista.
+//     detector 2 = metade ou mais dos nomes de curva da casa + 4 coordenadas dentro do retângulo da pista, com 5+ casas
+//                  decimais (precisão de ponto de cadastro; ponto sintético redondo de teste, como -15.77, não conta).
 //     Classes: casa · cópia idêntica (md5 da casa) · GERADA (tem TODAS as peças da casa e nenhuma entrada antiga) · histórico
 //     (versions/, _history/, docs/_archive/) · migration superada (a de número maior manda na nuvem) · dado medido ·
 //     DÍVIDA conhecida (BASELINE que só encolhe: dívida que sumiu REPROVA "tire da baseline").
@@ -71,8 +72,8 @@ export function examinar(texto) {
   const toks = new Set(nums.map(norm));
   const pecas = PECAS.filter(p => p.n.every(x => toks.has(x))).map(p => p);
   const nomes = NOMES.filter(n => texto.includes(n));
-  let coords = 0;
-  for (const x of nums) { const v = +x; if ((v >= BOX.la0 && v <= BOX.la1) || (v >= BOX.lo0 && v <= BOX.lo1)) coords++; }
+  let coords = 0;   // só coordenada com precisão de ponto de cadastro (5+ casas, ~1 m); -15.77 de teste sintético não conta
+  for (const x of nums) { const v = +x; if (/\.\d{5,}$/.test(norm(x)) && ((v >= BOX.la0 && v <= BOX.la1) || (v >= BOX.lo0 && v <= BOX.lo1))) coords++; }
   return { pecas, nomes: nomes.length, coords, achado: pecas.length > 0 || (nomes.length >= MIN_NOMES && coords >= 4) };
 }
 
