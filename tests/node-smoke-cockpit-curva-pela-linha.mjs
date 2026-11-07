@@ -100,6 +100,29 @@ console.log(`     · entrada nova antecipa a antiga em ${Math.min(...adiant).toF
 const tela = readFileSync(RAIZ + 'web/cockpit/cockpit-volta-real.html', 'utf8');
 t('C5 cockpit-volta-real.html importa passoCurva/curvasDaCasa de ./curva-pela-linha.js', /import\s*\{[^}]*passoCurva[^}]*\}\s*from\s*'\.\/curva-pela-linha\.js'/.test(tela) && tela.includes('curvasDaCasa('));
 t('C5 cockpit-volta-real.html não decide mais a curva pelo raio do ápice (RAIO/SAIR)', !/const RAIO = 40, SAIR = 60;/.test(tela) && !/bd <= RAIO/.test(tela));
+// C5 também no cockpit do iPhone (cockpit-app.html). O cockpit-app-replay.html é backup que nenhuma tela abre — fora.
+const DIR_IOS = 'ios/p1fast-ios/Resources/Cockpit/';
+const telaIos = readFileSync(RAIZ + DIR_IOS + 'cockpit-app.html', 'utf8');
+t('C5 cockpit-app.html (iPhone) importa passoCurva/curvasDaCasa de ./curva-pela-linha.js', /import\s*\{[^}]*passoCurva[^}]*\}\s*from\s*'\.\/curva-pela-linha\.js'/.test(telaIos) && telaIos.includes('curvasDaCasa('));
+t('C5 cockpit-app.html (iPhone) não decide mais a curva pelo raio do ápice (RAIO/SAIR)', !/const RAIO = 40, SAIR = 60;/.test(telaIos) && !/bd <= RAIO/.test(telaIos));
+
+// C8 a cópia do iPhone é IDÊNTICA à da web (o app empacota a pasta Cockpit; não pode haver duas regras)
+const { createHash } = await import('node:crypto');
+const md5 = (p) => createHash('md5').update(readFileSync(RAIZ + p)).digest('hex');
+t('C8 ios/…/Cockpit/curva-pela-linha.js tem o mesmo md5 de web/cockpit/curva-pela-linha.js',
+  md5(DIR_IOS + 'curva-pela-linha.js') === md5('web/cockpit/curva-pela-linha.js'));
+
+// C9 com o detector DO iPHONE (a cópia importa o trecho-detector.js da pasta dele, que difere do da web em kLat) e a casa
+// que o app empacota, as passagens saem IGUAIS às da web na mesma gravação.
+const ios = await import(new URL('../' + DIR_IOS + 'curva-pela-linha.js', import.meta.url).href);
+const casaIos = JSON.parse(readFileSync(RAIZ + DIR_IOS + 'BARRAS-BRASILIA-FLAVIO-APROVADO-2026-05-27.json', 'utf8'));
+const arrIos = Array.isArray(casaIos) ? casaIos : (casaIos.segments || casaIos.curvas || casaIos.barras || casaIos.trechos || Object.values(casaIos).find(Array.isArray));
+const CURVAS_IOS = ios.curvasDaCasa(arrIos);
+const assinatura = (lista) => lista.map(p => `${p.c.id}:${p.ini}-${p.fim}:${p.valida ? 'v' : 'r'}`).join(' ');
+const todasIos = passagensNovas(CURVAS_IOS, ios.passoCurva);
+t(`C9 passagens com o detector do iPhone = as da web (${todas.length} passagens)`, assinatura(todasIos) === assinatura(todas),
+  `\n       web: ${assinatura(todas)}\n       ios: ${assinatura(todasIos)}`);
+t('controle: lista do iPhone com 1 passagem a menos → C9 reprova', assinatura(todasIos.slice(1)) !== assinatura(todas));
 
 // controles
 const fora = CURVAS.map((c, i) => i ? c : { ...c, entrada: { a: { lat: c.entrada.a.lat + 0.02, lng: c.entrada.a.lng }, b: { lat: c.entrada.b.lat + 0.02, lng: c.entrada.b.lng } } });
