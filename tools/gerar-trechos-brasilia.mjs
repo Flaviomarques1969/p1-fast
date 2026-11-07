@@ -21,3 +21,21 @@ export const TRECHOS_BRASILIA = ${JSON.stringify(trechos, null, 1)};
 `;
 writeFileSync(SAIDA, js);
 console.log(`${SAIDA}: ${trechos.length} trechos de ${FONTE}`);
+
+// 2ª cópia gerada (PISTA ÚNICA, 07/11/2026): os ápices que o cockpit web usa de reserva (main-t3000.js, quando a melhor
+// passagem ainda não calculou o ápice físico) e o mockup comparar-voltas. Antes eram ápices PRÓPRIOS (4 voltas de 27/05);
+// agora saem do apice_gps da casa. Catraca: tests/node-smoke-pista-unica.mjs (GERADAS, peças "apice").
+const SAIDA_APICES = 'web/cockpit/apices-semente-brasilia.js';
+const apices = {};
+for (const t of j.trechos) {
+  if (!t.apice_gps || !Number.isFinite(t.apice_gps.lat) || !Number.isFinite(t.apice_gps.lng)) { console.error('NAO achei apice_gps de ' + t.nome + ' em ' + FONTE); process.exit(1); }
+  apices[t.nome] = { lat: t.apice_gps.lat, lng: t.apice_gps.lng };
+}
+const jsApices = `// apices-semente-brasilia.js — GERADO por tools/gerar-trechos-brasilia.mjs. NÃO editar à mão.
+// Fonte: ${FONTE} (apice_gps de cada curva — a casa única da pista).
+// Reserva do cockpit web: sai de cena sozinho quando a melhor passagem calcular o ápice físico.
+// Catraca: tests/node-smoke-pista-unica.mjs.
+export const APICES_SEMENTE_BRASILIA = ${JSON.stringify(apices, null, 1)};
+`;
+writeFileSync(SAIDA_APICES, jsApices);
+console.log(`${SAIDA_APICES}: ${Object.keys(apices).length} ápices de ${FONTE}`);
