@@ -119,7 +119,7 @@ function desenhar() {
   }
   const f = (x) => String(x).replace('.', ',');
   $('numeros').innerHTML = '';
-  for (const [k, v] of [['Comprimento do desenho de hoje', LINHA_ATUAL_M.toLocaleString('pt-BR') + ' m'], ['Comprimento da proposta', P.comprimento_m.toLocaleString('pt-BR') + ' m'], ['Comprimento oficial da pista', '5.476 m'], ['Quanto anda, na metade da volta', 'até ' + f(P.deslocamento_mediano_m) + ' m'], ['Quanto anda, no pior ponto', f(P.deslocamento_max_m) + ' m']]) {
+  for (const [k, v] of [['Comprimento do desenho de hoje', LINHA_ATUAL_M.toLocaleString('pt-BR') + ' m'], ['Comprimento da proposta', P.comprimento_m.toLocaleString('pt-BR') + ' m'], ['Comprimento oficial da pista', '5.476 m'], ['Quanto anda, típico (metade da volta anda menos)', f(P.deslocamento_mediano_m) + ' m'], ['Quanto anda, no pior ponto', f(P.deslocamento_max_m) + ' m']]) {
     const a = document.createElement('span'), b = document.createElement('span'); a.textContent = k; b.textContent = v; $('numeros').append(a, b);
   }
 }

@@ -1845,3 +1845,20 @@ Ditado: «pode retirar os losangos, as bolas e os quadrados da pista na tela, po
 - 07/11 17h2x PRÓXIMO 1 FEITO E NO AR: p1box dpl_ptoimdwde72oNbwSymmDdNbDsk6b (100/100; 4 mudaram, todos em /tv/; cópia antes p1box-ar-20261107-antes-apices),
   função volta-sozinha v8 (GET 405; 3/3 = fonte; cópia antes volta-sozinha-v7-no-ar-antes-apices/), Apple TV reinstalada e aberta 17:18. PLANO anotado.
 - PRÓXIMO: PRÓXIMO 2 (proposta do desenho cinza da pista).
+- 07/11 17h4x PRÓXIMO 2 (desenho cinza) — MEDIDO E PROPOSTA PRONTA EM DEV, nada no ar, linha oficial intocada.
+  Medição (desenho-pista-20261107/medir-lado.mjs → medicao-lado.txt/.json): carro×linha cinza (#track/POLILINHA) mediana 5,7 m, máx 16 m;
+  2.180 de 5.300 m da volta com o carro a mais de 7 m; piores = JUNÇÃO 16,0 e RETA OPOSTA 15,1 (as duas que ele citou), PLACAR 13,6, «S» 13,4,
+  BRUXA 12,4. Lados conferem com o ditado (CURVA 01 = DIREITA, BRUXA = ESQUERDA). Linha cinza tem 5.299 m (oficial 5.476).
+  Largura oficial da pista NÃO achada na web (só kartódromo 10 m) → proposta em 4 larguras (10/12/14/16).
+  Gerador tools/gerar-proposta-desenho-pista.mjs → web/editor-pista/proposta-desenho.js (regra dele: entrada/saída na borda de fora, ápice
+  marcado = borda de dentro; entre pontos-chave o afastamento varia em linha reta; recusa carro fora do asfalto, laço, buraco > 60 m).
+  W=12: proposta 5.377 m, anda típico 5,7 m, máx 20,8 m (RETA OPOSTA 20,5 · JUNÇÃO 18,9 · BRUXA 17,7 · S 17,0 · PLACAR 15,8 · VITÓRIA 12,8 ·
+  CURVA 01 11,2 · CURVA 2 8,3). Tela web/editor-pista/desenho.html (servidor 5198; fotos scratchpad dfa04a31…/desenho-*.png; 0 erro de console).
+  Catraca tests/node-smoke-proposta-desenho.mjs (npm run smoke:proposta-desenho e no smoke geral) 45/45; controles reprovam (proposta
+  deslocada 12 m; linha de hoje = carro a 16 m); arquivo estragado 27/45; gerador com regra do ápice invertida RECUSA sozinho.
+  Quem usa a linha cinza (se ele adotar): mockup #track (TV web), pista-cb-polyline.js (gerada do #track por tools/gerar-polilinha-cb.mjs) →
+  cerebro-tv-blocos-gps.js (posição na pista), entrada-cerebro.js (Apple TV desenha «pontos: POLILINHA»), pagina-volta.html (desenho),
+  bundle volta-sozinha e cerebro-tv.js. NÃO tocam: cockpit do iPhone/notebook (pista-oficial-brasilia.js, «NÃO SUAVIZAR», intocável).
+- PRÓXIMO: painel perguntar (slug p1fast-desenho-pista-HHMM; PAINEL-SEM-REVISOR existe → abre direto): P1 adotar a proposta (A em todas as telas
+  da TV com cópia da linha antiga / B só nos trechos ruins / C ajusta à mão no editor / D manter) + P2 largura (10/12/14/16, recomendar 12);
+  abrir com abrir-sem-foco.sh + monitorar.sh; abrir também desenho.html no Chrome dele (chrome-dev.sh abrir http://127.0.0.1:5198/web/editor-pista/desenho.html).
