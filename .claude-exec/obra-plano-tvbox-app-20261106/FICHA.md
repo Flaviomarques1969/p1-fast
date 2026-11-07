@@ -1896,3 +1896,18 @@ Ditado: «pode retirar os losangos, as bolas e os quadrados da pista na tela, po
 ## RETOMADA 1107-1748 (07/11, depois do /clear)
 - Passe × conferido: HEAD 9fae5224f (= passe), desenho-aprovado.json NÃO existe (ele não finalizou), servidor 5198 no ar. Escuta religada.
   Sigo no vídeo do app da Apple TV enquanto ele não finaliza.
+
+## RETOMADA 1107-1755 (07/11, janela «TVBOX - pedido Força G e velocidades», sessão tvbox-velocidades-1107)
+- Passe × conferido: árvore limpa; o auto-save fa39fdd6e (17:55) já gravou o hunk do #track (mockup 2 linhas) e cerebro-tv.js da outra janela.
+  Território tvbox-velocidades-1107 vivo (mockup, TelaGeral.swift, cerebro-tv-blocos-gps.js). Nenhuma linha minha escrita antes. Sigo do passo 1.
+- 07/11 17h5x–18h1x LINHA DO DESENHO ADOTADA NO PROJETO (DEV; nada publicado): ele finalizou 17:50:57 e de novo 17:59:50 (12 m, 0 ajuste, pontos iguais).
+  imac-d6 (dona do mockup) rodou tools/aplicar-desenho-aprovado.mjs: #track = 1059 pontos M/L/Z (cópia desenho-pista-20261107/mockup...bak-antes-desenho-aprovado).
+  Gerador gerar-polilinha-cb.mjs e catraca tv-tempo-nuvem-posicao aprendem «L» (controle: linha antiga gera polilinha idêntica). Regerados: pista-cb-polyline (1060),
+  bundle volta-sozinha, cerebro-tv.js (provar-cerebro 84/84). Catraca proposta-desenho: «oficial intocada» → «oficial = desenho aprovado» 54/54 (controle: linha anterior reprova).
+  GROSSURA DO TRAÇO NÃO MUDOU (22 u = 34,8 m desenhados; 12 m = 7,6 u; PXM 0,6331 u/m) → decisão visual dele (painel) + ASFALTO_MEIA_U junto (ver regra 07/11 01h06: posição na largura DESENHADA).
+  Bateria separada (107 provas): schema-parity já reprovava antes (base 9fae5224f); 4 reprovam por causa da linha: volta-sozinha (ideal 31/10 154,705 → 154,914),
+  gps-tv (1 controle Bruxa +0,112 → 0,106), trechos-volta (controle 159,485 → 159,491), tv-tempo-nuvem-posicao (controle «bolinha usa a largura |frac|>0,5»).
+  TRIAGEM volta-sozinha = RÉGUA VELHA: numeros.json é saída do próprio cérebro na linha antiga (regra da análise). Régua independente (portões GPS, 3 gravações,
+  analise-linha-nova/medir-portoes.mjs): |erro médio| somado 0,538 s (antiga) → 0,368 s (nova); CURVA 2 saída pior 0,438 → 0,036 s. Roteiro da análise rodado
+  numa cópia: analise-linha-nova/numeros-linha-nova.json (ideal 154,914, ganho 2,427). PRÓXIMO: levar para a fixture (cópia antes = numeros-fixture-antes.json),
+  triar os 3 controles restantes, bateria verde, commit, publicar a TV web/app; painel da grossura; depois o vídeo na Apple TV (Daily 0.41 só tem iOS — conferido).
