@@ -1993,3 +1993,13 @@ Ditado: «pode retirar os losangos, as bolas e os quadrados da pista na tela, po
   números grandes 211/99/158 no canto de cima à esquerda do mapa SEM cobrir a pista, margem lateral visível dos dois lados. Nenhum ajuste necessário.
 - 07/11 ~19h4x: commit 4e0cfe956 (barra + margem + catraca). Apple TV instalada do HEAD (abrir falhou: TV em repouso). p1box: prévia dpl_GER3GtHpSU7hf7jBTgcN2Qpp121K 104/104; promoção barrada pelo filtro → linha `!` para ele. Cópia do ar de antes: .claude-exec/p1box-ar-20261107-antes-barra. Detalhe no PLANO.
 - 07/11 ~19h5x p1box NO AR dpl_8r66haJUfhag8QLXFQhV9tCBf61P (104/104 = pacote). Obra «delta do trecho, freada e bordas» ENCERRADA.
+- 07/11 ~19h2x QUEIXA DELE: «A imagem continua não aparecendo no vídeo do tv box». Causa conferida: o app da Apple TV NÃO tem receptor de vídeo
+  (HEAD TelaGeral.swift:287 «VÍDEO AINDA NÃO CHEGA NO APP DA APPLE TV»); a TV do navegador recebe pela sala Daily (WebRTC), mas a Daily não tem kit
+  de tvOS (0.41 só iOS, conferido 18h). Fornecedores conferidos AGORA na fonte: LiveKit Swift SDK declara .tvOS(.v17) (Package.swift main; Apple TV
+  está em 26.6.1); LiveKit Cloud grátis «Build» = 5.000 min WebRTC, 50 GB, 100 conexões, 60 min de importação (ingress) — pago «Ship» a partir de
+  US$ 50/mês (livekit.com/pricing). Cloudflare Stream: entrada e codificação grátis, entrega US$ 1 por 1.000 min, guarda US$ 5/mês por 1.000 min
+  (developers.cloudflare.com/stream/pricing). Daily RTMP US$ 0,015/min, HLS US$ 0,03/min (18h2x).
+  PRÓXIMO: painel (perguntar) com 3 caminhos: (A) Daily → RTMP → Cloudflare Stream → HLS no AVPlayer: notebook intocado, atraso ~10–20 s (NÃO
+  medido; vídeo atrasado em relação aos números), ~US$ 1/h estimativa; (B) notebook transmite também para LiveKit → app com LiveKit Swift: tempo
+  real (<1 s, NÃO medido), grátis até 5.000 min/mês, mexe no transmissor do notebook (risco no carro); (C) Daily RTMP → LiveKit ingress (60 min grátis
+  só — estoura). Recomendação a pesar: B se o notebook aguenta 2 envios; senão A. Depois do «sim» dele: implementar, provar no simulador, instalar.
