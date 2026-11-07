@@ -50,8 +50,8 @@ struct Pista: Decodable {
     }
 }
 
-/// Freadas curva × volta — espelho do freadasEnxuto() de tools/entrada-cerebro.js (conta = cerebro-freadas.js,
-/// a mesma da tela do computador web/volta/freadas.html). Metros = da LINHA DE ENTRADA da curva (negativo = antes).
+/// Freadas curva × volta (visão FRENAGEM) — espelho do freadasEnxuto() de web/command-box/cerebro/cerebro-tv-visoes.js
+/// (conta = cerebro-freadas.js, a mesma da TV do navegador). Metros = da LINHA DE ENTRADA da curva (negativo = antes).
 struct Freadas: Decodable {
     struct Ref: Decodable { let n: Int; let tempoS: Double? }
     struct Volta: Decodable { let n: Int; let tempoS: Double?; let valida: Bool; let deltaMelhorS: Double?; let somaCurvasS: Double? }
@@ -74,6 +74,51 @@ struct Freadas: Decodable {
     let ref: Ref?
     let voltas: [Volta]
     let curvas: [Curva]
+}
+
+/// Uma visão da TV (botão da coluna da direita) — VISOES de cerebro-tv-visoes.js, a MESMA lista da TV do navegador.
+struct Visao: Decodable, Hashable {
+    let id: String
+    let nome: String
+    let tecla: String
+}
+
+/// Visão MOTOR — espelho do pacoteMotor() de cerebro-tv-visoes.js. Sem amostra do canal = canais com valor nil e o
+/// texto do que falta (nunca número de exemplo).
+struct Motor: Decodable {
+    struct Canal: Decodable { let chave: String; let nome: String; let unidade: String; let casas: Int; let valor: Double?; let n: Int }
+    struct TrocaVolta: Decodable { let n: Int; let tempoS: Double?; let descarte: String?; let trocas: Int?; let buracoMedioS: Double? }
+    struct Trocas: Decodable { let provavel: Bool; let total: Int; let porVolta: [TrocaVolta]; let voltaAtual: Int }
+    let injecao: String
+    let temFonte: Bool
+    let amostras: Int
+    let fonte: String?
+    let ultimaHaS: Double?
+    let semFonteTexto: String?
+    let canais: [Canal]
+    let semLugarNoCanal: [String]
+    let trocas: Trocas
+}
+
+/// Visão SUSPENSÃO — espelho do pacoteSuspensao() de cerebro-tv-visoes.js (pancadas do G vertical, lugares que se
+/// repetem, traseira provável pelo giro). Lugar x/y no espaço do viewBox da pista (giro igual ao da TV ao vivo).
+struct Suspensao: Decodable {
+    struct PancadaVolta: Decodable { let n: Int; let tempoS: Double?; let descarte: String?; let pancadas: Int; let maxG: Double? }
+    struct Lugar: Decodable { let frac: Double; let m: Double?; let trecho: String?; let voltas: [Int]; let n: Int?; let maxG: Double?; let x: Double?; let y: Double? }
+    struct Pancadas: Decodable {
+        let temGVert: Bool; let limiteG: Double; let total: Int; let voltaAtual: Int
+        let leituras: Int; let pctAcima: Double?
+        let porVolta: [PancadaVolta]; let lugaresTotal: Int; let lugares: [Lugar]
+    }
+    struct TraseiraVolta: Decodable { let n: Int; let traseira: Int; let maxDps: Double? }
+    struct Traseira: Decodable {
+        let provavel: Bool; let aConferir: Bool; let temGiro: Bool; let sinalAprendido: Bool
+        let total: Int; let voltaAtual: Int; let porVolta: [TraseiraVolta]
+    }
+    let temSensorCurso: Bool
+    let semSensorTexto: String
+    let pancadas: Pancadas
+    let traseira: Traseira
 }
 
 /// Endereço da nuvem + chave pública (anon), lidos do pacote (fonte: web/cockpit/supabase-config.js).
@@ -139,6 +184,21 @@ final class Cerebro {
     /// Freadas da sessão até agora (o JS só refaz a conta quando fecha volta nova).
     func freadas(agoraMs: Double) -> Freadas? {
         decodificar(Freadas.self, p1tv.invokeMethod("freadas", withArguments: [agoraMs]))
+    }
+
+    /// As visões (botões da coluna da direita), na ordem da TV do navegador.
+    func visoes() -> [Visao] { decodificar([Visao].self, p1tv.invokeMethod("visoes", withArguments: [])) ?? [] }
+
+    /// Mensagem 'sample' do canal (motor). Devolve se a amostra trouxe algum canal do motor.
+    @discardableResult
+    func amostra(_ payloadJson: String, agoraMs: Double) -> Bool {
+        p1tv.invokeMethod("amostra", withArguments: [payloadJson, agoraMs])?.toBool() ?? false
+    }
+
+    func motor(agoraMs: Double) -> Motor? { decodificar(Motor.self, p1tv.invokeMethod("motor", withArguments: [agoraMs])) }
+
+    func suspensao(agoraMs: Double) -> Suspensao? {
+        decodificar(Suspensao.self, p1tv.invokeMethod("suspensao", withArguments: [agoraMs]))
     }
 
     func pista() -> Pista? { decodificar(Pista.self, p1tv.invokeMethod("pista", withArguments: [])) }

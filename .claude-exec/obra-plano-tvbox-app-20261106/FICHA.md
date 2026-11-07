@@ -697,3 +697,49 @@ Sigo: (1) reiniciar emissor; (2) tests/node-smoke-tv-visoes.mjs; (3) mockup; (4)
 Passe × conferido agora: território tvbox-visoes-1107 em /dev/ttys002 = esta janela — confere; emissor TESTE pid 66256 (código novo, rodada 1
 450 s de 871, recusadas 0), :5199 pid 35349 e :5198 pid 68114 ouvindo — confere; mockup impressão md5 5e53605f… (9701 linhas) = NÃO tocado — confere;
 git sem commit depois de 60d0b5518 (02:43). Sigo do ITEM 3 (mockup) pelo desenho decidido acima; cópia antes em _versoes/.
+- 07/11 02h58–03h1x (retomada 1107-0256) — ITEM 3 ESCRITO E PARCIALMENTE PROVADO (mockup; cópia antes _versoes/mockup-antes-visoes-item3-20261107.html):
+  · Trocas exatas: novoCerebro e criarCerebro do replay com guardarPontos:true; window.__tvGps.cerebroAtual() e window.__tvGps.ultimo (snapshot
+    do quadro); escalar() com e = min(W/(1280+132), H/720), --tv-col = 132·e, --tv-cx = (W − col)/2; .stage e selo do replay por var(--tv-cx).
+  · Bloco novo «VISÕES DA TV» antes de </body> (fonte: scratchpad d3dd8805…/scratchpad/bloco-visoes.html): coluna .tv-visoes (4 botões, ativa
+    em ouro), painel .tv-visao 1280×720, html.tv-fora-geral esconde o .stage, selo do replay sobe para o alto da coluna; FRENAGEM = TelaFreadas
+    (chips, curvas clicáveis data-curva, zoom SVG com a matriz lida do mapa por getCTM, tabela 9 colunas, corte ref + 7 últimas), MOTOR
+    (aviso, 7 canais, sem lugar no canal, trocas prováveis; no replay diz que não ouve o canal), SUSPENSÃO (pancadas, % acima, por volta com
+    traseira, mapa dos lugares numerados + tabela). window.__tvVisoes {atual, ir, pintar}.
+  · PROVADO no meu controle (aba :5198 canal TESTE): coluna à direita (foto scratchpad d3dd8805…/v-geral.png), clique Motor troca/ativa/URL
+    ?visao=motor/.stage hidden (v-motor.png); Suspensão ao vivo com gVert (83 pancadas, 2223 leituras, 13,3%); teclas ao vivo 1/↓↓↓↓/↑/4/1
+    certas e no limite; replay 21-06: ↓ e ↑ NÃO trocam visão, «3» troca. Matriz getCTM linear = CSS (−0,3142 −1,0958 1,0958 −0,3142).
+    Travas: smoke:arquitetura 48/0, smoke:tv-visoes 57/0, node tests/node-smoke-tv-honesta.mjs (ver saída abaixo; NÃO existe script npm smoke:tv-honesta).
+  · FALTA do item 3: FRENAGEM e SUSPENSÃO com volta fechada (canal TESTE rodada 2 começou 03:03:31; replay 21-06 dá 0 voltas no cérebro —
+    não investigado, é anterior); ler window.__avisos nas 2 abas (coletor instalado ~03h06) = console sem erro; foto de cada visão.
+  · node tests/node-smoke-tv-honesta.mjs = 47 ok, 0 falha. Mockup agora md5 73a20c55… (10095 linhas). Abas de prova no meu controle: x=v1794031413 (ao vivo) e x=r1794031459 (replay 21-06).
+- 07/11 03h06: ponto de parada RETOMAR 1107-0306 (passe ~/.claude/retomadas/20261107-0306-tvbox.md). Próximo: item 1 do passe (Frenagem/Suspensão com volta fechada + console).
+
+## RETOMADA 1107-0306 (07/11 03h07, depois do /clear; escrita antes da 1ª escrita)
+Passe × conferido agora: território tvbox-visoes-1107 em /dev/ttys002 = esta janela — confere; emissor TESTE pid 66256 (18 min), :5199 pid 35349,
+:5198 pid 68114 vivos — confere; mockup md5 73a20c55… (10095 linhas) — confere; git último c95940614 (03:03). Sigo do item 1 do passe
+(Frenagem/Suspensão com volta fechada + console nas abas x=v1794031413 e x=r1794031459), depois item 5 (app) e item 6 (painel).
+- 07/11 03h08–03h1x (retomada 1107-0306) — ITEM 3 CONFERIDO COM VOLTA FECHADA + 1 DEFEITO CONSERTADO:
+  · Aba ao vivo x=v1794031413 (aberta 03:03:33): V1 2:42,586 fechou (descarte null — a aba abriu depois da caixa de 30 s, limite já anotado).
+    FRENAGEM: 7 curvas, tabela V1 −53 m · 0 m · 109 m · 48 km/h · −0,73 · −0,39 · 8,09 s; zoom com pisou/soltou dentro da faixa da pista
+    (foto scratchpad 524cd338…/scratchpad/v-frenagem-1volta.png). SUSPENSÃO: 338 pancadas, 8965 leituras, 15,6%, V1 161 / 0,49; mapa com os
+    lugares numerados sobre a pista (v-suspensao-1volta.png). window.__avisos: ao vivo só «[TV-VIDEO] sala respondeu 501» ×3 = o servidor de
+    prova sem-cache (python) não tem a rota POST da sala de vídeo (web/command-box/video-tv.js:152) — régua/ambiente, não a tela; replay = [].
+  · DEFEITO (Suspensão): mostrava os 8 PRIMEIROS da lista do cérebro (empate em voltas = ordem da pista) → na gravação 31/10 (65 lugares) só
+    frações 0,03–0,18 da volta; as maiores pancadas (0,593 G em 0,527; 0,575 G em 0,632) ficavam de fora. CONSERTO em cerebro-tv-visoes.js:
+    lugaresDaTela() = mais voltas, depois maior |G|, mostrados na ordem da pista + lugaresTotal; mockup: rótulo «· os 8 de maior pancada, de N».
+    Lista do cérebro (cerebro-gps-tv.js) intacta (a visão geral usa). Cópias: _versoes/*-antes-lugares-20261107.*.
+    PROVA node tests/node-smoke-tv-visoes.mjs 60 ok/0 (saída 0); CONTRAPROVA módulo antigo em scratchpad 524cd338…/web-mut → 57/3 saída 1
+    (contraprova-lugares.txt). Falta: reempacotar o app (o cérebro mudou) e smoke:arquitetura/tv-app de novo.
+  · Replay 21-06 (aba r1794031459): 0 voltas, kmSessao 0,007, kmh 1,7 — carro quase parado no replay; NÃO investigado (anterior às visões).
+  · PRÓXIMO: item 5 (app Apple TV) — desenho: entrada-cerebro.js importa freadasEnxuto/criarFreadasDaSessao/pacoteMotor/pacoteSuspensao/
+    criarLeitorMotor/VISOES de cerebro-tv-visoes.js (cérebro com guardarPontos:true; apagar aceitosGps e a freadasEnxuto local) e expõe
+    P1TV.visoes(), P1TV.motor(agoraMs), P1TV.suspensao(agoraMs), P1TV.amostra(payloadJson, agoraMs); CanalAoVivo.swift ouve também 'sample';
+    Cerebro.swift decodifica Motor/Suspensao; ModeloTV publica motor/suspensao; P1FastTVApp.swift: TabView → HStack(conteúdo, coluna de 4
+    botões à direita ~220 pt com foco do controle; ativa em ouro); telas novas TelaMotor/TelaSuspensao (só desenham). provar-cerebro.mjs
+    (smoke:tv-app) confere P1TV.freadas — manter a porta. Receita de compilar/instalar: .claude-exec/obra-appletv-20261102/FICHA.md.
+- 07/11 03h12: ponto de parada RETOMAR 1107-0312 (passe ~/.claude/retomadas/20261107-0312-tvbox.md). Próximo: reempacotar o cérebro do app + smoke:tv-app, depois item 5 (app).
+
+## RETOMADA 1107-0312 (07/11 03h13, depois do /clear; escrita antes da 1ª escrita)
+Passe × conferido agora: território tvbox-visoes-1107 em /dev/ttys002 = esta janela — confere; emissor TESTE pid 66256 (24 min, rodada 2 550/871 s,
+recusadas 0), :5199 pid 35349 e :5198 pid 68114 vivos — confere; git último c95940614 (03:03); cerebro-tv-visoes.js md5 452d3f52…, mockup md5 76d52d4a….
+Sigo: (1) reempacotar cérebro do app + smoke:tv-app + smoke:arquitetura; (2) item 5 app Apple TV; (3) item 6 painel.

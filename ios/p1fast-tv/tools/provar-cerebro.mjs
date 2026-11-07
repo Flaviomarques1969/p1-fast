@@ -21,6 +21,8 @@ import { SUPABASE_URL, SUPABASE_ANON_KEY } from '../../../web/cockpit/supabase-c
 import { gunzipSync } from 'node:zlib';
 import { montarPaginaVolta } from '../../../web/command-box/cerebro/cerebro-pagina-volta.js';
 import { analisarFreadas } from '../../../web/command-box/cerebro/cerebro-freadas.js';
+import { criarCerebroGpsTv } from '../../../web/command-box/cerebro/cerebro-gps-tv.js';
+import { VISOES, pacoteSuspensao, pacoteMotor, criarLeitorMotor } from '../../../web/command-box/cerebro/cerebro-tv-visoes.js';
 
 const AQUI = dirname(fileURLToPath(import.meta.url));
 const PACOTE = join(AQUI, '..', 'Resources', 'cerebro-tv.js');
@@ -66,8 +68,9 @@ const ctx = abrirCerebro();
 t('contexto sem navegador: não existe window, document, setTimeout nem console',
   vm.runInContext('[typeof window, typeof document, typeof setTimeout, typeof console].join()', ctx) === 'undefined,undefined,undefined,undefined');
 const P1TV = ctx.P1TV;
-t('o pacote expõe P1TV com reiniciar/conexao/gps/quadro/pista/nuvem',
-  P1TV && ['reiniciar', 'conexao', 'gps', 'quadro', 'pista', 'nuvem'].every((k) => typeof P1TV[k] === 'function'));
+t('o pacote expõe P1TV com reiniciar/conexao/gps/quadro/pista/nuvem/freadas/visoes/amostra/motor/suspensao',
+  P1TV && ['reiniciar', 'conexao', 'gps', 'quadro', 'pista', 'nuvem', 'freadas', 'visoes', 'amostra', 'motor', 'suspensao']
+    .every((k) => typeof P1TV[k] === 'function'));
 {
   const n = JSON.parse(P1TV.nuvem());
   t('nuvem(): o MESMO endereço e a MESMA chave pública da TV web (supabase-config.js)', n.url === SUPABASE_URL && n.chave === SUPABASE_ANON_KEY);
@@ -295,6 +298,53 @@ t('controle: mensagem estragada → 0 pontos, sem exceção', P1TV.gps('{nao é 
   // controle: reiniciar zera a aba
   P1TV.reiniciar();
   t('controle: reiniciar zera as freadas', JSON.parse(P1TV.freadas(r.fim)).voltas.length === 0);
+
+  // ── 5. VISÕES da TV (07/11/2026): lista dos botões, MOTOR e SUSPENSÃO pelo pacote = módulo da TV do navegador ──
+  // Régua = cerebro-tv-visoes.js rodando DIRETO da fonte (fora do pacote), sobre um cérebro alimentado com os mesmos
+  // pontos; o app tem de devolver o mesmo pacote. Os fixes agora levam gVert e giroZ, como o notebook publica
+  // (MainWindow.Live.cs) e o emissor de teste manda.
+  t('visões = as da TV do navegador, na ordem dos botões', P1TV.visoes() === JSON.stringify(VISOES)
+    && JSON.parse(P1TV.visoes()).map((v) => v.id).join() === 'geral,frenagem,motor,suspensao', P1TV.visoes());
+  const comG = linhas.filter((l) => (l.Tipo ?? l.tipo) === 'gps' && l.Dados).map((l) => ({
+    lat: l.Dados.lat, lng: l.Dados.lon ?? l.Dados.lng, kmh: l.Dados.kmh, fix: l.Dados.fix, accM: l.Dados.hacc,
+    tWall: l.TWall, source: 'racebox', gLong: l.Dados.gLong, gLat: l.Dados.gLat, zeroOk: l.Dados.zeroOk === true,
+    ...(Number.isFinite(l.Dados.gVert) ? { gVert: l.Dados.gVert } : {}), ...(Number.isFinite(l.Dados.giroZ) ? { giroZ: l.Dados.giroZ } : {}),
+  })).filter((p) => Number.isFinite(p.lat) && Number.isFinite(p.lng) && Number.isFinite(p.tWall))
+    .sort((a, b) => a.tWall - b.tWall);
+  t('régua ligada: a gravação de 31/10 traz G vertical e giro', comG.filter((p) => p.gVert != null).length > 10000
+    && comG.filter((p) => p.giroZ != null).length > 10000, comG.filter((p) => p.gVert != null).length + ' com gVert');
+  const rg = alimentar(comG);
+  const direto5 = criarCerebroGpsTv({ guardarVoltas: true, guardarPontos: true });
+  for (const p of comG) direto5.feedGps(p);
+  const susp = JSON.parse(P1TV.suspensao(rg.fim));
+  const suspDireto = pacoteSuspensao(direto5.snapshot(rg.fim));
+  t('SUSPENSÃO: pacote do app = módulo da TV do navegador (pancadas, por volta, lugares, traseira)',
+    JSON.stringify(susp) === JSON.stringify(suspDireto),
+    susp.pancadas.total + ' × ' + suspDireto.pancadas.total + ' pancadas · ' + susp.pancadas.lugares.length + ' lugares');
+  t('SUSPENSÃO: com G vertical, conta pancadas nas 4 voltas e mostra os lugares que se repetem',
+    susp.pancadas.temGVert && susp.pancadas.total > 0 && susp.pancadas.porVolta.length === 4
+      && susp.pancadas.porVolta.every((v) => v.pancadas > 0) && susp.pancadas.lugares.length > 0 && susp.traseira.temGiro,
+    JSON.stringify(susp.pancadas.porVolta.map((v) => v.pancadas)));
+  const motor0 = JSON.parse(P1TV.motor(rg.fim));
+  const motorDireto = pacoteMotor(direto5.snapshot(rg.fim), criarLeitorMotor().estado(), rg.fim);
+  t('MOTOR sem amostra: pacote do app = módulo da TV do navegador, sem número nenhum nos canais',
+    JSON.stringify(motor0) === JSON.stringify(motorDireto) && !motor0.temFonte && !!motor0.semFonteTexto
+      && motor0.canais.every((c) => c.valor == null), motor0.amostras + ' amostras');
+  t('MOTOR: trocas de marcha prováveis por volta (pelo G)', motor0.trocas.porVolta.length === 4 && motor0.trocas.total > 0,
+    JSON.stringify(motor0.trocas.porVolta.map((v) => v.trocas)));
+  t('MOTOR: amostra do canal entra e aparece no canal certo', P1TV.amostra(JSON.stringify({ source: 'fueltech', rpm: 6100, waterTempC: 91 }), rg.fim)
+    === true && (() => { const m = JSON.parse(P1TV.motor(rg.fim + 1500)); const c = (k) => m.canais.find((x) => x.chave === k);
+      return m.temFonte && m.amostras === 1 && m.fonte === 'fueltech' && c('rpm').valor === 6100 && c('waterTempC').valor === 91
+        && c('lambda').valor == null && m.ultimaHaS === 1.5; })());
+  t('controle: amostra sem canal do motor e amostra estragada não contam', P1TV.amostra('{"source":"x"}', 1) === false
+    && P1TV.amostra('{nao é json', 1) === false && JSON.parse(P1TV.motor(rg.fim)).amostras === 1);
+  // controle: sem gVert no canal → a SUSPENSÃO diz que não tem pancada (régua que vê o G vertical de verdade)
+  alimentar(canal);
+  const semG = JSON.parse(P1TV.suspensao(r.fim));
+  t('controle: canal sem G vertical → suspensão sem pancada, com o aviso', !semG.pancadas.temGVert && semG.pancadas.total === 0
+    && semG.pancadas.lugares.length === 0 && !semG.traseira.temGiro);
+  P1TV.reiniciar();
+  t('controle: reiniciar zera o motor', JSON.parse(P1TV.motor(1)).amostras === 0);
 }
 
 console.log(`\nRESULTADO: ${ok}/${ok + fail} ${fail ? 'REPROVADO' : 'APROVADO'}`);

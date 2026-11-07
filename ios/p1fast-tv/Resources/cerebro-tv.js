@@ -1,6 +1,6 @@
 // GERADO por ios/p1fast-tv/tools/empacotar-cerebro.mjs — NÃO EDITAR À MÃO.
-// impressao-da-fonte: 540842060e8f0b92
-// fontes (18): ios/p1fast-tv/tools/entrada-cerebro.js, web/cockpit/gps-fonte-unica.js, web/cockpit/pista-brasilia-commandbox.js, web/cockpit/pista-oficial-brasilia.js, web/cockpit/supabase-config.js, web/cockpit/trecho-detector.js, web/command-box/cerebro/cerebro-freadas.js, web/command-box/cerebro/cerebro-gps-tv.js, web/command-box/cerebro/cerebro-pagina-volta.js, web/command-box/cerebro/cerebro-tv-blocos-gps.js, web/command-box/cerebro/cerebro-tv-sinal.js, web/command-box/cerebro/chegada-gps.js, web/command-box/cerebro/traseira-giro.js, web/command-box/cerebro/trechos-volta.js, web/command-box/cerebro/troca-marcha-g.js, web/command-box/pista-cb-polyline.js, web/command-box/tipos-curva-brasilia.js, web/command-box/trechos-brasilia.js
+// impressao-da-fonte: 2c226911789891dd
+// fontes (19): ios/p1fast-tv/tools/entrada-cerebro.js, web/cockpit/gps-fonte-unica.js, web/cockpit/pista-brasilia-commandbox.js, web/cockpit/pista-oficial-brasilia.js, web/cockpit/supabase-config.js, web/cockpit/trecho-detector.js, web/command-box/cerebro/cerebro-freadas.js, web/command-box/cerebro/cerebro-gps-tv.js, web/command-box/cerebro/cerebro-pagina-volta.js, web/command-box/cerebro/cerebro-tv-blocos-gps.js, web/command-box/cerebro/cerebro-tv-sinal.js, web/command-box/cerebro/cerebro-tv-visoes.js, web/command-box/cerebro/chegada-gps.js, web/command-box/cerebro/traseira-giro.js, web/command-box/cerebro/trechos-volta.js, web/command-box/cerebro/troca-marcha-g.js, web/command-box/pista-cb-polyline.js, web/command-box/tipos-curva-brasilia.js, web/command-box/trechos-brasilia.js
 (() => {
   // web/command-box/cerebro/chegada-gps.js
   var DEBOUNCE_MS = 5e3;
@@ -706,6 +706,10 @@
     const nSetores = setoresFrac.length + 1;
     const sentido = opts.sentido === -1 ? -1 : SENTIDO_BRASILIA;
     const guardarVoltas = opts.guardarVoltas === true;
+    const guardarPontos = opts.guardarPontos === true;
+    const aceitos = [];
+    let viuGVert = false;
+    let gVertLeituras = 0, gVertAcima = 0;
     const projetar = opts.projetar || ((lat, lng) => {
       if (!emFaixaBrasilia(lat, lng)) return null;
       const p = geoParaCommandBox(lat, lng);
@@ -898,6 +902,13 @@
       const gLong = temG ? g.gLong : null, gLat = temG ? g.gLat : null;
       const zeroOk = temG && g.zeroOk === true;
       const gVert = typeof g.gVert === "number" && Number.isFinite(g.gVert) ? g.gVert : null;
+      if (gVert != null) {
+        viuGVert = true;
+        if (kmh != null && kmh >= PARADO_KMH) {
+          gVertLeituras++;
+          if (Math.abs(gVert) > PANCADA_G) gVertAcima++;
+        }
+      }
       const progAqui = pos ? mod1(sentido * (pos.frac - fracChegada)) : null;
       verParada(t, kmh, progAqui);
       const aquiKm = { lat: g.lat, lng, t };
@@ -1034,6 +1045,7 @@
         y: pos ? r12(pos.y) : null,
         frac: pos ? pos.frac : null
       };
+      if (guardarPontos) aceitos.push(g);
       return true;
     }
     function melhor(lista, f) {
@@ -1138,6 +1150,9 @@
           picosUltima
         },
         pancadas: {
+          temGVert: viuGVert,
+          leituras: gVertLeituras,
+          leiturasAcima: gVertAcima,
           total: pancadas.length,
           volta: pancadas.filter((p) => p.n === voltaN && p.x != null).map((p) => ({ x: p.x, y: p.y, g: p.g })),
           ultima: ultima ? pancadas.filter((p) => p.n === ultima.n && p.x != null).map((p) => ({ x: p.x, y: p.y, g: p.g })) : [],
@@ -1162,7 +1177,10 @@
         }
       };
     }
-    return { feedGps, snapshot, _fracChegada: fracChegada };
+    function pontosAceitos() {
+      return aceitos;
+    }
+    return { feedGps, snapshot, pontosAceitos, _fracChegada: fracChegada };
   }
 
   // web/command-box/cerebro/cerebro-tv-sinal.js
@@ -1677,54 +1695,17 @@
     };
   }
 
-  // web/cockpit/supabase-config.js
-  var SUPABASE_URL = "https://fvhwltzhytpnhlqbttmd.supabase.co";
-  var SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZ2aHdsdHpoeXRwbmhscWJ0dG1kIiwicm9sZSI6ImFub24iLCJpYXQiOjE3Nzc4MTExNDAsImV4cCI6MjA5MzM4NzE0MH0._ZpxksUnuVFhLzCB5x7bBiZ_VLQQR5cH4A1T-0-mvrA";
-
-  // ios/p1fast-tv/tools/entrada-cerebro.js
-  var VIEWBOX = [130, 110, 580, 660];
-  var GIRO_ATELIER = { graus: -106, escala: 1.14, tx: 300, ty: -24, origem: [596.55, 580.11] };
-  function matrizDoGiro(g) {
-    const r = g.graus * Math.PI / 180, cs = Math.cos(r) * g.escala, sn = Math.sin(r) * g.escala;
-    return [cs, sn, -sn, cs, cs * g.tx - sn * g.ty, sn * g.tx + cs * g.ty];
-  }
-  var cerebro = null;
-  var sinal = null;
-  var novo = null;
-  var aceitosGps = [];
-  var freadasCache = null;
-  var freadasVoltas = -1;
-  function reiniciar() {
-    cerebro = criarCerebroGpsTv({ guardarVoltas: true });
-    sinal = criarSinalTv();
-    novo = criarFiltroRepetidos();
-    aceitosGps = [];
-    freadasCache = null;
-    freadasVoltas = -1;
-  }
-  reiniciar();
-  var num2 = (v) => typeof v === "number" && isFinite(v) ? v : null;
-  function quadro(agoraMs) {
-    const s = cerebro.snapshot(agoraMs);
-    const e = sinal.estado(agoraMs);
-    const a = s.agora;
-    const atual = s.voltaAtual;
-    return {
-      selo: { codigo: e.codigo, texto: e.texto, sats: num2(e.sats) },
-      fresco: !!s.fresco,
-      carro: a && a.x != null ? { x: a.x, y: a.y, kmh: num2(a.kmh) } : null,
-      kmh: a ? num2(a.kmh) : null,
-      volta: atual ? { n: atual.n, decorridoS: num2(atual.decorridoS) } : null,
-      ultima: s.ultimaVolta ? { n: s.ultimaVolta.n, tempoS: num2(s.ultimaVolta.tempoS) } : null,
-      melhor: s.melhorVolta ? { n: s.melhorVolta.n, tempoS: num2(s.melhorVolta.tempoS) } : null,
-      deltaUltimaS: num2(s.deltaUltimaS),
-      nVoltas: s.voltas.length,
-      kmSessao: num2(s.kmSessao),
-      rastro: (s.mapa && s.mapa.volta || []).map((p) => [p.x, p.y, p.kmh == null ? -1 : p.kmh])
-    };
-  }
+  // web/command-box/cerebro/cerebro-tv-visoes.js
+  var VISOES = Object.freeze([
+    Object.freeze({ id: "geral", nome: "Visão geral", tecla: "1" }),
+    Object.freeze({ id: "frenagem", nome: "Frenagem", tecla: "2" }),
+    Object.freeze({ id: "motor", nome: "Motor", tecla: "3" }),
+    Object.freeze({ id: "suspensao", nome: "Suspensão", tecla: "4" })
+  ]);
+  var num2 = (v) => typeof v === "number" && Number.isFinite(v) ? v : null;
   var xy = (p) => p && p.x != null ? { x: p.x, y: p.y } : null;
   var ponto = (p) => p ? { m: num2(p.m), x: num2(p.x), y: num2(p.y), kmh: num2(p.kmh) } : null;
+  var r34 = (v) => Math.round(v * 1e3) / 1e3;
   function freadasEnxuto(F) {
     return {
       ok: !!F.ok,
@@ -1763,13 +1744,217 @@
       }))
     };
   }
-  function freadas(agoraMs) {
-    const n = cerebro.snapshot(agoraMs).voltas.length;
-    if (freadasCache == null || n !== freadasVoltas) {
-      freadasVoltas = n;
-      freadasCache = n ? freadasEnxuto(analisarFreadas(montarPaginaVolta(aceitosGps))) : { ok: false, motivo: "nenhuma volta fechada", temG: false, ref: null, voltas: [], curvas: [] };
+  var SEM_VOLTA = Object.freeze({ ok: false, motivo: "nenhuma volta fechada", temG: false, ref: null, voltas: [], curvas: [] });
+  function criarFreadasDaSessao() {
+    let pontosVistos = null, voltasVistas = -1, cache = null;
+    return {
+      ler(cerebro2, snap) {
+        const pontos = cerebro2 && typeof cerebro2.pontosAceitos === "function" ? cerebro2.pontosAceitos() : null;
+        const n = snap && Array.isArray(snap.voltas) ? snap.voltas.length : 0;
+        if (cache && pontos === pontosVistos && n === voltasVistas) return cache;
+        pontosVistos = pontos;
+        voltasVistas = n;
+        if (!n) cache = SEM_VOLTA;
+        else if (!pontos || !pontos.length) cache = { ...SEM_VOLTA, motivo: "o cérebro não guarda os pontos (opção guardarPontos desligada)" };
+        else cache = freadasEnxuto(analisarFreadas(montarPaginaVolta(pontos)));
+        return cache;
+      }
+    };
+  }
+  var CANAIS_MOTOR = Object.freeze([
+    Object.freeze({ chave: "rpm", nome: "Rotação", unidade: "rpm", casas: 0 }),
+    Object.freeze({ chave: "tpsPct", nome: "Borboleta (TPS)", unidade: "%", casas: 0 }),
+    Object.freeze({ chave: "mapBar", nome: "Pressão no coletor (MAP)", unidade: "bar", casas: 2 }),
+    Object.freeze({ chave: "lambda", nome: "Lambda (mistura)", unidade: "", casas: 2 }),
+    Object.freeze({ chave: "waterTempC", nome: "Temperatura da água", unidade: "°C", casas: 0 }),
+    Object.freeze({ chave: "airTempC", nome: "Temperatura do ar", unidade: "°C", casas: 0 }),
+    Object.freeze({ chave: "batteryV", nome: "Bateria", unidade: "V", casas: 1 })
+  ]);
+  var MOTOR_SEM_LUGAR_NO_CANAL = Object.freeze([
+    "pressão e temperatura do óleo",
+    "pressão do combustível",
+    "lambda alvo e correção",
+    "avanço de ignição",
+    "tempo e duty de injeção por bico",
+    "velocidade das rodas"
+  ]);
+  function criarLeitorMotor() {
+    let n = 0, ultimaT = null, fonte = null;
+    const canais = {};
+    for (const c of CANAIS_MOTOR) canais[c.chave] = { n: 0, valor: null };
+    return {
+      /** amostra = payload do evento 'sample' do canal; agoraMs = relógio da tela (o mesmo que vai no estado). */
+      amostra(s, agoraMs) {
+        if (!s || typeof s !== "object") return false;
+        let teve = false;
+        for (const c of CANAIS_MOTOR) {
+          const v = num2(s[c.chave]);
+          if (v != null) {
+            canais[c.chave].n++;
+            canais[c.chave].valor = v;
+            teve = true;
+          }
+        }
+        if (!teve) return false;
+        n++;
+        ultimaT = num2(agoraMs);
+        fonte = typeof s.source === "string" ? s.source : null;
+        return true;
+      },
+      estado() {
+        return { n, ultimaT, fonte, canais: JSON.parse(JSON.stringify(canais)) };
+      },
+      reiniciar() {
+        n = 0;
+        ultimaT = null;
+        fonte = null;
+        for (const k of Object.keys(canais)) canais[k] = { n: 0, valor: null };
+      }
+    };
+  }
+  function pacoteMotor(snap, motor, agoraMs) {
+    const m = motor || { n: 0, ultimaT: null, fonte: null, canais: {} };
+    const haS = m.ultimaT != null && num2(agoraMs) != null ? r34((agoraMs - m.ultimaT) / 1e3) : null;
+    const voltas = snap && Array.isArray(snap.voltas) ? snap.voltas : [];
+    return {
+      injecao: "FuelTech FT450 (vai para FT470)",
+      temFonte: m.n > 0,
+      amostras: m.n,
+      fonte: m.fonte,
+      ultimaHaS: haS,
+      semFonteTexto: m.n > 0 ? null : "Nenhuma amostra do motor chegou ao canal nesta sessão. A leitura da injeção FuelTech pelo notebook ainda não existe (fila da arquitetura, item 10).",
+      canais: CANAIS_MOTOR.map((c) => {
+        const k = m.canais[c.chave] || { n: 0, valor: null };
+        return { chave: c.chave, nome: c.nome, unidade: c.unidade, casas: c.casas, valor: k.n ? k.valor : null, n: k.n };
+      }),
+      semLugarNoCanal: MOTOR_SEM_LUGAR_NO_CANAL.slice(),
+      trocas: {
+        provavel: true,
+        total: snap && snap.trocas ? snap.trocas.total : 0,
+        porVolta: voltas.map((v) => ({
+          n: v.n,
+          tempoS: num2(v.tempoS),
+          descarte: v.descarte || null,
+          trocas: typeof v.trocas === "number" ? v.trocas : null,
+          buracoMedioS: num2(v.trocaBuracoMedioS)
+        })),
+        voltaAtual: snap && snap.trocas && Array.isArray(snap.trocas.volta) ? snap.trocas.volta.length : 0
+      }
+    };
+  }
+  function mediana(xs) {
+    const a = xs.filter((x) => x != null).slice().sort((p, q) => p - q);
+    if (!a.length) return null;
+    return a.length % 2 ? a[(a.length - 1) / 2] : (a[a.length / 2 - 1] + a[a.length / 2]) / 2;
+  }
+  function trechoDe(lista, p) {
+    if (!Array.isArray(lista)) return null;
+    for (const t of lista) {
+      const dentro = t.de <= t.ate ? p >= t.de && p < t.ate : p >= t.de || p < t.ate;
+      if (dentro) return t.nome;
     }
-    return freadasCache;
+    return null;
+  }
+  var LUGARES_NA_TELA = 8;
+  function lugaresDaTela(lugaresRepetidos2) {
+    const todos = Array.isArray(lugaresRepetidos2) ? lugaresRepetidos2 : [];
+    return todos.map((l, i) => ({ l, i })).sort((a, b) => b.l.voltas.length - a.l.voltas.length || Math.abs(num2(b.l.maxG) || 0) - Math.abs(num2(a.l.maxG) || 0) || a.i - b.i).slice(0, LUGARES_NA_TELA).map((o) => o.l).sort((a, b) => a.frac - b.frac);
+  }
+  function pacoteSuspensao(snap) {
+    const s = snap || {};
+    const pc = s.pancadas || { temGVert: false, total: 0, volta: [], lugaresRepetidos: [] };
+    const tr = s.traseira || { temGiro: false, sinalAprendido: false, total: 0, volta: [] };
+    const voltas = Array.isArray(s.voltas) ? s.voltas : [];
+    const distVolta = mediana(voltas.map((v) => num2(v.distM)));
+    const lista = s.trechos && s.trechos.lista;
+    return {
+      temSensorCurso: false,
+      semSensorTexto: "O carro não tem sensor de curso da suspensão. O que existe hoje sai do RaceBox: pancadas do G vertical e a traseira saindo pelo giro.",
+      pancadas: {
+        temGVert: !!pc.temGVert,
+        limiteG: PANCADA_G,
+        total: pc.total || 0,
+        voltaAtual: Array.isArray(pc.volta) ? pc.volta.length : 0,
+        // leituras do G vertical com o carro andando e quantas passam do limite (muita leitura acima = vibração do carro)
+        leituras: pc.leituras || 0,
+        pctAcima: pc.leituras ? Math.round(1e3 * (pc.leiturasAcima || 0) / pc.leituras) / 10 : null,
+        porVolta: voltas.map((v) => ({
+          n: v.n,
+          tempoS: num2(v.tempoS),
+          descarte: v.descarte || null,
+          pancadas: typeof v.pancadas === "number" ? v.pancadas : 0,
+          maxG: num2(v.pancadaMaxG)
+        })),
+        lugaresTotal: Array.isArray(pc.lugaresRepetidos) ? pc.lugaresRepetidos.length : 0,
+        lugares: lugaresDaTela(pc.lugaresRepetidos).map((l) => ({
+          frac: l.frac,
+          m: distVolta != null ? Math.round(l.frac * distVolta) : null,
+          trecho: trechoDe(lista, l.frac),
+          voltas: l.voltas.slice(),
+          n: l.n,
+          maxG: num2(l.maxG),
+          x: num2(l.x),
+          y: num2(l.y)
+        }))
+      },
+      traseira: {
+        provavel: true,
+        aConferir: tr.aConferir !== false,
+        temGiro: !!tr.temGiro,
+        sinalAprendido: !!tr.sinalAprendido,
+        total: tr.total || 0,
+        voltaAtual: Array.isArray(tr.volta) ? tr.volta.length : 0,
+        porVolta: voltas.map((v) => ({ n: v.n, traseira: typeof v.traseira === "number" ? v.traseira : 0, maxDps: num2(v.traseiraMaxDps) }))
+      }
+    };
+  }
+
+  // web/cockpit/supabase-config.js
+  var SUPABASE_URL = "https://fvhwltzhytpnhlqbttmd.supabase.co";
+  var SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZ2aHdsdHpoeXRwbmhscWJ0dG1kIiwicm9sZSI6ImFub24iLCJpYXQiOjE3Nzc4MTExNDAsImV4cCI6MjA5MzM4NzE0MH0._ZpxksUnuVFhLzCB5x7bBiZ_VLQQR5cH4A1T-0-mvrA";
+
+  // ios/p1fast-tv/tools/entrada-cerebro.js
+  var VIEWBOX = [130, 110, 580, 660];
+  var GIRO_ATELIER = { graus: -106, escala: 1.14, tx: 300, ty: -24, origem: [596.55, 580.11] };
+  function matrizDoGiro(g) {
+    const r = g.graus * Math.PI / 180, cs = Math.cos(r) * g.escala, sn = Math.sin(r) * g.escala;
+    return [cs, sn, -sn, cs, cs * g.tx - sn * g.ty, sn * g.tx + cs * g.ty];
+  }
+  var cerebro = null;
+  var sinal = null;
+  var novo = null;
+  var freadasSessao = null;
+  var leitorMotor = null;
+  function reiniciar() {
+    cerebro = criarCerebroGpsTv({ guardarVoltas: true, guardarPontos: true });
+    sinal = criarSinalTv();
+    novo = criarFiltroRepetidos();
+    freadasSessao = criarFreadasDaSessao();
+    leitorMotor = criarLeitorMotor();
+  }
+  reiniciar();
+  var num3 = (v) => typeof v === "number" && isFinite(v) ? v : null;
+  function quadro(agoraMs) {
+    const s = cerebro.snapshot(agoraMs);
+    const e = sinal.estado(agoraMs);
+    const a = s.agora;
+    const atual = s.voltaAtual;
+    return {
+      selo: { codigo: e.codigo, texto: e.texto, sats: num3(e.sats) },
+      fresco: !!s.fresco,
+      carro: a && a.x != null ? { x: a.x, y: a.y, kmh: num3(a.kmh) } : null,
+      kmh: a ? num3(a.kmh) : null,
+      volta: atual ? { n: atual.n, decorridoS: num3(atual.decorridoS) } : null,
+      ultima: s.ultimaVolta ? { n: s.ultimaVolta.n, tempoS: num3(s.ultimaVolta.tempoS) } : null,
+      melhor: s.melhorVolta ? { n: s.melhorVolta.n, tempoS: num3(s.melhorVolta.tempoS) } : null,
+      deltaUltimaS: num3(s.deltaUltimaS),
+      nVoltas: s.voltas.length,
+      kmSessao: num3(s.kmSessao),
+      rastro: (s.mapa && s.mapa.volta || []).map((p) => [p.x, p.y, p.kmh == null ? -1 : p.kmh])
+    };
+  }
+  function freadas(agoraMs) {
+    return freadasSessao.ler(cerebro, cerebro.snapshot(agoraMs));
   }
   globalThis.P1TV = {
     reiniciar,
@@ -1789,16 +1974,35 @@
       for (const p of pontosDoGps(payload)) {
         if (!novo(p)) continue;
         sinal.chegou(p, agoraMs);
-        if (cerebro.feedGps(p)) {
-          aceitos += 1;
-          aceitosGps.push(p);
-        }
+        if (cerebro.feedGps(p)) aceitos += 1;
       }
       return aceitos;
     },
-    /** Freadas curva × volta em texto JSON (aba «Freadas»; mesma conta de web/volta/freadas.html). */
+    /** Freadas curva × volta em texto JSON (visão FRENAGEM; conta = cerebro-freadas.js, a mesma da TV do navegador). */
     freadas(agoraMs) {
       return JSON.stringify(freadas(agoraMs));
+    },
+    /** As visões da TV na ordem dos botões (coluna da direita) — [{id, nome, tecla}] em texto JSON. */
+    visoes() {
+      return JSON.stringify(VISOES);
+    },
+    /** Mensagem 'sample' do canal (motor; payload em texto JSON). Só conta e guarda o último valor de cada canal. */
+    amostra(payloadJson, agoraMs) {
+      let s;
+      try {
+        s = JSON.parse(payloadJson);
+      } catch {
+        return false;
+      }
+      return leitorMotor.amostra(s, agoraMs);
+    },
+    /** Visão MOTOR em texto JSON (pacoteMotor de cerebro-tv-visoes.js). */
+    motor(agoraMs) {
+      return JSON.stringify(pacoteMotor(cerebro.snapshot(agoraMs), leitorMotor.estado(), agoraMs));
+    },
+    /** Visão SUSPENSÃO em texto JSON (pacoteSuspensao de cerebro-tv-visoes.js). */
+    suspensao(agoraMs) {
+      return JSON.stringify(pacoteSuspensao(cerebro.snapshot(agoraMs)));
     },
     /** Quadro da tela em texto JSON (o Swift decodifica). */
     quadro(agoraMs) {

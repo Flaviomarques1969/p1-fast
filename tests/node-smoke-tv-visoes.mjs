@@ -144,7 +144,16 @@ t('pancadas: total = o do cérebro', su.pancadas.total === sFim.pancadas.total &
 t('pancadas por volta = as do cérebro', su.pancadas.porVolta.length === sFim.voltas.length && su.pancadas.porVolta.every((v, i) => v.n === sFim.voltas[i].n && v.pancadas === (sFim.voltas[i].pancadas || 0)), su.pancadas.porVolta.map(v => v.n + ':' + v.pancadas));
 t('lugares repetidos: no máximo 8, cada um em 2+ voltas', su.pancadas.lugares.length > 0 && su.pancadas.lugares.length <= 8 && su.pancadas.lugares.every(l => l.voltas.length >= 2), su.pancadas.lugares.map(l => l.voltas.length));
 const lugTv = sFim.pancadas.lugaresRepetidos || [];
-t('lugares = os do cérebro, na mesma ordem (os 8 primeiros)', su.pancadas.lugares.length === Math.min(8, lugTv.length) && su.pancadas.lugares.every((l, i) => l.frac === lugTv[i].frac && l.n === lugTv[i].n && l.maxG === lugTv[i].maxG), { pacote: su.pancadas.lugares.length, tv: lugTv.length });
+// régua própria (07/11 03h1x): os 8 que se repetem em mais voltas e, no empate, de maior |G| — mostrados na ordem da pista
+const chaveL = (l) => l.frac + '|' + l.n + '|' + l.maxG;
+const regua8 = lugTv.slice().sort((a, b) => b.voltas.length - a.voltas.length || Math.abs(b.maxG) - Math.abs(a.maxG)).slice(0, 8);
+const noPacote = su.pancadas.lugares.map(chaveL);
+t('lugares = os 8 de mais voltas e maior pancada (régua própria)', su.pancadas.lugares.length === Math.min(8, lugTv.length) && regua8.every((l) => noPacote.includes(chaveL(l))), { pacote: noPacote, regua: regua8.map(chaveL) });
+t('lugares na ordem da pista (fração crescente)', su.pancadas.lugares.every((l, i, a) => i === 0 || a[i - 1].frac <= l.frac), su.pancadas.lugares.map(l => l.frac));
+t('lugaresTotal = quantos o cérebro achou', su.pancadas.lugaresTotal === lugTv.length && lugTv.length > 8, { pacote: su.pancadas.lugaresTotal, tv: lugTv.length });
+// controle que DEVE dar diferente nesta gravação: a regra velha (8 primeiros da lista do cérebro) escolhe outros lugares
+const velha8 = lugTv.slice(0, 8).map(chaveL);
+t('controle: a regra velha (8 primeiros) escolhe outros lugares', velha8.some((k) => !noPacote.includes(k)), { velha: velha8 });
 const distMed = (() => { const a = sFim.voltas.map(v => v.distM).filter(Number.isFinite).sort((p, q) => p - q); return a.length % 2 ? a[(a.length - 1) / 2] : (a[a.length / 2 - 1] + a[a.length / 2]) / 2; })();
 t('lugar: metros = fração × volta mediana', su.pancadas.lugares.every(l => l.m === Math.round(l.frac * distMed)), { distMed, l: su.pancadas.lugares.map(l => [l.frac, l.m]) });
 t('lugar: nome do trecho da pista', su.pancadas.lugares.every(l => typeof l.trecho === 'string' && l.trecho.length > 0), su.pancadas.lugares.map(l => l.trecho));

@@ -1,0 +1,301 @@
+// provar-cerebro.mjs — CATRACA do cérebro do app da Apple TV (obra 02/11/2026, pedido do Flávio: app nativo na
+// Apple TV do box, "não pode ser página web").
+//   cd ios/p1fast-tv/tools && node provar-cerebro.mjs
+// Prova, sem rede e sem navegador:
+//   1. o pacote Resources/cerebro-tv.js está EM DIA com a fonte (o mesmo cérebro da TV web, sem cópia à mão);
+//   2. ele roda num contexto JavaScript PELADO (sem window/document/setTimeout/console — como o JavaScriptCore
+//      do app), alimentado com mensagens 'gps' no formato do Cockpit (topo + lote), e devolve volta/tempo/selo;
+//   3. cada regra tem um CONTROLE que tem de dar o resultado oposto (régua ligada, não verde por cegueira).
+// As voltas de teste andam sobre o DESENHO OFICIAL de Brasília (PONTOS_DESENHO), convertido de volta para GPS
+// pela mesma amarração que a TV usa (geoParaDesenho, invertida numericamente) — nenhuma coordenada digitada aqui.
+import { readFileSync } from 'node:fs';
+import { join, dirname } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import vm from 'node:vm';
+import { montarPacote } from './empacotar-cerebro.mjs';
+import { geoParaDesenho, PONTOS_DESENHO } from '../../../web/cockpit/pista-oficial-brasilia.js';
+import { geoParaCommandBox } from '../../../web/cockpit/pista-brasilia-commandbox.js';
+import { fracDe } from '../../../web/command-box/pista-cb-polyline.js';
+import { MARCO_CHEGADA_BRASILIA } from '../../../web/command-box/cerebro/cerebro-gps-tv.js';
+import { SUPABASE_URL, SUPABASE_ANON_KEY } from '../../../web/cockpit/supabase-config.js';
+import { gunzipSync } from 'node:zlib';
+import { montarPaginaVolta } from '../../../web/command-box/cerebro/cerebro-pagina-volta.js';
+import { analisarFreadas } from '../../../web/command-box/cerebro/cerebro-freadas.js';
+
+const AQUI = dirname(fileURLToPath(import.meta.url));
+const PACOTE = join(AQUI, '..', 'Resources', 'cerebro-tv.js');
+
+let ok = 0, fail = 0;
+const t = (nome, cond, extra) => {
+  if (cond) { ok++; console.log('  ok  ', nome); } else { fail++; console.log('  FALHA', nome, extra ?? ''); }
+};
+const perto = (a, b, tol) => typeof a === 'number' && Math.abs(a - b) <= tol;
+
+// ── 1. Pacote em dia com a fonte ─────────────────────────────────────────────────────────────────────────────
+const gravado = readFileSync(PACOTE, 'utf8');
+const fonte = await montarPacote();
+t('pacote gravado = pacote montado agora da fonte (rode empacotar-cerebro.mjs se falhar)', gravado === fonte.codigo,
+  'impressão gravada ' + (gravado.match(/impressao-da-fonte: (\w+)/) || [])[1] + ' × fonte ' + fonte.impressao);
+t('cabeçalho traz a impressão da fonte', gravado.includes('impressao-da-fonte: ' + fonte.impressao));
+t('o pacote junta o cérebro da TV web (cerebro-gps-tv.js, cerebro-tv-sinal.js, gps-fonte-unica.js)',
+  ['web/command-box/cerebro/cerebro-gps-tv.js', 'web/command-box/cerebro/cerebro-tv-sinal.js', 'web/cockpit/gps-fonte-unica.js']
+    .every((f) => fonte.fontes.includes(f)), fonte.fontes.join(', '));
+// controle: uma fonte do cérebro muda (só na memória) e o pacote não é refeito → a régua tem de REPROVAR
+{
+  const mexe = {
+    name: 'controle-fonte-mudou',
+    setup(b) {
+      b.onLoad({ filter: /cerebro-gps-tv\.js$/ }, (a) => ({
+        contents: readFileSync(a.path, 'utf8').replace('SEM_DADO_MS = 2500', 'SEM_DADO_MS = 2501'), loader: 'js',
+      }));
+    },
+  };
+  const outra = await montarPacote({ plugins: [mexe] });
+  t('controle: fonte do cérebro mudou e o pacote ficou velho → REPROVA', outra.codigo !== gravado);
+}
+
+// ── 2. Contexto pelado (como o JavaScriptCore do app) ────────────────────────────────────────────────────────
+function abrirCerebro(codigo = gravado) {
+  const ctx = vm.createContext({});
+  // o V8 do Node põe um `console` em todo contexto novo; o JavaScriptCore pelado do app não tem → tira antes
+  vm.runInContext('delete globalThis.console', ctx);
+  vm.runInContext(codigo, ctx, { filename: 'cerebro-tv.js' });
+  return ctx;
+}
+const ctx = abrirCerebro();
+t('contexto sem navegador: não existe window, document, setTimeout nem console',
+  vm.runInContext('[typeof window, typeof document, typeof setTimeout, typeof console].join()', ctx) === 'undefined,undefined,undefined,undefined');
+const P1TV = ctx.P1TV;
+t('o pacote expõe P1TV com reiniciar/conexao/gps/quadro/pista/nuvem',
+  P1TV && ['reiniciar', 'conexao', 'gps', 'quadro', 'pista', 'nuvem'].every((k) => typeof P1TV[k] === 'function'));
+{
+  const n = JSON.parse(P1TV.nuvem());
+  t('nuvem(): o MESMO endereço e a MESMA chave pública da TV web (supabase-config.js)', n.url === SUPABASE_URL && n.chave === SUPABASE_ANON_KEY);
+  t('a chave é a pública (anon), nunca a de serviço', /"role":"anon"/.test(Buffer.from(n.chave.split('.')[1], 'base64').toString()));
+}
+// controle: um pacote quebrado não pode passar por bom
+{
+  let quebrou = false;
+  try { abrirCerebro(gravado.replace('globalThis.P1TV', 'globalThis.P1TV_ERRADO')); quebrou = typeof abrirCerebro(gravado.replace('globalThis.P1TV', 'globalThis.P1TV_ERRADO')).P1TV !== 'object'; } catch { quebrou = true; }
+  t('controle: pacote sem a porta P1TV → o app não acharia o cérebro', quebrou);
+}
+
+// pista(): o traçado que o app desenha
+{
+  const p = JSON.parse(P1TV.pista());
+  t('pista(): viewBox do Command Box e traçado com centenas de pontos',
+    JSON.stringify(p.viewBox) === '[130,110,580,660]' && Array.isArray(p.pontos) && p.pontos.length > 100, p.pontos && p.pontos.length);
+
+  // giro do "mapa atelier": a régua nasce da FONTE — a regra CSS .track-transformed da página da TV web
+  // (onde o rastro e o carro da TV são pendurados). Sem ele a Apple TV mostraria a pista de lado (02/11).
+  const MOCKUP = join(AQUI, '..', '..', '..', '_design-reference', 'mockup-command-box-vista-piloto.html');
+  const giroDoCss = (html) => {
+    const m = html.match(/\.track-transformed\s*\{([^}]*)\}/);
+    if (!m) return null;
+    const tr = m[1].match(/transform:\s*rotate\(\s*(-?[\d.]+)deg\s*\)\s*scale\(\s*([\d.]+)\s*\)\s*translate\(\s*(-?[\d.]+)px\s*,\s*(-?[\d.]+)px\s*\)/);
+    const or = m[1].match(/transform-origin:\s*(-?[\d.]+)px\s+(-?[\d.]+)px/);
+    if (!tr || !or) return null;
+    const [g, s, tx, ty] = tr.slice(1).map(Number), r = (g * Math.PI) / 180;
+    const cs = Math.cos(r) * s, sn = Math.sin(r) * s;
+    return { matriz: [cs, sn, -sn, cs, cs * tx - sn * ty, sn * tx + cs * ty], origem: or.slice(1).map(Number) };
+  };
+  const igual = (a, b) => !!a && !!b && a.matriz.length === 6 && b.matriz.length === 6
+    && a.matriz.every((v, i) => Math.abs(v - b.matriz[i]) < 1e-6) && a.origem.every((v, i) => Math.abs(v - b.origem[i]) < 1e-6);
+  const css = readFileSync(MOCKUP, 'utf8');
+  const daFonte = giroDoCss(css);
+  t('pista(): giro = o da regra .track-transformed da TV web (lido do mockup, não digitado aqui)',
+    daFonte && p.giro && igual(p.giro, daFonte), JSON.stringify(p.giro));
+  // controle: se a TV web mudar o giro (ex.: -90°), a régua tem de enxergar a diferença
+  const outro = giroDoCss(css.replace(/(\.track-transformed\s*\{[^}]*rotate\()\s*-?[\d.]+deg/, '$1-90deg'));
+  t('controle: giro da TV web mudado para -90° → reprova', outro && !igual(p.giro, outro));
+}
+
+// ── 3. Voltas sobre o desenho oficial, no formato do Cockpit ─────────────────────────────────────────────────
+// inversa da amarração GPS→desenho (afim): resolvida a partir de 3 pontos da própria função da TV
+const B = { lat: -15.775, lng: -47.899 }, D = 0.001;
+const d0 = geoParaDesenho(B.lat, B.lng), dLat = geoParaDesenho(B.lat + D, B.lng), dLng = geoParaDesenho(B.lat, B.lng + D);
+const a11 = (dLat.x - d0.x) / D, a12 = (dLng.x - d0.x) / D, a21 = (dLat.y - d0.y) / D, a22 = (dLng.y - d0.y) / D;
+const det = a11 * a22 - a12 * a21;
+const desenhoParaGeo = (x, y) => {
+  const dx = x - d0.x, dy = y - d0.y;
+  return { lat: B.lat + (a22 * dx - a12 * dy) / det, lng: B.lng + (-a21 * dx + a11 * dy) / det };
+};
+{
+  const g = desenhoParaGeo(PONTOS_DESENHO[10][0], PONTOS_DESENHO[10][1]);
+  const volta = geoParaDesenho(g.lat, g.lng);
+  t('a inversa da amarração devolve o mesmo ponto do desenho (< 0,01 px)',
+    Math.hypot(volta.x - PONTOS_DESENHO[10][0], volta.y - PONTOS_DESENHO[10][1]) < 0.01);
+}
+// traçado em GPS, no sentido da corrida (o cérebro conta a fração no sentido +1 do traço do Command Box)
+let tracado = PONTOS_DESENHO.map(([x, y]) => desenhoParaGeo(x, y));
+const fr = (g) => { const c = geoParaCommandBox(g.lat, g.lng); return fracDe(c.x, c.y); };
+{
+  let soma = 0;
+  for (let i = 1; i < tracado.length; i++) { let df = fr(tracado[i]) - fr(tracado[i - 1]); df -= Math.round(df); soma += df; }
+  if (soma < 0) tracado = tracado.slice().reverse();
+}
+const metros = (a, b) => Math.hypot((b.lat - a.lat) * 110540, (b.lng - a.lng) * 107127);
+const acum = [0];
+for (let i = 1; i <= tracado.length; i++) acum.push(acum[i - 1] + metros(tracado[i - 1], tracado[i % tracado.length]));
+const PERIMETRO = acum[tracado.length];
+function noTracado(s) { // posição a s metros do 1º ponto do traçado (dá voltas)
+  s = ((s % PERIMETRO) + PERIMETRO) % PERIMETRO;
+  let i = 1; while (acum[i] < s) i++;
+  const a = tracado[i - 1], b = tracado[i % tracado.length], k = (s - acum[i - 1]) / (acum[i] - acum[i - 1]);
+  return { lat: a.lat + (b.lat - a.lat) * k, lng: a.lng + (b.lng - a.lng) * k };
+}
+// onde a linha de chegada oficial (tabela marcos) cai no traçado, em metros desde o 1º ponto
+const S_CHEGADA = (() => {
+  const m = MARCO_CHEGADA_BRASILIA, alvo = { lat: (m.a_gps.lat + m.b_gps.lat) / 2, lng: (m.a_gps.lng + m.b_gps.lng) / 2 };
+  let melhor = null;
+  for (let s = 0; s < PERIMETRO; s += 0.5) { const d = metros(noTracado(s), alvo); if (!melhor || d < melhor.d) melhor = { s, d }; }
+  return melhor;
+})();
+t('a linha de chegada oficial fica sobre o desenho oficial (< 25 m)', S_CHEGADA.d < 25, S_CHEGADA.d.toFixed(1) + ' m');
+t('desenho oficial tem a extensão de Brasília (5.476 m ± 3%)', perto(PERIMETRO, 5476, 5476 * 0.03), Math.round(PERIMETRO) + ' m');
+
+/** Anda `tempos` voltas (s) a 25 Hz e publica como o Cockpit: 1 mensagem a cada 200 ms (topo = mais novo + lote). */
+function correr(P, tempos, { fonte = 'racebox', t0 = 1_800_000_000_000, atrasoMs = 300 } = {}) {
+  const pts = [];
+  let tw = t0; // sai do box 10% de volta antes da chegada: a 1ª passagem na linha abre a volta 1
+  const saida = 10; // s até a linha
+  const passo = (dur, metrosAndar, base) => {
+    const n = Math.round(dur * 25);
+    for (let i = 1; i <= n; i++) {
+      tw += 40;
+      const g = noTracado(base + metrosAndar * i / n);
+      pts.push({ lat: g.lat, lng: g.lng, kmh: 3.6 * metrosAndar / dur, numSV: 18, fix: 3, accM: 0.5, tWall: tw, source: fonte });
+    }
+    return base + metrosAndar;
+  };
+  // cada volta começa e termina na linha de chegada: o tempo de cada uma é exatamente o pedido
+  let s = passo(saida, PERIMETRO * 0.10, S_CHEGADA.s - PERIMETRO * 0.10);
+  for (const dur of tempos) s = passo(dur, PERIMETRO, s);
+  s = passo(4, PERIMETRO * 0.03, s);
+  let aceitos = 0, ultimoAgora = 0;
+  for (let i = 0; i < pts.length; i += 5) {
+    const grupo = pts.slice(i, i + 5);
+    const topo = { ...grupo[grupo.length - 1], lote: grupo.slice(0, -1) };
+    ultimoAgora = topo.tWall + atrasoMs;
+    aceitos += P.gps(JSON.stringify(topo), ultimoAgora);
+  }
+  return { aceitos, n: pts.length, fim: ultimoAgora, tw };
+}
+
+const TEMPOS = [100, 96, 98];
+let rodada;
+{
+  P1TV.reiniciar(); P1TV.conexao('online');
+  rodada = correr(P1TV, TEMPOS);
+  const q = JSON.parse(P1TV.quadro(rodada.fim));
+  t('o cérebro aceitou os pontos do RaceBox (lote desmontado)', rodada.aceitos > rodada.n * 0.95, rodada.aceitos + ' de ' + rodada.n);
+  t('3 voltas fechadas sobre o traçado oficial (a de saída não conta)', q.nVoltas === 3, q.nVoltas);
+  t('última volta ≈ 98 s (±0,5 s)', q.ultima && perto(q.ultima.tempoS, 98, 0.5), JSON.stringify(q.ultima));
+  t('melhor volta = a 2ª (≈96 s)', q.melhor && q.melhor.n === 2 && perto(q.melhor.tempoS, 96, 0.5), JSON.stringify(q.melhor));
+  t('Δ da última contra a melhor ≈ +2 s', perto(q.deltaUltimaS, 2, 0.6), q.deltaUltimaS);
+  t('volta em curso = nº 4', q.volta && q.volta.n === 4, JSON.stringify(q.volta));
+  t('selo AO VIVO com satélites', q.selo.codigo === 'ao-vivo' && q.selo.sats === 18, JSON.stringify(q.selo));
+  t('carro dentro do quadro da pista, com velocidade', q.carro && q.carro.x > 130 && q.carro.x < 710 && q.carro.y > 110 && q.carro.y < 770 && q.kmh > 50,
+    JSON.stringify(q.carro));
+  t('rastro da volta em curso com pontos x/y/km/h', Array.isArray(q.rastro) && q.rastro.length > 5 && q.rastro.every((p) => p.length === 3),
+    q.rastro && q.rastro.length);
+  t('quilometragem da sessão ≈ 3,13 voltas (±10%)', perto(q.kmSessao, PERIMETRO * 3.13 / 1000, PERIMETRO * 3.13 / 1000 * 0.1), q.kmSessao);
+  // controles do selo: sem chegar nada por 10 s → SEM SINAL; nuvem caiu → SEM CONEXÃO
+  const q10 = JSON.parse(P1TV.quadro(rodada.fim + 10_000));
+  t('controle: 10 s sem dado → selo SEM SINAL (nunca "ao vivo" parado)', q10.selo.codigo === 'sem-sinal', JSON.stringify(q10.selo));
+  P1TV.conexao('error');
+  const qe = JSON.parse(P1TV.quadro(rodada.fim + 500));
+  t('controle: nuvem caiu → selo SEM CONEXÃO', qe.selo.codigo === 'sem-conexao', JSON.stringify(qe.selo));
+}
+// controle: a mesma mensagem de novo (reenvio do Cockpit depois de queda) → 0 pontos novos
+{
+  P1TV.reiniciar(); P1TV.conexao('online');
+  const msg = JSON.stringify({ lat: tracado[5].lat, lng: tracado[5].lng, kmh: 80, fix: 3, numSV: 15, tWall: 1_800_000_000_000, source: 'racebox' });
+  const a = P1TV.gps(msg, 1_800_000_000_300), b = P1TV.gps(msg, 1_800_000_000_500);
+  t('controle: reenvio repetido do Cockpit é descartado (1 aceito, depois 0)', a === 1 && b === 0, a + '/' + b);
+}
+// controle: ponto do iPhone (fonte única = RaceBox, Flávio 27/10) → nada entra
+{
+  P1TV.reiniciar(); P1TV.conexao('online');
+  const r = correr(P1TV, [100], { fonte: 'iphone-gps' });
+  const q = JSON.parse(P1TV.quadro(r.fim));
+  t('controle: pontos do iPhone são descartados (0 aceitos, 0 voltas, aguardando o carro)',
+    r.aceitos === 0 && q.nVoltas === 0 && q.selo.codigo === 'aguardando', r.aceitos + ' · ' + q.nVoltas + ' · ' + q.selo.codigo);
+}
+// controle: mensagem que não é JSON não derruba o cérebro
+t('controle: mensagem estragada → 0 pontos, sem exceção', P1TV.gps('{nao é json', 1) === 0);
+
+// ── 4. Aba «Freadas» (obra 04/11/2026): gravação REAL de 31/10 11h19 entrando PELO CANAL ─────────────────────────
+// A régua é a conta do computador (web/volta/freadas.html = montarPaginaVolta → analisarFreadas) feita DIRETO das
+// linhas da gravação; o app recebe os MESMOS fixes como mensagens 'gps' do Cockpit (topo + lote, chaves do
+// MainWindow.Live.cs) e tem de devolver o mesmo ponto de freada, distância, G e tempo, curva por curva e volta a volta.
+{
+  const ARQ = join(AQUI, '../../../web/command-box/fixtures/volta-sozinha-2026-10-31/sessao-2026-10-31T14-19-34-408.json.gz');
+  const partes = JSON.parse(gunzipSync(readFileSync(ARQ)).toString('utf8'));
+  // leitura do formato do arquivo {parte, amostras[]} (parte 0 = cabeçalho), como amostrasDasPartes de volta-sozinha.js
+  const linhas = [];
+  for (const r of [...partes].sort((a, b) => a.parte - b.parte)) {
+    if (!r || r.parte === 0) continue;
+    const a = typeof r.amostras === 'string' ? JSON.parse(r.amostras) : r.amostras;
+    if (Array.isArray(a)) linhas.push(...a);
+  }
+  if (linhas.every((x) => x && Number.isFinite(x.Seq))) linhas.sort((a, b) => a.Seq - b.Seq);
+  const direto = analisarFreadas(montarPaginaVolta(linhas));
+
+  // os fixes no formato do canal ao vivo, em ordem de tempo, em lotes de 5 (≈ 200 ms a 25 Hz)
+  const canal = linhas.filter((l) => (l.Tipo ?? l.tipo) === 'gps' && l.Dados).map((l) => ({
+    lat: l.Dados.lat, lng: l.Dados.lon ?? l.Dados.lng, kmh: l.Dados.kmh, fix: l.Dados.fix, accM: l.Dados.hacc,
+    tWall: l.TWall, source: 'racebox', gLong: l.Dados.gLong, gLat: l.Dados.gLat, zeroOk: l.Dados.zeroOk === true,
+  })).filter((p) => Number.isFinite(p.lat) && Number.isFinite(p.lng) && Number.isFinite(p.tWall))
+    .sort((a, b) => a.tWall - b.tWall);
+  function alimentar(pts, mexe = (p) => p) {
+    P1TV.reiniciar(); P1TV.conexao('online');
+    let ultimo = 0, aceitos = 0;
+    for (let i = 0; i < pts.length; i += 5) {
+      const bl = pts.slice(i, i + 5).map(mexe), topo = bl[bl.length - 1];
+      ultimo = topo.tWall;
+      aceitos += P1TV.gps(JSON.stringify({ ...topo, lote: bl.slice(0, -1) }), ultimo + 300);
+    }
+    return { aceitos, fim: ultimo + 300 };
+  }
+
+  const vazio = (P1TV.reiniciar(), JSON.parse(P1TV.freadas(1)));
+  t('controle: antes de fechar volta → «nenhuma volta fechada», sem curvas', !vazio.ok && vazio.curvas.length === 0, JSON.stringify(vazio).slice(0, 120));
+
+  const r = alimentar(canal);
+  const tv = JSON.parse(P1TV.freadas(r.fim));
+  t('gravação de 31/10 entrou pelo canal (≥ 90% dos fixes aceitos)', r.aceitos >= canal.length * 0.9, r.aceitos + '/' + canal.length);
+  t('régua ligada: a conta direta acha 4 voltas e 7 curvas com freada medida', direto.ok && direto.voltas.length === 4
+    && direto.curvas.length === 7 && direto.curvas.every((c) => c.passagens.some((p) => p.freou)),
+    direto.voltas.length + ' voltas · ' + direto.curvas.length + ' curvas');
+  t('mesmas voltas e tempos que o computador', tv.ok && tv.voltas.length === direto.voltas.length
+    && tv.voltas.every((v, i) => v.n === direto.voltas[i].n && perto(v.tempoS, direto.voltas[i].tempoS, 0.001)),
+    JSON.stringify(tv.voltas.map((v) => v.tempoS)) + ' × ' + JSON.stringify(direto.voltas.map((v) => v.tempoS)));
+  t('mesma volta de referência (a mais rápida válida)', tv.ref && direto.ref && tv.ref.n === direto.ref.n, JSON.stringify(tv.ref));
+  let iguais = 0, total = 0; const dif = [];
+  direto.curvas.forEach((c, ci) => c.passagens.forEach((p, pi) => {
+    total++;
+    const q = tv.curvas[ci] && tv.curvas[ci].nome === c.nome ? tv.curvas[ci].passagens[pi] : null;
+    const ok = q && q.freou === p.freou && (!p.freou || (perto(q.pisou.m, p.inicio.m, 0.01) && perto(q.distM, p.distanciaFrenagemM, 0.01)
+      && perto(q.picoG, p.picoG, 0.001) && perto(q.soltou.m, p.fim.m, 0.01))) && (p.tempoS == null || perto(q.tempoS, p.tempoS, 0.001));
+    if (ok) iguais++; else dif.push(c.nome + ' V' + p.volta);
+  }));
+  t('freada curva × volta igual à do computador (onde pisou, onde soltou, distância, pico G, tempo)', iguais === total && total === 28,
+    iguais + '/' + total + ' · ' + dif.slice(0, 4).join(', '));
+  const comPonto = tv.curvas.every((c) => c.passagens.every((p) => !p.freou || (p.pisou.x != null && p.soltou.x != null)));
+  t('cada freada traz o lugar no mapa (x,y de onde pisou e soltou)', comPonto);
+  // controle: o recálculo só acontece quando fecha volta — a mesma chamada sem volta nova devolve o mesmo resultado
+  t('pedir de novo sem volta nova devolve o mesmo resultado', P1TV.freadas(r.fim + 1000) === JSON.stringify(tv));
+  // controle: G sem o zero do box (zeroOk false) → a freada NÃO pode sair medida (régua que vê o G de verdade)
+  alimentar(canal, (p) => ({ ...p, zeroOk: false }));
+  const semZero = JSON.parse(P1TV.freadas(r.fim));
+  t('controle: sem o zero do box → nenhuma freada medida, com motivo', semZero.voltas.length === 4
+    && semZero.curvas.every((c) => c.passagens.every((p) => !p.freou && !!p.motivo)),
+    JSON.stringify(semZero.curvas[0] && semZero.curvas[0].passagens[0]));
+  // controle: reiniciar zera a aba
+  P1TV.reiniciar();
+  t('controle: reiniciar zera as freadas', JSON.parse(P1TV.freadas(r.fim)).voltas.length === 0);
+}
+
+console.log(`\nRESULTADO: ${ok}/${ok + fail} ${fail ? 'REPROVADO' : 'APROVADO'}`);
+process.exit(fail ? 1 : 0);

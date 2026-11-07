@@ -182,6 +182,21 @@ function trechoDe(lista, p) {
   return null;
 }
 
+/** Quantos lugares repetidos a visão mostra (mapa + tabela). */
+export const LUGARES_NA_TELA = 8;
+
+/** Os lugares que a TV mostra: os que se repetem em MAIS voltas e, no empate, os de MAIOR pancada (|G|); depois na
+ *  ordem da pista. (Até 07/11 03h1x eram os 8 primeiros da lista do cérebro — empate em voltas = ordem da pista —, e
+ *  numa sessão com dezenas de lugares só o começo da volta aparecia.) A lista do cérebro não muda: a visão geral usa. */
+export function lugaresDaTela(lugaresRepetidos) {
+  const todos = Array.isArray(lugaresRepetidos) ? lugaresRepetidos : [];
+  return todos.map((l, i) => ({ l, i }))
+    .sort((a, b) => b.l.voltas.length - a.l.voltas.length
+      || Math.abs(num(b.l.maxG) || 0) - Math.abs(num(a.l.maxG) || 0) || a.i - b.i)
+    .slice(0, LUGARES_NA_TELA).map((o) => o.l)
+    .sort((a, b) => a.frac - b.frac);
+}
+
 /** Pacote da visão SUSPENSÃO. snap = snapshot do cérebro da TV. */
 export function pacoteSuspensao(snap) {
   const s = snap || {};
@@ -203,7 +218,8 @@ export function pacoteSuspensao(snap) {
       pctAcima: pc.leituras ? Math.round((1000 * (pc.leiturasAcima || 0)) / pc.leituras) / 10 : null,
       porVolta: voltas.map((v) => ({ n: v.n, tempoS: num(v.tempoS), descarte: v.descarte || null,
         pancadas: typeof v.pancadas === 'number' ? v.pancadas : 0, maxG: num(v.pancadaMaxG) })),
-      lugares: (pc.lugaresRepetidos || []).slice(0, 8).map((l) => ({
+      lugaresTotal: Array.isArray(pc.lugaresRepetidos) ? pc.lugaresRepetidos.length : 0,
+      lugares: lugaresDaTela(pc.lugaresRepetidos).map((l) => ({
         frac: l.frac, m: distVolta != null ? Math.round(l.frac * distVolta) : null, trecho: trechoDe(lista, l.frac),
         voltas: l.voltas.slice(), n: l.n, maxG: num(l.maxG), x: num(l.x), y: num(l.y) })),
     },
@@ -218,4 +234,4 @@ export function pacoteSuspensao(snap) {
 }
 
 export default { VISOES, visaoDe, visaoVizinha, freadasEnxuto, criarFreadasDaSessao, CANAIS_MOTOR, MOTOR_SEM_LUGAR_NO_CANAL,
-  criarLeitorMotor, pacoteMotor, pacoteSuspensao };
+  criarLeitorMotor, pacoteMotor, LUGARES_NA_TELA, lugaresDaTela, pacoteSuspensao };

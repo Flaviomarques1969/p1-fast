@@ -2,7 +2,8 @@
 //
 // Mesmo papel da ponte web (web/cockpit/cloud-bridge.js) e do transporte do iPhone
 // (ios/p1fast-ios/Sources/Telemetry/RealtimeCockpitTransport.swift): assina o canal broadcast do
-// Supabase Realtime (`cockpit-bubi-*`), recebe o evento 'gps' (lote do Cockpit: topo + `lote`) e entrega
+// Supabase Realtime (`cockpit-bubi-*`), recebe o evento 'gps' (lote do Cockpit: topo + `lote`) e o 'sample' (motor,
+// formato stripSample da ponte web; visão MOTOR, 07/11) e entrega
 // a mensagem CRUA ao cérebro JS — quem desmonta o lote, descarta repetidos e iPhone é o pacote
 // (pontosDoGps + criarFiltroRepetidos, as mesmas casas da ponte web). Só OUVE: não publica nem grava.
 // Religa sozinha se a assinatura falhar ou o canal fechar (Wi-Fi do box oscilando), como a ponte web.
@@ -30,6 +31,8 @@ final class CanalAoVivo {
 
     /// Mensagem 'gps' (payload em JSON, como chegou).
     var aoChegarGps: (String) -> Void = { _ in }
+    /// Mensagem 'sample' (motor; payload em JSON, como chegou) — a ponte web entrega o mesmo evento (cloud-bridge.js onSample).
+    var aoChegarAmostra: (String) -> Void = { _ in }
     /// "connecting" | "online" | "error" | "off" — o selo honesto do cérebro.
     var aoMudarConexao: (String) -> Void = { _ in }
 
@@ -66,6 +69,12 @@ final class CanalAoVivo {
                       let texto = String(data: dados, encoding: .utf8) else { return }
                 // fila da thread principal: mantém a ordem de chegada (o cérebro conta voltas em sequência)
                 DispatchQueue.main.async { MainActor.assumeIsolated { self?.aoChegarGps(texto) } }
+            },
+            ch.onBroadcast(event: "sample") { [weak self] msg in
+                guard let payload = msg["payload"],
+                      let dados = try? JSONEncoder().encode(payload),
+                      let texto = String(data: dados, encoding: .utf8) else { return }
+                DispatchQueue.main.async { MainActor.assumeIsolated { self?.aoChegarAmostra(texto) } }
             },
             ch.onStatusChange { [weak self] st in
                 DispatchQueue.main.async { MainActor.assumeIsolated { self?.mudou(st) } }

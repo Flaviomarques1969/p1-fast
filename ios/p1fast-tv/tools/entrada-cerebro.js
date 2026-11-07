@@ -6,7 +6,8 @@
 // este arquivo só liga as MESMAS casas que a página da TV liga (mockup-command-box-vista-piloto.html):
 //   - pontosDoGps + criarFiltroRepetidos  (web/cockpit/gps-fonte-unica.js — como a cloud-bridge.js)
 //   - criarSinalTv                         (selo honesto: AO VIVO / ATRASADO / SEM SINAL …)
-//   - criarCerebroGpsTv({guardarVoltas})   (volta, tempos, trechos, rastro do mapa)
+//   - criarCerebroGpsTv({guardarVoltas, guardarPontos})   (volta, tempos, trechos, rastro do mapa, pontos aceitos)
+//   - cerebro-tv-visoes.js                 (VISÕES da TV, 07/11: frenagem, motor, suspensão — a MESMA casa da TV web)
 // e expõe globalThis.P1TV para o Swift. Nenhuma regra de pista nasce aqui.
 //
 // O pacote Resources/cerebro-tv.js é GERADO a partir daqui por tools/empacotar-cerebro.mjs.
@@ -14,8 +15,8 @@
 
 import { criarCerebroGpsTv } from '../../../web/command-box/cerebro/cerebro-gps-tv.js';
 import { criarSinalTv } from '../../../web/command-box/cerebro/cerebro-tv-sinal.js';
-import { montarPaginaVolta } from '../../../web/command-box/cerebro/cerebro-pagina-volta.js';
-import { analisarFreadas } from '../../../web/command-box/cerebro/cerebro-freadas.js';
+import { VISOES, criarFreadasDaSessao, criarLeitorMotor, pacoteMotor, pacoteSuspensao }
+  from '../../../web/command-box/cerebro/cerebro-tv-visoes.js';
 import { pontosDoGps, criarFiltroRepetidos } from '../../../web/cockpit/gps-fonte-unica.js';
 import { POLILINHA } from '../../../web/command-box/pista-cb-polyline.js';
 import { SUPABASE_URL, SUPABASE_ANON_KEY } from '../../../web/cockpit/supabase-config.js';
@@ -36,16 +37,16 @@ export function matrizDoGiro(g) {
   return [cs, sn, -sn, cs, cs * g.tx - sn * g.ty, sn * g.tx + cs * g.ty];
 }
 
-let cerebro = null, sinal = null, novo = null;
-// FREADAS (obra 04/11/2026): os pontos que o cérebro aceitou ficam guardados; a cada volta fechada a aba «Freadas»
-// refaz a comparação com o MESMO código da tela do computador (web/volta/freadas.html): montarPaginaVolta →
-// analisarFreadas. Nada de conta nova aqui — só o recorte do que a TV desenha.
-let aceitosGps = [], freadasCache = null, freadasVoltas = -1;
+let cerebro = null, sinal = null, novo = null, freadasSessao = null, leitorMotor = null;
+// VISÕES (07/11/2026): o cérebro guarda os pontos que aceitou (opção guardarPontos); a visão FRENAGEM refaz a comparação
+// a cada volta fechada e MOTOR/SUSPENSÃO leem o pacote do cérebro — tudo por cerebro-tv-visoes.js, o MESMO módulo da TV
+// do navegador. (Até 07/11 a lista de pontos e o recorte das freadas moravam aqui; mudaram para lá sem mudar a conta.)
 function reiniciar() {
-  cerebro = criarCerebroGpsTv({ guardarVoltas: true });
+  cerebro = criarCerebroGpsTv({ guardarVoltas: true, guardarPontos: true });
   sinal = criarSinalTv();
   novo = criarFiltroRepetidos();
-  aceitosGps = []; freadasCache = null; freadasVoltas = -1;
+  freadasSessao = criarFreadasDaSessao();
+  leitorMotor = criarLeitorMotor();
 }
 reiniciar();
 
@@ -72,39 +73,8 @@ function quadro(agoraMs) {
   };
 }
 
-const xy = (p) => (p && p.x != null ? { x: p.x, y: p.y } : null);
-const ponto = (p) => (p ? { m: num(p.m), x: num(p.x), y: num(p.y), kmh: num(p.kmh) } : null);
-
-/** PacoteFreadas → o que a aba «Freadas» da Apple TV desenha (sem séries de gráfico nem trilha: curva × volta). */
-function freadasEnxuto(F) {
-  return {
-    ok: !!F.ok, motivo: F.motivo || null, temG: !!F.temG,
-    ref: F.ref ? { n: F.ref.n, tempoS: num(F.ref.tempoS) } : null,
-    voltas: (F.voltas || []).map((v) => ({ n: v.n, tempoS: num(v.tempoS), valida: !!v.valida,
-      deltaMelhorS: num(v.deltaMelhorS), somaCurvasS: num(v.somaCurvasS) })),
-    curvas: (F.curvas || []).map((c) => ({
-      nome: c.nome, entrada: xy(c.entrada), apice: xy(c.apice), saida: xy(c.saida),
-      faixaM: num(c.consistencia && c.consistencia.faixaM),
-      passagens: c.passagens.map((p) => ({
-        volta: p.volta, ok: !!p.ok, motivo: p.motivo || null, freou: !!p.freou,
-        pisou: ponto(p.inicio), soltou: ponto(p.fim), minima: ponto(p.minima),
-        distM: num(p.distanciaFrenagemM), perdeuKmh: num(p.perdeuKmh), picoG: num(p.picoG), gMedio: num(p.gMedio),
-        tempoS: num(p.tempoS), deltaS: num(p.deltaS), vsRefM: num(p.vsRef && p.vsRef.freouM),
-      })),
-    })),
-  };
-}
-
-/** Freadas da sessão até agora — refeitas só quando fecha volta nova (cache por número de voltas). */
-function freadas(agoraMs) {
-  const n = cerebro.snapshot(agoraMs).voltas.length;
-  if (freadasCache == null || n !== freadasVoltas) {
-    freadasVoltas = n;
-    freadasCache = n ? freadasEnxuto(analisarFreadas(montarPaginaVolta(aceitosGps)))
-      : { ok: false, motivo: 'nenhuma volta fechada', temG: false, ref: null, voltas: [], curvas: [] };
-  }
-  return freadasCache;
-}
+/** Freadas da sessão até agora — refeitas só quando fecha volta nova (cache em cerebro-tv-visoes.js). */
+function freadas(agoraMs) { return freadasSessao.ler(cerebro, cerebro.snapshot(agoraMs)); }
 
 globalThis.P1TV = {
   reiniciar,
@@ -118,12 +88,24 @@ globalThis.P1TV = {
     for (const p of pontosDoGps(payload)) {
       if (!novo(p)) continue;              // reenvio do Cockpit depois de queda (mesma regra da cloud-bridge)
       sinal.chegou(p, agoraMs);
-      if (cerebro.feedGps(p)) { aceitos += 1; aceitosGps.push(p); }
+      if (cerebro.feedGps(p)) aceitos += 1;
     }
     return aceitos;
   },
-  /** Freadas curva × volta em texto JSON (aba «Freadas»; mesma conta de web/volta/freadas.html). */
+  /** Freadas curva × volta em texto JSON (visão FRENAGEM; conta = cerebro-freadas.js, a mesma da TV do navegador). */
   freadas(agoraMs) { return JSON.stringify(freadas(agoraMs)); },
+  /** As visões da TV na ordem dos botões (coluna da direita) — [{id, nome, tecla}] em texto JSON. */
+  visoes() { return JSON.stringify(VISOES); },
+  /** Mensagem 'sample' do canal (motor; payload em texto JSON). Só conta e guarda o último valor de cada canal. */
+  amostra(payloadJson, agoraMs) {
+    let s;
+    try { s = JSON.parse(payloadJson); } catch { return false; }
+    return leitorMotor.amostra(s, agoraMs);
+  },
+  /** Visão MOTOR em texto JSON (pacoteMotor de cerebro-tv-visoes.js). */
+  motor(agoraMs) { return JSON.stringify(pacoteMotor(cerebro.snapshot(agoraMs), leitorMotor.estado(), agoraMs)); },
+  /** Visão SUSPENSÃO em texto JSON (pacoteSuspensao de cerebro-tv-visoes.js). */
+  suspensao(agoraMs) { return JSON.stringify(pacoteSuspensao(cerebro.snapshot(agoraMs))); },
   /** Quadro da tela em texto JSON (o Swift decodifica). */
   quadro(agoraMs) { return JSON.stringify(quadro(agoraMs)); },
   /** Endereço da nuvem e chave PÚBLICA (anon) — a mesma da TV web (web/cockpit/supabase-config.js), sem 2ª cópia. */

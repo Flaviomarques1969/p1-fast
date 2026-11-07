@@ -335,3 +335,4 @@ Itens 1 e 2 da FICHA obra-plano-tvbox-app-20261106 (bloco «07/11 02h40–02h47�
 com prova. Próximo: reiniciar emissor, prova tests/node-smoke-tv-visoes.mjs, mockup, app da Apple TV, painel. Passe 20261107-0247. Só DEV.
 
 - 07/11 02h56 — ponto de parada RETOMAR 1107-0256 (passe ~/.claude/retomadas/20261107-0256-tvbox.md): prova das visões 57/57 pronta; próximo = item 3 (coluna de botões no mockup), desenho decidido no fim da FICHA obra-plano-tvbox-app-20261106.
+- 07/11 03h06 (obra visões, FICHA .claude-exec/obra-plano-tvbox-app-20261106/FICHA.md): botões de visões escritos no mockup e provados em parte; ponto de parada RETOMAR 1107-0306. Nada publicado.

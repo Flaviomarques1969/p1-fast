@@ -9706,5 +9706,391 @@ html,body{
       .catch(function(e){ console.warn('[TV-VIDEO] peça indisponível:', e); });
   }
 </script>
+<!-- VISÕES DA TV (Flávio 07/11/2026 ~02h25: «coloque os botões ali do lado direito [...] quando muda o botão lá, clica no
+     botão, a gente muda aqui a página que a gente está olhando, a visão que a gente está olhando» — visão geral, saúde do
+     motor, suspensão, frenagem; «depois a gente conversa sobre isso»).
+     - Coluna de botões no extremo DIREITO, fora do quadro 1280×720 (a escala do SINAL DA TV reserva a largura dela).
+     - As contas moram em web/command-box/cerebro/cerebro-tv-visoes.js — a MESMA casa do app da Apple TV. Esta camada SÓ
+       PINTA o pacote pronto, sobre o snapshot que a camada TV-GPS já montou (window.__tvGps.ultimo).
+     - Troca: clique no botão, teclas 1-4 e, fora do replay, setas ↑↓ (no replay ↑↓ mudam a velocidade). ?visao=<id> na URL.
+     - Fora da visão geral o quadro some (visibility), mas vídeo e cérebro seguem rodando por baixo.
+     - Sem dado = a visão diz o que falta (motor sem leitura da FuelTech, suspensão sem sensor de curso). Nada de exemplo.
+     Catraca das contas: tests/node-smoke-tv-visoes.mjs. -->
+<style>
+  .tv-visoes, .tv-visao{display:none;}
+  html.modo-tv .tv-visoes{display:flex;flex-direction:column;gap:calc(8px * var(--tv-escala,1));position:fixed;right:0;
+    top:calc(64px * var(--tv-escala,1));width:var(--tv-col,132px);box-sizing:border-box;padding:0 calc(12px * var(--tv-escala,1));z-index:70;}
+  .tv-visoes-rot{font:600 calc(9px * var(--tv-escala,1))/1.2 'Helvetica Neue',sans-serif;letter-spacing:.18em;color:var(--text-3);
+    text-transform:uppercase;margin-bottom:calc(2px * var(--tv-escala,1));}
+  .tv-visoes button{all:unset;box-sizing:border-box;cursor:pointer;display:block;width:100%;
+    padding:calc(10px * var(--tv-escala,1));border-radius:calc(8px * var(--tv-escala,1));
+    border:1px solid var(--hairline);background:rgba(10,14,24,.55);color:var(--text-2);
+    font:500 calc(12px * var(--tv-escala,1))/1.15 'Helvetica Neue',sans-serif;letter-spacing:.04em;}
+  .tv-visoes button .k{display:block;font-size:calc(8px * var(--tv-escala,1));letter-spacing:.14em;color:var(--text-3);
+    margin-bottom:calc(3px * var(--tv-escala,1));}
+  .tv-visoes button:hover, .tv-visoes button:focus-visible{border-color:rgba(212,175,55,.45);color:var(--text-1);}
+  .tv-visoes button.ativa{background:rgba(212,175,55,.14);border-color:var(--gold-2);color:var(--gold-1);font-weight:600;}
+  .tv-visoes button.ativa .k{color:var(--gold-3);}
+  html.modo-tv.tv-fora-geral .stage{visibility:hidden;}
+  /* replay fora da visão geral: o selo sai do canto do vídeo (que sumiu) e fica no alto da coluna, sem tampar a visão */
+  html.modo-tv.tv-fora-geral #cb-live-selo.cb-replay{left:auto;right:calc(8px * var(--tv-escala,1));top:calc(14px * var(--tv-escala,1));}
+  html.modo-tv.tv-fora-geral .tv-visao{display:block;position:fixed;left:var(--tv-cx,50%);top:50%;width:1280px;height:720px;
+    transform:translate(-50%,-50%) scale(var(--tv-escala,1));transform-origin:center center;box-sizing:border-box;overflow:hidden;
+    padding:24px 40px 20px;background:#02030A;color:var(--text-1);font-family:'Helvetica Neue',sans-serif;z-index:50;}
+  .tvv-cab{display:flex;align-items:baseline;flex-wrap:wrap;gap:6px 18px;padding-bottom:10px;border-bottom:1px solid var(--hairline);}
+  .tvv-tit{font-size:15px;font-weight:600;letter-spacing:.3em;color:var(--gold-2);text-transform:uppercase;}
+  .tvv-sub{font-size:12.5px;color:var(--text-2);}
+  .tvv-ruim{color:var(--bad);} .tvv-bom{color:var(--good);} .tvv-fraco{color:var(--text-3);} .tvv-ouro{color:var(--gold-2);}
+  .tvv-chips{display:flex;flex-wrap:wrap;gap:4px 16px;width:100%;}
+  .tvv-chip{display:inline-flex;align-items:center;gap:6px;font:12px/1.3 'JetBrains Mono','SF Mono',Menlo,monospace;color:var(--text-2);}
+  .tvv-chip.desc{color:var(--text-3);}
+  .tvv-ponto{width:8px;height:8px;border-radius:50%;display:inline-block;flex:none;}
+  .tvv-rot{font-size:9.5px;font-weight:600;letter-spacing:.18em;color:var(--text-3);text-transform:uppercase;}
+  .tvv-num{font-family:'JetBrains Mono','SF Mono',Menlo,monospace;font-variant-numeric:tabular-nums;}
+  .tvv-vazio{display:flex;flex-direction:column;align-items:center;justify-content:center;height:100%;gap:12px;text-align:center;}
+  .tvv-vazio .g{font-size:24px;font-weight:300;color:var(--text-2);} .tvv-vazio .p{font-size:16px;color:var(--text-3);}
+  .tvv-aviso{border:1px solid rgba(255,179,71,.35);background:rgba(255,179,71,.06);color:var(--warn);border-radius:8px;
+    padding:10px 14px;font-size:14px;line-height:1.4;margin-top:12px;}
+  .tvv-nota{font-size:11px;color:var(--text-3);line-height:1.4;}
+  /* FRENAGEM (a mesma tela «Freadas» do app da Apple TV, TelaFreadas.swift, no quadro 1280×720) */
+  .tvv-fren{display:grid;grid-template-columns:196px 1fr;gap:26px;margin-top:12px;}
+  .tvv-curvas{display:flex;flex-direction:column;gap:4px;}
+  .tvv-curvas button{all:unset;cursor:pointer;display:flex;justify-content:space-between;align-items:baseline;padding:6px 10px;
+    border-radius:7px;font-size:15px;color:var(--text-1);}
+  .tvv-curvas button span{font:12px 'JetBrains Mono','SF Mono',Menlo,monospace;color:var(--text-3);}
+  .tvv-curvas button:hover{background:rgba(245,240,224,.05);}
+  .tvv-curvas button.sel{background:rgba(212,175,55,.14);color:var(--gold-2);font-weight:600;}
+  .tvv-zoomlin{display:flex;gap:20px;}
+  .tvv-zoom{width:620px;height:286px;flex:none;background:rgba(245,240,224,.03);display:block;}
+  .tvv-resumo{display:flex;flex-direction:column;gap:9px;min-width:0;}
+  .tvv-resumo .nome{font-size:26px;font-weight:300;letter-spacing:.12em;text-transform:uppercase;}
+  .tvv-leg{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--text-2);}
+  .tvv-leg i{display:inline-block;flex:none;width:16px;}
+  .tvv-tab{width:100%;border-collapse:collapse;margin-top:10px;table-layout:fixed;}
+  .tvv-tab th{text-align:left;font-size:10px;font-weight:500;letter-spacing:.14em;color:var(--text-3);padding:0 0 5px;}
+  .tvv-tab td{font:300 15px/1 'JetBrains Mono','SF Mono',Menlo,monospace;padding:5px 0;border-top:1px solid rgba(212,175,55,.10);white-space:nowrap;overflow:hidden;}
+  .tvv-tab td.v{font-family:'Helvetica Neue',sans-serif;font-weight:600;}
+  .tvv-tab td.msg{font:13px 'Helvetica Neue',sans-serif;color:var(--text-3);}
+  /* MOTOR e SUSPENSÃO */
+  .tvv-canais{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:14px;}
+  .tvv-canal{border:1px solid var(--hairline);border-radius:8px;padding:10px 12px;background:rgba(10,14,24,.45);}
+  .tvv-canal .val{font:300 28px/1.15 'JetBrains Mono','SF Mono',Menlo,monospace;margin-top:4px;}
+  .tvv-canal .val small{font-size:13px;color:var(--text-3);margin-left:4px;}
+  .tvv-duas{display:grid;grid-template-columns:1fr 1fr;gap:30px;margin-top:16px;}
+  .tvv-lista{margin:6px 0 0;padding:0 0 0 16px;font-size:13px;color:var(--text-2);line-height:1.6;}
+  .tvv-big{font:300 30px/1.1 'JetBrains Mono','SF Mono',Menlo,monospace;}
+  .tvv-stats{display:flex;gap:28px;margin-top:8px;}
+  .tvv-mapa{width:100%;height:250px;display:block;margin-top:6px;}
+</style>
+<nav class="tv-visoes" data-tv-visoes aria-label="Visões da TV"></nav>
+<section class="tv-visao" data-tv-visao></section>
+<script type="module">
+  import { VISOES, visaoDe, visaoVizinha, criarFreadasDaSessao, criarLeitorMotor, pacoteMotor, pacoteSuspensao }
+    from '/web/command-box/cerebro/cerebro-tv-visoes.js';
+  (function(){
+    if(!window.__modoTv) return;
+    var raiz = document.documentElement;
+    var col = document.querySelector('[data-tv-visoes]'), painel = document.querySelector('[data-tv-visao]');
+    if(!col || !painel) return;
+    var NS = 'http://www.w3.org/2000/svg';
+    var replay = !!window.__modoReplayTv;
+    var visao = visaoDe(new URLSearchParams(location.search).get('visao'));
+    var freadas = criarFreadasDaSessao(), leitor = criarLeitorMotor(), curvaSel = null, ultimoHtml = null;
+
+    // ── formatos (iguais aos do app: numBR e tempoVolta de ios/p1fast-tv/Sources) ──
+    function numBR(v, casas, sinal){
+      if(typeof v !== 'number' || !isFinite(v)) return '—';
+      casas = casas || 0;
+      var f = Math.pow(10, casas), arred = Math.round(v * f) / f, txt = Math.abs(arred).toFixed(casas).replace('.', ',');
+      return (arred === 0 ? '' : arred < 0 ? '−' : sinal ? '+' : '') + txt;
+    }
+    function tempoVolta(s){
+      if(typeof s !== 'number' || !isFinite(s)) return '—';
+      var m = Math.floor(s / 60), r = s - m * 60;
+      return m + ':' + (r < 10 ? '0' : '') + r.toFixed(3);
+    }
+    function esc(t){ return String(t == null ? '' : t).replace(/[&<>"]/g, function(c){ return { '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;' }[c]; }); }
+
+    // ── matriz da pista: unidades do desenho (#track, onde o cérebro põe x/y) → unidades do mapa da TV, lida do PRÓPRIO
+    //    mapa (grupo .track-transformed), para os desenhos das visões girarem igual à visão geral ──
+    var matriz = null, VB_TV = '-81.3 168.05 972.6 594.6';
+    function lerMatriz(){
+      if(matriz) return matriz;
+      var grupo = document.querySelector('.b-map .track-transformed'), svg = grupo && grupo.ownerSVGElement;
+      if(!grupo || !svg) return null;
+      var sonda = document.createElementNS(NS, 'g'); svg.appendChild(sonda);
+      var a = sonda.getCTM(), b = grupo.getCTM(); svg.removeChild(sonda);
+      if(!a || !b) return null;
+      var m = a.inverse().multiply(b);
+      if(!isFinite(m.a) || (m.a === 0 && m.b === 0)) return null;
+      matriz = { a: m.a, b: m.b, c: m.c, d: m.d, e: m.e, f: m.f };
+      return matriz;
+    }
+    function aplicar(m, x, y){ return [m.a * x + m.c * y + m.e, m.b * x + m.d * y + m.f]; }
+    function trackD(){ var t = document.getElementById('track'); return t ? t.getAttribute('d') : ''; }
+
+    // ── coluna de botões ──
+    col.innerHTML = '<div class="tv-visoes-rot">Visões</div>' + VISOES.map(function(v){
+      return '<button type="button" data-visao="' + v.id + '"><span class="k">' + v.tecla + '</span>' + esc(v.nome) + '</button>';
+    }).join('');
+    col.addEventListener('click', function(ev){
+      var b = ev.target.closest('[data-visao]'); if(b) ir(b.getAttribute('data-visao'));
+    });
+    painel.addEventListener('click', function(ev){
+      var b = ev.target.closest('[data-curva]'); if(!b) return;
+      curvaSel = +b.getAttribute('data-curva'); pintar(true);
+    });
+    addEventListener('keydown', function(ev){
+      if(ev.metaKey || ev.ctrlKey || ev.altKey) return;
+      if(ev.target && (ev.target.tagName === 'INPUT' || ev.target.tagName === 'TEXTAREA')) return;
+      var v = VISOES.find(function(x){ return x.tecla === ev.key; });
+      if(v){ ir(v.id); ev.preventDefault(); return; }
+      if(replay) return;   // replay: ↑↓ são da velocidade (replay-tv.js)
+      if(ev.key === 'ArrowDown' || ev.key === 'ArrowUp'){ ir(visaoVizinha(visao, ev.key === 'ArrowDown' ? 1 : -1)); ev.preventDefault(); }
+    });
+
+    function ir(id){
+      var nova = visaoDe(id);
+      if(nova !== visao){ visao = nova; ultimoHtml = null; }
+      var q = new URLSearchParams(location.search);
+      if(visao === 'geral') q.delete('visao'); else q.set('visao', visao);
+      var busca = q.toString();
+      history.replaceState(null, '', location.pathname + (busca ? '?' + busca : '') + location.hash);
+      pintar(true);
+    }
+
+    // ── motor: amostras 'sample' do canal, pela MESMA ponte (uma entrada, todos consomem); no replay a TV não ouve o canal ──
+    if(!replay){
+      import('/web/cockpit/cloud-bridge.js')
+        .then(function(cb){ cb.onSample(function(s){ leitor.amostra(s, Date.now()); }); })
+        .catch(function(e){ console.warn('[VISÕES DA TV] ponte indisponível para o motor:', e); });
+    }
+
+    // ── FRENAGEM ──
+    var PALETA = ['#38BCFF', '#B48CFF', '#5EEAD4', '#F59EC0', '#9AE66E', '#7DD3FC', '#E8C3FF', '#FFD08A'], OURO = '#D4AF37';
+    function corDaVolta(n, F){
+      if(F.ref && F.ref.n === n) return OURO;
+      var outras = F.voltas.map(function(v){ return v.n; }).filter(function(x){ return !F.ref || x !== F.ref.n; });
+      return PALETA[Math.max(0, outras.indexOf(n)) % PALETA.length];
+    }
+    function corDif(d, neutro){
+      if(typeof d !== 'number' || Math.abs(d) < (neutro == null ? 0.005 : neutro)) return '';
+      return d > 0 ? 'tvv-ruim' : 'tvv-bom';
+    }
+    function indiceInicial(F){
+      var melhor = 0, faixa = -1;
+      F.curvas.forEach(function(c, i){ var f = c.faixaM == null ? -1 : c.faixaM; if(f > faixa){ faixa = f; melhor = i; } });
+      return melhor;
+    }
+    function zoomCurva(c, F){
+      var W = 620, H = 286, ROT = 132, areaL = W - ROT, m = lerMatriz();
+      if(!m) return '<svg class="tvv-zoom" viewBox="0 0 ' + W + ' ' + H + '"></svg>';
+      var caixa = [];
+      if(c.entrada) caixa.push(aplicar(m, c.entrada.x, c.entrada.y));
+      c.passagens.forEach(function(p){ if(p.freou) [p.pisou, p.soltou].forEach(function(q){ if(q && q.x != null) caixa.push(aplicar(m, q.x, q.y)); }); });
+      if(!caixa.length) return '<svg class="tvv-zoom" viewBox="0 0 ' + W + ' ' + H + '"></svg>';
+      var xs = caixa.map(function(p){ return p[0]; }), ys = caixa.map(function(p){ return p[1]; });
+      var x0 = Math.min.apply(null, xs), x1 = Math.max.apply(null, xs), y0 = Math.min.apply(null, ys), y1 = Math.max.apply(null, ys);
+      var cx = (x0 + x1) / 2, cy = (y0 + y1) / 2;
+      var lado = Math.max(x1 - x0, (y1 - y0) * areaL / H, 40) * 1.5, k = areaL / lado;
+      var escGiro = Math.hypot(m.a, m.b);
+      function p(x, y){ var g = aplicar(m, x, y); return [(g[0] - cx) * k + ROT + areaL / 2, (g[1] - cy) * k + H / 2]; }
+      var tr = 'translate(' + (ROT + areaL / 2) + ' ' + (H / 2) + ') scale(' + k + ') translate(' + (-cx) + ' ' + (-cy) + ') matrix(' +
+        [m.a, m.b, m.c, m.d, m.e, m.f].join(' ') + ')';
+      var d = trackD(), s = '<svg class="tvv-zoom" viewBox="0 0 ' + W + ' ' + H + '" data-tv-zoom>';
+      s += '<defs><clipPath id="tvv-clip"><rect x="0" y="0" width="' + W + '" height="' + H + '"/></clipPath></defs><g clip-path="url(#tvv-clip)">';
+      s += '<path d="' + d + '" transform="' + tr + '" fill="none" stroke="rgba(245,240,224,.08)" stroke-width="22" stroke-linejoin="round" stroke-linecap="round"/>';
+      s += '<path d="' + d + '" transform="' + tr + '" fill="none" stroke="rgba(245,240,224,.25)" stroke-width="1" vector-effect="non-scaling-stroke"/>';
+      if(c.entrada){
+        var e = p(c.entrada.x, c.entrada.y);
+        s += '<circle cx="' + e[0].toFixed(1) + '" cy="' + e[1].toFixed(1) + '" r="' + (14 * k * escGiro).toFixed(1) + '" fill="none" stroke="rgba(245,240,224,.38)" stroke-width="1.5" stroke-dasharray="4 4"/>';
+      }
+      var marcados = [];
+      c.passagens.forEach(function(ps){
+        if(!ps.freou || !ps.pisou || ps.pisou.x == null) return;
+        var cor = corDaVolta(ps.volta, F), ini = p(ps.pisou.x, ps.pisou.y);
+        if(ps.soltou && ps.soltou.x != null){
+          var fim = p(ps.soltou.x, ps.soltou.y);
+          s += '<line x1="' + ini[0].toFixed(1) + '" y1="' + ini[1].toFixed(1) + '" x2="' + fim[0].toFixed(1) + '" y2="' + fim[1].toFixed(1) + '" stroke="' + cor + '" stroke-opacity=".85" stroke-width="4" stroke-linecap="round"/>';
+          s += '<circle cx="' + fim[0].toFixed(1) + '" cy="' + fim[1].toFixed(1) + '" r="6" fill="none" stroke="' + cor + '" stroke-width="2"/>';
+        }
+        s += '<circle cx="' + ini[0].toFixed(1) + '" cy="' + ini[1].toFixed(1) + '" r="7" fill="' + cor + '"/>';
+        marcados.push({ n: ps.volta, cor: cor, x: ini[0], y: ini[1], t: 'V' + ps.volta + '  ' + numBR(ps.pisou.m, 0, true) + ' m' });
+      });
+      marcados.sort(function(a, b){ return a.y - b.y; });
+      var passo = 22, y = Math.max(16, (marcados.length ? marcados[0].y : 0) - (marcados.length - 1) * passo / 2);
+      y = Math.min(y, H - 16 - Math.max(0, marcados.length - 1) * passo);
+      marcados.forEach(function(mk){
+        s += '<line x1="' + (ROT - 10) + '" y1="' + y.toFixed(1) + '" x2="' + mk.x.toFixed(1) + '" y2="' + mk.y.toFixed(1) + '" stroke="' + mk.cor + '" stroke-opacity=".45" stroke-width="1"/>';
+        s += '<text x="' + (ROT - 14) + '" y="' + (y + 4).toFixed(1) + '" text-anchor="end" fill="' + mk.cor + '" font-size="12.5" font-weight="600" font-family="JetBrains Mono, SF Mono, Menlo, monospace">' + esc(mk.t) + '</text>';
+        y += passo;
+      });
+      return s + '</g></svg>';
+    }
+    function htmlFrenagem(snap){
+      var F = freadas.ler(window.__tvGps.cerebroAtual && window.__tvGps.cerebroAtual(), snap);
+      if(!F.ok || !F.curvas.length){
+        return '<div class="tvv-vazio" data-tvv="frenagem-vazia"><div class="tvv-tit">Frenagem · volta a volta</div><div class="g">' +
+          esc(F.motivo ? 'Ainda sem freadas: ' + F.motivo + '.' : 'Aguardando o cérebro.') +
+          '</div><div class="p">A comparação aparece quando o carro fecha a primeira volta.</div></div>';
+      }
+      var i = Math.min(curvaSel == null ? indiceInicial(F) : curvaSel, F.curvas.length - 1), c = F.curvas[i];
+      var h = '<div class="tvv-cab"><span class="tvv-tit">Frenagem · volta a volta</span>' +
+        (F.temG ? '' : '<span class="tvv-sub tvv-ruim">sem força G nesta sessão</span>') + '<div class="tvv-chips">';
+      F.voltas.forEach(function(v){
+        h += '<span class="tvv-chip' + (v.valida ? '' : ' desc') + '"><i class="tvv-ponto" style="background:' + corDaVolta(v.n, F) + '"></i>V' + v.n + ' ' +
+          tempoVolta(v.tempoS) + (v.valida ? '' : ' (descarte)') +
+          (typeof v.deltaMelhorS === 'number' && v.deltaMelhorS > 0.0005 ? ' <span class="tvv-ruim">+' + numBR(v.deltaMelhorS, 2) + '</span>' : '') + '</span>';
+      });
+      h += '</div></div><div class="tvv-fren"><div class="tvv-curvas"><div class="tvv-rot">Curvas</div>';
+      F.curvas.forEach(function(cv, j){
+        h += '<button type="button" data-curva="' + j + '" class="' + (j === i ? 'sel' : '') + '">' + esc(cv.nome) +
+          '<span>' + (cv.faixaM == null ? '—' : numBR(cv.faixaM) + ' m') + '</span></button>';
+      });
+      h += '<div class="tvv-nota" style="margin-top:6px">m = quanto o ponto onde pisou variou entre as voltas válidas</div></div><div>';
+      h += '<div class="tvv-zoomlin">' + zoomCurva(c, F) + '<div class="tvv-resumo"><div class="nome">' + esc(c.nome) + '</div>' +
+        (c.faixaM == null ? '' : '<div class="tvv-sub">Ponto de freada variou ' + numBR(c.faixaM) + ' m entre as voltas</div>') +
+        (F.ref ? '<div class="tvv-sub tvv-ouro">Referência = V' + F.ref.n + ' (mais rápida válida)</div>' : '') +
+        '<div class="tvv-leg"><i><svg width="16" height="16"><circle cx="8" cy="8" r="6" fill="#F5F0E0"/></svg></i>onde pisou no freio</div>' +
+        '<div class="tvv-leg"><i><svg width="16" height="16"><circle cx="8" cy="8" r="5" fill="none" stroke="#F5F0E0" stroke-width="2"/></svg></i>onde soltou</div>' +
+        '<div class="tvv-leg"><i><svg width="16" height="16"><rect x="1" y="6" width="14" height="4" fill="#F5F0E0"/></svg></i>trecho freando</div>' +
+        '<div class="tvv-leg"><i><svg width="16" height="16"><circle cx="8" cy="8" r="6.5" fill="none" stroke="rgba(245,240,224,.38)" stroke-width="1.5" stroke-dasharray="3 3"/></svg></i>linha de entrada da curva</div>' +
+        '</div></div>';
+      // tabela: uma linha por volta; muitas voltas = a referência e as 7 últimas (a tela não esconde que cortou)
+      var ps = c.passagens, corte = null;
+      if(ps.length > 8){
+        var ultimas = ps.slice(-7), refP = F.ref && ps.find(function(p){ return p.volta === F.ref.n; });
+        corte = ps.length;
+        ps = refP && ultimas.indexOf(refP) < 0 ? [refP].concat(ultimas) : ps.slice(-8);
+      }
+      var cols = [['VOLTA', 104], ['PISOU', 92], ['× REF', 92], ['FREANDO', 104], ['PERDEU', 112], ['PICO G', 84], ['G MÉDIO', 88], ['CURVA', 96], ['× REF', 80]];
+      h += '<table class="tvv-tab" data-tvv-tabela><colgroup>' + cols.map(function(cc){ return '<col style="width:' + cc[1] + 'px">'; }).join('') +
+        '</colgroup><tr>' + cols.map(function(cc){ return '<th>' + cc[0] + '</th>'; }).join('') + '</tr>';
+      ps.forEach(function(p){
+        var v = F.voltas.find(function(x){ return x.n === p.volta; });
+        h += '<tr><td class="v"><i class="tvv-ponto" style="background:' + corDaVolta(p.volta, F) + ';margin-right:7px"></i>V' + p.volta +
+          (v && !v.valida ? ' <span class="tvv-fraco" style="font-weight:400;font-size:11px">desc.</span>' : '') + '</td>';
+        if(p.freou){
+          h += '<td>' + numBR(p.pisou && p.pisou.m, 0, true) + ' m</td>' +
+            '<td class="' + corDif(p.vsRefM == null ? null : -p.vsRefM, 3) + '">' + (p.vsRefM == null ? '—' : numBR(p.vsRefM, 0, true) + ' m') + '</td>' +
+            '<td>' + numBR(p.distM) + ' m</td><td>' + numBR(p.perdeuKmh) + ' km/h</td><td>' + numBR(p.picoG, 2) + '</td><td>' + numBR(p.gMedio, 2) + '</td>';
+        } else {
+          h += '<td colspan="6" class="msg">' + esc(p.ok ? 'não freou' : (p.motivo || 'sem medida')) + '</td>';
+        }
+        h += '<td>' + (p.tempoS == null ? '—' : numBR(p.tempoS, 2) + ' s') + '</td><td class="' + corDif(p.deltaS) + '">' +
+          (p.deltaS == null ? '—' : numBR(p.deltaS, 2, true)) + '</td></tr>';
+      });
+      h += '</table><div class="tvv-nota" style="margin-top:6px">' +
+        (corte ? 'Mostrando ' + ps.length + ' de ' + corte + ' voltas (a referência e as últimas). ' : '') +
+        'PISOU = metros da linha de entrada (− = antes) · × REF = − pisou mais cedo que a referência (menos de 3 m = sem cor) · FREANDO = da pisada até soltar · CURVA = tempo no trecho</div>';
+      return h + '</div></div>';
+    }
+
+    // ── MOTOR ──
+    function htmlMotor(snap){
+      var M = pacoteMotor(snap, leitor.estado(), Date.now());
+      var h = '<div class="tvv-cab"><span class="tvv-tit">Motor · saúde</span><span class="tvv-sub">Injeção ' + esc(M.injecao) + '</span>' +
+        (M.temFonte ? '<span class="tvv-sub">' + M.amostras + ' amostras' + (M.fonte ? ' de ' + esc(M.fonte) : '') +
+          (M.ultimaHaS == null ? '' : ' · última há ' + numBR(M.ultimaHaS, 1) + ' s') + '</span>' : '') + '</div>';
+      if(!M.temFonte) h += '<div class="tvv-aviso" data-tvv="motor-sem-fonte">' + esc(M.semFonteTexto) +
+        (replay ? ' No replay a TV não ouve o canal: só a gravação do GPS e do G.' : '') + '</div>';
+      h += '<div class="tvv-canais">' + M.canais.map(function(c){
+        return '<div class="tvv-canal"><div class="tvv-rot">' + esc(c.nome) + '</div><div class="val">' +
+          (c.valor == null ? '—' : numBR(c.valor, c.casas)) + (c.unidade ? '<small>' + esc(c.unidade) + '</small>' : '') + '</div>' +
+          '<div class="tvv-nota">' + (c.n ? c.n + ' leituras' : 'sem leitura') + '</div></div>';
+      }).join('') + '</div>';
+      h += '<div class="tvv-duas"><div><div class="tvv-rot">O canal ainda não tem lugar para</div><ul class="tvv-lista">' +
+        M.semLugarNoCanal.map(function(t){ return '<li>' + esc(t) + '</li>'; }).join('') + '</ul></div>';
+      var T = M.trocas;
+      h += '<div><div class="tvv-rot">Trocas de marcha prováveis (pelo G do RaceBox, não pela injeção)</div>';
+      if(!T.porVolta.length) h += '<div class="tvv-sub" style="margin-top:8px">Nenhuma volta fechada ainda' +
+        (T.voltaAtual ? ' · ' + T.voltaAtual + ' trocas na volta atual' : '') + '.</div>';
+      else {
+        h += '<table class="tvv-tab"><tr><th>VOLTA</th><th>TEMPO</th><th>TROCAS</th><th>BURACO MÉDIO</th></tr>';
+        T.porVolta.slice(-8).forEach(function(v){
+          h += '<tr><td class="v">V' + v.n + (v.descarte ? ' <span class="tvv-fraco" style="font-weight:400;font-size:11px">' + esc(v.descarte) + '</span>' : '') +
+            '</td><td>' + tempoVolta(v.tempoS) + '</td><td>' + (v.trocas == null ? '—' : v.trocas) + '</td><td>' +
+            (v.buracoMedioS == null ? '—' : numBR(v.buracoMedioS, 2) + ' s') + '</td></tr>';
+        });
+        h += '</table><div class="tvv-nota" style="margin-top:6px">' + T.total + ' trocas na sessão · ' + T.voltaAtual +
+          ' na volta atual. Buraco = tempo sem aceleração na troca. Provável: sai do G, a injeção é que vai confirmar.</div>';
+      }
+      return h + '</div></div>';
+    }
+
+    // ── SUSPENSÃO ──
+    function mapaLugares(lugares){
+      var m = lerMatriz(), d = trackD();
+      if(!m || !d) return '';
+      var tr = 'matrix(' + [m.a, m.b, m.c, m.d, m.e, m.f].join(' ') + ')';
+      var s = '<svg class="tvv-mapa" viewBox="' + VB_TV + '" preserveAspectRatio="xMidYMid meet" data-tv-mapa-lugares>' +
+        '<path d="' + d + '" transform="' + tr + '" fill="none" stroke="rgba(245,240,224,.08)" stroke-width="22" stroke-linejoin="round"/>' +
+        '<path d="' + d + '" transform="' + tr + '" fill="none" stroke="rgba(245,240,224,.25)" stroke-width="1" vector-effect="non-scaling-stroke"/>';
+      lugares.forEach(function(l, i){
+        if(l.x == null || l.y == null) return;
+        var g = aplicar(m, l.x, l.y);
+        s += '<circle cx="' + g[0].toFixed(1) + '" cy="' + g[1].toFixed(1) + '" r="15" fill="#FFB347" fill-opacity=".85"/>' +
+          '<text x="' + g[0].toFixed(1) + '" y="' + (g[1] + 6).toFixed(1) + '" text-anchor="middle" font-size="17" font-weight="700" fill="#02030A" font-family="Helvetica Neue, sans-serif">' + (i + 1) + '</text>';
+      });
+      return s + '</svg>';
+    }
+    function htmlSuspensao(snap){
+      var S = pacoteSuspensao(snap), P = S.pancadas, T = S.traseira;
+      var h = '<div class="tvv-cab"><span class="tvv-tit">Suspensão</span><span class="tvv-sub">' + esc(S.semSensorTexto) + '</span></div>';
+      h += '<div class="tvv-duas"><div><div class="tvv-rot">Pancadas do G vertical (limite ' + numBR(P.limiteG, 2) + ' G)</div>';
+      if(!P.temGVert) h += '<div class="tvv-aviso" data-tvv="sem-gvert">O canal não trouxe o G vertical nesta sessão: sem pancada para contar.</div>';
+      else {
+        h += '<div class="tvv-stats"><div><div class="tvv-big">' + P.total + '</div><div class="tvv-nota">pancadas na sessão</div></div>' +
+          '<div><div class="tvv-big">' + P.leituras + '</div><div class="tvv-nota">leituras com o carro andando</div></div>' +
+          '<div><div class="tvv-big">' + (P.pctAcima == null ? '—' : numBR(P.pctAcima, 1) + '%') + '</div><div class="tvv-nota">das leituras acima do limite</div></div></div>' +
+          '<div class="tvv-nota" style="margin-top:6px">Muita leitura acima do limite = o G vertical vibra muito nesta montagem; a pancada sozinha não separa buraco de vibração.</div>';
+      }
+      h += '<table class="tvv-tab"><tr><th>VOLTA</th><th>PANCADAS</th><th>MAIOR G</th><th>TRASEIRA</th><th>MAIOR GIRO</th></tr>';
+      var tras = {}; T.porVolta.forEach(function(v){ tras[v.n] = v; });
+      P.porVolta.slice(-8).forEach(function(v){
+        var t = tras[v.n] || {};
+        h += '<tr><td class="v">V' + v.n + (v.descarte ? ' <span class="tvv-fraco" style="font-weight:400;font-size:11px">' + esc(v.descarte) + '</span>' : '') +
+          '</td><td>' + v.pancadas + '</td><td>' + numBR(v.maxG, 2) + '</td><td>' + (t.traseira == null ? '—' : t.traseira) + '</td><td>' +
+          (t.maxDps == null ? '—' : numBR(t.maxDps) + ' °/s') + '</td></tr>';
+      });
+      if(!P.porVolta.length) h += '<tr><td colspan="5" class="msg">Nenhuma volta fechada ainda (' + P.voltaAtual + ' pancadas na volta atual).</td></tr>';
+      h += '</table><div class="tvv-nota" style="margin-top:6px">Traseira saindo = provável, pelo giro (a conferir). ' +
+        (T.temGiro ? (T.sinalAprendido ? 'Sinal do giro aprendido.' : 'Sinal do giro ainda não aprendido.') : 'O canal não trouxe o giro nesta sessão.') +
+        ' ' + T.total + ' na sessão.</div></div>';
+      h += '<div><div class="tvv-rot">Lugares que se repetem' + (P.lugaresTotal > P.lugares.length
+        ? ' · os ' + P.lugares.length + ' de maior pancada, de ' + P.lugaresTotal : '') + '</div>' + mapaLugares(P.lugares);
+      if(!P.lugares.length) h += '<div class="tvv-sub" style="margin-top:8px">Nenhum lugar com pancada em mais de uma volta ainda.</div>';
+      else {
+        h += '<table class="tvv-tab"><tr><th style="width:28px">#</th><th>TRECHO</th><th>METRO</th><th>VOLTAS</th><th>MAIOR G</th></tr>';
+        P.lugares.forEach(function(l, i){
+          h += '<tr><td class="v tvv-num">' + (i + 1) + '</td><td class="v" style="font-weight:400">' + esc(l.trecho || '—') + '</td><td>' +
+            (l.m == null ? '—' : numBR(l.m) + ' m') + '</td><td>' + l.voltas.map(function(n){ return 'V' + n; }).join(' ') + '</td><td>' + numBR(l.maxG, 2) + '</td></tr>';
+        });
+        h += '</table>';
+      }
+      return h + '</div></div>';
+    }
+
+    function pintar(forcar){
+      raiz.classList.toggle('tv-fora-geral', visao !== 'geral');
+      Array.prototype.forEach.call(col.querySelectorAll('[data-visao]'), function(b){
+        var at = b.getAttribute('data-visao') === visao;
+        b.classList.toggle('ativa', at);
+        if(at) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
+      });
+      if(visao === 'geral') return;
+      var snap = window.__tvGps && window.__tvGps.ultimo, html;
+      if(!snap) html = '<div class="tvv-vazio"><div class="g">Aguardando o carro.</div><div class="p">A visão aparece quando o primeiro ponto do GPS chega.</div></div>';
+      else if(visao === 'frenagem') html = htmlFrenagem(snap);
+      else if(visao === 'motor') html = htmlMotor(snap);
+      else html = htmlSuspensao(snap);
+      html = '<div data-tvv-visao="' + visao + '" style="height:100%">' + html + '</div>';
+      if(forcar || html !== ultimoHtml){ ultimoHtml = html; painel.innerHTML = html; }
+    }
+    window.__tvVisoes = { atual: function(){ return visao; }, ir: ir, pintar: pintar };
+    pintar(true);
+    setInterval(function(){ try { pintar(false); } catch(e){ console.warn('[VISÕES DA TV]', e); } }, 500);
+  })();
+</script>
 </body>
 </html>
