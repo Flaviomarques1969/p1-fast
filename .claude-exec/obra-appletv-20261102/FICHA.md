@@ -176,3 +176,62 @@ Sigo: rodada nova do app girado longa (foto com ÚLTIMA/MELHOR preenchidos) + ca
 ## 04/11 ~21h10 — aba «Freadas» (obra-freadas-20261104)
 TabView «Ao vivo» | «Freadas» compilada (appletvos, BUILD SUCCEEDED) e fotografada na bancada macOS com a gravação 31/10 11h19;
 provar-cerebro 40/40 e smoke:tv-app 40/40 depois dos retoques. Instalação junto com a próxima, quando ele parear a Apple TV.
+
+## 05/11 16h–18h — tentativa de instalar a aba «Freadas» na Apple TV (pendência p1fast-freadas-appletv-20261105)
+- provar-cerebro 40/40 APROVADO (16:05). Apple TV «Apple Cinema (4)» na rede (dns-sd _airplay), NÃO pareada e nunca entrou
+  em modo de pareamento (vigia de 2 h, 16:05–18:06: nenhum _remotepairing-manual-pairing; devicectl = relógio + 2 iPhones).
+- Componente tvOS 26.4 (23L243a, arm64, 3,76 GB) baixado e instalado (xcodebuild -downloadPlatform tvOS); disco 15 GB livres.
+  Com ele, compilar por ESQUEMA funciona: -scheme p1fast-tv -destination generic/platform=tvOS CODE_SIGNING_ALLOWED=NO
+  → BUILD SUCCEEDED, 0 aviso nas Sources ($TMPDIR/p1fast-tv-dd-aquecer.txt).
+- Recriados nesta pasta: instalar-na-appletv.sh <id> <udid> (assinado apontando o udid da TV → confere perfil → devicectl
+  install → launch; --testar = pré-requisitos ok) e emissor-canal-teste.mjs (gravação → cockpit-bubi-dev-appletv no ritmo
+  real, em laço; recusa cockpit-bubi-live — controle: saída 3; teste curto 3/3 enviadas). Lê a fixture
+  web/command-box/fixtures/volta-sozinha-2026-10-31/sessao-2026-10-31T14-19-34-408.json.gz (conversão = byte a byte o
+  msgs.jsonl da bancada de 04/11).
+- Falta só: ele parear a TV → instalar-na-appletv.sh → emissor → conferir a aba na TV. Pendência com o texto novo, dispara
+  de novo quinta 12/11 16h. Nada no ar, sem PACOTE.
+
+## 06/11 00h30–02h39 — 2ª tentativa (ele: "apple tv está ligado", depois "faça vc")
+- TV ligada e visível (AirPlay em Apple-Cinema-4.local:7000), mas NUNCA entrou na tela de pareamento nas 2 h (os anúncios
+  _remotepairing/_apple-mobdev2 da rede eram do iPhone dele — conferido por dns-sd -L e arp).
+- Novo nesta pasta: esperar-e-parear.sh — quando a TV abre a tela, o Mac pede o pareamento pelo devicectl (sem Xcode),
+  com o código entrando por FIFO ($TMPDIR/p1fast-appletv-parear/codigo.fifo). Leitura do código pela entrada NÃO VERIFICADA.
+- Conta Apple no Xcode presente às 02h40 (lista de contas não vazia; outra janela a recolocou 00:56).
+- Pendência p1fast-freadas-appletv-20261105 com o texto novo; dispara quinta 12/11 16h. Nada no ar.
+
+## 06/11 — aviso da janela «P1FAST - fila da arquitetura (item 4)»: regra nova da cor do rastro
+- A fonte web/command-box/cerebro/cerebro-gps-tv.js mudou no ramo claude/acelerar-rolar-20261106 (commits 3bc429cea +
+  2952dd246; ponta 0a654d6ec): faixa do meio do G (−0,10 < gLong < +0,10) decide pela velocidade do GPS — embalo só se cai
+  ≥ 1 km/h por s (EMBALO_KMH_S = −1.0), acertado pela derivada ±0,5 s (JANELA_FASE_MS = 500); faseDe(gLong, dvKmhS).
+- Conferido aqui: este ramo e o pacote da TV têm a regra ANTIGA (faseDe(gLong) só pelo G, linha 96; EMBALO_KMH_S ausente);
+  3bc429cea NÃO está neste ramo. Nada mudado: está no PACOTE-acelerar-rolar (esperando a frase), e a TV não entra nele.
+- Quando for a vez da Apple TV: trazer a regra da fonte e regerar o pacote (tools/empacotar-cerebro.mjs → provar-cerebro.mjs
+  → npm run smoke:tv-app), nunca editar cerebro-tv.js à mão.
+
+## 06/11 ~09h40 — recado da janela «P1FAST - fila da arquitetura (item 6)» (decisões dele 06/11 09h36)
+- Command Box passa a se chamar «TV Box» e vira APP dentro da Apple TV (= esta obra). Sala de vídeo fica na conta Daily
+  do FAM Racing (fam-racing.daily.co), sem conta própria do P1 Fast.
+- Ponto aberto (obra do replay, não desta instalação): gravação na nuvem da Daily (enable_recording 'cloud') é de plano pago
+  pela documentação; o plano da conta fam-racing NÃO foi conferido — a chave DAILY_API_KEY está só no Vercel de produção
+  (FICHA obra-replay-tv-20261030 linha 227: "não puxo sem ele"). Conferir exige a chave dele; não contar o replay como pronto.
+- As 56 gravações antigas da nuvem vão sair do ar (pacote da outra janela, com a frase dele). A Apple TV NÃO depende delas:
+  o emissor-canal-teste.mjs lê a gravação 31/10 da cópia LOCAL (web/command-box/fixtures/volta-sozinha-2026-10-31/*.json.gz).
+
+## RETOMADA 1106-0949c (06/11 09h50, após /clear)
+- Passe diz: nada instalado, TV nunca pareada, nada a fazer sem ele; pendência reabre quinta 12/11 16h.
+- Conferido agora: pendência viva em ~/.claude/pendencias/esperando/p1fast-freadas-appletv-20261105.json — dias 4 (quinta),
+  16:00–18:00, 1 vez por dia; retomada (3.400 caracteres) já cita 06/11 e esperar-e-parear.sh; `pendencia.sh testar` = GATILHO SIM
+  (vigia só dispara dentro da janela de horário). Último disparo 05/11 → próximo é quinta 12/11 16h. Território: nenhum desta janela.
+- Nenhuma mudança de código nesta retomada. Nada no ar, sem PACOTE.
+
+## 06/11 21h42–21h47 — PAREADA E INSTALADA
+- TV abriu a tela de pareamento 21:42 (ele em App Remote e Dispositivos). Lição: cada `devicectl manage pair` gera código NOVO na TV;
+  o pedido tem que estar ESPERANDO (stdin num FIFO segurado por `sleep`) antes de ele ler o código; tentativa logo após outra falha
+  com "Tunnel NWConnection closed" — repetir após 3 s. Código 617503 → "Paired with device" 21:45.
+- Três identificadores da MESMA TV: 76E9B586-… (registro do pareamento; install recusa "does not support tunnel connections"),
+  8608a76f34388fab00e2bcb636da9fb5fe33f523 (udid do Xcode → usar no instalar-na-appletv.sh 2º argumento) e
+  1141E663-769C-5786-B3B1-58146AD26722 (o que fica «connected» no devicectl → usar para install/launch). AppleTV6,2, tvOS 26.6.1.
+- instalar-na-appletv.sh: BUILD SUCCEEDED + "perfil inclui a TV"; install pelo 1º id falhou; `devicectl device install app --device
+  8608…` instalou (21:46:13); launch pelo 1141E663 21:46:22; processo p1fast-tv vivo na TV.
+- emissor-canal-teste.mjs com a fixture 31/10 em laço no cockpit-bubi-dev-appletv (canal do Info.plist do app instalado):
+  conectado 21:46:48, 4206 mensagens/841 s por rodada. Falta: ele confirmar na tela da TV o que aparece (abas, Freadas).

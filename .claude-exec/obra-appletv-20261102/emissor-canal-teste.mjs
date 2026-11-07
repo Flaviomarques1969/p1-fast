@@ -1,10 +1,11 @@
 // emissor-canal-teste.mjs — repete uma GRAVAÇÃO do canal ao vivo no canal de TESTE da Apple TV, no ritmo real.
-// Uso: node emissor-canal-teste.mjs <msgs.jsonl> [canal=cockpit-bubi-dev-appletv] [--uma-vez]
+// Uso: node emissor-canal-teste.mjs <msgs.jsonl | sessao-*.json.gz> [canal=cockpit-bubi-dev-appletv] [--uma-vez] [--so-converter]
 // Cada linha do .jsonl = um payload 'gps' do canal (ponto + lote, formato de web/cockpit/cloud-bridge.js).
 // O horário (tWall) é trocado por "agora" mantendo os intervalos originais; ao fim da gravação, recomeça (salvo --uma-vez).
 // TRAVA: só publica em canal cockpit-bubi-dev-*. cockpit-bubi-live é PRODUÇÃO e é recusado.
 // Recriado 05/11/2026 (o emissor-sabado.mjs de 02/11 morava num temporário apagado).
 import { readFileSync } from 'node:fs';
+import { gunzipSync } from 'node:zlib';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
