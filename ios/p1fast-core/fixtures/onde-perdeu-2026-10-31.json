@@ -2,9 +2,9 @@
  "_leia": "GERADO por tools/gerar-fixture-onde-perdeu-app.mjs — não editar à mão. voltas[].tempos_por_parcial = o que a nuvem grava; regua = numeros.json da análise de 31/10.",
  "cerebro": {
   "versao": "volta-sozinha/2",
-  "branch": "claude/onde-perdeu-nuvem-20261031",
-  "commit": "20634e1c6",
-  "sha256": "e0306be86f4bfa6a"
+  "branch": "claude/pista-unica-20261107",
+  "commit": "13a68ba8f",
+  "sha256": "832eb4d993a93f28"
  },
  "regua": {
   "regra": "voltas = cruzamentos da linha de chegada pelo cerebro-gps-tv.js; volta 4 da manhã entrou no box (reta final a 28 km/h, 100 m mais curta) e fica fora da comparação; ideal = soma do melhor tempo de cada um dos 15 trechos entre as 5 voltas, sem os 3 últimos trechos da volta 4",
@@ -75,78 +75,78 @@
    "11:27:43",
    157.341
   ],
-  "ideal": 154.942,
-  "ganhoIdeal": 2.399,
+  "ideal": 154.705,
+  "ganhoIdeal": 2.636,
   "melhorTrecho": [
    [
     "Reta → CURVA 01",
     "manha-4",
-    5.058
+    3.26
    ],
    [
     "CURVA 01",
     "manha-4",
-    7.592
+    9.39
    ],
    [
     "Reta → CURVA 2",
     "tarde-1",
-    16.51
+    13.434
    ],
    [
     "CURVA 2",
     "manha-3",
-    6.868
+    9.686
    ],
    [
     "Reta → CURVA DA JUNÇÃO",
     "manha-4",
-    13.491
+    11.442
    ],
    [
     "CURVA DA JUNÇÃO",
     "tarde-1",
-    10.678
+    12.768
    ],
    [
     "Reta → CURVA DA BRUXA",
-    "manha-3",
-    17.752
+    "manha-2",
+    14.916
    ],
    [
     "CURVA DA BRUXA",
     "manha-3",
-    5.69
+    8.466
    ],
    [
     "Reta → CURVA DA RETA OPOSTA",
-    "manha-4",
-    10.469
+    "manha-3",
+    7.779
    ],
    [
     "CURVA DA RETA OPOSTA",
     "tarde-1",
-    6.881
+    9.615
    ],
    [
     "Reta → CURVA DO PLACAR",
     "tarde-1",
-    10.52
+    8.805
    ],
    [
     "CURVA DO PLACAR",
     "tarde-1",
-    8.125
+    9.84
    ],
    [
     "Reta → CURVA \"S\"",
     "manha-3",
-    13.389
+    11.344
    ],
    [
     "CURVA \"S\"",
     "manha-2",
-    9.221
+    11.262
    ],
    [
     "Reta → chegada",
@@ -157,52 +157,52 @@
   "perdasDaMelhor": [
    [
     "CURVA DO PLACAR",
-    0.725,
-    "tarde-1"
-   ],
-   [
-    "Reta → CURVA DA JUNÇÃO",
-    0.364,
-    "manha-4"
-   ],
-   [
-    "Reta → CURVA DO PLACAR",
-    0.331,
-    "tarde-1"
-   ],
-   [
-    "CURVA DA RETA OPOSTA",
-    0.316,
-    "tarde-1"
-   ],
-   [
-    "CURVA DA JUNÇÃO",
-    0.23,
+    0.826,
     "tarde-1"
    ],
    [
     "Reta → CURVA 2",
-    0.137,
+    0.395,
+    "tarde-1"
+   ],
+   [
+    "CURVA DA RETA OPOSTA",
+    0.283,
+    "tarde-1"
+   ],
+   [
+    "Reta → CURVA DA JUNÇÃO",
+    0.278,
+    "manha-4"
+   ],
+   [
+    "CURVA DA JUNÇÃO",
+    0.275,
+    "tarde-1"
+   ],
+   [
+    "Reta → CURVA DO PLACAR",
+    0.23,
     "tarde-1"
    ],
    [
     "CURVA \"S\"",
-    0.128,
+    0.132,
+    "manha-2"
+   ],
+   [
+    "CURVA 01",
+    0.098,
+    "manha-4"
+   ],
+   [
+    "Reta → CURVA DA BRUXA",
+    0.06,
     "manha-2"
    ],
    [
     "Reta → CURVA 01",
-    0.103,
-    "manha-4"
-   ],
-   [
-    "CURVA 01",
-    0.054,
-    "manha-4"
-   ],
-   [
-    "Reta → CURVA DA RETA OPOSTA",
-    0.011,
+    0.059,
     "manha-4"
    ],
    [
@@ -211,12 +211,12 @@
     "manha-3"
    ],
    [
-    "Reta → CURVA DA BRUXA",
+    "CURVA DA BRUXA",
     0,
     "manha-3"
    ],
    [
-    "CURVA DA BRUXA",
+    "Reta → CURVA DA RETA OPOSTA",
     0,
     "manha-3"
    ],
@@ -234,59 +234,59 @@
   "tardeMenosMelhorPorTrecho": [
    [
     "Reta → CURVA 01",
-    0.046
+    0.028
    ],
    [
     "CURVA 01",
-    1.134
+    1.152
    ],
    [
     "Reta → CURVA 2",
-    -0.137
+    -0.395
    ],
    [
     "CURVA 2",
-    0.332
+    0.59
    ],
    [
     "Reta → CURVA DA JUNÇÃO",
-    0.364
+    0.409
    ],
    [
     "CURVA DA JUNÇÃO",
-    -0.23
+    -0.275
    ],
    [
     "Reta → CURVA DA BRUXA",
-    0.835
+    0.701
    ],
    [
     "CURVA DA BRUXA",
-    0.218
+    0.352
    ],
    [
     "Reta → CURVA DA RETA OPOSTA",
-    0.056
+    0.023
    ],
    [
     "CURVA DA RETA OPOSTA",
-    -0.316
+    -0.283
    ],
    [
     "Reta → CURVA DO PLACAR",
-    -0.331
+    -0.23
    ],
    [
     "CURVA DO PLACAR",
-    -0.725
+    -0.826
    ],
    [
     "Reta → CURVA \"S\"",
-    0.71
+    0.694
    ],
    [
     "CURVA \"S\"",
-    -0.05
+    -0.034
    ],
    [
     "Reta → chegada",
@@ -378,48 +378,48 @@
      55.785
     ],
     "trechosS": [
-     5.386,
-     8.086,
-     17.997,
-     7.519,
-     14.121,
-     11.521,
-     18.187,
-     5.935,
-     10.729,
-     7.27,
-     10.995,
-     8.456,
-     13.976,
-     9.432,
+     3.439,
+     10.033,
+     14.801,
+     10.715,
+     11.998,
+     13.644,
+     15.276,
+     8.846,
+     7.877,
+     10.122,
+     9.127,
+     10.324,
+     11.814,
+     11.594,
      12.976
     ],
     "ondePerdeu": {
-     "perdaS": 7.644,
+     "perdaS": 7.881,
      "melhor": false,
      "perdas": [
       {
        "i": 3,
        "nome": "Reta → CURVA 2",
-       "difS": 1.487
-      },
-      {
-       "i": 6,
-       "nome": "CURVA DA JUNÇÃO",
-       "difS": 0.843
+       "difS": 1.367
       },
       {
        "i": 4,
        "nome": "CURVA 2",
-       "difS": 0.651
+       "difS": 1.029
+      },
+      {
+       "i": 6,
+       "nome": "CURVA DA JUNÇÃO",
+       "difS": 0.876
       }
      ]
     },
     "sessaoResumo": {
      "versao": "volta-sozinha/2",
-     "idealS": 154.942,
+     "idealS": 154.705,
      "melhorS": 157.341,
-     "ganhoIdealS": 2.399,
+     "ganhoIdealS": 2.636,
      "melhor": {
       "gravacao": "sessao-2026-10-31T14-19-34-408",
       "n": 3
@@ -430,17 +430,17 @@
       {
        "i": 12,
        "nome": "CURVA DO PLACAR",
-       "difS": 0.725
+       "difS": 0.826
       },
       {
-       "i": 5,
-       "nome": "Reta → CURVA DA JUNÇÃO",
-       "difS": 0.364
+       "i": 3,
+       "nome": "Reta → CURVA 2",
+       "difS": 0.395
       },
       {
-       "i": 11,
-       "nome": "Reta → CURVA DO PLACAR",
-       "difS": 0.331
+       "i": 10,
+       "nome": "CURVA DA RETA OPOSTA",
+       "difS": 0.283
       }
      ]
     }
@@ -465,48 +465,48 @@
      55.269
     ],
     "trechosS": [
-     5.16,
-     7.763,
-     16.636,
-     7.131,
-     14.03,
-     11.243,
-     17.76,
-     5.879,
-     10.53,
-     7.271,
-     10.981,
-     8.3,
-     13.878,
-     9.221,
+     3.328,
+     9.595,
+     13.794,
+     9.973,
+     11.923,
+     13.35,
+     14.916,
+     8.723,
+     7.789,
+     10.012,
+     9.08,
+     10.201,
+     11.837,
+     11.262,
      12.889
     ],
     "ondePerdeu": {
-     "perdaS": 3.73,
+     "perdaS": 3.967,
      "melhor": false,
      "perdas": [
       {
        "i": 6,
        "nome": "CURVA DA JUNÇÃO",
-       "difS": 0.565
-      },
-      {
-       "i": 5,
-       "nome": "Reta → CURVA DA JUNÇÃO",
-       "difS": 0.539
+       "difS": 0.582
       },
       {
        "i": 13,
        "nome": "Reta → CURVA \"S\"",
-       "difS": 0.489
+       "difS": 0.493
+      },
+      {
+       "i": 5,
+       "nome": "Reta → CURVA DA JUNÇÃO",
+       "difS": 0.481
       }
      ]
     },
     "sessaoResumo": {
      "versao": "volta-sozinha/2",
-     "idealS": 154.942,
+     "idealS": 154.705,
      "melhorS": 157.341,
-     "ganhoIdealS": 2.399,
+     "ganhoIdealS": 2.636,
      "melhor": {
       "gravacao": "sessao-2026-10-31T14-19-34-408",
       "n": 3
@@ -517,17 +517,17 @@
       {
        "i": 12,
        "nome": "CURVA DO PLACAR",
-       "difS": 0.725
+       "difS": 0.826
       },
       {
-       "i": 5,
-       "nome": "Reta → CURVA DA JUNÇÃO",
-       "difS": 0.364
+       "i": 3,
+       "nome": "Reta → CURVA 2",
+       "difS": 0.395
       },
       {
-       "i": 11,
-       "nome": "Reta → CURVA DO PLACAR",
-       "difS": 0.331
+       "i": 10,
+       "nome": "CURVA DA RETA OPOSTA",
+       "difS": 0.283
       }
      ]
     }
@@ -552,48 +552,48 @@
      55.094
     ],
     "trechosS": [
-     5.161,
-     7.646,
-     16.647,
-     6.868,
-     13.855,
-     10.908,
-     17.752,
-     5.69,
-     10.48,
-     7.197,
-     10.851,
-     8.85,
-     13.389,
-     9.349,
+     3.319,
+     9.488,
+     13.829,
+     9.686,
+     11.72,
+     13.043,
+     14.976,
+     8.466,
+     7.779,
+     9.898,
+     9.035,
+     10.666,
+     11.344,
+     11.394,
      12.698
     ],
     "ondePerdeu": {
-     "perdaS": 2.399,
+     "perdaS": 2.636,
      "melhor": true,
      "perdas": [
       {
        "i": 12,
        "nome": "CURVA DO PLACAR",
-       "difS": 0.725
+       "difS": 0.826
       },
       {
-       "i": 5,
-       "nome": "Reta → CURVA DA JUNÇÃO",
-       "difS": 0.364
+       "i": 3,
+       "nome": "Reta → CURVA 2",
+       "difS": 0.395
       },
       {
-       "i": 11,
-       "nome": "Reta → CURVA DO PLACAR",
-       "difS": 0.331
+       "i": 10,
+       "nome": "CURVA DA RETA OPOSTA",
+       "difS": 0.283
       }
      ]
     },
     "sessaoResumo": {
      "versao": "volta-sozinha/2",
-     "idealS": 154.942,
+     "idealS": 154.705,
      "melhorS": 157.341,
-     "ganhoIdealS": 2.399,
+     "ganhoIdealS": 2.636,
      "melhor": {
       "gravacao": "sessao-2026-10-31T14-19-34-408",
       "n": 3
@@ -604,17 +604,17 @@
       {
        "i": 12,
        "nome": "CURVA DO PLACAR",
-       "difS": 0.725
+       "difS": 0.826
       },
       {
-       "i": 5,
-       "nome": "Reta → CURVA DA JUNÇÃO",
-       "difS": 0.364
+       "i": 3,
+       "nome": "Reta → CURVA 2",
+       "difS": 0.395
       },
       {
-       "i": 11,
-       "nome": "Reta → CURVA DO PLACAR",
-       "difS": 0.331
+       "i": 10,
+       "nome": "CURVA DA RETA OPOSTA",
+       "difS": 0.283
       }
      ]
     }
@@ -639,28 +639,28 @@
      74.54
     ],
     "trechosS": [
-     5.058,
-     7.592,
-     16.668,
-     7.226,
-     13.491,
-     10.838,
-     18.017,
-     5.938,
-     10.469,
-     7.17,
-     10.922,
-     8.267,
-     16.156,
-     8.403,
+     3.26,
+     9.39,
+     13.861,
+     10.033,
+     11.442,
+     12.887,
+     15.06,
+     8.895,
+     7.859,
+     9.78,
+     9.061,
+     10.128,
+     12.881,
+     11.678,
      30.822
     ],
     "ondePerdeu": null,
     "sessaoResumo": {
      "versao": "volta-sozinha/2",
-     "idealS": 154.942,
+     "idealS": 154.705,
      "melhorS": 157.341,
-     "ganhoIdealS": 2.399,
+     "ganhoIdealS": 2.636,
      "melhor": {
       "gravacao": "sessao-2026-10-31T14-19-34-408",
       "n": 3
@@ -671,17 +671,17 @@
       {
        "i": 12,
        "nome": "CURVA DO PLACAR",
-       "difS": 0.725
+       "difS": 0.826
       },
       {
-       "i": 5,
-       "nome": "Reta → CURVA DA JUNÇÃO",
-       "difS": 0.364
+       "i": 3,
+       "nome": "Reta → CURVA 2",
+       "difS": 0.395
       },
       {
-       "i": 11,
-       "nome": "Reta → CURVA DO PLACAR",
-       "difS": 0.331
+       "i": 10,
+       "nome": "CURVA DA RETA OPOSTA",
+       "difS": 0.283
       }
      ]
     }
@@ -706,48 +706,48 @@
      54.83
     ],
     "trechosS": [
-     5.207,
-     8.78,
-     16.51,
-     7.2,
-     14.219,
-     10.678,
-     18.587,
-     5.908,
-     10.536,
-     6.881,
-     10.52,
-     8.125,
-     14.099,
-     9.299,
+     3.347,
+     10.64,
+     13.434,
+     10.276,
+     12.129,
+     12.768,
+     15.677,
+     8.818,
+     7.802,
+     9.615,
+     8.805,
+     9.84,
+     12.038,
+     11.36,
      12.818
     ],
     "ondePerdeu": {
-     "perdaS": 4.425,
+     "perdaS": 4.662,
      "melhor": false,
      "perdas": [
       {
        "i": 2,
        "nome": "CURVA 01",
-       "difS": 1.188
+       "difS": 1.25
       },
       {
        "i": 7,
        "nome": "Reta → CURVA DA BRUXA",
-       "difS": 0.835
+       "difS": 0.761
       },
       {
-       "i": 5,
-       "nome": "Reta → CURVA DA JUNÇÃO",
-       "difS": 0.728
+       "i": 13,
+       "nome": "Reta → CURVA \"S\"",
+       "difS": 0.694
       }
      ]
     },
     "sessaoResumo": {
      "versao": "volta-sozinha/2",
-     "idealS": 154.942,
+     "idealS": 154.705,
      "melhorS": 157.341,
-     "ganhoIdealS": 2.399,
+     "ganhoIdealS": 2.636,
      "melhor": {
       "gravacao": "sessao-2026-10-31T14-19-34-408",
       "n": 3
@@ -758,17 +758,17 @@
       {
        "i": 12,
        "nome": "CURVA DO PLACAR",
-       "difS": 0.725
+       "difS": 0.826
       },
       {
-       "i": 5,
-       "nome": "Reta → CURVA DA JUNÇÃO",
-       "difS": 0.364
+       "i": 3,
+       "nome": "Reta → CURVA 2",
+       "difS": 0.395
       },
       {
-       "i": 11,
-       "nome": "Reta → CURVA DO PLACAR",
-       "difS": 0.331
+       "i": 10,
+       "nome": "CURVA DA RETA OPOSTA",
+       "difS": 0.283
       }
      ]
     }

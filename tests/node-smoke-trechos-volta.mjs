@@ -79,9 +79,12 @@ t('real 21/06: 2 voltas fechadas, cada uma com um tempo por trecho', fechadas.le
   && fechadas.every(v => v.trechos && v.trechos.length === s.trechos.lista.length), fechadas.length);
 t('real 21/06: a soma dos trechos = tempo da volta (±0,002)', fechadas.every(v => perto(soma(v.trechos.map(x => x.tempoS)), v.tempoS, 0.002)),
   fechadas.map(v => soma(v.trechos.map(x => x.tempoS)) + ' × ' + v.tempoS).join('; '));
-t('real 21/06: tempos 194,953 e 159,597; ideal pelos trechos 158,172 (≤ melhor volta)',
+// PISTA ÚNICA (07/11/2026, entrada 25 m antes da freada mais cedo): o ideal era 158,172 com o cadastro de 27/05 — 1,379 s
+// dele vinha da volta de aquecimento "ganhando" na CURVA 01 (falso ganho da entrada antiga). Com a entrada nova: 159,485
+// (só a CURVA DA BRUXA +0,112 da volta 1). Tempos das voltas não mudam (a linha de chegada não mexeu).
+t('real 21/06: tempos 194,953 e 159,597; ideal pelos trechos 159,485 (≤ melhor volta; 158,172 no cadastro de 27/05)',
   perto(fechadas[0].tempoS, 194.953, 0.002) && perto(fechadas[1].tempoS, 159.597, 0.002)
-  && perto(s.trechos.voltaIdealS, 158.172, 0.002) && s.trechos.voltaIdealS <= fechadas[1].tempoS, s.trechos.voltaIdealS);
+  && perto(s.trechos.voltaIdealS, 159.485, 0.002) && s.trechos.voltaIdealS <= fechadas[1].tempoS, s.trechos.voltaIdealS);
 t('real 21/06: mínima do trecho ≤ entrada e ≤ saída, com o lugar', fechadas.every(v => v.trechos.every(x =>
   x.kmhMin != null && x.kmhMin <= x.kmhEntrada + 1e-9 && x.kmhMin <= x.kmhSaida + 1e-9 && x.minX != null)));
 t('real 21/06: a saída de um trecho é a entrada do seguinte (mesmo ponto da fronteira)',

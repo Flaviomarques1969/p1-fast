@@ -75,6 +75,7 @@ Cada cálculo tem UMA casa. Telas usam a casa; **proibido** recriar a conta dent
 | Forma do trail por tipo de curva | `web/command-box/forma-trail-tipo.js` |
 | Traçado da pista | `web/command-box/pista-cb-polyline.js` |
 | Tipos de curva de Brasília | `web/command-box/tipos-curva-brasilia.js` |
+| **Pista: entrada, saída e ápice de cada curva** (PISTA ÚNICA, Flávio 07/11/2026: "tudo tem que estar num componente só, que todas as telas consultam"). Entrada FIXA = 25 m antes da freada mais cedo das voltas medidas; só muda quando alguém roda `tools/gerar-entradas-pista.mjs` e o recálculo **só recua** (nunca põe a entrada depois de uma freada medida); a versão anterior fica em `_design-reference/versions/` e é citada na "origem" da casa. Cópias só GERADAS da casa: `web/command-box/trechos-brasilia.js` (`tools/gerar-trechos-brasilia.mjs`), bundle da nuvem `supabase/functions/volta-sozinha/cerebro.bundle.mjs`, cópia idêntica do app iOS. Catraca: `npm run smoke:pista-unica` (varredura de cópias + entrada antes da freada nas voltas gravadas) | `_design-reference/BARRAS-BRASILIA-FLAVIO-APROVADO-2026-05-27.json` |
 
 > Hoje esses módulos ainda rodam no navegador da tela. O passo DEFINITIVO é hospedá-los como
 > serviço na nuvem (a TV/celular só exibem). A casa de cada conta é a MESMA nos dois cenários —
@@ -104,6 +105,21 @@ Estado em 2026-06-23 (medido no código):
 
 Quando uma dessas for limpa, **remover do `BASELINE`** em `node-smoke-arquitetura-dado.mjs`.
 A trava avisa quando uma linha do baseline já pode ser removida.
+
+**Pista (entrada/saída/ápice) — cópias próprias que ainda não leem da casa** (medido em 07/11/2026 pela varredura de
+`tests/node-smoke-pista-unica.mjs`; baseline `BASELINE_DIVIDAS` + `DIVIDAS_SEM_COORDENADA` lá, que só encolhe):
+
+| Onde | Dívida | A fazer |
+|---|---|---|
+| Nuvem `track_segments` (migration 0030) | entradas de 27/05 (7 de 8) | migration nova com a casa — pacote de produção |
+| Cockpit web `web/cockpit/apices-semente-brasilia.js` | ápices próprios (4 voltas de 27/05) | ler o ápice da casa |
+| `PONTOS-TRECHOS-BRASILIA-2026-05-28.json`, `SUBIR-NO-SQL-EDITOR-2026-05-28.sql`, `relatorios/EDITOR-BARRAS-BRASILIA-2026-05-28.html` | pontos de 28/05 (entrada = 30 m antes do ápice) | aposentar ou ler da casa |
+| TV: `CURVES` do mockup | frações do traçado à mão | ler da casa (obra da TV) |
+| iPhone: `SeedBrasilia.swift` / `src/domain/seed-tracks.js` | ápice em x/y da "volta 5" | ler da casa |
+| Cockpit do iPhone e `cockpit-volta-real.html` | entrada = chegar a 40 m do ápice (`RAIO = 40, SAIR = 60`) | usar a linha da casa (formato da tela congelado: só lógica) |
+
+Ponto cego declarado: cópia SEM coordenada (fração, x/y de desenho, raio) não aparece na varredura; as conhecidas estão
+na lista pelo texto que as prova.
 
 ---
 

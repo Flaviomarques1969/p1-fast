@@ -111,14 +111,36 @@ t('volta 2: faixa sem volta de referência, curva da vez e coach sem referência
 // ── 4) linhazinha da curva em curso: progresso anda com o carro, trilha tem o tom das FREADAS da faixa (Flávio 28/10:
 // o G pela velocidade fazia "frenagem em V", "freando e acelerando ao mesmo tempo" — agora freia só dentro de uma freada) ──
 let curvasComTrilha = 0, progOk = 0, tomOk = 0, tomTot = 0, bicolor = 0, serrilhadas = 0;
-for (const [, fotos] of agoraPorCurva) {
+// PISTA ÚNICA (07/11/2026): a entrada recuou para 25 m antes da freada mais cedo, então a janela da curva pega mais da
+// chegada. Na volta de AQUECIMENTO de 21/06, CURVA 2, o piloto freou duas vezes de verdade (uma terminando ~17 m antes da
+// entrada, outra 47 m depois) — trilha freia → acelera → freia → acelera, cada tom batendo com uma freada da faixa (a
+// régua do tom, abaixo, confere). O "V" que esta régua caça é RUÍDO e apareceria em toda volta; ela vale para as voltas
+// que contam. Na de aquecimento, cada pedaço "freia" tem de ser uma freada com queda real de velocidade (≥ 8 km/h).
+const descartada = new Map(sF.voltas.map(v => [v.n, !!v.descarte]));
+let serrilhadasAquec = 0, aquecSemFreadaReal = 0;
+for (const [kVolta, fotos] of agoraPorCurva) {
+  const nVolta = +kVolta.split(':')[0];
   const pr = fotos.map(f => f.progresso).filter(x => x != null);
   if (pr.length > 3 && pr.every((x, k) => k === 0 || x >= pr[k - 1] - 1e-9) && pr[pr.length - 1] > 0.6) progOk++;
   const ult = fotos[fotos.length - 1];
   if (ult.trilha && ult.trilha.length) {
     curvasComTrilha++;
     if (new Set(ult.trilha.map(x => x.tom)).size === 2) bicolor++;
-    if (ult.trilha.length > 3) serrilhadas++;   // freia → acelera → freia → acelera numa curva só = o "V" de antes
+    if (ult.trilha.length > 3) {   // freia → acelera → freia → acelera numa curva só = o "V" de antes
+      if (!descartada.get(nVolta)) serrilhadas++;
+      else {
+        serrilhadasAquec++;
+        const fr = (ult.faixa.atual && ult.faixa.atual.freadas) || [];
+        const kmhCasa = ult.faixa.atual.kmh, n = ult.faixa.casas;
+        const vao = ult.ate >= ult.de ? ult.ate - ult.de : ult.ate + 1 - ult.de;
+        for (const pd of ult.trilha.filter(x => x.tom === 'freia')) {
+          const k = (Math.floor(ult.de * n) + Math.round(pd.de * vao * n)) % n;
+          const z = fr.find(z => k >= Math.floor(z.de * n) && k <= Math.floor(z.ate * n));
+          const queda = z ? kmhCasa[Math.floor(z.de * n)] - kmhCasa[Math.floor(z.ate * n)] : 0;
+          if (!(queda >= 8)) aquecSemFreadaReal++;
+        }
+      }
+    }
     // cada pedaço da trilha: 'freia' se a casa onde ele começa está dentro de uma freada da volta em curso
     const n = ult.faixa.casas, vao = ult.ate >= ult.de ? ult.ate - ult.de : ult.ate + 1 - ult.de;
     const fr = (ult.faixa.atual && ult.faixa.atual.freadas) || [];
@@ -132,7 +154,8 @@ for (const [, fotos] of agoraPorCurva) {
 t('progresso da curva em curso só cresce e passa de 60% antes de sair (≥ 80% das passagens)', progOk >= agoraPorCurva.size * 0.8, [progOk, agoraPorCurva.size]);
 t('trilha existe nas curvas em curso e tem os DOIS tons (freia e acelera) na maioria', curvasComTrilha >= agoraPorCurva.size * 0.8 && bicolor >= curvasComTrilha * 0.6, [curvasComTrilha, bicolor, agoraPorCurva.size]);
 t('tom de cada pedaço = dentro de uma freada da faixa (freia) ou fora (acelera)', tomTot > 10 && tomOk === tomTot, [tomOk, tomTot]);
-t('sem "V": nenhuma curva com a trilha trocando de tom mais de 2 vezes', curvasComTrilha > 0 && serrilhadas === 0, [serrilhadas, curvasComTrilha]);
+t('sem "V": nenhuma curva das voltas que contam com a trilha trocando de tom mais de 2 vezes', curvasComTrilha > 0 && serrilhadas === 0, [serrilhadas, curvasComTrilha]);
+t('volta de aquecimento: troca de tom a mais só onde houve freada de verdade (queda ≥ 8 km/h)', serrilhadasAquec >= 1 && aquecSemFreadaReal === 0, [serrilhadasAquec, aquecSemFreadaReal]);
 
 // ── 5) curva em curso AO VIVO (Flávio 28/10, item 3 de p1fast-tv-quadro-melhorias-1425: "a linha ÚLTIMA da curva em que o
 // carro está mostra a passagem atual — entrada assim que entra, mínima baixando em tempo real, marcada «ao vivo»") ──

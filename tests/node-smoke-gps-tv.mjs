@@ -383,8 +383,14 @@ function rodar(cerebro, tempos, { inicioFrac = 0.9, extra = () => ({}), pularEm 
   for (const p of j.amostras) if (p.tipo === 'gps') r.feedGps(typeof p.kmh === 'number' ? { ...p, kmh: p.kmh / 3.6 } : p);
   const sr = r.snapshot();
   t('21/06: volta 1 = aquecimento, volta 2 vale', JSON.stringify(motivos(sr)) === JSON.stringify(['aquecimento', null]), JSON.stringify(motivos(sr)));
-  t('21/06: "perdeu" sem a volta de aquecimento = nenhuma (antes: CURVA 01 +1,38)', sr.trechos.validas.perdasUltima.length === 0
-    && sr.trechos.perdasUltima.length > 0 && sr.trechos.perdasUltima[0].nome === 'CURVA 01', JSON.stringify(sr.trechos.perdasUltima));
+  // PISTA ÚNICA (07/11/2026, entrada 25 m antes da freada mais cedo): com o cadastro de 27/05 a volta de aquecimento
+  // aparecia 1,379 s MAIS RÁPIDA que a volta 2 na CURVA 01 (5,986 × 7,365 s — falso ganho da entrada antiga); com a entrada
+  // nova ela é 8,3 s mais lenta ali, e o único trecho em que ainda "ganha" é a CURVA DA BRUXA (8,819 × 8,931 s = +0,112).
+  // Controle que segue valendo: contando a volta de aquecimento HÁ perda a mostrar; sem ela, nenhuma.
+  t('21/06: "perdeu" sem a volta de aquecimento = nenhuma (com ela: CURVA DA BRUXA +0,112; no cadastro de 27/05 era CURVA 01 +1,38)',
+    sr.trechos.validas.perdasUltima.length === 0 && sr.trechos.perdasUltima.length > 0
+    && sr.trechos.perdasUltima[0].nome === 'CURVA DA BRUXA' && Math.abs(sr.trechos.perdasUltima[0].difS - 0.112) <= 0.002,
+    JSON.stringify(sr.trechos.perdasUltima));
   t('21/06: melhor de cada trecho = o da volta 2', sr.trechos.validas.melhoresS.every((m, i) => m === sr.voltas[1].trechos[i].tempoS));
   // "ideal pelos trechos" (rodapé do quadro de curvas) = soma dos melhores das voltas que valem
   const somaV2 = Math.round(sr.voltas[1].trechos.reduce((x, m) => x + m.tempoS, 0) * 1000) / 1000;
