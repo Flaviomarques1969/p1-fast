@@ -1,0 +1,24 @@
+par                                           normal  protan  deutan  tritan
+CONTROLE freio #FF5A4E x dourado #D4AF37        40.1    20.1     7.8    21.0   min 7.8
+CONTROLE dourado #D4AF37 x dourado #D4AF37       0.0     0.0     0.0     0.0   min 0.0
+freio #FF5A4E x fant-dourado #D4AF37            40.1    20.1     7.8    21.0   min 7.8
+acel #38BCFF x fant-dourado #D4AF37             56.1    52.4    55.4    46.0   min 46.0
+alivio #9AA3B2 x fant-dourado #D4AF37           34.7    35.8    36.1    30.4   min 30.4
+freio #FF5A4E x fant-creme #F5F0E0              38.5    33.4    26.5    38.7   min 26.5
+acel #38BCFF x fant-creme #F5F0E0               35.0    31.6    36.5    32.5   min 31.6
+alivio #9AA3B2 x fant-creme #F5F0E0             24.6    23.9    25.1    23.4   min 23.4
+freio #FF5A4E x fant-branco #FFFFFF             38.8    38.7    32.5    42.4   min 32.5
+acel #38BCFF x fant-branco #FFFFFF              29.1    25.5    30.5    28.9   min 25.5
+alivio #9AA3B2 x fant-branco #FFFFFF            23.4    23.0    23.8    23.4   min 23.0
+freio #FF5A4E x fant-ciano #7DD3FC              57.1    44.0    46.7    68.5   min 44.0
+acel #38BCFF x fant-ciano #7DD3FC                8.1     7.4     8.7     4.4   min 4.4
+alivio #9AA3B2 x fant-ciano #7DD3FC             19.1    15.1    14.7    21.2   min 14.7
+freio #FF5A4E x fant-violeta #A78BFA            39.1    47.8    53.1    36.9   min 36.9
+acel #38BCFF x fant-violeta #A78BFA             28.8     9.4     4.4    24.1   min 4.4
+alivio #9AA3B2 x fant-violeta #A78BFA           14.9    18.4    17.5    10.8   min 10.8
+freio #FF5A4E x fant-magenta #E879F9            35.0    47.8    50.1    19.4   min 19.4
+acel #38BCFF x fant-magenta #E879F9             44.9     9.7     1.5    62.7   min 1.5
+alivio #9AA3B2 x fant-magenta #E879F9           21.8    18.5    15.2    22.4   min 15.2
+acel #38BCFF x freio #FF5A4E                    56.1    45.8    51.7    66.3   min 45.8
+alivio #9AA3B2 x freio #FF5A4E                  34.1    29.3    32.5    32.7   min 29.3
+acel #38BCFF x alivio #9AA3B2                   19.7    15.6    16.5    19.2   min 15.6

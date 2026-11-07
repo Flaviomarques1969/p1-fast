@@ -148,3 +148,185 @@ Janela: «P1FAST - plano do app da TV Box». Só planejamento: nenhum código do
   (pid 77825) vivos; código do projeto intacto (só a FICHA modificada no git). cerebro-tv-blocos-gps.js 483 l,
   cerebro-gps-tv.js 559 l, mockup 9492 l.
 - Agora: passo (1) do PLANO DE EXECUÇÃO (cérebro blocos: anteriores, tempoG, nuvemG, posicao + prova nova).
+- 06/11 ~00h1x — PASSO (1) ESCRITO, prova 32/36 (NÃO pronto):
+  · web/command-box/cerebro/cerebro-tv-blocos-gps.js (antes = git HEAD bb307b46e): faixa.anteriores (3 últimas fechadas, a mais
+    nova primeiro), tempoG {atual, ultima, melhor} (acelS/forteS/freioS/alivioS/semGS + %), nuvemG (casas 0,05 G até ±1,5 G, só zero
+    do box, + vivo/rastro do circuloG), posicao (desvioM negativo = esquerda; fase; anel = melhor passagem do trecho; longe > 25 m = null).
+    node --check ok. NÃO mexi em cerebro-gps-tv.js (o app da Apple TV não empacota os blocos: entrada-cerebro.js não importa).
+  · DECISÃO TÉCNICA (contar a ele): «acelerando» = G ≥ 0 (TEMPO_ACEL_G), não o +0,10 do mapa. Medido 31/10: acima de 120 km/h a
+    mediana do G é +0,065; 0 a +0,10 = 36% da melhor volta com o km/h subindo em 54 de 68 s. Melhor volta 3: acelerando 121,9 s (78%),
+    freando 23,3 s (15%), aliviando 11,9 s (8%); verde do mapa (≥ +0,10) 64,6 s (41%). (fonte: scratchpad explorar2/3.mjs, refazer)
+  · Prova nova tests/node-smoke-tv-tempo-nuvem-posicao.mjs: 32/36. As 4 que falham (triagem a fazer — suspeita forte de RÉGUA):
+    (a) «somar aos poucos = de uma vez» e (b) «fase da bolinha = último ponto»: o snapshot antigo guarda o MESMO array perfilAtual,
+    que continua crescendo até a volta fechar → comparar com pacote novo de snapshot velho vê a volta inteira. Conserto na prova:
+    guardar cópia (perfilAtual.slice()) / a fase do último ponto NO MOMENTO da amostra.
+    (c) «carro longe → null»: deslocar +30,+30 no traçado deu −13,1 m (não >25): conferir (a janela ±2% pode achar outro segmento;
+    usar deslocamento perpendicular maior, ex. 60 unidades, ou conferir a conta).
+    (d) «parada antes da volta 1 → aquecimento»: os 750 pontos parados no mesmo lat/lng antes do canal — conferir por que não marcou
+    (talvez filtro de repetido/fora de ordem do feedGps ou p0 fora da pista); usar o fixture 21/06 (volta 1 = aquecimento) como controle.
+  · Falta: fechar as 4, pôr em package.json (smoke:tv-tempo-nuvem-posicao + cadeia smoke), linha no docs/CONTRATO_DADOS.md,
+    rodar a linha de base (tv-faixa-volta 37/0, tv-blocos-gps 26/0, gps-tv 106/0, tv-quadro-curvas 35/0, arquitetura-dado 48/0,
+    tv-honesta 47/0) e seguir para o passo (2) tela.
+- 06/11 23h4x: ponto de parada RETOMAR 1106-2340 (passe ~/.claude/retomadas/20261106-2340-p1fast.md). Próximo: fechar as 4 falhas da prova nova (bloco acima).
+
+## RETOMADA 1106-2340 (06/11 23h41, conversa nova depois do /clear)
+- Passe × conferido agora: cerebro-tv-blocos-gps.js 695 l e a prova nova 223 l já estão no commit auto-save 512a8a892
+  (23:39:42); emissor pid 51814 e servidor :5199 pid 77825 vivos; território sem reserva sobre esta worktree.
+  Obs.: o bloco «06/11 ~00h1x» acima foi escrito por volta de 23h3x (hora errada na anotação).
+- Agora: triar e fechar as 4 falhas da prova nova (a, b, c, d) e seguir o PRÓXIMO PASSO do passe.
+- 06/11 23h5x — PASSO (1) FECHADO E PROVADO:
+  · Triagem das 4 falhas = 4 de RÉGUA (a prova estava errada, o cérebro não): (a)(b) o snapshot entrega perfilAtual por
+    referência → a amostra guarda cópia e a fase do último ponto daquele instante; (c) o +30,+30 era diagonal no desenho →
+    agora empurra o carro 10 m (deve medir ~10 m a mais) e 40 m (deve sumir) perpendicular ao rumo, escala da melhor volta;
+    (d) o cérebro marca a volta 1 como aquecimento certo, mas no fim da sessão ela já saiu das 3 anteriores → a prova olha
+    enquanto a volta 2 corre. Cópia da prova antes: scratchpad (sessão 3f8b25fb) prova-antes-triagem.mjs.
+  · tests/node-smoke-tv-tempo-nuvem-posicao.mjs 37/37; mutações (BLOCOS=cópia): acelerando +0,10 → 35/37, lado trocado →
+    33/37, escala ×1,5 → 33/37 (a prova pega).
+  · package.json: smoke:tv-tempo-nuvem-posicao + cadeia smoke; docs/CONTRATO_DADOS.md: linha da casa ganhou os 4 blocos.
+  · Linha de base: tv-faixa-volta 37 ok/0, tv-blocos-gps 26/0, gps-tv 106/0, tv-quadro-curvas 35/0, tv-honesta 47/0,
+    arquitetura 48/0.
+  · CORREÇÃO da anotação anterior: o app da Apple TV EMPACOTA os blocos (cerebro-freadas.js importa cerebro-tv-blocos-gps.js).
+    smoke:tv-app deu 38/40 (pacote atrás da fonte) → node ios/p1fast-tv/tools/empacotar-cerebro.mjs (impressão
+    408b566426e62899) → 40/40. O app instalado na Apple TV só muda quando for reinstalado.
+- Agora: PASSO (2) tela.
+- 07/11 ~00h0x — PASSO (2) TELA: levantado e DECIDIDO, nenhum código da tela mexido ainda (mockup intacto, 9492 l):
+  · Foto COM DADO: scratchpad da sessão 3f8b25fb, foto-tv-replay.cjs (replay da gravação 31/10 servido do .json.gz local por
+    interceptação de /rest/v1/sessao_dumps — a nuvem NÃO é chamada; &speed=8&volta=4, aperta «k» para tocar). Uso:
+    cd <scratchpad> && NODE_PATH=~/Documents/Sistemas/cdai/frontend/node_modules node foto-tv-replay.cjs <saida.png> 20 4
+    «Antes»: tv-antes-replay.png (volta 4: anteriores 3,2,1). Foto ao vivo: foto-tv.cjs (canal dev-appletv).
+  · Câmera = 1280×720 deitada (teto do vídeo 1280 em node-smoke-tv-video; object-fit contain em video-tv.js) → no bloco
+    atual 30%×45% sobra preto em cima/embaixo.
+  · DIVISÃO NOVA (quadro 1280×720, %): coluna esquerda left 4.5% w 40% — vídeo 16:9 top 8.12% h 40%; nuvem de G translúcida
+    no lado direito do vídeo (quadrado ~62% da altura do vídeo, anéis 0,5/1,0 G, FREIO embaixo / ACEL em cima, ponto vivo +
+    rastro); mapa top 48.6% h 43.5% (pista ~1,4× maior); linha de posição 92.5–99% de ponta a ponta sob o mapa.
+    Coluna direita left 45.5% w 54.4%: quadro de curvas (top 8.5% h 64.8%) e faixa (top 74.4% h 24.6%) só mais estreitos
+    (conferir que as 5 colunas cabem). Glass cockpit no vão do cabeçalho (x 178–712 do quadro, entre a marca e BAT/GPS):
+    barra ACELERANDO (azul) / FREANDO (vermelho) / aliviando (cinza) com tempo e % da volta atual × última × melhor e o
+    rótulo «pela força G — pé no fundo de verdade só com o sensor da FuelTech». O selo REPLAY (hoje x 360 do mesmo vão;
+    catraca tv-honesta só trava o tamanho 11px×escala) vai para o canto de cima à esquerda do VÍDEO no modo replay.
+  · Faixa: anteriores em linha sólida violeta/rosa/verde-água (a mais velha mais apagada), legenda com o nº de cada.
+  · Código: CSS do modo TV perto das l. 8419–8460 (faixa/quadro) e 9421–9437 (selo); pintura em quadro() l. 8768
+    (window.__tvGps.blocos = blocos.pacote(...)), desenharFaixa l. 8936, FX l. 8914. Cópia .bak do mockup ANTES de mexer.
+- 07/11 ~00h1x: ponto de parada RETOMAR 1106-2350 (passe ~/.claude/retomadas/20261106-2350-p1fast.md). Próximo: aplicar a divisão nova na tela (bloco acima).
+
+## RETOMADA 1106-2350 (06/11 23h52, conversa nova depois do /clear)
+- Passe × conferido agora: mockup intacto (9492 l, último commit bfa3f3d33 de 02/11, sem diff); scratchpad da sessão 3f8b25fb
+  existe com foto-tv-replay.cjs, foto-tv.cjs, tv-antes-replay.png; emissor pid 51814 e servidor :5199 pid 77825 vivos;
+  território sem reserva sobre esta worktree. Obs.: os blocos «07/11 ~00h0x/00h1x» acima foram escritos 06/11 ~23h4x (hora errada).
+- Agora: PASSO (2) tela — cópia .bak-20261107-6itens do mockup e divisão nova só no CSS/JS do modo TV.
+- 06/11 ~23h55 — CORREÇÃO DELE sobre a linha de posição, palavras dele: "você botou a linha dentro do desenho da pista, não
+  precisa [...] esquece o quadro da pista, embaixo dele, você vai fazer uma linha que vai pegar de um lado ao outro ali do
+  quadro da pista, mas embaixo, sem interferir no quadro [...] é como se fosse um zoom da pista, no meio você bota uma bola
+  pequena, do tamanho da bolinha que você está usando na pista [...] ela desliza na horizontal [...] e aí você bota um Ghost
+  [...] na melhor volta, não na última, na melhor volta, onde ele estava naquele ponto da pista".
+  (A tela ainda não tinha a linha; o traço dentro da pista é o rastro da volta, que já existia.)
+  → ANEL SAI, entra FANTASMA = a melhor volta naquele ponto. Meio da linha = média das voltas válidas ali (sem bordas da pista
+  no projeto; com 1 volta válida o fantasma fica no meio). cerebro-tv-blocos-gps.js: posicao.carroM (bolinha), ghost {volta,m},
+  meio {voltas, mediaContraMelhorM}; desvioM (carro × melhor) mantido. Cópias antes: scratchpad 8e0f9ee9
+  (cerebro-tv-blocos-gps.js.antes-fantasma, prova.antes-fantasma.mjs, CONTRATO.antes-fantasma.md).
+  Prova 41/41 (sai o teste do anel; entram fantasma=melhor, bolinha−fantasma=desvio, volta 2 com 1 válida → fantasma 0,
+  volta 4 fantasma sai do meio, fantasma × conta no chão). Mutações: fantasma sempre 0 → 38/41; média com sinal trocado → 40/41.
+- 06/11 ~00h0x (real ~23h58) — MEDIDO para a tela (scratchpad 8e0f9ee9: medir-mapa.cjs, medir-pista.cjs; Chrome sem janela 9340):
+  · bolinha do carro no mapa hoje = live-core 19,9 px na tela 1920 (13,3 px do quadro 1280; escala 1,5); ponto branco 7,3 px.
+    → a bolinha da linha nova usa ~13 px de diâmetro no quadro (pedido dele: "do tamanho da bolinha que você está usando na pista").
+  · pista (tinta, com o traço de 30 × 0,448) dentro do mapa atual 320×259 px: x 22–286, y 29–250 (264×220 px).
+    Em unidades do viewBox (130 110 580 660, meet → k 0,39273, sobra x 46,1): x 68,6–741,4, y 184,9–745,8.
+    Mapa novo 512×313 → viewBox do modo TV ≈ "-81.3 168.05 972.6 594.6" (3% de folga) = pista 1,35× maior.
+    RISCO a conferir na foto: .track-transformed usa transform-origin em px com transform-box:view-box — trocar o viewBox pode
+    deslocar o giro; medir de novo a caixa da pista depois da troca (medir-pista.cjs) antes de seguir.
+  · Mockup AINDA intacto (cópia em _versoes/mockup-command-box-vista-piloto.bak-20261107-6itens.html).
+- 06/11 23h59: ponto de parada RETOMAR 1106-2359 (passe ~/.claude/retomadas/20261106-2359-p1fast.md). Próximo: empacotar o cérebro do app + smoke:tv-app, depois a tela (CSS/JS do modo TV).
+
+## RETOMADA 1106-2359 (07/11, conversa nova depois do /clear)
+- Passe × conferido agora: mockup intacto (9492 l, último commit bfa3f3d33 de 02/11; cópia _versoes/…bak-20261107-6itens
+  idêntica pelo cmp); fonte do cérebro + prova + contrato + package.json ainda fora de commit (diff de 7 arquivos);
+  scratchpads 8e0f9ee9 e 3f8b25fb existem com as réguas de foto/medida; emissor pid 51814 e servidor :5199 pid 77825 vivos;
+  território sem reserva sobre esta worktree.
+- Agora: PASSO 1 (empacotar o cérebro do app + smoke:tv-app) e PASSO 2 (tela).
+- 07/11 — PASSO 1 FECHADO: node ios/p1fast-tv/tools/empacotar-cerebro.mjs (impressão 4664c7804d228963) → smoke:tv-app 40/40;
+  tests/node-smoke-tv-tempo-nuvem-posicao.mjs 41/41.
+- 07/11 — PASSO 2 TELA ESCRITA no mockup (só modo TV; cópia antes = _versoes/…bak-20261107-6itens.html):
+  · CSS: vídeo 4.5/8.12/40/40 e mapa 4.5/48.6/40/43.5 (!important só em html.modo-tv); quadro e faixa left 45.5% w 54.4%;
+    qc-topo gap 12px; qc-pe com quebra de linha (o «Soma · Ideal pelos trechos» passava 41 px da borda — medido); CSS novo de
+    .tv-posicao / .tv-nuvem / .tv-glass / .fx-ant; selo REPLAY no canto do vídeo (x 66, y 66; catraca 11px×escala mantida).
+  · JS: viewBox do mapa só na TV = "-81.3 168.05 972.6 594.6" — medido (medir-pista.cjs, cache-buster): svg 511×313 do quadro,
+    pista x 88,4–423,9 · y 18,2–295 (centrada, escala 0,599 = 1,34× a de antes, traço inteiro dentro) → o giro NÃO deslocou.
+    Pintura nova no módulo TV-GPS: desenharPosicao (bolinha/fantasma fixos no DOM, deslizam), desenharNuvem, desenharGlass;
+    desenharFaixa com as anteriores (cor por n%3, opacidade 0,9/0,62/0,38, legenda «vN», «*não vale»). Nenhuma conta nova.
+  · Foto replay volta 4 (scratchpad 17d160f5: tv-depois-replay.png; foto-tv-replay.cjs agora mede cortes, letra e sobreposição):
+    0 cortes, letra mínima 6,5 px, única sobreposição = selo×vídeo (de propósito); fora da caixa só o qc-pe (corrigido acima,
+    NÃO refotografado ainda). Glass, nuvem, selo, mapa maior e quadro estreito OK na foto; a linha de posição e a legenda das
+    anteriores ficam sob a barra do replay PAUSADO → conferir com o replay tocando (barra some) ou ao vivo (foto-tv.cjs).
+- Próximo: refotografar (qc-pe + linha de posição + legenda da faixa), rodar as 6 catracas do passo 3 do passe, abrir a aba dele.
+- 07/11 00h0x: ponto de parada RETOMAR 1107-0008 (passe ~/.claude/retomadas/20261107-0008-p1fast.md). Próximo: refotografar (qc-pe, linha de posição, legenda da faixa), 6 catracas, abrir a aba dele.
+
+## RETOMADA 1107-0008 (07/11 00h10, conversa nova depois do /clear)
+- Passe × conferido agora: mockup com a tela escrita (9684 l, fora de commit; último commit dele bfa3f3d33 de 02/11);
+  scratchpad 17d160f5 existe com foto-tv-replay.cjs, foto-tv.cjs, medir-pista.cjs, tv-depois-replay.png; emissor pid 51814 e
+  servidor :5199 pid 77825 vivos; território sem reserva sobre esta worktree.
+- Agora: refotografar (qc-pe, linha de posição, legenda da faixa), 6 catracas, abrir a aba dele.
+- 07/11 00h1x–00h2x — TELA DOS 6 ITENS FECHADA E PROVADA (TV web de DEV):
+  · Foto replay volta 4 TOCANDO (foto-tv-replay.cjs ganhou 5º arg «tocando» e a medida POSICAO; cópia em medicoes-tela/):
+    0 cortes, 0 fora da caixa (qc-pe agora dentro), letra mín 6,5 px, única sobreposição selo×vídeo (de propósito); linha de
+    posição e legenda V3/V2/V1 da faixa vistas. Pausado: desenho = número do cérebro (carro 1,6→1,6 m; fantasma 0→0).
+  · Etiqueta «v3» sobre o fantasma encostava no texto de cima → saiu; a palavra «fantasma» da legenda leva a cor do fantasma.
+  · Fantasma DOURADO → CREME #F5F0E0: freio × dourado = 7,8 para daltônico (deutan); creme ≥ 23,4 contra freia/acelera/alivia
+    (comissao/medicoes/linha-posicao/cores-fantasma.py + .saida.txt; controle repete 7,8 e par igual = 0). Achado aberto:
+    acelera #38BCFF × alivia #9AA3B2 = 15,6 (pior tipo), abaixo de ~20 — declarar no anexo, não mexido.
+  · Catraca gps-tv REPROVOU (105/1: «camada não conta… Math.sqrt») → triagem = SISTEMA (a tela fazia raiz para a opacidade
+    da nuvem). Conserto: o cérebro entrega a intensidade 0–1 em cada casa (celulas[i][3]); a tela só pinta. Cópias antes:
+    scratchpad 90a17e4b/antes-intensidade/. Prova nova na tv-tempo-nuvem-posicao (42/42); mutações linear e sem-campo → 41/42;
+    cópia sem mutação 42/42. App reempacotado (impressão 997f6698c87b092e) → smoke:tv-app 40/40.
+  · Linha de base 07/11 00h2x: arquitetura 48/0, gps-tv 106/0, tv-tempo-nuvem-posicao 42/42, tv-app 40/40, tv-faixa-volta 37/0,
+    tv-quadro-curvas 35/0, tv-video 60/0, tv-replay 65/0, tv-blocos-gps 26/0, tv-apice 16/0, tv-honesta 47/0.
+  · Aba dele aberta (chrome-dev.sh abrir …?tv=1&canal=cockpit-bubi-dev-appletv&x=…).
+  · PRÓXIMO: revisão da PROPOSTA/ANEXO/painel p1fast-tvbox-visoes-2307 pelos 19 apontamentos do REVISOR-2 + o que ele decidiu
+    23h55 (fantasma = melhor VOLTA válida, linha FORA do mapa, sem bordas → P7 recomendar C; P6 origem certa = painel
+    p1fast-item3-decisoes-0353 P2, TV do navegador, recibo em DEV no ramo claude/relogio-gps-20261106 — conferido na fonte;
+    P8/§5/1b: «pedal» → G longitudinal; fantasma creme na TV web; «barras de 12 m» = entrada/saída do trecho, 30 m do ápice,
+    docs/_archive/backup-migrations-pre-renumeracao-2026-06-14/0029_seed_brasilia_segments_v2.sql:2-4; 1b reescrita inteira;
+    contexto do painel «Nada de código mudou» ficou FALSO — a TV web mudou). Depois REVISOR-3, abrir painel + páginas, monitorar.
+- 07/11 00h2x: ponto de parada RETOMAR 1107-0023 (passe ~/.claude/retomadas/20261107-0023-p1fast.md). Próximo: revisão PROPOSTA/ANEXO/painel pelos 19 itens do REVISOR-2, REVISOR-3, abrir painel.
+
+## RETOMADA 1107-0023 (07/11, conversa nova depois do /clear)
+- Passe × conferido agora: mockup com a tela dos 6 itens (9685 l, fora de commit; último commit dele bfa3f3d33 de 02/11);
+  PROPOSTA/ANEXO/painel ainda nas versões de 06/11 23h05–23h08 (antes do REVISOR-2 das 23h24); emissor pid 51814 e servidor
+  :5199 pid 77825 vivos; território sem reserva sobre esta worktree.
+- Agora: corrigir PROPOSTA, ANEXO e painel pelos 19 itens do REVISOR-2 + decisões dele 23h55 (cópias em _versoes/ antes).
+- 07/11 ~00h4x — FEITO: cópias *.bak-20261107-0024-antes-rev2.* em _versoes/; PROPOSTA-app-tvbox.html REESCRITA (veredito com a TV do
+  navegador; 6 linhas de 1 frase; cartão 2 sem «no Mac» duplo; «Depende de você» separa conta própria × porta; rodapé com origem
+  de 137/6 (07 §1), notas 4–8 mais comum 7 (08 §2), ~0,7 s (08 §1), 6 itens (esta ficha + provas de 07/11)).
+  Provas rodadas 07/11: smoke:tv-app 40/40 (impressão 997f6698c87b092e), smoke:tv-tempo-nuvem-posicao 42/42; Swift do app lê 0 dos
+  blocos novos (controle «freadas» = 4 arquivos). Foto refeita: medicoes-tela/foto-tv-replay-tocando-20261107.saida.txt
+  (avisos/erros 0; única sobreposição vídeo×selo; POSICAO carro 21,9 m → desenho 5 m na ponta, fantasma 0,2 m).
+- FALTA (roteiro pronto, conferido na fonte nesta rodada):
+  ANEXO: kicker «6 e 7 de novembro»; l.45 tirar «Nada de código mudou» → «em 07/11 a TV do navegador de DEV ganhou os seus 6 itens
+  (item 1c); nada no ar»; 1b REESCRITA: embaixo do quadro do mapa sem tocar nele (23h55), esquerda/direita de quem anda, fixas
+  (sem bordas não há por fora/dentro), bolinha 13 px = carro, FANTASMA = melhor volta VÁLIDA no mesmo ponto, meio = média das
+  válidas, pontas ±5 m (POSICAO_LIMITE_M), >25 m não entra (POSICAO_LONGE_M); cor pelo G LONGITUDINAL (sem sensor de pedal):
+  vermelha #FF5A4E G≤−0,10 (G_FREIO cerebro-gps-tv.js:65), azul #38BCFF G≥0 (TEMPO_ACEL_G cerebro-tv-blocos-gps.js:78, porquê
+  :34-41), cinza #9AA3B2 entre; verde do rastro só de +0,10 (declarar); fantasma creme #F5F0E0 vazado; no app só sob o mapa da
+  VOLTA (CARRO = mapa das pancadas, sem linha). Tabela: barras de 12 m = entrada/saída do trecho, 30 m do ápice
+  (docs/_archive/backup-migrations-pre-renumeracao-2026-06-14/0029_seed_brasilia_segments_v2.sql:2-4); leque 1,07 m = teto do
+  erro relativo (soma piloto+GPS); V4 → «média e fantasma só de volta válida»; cores (pior tipo, cores-fantasma.saida.txt):
+  creme × freio/acel/alivio 26,5/31,6/23,4, controle freio×dourado 7,8, acel×freio 45,8, ACEL×ALIVIO 15,6 (<~20, declarar).
+  Honestidade: sem bordas não diz distância do muro; deriva entre dias não medida; vermelho fura 09/07 → P8.
+  NOVO 1c (tabela 6 itens: como ficou na TV web × onde entra no app: faixa 3 voltas violeta/rosa/verde-água → VOLTA; mapa 1,34×;
+  vídeo 16:9 40% → app sem vídeo (item 10); linha → VOLTA; quadro «Tempo da volta · pela força G» → VOLTA ou STINT; nuvem G →
+  CARRO). Erro 1 «sem frear» → «sem freada detectada». §5: origem + cores-bolinha.py/cores-fantasma.py; linha Freio/acelera →
+  #FF5A4E/#38BCFF/#9AA3B2 «família do G longitudinal»; linha nova fantasma creme; declarar «uma família de cor por tela» (08:137-139)
+  mantida no mapa e a linha de posição fora do mapa por ordem dele; ciano #7DD3FC × azul #38BCFF = 4,4 → no app escolher um azul só.
+  §9: passo 1 + porta só de leitura; base fluida DENTRO da VOLTA; VOLTA com a linha «como na TV do navegador, sem bordas (P7)».
+  Rodapé: «cópias de cada versão antes de cada revisor: _versoes/».
+  PAINEL (json): contexto sem «Nada de código mudou» (TV web mudou, nada no ar); P1 B consequência «linha como na TV do navegador»,
+  C «(se a pergunta 3 for Sim)»; P2 contexto «três melhor no cérebro, o app mostra duas» + «fantasma da linha»; P6 historico =
+  painel p1fast-item3-decisoes-0353 P2 (perguntar-historico.jsonl:2914), TV do NAVEGADOR, recibo já em DEV no ramo
+  claude/relogio-gps-20261106 (fora do main), Apple TV ficou fora; pergunta = o APP também manda? A sim/B só navegador/C adiar (rec.);
+  P7 recomendar C (já é assim na TV web), evidência «1,07 m soma piloto+GPS», A/B sem «recomendada»; P8 «pedal»→G longitudinal,
+  evidência cores novas (acel #38BCFF × freio 45,8; creme ≥23,4; acel×alivio 15,6), consequência «linha, quadro de tempo, FREADA».
+  Depois: REVISOR-3 (general-purpose, só leitura) → corrigir → abrir painel+PROPOSTA+ANEXO → monitorar.sh p1fast-tvbox-visoes-2307.
+
+## RETOMADA 1107-0030 (07/11, conversa nova depois do /clear)
+- Passe × conferido agora: ANEXO (23h07) e painel (23h08) idênticos às cópias _versoes/*.bak-20261107-0024-antes-rev2.* (cmp);
+  PROPOSTA reescrita 00h28; emissor pid 51814 e servidor :5199 pid 77825 vivos; território sem reserva sobre esta worktree.
+- Agora: aplicar o bloco «FALTA» no ANEXO e no painel → REVISOR-3 → abrir painel + PROPOSTA + ANEXO → monitorar.

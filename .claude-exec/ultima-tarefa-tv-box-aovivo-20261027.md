@@ -316,3 +316,7 @@ PONTO DE PARADA 1027-1903 (27/10 ~19h03): E5 pronta em DEV (1b9857db6), PACOTE e
 
 - 28/10 15h20 (ponto de parada 1028-1520): faixa de velocidade PRONTA (bd6d4b241); ápice no cérebro escrito sem commit (bak-apice/); queixa nova dele: gráfico das voltas sobrepostas vazando — próximo passo 1. Migração SEGURADA.
 - 28/10 16h03 (ponto de parada 1028-1603): ápice pronto e provado em DEV sem commit próprio; falta sincronizar cópia do app iPhone (pagina-volta) e commit. Queixa do vazamento = comparativo.html da janela «P1FAST - GPS TV modo RaceBox», recado enviado. Migração SEGURADA.
+- 06/11 23h59: obra dos 6 itens da TV Box web → ver .claude-exec/obra-plano-tvbox-app-20261106/FICHA.md (ponto de parada RETOMAR 1106-2359).
+- 07/11 00h0x: 6 itens da TV Box web — tela escrita no mockup (modo TV), falta refotografar + catracas + abrir a aba → FICHA da obra-plano-tvbox-app-20261106 (ponto de parada RETOMAR 1107-0008).
+
+- 07/11 00h4x: PROPOSTA da TV Box reescrita (revisor 2 + decisões 23h55); faltam ANEXO, painel, REVISOR-3 e abrir — roteiro no fim de .claude-exec/obra-plano-tvbox-app-20261106/FICHA.md; passe 20261107-0030.

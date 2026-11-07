@@ -8422,7 +8422,7 @@ html,body{
      vmin e a coluna ao lado do mapa saem da TV (o quadro mostra velocidade, tempo, Δ, última e melhor); editor intocado */
   html.modo-tv :is([data-block-id="hud"],[data-block-id="coach"],[data-block-id="stint"],[data-block-id="delta-acum"],
     [data-block-id="passagem"],[data-block-id="frenagem"],[data-block-id="vmin"],[data-tv-mapa-dados]){display:none!important;}
-  html.modo-tv .tv-faixa{display:flex;flex-direction:column;gap:4px;position:absolute;left:35.6%;top:74.4%;width:63.9%;height:24.6%;
+  html.modo-tv .tv-faixa{display:flex;flex-direction:column;gap:4px;position:absolute;left:45.5%;top:74.4%;width:54.4%;height:24.6%;
     box-sizing:border-box;padding:9px 14px 7px;z-index:4;pointer-events:none;overflow:hidden;
     border:0.5px solid rgba(212,175,55,0.22);border-radius:6px;background:linear-gradient(180deg,rgba(212,175,55,0.05),rgba(212,175,55,0.01));
     font-family:'JetBrains Mono','SF Mono',Menlo,monospace;font-variant-numeric:tabular-nums;color:var(--text-1,#F5F0E0);}
@@ -8457,7 +8457,7 @@ html,body{
   .tv-faixa .fx-nomes span{position:absolute;top:0;transform:translateX(-50%);font-size:7.5px;letter-spacing:.12em;color:rgba(245,240,224,0.55);white-space:nowrap;}
   /* QUADRO DE CURVAS (28/10): por curva, MELHOR × ÚLTIMA × diferença; linha da curva em curso azul acelera / vermelha freia */
   .tv-quadro{display:none;}
-  html.modo-tv .tv-quadro{display:flex;flex-direction:column;position:absolute;left:35.6%;top:8.5%;width:63.9%;height:64.8%;z-index:4;
+  html.modo-tv .tv-quadro{display:flex;flex-direction:column;position:absolute;left:45.5%;top:8.5%;width:54.4%;height:64.8%;z-index:4;
     pointer-events:none;overflow:hidden;box-sizing:border-box;border-radius:10px;color:#eef1f5;
     background:radial-gradient(120% 60% at 0% 0%,rgba(52,210,127,.035),transparent 60%),linear-gradient(180deg,#0f1217 0%,#0a0c10 100%);
     box-shadow:inset 0 1px 0 rgba(255,255,255,.05);border:0.5px solid rgba(255,255,255,.06);
@@ -8532,6 +8532,65 @@ html,body{
   .tv-quadro.tv-parado .qc-corpo,.tv-quadro.tv-parado .qc-topo{opacity:.45;}
   .b-map.tv-parado .tv-setores,.b-map.tv-parado .tv-g,.b-map.tv-parado .tv-rastro,
   .b-map.tv-parado .tv-consist,.b-map.tv-parado .tv-pancadas,.b-map.tv-parado .tv-trechos-mapa,.b-map.tv-parado .tv-trocas,.b-map.tv-parado .tv-traseira{opacity:.45;}
+  /* ── 6 ITENS DA TV BOX (Flávio 06/11 ~23h25–23h55, obra-plano-tvbox-app-20261106/FICHA.md) ─────────────────────────────
+     Coluna da esquerda: VÍDEO 16:9 (a câmera é 1280×720 deitada — no bloco de 30%×45% sobrava preto em cima e embaixo) e o
+     MAPA embaixo dele (~1,35× maior, viewBox do modo TV no script do modo TV); abaixo do mapa, a LINHA DE POSIÇÃO de ponta a
+     ponta ("zoom da pista": bolinha = o carro, fantasma = a MELHOR volta naquele ponto). Nuvem de G translúcida no lado
+     direito do vídeo; glass do tempo acelerando/freando no vão do cabeçalho. Tudo do pacote do cérebro dos blocos
+     (window.__tvGps.blocos: posicao, nuvemG, tempoG); a tela não conta nada. Letra mínima 6,5 px no quadro 1280×720. */
+  html.modo-tv [data-block-id="video"]{left:4.5%!important;top:8.12%!important;width:40%!important;height:40%!important;}
+  html.modo-tv [data-block-id="mapa"]{left:4.5%!important;top:48.6%!important;width:40%!important;height:43.5%!important;}
+  html.modo-tv .tv-quadro .qc-topo.qc-fixo{gap:12px;}   /* coluna direita 54,4%: a referência ganha os 36 px dos vãos */
+  html.modo-tv .tv-quadro .qc-pe{flex:0 0 auto;flex-wrap:wrap;row-gap:3px;padding-top:5px;padding-bottom:5px;}   /* «Soma · Ideal» passava 41 px da borda: desce para a 2ª linha */
+  .tv-posicao,.tv-nuvem,.tv-glass{display:none;}
+  html.modo-tv .tv-posicao{display:flex;flex-direction:column;justify-content:space-between;position:absolute;left:4.5%;top:92.5%;width:40%;height:6.5%;
+    box-sizing:border-box;padding:3px 14px 3px;z-index:4;pointer-events:none;overflow:hidden;
+    font-family:'JetBrains Mono','SF Mono',Menlo,monospace;font-variant-numeric:tabular-nums;color:rgba(245,240,224,0.62);}
+  .tv-posicao .ps-h,.tv-posicao .ps-p{display:flex;align-items:baseline;gap:8px;white-space:nowrap;height:9px;line-height:9px;font-size:6.5px;letter-spacing:.08em;}
+  .tv-posicao .ps-t{color:rgba(212,175,55,0.78);letter-spacing:.2em;text-transform:uppercase;}
+  .tv-posicao .ps-dir{margin-left:auto;}
+  .tv-posicao .ps-v{color:var(--text-1,#F5F0E0);}
+  .tv-posicao .ps-trilho{position:relative;flex:0 0 18px;}
+  .tv-posicao .ps-linha{position:absolute;left:0;right:0;top:50%;height:1px;background:rgba(245,240,224,0.28);}
+  .tv-posicao .ps-tic{position:absolute;top:50%;width:1px;height:6px;margin:-3px 0 0 -0.5px;background:rgba(245,240,224,0.30);}
+  .tv-posicao .ps-tic.ps-meio{height:14px;margin-top:-7px;width:1.5px;background:rgba(212,175,55,0.85);}
+  .tv-posicao .ps-bola,.tv-posicao .ps-fant{position:absolute;top:50%;width:13px;height:13px;margin:-6.5px 0 0 -6.5px;border-radius:50%;box-sizing:border-box;
+    transition:left .2s linear;}
+  /* fantasma CREME, não dourado: vermelho do freio × dourado = 7,8 de separação para daltônico (deutan); creme fica ≥ 23,4 contra
+     freia/acelera/alivia (cores-fantasma.saida.txt da obra, 07/11) */
+  .tv-posicao .ps-fant{background:rgba(245,240,224,0.30);border:1.5px solid rgba(245,240,224,0.90);}
+  .tv-posicao .ps-dir b{font-weight:400;color:#F5F0E0;} /* «fantasma» na cor do fantasma: liga a legenda ao desenho sem etiqueta flutuante (a «v3» encostava no texto de cima) */
+  .tv-posicao .ps-bola{border:1px solid rgba(255,255,255,0.85);box-shadow:0 0 6px rgba(0,0,0,.6);z-index:2;}
+  .tv-posicao .ps-alem{opacity:.55;}
+  .tv-posicao .ps-vazio{position:absolute;left:0;right:0;top:50%;transform:translateY(-50%);text-align:center;font-size:7px;letter-spacing:.1em;
+    text-transform:uppercase;color:rgba(245,240,224,0.45);background:#02030A;}
+  .tv-posicao.tv-parado .ps-trilho{opacity:.45;}
+  /* nuvem de G: lado direito do vídeo (quadrado de 62% da altura do vídeo), translúcida para a pista seguir à vista */
+  html.modo-tv .tv-nuvem{display:block;position:absolute;left:29.92%;top:15.72%;width:13.95%;height:24.8%;z-index:5;pointer-events:none;
+    border-radius:50%;background:radial-gradient(circle at 50% 50%,rgba(2,3,10,0.55) 0%,rgba(2,3,10,0.38) 62%,rgba(2,3,10,0) 72%);}
+  .tv-nuvem svg{display:block;width:100%;height:100%;overflow:visible;}
+  .tv-nuvem.tv-parado{opacity:.45;}
+  /* glass: o vão do cabeçalho entre a marca P1·FAST e as células BAT/GPS (x 178–712 do quadro 1280×720) */
+  html.modo-tv .tv-glass{display:flex;flex-direction:column;justify-content:center;gap:1px;position:absolute;left:13.9%;top:0.7%;width:41.7%;height:6.6%;
+    box-sizing:border-box;padding:3px 10px;z-index:5;pointer-events:none;overflow:hidden;
+    border:0.5px solid rgba(212,175,55,0.22);border-radius:6px;background:linear-gradient(180deg,rgba(212,175,55,0.06),rgba(212,175,55,0.015));
+    font-family:'JetBrains Mono','SF Mono',Menlo,monospace;font-variant-numeric:tabular-nums;color:rgba(245,240,224,0.70);}
+  .tv-glass .gl-h,.tv-glass .gl-l{display:flex;align-items:center;gap:8px;white-space:nowrap;}
+  .tv-glass .gl-h{height:8px;font-size:6.5px;letter-spacing:.06em;color:rgba(245,240,224,0.50);}
+  .tv-glass .gl-h .gl-t{color:rgba(212,175,55,0.80);letter-spacing:.2em;text-transform:uppercase;}
+  .tv-glass .gl-h .gl-f{margin-left:auto;}
+  .tv-glass .gl-l{height:11px;font-size:7.5px;}
+  .tv-glass .gl-n{flex:0 0 66px;letter-spacing:.1em;text-transform:uppercase;color:rgba(245,240,224,0.62);}
+  .tv-glass .gl-n b{font-weight:600;color:var(--text-1,#F5F0E0);}
+  .tv-glass .gl-b{flex:1 1 auto;display:flex;height:5px;border-radius:2px;overflow:hidden;background:rgba(245,240,224,0.08);min-width:0;}
+  .tv-glass .gl-b i{display:block;height:100%;}
+  .tv-glass .gl-s{flex:0 0 204px;text-align:right;color:rgba(245,240,224,0.70);}
+  .tv-glass .gl-s b{font-weight:500;}
+  .tv-glass .gl-a{color:#38BCFF;} .tv-glass .gl-fr{color:#FF5A4E;} .tv-glass .gl-al{color:#9AA3B2;}
+  .tv-glass .gl-m{flex:1 1 auto;color:rgba(245,240,224,0.40);font-style:italic;}
+  .tv-glass.tv-parado .gl-l{opacity:.45;}
+  /* faixa: as voltas anteriores em linha sólida (violeta, rosa, verde-água pelo nº), a mais velha mais apagada */
+  .tv-faixa .fx-ant polyline{stroke-width:1.1;stroke-linecap:round;stroke-linejoin:round;}
 </style>
 <script type="module">
   import { criarCerebroGpsTv } from '/web/command-box/cerebro/cerebro-gps-tv.js';
@@ -8797,6 +8856,9 @@ html,body{
     window.__tvGps.blocos = blocos.pacote(s, { plano: planoLido });
     desenharFaixa(window.__tvGps.blocos.faixa);
     desenharQuadro(window.__tvGps.blocos.quadro, window.__tvGps.blocos.plano);
+    desenharPosicao(window.__tvGps.blocos.posicao);
+    desenharNuvem(window.__tvGps.blocos.nuvemG, window.__tvGps.blocos.posicao);
+    desenharGlass(window.__tvGps.blocos.tempoG);
   }
 
   // QUADRO DE CURVAS (Flávio 28/10: a tela «comparativo por trecho» de 27/10 — "melhor volta, volta atual, delta, em
@@ -8892,6 +8954,121 @@ html,body{
     if(h !== quadroHtml){ quadroEl.innerHTML = h; quadroHtml = h; }
     quadroEl.classList.toggle('tv-parado', !(window.__tvGps && window.__tvGps.fresco));
   }
+  // ── 6 ITENS DA TV BOX (Flávio 06/11): pintura dos blocos novos do cérebro dos blocos — posicao (linha de posição abaixo
+  // do mapa), nuvemG (nuvem de força G sobre o vídeo) e tempoG (glass do tempo acelerando/freando). Nenhuma conta aqui
+  // além de converter metro/G em posição na tela; a fase (freando/acelerando/aliviando) vem pronta do cérebro.
+  var COR_FASE = { freio: '#FF5A4E', acel: '#38BCFF', alivio: '#9AA3B2' };
+  var novosEl = {}, novosHtml = {};
+  function elTv(cls){
+    if(novosEl[cls]) return novosEl[cls];
+    var hud = document.querySelector('[data-block-id="hud"]');
+    if(!hud || !hud.parentNode) return null;
+    var e = document.createElement('div'); e.className = cls; e.setAttribute('data-' + cls, '');
+    hud.parentNode.appendChild(e); novosEl[cls] = e; return e;
+  }
+  function pinta(cls, h){
+    var e = elTv(cls); if(!e) return null;
+    if(h != null && h !== novosHtml[cls]){ e.innerHTML = h; novosHtml[cls] = h; }
+    e.classList.toggle('tv-parado', !(window.__tvGps && window.__tvGps.fresco));
+    return e;
+  }
+  function fmtM(m){ return Math.abs(m).toFixed(1).replace('.', ',') + ' m'; }
+  function ladoM(m){ return Math.abs(m) < 0.05 ? 'no meio' : fmtM(m) + (m < 0 ? ' à esq.' : ' à dir.'); }
+
+  // LINHA DE POSIÇÃO (Flávio 06/11 ~23h55: "embaixo [do quadro da pista], uma linha que vai pegar de um lado ao outro [...]
+  // como se fosse um zoom da pista [...] uma bola pequena, do tamanho da bolinha que você está usando na pista [...] desliza
+  // na horizontal [...] e aí você bota um Ghost [...] na melhor volta"). Bolinha = o carro (posicao.carroM), fantasma = a
+  // melhor volta no mesmo ponto (posicao.ghost.m), os dois contra o meio = média das voltas válidas ali (sem bordas da pista
+  // no projeto). Bolinha e fantasma são fixos no DOM e só mudam de lugar: deslizam, não piscam.
+  var PS = null;
+  function desenharPosicao(p){
+    if(!window.__modoTv) return;
+    var lim = p && p.limiteM ? p.limiteM : 5;
+    if(!PS){
+      var tic = '';
+      for(var m = -lim; m <= lim; m++) tic += '<div class="ps-tic' + (m === 0 ? ' ps-meio' : '') + '" style="left:' + (50 + m / lim * 50).toFixed(2) + '%"></div>';
+      var e = pinta('tv-posicao', '<div class="ps-h"><span class="ps-t">Posição na pista</span><span class="ps-v" data-ps-v></span>'
+        + '<span class="ps-dir"><b>fantasma</b> = <span data-ps-leg></span> · bolinha = o carro</span></div>'
+        + '<div class="ps-trilho"><div class="ps-linha"></div>' + tic + '<div class="ps-fant" data-ps-fant></div>'
+        + '<div class="ps-bola" data-ps-bola></div><div class="ps-vazio" data-ps-vazio></div></div>'
+        + '<div class="ps-p"><span>esquerda ' + lim + ' m</span><span data-ps-meio style="margin:0 auto"></span><span>direita ' + lim + ' m</span></div>');
+      if(!e) return;
+      PS = { el: e, v: e.querySelector('[data-ps-v]'), leg: e.querySelector('[data-ps-leg]'), fant: e.querySelector('[data-ps-fant]'),
+        bola: e.querySelector('[data-ps-bola]'), vazio: e.querySelector('[data-ps-vazio]'),
+        meio: e.querySelector('[data-ps-meio]') };
+    }
+    pinta('tv-posicao', null);
+    function x(m){ return (50 + Math.max(-lim, Math.min(lim, m)) / lim * 50).toFixed(2) + '%'; }
+    function txt(el, t){ if(el.textContent !== t) el.textContent = t; }
+    var vale = p && p.carroM != null;
+    PS.bola.style.display = vale ? '' : 'none';
+    PS.fant.style.display = vale && p.ghost ? '' : 'none';
+    PS.vazio.style.display = vale ? 'none' : '';
+    txt(PS.vazio, !p ? 'aguardando a melhor volta válida e o carro na pista' : vale ? '' : (p.motivo || 'sem posição'));
+    txt(PS.leg, p && p.refVolta ? 'melhor volta nº ' + p.refVolta : 'melhor volta');
+    txt(PS.meio, p && p.meio ? 'meio = média das voltas válidas (' + p.meio.voltas.length + ') · sem bordas da pista' : 'meio = média das voltas válidas · sem bordas da pista');
+    if(!vale){ txt(PS.v, ''); return; }
+    PS.bola.style.left = x(p.carroM);
+    PS.bola.style.background = COR_FASE[p.fase] || '#F5F0E0';
+    PS.bola.classList.toggle('ps-alem', !!p.alem);
+    if(p.ghost){
+      PS.fant.style.left = x(p.ghost.m);
+      PS.fant.classList.toggle('ps-alem', !!p.ghost.alem);
+    }
+    txt(PS.v, 'carro ' + ladoM(p.carroM) + (p.ghost ? ' · melhor ' + ladoM(p.ghost.m) : ''));
+  }
+
+  // NUVEM DE G (Flávio 06/11: "sobre o vídeo um mapa acumulativo de força G"): casas da sessão inteira (nuvemG.celulas =
+  // [G longitudinal, G lateral, pontos], só com o zero do box), mais escura onde o carro passou mais vezes; o ponto vivo e o
+  // rastro curto por cima. Eixo vertical = longitudinal (acelera em cima, freia embaixo), horizontal = lateral.
+  function desenharNuvem(n, pos){
+    if(!window.__modoTv) return;
+    var k = 55 / G_ESCALA, h = '<svg viewBox="-60 -60 120 120">';
+    [0.5, 1.0, 1.5].forEach(function(r){
+      h += '<circle r="' + (r * k).toFixed(1) + '" fill="none" stroke="rgba(212,175,55,' + (r === 1 ? .45 : .22) + ')" stroke-width="0.6"/>';
+    });
+    h += '<line x1="-56" y1="0" x2="56" y2="0" stroke="rgba(212,175,55,.20)" stroke-width="0.5"/><line x1="0" y1="-56" x2="0" y2="56" stroke="rgba(212,175,55,.20)" stroke-width="0.5"/>';
+    if(n && n.celulas && n.maxN){
+      var w = n.passo * k;
+      n.celulas.forEach(function(c){
+        var op = 0.14 + 0.76 * (c[3] || 0);   // intensidade pronta do cérebro (0–1)
+        h += '<rect x="' + (c[1] * k - w / 2).toFixed(1) + '" y="' + (-c[0] * k - w / 2).toFixed(1) + '" width="' + w.toFixed(2) + '" height="' + w.toFixed(2)
+          + '" fill="#D4AF37" fill-opacity="' + op.toFixed(2) + '"/>';
+      });
+    }
+    function px(p){ return (p.a * k).toFixed(1) + ',' + (-p.l * k).toFixed(1); }
+    if(n && n.rastro && n.rastro.length > 1) h += '<polyline points="' + n.rastro.map(px).join(' ') + '" fill="none" stroke="#FFFFFF" stroke-opacity=".6" stroke-width="0.9"/>';
+    if(n && n.vivo){
+      var c = px(n.vivo).split(',');
+      h += '<circle cx="' + c[0] + '" cy="' + c[1] + '" r="3.6" fill="' + (n.vivo.zeroOk ? (pos && COR_FASE[pos.fase]) || '#F5F0E0' : '#9AA3B2') + '" stroke="#FFFFFF" stroke-width="0.7"/>';
+    }
+    h += '<text x="0" y="-45" fill="rgba(56,188,255,.85)" font-size="6" text-anchor="middle" letter-spacing="0.6">ACEL</text>';
+    h += '<text x="0" y="51" fill="rgba(255,90,78,.85)" font-size="6" text-anchor="middle" letter-spacing="0.6">FREIO</text>';
+    h += '<text x="-58" y="-53" fill="rgba(212,175,55,.85)" font-size="5" letter-spacing="0.5">FORÇA G</text>';
+    h += '<text x="-58" y="-46" fill="rgba(245,240,224,.60)" font-size="5">' + (n && n.total ? 'sessão · ' + n.voltas + (n.voltas === 1 ? ' volta' : ' voltas') : 'sem G do RaceBox') + '</text>';
+    h += '<text x="58" y="58" fill="rgba(245,240,224,.50)" font-size="5" text-anchor="end">anéis 0,5 · 1 · 1,5 G</text>';
+    pinta('tv-nuvem', h + '</svg>');
+  }
+
+  // GLASS (Flávio 06/11: quadro «glass cockpit» do tempo acelerando e do tempo freando): volta em curso × última × melhor,
+  // pela força G medida (tempoG do cérebro). Sem sensor de pedal no canal: é "pela força G", não "pé no fundo".
+  function desenharGlass(t){
+    if(!window.__modoTv) return;
+    function n1(v){ return v == null ? '—' : v.toFixed(1).replace('.', ','); }
+    function linha(rot, x){
+      var h = '<div class="gl-l"><span class="gl-n">' + rot + (x ? ' <b>v' + x.n + '</b>' : '') + '</span>';
+      if(!x) return h + '<span class="gl-m">—</span></div>';
+      if(!x.ok) return h + '<span class="gl-m">' + esc(x.motivo || 'sem G') + '</span></div>';
+      return h + '<span class="gl-b"><i style="width:' + x.acelPct + '%;background:#38BCFF"></i><i style="width:' + x.alivioPct + '%;background:#5B6270"></i>'
+        + '<i style="width:' + x.freioPct + '%;background:#FF5A4E"></i></span>'
+        + '<span class="gl-s"><span class="gl-a">acel <b>' + n1(x.acelS) + '</b></span> · <span class="gl-al">alív <b>' + n1(x.alivioS) + '</b></span> · '
+        + '<span class="gl-fr">freio <b>' + n1(x.freioS) + ' s</b></span></span></div>';
+    }
+    var h = '<div class="gl-h"><span class="gl-t">Tempo da volta · pela força G</span><span class="gl-f">pé no fundo de verdade só com o sensor da FuelTech</span></div>';
+    if(!t) h += '<div class="gl-l"><span class="gl-m">aguardando a 1ª volta com G do RaceBox</span></div>';
+    else h += linha('Atual', t.atual) + linha('Última', t.ultima) + linha('Melhor', t.melhor);
+    pinta('tv-glass', h);
+  }
   setInterval(quadro, 250);
 
   // PLANO DO STINT (Flávio 28/10: "plano do stint feito no celular aparecer na TV"): a porta única de leitura
@@ -8918,6 +9095,7 @@ html,body{
   // (10–30 … 80–160 km/h), fazendo a linha já desenhada pular. Agora é uma só a sessão inteira: as voltas válidas da 21/06
   // ficam em 80–160 km/h; 60–180 dá folga; abaixo ou acima encosta na borda (saída do box, parada).
   var FX_ESCALA = { lo: 60, hi: 180 };
+  var FX_ANT_COR = ['#A78BFA', '#F472B6', '#2DD4BF'], FX_ANT_OP = [0.9, 0.62, 0.38];   // violeta, rosa, verde-água · nova → velha
   function fxEscala(){ return FX_ESCALA; }
   function fxY(v, e){ var c = Math.max(e.lo, Math.min(e.hi, v)); return (FX.V1 - (c - e.lo) / (e.hi - e.lo) * (FX.V1 - FX.V0)).toFixed(1); }
   function fxLinha(kmh, n, de, ate, e, cor){   // trechos seguidos (sem buraco) → uma polyline por trecho
@@ -8950,6 +9128,12 @@ html,body{
         svg += '<rect class="fx-curva" x="' + x0.toFixed(1) + '" y="' + FX.V0 + '" width="' + Math.max(0.5, Math.min(FX.W, x1) - x0).toFixed(1) + '" height="' + (FX.FA1 - FX.V0) + '"/>';
       });
       for(var gv = e.lo + 20; gv < e.hi; gv += 20) svg += '<line class="fx-grade" x1="0" x2="' + FX.W + '" y1="' + fxY(gv, e) + '" y2="' + fxY(gv, e) + '" vector-effect="non-scaling-stroke"/>';
+      // as voltas anteriores (Flávio 06/11: "marcações em cores diferentes, em linha sólida [...] a constância das últimas
+      // três voltas"): cor pelo nº da volta (fica a mesma enquanto ela estiver na faixa), a mais velha mais apagada, por baixo
+      var ant = f.anteriores || [];
+      for(var ia = ant.length - 1; ia >= 0; ia--){
+        svg += '<g class="fx-ant" data-fx-ant="' + ant[ia].n + '" opacity="' + FX_ANT_OP[ia] + '">' + fxLinha(ant[ia].kmh, n, 0, n - 1, e, FX_ANT_COR[ant[ia].n % 3]) + '</g>';
+      }
       if(f.melhor){
         svg += '<g class="fx-melhor">' + fxLinha(f.melhor.kmh, n, 0, n - 1, e, '#D4AF37') + '</g>';
         svg += '<g data-fx-freadas="melhor">' + fxFreadas(f.melhor.freadas, FX.FM0, FX.FM1, 'fx-frm') + '</g>';
@@ -8983,7 +9167,10 @@ html,body{
           }).join('') + '</div>'
         + '<div class="fx-g">' + svg + '</div>'
         + '<div class="fx-pe"><span><i style="background:#38BCFF"></i>atual</span><span><i style="background:#FF5A4E"></i>freando</span>'
-        + '<span><i style="background:#D4AF37"></i>melhor e as freadas dela</span><span><i style="background:#3FE08C"></i>ganha</span><span><i style="background:#FFB347"></i>perde</span>'
+        + '<span><i style="background:#D4AF37"></i>melhor e freadas</span><span><i style="background:#3FE08C"></i>ganha</span><span><i style="background:#FFB347"></i>perde</span>'
+        + (f.anteriores && f.anteriores.length ? '<span data-fx-ant-leg>' + f.anteriores.map(function(a, i){
+            return '<i style="background:' + FX_ANT_COR[a.n % 3] + ';opacity:' + FX_ANT_OP[i] + '"></i>v' + a.n + (a.valida ? '' : '*');
+          }).join(' ') + (f.anteriores.some(function(a){ return !a.valida; }) ? ' <span style="letter-spacing:0">*não vale</span>' : '') + '</span>' : '')
         + '<span class="fx-fonte" data-fx-escala>' + e.lo + '–' + e.hi + ' km/h · GPS RaceBox</span></div>';
     }
     if(h !== faixaHtml){ faixaEl.innerHTML = h; faixaHtml = h; }
@@ -9426,11 +9613,12 @@ html,body{
     transform:translate(-50%,-50%) scale(var(--tv-escala,1));transform-origin:center center;}
   html.modo-tv #cb-live-selo{top:14px;right:18px;padding:10px 18px;gap:12px;font-size:22px;}
   html.modo-tv #cb-live-selo .cb-dot{width:16px;height:16px;}
-  /* REPLAY (02/11): selo pequeno preso no QUADRO da TV (cresce e encolhe com ele, como os números), no vão do alto entre a
-     marca P1·FAST e as células BAT/GPS (x 345–715 do quadro 1280×720) — nunca por cima da linha de volta/tempo/diferença. */
+  /* REPLAY (02/11): selo pequeno preso no QUADRO da TV (cresce e encolhe com ele, como os números) — nunca por cima da
+     linha de volta/tempo/diferença. 06/11: o vão do alto virou o glass do tempo acelerando/freando → o selo foi para o canto
+     de cima à esquerda do VÍDEO (x 66, y 66 do quadro 1280×720; o vídeo começa em 57,6 × 58,5). */
   html.modo-tv #cb-live-selo.cb-replay{right:auto;
-    left:calc(50% - 640px * var(--tv-escala,1) + 360px * var(--tv-escala,1));
-    top:calc(50% - 360px * var(--tv-escala,1) + 16px * var(--tv-escala,1));
+    left:calc(50% - 640px * var(--tv-escala,1) + 66px * var(--tv-escala,1));
+    top:calc(50% - 360px * var(--tv-escala,1) + 66px * var(--tv-escala,1));
     padding:calc(4px * var(--tv-escala,1)) calc(10px * var(--tv-escala,1));gap:calc(6px * var(--tv-escala,1));
     font-size:calc(11px * var(--tv-escala,1));}
   html.modo-tv #cb-live-selo.cb-replay .cb-dot{width:calc(7px * var(--tv-escala,1));height:calc(7px * var(--tv-escala,1));}
@@ -9443,6 +9631,11 @@ html,body{
   (function(){
     if(!window.__modoTv) return;
     var raiz = document.documentElement;
+    // 6 itens (Flávio 06/11): o mapa ocupa a coluna esquerda inteira embaixo do vídeo (512×313 do quadro) — enquadramento
+    // da pista (x 68,6–741,4 · y 184,9–745,8 em unidades do desenho, medido 06/11) com 3% de folga, ~1,35× maior.
+    // Só na TV; o editor e a vista normal seguem com o viewBox do arquivo.
+    var svgMapa = document.querySelector('.b-map svg');
+    if(svgMapa) svgMapa.setAttribute('viewBox', '-81.3 168.05 972.6 594.6');
     function escalar(){ raiz.style.setProperty('--tv-escala', String(Math.min(innerWidth / 1280, innerHeight / 720))); }
     escalar(); addEventListener('resize', escalar);
 

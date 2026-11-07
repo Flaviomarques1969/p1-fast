@@ -1,5 +1,5 @@
 // GERADO por ios/p1fast-tv/tools/empacotar-cerebro.mjs — NÃO EDITAR À MÃO.
-// impressao-da-fonte: a84d15e657eac5bc
+// impressao-da-fonte: 997f6698c87b092e
 // fontes (18): ios/p1fast-tv/tools/entrada-cerebro.js, web/cockpit/gps-fonte-unica.js, web/cockpit/pista-brasilia-commandbox.js, web/cockpit/pista-oficial-brasilia.js, web/cockpit/supabase-config.js, web/cockpit/trecho-detector.js, web/command-box/cerebro/cerebro-freadas.js, web/command-box/cerebro/cerebro-gps-tv.js, web/command-box/cerebro/cerebro-pagina-volta.js, web/command-box/cerebro/cerebro-tv-blocos-gps.js, web/command-box/cerebro/cerebro-tv-sinal.js, web/command-box/cerebro/chegada-gps.js, web/command-box/cerebro/traseira-giro.js, web/command-box/cerebro/trechos-volta.js, web/command-box/cerebro/troca-marcha-g.js, web/command-box/pista-cb-polyline.js, web/command-box/tipos-curva-brasilia.js, web/command-box/trechos-brasilia.js
 (() => {
   // web/command-box/cerebro/chegada-gps.js
@@ -1403,6 +1403,8 @@
   var ANTES_DA_ENTRADA_M = 150;
   var PONTOS_SERIE = 24;
   var SOLTOU_PROGRESSIVO_S = 0.4;
+  var NUVEM_G_PASSO = 0.05;
+  var NUVEM_G_LIMITE = 1.5;
   function recorte(perfil, de, ate, antesM) {
     if (!perfil || !perfil.length) return null;
     const iEnt = perfil.findIndex((q) => q.p >= de);
@@ -1484,6 +1486,7 @@
     }
     return out;
   }
+  var NUVEM_L = Math.round(NUVEM_G_LIMITE / NUVEM_G_PASSO);
 
   // web/command-box/cerebro/cerebro-freadas.js
   var PONTOS_SERIE_FREADAS = 80;

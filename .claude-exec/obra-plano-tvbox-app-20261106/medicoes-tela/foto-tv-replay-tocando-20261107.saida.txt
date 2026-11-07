@@ -1,0 +1,69 @@
+pedidos à nuvem (interceptados): 4 {"video":[86,88,768,432,"block"],"mapa":[86,525,768,470,"block"],"faixa":[874,804,1044,266,"flex"],"quadro":[874,92,1044,700,"flex"],"gap":[540,0,1380,85,"flex"],"nuvem":[574,170,268,268,"block"],"posicao":[86,999,768,70,"flex"],"glass":[267,8,801,71,"flex"],"selo":"REPLAY 31/10 · 11h19"}
+MEDIDA {
+ "escala": 1.5,
+ "cortes": [],
+ "fora": [],
+ "letraMin": 6.5,
+ "quem": "ps-t «Posição na pista»",
+ "caixas": {
+  "video": [
+   58,
+   58,
+   570,
+   346
+  ],
+  "mapa": [
+   58,
+   350,
+   570,
+   663
+  ],
+  "posicao": [
+   58,
+   666,
+   570,
+   713
+  ],
+  "quadro": [
+   582,
+   61,
+   1279,
+   528
+  ],
+  "faixa": [
+   582,
+   536,
+   1279,
+   713
+  ],
+  "glass": [
+   178,
+   5,
+   712,
+   53
+  ],
+  "marca": [
+   2,
+   0,
+   168,
+   56
+  ],
+  "saude": [
+   718,
+   0,
+   1152,
+   56
+  ],
+  "selo": [
+   66,
+   66,
+   227,
+   86
+  ]
+ },
+ "sobreposicoes": [
+  "video×selo 161×20"
+ ]
+}
+POSICAO {"carroM":21.9,"desenhoCarroM":5,"ghostM":0.2,"desenhoGhostM":0.16,"texto":"carro 21,9 m à dir. · melhor 0,2 m à dir.","legenda":"fantasma = melhor volta nº 3 · bolinha = o carro"}
+avisos/erros: 0 

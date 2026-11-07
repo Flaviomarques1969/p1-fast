@@ -42,11 +42,12 @@
 //   nuvemG      (Flávio 06/11: "sobre o vídeo um mapa acumulativo de força G") a distribuição ACUMULADA da sessão de
 //               G lateral × G longitudinal (casas de NUVEM_G_PASSO até ±NUVEM_G_LIMITE, só com o zero do box), mais o
 //               ponto ao vivo e o rastro curto do círculo de G do cérebro do GPS
-//   posicao     (Flávio 06/11, a linha sob a pista com a bolinha) onde o carro está de lado agora: distância lateral, em
-//               metros, à linha da MELHOR VOLTA VÁLIDA no mesmo ponto da pista (o projeto não tem as bordas da pista —
-//               só a linha central do desenho, que fica ~9,5 m do carro: memória pista-sem-bordas 06/11), negativo = à
-//               esquerda de quem anda; fase do G agora pela régua do tempoG (bolinha vermelha/azul); anel = a passagem mais rápida do trecho
-//               em curso (entre as voltas válidas) no mesmo ponto, medida contra a mesma linha
+//   posicao     (Flávio 06/11, a linha ABAIXO do quadro da pista, "zoom da pista": bolinha = o carro, fantasma = a melhor
+//               volta naquele ponto) de lado em metros no mesmo ponto da pista: desvioM = carro × linha da MELHOR VOLTA
+//               VÁLIDA (negativo = à esquerda de quem anda); o meio da linha da tela é a MÉDIA das voltas válidas ali (o
+//               projeto não tem as bordas da pista — só a linha central do desenho, que fica ~9,5 m do carro: memória
+//               pista-sem-bordas 06/11) → carroM = bolinha, ghost.m = fantasma, os dois contra esse meio; fase do G agora
+//               pela régua do tempoG (bolinha vermelha freando / azul acelerando)
 // Referência de curva, coach, faixa e quadro = só voltas VÁLIDAS (sem v.descarte: aquecimento, resfriamento, parada —
 // Flávio 28/10, item 6 de p1fast-mapa-tv-2045); sem volta válida fechada, não há referência nem diferença. A lista do
 // stint e o Δ acumulado continuam com todas as voltas (é o histórico; cada volta leva o seu descarte).
@@ -438,13 +439,20 @@ export function criarCerebroTvBlocosGps() {
       celulas.push([r2(il * NUVEM_G_PASSO), r2(ia * NUVEM_G_PASSO), c]);
       if (c > maxN) maxN = c;
     });
+    // intensidade de exibição 0–1 = raiz(pontos ÷ casa mais cheia): a borda rala da nuvem aparece; a TV só pinta (catraca gps-tv
+    // proíbe conta na camada da tela)
+    for (const cl of celulas) cl.push(maxN ? r2(Math.sqrt(cl[2] / maxN)) : 0);
     return { passo: NUVEM_G_PASSO, limiteG: NUVEM_G_LIMITE, total, maxN, voltas: comPerfil.length + (ec ? 1 : 0),
-      celulas,   // [G longitudinal, G lateral, pontos] — só com o zero do box
+      celulas,   // [G longitudinal, G lateral, pontos, intensidade 0–1] — só com o zero do box
       vivo: cg.vivo || null, rastro: cg.rastro || [] };
   }
 
-  // de lado na pista: o último ponto da volta em curso contra a linha da melhor volta válida
-  function blocoPosicao(s, validas, melhorV, lista) {
+  // de lado na pista (Flávio 06/11 ~23h55: "uma linha [...] abaixo da pista [...] como se fosse um zoom da pista [...] uma
+  // bola pequena [...] mostra qual é a posição que o carro está [...] e aí você bota um Ghost [...] na melhor volta, onde ele
+  // estava naquele ponto da pista"). O projeto não tem as bordas da pista: o MEIO da linha é a média das voltas válidas
+  // naquele ponto (cada uma medida contra a linha da melhor; a melhor = 0). Bolinha = o carro agora, fantasma = a melhor volta,
+  // as duas na mesma régua — com uma volta válida só, a média é a própria melhor e o fantasma fica no meio.
+  function blocoPosicao(s, validas, melhorV) {
     const pa = s.perfilAtual;
     if (!melhorV || !melhorV.perfil || !pa || !pa.length || !s.voltaAtual) return null;
     const ref = linhaDe(melhorV);
@@ -452,24 +460,21 @@ export function criarCerebroTvBlocosGps() {
     const q = pa[pa.length - 1];
     const base = { refVolta: melhorV.n, limiteM: POSICAO_LIMITE_M, fresco: !!s.fresco, fase: faseG(q), p: q.p };
     const d = desvioLateral(ref, q.x, q.y, q.p);
-    if (!d || Math.abs(d.m) > POSICAO_LONGE_M) return { ...base, desvioM: null, motivo: 'fora da linha da melhor volta' };
-    const desvioM = r1(d.m);
-    // anel: a passagem mais rápida do trecho em curso, no mesmo ponto da pista
-    let anel = null;
-    const i = s.voltaAtual.trechoAtual ? s.voltaAtual.trechoAtual - 1 : -1;
-    if (i >= 0 && lista[i]) {
-      let rv = null;
-      for (const v of validas) if (v.trechos && v.trechos[i] && (rv == null || v.trechos[i].tempoS < rv.trechos[i].tempoS)) rv = v;
-      if (rv && rv.n === melhorV.n) anel = { volta: rv.n, trecho: lista[i].nome, desvioM: 0 };
-      else if (rv) {
-        const lr = linhaDe(rv);
-        const naRv = lr ? desvioLateral(lr, q.x, q.y, q.p) : null;   // o ponto da volta rv no mesmo lugar
-        const dr = naRv ? desvioLateral(ref, naRv.px, naRv.py, q.p) : null;
-        if (dr && Math.abs(dr.m) <= POSICAO_LONGE_M) anel = { volta: rv.n, trecho: lista[i].nome, desvioM: r1(dr.m) };
-      }
+    if (!d || Math.abs(d.m) > POSICAO_LONGE_M) return { ...base, desvioM: null, carroM: null, ghost: null, motivo: 'fora da linha da melhor volta' };
+    const lados = [], mediaDe = [];
+    for (const v of validas) {
+      if (v.n === melhorV.n) { lados.push(0); mediaDe.push(v.n); continue; }
+      const lv = linhaDe(v);
+      const naV = lv ? desvioLateral(lv, q.x, q.y, q.p) : null;   // o ponto da volta v no mesmo lugar da pista
+      const dv = naV ? desvioLateral(ref, naV.px, naV.py, q.p) : null;
+      if (dv && Math.abs(dv.m) <= POSICAO_LONGE_M) { lados.push(dv.m); mediaDe.push(v.n); }   // passagem fora (box) não entra
     }
+    const media = lados.reduce((a, b) => a + b, 0) / lados.length;
+    const desvioM = r1(d.m), carroM = r1(d.m - media), ghostM = r1(-media);
     const lado = Math.abs(desvioM) <= POSICAO_NA_LINHA_M ? 'na linha' : desvioM < 0 ? 'esquerda' : 'direita';
-    return { ...base, desvioM, lado, alem: Math.abs(desvioM) > POSICAO_LIMITE_M, anel };
+    return { ...base, desvioM, lado, carroM, alem: Math.abs(carroM) > POSICAO_LIMITE_M,
+      ghost: { volta: melhorV.n, m: ghostM, alem: Math.abs(ghostM) > POSICAO_LIMITE_M },
+      meio: { voltas: mediaDe.sort((a, b) => a - b), mediaContraMelhorM: r1(media) } };
   }
 
   /** s = snapshot do cerebro-gps-tv (guardarVoltas: true). */
@@ -593,7 +598,7 @@ export function criarCerebroTvBlocosGps() {
     return { stint, deltaAcum, curva, coach, faixa, quadro: montarQuadro(s, lista, ultima, vMelhor, faixa, stint),
       plano: planoDoStint(opts.plano, stint),
       tempoG: blocoTempoG(s, ultima, vMelhor), nuvemG: blocoNuvemG(s, voltas),
-      posicao: blocoPosicao(s, validas, vMelhor, lista) };
+      posicao: blocoPosicao(s, validas, vMelhor) };
   }
 
   // quadro: uma linha por CURVA, na ordem da volta — MELHOR (a passagem da melhor volta VÁLIDA) × ÚLTIMA (a mais

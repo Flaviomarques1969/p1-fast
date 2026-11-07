@@ -1,0 +1,6 @@
+CONTROLE freio           #FF5A4E    6.6:1
+CONTROLE azul antigo     #3B82F6    5.5:1
+CONTROLE texto creme     #F5F0E0   17.9:1
+acelera (linha)          #38BCFF    9.5:1
+alivia (linha)           #9AA3B2    8.0:1
+fantasma creme           #F5F0E0   17.9:1
