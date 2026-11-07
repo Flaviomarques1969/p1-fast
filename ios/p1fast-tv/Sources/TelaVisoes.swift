@@ -18,9 +18,15 @@ struct TelaRaiz: View {
             let e = min(g.size.width / (1280 + 132), g.size.height / 720)
             let col = 132 * e
             ZStack(alignment: .topTrailing) {
+                // PISTA 3D (07/11): tela cheia — a foto do Celta passa por trás da coluna; a pista centraliza no que sobra
+                if modelo.visao == "pista" {
+                    TelaPista(modelo: modelo, reservaDireita: col)
+                        .frame(width: g.size.width, height: g.size.height)
+                }
                 HStack(spacing: 0) {
                     Group {
                         switch modelo.visao {
+                        case "pista": Color.clear
                         case "frenagem": TelaFreadas(freadas: modelo.freadas, pista: modelo.pista)
                         case "motor": TelaMotor(motor: modelo.motor)
                         case "suspensao": TelaSuspensao(suspensao: modelo.suspensao, pista: modelo.pista)

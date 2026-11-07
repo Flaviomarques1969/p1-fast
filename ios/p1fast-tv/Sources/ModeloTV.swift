@@ -36,6 +36,9 @@ final class ModeloTV: ObservableObject {
     static let carroPadrao = "641a81e7-3192-4e68-8183-b8401f105574"
     private var carroId = ModeloTV.carroPadrao
 
+    /// botão da visão PISTA (só do app; tecla 5 = depois das 4 do cérebro)
+    static let visaoPista = Visao(id: "pista", nome: "Pista 3D", tecla: "5")
+
     static var agoraMs: Double { Date().timeIntervalSince1970 * 1000 }
 
     /// `canal` nil = o do Info.plist do app (P1TV_CANAL); a bancada do Mac passa o nome direto.
@@ -45,7 +48,10 @@ final class ModeloTV: ObservableObject {
             let c = try Cerebro()
             cerebro = c
             pista = c.pista()
+            // PISTA (07/11, pedido do Flávio): visão SÓ do app da Apple TV (a pista inclinada em 3D sobre a foto do Celta) —
+            // desenha pacotes que o cérebro já entrega (pista, quadro, mapa), por isso não entra na lista da TV do navegador.
             visoes = c.visoes()
+            if !visoes.contains(where: { $0.id == ModeloTV.visaoPista.id }) { visoes.append(ModeloTV.visaoPista) }
             // `-visao <id>` na abertura (ex.: simctl launch … -visao motor) abre direto naquela visão — o mesmo papel do
             // ?visao= da TV do navegador; serve à prova no simulador. Sem o argumento, abre na visão geral.
             let args = ProcessInfo.processInfo.arguments
@@ -114,6 +120,8 @@ final class ModeloTV: ObservableObject {
         case "motor": motor = c.motor(agoraMs: ModeloTV.agoraMs)
         case "suspensao": suspensao = c.suspensao(agoraMs: ModeloTV.agoraMs)
         case "geral": lerGeral(c)
+        // a pista 3D só precisa das curvas e do trecho em curso (o carro e o rastro vêm no quadro, a cada tique)
+        case "pista": mapaExtra = c.mapa(agoraMs: ModeloTV.agoraMs)
         default: break
         }
     }

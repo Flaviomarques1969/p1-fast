@@ -92,10 +92,12 @@ struct Pista3D {
     /// meias larguras em unidades do traçado — as mesmas do mapa da visão geral (traço 22 do asfalto e 30 do escape)
     static let meiaAsfaltoU: Double = 11
     static let meiaEscapeU: Double = 15
-    /// 0° = vista de cima (o mapa); 90° = rente ao chão. 56° mostra a pista toda com cara de 3D.
-    static let inclinacao: Double = 56 * .pi / 180
-    /// distância da câmera em raios da pista (quanto menor, mais forte a perspectiva)
-    static let distancia: Double = 2.3
+    /// 0° = vista de cima (o mapa); 90° = rente ao chão. 60° mostra a pista toda com cara de 3D.
+    static let inclinacao: Double = 60 * .pi / 180
+    /// distância da câmera em raios da pista (quanto menor, mais forte a perspectiva; 2,3 ficou quase plano na foto)
+    static let distancia: Double = 1.55
+    /// vizinhos de cada lado para a direção da pista: com o ponto colado, o ruído do traçado serrilhava a borda
+    static let vizinhosNormal = 4
 
     struct Proj { let p: CGPoint; let z: Double }
 
@@ -119,7 +121,8 @@ struct Pista3D {
         // bordas (asfalto e escape) por normal de cada ponto do traçado fechado
         let n = centro.count
         func normal(_ i: Int) -> (Double, Double) {
-            let a = centro[(i - 1 + n) % n], b = centro[(i + 1) % n]
+            let k = Self.vizinhosNormal
+            let a = centro[((i - k) % n + n) % n], b = centro[(i + k) % n]
             let tx = b.0 - a.0, ty = b.1 - a.1, l = max(hypot(tx, ty), 1e-9)
             return (-ty / l, tx / l)
         }
@@ -206,7 +209,8 @@ struct Pista3D {
 
         // curvas do cadastro: cruz deitada no ápice + o nome em pé; a do trecho em curso acesa
         if let extra {
-            for c in extra.curvas {
+            var rotulos: [CGRect] = []
+            for c in extra.curvas.sorted(by: { ($0.i == extra.trechoAtual ? 0 : 1, $0.i) < ($1.i == extra.trechoAtual ? 0 : 1, $1.i) }) {
                 let aceso = c.i == extra.trechoAtual
                 let apices = c.apices?.isEmpty == false ? c.apices! : (c.apice.map { [$0] } ?? [])
                 for a in apices {
@@ -218,10 +222,18 @@ struct Pista3D {
                 }
                 if let a = apices.first {
                     let q = projOriginal(a.x, a.y)
-                    let tam = max(15, min(24, 1.6 * px(q.z) * 10))
-                    let rotulo = Text(c.nome.uppercased()).font(.system(size: tam, weight: aceso ? .heavy : .semibold))
-                        .tracking(2).foregroundColor(aceso ? Cor.ouro : Cor.texto2.opacity(1 - 0.4 * longe(q.z)))
-                    ctx.draw(rotulo, at: CGPoint(x: q.p.x, y: q.p.y - 14 * px(q.z) - 10), anchor: .bottom)
+                    let tam = CGFloat(aceso ? 20 : max(14, min(18, 1.4 * px(q.z) * 10)))
+                    let rotulo = ctx.resolve(Text(c.nome.uppercased()).font(.system(size: tam, weight: aceso ? .heavy : .semibold))
+                        .tracking(2).foregroundColor(aceso ? Cor.ouro : Cor.texto2.opacity(1 - 0.4 * longe(q.z))))
+                    let med = rotulo.measure(in: CGSize(width: 1000, height: 100))
+                    // nome acima do ápice; se bate num nome já escrito, tenta embaixo; se bater também, não escreve
+                    // (a cruz continua no chão) — a do trecho em curso tem prioridade (vem primeiro na ordem)
+                    let acima = CGRect(x: q.p.x - med.width / 2, y: q.p.y - 10 * px(q.z) - 8 - med.height, width: med.width, height: med.height)
+                    let abaixo = CGRect(x: acima.minX, y: q.p.y + 10 * px(q.z) + 8, width: med.width, height: med.height)
+                    if let lugar = [acima, abaixo].first(where: { r in !rotulos.contains { $0.insetBy(dx: -6, dy: -3).intersects(r) } }) {
+                        rotulos.append(lugar)
+                        ctx.draw(rotulo, in: lugar)
+                    }
                 }
             }
         }
