@@ -81,6 +81,8 @@ export function examinar(texto) {
 const GERADAS = {
   'web/command-box/trechos-brasilia.js': { gerador: 'tools/gerar-trechos-brasilia.mjs' },
   'supabase/functions/volta-sozinha/cerebro.bundle.mjs': { gerador: 'tools/gerar-bundle-volta-sozinha.mjs' },
+  // só os ápices (pecas): reserva do cockpit web e do mockup comparar-voltas; era dívida até 07/11 (ápices de 27/05)
+  'web/cockpit/apices-semente-brasilia.js': { gerador: 'tools/gerar-trechos-brasilia.mjs', pecas: ['apice'] },
   // só no ramo da TV (tv-box-aovivo); quando chegarem aqui, valem as mesmas regras
   'ios/p1fast-tv/Resources/cerebro-tv.js': { gerador: 'ios/p1fast-tv/tools/empacotar-cerebro.mjs', opcional: true },
   'ios/p1fast-ios/Resources/Cockpit/web/command-box/trechos-brasilia.js': { gerador: 'cópia de web/command-box/trechos-brasilia.js', opcional: true },
@@ -97,7 +99,6 @@ const BASELINE_DIVIDAS = {   // SÓ ENCOLHE: consertou → tire daqui (a catraca
   '_design-reference/PONTOS-TRECHOS-BRASILIA-2026-05-28.json': 'pontos de 28/05 (entrada = 30 m antes do ápice); lido por tools/re-etiquetar-passagens-offline.js',
   '_design-reference/SUBIR-NO-SQL-EDITOR-2026-05-28.sql': 'SQL avulso de 28/05 com os PONTOS',
   'relatorios/EDITOR-BARRAS-BRASILIA-2026-05-28.html': 'editor visual com os pontos embutidos',
-  'web/cockpit/apices-semente-brasilia.js': 'ápices próprios do cockpit web (4 voltas de 27/05)',
 };
 // A nuvem (track_segments) é escrita por migration: a de número MAIOR que tem a pista é a que vale lá; as outras são histórico.
 // Enquanto a vigente não tiver a casa (entrada e saída de todas as curvas, nenhuma entrada antiga) é dívida desta chave:
@@ -128,9 +129,10 @@ export function julgar(achados, existe) {
     if (f === CASA_PISTA) { relato.push(`casa: ${f}`); continue; }
     if (h === md5Casa) { relato.push(`cópia idêntica: ${f}`); continue; }
     if (GERADAS[f]) {
-      const falta = PECAS_CASA.filter(p => !ids.includes(p.id)).map(p => p.id);
+      const deve = GERADAS[f].pecas ? PECAS_CASA.filter(p => GERADAS[f].pecas.includes(p.tipo)) : PECAS_CASA;
+      const falta = deve.filter(p => !ids.includes(p.id)).map(p => p.id);
       if (falta.length || antigas.length) falhas.push(`GERADA desatualizada ${f} (rode ${GERADAS[f].gerador}): falta ${falta.join(', ') || '—'}; antiga ${antigas.map(p => p.id).join(', ') || '—'}`);
-      else relato.push(`gerada em dia: ${f} (${PECAS_CASA.length} peças, nenhuma antiga)`);
+      else relato.push(`gerada em dia: ${f} (${deve.length} peças${GERADAS[f].pecas ? ' ' + GERADAS[f].pecas.join('/') : ''}, nenhuma antiga)`);
       continue;
     }
     if (HISTORICO.some(p => f.startsWith(p))) { relato.push(`histórico: ${f}`); continue; }
@@ -192,8 +194,16 @@ const gerada = 'web/command-box/trechos-brasilia.js';
 const semUma = (() => { const m = new Map(achados); const g = m.get(gerada); if (!g) return ['(gerada não achada)'];
   m.set(gerada, { md5: 'x', exame: { ...g.exame, pecas: g.exame.pecas.filter(p => p.tipo !== 'apice' || p !== g.exame.pecas.find(q => q.tipo === 'apice')) } }); return julgar(m, existe).falhas; })();
 t('controle: gerada sem um ápice → reprova "GERADA desatualizada"', semUma.some(x => x.includes('GERADA desatualizada') && x.includes(gerada)), semUma.join(' | '));
-const semDivida = (() => { const m = new Map(achados); m.delete('web/cockpit/apices-semente-brasilia.js'); return julgar(m, existe).falhas; })();
-t('controle: dívida que some da varredura → reprova "tire da BASELINE"', semDivida.some(x => x.includes('dívida resolvida') && x.includes('apices-semente')), semDivida.join(' | '));
+const geradaApices = 'web/cockpit/apices-semente-brasilia.js';
+const apicesSemUm = (() => { const m = new Map(achados); const g = m.get(geradaApices); if (!g) return ['(gerada de ápices não achada)'];
+  const fora = g.exame.pecas.find(p => p.tipo === 'apice');
+  m.set(geradaApices, { md5: 'z', exame: { ...g.exame, pecas: g.exame.pecas.filter(p => p !== fora) } }); return julgar(m, existe).falhas; })();
+t('controle: gerada só de ápices sem um ápice → reprova "GERADA desatualizada"', apicesSemUm.some(x => x.includes('GERADA desatualizada') && x.includes(geradaApices)), apicesSemUm.join(' | '));
+const apicesComAntiga = (() => { const m = new Map(achados); m.set(geradaApices, { md5: 'w', exame: examinar(ler(geradaApices) + '\n' + JSON.stringify(ref)) }); return julgar(m, existe).falhas; })();
+t('controle: gerada de ápices com uma entrada antiga dentro → reprova "GERADA desatualizada"', apicesComAntiga.some(x => x.includes('GERADA desatualizada') && x.includes(geradaApices) && x.includes('ANTIGA')), apicesComAntiga.join(' | '));
+const dividaControle = '_design-reference/PONTOS-TRECHOS-BRASILIA-2026-05-28.json';
+const semDivida = (() => { const m = new Map(achados); m.delete(dividaControle); return julgar(m, existe).falhas; })();
+t('controle: dívida que some da varredura → reprova "tire da BASELINE"', semDivida.some(x => x.includes('dívida resolvida') && x.includes(dividaControle)), semDivida.join(' | '));
 const nuvemEmDia = (() => { const m = new Map(achados); m.set('supabase/migrations/9999_pista_unica.sql', { md5: 'y', exame: examinar(JSON.stringify(casa)) }); return julgar(m, existe).falhas; })();
 t('controle: migration nova com a casa → dívida da nuvem resolvida pede "tire da BASELINE"', nuvemEmDia.some(x => x.includes('dívida resolvida') && x.includes(DIVIDA_NUVEM)), nuvemEmDia.join(' | '));
 
