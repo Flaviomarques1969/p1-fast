@@ -1666,3 +1666,10 @@ trechos-volta, tv-visoes, tv-replay, pagina-volta, arquitetura, tv-app) + reempa
   simulador 89F5D023 Booted ✔; emissor TESTE 23701 vivo ✔. Sigo: simulador + foto → commit erro 5 → junção pista única.
 - 07/11 RETOMADA 1351: app do erro 5 instalado no simulador 89F5D023 (pid 78749) + foto da Visão geral: ao vivo, 101 km/h, carro no mapa,
   «aguardando a 1ª volta», plano «31/10 · não é de hoje» ✔ (foto no scratchpad ce660ec6…/erro5-visao-geral.png). Commit do erro 5 a seguir.
+- 07/11 RETOMADA 1351: commit do erro 5 = f2776ac44. Os 11 erros estão fechados (1+2+6, 3, 4b, 4, 10, 9, 8, 7, 5). Junção pista única 2f78992b0 em curso:
+  conflito só na linha "smoke" do package.json → as duas pontas (102 itens, 0 repetido); pista-unica, cockpit-curva-pela-linha, tv-sessao-nova,
+  arquitetura-dado saída 0. npm run smoke para na schema-parity 11/4 (dívida conhecida: igual sem a junção; main 15/0) → placar teste a teste
+  em 2º plano (scratchpad ce660ec6…/smoke-juncao3/placar.txt). Recado da imac-21: 1ddef2342 + 6198b7355 (cockpit do iPhone pela linha) ficam
+  FORA desta junção (próxima rodada).
+- 07/11 placar da junção teste a teste (scratchpad ce660ec6…/smoke-juncao3/placar.txt): 102 itens, 101 saída 0, 1 falha = 25 schema-parity 11/4
+  (dívida conhecida, igual sem a junção). tv-video passou aqui. Junção gravada (commit abaixo) e janela da pista única avisada.

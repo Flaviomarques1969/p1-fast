@@ -25,6 +25,7 @@ import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { acharVminBuffer, retagSubsPorEventos } from '../web/cockpit/live-data-bridge.js';
 import { distM } from '../web/cockpit/classificador-trecho.js';
+import { CASA_PISTA } from './gerar-entradas-pista.mjs';
 
 const FREADA_LIMIAR_G = 0.5;      // mesmo valor do trecho-detector
 const APICE_DIST_MAX_M = 60;      // mesmo valor do trecho-detector
@@ -33,7 +34,9 @@ const G = 9.80665;                // m/s²
 const HOME = process.env.HOME;
 const RAIZ = dirname(dirname(fileURLToPath(import.meta.url)));
 const ENTRADA = join(HOME, 'Documents/p1fast-backup-voltas-reais/passagens-bubi-aplicadas.json');
-const GEO = join(RAIZ, '_design-reference/PONTOS-TRECHOS-BRASILIA-2026-05-28.json');
+// ápices da CASA ÚNICA da pista (PISTA ÚNICA, 07/11/2026). Até 07/11 lia os PONTOS de 28/05 (hoje em
+// _design-reference/_history/pista-2026-05-28/), que diferiam da casa na RETA OPOSTA (19 m) e no PLACAR (17 m).
+const GEO = join(RAIZ, CASA_PISTA);
 const SAIDA = join(RAIZ, 'relatorios/passagens-bubi-reetiquetadas-2026-06-14.json');
 
 // converte t pra segundos (o dado vem em ms; se já vier pequeno, assume s)
