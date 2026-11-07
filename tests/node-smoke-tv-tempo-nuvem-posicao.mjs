@@ -254,6 +254,9 @@ t('régua ligada: a gravação de 31/10 fecha 4 voltas e a melhor é a 3', V.len
   t('controle: a bolinha fica vermelha (freio) e azul (acel) em algum momento', amostras.some(x => x.b.posicao.fase === 'freio') && amostras.some(x => x.b.posicao.fase === 'acel'));
   t('a posição já vale na volta 1 (só precisa do mapa) — sem fantasma, porque ainda não há volta válida',
     amostras.some(x => x.va.n === 1 && x.b.posicao.carro) && amostras.filter(x => x.va.n === 1).every(x => x.b.posicao.ghost === null));
+  t('sem fantasma na volta 1 o motivo é «falta uma volta válida fechada»; com fantasma, sem motivo',
+    amostras.filter(x => x.va.n === 1 && x.b.posicao.carro).every(x => x.b.posicao.semFantasma === 'falta uma volta válida fechada')
+    && amostras.filter(x => x.b.posicao.ghost).every(x => x.b.posicao.semFantasma === null));
 
   // box/saída: fora do escape desenhado não se mede (deve faltar) — e o motivo diz isso
   const fora = amostras.filter(x => !x.b.posicao.carro);
@@ -305,6 +308,19 @@ t('régua ligada: a gravação de 31/10 fecha 4 voltas e a melhor é a 3', V.len
   t('controle: carro empurrado 5 u para a direita → +5 u (±0,3) e frac +0,45', mais5.carro && Math.abs(mais5.carro.u - a0.b.posicao.carro.u - 5) <= 0.3
     && Math.abs(mais5.carro.frac - a0.b.posicao.carro.frac - 5 / ASFALTO_MEIA_U) <= 0.03, [a0.b.posicao.carro, mais5.carro]);
   t('controle: carro empurrado 20 u → fora da pista do mapa: sem bolinha e sem fantasma, com motivo', mais20.carro === null && mais20.ghost === null && /fora da pista/.test(mais20.motivo), mais20);
+  // há volta válida, mas a passagem dela neste corte ficou fora da pista do mapa (ao vivo: a saída do box contando como válida,
+  // 07/11): o fantasma falta e o motivo NÃO pode dizer «falta uma volta válida» (era o que a TV escrevia)
+  const voltasLonge = a0.s.voltas.map(v => ({ ...v, perfil: (v.perfil || []).map(q => (q.x == null ? q : { ...q, x: q.x + 5000 })) }));
+  const longe = criarCerebroTvBlocosGps().pacote({ ...a0.s, voltas: voltasLonge }).posicao;
+  t('controle: volta válida que passou fora da pista do mapa neste ponto → sem fantasma, motivo diz a volta (não «falta volta»)',
+    longe.carro && longe.ghost === null && /^a v\d+ passou fora da pista do mapa neste ponto$/.test(longe.semFantasma), [longe.ghost, longe.semFantasma]);
+  // a volta de referência não tem ponto neste corte (buraco no GPS, ou ela entrou no box antes daqui — ao vivo 07/11 era a v2,
+  // com GPS): o motivo não pode dizer «não tem GPS» nem «falta volta»; diz que ela não registrou passagem aqui
+  const pAqui = a0.pa[a0.pa.length - 1].p;
+  const voltasBuraco = a0.s.voltas.map(v => ({ ...v, perfil: (v.perfil || []).filter(q => q.p == null || Math.abs(q.p - pAqui) > 0.02) }));
+  const buraco = criarCerebroTvBlocosGps().pacote({ ...a0.s, perfilAtual: a0.pa, voltas: voltasBuraco }).posicao;   // a0.pa = o perfil congelado (o de a0.s cresceu depois)
+  t('controle: volta válida sem ponto neste corte → sem fantasma, motivo «a vN não registrou passagem neste ponto»',
+    buraco.carro && buraco.ghost === null && /^a v\d+ não registrou passagem neste ponto$/.test(buraco.semFantasma), [buraco.ghost, buraco.semFantasma]);
 
   // o caminho rápido da TV (posicao(s), no compasso do GPS) = o mesmo bloco do pacote, e acompanha o carro entre pacotes
   t('posicao(s) = pacote(s).posicao (o mesmo cérebro)', amostras.every(x => JSON.stringify(x.rapida) === JSON.stringify(x.b.posicao)));

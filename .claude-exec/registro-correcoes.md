@@ -72,8 +72,14 @@ Lição: passo que lê a área de transferência nunca pode pedir a ele para cop
 
 ## 2026-11-07 · CONDUTA · ios/p1fast-tv/Resources/cerebro-tv.js (cérebro empacotado no app da TV) · «o app já leva as contas» sem abrir o pacote
 O que era: na PROPOSTA/ANEXO/painel escrevi que as contas dos 6 itens (posicao, tempoG, nuvemG, faixa.anteriores) «já vão no cérebro que o app empacota», copiando uma nota da FICHA; o empacotador só leva o que entrada-cerebro.js alcança e o pacote tinha 0 ocorrências (controle medirFrenagem: 2). O 3º revisor pegou.
-Correção: as 3 peças dizem «o app ainda não recebe; falta abrir a porta, reempacotar e desenhar». Lição: «está no pacote» se prova com busca NO PACOTE e controle positivo, nunca com a prova da fonte web (42/42 roda contra web/). CORRIGIDO no texto (busca refeita 07/11: 0 × controle 2).
+Correção: as 3 peças dizem «o app ainda não recebe; falta abrir a porta, reempacotar e desenhar». Lição: «está no pacote» se prova com busca NO PACOTE e controle positivo, nunca com a prova da fonte web (42/42 roda contra web/). CORRIGIDO no texto (busca refeita 07/11: 0 × controle 2). Na retomada 1107-0131 a frase ainda estava na PROPOSTA (item «TV do navegador»): a correção tinha pego o rodapé e não o item. Corrigida; busca da frase nas 3 peças: 0.
 
 ## 2026-11-07 · CÓDIGO · web/command-box/cerebro/cerebro-tv-blocos-gps.js (blocoPosicao, meio da linha de posição) · bolinha e fantasma presos na ponta
 O que era: o meio da linha era a MÉDIA de todas as passagens até 25 m; as voltas de box (contadas como válidas) ficam 10–20 m fora na faixa do box e puxavam o meio ~4 m → na TV do navegador a bolinha e o fantasma ficavam a 3–15% da linha (medido ao vivo, 15 amostras). Ele: «não está funcionando».
 Correção: meio = MEDIANA das passagens até 5 m (POSICAO_MEIO_M). Prova: tests/node-smoke-tv-tempo-nuvem-posicao.mjs 44/44; contraprova no cérebro antigo 43/44 (volta torta 15 m move o meio −0,8→+2,9 m); controle 2 m entra. Medição ao vivo depois: medicoes-tela/linha-posicao-aovivo-depois-20261107.jsonl.
+SUPERADA em 07/11 01h06 pelo conceito dele (linha = largura da pista DESENHADA no mapa, não o traçado das outras voltas): o meio agora é a linha central oficial do mapa e não há mais mediana nem POSICAO_*; prova 56/56 (seção 4 reescrita).
+
+## 2026-11-07 · CÓDIGO · web/command-box/cerebro/cerebro-tv-blocos-gps.js (blocoPosicao) + mockup (desenharPosicao) · legenda «sem fantasma: falta uma volta válida fechada» mentindo
+O que era: com volta válida guardada, mas a passagem dela naquele ponto fora da pista do mapa (ao vivo: a saída do box de 185,2 s contando como válida, erro 1), o fantasma some e a tela escrevia «falta uma volta válida fechada» — falso. Medido ao vivo na aba do meu controle (medicoes-tela/pista-do-mapa/medir-pos-aovivo.saida.txt).
+Correção: o cérebro devolve semFantasma («falta uma volta válida fechada» só sem volta; senão «a vN passou fora da pista do mapa neste ponto» ou «não tem GPS neste ponto») e a tela mostra esse motivo. Prova: npm run smoke:tv-tempo-nuvem-posicao 56/56; contra o cérebro de antes reprova os 2 controles novos (54/56, saída 1).
+

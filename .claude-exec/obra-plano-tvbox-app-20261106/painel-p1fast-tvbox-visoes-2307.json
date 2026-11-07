@@ -3,7 +3,7 @@
  "subtitulo": "Comissão de 8 olhares, 06 e 07/11. Proposta e anexo abertos junto com este painel.",
  "origem": "p1fast-tvbox-visoes-2307",
  "tempoEstimado": "6 min",
- "contexto": "A comissão propôs o app da TV Box (Apple TV) em 5 visões vivas por tema da corrida: VOLTA, CURVAS, FREADA, STINT e CARRO. Os seus 6 itens de 06/11 já estão de pé na TV do navegador em desenvolvimento, inclusive a linha de posição embaixo do mapa com o fantasma da melhor volta válida (consertada em 07/11: a volta de box puxava o meio da linha e prendia a bolinha na ponta); o app ainda não recebe essas contas. Antes de qualquer tela nova no app, a recomendação é consertar a fonte (11 erros no cérebro), porque hoje a volta que entra no box conta como válida e contamina a volta ideal. Nada foi para o ar, e nada vai para produção por este painel. Responder aqui define a ordem da obra e o que cada tela mede.",
+ "contexto": "A comissão propôs o app da TV Box (Apple TV) em 5 visões vivas por tema da corrida: VOLTA, CURVAS, FREADA, STINT e CARRO. Os seus 6 itens de 06/11 já estão de pé na TV do navegador em desenvolvimento, inclusive a linha de posição embaixo do mapa, refeita em 07/11 do jeito que você descreveu: a bolinha anda na largura da pista desenhada no mapa, o fantasma fica atrás dela na melhor passagem do trecho e o anel pisca verde quando o trecho sai melhor; o app ainda não recebe essas contas. Antes de qualquer tela nova no app, a recomendação é consertar a fonte (11 erros no cérebro), porque hoje a volta que entra no box conta como válida e contamina a volta ideal. Nada foi para o ar, e nada vai para produção por este painel. Responder aqui define a ordem da obra e o que cada tela mede.",
  "perguntas": [
   {
    "id": 1,
@@ -64,7 +64,7 @@
    "historico": "",
    "evidencia": "Hoje circulam 5 voltas ideais diferentes para 31/10: 155,172 · 157,263 · 154,942 · 154,124 · 156,651 s (anexo, item 3, erro 2).",
    "dependeDe": null,
-   "contexto": "Hoje o cérebro tem três «melhor» diferentes (a melhor de todas, a melhor válida e a melhor passagem de cada curva), e o app mostra duas delas ao mesmo tempo. A VOLTA, a CURVAS e o fantasma da linha de posição vão usar uma referência só, com o nome dela escrito na tela.",
+   "contexto": "Hoje o cérebro tem três «melhor» diferentes (a melhor de todas, a melhor válida e a melhor passagem de cada curva), e o app mostra duas delas ao mesmo tempo. A VOLTA e a CURVAS vão usar uma referência só, com o nome dela escrito na tela. O fantasma da linha de posição fica de fora desta pergunta: você pediu em 07/11 que ele fique «na melhor passagem, naquele ponto», e é assim que está.",
    "alternativas": [
     {
      "rotulo": "A",
@@ -226,19 +226,19 @@
   },
   {
    "id": 7,
-   "titulo": "Linha de posição: de onde vêm as bordas da pista?",
+   "titulo": "Linha de posição: as bordas REAIS da pista entram depois?",
    "urgencia": "espera",
    "irreversivel": false,
    "avisoIrreversivel": "",
    "historico": "Em 17/05 você corrigiu a linha central ponto a ponto no editor da pista e mandou nunca suavizar.",
-   "evidencia": "Gravação de 31/10 (linha-posicao/medir-linha-posicao.saida.txt): o RaceBox declara 0,47 m de erro; entre as 3 voltas válidas, o lado da pista no mesmo ponto varia 1,07 m (mediana), somando a linha do piloto e o erro do GPS; o carro fica a 9,3 a 9,7 m da linha central do desenho oficial (mediana). O projeto não tem bordas e o editor da pista não tem foto de satélite.",
+   "evidencia": "Gravação de 31/10 (medicoes-tela/pista-do-mapa/medir-asfalto.saida.txt): 1 unidade do mapa = 1,59 m no chão; o asfalto desenhado tem ~35 m de largura nessa escala; nas 3 voltas válidas, 100% dos pontos do carro caem dentro dele (afastamento da linha central: mediana 3,4 a 3,6 unidades, ~5,5 m). O lado se repete volta a volta no mesmo ponto, então é o traçado do piloto somado ao erro do desenho; sem as bordas reais não dá para separar os dois. O RaceBox declara 0,47 m de erro. O projeto não tem bordas reais e o editor da pista não tem foto de satélite.",
    "dependeDe": null,
-   "contexto": "Na TV do navegador a linha já funciona sem bordas: o meio é a média das voltas válidas, as pontas ficam a 5 m para cada lado, e a tela escreve «sem bordas da pista». Para ter limites reais (distância do muro, por fora e por dentro), a linha precisa das duas bordas; o desenho oficial não serve para isso, porque fica longe demais do carro.",
+   "contexto": "Desde 07/11 a linha é a largura da pista DESENHADA no mapa, o conceito que você descreveu: o centro é a linha central oficial que você corrigiu em 17/05 e as pontas são as bordas do asfalto do desenho. Já funciona na TV do navegador. A pergunta é se, mais tarde, a linha passa a usar as bordas REAIS da pista, para medir a distância de verdade até a borda.",
    "alternativas": [
     {
      "rotulo": "A",
-     "texto": "Eu traço as duas bordas sobre a foto de satélite, encaixo no GPS das voltas e você confere no editor",
-     "consequencia": "Limites reais desde a primeira sessão; preciso pôr a foto de satélite no editor da pista; o encaixe deve errar 1 a 2 m (estimativa). Pode vir depois da C sem refazer a tela.",
+     "texto": "Eu traço as duas bordas reais sobre a foto de satélite, encaixo no GPS das voltas e você confere no editor",
+     "consequencia": "A linha passa a medir a pista de verdade; preciso pôr a foto de satélite no editor da pista; o encaixe deve errar 1 a 2 m (estimativa). Entra depois da C sem refazer a tela.",
      "prazo": "obra pequena a média",
      "risco": "baixo",
      "reversivel": true
@@ -246,18 +246,18 @@
     {
      "rotulo": "B",
      "texto": "O sistema aprende as bordas sozinho das voltas de vários dias",
-     "consequencia": "Sem trabalho de desenho; mas nas primeiras sessões a linha só mostra a faixa que o carro já usou (hoje, 1 a 4 m), não a pista inteira.",
+     "consequencia": "Sem trabalho de desenho; mas só mostra a faixa que o carro já usou, não a pista inteira, e precisa de vários dias de pista.",
      "risco": "médio",
      "reversivel": true
     },
     {
      "rotulo": "C",
-     "texto": "Começar sem bordas, como já está na TV do navegador: a linha mostra o lado em relação à média das voltas válidas e à melhor",
-     "consequencia": "Sai junto com a VOLTA; as pontas não são os limites da pista e a tela diz isso.",
+     "texto": "Ficar com a pista desenhada no mapa, como está agora na TV do navegador",
+     "consequencia": "Sai junto com a VOLTA; a bolinha anda no mesmo desenho que aparece no mapa ao lado; os metros são contados da linha central desenhada, com o erro do desenho junto, e a tela diz «largura da pista desenhada no mapa».",
      "risco": "baixo",
      "reversivel": true,
      "recomendada": true,
-     "porque": "Já funciona na TV do navegador e não espera obra nova; as bordas podem entrar depois, pela A ou pela B, sem refazer a tela."
+     "porque": "É o conceito que você descreveu em 07/11 e já funciona; as bordas reais podem entrar depois, pela A ou pela B, sem refazer a tela."
     }
    ]
   },

@@ -500,6 +500,11 @@ export function criarCerebroTvBlocosGps() {
       const ug = xy ? ladoNaPista(xy.x, xy.y) : null;
       if (ug != null && Math.abs(ug) <= ESCAPE_MEIA_U) {
         ghost = { volta: vg.n, como, trecho: ref ? { i: i + 1, nome: lista[i].nome, tempoS: ref.trechos[i].tempoS } : null, ...ponto(ug) };
+      } else {
+        // há volta válida, mas a passagem dela neste corte não cabe na pista do mapa (ex.: a saída do box contando como válida)
+        // ou ela não tem ponto aqui (buraco no GPS, ou a volta entrou no box antes deste ponto): diz isso, em vez de «falta volta»
+        // (medido ao vivo em 07/11, aba do meu controle; «não tem GPS» saiu porque a v2 da gravação tinha GPS e ia para o box)
+        semFantasma = xy ? 'a v' + vg.n + ' passou fora da pista do mapa neste ponto' : 'a v' + vg.n + ' não registrou passagem neste ponto';
       }
     }
     // verde: o último trecho que esta volta fechou × a melhor passagem dele entre as voltas válidas (s.trechos.validas.melhoresS)
@@ -512,7 +517,7 @@ export function criarCerebroTvBlocosGps() {
         verde = { trecho: j + 1, nome: lista[j] ? lista[j].nome : null, ganhouS: r3(mj - feitos[j].tempoS), desdeS: r1(desdeS) };
       }
     }
-    return { ...base, carro, ghost, verde };
+    return { ...base, carro, ghost, semFantasma: ghost ? null : semFantasma, verde };
   }
   function validasEMelhor(s) {
     const validas = (s.voltas || []).filter(v => !v.descarte);

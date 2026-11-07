@@ -1,4 +1,4 @@
-# node olhar-posicao.mjs <raiz da worktree> — 07/11 02h2x, cérebro md5 0821577f872d3f0cbca91c87531d2f80, gravação 31/10, 1 amostra a cada 25 pontos
+# node olhar-posicao.mjs <raiz da worktree> — 07/11 antes das 01h38, cérebro md5 0821577f872d3f0cbca91c87531d2f80, gravação 31/10, 1 amostra a cada 25 pontos
 volta 1 {"n":160,"carro":160,"ghost":0,"verde":0,"fora":0,"como":{}} carro×fantasma |Δfrac| med - p90 -
 volta 2 {"n":157,"carro":157,"ghost":157,"verde":52,"fora":0,"como":{"melhor passagem do trecho":157}} carro×fantasma |Δfrac| med 0.030 p90 0.088
 volta 3 {"n":154,"carro":154,"ghost":154,"verde":40,"fora":0,"como":{"melhor passagem do trecho":154}} carro×fantasma |Δfrac| med 0.027 p90 0.082

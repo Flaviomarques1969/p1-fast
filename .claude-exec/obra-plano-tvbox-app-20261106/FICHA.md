@@ -439,8 +439,35 @@ Janela: «P1FAST - plano do app da TV Box». Só planejamento: nenhum código do
   como a sessão anterior chamou (precisa do caminho da worktree) e guardar .saida.txt para citar o |Δfrac| 0,03.
 - 07/11 01h31 — ponto de parada RETOMAR 1107-0131 (passe ~/.claude/retomadas/20261107-0131-p1fast.md). Próximo: item 1 do passe.
 
-## RETOMADA 1107-0221 (07/11, conversa nova depois do /clear — passe 1107-0131)
+## RETOMADA 1107-0131 (07/11, conversa nova depois do /clear; escrita antes das 01h38)
 - Passe × conferido agora: medida3.txt VAZIO (a medição longa morreu com a conversa anterior); emissor pid 51814 e servidor :5199
   pid 77825 vivos (curl 200); aba x=1794025733 segue aberta no meu controle; território sem reserva sobre esta worktree.
   Impressão: mockup 4d63053e…, cérebro 0821577f…, cerebro-tv.js do app 29d9f4f9… (tudo ainda fora de commit: auto-save f1a571be6 00:51).
 - Agora: rodar a medição de novo (fantasma/anel verde) → textos → REVISOR-4 → painel → abrir.
+- 07/11 até 01h42 — FEITO NESTA RETOMADA:
+  · medição ao vivo refeita (aba x=1794025733, versão de antes do conserto): 751 leituras/30 s, 0 sem bolinha, 0 lado incoerente,
+    5,0 mudanças/s, fantasma visível 395, escondido 0, anel verde 100 — medicoes-tela/pista-do-mapa/medir-pos-aovivo.saida.txt.
+    TRIAGEM: (a) verde «−16,51 s» = erro 1 já listado (a v1 da aba era a saída do box, 185,227 s, contada como válida; trecho 1 = 21,894 s);
+    (b) legenda «sem fantasma: falta uma volta válida fechada» com volta válida guardada = ERRO MEU → CONSERTADO: cérebro devolve
+    semFantasma (cerebro-tv-blocos-gps.js:492-509), tela mostra o motivo (mockup:9018); prova 56/56 (2 controles novos; contra a cópia
+    _versoes/antes-legenda-fantasma-20261107/ reprova 54/56, saída 1). Catracas da linha de base todas sem falha (arquitetura 48 · gps-tv 106 ·
+    blocos 26 · faixa 37 · ápice 16 · quadro 35 · vídeo 60 · replay 65 · honesta 47); app reempacotado (impressão fed617f9ef2a9f82, só a linha
+    da impressão mudou) → smoke:tv-app 40/40; pacote segue com 0 blocoPosicao (controle medirFrenagem 2).
+  · olhar-posicao.saida.txt refeito com a chamada certa (node olhar-posicao.mjs <raiz>) e o roteiro agora sai 2 sem argumento.
+  · PROPOSTA: frase falsa do pacote do app corrigida + rodapé 56/56. Painel: contexto, P2 (fantasma da linha fica na melhor passagem,
+    palavra dele) e P7 reescrita «as bordas REAIS entram depois?» (C recomendada = ficar com a pista do mapa). JSON válido.
+  · Registro de correções: entrada da mediana marcada SUPERADA; entrada de conduta do pacote completada; entrada nova da legenda.
+  · ANEXO 1b: texto novo PRONTO num roteiro (.claude-exec/obra-plano-tvbox-app-20261106/anexo-1b-texto-novo.py; rodar da raiz da worktree, recebe 1 arquivo com a(s) linha(s) <tr> da medição
+    ao vivo nova) — AINDA NÃO APLICADO, o ANEXO segue com o texto antigo.
+  · EM SEGUNDO PLANO: medição de 6 min da versão NOVA (aba x=1794026270, só no meu controle; roteiro medicoes-tela/pista-do-mapa/
+    medir-pos-aovivo-6min.js) gravando em /private/tmp/claude-501/-Users-imac-Projetos-p1fast-worktrees-tv-box-aovivo/ec344780-b5f8-4934-bcbf-75c4892736a7/scratchpad/medida4.txt — fantasma × bolinha com referência de volta de pista,
+    legendas vistas, voltas do cérebro. A versão medida difere da atual só no comentário da linha 505 do cérebro.
+
+## RETOMADA 1107-0142 (07/11, conversa nova depois do /clear; escrita 01h43)
+- Passe × conferido agora: medida4.txt VAZIO (0 bytes — a medição de 6 min morreu com a conversa anterior); emissor pid 51814 e
+  servidor :5199 pid 77825 vivos (curl 200); aba x=1794026270 segue aberta no meu controle; território sem reserva sobre esta worktree.
+  Impressão: mockup 5e53605f…, cérebro 0b7f6ebb…, cerebro-tv.js do app 083f190a….
+- Agora: medição de 6 min de novo, na aba x=1794026270 (já com voltas fechadas) → linha(s) <tr> → anexo-1b-texto-novo.py → REVISOR-4 → painel → abrir.
+- 01h46 CORREÇÃO desta retomada: a medição de 6 min NÃO tinha morrido — às 01h43 ela ainda rodava; terminou 01h45 e gravou medida4.txt
+  (7179 bytes). Guardada em medicoes-tela/pista-do-mapa/medir-pos-aovivo-6min.saida.txt. Versão da aba conferida na própria aba
+  (chave semFantasma presente; controle x=1794025733 sem ela). Uma 2ª medição de 6 min (mesma aba) roda agora para pegar a v4.

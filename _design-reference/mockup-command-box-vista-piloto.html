@@ -9015,7 +9015,7 @@ html,body{
     PS.vazio.style.display = c ? 'none' : '';
     txt(PS.vazio, !p ? 'aguardando o carro na pista' : c ? '' : (p.motivo || 'sem posição'));
     htm('leg', PS.leg, g ? '<i></i>fantasma = ' + esc(g.como) + (g.trecho ? ' ' + esc(g.trecho.nome || ('T' + g.trecho.i)) : '') + ' (v' + g.volta + ')'
-      : c ? 'sem fantasma: falta uma volta válida fechada' : '');
+      : c ? 'sem fantasma: ' + esc(p.semFantasma || 'falta uma volta válida fechada') : '');
     if(!c){ htm('v', PS.v, ''); PS.bola.classList.remove('ps-verde'); return; }
     PS.bola.style.left = x(c.frac);
     PS.bola.style.background = COR_FASE[p.fase] || '#F5F0E0';
