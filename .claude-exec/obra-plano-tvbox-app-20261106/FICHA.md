@@ -1929,3 +1929,7 @@ Ditado: «pode retirar os losangos, as bolas e os quadrados da pista na tela, po
 ## RETOMADA 1107-1805 (07/11, janela «TVBOX - pedido Força G e velocidades», sessão tvbox-velocidades-1107)
 - Passe × conferido: arquivos do passe todos presentes e não commitados (git status); território tvbox-velocidades-1107 vivo no ttys004.
   Os 4 tests/node-smoke-* e a fixture volta-sozinha modificados são da f5 — não entram no meu commit. Sigo do passo 1 (smoke:tv-app).
+- 07/11 18h1x LINHA DO DESENHO NO AR (detalhe em PLANO-MIGRACAO-PRODUCAO): réguas triadas (volta-sozinha numeros.json regerado; gps-tv Bruxa +0,106; trechos-volta 159,491;
+  nuvem |frac|>0,3 porque a linha nova passa mais perto do carro — maior |frac| 0,44), bateria 106/107 (só schema-parity, antigo). Ajuste dos anéis (pedido imac-d6) aplicado.
+  Publicado da cópia limpa do git: p1box dpl_GEjh8emYS7Jf2xpknmjbyNHfrx4f, volta-sozinha v9, Apple TV 18:14. Trabalho sem gravar da imac-d6 NÃO subiu.
+  PRÓXIMO: painel da GROSSURA do traço (34,8 m desenhados × 12 m reais) e o vídeo no app da Apple TV.
