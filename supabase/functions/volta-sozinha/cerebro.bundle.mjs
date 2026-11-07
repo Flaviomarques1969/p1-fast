@@ -8,8 +8,8 @@
 // fonte: web/cockpit/pista-oficial-brasilia.js sha256=eea10008c0fb19eef75d55e60986ecc27ee3df9ce9e8c537d0672441bf28577e
 // fonte: web/cockpit/trecho-detector.js sha256=0f47507bbfcef9066e27c0e63af47180fae16bf6db0c5a48acbcaeeb63cc7766
 // fonte: web/cockpit/velocidade.js sha256=41033786e25b67e88e4efc02f1b5bfb9f01f2c12b86c0e58de917dcf0897bd52
-// fonte: web/command-box/cerebro/cerebro-gps-tv.js sha256=35e2ace612df7cd3b7e439cc4b28d9fb8363caf60ddd755eb754e4743e8123b9
-// fonte: web/command-box/cerebro/cerebro-pagina-volta.js sha256=aa1ee44b301a508c83896e51104296cd489cee64affebd3b169c21ada34326ac
+// fonte: web/command-box/cerebro/cerebro-gps-tv.js sha256=b2baed50240f6d311b3ffca6ab696b3dbf520a9ee75064d36f9e07c3dede29bc
+// fonte: web/command-box/cerebro/cerebro-pagina-volta.js sha256=89a0fd44c5032d712c2e2da838ae38108a20b5efb9b677bc14a8eaf6d9b71a2d
 // fonte: web/command-box/cerebro/chegada-gps.js sha256=d244a3957e625a4b2f9c7df67da68b2bcaafd46d2afe576780a7f0ad69709280
 // fonte: web/command-box/cerebro/traseira-giro.js sha256=c46b508c2df83ef53b5a580871f84147ace8dada4cf026991615dbbf3b8d286e
 // fonte: web/command-box/cerebro/trechos-volta.js sha256=e671dda911d0851b4a47c3308c49ddd4c6a42a934222876a549b4d59d29666a6
@@ -625,6 +625,12 @@ var KM_BURACO_MS = 2e3;
 var KM_PRECISAO_M = 10;
 var KM_SALTO_M = 60;
 var RESFRIA_FRAC = 0.25;
+var DESVIO_TRECHO_BOX = 0.08;
+var BURACO_LINHA_MS = 250;
+var MOTIVO_SINAL = "sinal falhou";
+function trechoVale(v, i) {
+  return !!v && Number.isInteger(i) && i >= (v.trechosDesde || 0) && i < (v.trechosValem || 0);
+}
 var PRECISAO_MAX_M = 50;
 var SALTO_FRAC_MAX = 0.05;
 var TETO_PONTOS_VOLTA = 6e3;
@@ -655,6 +661,12 @@ function media(xs) {
 function desvio(xs) {
   const m = media(xs);
   return Math.sqrt(media(xs.map((v) => (v - m) * (v - m))));
+}
+function mediana(xs) {
+  const s = xs.filter((x) => x != null).sort((a, b) => a - b);
+  if (!s.length) return null;
+  const m = s.length >> 1;
+  return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2;
 }
 function lugaresRepetidos(pancadas) {
   const ps = pancadas.filter((p) => p.n >= 1 && p.p != null).slice().sort((a, b) => a.p - b.p);
@@ -708,6 +720,10 @@ function criarCerebroGpsTv(opts = {}) {
   const nSetores = setoresFrac.length + 1;
   const sentido = opts.sentido === -1 ? -1 : SENTIDO_BRASILIA;
   const guardarVoltas = opts.guardarVoltas === true;
+  const guardarPontos = opts.guardarPontos === true;
+  const aceitos = [];
+  let viuGVert = false;
+  let gVertLeituras = 0, gVertAcima = 0;
   const projetar = opts.projetar || ((lat, lng) => {
     if (!emFaixaBrasilia(lat, lng)) return null;
     const p = geoParaCommandBox(lat, lng);
@@ -743,10 +759,22 @@ function criarCerebroGpsTv(opts = {}) {
   let picosVolta = novosPicos();
   let picosUltima = null;
   let perfilVolta = [];
+  const pontoAgora = { p: null, kmh: null, x: null, y: null, gl: null, ga: null, z: false };
+  let temPontoAgora = false;
   let distVolta = 0, ultimoGeoVolta = null;
   let kmSessaoM = 0, ultimoGeoKm = null;
   const pancadas = [];
   let grupoPancada = null;
+  let lugaresGuardados = null, lugaresChave = null;
+  function lugaresDaSessao() {
+    const u = pancadas[pancadas.length - 1];
+    const chave = pancadas.length + "|" + (u ? u.g + "|" + u.p : "-");
+    if (chave !== lugaresChave) {
+      lugaresGuardados = lugaresRepetidos(pancadas);
+      lugaresChave = chave;
+    }
+    return lugaresGuardados;
+  }
   const trocas = [];
   const detTroca = criarDetectorTrocaMarcha();
   const traseiras = [];
@@ -758,6 +786,7 @@ function criarCerebroGpsTv(opts = {}) {
   let paradoDesdeT = null, paradoProg = null, paradoVoltaN = null, paradaContada = false;
   let aquecerProxima = false;
   let voltaTeveParada = false;
+  let buracoIniVolta = null;
   function novaMedida(kmhEntrada) {
     return { kmhEntrada, kmhMin: null, minX: null, minY: null, kmhSaida: null, apiceM: null };
   }
@@ -777,7 +806,7 @@ function criarCerebroGpsTv(opts = {}) {
     v.traseira = da.length;
     v.traseiraMaxDps = da.length ? Math.max(...da.map((e) => e.excessoDps)) : null;
   }
-  function fecharVolta(t) {
+  function fecharVolta(t, buracoFimS) {
     const tempoS = (t - inicioVoltaT) / 1e3;
     let setoresS = null;
     if (cruzSetorT.length === nSetores - 1) {
@@ -801,7 +830,9 @@ function criarCerebroGpsTv(opts = {}) {
       pancadas: daVolta.length,
       pancadaMaxG: daVolta.length ? daVolta.reduce((m, p) => Math.abs(p.g) > Math.abs(m) ? p.g : m, 0) : null
     };
-    v.descarte = voltaTeveParada ? "parada" : aquecerProxima ? "aquecimento" : null;
+    v.buracoIniS = buracoIniVolta;
+    v.buracoFimS = buracoFimS != null ? buracoFimS : null;
+    v.descarte = voltaTeveParada ? "parada" : aquecerProxima ? "aquecimento" : v.buracoIniS != null || v.buracoFimS != null ? MOTIVO_SINAL : null;
     if (!voltaTeveParada) aquecerProxima = false;
     v.trechos = null;
     if (trechos.length && cruzTrechoT.length === linhasTrecho.length && trechoMedidas.length === trechos.length) {
@@ -844,7 +875,9 @@ function criarCerebroGpsTv(opts = {}) {
   }
   const detector = criarDetectorChegada(marco, ({ t }) => {
     if (t == null) return;
-    if (inicioVoltaT != null) fecharVolta(t);
+    const buracoS = agora && t - agora.t > BURACO_LINHA_MS ? r3((t - agora.t) / 1e3) : null;
+    if (inicioVoltaT != null) fecharVolta(t, buracoS);
+    buracoIniVolta = buracoS;
     voltaN++;
     inicioVoltaT = t;
     cruzSetorT = [];
@@ -858,6 +891,14 @@ function criarCerebroGpsTv(opts = {}) {
     ultimoGeoVolta = null;
     voltaTeveParada = false;
   });
+  function marcarParada() {
+    paradaContada = true;
+    aquecerProxima = true;
+    if (inicioVoltaT == null || paradoVoltaN !== voltaN) return;
+    voltaTeveParada = true;
+    const ant = voltas[voltas.length - 1];
+    if (ant && ant.n === voltaN - 1 && (!ant.descarte || ant.descarte === MOTIVO_SINAL) && paradoProg != null && paradoProg < RESFRIA_FRAC) ant.descarte = "resfriamento";
+  }
   function verParada(t, kmh, prog) {
     if (kmh == null) return;
     if (kmh >= PARADO_KMH) {
@@ -871,12 +912,31 @@ function criarCerebroGpsTv(opts = {}) {
       paradoVoltaN = voltaN;
     }
     if (paradaContada || t - paradoDesdeT < PARADA_S * 1e3) return;
-    paradaContada = true;
-    aquecerProxima = true;
-    if (inicioVoltaT == null || paradoVoltaN !== voltaN) return;
-    voltaTeveParada = true;
-    const ant = voltas[voltas.length - 1];
-    if (ant && ant.n === voltaN - 1 && !ant.descarte && paradoProg != null && paradoProg < RESFRIA_FRAC) ant.descarte = "resfriamento";
+    marcarParada();
+  }
+  function marcarValidade(validas) {
+    const nT = trechos.length;
+    const comTodos = (v) => nT > 0 && Array.isArray(v.trechos) && v.trechos.length === nT;
+    const refs = validas.filter(comTodos);
+    for (const v of voltas) {
+      v.trechosDesde = v.buracoIniS != null ? 1 : 0;
+      if (!comTodos(v)) {
+        v.trechosValem = 0;
+        continue;
+      }
+      let ate = nT;
+      if (!v.descarte || v.descarte === MOTIVO_SINAL) ate = nT;
+      else if (v.descarte !== "resfriamento" || !refs.length) ate = 0;
+      else {
+        for (let i = nT - 1; i >= 0; i--) {
+          const med = mediana(refs.map((r) => r.trechos[i].tempoS));
+          if (med == null || Math.abs(v.trechos[i].tempoS / med - 1) > DESVIO_TRECHO_BOX) ate = i;
+          else break;
+        }
+      }
+      if (v.buracoFimS != null) ate = Math.min(ate, nT - 1);
+      v.trechosValem = ate;
+    }
   }
   function feedGps(g) {
     if (!g || typeof g.lat !== "number") return false;
@@ -892,12 +952,20 @@ function criarCerebroGpsTv(opts = {}) {
     ultimoT = t;
     const kmh = typeof g.kmh === "number" ? g.kmh : null;
     kmhPonto = kmh;
+    if (agora && t - agora.t > SEM_DADO_MS && paradoDesdeT != null && !paradaContada) marcarParada();
     detector.ingestGps({ lat: g.lat, lng, t });
     const pos = projetar(g.lat, lng);
     const temG = typeof g.gLong === "number" && typeof g.gLat === "number";
     const gLong = temG ? g.gLong : null, gLat = temG ? g.gLat : null;
     const zeroOk = temG && g.zeroOk === true;
     const gVert = typeof g.gVert === "number" && Number.isFinite(g.gVert) ? g.gVert : null;
+    if (gVert != null) {
+      viuGVert = true;
+      if (kmh != null && kmh >= PARADO_KMH) {
+        gVertLeituras++;
+        if (Math.abs(gVert) > PANCADA_G) gVertAcima++;
+      }
+    }
     const progAqui = pos ? mod1(sentido * (pos.frac - fracChegada)) : null;
     verParada(t, kmh, progAqui);
     const aquiKm = { lat: g.lat, lng, t };
@@ -938,6 +1006,16 @@ function criarCerebroGpsTv(opts = {}) {
         medirApice(trechoMedidas.length - 1, m, g.lat, lng);
       }
       progAnterior = prog;
+      if (guardarVoltas) {
+        pontoAgora.p = Math.round(prog * 1e5) / 1e5;
+        pontoAgora.kmh = kmh != null ? r12(kmh) : null;
+        pontoAgora.x = r12(pos.x);
+        pontoAgora.y = r12(pos.y);
+        pontoAgora.gl = temG ? r3(gLong) : null;
+        pontoAgora.ga = temG ? r3(gLat) : null;
+        pontoAgora.z = zeroOk;
+        temPontoAgora = true;
+      }
       if (guardarVoltas && inicioVoltaT != null && perfilVolta.length < TETO_PERFIL_VOLTA) {
         const aqui = { lat: g.lat, lng };
         if (ultimoGeoVolta) distVolta += distM(ultimoGeoVolta, aqui);
@@ -954,6 +1032,10 @@ function criarCerebroGpsTv(opts = {}) {
           z: zeroOk
         });
       }
+    } else if (guardarVoltas && temPontoAgora) {
+      pontoAgora.p = null;
+      pontoAgora.x = null;
+      pontoAgora.y = null;
     }
     if (gVert != null) {
       if (Math.abs(gVert) > PANCADA_G) {
@@ -1020,6 +1102,7 @@ function criarCerebroGpsTv(opts = {}) {
       y: pos ? r12(pos.y) : null,
       frac: pos ? pos.frac : null
     };
+    if (guardarPontos) aceitos.push(g);
     return true;
   }
   function melhor(lista, f) {
@@ -1032,11 +1115,42 @@ function criarCerebroGpsTv(opts = {}) {
   }
   function snapshot(nowMs) {
     const fresco = agora != null && (nowMs == null || nowMs - agora.t <= SEM_DADO_MS);
-    const melhorVolta = voltas.length ? voltas.reduce((m, v) => m == null || v.tempoS < m.tempoS ? v : m, null) : null;
-    const melhoresSetores = [];
-    for (let i = 0; i < nSetores; i++) melhoresSetores.push(melhor(voltas, (v) => v.setoresS ? v.setoresS[i] : null));
-    const ideal = melhoresSetores.every((s) => s != null) ? r3(melhoresSetores.reduce((s, v) => s + v, 0)) : null;
+    if (nowMs != null && agora && nowMs - agora.t > SEM_DADO_MS && paradoDesdeT != null && !paradaContada) marcarParada();
     const ultima = voltas.length ? voltas[voltas.length - 1] : null;
+    const validas = voltas.filter((v) => !v.descarte), ultimaValida = validas.length ? validas[validas.length - 1] : null;
+    marcarValidade(validas);
+    const melhorVolta = validas.reduce((m, v) => m == null || v.tempoS < m.tempoS ? v : m, null);
+    const melhoresSetores = [];
+    for (let i = 0; i < nSetores; i++) melhoresSetores.push(melhor(validas, (v) => v.setoresS ? v.setoresS[i] : null));
+    const idealSetores = melhoresSetores.every((s) => s != null) ? r3(melhoresSetores.reduce((s, v) => s + v, 0)) : null;
+    const refTrechos = trechos.map((_, i) => {
+      let m = null;
+      for (const v of voltas) {
+        if (!trechoVale(v, i)) continue;
+        const x = v.trechos[i].tempoS;
+        if (x != null && (m == null || x < m.tempoS)) m = { n: v.n, tempoS: x };
+      }
+      return m;
+    });
+    const melhoresValidos = refTrechos.map((r) => r ? r.tempoS : null);
+    const idealValidas = trechos.length && refTrechos.every((r) => r) ? r3(melhoresValidos.reduce((s, v) => s + v, 0)) : null;
+    const idealS = idealValidas != null ? idealValidas : idealSetores;
+    const referencia = {
+      n: melhorVolta ? melhorVolta.n : null,
+      tempoS: melhorVolta ? melhorVolta.tempoS : null,
+      nome: melhorVolta ? "melhor volta v\xE1lida \xB7 V" + melhorVolta.n : null,
+      idealS,
+      idealComo: idealValidas != null ? "trechos" : idealSetores != null ? "setores" : null,
+      trechos: refTrechos,
+      // buracoS: o maior buraco de sinal na linha (s), quando a volta tem um (erro 3) — o tempo dela não é confiável
+      fora: voltas.filter((v) => v.descarte).map((v) => ({
+        n: v.n,
+        motivo: v.descarte,
+        trechosValem: v.trechosValem,
+        trechosDesde: v.trechosDesde || 0,
+        buracoS: v.buracoIniS != null || v.buracoFimS != null ? Math.max(v.buracoIniS || 0, v.buracoFimS || 0) : null
+      }))
+    };
     let atual = null;
     if (inicioVoltaT != null && agora) {
       const parciais = [];
@@ -1076,33 +1190,34 @@ function criarCerebroGpsTv(opts = {}) {
         } : null
       };
     }
-    const melhoresTrechos = trechos.map((_, i) => melhor(voltas, (v) => v.trechos ? v.trechos[i].tempoS : null));
-    const idealTrechos = trechos.length && melhoresTrechos.every((s) => s != null) ? r3(melhoresTrechos.reduce((s, v) => s + v, 0)) : null;
-    const perdasUltima = ultima && ultima.trechos ? ultima.trechos.map((m, i) => ({ i: i + 1, nome: trechos[i].nome, difS: r3(m.tempoS - melhoresTrechos[i]) })).filter((x) => x.difS > 0).sort((a, b) => b.difS - a.difS).slice(0, 3) : [];
-    const validas = voltas.filter((v) => !v.descarte), ultimaValida = validas.length ? validas[validas.length - 1] : null;
-    const melhoresValidos = trechos.map((_, i) => melhor(validas, (v) => v.trechos ? v.trechos[i].tempoS : null));
     const perdasValida = ultimaValida && ultimaValida.trechos ? ultimaValida.trechos.map((m, i) => ({ i: i + 1, nome: trechos[i].nome, difS: r3(m.tempoS - melhoresValidos[i]) })).filter((x) => x.difS > 0).sort((a, b) => b.difS - a.difS).slice(0, 3) : [];
-    const idealValidas = trechos.length && melhoresValidos.every((s) => s != null) ? r3(melhoresValidos.reduce((s, v) => s + v, 0)) : null;
     return {
       fresco,
       agora,
+      // parada em curso (box): desde quando, há quantos segundos (até o último ponto) e se já contou
+      parado: paradoDesdeT != null && agora ? { desdeT: paradoDesdeT, s: r12((agora.t - paradoDesdeT) / 1e3), contada: paradaContada } : null,
       kmSessao: r3(kmSessaoM / 1e3),
       nSetores,
       // opção guardarVoltas: o perfil da volta em curso (a faixa da volta inteira na TV compara com a melhor)
       perfilAtual: guardarVoltas && inicioVoltaT != null ? perfilVolta : null,
+      // opção guardarVoltas: o ponto do carro agora (formato do perfil), já antes da 1ª chegada — por referência, ver pontoAgora
+      pontoAgora: guardarVoltas && temPontoAgora ? pontoAgora : null,
       voltas: voltas.slice(),
       ultimaVolta: ultima,
+      // só voltas válidas (referência única): a melhor, a última que vale e o Δ dela contra a melhor
       melhorVolta: melhorVolta ? { n: melhorVolta.n, tempoS: melhorVolta.tempoS } : null,
-      deltaUltimaS: ultima && melhorVolta ? r3(ultima.tempoS - melhorVolta.tempoS) : null,
+      ultimaValidaN: ultimaValida ? ultimaValida.n : null,
+      deltaUltimaS: ultimaValida && melhorVolta ? r3(ultimaValida.tempoS - melhorVolta.tempoS) : null,
       melhoresSetores,
-      voltaIdealS: ideal,
+      voltaIdealS: idealS,
+      referencia,
       voltaAtual: atual,
       trechos: {
         lista: trechos,
         erro: cortes.erro,
-        melhoresS: melhoresTrechos,
-        voltaIdealS: idealTrechos,
-        perdasUltima,
+        melhoresS: melhoresValidos,
+        voltaIdealS: idealValidas,
+        perdasUltima: perdasValida,
         validas: {
           melhoresS: melhoresValidos,
           voltaIdealS: idealValidas,
@@ -1122,12 +1237,15 @@ function criarCerebroGpsTv(opts = {}) {
         picosUltima
       },
       pancadas: {
+        temGVert: viuGVert,
+        leituras: gVertLeituras,
+        leiturasAcima: gVertAcima,
         total: pancadas.length,
         volta: pancadas.filter((p) => p.n === voltaN && p.x != null).map((p) => ({ x: p.x, y: p.y, g: p.g })),
         ultima: ultima ? pancadas.filter((p) => p.n === ultima.n && p.x != null).map((p) => ({ x: p.x, y: p.y, g: p.g })) : [],
-        lugaresRepetidos: lugaresRepetidos(pancadas)
+        lugaresRepetidos: lugaresDaSessao()
       },
-      consistencia: consistenciaDe(voltas, nSetores),
+      consistencia: consistenciaDe(validas, nSetores),
       trocas: {
         provavel: true,
         total: trocas.length,
@@ -1146,7 +1264,10 @@ function criarCerebroGpsTv(opts = {}) {
       }
     };
   }
-  return { feedGps, snapshot, _fracChegada: fracChegada };
+  function pontosAceitos() {
+    return aceitos;
+  }
+  return { feedGps, snapshot, pontosAceitos, _fracChegada: fracChegada };
 }
 
 // web/command-box/cerebro/cerebro-pagina-volta.js
@@ -1172,7 +1293,7 @@ function pontosDaGravacao(linhas) {
     const tipo = l.Tipo ?? l.tipo;
     if (tipo != null && tipo !== "gps") continue;
     const d = l.Dados && typeof l.Dados === "object" ? l.Dados : l;
-    const lat = num(d.lat), lng = num(d.lng ?? d.lon), t = num(l.TWall ?? l.tWall ?? d.tWall);
+    const lat = num(d.lat), lng = num(d.lng ?? d.lon), t = num(l.TWall ?? l.tWall ?? d.tWall ?? (d === l ? l.t : null));
     if (lat == null || lng == null || t == null) continue;
     out.push({
       lat,
@@ -1184,6 +1305,10 @@ function pontosDaGravacao(linhas) {
       gLong: num(d.gLong),
       gLat: num(d.gLat),
       zeroOk: d.zeroOk === true,
+      // erro 9 (07/11): pancada vertical e giro da traseira seguem para o replay (sem eles, Suspensão e traseira somem no
+      // estudo de outro dia); gravação antiga sem os dois → null, e o cérebro diz «sem gVert» em vez de «pista lisa»
+      gVert: num(d.gVert),
+      giroZ: num(d.giroZ),
       source: typeof d.source === "string" ? d.source : "racebox"
     });
   }
@@ -1197,25 +1322,54 @@ function pontosDaGravacao(linhas) {
   });
 }
 function conferirKmh(pontos) {
+  const c = criarConferenciaKmh();
+  for (const p of pontos) c.somar(p);
+  return c.resultado();
+}
+function criarConferenciaKmh() {
   const razoes = [];
-  let i = 0;
-  while (i < pontos.length - 1) {
-    let j = i, dist = 0, somaK = 0, nK = 0;
-    while (j < pontos.length - 1 && pontos[j].t - pontos[i].t < 1e3) {
-      dist += distM2(pontos[j], pontos[j + 1]);
-      if (pontos[j].kmh != null) {
-        somaK += pontos[j].kmh;
-        nK++;
-      }
-      j++;
-    }
-    const dt = (pontos[j].t - pontos[i].t) / 1e3;
+  let ini = null, ant = null, dist = 0, somaK = 0, nK = 0;
+  function razaoAte(fim) {
+    const dt = (fim.t - ini.t) / 1e3;
     if (dt >= 0.8 && dt <= 1.5 && nK > 0) {
       const kmhDist = msParaKmh(dist / dt);
-      if (kmhDist >= KMH_MIN_CONFERIR) razoes.push(somaK / nK / kmhDist);
+      if (kmhDist >= KMH_MIN_CONFERIR) return somaK / nK / kmhDist;
     }
-    i = j > i ? j : i + 1;
+    return null;
   }
+  return {
+    somar(p) {
+      if (ini == null) {
+        ini = p;
+        ant = p;
+        return;
+      }
+      dist += distM2(ant, p);
+      if (ant.kmh != null) {
+        somaK += ant.kmh;
+        nK++;
+      }
+      ant = p;
+      if (p.t - ini.t >= 1e3) {
+        const r = razaoAte(p);
+        if (r != null) razoes.push(r);
+        ini = p;
+        dist = 0;
+        somaK = 0;
+        nK = 0;
+      }
+    },
+    resultado() {
+      const todas = razoes.slice();
+      if (ini != null && ant !== ini) {
+        const r = razaoAte(ant);
+        if (r != null) todas.push(r);
+      }
+      return conclusaoKmh(todas);
+    }
+  };
+}
+function conclusaoKmh(razoes) {
   if (razoes.length < 10) return { razao: null, janelas: razoes.length, fator: 1, aviso: null };
   razoes.sort((a, b) => a - b);
   const razao = r32(razoes[Math.floor(razoes.length / 2)]);
@@ -1241,7 +1395,8 @@ function montarPaginaVolta(linhas, opts = {}) {
   const crus = pontosDaGravacao(linhas);
   const kmh = conferirKmh(crus);
   const pontos = kmh.fator === 1 ? crus : crus.map((p) => p.kmh == null ? p : { ...p, kmh: p.kmh * kmh.fator });
-  const cerebro = criarCerebroGpsTv({ ...opts, guardarVoltas: true });
+  const { transmissaoAcabou = true, ...optsCerebro } = opts;
+  const cerebro = criarCerebroGpsTv({ ...optsCerebro, guardarVoltas: true });
   let aceitos = 0, kmhMax = null, temG = false;
   for (const p of pontos) {
     if (cerebro.feedGps({ ...p, tWall: p.t })) {
@@ -1250,14 +1405,37 @@ function montarPaginaVolta(linhas, opts = {}) {
       if (p.zeroOk && p.gLong != null) temG = true;
     }
   }
-  const snap = cerebro.snapshot(null);
+  const ultT = crus.length ? crus[crus.length - 1].t : null;
+  const snap = cerebro.snapshot(ultT == null ? null : transmissaoAcabou ? ultT + SEM_DADO_MS + 1 : ultT);
+  return paginaDoSnapshot(snap, {
+    inicioT: crus.length ? crus[0].t : null,
+    fimT: crus.length ? crus[crus.length - 1].t : null,
+    duracaoS: crus.length ? r13((crus[crus.length - 1].t - crus[0].t) / 1e3) : 0,
+    nPontos: crus.length,
+    nAceitos: aceitos,
+    kmhMax: kmhMax != null ? r13(kmhMax) : null,
+    temG,
+    kmhRazao: kmh.razao,
+    kmhFator: kmh.fator === 1 ? 1 : r32(kmh.fator),
+    avisoKmh: kmh.aviso
+  });
+}
+function faixaKmh(perfil, memo) {
+  const guardada = memo ? memo.get(perfil) : null;
+  if (guardada) return guardada;
+  let vMax = null, vMin = null;
+  for (const s of perfil) {
+    if (s.kmh == null) continue;
+    if (vMax == null || s.kmh > vMax) vMax = s.kmh;
+    if (vMin == null || s.kmh < vMin) vMin = s.kmh;
+  }
+  const f = { vMax, vMin };
+  if (memo) memo.set(perfil, f);
+  return f;
+}
+function paginaDoSnapshot(snap, sessao, memo) {
   const voltas = snap.voltas.map((v) => {
-    let vMax = null, vMin = null;
-    for (const s of v.perfil) {
-      if (s.kmh == null) continue;
-      if (vMax == null || s.kmh > vMax) vMax = s.kmh;
-      if (vMin == null || s.kmh < vMin) vMin = s.kmh;
-    }
+    const { vMax, vMin } = faixaKmh(v.perfil, memo);
     return {
       n: v.n,
       inicioT: v.inicioT ?? null,
@@ -1282,18 +1460,7 @@ function montarPaginaVolta(linhas, opts = {}) {
     };
   });
   return {
-    sessao: {
-      inicioT: crus.length ? crus[0].t : null,
-      fimT: crus.length ? crus[crus.length - 1].t : null,
-      duracaoS: crus.length ? r13((crus[crus.length - 1].t - crus[0].t) / 1e3) : 0,
-      nPontos: crus.length,
-      nAceitos: aceitos,
-      kmhMax: kmhMax != null ? r13(kmhMax) : null,
-      temG,
-      kmhRazao: kmh.razao,
-      kmhFator: kmh.fator === 1 ? 1 : r32(kmh.fator),
-      avisoKmh: kmh.aviso
-    },
+    sessao,
     nSetores: snap.nSetores,
     voltas,
     melhorVolta: snap.melhorVolta,
@@ -1309,7 +1476,7 @@ var PISTA_BRASILIA_ID = "e8335412-3312-54fe-b634-db2d02c7fa81";
 var TIME_PADRAO_UPLOADER = "00000000-0000-4000-9000-000000000001";
 var JANELA_SESSAO_H = 12;
 var MESMA_VOLTA_MS = 2e3;
-var DESVIO_TRECHO_BOX = 0.08;
+var DESVIO_TRECHO_BOX2 = 0.08;
 var FUSO = "America/Sao_Paulo";
 var r33 = (v) => Math.round(v * 1e3) / 1e3;
 var num2 = (v) => typeof v === "number" && Number.isFinite(v) ? v : null;
@@ -1317,7 +1484,7 @@ function distM3(a, b) {
   const kLat = M_POR_GRAU_LAT, kLng = mPorGrauLng(a.lat);
   return Math.hypot((b.lat - a.lat) * kLat, (b.lng - a.lng) * kLng);
 }
-function mediana(xs) {
+function mediana2(xs) {
   const s = xs.filter((x) => x != null).sort((a, b) => a - b);
   if (!s.length) return null;
   const m = s.length >> 1;
@@ -1488,8 +1655,8 @@ function resumoDoDia(pacotes) {
       if (!refs.length) ate = 0;
       else {
         for (let i = nT - 1; i >= 0; i--) {
-          const med = mediana(refs.map((r) => r.v.trechos[i].tempoS));
-          if (med == null || Math.abs(x.v.trechos[i].tempoS / med - 1) > DESVIO_TRECHO_BOX) ate = i;
+          const med = mediana2(refs.map((r) => r.v.trechos[i].tempoS));
+          if (med == null || Math.abs(x.v.trechos[i].tempoS / med - 1) > DESVIO_TRECHO_BOX2) ate = i;
           else break;
         }
       }
@@ -1641,7 +1808,7 @@ var volta_sozinha_default = {
   reescreverDaSessao
 };
 export {
-  DESVIO_TRECHO_BOX,
+  DESVIO_TRECHO_BOX2 as DESVIO_TRECHO_BOX,
   FUSO,
   JANELA_SESSAO_H,
   MESMA_VOLTA_MS,

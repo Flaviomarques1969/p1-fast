@@ -238,13 +238,61 @@ async function listarJs(dir) {
 }
 
 const jsTodos = [...await listarJs('web'), ...await listarJs('src'), ...await listarJs('ios')];
+// PACOTE GERADO do cérebro (app da Apple TV, ios/p1fast-tv/tools/empacotar-cerebro.mjs): é a junção mecânica das fontes,
+// geo.js inclusive — por isso traz as constantes da casa. A régua lê o pacote por SEÇÃO (cada seção começa com o
+// comentário «// <arquivo de origem>.js» que o empacotador escreve) e aplica a regra a cada origem como se fosse o próprio
+// arquivo: geo.js e a calibração do desenho passam; qualquer outra origem com a fórmula reprova, com o nome da origem.
+// Pacote sem seção legível = reprova (não dá para conferir).
+const CARIMBO_PACOTE = '// GERADO por ios/p1fast-tv/tools/empacotar-cerebro.mjs';
+const SECAO_RE = /^ {0,2}\/\/ ((?:src|web|ios)\/[^\s]+\.js)$/;
+function secoesDe(f, txt) {
+  if (!txt.startsWith(CARIMBO_PACOTE)) return [{ fonte: f, txt }];
+  const out = [{ fonte: `${f} (cabeçalho)`, linhas: [] }];
+  for (const l of txt.split('\n')) {
+    const m = SECAO_RE.exec(l);
+    if (m) out.push({ fonte: m[1], linhas: [] }); else out[out.length - 1].linhas.push(l);
+  }
+  return out.map(s => ({ fonte: s.fonte, txt: s.linhas.join('\n'), dePacote: f }));
+}
+function achadosGeo(f, txt) {
+  const secoes = secoesDe(f, txt);
+  if (secoes[0].dePacote && secoes.length < 2) return [`${f}: pacote gerado sem seção legível`];
+  return secoes.filter(s => s.fonte !== GEO_HOME && !GEO_EXCLUI.has(s.fonte) && !GEO_BASELINE.has(s.fonte) && GEO_RE.test(s.txt))
+    .map(s => (s.dePacote ? `${s.dePacote} → seção ${s.fonte}` : s.fonte));
+}
 for (const f of jsTodos) {
   if (f === GEO_HOME || GEO_EXCLUI.has(f)) continue;
   const txt = await ler(f);
   if (txt == null) continue;
-  if (GEO_RE.test(txt) && !GEO_BASELINE.has(f)) {
-    t(`distância/projeção GPS só em geo.js — ${f}`, () => {
+  for (const onde of achadosGeo(f, txt)) {
+    t(`distância/projeção GPS só em geo.js — ${onde}`, () => {
       throw new Error('fórmula de distância/projeção GPS fora de geo.js — importe de web/cockpit/geo.js (distanciaPontos / M_POR_GRAU_LAT / mPorGrauLng). Ver docs/CONTRATO_DADOS.md');
+    });
+  }
+}
+// CONTROLES da leitura por seção (têm de morder): o pacote real passa; a fórmula enxertada na seção de outra origem reprova
+// com o nome dela; o pacote sem seções reprova.
+{
+  const PAC = 'ios/p1fast-tv/Resources/cerebro-tv.js';
+  const pac = await ler(PAC);
+  if (pac != null) {
+    t('CONTROLE geo: pacote do app lido por seção — só geo.js e a calibração do desenho trazem a constante', () => {
+      const a = achadosGeo(PAC, pac); if (a.length) throw new Error(a.join('; '));
+      const comConst = secoesDe(PAC, pac).filter(s => GEO_RE.test(s.txt)).map(s => s.fonte);
+      if (!comConst.includes(GEO_HOME)) throw new Error('a seção de src/domain/geo.js não foi achada no pacote: ' + comConst.join());
+    });
+    t('CONTROLE geo: fórmula enxertada na seção do cerebro-gps-tv do pacote = reprova nomeando a seção', () => {
+      const enx = pac.replace('  // web/command-box/cerebro/cerebro-gps-tv.js\n', '  // web/command-box/cerebro/cerebro-gps-tv.js\n  var R = 6378137;\n');
+      if (enx === pac) throw new Error('seção do cerebro-gps-tv não achada no pacote');
+      const a = achadosGeo(PAC, enx);
+      if (a.join() !== `${PAC} → seção web/command-box/cerebro/cerebro-gps-tv.js`) throw new Error('não mordeu: ' + JSON.stringify(a));
+    });
+    t('CONTROLE geo: pacote com o carimbo mas sem seções = reprova', () => {
+      if (!achadosGeo(PAC, CARIMBO_PACOTE + '\nvar R = 6378137;').length) throw new Error('não mordeu');
+    });
+  } else {
+    t('CONTROLE geo: o pacote do app existe', () => {
+      if (existsSync('ios/p1fast-tv')) throw new Error(`${PAC} ausente com o app no projeto`);
     });
   }
 }
@@ -279,8 +327,10 @@ for (const f of jsTodos) {
   if (f === VEL_HOME) continue;
   const txt = await ler(f);
   if (txt == null) continue;
-  if (VEL_RE.test(txt) && !VEL_BASELINE.has(f)) {
-    t(`conversão de velocidade (3.6) só em velocidade.js — ${f}`, () => {
+  // pacote gerado: por seção (mesma leitura da regra 6) — a seção de velocidade.js é a própria casa
+  for (const onde of secoesDe(f, txt).filter(s => s.fonte !== VEL_HOME && !VEL_BASELINE.has(s.fonte) && VEL_RE.test(s.txt))
+    .map(s => (s.dePacote ? `${s.dePacote} → seção ${s.fonte}` : s.fonte))) {
+    t(`conversão de velocidade (3.6) só em velocidade.js — ${onde}`, () => {
       throw new Error('multiplicação/divisão por 3.6 (m/s↔km/h) fora de velocidade.js — importe msParaKmh / kmhParaMs de web/cockpit/velocidade.js (ou src/domain/velocidade.js). Ver docs/CONTRATO_DADOS.md');
     });
   }

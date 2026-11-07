@@ -4,8 +4,11 @@
 // da volta e dos trechos: web/command-box/cerebro/cerebro-gps-tv.js. Gravação REAL de 21/06; offline.
 // A pergunta de cada bloco: o que a TV mostra no instante t do replay é IGUAL ao que um cérebro alimentado direto
 // até t mostraria? e o vídeo cai no segundo certo do arquivo certo?
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import { criarCerebroGpsTv } from '../web/command-box/cerebro/cerebro-gps-tv.js';
+import { recorte, medirFrenagem, ANTES_DA_ENTRADA_M } from '../web/command-box/cerebro/cerebro-tv-blocos-gps.js';
+import { TIPO_POR_CURVA } from '../web/command-box/tipos-curva-brasilia.js';
+import { CASA_PISTA, lerGravacao } from '../tools/gerar-entradas-pista.mjs';
 import { criarReplay, indexarSessao, arquivoDoVideo, listaDeVideos, listaDeGravacoesNuvem, VELOCIDADES } from '../web/command-box/cerebro/cerebro-replay.js';
 
 let ok = 0, fail = 0;
@@ -218,6 +221,55 @@ function emDia(r, max = 400) { let e; for (let i = 0; i < max; i++) { e = r.pass
   r.mudarVelocidade(+2); r.tocar();   // 8×
   let n = 0; while (r.estado().tocando && n < 100000) { r.passo(250); n++; }
   t('stint inteiro tocado = cérebro direto no fim (voltas, tempos, km)', igual(r.cerebro().snapshot(r.tCerebro()), direto(TFIM)), [resumo(r.cerebro().snapshot(r.tCerebro())), resumo(direto(TFIM))]);
+}
+
+// ── ERRO 8 (07/11): o loop da curva contém a PISADA no freio ──
+// Pista única (Flávio 07/11): a entrada de cada curva fica 25 m antes da freada mais cedo — o replay NÃO tem corte próprio
+// de entrada, usa o trecho do cérebro. Prova nas gravações REAIS de 31/10 (fixture volta-sozinha): para cada passagem com
+// freada medida (mesma medida da TV: recorte + medirFrenagem), o replay vai ao instante da pisada, liga o loop do trecho
+// e o loop tem de ser o DAQUELA curva e começar antes da pisada. Régua da fonte: cadastro = a casa da pista (CASA_PISTA);
+// CONTROLE = a versão anterior citada na "origem" da casa tem de deixar alguma pisada fora do loop da curva.
+{
+  const RAIZ = new URL('../', import.meta.url).pathname;
+  const casaJson = JSON.parse(readFileSync(RAIZ + CASA_PISTA, 'utf8'));
+  const refCaminho = (String(casaJson.origem || '').match(/versão anterior:\s*(\S+\.json)/) || [])[1];
+  const PASTA = RAIZ + 'web/command-box/fixtures/volta-sozinha-2026-10-31/';
+  const canais = readdirSync(PASTA).filter(f => f.endsWith('.json.gz')).sort().map(f => lerGravacao(PASTA + f));
+  function pisadasNoLoop(cadastro) {
+    let medidas = 0; const fora = [], curvas = new Set();
+    for (const canal of canais) {
+      const criarC = () => criarCerebroGpsTv({ guardarVoltas: true, trechos: cadastro, tipoPorCurva: TIPO_POR_CURVA });
+      const c = criarC(); for (const p of canal) c.feedGps(p);
+      const S = c.snapshot();
+      const idx = indexarSessao(canal, criarC);
+      const r = criarReplay({ pontos: canal, criarCerebro: criarC, indice: idx });
+      for (const tr of S.trechos.lista.filter(x => x.tipo === 'curva')) {
+        for (const v of S.voltas) {
+          const rc = recorte(v.perfil, tr.de, tr.ate, ANTES_DA_ENTRADA_M);
+          const m = rc ? medirFrenagem(rc.pts, rc.dEnt) : null;
+          if (!m || !m.ok || !m.freou) continue;
+          const q = v.perfil.find(x => x.d >= rc.dEnt + m.inicioFreadaM); if (!q) continue;
+          const tP = v.inicioT + Math.round(q.t * 1000);
+          medidas++; curvas.add(tr.nome);
+          r.tirarLoop(); r.irPara(tP);
+          const ligou = r.loopTrecho(), L = r.estado().loop;
+          if (!(ligou && L && L.rotulo.startsWith(tr.nome + ' ·') && L.a <= tP && tP < L.b)) {
+            fora.push(`${tr.nome} v${v.n}: pisada a ${m.inicioFreadaM} m da entrada; loop ${L ? L.rotulo : 'nenhum'}`);
+          }
+        }
+      }
+    }
+    return { medidas, fora, curvas };
+  }
+  const novo = pisadasNoLoop(casaJson.trechos);
+  const nCurvasCasa = casaJson.trechos.filter(c => TIPO_POR_CURVA[c.nome] && TIPO_POR_CURVA[c.nome] !== 'SF').length;
+  t(`erro 8: em ${novo.medidas} pisadas de 31/10, o loop da curva liga na curva certa e começa antes da pisada`,
+    novo.medidas > 0 && novo.fora.length === 0, novo.fora.slice(0, 5));
+  t(`erro 8: toda curva de freada da casa tem pisada medida (${novo.curvas.size} de ${nCurvasCasa})`, novo.curvas.size === nCurvasCasa,
+    casaJson.trechos.filter(c => TIPO_POR_CURVA[c.nome] !== 'SF' && !novo.curvas.has(c.nome)).map(c => c.nome));
+  const antigo = refCaminho ? pisadasNoLoop(JSON.parse(readFileSync(RAIZ + refCaminho, 'utf8')).trechos) : null;
+  t(`CONTROLE erro 8: com a versão anterior da pista (${refCaminho}) alguma pisada fica FORA do loop da curva`,
+    antigo && antigo.fora.length > 0, antigo ? antigo.fora.length + ' fora de ' + antigo.medidas : 'versão anterior não achada');
 }
 
 console.log(`\ntv-replay: ${ok} ok / ${fail} fail`);

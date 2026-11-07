@@ -97,7 +97,13 @@ t('a volta do box não vale para a melhor (motivo "entrou no box")', dia.voltas.
 // Com a entrada de 27/05 a linha do "S" caía no meio da desaceleração da volta do box e dava um "S" falso de 8,403 s (a
 // regra do box tirava; sem ela a ideal caía para 154,124). Com a entrada de 07/11 o falso recorde sumiu: sem a regra a ideal
 // é a mesma.
-const semBox = pacs => pacs.map(p => ({ ...p, voltas: p.voltas.map(v => ({ ...v, entradaBox: false })) }));
+// Desde 07/11 o cérebro da TV também marca a volta do box como 'resfriamento' (regra própria dele, o MESMO box; a função
+// segue escrevendo «entrou no box», que vem primeiro). "Sem a regra do box" = sem as DUAS marcas: a volta conta inteira.
+const semBox = pacs => pacs.map(p => ({ ...p, voltas: p.voltas.map(v => (v.entradaBox
+  ? { ...v, entradaBox: false, descarte: v.descarte === 'resfriamento' ? null : v.descarte } : v)) }));
+t('a volta do box também sai do cérebro da TV como resfriamento (as duas regras do box concordam)',
+  res.flatMap(r => r.pacote.voltas).filter(v => v.entradaBox).every(v => v.descarte === 'resfriamento'),
+  JSON.stringify(res.flatMap(r => r.pacote.voltas).filter(v => v.entradaBox).map(v => v.descarte)));
 const semRegra = resumoDoDia(semBox(res.map(r => r.pacote)));
 t('pista de 07/11: a volta do box não tem trecho falso mais rápido (sem a regra do box a ideal é a mesma)', semRegra.idealS != null && perto(semRegra.idealS, N.ideal, 0.002), semRegra.idealS);
 // CONTROLE da régua do box (tem de morder): a volta do box com o trecho pelo box 1 s mais rápido que o melhor das outras

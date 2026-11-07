@@ -1551,3 +1551,34 @@ trechos-volta, tv-visoes, tv-replay, pagina-volta, arquitetura, tv-app) + reempa
   controle = versão anterior _design-reference/versions/BARRAS-BRASILIA-ANTES-DE-2026-11-07.json; SEM corte próprio de entrada, decisão
   pista única) → erro 7 (LUGAR_M em metros: o cérebro só tem fração; pista-cb-polyline COMPRIMENTO é em unidade do mapa — usar a distância
   medida da volta, distM, para converter) → erro 5.
+- 07/11 12h5x smoke da junção: 97 ok / 3 falha (schema-parity = dívida conhecida; arquitetura-dado 57/1 e volta-sozinha 107/111 = NOVAS, triar antes do commit). Ponto de parada RETOMAR 1107-1248.
+
+### RETOMADA 1107-1248 (07/11, conversa nova depois do /clear; escrita antes da 1ª escrita)
+- Passe × conferido: passe diz «junção NÃO commitada (MERGE_HEAD aberto)» — NÃO confere: o auto-save das 12:49:15 commitou a junção
+  (82b9dcb21, pais 1a9e2f60a + 33616c392; sem MERGE_HEAD; `git grep` sem marcador de conflito fora de .md). A junção está registrada,
+  com mensagem «auto-save». Placar smoke 97/3 (025, 075, 085) — confere com smoke-juncao/placar.txt. Território tvbox-igual-1107 vivo em
+  ttys002 — confere. Sigo: triar 075 arquitetura-dado e 085 volta-sozinha (régua × sistema) → conserto se for o caso → avisar imac-18 →
+  recompilar app (3d8cd64c) → erros 8, 7, 5.
+- 07/11 13h0x TRIAGEM das 2 falhas novas da junção (régua × sistema) — as duas são RÉGUA, o sistema está certo:
+  · 075 arquitetura-dado (57/1): a regra 6 (fórmula de distância só em geo.js) veio da linha oficial e não conhecia o pacote
+    GERADO do app da TV (ios/p1fast-tv/Resources/cerebro-tv.js), que traz geo.js empacotado. Conserto: o pacote é lido por
+    SEÇÃO (comentário «// <origem>.js» do empacotador) e a regra vale para cada origem; regra 7 (3,6) usa a mesma leitura.
+    3 controles: pacote real passa; fórmula enxertada na seção do cerebro-gps-tv reprova nomeando a seção; pacote sem
+    seção reprova. Resultado 60/0. Cópia antes: _versoes/node-smoke-arquitetura-dado-antes-pacote-por-secao-1107.mjs.
+  · 085 volta-sozinha (107/111): (a) 2 falhas = a simulação «sem a regra do box» só tirava entradaBox; desde 07/11 o cérebro
+    da TV também marca a volta do box (manha-4, 177,037) como 'resfriamento' (a minha regra do erro 2), e a volta sumia
+    inteira → ideal 155,14 em vez de 154,705. Ideal real do dia segue 154,705 e a linha na nuvem segue «entrou no box».
+    Conserto: «sem a regra» tira as DUAS marcas + prova nova «as duas regras do box concordam». (b) 2 falhas = pacote da
+    função supabase/functions/volta-sozinha/cerebro.bundle.mjs atrás das fontes (cerebro-gps-tv/pagina-volta mudaram):
+    regerado com tools/gerar-bundle-volta-sozinha.mjs (cópia antes: _versoes/volta-sozinha-cerebro.bundle-antes-juncao-1107.mjs).
+    Resultado 112/112. A FUNÇÃO NO AR NÃO FOI TOCADA (publicar o pacote novo = MIGRAR; ver se VERSAO sobe para reprocessar).
+  · smoke inteiro de novo em 2º plano → scratchpad ab954941…/smoke-juncao2/placar.txt.
+- 07/11 13h1x smoke de novo (scratchpad ab954941…/smoke-juncao2/placar.txt): 99 ok / 1 falha — só 025 schema-parity 11/4, IGUAL no lado
+  da pista única (33616c392, rodado agora num worktree temporário, mesmas 4 linhas: PG 53 × 51, GRDB 46 × 44) = dívida da linha oficial.
+  arquitetura 60/0, volta-sozinha 112/112, pista-unica APROVADO, gps-tv 128/0, pagina-volta 47/0, trechos-volta 26/0, tv-video 60/0,
+  tv-visoes 118/0, tv-tempo-nuvem-posicao 81/81, tv-app 73/73.
+- 07/11 13h1x ERRO 8 FECHADO (prova, sem código novo no replay — decisão pista única: sem corte próprio de entrada): tests/node-smoke-tv-replay.mjs
+  bloco «ERRO 8» — nas 3 gravações de 31/10, 27 pisadas medidas (recorte + medirFrenagem, a medida da TV) nas 7 curvas de freada da casa;
+  em todas, replay.irPara(pisada) + loopTrecho() liga o loop DAQUELA curva e o loop começa antes da pisada. CONTROLE: com a versão anterior
+  (_design-reference/versions/BARRAS-BRASILIA-ANTES-DE-2026-11-07.json) alguma pisada fica fora → morde. tv-replay 68/0 (era 65/0).
+  Cópia antes: _versoes/node-smoke-tv-replay-antes-erro8-1107.mjs.
