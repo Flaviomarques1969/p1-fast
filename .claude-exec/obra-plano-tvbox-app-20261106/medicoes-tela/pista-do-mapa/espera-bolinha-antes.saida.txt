@@ -1,0 +1,18 @@
+# Tempo até a bolinha aparecer numa aba recém-aberta (versão de 07/11 01h5x, ANTES do conserto «bolinha antes da 1ª chegada»)
+# aba x=1794027434 · roteiro: /private/tmp/claude-501/-Users-imac-Projetos-p1fast-worktrees-tv-box-aovivo/f6e3e1d7-3bb4-4bba-8a12-462620005461/scratchpad/espera-bolinha.js (cópia abaixo)
+início 01:57:35 (aba carregada 01:57:14)
+"{\"bolinhaApareceuS\":\"70.4\",\"canalComCarroFrescoS\":\"0.2\",\"voltaAtual\":1,\"textosAntes\":{\"aguardando o carro na pista\":349,\"\":1}}"
+fim 01:58:47
+# --- roteiro usado ---
+new Promise(function(res){
+  var t0 = performance.now(), tCarroMapa = null, vazios = {}, n = 0;
+  var iv = setInterval(function(){
+    var e = document.querySelector('.tv-posicao'), b = e && e.querySelector('[data-ps-bola]'), vz = e && e.querySelector('[data-ps-vazio]');
+    var s = window.__tvGps && window.__tvGps.snapshot ? window.__tvGps.snapshot() : null;
+    var mapa = s && s.mapa && ((s.mapa.volta && s.mapa.volta.length) || 0);
+    if(tCarroMapa == null && window.__tvGps && window.__tvGps.ativo && s && s.fresco) tCarroMapa = performance.now() - t0;
+    n++; var k = vz ? vz.textContent : '(sem elemento)'; vazios[k] = (vazios[k] || 0) + 1;
+    if(b && b.style.display !== 'none'){ clearInterval(iv); res(JSON.stringify({ bolinhaApareceuS: ((performance.now() - t0) / 1000).toFixed(1), canalComCarroFrescoS: tCarroMapa == null ? null : (tCarroMapa / 1000).toFixed(1), voltaAtual: s && s.voltaAtual && s.voltaAtual.n, textosAntes: vazios })); }
+    else if(performance.now() - t0 > 200000){ clearInterval(iv); res(JSON.stringify({ erro: 'sem bolinha em 200 s', canalComCarroFrescoS: tCarroMapa == null ? null : (tCarroMapa / 1000).toFixed(1), textosAntes: vazios })); }
+  }, 200);
+})

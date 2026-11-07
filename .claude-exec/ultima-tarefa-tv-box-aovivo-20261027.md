@@ -326,3 +326,5 @@ PONTO DE PARADA 1027-1903 (27/10 ~19h03): E5 pronta em DEV (1b9857db6), PACOTE e
 
 - 07/11 01h42 — ponto de parada RETOMAR 1107-0142 (passe ~/.claude/retomadas/20261107-0142-p1fast.md): linha de posição pela pista do mapa
   provada em DEV (prova 56/56, legenda do fantasma consertada); falta medição de 6 min, aplicar ANEXO 1b, REVISOR-4, abrir painel. Nada no ar.
+
+- 07/11 01:58 PONTO DE PARADA RETOMAR 1107-0158 (passe ~/.claude/retomadas/20261107-0158-p1fast.md): linha de posição pronta em DEV e medida ao vivo; próximo = conserto «bolinha só depois da 1ª chegada» (FICHA da obra-plano-tvbox-app-20261106, último bloco) → REVISOR-4 → painel. Nada no ar.

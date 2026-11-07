@@ -1,5 +1,5 @@
 // GERADO por ios/p1fast-tv/tools/empacotar-cerebro.mjs — NÃO EDITAR À MÃO.
-// impressao-da-fonte: fed617f9ef2a9f82
+// impressao-da-fonte: 540842060e8f0b92
 // fontes (18): ios/p1fast-tv/tools/entrada-cerebro.js, web/cockpit/gps-fonte-unica.js, web/cockpit/pista-brasilia-commandbox.js, web/cockpit/pista-oficial-brasilia.js, web/cockpit/supabase-config.js, web/cockpit/trecho-detector.js, web/command-box/cerebro/cerebro-freadas.js, web/command-box/cerebro/cerebro-gps-tv.js, web/command-box/cerebro/cerebro-pagina-volta.js, web/command-box/cerebro/cerebro-tv-blocos-gps.js, web/command-box/cerebro/cerebro-tv-sinal.js, web/command-box/cerebro/chegada-gps.js, web/command-box/cerebro/traseira-giro.js, web/command-box/cerebro/trechos-volta.js, web/command-box/cerebro/troca-marcha-g.js, web/command-box/pista-cb-polyline.js, web/command-box/tipos-curva-brasilia.js, web/command-box/trechos-brasilia.js
 (() => {
   // web/command-box/cerebro/chegada-gps.js
@@ -741,6 +741,8 @@
     let picosVolta = novosPicos();
     let picosUltima = null;
     let perfilVolta = [];
+    const pontoAgora = { p: null, kmh: null, x: null, y: null, gl: null, ga: null, z: false };
+    let temPontoAgora = false;
     let distVolta = 0, ultimoGeoVolta = null;
     let kmSessaoM = 0, ultimoGeoKm = null;
     const pancadas = [];
@@ -936,6 +938,16 @@
           medirApice(trechoMedidas.length - 1, m, g.lat, lng);
         }
         progAnterior = prog;
+        if (guardarVoltas) {
+          pontoAgora.p = Math.round(prog * 1e5) / 1e5;
+          pontoAgora.kmh = kmh != null ? r12(kmh) : null;
+          pontoAgora.x = r12(pos.x);
+          pontoAgora.y = r12(pos.y);
+          pontoAgora.gl = temG ? r3(gLong) : null;
+          pontoAgora.ga = temG ? r3(gLat) : null;
+          pontoAgora.z = zeroOk;
+          temPontoAgora = true;
+        }
         if (guardarVoltas && inicioVoltaT != null && perfilVolta.length < TETO_PERFIL_VOLTA) {
           const aqui = { lat: g.lat, lng };
           if (ultimoGeoVolta) distVolta += distM(ultimoGeoVolta, aqui);
@@ -952,6 +964,10 @@
             z: zeroOk
           });
         }
+      } else if (guardarVoltas && temPontoAgora) {
+        pontoAgora.p = null;
+        pontoAgora.x = null;
+        pontoAgora.y = null;
       }
       if (gVert != null) {
         if (Math.abs(gVert) > PANCADA_G) {
@@ -1088,6 +1104,8 @@
         nSetores,
         // opção guardarVoltas: o perfil da volta em curso (a faixa da volta inteira na TV compara com a melhor)
         perfilAtual: guardarVoltas && inicioVoltaT != null ? perfilVolta : null,
+        // opção guardarVoltas: o ponto do carro agora (formato do perfil), já antes da 1ª chegada — por referência, ver pontoAgora
+        pontoAgora: guardarVoltas && temPontoAgora ? pontoAgora : null,
         voltas: voltas.slice(),
         ultimaVolta: ultima,
         melhorVolta: melhorVolta ? { n: melhorVolta.n, tempoS: melhorVolta.tempoS } : null,

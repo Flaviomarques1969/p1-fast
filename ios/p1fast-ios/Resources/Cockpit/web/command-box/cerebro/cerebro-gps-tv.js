@@ -202,6 +202,12 @@ export function criarCerebroGpsTv(opts = {}) {
   let picosVolta = novosPicos();
   let picosUltima = null;
   let perfilVolta = [];           // opção guardarVoltas: pontos da volta corrente
+  // opção guardarVoltas: o ponto do carro AGORA, no mesmo formato do perfil, desde o 1º ponto — sem esperar a chegada.
+  // A linha de posição da TV usa este ponto antes de a 1ª volta abrir (página aberta no meio da sessão esperava 51–71 s
+  // pela chegada, medido ao vivo em 07/11). Objeto ÚNICO, mudado no lugar: a TV pinta a bolinha a cada 40 ms sobre o
+  // snapshot do último quadro, igual ao perfil (mesmo array que segue enchendo).
+  const pontoAgora = { p: null, kmh: null, x: null, y: null, gl: null, ga: null, z: false };
+  let temPontoAgora = false;
   let distVolta = 0, ultimoGeoVolta = null;
   let kmSessaoM = 0, ultimoGeoKm = null;   // odômetro da sessão
   const pancadas = [];            // item 7: {n volta da borda de subida, p fração, x, y, g pico (com sinal), t}
@@ -369,6 +375,12 @@ export function criarCerebroGpsTv(opts = {}) {
         medirApice(trechoMedidas.length - 1, m, g.lat, lng);
       }
       progAnterior = prog;
+      if (guardarVoltas) {
+        pontoAgora.p = Math.round(prog * 1e5) / 1e5; pontoAgora.kmh = kmh != null ? r1(kmh) : null;
+        pontoAgora.x = r1(pos.x); pontoAgora.y = r1(pos.y);
+        pontoAgora.gl = temG ? r3(gLong) : null; pontoAgora.ga = temG ? r3(gLat) : null; pontoAgora.z = zeroOk;
+        temPontoAgora = true;
+      }
       if (guardarVoltas && inicioVoltaT != null && perfilVolta.length < TETO_PERFIL_VOLTA) {
         const aqui = { lat: g.lat, lng };
         if (ultimoGeoVolta) distVolta += distM(ultimoGeoVolta, aqui);
@@ -377,6 +389,9 @@ export function criarCerebroGpsTv(opts = {}) {
           kmh: kmh != null ? r1(kmh) : null, x: r1(pos.x), y: r1(pos.y),
           gl: temG ? r3(gLong) : null, ga: temG ? r3(gLat) : null, z: zeroOk });
       }
+    } else if (guardarVoltas && temPontoAgora) {
+      // ponto fora do mapa de Brasília: o carro de agora não tem lugar no mapa (não fica preso no último ponto que tinha)
+      pontoAgora.p = null; pontoAgora.x = null; pontoAgora.y = null;
     }
 
     // 2b) pancadas (item 7): borda de subida de |gVert| > PANCADA_G abre o grupo; vale o pico.
@@ -510,6 +525,8 @@ export function criarCerebroGpsTv(opts = {}) {
       nSetores,
       // opção guardarVoltas: o perfil da volta em curso (a faixa da volta inteira na TV compara com a melhor)
       perfilAtual: guardarVoltas && inicioVoltaT != null ? perfilVolta : null,
+      // opção guardarVoltas: o ponto do carro agora (formato do perfil), já antes da 1ª chegada — por referência, ver pontoAgora
+      pontoAgora: guardarVoltas && temPontoAgora ? pontoAgora : null,
       voltas: voltas.slice(),
       ultimaVolta: ultima,
       melhorVolta: melhorVolta ? { n: melhorVolta.n, tempoS: melhorVolta.tempoS } : null,

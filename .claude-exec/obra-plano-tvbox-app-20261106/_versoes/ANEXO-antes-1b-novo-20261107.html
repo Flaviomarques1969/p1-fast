@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>App da TV Box — anexo</title>
+<style>
+  :root{--bg:#07090d;--card:#11151d;--line:#1f2733;--line2:#2a3442;
+        --txt:#e8edf5;--mut:#8b98ad;--mut2:#5f6c80;--ok:#3ddc97;--bad:#ff5c5c;--warn:#f5b544}
+  *{box-sizing:border-box;margin:0;padding:0}
+  html{scrollbar-color:#2a3442 #07090d}
+  body{background:var(--bg);color:var(--txt);font-family:'Inter',-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;font-size:15px;line-height:1.6}
+  .wrap{width:100%;max-width:1500px;margin:0 auto;padding:48px 44px 90px}
+  @media(max-width:900px){.wrap{padding:28px 16px 60px}}
+  .kicker{font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:var(--mut2);font-weight:700}
+  h1{font-size:32px;font-weight:750;letter-spacing:-.02em;margin:10px 0 10px}
+  .sub{color:var(--mut);margin-bottom:34px;max-width:1100px}
+  .sub a,.pe a,td a{color:var(--mut)}
+  h2{font-size:12px;letter-spacing:.16em;text-transform:uppercase;color:var(--mut2);font-weight:800;margin:46px 0 16px;display:flex;align-items:center;gap:12px}
+  h2::after{content:"";flex:1;height:1px;background:var(--line)}
+  h3{font-size:16px;font-weight:700;margin:22px 0 8px}
+  p{color:var(--mut);max-width:1150px}
+  p + p{margin-top:10px}
+  p b,li b,td b{color:var(--txt)}
+  ol,ul{color:var(--mut);padding-left:22px;max-width:1150px}
+  ol li,ul li{margin:6px 0}
+  .tab{width:100%;overflow-x:auto;border:1px solid var(--line);border-radius:12px}
+  table{width:100%;border-collapse:collapse;font-size:14px}
+  th{text-align:left;font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--mut2);font-weight:800;padding:12px 14px;border-bottom:1px solid var(--line2);background:#0c1017}
+  td{padding:11px 14px;border-bottom:1px solid var(--line);vertical-align:top;color:var(--mut)}
+  tr:last-child td{border-bottom:0}
+  td:first-child{color:var(--txt);font-weight:600}
+  .num{font-variant-numeric:tabular-nums;white-space:nowrap}
+  code{font-family:'SF Mono',Menlo,monospace;font-size:12.5px;color:#b9c3d3}
+  .sw{display:inline-block;width:14px;height:14px;border-radius:3px;vertical-align:-2px;margin-right:8px;border:1px solid #2a3442}
+  .nota{border-left:3px solid var(--warn);padding:4px 0 4px 16px;margin:14px 0;color:var(--mut)}
+  .pe{margin-top:52px;padding-top:20px;border-top:1px solid var(--line);color:var(--mut2);font-size:13px;line-height:1.7}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="kicker">P1 Fast · app da TV Box (Apple TV) · anexo da proposta · 6 e 7 de novembro de 2026</div>
+  <h1>Anexo — o detalhe e a origem de cada número</h1>
+  <p class="sub">Resumo em uma página: <a href="PROPOSTA-app-tvbox.html">PROPOSTA-app-tvbox.html</a>. Este anexo junta o que os 8 relatórios da comissão (<code>comissao/01</code> a <code>08</code>) concluíram, já com as correções do conferente (07), que conferiu os 5 primeiros relatórios e o briefing; o crítico (06) e o avaliador (08) não passaram pelo conferente, e os números deles usados aqui (volta ideal sem a volta 4, contas de cor) foram refeitos nesta síntese. Toda medição foi feita no iMac (Apple M2 Pro, Node 26) sobre a gravação real de 31/10 (<code>web/command-box/fixtures/volta-sozinha-2026-10-31/</code>), sem nuvem e sem a Apple TV; o que é conta e não medição leva a palavra "estimativa". Em 07/11 a TV do navegador de desenvolvimento ganhou os seus 6 itens de 06/11 (item 1c); o app da Apple TV ainda não recebe nenhuma dessas contas (o cérebro empacotado nele não as leva e a tela dele não as lê), e nada foi para o ar.</p>
+
+  <!-- ================================================================== -->
+  <h2>1. As 5 visões (uma por tema da corrida)</h2>
+  <p>Base comum (sistema do diretor de TV, 04, aprovado com correções pelo avaliador, 08): três faixas fixas (estado em cima, palco, faixa de baixo), área segura de 60/80 pt, <b>um herói por visão</b>, número que troca seco (nunca rola), só a posição anda suave e sempre entre dois pontos reais do GPS. Tudo desenhado em Canvas nativo do tvOS; nenhuma visão precisa de navegador embutido nem do SDK da Daily, que não existem no tvOS.</p>
+  <div class="tab"><table>
+    <tr><th>Visão</th><th>Pergunta que responde</th><th>Herói (o que se lê a 3 m)</th><th>O que se move</th><th>Ao vivo / estudo</th><th>Fonte e obra</th></tr>
+    <tr><td>VOLTA</td><td>Esta volta está na frente ou atrás da melhor, e por quanto?</td><td>O Δ em número grande com sinal, mais uma barra de escala fixa ±1,00 s e a legenda da referência em palavras ("× sua melhor volta · V3"). Ao lado, o mapa com o carro (laranja) e o fantasma (ciano), mais uma régua de ±60 m em que o fantasma anda à frente ou atrás.</td><td>Carro e fantasma a 60 quadros/s; a régua do duelo; a linha de posição sob o mapa (item 1b). O Δ troca em degraus de ~1 s (ver item 8).</td><td>Ao vivo: carro contra a referência. Estudo: qualquer volta (branco champanhe) contra qualquer referência (ciano), o "duelo".</td><td>Δ e faixa já calculados no cérebro, mas a porta do app não entrega. O fantasma é conta nova. Obra média, valor máximo.</td></tr>
+    <tr><td>CURVAS</td><td>Em qual curva a última volta perdeu, e por quê?</td><td>7 barras na ordem da pista (C01, C2, Junção, Bruxa, Reta Oposta, Placar, S), escala fixa ±0,30 s; a pior curva com a frase do cérebro.</td><td>A barra da curva em curso enche ao vivo; ao sair, assenta.</td><td>Ao vivo: última volta contra a mesma referência da VOLTA. Estudo: clique na barra abre a FREADA daquela curva.</td><td><code>montarQuadro</code> pronto no cérebro. Obra pequena, valor alto.</td></tr>
+    <tr><td>FREADA</td><td>Nesta curva ele pisa no mesmo lugar e leva a mesma velocidade?</td><td>G por distância desta passagem contra a referência, com as marcas por forma (traço = pisou, anel = soltou, ponto = mínima), o corredor do erro do GPS e no máximo 4 números grandes.</td><td>A marca corre quando o carro passa nesta curva; a passagem nova cai na nuvem das anteriores.</td><td>Ao vivo: curva fixa, a do plano ou a de maior perda, e não entra no rodízio. Estudo: ←→ troca de curva, ↑↓ troca de volta, repetir a curva a partir da pisada, câmera lenta 0,25×.</td><td>Conta pronta (<code>cerebro-freadas.js</code>), mas refeita do zero a cada volta (erro 4) e com a janela da curva cortando a pisada (erro 8). Obra média.</td></tr>
+    <tr><td>STINT</td><td>O ritmo está estável ou caindo, e quanto falta?</td><td>Escada das voltas com eixo cortado perto da melhor (senão 157 × 160 s parecem iguais), referência ciano, última laranja, descartadas em contorno com o motivo escrito, linha de tendência.</td><td>A coluna da volta em curso cresce com o cronômetro. Com o carro no box, a melhor volta roda no mapa marcada REPLAY, nunca em laranja, e aparece "PRONTO PARA SAIR" (GPS, satélites, zero do G, canal).</td><td>Ao vivo: entra com o carro no box. Estudo: é a capa da saída; escolher uma barra abre a VOLTA.</td><td>Stint pronto, mas a média e a consistência contam voltas descartadas (erro 2). Tendência e "parado desde" são contas novas pequenas.</td></tr>
+    <tr><td>CARRO</td><td>Quanto pneu ele usa, e onde o carro bate?</td><td>Círculo de G com ponto vivo, rastro de 1,5 s que esmaece e o contorno do máximo da sessão (a borda do pneu); mapa pequeno com as pancadas que se repetem.</td><td>O ponto do G sem parar.</td><td>Ao vivo: só pelo controle. Estudo: a nuvem da volta escolhida; traseira e troca de marcha com a palavra "provável".</td><td>Círculo e pancadas prontos; o contorno da sessão é conta nova, e o rastro de 1,5 s é mudança (hoje o cérebro guarda 3 s, <code>RASTRO_G_S = 3</code>, <code>cerebro-gps-tv.js:70</code>). Obra pequena; primeira a sair se a equipe não usar.</td></tr>
+  </table></div>
+  <p style="margin-top:12px"><b>MOTOR</b> não é visão até a FuelTech publicar (o app hoje só ouve <code>gps</code>, <code>CanalAoVivo.swift:62</code>). Quando publicar, entra como 6ª visão. <b>Cortado</b> da proposta (crítico, 06 §3): a tela de ritmo com 8 números juntos, os 7 minigráficos de constância, o cartão a cada curva (7 por volta, ruído), "tempo escondido" e "missão" como heróis (são os números mais contaminados hoje) e a barra de abas do tvOS. Ao todo, os 5 primeiros relatórios propuseram 27 visões com 23 nomes (contagem do crítico, 06 §1), que cabem nas 5 acima.</p>
+
+  <!-- ================================================================== -->
+  <h2>1b. A linha de posição na pista (seus pedidos de 06/11, 22h49 e 23h55)</h2>
+  <p><b>O que é.</b> Embaixo do quadro do mapa, sem tocar nele (seu ajuste de 23h55), uma linha de ponta a ponta que funciona como um zoom da pista naquele ponto. Esquerda e direita são as de quem anda no carro, sempre fixas: sem as bordas da pista não há como saber o que é "por fora" e "por dentro" (escolha declarada). A <b>bolinha</b> é o carro agora, do tamanho da bolinha do carro no mapa, como você pediu: 18 px no quadro de 1280 desde 07/11 (era 13 px, medida antes de o mapa crescer 1,34×; o carro no mapa grande mede 17,8 px, conta do 3º revisor). O <b>fantasma</b> é onde estava a melhor volta <b>válida</b> naquele mesmo ponto da pista (<code>cerebro-tv-blocos-gps.js:521</code>, entregue em <code>:601</code>). O <b>meio</b> da linha é a mediana das voltas válidas ali que estão no traçado, até 5 m da melhor (<code>POSICAO_MEIO_M</code>), e as pontas ficam 5 m para cada lado do meio (<code>POSICAO_LIMITE_M</code>); com o carro a mais de 25 m da linha da melhor (box, saída), a linha não mede e diz o motivo (<code>POSICAO_LONGE_M</code>). Com uma volta válida só, o meio é a própria melhor e o fantasma fica no meio.</p>
+  <p><b>O conserto de 07/11 (você: "não está funcionando").</b> Até ali o meio era a <b>média</b> de todas as passagens até 25 m. Na TV do navegador, o emissor de teste repete a gravação de 31/10 em laço, e cada laço traz a saída do box (185,2 s) e a entrada no box (177,0 s), que o cérebro ainda conta como válidas (erro 1 do item 3). No trecho da faixa do box essas voltas ficam metros fora do traçado e puxavam o meio uns 4 m: medido ao vivo na sua página, em 15 amostras a bolinha e o fantasma ficaram entre 3% e 15% da linha, encostados na ponta esquerda, com o carro a 0–1,6 m da melhor. A prova nova (<code>tests/node-smoke-tv-tempo-nuvem-posicao.mjs</code>, 44/44) põe uma volta "válida" 15 m de lado: no cérebro antigo ela muda o meio de −0,8 para +2,9 m e leva a bolinha de 0,3 para −3,4 m (reprova, 43/44); no novo ela fica de fora e nada se mexe; o controle, uma volta a 2 m, entra no meio.</p>
+  <p><b>A cor da bolinha</b> sai do G longitudinal medido pelo RaceBox, porque o canal não tem sensor de pedal (acelerador não é aceleração): <b>vermelha</b> <code>#FF5A4E</code> freando, G de −0,10 para baixo (a mesma régua do rastro do mapa, <code>G_FREIO</code>, <code>cerebro-gps-tv.js:65</code>); <b>azul</b> <code>#38BCFF</code> ganhando velocidade, G de 0 para cima (<code>TEMPO_ACEL_G</code>, <code>cerebro-tv-blocos-gps.js:78</code>; o porquê está escrito no comentário de <code>:34-41</code>, e os scripts daquela medida de 31/10 ficaram fora da pasta da obra); <b>cinza</b> <code>#9AA3B2</code> entre os dois, aliviando. Diferença declarada: o verde do rastro do mapa só começa em +0,10 (<code>G_ACEL</code>, <code>cerebro-gps-tv.js:66</code>), então de 0 a +0,10 a bolinha já está azul e o rastro ainda não está verde. Sem o zero do G feito no box, a bolinha fica creme, a mesma cor do fantasma; só a forma separa os dois (bolinha cheia com borda branca, fantasma vazado). O fantasma é <b>creme</b> <code>#F5F0E0</code> vazado: miolo a 30% e borda a 90% (os números de cor abaixo são da cor cheia). Os dois deslizam entre um pacote e o outro (0,2 s), sem piscar. <b>No app</b>, a linha entra só embaixo do mapa da VOLTA; o mapa pequeno da CARRO mostra as pancadas e fica sem linha.</p>
+  <div class="tab"><table>
+    <tr><th>O que foi conferido</th><th>Resultado</th><th>Origem (em <code>comissao/medicoes/linha-posicao/</code>)</th></tr>
+    <tr><td>Bordas da pista no projeto</td><td>Não existem. Só há a linha central oficial (495 pontos, a que você aprovou em 17/05); as barras de 12 m do editor de trechos são as linhas de entrada e saída de cada trecho, 30 m antes e depois do ápice, não a largura da pista; o editor da pista não tem foto de satélite.</td><td><code>LEIA-ME.md</code> (buscas e controle positivo); barras: <code>docs/_archive/backup-migrations-pre-renumeracao-2026-06-14/0029_seed_brasilia_segments_v2.sql:2-4</code></td></tr>
+    <tr><td>Erro horizontal que o RaceBox declara</td><td class="num">mediana 0,47 m · p95 0,51 m</td><td><code>medir-linha-posicao.saida.txt</code> (1)</td></tr>
+    <tr><td>Distância do carro até a linha central do desenho oficial</td><td class="num">mediana 9,3 a 9,7 m · p95 ~21 m</td><td>idem (2): o desenho serve para o mapa, não para medir o lado</td></tr>
+    <tr><td>Lado da pista no mesmo ponto, entre as 3 voltas válidas</td><td class="num">leque mediano 1,07 m · p95 2,43 · máx 3,80</td><td>idem (3): soma a linha real do piloto e o erro do GPS, então 1,07 m é o teto do erro relativo, não o erro do GPS sozinho</td></tr>
+    <tr><td>Volta 4 (entrou no box) contra a volta 3</td><td class="num">p95 24 m · máx 67 m</td><td>idem (3): o meio e o fantasma só usam volta válida e no traçado</td></tr>
+    <tr><td>Controles da régua</td><td class="num">0,00 m e 5,00 m</td><td>idem (4): a volta 3 contra ela mesma; um ponto empurrado 5 m de lado</td></tr>
+    <tr><td>Cor, no pior tipo de daltonismo: fantasma creme × freio · × acelera · × alivia</td><td class="num">26,5 · 31,6 · 23,4</td><td><code>cores-fantasma.saida.txt</code> (controles: freio × dourado repete 7,8, o motivo de o fantasma ter saído do dourado; dourado × dourado = 0)</td></tr>
+    <tr><td>Cor, no pior tipo: acelera × freio · acelera × alivia</td><td class="num">45,8 · <b>15,6</b></td><td>idem: o 15,6 fica abaixo de ~20, a linha onde a separação é fácil; declarado e não mexido</td></tr>
+    <tr><td>Contraste sobre o fundo <code>#050505</code>: acelera · alivia · fantasma</td><td class="num">9,5 · 8,0 · 17,9 :1</td><td><code>contraste-linha.saida.txt</code> (controles: freio repete 6,6, o azul antigo 5,5 e o texto creme 17,9 do item 5)</td></tr>
+  </table></div>
+  <p style="margin-top:12px"><b>O que isso permite, com honestidade.</b> A linha mostra de que lado o carro passa em relação ao meio das voltas válidas e à melhor; não separa centímetros, porque o leque entre as voltas válidas (mediana 1,07 m, p95 2,43, máximo 3,80) já soma a linha do piloto e o erro do GPS. Sem as bordas, ela não diz a distância do muro nem "por fora / por dentro": as pontas são ±5 m em volta do meio, não os limites da pista (pergunta 7 do painel). A deriva do GPS de um dia para o outro não foi medida (há uma gravação só com RaceBox nesta pista). <b>Cores:</b> vermelho e azul são especificação sua; o vermelho fura a regra de 09/07 ("vermelho só para crítico"), por isso a cor do freio está no painel (pergunta 8). A linha usa a família do G longitudinal (vermelho, azul, cinza), separada da família do tempo (verde-água ganhou, âmbar perdeu); o ciano da referência <code>#7DD3FC</code> e este azul <code>#38BCFF</code> dão só 4,4 de separação no pior tipo (<code>cores-fantasma.saida.txt</code>), por isso no app será preciso ficar com um azul só (item 5).</p>
+
+  <!-- ================================================================== -->
+  <h2>1c. Os seus 6 itens de 06/11: como ficaram na TV do navegador e onde entram no app</h2>
+  <p>Prontos e provados em desenvolvimento em 07/11, só no modo TV de <code>_design-reference/mockup-command-box-vista-piloto.html</code>; nada foi para o ar. As contas moram no cérebro dos blocos (<code>cerebro-tv-blocos-gps.js</code>: <code>faixa.anteriores</code>, <code>tempoG</code>, <code>nuvemG</code>, <code>posicao</code>), provadas em <code>npm run smoke:tv-tempo-nuvem-posicao</code> (44/44 em 07/11, depois do conserto da linha). O app ainda não recebe nenhuma delas: o cérebro empacotado nele (<code>ios/p1fast-tv/Resources/cerebro-tv.js</code>) só leva o que a entrada dele alcança e não as tem (busca: 0; controle <code>medirFrenagem</code>: 2), e a tela em Swift não as lê (busca nos <code>.swift</code>: 0 arquivos; controle "freadas": 4). Falta abrir a porta do app, reempacotar e desenhar. Foto de prova com o replay tocando: <code>medicoes-tela/foto-tv-replay-tocando-20261107.saida.txt</code> (0 cortes, 0 fora da caixa, letra mínima 6,5 px, avisos e erros 0; a única sobreposição é o selo REPLAY sobre o vídeo, de propósito).</p>
+  <div class="tab"><table>
+    <tr><th>Seu pedido</th><th>Como ficou na TV do navegador</th><th>Onde entra no app</th></tr>
+    <tr><td>1. Faixa da volta com as 3 voltas anteriores</td><td>A velocidade das 3 últimas voltas fechadas por baixo da volta atual: cada volta mantém a cor pelo número dela (violeta <code>#A78BFA</code>, rosa <code>#F472B6</code>, verde-água <code>#2DD4BF</code>) e a força cai da mais nova à mais velha (0,9 · 0,62 · 0,38); legenda "vN" e "*não vale" na volta descartada.</td><td>VOLTA, na faixa de baixo. No app, o verde-água desta volta é da mesma família do "ganhou tempo" <code>#4DE8C4</code> (item 5): uma das duas troca de cor.</td></tr>
+    <tr><td>2. Mapa maior</td><td>Pista 1,34× maior que antes, inteira dentro do quadro (medido com <code>medir-pista.cjs</code>, ficha da obra).</td><td>VOLTA, o mapa grande.</td></tr>
+    <tr><td>3. Vídeo maior</td><td>16:9 em 40% da largura, sem as faixas pretas que sobravam no bloco antigo de 30% × 45%.</td><td>Por enquanto o app fica sem vídeo (item 10).</td></tr>
+    <tr><td>4. Linha de posição embaixo da pista</td><td>Item 1b.</td><td>VOLTA, embaixo do mapa.</td></tr>
+    <tr><td>5. Quadro do tempo acelerando e freando</td><td>"Tempo da volta · pela força G" no alto: tempo ganhando velocidade, aliviando e freando da volta em curso, da última válida e da melhor válida, com o aviso "pé no fundo de verdade só com o sensor da FuelTech".</td><td>VOLTA ou STINT, a decidir no desenho do app.</td></tr>
+    <tr><td>6. Mapa acumulado de força G sobre o vídeo</td><td>Nuvem translúcida do G longitudinal × G lateral de todas as voltas, no lado direito do vídeo; a força de cada casa já vem pronta do cérebro e a tela só pinta (a trava <code>gps-tv</code> reprovou quando a tela fazia essa conta).</td><td>CARRO, no círculo de G.</td></tr>
+  </table></div>
+
+  <!-- ================================================================== -->
+  <h2>2. Como a TV troca de tela e como se usa o controle</h2>
+  <ol>
+    <li><b>Proposta (a troca automática é decisão sua, no painel): quem escolhe a tela é o estado do carro, dito pelo cérebro:</b> sem dado → ESPERA (que roda a melhor volta do dia em REPLAY, nunca tela parada); andando → VOLTA; parado no box → STINT. Hoje não há troca automática: o app tem duas abas fixas, "Ao vivo" e "Freadas" (<code>App/P1FastTVApp.swift:14-17</code>); o estado do carro é conta nova no cérebro.</li>
+    <li><b>Um corte por volta:</b> volta fechada e válida → CURVAS por ~10 s, com o carro na reta → volta para VOLTA. Volta que não conta não corta; vira o cartão "não conta".</li>
+    <li><b>Cartões, um por vez, com 4 s ou mais entre eles:</b> NOVA MELHOR, NÃO CONTA, SINAL VOLTOU (com o tamanho do buraco).</li>
+    <li><b>Queda de sinal não corta:</b> a tela congela, esmaece para 45% e o selo conta os segundos.</li>
+    <li><b>A mão no controle manda:</b> aparece MANUAL ao lado do selo; 90 s sem toque, volta ao automático.</li>
+    <li><b>O estudo nunca começa sozinho.</b> Dentro dele, uma faixa fina "AO VIVO · V6 · Δ" fica sempre visível; só volta sozinho ao vivo com o replay tocando, o carro na pista e 2 min sem toque.</li>
+  </ol>
+  <p><b>Controle.</b> Ao vivo: ←→ troca a visão, clique fixa, Play/Pause abre o estudo na última volta fechada, e o botão Menu não sai do app sem confirmar (no tvOS, Menu na tela principal devolve à tela inicial e tira a TV do ar). No estudo: ←→ curva, ↑↓ volta, Play/Pause toca, segurar o clique = 0,25×. Tudo funciona só com deslizar e clicar, porque a Apple TV do box é a <b>4K de 2017</b> (AppleTV6,2, chip A10X), vendida com o controle de superfície de toque, sem o anel de clique do modelo de 2021 (conferente, 07 #84). Falta conferir qual controle está fisicamente no box.</p>
+
+  <!-- ================================================================== -->
+  <h2>3. Os 11 erros de fonte (consertar antes de qualquer tela nova)</h2>
+  <p>10 do crítico (06 §5) e 1 do conferente (o 4b). Todo conserto mora no cérebro em JavaScript, nunca no Swift; cada um nasce com uma prova automática e um caso que tem de reprovar, conferido na gravação de 31/10 pelo emissor de teste no canal de desenvolvimento. Ordem do crítico (06 §5).</p>
+  <div class="tab"><table>
+    <tr><th>#</th><th>Erro</th><th>Prova</th><th>O que o box veria</th><th>Conserto</th></tr>
+    <tr><td>1</td><td>O descarte não pega a volta que entra no box.</td><td>31/10: nenhuma das 4 voltas descartada; a volta 4 levou 177,037 s, o último trecho dela levou 30,822 s contra 12,7–13,0 s nas outras, e no S ela fez 8,403 s sem freada detectada contra 9,221–9,432 s (<code>medir-3110.saida.txt</code>, <code>medir-3110-b.saida.txt</code>).</td><td>Volta ideal 155,172 s com a volta 4 e 156,651 s sem ela; tempo escondido 2,169 × 0,690 s (<code>critico/ideal-sem-v4.mjs</code>, rodado de novo em 06/11). A melhor passagem de 5 das 7 curvas vem da volta 4.</td><td>Validade por trecho, não só por volta, numa regra única no cérebro.</td></tr>
+    <tr><td>2</td><td>Três "melhor" e várias "ideal" no mesmo pacote.</td><td>O app mostra a melhor de todas; o quadro usa a melhor válida; o coach usa a melhor passagem; média e consistência contam as descartadas (06 §5, conferido no 07). Para a ideal de 31/10 circulam 5 números: 155,172 s (cérebro, por trechos), 157,263 s (cérebro, por setores), 154,942 e 154,124 s (fichas de outro ramo) e 156,651 s (conta do crítico sem a volta 4); os dois do cérebro foram rodados de novo nesta síntese.</td><td>Duas telas da mesma TV dizendo "MELHOR" com números diferentes.</td><td>Uma função de referência, com nome e motivo no pacote ("melhor válida do dia · V3"), usada por todos os blocos.</td></tr>
+    <tr><td>3</td><td>Buraco de sinal em cima da linha de chegada.</td><td>A chegada usa o horário do 1º ponto depois do buraco e não marca a volta (<code>chegada-gps.js:51-60</code>; lido no código, não medido).</td><td>"Nova melhor" falsa, e tudo passa a medir contra ela.</td><td>Marcar a volta como não confiável, tirá-la da referência e cortar o rastro no buraco.</td></tr>
+    <tr><td>4</td><td>A conta das freadas é refeita do zero a cada volta, na linha que desenha a tela.</td><td>Sem JIT: 3.386 · 5.372 · 6.693 · 8.789 ms nas voltas 1 a 4 (<code>conferente/bench-jitless.txt</code>); com JIT, 418 a 1.049 ms (<code>bench-jit.txt</code>).</td><td>A TV para no instante em que a volta fecha, que é quando o box olha (estimativa: não medido no aparelho).</td><td>Freadas incrementais, fora da linha da tela.</td></tr>
+    <tr><td>4b</td><td>As pancadas repetidas também são refeitas do zero a cada quadro (achado do conferente).</td><td>Com o dado real do canal (com gVert), o quadro sobe de 0,03 ms para 8,08 ms ao longo de 14 min (<code>bench-quadro-cresce.txt</code>), com 784 grupos de pancada (contagem do 07 §4). Causa provável, não provada (07 §3 item 1): o agrupamento em <code>cerebro-gps-tv.js:106-121</code>, chamado em <code>:535</code>.</td><td>Num dia de 6 h, travada mesmo entre voltas (estimativa).</td><td>A mesma receita: medir uma vez e somar.</td></tr>
+    <tr><td>5</td><td>O app nunca reinicia a sessão.</td><td><code>ModeloTV.swift</code> não chama <code>reiniciar</code> (05 A6).</td><td>TV ligada desde ontem mede hoje contra ontem.</td><td>Regra de "sessão nova" no cérebro (dia novo, muito tempo sem dado).</td></tr>
+    <tr><td>6</td><td>O gatilho do box depende de o notebook continuar transmitindo.</td><td>Pede 20 s parado (<code>cerebro-gps-tv.js:79-80</code>); na 31/10 a gravação acabou ~10 s depois da parada.</td><td>O STINT automático não entra e a TV cai em SEM SINAL.</td><td>O cérebro expõe "parado desde" e trata "a transmissão acabou com o carro parado" como o mesmo estado.</td></tr>
+    <tr><td>7</td><td>Comprimento de pista errado no comentário do código.</td><td><code>cerebro-gps-tv.js:76</code> diz 2,1 km; a volta medida no GPS tem 5.242 a 5.354 m (<code>medir-3110.saida.txt</code>), o traçado nominal 5.476 m.</td><td>O "mesmo lugar" das pancadas vale ±32 m, não ±13 m; cada casa da faixa tem ~27 m, não ~10 m.</td><td>Corrigir o comentário, pôr a tolerância em metros e dizer na faixa que ela mostra velocidade, não freada.</td></tr>
+    <tr><td>8</td><td>"Repetir a curva" começa com o piloto já freando.</td><td>O trecho vai da linha de entrada à de saída; em 27 das 28 passagens a pisada foi 21,7 a 89,2 m antes da linha (<code>medir-3110.saida.txt</code>).</td><td>O estudo de freada mostra a freada pela metade.</td><td>Janela da curva começando na pisada.</td></tr>
+    <tr><td>9</td><td>O replay da nuvem perde <code>gVert</code> e <code>giroZ</code>.</td><td>21.026 de 21.026 pontos têm os dois na gravação, e 0 depois de <code>pontosDaGravacao</code> (<code>medir-3110.saida.txt</code>).</td><td>Pancadas e traseira somem no estudo de outro dia.</td><td>Repassar os dois campos.</td></tr>
+    <tr><td>10</td><td>Três réguas de "freou no ponto".</td><td>3 m no desenho de 15/06 e em <code>TelaFreadas.swift:186</code>; 5 m em <code>cerebro-tv-blocos-gps.js:347</code>.</td><td>Na Bruxa (faixa de 2,8 m) e no S (3,8 m), o "no ponto" sairia por acaso (estimativa).</td><td>Uma régua só: 5 m.</td></tr>
+  </table></div>
+  <p style="margin-top:12px"><b>Ordem:</b> 1 e 2 juntos (sem eles nenhum número é verdadeiro), depois 3, depois 4 e 4b (sem eles a TV não está viva no momento que importa), depois 5 e 6 (a troca automática depende deles), 7, 8 e 9 (pesam no estudo) e, por fim, 10.</p>
+
+  <!-- ================================================================== -->
+  <h2>4. Desempenho: o que foi medido</h2>
+  <p>"Sem JIT" (sem o compilador rápido do JavaScript) é o Node com <code>--jitless</code>, a melhor aproximação no Mac do JavaScript rodando dentro de um app da Apple TV: há indício, no fórum de desenvolvedores da Apple, de que o JIT não liga ali (07 #80), mas nenhum documento oficial da Apple; só o aparelho confirma. Nada desta tabela foi medido no aparelho; a Apple TV de 2017 deve ser mais lenta que o M2 Pro (estimativa).</p>
+  <div class="tab"><table>
+    <tr><th>O que</th><th>Com JIT</th><th>Sem JIT</th><th>Origem (em <code>comissao/medicoes/</code>)</th></tr>
+    <tr><td>Quadro que a tela pede 10×/s, com o dado real do canal</td><td class="num">2,97 ms (p99 9,71)</td><td class="num">3,82 ms (p99 13,69)</td><td><code>conferente/bench-jit.txt</code>, <code>bench-jitless.txt</code></td></tr>
+    <tr><td>O mesmo, sem gVert (como o arquiteto mediu)</td><td class="num">0,05 ms (p99 0,15)</td><td>—</td><td><code>conferente/bench-jit-semgvert.txt</code> (controle: reproduz o 05)</td></tr>
+    <tr><td>Quadro: 200 primeiros × 200 últimos pedidos (14 min)</td><td class="num">0,03 → 8,08 ms</td><td>—</td><td><code>conferente/bench-quadro-cresce.txt</code></td></tr>
+    <tr><td>Freadas ao fechar as voltas 1 a 4</td><td class="num">418 · 642 · 760 · 1.049 ms</td><td class="num">3.386 · 5.372 · 6.693 · 8.789 ms</td><td><code>conferente/bench-jit.txt</code>, <code>bench-jitless.txt</code></td></tr>
+    <tr><td>Replay: montar o índice da sessão</td><td class="num">283 ms</td><td class="num">8.002 ms</td><td><code>conferente/bench-replay-jit.txt</code>, <code>-jitless.txt</code></td></tr>
+    <tr><td>Replay: voltar ao início da última volta (refaz do zero)</td><td class="num">208 ms</td><td class="num">6.289 ms</td><td>idem</td></tr>
+    <tr><td>Memória que fica, pacote do app, 14 min</td><td class="num">17,7 MB (19,9 com gVert), memória do processo inteiro, contexto incluído (07 #118)</td><td>—</td><td><code>conferente/bench-replay-jit.txt</code></td></tr>
+  </table></div>
+  <p style="margin-top:12px"><b>A receita do arquiteto (05 parte A):</b> três trilhas separadas (rede, cérebro, tela); o mesmo cérebro em duas cópias, uma leve para o ao vivo e uma pesada para estudo e freadas; a tela só lê o pacote pronto e desenha a 60 quadros/s, mostrando o carro ~0,3 s atrás e andando entre dois pontos reais do GPS (25 por segundo), sem nunca projetar para a frente; o estudo pré-montado por volta para os pulos ficarem abaixo de 300 ms. Metal (a camada gráfica pesada da Apple) só se a medição no aparelho pedir.</p>
+
+  <!-- ================================================================== -->
+  <h2>5. Sistema visual corrigido</h2>
+  <p>Contraste pela régua WCAG sobre fundo <code>#050505</code>; "daltônico" é a diferença de cor CIEDE2000 depois de simular deuteranopia, o tipo mais comum (acima de ~20 separa fácil num traço, abaixo de ~10 confunde). Contas refeitas nesta síntese: <code>avaliador/contas/rodar.py</code>, <code>candidatos.py</code> e <code>avaliador/ambar-perda.py</code>; as da linha de posição em <code>linha-posicao/cores-bolinha.py</code> (desenho de 06/11, com anel ciano), <code>cores-fantasma.py</code> e <code>contraste-linha.py</code> (desenho de 07/11, o que está na TV do navegador). Nas duas linhas da linha de posição, o número de daltonismo é o <b>pior dos três tipos</b> (protan, deutan, tritan), uma régua mais dura que a das outras linhas. A regra do avaliador "uma família de cor por tela" (08 §3.3, <code>08-avaliador-visual.md:137-139</code>) fica com uma <b>exceção pedida por você</b>: na VOLTA, o mapa continua pintado só pelo resultado (ganhou/perdeu), mas a mesma tela terá a família do G longitudinal na linha de posição, fora do mapa (sua ordem de 23h55), e as cores das voltas anteriores na faixa de baixo.</p>
+  <div class="tab"><table>
+    <tr><th>Papel</th><th>Cor</th><th>Contraste</th><th>Par que importa (daltônico)</th><th>Regra</th></tr>
+    <tr><td>Carro ao vivo e selo AO VIVO</td><td><span class="sw" style="background:#FF7A1A"></span><code>#FF7A1A</code></td><td class="num">7,8:1</td><td>× ciano: 51,0</td><td>Laranja = agora. O selo deixa de ser verde (<code>TelaTV.swift:18</code>), porque verde é "ganhou".</td></tr>
+    <tr><td>Toda referência no mapa (fantasma do mapa, linha da melhor)</td><td><span class="sw" style="background:#7DD3FC"></span><code>#7DD3FC</code></td><td class="num">12,2:1</td><td>× carro: 51,0</td><td>Ciano em todas as visões; é o par mais seguro da paleta. A exceção é o fantasma da linha de posição, creme (mais abaixo nesta tabela).</td></tr>
+    <tr><td>Número "melhor" e cartão de recorde</td><td><span class="sw" style="background:#D4AF37"></span><code>#D4AF37</code></td><td class="num">9,7:1</td><td>× carro: <b>3,8</b></td><td>Ouro só no número e no recorde, nunca como linha ao lado do carro: é o defeito nº 1 da paleta proposta.</td></tr>
+    <tr><td>Ganhou tempo</td><td><span class="sw" style="background:#4DE8C4"></span><code>#4DE8C4</code></td><td class="num">13,3:1</td><td>× perdeu (âmbar): 27,2</td><td>Verde-água no lugar do verde <code>#6BCF6B</code>, que dava só 7,1 contra o vermelho proposto.</td></tr>
+    <tr><td>Perdeu tempo</td><td><span class="sw" style="background:#F59E0B"></span><code>#F59E0B</code></td><td class="num">9,5:1</td><td>× ganhou: 27,2 · × carro: 3,8</td><td>Âmbar fica pela sua regra de 09/07 (vermelho só crítico). O avaliador propôs framboesa <code>#E8475F</code>; o âmbar separa melhor do ganhou (27,2 × 23,6), mas quase some ao lado do carro e do ouro (3,8 e 3,2), por isso a forma é obrigatória: perda = contorno vazio na fita; carro = ponto.</td></tr>
+    <tr><td>Freia / acelera / alivia (FREADA e a bolinha da linha de posição): a família do G longitudinal</td><td><span class="sw" style="background:#FF5A4E"></span><code>#FF5A4E</code> / <span class="sw" style="background:#38BCFF"></span><code>#38BCFF</code> / <span class="sw" style="background:#9AA3B2"></span><code>#9AA3B2</code></td><td class="num">6,6 / 9,5 / 8,0</td><td>pior tipo: acelera × freia 45,8 · acelera × alivia <b>15,6</b> · acelera × ciano <b>4,4</b></td><td>Vermelho e azul são especificação sua (22h49) e trocam o verde-água que o avaliador dava à fase «acelera» do G; o azul da TV do navegador é <code>#38BCFF</code>, não mais o <code>#3B82F6</code> de 06/11. Saem do G medido, não de pedal. O vermelho fura a regra de 09/07 ("vermelho só crítico"), declarado e levado ao painel. Os dois números em negrito ficam abaixo de ~20: acelera × alivia está declarado; acelera × ciano obriga o app a escolher um azul só.</td></tr>
+    <tr><td>Fantasma da linha de posição</td><td><span class="sw" style="background:#F5F0E0"></span><code>#F5F0E0</code> vazado</td><td class="num">17,9</td><td>pior tipo: × freia 26,5 · × acelera 31,6 · × alivia 23,4</td><td>Creme no lugar do dourado, que dava 7,8 contra o vermelho do freio. Sem o zero do G, a bolinha também fica creme: a forma separa (cheia × vazada).</td></tr>
+    <tr><td>Texto 1 / 2 / 3</td><td><span class="sw" style="background:#F5F0E0"></span><code>#F5F0E0</code> 100% · 62% · 45%</td><td class="num">17,9 · 7,0 · 4,1</td><td>—</td><td>Texto 3 sobe de 38% (3,1:1) para 45%, só a partir de 48 pt, nunca no que precisa ser lido em 2 s.</td></tr>
+    <tr><td>Selo esperando / sem sinal / REPLAY</td><td><span class="sw" style="background:#F59E0B"></span>vazado · <span class="sw" style="background:#EF4444"></span><code>#EF4444</code> · <span class="sw" style="background:#C9A961"></span><code>#C9A961</code></td><td class="num">9,5 · 5,4 · 9,1</td><td>âmbar × laranja: 3,8</td><td>Sempre forma + palavra, nunca só a cor.</td></tr>
+  </table></div>
+  <h3>Letra, traço e movimento (avaliador, 08 §3)</h3>
+  <ul>
+    <li><b>Letra:</b> herói 220 pt, primário 120, secundário 72, valor 48 (piso de qualquer número), rótulo 34 pt seminegrito (era 30 pt médio). Peso leve só de 120 pt para cima; a Apple pede evitar letra fina na TV.</li>
+    <li><b>Traço:</b> a TV da foto é uma HQ de 32"; os modelos desse tamanho à venda são HD 1366×768 (anúncio, conferir a etiqueta), então 1 pt vira 0,71 pixel. Ressalva: a foto parece tirada numa sala, e a TV do box pode ser outra; o 0,71 vale só para esta. 2 pt só para divisória; 3 pt para linha que informa; 6 pt para traço com cor; 8–10 pt para o que se lê de longe.</li>
+    <li><b>Movimento:</b> número troca seco; posição anda em linha reta entre pontos reais; o mapa é a câmera (600 ms, sem quique) e não persegue o carro; cartões entram em 350 ms; o pulso do selo passa de 1 s para 2 s, só em AO VIVO; respeitar o "Reduzir movimento" do tvOS; forçar o modo escuro (hoje o app não força: nada no <code>Info.plist</code>).</li>
+    <li><b>Fundo:</b> o avaliador propõe <code>#050505</code> neutro com luz quente a 3–4% e vinheta, entregue como imagem pronta com pontilhado. É mudança no estilo da casa: decide-se depois do teste de cor na própria TV (item 7).</li>
+  </ul>
+
+  <!-- ================================================================== -->
+  <h2>6. As 5 técnicas que mais elevam o app (avaliador, 08 §5)</h2>
+  <div class="tab"><table>
+    <tr><th>Técnica</th><th>O que é</th><th>Referência mundial</th><th>O que falta</th></tr>
+    <tr><td>Fantasma com régua do duelo</td><td>A referência andando à frente ou atrás numa régua de ±60 m centrada no carro, mais um arco sobre a pista quando a distância passa de ~25 m.</td><td>O carro fantasma da F1 (estreou em 2025, só depois da classificação, editado à mão); a "delta bar" dos painéis AiM.</td><td>A conta "onde estava a referência neste instante" no cérebro.</td></tr>
+    <tr><td>Pista pintada por ganho/perda + fita de trechos</td><td>Cada trecho pintado quando o carro sai dele: verde-água ganhou, âmbar perdeu, neutro abaixo de ±0,05 s; na faixa de baixo, a mesma fita com estado por preenchimento.</td><td>"Track Dominance" da AWS na F1; mapa de ganho/perda do MoTeC; minissetores da F1.</td><td>Os tempos por trecho existem; a cor tem de sair pronta do cérebro.</td></tr>
+    <tr><td>Fita do Δ ao longo da volta</td><td>A diferença por posição com a área preenchida, sobre a velocidade desta volta × a referência, com as 7 curvas nomeadas.</td><td>Canal "variance" do MoTeC i2; Delta-T do VBOX.</td><td>Já existe no cérebro (<code>faixa.delta</code>); falta a porta do app.</td></tr>
+    <tr><td>A curva que acabou + câmera do mapa</td><td>No estudo, a curva em tela cheia redesenhada sobre a referência, com 0,25×. Ao vivo, o crítico cortou o cartão a cada curva; fica a coluna de CURVAS enchendo.</td><td>Replay instantâneo das transmissões; "Braking Performance" da AWS.</td><td>A série da passagem existe, mas a porta corta.</td></tr>
+    <tr><td>G-G com rastro e contorno da sessão</td><td>Ponto vivo, rastro de 1,5 s que esmaece e o contorno do máximo já mostrado na sessão.</td><td>"G-G traction circle" do Garmin Catalyst 2; círculo de atrito do MoTeC e da AiM.</td><td>O contorno da sessão é conta nova.</td></tr>
+  </table></div>
+
+  <!-- ================================================================== -->
+  <h2>7. A tela azul da foto de 06/11, 21h48</h2>
+  <p>Medido pelo avaliador sobre a foto (<code>medicoes/foto/foto-tv-2148.jpg</code>, convertida antes com <code>sips -s format bmp</code>, porque o script <code>foto/amostrar.py</code> lê BMP). Ressalva: a foto parece tirada numa sala, e a TV do box pode ser outra. Moldura preta da TV <b>12/10/13</b> (RGB); fundo da tela <b>0/53/180 e 0/57/186</b>; dentro do laço da pista 1/25/115; o app pede <code>#0A0E18</code> = 10/14/24. A TV está emitindo muita luz azul onde o app pede quase-preto.</p>
+  <p><b>Leitura (hipóteses, em ordem de peso, nenhuma provada):</b> (1) a TV levanta o preto e satura (modo de imagem "vívido", contraste dinâmico, temperatura fria de fábrica); (2) o app pede um quase-preto azulado, e o que a TV levanta, levanta azul; (3) a câmera exagera (luz quente da sala, foto superexposta); (4) o rastro e a pista somam azul. O rastro não explica: o azul foi medido no FUNDO da tela, onde não há rastro (e, na sessão inteira, as cores azuladas do rastro só aparecem abaixo de 100 km/h, 831 de 4.593 pontos, 18%, conta sobre <code>medir-3110.saida.txt</code>).</p>
+  <p><b>Como provar (roteiro do avaliador, não testado):</b> (1) ler o pixel da tela renderizada na bancada do Mac; (2) uma tela de aferição escondida no controle, com quadrados de preto puro, dos fundos candidatos e da paleta; (3) você fotografa com exposição travada e uma folha branca ao lado; (4) ajustes de 2 minutos: Apple TV em 1080p SDR 60 Hz, TV em modo Padrão/Cinema, temperatura Normal/Quente, sem contraste dinâmico; (5) o fundo novo se escolhe na TV do box, de noite e de dia.</p>
+
+  <!-- ================================================================== -->
+  <h2>8. O que o conferente derrubou (07 §3)</h2>
+  <p>137 afirmações conferidas: 127 confirmadas (10 com ressalva), 6 erradas, 4 não verificáveis (contagem do próprio 07 sobre a coluna de veredito da tabela dele). Controles: a régua confirmou o que devia (0,583 s do Placar, e 0,000 s onde a melhor passagem é da melhor volta) e derrubou o que devia (volta de 2,1 km).</p>
+  <div class="tab"><table>
+    <tr><th>Afirmação errada</th><th>O certo</th><th>Peso</th></tr>
+    <tr><td>"O que a tela pede 10×/s é barato" (05)</td><td>Com o dado real do canal, 2,97 ms e crescendo até 8 ms em 14 min (item 4).</td><td>Alto</td></tr>
+    <tr><td>"200 casas ≈ 10 m, volta de 2,1 km" (01, 04)</td><td>Volta de 5,24 a 5,35 km no GPS; ~26,7 m por casa (27,4 m pelo traçado nominal).</td><td>Médio</td></tr>
+    <tr><td>"O Δ muda ~4 vezes por segundo" (04)</td><td>~1,3 vez por segundo na média (estimativa); o número grande anda em degraus de quase 1 s, e quem dá vida à VOLTA é o fantasma.</td><td>Médio</td></tr>
+    <tr><td>"A Apple TV do box é a 4K de 2021" (03)</td><td>É a 4K de 2017 (A10X), com controle de superfície de toque.</td><td>Médio</td></tr>
+    <tr><td>"O app pegou o tom do meio do degradê do atelier" (04)</td><td><code>#0A0E18</code> é a cor da página do mockup, não do degradê; a recomendação de fundo continua de pé.</td><td>Baixo</td></tr>
+    <tr><td>"Rastro de ~1.370 pontos por volta" (05, estimativa)</td><td>~1.150 por volta (4.593 em 4 voltas).</td><td>Baixo</td></tr>
+  </table></div>
+
+  <!-- ================================================================== -->
+  <h2>9. Ordem de construção (cada passo deixa algo vivo na TV)</h2>
+  <ol>
+    <li><b>Antes do próximo dia de pista:</b> conta Apple paga (o perfil grátis vence ~13/11), conta própria da TV antes de a nuvem fechar o acesso anônimo e a porta só de leitura para o plano e as gravações (pergunta 5 do painel); o que for escrita no ar (a conta da TV, a porta na nuvem) vai em pacote e só sobe com a sua frase.</li>
+    <li><b>A fonte:</b> os erros do item 3, na ordem, com prova automática.</li>
+    <li><b>VOLTA viva, com a base fluida dentro dela</b> (três trilhas, carro entre pontos reais a 60 quadros/s, mapa em camadas, medidor de quadros, tela de aferição de cor, modo escuro forçado, sem barra de abas): Δ, barra fixa, fantasma, régua do duelo, a faixa com as 3 voltas anteriores, o mapa maior e a linha de posição como na TV do navegador, sem bordas (pergunta 7).</li>
+    <li><b>CURVAS</b> e o corte automático de 10 s por volta.</li>
+    <li><b>STINT</b>, com o carro no box rodando a melhor volta em REPLAY e o "pronto para sair".</li>
+    <li><b>FREADA e o estudo sem vídeo</b> (o estudo do dia sai da memória do app; a porta só de leitura só é necessária para estudar outro dia; estudo pré-montado por volta).</li>
+    <li><b>CARRO.</b></li>
+    <li><b>Vídeo:</b> primeiro o do replay, depois o ao vivo, pelos caminhos que você escolher (item 10).</li>
+  </ol>
+
+  <!-- ================================================================== -->
+  <h2>10. Decisões que ficam para depois (não estão no painel de agora)</h2>
+  <ul>
+    <li><b>Vídeo ao vivo na TV</b> (05 risco 1): sem vídeo por enquanto, com aviso; HLS da Daily, 12 a 20 s atrás do dado; ou WebRTC com outro fornecedor, abaixo de 1 s. O arquiteto recomenda ficar sem vídeo agora e usar WebRTC quando o replay estiver de pé.</li>
+    <li><b>Vídeo do replay</b> (05 risco 2): manter a gravação da Daily (decisão de 30/10, hoje travada por login, chave e plano pago) ou o notebook subir o próprio arquivo em MP4 (~1,1 GB por hora).</li>
+    <li><b>TV que reinicia no meio do stint</b> perde as voltas anteriores: aceitar com aviso agora; depois, o notebook sobe a gravação em partes.</li>
+    <li><b>Onde o cérebro roda:</b> ao vivo dentro da TV (já provado, menos atraso); o estudo pré-montado na nuvem quando ela processar. Há uma contradição aberta em <code>docs/ARQUITETURA_DEFINITIVA.md</code> (§7 × §1).</li>
+    <li><b>Fundo novo da casa</b>, depois do teste de cor na TV (item 7).</li>
+  </ul>
+
+  <div class="pe">
+    Fontes: <code>comissao/BRIEFING.md</code>; os relatórios <code>01-engenheiro</code>, <code>02-chefe-equipe</code>, <code>03-piloto-coach</code>, <code>04-diretor-tv</code>, <code>05-arquiteto-tvos</code>, <code>06-critico</code>, <code>07-conferente</code> e <code>08-avaliador-visual</code>; scripts e saídas em <code>comissao/medicoes/</code> (bench, critico, piloto, contas, foto, conferente, avaliador e linha-posicao); a foto da TV do navegador em <code>medicoes-tela/</code>. Cópias de cada versão das duas páginas e do painel antes de cada revisor: <code>_versoes/</code>. Pasta da obra: <code>/Users/imac/Projetos/p1fast-worktrees/tv-box-aovivo/.claude-exec/obra-plano-tvbox-app-20261106/</code>. Nada foi medido na Apple TV, na nuvem ou no canal de produção.
+  </div>
+
+</div>
+</body>
+</html>

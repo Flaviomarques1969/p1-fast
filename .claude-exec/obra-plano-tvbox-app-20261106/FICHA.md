@@ -471,3 +471,34 @@ Janela: «P1FAST - plano do app da TV Box». Só planejamento: nenhum código do
 - 01h46 CORREÇÃO desta retomada: a medição de 6 min NÃO tinha morrido — às 01h43 ela ainda rodava; terminou 01h45 e gravou medida4.txt
   (7179 bytes). Guardada em medicoes-tela/pista-do-mapa/medir-pos-aovivo-6min.saida.txt. Versão da aba conferida na própria aba
   (chave semFantasma presente; controle x=1794025733 sem ela). Uma 2ª medição de 6 min (mesma aba) roda agora para pegar a v4.
+- 01h53 2ª medição de 6 min (mesma aba, 01h43→01h49) guardada em medir-pos-aovivo-6min-b.saida.txt: legenda «a v3 passou fora da pista do
+  mapa neste ponto» vista (364 leituras; v3 = saída do box contada como válida) e «a v2 não tem GPS neste ponto» (86) — FALSO: a v2 tinha
+  GPS e era a entrada no box → CONSERTADO: texto «a vN não registrou passagem neste ponto» (cérebro, cópia em _versoes/antes-legenda-passagem-20261107/);
+  prova 57/57 (controle novo), contraprova 56/57 saída 1; linha de base sem falha (arquitetura 48 · gps-tv 106 · blocos 26 · faixa 37 · ápice 16 ·
+  quadro 35 · vídeo 60 · replay 65 · honesta 47); app reempacotado (impressão a26501a9ad140469, só a linha da impressão) → smoke:tv-app 40/40;
+  pacote do app segue com 0 blocoPosicao (controle medirFrenagem 2). Registro de correções: entrada nova.
+- 01h54 TEXTOS: ANEXO 1b APLICADO (anexo-1b-texto-novo.py com 3 linhas ao vivo: 30 s + 6 min + 6 min-b; exemplos trocados por casos vistos ao vivo:
+  «Reta → CURVA 2 (v1)», «CURVA DO PLACAR melhor −0,58 s»; o «−0,23 s» antigo não tinha fonte achada). Cópia: _versoes/ANEXO-antes-1b-novo-20261107.html.
+  PROPOSTA: rodapé 57/57 (cópia _versoes/PROPOSTA-antes-57-20261107.html). REVISOR-4 (Agent general-purpose, só leitura) RODANDO.
+  Depois: corrigir o que ele achar → montar painel (montar-painel.py) → abrir aba nova + painel + PROPOSTA + ANEXO → monitorar.sh.
+- 01h58 QUEIXA DELE: «porque a bolinha não está on line mostrando em que parte da pista ela está? está aparecendo aguardando o carro na pista».
+  Conferido: (1) a aba DELE (Chrome pid 935, lida por JXA) era x=1794023877 = carregada 00:57:57, ANTES da linha nova → abri a nova
+  (chrome-dev.sh abrir … x=1794027434; entra como aba quando ele for ao Chrome); (2) DEFEITO REAL na versão nova: blocoPosicao lê só
+  s.perfilAtual, que o cérebro só cria depois de o carro cruzar a linha de chegada (cerebro-gps-tv.js:512 «inicioVoltaT != null»; push em :371-376)
+  → página recém-aberta fica «aguardando o carro na pista» até 1 volta (medido 51–71 s nas 3 aberturas: esperouS das .saida.txt).
+  Medição em 2º plano: scratchpad desta sessão (f6e3e1d7…/scratchpad/espera.txt) — tempo até a bolinha na aba x=1794027434.
+  CONSERTO A FAZER (NÃO começado; esperar o REVISOR-4 acabar ou dar por perdido — medir e mexer no mesmo componente nunca juntos):
+  cerebro-gps-tv.js: guardar pontoAgora {p,kmh,x,y,gl,ga,z} a cada ponto com pos, sem depender de inicioVoltaT; snapshot pontoAgora
+  (só com guardarVoltas). cerebro-tv-blocos-gps.js blocoPosicao: q = último de perfilAtual OU s.pontoAgora; sem voltaAtual = só carro
+  (ghost null, semFantasma «falta uma volta válida fechada», verde null). Prova: controle novo «antes da 1ª chegada a bolinha já mede»
+  + contraprova no cérebro de hoje (cópia antes!) + linha de base + empacotar + smoke:tv-app; medir ao vivo numa aba recém-aberta.
+  Depois: ANEXO 1b (dizer que a bolinha aparece antes da chegada; fantasma só com volta fechada) → REVISOR-4 DE NOVO (o 1º viu o cérebro
+  antes deste conserto; se o relatório dele não estiver salvo em REVISOR-4-proposta.md, ele se perdeu) → painel → abrir → monitorar.sh.
+
+## RETOMADA 1107-0158 (07/11, conversa nova depois do /clear; escrita antes da 1ª escrita de código)
+- Passe × conferido agora: medição de espera TERMINOU (espera.txt: bolinha apareceu 70,4 s depois de abrir; canal com carro fresco
+  em 0,2 s; 349 leituras «aguardando o carro na pista») → guardada em medicoes-tela/pista-do-mapa/espera-bolinha-antes.saida.txt
+  (roteiro copiado em espera-bolinha.js). REVISOR-4: relatório NÃO salvo (sem REVISOR-4-proposta.md) → perdido, refazer no passo 4.
+  Emissor pid 51814 e servidor :5199 pid 77825 vivos (curl 200). Território: nenhuma reserva sobre esta worktree.
+  Impressão antes do conserto: cerebro-gps-tv.js 748f97b6…, cerebro-tv-blocos-gps.js 2fc4ef2c…, app cerebro-tv.js ba23453a…, mockup 5e53605f….
+- Agora: conserto «bolinha antes da 1ª chegada» (cópia em _versoes/antes-bolinha-sem-volta-20261107/).

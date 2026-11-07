@@ -13,8 +13,9 @@
 import { readFileSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
 import { pathToFileURL } from 'node:url';
-import { criarCerebroGpsTv, G_FREIO, G_ACEL } from '../web/command-box/cerebro/cerebro-gps-tv.js';
-// Mutação: BLOCOS=<cópia do cerebro-tv-blocos-gps.js> roda a prova contra outra versão
+// Mutação: BLOCOS=<cópia do cerebro-tv-blocos-gps.js> e/ou CEREBRO=<cópia do cerebro-gps-tv.js> rodam a prova contra outra versão
+// (a cópia precisa morar na mesma pasta do original, por causa dos imports relativos — ex.: <pasta>/_mut-*.js)
+const { criarCerebroGpsTv, G_FREIO, G_ACEL } = await import(process.env.CEREBRO ? pathToFileURL(process.env.CEREBRO).href : '../web/command-box/cerebro/cerebro-gps-tv.js');
 const B = await import(process.env.BLOCOS ? pathToFileURL(process.env.BLOCOS).href : '../web/command-box/cerebro/cerebro-tv-blocos-gps.js');
 const { criarCerebroTvBlocosGps, FAIXA_BINS, ANTERIORES_N, TEMPO_ACEL_G, TEMPO_G_TETO_S, NUVEM_G_PASSO, NUVEM_G_LIMITE,
   ladoNaPista, pontoNoCorte, ASFALTO_MEIA_U, ESCAPE_MEIA_U, VERDE_S, somarNuvemG, faseG } = B;
@@ -51,14 +52,17 @@ function rodar(pts, cada, aoPacote) {
   return { c, casa, s, b: casa.pacote(s), aceitos };
 }
 
-const amostras = [];   // posição a cada 25 pontos (≈ 1 s)
+const amostras = [];   // posição a cada 25 pontos (≈ 1 s), com volta em curso
+const antesR = [];     // idem, antes da 1ª chegada
 const casaRapida = (s) => criarCerebroTvBlocosGps().posicao ? criarCerebroTvBlocosGps().posicao(s) : null;   // o caminho da TV a 25 Hz
 const viuAnteriores = [];
 // o snapshot entrega o perfil da volta em curso por REFERÊNCIA (o array segue crescendo até a volta fechar): a amostra
 // guarda a cópia e a fase do último ponto daquele instante, senão a conta de depois veria a volta inteira
 const R = rodar(canal, 25, (s, b, p) => {
   const pa = s.perfilAtual ? s.perfilAtual.slice() : null;
-  if (b.posicao) amostras.push({ s, b, p, pa, faseUlt: pa && pa.length ? faseG(pa[pa.length - 1]) : null,
+  // antes da 1ª chegada (saída do box) já há posição desde 07/11 — essas leituras vão para `antesR` (seção 4b)
+  if (b.posicao && !s.voltaAtual) antesR.push({ s, b, q: s.pontoAgora ? { ...s.pontoAgora } : null, rapida: casaRapida(s) });
+  else if (b.posicao) amostras.push({ s, b, p, pa, faseUlt: pa && pa.length ? faseG(pa[pa.length - 1]) : null,
     va: s.voltaAtual ? { ...s.voltaAtual, trechos: s.voltaAtual.trechos ? s.voltaAtual.trechos.slice() : null } : null,
     rapida: casaRapida(s) });
   if (b.faixa && s.voltaAtual) viuAnteriores.push({ n: s.voltaAtual.n, ant: b.faixa.anteriores.map(a => a.n) });
@@ -335,6 +339,78 @@ t('régua ligada: a gravação de 31/10 fecha 4 voltas e a melhor é a 3', V.len
     }
     const pr = casa.posicao(s0);
     t('posicao(s) segue o carro: 10 pontos depois do snapshot, mede o ponto mais novo (mesmo array do perfil)', pr && pr.p === ultimoP && s0.perfilAtual.length > 10, [pr && pr.p, ultimoP]);
+  }
+
+  // ════ 4b) ANTES DA 1ª CHEGADA (queixa dele 07/11 01h58: «porque a bolinha não está on line mostrando em que parte da pista
+  // ela está? está aparecendo aguardando o carro na pista»): a TV aberta no meio da sessão ainda não viu a chegada e esperava
+  // por ela (51–71 s ao abrir, medido ao vivo). Agora a bolinha sai do ponto de agora do cérebro do GPS (s.pontoAgora).
+  // Régua: a conta da fonte (linha do mockup) sobre o lat/lng do PRÓPRIO ponto do canal; a chegada = 1º snapshot com voltaAtual.
+  {
+    const r3 = (x) => Math.round(x * 1000) / 1000;
+    const v3 = V.find(v => v.n === 3);
+    const abreT = v3.inicioT + (v3.fimT - v3.inicioT) * 0.3;   // TV aberta a 30% da volta 3
+    const resto = canal.filter(p => p.tWall >= abreT);
+    const c = criarCerebroGpsTv({ guardarVoltas: true }), casa = criarCerebroTvBlocosGps();
+    let primeiraBolaT = null, chegadaT = null, s0 = null, depois = 0, pVivo = null, pS0 = null, pr0 = null;
+    const lidas = [];
+    for (const p of resto) {
+      if (!c.feedGps(p)) continue;
+      const s = c.snapshot(p.tWall);
+      if (s.voltaAtual) { chegadaT = p.tWall; break; }
+      const pos = casa.posicao(s);
+      if (pos && pos.carro && primeiraBolaT == null) primeiraBolaT = p.tWall;
+      lidas.push({ p, pos, pac: casa.pacote(s).posicao });
+      if (lidas.length === 200) { s0 = s; pS0 = pos && pos.p; }
+      else if (s0 && depois < 10 && ++depois === 10) { pVivo = s.pontoAgora && s.pontoAgora.p; pr0 = casa.posicao(s0); }   // o snapshot velho, lido AGORA
+    }
+    const esperaAntigaS = chegadaT != null ? (chegadaT - resto[0].tWall) / 1000 : null;
+    t(`régua ligada: a TV aberta a 30% da volta 3 só vê a chegada ${esperaAntigaS != null ? virgula(esperaAntigaS) : '?'} s depois (≥ 20 s)`,
+      esperaAntigaS != null && esperaAntigaS >= 20, esperaAntigaS);
+    t('ANTES DA 1ª CHEGADA: a bolinha aparece ≤ 1 s depois de abrir (antes: só na chegada)',
+      primeiraBolaT != null && primeiraBolaT - resto[0].tWall <= 1000, primeiraBolaT != null ? (primeiraBolaT - resto[0].tWall) / 1000 : null);
+    t('antes da chegada: bolinha em toda leitura (≥ 400; a volta 3 é dentro da pista)', lidas.length >= 400 && lidas.every(x => x.pos && x.pos.carro),
+      [lidas.length, lidas.filter(x => !(x.pos && x.pos.carro)).length]);
+    const difSrc = lidas.filter(x => x.pos && x.pos.carro).map(x => { const g = geoParaCommandBox(x.p.lat, x.p.lng); return Math.abs(x.pos.carro.u - ladoFonte(g.x, g.y)); }).sort((p, q) => p - q);
+    // tolerância: o cérebro guarda x e y com 0,1 u (até 0,071 u de erro no ponto) e o lado com 0,1 u (0,05) → teto 0,13 u
+    t('antes da chegada: bolinha = a conta da fonte no lat/lng do ponto do canal (máx ≤ 0,13 u do arredondamento; mediana ≤ 0,05)',
+      difSrc.length > 0 && difSrc[difSrc.length - 1] <= 0.13 && difSrc[difSrc.length >> 1] <= 0.05, [difSrc[difSrc.length >> 1], difSrc[difSrc.length - 1]]);
+    t('antes da chegada: cor = fase do G do ponto do canal (freio/acel/alivio, com o zero do box)',
+      lidas.length > 0 && lidas.every(x => x.pos && x.pos.fase === faseG({ gl: typeof x.p.gLong === 'number' ? r3(x.p.gLong) : null, z: x.p.zeroOk === true })));
+    t('controle: antes da chegada a bolinha anda (≥ 20 posições diferentes na largura)', new Set(lidas.map(x => x.pos && x.pos.carro && x.pos.carro.frac)).size >= 20);
+    t('antes da chegada: sem fantasma e sem verde, motivo «falta uma volta válida fechada»',
+      lidas.length > 0 && lidas.every(x => x.pos && x.pos.ghost === null && x.pos.verde === null && x.pos.semFantasma === 'falta uma volta válida fechada'));
+    t('antes da chegada: posicao(s) = pacote(s).posicao', lidas.every(x => JSON.stringify(x.pos) === JSON.stringify(x.pac)));
+    t('antes da chegada: posicao(s) segue o carro — 10 pontos depois do snapshot mede o ponto mais novo (mesmo objeto)',
+      pr0 && pVivo != null && pr0.p === pVivo && pVivo !== pS0, [pr0 && pr0.p, pVivo, pS0]);
+    // deve faltar: ponto fora do mapa de Brasília → o carro não fica preso no último lugar
+    const c2 = criarCerebroGpsTv({ guardarVoltas: true });
+    let ult = null;
+    for (const p of resto.slice(0, 300)) if (c2.feedGps(p)) ult = p;
+    const comBola = casa.posicao(c2.snapshot(ult.tWall));
+    c2.feedGps({ ...ult, lat: ult.lat + 1, tWall: ult.tWall + 40 });
+    const longe = casa.posicao(c2.snapshot(ult.tWall + 40));
+    t('controle: ponto fora do mapa de Brasília → sem bolinha, com motivo (não congela no último lugar)',
+      comBola && comBola.carro && longe && longe.carro === null && /fora da pista do mapa/.test(longe.motivo), [comBola && !!comBola.carro, longe]);
+    // formato: com volta em curso, o ponto de agora = o último ponto do perfil (mesmos campos e arredondamento)
+    const c3 = criarCerebroGpsTv({ guardarVoltas: true });
+    let iguais = 0, diferentes = 0, kk = 0;
+    for (const p of canal) {
+      if (!c3.feedGps(p) || ++kk % 50) continue;
+      const s = c3.snapshot(p.tWall), pa = s.perfilAtual;
+      if (!pa || !pa.length || !s.pontoAgora) continue;
+      const u = pa[pa.length - 1], q = s.pontoAgora;
+      if (['p', 'kmh', 'x', 'y', 'gl', 'ga', 'z'].every(k => u[k] === q[k])) iguais++; else diferentes++;
+    }
+    t('com volta em curso: ponto de agora = último ponto do perfil (p, km/h, x, y, G, zero; ≥ 300 conferências)', iguais >= 300 && diferentes === 0, [iguais, diferentes]);
+    const semGuardar = criarCerebroGpsTv();
+    for (const p of resto.slice(0, 50)) semGuardar.feedGps(p);
+    t('controle: sem guardarVoltas o snapshot não leva ponto de agora (os outros usos do cérebro não mudam)', semGuardar.snapshot().pontoAgora === null);
+    // a gravação desde o box: antes da 1ª chegada (saída do box) há posição — dentro da pista com bolinha, no box com motivo
+    t('gravação desde o box: antes da 1ª chegada já há posição (régua ligada)', antesR.length > 0, antesR.length);
+    t('gravação desde o box: antes da 1ª chegada nunca há fantasma nem verde; bolinha com «falta volta», sem bolinha com motivo',
+      antesR.every(x => x.b.posicao.ghost === null && x.b.posicao.verde === null
+        && (x.b.posicao.carro ? x.b.posicao.semFantasma === 'falta uma volta válida fechada' : /fora da pista do mapa/.test(x.b.posicao.motivo))));
+    t('gravação desde o box: posicao(s) = pacote(s).posicao também antes da chegada', antesR.every(x => JSON.stringify(x.rapida) === JSON.stringify(x.b.posicao)));
   }
 }
 

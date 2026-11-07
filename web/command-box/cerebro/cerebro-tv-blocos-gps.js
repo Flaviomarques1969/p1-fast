@@ -476,10 +476,13 @@ export function criarCerebroTvBlocosGps() {
   // posição na pista (Flávio 07/11 01h06 — o porquê no cabeçalho, bloco posicao): o carro na largura do asfalto desenhado,
   // no corte da pista onde ele está; fantasma = a melhor passagem do trecho em curso no mesmo corte; verde = acabou de fechar
   // um trecho melhor que a melhor passagem. Com o carro fora da pista desenhada (box, saída) não se mede.
+  // Antes de o carro cruzar a 1ª chegada (página aberta no meio da sessão) não há volta em curso: a bolinha sai do ponto de
+  // agora do cérebro do GPS (s.pontoAgora), sem fantasma e sem verde — antes a TV ficava «aguardando o carro na pista» até a
+  // chegada (51–71 s ao abrir, medido ao vivo em 07/11).
   function blocoPosicao(s, validas, melhorV) {
-    const pa = s.perfilAtual;
-    if (!pa || !pa.length || !s.voltaAtual) return null;
-    const q = pa[pa.length - 1];
+    const pa = s.perfilAtual, va = s.voltaAtual || null;
+    const q = va && pa && pa.length ? pa[pa.length - 1] : s.pontoAgora;
+    if (!q) return null;
     const mPorU = melhorV && melhorV.distM > 0 ? melhorV.distM / COMPRIMENTO : null;   // metros por unidade do mapa
     const base = { base: 'pista do mapa', meiaU: ASFALTO_MEIA_U, meiaM: mPorU ? r1(ASFALTO_MEIA_U * mPorU) : null,
       fresco: !!s.fresco, fase: faseG(q), p: q.p };
@@ -489,9 +492,11 @@ export function criarCerebroTvBlocosGps() {
       alem: Math.abs(w) > ASFALTO_MEIA_U });
     const carro = { ...ponto(u), lado: Math.abs(u) <= POSICAO_CENTRO_FRAC * ASFALTO_MEIA_U ? 'centro' : u < 0 ? 'esquerda' : 'direita' };
     const lista = (s.trechos && s.trechos.lista) || [];
-    let ghost = null, semFantasma = melhorV ? null : 'falta uma volta válida fechada';
-    if (melhorV) {
-      const i = s.voltaAtual.trechoAtual != null ? s.voltaAtual.trechoAtual - 1 : null;
+    // sem volta em curso com volta válida guardada não acontece no cérebro do GPS (a 1ª chegada abre a volta antes de qualquer
+    // volta fechar); se acontecer, o motivo diz a verdade em vez de «falta volta»
+    let ghost = null, semFantasma = !melhorV ? 'falta uma volta válida fechada' : !va ? 'o carro ainda não cruzou a chegada nesta tela' : null;
+    if (melhorV && va) {
+      const i = va.trechoAtual != null ? va.trechoAtual - 1 : null;
       let ref = null;
       if (i != null && lista[i]) for (const v of validas) if (v.trechos && v.trechos[i] && (ref == null || v.trechos[i].tempoS < ref.trechos[i].tempoS)) ref = v;
       const como = ref ? 'melhor passagem do trecho' : 'melhor volta';
@@ -509,10 +514,10 @@ export function criarCerebroTvBlocosGps() {
     }
     // verde: o último trecho que esta volta fechou × a melhor passagem dele entre as voltas válidas (s.trechos.validas.melhoresS)
     let verde = null;
-    const feitos = s.voltaAtual.trechos, melhores = s.trechos && s.trechos.validas ? s.trechos.validas.melhoresS : null;
-    if (feitos && feitos.length && melhores && s.voltaAtual.decorridoS != null) {
+    const feitos = va ? va.trechos : null, melhores = s.trechos && s.trechos.validas ? s.trechos.validas.melhoresS : null;
+    if (feitos && feitos.length && melhores && va.decorridoS != null) {
       const j = feitos.length - 1, mj = melhores[j];
-      const desdeS = s.voltaAtual.decorridoS - feitos.reduce((a, x) => a + x.tempoS, 0);
+      const desdeS = va.decorridoS - feitos.reduce((a, x) => a + x.tempoS, 0);
       if (mj != null && feitos[j].tempoS < mj && desdeS >= 0 && desdeS <= VERDE_S) {
         verde = { trecho: j + 1, nome: lista[j] ? lista[j].nome : null, ganhouS: r3(mj - feitos[j].tempoS), desdeS: r1(desdeS) };
       }
@@ -524,7 +529,8 @@ export function criarCerebroTvBlocosGps() {
     return { validas, melhorV: validas.reduce((m, v) => (m == null || v.tempoS < m.tempoS ? v : m), null) };
   }
   /** Só o bloco de posição, para a TV pintar a bolinha no compasso do GPS: o perfil da volta em curso do snapshot é o
-   *  mesmo array que o cérebro do GPS segue enchendo, então o último ponto é o do carro agora. */
+   *  mesmo array que o cérebro do GPS segue enchendo (e, antes da 1ª chegada, s.pontoAgora é o mesmo objeto que ele segue
+   *  mudando), então o ponto lido é o do carro agora. */
   function posicao(s) {
     if (!s) return null;
     const { validas, melhorV } = validasEMelhor(s);
