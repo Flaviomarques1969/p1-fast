@@ -1202,3 +1202,61 @@ trechos-volta, tv-visoes, tv-replay, pagina-volta, arquitetura, tv-app) + reempa
   confere; simulador 89F5D023 ligado — confere; painel 2307 sem resposta em ~/Downloads — confere; escuta órfã 13356 (conversa anterior)
   encerrada, UMA nova desta conversa; git log: último auto-save 08:45 → cérebro ainda NÃO commitado (aviso à imac-54 segue esperando).
   Sigo do PRÓXIMO (1): foto do app × TV ao vivo no mesmo instante.
+- 07/11 até 10h4x (conversa 1107-1019):
+  · APP × TV AO VIVO APROVADO (religados juntos 10:23:41): V1 158,672 · V2 157,341 melhor/referência nº 2 · V3 177,037 resfriamento ·
+    ideal 155,99 (2:36,0) · falta −0,32 s — iguais na foto do simulador (scratchpad desta conversa app-b-p.png) e no __tvGps da :5198.
+    A foto do simulador leva até 39 s (memória do Mac apertada): comparar só o que não muda a cada segundo. Relógio do app em dia (1:01,9 ≈ TV).
+    Observação (não é dos 11): a volta que sai do box mostra a passagem da CURVA 01 (53 km/h, 6,46 s, −1,13) e puxa «falta» para negativo.
+  · NUVEM DE G — CÉREBRO + RÉGUA FEITOS (telas AINDA NÃO): cópias _versoes/*-antes-nuvem-1107.* (blocos, mockup, TelaGeral, Cerebro.swift,
+    régua). cerebro-tv-blocos-gps.js: blocoNuvemG(s, voltas, refDoTrecho) só do trecho em curso (passagens com i < trechosValem + volta em
+    curso desde a entrada no trecho; trocou, recomeça), carro < PARADO_KMH fora, sem rastro, ghost {volta, l, a} = gNoCorte(linhaGDaVolta(ref),
+    p do carro), semFantasma com motivo verdadeiro, rotulo «<trecho> · N passagens», trecho {i, nome}, passagens. Exports novos gNoCorte,
+    linhaGDaVolta. Decisão minha: passagem de volta descartada (box/aquecimento/parada) não entra na nuvem (o box enchia a casa do zero).
+  · Régua tests/node-smoke-tv-tempo-nuvem-posicao.mjs seção 3 refeita: 79/79 APROVADO. Triagem 1 reprova (régua): 20 amostras V4 trecho 15,
+    3 fixes fora do mapa na casa mais cheia → folga = diferença do total. CONTROLE com o cérebro antigo (BLOCOS=cópia) NÃO rodado ainda.
+  · PRÓXIMO: (1) controle: copiar _versoes/cerebro-tv-blocos-gps-antes-nuvem-1107.js para web/command-box/cerebro/_mut-nuvem.js e rodar
+    BLOCOS=…/_mut-nuvem.js node tests/node-smoke-tv-tempo-nuvem-posicao.mjs (deve reprovar), apagar o _mut; (2) telas: mockup desenharNuvem
+    (tira rastro, fantasma creme r≈2 atrás do vivo, linha 2 = n.rotulo, legenda «fantasma = melhor passagem v<N>» ou semFantasma) e app
+    (Cerebro.swift NuvemG + ghost/rotulo/semFantasma; TelaGeral NuvemForcaG igual); (3) smoke:gps-tv, tv-blocos-gps, arquitetura, tv-app
+    (reempacotar cerebro-tv.js), build simulador, foto; (4) abrir :5198 no Chrome dele (Cmd+Shift+R); (5) erros 3, 4b, 4, 5, 7, 8, 9, 10.
+- 07/11 10h4x PONTO DE PARADA gravado: passe /Users/imac/.claude/retomadas/20261107-1038-tvbox.md (RETOMAR 1107-1038); seguir do PRÓXIMO do bloco «(conversa 1107-1019)».
+
+### RETOMADA 1107-1038 (07/11 ~10h4x, conversa nova depois do /clear; escrita antes da 1ª escrita)
+- Passe × conferido: território tvbox-igual-1107 vivo em ttys002 com os 5 caminhos — confere; emissor 66256, :5199 35349, :5198 68114 vivos —
+  confere; simulador 89F5D023 ligado — confere; painel 2307 sem resposta em ~/Downloads — confere; escuta órfã 93893 (conversa anterior)
+  encerrada, UMA nova desta conversa; git log: auto-save 10:27 COMMITOU o cérebro (gps-tv com referencia.trechos[i].n) → aviso à imac-54 sai
+  agora; blocos/régua da nuvem ainda só no disco (git status M). Sigo do PRÓXIMO (1): controle da régua com o cérebro antigo.
+- 07/11 até 11h0x (conversa 1107-1038) — NUVEM DE G NAS TELAS:
+  · Controle da régua com o cérebro antigo (_versoes/cerebro-tv-blocos-gps-antes-nuvem-1107.js como _mut-nuvem.js, apagado): 1ª rodada
+    QUEBROU no meio (TypeError com 0 amostras) → régua corrigida para reprovar item a item (ultNv + «n > 200 &&» nos testes que passariam
+    com lista vazia) → 66/79 REPROVADO; com o cérebro novo 79/79 APROVADO.
+  · Motivo «falta uma passagem válida fechada neste trecho» → «falta uma passagem válida fechada» (o trecho já está no rótulo; cabe em
+    1 linha do quadro). Continua verdadeiro: só sai quando refDoTrecho(i) é nulo. Cérebro + régua (2 lugares).
+  · TV web (mockup desenharNuvem, cópia _versoes/mockup-command-box-vista-piloto-antes-nuvem-1107.html): sem rastro; fantasma creme r=2
+    com borda escura ATRÁS da bolinha viva (classe nv-fant); linha 2 = n.rotulo (nv-rot); «anéis» foi para o alto à direita; ACEL y −38,5 e
+    FREIO y 44,5 (abrem espaço); legenda embaixo: «● fantasma = melhor passagem v<N>» ou «○ sem fantasma:» + motivo (nv-leg/nv-leg2).
+  · App (cópias _versoes/Cerebro-antes-nuvem-1107.swift, TelaGeral-antes-nuvem-1107.swift, provar-cerebro-antes-nuvem-1107.mjs,
+    cerebro-tv-pacote-antes-nuvem-1107.js): Cerebro.swift NuvemG + Ghost{volta,l,a}, Trecho, passagens, semFantasma, rotulo (sai
+    rastro/voltas); TelaGeral NuvemForcaG com a MESMA disposição da TV. provar-cerebro.mjs +2 provas lidas da FONTE (campos da struct
+    NuvemG existem no pacote; NuvemForcaG sem rastro e com ghost/rotulo/semFantasma) — controle com os .swift antigos: as 2 reprovam.
+  · Travas: tv-tempo-nuvem-posicao 79/79, gps-tv 111/0, tv-blocos-gps 28/0, arquitetura 52/0, smoke:tv-app 73/73 (pacote fa847fb1cb382f85,
+    163 KB, 23 fontes), build simulador BUILD SUCCEEDED; app instalado e aberto 10:54:06; TV :5198 recarregada sem cache 10:54:10.
+  · Ao vivo (:5198, meu controle, 1ª volta depois de recarregar): rotulo «Reta → CURVA 01 · 1 passagem», sem polyline, legenda «sem
+    fantasma: / falta uma passagem válida fechada» — certo (nada fechado ainda).
+  · Ao vivo com fantasma (11:03-11:05): TV «CURVA DA RETA OPOSTA · 3 passagens», legenda «fantasma = melhor passagem v2», nv-fant
+    presente, 0 polyline; app (simulador, foto scratchpad cda8710c…/sim-nuvem-corte.png) «CURVA DA BRUXA · 3 passagens», «fantasma =
+    melhor passagem v1». Fotos com segundos de diferença (Bruxa vem antes da Reta Oposta); fantasma de cada uma = s.referencia.trechos
+    [2,2,1,1,2,2,1,1,2,2,1,2,1,1,1] (índice 7 → v1, índice 9 → v2) — confere. Igualdade de dado app × TV = smoke:tv-app 73/73.
+  · Aba :5198 aberta no Chrome DELE 11:05 (chrome-dev.sh abrir; foco preservado). Avisar: se a aba antiga mostrar o desenho velho,
+    recarregar com Cmd+Shift+R (cache do navegador).
+  · imac-54 avisada por SendMessage 10:4x: referência commitada no auto-save 821e0efe6 (10:27) — s.referencia.trechos[i] = {n, tempoS},
+    ideal = idealS. NUVEM DE G = FEITA (cérebro, régua, TV, app, travas, ao vivo).
+  · PRÓXIMO: erros 3, 4b, 4, 5, 7, 8, 9, 10 (lista «OBRA 11 ERROS» nesta ficha); painel p1fast-tvbox-visoes-2307 segue sem resposta
+    (escuta bo6iyb65i desta conversa).
+- 07/11 11h0x PONTO DE PARADA gravado: passe /Users/imac/.claude/retomadas/20261107-1106-tvbox.md (RETOMAR 1107-1106); seguir do PRÓXIMO do bloco «(conversa 1107-1038)».
+
+### RETOMADA 1107-1106 (07/11 ~11h1x, conversa nova depois do /clear; escrita antes da 1ª escrita)
+- Passe × conferido: território tvbox-igual-1107 vivo em ttys002 com os 5 caminhos — confere; emissor 66256, :5199 35349, :5198 68114 vivos —
+  confere; simulador 89F5D023 ligado — confere; painel 2307 sem resposta em ~/Downloads — confere; escuta órfã 5224 (conversa anterior)
+  encerrada, UMA nova desta conversa; git status = nuvem de G no disco (blocos, régua, mockup, app), último auto-save 10:27 — confere.
+  Sigo do PRÓXIMO: erro 3 (chegada-gps.js buraco na linha).

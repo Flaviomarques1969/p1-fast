@@ -1,5 +1,5 @@
 // GERADO por ios/p1fast-tv/tools/empacotar-cerebro.mjs — NÃO EDITAR À MÃO.
-// impressao-da-fonte: fc09007a24de55ea
+// impressao-da-fonte: fa847fb1cb382f85
 // fontes (23): ios/p1fast-tv/tools/entrada-cerebro.js, web/cockpit/catalogo-treinos.js, web/cockpit/cockpit-state.js, web/cockpit/gps-fonte-unica.js, web/cockpit/mensagens-pedagogicas.js, web/cockpit/pista-brasilia-commandbox.js, web/cockpit/pista-oficial-brasilia.js, web/cockpit/supabase-config.js, web/cockpit/trecho-detector.js, web/cockpit/treino-stint.js, web/command-box/cerebro/cerebro-freadas.js, web/command-box/cerebro/cerebro-gps-tv.js, web/command-box/cerebro/cerebro-pagina-volta.js, web/command-box/cerebro/cerebro-tv-blocos-gps.js, web/command-box/cerebro/cerebro-tv-sinal.js, web/command-box/cerebro/cerebro-tv-visoes.js, web/command-box/cerebro/chegada-gps.js, web/command-box/cerebro/traseira-giro.js, web/command-box/cerebro/trechos-volta.js, web/command-box/cerebro/troca-marcha-g.js, web/command-box/pista-cb-polyline.js, web/command-box/tipos-curva-brasilia.js, web/command-box/trechos-brasilia.js
 (() => {
   // web/command-box/cerebro/chegada-gps.js
@@ -1734,12 +1734,14 @@
     };
   }
   var NUVEM_L = Math.round(NUVEM_G_LIMITE / NUVEM_G_PASSO);
-  function somarNuvemG(perfil, acc) {
+  function somarNuvemG(perfil, acc, desdeS, ateS) {
     const a = acc || { casas: /* @__PURE__ */ new Map(), total: 0, i: 0 };
     const c = (g) => Math.max(-NUVEM_L, Math.min(NUVEM_L, Math.round(g / NUVEM_G_PASSO)));
     for (let i = a.i; i < perfil.length; i++) {
       const q = perfil[i];
       if (q.z !== true || typeof q.gl !== "number" || typeof q.ga !== "number") continue;
+      if (desdeS != null && !(q.t >= desdeS) || ateS != null && !(q.t < ateS)) continue;
+      if (typeof q.kmh === "number" && q.kmh < PARADO_KMH) continue;
       const k = c(q.gl) * 1e3 + c(q.ga);
       a.casas.set(k, (a.casas.get(k) || 0) + 1);
       a.total++;
@@ -1792,6 +1794,37 @@
     const t = dp > 0 ? (p - a.p) / dp : 0;
     return { x: a.x + t * (b.x - a.x), y: a.y + t * (b.y - a.y) };
   }
+  function linhaGDaVolta(v) {
+    if (!v || !v.perfil || v.perfil.length < 10) return null;
+    const vale = naVolta(v.perfil, true);
+    const pts = v.perfil.filter((q) => vale(q) && q.z === true && typeof q.gl === "number" && typeof q.ga === "number");
+    return pts.length ? { n: v.n, pts } : null;
+  }
+  function gNoCorte(linha, p) {
+    if (!linha || p == null || !linha.pts.length) return null;
+    const pts = linha.pts;
+    let lo = 0, hi = pts.length - 1;
+    if (p <= pts[lo].p || p >= pts[hi].p) {
+      const k = p <= pts[lo].p ? lo : hi;
+      return Math.abs(pts[k].p - p) <= FANTASMA_JANELA_FRAC ? { l: pts[k].gl, a: pts[k].ga } : null;
+    }
+    while (hi - lo > 1) {
+      const mid = lo + hi >> 1;
+      if (pts[mid].p <= p) lo = mid;
+      else hi = mid;
+    }
+    const a = pts[lo], b = pts[hi], dp = b.p - a.p;
+    if (dp > FANTASMA_JANELA_FRAC) return null;
+    const t = dp > 0 ? (p - a.p) / dp : 0;
+    return { l: r33(a.gl + t * (b.gl - a.gl)), a: r33(a.ga + t * (b.ga - a.ga)) };
+  }
+  function janelaDoTrecho(v, i) {
+    const tr = v && v.trechos ? v.trechos[i] : null;
+    if (!tr || tr.inicioT == null || tr.fimT == null) return null;
+    const t0 = v.trechos[0].inicioT;
+    const ultimo = i === v.trechos.length - 1;
+    return { desdeS: (tr.inicioT - t0) / 1e3, ateS: ultimo ? Infinity : (tr.fimT - t0) / 1e3 };
+  }
   function tom(difS) {
     return difS == null ? null : difS <= 0 ? "ganhou" : difS < 0.1 ? "perto" : "perdeu";
   }
@@ -1837,8 +1870,10 @@
     const tempoFechada = /* @__PURE__ */ new Map();
     const nuvemFechada = /* @__PURE__ */ new Map();
     const linhas = /* @__PURE__ */ new Map();
-    let nuvemSessao = null;
+    const linhasG = /* @__PURE__ */ new Map();
+    let nuvemTrecho = null;
     let emCurso = null;
+    let nuvemEmCurso = null;
     function medidas(v, lista) {
       if (!cache.has(v.n)) cache.set(v.n, medirVolta(v, lista));
       return cache.get(v.n);
@@ -1854,11 +1889,10 @@
     function somasEmCurso(s) {
       const pa = s.perfilAtual, n = s.voltaAtual ? s.voltaAtual.n : null;
       if (!pa || n == null) return null;
-      if (!emCurso || emCurso.n !== n || emCurso.perfil !== pa || pa.length < emCurso.nuvem.i) {
-        emCurso = { n, perfil: pa, tempo: null, nuvem: null };
+      if (!emCurso || emCurso.n !== n || emCurso.perfil !== pa || emCurso.tempo && pa.length < emCurso.tempo.i) {
+        emCurso = { n, perfil: pa, tempo: null };
       }
       emCurso.tempo = somarTempoG(pa, emCurso.tempo);
-      emCurso.nuvem = somarNuvemG(pa, emCurso.nuvem);
       return emCurso;
     }
     function blocoTempoG(s, ultima, melhorV) {
@@ -1878,26 +1912,49 @@
         melhor: daFechada(melhorV)
       };
     }
-    function blocoNuvemG(s, voltas) {
-      const comPerfil = voltas.filter((v) => v.perfil);
-      const chave = comPerfil.map((v) => v.n).join(",");
-      if (!nuvemSessao || nuvemSessao.chave !== chave) {
+    function blocoNuvemG(s, voltas, refDoTrecho) {
+      const cg = s.circuloG || {};
+      const vivo = cg.vivo || null;
+      const lista = s.trechos && s.trechos.lista || [];
+      const va = s.voltaAtual || null, pa = s.perfilAtual;
+      const i = va && va.trechoAtual != null && lista[va.trechoAtual - 1] ? va.trechoAtual - 1 : null;
+      const base = { passo: NUVEM_G_PASSO, limiteG: NUVEM_G_LIMITE, vivo };
+      if (i == null) {
+        if (!vivo) return null;
+        const motivo = !lista.length ? "sem trechos cadastrados nesta pista" : "aguardando o carro cruzar a chegada";
+        return { ...base, trecho: null, rotulo: motivo, passagens: 0, total: 0, maxN: 0, celulas: [], ghost: null, semFantasma: null };
+      }
+      const tr = lista[i];
+      const fechadas = voltas.filter((v) => v.perfil && v.trechos && i < (v.trechosValem || 0));
+      const chave = i + "|" + fechadas.map((v) => v.n).join(",");
+      if (!nuvemTrecho || nuvemTrecho.chave !== chave) {
         const casas2 = /* @__PURE__ */ new Map();
         let total2 = 0;
-        for (const v of comPerfil) {
-          if (!nuvemFechada.has(v.n)) nuvemFechada.set(v.n, somarNuvemG(v.perfil));
-          const nv = nuvemFechada.get(v.n);
-          nv.casas.forEach((c, k) => casas2.set(k, (casas2.get(k) || 0) + c));
+        for (const v of fechadas) {
+          const k = v.n + ":" + i;
+          if (!nuvemFechada.has(k)) {
+            const j = janelaDoTrecho(v, i);
+            nuvemFechada.set(k, j ? somarNuvemG(v.perfil, null, j.desdeS, j.ateS) : null);
+          }
+          const nv = nuvemFechada.get(k);
+          if (!nv) continue;
+          nv.casas.forEach((c, kk) => casas2.set(kk, (casas2.get(kk) || 0) + c));
           total2 += nv.total;
         }
-        nuvemSessao = { chave, casas: casas2, total: total2 };
+        nuvemTrecho = { chave, casas: casas2, total: total2 };
       }
-      const ec = somasEmCurso(s);
-      const casas = new Map(nuvemSessao.casas);
-      if (ec) ec.nuvem.casas.forEach((c, k) => casas.set(k, (casas.get(k) || 0) + c));
-      const total = nuvemSessao.total + (ec ? ec.nuvem.total : 0);
-      const cg = s.circuloG || {};
-      if (!total && !cg.vivo) return null;
+      let ec = null;
+      if (pa && va) {
+        const desdeS = (va.trechos || []).reduce((a, x) => a + x.tempoS, 0);
+        if (!nuvemEmCurso || nuvemEmCurso.n !== va.n || nuvemEmCurso.perfil !== pa || nuvemEmCurso.i !== i || pa.length < nuvemEmCurso.acc.i) {
+          nuvemEmCurso = { n: va.n, perfil: pa, i, desdeS, acc: null };
+        }
+        nuvemEmCurso.acc = somarNuvemG(pa, nuvemEmCurso.acc, nuvemEmCurso.desdeS);
+        ec = nuvemEmCurso.acc;
+      }
+      const casas = new Map(nuvemTrecho.casas);
+      if (ec) ec.casas.forEach((c, k) => casas.set(k, (casas.get(k) || 0) + c));
+      const total = nuvemTrecho.total + (ec ? ec.total : 0);
       const celulas = [];
       let maxN = 0;
       casas.forEach((c, k) => {
@@ -1906,16 +1963,34 @@
         if (c > maxN) maxN = c;
       });
       for (const cl of celulas) cl.push(maxN ? r2(Math.sqrt(cl[2] / maxN)) : 0);
+      const passagens = fechadas.filter((v) => {
+        const nv = nuvemFechada.get(v.n + ":" + i);
+        return nv && nv.total > 0;
+      }).length + (ec && ec.total > 0 ? 1 : 0);
+      let ghost = null, semFantasma = null;
+      const ref = refDoTrecho(i);
+      const q = pa && pa.length ? pa[pa.length - 1] : null;
+      if (!ref) semFantasma = "falta uma passagem válida fechada";
+      else if (!q || q.p == null) semFantasma = "sem ponto do carro na volta em curso";
+      else {
+        if (!linhasG.has(ref.n)) linhasG.set(ref.n, linhaGDaVolta(ref));
+        const g = gNoCorte(linhasG.get(ref.n), q.p);
+        if (g) ghost = { volta: ref.n, l: g.l, a: g.a };
+        else semFantasma = "a v" + ref.n + " não registrou G neste ponto";
+      }
+      const nome = tr.nome || "Trecho " + (i + 1);
       return {
-        passo: NUVEM_G_PASSO,
-        limiteG: NUVEM_G_LIMITE,
+        ...base,
+        trecho: { i: i + 1, nome },
+        rotulo: nome + " · " + passagens + (passagens === 1 ? " passagem" : " passagens"),
+        passagens,
         total,
         maxN,
-        voltas: comPerfil.length + (ec ? 1 : 0),
+        voltas: passagens,
         celulas,
-        // [G longitudinal, G lateral, pontos, intensidade 0–1] — só com o zero do box
-        vivo: cg.vivo || null,
-        rastro: cg.rastro || []
+        // [G longitudinal, G lateral, pontos, intensidade 0–1] — só com o zero do box, só deste trecho
+        ghost,
+        semFantasma
       };
     }
     function blocoPosicao(s, melhorV, refDoTrecho) {
@@ -2136,7 +2211,7 @@
         quadro: montarQuadro(s, lista, ultima, vMelhor, refDoTrecho, faixa, stint),
         plano: planoDoStint(opts.plano, stint),
         tempoG: blocoTempoG(s, ultima, vMelhor),
-        nuvemG: blocoNuvemG(s, voltas),
+        nuvemG: blocoNuvemG(s, voltas, refDoTrecho),
         posicao: blocoPosicao(s, vMelhor, refDoTrecho)
       };
     }

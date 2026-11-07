@@ -68,7 +68,7 @@
 // Sem o zero do box (zeroOk) o G não vale: a frenagem sai null com o motivo, o resto continua.
 // Cada volta fechada é medida UMA vez (cache pelo número da volta).
 
-import { G_FREIO, G_ACEL } from './cerebro-gps-tv.js';
+import { G_FREIO, G_ACEL, PARADO_KMH } from './cerebro-gps-tv.js';
 import { POLILINHA, COMPRIMENTO } from '../pista-cb-polyline.js';
 
 const r1 = (x) => Math.round(x * 10) / 10;
@@ -299,7 +299,8 @@ function tempoGDe(n, a) {
 
 const NUVEM_L = Math.round(NUVEM_G_LIMITE / NUVEM_G_PASSO);   // casas de cada lado do zero
 /** Conta os pontos do perfil (só com o zero do box) nas casas da nuvem de G. `acc` continua de onde parou. Com desdeS/ateS
- *  (segundos desde a largada da volta, o q.t do perfil) só conta os pontos do trecho: desdeS ≤ q.t < ateS. */
+ *  (segundos desde a largada da volta, o q.t do perfil) só conta os pontos do trecho: desdeS ≤ q.t < ateS. Carro parado
+ *  (km/h abaixo de PARADO_KMH — box, rodada) não conta: não é passagem, e enchia a casa do zero. */
 export function somarNuvemG(perfil, acc, desdeS, ateS) {
   const a = acc || { casas: new Map(), total: 0, i: 0 };
   const c = (g) => Math.max(-NUVEM_L, Math.min(NUVEM_L, Math.round(g / NUVEM_G_PASSO)));
@@ -307,6 +308,7 @@ export function somarNuvemG(perfil, acc, desdeS, ateS) {
     const q = perfil[i];
     if (q.z !== true || typeof q.gl !== 'number' || typeof q.ga !== 'number') continue;
     if ((desdeS != null && !(q.t >= desdeS)) || (ateS != null && !(q.t < ateS))) continue;
+    if (typeof q.kmh === 'number' && q.kmh < PARADO_KMH) continue;
     const k = c(q.gl) * 1000 + c(q.ga);
     a.casas.set(k, (a.casas.get(k) || 0) + 1);
     a.total++;
@@ -438,10 +440,12 @@ export function criarCerebroTvBlocosGps() {
   const cache = new Map();   // n da volta → medidas por trecho
   const casasMelhor = new Map();   // n da volta → casas da faixa (melhor volta e as anteriores)
   const tempoFechada = new Map();  // n da volta → tempo por fase do G
-  const nuvemFechada = new Map();  // n da volta → nuvem de G da volta
+  const nuvemFechada = new Map();  // 'n:i' (volta:trecho) → nuvem de G daquela passagem
   const linhas = new Map();        // n da volta → linha para medir de lado
-  let nuvemSessao = null;          // { chave: voltas somadas, casas } — refeita só quando fecha volta
-  let emCurso = null;              // { n, perfil, tempo, nuvem } — a volta em curso, somada de onde parou
+  const linhasG = new Map();       // n da volta → pontos com G (fantasma da nuvem)
+  let nuvemTrecho = null;          // { chave: trecho + passagens somadas, casas, total } — refeita só quando muda
+  let emCurso = null;              // { n, perfil, tempo } — a volta em curso, somada de onde parou
+  let nuvemEmCurso = null;         // { n, perfil, i, desdeS, acc } — o trecho em curso da volta em curso
 
   function medidas(v, lista) {
     if (!cache.has(v.n)) cache.set(v.n, medirVolta(v, lista));
@@ -459,11 +463,10 @@ export function criarCerebroTvBlocosGps() {
   function somasEmCurso(s) {
     const pa = s.perfilAtual, n = s.voltaAtual ? s.voltaAtual.n : null;
     if (!pa || n == null) return null;
-    if (!emCurso || emCurso.n !== n || emCurso.perfil !== pa || pa.length < emCurso.nuvem.i) {
-      emCurso = { n, perfil: pa, tempo: null, nuvem: null };
+    if (!emCurso || emCurso.n !== n || emCurso.perfil !== pa || (emCurso.tempo && pa.length < emCurso.tempo.i)) {
+      emCurso = { n, perfil: pa, tempo: null };
     }
     emCurso.tempo = somarTempoG(pa, emCurso.tempo);
-    emCurso.nuvem = somarNuvemG(pa, emCurso.nuvem);
     return emCurso;
   }
 
@@ -480,26 +483,54 @@ export function criarCerebroTvBlocosGps() {
       atual, ultima: daFechada(ultima), melhor: daFechada(melhorV) };
   }
 
-  function blocoNuvemG(s, voltas) {
-    const comPerfil = voltas.filter(v => v.perfil);
-    const chave = comPerfil.map(v => v.n).join(',');
-    if (!nuvemSessao || nuvemSessao.chave !== chave) {
+  // nuvem de G do TRECHO EM CURSO (o porquê no cabeçalho, bloco nuvemG): as passagens que valem deste trecho + a volta em
+  // curso desde que entrou nele; fantasma = o G da melhor passagem válida do trecho no ponto da pista onde o carro está
+  function blocoNuvemG(s, voltas, refDoTrecho) {
+    const cg = s.circuloG || {};
+    const vivo = cg.vivo || null;
+    const lista = (s.trechos && s.trechos.lista) || [];
+    const va = s.voltaAtual || null, pa = s.perfilAtual;
+    const i = va && va.trechoAtual != null && lista[va.trechoAtual - 1] ? va.trechoAtual - 1 : null;
+    const base = { passo: NUVEM_G_PASSO, limiteG: NUVEM_G_LIMITE, vivo };
+    if (i == null) {
+      if (!vivo) return null;
+      const motivo = !lista.length ? 'sem trechos cadastrados nesta pista' : 'aguardando o carro cruzar a chegada';
+      return { ...base, trecho: null, rotulo: motivo, passagens: 0, total: 0, maxN: 0, celulas: [], ghost: null, semFantasma: null };
+    }
+    const tr = lista[i];
+    // passagens fechadas que valem neste trecho (cada uma contada uma vez e guardada)
+    const fechadas = voltas.filter(v => v.perfil && v.trechos && i < (v.trechosValem || 0));
+    const chave = i + '|' + fechadas.map(v => v.n).join(',');
+    if (!nuvemTrecho || nuvemTrecho.chave !== chave) {
       const casas = new Map();
       let total = 0;
-      for (const v of comPerfil) {
-        if (!nuvemFechada.has(v.n)) nuvemFechada.set(v.n, somarNuvemG(v.perfil));
-        const nv = nuvemFechada.get(v.n);
-        nv.casas.forEach((c, k) => casas.set(k, (casas.get(k) || 0) + c));
+      for (const v of fechadas) {
+        const k = v.n + ':' + i;
+        if (!nuvemFechada.has(k)) {
+          const j = janelaDoTrecho(v, i);
+          nuvemFechada.set(k, j ? somarNuvemG(v.perfil, null, j.desdeS, j.ateS) : null);
+        }
+        const nv = nuvemFechada.get(k);
+        if (!nv) continue;
+        nv.casas.forEach((c, kk) => casas.set(kk, (casas.get(kk) || 0) + c));
         total += nv.total;
       }
-      nuvemSessao = { chave, casas, total };
+      nuvemTrecho = { chave, casas, total };
     }
-    const ec = somasEmCurso(s);
-    const casas = new Map(nuvemSessao.casas);
-    if (ec) ec.nuvem.casas.forEach((c, k) => casas.set(k, (casas.get(k) || 0) + c));
-    const total = nuvemSessao.total + (ec ? ec.nuvem.total : 0);
-    const cg = s.circuloG || {};
-    if (!total && !cg.vivo) return null;
+    // a volta em curso, só desde a entrada no trecho em curso (soma de onde parou; trecho novo recomeça)
+    let ec = null;
+    if (pa && va) {
+      const desdeS = (va.trechos || []).reduce((a, x) => a + x.tempoS, 0);
+      if (!nuvemEmCurso || nuvemEmCurso.n !== va.n || nuvemEmCurso.perfil !== pa || nuvemEmCurso.i !== i
+        || pa.length < nuvemEmCurso.acc.i) {
+        nuvemEmCurso = { n: va.n, perfil: pa, i, desdeS, acc: null };
+      }
+      nuvemEmCurso.acc = somarNuvemG(pa, nuvemEmCurso.acc, nuvemEmCurso.desdeS);
+      ec = nuvemEmCurso.acc;
+    }
+    const casas = new Map(nuvemTrecho.casas);
+    if (ec) ec.casas.forEach((c, k) => casas.set(k, (casas.get(k) || 0) + c));
+    const total = nuvemTrecho.total + (ec ? ec.total : 0);
     const celulas = [];
     let maxN = 0;
     casas.forEach((c, k) => {
@@ -510,9 +541,25 @@ export function criarCerebroTvBlocosGps() {
     // intensidade de exibição 0–1 = raiz(pontos ÷ casa mais cheia): a borda rala da nuvem aparece; a TV só pinta (catraca gps-tv
     // proíbe conta na camada da tela)
     for (const cl of celulas) cl.push(maxN ? r2(Math.sqrt(cl[2] / maxN)) : 0);
-    return { passo: NUVEM_G_PASSO, limiteG: NUVEM_G_LIMITE, total, maxN, voltas: comPerfil.length + (ec ? 1 : 0),
-      celulas,   // [G longitudinal, G lateral, pontos, intensidade 0–1] — só com o zero do box
-      vivo: cg.vivo || null, rastro: cg.rastro || [] };
+    const passagens = fechadas.filter(v => { const nv = nuvemFechada.get(v.n + ':' + i); return nv && nv.total > 0; }).length
+      + (ec && ec.total > 0 ? 1 : 0);
+    // fantasma: o G da melhor passagem válida deste trecho (referência única) no ponto da pista do carro agora
+    let ghost = null, semFantasma = null;
+    const ref = refDoTrecho(i);
+    const q = pa && pa.length ? pa[pa.length - 1] : null;
+    if (!ref) semFantasma = 'falta uma passagem válida fechada';
+    else if (!q || q.p == null) semFantasma = 'sem ponto do carro na volta em curso';
+    else {
+      if (!linhasG.has(ref.n)) linhasG.set(ref.n, linhaGDaVolta(ref));
+      const g = gNoCorte(linhasG.get(ref.n), q.p);
+      if (g) ghost = { volta: ref.n, l: g.l, a: g.a };
+      else semFantasma = 'a v' + ref.n + ' não registrou G neste ponto';
+    }
+    const nome = tr.nome || ('Trecho ' + (i + 1));
+    return { ...base, trecho: { i: i + 1, nome }, rotulo: nome + ' · ' + passagens + (passagens === 1 ? ' passagem' : ' passagens'),
+      passagens, total, maxN, voltas: passagens,
+      celulas,   // [G longitudinal, G lateral, pontos, intensidade 0–1] — só com o zero do box, só deste trecho
+      ghost, semFantasma };
   }
 
   // posição na pista (Flávio 07/11 01h06 — o porquê no cabeçalho, bloco posicao): o carro na largura do asfalto desenhado,
@@ -706,7 +753,7 @@ export function criarCerebroTvBlocosGps() {
 
     return { stint, deltaAcum, curva, coach, faixa, quadro: montarQuadro(s, lista, ultima, vMelhor, refDoTrecho, faixa, stint),
       plano: planoDoStint(opts.plano, stint),
-      tempoG: blocoTempoG(s, ultima, vMelhor), nuvemG: blocoNuvemG(s, voltas),
+      tempoG: blocoTempoG(s, ultima, vMelhor), nuvemG: blocoNuvemG(s, voltas, refDoTrecho),
       posicao: blocoPosicao(s, vMelhor, refDoTrecho) };
   }
 

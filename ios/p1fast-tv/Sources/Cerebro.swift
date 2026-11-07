@@ -184,11 +184,17 @@ struct Blocos: Decodable {
         struct Verde: Decodable { let trecho: Double?; let nome: String?; let ganhouS: Double? }
         let fase: String?; let carro: Carro?; let ghost: Ghost?; let semFantasma: String?; let verde: Verde?; let motivo: String?
     }
-    /// Nuvem de força G da sessão (sobre o vídeo): células [long, lat, n, intensidade 0–1].
+    /// Nuvem de força G do TRECHO EM CURSO (sobre o vídeo; Flávio 07/11 ~09h20): células [long, lat, n, intensidade 0–1] só das
+    /// passagens que valem deste trecho + a volta em curso; trocou de trecho, recomeça. Sem rastro. Fantasma = o G da melhor
+    /// passagem válida do trecho no ponto da pista do carro (ghost), ou o motivo verdadeiro de não haver (semFantasma).
+    /// Rótulo pronto «Curva 01 · N passagens» (o mesmo texto da TV do navegador).
     struct NuvemG: Decodable {
         struct P: Decodable { let l: Double; let a: Double; let zeroOk: Bool? }
-        let passo: Double; let total: Double?; let maxN: Double?; let voltas: Int?
-        let celulas: [[Double?]]; let vivo: P?; let rastro: [P]?
+        struct Ghost: Decodable { let volta: Int?; let l: Double; let a: Double }
+        struct Trecho: Decodable { let i: Int?; let nome: String? }
+        let passo: Double; let total: Double?; let maxN: Double?; let passagens: Int?
+        let celulas: [[Double?]]; let vivo: P?
+        let ghost: Ghost?; let semFantasma: String?; let rotulo: String?; let trecho: Trecho?
     }
     /// Tempo da volta pela força G (glass do cabeçalho).
     struct TempoG: Decodable {

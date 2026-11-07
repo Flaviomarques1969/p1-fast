@@ -148,37 +148,128 @@ t('régua ligada: a gravação de 31/10 fecha 4 voltas e a melhor é a 3', V.len
     && Z.b.tempoG.atual.ok === false, Z.b.tempoG.melhor);
 }
 
-// ════ 3) nuvemG ════
+// ════ 3) nuvemG — SÓ DO TRECHO EM CURSO (Flávio 07/11 ~09h20, pela janela imac-78) ════
+// «sai o rastro branco; fica a bolinha viva; bolinha FANTASMA = G da melhor passagem válida do trecho em curso no mesmo
+// ponto; casas amarelas = só as passagens do trecho em curso (histórico + volta atual); trocou de trecho, limpa; rótulo
+// "Curva 01 · N passagens"». Régua da FONTE: os fixes da gravação (G, zero do box, km/h) dentro da janela de tempo do
+// trecho de cada passagem que vale; fantasma = o fix da volta de referência mais PERTO NO CHÃO (lat/lng) do carro agora.
 {
-  const nv = PAC.nuvemG;
   const L = Math.round(NUVEM_G_LIMITE / NUVEM_G_PASSO), cs = (g) => Math.max(-L, Math.min(L, Math.round(g / NUVEM_G_PASSO)));
-  // régua da fonte: fixes aceitos desde a 1ª chegada, com zero do box
-  const ini = V[0].inicioT;
-  const fonte = R.aceitos.filter(p => p.tWall > ini && p.zeroOk && typeof p.gLong === 'number' && typeof p.gLat === 'number');
-  const hist = new Map();
-  for (const p of fonte) { const k = cs(p.gLong) + ',' + cs(p.gLat); hist.set(k, (hist.get(k) || 0) + 1); }
-  const pico = [...hist.entries()].sort((a, b) => b[1] - a[1])[0];
-  const picoNv = nv.celulas.slice().sort((a, b) => b[2] - a[2])[0];
-  t('nuvem acumulada = todos os pontos com zero do box da sessão (±1%)', Math.abs(nv.total - fonte.length) <= fonte.length * 0.01, [nv.total, fonte.length]);
-  t('soma das casas = total, e o total cobre as 4 voltas e a em curso', nv.celulas.reduce((a, c) => a + c[2], 0) === nv.total && nv.voltas === 5, [nv.voltas]);
-  t('a casa mais cheia é a mesma da contagem direta dos fixes', picoNv && Math.round(picoNv[0] / NUVEM_G_PASSO) + ',' + Math.round(picoNv[1] / NUVEM_G_PASSO) === pico[0]
-    && Math.abs(picoNv[2] - pico[1]) <= pico[1] * 0.02, [picoNv, pico]);
+  const comG = (p) => p.zeroOk && typeof p.gLong === 'number' && typeof p.gLat === 'number' && !(typeof p.kmh === 'number' && p.kmh < 5);
+  const fixes = R.aceitos;
+  const naJanela = (a, b) => fixes.filter(p => p.tWall >= a && p.tWall < b && comG(p));
+  const distChao = (a, b) => Math.hypot((a.lat - b.lat) * 111320, (a.lng - b.lng) * 111320 * Math.cos(a.lat * Math.PI / 180));
+  // régua de uma amostra: passagens fechadas que valem no trecho (janela de cada uma) + a volta em curso desde que entrou nele
+  function regua(a) {
+    const va = a.va, i = va && va.trechoAtual != null ? va.trechoAtual - 1 : null;
+    if (i == null) return null;
+    const pts = [];
+    let passagens = 0;
+    for (const v of a.s.voltas) {
+      if (!v.trechos || !(i < (v.trechosValem || 0)) || !v.trechos[i]) continue;
+      const fim = i === v.trechos.length - 1 ? v.trechos[i].fimT + 1 : v.trechos[i].fimT;
+      const js = naJanela(v.trechos[i].inicioT, fim);
+      if (js.length) { passagens++; pts.push(...js); }
+    }
+    const daVolta = V.find(v => v.n === va.n);   // a volta em curso fechou depois: o início dela vem do pacote final
+    if (!daVolta) return null;
+    const desde = daVolta.inicioT + (va.trechos || []).reduce((x, tr) => x + tr.tempoS, 0) * 1000;
+    const ec = naJanela(desde - 0.5, a.p.tWall + 0.5);
+    if (ec.length) passagens++;
+    pts.push(...ec);
+    const hist = new Map();
+    for (const p of pts) { const k = cs(p.gLong) + ',' + cs(p.gLat); hist.set(k, (hist.get(k) || 0) + 1); }
+    return { i, total: pts.length, passagens, hist };
+  }
+  // amostras em volta que fechou depois (régua precisa do início dela) e com trecho em curso
+  const comTrecho = amostras.filter(a => a.va && a.va.trechoAtual != null && V.some(v => v.n === a.va.n) && a.b.nuvemG && a.b.nuvemG.trecho);
+  t('régua ligada: há amostras com trecho em curso em várias voltas', comTrecho.length > 200 && new Set(comTrecho.map(a => a.va.n)).size >= 3,
+    [comTrecho.length, [...new Set(comTrecho.map(a => a.va.n))]]);
+  let erroTotal = 0, erroPass = 0, erroPico = 0, erroRot = 0, n = 0, maiorDif = 0;
+  for (const a of comTrecho) {
+    const r = regua(a), nv = a.b.nuvemG;
+    if (!r) continue;
+    n++;
+    const dif = Math.abs(nv.total - r.total);
+    if (dif > maiorDif) maiorDif = dif;
+    if (dif > Math.max(3, r.total * 0.01)) erroTotal++;
+    if (nv.passagens !== r.passagens) erroPass++;
+    if (nv.trecho.i !== r.i + 1) erroTotal++;
+    const nome = a.s.trechos.lista[r.i].nome;
+    if (nv.rotulo !== nome + ' · ' + r.passagens + (r.passagens === 1 ? ' passagem' : ' passagens')) erroRot++;
+    if (r.total > 50) {
+      const pico = [...r.hist.entries()].sort((x, y) => y[1] - x[1])[0];
+      const pNv = nv.celulas.slice().sort((x, y) => y[2] - x[2])[0];
+      // triagem 07/11: a régua conta TODO fix da janela; o cérebro só os que caem no mapa (o perfil). Na V4, trecho 15 (entrada
+      // do box), 3 fixes fora do mapa caem justo na casa mais cheia — a folga é a mesma diferença do total, nada além
+      if (!pNv || Math.abs(pNv[2] - pico[1]) > Math.max(2, pico[1] * 0.03, Math.abs(nv.total - r.total))) erroPico++;
+    }
+  }
+  t('nuvem = só os fixes com zero do box do TRECHO EM CURSO (passagens que valem + volta em curso), ±1% em cada amostra',
+    n > 200 && erroTotal === 0, [n, erroTotal, 'maior diferença', maiorDif]);
+  t('passagens = as que valem com G no trecho + a volta em curso', n > 200 && erroPass === 0, erroPass);
+  // cérebro sem nuvem por trecho (controle com o cérebro antigo): a régua REPROVA item a item, sem quebrar no meio
+  const ultNv = comTrecho.length ? comTrecho[comTrecho.length - 1].b.nuvemG : { celulas: [], total: -1, rotulo: null };
+  t('rótulo pronto «<trecho> · N passagens» (TV e app escrevem o mesmo)', n > 200 && erroRot === 0, [erroRot, ultNv.rotulo]);
+  t('a casa mais cheia tem a contagem da fonte (±3%)', n > 200 && erroPico === 0, erroPico);
+  const nv = ultNv;
   t('intensidade de cada casa = raiz(pontos ÷ casa mais cheia), a mais cheia = 1 (a tela só pinta)',
-    nv.celulas.every(c => c.length === 4 && Math.abs(c[3] - Math.sqrt(c[2] / nv.maxN)) <= 0.006) && picoNv[3] === 1
-    && nv.celulas.some(c => c[3] < 0.5), [picoNv, nv.celulas.length]);
-  t('ponto ao vivo e rastro curto vêm do círculo de G do cérebro', nv.vivo && nv.vivo.l === S.circuloG.vivo.l && nv.rastro.length === S.circuloG.rastro.length);
-  // acumula: no meio da volta 2 a nuvem tem menos pontos que no fim
-  const cedo = amostras.find(a => a.s.voltaAtual.n === 2);
-  t('acumula ao longo da sessão (volta 2 < fim)', cedo.b.nuvemG.total < nv.total && cedo.b.nuvemG.total > 0, [cedo.b.nuvemG.total, nv.total]);
+    comTrecho.length > 200 && comTrecho.every(a => { const c = a.b.nuvemG; return !c.maxN || (c.celulas.every(x => x.length === 4 && Math.abs(x[3] - Math.sqrt(x[2] / c.maxN)) <= 0.006)
+      && c.celulas.some(x => x[3] === 1)); }) && nv.celulas.reduce((x, c) => x + c[2], 0) === nv.total);
+  // trocou de trecho, limpa: na mesma volta, o 1º segundo de um trecho novo não carrega nada do anterior
+  let trocas = 0, sujou = 0;
+  for (let k = 1; k < comTrecho.length; k++) {
+    const a0 = comTrecho[k - 1], a1 = comTrecho[k];
+    if (a0.va.n !== a1.va.n || a0.va.trechoAtual === a1.va.trechoAtual) continue;
+    trocas++;
+    const r = regua(a1);
+    if (!r || Math.abs(a1.b.nuvemG.total - r.total) > Math.max(3, r.total * 0.01) || a1.b.nuvemG.trecho.i !== a1.va.trechoAtual) sujou++;
+  }
+  t('trocou de trecho → a nuvem recomeça só com o trecho novo', trocas > 20 && sujou === 0, [trocas, sujou]);
+  t('o rastro branco saiu; o ponto ao vivo continua vindo do círculo de G do cérebro',
+    comTrecho.length > 200 && comTrecho.every(a => a.b.nuvemG.rastro === undefined) && PAC.nuvemG && PAC.nuvemG.rastro === undefined
+    && comTrecho.every(a => (a.b.nuvemG.vivo && a.s.circuloG.vivo && a.b.nuvemG.vivo.l === a.s.circuloG.vivo.l) || (!a.b.nuvemG.vivo && !a.s.circuloG.vivo)));
+  // fantasma: a volta da melhor passagem válida do trecho (s.referencia) e o G dela no mesmo ponto da pista
+  let comFant = 0, voltaErrada = 0, gLonge = 0, semJust = 0, maiorG = 0;
+  for (const a of comTrecho) {
+    const nvA = a.b.nuvemG, i = a.va.trechoAtual - 1;
+    const refN = a.s.referencia && a.s.referencia.trechos && a.s.referencia.trechos[i] ? a.s.referencia.trechos[i].n : null;
+    if (refN == null) { if (nvA.ghost || nvA.semFantasma !== 'falta uma passagem válida fechada') semJust++; continue; }
+    if (!nvA.ghost) { if (!/^a v\d+ não registrou G neste ponto$/.test(nvA.semFantasma || '')) semJust++; continue; }
+    comFant++;
+    if (nvA.ghost.volta !== refN) voltaErrada++;
+    const vr = V.find(v => v.n === refN);
+    const fimR = vr.trechos[vr.trechos.length - 1].fimT;
+    let melhor = null, dm = Infinity;
+    for (const p of fixes) {
+      if (p.tWall < vr.inicioT || p.tWall > fimR || !comG(p)) continue;
+      const d = distChao(p, a.p);
+      if (d < dm) { dm = d; melhor = p; }
+    }
+    if (!melhor || dm > 15) continue;   // longe no chão (ex.: o carro de agora fora do traçado da referência): não mede
+    const dg = Math.max(Math.abs(melhor.gLong - nvA.ghost.l), Math.abs(melhor.gLat - nvA.ghost.a));
+    if (dg > maiorG) maiorG = dg;
+    if (dg > 0.15) gLonge++;
+  }
+  t('fantasma em quase toda amostra com passagem válida, sempre da volta da referência do trecho', comFant > 150 && voltaErrada === 0, [comFant, voltaErrada]);
+  t('G do fantasma = G do fix da volta de referência mais perto no chão (±0,15 G)', gLonge <= comFant * 0.02, [gLonge, comFant, 'maior', maiorG]);
+  t('sem fantasma só com o motivo verdadeiro', comTrecho.length > 200 && semJust === 0, semJust);
+  const cedo = amostras.find(a => a.va && a.va.n === 1 && a.b.nuvemG && a.b.nuvemG.trecho);
+  t('volta 1 (nada fechado): sem fantasma, «falta uma passagem válida fechada», 1 passagem (a volta em curso)',
+    cedo && !cedo.b.nuvemG.ghost && cedo.b.nuvemG.semFantasma === 'falta uma passagem válida fechada' && cedo.b.nuvemG.passagens <= 1,
+    cedo && [cedo.b.nuvemG.semFantasma, cedo.b.nuvemG.passagens]);
   // pedir o pacote só no fim = pedir a cada segundo
   const casa3 = criarCerebroTvBlocosGps();
-  t('nuvem pedida só no fim = pedida a cada segundo', JSON.stringify(casa3.pacote(S).nuvemG.celulas.slice().sort()) === JSON.stringify(nv.celulas.slice().sort()));
+  t('nuvem pedida só no fim = pedida a cada segundo', JSON.stringify(casa3.pacote(S).nuvemG) === JSON.stringify(PAC.nuvemG));
   // controles
   const Z = rodar(canal.map(p => ({ ...p, zeroOk: false })), 0);
   t('controle: sem o zero do box → nuvem vazia', Z.b.nuvemG === null || (Z.b.nuvemG.total === 0 && Z.b.nuvemG.celulas.length === 0), Z.b.nuvemG && Z.b.nuvemG.total);
-  const borda = somarNuvemG([{ gl: -3, ga: 2.2, z: true }, { gl: 0.02, ga: -0.01, z: true }, { gl: 0.5, ga: 0.5, z: false }]);
-  t('controle: G além de ±' + NUVEM_G_LIMITE + ' entra na casa da borda; ponto sem zero não conta',
+  const borda = somarNuvemG([{ gl: -3, ga: 2.2, z: true }, { gl: 0.02, ga: -0.01, z: true }, { gl: 0.5, ga: 0.5, z: false },
+    { gl: 0.3, ga: 0.3, z: true, kmh: 2 }]);
+  t('controle: G além de ±' + NUVEM_G_LIMITE + ' entra na casa da borda; ponto sem zero e carro parado não contam',
     borda.total === 2 && borda.casas.get(-L * 1000 + L) === 1 && borda.casas.get(0) === 1, [...borda.casas.entries()]);
+  const jan = somarNuvemG([{ t: 1, gl: 0, ga: 0, z: true }, { t: 2, gl: 0.5, ga: 0, z: true }, { t: 3, gl: 1, ga: 0, z: true }], null, 2, 3);
+  t('controle: a janela do trecho conta desdeS ≤ t < ateS', jan.total === 1 && jan.casas.get(10 * 1000) === 1, [...jan.casas.entries()]);
 }
 
 // ════ 4) posicao — a posição na LARGURA DO ASFALTO DESENHADO NO MAPA (Flávio 07/11 01h06) ════

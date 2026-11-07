@@ -9044,9 +9044,11 @@ html,body{
     desenharPosicao(blocos.posicao(sPos));
   }, 40);
 
-  // NUVEM DE G (Flávio 06/11: "sobre o vídeo um mapa acumulativo de força G"): casas da sessão inteira (nuvemG.celulas =
-  // [G longitudinal, G lateral, pontos], só com o zero do box), mais escura onde o carro passou mais vezes; o ponto vivo e o
-  // rastro curto por cima. Eixo vertical = longitudinal (acelera em cima, freia embaixo), horizontal = lateral.
+  // NUVEM DE G (Flávio 06/11: "sobre o vídeo um mapa acumulativo de força G"; refeita 07/11 ~09h20: "sai o rastro branco; fica
+  // a bolinha viva; bolinha FANTASMA = G da melhor passagem válida do trecho em curso; casas amarelas só das passagens do trecho
+  // em curso; trocou de trecho, limpa; rótulo Curva 01 · N passagens"). Tudo pronto do cérebro (bloco nuvemG): celulas =
+  // [G longitudinal, G lateral, pontos, intensidade], ghost {volta, l, a}, semFantasma, rotulo. Eixo vertical = longitudinal
+  // (acelera em cima, freia embaixo), horizontal = lateral. Fantasma = ponto creme pequeno ATRÁS da bolinha (o mesmo da posição).
   function desenharNuvem(n, pos){
     if(!window.__modoTv) return;
     var k = 55 / G_ESCALA, h = '<svg viewBox="-60 -60 120 120">';
@@ -9063,16 +9065,22 @@ html,body{
       });
     }
     function px(p){ return (p.a * k).toFixed(1) + ',' + (-p.l * k).toFixed(1); }
-    if(n && n.rastro && n.rastro.length > 1) h += '<polyline points="' + n.rastro.map(px).join(' ') + '" fill="none" stroke="#FFFFFF" stroke-opacity=".6" stroke-width="0.9"/>';
+    var FANT = '" r="2" fill="#F5F0E0" stroke="rgba(2,3,10,.85)" stroke-width="0.6"/>';
+    if(n && n.ghost){ var gq = px(n.ghost).split(','); h += '<circle class="nv-fant" cx="' + gq[0] + '" cy="' + gq[1] + FANT; }
     if(n && n.vivo){
       var c = px(n.vivo).split(',');
       h += '<circle cx="' + c[0] + '" cy="' + c[1] + '" r="3.6" fill="' + (n.vivo.zeroOk ? (pos && COR_FASE[pos.fase]) || '#F5F0E0' : '#9AA3B2') + '" stroke="#FFFFFF" stroke-width="0.7"/>';
     }
-    h += '<text x="0" y="-45" fill="rgba(56,188,255,.85)" font-size="6" text-anchor="middle" letter-spacing="0.6">ACEL</text>';
-    h += '<text x="0" y="51" fill="rgba(255,90,78,.85)" font-size="6" text-anchor="middle" letter-spacing="0.6">FREIO</text>';
+    h += '<text x="0" y="-38.5" fill="rgba(56,188,255,.85)" font-size="6" text-anchor="middle" letter-spacing="0.6">ACEL</text>';
+    h += '<text x="0" y="44.5" fill="rgba(255,90,78,.85)" font-size="6" text-anchor="middle" letter-spacing="0.6">FREIO</text>';
     h += '<text x="-58" y="-53" fill="rgba(212,175,55,.85)" font-size="5" letter-spacing="0.5">FORÇA G</text>';
-    h += '<text x="-58" y="-46" fill="rgba(245,240,224,.60)" font-size="5">' + (n && n.total ? 'sessão · ' + n.voltas + (n.voltas === 1 ? ' volta' : ' voltas') : 'sem G do RaceBox') + '</text>';
-    h += '<text x="58" y="58" fill="rgba(245,240,224,.50)" font-size="5" text-anchor="end">anéis 0,5 · 1 · 1,5 G</text>';
+    h += '<text x="58" y="-53" fill="rgba(245,240,224,.50)" font-size="5" text-anchor="end">anéis 0,5 · 1 · 1,5 G</text>';
+    h += '<text class="nv-rot" x="-58" y="-46" fill="rgba(245,240,224,.75)" font-size="5">' + esc(n ? n.rotulo || '' : 'sem G do RaceBox') + '</text>';
+    // legenda do fantasma: qual volta ele é, ou o motivo verdadeiro de não haver (texto pronto do cérebro)
+    if(n && n.ghost) h += '<circle cx="-56" cy="56.3' + FANT + '<text class="nv-leg" x="-52" y="58" fill="rgba(245,240,224,.75)" font-size="5">fantasma = melhor passagem v' + n.ghost.volta + '</text>';
+    else if(n && n.semFantasma) h += '<circle cx="-56" cy="49.3" r="2" fill="none" stroke="rgba(245,240,224,.55)" stroke-width="0.6"/>'
+      + '<text class="nv-leg" x="-52" y="51" fill="rgba(245,240,224,.60)" font-size="5">sem fantasma:</text>'
+      + '<text class="nv-leg2" x="-58" y="58" fill="rgba(245,240,224,.60)" font-size="5">' + esc(n.semFantasma) + '</text>';
     pinta('tv-nuvem', h + '</svg>');
   }
 

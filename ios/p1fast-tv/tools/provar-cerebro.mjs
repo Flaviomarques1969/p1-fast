@@ -392,6 +392,20 @@ t('controle: mensagem estragada → 0 pontos, sem exceção', P1TV.gps('{nao é 
     bApp.quadro && bApp.quadro.curvas.length === 7 && bApp.faixa && bApp.posicao && bApp.nuvemG && bApp.tempoG
       && bApp.stint.voltas.length === 4 && bApp.plano === null,
     JSON.stringify({ curvas: bApp.quadro && bApp.quadro.curvas.length, voltas: bApp.stint.voltas.length, plano: bApp.plano }));
+  // NUVEM DE G (07/11): cada campo que o app lê da nuvem (struct NuvemG do Cerebro.swift, lida da FONTE) existe no pacote —
+  // campo que não vem o Swift decodifica nil calado e a tela some sem erro
+  {
+    const sw = readFileSync(join(AQUI, '..', 'Sources', 'Cerebro.swift'), 'utf8');
+    const corpo = (sw.match(/struct NuvemG: Decodable \{([\s\S]*?)\n    \}/) || [])[1] || '';
+    const campos = [...corpo.replace(/struct \w+: Decodable \{[^}]*\}/g, '').matchAll(/let (\w+):/g)].map((m) => m[1]);
+    const falta = campos.filter((c) => !(c in bApp.nuvemG));
+    t('app: cada campo da NuvemG do Swift existe no pacote da nuvem (inclui fantasma, motivo e rótulo)',
+      campos.length >= 8 && falta.length === 0 && ['ghost', 'semFantasma', 'rotulo'].every((c) => campos.includes(c)), JSON.stringify({ campos, falta }));
+    const tela = readFileSync(join(AQUI, '..', 'Sources', 'TelaGeral.swift'), 'utf8');
+    const nf = (tela.match(/struct NuvemForcaG: View \{[\s\S]*?\n\}/) || [''])[0];
+    t('app: a nuvem não desenha mais rastro e pinta o fantasma, o rótulo e o motivo prontos do cérebro',
+      nf.length > 500 && !/rastro/.test(nf) && /n\?\.ghost/.test(nf) && /rotulo/.test(nf) && /semFantasma/.test(nf), nf.length);
+  }
   // controle: a mesma casa sobre um cérebro SEM voltas guardadas → outro pacote (a comparação enxerga diferença)
   const semVoltas = criarCerebroGpsTv({ guardarVoltas: false });
   for (const p of comG) semVoltas.feedGps(p);

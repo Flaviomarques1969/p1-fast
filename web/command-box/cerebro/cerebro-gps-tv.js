@@ -49,6 +49,11 @@
 //    trechos, pelos setores) e a melhor passagem válida de cada trecho (trechos[i].n = a volta). Melhor volta, Δ,
 //    melhores setores, ideal, perdas, média e consistência saem TODOS só das válidas — uma conta, um número; os
 //    blocos da TV (curva, coach, fantasma, quadro, faixa) leem esta referência em vez de procurar a melhor sozinhos.
+//  - SINAL FALHOU NA LINHA (07/11, erro 3): o detector carimba a volta com o 1º ponto DEPOIS da linha; se entre o
+//    ponto de antes e o de depois passou mais que BURACO_LINHA_MS, a hora do cruzamento é incerta nesse tanto — a volta
+//    que fecha ali pode ganhar tempo e a que abre pode perder (falsa «nova melhor»). As DUAS saem da referência com
+//    descarte MOTIVO_SINAL e o tamanho do buraco (v.buracoFimS / v.buracoIniS, em s); a que fecha no buraco ainda vale
+//    até o penúltimo trecho e a que abre vale do 2º trecho em diante (v.trechosDesde). Trecho que vale: trechoVale(v, i).
 // ============================================================================
 
 import { criarDetectorChegada } from './chegada-gps.js';
