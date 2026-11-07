@@ -48,6 +48,9 @@ targets:
       - path: Sources
       - path: Resources/cerebro-tv.js
         buildPhase: resources
+      # foto do Bubi da tela inicial: a MESMA do menu do p1box (fonte única, não copiar)
+      - path: ../../_design-reference/bubi.jpg
+        buildPhase: resources
     info:
       path: Sources/App/Info.plist
       properties:
