@@ -113,7 +113,7 @@ struct TelaGeral: View {
                 // números da volta no painel da Força G (07/11 ~17h47): canto de cima à direita do vídeo, acima da nuvem
                 bloco(k, 414.9, 105, 250.9, 46) { NumerosForcaG(k: k, q: modelo.blocos?.quadro).opacity(parado ? 0.45 : 1) }
                 // a faixa de posição subiu para cima da pista (08/11)
-                bloco(k, 157.6, 391, 512, 29) { PosicaoNaPista(k: k, p: modelo.posicao, parado: parado) }
+                bloco(k, 157.6, 391, 512, 29) { PosicaoNaPista(k: k, p: modelo.posicao, parado: parado, kmh: modelo.blocos?.quadro?.kmh) }
                 bloco(k, 157.6, 423, 512, 331) {
                     MapaGeral(k: k, pista: modelo.pista, quadro: modelo.quadro, extra: modelo.mapaExtra)
                 }
@@ -864,19 +864,19 @@ struct PosicaoNaPista: View {
     let k: CGFloat
     let p: Blocos.Posicao?
     let parado: Bool
+    /// velocidade real do carro: é ela que faz o piso correr; sem dado ou com o dado parado, o piso para
+    let kmh: Double?
     @State private var pisca = false
+    @State private var esteira = EsteiraDoPiso()
 
     var body: some View {
         VStack(spacing: 0) {
             HStack(spacing: 0) {
-            ZebraDaFaixa(k: k)
+            Color.clear.frame(width: PisoCorrendo.zebra * k)
             GeometryReader { g in
                 let largura = g.size.width
                 ZStack(alignment: .leading) {
-                    RoundedRectangle(cornerRadius: 2 * k)
-                        .fill(LinearGradient(colors: [Color(hex: 0x5C616D), Color(hex: 0x42464E), Color(hex: 0x30353C)],
-                                             startPoint: .top, endPoint: .bottom))
-                        .overlay(RoundedRectangle(cornerRadius: 2 * k).stroke(CorG.creme.opacity(0.10), lineWidth: max(0.5, k)))
+                    Color.clear   // o asfalto agora é desenhado pelo PisoCorrendo, no fundo da faixa inteira
                     if let c = p?.carro {
                         if let gh = p?.ghost {
                             Circle().fill(CorG.creme).frame(width: 6 * k, height: 6 * k)
@@ -901,7 +901,7 @@ struct PosicaoNaPista: View {
                                     // (36·k × 27,15·k), passando 3,6·k acima da faixa (o vão até o vídeo é 3,5) e com as rodas
                                     // na linha da legenda.
                                     Image(uiImage: foto).resizable().interpolation(.high)
-                                        .frame(width: 36 * k, height: 36 * k * foto.size.height / max(foto.size.width, 1))
+                                        .frame(width: CarroTraseira.largura * k, height: CarroTraseira.altura * k)
                                         .shadow(color: verdeAceso ? CorG.verde : .black.opacity(0.6), radius: verdeAceso ? 4 * k : 3 * k)
                                         .shadow(color: verdeAceso ? CorG.verde : .clear, radius: 8 * k)
                                         .background(LuzDoCarro(k: k, fase: faseAgora, forca: forcaAgora).camadaDoAsfalto)
@@ -927,9 +927,10 @@ struct PosicaoNaPista: View {
                     }
                 }
             }
-            ZebraDaFaixa(k: k)
+            Color.clear.frame(width: PisoCorrendo.zebra * k)
             }
             .frame(height: 18 * k)
+            .background(PisoCorrendo(k: k, alvo: parado ? 0 : max(0, kmh ?? 0), esteira: esteira))
             .opacity(parado ? 0.45 : 1)
             .zIndex(1)   // o carro (o dobro da bolinha) desce sobre a linha da legenda: desenha por cima de «esquerda/direita»
             HStack {
@@ -959,7 +960,7 @@ struct PosicaoNaPista: View {
 
 /// 08/11 (Flávio, «ultra premium»): acelerando × freando no próprio carro, sem texto nem ícone. Duas camadas: a luz no asfalto,
 /// atrás da foto, e o que acende no carro, em cima dela (lanternas ao frear, chama nos escapes ao acelerar). As posições são as
-/// da foto carro-traseira.png (480×362); a foto ocupa 36·k de largura.
+/// da foto carro-traseira.png (480×380, imagem nova do Flávio de 08/11).
 struct LuzDoCarro {
     let k: CGFloat
     let fase: String?
@@ -969,7 +970,10 @@ struct LuzDoCarro {
     private var freando: CGFloat { fase == "freio" ? max(0.35, forca) : 0 }
     private var acelerando: CGFloat { fase == "acel" ? max(0.35, forca) : 0 }
     private var cor: Color { fase == "alivio" ? CorG.creme : (CorG.fase(fase) ?? .clear) }
-    private func ponto(_ px: CGFloat, _ py: CGFloat) -> CGSize { CGSize(width: (px - 240) * 0.075 * k, height: (py - 181) * 0.075 * k) }
+    private func ponto(_ px: CGFloat, _ py: CGFloat) -> CGSize {
+        let e = CarroTraseira.altura / 380 * k
+        return CGSize(width: (px - 240) * e, height: (py - 190) * e)
+    }
 
     /// linha de luz sob as rodas + reflexo no asfalto; abre de 30·k a 90·k com a força
     var camadaDoAsfalto: some View {
@@ -1001,16 +1005,23 @@ struct LuzDoCarro {
     /// lanternas vermelhas (ao frear) e chama azul nos 4 escapes (ao acelerar)
     var camadaDoCarro: some View {
         ZStack {
-            ForEach(Array([(CGFloat(55), CGFloat(165)), (432, 165)].enumerated()), id: \.offset) { _, c in
-                Ellipse()
-                    .fill(RadialGradient(colors: [.white.opacity(0.95), Color(hex: 0xFF2A1F), Color(hex: 0xFF2A1F).opacity(0)],
-                                         center: .center, startRadius: 0, endRadius: 4.8 * k))
-                    .frame(width: 5.5 * k, height: 9.5 * k)
-                    .shadow(color: Color(hex: 0xFF2A1F), radius: 2 + 6 * freando * k)
-                    .offset(ponto(c.0, c.1))
-                    .opacity(freando)
+            // 08/11 (Flávio): ao frear acendem as luzes de verdade: a parte vermelha das duas lanternas e os dois círculos atrás
+            // do vidro, pela imagem acesa (carro-traseira-freio.png, mesma imagem com só as 4 luzes mudadas). Como cada círculo
+            // tem uns 3 px na TV, o halo em volta é o que faz ele ser visto de longe.
+            if let acesa = CarroTraseira.freio {
+                Image(uiImage: acesa).resizable().interpolation(.high)
+                    .frame(width: CarroTraseira.largura * k, height: CarroTraseira.altura * k)
+                    .opacity(freando > 0 ? 1 : 0)
             }
-            ForEach(Array([(CGFloat(37), CGFloat(270)), (36, 297), (444, 286), (445, 314)].enumerated()), id: \.offset) { _, c in
+            ForEach(Array([(CGFloat(59.5), CGFloat(171.2), CGFloat(13)), (421.1, 171.3, 13), (140.3, 38.1, 9), (339.5, 37.9, 9)].enumerated()), id: \.offset) { _, c in
+                Circle()
+                    .fill(RadialGradient(colors: [Color(hex: 0xFF2A1F).opacity(0.85), Color(hex: 0xFF2A1F).opacity(0)],
+                                         center: .center, startRadius: 0, endRadius: c.2 / 2 * k))
+                    .frame(width: c.2 * k, height: c.2 * k)
+                    .offset(ponto(c.0, c.1))
+                    .opacity(freando > 0 ? 0.55 + 0.45 * freando : 0)
+            }
+            ForEach(Array([(CGFloat(47.1), CGFloat(276.4)), (47.6, 303.9), (433.3, 275.9), (433.5, 302.6)].enumerated()), id: \.offset) { _, c in
                 Circle()
                     .fill(RadialGradient(colors: [.white, Color(hex: 0x3FA9FF), Color(hex: 0x1560FF).opacity(0)],
                                          center: .center, startRadius: 0, endRadius: 3.4 * k))
@@ -1031,21 +1042,115 @@ struct LuzDoCarro {
 /// _design-reference/carro-traseira (recortar.swift + limpar.py). Carregada uma vez, como a foto do Bubi da TelaInicio.
 enum CarroTraseira {
     static let foto: UIImage? = Bundle.main.path(forResource: "carro-traseira", ofType: "png").flatMap { UIImage(contentsOfFile: $0) }
+    /// a mesma imagem com as 4 luzes de freio acesas (_design-reference/carro-traseira/gerar-carro.py)
+    static let freio: UIImage? = Bundle.main.path(forResource: "carro-traseira-freio", ofType: "png").flatMap { UIImage(contentsOfFile: $0) }
+    /// Mesma altura da foto anterior, para o teto e as rodas ficarem onde estavam; a largura sai da proporção 480×380.
+    static let altura: CGFloat = 27.15
+    static let largura: CGFloat = altura * 480 / 380
 }
 
-/// Zebra de um lado da faixa de posição (08/11): faixas vermelhas e brancas empilhadas, como a zebra de uma pista que corre
-/// de baixo para cima. Enfeite que marca as duas bordas do asfalto; o carro além da borda fica em cima dela.
-struct ZebraDaFaixa: View {
+/// Quanto o piso já andou. Soma a velocidade ao longo do tempo (se usasse velocidade × relógio, o piso daria um salto a cada
+/// mudança de velocidade) e suaviza a chegada do dado, que vem bem mais devagar que os quadros da tela.
+final class EsteiraDoPiso {
+    private var ultima: Date?
+    private(set) var kmh: Double = 0
+    private var fase: CGFloat = 0
+    /// unidades de k por segundo, por km/h. A marca real passaria rápido demais para o olho (e pareceria andar para trás):
+    /// a 200 km/h dá 44·k/s, cerca de 7 pares de zebra por segundo.
+    private static let escala = 0.22
+
+    var parada: Bool { kmh == 0 }
+
+    func andar(ate agora: Date, alvo: Double) -> CGFloat {
+        defer { ultima = agora }
+        guard let u = ultima else { return fase }
+        let dt = min(max(agora.timeIntervalSince(u), 0), 0.1)
+        kmh += (alvo - kmh) * (1 - exp(-dt / 0.35))
+        if alvo == 0 && kmh < 1 { kmh = 0 }
+        fase += CGFloat(kmh * Self.escala * dt)
+        return fase
+    }
+}
+
+/// Fundo da faixa de posição (08/11, Flávio: «o piso passando por baixo do carro»): as duas zebras e o asfalto correm de cima
+/// para baixo, na velocidade real do carro. Carro parado ou dado parado = piso parado (e o relógio da tela para junto).
+struct PisoCorrendo: View {
+    static let zebra: CGFloat = 12
     let k: CGFloat
+    let alvo: Double
+    let esteira: EsteiraDoPiso
+
+    /// grãos do asfalto (x e y de 0 a 1, claro ou escuro), sempre os mesmos: sorteio próprio com semente fixa
+    private static let graos: [(x: CGFloat, y: CGFloat, claro: Bool)] = {
+        var r: UInt32 = 20261108
+        func prox() -> CGFloat { r = r &* 1664525 &+ 1013904223; return CGFloat(r >> 8) / CGFloat(1 << 24) }
+        return (0..<360).map { _ in (prox(), prox(), prox() > 0.5) }
+    }()
+    /// marcas de pneu no sentido da pista
+    private static let marcas: [(x: CGFloat, y: CGFloat, l: CGFloat)] = [
+        (0.07, 0.10, 9), (0.16, 0.62, 13), (0.29, 0.34, 7), (0.38, 0.85, 11), (0.47, 0.18, 8),
+        (0.58, 0.55, 12), (0.66, 0.05, 9), (0.77, 0.74, 14), (0.86, 0.30, 8), (0.94, 0.90, 10),
+    ]
+
     var body: some View {
-        Canvas { ctx, tam in
-            let n = 6, h = tam.height / CGFloat(n)
-            for i in 0..<n {
-                ctx.fill(Path(CGRect(x: 0, y: CGFloat(i) * h, width: tam.width, height: h + 0.5)),
-                         with: .color(Color(hex: i.isMultiple(of: 2) ? 0xD7262E : 0xF4F4F2)))
+        TimelineView(.animation(minimumInterval: nil, paused: alvo <= 0 && esteira.parada)) { t in
+            let andou = esteira.andar(ate: t.date, alvo: alvo) * k
+            let rastro = CGFloat(min(esteira.kmh / 200, 1))
+            Canvas { ctx, tam in
+                desenhar(&ctx, tam, andou, rastro)
             }
         }
-        .frame(width: 12 * k, height: 18 * k)
+        .allowsHitTesting(false)
+    }
+
+    private func desenhar(_ ctx: inout GraphicsContext, _ tam: CGSize, _ andou: CGFloat, _ rastro: CGFloat) {
+        let z = Self.zebra * k
+        // zebras
+        let h = tam.height / 6, ciclo = h * 2
+        let d = andou.truncatingRemainder(dividingBy: ciclo)
+        for x0 in [CGFloat(0), tam.width - z] {
+            var c = ctx
+            c.clip(to: Path(CGRect(x: x0, y: 0, width: z, height: tam.height)))
+            for i in -2...7 {
+                c.fill(Path(CGRect(x: x0, y: CGFloat(i) * h + d, width: z, height: h + 0.5)),
+                       with: .color(Color(hex: (i + 2).isMultiple(of: 2) ? 0xD7262E : 0xF4F4F2)))
+            }
+        }
+        // asfalto
+        let r = CGRect(x: z, y: 0, width: tam.width - 2 * z, height: tam.height)
+        let borda = Path(roundedRect: r, cornerRadius: 2 * k)
+        ctx.fill(borda, with: .linearGradient(Gradient(colors: [Color(hex: 0x5C616D), Color(hex: 0x42464E), Color(hex: 0x30353C)]),
+                                              startPoint: .zero, endPoint: CGPoint(x: 0, y: tam.height)))
+        var c = ctx
+        c.clip(to: borda)
+        let altoTile = 54 * k
+        func noTile(_ y: CGFloat) -> CGFloat { (y * altoTile + andou).truncatingRemainder(dividingBy: altoTile) - 8 * k }
+        // grãos: esticam com a velocidade, como um borrão de movimento
+        let alto = (0.55 + 3.2 * rastro) * k, largo = max(0.6, 0.6 * k)
+        var claros = Path(), escuros = Path()
+        for g in Self.graos {
+            let y = noTile(g.y)
+            guard y < tam.height else { continue }
+            let q = CGRect(x: r.minX + g.x * r.width, y: y, width: largo, height: alto)
+            if g.claro { claros.addRect(q) } else { escuros.addRect(q) }
+        }
+        c.fill(claros, with: .color(.white.opacity(0.13)))
+        c.fill(escuros, with: .color(.black.opacity(0.22)))
+        var marcas = Path()
+        for m in Self.marcas {
+            marcas.addRect(CGRect(x: r.minX + m.x * r.width, y: noTile(m.y) - (m.l - 8) * k, width: max(0.8, 0.9 * k), height: m.l * k))
+        }
+        c.fill(marcas, with: .color(.black.opacity(0.14)))
+        // emendas do asfalto, atravessadas
+        var emendas = Path()
+        let passo = 27 * k
+        var y = andou.truncatingRemainder(dividingBy: passo) - passo
+        while y < tam.height {
+            emendas.addRect(CGRect(x: r.minX, y: y, width: r.width, height: max(0.6, 0.7 * k)))
+            y += passo
+        }
+        c.fill(emendas, with: .color(.white.opacity(0.09)))
+        ctx.stroke(borda, with: .color(CorG.creme.opacity(0.10)), lineWidth: max(0.5, k))
     }
 }
 
