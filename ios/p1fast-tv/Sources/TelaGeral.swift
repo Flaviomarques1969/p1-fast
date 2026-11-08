@@ -113,7 +113,8 @@ struct TelaGeral: View {
                 // números da volta no painel da Força G (07/11 ~17h47): canto de cima à direita do vídeo, acima da nuvem
                 bloco(k, 414.9, 105, 250.9, 46) { NumerosForcaG(k: k, q: modelo.blocos?.quadro).opacity(parado ? 0.45 : 1) }
                 // a faixa de posição subiu para cima da pista (08/11)
-                bloco(k, 157.6, 391, 512, 29) { PosicaoNaPista(k: k, p: modelo.posicao, parado: parado, kmh: modelo.blocos?.quadro?.kmh) }
+                // km/h do quadro, lido a cada 0,1 s (o dos blocos vinha a cada 0,2–0,3 s): o piso anda no compasso do GPS (08/11)
+                bloco(k, 157.6, 391, 512, 29) { PosicaoNaPista(k: k, p: modelo.posicao, parado: parado, kmh: modelo.quadro?.kmh) }
                 bloco(k, 157.6, 423, 512, 331) {
                     MapaGeral(k: k, pista: modelo.pista, quadro: modelo.quadro, extra: modelo.mapaExtra)
                 }
@@ -892,7 +893,7 @@ struct PosicaoNaPista: View {
     var body: some View {
         VStack(spacing: 0) {
             HStack(spacing: 0) {
-            Color.clear.frame(width: PisoCorrendo.zebra * k)
+            Color.clear.frame(width: PisoCorrendo.margem * k)
             GeometryReader { g in
                 let largura = g.size.width
                 ZStack(alignment: .leading) {
@@ -952,7 +953,7 @@ struct PosicaoNaPista: View {
                     }
                 }
             }
-            Color.clear.frame(width: PisoCorrendo.zebra * k)
+            Color.clear.frame(width: PisoCorrendo.margem * k)
             }
             .frame(height: 18 * k)
             // a pista desce até a linha de baixo do bloco: é ela que fica sob as rodas do carro
@@ -973,8 +974,10 @@ struct PosicaoNaPista: View {
     }
 
     /// −1 borda esquerda … +1 borda direita → x na pílula
-    /// (na perspectiva, a régua é a largura da pista na altura das rodas: frac ±1 = o carro na borda do asfalto)
-    private func x(_ frac: Double, _ largura: CGFloat) -> CGFloat { largura / 2 * (1 + CGFloat(frac) * PisoCorrendo.escalaNasRodas) }
+    /// (na perspectiva, a régua é a largura da pista na altura das rodas: frac ±1 = o carro na borda do asfalto).
+    /// 08/11 (Flávio: «deixe o tamanho da pista proporcional ao tamanho do carro»): a meia pista sai em metros reais, na mesma
+    /// régua do carro desenhado (PisoCorrendo.meiaPistaNasRodas), e não mais da largura da faixa.
+    private func x(_ frac: Double, _ largura: CGFloat) -> CGFloat { largura / 2 + CGFloat(frac) * PisoCorrendo.meiaPistaNasRodas * k }
 
     /// A fase do cérebro; com o dado parado, nada aceso (não mostra freada velha).
     private var faseAgora: String? { parado ? nil : p?.fase }
@@ -1051,48 +1054,79 @@ enum CarroTraseira {
     static let aumento: CGFloat = 1.35
     static let altura: CGFloat = 27.15 * aumento
     static let largura: CGFloat = altura * 480 / 370
+    /// largura REAL do Celta 1.4 (1.608 mm, ficha técnica do Celta 1.4 2005/2006, fichacompleta.com.br). A foto ocupa a largura
+    /// toda na altura do para-choque (478 de 480 px, medido no PNG em 08/11): `largura` acima = estes 1,608 m.
+    static let larguraM: CGFloat = 1.608
 }
 
-/// Quanto o piso já andou. Soma a velocidade ao longo do tempo (se usasse velocidade × relógio, o piso daria um salto a cada
-/// mudança de velocidade) e suaviza a chegada do dado, que vem bem mais devagar que os quadros da tela.
+/// Quanto o piso já andou, EM METROS (08/11, Flávio: «faça o movimento ser na velocidade do real, alinhado com os dados de gps»).
+/// Soma a velocidade ao longo do tempo (se usasse velocidade × relógio, o piso daria um salto a cada mudança de velocidade).
+/// Numa sessão, o piso anda os mesmos metros que o GPS mediu: na gravação de 31/10, a soma do km/h publicado e a distância
+/// pelas posições diferem 0,1% a 0,25%, e o km/h anda junto com a posição (atraso de 0 a 0,2 s). O km/h chega em degraus
+/// (lote de 5 pontos a cada 0,2 s) e é seguido pelo MESMO SeguidorSuave do carro: chão e carro andam no mesmo compasso.
+/// Catraca: tests/node-smoke-tv-piso-real.mjs (compila esta classe e roda as 3 sessões de 31/10).
 final class EsteiraDoPiso {
     private var ultima: Date?
+    private let seguidor = SeguidorSuave()
+    /// a velocidade com que o chão está passando agora (a do GPS, seguida sem degrau)
     private(set) var kmh: Double = 0
-    private var fase: CGFloat = 0
-    /// unidades de k por segundo, por km/h. A marca real passaria rápido demais para o olho (e pareceria andar para trás):
-    /// a 200 km/h dá 44·k/s, cerca de 7 pares de zebra por segundo.
-    private static let escala = 0.22
+    /// metros de pista que já passaram sob as rodas
+    private(set) var metros: Double = 0
+    /// mais tempo do que isso entre dois quadros (app parado, faixa fora de vista) não vira distância: não há como saber
+    private static let quadroMaxS = 0.1
 
     var parada: Bool { kmh == 0 }
 
-    func andar(ate agora: Date, alvo: Double) -> CGFloat {
+    func andar(ate agora: Date, alvo: Double) -> Double {
         defer { ultima = agora }
-        guard let u = ultima else { return fase }
-        let dt = min(max(agora.timeIntervalSince(u), 0), 0.1)
-        kmh += (alvo - kmh) * (1 - exp(-dt / 0.35))
-        if alvo == 0 && kmh < 1 { kmh = 0 }
-        fase += CGFloat(kmh * Self.escala * dt)
-        return fase
+        let v = max(0, seguidor.andar(ate: agora, alvo: max(0, alvo)))
+        if let u = ultima {
+            let dt = min(max(agora.timeIntervalSince(u), 0), Self.quadroMaxS)
+            metros += (kmh + v) / 2 / 3.6 * dt   // velocidade média do quadro × tempo do quadro
+        }
+        kmh = alvo <= 0 && v < 0.5 ? 0 : v
+        return metros
     }
 }
 
 /// Fundo da faixa de posição (08/11, Flávio: «a barra em 3D, para dar a sensação de que o carro está andando na pista»): a pista
-/// em perspectiva, com as bordas fechando para o horizonte. Zebras e asfalto vêm de longe e crescem ao chegar perto, na
-/// velocidade real do carro. Carro parado ou dado parado = piso parado (e o relógio da tela para junto).
-/// Geometria: `s` é a escala de cada linha (1 na base, `escalaNoTopo` em cima) e a profundidade é 1/s; é por ela que o piso anda.
-/// A base tem a largura cheia, que é a régua do carro: frac ±1 continua caindo na borda do asfalto.
+/// em perspectiva, com as bordas fechando para o horizonte. Zebras, asfalto e grama vêm de longe e crescem ao chegar perto.
+/// Carro parado ou dado parado = piso parado (e o relógio da tela para junto).
+///
+/// 08/11 (Flávio: «deixe o tamanho da pista proporcional ao tamanho do carro» e «o movimento na velocidade do real, alinhado
+/// com os dados de gps»): tudo aqui é em METROS, na régua do carro desenhado. O carro (CarroTraseira.largura) vale a largura
+/// real do Celta (1,608 m); o asfalto tem a largura real da pista (12 m, a mesma do cérebro) → 7,5 carros de largura. Fora do
+/// asfalto ficam a zebra e a grama. O chão anda os metros que o GPS mediu: cada metro de pista passa sob as rodas no tempo em
+/// que o carro anda um metro.
+/// Geometria: câmera atrás do carro olhando a pista; `s` é a escala de cada linha (1 na base, `escalaNoTopo` em cima) e um
+/// ponto da pista a z metros à frente da linha de baixo fica na escala cameraM / (cameraM + z).
 struct PisoCorrendo: View {
-    static let zebra: CGFloat = 12
+    /// espaço que a faixa reserva dos dois lados para o carro e o fantasma (não é mais a zebra: a zebra agora mora em metros)
+    static let margem: CGFloat = 12
     /// largura da pista na linha de cima da faixa, em fração da largura da base
     static let escalaNoTopo: CGFloat = 0.70
     /// altura da pista: a faixa (18) mais a linha de baixo (9), para as rodas do carro ficarem sobre o asfalto
     static let altura: CGFloat = 27
     /// onde os pneus tocam o chão, medido do topo da faixa
     static let linhaDasRodas: CGFloat = 26.5
-    /// escala da pista na altura das rodas: é a régua lateral do carro
+    /// escala da pista na altura das rodas
     static let escalaNasRodas: CGFloat = escalaNoTopo + (1 - escalaNoTopo) * linhaDasRodas / altura
-    /// profundidade andada por unidade de k: com o `escala` da esteira, 200 km/h dá uns 7 pares de zebra por segundo na tela
-    static let profundidadePorK: CGFloat = 0.0223
+    /// A RÉGUA: pontos (× k) por metro na altura das rodas = o carro desenhado ÷ a largura real do Celta.
+    static let pontosPorMetroNasRodas: CGFloat = CarroTraseira.largura / CarroTraseira.larguraM
+    /// a mesma régua na linha de baixo da faixa (a base é um pouco mais perto da câmera que as rodas)
+    static let pontosPorMetroNaBase: CGFloat = pontosPorMetroNasRodas / escalaNasRodas
+    /// largura REAL do asfalto = PISTA_LARGURA_M do cérebro (web/command-box/cerebro/cerebro-tv-blocos-gps.js), a mesma que
+    /// mede a posição do carro (frac ±1 = 6 m do centro). A catraca reprova se as duas deixarem de bater.
+    static let larguraPistaM: CGFloat = 12
+    /// meia largura do asfalto na altura das rodas, em k: é a régua lateral do carro e do fantasma (PosicaoNaPista.x)
+    static let meiaPistaNasRodas: CGFloat = larguraPistaM / 2 * pontosPorMetroNasRodas
+    /// zebra: 1 m de largura e blocos de 1,2 m. DESENHO: o projeto não tem a medida real da zebra de Brasília.
+    static let zebraM: CGFloat = 1.0
+    static let blocoZebraM: Double = 1.2
+    /// distância da câmera até a linha de baixo da faixa. Só decide o achatamento do chão (quanto 1 m de pista ocupa na altura
+    /// da faixa); com 17 m o chão mantém o desenho de antes. A velocidade NÃO depende dela: o chão passa sob as rodas os
+    /// metros que o carro andou, seja qual for a câmera.
+    static let cameraM: Double = 17
     let k: CGFloat
     let alvo: Double
     let esteira: EsteiraDoPiso
@@ -1111,10 +1145,10 @@ struct PisoCorrendo: View {
 
     var body: some View {
         TimelineView(.animation(minimumInterval: nil, paused: alvo <= 0 && esteira.parada)) { t in
-            let andou = esteira.andar(ate: t.date, alvo: alvo) * k
-            let rastro = CGFloat(min(esteira.kmh / 200, 1))
+            let andou = esteira.andar(ate: t.date, alvo: alvo)
+            let kmh = esteira.kmh
             Canvas { ctx, tam in
-                desenhar(&ctx, tam, andou, rastro)
+                desenhar(&ctx, tam, andou, kmh)
             }
             // a pista se perde na distância, em vez de terminar numa linha reta
             .mask(LinearGradient(stops: [.init(color: .clear, location: 0), .init(color: .black, location: 0.24)],
@@ -1123,80 +1157,102 @@ struct PisoCorrendo: View {
         .allowsHitTesting(false)
     }
 
-    private func desenhar(_ ctx: inout GraphicsContext, _ tam: CGSize, _ andou: CGFloat, _ rastro: CGFloat) {
-        let z = Self.zebra * k
-        let topo = Self.escalaNoTopo, longe = 1 / topo
-        let meio = tam.width / 2, meiaPista = meio - z
-        let d = andou / k * Self.profundidadePorK
+    /// `andou` = metros que já passaram sob as rodas; `kmh` = a velocidade com que estão passando agora
+    private func desenhar(_ ctx: inout GraphicsContext, _ tam: CGSize, _ andou: Double, _ kmh: Double) {
+        let topo = Self.escalaNoTopo
+        let meio = tam.width / 2
+        let L = Self.pontosPorMetroNaBase * k            // pontos de tela por metro, na linha de baixo
+        let cam = Self.cameraM
+        let alcance = cam * (1 / Double(topo) - 1)      // metros de pista à frente da linha de baixo que cabem na faixa
+        let meiaM = Self.larguraPistaM / 2, foraM = meiaM + Self.zebraM
+        let bordaM = meio / (L * topo) + 1              // metros do centro que ainda aparecem no alto da faixa
+        func escala(_ z: Double) -> CGFloat { CGFloat(cam / (cam + min(max(z, 0), alcance))) }
         func linha(_ s: CGFloat) -> CGFloat { tam.height * (s - topo) / (1 - topo) }
-        func resto(_ v: CGFloat, _ m: CGFloat) -> CGFloat { let r = v.truncatingRemainder(dividingBy: m); return r < 0 ? r + m : r }
-        /// trecho de chão entre duas profundidades e dois afastamentos do centro (medidos na base)
-        func chao(_ p1: CGFloat, _ p2: CGFloat, _ xa: CGFloat, _ xb: CGFloat) -> Path {
-            let s1 = 1 / min(max(p1, 1), longe), s2 = 1 / min(max(p2, 1), longe)
+        func resto(_ v: Double, _ m: Double) -> Double { let r = v.truncatingRemainder(dividingBy: m); return r < 0 ? r + m : r }
+        /// trecho de chão entre z1 e z2 metros à frente e entre xa e xb metros do centro da pista
+        func chao(_ z1: Double, _ z2: Double, _ xa: CGFloat, _ xb: CGFloat) -> Path {
+            let s1 = escala(z1), s2 = escala(z2)
             var q = Path()
-            q.move(to: CGPoint(x: meio + xa * s1, y: linha(s1)))
-            q.addLine(to: CGPoint(x: meio + xb * s1, y: linha(s1)))
-            q.addLine(to: CGPoint(x: meio + xb * s2, y: linha(s2)))
-            q.addLine(to: CGPoint(x: meio + xa * s2, y: linha(s2)))
+            q.move(to: CGPoint(x: meio + xa * L * s1, y: linha(s1)))
+            q.addLine(to: CGPoint(x: meio + xb * L * s1, y: linha(s1)))
+            q.addLine(to: CGPoint(x: meio + xb * L * s2, y: linha(s2)))
+            q.addLine(to: CGPoint(x: meio + xa * L * s2, y: linha(s2)))
             q.closeSubpath()
             return q
         }
-        // zebras: faixa branca inteira e os blocos vermelhos por cima (sem emenda aparecendo entre os blocos)
-        let parZebra: CGFloat = 0.14
+        // grama além da zebra, com as faixas de corte (3 m cada) vindo junto com o chão
+        let faixaGramaM = 3.0
         for lado in [CGFloat(-1), 1] {
-            let fora = lado * meio, dentro = lado * meiaPista
-            ctx.fill(chao(1, longe, fora, dentro), with: .color(Color(hex: 0xF4F4F2)))
-            var p = 1 - resto(d, parZebra)
-            while p < longe {
-                ctx.fill(chao(p, p + parZebra / 2, fora, dentro), with: .color(Color(hex: 0xD7262E)))
-                p += parZebra
+            ctx.fill(chao(0, alcance, lado * foraM, lado * bordaM),
+                     with: .linearGradient(Gradient(colors: [Color(hex: 0x14241A), Color(hex: 0x1B3022), Color(hex: 0x21392A)]),
+                                           startPoint: .zero, endPoint: CGPoint(x: 0, y: tam.height)))
+            var corte = Path()
+            var z = -resto(andou, 2 * faixaGramaM)
+            while z < alcance {
+                corte.addPath(chao(z, z + faixaGramaM, lado * foraM, lado * bordaM))
+                z += 2 * faixaGramaM
             }
+            ctx.fill(corte, with: .color(.black.opacity(0.16)))
+        }
+        // zebras: faixa branca inteira e os blocos vermelhos por cima (sem emenda aparecendo entre os blocos)
+        let parZebra = 2 * Self.blocoZebraM
+        for lado in [CGFloat(-1), 1] {
+            ctx.fill(chao(0, alcance, lado * meiaM, lado * foraM), with: .color(Color(hex: 0xF4F4F2)))
+            var vermelhos = Path()
+            var z = -resto(andou, parZebra)
+            while z < alcance {
+                vermelhos.addPath(chao(z, z + Self.blocoZebraM, lado * meiaM, lado * foraM))
+                z += parZebra
+            }
+            ctx.fill(vermelhos, with: .color(Color(hex: 0xD7262E)))
         }
         // asfalto
-        let pista = chao(1, longe, -meiaPista, meiaPista)
+        let pista = chao(0, alcance, -meiaM, meiaM)
         ctx.fill(pista, with: .linearGradient(Gradient(colors: [Color(hex: 0x5C616D), Color(hex: 0x42464E), Color(hex: 0x30353C)]),
                                               startPoint: .zero, endPoint: CGPoint(x: 0, y: tam.height)))
         var c = ctx
         c.clip(to: pista)
         // faixas alternadas de asfalto, no compasso das zebras: é o que mais dá a sensação de chão vindo na direção do carro
         var faixas = Path()
-        var pf = 1 - resto(d, parZebra)
-        while pf < longe {
-            faixas.addPath(chao(pf, pf + parZebra / 2, -meiaPista, meiaPista))
-            pf += parZebra
+        var zf = -resto(andou, parZebra)
+        while zf < alcance {
+            faixas.addPath(chao(zf, zf + Self.blocoZebraM, -meiaM, meiaM))
+            zf += parZebra
         }
         c.fill(faixas, with: .color(.black.opacity(0.13)))
-        // grãos: de longe são pontos; perto crescem e esticam com a velocidade, como um borrão de movimento
-        let voltaGrao: CGFloat = 0.75
+        // grãos: de longe são pontos; perto crescem e esticam com o que o chão anda em um quadro (1/60 s), o borrão de movimento
+        let voltaGraoM = 12.75
+        let quadroM = kmh / 3.6 / 60
+        let alturaPorM = tam.height / (1 - topo) / CGFloat(cam)   // pontos de altura por metro de pista, na linha de baixo
         var claros = Path(), escuros = Path()
         for g in Self.graos {
-            let p = 1 + resto(g.y * voltaGrao - d, voltaGrao)
-            guard p < longe else { continue }
-            let s = 1 / p
-            let q = CGRect(x: meio + (g.x * 2 - 1) * meiaPista * s, y: linha(s),
-                           width: max(0.6, 0.6 * k * s), height: (0.55 + 3.2 * rastro) * k * s * s)
+            let z = resto(Double(g.y) * voltaGraoM - andou, voltaGraoM)
+            guard z < alcance else { continue }
+            let s = escala(z)
+            let q = CGRect(x: meio + (g.x * 2 - 1) * meiaM * L * s, y: linha(s),
+                           width: max(0.6, 0.6 * k * s), height: (0.55 * k + alturaPorM * CGFloat(quadroM)) * s * s)
             if g.claro { claros.addRect(q) } else { escuros.addRect(q) }
         }
         c.fill(claros, with: .color(.white.opacity(0.13)))
         c.fill(escuros, with: .color(.black.opacity(0.22)))
         // marcas de pneu no sentido da pista: seguem as bordas, fechando para o horizonte
-        let voltaMarca: CGFloat = 0.9
+        let voltaMarcaM = 15.0
         var marcas = Path()
         for m in Self.marcas {
-            let comp = m.l * 0.012
-            let p = 1 - comp + resto(m.y * voltaMarca - d, voltaMarca)
-            let xc = (m.x * 2 - 1) * meiaPista, l = max(0.4, 0.45 * k)
-            marcas.addPath(chao(p, p + comp, xc - l, xc + l))
+            let comp = Double(m.l) * 0.2
+            let z = -comp + resto(Double(m.y) * voltaMarcaM - andou, voltaMarcaM)
+            let xc = (m.x * 2 - 1) * meiaM, l = max(0.4, 0.45 * k) / L
+            marcas.addPath(chao(z, z + comp, xc - l, xc + l))
         }
         c.fill(marcas, with: .color(.black.opacity(0.14)))
         // emendas do asfalto, atravessadas
         var emendas = Path()
-        let passo: CGFloat = 0.21
-        var p = 1 + resto(-d, passo)
-        while p < longe {
-            let s = 1 / p
-            emendas.addRect(CGRect(x: meio - meiaPista * s, y: linha(s), width: 2 * meiaPista * s, height: max(0.6, 0.9 * k * s * s)))
-            p += passo
+        let passoM = 3.6
+        var ze = resto(-andou, passoM)
+        while ze < alcance {
+            let s = escala(ze)
+            emendas.addRect(CGRect(x: meio - meiaM * L * s, y: linha(s), width: 2 * meiaM * L * s, height: max(0.6, 0.9 * k * s * s)))
+            ze += passoM
         }
         c.fill(emendas, with: .color(.white.opacity(0.14)))
         ctx.stroke(pista, with: .color(CorG.creme.opacity(0.10)), lineWidth: max(0.5, k))
