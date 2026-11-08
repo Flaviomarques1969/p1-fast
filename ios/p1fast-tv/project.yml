@@ -39,6 +39,11 @@ packages:
   Supabase:
     url: https://github.com/supabase/supabase-swift.git
     from: 2.0.0
+  # VÍDEO (08/11/2026, decisão B do Flávio): a Apple TV assiste a câmera do carro pela LiveKit. Versão EXATA (2.18.0 de 16/10,
+  # declara tvOS 17); trocar só conferindo de novo.
+  LiveKit:
+    url: https://github.com/livekit/client-sdk-swift
+    exactVersion: 2.18.0
 
 targets:
   p1fast-tv:
@@ -67,3 +72,5 @@ targets:
     dependencies:
       - package: Supabase
         product: Supabase
+      - package: LiveKit
+        product: LiveKit

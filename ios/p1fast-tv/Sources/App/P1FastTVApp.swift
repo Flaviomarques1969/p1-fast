@@ -12,6 +12,9 @@ import UIKit
 @main
 struct P1FastTVApp: App {
     @StateObject private var modelo = ModeloTV()
+    /// VÍDEO (08/11): a câmera do carro pela LiveKit (VideoAoVivo.swift). Só liga com o app em primeiro plano.
+    @StateObject private var video = VideoAoVivo()
+    @Environment(\.scenePhase) private var fase
     @State private var naInicio = !ProcessInfo.processInfo.arguments.contains("-visao")
 
     var body: some Scene {
@@ -31,11 +34,22 @@ struct P1FastTVApp: App {
                 }
             }
             .animation(.easeOut(duration: 0.3), value: naInicio)
+            .environmentObject(video)
+            .onChange(of: fase) { _, nova in
+                if nova == .active { video.ligar() } else { video.desligar() }
+            }
             .onAppear {
                 // a TV do box fica ligada a sessão inteira: a Apple TV não pode cair no descanso de tela
                 UIApplication.shared.isIdleTimerDisabled = true
                 // o canal liga já na tela inicial: ao entrar numa visão, os dados já estão chegando
                 modelo.ligar()
+                // o selo do vídeo vem do cérebro: o modelo pergunta ao receptor a fase da sala e a hora do último quadro
+                video.espera = { [weak modelo] ms in modelo?.esperaVideo(ms) ?? 60_000 }
+                modelo.leitorVideo = { [weak video] in
+                    guard let video else { return ("conectando", nil) }
+                    return (video.fase, video.contador.ultimoQuadroEm)
+                }
+                video.ligar()
             }
         }
     }
