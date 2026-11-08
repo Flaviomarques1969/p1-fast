@@ -29,6 +29,9 @@ import { barraDaFreada } from '../../../web/command-box/cerebro/barra-freada.js'
 import { lerUltimoPlanoStint } from '../../../web/cockpit/treino-stint.js';
 import { lerHistoricoVelocidades } from '../../../web/cockpit/historico-velocidades.js';
 import { SUPABASE_URL, SUPABASE_ANON_KEY } from '../../../web/cockpit/supabase-config.js';
+// VÍDEO na Apple TV (08/11/2026): o selo honesto do bloco do vídeo é o MESMO da TV do navegador (casa única video-tv.js);
+// o app só mede quando chegou o último quadro e pergunta aqui o que escrever. A religação usa a mesma espera (3 s → 60 s).
+import { estadoVideo, proximaEspera } from '../../../web/command-box/video-tv.js';
 
 // viewBox do traço da pista do Command Box (o mesmo da página: "130 110 580 660")
 const VIEWBOX = [130, 110, 580, 660];
@@ -238,5 +241,11 @@ globalThis.P1TV = {
   pista() {
     return JSON.stringify({ viewBox: VIEWBOX, pontos: POLILINHA, viewBoxTv: VIEWBOX_TV,
       giro: { matriz: matrizDoGiro(GIRO_ATELIER), origem: GIRO_ATELIER.origem } });
+  },  /** Selo do bloco do vídeo (video-tv.js estadoVideo): fase 'conectando' | 'sem-ponte' | 'sala'; ultimoQuadroEm em ms
+   *  do relógio do app (null = nunca teve imagem). Devolve { codigo, texto } em JSON. */
+  video(fase, ultimoQuadroEm, agoraMs) {
+    return JSON.stringify(estadoVideo({ fase, ultimoQuadroEm: ultimoQuadroEm == null ? null : ultimoQuadroEm, agora: agoraMs }));
   },
+  /** Próxima espera da religação do vídeo (video-tv.js proximaEspera: dobra, de 3 s a 60 s). */
+  esperaVideo(ms) { return proximaEspera(ms); },
 };

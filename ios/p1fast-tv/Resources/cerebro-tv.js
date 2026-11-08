@@ -1,6 +1,6 @@
 // GERADO por ios/p1fast-tv/tools/empacotar-cerebro.mjs — NÃO EDITAR À MÃO.
-// impressao-da-fonte: 55b1ea1a42d454c2
-// fontes (34): ios/p1fast-tv/tools/entrada-cerebro.js, src/domain/geo.js, src/domain/velocidade.js, web/cockpit/catalogo-treinos.js, web/cockpit/cockpit-state.js, web/cockpit/geo.js, web/cockpit/gps-fonte-unica.js, web/cockpit/historico-velocidades.js, web/cockpit/mensagens-pedagogicas.js, web/cockpit/pista-brasilia-commandbox.js, web/cockpit/pista-oficial-brasilia.js, web/cockpit/supabase-config.js, web/cockpit/trecho-detector.js, web/cockpit/treino-stint.js, web/cockpit/velocidade.js, web/command-box/cerebro/barra-freada.js, web/command-box/cerebro/cerebro-freadas.js, web/command-box/cerebro/cerebro-gps-tv.js, web/command-box/cerebro/cerebro-pagina-volta.js, web/command-box/cerebro/cerebro-tv-blocos-gps.js, web/command-box/cerebro/cerebro-tv-sinal.js, web/command-box/cerebro/cerebro-tv-visoes.js, web/command-box/cerebro/chegada-gps.js, web/command-box/cerebro/delta-trecho-historico.js, web/command-box/cerebro/freadas-mapa.js, web/command-box/cerebro/hora-do-gps.js, web/command-box/cerebro/traseira-giro.js, web/command-box/cerebro/trechos-volta.js, web/command-box/cerebro/troca-marcha-g.js, web/command-box/cerebro/velocidades-extremas.js, web/command-box/cerebro/volta-sozinha.js, web/command-box/pista-cb-polyline.js, web/command-box/tipos-curva-brasilia.js, web/command-box/trechos-brasilia.js
+// impressao-da-fonte: d87cfcc4829836a8
+// fontes (35): ios/p1fast-tv/tools/entrada-cerebro.js, src/domain/geo.js, src/domain/velocidade.js, web/cockpit/catalogo-treinos.js, web/cockpit/cockpit-state.js, web/cockpit/geo.js, web/cockpit/gps-fonte-unica.js, web/cockpit/historico-velocidades.js, web/cockpit/mensagens-pedagogicas.js, web/cockpit/pista-brasilia-commandbox.js, web/cockpit/pista-oficial-brasilia.js, web/cockpit/supabase-config.js, web/cockpit/trecho-detector.js, web/cockpit/treino-stint.js, web/cockpit/velocidade.js, web/command-box/cerebro/barra-freada.js, web/command-box/cerebro/cerebro-freadas.js, web/command-box/cerebro/cerebro-gps-tv.js, web/command-box/cerebro/cerebro-pagina-volta.js, web/command-box/cerebro/cerebro-tv-blocos-gps.js, web/command-box/cerebro/cerebro-tv-sinal.js, web/command-box/cerebro/cerebro-tv-visoes.js, web/command-box/cerebro/chegada-gps.js, web/command-box/cerebro/delta-trecho-historico.js, web/command-box/cerebro/freadas-mapa.js, web/command-box/cerebro/hora-do-gps.js, web/command-box/cerebro/traseira-giro.js, web/command-box/cerebro/trechos-volta.js, web/command-box/cerebro/troca-marcha-g.js, web/command-box/cerebro/velocidades-extremas.js, web/command-box/cerebro/volta-sozinha.js, web/command-box/pista-cb-polyline.js, web/command-box/tipos-curva-brasilia.js, web/command-box/trechos-brasilia.js, web/command-box/video-tv.js
 (() => {
   // src/domain/geo.js
   var R_TERRA_M = 6378137;
@@ -4005,6 +4005,28 @@
     }
   }
 
+  // web/command-box/video-tv.js
+  var RENOVAR_SALA_MS = 30 * 60 * 1e3;
+  var SEM_QUADRO_MS = 3e3;
+  var ESPERA_MIN_MS = 3e3;
+  var ESPERA_MAX_MS = 6e4;
+  function idadeTexto(ms) {
+    const s = Math.max(0, Math.floor(ms / 1e3));
+    return s < 60 ? s + " s" : Math.floor(s / 60) + " min";
+  }
+  function estadoVideo({ fase, ultimoQuadroEm, agora }) {
+    const idade = ultimoQuadroEm == null ? null : agora - ultimoQuadroEm;
+    if (fase === "sala" && idade != null && idade <= SEM_QUADRO_MS) return { codigo: "ao-vivo", texto: "CÂMERA AO VIVO" };
+    const extra = fase === "sem-ponte" ? " · religando" : fase === "conectando" ? " · conectando" : "";
+    if (idade != null) return { codigo: "sem-video", texto: "SEM VÍDEO HÁ " + idadeTexto(idade) + extra };
+    if (fase === "sala") return { codigo: "aguardando", texto: "AGUARDANDO A CÂMERA DO CARRO" };
+    if (fase === "sem-ponte") return { codigo: "sem-ponte", texto: "SEM CONEXÃO COM A SALA DE VÍDEO · tentando de novo" };
+    return { codigo: "conectando", texto: "CONECTANDO AO VÍDEO…" };
+  }
+  function proximaEspera(ms) {
+    return Math.min(Math.max(ms, ESPERA_MIN_MS) * 2, ESPERA_MAX_MS);
+  }
+
   // ios/p1fast-tv/tools/entrada-cerebro.js
   var VIEWBOX = [130, 110, 580, 660];
   var GIRO_ATELIER = { graus: -106, escala: 1.14, tx: 300, ty: -24, origem: [596.55, 580.11] };
@@ -4225,6 +4247,15 @@
         viewBoxTv: VIEWBOX_TV,
         giro: { matriz: matrizDoGiro(GIRO_ATELIER), origem: GIRO_ATELIER.origem }
       });
+    },
+    /** Selo do bloco do vídeo (video-tv.js estadoVideo): fase 'conectando' | 'sem-ponte' | 'sala'; ultimoQuadroEm em ms
+    *  do relógio do app (null = nunca teve imagem). Devolve { codigo, texto } em JSON. */
+    video(fase, ultimoQuadroEm, agoraMs) {
+      return JSON.stringify(estadoVideo({ fase, ultimoQuadroEm: ultimoQuadroEm == null ? null : ultimoQuadroEm, agora: agoraMs }));
+    },
+    /** Próxima espera da religação do vídeo (video-tv.js proximaEspera: dobra, de 3 s a 60 s). */
+    esperaVideo(ms) {
+      return proximaEspera(ms);
     }
   };
 })();

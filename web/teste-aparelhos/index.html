@@ -45,6 +45,7 @@
   <span id="bGps" class="pill idle">GPS · desligado</span>
   <span id="bCarro" class="pill idle">CARRO · sem dados</span>
   <span id="bNuvem" class="pill idle">NUVEM · desligada</span>
+  <span id="bAppleTv" class="pill idle">APPLE TV · parado</span>
 </div>
 
 <div class="wrap">
@@ -577,6 +578,126 @@ setInterval(() => {
   if (agora - camUltimaCura < 8000) return;
   camUltimaCura = agora;
   repicarCamera('vídeo local ' + (st || 'sem trilha'), true);
+}, 3000);
+
+// ════════ ESPELHO PARA A APPLE TV (LiveKit) — 08/11/2026, painel p1fast-video-appletv-2025 = B ════════
+// A Daily não tem kit para Apple TV. Esta aba manda a MESMA câmera, também, para a LiveKit; o app da
+// Apple TV assiste de lá. ISOLADO da Daily: não mexe em call/videoQuero/videoNaSala, só LÊ; tudo
+// num try/catch próprio; a biblioteca só carrega aqui dentro (falhar nunca derruba a página).
+// Liga só quando a transmissão da Daily está no ar (aba líder, na sala, com trilha viva) e desliga
+// junto. Usa uma CÓPIA (clone) da trilha da Daily — quem troca/religa a câmera continua sendo a Daily;
+// a vigia percebe a trilha nova e troca a cópia. Teto igual: 1 camada, 1 Mbps, 24 quadros, 720p.
+// Acesso pela ponte do p1box (web/teste-aparelhos/api/room.js, { papel:'livekit', quem:'carro' }):
+// do servidor local (localhost:8765) vai direto ao site, em texto puro (sem pré-consulta de origem).
+const LK_JS = { src: 'https://unpkg.com/livekit-client@2.22.4/dist/livekit-client.umd.js',
+  integrity: 'sha384-5qI/UmLG0CvuWCt6vqjMW1oRwzXu+MNhbw4x6yo9NARdlqi94LwQfq9wvDTIcfrD' };
+const LK_PONTE = /^(localhost|127\.0\.0\.1)$/.test(location.hostname) ? 'https://p1box.vercel.app/api/room' : '/api/room';
+const LK_ENVIO = { maxBitrate: 1000000, maxFramerate: 24 };
+const LK_SEM_CHAVE_MS = 5 * 60 * 1000;   // servidor sem a chave (503): pergunta de novo a cada 5 min
+const lk = { ger: 0, room: null, track: null, clone: null, trilhaDe: null, sala: null, conectando: false,
+  esperaMs: 3000, proximaEm: 0, carregando: null, ultimoAviso: '' };
+const lkSalaDeHoje = () => 'p1-tvbox-' + new Date(Date.now() - 3 * 3600 * 1000).toISOString().slice(0, 10).replace(/-/g, '');
+function lkAviso(m){ if (m !== lk.ultimoAviso) { lk.ultimoAviso = m; log('Apple TV (LiveKit): ' + m); } }
+function lkCarregar(){
+  if (window.LivekitClient) return Promise.resolve();
+  if (lk.carregando) return lk.carregando;
+  lk.carregando = new Promise((ok, falha) => {
+    const s = document.createElement('script');
+    s.src = LK_JS.src; s.integrity = LK_JS.integrity; s.crossOrigin = 'anonymous';
+    s.onload = () => window.LivekitClient ? ok() : falha(new Error('biblioteca carregou sem LivekitClient'));
+    s.onerror = () => { s.remove(); falha(new Error('biblioteca não carregou (internet ou selo)')); };
+    document.head.appendChild(s);
+  }).catch(e => { lk.carregando = null; throw e; });
+  return lk.carregando;
+}
+async function lkAcesso(){
+  const r = await fetch(LK_PONTE, { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify({ papel: 'livekit', quem: 'carro' }) });
+  const j = await r.json().catch(() => ({}));
+  if (r.status === 503) { const e = new Error('o site ainda não tem a chave da LiveKit'); e.semChave = true; throw e; }
+  if (!r.ok || !j.ok || !j.url || !j.token) throw new Error('ponte respondeu ' + r.status + (j.error ? ' (' + j.error + ')' : ''));
+  return j;
+}
+function lkTrilhaDaily(){
+  try {
+    if (!souLider || !videoQuero || !videoNaSala || !call) return null;
+    const p = call.participants().local;
+    const tr = p && p.tracks && p.tracks.video && p.tracks.video.persistentTrack;
+    return tr && tr.readyState === 'live' ? tr : null;
+  } catch(e){ return null; }
+}
+function lkDesligar(){
+  lk.ger++;
+  lk.conectando = false;   // quem estava conectando vira "velho" e se desfaz sozinho (confere a geração)
+  const room = lk.room, clone = lk.clone;
+  lk.room = null; lk.track = null; lk.clone = null; lk.trilhaDe = null; lk.sala = null;
+  try { if (room) room.disconnect(); } catch(e){}
+  try { if (clone) clone.stop(); } catch(e){}
+}
+function lkCaiu(motivo, semChave){
+  lkDesligar();
+  const espera = semChave ? LK_SEM_CHAVE_MS : lk.esperaMs;
+  lk.proximaEm = performance.now() + espera;
+  if (!semChave) lk.esperaMs = Math.min(lk.esperaMs * 2, 60000);
+  boardPill($('bAppleTv'), semChave ? 'APPLE TV · site sem a chave' : 'APPLE TV · religando…', 'warn');
+  lkAviso(motivo + ' — tento de novo em ' + Math.round(espera / 1000) + ' s (a transmissão principal segue normal).');
+}
+async function lkLigar(tr){
+  const minha = ++lk.ger;
+  lk.conectando = true;
+  boardPill($('bAppleTv'), 'APPLE TV · conectando…', 'warn');
+  let room = null, clone = null;
+  try {
+    await lkCarregar();
+    const a = await lkAcesso();
+    if (minha !== lk.ger) return;
+    const L = window.LivekitClient;
+    room = new L.Room({ adaptiveStream: false, dynacast: false, disconnectOnPageLeave: true });
+    room.on(L.RoomEvent.Disconnected, () => { if (minha === lk.ger) lkCaiu('a conexão caiu'); });
+    room.on(L.RoomEvent.Reconnecting, () => { if (minha === lk.ger) boardPill($('bAppleTv'), 'APPLE TV · religando…', 'warn'); });
+    room.on(L.RoomEvent.Reconnected, () => { if (minha === lk.ger) boardPill($('bAppleTv'), 'APPLE TV · no ar ✓', 'ok'); });
+    await room.connect(a.url, a.token, { autoSubscribe: false });
+    if (minha !== lk.ger) { room.disconnect(); return; }
+    clone = tr.clone();
+    const track = new L.LocalVideoTrack(clone, undefined, true);
+    await room.localParticipant.publishTrack(track, { source: L.Track.Source.Camera, simulcast: false, videoEncoding: LK_ENVIO, name: 'carro' });
+    if (minha !== lk.ger) { room.disconnect(); clone.stop(); return; }
+    Object.assign(lk, { room, track, clone, trilhaDe: tr.id, sala: a.sala, esperaMs: 3000 });
+    boardPill($('bAppleTv'), 'APPLE TV · no ar ✓', 'ok');
+    lkAviso('no ar na sala ' + a.sala + '.');
+  } catch(e){
+    try { if (room) room.disconnect(); } catch(_){}
+    try { if (clone) clone.stop(); } catch(_){}
+    if (minha === lk.ger) lkCaiu(e && e.message || String(e), !!(e && e.semChave));
+  } finally { if (minha === lk.ger) lk.conectando = false; }
+}
+let lkVigiando = false;
+setInterval(async () => {
+  if (lkVigiando) return;
+  lkVigiando = true;
+  try {
+    const tr = lkTrilhaDaily();
+    if (!tr) {
+      if (lk.room || lk.conectando) { lkDesligar(); lkAviso('parado junto com a transmissão principal.'); }
+      if (!souLider) boardPill($('bAppleTv'), 'APPLE TV · reserva', 'idle');
+      else if (!lk.proximaEm || performance.now() >= lk.proximaEm) boardPill($('bAppleTv'), 'APPLE TV · espera a transmissão', 'idle');
+      return;
+    }
+    if (lk.conectando) return;
+    if (lk.room) {
+      if (lk.sala && lk.sala !== lkSalaDeHoje()) { lkDesligar(); lk.proximaEm = 0; lkAviso('o dia virou — religando na sala nova.'); return; }
+      if (lk.trilhaDe !== tr.id || !lk.clone || lk.clone.readyState !== 'live') {
+        const novo = tr.clone(), velho = lk.clone;
+        try { await lk.track.replaceTrack(novo, true); } catch(e){ novo.stop(); throw e; }
+        lk.clone = novo; lk.trilhaDe = tr.id;
+        try { if (velho) velho.stop(); } catch(e){}
+        lkAviso('câmera trocada (acompanha a transmissão principal).');
+      }
+      return;
+    }
+    if (performance.now() < lk.proximaEm) return;
+    lkLigar(tr);
+  } catch(e){ lkCaiu('vigia: ' + (e && e.message || e)); }
+  finally { lkVigiando = false; }
 }, 3000);
 
 // ════════════════ GPS (RaceBox) com religação automática ════════════════

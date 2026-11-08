@@ -74,6 +74,56 @@ async function chamarPonte(body) {
 
 });
 
+// ── 4b) VÍDEO NA APPLE TV pela LiveKit (08/11/2026, painel p1fast-video-appletv-2025 = B) ──
+// A ponte entrega o acesso: o carro (notebook) TRANSMITE só a câmera; a TV só ASSISTE. Chave só no servidor.
+await secao('4b) ponte da LiveKit (carro transmite / TV só assiste)', async () => {
+  const { createHmac } = await import('node:crypto');
+  const ENV = { LIVEKIT_URL: 'wss://p1-teste.livekit.cloud', LIVEKIT_API_KEY: 'APIchaveFalsa', LIVEKIT_API_SECRET: 'segredo-falso-de-teste-0123456789' };
+  const as2330 = Date.parse('2026-10-28T02:30:00Z');   // 27/10 23h30 em Brasília
+  let chamouFora = 0;
+  const fetchFn = async () => { chamouFora++; throw new Error('a LiveKit não pode chamar o fam-racing'); };
+  async function lk(body, { env = ENV, origin } = {}) {
+    const res = { h: {}, code: 0, out: null, setHeader(k, v) { this.h[k] = v; }, status(c) { this.code = c; return this; }, send(x) { this.out = JSON.parse(x); }, json(x) { this.out = x; } };
+    await ponte({ method: 'POST', headers: origin ? { origin } : {}, body }, res, { fetchFn, agoraMs: as2330, env });
+    return res;
+  }
+  const abrir = (tok) => { const [c, p, s] = String(tok).split('.'); return { cab: JSON.parse(Buffer.from(c, 'base64url')), corpo: JSON.parse(Buffer.from(p, 'base64url')), base: `${c}.${p}`, s }; };
+  const assina = (base, seg) => createHmac('sha256', seg).update(base).digest('base64url');
+
+  const carro = await lk({ papel: 'livekit', quem: 'carro' });
+  const C = carro.out && carro.out.token ? abrir(carro.out.token) : null;
+  t('livekit: carro recebe 200 com endereço, sala e acesso', carro.code === 200 && carro.out.url === ENV.LIVEKIT_URL && !!C, JSON.stringify(carro.out));
+  t('livekit: sala do dia em Brasília (23h30 do dia 27 = p1-tvbox-20261027)', carro.out.sala === 'p1-tvbox-20261027' && C && C.corpo.video.room === 'p1-tvbox-20261027');
+  t('livekit: acesso assinado HS256 com o segredo do servidor', C && C.cab.alg === 'HS256' && C.s === assina(C.base, ENV.LIVEKIT_API_SECRET));
+  t('controle: com outro segredo a assinatura NÃO confere', C && C.s !== assina(C.base, 'outro-segredo'));
+  t('livekit: carro transmite SÓ a câmera, sem dados e sem assistir', C && C.corpo.video.canPublish === true && C.corpo.video.canSubscribe === false
+    && C.corpo.video.canPublishData === false && JSON.stringify(C.corpo.video.canPublishSources) === '["camera"]', JSON.stringify(C && C.corpo.video));
+  t('livekit: acesso vale 6 h e é emitido em nome da chave', C && C.corpo.iss === ENV.LIVEKIT_API_KEY && C.corpo.exp - Math.floor(as2330 / 1000) === 6 * 3600);
+
+  const tv = await lk(JSON.stringify({ papel: 'livekit', quem: 'tv' }));   // corpo em texto (pedido simples do navegador)
+  const T = tv.out && tv.out.token ? abrir(tv.out.token) : null;
+  t('livekit: TV só ASSISTE (canPublish falso, canSubscribe verdadeiro)', tv.code === 200 && T && T.corpo.video.canPublish === false && T.corpo.video.canSubscribe === true, JSON.stringify(T && T.corpo.video));
+  t('controle: TV não leva fonte de transmissão nenhuma', T && !('canPublishSources' in T.corpo.video));
+  t('livekit: a mesma sala para carro e TV', T && T.corpo.video.room === C.corpo.video.room);
+
+  const carro2 = await lk({ papel: 'livekit', quem: 'carro' });
+  t('livekit: 2º pedido do carro ganha OUTRA identidade (não derruba o 1º)', carro2.out.identidade !== carro.out.identidade && /^carro-[0-9a-f]{6}$/.test(carro2.out.identidade));
+  t('livekit: o segredo nunca sai na resposta', ![carro, tv].some(r => JSON.stringify(r.out).includes(ENV.LIVEKIT_API_SECRET)));
+  t('livekit: não passa pelo fam-racing (nenhuma chamada de fora)', chamouFora === 0, String(chamouFora));
+
+  const semChave = await lk({ papel: 'livekit', quem: 'tv' }, { env: { LIVEKIT_URL: ENV.LIVEKIT_URL } });
+  t('livekit: servidor sem a chave = 503 (sem acesso inventado)', semChave.code === 503 && !semChave.out.token, String(semChave.code));
+  const dono = await lk({ papel: 'livekit', quem: 'dono' });
+  t('livekit: quem inválido = 400', dono.code === 400 && !dono.out.token, String(dono.code));
+  const semQuem = await lk({ papel: 'livekit' });
+  t('controle: sem dizer quem = 400', semQuem.code === 400, String(semQuem.code));
+
+  const doNotebook = await lk({ papel: 'livekit', quem: 'carro' }, { origin: 'http://localhost:8765' });
+  t('livekit: notebook (localhost:8765) recebe a liberação de origem', doNotebook.h['Access-Control-Allow-Origin'] === 'http://localhost:8765');
+  const deFora = await lk({ papel: 'livekit', quem: 'carro' }, { origin: 'https://site-qualquer.com' });
+  t('controle: outro site NÃO recebe a liberação de origem', !('Access-Control-Allow-Origin' in deFora.h));
+});
+
 await secao('5) backend da sala (api/video/room.js) com a Daily falsa', async () => {
   process.env.DAILY_API_KEY = 'chave-falsa';
   const chamadas = [];
