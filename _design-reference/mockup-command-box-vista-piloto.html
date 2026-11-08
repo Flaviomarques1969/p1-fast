@@ -10075,7 +10075,8 @@ html,body{
         // PROPOSTA «VIDRO»: o quadro tem 1412 de largura (os 132 da coluna voltam para dentro dele) e a faixa das visões
         // (52 de altura) mora EMBAIXO dele; no replay, a barra do replay fica embaixo de tudo, sem cobrir nada.
         var barra = document.querySelector('[data-tvr-barra]'), hb = barra ? barra.offsetHeight : 0;
-        var ev = Math.min(innerWidth / 1412, (innerHeight - hb) / (720 + 52));
+        // ARRANJO DO APP (08/11): quadro 1468×761 com 2,8% de margem de CADA lado (TelaRaiz do app da Apple TV)
+        var ev = Math.min((innerWidth - 2 * 0.028 * innerWidth) / 1468, (innerHeight - hb) / (761 + 52));
         raiz.style.setProperty('--tv-escala', String(ev));
         raiz.style.setProperty('--tv-col', '0px');
         raiz.style.setProperty('--tv-cx', (innerWidth / 2) + 'px');

@@ -2,6 +2,14 @@
 
 Formato: data · CATEGORIA · arquivo/sintoma · o que era · correção · teste/prova. Consultar ANTES de editar.
 
+## 2026-11-08 · CODIGO · ios/p1fast-tv/Sources/SeguidorSuave.swift · #tv-app #carro #movimento
+Situação: Apple TV: ele pediu carro fiel ao GPS e sem tranco (08/11)
+Erro: carro e bolinha do mapa andavam aos saltos entre as leituras do GPS
+Causa: a posição ia em linha reta até cada leitura nova, com mudança brusca de direção a cada ponto
+Correção: SeguidorSuave.swift + TelaGeral (commit 457d5953e); instalado na Apple TV 18:54:13
+Verificação: cópia limpa do commit: smoke:tv-app/seguidor 21 ok 0 falha, smoke:arquitetura 65/0, velocidades 62/62 (testes.log). Simulação em dado real: tranco 0,0406 -> 0,0103-0,0133 (sim-seguidor.mjs), atraso 117 -> 167-200 ms. Vídeo do simulador é só indicativo: janelas não coincidiram no trecho. Apple TV real NÃO medida.
+Reincidência: 0
+
 ## 2026-07-11 · CÓDIGO · vigia-canal.sh × p1-comms.sh enviar (canal claude-comms) · "Enviado" FALSO, recado sumiu
 Sintoma: `p1-comms.sh enviar` imprimiu "Enviado: ...224217Z...", mas o arquivo não existia no disco nem no repositório e o push disse "up-to-date".
 Causa: a vigia (`vigia-canal.sh`, background) faz `git reset --hard origin/claude-comms` a cada 60s NA MESMA pasta do canal; correu contra o enviar e descartou o commit local (ac3815781) antes do push — o push ficou sem nada.

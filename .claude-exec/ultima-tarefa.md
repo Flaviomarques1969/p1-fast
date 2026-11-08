@@ -26,3 +26,11 @@
 
 ## 08/11 02:04 · pista PREMIUM no app da Apple TV (painel p1fast-pista-acabamento-0145: premium, sem Ápice, Pista 3D sai)
 Escrito em TelaVisoes/TelaGeral/TelaInicio, TelaPista removida; NÃO compilado ainda. Passe ~/.claude/retomadas/20261108-0204-p1fast.md.
+
+## 08/11 19:15 · pista proporcional e chão na velocidade do GPS (Apple TV)
+TelaGeral.swift (régua em metros + EsteiraDoPiso.paradoKmh 3) + catraca tests/node-smoke-tv-piso-real.mjs 36/36; falta compilar no simulador 8867B2A6 (cópia limpa + xcodegen), foto, commit, Apple TV. Passe ~/.claude/retomadas/20261108-1913-p1fast.md.
+
+## RETOMADA 1108-1913 (08/11 ~19h20)
+Passe × conferido: régua em metros e catraca já estavam no auto-save 3e3216180 (19:09); faltavam no git só o paradoKmh e o ajuste da catraca (conferido no git diff). Simulador 8867B2A6 ligado desde 07/11 18:20, sem outra janela usando na última hora (só listagens). Emissor do canal de teste vivo (desde 07/11 13:36).
+Feito: simulador BUILD SUCCEEDED (cópia limpa), catracas seguidor-suave 21/0, velocidades 62/62, piso-real 36/0; catraca no smoke:tv-app; foto no simulador a 121 km/h com o chão andando (2 fotos com 0,4 s, zebras em posições diferentes); commit e266a007e (só TelaGeral, catraca, package.json); imac-54 avisada.
+Apple TV «Apple Cinema (4)»: instalada e aberta 19:37 a partir de cópia limpa do e266a007e (BUILD SUCCEEDED; prova do cérebro 84/84). Obra encerrada; nada a migrar (Apple TV = desenvolvimento).
