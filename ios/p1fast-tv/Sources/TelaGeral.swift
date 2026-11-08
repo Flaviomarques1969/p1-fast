@@ -1074,17 +1074,22 @@ final class EsteiraDoPiso {
     private(set) var metros: Double = 0
     /// mais tempo do que isso entre dois quadros (app parado, faixa fora de vista) não vira distância: não há como saber
     private static let quadroMaxS = 0.1
+    /// abaixo disto o carro está parado para o piso: KM_KMH_MIN do cérebro (web/command-box/cerebro/cerebro-gps-tv.js), a mesma
+    /// regra com que ele conta os km da sessão. Parado, o GPS ainda marca até 1,34 km/h de ruído (medido nas 3 sessões de 31/10);
+    /// sem este corte o chão rastejava e a tela redesenhava 60 vezes por segundo com o carro parado no box.
+    static let paradoKmh = 3.0
 
     var parada: Bool { kmh == 0 }
 
     func andar(ate agora: Date, alvo: Double) -> Double {
         defer { ultima = agora }
-        let v = max(0, seguidor.andar(ate: agora, alvo: max(0, alvo)))
+        let alvoReal = alvo < Self.paradoKmh ? 0 : alvo
+        let v = max(0, seguidor.andar(ate: agora, alvo: alvoReal))
         if let u = ultima {
             let dt = min(max(agora.timeIntervalSince(u), 0), Self.quadroMaxS)
             metros += (kmh + v) / 2 / 3.6 * dt   // velocidade média do quadro × tempo do quadro
         }
-        kmh = alvo <= 0 && v < 0.5 ? 0 : v
+        kmh = alvoReal <= 0 && v < 0.5 ? 0 : v
         return metros
     }
 }
@@ -1144,7 +1149,7 @@ struct PisoCorrendo: View {
     ]
 
     var body: some View {
-        TimelineView(.animation(minimumInterval: nil, paused: alvo <= 0 && esteira.parada)) { t in
+        TimelineView(.animation(minimumInterval: nil, paused: alvo < EsteiraDoPiso.paradoKmh && esteira.parada)) { t in
             let andou = esteira.andar(ate: t.date, alvo: alvo)
             let kmh = esteira.kmh
             Canvas { ctx, tam in

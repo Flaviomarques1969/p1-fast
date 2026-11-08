@@ -16,6 +16,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { PISTA_LARGURA_M } from '../web/command-box/cerebro/cerebro-tv-blocos-gps.js';
+import { KM_KMH_MIN } from '../web/command-box/cerebro/cerebro-gps-tv.js';
 
 let ok = 0, falha = 0;
 const t = (nome, cond, extra) => { if (cond) { ok++; console.log('  ok  ', nome); } else { falha++; console.log('  FALHA', nome, extra ?? ''); } };
@@ -101,6 +102,16 @@ if (!recorte) {
     writeFileSync(join(dir, 'EsteiraDoPiso.swift'), 'import Foundation\n' + recorte[0]);
     execFileSync('swiftc', ['-O', '-o', join(dir, 'prova'), join(dir, 'main.swift'), join(dir, 'SeguidorSuave.swift'), join(dir, 'EsteiraDoPiso.swift')], { stdio: 'pipe' });
 
+    // ruído do GPS parado (até 1,34 km/h medido em 31/10) não move o chão; 3,5 km/h (andando devagar no box) move
+    {
+      const entrada = join(dir, 'entrada.json');
+      writeFileSync(entrada, JSON.stringify([Array(100).fill(1.34), Array(100).fill(KM_KMH_MIN + 0.5)]));
+      const [ruido, devagar] = JSON.parse(execFileSync(join(dir, 'prova'), [entrada]).toString());
+      t('ruído do GPS parado (1,34 km/h por 10 s): o chão não anda e fica parado', ruido.final === 0 && ruido.kmh.every((v) => v === 0), [ruido.final, ruido.kmh.at(-1)]);
+      const esperado = (KM_KMH_MIN + 0.5) / 3.6 * 10;
+      t('controle: andando devagar (3,5 km/h por 10 s) o chão anda os metros da velocidade', Math.abs(devagar.final - esperado) / esperado < 0.05, [devagar.final, esperado]);
+    }
+
     for (const nome of sessoes) {
       const pts = lerSessao(join(PASTA, nome));
       // a verdade: distância pelas POSIÇÕES do GPS (não pelo km/h), com o carro andando (parado, o ruído da posição não é pista)
@@ -138,7 +149,8 @@ if (!recorte) {
       t(`${rot}: o chão anda junto com o km/h do GPS (atraso ≤ ${TOL_ATRASO_S} s)`, an.L != null && an.L <= TOL_ATRASO_S, an);
       t(`${rot}: controle — km/h × 0,3 a régua reprova a distância`, erro(lento) >= TOL_DIST, `${(erro(lento) * 100).toFixed(1)}%`);
       t(`${rot}: controle — km/h 2,5 s atrasado a régua reprova o atraso`, aa.L > TOL_ATRASO_S, aa);
-      t(`${rot}: com o carro parado no fim, o piso para (km/h do chão = 0)`, pts.at(-1).kmh >= 5 || normal.kmh.at(-1) === 0, normal.kmh.at(-1));
+      const ultimoAlvo = series[0].at(-1);
+      t(`${rot}: carro parado no fim (GPS ${ultimoAlvo} km/h, abaixo de ${KM_KMH_MIN}): o piso para`, ultimoAlvo >= KM_KMH_MIN || normal.kmh.at(-1) === 0, normal.kmh.at(-1));
     }
   } finally { rmSync(dir, { recursive: true, force: true }); }
 }
@@ -165,6 +177,12 @@ t('controle: a régua enxerga se o piso deixar de receber o km/h', !kmhDoQuadro(
 const semReguaVelha = (src) => !/escala = 0\.22/.test(src) && !/profundidadePorK/.test(src);
 t('a régua antiga do piso (escala 0,22 · profundidadePorK) não voltou', semReguaVelha(TELA));
 t('controle: a régua enxerga a régua antiga se ela voltar', !semReguaVelha(TELA + '\n    static let profundidadePorK: CGFloat = 0.0223\n'));
+
+const parado = num(TELA, /static let paradoKmh = ([\d.]+)/);
+t('corte de carro parado = KM_KMH_MIN do cérebro (a mesma regra dos km da sessão)', parado === KM_KMH_MIN, [parado, KM_KMH_MIN]);
+const pausa = (src) => /paused: alvo < EsteiraDoPiso\.paradoKmh && esteira\.parada\)/.test(src) && /let alvoReal = alvo < Self\.paradoKmh \? 0 : alvo/.test(src);
+t('carro parado: o relógio do piso para (a tela deixa de redesenhar)', pausa(TELA));
+t('controle: a régua enxerga se a pausa voltar a esperar km/h zero', !pausa(TELA.replace('paused: alvo < EsteiraDoPiso.paradoKmh', 'paused: alvo <= 0')));
 
 // proporção na tela: asfalto = 7,5 carros e cabe na faixa (bloco da PosicaoNaPista menos as duas margens)
 const aumento = num(TELA, /static let aumento: CGFloat = ([\d.]+)/);
