@@ -2051,3 +2051,10 @@ Ditado: «pode retirar os losangos, as bolas e os quadrados da pista na tela, po
   p1box no Vercel: NENHUMA variável ainda (`vercel env ls` vazio). FALTA: ver build → corrigir → foto no simulador; `vercel env add` LIVEKIT_URL/API_KEY/API_SECRET
   (production, valor por stdin a partir do cli-config.yaml) → montar p1box de cópia limpa → prévia → promoção (filtro barra → linha `!` para ele) → notebook pela
   ponte 192.168.31.180:8080 → avisar imac-54 e instalar na Apple TV.
+
+## RETOMADA 1108-0200 (08/11 02:01)
+- Passe dizia: build em curso. Conferido agora: build.log da cópia limpa 1762d450e = BUILD SUCCEEDED, nenhum "error:".
+- Território: a pedido da imac-54 (pista 3D), a reserva saiu da pasta ios/p1fast-tv inteira e ficou só com os meus arquivos (11 caminhos); TelaGeral/TelaVisoes/TelaPista/TelaInicio ficaram com ela.
+- 08/11 02:03 foto no simulador (app 1762d450e, visão geral): a caixa do vídeo mostra «SEM CONEXÃO COM A SALA DE VÍDEO · tentando de novo», como esperado sem a chave no p1box. Smoke espelho-livekit 35 ok / 0 falha.
+- Gravar LIVEKIT_* no Vercel p1box: o filtro do Claude Code barrou (Secret-Store Writes). Roteiro pronto para ele rodar com «!»: .claude-exec/obra-plano-tvbox-app-20261106/gravar-chave-livekit-no-p1box.sh (production + preview, valores sem eco).
+- dist/p1box-tv/api/room.js ainda é a versão SEM LiveKit (diff com web/teste-aparelhos/api/room.js): depois da chave, falta montar o p1box de novo e publicar (passo 4 do passe).
