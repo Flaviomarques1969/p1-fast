@@ -314,6 +314,9 @@ export function criarCerebroGpsTv(opts = {}) {
   // snapshot do último quadro, igual ao perfil (mesmo array que segue enchendo).
   const pontoAgora = { p: null, kmh: null, x: null, y: null, gl: null, ga: null, z: false };
   let temPontoAgora = false;
+  // 08/11 (Flávio: máx/mín «já na 1ª volta»): {p, kmh} do que o carro andou ANTES de cruzar a chegada pela 1ª vez (saída do box
+  // até a linha: 170 s e 149 km/h na gravação de 31/10 14-19-34). Só existe até a 1ª chegada; a conta é de velocidades-extremas.js.
+  const perfilAntes = [];
   let distVolta = 0, ultimoGeoVolta = null;
   // erro 7: metros de cada volta fechada, SEMPRE (com ou sem guardarVoltas, sem o teto do perfil) — é a régua que
   // converte LUGAR_M em fração. Mesma soma de distM entre pontos com posição no mapa que o perfil usa.
@@ -585,6 +588,9 @@ export function criarCerebroGpsTv(opts = {}) {
         pontoAgora.gl = temG ? r3(gLong) : null; pontoAgora.ga = temG ? r3(gLat) : null; pontoAgora.z = zeroOk;
         temPontoAgora = true;
       }
+      if (guardarVoltas && inicioVoltaT == null && kmh != null && perfilAntes.length < TETO_PERFIL_VOLTA) {
+        perfilAntes.push({ p: Math.round(prog * 1e5) / 1e5, kmh: r1(kmh) });
+      }
       if (guardarVoltas && inicioVoltaT != null && perfilVolta.length < TETO_PERFIL_VOLTA) {
         const aqui = { lat: g.lat, lng };
         if (ultimoGeoVolta) distVolta += distM(ultimoGeoVolta, aqui);
@@ -758,6 +764,7 @@ export function criarCerebroGpsTv(opts = {}) {
       nSetores,
       // opção guardarVoltas: o perfil da volta em curso (a faixa da volta inteira na TV compara com a melhor)
       perfilAtual: guardarVoltas && inicioVoltaT != null ? perfilVolta : null,
+      perfilAntesDaLinha: guardarVoltas ? perfilAntes : null,
       // opção guardarVoltas: o ponto do carro agora (formato do perfil), já antes da 1ª chegada — por referência, ver pontoAgora
       pontoAgora: guardarVoltas && temPontoAgora ? pontoAgora : null,
       voltas: voltas.slice(),

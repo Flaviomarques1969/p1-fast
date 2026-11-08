@@ -889,11 +889,10 @@ struct PosicaoNaPista: View {
                         let verdeAceso = p?.verde != nil && pisca
                         Group {
                             if let foto = CarroTraseira.foto {
-                                ZStack {
-                                    Ellipse().fill(CorG.fase(p?.fase) ?? CorG.creme)
-                                        .frame(width: 42 * k, height: 8 * k)
-                                        .blur(radius: 1.5 * k)
-                                        .offset(y: 13 * k)
+                                // 08/11 (Flávio: «o carrinho e o elemento de baixo estão desincronizados»): a luz tinha animação própria
+                                // de 0,12 s e ela valia também para o deslocamento, enquanto a foto andava em 0,2 s; a luz chegava antes,
+                                // até 8 px à frente na medição do simulador. Agora as luzes são enfeite DA foto (background/overlay, não
+                                // mexem no tamanho) e o .geometryGroup() abaixo faz o conjunto andar como uma peça só.
                                     // altura explícita: sem ela o .position propõe só os 18·k da faixa e o carro encolhia
                                     // para ~1,3× a bolinha (foto do simulador 08/11 13:53); assim fica o dobro de verdade
                                     // (36·k × 27,15·k), passando 3,6·k acima da faixa (o vão até o vídeo é 3,5) e com as rodas
@@ -902,7 +901,8 @@ struct PosicaoNaPista: View {
                                         .frame(width: 36 * k, height: 36 * k * foto.size.height / max(foto.size.width, 1))
                                         .shadow(color: verdeAceso ? CorG.verde : .black.opacity(0.6), radius: verdeAceso ? 4 * k : 3 * k)
                                         .shadow(color: verdeAceso ? CorG.verde : .clear, radius: 8 * k)
-                                }
+                                        .background(LuzDoCarro(k: k, fase: faseAgora, forca: forcaAgora).camadaDoAsfalto)
+                                        .overlay(LuzDoCarro(k: k, fase: faseAgora, forca: forcaAgora, chamaViva: pisca).camadaDoCarro)
                             } else {
                                 ZStack {
                                     Circle().stroke(CorG.verde, lineWidth: 2.5 * k).frame(width: 28 * k, height: 28 * k)
@@ -914,6 +914,7 @@ struct PosicaoNaPista: View {
                             }
                         }
                         .opacity(c.alem == true ? 0.55 : 1)
+                        .geometryGroup()
                         .position(x: x(c.frac, largura), y: (CarroTraseira.foto == nil ? 9 : 10) * k)
                         .animation(.linear(duration: 0.2), value: c.frac)
                     } else {
@@ -927,6 +928,7 @@ struct PosicaoNaPista: View {
             }
             .frame(height: 18 * k)
             .opacity(parado ? 0.45 : 1)
+            .zIndex(1)   // o carro (o dobro da bolinha) desce sobre a linha da legenda: desenha por cima de «esquerda/direita»
             HStack {
                 Text("esquerda"); Spacer(); Text("direita")
             }
@@ -939,6 +941,87 @@ struct PosicaoNaPista: View {
     /// −1 borda esquerda … +1 borda direita → x na pílula
     private func x(_ frac: Double, _ largura: CGFloat) -> CGFloat { CGFloat(50 + frac * 50) / 100 * largura }
 
+    /// A fase do cérebro; com o dado parado, nada aceso (não mostra freada velha).
+    private var faseAgora: String? { parado ? nil : p?.fase }
+    /// 0…1: quanto a luz abre. Freio cheio em 0,9 G e aceleração cheia em 0,35 G (o Celta acelera bem menos do que freia).
+    private var forcaAgora: CGFloat {
+        guard let gl = p?.gl else { return 0.35 }
+        switch faseAgora {
+        case "freio": return CGFloat(min(1, abs(gl) / 0.9))
+        case "acel": return CGFloat(min(1, gl / 0.35))
+        default: return 0.25
+        }
+    }
+}
+
+/// 08/11 (Flávio, «ultra premium»): acelerando × freando no próprio carro, sem texto nem ícone. Duas camadas: a luz no asfalto,
+/// atrás da foto, e o que acende no carro, em cima dela (lanternas ao frear, chama nos escapes ao acelerar). As posições são as
+/// da foto carro-traseira.png (480×362); a foto ocupa 36·k de largura.
+struct LuzDoCarro {
+    let k: CGFloat
+    let fase: String?
+    let forca: CGFloat
+    var chamaViva = false
+
+    private var freando: CGFloat { fase == "freio" ? max(0.35, forca) : 0 }
+    private var acelerando: CGFloat { fase == "acel" ? max(0.35, forca) : 0 }
+    private var cor: Color { fase == "alivio" ? CorG.creme : (CorG.fase(fase) ?? .clear) }
+    private func ponto(_ px: CGFloat, _ py: CGFloat) -> CGSize { CGSize(width: (px - 240) * 0.075 * k, height: (py - 181) * 0.075 * k) }
+
+    /// linha de luz sob as rodas + reflexo no asfalto; abre de 30·k a 90·k com a força
+    var camadaDoAsfalto: some View {
+        let largura = (30 + 60 * forca) * k
+        let alivio = fase == "alivio"
+        return ZStack {
+            if !alivio {
+                Ellipse()
+                    .fill(RadialGradient(colors: [cor.opacity(0.55), cor.opacity(0)], center: .center, startRadius: 0, endRadius: largura / 2))
+                    .frame(width: largura, height: 11 * k)
+            }
+            Capsule()
+                .fill(LinearGradient(stops: [.init(color: cor.opacity(0), location: 0),
+                                             .init(color: cor, location: 0.28),
+                                             .init(color: alivio ? cor : .white, location: 0.5),
+                                             .init(color: cor, location: 0.72),
+                                             .init(color: cor.opacity(0), location: 1)],
+                                     startPoint: .leading, endPoint: .trailing))
+                .frame(width: largura, height: (alivio ? 1 : 2) * k)
+                .shadow(color: alivio ? .clear : cor, radius: 4 * k)
+        }
+        .opacity(fase == nil ? 0 : 1)
+        .offset(y: 13 * k)
+        .allowsHitTesting(false)
+        .animation(.easeOut(duration: 0.12), value: forca)
+        .animation(.easeOut(duration: 0.12), value: fase)
+    }
+
+    /// lanternas vermelhas (ao frear) e chama azul nos 4 escapes (ao acelerar)
+    var camadaDoCarro: some View {
+        ZStack {
+            ForEach(Array([(CGFloat(55), CGFloat(165)), (432, 165)].enumerated()), id: \.offset) { _, c in
+                Ellipse()
+                    .fill(RadialGradient(colors: [.white.opacity(0.95), Color(hex: 0xFF2A1F), Color(hex: 0xFF2A1F).opacity(0)],
+                                         center: .center, startRadius: 0, endRadius: 4.8 * k))
+                    .frame(width: 5.5 * k, height: 9.5 * k)
+                    .shadow(color: Color(hex: 0xFF2A1F), radius: 2 + 6 * freando * k)
+                    .offset(ponto(c.0, c.1))
+                    .opacity(freando)
+            }
+            ForEach(Array([(CGFloat(37), CGFloat(270)), (36, 297), (444, 286), (445, 314)].enumerated()), id: \.offset) { _, c in
+                Circle()
+                    .fill(RadialGradient(colors: [.white, Color(hex: 0x3FA9FF), Color(hex: 0x1560FF).opacity(0)],
+                                         center: .center, startRadius: 0, endRadius: 3.4 * k))
+                    .frame(width: 6.8 * k, height: 6.8 * k)
+                    .shadow(color: Color(hex: 0x3FA9FF), radius: 4 * k)
+                    .scaleEffect(chamaViva ? 1 : 0.82)
+                    .offset(ponto(c.0, c.1))
+                    .opacity(acelerando)
+            }
+        }
+        .allowsHitTesting(false)
+        .animation(.easeOut(duration: 0.12), value: freando)
+        .animation(.easeOut(duration: 0.12), value: acelerando)
+    }
 }
 
 /// Foto do carro de traseira da faixa de posição (08/11, Flávio): Sources/carro-traseira.png, gerada de
@@ -980,13 +1063,17 @@ struct QuadroCurvas: View {
         VStack(spacing: 0) {
             if let q {
                 topo(q).opacity(parado ? 0.45 : 1)
-                cabecalho
+                // 08/11: o fundo dourado/cinza atrás do título E das linhas, para a coluna ler inteira (para antes de «Melhor oportunidade»)
                 VStack(spacing: 0) {
-                    ForEach(q.curvas, id: \.i) { c in LinhaCurva(k: k, c: c, perda: q.perda) }
+                    cabecalho
+                    VStack(spacing: 0) {
+                        ForEach(q.curvas, id: \.i) { c in LinhaCurva(k: k, c: c, perda: q.perda) }
+                    }
+                    .padding(.horizontal, 12 * k)
+                    .frame(maxHeight: .infinity)
+                    .opacity(parado ? 0.45 : 1)
                 }
-                .padding(.horizontal, 12 * k)
-                .frame(maxHeight: .infinity)
-                .opacity(parado ? 0.45 : 1)
+                .background(fundoColunas)
                 linhaPerda(q)
                 pe(q)
             } else {
@@ -1090,7 +1177,6 @@ struct QuadroCurvas: View {
                     }
                     .padding(.trailing, 42 * k)
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .trailing)
-                    .background(fundoColuna(i))
                 }
             }
             .padding(.horizontal, 12 * k).frame(height: 32 * k)
@@ -1098,7 +1184,16 @@ struct QuadroCurvas: View {
         }
     }
 
-    /// fundo intercalado dos títulos dos elementos de pista (08/11): ENTRADA e VMin em ouro, FREADA e SAÍDA em branco leve
+    /// a camada das colunas: mesma geometria de LinhaCurva e do cabeçalho (margem 12·k, 150·k de CURVA + 46·k da etiqueta, colunas iguais)
+    private var fundoColunas: some View {
+        HStack(spacing: 0) {
+            Color.clear.frame(width: 196 * k)
+            ForEach(0..<QC.count, id: \.self) { i in fundoColuna(i).frame(maxWidth: .infinity) }
+        }
+        .padding(.horizontal, 12 * k)
+    }
+
+    /// fundo intercalado dos elementos de pista (08/11): ENTRADA e VMin em ouro, FREADA e SAÍDA em branco leve
     private func fundoColuna(_ i: Int) -> Color {
         guard i < 4 else { return .clear }
         return i.isMultiple(of: 2) ? Cor.ouro.opacity(0.13) : Color.white.opacity(0.045)

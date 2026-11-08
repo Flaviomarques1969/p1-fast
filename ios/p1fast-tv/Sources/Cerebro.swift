@@ -212,7 +212,7 @@ struct Blocos: Decodable {
         struct Trecho: Decodable { let i: Int?; let nome: String?; let tempoS: Double? }
         struct Ghost: Decodable { let volta: Int?; let como: String?; let trecho: Trecho?; let frac: Double; let alem: Bool? }
         struct Verde: Decodable { let trecho: Double?; let nome: String?; let ganhouS: Double? }
-        let fase: String?; let carro: Carro?; let ghost: Ghost?; let semFantasma: String?; let verde: Verde?; let motivo: String?
+        let fase: String?; let gl: Double?; let carro: Carro?; let ghost: Ghost?; let semFantasma: String?; let verde: Verde?; let motivo: String?
     }
     /// Nuvem de força G do TRECHO EM CURSO (sobre o vídeo; Flávio 07/11 ~09h20): células [long, lat, n, intensidade 0–1] só das
     /// passagens que valem deste trecho + a volta em curso; trocou de trecho, recomeça. Sem rastro. Fantasma = o G da melhor

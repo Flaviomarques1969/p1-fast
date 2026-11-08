@@ -18,6 +18,7 @@ import { faixaKmh } from './cerebro-pagina-volta.js';
 
 const r1 = (x) => Math.round(x * 10) / 10;
 const num = (v) => (typeof v === 'number' && isFinite(v) ? v : null);
+const FOLGA_REDUCAO_KMH = 5;    // folga para o ruído do GPS numa arrancada
 
 /** Máx/mín de uma volta fechada do cérebro (perfil), arredondadas como a nuvem grava (1 casa). */
 export function faixaDaVolta(v, memo) {
@@ -27,11 +28,38 @@ export function faixaDaVolta(v, memo) {
 }
 
 /**
+ * Máx/mín do que o carro já andou numa volta ainda não validada (Flávio 08/11: "anotados já na 1ª volta, subindo conforme o
+ * carro anda"). Máxima = qualquer ponto. Mínima = só ponto dentro de uma CURVA: a entrada do box fica dentro da margem da
+ * pista (medido em 31/10: u≈10, p>0,95, ~50 km/h), então «na pista» não separa o box; a curva separa.
+ * Na saída do box o carro arranca devagar sobre um trecho que o mapa projeta dentro de curva (31/10 14-19-34: 15,3 km/h, contra
+ * 79,9 da mínima real): só vale como mínima o ponto em que o carro veio mais rápido e reduziu (FOLGA_REDUCAO_KMH abaixo do pico
+ * até ali). Arrancada só sobe, então nunca conta — sem número de velocidade fixo, que dependeria da pista.
+ * min fica null até o carro entrar na 1ª curva (nunca 0 inventado).
+ */
+export function faixaEmCurso(perfil, curvas) {
+  if (!Array.isArray(perfil) || !perfil.length || !Array.isArray(curvas) || !curvas.length) return null;
+  let max = null, min = null, pico = null;
+  for (const q of perfil) {
+    const k = num(q && q.kmh);
+    if (k == null) continue;
+    if (max == null || k > max) max = k;
+    if (pico == null || k > pico) pico = k;
+    const p = num(q.p);
+    if (k > pico - FOLGA_REDUCAO_KMH || p == null || !curvas.some(c => p >= c.de && p <= c.ate)) continue;
+    if (min == null || k < min) min = k;
+  }
+  return max == null ? null : { max, min };
+}
+
+/**
  * voltas: s.voltas do cérebro (guardarVoltas: true); melhor: s.melhorVolta (válida);
  * historico: undefined/null (não lido) | { regulagem: { id, nome, desde } | null, voltas: [{ kmhMax, kmhMin }] }.
  * memo: WeakMap opcional (perfil de volta fechada nunca muda).
+ * emCurso + curvas (08/11): s.perfilAtual e as curvas da pista — o que o carro já andou entra na conta na hora. Sem `curvas`,
+ * nada muda (a conta antiga). nVoltas continua contando só volta válida fechada ou gravada.
+ * antesDaLinha (08/11): s.perfilAntesDaLinha, a saída do box até a 1ª chegada; só soma enquanto não há volta válida.
  */
-export function velocidadesExtremas({ voltas = [], melhor = null, historico, memo } = {}) {
+export function velocidadesExtremas({ voltas = [], melhor = null, historico, memo, emCurso = null, antesDaLinha = null, curvas = null } = {}) {
   let max = null, min = null, n = 0;
   const somar = (a, b) => {
     a = num(a); b = num(b);
@@ -47,14 +75,31 @@ export function velocidadesExtremas({ voltas = [], melhor = null, historico, mem
     const f = faixaDaVolta(v, memo);
     if (f) somar(f.max, f.min);
   }
+  // o que ainda não é volta válida: soma só no número, sem contar volta
+  let parcial = false;
+  const somarParcial = (f) => {
+    if (!f) return;
+    parcial = true;
+    if (max == null || f.max > max) max = f.max;
+    if (f.min != null && (min == null || f.min < min)) min = f.min;
+  };
+  if (Array.isArray(curvas) && curvas.length) {
+    // sem nenhuma volta válida ainda: as fechadas descartadas passam pelo MESMO filtro, senão o número da 1ª volta (aquecimento)
+    // sumiria na hora em que ela fecha
+    if (!n) {
+      somarParcial(faixaEmCurso(antesDaLinha, curvas));
+      for (const v of voltas) if (v.descarte) somarParcial(faixaEmCurso(v.perfil, curvas));
+    }
+    somarParcial(faixaEmCurso(emCurso, curvas));
+  }
   const reg = lido && historico.regulagem ? historico.regulagem : null;
   const fm = melhor ? faixaDaVolta(melhor, memo) : null;
   return {
-    todas: n ? { max: r1(max), min: r1(min), nVoltas: n } : null,
+    todas: n || parcial ? { max: r1(max), min: min == null ? null : r1(min), nVoltas: n } : null,
     base: !lido ? 'sessao' : reg ? 'regulagem' : 'carro',
     regulagem: reg ? { nome: reg.nome || null, desde: reg.desde || null } : null,
     melhor: fm ? { n: melhor.n, max: fm.max, min: fm.min } : null,
   };
 }
 
-export default { faixaDaVolta, velocidadesExtremas };
+export default { faixaDaVolta, faixaEmCurso, velocidadesExtremas };

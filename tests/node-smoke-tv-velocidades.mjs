@@ -166,5 +166,61 @@ t('0059: security definer, search_path fixo, devolve só configuracao_id/nome/de
   && /revoke all on function public\.regulagem_vigente\(uuid\) from public/.test(mig));
 t('controle: 0059 não abre a tabela configuracoes (sem policy/grant na tabela)', !/create policy|grant select on/i.test(mig));
 
+// ── 6) 08/11 ~13h55: MÁX/MÍN já na 1ª volta, subindo conforme anda ──
+{
+  const curvas = [{ de: 0.10, ate: 0.20 }, { de: 0.50, ate: 0.60 }];
+  const andou = [{ p: 0.02, kmh: 38 }, { p: 0.05, kmh: 120 }, { p: 0.15, kmh: 80 }, { p: 0.30, kmh: 150 }];
+  const box = { p: 0.97, kmh: 0 };
+  const noMeio = velocidadesExtremas({ emCurso: [...andou, box], curvas });
+  t('em curso: máx = qualquer ponto; mín = só dentro de curva; nenhuma volta contada', noMeio.todas && noMeio.todas.max === 150 && noMeio.todas.min === 80 && noMeio.todas.nVoltas === 0, noMeio.todas);
+  t('controle: o box a 0 km/h está no perfil e NÃO virou a mínima', noMeio.todas.min !== 0);
+  const antesDaCurva = velocidadesExtremas({ emCurso: andou.slice(0, 2), curvas });
+  t('antes da 1ª curva: máx anda e mín fica vazia (null, nunca 0)', antesDaCurva.todas.max === 120 && antesDaCurva.todas.min === null, antesDaCurva.todas);
+  const sobe = [2, 3, 4].map(i => velocidadesExtremas({ emCurso: andou.slice(0, i), curvas }).todas.max);
+  t('a máxima sobe conforme o carro anda', sobe[0] === 120 && sobe[2] === 150, sobe);
+  const aquec = { n: 1, descarte: 'aquecimento', tempoS: 200, perfil: [...andou, box] };
+  const fechou = velocidadesExtremas({ voltas: [aquec], emCurso: [{ p: 0.02, kmh: 40 }], curvas });
+  t('aquecimento fechado não apaga o número (mesmo filtro: máx 150, mín 80)', fechou.todas && fechou.todas.max === 150 && fechou.todas.min === 80 && fechou.todas.nVoltas === 0, fechou.todas);
+  const valida = { n: 2, descarte: null, tempoS: 100, perfil: [{ p: 0.15, kmh: 90 }, { p: 0.3, kmh: 140 }] };
+  const depois = velocidadesExtremas({ voltas: [aquec, valida], curvas });
+  t('com volta válida fechada o aquecimento sai da conta (controle: 150 e 80 eram dele)', depois.todas.max === 140 && depois.todas.min === 90 && depois.todas.nVoltas === 1, depois.todas);
+  t('volta válida fecha igual com e sem curvas (sem volta em curso)', JSON.stringify(depois.todas) === JSON.stringify(velocidadesExtremas({ voltas: [aquec, valida] }).todas));
+  const acima = velocidadesExtremas({ voltas: [aquec, valida], emCurso: [{ p: 0.3, kmh: 170 }, { p: 0.55, kmh: 60 }], curvas });
+  t('depois da válida, a volta em curso ainda amplia a faixa sem contar volta', acima.todas.max === 170 && acima.todas.min === 60 && acima.todas.nVoltas === 1, acima.todas);
+  t('controle: sem curvas nada muda (a conta antiga ignora a volta em curso)', velocidadesExtremas({ emCurso: andou }).todas === null);
+  t('a melhor continua só de volta fechada', noMeio.melhor === null);
+
+  // ida e volta pelo pacote, na gravação real: no meio da 1ª volta já há número
+  const c2 = criarCerebroGpsTv({ guardarVoltas: true });
+  for (const p of pts.slice(0, Math.floor(pts.length * 0.75))) c2.feedGps(p);   // 75%: a chegada já foi cruzada e a 1ª volta ainda não fechou
+  const s2 = c2.snapshot();
+  const q2 = casa.pacote(s2).quadro;
+  const kms = (s2.perfilAtual || []).map(p => p.kmh).filter(k => typeof k === 'number');
+  t('pacote (gravação real, sem volta fechada): quadro.velocidades.todas.max = o máximo do que já andou', s2.voltas.length === 0 && kms.length > 0 && q2.velocidades.todas
+    && q2.velocidades.todas.max === r1(Math.max(...kms)) && q2.velocidades.todas.nVoltas === 0, [s2.voltas.length, q2.velocidades.todas]);
+  t('pacote: posicao leva gl só com z (a luz do carro lê daqui)', ler('web/command-box/cerebro/cerebro-tv-blocos-gps.js').includes("gl: q.z === true && typeof q.gl === 'number' ? r2(q.gl) : null"));
+  // saída do box até a 1ª chegada (31/10 14-19-34: 170 s andando antes da linha; a TV ficava em «—»)
+  const c3 = criarCerebroGpsTv({ guardarVoltas: true });
+  for (const p of pts.slice(0, Math.floor(pts.length * 0.5))) c3.feedGps(p);
+  const s3 = c3.snapshot(), q3 = casa.pacote(s3).quadro;
+  const kms3 = pts.slice(0, Math.floor(pts.length * 0.5)).map(p => p.kmh * 3.6);
+  t('controle: em 50% da gravação real ainda não há volta em curso (é antes da 1ª chegada)', s3.perfilAtual === null && s3.voltas.length === 0);
+  t('antes da 1ª chegada o número já anda: máx = a do trecho já percorrido', q3.velocidades.todas && q3.velocidades.todas.nVoltas === 0 && Math.abs(q3.velocidades.todas.max - Math.max(...kms3)) <= 3, [q3.velocidades.todas, Math.max(...kms3)]);
+  const ant = [{ p: 0.05, kmh: 130 }, { p: 0.15, kmh: 70 }, { p: 0.3, kmh: 160 }, { p: 0.97, kmh: 0 }];
+  const saindo = velocidadesExtremas({ antesDaLinha: ant, emCurso: [{ p: 0.02, kmh: 40 }], curvas });
+  t('a 1ª chegada não apaga o que veio antes dela (máx 160, mín 70) e o box a 0 não entra', saindo.todas.max === 160 && saindo.todas.min === 70 && saindo.todas.nVoltas === 0, saindo.todas);
+  const arranca = [{ p: 0.15, kmh: 15 }, { p: 0.16, kmh: 40 }, { p: 0.3, kmh: 120 }, { p: 0.55, kmh: 82 }];
+  const arrancou = velocidadesExtremas({ antesDaLinha: arranca, curvas });
+  t('arrancada do box dentro de curva (15 km/h) não vira a mínima; a curva depois de embalar vira (82)', arrancou.todas.min === 82, arrancou.todas);
+  t('controle: só a arrancada, sem embalar: mínima vazia, nunca 15', velocidadesExtremas({ antesDaLinha: arranca.slice(0, 2), curvas }).todas.min === null);
+  const comValida = velocidadesExtremas({ antesDaLinha: ant, voltas: [valida], curvas });
+  t('controle: com volta válida o trecho antes da linha sai da conta', comValida.todas.max === 140 && comValida.todas.min === 90, comValida.todas);
+  const tg = ler('ios/p1fast-tv/Sources/TelaGeral.swift');
+  t('Swift: acelerando × freando sob o carro lê a fase e a força do cérebro (sem conta de G na tela além da escala da luz)', /let gl: Double\?/.test(ler('ios/p1fast-tv/Sources/Cerebro.swift')) && tg.includes('LuzDoCarro(k: k, fase: faseAgora, forca: forcaAgora)') && !tg.includes('Ellipse().fill(CorG.fase(p?.fase)'));
+  t('Swift: fundo dourado/cinza na coluna inteira (camada atrás do título + linhas), não mais só na célula do título',
+    tg.includes('.background(fundoColunas)') && !tg.includes('.background(fundoColuna(i))'));
+  t('Swift: conserto do carro preservado (altura explícita e zIndex da faixa)', tg.includes('.frame(width: 36 * k, height: 36 * k * foto.size.height / max(foto.size.width, 1))') && tg.includes('.zIndex(1)'));
+}
+
 console.log(`\nRESULTADO: ${ok}/${ok + fail} ${fail ? 'REPROVADO' : 'APROVADO'}`);
 process.exit(fail ? 1 : 0);

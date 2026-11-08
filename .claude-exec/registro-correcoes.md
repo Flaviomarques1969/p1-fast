@@ -637,3 +637,13 @@ do plist no scratchpad + `excludes: ["App/Info.plist"]`. Lição: projeto de tes
 ## 2026-11-07 · CONDUTA · ios/p1fast-tv/Sources/TelaPista.swift (visão «Pista 3D») · entendi «3D» como INCLINAR a pista
 O que era: ele pediu efeito 3D na pista da visão geral; fiz uma visão nova com a pista inclinada em perspectiva (615388e21, Apple TV 19h01). Ele (07/11 ~20h15): «vc entendeu errado [...] 3d glass [...] não inclinar [...] o meu foco é qualidade na imagem do componente».
 Correção: proposta ?tv=1&proposta=vidro na TV do navegador — pista de vidro em relevo (luz, reflexo, sombra), sem inclinar, no próprio mapa da visão geral. Lição: «3D» em componente de tela = acabamento (vidro/relevo/luz) no lugar onde ele já está; perspectiva/inclinação ou visão nova só se ele disser.
+
+## 2026-11-08 · CÓDIGO · ios/p1fast-tv/Sources/TelaGeral.swift (PosicaoNaPista, carro no lugar da bolinha) · carro saiu 1,3× e não o dobro
+O que era: `Image(...).aspectRatio(.fit).frame(width: 36 * k)` dentro de `.position` na faixa de 18·k — o .position propõe a altura da
+faixa e o carro encolheu para ~31 px (bolinha = 23,5 px; pedido = o dobro); a sombra (offset 13·k) caiu fora do asfalto. Foi assim para a
+Apple TV às 13:48. Correção: altura explícita `36·k·h/w` (sem aspectRatio) + `.zIndex(1)` no HStack da faixa. Prova: foto do simulador
+próprio 13:58, carro ~45 px numa tela de 1080p (36·k com k=1,308), sem cobrir o vídeo. Lição: imagem posicionada com `.position` precisa de largura E altura
+explícitas; conferir o tamanho na FOTO, não no número do código.
+
+## 2026-11-08 · CÓDIGO · ios/p1fast-tv/Sources/TelaGeral.swift (PosicaoNaPista, LuzDoCarro) · luz sob o carro andava fora de compasso com o carro
+O que era: `.animation(.easeOut 0,12 s)` dentro de LuzDoCarro comandava também o deslocamento herdado do `.position` (foto em 0,2 s linear): a luz chegava antes. Correção: luzes como background/overlay da foto + `.geometryGroup()` antes do `.position`. Prova: simulador, carro x 110–520, ANTES média 2,11 px/máx 20,9 (61 quadros) × DEPOIS média 0,38/máx 0,9 (46 quadros); smokes 15/15. Lição: peça que anda junto com outra não pode ter `.animation` própria sem `.geometryGroup()`; medir essas diferenças em node, porque o `awk` em pt_BR comparou número como texto.

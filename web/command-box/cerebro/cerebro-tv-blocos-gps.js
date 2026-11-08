@@ -599,7 +599,8 @@ export function criarCerebroTvBlocosGps() {
     if (!q) return null;
     const mPorU = melhorV && melhorV.distM > 0 ? melhorV.distM / COMPRIMENTO : null;   // metros por unidade do mapa
     const base = { base: 'pista do mapa', meiaU: ASFALTO_MEIA_U, meiaM: mPorU ? r1(ASFALTO_MEIA_U * mPorU) : null,
-      fresco: !!s.fresco, fase: faseG(q), p: q.p };
+      fresco: !!s.fresco, fase: faseG(q), p: q.p,
+      gl: q.z === true && typeof q.gl === 'number' ? r2(q.gl) : null };   // força da fase: a luz sob o carro na TV (08/11)
     const u = ladoNaPista(q.x, q.y);
     if (u == null || Math.abs(u) > ESCAPE_MEIA_U) return { ...base, carro: null, ghost: null, verde: null, motivo: 'fora da pista do mapa (box ou saída)' };
     const ponto = (w) => ({ u: r1(w), frac: r3(Math.max(-1, Math.min(1, w / ASFALTO_MEIA_U))), m: mPorU ? r1(w * mPorU) : null,
@@ -783,7 +784,8 @@ export function criarCerebroTvBlocosGps() {
     const quadro = montarQuadro(s, lista, ultima, vMelhor, refDoTrecho, faixa, stint);
     // topo do quadro (Flávio 07/11): maior/menor velocidade de todas as voltas na regulagem atual e da melhor volta —
     // a conta é de velocidades-extremas.js; opts.historicoVel = a leitura de web/cockpit/historico-velocidades.js
-    if (quadro) quadro.velocidades = velocidadesExtremas({ voltas, melhor: vMelhor, historico: opts.historicoVel, memo: memoFaixa });
+    if (quadro) quadro.velocidades = velocidadesExtremas({ voltas, melhor: vMelhor, historico: opts.historicoVel, memo: memoFaixa,
+      emCurso: s.perfilAtual, antesDaLinha: s.perfilAntesDaLinha, curvas: lista.filter(tr => tr.tipo === 'curva') });   // 08/11: já na 1ª volta, subindo conforme anda
     // painel da Força G (Flávio 07/11 ~18h5x): só o Δ da última curva fechada × a melhor passagem de TODOS os tempos dela
     // na regulagem atual — a conta é de delta-trecho-historico.js (mesmo histórico opts.historicoVel)
     if (quadro) quadro.deltaTrecho = deltaDoTrecho(s, opts.historicoVel);

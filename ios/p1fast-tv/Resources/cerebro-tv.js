@@ -1,5 +1,5 @@
 // GERADO por ios/p1fast-tv/tools/empacotar-cerebro.mjs — NÃO EDITAR À MÃO.
-// impressao-da-fonte: d87cfcc4829836a8
+// impressao-da-fonte: 4de66e0abcc37dc5
 // fontes (35): ios/p1fast-tv/tools/entrada-cerebro.js, src/domain/geo.js, src/domain/velocidade.js, web/cockpit/catalogo-treinos.js, web/cockpit/cockpit-state.js, web/cockpit/geo.js, web/cockpit/gps-fonte-unica.js, web/cockpit/historico-velocidades.js, web/cockpit/mensagens-pedagogicas.js, web/cockpit/pista-brasilia-commandbox.js, web/cockpit/pista-oficial-brasilia.js, web/cockpit/supabase-config.js, web/cockpit/trecho-detector.js, web/cockpit/treino-stint.js, web/cockpit/velocidade.js, web/command-box/cerebro/barra-freada.js, web/command-box/cerebro/cerebro-freadas.js, web/command-box/cerebro/cerebro-gps-tv.js, web/command-box/cerebro/cerebro-pagina-volta.js, web/command-box/cerebro/cerebro-tv-blocos-gps.js, web/command-box/cerebro/cerebro-tv-sinal.js, web/command-box/cerebro/cerebro-tv-visoes.js, web/command-box/cerebro/chegada-gps.js, web/command-box/cerebro/delta-trecho-historico.js, web/command-box/cerebro/freadas-mapa.js, web/command-box/cerebro/hora-do-gps.js, web/command-box/cerebro/traseira-giro.js, web/command-box/cerebro/trechos-volta.js, web/command-box/cerebro/troca-marcha-g.js, web/command-box/cerebro/velocidades-extremas.js, web/command-box/cerebro/volta-sozinha.js, web/command-box/pista-cb-polyline.js, web/command-box/tipos-curva-brasilia.js, web/command-box/trechos-brasilia.js, web/command-box/video-tv.js
 (() => {
   // src/domain/geo.js
@@ -1032,6 +1032,7 @@
     let perfilVolta = [];
     const pontoAgora = { p: null, kmh: null, x: null, y: null, gl: null, ga: null, z: false };
     let temPontoAgora = false;
+    const perfilAntes = [];
     let distVolta = 0, ultimoGeoVolta = null;
     let metrosVolta = 0, ultimoGeoMetros = null, voltaMedidaM = null;
     const metrosDasVoltas = [];
@@ -1328,6 +1329,9 @@
           pontoAgora.z = zeroOk;
           temPontoAgora = true;
         }
+        if (guardarVoltas && inicioVoltaT == null && kmh != null && perfilAntes.length < TETO_PERFIL_VOLTA) {
+          perfilAntes.push({ p: Math.round(prog * 1e5) / 1e5, kmh: r13(kmh) });
+        }
         if (guardarVoltas && inicioVoltaT != null && perfilVolta.length < TETO_PERFIL_VOLTA) {
           const aqui = { lat: g.lat, lng };
           if (ultimoGeoVolta) distVolta += distM(ultimoGeoVolta, aqui);
@@ -1516,6 +1520,7 @@
         nSetores,
         // opção guardarVoltas: o perfil da volta em curso (a faixa da volta inteira na TV compara com a melhor)
         perfilAtual: guardarVoltas && inicioVoltaT != null ? perfilVolta : null,
+        perfilAntesDaLinha: guardarVoltas ? perfilAntes : null,
         // opção guardarVoltas: o ponto do carro agora (formato do perfil), já antes da 1ª chegada — por referência, ver pontoAgora
         pontoAgora: guardarVoltas && temPontoAgora ? pontoAgora : null,
         voltas: voltas.slice(),
@@ -2093,12 +2098,27 @@
   // web/command-box/cerebro/velocidades-extremas.js
   var r15 = (x) => Math.round(x * 10) / 10;
   var num3 = (v) => typeof v === "number" && isFinite(v) ? v : null;
+  var FOLGA_REDUCAO_KMH = 5;
   function faixaDaVolta(v, memo) {
     if (!v || !Array.isArray(v.perfil) || !v.perfil.length) return null;
     const { vMax, vMin } = faixaKmh(v.perfil, memo);
     return vMax == null ? null : { max: r15(vMax), min: r15(vMin) };
   }
-  function velocidadesExtremas({ voltas = [], melhor = null, historico, memo } = {}) {
+  function faixaEmCurso(perfil, curvas) {
+    if (!Array.isArray(perfil) || !perfil.length || !Array.isArray(curvas) || !curvas.length) return null;
+    let max = null, min = null, pico = null;
+    for (const q of perfil) {
+      const k = num3(q && q.kmh);
+      if (k == null) continue;
+      if (max == null || k > max) max = k;
+      if (pico == null || k > pico) pico = k;
+      const p = num3(q.p);
+      if (k > pico - FOLGA_REDUCAO_KMH || p == null || !curvas.some((c) => p >= c.de && p <= c.ate)) continue;
+      if (min == null || k < min) min = k;
+    }
+    return max == null ? null : { max, min };
+  }
+  function velocidadesExtremas({ voltas = [], melhor = null, historico, memo, emCurso = null, antesDaLinha = null, curvas = null } = {}) {
     let max = null, min = null, n = 0;
     const somar = (a, b) => {
       a = num3(a);
@@ -2117,10 +2137,24 @@
       const f = faixaDaVolta(v, memo);
       if (f) somar(f.max, f.min);
     }
+    let parcial = false;
+    const somarParcial = (f) => {
+      if (!f) return;
+      parcial = true;
+      if (max == null || f.max > max) max = f.max;
+      if (f.min != null && (min == null || f.min < min)) min = f.min;
+    };
+    if (Array.isArray(curvas) && curvas.length) {
+      if (!n) {
+        somarParcial(faixaEmCurso(antesDaLinha, curvas));
+        for (const v of voltas) if (v.descarte) somarParcial(faixaEmCurso(v.perfil, curvas));
+      }
+      somarParcial(faixaEmCurso(emCurso, curvas));
+    }
     const reg = lido && historico.regulagem ? historico.regulagem : null;
     const fm = melhor ? faixaDaVolta(melhor, memo) : null;
     return {
-      todas: n ? { max: r15(max), min: r15(min), nVoltas: n } : null,
+      todas: n || parcial ? { max: r15(max), min: min == null ? null : r15(min), nVoltas: n } : null,
       base: !lido ? "sessao" : reg ? "regulagem" : "carro",
       regulagem: reg ? { nome: reg.nome || null, desde: reg.desde || null } : null,
       melhor: fm ? { n: melhor.n, max: fm.max, min: fm.min } : null
@@ -2817,7 +2851,8 @@
         meiaM: mPorU ? r16(ASFALTO_MEIA_U * mPorU) : null,
         fresco: !!s.fresco,
         fase: faseG(q),
-        p: q.p
+        p: q.p,
+        gl: q.z === true && typeof q.gl === "number" ? r22(q.gl) : null
       };
       const u = ladoNaPista(q.x, q.y);
       if (u == null || Math.abs(u) > ESCAPE_MEIA_U) return { ...base, carro: null, ghost: null, verde: null, motivo: "fora da pista do mapa (box ou saída)" };
@@ -3020,7 +3055,15 @@
         };
       }
       const quadro2 = montarQuadro(s, lista, ultima, vMelhor, refDoTrecho, faixa, stint);
-      if (quadro2) quadro2.velocidades = velocidadesExtremas({ voltas, melhor: vMelhor, historico: opts.historicoVel, memo: memoFaixa });
+      if (quadro2) quadro2.velocidades = velocidadesExtremas({
+        voltas,
+        melhor: vMelhor,
+        historico: opts.historicoVel,
+        memo: memoFaixa,
+        emCurso: s.perfilAtual,
+        antesDaLinha: s.perfilAntesDaLinha,
+        curvas: lista.filter((tr) => tr.tipo === "curva")
+      });
       if (quadro2) quadro2.deltaTrecho = deltaDoTrecho(s, opts.historicoVel);
       return {
         stint,
