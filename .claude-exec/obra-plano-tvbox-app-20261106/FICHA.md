@@ -2028,12 +2028,12 @@ Ditado: «pode retirar os losangos, as bolas e os quadrados da pista na tela, po
 ## RETOMADA 1108-0141 (08/11 01h43, janela «TVBOX - vídeo na Apple TV (LiveKit)», ttys010)
 - Passe × conferido: HEAD a8eab48ce (ficha) sobre 53e1c2270 (ponte) = passe; `lk cloud auth` PID 84191 VIVO (início 01:39:14), `lk project list` = nenhum projeto → aprovação dele ainda pendente.
   Território tvbox-video-livekit vivo nesta janela (ttys010). Sigo pelos itens 3–5 (catraca, notebook, app) enquanto a conta não chega.
-- 08/11 ~02h1x FEITO E PROVADO (commit abaixo): catraca da ponte LiveKit (seção 4b de tests/node-smoke-tv-video.mjs: 77/0; ponte antiga reprova 15 das 17);
+- 08/11 01h4x–01h5x FEITO E PROVADO (commit abaixo): catraca da ponte LiveKit (seção 4b de tests/node-smoke-tv-video.mjs: 77/0; ponte antiga reprova 15 das 17);
   espelho LiveKit no notebook (web/teste-aparelhos/index.html, trecho «ESPELHO PARA A APPLE TV», fora do trecho da Daily; placa APPLE TV) + catraca nova
   tests/node-smoke-espelho-livekit.mjs 35/0 (página de antes reprova 4; 4 mutações acusadas) no package.json; cérebro do app ganhou P1TV.video/esperaVideo
   (casa video-tv.js), pacote d87cfcc4829836a8, provar-cerebro 84/84. Cópias de antes: _versoes/antes-video-appletv-20261108/ e notebook-index-antes-livekit-20261108.html.
   Kit escolhido p/ Apple TV: LiveKit Swift 2.18.0 exato (16/10, tvOS 17; 2.19.0 tem 12 dias), API conferida no clone em scratchpad 190b3547…/lkswift.
   FALTA: Cerebro.swift (EstadoVideo + video()/esperaVideo()), VideoAoVivo.swift (pede {papel:'livekit',quem:'tv'}, conecta, acha trilha de «carro-*», conta quadros
   por VideoRenderer, religa, 503 = 5 min, troca de dia), CaixaVideo com SwiftUIVideoView .fit e selo, project.yml (pacote LiveKit) + xcodegen em cópia limpa,
-  xcodebuild; conta LiveKit (lk auth PID 84191 ainda esperando ele às 02h1x); chaves no Vercel p1box; publicar p1box; notebook pela ponte; Apple TV.
-- 08/11 ~02h15 PONTO DE PARADA 1108-0150 (passe ~/.claude/retomadas/20261108-0150-tvbox.md): notebook + catracas em d8f620afb; falta o lado Swift e a conta LiveKit.
+  xcodebuild; conta LiveKit (lk auth PID 84191 ainda esperando ele às 01h51); chaves no Vercel p1box; publicar p1box; notebook pela ponte; Apple TV.
+- 08/11 01h51 PONTO DE PARADA 1108-0150 (passe ~/.claude/retomadas/20261108-0150-tvbox.md): notebook + catracas em d8f620afb; falta o lado Swift e a conta LiveKit.
