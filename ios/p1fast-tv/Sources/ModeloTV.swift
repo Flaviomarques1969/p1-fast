@@ -58,7 +58,10 @@ final class ModeloTV: ObservableObject {
             if let i = args.firstIndex(of: "-visao"), i + 1 < args.count { escolher(args[i + 1]) }
             if let i = args.firstIndex(of: "-carro"), i + 1 < args.count { carroId = args[i + 1] }
             guard let nuvem = c.nuvem() else { falha = "o pacote não trouxe o endereço da nuvem"; return }
-            let nome = nomeCanal ?? (Bundle.main.object(forInfoDictionaryKey: "P1TV_CANAL") as? String) ?? ""
+            // `-canal <nome>` na abertura (08/11, ensaio com dados de pista): só nessa abertura ouve outro canal (ex.: o de teste do
+            // emissor da gravação). Aberto pelo ícone da TV, sem argumento, volta sozinho ao canal do carro (P1TV_CANAL do Info.plist).
+            let canalDaAbertura = args.firstIndex(of: "-canal").flatMap { $0 + 1 < args.count ? args[$0 + 1] : nil }
+            let nome = nomeCanal ?? canalDaAbertura ?? (Bundle.main.object(forInfoDictionaryKey: "P1TV_CANAL") as? String) ?? ""
             guard CanalAoVivo.canalValido(nome) else { falha = "canal inválido no app: «\(nome)»"; return }
             canalNome = nome
             let k = CanalAoVivo(nuvem: nuvem, topico: nome)
