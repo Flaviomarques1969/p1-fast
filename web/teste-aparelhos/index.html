@@ -98,8 +98,32 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.45.0';
 
 const $ = id => document.getElementById(id);
-function log(m){ const t=new Date().toLocaleTimeString(); $('log').textContent = `${t}  ${m}\n` + $('log').textContent; }
-function pill(el, txt, cls){ el.textContent = txt; el.className = 'pill ' + cls; }
+function log(m){ const t=new Date().toLocaleTimeString(); $('log').textContent = `${t}  ${m}\n` + $('log').textContent; relatar(m); }
+function pill(el, txt, cls){ const mudou = el.textContent !== txt; el.textContent = txt; el.className = 'pill ' + cls; if (mudou && el.id && el.id[0] === 'b') relatar('placa ' + txt); }
+// RELATO AO iMAC (08/11/2026): o Claude não vê a tela do notebook. Aberta pelo servidor local
+// (localhost:8765), a página manda à ponte do iMac (192.168.31.180:8080/resposta) as linhas do
+// registro e as placas que MUDARAM, em lote (4 s), texto puro sem pré-consulta. Só lê; falha calada;
+// teto de 150 envios por abertura. Na nuvem (outro endereço) não manda nada.
+const RELATO_URL = /^(localhost|127\.0\.0\.1)$/.test(location.hostname) ? 'http://192.168.31.180:8080/resposta' : null;
+const relato = { linhas: [], timer: null, envios: 0 };
+function relatar(m){
+  try {
+    if (!RELATO_URL || relato.envios >= 150) return;
+    relato.linhas.push(new Date().toLocaleTimeString() + '  ' + m);
+    if (!relato.timer) relato.timer = setTimeout(enviarRelato, 4000);
+  } catch(e){}
+}
+function enviarRelato(){
+  relato.timer = null;
+  try {
+    const placas = ['bVideo','bAppleTv','bGps','bGrav'].map(id => { const el = $(id); return el ? el.textContent : id + ' ?'; }).join(' | ');
+    let estado = '';
+    try { estado = 'lider=' + souLider + ' quer=' + videoQuero + ' naSala=' + videoNaSala + ' call=' + !!call + ' lk=' + !!(lk && lk.room); } catch(e){ estado = 'estado ?'; }
+    const corpo = '==== PAGINA DA CAMERA (notebook) ' + new Date().toLocaleString() + ' ====\n' + placas + '\n' + estado + '\n' + relato.linhas.join('\n') + '\n';
+    relato.linhas = []; relato.envios++;
+    fetch(RELATO_URL, { method: 'POST', mode: 'no-cors', headers: { 'Content-Type': 'text/plain' }, body: corpo }).catch(() => {});
+  } catch(e){}
+}
 const boardPill = pill;
 
 // ════════════════ NUVEM (canal canônico cockpit-bubi-live) ════════════════

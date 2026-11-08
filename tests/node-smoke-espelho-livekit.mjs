@@ -166,5 +166,31 @@ await secao('5) texto do trecho', () => {
   t('controle: o trecho da Daily (religação) não chama o espelho', !/lk[A-Z][a-zA-Z]*\(/.test(html.slice(html.indexOf('// ════════════════ VÍDEO (Daily.co)'), html.indexOf('// TELA ACESA'))));
 });
 
+await secao('6) relato ao iMAC (a página conta a placa e o registro à ponte)', async () => {
+  const R0 = html.indexOf('// RELATO AO iMAC'), R1 = html.indexOf('// ════════════════ NUVEM');
+  const rel = R0 >= 0 && R1 > R0 ? html.slice(R0, R1) : '';
+  t('página tem o trecho do relato ao iMac', !!rel);
+  t('log() e a troca de placa passam pelo relato', /function log\(m\)\{[^\n]*relatar\(m\)/.test(html) && /function pill\([^\n]*relatar\('placa '/.test(html));
+  const rodar = (host) => {
+    const envios = [], timers = [];
+    const els = { bVideo: { textContent: 'VÍDEO · no ar ✓' }, bAppleTv: { textContent: 'APPLE TV · espera a transmissão' }, bGps: { textContent: 'GPS' }, bGrav: { textContent: 'GRAV' } };
+    const ctx = { location: { hostname: host }, $: id => els[id], pill: () => {}, setTimeout: (f) => { timers.push(f); return timers.length; },
+      fetch: (u, o) => { envios.push({ u, o }); return Promise.resolve({}); }, souLider: true, videoQuero: true, videoNaSala: false, call: {}, lk: { room: null } };
+    vm.createContext(ctx); vm.runInContext(rel + '\nthis.relatar = relatar;', ctx);
+    return { ctx, envios, timers };
+  };
+  const a = rodar('localhost');
+  a.ctx.relatar('Apple TV (LiveKit): espera'); a.ctx.relatar('placa APPLE TV · conectando…');
+  t('junta em lote: 2 linhas = 1 temporizador', a.timers.length === 1 && a.envios.length === 0);
+  a.timers[0]();
+  const e = a.envios[0] || { o: {} };
+  t('manda à ponte do iMac em texto puro, sem pré-consulta', a.envios.length === 1 && e.u === 'http://192.168.31.180:8080/resposta' && e.o.mode === 'no-cors' && e.o.headers['Content-Type'] === 'text/plain');
+  t('o relato leva as placas, o estado e as linhas', /APPLE TV · espera a transmissão/.test(e.o.body) && /naSala=false/.test(e.o.body) && /Apple TV \(LiveKit\): espera/.test(e.o.body));
+  for (let i = 0; i < 200; i++) { const n0 = a.timers.length; a.ctx.relatar('x' + i); if (a.timers.length > n0) a.timers[a.timers.length - 1](); }
+  t('teto de 150 envios por abertura', a.envios.length === 150);
+  const n = rodar('p1box.vercel.app'); n.ctx.relatar('oi');
+  t('controle: aberta na nuvem não manda nada', n.timers.length === 0 && n.envios.length === 0);
+});
+
 console.log(`\nespelho-livekit: ${ok} ok / ${fail} fail`);
 process.exit(fail ? 1 : 0);
