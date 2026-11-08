@@ -2036,3 +2036,4 @@ Ditado: «pode retirar os losangos, as bolas e os quadrados da pista na tela, po
   FALTA: Cerebro.swift (EstadoVideo + video()/esperaVideo()), VideoAoVivo.swift (pede {papel:'livekit',quem:'tv'}, conecta, acha trilha de «carro-*», conta quadros
   por VideoRenderer, religa, 503 = 5 min, troca de dia), CaixaVideo com SwiftUIVideoView .fit e selo, project.yml (pacote LiveKit) + xcodegen em cópia limpa,
   xcodebuild; conta LiveKit (lk auth PID 84191 ainda esperando ele às 02h1x); chaves no Vercel p1box; publicar p1box; notebook pela ponte; Apple TV.
+- 08/11 ~02h15 PONTO DE PARADA 1108-0150 (passe ~/.claude/retomadas/20261108-0150-tvbox.md): notebook + catracas em d8f620afb; falta o lado Swift e a conta LiveKit.
