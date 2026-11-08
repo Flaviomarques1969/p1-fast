@@ -219,7 +219,8 @@ const ps1 = ler('windows/cockpit/servidor-video-local.ps1');
 t('notebook: data da sala em Brasília (UTC-3)', /\[DateTime\]::UtcNow\.AddHours\(-3\)\.ToString\('yyyy-MM-dd'\)/.test(ps1));
 t('controle: nada de relógio local na data da sala', !/\(Get-Date\)\.ToString\('yyyy-MM-dd'\)/.test(ps1));
 t('notebook: servidor segura o Windows acordado', /SetThreadExecutionState\(\[uint32\]2147483651\)/.test(ps1));
-t('notebook: versão 4 do servidor (troca o antigo sozinho; 4 = grava no disco, 28/10)', /\$VERSAO = 4\b/.test(ps1));
+// ≥ 4 (não «= 4»): o número sobe a cada versão (v5 reabre a página, v6 canal por parâmetro, 08/11) — régua fixa reprovava o v5
+t('notebook: versão do servidor ≥ 4 (troca o antigo sozinho; 4 = grava no disco, 28/10)', Number((ps1.match(/^\$VERSAO = (\d+)/m) || [])[1]) >= 4);
 const tv = ler('_design-reference/mockup-command-box-vista-piloto.html');
 t('TV: liga o vídeo pela casa única, só no modo TV', /if \(window\.__modoTv && !window\.__modoReplayTv\) \{[^\n]*\n\s*import\('\/web\/command-box\/video-tv\.js'\)/.test(tv));
 t('TV: replay (?replay-tv=) não liga o vídeo ao vivo nem a posição ao vivo', /window\.__modoReplayTv = q\.has\('replay-tv'\)/.test(tv) && /if\(window\.__modoReplayTv\) return;[^\n]*\n\s*import\('\/web\/cockpit\/cloud-bridge\.js'\)/.test(tv));

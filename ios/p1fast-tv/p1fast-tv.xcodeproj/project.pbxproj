@@ -10,11 +10,13 @@
 		013E4D6A05C39CC4801D947D /* bubi.jpg in Resources */ = {isa = PBXBuildFile; fileRef = 056A35C4439CBBB398120A40 /* bubi.jpg */; };
 		3311AB66E970F2454C9A28F5 /* Cerebro.swift in Sources */ = {isa = PBXBuildFile; fileRef = CF9725CE8AE4823B7E91D61F /* Cerebro.swift */; };
 		480B0D24F17B801A5DD1A48B /* TelaInicio.swift in Sources */ = {isa = PBXBuildFile; fileRef = 724381DE7B925D97B3E5675B /* TelaInicio.swift */; };
+		58794CFC7C096204DE090955 /* LiveKit in Frameworks */ = {isa = PBXBuildFile; productRef = 6BAE62263A291D591F0915C6 /* LiveKit */; };
 		5EEB9EB91681C725AF24168A /* TelaMotor.swift in Sources */ = {isa = PBXBuildFile; fileRef = 807D2863F36F5AA3C16AC753 /* TelaMotor.swift */; };
 		6408E0E51888EDFD02169D5A /* ModeloTV.swift in Sources */ = {isa = PBXBuildFile; fileRef = 624CDBAF4995126AB553740B /* ModeloTV.swift */; };
 		675EFAB293852D3277E13D73 /* P1FastTVApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 17FC6A6D4D9E991AB8FF4C95 /* P1FastTVApp.swift */; };
 		720A27759F9A6E6C9AB0DF7F /* Supabase in Frameworks */ = {isa = PBXBuildFile; productRef = A9422530F570C6CE3CD75BAD /* Supabase */; };
 		7B811E97DF5C841F9B77076E /* cerebro-tv.js in Resources */ = {isa = PBXBuildFile; fileRef = A769753389890601F011E411 /* cerebro-tv.js */; };
+		80E9FFB0D28D694A90EB1D76 /* VideoAoVivo.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4294F5C2EBF7B043AB29EACF /* VideoAoVivo.swift */; };
 		88B043C967AADE20D35DD087 /* CanalAoVivo.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7B81C2D1061DD32B82D54493 /* CanalAoVivo.swift */; };
 		968C1D1A595583CDF379074A /* TelaSuspensao.swift in Sources */ = {isa = PBXBuildFile; fileRef = A2C7467D23D52D2CAE0F1731 /* TelaSuspensao.swift */; };
 		A6A41BA462B175262622ECFB /* TelaTV.swift in Sources */ = {isa = PBXBuildFile; fileRef = CA34F6E67962C1CA2AE813BB /* TelaTV.swift */; };
@@ -28,6 +30,7 @@
 		075B7E8A3D4E5FABF0653F95 /* p1fast-tv.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = "p1fast-tv.app"; sourceTree = BUILT_PRODUCTS_DIR; };
 		11C2BE0DDCCA552706C34155 /* TelaGeral.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TelaGeral.swift; sourceTree = "<group>"; };
 		17FC6A6D4D9E991AB8FF4C95 /* P1FastTVApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = P1FastTVApp.swift; sourceTree = "<group>"; };
+		4294F5C2EBF7B043AB29EACF /* VideoAoVivo.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VideoAoVivo.swift; sourceTree = "<group>"; };
 		624CDBAF4995126AB553740B /* ModeloTV.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ModeloTV.swift; sourceTree = "<group>"; };
 		724381DE7B925D97B3E5675B /* TelaInicio.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TelaInicio.swift; sourceTree = "<group>"; };
 		74EBAF263D1291D2E1F1B61F /* TelaFreadas.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TelaFreadas.swift; sourceTree = "<group>"; };
@@ -47,6 +50,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				720A27759F9A6E6C9AB0DF7F /* Supabase in Frameworks */,
+				58794CFC7C096204DE090955 /* LiveKit in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -110,6 +114,7 @@
 				A2C7467D23D52D2CAE0F1731 /* TelaSuspensao.swift */,
 				CA34F6E67962C1CA2AE813BB /* TelaTV.swift */,
 				F60BBBE7C114200217335D8A /* TelaVisoes.swift */,
+				4294F5C2EBF7B043AB29EACF /* VideoAoVivo.swift */,
 				B31C8E5822BD72CCBCE5260E /* App */,
 			);
 			path = Sources;
@@ -141,6 +146,7 @@
 			name = "p1fast-tv";
 			packageProductDependencies = (
 				A9422530F570C6CE3CD75BAD /* Supabase */,
+				6BAE62263A291D591F0915C6 /* LiveKit */,
 			);
 			productName = "p1fast-tv";
 			productReference = 075B7E8A3D4E5FABF0653F95 /* p1fast-tv.app */;
@@ -171,6 +177,7 @@
 			mainGroup = 4EEF6B0064CEE0EB30B00FAB;
 			minimizedProjectReferenceProxies = 1;
 			packageReferences = (
+				552035C4170C63F6205FAF93 /* XCRemoteSwiftPackageReference "client-sdk-swift" */,
 				78041424E5C8DEEDFD585C0C /* XCRemoteSwiftPackageReference "supabase-swift" */,
 			);
 			preferredProjectObjectVersion = 77;
@@ -211,6 +218,7 @@
 				968C1D1A595583CDF379074A /* TelaSuspensao.swift in Sources */,
 				A6A41BA462B175262622ECFB /* TelaTV.swift in Sources */,
 				CC889C880EBC6F1C102A1BFE /* TelaVisoes.swift in Sources */,
+				80E9FFB0D28D694A90EB1D76 /* VideoAoVivo.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -294,7 +302,7 @@
 				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
 				MTL_FAST_MATH = YES;
 				ONLY_ACTIVE_ARCH = YES;
-				P1TV_CANAL = "cockpit-bubi-dev-appletv";
+				P1TV_CANAL = "cockpit-bubi-live";
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = appletvos;
 				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
@@ -358,7 +366,7 @@
 				MARKETING_VERSION = 0.1.0;
 				MTL_ENABLE_DEBUG_INFO = NO;
 				MTL_FAST_MATH = YES;
-				P1TV_CANAL = "cockpit-bubi-dev-appletv";
+				P1TV_CANAL = "cockpit-bubi-live";
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = appletvos;
 				SWIFT_COMPILATION_MODE = wholemodule;
@@ -410,6 +418,14 @@
 /* End XCConfigurationList section */
 
 /* Begin XCRemoteSwiftPackageReference section */
+		552035C4170C63F6205FAF93 /* XCRemoteSwiftPackageReference "client-sdk-swift" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/livekit/client-sdk-swift";
+			requirement = {
+				kind = exactVersion;
+				version = 2.18.0;
+			};
+		};
 		78041424E5C8DEEDFD585C0C /* XCRemoteSwiftPackageReference "supabase-swift" */ = {
 			isa = XCRemoteSwiftPackageReference;
 			repositoryURL = "https://github.com/supabase/supabase-swift.git";
@@ -421,6 +437,11 @@
 /* End XCRemoteSwiftPackageReference section */
 
 /* Begin XCSwiftPackageProductDependency section */
+		6BAE62263A291D591F0915C6 /* LiveKit */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 552035C4170C63F6205FAF93 /* XCRemoteSwiftPackageReference "client-sdk-swift" */;
+			productName = LiveKit;
+		};
 		A9422530F570C6CE3CD75BAD /* Supabase */ = {
 			isa = XCSwiftPackageProductDependency;
 			package = 78041424E5C8DEEDFD585C0C /* XCRemoteSwiftPackageReference "supabase-swift" */;

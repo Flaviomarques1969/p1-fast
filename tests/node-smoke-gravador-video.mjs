@@ -155,7 +155,8 @@ await secao('página e servidor local', async () => {
   t('só liga com o servidor local respondendo', /async function ligarGravacao[\s\S]{0,200}fetch\('\/api\/gravar'\)[\s\S]{0,120}if \(!r\.ok\) throw/.test(p));
   t('quadro de status da gravação existe', p.includes('id="bGrav"') && p.includes('id="gStatus"'));
   const s = ler('windows/cockpit/servidor-video-local.ps1');
-  t('servidor local: versão subiu (substitui o velho no notebook)', /\$VERSAO = 4\b/.test(s));
+  // ≥ 4 (não «= 4»): o número sobe a cada versão (v5 reabre a página, v6 canal por parâmetro, 08/11) — régua fixa reprovava o v5
+  t('servidor local: versão ≥ 4 (substitui o velho no notebook)', Number((s.match(/^\$VERSAO = (\d+)/m) || [])[1]) >= 4);
   t('servidor local: rota /api/gravar acrescenta no arquivo', /\/api\/gravar/.test(s) && /FileMode\]::Append/.test(s));
   t('servidor local: nome seguro só .webm', s.includes("'^[A-Za-z0-9_.-]{1,120}\\.webm$'"));
   t('servidor local: recusa com disco quase cheio (507)', /\$livre -lt \$LIVRE_MINIMO/.test(s) && /\$code = 507/.test(s));

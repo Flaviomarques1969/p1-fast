@@ -107,5 +107,53 @@ await secao('4) ícones', () => {
   t('parênteses de bloco fecham certo', parentesesOk(ic));
 });
 
+// ── 5) UM CLIQUE (08/11/2026, pedido do Flávio: «executar o P1 Fast e tudo funciona sozinho») ──
+// O ícone AO VIVO garante o vídeo MESMO com o cockpit já aberto (antes saía sem fazer nada), o servidor
+// reabre a página no canal do carro (antes caía no de teste) e a Apple TV ouve o canal onde o cockpit publica.
+await secao('5) um clique: AO VIVO liga tudo, no canal do carro', () => {
+  const CARRO = 'cockpit-bubi-' + 'live';
+  const vivas = (s) => linhasVivas(s).join('\n');
+  const canalDoCmd = (s) => ((vivas(s).match(/^set "CANAL=([a-z0-9-]+)"/m) || [])[1]);
+  const servidorComCanal = (s) => /servidor-video-local\.ps1" -Canal %CANAL%/.test(vivas(s));
+  // ordem: o servidor sobe ANTES da trava de 2ª cópia do cockpit (senão clicar com o cockpit aberto não religa o vídeo)
+  const servidorAntesDaTrava = (s) => { const v = vivas(s); const a = v.indexOf('servidor-video-local.ps1'); const b = v.indexOf('tasklist'); return a >= 0 && b > a; };
+  const paginaSoSemBatimento = (s) => /api\/vivo[\s\S]*?exit 1"\s*\nif errorlevel 1 \(\s*\n\s*start "" "http:\/\/localhost:8765\/\?canal=%CANAL%"/.test(vivas(s));
+  const compilaSeFaltar = (s) => /if not exist "%EXE%" \(\s*\n[\s\S]*?dotnet build "[^"]*P1Fast\.Cockpit\.UI\.csproj" -c Release/.test(vivas(s));
+
+  const av = ler('windows/cockpit/P1FAST-AO-VIVO.cmd');
+  t('AO VIVO: canal do ícone = o do carro', canalDoCmd(av) === CARRO, canalDoCmd(av));
+  t('AO VIVO: servidor recebe -Canal', servidorComCanal(av));
+  t('AO VIVO: servidor sobe ANTES da trava de 2ª cópia', servidorAntesDaTrava(av));
+  t('AO VIVO: página só abre sem aba batendo, no canal do ícone', paginaSoSemBatimento(av));
+  t('AO VIVO: sem Release, compila Release (não para nem cai no Debug)', compilaSeFaltar(av) && !/\\Debug\\/.test(vivas(av)));
+  t('AO VIVO: cockpit sobe --live --producao', /start "" "%EXE%" --live --producao/.test(vivas(av)));
+  t('AO VIVO: .cmd só com ASCII', /^[\x00-\x7f]*$/.test(av));
+  t('AO VIVO: parênteses de bloco fecham certo', parentesesOk(av));
+  // controles: a versão antiga (trava antes do servidor, sem -Canal, página sem conferir) TEM de reprovar
+  const velho = 'tasklist /FI "IMAGENAME eq P1Fast.Cockpit.UI.exe"\nstart "S" /min powershell -File "%~dp0servidor-video-local.ps1"\nstart "" "http://localhost:8765/"\n';
+  t('controle: a ordem velha (trava antes do servidor) reprova', !servidorAntesDaTrava(velho));
+  t('controle: servidor sem -Canal reprova', !servidorComCanal(velho));
+  t('controle: página aberta sem conferir batimento reprova', !paginaSoSemBatimento(velho));
+
+  const te = ler('windows/cockpit/TESTE-AO-VIVO.cmd');
+  t('TESTE: servidor recebe -Canal (o de teste)', servidorComCanal(te) && canalDoCmd(te) === 'cockpit-bubi-dev-teste', canalDoCmd(te));
+
+  const srv = ler('windows/cockpit/servidor-video-local.ps1');
+  const ver = Number((srv.match(/^\$VERSAO = (\d+)/m) || [])[1]);
+  t('servidor: versão ≥ 6 (assume a porta de um v5)', ver >= 6, String(ver));
+  t('servidor: param -Canal com regra cockpit-bubi-*', /^param\(\[string\]\$Canal = 'cockpit-bubi-dev-teste'\)/m.test(srv) && /\$Canal -notmatch '\^cockpit-bubi-\[a-z0-9-\]\{1,40\}\$'/.test(srv));
+  t('servidor: reabre no canal recebido', /^\$enderecoPagina = \$prefix \+ '\?canal=' \+ \$Canal$/m.test(srv));
+  t('servidor: página aberta sem ?canal reabre no canal do carro', new RegExp("IsNullOrEmpty\\(\\$q\\)\\) \\{ \\$enderecoPagina = \\$prefix \\+ '\\?canal=" + CARRO + "' \\}").test(srv));
+  t('servidor: /api/vivo diz o canal (diagnóstico)', /,"canal":"' \+ \(\$enderecoPagina/.test(srv));
+  t('servidor: código só com ASCII (comentário pode ter acento)', srv.split(/\r?\n/).every((l) => /^\s*#/.test(l) || /^[\x00-\x7f]*$/.test(l)));
+
+  const yml = ler('ios/p1fast-tv/project.yml');
+  const canalTv = (s) => ((s.match(/^\s*P1TV_CANAL: ([a-z0-9-]+)\s*$/m) || [])[1]);
+  t('Apple TV ouve o canal onde o cockpit AO VIVO publica', canalTv(yml) === canalDoCmd(av), `${canalTv(yml)} × ${canalDoCmd(av)}`);
+  t('controle: Apple TV no canal de teste reprova', canalTv('    P1TV_CANAL: cockpit-bubi-dev-appletv\n') !== canalDoCmd(av));
+  const swift = ler('ios/p1fast-tv/Sources/CanalAoVivo.swift');
+  t('Apple TV só OUVE (CanalAoVivo.swift não publica no canal)', !/\.(broadcast|send|track)\(/.test(swift));
+});
+
 console.log(`\nteste-ao-vivo: ${ok} ok / ${fail} fail`);
 process.exit(fail ? 1 : 0);

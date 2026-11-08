@@ -2090,3 +2090,15 @@ Furos medidos na fonte: (1) app da Apple TV ouve cockpit-bubi-dev-appletv (ios/p
 (3) P1FAST-AO-VIVO.cmd sai sem fazer nada se o .exe já roda (não garante servidor nem página); (4) sem Release, para com erro.
 RaceBox: .exe varre com BluetoothLEAdvertisementWatcher e religa sozinho (RaceBoxBleReader.cs). Câmera: página re-escolhe a Osmo no devicechange (index.html:584).
 Plano: servidor v6 com -Canal; ícone AO VIVO = servidor sempre + página só sem batimento + compila se faltar Release; Apple TV → cockpit-bubi-live; entrega pela ponte.
+- 08/11 02h50 FEITO E PROVADO NO MAC (commit abaixo): servidor v6 (-Canal; «/» sem canal reabre no do carro; /api/vivo diz o canal) — pwsh no Mac 9 casos ok;
+  P1FAST-AO-VIVO.cmd = um clique (servidor sempre → página só sem batimento → trava de 2ª cópia → compila Release se faltar → exe --live --producao);
+  TESTE-AO-VIVO passa -Canal de teste; trecho «página viva?» do .cmd rodado no pwsh: sem servidor 1, sem aba 1, aba batendo 0.
+  Apple TV: project.yml P1TV_CANAL = canal do carro + xcodegen (o pbxproj guardado estava sem LiveKit/VideoAoVivo); instalada 02h48 e aberta
+  (processo 1333 vivo; Info.plist do .app = canal do carro; LiveKitWebRTC.framework dentro). Catracas: teste-ao-vivo 52/52, tv-video 77/77,
+  gravador-video 39/39 (2 réguas «$VERSAO = 4» fixas reprovavam desde o v5 — régua errada, virou ≥ 4 com controle v3), espelho 42/42,
+  religação 8/8, canal-recusa 31/31, montar-p1box 17/17.
+  NO MEIO: entrega ao notebook. Na ponte (pagina/) já estão um-clique-P1FAST-AO-VIVO.cmd (CRLF, sha bfeda348…bc38), um-clique-TESTE-AO-VIVO.cmd
+  (CRLF, 97c748a5…092e), servidor-video-local-v6.ps1 (fb6fc03f…d12e). FALTA: um-clique.cmd + um-clique.ps1 (troca os 3 nas raízes P1fast,
+  p1fast-video e a do ícone da área de trabalho, .bak, raio-x: alvo dos .lnk, Release existe?, dotnet, política da câmera, cockpit aberto,
+  /api/vivo) + botão no topo do index.html da ponte; depois ele clica o botão e em seguida o ícone P1 FAST - AO VIVO (essa é a prova real).
+  Emissor da gravação de 31/10 (pid 23701, canal dev-appletv) segue rodando mas a Apple TV não o ouve mais.
