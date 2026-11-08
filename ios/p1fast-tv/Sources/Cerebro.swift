@@ -334,6 +334,13 @@ enum ErroCerebro: Error, CustomStringConvertible {
     }
 }
 
+/// Selo do bloco do vídeo (08/11/2026) — espelho do estadoVideo() de web/command-box/video-tv.js, o MESMO texto da TV do
+/// navegador («CÂMERA AO VIVO», «SEM VÍDEO HÁ X s», «AGUARDANDO A CÂMERA DO CARRO», …). `codigo` decide a cor da bolinha.
+struct EstadoVideo: Decodable, Equatable {
+    let codigo: String
+    let texto: String
+}
+
 @MainActor
 final class Cerebro {
     private let ctx: JSContext
@@ -444,6 +451,19 @@ final class Cerebro {
     func planoLido() -> String { p1tv.invokeMethod("planoLido", withArguments: [])?.toString() ?? "null" }
 
     func nuvem() -> Nuvem? { decodificar(Nuvem.self, p1tv.invokeMethod("nuvem", withArguments: [])) }
+
+    /// Selo do vídeo: `fase` 'conectando' | 'sem-ponte' | 'sala'; `ultimoQuadroEm` = relógio do app (ms) no último quadro
+    /// que chegou (nil = nunca teve imagem). A conta é a da TV do navegador (P1TV.video → video-tv.js estadoVideo).
+    func video(fase: String, ultimoQuadroEm: Double?, agoraMs: Double) -> EstadoVideo? {
+        let ultimo: Any = ultimoQuadroEm ?? NSNull()
+        return decodificar(EstadoVideo.self, p1tv.invokeMethod("video", withArguments: [fase, ultimo, agoraMs]))
+    }
+
+    /// Próxima espera da religação do vídeo em ms (P1TV.esperaVideo → video-tv.js proximaEspera: dobra, 3 s a 60 s).
+    func esperaVideo(_ ms: Double) -> Double? {
+        guard let v = p1tv.invokeMethod("esperaVideo", withArguments: [ms]), v.isNumber else { return nil }
+        return v.toDouble()
+    }
 
     private func decodificar<T: Decodable>(_ tipo: T.Type, _ v: JSValue?) -> T? {
         guard let v, v.isString, let s = v.toString(), let d = s.data(using: .utf8) else { return nil }

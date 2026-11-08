@@ -2037,3 +2037,7 @@ Ditado: «pode retirar os losangos, as bolas e os quadrados da pista na tela, po
   por VideoRenderer, religa, 503 = 5 min, troca de dia), CaixaVideo com SwiftUIVideoView .fit e selo, project.yml (pacote LiveKit) + xcodegen em cópia limpa,
   xcodebuild; conta LiveKit (lk auth PID 84191 ainda esperando ele às 01h51); chaves no Vercel p1box; publicar p1box; notebook pela ponte; Apple TV.
 - 08/11 01h51 PONTO DE PARADA 1108-0150 (passe ~/.claude/retomadas/20261108-0150-tvbox.md): notebook + catracas em d8f620afb; falta o lado Swift e a conta LiveKit.
+
+## RETOMADA 1108-0150 (08/11 01h52, janela «TVBOX - vídeo na Apple TV (LiveKit)», ttys010)
+- Passe × conferido: HEAD f86206218 (ficha) sobre d8f620afb (notebook+catracas) = passe; `lk cloud auth` PID 84191 VIVO, `lk project list` = nenhum projeto (aprovação dele pendente).
+  Território tvbox-video-livekit vivo (ttys010). Sigo pelos itens 2–5 (Swift do app) enquanto a conta não chega.

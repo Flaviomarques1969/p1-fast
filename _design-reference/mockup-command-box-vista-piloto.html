@@ -10696,10 +10696,11 @@ html,body{
     runoff.setAttribute('stroke', 'url(#pm-topo)'); runoff.setAttribute('stroke-width', '26'); runoff.setAttribute('stroke-opacity', '1');
     grupo.insertBefore(camada({ stroke: '#ECEFF3', 'stroke-width': '22.6', 'stroke-opacity': '0.88' }), asfalto);
     asfalto.setAttribute('stroke', '#2A2E35'); asfalto.setAttribute('stroke-width', '20.6'); asfalto.setAttribute('filter', 'url(#pm-asfalto)');
-    // 4) ZEBRAS: trechos de curva fechada (giro > 1,6° por unidade num vão de ±4 pontos), no lado de FORA da curva
+    // 4) ZEBRAS: trechos de curva fechada (giro > 0,42° por unidade num vão de ±4 pontos — medido 08/11 no #track: metade
+    //    dos pontos gira < 0,12°/u, 90% < 0,59°/u, máximo 1,16°/u), no lado de FORA da curva
     var nums = (track.getAttribute('d') || '').match(/-?\d+(?:\.\d+)?/g) || [], P = [];
     for(var k = 0; k + 1 < nums.length; k += 2) P.push([+nums[k], +nums[k + 1]]);
-    var n = P.length, W = 4, LIMITE = 1.6 * Math.PI / 180, DIST = 12.3;
+    var n = P.length, W = 4, LIMITE = 0.42 * Math.PI / 180, DIST = 12.3;
     if(n < 3 * W) return;
     function pt(j){ return P[(j + n) % n]; }
     var lado = new Array(n).fill(0);
@@ -10714,7 +10715,7 @@ html,body{
     var j0 = 0; while(j0 < n && lado[j0] !== 0) j0++;   // começa num ponto sem zebra (a pista é fechada)
     var run = [], ladoRun = 0;
     function fechar(){
-      if(run.length >= 5){
+      if(run.length >= 8){
         var d = run.map(function(q, m){ return (m ? 'L' : 'M') + q[0].toFixed(2) + ' ' + q[1].toFixed(2); }).join(' ');
         [['#F4F4F2', null], ['#D7262E', '3.2 3.2']].forEach(function(s){
           var p = document.createElementNS(NS, 'path'); p.setAttribute('d', d); p.setAttribute('fill', 'none');
@@ -10728,7 +10729,7 @@ html,body{
       var j2 = (j0 + s) % n, L = lado[j2];
       if(L === 0 || (ladoRun && L !== ladoRun)){ fechar(); if(L === 0) continue; }
       var pa = pt(j2 - 1), pb = pt(j2 + 1), dx = pb[0] - pa[0], dy = pb[1] - pa[1], m = Math.hypot(dx, dy) || 1;
-      var nx = -dy / m, ny = dx / m;   // normal à esquerda do sentido do traçado
+      var nx = -dy / m, ny = dx / m;   // normal à DIREITA do sentido do traçado na tela (y cresce para baixo)
       run.push([P[j2][0] + nx * DIST * L, P[j2][1] + ny * DIST * L]); ladoRun = L;
     }
     fechar();

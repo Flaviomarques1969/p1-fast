@@ -24,6 +24,11 @@ final class ModeloTV: ObservableObject {
     @Published private(set) var falha: String?
     @Published private(set) var canalNome: String = ""
     @Published private(set) var mensagens = 0
+    /// VÍDEO (08/11): o selo do bloco do vídeo, pedido ao cérebro a cada tique. nil = o app não tem receptor ligado.
+    @Published private(set) var video: EstadoVideo?
+    /// Quem mede o vídeo (VideoAoVivo, só no app — a bancada do Mac não tem LiveKit): a fase da sala e o relógio do último
+    /// quadro que chegou. Daqui o cérebro tira o texto do selo; nenhuma conta do vídeo nasce no Swift.
+    var leitorVideo: (() -> (fase: String, ultimoQuadroEm: Double?))?
 
     private var cerebro: Cerebro?
     private var canal: CanalAoVivo?
@@ -83,6 +88,9 @@ final class ModeloTV: ObservableObject {
         }
     }
 
+    /// Próxima espera da religação do vídeo (a do cérebro). Sem cérebro, o teto (60 s) — nunca religa em laço.
+    func esperaVideo(_ ms: Double) -> Double { cerebro?.esperaVideo(ms) ?? 60_000 }
+
     /// Botão da coluna da direita: troca a visão (id desconhecido = visão geral, como visaoDe() da TV do navegador).
     func escolher(_ id: String) {
         let novo = visoes.contains { $0.id == id } ? id : "geral"
@@ -107,6 +115,11 @@ final class ModeloTV: ObservableObject {
         if agora - ultimoPlanoMs >= 60_000 {
             ultimoPlanoMs = agora
             c.lerPlano(carroId: carroId)
+        }
+        if let leitor = leitorVideo {
+            let (fase, ultimo) = leitor()
+            let v = c.video(fase: fase, ultimoQuadroEm: ultimo, agoraMs: agora)
+            if v != video { video = v }
         }
         tiques += 1
         if tiques % 5 == 0 { lerVisao() }
