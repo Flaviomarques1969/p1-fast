@@ -650,3 +650,7 @@ O que era: `.animation(.easeOut 0,12 s)` dentro de LuzDoCarro comandava também 
 
 ## 08/11/2026 — CONDUTA — conferi o site da TV na página errada
 Disse a ele e pus no painel que o site estava no pacote de 07/11 17h16, olhando /mockup-command-box-vista-piloto.html; a TV real é /tv/ (tools/montar-p1box-tv.mjs). LIÇÃO: endereço publicado sai do montador, não do nome do arquivo-fonte. Prova: refeito em p1box.vercel.app/tv/ com controle (VOLTAS=4, pv-afazer=0); a conclusão «não subiu» se manteve.
+
+## 2026-11-08 · CÓDIGO · tests/node-smoke-tv-velocidades.mjs · checagem do carro exigia trecho de código já trocado
+ERRO: a linha «conserto do carro preservado» pedia `.frame(width: 36 * k...`, que saiu no commit a4b508d92; o teste ficou reprovando sem ninguém ver, porque não está em smoke:tv-app nem smoke:arquitetura.
+CORREÇÃO: a régua agora cobra a altura explícita atual. TESTE: 62/62; controle sem a altura explícita = 61/62 REPROVADO; restaurado = 62/62.

@@ -10,7 +10,8 @@
 // De onde vem cada coisa:
 //  - posição, km/h e carimbo: evento 'gps' do RaceBox (fonte única, item 2);
 //  - G do carro: chaves gLong/gLat/zeroOk que o NOTEBOOK publica (item 5), calculadas pela
-//    peça AceleracaoCarro (zero do box + eixos provados) — aqui NÃO se recalcula G;
+//    peça AceleracaoCarro (zero do box + eixos provados) — aqui NÃO se recalcula G; só o LADO do gLat é conferido
+//    pelo rumo do GPS (lado-do-g.js, 08/11: em 31/10 o RaceBox estava de cabeça para baixo e a TV trocava esquerda/direita);
 //  - cor do rastro (freio / aceleração / embalo): pelo G nas pontas (≤ −0,10 freio, ≥ +0,10 aceleração, com zero do
 //    box); na faixa do meio, pela VELOCIDADE DO GPS (item 4 da fila da arquitetura, 06/11): embalo só caindo ≥ 1 km/h
 //    por s, derivada centrada ±0,5 s;
@@ -65,6 +66,7 @@ import { fracDe } from '../pista-cb-polyline.js';
 import { pontoGpsAceito } from '../../cockpit/gps-fonte-unica.js';
 import { criarDetectorTrocaMarcha } from './troca-marcha-g.js';
 import { criarDetectorTraseira } from './traseira-giro.js';
+import { criarLadoDoG } from './lado-do-g.js';
 import { montarTrechosDaVolta } from './trechos-volta.js';
 import { TRECHOS_BRASILIA } from '../trechos-brasilia.js';
 import { M_POR_GRAU_LAT, mPorGrauLng } from '../../../src/domain/geo.js';
@@ -341,6 +343,7 @@ export function criarCerebroGpsTv(opts = {}) {
   const detTroca = criarDetectorTrocaMarcha();
   const traseiras = [];           // item 9: {n volta do início, x, y, t, duracaoMs, excessoDps, provavel}
   const detTraseira = criarDetectorTraseira();
+  const ladoG = criarLadoDoG();   // 08/11: lado do gLat conferido pelo GPS (31/10 = RaceBox de cabeça para baixo)
   let viuGiro = false;
   let cruzTrechoT = [];           // carimbos dos cruzamentos das fronteiras de trecho da volta corrente
   let trechoMedidas = [];         // por trecho da volta corrente: {kmhEntrada, kmhMin, minX, minY, kmhSaida, apiceM}
@@ -531,7 +534,10 @@ export function criarCerebroGpsTv(opts = {}) {
 
     const pos = projetar(g.lat, lng);
     const temG = typeof g.gLong === 'number' && typeof g.gLat === 'number';
-    const gLong = temG ? g.gLong : null, gLat = temG ? g.gLat : null;
+    // lado do G (08/11, lado-do-g.js): o cérebro confere pelo rumo do GPS se o gLat veio com + = curva à direita e
+    // desvira quando o aparelho está montado ao contrário — tudo abaixo (nuvem, fantasma, círculo, traseira) já usa o certo
+    ladoG.ler({ t, lat: g.lat, lng, kmh, gLat: temG ? g.gLat : null, zeroOk: g.zeroOk });
+    const gLong = temG ? g.gLong : null, gLat = temG ? ladoG.corrigir(g.gLat) : null;
     const zeroOk = temG && g.zeroOk === true;
 
     const gVert = typeof g.gVert === 'number' && Number.isFinite(g.gVert) ? g.gVert : null;
@@ -787,6 +793,7 @@ export function criarCerebroGpsTv(opts = {}) {
         rastro: gRastro.map(p => ({ l: p.l, a: p.a })),
         volta: gVolta, ultima: gUltima,
         picosVolta: picosVolta.n ? { ...picosVolta } : null, picosUltima,
+        lado: ladoG.estado(),   // 08/11: { sinal +1 certo / −1 veio trocado / 0 aprendendo, leituras, concordancia }
       },
       pancadas: {
         temGVert: viuGVert,

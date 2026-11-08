@@ -884,7 +884,7 @@ struct PosicaoNaPista: View {
                                 .opacity(gh.alem == true ? 0.55 : 1)
                                 // mesma profundidade do carro (é o mesmo ponto da pista, na volta de referência): mesma régua
                                 // de x que ele e no chão, na altura das rodas.
-                                .position(x: x(gh.frac, largura), y: 21 * k)
+                                .position(x: x(gh.frac, largura), y: 24 * k)
                                 .animation(.linear(duration: 0.2), value: gh.frac)
                         }
                         // 08/11 (Flávio): o CARRO DE TRASEIRA (foto do Bubi recortada, _design-reference/carro-traseira) no
@@ -905,7 +905,7 @@ struct PosicaoNaPista: View {
                                         .shadow(color: verdeAceso ? CorG.verde : .clear, radius: 8 * k)
                                         // a sombra de contato assenta as rodas no asfalto (não sinaliza nada: é sempre igual)
                                         .background(Ellipse().fill(.black.opacity(0.55))
-                                            .frame(width: CarroTraseira.largura * 1.08 * k, height: 3.6 * k).blur(radius: 1.2 * k)
+                                            .frame(width: CarroTraseira.largura * 1.08 * k, height: 4.9 * k).blur(radius: 1.6 * k)
                                             .offset(y: (CarroTraseira.altura / 2 - 0.6) * k))
                                         .overlay(LuzDoCarro(k: k, fase: faseAgora, forca: forcaAgora, chamaViva: pisca).camadaDoCarro)
                             } else {
@@ -920,7 +920,7 @@ struct PosicaoNaPista: View {
                         }
                         .opacity(c.alem == true ? 0.55 : 1)
                         .geometryGroup()
-                        .position(x: x(c.frac, largura), y: (CarroTraseira.foto == nil ? 9 : 10) * k)
+                        .position(x: x(c.frac, largura), y: (CarroTraseira.foto == nil ? 9 : PisoCorrendo.linhaDasRodas - CarroTraseira.altura / 2) * k)
                         .animation(.linear(duration: 0.2), value: c.frac)
                     } else {
                         Text(p == nil ? "aguardando o carro na pista" : (p?.motivo ?? "sem posição"))
@@ -993,7 +993,7 @@ struct LuzDoCarro {
                     .frame(width: CarroTraseira.largura * k, height: CarroTraseira.altura * k)
                     .opacity(freando > 0 ? 1 : 0)
             }
-            ForEach(Array([(CGFloat(57.4), CGFloat(169.4), CGFloat(13)), (421.0, 169.8, 13), (135.6, 36.8, 9), (341.8, 36.8, 9)].enumerated()), id: \.offset) { _, c in
+            ForEach(Array([(CGFloat(57.4), CGFloat(169.4), 13 * CarroTraseira.aumento), (421.0, 169.8, 13 * CarroTraseira.aumento), (135.6, 36.8, 9 * CarroTraseira.aumento), (341.8, 36.8, 9 * CarroTraseira.aumento)].enumerated()), id: \.offset) { _, c in
                 Circle()
                     .fill(RadialGradient(colors: [Color(hex: 0xFF2A1F).opacity(0.85), Color(hex: 0xFF2A1F).opacity(0)],
                                          center: .center, startRadius: 0, endRadius: c.2 / 2 * k))
@@ -1004,9 +1004,9 @@ struct LuzDoCarro {
             ForEach(Array([(CGFloat(45.7), CGFloat(279.8)), (45.7, 307.1), (434.5, 279.9), (435.1, 307.0)].enumerated()), id: \.offset) { _, c in
                 Circle()
                     .fill(RadialGradient(colors: [.white, Color(hex: 0x3FA9FF), Color(hex: 0x1560FF).opacity(0)],
-                                         center: .center, startRadius: 0, endRadius: 3.4 * k))
-                    .frame(width: 6.8 * k, height: 6.8 * k)
-                    .shadow(color: Color(hex: 0x3FA9FF), radius: 4 * k)
+                                         center: .center, startRadius: 0, endRadius: 3.4 * CarroTraseira.aumento * k))
+                    .frame(width: 6.8 * CarroTraseira.aumento * k, height: 6.8 * CarroTraseira.aumento * k)
+                    .shadow(color: Color(hex: 0x3FA9FF), radius: 4 * CarroTraseira.aumento * k)
                     .scaleEffect(chamaViva ? 1 : 0.82)
                     .offset(ponto(c.0, c.1))
                     .opacity(acelerando)
@@ -1024,8 +1024,9 @@ enum CarroTraseira {
     static let foto: UIImage? = Bundle.main.path(forResource: "carro-traseira", ofType: "png").flatMap { UIImage(contentsOfFile: $0) }
     /// a mesma imagem com as 4 luzes de freio acesas (arte acesa do Flávio)
     static let freio: UIImage? = Bundle.main.path(forResource: "carro-traseira-freio", ofType: "png").flatMap { UIImage(contentsOfFile: $0) }
-    /// Mesma altura da foto anterior, para o teto e as rodas ficarem onde estavam; a largura sai da proporção 480×370.
-    static let altura: CGFloat = 27.15
+    /// 08/11 (Flávio: «aumente o carro em 35%»): 27,15 × 1,35. A largura sai da proporção 480×370.
+    static let aumento: CGFloat = 1.35
+    static let altura: CGFloat = 27.15 * aumento
     static let largura: CGFloat = altura * 480 / 370
 }
 
@@ -1061,10 +1062,12 @@ struct PisoCorrendo: View {
     static let zebra: CGFloat = 12
     /// largura da pista na linha de cima da faixa, em fração da largura da base
     static let escalaNoTopo: CGFloat = 0.70
-    /// altura da pista: a faixa (18) mais a linha de baixo (9), para as rodas do carro (y ≈ 23,6) ficarem sobre o asfalto
+    /// altura da pista: a faixa (18) mais a linha de baixo (9), para as rodas do carro ficarem sobre o asfalto
     static let altura: CGFloat = 27
+    /// onde os pneus tocam o chão, medido do topo da faixa
+    static let linhaDasRodas: CGFloat = 26.5
     /// escala da pista na altura das rodas: é a régua lateral do carro
-    static let escalaNasRodas: CGFloat = escalaNoTopo + (1 - escalaNoTopo) * 23.6 / altura
+    static let escalaNasRodas: CGFloat = escalaNoTopo + (1 - escalaNoTopo) * linhaDasRodas / altura
     /// profundidade andada por unidade de k: com o `escala` da esteira, 200 km/h dá uns 7 pares de zebra por segundo na tela
     static let profundidadePorK: CGFloat = 0.0223
     let k: CGFloat
