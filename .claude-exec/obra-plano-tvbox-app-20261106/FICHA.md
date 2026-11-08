@@ -2041,3 +2041,13 @@ Ditado: «pode retirar os losangos, as bolas e os quadrados da pista na tela, po
 ## RETOMADA 1108-0150 (08/11 01h52, janela «TVBOX - vídeo na Apple TV (LiveKit)», ttys010)
 - Passe × conferido: HEAD f86206218 (ficha) sobre d8f620afb (notebook+catracas) = passe; `lk cloud auth` PID 84191 VIVO, `lk project list` = nenhum projeto (aprovação dele pendente).
   Território tvbox-video-livekit vivo (ttys010). Sigo pelos itens 2–5 (Swift do app) enquanto a conta não chega.
+- 08/11 ~01h55–02h1x: conta LiveKit LIGADA — 1º link venceu («session expired» 01h54); link novo, ele já logado, eu cliquei «Allow access» no Chrome dele
+  (pedido dele «vá lá e opere»). `lk project list` = p1-fast (p_4s0twx9rb3b, wss://p1-fast-hnmlkz1x.livekit.cloud); chave e segredo em ~/.livekit/cli-config.yaml (nunca imprimir).
+  Lado Swift ESCRITO: Cerebro.swift (EstadoVideo, video(), esperaVideo()), ModeloTV.swift (video, leitorVideo, esperaVideo; SAIU a visão Pista 3D a pedido da
+  janela «P1FAST - pista 3D», painel p1fast-pista-acabamento-0145), VideoAoVivo.swift (novo), CaixaVideo em TelaGeral.swift, P1FastTVApp.swift (scenePhase),
+  project.yml (LiveKit exactVersion 2.18.0). Commits e82ed4170 (caixa) e 1762d450e (resto). TelaGeral/TelaVisoes/TelaPista/TelaInicio LIBERADOS à imac-54 (pista 3D);
+  combinado: um instala por vez na Apple TV, avisando antes, quem instala por último parte do HEAD com as duas obras.
+  EM CURSO: xcodebuild da cópia limpa (git archive 1762d450e) no scratchpad 8b4c69b5…/limpo, simulador F04A1F9D, log em scratchpad 8b4c69b5…/build.log.
+  p1box no Vercel: NENHUMA variável ainda (`vercel env ls` vazio). FALTA: ver build → corrigir → foto no simulador; `vercel env add` LIVEKIT_URL/API_KEY/API_SECRET
+  (production, valor por stdin a partir do cli-config.yaml) → montar p1box de cópia limpa → prévia → promoção (filtro barra → linha `!` para ele) → notebook pela
+  ponte 192.168.31.180:8080 → avisar imac-54 e instalar na Apple TV.
