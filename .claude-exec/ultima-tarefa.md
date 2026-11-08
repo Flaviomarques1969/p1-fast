@@ -23,3 +23,6 @@
 - Riscos: testes com contagens fixas (17 pré/8 pós) — lista padrão fica intacta como semente; excluir = desativar (reversível), marcações históricas (`stint_check`) preservadas.
 - Base de trabalho: linha `claude/fase2-ia-temperatura` (ponta oficial atual do dia, commit 51f313bdf). Tarefa anterior (bug barra de voltas, já TASK_DONE) preservada em backup no scratchpad.
 - Status inicial: iniciado.
+
+## 08/11 02:04 · pista PREMIUM no app da Apple TV (painel p1fast-pista-acabamento-0145: premium, sem Ápice, Pista 3D sai)
+Escrito em TelaVisoes/TelaGeral/TelaInicio, TelaPista removida; NÃO compilado ainda. Passe ~/.claude/retomadas/20261108-0204-p1fast.md.
