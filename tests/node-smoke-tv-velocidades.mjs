@@ -217,10 +217,10 @@ t('controle: 0059 não abre a tabela configuracoes (sem policy/grant na tabela)'
   const comValida = velocidadesExtremas({ antesDaLinha: ant, voltas: [valida], curvas });
   t('controle: com volta válida o trecho antes da linha sai da conta', comValida.todas.max === 140 && comValida.todas.min === 90, comValida.todas);
   const tg = ler('ios/p1fast-tv/Sources/TelaGeral.swift');
-  t('Swift: acelerando × freando sob o carro lê a fase e a força do cérebro (sem conta de G na tela além da escala da luz)', /let gl: Double\?/.test(ler('ios/p1fast-tv/Sources/Cerebro.swift')) && tg.includes('LuzDoCarro(k: k, fase: faseAgora, forca: forcaAgora)') && !tg.includes('Ellipse().fill(CorG.fase(p?.fase)'));
+  t('Swift: acelerando × freando no carro lê a fase e a força do cérebro; a luz no chão, sob as rodas, saiu (Flávio, 08/11)', /let gl: Double\?/.test(ler('ios/p1fast-tv/Sources/Cerebro.swift')) && tg.includes('LuzDoCarro(k: k, fase: faseAgora, forca: forcaAgora, chamaViva: pisca).camadaDoCarro') && !tg.includes('camadaDoAsfalto') && !tg.includes('Ellipse().fill(CorG.fase(p?.fase)'));
   t('Swift: fundo dourado/cinza na coluna inteira (camada atrás do título + linhas), não mais só na célula do título',
     tg.includes('.background(fundoColunas)') && !tg.includes('.background(fundoColuna(i))'));
-  t('Swift: conserto do carro preservado (altura explícita e zIndex da faixa)', tg.includes('.frame(width: 36 * k, height: 36 * k * foto.size.height / max(foto.size.width, 1))') && tg.includes('.zIndex(1)'));
+  t('Swift: conserto do carro preservado (altura explícita e zIndex da faixa)', tg.includes('.frame(width: CarroTraseira.largura * k, height: CarroTraseira.altura * k)') && tg.includes('.zIndex(1)'));
 }
 
 // ── volta que terminou entrando no box sai inteira do máx/mín (painel p1fast-tv-coluna-3-decisoes-1651, item 2 = B), gravação real 31/10 ──
