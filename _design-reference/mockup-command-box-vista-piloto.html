@@ -26,10 +26,11 @@
   window.__modoTv = q.get('tv') === '0' ? false : (q.get('tv') === '1' || !!q.get('canal'));
   if(window.__modoTv) document.documentElement.classList.add('modo-tv');
   // PROPOSTA «VIDRO» (Flávio 07/11 ~20h15): ?proposta=vidro — pista da visão geral com acabamento de vidro 3D (sem inclinar),
-  // botões das visões numa faixa EMBAIXO e a largura da coluna da direita para VOLTAS e o quadro dos trechos. Só proposta:
-  // sem o parâmetro, a TV fica exatamente como está.
+  // botões das visões numa faixa EMBAIXO e a largura da coluna da direita para VOLTAS e o quadro dos trechos. 
+  // (até 08/11 era só proposta, valendo com o parâmetro).
   // 08/11: 2ª proposta ?proposta=premium (pista em relevo de maquete, sem vidro). As duas usam o MESMO arranjo (pv-arranjo).
-  var prop = window.__modoTv ? q.get('proposta') : null;
+  // 08/11 (Flávio aprovou na Apple TV): premium + arranjo novo viram o PADRÃO da TV. O arranjo antigo só com ?proposta=antiga.
+  var prop = window.__modoTv ? (q.get('proposta') || 'premium') : null;
   if(prop === 'vidro' || prop === 'premium') document.documentElement.classList.add('pv-arranjo', 'proposta-' + prop);
   // REPLAY DA TV (30/10): ?replay-tv=<sessão> toca uma gravação — nenhuma camada liga o vídeo ao vivo nem a posição ao vivo
   window.__modoReplayTv = q.has('replay-tv');

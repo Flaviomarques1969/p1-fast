@@ -1054,6 +1054,13 @@ private let QC: [(k: String, rot: String, un: String, c: Int, bom: Int)] = [
     ("saida", "SAÍDA", "", 0, 1), ("tempoS", "TEMPO", "s", 2, -1),
 ]
 
+/// 08/11 (Flávio: «trabalho primoroso de qualidade de design do quadro»): geometria ÚNICA do quadro — título, linhas e o fundo das
+/// colunas leem os mesmos números, para nada desalinhar. margem lateral · coluna do nome · etiqueta Melhor/Última · vaga do Δ · recuo.
+private enum QG {
+    static let margem: CGFloat = 12, nome: CGFloat = 172, tag: CGFloat = 42, delta: CGFloat = 46, recuo: CGFloat = 6
+    static var esquerda: CGFloat { nome + tag }
+}
+
 struct QuadroCurvas: View {
     let k: CGFloat
     let q: Blocos.Curvas?
@@ -1067,9 +1074,11 @@ struct QuadroCurvas: View {
                 VStack(spacing: 0) {
                     cabecalho
                     VStack(spacing: 0) {
-                        ForEach(q.curvas, id: \.i) { c in LinhaCurva(k: k, c: c, perda: q.perda) }
+                        // a maior diferença de TEMPO entre as curvas dá a escala das barrinhas: só converte número em comprimento
+                        let escala = q.curvas.compactMap { $0.ehRef == true ? nil : $0.delta?.tempoS }.map(abs).max() ?? 0
+                        ForEach(q.curvas, id: \.i) { c in LinhaCurva(k: k, c: c, perda: q.perda, escala: escala) }
                     }
-                    .padding(.horizontal, 12 * k)
+                    .padding(.horizontal, QG.margem * k)
                     .frame(maxHeight: .infinity)
                     .opacity(parado ? 0.45 : 1)
                 }
@@ -1091,6 +1100,10 @@ struct QuadroCurvas: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(LinearGradient(colors: [Color(hex: 0x0F1217), Color(hex: 0x0A0C10)], startPoint: .top, endPoint: .bottom))
         .clipShape(RoundedRectangle(cornerRadius: 10 * k))
+        // fio de luz na borda: mais claro em cima, como a aresta de uma peça usinada
+        .overlay(RoundedRectangle(cornerRadius: 10 * k)
+            .strokeBorder(LinearGradient(colors: [.white.opacity(0.16), .white.opacity(0.05)], startPoint: .top, endPoint: .bottom),
+                          lineWidth: max(0.5, 0.75 * k)))
     }
 
     private func rotulo(_ t: String) -> some View {
@@ -1100,7 +1113,8 @@ struct QuadroCurvas: View {
     private func filete() -> some View { Rectangle().fill(.white.opacity(0.11)).frame(height: max(1, k)) }
 
     private func celula<V: View>(_ rot: String, _ largura: CGFloat?, @ViewBuilder _ v: () -> V) -> some View {
-        VStack(alignment: .leading, spacing: 3 * k) { rotulo(rot); v() }
+        // valor numa caixa de altura fixa: número grande ou pequeno, os rótulos ficam todos na mesma linha
+        VStack(alignment: .leading, spacing: 2 * k) { rotulo(rot); v().frame(height: 36 * k, alignment: .bottomLeading) }
             .frame(width: largura.map { $0 * k }, alignment: .leading)
     }
 
@@ -1112,7 +1126,12 @@ struct QuadroCurvas: View {
                 Text(d == nil ? "—" : qcSinal(d, 2)).font(fg(30, k, .light))
                     .foregroundColor(d == nil ? CorG.rot : d! <= 0 ? CorG.ganhou : CorG.perdeu)
             }
-            celula("Velocidade", 86) { Text(q.kmh.map { "\(Int($0.rounded())) km/h" } ?? "—").font(fg(20, k, .semibold)) }
+            celula("Velocidade", 86) {
+                HStack(alignment: .firstTextBaseline, spacing: 3 * k) {
+                    Text(q.kmh.map { String(Int($0.rounded())) } ?? "—").font(fg(20, k, .semibold).monospacedDigit())
+                    if q.kmh != nil { Text("km/h").font(fg(10, k, .medium)).foregroundColor(CorG.rot) }
+                }
+            }
             celula("Última", 72) { Text(qcRelogio(q.ultimaS)).font(fg(20, k, .semibold)) }
             celula("Melhor", 72) { Text(qcRelogio(q.melhor?.tempoS)).font(fg(20, k, .semibold)).foregroundColor(CorG.ganhou) }
             quadranteVelocidades(q)
@@ -1165,21 +1184,19 @@ struct QuadroCurvas: View {
     private var cabecalho: some View {
         VStack(spacing: 0) {
             HStack(spacing: 0) {
-                rotulo("Curva").padding(.leading, 5 * k).frame(width: 150 * k, alignment: .leading)
-                Spacer().frame(width: 46 * k)
+                Text("CURVA").font(fg(8.5, k, .semibold)).tracking(8.5 * 0.2 * k).foregroundColor(CorG.ultimaTag)
+                    .padding(.leading, 5 * k).frame(width: QG.esquerda * k, alignment: .leading)
                 ForEach(Array(QC.enumerated()), id: \.offset) { i, col in
-                    VStack(alignment: .trailing, spacing: 1 * k) {
+                    HStack(alignment: .firstTextBaseline, spacing: 3 * k) {
                         // sem .uppercased(): «VMin» se escreve assim (08/11)
-                        Text(col.rot).font(fg(7.5, k, .semibold)).tracking(7.5 * 0.22 * k).foregroundColor(CorG.rot)
-                        if !col.un.isEmpty {
-                            Text(col.un).font(fg(7.5, k, .semibold)).tracking(7.5 * 0.12 * k).foregroundColor(CorG.un)
-                        }
+                        Text(col.rot).font(fg(8.5, k, .semibold)).tracking(8.5 * 0.16 * k).foregroundColor(CorG.ultimaTag)
+                        if !col.un.isEmpty { Text(col.un).font(fg(8, k, .medium)).foregroundColor(CorG.rot) }
                     }
-                    .padding(.trailing, 42 * k)
+                    .padding(.trailing, (QG.delta + QG.recuo) * k)
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .trailing)
                 }
             }
-            .padding(.horizontal, 12 * k).frame(height: 32 * k)
+            .padding(.horizontal, QG.margem * k).frame(height: 28 * k)
             filete()
         }
     }
@@ -1187,10 +1204,16 @@ struct QuadroCurvas: View {
     /// a camada das colunas: mesma geometria de LinhaCurva e do cabeçalho (margem 12·k, 150·k de CURVA + 46·k da etiqueta, colunas iguais)
     private var fundoColunas: some View {
         HStack(spacing: 0) {
-            Color.clear.frame(width: 196 * k)
-            ForEach(0..<QC.count, id: \.self) { i in fundoColuna(i).frame(maxWidth: .infinity) }
+            Color.clear.frame(width: QG.esquerda * k)
+            ForEach(0..<QC.count, id: \.self) { i in
+                fundoColuna(i).frame(maxWidth: .infinity)
+                    // TEMPO é o resultado das outras quatro: um fio de ouro o separa dos elementos de pista
+                    .overlay(alignment: .leading) {
+                        if i == QC.count - 1 { Rectangle().fill(Cor.ouro.opacity(0.4)).frame(width: max(0.5, 0.75 * k)) }
+                    }
+            }
         }
-        .padding(.horizontal, 12 * k)
+        .padding(.horizontal, QG.margem * k)
     }
 
     /// fundo intercalado dos elementos de pista (08/11): ENTRADA e VMin em ouro, FREADA e SAÍDA em branco leve
@@ -1254,35 +1277,40 @@ struct LinhaCurva: View {
     let k: CGFloat
     let c: Blocos.Curvas.Curva
     let perda: Blocos.Curvas.Perda?
+    /// a maior diferença de tempo do quadro (segundos): referência de comprimento das barrinhas da coluna TEMPO
+    var escala: Double = 0
 
     var body: some View {
         let agora = c.estado == "agora"
         let barra: Color? = agora ? CorG.agora : (c.maisPerdeu == true ? CorG.perdeu : nil)
         HStack(spacing: 0) {
             VStack(alignment: .leading, spacing: 3 * k) {
-                Text(c.nome.uppercased()).font(fg(11, k, .bold)).tracking(11 * 0.05 * k)
-                    .foregroundColor(c.estado == "aguardando" ? CorG.aguardando : CorG.texto).lineLimit(2).minimumScaleFactor(0.8)
-                sub.font(fg(8.5, k)).foregroundColor(agora ? CorG.agora : CorG.rot)
+                Text(c.nome.uppercased()).font(fg(12, k, .bold)).tracking(12 * 0.06 * k)
+                    .foregroundColor(c.estado == "aguardando" ? CorG.aguardando : CorG.texto).lineLimit(1).minimumScaleFactor(0.75)
+                HStack(spacing: 5 * k) {
+                    sub.font(fg(9.5, k)).foregroundColor(agora ? CorG.agora : CorG.rot.opacity(c.ultima == nil ? 0.7 : 1))
+                    if c.maisPerdeu == true {
+                        Text("MAIS PERDEU").font(fg(7.5, k, .bold)).tracking(7.5 * 0.1 * k).foregroundColor(CorG.perdeu)
+                            .padding(.horizontal, 5 * k).frame(height: 12 * k).background(Capsule().fill(CorG.perdeu.opacity(0.16)))
+                    }
+                }
             }
-            .padding(.leading, 5 * k).frame(width: 150 * k, alignment: .leading)
-            VStack(alignment: .leading, spacing: 3 * k) {
+            .padding(.leading, 5 * k).padding(.trailing, 10 * k).frame(width: QG.nome * k, alignment: .leading)
+            VStack(alignment: .leading, spacing: 1.5 * k) {
                 // .qc-tag i do mockup NÃO tem text-transform: «Melhor», «Última», «Ao vivo»
-                Text("Melhor").foregroundColor(CorG.melhor.opacity(0.8)).frame(height: 17 * k)
-                Text(c.aoVivo == true ? "Ao vivo" : "Última").foregroundColor(c.aoVivo == true ? CorG.agora : CorG.ultimaTag).frame(height: 17 * k)
+                Text("Melhor").foregroundColor(CorG.melhor.opacity(0.85)).frame(height: 15 * k)
+                Text(c.aoVivo == true ? "Ao vivo" : "Última").foregroundColor(c.aoVivo == true ? CorG.agora : CorG.ultimaTag).frame(height: 21 * k)
             }
-            .font(fg(7.5, k, .bold)).tracking(7.5 * 0.18 * k)
-            .frame(width: 46 * k, alignment: .leading)
+            .font(fg(8, k, .semibold)).tracking(8 * 0.08 * k)
+            .frame(width: QG.tag * k, alignment: .leading)
             ForEach(Array(QC.enumerated()), id: \.offset) { i, col in coluna(i, col) }
         }
         .frame(maxHeight: .infinity)
-        .background(agora ? LinearGradient(stops: [.init(color: CorG.agora.opacity(0.11), location: 0),
-                                                     .init(color: CorG.agora.opacity(0.035), location: 0.45),
-                                                     .init(color: CorG.agora.opacity(0), location: 0.8)],
-                                             startPoint: .leading, endPoint: .trailing) : nil)
+        .background(brilho(agora))
         .overlay(alignment: .leading) {
             if let barra {
-                RoundedRectangle(cornerRadius: k).fill(barra).frame(width: 2 * k).padding(.vertical, 7 * k)
-                    .shadow(color: agora ? CorG.agora.opacity(0.55) : .clear, radius: 4 * k).offset(x: -12 * k)
+                RoundedRectangle(cornerRadius: 1.5 * k).fill(barra).frame(width: 3 * k).padding(.vertical, 6 * k)
+                    .shadow(color: barra.opacity(0.6), radius: 5 * k).offset(x: -QG.margem * k)
             }
         }
         .overlay(alignment: .bottom) {
@@ -1293,9 +1321,9 @@ struct LinhaCurva: View {
                         trilha(g.size.width)
                     }
                 }
-                .frame(height: 2 * k)
+                .frame(height: 2.5 * k)
             } else {
-                Rectangle().fill(.white.opacity(0.065)).frame(height: max(0.5, 0.5 * k))
+                Rectangle().fill(.white.opacity(0.07)).frame(height: max(0.5, 0.5 * k))
             }
         }
     }
@@ -1310,9 +1338,16 @@ struct LinhaCurva: View {
         } else if c.ehRef == true {
             s = "é a referência"
         }
-        var t = Text(s)
-        if c.maisPerdeu == true { t = t + Text((s.isEmpty ? "" : " · ") + "mais perdeu").foregroundColor(CorG.perdeu) }
-        return t
+        return Text(s)
+    }
+
+    /// brilho que nasce da esquerda: ouro na curva de agora; vermelho, mais discreto, na que mais perdeu
+    @ViewBuilder private func brilho(_ agora: Bool) -> some View {
+        if agora || c.maisPerdeu == true {
+            let cor = agora ? CorG.agora : CorG.perdeu, f = agora ? 1.0 : 0.7
+            LinearGradient(stops: [.init(color: cor.opacity(0.13 * f), location: 0), .init(color: cor.opacity(0.04 * f), location: 0.42),
+                                   .init(color: cor.opacity(0), location: 0.8)], startPoint: .leading, endPoint: .trailing)
+        }
     }
 
     /// qcTrilha: pedaços secos na cor do que o carro fez, até o progresso na curva
@@ -1338,21 +1373,47 @@ struct LinhaCurva: View {
             dt = qcSinal(dl, col.c)
             cor = col.bom == 0 || abs(dl) < (col.c > 0 ? 0.05 : 0.5) ? CorG.rot : Double(col.bom) * dl > 0 ? CorG.ganhou : CorG.perdeu
         }
-        return VStack(alignment: .trailing, spacing: 3 * k) {
+        let tempo = i == QC.count - 1, colorido = cor != CorG.rot
+        return VStack(alignment: .trailing, spacing: 1.5 * k) {
             HStack(alignment: .firstTextBaseline, spacing: 0) {
-                Text(qcN(m, col.c)).font(fg(11.5, k, m == nil ? .regular : .medium)).foregroundColor(m == nil ? CorG.un : CorG.melhor)
-                Spacer().frame(width: 36 * k)
+                Text(qcN(m, col.c)).font(fg(12.5, k, m == nil ? .regular : .medium).monospacedDigit()).foregroundColor(m == nil ? CorG.un : CorG.melhor)
+                Spacer().frame(width: QG.delta * k)
             }
-            .frame(height: 17 * k)
-            HStack(alignment: .firstTextBaseline, spacing: 0) {
-                Text(qcN(u, col.c)).font(fg(14.5, k, u == nil ? .regular : .semibold)).foregroundColor(u == nil ? CorG.un : CorG.texto)
-                Text(dt).font(fg(chip ? 7.5 : 9.5, k, .bold)).tracking(chip ? 7.5 * 0.14 * k : 0).foregroundColor(cor)
-                    .frame(width: 36 * k, alignment: .trailing)
+            .frame(height: 15 * k)
+            HStack(alignment: .center, spacing: 0) {
+                Text(qcN(u, col.c)).font(fg(tempo ? 18 : 16.5, k, u == nil ? .regular : .semibold).monospacedDigit())
+                    .foregroundColor(u == nil ? CorG.un : CorG.texto).minimumScaleFactor(0.8)
+                // vaga fixa: com ou sem Δ, os números das colunas não saem do lugar. Δ que conta vem numa cápsula na cor do resultado.
+                ZStack(alignment: .trailing) {
+                    if !dt.isEmpty {
+                        Text(dt).font(fg(chip ? 8 : 10.5, k, .bold).monospacedDigit()).tracking(chip ? 8 * 0.12 * k : 0).foregroundColor(cor)
+                            .minimumScaleFactor(0.75)
+                            .padding(.horizontal, 4 * k).frame(height: 15 * k)
+                            .background(colorido && !chip ? Capsule().fill(cor.opacity(0.15)) : nil)
+                            .overlay(chip ? Capsule().strokeBorder(cor.opacity(0.6), lineWidth: max(0.5, 0.75 * k)) : nil)
+                    }
+                }
+                .frame(width: QG.delta * k, alignment: .trailing)
             }
-            .frame(height: 17 * k)
+            .frame(height: 21 * k)
         }
-        .padding(.trailing, 6 * k)
-        .frame(maxWidth: .infinity, alignment: .trailing)
+        .padding(.trailing, QG.recuo * k)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .trailing)
+        .overlay(alignment: .bottom) { if tempo { barraDelta(dl) } }
+    }
+
+    /// barrinha da coluna TEMPO, DEITADA no fio que separa as linhas (o fio acende onde o tempo mudou): do centro para a esquerda
+    /// ganhou, para a direita perdeu; comprimento = a diferença desta curva ÷ a maior do quadro (`escala`). Só desenha o Δ do cérebro.
+    @ViewBuilder private func barraDelta(_ dl: Double?) -> some View {
+        if c.estado != "agora", c.ehRef != true, let dl, abs(dl) >= 0.05, escala > 0 {
+            GeometryReader { g in
+                let metade = g.size.width / 2, n = max(4 * k, CGFloat(min(1, abs(dl) / escala)) * metade), cor = dl < 0 ? CorG.ganhou : CorG.perdeu
+                Capsule().fill(cor).frame(width: n, height: 2 * k).shadow(color: cor.opacity(0.6), radius: 3 * k)
+                    .offset(x: dl < 0 ? metade - n : metade)
+            }
+            .frame(height: 2 * k)
+            .padding(.horizontal, 8 * k)
+        }
     }
 }
 
