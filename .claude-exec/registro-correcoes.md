@@ -633,3 +633,7 @@ Correção: marcas genéricas fora da lista de «outro projeto» (P1FAST_MARCAS_
 Causa: project.yml de teste fora do repo com `info: { path: <Info.plist do repo> }` — o xcodegen GERA o plist nesse caminho
 (sumiram P1TV_CANAL, UILaunchScreen, nome). Correção: `git checkout --` em ~1 min (grep P1TV_CANAL = 2); teste passou a usar CÓPIA
 do plist no scratchpad + `excludes: ["App/Info.plist"]`. Lição: projeto de teste nunca aponta `info.path` para arquivo do repo.
+
+## 2026-11-07 · CONDUTA · ios/p1fast-tv/Sources/TelaPista.swift (visão «Pista 3D») · entendi «3D» como INCLINAR a pista
+O que era: ele pediu efeito 3D na pista da visão geral; fiz uma visão nova com a pista inclinada em perspectiva (615388e21, Apple TV 19h01). Ele (07/11 ~20h15): «vc entendeu errado [...] 3d glass [...] não inclinar [...] o meu foco é qualidade na imagem do componente».
+Correção: proposta ?tv=1&proposta=vidro na TV do navegador — pista de vidro em relevo (luz, reflexo, sombra), sem inclinar, no próprio mapa da visão geral. Lição: «3D» em componente de tela = acabamento (vidro/relevo/luz) no lugar onde ele já está; perspectiva/inclinação ou visão nova só se ele disser.

@@ -28,7 +28,9 @@
   // PROPOSTA «VIDRO» (Flávio 07/11 ~20h15): ?proposta=vidro — pista da visão geral com acabamento de vidro 3D (sem inclinar),
   // botões das visões numa faixa EMBAIXO e a largura da coluna da direita para VOLTAS e o quadro dos trechos. Só proposta:
   // sem o parâmetro, a TV fica exatamente como está.
-  if(window.__modoTv && q.get('proposta') === 'vidro') document.documentElement.classList.add('proposta-vidro');
+  // 08/11: 2ª proposta ?proposta=premium (pista em relevo de maquete, sem vidro). As duas usam o MESMO arranjo (pv-arranjo).
+  var prop = window.__modoTv ? q.get('proposta') : null;
+  if(prop === 'vidro' || prop === 'premium') document.documentElement.classList.add('pv-arranjo', 'proposta-' + prop);
   // REPLAY DA TV (30/10): ?replay-tv=<sessão> toca uma gravação — nenhuma camada liga o vídeo ao vivo nem a posição ao vivo
   window.__modoReplayTv = q.has('replay-tv');
 })();
@@ -9915,6 +9917,15 @@ html,body{
         var st = p && p.stint;
         var h = '<div class="tvb-h" style="justify-content:center"><span class="tvb-t" style="letter-spacing:.12em">voltas</span></div>';
         if(!st || !st.voltas.length) return h + '<div class="tvb-vazio">—</div>';
+        if(document.documentElement.classList.contains('pv-arranjo')){
+          // PROPOSTA «VIDRO»: coluna mais larga → volta, TEMPO da volta e diferença para a melhor na mesma linha
+          return h + '<div class="tvb-voltas pv-voltas">' + st.voltas.slice(-16).map(function(v){
+            var d = v.tempoS != null ? Math.round(v.tempoS * 10) : null;   // décimos: 159,96 s vira 2:40,0 (nunca 2:60,0)
+            var t = d != null ? Math.floor(d / 600) + ':' + ('0' + ((d % 600) / 10).toFixed(1)).slice(-4).replace('.', ',') : '—';
+            return '<div class="v' + (v.melhor ? ' pv-melhor' : '') + (v.descarte ? ' pv-desc' : '') + '"><i>V' + v.n + '</i><b>' + t + '</b><span class="'
+              + (v.melhor ? 'ganhou' : tomS(v.deltaS)) + '">' + (v.melhor ? 'melhor' : sinal(v.deltaS, 2)) + '</span></div>';
+          }).join('') + '</div>';
+        }
         h += '<div class="tvb-voltas">' + st.voltas.slice(-22).map(function(v){
           return '<div class="v"><i>v' + v.n + '</i><span class="' + (v.melhor ? 'ganhou' : tomS(v.deltaS)) + '">' + (v.melhor ? 'melhor' : sinal(v.deltaS, 2)) + '</span></div>';
         }).join('') + '</div>';
@@ -10056,12 +10067,25 @@ html,body{
     // VISÕES DA TV (Flávio 07/11): coluna de botões no extremo DIREITO, fora do quadro → o quadro 1280×720 escala na
     // largura que sobra (1280 + 132 de coluna) e o centro dele (--tv-cx) fica à esquerda da coluna.
     function escalar(){
+      if(raiz.classList.contains('pv-arranjo')){
+        // PROPOSTA «VIDRO»: o quadro tem 1412 de largura (os 132 da coluna voltam para dentro dele) e a faixa das visões
+        // (52 de altura) mora EMBAIXO dele; no replay, a barra do replay fica embaixo de tudo, sem cobrir nada.
+        var barra = document.querySelector('[data-tvr-barra]'), hb = barra ? barra.offsetHeight : 0;
+        var ev = Math.min(innerWidth / 1412, (innerHeight - hb) / (720 + 52));
+        raiz.style.setProperty('--tv-escala', String(ev));
+        raiz.style.setProperty('--tv-col', '0px');
+        raiz.style.setProperty('--tv-cx', (innerWidth / 2) + 'px');
+        raiz.style.setProperty('--tv-cy', ((innerHeight - hb - 52 * ev) / 2) + 'px');
+        return;
+      }
       var e = Math.min(innerWidth / (1280 + 132), innerHeight / 720), col = 132 * e;
       raiz.style.setProperty('--tv-escala', String(e));
       raiz.style.setProperty('--tv-col', col + 'px');
       raiz.style.setProperty('--tv-cx', ((innerWidth - col) / 2) + 'px');
     }
     escalar(); addEventListener('resize', escalar);
+    // a barra do replay nasce depois (replay-tv.js): reescala quando ela aparecer
+    if(raiz.classList.contains('pv-arranjo')) [300, 1000, 2500, 5000].forEach(function(t){ setTimeout(escalar, t); });
 
     var sinal = criarSinalTv(), novo = null, entregue = null, recarregaEm = null;
     window.__tvSinal = sinal;
@@ -10504,6 +10528,211 @@ html,body{
     window.__tvVisoes = { atual: function(){ return visao; }, ir: ir, pintar: pintar };
     pintar(true);
     setInterval(function(){ try { pintar(false); } catch(e){ console.warn('[VISÕES DA TV]', e); } }, 500);
+  })();
+</script>
+<!-- ═══ PROPOSTA «VIDRO» (Flávio 07/11 ~20h15) — só com ?tv=1&proposta=vidro; sem o parâmetro nada abaixo vale ═══
+     «era para dar um efeito de 3d glass na pista da visão geral [...] mas não inclinar [...] o meu foco é qualidade na imagem
+     do componente [...] coloque os botões das abas na parte inferior da tela e ganhe espaço horizontal para os quadros de
+     tempos das voltas que está na esquerda e para o quadro dos trechos».
+     Arranjo: quadro 1412×720 (os 132 da coluna da direita voltam para dentro). VOLTAS 51 → 95; vídeo, mapa e linha de
+     posição mantêm 512 de largura (a pista não estica) e andam 44 para a direita; quadro dos trechos e faixa 696 → 784. -->
+<style>
+  html.modo-tv.pv-arranjo .stage{width:1412px;top:var(--tv-cy,50%);}
+  html.modo-tv.pv-arranjo [data-block-id="stint-bar"]{left:0!important;width:6.728%!important;}
+  html.modo-tv.pv-arranjo :is([data-block-id="video"],[data-block-id="mapa"]){left:7.195%!important;width:36.261%!important;}
+  html.modo-tv.pv-arranjo .tv-posicao{left:7.195%;width:36.261%;}
+  html.modo-tv.pv-arranjo :is(.tv-quadro,.tv-faixa){left:44.363%;width:55.496%;}
+  html.modo-tv.pv-arranjo .tv-nuvem{left:30.241%;width:12.649%;}
+  html.modo-tv.pv-arranjo .tv-forca-num{left:25.418%;width:17.769%;}
+  html.modo-tv.pv-arranjo .tv-glass{left:15.722%;width:37.819%;}
+  html.modo-tv.pv-arranjo #cb-live-selo.cb-replay{left:calc(var(--tv-cx,50%) - 706px * var(--tv-escala,1) + 110px * var(--tv-escala,1));
+    top:calc(var(--tv-cy,50%) - 360px * var(--tv-escala,1) + 66px * var(--tv-escala,1));}
+  html.modo-tv.pv-arranjo.tv-fora-geral .tv-visao{top:var(--tv-cy,50%);}
+
+  /* VOLTAS mais larga: volta + tempo na 1ª linha, diferença para a melhor embaixo, à direita */
+  .pv-voltas{align-items:stretch!important;gap:4px!important;padding:0 7px;}
+  .pv-voltas .v{display:grid!important;grid-template-columns:auto 1fr;column-gap:5px;align-items:baseline;line-height:1.1!important;
+    padding-bottom:3px;border-bottom:0.5px solid rgba(245,240,224,0.07);}
+  .pv-voltas .v i{font-size:7.5px!important;color:rgba(212,175,55,0.70)!important;}
+  .pv-voltas .v b{font-size:11.5px;font-weight:600;color:#F5F0E0;text-align:right;font-variant-numeric:tabular-nums;}
+  .pv-voltas .v span{grid-column:1 / 3;text-align:right;font-size:8.5px;}
+  .pv-voltas .v.pv-melhor b{color:#3FE08C;}
+  .pv-voltas .v.pv-desc b{color:rgba(245,240,224,0.45);text-decoration:line-through;}
+
+  /* VISÕES: faixa embaixo do quadro, de ponta a ponta (no controle remoto: deslizar para o lado e apertar) */
+  html.modo-tv.pv-arranjo .tv-visoes{flex-direction:row;align-items:center;justify-content:center;right:auto;padding:0;
+    gap:calc(12px * var(--tv-escala,1));
+    left:calc(var(--tv-cx,50%) - 706px * var(--tv-escala,1));width:calc(1412px * var(--tv-escala,1));
+    top:calc(var(--tv-cy,50%) + 360px * var(--tv-escala,1) + 6px * var(--tv-escala,1));height:calc(42px * var(--tv-escala,1));}
+  html.modo-tv.pv-arranjo .tv-visoes-rot{margin:0 calc(6px * var(--tv-escala,1)) 0 0;}
+  html.modo-tv.pv-arranjo .tv-visoes button{width:auto;min-width:calc(168px * var(--tv-escala,1));display:flex;align-items:baseline;
+    justify-content:center;gap:calc(9px * var(--tv-escala,1));padding:calc(10px * var(--tv-escala,1)) calc(22px * var(--tv-escala,1));
+    border-radius:999px;font-size:calc(13px * var(--tv-escala,1));
+    background:linear-gradient(180deg,rgba(255,255,255,.07),rgba(255,255,255,.015));border-color:rgba(255,255,255,.10);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.10),0 6px 16px rgba(0,0,0,.45);}
+  html.modo-tv.pv-arranjo .tv-visoes button .k{display:inline;margin:0;}
+  html.modo-tv.pv-arranjo .tv-visoes button.ativa{background:linear-gradient(180deg,rgba(212,175,55,.24),rgba(212,175,55,.08));
+    border-color:var(--gold-2);box-shadow:inset 0 1px 0 rgba(240,220,160,.35),0 0 18px rgba(212,175,55,.22),0 6px 16px rgba(0,0,0,.45);}
+
+  /* PISTA DE VIDRO — o cartão do mapa vira uma placa de vidro escuro (luz de cima, reflexo em diagonal, sombra embaixo)
+     e a pista, uma peça de vidro em relevo sobre ela (filtros no script abaixo). Nada inclina: só luz, relevo e sombra. */
+  html.modo-tv.proposta-vidro [data-block-id="mapa"]{border-radius:14px!important;overflow:hidden!important;
+    background:radial-gradient(70% 62% at 50% 40%,rgba(120,150,200,.11),rgba(120,150,200,0) 72%),
+      linear-gradient(165deg,rgba(255,255,255,.06) 0%,rgba(255,255,255,.012) 40%,rgba(0,0,0,.28) 100%),#05070D!important;
+    border:1px solid rgba(255,255,255,.09)!important;
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.14),inset 0 -24px 48px rgba(0,0,0,.40),0 14px 34px rgba(0,0,0,.55)!important;}
+  html.modo-tv.proposta-vidro [data-block-id="mapa"]::before{content:'';position:absolute;inset:0;pointer-events:none;z-index:3;
+    background:linear-gradient(118deg,rgba(255,255,255,0) 30%,rgba(255,255,255,.045) 42%,rgba(255,255,255,0) 52%);}
+</style>
+<script>
+  (function(){
+    if(!document.documentElement.classList.contains('proposta-vidro')) return;
+    var NS = 'http://www.w3.org/2000/svg';
+    var svg = document.querySelector('.b-map svg'), grupo = svg && svg.querySelector('.track-transformed');
+    var defs = svg && svg.querySelector('defs');
+    if(!svg || !grupo || !defs) return;
+    var runoff = grupo.querySelector('use[stroke="url(#runoff)"]'), asfalto = grupo.querySelector('use[stroke="url(#asphalt)"]');
+    if(!runoff || !asfalto) return;
+    // relevo: a forma da pista vira um "mapa de altura" (borrão do contorno) e recebe luz de cima à esquerda —
+    // corpo sombreado pela luz difusa + brilho especular (o reflexo do vidro), recortados no contorno da pista
+    defs.insertAdjacentHTML('beforeend',
+      '<linearGradient id="pv-vidro" x1="0%" y1="0%" x2="0%" y2="100%">'
+      + '<stop offset="0%" stop-color="#6E7A90"/><stop offset="45%" stop-color="#2C3442"/><stop offset="100%" stop-color="#141A24"/></linearGradient>'
+      + '<linearGradient id="pv-aro" x1="0%" y1="0%" x2="0%" y2="100%">'
+      + '<stop offset="0%" stop-color="#C9D6EA" stop-opacity="0.34"/><stop offset="100%" stop-color="#2A3240" stop-opacity="0.55"/></linearGradient>'
+      + '<filter id="pv-sombra" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="7"/></filter>'
+      + '<filter id="pv-relevo" x="-6%" y="-6%" width="112%" height="112%" color-interpolation-filters="sRGB">'
+      +   '<feGaussianBlur in="SourceAlpha" stdDeviation="4.2" result="alt"/>'
+      +   '<feDiffuseLighting in="alt" surfaceScale="7" diffuseConstant="1.2" lighting-color="#FFFFFF" result="dif">'
+      +     '<feDistantLight azimuth="225" elevation="52"/></feDiffuseLighting>'
+      +   '<feComposite in="SourceGraphic" in2="dif" operator="arithmetic" k1="1" k2="0" k3="0" k4="0" result="corpo0"/>'
+      +   '<feComposite in="corpo0" in2="SourceAlpha" operator="in" result="corpo"/>'
+      +   '<feSpecularLighting in="alt" surfaceScale="7" specularConstant="1.1" specularExponent="38" lighting-color="#EEF4FF" result="esp">'
+      +     '<feDistantLight azimuth="225" elevation="46"/></feSpecularLighting>'
+      +   '<feComposite in="esp" in2="SourceAlpha" operator="in" result="esp2"/>'
+      +   '<feComponentTransfer in="esp2" result="brilho"><feFuncA type="linear" slope="0.75"/></feComponentTransfer>'
+      +   '<feMerge><feMergeNode in="corpo"/><feMergeNode in="brilho"/></feMerge></filter>'
+      + '<filter id="pv-luz" x="-10%" y="-10%" width="120%" height="120%"><feGaussianBlur stdDeviation="2.4"/></filter>'
+      // fio da borda levemente desfocado: o traçado do GPS tem tremidos de 1 unidade e o fio nítido os realçava
+      + '<filter id="pv-fio" x="-5%" y="-5%" width="110%" height="110%"><feGaussianBlur stdDeviation="0.6"/></filter>');
+    function camada(attrs){
+      var u = document.createElementNS(NS, 'use'); u.setAttribute('href', '#track'); u.setAttribute('fill', 'none');
+      u.setAttribute('stroke-linejoin', 'round'); u.setAttribute('stroke-linecap', 'round');
+      Object.keys(attrs).forEach(function(k){ u.setAttribute(k, attrs[k]); }); return u;
+    }
+    // 1) sombra projetada: a peça de vidro "flutua" sobre a placa
+    grupo.insertBefore(camada({ stroke: '#000', 'stroke-width': '36', 'stroke-opacity': '0.85', filter: 'url(#pv-sombra)',
+      transform: 'translate(0 10)' }), runoff);
+    // 2) aura dourada bem fraca em volta (borda luminosa)
+    grupo.insertBefore(camada({ stroke: '#D4AF37', 'stroke-width': '31', 'stroke-opacity': '0.16', filter: 'url(#pv-luz)' }), runoff);
+    // 3) aro de vidro (lugar da zebra/escape): claro em cima, escuro embaixo
+    runoff.setAttribute('stroke', 'url(#pv-aro)'); runoff.setAttribute('stroke-width', '28'); runoff.setAttribute('stroke-opacity', '0.75');
+    // 4) fio de luz nas duas bordas do asfalto (aparece 1 unidade de cada lado)
+    grupo.insertBefore(camada({ stroke: '#DCE6F5', 'stroke-width': '23.6', 'stroke-opacity': '0.24', filter: 'url(#pv-fio)' }), asfalto);
+    // 5) o asfalto de vidro em relevo
+    asfalto.setAttribute('stroke', 'url(#pv-vidro)'); asfalto.setAttribute('stroke-opacity', '0.92'); asfalto.setAttribute('filter', 'url(#pv-relevo)');
+  })();
+</script>
+<!-- ═══ PROPOSTA «PREMIUM» (Flávio 08/11: «faça outra proposta sem ser glass mas com abordagem super premium e com a pista
+     em 3D») — só com ?tv=1&proposta=premium. Mesmo arranjo da proposta «vidro» (pv-arranjo); muda só a pista e o cartão:
+     a pista vira uma MAQUETE de corrida em relevo — vista de cima, SEM inclinar (07/11: «não inclinar») —, com espessura
+     (parede lateral que desce até a placa), sombra de contato no chão, asfalto com grão e brilho acetinado, linha branca
+     nas duas bordas e zebra vermelha e branca no lado de fora das curvas. A placa é fibra de carbono com filete de ouro.
+     As zebras saem da GEOMETRIA do desenho (#track): é enfeite do desenho, não dado da corrida. -->
+<style>
+  html.modo-tv.proposta-premium [data-block-id="mapa"]{border-radius:12px!important;overflow:hidden!important;
+    background:radial-gradient(85% 75% at 50% 30%,rgba(255,255,255,.055),rgba(255,255,255,0) 70%),
+      repeating-linear-gradient(45deg,rgba(255,255,255,.028) 0 1.5px,rgba(255,255,255,0) 1.5px 3px),
+      repeating-linear-gradient(-45deg,rgba(0,0,0,.38) 0 1.5px,rgba(0,0,0,0) 1.5px 3px),
+      linear-gradient(180deg,#14171D 0%,#0A0C10 100%)!important;
+    border:1px solid rgba(212,175,55,.30)!important;
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.09),inset 0 0 0 3px rgba(0,0,0,.45),inset 0 -30px 60px rgba(0,0,0,.45),
+      0 16px 36px rgba(0,0,0,.6)!important;}
+  /* vinheta: luz de estúdio de cima, cantos caem para o preto */
+  html.modo-tv.proposta-premium [data-block-id="mapa"]::before{content:'';position:absolute;inset:0;pointer-events:none;z-index:3;
+    background:radial-gradient(120% 95% at 50% 20%,rgba(0,0,0,0) 55%,rgba(0,0,0,.45) 100%);}
+</style>
+<script>
+  (function(){
+    if(!document.documentElement.classList.contains('proposta-premium')) return;
+    var NS = 'http://www.w3.org/2000/svg';
+    var svg = document.querySelector('.b-map svg'), grupo = svg && svg.querySelector('.track-transformed');
+    var defs = svg && svg.querySelector('defs'), track = document.getElementById('track');
+    if(!svg || !grupo || !defs || !track) return;
+    var runoff = grupo.querySelector('use[stroke="url(#runoff)"]'), asfalto = grupo.querySelector('use[stroke="url(#asphalt)"]');
+    if(!runoff || !asfalto) return;
+    defs.insertAdjacentHTML('beforeend',
+      '<filter id="pm-sombra" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="9"/></filter>'
+      + '<filter id="pm-contato" x="-10%" y="-10%" width="120%" height="120%"><feGaussianBlur stdDeviation="2.6"/></filter>'
+      // asfalto: grão fino (ruído recortado no contorno) + coroa acetinada (luz rasante de cima à esquerda, sem reflexo de vidro)
+      + '<filter id="pm-asfalto" x="-4%" y="-4%" width="108%" height="108%" color-interpolation-filters="sRGB">'
+      +   '<feTurbulence type="fractalNoise" baseFrequency="1.1" numOctaves="2" seed="7" result="ruido"/>'
+      +   '<feColorMatrix in="ruido" type="matrix" values="1 0 0 0 0  1 0 0 0 0  1 0 0 0 0  0 0 0 0 0.16" result="grao0"/>'
+      +   '<feComposite in="grao0" in2="SourceAlpha" operator="in" result="grao"/>'
+      +   '<feGaussianBlur in="SourceAlpha" stdDeviation="3.4" result="alt"/>'
+      +   '<feSpecularLighting in="alt" surfaceScale="3" specularConstant="0.45" specularExponent="11" lighting-color="#DDE3EC" result="esp">'
+      +     '<feDistantLight azimuth="235" elevation="58"/></feSpecularLighting>'
+      +   '<feComposite in="esp" in2="SourceAlpha" operator="in" result="esp2"/>'
+      +   '<feComponentTransfer in="esp2" result="cetim"><feFuncA type="linear" slope="0.45"/></feComponentTransfer>'
+      +   '<feMerge><feMergeNode in="SourceGraphic"/><feMergeNode in="grao"/><feMergeNode in="cetim"/></feMerge></filter>'
+      + '<linearGradient id="pm-topo" x1="0%" y1="0%" x2="0%" y2="100%">'
+      +   '<stop offset="0%" stop-color="#3A3F48"/><stop offset="100%" stop-color="#23272E"/></linearGradient>');
+    function camada(attrs){
+      var u = document.createElementNS(NS, 'use'); u.setAttribute('href', '#track'); u.setAttribute('fill', 'none');
+      u.setAttribute('stroke-linejoin', 'round'); u.setAttribute('stroke-linecap', 'round');
+      Object.keys(attrs).forEach(function(k){ u.setAttribute(k, attrs[k]); }); return u;
+    }
+    function antes(el){ grupo.insertBefore(el, runoff); }
+    // 1) sombra larga no chão (luz de cima) e sombra de contato colada na base
+    antes(camada({ stroke: '#000', 'stroke-width': '44', 'stroke-opacity': '0.65', filter: 'url(#pm-sombra)', transform: 'translate(0 14)' }));
+    antes(camada({ stroke: '#000', 'stroke-width': '30', 'stroke-opacity': '0.85', filter: 'url(#pm-contato)', transform: 'translate(0 9)' }));
+    // 2) ESPESSURA: a parede lateral — 10 fatias descendo 0,8 cada, do cinza (perto do topo) ao quase preto (na placa)
+    var N = 10;
+    for(var i = N; i >= 1; i--){
+      var t = i / N, c = Math.round(38 - 30 * t);
+      antes(camada({ stroke: 'rgb(' + c + ',' + (c + 3) + ',' + (c + 8) + ')', 'stroke-width': '26', transform: 'translate(0 ' + (i * 0.8).toFixed(2) + ')' }));
+    }
+    // 3) o topo da peça: faixa de concreto (onde o escape ficava), a linha branca das bordas e o asfalto
+    runoff.setAttribute('stroke', 'url(#pm-topo)'); runoff.setAttribute('stroke-width', '26'); runoff.setAttribute('stroke-opacity', '1');
+    grupo.insertBefore(camada({ stroke: '#ECEFF3', 'stroke-width': '22.6', 'stroke-opacity': '0.88' }), asfalto);
+    asfalto.setAttribute('stroke', '#2A2E35'); asfalto.setAttribute('stroke-width', '20.6'); asfalto.setAttribute('filter', 'url(#pm-asfalto)');
+    // 4) ZEBRAS: trechos de curva fechada (giro > 1,6° por unidade num vão de ±4 pontos), no lado de FORA da curva
+    var nums = (track.getAttribute('d') || '').match(/-?\d+(?:\.\d+)?/g) || [], P = [];
+    for(var k = 0; k + 1 < nums.length; k += 2) P.push([+nums[k], +nums[k + 1]]);
+    var n = P.length, W = 4, LIMITE = 1.6 * Math.PI / 180, DIST = 12.3;
+    if(n < 3 * W) return;
+    function pt(j){ return P[(j + n) % n]; }
+    var lado = new Array(n).fill(0);
+    for(var j = 0; j < n; j++){
+      var a = pt(j - W), b = pt(j), c2 = pt(j + W);
+      var h1 = Math.atan2(b[1] - a[1], b[0] - a[0]), h2 = Math.atan2(c2[1] - b[1], c2[0] - b[0]);
+      var dh = h2 - h1; while(dh > Math.PI) dh -= 2 * Math.PI; while(dh < -Math.PI) dh += 2 * Math.PI;
+      var comp = Math.hypot(c2[0] - a[0], c2[1] - a[1]) || 1;
+      if(Math.abs(dh) / comp > LIMITE) lado[j] = dh > 0 ? -1 : 1;   // fora da curva = oposto ao lado para onde ela gira
+    }
+    var gz = document.createElementNS(NS, 'g'); gz.setAttribute('class', 'pm-zebras');
+    var j0 = 0; while(j0 < n && lado[j0] !== 0) j0++;   // começa num ponto sem zebra (a pista é fechada)
+    var run = [], ladoRun = 0;
+    function fechar(){
+      if(run.length >= 5){
+        var d = run.map(function(q, m){ return (m ? 'L' : 'M') + q[0].toFixed(2) + ' ' + q[1].toFixed(2); }).join(' ');
+        [['#F4F4F2', null], ['#D7262E', '3.2 3.2']].forEach(function(s){
+          var p = document.createElementNS(NS, 'path'); p.setAttribute('d', d); p.setAttribute('fill', 'none');
+          p.setAttribute('stroke', s[0]); p.setAttribute('stroke-width', '2.8'); p.setAttribute('stroke-linecap', 'butt');
+          if(s[1]) p.setAttribute('stroke-dasharray', s[1]); gz.appendChild(p);
+        });
+      }
+      run = []; ladoRun = 0;
+    }
+    for(var s = 0; s < n; s++){
+      var j2 = (j0 + s) % n, L = lado[j2];
+      if(L === 0 || (ladoRun && L !== ladoRun)){ fechar(); if(L === 0) continue; }
+      var pa = pt(j2 - 1), pb = pt(j2 + 1), dx = pb[0] - pa[0], dy = pb[1] - pa[1], m = Math.hypot(dx, dy) || 1;
+      var nx = -dy / m, ny = dx / m;   // normal à esquerda do sentido do traçado
+      run.push([P[j2][0] + nx * DIST * L, P[j2][1] + ny * DIST * L]); ladoRun = L;
+    }
+    fechar();
+    asfalto.parentNode.insertBefore(gz, asfalto.nextSibling);
   })();
 </script>
 </body>
