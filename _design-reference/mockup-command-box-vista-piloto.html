@@ -9395,7 +9395,7 @@ html,body{
   var sPos = null, cerebroDoPos = null;
   setInterval(function(){
     if(!window.__modoTv || !sPos || cerebroDoPos !== cerebro || !blocos) return;
-    desenharPosicao(blocos.posicao(sPos));
+    var pA = blocos.posicao(sPos); window.__tvGps.posicao = pA; desenharPosicao(pA);   // ARRANJO DO APP (08/11) lê window.__tvGps.posicao
   }, 40);
 
   // NUVEM DE G (Flávio 06/11: "sobre o vídeo um mapa acumulativo de força G"; refeita 07/11 ~09h20: "sai o rastro branco; fica
@@ -10741,6 +10741,574 @@ html,body{
     fechar();
     asfalto.parentNode.insertBefore(gz, asfalto.nextSibling);
   })();
+</script>
+<!-- ═══ ARRANJO DO APP 08/11 (Flávio 08/11 18h28: «esta versão no navegador está desatualizada com o tv box. atualize.») ═══
+     A TV do navegador passa a ter o MESMO arranjo do app da Apple TV (ios/p1fast-tv/Sources/TelaGeral.swift e TelaVisoes.swift):
+     quadro 1468×761 com 2,8% de margem de cada lado, faixa das visões 6 abaixo e 42 de altura, cartão Stint à direita das visões.
+     Só vale em html.modo-tv.pv-arranjo (padrão da TV). Nenhuma conta nova aqui: pinta o pacote pronto do cérebro
+     (window.__tvGps.blocos / .ultimo / .posicao / .kmh) e a barra da freada do cérebro (barra-freada.js). Peças velhas da TV
+     (quadro com linha do plano, coluna VOLTAS estreita, linha de posição em pílula, VOLTAR) somem por CSS só neste modo. -->
+<style>
+  html.modo-tv.pv-arranjo .stage{width:1468px!important;height:761px!important;}
+  html.modo-tv.pv-arranjo .cb-voltar{display:none!important;}
+  html.modo-tv.pv-arranjo [data-block-id="stint-bar"],html.modo-tv.pv-arranjo .tv-quadro,html.modo-tv.pv-arranjo .tv-posicao{display:none!important;}
+  html.modo-tv.pv-arranjo [data-block-id="header"]{left:2.2px!important;top:0!important;width:1464.7px!important;height:98px!important;
+    border-bottom:1px solid rgba(212,175,55,.18)!important;}
+  html.modo-tv.pv-arranjo [data-block-id="video"]{left:157.6px!important;top:99.5px!important;width:512px!important;height:288px!important;
+    box-shadow:inset 0 0 0 1px rgba(212,175,55,.12)!important;}
+  html.modo-tv.pv-arranjo [data-block-id="mapa"]{left:157.6px!important;top:423px!important;width:512px!important;height:331px!important;}
+  html.modo-tv.pv-arranjo [data-block-id="mapa"] > svg{margin-left:52px!important;width:calc(100% - 52px)!important;}
+  html.modo-tv.pv-arranjo [data-block-id="mapa"] g.pm-zebras{display:none!important;}
+  html.modo-tv.pv-arranjo [data-block-id="mapa"].cb-vivo::after{display:none!important;}
+  html.modo-tv.pv-arranjo .tv-faixa{left:682.4px;top:577px;width:783.6px;height:177px;}
+  html.modo-tv.pv-arranjo .tv-nuvem{left:483px;top:154px;width:178.6px;height:178px;}
+  html.modo-tv.pv-arranjo .tv-forca-num{left:414.9px;top:105px;width:250.9px;height:46px;}
+  html.modo-tv.pv-arranjo .tv-glass{left:176px;top:5px;width:634px;height:88px;}
+  html.modo-tv.pv-arranjo .tv-glass .gl-h{height:15px;font-size:11px;}
+  /* subtítulo: no app ele encolhe para caber (minimumScaleFactor 0,7) e assenta em ~10 px no quadro de 1468 (medido na foto do app) */
+  html.modo-tv.pv-arranjo .tv-glass .gl-h .gl-f{font-size:10px;}
+  html.modo-tv.pv-arranjo .tv-glass .gl-l{height:21px;font-size:13.5px;}
+  html.modo-tv.pv-arranjo .tv-glass .gl-n{flex-basis:108px;}
+  html.modo-tv.pv-arranjo .tv-glass .gl-b{height:8px;}
+  html.modo-tv.pv-arranjo .tv-glass .gl-s{flex-basis:344px;}
+
+  /* cabeçalho do app: marca 166 de largura, células a partir de x 817,8 (5 por linha, 96×49), sem as mensagens nem o seletor */
+  html.modo-tv.pv-arranjo .b-header .messages,html.modo-tv.pv-arranjo .b-header .vista-toggle{display:none!important;}
+  html.modo-tv.pv-arranjo .b-header .brand{width:166px!important;flex:0 0 166px!important;box-sizing:border-box;padding:0 0 0 8px!important;
+    border-right:0.5px solid rgba(212,175,55,.18)!important;justify-content:center;align-items:flex-start!important;gap:2px;}
+  html.modo-tv.pv-arranjo .b-header .b-mark{font-size:8px!important;font-weight:500!important;letter-spacing:.32em!important;color:rgba(212,175,55,.7)!important;}
+  html.modo-tv.pv-arranjo .b-header .b-name{font-size:13px!important;font-weight:200!important;letter-spacing:.20em!important;color:#F5F0E0!important;}
+  html.modo-tv.pv-arranjo .b-header .b-track-len{font-size:15px!important;font-weight:300!important;letter-spacing:.06em!important;color:#D4AF37!important;}
+  html.modo-tv.pv-arranjo .b-header .health{left:815.6px!important;right:auto!important;top:0!important;bottom:auto!important;width:480px!important;height:98px!important;
+    display:grid!important;grid-template-columns:repeat(5,96px)!important;grid-template-rows:repeat(2,49px)!important;gap:0!important;}
+  html.modo-tv.pv-arranjo .b-header .h-cell{padding:0 0 0 6px!important;border:0!important;border-left:1px solid rgba(212,175,55,.12)!important;
+    display:flex;flex-direction:column;justify-content:center;background:none!important;}
+  html.modo-tv.pv-arranjo .b-header .h-cell::before{display:none!important;}
+  html.modo-tv.pv-arranjo .b-header .h-key{font:400 11.5px/1.1 'JetBrains Mono','SF Mono',Menlo,monospace!important;letter-spacing:.2em!important;color:rgba(212,175,55,.55)!important;}
+  html.modo-tv.pv-arranjo .b-header .h-val{font:500 21px/1.1 'JetBrains Mono','SF Mono',Menlo,monospace!important;color:#F5F0E0!important;margin-top:4px!important;}
+
+  /* selo AO VIVO dentro do quadro (canto de cima à direita, 14 do topo e 18 da direita); no replay, canto do vídeo */
+  html.modo-tv.pv-arranjo #cb-live-selo:not(.cb-replay){top:calc(var(--tv-cy,50%) - 366.5px * var(--tv-escala,1));
+    right:calc(50vw - 716px * var(--tv-escala,1));padding:calc(9px * var(--tv-escala,1)) calc(16px * var(--tv-escala,1));
+    gap:calc(10px * var(--tv-escala,1));font-size:calc(17px * var(--tv-escala,1));}
+  html.modo-tv.pv-arranjo #cb-live-selo:not(.cb-replay) .cb-dot{width:calc(12px * var(--tv-escala,1));height:calc(12px * var(--tv-escala,1));}
+  html.modo-tv.pv-arranjo:not(.tv-fora-geral) #cb-live-selo.cb-replay{left:calc(var(--tv-cx,50%) - 568px * var(--tv-escala,1));
+    top:calc(var(--tv-cy,50%) - 273.5px * var(--tv-escala,1));}
+
+  /* visões: faixa de 42 logo abaixo do quadro (6 de folga), de ponta a ponta; pílulas sem o número da tecla */
+  html.modo-tv.pv-arranjo .tv-visoes{left:calc(var(--tv-cx,50%) - 734px * var(--tv-escala,1));width:calc(1468px * var(--tv-escala,1));
+    top:calc(var(--tv-cy,50%) + 386.5px * var(--tv-escala,1));height:calc(42px * var(--tv-escala,1));}
+  html.modo-tv.pv-arranjo .tv-visoes button .k{display:none!important;}
+  html.modo-tv.pv-arranjo .tv-visoes button{font-weight:500;color:var(--text-2);}
+  html.modo-tv.pv-arranjo .tv-visoes button.ativa{font-weight:600;color:#F0DCA0;}
+  html.modo-tv.pv-arranjo.tv-fora-geral .tv-visao{transform:translate(-50%,-50%) scale(calc(var(--tv-escala,1) * 1.05694));}
+
+  /* peças novas (só existem neste modo) */
+  .aq-volta,.aq-voltas,.aq-quadro,.aq-freada,.aq-fnum,.aq-pos,.aq-stint{display:none;}
+  html.modo-tv.pv-arranjo .aq-volta,html.modo-tv.pv-arranjo .aq-voltas,html.modo-tv.pv-arranjo .aq-quadro,
+  html.modo-tv.pv-arranjo .aq-freada,html.modo-tv.pv-arranjo .aq-fnum,html.modo-tv.pv-arranjo .aq-pos{display:flex;position:absolute;z-index:6;
+    box-sizing:border-box;pointer-events:none;font-variant-numeric:tabular-nums;}
+  html.modo-tv.pv-arranjo .aq-freada{display:block;}
+  html.modo-tv.pv-arranjo.tv-fora-geral .aq-stint{display:none!important;}
+  .aq-volta *,.aq-voltas *,.aq-quadro *,.aq-fnum *,.aq-stint *{box-sizing:border-box;}
+
+  /* VOLTA em vidro 3D (0,102,151,74) */
+  .aq-volta{left:0;top:102px;width:151px;height:74px;align-items:center;justify-content:space-between;padding:0 14px;border-radius:10px;overflow:hidden;
+    border:1px solid transparent;
+    background:linear-gradient(180deg,rgba(255,255,255,.14) 0%,rgba(14,17,24,.90) 52%,rgba(5,7,11,.96) 100%) padding-box,
+      linear-gradient(180deg,rgba(212,175,55,.95),rgba(212,175,55,.25)) border-box;
+    box-shadow:0 8px 18px rgba(0,0,0,.55);}
+  .aq-volta::before{content:'';position:absolute;left:0;right:0;top:0;height:50%;pointer-events:none;
+    background:linear-gradient(180deg,rgba(255,255,255,.10),rgba(255,255,255,.02));}
+  .aq-volta .aq-vr{position:relative;font:600 11px/1 'Helvetica Neue',sans-serif;letter-spacing:.2em;color:rgba(212,175,55,.85);text-transform:uppercase;}
+  .aq-volta .aq-vn{position:relative;font:800 48px/1 'Helvetica Neue',sans-serif;letter-spacing:-.01em;}
+  .aq-volta .aq-vn .aq-sb{position:absolute;left:0;top:0;color:#8A6E33;
+    text-shadow:.45px .7px 0 #7A612D,.9px 1.4px 0 #6A5427,1.35px 2.1px 0 #5A4720,1.8px 2.8px 0 #4A3A1A,2.25px 3.5px 0 #3D3014,2.7px 4.2px 0 #33270E;}
+  .aq-volta .aq-vn .aq-fc{position:relative;color:transparent;background:linear-gradient(180deg,#FFFFFF 0%,#F0DCA0 48%,#D4AF37 100%);
+    -webkit-background-clip:text;background-clip:text;}
+
+  /* coluna VOLTAS (0,182,151,572) */
+  .aq-voltas{left:0;top:182px;width:151px;height:572px;flex-direction:column;gap:4px;padding:8px 7px 0;border-radius:6px;
+    border:0.5px solid rgba(212,175,55,.22);background:linear-gradient(180deg,rgba(212,175,55,.03),rgba(212,175,55,.006));
+    font-family:'JetBrains Mono','SF Mono',Menlo,monospace;}
+  .aq-voltas .aq-vh{font-size:11px;letter-spacing:.12em;color:rgba(212,175,55,.78);text-align:center;text-transform:uppercase;line-height:13px;}
+  .aq-voltas .aq-l{height:41px;flex:0 0 41px;display:flex;flex-direction:column;justify-content:center;padding-bottom:3px;border-bottom:0.5px solid rgba(245,240,224,.07);}
+  .aq-voltas .aq-l1{display:flex;align-items:baseline;justify-content:space-between;}
+  .aq-voltas .aq-l1 i{font-style:normal;font-size:12px;color:rgba(212,175,55,.70);}
+  .aq-voltas .aq-afazer .aq-l1 i{color:rgba(212,175,55,.38);}
+  .aq-voltas .aq-l1 b{font-size:18px;font-weight:600;color:#F5F0E0;}
+  .aq-voltas .aq-mel .aq-l1 b{color:#3FE08C;}
+  .aq-voltas .aq-desc .aq-l1 b{color:rgba(245,240,224,.45);text-decoration:line-through;}
+  .aq-voltas .aq-l2{text-align:right;font-size:13.5px;line-height:1.1;color:rgba(245,240,224,.38);}
+  .aq-voltas .aq-ok{color:#3FE08C;} .aq-voltas .aq-perto{color:#EAD9A0;} .aq-voltas .aq-longe{color:#FFB347;}
+
+  /* QUADRO DAS CURVAS do app (682,4,102,783,6,467) */
+  .aq-quadro{left:682.4px;top:102px;width:783.6px;height:467px;flex-direction:column;overflow:hidden;border-radius:10px;color:#EEF1F5;
+    border:0.75px solid transparent;
+    background:linear-gradient(180deg,#0F1217 0%,#0A0C10 100%) padding-box,linear-gradient(180deg,rgba(255,255,255,.16),rgba(255,255,255,.05)) border-box;
+    font-family:-apple-system,"SF Pro Display","Helvetica Neue","Segoe UI",Roboto,Arial,sans-serif;}
+  .aq-quadro .qc-rot{font-size:7.5px;letter-spacing:.22em;text-transform:uppercase;color:#7D8491;font-weight:600;white-space:nowrap;}
+  .aq-quadro .qc-ganhou{color:#34D27F;} .aq-quadro .qc-perdeu{color:#FF5A52;} .aq-quadro .qc-neutro{color:#7D8491;}
+  .aq-quadro .aq-topo{flex:0 0 60px;display:flex;align-items:flex-end;gap:12px;padding:0 17px 9px;border-bottom:1px solid rgba(255,255,255,.11);}
+  .aq-quadro .aq-c{display:flex;flex-direction:column;gap:3px;flex:0 0 auto;}
+  .aq-quadro .aq-c .aq-cv{height:36px;display:flex;align-items:flex-end;white-space:nowrap;line-height:1;}
+  .aq-quadro .aq-g{font-size:30px;font-weight:300;}
+  .aq-quadro .aq-m{font-size:20px;font-weight:600;}
+  .aq-quadro .aq-m small{font-size:10px;font-weight:500;color:#7D8491;margin-left:3px;}
+  .aq-quadro .qc-vel{flex:1 1 0;min-width:0;align-self:stretch;display:flex;flex-direction:column;justify-content:flex-end;gap:2px;padding-top:6px;}
+  .aq-quadro .qc-vel .qv-l{display:grid;grid-template-columns:18px 1fr 1fr;align-items:baseline;column-gap:6px;}
+  .aq-quadro .qc-vel .qv-l > .qc-rot{letter-spacing:.04em;}
+  .aq-quadro .qc-vel .qv-h{display:flex;flex-direction:column;align-items:flex-end;gap:1px;min-width:0;}
+  .aq-quadro .qc-vel .qv-h .qc-rot{letter-spacing:.04em;}
+  .aq-quadro .qc-vel .qv-h i{font-style:normal;font-size:7px;font-weight:600;color:#7D8491;white-space:nowrap;}
+  .aq-quadro .qc-vel b{font-size:16px;font-weight:650;line-height:1;text-align:right;}
+  .aq-quadro .aq-tab{flex:1 1 auto;min-height:0;position:relative;display:flex;flex-direction:column;padding:0 12px;}
+  .aq-quadro .aq-fundo{position:absolute;left:12px;right:12px;top:0;bottom:0;display:grid;grid-template-columns:214px repeat(5,1fr);pointer-events:none;}
+  .aq-quadro .aq-fundo .f0,.aq-quadro .aq-fundo .f2{background:rgba(212,175,55,.13);}
+  .aq-quadro .aq-fundo .f1,.aq-quadro .aq-fundo .f3{background:rgba(255,255,255,.045);}
+  .aq-quadro .aq-fundo .f4{border-left:0.75px solid rgba(212,175,55,.4);}
+  .aq-quadro .aq-grade{display:grid;grid-template-columns:172px 42px repeat(5,1fr);position:relative;}
+  .aq-quadro .aq-cab{flex:0 0 28px;align-items:center;}
+  .aq-quadro .aq-cab > div{font-size:8.5px;font-weight:600;letter-spacing:.16em;color:#A7ADB8;text-transform:none;white-space:nowrap;}
+  .aq-quadro .aq-cab > div:first-child{letter-spacing:.2em;}
+  .aq-quadro .aq-cab > div:first-child{padding-left:5px;grid-column:1 / 3;}
+  .aq-quadro .aq-cab > div.aq-h{text-align:right;padding-right:52px;}
+  .aq-quadro .aq-cab .aq-un{font-size:8px;font-weight:500;letter-spacing:.04em;color:#7D8491;text-transform:none;margin-left:3px;}
+  .aq-quadro .aq-corpo{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;}
+  .aq-quadro .aq-lin{flex:1 1 0;min-height:0;align-items:center;}
+  .aq-quadro .aq-lin::after{content:'';position:absolute;left:0;right:0;bottom:0;height:0.5px;background:rgba(255,255,255,.07);}
+  .aq-quadro .aq-lin.aq-agora::after{display:none;}
+  .aq-quadro .aq-brilho{position:absolute;left:-12px;right:-12px;top:0;bottom:0;pointer-events:none;}
+  .aq-quadro .aq-agora .aq-brilho{background:linear-gradient(90deg,rgba(242,179,61,.13) 0%,rgba(242,179,61,.04) 42%,rgba(242,179,61,0) 80%);}
+  .aq-quadro .aq-maisp .aq-brilho{background:linear-gradient(90deg,rgba(255,90,82,.091) 0%,rgba(255,90,82,.028) 42%,rgba(255,90,82,0) 80%);}
+  .aq-quadro .aq-barra{position:absolute;left:-12px;top:6px;bottom:6px;width:3px;border-radius:1.5px;}
+  .aq-quadro .aq-agora .aq-barra{background:#F2B33D;box-shadow:0 0 5px rgba(242,179,61,.6);}
+  .aq-quadro .aq-maisp .aq-barra{background:#FF5A52;box-shadow:0 0 5px rgba(255,90,82,.6);}
+  .aq-quadro .aq-nome{display:flex;flex-direction:column;justify-content:center;gap:2px;padding:0 10px 0 5px;min-width:0;position:relative;}
+  .aq-quadro .aq-nome b{font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;white-space:nowrap;overflow:hidden;}
+  .aq-quadro .aq-aguard .aq-nome b{color:#AAB0BB;}
+  .aq-quadro .aq-nome span{font-size:9.5px;color:rgba(125,132,145,.7);white-space:nowrap;}
+  .aq-quadro .aq-agora .aq-nome span{color:#F2B33D;}
+  .aq-quadro .aq-nome em{align-self:flex-start;font-style:normal;font-size:7.5px;font-weight:700;letter-spacing:.1em;color:#FF5A52;text-transform:uppercase;
+    height:12px;line-height:12px;padding:0 5px;border-radius:3px;background:rgba(255,90,82,.16);}
+  .aq-quadro .aq-tag{display:flex;flex-direction:column;gap:1.5px;position:relative;}
+  .aq-quadro .aq-tag i{font-style:normal;font-size:8px;font-weight:600;letter-spacing:.08em;color:#A7ADB8;display:flex;align-items:center;}
+  .aq-quadro .aq-tag i:first-child{height:15px;color:rgba(134,201,162,.85);}
+  .aq-quadro .aq-tag i:last-child{height:21px;}
+  .aq-quadro .aq-tag i.aq-vivo{color:#F2B33D;}
+  .aq-quadro .aq-col{display:flex;flex-direction:column;gap:1.5px;padding-right:6px;position:relative;}
+  .aq-quadro .aq-lm,.aq-quadro .aq-lu{display:flex;align-items:center;justify-content:flex-end;}
+  .aq-quadro .aq-lm{height:15px;font-size:12.5px;font-weight:500;color:#86C9A2;}
+  .aq-quadro .aq-lu{height:21px;font-size:16.5px;font-weight:600;color:#EEF1F5;}
+  .aq-quadro .aq-col.aq-t .aq-lu{font-size:18px;}
+  .aq-quadro .aq-vz{font-weight:400;color:#454B56;}
+  .aq-quadro .aq-d{flex:0 0 46px;display:flex;justify-content:flex-end;}
+  .aq-quadro .aq-d span{font-size:10.5px;font-weight:700;height:15px;line-height:15px;padding:0 4px;border-radius:3px;white-space:nowrap;}
+  .aq-quadro .aq-d .qc-ganhou{background:rgba(52,210,127,.15);} .aq-quadro .aq-d .qc-perdeu{background:rgba(255,90,82,.15);}
+  .aq-quadro .aq-d .qc-neutro{background:rgba(125,132,145,.15);}
+  .aq-quadro .aq-d .aq-ref{font-size:8px;letter-spacing:.12em;color:#34D27F;background:none;box-shadow:inset 0 0 0 0.75px rgba(52,210,127,.6);}
+  .aq-quadro .aq-dbar{position:absolute;bottom:3px;height:2px;border-radius:1px;}
+  .aq-quadro .aq-dbar.qc-ganhou{right:50%;background:#34D27F;box-shadow:0 0 3px rgba(52,210,127,.7);}
+  .aq-quadro .aq-dbar.qc-perdeu{left:50%;background:#FF5A52;box-shadow:0 0 3px rgba(255,90,82,.7);}
+  .aq-quadro .aq-trilho{position:absolute;left:0;right:0;bottom:0;height:2.5px;background:rgba(255,255,255,.07);}
+  .aq-quadro .aq-prog{position:absolute;left:0;bottom:0;height:2.5px;}
+  .aq-quadro .aq-perda{flex:0 0 54px;display:flex;align-items:stretch;gap:12px;padding:0 17px;border-top:1px solid rgba(255,255,255,.11);}
+  .aq-quadro .aq-perda .aq-tr{flex:0 0 2px;margin:7px 0;background:#FF5A52;border-radius:1px;}
+  .aq-quadro .aq-perda > div{display:flex;flex-direction:column;justify-content:center;gap:2px;min-width:0;}
+  .aq-quadro .aq-perda .aq-pt{font-size:15px;font-weight:600;letter-spacing:.04em;color:#FF5A52;white-space:nowrap;}
+  .aq-quadro .aq-perda .aq-pf{font-size:17px;color:#A7ADB8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .aq-quadro .aq-perda .aq-pf b{color:#EEF1F5;font-weight:600;}
+  .aq-quadro .aq-perda .aq-pf.aq-fora{font-style:italic;color:#7D8491;}
+  .aq-quadro .aq-pe{flex:0 0 22px;display:flex;align-items:center;gap:12px;padding:0 17px 2px;border-top:1px solid rgba(255,255,255,.11);
+    font-size:8.5px;color:#7D8491;white-space:nowrap;}
+  .aq-quadro .aq-pe i{display:inline-block;width:10px;height:2px;border-radius:1px;vertical-align:middle;margin-right:4px;}
+  .aq-quadro .aq-pe .aq-soma{margin-left:auto;}
+  .aq-quadro .aq-pe .aq-soma b{color:#EEF1F5;}
+  .aq-quadro.tv-parado .aq-corpo{opacity:.55;}
+
+  /* barra da freada à esquerda do mapa + números (canto de cima à esquerda da pista) */
+  .aq-freada{left:159.6px;top:429px;width:48px;height:319px;}
+  .aq-freada canvas{display:block;width:48px;height:319px;}
+  .aq-fnum{left:217.6px;top:431px;flex-direction:column;gap:5px;font-family:'JetBrains Mono','SF Mono',Menlo,monospace;}
+  .aq-fnum .aq-fc{font-size:9px;font-weight:700;color:#7D8491;text-transform:uppercase;white-space:nowrap;}
+  .aq-fnum .aq-fr{font-size:7px;font-weight:700;color:#7D8491;letter-spacing:.06em;}
+  .aq-fnum .aq-fl{display:flex;align-items:baseline;gap:6px;}
+  .aq-fnum .aq-fa{font-size:15.4px;font-weight:700;color:#EEF1F5;}
+  .aq-fnum .aq-fm{font-size:11.2px;font-weight:600;color:#86C9A2;}
+
+  /* posição na pista (157,6,391,512,29): o carro passa 10 para cima do vídeo, como no app */
+  .aq-pos{left:157.6px;top:391px;width:512px;height:29px;overflow:visible;}
+  .aq-pos canvas{position:absolute;left:0;top:-16px;width:512px;height:45px;}
+
+  /* cartão Stint: encostado à direita, na faixa das visões, só na visão geral */
+  html.modo-tv.pv-arranjo .aq-stint{display:flex;position:fixed;z-index:71;box-sizing:border-box;align-items:center;pointer-events:none;white-space:nowrap;overflow:hidden;
+    right:calc(50vw - 734px * var(--tv-escala,1));top:calc(var(--tv-cy,50%) + 386.5px * var(--tv-escala,1));
+    height:calc(42px * var(--tv-escala,1));max-width:calc(336px * var(--tv-escala,1));
+    padding:0 calc(16px * var(--tv-escala,1));gap:calc(10px * var(--tv-escala,1));border-radius:calc(10px * var(--tv-escala,1));
+    background:linear-gradient(180deg,rgba(255,255,255,.07),rgba(255,255,255,.015));border:1px solid rgba(212,175,55,.30);
+    font:400 calc(12px * var(--tv-escala,1))/1.2 'Helvetica Neue',sans-serif;color:#A7ADB8;}
+  .aq-stint .aq-st{font-size:calc(13px * var(--tv-escala,1));font-weight:600;letter-spacing:.06em;color:#D4AF37;}
+  .aq-stint b{font-weight:600;color:#EEF1F5;} .aq-stint .aq-sbox{color:#F2B33D;}
+  .aq-stint .aq-sfora{font-style:italic;color:#7D8491;}
+</style>
+<script type="module">
+  import { barraDaFreada } from '/web/command-box/cerebro/barra-freada.js';
+
+  var RAIZ = document.documentElement;
+  function ligado(){ return !!window.__modoTv && RAIZ.classList.contains('pv-arranjo') && RAIZ.classList.contains('modo-tv'); }
+  function esc(t){ return String(t == null ? '' : t).replace(/[&<>"']/g, function(c){ return { '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]; }); }
+  function qcN(v, c){ return v == null ? '—' : v.toFixed(c).replace('.', ',').replace('-', '−'); }
+  function qcSinal(v, c){ if(v == null) return ''; var a = Math.abs(v).toFixed(c).replace('.', ','); return (/^[0,]+$/.test(a) ? '±' : v > 0 ? '+' : '−') + a; }
+  function relogio(s){   // m:ss,d sem «2:60,0» (d = décimos arredondados)
+    if(s == null) return '—';
+    var d = Math.round(s * 10), m = Math.floor(d / 600), r = ((d % 600) / 10).toFixed(1);
+    return m + ':' + (r.length < 4 ? '0' : '') + r.replace('.', ',');
+  }
+  function escala(){ var e = parseFloat(getComputedStyle(RAIZ).getPropertyValue('--tv-escala')); return e > 0 ? e : 1; }
+  function fresco(){ return !!(window.__tvGps && window.__tvGps.fresco); }
+
+  var EL = {}, HTML = {};
+  function el(cls, fixo){
+    if(EL[cls]) return EL[cls];
+    var pai = fixo ? document.body : document.querySelector('.stage');
+    if(!pai) return null;
+    var e = document.createElement('div'); e.className = cls; e.setAttribute('data-' + cls, '');
+    pai.appendChild(e); EL[cls] = e; return e;
+  }
+  function pinta(cls, h, fixo){
+    var e = el(cls, fixo); if(!e) return null;
+    if(h !== HTML[cls]){ e.innerHTML = h; HTML[cls] = h; }
+    return e;
+  }
+
+  // ── VOLTA em vidro (VoltaGlass do app)
+  function desenharVolta(q){
+    var n = q && q.volta && q.volta.n != null ? String(q.volta.n) : '—';
+    pinta('aq-volta', '<span class="aq-vr">Volta</span><span class="aq-vn"><span class="aq-sb">' + n + '</span><span class="aq-fc" data-aq-volta>' + n + '</span></span>');
+  }
+
+  // ── coluna VOLTAS (ColunaVoltas do app): linhas prontas do cérebro (pacote().colunaVoltas.linhas)
+  function desenharVoltas(cv){
+    var h = '<div class="aq-vh">Voltas</div>';
+    (cv && cv.linhas || []).forEach(function(v){
+      var cls = 'aq-l' + (!v.feita ? ' aq-afazer' : v.descarte ? ' aq-desc' : v.melhor ? ' aq-mel' : '');
+      var l2 = '', c2 = '';
+      if(v.feita){
+        if(v.melhor){ l2 = 'melhor'; c2 = 'aq-ok'; }
+        else if(v.deltaS != null){ l2 = qcSinal(v.deltaS, 2); c2 = v.deltaS <= 0 ? 'aq-ok' : v.deltaS < 0.1 ? 'aq-perto' : 'aq-longe'; }
+      }
+      h += '<div class="' + cls + '" data-aq-v="' + v.n + '"><div class="aq-l1"><i>V' + v.n + '</i><b>' + (v.feita ? relogio(v.tempoS) : '') + '</b></div>'
+        + '<div class="aq-l2 ' + c2 + '">' + (l2 || '&nbsp;') + '</div></div>';
+    });
+    pinta('aq-voltas', h);
+  }
+
+  // ── QUADRO DAS CURVAS do app (QuadroCurvas/LinhaCurva): mesmo pacote().quadro da TV, outro desenho
+  var QC = [
+    { k:'entrada', rot:'ENTRADA', c:0, bom:1 }, { k:'freadaM', rot:'FREADA', c:0, bom:0 }, { k:'vmin', rot:'VMin', c:0, bom:1 },
+    { k:'saida', rot:'SAÍDA', c:0, bom:1 }, { k:'tempoS', rot:'TEMPO', un:'s', c:2, bom:-1 },
+  ];
+  function quadrante(q){
+    var vl = q.velocidades || {}, t = vl.todas, m = vl.melhor;
+    var subT = vl.base === 'regulagem' ? 'regulagem' : vl.base === 'carro' ? 'do carro' : 'sessão';
+    var subM = q.refVolta ? 'nº ' + q.refVolta : q.voltasFechadas ? 'sem válida' : '—';
+    function k(x){ return x == null ? '—' : Math.round(x); }
+    return '<div class="qc-vel" data-aq-vel><div class="qv-l"><span></span>'
+      + '<span class="qv-h"><span class="qc-rot">Todas</span><i>' + subT + '</i></span>'
+      + '<span class="qv-h"><span class="qc-rot">Melhor</span><i>' + subM + '</i></span></div>'
+      + '<div class="qv-l"><span class="qc-rot">Máx</span><b>' + k(t && t.max) + '</b><b class="qc-ganhou">' + k(m && m.max) + '</b></div>'
+      + '<div class="qv-l"><span class="qc-rot">Mín</span><b>' + k(t && t.min) + '</b><b class="qc-ganhou">' + k(m && m.min) + '</b></div></div>';
+  }
+  function trilha(c){
+    if(!c.trilha || !c.trilha.length || !c.progresso) return '#F2B33D';
+    var p = c.progresso, partes = [];
+    c.trilha.forEach(function(pd, i){
+      var cor = pd.tom === 'freia' ? '#FF5A4E' : '#38BCFF', a = Math.min(100, pd.de / p * 100), b = i + 1 < c.trilha.length ? Math.min(100, c.trilha[i + 1].de / p * 100) : 100;
+      partes.push(cor + ' ' + a.toFixed(1) + '%', cor + ' ' + b.toFixed(1) + '%');
+    });
+    return 'linear-gradient(90deg,' + partes.join(',') + ')';
+  }
+  function desenharQuadroApp(q){
+    var h = '';
+    if(!q){
+      h = '<div class="aq-topo"><div class="aq-c"><span class="qc-rot">Quadro de curvas</span><span class="aq-cv aq-m qc-neutro">aguardando o traçado da pista</span></div></div>';
+    } else {
+      var v = q.volta || {}, d = v.deltaAgoraS;
+      h += '<div class="aq-topo">'
+        + '<div class="aq-c" style="flex-basis:108px"><span class="qc-rot">Tempo</span><span class="aq-cv aq-g" data-aq="tempo">' + relogio(v.decorridoS) + '</span></div>'
+        + '<div class="aq-c" style="flex-basis:112px"><span class="qc-rot">Δ vs melhor (aqui)</span><span class="aq-cv aq-g ' + (d == null ? 'qc-neutro' : d <= 0 ? 'qc-ganhou' : 'qc-perdeu') + '" data-aq="delta">' + (d == null ? '—' : qcSinal(d, 2)) + '</span></div>'
+        + '<div class="aq-c" style="flex-basis:86px"><span class="qc-rot">Velocidade</span><span class="aq-cv aq-m" data-aq="kmh">' + (q.kmh == null ? '—' : Math.round(q.kmh) + '<small>km/h</small>') + '</span></div>'
+        + '<div class="aq-c" style="flex-basis:72px"><span class="qc-rot">Última</span><span class="aq-cv aq-m">' + relogio(q.ultimaS) + '</span></div>'
+        + '<div class="aq-c" style="flex-basis:72px"><span class="qc-rot">Melhor</span><span class="aq-cv aq-m qc-ganhou">' + relogio(q.melhor && q.melhor.tempoS) + '</span></div>'
+        + quadrante(q) + '</div>';
+      // escala da barrinha do Δ no TEMPO = o maior |Δ tempo| entre as curvas que não são a referência
+      var escalaD = 0;
+      q.curvas.forEach(function(c){ var x = c.delta && c.delta.tempoS; if(!c.ehRef && x != null) escalaD = Math.max(escalaD, Math.abs(x)); });
+      h += '<div class="aq-tab"><div class="aq-fundo"><span></span><span class="f0"></span><span class="f1"></span><span class="f2"></span><span class="f3"></span><span class="f4"></span></div>'
+        + '<div class="aq-grade aq-cab"><div>CURVA</div>' + QC.map(function(col){ return '<div class="aq-h">' + col.rot + (col.un ? '<span class="aq-un">' + col.un + '</span>' : '') + '</div>'; }).join('') + '</div>'
+        + '<div class="aq-corpo">' + q.curvas.map(function(c){
+          var agora = c.estado === 'agora', aguard = c.estado === 'aguardando', maisp = !!(c.maisPerdeu && q.perda);
+          var sub = agora ? 'passando agora' + (c.aoVivo ? ' · ao vivo' : '') : aguard ? 'aguardando' : c.ehRef ? 'é a referência' : '';
+          var lin = '<div class="aq-grade aq-lin' + (agora ? ' aq-agora' : '') + (aguard ? ' aq-aguard' : '') + (maisp ? ' aq-maisp' : '') + '" data-aq-curva="' + c.i + '">'
+            + '<div class="aq-brilho"></div>' + (agora || maisp ? '<div class="aq-barra"></div>' : '')
+            + '<div class="aq-nome"><b>' + esc(c.nome) + '</b>' + (sub ? '<span>' + sub + '</span>' : '') + (maisp ? '<em>Mais perdeu</em>' : '') + '</div>'
+            + '<div class="aq-tag"><i>Melhor</i>' + (c.aoVivo ? '<i class="aq-vivo">Ao vivo</i>' : '<i>Última</i>') + '</div>';
+          QC.forEach(function(col, i){
+            var m = c.melhor ? c.melhor[col.k] : null, u = c.ultima ? c.ultima[col.k] : null, dl = c.delta ? c.delta[col.k] : null, dt = '', cls = 'qc-neutro', barra = '';
+            var tempo = i === QC.length - 1;
+            if(c.ehRef && u != null){ if(tempo) dt = '<span class="aq-ref">REF</span>'; }
+            else if(dl != null){
+              cls = col.bom === 0 || Math.abs(dl) < (col.c ? 0.05 : 0.5) ? 'qc-neutro' : dl * col.bom > 0 ? 'qc-ganhou' : 'qc-perdeu';
+              dt = '<span class="' + cls + '">' + qcSinal(dl, col.c) + '</span>';
+              if(tempo && !agora && Math.abs(dl) >= 0.05 && escalaD > 0){
+                var n = Math.max(4, Math.min(1, Math.abs(dl) / escalaD) * 46.56);
+                barra = '<i class="aq-dbar ' + (dl <= 0 ? 'qc-ganhou' : 'qc-perdeu') + '" style="width:' + n.toFixed(1) + 'px"></i>';
+              }
+            }
+            lin += '<div class="aq-col' + (tempo ? ' aq-t' : '') + '">'
+              + '<div class="aq-lm"><span class="' + (m == null ? 'aq-vz' : '') + '">' + qcN(m, col.c) + '</span><span class="aq-d"></span></div>'
+              + '<div class="aq-lu"><span class="' + (u == null ? 'aq-vz' : '') + '">' + qcN(u, col.c) + '</span><span class="aq-d">' + dt + '</span></div>' + barra + '</div>';
+          });
+          if(agora) lin += '<div class="aq-trilho"></div><div class="aq-prog" style="width:' + ((c.progresso || 0) * 100).toFixed(1) + '%;background:' + trilha(c) + '"></div>';
+          return lin + '</div>';
+        }).join('') + '</div></div>';
+      var pd = q.perda, s = q.somaDeltaS;
+      h += '<div class="aq-perda" data-aq-perda><span class="aq-tr"></span><div><span class="aq-pt">Melhor oportunidade de melhorar</span>'
+        + (pd ? '<span class="aq-pf"><b>' + esc(pd.frase.split(':')[0]) + '</b>' + esc(pd.frase.slice(pd.frase.indexOf(':'))) + '</span>'
+          : '<span class="aq-pf aq-fora">' + (q.refVolta ? 'nenhuma curva perdeu para a melhor na última volta válida' : 'aguardando uma volta válida') + '</span>')
+        + '</div></div>';
+      h += '<div class="aq-pe"><span><i style="background:#38BCFF"></i>acelera</span><span><i style="background:#FF5A4E"></i>freia</span>'
+        + '<span class="aq-soma">' + (s == null ? '' : 'Falta para a ideal nas curvas <b class="' + (Math.abs(s) < 0.05 ? 'qc-neutro' : s < 0 ? 'qc-ganhou' : 'qc-perdeu') + '">' + qcSinal(s, 2) + ' s</b>')
+        + (q.idealTrechosS == null ? '' : (s == null ? '' : ' · ') + 'Ideal pelos trechos <b>' + relogio(q.idealTrechosS) + '</b>') + '</span></div>';
+    }
+    var e = pinta('aq-quadro', h);
+    if(e) e.classList.toggle('tv-parado', !fresco());
+    if(e && e.__aqNomes !== HTML['aq-quadro']){ e.__aqNomes = HTML['aq-quadro']; encolherNomes(e); }
+  }
+  // nome da curva: como o app (lineLimit 1 + minimumScaleFactor 0,75) — encolhe até 75 % para caber, nunca corta com «…»
+  function encolherNomes(e){
+    e.querySelectorAll('.aq-nome b').forEach(function(b){
+      b.style.fontSize = '';
+      var cw = b.clientWidth, sw = b.scrollWidth;
+      if(cw > 0 && sw > cw) b.style.fontSize = (12 * Math.max(0.75, cw / sw)).toFixed(2) + 'px';
+    });
+  }
+
+  // ── STINT (QuadroStint do app): plano do celular × o que o carro fez (pacote().plano)
+  function desenharStint(pl, q){
+    var h = '<span class="aq-st">Stint</span>';
+    if(pl == null) h += '<span>lendo…</span>';
+    else if(!pl.tem) h += '<span>nenhum plano gravado para este carro</span>';
+    else {
+      var box = pl.paradas.length ? 'box na ' + pl.paradas.map(function(x){ return x.volta; }).join(', ') : 'sem parada';
+      h += '<span><b>' + (pl.voltas != null ? pl.voltas + ' voltas' : 'voltas —') + '</b> · ' + box + '</span>';
+      if(!pl.deHoje) h += '<span class="aq-sfora">' + (pl.dia ? pl.dia.split('-').reverse().slice(0, 2).join('/') : '—') + ' · não é de hoje</span>';
+      else {
+        var n = q && q.volta && q.volta.n != null ? q.volta.n : null, pp = pl.proximaParada;
+        h += '<span>' + (n != null ? 'volta ' + n : 'feitas ' + pl.feitas) + (pl.voltas != null ? ' de ' + pl.voltas : '') + (pl.faltam != null ? ' · faltam ' + pl.faltam : '') + '</span>';
+        if(pp) h += '<span><b class="aq-sbox">box na volta ' + pp.volta + '</b>' + (pp.emVoltas === 1 ? ' (próxima)' : ' (em ' + pp.emVoltas + ')') + '</span>';
+      }
+    }
+    pinta('aq-stint', h, true);
+  }
+
+  // ── BARRA DA FREADA (BarraFreadaView/NumerosFreadaView): 0 em cima = 30 m depois do ápice; base = 300 m antes
+  var FR = null;
+  function desenharFreada(s){
+    var b = null;
+    try { b = barraDaFreada(s || null); } catch(e){ b = null; }
+    var wrap = el('aq-freada'); if(!wrap) return;
+    if(!FR){ FR = document.createElement('canvas'); wrap.appendChild(FR); }
+    var k = escala() * (window.devicePixelRatio || 1), W = 48, H = 319;
+    if(FR.width !== Math.round(W * k)){ FR.width = Math.round(W * k); FR.height = Math.round(H * k); }
+    var g = FR.getContext('2d'); g.setTransform(k, 0, 0, k, 0, 0); g.clearRect(0, 0, W, H);
+    var esc_ = b && b.escalaM || 300, total = esc_ + 30;
+    function y(a){ return (Math.max(-30, Math.min(esc_, a)) + 30) / total * H; }
+    var l = (W - 3) / 2, r = Math.min(3, l / 2);
+    function caixa(x, cor){ g.fillStyle = cor; g.beginPath(); g.roundRect ? g.roundRect(x, 0, l, H, r) : g.rect(x, 0, l, H); g.fill(); }
+    caixa(0, 'rgba(134,201,162,.30)'); caixa(l + 3, 'rgba(40,45,52,.85)');
+    g.fillStyle = 'rgba(255,255,255,.10)';
+    for(var m = 100; m < esc_; m += 100){ g.fillRect(0, y(m) - 0.25, W, 0.5); }
+    g.fillStyle = 'rgba(212,175,55,.75)'; g.fillRect(0, y(0) - 0.6, W, 1.2);
+    function lado(d, x){
+      if(!d || !d.ok || !d.freou) return;
+      var t = d.trilha || [];
+      g.fillStyle = 'rgba(255,90,78,.95)';
+      for(var i = 0; i + 1 < t.length; i++){
+        var w = l * Math.min(1, Math.max(0, -t[i].g / 1.2)); if(w <= 0) continue;
+        var y1 = y(t[i].a), y2 = y(t[i + 1].a);
+        g.fillRect(x + (l - w) / 2, Math.min(y1, y2), w, Math.max(0.5, Math.abs(y2 - y1)));
+      }
+      g.fillStyle = '#EEF1F5';
+      if(d.pisouAntesM != null) g.fillRect(x, y(d.pisouAntesM) - 1, l, 2);
+      if(!d.freando && d.soltouAntesM != null){ g.globalAlpha = 0.7; g.fillRect(x, y(d.soltouAntesM) - 0.5, l, 1); g.globalAlpha = 1; }
+      if(d.freando){ g.strokeStyle = '#FF5A4E'; g.lineWidth = 1.2; g.beginPath(); g.roundRect ? g.roundRect(x + 0.6, 0.6, l - 1.2, H - 1.2, r) : g.rect(x + 0.6, 0.6, l - 1.2, H - 1.2); g.stroke(); }
+    }
+    if(b){ lado(b.melhor, 0); lado(b.agora, l + 3); }
+    function n(v){ return v == null ? '–' : String(Math.round(v)); }
+    var ag = b && b.agora && b.agora.ok && b.agora.freou ? b.agora : null, me = b && b.melhor && b.melhor.ok && b.melhor.freou ? b.melhor : null;
+    function linha(rot, a, mm){ return '<span class="aq-fr">' + rot + '</span><span class="aq-fl"><span class="aq-fa">' + n(a) + '</span><span class="aq-fm">' + n(mm) + '</span></span>'; }
+    pinta('aq-fnum', '<span class="aq-fc" data-aq-fcurva>' + esc(b && b.curva ? String(b.curva.nome).toUpperCase() : 'FREADA') + '</span>'
+      + linha('PISOU', ag && ag.pisouAntesM, me && me.pisouAntesM)
+      + linha('FREADA', ag && !ag.freando ? ag.distanciaM : null, me && me.distanciaM)
+      + linha('KM/H', ag && ag.kmhPisou, me && me.kmhPisou));
+  }
+
+  function pintar(){
+    if(!ligado()) return;
+    var t = window.__tvGps || {}, bl = t.blocos || null, q = bl && bl.quadro || null;
+    desenharVolta(q);
+    desenharVoltas(bl && bl.colunaVoltas);
+    desenharQuadroApp(q);
+    desenharFreada(t.ultimo);
+    desenharStint(bl ? bl.plano : null, q);
+  }
+  setInterval(pintar, 250);
+
+  // ── POSIÇÃO NA PISTA (PosicaoNaPista + PisoCorrendo + LuzDoCarro + SeguidorSuave do app), no compasso da tela
+  function Seguidor(){ this.v = null; this.vel = 0; this.t = null; }
+  Seguidor.prototype.passo = function(alvo, agora){   // mola crítica 0,20 s (ω = 10), nunca passa do alvo
+    if(alvo == null){ this.v = null; this.vel = 0; this.t = agora; return null; }
+    var dt = this.t == null ? 0 : (agora - this.t) / 1000; this.t = agora;
+    if(this.v == null || dt > 1 || !(dt >= 0)){ this.v = alvo; this.vel = 0; return alvo; }
+    var w = 10, dif = this.v - alvo, temp = (this.vel + w * dif) * dt, decai = Math.exp(-w * dt);
+    var novo = alvo + (dif + temp) * decai; this.vel = (this.vel - w * temp) * decai;
+    if((dif > 0 && novo < alvo) || (dif < 0 && novo > alvo)){ novo = alvo; this.vel = 0; }
+    if(Math.abs(novo - alvo) < 0.0005 && Math.abs(this.vel) < 0.0005){ novo = alvo; this.vel = 0; }
+    this.v = novo; return novo;
+  };
+  var IMG = {}, segX = new Seguidor(), segG = new Seguidor(), segK = new Seguidor();
+  ['carro-traseira', 'carro-traseira-freio'].forEach(function(nome){
+    fetch('/web/command-box/carro-traseira/' + nome + '.png').then(function(r){ return r.ok ? r.blob() : null; }).then(function(b){
+      if(!b) return; var im = new Image(); im.onload = function(){ IMG[nome] = im; }; im.src = URL.createObjectURL(b);
+    }).catch(function(){});
+  });
+  // grãos do asfalto (semente fixa, como no app)
+  var GRAOS = (function(){ var r = 20261108 >>> 0, out = [];
+    function prox(){ r = (Math.imul(r, 1664525) + 1013904223) >>> 0; return (r >>> 8) / 16777216; }
+    for(var i = 0; i < 360; i++){ var x = prox(), yy = prox(), claro = prox() > 0.5; out.push({ x: x, y: yy, claro: claro }); }
+    return out; })();
+  var PNEUS = [[.07,.10,9],[.16,.62,13],[.29,.34,7],[.38,.85,11],[.47,.18,8],[.58,.55,12],[.66,.05,9],[.77,.74,14],[.86,.30,8],[.94,.90,10]];
+  function resto(v, m){ var x = v % m; return x < 0 ? x + m : x; }
+  var POS = null, andou = 0, kmhAnt = 0, tAnt = null, luzF = 0, luzA = 0, fotoF = 0;
+  function piso(g, kmh){
+    var W = 512, H = 27, meio = W / 2, TOPO = 0.70, L = (47.549 / 1.608) / (TOPO + 0.30 * 26.5 / 27), CAM = 17;
+    var alcance = CAM * (1 / TOPO - 1), MEIA = 6, FORA = 7, BORDA = meio / (L * TOPO) + 1;
+    function sz(z){ return CAM / (CAM + Math.max(0, Math.min(alcance, z))); }
+    function linha(s){ return H * (s - TOPO) / 0.30; }
+    function chao(z1, z2, xa, xb){
+      var s1 = sz(z1), s2 = sz(z2);
+      g.beginPath(); g.moveTo(meio + xa * L * s1, linha(s1)); g.lineTo(meio + xb * L * s1, linha(s1));
+      g.lineTo(meio + xb * L * s2, linha(s2)); g.lineTo(meio + xa * L * s2, linha(s2)); g.closePath(); g.fill();
+    }
+    function degrade(a, b, c){ var gr = g.createLinearGradient(0, 0, 0, H); gr.addColorStop(0, a); gr.addColorStop(0.5, b); gr.addColorStop(1, c); return gr; }
+    var z;
+    g.fillStyle = degrade('#14241A', '#1B3022', '#21392A'); chao(0, alcance, -BORDA, -FORA); chao(0, alcance, FORA, BORDA);
+    g.fillStyle = 'rgba(0,0,0,.16)';
+    for(z = -resto(andou, 6); z < alcance; z += 6){ chao(z, z + 3, -BORDA, -FORA); chao(z, z + 3, FORA, BORDA); }
+    g.fillStyle = '#F4F4F2'; chao(0, alcance, -FORA, -MEIA); chao(0, alcance, MEIA, FORA);
+    g.fillStyle = '#D7262E';
+    for(z = -resto(andou, 2.4); z < alcance; z += 2.4){ chao(z, z + 1.2, -FORA, -MEIA); chao(z, z + 1.2, MEIA, FORA); }
+    g.fillStyle = degrade('#5C616D', '#42464E', '#30353C'); chao(0, alcance, -MEIA, MEIA);
+    g.save();
+    var s0 = sz(0), sA = sz(alcance);
+    g.beginPath(); g.moveTo(meio - MEIA * L * s0, linha(s0)); g.lineTo(meio + MEIA * L * s0, linha(s0));
+    g.lineTo(meio + MEIA * L * sA, linha(sA)); g.lineTo(meio - MEIA * L * sA, linha(sA)); g.closePath(); g.clip();
+    g.fillStyle = 'rgba(0,0,0,.13)';
+    for(z = -resto(andou, 2.4); z < alcance; z += 2.4) chao(z, z + 1.2, -MEIA, MEIA);
+    var estica = (H / 0.30 / 17) * ((kmh || 0) / 3.6 / 60);
+    GRAOS.forEach(function(gr){
+      var zz = resto(gr.y * 12.75 - andou, 12.75); if(zz >= alcance) return;
+      var s = sz(zz); g.fillStyle = gr.claro ? 'rgba(255,255,255,.13)' : 'rgba(0,0,0,.22)';
+      g.fillRect(meio + (2 * gr.x - 1) * MEIA * L * s, linha(s), Math.max(0.6, 0.6 * s), (0.55 + estica) * s * s);
+    });
+    g.fillStyle = 'rgba(0,0,0,.14)';
+    PNEUS.forEach(function(p){
+      var comp = p[2] * 0.2, zz = -comp + resto(p[1] * 15 - andou, 15), xc = (2 * p[0] - 1) * MEIA, hw = 0.45 / L;
+      chao(zz, zz + comp, xc - hw, xc + hw);
+    });
+    g.fillStyle = 'rgba(255,255,255,.14)';
+    for(z = resto(-andou, 3.6); z < alcance; z += 3.6){ var s = sz(z); g.fillRect(meio - MEIA * L * s, linha(s), 2 * MEIA * L * s, Math.max(0.6, 0.9 * s * s)); }
+    g.restore();
+    g.strokeStyle = 'rgba(245,240,224,.10)'; g.lineWidth = 0.75;
+    g.beginPath(); g.moveTo(meio - MEIA * L * s0, linha(s0)); g.lineTo(meio - MEIA * L * sA, linha(sA));
+    g.moveTo(meio + MEIA * L * s0, linha(s0)); g.lineTo(meio + MEIA * L * sA, linha(sA)); g.stroke();
+  }
+  function quadroPosicao(agora){
+    requestAnimationFrame(quadroPosicao);
+    if(!ligado()) return;
+    var wrap = el('aq-pos'); if(!wrap) return;
+    if(!POS){ POS = document.createElement('canvas'); wrap.appendChild(POS); }
+    var k = escala() * (window.devicePixelRatio || 1), W = 512, H = 45, OY = 16;
+    if(POS.width !== Math.round(W * k)){ POS.width = Math.round(W * k); POS.height = Math.round(H * k); }
+    var g = POS.getContext('2d'); g.setTransform(k, 0, 0, k, 0, 0); g.clearRect(0, 0, W, H);
+    var t = window.__tvGps || {}, p = t.posicao || (t.blocos && t.blocos.posicao) || null, vivo = !!t.fresco;
+    // esteira do piso: km/h do GPS seguido pela mola; abaixo de 3 km/h o chão para
+    var dt = tAnt == null ? 0 : Math.min(0.1, Math.max(0, (agora - tAnt) / 1000)); tAnt = agora;
+    var alvo = vivo && typeof t.kmh === 'number' ? Math.max(0, t.kmh) : 0; if(alvo < 3) alvo = 0;
+    var v = segK.passo(alvo, agora); var kmh = alvo <= 0 && v < 0.5 ? 0 : v;
+    andou += (kmhAnt + kmh) / 2 / 3.6 * dt; kmhAnt = kmh;
+    g.save(); g.translate(0, OY); piso(g, kmh); g.restore();
+    g.globalCompositeOperation = 'destination-in';
+    var m = g.createLinearGradient(0, OY, 0, OY + 27 * 0.24); m.addColorStop(0, 'rgba(0,0,0,0)'); m.addColorStop(1, 'rgba(0,0,0,1)');
+    g.fillStyle = m; g.fillRect(0, 0, W, H);
+    g.globalCompositeOperation = 'source-over';
+    // fileira do carro (margem 12 dos 2 lados), legenda nos cantos de cima, atrás do carro
+    g.save(); if(!vivo) g.globalAlpha = 0.45;
+    g.font = '6.5px "JetBrains Mono","SF Mono",Menlo,monospace'; g.fillStyle = 'rgba(245,240,224,.5)'; g.textBaseline = 'middle';
+    g.textAlign = 'left'; g.fillText('esquerda', 2, OY + 4.5); g.textAlign = 'right'; g.fillText('direita', W - 2, OY + 4.5);
+    var c = p && p.carro, gh = c && p.ghost;
+    function xDe(f){ return Math.max(12, Math.min(W - 12, W / 2 + f * 177.42)); }
+    if(!c){
+      segX.passo(null, agora); segG.passo(null, agora);
+      g.font = '7px "JetBrains Mono","SF Mono",Menlo,monospace'; g.textAlign = 'center'; g.fillStyle = 'rgba(245,240,224,.5)';
+      g.fillText((p ? p.motivo || 'sem posição' : 'aguardando o carro na pista'), W / 2, OY + 9);
+      g.restore(); return;
+    }
+    var x = xDe(segX.passo(c.frac, agora));
+    if(gh){
+      var xg = xDe(segG.passo(gh.frac, agora));
+      g.save(); g.globalAlpha *= gh.alem ? 0.55 : 1; g.beginPath(); g.arc(xg, OY + 24, 3, 0, Math.PI * 2);
+      g.fillStyle = '#F5F0E0'; g.fill(); g.lineWidth = 1; g.strokeStyle = 'rgba(2,3,10,.85)'; g.stroke(); g.restore();
+    } else segG.passo(null, agora);
+    var cw = 47.55, ch = 36.65, cy = OY + 8.174, esc2 = ch / 370;
+    g.save(); if(c.alem) g.globalAlpha *= 0.55;
+    g.save(); g.filter = 'blur(1.6px)'; g.fillStyle = 'rgba(0,0,0,.55)'; g.beginPath(); g.ellipse(x, OY + 25.9, 51.35 / 2, 4.9 / 2, 0, 0, Math.PI * 2); g.fill(); g.restore();
+    var piscaOn = Math.floor(agora / 250) % 2 === 0, verde = !!p.verde && piscaOn;
+    var gl = typeof p.gl === 'number' ? p.gl : null, parado = !vivo;
+    var fr = parado ? 0 : p.fase === 'freio' ? (gl == null ? 0.35 : Math.max(0.35, Math.min(1, Math.abs(gl) / 0.9))) : 0;
+    var ac = parado ? 0 : p.fase === 'acel' ? (gl == null ? 0.35 : Math.max(0.35, Math.min(1, gl / 0.35))) : 0;
+    var f = Math.min(1, dt / 0.12 || 1); luzF += (fr - luzF) * f; luzA += (ac - luzA) * f; fotoF += ((fr > 0 ? 1 : 0) - fotoF) * f;
+    if(IMG['carro-traseira']){
+      g.save(); g.shadowColor = verde ? '#3FE08C' : 'rgba(0,0,0,.6)'; g.shadowBlur = verde ? 8 : 3;
+      g.drawImage(IMG['carro-traseira'], x - cw / 2, cy - ch / 2, cw, ch); g.restore();
+      if(verde){ g.save(); g.shadowColor = '#3FE08C'; g.shadowBlur = 4; g.drawImage(IMG['carro-traseira'], x - cw / 2, cy - ch / 2, cw, ch); g.restore(); }
+      if(fotoF > 0.01 && IMG['carro-traseira-freio']){ g.save(); g.globalAlpha *= fotoF; g.drawImage(IMG['carro-traseira-freio'], x - cw / 2, cy - ch / 2, cw, ch); g.restore(); }
+    } else { g.fillStyle = COR_FASE_P[p.fase] || '#F5F0E0'; g.beginPath(); g.arc(x, cy, 6, 0, Math.PI * 2); g.fill(); }
+    function pt(px, py){ return [x + (px - 240) * esc2, cy + (py - 185) * esc2]; }
+    if(luzF > 0.01){
+      g.save(); g.globalAlpha *= 0.55 + 0.45 * luzF; g.globalCompositeOperation = 'lighter';
+      [[57.4, 169.4, 17.55], [421, 169.8, 17.55], [135.6, 36.8, 12.15], [341.8, 36.8, 12.15]].forEach(function(h){
+        var q = pt(h[0], h[1]), rr = h[2] / 2, gr = g.createRadialGradient(q[0], q[1], 0, q[0], q[1], rr);
+        gr.addColorStop(0, 'rgba(255,42,31,.85)'); gr.addColorStop(1, 'rgba(255,42,31,0)'); g.fillStyle = gr; g.fillRect(q[0] - rr, q[1] - rr, rr * 2, rr * 2);
+      });
+      g.restore();
+    }
+    if(luzA > 0.01){
+      var sc = piscaOn ? 1 / 0.82 : 1;
+      g.save(); g.globalAlpha *= luzA; g.globalCompositeOperation = 'lighter'; g.shadowColor = '#3FA9FF'; g.shadowBlur = 5.4;
+      [[45.7, 279.8], [45.7, 307.1], [434.5, 279.9], [435.1, 307]].forEach(function(h){
+        var q = pt(h[0], h[1]), rr = 9.18 / 2 * sc, gr = g.createRadialGradient(q[0], q[1], 0, q[0], q[1], rr);
+        gr.addColorStop(0, '#FFFFFF'); gr.addColorStop(0.5, '#3FA9FF'); gr.addColorStop(1, 'rgba(21,96,255,0)');
+        g.fillStyle = gr; g.beginPath(); g.arc(q[0], q[1], rr, 0, Math.PI * 2); g.fill();
+      });
+      g.restore();
+    }
+    g.restore(); g.restore();
+  }
+  var COR_FASE_P = { freio: '#FF5A4E', acel: '#38BCFF', alivio: '#9AA3B2' };
+  requestAnimationFrame(quadroPosicao);
+  window.__tvArranjoApp = { pintar: pintar };   // sonda das fotos/travas
 </script>
 </body>
 </html>

@@ -297,3 +297,38 @@ Pedido do Flávio (janela «P1BOX - TV do navegador desatualizada», ttys005, se
 - Passe bate: território p1box-tv-igual-app-1108 vivo (ttys005); meu diff no mockup = só o escalar() (3 linhas); fotos 2 × 480×370 em
   web/command-box/carro-traseira/; servidor 5207 responde 200; último commit e266a007e 19:23 (janela «carro suave»), nada novo depois.
 - Sigo do item 2: escrever a camada «ARRANJO DO APP 08/11» no fim do mockup (lendo só os trechos com nomes de campo que a ficha não guarda).
+
+### 1108-1944 — feito nesta rodada (estado SEGURO, nada publicado, nada commitado)
+- FEITO: camada «ARRANJO DO APP 08/11» ESCRITA e inserida antes do </body> final do mockup (+557 linhas: <style> + <script type=module>
+  com barraDaFreada; peças .aq-volta/.aq-voltas/.aq-quadro/.aq-freada/.aq-fnum/.aq-pos/.aq-stint; window.__tvArranjoApp.pintar para sonda).
+  Fonte da camada: /private/tmp/claude-501/-Users-imac/84c968b6-9335-4543-9041-7b45d583f55d/scratchpad/camada-arranjo-app.html · mockup ANTES da camada: /private/tmp/claude-501/-Users-imac/84c968b6-9335-4543-9041-7b45d583f55d/scratchpad/mockup-antes-camada.html (voltar = copiar de volta).
+- FEITO: laço de 40 ms agora publica window.__tvGps.posicao (1 linha). Sintaxe do script da camada: node --check OK.
+- Halos das lanternas conferidos no Swift (linha 1028): opacidade freando > 0 ? .55 + .45·freando : 0; foto -freio 1/0.
+- FALTA (próximo passo): foto local 1920×1080 (foto2.mjs, speed=40, 45 s) × foto do app e acertos finos; travas smoke:tv-* +
+  smoke:arquitetura + smoke:montar-p1box-tv; commit só dos meus arquivos; pacote/prévia/conferir/promover; abrir aba; avisar janelas; liberar território.
+
+## RETOMADA 1108-1953 (08/11 ~20h) — conferido agora × passe
+- Passe bate: território p1box-tv-igual-app-1108 vivo (ttys005); camada «ARRANJO DO APP 08/11» presente no mockup (1 ocorrência);
+  backup e fonte da camada no scratchpad 84c968b6 (3 arquivos 19:53); foto2.mjs e foto do simulador existem; 5207 responde 200.
+- Auto-save 06b38b371 (19:53) já levou ao histórico a ficha, as 2 fotos carro-traseira e o escalar(); a camada (+558) segue só no disco.
+- Sigo do item 1: foto local 1920×1080 × foto do app.
+
+### 1108-1953 — feito nesta rodada (estado SEGURO, nada publicado, nada commitado além do auto-save)
+- FOTOGRAFADO: local × app (sim-F04A1F9D) — arranjo bate (VOLTA, VOLTAS, vídeo, faixa, mapa, quadro, volta inteira, visões, Stint
+  nas mesmas frações da tela). Com dados (replay-tv=sessao-2026-10-31T14-19-34-408, pulo p/ fim da V2 + 22 s): VOLTA 3, coluna
+  V1/V2, quadro Melhor/Última com etiquetas e REF, barra da freada desenhada (pisou 183 · freada 137 · km/h 162), carro c/ luz de freio.
+  Fotos: /private/tmp/claude-501/-Users-imac/0d904d56-9780-4c42-bcb4-fc987425954f/scratchpad/local-{1,3,5,6}.png. Erros JS: 0 (só ERR_FAILED da sala de vídeo).
+- ACERTOS (do Swift): marca alinhada à esquerda + filete 0,5 (CabecalhoGeral 137-155); cabeçalho do quadro «ENTRADA FREADA VMin
+  SAÍDA TEMPO» sem caixa-alta forçada, tracking .16 (linha ~1409); nome da curva ENCOLHE até 75 % em vez de «…» (LinhaCurva
+  minimumScaleFactor 0,75 → encolherNomes(); RETA OPOSTA = 11,56 px); subtítulo do glass 10 px (app encolhe, 0,7) — cabe, folga 27.
+- NÃO é defeito: selo longo «DEV · VOLTA GRAVADA…» por cima das células só no replay-gps (o app usa o mesmo texto e posição);
+  replay-tv deixa faixa vazia embaixo (barra do replay) — comportamento antigo. Linhas 0,07 entre curvas existem no app (1538-1544).
+- TRAVAS: 17/17 verdes (smoke:tv-* 15 + montar-p1box-tv + arquitetura; logs smoke-*.log no scratchpad acima). Elas testam o cérebro,
+  NÃO a camada visual — a prova da camada são as fotos.
+- FALTA: commit só do mockup + ficha; pacote (git archive + montar-p1box-tv) + prévia + conferir-p1box-no-ar + promover; PLANO-MIGRACAO;
+  abrir a aba; avisar «força G invertida» e «carro suave»; liberar território.
+
+## RETOMADA 1108-2009 (08/11 ~20h15) — conferido agora × passe
+- Passe bate: território p1box-tv-igual-app-1108 vivo (ttys005); git status = só mockup (+570/−1) e esta ficha; último commit 06b38b371
+  (auto-save 19:53), nada de outra janela depois; package.json da «carro suave» não aparece mais modificado (auto-save levou).
+- Sigo do item 1 do passe: commit dos 2 arquivos → pacote → prévia → conferir → promover → foto do ar → PLANO-MIGRACAO → aba → avisos → liberar.
