@@ -14,43 +14,55 @@ setlocal
 chcp 65001 >nul
 title P1 FAST - AO VIVO
 
-REM Guarda de instancia unica (auditoria 2026-07-11): se a tela do piloto JA esta
-REM no ar, nao sobe NADA de novo (nem outra aba de video, nem outro exe). Vale pro
-REM clique duplo no icone e pra qualquer redisparo da vigia.
+REM UM CLIQUE (08/11/2026, pedido do Flavio: "executar o P1 Fast e tudo funciona sozinho"):
+REM  - o servidor de video sobe SEMPRE (se ja roda um atual, ele mesmo sai) e reabre a pagina da
+REM    camera sozinho no canal do carro se ela fechar (servidor v6, -Canal);
+REM  - a pagina so abre se nenhuma aba estiver batendo (clicar 2x nao empilha abas);
+REM  - o cockpit so sobe se ainda nao estiver aberto (o RaceBox conversa com um programa por vez);
+REM  - camera e RaceBox podem ser ligados antes ou depois: a pagina re-escolhe a camera quando ela
+REM    aparece na USB e o cockpit varre o Bluetooth ate achar o RaceBox.
+set "CANAL=cockpit-bubi-live"
+set "EXE=%~dp0P1Fast.Cockpit.UI\bin\x64\Release\net8.0-windows10.0.19041.0\P1Fast.Cockpit.UI.exe"
+
+REM 1) servidor de video local (serve a pagina + /api/room; reabre a pagina no canal do carro)
+start "Servidor de video P1 Fast" /min powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0servidor-video-local.ps1" -Canal %CANAL%
+timeout /t 4 >nul
+
+REM 2) pagina da camera (video + Apple TV), por tras - so se nenhuma aba estiver viva
+powershell -NoProfile -Command "try { $v = Invoke-RestMethod 'http://localhost:8765/api/vivo' -TimeoutSec 3; if ($v.ageMs -ge 0 -and $v.ageMs -lt 15000) { exit 0 } } catch { }; exit 1"
+if errorlevel 1 (
+  start "" "http://localhost:8765/?canal=%CANAL%"
+  timeout /t 3 >nul
+) else (
+  echo Pagina da camera ja esta aberta.
+)
+
+REM 3) cockpit do piloto: se ja esta no ar, pronto (nao sobe outra copia)
 tasklist /FI "IMAGENAME eq P1Fast.Cockpit.UI.exe" 2>nul | find /I "P1Fast.Cockpit.UI.exe" >nul
 if not errorlevel 1 (
-  echo P1 Fast ja esta no ar - nada a fazer.
+  echo P1 Fast ja esta no ar - video conferido, nada mais a fazer.
   timeout /t 3 >nul
   exit /b 0
 )
 
-REM AO VIVO roda o build RELEASE (otimizado). Nunca subir um binario velho de Debug em
-REM silencio: se o Release nao existir, PARA com mensagem clara (nao cai pro Debug).
-set "EXE=%~dp0P1Fast.Cockpit.UI\bin\x64\Release\net8.0-windows10.0.19041.0\P1Fast.Cockpit.UI.exe"
-
+REM 4) AO VIVO roda o build RELEASE. Se ainda nao existe neste notebook, compila (1a vez leva minutos).
+REM    Nunca cai no Debug em silencio.
 if not exist "%EXE%" (
   echo.
-  echo [ERRO] Nao encontrei o cockpit RELEASE em:
-  echo   %EXE%
+  echo  Primeira vez: compilando o cockpit RELEASE, aguarde...
+  set "MSBUILDDISABLENODEREUSE=1"
+  call dotnet build "%~dp0P1Fast.Cockpit.UI\P1Fast.Cockpit.UI.csproj" -c Release -p:Platform=x64 -nologo -v q -nodeReuse:false
+  call dotnet build-server shutdown >nul 2>&1
+)
+if not exist "%EXE%" (
   echo.
-  echo Provavel: o .exe ainda nao foi buildado em RELEASE neste notebook.
-  echo   Build:  dotnet build P1Fast.Cockpit.UI\P1Fast.Cockpit.UI.csproj -c Release -p:Platform=x64
+  echo [ERRO] O cockpit RELEASE nao compilou e nao existe em:
+  echo   %EXE%
+  echo O video segue no ar; so a tela do piloto nao subiu.
   echo.
   pause
   exit /b 1
 )
-
-REM 1) servidor de video local (serve a pagina corrigida + repassa /api/room)
-start "Servidor de video P1 Fast" /min powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0servidor-video-local.ps1"
-
-REM 2) tempo do servidor subir
-timeout /t 3 >nul
-
-REM 3) video por tras (liga sozinho)
-start "" "http://localhost:8765/"
-
-REM 4) tempo da pagina carregar e a transmissao comecar
-timeout /t 3 >nul
 
 REM 5) tela do piloto em TELA CHEIA, POR CIMA, na 2a tela (a do carro).
 REM    --display-index usa a MESMA numeracao da Configuracao de Tela do Windows.

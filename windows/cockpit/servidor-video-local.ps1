@@ -5,7 +5,11 @@
 #  Com isso o vídeo roda sem depender do deploy no Vercel (Mac).
 #  localhost é "contexto seguro" -> a câmera funciona normalmente.
 # ============================================================================
+# v6 (08/11/2026): -Canal diz em que canal a pagina da camera reabre sozinha. O icone P1 FAST - AO VIVO
+# passa -Canal cockpit-bubi-live (o canal do carro); o TESTE AO VIVO passa o de teste. Sem -Canal = teste.
+param([string]$Canal = 'cockpit-bubi-dev-teste')
 $ErrorActionPreference = 'SilentlyContinue'
+if ($Canal -notmatch '^cockpit-bubi-[a-z0-9-]{1,40}$') { $Canal = 'cockpit-bubi-dev-teste' }
 $root = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
 $prefix = 'http://localhost:8765/'
 $ROOM_BACKEND = 'https://fam-racing.vercel.app/api/video/room'
@@ -14,7 +18,7 @@ $EVENT_ID = 'p1-teste-aparelhos'
 # NOVO acha a porta ocupada por um VELHO (sem /api/vivo ou ver menor), ele encerra o velho
 # e assume — senao um servidor de dias atras seguraria a porta com codigo antigo pra sempre
 # (aconteceu de verdade: servidor de 07/07 vivo na auditoria de 11/07).
-$VERSAO = 5
+$VERSAO = 6
 
 # Gravacao do video transmitido (28/10/2026, pedido do Flavio): a pagina manda pedacos .webm em
 # POST /api/gravar/<arquivo> e este servidor ACRESCENTA no fim do arquivo, em ordem, aqui:
@@ -86,7 +90,7 @@ $vivoTs = $null
 # Desligar: P1FAST_SEM_REABRIR=1 no ambiente.
 $subiuEm = [DateTime]::UtcNow
 $ultimaReabertura = [DateTime]::MinValue
-$enderecoPagina = $prefix + '?canal=cockpit-bubi-dev-teste'
+$enderecoPagina = $prefix + '?canal=' + $Canal
 $SEM_BATIMENTO_S = 90
 $ENTRE_REABERTURAS_S = 300
 if ($env:P1FAST_SEM_REABRIR_S) { $SEM_BATIMENTO_S = [int]$env:P1FAST_SEM_REABRIR_S; $ENTRE_REABERTURAS_S = [int]$env:P1FAST_SEM_REABRIR_S * 3 }
@@ -116,7 +120,7 @@ while ($listener.IsListening) {
       if ($req.HttpMethod -eq 'POST') { $vivoTs = [DateTime]::UtcNow }
       $age = -1
       if ($null -ne $vivoTs) { $age = [int64](([DateTime]::UtcNow - $vivoTs).TotalMilliseconds) }
-      $bytes = [System.Text.Encoding]::UTF8.GetBytes('{"ageMs":' + $age + ',"ver":' + $VERSAO + '}')
+      $bytes = [System.Text.Encoding]::UTF8.GetBytes('{"ageMs":' + $age + ',"ver":' + $VERSAO + ',"canal":"' + ($enderecoPagina -replace '^.*canal=','') + '"}')
       $res.ContentType = 'application/json; charset=utf-8'
       $res.ContentLength64 = $bytes.Length
       $res.OutputStream.Write($bytes, 0, $bytes.Length)
@@ -190,7 +194,10 @@ while ($listener.IsListening) {
 
     if ($path -eq '/') {
       # guarda o endereco (com o canal) da pagina aberta por ultimo: a reabertura volta nele
-      $q = $req.Url.Query; if ($q -match '^\?canal=cockpit-bubi-[a-z0-9-]{1,40}$') { $enderecoPagina = $prefix + $q }
+      # v6: sem ?canal a pagina ouve o canal do carro (canalDaPagina) -> a reabertura tambem volta nele
+      $q = $req.Url.Query
+      if ($q -match '^\?canal=cockpit-bubi-[a-z0-9-]{1,40}$') { $enderecoPagina = $prefix + $q }
+      elseif ([string]::IsNullOrEmpty($q)) { $enderecoPagina = $prefix + '?canal=cockpit-bubi-live' }
       $path = '/web/teste-aparelhos/index.html'
     }
     $file = Join-Path $root ($path.TrimStart('/'))

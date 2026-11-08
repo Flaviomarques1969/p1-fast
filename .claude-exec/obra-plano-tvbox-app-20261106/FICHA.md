@@ -2082,3 +2082,11 @@ Ditado: «pode retirar os losangos, as bolas e os quadrados da pista na tela, po
 ### PEDIDO NOVO 08/11 ~02h40 — «P1 Fast liga tudo sozinho»
 Ele: ao executar o P1 Fast (o app do notebook) tudo funciona sem apertar botão: vídeo, câmera, GPS; os aparelhos podem ser ligados antes ou depois e o sistema conecta sozinho. O único botão é executar o P1 Fast.
 Levantamento começado: ícones de windows/cockpit/INSTALAR-ICONE.cmd = «P1 FAST - AO VIVO» (P1FAST-AO-VIVO.cmd, canal de produção cockpit-bubi-live) e «P1 FAST - TESTE AO VIVO» (TESTE-AO-VIVO.cmd, canal de teste); VIGIA-T4000.ps1 só dispara com a T4000 (obsoleta, injeção FuelTech). Falta: ler P1FAST-AO-VIVO.cmd/TESTE-AO-VIVO.cmd, o que o .exe faz com RaceBox (religa sozinho?), DJI (página já escolhe a Osmo e re-pica câmera), e desenhar o «um clique» (exe sobe servidor v5 + página; reconexão de câmera/RaceBox quando o aparelho aparece depois). Nada alterado ainda.
+
+### RETOMADA 1108-0238 (08/11 02h4x)
+Passe: levantamento, nada alterado. Conferido agora: relato da página 02:39:57 = VÍDEO no ar, APPLE TV no ar, GPS «aguardando cockpit» (o .exe não está aberto).
+Furos medidos na fonte: (1) app da Apple TV ouve cockpit-bubi-dev-appletv (ios/p1fast-tv/project.yml:36), o .exe AO VIVO publica cockpit-bubi-live (MainWindow.Live.cs) → GPS nunca chega à Apple TV;
+(2) servidor v5 só guarda o canal se a URL tiver ?canal= (linha 193) e o padrão é dev-teste (linha 89) → o ícone AO VIVO abre «/» e a reabertura cai no canal de teste;
+(3) P1FAST-AO-VIVO.cmd sai sem fazer nada se o .exe já roda (não garante servidor nem página); (4) sem Release, para com erro.
+RaceBox: .exe varre com BluetoothLEAdvertisementWatcher e religa sozinho (RaceBoxBleReader.cs). Câmera: página re-escolhe a Osmo no devicechange (index.html:584).
+Plano: servidor v6 com -Canal; ícone AO VIVO = servidor sempre + página só sem batimento + compila se faltar Release; Apple TV → cockpit-bubi-live; entrega pela ponte.

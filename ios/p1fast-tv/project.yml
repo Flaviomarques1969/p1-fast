@@ -30,10 +30,12 @@ settings:
     TARGETED_DEVICE_FAMILY: "3"
     MARKETING_VERSION: 0.1.0
     CURRENT_PROJECT_VERSION: 1
-    # Canal que a TV ouve. Enquanto o app está em teste: o canal de TESTE (o emissor da gravação de sábado
-    # publica nele). Trocar para cockpit-bubi-live é o passo de colocar a TV do box no ar de verdade.
+    # Canal que a TV ouve = o do CARRO (08/11/2026, pedido «P1 Fast liga tudo sozinho»): o cockpit do notebook
+    # aberto pelo ícone P1 FAST - AO VIVO publica em cockpit-bubi-live, igual à TV do navegador (p1box sem ?canal).
+    # O app só OUVE (CanalAoVivo.swift não publica). Ensaio com a gravação de sábado: emissor no canal de TESTE
+    # (cockpit-bubi-dev-appletv) e app compilado com P1TV_CANAL=cockpit-bubi-dev-appletv — nunca o emissor no do carro.
     # Regra dos nomes = a da ponte web (web/cockpit/cloud-bridge.js, CANAL_VALIDO): só cockpit-bubi-*.
-    P1TV_CANAL: cockpit-bubi-dev-appletv
+    P1TV_CANAL: cockpit-bubi-live
 
 packages:
   Supabase:

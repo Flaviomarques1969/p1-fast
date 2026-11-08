@@ -56,7 +56,7 @@ if not exist "%EXE%" (
 )
 
 REM 3) video no canal de TESTE, por tras (o servidor sai sozinho se ja estiver rodando)
-start "Servidor de video P1 Fast" /min powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0servidor-video-local.ps1"
+start "Servidor de video P1 Fast" /min powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0servidor-video-local.ps1" -Canal %CANAL%
 timeout /t 3 >nul
 start "" "http://localhost:8765/?canal=%CANAL%"
 timeout /t 3 >nul
