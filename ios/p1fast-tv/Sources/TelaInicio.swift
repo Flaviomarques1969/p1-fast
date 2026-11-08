@@ -34,7 +34,6 @@ struct TelaInicio: View {
         "frenagem": ("chart.bar.xaxis", "Curva por curva, volta a volta: onde pisou, onde soltou, a força G e o resultado."),
         "motor": ("gauge.with.dots.needle.33percent", "Saúde do motor: leitura da injeção e trocas de marcha por volta."),
         "suspensao": ("car.side", "Pancadas por volta e os pontos da pista onde elas se repetem."),
-        "pista": ("view.3d", "A pista inclinada em 3D sobre a foto do Celta, com o carro e o rastro da volta."),
     ]
 
     var body: some View {

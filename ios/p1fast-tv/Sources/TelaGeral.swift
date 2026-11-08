@@ -91,28 +91,32 @@ struct TelaGeral: View {
     @ObservedObject var modelo: ModeloTV
 
     var body: some View {
+        // 08/11 (painel p1fast-pista-acabamento-0145): ARRANJO NOVO da TV do navegador (mockup pv-arranjo) — quadro 1412×720
+        // (os 132 da antiga coluna das visões voltaram para dentro; as visões moram numa faixa embaixo, TelaVisoes.swift).
+        // VOLTAS 51 → 95 (com o tempo da volta); vídeo, mapa e linha de posição seguem com 512 (a pista não estica) e andam
+        // 44 para a direita; quadro dos trechos e faixa da volta 696 → 784. Números = os % do mockup × 1412.
         GeometryReader { g in
-            let k = min(g.size.width / 1280, g.size.height / 720)
+            let k = min(g.size.width / 1412, g.size.height / 720)
             let parado = modelo.quadro?.fresco != true
             ZStack(alignment: .topLeading) {
-                bloco(k, 2, 0, 1277, 57) { CabecalhoGeral(k: k, quadro: modelo.quadro) }
-                bloco(k, 177, 5, 533, 48) { GlassTempoG(k: k, t: modelo.blocos?.tempoG) }
-                bloco(k, 0, 61, 51, 583) { ColunaVoltas(k: k, stint: modelo.blocos?.stint) }
-                bloco(k, 57.6, 58.5, 512, 288) { CaixaVideo(k: k, estado: modelo.video) }
-                bloco(k, 382, 113, 178, 178) {
+                bloco(k, 2.2, 0, 1408.7, 57) { CabecalhoGeral(k: k, quadro: modelo.quadro) }
+                bloco(k, 222, 5, 534, 48) { GlassTempoG(k: k, t: modelo.blocos?.tempoG) }
+                bloco(k, 0, 61, 95, 583) { ColunaVoltas(k: k, stint: modelo.blocos?.stint) }
+                bloco(k, 101.6, 58.5, 512, 288) { CaixaVideo(k: k, estado: modelo.video) }
+                bloco(k, 427, 113, 178.6, 178) {
                     NuvemForcaG(k: k, n: modelo.blocos?.nuvemG, fase: modelo.posicao?.fase).opacity(parado ? 0.45 : 1)
                 }
                 // números da volta no painel da Força G (07/11 ~17h47): canto de cima à direita do vídeo, acima da nuvem
-                // (mockup .tv-forca-num: left 24,6% top 8,9% largura 19,6% altura 6,4% do quadro 1280×720)
-                bloco(k, 315, 64, 251, 46) { NumerosForcaG(k: k, q: modelo.blocos?.quadro).opacity(parado ? 0.45 : 1) }
-                bloco(k, 57.6, 350, 512, 313) {
+                // (mockup .tv-forca-num no pv-arranjo: left 25,418% largura 17,769% do quadro 1412; top 64, altura 46)
+                bloco(k, 358.9, 64, 250.9, 46) { NumerosForcaG(k: k, q: modelo.blocos?.quadro).opacity(parado ? 0.45 : 1) }
+                bloco(k, 101.6, 350, 512, 313) {
                     MapaGeral(k: k, pista: modelo.pista, quadro: modelo.quadro, extra: modelo.mapaExtra)
                 }
-                bloco(k, 57.6, 666, 512, 47) { PosicaoNaPista(k: k, p: modelo.posicao, parado: parado) }
-                bloco(k, 582, 61, 696, 467) { QuadroCurvas(k: k, q: modelo.blocos?.quadro, plano: modelo.blocos?.plano, parado: parado) }
-                bloco(k, 582, 536, 696, 177) { FaixaVolta(k: k, f: modelo.blocos?.faixa, parado: parado) }
+                bloco(k, 101.6, 666, 512, 47) { PosicaoNaPista(k: k, p: modelo.posicao, parado: parado) }
+                bloco(k, 626.4, 61, 783.6, 467) { QuadroCurvas(k: k, q: modelo.blocos?.quadro, plano: modelo.blocos?.plano, parado: parado) }
+                bloco(k, 626.4, 536, 783.6, 177) { FaixaVolta(k: k, f: modelo.blocos?.faixa, parado: parado) }
             }
-            .frame(width: 1280 * k, height: 720 * k, alignment: .topLeading)
+            .frame(width: 1412 * k, height: 720 * k, alignment: .topLeading)
             .position(x: g.size.width / 2, y: g.size.height / 2)
         }
     }
@@ -143,7 +147,9 @@ struct CabecalhoGeral: View {
             .frame(width: 166 * k, alignment: .leading)
             .frame(maxHeight: .infinity)
             .overlay(Rectangle().fill(Cor.ouro.opacity(0.18)).frame(width: max(0.5, 0.5 * k)), alignment: .trailing)
-            Spacer().frame(width: (714 - 166) * k)
+            // pv-arranjo (medido no mockup 08/11, quadro 1412): rótulo BAT em 803,7 com 6 de recuo → célula em 797,7; o bloco do
+            // cabeçalho começa em 2,2 → 795,5 dentro dele; passo entre células 95,6 (era 714 / 87 do quadro antigo de 1280)
+            Spacer().frame(width: (795.5 - 166) * k)
             // células: no modo TV só o GPS (satélites) tem dado; o resto «—», como pintarCabecalho do mockup
             let chaves = [["BAT", "GPS", "T4000", "5G", "RT"], ["TEMP", "ALT", "HPA", "REC", "TIER"]]
             VStack(spacing: 0) {
@@ -155,7 +161,7 @@ struct CabecalhoGeral: View {
                                 Text(valor(c)).font(fg(13, k, .medium, mono: true)).foregroundColor(Cor.texto1)
                             }
                             .padding(.leading, 6 * k)
-                            .frame(width: 87 * k, height: 28 * k, alignment: .leading)
+                            .frame(width: 95.6 * k, height: 28 * k, alignment: .leading)
                             .overlay(Rectangle().fill(Cor.ouro.opacity(0.12)).frame(width: max(0.5, 0.5 * k)), alignment: .leading)
                         }
                     }
@@ -245,26 +251,45 @@ struct ColunaVoltas: View {
     let k: CGFloat
     let stint: Blocos.Stint?
 
+    // 08/11 (arranjo novo, mockup .pv-voltas): coluna mais larga → «V12» e o TEMPO da volta na 1ª linha, a diferença para
+    // a melhor embaixo, à direita; as 16 últimas. Melhor = tempo em verde; volta descartada = tempo apagado e riscado.
     var body: some View {
-        VStack(spacing: 5 * k) {
+        VStack(spacing: 4 * k) {
             Text("VOLTAS").font(fg(7, k, mono: true)).tracking(7 * 0.12 * k).foregroundColor(Cor.ouro.opacity(0.78))
                 .padding(.top, 8 * k)
             if let v = stint?.voltas, !v.isEmpty {
-                ForEach(v.suffix(22), id: \.n) { volta in
-                    VStack(spacing: 0) {
-                        Text("v\(volta.n)").font(fg(6, k, mono: true)).foregroundColor(Cor.ouro.opacity(0.62))
+                ForEach(v.suffix(16), id: \.n) { volta in
+                    VStack(alignment: .trailing, spacing: 0) {
+                        HStack(alignment: .firstTextBaseline, spacing: 5 * k) {
+                            Text("V\(volta.n)").font(fg(7.5, k, mono: true)).foregroundColor(Cor.ouro.opacity(0.70))
+                            Spacer(minLength: 0)
+                            Text(ColunaVoltas.tempo(volta.tempoS)).font(fg(11.5, k, .semibold, mono: true))
+                                .foregroundColor(volta.melhor == true ? CorG.verde
+                                                 : volta.descarte != nil ? CorG.creme.opacity(0.45) : CorG.creme)
+                                .strikethrough(volta.descarte != nil && volta.melhor != true)
+                        }
                         Text(volta.melhor == true ? "melhor" : qcSinal(volta.deltaS, 2))
-                            .font(fg(8, k, mono: true)).foregroundColor(cor(volta))
+                            .font(fg(8.5, k, mono: true)).foregroundColor(cor(volta))
                     }
+                    .padding(.bottom, 3 * k)
+                    .overlay(Rectangle().fill(CorG.creme.opacity(0.07)).frame(height: max(0.5, 0.5 * k)), alignment: .bottom)
                 }
             } else {
                 Text("—").font(fg(8, k, mono: true)).foregroundColor(Cor.texto3)
             }
             Spacer(minLength: 0)
         }
+        .padding(.horizontal, 7 * k)
         .lineLimit(1).minimumScaleFactor(0.7)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .caixaOuro(k, fundo: 0.03)
+    }
+
+    /// tempo da volta em décimos, como o mockup: 159,96 s → «2:40,0» (arredonda os décimos antes; nunca «2:60,0»)
+    static func tempo(_ s: Double?) -> String {
+        guard let s, s.isFinite, s >= 0 else { return "—" }
+        let d = Int((s * 10).rounded())
+        return "\(d / 600):" + String(format: "%04.1f", Double(d % 600) / 10).replacingOccurrences(of: ".", with: ",")
     }
 
     /// tomS do mockup: ≤ 0 ganhou (verde), < 0,1 s quase igual (creme), senão perdeu (laranja)
@@ -568,6 +593,14 @@ struct MapaGeral: View {
                 .frame(width: max(0, g.size.width - lb), height: g.size.height)
             }
         }
+        // PLACA da maquete (08/11, mockup ?proposta=premium): fibra de carbono com luz de estúdio de cima, filete de ouro,
+        // cantos que caem para o preto (vinheta) e sombra embaixo do cartão
+        .background(PlacaCarbono(k: k))
+        .overlay(RadialGradient(colors: [.clear, .black.opacity(0.45)], center: UnitPoint(x: 0.5, y: 0.2),
+                                startRadius: 0, endRadius: 520 * k).allowsHitTesting(false))
+        .clipShape(RoundedRectangle(cornerRadius: 12 * k))
+        .overlay(RoundedRectangle(cornerRadius: 12 * k).stroke(Cor.ouro.opacity(0.30), lineWidth: max(1, 0.75 * k)))
+        .shadow(color: .black.opacity(0.6), radius: 18 * k, y: 16 * k)
     }
 
     /// enquadramento do modo TV (viewBoxTv, «meet»); sem ele, a pista girada com margem (como a etapa 1)
@@ -617,13 +650,11 @@ struct MapaGeral: View {
         tracado.closeSubpath()
         let caixa = tracado.boundingRect
         let cima = CGPoint(x: caixa.midX, y: caixa.minY), baixo = CGPoint(x: caixa.midX, y: caixa.maxY)
-        // zebra/escape (traço 30) e asfalto (traço 22) com os degradês do mockup; linha central tracejada bem leve
-        ctx.stroke(tracado, with: .linearGradient(Gradient(colors: [Color(hex: 0x3A3328, 0.85), Color(hex: 0x1F1B14, 0.85)]),
-                                                  startPoint: cima, endPoint: baixo),
-                   style: StrokeStyle(lineWidth: 30 * u, lineCap: .round, lineJoin: .round))
-        ctx.stroke(tracado, with: .linearGradient(Gradient(colors: [Color(hex: 0x707684), Color(hex: 0x42464E), Color(hex: 0x282D34)]),
-                                                  startPoint: cima, endPoint: baixo),
-                   style: StrokeStyle(lineWidth: 22 * u, lineCap: .round, lineJoin: .round))
+        // PISTA PREMIUM (08/11, painel p1fast-pista-acabamento-0145 item 1 = A; mockup ?proposta=premium): a pista vira uma
+        // MAQUETE em relevo vista de cima, SEM inclinar — sombra no chão, parede lateral descendo até a placa, topo de
+        // concreto, linha branca nas duas bordas, asfalto com grão e brilho acetinado, zebras do lado de fora das curvas.
+        // Larguras em unidades do traçado (u), as mesmas do mockup; a luz vem de cima (sombra e parede descem na tela).
+        desenharMaquete(ctx, tracado, pista, u, p, cima: cima, baixo: baixo)
         ctx.stroke(tracado, with: .color(.white.opacity(0.10)),
                    style: StrokeStyle(lineWidth: max(0.6, 0.4 * u), dash: [3 * u, 9 * u]))
 
@@ -683,6 +714,138 @@ struct MapaGeral: View {
             let ponto = Path(ellipseIn: CGRect(x: centro.x - r, y: centro.y - r, width: 2 * r, height: 2 * r))
             ctx.fill(ponto, with: .color(cor))
             ctx.stroke(ponto, with: .color(.white.opacity(0.9)), lineWidth: 1.5 * k)
+        }
+    }
+
+    // MARK: maquete premium (as camadas do script «PROPOSTA PREMIUM» do mockup, na mesma ordem)
+
+    private func desenharMaquete(_ ctx: GraphicsContext, _ tracado: Path, _ pista: Pista, _ u: CGFloat,
+                                 _ p: (Double, Double) -> CGPoint, cima: CGPoint, baixo: CGPoint) {
+        func traco(_ w: CGFloat) -> StrokeStyle { StrokeStyle(lineWidth: w * u, lineCap: .round, lineJoin: .round) }
+        func descido(_ dy: CGFloat) -> Path { tracado.applying(CGAffineTransform(translationX: 0, y: dy * u)) }
+        // 1) sombra larga no chão (traço 44, 14 abaixo, borrão 9) e sombra de contato colada na base (30, 9 abaixo, 2,6)
+        ctx.drawLayer { l in
+            l.addFilter(.blur(radius: 9 * u))
+            l.stroke(descido(14), with: .color(.black.opacity(0.65)), style: traco(44))
+        }
+        ctx.drawLayer { l in
+            l.addFilter(.blur(radius: 2.6 * u))
+            l.stroke(descido(9), with: .color(.black.opacity(0.85)), style: traco(30))
+        }
+        // 2) ESPESSURA: parede lateral — 10 fatias de traço 26 descendo 0,8 cada, do quase preto (na placa) ao cinza (no topo)
+        for i in stride(from: 10, through: 1, by: -1) {
+            let t = Double(i) / 10, c = (38 - 30 * t).rounded() / 255
+            ctx.stroke(descido(CGFloat(i) * 0.8), with: .color(Color(red: c, green: c + 3 / 255, blue: c + 8 / 255)), style: traco(26))
+        }
+        // 3) topo da peça: concreto (26), linha branca das bordas (22,6) e o asfalto (20,6)
+        ctx.stroke(tracado, with: .linearGradient(Gradient(colors: [Color(hex: 0x3A3F48), Color(hex: 0x23272E)]),
+                                                  startPoint: cima, endPoint: baixo), style: traco(26))
+        ctx.stroke(tracado, with: .color(Color(hex: 0xECEFF3, 0.88)), style: traco(22.6))
+        ctx.stroke(tracado, with: .color(Color(hex: 0x2A2E35)), style: traco(20.6))
+        // asfalto: grão fino (o feTurbulence do mockup = ruído cinza com 16% de opacidade, um grão por ~0,9 unidade) num
+        // ladrilho FIXO feito uma vez só (não cintila nem pesa a cada quadro), recortado no asfalto; e a coroa acetinada
+        // (luz rasante de cima à esquerda, sem reflexo de vidro)
+        let asfalto = tracado.strokedPath(traco(20.6))
+        if let grao = MapaGeral.ladrilhoGrao {
+            ctx.fill(asfalto, with: .tiledImage(grao, scale: 0.9 * u))
+        }
+        ctx.drawLayer { l in
+            l.clip(to: asfalto)
+            l.addFilter(.blur(radius: 3.4 * u))
+            l.stroke(tracado.applying(CGAffineTransform(translationX: -0.8 * u, y: -0.8 * u)),
+                     with: .color(Color(hex: 0xDDE3EC, 0.10)), style: traco(9))
+        }
+        // 4) ZEBRAS do lado de fora das curvas fechadas
+        for z in MapaGeral.zebras(pista.pontos) where z.count >= 2 {
+            var linha = Path()
+            for (m, q) in z.enumerated() {
+                let pt = p(q.0, q.1)
+                if m == 0 { linha.move(to: pt) } else { linha.addLine(to: pt) }
+            }
+            ctx.stroke(linha, with: .color(Color(hex: 0xF4F4F2)), style: StrokeStyle(lineWidth: 2.8 * u, lineCap: .butt))
+            ctx.stroke(linha, with: .color(Color(hex: 0xD7262E)),
+                       style: StrokeStyle(lineWidth: 2.8 * u, lineCap: .butt, dash: [3.2 * u, 3.2 * u]))
+        }
+    }
+
+    /// ladrilho 96×96 de ruído cinza (semente fixa), alfa 0,16 — o grão do asfalto premium
+    static let ladrilhoGrao: Image? = {
+        let lado = 96
+        var px = [UInt8](repeating: 0, count: lado * lado * 4)
+        var semente: UInt64 = 7
+        for i in 0..<(lado * lado) {
+            semente = semente &* 6364136223846793005 &+ 1442695040888963407
+            let g = Double(semente >> 56) / 255
+            let a = 0.16
+            px[i * 4] = UInt8(g * a * 255); px[i * 4 + 1] = UInt8(g * a * 255); px[i * 4 + 2] = UInt8(g * a * 255)
+            px[i * 4 + 3] = UInt8(a * 255)   // pré-multiplicado
+        }
+        guard let prov = CGDataProvider(data: Data(px) as CFData),
+              let cg = CGImage(width: lado, height: lado, bitsPerComponent: 8, bitsPerPixel: 32, bytesPerRow: lado * 4,
+                               space: CGColorSpaceCreateDeviceRGB(),
+                               bitmapInfo: CGBitmapInfo(rawValue: CGImageAlphaInfo.premultipliedLast.rawValue),
+                               provider: prov, decode: nil, shouldInterpolate: false, intent: .defaultIntent)
+        else { return nil }
+        return Image(decorative: cg, scale: 1)
+    }()
+
+    /// ZEBRAS = a régua do mockup (08/11, medida no #track): trecho de curva fechada é giro > 0,42° por unidade num vão de
+    /// ±4 pontos; a zebra corre a 12,3 unidades do meio, do lado de FORA (oposto ao lado para onde a curva gira); só trechos
+    /// de 8 pontos ou mais. Sai da GEOMETRIA do desenho — enfeite, não dado da corrida. Pontos no espaço do traçado.
+    static func zebras(_ pontos: [[Double]]) -> [[(Double, Double)]] {
+        let P = pontos.filter { $0.count >= 2 }.map { ($0[0], $0[1]) }
+        let n = P.count, W = 4, limite = 0.42 * Double.pi / 180, dist = 12.3
+        guard n >= 3 * W else { return [] }
+        func pt(_ j: Int) -> (Double, Double) { P[((j % n) + n) % n] }
+        var lado = [Int](repeating: 0, count: n)
+        for j in 0..<n {
+            let a = pt(j - W), b = pt(j), c = pt(j + W)
+            let h1 = atan2(b.1 - a.1, b.0 - a.0), h2 = atan2(c.1 - b.1, c.0 - b.0)
+            var dh = h2 - h1
+            while dh > .pi { dh -= 2 * .pi }
+            while dh < -.pi { dh += 2 * .pi }
+            let comp = max(hypot(c.0 - a.0, c.1 - a.1), 1e-9)
+            if abs(dh) / comp > limite { lado[j] = dh > 0 ? -1 : 1 }
+        }
+        guard let j0 = lado.firstIndex(of: 0) else { return [] }   // pista fechada: começa num ponto sem zebra
+        var saida: [[(Double, Double)]] = [], run: [(Double, Double)] = [], ladoRun = 0
+        func fechar() { if run.count >= 8 { saida.append(run) }; run = []; ladoRun = 0 }
+        for s in 0..<n {
+            let j = (j0 + s) % n, L = lado[j]
+            if L == 0 || (ladoRun != 0 && L != ladoRun) { fechar(); if L == 0 { continue } }
+            let pa = pt(j - 1), pb = pt(j + 1)
+            let dx = pb.0 - pa.0, dy = pb.1 - pa.1, m = max(hypot(dx, dy), 1e-9)
+            let nx = -dy / m, ny = dx / m   // normal à DIREITA do sentido do traçado (y cresce para baixo)
+            run.append((P[j].0 + nx * dist * Double(L), P[j].1 + ny * dist * Double(L))); ladoRun = L
+        }
+        fechar()
+        return saida
+    }
+}
+
+/// Fibra de carbono do cartão do mapa premium: fundo #14171D → #0A0C10, trama a ±45° de 3 em 3 (fio claro 2,8% e fio
+/// escuro 38%, como os repeating-linear-gradient do mockup) e um clarão de luz de estúdio no alto (5,5%).
+struct PlacaCarbono: View {
+    let k: CGFloat
+    var body: some View {
+        Canvas { ctx, tam in
+            ctx.fill(Path(CGRect(origin: .zero, size: tam)),
+                     with: .linearGradient(Gradient(colors: [Color(hex: 0x14171D), Color(hex: 0x0A0C10)]),
+                                           startPoint: .zero, endPoint: CGPoint(x: 0, y: tam.height)))
+            let passo = 3 * max(1, k), d = tam.width + tam.height
+            var claro = Path(), escuro = Path()
+            var t: CGFloat = -tam.height
+            while t < d {
+                claro.move(to: CGPoint(x: t, y: tam.height)); claro.addLine(to: CGPoint(x: t + tam.height, y: 0))
+                escuro.move(to: CGPoint(x: t, y: 0)); escuro.addLine(to: CGPoint(x: t + tam.height, y: tam.height))
+                t += passo
+            }
+            ctx.stroke(escuro, with: .color(.black.opacity(0.38)), lineWidth: passo / 2)
+            ctx.stroke(claro, with: .color(.white.opacity(0.028)), lineWidth: passo / 2)
+            ctx.fill(Path(CGRect(origin: .zero, size: tam)),
+                     with: .radialGradient(Gradient(colors: [.white.opacity(0.055), .clear]),
+                                           center: CGPoint(x: tam.width / 2, y: tam.height * 0.3),
+                                           startRadius: 0, endRadius: tam.width * 0.6))
         }
     }
 }
