@@ -53,6 +53,8 @@ targets:
     platform: tvOS
     sources:
       - path: Sources
+      # ícone do app (mesma placa dourada do notebook; 08/11): arte em _design-reference/icons/master-upscaled-3120.png
+      - path: Resources/Assets.xcassets
       - path: Resources/cerebro-tv.js
         buildPhase: resources
       # foto do Bubi da tela inicial: a MESMA do menu do p1box (fonte única, não copiar)
@@ -71,6 +73,7 @@ targets:
       base:
         PRODUCT_NAME: p1fast-tv
         PRODUCT_BUNDLE_IDENTIFIER: com.flaviomarques.p1fast.tv
+        ASSETCATALOG_COMPILER_APPICON_NAME: "App Icon & Top Shelf Image"
     dependencies:
       - package: Supabase
         product: Supabase
