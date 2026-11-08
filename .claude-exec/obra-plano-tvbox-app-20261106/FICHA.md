@@ -2023,3 +2023,4 @@ Ditado: «pode retirar os losangos, as bolas e os quadrados da pista na tela, po
   1 Mbps/24 q/720p, sem simulcast, religa sozinho, renova sala do dia; atualizar notebook pela ponte 192.168.31.180:8080;
   (3) app Apple TV: pacote LiveKit Swift (project.yml, tvOS 17) + CaixaVideo com VideoView, pede {papel:'livekit',quem:'tv'} em https://p1box.vercel.app/api/room;
   (4) publicar p1box (montador de cópia limpa, conferir 10x/10x), instalar Apple TV com pasta própria; avisar ele nesta janela.
+- 08/11 01h4x PONTO DE PARADA 1108-0141 (passe ~/.claude/retomadas/20261108-0141-tvbox.md): ponte LiveKit gravada (53e1c2270), aprovação da conta LiveKit pendente dele.
