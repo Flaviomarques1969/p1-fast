@@ -332,3 +332,22 @@ Pedido do Flávio (janela «P1BOX - TV do navegador desatualizada», ttys005, se
 - Passe bate: território p1box-tv-igual-app-1108 vivo (ttys005); git status = só mockup (+570/−1) e esta ficha; último commit 06b38b371
   (auto-save 19:53), nada de outra janela depois; package.json da «carro suave» não aparece mais modificado (auto-save levou).
 - Sigo do item 1 do passe: commit dos 2 arquivos → pacote → prévia → conferir → promover → foto do ar → PLANO-MIGRACAO → aba → avisos → liberar.
+
+### 1108-2009 — feito nesta rodada (prévia PRONTA e conferida; promoção barrada pelo filtro → linha com «!» para ele)
+- Commit 100ceb37e (camada + ficha). Ao montar, a foto do carro FICOU FORA do pacote: o fetch montava o endereço por partes
+  ('/web/.../carro-traseira/' + nome + '.png') e o montador só segue endereço completo → no ar o carro sumiria. Corrigido com os
+  2 endereços por inteiro (auto-save ee171064b) + comentário sem «fetch('...')» (o montador leu como peça; b4e1f5cb5).
+- Pacote de `git archive b4e1f5cb5`: 108 arquivos; × ar (diff das listas): entram 4 (2 fotos do carro, cerebro/barra-freada.js, cerebro/lado-do-g.js) e mudam 2 (tv/index.html, cerebro-gps-tv.js), todos em /tv/;
+  fotos no pacote com sha1 = origem. Lista: pacote-novo-dpl_7yoche/p1box-tv-LISTA.sha256.
+- PRÉVIA dpl_7yocheiP7YTb6dFkxgt9GPvw81W1 (https://p1box-am4i1316h-flaviomarques-6007s-projects.vercel.app, protegida por login
+  da Vercel — 302): conferir-p1box-no-ar 108/108 sha1 = pacote, 2 controles reprovaram → APROVADO.
+- AR de antes = dpl_GavgmXZDvEZ8pniq1XDUamJn5RRJ (inspect 20h1x); cópia remontada de 06011b3e1 conferida 104/104 = ar →
+  ar-antes-dpl_Gavgm/arquivos. Voltar: `npx vercel promote dpl_GavgmXZDvEZ8pniq1XDUamJn5RRJ --yes` em dist/p1box-tv.
+- PROMOÇÃO barrada pelo filtro do Claude Code («Production Deploy»). Linha para ele:
+  `! cd ~/Projetos/p1fast-worktrees/tv-box-aovivo/dist/p1box-tv && npx vercel promote dpl_7yocheiP7YTb6dFkxgt9GPvw81W1 --yes`
+- FALTA depois da promoção: inspect (alias = dpl novo) + conferir-p1box-no-ar no dpl do ar + foto 1920×1080 do ar (carro visível,
+  foto3.mjs no scratchpad 0d904d56) + PLANO-MIGRACAO (fechar a linha) + abrir a aba + avisar «força G invertida» e «carro suave» + liberar território.
+- 20h17 PROMOVIDO por ele com «!» → NO AR dpl_9gp7ZqFBqhNmBU5ozmVnKJbCtxQG; conferido 108/108 = pacote, 2 controles reprovaram; endereços
+  200 e controle 404; foto do ar /private/tmp/claude-501/-Users-imac/52b19f98-bb47-4ea9-8bef-5543060750a2/scratchpad/ar-depois.png
+  (carro visível; sonda: fotos 200, 6 peças .aq-*). Aba entregue pelo abridor (entra no Chrome dele quando ele for ao Chrome).
+  Aviso mandado a imac-54 (ttys009, «P1FAST - carro suave e G invertido»; a janela «força G invertida» não está mais viva). OBRA ENCERRADA.

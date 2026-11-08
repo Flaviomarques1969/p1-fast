@@ -662,3 +662,7 @@ Disse a ele e pus no painel que o site estava no pacote de 07/11 17h16, olhando 
 ## 2026-11-08 · CÓDIGO · tests/node-smoke-tv-velocidades.mjs · checagem do carro exigia trecho de código já trocado
 ERRO: a linha «conserto do carro preservado» pedia `.frame(width: 36 * k...`, que saiu no commit a4b508d92; o teste ficou reprovando sem ninguém ver, porque não está em smoke:tv-app nem smoke:arquitetura.
 CORREÇÃO: a régua agora cobra a altura explícita atual. TESTE: 62/62; controle sem a altura explícita = 61/62 REPROVADO; restaurado = 62/62.
+
+## 2026-11-08 · CÓDIGO · TV do box (_design-reference/mockup-command-box-vista-piloto.html, camada «ARRANJO DO APP 08/11») · foto do carro fora do pacote do p1box
+O que era: o fetch da foto do carro montava o endereço por partes ('/web/.../carro-traseira/' + nome + '.png'); o montador-p1box-tv só leva ao ar o arquivo de fetch com endereço completo → no site o carro sumiria (a foto local passava porque o servidor local serve tudo).
+Correção: 2 endereços escritos por inteiro; nunca escrever fetch('...') em comentário (o montador lê como peça). Prova: pacote de b4e1f5cb5 com as 2 fotos (sha1 = origem) e prévia dpl_7yoche 108/108.
