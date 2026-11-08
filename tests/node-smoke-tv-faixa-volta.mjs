@@ -8,7 +8,7 @@ import { readFileSync } from 'node:fs';
 import { criarCerebroGpsTv } from '../web/command-box/cerebro/cerebro-gps-tv.js';
 import { pathToFileURL } from 'node:url';
 // Mutação: FAIXA_BLOCOS=<cópia do cerebro-tv-blocos-gps.js> roda a prova contra outra versão (a faixa antiga, de G, reprova)
-const { criarCerebroTvBlocosGps, planoDoStint, FAIXA_BINS, zonasDeFreada } = await import(process.env.FAIXA_BLOCOS
+const { criarCerebroTvBlocosGps, planoDoStint, colunaDasVoltas, FAIXA_BINS, zonasDeFreada } = await import(process.env.FAIXA_BLOCOS
   ? pathToFileURL(process.env.FAIXA_BLOCOS).href : '../web/command-box/cerebro/cerebro-tv-blocos-gps.js');
 import { lerUltimoPlanoStint, buscarPlanoStintDaNuvem } from '../web/cockpit/treino-stint.js';
 
@@ -149,6 +149,28 @@ const pts = fx.amostras.filter(a => a.tipo === 'gps').map(a => ({ ...a, lng: a.l
   t('controle: plano de outro dia NÃO se compara com o stint de hoje (sem feitas/faltam)', velho.tem && !velho.deHoje && velho.dia === '2026-07-10' && !('faltam' in velho), velho);
   t('nenhum plano gravado → tem: false', planoDoStint({ plano: null }, { feitas: 0 }).tem === false);
   t('ainda não leu → null (a TV não afirma "sem plano")', planoDoStint(undefined, { feitas: 0 }) === null);
+  // coluna VOLTAS (Flávio 08/11): com stint programado hoje, já nasce numerada e vai preenchendo; sem plano, o modelo de sempre
+  const stV = (ns) => ({ voltas: ns.map(n => ({ n, tempoS: 100 + n, deltaS: n, melhor: false, descarte: null })) });
+  const hoje = (v) => ({ tem: true, deHoje: true, voltas: v });
+  const c0 = colunaDasVoltas(stV([]), hoje(8));
+  t('programado 8 e nenhuma feita → 8 linhas numeradas, vazias', c0.programado && c0.linhas.length === 8 && c0.linhas[0].n === 1 && c0.linhas[7].n === 8 && c0.linhas.every(l => !l.feita));
+  const c3 = colunaDasVoltas(stV([1, 2, 3]), hoje(8));
+  t('programado 8 e 3 feitas → preenche as 3, as outras seguem numeradas', c3.linhas.length === 8 && c3.linhas.filter(l => l.feita).length === 3 && c3.linhas[2].tempoS === 103 && c3.linhas[3].n === 4 && c3.linhas[3].feita === false && c3.linhas[3].tempoS === undefined);
+  const cMais = colunaDasVoltas(stV([1, 2, 3, 4, 5, 6, 7, 8, 9]), hoje(8));
+  t('volta além do programado continua entrando', cMais.total === 9 && cMais.linhas.at(-1).n === 9 && cMais.linhas.at(-1).feita);
+  const c20 = colunaDasVoltas(stV([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]), hoje(20));
+  t('stint de 20 não cabe: mostra 12, com a volta em curso e 3 à frente', c20.linhas.length === 12 && c20.linhas[0].n === 8 && c20.linhas.at(-1).n === 19 && c20.linhas.find(l => l.n === 16).feita === false);
+  const c20i = colunaDasVoltas(stV([1]), hoje(20));
+  t('stint de 20 no começo: as 12 primeiras', c20i.linhas.length === 12 && c20i.linhas[0].n === 1 && c20i.linhas.at(-1).n === 12);
+  const ns14 = Array.from({ length: 14 }, (_, i) => i + 1);
+  // controles: o que NÃO pode virar coluna programada
+  const cOntem = colunaDasVoltas(stV([1, 2]), { tem: true, deHoje: false, voltas: 8 });
+  t('plano de outro dia → modelo de sempre', cOntem.programado === false && cOntem.linhas.length === 2);
+  t('sem plano gravado → modelo de sempre', colunaDasVoltas(stV([1]), { tem: false }).programado === false);
+  t('plano ainda não lido → modelo de sempre', colunaDasVoltas(stV([1]), null).programado === false);
+  t('plano sem número de voltas → modelo de sempre', colunaDasVoltas(stV([1]), { tem: true, deHoje: true, voltas: null }).programado === false);
+  const cSem = colunaDasVoltas(stV(ns14), { tem: false });
+  t('modelo de sempre: últimas 12 feitas', cSem.linhas.length === 12 && cSem.linhas[0].n === 3 && cSem.linhas.every(l => l.feita));
 }
 
 // ── 3b) porta de leitura (fetch falso) ──

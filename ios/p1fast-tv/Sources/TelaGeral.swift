@@ -105,7 +105,7 @@ struct TelaGeral: View {
                 bloco(k, 176, 5, 634, 88) { GlassTempoG(k: k, t: modelo.blocos?.tempoG) }
                 // número da volta em vidro 3D, logo abaixo da metragem da pista, em cima da coluna das voltas
                 bloco(k, 0, 102, 151, 74) { VoltaGlass(k: k, n: modelo.blocos?.quadro?.volta?.n).opacity(parado ? 0.45 : 1) }
-                bloco(k, 0, 182, 151, 572) { ColunaVoltas(k: k, stint: modelo.blocos?.stint) }
+                bloco(k, 0, 182, 151, 572) { ColunaVoltas(k: k, coluna: modelo.blocos?.colunaVoltas) }
                 bloco(k, 157.6, 99.5, 512, 288) { CaixaVideo(k: k, estado: modelo.video) }
                 bloco(k, 483, 154, 178.6, 178) {
                     NuvemForcaG(k: k, n: modelo.blocos?.nuvemG, fase: modelo.posicao?.fase).opacity(parado ? 0.45 : 1)
@@ -302,7 +302,7 @@ struct VoltaGlass: View {
 
 struct ColunaVoltas: View {
     let k: CGFloat
-    let stint: Blocos.Stint?
+    let coluna: Blocos.ColunaVoltas?
 
     // 08/11 (arranjo novo, mockup .pv-voltas): coluna mais larga → «V12» e o TEMPO da volta na 1ª linha, a diferença para
     // a melhor embaixo, à direita; as 12 últimas (08/11: letra maior, eram 16). Melhor = tempo em verde; volta descartada = tempo apagado e riscado.
@@ -310,18 +310,21 @@ struct ColunaVoltas: View {
         VStack(spacing: 4 * k) {
             Text("VOLTAS").font(fg(11, k, mono: true)).tracking(11 * 0.12 * k).foregroundColor(Cor.ouro.opacity(0.78))
                 .padding(.top, 8 * k)
-            if let v = stint?.voltas, !v.isEmpty {
-                ForEach(v.suffix(12), id: \.n) { volta in
+            // 08/11 (Flávio): com stint programado as voltas já vêm numeradas do cérebro e vão preenchendo; a linha ainda por
+            // fazer guarda a mesma altura (texto em branco) para a coluna não pular quando a volta fecha.
+            if let v = coluna?.linhas, !v.isEmpty {
+                ForEach(v, id: \.n) { volta in
                     VStack(alignment: .trailing, spacing: 0) {
                         HStack(alignment: .firstTextBaseline, spacing: 5 * k) {
-                            Text("V\(volta.n)").font(fg(12, k, mono: true)).foregroundColor(Cor.ouro.opacity(0.70))
+                            Text("V\(volta.n)").font(fg(12, k, mono: true))
+                                .foregroundColor(Cor.ouro.opacity(volta.feita ? 0.70 : 0.38))
                             Spacer(minLength: 0)
-                            Text(ColunaVoltas.tempo(volta.tempoS)).font(fg(18, k, .semibold, mono: true))
+                            Text(volta.feita ? ColunaVoltas.tempo(volta.tempoS) : " ").font(fg(18, k, .semibold, mono: true))
                                 .foregroundColor(volta.melhor == true ? CorG.verde
                                                  : volta.descarte != nil ? CorG.creme.opacity(0.45) : CorG.creme)
                                 .strikethrough(volta.descarte != nil && volta.melhor != true)
                         }
-                        Text(volta.melhor == true ? "melhor" : qcSinal(volta.deltaS, 2))
+                        Text(!volta.feita ? " " : volta.melhor == true ? "melhor" : qcSinal(volta.deltaS, 2))
                             .font(fg(13.5, k, mono: true)).foregroundColor(cor(volta))
                     }
                     .padding(.bottom, 3 * k)
@@ -346,7 +349,7 @@ struct ColunaVoltas: View {
     }
 
     /// tomS do mockup: ≤ 0 ganhou (verde), < 0,1 s quase igual (creme), senão perdeu (laranja)
-    private func cor(_ v: Blocos.Stint.Volta) -> Color {
+    private func cor(_ v: Blocos.ColunaVoltas.Linha) -> Color {
         if v.melhor == true { return CorG.verde }
         guard let d = v.deltaS else { return Cor.texto3 }
         return d <= 0 ? CorG.verde : d < 0.1 ? CorG.neutroVolta : CorG.laranja

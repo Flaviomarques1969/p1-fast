@@ -460,6 +460,33 @@ export function planoDoStint(lido, stint) {
     proximaParada: prox ? { ...prox, emVoltas: prox.volta - feitas } : null };
 }
 
+/** Quantas linhas a coluna VOLTAS mostra de uma vez (o que cabe na altura dela na TV). */
+export const COLUNA_VOLTAS_LINHAS = 12;
+/** Quantas voltas ainda por fazer ficam à vista depois da volta em curso, quando o stint programado não cabe inteiro. */
+export const COLUNA_VOLTAS_A_FRENTE = 3;
+
+/**
+ * Coluna VOLTAS da TV (Flávio 08/11): com stint programado PARA HOJE, as voltas já nascem numeradas de 1 até o total do plano
+ * e vão sendo preenchidas conforme o carro fecha cada uma; sem plano de hoje, o modelo de sempre (só as voltas feitas, as
+ * últimas 12). Plano de outro dia não conta, como em planoDoStint. Volta além do programado continua entrando na lista.
+ * @returns {{programado:boolean, total:number|null, linhas:Array<{n:number, feita:boolean}>}} linha feita leva também os campos da volta do stint
+ */
+export function colunaDasVoltas(stint, plano) {
+  const feitas = stint && Array.isArray(stint.voltas) ? stint.voltas : [];
+  const prog = plano && plano.tem && plano.deHoje && Number.isFinite(plano.voltas) && plano.voltas > 0 ? plano.voltas : 0;
+  if (!prog) return { programado: false, total: null, linhas: feitas.slice(-COLUNA_VOLTAS_LINHAS).map(v => ({ ...v, feita: true })) };
+  const porN = new Map(feitas.map(v => [v.n, v]));
+  const ultimaN = feitas.length ? feitas[feitas.length - 1].n : 0;
+  const total = Math.max(prog, ultimaN);
+  const fim = Math.min(total, Math.max(COLUNA_VOLTAS_LINHAS, ultimaN + 1 + COLUNA_VOLTAS_A_FRENTE));
+  const linhas = [];
+  for (let n = Math.max(1, fim - COLUNA_VOLTAS_LINHAS + 1); n <= fim; n++) {
+    const v = porN.get(n);
+    linhas.push(v ? { ...v, feita: true } : { n, feita: false });
+  }
+  return { programado: true, total, linhas };
+}
+
 /** Criar a casa (guarda o cache das voltas medidas). */
 export function criarCerebroTvBlocosGps() {
   const cache = new Map();   // n da volta → medidas por trecho
@@ -789,8 +816,10 @@ export function criarCerebroTvBlocosGps() {
     // painel da Força G (Flávio 07/11 ~18h5x): só o Δ da última curva fechada × a melhor passagem de TODOS os tempos dela
     // na regulagem atual — a conta é de delta-trecho-historico.js (mesmo histórico opts.historicoVel)
     if (quadro) quadro.deltaTrecho = deltaDoTrecho(s, opts.historicoVel);
+    const plano = planoDoStint(opts.plano, stint);
     return { stint, deltaAcum, curva, coach, faixa, quadro,
-      plano: planoDoStint(opts.plano, stint),
+      plano,
+      colunaVoltas: colunaDasVoltas(stint, plano),
       tempoG: blocoTempoG(s, ultima, vMelhor), nuvemG: blocoNuvemG(s, voltas, refDoTrecho),
       posicao: blocoPosicao(s, vMelhor, refDoTrecho) };
   }
@@ -893,5 +922,5 @@ export function criarCerebroTvBlocosGps() {
   return { pacote, posicao };
 }
 
-export default { criarCerebroTvBlocosGps, medirFrenagem, serieDistancia, planoDoStint, zonasDeFreada,
+export default { criarCerebroTvBlocosGps, medirFrenagem, serieDistancia, planoDoStint, colunaDasVoltas, zonasDeFreada,
   faseG, somarTempoG, somarNuvemG, ladoNaPista, pontoNoCorte };

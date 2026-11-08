@@ -52,6 +52,23 @@ export function faixaEmCurso(perfil, curvas) {
 }
 
 /**
+ * Volta que terminou entrando no box (Flávio 08/11, painel p1fast-tv-coluna-3-decisoes-1651, item 2 = B: sai INTEIRA do máx/mín).
+ * O descarte 'resfriamento' do cérebro só chega depois que o carro fica parado (PARADA_S) e não chega se a gravação acaba antes;
+ * aqui ela sai na hora em que fecha. Numa volta normal o ponto mais lento é uma curva; na do box é a reta depois da última curva
+ * (31/10 14-19-34: V4 a 28,3 km/h, as outras 79,9–82,4 em curva). Sem número de velocidade fixo, que dependeria da pista.
+ */
+export function entrouNoBox(v, curvas) {
+  if (!v || !Array.isArray(v.perfil) || !Array.isArray(curvas) || !curvas.length) return false;
+  const fim = Math.max(...curvas.map(c => c.ate));
+  let lento = null;
+  for (const q of v.perfil) {
+    const k = num(q && q.kmh);
+    if (k != null && (lento == null || k < lento.k)) lento = { k, p: num(q.p) };
+  }
+  return !!lento && lento.p != null && lento.p > fim;
+}
+
+/**
  * voltas: s.voltas do cérebro (guardarVoltas: true); melhor: s.melhorVolta (válida);
  * historico: undefined/null (não lido) | { regulagem: { id, nome, desde } | null, voltas: [{ kmhMax, kmhMin }] }.
  * memo: WeakMap opcional (perfil de volta fechada nunca muda).
@@ -70,8 +87,9 @@ export function velocidadesExtremas({ voltas = [], melhor = null, historico, mem
   };
   const lido = !!(historico && Array.isArray(historico.voltas));
   if (lido) for (const v of historico.voltas) if (!v.descarte) somar(v.kmhMax, v.kmhMin);
+  const foraDaConta = (v) => !!v.descarte || entrouNoBox(v, curvas);
   for (const v of voltas) {
-    if (v.descarte) continue;
+    if (foraDaConta(v)) continue;
     const f = faixaDaVolta(v, memo);
     if (f) somar(f.max, f.min);
   }
@@ -88,7 +106,7 @@ export function velocidadesExtremas({ voltas = [], melhor = null, historico, mem
     // sumiria na hora em que ela fecha
     if (!n) {
       somarParcial(faixaEmCurso(antesDaLinha, curvas));
-      for (const v of voltas) if (v.descarte) somarParcial(faixaEmCurso(v.perfil, curvas));
+      for (const v of voltas) if (foraDaConta(v)) somarParcial(faixaEmCurso(v.perfil, curvas));
     }
     somarParcial(faixaEmCurso(emCurso, curvas));
   }
@@ -102,4 +120,4 @@ export function velocidadesExtremas({ voltas = [], melhor = null, historico, mem
   };
 }
 
-export default { faixaDaVolta, faixaEmCurso, velocidadesExtremas };
+export default { faixaDaVolta, faixaEmCurso, entrouNoBox, velocidadesExtremas };

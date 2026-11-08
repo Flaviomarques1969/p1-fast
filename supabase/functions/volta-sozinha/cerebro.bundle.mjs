@@ -8,7 +8,7 @@
 // fonte: web/cockpit/pista-oficial-brasilia.js sha256=eea10008c0fb19eef75d55e60986ecc27ee3df9ce9e8c537d0672441bf28577e
 // fonte: web/cockpit/trecho-detector.js sha256=0f47507bbfcef9066e27c0e63af47180fae16bf6db0c5a48acbcaeeb63cc7766
 // fonte: web/cockpit/velocidade.js sha256=41033786e25b67e88e4efc02f1b5bfb9f01f2c12b86c0e58de917dcf0897bd52
-// fonte: web/command-box/cerebro/cerebro-gps-tv.js sha256=cf76479280bb3803330d326e515fe4edebd970aacd1f1cb21f796e3b5a526ccf
+// fonte: web/command-box/cerebro/cerebro-gps-tv.js sha256=20759e3c8ecfd2f0885c8b9aff808f0660c0516fe712104257dd37b62c08e7b9
 // fonte: web/command-box/cerebro/cerebro-pagina-volta.js sha256=5c478f3a694758250f01366858fc9509061cf8667f547baa9d66460a9a8aa7aa
 // fonte: web/command-box/cerebro/chegada-gps.js sha256=d244a3957e625a4b2f9c7df67da68b2bcaafd46d2afe576780a7f0ad69709280
 // fonte: web/command-box/cerebro/freadas-mapa.js sha256=eaa35d79a97e50543360b6534986c59e7ff516f12e7f141e6326da44058702ae
@@ -934,6 +934,7 @@ function criarCerebroGpsTv(opts = {}) {
   let perfilVolta = [];
   const pontoAgora = { p: null, kmh: null, x: null, y: null, gl: null, ga: null, z: false };
   let temPontoAgora = false;
+  const perfilAntes = [];
   let distVolta = 0, ultimoGeoVolta = null;
   let metrosVolta = 0, ultimoGeoMetros = null, voltaMedidaM = null;
   const metrosDasVoltas = [];
@@ -1230,6 +1231,9 @@ function criarCerebroGpsTv(opts = {}) {
         pontoAgora.z = zeroOk;
         temPontoAgora = true;
       }
+      if (guardarVoltas && inicioVoltaT == null && kmh != null && perfilAntes.length < TETO_PERFIL_VOLTA) {
+        perfilAntes.push({ p: Math.round(prog * 1e5) / 1e5, kmh: r13(kmh) });
+      }
       if (guardarVoltas && inicioVoltaT != null && perfilVolta.length < TETO_PERFIL_VOLTA) {
         const aqui = { lat: g.lat, lng };
         if (ultimoGeoVolta) distVolta += distM(ultimoGeoVolta, aqui);
@@ -1418,6 +1422,7 @@ function criarCerebroGpsTv(opts = {}) {
       nSetores,
       // opção guardarVoltas: o perfil da volta em curso (a faixa da volta inteira na TV compara com a melhor)
       perfilAtual: guardarVoltas && inicioVoltaT != null ? perfilVolta : null,
+      perfilAntesDaLinha: guardarVoltas ? perfilAntes : null,
       // opção guardarVoltas: o ponto do carro agora (formato do perfil), já antes da 1ª chegada — por referência, ver pontoAgora
       pontoAgora: guardarVoltas && temPontoAgora ? pontoAgora : null,
       voltas: voltas.slice(),

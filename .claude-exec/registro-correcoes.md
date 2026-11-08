@@ -647,3 +647,6 @@ explícitas; conferir o tamanho na FOTO, não no número do código.
 
 ## 2026-11-08 · CÓDIGO · ios/p1fast-tv/Sources/TelaGeral.swift (PosicaoNaPista, LuzDoCarro) · luz sob o carro andava fora de compasso com o carro
 O que era: `.animation(.easeOut 0,12 s)` dentro de LuzDoCarro comandava também o deslocamento herdado do `.position` (foto em 0,2 s linear): a luz chegava antes. Correção: luzes como background/overlay da foto + `.geometryGroup()` antes do `.position`. Prova: simulador, carro x 110–520, ANTES média 2,11 px/máx 20,9 (61 quadros) × DEPOIS média 0,38/máx 0,9 (46 quadros); smokes 15/15. Lição: peça que anda junto com outra não pode ter `.animation` própria sem `.geometryGroup()`; medir essas diferenças em node, porque o `awk` em pt_BR comparou número como texto.
+
+## 08/11/2026 — CONDUTA — conferi o site da TV na página errada
+Disse a ele e pus no painel que o site estava no pacote de 07/11 17h16, olhando /mockup-command-box-vista-piloto.html; a TV real é /tv/ (tools/montar-p1box-tv.mjs). LIÇÃO: endereço publicado sai do montador, não do nome do arquivo-fonte. Prova: refeito em p1box.vercel.app/tv/ com controle (VOLTAS=4, pv-afazer=0); a conclusão «não subiu» se manteve.

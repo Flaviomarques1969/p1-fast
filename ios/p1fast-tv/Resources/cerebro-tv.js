@@ -1,5 +1,5 @@
 // GERADO por ios/p1fast-tv/tools/empacotar-cerebro.mjs — NÃO EDITAR À MÃO.
-// impressao-da-fonte: 4de66e0abcc37dc5
+// impressao-da-fonte: 34c19389e46c2be4
 // fontes (35): ios/p1fast-tv/tools/entrada-cerebro.js, src/domain/geo.js, src/domain/velocidade.js, web/cockpit/catalogo-treinos.js, web/cockpit/cockpit-state.js, web/cockpit/geo.js, web/cockpit/gps-fonte-unica.js, web/cockpit/historico-velocidades.js, web/cockpit/mensagens-pedagogicas.js, web/cockpit/pista-brasilia-commandbox.js, web/cockpit/pista-oficial-brasilia.js, web/cockpit/supabase-config.js, web/cockpit/trecho-detector.js, web/cockpit/treino-stint.js, web/cockpit/velocidade.js, web/command-box/cerebro/barra-freada.js, web/command-box/cerebro/cerebro-freadas.js, web/command-box/cerebro/cerebro-gps-tv.js, web/command-box/cerebro/cerebro-pagina-volta.js, web/command-box/cerebro/cerebro-tv-blocos-gps.js, web/command-box/cerebro/cerebro-tv-sinal.js, web/command-box/cerebro/cerebro-tv-visoes.js, web/command-box/cerebro/chegada-gps.js, web/command-box/cerebro/delta-trecho-historico.js, web/command-box/cerebro/freadas-mapa.js, web/command-box/cerebro/hora-do-gps.js, web/command-box/cerebro/traseira-giro.js, web/command-box/cerebro/trechos-volta.js, web/command-box/cerebro/troca-marcha-g.js, web/command-box/cerebro/velocidades-extremas.js, web/command-box/cerebro/volta-sozinha.js, web/command-box/pista-cb-polyline.js, web/command-box/tipos-curva-brasilia.js, web/command-box/trechos-brasilia.js, web/command-box/video-tv.js
 (() => {
   // src/domain/geo.js
@@ -2118,6 +2118,16 @@
     }
     return max == null ? null : { max, min };
   }
+  function entrouNoBox(v, curvas) {
+    if (!v || !Array.isArray(v.perfil) || !Array.isArray(curvas) || !curvas.length) return false;
+    const fim = Math.max(...curvas.map((c) => c.ate));
+    let lento = null;
+    for (const q of v.perfil) {
+      const k = num3(q && q.kmh);
+      if (k != null && (lento == null || k < lento.k)) lento = { k, p: num3(q.p) };
+    }
+    return !!lento && lento.p != null && lento.p > fim;
+  }
   function velocidadesExtremas({ voltas = [], melhor = null, historico, memo, emCurso = null, antesDaLinha = null, curvas = null } = {}) {
     let max = null, min = null, n = 0;
     const somar = (a, b) => {
@@ -2132,8 +2142,9 @@
     if (lido) {
       for (const v of historico.voltas) if (!v.descarte) somar(v.kmhMax, v.kmhMin);
     }
+    const foraDaConta = (v) => !!v.descarte || entrouNoBox(v, curvas);
     for (const v of voltas) {
-      if (v.descarte) continue;
+      if (foraDaConta(v)) continue;
       const f = faixaDaVolta(v, memo);
       if (f) somar(f.max, f.min);
     }
@@ -2147,7 +2158,7 @@
     if (Array.isArray(curvas) && curvas.length) {
       if (!n) {
         somarParcial(faixaEmCurso(antesDaLinha, curvas));
-        for (const v of voltas) if (v.descarte) somarParcial(faixaEmCurso(v.perfil, curvas));
+        for (const v of voltas) if (foraDaConta(v)) somarParcial(faixaEmCurso(v.perfil, curvas));
       }
       somarParcial(faixaEmCurso(emCurso, curvas));
     }
@@ -2711,6 +2722,23 @@
       proximaParada: prox ? { ...prox, emVoltas: prox.volta - feitas } : null
     };
   }
+  var COLUNA_VOLTAS_LINHAS = 12;
+  var COLUNA_VOLTAS_A_FRENTE = 3;
+  function colunaDasVoltas(stint, plano) {
+    const feitas = stint && Array.isArray(stint.voltas) ? stint.voltas : [];
+    const prog = plano && plano.tem && plano.deHoje && Number.isFinite(plano.voltas) && plano.voltas > 0 ? plano.voltas : 0;
+    if (!prog) return { programado: false, total: null, linhas: feitas.slice(-COLUNA_VOLTAS_LINHAS).map((v) => ({ ...v, feita: true })) };
+    const porN = new Map(feitas.map((v) => [v.n, v]));
+    const ultimaN = feitas.length ? feitas[feitas.length - 1].n : 0;
+    const total = Math.max(prog, ultimaN);
+    const fim = Math.min(total, Math.max(COLUNA_VOLTAS_LINHAS, ultimaN + 1 + COLUNA_VOLTAS_A_FRENTE));
+    const linhas = [];
+    for (let n = Math.max(1, fim - COLUNA_VOLTAS_LINHAS + 1); n <= fim; n++) {
+      const v = porN.get(n);
+      linhas.push(v ? { ...v, feita: true } : { n, feita: false });
+    }
+    return { programado: true, total, linhas };
+  }
   function criarCerebroTvBlocosGps() {
     const cache = /* @__PURE__ */ new Map();
     const casasMelhor = /* @__PURE__ */ new Map();
@@ -3065,6 +3093,7 @@
         curvas: lista.filter((tr) => tr.tipo === "curva")
       });
       if (quadro2) quadro2.deltaTrecho = deltaDoTrecho(s, opts.historicoVel);
+      const plano = planoDoStint(opts.plano, stint);
       return {
         stint,
         deltaAcum,
@@ -3072,7 +3101,8 @@
         coach,
         faixa,
         quadro: quadro2,
-        plano: planoDoStint(opts.plano, stint),
+        plano,
+        colunaVoltas: colunaDasVoltas(stint, plano),
         tempoG: blocoTempoG(s, ultima, vMelhor),
         nuvemG: blocoNuvemG(s, voltas, refDoTrecho),
         posicao: blocoPosicao(s, vMelhor, refDoTrecho)

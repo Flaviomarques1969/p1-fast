@@ -10,7 +10,8 @@ import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
 import { criarCerebroGpsTv } from '../web/command-box/cerebro/cerebro-gps-tv.js';
 import { criarCerebroTvBlocosGps } from '../web/command-box/cerebro/cerebro-tv-blocos-gps.js';
-import { velocidadesExtremas } from '../web/command-box/cerebro/velocidades-extremas.js';
+import { velocidadesExtremas, entrouNoBox } from '../web/command-box/cerebro/velocidades-extremas.js';
+import { gunzipSync } from 'node:zlib';
 import { lerHistoricoVelocidades } from '../web/cockpit/historico-velocidades.js';
 import { SUPABASE_URL, SUPABASE_ANON_KEY } from '../web/cockpit/supabase-config.js';
 
@@ -220,6 +221,28 @@ t('controle: 0059 não abre a tabela configuracoes (sem policy/grant na tabela)'
   t('Swift: fundo dourado/cinza na coluna inteira (camada atrás do título + linhas), não mais só na célula do título',
     tg.includes('.background(fundoColunas)') && !tg.includes('.background(fundoColuna(i))'));
   t('Swift: conserto do carro preservado (altura explícita e zIndex da faixa)', tg.includes('.frame(width: 36 * k, height: 36 * k * foto.size.height / max(foto.size.width, 1))') && tg.includes('.zIndex(1)'));
+}
+
+// ── volta que terminou entrando no box sai inteira do máx/mín (painel p1fast-tv-coluna-3-decisoes-1651, item 2 = B), gravação real 31/10 ──
+{
+  const partes = JSON.parse(gunzipSync(readFileSync('web/command-box/fixtures/volta-sozinha-2026-10-31/sessao-2026-10-31T14-19-34-408.json.gz')).toString('utf8'));
+  const linhas = partes.filter(r => r && r.parte !== 0).sort((a, b) => a.parte - b.parte)
+    .flatMap(r => { const a = typeof r.amostras === 'string' ? JSON.parse(r.amostras) : r.amostras; return Array.isArray(a) ? a : []; });
+  const cb = criarCerebroGpsTv({ guardarVoltas: true });
+  for (const l of linhas.filter(x => x.Tipo === 'gps' && x.Dados).sort((a, b) => a.TWall - b.TWall)) {
+    const d = l.Dados;
+    cb.feedGps({ lat: d.lat, lng: d.lon ?? d.lng, kmh: d.kmh, fix: d.fix, accM: d.hacc, tWall: l.TWall, source: 'racebox', gLong: d.gLong, gLat: d.gLat, zeroOk: d.zeroOk === true });
+  }
+  const sb = cb.snapshot();
+  const curvasReais = sb.trechos.lista.filter(tr => tr.tipo === 'curva');
+  t('gravação 31/10: 4 voltas fechadas, nenhuma descartada (o cérebro não chegou a ver o carro parado)', sb.voltas.length === 4 && sb.voltas.every(v => !v.descarte), sb.voltas.map(v => v.descarte));
+  t('gravação 31/10: só a V4 é a volta do box (V1, V2 e V3 não)', sb.voltas.map(v => entrouNoBox(v, curvasReais)).join() === 'false,false,false,true', sb.voltas.map(v => entrouNoBox(v, curvasReais)));
+  const com = velocidadesExtremas({ voltas: sb.voltas, melhor: sb.melhorVolta, curvas: curvasReais });
+  t('volta do box fora: TODAS = 164,3 / 79,9 em 3 voltas', com.todas.max === 164.3 && com.todas.min === 79.9 && com.todas.nVoltas === 3, com.todas);
+  const sem = velocidadesExtremas({ voltas: sb.voltas, melhor: sb.melhorVolta });
+  t('controle: sem as curvas a conta antiga ainda via 165 / 28,3 em 4 voltas (o teste enxerga a diferença)', sem.todas.max === 165 && sem.todas.min === 28.3 && sem.todas.nVoltas === 4, sem.todas);
+  const so = velocidadesExtremas({ voltas: [sb.voltas[3]], curvas: curvasReais });
+  t('só a volta do box na sessão: o número não some e a mínima nunca é a do box', so.todas && so.todas.nVoltas === 0 && so.todas.max > 100 && (so.todas.min === null || so.todas.min > 40), so.todas);
 }
 
 console.log(`\nRESULTADO: ${ok}/${ok + fail} ${fail ? 'REPROVADO' : 'APROVADO'}`);
