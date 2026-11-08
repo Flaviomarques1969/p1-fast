@@ -2062,3 +2062,4 @@ Ditado: «pode retirar os losangos, as bolas e os quadrados da pista na tela, po
 - 08/11 02h1x ponte do notebook: botão novo «Mandar o vídeo também para a Apple TV» (pagina/video-appletv.cmd + .ps1; serve notebook-pagina-video-appletv.html = web/teste-aparelhos/index.html do HEAD, sha256 d4ba56ad…). Troca SÓ a página da câmera, guarda .bak ao lado, confere sha, relata ao iMac. Provado no Mac (pwsh, perfil de teste): troca + .bak + 2ª rodada «ja estava». Cópia da página da ponte antes: index.html.bak-antes-video-appletv-20261108.
 - imac-54 instala na Apple TV do HEAD 41132ca1b (LiveKit + pista premium) — combinado, eu não instalo por cima.
 - FALTA: ele clicar no botão da ponte no notebook + abrir P1 FAST - TESTE AO VIVO com a câmera; ver a imagem na Apple TV.
+- 08/11 02:12 imac-54 instalou e abriu na Apple TV «Apple Cinema (4)» do HEAD d2bc29067 (contém LiveKit 1762d450e + pista premium 41132ca1b). Não reinstalo.
