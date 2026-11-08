@@ -1,6 +1,6 @@
 // GERADO por ios/p1fast-tv/tools/empacotar-cerebro.mjs — NÃO EDITAR À MÃO.
-// impressao-da-fonte: 34c19389e46c2be4
-// fontes (35): ios/p1fast-tv/tools/entrada-cerebro.js, src/domain/geo.js, src/domain/velocidade.js, web/cockpit/catalogo-treinos.js, web/cockpit/cockpit-state.js, web/cockpit/geo.js, web/cockpit/gps-fonte-unica.js, web/cockpit/historico-velocidades.js, web/cockpit/mensagens-pedagogicas.js, web/cockpit/pista-brasilia-commandbox.js, web/cockpit/pista-oficial-brasilia.js, web/cockpit/supabase-config.js, web/cockpit/trecho-detector.js, web/cockpit/treino-stint.js, web/cockpit/velocidade.js, web/command-box/cerebro/barra-freada.js, web/command-box/cerebro/cerebro-freadas.js, web/command-box/cerebro/cerebro-gps-tv.js, web/command-box/cerebro/cerebro-pagina-volta.js, web/command-box/cerebro/cerebro-tv-blocos-gps.js, web/command-box/cerebro/cerebro-tv-sinal.js, web/command-box/cerebro/cerebro-tv-visoes.js, web/command-box/cerebro/chegada-gps.js, web/command-box/cerebro/delta-trecho-historico.js, web/command-box/cerebro/freadas-mapa.js, web/command-box/cerebro/hora-do-gps.js, web/command-box/cerebro/traseira-giro.js, web/command-box/cerebro/trechos-volta.js, web/command-box/cerebro/troca-marcha-g.js, web/command-box/cerebro/velocidades-extremas.js, web/command-box/cerebro/volta-sozinha.js, web/command-box/pista-cb-polyline.js, web/command-box/tipos-curva-brasilia.js, web/command-box/trechos-brasilia.js, web/command-box/video-tv.js
+// impressao-da-fonte: da4a775b0277bac2
+// fontes (36): ios/p1fast-tv/tools/entrada-cerebro.js, src/domain/geo.js, src/domain/velocidade.js, web/cockpit/catalogo-treinos.js, web/cockpit/cockpit-state.js, web/cockpit/geo.js, web/cockpit/gps-fonte-unica.js, web/cockpit/historico-velocidades.js, web/cockpit/mensagens-pedagogicas.js, web/cockpit/pista-brasilia-commandbox.js, web/cockpit/pista-oficial-brasilia.js, web/cockpit/supabase-config.js, web/cockpit/trecho-detector.js, web/cockpit/treino-stint.js, web/cockpit/velocidade.js, web/command-box/cerebro/barra-freada.js, web/command-box/cerebro/cerebro-freadas.js, web/command-box/cerebro/cerebro-gps-tv.js, web/command-box/cerebro/cerebro-pagina-volta.js, web/command-box/cerebro/cerebro-tv-blocos-gps.js, web/command-box/cerebro/cerebro-tv-sinal.js, web/command-box/cerebro/cerebro-tv-visoes.js, web/command-box/cerebro/chegada-gps.js, web/command-box/cerebro/delta-trecho-historico.js, web/command-box/cerebro/freadas-mapa.js, web/command-box/cerebro/hora-do-gps.js, web/command-box/cerebro/lado-do-g.js, web/command-box/cerebro/traseira-giro.js, web/command-box/cerebro/trechos-volta.js, web/command-box/cerebro/troca-marcha-g.js, web/command-box/cerebro/velocidades-extremas.js, web/command-box/cerebro/volta-sozinha.js, web/command-box/pista-cb-polyline.js, web/command-box/tipos-curva-brasilia.js, web/command-box/trechos-brasilia.js, web/command-box/video-tv.js
 (() => {
   // src/domain/geo.js
   var R_TERRA_M = 6378137;
@@ -280,6 +280,67 @@
       return fechar();
     }
     return { ler, sinal: sinal2, aprendido: () => nAprendido };
+  }
+
+  // web/command-box/cerebro/lado-do-g.js
+  var KMH_MIN3 = 30;
+  var LAT_GPS_MIN = 0.25;
+  var G_SENSOR_MIN = 0.15;
+  var APRENDER_MIN2 = 25;
+  var CONCORDANCIA_MIN = 0.6;
+  var JANELA_MS = 480;
+  var FOLGA_MS = 120;
+  var PASSO_MIN_M = 3;
+  var G_MS22 = 9.80665;
+  function criarLadoDoG() {
+    const hist = [];
+    let lat0 = null, lng0 = null, mLng = null;
+    let soma = 0, somaAbs = 0, leituras = 0;
+    const concordancia = () => somaAbs > 0 ? Math.abs(soma) / somaAbs : 0;
+    const sinal2 = () => leituras >= APRENDER_MIN2 && concordancia() >= CONCORDANCIA_MIN ? Math.sign(soma) : 0;
+    function perto(alvo) {
+      let m = null, dm = Infinity;
+      for (let i = hist.length - 1; i >= 0; i--) {
+        const d = Math.abs(hist[i].t - alvo);
+        if (d < dm) {
+          dm = d;
+          m = hist[i];
+        } else if (hist[i].t < alvo) break;
+      }
+      return dm <= FOLGA_MS ? m : null;
+    }
+    function ler({ t, lat, lng, kmh, gLat, zeroOk }) {
+      if (typeof t !== "number" || !Number.isFinite(t) || typeof lat !== "number" || typeof lng !== "number") return;
+      if (lat0 == null) {
+        lat0 = lat;
+        lng0 = lng;
+        mLng = mPorGrauLng(lat);
+      }
+      const g = zeroOk === true && typeof gLat === "number" && Number.isFinite(gLat) ? gLat : null;
+      hist.push({ t, e: (lng - lng0) * mLng, n: (lat - lat0) * M_POR_GRAU_LAT, kmh: typeof kmh === "number" ? kmh : null, gLat: g });
+      while (hist.length && hist[0].t < t - 2 * JANELA_MS - 2 * FOLGA_MS) hist.shift();
+      const c = hist[hist.length - 1], m = perto(t - JANELA_MS), a = perto(t - 2 * JANELA_MS);
+      if (!m || !a || m === c || a === m || m.gLat == null || m.kmh == null || m.kmh < KMH_MIN3) return;
+      const e1 = m.e - a.e, n1 = m.n - a.n, e2 = c.e - m.e, n2 = c.n - m.n;
+      if (Math.hypot(e1, n1) < PASSO_MIN_M || Math.hypot(e2, n2) < PASSO_MIN_M) return;
+      const giroDir = -Math.atan2(e1 * n2 - n1 * e2, e1 * e2 + n1 * n2);
+      const dtS = (c.t - a.t) / 2e3;
+      if (!(dtS > 0)) return;
+      const latGps = kmhParaMs(m.kmh) * (giroDir / dtS) / G_MS22;
+      if (Math.abs(latGps) < LAT_GPS_MIN || Math.abs(m.gLat) < G_SENSOR_MIN) return;
+      soma += m.gLat * latGps;
+      somaAbs += Math.abs(m.gLat * latGps);
+      leituras++;
+    }
+    function corrigir(gLat) {
+      if (typeof gLat !== "number") return gLat;
+      return sinal2() < 0 ? -gLat : gLat;
+    }
+    function estado() {
+      const s = sinal2();
+      return { sinal: s, invertido: s < 0, leituras, concordancia: Math.round(concordancia() * 1e3) / 1e3 };
+    }
+    return { ler, corrigir, sinal: sinal2, estado };
   }
 
   // web/command-box/cerebro/trechos-volta.js
@@ -1053,6 +1114,7 @@
     const detTroca = criarDetectorTrocaMarcha();
     const traseiras = [];
     const detTraseira = criarDetectorTraseira();
+    const ladoG = criarLadoDoG();
     let viuGiro = false;
     let cruzTrechoT = [];
     let trechoMedidas = [];
@@ -1264,7 +1326,8 @@
       detector.ingestGps({ lat: g.lat, lng, t });
       const pos = projetar(g.lat, lng);
       const temG = typeof g.gLong === "number" && typeof g.gLat === "number";
-      const gLong = temG ? g.gLong : null, gLat = temG ? g.gLat : null;
+      ladoG.ler({ t, lat: g.lat, lng, kmh, gLat: temG ? g.gLat : null, zeroOk: g.zeroOk });
+      const gLong = temG ? g.gLong : null, gLat = temG ? ladoG.corrigir(g.gLat) : null;
       const zeroOk = temG && g.zeroOk === true;
       const gVert = typeof g.gVert === "number" && Number.isFinite(g.gVert) ? g.gVert : null;
       if (gVert != null) {
@@ -1555,7 +1618,9 @@
           volta: gVolta,
           ultima: gUltima,
           picosVolta: picosVolta.n ? { ...picosVolta } : null,
-          picosUltima
+          picosUltima,
+          lado: ladoG.estado()
+          // 08/11: { sinal +1 certo / −1 veio trocado / 0 aprendendo, leituras, concordancia }
         },
         pancadas: {
           temGVert: viuGVert,

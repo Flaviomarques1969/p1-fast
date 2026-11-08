@@ -21,9 +21,13 @@
 // ============================================================================
 
 import { M_POR_GRAU_LAT, mPorGrauLng } from '../../../src/domain/geo.js';
+import { kmhParaMs } from '../../../src/domain/velocidade.js';
 
 export const KMH_MIN = 30;              // abaixo disso o rumo pela posição treme
 export const LAT_GPS_MIN = 0.25;        // G lateral pelo GPS que conta como curva firme
+// 08/11 (triagem do smoke gps-tv): o SENSOR também tem de mostrar força lateral — leitura quase zero numa curva firme não
+// diz de que lado o aparelho está e, somada no começo da sessão, decidia o lado errado por alguns segundos
+export const G_SENSOR_MIN = 0.15;
 export const APRENDER_MIN = 25;         // leituras de curva firme (~1 s a 25 Hz) antes de decidir
 export const CONCORDANCIA_MIN = 0.6;    // |Σ gLat×curva| ÷ Σ |gLat×curva| — 1 = sempre do mesmo lado
 export const JANELA_MS = 480;           // cada um dos dois trechos que dão o rumo (a prova de 27/10 usou ±0,48 s)
@@ -68,8 +72,8 @@ export function criarLadoDoG() {
     const giroDir = -Math.atan2(e1 * n2 - n1 * e2, e1 * e2 + n1 * n2);
     const dtS = (c.t - a.t) / 2000;
     if (!(dtS > 0)) return;
-    const latGps = (m.kmh / 3.6) * (giroDir / dtS) / G_MS2;   // + = curva à direita
-    if (Math.abs(latGps) < LAT_GPS_MIN) return;
+    const latGps = kmhParaMs(m.kmh) * (giroDir / dtS) / G_MS2;   // + = curva à direita
+    if (Math.abs(latGps) < LAT_GPS_MIN || Math.abs(m.gLat) < G_SENSOR_MIN) return;
     soma += m.gLat * latGps; somaAbs += Math.abs(m.gLat * latGps); leituras++;
   }
 

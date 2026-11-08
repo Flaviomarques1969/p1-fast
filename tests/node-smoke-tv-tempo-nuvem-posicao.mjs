@@ -156,7 +156,23 @@ t('régua ligada: a gravação de 31/10 fecha 4 voltas e a melhor é a 3', V.len
 {
   const L = Math.round(NUVEM_G_LIMITE / NUVEM_G_PASSO), cs = (g) => Math.max(-L, Math.min(L, Math.round(g / NUVEM_G_PASSO)));
   const comG = (p) => p.zeroOk && typeof p.gLong === 'number' && typeof p.gLat === 'number' && !(typeof p.kmh === 'number' && p.kmh < 5);
-  const fixes = R.aceitos;
+  // 08/11 (lado-do-g.js): em 31/10 o RaceBox estava de cabeça para baixo e o gLat da gravação veio com o lado TROCADO; o
+  // cérebro agora desvira. A régua tira o lado da PRÓPRIA gravação, pela geometria do GPS (rumo de bússola, janela centrada
+  // de ±12 fixes, a mesma da prova dos eixos de 27/10), independente do lado-do-g.js — e reprova se a gravação não decidir.
+  const brg = (a, b) => { const r = Math.PI / 180, la = a.lat * r, lb = b.lat * r, dl = (b.lng - a.lng) * r;
+    return Math.atan2(Math.sin(dl) * Math.cos(lb), Math.cos(la) * Math.sin(lb) - Math.sin(la) * Math.cos(lb) * Math.cos(dl)) / r; };
+  let sxy = 0, sxx = 0, syy = 0, nLado = 0;
+  for (let i = 12; i < canal.length - 12; i++) {
+    const p = canal[i], dtS = (canal[i + 6].tWall - canal[i - 6].tWall) / 1000;
+    if (!(p.kmh >= 30) || !p.zeroOk || typeof p.gLat !== 'number' || !(dtS > 0)) continue;
+    const dh = ((brg(canal[i + 1], canal[i + 12]) - brg(canal[i - 12], canal[i - 1])) + 540) % 360 - 180;
+    const curva = (p.kmh / 3.6) * (dh * Math.PI / 180) / dtS / 9.80665;   // + = curva à direita
+    sxy += p.gLat * curva; sxx += p.gLat ** 2; syy += curva ** 2; nLado++;
+  }
+  const corrLado = sxy / Math.sqrt(sxx * syy), LADO_FONTE = corrLado < -0.9 ? -1 : corrLado > 0.9 ? 1 : 0;
+  t('régua: lado do G lateral decidido pela própria gravação (|correlação gLat × curva do GPS| > 0,9)', nLado > 5000 && LADO_FONTE !== 0,
+    [nLado, Math.round(corrLado * 1000) / 1000]);
+  const fixes = R.aceitos.map(p => (typeof p.gLat === 'number' ? { ...p, gLat: p.gLat * LADO_FONTE } : p));
   const naJanela = (a, b) => fixes.filter(p => p.tWall >= a && p.tWall < b && comG(p));
   const distChao = (a, b) => Math.hypot((a.lat - b.lat) * 111320, (a.lng - b.lng) * 111320 * Math.cos(a.lat * Math.PI / 180));
   // régua de uma amostra: passagens fechadas que valem no trecho (janela de cada uma) + a volta em curso desde que entrou nele

@@ -113,7 +113,7 @@ const R = rodar(canal);
 {
   const certo = canal.map(p => ({ ...p, gLat: typeof p.gLat === 'number' ? -p.gLat : p.gLat }));
   const C = rodar(certo);
-  t('controle: com o lado certo na fonte, o aprendido é +1', C.s.circuloG.lado.sinal === 1, C.s.circuloG.lado);
+  t('controle: com o lado certo na fonte, o aprendido é +1', C.s.circuloG.lado?.sinal === 1, C.s.circuloG.lado);
   const p = placar(C.amostras);
   t('controle: G ao vivo segue com o lado da curva (≥ 97%) — não desvira o que veio certo', p.n > 300 && p.frac >= 0.97, p);
 }
@@ -130,15 +130,18 @@ const R = rodar(canal);
 
 // ════ 4) curva sintética: círculo à direita com o gLat certo (+) e trocado (−) ════
 {
-  const circulo = (sinalG) => { const L = criarLadoDoG(); const R0 = 60, v = 20, w = v / R0;   // 72 km/h, 0,68 G
+  const circulo = (sinalG, gFixo = null) => { const L = criarLadoDoG(); const R0 = 60, v = 20, w = v / R0;   // 72 km/h, 0,68 G
     const lat0 = -15.8, mLat = 110540, mLng = 111320 * Math.cos(lat0 * Math.PI / 180);
     for (let i = 0; i < 400; i++) { const tS = i * 0.04, th = w * tS;   // rumo cresce = virando à direita (sentido horário)
       const e = R0 * (1 - Math.cos(th)), n = R0 * Math.sin(th);
-      L.ler({ t: tS * 1000, lat: lat0 + n / mLat, lng: -47.9 + e / mLng, kmh: v * 3.6, gLat: sinalG * v * w / 9.80665, zeroOk: true }); }
+      L.ler({ t: tS * 1000, lat: lat0 + n / mLat, lng: -47.9 + e / mLng, kmh: v * 3.6, gLat: gFixo ?? sinalG * v * w / 9.80665, zeroOk: true }); }
     return L; };
   const a = circulo(+1), b = circulo(-1);
   t('círculo à direita com gLat + → sinal +1', a.sinal() === 1, a.estado());
   t('círculo à direita com gLat − (aparelho virado) → sinal −1 e corrigir devolve +', b.sinal() === -1 && b.corrigir(-0.68) === 0.68, b.estado());
+  // 08/11 (triagem do smoke gps-tv): curva firme pelo GPS mas o sensor quase sem força lateral não decide o lado
+  const fraco = circulo(+1, -0.1);
+  t('controle: curva firme com o sensor em −0,1 G (abaixo do mínimo) não decide lado', fraco.sinal() === 0 && fraco.estado().leituras === 0, fraco.estado());
 }
 
 // ════ 5) as duas telas põem o lateral + à DIREITA (a correção vale para o que ele vê) ════
