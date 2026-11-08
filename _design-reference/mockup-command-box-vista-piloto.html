@@ -11178,8 +11178,11 @@ html,body{
     this.v = novo; return novo;
   };
   var IMG = {}, segX = new Seguidor(), segG = new Seguidor(), segK = new Seguidor();
-  ['carro-traseira', 'carro-traseira-freio'].forEach(function(nome){
-    fetch('/web/command-box/carro-traseira/' + nome + '.png').then(function(r){ return r.ok ? r.blob() : null; }).then(function(b){
+  // endereços por inteiro: o montador do p1box só leva ao ar o arquivo de fetch('...') escrito completo
+  [['carro-traseira', fetch('/web/command-box/carro-traseira/carro-traseira.png')],
+   ['carro-traseira-freio', fetch('/web/command-box/carro-traseira/carro-traseira-freio.png')]].forEach(function(par){
+    var nome = par[0];
+    par[1].then(function(r){ return r.ok ? r.blob() : null; }).then(function(b){
       if(!b) return; var im = new Image(); im.onload = function(){ IMG[nome] = im; }; im.src = URL.createObjectURL(b);
     }).catch(function(){});
   });
