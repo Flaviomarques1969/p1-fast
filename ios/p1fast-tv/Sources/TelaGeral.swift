@@ -98,7 +98,7 @@ struct TelaGeral: View {
                 bloco(k, 2, 0, 1277, 57) { CabecalhoGeral(k: k, quadro: modelo.quadro) }
                 bloco(k, 177, 5, 533, 48) { GlassTempoG(k: k, t: modelo.blocos?.tempoG) }
                 bloco(k, 0, 61, 51, 583) { ColunaVoltas(k: k, stint: modelo.blocos?.stint) }
-                bloco(k, 57.6, 58.5, 512, 288) { CaixaVideo(k: k) }
+                bloco(k, 57.6, 58.5, 512, 288) { CaixaVideo(k: k, estado: modelo.video) }
                 bloco(k, 382, 113, 178, 178) {
                     NuvemForcaG(k: k, n: modelo.blocos?.nuvemG, fase: modelo.posicao?.fase).opacity(parado ? 0.45 : 1)
                 }
@@ -275,24 +275,43 @@ struct ColunaVoltas: View {
     }
 }
 
-// MARK: - vídeo (a Apple TV ainda não recebe a sala de vídeo)
+// MARK: - vídeo (08/11: a câmera do carro pela LiveKit — VideoAoVivo.swift; o selo é o do cérebro, video-tv.js)
 
 struct CaixaVideo: View {
     let k: CGFloat
+    /// selo do cérebro (P1TV.video); nil = o receptor ainda não respondeu
+    let estado: EstadoVideo?
+
     var body: some View {
         ZStack(alignment: .bottomLeading) {
-            Rectangle().fill(Color.black.opacity(0.55))
-            HStack(spacing: 7 * k) {
-                Circle().fill(CorG.freio).frame(width: 6 * k, height: 6 * k)
-                Text("VÍDEO AINDA NÃO CHEGA NO APP DA APPLE TV").font(fg(8.5, k, .medium, mono: true))
-                    .tracking(8.5 * 0.12 * k).foregroundColor(Cor.texto1.opacity(0.85))
+            Rectangle().fill(Color.black)
+            // fora de «ao vivo» o último quadro fica apagado atrás (o mesmo opacity .25 da TV do navegador)
+            ImagemDoCarro().opacity(estado?.codigo == "ao-vivo" ? 1 : 0.25)
+            if let estado {
+                HStack(spacing: 7 * k) {
+                    Circle().fill(corDoSelo(estado.codigo)).frame(width: 6 * k, height: 6 * k)
+                    Text(estado.texto).font(fg(8.5, k, .medium, mono: true))
+                        .tracking(8.5 * 0.12 * k).foregroundColor(Cor.texto1.opacity(0.85))
+                        .lineLimit(1).minimumScaleFactor(0.6)
+                }
+                .padding(.horizontal, 10 * k).padding(.vertical, 6 * k)
+                .background(Capsule().fill(Color.black.opacity(0.7)))
+                .overlay(Capsule().stroke(Cor.texto1.opacity(0.18), lineWidth: max(0.5, 0.5 * k)))
+                .padding(.leading, 12 * k).padding(.bottom, 14 * k)
             }
-            .padding(.horizontal, 10 * k).padding(.vertical, 6 * k)
-            .background(Capsule().fill(Color.black.opacity(0.7)))
-            .overlay(Capsule().stroke(Cor.texto1.opacity(0.18), lineWidth: max(0.5, 0.5 * k)))
-            .padding(.leading, 12 * k).padding(.bottom, 14 * k)
         }
+        .clipped()
         .overlay(Rectangle().stroke(Cor.ouro.opacity(0.12), lineWidth: max(0.5, 0.5 * k)))
+    }
+
+    /// as cores da bolinha do .tvv-selo da TV do navegador (video-tv.js ESTILO)
+    private func corDoSelo(_ codigo: String) -> Color {
+        switch codigo {
+        case "ao-vivo": return Color(red: 0x3d / 255, green: 0xdc / 255, blue: 0x84 / 255)
+        case "sem-video", "sem-ponte": return Color(red: 1, green: 0x5a / 255, blue: 0x4f / 255)
+        case "aguardando", "conectando": return Color(red: 0xe8 / 255, green: 0xb0 / 255, blue: 0x4a / 255)
+        default: return Color(red: 0x7d / 255, green: 0x82 / 255, blue: 0x8c / 255)
+        }
     }
 }
 
