@@ -2138,3 +2138,5 @@ PRÓXIMO: compilar simulador F04A1F9D (xcodebuild -scheme p1fast-tv CODE_SIGNING
 
 ### RETOMADA 1108-1311
 Passe diz: lista da foto escrita em TelaGeral/TelaVisoes + régua, não compilada; TV na versão anterior. Conferido agora: diff presente no git (ver status), próxima etapa = compilar no simulador.
+
+08/11 13h45 AJUSTES DA FOTO NA TV: compilado, 14/14 smoke:tv-* (régua smoke:tv-velocidades estava com posição antiga digitada: corrigida), fotos no simulador com voltas fechadas sem corte (Visão geral e Frenagem; Motor e Suspensão sem sobreposição). Três cortes achados nas fotos e corrigidos: aviso «sensor da FuelTech», «freio 23,3…» (coluna 306→344) e legenda do gráfico (espaço 14→7). Instalado na Apple TV 1141E663 às 13:45, processo vivo. Auto-save a1ca74090. PosicaoNaPista liberada à janela «P1FAST - carro no lugar da bolinha» (foto do carro de traseira).

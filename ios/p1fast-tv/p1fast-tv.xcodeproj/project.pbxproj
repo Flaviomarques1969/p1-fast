@@ -20,6 +20,7 @@
 		88B043C967AADE20D35DD087 /* CanalAoVivo.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7B81C2D1061DD32B82D54493 /* CanalAoVivo.swift */; };
 		968C1D1A595583CDF379074A /* TelaSuspensao.swift in Sources */ = {isa = PBXBuildFile; fileRef = A2C7467D23D52D2CAE0F1731 /* TelaSuspensao.swift */; };
 		A6A41BA462B175262622ECFB /* TelaTV.swift in Sources */ = {isa = PBXBuildFile; fileRef = CA34F6E67962C1CA2AE813BB /* TelaTV.swift */; };
+		C2747273ACE423B00BCF0A92 /* carro-traseira.png in Resources */ = {isa = PBXBuildFile; fileRef = 29145F43DBF0963D5FECCF9B /* carro-traseira.png */; };
 		C4CB0EF23FDE93183591A865 /* TelaGeral.swift in Sources */ = {isa = PBXBuildFile; fileRef = 11C2BE0DDCCA552706C34155 /* TelaGeral.swift */; };
 		CC889C880EBC6F1C102A1BFE /* TelaVisoes.swift in Sources */ = {isa = PBXBuildFile; fileRef = F60BBBE7C114200217335D8A /* TelaVisoes.swift */; };
 		F2BCBAF217064712727572E6 /* TelaFreadas.swift in Sources */ = {isa = PBXBuildFile; fileRef = 74EBAF263D1291D2E1F1B61F /* TelaFreadas.swift */; };
@@ -30,6 +31,7 @@
 		075B7E8A3D4E5FABF0653F95 /* p1fast-tv.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = "p1fast-tv.app"; sourceTree = BUILT_PRODUCTS_DIR; };
 		11C2BE0DDCCA552706C34155 /* TelaGeral.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TelaGeral.swift; sourceTree = "<group>"; };
 		17FC6A6D4D9E991AB8FF4C95 /* P1FastTVApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = P1FastTVApp.swift; sourceTree = "<group>"; };
+		29145F43DBF0963D5FECCF9B /* carro-traseira.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "carro-traseira.png"; sourceTree = "<group>"; };
 		4294F5C2EBF7B043AB29EACF /* VideoAoVivo.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VideoAoVivo.swift; sourceTree = "<group>"; };
 		624CDBAF4995126AB553740B /* ModeloTV.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ModeloTV.swift; sourceTree = "<group>"; };
 		724381DE7B925D97B3E5675B /* TelaInicio.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TelaInicio.swift; sourceTree = "<group>"; };
@@ -105,6 +107,7 @@
 			isa = PBXGroup;
 			children = (
 				7B81C2D1061DD32B82D54493 /* CanalAoVivo.swift */,
+				29145F43DBF0963D5FECCF9B /* carro-traseira.png */,
 				CF9725CE8AE4823B7E91D61F /* Cerebro.swift */,
 				624CDBAF4995126AB553740B /* ModeloTV.swift */,
 				74EBAF263D1291D2E1F1B61F /* TelaFreadas.swift */,
@@ -196,6 +199,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				013E4D6A05C39CC4801D947D /* bubi.jpg in Resources */,
+				C2747273ACE423B00BCF0A92 /* carro-traseira.png in Resources */,
 				7B811E97DF5C841F9B77076E /* cerebro-tv.js in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;

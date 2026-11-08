@@ -882,15 +882,39 @@ struct PosicaoNaPista: View {
                                 .position(x: x(gh.frac, largura), y: 9 * k)
                                 .animation(.linear(duration: 0.2), value: gh.frac)
                         }
-                        ZStack {
-                            Circle().stroke(CorG.verde, lineWidth: 2.5 * k).frame(width: 28 * k, height: 28 * k)
-                                .opacity(p?.verde != nil && pisca ? 1 : 0)
-                            Circle().fill(CorG.fase(p?.fase) ?? CorG.creme).frame(width: 18 * k, height: 18 * k)
-                                .overlay(Circle().stroke(.white.opacity(0.85), lineWidth: k))
-                                .shadow(color: .black.opacity(0.6), radius: 3 * k)
+                        // 08/11 (Flávio): o CARRO DE TRASEIRA (foto do Bubi recortada, _design-reference/carro-traseira) no
+                        // lugar da bolinha, com o dobro da largura dela (18 → 36·k). O que a bolinha dizia continua: a cor da
+                        // fase virou a sombra colorida sob as rodas e o anel verde que piscava (trecho fechado melhor que o
+                        // melhor) virou o brilho verde em volta do carro. Sem a foto no pacote, volta a bolinha de antes.
+                        let verdeAceso = p?.verde != nil && pisca
+                        Group {
+                            if let foto = CarroTraseira.foto {
+                                ZStack {
+                                    Ellipse().fill(CorG.fase(p?.fase) ?? CorG.creme)
+                                        .frame(width: 42 * k, height: 8 * k)
+                                        .blur(radius: 1.5 * k)
+                                        .offset(y: 13 * k)
+                                    // altura explícita: sem ela o .position propõe só os 18·k da faixa e o carro encolhia
+                                    // para ~1,3× a bolinha (foto do simulador 08/11 13:53); assim fica o dobro de verdade
+                                    // (36·k × 27,15·k), passando 3,6·k acima da faixa (o vão até o vídeo é 3,5) e com as rodas
+                                    // na linha da legenda.
+                                    Image(uiImage: foto).resizable().interpolation(.high)
+                                        .frame(width: 36 * k, height: 36 * k * foto.size.height / max(foto.size.width, 1))
+                                        .shadow(color: verdeAceso ? CorG.verde : .black.opacity(0.6), radius: verdeAceso ? 4 * k : 3 * k)
+                                        .shadow(color: verdeAceso ? CorG.verde : .clear, radius: 8 * k)
+                                }
+                            } else {
+                                ZStack {
+                                    Circle().stroke(CorG.verde, lineWidth: 2.5 * k).frame(width: 28 * k, height: 28 * k)
+                                        .opacity(verdeAceso ? 1 : 0)
+                                    Circle().fill(CorG.fase(p?.fase) ?? CorG.creme).frame(width: 18 * k, height: 18 * k)
+                                        .overlay(Circle().stroke(.white.opacity(0.85), lineWidth: k))
+                                        .shadow(color: .black.opacity(0.6), radius: 3 * k)
+                                }
+                            }
                         }
                         .opacity(c.alem == true ? 0.55 : 1)
-                        .position(x: x(c.frac, largura), y: 9 * k)
+                        .position(x: x(c.frac, largura), y: (CarroTraseira.foto == nil ? 9 : 10) * k)
                         .animation(.linear(duration: 0.2), value: c.frac)
                     } else {
                         Text(p == nil ? "aguardando o carro na pista" : (p?.motivo ?? "sem posição"))
@@ -915,6 +939,12 @@ struct PosicaoNaPista: View {
     /// −1 borda esquerda … +1 borda direita → x na pílula
     private func x(_ frac: Double, _ largura: CGFloat) -> CGFloat { CGFloat(50 + frac * 50) / 100 * largura }
 
+}
+
+/// Foto do carro de traseira da faixa de posição (08/11, Flávio): Sources/carro-traseira.png, gerada de
+/// _design-reference/carro-traseira (recortar.swift + limpar.py). Carregada uma vez, como a foto do Bubi da TelaInicio.
+enum CarroTraseira {
+    static let foto: UIImage? = Bundle.main.path(forResource: "carro-traseira", ofType: "png").flatMap { UIImage(contentsOfFile: $0) }
 }
 
 /// Zebra de um lado da faixa de posição (08/11): faixas vermelhas e brancas empilhadas, como a zebra de uma pista que corre
