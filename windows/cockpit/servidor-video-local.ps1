@@ -14,7 +14,7 @@ $EVENT_ID = 'p1-teste-aparelhos'
 # NOVO acha a porta ocupada por um VELHO (sem /api/vivo ou ver menor), ele encerra o velho
 # e assume — senao um servidor de dias atras seguraria a porta com codigo antigo pra sempre
 # (aconteceu de verdade: servidor de 07/07 vivo na auditoria de 11/07).
-$VERSAO = 4
+$VERSAO = 5
 
 # Gravacao do video transmitido (28/10/2026, pedido do Flavio): a pagina manda pedacos .webm em
 # POST /api/gravar/<arquivo> e este servidor ACRESCENTA no fim do arquivo, em ordem, aqui:
@@ -79,9 +79,34 @@ $http.Timeout = [TimeSpan]::FromSeconds(15)
 # reabre a pagina sozinha. -1 = nenhum batimento desde que o servidor subiu.
 $vivoTs = $null
 
+# REABRE A PAGINA SOZINHO (v5, 08/11/2026): a pagina da camera fechou as 02h20 e ninguem a reabriu —
+# a VIGIA-T4000 so age com a T4000 na USB (a injecao agora e FuelTech). Agora o PROPRIO servidor confere
+# o batimento: 90 s sem batimento (ou sem nenhum desde que subiu) -> abre a pagina de novo, no mesmo
+# endereco (canal) que foi aberto por ultimo; depois espera 5 min antes de tentar outra vez (nunca martela).
+# Desligar: P1FAST_SEM_REABRIR=1 no ambiente.
+$subiuEm = [DateTime]::UtcNow
+$ultimaReabertura = [DateTime]::MinValue
+$enderecoPagina = $prefix + '?canal=cockpit-bubi-dev-teste'
+$SEM_BATIMENTO_S = 90
+$ENTRE_REABERTURAS_S = 300
+if ($env:P1FAST_SEM_REABRIR_S) { $SEM_BATIMENTO_S = [int]$env:P1FAST_SEM_REABRIR_S; $ENTRE_REABERTURAS_S = [int]$env:P1FAST_SEM_REABRIR_S * 3 }
+function Conferir-Pagina {
+  if ($env:P1FAST_SEM_REABRIR -eq '1') { return }
+  $agora = [DateTime]::UtcNow
+  $ref = $subiuEm; if ($null -ne $script:vivoTs) { $ref = $script:vivoTs }
+  if (($agora - $ref).TotalSeconds -lt $SEM_BATIMENTO_S) { return }
+  if (($agora - $script:ultimaReabertura).TotalSeconds -lt $ENTRE_REABERTURAS_S) { return }
+  $script:ultimaReabertura = $agora
+  Write-Output ((Get-Date -Format 'HH:mm:ss') + ' pagina da camera sem batimento -> reabrindo ' + $script:enderecoPagina)
+  try { Start-Process $script:enderecoPagina } catch { Write-Output ('nao consegui reabrir: ' + $_.Exception.Message) }
+}
+
 while ($listener.IsListening) {
   try {
-    $ctx = $listener.GetContext()
+    # espera o proximo pedido em fatias de 5 s; sem pedido (pagina fechada = ninguem bate) confere o batimento
+    $pedido = $listener.BeginGetContext($null, $null)
+    while (-not $pedido.AsyncWaitHandle.WaitOne(5000)) { Conferir-Pagina }
+    $ctx = $listener.EndGetContext($pedido)
     $req = $ctx.Request
     $res = $ctx.Response
     $res.Headers.Add('Access-Control-Allow-Origin','*')
@@ -163,7 +188,11 @@ while ($listener.IsListening) {
       continue
     }
 
-    if ($path -eq '/') { $path = '/web/teste-aparelhos/index.html' }
+    if ($path -eq '/') {
+      # guarda o endereco (com o canal) da pagina aberta por ultimo: a reabertura volta nele
+      $q = $req.Url.Query; if ($q -match '^\?canal=cockpit-bubi-[a-z0-9-]{1,40}$') { $enderecoPagina = $prefix + $q }
+      $path = '/web/teste-aparelhos/index.html'
+    }
     $file = Join-Path $root ($path.TrimStart('/'))
     if (Test-Path $file -PathType Leaf) {
       $ext = [System.IO.Path]::GetExtension($file).ToLower()
