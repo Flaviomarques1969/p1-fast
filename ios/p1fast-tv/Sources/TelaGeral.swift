@@ -619,6 +619,9 @@ struct MapaGeral: View {
     let pista: Pista?
     let quadro: Quadro?
     let extra: MapaExtra?
+    /// a bolinha do carro anda por quadro entre um dado do GPS e o seguinte (08/11; ver SeguidorSuave)
+    @State private var carroX = SeguidorSuave()
+    @State private var carroY = SeguidorSuave()
 
     /// barra da freada: largura FIXA na base 1280×720 (07/11 ~18h5x: «diminuir o tamanho da faixa [...] ela tem que ficar
     /// sempre igual»). Antes era 3 × o asfalto na escala da pista (mudava com a pista).
@@ -635,6 +638,14 @@ struct MapaGeral: View {
                     .frame(width: lb, height: g.size.height)
                 ZStack(alignment: .topTrailing) {
                     Canvas { ctx, tam in desenhar(ctx, tam) }
+                    // o carro é uma camada só dele: a pista premium, pesada, não precisa ser redesenhada a cada quadro
+                    if let c = quadro?.carro, let pista, pista.pontos.count > 1 {
+                        TimelineView(.animation(minimumInterval: nil, paused: carroX.assentou(em: c.x) && carroY.assentou(em: c.y))) { t in
+                            let x = carroX.andar(ate: t.date, alvo: c.x), y = carroY.andar(ate: t.date, alvo: c.y)
+                            Canvas { ctx, tam in desenharCarro(ctx, tam, pista, x, y) }
+                        }
+                        .allowsHitTesting(false)
+                    }
                     if barraFreadaVisivel {
                         NumerosFreadaView(k: k, b: extra?.barraFreada)
                             .padding(.leading, 8 * k).padding(.top, 8 * k)
@@ -680,13 +691,32 @@ struct MapaGeral: View {
         }
     }
 
+    /// escala e deslocamento do mapa nesta caixa: a mesma conta para a pista e para o carro
+    private func escala(_ pista: Pista, _ tam: CGSize) -> (Double, Double, Double) {
+        let (x0, y0, w, h) = enquadramento(pista)
+        let esc = min(tam.width / w, tam.height / h)
+        return (esc, (tam.width - w * esc) / 2 - x0 * esc, (tam.height - h * esc) / 2 - y0 * esc)
+    }
+
+    private func desenharCarro(_ ctx: GraphicsContext, _ tam: CGSize, _ pista: Pista, _ x: Double, _ y: Double) {
+        let (esc, dx, dy) = escala(pista, tam)
+        let (gx, gy) = pista.giro.aplicar(x, y)
+        let centro = CGPoint(x: gx * esc + dx, y: gy * esc + dy)
+        let viva = quadro?.fresco == true
+        let cor = viva ? CorG.carro : Cor.texto3
+        for (r, op) in [(22.0 * k, 0.12), (14.0 * k, 0.25)] {
+            ctx.fill(Path(ellipseIn: CGRect(x: centro.x - r, y: centro.y - r, width: 2 * r, height: 2 * r)), with: .color(cor.opacity(op)))
+        }
+        let r = 7.0 * k
+        let ponto = Path(ellipseIn: CGRect(x: centro.x - r, y: centro.y - r, width: 2 * r, height: 2 * r))
+        ctx.fill(ponto, with: .color(cor))
+        ctx.stroke(ponto, with: .color(.white.opacity(0.9)), lineWidth: 1.5 * k)
+    }
+
     private func desenhar(_ ctx: GraphicsContext, _ tam: CGSize) {
         guard let pista, pista.pontos.count > 1 else { return }
         let giro = pista.giro
-        let (x0, y0, w, h) = enquadramento(pista)
-        let esc = min(tam.width / w, tam.height / h)
-        let dx = (tam.width - w * esc) / 2 - x0 * esc
-        let dy = (tam.height - h * esc) / 2 - y0 * esc
+        let (esc, dx, dy) = escala(pista, tam)
         let escGiro = escalaDoGiro(giro)
         let u = esc * escGiro   // 1 unidade do traçado na tela
         func p(_ x: Double, _ y: Double) -> CGPoint {
@@ -752,19 +782,6 @@ struct MapaGeral: View {
                     ctx.stroke(seg, with: .color(Color(hex: UInt32(l[5]), l[6])), style: StrokeStyle(lineWidth: l[4] * u, lineCap: .round))
                 }
             }
-        }
-
-        if let c = quadro?.carro {
-            let centro = p(c.x, c.y)
-            let viva = quadro?.fresco == true
-            let cor = viva ? CorG.carro : Cor.texto3
-            for (r, op) in [(22.0 * k, 0.12), (14.0 * k, 0.25)] {
-                ctx.fill(Path(ellipseIn: CGRect(x: centro.x - r, y: centro.y - r, width: 2 * r, height: 2 * r)), with: .color(cor.opacity(op)))
-            }
-            let r = 7.0 * k
-            let ponto = Path(ellipseIn: CGRect(x: centro.x - r, y: centro.y - r, width: 2 * r, height: 2 * r))
-            ctx.fill(ponto, with: .color(cor))
-            ctx.stroke(ponto, with: .color(.white.opacity(0.9)), lineWidth: 1.5 * k)
         }
     }
 
@@ -868,6 +885,9 @@ struct PosicaoNaPista: View {
     let kmh: Double?
     @State private var pisca = false
     @State private var esteira = EsteiraDoPiso()
+    /// 08/11: o carro e o fantasma andam por quadro, cada um com o seu (ver SeguidorSuave)
+    @State private var seguidorCarro = SeguidorSuave()
+    @State private var seguidorFantasma = SeguidorSuave()
 
     var body: some View {
         VStack(spacing: 0) {
@@ -879,18 +899,20 @@ struct PosicaoNaPista: View {
                     Color.clear   // o asfalto agora é desenhado pelo PisoCorrendo, no fundo da faixa inteira
                     if let c = p?.carro {
                         if let gh = p?.ghost {
+                            TimelineView(.animation(minimumInterval: nil, paused: seguidorFantasma.assentou(em: gh.frac))) { t in
                             Circle().fill(CorG.creme).frame(width: 6 * k, height: 6 * k)
                                 .overlay(Circle().stroke(Color(hex: 0x02030A, 0.85), lineWidth: k))
                                 .opacity(gh.alem == true ? 0.55 : 1)
                                 // mesma profundidade do carro (é o mesmo ponto da pista, na volta de referência): mesma régua
                                 // de x que ele e no chão, na altura das rodas.
-                                .position(x: x(gh.frac, largura), y: 24 * k)
-                                .animation(.linear(duration: 0.2), value: gh.frac)
+                                .position(x: x(seguidorFantasma.andar(ate: t.date, alvo: gh.frac), largura), y: 24 * k)
+                            }
                         }
                         // 08/11 (Flávio): o CARRO DE TRASEIRA (foto do Bubi recortada, _design-reference/carro-traseira) no
                         // lugar da bolinha, com o dobro da largura dela (18 → 36·k). O anel verde que piscava (trecho fechado
                         // melhor que o melhor) virou o brilho verde em volta do carro. Sem a foto no pacote, volta a bolinha de antes.
                         let verdeAceso = p?.verde != nil && pisca
+                        TimelineView(.animation(minimumInterval: nil, paused: seguidorCarro.assentou(em: c.frac))) { t in
                         Group {
                             if let foto = CarroTraseira.foto {
                                 // 08/11 (Flávio): as luzes são enfeite DA foto (overlay, não mexe no tamanho) e o .geometryGroup() abaixo
@@ -920,8 +942,9 @@ struct PosicaoNaPista: View {
                         }
                         .opacity(c.alem == true ? 0.55 : 1)
                         .geometryGroup()
-                        .position(x: x(c.frac, largura), y: (CarroTraseira.foto == nil ? 9 : PisoCorrendo.linhaDasRodas - CarroTraseira.altura / 2) * k)
-                        .animation(.linear(duration: 0.2), value: c.frac)
+                        .position(x: x(seguidorCarro.andar(ate: t.date, alvo: c.frac), largura),
+                                  y: (CarroTraseira.foto == nil ? 9 : PisoCorrendo.linhaDasRodas - CarroTraseira.altura / 2) * k)
+                        }
                     } else {
                         Text(p == nil ? "aguardando o carro na pista" : (p?.motivo ?? "sem posição"))
                             .font(fg(7, k, mono: true)).tracking(7 * 0.1 * k).foregroundColor(Cor.texto1.opacity(0.5))
