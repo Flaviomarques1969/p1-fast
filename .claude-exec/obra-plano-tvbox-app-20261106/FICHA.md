@@ -2102,3 +2102,11 @@ Plano: servidor v6 com -Canal; ícone AO VIVO = servidor sempre + página só se
   p1fast-video e a do ícone da área de trabalho, .bak, raio-x: alvo dos .lnk, Release existe?, dotnet, política da câmera, cockpit aberto,
   /api/vivo) + botão no topo do index.html da ponte; depois ele clica o botão e em seguida o ícone P1 FAST - AO VIVO (essa é a prova real).
   Emissor da gravação de 31/10 (pid 23701, canal dev-appletv) segue rodando mas a Apple TV não o ouve mais.
+
+### RETOMADA 1108-0249 (08/11 02h5x)
+Passe × conferido: os 3 arquivos na ponte batem com o repositório (bfeda348… / 97c748a5… / fb6fc03f…); território tvbox-um-clique segue desta janela.
+- 08/11 02h53 FEITO NA PONTE: pagina/um-clique.ps1 (ASCII, PS 5.1) + um-clique.cmd (CRLF) + cartão novo no topo do index.html (bak index.html.bak-antes-um-clique-20261108).
+  O .ps1 baixa os 3, confere sha (diferente = nada mexido), troca só arquivo que já existe na pasta dos 2 ícones (.lnk) + P1fast e p1fast-video\windows\cockpit (.bak-antes-um-clique-<carimbo>, volta o antigo se não conferir) e manda raio-x (alvo dos .lnk, Release e data, dotnet, navegador padrão, política VideoCaptureAllowedUrls Chrome/Edge, cockpit aberto + linha de comando, /api/vivo). Não abre nem fecha nada.
+  Prova no Mac (pwsh, USERPROFILE de teste, ponte imitada em 127.0.0.1:8799 — nada chegou à ponte real): troca normal 2 trocados + bak; 2ª vez 0 trocados/4 iguais; arquivo adulterado → ERRO nada mexido; sem pasta → ERRO; controle com servidor v5 → trocado por v6 ($VERSAO 6, bak = 5); sintaxe 0 erro. Leitura do .lnk (WScript.Shell) só prova no notebook.
+  Ponte serve os 6 arquivos com o mesmo sha do disco. FALTA: ele clicar «Instalar o um clique» e depois o ícone P1 FAST - AO VIVO; eu leio recebidos/.
+- 08/11 03h23 escuta de 30 min em recebidos/ deu TIMEOUT: o notebook não buscou o botão (acessos.log só tem 192.168.31.180 = iMac). Pendência p1fast-um-clique-conferir-20261108 criada (horário 08/11 10h, retomada completa), mas o vigia está PAUSADO e o slug NÃO está em LIBERADAS-NA-PAUSA.txt → só dispara se ele liberar. Território tvbox-um-clique segue reservado.
