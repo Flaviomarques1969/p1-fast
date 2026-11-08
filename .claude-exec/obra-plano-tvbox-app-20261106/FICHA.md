@@ -2063,3 +2063,8 @@ Ditado: «pode retirar os losangos, as bolas e os quadrados da pista na tela, po
 - imac-54 instala na Apple TV do HEAD 41132ca1b (LiveKit + pista premium) — combinado, eu não instalo por cima.
 - FALTA: ele clicar no botão da ponte no notebook + abrir P1 FAST - TESTE AO VIVO com a câmera; ver a imagem na Apple TV.
 - 08/11 02:12 imac-54 instalou e abriu na Apple TV «Apple Cinema (4)» do HEAD d2bc29067 (contém LiveKit 1762d450e + pista premium 41132ca1b). Não reinstalo.
+- 08/11 02h18 notebook rodou o botão: página nova TROCADA nas 2 pastas (relatório recebidos/20261108-021830.txt; .bak ao lado). Ele apertou F5, mas a sala p1-tvbox-20261108 segue sem «carro-*» (02h2x: 3 tv, 0 transmissor).
+  Conferido de fora: ponte p1box livekit carro = 200 com CORS http://localhost:8765; selo sha384 da biblioteca unpkg = o da página; sala Daily (fam-racing) = 200.
+  Causa provável: o espelho só liga com a transmissão principal da Daily ativa (lkTrilhaDaily: souLider && videoQuero && videoNaSala) — placa «APPLE TV · espera a transmissão» até ele clicar «▶ Iniciar transmissão». Não consigo ver a tela do notebook.
+  PRÓXIMO (ele pediu «vá lá e resolva»): fazer a PÁGINA da câmera mandar sozinha o estado da placa APPLE TV + linhas «Apple TV (LiveKit):» do registro para a ponte (POST text/plain no-cors em http://192.168.31.180:8080/resposta a cada mudança), reinstalar pelo mesmo botão (novo sha no video-appletv.ps1), e diagnosticar pelos relatórios sem depender dele; se a placa disser «espera a transmissão», o conserto é o espelho NÃO depender de «Iniciar transmissão» (pegar a câmera direto quando a Daily não estiver no ar) — decidir olhando o relatório.
+  Vigia em 2º plano (bfxsqqzhz) olha a sala a cada 10 s até 02h40.
