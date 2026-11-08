@@ -140,8 +140,8 @@ function regrasDoDesenho(geral, visoes) {
   const nums = (geral.match(/struct NumerosFreadaView[\s\S]*?\n}\n/) || [''])[0];
   const tamanhos = [...nums.matchAll(/fg\((\d+(?:\.\d+)?), k/g)].map((m) => Number(m[1]));
   r.numerosGrandes = /NumerosFreadaView\(k: k, b: extra\?\.barraFreada\)/.test(geral) && tamanhos.length > 0
-    && Math.max(...tamanhos) >= 20 && Math.min(...tamanhos) >= 7;
-  r.margemDeTv = /static let margemLado: CGFloat = 0\.0\d+/.test(visoes) && /\.offset\(x: mx\)/.test(visoes)
+    && Math.max(...tamanhos) >= 15 && Math.min(...tamanhos) >= 7; // 08/11 ordem dele: números −30% (22 → 15,4); era >= 20
+  r.margemDeTv = /static let margemLado: CGFloat = 0\.0\d+/.test(visoes) && /\.offset\(x: mx[,)]/.test(visoes)
     && /g0\.size\.width - 2 \* mx/.test(visoes);
   return r;
 }

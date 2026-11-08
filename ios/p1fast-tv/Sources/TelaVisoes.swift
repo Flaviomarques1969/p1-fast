@@ -10,9 +10,9 @@ import SwiftUI
 
 struct TelaRaiz: View {
     @ObservedObject var modelo: ModeloTV
-    static let margemLado: CGFloat = 0.046   // 4,6% da largura de cada lado (88 px em 1920), igual à TelaInicio
+    static let margemLado: CGFloat = 0.028   // 2,8% de cada lado (54 px em 1920); 08/11 foto da TV: «nas laterais ainda há espaço» (era 4,6%)
     /// quadro de desenho (mockup pv-arranjo .stage 1412×720) e a faixa das visões embaixo dele (52 = 42 da faixa + folgas)
-    static let largura: CGFloat = 1412, altura: CGFloat = 720, faixa: CGFloat = 52
+    static let largura: CGFloat = 1468, altura: CGFloat = 761, faixa: CGFloat = 52   // 08/11: era 1412×720
 
     var body: some View {
         // IGUAL à TV do navegador (escalar() do mockup no pv-arranjo): e = min(W / 1412, H / (720 + 52)); o quadro 1412×720·e
@@ -65,6 +65,7 @@ struct FaixaVisoes: View {
     static let ouro3 = Color(red: 0xC9 / 255, green: 0xA9 / 255, blue: 0x61 / 255)   // --gold-3
 
     var body: some View {
+        ZStack(alignment: .trailing) {
         HStack(alignment: .center, spacing: 12 * e) {
             Text("VISÕES").font(.system(size: 9 * e, weight: .semibold)).tracking(9 * 0.18 * e)
                 .foregroundColor(Cor.texto3).padding(.trailing, 6 * e)
@@ -76,6 +77,11 @@ struct FaixaVisoes: View {
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .center)
+            // quadro do Stint na mesma altura dos botões, só na Visão geral (08/11, saiu do alto do quadro dos trechos)
+            if modelo.visao == "geral" {
+                QuadroStint(e: e, plano: modelo.blocos?.plano, q: modelo.blocos?.quadro).frame(maxWidth: 336 * e, alignment: .trailing)
+            }
+        }
         .focusSection()
         .defaultFocus($foco, modelo.visao)
     }
@@ -86,8 +92,6 @@ struct FaixaVisoes: View {
         let borda: Color = ativa ? Cor.ouro : (focado ? Cor.ouro.opacity(0.55) : Color.white.opacity(0.10))
         return Button { modelo.escolher(v.id) } label: {
             HStack(alignment: .firstTextBaseline, spacing: 9 * e) {
-                Text(v.tecla).font(.system(size: 9 * e)).tracking(9 * 0.14 * e)
-                    .foregroundColor(ativa ? Self.ouro3 : Cor.texto3)
                 Text(v.nome).font(.system(size: 13 * e, weight: ativa ? .semibold : .medium)).tracking(13 * 0.04 * e)
                     .foregroundColor(ativa ? Self.ouro1 : (focado ? Cor.texto1 : Cor.texto2))
                     .lineLimit(1).minimumScaleFactor(0.8)
@@ -109,6 +113,63 @@ struct FaixaVisoes: View {
     }
 }
 
+/// Plano do stint aprovado no celular × o que o carro fez (o qcPlano do mockup): morava no alto do quadro dos trechos e veio
+/// para a faixa de baixo em 08/11. Só EXIBE o pacote do cérebro (blocos.plano).
+struct QuadroStint: View {
+    let e: CGFloat
+    let plano: Blocos.Plano?
+    let q: Blocos.Curvas?
+
+    var body: some View {
+        HStack(spacing: 10 * e) {
+            Text("Stint").font(.system(size: 13 * e, weight: .semibold)).tracking(13 * 0.06 * e).foregroundColor(Cor.ouro)
+            conteudo
+        }
+        .font(.system(size: 12 * e)).foregroundColor(CorG.ultimaTag)
+        .lineLimit(1).minimumScaleFactor(0.6)
+        .padding(.horizontal, 16 * e).frame(height: 42 * e)
+        .background(RoundedRectangle(cornerRadius: 10 * e)
+            .fill(LinearGradient(colors: [Color.white.opacity(0.07), Color.white.opacity(0.015)], startPoint: .top, endPoint: .bottom)))
+        .overlay(RoundedRectangle(cornerRadius: 10 * e).stroke(Cor.ouro.opacity(0.30), lineWidth: max(1, 0.75 * e)))
+    }
+
+    @ViewBuilder private var conteudo: some View {
+        if let pl = plano {
+            if !pl.tem {
+                Text("nenhum plano gravado para este carro")
+            } else {
+                let paradas = pl.paradas ?? []
+                let box = paradas.isEmpty ? "sem parada" : "box na " + paradas.map { String($0.volta) }.joined(separator: ", ")
+                let voltas = pl.voltas.map { "\($0) voltas" } ?? "voltas —"
+                (Text(voltas).fontWeight(.bold).foregroundColor(CorG.texto) + Text(" · " + box))
+                if pl.deHoje != true {
+                    Text(diaCurto(pl.dia) + " · não é de hoje").italic().foregroundColor(CorG.rot)
+                } else {
+                    Text(onde(pl) + (pl.faltam.map { " · faltam \($0)" } ?? ""))
+                    if let pp = pl.proximaParada {
+                        (Text("box na volta \(pp.volta)").fontWeight(.bold).foregroundColor(CorG.agora)
+                         + Text(pp.emVoltas == 1 ? " (próxima)" : " (em \(pp.emVoltas))"))
+                            .foregroundColor(pp.emVoltas == 1 ? CorG.agora : CorG.ultimaTag)
+                    }
+                }
+            }
+        } else {
+            Text("lendo…")
+        }
+    }
+
+    private func diaCurto(_ dia: String?) -> String {
+        guard let dia else { return "—" }
+        return dia.split(separator: "-").reversed().prefix(2).joined(separator: "/")
+    }
+
+    private func onde(_ pl: Blocos.Plano) -> String {
+        let de = pl.voltas.map { " de \($0)" } ?? ""
+        if let n = q?.volta?.n { return "volta \(n)" + de }
+        return "feitas \(pl.feitas ?? 0)" + de
+    }
+}
+
 /// Botão das telas da TV SEM a placa clara do tvOS: com `.plain` o foco virava uma placa bege que vazava da coluna até a
 /// borda da tela e apagava o texto em ouro (foto do simulador, 07/11). O foco é desenhado pelo próprio botão (moldura).
 struct EstiloSemPlaca: ButtonStyle {
@@ -120,13 +181,17 @@ struct EstiloSemPlaca: ButtonStyle {
 /// Selo honesto em versão estreita (cabe na coluna): o texto e o código vêm do cérebro, como o Selo da visão geral.
 struct SeloCurto: View {
     let selo: Quadro.Selo?
+    @State private var aceso = true
     var body: some View {
         // #cb-live-selo em modo TV: pílula rgba(10,12,16,.82), borda #2a2f3a, texto 700 22 px .06em #cfd3d8, bolinha 16 px
         let codigo = selo?.codigo ?? "conectando"
         let cor: Color = codigo == "ao-vivo" ? Cor.seloOn
             : (codigo == "sem-sinal" || codigo == "sem-conexao") ? Cor.seloErro : Cor.seloEspera
         HStack(spacing: 12) {
+            // 08/11: ao vivo, a bolinha verde pisca
             Circle().fill(cor).frame(width: 16, height: 16)
+                .opacity(codigo == "ao-vivo" && !aceso ? 0.15 : 1)
+                .animation(.easeInOut(duration: 0.35), value: aceso)
             Text(selo?.texto ?? "CONECTANDO À NUVEM…")
                 .font(.system(size: 22, weight: .bold)).tracking(22 * 0.06).lineLimit(1)
                 .foregroundColor(Color(red: 0xCF / 255, green: 0xD3 / 255, blue: 0xD8 / 255))
@@ -134,6 +199,7 @@ struct SeloCurto: View {
         .padding(.horizontal, 18).padding(.vertical, 10)
         .background(Capsule().fill(Color(red: 10 / 255, green: 12 / 255, blue: 16 / 255).opacity(0.82)))
         .overlay(Capsule().stroke(Color(red: 0x2A / 255, green: 0x2F / 255, blue: 0x3A / 255), lineWidth: 1))
+        .onReceive(Timer.publish(every: 0.6, on: .main, in: .common).autoconnect()) { _ in aceso.toggle() }
     }
 }
 

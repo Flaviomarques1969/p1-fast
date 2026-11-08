@@ -96,27 +96,31 @@ struct TelaGeral: View {
         // VOLTAS 51 → 95 (com o tempo da volta); vídeo, mapa e linha de posição seguem com 512 (a pista não estica) e andam
         // 44 para a direita; quadro dos trechos e faixa da volta 696 → 784. Números = os % do mockup × 1412.
         GeometryReader { g in
-            let k = min(g.size.width / 1412, g.size.height / 720)
+            // 08/11 ~12h5x (foto da TV, Flávio): quadro 1468×761. Os 56 de largura ganhos nas laterais foram para a coluna das
+            // voltas (95 → 151); os 41 de altura, para o cabeçalho (57 → 98). O resto só anda, sem mudar de tamanho.
+            let k = min(g.size.width / 1468, g.size.height / 761)
             let parado = modelo.quadro?.fresco != true
             ZStack(alignment: .topLeading) {
-                bloco(k, 2.2, 0, 1408.7, 57) { CabecalhoGeral(k: k, quadro: modelo.quadro) }
-                bloco(k, 222, 5, 534, 48) { GlassTempoG(k: k, t: modelo.blocos?.tempoG) }
-                bloco(k, 0, 61, 95, 583) { ColunaVoltas(k: k, stint: modelo.blocos?.stint) }
-                bloco(k, 101.6, 58.5, 512, 288) { CaixaVideo(k: k, estado: modelo.video) }
-                bloco(k, 427, 113, 178.6, 178) {
+                bloco(k, 2.2, 0, 1464.7, 98) { CabecalhoGeral(k: k, quadro: modelo.quadro) }
+                bloco(k, 176, 5, 634, 88) { GlassTempoG(k: k, t: modelo.blocos?.tempoG) }
+                // número da volta em vidro 3D, logo abaixo da metragem da pista, em cima da coluna das voltas
+                bloco(k, 0, 102, 151, 74) { VoltaGlass(k: k, n: modelo.blocos?.quadro?.volta?.n).opacity(parado ? 0.45 : 1) }
+                bloco(k, 0, 182, 151, 572) { ColunaVoltas(k: k, stint: modelo.blocos?.stint) }
+                bloco(k, 157.6, 99.5, 512, 288) { CaixaVideo(k: k, estado: modelo.video) }
+                bloco(k, 483, 154, 178.6, 178) {
                     NuvemForcaG(k: k, n: modelo.blocos?.nuvemG, fase: modelo.posicao?.fase).opacity(parado ? 0.45 : 1)
                 }
                 // números da volta no painel da Força G (07/11 ~17h47): canto de cima à direita do vídeo, acima da nuvem
-                // (mockup .tv-forca-num no pv-arranjo: left 25,418% largura 17,769% do quadro 1412; top 64, altura 46)
-                bloco(k, 358.9, 64, 250.9, 46) { NumerosForcaG(k: k, q: modelo.blocos?.quadro).opacity(parado ? 0.45 : 1) }
-                bloco(k, 101.6, 350, 512, 313) {
+                bloco(k, 414.9, 105, 250.9, 46) { NumerosForcaG(k: k, q: modelo.blocos?.quadro).opacity(parado ? 0.45 : 1) }
+                // a faixa de posição subiu para cima da pista (08/11)
+                bloco(k, 157.6, 391, 512, 29) { PosicaoNaPista(k: k, p: modelo.posicao, parado: parado) }
+                bloco(k, 157.6, 423, 512, 331) {
                     MapaGeral(k: k, pista: modelo.pista, quadro: modelo.quadro, extra: modelo.mapaExtra)
                 }
-                bloco(k, 101.6, 666, 512, 47) { PosicaoNaPista(k: k, p: modelo.posicao, parado: parado) }
-                bloco(k, 626.4, 61, 783.6, 467) { QuadroCurvas(k: k, q: modelo.blocos?.quadro, plano: modelo.blocos?.plano, parado: parado) }
-                bloco(k, 626.4, 536, 783.6, 177) { FaixaVolta(k: k, f: modelo.blocos?.faixa, parado: parado) }
+                bloco(k, 682.4, 102, 783.6, 467) { QuadroCurvas(k: k, q: modelo.blocos?.quadro, parado: parado) }
+                bloco(k, 682.4, 577, 783.6, 177) { FaixaVolta(k: k, f: modelo.blocos?.faixa, parado: parado) }
             }
-            .frame(width: 1412 * k, height: 720 * k, alignment: .topLeading)
+            .frame(width: 1468 * k, height: 761 * k, alignment: .topLeading)
             .position(x: g.size.width / 2, y: g.size.height / 2)
         }
     }
@@ -149,7 +153,7 @@ struct CabecalhoGeral: View {
             .overlay(Rectangle().fill(Cor.ouro.opacity(0.18)).frame(width: max(0.5, 0.5 * k)), alignment: .trailing)
             // pv-arranjo (medido no mockup 08/11, quadro 1412): rótulo BAT em 803,7 com 6 de recuo → célula em 797,7; o bloco do
             // cabeçalho começa em 2,2 → 795,5 dentro dele; passo entre células 95,6 (era 714 / 87 do quadro antigo de 1280)
-            Spacer().frame(width: (795.5 - 166) * k)
+            Spacer().frame(width: (817.8 - 166) * k)
             // células: no modo TV só o GPS (satélites) tem dado; o resto «—», como pintarCabecalho do mockup
             let chaves = [["BAT", "GPS", "T4000", "5G", "RT"], ["TEMP", "ALT", "HPA", "REC", "TIER"]]
             VStack(spacing: 0) {
@@ -157,11 +161,11 @@ struct CabecalhoGeral: View {
                     HStack(spacing: 0) {
                         ForEach(chaves[l], id: \.self) { c in
                             VStack(alignment: .leading, spacing: 1 * k) {
-                                Text(c).font(fg(7, k, mono: true)).tracking(7 * 0.2 * k).foregroundColor(Cor.ouro.opacity(0.55))
-                                Text(valor(c)).font(fg(13, k, .medium, mono: true)).foregroundColor(Cor.texto1)
+                                Text(c).font(fg(11.5, k, mono: true)).tracking(11.5 * 0.2 * k).foregroundColor(Cor.ouro.opacity(0.55))
+                                Text(valor(c)).font(fg(21, k, .medium, mono: true)).foregroundColor(Cor.texto1)
                             }
                             .padding(.leading, 6 * k)
-                            .frame(width: 95.6 * k, height: 28 * k, alignment: .leading)
+                            .frame(width: 96 * k, height: 49 * k, alignment: .leading)
                             .overlay(Rectangle().fill(Cor.ouro.opacity(0.12)).frame(width: max(0.5, 0.5 * k)), alignment: .leading)
                         }
                     }
@@ -188,16 +192,16 @@ struct GlassTempoG: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 1 * k) {
             HStack(spacing: 8 * k) {
-                Text("TEMPO DA VOLTA · PELA FORÇA G").tracking(6.5 * 0.2 * k).foregroundColor(Cor.ouro.opacity(0.8))
+                Text("TEMPO DA VOLTA · PELA FORÇA G").tracking(11 * 0.2 * k).foregroundColor(Cor.ouro.opacity(0.8))
                 Spacer(minLength: 0)
-                Text("pé no fundo de verdade só com o sensor da FuelTech").foregroundColor(Cor.texto1.opacity(0.5))
+                Text("pé no fundo de verdade só com o sensor da FuelTech").lineLimit(1).minimumScaleFactor(0.7).foregroundColor(Cor.texto1.opacity(0.5))
             }
-            .font(fg(6.5, k, mono: true)).frame(height: 8 * k)
+            .font(fg(11, k, mono: true)).frame(height: 15 * k)
             if let t {
                 linha("ATUAL", t.atual); linha("ÚLTIMA", t.ultima); linha("MELHOR", t.melhor)
             } else {
-                Text("aguardando a 1ª volta com G do RaceBox").italic().font(fg(7.5, k, mono: true))
-                    .foregroundColor(Cor.texto1.opacity(0.4)).frame(height: 11 * k)
+                Text("aguardando a 1ª volta com G do RaceBox").italic().font(fg(13.5, k, mono: true))
+                    .foregroundColor(Cor.texto1.opacity(0.4)).frame(height: 21 * k)
             }
         }
         .lineLimit(1)
@@ -222,7 +226,7 @@ struct GlassTempoG: View {
         HStack(spacing: 8 * k) {
             (Text(rot + " ").foregroundColor(Cor.texto1.opacity(0.62))
              + Text(x?.n.map { "V\($0)" } ?? "").fontWeight(.semibold).foregroundColor(Cor.texto1))
-                .tracking(7.5 * 0.1 * k).frame(width: 66 * k, alignment: .leading)
+                .tracking(13.5 * 0.1 * k).frame(width: 108 * k, alignment: .leading)
             if let x, x.ok {
                 GeometryReader { g in
                     HStack(spacing: 0) {
@@ -234,14 +238,63 @@ struct GlassTempoG: View {
                     .background(Cor.texto1.opacity(0.08))
                     .clipShape(RoundedRectangle(cornerRadius: 2 * k))
                 }
-                .frame(height: 5 * k)
-                textoTempos(x).frame(width: 204 * k, alignment: .trailing)
+                .frame(height: 8 * k)
+                textoTempos(x).frame(width: 344 * k, alignment: .trailing)
             } else {
                 Text(x == nil ? "—" : (x?.motivo ?? "sem G")).italic().foregroundColor(Cor.texto1.opacity(0.4))
                 Spacer(minLength: 0)
             }
         }
-        .font(fg(7.5, k, mono: true)).frame(height: 11 * k)
+        .font(fg(13.5, k, mono: true)).frame(height: 21 * k)
+    }
+}
+
+// MARK: - número da volta em vidro 3D
+
+/// Número da volta (08/11, foto da TV: «em 3D em glass cockpit premium»): saiu do alto do quadro dos trechos e fica em cima
+/// da coluna das voltas, logo abaixo da metragem da pista. Só EXIBE q.volta.n: profundidade = cópias descendo, do escuro
+/// para o ouro; vidro = fundo escuro com reflexo na metade de cima e fio de ouro.
+struct VoltaGlass: View {
+    let k: CGFloat
+    let n: Int?
+
+    var body: some View {
+        let texto = n.map(String.init) ?? "—"
+        let raio = 10 * k
+        HStack(alignment: .center, spacing: 8 * k) {
+            Text("VOLTA").font(fg(11, k, .semibold)).tracking(11 * 0.22 * k).foregroundColor(Cor.ouro.opacity(0.85))
+                .fixedSize()
+            Spacer(minLength: 0)
+            ZStack {
+                ForEach((1...6).reversed(), id: \.self) { i in
+                    Text(texto).font(fg(48, k, .heavy))
+                        .foregroundColor(Color(hex: i > 3 ? 0x33270E : 0x8A6E33))
+                        .offset(x: CGFloat(i) * 0.45 * k, y: CGFloat(i) * 0.7 * k)
+                }
+                Text(texto).font(fg(48, k, .heavy))
+                    .foregroundStyle(LinearGradient(colors: [.white, FaixaVisoes.ouro1, Cor.ouro], startPoint: .top, endPoint: .bottom))
+            }
+            .lineLimit(1).minimumScaleFactor(0.6)
+        }
+        .padding(.leading, 12 * k).padding(.trailing, 14 * k)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(
+            ZStack {
+                RoundedRectangle(cornerRadius: raio)
+                    .fill(LinearGradient(colors: [Color.white.opacity(0.14), Color(hex: 0x0E1118, 0.9), Color(hex: 0x05070B, 0.96)],
+                                         startPoint: .top, endPoint: .bottom))
+                RoundedRectangle(cornerRadius: raio - 2 * k)
+                    .fill(LinearGradient(stops: [.init(color: .white.opacity(0.20), location: 0),
+                                                 .init(color: .white.opacity(0.05), location: 0.46),
+                                                 .init(color: .clear, location: 0.47)],
+                                         startPoint: .top, endPoint: .bottom))
+                    .padding(2 * k)
+            }
+        )
+        .overlay(RoundedRectangle(cornerRadius: raio)
+            .stroke(LinearGradient(colors: [Cor.ouro.opacity(0.95), Cor.ouro.opacity(0.25)], startPoint: .top, endPoint: .bottom),
+                    lineWidth: max(1, k)))
+        .shadow(color: .black.opacity(0.65), radius: 10 * k, y: 8 * k)
     }
 }
 
@@ -252,30 +305,30 @@ struct ColunaVoltas: View {
     let stint: Blocos.Stint?
 
     // 08/11 (arranjo novo, mockup .pv-voltas): coluna mais larga → «V12» e o TEMPO da volta na 1ª linha, a diferença para
-    // a melhor embaixo, à direita; as 16 últimas. Melhor = tempo em verde; volta descartada = tempo apagado e riscado.
+    // a melhor embaixo, à direita; as 12 últimas (08/11: letra maior, eram 16). Melhor = tempo em verde; volta descartada = tempo apagado e riscado.
     var body: some View {
         VStack(spacing: 4 * k) {
-            Text("VOLTAS").font(fg(7, k, mono: true)).tracking(7 * 0.12 * k).foregroundColor(Cor.ouro.opacity(0.78))
+            Text("VOLTAS").font(fg(11, k, mono: true)).tracking(11 * 0.12 * k).foregroundColor(Cor.ouro.opacity(0.78))
                 .padding(.top, 8 * k)
             if let v = stint?.voltas, !v.isEmpty {
-                ForEach(v.suffix(16), id: \.n) { volta in
+                ForEach(v.suffix(12), id: \.n) { volta in
                     VStack(alignment: .trailing, spacing: 0) {
                         HStack(alignment: .firstTextBaseline, spacing: 5 * k) {
-                            Text("V\(volta.n)").font(fg(7.5, k, mono: true)).foregroundColor(Cor.ouro.opacity(0.70))
+                            Text("V\(volta.n)").font(fg(12, k, mono: true)).foregroundColor(Cor.ouro.opacity(0.70))
                             Spacer(minLength: 0)
-                            Text(ColunaVoltas.tempo(volta.tempoS)).font(fg(11.5, k, .semibold, mono: true))
+                            Text(ColunaVoltas.tempo(volta.tempoS)).font(fg(18, k, .semibold, mono: true))
                                 .foregroundColor(volta.melhor == true ? CorG.verde
                                                  : volta.descarte != nil ? CorG.creme.opacity(0.45) : CorG.creme)
                                 .strikethrough(volta.descarte != nil && volta.melhor != true)
                         }
                         Text(volta.melhor == true ? "melhor" : qcSinal(volta.deltaS, 2))
-                            .font(fg(8.5, k, mono: true)).foregroundColor(cor(volta))
+                            .font(fg(13.5, k, mono: true)).foregroundColor(cor(volta))
                     }
                     .padding(.bottom, 3 * k)
                     .overlay(Rectangle().fill(CorG.creme.opacity(0.07)).frame(height: max(0.5, 0.5 * k)), alignment: .bottom)
                 }
             } else {
-                Text("—").font(fg(8, k, mono: true)).foregroundColor(Cor.texto3)
+                Text("—").font(fg(13, k, mono: true)).foregroundColor(Cor.texto3)
             }
             Spacer(minLength: 0)
         }
@@ -545,12 +598,13 @@ struct NumerosFreadaView: View {
 
     private func numero(_ v: Double?) -> String { v.map { String(Int($0.rounded())) } ?? "–" }
 
+    /// 08/11 ~12h3x (Flávio: «diminua em 30% o tamanho dos números»): 22 → 15,4 e 16 → 11,2; os rótulos ficam.
     private func linha(_ rotulo: String, _ agora: Double?, _ melhor: Double?) -> some View {
         VStack(alignment: .leading, spacing: 0) {
             Text(rotulo).font(fg(7, k, .bold, mono: true)).foregroundColor(CorG.rot)
             HStack(alignment: .firstTextBaseline, spacing: 6 * k) {
-                Text(numero(agora)).font(fg(22, k, .bold, mono: true)).foregroundColor(CorG.texto)
-                Text(numero(melhor)).font(fg(16, k, .semibold, mono: true)).foregroundColor(CorG.melhor)
+                Text(numero(agora)).font(fg(15.4, k, .bold, mono: true)).foregroundColor(CorG.texto)
+                Text(numero(melhor)).font(fg(11.2, k, .semibold, mono: true)).foregroundColor(CorG.melhor)
             }
         }
         .lineLimit(1).minimumScaleFactor(0.6)
@@ -565,7 +619,8 @@ struct MapaGeral: View {
 
     /// barra da freada: largura FIXA na base 1280×720 (07/11 ~18h5x: «diminuir o tamanho da faixa [...] ela tem que ficar
     /// sempre igual»). Antes era 3 × o asfalto na escala da pista (mudava com a pista).
-    static let larguraBarraFixa: CGFloat = 26
+    /// 08/11 ~12h3x (Flávio: «dobre a largura da faixa vertical de frenagem»): 26 → 52.
+    static let larguraBarraFixa: CGFloat = 52
 
     var body: some View {
         // barra da freada à ESQUERDA, de cima a baixo, largura fixa; a pista no resto. Números grandes da freada no canto
@@ -581,13 +636,6 @@ struct MapaGeral: View {
                         NumerosFreadaView(k: k, b: extra?.barraFreada)
                             .padding(.leading, 8 * k).padding(.top, 8 * k)
                             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-                    }
-                    if quadro?.selo.codigo == "ao-vivo" {
-                        Text("AO VIVO").font(fg(7, k, .bold, mono: true)).tracking(7 * 0.12 * k).foregroundColor(Cor.seloOn)
-                            .padding(.horizontal, 7 * k).padding(.vertical, 3 * k)
-                            .background(Capsule().fill(Cor.seloOn.opacity(0.12)))
-                            .overlay(Capsule().stroke(Cor.seloOn.opacity(0.45), lineWidth: max(0.5, 0.5 * k)))
-                            .padding(.top, 8 * k).padding(.trailing, 12 * k)
                     }
                 }
                 .frame(width: max(0, g.size.width - lb), height: g.size.height)
@@ -652,7 +700,7 @@ struct MapaGeral: View {
         let cima = CGPoint(x: caixa.midX, y: caixa.minY), baixo = CGPoint(x: caixa.midX, y: caixa.maxY)
         // PISTA PREMIUM (08/11, painel p1fast-pista-acabamento-0145 item 1 = A; mockup ?proposta=premium): a pista vira uma
         // MAQUETE em relevo vista de cima, SEM inclinar — sombra no chão, parede lateral descendo até a placa, topo de
-        // concreto, linha branca nas duas bordas, asfalto com grão e brilho acetinado, zebras do lado de fora das curvas.
+        // concreto, linha branca nas duas bordas, asfalto com grão e brilho acetinado (as zebras saíram do desenho em 08/11, a pedido dele).
         // Larguras em unidades do traçado (u), as mesmas do mockup; a luz vem de cima (sombra e parede descem na tela).
         desenharMaquete(ctx, tracado, pista, u, p, cima: cima, baixo: baixo)
         ctx.stroke(tracado, with: .color(.white.opacity(0.10)),
@@ -755,17 +803,6 @@ struct MapaGeral: View {
             l.stroke(tracado.applying(CGAffineTransform(translationX: -0.8 * u, y: -0.8 * u)),
                      with: .color(Color(hex: 0xDDE3EC, 0.10)), style: traco(9))
         }
-        // 4) ZEBRAS do lado de fora das curvas fechadas
-        for z in MapaGeral.zebras(pista.pontos) where z.count >= 2 {
-            var linha = Path()
-            for (m, q) in z.enumerated() {
-                let pt = p(q.0, q.1)
-                if m == 0 { linha.move(to: pt) } else { linha.addLine(to: pt) }
-            }
-            ctx.stroke(linha, with: .color(Color(hex: 0xF4F4F2)), style: StrokeStyle(lineWidth: 2.8 * u, lineCap: .butt))
-            ctx.stroke(linha, with: .color(Color(hex: 0xD7262E)),
-                       style: StrokeStyle(lineWidth: 2.8 * u, lineCap: .butt, dash: [3.2 * u, 3.2 * u]))
-        }
     }
 
     /// ladrilho 96×96 de ruído cinza (semente fixa), alfa 0,16 — o grão do asfalto premium
@@ -789,38 +826,6 @@ struct MapaGeral: View {
         return Image(decorative: cg, scale: 1)
     }()
 
-    /// ZEBRAS = a régua do mockup (08/11, medida no #track): trecho de curva fechada é giro > 0,42° por unidade num vão de
-    /// ±4 pontos; a zebra corre a 12,3 unidades do meio, do lado de FORA (oposto ao lado para onde a curva gira); só trechos
-    /// de 8 pontos ou mais. Sai da GEOMETRIA do desenho — enfeite, não dado da corrida. Pontos no espaço do traçado.
-    static func zebras(_ pontos: [[Double]]) -> [[(Double, Double)]] {
-        let P = pontos.filter { $0.count >= 2 }.map { ($0[0], $0[1]) }
-        let n = P.count, W = 4, limite = 0.42 * Double.pi / 180, dist = 12.3
-        guard n >= 3 * W else { return [] }
-        func pt(_ j: Int) -> (Double, Double) { P[((j % n) + n) % n] }
-        var lado = [Int](repeating: 0, count: n)
-        for j in 0..<n {
-            let a = pt(j - W), b = pt(j), c = pt(j + W)
-            let h1 = atan2(b.1 - a.1, b.0 - a.0), h2 = atan2(c.1 - b.1, c.0 - b.0)
-            var dh = h2 - h1
-            while dh > .pi { dh -= 2 * .pi }
-            while dh < -.pi { dh += 2 * .pi }
-            let comp = max(hypot(c.0 - a.0, c.1 - a.1), 1e-9)
-            if abs(dh) / comp > limite { lado[j] = dh > 0 ? -1 : 1 }
-        }
-        guard let j0 = lado.firstIndex(of: 0) else { return [] }   // pista fechada: começa num ponto sem zebra
-        var saida: [[(Double, Double)]] = [], run: [(Double, Double)] = [], ladoRun = 0
-        func fechar() { if run.count >= 8 { saida.append(run) }; run = []; ladoRun = 0 }
-        for s in 0..<n {
-            let j = (j0 + s) % n, L = lado[j]
-            if L == 0 || (ladoRun != 0 && L != ladoRun) { fechar(); if L == 0 { continue } }
-            let pa = pt(j - 1), pb = pt(j + 1)
-            let dx = pb.0 - pa.0, dy = pb.1 - pa.1, m = max(hypot(dx, dy), 1e-9)
-            let nx = -dy / m, ny = dx / m   // normal à DIREITA do sentido do traçado (y cresce para baixo)
-            run.append((P[j].0 + nx * dist * Double(L), P[j].1 + ny * dist * Double(L))); ladoRun = L
-        }
-        fechar()
-        return saida
-    }
 }
 
 /// Fibra de carbono do cartão do mapa premium: fundo #14171D → #0A0C10, trama a ±45° de 3 em 3 (fio claro 2,8% e fio
@@ -860,22 +865,15 @@ struct PosicaoNaPista: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            HStack(spacing: 8 * k) {
-                Text("POSIÇÃO NA PISTA").tracking(6.5 * 0.2 * k).foregroundColor(Cor.ouro.opacity(0.78))
-                valor
-                Spacer(minLength: 0)
-                legenda
-            }
-            .font(fg(6.5, k, mono: true)).frame(height: 9 * k)
-            Spacer(minLength: 0)
+            HStack(spacing: 0) {
+            ZebraDaFaixa(k: k)
             GeometryReader { g in
                 let largura = g.size.width
                 ZStack(alignment: .leading) {
-                    RoundedRectangle(cornerRadius: 7 * k)
+                    RoundedRectangle(cornerRadius: 2 * k)
                         .fill(LinearGradient(colors: [Color(hex: 0x5C616D), Color(hex: 0x42464E), Color(hex: 0x30353C)],
                                              startPoint: .top, endPoint: .bottom))
-                        .overlay(RoundedRectangle(cornerRadius: 7 * k).stroke(CorG.creme.opacity(0.10), lineWidth: max(0.5, k)))
-                        .padding(.vertical, 2 * k)
+                        .overlay(RoundedRectangle(cornerRadius: 2 * k).stroke(CorG.creme.opacity(0.10), lineWidth: max(0.5, k)))
                     if let c = p?.carro {
                         if let gh = p?.ghost {
                             Circle().fill(CorG.creme).frame(width: 6 * k, height: 6 * k)
@@ -901,11 +899,12 @@ struct PosicaoNaPista: View {
                     }
                 }
             }
+            ZebraDaFaixa(k: k)
+            }
             .frame(height: 18 * k)
             .opacity(parado ? 0.45 : 1)
-            Spacer(minLength: 0)
             HStack {
-                Text("esquerda"); Spacer(); Text("centro · largura da pista desenhada no mapa"); Spacer(); Text("direita")
+                Text("esquerda"); Spacer(); Text("direita")
             }
             .font(fg(6.5, k, mono: true)).tracking(6.5 * 0.08 * k).foregroundColor(Cor.texto1.opacity(0.5)).frame(height: 9 * k)
         }
@@ -916,35 +915,21 @@ struct PosicaoNaPista: View {
     /// −1 borda esquerda … +1 borda direita → x na pílula
     private func x(_ frac: Double, _ largura: CGFloat) -> CGFloat { CGFloat(50 + frac * 50) / 100 * largura }
 
-    private func fmtM(_ m: Double) -> String { String(format: "%.1f", abs(m)).replacingOccurrences(of: ".", with: ",") + " m" }
+}
 
-    private var valor: Text {
-        guard let p, let c = p.carro else { return Text("") }
-        var lado: String
-        if c.lado == "centro" { lado = "no centro" } else {
-            lado = (c.m.map { fmtM($0) + " " } ?? "") + (c.lado == "esquerda" ? "à esquerda" : "à direita")
-            if c.alem == true { lado += " (fora do asfalto)" }
-        }
-        var t = Text("carro " + lado).foregroundColor(CorG.creme)
-        if let v = p.verde {
-            let nome = v.nome ?? "T\(Int(v.trecho ?? 0))"
-            let ganho = String(format: "%.2f", v.ganhouS ?? 0).replacingOccurrences(of: ".", with: ",")
-            t = t + Text(" · \(nome) melhor −\(ganho) s").foregroundColor(CorG.verde)
-        }
-        return t
-    }
-
-    @ViewBuilder private var legenda: some View {
-        if let p, let g = p.ghost {
-            let trecho = g.trecho.map { " " + ($0.nome ?? "T\($0.i ?? 0)") } ?? ""
-            HStack(spacing: 3 * k) {
-                Circle().fill(CorG.creme).frame(width: 5 * k, height: 5 * k)
-                Text("fantasma = " + (g.como ?? "") + trecho + " (v\(g.volta ?? 0))")
+/// Zebra de um lado da faixa de posição (08/11): faixas vermelhas e brancas empilhadas, como a zebra de uma pista que corre
+/// de baixo para cima. Enfeite que marca as duas bordas do asfalto; o carro além da borda fica em cima dela.
+struct ZebraDaFaixa: View {
+    let k: CGFloat
+    var body: some View {
+        Canvas { ctx, tam in
+            let n = 6, h = tam.height / CGFloat(n)
+            for i in 0..<n {
+                ctx.fill(Path(CGRect(x: 0, y: CGFloat(i) * h, width: tam.width, height: h + 0.5)),
+                         with: .color(Color(hex: i.isMultiple(of: 2) ? 0xD7262E : 0xF4F4F2)))
             }
-            .foregroundColor(Cor.texto1.opacity(0.62))
-        } else if let p, p.carro != nil {
-            Text("sem fantasma: " + (p.semFantasma ?? "falta uma volta válida fechada")).foregroundColor(Cor.texto1.opacity(0.62))
         }
+        .frame(width: 12 * k, height: 18 * k)
     }
 }
 
@@ -952,21 +937,19 @@ struct PosicaoNaPista: View {
 
 /// Colunas do quadro (QC do mockup): chave, rótulo, unidade, casas, bom (+1 maior é melhor, −1 menor é melhor, 0 só mostra)
 private let QC: [(k: String, rot: String, un: String, c: Int, bom: Int)] = [
-    ("entrada", "ENTRADA", "km/h", 0, 1), ("freadaM", "FREADA", "m da entrada", 0, 0), ("vmin", "MÍNIMA", "km/h", 0, 1),
-    ("saida", "SAÍDA", "km/h", 0, 1), ("tempoS", "TEMPO", "s", 2, -1),
+    ("entrada", "ENTRADA", "", 0, 1), ("freadaM", "FREADA", "", 0, 0), ("vmin", "VMin", "", 0, 1),
+    ("saida", "SAÍDA", "", 0, 1), ("tempoS", "TEMPO", "s", 2, -1),
 ]
 
 struct QuadroCurvas: View {
     let k: CGFloat
     let q: Blocos.Curvas?
-    let plano: Blocos.Plano?
     let parado: Bool
 
     var body: some View {
         VStack(spacing: 0) {
             if let q {
                 topo(q).opacity(parado ? 0.45 : 1)
-                linhaPlano(q)
                 cabecalho
                 VStack(spacing: 0) {
                     ForEach(q.curvas, id: \.i) { c in LinhaCurva(k: k, c: c, perda: q.perda) }
@@ -1007,7 +990,6 @@ struct QuadroCurvas: View {
     @ViewBuilder private func topo(_ q: Blocos.Curvas) -> some View {
         let d = q.volta?.deltaAgoraS
         HStack(alignment: .bottom, spacing: 12 * k) {
-            celula("Volta", 40) { Text(q.volta?.n.map(String.init) ?? "—").font(fg(20, k, .semibold)) }
             celula("Tempo", 108) { Text(qcRelogio(q.volta?.decorridoS)).font(fg(30, k, .light)) }
             celula("Δ vs melhor (aqui)", 112) {
                 Text(d == nil ? "—" : qcSinal(d, 2)).font(fg(30, k, .light))
@@ -1063,66 +1045,22 @@ struct QuadroCurvas: View {
         }
     }
 
-    /// qcPlano do mockup: plano do stint aprovado no celular × o que o carro fez
-    @ViewBuilder private func linhaPlano(_ q: Blocos.Curvas) -> some View {
-        HStack(spacing: 14 * k) {
-            if let pl = plano {
-                if !pl.tem {
-                    rotulo("Plano do stint"); Text("nenhum plano gravado para este carro")
-                } else {
-                    let paradas = pl.paradas ?? []
-                    let box = paradas.isEmpty ? "sem parada" : "box na " + paradas.map { String($0.volta) }.joined(separator: ", ")
-                    let voltas = pl.voltas.map { "\($0) voltas" } ?? "voltas —"
-                    if pl.deHoje != true {
-                        rotulo("Último plano")
-                        Text(diaCurto(pl.dia) + " · " + voltas + " · " + box)
-                        Text("não é de hoje").italic().foregroundColor(CorG.rot)
-                    } else {
-                        rotulo("Plano")
-                        (Text(voltas).fontWeight(.bold).foregroundColor(CorG.texto) + Text(" · " + box))
-                        Text(onde(q, pl) + (pl.faltam.map { " · faltam \($0)" } ?? ""))
-                        if let pp = pl.proximaParada {
-                            (Text("box na volta \(pp.volta)").fontWeight(.bold).foregroundColor(CorG.agora)
-                             + Text(pp.emVoltas == 1 ? " (próxima)" : " (em \(pp.emVoltas))"))
-                                .foregroundColor(pp.emVoltas == 1 ? CorG.agora : CorG.ultimaTag)
-                        } else if !paradas.isEmpty {
-                            Text("sem parada pela frente")
-                        }
-                    }
-                }
-            } else {
-                rotulo("Plano do stint"); Text("lendo…")
-            }
-            Spacer(minLength: 0)
-        }
-        .font(fg(8.5, k)).foregroundColor(CorG.ultimaTag)
-        .padding(.horizontal, 17 * k).frame(height: 24 * k)
-        filete()
-    }
-
-    private func diaCurto(_ dia: String?) -> String {
-        guard let dia else { return "—" }
-        return dia.split(separator: "-").reversed().prefix(2).joined(separator: "/")
-    }
-
-    private func onde(_ q: Blocos.Curvas, _ pl: Blocos.Plano) -> String {
-        let de = pl.voltas.map { " de \($0)" } ?? ""
-        if let n = q.volta?.n { return "volta \(n)" + de }
-        return "feitas \(pl.feitas ?? 0)" + de
-    }
-
     private var cabecalho: some View {
         VStack(spacing: 0) {
             HStack(spacing: 0) {
                 rotulo("Curva").padding(.leading, 5 * k).frame(width: 150 * k, alignment: .leading)
                 Spacer().frame(width: 46 * k)
-                ForEach(QC, id: \.k) { col in
+                ForEach(Array(QC.enumerated()), id: \.offset) { i, col in
                     VStack(alignment: .trailing, spacing: 1 * k) {
-                        rotulo(col.rot)
-                        Text(col.un).font(fg(7.5, k, .semibold)).tracking(7.5 * 0.12 * k).foregroundColor(CorG.un)
+                        // sem .uppercased(): «VMin» se escreve assim (08/11)
+                        Text(col.rot).font(fg(7.5, k, .semibold)).tracking(7.5 * 0.22 * k).foregroundColor(CorG.rot)
+                        if !col.un.isEmpty {
+                            Text(col.un).font(fg(7.5, k, .semibold)).tracking(7.5 * 0.12 * k).foregroundColor(CorG.un)
+                        }
                     }
                     .padding(.trailing, 42 * k)
-                    .frame(maxWidth: .infinity, alignment: .trailing)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .trailing)
+                    .background(fundoColuna(i))
                 }
             }
             .padding(.horizontal, 12 * k).frame(height: 32 * k)
@@ -1130,40 +1068,43 @@ struct QuadroCurvas: View {
         }
     }
 
+    /// fundo intercalado dos títulos dos elementos de pista (08/11): ENTRADA e VMin em ouro, FREADA e SAÍDA em branco leve
+    private func fundoColuna(_ i: Int) -> Color {
+        guard i < 4 else { return .clear }
+        return i.isMultiple(of: 2) ? Cor.ouro.opacity(0.13) : Color.white.opacity(0.045)
+    }
+
     @ViewBuilder private func linhaPerda(_ q: Blocos.Curvas) -> some View {
         filete()
-        HStack(spacing: 14 * k) {
-            if let pd = q.perda, let frase = pd.frase {
-                Text("ONDE MAIS PERDEU · VOLTA \(pd.volta ?? 0)").font(fg(7.5, k, .semibold)).tracking(7.5 * 0.22 * k).foregroundColor(CorG.perdeu)
-                let corte = frase.firstIndex(of: ":") ?? frase.endIndex
-                (Text(String(frase[..<corte])).fontWeight(.bold).foregroundColor(CorG.texto) + Text(String(frase[corte...])))
-            } else {
-                Text("ONDE MAIS PERDEU").font(fg(7.5, k, .semibold)).tracking(7.5 * 0.22 * k).foregroundColor(CorG.perdeu)
-                Text(q.refVolta != nil ? "nenhuma curva perdeu para a melhor na última volta válida" : "aguardando uma volta válida")
-                    .italic().foregroundColor(CorG.rot)
+        // 08/11 (foto da TV): caracteres em dobro (7,5 → 15 e 8,5 → 17), texto novo e, na frente, a mesma marca vermelha da
+        // linha do trecho que mais perdeu (LinhaCurva, barra de 2·k)
+        HStack(spacing: 12 * k) {
+            RoundedRectangle(cornerRadius: k).fill(CorG.perdeu).frame(width: 2 * k).padding(.vertical, 7 * k)
+            VStack(alignment: .leading, spacing: 2 * k) {
+                Text("Melhor oportunidade de melhorar").font(fg(15, k, .semibold)).tracking(15 * 0.04 * k).foregroundColor(CorG.perdeu)
+                if let frase = q.perda?.frase {
+                    let corte = frase.firstIndex(of: ":") ?? frase.endIndex
+                    (Text(String(frase[..<corte])).fontWeight(.bold).foregroundColor(CorG.texto) + Text(String(frase[corte...])))
+                } else {
+                    Text(q.refVolta != nil ? "nenhuma curva perdeu para a melhor na última volta válida" : "aguardando uma volta válida")
+                        .italic().foregroundColor(CorG.rot)
+                }
             }
+            .minimumScaleFactor(0.7)
             Spacer(minLength: 0)
         }
-        .font(fg(8.5, k)).foregroundColor(CorG.ultimaTag)
-        .padding(.horizontal, 17 * k).frame(height: 24 * k)
+        .font(fg(17, k)).foregroundColor(CorG.ultimaTag)
+        .padding(.horizontal, 17 * k).frame(height: 54 * k)
     }
 
     @ViewBuilder private func pe(_ q: Blocos.Curvas) -> some View {
         filete()
-        VStack(alignment: .leading, spacing: 3 * k) {
-            HStack(spacing: 12 * k) {
-                // 07/11 (erro 2): MELHOR de cada linha = a melhor passagem VÁLIDA daquela curva (igual à TV do navegador)
-                (Text("MELHOR").fontWeight(.bold).foregroundColor(CorG.melhor) + Text(" = sua melhor passagem válida em cada curva · ")
-                 + Text("ÚLTIMA").fontWeight(.bold).foregroundColor(CorG.texto) + Text(" = passagem mais recente · diferença = última − melhor"))
-                HStack(spacing: 4 * k) {
-                    Rectangle().fill(CorG.acel).frame(width: 10 * k, height: 2 * k); Text("acelera")
-                    Rectangle().fill(CorG.freio).frame(width: 10 * k, height: 2 * k).padding(.leading, 8 * k); Text("freia")
-                }
-            }
-            HStack(spacing: 0) {
-                Spacer(minLength: 0)
-                somaIdeal(q)
-            }
+        // 08/11: a legenda «MELHOR = … ÚLTIMA = …» saiu; o que não foi citado divide a mesma linha
+        HStack(spacing: 4 * k) {
+            Rectangle().fill(CorG.acel).frame(width: 10 * k, height: 2 * k); Text("acelera")
+            Rectangle().fill(CorG.freio).frame(width: 10 * k, height: 2 * k).padding(.leading, 8 * k); Text("freia")
+            Spacer(minLength: 0)
+            somaIdeal(q)
         }
         .font(fg(8.5, k)).foregroundColor(CorG.rot)
         .padding(.horizontal, 17 * k).padding(.vertical, 5 * k)
@@ -1234,15 +1175,18 @@ struct LinhaCurva: View {
         }
     }
 
+    /// 08/11 (foto da TV): saiu o número da volta de cada trecho; ficam só o estado («passando agora», «é a referência»…)
     private var sub: Text {
-        var s: String
+        var s = ""
         if c.estado == "agora" {
-            s = "passando agora" + (c.aoVivo == true ? " · ao vivo" : c.ultimaVolta.map { " · volta \($0)" } ?? "")
-        } else if c.ultima != nil {
-            s = "volta \(c.ultimaVolta.map(String.init) ?? "—")" + (c.ehRef == true ? " · é a referência" : "")
-        } else { s = "aguardando" }
+            s = "passando agora" + (c.aoVivo == true ? " · ao vivo" : "")
+        } else if c.ultima == nil {
+            s = "aguardando"
+        } else if c.ehRef == true {
+            s = "é a referência"
+        }
         var t = Text(s)
-        if c.maisPerdeu == true, let pd = perda { t = t + Text(" · mais perdeu na volta \(pd.volta ?? 0)").foregroundColor(CorG.perdeu) }
+        if c.maisPerdeu == true { t = t + Text((s.isEmpty ? "" : " · ") + "mais perdeu").foregroundColor(CorG.perdeu) }
         return t
     }
 
@@ -1353,7 +1297,7 @@ struct FaixaVolta: View {
     }
 
     private func pe(_ f: Blocos.Faixa) -> some View {
-        HStack(spacing: 14 * k) {
+        HStack(spacing: 7 * k) {
             item(CorG.acel, "atual"); item(CorG.freio, "freando"); item(Cor.ouro, "melhor e freadas" + (f.casaM.map { " (casa \(Int($0.rounded())) m)" } ?? ""))
             item(CorG.verde, "ganha"); item(CorG.laranja, "perde")
             if let ant = f.anteriores, !ant.isEmpty {

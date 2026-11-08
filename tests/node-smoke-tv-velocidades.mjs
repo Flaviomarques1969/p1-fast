@@ -128,8 +128,8 @@ t('controle: o mockup não refaz a conta (sem faixaKmh/Math.max de km/h na tela)
 // ── 4) o app da Apple TV (Swift + pacote do cérebro) ──
 const tela = ler('ios/p1fast-tv/Sources/TelaGeral.swift'), cer = ler('ios/p1fast-tv/Sources/Cerebro.swift');
 t('Swift: saiu o texto dos anéis', !tela.includes('texto("anéis 0,5'));
-t('Swift: NumerosForcaG no bloco do mockup (315,64,251,46) e quadranteVelocidades no lugar da Referência',
-  tela.includes('bloco(k, 315, 64, 251, 46) { NumerosForcaG') && tela.includes('quadranteVelocidades(q)') && !tela.includes('rotulo("Referência")'));
+t('Swift: NumerosForcaG no bloco atual da coluna central (414.9,105,250.9,46 — quadro 1468×761, 08/11) e quadranteVelocidades no lugar da Referência',
+  tela.includes('bloco(k, 414.9, 105, 250.9, 46) { NumerosForcaG') && tela.includes('quadranteVelocidades(q)') && !tela.includes('rotulo("Referência")'));
 t('Swift: decodifica quadro.velocidades (todas/base/regulagem/melhor) e chama lerHistorico pelo mesmo pedir',
   /let velocidades: Velocidades\?/.test(cer) && /let todas: Faixa\?; let base: String\?; let regulagem: Regulagem\?; let melhor: Faixa\?/.test(cer)
   && cer.includes('p1tv.invokeMethod("lerHistorico", withArguments: [carroId, funcao])'));
