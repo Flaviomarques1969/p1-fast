@@ -2009,3 +2009,17 @@ Ditado: «pode retirar os losangos, as bolas e os quadrados da pista na tela, po
   Revisor independente: tudo confere; achou que o repasse RTMP da Daily é SÓ plano pago (mesma trava do replay parado desde 02/11 — conta fam-racing sem
   login/chave conhecidos); Cloudflare tem mínimo US$ 5/mês e grava toda transmissão; LiveKit conta minutos por aparelho (B ~41 h/mês, C ~27 h/mês, estimativa).
   Painel corrigido, renderizado (1 cartão, 3 opções), entregue ao abridor (entra como aba quando ele for ao Chrome), escuta ligada.
+- 08/11 01h34 RESPOSTA DO PAINEL p1fast-video-appletv-2025 = B (trocou a recomendação A): notebook manda 2º vídeo à LiveKit, Apple TV assiste ao vivo.
+  Conferido: fam-racing (backend da Daily) está no MESMO time do Vercel mas o último deploy é de 26/04 (código de outro repositório) → NÃO mexer nele.
+  Desenho: a chave da LiveKit nasce na PONTE do p1box (web/teste-aparelhos/api/room.js, já entra no pacote pelo montador), papel 'livekit' + quem 'carro'|'tv';
+  sala p1-tvbox-AAAAMMDD (Brasília); JWT HS256 sem biblioteca; identidade com sufixo aleatório; CORS só p/ localhost:8765 (notebook manda text/plain).
+  FEITO 01h4x: ponte escrita (backup _versoes/ponte-room-antes-livekit-20261108.js), assinatura conferida (HMAC confere). SEM catraca ainda.
+  Conta LiveKit: lk 2.19.3 instalado (brew); `lk cloud auth` vivo (PID 84191, script -q) esperando ELE aprovar em
+  https://cloud.livekit.io/cli/confirm-auth?t=22e8c6fa-99c0-43da-8e14-ca7ffa297616 (aba aberta no Chrome dele 01h4x, aviso com som). Depois: `lk project list`
+  e as 3 variáveis LIVEKIT_URL/API_KEY/API_SECRET no projeto p1box do Vercel.
+  Biblioteca do notebook escolhida: livekit-client@2.22.4 UMD (global LivekitClient), sha384-5qI/UmLG0CvuWCt6vqjMW1oRwzXu+MNhbw4x6yo9NARdlqi94LwQfq9wvDTIcfrD.
+  FALTA: (1) catraca da ponte em tests/node-smoke-tv-video.mjs (carro publica / tv só assiste / sem chave 503 / quem inválido 400 / CORS só localhost:8765);
+  (2) notebook web/teste-aparelhos/index.html: espelho LiveKit ISOLADO (erro nunca toca a Daily), mesma trilha da câmera (persistentTrack clonado) com teto
+  1 Mbps/24 q/720p, sem simulcast, religa sozinho, renova sala do dia; atualizar notebook pela ponte 192.168.31.180:8080;
+  (3) app Apple TV: pacote LiveKit Swift (project.yml, tvOS 17) + CaixaVideo com VideoView, pede {papel:'livekit',quem:'tv'} em https://p1box.vercel.app/api/room;
+  (4) publicar p1box (montador de cópia limpa, conferir 10x/10x), instalar Apple TV com pasta própria; avisar ele nesta janela.
