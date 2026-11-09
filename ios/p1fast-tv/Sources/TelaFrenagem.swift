@@ -50,7 +50,12 @@ private func ehOutra(_ n: Int, _ t: Frenagem.Trecho, _ sel: Int) -> Bool {
 struct TelaFrenagem: View {
     let frenagem: Frenagem?
     @State private var curvaSel: Int?
-    @State private var voltaSel: Int?
+    /// `-frenagem-volta <n>` na abertura (simctl launch …) escolhe a volta analisada — só para a prova no simulador, que
+    /// não tem controle remoto que o Claude aperte; sem o argumento, nasce na última volta válida (igual à web).
+    @State private var voltaSel: Int? = {
+        let n = UserDefaults.standard.integer(forKey: "frenagem-volta")
+        return n > 0 ? n : nil
+    }()
     @FocusState private var foco: Alvo?
     enum Alvo: Hashable { case trecho(Int), volta(Int) }
 
@@ -612,12 +617,14 @@ private struct CartaoTrecho: View {
             return s
         }()
         lin("Ponto de frenagem", valor(numBR(pis.m), "m da entrada"), pontoSub)
-        lin("Intensidade", valor(numBR(p.intensidadeG, casas: 2), "G médio na pressão"),
-            Text("pico " + numBR(p.picoG, casas: 2) + " G · sustentou " + numBR(p.sustentou.map { $0 * 100 }) + "% (" + nivP
-                 + ") · ataque " + numBR(p.ataqueS, casas: 2) + " s (" + nivA + ")"))
-        lin("Duração", valor(numBR(p.duracaoS, casas: 2), "s · " + numBR(p.duracaoM) + " m"),
-            Text("pressão " + numBR(p.pressaoS, casas: 2) + " s · trail " + numBR(p.trailS, casas: 2) + " s · "
-                 + numBR(pis.kmh) + " → " + numBR(p.soltou?.kmh) + " km/h"))
+        // textos montados em partes: a soma longa de String estoura o tempo de checagem do compilador
+        let sustPct: Double? = p.sustentou.map { $0 * 100 }
+        let intens1: String = "pico " + numBR(p.picoG, casas: 2) + " G · sustentou " + numBR(sustPct)
+        let intens2: String = "% (" + nivP + ") · ataque " + numBR(p.ataqueS, casas: 2) + " s (" + nivA + ")"
+        lin("Intensidade", valor(numBR(p.intensidadeG, casas: 2), "G médio na pressão"), Text(intens1 + intens2))
+        let dur1: String = "pressão " + numBR(p.pressaoS, casas: 2) + " s · trail " + numBR(p.trailS, casas: 2) + " s · "
+        let dur2: String = numBR(pis.kmh) + " → " + numBR(p.soltou?.kmh) + " km/h"
+        lin("Duração", valor(numBR(p.duracaoS, casas: 2), "s · " + numBR(p.duracaoM) + " m"), Text(dur1 + dur2))
         let corRol = p.nivelRolagem == "perda" ? FR.ruim : p.nivelRolagem == "atencao" ? FR.atencao : FR.texto(1)
         let meio: String = {
             guard let c = p.rolagemCustaS, let r = p.rolagemS, c < r - 0.05 else { return "" }

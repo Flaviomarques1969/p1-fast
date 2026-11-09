@@ -29,7 +29,8 @@ struct TelaRaiz: View {
                 ZStack(alignment: .topTrailing) {
                     Group {
                         switch modelo.visao {
-                        case "frenagem": TelaFreadas(freadas: modelo.freadas, pista: modelo.pista)
+                        // 09/11: aba FRENAGEM refeita do zero (por trecho); a TelaFreadas antiga fica no projeto, fora daqui
+                        case "frenagem": TelaFrenagem(frenagem: modelo.frenagem)
                         case "motor": TelaMotor(motor: modelo.motor)
                         case "suspensao": TelaSuspensao(suspensao: modelo.suspensao, pista: modelo.pista)
                         default: TelaGeral(modelo: modelo)
