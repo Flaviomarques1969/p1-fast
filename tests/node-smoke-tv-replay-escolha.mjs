@@ -9,8 +9,9 @@ import { readFileSync } from 'node:fs';
 import { criarCerebroGpsTv } from '../web/command-box/cerebro/cerebro-gps-tv.js';
 import { criarCerebroTvBlocosGps } from '../web/command-box/cerebro/cerebro-tv-blocos-gps.js';
 import { criarReplay, indexarSessao } from '../web/command-box/cerebro/cerebro-replay.js';
-import { quandoDaSessao, sessoesPorData, stintsDaSessao, trechosDaVolta, tipoDaComparacao, comparacaoAceita, montarBusca, lerEscolha, rotuloDaVolta }
-  from '../web/command-box/cerebro/catalogo-replay.js';
+import { quandoDaSessao, sessoesPorData, stintsDaSessao, trechosDaVolta, tipoDaComparacao, comparacaoAceita, montarBusca, lerEscolha, rotuloDaVolta,
+  melhorVoltaDoIndice, linhasDaComparacao, ajustarComparacao } from '../web/command-box/cerebro/catalogo-replay.js';
+import { calendarioDoMes, mesesComSessao, fmtTempo, fmtDuracao, rotuloDoPrincipal } from '../web/command-box/replay-escolha.js';
 import { voltaDaGravacao, aplicarComparacao, prepararComparacao, comComparacao } from '../web/command-box/cerebro/comparacao-replay.js';
 
 let ok = 0, fail = 0;
@@ -160,6 +161,56 @@ const indice = indexarSessao(pts, criar);
   for (const p of pts) cw.feedGps(p);
   const sw = cw.snapshot(pts[pts.length - 1].tWall + 99999);
   t('cérebro embrulhado: feedGps passa e o pacote sai comparado', sw.voltas.length === 2 && sw.referencia.n === 1 && sw.comparacao && sw.comparacao.rotulo === 'V1 · 21/06');
+}
+
+// ── 8) janela (replay-escolha.js): coluna «Comparar com», ajuste quando o principal muda, calendário ──
+{
+  const TR = (i, nome, a, b) => ({ i, nome, inicioT: a, fimT: b });
+  const V = (n, tempoS, descarte, trs) => ({ n, inicioT: n * 1000, fimT: n * 1000 + tempoS * 1000, tempoS, descarte: descarte || null, trechos: trs });
+  const trs = (x) => [TR(1, 'CURVA 01', 0, 8000 + x), TR(2, 'RETA OPOSTA', 8000 + x, 20000), TR(3, 'CURVA 03', 20000, 30000)];
+  const ix = { voltas: [V(1, 80, 'aquecimento', trs(0)), V(2, 72.5, null, trs(500)), V(3, 71.9, null, trs(900)), V(4, 75, null, trs(-300)), V(5, 90, 'parada', [TR(1, 'CURVA 01', 0, 7000)])] };
+  const S = 'sessao-2026-10-31T14-19-05Z', O = 'sessao-2026-10-28T13-00-00Z';
+  t('janela: melhor volta válida = V3 (a V1 é aquecimento)', melhorVoltaDoIndice(ix) === 3, melhorVoltaDoIndice(ix));
+  // principal volta ⇒ qualquer volta inteira; a própria volta é recusada
+  const pv = { tipo: 'volta', sessao: S, volta: 2 };
+  const lv = linhasDaComparacao(pv, S, ix);
+  t('janela: volta ⇒ 5 linhas, a V2 (ela mesma) recusada', lv.length === 5 && !lv.find(l => l.n === 2).ok && lv.filter(l => l.ok).length === 4, lv.map(l => [l.n, l.ok]));
+  t('janela: volta ⇒ «melhor» na V3 (válida mais rápida entre as aceitas)', lv.find(l => l.melhor) && lv.find(l => l.melhor).n === 3);
+  t('janela: volta ⇒ a comparação vai sem trecho', lv.every(l => l.comp.trecho == null));
+  const lo = linhasDaComparacao(pv, O, ix);
+  t('janela: outra sessão ⇒ a V2 de lá vale (controle: só a mesma volta da mesma sessão é recusada)', lo.find(l => l.n === 2).ok);
+  // principal trecho ⇒ o MESMO trecho, com o tempo do trecho; volta sem o trecho = recusada
+  const pt = { tipo: 'trecho', sessao: S, volta: 2, trecho: 3, trechoNome: 'CURVA 03' };
+  const lt = linhasDaComparacao(pt, S, ix);
+  t('janela: trecho ⇒ cada linha traz o trecho 3 (CURVA 03) daquela volta', lt.filter(l => l.trecho).every(l => l.trecho.i === 3 && l.trecho.nome === 'CURVA 03' && l.comp.trecho === 3));
+  t('janela: trecho ⇒ a V5 (sem CURVA 03) recusada; a V2 (a mesma passagem) recusada', !lt.find(l => l.n === 5).ok && !lt.find(l => l.n === 2).ok, lt.map(l => [l.n, l.ok, l.motivo]));
+  const pt1 = { tipo: 'trecho', sessao: S, volta: 2, trecho: 1, trechoNome: 'CURVA 01' };
+  const lt1 = linhasDaComparacao(pt1, S, ix), mel = lt1.find(l => l.melhor);
+  t('janela: trecho ⇒ «melhor» pelo tempo do TRECHO (CURVA 01 mais rápida em volta válida = V4), não da volta', mel && mel.n === 4, mel && [mel.n, mel.trecho]);
+  t('janela: sem principal ⇒ nada aceito (controle)', linhasDaComparacao(null, S, ix).every(l => !l.ok));
+  // ajuste: principal muda de tipo e a comparação segue a regra
+  const cv = { sessao: O, volta: 4, trecho: null };
+  const a1 = ajustarComparacao(pt, cv, ix);
+  t('ajuste: volta → trecho põe o MESMO trecho na volta da comparação', a1 && a1.volta === 4 && a1.trecho === 3 && a1.trechoNome === 'CURVA 03', a1);
+  const a2 = ajustarComparacao({ tipo: 'stint', sessao: S, stint: 1 }, { sessao: O, volta: 4, trecho: 3, trechoNome: 'CURVA 03' }, ix);
+  t('ajuste: trecho → stint tira o trecho (volta inteira)', a2 && a2.volta === 4 && a2.trecho == null, a2);
+  t('ajuste: trecho numa volta que não o tem = sem comparação', ajustarComparacao(pt, { sessao: O, volta: 5, trecho: null }, ix) === null);
+  t('ajuste: virou a mesma volta = sem comparação', ajustarComparacao({ tipo: 'volta', sessao: O, volta: 4 }, cv, ix) === null);
+  t('ajuste: sem comparação continua sem (controle)', ajustarComparacao(pv, null, ix) === null);
+  // ida e volta pela peça que julga: a linha escolhida vira endereço e o endereço lido devolve a mesma escolha
+  const lin = lt.find(l => l.n === 4), b = montarBusca('?tv=1', pt, lin.comp), e = lerEscolha(b);
+  t('ida e volta: linha da janela → endereço → mesma escolha', /comparar=sessao-2026-10-31T14-19-05Z%3A4%3A3|comparar=sessao-2026-10-31T14-19-05Z:4:3/.test(b) && e.comp && e.comp.volta === 4 && e.comp.trecho === 3 && e.principal.trecho === 3, b);
+  // calendário: outubro de 2026 começa na quinta; dias com sessão marcados
+  const dias = sessoesPorData([{ sessaoId: S, inicioT: 0, fimT: 600000 }, { sessaoId: O, inicioT: 0, fimT: 600000 }, { sessaoId: 'sessao-2026-06-26T13-00-00Z', inicioT: 0, fimT: 600000 }]);
+  const cal = calendarioDoMes('2026-10', dias);
+  t('calendário: «outubro de 2026», 1º de outubro numa quinta', cal.rotulo === 'outubro de 2026' && cal.semanas[0][4] && cal.semanas[0][4].n === 1 && cal.semanas[0][3] === null, cal.semanas[0]);
+  const marcados = cal.semanas.flat().filter(c => c && c.qtd).map(c => c.n);
+  t('calendário: só 28 e 31 têm sessão em outubro', marcados.join() === '28,31', marcados);
+  t('calendário: semanas cheias de 7 casas (31 dias)', cal.semanas.every(w => w.length === 7) && cal.semanas.flat().filter(Boolean).length === 31);
+  t('calendário: meses com sessão = out e jun, o mais novo primeiro', mesesComSessao(dias).join() === '2026-10,2026-06', mesesComSessao(dias));
+  t('formato: 72,345 s = «1:12,345»; 8,234 s com 2 casas = «8,23 s»; 14 min', fmtTempo(72.345) === '1:12,345' && fmtTempo(8.234, 2) === '8,23 s' && fmtDuracao(840) === '14 min', [fmtTempo(72.345), fmtTempo(8.234, 2)]);
+  t('rótulo do principal: stint / volta / trecho', rotuloDoPrincipal({ tipo: 'stint', sessao: S, stint: 2 }) === 'Stint 2 · 31/10 11h19'
+    && rotuloDoPrincipal(pv) === 'V2 · 31/10 11h19' && rotuloDoPrincipal(pt) === 'CURVA 03 · V2 · 31/10 11h19', [rotuloDoPrincipal(pt)]);
 }
 
 console.log(`\nnode-smoke-tv-replay-escolha: ${ok} ok, ${fail} falha`);

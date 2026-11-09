@@ -328,7 +328,7 @@ export async function iniciarReplayTvDaUrl({ busca, criarCerebro, bloco, aoPasso
       const mesma = pedido.sessao === id;
       const ptsComp = mesma ? pontos : (await carregarSessaoReplay(pedido.sessao, { fetchFn: fetchFn || ((u, o) => win.fetch(u, o)), baixarSessao })).pontos;
       const v = voltaDaGravacao(ptsComp, criarCerebro, pedido.volta);
-      const nomeTrecho = pedido.trecho != null ? 'trecho ' + pedido.trecho : null;   // nome da curva: a janela da pesquisa (replay-escolha.js)
+      const nomeTrecho = pedido.trecho != null ? 'trecho ' + pedido.trecho : null;   // o nome da curva entra depois, pelo índice do replay
       if (v) comparacao = prepararComparacao({ volta: v, trecho: pedido.trecho, sessao: pedido.sessao, mesmaSessao: mesma,
         rotulo: rotuloDaVolta(pedido.sessao, pedido.volta, nomeTrecho) });
       else console.warn('[REPLAY TV] comparação: a volta', pedido.volta, 'não existe em', pedido.sessao);

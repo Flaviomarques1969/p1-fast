@@ -9585,6 +9585,26 @@ html,body{
     faixaEl.classList.toggle('tv-parado', !(window.__tvGps && window.__tvGps.fresco));
   }
 
+  // ── PESQUISA POR DATA DO REPLAY (obra 08/11, Flávio: «clicando em ao vivo para abrir uma janela com pesquisa por data
+  // onde a gente possa clicar em um stint, em uma volta, ou um trecho e fazer o replay dela no visão geral» + comparação).
+  // Clique no selo (AO VIVO, SEM SINAL ou REPLAY) ou no botão «Escolher» da barra do replay abre a janela; a escolha
+  // recarrega a TV no replay (?replay-tv=…&volta|stint|trecho&comparar=…). Regras: cerebro/catalogo-replay.js; janela:
+  // replay-escolha.js; índice da sessão = o MESMO cérebro da TV. Catraca: tests/node-smoke-tv-replay-escolha.mjs.
+  var abrirEscolhaDoReplay = function(){
+    import('/web/command-box/replay-escolha.js')
+      .then(function(m){ m.abrirEscolhaReplay({ criarCerebro: function(){ return criarCerebroGpsTv({ guardarVoltas: true }); }, busca: location.search }); })
+      .catch(function(e){ console.warn('[REPLAY TV] janela da pesquisa indisponível:', e); });
+  };
+  window.__tvAbrirEscolha = abrirEscolhaDoReplay;
+  if(window.__modoTv){
+    document.addEventListener('click', function(ev){
+      var s = ev.target && ev.target.closest && ev.target.closest('#cb-live-selo');
+      if(s) abrirEscolhaDoReplay();
+    });
+    var seloDaEscolha = document.getElementById('cb-live-selo');
+    if(seloDaEscolha) seloDaEscolha.title = 'clique: replay por data (stint, volta ou trecho)';
+  }
+
   var mRepTv = /(?:\?|&)replay-tv=([\w-]+)/.exec(location.search);
   var mRep = /(?:\?|&)replay-gps=([\w-]+)/.exec(location.search);
   if(mRepTv){
@@ -9616,6 +9636,7 @@ html,body{
           busca: location.search,
           criarCerebro: function(){ return criarCerebroGpsTv({ guardarVoltas: true, guardarPontos: true }); },   // o MESMO cérebro do ao vivo
           bloco: document.querySelector('[data-block-id="video"]'),
+          aoEscolher: abrirEscolhaDoReplay,   // botão «Escolher» da barra (08/11)
           aoPasso: function(e, rp){
             cerebro = rp.cerebro(); relogio = rp.tCerebro;
             // pausado (ou pulo de mais de 1 s): a tela acompanha na hora, sem esperar o compasso de 250 ms
@@ -10039,7 +10060,7 @@ html,body{
   html.modo-tv .page-wrap{padding:0;min-height:0;}
   html.modo-tv .stage{position:fixed;left:var(--tv-cx,50%);top:50%;width:1280px;height:720px;aspect-ratio:auto;border:none;box-shadow:none;
     transform:translate(-50%,-50%) scale(var(--tv-escala,1));transform-origin:center center;}
-  html.modo-tv #cb-live-selo{top:14px;right:18px;padding:10px 18px;gap:12px;font-size:22px;}
+  html.modo-tv #cb-live-selo{top:14px;right:18px;padding:10px 18px;gap:12px;font-size:22px;cursor:pointer;}   /* clique: pesquisa por data do replay (08/11) */
   html.modo-tv #cb-live-selo .cb-dot{width:16px;height:16px;}
   /* REPLAY (02/11): selo pequeno preso no QUADRO da TV (cresce e encolhe com ele, como os números) — nunca por cima da
      linha de volta/tempo/diferença. 06/11: o vão do alto virou o glass do tempo acelerando/freando → o selo foi para o canto

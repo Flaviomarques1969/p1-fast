@@ -72,3 +72,54 @@ P1 Fast publica sem frase (carimbo-ambiente.py l.843) — publicar faz parte da 
 - Conferido agora: território p1box-replay-data-1108 com os 9 caminhos, mesma janela ttys005; git status = os 5 arquivos meus
   modificados + 2 novos (catraca, comparacao-replay.js); catalogo-replay.js entrou no auto-save das 21:19 (398910921) e foi
   modificado depois. Sigo do passo 2 do passe (replay-escolha.js).
+
+## FEITO 08/11 21h38 (janela da retomada 1108-2125b) — DEV, nada no ar, nada commitado
+- NOVO web/command-box/replay-escolha.js: abrirEscolhaReplay({criarCerebro, busca, ir, listar, carregar, incluirDev}) — janela escura
+  3 colunas (1 Data: calendário do mês com dias dourados + sessões do dia · 2 Tocar: stints → voltas (melhor/descarte) → trechos da volta ·
+  3 Comparar com: regra escrita, «Sem comparação», chips de dia/sessão, voltas julgadas por linhasDaComparacao) + pé (resumo, motivo,
+  Voltar ao vivo [só em replay], Fechar, Replay). Esc fecha; teclas não vazam para o replay. Puros exportados: calendarioDoMes,
+  mesesComSessao, fmtTempo, fmtDuracao, rotuloDoPrincipal. Cópia de antes: não existia.
+- catalogo-replay.js: + melhorVoltaDoIndice, linhasDaComparacao, ajustarComparacao (cópia antes: scratchpad 58cb3947…/catalogo-replay.js.antes-2135).
+- replay-tv.js: rótulo da comparação de trecho com o NOME da curva (pelo índice do replay).
+- mockup: abrirEscolhaDoReplay antes de `var mRepTv` (clique em #cb-live-selo no modo TV + window.__tvAbrirEscolha), aoEscolher no
+  import do replay-tv, cursor:pointer no selo (cópia antes: scratchpad 58cb3947…/mockup-vista-piloto.antes-2140.html).
+- Catraca tests/node-smoke-tv-replay-escolha.mjs: 76 ok, 0 falha; controle (melhor pela volta em vez do trecho) = 75/1, arquivo restaurado (md5 igual).
+- FALTA: prova no navegador (servidor 5207 JÁ NO AR, pid 93798, desta worktree; robô chrome-dev porta 9340): abrir
+  ?tv=1&canal=cockpit-bubi-dev-appletv, clicar no selo, ver a janela (foto 1920×1080), escolher 21-06 → volta → comparar → Replay;
+  depois ?tv=1&replay-tv=21-06&volta=2&comparar=21-06:1 (foto) e trecho; travas smoke:tv-* + arquitetura + montar-p1box-tv
+  (CONFERIR que o montador leva replay-escolha.js e os imports relativos dele: lição 08/11 da foto do carro); commit só meus arquivos;
+  publicar (P1 Fast sem frase), foto do ar, aba no Chrome dele, liberar território.
+
+## RETOMADA 1108-2137 (08/11 ~21h45)
+- Passe diz: janela replay-escolha.js + catálogo + mockup prontos, catraca 76/0, falta prova no navegador, travas, commit, publicar.
+- Conferido agora: território p1box-replay-data-1108 com os caminhos da obra (mesma janela ttys005); git status = FICHA, mockup,
+  catraca e replay-tv.js modificados; replay-escolha.js e catalogo-replay.js já no auto-save das 21:35 (2c8012cad). Sigo da prova no navegador.
+
+## FEITO 08/11 ~22h15 (janela da retomada 1108-2137) — PROVADO NO NAVEGADOR, nada commitado ainda, nada no ar
+- Prova no Chrome de controle (porta 9340, 1920×1080, servidor 5207 desta worktree), roteiros e fotos em
+  /private/tmp/claude-501/-Users-imac/468b5506-a8e4-4c82-84c5-1e2cbe28a7d7/scratchpad/prova/ (fluxo.cjs volta|trecho <Vn>):
+  * clique no selo «AO VIVO» abre a janela (01-janela.png: out/2026 com 27, 28, 31 dourados; 3 sessões de 31/10);
+  * 11h19 → Stint 1 (4 voltas, 3 válidas), V3 «melhor», V4 «resfriamento»; V2 → 15 trechos (fluxo-volta.txt);
+  * comparar: V2 consigo mesma BLOQUEADA («é a mesma volta» / «é a mesma passagem») = controle que deve faltar;
+  * volta: V2 × V3 → Replay → endereço ?…&replay-tv=sessao-2026-10-31T14-19-34-408&volta=2&comparar=…%3A3 → selo
+    «COMPARANDO COM V3 · 31/10 11h19», LOOP volta 2 (05-volta-replay.png);
+  * trecho: «Reta → CURVA 2» da V2 × mesmo trecho da V1 → &trecho=3&comparar=…%3A1%3A3 → selo «COMPARANDO COM Reta → CURVA 2 ·
+    V1 · 31/10 11h19», LOOP só no trecho (05-trecho-replay.png); barra com tocar/pausar, −, 2×, +, Escolher.
+  * console: só «[TV-VIDEO] sala respondeu 404» (vídeo local inexistente, antigo); nenhum erro de página.
+  * replay nasce PAUSADO — comportamento antigo (let tocando = false já em 821e0efe6), não mexi.
+  * falso alarme anotado: «&amp;» no endereço era só do aviso de fundo; arquivo de saída tem «&».
+- Travas: 19 catracas tv-* → 18 verdes + replay-escolha 76/0; tv-lado-do-g 15/1: a régua velha do APP (TelaGeral.swift) espera
+  -l*kG, mas a obra «carro suave e G invertido» (janela fechada) inverteu por ordem dele («acelerar desce, frear sobe», auto-save
+  398910921); a parte da TV web da mesma régua passa. NÃO é meu arquivo → não mexi; avisar quem retomar aquela obra.
+  arquitetura 65/0; montar-p1box-tv 17/0; montador real (saída no scratchpad dist-p1box-tv) LEVA replay-escolha.js, catalogo,
+  comparacao, cerebro-replay, replay-tv e ../cockpit/arquivo-sessoes.js; tv/index.html aponta para /tv/web/command-box/replay-escolha.js.
+- FALTA: commit só dos meus (mockup, replay-tv.js, tests/node-smoke-tv-replay-escolha.mjs, esta FICHA); pacote de `git archive`
+  + montar-p1box-tv + prévia `npx vercel deploy` em dist/p1box-tv + `node tools/conferir-p1box-no-ar.mjs` + promover (AR de antes =
+  dpl_9gp7ZqFBqhNmBU5ozmVnKJbCtxQG; filtro pode barrar → linha «!» para ele) — roteiro: obra-tv-web-igual-app-20261108/FICHA.md
+  «Como publicar» e «1108-2009»; conferir no AR que listarSessoes responde fora do localhost; foto do ar; PLANO-MIGRACAO; aba;
+  liberar território p1box-replay-data-1108.
+
+## RETOMADA 1108-2222 (08/11 ~22h25) — conferido agora × passe
+- Passe bate: território p1box-replay-data-1108 vivo nesta janela (ttys005); git status = só os 4 meus (mockup, replay-tv.js,
+  catraca replay-escolha, esta FICHA); package.json/ios/ultima-tarefa NÃO aparecem modificados; último commit 2c8012cad (auto-save 21:35).
+- Sigo do item 2 do passe: commit dos 4 → git archive → montar → prévia → conferir → promover → no ar: lista de sessões + foto + PLANO + aba.
