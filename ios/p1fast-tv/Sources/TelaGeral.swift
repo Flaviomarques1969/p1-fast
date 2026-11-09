@@ -924,8 +924,10 @@ struct PosicaoNaPista: View {
                             }
                         }
                         // 08/11 (Flávio): o CARRO DE TRASEIRA (foto do Bubi recortada, _design-reference/carro-traseira) no
-                        // lugar da bolinha, com o dobro da largura dela (18 → 36·k). O anel verde que piscava (trecho fechado
-                        // melhor que o melhor) virou o brilho verde em volta do carro. Sem a foto no pacote, volta a bolinha de antes.
+                        // lugar da bolinha, com o dobro da largura dela (18 → 36·k). Sem a foto no pacote, volta a bolinha de antes.
+                        // 09/11 (Flávio: «ao invés do carro acender, porque está feio, aparece um troféu dourado [...] no lado
+                        // esquerdo»): o recorde do trecho saiu do carro e virou o TrofeuDourado no canto esquerdo da faixa; o
+                        // anel verde ficou só na bolinha de reserva (sem a foto).
                         let verdeAceso = p?.verde != nil && pisca
                         TimelineView(.animation(minimumInterval: nil, paused: seguidorCarro.assentou(em: c.frac))) { t in
                         Group {
@@ -938,8 +940,7 @@ struct PosicaoNaPista: View {
                                     // na linha da legenda.
                                     Image(uiImage: foto).resizable().interpolation(.high)
                                         .frame(width: CarroTraseira.largura * k, height: CarroTraseira.altura * k)
-                                        .shadow(color: verdeAceso ? CorG.verde : .black.opacity(0.6), radius: verdeAceso ? 4 * k : 3 * k)
-                                        .shadow(color: verdeAceso ? CorG.verde : .clear, radius: 8 * k)
+                                        .shadow(color: .black.opacity(0.6), radius: 3 * k)
                                         // a sombra de contato assenta as rodas no asfalto (não sinaliza nada: é sempre igual)
                                         .background(Ellipse().fill(.black.opacity(0.55))
                                             .frame(width: CarroTraseira.largura * 1.08 * k, height: 4.9 * k).blur(radius: 1.6 * k)
@@ -955,7 +956,8 @@ struct PosicaoNaPista: View {
                                 }
                             }
                         }
-                        .opacity(c.alem == true ? 0.55 : 1)
+                        // 09/11 (Flávio: «não precisa fazer ele ficar transparente, pode deixar ele normal»): o carro fora do
+                        // asfalto (c.alem) continua inteiro; ele só encosta na zebra, pela posição.
                         .geometryGroup()
                         .position(x: x(seguidorCarro.andar(ate: t.date, alvo: c.frac), largura),
                                   y: (CarroTraseira.foto == nil ? 9 : PisoCorrendo.linhaDasRodas - CarroTraseira.altura / 2) * k)
@@ -970,6 +972,17 @@ struct PosicaoNaPista: View {
             Color.clear.frame(width: PisoCorrendo.margem * k)
             }
             .frame(height: 18 * k)
+            // 09/11 (Flávio): recorde do trecho = troféu dourado girando no canto esquerdo da faixa, pelo tempo do verde do
+            // cérebro (VERDE_S, 4 s depois de fechar o trecho melhor que a melhor passagem).
+            .overlay(alignment: .topLeading) {
+                if trofeuAceso {
+                    TrofeuDourado(k: k)
+                        .frame(width: TrofeuDourado.lado * k, height: TrofeuDourado.lado * k)
+                        .offset(x: TrofeuDourado.recuoX * k, y: TrofeuDourado.recuoY * k)
+                        .transition(.scale(scale: 0.3).combined(with: .opacity))
+                }
+            }
+            .animation(.spring(response: 0.45, dampingFraction: 0.6), value: trofeuAceso)
             // a pista desce até a linha de baixo do bloco: é ela que fica sob as rodas do carro
             .background(alignment: .top) {
                 PisoCorrendo(k: k, alvo: parado ? 0 : max(0, kmh ?? 0), esteira: esteira,
@@ -980,7 +993,8 @@ struct PosicaoNaPista: View {
             .opacity(parado ? 0.45 : 1)
             .zIndex(1)   // o carro (o dobro da bolinha) desce sobre a linha da legenda: desenha por cima de «esquerda/direita»
             HStack {
-                Text("esquerda"); Spacer(); Text("direita")
+                // com o troféu no canto, a palavra «esquerda» sai de baixo dele
+                Text("esquerda").opacity(trofeuAceso ? 0 : 1); Spacer(); Text("direita")
             }
             .font(fg(6.5, k, mono: true)).tracking(6.5 * 0.08 * k).foregroundColor(Cor.texto1.opacity(0.5)).frame(height: 9 * k)
             // a legenda mora nos dois cantos de cima, que a perspectiva deixou vazios; a linha dela continua reservando a altura
@@ -996,6 +1010,9 @@ struct PosicaoNaPista: View {
     /// régua do carro desenhado (PisoCorrendo.meiaPistaNasRodas), e não mais da largura da faixa.
     private func x(_ frac: Double, _ largura: CGFloat) -> CGFloat { largura / 2 + CGFloat(frac) * PisoCorrendo.meiaPistaNasRodas * k }
 
+    /// recorde do trecho agora (o verde do cérebro); com o dado parado, nada aceso
+    private var trofeuAceso: Bool { !parado && p?.verde != nil && p?.carro != nil }
+
     /// A fase do cérebro; com o dado parado, nada aceso (não mostra freada velha).
     private var faseAgora: String? { parado ? nil : p?.fase }
     /// 0…1: quanto a luz abre. Freio cheio em 0,9 G e aceleração cheia em 0,35 G (o Celta acelera bem menos do que freia).
@@ -1006,6 +1023,45 @@ struct PosicaoNaPista: View {
         case "acel": return CGFloat(min(1, gl / 0.35))
         default: return 0.25
         }
+    }
+}
+
+/// 09/11 (Flávio: «um troféu premium, bonito, girando, dourado» no lado esquerdo da faixa quando ele bate o recorde do trecho):
+/// o troféu gira em torno do próprio eixo (1 volta a cada 2,4 s) com o ouro escurecendo de lado e brilhando de frente, como metal.
+struct TrofeuDourado: View {
+    let k: CGFloat
+    /// lado do quadrado do troféu e onde ele fica no canto esquerdo da faixa (em pontos de k)
+    static let lado: CGFloat = 24
+    static let recuoX: CGFloat = 3
+    static let recuoY: CGFloat = -3
+    /// segundos por volta completa
+    static let voltaS: Double = 2.4
+
+    private static let ouro = LinearGradient(colors: [Color(hex: 0xFFF4C2), Color(hex: 0xF5CE5A), Color(hex: 0xD4A12A),
+                                                      Color(hex: 0x9C6A12)],
+                                             startPoint: .top, endPoint: .bottom)
+
+    var body: some View {
+        TimelineView(.animation) { t in
+            let a = t.date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: Self.voltaS) / Self.voltaS * 360
+            let frente = CGFloat(abs(cos(a * .pi / 180)))   // 1 de frente, 0 de lado
+            ZStack {
+                // halo dourado atrás (não gira: é a luz em volta)
+                Circle()
+                    .fill(RadialGradient(colors: [Color(hex: 0xF5CE5A).opacity(0.55), Color(hex: 0xF5CE5A).opacity(0)],
+                                         center: .center, startRadius: 0, endRadius: Self.lado * 0.62 * k))
+                    .frame(width: Self.lado * 1.25 * k, height: Self.lado * 1.25 * k)
+                Image(systemName: "trophy.fill")
+                    .resizable().aspectRatio(contentMode: .fit)
+                    .frame(width: Self.lado * 0.78 * k, height: Self.lado * 0.78 * k)
+                    .foregroundStyle(Self.ouro)
+                    .brightness(Double(-0.18 + 0.26 * frente))
+                    .shadow(color: Color(hex: 0x6B4300).opacity(0.9), radius: 0.8 * k, y: 0.6 * k)
+                    .shadow(color: Color(hex: 0xF5CE5A).opacity(0.6), radius: 3 * k)
+                    .rotation3DEffect(.degrees(a), axis: (x: 0, y: 1, z: 0), perspective: 0.45)
+            }
+        }
+        .allowsHitTesting(false)
     }
 }
 

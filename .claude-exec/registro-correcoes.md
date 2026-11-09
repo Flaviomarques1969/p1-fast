@@ -677,3 +677,7 @@ Correção: 2 endereços escritos por inteiro; nunca escrever fetch('...') em co
 - ERRO: preenchi o passe com `ls -t …1127*.md | head -1` e peguei o passe da janela TREINAMENTO (criado 9 s depois do meu), escrevendo nele.
 - LIÇÃO: o passe se acha pelo nome que o gancho imprimiu (RETOMAR <id> → <data>-<id>-<projeto>.md), nunca pelo «mais recente».
 - PROVA: passe do treinamento devolvido ao modelo vazio (diff com o modelo = igual); o texto foi para 20261109-1127-p1fast.md.
+
+## 2026-11-09 · CONDUTA · tests/node-smoke-tv-piso-real.mjs (pista curvando na faixa)
+- ERRO: a curva da faixa mudou as chamadas PosicaoNaPista/PisoCorrendo e a catraca do piso passou a reprovar 2 itens; a janela anterior rodou só a catraca nova e deu «ligada no smoke:tv-app» sem rodar a cadeia inteira (que parava no piso e nem chegava na nova).
+- LIÇÃO: mudança em TelaGeral.swift = rodar `npm run smoke:tv-app` inteiro antes de dizer pronto. Prova: 101 ok, 0 falhas (09/11 12h2x).

@@ -97,3 +97,18 @@ PRÓXIMO: 1) copiar TelaReplay/ModeloTV/ArquivoReplay atuais para a cópia-teste
   E prova que o mecanismo age na col3 (Fechar cima → «Sem comparação», não o V1 nativo); só a col2 (stints/voltas + trechos) falha.
 - caminhos7: cópia-teste INSTRUMENTADA (NSLog «[foco]» em voltarAColuna, aoFocarNaColuna, pedirFoco e alvo da col2; backup da cópia antes:
   scratchpad 0153164d…/TelaReplay.copia-teste.antes-diag.swift) → scratchpad eb88f7bc…/caminhos7.log + caminhos7-foco.log. App real intocado.
+- caminhos7 (instrumentado) PASSOU (C cima → V3 [col2]) → defeito INTERMITENTE (caminhos2 ok, 5 e 6 falha, 7 ok): corrida entre o movimento
+  nativo (cai no V1 da col3) e o pedido a 0,05 s; quem termina por último ganha. Os NSLog não apareceram no `log show` (sem efeito no achado).
+- CONSERTO 12h0x (backup TelaReplay.swift.bak-20261109-1205 nesta pasta): voltarAColuna → pedirColuna(n, sobra: 2): pede, confere 0,25 s depois
+  se ultimaColuna == n; se o foco caiu em outra coluna, pede de novo (até 2 vezes a mais). Copiado p/ cópia-teste (sem NSLog) e limpa (cmp igual).
+  Auto-save 12:05 (f16e53a95) já levou o conserto e o TelaGeral da outra janela para o commit local.
+- smoke:tv-app 12h0x rc=1: provar-cerebro 84/84, seguidor 21/0, PISO REAL 34 ok/2 falha (piso pelo km/h do quadro; asfalto 354.8 × faixa -24)
+  = TelaGeral.swift da janela «P1FAST - pista curvando na barra lateral» (não tocado, não é desta obra). Rodados à parte: curva-pista 29/0,
+  nuvem-sentido 7/0, tv-app-replay 101/0 (logs scratchpad eb88f7bc…).
+- caminhos8: testCaminhos ×3 (-run-tests-until-failure) com o conserto → scratchpad eb88f7bc…/caminhos8.log.
+- caminhos8 (×3 até falhar) FALHOU NA 1ª: montagem não chegou à sessão «11h19» (robô sobe/desce sem focá-la) → sem stints/V3/V1, todos os
+  casos depois em cascata. Resultado NÃO VALE como prova do conserto. Triagem em curso: caminhos9 com o robô imprimindo cada passo do focar()
+  (backup do teste: scratchpad 0153164d…/CaminhosDoFlavioUITests.antes-focarlog.swift).
+- caminhos9 (com o conserto, 1 rodada, robô imprimindo o focar) PASSOU rc=0: A–F ok; C «Fechar» cima → V3 [col2] e 1 s depois segue em col2.
+  Placar do caso C até aqui: sem conserto 2 ok / 2 falha (caminhos2,7 × 5,6); com conserto 1 ok (9) + 1 inválida (8, montagem).
+- caminhos10: ×3 até falhar, mesmo pacote → scratchpad eb88f7bc…/caminhos10.log.
