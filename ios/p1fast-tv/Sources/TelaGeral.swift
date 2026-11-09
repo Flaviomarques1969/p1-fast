@@ -1607,7 +1607,8 @@ struct QuadroCurvas: View {
         HStack(spacing: 12 * k) {
             RoundedRectangle(cornerRadius: k).fill(CorG.perdeu).frame(width: 2 * k).padding(.vertical, 7 * k)
             VStack(alignment: .leading, spacing: 2 * k) {
-                Text("Melhor oportunidade de melhorar").font(fg(15, k, .semibold)).tracking(15 * 0.04 * k).foregroundColor(CorG.perdeu)
+                // 09/11 (Flávio): o título fica, em AZUL — o mesmo azul da linha da aceleração (CorG.acel)
+                Text("Melhor oportunidade de melhorar").font(fg(15, k, .semibold)).tracking(15 * 0.04 * k).foregroundColor(CorG.acel)
                 if let frase = q.perda?.frase {
                     let corte = frase.firstIndex(of: ":") ?? frase.endIndex
                     (Text(String(frase[..<corte])).fontWeight(.bold).foregroundColor(CorG.texto) + Text(String(frase[corte...])))
@@ -1706,11 +1707,13 @@ struct LinhaCurva: View {
         }
     }
 
-    /// 08/11 (foto da TV): saiu o número da volta de cada trecho; ficam só o estado («passando agora», «é a referência»…)
+    /// 08/11 (foto da TV): saiu o número da volta de cada trecho; ficam só o estado («é a referência», «aguardando»)
+    /// 09/11 (Flávio: «não precisa botar o texto embaixo, passando agora»): o trecho de agora não leva texto — quem marca
+    /// é o fundo preto sólido da linha (`brilho`) e a barrinha amarela do lado.
     private var sub: Text {
         var s = ""
         if c.estado == "agora" {
-            s = "passando agora" + (c.aoVivo == true ? " · ao vivo" : "")
+            s = ""
         } else if c.ultima == nil {
             s = "aguardando"
         } else if c.ehRef == true {
@@ -1719,10 +1722,13 @@ struct LinhaCurva: View {
         return Text(s)
     }
 
-    /// brilho que nasce da esquerda: ouro na curva de agora; vermelho, mais discreto, na que mais perdeu
+    /// fundo da linha: PRETO SÓLIDO na curva de agora (09/11, Flávio: «deixa ela preta enquanto o carro está passando lá»; as
+    /// letras ficam nas cores de sempre e a barrinha amarela segue do lado); brilho vermelho discreto na que mais perdeu.
     @ViewBuilder private func brilho(_ agora: Bool) -> some View {
-        if agora || c.maisPerdeu == true {
-            let cor = agora ? CorG.agora : CorG.perdeu, f = agora ? 1.0 : 0.7
+        if agora {
+            Rectangle().fill(Color.black)
+        } else if c.maisPerdeu == true {
+            let cor = CorG.perdeu, f = 0.7
             LinearGradient(stops: [.init(color: cor.opacity(0.13 * f), location: 0), .init(color: cor.opacity(0.04 * f), location: 0.42),
                                    .init(color: cor.opacity(0), location: 0.8)], startPoint: .leading, endPoint: .trailing)
         }
