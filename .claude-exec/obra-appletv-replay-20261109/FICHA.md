@@ -517,3 +517,10 @@ e seguir PLANO itens 3–5 (Swift).
   antiga, cega desde 12h05) — triagem: régua, não sistema. Arquivos em prova-stint-direto/.
 - node-smoke-tv-app-replay 111/0 (5 itens novos, 3 controles); smoke:tv-app rc 0; smoke:arquitetura 68/0. Instalado na TV 15:44 (e1a821e6c,
   inclui 36d4d4f9b da janela «gráfico frenagem»); abrir falhou só por TV dormindo. Nada a migrar.
+
+## 09/11 ~17h45 — STINT DIRETO DESFEITO (pedido do Flávio, janela «P1FAST - replay: stint não toca sozinho»)
+- Ele: o stint pode ser comparado com volta, outro stint ou trecho → «volta ao modelo anterior, quiser dar o play tem que ir embaixo e dar o play».
+- Commit 36a6e7de0: botão do stint volta a `acao("stint", n: st.k)` (só marca, não apaga a comparação); ModeloTV.tocarStint removido (versão das 15h: a1f190d36).
+  Ficou das 15h só o foco (escolheu a sessão → foco no 1º stint).
+- Provas: node-smoke-tv-app-replay 112/0 (controles: tocarStint voltando reprova); smoke:tv-app rc 0, 0 FALHA; Apple TV instalada 17:49 em Release pelo
+  worktree inteiro (binário sem o símbolo tocarStint, com iniciarReplay). Não provado pelo controle remoto no simulador. Nada a migrar.
