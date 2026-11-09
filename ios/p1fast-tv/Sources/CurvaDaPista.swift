@@ -9,15 +9,23 @@ import Foundation
 ///   2. junta os pedaços que viram para o MESMO lado com raio abaixo de 300 m numa curva só (buraco de até 30 m não separa:
 ///      a Junção, longa, fica UMA curva até a saída);
 ///   3. classifica cada curva pelo raio mais fechado dela: até 75 m = FECHADA, até 150 m = MÉDIA, acima = SUAVE;
-///   4. `curvaEm(m)` devolve −1 (fechada à esquerda) … +1 (fechada à direita): o nível da curva, aceso aos poucos nos 30 m
-///      antes da entrada, constante até a saída, e apagado aos poucos nos 30 m depois dela.
+///   4. `curvaEm(m)` devolve −1 (fechada à esquerda) … +1 (fechada à direita): o nível da curva, aceso aos poucos em volta
+///      da entrada (15 m antes a 15 m depois: meia curva no ponto exato da entrada), constante no miolo, e apagado do mesmo
+///      jeito em volta da saída.
 /// Medido no traçado de Brasília (09/11): Curva 2 raio 54 m à direita; Junção raio 69 m à direita, 202° em ~400 m;
 /// Bruxa 56 m e Reta Oposta 49 m à esquerda. Catraca: tests/node-smoke-tv-curva-pista.mjs.
 /// O que a faixa de posição usa: monta a CurvaDaPista uma vez com o traçado do mapa, acha o carro nela pela MESMA posição que
-/// o mapa desenha (Quadro.carro) e segue o valor com o SeguidorSuave (0,6 s), para a pista curvar sem degrau entre um dado do
+/// o mapa desenha (Quadro.carro) e segue o valor com o SeguidorSuave (o mesmo tempo da bolinha do mapa), para a pista curvar sem degrau entre um dado do
 /// GPS e o seguinte. Sem traçado ou sem carro, a pista fica reta.
+///
+/// 09/11 tarde (Flávio: «você está demorando um pouco mais de tempo para estar atual, os dois têm que estar totalmente
+/// sincronizados, tanto da entrada, como na passagem, como na saída»). Medido nas 113 passagens por curva de 31/10, contra a
+/// bolinha do mapa: a faixa entrava 0,42 s ADIANTADA, só caía para meia curva 0,97 s DEPOIS da saída e só ficava reta 1,92 s
+/// depois. Duas causas, as duas consertadas aqui: (1) a rampa de 30 m ficava inteira FORA da curva (antes da entrada e depois da
+/// saída) — agora é centrada: 15 m antes + 15 m depois de cada ponta, meia curva exatamente no cruzamento; (2) a faixa seguia o
+/// carro com 0,6 s e a bolinha do mapa com 0,2 s — agora é o MESMO tempo da bolinha (SeguidorSuave.tempoPadrao).
 final class LeitorDaCurva {
-    static let tempoS = 0.6
+    static let tempoS = SeguidorSuave.tempoPadrao
     private var curva: CurvaDaPista?
     private var chave = -1
     private let seguidor = SeguidorSuave(tempo: LeitorDaCurva.tempoS)
