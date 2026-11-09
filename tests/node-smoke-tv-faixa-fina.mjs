@@ -112,5 +112,41 @@ if (M.linhaFina) {
   t('pacote do cérebro do app já leva a linha fina (reempacotado)', /FAIXA_FINA/.test(pac) && /function linhaFina/.test(pac));
 }
 
+// ── 5) FORÇA DO FREIO (Flávio 09/11, 2º pedido: «a linha de frenagem [...] sempre está com o mesmo ângulo [...] a frenagem
+// varia, aperta mais [...] aperta menos [...] oscila»). Na manhã de 31/10 a força oscila de −0,3 a −0,8 G dentro de uma
+// freada, mas a velocidade cai 2 a 4 km/h a cada 5 m — na escala da volta inteira isso parece reta. As 2 barrinhas de altura
+// fixa (FM/FA) viraram a força casa a casa (altura −G/gCheio): atual em área vermelha, melhor em contorno dourado. ──
+{
+  const mock = readFileSync(join(AQUI, '../_design-reference/mockup-command-box-vista-piloto.html'), 'utf8');
+  const sw = readFileSync(join(AQUI, '../ios/p1fast-tv/Sources/TelaGeral.swift'), 'utf8');
+  const ini = mock.indexOf('function fxCorridasFreio(L, fi){'), fim = mock.indexOf('\n  function fxForca(', ini);
+  t('TV web: fxCorridasFreio existe e as barrinhas fixas (fxFreadas/FM0/FA0) saíram', ini > 0 && fim > ini && !/fxFreadas|FM0|FA0/.test(mock));
+  t('TV web: atual em área (fxForca(fi.atual, fi, true)) e melhor em contorno (fxForca(fi.melhor, fi, false))',
+    /fxForca\(fi\.atual, fi, true\)/.test(mock) && /fxForca\(fi\.melhor, fi, false\)/.test(mock));
+  t('app: a MESMA régua (G ≤ freioG sobe −G/gCheio, teto 1) em corridasDoFreio, atual em área e melhor em contorno',
+    /static func corridasDoFreio/.test(sw) && sw.includes('g <= fi.freioG ? min(1, -g / fi.gCheio) : 0')
+    && /forca\(fi\.atual, fi, area: CorG\.freio/.test(sw) && /forca\(fi\.melhor, fi, area: nil, contorno: Cor\.ouro/.test(sw) && !/FM0|FA0|FA1/.test(sw));
+  t('app e TV web: mesma faixa vertical da força (FR0 57, FR1 75)', /FR0 = 57\.0, FR1 = 75\.0/.test(sw) && /FR0: 57, FR1: 75/.test(mock));
+  let corridas = null;
+  try { const FX = { W: 200, FR0: 57, FR1: 75 }; corridas = new Function('FX', mock.slice(ini, fim) + '\nreturn fxCorridasFreio;')(FX); } catch (e) { t('fxCorridasFreio roda', false, String(e)); }
+  const { f } = rodar(arqs[1]);
+  const fi = f && f.fina;
+  if (corridas && fi && fi.melhor) {
+    const runs = corridas(fi.melhor, fi);
+    const alt = r => r.map(q => (75 - q[1]) / 18);                      // 0 = sem freio … 1 = gCheio
+    const viradas = a => { let n = 0, dir = 0; for (let i = 1; i < a.length; i++) { const d = a[i] - a[i - 1]; if (Math.abs(d) < 0.04) continue; const s = Math.sign(d); if (dir && s !== dir) n++; dir = s; } return n; };
+    // cada freada da melhor (zonasDeFreada) tem a sua força desenhada
+    const cobre = f.melhor.freadas.every(z => runs.some(r => r[0][0] <= z.ate * 200 + 1 && r[r.length - 1][0] >= z.de * 200 - 1));
+    t('cada freada da melhor volta tem a força desenhada', f.melhor.freadas.length >= 5 && cobre, { freadas: f.melhor.freadas.length, pedacos: runs.length });
+    const grandes = runs.filter(r => r.length >= 15);
+    const osc = grandes.map(r => ({ casas: r.length, max: +Math.max(...alt(r)).toFixed(2), viradas: viradas(alt(r)) }));
+    t('a força OSCILA dentro das freadas (≥ 4 freadas com 2+ viradas aperta/alivia)', osc.filter(o => o.viradas >= 2).length >= 4, osc);
+    t('freada forte de verdade aparece (pico ≥ 0,5 da altura = 0,6 G)', osc.some(o => o.max >= 0.5), osc);
+    t('CONTROLE: barra de altura fixa (o desenho antigo) tem 0 viradas — a régua distingue', viradas(new Array(30).fill(0.5)) === 0);
+    const vazio = corridas({ kmh: [1, 2, 3], g: [0.1, 0.2, 0.1], ate: 2 }, { casas: 3, freioG: -0.1, gCheio: 1.2 });
+    t('CONTROLE: acelerando o tempo todo não desenha força', vazio.length === 0, vazio);
+  } else t('fina.melhor da manhã de 31/10', false);
+}
+
 console.log(`\nnode-smoke-tv-faixa-fina: ${ok} ok, ${fail} falha(s)`);
 process.exit(fail ? 1 : 0);

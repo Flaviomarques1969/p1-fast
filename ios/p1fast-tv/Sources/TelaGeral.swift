@@ -1592,10 +1592,12 @@ struct QuadroCurvas: View {
         .padding(.horizontal, QG.margem * k)
     }
 
-    /// fundo intercalado dos elementos de pista (08/11): ENTRADA e VMin em ouro, FREADA e SAÍDA em branco leve
+    /// fundo intercalado dos elementos de pista. 09/11 (Flávio: «inverte, deixa a primeira cinza, a segunda amarela, a terceira
+    /// cinza, a quarta amarela»): ENTRADA e VMin em branco leve, FREADA e SAÍDA em ouro (era o contrário desde 08/11)
+    static let colunaOuro: Set<Int> = [1, 3]
     private func fundoColuna(_ i: Int) -> Color {
         guard i < 4 else { return .clear }
-        return i.isMultiple(of: 2) ? Cor.ouro.opacity(0.13) : Color.white.opacity(0.045)
+        return Self.colunaOuro.contains(i) ? Cor.ouro.opacity(0.13) : Color.white.opacity(0.045)
     }
 
     @ViewBuilder private func linhaPerda(_ q: Blocos.Curvas) -> some View {
@@ -1800,9 +1802,33 @@ struct FaixaVolta: View {
     let f: Blocos.Faixa?
     let parado: Bool
 
-    // FX do mockup: largura 200 × altura 100; velocidade V0–V1, freadas melhor FM, atual FA, diferença D
-    private static let W = 200.0, V0 = 2.0, V1 = 54.0, FM0 = 57.5, FM1 = 61.0, FA0 = 62.5, FA1 = 66.0, D0 = 70.0, D1 = 96.0
+    // FX do mockup: largura 200 × altura 100; velocidade V0–V1, FORÇA DO FREIO FR0–FR1, diferença D.
+    // 09/11 (Flávio: «a frenagem varia, aperta mais [...] aperta menos [...] oscila, você não está fazendo isso no gráfico»):
+    // na gravação de 31/10 a força oscila de −0,3 a −0,8 G dentro de uma freada, mas a velocidade cai 2 a 4 km/h a cada 5 m —
+    // na escala da volta inteira isso some e a linha parece reta. As 2 barrinhas de altura fixa (melhor FM, atual FA) viraram a
+    // faixa da força casa a casa (~5 m): altura = −G/gCheio do cérebro; atual = área vermelha, melhor = contorno dourado.
+    static let W = 200.0, V0 = 2.0, V1 = 54.0, FR0 = 57.0, FR1 = 75.0, D0 = 78.0, D1 = 97.0
     private static let lo = 60.0, hi = 180.0
+
+    /// Força do freio em pedaços (unidades do FX: x 0–W, y FR0–FR1). Casa com G ≤ freioG sobe −G/gCheio (teto 1); fora disso
+    /// fica na base. Cada pedaço é uma freada com uma casa de base de cada lado; casa sem leitura corta o pedaço.
+    static func corridasDoFreio(_ L: Blocos.Faixa.Fina.L?, _ fi: Blocos.Faixa.Fina) -> [[CGPoint]] {
+        guard let L, let gs = L.g else { return [] }
+        let nf = fi.casas, ate = min(L.ate ?? (nf - 1), gs.count - 1, nf - 1)
+        guard ate >= 1 else { return [] }
+        func h(_ i: Int) -> Double? { guard let g = gs[i] else { return nil }; return g <= fi.freioG ? min(1, -g / fi.gCheio) : 0 }
+        var runs: [[CGPoint]] = [], atual: [CGPoint] = []
+        func fecha() { if atual.count > 1 { runs.append(atual) }; atual = [] }
+        for i in 0...ate {
+            guard let hi = h(i) else { fecha(); continue }
+            let vizinhoFreia = (i > 0 && (h(i - 1) ?? 0) > 0) || (i < ate && (h(i + 1) ?? 0) > 0)
+            if hi > 0 || vizinhoFreia {
+                atual.append(CGPoint(x: (Double(i) + 0.5) / Double(nf) * W, y: FR1 - hi * (FR1 - FR0)))
+            } else { fecha() }
+        }
+        fecha()
+        return runs
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 4 * k) {
@@ -1860,7 +1886,7 @@ struct FaixaVolta: View {
 
     private func pe(_ f: Blocos.Faixa) -> some View {
         HStack(spacing: 7 * k) {
-            item(CorG.acel, "atual"); item(CorG.freio, "freando"); item(Cor.ouro, "melhor e freadas" + (f.casaM.map { " (casa \(Int($0.rounded())) m)" } ?? ""))
+            item(CorG.acel, "atual"); item(CorG.freio, "freando · força do freio"); item(Cor.ouro, "melhor")
             item(CorG.verde, "ganha"); item(CorG.laranja, "perde")
             if let ant = f.anteriores, !ant.isEmpty {
                 HStack(spacing: 6 * k) {
@@ -1874,7 +1900,8 @@ struct FaixaVolta: View {
                 }
             }
             Spacer(minLength: 0)
-            Text("60–180 KM/H · GPS RACEBOX").foregroundColor(Cor.ouro.opacity(0.7))
+            Text("60–180 KM/H" + (f.fina.map { " · FREIO 0–" + String(format: "%.1f", $0.gCheio).replacingOccurrences(of: ".", with: ",") + " G" } ?? "")
+                 + " · RACEBOX").foregroundColor(Cor.ouro.opacity(0.7))
         }
         .font(fg(8, k, mono: true)).tracking(8 * 0.12 * k).foregroundColor(Cor.texto1.opacity(0.55))
     }
@@ -1911,7 +1938,7 @@ struct FaixaVolta: View {
 
         for c in f.curvas {
             let x0 = c.de * W, x1 = (c.ate >= c.de ? c.ate : c.ate + 1) * W
-            ctx.fill(retangulo(x0, Self.V0, max(0.5, min(W, x1) - x0), Self.FA1 - Self.V0), with: .color(Cor.ouro.opacity(0.07)))
+            ctx.fill(retangulo(x0, Self.V0, max(0.5, min(W, x1) - x0), Self.FR1 - Self.V0), with: .color(Cor.ouro.opacity(0.07)))
         }
         var gv = Self.lo + 20
         while gv < Self.hi {
@@ -1923,11 +1950,26 @@ struct FaixaVolta: View {
         for ia in stride(from: ant.count - 1, through: 0, by: -1) {
             linha(ant[ia].kmh, 0, n - 1, CorG.anteriores[ant[ia].n % 3].opacity(CorG.opAnteriores[min(ia, 2)]), 1 * k)
         }
-        func freadas(_ fr: [Blocos.Faixa.Freada]?, _ y0: Double, _ y1: Double, _ cor: Color) {
-            for z in fr ?? [] {
-                let x0 = z.de * W, x1 = max(z.ate, z.de) * W
-                ctx.fill(retangulo(x0, y0, max(0.8, x1 - x0), y1 - y0), with: .color(cor))
+        // FORÇA DO FREIO (09/11): os trechos da linha em que a casa freia (corridasDoFreio, mesma régua da TV web)
+        func forca(_ L: Blocos.Faixa.Fina.L?, _ fi: Blocos.Faixa.Fina, area: Color?, contorno: Color?) {
+            for run in Self.corridasDoFreio(L, fi) {
+                let pts = run.map { CGPoint(x: X($0.x), y: Y($0.y)) }
+                if let area {
+                    var p = Path(); p.move(to: CGPoint(x: pts[0].x, y: Y(Self.FR1)))
+                    for q in pts { p.addLine(to: q) }
+                    p.addLine(to: CGPoint(x: pts[pts.count - 1].x, y: Y(Self.FR1))); p.closeSubpath()
+                    ctx.fill(p, with: .color(area))
+                }
+                if let contorno {
+                    var p = Path(); p.move(to: pts[0]); for q in pts.dropFirst() { p.addLine(to: q) }
+                    ctx.stroke(p, with: .color(contorno), style: StrokeStyle(lineWidth: 1.2 * k, lineCap: .round, lineJoin: .round))
+                }
             }
+        }
+        // linha de base da força e a régua da metade (0,6 G)
+        for (y, op) in [(Self.FR1, 0.22), (Self.FR1 - 0.5 * (Self.FR1 - Self.FR0), 0.08)] {
+            var l = Path(); l.move(to: CGPoint(x: 0, y: Y(y))); l.addLine(to: CGPoint(x: tam.width, y: Y(y)))
+            ctx.stroke(l, with: .color(CorG.creme.opacity(op)), lineWidth: 0.5 * k)
         }
         // linha fina do cérebro (09/11): melhor e atual em ~5 m por casa, no lugar das casas de ~27 m
         func linhaFina(_ kmh: [Double?], _ nf: Int, _ ate: Int, _ cor: Color, _ largura: CGFloat) {
@@ -1962,12 +2004,10 @@ struct FaixaVolta: View {
             }
             fecha()
         }
-        if let m = f.melhor, let fm = f.fina?.melhor, let fi = f.fina {
+        if f.melhor != nil, let fm = f.fina?.melhor, let fi = f.fina {
             linhaFina(fm.kmh, fi.casas, fi.casas - 1, Cor.ouro.opacity(0.8), 1.4 * k)
-            freadas(m.freadas, Self.FM0, Self.FM1, Cor.ouro.opacity(0.75))
         } else if let m = f.melhor {
             linha(m.kmh, 0, n - 1, Cor.ouro.opacity(0.8), 1.4 * k)
-            freadas(m.freadas, Self.FM0, Self.FM1, Cor.ouro.opacity(0.75))
         }
         if let a = f.atual {
             let ate = a.ate ?? (n - 1)
@@ -1979,7 +2019,12 @@ struct FaixaVolta: View {
                     linha(a.kmh, Int(floor(z.de * Double(n))), min(ate, Int(floor(z.ate * Double(n)))), CorG.freio, 1.9 * k)
                 }
             }
-            freadas(a.freadas, Self.FA0, Self.FA1, CorG.freio.opacity(0.9))
+        }
+        // força do freio: a atual em área vermelha e, POR CIMA, o contorno dourado da melhor — onde pisou, quanto apertou e
+        // onde aliviou, casa a casa, das duas
+        if let fi = f.fina {
+            if f.atual != nil { forca(fi.atual, fi, area: CorG.freio.opacity(0.85), contorno: nil) }
+            if f.melhor != nil { forca(fi.melhor, fi, area: nil, contorno: Cor.ouro.opacity(0.95)) }
         }
         let deltas = f.delta ?? []
         let dm = deltas.reduce(0.3) { r, d in d.map { max(r, abs($0)) } ?? r }

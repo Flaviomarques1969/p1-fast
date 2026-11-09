@@ -220,6 +220,10 @@ t('controle: 0059 não abre a tabela configuracoes (sem policy/grant na tabela)'
   t('Swift: acelerando × freando no carro lê a fase e a força do cérebro; a luz no chão, sob as rodas, saiu (Flávio, 08/11)', /let gl: Double\?/.test(ler('ios/p1fast-tv/Sources/Cerebro.swift')) && tg.includes('LuzDoCarro(k: k, fase: faseAgora, forca: forcaAgora, chamaViva: pisca).camadaDoCarro') && !tg.includes('camadaDoAsfalto') && !tg.includes('Ellipse().fill(CorG.fase(p?.fase)'));
   t('Swift: fundo dourado/cinza na coluna inteira (camada atrás do título + linhas), não mais só na célula do título',
     tg.includes('.background(fundoColunas)') && !tg.includes('.background(fundoColuna(i))'));
+  // 09/11 (Flávio: «inverte, deixa a primeira cinza, a segunda amarela, a terceira cinza, a quarta amarela»)
+  t('Swift: colunas do quadro ENTRADA cinza · FREADA ouro · VMin cinza · SAÍDA ouro (invertido em 09/11)',
+    tg.includes('static let colunaOuro: Set<Int> = [1, 3]') && tg.includes('Self.colunaOuro.contains(i) ? Cor.ouro.opacity(0.13) : Color.white.opacity(0.045)')
+    && /\("entrada", "ENTRADA".*\("freadaM", "FREADA".*\("vmin", "VMin"/s.test(tg));
   t('Swift: conserto do carro preservado (altura explícita e zIndex da faixa)', tg.includes('.frame(width: CarroTraseira.largura * k, height: CarroTraseira.altura * k)') && tg.includes('.zIndex(1)'));
 }
 
