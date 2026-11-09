@@ -17,6 +17,11 @@ xcodebuild -project "$PROJ" -scheme p1fast-tv -showdestinations 2>&1 | grep -q "
 echo "ok   projeto e componente tvOS"
 if [ "${1:-}" = "--testar" ]; then echo "RESULTADO: pré-requisitos ok (sem compilar)"; exit 0; fi
 ID="${1:?id do devicectl}"; UDID="${2:?udid}"
+# 09/11/2026: o projeto do Xcode nasce do project.yml (fonte). O versionado tinha ficado sem ArquivoReplay/TelaReplay/
+# SeguidorSuave e o build daqui falharia; regenerar SEMPRE antes de compilar (o xcodegen dá os mesmos ids para os mesmos arquivos).
+command -v xcodegen >/dev/null || falha "xcodegen não instalado (brew install xcodegen)"
+(cd "$RAIZ/ios/p1fast-tv" && xcodegen generate >/dev/null) || falha "xcodegen generate"
+echo "ok   projeto regenerado do project.yml"
 LOG="$DD-build.txt"; mkdir -p "$DD"
 xcodebuild -project "$PROJ" -scheme p1fast-tv -configuration Release -destination "platform=tvOS,id=$UDID" \
   -derivedDataPath "$DD" -allowProvisioningUpdates -allowProvisioningDeviceRegistration build >"$LOG" 2>&1

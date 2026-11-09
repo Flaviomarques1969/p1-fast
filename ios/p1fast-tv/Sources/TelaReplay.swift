@@ -242,9 +242,11 @@ struct JanelaEscolha: View {
                     topo
                     filete
                     if let v = modelo.escolha {
-                        corpo(v, largura: w).frame(maxHeight: .infinity)
+                        // com o aviso «aguarde» as colunas apagam (o foco fica onde está; o aperto ali não faz fila)
+                        let apagado = modelo.ocupadoReplay != nil
+                        corpo(v, largura: w).frame(maxHeight: .infinity).opacity(apagado ? 0.4 : 1)
                         filete
-                        pe(v.pe)
+                        pe(v.pe).opacity(apagado ? 0.4 : 1)
                     } else {
                         Text("abrindo o arquivo de sessões…").font(CorReplay.mono(20)).foregroundColor(CorReplay.status)
                             .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -273,9 +275,19 @@ struct JanelaEscolha: View {
         return HStack(spacing: 24) {
             Text(modelo.escolha?.titulo ?? "REPLAY · ESCOLHER").font(CorReplay.mono(20, .bold)).tracking(20 * 0.12)
                 .foregroundColor(CorReplay.ouro).fixedSize()
-            Text(status).font(CorReplay.mono(17.6)).foregroundColor(vermelho ? CorReplay.erro : CorReplay.status)
-                .lineLimit(1).minimumScaleFactor(0.7)
+            if let o = modelo.ocupadoReplay, erro == nil {
+                // trabalho longo do motor (indexar a sessão, montar o replay): diz o que está acontecendo, com o giro
+                HStack(spacing: 14) {
+                    ProgressView()
+                    Text(status.isEmpty ? o : status + " · " + o).font(CorReplay.mono(17.6, .bold)).foregroundColor(CorReplay.ouro)
+                        .lineLimit(1).minimumScaleFactor(0.7)
+                }
                 .frame(maxWidth: .infinity, alignment: .leading)
+            } else {
+                Text(status).font(CorReplay.mono(17.6)).foregroundColor(vermelho ? CorReplay.erro : CorReplay.status)
+                    .lineLimit(1).minimumScaleFactor(0.7)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            }
             BotaoReplay(px: 11, py: 8, acao: { modelo.fecharEscolha() }) { Image(systemName: "xmark") }
         }
         .padding(.horizontal, 24).padding(.vertical, 18)

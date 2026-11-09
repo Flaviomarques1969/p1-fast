@@ -441,3 +441,29 @@ e seguir PLANO itens 3–5 (Swift).
 - Passe × conferido: medição Debug com carro AINDA RODANDO às 10:15 (rodar-variantes.sh base, var-base.log, fase janela-no-replay-parada);
   fases já gravadas dão p50 47–150 ms (aovivo 47, janela-escolhendo 88, replay-tocando 96, janela-no-replay 150) => Debug lento confirmado 2×.
   Emissor vivo (pid 22793, 650/871 s). Segue: esperar FIM → parar emissor/simulador → conserto A (instalador Release) → conserto B (aviso).
+## FEITO 09/11 10h1x–10h3x (retomada 1109-1014) — Debug confirmado 2×; consertos A e B ESCRITOS, AINDA NÃO COMPILADOS
+- Debug COM carro (var-debug-comcarro.log, FIM ok 10:15:49): p50 47–150 ms em todas as fases × Release com carro (var-release-comcarro.log)
+  p50 0–14 ms => Debug lento confirmado 2×. Emissor parado (pkill; exit 144 = eu), simulador 8867B2A6 solto.
+- Conserto A FEITO: .claude-exec/obra-appletv-20261102/instalar-na-appletv.sh → Release + Release-appletvos + `xcodegen generate` antes do
+  build (backup instalar-na-appletv.sh.bak-debug-20261109; `--testar` ok; bash -n ok). Território somado a p1tv-nav-1109.
+- ACHADO: o project.pbxproj versionado (08/11 17:31) NÃO tinha ArquivoReplay/TelaReplay/SeguidorSuave → o instalador falharia. Regenerado
+  com xcodegen 2.45.4 na pasta real: +12 linhas, só esses 3 arquivos (backup backup-antes-aviso-20261109/project.pbxproj.antes-xcodegen).
+- Conserto B ESCRITO (backup .claude-exec/obra-appletv-replay-20261109/backup-antes-aviso-20261109/{ArquivoReplay,ModeloTV,TelaReplay}.swift):
+  ArquivoReplay: MotorArquivo(aoOcupar:) + ocupar() em responder (respostaPlano: «preparando a sessão… aguarde») e em iniciar
+  («montando o replay… aguarde»). ModeloTV: @Published ocupadoReplay (sobe só se ocupado > 0,3 s, ocupadoVez), motorOcupado(),
+  acaoEscolha → Bool (@discardableResult) e recusa com ocupadoReplay != nil; iniciarReplay recusa idem; roteiroDeProva loga
+  «aviso «…» na tela N ms … aperto durante o aviso: ignorado|ENTROU NA FILA (falha)», «sessão pronta N ms» e «ao montar: aviso «…»».
+  TelaReplay: topo com ProgressView + texto ouro (status do JS · aviso); corpo e pé com opacidade 0,4 durante o aviso (foco não muda).
+- 1ª compilação (simulador) FALHOU só por causa do pbxproj velho (cannot find VistaEscolha/MotorArquivo) — ANTES de regenerar.
+- PRÓXIMO: 1) recompilar simulador: cd ios/p1fast-tv; xcodebuild -project p1fast-tv.xcodeproj -scheme p1fast-tv -configuration Debug
+  -destination "platform=tvOS Simulator,id=8867B2A6-2403-4C37-B6E3-B3AAC70EACA3" -derivedDataPath 63f1a797…/scratchpad/dd-sim build.
+  2) node tests/node-smoke-tv-app-replay.mjs + npm run smoke:tv-app. 3) simctl launch -replay-prova 2026-10-31 11h19 13h (log do aviso).
+  4) Apple TV: instalar-na-appletv.sh <id 1141E663-769C-5786-B3B1-58146AD26722> <udid 8608a76f34388fab00e2bcb636da9fb5fe33f523> (instala o APP
+  REAL em Release e abre sem argumento); antes, rodar o -replay-prova no aparelho (devicectl … -- -visao geral -replay-prova 2026-10-31 11h19 13h)
+  e conferir «aperto durante o aviso: ignorado». 5) prova-controle-remoto 0 falhas (cópia + teste.yml). 6) reabrir sem argumento.
+## PONTO DE PARADA 1109-1021
+- Passe /Users/imac/.claude/retomadas/20261109-1021-p1fast.md; seguir do PRÓXIMO PASSO (compilar simulador → smoke → aparelho → controle → instalar app real).
+## RETOMADA 1109-1021 (09/11, depois do /clear)
+- Passe × conferido: território p1tv-nav-1109 é desta janela (ttys006); backups backup-antes-aviso-20261109/ presentes (3 .swift + pbxproj);
+  diferenças vs backup ArquivoReplay 17 / ModeloTV 44 / TelaReplay 20 linhas; pbxproj com 12 referências aos 3 arquivos novos. Nada compilado
+  ainda. Segue do PRÓXIMO: compilar simulador.

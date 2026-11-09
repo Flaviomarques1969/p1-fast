@@ -1,0 +1,465 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 77;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		013E4D6A05C39CC4801D947D /* bubi.jpg in Resources */ = {isa = PBXBuildFile; fileRef = 056A35C4439CBBB398120A40 /* bubi.jpg */; };
+		2589B257F201AE6E3F416B10 /* carro-traseira-freio.png in Resources */ = {isa = PBXBuildFile; fileRef = 0A22DF0DD4C7F8BDC9895404 /* carro-traseira-freio.png */; };
+		3311AB66E970F2454C9A28F5 /* Cerebro.swift in Sources */ = {isa = PBXBuildFile; fileRef = CF9725CE8AE4823B7E91D61F /* Cerebro.swift */; };
+		480B0D24F17B801A5DD1A48B /* TelaInicio.swift in Sources */ = {isa = PBXBuildFile; fileRef = 724381DE7B925D97B3E5675B /* TelaInicio.swift */; };
+		58794CFC7C096204DE090955 /* LiveKit in Frameworks */ = {isa = PBXBuildFile; productRef = 6BAE62263A291D591F0915C6 /* LiveKit */; };
+		5EEB9EB91681C725AF24168A /* TelaMotor.swift in Sources */ = {isa = PBXBuildFile; fileRef = 807D2863F36F5AA3C16AC753 /* TelaMotor.swift */; };
+		6408E0E51888EDFD02169D5A /* ModeloTV.swift in Sources */ = {isa = PBXBuildFile; fileRef = 624CDBAF4995126AB553740B /* ModeloTV.swift */; };
+		675EFAB293852D3277E13D73 /* P1FastTVApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 17FC6A6D4D9E991AB8FF4C95 /* P1FastTVApp.swift */; };
+		720A27759F9A6E6C9AB0DF7F /* Supabase in Frameworks */ = {isa = PBXBuildFile; productRef = A9422530F570C6CE3CD75BAD /* Supabase */; };
+		7B811E97DF5C841F9B77076E /* cerebro-tv.js in Resources */ = {isa = PBXBuildFile; fileRef = A769753389890601F011E411 /* cerebro-tv.js */; };
+		80E9FFB0D28D694A90EB1D76 /* VideoAoVivo.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4294F5C2EBF7B043AB29EACF /* VideoAoVivo.swift */; };
+		88B043C967AADE20D35DD087 /* CanalAoVivo.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7B81C2D1061DD32B82D54493 /* CanalAoVivo.swift */; };
+		968C1D1A595583CDF379074A /* TelaSuspensao.swift in Sources */ = {isa = PBXBuildFile; fileRef = A2C7467D23D52D2CAE0F1731 /* TelaSuspensao.swift */; };
+		9D70D0D20ABE509AD65FBCF7 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 4BE63EFC19C71A66161B0535 /* Assets.xcassets */; };
+		A6A41BA462B175262622ECFB /* TelaTV.swift in Sources */ = {isa = PBXBuildFile; fileRef = CA34F6E67962C1CA2AE813BB /* TelaTV.swift */; };
+		C2747273ACE423B00BCF0A92 /* carro-traseira.png in Resources */ = {isa = PBXBuildFile; fileRef = 29145F43DBF0963D5FECCF9B /* carro-traseira.png */; };
+		C4CB0EF23FDE93183591A865 /* TelaGeral.swift in Sources */ = {isa = PBXBuildFile; fileRef = 11C2BE0DDCCA552706C34155 /* TelaGeral.swift */; };
+		CC889C880EBC6F1C102A1BFE /* TelaVisoes.swift in Sources */ = {isa = PBXBuildFile; fileRef = F60BBBE7C114200217335D8A /* TelaVisoes.swift */; };
+		F2BCBAF217064712727572E6 /* TelaFreadas.swift in Sources */ = {isa = PBXBuildFile; fileRef = 74EBAF263D1291D2E1F1B61F /* TelaFreadas.swift */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXFileReference section */
+		056A35C4439CBBB398120A40 /* bubi.jpg */ = {isa = PBXFileReference; lastKnownFileType = image.jpeg; path = bubi.jpg; sourceTree = "<group>"; };
+		075B7E8A3D4E5FABF0653F95 /* p1fast-tv.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = "p1fast-tv.app"; sourceTree = BUILT_PRODUCTS_DIR; };
+		0A22DF0DD4C7F8BDC9895404 /* carro-traseira-freio.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "carro-traseira-freio.png"; sourceTree = "<group>"; };
+		11C2BE0DDCCA552706C34155 /* TelaGeral.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TelaGeral.swift; sourceTree = "<group>"; };
+		17FC6A6D4D9E991AB8FF4C95 /* P1FastTVApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = P1FastTVApp.swift; sourceTree = "<group>"; };
+		29145F43DBF0963D5FECCF9B /* carro-traseira.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "carro-traseira.png"; sourceTree = "<group>"; };
+		4294F5C2EBF7B043AB29EACF /* VideoAoVivo.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VideoAoVivo.swift; sourceTree = "<group>"; };
+		4BE63EFC19C71A66161B0535 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		624CDBAF4995126AB553740B /* ModeloTV.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ModeloTV.swift; sourceTree = "<group>"; };
+		724381DE7B925D97B3E5675B /* TelaInicio.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TelaInicio.swift; sourceTree = "<group>"; };
+		74EBAF263D1291D2E1F1B61F /* TelaFreadas.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TelaFreadas.swift; sourceTree = "<group>"; };
+		7B81C2D1061DD32B82D54493 /* CanalAoVivo.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CanalAoVivo.swift; sourceTree = "<group>"; };
+		807D2863F36F5AA3C16AC753 /* TelaMotor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TelaMotor.swift; sourceTree = "<group>"; };
+		A2C7467D23D52D2CAE0F1731 /* TelaSuspensao.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TelaSuspensao.swift; sourceTree = "<group>"; };
+		A769753389890601F011E411 /* cerebro-tv.js */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.javascript; path = "cerebro-tv.js"; sourceTree = "<group>"; };
+		CA34F6E67962C1CA2AE813BB /* TelaTV.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TelaTV.swift; sourceTree = "<group>"; };
+		CF9725CE8AE4823B7E91D61F /* Cerebro.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Cerebro.swift; sourceTree = "<group>"; };
+		D2CE5CEC686DAF6D012DA0D4 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
+		F60BBBE7C114200217335D8A /* TelaVisoes.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TelaVisoes.swift; sourceTree = "<group>"; };
+/* End PBXFileReference section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		63CFCF3B830086EA384A5CC2 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				720A27759F9A6E6C9AB0DF7F /* Supabase in Frameworks */,
+				58794CFC7C096204DE090955 /* LiveKit in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		3A603DBBF08B341C4E173AB1 /* Resources */ = {
+			isa = PBXGroup;
+			children = (
+				4BE63EFC19C71A66161B0535 /* Assets.xcassets */,
+				A769753389890601F011E411 /* cerebro-tv.js */,
+			);
+			path = Resources;
+			sourceTree = "<group>";
+		};
+		4EEF6B0064CEE0EB30B00FAB = {
+			isa = PBXGroup;
+			children = (
+				3A603DBBF08B341C4E173AB1 /* Resources */,
+				C29D35A9457B214B814EE159 /* Sources */,
+				9D8C58BFC109CC6C8A386DB9 /* tv-box-aovivo */,
+				E4E9244514963998D33DC0BD /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		9D8C58BFC109CC6C8A386DB9 /* tv-box-aovivo */ = {
+			isa = PBXGroup;
+			children = (
+				B4C6E079E8433F49807C8374 /* _design-reference */,
+			);
+			name = "tv-box-aovivo";
+			path = ../..;
+			sourceTree = "<group>";
+		};
+		B31C8E5822BD72CCBCE5260E /* App */ = {
+			isa = PBXGroup;
+			children = (
+				D2CE5CEC686DAF6D012DA0D4 /* Info.plist */,
+				17FC6A6D4D9E991AB8FF4C95 /* P1FastTVApp.swift */,
+			);
+			path = App;
+			sourceTree = "<group>";
+		};
+		B4C6E079E8433F49807C8374 /* _design-reference */ = {
+			isa = PBXGroup;
+			children = (
+				056A35C4439CBBB398120A40 /* bubi.jpg */,
+			);
+			path = "_design-reference";
+			sourceTree = "<group>";
+		};
+		C29D35A9457B214B814EE159 /* Sources */ = {
+			isa = PBXGroup;
+			children = (
+				7B81C2D1061DD32B82D54493 /* CanalAoVivo.swift */,
+				0A22DF0DD4C7F8BDC9895404 /* carro-traseira-freio.png */,
+				29145F43DBF0963D5FECCF9B /* carro-traseira.png */,
+				CF9725CE8AE4823B7E91D61F /* Cerebro.swift */,
+				624CDBAF4995126AB553740B /* ModeloTV.swift */,
+				74EBAF263D1291D2E1F1B61F /* TelaFreadas.swift */,
+				11C2BE0DDCCA552706C34155 /* TelaGeral.swift */,
+				724381DE7B925D97B3E5675B /* TelaInicio.swift */,
+				807D2863F36F5AA3C16AC753 /* TelaMotor.swift */,
+				A2C7467D23D52D2CAE0F1731 /* TelaSuspensao.swift */,
+				CA34F6E67962C1CA2AE813BB /* TelaTV.swift */,
+				F60BBBE7C114200217335D8A /* TelaVisoes.swift */,
+				4294F5C2EBF7B043AB29EACF /* VideoAoVivo.swift */,
+				B31C8E5822BD72CCBCE5260E /* App */,
+			);
+			path = Sources;
+			sourceTree = "<group>";
+		};
+		E4E9244514963998D33DC0BD /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				075B7E8A3D4E5FABF0653F95 /* p1fast-tv.app */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		355CCD53EC83669FE17FF80D /* p1fast-tv */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = A3B892365D916C1A8D8D6278 /* Build configuration list for PBXNativeTarget "p1fast-tv" */;
+			buildPhases = (
+				526EA913E062ED79682C4B75 /* Sources */,
+				7D62D375BEA45542A7F1A7B8 /* Resources */,
+				63CFCF3B830086EA384A5CC2 /* Frameworks */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = "p1fast-tv";
+			packageProductDependencies = (
+				A9422530F570C6CE3CD75BAD /* Supabase */,
+				6BAE62263A291D591F0915C6 /* LiveKit */,
+			);
+			productName = "p1fast-tv";
+			productReference = 075B7E8A3D4E5FABF0653F95 /* p1fast-tv.app */;
+			productType = "com.apple.product-type.application";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		66815D2EB4633741FAAFC688 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = YES;
+				LastUpgradeCheck = 1430;
+				TargetAttributes = {
+					355CCD53EC83669FE17FF80D = {
+						DevelopmentTeam = K3MU9U9952;
+						ProvisioningStyle = Automatic;
+					};
+				};
+			};
+			buildConfigurationList = 502F7D5DBA1E1EC39930914B /* Build configuration list for PBXProject "p1fast-tv" */;
+			developmentRegion = "pt-BR";
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				Base,
+				"pt-BR",
+			);
+			mainGroup = 4EEF6B0064CEE0EB30B00FAB;
+			minimizedProjectReferenceProxies = 1;
+			packageReferences = (
+				552035C4170C63F6205FAF93 /* XCRemoteSwiftPackageReference "client-sdk-swift" */,
+				78041424E5C8DEEDFD585C0C /* XCRemoteSwiftPackageReference "supabase-swift" */,
+			);
+			preferredProjectObjectVersion = 77;
+			productRefGroup = E4E9244514963998D33DC0BD /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				355CCD53EC83669FE17FF80D /* p1fast-tv */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		7D62D375BEA45542A7F1A7B8 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				9D70D0D20ABE509AD65FBCF7 /* Assets.xcassets in Resources */,
+				013E4D6A05C39CC4801D947D /* bubi.jpg in Resources */,
+				2589B257F201AE6E3F416B10 /* carro-traseira-freio.png in Resources */,
+				C2747273ACE423B00BCF0A92 /* carro-traseira.png in Resources */,
+				7B811E97DF5C841F9B77076E /* cerebro-tv.js in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		526EA913E062ED79682C4B75 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				88B043C967AADE20D35DD087 /* CanalAoVivo.swift in Sources */,
+				3311AB66E970F2454C9A28F5 /* Cerebro.swift in Sources */,
+				6408E0E51888EDFD02169D5A /* ModeloTV.swift in Sources */,
+				675EFAB293852D3277E13D73 /* P1FastTVApp.swift in Sources */,
+				F2BCBAF217064712727572E6 /* TelaFreadas.swift in Sources */,
+				C4CB0EF23FDE93183591A865 /* TelaGeral.swift in Sources */,
+				480B0D24F17B801A5DD1A48B /* TelaInicio.swift in Sources */,
+				5EEB9EB91681C725AF24168A /* TelaMotor.swift in Sources */,
+				968C1D1A595583CDF379074A /* TelaSuspensao.swift in Sources */,
+				A6A41BA462B175262622ECFB /* TelaTV.swift in Sources */,
+				CC889C880EBC6F1C102A1BFE /* TelaVisoes.swift in Sources */,
+				80E9FFB0D28D694A90EB1D76 /* VideoAoVivo.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin XCBuildConfiguration section */
+		50122B1EF5B5B9037FF46FD2 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = "App Icon & Top Shelf Image";
+				ASSETCATALOG_COMPILER_LAUNCHIMAGE_NAME = LaunchImage;
+				INFOPLIST_FILE = Sources/App/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.flaviomarques.p1fast.tv;
+				PRODUCT_NAME = "p1fast-tv";
+				SDKROOT = appletvos;
+				TARGETED_DEVICE_FAMILY = 3;
+			};
+			name = Debug;
+		};
+		63A5399501014F6CD4218ADF /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				CODE_SIGN_IDENTITY = "Apple Development";
+				CODE_SIGN_STYLE = Automatic;
+				COPY_PHASE_STRIP = NO;
+				CURRENT_PROJECT_VERSION = 1;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				DEVELOPMENT_TEAM = K3MU9U9952;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_DYNAMIC_NO_PIC = NO;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"$(inherited)",
+					"DEBUG=1",
+				);
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				GENERATE_INFOPLIST_FILE = NO;
+				MARKETING_VERSION = 0.1.0;
+				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
+				MTL_FAST_MATH = YES;
+				ONLY_ACTIVE_ARCH = YES;
+				P1TV_CANAL = "cockpit-bubi-live";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = appletvos;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 3;
+				TVOS_DEPLOYMENT_TARGET = 17.0;
+			};
+			name = Debug;
+		};
+		7B2E8D34E4168C6169A4848A /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				CODE_SIGN_IDENTITY = "Apple Development";
+				CODE_SIGN_STYLE = Automatic;
+				COPY_PHASE_STRIP = NO;
+				CURRENT_PROJECT_VERSION = 1;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				DEVELOPMENT_TEAM = K3MU9U9952;
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				GENERATE_INFOPLIST_FILE = NO;
+				MARKETING_VERSION = 0.1.0;
+				MTL_ENABLE_DEBUG_INFO = NO;
+				MTL_FAST_MATH = YES;
+				P1TV_CANAL = "cockpit-bubi-live";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = appletvos;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 3;
+				TVOS_DEPLOYMENT_TARGET = 17.0;
+			};
+			name = Release;
+		};
+		8F4F3BE5D84D8BF115BABC0E /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = "App Icon & Top Shelf Image";
+				ASSETCATALOG_COMPILER_LAUNCHIMAGE_NAME = LaunchImage;
+				INFOPLIST_FILE = Sources/App/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.flaviomarques.p1fast.tv;
+				PRODUCT_NAME = "p1fast-tv";
+				SDKROOT = appletvos;
+				TARGETED_DEVICE_FAMILY = 3;
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		502F7D5DBA1E1EC39930914B /* Build configuration list for PBXProject "p1fast-tv" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				63A5399501014F6CD4218ADF /* Debug */,
+				7B2E8D34E4168C6169A4848A /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		A3B892365D916C1A8D8D6278 /* Build configuration list for PBXNativeTarget "p1fast-tv" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				50122B1EF5B5B9037FF46FD2 /* Debug */,
+				8F4F3BE5D84D8BF115BABC0E /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+/* End XCConfigurationList section */
+
+/* Begin XCRemoteSwiftPackageReference section */
+		552035C4170C63F6205FAF93 /* XCRemoteSwiftPackageReference "client-sdk-swift" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/livekit/client-sdk-swift";
+			requirement = {
+				kind = exactVersion;
+				version = 2.18.0;
+			};
+		};
+		78041424E5C8DEEDFD585C0C /* XCRemoteSwiftPackageReference "supabase-swift" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/supabase/supabase-swift.git";
+			requirement = {
+				kind = upToNextMajorVersion;
+				minimumVersion = 2.0.0;
+			};
+		};
+/* End XCRemoteSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		6BAE62263A291D591F0915C6 /* LiveKit */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 552035C4170C63F6205FAF93 /* XCRemoteSwiftPackageReference "client-sdk-swift" */;
+			productName = LiveKit;
+		};
+		A9422530F570C6CE3CD75BAD /* Supabase */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 78041424E5C8DEEDFD585C0C /* XCRemoteSwiftPackageReference "supabase-swift" */;
+			productName = Supabase;
+		};
+/* End XCSwiftPackageProductDependency section */
+	};
+	rootObject = 66815D2EB4633741FAAFC688 /* Project object */;
+}

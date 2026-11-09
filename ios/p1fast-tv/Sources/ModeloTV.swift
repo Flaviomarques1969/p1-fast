@@ -41,6 +41,11 @@ final class ModeloTV: ObservableObject {
     /// Erro do motor do arquivo — fica na janela e na barra; NÃO vai em `falha` (que troca o app pela tela de erro).
     @Published private(set) var erroReplay: String?
     @Published private(set) var replay: EstadoReplay?
+    /// «preparando a sessão… aguarde» / «montando o replay… aguarde»: o motor do arquivo está num trabalho longo (medido
+    /// 09/11 na Apple TV: indexar até 8 s, montar o replay 3,8 s). Só aparece se passar de 0,3 s (o trabalho curto não
+    /// pisca); com ele na tela os botões da janela NÃO entram na fila — o que se vê é o que acontece.
+    @Published private(set) var ocupadoReplay: String?
+    private var ocupadoVez = 0
 
     struct EstadoReplay: Equatable {
         var atual: ReplayAtual
@@ -82,7 +87,7 @@ final class ModeloTV: ObservableObject {
             let c = try Cerebro()
             cerebro = c
             // o motor do arquivo abre em fundo (lê o pacote numa máquina virtual própria): a janela do replay já o acha pronto
-            arquivo = MotorArquivo()
+            arquivo = MotorArquivo(aoOcupar: { [weak self] motivo in self?.motorOcupado(motivo) })
             pista = c.pista()
             // a visão «Pista 3D» (só do app, 07/11) saiu em 08/11 (painel p1fast-pista-acabamento-0145): as visões são as do cérebro
             visoes = c.visoes()
@@ -256,14 +261,31 @@ final class ModeloTV: ObservableObject {
         arquivo?.fechar()
     }
 
+    /// O motor do arquivo entrou (texto) ou saiu (nil) de um trabalho longo: o aviso só sobe se ainda estiver ocupado 0,3 s depois.
+    private func motorOcupado(_ motivo: String?) {
+        ocupadoVez += 1
+        guard let motivo else {
+            if ocupadoReplay != nil { ocupadoReplay = nil }
+            return
+        }
+        let vez = ocupadoVez
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { [weak self] in
+            guard let self, self.ocupadoVez == vez else { return }
+            self.ocupadoReplay = motivo
+        }
+    }
+
     /// Um clique da janela (mes, dia, sessao, stint, volta, trecho, sem-comp, comp-dia, comp-sessao, comp-volta).
-    func acaoEscolha(_ a: String, v: String? = nil, n: Int? = nil, i: Int? = nil) {
-        guard let arquivo, janelaAberta else { return }
+    /// Devolve false quando o clique NÃO foi (janela fechada, ou o aviso «aguarde» na tela — aperto ali não faz fila).
+    @discardableResult
+    func acaoEscolha(_ a: String, v: String? = nil, n: Int? = nil, i: Int? = nil) -> Bool {
+        guard let arquivo, janelaAberta, ocupadoReplay == nil else { return false }
         avisoReplay = nil
         arquivo.acao(a, v: v, n: n, i: i) { [weak self] vista in
             guard let self, self.janelaAberta, let vista else { return }
             if vista != self.escolha { self.escolha = vista }
         }
+        return true
     }
 
     /// A janela muda sozinha enquanto a lista e o download andam: lida 3 vezes por segundo, só com ela aberta.
@@ -280,7 +302,7 @@ final class ModeloTV: ObservableObject {
 
     /// Botão «Replay» da janela.
     func iniciarReplay() {
-        guard let c = cerebro, let arquivo, !iniciando else { return }
+        guard let c = cerebro, let arquivo, !iniciando, ocupadoReplay == nil else { return }
         iniciando = true
         avisoReplay = nil
         arquivo.iniciar(planoJson: c.planoLido(), historicoJson: c.historicoLido()) { [weak self] r, atual, marcas in
@@ -348,8 +370,20 @@ final class ModeloTV: ObservableObject {
                   let s = v2.data.sessoes.first(where: { $0.hora.hasPrefix(hora) })
             else { return log("PAROU: \(dia) sem sessão das \(hora)") }
             log("sessão \(s.hora) (\(s.id))")
+            let t0 = Date()
             acaoEscolha("sessao", v: s.id)
+            // aviso «aguarde» (09/11, obra «navegação lenta»): enquanto o motor indexa, o aviso sobe e o aperto NÃO faz fila
+            for _ in 0..<150 where ocupadoReplay == nil && escolha?.tocar.stints.isEmpty != false {
+                try? await Task.sleep(nanoseconds: 100_000_000)
+            }
+            if let o = ocupadoReplay {
+                let ms = Int(Date().timeIntervalSince(t0) * 1000)
+                log("aviso «\(o)» na tela \(ms) ms depois do aperto; aperto durante o aviso: \(acaoEscolha("dia", v: dia) ? "ENTROU NA FILA (falha)" : "ignorado")")
+            } else {
+                log("aviso não subiu: a sessão ficou pronta antes de 0,3 s de trabalho seguido")
+            }
             guard let v3 = await vista(120, { !$0.tocar.stints.isEmpty }) else { return log("PAROU: a sessão não indexou") }
+            log("sessão pronta \(Int(Date().timeIntervalSince(t0) * 1000)) ms depois do aperto; aviso agora: \(ocupadoReplay ?? "nenhum")")
             let voltas = v3.tocar.stints.flatMap { $0.voltas }
             let n = (voltas.first { $0.marca?.t == "melhor" } ?? voltas.first)?.n ?? 1
             acaoEscolha("volta", n: n)
@@ -372,6 +406,8 @@ final class ModeloTV: ObservableObject {
             try? await Task.sleep(nanoseconds: 8_000_000_000)
             iniciarReplay()
             log("Replay apertado")
+            for _ in 0..<20 where ocupadoReplay == nil && replay == nil { try? await Task.sleep(nanoseconds: 100_000_000) }
+            log("ao montar: aviso «\(ocupadoReplay ?? "nenhum")»")
             // o replay nasce pausado (cerebro-replay.js, igual à TV web): 4 s depois o roteiro aperta ▶ para a foto andando
             for _ in 0..<60 where replay == nil { try? await Task.sleep(nanoseconds: 300_000_000) }
             guard replay != nil else { return log("PAROU: o replay não começou (\(avisoReplay ?? "sem aviso"))") }

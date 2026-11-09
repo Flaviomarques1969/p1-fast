@@ -230,7 +230,9 @@ final class MotorArquivo: @unchecked Sendable {
 
     /// Na fila. O JavaScriptCore roda as promessas pendentes no fim desta chamada (a lista, o download e o índice andam aqui).
     private func responder(id: Double, status: Int, corpo: String) {
+        ocupar("preparando a sessão… aguarde")
         p1tv?.invokeMethod("respostaPlano", withArguments: [id, status, corpo])
+        ocupar(nil)
     }
 
     // MARK: portas (todas assíncronas; `pronto` roda na thread principal)
@@ -261,6 +263,7 @@ final class MotorArquivo: @unchecked Sendable {
                  _ pronto: @escaping @MainActor (ResultadoReplay?, ReplayAtual?, [MarcaVoltaReplay]) -> Void) {
         fila.async { [self] in
             guard let p = p1tv else { voltar { pronto(nil, nil, []) }; return }
+            ocupar("montando o replay… aguarde")
             p.invokeMethod("usarPlano", withArguments: [planoJson, historicoJson])
             let r = decodificar(ResultadoReplay.self, p.invokeMethod("escolhaReplay", withArguments: []))
             var atual: ReplayAtual?, marcas: [MarcaVoltaReplay] = []
@@ -268,6 +271,7 @@ final class MotorArquivo: @unchecked Sendable {
                 atual = decodificar(ReplayAtual.self, p.invokeMethod("replayAtual", withArguments: []))
                 marcas = decodificar([MarcaVoltaReplay].self, p.invokeMethod("replayMarcas", withArguments: [])) ?? []
             }
+            ocupar(nil)
             voltar { pronto(r, atual, marcas) }
         }
     }
