@@ -46,6 +46,9 @@ struct TelaRaiz: View {
                     BotaoDoSelo(modelo: modelo).padding(.top, 14).padding(.trailing, 18)
                 }
                 .frame(width: wq, height: hq)
+                // 09/11 (teste do controle remoto): o quadro inteiro é uma seção de foco — subir das visões cai no selo
+                // (sozinho no canto, sem nada alinhado embaixo dele o foco nunca chegava: replay inalcançável ao vivo)
+                .focusSection()
                 FaixaVisoes(modelo: modelo, e: e)
                     .frame(width: wq, height: 42 * e)
             }
@@ -96,6 +99,8 @@ struct FaixaVisoes: View {
         }
         .focusSection()
         .defaultFocus($foco, modelo.visao)
+        // 09/11: no replay, o foco andando nas visões também é «mexeu» — a barra escondida volta (comandoReplay ignora ao vivo)
+        .onChange(of: foco) { _, f in if f != nil { modelo.comandoReplay("mexeu") } }
     }
 
     private func botao(_ v: Visao) -> some View {

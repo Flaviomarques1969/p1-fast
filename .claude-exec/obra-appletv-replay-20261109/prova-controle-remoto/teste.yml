@@ -1,0 +1,24 @@
+# SÓ NO SCRATCHPAD (09/11): projeto de teste = o app + um alvo de teste do controle remoto (XCUIRemote). Nunca no repositório.
+include:
+  - project.yml
+name: p1fast-tv-teste
+targets:
+  p1fast-tvUITests:
+    type: bundle.ui-testing
+    platform: tvOS
+    sources: [UITests]
+    dependencies:
+      - target: p1fast-tv
+    settings:
+      base:
+        GENERATE_INFOPLIST_FILE: YES
+        TEST_TARGET_NAME: p1fast-tv
+        PRODUCT_BUNDLE_IDENTIFIER: com.flaviomarques.p1fast.tv.uitests
+schemes:
+  p1fast-tv-teste:
+    build:
+      targets:
+        p1fast-tv: all
+        p1fast-tvUITests: [test]
+    test:
+      targets: [p1fast-tvUITests]

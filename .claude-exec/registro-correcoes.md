@@ -666,3 +666,9 @@ CORREÇÃO: a régua agora cobra a altura explícita atual. TESTE: 62/62; contro
 ## 2026-11-08 · CÓDIGO · TV do box (_design-reference/mockup-command-box-vista-piloto.html, camada «ARRANJO DO APP 08/11») · foto do carro fora do pacote do p1box
 O que era: o fetch da foto do carro montava o endereço por partes ('/web/.../carro-traseira/' + nome + '.png'); o montador-p1box-tv só leva ao ar o arquivo de fetch com endereço completo → no site o carro sumiria (a foto local passava porque o servidor local serve tudo).
 Correção: 2 endereços escritos por inteiro; nunca escrever fetch('...') em comentário (o montador lê como peça). Prova: pacote de b4e1f5cb5 com as 2 fotos (sha1 = origem) e prévia dpl_7yoche 108/108.
+
+### 09/11/2026 · CÓDIGO · ios/p1fast-tv TelaVisoes.swift + TelaReplay.swift — replay inalcançável pelo controle remoto
+- Erro: (1) ao vivo o selo do canto (abre o replay) nunca recebia foco: nada alinhado embaixo dele e fora de focusSection; (2) tocando, a barra
+  some (opacidade 0) e os botões dela deixam de ser focáveis; nenhuma seta a trazia de volta (na web qualquer tecla traz).
+- Correção: `.focusSection()` no quadro; foco no selo ou nas visões manda «mexeu». Prova: teste XCUIRemote no simulador 0 falhas + 2 sabotagens
+  reprovando no passo certo (obra-appletv-replay-20261109/prova-controle-remoto). Lição: tela de TV só está pronta depois de percorrida pelo CONTROLE.

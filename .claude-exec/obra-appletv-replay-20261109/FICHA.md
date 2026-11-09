@@ -306,3 +306,66 @@ e seguir PLANO itens 3–5 (Swift).
   V1 · 31/10 13h35 · LOOP volta 3 8:09,4 / 14:01,0»; depois do ▶ «REPLAY 2× Volta 3 · 0:10,0 … 8:19,4» (andou). Replay nasce
   pausado = cerebro-replay.js:110, igual à web.
 - PRÓXIMO: Apple TV «Apple Cinema (4)».
+
+## FEITO 09/11 ~01h4x — Apple TV + teste do CONTROLE REMOTO (achou defeito)
+- Aparelho «Apple Cinema (4)»: cópia limpa (mesma de cima) xcodebuild -destination "platform=tvOS,name=Apple Cinema (4)"
+  -allowProvisioningUpdates BUILD SUCCEEDED 51 s; devicectl install ok; launch com `-- -visao geral -replay-prova 2026-10-31 11h19 13h`
+  (devicectl exige `--` antes dos argumentos do app): 01:48:29 abriu → :32 sessão 11h19 → :41 V3 (indexou ~9 s) → :46 comparar V1
+  13h35 → :54 Replay → 01:49:01 tocar. Depois reaberto SEM argumento (processo 1768 rodando = tela inicial normal).
+- tests/node-smoke-tv-lado-do-g.mjs 15/1: falha vem do auto-save 398910921 (08/11 21:19, outra obra inverteu o G: «acelerar desce,
+  frear sobe» em TelaGeral.swift) — antes desta obra; não mexer, só avisar.
+- TESTE DO CONTROLE REMOTO (XCUIRemote, SÓ no scratchpad ff11fbd1…/copia/ios/p1fast-tv: teste.yml + UITests/ControleRemotoReplayUITests.swift;
+  `xcodegen generate --spec teste.yml`; `TEST_RUNNER_PASTA_FOTOS=<pasta> xcodebuild test -project p1fast-tv-teste.xcodeproj -scheme
+  p1fast-tv-teste -destination id=8867B2A6… -derivedDataPath <scratch>/dd-teste -clonedSourcePackagesDirPath 7482c771…/dd/SourcePackages`).
+  REPROVOU no passo 1, 2×; triagem = SISTEMA: ao vivo o foco anda Visão geral → Frenagem → Motor → Suspensão (1331,1011) e subir
+  não sai de lá; o selo «AGUARDANDO O CARRO» (1675,75) NUNCA recebe foco → sem replay pelo controle ao vivo. Causa: nada focável
+  alinhado embaixo do selo e o selo não está em focusSection.
+- CONSERTO PROPOSTO (não aplicado): TelaVisoes.swift, no ZStack do quadro (o `.frame(width: wq, height: hq)` logo depois do
+  BotaoDoSelo, ~linha 47) acrescentar `.focusSection()` — subir das visões entra na seção do quadro (largura toda) e cai no selo.
+  Depois: recompilar a cópia (cp do arquivo), rodar o teste do controle até o fim (passos 2–5: janela segura o foco, 31 → 11h19 →
+  V3 → 13h35 V1 → Replay → ▶/pausa → Escolher → Menu fecha só a janela), fotos em scratchpad ff11fbd1…/fotos-remoto; se passar,
+  reinstalar na Apple TV (mesmo roteiro de cima) e reabrir sem argumento.
+## PONTO DE PARADA 1109-0154
+- Passe /Users/imac/.claude/retomadas/20261109-0154-p1fast.md; seguir do PRÓXIMO PASSO (focusSection → teste do controle → Apple TV).
+## RETOMADA 1109-0154 (09/11, depois do /clear)
+- Passe × conferido: território p1tv-replay-1109 é desta janela (ttys006); ficha termina no PONTO DE PARADA 1109-0154; conserto
+  focusSection ainda NÃO aplicado (conferido no arquivo abaixo). Segue: backup → focusSection → teste do controle → Apple TV.
+## FEITO 09/11 ~02h2x (retomada 1109-0154) — CONTROLE REMOTO APROVADO, Apple TV reinstalada · OBRA ENCERRADA
+- Conserto 1 (selo inalcançável): TelaVisoes.swift `.focusSection()` no ZStack do quadro. Backup scratchpad ff11fbd1…/TelaVisoes.swift.antes-focusSection (md5 364a2132…).
+- Conserto 2 (achado no passo 5): tocando, a barra some em 5 s (BARRA_SOME_MS) com opacidade 0 e os botões dela saem do caminho do foco;
+  as setas nunca a traziam de volta (foco pulava selo ↔ Suspensão). Agora foco que chega no selo (TelaReplay.swift BotaoDoSelo) ou anda
+  nas visões (TelaVisoes.swift FaixaVisoes) manda «mexeu» (comandoReplay ignora ao vivo) — igual a qualquer tecla na TV do navegador.
+  Backups scratchpad ff11fbd1…/TelaReplay.swift.antes-mexeu (58ff3a84…), TelaVisoes.swift.antes-mexeu (0605e315…).
+- Régua (teste, só fora do app) — 3 erros dela triados e corrigidos: vaivém cima↔baixo não contava como travado; selo procurado só em
+  staticTexts (é botão); ▶ conferido por botão «pause» (o ícone não tem rótulo) → agora pelo texto da barra, com controle antes/depois.
+- PROVAS: teste do controle «FIM: tudo pelo controle», 0 falhas, 66 s (teste-remoto9.log); sem o conserto 2, MESMO teste reprova no passo 5
+  (teste-remoto8.log); sem o conserto 1 (sabotagem na cópia) reprova em «o foco não chegou em selo» (teste-remoto-sabotagem.log); cópia
+  restaurada = worktree (diff -rq vazio). `npm run smoke:tv-app` rc 0 (84/84, 21/0, 36/0, 7/0, 88/0). Apple TV «Apple Cinema (4)»: BUILD
+  SUCCEEDED 02:24, devicectl install ok, launch SEM argumento → processo 1785.
+- Prova guardada em prova-controle-remoto/ (teste.yml + ControleRemotoReplayUITests.swift + 5 fotos jpg + linhas dos 3 logs). Rodar: copiar
+  teste.yml e a pasta UITests/ para uma CÓPIA de ios/p1fast-tv (nunca no app), `xcodegen generate --spec teste.yml`, `xcodebuild test
+  -project p1fast-tv-teste.xcodeproj -scheme p1fast-tv-teste -destination id=<simulador Apple TV>`.
+- Fora desta obra, só aviso: tests/node-smoke-tv-lado-do-g.mjs 15 ok / 1 falha (auto-save 398910921 de 08/11 21:19 mexeu em TelaGeral.swift).
+
+## NOVA OBRA 09/11 ~02h3x — NAVEGAÇÃO LENTA NO APP DA APPLE TV (território p1tv-nav-1109, janela «P1FAST - Apple TV: navegação lenta»)
+- Pedido literal: «audite a função de navegação e melhore a performance. está muito lento e confuso. alguns botões demoram para funcionar.»
+  Leitura: navegação do app da Apple TV pelo CONTROLE (setas/foco, barra do replay, janela «REPLAY · ESCOLHER», visões). Nada mexido ainda.
+- PLANO (medir antes de mexer; nada no app antes dos números):
+  1. Instrumento na CÓPIA do scratchpad ff11fbd1…/copia (nunca no app): (a) atraso do fio principal (timer de 50 ms medindo o atraso →
+     p50/p95/máx por cenário), (b) duração de cada chamada JS — motor da tela (Cerebro) e MotorArquivo (comando/tique/acao/vista),
+     incluindo o TEMPO NA FILA serial, (c) reavaliações/s do body de TelaRaiz, TelaGeral, BarraDoReplay, JanelaEscolha.
+     Cenários: ao vivo parado; replay tocando 2×; janela aberta; apertar botões da janela. Rodar sozinho com `-replay-prova`;
+     no aparelho `devicectl device process launch --console … -- <args>`; impressão digital (md5 das Sources) antes e depois.
+  2. Suspeitos (do DESENHO acima): ModeloTV é UM ObservableObject com muitos @Published → cada tique de 10 Hz redesenha a tela inteira
+     e disputa o fio principal com o foco; lerEscolha 3×/s com a janela aberta; «mexeu» a cada mudança de foco (barra, e desde hoje
+     selo/visões) = chamada JS por seta; botões da janela entram na MESMA fila serial atrás da indexação (~4–9 s no aparelho) e do tique.
+  3. «Confuso»: percorrer pelo controle e listar onde o foco cai de surpresa (já visto: baixo do selo pula a barra e vai às visões;
+     na janela, vaivém «Sem comparação» ↔ «Fechar»; Menu/Voltar).
+  4. Conserto só depois dos números; provar antes × depois com o MESMO instrumento + teste do controle (prova-controle-remoto, 0 falhas)
+     + `npm run smoke:tv-app`; instalar na «Apple Cinema (4)» e abrir sem argumento.
+## PONTO DE PARADA 1109-0938
+- Passe /Users/imac/.claude/retomadas/20261109-0938-p1fast.md; seguir do PRÓXIMO PASSO (medir antes de mexer — NAVEGAÇÃO LENTA).
+## RETOMADA 1109-0938 (09/11, depois do /clear)
+- Passe × conferido: território p1tv-nav-1109 é desta janela (ttys006, ios/p1fast-tv + esta pasta); ficha termina no PONTO DE PARADA
+  1109-0938; cópia scratchpad ff11fbd1…/copia/ios/p1fast-tv = worktree (diff -rq Sources e Resources vazio); nada medido nem mexido.
+  Segue: instrumento na cópia → medir simulador e Apple TV → triagem do «confuso» → consertar → provar antes × depois.

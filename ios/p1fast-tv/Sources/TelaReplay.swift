@@ -117,6 +117,9 @@ struct BotaoDoSelo: View {
         }
         .buttonStyle(EstiloSemPlaca())
         .focused($focado)
+        // 09/11 (teste do controle remoto): tocando, a barra some e os botões dela saem do caminho do foco; o controle que
+        // chega no selo conta como «mexeu» (como qualquer tecla na TV do navegador) e a barra volta
+        .onChange(of: focado) { _, f in if f { modelo.comandoReplay("mexeu") } }
     }
 }
 
