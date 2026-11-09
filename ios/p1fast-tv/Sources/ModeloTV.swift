@@ -30,6 +30,38 @@ final class ModeloTV: ObservableObject {
     /// quadro que chegou. Daqui o cérebro tira o texto do selo; nenhuma conta do vídeo nasce no Swift.
     var leitorVideo: (() -> (fase: String, ultimoQuadroEm: Double?))?
 
+    /// REPLAY POR DATA (09/11, «migrar para o apple tv o gerenciador de replay»): a janela «REPLAY · ESCOLHER» e o replay
+    /// tocando. Quem lista, baixa, indexa e toca é o MOTOR DO ARQUIVO (ArquivoReplay.swift, 2º JavaScriptCore em fila de
+    /// fundo). Com replay ligado o canal SEGUE alimentando o motor da tela, mas quadro/posição/blocos/mapa/frenagem/motor/
+    /// suspensão passam a vir do replayTique — nos MESMOS formatos, por isso todas as telas servem sem mudança.
+    @Published private(set) var janelaAberta = false
+    @Published private(set) var escolha: VistaEscolha?
+    /// Motivo de o «Replay» não ter montado, ou o aviso que veio junto com ele (ex.: comparação indisponível).
+    @Published private(set) var avisoReplay: String?
+    /// Erro do motor do arquivo — fica na janela e na barra; NÃO vai em `falha` (que troca o app pela tela de erro).
+    @Published private(set) var erroReplay: String?
+    @Published private(set) var replay: EstadoReplay?
+
+    struct EstadoReplay: Equatable {
+        var atual: ReplayAtual
+        var marcas: [MarcaVoltaReplay]
+        var barra: BarraReplay?
+        var fim: Bool
+    }
+
+    private var arquivo: MotorArquivo?
+    /// Um tique do replay por vez na fila: se o anterior ainda não voltou, o tempo acumula (o JS corta o salto em 250 ms).
+    private var tiqueNaFila = false
+    private var dtGuardado: Double = 0
+    private var ultimoTiqueMs: Double = 0
+    private var tiquesReplay = 0
+    private var nVoltasDasFreadas: Int?
+    private var vistaNaFila = false
+    private var pedirVisaoJa = false
+    private var iniciando = false
+    /// Muda a cada replay montado e a cada volta ao vivo: resposta de tique de um replay anterior é jogada fora.
+    private var geracaoReplay = 0
+
     private var cerebro: Cerebro?
     private var canal: CanalAoVivo?
     private var relogio: Timer?
@@ -49,6 +81,8 @@ final class ModeloTV: ObservableObject {
         do {
             let c = try Cerebro()
             cerebro = c
+            // o motor do arquivo abre em fundo (lê o pacote numa máquina virtual própria): a janela do replay já o acha pronto
+            arquivo = MotorArquivo()
             pista = c.pista()
             // a visão «Pista 3D» (só do app, 07/11) saiu em 08/11 (painel p1fast-pista-acabamento-0145): as visões são as do cérebro
             visoes = c.visoes()
@@ -99,33 +133,48 @@ final class ModeloTV: ObservableObject {
 
     private func atualizar() {
         guard let c = cerebro else { return }
-        let q = c.quadro(agoraMs: ModeloTV.agoraMs)
-        quadro = q
-        if let q, freadas == nil || q.nVoltas != freadas?.voltas.count {
-            freadas = c.freadas(agoraMs: ModeloTV.agoraMs)
-        }
-        if visao == "geral" {
-            posicao = c.posicao(agoraMs: ModeloTV.agoraMs)
-            if tiques % 5 == 0 || tiques % 5 == 2 { lerGeral(c) }
-        }
-        // plano do stint a cada 60 s, como o setInterval(lerPlano, 60000) da TV do navegador
         let agora = ModeloTV.agoraMs
+        if replay != nil {
+            tiqueDoReplay()
+        } else {
+            let q = c.quadro(agoraMs: agora)
+            quadro = q
+            if let q, freadas == nil || q.nVoltas != freadas?.voltas.count {
+                freadas = c.freadas(agoraMs: agora)
+            }
+            if visao == "geral" {
+                posicao = c.posicao(agoraMs: agora)
+                if tiques % 5 == 0 || tiques % 5 == 2 { lerGeral(c) }
+            }
+        }
+        // plano do stint a cada 60 s, como o setInterval(lerPlano, 60000) da TV do navegador; o replay usa o mesmo
         if agora - ultimoPlanoMs >= 60_000 {
             ultimoPlanoMs = agora
             c.lerPlano(carroId: carroId)
+            if replay != nil { arquivo?.usarPlano(planoJson: c.planoLido(), historicoJson: c.historicoLido()) }
         }
-        if let leitor = leitorVideo {
+        if replay != nil {
+            // texto do selo do vídeo no replay = o da TV do navegador (replay-tv.js: «replay sem vídeo»)
+            let v = EstadoVideo(codigo: "replay", texto: "replay sem vídeo")
+            if v != video { video = v }
+        } else if let leitor = leitorVideo {
             let (fase, ultimo) = leitor()
             let v = c.video(fase: fase, ultimoQuadroEm: ultimo, agoraMs: agora)
             if v != video { video = v }
         }
         tiques += 1
         if tiques % 5 == 0 { lerVisao() }
+        if janelaAberta && tiques % 3 == 0 { lerEscolha() }
+        if tiques % 20 == 0, let arquivo {
+            arquivo.erro { [weak self] e in if let e { self?.erroReplay = e } }
+        }
         if let e = c.ultimoErroJS, falha == nil { falha = "cérebro: " + e }
     }
 
-    /// Só a visão aberta é pedida ao cérebro (a visão geral e a frenagem já vêm acima).
+    /// Só a visão aberta é pedida ao cérebro (a visão geral e a frenagem já vêm acima). No replay, quem traz a visão é o
+    /// próximo tique.
     private func lerVisao() {
+        if replay != nil { pedirVisaoJa = true; return }
         guard let c = cerebro else { return }
         switch visao {
         case "motor": motor = c.motor(agoraMs: ModeloTV.agoraMs)
@@ -138,5 +187,140 @@ final class ModeloTV: ObservableObject {
     private func lerGeral(_ c: Cerebro) {
         blocos = c.blocos(agoraMs: ModeloTV.agoraMs)
         mapaExtra = c.mapa(agoraMs: ModeloTV.agoraMs)
+    }
+
+    // MARK: - replay por data
+
+    /// Um quadro do replay (10 Hz pelo relógio). Pede só o que a tela aberta usa, no mesmo compasso do ao vivo.
+    private func tiqueDoReplay() {
+        guard let arquivo, replay != nil else { return }
+        let agora = ModeloTV.agoraMs
+        if ultimoTiqueMs > 0 { dtGuardado += agora - ultimoTiqueMs }
+        ultimoTiqueMs = agora
+        guard !tiqueNaFila else { return }
+        let n = tiquesReplay
+        tiquesReplay += 1
+        var quais = ["quadro", "posicao"]
+        if visao == "geral" && (n % 5 == 0 || n % 5 == 2 || pedirVisaoJa) { quais += ["blocos", "mapa"] }
+        let pediuFreadas = nVoltasDasFreadas == nil || quadro?.nVoltas != nVoltasDasFreadas
+        if pediuFreadas { quais.append("freadas") }
+        if (visao == "motor" || visao == "suspensao") && (n % 5 == 0 || pedirVisaoJa) { quais.append(visao) }
+        pedirVisaoJa = false
+        let dt = dtGuardado
+        dtGuardado = 0
+        tiqueNaFila = true
+        let geracao = geracaoReplay
+        arquivo.tique(dtMs: dt, quais: quais.joined(separator: ",")) { [weak self] t in
+            guard let self else { return }
+            self.tiqueNaFila = false
+            guard geracao == self.geracaoReplay, var r = self.replay, let t else { return }
+            if let q = t.quadro { self.quadro = q }
+            if let p = t.posicao { self.posicao = p }
+            if let b = t.blocos { self.blocos = b }
+            if let m = t.mapa { self.mapaExtra = m }
+            if pediuFreadas, let q = t.quadro {
+                self.freadas = t.freadas
+                self.nVoltasDasFreadas = q.nVoltas
+            }
+            if let m = t.motor { self.motor = m }
+            if let s = t.suspensao { self.suspensao = s }
+            if r.barra != t.barra || r.fim != t.fim {
+                r.barra = t.barra
+                r.fim = t.fim
+                self.replay = r
+            }
+        }
+    }
+
+    /// Selo do canto (ao vivo e no replay): abre a janela «REPLAY · ESCOLHER».
+    func abrirEscolha() {
+        guard let arquivo else { return }
+        janelaAberta = true
+        erroReplay = nil
+        if replay != nil { arquivo.comando("mexeu") }
+        arquivo.abrir { [weak self] v in
+            guard let self, self.janelaAberta, let v else { return }
+            if v != self.escolha { self.escolha = v }
+        }
+    }
+
+    func fecharEscolha() {
+        guard janelaAberta else { return }
+        janelaAberta = false
+        escolha = nil
+        arquivo?.fechar()
+    }
+
+    /// Um clique da janela (mes, dia, sessao, stint, volta, trecho, sem-comp, comp-dia, comp-sessao, comp-volta).
+    func acaoEscolha(_ a: String, v: String? = nil, n: Int? = nil, i: Int? = nil) {
+        guard let arquivo, janelaAberta else { return }
+        avisoReplay = nil
+        arquivo.acao(a, v: v, n: n, i: i) { [weak self] vista in
+            guard let self, self.janelaAberta, let vista else { return }
+            if vista != self.escolha { self.escolha = vista }
+        }
+    }
+
+    /// A janela muda sozinha enquanto a lista e o download andam: lida 3 vezes por segundo, só com ela aberta.
+    private func lerEscolha() {
+        guard let arquivo, !vistaNaFila else { return }
+        vistaNaFila = true
+        arquivo.vistaAgora { [weak self] v in
+            guard let self else { return }
+            self.vistaNaFila = false
+            guard self.janelaAberta, let v else { return }
+            if v != self.escolha { self.escolha = v }
+        }
+    }
+
+    /// Botão «Replay» da janela.
+    func iniciarReplay() {
+        guard let c = cerebro, let arquivo, !iniciando else { return }
+        iniciando = true
+        avisoReplay = nil
+        arquivo.iniciar(planoJson: c.planoLido(), historicoJson: c.historicoLido()) { [weak self] r, atual, marcas in
+            guard let self else { return }
+            self.iniciando = false
+            guard let r, r.ok, let atual else {
+                self.avisoReplay = r?.motivo ?? "não deu para montar o replay"
+                return
+            }
+            self.geracaoReplay += 1
+            self.replay = EstadoReplay(atual: atual, marcas: marcas, barra: nil, fim: false)
+            self.avisoReplay = r.aviso
+            self.janelaAberta = false
+            self.escolha = nil
+            self.freadas = nil
+            self.nVoltasDasFreadas = nil
+            self.tiquesReplay = 0
+            self.ultimoTiqueMs = 0
+            self.dtGuardado = 0
+            self.tiqueDoReplay()
+        }
+    }
+
+    /// «Voltar ao vivo» (botão da janela): o motor da tela volta a mandar em tudo.
+    func voltarAoVivo() {
+        guard replay != nil else { fecharEscolha(); return }
+        if janelaAberta { arquivo?.fechar() }
+        arquivo?.sair()
+        geracaoReplay += 1
+        replay = nil
+        janelaAberta = false
+        escolha = nil
+        avisoReplay = nil
+        freadas = nil
+        motor = nil
+        suspensao = nil
+        video = nil
+        atualizar()
+        lerVisao()
+    }
+
+    /// Botão da barra ou do controle remoto (anterior, menos, tocar, mais, proxima, velocidade, vel-menos, vel-mais,
+    /// loop-trecho, loop-volta, ab, alternar, mexeu).
+    func comandoReplay(_ a: String) {
+        guard replay != nil else { return }
+        arquivo?.comando(a)
     }
 }

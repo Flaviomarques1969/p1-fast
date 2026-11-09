@@ -368,7 +368,10 @@ struct CaixaVideo: View {
         ZStack(alignment: .bottomLeading) {
             Rectangle().fill(Color.black)
             // fora de «ao vivo» o último quadro fica apagado atrás (o mesmo opacity .25 da TV do navegador)
-            ImagemDoCarro().opacity(estado?.codigo == "ao-vivo" ? 1 : 0.25)
+            // no replay (09/11) não há vídeo gravado: sai o último quadro da câmera, fica só o selo «replay sem vídeo»
+            if estado?.codigo != "replay" {
+                ImagemDoCarro().opacity(estado?.codigo == "ao-vivo" ? 1 : 0.25)
+            }
             if let estado {
                 HStack(spacing: 7 * k) {
                     Circle().fill(corDoSelo(estado.codigo)).frame(width: 6 * k, height: 6 * k)

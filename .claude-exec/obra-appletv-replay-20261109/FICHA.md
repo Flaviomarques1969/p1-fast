@@ -207,3 +207,62 @@ e seguir PLANO itens 3–5 (Swift).
 - Passe diz: catraca 72/0 ligada no smoke:tv-app; desenho do Swift fechado; nenhum .swift alterado; nada na Apple TV.
   Conferido agora: território p1tv-replay-1109 desta janela (/dev/ttys006); git status = FICHA, cerebro-tv.js, entrada-cerebro.js,
   replay-do-app.js, package.json modificados + catraca nova; nenhum .swift no diff. Seguir: MotorArquivo → ModeloTV → TelaReplay.
+
+## FEITO 09/11 (retomada 1109-0108) — passe item 2 do Swift
+- NOVO ios/p1fast-tv/Sources/ArquivoReplay.swift (NÃO compilado ainda): structs PedacoReplay, BarraReplay, MarcaVoltaReplay,
+  ReplayAtual, ResultadoReplay, TiqueReplay (cada pacote `try?`), VistaEscolha (Data/Tocar/Comp/Pe = vista() de replay-do-app.js);
+  MotorArquivo (@unchecked Sendable; JSVirtualMachine própria; fila serial .userInitiated; pedirGet URLSession → fila →
+  respostaPlano). API: erro{}, abrir{}, vistaAgora{}, acao(a,v:,n:,i:){}, fechar(), iniciar(planoJson:,historicoJson:){r,atual,marcas},
+  tique(dtMs:,quais:){}, comando(a), usarPlano(...), sair(). `pronto` volta por DispatchQueue.main + MainActor.assumeIsolated.
+- Cerebro.swift: + historicoLido() (porta P1TV.historicoVel).
+- ImagemDoCarro (VideoAoVivo.swift:167) = vídeo da LiveKit; CaixaVideo (TelaGeral.swift:362) — no replay esconder ImagemDoCarro.
+- `modelo.falha` vira tela de erro (TelaInicio:89, TelaTV:117) → erro do replay NÃO vai em `falha`: @Published erroReplay próprio.
+## DESENHO DO ModeloTV (pronto para escrever — não repensar)
+- @Published janelaAberta, escolha: VistaEscolha?, avisoReplay: String?, erroReplay: String?, replay: EstadoReplay?
+  (struct EstadoReplay: Equatable { atual: ReplayAtual; marcas; var barra: BarraReplay?; var fim }). Privados: arquivo,
+  tiqueNaFila, dtGuardado, ultimoTiqueMs, tiquesReplay, nVoltasDasFreadas, vistaNaFila, pedirVisaoJa.
+- ligar(): `arquivo = MotorArquivo()` logo depois de criar o Cerebro.
+- atualizar(): replay != nil → tiqueDoReplay() no lugar do bloco do ao vivo (quadro/freadas/posicao/geral); plano 60 s segue e,
+  em replay, arquivo.usarPlano(c.planoLido(), c.historicoLido()); vídeo em replay = EstadoVideo("replay","replay sem vídeo");
+  lerVisao só sem replay (lerVisao/escolher em replay → pedirVisaoJa = true); janelaAberta && tiques%3==0 → lerEscolha();
+  tiques%20==0 → arquivo.erro → erroReplay.
+- tiqueDoReplay: dt acumula (ultimoTiqueMs), pula se tiqueNaFila; quais = quadro,posicao + (geral && n%5∈{0,2}) blocos,mapa +
+  (freadas==nil || quadro.nVoltas != nVoltasDasFreadas) freadas + (motor|suspensao && (n%5==0 || pedirVisaoJa)) visão; resposta
+  ignorada se replay?.atual.geracao mudou; aplica só o que veio; barra só se mudou.
+- iniciarReplay(): arquivo.iniciar(plano, histórico) → !ok = avisoReplay = motivo; ok = replay = EstadoReplay, avisoReplay = aviso,
+  fecha janela, zera freadas/nVoltasDasFreadas/tiquesReplay/ultimoTiqueMs/dtGuardado, tiqueDoReplay().
+- voltarAoVivo(): arquivo.sair(); replay/janela/escolha/aviso = nil; freadas/motor/suspensao = nil; atualizar(); lerVisao().
+- abrirEscolha() (janelaAberta = true; em replay comando('mexeu'); arquivo.abrir → escolha se ainda aberta), fecharEscolha(),
+  acaoEscolha(a,v,n,i) (avisoReplay = nil), lerEscolha() (só troca se versao mudou), comandoReplay(a).
+- Depois: TelaReplay.swift (JanelaEscolha + BarraDoReplay + BotaoDoSelo; janela: base mono 20 pt, 96%×92%, colunas .9/1.25/1.05,
+  ScrollView por coluna; botão escondido com barra.some → só 'mexeu'), TelaRaiz (selo vira botão, barra sobre o pé do quadro,
+  janela por cima, `.disabled(janelaAberta)` no que fica embaixo, onPlayPauseCommand → 'alternar'), P1FastTVApp onExitCommand
+  (janela aberta → fecharEscolha; senão tela inicial), CaixaVideo (codigo "replay" → sem ImagemDoCarro).
+- Prova antes do simulador: bancada Mac (swiftc -swift-version 5: Cerebro.swift + ArquivoReplay.swift + main.swift, cerebro-tv.js ao
+  lado do binário; nuvem real só leitura): lista → sessão 31/10 11h19 → volta + comparação → iniciar → 30 tiques com tudo
+  decodificado, selo 'replay', controle «mesma volta» recusada; placar N ok / M falha.
+
+## RETOMADA 1109-0115 (09/11, depois do /clear)
+- Passe diz: ArquivoReplay.swift novo (não compilado), Cerebro.swift + historicoLido(); desenho do ModeloTV fechado; nada na TV.
+  Conferido agora: território p1tv-replay-1109 desta janela (/dev/ttys006); git status = FICHA + Cerebro.swift modificados
+  (ArquivoReplay.swift já no auto-save 87dc0ee19). Seguir: ModeloTV → TelaReplay → TelaRaiz/App/CaixaVideo → bancada Mac.
+
+## FEITO 09/11 (retomada 1109-0115) — passe itens 2 e 3 ESCRITOS, NADA COMPILADO AINDA
+- ModeloTV.swift: @Published janelaAberta/escolha/avisoReplay/erroReplay/replay (+ struct EstadoReplay); arquivo = MotorArquivo()
+  no ligar(); atualizar() troca o bloco do ao vivo por tiqueDoReplay() com replay; vídeo «replay sem vídeo»; lerEscolha 3×/s;
+  arquivo.erro a cada 20 tiques; lerVisao em replay → pedirVisaoJa. Funções: abrirEscolha, fecharEscolha, acaoEscolha,
+  iniciarReplay, voltarAoVivo, comandoReplay; geracaoReplay joga fora tique de replay anterior.
+- ArquivoReplay.swift: CONSERTO — VistaEscolha.Pe.tocar virou String? (rotuloDoPrincipal(null) = null; sem isso a janela
+  vazia não decodificava e nunca abria).
+- NOVO TelaReplay.swift: CorReplay, textoDosPedacos, BotaoReplay (foco = moldura ouro 3 pt), BotaoDoSelo, BarraDoReplay
+  (12 botões + info; escondida → só 'mexeu'; foco manda 'mexeu'), LinhaDoTempo, JanelaEscolha (3 colunas, rodapé; volta
+  recusada mostra o motivo no lugar da marca — na TV não há hover).
+- TelaVisoes.swift (TelaRaiz): selo → BotaoDoSelo; BarraDoReplay em overlay no pé do quadro; .disabled(janelaAberta);
+  overlay JanelaEscolha; onPlayPauseCommand → 'alternar'. P1FastTVApp: Menu com janela aberta só fecha a janela.
+  TelaGeral.swift (CaixaVideo): codigo «replay» esconde ImagemDoCarro.
+- FALTA: compilar (bancada Mac swiftc + xcodebuild em cópia limpa), simulador por id + foto, Apple TV, smoke:tv-app.
+
+## RETOMADA 1109-0125 (09/11, depois do /clear)
+- Passe diz: ModeloTV/TelaReplay/TelaRaiz/App/CaixaVideo ESCRITOS, nada compilado; próximo = bancada Mac (swiftc) e PLANO item 5.
+  Conferido agora: território p1tv-replay-1109 reivindicado de novo por esta janela (/dev/ttys006); git status = FICHA, P1FastTVApp,
+  ArquivoReplay, Cerebro, ModeloTV, TelaGeral, TelaVisoes modificados + TelaReplay.swift novo; auto-save 87dc0ee19. Seguir: compilar.

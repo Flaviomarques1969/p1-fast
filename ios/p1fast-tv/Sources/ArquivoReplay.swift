@@ -139,7 +139,8 @@ struct VistaEscolha: Decodable, Equatable {
     }
 
     struct Pe: Decodable, Equatable {
-        let tocar: String
+        /// nil = nada escolhido ainda (rotuloDoPrincipal(null) da web)
+        let tocar: String?
         let comparar: String?
         let motivo: String?
         let podeReplay: Bool

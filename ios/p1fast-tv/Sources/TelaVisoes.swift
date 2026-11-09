@@ -37,8 +37,13 @@ struct TelaRaiz: View {
                     }
                     .frame(width: wq, height: hq)
                     .clipped()
-                    // #cb-live-selo no modo TV: canto de cima à direita, tamanho fixo (22 px) como no navegador
-                    SeloCurto(selo: modelo.quadro?.selo).padding(.top, 14).padding(.trailing, 18)
+                    // REPLAY (09/11): a barra do replay sobre o pé do quadro, como a .tvr-barra da TV do navegador
+                    .overlay(alignment: .bottom) {
+                        if modelo.replay != nil { BarraDoReplay(modelo: modelo) }
+                    }
+                    // #cb-live-selo no modo TV: canto de cima à direita, tamanho fixo (22 px) como no navegador;
+                    // desde 09/11 é botão: abre a janela «REPLAY · ESCOLHER» (ao vivo e no replay)
+                    BotaoDoSelo(modelo: modelo).padding(.top, 14).padding(.trailing, 18)
                 }
                 .frame(width: wq, height: hq)
                 FaixaVisoes(modelo: modelo, e: e)
@@ -46,7 +51,14 @@ struct TelaRaiz: View {
             }
             .frame(width: g.width, alignment: .top)
             .offset(x: mx, y: max(0, topo))
+            // com a janela aberta, o foco do controle fica só nela
+            .disabled(modelo.janelaAberta)
         }
+        .overlay {
+            if modelo.janelaAberta { JanelaEscolha(modelo: modelo) }
+        }
+        // Play/Pause do controle no replay = tocar/pausar (o «alternar» da TV do navegador)
+        .onPlayPauseCommand { modelo.comandoReplay("alternar") }
         .background(Cor.fundo.ignoresSafeArea())
         // a TV do navegador usa a tela inteira; a margem em cima e embaixo sai sozinha da proporção
         .ignoresSafeArea()

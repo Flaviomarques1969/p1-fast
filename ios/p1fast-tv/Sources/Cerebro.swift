@@ -13,7 +13,9 @@ struct Quadro: Decodable {
     struct Selo: Decodable { let codigo: String; let texto: String; let sats: Double? }
     struct Carro: Decodable { let x: Double; let y: Double; let kmh: Double? }
     struct Volta: Decodable { let n: Int; let decorridoS: Double? }
-    struct Tempo: Decodable { let n: Int; let tempoS: Double? }
+    /// `n` nil = no replay comparando com volta de OUTRA sessão, a «melhor» é a dela e vem sem número (comparacao-replay.js
+    /// aplicarComparacao: o número não marca como melhor uma volta desta sessão). Int obrigatório apagava o quadro inteiro (09/11).
+    struct Tempo: Decodable { let n: Int?; let tempoS: Double? }
     let selo: Selo
     let fresco: Bool
     let carro: Carro?
@@ -459,6 +461,10 @@ final class Cerebro {
 
     /// O plano lido agora, em texto cru (o formato de lerUltimoPlanoStint) — prova na bancada; "null" = ainda não leu.
     func planoLido() -> String { p1tv.invokeMethod("planoLido", withArguments: [])?.toString() ?? "null" }
+
+    /// O histórico de velocidades lido agora, em texto cru; "null" = ainda não leu. O replay (motor do arquivo) usa o MESMO
+    /// plano e o MESMO histórico do ao vivo, como a TV do navegador (ArquivoReplay.swift, usarPlano).
+    func historicoLido() -> String { p1tv.invokeMethod("historicoVel", withArguments: [])?.toString() ?? "null" }
 
     func nuvem() -> Nuvem? { decodificar(Nuvem.self, p1tv.invokeMethod("nuvem", withArguments: [])) }
 

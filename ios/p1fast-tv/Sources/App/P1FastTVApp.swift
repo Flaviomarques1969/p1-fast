@@ -29,7 +29,11 @@ struct P1FastTVApp: App {
                 } else {
                     TelaRaiz(modelo: modelo)
                         // botão Menu/Voltar do controle: volta para a tela do Celta (lá, o mesmo botão sai do app)
-                        .onExitCommand { withAnimation(.easeOut(duration: 0.3)) { naInicio = true } }
+                        // REPLAY (09/11): com a janela «REPLAY · ESCOLHER» aberta, o Menu só fecha a janela
+                        .onExitCommand {
+                            if modelo.janelaAberta { modelo.fecharEscolha(); return }
+                            withAnimation(.easeOut(duration: 0.3)) { naInicio = true }
+                        }
                         .transition(.opacity)
                 }
             }
