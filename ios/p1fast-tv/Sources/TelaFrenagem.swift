@@ -317,7 +317,7 @@ private struct GraficoTrecho: View {
 
         // fases da volta escolhida (faixas)
         let p = t.passagens.first { $0.volta == sel }
-        if let p, p.freou, let pis = p.pisou, let sol = p.soltou {
+        if let p, p.freou == true, let pis = p.pisou, let sol = p.soltou {
             let fx: [(Double?, Double?, (Double, Double, Double)?, Double, String)] = [
                 (pis.m, p.fimPressao?.m, FR.pressao, 0.17, "PRESSÃO"), (p.fimPressao?.m, sol.m, FR.trail, 0.14, "TRAIL"),
                 (sol.m, p.retomada?.m, nil, 0, "ROLAGEM"), (p.retomada?.m, x1, FR.acel, 0.07, "ACELERANDO")]
@@ -367,13 +367,13 @@ private struct GraficoTrecho: View {
         for (j, vol) in [(0, t.melhorTempo?.volta), (1, t.melhorSaida?.volta)] {
             guard let vol, vol != sel else { continue }
             if j == 1, t.melhorTempo?.volta == vol { continue }
-            guard let pr = t.passagens.first(where: { $0.volta == vol }), pr.freou, let pp = pr.pisou else { continue }
+            guard let pr = t.passagens.first(where: { $0.volta == vol }), pr.freou == true, let pp = pr.pisou else { continue }
             let cor = j == 0 ? FR.tempo : FR.saida, xx = X(pp.m)
             d.linha(xx, T, xx, H - B, cor.opacity(0.55), traco: [5, 4])
             if let kmh = pp.kmh { d.poligono([(xx - 6, YV(kmh) - 13), (xx + 6, YV(kmh) - 13), (xx, YV(kmh) - 4)], encher: cor) }
         }
         // marcadores da volta escolhida
-        if let p, p.freou, let pis = p.pisou, let sol = p.soltou {
+        if let p, p.freou == true, let pis = p.pisou, let sol = p.soltou {
             func rot(_ x: CGFloat, _ y: CGFloat, _ s: String, _ a: Ancora = .inicio) {
                 d.texto(s, x, y, 12, FR.sel, a, peso: .semibold, mono: true)
             }
@@ -429,7 +429,7 @@ private struct Dispersao: View {
         let titulo = campoTempo ? "PONTO DE FRENAGEM × TEMPO (S)" : "PONTO DE FRENAGEM × SAÍDA (KM/H)"
         let un = campoTempo ? "s" : "km/h", casas = campoTempo ? 2 : 1
         d.texto(titulo, 0, 11, 9.5, FR.texto(0.55), peso: .semibold, espaco: 1.4)
-        let ps = t.passagens.filter { $0.freou && $0.pisou != nil && valor($0) != nil }
+        let ps = t.passagens.filter { $0.freou == true && $0.pisou != nil && valor($0) != nil }
         guard ps.count >= 2 else {
             d.texto("poucas passagens", W / 2, H / 2, 12, FR.texto(0.4), .meio)
             return
@@ -471,7 +471,7 @@ private struct Fases: View {
     let sel: Int
     static let W: CGFloat = 640, linha: CGFloat = 26, T: CGFloat = 22
 
-    static func passagens(_ t: Frenagem.Trecho) -> [Frenagem.Passagem] { t.passagens.filter { $0.freou && $0.fases != nil } }
+    static func passagens(_ t: Frenagem.Trecho) -> [Frenagem.Passagem] { t.passagens.filter { $0.freou == true && $0.fases != nil } }
     static func alturaSvg(_ t: Frenagem.Trecho) -> CGFloat { T + CGFloat(max(1, passagens(t).count)) * linha + 6 }
     /// .frx-fases: width 100%, height auto, max-height 162 (o SVG encolhe por inteiro quando passa)
     static func altura(_ t: Frenagem.Trecho, largura: CGFloat, maximo: CGFloat) -> CGFloat {
@@ -548,7 +548,7 @@ private struct CartaoTrecho: View {
                 Text("V\(sel)").font(mono(24 * k, .semibold)).foregroundColor(FR.texto(1))
                 Text(t.nome.uppercased()).font(sans(13 * k)).tracking(2.08 * k).foregroundColor(FR.tempo).lineLimit(1)
             }
-            if let p, p.freou, let pis = p.pisou {
+            if let p, p.freou == true, let pis = p.pisou {
                 corpo(p, pis)
             } else {
                 Text(p == nil ? "sem passagem nesta volta" : p!.ok ? "não freou neste trecho" : (p!.motivo ?? "sem medida"))

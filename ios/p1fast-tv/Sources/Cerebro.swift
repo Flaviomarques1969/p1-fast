@@ -66,7 +66,7 @@ struct Freadas: Decodable {
     struct XY: Decodable { let x: Double; let y: Double }
     struct Ponto: Decodable { let m: Double?; let x: Double?; let y: Double?; let kmh: Double? }
     struct Passagem: Decodable {
-        let volta: Int; let ok: Bool; let motivo: String?; let freou: Bool
+        let volta: Int; let ok: Bool; let motivo: String?; let freou: Bool?   // 09/11: cerebro-freadas.js manda ok:false sem freou; exigir derrubava o pacote
         let pisou: Ponto?; let soltou: Ponto?; let minima: Ponto?
         let distM: Double?; let perdeuKmh: Double?; let picoG: Double?; let gMedio: Double?
         let tempoS: Double?; let deltaS: Double?; let vsRefM: Double?
@@ -104,7 +104,9 @@ struct Frenagem: Decodable {
     struct Fases: Decodable { let chegando: Double?; let pressao: Double?; let trail: Double?; let rolagem: Double?; let acelerando: Double? }
     struct Versus: Decodable { let pisouM: Double?; let foraDoPonto: Bool? }
     struct Passagem: Decodable {
-        let volta: Int; let valida: Bool; let ok: Bool; let freou: Bool; let motivo: String?
+        /// `freou` só vem quando a conta MEDIU a passagem (09/11, stint das 13h35 de 31/10: «sem o zero do box (G não vale)» vem
+        /// sem ele). Exigir o campo fazia o Swift descartar o pacote INTEIRO e a aba ficava em «Aguardando o cérebro».
+        let volta: Int; let valida: Bool; let ok: Bool; let freou: Bool?; let motivo: String?
         let tempoS: Double?; let kmhSaida: Double?
         let pisou: MK?; let pico: MG?; let fimPressao: M?; let soltou: MK?; let minima: MK?; let retomada: MK?
         let duracaoS: Double?; let duracaoM: Double?; let pressaoS: Double?; let trailS: Double?

@@ -9685,6 +9685,8 @@ html,body{
           aoEscolher: abrirEscolhaDoReplay,   // botão «Escolher» da barra (08/11)
           aoPasso: function(e, rp){
             cerebro = rp.cerebro(); relogio = rp.tCerebro;
+            // 09/11 (Flávio: «jogou na nuvem, processa e já deixa o dado disponível»): a Frenagem por trecho lê a sessão INTEIRA já processada
+            window.__tvGps.sessaoInteira = rp.sessaoInteira;
             // pausado (ou pulo de mais de 1 s): a tela acompanha na hora, sem esperar o compasso de 250 ms
             var tc = rp.tCerebro();
             if(tc !== tPintado && (!e.tocando || tPintado == null || Math.abs(tc - tPintado) > 1000)){ tPintado = tc; quadro(); }
@@ -10683,7 +10685,9 @@ html,body{
     }
     function htmlFrenagem(snap){
       conferirSessao();
-      var F = frenagem.ler(window.__tvGps.cerebroAtual && window.__tvGps.cerebroAtual(), snap);
+      // REPLAY (09/11): coisa passada = a sessão inteira já processada, na hora, nunca a volta fechando no relógio do replay
+      var si = window.__tvGps.sessaoInteira && window.__tvGps.sessaoInteira();
+      var F = si ? frenagem.ler(si.cerebro, si.snap) : frenagem.ler(window.__tvGps.cerebroAtual && window.__tvGps.cerebroAtual(), snap);
       if(!F.ok || !F.trechos.length){
         return '<div class="tvv-vazio" data-tvv="frenagem-vazia"><div class="tvv-tit">Frenagem · por trecho</div><div class="g">' +
           esc(F.motivo ? 'Ainda sem freadas: ' + F.motivo + '.' : 'Aguardando o cérebro.') +

@@ -284,13 +284,19 @@ const tq = (dt, quais = QUAIS) => {
   t('posicao, blocos, freadas, motor e suspensao vêm no mesmo tique', ['posicao', 'blocos', 'freadas', 'motor', 'suspensao'].every(k => ult[k] !== undefined && ult[k] !== null),
     ['posicao', 'blocos', 'freadas', 'motor', 'suspensao'].filter(k => ult[k] == null));
   t('só o que foi pedido vem (quais = "quadro")', (() => { const x = tq(0, 'quadro'); return x.quadro && x.mapa === undefined && x.blocos === undefined; })());
-  // FRENAGEM POR TRECHO (09/11): 'frenagem=<versão>' no mesmo tique; régua = a casa da TV do navegador sobre o cérebro do
-  // replay da web, no mesmo tempo do cérebro; o pacote só vem quando a versão que o Swift tem é outra
+  // FRENAGEM POR TRECHO (09/11): 'frenagem=<versão>' no mesmo tique; régua = a casa da TV do navegador sobre a SESSÃO INTEIRA
+  // já processada do replay da web (09/11 19h33, Flávio: «jogou na nuvem, processa e já deixa o dado disponível» — no replay
+  // a análise nunca espera a volta fechar no relógio); o pacote só vem quando a versão que o Swift tem é outra
   {
-    const frWeb = criarFrenagemDaSessao().ler(repWeb.cerebro(), repWeb.cerebro().snapshot(repWeb.tCerebro()));
+    const siWeb = repWeb.sessaoInteira();
+    const frWeb = criarFrenagemDaSessao().ler(siWeb.cerebro, siWeb.snap);
+    const frInstante = criarFrenagemDaSessao().ler(repWeb.cerebro(), repWeb.cerebro().snapshot(repWeb.tCerebro()));
     const a = tq(0, 'frenagem').frenagem;
-    t('frenagem do replay = casa da TV do navegador sobre o replay da web', a && a.pacote && igual(a.pacote, frWeb) && frWeb.voltas.length > 0,
-      a && a.pacote && [a.pacote.ok, a.pacote.voltas.length, frWeb.voltas.length]);
+    t('frenagem do replay = casa da TV do navegador sobre a sessão inteira do replay da web (' + frWeb.voltas.length + ' voltas)',
+      a && a.pacote && igual(a.pacote, frWeb) && frWeb.voltas.length === ixManha.voltas.length,
+      a && a.pacote && [a.pacote.ok, a.pacote.voltas.length, frWeb.voltas.length, ixManha.voltas.length]);
+    t('controle: a régua separa — a conta do INSTANTE do replay (só voltas já fechadas) tem menos voltas que a sessão inteira',
+      frInstante.voltas.length < frWeb.voltas.length, [frInstante.voltas.length, frWeb.voltas.length]);
     const b = tq(0, 'frenagem=' + a.versao).frenagem;
     t('frenagem com a versão que o Swift já tem → sem pacote', b && b.versao === a.versao && b.pacote === undefined, b);
     t('controle: sem pedir frenagem, ela não vem', tq(0, 'quadro').frenagem === undefined);
@@ -453,8 +459,14 @@ func erroDoPacote(_ k: String, _ v: Any) -> String {
     let tipos: [String: (Data) -> String?] = [
         "quadro": { erro(Quadro.self, $0) }, "posicao": { erro(Blocos.Posicao.self, $0) }, "blocos": { erro(Blocos.self, $0) },
         "mapa": { erro(MapaExtra.self, $0) }, "freadas": { erro(Freadas.self, $0) }, "motor": { erro(Motor.self, $0) },
-        "suspensao": { erro(Suspensao.self, $0) }]
+        "suspensao": { erro(Suspensao.self, $0) }, "frenagem": { erro(Frenagem.self, $0) }]
     return tipos[k]?(d) ?? "?"
+}
+// a frenagem vem embrulhada ({versao, pacote}): o que conta é o PACOTE ter chegado ao Swift
+func brutoDe(_ bruto: [String: Any], _ k: String) -> Any? {
+    let v = bruto[k]
+    if k == "frenagem" { return (v as? [String: Any])?["pacote"] }
+    return v
 }
 var saida: [String: String] = [:]
 for (nome, txt) in amostras {
@@ -528,6 +540,46 @@ if (spawnSync('which', ['swiftc']).status !== 0) {
   t('controle: botão do stint voltando a tocar na hora (tocarStint) reprova', !soMarca(telaSw.replace('acao: { acao("stint", n: st.k) }', 'acao: { modelo.tocarStint(st.k) }'), modeloSw));
   t('controle: tocarStint de volta no modelo reprova', !soMarca(telaSw, modeloSw + '\n    func tocarStint(_ k: Int) {}'));
   t('controle: sessão sem ligar focarStint reprova', !focoOk(telaSw.replace('; focarStint = true }', ' }')));
+}
+
+
+console.log('13) stint com UMA volta (31/10 13h35, queixa do Flávio 09/11): a Frenagem aparece já no 1º quadro do replay');
+{
+  const a5 = abrirApp(), Z = a5.P1TV;
+  Z.arquivoLigar(a5.pedir);
+  Z.escolhaAbrir();
+  await esperar(() => a5.vista().data.sessoes.length > 0 || a5.vista().erro);
+  Z.escolhaAcao('sessao', S_TARDE);
+  await esperar(() => a5.vista().tocar.stints.length > 0 || /indisponível/.test(a5.vista().tocar.aviso || ''));
+  const st = a5.vista().tocar.stints;
+  t('régua: a sessão das 13h35 tem um stint de UMA volta (o caso da queixa)', st.length > 0 && st[0].voltas.length === 1, st.map(s => [s.k, s.voltas.length]));
+  Z.escolhaAcao('stint', null, st[0].k);
+  const r = JSON.parse(Z.escolhaReplay());
+  t('Replay do stint: ok', r.ok === true, r);
+  const q1 = JSON.parse(Z.replayTique(0, 'frenagem'));
+  const fr = q1 && q1.frenagem && q1.frenagem.pacote;
+  // régua da fonte: a casa da TV do navegador sobre a sessão INTEIRA (índice da web)
+  const frRegua = criarFrenagemDaSessao().ler(ixTarde.sessaoInteira.cerebro, ixTarde.sessaoInteira.snap);
+  t('1º quadro do replay: Frenagem ok, com a volta do stint e trechos (sem «nenhuma volta fechada»)',
+    fr && fr.ok === true && fr.voltas.length >= 1 && fr.trechos.length > 0, fr && [fr.ok, fr.motivo, fr.voltas.length, fr.trechos.length]);
+  t('1º quadro = a casa da TV do navegador sobre a sessão inteira (igual número a número)', fr && igual(fr, frRegua), fr && [fr.voltas.length, frRegua.voltas.length]);
+  // tocar até o fim do stint (o loop volta ao começo): a aba NUNCA apaga
+  let apagou = 0, versao = q1.frenagem.versao, novos = 0;
+  for (let i = 0; i < 1200; i++) {
+    const x = JSON.parse(Z.replayTique(500, 'frenagem=' + versao));
+    if (!x || !x.frenagem) continue;
+    if (x.frenagem.pacote) { novos++; versao = x.frenagem.versao; if (!x.frenagem.pacote.ok) apagou++; }
+  }
+  t('tocando 10 min de replay (passa pelo loop do stint): a Frenagem nunca apaga e o pacote não é reenviado', apagou === 0 && novos === 0, [apagou, novos]);
+  // controle: a conta antiga (o cérebro do INSTANTE do replay) no mesmo começo do stint fica vazia — a régua enxerga a queixa
+  const repW = criarReplay({ pontos: ptsTarde, criarCerebro: criar, indice: ixTarde, stint: st[0].k, orcamentoMs: 1e9 });
+  for (let k = 0; k < 2000 && repW.passo(0).reconstruindo != null; k++);
+  const frVelho = criarFrenagemDaSessao().ler(repW.cerebro(), repW.cerebro().snapshot(repW.tCerebro()));
+  t('controle: pelo instante do replay (conta antiga), o mesmo começo de stint dá «nenhuma volta fechada»', frVelho.ok === false && /nenhuma volta/.test(frVelho.motivo || ''), frVelho.motivo);
+  t('controle: índice feito sem o cérebro (cópia JSON) ainda dá a sessão inteira pela passada de reserva',
+    (() => { const ixCopia = JSON.parse(JSON.stringify(ixTarde)); const rc = criarReplay({ pontos: ptsTarde, criarCerebro: criar, indice: ixCopia, stint: st[0].k });
+      const si = rc.sessaoInteira(); return !!si && igual(criarFrenagemDaSessao().ler(si.cerebro, si.snap), frRegua) && !('sessaoInteira' in JSON.parse(JSON.stringify(ixTarde))); })());
+  Z.replaySair();
 }
 
 

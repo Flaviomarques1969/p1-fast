@@ -349,7 +349,12 @@ globalThis.P1TV = {
     if (q.includes('freadas')) out.freadas = f.freadas.ler(f.cerebro, s);
     // 'frenagem=<versão que o Swift já tem>' (09/11): a visão Frenagem por trecho, com o pacote só quando mudou
     const fr = q.find((x) => x === 'frenagem' || x.startsWith('frenagem='));
-    if (fr) out.frenagem = f.frenagem.ler(f.cerebro, s, fr.includes('=') ? Number(fr.split('=')[1]) : null);
+    // REPLAY = coisa passada (09/11, Flávio: «jogou na nuvem, processa e já deixa o dado disponível»): a frenagem lê a
+    // SESSÃO INTEIRA já processada, na hora — nunca só as voltas que já fecharam no relógio do replay.
+    if (fr) {
+      const si = f.rp.replay.sessaoInteira ? f.rp.replay.sessaoInteira() : null;
+      out.frenagem = f.frenagem.ler(si ? si.cerebro : f.cerebro, si ? si.snap : s, fr.includes('=') ? Number(fr.split('=')[1]) : null);
+    }
     if (q.includes('motor')) out.motor = pacoteMotor(s, f.leitor.estado(), f.t);
     if (q.includes('suspensao')) out.suspensao = pacoteSuspensao(s);
     return JSON.stringify(out);

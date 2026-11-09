@@ -10,6 +10,7 @@
 		013E4D6A05C39CC4801D947D /* bubi.jpg in Resources */ = {isa = PBXBuildFile; fileRef = 056A35C4439CBBB398120A40 /* bubi.jpg */; };
 		2589B257F201AE6E3F416B10 /* carro-traseira-freio.png in Resources */ = {isa = PBXBuildFile; fileRef = 0A22DF0DD4C7F8BDC9895404 /* carro-traseira-freio.png */; };
 		3311AB66E970F2454C9A28F5 /* Cerebro.swift in Sources */ = {isa = PBXBuildFile; fileRef = CF9725CE8AE4823B7E91D61F /* Cerebro.swift */; };
+		37D09B472E731FDFDB3F892C /* TelaFrenagem.swift in Sources */ = {isa = PBXBuildFile; fileRef = E8C8728E6858E736145D2416 /* TelaFrenagem.swift */; };
 		480B0D24F17B801A5DD1A48B /* TelaInicio.swift in Sources */ = {isa = PBXBuildFile; fileRef = 724381DE7B925D97B3E5675B /* TelaInicio.swift */; };
 		58794CFC7C096204DE090955 /* LiveKit in Frameworks */ = {isa = PBXBuildFile; productRef = 6BAE62263A291D591F0915C6 /* LiveKit */; };
 		5EEB9EB91681C725AF24168A /* TelaMotor.swift in Sources */ = {isa = PBXBuildFile; fileRef = 807D2863F36F5AA3C16AC753 /* TelaMotor.swift */; };
@@ -54,6 +55,7 @@
 		CF9725CE8AE4823B7E91D61F /* Cerebro.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Cerebro.swift; sourceTree = "<group>"; };
 		D2CE5CEC686DAF6D012DA0D4 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
 		E58276D9686E4FC54BDDC014 /* CurvaDaPista.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CurvaDaPista.swift; sourceTree = "<group>"; };
+		E8C8728E6858E736145D2416 /* TelaFrenagem.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TelaFrenagem.swift; sourceTree = "<group>"; };
 		F60BBBE7C114200217335D8A /* TelaVisoes.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TelaVisoes.swift; sourceTree = "<group>"; };
 		FC111F53C85D7565DD55A011 /* TelaReplay.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TelaReplay.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
@@ -128,6 +130,7 @@
 				624CDBAF4995126AB553740B /* ModeloTV.swift */,
 				C8CD8BE4A940C6E2D03B8337 /* SeguidorSuave.swift */,
 				74EBAF263D1291D2E1F1B61F /* TelaFreadas.swift */,
+				E8C8728E6858E736145D2416 /* TelaFrenagem.swift */,
 				11C2BE0DDCCA552706C34155 /* TelaGeral.swift */,
 				724381DE7B925D97B3E5675B /* TelaInicio.swift */,
 				807D2863F36F5AA3C16AC753 /* TelaMotor.swift */,
@@ -239,6 +242,7 @@
 				675EFAB293852D3277E13D73 /* P1FastTVApp.swift in Sources */,
 				D54A53B9141F01834F35DF55 /* SeguidorSuave.swift in Sources */,
 				F2BCBAF217064712727572E6 /* TelaFreadas.swift in Sources */,
+				37D09B472E731FDFDB3F892C /* TelaFrenagem.swift in Sources */,
 				C4CB0EF23FDE93183591A865 /* TelaGeral.swift in Sources */,
 				480B0D24F17B801A5DD1A48B /* TelaInicio.swift in Sources */,
 				5EEB9EB91681C725AF24168A /* TelaMotor.swift in Sources */,

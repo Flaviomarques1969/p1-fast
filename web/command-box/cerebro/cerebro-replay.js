@@ -76,7 +76,23 @@ export function indexarSessao(pontos, criarCerebro) {
     n: v.n, inicioT: v.inicioT, fimT: v.fimT, tempoS: v.tempoS, descarte: v.descarte || null,
     trechos: (v.trechos || []).map((tr, i) => ({ i: i + 1, nome: lista[i] ? lista[i].nome : 'trecho ' + (i + 1), inicioT: tr.inicioT, fimT: tr.fimT })),
   }));
-  return { t0, tFim, tMovimento: tMov, voltas };
+  const ix = { t0, tFim, tMovimento: tMov, voltas };
+  // SESSÃO INTEIRA (09/11, Flávio: «não faz sentido rodar a volta como se fosse real quando estou vendo coisa passada;
+  // jogou na nuvem, processa e já deixa o dado disponível»): o cérebro que acabou de comer a gravação inteira e o
+  // snapshot do fim ficam no índice para as análises do replay (Frenagem por trecho) lerem a sessão JÁ PROCESSADA, na
+  // hora, nunca o relógio do replay. NÃO-enumeráveis: o índice continua o mesmo para quem copia/compara/serializa.
+  Object.defineProperty(ix, 'sessaoInteira', { value: s ? { cerebro: c, snap: s } : null, enumerable: false });
+  return ix;
+}
+
+/** Sessão inteira já processada de um índice: { cerebro, snap } (snap = o fim da gravação, transmissão acabada) ou null. */
+export function sessaoInteiraDoIndice(indice, pontos, criarCerebro) {
+  if (indice && indice.sessaoInteira) return indice.sessaoInteira;
+  if (!pontos || !pontos.length || !criarCerebro) return null;
+  // índice que veio sem o cérebro (feito fora daqui): uma passada só, guardada no próprio índice
+  const novo = indexarSessao(pontos, criarCerebro).sessaoInteira;
+  if (indice && Object.isExtensible(indice)) Object.defineProperty(indice, 'sessaoInteira', { value: novo, enumerable: false });
+  return novo;
 }
 
 /**
@@ -174,6 +190,9 @@ export function criarReplay(o) {
   const api = {
     indice,
     cerebro: () => exibido.c,
+    /** A sessão INTEIRA já processada ({ cerebro, snap }), independente do instante do replay — para as análises
+     *  (Frenagem por trecho) que olham a sessão toda e não devem esperar a volta fechar no relógio do replay (09/11). */
+    sessaoInteira: () => sessaoInteiraDoIndice(indice, pts, criar),
     /** "agora" para cerebro().snapshot(): t quando a tela está em dia; durante a reconstrução, o quadro anterior. */
     tCerebro: () => tExibido,
 

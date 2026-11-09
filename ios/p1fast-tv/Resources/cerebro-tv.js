@@ -1,5 +1,5 @@
 // GERADO por ios/p1fast-tv/tools/empacotar-cerebro.mjs — NÃO EDITAR À MÃO.
-// impressao-da-fonte: 466135eb53ca59cb
+// impressao-da-fonte: f36d82ea0cf7d06a
 // fontes (45): ios/p1fast-tv/tools/entrada-cerebro.js, ios/p1fast-tv/tools/replay-do-app.js, src/domain/geo.js, src/domain/velocidade.js, web/cockpit/arquivo-sessoes.js, web/cockpit/catalogo-treinos.js, web/cockpit/cockpit-state.js, web/cockpit/geo.js, web/cockpit/gps-fonte-unica.js, web/cockpit/historico-velocidades.js, web/cockpit/mensagens-pedagogicas.js, web/cockpit/pista-brasilia-commandbox.js, web/cockpit/pista-oficial-brasilia.js, web/cockpit/supabase-config.js, web/cockpit/trecho-detector.js, web/cockpit/treino-stint.js, web/cockpit/velocidade.js, web/command-box/cerebro/barra-freada.js, web/command-box/cerebro/catalogo-replay.js, web/command-box/cerebro/cerebro-freadas.js, web/command-box/cerebro/cerebro-frenagem-trecho.js, web/command-box/cerebro/cerebro-gps-tv.js, web/command-box/cerebro/cerebro-pagina-volta.js, web/command-box/cerebro/cerebro-replay.js, web/command-box/cerebro/cerebro-tv-blocos-gps.js, web/command-box/cerebro/cerebro-tv-sinal.js, web/command-box/cerebro/cerebro-tv-visoes.js, web/command-box/cerebro/chegada-gps.js, web/command-box/cerebro/comparacao-replay.js, web/command-box/cerebro/delta-trecho-historico.js, web/command-box/cerebro/freadas-mapa.js, web/command-box/cerebro/hora-do-gps.js, web/command-box/cerebro/lado-do-g.js, web/command-box/cerebro/traseira-giro.js, web/command-box/cerebro/trecho-dourado.js, web/command-box/cerebro/trechos-volta.js, web/command-box/cerebro/troca-marcha-g.js, web/command-box/cerebro/velocidades-extremas.js, web/command-box/cerebro/volta-sozinha.js, web/command-box/pista-cb-polyline.js, web/command-box/replay-escolha.js, web/command-box/replay-tv.js, web/command-box/tipos-curva-brasilia.js, web/command-box/trechos-brasilia.js, web/command-box/video-tv.js
 (() => {
   var __defProp = Object.defineProperty;
@@ -4859,7 +4859,16 @@
       descarte: v.descarte || null,
       trechos: (v.trechos || []).map((tr, i) => ({ i: i + 1, nome: lista[i] ? lista[i].nome : "trecho " + (i + 1), inicioT: tr.inicioT, fimT: tr.fimT }))
     }));
-    return { t0, tFim, tMovimento: tMov, voltas };
+    const ix = { t0, tFim, tMovimento: tMov, voltas };
+    Object.defineProperty(ix, "sessaoInteira", { value: s ? { cerebro: c, snap: s } : null, enumerable: false });
+    return ix;
+  }
+  function sessaoInteiraDoIndice(indice, pontos, criarCerebro) {
+    if (indice && indice.sessaoInteira) return indice.sessaoInteira;
+    if (!pontos || !pontos.length || !criarCerebro) return null;
+    const novo2 = indexarSessao(pontos, criarCerebro).sessaoInteira;
+    if (indice && Object.isExtensible(indice)) Object.defineProperty(indice, "sessaoInteira", { value: novo2, enumerable: false });
+    return novo2;
   }
   function criarReplay(o) {
     const pts = o.pontos || [];
@@ -4956,6 +4965,9 @@
     const api = {
       indice,
       cerebro: () => exibido.c,
+      /** A sessão INTEIRA já processada ({ cerebro, snap }), independente do instante do replay — para as análises
+       *  (Frenagem por trecho) que olham a sessão toda e não devem esperar a volta fechar no relógio do replay (09/11). */
+      sessaoInteira: () => sessaoInteiraDoIndice(indice, pts, criar),
       /** "agora" para cerebro().snapshot(): t quando a tela está em dia; durante a reconstrução, o quadro anterior. */
       tCerebro: () => tExibido,
       estado() {
@@ -6116,7 +6128,10 @@
       if (q.includes("mapa")) out.mapa = mapaDe(s);
       if (q.includes("freadas")) out.freadas = f.freadas.ler(f.cerebro, s);
       const fr = q.find((x) => x === "frenagem" || x.startsWith("frenagem="));
-      if (fr) out.frenagem = f.frenagem.ler(f.cerebro, s, fr.includes("=") ? Number(fr.split("=")[1]) : null);
+      if (fr) {
+        const si = f.rp.replay.sessaoInteira ? f.rp.replay.sessaoInteira() : null;
+        out.frenagem = f.frenagem.ler(si ? si.cerebro : f.cerebro, si ? si.snap : s, fr.includes("=") ? Number(fr.split("=")[1]) : null);
+      }
       if (q.includes("motor")) out.motor = pacoteMotor(s, f.leitor.estado(), f.t);
       if (q.includes("suspensao")) out.suspensao = pacoteSuspensao(s);
       return JSON.stringify(out);
