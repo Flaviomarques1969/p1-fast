@@ -681,3 +681,8 @@ Correção: 2 endereços escritos por inteiro; nunca escrever fetch('...') em co
 ## 2026-11-09 · CONDUTA · tests/node-smoke-tv-piso-real.mjs (pista curvando na faixa)
 - ERRO: a curva da faixa mudou as chamadas PosicaoNaPista/PisoCorrendo e a catraca do piso passou a reprovar 2 itens; a janela anterior rodou só a catraca nova e deu «ligada no smoke:tv-app» sem rodar a cadeia inteira (que parava no piso e nem chegava na nova).
 - LIÇÃO: mudança em TelaGeral.swift = rodar `npm run smoke:tv-app` inteiro antes de dizer pronto. Prova: 101 ok, 0 falhas (09/11 12h2x).
+
+## 2026-11-09 12h5x · CÓDIGO · web/command-box/cerebro/cerebro-tv-blocos-gps.js + ios/p1fast-tv/Sources/TelaGeral.swift (carro «saindo da pista» sem ter saído)
+- ERRO: a borda da posição era 6 m da linha do meio, mas as voltas limpas de 31/10 vão até 7,3–7,7 m (14h19) e 10,8 m (16h35, GPS pior) no p99 → o carro «saía» em 14–29% dos pontos de volta limpa (medir-por-volta.mjs em .claude-exec/medicao-limite-pista-20261109/).
+- CORREÇÃO (7e32b26f1): POSICAO_LIMITE_M = 11,5 m no cérebro; TelaGeral x() anda só até PisoCorrendo.meiaCaminhoDoCarro → no limite a roda encosta na borda, nunca na zebra.
+- PROVA: tests/node-smoke-tv-limite-pista.mjs 11 ok/0 (com controles), no `npm run smoke:tv-app` (rc 0, 84/21/36/29/14/11/7/101); simulador A12A773C, 40 fotos do replay 31/10 11h19 V3 andando: carro sempre no asfalto, perto da borda nas fotos 37–40, nunca na zebra.
