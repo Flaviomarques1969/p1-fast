@@ -23,6 +23,7 @@
 
 import { criarPaginaAoVivo } from './cerebro-pagina-volta.js';
 import { analisarFreadas } from './cerebro-freadas.js';
+import { analisarFrenagemPorTrecho } from './cerebro-frenagem-trecho.js';
 import { PANCADA_G } from './cerebro-gps-tv.js';
 import { FREOU_NO_PONTO_M, freouForaDoPonto } from './cerebro-tv-blocos-gps.js';
 
@@ -110,6 +111,34 @@ export function criarFreadasDaSessao() {
     },
     /** Por onde saiu a última página das freadas (ao vivo, ou o caminho antigo e por quê) — régua e medição. */
     caminho() { return pagina.caminho(); },
+  };
+}
+
+/**
+ * FRENAGEM POR TRECHO (refeita do zero em 09/11/2026 com a comissão de frenagem — cerebro-frenagem-trecho.js): a MESMA
+ * página ao vivo e a MESMA chave de refazer de criarFreadasDaSessao (só quando fecha volta, muda descarte ou a transmissão
+ * acaba). A visão Frenagem da TV do navegador desenha ESTE pacote; o pacote antigo (criarFreadasDaSessao) continua para o
+ * app da Apple TV até a tela dele ser refeita.
+ * @returns {{ ler(cerebro, snap): object }}
+ */
+export function criarFrenagemDaSessao() {
+  let pontosVistos = null, chaveVista = null, ultimaVista = null, cache = null;
+  const pagina = criarPaginaAoVivo();
+  return {
+    ler(cerebro, snap) {
+      const pontos = cerebro && typeof cerebro.pontosAceitos === 'function' ? cerebro.pontosAceitos() : null;
+      const voltas = snap && Array.isArray(snap.voltas) ? snap.voltas : [];
+      const n = voltas.length;
+      const acabou = !!snap && (snap.fresco === false || !!(snap.parado && snap.parado.contada));
+      const chave = n + '|' + voltas.map((v) => v.descarte || '').join(',') + '|' + (acabou ? 'fim' : 'vivo');
+      const ultima = n ? voltas[n - 1] : null;
+      if (cache && pontos === pontosVistos && chave === chaveVista && ultima === ultimaVista) return cache;
+      pontosVistos = pontos; chaveVista = chave; ultimaVista = ultima;
+      if (!n) cache = { ok: false, motivo: 'nenhuma volta fechada', temG: false, ref: null, voltas: [], trechos: [] };
+      else if (!pontos || !pontos.length) cache = { ok: false, motivo: 'o cérebro não guarda os pontos (opção guardarPontos desligada)', temG: false, ref: null, voltas: [], trechos: [] };
+      else cache = analisarFrenagemPorTrecho(pagina.ler(cerebro, { transmissaoAcabou: acabou }));
+      return cache;
+    },
   };
 }
 

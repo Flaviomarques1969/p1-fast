@@ -11,27 +11,42 @@
 // inventa outra régua de freada: pisou / pico / soltou / mínima / retomada são a MESMA conta da TV (medirFrenagem e
 // recorte de cerebro-tv-blocos-gps.js); o tempo e os km/h de cada trecho vêm de v.trechos (a peça da TV já mediu).
 // O que este módulo acrescenta (método da comissão de frenagem, 09/11):
-//   - DURAÇÃO da freada em segundos e metros (pisou → soltou);
-//   - INTENSIDADE = G médio da freada (pisou → soltou) e quanto do pico ele sustentou (G médio ÷ pico);
-//   - ATAQUE = segundos da pisada até chegar a 90% do pico (pisada firme × pisada que «vai apertando»);
-//   - ROLAGEM = o carro rolando sem freio e sem acelerar: do soltou até a retomada (> +0,08 G), em s, m e km/h perdidos;
+//   - DURAÇÃO da freada em segundos e metros (pisou → soltou), separada em PRESSÃO e TRAIL;
+//   - INTENSIDADE = G médio da fase de PRESSÃO (da pisada até o G subir acima de 70% do pico: o trail não dilui) e
+//     QUADRATURA = esse G médio ÷ pico (≥ 0,75 firme e sustentada; < 0,60 hesitante);
+//   - ATAQUE = segundos da pisada até 80% do pico (≤ 0,25 s bom; > 0,40 s pisada tímida);
+//   - INÍCIO DA AÇÃO = voltando da pisada até o último cruzamento de −0,12 G (marcador de apoio; o oficial é a pisada);
+//   - ROLAGEM = o carro rolando sem freio e sem acelerar: do soltou até a retomada (> +0,08 G), em s e m
+//     (≤ 0,30 s troca de pedal normal; 0,30–0,60 s atenção; > 0,60 s ou > 15 m perda). Ponto rolando com G lateral
+//     acima de 85% do maior do trecho é meio de curva legítimo e não conta na rolagem «que custa»;
+//   - TEMPO DO TRECHO POR FASE (chegando, pressão, trail, rolagem, acelerando) — onde o tempo foi gasto;
 //   - os dois DESFECHOS do trecho: a volta de MELHOR SAÍDA (maior km/h de saída) e a de MELHOR TEMPO de passagem
 //     (menor tempo no trecho) — podem ser voltas diferentes; cada passagem diz a diferença para as duas;
-//   - TENDÊNCIA ponto de freada × saída e × tempo só com passagens suficientes (MIN_TENDENCIA); abaixo disso, a tela
-//     diz que ainda não dá para concluir (sem número de exemplo, regra de honestidade da casa).
+//     A melhor saída só vale se o tempo do trecho dela ficar dentro de +3% do melhor tempo (senão foi comprada com
+//     entrada lenta e vai com aviso). Diferença dentro do ruído (±0,5 km/h, ±0,04 s) = «igual»; na PISADA a régua é a
+//     única da casa, FREOU_NO_PONTO_M = 5 m (erro 10, 07/11): o pacote leva foraDoPonto pronto e a tela só pinta.
+//   - TENDÊNCIA ponto de freada × saída e × tempo só com MIN_TENDENCIA passagens válidas; abaixo disso a tela diz
+//     «observação, não tendência» (sem número de exemplo, regra de honestidade da casa).
 // Velocidade × distância e G × distância densas (um ponto a cada PASSO_SERIE_M) para o gráfico grande.
 // Metros = da LINHA DE ENTRADA do trecho (negativo = antes), a mesma régua da pista única (regra 07/11).
 // ============================================================================
 
-import { recorte, medirFrenagem, ANTES_DA_ENTRADA_M, FREOU_NO_PONTO_M, RETOMADA_G } from './cerebro-tv-blocos-gps.js';
+import { recorte, medirFrenagem, ANTES_DA_ENTRADA_M, FREOU_NO_PONTO_M, freouForaDoPonto, RETOMADA_G } from './cerebro-tv-blocos-gps.js';
 import { FREIO_G, SOLTOU_G } from './freadas-mapa.js';
 
 export const PASSO_SERIE_M = 2;           // um ponto da série a cada 2 m (RaceBox 25/s ≈ 1,2 m entre leituras a 110 km/h)
 export const ANTES_DO_PISOU_M = 40;       // o gráfico começa 40 m antes da pisada mais cedo do trecho
 export const DEPOIS_DA_SAIDA_M = 10;      // e termina 10 m depois da saída
-export const ATAQUE_FRAC = 0.9;           // ataque = da pisada até 90% do pico
-export const MIN_TENDENCIA = 4;           // passagens válidas que freiam para mostrar tendência (com 3 a reta sempre «encaixa»)
-export const ROLAGEM_LONGA_S = 0.5;       // rolando mais que isso entre soltar e acelerar = tempo parado na curva (comissão)
+export const ATAQUE_FRAC = 0.8;           // ataque = da pisada até 80% do pico (comissão 09/11)
+export const ATAQUE_BOM_S = 0.25, ATAQUE_TIMIDO_S = 0.4;
+export const PRESSAO_FIM_FRAC = 0.7;      // a fase de pressão acaba quando o G sobe acima de 70% do pico (começa a liberar)
+export const QUADRATURA_FIRME = 0.75, QUADRATURA_HESITANTE = 0.6;
+export const ACAO_G = -0.12;              // início da ação: último cruzamento deste G antes da pisada
+export const MIN_TENDENCIA = 8;           // passagens válidas para mostrar tendência (comissão: abaixo de 8 = observação)
+export const ROLAGEM_NORMAL_S = 0.3, ROLAGEM_PERDA_S = 0.6, ROLAGEM_PERDA_M = 15;
+export const MEIO_DE_CURVA_FRAC = 0.85;   // rolando com |G lateral| ≥ 85% do maior do trecho = meio de curva, não perda
+export const SAIDA_VALE_FRAC = 0.03;      // melhor saída só vale com o tempo do trecho até +3% do melhor tempo
+export const IGUAL_M = FREOU_NO_PONTO_M, IGUAL_KMH = 0.5, IGUAL_S = 0.04;   // ruído: dentro disso = igual (metros = régua única de 5 m)
 export const G0 = 9.80665;
 export { FREIO_G, SOLTOU_G, RETOMADA_G, FREOU_NO_PONTO_M };
 
@@ -89,33 +104,76 @@ function medirPassagem(v, tr, i) {
   if (!f.freou) {
     return { ...base, ok: true, freou: false, rc, saidaM, pisou: null, pico: null, soltou: null, minima, retomada,
       duracaoS: null, duracaoM: null, intensidadeG: null, sustentou: null, ataqueS: null, perdeuKmh: null,
-      rolagemS: null, rolagemM: null, rolagemKmh: null, trail: false };
+      rolagemS: null, rolagemM: null, rolagemCustaS: null, nivelRolagem: null, trail: false, fases: null };
   }
   const pisouM = f.inicioFreadaM, soltouM = f.soltouM != null ? f.soltouM : f.minimaM;
-  const naFreada = comG.filter(q => q.d - rc.dEnt >= pisouM - 0.05 && q.d - rc.dEnt <= soltouM + 0.05);
-  const picoQ = naFreada.reduce((a, q) => (a == null || q.gl < a.gl ? q : a), null);
-  const intensidadeG = naFreada.length ? r2(naFreada.reduce((s, q) => s + q.gl, 0) / naFreada.length) : null;
-  const picoG = picoQ ? r2(picoQ.gl) : num(f.picoFreioG);
-  // ataque: da pisada até o 1º ponto que chega a 90% do pico
+  const mDe = (q) => q.d - rc.dEnt;
+  // G FILTRADO (mediana de 5 leituras ≈ 0,2 s): o tranco de 1 leitura (redução de marcha, zebra) não vira «pico».
+  // Triagem 09/11 na gravação de 31/10: Curva 2, V2 tinha −0,83 G numa leitura só no meio de um patamar de −0,45 G e
+  // jogava o ataque para 1,7 s e a quadratura para «hesitante» — régua errada, não o piloto.
+  const glF = comG.map((q, k) => {
+    const jan = comG.slice(Math.max(0, k - 2), k + 3).map(x => x.gl).sort((a, b) => a - b);
+    return jan[Math.floor(jan.length / 2)];
+  });
+  const fG = new Map(comG.map((q, k) => [q, glF[k]]));
+  const naFreada = comG.filter(q => mDe(q) >= pisouM - 0.05 && mDe(q) <= soltouM + 0.05);
+  const picoQ = naFreada.reduce((a, q) => (a == null || fG.get(q) < fG.get(a) ? q : a), null);
+  const picoG = picoQ ? r2(fG.get(picoQ)) : num(f.picoFreioG);
+  const trancoG = naFreada.length ? r2(Math.min(...naFreada.map(q => q.gl))) : null;   // a leitura crua mais forte (com tranco)
+  // fase de PRESSÃO: da pisada até, depois do pico, o G subir acima de 70% do pico
+  let fimPressaoQ = null;
+  if (picoQ) { for (const q of naFreada) if (q.d > picoQ.d && fG.get(q) > picoG * PRESSAO_FIM_FRAC) { fimPressaoQ = q; break; } }
+  const fimPressaoM = fimPressaoQ ? r1(mDe(fimPressaoQ)) : soltouM;
+  const naPressao = naFreada.filter(q => mDe(q) <= fimPressaoM + 0.05);
+  const intensidadeG = naPressao.length ? r2(naPressao.reduce((s, q) => s + q.gl, 0) / naPressao.length) : null;
   const alvo = picoG != null ? picoG * ATAQUE_FRAC : null;
-  const qAtaque = alvo != null ? naFreada.find(q => q.gl <= alvo) : null;
-  const tPisou = t(pisouM), tSoltou = t(soltouM);
+  const qAtaque = alvo != null ? naFreada.find(q => fG.get(q) <= alvo) : null;
+  // início da ação: voltando da pisada, o último ponto ainda acima de −0,12 G
+  const iPis = comG.findIndex(q => mDe(q) >= pisouM - 0.05);
+  let acaoM = pisouM;
+  for (let k = iPis; k >= 0; k--) { if (comG[k].gl > ACAO_G) { acaoM = r1(mDe(comG[k])); break; } }
+  const tPisou = t(pisouM), tSoltou = t(soltouM), tFimP = t(fimPressaoM);
   const duracaoS = tPisou != null && tSoltou != null ? r2(tSoltou - tPisou) : null;
+  const pressaoS = tPisou != null && tFimP != null ? r2(Math.max(0, tFimP - tPisou)) : null;
+  const trailS = duracaoS != null && pressaoS != null ? r2(Math.max(0, duracaoS - pressaoS)) : null;
   const pisouKmh = kmh(pisouM), soltouKmh = kmh(soltouM);
-  // rolagem: do soltou até voltar a acelerar (> RETOMADA_G); sem retomada medida no trecho = até a saída
+  // rolagem: do soltou até voltar a acelerar (> RETOMADA_G); sem retomada no trecho = sem medida
   const fimRolM = retomada ? retomada.m : null;
   const tRet = fimRolM != null ? t(fimRolM) : null;
   const rolagemS = fimRolM != null && tSoltou != null && tRet != null ? r2(Math.max(0, tRet - tSoltou)) : null;
   const rolagemM = fimRolM != null ? r1(Math.max(0, fimRolM - soltouM)) : null;
-  const rolagemKmh = fimRolM != null && soltouKmh != null && retomada.kmh != null ? r1(soltouKmh - Math.min(soltouKmh, minima.kmh ?? soltouKmh)) : null;
+  // rolagem que custa: tira os pontos rolando em meio de curva (|G lateral| ≥ 85% do maior do trecho)
+  let rolagemCustaS = null;
+  if (rolagemS != null) {
+    const gaMax = Math.max(0, ...comG.filter(q => q.ga != null).map(q => Math.abs(q.ga)));
+    const rol = comG.filter(q => mDe(q) >= soltouM && mDe(q) <= fimRolM);
+    let meio = 0;
+    for (let k = 0; k < rol.length - 1; k++) {
+      if (gaMax > 0 && rol[k].ga != null && Math.abs(rol[k].ga) >= gaMax * MEIO_DE_CURVA_FRAC) meio += Math.min(0.5, rol[k + 1].t - rol[k].t);
+    }
+    rolagemCustaS = r2(Math.max(0, rolagemS - meio));
+  }
+  const nivelRolagem = rolagemS == null ? null
+    : (rolagemCustaS > ROLAGEM_PERDA_S || rolagemM > ROLAGEM_PERDA_M) ? 'perda' : rolagemCustaS > ROLAGEM_NORMAL_S ? 'atencao' : 'normal';
+  const sustentou = intensidadeG != null && picoG ? r2(intensidadeG / picoG) : null;
+  const ataqueS = qAtaque && tPisou != null ? r2(Math.max(0, qAtaque.t - tPisou)) : null;
+  // tempo do trecho por fase: da linha de entrada (m 0) até a saída
+  const tEnt = t(0), tSai = t(saidaM);
+  const corta = (a, b) => (a != null && b != null ? r2(Math.max(0, b - a)) : null);
+  const clamp = (x) => (x == null || tEnt == null ? x : Math.max(tEnt, tSai != null ? Math.min(tSai, x) : x));
+  const fases = tEnt != null && tSai != null ? {
+    chegando: corta(tEnt, clamp(tPisou)), pressao: corta(clamp(tPisou), clamp(tFimP)), trail: corta(clamp(tFimP), clamp(tSoltou)),
+    rolagem: corta(clamp(tSoltou), clamp(tRet != null ? tRet : tSai)), acelerando: tRet != null ? corta(clamp(tRet), tSai) : 0,
+  } : null;
   return { ...base, ok: true, freou: true, rc, saidaM,
-    pisou: { m: pisouM, kmh: pisouKmh }, pico: picoQ ? { m: r1(picoQ.d - rc.dEnt), g: picoG } : null,
+    acao: { m: acaoM, kmh: kmh(acaoM) }, pisou: { m: pisouM, kmh: pisouKmh },
+    pico: picoQ ? { m: r1(mDe(picoQ)), g: picoG } : null, fimPressao: { m: fimPressaoM },
     soltou: { m: soltouM, kmh: soltouKmh }, minima, retomada,
-    duracaoS, duracaoM: r1(soltouM - pisouM), intensidadeG, picoG,
-    sustentou: intensidadeG != null && picoG ? r2(intensidadeG / picoG) : null,
-    ataqueS: qAtaque && tPisou != null ? r2(Math.max(0, qAtaque.t - tPisou)) : null,
+    duracaoS, duracaoM: r1(soltouM - pisouM), pressaoS, trailS, intensidadeG, picoG, trancoG, sustentou,
+    nivelPisada: sustentou == null ? null : sustentou >= QUADRATURA_FIRME ? 'firme' : sustentou < QUADRATURA_HESITANTE ? 'hesitante' : 'media',
+    ataqueS, nivelAtaque: ataqueS == null ? null : ataqueS <= ATAQUE_BOM_S ? 'bom' : ataqueS > ATAQUE_TIMIDO_S ? 'timido' : 'medio',
     perdeuKmh: pisouKmh != null && soltouKmh != null ? r1(pisouKmh - soltouKmh) : null,
-    rolagemS, rolagemM, rolagemKmh, trail: !!f.trail };
+    rolagemS, rolagemM, rolagemCustaS, nivelRolagem, trail: !!f.trail, fases };
 }
 
 /** Reta de mínimos quadrados y = a + b·x; r = correlação. null com menos de 2 pontos ou x sem variação. */
@@ -158,6 +216,16 @@ export function analisarFrenagemPorTrecho(pacote) {
     const mSaida = comSaida.reduce((a, p) => (a == null || p.kmhSaida > a.kmhSaida ? p : a), null);
     const mTempo = comTempo.reduce((a, p) => (a == null || p.tempoS < a.tempoS ? p : a), null);
     const pSaida = mSaida && mSaida.freou ? mSaida : null, pTempo = mTempo && mTempo.freou ? mTempo : null;
+    // trava da comissão: melhor saída com tempo do trecho acima de +3% do melhor tempo = comprada com entrada lenta
+    const saidaVale = !!(mSaida && mTempo && mSaida.tempoS != null && mSaida.tempoS <= mTempo.tempoS * (1 + SAIDA_VALE_FRAC));
+    // ápice em metros da linha de entrada: ponto da volta de melhor tempo mais perto do ápice cadastrado
+    let apiceM = null;
+    const base = mTempo && mTempo.rc ? mTempo : medidas.find(p => p.rc);
+    if (tr.apice && base && base.rc) {
+      let best = null;
+      for (const q of base.rc.pts) if (q.x != null) { const dd = Math.hypot(q.x - tr.apice.x, q.y - tr.apice.y); if (best == null || dd < best.dd) best = { dd, q }; }
+      if (best) apiceM = r1(best.q.d - base.rc.dEnt);
+    }
     // eixo do gráfico: 40 m antes da pisada mais cedo até 10 m depois da saída
     const pisadas = medidas.filter(p => p.freou).map(p => p.pisou.m);
     const deM = Math.max(-ANTES_DA_ENTRADA_M, Math.floor(((pisadas.length ? Math.min(...pisadas) : -60) - ANTES_DO_PISOU_M) / 10) * 10);
@@ -176,13 +244,12 @@ export function analisarFrenagemPorTrecho(pacote) {
     }
     const passagens = medidas.map(({ rc, ...p }) => ({
       ...p,
-      vsSaida: pSaida && p.freou ? { pisouM: r1(p.pisou.m - pSaida.pisou.m), kmhSaida: p.kmhSaida != null ? r1(p.kmhSaida - pSaida.kmhSaida) : null,
+      vsSaida: pSaida && p.freou ? { pisouM: r1(p.pisou.m - pSaida.pisou.m), foraDoPonto: freouForaDoPonto(p.pisou.m - pSaida.pisou.m), kmhSaida: p.kmhSaida != null ? r1(p.kmhSaida - pSaida.kmhSaida) : null,
         intensidadeG: p.intensidadeG != null && pSaida.intensidadeG != null ? r2(p.intensidadeG - pSaida.intensidadeG) : null,
         duracaoS: p.duracaoS != null && pSaida.duracaoS != null ? r2(p.duracaoS - pSaida.duracaoS) : null } : null,
-      vsTempo: pTempo && p.freou ? { pisouM: r1(p.pisou.m - pTempo.pisou.m), tempoS: p.tempoS != null ? r3(p.tempoS - pTempo.tempoS) : null,
+      vsTempo: pTempo && p.freou ? { pisouM: r1(p.pisou.m - pTempo.pisou.m), foraDoPonto: freouForaDoPonto(p.pisou.m - pTempo.pisou.m), tempoS: p.tempoS != null ? r3(p.tempoS - pTempo.tempoS) : null,
         intensidadeG: p.intensidadeG != null && pTempo.intensidadeG != null ? r2(p.intensidadeG - pTempo.intensidadeG) : null,
         duracaoS: p.duracaoS != null && pTempo.duracaoS != null ? r2(p.duracaoS - pTempo.duracaoS) : null } : null,
-      rolagemLonga: p.rolagemS != null && p.rolagemS > ROLAGEM_LONGA_S,
     }));
     // tendência: ponto de freada × saída e × tempo, só passagens válidas que frearam
     const amostra = passagens.filter(p => p.valida && p.freou && p.kmhSaida != null && p.tempoS != null);
@@ -197,9 +264,12 @@ export function analisarFrenagemPorTrecho(pacote) {
     trechos.push({ i, nome: tr.nome, de: tr.de, ate: tr.ate,
       eixo: { deM, ateM, kmhMin: Number.isFinite(kmhMin) ? kmhMin : null, kmhMax: Number.isFinite(kmhMax) ? kmhMax : null,
         gMin: Number.isFinite(gMin) ? gMin : null, gMax: Number.isFinite(gMax) ? gMax : null },
-      melhorSaida: mSaida ? { volta: mSaida.volta, kmh: mSaida.kmhSaida, freou: !!mSaida.freou } : null,
+      apiceM, saidaM: base ? base.saidaM : null,
+      melhorSaida: mSaida ? { volta: mSaida.volta, kmh: mSaida.kmhSaida, freou: !!mSaida.freou, vale: saidaVale,
+        tempoS: mSaida.tempoS } : null,
       melhorTempo: mTempo ? { volta: mTempo.volta, s: mTempo.tempoS, freou: !!mTempo.freou } : null,
       mesmaVolta: !!(mSaida && mTempo && mSaida.volta === mTempo.volta),
+      igual: { m: IGUAL_M, kmh: IGUAL_KMH, s: IGUAL_S },
       passagens, series, tendencia });
   });
   return { ok: true, motivo: null, temG, ref: ref ? { n: ref.n, tempoS: ref.tempoS } : null, voltas, trechos };

@@ -400,14 +400,18 @@ console.log('7. «freou no ponto» = 5 m, uma régua só (cérebro decide, as 2 
   // as 2 telas só pintam o que o pacote diz e escrevem a régua do pacote; a cópia de antes do erro 10 é o controle
   const fonte = (rel) => readFileSync(new URL('../' + rel, import.meta.url), 'utf8');
   const V10 = '.claude-exec/obra-plano-tvbox-app-20261106/_versoes/';
-  const telaWebOk = (h) => /p\.foraDoPonto === true \? corDif\(-p\.vsRefM\)/.test(h) && /numBR\(F\.noPontoM, 0\)/.test(h)
-    && !/corDif\(p\.vsRefM == null \? null : -p\.vsRefM, 3\)/.test(h) && !/menos de 3 m/.test(h);
+  // 09/11: a visão Frenagem foi refeita por trecho (cerebro-frenagem-trecho.js) e não tem mais a coluna × REF; a mesma regra
+  // vale na tela nova: a pisada × melhor tempo e × melhor saída só pinta pelo foraDoPonto do pacote e escreve a régua do pacote
+  // (t.igual.m = FREOU_NO_PONTO_M). Controles: a tela de antes do erro 10 e a de antes desta troca (3 m decidido na tela) reprovam.
+  const telaWebOk = (h) => /frDifM\(p\.vsTempo\.pisouM, p\.vsTempo\.foraDoPonto, I\.m\)/.test(h) && /frDifM\(p\.vsSaida\.pisouM, p\.vsSaida\.foraDoPonto, I\.m\)/.test(h)
+    && /if\(fora === false\)/.test(h) && !/function frDifM\(d, ruido\)/.test(h) && !/menos de 3 m/.test(h);
   const telaAppOk = (sw) => /p\.foraDoPonto == true \? corDif\(p\.vsRefM\.map \{ -\$0 \}\)/.test(sw) && /numBR\(f\.noPontoM\)/.test(sw)
     && !/neutro: 3\b/.test(sw) && !/menos de 3 m/.test(sw);
   const decodeOk = (sw) => /let foraDoPonto: Bool\?/.test(sw) && /let noPontoM: Double\?/.test(sw);
   t('TV do navegador: a coluna × REF pinta pelo foraDoPonto e a legenda diz a régua do pacote', telaWebOk(fonte('_design-reference/mockup-command-box-vista-piloto.html')));
   t('app: a coluna × REF pinta pelo foraDoPonto e a legenda diz a régua do pacote', telaAppOk(fonte('ios/p1fast-tv/Sources/TelaFreadas.swift')));
   t('app: o pacote decodificado traz foraDoPonto e noPontoM', decodeOk(fonte('ios/p1fast-tv/Sources/Cerebro.swift')));
+  t('controle: a TV de antes da régua única na Frenagem por trecho (3 m na tela, 09/11) reprova', !telaWebOk(fonte('.claude-exec/obra-frenagem-trecho-20261109/_versoes/mockup-antes-regua5m-1109.html')));
   t('controle: as telas de antes do erro 10 (3 m) reprovam nas mesmas réguas', !telaWebOk(fonte(V10 + 'mockup-antes-erro10-1107.html'))
     && !telaAppOk(fonte(V10 + 'TelaFreadas-antes-erro10-1107.swift')) && !decodeOk(fonte(V10 + 'Cerebro-antes-erro10-1107.swift')));
 }

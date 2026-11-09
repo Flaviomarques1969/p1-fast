@@ -10273,6 +10273,38 @@ html,body{
   .tvv-tab td{font:300 15px/1 'JetBrains Mono','SF Mono',Menlo,monospace;padding:5px 0;border-top:1px solid rgba(212,175,55,.10);white-space:nowrap;overflow:hidden;}
   .tvv-tab td.v{font-family:'Helvetica Neue',sans-serif;font-weight:600;}
   .tvv-tab td.msg{font:13px 'Helvetica Neue',sans-serif;color:var(--text-3);}
+  /* FRENAGEM POR TRECHO (refeita 09/11/2026 com a comissão de frenagem; conta em cerebro-frenagem-trecho.js) */
+  .frx{display:flex;flex-direction:column;height:100%;gap:8px;}
+  .frx-topo{display:flex;align-items:center;gap:20px;padding-bottom:8px;border-bottom:1px solid var(--hairline);}
+  .frx-trechos{display:flex;gap:4px;flex-wrap:wrap;}
+  .frx-trechos button,.frx-voltas button{all:unset;cursor:pointer;padding:4px 10px;border-radius:6px;font-size:13px;color:var(--text-2);
+    border:1px solid transparent;}
+  .frx-trechos button:hover,.frx-voltas button:hover{background:rgba(245,240,224,.05);}
+  .frx-trechos button.sel{background:rgba(212,175,55,.14);border-color:var(--gold-2);color:var(--gold-1);font-weight:600;}
+  .frx-voltas{display:flex;align-items:center;gap:6px;flex-wrap:wrap;}
+  .frx-voltas button{display:inline-flex;align-items:center;gap:6px;font:12px 'JetBrains Mono','SF Mono',Menlo,monospace;}
+  .frx-voltas button.sel{border-color:rgba(245,240,224,.55);color:var(--text-1);font-weight:600;}
+  .frx-voltas button.desc{color:var(--text-3);}
+  .frx-leg{margin-left:auto;display:inline-flex;align-items:center;gap:6px;font-size:11.5px;color:var(--text-2);}
+  .frx-leg i{display:inline-block;width:14px;height:3px;border-radius:2px;margin-left:10px;}
+  .frx-meio{display:grid;grid-template-columns:800px 1fr;gap:16px;}
+  .frx-graf{width:800px;height:446px;display:block;background:rgba(245,240,224,.018);border-radius:6px;}
+  .frx-cartao{display:flex;flex-direction:column;gap:9px;min-width:0;}
+  .frx-cab{display:flex;align-items:baseline;gap:10px;}
+  .frx-v{font:600 24px 'JetBrains Mono','SF Mono',Menlo,monospace;color:var(--text-1);}
+  .frx-tr{font-size:13px;letter-spacing:.16em;color:var(--gold-2);text-transform:uppercase;}
+  .frx-lin{border-top:1px solid rgba(212,175,55,.12);padding-top:6px;}
+  .frx-val{font:300 22px/1.15 'JetBrains Mono','SF Mono',Menlo,monospace;margin-top:2px;}
+  .frx-val small{font:12px 'Helvetica Neue',sans-serif;color:var(--text-3);margin-left:4px;}
+  .frx-sub{font-size:11.5px;color:var(--text-2);line-height:1.45;margin-top:2px;}
+  .frx-sub b{font-weight:600;}
+  .frx-duas{display:grid;grid-template-columns:1fr 1fr;gap:12px;}
+  .frx-ouro{color:#D4AF37;} .frx-ciano{color:#38BCFF;} .frx-atencao{color:#FFB347;} .frx-m{color:var(--text-1);}
+  .frx-aviso{font-size:11.5px;color:#FFB347;border:1px solid rgba(255,179,71,.3);border-radius:6px;padding:6px 8px;}
+  .frx-msg{font-size:15px;color:var(--text-3);margin-top:20px;}
+  .frx-baixo{display:grid;grid-template-columns:262px 262px 1fr;gap:16px;align-items:start;}
+  .frx-disp{width:262px;height:162px;display:block;}
+  .frx-fases{width:100%;height:auto;display:block;max-height:162px;}
   /* MOTOR e SUSPENSÃO */
   .tvv-canais{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:14px;}
   .tvv-canal{border:1px solid var(--hairline);border-radius:8px;padding:10px 12px;background:rgba(10,14,24,.45);}
@@ -10287,7 +10319,7 @@ html,body{
 <nav class="tv-visoes" data-tv-visoes aria-label="Visões da TV"></nav>
 <section class="tv-visao" data-tv-visao></section>
 <script type="module">
-  import { VISOES, visaoDe, visaoVizinha, criarFreadasDaSessao, criarLeitorMotor, pacoteMotor, pacoteSuspensao }
+  import { VISOES, visaoDe, visaoVizinha, criarFrenagemDaSessao, criarLeitorMotor, pacoteMotor, pacoteSuspensao }
     from '/web/command-box/cerebro/cerebro-tv-visoes.js';
   (function(){
     if(!window.__modoTv) return;
@@ -10297,11 +10329,11 @@ html,body{
     var NS = 'http://www.w3.org/2000/svg';
     var replay = !!window.__modoReplayTv;
     var visao = visaoDe(new URLSearchParams(location.search).get('visao'));
-    var freadas = criarFreadasDaSessao(), leitor = criarLeitorMotor(), curvaSel = null, ultimoHtml = null, sessaoVista = 0;
+    var frenagem = criarFrenagemDaSessao(), leitor = criarLeitorMotor(), curvaSel = null, voltaSel = null, ultimoHtml = null, sessaoVista = 0;
     // sessão nova (erro 5): o motor e as freadas são da sessão — recomeçam quando o cérebro da visão geral recomeça
     function conferirSessao(){
       var n = (window.__tvGps && window.__tvGps.sessaoN) || 0;
-      if(n !== sessaoVista){ sessaoVista = n; freadas = criarFreadasDaSessao(); leitor = criarLeitorMotor(); }
+      if(n !== sessaoVista){ sessaoVista = n; frenagem = criarFrenagemDaSessao(); leitor = criarLeitorMotor(); voltaSel = null; }
     }
 
     // ── formatos (iguais aos do app: numBR e tempoVolta de ios/p1fast-tv/Sources) ──
@@ -10345,6 +10377,8 @@ html,body{
       var b = ev.target.closest('[data-visao]'); if(b) ir(b.getAttribute('data-visao'));
     });
     painel.addEventListener('click', function(ev){
+      var bv = ev.target.closest('[data-volta]');
+      if(bv){ voltaSel = +bv.getAttribute('data-volta'); pintar(true); return; }
       var b = ev.target.closest('[data-curva]'); if(!b) return;
       curvaSel = +b.getAttribute('data-curva'); pintar(true);
     });
@@ -10435,64 +10469,245 @@ html,body{
       });
       return s + '</g></svg>';
     }
+    // ── FRENAGEM POR TRECHO (refeita do zero 09/11/2026 com a comissão de frenagem; conta em cerebro-frenagem-trecho.js,
+    //    pela casa das visões criarFrenagemDaSessao — esta camada SÓ desenha). Cores da comissão: volta escolhida branca,
+    //    melhor TEMPO do trecho em ouro, melhor SAÍDA em ciano, as outras em cinza. ──
+    var FR_COR = { sel: '#F5F0E0', tempo: '#D4AF37', saida: '#38BCFF', outra: 'rgba(245,240,224,.26)',
+      pressao: '255,92,92', trail: '255,179,71', rolagem: '170,176,190', acel: '91,211,138', chegando: '245,240,224' };
+    var MONO = "font-family=\"JetBrains Mono, SF Mono, Menlo, monospace\"";
+    function frTrechoInicial(F){
+      var melhor = 0, faixa = -1;
+      F.trechos.forEach(function(t, j){
+        var ts = t.passagens.filter(function(p){ return p.valida && p.tempoS != null; }).map(function(p){ return p.tempoS; });
+        var f = ts.length >= 2 ? Math.max.apply(null, ts) - Math.min.apply(null, ts) : -1;
+        if(f > faixa){ faixa = f; melhor = j; }
+      });
+      return melhor;
+    }
+    function frCorVolta(n, t, sel){
+      if(n === sel) return FR_COR.sel;
+      if(t.melhorTempo && t.melhorTempo.volta === n) return FR_COR.tempo;
+      if(t.melhorSaida && t.melhorSaida.volta === n) return FR_COR.saida;
+      return FR_COR.outra;
+    }
+    // diferença com régua de ruído (comissão): dentro do ruído = «igual»; bomMenor = menor é melhor
+    function frDif(d, ruido, casas, un, bomMenor){
+      if(typeof d !== 'number' || !isFinite(d)) return '<span class="tvv-fraco">—</span>';
+      if(Math.abs(d) <= ruido) return '<span class="tvv-fraco">igual</span>';
+      var bom = bomMenor ? d < 0 : d > 0;
+      return '<span class="' + (bom ? 'tvv-bom' : 'tvv-ruim') + '">' + numBR(d, casas, true) + un + '</span>';
+    }
+    function frDifM(d, fora, regua){   // metros da pisada: − = mais cedo (sem julgamento). «No ponto» quem decide é o cérebro (foraDoPonto, régua única 5 m)
+      if(typeof d !== 'number' || !isFinite(d)) return '<span class="tvv-fraco">—</span>';
+      if(fora === false) return '<span class="tvv-fraco">no ponto (até ' + numBR(regua, 0) + ' m)</span>';
+      return '<span class="frx-m">' + numBR(Math.abs(d), 0) + ' m ' + (d < 0 ? 'mais cedo' : 'mais tarde') + '</span>';
+    }
+    function frGrafico(t, F, sel){
+      var W = 800, H = 446, L = 54, R = 16, T = 26, B = 26, GAP = 16;   // T 26: o KM/H cabe acima do 1º número (09/11)
+      var hV = Math.round((H - T - B - GAP) * 0.6), hG = H - T - B - GAP - hV, yG0 = T + hV + GAP;
+      var x0 = t.eixo.deM, x1 = t.eixo.ateM;
+      var k0 = Math.floor(((t.eixo.kmhMin == null ? 60 : t.eixo.kmhMin) - 4) / 10) * 10, k1 = Math.ceil(((t.eixo.kmhMax == null ? 160 : t.eixo.kmhMax) + 4) / 10) * 10;
+      var g0 = -1.0, g1 = 0.4;
+      function X(m){ return L + (m - x0) / (x1 - x0) * (W - L - R); }
+      function YV(v){ return T + (k1 - v) / (k1 - k0) * hV; }
+      function YG(g){ return yG0 + (g1 - Math.max(g0, Math.min(g1, g))) / (g1 - g0) * hG; }
+      var s = '<svg class="frx-graf" viewBox="0 0 ' + W + ' ' + H + '" data-frx-grafico>';
+      s += '<defs><pattern id="frx-hach" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="6" height="6" fill="rgba(' + FR_COR.rolagem + ',.07)"/><line x1="0" y1="0" x2="0" y2="6" stroke="rgba(' + FR_COR.rolagem + ',.30)" stroke-width="2"/></pattern></defs>';
+      // grades
+      for(var v = k0; v <= k1; v += 10){
+        s += '<line x1="' + L + '" x2="' + (W - R) + '" y1="' + YV(v).toFixed(1) + '" y2="' + YV(v).toFixed(1) + '" stroke="rgba(245,240,224,.05)"/>';
+        s += '<text x="' + (L - 8) + '" y="' + (YV(v) + 4).toFixed(1) + '" text-anchor="end" fill="rgba(245,240,224,.42)" font-size="11" ' + MONO + '>' + v + '</text>';
+      }
+      s += '<text x="' + (L - 8) + '" y="' + (T - 13) + '" text-anchor="end" fill="rgba(245,240,224,.55)" font-size="9.5" letter-spacing="1.5">KM/H</text>';
+      [-0.8, -0.6, -0.4, -0.2, 0, 0.2].forEach(function(g){
+        s += '<line x1="' + L + '" x2="' + (W - R) + '" y1="' + YG(g).toFixed(1) + '" y2="' + YG(g).toFixed(1) + '" stroke="rgba(245,240,224,' + (g === 0 ? '.16' : '.05') + ')"/>';
+        s += '<text x="' + (L - 8) + '" y="' + (YG(g) + 4).toFixed(1) + '" text-anchor="end" fill="rgba(245,240,224,.42)" font-size="11" ' + MONO + '>' + numBR(g, 1) + '</text>';
+      });
+      s += '<text x="' + (L - 8) + '" y="' + (yG0 + 9) + '" text-anchor="end" fill="rgba(245,240,224,.55)" font-size="9.5" letter-spacing="1.5">G</text>';   // abaixo do último km/h, acima do +0,2
+      // linhas-guia de G (pisou −0,25 · soltou −0,10 · acelerando +0,08)
+      [[-0.25, 'pisou −0,25'], [-0.10, 'soltou −0,10'], [0.08, 'acelera +0,08']].forEach(function(gg){
+        s += '<line x1="' + L + '" x2="' + (W - R) + '" y1="' + YG(gg[0]).toFixed(1) + '" y2="' + YG(gg[0]).toFixed(1) + '" stroke="rgba(245,240,224,.22)" stroke-dasharray="3 5"/>';
+        s += '<text x="' + (W - R - 4) + '" y="' + (YG(gg[0]) - 3).toFixed(1) + '" text-anchor="end" fill="rgba(245,240,224,.38)" font-size="9.5">' + gg[1] + '</text>';
+      });
+      // metros
+      for(var m = Math.ceil(x0 / 50) * 50; m <= x1; m += 50){
+        s += '<line x1="' + X(m).toFixed(1) + '" x2="' + X(m).toFixed(1) + '" y1="' + T + '" y2="' + (H - B) + '" stroke="rgba(245,240,224,.04)"/>';
+        if(X(m) < W - R - 100) s += '<text x="' + X(m).toFixed(1) + '" y="' + (H - 8) + '" text-anchor="middle" fill="rgba(245,240,224,.42)" font-size="11" ' + MONO + '>' + m + '</text>';   // perto do «M DA ENTRADA» só a linha
+      }
+      s += '<text x="' + (W - R) + '" y="' + (H - 8) + '" text-anchor="end" fill="rgba(245,240,224,.55)" font-size="9.5" letter-spacing="1.5">M DA ENTRADA</text>';
+      // fases da volta escolhida (faixas)
+      var p = t.passagens.find(function(x){ return x.volta === sel; });
+      if(p && p.freou){
+        var fx = [[p.pisou.m, p.fimPressao.m, FR_COR.pressao, .17, 'PRESSÃO'], [p.fimPressao.m, p.soltou.m, FR_COR.trail, .14, 'TRAIL'],
+          [p.soltou.m, p.retomada ? p.retomada.m : null, null, 0, 'ROLAGEM'], [p.retomada ? p.retomada.m : null, x1, FR_COR.acel, .07, 'ACELERANDO']];
+        fx.forEach(function(f){
+          if(f[0] == null || f[1] == null || f[1] <= f[0]) return;
+          var a = X(Math.max(x0, f[0])), b = X(Math.min(x1, f[1]));
+          var fill = f[2] ? 'rgba(' + f[2] + ',' + f[3] + ')' : 'url(#frx-hach)';
+          s += '<rect x="' + a.toFixed(1) + '" y="' + T + '" width="' + (b - a).toFixed(1) + '" height="' + hV + '" fill="' + fill + '" opacity=".55"/>';
+          s += '<rect x="' + a.toFixed(1) + '" y="' + yG0 + '" width="' + (b - a).toFixed(1) + '" height="' + hG + '" fill="' + fill + '"/>';
+          if(b - a > 34) s += '<text x="' + ((a + b) / 2).toFixed(1) + '" y="' + (yG0 + hG - 6) + '" text-anchor="middle" fill="rgba(' + (f[2] || FR_COR.rolagem) + ',.85)" font-size="9.5" letter-spacing="1.4" font-weight="600">' + f[4] + '</text>';
+        });
+      }
+      // entrada, ápice, saída
+      [[0, 'ENTRADA'], [t.apiceM, 'ÁPICE'], [t.saidaM, 'SAÍDA']].forEach(function(r){
+        if(r[0] == null || r[0] < x0 || r[0] > x1) return;
+        s += '<line x1="' + X(r[0]).toFixed(1) + '" x2="' + X(r[0]).toFixed(1) + '" y1="' + T + '" y2="' + (H - B) + '" stroke="rgba(245,240,224,.30)" stroke-dasharray="2 4"/>';
+        s += '<text x="' + (X(r[0]) + 4).toFixed(1) + '" y="' + (T + 11) + '" fill="rgba(245,240,224,.55)" font-size="9.5" letter-spacing="1.4">' + r[1] + '</text>';
+      });
+      // linhas das voltas: cinza embaixo, depois ciano, ouro e a escolhida por cima
+      function caminho(pts, campo, Y){
+        var d = '', novo = true;
+        pts.forEach(function(q){ var v = q[campo]; if(v == null){ novo = true; return; } d += (novo ? 'M' : 'L') + X(q.m).toFixed(1) + ' ' + Y(v).toFixed(1); novo = false; });
+        return d;
+      }
+      function peso(n){ return n === sel ? 0 : (t.melhorTempo && t.melhorTempo.volta === n) ? 1 : (t.melhorSaida && t.melhorSaida.volta === n) ? 2 : 3; }
+      var ordem = t.series.slice().sort(function(a, b){ return peso(b.volta) - peso(a.volta); });
+      ordem.forEach(function(se){
+        var cor = frCorVolta(se.volta, t, sel), w = se.volta === sel ? 3 : peso(se.volta) < 3 ? 2.2 : 1.2;
+        s += '<path d="' + caminho(se.pts, 'kmh', YV) + '" fill="none" stroke="' + cor + '" stroke-width="' + w + '" stroke-linejoin="round"/>';
+        s += '<path d="' + caminho(se.pts, 'g', YG) + '" fill="none" stroke="' + cor + '" stroke-width="' + (w * 0.8).toFixed(1) + '" stroke-linejoin="round" opacity=".9"/>';
+      });
+      // pisada das voltas de referência (ouro e ciano): linha vertical tracejada
+      [t.melhorTempo, t.melhorSaida].forEach(function(mx, j){
+        if(!mx || mx.volta === sel) return;
+        if(j === 1 && t.melhorTempo && t.melhorTempo.volta === mx.volta) return;
+        var pr = t.passagens.find(function(x){ return x.volta === mx.volta; });
+        if(!pr || !pr.freou) return;
+        var cor = j === 0 ? FR_COR.tempo : FR_COR.saida, xx = X(pr.pisou.m);
+        s += '<line x1="' + xx.toFixed(1) + '" x2="' + xx.toFixed(1) + '" y1="' + T + '" y2="' + (H - B) + '" stroke="' + cor + '" stroke-opacity=".55" stroke-dasharray="5 4"/>';
+        s += '<path d="M' + (xx - 6).toFixed(1) + ' ' + (YV(pr.pisou.kmh) - 13).toFixed(1) + 'h12l-6 9z" fill="' + cor + '"/>';
+      });
+      // marcadores da volta escolhida
+      if(p && p.freou){
+        function rot(x, y, txt, cor, ancora){ return '<text x="' + x.toFixed(1) + '" y="' + y.toFixed(1) + '" text-anchor="' + (ancora || 'start') + '" fill="' + (cor || FR_COR.sel) + '" font-size="12" font-weight="600" ' + MONO + '>' + txt + '</text>'; }
+        var xp = X(p.pisou.m), yp = YV(p.pisou.kmh);
+        s += '<line x1="' + xp.toFixed(1) + '" x2="' + xp.toFixed(1) + '" y1="' + T + '" y2="' + (H - B) + '" stroke="#F5F0E0" stroke-opacity=".7"/>';
+        s += '<path d="M' + (xp - 8).toFixed(1) + ' ' + (yp - 17).toFixed(1) + 'h16l-8 12z" fill="#F5F0E0"/>';
+        s += rot(xp + 8, yp - 20, 'PISOU ' + numBR(p.pisou.m, 0) + ' m · ' + numBR(p.pisou.kmh, 0) + ' km/h');
+        if(p.pico){ var xq = X(p.pico.m), yq = YG(p.pico.g); s += '<circle cx="' + xq.toFixed(1) + '" cy="' + yq.toFixed(1) + '" r="5.5" fill="#F5F0E0"/>' + rot(xq + 9, yq + 4, numBR(p.pico.g, 2) + ' G'); }
+        var xs = X(p.soltou.m), ys = YV(p.soltou.kmh);
+        s += '<path d="M' + (xs - 7).toFixed(1) + ' ' + (ys + 15).toFixed(1) + 'h14l-7 -11z" fill="none" stroke="#F5F0E0" stroke-width="2"/>' + rot(xs + 9, ys + 18, 'SOLTOU ' + numBR(p.soltou.kmh, 0));
+        if(p.minima && p.minima.kmh != null){
+          var xm = X(p.minima.m), ym = YV(p.minima.kmh);
+          s += '<path d="M' + xm.toFixed(1) + ' ' + (ym - 7).toFixed(1) + 'l7 7l-7 7l-7 -7z" fill="#F5F0E0"/>' + rot(xm, ym + 24, 'MÍN ' + numBR(p.minima.kmh, 1), null, 'middle');
+        }
+        if(p.retomada && p.retomada.kmh != null){
+          var xr = X(p.retomada.m), yr = YV(p.retomada.kmh);
+          s += '<path d="M' + (xr - 5).toFixed(1) + ' ' + (yr - 7).toFixed(1) + 'l11 7l-11 7z" fill="rgb(' + FR_COR.acel + ')"/>';
+        }
+        if(p.kmhSaida != null && t.saidaM != null) s += rot(X(t.saidaM) - 6, YV(p.kmhSaida) - 10, 'SAÍDA ' + numBR(p.kmhSaida, 1), null, 'end');
+      }
+      return s + '</svg>';
+    }
+    function frDispersao(t, F, sel, campo, titulo, un, casas, bomMenor){
+      var W = 262, H = 162, L = 40, R = 10, T = 32, B = 24;   // T 32: título na 1ª linha, observação/tendência na 2ª (09/11)
+      var ps = t.passagens.filter(function(p){ return p.freou && p[campo] != null; });
+      var s = '<svg class="frx-disp" viewBox="0 0 ' + W + ' ' + H + '">';
+      s += '<text x="0" y="11" fill="rgba(245,240,224,.55)" font-size="9.5" font-weight="600" letter-spacing="1.4">' + titulo + '</text>';
+      if(ps.length < 2) return s + '<text x="' + (W / 2) + '" y="' + (H / 2) + '" text-anchor="middle" fill="rgba(245,240,224,.4)" font-size="12">poucas passagens</text></svg>';
+      var xs = ps.map(function(p){ return p.pisou.m; }), ys = ps.map(function(p){ return p[campo]; });
+      var a0 = Math.min.apply(null, xs) - 4, a1 = Math.max.apply(null, xs) + 4, b0 = Math.min.apply(null, ys), b1 = Math.max.apply(null, ys);
+      var fol = Math.max((b1 - b0) * 0.18, campo === 'tempoS' ? 0.05 : 0.6); b0 -= fol; b1 += fol;
+      function X(v){ return L + (v - a0) / (a1 - a0) * (W - L - R); }
+      function Y(v){ return T + (b1 - v) / (b1 - b0) * (H - T - B); }
+      s += '<rect x="' + L + '" y="' + T + '" width="' + (W - L - R) + '" height="' + (H - T - B) + '" fill="rgba(245,240,224,.025)" stroke="rgba(245,240,224,.08)"/>';
+      s += '<text x="' + (L - 5) + '" y="' + (T + 9) + '" text-anchor="end" fill="rgba(245,240,224,.42)" font-size="10" ' + MONO + '>' + numBR(b1, casas) + '</text>';
+      s += '<text x="' + (L - 5) + '" y="' + (H - B) + '" text-anchor="end" fill="rgba(245,240,224,.42)" font-size="10" ' + MONO + '>' + numBR(b0, casas) + '</text>';
+      s += '<text x="' + L + '" y="' + (H - 8) + '" fill="rgba(245,240,224,.42)" font-size="10" ' + MONO + '>' + numBR(a0 + 4, 0) + ' m</text>';
+      s += '<text x="' + (W - R) + '" y="' + (H - 8) + '" text-anchor="end" fill="rgba(245,240,224,.42)" font-size="10" ' + MONO + '>' + numBR(a1 - 4, 0) + ' m</text>';
+      s += '<text x="' + ((L + W - R) / 2) + '" y="' + (H - 8) + '" text-anchor="middle" fill="rgba(245,240,224,.32)" font-size="9">pisou →</text>';
+      ps.forEach(function(p){
+        var cor = frCorVolta(p.volta, t, sel), cx = X(p.pisou.m), cy = Y(p[campo]);
+        s += '<circle cx="' + cx.toFixed(1) + '" cy="' + cy.toFixed(1) + '" r="' + (p.volta === sel ? 7 : 5.5) + '" fill="' + (p.valida ? cor : 'none') + '" stroke="' + (p.valida ? 'none' : cor) + '" stroke-width="1.6"/>';
+        s += '<text x="' + (cx + 9).toFixed(1) + '" y="' + (cy + 4).toFixed(1) + '" fill="' + (cor === FR_COR.outra ? 'rgba(245,240,224,.5)' : cor) + '" font-size="10.5" font-weight="600">V' + p.volta + '</text>';
+      });
+      var td = t.tendencia;
+      s += '<text x="' + (W - R) + '" y="25" text-anchor="end" fill="rgba(245,240,224,.40)" font-size="9.5">' + (td.vale
+        ? '+10 m = ' + numBR(campo === 'tempoS' ? td.tempoPor10m : td.saidaPor10m, campo === 'tempoS' ? 2 : 1, true) + ' ' + un
+        : 'observação · ' + td.n + ' de ' + td.minimo) + '</text>';
+      return s + '</svg>';
+    }
+    function frFases(t, F, sel){
+      var ps = t.passagens.filter(function(p){ return p.freou && p.fases; });
+      var W = 640, linha = 26, T = 22, H = T + Math.max(1, ps.length) * linha + 6, L = 44, TXT = 236;
+      var tot = Math.max.apply(null, ps.map(function(p){ var f = p.fases; return f.chegando + f.pressao + f.trail + f.rolagem + f.acelerando; }).concat([1]));
+      var s = '<svg class="frx-fases" viewBox="0 0 ' + W + ' ' + H + '">';
+      s += '<text x="0" y="11" fill="rgba(245,240,224,.55)" font-size="9.5" font-weight="600" letter-spacing="1.4">TEMPO DO TRECHO POR FASE · altura do vermelho = intensidade</text>';
+      if(!ps.length) return s + '<text x="0" y="40" fill="rgba(245,240,224,.4)" font-size="12">sem passagem medida da linha de entrada até a saída</text></svg>';
+      ps.forEach(function(p, j){
+        var y = T + j * linha, x = L, esc = (W - L - TXT) / tot, f = p.fases, cor = frCorVolta(p.volta, t, sel);
+        s += '<text x="0" y="' + (y + 16) + '" fill="' + (cor === FR_COR.outra ? 'rgba(245,240,224,.6)' : cor) + '" font-size="12.5" font-weight="600">V' + p.volta + '</text>';
+        var hInt = Math.max(5, Math.min(1, Math.abs(p.intensidadeG || 0) / 0.8) * (linha - 6));
+        [['chegando', FR_COR.chegando, .10], ['pressao', FR_COR.pressao, .85], ['trail', FR_COR.trail, .7], ['rolagem', null, 0], ['acelerando', FR_COR.acel, .45]].forEach(function(c){
+          var w = (f[c[0]] || 0) * esc; if(w <= 0) return;
+          var h = c[0] === 'pressao' ? hInt : linha - 6, yy = y + 3 + (linha - 6 - h) / 2;
+          s += '<rect x="' + x.toFixed(1) + '" y="' + yy.toFixed(1) + '" width="' + Math.max(0, w - 1).toFixed(1) + '" height="' + h.toFixed(1) + '" rx="2" fill="' +
+            (c[1] ? 'rgba(' + c[1] + ',' + c[2] + ')' : 'url(#frx-hach2)') + '"' + (c[1] ? '' : ' stroke="rgba(' + FR_COR.rolagem + ',.45)"') + '/>';
+          x += w;
+        });
+        var nr = p.nivelRolagem === 'perda' ? 'tvv-ruim' : p.nivelRolagem === 'atencao' ? 'frx-atencao' : 'tvv-fraco';
+        s += '<text x="' + (W - TXT + 12) + '" y="' + (y + 16) + '" fill="rgba(245,240,224,.75)" font-size="12" ' + MONO + '>' + numBR(p.intensidadeG, 2) + ' G · ' + numBR(p.duracaoS, 1) + ' s · <tspan class="' + nr + '" fill="' +
+          (p.nivelRolagem === 'perda' ? '#FF6B6B' : p.nivelRolagem === 'atencao' ? '#FFB347' : 'rgba(245,240,224,.55)') + '">rolou ' + numBR(p.rolagemS, 1) + ' s</tspan></text>';
+      });
+      s += '<defs><pattern id="frx-hach2" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="6" height="6" fill="rgba(' + FR_COR.rolagem + ',.10)"/><line x1="0" y1="0" x2="0" y2="6" stroke="rgba(' + FR_COR.rolagem + ',.45)" stroke-width="2"/></pattern></defs>';
+      return s + '</svg>';
+    }
+    function frCartao(t, F, sel){
+      var p = t.passagens.find(function(x){ return x.volta === sel; });
+      var h = '<div class="frx-cartao"><div class="frx-cab"><span class="frx-v">V' + sel + '</span><span class="frx-tr">' + esc(t.nome) + '</span></div>';
+      if(!p || !p.freou){
+        return h + '<div class="frx-msg">' + esc(!p ? 'sem passagem nesta volta' : p.ok ? 'não freou neste trecho' : (p.motivo || 'sem medida')) + '</div></div>';
+      }
+      var mt = t.melhorTempo, ms = t.melhorSaida, I = t.igual;
+      function lin(rot, val, sub){ return '<div class="frx-lin"><div class="tvv-rot">' + rot + '</div><div class="frx-val">' + val + '</div>' + (sub ? '<div class="frx-sub">' + sub + '</div>' : '') + '</div>'; }
+      var nivP = { firme: 'firme', media: 'média', hesitante: 'hesitante' }[p.nivelPisada] || '—';
+      var nivA = { bom: 'firme', medio: 'média', timido: 'tímida' }[p.nivelAtaque] || '—';
+      var nivR = { normal: 'troca de pedal', atencao: 'atenção', perda: 'perda' }[p.nivelRolagem] || '—';
+      h += lin('Ponto de frenagem', numBR(p.pisou.m, 0) + '<small> m da entrada</small>',
+        (mt && mt.volta !== sel && p.vsTempo ? '<b class="frx-ouro">× melhor tempo V' + mt.volta + '</b> ' + frDifM(p.vsTempo.pisouM, p.vsTempo.foraDoPonto, I.m) + '<br>' : '') +
+        (ms && ms.volta !== sel && p.vsSaida ? '<b class="frx-ciano">× melhor saída V' + ms.volta + '</b> ' + frDifM(p.vsSaida.pisouM, p.vsSaida.foraDoPonto, I.m) : '') +
+        (mt && mt.volta === sel ? '<b class="frx-ouro">esta é a volta de melhor tempo do trecho</b>' : ''));
+      h += lin('Intensidade', numBR(p.intensidadeG, 2) + '<small> G médio na pressão</small>',
+        'pico ' + numBR(p.picoG, 2) + ' G · sustentou ' + numBR(p.sustentou != null ? p.sustentou * 100 : null, 0) + '% (' + nivP + ') · ataque ' + numBR(p.ataqueS, 2) + ' s (' + nivA + ')');
+      h += lin('Duração', numBR(p.duracaoS, 2) + '<small> s · ' + numBR(p.duracaoM, 0) + ' m</small>',
+        'pressão ' + numBR(p.pressaoS, 2) + ' s · trail ' + numBR(p.trailS, 2) + ' s · ' + numBR(p.pisou.kmh, 0) + ' → ' + numBR(p.soltou.kmh, 0) + ' km/h');
+      h += lin('Rolagem', '<span class="' + (p.nivelRolagem === 'perda' ? 'tvv-ruim' : p.nivelRolagem === 'atencao' ? 'frx-atencao' : '') + '">' + numBR(p.rolagemS, 2) + '</span><small> s · ' + numBR(p.rolagemM, 0) + ' m · ' + nivR + '</small>',
+        'sem freio e sem acelerar, do soltou até voltar a acelerar' + (p.rolagemCustaS != null && p.rolagemS != null && p.rolagemCustaS < p.rolagemS - 0.05 ? ' (' + numBR(p.rolagemS - p.rolagemCustaS, 2) + ' s em meio de curva)' : ''));
+      h += '<div class="frx-duas">' +
+        lin('Saída', numBR(p.kmhSaida, 1) + '<small> km/h</small>', ms ? '<b class="frx-ciano">melhor V' + ms.volta + '</b> ' + (ms.volta === sel ? '<span class="tvv-fraco">é esta</span>' : frDif(p.kmhSaida - ms.kmh, I.kmh, 1, ' km/h', false)) : '') +
+        lin('Tempo no trecho', numBR(p.tempoS, 2) + '<small> s</small>', mt ? '<b class="frx-ouro">melhor V' + mt.volta + '</b> ' + (mt.volta === sel ? '<span class="tvv-fraco">é esta</span>' : frDif(p.tempoS - mt.s, I.s, 2, ' s', true)) : '') +
+        '</div>';
+      if(ms && !ms.vale) h += '<div class="frx-aviso">A melhor saída (V' + ms.volta + ') passou o trecho mais de 3% acima do melhor tempo: saída comprada com entrada lenta.</div>';
+      return h + '</div>';
+    }
     function htmlFrenagem(snap){
       conferirSessao();
-      var F = freadas.ler(window.__tvGps.cerebroAtual && window.__tvGps.cerebroAtual(), snap);
-      if(!F.ok || !F.curvas.length){
-        return '<div class="tvv-vazio" data-tvv="frenagem-vazia"><div class="tvv-tit">Frenagem · volta a volta</div><div class="g">' +
+      var F = frenagem.ler(window.__tvGps.cerebroAtual && window.__tvGps.cerebroAtual(), snap);
+      if(!F.ok || !F.trechos.length){
+        return '<div class="tvv-vazio" data-tvv="frenagem-vazia"><div class="tvv-tit">Frenagem · por trecho</div><div class="g">' +
           esc(F.motivo ? 'Ainda sem freadas: ' + F.motivo + '.' : 'Aguardando o cérebro.') +
-          '</div><div class="p">A comparação aparece quando o carro fecha a primeira volta.</div></div>';
+          '</div><div class="p">A análise aparece quando o carro fecha a primeira volta.</div></div>';
       }
-      var i = Math.min(curvaSel == null ? indiceInicial(F) : curvaSel, F.curvas.length - 1), c = F.curvas[i];
-      var h = '<div class="tvv-cab"><span class="tvv-tit">Frenagem · volta a volta</span>' +
-        (F.temG ? '' : '<span class="tvv-sub tvv-ruim">sem força G nesta sessão</span>') + '<div class="tvv-chips">';
+      var i = Math.min(curvaSel == null ? frTrechoInicial(F) : curvaSel, F.trechos.length - 1), t = F.trechos[i];
+      var ns = F.voltas.map(function(v){ return v.n; });
+      var sel = voltaSel != null && ns.indexOf(voltaSel) >= 0 ? voltaSel : (F.voltas.filter(function(v){ return v.valida; }).slice(-1)[0] || F.voltas.slice(-1)[0]).n;
+      var h = '<div class="frx" data-tvv="frenagem-trecho"><div class="frx-topo"><span class="tvv-tit">Frenagem · por trecho</span>' +
+        (F.temG ? '' : '<span class="tvv-sub tvv-ruim">sem força G nesta sessão</span>') + '<div class="frx-trechos">';
+      F.trechos.forEach(function(tr, j){
+        h += '<button type="button" data-curva="' + j + '" class="' + (j === i ? 'sel' : '') + '">' + esc(tr.nome.replace(/^CURVA\s+/i, '')) + '</button>';
+      });
+      h += '</div></div><div class="frx-voltas"><span class="tvv-rot">Volta analisada</span>';
       F.voltas.forEach(function(v){
-        h += '<span class="tvv-chip' + (v.valida ? '' : ' desc') + '"><i class="tvv-ponto" style="background:' + corDaVolta(v.n, F) + '"></i>V' + v.n + ' ' +
-          tempoVolta(v.tempoS) + (v.valida ? '' : ' (descarte)') +
-          (typeof v.deltaMelhorS === 'number' && v.deltaMelhorS > 0.0005 ? ' <span class="tvv-ruim">+' + numBR(v.deltaMelhorS, 2) + '</span>' : '') + '</span>';
+        var cor = frCorVolta(v.n, t, sel);
+        h += '<button type="button" data-volta="' + v.n + '" class="' + (v.n === sel ? 'sel' : '') + (v.valida ? '' : ' desc') + '"><i class="tvv-ponto" style="background:' + cor + '"></i>V' + v.n + ' ' + tempoVolta(v.tempoS) + (v.valida ? '' : ' · ' + esc(v.descarte || 'descarte')) + '</button>';
       });
-      h += '</div></div><div class="tvv-fren"><div class="tvv-curvas"><div class="tvv-rot">Curvas</div>';
-      F.curvas.forEach(function(cv, j){
-        h += '<button type="button" data-curva="' + j + '" class="' + (j === i ? 'sel' : '') + '">' + esc(cv.nome) +
-          '<span>' + (cv.faixaM == null ? '—' : numBR(cv.faixaM) + ' m') + '</span></button>';
-      });
-      h += '<div class="tvv-nota" style="margin-top:6px">m = quanto o ponto onde pisou variou entre as voltas válidas</div></div><div>';
-      h += '<div class="tvv-zoomlin">' + zoomCurva(c, F) + '<div class="tvv-resumo"><div class="nome">' + esc(c.nome) + '</div>' +
-        (c.faixaM == null ? '' : '<div class="tvv-sub">Ponto de freada variou ' + numBR(c.faixaM) + ' m entre as voltas</div>') +
-        (F.ref ? '<div class="tvv-sub tvv-ouro">Referência = V' + F.ref.n + ' (mais rápida válida)</div>' : '') +
-        '<div class="tvv-leg"><i><svg width="16" height="16"><circle cx="8" cy="8" r="6" fill="#F5F0E0"/></svg></i>onde pisou no freio</div>' +
-        '<div class="tvv-leg"><i><svg width="16" height="16"><circle cx="8" cy="8" r="5" fill="none" stroke="#F5F0E0" stroke-width="2"/></svg></i>onde soltou</div>' +
-        '<div class="tvv-leg"><i><svg width="16" height="16"><rect x="1" y="6" width="14" height="4" fill="#F5F0E0"/></svg></i>trecho freando</div>' +
-        '<div class="tvv-leg"><i><svg width="16" height="16"><circle cx="8" cy="8" r="6.5" fill="none" stroke="rgba(245,240,224,.38)" stroke-width="1.5" stroke-dasharray="3 3"/></svg></i>linha de entrada da curva</div>' +
-        '</div></div>';
-      // tabela: uma linha por volta; muitas voltas = a referência e as 7 últimas (a tela não esconde que cortou)
-      var ps = c.passagens, corte = null;
-      if(ps.length > 8){
-        var ultimas = ps.slice(-7), refP = F.ref && ps.find(function(p){ return p.volta === F.ref.n; });
-        corte = ps.length;
-        ps = refP && ultimas.indexOf(refP) < 0 ? [refP].concat(ultimas) : ps.slice(-8);
-      }
-      var cols = [['VOLTA', 104], ['PISOU', 92], ['× REF', 92], ['FREANDO', 104], ['PERDEU', 112], ['PICO G', 84], ['G MÉDIO', 88], ['CURVA', 96], ['× REF', 80]];
-      h += '<table class="tvv-tab" data-tvv-tabela><colgroup>' + cols.map(function(cc){ return '<col style="width:' + cc[1] + 'px">'; }).join('') +
-        '</colgroup><tr>' + cols.map(function(cc){ return '<th>' + cc[0] + '</th>'; }).join('') + '</tr>';
-      ps.forEach(function(p){
-        var v = F.voltas.find(function(x){ return x.n === p.volta; });
-        h += '<tr><td class="v"><i class="tvv-ponto" style="background:' + corDaVolta(p.volta, F) + ';margin-right:7px"></i>V' + p.volta +
-          (v && !v.valida ? ' <span class="tvv-fraco" style="font-weight:400;font-size:11px">desc.</span>' : '') + '</td>';
-        if(p.freou){
-          h += '<td>' + numBR(p.pisou && p.pisou.m, 0, true) + ' m</td>' +
-            '<td class="' + (p.foraDoPonto === true ? corDif(-p.vsRefM) : '') + '">' + (p.vsRefM == null ? '—' : numBR(p.vsRefM, 0, true) + ' m') + '</td>' +
-            '<td>' + numBR(p.distM) + ' m</td><td>' + numBR(p.perdeuKmh) + ' km/h</td><td>' + numBR(p.picoG, 2) + '</td><td>' + numBR(p.gMedio, 2) + '</td>';
-        } else {
-          h += '<td colspan="6" class="msg">' + esc(p.ok ? 'não freou' : (p.motivo || 'sem medida')) + '</td>';
-        }
-        h += '<td>' + (p.tempoS == null ? '—' : numBR(p.tempoS, 2) + ' s') + '</td><td class="' + corDif(p.deltaS) + '">' +
-          (p.deltaS == null ? '—' : numBR(p.deltaS, 2, true)) + '</td></tr>';
-      });
-      h += '</table><div class="tvv-nota" style="margin-top:6px">' +
-        (corte ? 'Mostrando ' + ps.length + ' de ' + corte + ' voltas (a referência e as últimas). ' : '') +
-        'PISOU = metros da linha de entrada (− = antes) · × REF = − pisou mais cedo que a referência (até ' + numBR(F.noPontoM, 0) + ' m = no ponto, sem cor) · FREANDO = da pisada até soltar · CURVA = tempo no trecho</div>';
-      return h + '</div></div>';
+      h += '<span class="frx-leg"><i style="background:' + FR_COR.tempo + '"></i>melhor tempo no trecho' + (t.melhorTempo ? ' (V' + t.melhorTempo.volta + ' ' + numBR(t.melhorTempo.s, 2) + ' s)' : '') +
+        '<i style="background:' + FR_COR.saida + '"></i>melhor saída' + (t.melhorSaida ? ' (V' + t.melhorSaida.volta + ' ' + numBR(t.melhorSaida.kmh, 1) + ' km/h)' : '') + '</span></div>';
+      h += '<div class="frx-meio">' + frGrafico(t, F, sel) + frCartao(t, F, sel) + '</div>';
+      h += '<div class="frx-baixo">' + frDispersao(t, F, sel, 'kmhSaida', 'PONTO DE FRENAGEM × SAÍDA (KM/H)', 'km/h', 1, false) +
+        frDispersao(t, F, sel, 'tempoS', 'PONTO DE FRENAGEM × TEMPO (S)', 's', 2, true) + frFases(t, F, sel) + '</div>';
+      return h + '</div>';
     }
 
     // ── MOTOR ──
@@ -10620,6 +10835,9 @@ html,body{
   html.modo-tv.pv-arranjo #cb-live-selo.cb-replay{left:calc(var(--tv-cx,50%) - 706px * var(--tv-escala,1) + 110px * var(--tv-escala,1));
     top:calc(var(--tv-cy,50%) - 360px * var(--tv-escala,1) + 66px * var(--tv-escala,1));}
   html.modo-tv.pv-arranjo.tv-fora-geral .tv-visao{top:var(--tv-cy,50%);}
+  /* 09/11: fora da visão geral o selo do replay volta ao alto à direita, fora da visão. Sem isto a regra de cima (left) somava
+     com a de tv-fora-geral (right) e o selo virava uma faixa de ponta a ponta por cima da linha das voltas. */
+  html.modo-tv.pv-arranjo.tv-fora-geral #cb-live-selo.cb-replay{left:auto;right:calc(8px * var(--tv-escala,1));top:calc(14px * var(--tv-escala,1));}
 
   /* VOLTAS mais larga: volta + tempo na 1ª linha, diferença para a melhor embaixo, à direita */
   .pv-voltas{align-items:stretch!important;gap:4px!important;padding:0 7px;}
