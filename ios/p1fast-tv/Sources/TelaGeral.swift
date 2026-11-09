@@ -752,36 +752,27 @@ struct MapaGeral: View {
         let env = MapaGeral.envelopeOuro(desdeS: o.desdeS ?? 0, durS: o.durS ?? 7)
         guard env > 0 else { return }
         let pulso = 0.5 + 0.5 * sin(agora * 2 * .pi * 1.6)          // 0…1, a piscada
+        // 09/11 ~14h3x (Flávio: «a linha do trecho toda não está piscando quando é recorde»): o TRECHO INTEIRO pisca junto,
+        // do começo ao fim — uma camada só com a opacidade da piscada (quase apaga ↔ cheio), cor igual em toda a linha.
+        // Antes só o halo pulsava, o corpo ficava aceso direto, o degradê escurecia uma ponta e um reflexo corria por um
+        // pedaço — parecia que só parte do trecho piscava.
         func traco(_ w: CGFloat) -> StrokeStyle { StrokeStyle(lineWidth: w * u, lineCap: .round, lineJoin: .round) }
-        let caixa = trecho.boundingRect
-        let ouroPolido = Gradient(colors: [Color(hex: 0xFFF4C2), Color(hex: 0xF5CE5A), Color(hex: 0xD4A12A), Color(hex: 0xF5CE5A)])
-        // 1) halo largo, difuso, que pulsa
-        ctx.drawLayer { l in
-            l.addFilter(.blur(radius: 11 * u))
-            l.stroke(trecho, with: .color(Color(hex: 0xF7C548, (0.35 + 0.45 * pulso) * env)), style: traco(40))
-        }
-        // 2) brilho próximo
-        ctx.drawLayer { l in
-            l.addFilter(.blur(radius: 3.5 * u))
-            l.stroke(trecho, with: .color(Color(hex: 0xFFD866, (0.55 + 0.35 * pulso) * env)), style: traco(24))
-        }
-        // 3) corpo de ouro polido sobre o asfalto
-        ctx.drawLayer { l in
-            l.opacity = env
-            l.stroke(trecho, with: .linearGradient(ouroPolido, startPoint: CGPoint(x: caixa.minX, y: caixa.minY),
-                                                   endPoint: CGPoint(x: caixa.maxX, y: caixa.maxY)),
-                     style: traco(14))
-        }
-        // 4) filete claro no meio
-        ctx.stroke(trecho, with: .color(Color(hex: 0xFFF8E1, (0.55 + 0.45 * pulso) * env)), style: traco(3.2))
-        // 5) reflexo correndo: um pedaço claro que percorre o trecho do começo ao fim a cada 1,3 s
-        let fase = (agora / 1.3).truncatingRemainder(dividingBy: 1)
-        let a = max(0, fase * 1.3 - 0.15), b = min(1, fase * 1.3)
-        if b > a {
-            ctx.drawLayer { l in
-                l.addFilter(.blur(radius: 2.2 * u))
-                l.stroke(trecho.trimmedPath(from: a, to: b), with: .color(.white.opacity(0.85 * env)), style: traco(9))
+        ctx.drawLayer { tudo in
+            tudo.opacity = env * (0.12 + 0.88 * pulso)              // a linha toda acende e apaga junto
+            // 1) halo largo, difuso
+            tudo.drawLayer { l in
+                l.addFilter(.blur(radius: 11 * u))
+                l.stroke(trecho, with: .color(Color(hex: 0xF7C548, 0.8)), style: traco(40))
             }
+            // 2) brilho próximo
+            tudo.drawLayer { l in
+                l.addFilter(.blur(radius: 3.5 * u))
+                l.stroke(trecho, with: .color(Color(hex: 0xFFD866, 0.9)), style: traco(24))
+            }
+            // 3) corpo de ouro sobre o asfalto, mesma cor do começo ao fim
+            tudo.stroke(trecho, with: .color(Color(hex: 0xF5CE5A)), style: traco(14))
+            // 4) filete claro no meio
+            tudo.stroke(trecho, with: .color(Color(hex: 0xFFF4C2)), style: traco(3.2))
         }
     }
 
