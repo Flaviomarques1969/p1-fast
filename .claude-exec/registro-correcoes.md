@@ -701,3 +701,7 @@ Correção: 2 endereços escritos por inteiro; nunca escrever fetch('...') em co
 O que era: o cérebro da tela nasce vazio e alcançava o início da volta quadro a quadro; a tela mostrava o carro correndo por esses minutos (medido: 256 s + 233 s de pista nos 2 primeiros quadros de 100 ms, volta 3 de 31/10 11h19).
 Conserto: iniciar() põe o cérebro em dia antes de devolver (ainda sob «montando o replay… aguarde»); replayTique só devolve a barra enquanto «preparando» (pulo para frente segura o último quadro). Commit ae50f1449.
 Prova: node tests/node-smoke-tv-app-replay.mjs 106 ok/0 (controle: pacote antigo 99/7); smoke:tv-app rc 0; simulador: 1º quadro do replay = volta 3 em 0:01,2 e daí 1,98× constante (75,4 s de volta em 38 s). Apple TV: instalado em Release pela janela «trecho dourado» (build 14:06, commit 85fa41cc4; cerebro-tv.js do .app md5 2c7f0d55… = HEAD, com o conserto).
+
+## 2026-11-09 14h5x · CÓDIGO · ios/p1fast-tv/Sources/TelaGeral.swift (desenharOuro) · trecho dourado não piscava inteiro
+- ERRO: só o halo pulsava; o corpo ficava aceso direto, o degradê escurecia uma ponta e um reflexo corria por um pedaço → Flávio: «a linha do trecho toda não está piscando quando é recorde».
+- CORREÇÃO (ef9022dda): uma camada só com opacidade env×(0,12+0,88×pulso), cor única, sem reflexo. Prova: node-smoke-tv-trecho-dourado 28/0 (controle reprova o jeito antigo); simulador em rajada ~700 px aceso ↔ ~5 px apagado, linha inteira. Lição: «piscar» = a peça TODA acende e apaga; efeito parcial lê como defeito.
