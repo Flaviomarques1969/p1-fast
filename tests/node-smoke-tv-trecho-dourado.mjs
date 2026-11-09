@@ -142,10 +142,19 @@ t('controle: dourado por cima do carro → a régua reprova', !camada(TELA.repla
   /(\s*\/\/ TRECHO DOURADO \(09\/11, Flávio\): o trecho do recorde[\s\S]*?\.allowsHitTesting\(false\)\n\s*\})/, '').replace(
   'Canvas { ctx, tam in desenharCarro(ctx, tam, pista, x, y) }', 'Canvas { ctx, tam in desenharCarro(ctx, tam, pista, x, y) }; Canvas { ctx, tam in desenharOuro(ctx, tam, pista, linha, o, 0) }')));
 const premium = (src) => { const i = src.indexOf('private func desenharOuro'); const f = i < 0 ? '' : src.slice(i, src.indexOf('static func envelopeOuro', i));
-  return /sin\(agora \* 2 \* \.pi \* 1\.6\)/.test(f) && /\.blur\(radius: 11 \* u\)/.test(f) && /trimmedPath\(from: a, to: b\)/.test(f)
-    && /0xFFF4C2/.test(f) && /0xD4A12A/.test(f) && /TimelineView\(\.animation\)/.test(mapa(src)); };
-t('premium: halo que pisca (1,6/s), ouro polido em degradê, filete claro e reflexo correndo pelo trecho', premium(TELA));
+  // 09/11 ~14h3x (Flávio: «a linha do trecho toda não está piscando quando é recorde»): o trecho INTEIRO pisca junto —
+  // uma camada só com a opacidade da piscada; nada desenhado fora dela, nada que pinte só um pedaço (trimmedPath) nem degradê
+  const camadaUnica = /ctx\.drawLayer \{ tudo in\s*\n\s*tudo\.opacity = env \* \(0\.12 \+ 0\.88 \* pulso\)/.test(f);
+  const foraDaCamada = (f.match(/\bctx\.(stroke|fill|drawLayer)\b/g) || []).length;   // só o drawLayer do «tudo»
+  return /sin\(agora \* 2 \* \.pi \* 1\.6\)/.test(f) && /\.blur\(radius: 11 \* u\)/.test(f) && camadaUnica && foraDaCamada === 1
+    && !/trimmedPath/.test(f) && !/linearGradient/.test(f) && /0xF5CE5A/.test(f) && /0xFFF4C2/.test(f) && /TimelineView\(\.animation\)/.test(mapa(src)); };
+t('premium: o trecho INTEIRO pisca junto (1,6/s, uma camada só), halo, corpo de ouro de cor única e filete claro', premium(TELA));
 t('controle: dourado sem piscar → a régua reprova', !premium(TELA.replace('sin(agora * 2 * .pi * 1.6)', 'sin(0)')));
+t('controle: só o halo pulsando, o corpo aceso direto (o jeito antigo) → a régua reprova', !premium(TELA.replace(
+  'tudo.opacity = env * (0.12 + 0.88 * pulso)', 'tudo.opacity = env')));
+t('controle: reflexo pintando só um pedaço do trecho → a régua reprova', !premium(TELA.replace(
+  "tudo.stroke(trecho, with: .color(Color(hex: 0xFFF4C2)), style: traco(3.2))",
+  "tudo.stroke(trecho, with: .color(Color(hex: 0xFFF4C2)), style: traco(3.2))\n        ctx.stroke(trecho.trimmedPath(from: 0, to: 0.2), with: .color(.white), style: traco(9))")));
 const env = (src) => /guard durS > 0, desdeS >= 0, desdeS <= durS else \{ return 0 \}/.test(src) && /o\.durS \?\? 7/.test(src);
 t('o dourado dura o durS do cérebro (7 s) e se apaga no fim da janela', env(TELA));
 t('controle: dourado sem fim → a régua reprova', !env(TELA.replace('desdeS <= durS else { return 0 }', 'true else { return 0 }')));

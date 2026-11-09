@@ -735,8 +735,8 @@ struct MapaGeral: View {
     }
 
     /// TRECHO DOURADO (09/11, Flávio: «abordagem super premium [...] pisca em dourado, brilhante, aquele trecho por 7
-    /// segundos»): ouro em camadas sobre o asfalto do trecho — halo largo e difuso que pulsa (1,6 piscada por segundo),
-    /// corpo de ouro polido, filete claro no meio e um reflexo de luz correndo do começo ao fim do trecho, como metal.
+    /// segundos»): ouro em camadas sobre o asfalto do trecho — halo largo e difuso, brilho próximo, corpo de ouro e filete
+    /// claro no meio, e o trecho INTEIRO pisca junto (1,6 piscada por segundo).
     /// Entra em 0,35 s e se apaga no último 1,2 s da janela (pelo relógio do dado: desdeS/durS do cérebro).
     private func desenharOuro(_ ctx: GraphicsContext, _ tam: CGSize, _ pista: Pista, _ linha: [[Double]],
                               _ o: Blocos.Posicao.Ouro, _ agora: TimeInterval) {
