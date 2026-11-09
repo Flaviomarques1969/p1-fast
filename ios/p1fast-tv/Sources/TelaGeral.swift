@@ -424,20 +424,20 @@ struct NuvemForcaG: View {
                 for c in n.celulas where c.count >= 2 {
                     guard let l = c[0], let a = c[1] else { continue }
                     let int = c.count > 3 ? (c[3] ?? 0) : 0
-                    let centro = p(a * kG, -l * kG)
+                    let centro = p(a * kG, l * kG)   // Flávio 08/11: acelerar desce, frear sobe (y da tela cresce para baixo)
                     ctx.fill(Path(CGRect(x: centro.x - w / 2, y: centro.y - w / 2, width: w, height: w)),
                              with: .color(Cor.ouro.opacity(0.14 + 0.76 * int)))
                 }
             }
             // fantasma: ponto creme pequeno ATRÁS da bolinha (o G da melhor passagem válida do trecho no mesmo ponto da pista)
             if let g = n?.ghost {
-                let c = p(g.a * kG, -g.l * kG), rr = 2 * s
+                let c = p(g.a * kG, g.l * kG), rr = 2 * s
                 let bola = Path(ellipseIn: CGRect(x: c.x - rr, y: c.y - rr, width: 2 * rr, height: 2 * rr))
                 ctx.fill(bola, with: .color(CorG.creme))
                 ctx.stroke(bola, with: .color(Color(red: 2 / 255, green: 3 / 255, blue: 10 / 255).opacity(0.85)), lineWidth: 0.6 * s)
             }
             if let v = n?.vivo {
-                let c = p(v.a * kG, -v.l * kG), rr = 3.6 * s
+                let c = p(v.a * kG, v.l * kG), rr = 3.6 * s
                 let cor = v.zeroOk == true ? (CorG.fase(fase) ?? CorG.creme) : CorG.alivio
                 let bola = Path(ellipseIn: CGRect(x: c.x - rr, y: c.y - rr, width: 2 * rr, height: 2 * rr))
                 ctx.fill(bola, with: .color(cor))
@@ -447,10 +447,12 @@ struct NuvemForcaG: View {
             func texto(_ t: String, _ x: Double, _ y: Double, _ tam: Double, _ cor: Color, _ ancora: UnitPoint, _ esp: Double = 0) {
                 ctx.draw(Text(t).font(.system(size: tam * s)).tracking(esp * s).foregroundColor(cor), at: p(x, y), anchor: ancora)
             }
-            // mesma disposição da TV do navegador (desenharNuvem). Flávio 07/11 ~11h20: saíram «FORÇA G», o rótulo do trecho
-            // («<trecho> · N passagens») e a legenda do fantasma; o cérebro segue mandando rotulo/semFantasma, a tela não escreve.
-            texto("ACEL", 0, -38.5, 6, CorG.acel.opacity(0.85), .bottom, 0.6)
-            texto("FREIO", 0, 44.5, 6, CorG.freio.opacity(0.85), .bottom, 0.6)
+            // Flávio 07/11 ~11h20: saíram «FORÇA G», o rótulo do trecho («<trecho> · N passagens») e a legenda do fantasma;
+            // o cérebro segue mandando rotulo/semFantasma, a tela não escreve.
+            // Flávio 08/11 (painel p1fast-acel-freio-1935): FREIO em cima, ACEL embaixo. Só a apresentação: o dado do cérebro não muda.
+            // Catraca: tests/node-smoke-tv-nuvem-sentido.mjs
+            texto("FREIO", 0, -38.5, 6, CorG.freio.opacity(0.85), .bottom, 0.6)
+            texto("ACEL", 0, 44.5, 6, CorG.acel.opacity(0.85), .bottom, 0.6)
             // Flávio 07/11 ~17h47: saiu também o texto dos anéis (os anéis ficam) — os números da volta foram para NumerosForcaG
         }
     }
