@@ -112,3 +112,30 @@ PRÓXIMO: 1) copiar TelaReplay/ModeloTV/ArquivoReplay atuais para a cópia-teste
 - caminhos9 (com o conserto, 1 rodada, robô imprimindo o focar) PASSOU rc=0: A–F ok; C «Fechar» cima → V3 [col2] e 1 s depois segue em col2.
   Placar do caso C até aqui: sem conserto 2 ok / 2 falha (caminhos2,7 × 5,6); com conserto 1 ok (9) + 1 inválida (8, montagem).
 - caminhos10: ×3 até falhar, mesmo pacote → scratchpad eb88f7bc…/caminhos10.log.
+- caminhos10 (×3 até falhar, COM o conserto): 1ª passou (C → V3 col2), 2ª FALHOU (C → V1 col3, 1 s depois igual) → o «pede de novo» NÃO resolve.
+  Placar C com conserto: 2 ok / 1 falha (9, 10a × 10b). Não vale instalar na TV ainda.
+- caminhos11: cópia-teste com DIAG legível pelo robô (texto invisível «diag-foco»: MV=onMoveCommand, p=pedido, c=conferência, f/g=focado antes/
+  depois do pedido, k=coluna mudou) e o teste imprime «[diag]» no C; ×5 até falhar → scratchpad eb88f7bc…/caminhos11.log.
+- caminhos11 (diag) 1ª passou «k2 MV2 k3 p2u3 … c2» · 2ª FALHOU «k2 k3 MV3 p3u3 … c3» → CAUSA PROVADA: o nativo põe o foco na col3 e
+  ultimaColuna vira 3 ANTES do onMoveCommand chegar; o app pede a coluna errada. (o «pede de novo» não age porque n já é 3)
+- CONSERTO 2 (12h3x, backup TelaReplay.swift.bak-20261109-1235): @State colunaDoRodape, gravada pelo aoFocarNaColuna do RODAPÉ (quando o
+  foco entra no rodapé); voltarAColuna usa colunaDoRodape ?? ultimaColuna. Pedido + conferência continuam. Cópia-teste e limpa = worktree
+  (cmp), teste da cópia restaurado sem [focar]/[diag]. caminhos12: ×5 até falhar → scratchpad eb88f7bc…/caminhos12.log.
+- 12h4x pedido da janela «P1FAST - limite da pista pelos dados» (imac-c9): reempacotei Resources/cerebro-tv.js com a fonte dela (POSICAO_LIMITE_M)
+  + a minha → md5 36985e51… (antes 05227a4f…, backup cerebro-tv.js.bak-20261109-1240 nesta pasta); provar-cerebro 84/84, tv-app-replay 101/0.
+  Liberado para ela reempacotar sozinha. A instalação na TV desta obra usa o pacote da cópia limpa (sem a mudança dela).
+- caminhos12 (CONSERTO 2, ×5 até falhar): 1ª PASSOU inteira (C → V3 col2; E/F → col3). 2ª: MONTAGEM falhou de novo («V3» não apareceu em 40 s,
+  igual caminhos8 → RÉGUA: o robô não chega à sessão 11h19) e A em cascata; mesmo assim C voltou à COL2 (V1 2:42 da col2) e E/F à col3.
+  Placar do caso C com conserto 2: 2/2 na coluna certa (antes: 2 falhas em 5 com conserto 1 / sem conserto).
+- PRÓXIMO: (1) régua da montagem: abrirJanelaCheia — tornar o passo «11h19» robusto (esperar a lista de sessões e focar por coluna/linha;
+  ver [focar] de caminhos8×9) e rodar ×5 de novo até ≥4 inteiras; (2) instalar pela cópia limpa (TelaReplay já = worktree, cerebro 05227a4f…);
+  (3) smoke tv-app-replay já 101/0; fechar «nada a migrar»; liberar território p1tv-replay-foco-1109.
+
+## RETOMADA 1109-1245b (09/11 ~13h) — passe × conferido
+- Passe bate: território p1tv-replay-foco-1109 desta janela; TelaReplay/ModeloTV/ArquivoReplay da cópia-teste e da limpa = worktree (cmp);
+  cerebro-tv.js das duas = 05227a4f… (pacote desta obra).
+- Causa da montagem (caminhos12 2ª rodada, log): depois do «31» o robô apertou baixo/cima/baixo e 29× esquerda sem focar «11h19» → o alvo vinha
+  de allElementsBoundByIndex (preso à POSIÇÃO na lista) enquanto a coluna ainda se montava = RÉGUA.
+- Conserto da régua (só na cópia-teste; backup scratchpad 7bf1c278…/CaminhosDoFlavioUITests.antes-montagem.swift): estavel() espera o botão
+  parar (2 leituras a 0,6 s) e o devolve preso ao RÓTULO exato; cada passo confere que o próximo botão apareceu (até 3 tentativas).
+- caminhos13: ×5 até falhar → scratchpad 7bf1c278…/caminhos13.log; impressão digital antes 6071c697… (digital-antes.txt).

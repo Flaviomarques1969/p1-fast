@@ -253,14 +253,18 @@ struct JanelaEscolha: View {
     /// a última coluna (1, 2 ou 3) que teve o foco; «cima» no rodapé volta para ela (voltarA = pedido em curso)
     @State private var ultimaColuna = 2
     @State private var voltarA: Int? = nil
+    /// a coluna de onde o foco DESCEU para o rodapé, gravada quando o rodapé ganha o foco (ver voltarAColuna)
+    @State private var colunaDoRodape: Int? = nil
 
     /// «cima» no rodapé: pede o foco no botão marcado da última coluna (ou no primeiro dela). O pedido vale um instante
     /// (o pedirFoco do BotaoReplay só age quando liga) e é feito depois do movimento nativo, por cima dele.
     /// 09/11 12h (caso C, caminhos5/6 × 2/7): o movimento nativo às vezes termina DEPOIS do pedido e o foco fica na coluna
     /// vizinha (col2 → rodapé → cima caía no V1 da col3). Por isso o pedido CONFERE: se o foco caiu em outra coluna, pede de
     /// novo (no máximo 2 vezes a mais, ~0,6 s no total).
+    /// 09/11 12h3x (diag caminhos11): às vezes o movimento nativo põe o foco na coluna vizinha ANTES de o «cima» chegar aqui,
+    /// e ultimaColuna já virou a vizinha (k2 k3 MV3). Por isso a coluna de volta é a gravada quando o foco ENTROU no rodapé.
     private func voltarAColuna() {
-        pedirColuna(ultimaColuna, sobra: 2)
+        pedirColuna(colunaDoRodape ?? ultimaColuna, sobra: 2)
     }
 
     private func pedirColuna(_ n: Int, sobra: Int) {
@@ -605,6 +609,7 @@ struct JanelaEscolha: View {
             .disabled(!p.podeReplay)
         }
         .padding(.horizontal, 24).padding(.vertical, 18)
+        .environment(\.aoFocarNaColuna) { colunaDoRodape = ultimaColuna }
         .focusSection()
         .onMoveCommand { d in if d == .up { voltarAColuna() } }
     }

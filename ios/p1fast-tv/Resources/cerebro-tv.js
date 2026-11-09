@@ -1,5 +1,5 @@
 // GERADO por ios/p1fast-tv/tools/empacotar-cerebro.mjs — NÃO EDITAR À MÃO.
-// impressao-da-fonte: cd1a9b6fb9b0ae83
+// impressao-da-fonte: 386c6777bc60c4ca
 // fontes (43): ios/p1fast-tv/tools/entrada-cerebro.js, ios/p1fast-tv/tools/replay-do-app.js, src/domain/geo.js, src/domain/velocidade.js, web/cockpit/arquivo-sessoes.js, web/cockpit/catalogo-treinos.js, web/cockpit/cockpit-state.js, web/cockpit/geo.js, web/cockpit/gps-fonte-unica.js, web/cockpit/historico-velocidades.js, web/cockpit/mensagens-pedagogicas.js, web/cockpit/pista-brasilia-commandbox.js, web/cockpit/pista-oficial-brasilia.js, web/cockpit/supabase-config.js, web/cockpit/trecho-detector.js, web/cockpit/treino-stint.js, web/cockpit/velocidade.js, web/command-box/cerebro/barra-freada.js, web/command-box/cerebro/catalogo-replay.js, web/command-box/cerebro/cerebro-freadas.js, web/command-box/cerebro/cerebro-gps-tv.js, web/command-box/cerebro/cerebro-pagina-volta.js, web/command-box/cerebro/cerebro-replay.js, web/command-box/cerebro/cerebro-tv-blocos-gps.js, web/command-box/cerebro/cerebro-tv-sinal.js, web/command-box/cerebro/cerebro-tv-visoes.js, web/command-box/cerebro/chegada-gps.js, web/command-box/cerebro/comparacao-replay.js, web/command-box/cerebro/delta-trecho-historico.js, web/command-box/cerebro/freadas-mapa.js, web/command-box/cerebro/hora-do-gps.js, web/command-box/cerebro/lado-do-g.js, web/command-box/cerebro/traseira-giro.js, web/command-box/cerebro/trechos-volta.js, web/command-box/cerebro/troca-marcha-g.js, web/command-box/cerebro/velocidades-extremas.js, web/command-box/cerebro/volta-sozinha.js, web/command-box/pista-cb-polyline.js, web/command-box/replay-escolha.js, web/command-box/replay-tv.js, web/command-box/tipos-curva-brasilia.js, web/command-box/trechos-brasilia.js, web/command-box/video-tv.js
 (() => {
   var __defProp = Object.defineProperty;
@@ -2523,6 +2523,8 @@
   var MAPA_U_POR_M = (Math.hypot(_ax.x - _o.x, _ax.y - _o.y) / 107.127 + Math.hypot(_ay.x - _o.x, _ay.y - _o.y) / 110.54) / 2;
   var PISTA_LARGURA_M = 12;
   var ASFALTO_MEIA_U = PISTA_LARGURA_M / 2 * MAPA_U_POR_M;
+  var POSICAO_LIMITE_M = 11.5;
+  var POSICAO_LIMITE_U = POSICAO_LIMITE_M * MAPA_U_POR_M;
   var ESCAPE_MEIA_U = 15;
   var POSICAO_CENTRO_FRAC = 0.05;
   var FANTASMA_JANELA_FRAC = 5e-3;
@@ -3075,6 +3077,8 @@
         base: "pista do mapa",
         meiaU: ASFALTO_MEIA_U,
         meiaM: mPorU ? r16(ASFALTO_MEIA_U * mPorU) : null,
+        limiteU: r22(POSICAO_LIMITE_U),
+        limiteM: POSICAO_LIMITE_M,
         fresco: !!s.fresco,
         fase: faseG(q),
         p: q.p,
@@ -3084,11 +3088,11 @@
       if (u == null || Math.abs(u) > ESCAPE_MEIA_U) return { ...base, carro: null, ghost: null, verde: null, motivo: "fora da pista do mapa (box ou saída)" };
       const ponto2 = (w) => ({
         u: r16(w),
-        frac: r35(Math.max(-1, Math.min(1, w / ASFALTO_MEIA_U))),
+        frac: r35(Math.max(-1, Math.min(1, w / POSICAO_LIMITE_U))),
         m: mPorU ? r16(w * mPorU) : null,
-        alem: Math.abs(w) > ASFALTO_MEIA_U
+        alem: Math.abs(w) > POSICAO_LIMITE_U
       });
-      const carro = { ...ponto2(u), lado: Math.abs(u) <= POSICAO_CENTRO_FRAC * ASFALTO_MEIA_U ? "centro" : u < 0 ? "esquerda" : "direita" };
+      const carro = { ...ponto2(u), lado: Math.abs(u) <= POSICAO_CENTRO_FRAC * POSICAO_LIMITE_U ? "centro" : u < 0 ? "esquerda" : "direita" };
       const lista = s.trechos && s.trechos.lista || [];
       let ghost = null, semFantasma = !melhorV ? "falta uma volta válida fechada" : !va ? "o carro ainda não cruzou a chegada nesta tela" : null;
       if (melhorV && va) {
