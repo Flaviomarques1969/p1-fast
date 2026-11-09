@@ -66,7 +66,7 @@ struct Freadas: Decodable {
     struct XY: Decodable { let x: Double; let y: Double }
     struct Ponto: Decodable { let m: Double?; let x: Double?; let y: Double?; let kmh: Double? }
     struct Passagem: Decodable {
-        let volta: Int; let ok: Bool; let motivo: String?; let freou: Bool?   // 09/11: cerebro-freadas.js manda ok:false sem freou; exigir derrubava o pacote
+        let volta: Int; let ok: Bool; let motivo: String?; let freou: Bool
         let pisou: Ponto?; let soltou: Ponto?; let minima: Ponto?
         let distM: Double?; let perdeuKmh: Double?; let picoG: Double?; let gMedio: Double?
         let tempoS: Double?; let deltaS: Double?; let vsRefM: Double?

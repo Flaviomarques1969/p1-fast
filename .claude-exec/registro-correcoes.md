@@ -705,3 +705,8 @@ Prova: node tests/node-smoke-tv-app-replay.mjs 106 ok/0 (controle: pacote antigo
 ## 2026-11-09 14h5x · CÓDIGO · ios/p1fast-tv/Sources/TelaGeral.swift (desenharOuro) · trecho dourado não piscava inteiro
 - ERRO: só o halo pulsava; o corpo ficava aceso direto, o degradê escurecia uma ponta e um reflexo corria por um pedaço → Flávio: «a linha do trecho toda não está piscando quando é recorde».
 - CORREÇÃO (ef9022dda): uma camada só com opacidade env×(0,12+0,88×pulso), cor única, sem reflexo. Prova: node-smoke-tv-trecho-dourado 28/0 (controle reprova o jeito antigo); simulador em rajada ~700 px aceso ↔ ~5 px apagado, linha inteira. Lição: «piscar» = a peça TODA acende e apaga; efeito parcial lê como defeito.
+
+## 2026-11-09 20h · CÓDIGO · ios/p1fast-tv/Sources/Cerebro.swift (Frenagem.Passagem) · aba Frenagem do app em «Aguardando o cérebro» no stint de 31/10 13h35
+O que era: (1) o replay só mostrava volta já FECHADA no instante (stint de 1 volta = vazio); (2) no app, passagem ok:false («sem o zero do box») vem SEM `freou`; o Swift exigia o campo e descartava o pacote inteiro.
+Conserto: replay usa a sessão inteira (cerebro-replay.js sessaoInteira); `freou: Bool?` + `== true` em TelaFrenagem.swift. Freadas NÃO tinham o defeito (freadasEnxuto sempre manda `freou`).
+Prova: tests/node-smoke-tv-app-replay.mjs seção 13 128/0 (controle «freou obrigatório» reprova; enxuto sem freou reprova); smoke:tv-app rc 0; simulador mostra V1 2:39.360 no 1º quadro; Release instalado e aberto na Apple TV.

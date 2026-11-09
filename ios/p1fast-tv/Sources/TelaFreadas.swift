@@ -203,7 +203,7 @@ struct TelaFreadas: View {
                         if v?.valida == false { Text("desc.").font(.system(size: 18)).foregroundColor(Cor.texto3) }
                     }
                     .frame(width: Self.colunas[0].1, alignment: .leading)
-                    if p.freou == true {
+                    if p.freou {
                         celula(numBR(p.pisou?.m, sinal: true) + " m", 1)
                         celula(p.vsRefM.map { numBR($0, sinal: true) + " m" } ?? "—", 2, cor: p.foraDoPonto == true ? corDif(p.vsRefM.map { -$0 }) : Cor.texto1)
                         celula(numBR(p.distM) + " m", 3)
@@ -253,7 +253,7 @@ struct MapaCurva: View {
             // caixa = entrada/ápice/saída + todos os pontos de freada, já girados, com folga
             var caixa: [(Double, Double)] = []
             if let e = curva.entrada { caixa.append(giro.aplicar(e.x, e.y)) }
-            for p in curva.passagens where p.freou == true {
+            for p in curva.passagens where p.freou {
                 for q in [p.pisou, p.soltou] { if let x = q?.x, let y = q?.y { caixa.append(giro.aplicar(x, y)) } }
             }
             guard !caixa.isEmpty else { return }
@@ -286,7 +286,7 @@ struct MapaCurva: View {
                            with: .color(Cor.texto3), style: StrokeStyle(lineWidth: 2, dash: [6, 6]))
             }
 
-            for ps in curva.passagens where ps.freou == true {
+            for ps in curva.passagens where ps.freou {
                 guard let a = ps.pisou, let ax = a.x, let ay = a.y else { continue }
                 let cor = corDaVolta(ps.volta, freadas)
                 let ini = p(ax, ay)
@@ -300,7 +300,7 @@ struct MapaCurva: View {
                 ctx.fill(Path(ellipseIn: CGRect(x: ini.x - 11, y: ini.y - 11, width: 22, height: 22)), with: .color(cor))
             }
             let marcados = curva.passagens.compactMap { ps -> (Int, CGPoint, String)? in
-                guard ps.freou == true, let a = ps.pisou, let ax = a.x, let ay = a.y else { return nil }
+                guard ps.freou, let a = ps.pisou, let ax = a.x, let ay = a.y else { return nil }
                 return (ps.volta, p(ax, ay), "V\(ps.volta)  " + numBR(a.m, sinal: true) + " m")
             }.sorted { $0.1.y < $1.1.y }
             let passo = 44.0

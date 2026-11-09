@@ -481,9 +481,10 @@ for (nome, txt) in amostras {
             let q = try dec.decode(TiqueReplay.self, from: d)
             let bruto = try JSONSerialization.jsonObject(with: d) as! [String: Any]
             let lidos: [String: Bool] = ["quadro": q.quadro != nil, "posicao": q.posicao != nil, "blocos": q.blocos != nil,
-                "mapa": q.mapa != nil, "freadas": q.freadas != nil, "motor": q.motor != nil, "suspensao": q.suspensao != nil]
-            let faltou = lidos.filter { k, lido in !lido && bruto[k] != nil && !(bruto[k] is NSNull) }.map { $0.key }.sorted()
-            saida[nome] = faltou.isEmpty ? "ok" : "não leu " + faltou.map { "\($0): " + erroDoPacote($0, bruto[$0]!) }.joined(separator: " | ")
+                "mapa": q.mapa != nil, "freadas": q.freadas != nil, "motor": q.motor != nil, "suspensao": q.suspensao != nil,
+                "frenagem": q.frenagem?.pacote != nil]
+            let faltou = lidos.filter { k, lido in !lido && brutoDe(bruto, k) != nil && !(brutoDe(bruto, k) is NSNull) }.map { $0.key }.sorted()
+            saida[nome] = faltou.isEmpty ? "ok" : "não leu " + faltou.map { "\($0): " + erroDoPacote($0, brutoDe(bruto, $0)!) }.joined(separator: " | ")
         } catch { saida[nome] = "\(error)" }
     } else { saida[nome] = "amostra sem tipo" }
 }
@@ -500,15 +501,8 @@ if (spawnSync('which', ['swiftc']).status !== 0) {
   const semSelo = JSON.parse(amostras.tiqueTocando); delete semSelo.quadro.selo;
   const semVersao = JSON.parse(amostras.vistaComp); delete semVersao.versao;
   const lote = { ...amostras, tiqueControleSemSelo: JSON.stringify(semSelo), vistaControleSemVersao: JSON.stringify(semVersao) };
-  const dir = mkdtempSync(join(tmpdir(), 'replay-swift-'));
   try {
-    const fontes = new URL('../ios/p1fast-tv/Sources/', import.meta.url);
-    writeFileSync(join(dir, 'main.swift'), LEITOR);
-    for (const f of ['Cerebro.swift', 'ArquivoReplay.swift']) writeFileSync(join(dir, f), readFileSync(new URL(f, fontes)));
-    writeFileSync(join(dir, 'amostras.json'), JSON.stringify(lote));
-    execFileSync('swiftc', ['-swift-version', '5', '-o', join(dir, 'leitor'), join(dir, 'Cerebro.swift'), join(dir, 'ArquivoReplay.swift'),
-      join(dir, 'main.swift')], { stdio: 'pipe' });
-    const r = JSON.parse(execFileSync(join(dir, 'leitor'), [join(dir, 'amostras.json')]).toString());
+    const r = lerNoSwift(lote);
     for (const k of ESPERADAS) t('Swift lê ' + k, r[k] === 'ok', r[k]);
     t('quadro do replay comparando com outra sessão (melhor sem número) chega ao Swift', r.tiqueTocando === 'ok'
       && JSON.parse(amostras.tiqueTocando).quadro.melhor.n === null, r.tiqueTocando);
@@ -516,6 +510,20 @@ if (spawnSync('which', ['swiftc']).status !== 0) {
     t('controle: janela sem «versao» NÃO é lida', r.vistaControleSemVersao && r.vistaControleSemVersao !== 'ok', r.vistaControleSemVersao);
   } catch (e) {
     t('compilar e rodar o leitor Swift', false, String(e.stderr || e.message).slice(0, 600));
+  }
+}
+/** Compila os decodificadores DO APP (Cerebro.swift + ArquivoReplay.swift) com o LEITOR e lê o lote de amostras.
+ *  `trocar(nome, texto)` permite montar um controle a partir da FONTE (ex.: voltar um campo a obrigatório). */
+function lerNoSwift(lote, trocar = (nome, txt) => txt) {
+  const dir = mkdtempSync(join(tmpdir(), 'replay-swift-'));
+  try {
+    const fontes = new URL('../ios/p1fast-tv/Sources/', import.meta.url);
+    writeFileSync(join(dir, 'main.swift'), LEITOR);
+    for (const f of ['Cerebro.swift', 'ArquivoReplay.swift']) writeFileSync(join(dir, f), trocar(f, readFileSync(new URL(f, fontes), 'utf8')));
+    writeFileSync(join(dir, 'amostras.json'), JSON.stringify(lote));
+    execFileSync('swiftc', ['-swift-version', '5', '-o', join(dir, 'leitor'), join(dir, 'Cerebro.swift'), join(dir, 'ArquivoReplay.swift'),
+      join(dir, 'main.swift')], { stdio: 'pipe' });
+    return JSON.parse(execFileSync(join(dir, 'leitor'), [join(dir, 'amostras.json')]).toString());
   } finally { rmSync(dir, { recursive: true, force: true }); }
 }
 
@@ -579,6 +587,38 @@ console.log('13) stint com UMA volta (31/10 13h35, queixa do Flávio 09/11): a F
   t('controle: índice feito sem o cérebro (cópia JSON) ainda dá a sessão inteira pela passada de reserva',
     (() => { const ixCopia = JSON.parse(JSON.stringify(ixTarde)); const rc = criarReplay({ pontos: ptsTarde, criarCerebro: criar, indice: ixCopia, stint: st[0].k });
       const si = rc.sessaoInteira(); return !!si && igual(criarFrenagemDaSessao().ler(si.cerebro, si.snap), frRegua) && !('sessaoInteira' in JSON.parse(JSON.stringify(ixTarde))); })());
+  // 09/11 ~20h (2º defeito, só no app): passagem que a conta NÃO mediu (ok:false, «sem o zero do box») vem SEM `freou`; o Swift
+  // exigia o campo, descartava o pacote INTEIRO e a aba do app ficava em «Aguardando o cérebro» mesmo com a web certa.
+  // Ida e volta pelo leitor do app sobre o tique REAL deste stint (frenagem + freadas), com controle montado da fonte.
+  const tiqueReal = Z.replayTique(0, QUAIS + ',frenagem');
+  const semFreou = o => !o || typeof o !== 'object' ? 0 : Array.isArray(o) ? o.reduce((s, x) => s + semFreou(x), 0)
+    : (('volta' in o && 'ok' in o && !('freou' in o)) ? 1 : 0) + Object.values(o).reduce((s, x) => s + semFreou(x), 0);
+  const tq = JSON.parse(tiqueReal);
+  const nFr = semFreou(tq.frenagem && tq.frenagem.pacote);
+  t('régua: o tique real das 13h35 traz passagem sem «freou» na frenagem (o caso do defeito)', nFr > 0, nFr);
+  // freadas: o app recebe o pacote ENXUTO (cerebro-tv-visoes.js freadasEnxuto), que SEMPRE escreve `freou: !!p.freou` — a aba
+  // Freadas do app nunca teve este defeito. Cobrança na fonte: se o enxuto deixar de mandar o campo, o Freadas.Passagem do Swift
+  // (que exige `freou`) cai no mesmo buraco.
+  const visoesSrc = readFileSync(new URL('../web/command-box/cerebro/cerebro-tv-visoes.js', import.meta.url), 'utf8');
+  const enxutoFreou = src => /function freadasEnxuto[\s\S]*?passagens: c\.passagens\.map\(\(p\) => \(\{[^}]*freou: !!p\.freou/.test(src);
+  t('freadas: o pacote enxuto do app sempre traz «freou» (cerebro-tv-visoes.js)', enxutoFreou(visoesSrc) && semFreou(tq.freadas) === 0, semFreou(tq.freadas));
+  t('controle: enxuto sem «freou: !!p.freou» reprova', !enxutoFreou(visoesSrc.replace('freou: !!p.freou', 'freou: p.freou')));
+  if (spawnSync('which', ['swiftc']).status !== 0) {
+    console.log('  PULADO ida e volta da frenagem: sem compilador Swift nesta máquina (só no Mac)');
+  } else {
+    try {
+      const lote13 = { tiqueFrenagem13h35: tiqueReal };
+      const r13 = lerNoSwift(lote13);
+      t('Swift do app lê o tique real das 13h35 inteiro (a Frenagem e as Freadas chegam à tela)', r13.tiqueFrenagem13h35 === 'ok', r13.tiqueFrenagem13h35);
+      // controle: com `freou` obrigatório de novo (o Cerebro.swift de antes do conserto), o leitor TEM de acusar as duas abas
+      const voltaObrigatorio = (f, txt) => f !== 'Cerebro.swift' ? txt : txt.replace(/let freou: Bool\?/g, 'let freou: Bool');
+      const rc13 = lerNoSwift(lote13, voltaObrigatorio);
+      const acFr = rc13.tiqueFrenagem13h35 || '';
+      t('controle: com «freou» obrigatório (Swift antigo) o leitor acusa «não leu frenagem»', /^não leu .*frenagem: /.test(acFr), acFr.slice(0, 200));
+    } catch (e) {
+      t('compilar e rodar o leitor Swift (13h35)', false, String(e.stderr || e.message).slice(0, 600));
+    }
+  }
   Z.replaySair();
 }
 
