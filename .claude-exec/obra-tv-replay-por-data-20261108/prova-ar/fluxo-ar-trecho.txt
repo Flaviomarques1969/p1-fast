@@ -1,0 +1,9 @@
+7.5s trechos da V2: 15 ["Reta → CURVA 01 3,32 s","CURVA 01 9,48 s","Reta → CURVA 2 13,92 s","CURVA 2 9,88 s","Reta → CURVA DA JUNÇÃO 12,00 s","CURVA DA JUNÇÃO 13,36 s","Reta → CURVA DA BRUXA 14,92 s","CURVA DA BRUXA 8,64 s","Reta → CURVA DA RETA OPOSTA 7,88 s","CURVA DA RETA OPOSTA 9,96 s","Reta → CURVA DO PLACAR 9,12 s","CURVA DO PLACAR 10,12 s"]
+8.1s depois de escolher o que tocar: Tocar: Reta → CURVA 2 · V2 · 31/10 11h19 / Comparar com: sem comparação
+8.1s opções de comparação: ["V1 14,88 s  ","V2 13,92 s   [bloqueada: é a mesma passagem]","V3 13,92 s melhor","V4 13,88 s resfriamento"]
+8.7s com comparação: Tocar: Reta → CURVA 2 · V2 · 31/10 11h19 / Comparar com: Reta → CURVA 2 · V1 · 31/10 11h19
+8.9s controle (V2 consigo mesma): {"t":"V2 13,92 s  ","dis":true,"title":"é a mesma passagem"}
+9.5s URL do replay: tv=1&replay-tv=sessao-2026-10-31T14-19-34-408&volta=2&trecho=3&comparar=sessao-2026-10-31T14-19-34-408%3A1%3A3
+18.8s selo de comparação na tela: "COMPARANDO COM Reta → CURVA 2 · V1 · 31/10 11h19 LOOP · Reta → CURVA 2 "
+18.8s botões do replay: ["tocar / pausar | ","velocidade (toque: a próxima) | 2×","pesquisar outra data, stint, volta ou trecho e a comparação | Escolher"]
+18.8s CONSOLE (0): 

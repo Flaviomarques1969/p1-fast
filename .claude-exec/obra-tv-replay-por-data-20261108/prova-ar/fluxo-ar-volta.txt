@@ -1,0 +1,8 @@
+9.0s depois de escolher o que tocar: Tocar: V2 · 31/10 11h19 / Comparar com: sem comparação
+9.0s opções de comparação: ["V1 2:42,600  ","V2 2:38,680   [bloqueada: é a mesma volta]","V3 2:37,320 melhor","V4 2:57,040 resfriamento"]
+9.6s com comparação: Tocar: V2 · 31/10 11h19 / Comparar com: V3 · 31/10 11h19
+9.8s controle (V2 consigo mesma): {"t":"V2 2:38,680  ","dis":true,"title":"é a mesma volta"}
+10.9s URL do replay: tv=1&replay-tv=sessao-2026-10-31T14-19-34-408&volta=2&comparar=sessao-2026-10-31T14-19-34-408%3A3
+20.2s selo de comparação na tela: "COMPARANDO COM V3 · 31/10 11h19 LOOP · volta 2 5:30,7 / 14:01,0"
+20.2s botões do replay: ["tocar / pausar | ","velocidade (toque: a próxima) | 2×","pesquisar outra data, stint, volta ou trecho e a comparação | Escolher"]
+20.2s CONSOLE (0): 

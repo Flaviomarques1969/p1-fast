@@ -123,3 +123,22 @@ P1 Fast publica sem frase (carimbo-ambiente.py l.843) — publicar faz parte da 
 - Passe bate: território p1box-replay-data-1108 vivo nesta janela (ttys005); git status = só os 4 meus (mockup, replay-tv.js,
   catraca replay-escolha, esta FICHA); package.json/ios/ultima-tarefa NÃO aparecem modificados; último commit 2c8012cad (auto-save 21:35).
 - Sigo do item 2 do passe: commit dos 4 → git archive → montar → prévia → conferir → promover → no ar: lista de sessões + foto + PLANO + aba.
+
+### 1108-2222 — publicação
+- Commit 2ed335e5e (os 4). Pacote `git archive 2ed335e5e` → montar-p1box-tv: 111 arquivos (base do ar 41 idênticos);
+  × pacote do ar (pacote-novo-dpl_7yoche): entram 3 (replay-escolha.js, cerebro/catalogo-replay.js, cerebro/comparacao-replay.js),
+  mudam 4 (tv/index.html, cerebro-replay.js, cerebro-tv-blocos-gps.js, replay-tv.js), saem 0 — = git diff b4e1f5cb5..2ed335e5e (7 arquivos, todos meus).
+  Pasta: scratchpad 1cf1ede0…/arq-2ed335e5e/dist/p1box-tv; lista copiada em p1box-tv-LISTA-dpl_G97f.sha256 (nesta pasta).
+- PRÉVIA dpl_G97fXL86A56Ch62t9Fw7qEZSQwVV (https://p1box-dtms17d2p-flaviomarques-6007s-projects.vercel.app, protegida):
+  conferir-p1box-no-ar 111/111 sha1, 2 controles reprovaram → APROVADO.
+- AR de antes = dpl_9gp7ZqFBqhNmBU5ozmVnKJbCtxQG (inspect p1box.vercel.app 22h3x). Voltar:
+  `npx vercel promote dpl_9gp7ZqFBqhNmBU5ozmVnKJbCtxQG --yes` em dist/p1box-tv.
+- PROMOÇÃO barrada pelo filtro do Claude Code («Production Deploy») → linha «!» para ele.
+- 23h01 PROMOVIDO por ele com «!» → a Vercel criou dpl_EgQvDBqbnsYDYGsSFyFP1BduibeL (inspect p1box.vercel.app = production, Ready).
+  conferir-p1box-no-ar: 111/111 sha1 = pacote de 2ed335e5e, 2 controles reprovaram → APROVADO. Endereços: replay-escolha.js,
+  catalogo-replay.js, comparacao-replay.js, arquivo-sessoes.js, /tv/, /tv/?tv=1, / = 200; controle inexistente = 404.
+- Prova NO AR (Chrome de controle 9340, 1920×1080, https://p1box.vercel.app/tv/?tv=1; fotos e saída em prova-ar/):
+  volta: V2 × V3 → selo «COMPARANDO COM V3 · 31/10 11h19 LOOP · volta 2», V2 consigo mesma bloqueada («é a mesma volta»), console 0;
+  trecho: «Reta → CURVA 2» V2 × V1 → selo «COMPARANDO COM Reta → CURVA 2 · V1 · 31/10 11h19», controle «é a mesma passagem», console 0.
+  Lista de sessões lida no ar (31/10: 11h11, 11h19, 13h35); leitura direta com origem p1box.vercel.app = 200 e allow-origin do site.
+- Voltar: `npx vercel promote dpl_9gp7ZqFBqhNmBU5ozmVnKJbCtxQG --yes` em dist/p1box-tv. OBRA ENCERRADA.
