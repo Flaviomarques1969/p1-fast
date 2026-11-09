@@ -369,3 +369,75 @@ e seguir PLANO itens 3–5 (Swift).
 - Passe × conferido: território p1tv-nav-1109 é desta janela (ttys006, ios/p1fast-tv + esta pasta); ficha termina no PONTO DE PARADA
   1109-0938; cópia scratchpad ff11fbd1…/copia/ios/p1fast-tv = worktree (diff -rq Sources e Resources vazio); nada medido nem mexido.
   Segue: instrumento na cópia → medir simulador e Apple TV → triagem do «confuso» → consertar → provar antes × depois.
+## INSTRUMENTO ESCRITO 09/11 ~09h5x (retomada 1109-0938) — SÓ NA CÓPIA ff11fbd1…/copia/ios/p1fast-tv, NADA COMPILADO AINDA
+- Impressão digital do ALVO (worktree, md5 dos md5 de Sources/*.swift + Sources/App/*.swift + Resources/cerebro-tv.js) ANTES da medição:
+  359d89bc187775566c56418b21170798 (guardada em scratchpad 517c2129…/digital-antes.txt). Conferir de novo DEPOIS; mudou = «NÃO VALE».
+- Código lido nesta retomada (não reler): ModeloTV UM ObservableObject; TelaRaiz, FaixaVisoes, BotaoDoSelo, BarraDoReplay, JanelaEscolha e
+  TelaGeral(linha 91) observam o modelo inteiro. Suspeitos fortes: (1) `quadro` publicado a CADA tique 10 Hz mesmo parado (Quadro não é
+  Equatable) → árvore inteira refaz o corpo 10×/s, inclusive a JanelaEscolha aberta (dezenas de BotaoReplay com @FocusState+animação);
+  (2) `mensagens += 1` (@Published) a CADA mensagem do canal (5/s com carro, emissor) em main.async próprio → passada extra de desenho por
+  mensagem; só a TelaTV (não usada) lê; (3) todas as chamadas do Cerebro (gps, amostra, quadro, posicao, blocos, mapa, freadas, video) são
+  JS SÍNCRONO no fio principal, sem JIT na Apple TV; (4) lerEscolha 3×/s decodifica a janela inteira.
+- Feito na cópia: Sources/Medidor.swift NOVO (sentinela 50 ms do fio principal → p50/p95/p99/máx, >50/>100 ms; tempos por nome; contas/s;
+  relatório por FASE + pulso 5 s; print + Documents/medir.log); Cerebro.swift: todo invokeMethod passa por inv() → «js.<porta>», decodificar
+  → «dec.<Tipo>»; ArquivoReplay.swift: invA() → «arq.<porta>», decodificar → «arqdec.<Tipo>»; ModeloTV.swift: didSet «pub.<var>» em todo
+  @Published, objectWillChange → «modelo.mudou», ida-e-volta «e2e.tique/abrir/acao.<a>/vista», «cmd.<a>»; roteiro -replay-prova com fases
+  aovivo (-medir-aovivo N, padrão 15 s) → janela-abrindo → janela-escolhendo → janela-parada → replay-montando → replay-pausado →
+  replay-tocando (20 s) → janela-no-replay (6 cliques em voltas, loga ms de cada) → janela-no-replay-parada → replay-tocando-2 →
+  aovivo-final → fim.
+- FALTA no instrumento: `let _ = Medidor.um.conta("corpo.<Tela>")` 1ª linha do body de TelaRaiz, FaixaVisoes, BotaoDoSelo (TelaVisoes/
+  TelaReplay), BarraDoReplay, JanelaEscolha, TelaGeral (TelaGeral.swift:93). Depois: `xcodegen generate` na cópia (arquivo novo), compilar
+  simulador (`xcrun simctl list devices | grep 8867B2A6` p/ id completo; -derivedDataPath scratchpad ff11fbd1…/dd).
+- Cenário AO VIVO COM CARRO: emissor .claude-exec/obra-appletv-20261102/emissor-canal-teste.mjs <sessao .json.gz> (só canal de teste
+  cockpit-bubi-dev-appletv) + app com `-canal cockpit-bubi-dev-appletv`. Rodar 2 medições: sem carro (só -replay-prova) e com emissor.
+## PONTO DE PARADA 1109-0943
+- Passe /Users/imac/.claude/retomadas/20261109-0943-p1fast.md; seguir do PRÓXIMO PASSO (contadores de corpo → compilar cópia → medir).
+## RETOMADA 1109-0943 (09/11, depois do /clear)
+- Passe × conferido: território p1tv-nav-1109 é desta janela (ttys006); impressão digital do worktree AGORA = 359d89bc… (igual à de antes);
+  cópia difere do worktree só em Cerebro/ArquivoReplay/ModeloTV + Medidor.swift novo (o instrumento). Segue: contadores de corpo → compilar → medir.
+## MEDIDO 09/11 ~10h (retomada 1109-0943) — impressão digital do worktree depois = 359d89bc187775566c56418b21170798 (antes 359d89bc…; igual = medição VALE)
+- Instrumento completo na cópia (7 contadores de corpo: TelaRaiz, FaixaVisoes, BotaoReplay, BotaoDoSelo, BarraDoReplay, JanelaEscolha, TelaGeral).
+  Logs em scratchpad ff11fbd1…/: medir-sim-semcarro.log, medir-tv-semcarro.log (Debug), medir-tv-semcarro-rel.log (Release),
+  medir-tv-comcarro-rel.log (Release + emissor cockpit-bubi-dev-appletv), medir-tv-semcarro-rel2.log (CONTROLE, rodando no fim da vez).
+- Simulador (Mac, Debug): espera do fio principal p95 ≤ 21 ms em todas as fases; BotaoReplay refaz o corpo até 584/s com a janela aberta.
+- APPLE TV, DEBUG (= como o instalar-na-appletv.sh instala hoje), sem carro: espera p50 49–141 ms, p95 62–212 ms; replay redesenha 3,7–4,9/s.
+- APPLE TV, RELEASE, sem carro: espera p50 0–12 ms, p95 23–36 ms; replay redesenha 8,4–10,2/s. => modo de compilação é causa grande.
+- APPLE TV, RELEASE, COM CARRO (emissor 5 msg/s): espera p50 45–146 ms, p95 60–170 ms — volta ao nível do Debug. A TRIAR: o controle
+  rel2 (Release sem carro, de novo) separa «aparelho aquecido» × «carro». Suspeitos com carro: mensagens += 1 (5/s, invalida a árvore
+  inteira; só a TelaTV não usada lê), TimelineView(.animation) 60 fps (TelaGeral.swift 649/908/921/1157) com o carro andando, LiveKit
+  com -canal. js.gps só 2,1 ms × 5/s.
+- Janela: indexar a sessão segura a fila serial do motor até 7,5–7,8 s (arq.respostaPlano máx) — clique na janela nesse tempo espera.
+  replayTique 46–83 ms nos primeiros ~25 s do replay, depois 9–13 ms.
+- RÉGUA: «clique → janela marcou 300–430 ms» do roteiro é artefato (vista() lê a cada 300 ms); a medida certa é e2e.acao.* (4–200 ms).
+- ATENÇÃO: na Apple TV está instalada a CÓPIA INSTRUMENTADA (Release). Ao fim da obra reinstalar o app REAL (worktree) e abrir sem argumento.
+- Conserto 1 candidato: instalar-na-appletv.sh (.claude-exec/obra-appletv-20261102/, fora do território reservado — conferir antes)
+  -configuration Debug → Release (+ caminho Release-appletvos). Conserto 2: o que a triagem com carro apontar.
+## RETOMADA 1109-0959 (09/11 10h01, depois do /clear)
+- Passe × conferido: território p1tv-nav-1109 desta janela (ttys006); controle rel2 TERMINOU («FIM do roteiro», 10:00): Release SEM carro,
+  de novo = p50 0,0–15,2 ms, p95 14–42 ms em todas as fases (medir-tv-semcarro-rel2.log) — igual ao rel. => aparelho NÃO estava aquecido;
+  a CAUSA do lento em Release é o CARRO (fluxo ao vivo). Segue: ler contadores com × sem carro e isolar o suspeito na CÓPIA.
+## TRIAGEM DO CARRO 09/11 10h0x–10h1x (retomada 1109-0959) — impressão digital do worktree 359d89bc… antes (= de sempre); app real intocado
+- Cópia ganhou (backup scratchpad a1d56dd5…/copia-sources-antes-chaves.tgz; editor a1d56dd5…/editar_copia.py): contadores anim.* dentro das 3
+  TimelineView (carroMapa, fantasma, carroFaixa, piso), tempos cv.* dos Canvas (mapa, carroMapa, piso, barraFreada, faixaVolta), rx.gps.* no
+  CanalAoVivo (callback no fundo, encode 0,1 ms, ~0,9 KB/msg) e chaves -sem-anim[-mapa|-faixa|-piso] -sem-msgconta -sem-gps.
+- APPLE TV, RELEASE, COM CARRO (emissor 4,9 msg/s chegando, animações 60 quadros/s rodando), 4 rodadas 10:04–10:12 (a1d56dd5…/var-*.log;
+  a da base salva como var-release-comcarro.log): espera do fio principal p50 0,0–0,3 / p95 8–25 ms ao vivo e no replay; pior fase
+  janela-no-replay p50 13–21 / p95 44–49 ms. As 3 chaves NÃO mudam nada => o carro NÃO é causa. A rodada lenta de 09:56
+  (medir-tv-comcarro-rel.log) foi o APARELHO ocupado naquele intervalo (mesmo JS 2,1 ms, tela redesenhando 6,6 × 15/s; controles antes e
+  depois rápidos) — régua/ambiente, não sistema. Desligar animação ou contador NÃO entra como conserto.
+- O que AINDA demora em Release (var-release-comcarro.log): botões da janela e2e.acao.* 11–28 ms (ok); ESCOLHER A SESSÃO: arq.respostaPlano
+  máx 8.039 ms e e2e.vista máx 7.911 ms (indexar a sessão no JS sem JIT segura a fila serial do MotorArquivo; aperto nesse tempo espera
+  e a janela não atualiza nem o aviso = «botão demora / confuso»); apertar REPLAY: e2e.vista 3.539 ms; replayTique 49–81 ms no começo.
+- Rodando no fim da vez: (a) bg b7dapo7yj = cópia em DEBUG compilada+instalada+medida com carro → a1d56dd5…/var-debug-comcarro.log
+  (e variantes-dbg.log) — confirma ou não o Debug lento de novo; (b) emissor bg bo789jqfk (log a1d56dd5…/emissor.log) — PARAR ao fim
+  (TaskStop bo789jqfk ou pkill -f emissor-canal-teste).
+- PRÓXIMO: 1) ler var-debug-comcarro.log (p50 ≥ 40 = Debug confirmado 2×). 2) conserto A: instalar-na-appletv.sh (.claude-exec/
+  obra-appletv-20261102/, fora do território: reivindicar soma) -configuration Debug → Release e Debug-appletvos → Release-appletvos, backup
+  antes. 3) conserto B (aviso honesto): MotorArquivo (ArquivoReplay.swift:221 responder) marca «ocupado» enquanto respostaPlano roda
+  (contador atômico; voltar{} publica no ModeloTV) e a JanelaEscolha mostra no topo «carregando a sessão…» + colunas apagadas, ignorando
+  apertos repetidos; idem «montando o replay…» no iniciar. 4) provar: mesmo instrumento antes × depois + prova-controle-remoto 0 falhas +
+  npm run smoke:tv-app; instalar o APP REAL (worktree) em Release na «Apple Cinema (4)» e abrir sem argumento.
+## RETOMADA 1109-1014 (09/11 10h15, depois do /clear)
+- Passe × conferido: medição Debug com carro AINDA RODANDO às 10:15 (rodar-variantes.sh base, var-base.log, fase janela-no-replay-parada);
+  fases já gravadas dão p50 47–150 ms (aovivo 47, janela-escolhendo 88, replay-tocando 96, janela-no-replay 150) => Debug lento confirmado 2×.
+  Emissor vivo (pid 22793, 650/871 s). Segue: esperar FIM → parar emissor/simulador → conserto A (instalador Release) → conserto B (aviso).

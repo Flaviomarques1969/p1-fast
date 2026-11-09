@@ -169,9 +169,20 @@ final class MotorArquivo: @unchecked Sendable {
     /// Falha ao abrir o motor (sem pacote, sem porta) ou a última exceção do JS — só lidas na fila.
     private var falhaAoAbrir: String?
     private var ultimoErroJS: String?
+    /// Avisa a tela quando o motor entra (texto) e sai (nil) de um trabalho que pode ser longo — indexar a sessão baixada
+    /// (até ~8 s na Apple TV) e montar o replay (~4 s). Medido 09/11 (obra «navegação lenta»): sem esse aviso a janela
+    /// ficava parada e cada aperto entrava na fila atrás. Chamado na thread principal, na ordem da fila.
+    private let aoOcupar: (@MainActor (String?) -> Void)?
 
-    init() {
+    init(aoOcupar: (@MainActor (String?) -> Void)? = nil) {
+        self.aoOcupar = aoOcupar
         fila.async { [self] in abrirMotor() }
+    }
+
+    /// Na fila: entra (texto) ou sai (nil) do trabalho longo. A thread principal recebe na mesma ordem dos `pronto`.
+    private func ocupar(_ motivo: String?) {
+        guard let f = aoOcupar else { return }
+        voltar { f(motivo) }
     }
 
     private func abrirMotor() {
