@@ -686,3 +686,13 @@ Correção: 2 endereços escritos por inteiro; nunca escrever fetch('...') em co
 - ERRO: a borda da posição era 6 m da linha do meio, mas as voltas limpas de 31/10 vão até 7,3–7,7 m (14h19) e 10,8 m (16h35, GPS pior) no p99 → o carro «saía» em 14–29% dos pontos de volta limpa (medir-por-volta.mjs em .claude-exec/medicao-limite-pista-20261109/).
 - CORREÇÃO (7e32b26f1): POSICAO_LIMITE_M = 11,5 m no cérebro; TelaGeral x() anda só até PisoCorrendo.meiaCaminhoDoCarro → no limite a roda encosta na borda, nunca na zebra.
 - PROVA: tests/node-smoke-tv-limite-pista.mjs 11 ok/0 (com controles), no `npm run smoke:tv-app` (rc 0, 84/21/36/29/14/11/7/101); simulador A12A773C, 40 fotos do replay 31/10 11h19 V3 andando: carro sempre no asfalto, perto da borda nas fotos 37–40, nunca na zebra.
+
+## 2026-11-09 13h19 · CÓDIGO · ios/p1fast-tv/Sources/TelaReplay.swift (do rodapé, «cima» caía na coluna errada)
+- ERRO: na janela REPLAY · ESCOLHER, da coluna 2 descer ao rodapé e apertar cima às vezes levava à coluna 3: o foco nativo já tinha posto ultimaColuna = 3 ANTES do onMoveCommand chegar, e o app pedia a coluna errada (diag caminhos11: «k2 k3 MV3 p3»).
+- CORREÇÃO: @State colunaDoRodape gravada quando o foco ENTRA no rodapé; voltarAColuna usa colunaDoRodape ?? ultimaColuna (pedido + conferência mantidos). O «pede de novo» do conserto 1 sozinho NÃO resolvia (caminhos10: 1 falha em 2).
+- PROVA: UITest CaminhosDoFlavioUITests/testCaminhos ×5 até falhar = 5/5 passaram, caso C → «V3» [col2] nas 5 (scratchpad 7bf1c278…/caminhos14.log; impressão do app antes = depois 0fb9dbb7…). Régua da montagem também consertada (alvo preso ao rótulo, sobe do rodapé).
+
+## 2026-11-09 13h4x · CONDUTA · Apple TV «Apple Cinema (4)» (instalação a partir de cópia parcial)
+- ERRO: às 13h19 a TV foi instalada de uma cópia limpa SEM o TelaGeral/CurvaDaPista/cérebro do dia → voltaram 3 consertos já entregues (faixa curvando, carro na zebra/limite, freada variando na faixa de baixo). Flávio: «mudou nada».
+- LIÇÃO: a Apple TV é UMA só; instalar sempre pelo worktree inteiro (instalar-na-appletv.sh), depois de `npm run smoke:tv-app` + faixa-fina, e conferir no build o md5 do cerebro-tv.js = worktree e TelaGeral/CurvaDaPista compilados. Cópia parcial só para simulador.
+- PROVA: 13h44 instalado pelo worktree (smoke:tv-app rc 0; faixa-fina 18/0; cerebro-tv.js do .app = worktree 36985e51…; TelaGeral e CurvaDaPista no log do build; processo p1fast-tv 1965 vivo na TV).
