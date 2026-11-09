@@ -56,12 +56,12 @@ function rodar(arq) {
       const gs = fi.melhor.g.slice(f0, f1 + 1).filter(x => x != null);
       if (f1 - f0 + 1 >= 3 * (g1 - g0 + 1)) res++;
       const amp = Math.max(...gs) - Math.min(...gs);
-      if (amp >= 0.3 && Math.min(...gs) <= -0.6) varia++;
+      if (amp >= 0.3 && Math.min(...gs) <= -0.5) varia++;
       rev.push({ casasGrossas: g1 - g0 + 1, casasFinas: f1 - f0 + 1, gMin: Math.min(...gs), gMax: Math.max(...gs) });
     }
     t('7 freadas da melhor volta', f.melhor.freadas.length === 7, f.melhor.freadas.length);
     t('toda freada tem ≥ 3× mais pontos na linha fina que na faixa grossa', res === f.melhor.freadas.length, rev);
-    t('em toda freada a força varia (pico ≤ −0,6 G e variação ≥ 0,3 G) — não é reta', varia === f.melhor.freadas.length, rev);
+    t('em toda freada a força varia (pico ≤ −0,5 G e variação ≥ 0,3 G) — não é reta', varia === f.melhor.freadas.length, rev);
   }
   // meio da volta: a atual fina vai só até o carro
   const c = criarCerebroGpsTv({ guardarVoltas: true });

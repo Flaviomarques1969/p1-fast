@@ -1,0 +1,23 @@
+# Obra FAIXA FINA — freada/aceleração reais na faixa «VOLTA INTEIRA · VELOCIDADE» (pedido Flávio 09/11/2026)
+Auditoria (31/10, scratchpad 0153164d…/auditoria/auditar-faixa.mjs): RaceBox grava 85–113 pts por freada (25/s); faixa juntava
+em 4–7 casas de ~27 m ligadas por reta; força G não aparecia. Conserto (DEV, worktree tv-box-aovivo, NADA commitado ainda):
+- cerebro-tv-blocos-gps.js: FAIXA_FINA 1000, linhaFina(), faixa.fina {casas,gCheio 1.2,freioG −0.1,melhor{kmh,g,gFonte},atual{…,ate}}.
+- mockup (TV web): fxLinhaForca — atual vermelho/azul, largura 1,9+3,6×|G|/1,2 (style inline); melhor pela fina.
+- Cerebro.swift (struct Fina) + TelaGeral.swift FaixaVolta (linhaFina/linhaForca); pacote cerebro-tv.js reempacotado (b8ee5c5b…).
+Provas: tests/node-smoke-tv-faixa-fina.mjs 18/0 (controle versão antiga: 4 falhas); 11 provas da TV iguais à base; provar-cerebro
+84/84; build simulador BUILD SUCCEEDED. Custo: pacote 0,47→0,60 ms, maior 23→44 KB (4×/s).
+Backup antes: scratchpad 0153164d…/auditoria/backup/ (4 arquivos).
+FALTA: 1) foto no simulador da faixa (freada engrossando/afinando); 2) TV web aberta e conferida; 3) commit só destes arquivos +
+  incluir faixa-fina no npm run smoke; 4) conferir se a instalação da janela imac-36 (11h1x) já levou isto à Apple TV — senão
+  instalar-na-appletv.sh; 5) liberar território p1fast-faixa-fina-1109. Produção (p1box) não tocada.
+
+## RETOMADA 1109-1111b (09/11 ~11h3x)
+- Passe dizia: NADA commitado. Conferido: o auto-save d73775880 (11:00) já gravou os arquivos da obra; restava só o ajuste da catraca.
+- Catraca: limite da freada −0,6 → −0,5 G = RÉGUA (triagem: 7 freadas, gMin −0,72/−0,76/−0,66/−0,73/−0,69/−0,59/−0,74; variação ≥ 0,66 G
+  em todas; a de −0,59 é freada leve real). 18/0. package.json: smoke:tv-faixa-fina + entrada no npm run smoke (backup scratchpad 962be7c9…/package.json.antes-faixa-fina).
+- npm run smoke: PARA no schema-parity 11/4 — falha ANTERIOR à obra (cópia 985abefb1 de 10:18 dá o mesmo 11/4; tabelas volta_sozinha/stint_catalogo_item).
+  Resto da corrente rodado um a um (scratchpad 962be7c9…/resto-resultado.txt).
+- TV web (servidor-replay 5207, replay 31/10 v3 × melhor v2): 185 trechos, 36 de freio, largura 1,9–4,15 px; foto scratchpad 962be7c9…/faixa-recorte.png.
+- Apple TV: build Release 11:11 (instalação da janela «Apple TV: navegação lenta») tem cerebro-tv.js md5 f7c1baa7… = worktree; arquivos da obra mudaram
+  pela última vez 10:59 → a TV JÁ tem a faixa fina; não reinstalar.
+- Observação (não feita): legenda «melhor e freadas (casa 27 m)» — a linha da melhor agora é ~5 m; texto subestima, não engana a favor.
