@@ -710,3 +710,8 @@ Prova: node tests/node-smoke-tv-app-replay.mjs 106 ok/0 (controle: pacote antigo
 O que era: (1) o replay só mostrava volta já FECHADA no instante (stint de 1 volta = vazio); (2) no app, passagem ok:false («sem o zero do box») vem SEM `freou`; o Swift exigia o campo e descartava o pacote inteiro.
 Conserto: replay usa a sessão inteira (cerebro-replay.js sessaoInteira); `freou: Bool?` + `== true` em TelaFrenagem.swift. Freadas NÃO tinham o defeito (freadasEnxuto sempre manda `freou`).
 Prova: tests/node-smoke-tv-app-replay.mjs seção 13 128/0 (controle «freou obrigatório» reprova; enxuto sem freou reprova); smoke:tv-app rc 0; simulador mostra V1 2:39.360 no 1º quadro; Release instalado e aberto na Apple TV.
+
+## 2026-11-09 20h2x · CÓDIGO · web/command-box/cerebro/cerebro-frenagem-trecho.js (serieDensa) · gráfico de G da Frenagem desenhava G sem o zero do box
+O que era: em 31/10 13h35 (sem zero do box) a linha de G saía deslocada ~−0,5 G (reta acelerando marcava −0,45; G pela velocidade +0,03 a +0,12); a medida já recusava, o gráfico não.
+Conserto: série só leva G com z === true nos dois pontos; app e TV web já pulam G nulo. Pacote do app reempacotado (a733b578d4fda92f).
+Prova: node-smoke-tv-app-replay 130/0 (13h35 sem G; controle 11h19 com G; conta antiga reprova com 1434 pontos); smoke:tv-app rc 0; tv-visoes 120/0; arquitetura 69/0; frenagem-trecho 23/0; simulador sem a linha; Apple TV instalada.

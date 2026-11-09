@@ -571,6 +571,13 @@ console.log('13) stint com UMA volta (31/10 13h35, queixa do Flávio 09/11): a F
   t('1º quadro do replay: Frenagem ok, com a volta do stint e trechos (sem «nenhuma volta fechada»)',
     fr && fr.ok === true && fr.voltas.length >= 1 && fr.trechos.length > 0, fr && [fr.ok, fr.motivo, fr.voltas.length, fr.trechos.length]);
   t('1º quadro = a casa da TV do navegador sobre a sessão inteira (igual número a número)', fr && igual(fr, frRegua), fr && [fr.voltas.length, frRegua.voltas.length]);
+  // 09/11 ~20h10 (Flávio: «a força G negativa é maior do que a positiva?»): sem o zero do box o G desta sessão sai deslocado
+  // ~−0,5 G (reta acelerando marcava −0,45). A medida já recusava; o GRÁFICO também não pode desenhar esse G.
+  const gsDe = f => f.trechos.flatMap(tr => tr.series.flatMap(se => se.pts.map(q => q.g)));
+  t('sem o zero do box (13h35): o gráfico da Frenagem não leva linha de G (só km/h)', frRegua.trechos.length > 0 && gsDe(frRegua).every(g => g === null)
+    && gsDe(frRegua).length > 0, gsDe(frRegua).filter(g => g !== null).length);
+  { const siM = ixManha.sessaoInteira, frM = criarFrenagemDaSessao().ler(siM.cerebro, siM.snap), gM = gsDe(frM);
+    t('controle: com o zero do box (11h19) o gráfico continua com a linha de G', gM.filter(g => g !== null).length > gM.length / 2, [gM.filter(g => g !== null).length, gM.length]); }
   // tocar até o fim do stint (o loop volta ao começo): a aba NUNCA apaga
   let apagou = 0, versao = q1.frenagem.versao, novos = 0;
   for (let i = 0; i < 1200; i++) {

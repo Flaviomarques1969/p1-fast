@@ -80,7 +80,9 @@ function serieDensa(pts, dEnt, deM, ateM) {
     if (!a || !b || d < a.d - 0.5 || d > b.d + 0.5) continue;      // fora da passagem: não inventa ponto
     const f = b.d > a.d ? Math.min(1, Math.max(0, (d - a.d) / (b.d - a.d))) : 0;
     const kmh = a.kmh != null && b.kmh != null ? r1(a.kmh + (b.kmh - a.kmh) * f) : null;
-    const g = a.gl != null && b.gl != null ? r2(a.gl + (b.gl - a.gl) * f) : null;
+    // 09/11 (Flávio: «a força G negativa é maior do que a positiva?»): sem o zero do box o G sai deslocado (31/10 13h35: −0,5 G
+    // em reta acelerando) — a medida já recusa (medirFrenagem); o gráfico também não desenha G que não vale.
+    const g = a.gl != null && b.gl != null && a.z === true && b.z === true ? r2(a.gl + (b.gl - a.gl) * f) : null;
     out.push({ m, kmh, g });
   }
   return out;
