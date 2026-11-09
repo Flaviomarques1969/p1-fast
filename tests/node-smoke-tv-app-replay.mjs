@@ -259,8 +259,8 @@ const tq = (dt, quais = QUAIS) => {
   t('marcas das voltas na linha do tempo = as da web', igual(JSON.parse(P.replayMarcas()), marcasDoReplay(repWeb)));
   let n = 0;
   while (n++ < 2000 && (!tq(100) || ult.barra.info.some(l => /^preparando/.test(l[0].t)))) { /* prepara em fatias */ }
-  repWeb.passo(100);
-  t('preparou (sem «preparando») e abre PAUSADO em 2× com o loop da volta', ult && !ult.barra.tocando && ult.barra.velocidade === '2×'
+  repWeb.tocar(); repWeb.passo(100);   // 09/11: no app o replay nasce tocando (a web, pausada) — a web toca junto
+  t('preparou (sem «preparando») e abre TOCANDO em 2× com o loop da volta', ult && ult.barra.tocando && ult.barra.velocidade === '2×'
     && ult.barra.loop === 'volta', ult && ult.barra);
   t('tempo do cérebro = o da web', ult && ult.tCerebro === repWeb.tCerebro(), [ult && ult.tCerebro, repWeb.tCerebro()]);
   const q = ult.quadro;
@@ -275,8 +275,7 @@ const tq = (dt, quais = QUAIS) => {
     ['posicao', 'blocos', 'freadas', 'motor', 'suspensao'].filter(k => ult[k] == null));
   t('só o que foi pedido vem (quais = "quadro")', (() => { const x = tq(0, 'quadro'); return x.quadro && x.mapa === undefined && x.blocos === undefined; })());
   // tocar: os dois andam junto
-  t('Play: replayComando("tocar")', P.replayComando('tocar') === true);
-  repWeb.alternar();
+  // 09/11: já toca sozinho — ninguém aperta Play (o Play/Pause do controle pausa, seção 8)
   for (let i = 0; i < 10; i++) { tq(200); repWeb.passo(200); }
   const eW = repWeb.estado(), sW = repWeb.cerebro().snapshot(repWeb.tCerebro());
   t('tocando 2 s a 2×: o tempo andou 4 s, igual à web', ult.barra.tocando && ult.tCerebro === repWeb.tCerebro(), [ult.tCerebro, repWeb.tCerebro()]);
@@ -342,6 +341,66 @@ console.log('10) lista da nuvem fora do ar (caminho infeliz)');
     v.erro && /não deu para ler a lista da nuvem: arquivo da nuvem respondeu 500/.test(v.status) && v.data.aviso === 'sem lista de sessões', [v.status, v.data.aviso]);
   t('controle: sem lista, Replay recusado', JSON.parse(a2.P1TV.escolhaReplay()).ok === false);
   listaFalha = false;
+}
+
+console.log('12) stint rápido (09/11): o motor já baixa e indexa as sessões do dia mais recente ANTES da janela abrir');
+{
+  // régua da fonte: dia mais recente da lista da web, a mais nova primeiro, até MAX_SESSOES_EM_CACHE − 2 (= 4)
+  const esperadas = diasRegua[0].sessoes.filter(s => !s.dev).map(s => s.id).reverse().slice(0, 4);
+  const getsDe = (pedidos, id) => pedidos.filter(p => decodeURIComponent(p.url).includes('sessao_id=eq.' + id));
+  const blocosDe = id => Math.ceil((NUVEM.get(id).find(x => x.parte === 0).total - 1) / PARTES_POR_PEDIDO);
+  t('régua: a pré-carga cobre as 3 sessões de 31/10, a das 16h35 (13h35 local) primeiro', esperadas.length === 3 && esperadas[0] === S_TARDE, esperadas);
+
+  const a3 = abrirApp(), Q = a3.P1TV;
+  t('o pacote expõe arquivoPreCarregar', typeof Q.arquivoPreCarregar === 'function');
+  Q.arquivoLigar(a3.pedir);
+  t('arquivoPreCarregar responde na hora (não segura a fila)', Q.arquivoPreCarregar() === true);
+  const totalGets = 1 + esperadas.reduce((n, id) => n + 1 + blocosDe(id), 0);
+  await esperar(() => a3.pedidos.length >= totalGets);
+  for (let i = 0; i < 50; i++) await tique();
+  t('janela fechada o tempo todo: escolhaVista = "null"', Q.escolhaVista() === 'null');
+  t('GETs da pré-carga: 1 lista + total e blocos de cada sessão (' + totalGets + ')', a3.pedidos.length === totalGets, a3.pedidos.length);
+  const ordem = esperadas.map(id => a3.pedidos.findIndex(p => getsDe([p], id).length));
+  t('ordem: a mais nova baixa primeiro, uma sessão por vez', ordem.every((x, i) => x > 0 && (i === 0 || x > ordem[i - 1])), ordem);
+
+  Q.escolhaAbrir();
+  await esperar(() => a3.vista().data.sessoes.length > 0 || a3.vista().erro);
+  const antes = a3.pedidos.length;
+  const v = JSON.parse(Q.escolhaAcao('sessao', S_TARDE));
+  const stR = stintsDaSessao(ixTarde);
+  t('clicou na sessão pré-carregada: stints NA HORA, na própria resposta do clique (= stintsDaSessao da web)',
+    stR.length > 0 && igual(v.tocar.stints.map(s => [s.k, s.voltas.map(x => x.n)]), stR.map(s => [s.k, s.voltas])) && !/baixando/.test(v.status),
+    [v.status, v.tocar.aviso, v.tocar.stints.length]);
+  for (let i = 0; i < 20; i++) await tique();
+  t('nenhum GET novo da sessão depois do clique', getsDe(a3.pedidos.slice(antes), S_TARDE).length === 0, a3.pedidos.slice(antes).map(p => p.url));
+  const k = v.tocar.stints[0] && v.tocar.stints[0].k;
+  const r = JSON.parse(Q.escolhaAcao('stint', null, k));
+  t('stint escolhido na hora: Replay liberado sem comparação', r.pe.podeReplay && !r.pe.motivo, r.pe);
+  Q.escolhaFechar();
+
+  // caminho infeliz: abre a janela e clica na sessão ENQUANTO a pré-carga ainda baixa → aviso «baixando», sem GET em dobro
+  const a4 = abrirApp(), Z = a4.P1TV;
+  Z.arquivoLigar(a4.pedir); Z.arquivoPreCarregar();
+  await esperar(() => getsDe(a4.pedidos, S_TARDE).length >= 1);
+  Z.escolhaAbrir();
+  await esperar(() => a4.vista().data.sessoes.length > 0 || a4.vista().erro);
+  const vz = JSON.parse(Z.escolhaAcao('sessao', S_TARDE));
+  t('clique no meio da pré-carga: «baixando a sessão…» honesto, sem stints inventados', /baixando a sessão/.test(vz.status) && vz.tocar.stints.length === 0, [vz.status, vz.tocar.stints.length]);
+  await esperar(() => a4.vista().tocar.stints.length > 0 || a4.vista().erro);
+  for (let i = 0; i < 50; i++) await tique();
+  t('… e os stints chegam sozinhos quando a pré-carga termina', a4.vista().tocar.stints.length === stR.length && !a4.vista().status, a4.vista().status);
+  t('a sessão baixou UMA vez só (1 total + ' + blocosDe(S_TARDE) + ' blocos)', getsDe(a4.pedidos, S_TARDE).length === 1 + blocosDe(S_TARDE), getsDe(a4.pedidos, S_TARDE).length);
+  Z.escolhaFechar();
+
+  // controle: sem pré-carregar, o mesmo clique NÃO tem stints na hora e vai à nuvem
+  const a5 = abrirApp(), C = a5.P1TV;
+  C.arquivoLigar(a5.pedir);
+  C.escolhaAbrir();
+  await esperar(() => a5.vista().data.sessoes.length > 0 || a5.vista().erro);
+  const vc = JSON.parse(C.escolhaAcao('sessao', S_TARDE));
+  t('controle: sem pré-carregar, o clique mostra «baixando» e nenhum stint', /baixando a sessão/.test(vc.status) && vc.tocar.stints.length === 0, vc.status);
+  await tique();
+  t('controle: sem pré-carregar, o clique faz GET da sessão', getsDe(a5.pedidos, S_TARDE).length >= 1, a5.pedidos.length);
 }
 
 console.log('11) ida e volta: o Swift do app lê o texto EXATO de cada porta (Cerebro.swift + ArquivoReplay.swift)');

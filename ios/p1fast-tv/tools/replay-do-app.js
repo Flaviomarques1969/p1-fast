@@ -117,13 +117,22 @@ export function criarArquivoReplay({ criarCerebro, orcamentoMs = 60, relogio = (
   const indiceDe = id => { const x = indices.get(id); return x && x !== 'carregando' && !x.erro ? x : null; };
 
   // ── estado da janela: cópia fiel de abrirEscolhaReplay (replay-escolha.js) ──────────────────────────────────────
+  const statusBaixando = id => { const q = quandoDaSessao(id); return 'baixando a sessão ' + (q ? q.diaRotulo + ' ' + q.hora : id) + '…'; };
   function pedirIndice(id) {
-    if (!id || indices.has(id) || !S) return;
+    if (!id || !S) return;
+    // já vindo pelo pré-carregamento: só diz na janela que está chegando
+    if (indices.get(id) === 'carregando') { S.status = statusBaixando(id); S.erro = false; mudou(); return; }
+    if (indices.has(id)) return;
+    buscarIndice(id);
+  }
+  /** Baixa e indexa UMA sessão para o cache (com ou sem a janela aberta). Devolve a promessa (o pré-carregamento encadeia). */
+  function buscarIndice(id) {
+    if (!id || indices.has(id)) return Promise.resolve();
     indices.set(id, 'carregando');
     caberNoCache();
-    const q = quandoDaSessao(id);
-    S.status = 'baixando a sessão ' + (q ? q.diaRotulo + ' ' + q.hora : id) + '…'; S.erro = false; mudou();
-    Promise.resolve().then(() => carregar(id)).then(r => {
+    if (S) { S.status = statusBaixando(id); S.erro = false; }
+    mudou();
+    return Promise.resolve().then(() => carregar(id)).then(r => {
       const pontos = (r && r.pontos) || [];
       if (!pontos.length) throw new Error('sessão sem pontos de GPS');
       const indice = indexarSessao(pontos, criarCerebro);
@@ -140,9 +149,29 @@ export function criarArquivoReplay({ criarCerebro, orcamentoMs = 60, relogio = (
       mudou();
     }).catch(e => {
       indices.set(id, { erro: String((e && e.message) || e) });
-      if (S) { S.status = 'não deu para abrir a sessão: ' + String((e && e.message) || e); S.erro = true; }
+      if (S && (S.sessao === id || S.compSessao === id)) { S.status = 'não deu para abrir a sessão: ' + String((e && e.message) || e); S.erro = true; }
       mudou();
     });
+  }
+
+  /**
+   * 09/11 (Flávio: «enquanto eu escolho, já carrega os stints; clicou no stint, mostra na hora»). Chamado ANTES da
+   * janela — no arranque do motor do arquivo: lê a lista e baixa+indexa as sessões do dia mais recente (a mais nova
+   * primeiro, até MAX_SESSOES_EM_CACHE − 2, uma por vez). Indexar trava a fila do motor (~8 s por sessão na Apple TV);
+   * com a janela fechada ninguém espera. Na janela, essas sessões abrem do cache: os stints aparecem na hora.
+   * → Promise<quantas sessões ficaram prontas>
+   */
+  function preCarregar() {
+    if (!listar) return Promise.resolve(0);
+    return Promise.resolve()
+      .then(() => ultimaLista || listar().then(l => (ultimaLista = sessoesPorData(l, { incluirDev }))))
+      .then(dias => {
+        const d = dias && dias[0];
+        const ids = d ? d.sessoes.filter(s => !s.dev).map(s => s.id).reverse().slice(0, MAX_SESSOES_EM_CACHE - 2) : [];
+        return ids.reduce((p, id) => p.then(() => buscarIndice(id)), Promise.resolve())
+          .then(() => ids.filter(id => indiceDe(id)).length);
+      })
+      .catch(() => 0);
   }
 
   function escolherDia(dia) {
@@ -346,6 +375,10 @@ export function criarArquivoReplay({ criarCerebro, orcamentoMs = 60, relogio = (
     const trecho = p.trecho != null ? p.trecho : undefined;
     const stint = p.stint != null ? p.stint : undefined;
     const replay = criarReplay({ pontos: ix.pontos, criarCerebro: criarDaTela, indice: ix.indice, orcamentoMs, volta, trecho, stint });
+    // 09/11 (Flávio: «dê o play lá, já entra executando; se quiser configurar, clica no botão»): no APP o replay nasce
+    // TOCANDO (a TV do navegador segue nascendo pausada). Seguro antes de preparar: o passo() só anda o relógio depois que
+    // o cérebro da tela está em dia (!construindo && emDia).
+    replay.tocar();
     rp = { replay, principal: p, comp: comparacao ? pedido : null, rotuloComp: comparacao ? comparacao.rotulo : null,
       rotuloCurto: rotuloCurtoDoReplay(p.sessao), geracao: ++geracao };
     mexeuEm = relogio();
@@ -387,7 +420,7 @@ export function criarArquivoReplay({ criarCerebro, orcamentoMs = 60, relogio = (
   function sair() { rp = null; mudou(); }
 
   return {
-    ligar, abrir, fechar, acao, vista, iniciar, tique, comando, sair,
+    ligar, abrir, fechar, acao, vista, iniciar, tique, comando, sair, preCarregar,
     /** O replay tocando agora (ou null): { replay, principal, comp, rotuloComp, rotuloCurto, geracao }. */
     atual: () => rp,
     marcas: () => (rp ? marcasDoReplay(rp.replay) : []),

@@ -276,6 +276,8 @@ globalThis.P1TV = {
   /** Liga o GET do arquivo da nuvem pelo `pedir` do Swift (a resposta volta por respostaPlano). */
   arquivoLigar(pedir) { if (typeof pedir !== 'function') return false; arquivo.ligar(fetchPeloSwift(pedir)); return true; },
   /** Abre a janela «REPLAY · ESCOLHER» (com replay tocando, começa do que toca). Devolve a vista em JSON. */
+  /** 09/11: no arranque do motor do arquivo, baixa e indexa as sessões do dia mais recente (a janela as abre na hora). */
+  arquivoPreCarregar() { arquivo.preCarregar(); return true; },
   escolhaAbrir() { arquivo.abrir(); return vistaJson(); },
   /** Um clique da janela: a (mes|dia|sessao|stint|volta|trecho|sem-comp|comp-dia|comp-sessao|comp-volta), v texto,
    *  n número (volta, ou k do stint), i trecho. Devolve a vista em JSON. */

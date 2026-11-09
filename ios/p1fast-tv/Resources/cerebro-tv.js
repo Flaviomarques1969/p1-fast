@@ -1,5 +1,5 @@
 // GERADO por ios/p1fast-tv/tools/empacotar-cerebro.mjs — NÃO EDITAR À MÃO.
-// impressao-da-fonte: b8ee5c5b03e9fad9
+// impressao-da-fonte: cd1a9b6fb9b0ae83
 // fontes (43): ios/p1fast-tv/tools/entrada-cerebro.js, ios/p1fast-tv/tools/replay-do-app.js, src/domain/geo.js, src/domain/velocidade.js, web/cockpit/arquivo-sessoes.js, web/cockpit/catalogo-treinos.js, web/cockpit/cockpit-state.js, web/cockpit/geo.js, web/cockpit/gps-fonte-unica.js, web/cockpit/historico-velocidades.js, web/cockpit/mensagens-pedagogicas.js, web/cockpit/pista-brasilia-commandbox.js, web/cockpit/pista-oficial-brasilia.js, web/cockpit/supabase-config.js, web/cockpit/trecho-detector.js, web/cockpit/treino-stint.js, web/cockpit/velocidade.js, web/command-box/cerebro/barra-freada.js, web/command-box/cerebro/catalogo-replay.js, web/command-box/cerebro/cerebro-freadas.js, web/command-box/cerebro/cerebro-gps-tv.js, web/command-box/cerebro/cerebro-pagina-volta.js, web/command-box/cerebro/cerebro-replay.js, web/command-box/cerebro/cerebro-tv-blocos-gps.js, web/command-box/cerebro/cerebro-tv-sinal.js, web/command-box/cerebro/cerebro-tv-visoes.js, web/command-box/cerebro/chegada-gps.js, web/command-box/cerebro/comparacao-replay.js, web/command-box/cerebro/delta-trecho-historico.js, web/command-box/cerebro/freadas-mapa.js, web/command-box/cerebro/hora-do-gps.js, web/command-box/cerebro/lado-do-g.js, web/command-box/cerebro/traseira-giro.js, web/command-box/cerebro/trechos-volta.js, web/command-box/cerebro/troca-marcha-g.js, web/command-box/cerebro/velocidades-extremas.js, web/command-box/cerebro/volta-sozinha.js, web/command-box/pista-cb-polyline.js, web/command-box/replay-escolha.js, web/command-box/replay-tv.js, web/command-box/tipos-curva-brasilia.js, web/command-box/trechos-brasilia.js, web/command-box/video-tv.js
 (() => {
   var __defProp = Object.defineProperty;
@@ -4980,15 +4980,31 @@
       const x = indices.get(id);
       return x && x !== "carregando" && !x.erro ? x : null;
     };
+    const statusBaixando = (id) => {
+      const q = quandoDaSessao(id);
+      return "baixando a sessão " + (q ? q.diaRotulo + " " + q.hora : id) + "…";
+    };
     function pedirIndice(id) {
-      if (!id || indices.has(id) || !S) return;
+      if (!id || !S) return;
+      if (indices.get(id) === "carregando") {
+        S.status = statusBaixando(id);
+        S.erro = false;
+        mudou();
+        return;
+      }
+      if (indices.has(id)) return;
+      buscarIndice(id);
+    }
+    function buscarIndice(id) {
+      if (!id || indices.has(id)) return Promise.resolve();
       indices.set(id, "carregando");
       caberNoCache();
-      const q = quandoDaSessao(id);
-      S.status = "baixando a sessão " + (q ? q.diaRotulo + " " + q.hora : id) + "…";
-      S.erro = false;
+      if (S) {
+        S.status = statusBaixando(id);
+        S.erro = false;
+      }
       mudou();
-      Promise.resolve().then(() => carregar(id)).then((r) => {
+      return Promise.resolve().then(() => carregar(id)).then((r) => {
         const pontos = r && r.pontos || [];
         if (!pontos.length) throw new Error("sessão sem pontos de GPS");
         const indice = indexarSessao(pontos, criarCerebro);
@@ -5006,12 +5022,20 @@
         mudou();
       }).catch((e) => {
         indices.set(id, { erro: String(e && e.message || e) });
-        if (S) {
+        if (S && (S.sessao === id || S.compSessao === id)) {
           S.status = "não deu para abrir a sessão: " + String(e && e.message || e);
           S.erro = true;
         }
         mudou();
       });
+    }
+    function preCarregar() {
+      if (!listar) return Promise.resolve(0);
+      return Promise.resolve().then(() => ultimaLista || listar().then((l) => ultimaLista = sessoesPorData(l, { incluirDev }))).then((dias) => {
+        const d = dias && dias[0];
+        const ids = d ? d.sessoes.filter((s) => !s.dev).map((s) => s.id).reverse().slice(0, MAX_SESSOES_EM_CACHE - 2) : [];
+        return ids.reduce((p, id) => p.then(() => buscarIndice(id)), Promise.resolve()).then(() => ids.filter((id) => indiceDe(id)).length);
+      }).catch(() => 0);
     }
     function escolherDia(dia) {
       S.dia = dia;
@@ -5288,6 +5312,7 @@
       const trecho = p.trecho != null ? p.trecho : void 0;
       const stint = p.stint != null ? p.stint : void 0;
       const replay = criarReplay({ pontos: ix.pontos, criarCerebro: criarDaTela, indice: ix.indice, orcamentoMs, volta, trecho, stint });
+      replay.tocar();
       rp = {
         replay,
         principal: p,
@@ -5343,6 +5368,7 @@
       tique,
       comando,
       sair,
+      preCarregar,
       /** O replay tocando agora (ou null): { replay, principal, comp, rotuloComp, rotuloCurto, geracao }. */
       atual: () => rp,
       marcas: () => rp ? marcasDoReplay(rp.replay) : [],
@@ -5606,6 +5632,11 @@
       return true;
     },
     /** Abre a janela «REPLAY · ESCOLHER» (com replay tocando, começa do que toca). Devolve a vista em JSON. */
+    /** 09/11: no arranque do motor do arquivo, baixa e indexa as sessões do dia mais recente (a janela as abre na hora). */
+    arquivoPreCarregar() {
+      arquivo.preCarregar();
+      return true;
+    },
     escolhaAbrir() {
       arquivo.abrir();
       return vistaJson();

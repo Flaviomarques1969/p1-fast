@@ -61,6 +61,17 @@ func textoDosPedacos(_ pedacos: [PedacoReplay], base: Color) -> Text {
 
 // MARK: - botão (button.rpe-bt / .tvr-bts button)
 
+/// 09/11 (obra «replay foco»): cada coluna da janela põe aqui quem avisar quando um botão dela ganha o foco — o rodapé
+/// usa isso para, no «cima», voltar à coluna de onde o controle desceu (antes ia para a coluna 3, a que fica em cima do
+/// «Fechar», e nunca voltava aos stints).
+private struct ChaveAoFocarNaColuna: EnvironmentKey { static let defaultValue: (() -> Void)? = nil }
+extension EnvironmentValues {
+    var aoFocarNaColuna: (() -> Void)? {
+        get { self[ChaveAoFocarNaColuna.self] }
+        set { self[ChaveAoFocarNaColuna.self] = newValue }
+    }
+}
+
 /// Botão das telas do replay: fundo #141821, borda #2a2f3a, raio 8; marcado (aria-pressed) = borda e texto na cor da marca
 /// com fundo .10; desligado = #5c616b sobre #11141b; foco do controle = moldura ouro de 3 pt (o :focus-visible da web).
 struct BotaoReplay<Rotulo: View>: View {
@@ -81,6 +92,7 @@ struct BotaoReplay<Rotulo: View>: View {
 
     @FocusState private var focado: Bool
     @Environment(\.isEnabled) private var ativo
+    @Environment(\.aoFocarNaColuna) private var aoFocarNaColuna
 
     var body: some View {
         let cor: Color = !ativo ? CorReplay.desligado : cheio ? CorReplay.janela : (marca ?? CorReplay.texto)
@@ -99,7 +111,7 @@ struct BotaoReplay<Rotulo: View>: View {
         }
         .buttonStyle(EstiloSemPlaca())
         .focused($focado)
-        .onChange(of: focado) { _, f in aoFocar?(f) }
+        .onChange(of: focado) { _, f in aoFocar?(f); if f { aoFocarNaColuna?() } }
         .onChange(of: pedirFoco, initial: true) { _, p in if p { DispatchQueue.main.async { focado = true } } }
     }
 }
@@ -238,6 +250,28 @@ struct JanelaEscolha: View {
     /// tiraram o foco de lá (mapa-foco3); agora o foco é PEDIDO: o X enquanto a lista carrega e, quando ela chega, o dia
     /// marcado ou, sem marcado, o dia mais recente com sessões — uma vez só por abertura (trocar de mês não rouba o foco).
     @State private var jaFocou = false
+    /// a última coluna (1, 2 ou 3) que teve o foco; «cima» no rodapé volta para ela (voltarA = pedido em curso)
+    @State private var ultimaColuna = 2
+    @State private var voltarA: Int? = nil
+
+    /// «cima» no rodapé: pede o foco no botão marcado da última coluna (ou no primeiro dela). O pedido vale um instante
+    /// (o pedirFoco do BotaoReplay só age quando liga) e é feito depois do movimento nativo, por cima dele.
+    /// 09/11 12h (caso C, caminhos5/6 × 2/7): o movimento nativo às vezes termina DEPOIS do pedido e o foco fica na coluna
+    /// vizinha (col2 → rodapé → cima caía no V1 da col3). Por isso o pedido CONFERE: se o foco caiu em outra coluna, pede de
+    /// novo (no máximo 2 vezes a mais, ~0,6 s no total).
+    private func voltarAColuna() {
+        pedirColuna(ultimaColuna, sobra: 2)
+    }
+
+    private func pedirColuna(_ n: Int, sobra: Int) {
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.05) {
+            voltarA = n
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.25) {
+                if voltarA == n { voltarA = nil }
+                if ultimaColuna != n && sobra > 0 { pedirColuna(n, sobra: sobra - 1) }
+            }
+        }
+    }
 
     var body: some View {
         GeometryReader { g in
@@ -333,11 +367,12 @@ struct JanelaEscolha: View {
         Text(t).font(CorReplay.mono(15.6)).foregroundColor(cor).lineLimit(1).minimumScaleFactor(0.6)
     }
 
-    private func coluna<C: View>(@ViewBuilder _ c: () -> C) -> some View {
+    private func coluna<C: View>(_ n: Int, @ViewBuilder _ c: () -> C) -> some View {
         VStack(alignment: .leading, spacing: 14) { c() }
             .padding(.horizontal, 22).padding(.vertical, 20)
             .frame(maxHeight: .infinity, alignment: .top)
             .focusSection()
+            .environment(\.aoFocarNaColuna) { ultimaColuna = n }
     }
 
     private func acao(_ a: String, v: String? = nil, n: Int? = nil, i: Int? = nil) {
@@ -353,7 +388,9 @@ struct JanelaEscolha: View {
     // MARK: 1 · Data
 
     private func colunaData(_ d: VistaEscolha.Data) -> some View {
-        coluna {
+        // volta do rodapé: a sessão marcada; sem ela, o dia marcado (ou o mais recente)
+        let sessaoMarcada = d.sessoes.contains { $0.marcado }
+        return coluna(1) {
             cab(d.titulo)
             if let a = d.aviso { aviso(a) }
             if let m = d.mes {
@@ -372,7 +409,7 @@ struct JanelaEscolha: View {
                     let dias = d.semanas.joined().compactMap { $0 }.filter { ($0.qtd ?? 0) > 0 }
                     let diaFoco = (dias.first { $0.marcado } ?? dias.last)?.dia
                     ForEach(Array(d.semanas.joined().enumerated()), id: \.offset) { _, c in
-                        diaDoCalendario(c, foco: c != nil && c?.dia == diaFoco)
+                        diaDoCalendario(c, foco: c != nil && c?.dia == diaFoco, voltar: voltarA == 1 && !sessaoMarcada)
                     }
                 }
             }
@@ -381,7 +418,8 @@ struct JanelaEscolha: View {
                 VStack(spacing: 8) {
                     if let a = d.avisoSessoes { aviso(a).frame(maxWidth: .infinity, alignment: .leading) }
                     ForEach(d.sessoes, id: \.id) { s in
-                        BotaoReplay(marca: s.marcado ? CorReplay.ouro : nil, esticar: true, acao: { acao("sessao", v: s.id) }) {
+                        BotaoReplay(marca: s.marcado ? CorReplay.ouro : nil, esticar: true, pedirFoco: voltarA == 1 && s.marcado,
+                                    acao: { acao("sessao", v: s.id) }) {
                             HStack {
                                 Text(s.hora).lineLimit(1)
                                 Spacer(minLength: 12)
@@ -396,11 +434,11 @@ struct JanelaEscolha: View {
     }
 
     /// Dia com sessão = botão com o número em ouro; sem sessão = número apagado (#3a3f49); fora do mês = vazio.
-    @ViewBuilder private func diaDoCalendario(_ c: VistaEscolha.Data.Dia?, foco: Bool) -> some View {
+    @ViewBuilder private func diaDoCalendario(_ c: VistaEscolha.Data.Dia?, foco: Bool, voltar: Bool) -> some View {
         if let c {
             if (c.qtd ?? 0) > 0 {
                 BotaoReplay(marca: c.marcado ? CorReplay.ouro : nil, esticar: true, px: 0, py: 10,
-                            aoFocar: { if $0 { jaFocou = true } }, pedirFoco: foco && !jaFocou, acao: { acao("dia", v: c.dia) }) {
+                            aoFocar: { if $0 { jaFocou = true } }, pedirFoco: foco && (!jaFocou || voltar), acao: { acao("dia", v: c.dia) }) {
                     Text("\(c.n)").foregroundColor(CorReplay.ouro)
                 }
             } else {
@@ -414,7 +452,10 @@ struct JanelaEscolha: View {
     // MARK: 2 · Tocar
 
     private func colunaTocar(_ t: VistaEscolha.Tocar) -> some View {
-        coluna {
+        // volta do rodapé: a volta marcada; sem ela, o stint marcado; sem ele, o primeiro stint
+        let voltaAlvo = t.stints.flatMap { $0.voltas }.first { $0.marcado }?.n
+        let stintAlvo = voltaAlvo != nil ? nil : (t.stints.first { $0.marcado } ?? t.stints.first)?.k
+        return coluna(2) {
             cab(t.titulo)
             if let a = t.aviso { aviso(a) }
             if let dica = t.dica { aviso(dica) }
@@ -424,7 +465,8 @@ struct JanelaEscolha: View {
                         if t.semVoltas { aviso("nenhuma volta fechada nesta sessão") }
                         ForEach(t.stints, id: \.k) { st in
                             VStack(alignment: .leading, spacing: 9) {
-                                BotaoReplay(marca: st.marcado ? CorReplay.ouro : nil, esticar: true, acao: { acao("stint", n: st.k) }) {
+                                BotaoReplay(marca: st.marcado ? CorReplay.ouro : nil, esticar: true,
+                                            pedirFoco: voltarA == 2 && st.k == stintAlvo, acao: { acao("stint", n: st.k) }) {
                                     HStack {
                                         Text(st.titulo).fontWeight(.bold).lineLimit(1)
                                         Spacer(minLength: 12)
@@ -434,7 +476,8 @@ struct JanelaEscolha: View {
                                 LazyVGrid(columns: [GridItem(.adaptive(minimum: 192), spacing: 7)], spacing: 7) {
                                     ForEach(st.voltas, id: \.n) { v in
                                         BotaoReplay(marca: v.marcado ? CorReplay.ouro : nil, esticar: true, alinhamento: .leading,
-                                                    px: 12, py: 8, acao: { acao("volta", n: v.n) }) {
+                                                    px: 12, py: 8, pedirFoco: voltarA == 2 && v.n == voltaAlvo,
+                                                    acao: { acao("volta", n: v.n) }) {
                                             VStack(alignment: .leading, spacing: 2) {
                                                 (Text("V\(v.n)").fontWeight(.bold) + Text(" " + v.tempo)).lineLimit(1).minimumScaleFactor(0.7)
                                                 pequeno(v.marca?.t ?? " ", corPequena(v.marca, marcado: v.marcado, corMarcado: CorReplay.ouro))
@@ -483,12 +526,15 @@ struct JanelaEscolha: View {
     // MARK: 3 · Comparar com
 
     private func colunaComp(_ c: VistaEscolha.Comp) -> some View {
-        coluna {
+        // volta do rodapé: a volta de comparação marcada; sem ela, o «Sem comparação»
+        let compAlvo = c.voltas.first { $0.marcado && $0.ok }?.n
+        return coluna(3) {
             cab(c.titulo)
             if let r = c.regra {
                 textoDosPedacos(r, base: CorReplay.status).font(CorReplay.mono(17.6)).fixedSize(horizontal: false, vertical: true)
             }
-            BotaoReplay(marca: c.semComp ? CorReplay.comp : nil, acao: { acao("sem-comp") }) { Text("Sem comparação") }
+            BotaoReplay(marca: c.semComp ? CorReplay.comp : nil, pedirFoco: voltarA == 3 && compAlvo == nil,
+                        acao: { acao("sem-comp") }) { Text("Sem comparação") }
             if c.tipo != nil {
                 LazyVGrid(columns: [GridItem(.adaptive(minimum: 116), spacing: 7)], alignment: .leading, spacing: 7) {
                     ForEach(c.dias, id: \.dia) { d in
@@ -512,7 +558,8 @@ struct JanelaEscolha: View {
                     LazyVGrid(columns: [GridItem(.adaptive(minimum: 192), spacing: 7)], spacing: 7) {
                         ForEach(c.voltas, id: \.n) { l in
                             BotaoReplay(marca: l.marcado ? CorReplay.comp : nil, esticar: true, alinhamento: .leading,
-                                        px: 12, py: 8, acao: { acao("comp-volta", n: l.n) }) {
+                                        px: 12, py: 8, pedirFoco: voltarA == 3 && l.n == compAlvo,
+                                        acao: { acao("comp-volta", n: l.n) }) {
                                 VStack(alignment: .leading, spacing: 2) {
                                     (Text("V\(l.n)").fontWeight(.bold) + Text(" " + l.tempo)).lineLimit(1).minimumScaleFactor(0.7)
                                     // na TV não há «passar o mouse»: a volta recusada mostra o motivo no lugar da marca
@@ -559,6 +606,7 @@ struct JanelaEscolha: View {
         }
         .padding(.horizontal, 24).padding(.vertical, 18)
         .focusSection()
+        .onMoveCommand { d in if d == .up { voltarAColuna() } }
     }
 
     private func primeiraMaiuscula(_ s: String) -> String { s.prefix(1).uppercased() + s.dropFirst() }

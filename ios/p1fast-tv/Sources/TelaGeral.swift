@@ -114,7 +114,11 @@ struct TelaGeral: View {
                 bloco(k, 414.9, 105, 250.9, 46) { NumerosForcaG(k: k, q: modelo.blocos?.quadro).opacity(parado ? 0.45 : 1) }
                 // a faixa de posição subiu para cima da pista (08/11)
                 // km/h do quadro, lido a cada 0,1 s (o dos blocos vinha a cada 0,2–0,3 s): o piso anda no compasso do GPS (08/11)
-                bloco(k, 157.6, 391, 512, 29) { PosicaoNaPista(k: k, p: modelo.posicao, parado: parado, kmh: modelo.quadro?.kmh) }
+                // 09/11: a pista da faixa curva junto com o mapa — traçado do mapa + o mesmo ponto do carro (CurvaDaPista.swift)
+                bloco(k, 157.6, 391, 512, 29) {
+                    PosicaoNaPista(k: k, p: modelo.posicao, parado: parado, kmh: modelo.quadro?.kmh,
+                                   tracado: modelo.pista?.pontos, carroXY: modelo.quadro?.carro)
+                }
                 bloco(k, 157.6, 423, 512, 331) {
                     MapaGeral(k: k, pista: modelo.pista, quadro: modelo.quadro, extra: modelo.mapaExtra)
                 }
@@ -889,8 +893,13 @@ struct PosicaoNaPista: View {
     let parado: Bool
     /// velocidade real do carro: é ela que faz o piso correr; sem dado ou com o dado parado, o piso para
     let kmh: Double?
+    /// 09/11 (Flávio: a pista da faixa curva para o lado da curva, suave/média/fechada, em sincronia com o mapa):
+    /// o traçado do mapa e o ponto do carro no mapa
+    var tracado: [[Double]]? = nil
+    var carroXY: Quadro.Carro? = nil
     @State private var pisca = false
     @State private var esteira = EsteiraDoPiso()
+    @State private var leitorCurva = LeitorDaCurva()
     /// 08/11: o carro e o fantasma andam por quadro, cada um com o seu (ver SeguidorSuave)
     @State private var seguidorCarro = SeguidorSuave()
     @State private var seguidorFantasma = SeguidorSuave()
@@ -963,7 +972,10 @@ struct PosicaoNaPista: View {
             .frame(height: 18 * k)
             // a pista desce até a linha de baixo do bloco: é ela que fica sob as rodas do carro
             .background(alignment: .top) {
-                PisoCorrendo(k: k, alvo: parado ? 0 : max(0, kmh ?? 0), esteira: esteira).frame(height: PisoCorrendo.altura * k)
+                PisoCorrendo(k: k, alvo: parado ? 0 : max(0, kmh ?? 0), esteira: esteira,
+                             curvaAlvo: parado ? 0 : leitorCurva.alvo(pontos: tracado, x: carroXY?.x, y: carroXY?.y),
+                             leitorCurva: leitorCurva)
+                    .frame(height: PisoCorrendo.altura * k)
             }
             .opacity(parado ? 0.45 : 1)
             .zIndex(1)   // o carro (o dobro da bolinha) desce sobre a linha da legenda: desenha por cima de «esquerda/direita»
@@ -1137,9 +1149,16 @@ struct PisoCorrendo: View {
     /// da faixa); com 17 m o chão mantém o desenho de antes. A velocidade NÃO depende dela: o chão passa sob as rodas os
     /// metros que o carro andou, seja qual for a câmera.
     static let cameraM: Double = 17
+    /// 09/11 (Flávio: «cria um efeito gradual [...] curva suave, média ou fechada para a esquerda e para a direita»): quanto a
+    /// pista se desloca para o lado no alto da faixa numa curva FECHADA (1,0); média = 0,6 e suave = 0,3 disso (CurvaDaPista.nivel).
+    /// O desvio cresce com o quadrado da distância (curva de verdade, não pista torta): sob as rodas é zero, o carro não salta.
+    static let curvaNoTopoM: CGFloat = 4
     let k: CGFloat
     let alvo: Double
     let esteira: EsteiraDoPiso
+    /// −1 … +1: para onde a pista curva agora (+ direita), lido do traçado do mapa no ponto do carro (CurvaDaPista)
+    var curvaAlvo: Double = 0
+    var leitorCurva: LeitorDaCurva? = nil
 
     /// grãos do asfalto (x e y de 0 a 1, claro ou escuro), sempre os mesmos: sorteio próprio com semente fixa
     private static let graos: [(x: CGFloat, y: CGFloat, claro: Bool)] = {
@@ -1157,8 +1176,9 @@ struct PisoCorrendo: View {
         TimelineView(.animation(minimumInterval: nil, paused: alvo < EsteiraDoPiso.paradoKmh && esteira.parada)) { t in
             let andou = esteira.andar(ate: t.date, alvo: alvo)
             let kmh = esteira.kmh
+            let curva = leitorCurva?.andar(ate: t.date, alvo: curvaAlvo) ?? curvaAlvo
             Canvas { ctx, tam in
-                desenhar(&ctx, tam, andou, kmh)
+                desenhar(&ctx, tam, andou, kmh, curva)
             }
             // a pista se perde na distância, em vez de terminar numa linha reta
             .mask(LinearGradient(stops: [.init(color: .clear, location: 0), .init(color: .black, location: 0.24)],
@@ -1168,25 +1188,38 @@ struct PisoCorrendo: View {
     }
 
     /// `andou` = metros que já passaram sob as rodas; `kmh` = a velocidade com que estão passando agora
-    private func desenhar(_ ctx: inout GraphicsContext, _ tam: CGSize, _ andou: Double, _ kmh: Double) {
+    private func desenhar(_ ctx: inout GraphicsContext, _ tam: CGSize, _ andou: Double, _ kmh: Double, _ curva: Double = 0) {
         let topo = Self.escalaNoTopo
         let meio = tam.width / 2
         let L = Self.pontosPorMetroNaBase * k            // pontos de tela por metro, na linha de baixo
         let cam = Self.cameraM
         let alcance = cam * (1 / Double(topo) - 1)      // metros de pista à frente da linha de baixo que cabem na faixa
         let meiaM = Self.larguraPistaM / 2, foraM = meiaM + Self.zebraM
-        let bordaM = meio / (L * topo) + 1              // metros do centro que ainda aparecem no alto da faixa
+        // a grama vai até a borda da tela mesmo com a pista desviada para o lado
+        let bordaM = meio / (L * topo) + 1 + Self.curvaNoTopoM   // metros do centro que ainda aparecem no alto da faixa
         func escala(_ z: Double) -> CGFloat { CGFloat(cam / (cam + min(max(z, 0), alcance))) }
         func linha(_ s: CGFloat) -> CGFloat { tam.height * (s - topo) / (1 - topo) }
         func resto(_ v: Double, _ m: Double) -> Double { let r = v.truncatingRemainder(dividingBy: m); return r < 0 ? r + m : r }
-        /// trecho de chão entre z1 e z2 metros à frente e entre xa e xb metros do centro da pista
+        /// 09/11: metros que a pista anda para o lado a z metros à frente (+ direita). Zero sob as rodas, cheio no alto da faixa.
+        func desvio(_ z: Double) -> CGFloat {
+            let f = CGFloat(min(max(z, 0), alcance) / alcance)
+            return CGFloat(curva) * Self.curvaNoTopoM * f * f
+        }
+        /// um ponto do chão a z metros à frente e xm metros do centro da pista (já com o desvio da curva)
+        func ponto(_ z: Double, _ xm: CGFloat) -> CGPoint {
+            let s = escala(z)
+            return CGPoint(x: meio + (xm + desvio(z)) * L * s, y: linha(s))
+        }
+        /// trecho de chão entre z1 e z2 metros à frente e entre xa e xb metros do centro da pista. Em curva, as bordas são
+        /// fatiadas a cada 0,4 m para dobrarem junto com a pista (reta = os 4 cantos de antes).
         func chao(_ z1: Double, _ z2: Double, _ xa: CGFloat, _ xb: CGFloat) -> Path {
-            let s1 = escala(z1), s2 = escala(z2)
+            let a = min(max(z1, 0), alcance), b = min(max(z2, 0), alcance)
+            let partes = abs(curva) < 0.001 ? 1 : max(1, Int(((b - a) / 0.4).rounded(.up)))
             var q = Path()
-            q.move(to: CGPoint(x: meio + xa * L * s1, y: linha(s1)))
-            q.addLine(to: CGPoint(x: meio + xb * L * s1, y: linha(s1)))
-            q.addLine(to: CGPoint(x: meio + xb * L * s2, y: linha(s2)))
-            q.addLine(to: CGPoint(x: meio + xa * L * s2, y: linha(s2)))
+            q.move(to: ponto(z1, xa))
+            for i in 0...partes { q.addLine(to: ponto(a + (b - a) * Double(i) / Double(partes), xb)) }
+            q.addLine(to: ponto(z2, xb))
+            for i in stride(from: partes, through: 0, by: -1) { q.addLine(to: ponto(a + (b - a) * Double(i) / Double(partes), xa)) }
             q.closeSubpath()
             return q
         }
@@ -1239,7 +1272,7 @@ struct PisoCorrendo: View {
             let z = resto(Double(g.y) * voltaGraoM - andou, voltaGraoM)
             guard z < alcance else { continue }
             let s = escala(z)
-            let q = CGRect(x: meio + (g.x * 2 - 1) * meiaM * L * s, y: linha(s),
+            let q = CGRect(x: meio + ((g.x * 2 - 1) * meiaM + desvio(z)) * L * s, y: linha(s),
                            width: max(0.6, 0.6 * k * s), height: (0.55 * k + alturaPorM * CGFloat(quadroM)) * s * s)
             if g.claro { claros.addRect(q) } else { escuros.addRect(q) }
         }
@@ -1261,7 +1294,7 @@ struct PisoCorrendo: View {
         var ze = resto(-andou, passoM)
         while ze < alcance {
             let s = escala(ze)
-            emendas.addRect(CGRect(x: meio - meiaM * L * s, y: linha(s), width: 2 * meiaM * L * s, height: max(0.6, 0.9 * k * s * s)))
+            emendas.addRect(CGRect(x: meio + (desvio(ze) - meiaM) * L * s, y: linha(s), width: 2 * meiaM * L * s, height: max(0.6, 0.9 * k * s * s)))
             ze += passoM
         }
         c.fill(emendas, with: .color(.white.opacity(0.14)))

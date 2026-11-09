@@ -209,6 +209,11 @@ final class MotorArquivo: @unchecked Sendable {
         porta.invokeMethod("arquivoLigar", withArguments: [JSValue(object: pedir, in: ctx) as Any])
         self.ctx = ctx
         self.p1tv = porta
+        // 09/11 (obra «replay foco»): as sessões do dia mais recente já baixam e indexam aqui, antes de alguém abrir a
+        // janela — clicar nelas mostra os stints na hora. Pacote antigo sem a porta: segue como antes (baixa no clique).
+        if porta.objectForKeyedSubscript("arquivoPreCarregar")?.isUndefined == false {
+            porta.invokeMethod("arquivoPreCarregar", withArguments: [])
+        }
     }
 
     private func pedirGet(id: Double, endereco: String, cabecalhosJson: String) {
