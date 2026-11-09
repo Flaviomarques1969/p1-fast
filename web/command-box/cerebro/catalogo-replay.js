@@ -74,16 +74,16 @@ export function stintsDaSessao(indice) {
   let cur = null;
   voltas.forEach((v, j) => {
     const ant = j > 0 ? voltas[j - 1] : null;
-    const abre = !cur || (ant && ant.descarte === 'parada') || (v.descarte === 'aquecimento' && cur.voltas.length > 0 && !(ant && ant.descarte === 'parada') && j > 0 && cur.temAquecimento);
-    if (abre) { cur = { k: stints.length + 1, inicioT: v.inicioT, fimT: v.fimT, voltas: [], validas: 0, tempoS: 0, temParada: false, temAquecimento: false }; stints.push(cur); }
+    // parada na linha (box entre duas voltas, sem volta 'parada'): a de 'aquecimento' que vem depois abre o stint
+    const abre = !cur || (ant && ant.descarte === 'parada') || (v.descarte === 'aquecimento' && cur.voltas.length > 0);
+    if (abre) { cur = { k: stints.length + 1, inicioT: v.inicioT, fimT: v.fimT, voltas: [], validas: 0, tempoS: 0, temParada: false }; stints.push(cur); }
     cur.voltas.push(v.n);
     cur.fimT = v.fimT;
     if (!v.descarte) cur.validas++;
     if (v.descarte === 'parada') cur.temParada = true;
-    if (v.descarte === 'aquecimento') cur.temAquecimento = true;
     if (v.tempoS != null) cur.tempoS = r3(cur.tempoS + v.tempoS);
   });
-  return stints.map(({ temAquecimento, ...s }) => s);
+  return stints;
 }
 
 /** Trechos de uma volta do índice, com o tempo: [{ i, nome, tempoS }]. */
@@ -118,6 +118,56 @@ export function comparacaoAceita(principal, comp) {
     return { ok: false, motivo: 'tem que ser o mesmo trecho (' + (principal.trechoNome || 'trecho ' + principal.trecho) + ')' };
   if (comp.sessao === principal.sessao && comp.volta === principal.volta) return { ok: false, motivo: 'é a mesma passagem' };
   return { ok: true, motivo: null };
+}
+
+/** Melhor volta VÁLIDA (sem descarte) do índice: o número, ou null. */
+export function melhorVoltaDoIndice(indice) {
+  let melhor = null;
+  for (const v of (indice && indice.voltas) || []) if (!v.descarte && v.tempoS != null && (!melhor || v.tempoS < melhor.tempoS)) melhor = v;
+  return melhor ? melhor.n : null;
+}
+
+/**
+ * Linhas da coluna «Comparar com» da janela: cada volta da sessão de comparação, já julgada pela regra.
+ * principal trecho ⇒ cada linha traz o MESMO trecho daquela volta (tempo do trecho); volta sem esse trecho = recusada.
+ * → [{ n, tempoS, descarte, trecho:{i,nome,tempoS}|null, comp, ok, motivo, melhor }]
+ */
+export function linhasDaComparacao(principal, sessaoComp, indiceComp) {
+  const tipo = tipoDaComparacao(principal);
+  const linhas = ((indiceComp && indiceComp.voltas) || []).map(v => {
+    let trecho = null, comp = { sessao: sessaoComp, volta: v.n, trecho: null };
+    if (tipo === 'trecho') {
+      trecho = trechosDaVolta(v).find(x => x.i === principal.trecho) || null;
+      comp = { sessao: sessaoComp, volta: v.n, trecho: principal.trecho, trechoNome: trecho ? trecho.nome : null };
+    }
+    const j = tipo === 'trecho' && !trecho ? { ok: false, motivo: 'esta volta não tem o trecho' } : comparacaoAceita(principal, comp);
+    return { n: v.n, tempoS: v.tempoS, descarte: v.descarte || null, trecho, comp, ok: j.ok, motivo: j.motivo, melhor: false };
+  });
+  // a melhor entre as aceitas (volta: tempo da volta válida; trecho: tempo do trecho em volta válida)
+  let m = null;
+  for (const l of linhas) {
+    const x = tipo === 'trecho' ? (l.trecho && l.trecho.tempoS) : l.tempoS;
+    if (l.ok && !l.descarte && x != null && (!m || x < m.x)) m = { l, x };
+  }
+  if (m) m.l.melhor = true;
+  return linhas;
+}
+
+/**
+ * O principal mudou: a comparação que já estava escolhida segue a regra nova sem o Flávio refazer.
+ * volta/stint ⇒ tira o trecho; trecho ⇒ põe o MESMO trecho na volta da comparação (se ela tiver). Recusada = null.
+ */
+export function ajustarComparacao(principal, comp, indiceComp) {
+  if (!comp || !tipoDaComparacao(principal)) return null;
+  let c;
+  if (tipoDaComparacao(principal) === 'volta') c = { sessao: comp.sessao, volta: comp.volta, trecho: null };
+  else {
+    const v = ((indiceComp && indiceComp.voltas) || []).find(x => x.n === comp.volta);
+    const tr = v ? trechosDaVolta(v).find(x => x.i === principal.trecho) : null;
+    if (!tr) return null;
+    c = { sessao: comp.sessao, volta: comp.volta, trecho: principal.trecho, trechoNome: tr.nome };
+  }
+  return comparacaoAceita(principal, c).ok ? c : null;
 }
 
 const CHAVES_DA_ESCOLHA = ['replay-tv', 'volta', 'trecho', 'stint', 'comparar'];

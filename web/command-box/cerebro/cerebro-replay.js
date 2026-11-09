@@ -22,6 +22,7 @@
 // ============================================================================
 
 import { SEM_DADO_MS } from './cerebro-gps-tv.js';
+import { stintsDaSessao } from './catalogo-replay.js';
 
 export const VELOCIDADES = [0.25, 0.5, 1, 2, 4, 8];
 export const PULO_MS = 5000;              // botões −5 s / +5 s (controle remoto: ±10 s)
@@ -85,6 +86,8 @@ export function indexarSessao(pontos, criarCerebro) {
  * @param {object[]} [o.videos]       listaDeVideos(...) — vazio = replay só de dados
  * @param {number}   [o.ajusteMs=0]   + = o vídeo mostra o instante mais tarde (atrasa o vídeo em relação ao dado)
  * @param {number}   [o.volta]        abre nesta volta, com o loop da volta ligado
+ * @param {number}   [o.trecho]       com o.volta: abre neste trecho (1…N) da volta, com o loop do trecho (08/11)
+ * @param {number}   [o.stint]        abre neste stint (1…N, catalogo-replay.js stintsDaSessao), com o loop do stint (08/11)
  * @param {number}   [o.orcamentoMs=12] CPU por passo para alimentar cérebros (o resto fica para a tela)
  * @param {Function} [o.relogioCpu]   mede o orçamento (performance.now no navegador)
  * @param {object}   [o.indice]       índice já pronto (a prova reaproveita)
@@ -256,6 +259,18 @@ export function criarReplay(o) {
       definirLoop(marcaA, t, 'ab', 'trecho marcado'); return 'AB';
     },
     tirarLoop() { loop = null; marcaA = null; reserva = null; },
+    /** Loop de um trecho (1…N) de uma volta escolhida na janela da pesquisa (08/11). */
+    loopTrechoDaVolta(n, i) {
+      const v = indice.voltas.find(x => x.n === n), tr = v && v.trechos.find(x => x.i === i);
+      if (!tr) return false;
+      definirLoop(tr.inicioT, tr.fimT, 'trecho', tr.nome + ' · volta ' + n); return true;
+    },
+    /** Loop de um stint inteiro (as voltas entre paradas no box, 08/11). */
+    loopStint(k) {
+      const st = stintsDaSessao(indice).find(x => x.k === k);
+      if (!st) return false;
+      definirLoop(st.inicioT, st.fimT, 'stint', 'stint ' + k + ' · ' + st.voltas.length + (st.voltas.length === 1 ? ' volta' : ' voltas')); return true;
+    },
 
     ajustarSincronia(deltaMs) { ajusteMs += deltaMs; return ajusteMs; },
     informarDuracaoVideo(nome, segundos) { if (isFinite(segundos) && segundos > 0) duracaoVideo.set(nome, segundos); },
@@ -266,7 +281,9 @@ export function criarReplay(o) {
     },
   };
 
-  if (o.volta != null && api.irParaVolta(o.volta)) api.loopVolta();
+  if (o.volta != null && o.trecho != null && api.loopTrechoDaVolta(o.volta, o.trecho)) { /* abriu no trecho */ }
+  else if (o.volta != null && api.irParaVolta(o.volta)) api.loopVolta();
+  else if (o.stint != null && api.loopStint(o.stint)) { /* abriu no stint */ }
   else if (t != null) irPara(t);
   return api;
 }

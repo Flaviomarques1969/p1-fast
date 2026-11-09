@@ -53,3 +53,22 @@ P1 Fast publica sem frase (carimbo-ambiente.py l.843) — publicar faz parte da 
 - Passe diz: levantamento feito, nenhum código alterado; território p1box-replay-data-1108 (ttys005).
 - Conferido agora: território listado com os 5 caminhos desta obra, mesma janela ttys005; git status = só ios/TelaGeral.swift,
   package.json e tests/node-smoke-tv-nuvem-sentido.mjs (de OUTRA sessão — não tocar) + esta pasta. Nenhum arquivo meu ainda. Sigo do passo 2.
+
+## FEITO 08/11 21h26 (janela da retomada 1108-2114) — DEV, nada no ar
+- NOVO web/command-box/cerebro/catalogo-replay.js: quandoDaSessao (UTC−3), sessoesPorData (≥120 s, só sessao-…), stintsDaSessao
+  (parada fecha o stint; aquecimento depois de box na linha abre), trechosDaVolta, tipoDaComparacao/comparacaoAceita (regra literal),
+  montarBusca/lerEscolha (?replay-tv&volta&trecho&stint&comparar=<sessão>:<volta>[:<trecho>]), rotuloDaVolta.
+- NOVO web/command-box/cerebro/comparacao-replay.js: voltaDaGravacao, aplicarComparacao (volta ⇒ referência inteira; trecho ⇒ só o
+  trecho), prepararComparacao (chaveCache para volta de outra sessão), comComparacao (embrulha o cérebro).
+- cerebro-replay.js: o.trecho/o.stint, loopTrechoDaVolta(n,i), loopStint(k) (cópia antes: scratchpad 338472fa…/cerebro-replay.js.antes).
+- cerebro-tv-blocos-gps.js: referenciaDe usa ref.volta||daVolta; ehRef por objeto; caches por kv(v) (chaveCache) (cópia antes no scratchpad).
+- replay-tv.js: lê &trecho/&stint/&comparar, carrega a comparação, botões vel−/vel+ e «Escolher» (aoEscolher), selo COMPARANDO COM.
+- NOVA catraca tests/node-smoke-tv-replay-escolha.mjs: 55 ok (controle com blocos antigos: 2 falhas — pega a regressão).
+- FALTA: replay-escolha.js (janela) + ligar no mockup (clique em #cb-live-selo e aoEscolher no import do replay-tv, l.~9613);
+  foto 5207; travas smoke:tv-* + arquitetura + montar; commit só meus arquivos; publicar; foto do ar; aba; liberar território.
+
+## RETOMADA 1108-2125b (08/11 ~21h35)
+- Passe diz: cérebro (catalogo/comparacao), cerebro-replay, blocos, replay-tv prontos; catraca 55 ok; falta janela + mockup.
+- Conferido agora: território p1box-replay-data-1108 com os 9 caminhos, mesma janela ttys005; git status = os 5 arquivos meus
+  modificados + 2 novos (catraca, comparacao-replay.js); catalogo-replay.js entrou no auto-save das 21:19 (398910921) e foi
+  modificado depois. Sigo do passo 2 do passe (replay-escolha.js).

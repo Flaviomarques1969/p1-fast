@@ -489,6 +489,9 @@ export function colunaDasVoltas(stint, plano) {
 
 /** Criar a casa (guarda o cache das voltas medidas). */
 export function criarCerebroTvBlocosGps() {
+  // chave dos caches: o número da volta; a volta de COMPARAÇÃO de outra sessão (replay, 08/11) traz chaveCache própria,
+  // senão a V3 de outro dia herdaria as medidas da V3 desta sessão
+  const kv = v => (v && v.chaveCache != null ? v.chaveCache : v.n);
   const cache = new Map();   // n da volta → medidas por trecho
   const casasMelhor = new Map();   // n da volta → casas da faixa (melhor volta e as anteriores)
   const tempoFechada = new Map();  // n da volta → tempo por fase do G
@@ -500,16 +503,16 @@ export function criarCerebroTvBlocosGps() {
   let nuvemEmCurso = null;         // { n, perfil, i, desdeS, acc } — o trecho em curso da volta em curso
 
   function medidas(v, lista) {
-    if (!cache.has(v.n)) cache.set(v.n, medirVolta(v, lista));
-    return cache.get(v.n);
+    if (!cache.has(kv(v))) cache.set(kv(v), medirVolta(v, lista));
+    return cache.get(kv(v));
   }
   function casasDe(v) {
-    if (!casasMelhor.has(v.n)) casasMelhor.set(v.n, casasDaVolta(v.perfil, true));
-    return casasMelhor.get(v.n);
+    if (!casasMelhor.has(kv(v))) casasMelhor.set(kv(v), casasDaVolta(v.perfil, true));
+    return casasMelhor.get(kv(v));
   }
   function linhaDe(v) {
-    if (!linhas.has(v.n)) linhas.set(v.n, linhaDaVolta(v));
-    return linhas.get(v.n);
+    if (!linhas.has(kv(v))) linhas.set(kv(v), linhaDaVolta(v));
+    return linhas.get(kv(v));
   }
   // a volta em curso: o perfil cresce no mesmo array; volta nova (ou array novo) recomeça a soma
   function somasEmCurso(s) {
@@ -526,8 +529,8 @@ export function criarCerebroTvBlocosGps() {
     const ec = somasEmCurso(s);
     const daFechada = (v) => {
       if (!v || !v.perfil) return null;
-      if (!tempoFechada.has(v.n)) tempoFechada.set(v.n, tempoGDe(v.n, somarTempoG(v.perfil)));
-      return tempoFechada.get(v.n);
+      if (!tempoFechada.has(kv(v))) tempoFechada.set(kv(v), tempoGDe(v.n, somarTempoG(v.perfil)));
+      return tempoFechada.get(kv(v));
     };
     const atual = ec ? tempoGDe(ec.n, ec.tempo) : null;
     if (!atual && !ultima && !melhorV) return null;
@@ -602,8 +605,8 @@ export function criarCerebroTvBlocosGps() {
     if (!ref) semFantasma = 'falta uma passagem válida fechada';
     else if (!q || q.p == null) semFantasma = 'sem ponto do carro na volta em curso';
     else {
-      if (!linhasG.has(ref.n)) linhasG.set(ref.n, linhaGDaVolta(ref));
-      const g = gNoCorte(linhasG.get(ref.n), q.p);
+      if (!linhasG.has(kv(ref))) linhasG.set(kv(ref), linhaGDaVolta(ref));
+      const g = gNoCorte(linhasG.get(kv(ref)), q.p);
       if (g) ghost = { volta: ref.n, l: g.l, a: g.a };
       else semFantasma = 'a v' + ref.n + ' não registrou G neste ponto';
     }
@@ -666,12 +669,14 @@ export function criarCerebroTvBlocosGps() {
     return { ...base, carro, ghost, semFantasma: ghost ? null : semFantasma, verde };
   }
   // REFERÊNCIA ÚNICA (07/11, erro 2): a melhor volta válida e a melhor passagem válida de cada trecho vêm prontas do
-  // cérebro do GPS (s.referencia); aqui só se acha o objeto da volta (com perfil e trechos) pelo número
+  // cérebro do GPS (s.referencia); aqui só se acha o objeto da volta (com perfil e trechos) pelo número.
+  // Replay com comparação (08/11, cerebro/comparacao-replay.js): a referência pode ser uma volta de OUTRA sessão — ela
+  // vem com o objeto pronto (ref.volta / ref.trechos[i].volta), porque não está em s.voltas.
   function referenciaDe(s) {
     const voltas = s.voltas || [], ref = s.referencia || null;
     const daVolta = (n) => (n == null ? null : voltas.find(v => v.n === n) || null);
-    return { melhorV: ref ? daVolta(ref.n) : null,
-      refDoTrecho: (i) => { const r = ref && ref.trechos ? ref.trechos[i] : null; return r ? daVolta(r.n) : null; } };
+    return { melhorV: ref ? ref.volta || daVolta(ref.n) : null,
+      refDoTrecho: (i) => { const r = ref && ref.trechos ? ref.trechos[i] : null; return r ? r.volta || daVolta(r.n) : null; } };
   }
   /** Só o bloco de posição, para a TV pintar a bolinha no compasso do GPS: o perfil da volta em curso do snapshot é o
    *  mesmo array que o cérebro do GPS segue enchendo (e, antes da 1ª chegada, s.pontoAgora é o mesmo objeto que ele segue
@@ -741,7 +746,7 @@ export function criarCerebroTvBlocosGps() {
         const dif = (a, b) => (a != null && b != null ? r1(a - b) : null);
         const difS = r3(u.tempoS - r.tempoS);
         curva.passagem = {
-          volta: ultima.n, refVolta: ref.n, ehRef: ref.n === ultima.n,
+          volta: ultima.n, refVolta: ref.n, ehRef: ref === ultima,   // o MESMO objeto (comparação de outra sessão pode ter o mesmo número)
           entrada: { kmh: u.kmhEntrada, ref: r.kmhEntrada, delta: dif(u.kmhEntrada, r.kmhEntrada) },
           minima: { kmh: u.kmhMin, ref: r.kmhMin, delta: dif(u.kmhMin, r.kmhMin) },
           saida: { kmh: u.kmhSaida, ref: r.kmhSaida, delta: dif(u.kmhSaida, r.kmhSaida) },
@@ -855,7 +860,7 @@ export function criarCerebroTvBlocosGps() {
       const ref = refDoTrecho(i);   // a melhor passagem válida desta curva
       const mr = ref ? medidas(ref, lista)[i] : null;
       const pu = passagem(u, uFr), pm = passagem(ref ? ref.trechos[i] : null, mr ? mr.frenagem : null);
-      const ehRef = !!(pu && ref && uN === ref.n);
+      const ehRef = !!(pu && ref && uN === ref.n && (s.voltas || []).indexOf(ref) >= 0);   // comparação de outra sessão nunca é «a própria»
       let delta = null;
       if (pu && pm && !ehRef) {
         delta = {};
@@ -895,7 +900,7 @@ export function criarCerebroTvBlocosGps() {
     if (ultimaV && ultimaV.trechos) {
       lista.forEach((tr, i) => {
         const ref = refDoTrecho(i);
-        if (tr.tipo !== 'curva' || !ref || ref.n === ultimaV.n || !ultimaV.trechos[i] || !ref.trechos[i]) return;
+        if (tr.tipo !== 'curva' || !ref || ref === ultimaV || !ultimaV.trechos[i] || !ref.trechos[i]) return;
         const difS = r3(ultimaV.trechos[i].tempoS - ref.trechos[i].tempoS);
         if (difS > 0 && (perda == null || difS > perda.perdeuS)) perda = { i: i + 1, nome: tr.nome, perdeuS: difS, ref };
       });

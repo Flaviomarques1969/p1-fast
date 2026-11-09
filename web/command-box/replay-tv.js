@@ -16,6 +16,8 @@
 import { criarReplay, listaDeVideos, listaDeGravacoesNuvem, PULO_MS } from './cerebro/cerebro-replay.js';
 import { pontosDaGravacao, conferirKmh } from './cerebro/cerebro-pagina-volta.js';
 import { relogioDaGravacao, doNotebookParaGps } from './cerebro/hora-do-gps.js';
+import { lerEscolha, rotuloDaVolta } from './cerebro/catalogo-replay.js';
+import { voltaDaGravacao, prepararComparacao, comComparacao } from './cerebro/comparacao-replay.js';
 
 export const FIXTURES_DEV = { '21-06': '/web/command-box/fixtures/replay-hoje-2026-06-21.json' };
 export const PULO_REMOTO_MS = 10000;
@@ -71,6 +73,9 @@ const ICONE = {   // traço, sem emoji (padrão da casa)
   tocar: '<path d="M8 5l11 7-11 7z"/>',
   pausar: '<path d="M8 5v14M16 5v14"/>',
   mais: '<path d="M13 7l6 5-6 5M5 7l6 5-6 5"/>',
+  lento: '<path d="M5 12h14"/>',
+  rapido: '<path d="M5 12h14M12 5v14"/>',
+  escolher: '<path d="M4 6h16M4 12h10M4 18h6M17 15l3 3-3 3"/>',
   proxima: '<path d="M18 5v14M6 6l9 6-9 6z"/>',
 };
 const svg = d => '<svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round">' + d + '</svg>';
@@ -105,6 +110,8 @@ const ESTILO = `
 .tvr-bts button[aria-pressed="true"]{border-color:#D4AF37;color:#D4AF37;}
 .tvr-info{display:flex;gap:1.2vw;flex-wrap:wrap;align-items:baseline;color:#c9ced6;}
 .tvr-info b{color:#F5F0E0;} .tvr-info .tvr-ouro{color:#D4AF37;} .tvr-info .tvr-fraco{color:#7d828c;}
+.tvr-info .tvr-comp{color:#86c9a2;}
+.tvr-bts button[data-tvr="velocidade"]{min-width:3.6em;}
 `;
 
 const esc = x => String(x).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
@@ -122,8 +129,10 @@ function fmtRel(s) {
  * @param {string}  [o.baseVideo]  '' = mesmo site; ou http://<notebook>:<porta>
  * @param {Function}[o.aoPasso]    (estado, replay) => a camada TV-GPS pega o cérebro do replay a cada quadro
  * @param {object[]}[o.faixasVideo] [{a, b}] trechos da gravação que têm vídeo (linha do tempo)
+ * @param {string}  [o.rotuloComparacao] «V3 · 31/10 11h19»: a TV está comparando com esta volta (08/11)
+ * @param {Function}[o.aoEscolher] botão «Escolher»: abre a pesquisa por data (replay-escolha.js, 08/11)
  */
-export function ligarReplayTv({ replay, bloco, baseVideo = '', aoPasso, faixasVideo = [], win = globalThis.window } = {}) {
+export function ligarReplayTv({ replay, bloco, baseVideo = '', aoPasso, faixasVideo = [], rotuloComparacao = null, aoEscolher = null, win = globalThis.window } = {}) {
   const doc = win.document;
   if (!doc.getElementById('tvr-estilo')) {
     const st = doc.createElement('style'); st.id = 'tvr-estilo'; st.textContent = ESTILO; doc.head.appendChild(st);
@@ -151,10 +160,13 @@ export function ligarReplayTv({ replay, bloco, baseVideo = '', aoPasso, faixasVi
     + '<button data-tvr="tocar" title="tocar / pausar">' + svg(ICONE.tocar) + '</button>'
     + '<button data-tvr="mais" title="avançar 5 s"><span>5 s</span>' + svg(ICONE.mais) + '</button>'
     + '<button data-tvr="proxima" title="próxima volta">' + svg(ICONE.proxima) + '</button>'
-    + '<button data-tvr="velocidade" title="velocidade">2×</button>'
+    + '<button data-tvr="vel-menos" title="mais devagar">' + svg(ICONE.lento) + '</button>'
+    + '<button data-tvr="velocidade" title="velocidade (toque: a próxima)">2×</button>'
+    + '<button data-tvr="vel-mais" title="mais rápido">' + svg(ICONE.rapido) + '</button>'
     + '<button data-tvr="loop-trecho" aria-pressed="false" title="repetir o trecho (curva ou reta) em que o carro está">Loop curva</button>'
     + '<button data-tvr="loop-volta" aria-pressed="false" title="repetir a volta inteira">Loop volta</button>'
     + '<button data-tvr="ab" aria-pressed="false" title="marcar o começo e o fim de um trecho para repetir">A–B</button>'
+    + (aoEscolher ? '<button data-tvr="escolher" title="pesquisar outra data, stint, volta ou trecho e a comparação">' + svg(ICONE.escolher) + '<span>Escolher</span></button>' : '')
     + '</div><div class="tvr-info" data-tvr-info></div></div>';
   doc.body.appendChild(barra);
   const $ = s => barra.querySelector(s);
@@ -177,6 +189,9 @@ export function ligarReplayTv({ replay, bloco, baseVideo = '', aoPasso, faixasVi
     else if (acao === 'mais') replay.pular(PULO_MS);
     else if (acao === 'proxima') replay.proximaVolta();
     else if (acao === 'velocidade') { const antes = replay.estado().velocidade; if (replay.mudarVelocidade(+1) === antes) replay.mudarVelocidade(-99); }   // 8× → 0,25×
+    else if (acao === 'vel-menos') replay.mudarVelocidade(-1);
+    else if (acao === 'vel-mais') replay.mudarVelocidade(+1);
+    else if (acao === 'escolher' && aoEscolher) aoEscolher();
     else if (acao === 'loop-trecho') replay.loopTrecho();
     else if (acao === 'loop-volta') replay.loopVolta();
     else if (acao === 'ab') replay.marcarAB();
@@ -272,6 +287,7 @@ export function ligarReplayTv({ replay, bloco, baseVideo = '', aoPasso, faixasVi
     const h = '<span><b class="tvr-ouro">REPLAY</b> ' + (e.tocando ? String(e.velocidade).replace('.', ',') + '×' : 'pausado') + '</span>'
       + '<span>' + (e.volta ? 'Volta <b>' + e.volta.n + '</b> · <b>' + fmtRel(e.volta.decorridoS) + '</b>' : '<span class="tvr-fraco">fora de volta</span>') + '</span>'
       + (e.trecho ? '<span>' + esc(e.trecho.nome) + '</span>' : '')
+      + (rotuloComparacao ? '<span class="tvr-comp">COMPARANDO COM ' + esc(rotuloComparacao) + '</span>' : '')
       + (e.loop ? '<span class="tvr-ouro">LOOP · ' + esc(e.loop.rotulo) + '</span>' : e.marcaA != null ? '<span class="tvr-ouro">A marcado · aperte A–B no fim do trecho</span>' : '')
       + (e.reconstruindo != null ? '<span class="tvr-fraco">preparando ' + Math.round(e.reconstruindo * 100) + '%</span>' : '')
       + '<span class="tvr-fraco">' + fmtRel((e.t - T0) / 1000) + ' / ' + fmtRel(DUR / 1000) + (e.ajusteMs ? ' · sinc. ' + (e.ajusteMs > 0 ? '+' : '') + e.ajusteMs + ' ms' : '') + '</span>';
@@ -299,11 +315,26 @@ export function ligarReplayTv({ replay, bloco, baseVideo = '', aoPasso, faixasVi
  * Monta tudo a partir da URL (?replay-tv=<sessão>&video=local|<base>&volta=N&ajuste=ms&speed=N).
  * criarCerebro = o MESMO cérebro da camada TV-GPS. Devolve { replay, tela, aviso }.
  */
-export async function iniciarReplayTvDaUrl({ busca, criarCerebro, bloco, aoPasso, win = globalThis.window, fetchFn }) {
+export async function iniciarReplayTvDaUrl({ busca, criarCerebro, bloco, aoPasso, aoEscolher, win = globalThis.window, fetchFn, baixarSessao }) {
   const q = new URLSearchParams(busca);
   const id = q.get('replay-tv');
-  const { pontos, aviso, relogio } = await carregarSessaoReplay(id, { fetchFn: fetchFn || ((u, o) => win.fetch(u, o)) });
+  const { pontos, aviso, relogio } = await carregarSessaoReplay(id, { fetchFn: fetchFn || ((u, o) => win.fetch(u, o)), baixarSessao });
   if (!pontos.length) throw new Error('gravação sem pontos de GPS');
+  // comparação (08/11): &comparar=<sessão>:<volta>[:<trecho>] — a volta escolhida vira a referência da TV inteira
+  const { principal, comp: pedido } = lerEscolha(busca);
+  let comparacao = null;
+  if (pedido) {
+    try {
+      const mesma = pedido.sessao === id;
+      const ptsComp = mesma ? pontos : (await carregarSessaoReplay(pedido.sessao, { fetchFn: fetchFn || ((u, o) => win.fetch(u, o)), baixarSessao })).pontos;
+      const v = voltaDaGravacao(ptsComp, criarCerebro, pedido.volta);
+      const nomeTrecho = pedido.trecho != null ? 'trecho ' + pedido.trecho : null;   // nome da curva: a janela da pesquisa (replay-escolha.js)
+      if (v) comparacao = prepararComparacao({ volta: v, trecho: pedido.trecho, sessao: pedido.sessao, mesmaSessao: mesma,
+        rotulo: rotuloDaVolta(pedido.sessao, pedido.volta, nomeTrecho) });
+      else console.warn('[REPLAY TV] comparação: a volta', pedido.volta, 'não existe em', pedido.sessao);
+    } catch (e) { console.warn('[REPLAY TV] comparação indisponível:', e); }
+  }
+  const criarDaTela = comparacao ? () => comComparacao(criarCerebro(), comparacao) : criarCerebro;
   let videos = [], base = null;
   if (q.has('video')) {
     const nuvem = q.get('video') === 'nuvem';   // &video=nuvem&evento=<id>&dia=AAAA-MM-DD: transmissão gravada na nuvem
@@ -313,13 +344,21 @@ export async function iniciarReplayTvDaUrl({ busca, criarCerebro, bloco, aoPasso
     try { videos = nuvem ? await carregarGravacoesNuvem(base, { eventId: q.get('evento'), dateISO: q.get('dia'), fetchFn: f }) : videosNaHoraDoGps(await carregarVideosReplay(base, { fetchFn: f }), relogio); }
     catch (e) { console.warn('[REPLAY TV] lista de vídeos indisponível:', e); }
   }
-  const volta = q.get('volta') != null ? +q.get('volta') : undefined;
-  const replay = criarReplay({ pontos, criarCerebro, videos, volta, ajusteMs: +(q.get('ajuste') || 0) });
+  const volta = principal && principal.volta != null ? principal.volta : undefined;
+  const trecho = principal && principal.trecho != null ? principal.trecho : undefined;
+  const stint = principal && principal.stint != null ? principal.stint : undefined;
+  const replay = criarReplay({ pontos, criarCerebro: criarDaTela, videos, volta, trecho, stint, ajusteMs: +(q.get('ajuste') || 0) });
+  // nome da curva da comparação de trecho: a lista de trechos é a da pista (a mesma nas duas sessões) — sai do índice
+  if (comparacao && pedido && pedido.trecho != null) {
+    const tr = replay.indice.voltas.map(v => v.trechos.find(x => x.i === pedido.trecho)).find(Boolean);
+    if (tr && tr.nome) comparacao.rotulo = rotuloDaVolta(pedido.sessao, pedido.volta, tr.nome);
+  }
   const sp = q.get('speed'); if (sp) { const alvo = +sp; for (let i = 0; i < 8 && replay.estado().velocidade < alvo; i++) replay.mudarVelocidade(+1); for (let i = 0; i < 8 && replay.estado().velocidade > alvo; i++) replay.mudarVelocidade(-1); }
   // faixas com vídeo na linha do tempo: de um arquivo ao começo do próximo (o último: estimativa pelo tamanho,
   // 2,5 Mbps do gravador; a duração real entra quando o arquivo toca até o fim)
   const faixasVideo = videos.map((v, i) => ({ a: v.inicioT, b: v.duracaoS ? v.inicioT + v.duracaoS * 1000 : i + 1 < videos.length ? videos[i + 1].inicioT
     : Math.min(replay.indice.tFim, v.inicioT + (v.bytes ? v.bytes * 8 / 2.5e6 * 1000 : 10 * 60 * 1000)) }));
-  const tela = ligarReplayTv({ replay, bloco, baseVideo: base || '', aoPasso, faixasVideo, win });
-  return { replay, tela, aviso, videos };
+  const tela = ligarReplayTv({ replay, bloco, baseVideo: base || '', aoPasso, faixasVideo, win, aoEscolher,
+    rotuloComparacao: comparacao ? comparacao.rotulo : null });
+  return { replay, tela, aviso, videos, comparacao };
 }
