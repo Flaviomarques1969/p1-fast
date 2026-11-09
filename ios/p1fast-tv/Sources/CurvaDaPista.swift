@@ -110,10 +110,8 @@ final class CurvaDaPista {
             if mm < 0 { mm += voltaM }
             let meio = (c.de + c.ate) / 2
             if mm - meio > voltaM / 2 { mm -= voltaM } else if meio - mm > voltaM / 2 { mm += voltaM }
-            let r: Double
-            if mm >= c.de && mm <= c.ate { r = 1 }
-            else if mm < c.de { r = Self.suave(1 - (c.de - mm) / Self.rampaM) }
-            else { r = Self.suave(1 - (mm - c.ate) / Self.rampaM) }
+            // rampa CENTRADA na entrada e na saída: meia curva exatamente quando o carro cruza cada uma (ver o cabeçalho, 09/11 tarde)
+            let r = min(Self.suave(0.5 + (mm - c.de) / Self.rampaM), Self.suave(0.5 + (c.ate - mm) / Self.rampaM))
             soma += c.lado * Self.nivel(c.tipo) * r
         }
         return max(-1, min(1, soma))

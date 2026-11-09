@@ -508,3 +508,12 @@ e seguir PLANO itens 3–5 (Swift).
   · aparelho -replay-prova: aviso 1326 ms, aperto ignorado, sessão 9121 ms, «montando o replay», tocar (tv-prova2.log); console encerrado, app reaberto
     SEM argumento 11:13:51.
 - OBRA ENCERRADA. Nada a migrar (app local da TV).
+
+## RETOMADA 1109-1506 → STINT DIRETO ENCERRADO (09/11 15h4x)
+- Passe × conferido: ModeloTV.tocarStint já no auto-save a1f190d36; TelaReplay (focarStint) não compilado → compilado (simulador BUILD SUCCEEDED).
+- Prova pelo controle (StintDiretoUITests, cópia = worktree): sessão 11h19 → foco «Stint 1» sem setas; Stint 1 toca, sem «COMPARANDO COM»;
+  com o replay tocando, Escolher → 13h35 → Stint 1 → selo «REPLAY 31/10 · 13h35» (controle: antes mostrava 11h19). 31/10 não tem sessão com 2 stints.
+  TEST SUCCEEDED. CaminhosDoFlavioUITests (2 testes) passou com a mudança. ControleRemotoReplayUITests reprova IGUAL sem a mudança (régua
+  antiga, cega desde 12h05) — triagem: régua, não sistema. Arquivos em prova-stint-direto/.
+- node-smoke-tv-app-replay 111/0 (5 itens novos, 3 controles); smoke:tv-app rc 0; smoke:arquitetura 68/0. Instalado na TV 15:44 (e1a821e6c,
+  inclui 36d4d4f9b da janela «gráfico frenagem»); abrir falhou só por TV dormindo. Nada a migrar.

@@ -33,3 +33,4 @@ FALTA: 1) foto no simulador da faixa (freada engrossando/afinando); 2) TV web ab
   Armadilha: o meu Chrome de controle mostrava a página ANTIGA (cache) até recarregar — servidor servia o arquivo novo (md5 igual 04f888a4…).
 - Apple TV: a janela «P1FAST - stint toca direto no replay da TV» confirmou 15h3x que ainda não instalou e instala a worktree inteira (com 36d4d4f9b) pela fila; esta janela NÃO instala em paralelo.
 - Nada a migrar (Apple TV = app local; p1box não mexido).
+- 15:44 a janela do replay instalou na Apple TV «Apple Cinema (4)» o e1a821e6c (contém 36d4d4f9b, conferido por git merge-base), Release BUILD SUCCEEDED; app abre quando a TV for ligada (estava dormindo).
