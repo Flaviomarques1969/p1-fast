@@ -1,5 +1,5 @@
 // GERADO por ios/p1fast-tv/tools/empacotar-cerebro.mjs — NÃO EDITAR À MÃO.
-// impressao-da-fonte: 6ccd9525712dd577
+// impressao-da-fonte: b8ee5c5b03e9fad9
 // fontes (43): ios/p1fast-tv/tools/entrada-cerebro.js, ios/p1fast-tv/tools/replay-do-app.js, src/domain/geo.js, src/domain/velocidade.js, web/cockpit/arquivo-sessoes.js, web/cockpit/catalogo-treinos.js, web/cockpit/cockpit-state.js, web/cockpit/geo.js, web/cockpit/gps-fonte-unica.js, web/cockpit/historico-velocidades.js, web/cockpit/mensagens-pedagogicas.js, web/cockpit/pista-brasilia-commandbox.js, web/cockpit/pista-oficial-brasilia.js, web/cockpit/supabase-config.js, web/cockpit/trecho-detector.js, web/cockpit/treino-stint.js, web/cockpit/velocidade.js, web/command-box/cerebro/barra-freada.js, web/command-box/cerebro/catalogo-replay.js, web/command-box/cerebro/cerebro-freadas.js, web/command-box/cerebro/cerebro-gps-tv.js, web/command-box/cerebro/cerebro-pagina-volta.js, web/command-box/cerebro/cerebro-replay.js, web/command-box/cerebro/cerebro-tv-blocos-gps.js, web/command-box/cerebro/cerebro-tv-sinal.js, web/command-box/cerebro/cerebro-tv-visoes.js, web/command-box/cerebro/chegada-gps.js, web/command-box/cerebro/comparacao-replay.js, web/command-box/cerebro/delta-trecho-historico.js, web/command-box/cerebro/freadas-mapa.js, web/command-box/cerebro/hora-do-gps.js, web/command-box/cerebro/lado-do-g.js, web/command-box/cerebro/traseira-giro.js, web/command-box/cerebro/trechos-volta.js, web/command-box/cerebro/troca-marcha-g.js, web/command-box/cerebro/velocidades-extremas.js, web/command-box/cerebro/volta-sozinha.js, web/command-box/pista-cb-polyline.js, web/command-box/replay-escolha.js, web/command-box/replay-tv.js, web/command-box/tipos-curva-brasilia.js, web/command-box/trechos-brasilia.js, web/command-box/video-tv.js
 (() => {
   var __defProp = Object.defineProperty;
@@ -2508,6 +2508,9 @@
   var FREADA_VOLTA_KMH = 2;
   var FREADA_QUEDA_KMH = 8;
   var FREADA_BORDA_G = -0.12;
+  var FAIXA_FINA = 1e3;
+  var FAIXA_FINA_BURACO = 3;
+  var FAIXA_G_CHEIO = 1.2;
   var ANTERIORES_N = 3;
   var FREOU_NO_PONTO_M = 5;
   var TEMPO_G_TETO_S = 0.5;
@@ -2683,6 +2686,44 @@
     if (caindo) fechar(iMx, iMn, !fechada);
     return out;
   }
+  function taparBuracos(arr, ate, arred) {
+    let ult = -1;
+    for (let k = 0; k <= ate && k < arr.length; k++) {
+      if (arr[k] == null) continue;
+      const vao = k - ult - 1;
+      if (ult >= 0 && vao > 0 && vao <= FAIXA_FINA_BURACO) {
+        for (let j = ult + 1; j < k; j++) arr[j] = arred(arr[ult] + (arr[k] - arr[ult]) * (j - ult) / (k - ult));
+      }
+      ult = k;
+    }
+    return arr;
+  }
+  function linhaFina(perfil, fechada) {
+    const N = FAIXA_FINA, sk = new Array(N).fill(0), nk = new Array(N).fill(0), sg = new Array(N).fill(0), ng = new Array(N).fill(0);
+    if (!perfil || !perfil.length) return { kmh: new Array(N).fill(null), g: new Array(N).fill(null), ate: -1, gFonte: null };
+    const vale = naVolta(perfil, fechada);
+    const temZero = perfil.some((q) => q.z === true && typeof q.gl === "number");
+    const gv = temZero ? null : gPelaVelocidade(perfil);
+    let ate = -1;
+    for (let i = 0; i < perfil.length; i++) {
+      const q = perfil[i];
+      if (!vale(q)) continue;
+      const k = Math.min(N - 1, Math.floor(q.p * N));
+      if (q.kmh != null) {
+        sk[k] += q.kmh;
+        nk[k]++;
+      }
+      const g2 = temZero ? q.z === true && typeof q.gl === "number" ? q.gl : null : gv[i];
+      if (g2 != null && Number.isFinite(g2)) {
+        sg[k] += g2;
+        ng[k]++;
+      }
+      if (k > ate) ate = k;
+    }
+    const kmh = taparBuracos(sk.map((x, k) => nk[k] ? r16(x / nk[k]) : null), ate, r16);
+    const g = taparBuracos(sg.map((x, k) => ng[k] ? r22(x / ng[k]) : null), ate, r22);
+    return { kmh, g, ate, gFonte: temZero ? "acelerometro" : "velocidade" };
+  }
   function casasDaVolta(perfil, fechada) {
     const soma = new Array(FAIXA_BINS).fill(0), n = new Array(FAIXA_BINS).fill(0), tChegou = new Array(FAIXA_BINS).fill(null);
     const vale = naVolta(perfil, fechada);
@@ -2697,7 +2738,13 @@
       }
       if (k > ate) ate = k;
     }
-    return { kmh: soma.map((x, k) => n[k] ? r16(x / n[k]) : null), t: tChegou, ate, freadas: zonasDeFreada(perfil, fechada) };
+    return {
+      kmh: soma.map((x, k) => n[k] ? r16(x / n[k]) : null),
+      t: tChegou,
+      ate,
+      freadas: zonasDeFreada(perfil, fechada),
+      fina: linhaFina(perfil, fechada)
+    };
   }
   function faseG(q) {
     if (!q || typeof q.gl !== "number" || q.z !== true) return null;
@@ -3231,7 +3278,17 @@
           cursor: ca && ca.ate >= 0 && ultP != null ? ultP : null,
           delta,
           deltaAgoraS,
-          curvas: lista.filter((tr) => tr.tipo === "curva").map((tr) => ({ nome: tr.nome, de: tr.de, ate: tr.ate }))
+          curvas: lista.filter((tr) => tr.tipo === "curva").map((tr) => ({ nome: tr.nome, de: tr.de, ate: tr.ate })),
+          // linha fina (09/11): o desenho usa esta para a melhor e a atual; sem ela, as casas de cima
+          // Traço da atual: vermelho quando o G está abaixo de freioG (SOLTOU_G, a régua do mapa da freada), azul fora;
+          // largura = base + extra × min(1, |G| / gCheio) — engrossa no freio forte e afina ao soltar (trail braking).
+          fina: cm || ca ? {
+            casas: FAIXA_FINA,
+            gCheio: FAIXA_G_CHEIO,
+            freioG: SOLTOU_G,
+            melhor: cm ? { kmh: cm.fina.kmh, g: cm.fina.g, gFonte: cm.fina.gFonte } : null,
+            atual: ca ? { kmh: ca.fina.kmh, g: ca.fina.g, ate: ca.fina.ate, gFonte: ca.fina.gFonte } : null
+          } : null
         };
       }
       const quadro2 = montarQuadro(s, lista, ultima, vMelhor, refDoTrecho, faixa, stint);

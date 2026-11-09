@@ -467,3 +467,35 @@ e seguir PLANO itens 3–5 (Swift).
 - Passe × conferido: território p1tv-nav-1109 é desta janela (ttys006); backups backup-antes-aviso-20261109/ presentes (3 .swift + pbxproj);
   diferenças vs backup ArquivoReplay 17 / ModeloTV 44 / TelaReplay 20 linhas; pbxproj com 12 referências aos 3 arquivos novos. Nada compilado
   ainda. Segue do PRÓXIMO: compilar simulador.
+## FEITO 09/11 10h2x–10h3x (retomada 1109-1021) — conserto B COMPILADO E PROVADO; app real em Release na Apple TV
+- Simulador Debug: BUILD SUCCEEDED (scratchpad 8b9a6a09…/build-sim.log). node tests/node-smoke-tv-app-replay.mjs 88 ok/0 e npm run smoke:tv-app
+  rc 0 (88 ok/0 no último bloco). Simulador -replay-prova: caminho inteiro ok, «aviso não subiu» (Mac indexa em 1,2 s — esperado).
+- instalar-na-appletv.sh 1141E663… 8608a76f…: xcodegen (pbxproj md5 8ed942a2… igual antes/depois), Release BUILD SUCCEEDED, perfil inclui a TV,
+  instalado, aberto. APPLE TV -replay-prova (8b9a6a09…/tv-prova.log): «aviso «preparando a sessão… aguarde» na tela 1256 ms depois do
+  aperto; aperto durante o aviso: ignorado» · «sessão pronta 8806 ms; aviso agora: nenhum» · «ao montar: aviso «montando o replay… aguarde»»
+  · tocar apertado. Depois reaberto SEM argumento (10:35).
+- Prova do controle remoto (cópia 8b9a6a09…/copia-teste/ios/p1fast-tv = worktree, diff -rq Sources vazio): «FIM: tudo pelo controle»,
+  1 teste 0 falhas, 69 s (teste-remoto10.log). Limite: no simulador o aviso não sobe, então o aperto ignorado só se prova no aparelho (feito).
+- Parte «confuso» (plano item 3) NÃO tinha sido feita: rodando MapaDoFocoUITests (só na cópia) → 8b9a6a09…/mapa-foco.log + analisar_mapa.py.
+## MAPA DO FOCO 09/11 10h4x–11h (parte «confuso») — régua MapaDoFocoUITests só na cópia 8b9a6a09…/copia-teste (+ analisar_mapa.py)
+- v1 (mapa-foco.log) NÃO VALE: régua parava de explorar depois da 1ª seta que não volta e tratava a mesma moldura ±1 pt como outro botão.
+- v2 (mapa-foco2.log, 1 teste por estado): ACHADO REAL — ao abrir a janela o foco fica no selo (desligado, escondido atrás da janela):
+  «PASSO janela aberta, foco «AGUARDANDO O CARRO»»; nenhum botão destacado e o caminho das escolhas se desfaz (o teste antigo não via
+  porque descia 12× antes). Demais «não volta» (ex. ao vivo: cima de qualquer visão → selo, baixo do selo → Suspensão; janela: cima do
+  calendário → X) = geometria normal do tvOS com alvo único naquela direção — não consertado.
+- CONSERTO C: TelaReplay.swift JanelaEscolha .focusScope + resetFocus ao abrir e quando a lista chega + prefersDefaultFocus no dia marcado
+  (sem marcado: o mais recente com sessões). Backup backup-antes-foco-janela-20261109/TelaReplay.swift (md5 a9559b99…). Simulador BUILD ok.
+- 11h0x: janela «P1FAST - frenagem real no mapa horizontal» (imac-65) pediu Cerebro.swift, TelaGeral.swift e o pacote do cérebro → reserva
+  ESTREITADA a ModeloTV/ArquivoReplay/TelaReplay/xcodeproj/instalador/pasta da obra; avisada de manter os arquivos dela compilando (vou reinstalar).
+  git status às 11h0x: só TelaReplay.swift M (os outros 3 já entraram em commit — auto-save?; conferir com git log antes de instalar).
+- RODANDO no fim da vez: bg b3c8e4avp = testMapa2Janela + testMapa3Replay + ControleRemotoReplayUITests (cópia com o conserto C) →
+  8b9a6a09…/mapa-foco3.log. Esperado: «PASSO janela aberta, foco «31»» (ou o dia mais recente), fluxo até o replay, controle 0 falhas.
+- PRÓXIMO: ler mapa-foco3.log (+ analisar_mapa.py) → se ok, smoke:tv-app → instalar-na-appletv.sh (conferir antes git diff de
+  Cerebro/TelaGeral da outra janela) → -replay-prova no aparelho → reabrir sem argumento → fecho.
+
+## RETOMADA 1109-1057 (10h58)
+- Passe dizia: conserto C não provado, mapa-foco3 rodando. Conferido agora: mapa-foco3.log «PASSO janela aberta, foco «AGUARDANDO O CARRO»@1490,46»
+  → CONSERTO C NÃO FUNCIONA (cópia testada = worktree, md5 7ce3d94f… nas duas). ControleRemotoReplayUITests passou (66 s) na mesma rodada.
+- Causa: o selo que abre a janela fica com o foco mesmo com o quadro .disabled; resetFocus(in:) não arranca o foco de fora do escopo.
+- CONSERTO D: foco EXPLÍCITO — BotaoReplay ganha pedirFoco (@FocusState = true); X pede enquanto a lista carrega; o dia marcado/mais recente
+  pede quando a lista chega; só 1× por abertura (jaFocou ao primeiro foco dentro da janela). Backup backup-antes-foco-explicito-20261109/.

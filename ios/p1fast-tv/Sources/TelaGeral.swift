@@ -1776,15 +1776,55 @@ struct FaixaVolta: View {
                 ctx.fill(retangulo(x0, y0, max(0.8, x1 - x0), y1 - y0), with: .color(cor))
             }
         }
-        if let m = f.melhor {
+        // linha fina do cérebro (09/11): melhor e atual em ~5 m por casa, no lugar das casas de ~27 m
+        func linhaFina(_ kmh: [Double?], _ nf: Int, _ ate: Int, _ cor: Color, _ largura: CGFloat) {
+            var trecho = Path(), pontos = 0
+            func fecha() { if pontos > 1 { ctx.stroke(trecho, with: .color(cor), style: StrokeStyle(lineWidth: largura, lineCap: .round, lineJoin: .round)) }; trecho = Path(); pontos = 0 }
+            for i in 0...max(0, min(ate, kmh.count - 1)) {
+                guard let v = kmh[i] else { fecha(); continue }
+                let pt = CGPoint(x: X((Double(i) + 0.5) / Double(nf) * W), y: Y(fxY(v)))
+                if pontos == 0 { trecho.move(to: pt) } else { trecho.addLine(to: pt) }
+                pontos += 1
+            }
+            fecha()
+        }
+        /// traço da atual pela FORÇA (a mesma régua da TV web, mockup fxLinhaForca): vermelho com G ≤ freioG, azul fora;
+        /// largura 1,9 + 3,6 × |G|/gCheio em oitavos — engrossa no freio forte, afina ao soltar (trail braking).
+        func linhaForca(_ L: Blocos.Faixa.Fina.L, _ fi: Blocos.Faixa.Fina) {
+            let nf = fi.casas, ate = min(L.ate ?? (nf - 1), L.kmh.count - 1)
+            guard ate >= 1 else { return }
+            var trecho = Path(), pontos = 0, cor = CorG.acel, larg: CGFloat = 1.9
+            func fecha() { if pontos > 1 { ctx.stroke(trecho, with: .color(cor), style: StrokeStyle(lineWidth: larg * k, lineCap: .round, lineJoin: .round)) }; trecho = Path(); pontos = 0 }
+            var ultimo: CGPoint? = nil
+            for i in 0...ate {
+                guard let v = L.kmh[i] else { fecha(); ultimo = nil; continue }
+                let g = (L.g != nil && i < L.g!.count) ? L.g![i] : nil
+                let c = (g ?? 0) <= fi.freioG && g != nil ? CorG.freio : CorG.acel
+                let w: CGFloat = 1.9 + 3.6 * CGFloat((min(1, abs(g ?? 0) / fi.gCheio) * 8).rounded() / 8)
+                let pt = CGPoint(x: X((Double(i) + 0.5) / Double(nf) * W), y: Y(fxY(v)))
+                if pontos > 0 && (c != cor || w != larg) { fecha(); if let u = ultimo { trecho.move(to: u); pontos = 1 } }
+                cor = c; larg = w
+                if pontos == 0 { trecho.move(to: pt) } else { trecho.addLine(to: pt) }
+                pontos += 1; ultimo = pt
+            }
+            fecha()
+        }
+        if let m = f.melhor, let fm = f.fina?.melhor, let fi = f.fina {
+            linhaFina(fm.kmh, fi.casas, fi.casas - 1, Cor.ouro.opacity(0.8), 1.4 * k)
+            freadas(m.freadas, Self.FM0, Self.FM1, Cor.ouro.opacity(0.75))
+        } else if let m = f.melhor {
             linha(m.kmh, 0, n - 1, Cor.ouro.opacity(0.8), 1.4 * k)
             freadas(m.freadas, Self.FM0, Self.FM1, Cor.ouro.opacity(0.75))
         }
         if let a = f.atual {
             let ate = a.ate ?? (n - 1)
-            linha(a.kmh, 0, ate, CorG.acel, 1.9 * k)
-            for z in a.freadas ?? [] {   // por cima da azul, o trecho da freada em vermelho
-                linha(a.kmh, Int(floor(z.de * Double(n))), min(ate, Int(floor(z.ate * Double(n)))), CorG.freio, 1.9 * k)
+            if let fi = f.fina, let fa = fi.atual {
+                linhaForca(fa, fi)
+            } else {
+                linha(a.kmh, 0, ate, CorG.acel, 1.9 * k)
+                for z in a.freadas ?? [] {   // por cima da azul, o trecho da freada em vermelho
+                    linha(a.kmh, Int(floor(z.de * Double(n))), min(ate, Int(floor(z.ate * Double(n)))), CorG.freio, 1.9 * k)
+                }
             }
             freadas(a.freadas, Self.FA0, Self.FA1, CorG.freio.opacity(0.9))
         }

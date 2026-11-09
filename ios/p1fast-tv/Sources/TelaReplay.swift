@@ -74,6 +74,8 @@ struct BotaoReplay<Rotulo: View>: View {
     var px: CGFloat = 14
     var py: CGFloat = 9
     var aoFocar: ((Bool) -> Void)? = nil
+    /// true = este botão PEDE o foco do controle (o foco preso no selo de trás não sai sozinho; ver JanelaEscolha)
+    var pedirFoco = false
     let acao: () -> Void
     @ViewBuilder var rotulo: () -> Rotulo
 
@@ -98,6 +100,7 @@ struct BotaoReplay<Rotulo: View>: View {
         .buttonStyle(EstiloSemPlaca())
         .focused($focado)
         .onChange(of: focado) { _, f in aoFocar?(f) }
+        .onChange(of: pedirFoco, initial: true) { _, p in if p { DispatchQueue.main.async { focado = true } } }
     }
 }
 
@@ -230,6 +233,11 @@ struct LinhaDoTempo: View {
 
 struct JanelaEscolha: View {
     @ObservedObject var modelo: ModeloTV
+    /// 09/11 (obra «navegação lenta», mapa do foco): ao abrir, o foco ficava no selo do canto — desligado e escondido atrás da
+    /// janela —, nenhum botão aparecia destacado e o aperto do meio fechava a janela. resetFocus/prefersDefaultFocus não
+    /// tiraram o foco de lá (mapa-foco3); agora o foco é PEDIDO: o X enquanto a lista carrega e, quando ela chega, o dia
+    /// marcado ou, sem marcado, o dia mais recente com sessões — uma vez só por abertura (trocar de mês não rouba o foco).
+    @State private var jaFocou = false
 
     var body: some View {
         GeometryReader { g in
@@ -288,7 +296,9 @@ struct JanelaEscolha: View {
                     .lineLimit(1).minimumScaleFactor(0.7)
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
-            BotaoReplay(px: 11, py: 8, acao: { modelo.fecharEscolha() }) { Image(systemName: "xmark") }
+            BotaoReplay(px: 11, py: 8, pedirFoco: !jaFocou && modelo.escolha == nil, acao: { modelo.fecharEscolha() }) {
+                Image(systemName: "xmark")
+            }
         }
         .padding(.horizontal, 24).padding(.vertical, 18)
         .focusSection()
@@ -359,8 +369,10 @@ struct JanelaEscolha: View {
                     ForEach(Array(d.semana.enumerated()), id: \.offset) { _, s in
                         Text(s).font(CorReplay.mono(15.6)).foregroundColor(CorReplay.fraco).padding(.vertical, 3)
                     }
+                    let dias = d.semanas.joined().compactMap { $0 }.filter { ($0.qtd ?? 0) > 0 }
+                    let diaFoco = (dias.first { $0.marcado } ?? dias.last)?.dia
                     ForEach(Array(d.semanas.joined().enumerated()), id: \.offset) { _, c in
-                        diaDoCalendario(c)
+                        diaDoCalendario(c, foco: c != nil && c?.dia == diaFoco)
                     }
                 }
             }
@@ -384,10 +396,11 @@ struct JanelaEscolha: View {
     }
 
     /// Dia com sessão = botão com o número em ouro; sem sessão = número apagado (#3a3f49); fora do mês = vazio.
-    @ViewBuilder private func diaDoCalendario(_ c: VistaEscolha.Data.Dia?) -> some View {
+    @ViewBuilder private func diaDoCalendario(_ c: VistaEscolha.Data.Dia?, foco: Bool) -> some View {
         if let c {
             if (c.qtd ?? 0) > 0 {
-                BotaoReplay(marca: c.marcado ? CorReplay.ouro : nil, esticar: true, px: 0, py: 10, acao: { acao("dia", v: c.dia) }) {
+                BotaoReplay(marca: c.marcado ? CorReplay.ouro : nil, esticar: true, px: 0, py: 10,
+                            aoFocar: { if $0 { jaFocou = true } }, pedirFoco: foco && !jaFocou, acao: { acao("dia", v: c.dia) }) {
                     Text("\(c.n)").foregroundColor(CorReplay.ouro)
                 }
             } else {

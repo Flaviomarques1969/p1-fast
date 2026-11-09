@@ -215,6 +215,13 @@ struct Blocos: Decodable {
         let cursor: Double?; let delta: [Double?]?; let deltaAgoraS: Double?; let curvas: [Curva]
         /// erro 7 (07/11): metros de cada casa (pela volta medida); a freada da faixa é aproximada a esse tanto.
         let casaM: Double?
+        /// LINHA FINA (09/11, Flávio: «a frenagem [...] desce sempre reta [...] coloca ela mostrando a realidade»): `casas`
+        /// (~5 m) de km/h e G longitudinal médio (− freia) da melhor e da atual; gCheio/freioG = a régua do traço pela força.
+        struct Fina: Decodable {
+            struct L: Decodable { let kmh: [Double?]; let g: [Double?]?; let ate: Int?; let gFonte: String? }
+            let casas: Int; let gCheio: Double; let freioG: Double; let melhor: L?; let atual: L?
+        }
+        let fina: Fina?
     }
     /// Posição na pista (faixa perpendicular): frac −1 borda esquerda … +1 borda direita.
     struct Posicao: Decodable {
