@@ -495,29 +495,29 @@ if (spawnSync('which', ['swiftc']).status !== 0) {
   } finally { rmSync(dir, { recursive: true, force: true }); }
 }
 
-// 09/11 ~15h (Flávio): na janela «REPLAY · ESCOLHER», escolher a SESSÃO leva o foco ao 1º stint, e apertar um STINT toca
-// na hora, sem comparação (com replay tocando, outro stint troca o replay). Prova de tela: StintDiretoUITests (controle remoto,
-// só no scratchpad). Aqui, a cobrança permanente no fonte Swift, com controles que TÊM de reprovar.
+// 09/11 ~18h (Flávio: «volta ao modelo anterior, quiser dar o play tem que ir embaixo e dar o play» — o stint pode ser comparado
+// com uma volta, outro stint ou um trecho): apertar um STINT só MARCA; nada toca sozinho e a comparação não é apagada. Quem toca é
+// o botão «Replay» do rodapé. Fica das 15h só o foco: escolher a SESSÃO leva o foco ao 1º stint. Cobrança permanente no fonte Swift,
+// com controles que TÊM de reprovar (o «toca na hora» das 15h voltando = reprova).
 {
   const fontes = new URL('../ios/p1fast-tv/Sources/', import.meta.url);
   const modeloSw = readFileSync(new URL('ModeloTV.swift', fontes), 'utf8');
   const telaSw = readFileSync(new URL('TelaReplay.swift', fontes), 'utf8');
-  const corpoTocarStint = src => { const m = src.match(/func tocarStint\(_ k: Int\) \{([\s\S]*?)\n    \}/); return m ? m[1] : null; };
-  const tocarStintOk = src => {
-    const c = corpoTocarStint(src); if (!c) return false;
-    const a = c.indexOf('acaoEscolha("stint", n: k)'), b = c.indexOf('acaoEscolha("sem-comp")'), d = c.indexOf('iniciarReplay()');
-    return a >= 0 && b > a && d > b;
-  };
-  const telaOk = src => /acao: \{ modelo\.tocarStint\(st\.k\) \}/.test(src)
-    && /acao: \{ acao\("sessao", v: s\.id\); focarStint = true \}/.test(src)
+  // quem chama iniciarReplay(): só o botão «Replay» da janela (e o roteiro de prova do simulador)
+  const soMarca = (tela, modelo) => /acao: \{ acao\("stint", n: st\.k\) \}/.test(tela)
+    && !/tocarStint/.test(tela) && !/func tocarStint/.test(modelo);
+  const focoOk = src => /acao: \{ acao\("sessao", v: s\.id\); focarStint = true \}/.test(src)
     && /pedirFoco: [^\n]*focarStint && st\.k == t\.stints\.first\?\.k/.test(src)
     && /aoFocar: \{ if \$0 \{ focarStint = false \} \}/.test(src);
-  t('stint direto: tocarStint marca o stint, tira a comparação e aperta o Replay, nessa ordem (ModeloTV.swift)', tocarStintOk(modeloSw), corpoTocarStint(modeloSw));
-  t('stint direto: botão do stint chama tocarStint; sessão liga focarStint; 1º stint pede o foco e apaga o pedido (TelaReplay.swift)', telaOk(telaSw));
-  t('controle: tocarStint SEM «sem-comp» reprova', !tocarStintOk(modeloSw.replace('_ = acaoEscolha("sem-comp")', '')));
-  t('controle: botão do stint voltando a só marcar (acao("stint")) reprova', !telaOk(telaSw.replace('acao: { modelo.tocarStint(st.k) }', 'acao: { acao("stint", n: st.k) }')));
-  t('controle: sessão sem ligar focarStint reprova', !telaOk(telaSw.replace('; focarStint = true }', ' }')));
+  const chamadasDoReplay = (telaSw.match(/modelo\.iniciarReplay\(\)/g) || []).length;
+  t('stint só marca: o botão do stint chama acao("stint") e não existe mais tocarStint (TelaReplay.swift, ModeloTV.swift)', soMarca(telaSw, modeloSw));
+  t('stint só marca: na janela, o replay só começa pelo botão «Replay» (uma única chamada de iniciarReplay na tela)', chamadasDoReplay === 1, chamadasDoReplay);
+  t('foco: sessão liga focarStint; 1º stint pede o foco e apaga o pedido (TelaReplay.swift)', focoOk(telaSw));
+  t('controle: botão do stint voltando a tocar na hora (tocarStint) reprova', !soMarca(telaSw.replace('acao: { acao("stint", n: st.k) }', 'acao: { modelo.tocarStint(st.k) }'), modeloSw));
+  t('controle: tocarStint de volta no modelo reprova', !soMarca(telaSw, modeloSw + '\n    func tocarStint(_ k: Int) {}'));
+  t('controle: sessão sem ligar focarStint reprova', !focoOk(telaSw.replace('; focarStint = true }', ' }')));
 }
+
 
 console.log(`\nRESULTADO: ${ok} ok, ${fail} falha${fail === 1 ? '' : 's'} — ${fail ? 'REPROVADO' : 'APROVADO'}`);
 process.exit(fail ? 1 : 0);

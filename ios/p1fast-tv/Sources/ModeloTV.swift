@@ -300,15 +300,8 @@ final class ModeloTV: ObservableObject {
         }
     }
 
-    /// 09/11 ~15h (Flávio: «se clicar em um stint ali já direto, já faz o play direto, porque não vai comparar [...] e se
-    /// clicar, já executa outro stint ali do play»): apertar o STINT toca na hora, sem comparação — marca o stint, tira a
-    /// comparação e aperta o «Replay». As três vão em ordem pela MESMA fila serial do motor do arquivo (ArquivoReplay.fila),
-    /// então o replay monta com o stint já marcado. A volta e o trecho seguem como antes (marca e escolhe a comparação).
-    func tocarStint(_ k: Int) {
-        guard acaoEscolha("stint", n: k) else { return }
-        _ = acaoEscolha("sem-comp")
-        iniciarReplay()
-    }
+    // 09/11 ~18h (Flávio): o «stint toca na hora» das 15h (tocarStint) SAIU — o stint pode ser comparado com volta, outro
+    // stint ou trecho; apertar o stint só marca e quem toca é o botão «Replay» (iniciarReplay). Versão das 15h: commit a1f190d36.
 
     /// Botão «Replay» da janela.
     func iniciarReplay() {

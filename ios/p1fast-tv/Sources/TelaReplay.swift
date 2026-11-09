@@ -474,11 +474,15 @@ struct JanelaEscolha: View {
                         ForEach(t.stints, id: \.k) { st in
                             VStack(alignment: .leading, spacing: 9) {
                                 // 09/11 ~15h (Flávio): escolheu a sessão → o foco vem para o 1º stint (focarStint); daqui
-                                // ele desce para as voltas. Apertar o stint toca na hora, sem comparação (tocarStint).
+                                // ele desce para as voltas.
+                                // 09/11 ~18h (Flávio: «não dá para ser assim, porque eu posso estar querendo o stint inteiro e
+                                // comparar ele com uma volta, ou outro stint, outro trecho, então volta ao modelo anterior, quiser
+                                // dar o play tem que ir embaixo e dar o play»): apertar o stint SÓ MARCA, como a volta e o trecho;
+                                // a comparação fica como está e quem toca é o botão «Replay» do rodapé. O «toca na hora» das 15h saiu.
                                 BotaoReplay(marca: st.marcado ? CorReplay.ouro : nil, esticar: true,
                                             aoFocar: { if $0 { focarStint = false } },
                                             pedirFoco: (voltarA == 2 && st.k == stintAlvo) || (focarStint && st.k == t.stints.first?.k),
-                                            acao: { modelo.tocarStint(st.k) }) {
+                                            acao: { acao("stint", n: st.k) }) {
                                     HStack {
                                         Text(st.titulo).fontWeight(.bold).lineLimit(1)
                                         Spacer(minLength: 12)
