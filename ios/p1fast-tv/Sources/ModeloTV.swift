@@ -10,6 +10,10 @@ final class ModeloTV: ObservableObject {
     @Published private(set) var pista: Pista?
     /// Visão FRENAGEM: pedida ao cérebro só quando o número de voltas fechadas muda.
     @Published private(set) var freadas: Freadas?
+    /// FRENAGEM POR TRECHO (09/11, aba refeita do zero): pedida 2× por segundo só com a visão aberta; o pacote (grande) só
+    /// vem do cérebro quando a versão muda — `versaoFrenagem` é a que a tela já tem (nil = nenhuma).
+    @Published private(set) var frenagem: Frenagem?
+    private var versaoFrenagem: Int?
     /// VISÕES (07/11): botões da coluna da direita (lista do cérebro) e a visão aberta agora.
     @Published private(set) var visoes: [Visao] = []
     @Published private(set) var visao: String = "geral"
@@ -189,9 +193,18 @@ final class ModeloTV: ObservableObject {
         switch visao {
         case "motor": motor = c.motor(agoraMs: ModeloTV.agoraMs)
         case "suspensao": suspensao = c.suspensao(agoraMs: ModeloTV.agoraMs)
+        case "frenagem": guardarFrenagem(c.frenagem(agoraMs: ModeloTV.agoraMs, versao: versaoFrenagem))
         case "geral": lerGeral(c)
         default: break
         }
+    }
+
+    /// Resposta da frenagem (ao vivo e replay): pacote novo troca a tela; «veio e não deu para ler» NÃO guarda a versão
+    /// (o próximo pedido traz o pacote de novo, e o erro de formato aparece no rodapé pelo decodificar).
+    private func guardarFrenagem(_ r: RespostaFrenagem?) {
+        guard let r else { return }
+        if let p = r.pacote { frenagem = p; versaoFrenagem = r.versao }
+        else if !r.veioPacote { versaoFrenagem = r.versao }
     }
 
     private func lerGeral(_ c: Cerebro) {
@@ -215,6 +228,8 @@ final class ModeloTV: ObservableObject {
         let pediuFreadas = nVoltasDasFreadas == nil || quadro?.nVoltas != nVoltasDasFreadas
         if pediuFreadas { quais.append("freadas") }
         if (visao == "motor" || visao == "suspensao") && (n % 5 == 0 || pedirVisaoJa) { quais.append(visao) }
+        // -1 = nenhuma versão (as do cérebro começam em 1): o pacote vem inteiro
+        if visao == "frenagem" && (n % 5 == 0 || pedirVisaoJa) { quais.append("frenagem=\(versaoFrenagem ?? -1)") }
         pedirVisaoJa = false
         let dt = dtGuardado
         dtGuardado = 0
@@ -234,6 +249,7 @@ final class ModeloTV: ObservableObject {
             }
             if let m = t.motor { self.motor = m }
             if let s = t.suspensao { self.suspensao = s }
+            self.guardarFrenagem(t.frenagem)
             if r.barra != t.barra || r.fim != t.fim {
                 r.barra = t.barra
                 r.fim = t.fim
@@ -322,6 +338,9 @@ final class ModeloTV: ObservableObject {
             self.escolha = nil
             self.freadas = nil
             self.nVoltasDasFreadas = nil
+            // o replay tem o SEU cérebro (outro JavaScriptCore, outra contagem de versões): a tela começa sem pacote
+            self.frenagem = nil
+            self.versaoFrenagem = nil
             self.tiquesReplay = 0
             self.ultimoTiqueMs = 0
             self.dtGuardado = 0
@@ -340,6 +359,8 @@ final class ModeloTV: ObservableObject {
         escolha = nil
         avisoReplay = nil
         freadas = nil
+        frenagem = nil
+        versaoFrenagem = nil
         motor = nil
         suspensao = nil
         video = nil

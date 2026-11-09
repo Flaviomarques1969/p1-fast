@@ -88,6 +88,68 @@ struct Freadas: Decodable {
     let curvas: [Curva]
 }
 
+/// FRENAGEM POR TRECHO (refeita do zero 09/11/2026 com a comissão de frenagem) — espelho do analisarFrenagemPorTrecho() de
+/// web/command-box/cerebro/cerebro-frenagem-trecho.js pela casa criarFrenagemDaSessao (a MESMA da TV do navegador). Metros =
+/// da LINHA DE ENTRADA do trecho. Tudo que a conta pode deixar sem medida é opcional: o Swift só pinta, nunca inventa número.
+struct Frenagem: Decodable {
+    struct Ref: Decodable { let n: Int; let tempoS: Double? }
+    struct Volta: Decodable { let n: Int; let tempoS: Double?; let valida: Bool; let descarte: String?; let deltaMelhorS: Double? }
+    struct Eixo: Decodable { let deM: Double; let ateM: Double; let kmhMin: Double?; let kmhMax: Double? }
+    struct MelhorSaida: Decodable { let volta: Int; let kmh: Double?; let vale: Bool?; let tempoS: Double? }
+    struct MelhorTempo: Decodable { let volta: Int; let s: Double? }
+    struct Igual: Decodable { let m: Double; let kmh: Double; let s: Double }
+    struct M: Decodable { let m: Double }
+    struct MK: Decodable { let m: Double; let kmh: Double? }
+    struct MG: Decodable { let m: Double; let g: Double }
+    struct Fases: Decodable { let chegando: Double?; let pressao: Double?; let trail: Double?; let rolagem: Double?; let acelerando: Double? }
+    struct Versus: Decodable { let pisouM: Double?; let foraDoPonto: Bool? }
+    struct Passagem: Decodable {
+        let volta: Int; let valida: Bool; let ok: Bool; let freou: Bool; let motivo: String?
+        let tempoS: Double?; let kmhSaida: Double?
+        let pisou: MK?; let pico: MG?; let fimPressao: M?; let soltou: MK?; let minima: MK?; let retomada: MK?
+        let duracaoS: Double?; let duracaoM: Double?; let pressaoS: Double?; let trailS: Double?
+        let intensidadeG: Double?; let picoG: Double?; let sustentou: Double?; let nivelPisada: String?
+        let ataqueS: Double?; let nivelAtaque: String?
+        let rolagemS: Double?; let rolagemM: Double?; let rolagemCustaS: Double?; let nivelRolagem: String?
+        let fases: Fases?
+        let vsSaida: Versus?; let vsTempo: Versus?
+    }
+    struct Ponto: Decodable { let m: Double; let kmh: Double?; let g: Double? }
+    struct Serie: Decodable { let volta: Int; let pts: [Ponto] }
+    struct Tendencia: Decodable { let n: Int; let minimo: Int; let vale: Bool; let saidaPor10m: Double?; let tempoPor10m: Double? }
+    struct Trecho: Decodable {
+        let i: Int; let nome: String
+        let eixo: Eixo
+        let apiceM: Double?; let saidaM: Double?
+        let melhorSaida: MelhorSaida?; let melhorTempo: MelhorTempo?
+        let igual: Igual
+        let passagens: [Passagem]
+        let series: [Serie]
+        let tendencia: Tendencia
+    }
+    let ok: Bool
+    let motivo: String?
+    let temG: Bool
+    let ref: Ref?
+    let voltas: [Volta]
+    let trechos: [Trecho]
+}
+
+/// Resposta da porta P1TV.frenagem / do replayTique 'frenagem=<v>': o pacote é grande (séries por volta e por trecho), por isso
+/// só vem quando a versão que o Swift guarda é outra. `veioPacote` separa «não mudou» de «veio e não deu para ler».
+struct RespostaFrenagem: Decodable {
+    let versao: Int
+    let pacote: Frenagem?
+    let veioPacote: Bool
+    enum Chave: String, CodingKey { case versao, pacote }
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: Chave.self)
+        versao = try c.decode(Int.self, forKey: .versao)
+        veioPacote = c.contains(.pacote)
+        pacote = try? c.decodeIfPresent(Frenagem.self, forKey: .pacote)
+    }
+}
+
 /// Uma visão da TV (botão da coluna da direita) — VISOES de cerebro-tv-visoes.js, a MESMA lista da TV do navegador.
 struct Visao: Decodable, Hashable {
     let id: String
@@ -415,6 +477,12 @@ final class Cerebro {
     /// Freadas da sessão até agora (o JS só refaz a conta quando fecha volta nova).
     func freadas(agoraMs: Double) -> Freadas? {
         decodificar(Freadas.self, p1tv.invokeMethod("freadas", withArguments: [agoraMs]))
+    }
+
+    /// FRENAGEM POR TRECHO (09/11): `versao` = a que a tela já tem (nil = nenhuma); o pacote só vem quando mudou.
+    func frenagem(agoraMs: Double, versao: Int?) -> RespostaFrenagem? {
+        let v: Any = versao.map { $0 as Any } ?? NSNull()
+        return decodificar(RespostaFrenagem.self, p1tv.invokeMethod("frenagem", withArguments: [agoraMs, v]))
     }
 
     /// As visões (botões da coluna da direita), na ordem da TV do navegador.

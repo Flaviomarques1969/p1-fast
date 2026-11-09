@@ -23,7 +23,7 @@ import { montarPaginaVolta } from '../../../web/command-box/cerebro/cerebro-pagi
 import { relogioDaGravacao, horaDaLinha } from '../../../web/command-box/cerebro/hora-do-gps.js';
 import { analisarFreadas } from '../../../web/command-box/cerebro/cerebro-freadas.js';
 import { criarCerebroGpsTv } from '../../../web/command-box/cerebro/cerebro-gps-tv.js';
-import { VISOES, pacoteSuspensao, pacoteMotor, criarLeitorMotor } from '../../../web/command-box/cerebro/cerebro-tv-visoes.js';
+import { VISOES, pacoteSuspensao, pacoteMotor, criarLeitorMotor, criarFrenagemDaSessao } from '../../../web/command-box/cerebro/cerebro-tv-visoes.js';
 import { criarCerebroTvBlocosGps } from '../../../web/command-box/cerebro/cerebro-tv-blocos-gps.js';
 import { lerUltimoPlanoStint } from '../../../web/cockpit/treino-stint.js';
 
@@ -71,8 +71,8 @@ const ctx = abrirCerebro();
 t('contexto sem navegador: não existe window, document, setTimeout nem console',
   vm.runInContext('[typeof window, typeof document, typeof setTimeout, typeof console].join()', ctx) === 'undefined,undefined,undefined,undefined');
 const P1TV = ctx.P1TV;
-t('o pacote expõe P1TV com reiniciar/conexao/gps/quadro/pista/nuvem/freadas/visoes/amostra/motor/suspensao/blocos/mapa/posicao/lerPlano/respostaPlano/planoLido',
-  P1TV && ['reiniciar', 'conexao', 'gps', 'quadro', 'pista', 'nuvem', 'freadas', 'visoes', 'amostra', 'motor', 'suspensao',
+t('o pacote expõe P1TV com reiniciar/conexao/gps/quadro/pista/nuvem/freadas/frenagem/visoes/amostra/motor/suspensao/blocos/mapa/posicao/lerPlano/respostaPlano/planoLido',
+  P1TV && ['reiniciar', 'conexao', 'gps', 'quadro', 'pista', 'nuvem', 'freadas', 'frenagem', 'visoes', 'amostra', 'motor', 'suspensao',
     'blocos', 'mapa', 'posicao', 'lerPlano', 'respostaPlano', 'planoLido']
     .every((k) => typeof P1TV[k] === 'function'));
 {
@@ -344,6 +344,29 @@ t('controle: mensagem estragada → 0 pontos, sem exceção', P1TV.gps('{nao é 
     susp.pancadas.temGVert && susp.pancadas.total > 0 && susp.pancadas.porVolta.length === 4
       && susp.pancadas.porVolta.every((v) => v.pancadas > 0) && susp.pancadas.lugares.length > 0 && susp.traseira.temGiro,
     JSON.stringify(susp.pancadas.porVolta.map((v) => v.pancadas)));
+  // FRENAGEM POR TRECHO (09/11/2026, aba refeita do zero com a comissão de frenagem): régua = a casa da TV do navegador
+  // (criarFrenagemDaSessao) DIRETO da fonte sobre direto5; o app devolve {versao, pacote?} e o pacote só vem quando a versão
+  // que o Swift já tem é outra (o pacote é grande: séries de velocidade e G por volta e por trecho).
+  const frDireto = criarFrenagemDaSessao().ler(direto5, direto5.snapshot(rg.fim));
+  const fr1 = JSON.parse(P1TV.frenagem(rg.fim, null));
+  t('régua ligada: a casa da TV do navegador acha as 4 voltas e trechos de freada com G',
+    frDireto.ok && frDireto.temG && frDireto.voltas.length === 4 && frDireto.trechos.length > 0,
+    frDireto.ok + ' · ' + frDireto.voltas.length + ' voltas · ' + frDireto.trechos.length + ' trechos');
+  t('FRENAGEM: pacote do app = casa da TV do navegador (trechos, voltas, séries, fases)',
+    fr1.pacote && JSON.stringify(fr1.pacote) === JSON.stringify(frDireto),
+    (fr1.pacote ? JSON.stringify(fr1.pacote).length : 'sem pacote') + ' × ' + JSON.stringify(frDireto).length + ' bytes');
+  const fr2 = JSON.parse(P1TV.frenagem(rg.fim + 500, fr1.versao));
+  t('FRENAGEM: nada mudou e o Swift já tem a versão → só a versão, sem pacote', fr2.versao === fr1.versao && fr2.pacote === undefined, JSON.stringify(fr2).slice(0, 80));
+  const fr3 = JSON.parse(P1TV.frenagem(rg.fim + 500, fr1.versao - 1));
+  t('controle: versão diferente da que o Swift tem → o pacote vem de novo', fr3.versao === fr1.versao && !!fr3.pacote
+    && JSON.stringify(fr3.pacote) === JSON.stringify(frDireto));
+  // controle: a régua enxerga diferença — um cérebro com só 3 voltas dá outro pacote
+  const direto3 = criarCerebroGpsTv({ guardarVoltas: true, guardarPontos: true });
+  const corte = comG.length - Math.floor(comG.length / 5);
+  for (const p of comG.slice(0, corte)) direto3.feedGps(p);
+  const fr3v = criarFrenagemDaSessao().ler(direto3, direto3.snapshot(comG[corte - 1].tWall + 300));
+  t('controle: menos voltas → pacote diferente (régua não é verde por cegueira)', JSON.stringify(fr3v) !== JSON.stringify(fr1.pacote),
+    fr3v.voltas.length + ' voltas');
   const motor0 = JSON.parse(P1TV.motor(rg.fim));
   const motorDireto = pacoteMotor(direto5.snapshot(rg.fim), criarLeitorMotor().estado(), rg.fim);
   t('MOTOR sem amostra: pacote do app = módulo da TV do navegador, sem número nenhum nos canais',
@@ -364,6 +387,17 @@ t('controle: mensagem estragada → 0 pontos, sem exceção', P1TV.gps('{nao é 
     && semG.pancadas.lugares.length === 0 && !semG.traseira.temGiro);
   P1TV.reiniciar();
   t('controle: reiniciar zera o motor', JSON.parse(P1TV.motor(1)).amostras === 0);
+  { const z = JSON.parse(P1TV.frenagem(1, null));
+    t('controle: reiniciar zera a frenagem (versão nova, «nenhuma volta fechada»)', z.pacote && z.pacote.ok === false
+      && z.pacote.voltas.length === 0 && z.pacote.motivo === 'nenhuma volta fechada', JSON.stringify(z).slice(0, 120));
+    // conserto 09/11: o Swift ainda segura a versão da sessão ANTERIOR (fr1.versao) — depois de reiniciar o pacote novo
+    // TEM de vir (antes do conserto a versão voltava a 1 e, se coincidisse, o Swift ficava com o pacote velho)
+    P1TV.reiniciar();
+    const zv = JSON.parse(P1TV.frenagem(1, fr1.versao));
+    t('FRENAGEM: reiniciar com o Swift segurando a versão antiga → versão inédita e o pacote vem', zv.versao > fr1.versao
+      && zv.versao !== z.versao && !!zv.pacote && zv.pacote.motivo === 'nenhuma volta fechada', JSON.stringify(zv).slice(0, 120));
+    t('controle: versões só crescem (sessão nova nunca repete versão de sessão antiga)', zv.versao > z.versao && z.versao > fr1.versao,
+      fr1.versao + ' → ' + z.versao + ' → ' + zv.versao); }
 
   // ── 6. VISÃO GERAL (07/11/2026, Flávio: «no apple tv tem de ser igual a esta tela» — a TV do navegador) ─────────────
   // Régua = o que a TV do navegador pinta: criarCerebroTvBlocosGps().pacote(snapshot, {plano}) (mockup ~8871), rodando

@@ -109,8 +109,9 @@ function medirPassagem(v, tr, i) {
   const pisouM = f.inicioFreadaM, soltouM = f.soltouM != null ? f.soltouM : f.minimaM;
   const mDe = (q) => q.d - rc.dEnt;
   // G FILTRADO (mediana de 5 leituras ≈ 0,2 s): o tranco de 1 leitura (redução de marcha, zebra) não vira «pico».
-  // Triagem 09/11 na gravação de 31/10: Curva 2, V2 tinha −0,83 G numa leitura só no meio de um patamar de −0,45 G e
-  // jogava o ataque para 1,7 s e a quadratura para «hesitante» — régua errada, não o piloto.
+  // Triagem 09/11 (2ª, leituras cruas) na gravação de 31/10: lá NÃO há tranco isolado — nas 27 freadas o filtro só
+  // apara 0,03 a 0,14 G do pico cru; a V2 da Curva 2 (−0,83 cru → −0,78) é um pulso real de 5 leituras. O filtro
+  // fica pelo tranco de 1–2 leituras (provado com tranco injetado em tests/node-smoke-tv-frenagem-trecho.mjs).
   const glF = comG.map((q, k) => {
     const jan = comG.slice(Math.max(0, k - 2), k + 3).map(x => x.gl).sort((a, b) => a - b);
     return jan[Math.floor(jan.length / 2)];

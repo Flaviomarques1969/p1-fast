@@ -70,10 +70,12 @@ struct TiqueReplay: Decodable {
     let blocos: Blocos?
     let mapa: MapaExtra?
     let freadas: Freadas?
+    /// FRENAGEM POR TRECHO (09/11): pedida como 'frenagem=<versão que a tela tem>'
+    let frenagem: RespostaFrenagem?
     let motor: Motor?
     let suspensao: Suspensao?
 
-    enum Chave: String, CodingKey { case barra, fim, tCerebro, quadro, posicao, blocos, mapa, freadas, motor, suspensao }
+    enum Chave: String, CodingKey { case barra, fim, tCerebro, quadro, posicao, blocos, mapa, freadas, frenagem, motor, suspensao }
     /// Cada pacote se lê sozinho (`try?`), como Blocos: um formato inesperado num deles não apaga a barra nem os outros.
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: Chave.self)
@@ -85,6 +87,7 @@ struct TiqueReplay: Decodable {
         blocos = try? c.decodeIfPresent(Blocos.self, forKey: .blocos)
         mapa = try? c.decodeIfPresent(MapaExtra.self, forKey: .mapa)
         freadas = try? c.decodeIfPresent(Freadas.self, forKey: .freadas)
+        frenagem = try? c.decodeIfPresent(RespostaFrenagem.self, forKey: .frenagem)
         motor = try? c.decodeIfPresent(Motor.self, forKey: .motor)
         suspensao = try? c.decodeIfPresent(Suspensao.self, forKey: .suspensao)
     }
@@ -281,7 +284,7 @@ final class MotorArquivo: @unchecked Sendable {
         }
     }
 
-    /// Um quadro do replay: avança dtMs e devolve só o que `quais` pedir (quadro,posicao,blocos,mapa,freadas,motor,suspensao).
+    /// Um quadro do replay: avança dtMs e devolve só o que `quais` pedir (quadro,posicao,blocos,mapa,freadas,frenagem=<v>,motor,suspensao).
     func tique(dtMs: Double, quais: String, _ pronto: @escaping @MainActor (TiqueReplay?) -> Void) {
         fila.async { [self] in
             let t = decodificar(TiqueReplay.self, p1tv?.invokeMethod("replayTique", withArguments: [dtMs, quais]))

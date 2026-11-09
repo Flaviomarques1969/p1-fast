@@ -23,6 +23,7 @@ import { sessoesPorData, stintsDaSessao, trechosDaVolta, linhasDaComparacao, mel
 import { indexarSessao, criarReplay } from '../web/command-box/cerebro/cerebro-replay.js';
 import { voltaDaGravacao, prepararComparacao, comComparacao } from '../web/command-box/cerebro/comparacao-replay.js';
 import { criarCerebroGpsTv } from '../web/command-box/cerebro/cerebro-gps-tv.js';
+import { criarFrenagemDaSessao } from '../web/command-box/cerebro/cerebro-tv-visoes.js';
 import { rotuloCurtoDoReplay, barraDoReplay, marcasDoReplay } from '../ios/p1fast-tv/tools/replay-do-app.js';
 
 let ok = 0, fail = 0;
@@ -283,6 +284,17 @@ const tq = (dt, quais = QUAIS) => {
   t('posicao, blocos, freadas, motor e suspensao vêm no mesmo tique', ['posicao', 'blocos', 'freadas', 'motor', 'suspensao'].every(k => ult[k] !== undefined && ult[k] !== null),
     ['posicao', 'blocos', 'freadas', 'motor', 'suspensao'].filter(k => ult[k] == null));
   t('só o que foi pedido vem (quais = "quadro")', (() => { const x = tq(0, 'quadro'); return x.quadro && x.mapa === undefined && x.blocos === undefined; })());
+  // FRENAGEM POR TRECHO (09/11): 'frenagem=<versão>' no mesmo tique; régua = a casa da TV do navegador sobre o cérebro do
+  // replay da web, no mesmo tempo do cérebro; o pacote só vem quando a versão que o Swift tem é outra
+  {
+    const frWeb = criarFrenagemDaSessao().ler(repWeb.cerebro(), repWeb.cerebro().snapshot(repWeb.tCerebro()));
+    const a = tq(0, 'frenagem').frenagem;
+    t('frenagem do replay = casa da TV do navegador sobre o replay da web', a && a.pacote && igual(a.pacote, frWeb) && frWeb.voltas.length > 0,
+      a && a.pacote && [a.pacote.ok, a.pacote.voltas.length, frWeb.voltas.length]);
+    const b = tq(0, 'frenagem=' + a.versao).frenagem;
+    t('frenagem com a versão que o Swift já tem → sem pacote', b && b.versao === a.versao && b.pacote === undefined, b);
+    t('controle: sem pedir frenagem, ela não vem', tq(0, 'quadro').frenagem === undefined);
+  }
   // tocar: os dois andam junto
   // 09/11: já toca sozinho — ninguém aperta Play (o Play/Pause do controle pausa, seção 8)
   for (let i = 0; i < 10; i++) { tq(200); repWeb.passo(200); }

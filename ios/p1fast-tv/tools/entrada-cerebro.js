@@ -21,7 +21,7 @@ import { criarCerebroGpsTv, criarVigiaSessao, SENTIDO_BRASILIA } from '../../../
 // TRECHO DOURADO (09/11/2026): o pedaço da pista do trecho que acabou de bater o recorde, para o mapa piscar em ouro
 import { linhaDoTrecho } from '../../../web/command-box/cerebro/trecho-dourado.js';
 import { criarSinalTv } from '../../../web/command-box/cerebro/cerebro-tv-sinal.js';
-import { VISOES, criarFreadasDaSessao, criarLeitorMotor, pacoteMotor, pacoteSuspensao }
+import { VISOES, criarFreadasDaSessao, criarFrenagemDaSessao, criarLeitorMotor, pacoteMotor, pacoteSuspensao }
   from '../../../web/command-box/cerebro/cerebro-tv-visoes.js';
 import { pontosDoGps, criarFiltroRepetidos } from '../../../web/cockpit/gps-fonte-unica.js';
 import { POLILINHA } from '../../../web/command-box/pista-cb-polyline.js';
@@ -54,7 +54,26 @@ export function matrizDoGiro(g) {
   return [cs, sn, -sn, cs, cs * g.tx - sn * g.ty, sn * g.tx + cs * g.ty];
 }
 
-let cerebro = null, sinal = null, novo = null, freadasSessao = null, leitorMotor = null, blocos = null, vigia = null;
+let cerebro = null, sinal = null, novo = null, freadasSessao = null, frenagemSessao = null, leitorMotor = null, blocos = null, vigia = null;
+
+// FRENAGEM POR TRECHO (refeita do zero 09/11/2026 com a comissão de frenagem): a MESMA casa da TV do navegador
+// (criarFrenagemDaSessao, cerebro-tv-visoes.js → cerebro-frenagem-trecho.js). O pacote é grande (séries de velocidade e G
+// por volta e por trecho: 168.646 bytes na gravação de 31/10), então a porta tem VERSÃO: muda quando a casa refaz a conta
+// (objeto novo no cache dela) e o pacote só vai ao Swift quando a versão que ele já tem é outra.
+// O CONTADOR é do MÓDULO, não da casa (conserto 09/11): sessão nova, reiniciar ou replay novo recriam a casa, e se a versão
+// voltasse a 1 o Swift que já guardava a versão 1 da sessão antiga nunca receberia o pacote novo. Contador único = toda
+// versão é inédita enquanto o app viver.
+let versaoFrenagem = 0;
+function comVersao(casa) {
+  let visto = null, versao = 0;
+  return {
+    ler(cer, snap, versaoVista) {
+      const p = casa.ler(cer, snap);
+      if (p !== visto) { visto = p; versaoFrenagem += 1; versao = versaoFrenagem; }
+      return versaoVista === versao ? { versao } : { versao, pacote: p };
+    },
+  };
+}
 // VISÕES (07/11/2026): o cérebro guarda os pontos que aceitou (opção guardarPontos); a visão FRENAGEM refaz a comparação
 // a cada volta fechada e MOTOR/SUSPENSÃO leem o pacote do cérebro — tudo por cerebro-tv-visoes.js, o MESMO módulo da TV
 // do navegador. (Até 07/11 a lista de pontos e o recorte das freadas moravam aqui; mudaram para lá sem mudar a conta.)
@@ -63,6 +82,7 @@ function reiniciar() {
   sinal = criarSinalTv();
   novo = criarFiltroRepetidos();
   freadasSessao = criarFreadasDaSessao();
+  frenagemSessao = comVersao(criarFrenagemDaSessao());
   leitorMotor = criarLeitorMotor();
   // a casa dos blocos nasce junto com o cérebro, como novoCerebro() da TV do navegador (mockup ~8835)
   blocos = criarCerebroTvBlocosGps();
@@ -75,6 +95,7 @@ function reiniciar() {
 function recomecarSessao() {
   cerebro = criarCerebroGpsTv({ guardarVoltas: true, guardarPontos: true });
   freadasSessao = criarFreadasDaSessao();
+  frenagemSessao = comVersao(criarFrenagemDaSessao());
   leitorMotor = criarLeitorMotor();
   blocos = criarCerebroTvBlocosGps();
   // o plano do stint NÃO recomeça: a leitura (lerUltimoPlanoStint, a cada minuto) já diz «não é de hoje» pelo dia de Brasília
@@ -209,7 +230,8 @@ function fonteDoReplay() {
   const rp = arquivo.atual();
   if (!rp) { doReplay = null; return null; }
   if (!doReplay || doReplay.geracao !== rp.geracao) {
-    doReplay = { geracao: rp.geracao, blocos: criarCerebroTvBlocosGps(), freadas: criarFreadasDaSessao(), leitor: criarLeitorMotor() };
+    doReplay = { geracao: rp.geracao, blocos: criarCerebroTvBlocosGps(), freadas: criarFreadasDaSessao(),
+      frenagem: comVersao(criarFrenagemDaSessao()), leitor: criarLeitorMotor() };
   }
   return { rp, cerebro: rp.replay.cerebro(), t: rp.replay.tCerebro(), ...doReplay };
 }
@@ -236,6 +258,9 @@ globalThis.P1TV = {
   sessao() { return JSON.stringify(vigia.estado()); },
   /** Freadas curva × volta em texto JSON (visão FRENAGEM; conta = cerebro-freadas.js, a mesma da TV do navegador). */
   freadas(agoraMs) { return JSON.stringify(freadas(agoraMs)); },
+  /** Visão FRENAGEM POR TRECHO (09/11): { versao, pacote? } em texto JSON — pacote = analisarFrenagemPorTrecho pela casa
+   *  criarFrenagemDaSessao (a MESMA da TV do navegador); só vem quando a versão é diferente de `versaoVista`. */
+  frenagem(agoraMs, versaoVista) { return JSON.stringify(frenagemSessao.ler(cerebro, cerebro.snapshot(agoraMs), versaoVista)); },
   /** As visões da TV na ordem dos botões (coluna da direita) — [{id, nome, tecla}] em texto JSON. */
   visoes() { return JSON.stringify(VISOES); },
   /** Mensagem 'sample' do canal (motor; payload em texto JSON). Só conta e guarda o último valor de cada canal. */
@@ -305,7 +330,8 @@ globalThis.P1TV = {
     return rp ? JSON.stringify({ rotuloCurto: rp.rotuloCurto, rotuloComp: rp.rotuloComp, principal: rp.principal, comp: rp.comp, geracao: rp.geracao }) : 'null';
   },
   /** Um quadro do replay: avança dtMs e devolve, sobre UM snapshot, a barra e o que `quais` pedir
-   *  ('quadro,posicao,blocos,mapa,freadas,motor,suspensao' — os MESMOS formatos das portas do ao vivo). "null" = sem replay. */
+   *  ('quadro,posicao,blocos,mapa,freadas,frenagem=<versão>,motor,suspensao' — os MESMOS formatos das portas do ao vivo).
+   *  "null" = sem replay. */
   replayTique(dtMs, quais) {
     const r = arquivo.tique(dtMs);
     const f = r && fonteDoReplay();
@@ -321,6 +347,9 @@ globalThis.P1TV = {
     if (q.includes('blocos')) out.blocos = f.blocos.pacote(s, { plano: planoLido, historicoVel });
     if (q.includes('mapa')) out.mapa = mapaDe(s);
     if (q.includes('freadas')) out.freadas = f.freadas.ler(f.cerebro, s);
+    // 'frenagem=<versão que o Swift já tem>' (09/11): a visão Frenagem por trecho, com o pacote só quando mudou
+    const fr = q.find((x) => x === 'frenagem' || x.startsWith('frenagem='));
+    if (fr) out.frenagem = f.frenagem.ler(f.cerebro, s, fr.includes('=') ? Number(fr.split('=')[1]) : null);
     if (q.includes('motor')) out.motor = pacoteMotor(s, f.leitor.estado(), f.t);
     if (q.includes('suspensao')) out.suspensao = pacoteSuspensao(s);
     return JSON.stringify(out);
