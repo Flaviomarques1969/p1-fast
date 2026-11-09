@@ -9,7 +9,10 @@
 // sessoesPorData, carregarSessaoReplay, indexarSessao, linhasDaComparacao, voltaDaGravacao, criarReplay sem índice com o
 // cérebro da comparação — exatamente como iniciarReplayTvDaUrl faz), nunca de número digitado.
 // Cada regra tem o CONTROLE que deve reprovar (mesma volta, Replay sem escolha, erro da nuvem, comando desconhecido…).
-import { readFileSync } from 'node:fs';
+import { readFileSync, writeFileSync, mkdtempSync, rmSync } from 'node:fs';
+import { execFileSync, spawnSync } from 'node:child_process';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import vm from 'node:vm';
 import { SUPABASE_ANON_KEY } from '../web/cockpit/supabase-config.js';
 import { listarSessoes, baixarSessao, PARTES_POR_PEDIDO } from '../web/cockpit/arquivo-sessoes.js';
@@ -28,6 +31,8 @@ const t = (nome, cond, extra) => {
   else { fail++; console.log('  FALHA', nome, extra !== undefined ? JSON.stringify(extra).slice(0, 400) : ''); }
 };
 const igual = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+// seção 11 (09/11): o TEXTO EXATO de cada porta, para o Swift do app ler (ida e volta JS → Swift)
+const amostras = {};
 const PACOTE = readFileSync(new URL('../ios/p1fast-tv/Resources/cerebro-tv.js', import.meta.url), 'utf8');
 
 // ── a «nuvem» falsa: três sessões reais de 31/10 guardadas no repositório (formato sessao_dumps) ──────────────────
@@ -124,7 +129,8 @@ const P = app.P1TV;
 
 console.log('3) janela: lista da nuvem → calendário → sessões do dia');
 {
-  const v0 = JSON.parse(P.escolhaAbrir());
+  const v0txt = P.escolhaAbrir(); amostras.vistaAbrindo = v0txt;
+  const v0 = JSON.parse(v0txt);
   t('abrindo: título «REPLAY · ESCOLHER», «buscando…» e coluna Data «carregando…»', v0.titulo === 'REPLAY · ESCOLHER'
     && /buscando as sessões/.test(v0.status) && v0.data.aviso === 'carregando…', v0);
   t('nada sai ainda dentro da própria chamada (o GET vai no fim da vez do motor, como no JavaScriptCore)', app.pedidos.length === 0, app.pedidos.length);
@@ -144,6 +150,7 @@ console.log('3) janela: lista da nuvem → calendário → sessões do dia');
   t('3 sessões no dia: nenhuma escolhida sozinha; coluna Tocar pede a escolha', v.data.sessoes.every(s => !s.marcado)
     && v.tocar.aviso === 'escolha a data e a sessão', v.tocar);
   t('status limpo depois da lista', v.status === '' && !v.erro, v.status);
+  amostras.vistaLista = P.escolhaVista();
 }
 
 console.log('4) erro da nuvem numa sessão (caminho infeliz)');
@@ -155,6 +162,7 @@ console.log('4) erro da nuvem numa sessão (caminho infeliz)');
   const v = app.vista();
   t('falha 500 vira aviso honesto na janela e na coluna Tocar', v.erro && /não deu para abrir a sessão: arquivo da nuvem respondeu 500/.test(v.status)
     && /^sessão indisponível: arquivo da nuvem respondeu 500/.test(v.tocar.aviso), [v.status, v.tocar.aviso]);
+  amostras.vistaErroSessao = P.escolhaVista();
   falhar.delete(S_CURTA);
 }
 
@@ -181,6 +189,8 @@ let vTocar;
   t('a comparação já aponta o dia e a sessão que toca (como a web)', v.comp.tipo === null, v.comp);
   const r = JSON.parse(P.escolhaReplay());
   t('controle: Replay sem stint/volta/trecho escolhido é recusado', r.ok === false && /escolha um stint/.test(r.motivo) && P.replayAtual() === 'null', r);
+  amostras.resultadoRecusado = P.escolhaReplay();
+  amostras.vistaTocar = P.escolhaVista();
   vTocar = v;
 }
 
@@ -222,6 +232,7 @@ let M = null;
   v = JSON.parse(P.escolhaAcao('comp-volta', null, M));
   t('comparar com V' + M + ' das 13h35: «' + rotuloDaVolta(S_TARDE, M) + '», Replay liberado', v.pe.comparar === rotuloDaVolta(S_TARDE, M)
     && v.pe.podeReplay && !v.pe.motivo, v.pe);
+  amostras.vistaComp = P.escolhaVista();
 }
 
 console.log('7) Replay: o MESMO replay da TV do navegador (índice, tempo, carro, comparação, barra)');
@@ -232,11 +243,17 @@ const repWeb = criarReplay({ pontos: ptsManha, criarCerebro: () => comComparacao
 t('índice com o cérebro da comparação = índice sem (o app pode reaproveitar o do cache)', igual(repWeb.indice, ixManha));
 const QUAIS = 'quadro,posicao,blocos,mapa,freadas,motor,suspensao';
 let ult = null;
-const tq = (dt, quais = QUAIS) => { const s = P.replayTique(dt, quais); ult = s === 'null' ? null : JSON.parse(s); return ult; };
+const tq = (dt, quais = QUAIS) => {
+  const s = P.replayTique(dt, quais); ult = s === 'null' ? null : JSON.parse(s);
+  if (ult && !amostras.tiquePreparando && quais === QUAIS && /preparando/.test(s)) amostras.tiquePreparando = s;
+  return ult;
+};
 {
-  const r = JSON.parse(P.escolhaReplay());
+  const rtxt = P.escolhaReplay(); amostras.resultadoOk = rtxt;
+  const r = JSON.parse(rtxt);
   t('Replay: ok, sem aviso; a janela fecha', r.ok === true && r.aviso === null && P.escolhaVista() === 'null', r);
-  const a = JSON.parse(P.replayAtual());
+  amostras.atual = P.replayAtual(); amostras.marcas = P.replayMarcas();
+  const a = JSON.parse(amostras.atual);
   t('replayAtual: selo «' + rotuloCurtoDoReplay(S_MANHA) + '», comparando com «' + compWeb.rotulo + '»',
     a && a.rotuloCurto === rotuloCurtoDoReplay(S_MANHA) && a.rotuloComp === compWeb.rotulo && a.principal.volta === N && a.comp.volta === M, a);
   t('marcas das voltas na linha do tempo = as da web', igual(JSON.parse(P.replayMarcas()), marcasDoReplay(repWeb)));
@@ -267,6 +284,7 @@ const tq = (dt, quais = QUAIS) => { const s = P.replayTique(dt, quais); ult = s 
     && ult.quadro.carro.kmh === sW.agora.kmh, [ult.quadro.carro, sW.agora && [sW.agora.x, sW.agora.y, sW.agora.kmh]]);
   t('barra do app = barraDoReplay sobre o replay da web (REPLAY 2× · Volta · COMPARANDO COM · LOOP · tempo)',
     igual(ult.barra.info, barraDoReplay(repWeb, eW, { rotuloComp: compWeb.rotulo }).info), [ult.barra.info, barraDoReplay(repWeb, eW, { rotuloComp: compWeb.rotulo }).info]);
+  amostras.tiqueTocando = P.replayTique(0, QUAIS);   // dt 0: não anda o tempo
   t('barra diz «COMPARANDO COM ' + compWeb.rotulo + '»', ult.barra.info.some(l => l[0].t === 'COMPARANDO COM ' + compWeb.rotulo && l[0].cor === 'comp'));
 }
 
@@ -319,10 +337,79 @@ console.log('10) lista da nuvem fora do ar (caminho infeliz)');
   a2.P1TV.escolhaAbrir();
   await esperar(() => a2.vista().erro);
   const v = a2.vista();
+  amostras.vistaSemLista = a2.P1TV.escolhaVista();
   t('sem lista: erro honesto «não deu para ler a lista da nuvem…» e coluna Data «sem lista de sessões»',
     v.erro && /não deu para ler a lista da nuvem: arquivo da nuvem respondeu 500/.test(v.status) && v.data.aviso === 'sem lista de sessões', [v.status, v.data.aviso]);
   t('controle: sem lista, Replay recusado', JSON.parse(a2.P1TV.escolhaReplay()).ok === false);
   listaFalha = false;
+}
+
+console.log('11) ida e volta: o Swift do app lê o texto EXATO de cada porta (Cerebro.swift + ArquivoReplay.swift)');
+// 09/11: com comparação de OUTRA sessão o JS manda quadro.melhor.n = null (seção 7) e o Swift exigia Int — o quadro inteiro
+// sumia no replay (bancada do Mac contra a nuvem: 19 ok / 4 falha). Esta seção compila os decodificadores DO APP e lê as amostras.
+const LEITOR = String.raw`import Foundation
+let amostras = try! JSONSerialization.jsonObject(with: Data(contentsOf: URL(fileURLWithPath: CommandLine.arguments[1]))) as! [String: String]
+let dec = JSONDecoder()
+func erro<T: Decodable>(_ tipo: T.Type, _ d: Data) -> String? {
+    do { _ = try dec.decode(tipo, from: d); return nil } catch { return "\(error)" }
+}
+func erroDoPacote(_ k: String, _ v: Any) -> String {
+    guard let d = try? JSONSerialization.data(withJSONObject: v, options: [.fragmentsAllowed]) else { return "não serializou" }
+    let tipos: [String: (Data) -> String?] = [
+        "quadro": { erro(Quadro.self, $0) }, "posicao": { erro(Blocos.Posicao.self, $0) }, "blocos": { erro(Blocos.self, $0) },
+        "mapa": { erro(MapaExtra.self, $0) }, "freadas": { erro(Freadas.self, $0) }, "motor": { erro(Motor.self, $0) },
+        "suspensao": { erro(Suspensao.self, $0) }]
+    return tipos[k]?(d) ?? "?"
+}
+var saida: [String: String] = [:]
+for (nome, txt) in amostras {
+    let d = Data(txt.utf8)
+    if nome.hasPrefix("vista") { saida[nome] = erro(VistaEscolha.self, d) ?? "ok" }
+    else if nome.hasPrefix("resultado") { saida[nome] = erro(ResultadoReplay.self, d) ?? "ok" }
+    else if nome.hasPrefix("atual") { saida[nome] = erro(ReplayAtual.self, d) ?? "ok" }
+    else if nome.hasPrefix("marcas") { saida[nome] = erro([MarcaVoltaReplay].self, d) ?? "ok" }
+    else if nome.hasPrefix("tique") {
+        // TiqueReplay lê cada pacote sozinho (try?): pacote que veio no JSON e não chegou ao Swift = falha, com o erro dele
+        do {
+            let q = try dec.decode(TiqueReplay.self, from: d)
+            let bruto = try JSONSerialization.jsonObject(with: d) as! [String: Any]
+            let lidos: [String: Bool] = ["quadro": q.quadro != nil, "posicao": q.posicao != nil, "blocos": q.blocos != nil,
+                "mapa": q.mapa != nil, "freadas": q.freadas != nil, "motor": q.motor != nil, "suspensao": q.suspensao != nil]
+            let faltou = lidos.filter { k, lido in !lido && bruto[k] != nil && !(bruto[k] is NSNull) }.map { $0.key }.sorted()
+            saida[nome] = faltou.isEmpty ? "ok" : "não leu " + faltou.map { "\($0): " + erroDoPacote($0, bruto[$0]!) }.joined(separator: " | ")
+        } catch { saida[nome] = "\(error)" }
+    } else { saida[nome] = "amostra sem tipo" }
+}
+print(String(data: try! JSONSerialization.data(withJSONObject: saida), encoding: .utf8)!)
+`;
+if (spawnSync('which', ['swiftc']).status !== 0) {
+  console.log('  PULADO ida e volta: sem compilador Swift nesta máquina (só no Mac)');
+} else {
+  const ESPERADAS = ['vistaAbrindo', 'vistaLista', 'vistaErroSessao', 'resultadoRecusado', 'vistaTocar', 'vistaComp', 'resultadoOk',
+    'atual', 'marcas', 'tiquePreparando', 'tiqueTocando', 'vistaSemLista'];
+  t('régua: as ' + ESPERADAS.length + ' amostras foram colhidas (cada porta que o Swift lê)', ESPERADAS.every(k => typeof amostras[k] === 'string' && amostras[k] !== 'null'),
+    ESPERADAS.filter(k => typeof amostras[k] !== 'string' || amostras[k] === 'null'));
+  // controles: o leitor TEM de reprovar estes dois (régua ligada)
+  const semSelo = JSON.parse(amostras.tiqueTocando); delete semSelo.quadro.selo;
+  const semVersao = JSON.parse(amostras.vistaComp); delete semVersao.versao;
+  const lote = { ...amostras, tiqueControleSemSelo: JSON.stringify(semSelo), vistaControleSemVersao: JSON.stringify(semVersao) };
+  const dir = mkdtempSync(join(tmpdir(), 'replay-swift-'));
+  try {
+    const fontes = new URL('../ios/p1fast-tv/Sources/', import.meta.url);
+    writeFileSync(join(dir, 'main.swift'), LEITOR);
+    for (const f of ['Cerebro.swift', 'ArquivoReplay.swift']) writeFileSync(join(dir, f), readFileSync(new URL(f, fontes)));
+    writeFileSync(join(dir, 'amostras.json'), JSON.stringify(lote));
+    execFileSync('swiftc', ['-swift-version', '5', '-o', join(dir, 'leitor'), join(dir, 'Cerebro.swift'), join(dir, 'ArquivoReplay.swift'),
+      join(dir, 'main.swift')], { stdio: 'pipe' });
+    const r = JSON.parse(execFileSync(join(dir, 'leitor'), [join(dir, 'amostras.json')]).toString());
+    for (const k of ESPERADAS) t('Swift lê ' + k, r[k] === 'ok', r[k]);
+    t('quadro do replay comparando com outra sessão (melhor sem número) chega ao Swift', r.tiqueTocando === 'ok'
+      && JSON.parse(amostras.tiqueTocando).quadro.melhor.n === null, r.tiqueTocando);
+    t('controle: quadro sem selo NÃO é lido (o leitor acusa «não leu quadro»)', /^não leu quadro: /.test(r.tiqueControleSemSelo || ''), r.tiqueControleSemSelo);
+    t('controle: janela sem «versao» NÃO é lida', r.vistaControleSemVersao && r.vistaControleSemVersao !== 'ok', r.vistaControleSemVersao);
+  } catch (e) {
+    t('compilar e rodar o leitor Swift', false, String(e.stderr || e.message).slice(0, 600));
+  } finally { rmSync(dir, { recursive: true, force: true }); }
 }
 
 console.log(`\nRESULTADO: ${ok} ok, ${fail} falha${fail === 1 ? '' : 's'} — ${fail ? 'REPROVADO' : 'APROVADO'}`);

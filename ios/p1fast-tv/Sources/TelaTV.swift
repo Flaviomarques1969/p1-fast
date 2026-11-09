@@ -84,9 +84,9 @@ struct TelaTV: View {
             }
             linha("VOLTA " + (q?.volta.map { String($0.n) } ?? "—"),
                   tempoVolta(q?.volta?.decorridoS), cor: Cor.texto1, grande: true)
-            linha("ÚLTIMA" + (q?.ultima.map { " · \($0.n)" } ?? ""), tempoVolta(q?.ultima?.tempoS), cor: Cor.texto1,
+            linha("ÚLTIMA" + (q?.ultima?.n.map { " · \($0)" } ?? ""), tempoVolta(q?.ultima?.tempoS), cor: Cor.texto1,
                   extra: delta(q?.deltaUltimaS, volta: q?.deltaN, ultima: q?.ultima?.n))
-            linha("MELHOR" + (q?.melhor.map { " · \($0.n)" } ?? ""), tempoVolta(q?.melhor?.tempoS), cor: Cor.ouro)
+            linha("MELHOR" + (q?.melhor?.n.map { " · \($0)" } ?? ""), tempoVolta(q?.melhor?.tempoS), cor: Cor.ouro)
             Spacer(minLength: 0)
         }
     }

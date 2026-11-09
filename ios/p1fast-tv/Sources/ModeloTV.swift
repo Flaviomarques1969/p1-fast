@@ -91,6 +91,11 @@ final class ModeloTV: ObservableObject {
             let args = ProcessInfo.processInfo.arguments
             if let i = args.firstIndex(of: "-visao"), i + 1 < args.count { escolher(args[i + 1]) }
             if let i = args.firstIndex(of: "-carro"), i + 1 < args.count { carroId = args[i + 1] }
+            // `-replay-prova <dia> <hora> [<hora da comparação>]` (09/11): ver roteiroDeProva(); só existe para a prova no simulador.
+            if let i = args.firstIndex(of: "-replay-prova"), i + 2 < args.count {
+                roteiroDeProva(dia: args[i + 1], hora: args[i + 2],
+                               horaComp: i + 3 < args.count && !args[i + 3].hasPrefix("-") ? args[i + 3] : nil)
+            }
             guard let nuvem = c.nuvem() else { falha = "o pacote não trouxe o endereço da nuvem"; return }
             // `-canal <nome>` na abertura (08/11, ensaio com dados de pista): só nessa abertura ouve outro canal (ex.: o de teste do
             // emissor da gravação). Aberto pelo ícone da TV, sem argumento, volta sozinho ao canal do carro (P1TV_CANAL do Info.plist).
@@ -315,6 +320,65 @@ final class ModeloTV: ObservableObject {
         video = nil
         atualizar()
         lerVisao()
+    }
+
+    /// PROVA NO SIMULADOR (09/11, obra replay): `-replay-prova 2026-10-31 11h19 13h` na abertura (simctl launch …) faz na
+    /// janela «REPLAY · ESCOLHER» as mesmas escolhas da bancada do Mac — dia, sessão, melhor volta e, com a 3ª hora, a melhor
+    /// volta ACEITA da outra sessão para comparar —, deixa a janela aberta 8 s (foto), aperta Replay e, 4 s depois, ▶. O simulador não tem
+    /// controle remoto que o Claude aperte sem tecla global; sem o argumento, nada disto roda. Cada passo sai no console
+    /// («[replay-prova] …»), e um passo que não acontece no prazo para o roteiro dizendo qual.
+    /// Espera a janela cumprir `cond` (até `seg` segundos; lida 3×/s pelo relógio) — só o roteiro de prova usa.
+    private func vista(_ seg: Double, _ cond: (VistaEscolha) -> Bool) async -> VistaEscolha? {
+        let fim = Date().addingTimeInterval(seg)
+        while Date() < fim {
+            if let v = escolha, cond(v) { return v }
+            try? await Task.sleep(nanoseconds: 300_000_000)
+        }
+        return nil
+    }
+
+    private func roteiroDeProva(dia: String, hora: String, horaComp: String?) {
+        Task { @MainActor in
+            func log(_ t: String) { print("[replay-prova] \(t)") }
+            try? await Task.sleep(nanoseconds: 1_500_000_000)
+            abrirEscolha()
+            guard await vista(60, { !$0.data.sessoes.isEmpty || $0.erro }) != nil else { return log("PAROU: a lista não chegou") }
+            acaoEscolha("dia", v: dia)
+            guard let v2 = await vista(30, { v in v.data.sessoes.contains { $0.hora.hasPrefix(hora) } }),
+                  let s = v2.data.sessoes.first(where: { $0.hora.hasPrefix(hora) })
+            else { return log("PAROU: \(dia) sem sessão das \(hora)") }
+            log("sessão \(s.hora) (\(s.id))")
+            acaoEscolha("sessao", v: s.id)
+            guard let v3 = await vista(120, { !$0.tocar.stints.isEmpty }) else { return log("PAROU: a sessão não indexou") }
+            let voltas = v3.tocar.stints.flatMap { $0.voltas }
+            let n = (voltas.first { $0.marca?.t == "melhor" } ?? voltas.first)?.n ?? 1
+            acaoEscolha("volta", n: n)
+            guard await vista(10, { $0.pe.tocar != nil }) != nil else { return log("PAROU: a volta V\(n) não marcou") }
+            log("tocar V\(n)")
+            if let horaComp {
+                guard let outra = v3.data.sessoes.first(where: { $0.hora.hasPrefix(horaComp) && $0.id != s.id })
+                else { return log("PAROU: \(dia) sem sessão das \(horaComp)") }
+                acaoEscolha("comp-sessao", v: outra.id)
+                guard let v6 = await vista(120, { v in
+                    !v.comp.voltas.isEmpty && v.comp.sessoes.contains { $0.id == outra.id && $0.marcado }
+                }) else { return log("PAROU: a sessão das \(outra.hora) não indexou") }
+                let m = (v6.comp.voltas.first { $0.ok && $0.marca?.t == "melhor" } ?? v6.comp.voltas.first { $0.ok })?.n ?? 1
+                acaoEscolha("comp-volta", n: m)
+                guard await vista(10, { $0.pe.comparar != nil }) != nil else { return log("PAROU: a comparação V\(m) não marcou") }
+                log("comparar V\(m) das \(outra.hora)")
+            }
+            guard await vista(10, { $0.pe.podeReplay }) != nil else { return log("PAROU: Replay não liberou") }
+            log("janela pronta — Replay em 8 s")
+            try? await Task.sleep(nanoseconds: 8_000_000_000)
+            iniciarReplay()
+            log("Replay apertado")
+            // o replay nasce pausado (cerebro-replay.js, igual à TV web): 4 s depois o roteiro aperta ▶ para a foto andando
+            for _ in 0..<60 where replay == nil { try? await Task.sleep(nanoseconds: 300_000_000) }
+            guard replay != nil else { return log("PAROU: o replay não começou (\(avisoReplay ?? "sem aviso"))") }
+            try? await Task.sleep(nanoseconds: 4_000_000_000)
+            comandoReplay("tocar")
+            log("tocar apertado")
+        }
     }
 
     /// Botão da barra ou do controle remoto (anterior, menos, tocar, mais, proxima, velocidade, vel-menos, vel-mais,

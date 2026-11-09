@@ -266,3 +266,43 @@ e seguir PLANO itens 3–5 (Swift).
 - Passe diz: ModeloTV/TelaReplay/TelaRaiz/App/CaixaVideo ESCRITOS, nada compilado; próximo = bancada Mac (swiftc) e PLANO item 5.
   Conferido agora: território p1tv-replay-1109 reivindicado de novo por esta janela (/dev/ttys006); git status = FICHA, P1FastTVApp,
   ArquivoReplay, Cerebro, ModeloTV, TelaGeral, TelaVisoes modificados + TelaReplay.swift novo; auto-save 87dc0ee19. Seguir: compilar.
+
+## FEITO 09/11 ~01h3x (retomada 1109-0125) — COMPILA, bancada Mac 24/0, 1 conserto de sistema, catraca 88/0
+- xcodebuild simulador (cópia limpa via índice temporário → git write-tree 8c2b8632 → git archive; xcodegen na cópia; destino
+  id=8867B2A6…; DerivedData scratchpad 7482c771…/dd): BUILD SUCCEEDED, 0 aviso nos arquivos novos. ATENÇÃO: foi ANTES do conserto
+  abaixo (Cerebro.swift/TelaTV.swift mudaram depois) — recompilar.
+- Bancada Mac (scratchpad 7482c771…/bancada/main.swift + cópias de Cerebro/ArquivoReplay + cerebro-tv.js; nuvem REAL só GET):
+  1ª rodada 19 ok / 4 falha. Triagem: 1 SISTEMA — Quadro.Tempo.n era Int e o JS manda quadro.melhor.n = null quando compara
+  com volta de OUTRA sessão (comparacao-replay.js:64, de propósito) → o quadro inteiro sumia no replay; + 1 RÉGUA (30 tiques
+  contados durante «preparando»). Conserto: Cerebro.swift Tempo.n → Int? (comentado) + TelaTV.swift:87–89 (n.map). Régua:
+  espera a preparação. 2ª rodada 24 ok / 0 falha (11h19 V3 × 13h35 V1; indexou 4,7 s no Mac com JIT; Replay 2,1 s).
+- Catraca permanente: tests/node-smoke-tv-app-replay.mjs ganhou capturas cruas (amostras) + seção 11 «ida e volta»: compila
+  Cerebro.swift + ArquivoReplay.swift com um leitor e lê as 12 amostras (vistas, resultados, atual, marcas, tique preparando e
+  tocando); 2 controles (quadro sem selo; janela sem versao) reprovam como devem. `node tests/node-smoke-tv-app-replay.mjs` =
+  88 ok, 0 falhas (cópia de antes: scratchpad 7482c771…/node-smoke-tv-app-replay.mjs.antes-ida-e-volta).
+- PRÓXIMO: (a) sabotagem 1× da seção 11 com Tempo.n de volta a Int (tem de reprovar «Swift lê tiqueTocando»; restaurar, md5);
+  (b) `npm run smoke:tv-app`; (c) nova cópia limpa + xcodebuild simulador + abrir no simulador e foto (janela de escolha e barra);
+  (d) Apple TV «Apple Cinema (4)» (cópia limpa, -destination id do aparelho, devicectl install + launch, dangerouslyDisableSandbox);
+  (e) fecho avisa tests/node-smoke-tv-lado-do-g.mjs 15/1 por obra alheia.
+## PONTO DE PARADA 1109-0132
+- Passe /Users/imac/.claude/retomadas/20261109-0132-p1fast.md; seguir do PRÓXIMO PASSO (sabotagem da seção 11 → smoke:tv-app → simulador → Apple TV).
+
+## RETOMADA 1109-0132 (09/11, depois do /clear)
+- Passe diz: compila (antes do conserto), bancada 24/0, catraca 88/0; próximo = sabotagem da seção 11 → smoke:tv-app → simulador → Apple TV.
+  Conferido agora: território p1tv-replay-1109 desta janela; git status = FICHA, TelaTV.swift, catraca modificados (Cerebro.swift já
+  no auto-save 33b028141, Tempo.n = Int? na linha 18). Seguir: sabotagem.
+
+## FEITO 09/11 (retomada 1109-0132) — sabotagem, smoke, simulador
+- Sabotagem 1× (Cerebro.swift:18 Tempo.n → Int): catraca replay 85 ok / 3 falhas (tiquePreparando, tiqueTocando, «melhor sem
+  número»), todas «valueNotFound Int … melhor.n null» = régua pega o defeito certo. Restaurado: md5 c0f07ac2… igual ao de antes.
+- `node tests/node-smoke-tv-app-replay.mjs` 88/0; `npm run smoke:tv-app` rc 0 (84/84, 21/0, 36/0, 7/0, 88/0).
+- NOVO no ModeloTV.swift: argumento de abertura `-replay-prova <dia> <hora> [<hora comp>]` (roteiroDeProva + vista(); padrão do
+  `-visao`): faz as escolhas da bancada na janela, 8 s aberta, Replay, 4 s, ▶; log «[replay-prova] …»; passo que não acontece
+  = «PAROU: …». Sem o argumento nada roda. Backup: scratchpad ff11fbd1…/ModeloTV.swift.antes-replay-prova (md5 8ada9ed1…).
+- Cópia limpa (árvore 89a4a6b0 + ModeloTV novo) → xcodegen → xcodebuild simulador id=8867B2A6… BUILD SUCCEEDED (com o conserto
+  Tempo.n e o roteiro). simctl launch -visao geral -replay-prova 2026-10-31 11h19 13h: console = sessão 11h19 → tocar V3 →
+  comparar V1 das 13h35 → janela pronta → Replay → tocar. Fotos (scratchpad ff11fbd1…/fotos, fotos2): janela com 3 colunas,
+  outubro 27/28/31, rodapé «Tocar: V3 · 31/10 11h19 / Comparar com: V1 · 31/10 13h35»; barra «REPLAY pausado … COMPARANDO COM
+  V1 · 31/10 13h35 · LOOP volta 3 8:09,4 / 14:01,0»; depois do ▶ «REPLAY 2× Volta 3 · 0:10,0 … 8:19,4» (andou). Replay nasce
+  pausado = cerebro-replay.js:110, igual à web.
+- PRÓXIMO: Apple TV «Apple Cinema (4)».
