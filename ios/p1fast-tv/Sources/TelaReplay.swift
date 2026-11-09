@@ -255,6 +255,10 @@ struct JanelaEscolha: View {
     @State private var voltarA: Int? = nil
     /// a coluna de onde o foco DESCEU para o rodapé, gravada quando o rodapé ganha o foco (ver voltarAColuna)
     @State private var colunaDoRodape: Int? = nil
+    /// 09/11 ~15h (Flávio: «quando você abre o stint, coloca a marcação e inicia no stint que você escolheu, aí depois
+    /// clica para descer nas voltas»): apertou uma sessão → o foco vai para o 1º stint dela assim que os stints aparecem
+    /// (na hora, se a sessão já está no cache; senão quando acabar de carregar). Apaga quando o stint ganha o foco.
+    @State private var focarStint = false
 
     /// «cima» no rodapé: pede o foco no botão marcado da última coluna (ou no primeiro dela). O pedido vale um instante
     /// (o pedirFoco do BotaoReplay só age quando liga) e é feito depois do movimento nativo, por cima dele.
@@ -423,7 +427,7 @@ struct JanelaEscolha: View {
                     if let a = d.avisoSessoes { aviso(a).frame(maxWidth: .infinity, alignment: .leading) }
                     ForEach(d.sessoes, id: \.id) { s in
                         BotaoReplay(marca: s.marcado ? CorReplay.ouro : nil, esticar: true, pedirFoco: voltarA == 1 && s.marcado,
-                                    acao: { acao("sessao", v: s.id) }) {
+                                    acao: { acao("sessao", v: s.id); focarStint = true }) {
                             HStack {
                                 Text(s.hora).lineLimit(1)
                                 Spacer(minLength: 12)
@@ -469,8 +473,12 @@ struct JanelaEscolha: View {
                         if t.semVoltas { aviso("nenhuma volta fechada nesta sessão") }
                         ForEach(t.stints, id: \.k) { st in
                             VStack(alignment: .leading, spacing: 9) {
+                                // 09/11 ~15h (Flávio): escolheu a sessão → o foco vem para o 1º stint (focarStint); daqui
+                                // ele desce para as voltas. Apertar o stint toca na hora, sem comparação (tocarStint).
                                 BotaoReplay(marca: st.marcado ? CorReplay.ouro : nil, esticar: true,
-                                            pedirFoco: voltarA == 2 && st.k == stintAlvo, acao: { acao("stint", n: st.k) }) {
+                                            aoFocar: { if $0 { focarStint = false } },
+                                            pedirFoco: (voltarA == 2 && st.k == stintAlvo) || (focarStint && st.k == t.stints.first?.k),
+                                            acao: { modelo.tocarStint(st.k) }) {
                                     HStack {
                                         Text(st.titulo).fontWeight(.bold).lineLimit(1)
                                         Spacer(minLength: 12)

@@ -495,5 +495,29 @@ if (spawnSync('which', ['swiftc']).status !== 0) {
   } finally { rmSync(dir, { recursive: true, force: true }); }
 }
 
+// 09/11 ~15h (Flávio): na janela «REPLAY · ESCOLHER», escolher a SESSÃO leva o foco ao 1º stint, e apertar um STINT toca
+// na hora, sem comparação (com replay tocando, outro stint troca o replay). Prova de tela: StintDiretoUITests (controle remoto,
+// só no scratchpad). Aqui, a cobrança permanente no fonte Swift, com controles que TÊM de reprovar.
+{
+  const fontes = new URL('../ios/p1fast-tv/Sources/', import.meta.url);
+  const modeloSw = readFileSync(new URL('ModeloTV.swift', fontes), 'utf8');
+  const telaSw = readFileSync(new URL('TelaReplay.swift', fontes), 'utf8');
+  const corpoTocarStint = src => { const m = src.match(/func tocarStint\(_ k: Int\) \{([\s\S]*?)\n    \}/); return m ? m[1] : null; };
+  const tocarStintOk = src => {
+    const c = corpoTocarStint(src); if (!c) return false;
+    const a = c.indexOf('acaoEscolha("stint", n: k)'), b = c.indexOf('acaoEscolha("sem-comp")'), d = c.indexOf('iniciarReplay()');
+    return a >= 0 && b > a && d > b;
+  };
+  const telaOk = src => /acao: \{ modelo\.tocarStint\(st\.k\) \}/.test(src)
+    && /acao: \{ acao\("sessao", v: s\.id\); focarStint = true \}/.test(src)
+    && /pedirFoco: [^\n]*focarStint && st\.k == t\.stints\.first\?\.k/.test(src)
+    && /aoFocar: \{ if \$0 \{ focarStint = false \} \}/.test(src);
+  t('stint direto: tocarStint marca o stint, tira a comparação e aperta o Replay, nessa ordem (ModeloTV.swift)', tocarStintOk(modeloSw), corpoTocarStint(modeloSw));
+  t('stint direto: botão do stint chama tocarStint; sessão liga focarStint; 1º stint pede o foco e apaga o pedido (TelaReplay.swift)', telaOk(telaSw));
+  t('controle: tocarStint SEM «sem-comp» reprova', !tocarStintOk(modeloSw.replace('_ = acaoEscolha("sem-comp")', '')));
+  t('controle: botão do stint voltando a só marcar (acao("stint")) reprova', !telaOk(telaSw.replace('acao: { modelo.tocarStint(st.k) }', 'acao: { acao("stint", n: st.k) }')));
+  t('controle: sessão sem ligar focarStint reprova', !telaOk(telaSw.replace('; focarStint = true }', ' }')));
+}
+
 console.log(`\nRESULTADO: ${ok} ok, ${fail} falha${fail === 1 ? '' : 's'} — ${fail ? 'REPROVADO' : 'APROVADO'}`);
 process.exit(fail ? 1 : 0);

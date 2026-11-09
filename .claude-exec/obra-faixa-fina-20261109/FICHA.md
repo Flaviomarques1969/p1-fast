@@ -24,3 +24,12 @@ FALTA: 1) foto no simulador da faixa (freada engrossando/afinando); 2) TV web ab
 - Simulador (build Release scratchpad 962be7c9…/dd-sim BUILD SUCCEEDED; -replay-prova 2026-10-31 11h19 13h): faixa do app com freadas curvas, vermelho
   engrossando/afinando, atual até o cursor (foto scratchpad 962be7c9…/sim-faixa2-recorte.png). smoke restante 87/88 (lado-do-g 15/1 = igual à cópia 10:18, alheio).
 - OBRA ENCERRADA. Território liberado. Nada a migrar (TV publicada p1box segurada; Apple TV é app local já instalado 11:11).
+
+## 09/11 15h1x–15h3x — FORÇA DO FREIO casa a casa + colunas invertidas (pedido 15h10) · RETOMADA 1109-1524
+- Pedido: (1) faixa «volta inteira · velocidade» com freada sempre do mesmo ângulo, sem aperta/alivia; (2) quadro das curvas: 1ª cinza, 2ª ouro, 3ª cinza, 4ª ouro.
+- Commit 36d4d4f9b (TelaGeral.swift, mockup TV web, 2 catracas). Passe × conferido agora: commit presente no git log; nada além da TelaReplay.swift (da janela do replay) modificado.
+- Provas 15h2x (rodadas nesta retomada): smoke:tv-app 106/0 APROVADO (sub-partes todas 0 falha); smoke:arquitetura 68/0; faixa-fina 27/0; velocidades 63/63.
+- TV web 5207 (replay 31/10 v3 × v2): legenda «freando · força do freio … freio 0–1,2 G · RaceBox»; 11 contornos da melhor + área da atual; foto scratchpad b9bc6145…/faixa2.png.
+  Armadilha: o meu Chrome de controle mostrava a página ANTIGA (cache) até recarregar — servidor servia o arquivo novo (md5 igual 04f888a4…).
+- Apple TV: a janela «P1FAST - stint toca direto no replay da TV» confirmou 15h3x que ainda não instalou e instala a worktree inteira (com 36d4d4f9b) pela fila; esta janela NÃO instala em paralelo.
+- Nada a migrar (Apple TV = app local; p1box não mexido).
