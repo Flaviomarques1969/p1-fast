@@ -115,7 +115,7 @@ const ESTILO = `
 `;
 
 const esc = x => String(x).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
-function fmtRel(s) {
+export function fmtRel(s) {
   if (s == null || !isFinite(s)) return '—';
   const m = Math.floor(s / 60), r = s - m * 60;
   return m + ':' + (r < 10 ? '0' : '') + r.toFixed(1).replace('.', ',');
