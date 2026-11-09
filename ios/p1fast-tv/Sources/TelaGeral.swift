@@ -120,7 +120,8 @@ struct TelaGeral: View {
                                    tracado: modelo.pista?.pontos, carroXY: modelo.quadro?.carro)
                 }
                 bloco(k, 157.6, 423, 512, 331) {
-                    MapaGeral(k: k, pista: modelo.pista, quadro: modelo.quadro, extra: modelo.mapaExtra)
+                    MapaGeral(k: k, pista: modelo.pista, quadro: modelo.quadro, extra: modelo.mapaExtra,
+                              ouro: parado ? nil : modelo.posicao?.ouro)
                 }
                 bloco(k, 682.4, 102, 783.6, 467) { QuadroCurvas(k: k, q: modelo.blocos?.quadro, parado: parado) }
                 bloco(k, 682.4, 577, 783.6, 177) { FaixaVolta(k: k, f: modelo.blocos?.faixa, parado: parado) }
@@ -629,6 +630,8 @@ struct MapaGeral: View {
     let pista: Pista?
     let quadro: Quadro?
     let extra: MapaExtra?
+    /// TRECHO DOURADO (09/11): recorde do trecho recém-fechado, com a linha dele pronta do cérebro; nil = nada aceso
+    var ouro: Blocos.Posicao.Ouro? = nil
     /// a bolinha do carro anda por quadro entre um dado do GPS e o seguinte (08/11; ver SeguidorSuave)
     @State private var carroX = SeguidorSuave()
     @State private var carroY = SeguidorSuave()
@@ -648,6 +651,14 @@ struct MapaGeral: View {
                     .frame(width: lb, height: g.size.height)
                 ZStack(alignment: .topTrailing) {
                     Canvas { ctx, tam in desenhar(ctx, tam) }
+                    // TRECHO DOURADO (09/11, Flávio): o trecho do recorde pisca em ouro brilhante por durS (7 s) — camada só
+                    // dela, acima da pista e abaixo do carro; anima só enquanto acesa
+                    if let o = ouro, let linha = o.linha, linha.count > 1, let pista, pista.pontos.count > 1 {
+                        TimelineView(.animation) { t in
+                            Canvas { ctx, tam in desenharOuro(ctx, tam, pista, linha, o, t.date.timeIntervalSinceReferenceDate) }
+                        }
+                        .allowsHitTesting(false)
+                    }
                     // o carro é uma camada só dele: a pista premium, pesada, não precisa ser redesenhada a cada quadro
                     if let c = quadro?.carro, let pista, pista.pontos.count > 1 {
                         TimelineView(.animation(minimumInterval: nil, paused: carroX.assentou(em: c.x) && carroY.assentou(em: c.y))) { t in
@@ -721,6 +732,64 @@ struct MapaGeral: View {
         let ponto = Path(ellipseIn: CGRect(x: centro.x - r, y: centro.y - r, width: 2 * r, height: 2 * r))
         ctx.fill(ponto, with: .color(cor))
         ctx.stroke(ponto, with: .color(.white.opacity(0.9)), lineWidth: 1.5 * k)
+    }
+
+    /// TRECHO DOURADO (09/11, Flávio: «abordagem super premium [...] pisca em dourado, brilhante, aquele trecho por 7
+    /// segundos»): ouro em camadas sobre o asfalto do trecho — halo largo e difuso que pulsa (1,6 piscada por segundo),
+    /// corpo de ouro polido, filete claro no meio e um reflexo de luz correndo do começo ao fim do trecho, como metal.
+    /// Entra em 0,35 s e se apaga no último 1,2 s da janela (pelo relógio do dado: desdeS/durS do cérebro).
+    private func desenharOuro(_ ctx: GraphicsContext, _ tam: CGSize, _ pista: Pista, _ linha: [[Double]],
+                              _ o: Blocos.Posicao.Ouro, _ agora: TimeInterval) {
+        let giro = pista.giro
+        let (esc, dx, dy) = escala(pista, tam)
+        let u = esc * escalaDoGiro(giro)
+        var trecho = Path()
+        for (i, pt) in linha.enumerated() where pt.count >= 2 {
+            let (gx, gy) = giro.aplicar(pt[0], pt[1])
+            let q = CGPoint(x: gx * esc + dx, y: gy * esc + dy)
+            if i == 0 { trecho.move(to: q) } else { trecho.addLine(to: q) }
+        }
+        let env = MapaGeral.envelopeOuro(desdeS: o.desdeS ?? 0, durS: o.durS ?? 7)
+        guard env > 0 else { return }
+        let pulso = 0.5 + 0.5 * sin(agora * 2 * .pi * 1.6)          // 0…1, a piscada
+        func traco(_ w: CGFloat) -> StrokeStyle { StrokeStyle(lineWidth: w * u, lineCap: .round, lineJoin: .round) }
+        let caixa = trecho.boundingRect
+        let ouroPolido = Gradient(colors: [Color(hex: 0xFFF4C2), Color(hex: 0xF5CE5A), Color(hex: 0xD4A12A), Color(hex: 0xF5CE5A)])
+        // 1) halo largo, difuso, que pulsa
+        ctx.drawLayer { l in
+            l.addFilter(.blur(radius: 11 * u))
+            l.stroke(trecho, with: .color(Color(hex: 0xF7C548, (0.35 + 0.45 * pulso) * env)), style: traco(40))
+        }
+        // 2) brilho próximo
+        ctx.drawLayer { l in
+            l.addFilter(.blur(radius: 3.5 * u))
+            l.stroke(trecho, with: .color(Color(hex: 0xFFD866, (0.55 + 0.35 * pulso) * env)), style: traco(24))
+        }
+        // 3) corpo de ouro polido sobre o asfalto
+        ctx.drawLayer { l in
+            l.opacity = env
+            l.stroke(trecho, with: .linearGradient(ouroPolido, startPoint: CGPoint(x: caixa.minX, y: caixa.minY),
+                                                   endPoint: CGPoint(x: caixa.maxX, y: caixa.maxY)),
+                     style: traco(14))
+        }
+        // 4) filete claro no meio
+        ctx.stroke(trecho, with: .color(Color(hex: 0xFFF8E1, (0.55 + 0.45 * pulso) * env)), style: traco(3.2))
+        // 5) reflexo correndo: um pedaço claro que percorre o trecho do começo ao fim a cada 1,3 s
+        let fase = (agora / 1.3).truncatingRemainder(dividingBy: 1)
+        let a = max(0, fase * 1.3 - 0.15), b = min(1, fase * 1.3)
+        if b > a {
+            ctx.drawLayer { l in
+                l.addFilter(.blur(radius: 2.2 * u))
+                l.stroke(trecho.trimmedPath(from: a, to: b), with: .color(.white.opacity(0.85 * env)), style: traco(9))
+            }
+        }
+    }
+
+    /// força do dourado (0…1) pelo tempo desde que o trecho fechou: entra em 0,35 s, fica cheio, apaga no último 1,2 s
+    static func envelopeOuro(desdeS: Double, durS: Double) -> Double {
+        guard durS > 0, desdeS >= 0, desdeS <= durS else { return 0 }
+        let entra = min(1, desdeS / 0.35), sai = min(1, (durS - desdeS) / 1.2)
+        return max(0, min(entra, sai))
     }
 
     private func desenhar(_ ctx: GraphicsContext, _ tam: CGSize) {

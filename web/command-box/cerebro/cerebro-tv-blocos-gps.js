@@ -76,6 +76,7 @@ import { kmhParaMs } from '../../../src/domain/velocidade.js';
 import { FREIO_G, SOLTOU_G } from './freadas-mapa.js';
 import { velocidadesExtremas } from './velocidades-extremas.js';
 import { deltaDoTrecho } from './delta-trecho-historico.js';
+import { recordeDoTrecho, OURO_S } from './trecho-dourado.js';
 
 const r1 = (x) => Math.round(x * 10) / 10;
 const r2 = (x) => Math.round(x * 100) / 100;
@@ -712,16 +713,11 @@ export function criarCerebroTvBlocosGps() {
       }
     }
     // verde: o último trecho que esta volta fechou × a melhor passagem dele entre as voltas válidas (s.trechos.validas.melhoresS)
-    let verde = null;
-    const feitos = va ? va.trechos : null, melhores = s.trechos && s.trechos.validas ? s.trechos.validas.melhoresS : null;
-    if (feitos && feitos.length && melhores && va.decorridoS != null) {
-      const j = feitos.length - 1, mj = melhores[j];
-      const desdeS = va.decorridoS - feitos.reduce((a, x) => a + x.tempoS, 0);
-      if (mj != null && feitos[j].tempoS < mj && desdeS >= 0 && desdeS <= VERDE_S) {
-        verde = { trecho: j + 1, nome: lista[j] ? lista[j].nome : null, ganhouS: r3(mj - feitos[j].tempoS), desdeS: r1(desdeS) };
-      }
-    }
-    return { ...base, carro, ghost, semFantasma: ghost ? null : semFantasma, verde };
+    // — regra única em trecho-dourado.js (09/11). ouro = a MESMA regra por OURO_S (7 s): o trecho dourado do mapa da TV.
+    const verde = recordeDoTrecho(s, VERDE_S);
+    const r = recordeDoTrecho(s, OURO_S);
+    const ouro = r ? { ...r, durS: OURO_S } : null;
+    return { ...base, carro, ghost, semFantasma: ghost ? null : semFantasma, verde, ouro };
   }
   // REFERÊNCIA ÚNICA (07/11, erro 2): a melhor volta válida e a melhor passagem válida de cada trecho vêm prontas do
   // cérebro do GPS (s.referencia); aqui só se acha o objeto da volta (com perfil e trechos) pelo número.

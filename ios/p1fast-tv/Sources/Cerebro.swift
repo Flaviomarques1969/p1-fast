@@ -229,7 +229,16 @@ struct Blocos: Decodable {
         struct Trecho: Decodable { let i: Int?; let nome: String?; let tempoS: Double? }
         struct Ghost: Decodable { let volta: Int?; let como: String?; let trecho: Trecho?; let frac: Double; let alem: Bool? }
         struct Verde: Decodable { let trecho: Double?; let nome: String?; let ganhouS: Double? }
+        /// TRECHO DOURADO (09/11, Flávio: «quando ele concluir a passagem [mais rápida do trecho], você pisca em dourado,
+        /// brilhante, aquele trecho por 7 segundos»): a mesma regra do verde (web/command-box/cerebro/trecho-dourado.js) por
+        /// durS segundos do dado, com o pedaço da linha central da pista daquele trecho pronto (linha, espaço do mapa).
+        struct Ouro: Decodable {
+            let trecho: Double?; let nome: String?; let ganhouS: Double?; let desdeS: Double?; let durS: Double?
+            let linha: [[Double]]?
+        }
         let fase: String?; let gl: Double?; let carro: Carro?; let ghost: Ghost?; let semFantasma: String?; let verde: Verde?; let motivo: String?
+        /// nil em cérebro antigo
+        let ouro: Ouro?
     }
     /// Nuvem de força G do TRECHO EM CURSO (sobre o vídeo; Flávio 07/11 ~09h20): células [long, lat, n, intensidade 0–1] só das
     /// passagens que valem deste trecho + a volta em curso; trocou de trecho, recomeça. Sem rastro. Fantasma = o G da melhor

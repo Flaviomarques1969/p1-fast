@@ -17,7 +17,9 @@
 // O pacote Resources/cerebro-tv.js é GERADO a partir daqui por tools/empacotar-cerebro.mjs.
 // Nunca editar o pacote à mão: a catraca tools/provar-cerebro.mjs reprova pacote fora de dia com a fonte.
 
-import { criarCerebroGpsTv, criarVigiaSessao } from '../../../web/command-box/cerebro/cerebro-gps-tv.js';
+import { criarCerebroGpsTv, criarVigiaSessao, SENTIDO_BRASILIA } from '../../../web/command-box/cerebro/cerebro-gps-tv.js';
+// TRECHO DOURADO (09/11/2026): o pedaço da pista do trecho que acabou de bater o recorde, para o mapa piscar em ouro
+import { linhaDoTrecho } from '../../../web/command-box/cerebro/trecho-dourado.js';
 import { criarSinalTv } from '../../../web/command-box/cerebro/cerebro-tv-sinal.js';
 import { VISOES, criarFreadasDaSessao, criarLeitorMotor, pacoteMotor, pacoteSuspensao }
   from '../../../web/command-box/cerebro/cerebro-tv-visoes.js';
@@ -135,6 +137,16 @@ const xys = (l) => (Array.isArray(l) ? l.map(xy).filter(Boolean) : []);
  *  desenharTraseira da TV do navegador leem do snapshot: as curvas do cadastro (entrada, ápice, saída) com a do trecho
  *  em curso acesa, as trocas de marcha prováveis e onde a traseira saiu (só com giro no canal), volta em curso e última. */
 function mapa(agoraMs) { return mapaDe(cerebro.snapshot(agoraMs)); }
+/** Posição na pista + (09/11) a linha do trecho dourado: com `ouro` (recorde do trecho há até OURO_S), o pedaço da linha
+ *  central daquele trecho sai pronto (trecho-dourado.js) — a tela só pinta. */
+function posicaoDe(cer, b, s) {
+  const pos = b.posicao(s);
+  if (pos && pos.ouro) {
+    const tr = ((s.trechos && s.trechos.lista) || [])[pos.ouro.trecho - 1];
+    pos.ouro = { ...pos.ouro, linha: linhaDoTrecho(tr, cer._fracChegada, SENTIDO_BRASILIA) };
+  }
+  return pos;
+}
 function mapaDe(s) {
   const at = s.voltaAtual;
   const lista = (s.trechos && s.trechos.lista) || [];
@@ -242,7 +254,7 @@ globalThis.P1TV = {
   /** O que o mapa da visão geral desenha por cima do rastro (curvas, trocas, traseira) em texto JSON. */
   mapa(agoraMs) { return JSON.stringify(mapa(agoraMs)); },
   /** Só a posição na pista (barra de baixo do mapa) — o compasso rápido do carro, como blocos.posicao da TV web. */
-  posicao(agoraMs) { return JSON.stringify(blocos.posicao(cerebro.snapshot(agoraMs))); },
+  posicao(agoraMs) { return JSON.stringify(posicaoDe(cerebro, blocos, cerebro.snapshot(agoraMs))); },
   /** Pede o último plano do stint do carro (Promise; o GET sai pelo `pedir` do Swift). */
   lerPlano,
   /** Resposta do GET pedido por lerPlano: status HTTP (0 = falhou a rede) e o corpo em texto. */
@@ -305,7 +317,7 @@ globalThis.P1TV = {
     // a tela segura o último quadro (o Swift só troca o que veio) em vez de mostrar o carro correndo até o ponto.
     if (r.estado.reconstruindo != null) return JSON.stringify(out);
     if (q.includes('quadro')) out.quadro = quadroDe(s, { codigo: 'replay', texto: f.rp.rotuloCurto, sats: null });
-    if (q.includes('posicao')) out.posicao = f.blocos.posicao(s);
+    if (q.includes('posicao')) out.posicao = posicaoDe(f.cerebro, f.blocos, s);
     if (q.includes('blocos')) out.blocos = f.blocos.pacote(s, { plano: planoLido, historicoVel });
     if (q.includes('mapa')) out.mapa = mapaDe(s);
     if (q.includes('freadas')) out.freadas = f.freadas.ler(f.cerebro, s);
