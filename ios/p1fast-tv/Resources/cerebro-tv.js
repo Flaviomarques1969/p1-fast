@@ -1,7 +1,92 @@
 // GERADO por ios/p1fast-tv/tools/empacotar-cerebro.mjs — NÃO EDITAR À MÃO.
-// impressao-da-fonte: da4a775b0277bac2
-// fontes (36): ios/p1fast-tv/tools/entrada-cerebro.js, src/domain/geo.js, src/domain/velocidade.js, web/cockpit/catalogo-treinos.js, web/cockpit/cockpit-state.js, web/cockpit/geo.js, web/cockpit/gps-fonte-unica.js, web/cockpit/historico-velocidades.js, web/cockpit/mensagens-pedagogicas.js, web/cockpit/pista-brasilia-commandbox.js, web/cockpit/pista-oficial-brasilia.js, web/cockpit/supabase-config.js, web/cockpit/trecho-detector.js, web/cockpit/treino-stint.js, web/cockpit/velocidade.js, web/command-box/cerebro/barra-freada.js, web/command-box/cerebro/cerebro-freadas.js, web/command-box/cerebro/cerebro-gps-tv.js, web/command-box/cerebro/cerebro-pagina-volta.js, web/command-box/cerebro/cerebro-tv-blocos-gps.js, web/command-box/cerebro/cerebro-tv-sinal.js, web/command-box/cerebro/cerebro-tv-visoes.js, web/command-box/cerebro/chegada-gps.js, web/command-box/cerebro/delta-trecho-historico.js, web/command-box/cerebro/freadas-mapa.js, web/command-box/cerebro/hora-do-gps.js, web/command-box/cerebro/lado-do-g.js, web/command-box/cerebro/traseira-giro.js, web/command-box/cerebro/trechos-volta.js, web/command-box/cerebro/troca-marcha-g.js, web/command-box/cerebro/velocidades-extremas.js, web/command-box/cerebro/volta-sozinha.js, web/command-box/pista-cb-polyline.js, web/command-box/tipos-curva-brasilia.js, web/command-box/trechos-brasilia.js, web/command-box/video-tv.js
+// impressao-da-fonte: 6ccd9525712dd577
+// fontes (43): ios/p1fast-tv/tools/entrada-cerebro.js, ios/p1fast-tv/tools/replay-do-app.js, src/domain/geo.js, src/domain/velocidade.js, web/cockpit/arquivo-sessoes.js, web/cockpit/catalogo-treinos.js, web/cockpit/cockpit-state.js, web/cockpit/geo.js, web/cockpit/gps-fonte-unica.js, web/cockpit/historico-velocidades.js, web/cockpit/mensagens-pedagogicas.js, web/cockpit/pista-brasilia-commandbox.js, web/cockpit/pista-oficial-brasilia.js, web/cockpit/supabase-config.js, web/cockpit/trecho-detector.js, web/cockpit/treino-stint.js, web/cockpit/velocidade.js, web/command-box/cerebro/barra-freada.js, web/command-box/cerebro/catalogo-replay.js, web/command-box/cerebro/cerebro-freadas.js, web/command-box/cerebro/cerebro-gps-tv.js, web/command-box/cerebro/cerebro-pagina-volta.js, web/command-box/cerebro/cerebro-replay.js, web/command-box/cerebro/cerebro-tv-blocos-gps.js, web/command-box/cerebro/cerebro-tv-sinal.js, web/command-box/cerebro/cerebro-tv-visoes.js, web/command-box/cerebro/chegada-gps.js, web/command-box/cerebro/comparacao-replay.js, web/command-box/cerebro/delta-trecho-historico.js, web/command-box/cerebro/freadas-mapa.js, web/command-box/cerebro/hora-do-gps.js, web/command-box/cerebro/lado-do-g.js, web/command-box/cerebro/traseira-giro.js, web/command-box/cerebro/trechos-volta.js, web/command-box/cerebro/troca-marcha-g.js, web/command-box/cerebro/velocidades-extremas.js, web/command-box/cerebro/volta-sozinha.js, web/command-box/pista-cb-polyline.js, web/command-box/replay-escolha.js, web/command-box/replay-tv.js, web/command-box/tipos-curva-brasilia.js, web/command-box/trechos-brasilia.js, web/command-box/video-tv.js
 (() => {
+  var __defProp = Object.defineProperty;
+  var __getOwnPropNames = Object.getOwnPropertyNames;
+  var __esm = (fn, res) => function __init() {
+    return fn && (res = (0, fn[__getOwnPropNames(fn)[0]])(fn = 0)), res;
+  };
+  var __export = (target, all) => {
+    for (var name in all)
+      __defProp(target, name, { get: all[name], enumerable: true });
+  };
+
+  // web/cockpit/supabase-config.js
+  var SUPABASE_URL, SUPABASE_ANON_KEY;
+  var init_supabase_config = __esm({
+    "web/cockpit/supabase-config.js"() {
+      SUPABASE_URL = "https://fvhwltzhytpnhlqbttmd.supabase.co";
+      SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZ2aHdsdHpoeXRwbmhscWJ0dG1kIiwicm9sZSI6ImFub24iLCJpYXQiOjE3Nzc4MTExNDAsImV4cCI6MjA5MzM4NzE0MH0._ZpxksUnuVFhLzCB5x7bBiZ_VLQQR5cH4A1T-0-mvrA";
+    }
+  });
+
+  // web/cockpit/arquivo-sessoes.js
+  var arquivo_sessoes_exports = {};
+  __export(arquivo_sessoes_exports, {
+    PARTES_POR_PEDIDO: () => PARTES_POR_PEDIDO,
+    baixarSessao: () => baixarSessao,
+    default: () => arquivo_sessoes_default,
+    listarSessoes: () => listarSessoes
+  });
+  function cabecalhos(chave) {
+    return { apikey: chave, Authorization: "Bearer " + chave, Accept: "application/json" };
+  }
+  async function pedir(base, chave, caminho, f) {
+    const r = await f(base + "/rest/v1/" + caminho, { headers: cabecalhos(chave) });
+    if (!r.ok) throw new Error("arquivo da nuvem respondeu " + r.status);
+    return r.json();
+  }
+  async function listarSessoes(o = {}) {
+    const base = o.url || SUPABASE_URL, chave = o.chave || SUPABASE_ANON_KEY, f = o.fetch || fetch;
+    const limite = o.limite || 60;
+    const linhas = await pedir(
+      base,
+      chave,
+      "sessao_dumps?parte=eq.0&select=sessao_id,criado_em,total,sessao_meta&order=criado_em.desc&limit=" + limite,
+      f
+    );
+    return linhas.map((l) => {
+      const m = l.sessao_meta || {};
+      return {
+        sessaoId: l.sessao_id,
+        criadoEm: l.criado_em,
+        partes: l.total,
+        nGps: typeof m.n_gps === "number" ? m.n_gps : null,
+        inicioT: typeof m.started_at === "number" ? m.started_at : null,
+        fimT: typeof m.t_fim_wall === "number" ? m.t_fim_wall : null
+      };
+    });
+  }
+  async function baixarSessao(sessaoId, o = {}) {
+    const base = o.url || SUPABASE_URL, chave = o.chave || SUPABASE_ANON_KEY, f = o.fetch || fetch;
+    const id = encodeURIComponent(sessaoId);
+    const meta = await pedir(base, chave, "sessao_dumps?sessao_id=eq." + id + "&parte=eq.0&select=total", f);
+    if (!meta.length) throw new Error("sessão não encontrada no arquivo");
+    const total = meta[0].total;
+    const linhas = [];
+    let recebidas = 0;
+    for (let de = 1; de < total; de += PARTES_POR_PEDIDO) {
+      const ate = Math.min(total - 1, de + PARTES_POR_PEDIDO - 1);
+      const bloco = await pedir(base, chave, "sessao_dumps?sessao_id=eq." + id + "&parte=gte." + de + "&parte=lte." + ate + "&select=parte,amostras&order=parte", f);
+      for (const b of bloco) {
+        recebidas++;
+        for (const a of b.amostras || []) linhas.push(a);
+      }
+      if (o.aoProgresso) o.aoProgresso(ate, total - 1);
+    }
+    if (recebidas !== total - 1) throw new Error("sessão incompleta no arquivo: " + recebidas + " de " + (total - 1) + " blocos");
+    return linhas;
+  }
+  var PARTES_POR_PEDIDO, arquivo_sessoes_default;
+  var init_arquivo_sessoes = __esm({
+    "web/cockpit/arquivo-sessoes.js"() {
+      init_supabase_config();
+      PARTES_POR_PEDIDO = 20;
+      arquivo_sessoes_default = { listarSessoes, baixarSessao };
+    }
+  });
+
   // src/domain/geo.js
   var R_TERRA_M = 6378137;
   var D2R = Math.PI / 180;
@@ -2805,6 +2890,7 @@
     return { programado: true, total, linhas };
   }
   function criarCerebroTvBlocosGps() {
+    const kv = (v) => v && v.chaveCache != null ? v.chaveCache : v.n;
     const cache = /* @__PURE__ */ new Map();
     const casasMelhor = /* @__PURE__ */ new Map();
     const tempoFechada = /* @__PURE__ */ new Map();
@@ -2815,16 +2901,16 @@
     let emCurso = null;
     let nuvemEmCurso = null;
     function medidas(v, lista) {
-      if (!cache.has(v.n)) cache.set(v.n, medirVolta(v, lista));
-      return cache.get(v.n);
+      if (!cache.has(kv(v))) cache.set(kv(v), medirVolta(v, lista));
+      return cache.get(kv(v));
     }
     function casasDe(v) {
-      if (!casasMelhor.has(v.n)) casasMelhor.set(v.n, casasDaVolta(v.perfil, true));
-      return casasMelhor.get(v.n);
+      if (!casasMelhor.has(kv(v))) casasMelhor.set(kv(v), casasDaVolta(v.perfil, true));
+      return casasMelhor.get(kv(v));
     }
     function linhaDe(v) {
-      if (!linhas.has(v.n)) linhas.set(v.n, linhaDaVolta(v));
-      return linhas.get(v.n);
+      if (!linhas.has(kv(v))) linhas.set(kv(v), linhaDaVolta(v));
+      return linhas.get(kv(v));
     }
     function somasEmCurso(s) {
       const pa = s.perfilAtual, n = s.voltaAtual ? s.voltaAtual.n : null;
@@ -2839,8 +2925,8 @@
       const ec = somasEmCurso(s);
       const daFechada = (v) => {
         if (!v || !v.perfil) return null;
-        if (!tempoFechada.has(v.n)) tempoFechada.set(v.n, tempoGDe(v.n, somarTempoG(v.perfil)));
-        return tempoFechada.get(v.n);
+        if (!tempoFechada.has(kv(v))) tempoFechada.set(kv(v), tempoGDe(v.n, somarTempoG(v.perfil)));
+        return tempoFechada.get(kv(v));
       };
       const atual = ec ? tempoGDe(ec.n, ec.tempo) : null;
       if (!atual && !ultima && !melhorV) return null;
@@ -2913,8 +2999,8 @@
       if (!ref) semFantasma = "falta uma passagem válida fechada";
       else if (!q || q.p == null) semFantasma = "sem ponto do carro na volta em curso";
       else {
-        if (!linhasG.has(ref.n)) linhasG.set(ref.n, linhaGDaVolta(ref));
-        const g = gNoCorte(linhasG.get(ref.n), q.p);
+        if (!linhasG.has(kv(ref))) linhasG.set(kv(ref), linhaGDaVolta(ref));
+        const g = gNoCorte(linhasG.get(kv(ref)), q.p);
         if (g) ghost = { volta: ref.n, l: g.l, a: g.a };
         else semFantasma = "a v" + ref.n + " não registrou G neste ponto";
       }
@@ -2986,10 +3072,10 @@
       const voltas = s.voltas || [], ref = s.referencia || null;
       const daVolta = (n) => n == null ? null : voltas.find((v) => v.n === n) || null;
       return {
-        melhorV: ref ? daVolta(ref.n) : null,
+        melhorV: ref ? ref.volta || daVolta(ref.n) : null,
         refDoTrecho: (i) => {
           const r = ref && ref.trechos ? ref.trechos[i] : null;
-          return r ? daVolta(r.n) : null;
+          return r ? r.volta || daVolta(r.n) : null;
         }
       };
     }
@@ -3066,7 +3152,8 @@
           curva.passagem = {
             volta: ultima.n,
             refVolta: ref.n,
-            ehRef: ref.n === ultima.n,
+            ehRef: ref === ultima,
+            // o MESMO objeto (comparação de outra sessão pode ter o mesmo número)
             entrada: { kmh: u.kmhEntrada, ref: r.kmhEntrada, delta: dif(u.kmhEntrada, r.kmhEntrada) },
             minima: { kmh: u.kmhMin, ref: r.kmhMin, delta: dif(u.kmhMin, r.kmhMin) },
             saida: { kmh: u.kmhSaida, ref: r.kmhSaida, delta: dif(u.kmhSaida, r.kmhSaida) },
@@ -3205,7 +3292,7 @@
         const ref = refDoTrecho(i);
         const mr = ref ? medidas(ref, lista)[i] : null;
         const pu = passagem(u, uFr), pm = passagem(ref ? ref.trechos[i] : null, mr ? mr.frenagem : null);
-        const ehRef = !!(pu && ref && uN === ref.n);
+        const ehRef = !!(pu && ref && uN === ref.n && (s.voltas || []).indexOf(ref) >= 0);
         let delta = null;
         if (pu && pm && !ehRef) {
           delta = {};
@@ -3250,7 +3337,7 @@
       if (ultimaV && ultimaV.trechos) {
         lista.forEach((tr, i) => {
           const ref = refDoTrecho(i);
-          if (tr.tipo !== "curva" || !ref || ref.n === ultimaV.n || !ultimaV.trechos[i] || !ref.trechos[i]) return;
+          if (tr.tipo !== "curva" || !ref || ref === ultimaV || !ultimaV.trechos[i] || !ref.trechos[i]) return;
           const difS = r35(ultimaV.trechos[i].tempoS - ref.trechos[i].tempoS);
           if (difS > 0 && (perda == null || difS > perda.perdeuS)) perda = { i: i + 1, nome: tr.nome, perdeuS: difS, ref };
         });
@@ -4049,11 +4136,8 @@
     REGISTRANDO: { codigo: "13", texto: "REGISTRANDO", controle: "Sistema" }
   });
 
-  // web/cockpit/supabase-config.js
-  var SUPABASE_URL = "https://fvhwltzhytpnhlqbttmd.supabase.co";
-  var SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZ2aHdsdHpoeXRwbmhscWJ0dG1kIiwicm9sZSI6ImFub24iLCJpYXQiOjE3Nzc4MTExNDAsImV4cCI6MjA5MzM4NzE0MH0._ZpxksUnuVFhLzCB5x7bBiZ_VLQQR5cH4A1T-0-mvrA";
-
   // web/cockpit/treino-stint.js
+  init_supabase_config();
   var NUVEM_URL_DEFAULT = SUPABASE_URL;
   var NUVEM_ANON_DEFAULT = SUPABASE_ANON_KEY;
   async function lerUltimoPlanoStint({ carroId, fetchFn, url, anonKey, agoraIso } = {}) {
@@ -4089,6 +4173,7 @@
   }
 
   // web/cockpit/historico-velocidades.js
+  init_supabase_config();
   async function lerHistoricoVelocidades({ carroId, fetchFn, url, anonKey } = {}) {
     if (!carroId) return null;
     const f = fetchFn ?? (typeof fetch !== "undefined" ? fetch : null);
@@ -4143,6 +4228,9 @@
     }
   }
 
+  // ios/p1fast-tv/tools/entrada-cerebro.js
+  init_supabase_config();
+
   // web/command-box/video-tv.js
   var RENOVAR_SALA_MS = 30 * 60 * 1e3;
   var SEM_QUADRO_MS = 3e3;
@@ -4163,6 +4251,1048 @@
   }
   function proximaEspera(ms) {
     return Math.min(Math.max(ms, ESPERA_MIN_MS) * 2, ESPERA_MAX_MS);
+  }
+
+  // ios/p1fast-tv/tools/replay-do-app.js
+  init_arquivo_sessoes();
+
+  // web/command-box/cerebro/catalogo-replay.js
+  var SESSAO_MIN_S = 120;
+  var ID_SESSAO = /^sessao-(\d{4})-(\d{2})-(\d{2})T(\d{2})-(\d{2})/;
+  var BRASILIA_MS = -3 * 3600 * 1e3;
+  var SESSOES_DEV = { "21-06": { dia: "2026-06-21", hora: "gravação de DEV" } };
+  var dd = (n) => (n < 10 ? "0" : "") + n;
+  var r38 = (x) => Math.round(x * 1e3) / 1e3;
+  function quandoDaSessao(id) {
+    if (SESSOES_DEV[id]) {
+      const d2 = SESSOES_DEV[id].dia;
+      return { dia: d2, diaRotulo: d2.slice(8, 10) + "/" + d2.slice(5, 7), hora: SESSOES_DEV[id].hora };
+    }
+    const m = ID_SESSAO.exec(String(id || ""));
+    if (!m) return null;
+    const d = new Date(Date.UTC(+m[1], +m[2] - 1, +m[3], +m[4], +m[5]) + BRASILIA_MS);
+    const dia = d.getUTCFullYear() + "-" + dd(d.getUTCMonth() + 1) + "-" + dd(d.getUTCDate());
+    return { dia, diaRotulo: dd(d.getUTCDate()) + "/" + dd(d.getUTCMonth() + 1), hora: dd(d.getUTCHours()) + "h" + dd(d.getUTCMinutes()) };
+  }
+  function rotuloDaVolta(id, n, trechoNome) {
+    const q = quandoDaSessao(id);
+    return (trechoNome ? trechoNome + " · " : "") + "V" + n + (q ? " · " + q.diaRotulo + (/^\d/.test(q.hora) ? " " + q.hora : "") : "");
+  }
+  function sessoesPorData(lista, { minS = SESSAO_MIN_S, incluirDev = false } = {}) {
+    const porDia = /* @__PURE__ */ new Map();
+    const itens = (lista || []).slice();
+    if (incluirDev) for (const id of Object.keys(SESSOES_DEV)) itens.push({ sessaoId: id, dev: true });
+    for (const l of itens) {
+      const id = l && l.sessaoId, q = quandoDaSessao(id);
+      if (!q) continue;
+      const duracaoS = Number.isFinite(l.inicioT) && Number.isFinite(l.fimT) ? Math.round((l.fimT - l.inicioT) / 1e3) : null;
+      if (!l.dev && (duracaoS == null || duracaoS < minS)) continue;
+      if (!porDia.has(q.dia)) porDia.set(q.dia, { dia: q.dia, diaRotulo: q.diaRotulo, sessoes: [] });
+      porDia.get(q.dia).sessoes.push({ id, hora: q.hora, duracaoS, nGps: l.nGps != null ? l.nGps : null, dev: !!l.dev });
+    }
+    const dias = Array.from(porDia.values()).sort((a, b) => a.dia < b.dia ? 1 : -1);
+    for (const d of dias) d.sessoes.sort((a, b) => a.id < b.id ? -1 : 1);
+    return dias;
+  }
+  function stintsDaSessao(indice) {
+    const voltas = indice && indice.voltas || [];
+    const stints = [];
+    let cur = null;
+    voltas.forEach((v, j) => {
+      const ant = j > 0 ? voltas[j - 1] : null;
+      const abre = !cur || ant && ant.descarte === "parada" || v.descarte === "aquecimento" && cur.voltas.length > 0;
+      if (abre) {
+        cur = { k: stints.length + 1, inicioT: v.inicioT, fimT: v.fimT, voltas: [], validas: 0, tempoS: 0, temParada: false };
+        stints.push(cur);
+      }
+      cur.voltas.push(v.n);
+      cur.fimT = v.fimT;
+      if (!v.descarte) cur.validas++;
+      if (v.descarte === "parada") cur.temParada = true;
+      if (v.tempoS != null) cur.tempoS = r38(cur.tempoS + v.tempoS);
+    });
+    return stints;
+  }
+  function trechosDaVolta(volta) {
+    return (volta && volta.trechos || []).map((tr) => ({
+      i: tr.i,
+      nome: tr.nome,
+      tempoS: Number.isFinite(tr.inicioT) && Number.isFinite(tr.fimT) ? r38((tr.fimT - tr.inicioT) / 1e3) : null
+    }));
+  }
+  function tipoDaComparacao(principal) {
+    if (!principal) return null;
+    if (principal.tipo === "stint" || principal.tipo === "volta") return "volta";
+    if (principal.tipo === "trecho") return "trecho";
+    return null;
+  }
+  function comparacaoAceita(principal, comp) {
+    const tipo = tipoDaComparacao(principal);
+    if (!tipo) return { ok: false, motivo: "escolha primeiro o que vai tocar" };
+    if (!comp || !comp.sessao || !Number.isFinite(comp.volta)) return { ok: false, motivo: "escolha uma volta para comparar" };
+    if (tipo === "volta") {
+      if (comp.trecho != null) return { ok: false, motivo: "stint ou volta se comparam com uma volta inteira" };
+      if (principal.tipo === "volta" && comp.sessao === principal.sessao && comp.volta === principal.volta) return { ok: false, motivo: "é a mesma volta" };
+      return { ok: true, motivo: null };
+    }
+    if (comp.trecho == null) return { ok: false, motivo: "trecho se compara com o mesmo trecho de outra volta" };
+    if (comp.trecho !== principal.trecho || principal.trechoNome && comp.trechoNome && comp.trechoNome !== principal.trechoNome)
+      return { ok: false, motivo: "tem que ser o mesmo trecho (" + (principal.trechoNome || "trecho " + principal.trecho) + ")" };
+    if (comp.sessao === principal.sessao && comp.volta === principal.volta) return { ok: false, motivo: "é a mesma passagem" };
+    return { ok: true, motivo: null };
+  }
+  function melhorVoltaDoIndice(indice) {
+    let melhor = null;
+    for (const v of indice && indice.voltas || []) if (!v.descarte && v.tempoS != null && (!melhor || v.tempoS < melhor.tempoS)) melhor = v;
+    return melhor ? melhor.n : null;
+  }
+  function linhasDaComparacao(principal, sessaoComp, indiceComp) {
+    const tipo = tipoDaComparacao(principal);
+    const linhas = (indiceComp && indiceComp.voltas || []).map((v) => {
+      let trecho = null, comp = { sessao: sessaoComp, volta: v.n, trecho: null };
+      if (tipo === "trecho") {
+        trecho = trechosDaVolta(v).find((x) => x.i === principal.trecho) || null;
+        comp = { sessao: sessaoComp, volta: v.n, trecho: principal.trecho, trechoNome: trecho ? trecho.nome : null };
+      }
+      const j = tipo === "trecho" && !trecho ? { ok: false, motivo: "esta volta não tem o trecho" } : comparacaoAceita(principal, comp);
+      return { n: v.n, tempoS: v.tempoS, descarte: v.descarte || null, trecho, comp, ok: j.ok, motivo: j.motivo, melhor: false };
+    });
+    let m = null;
+    for (const l of linhas) {
+      const x = tipo === "trecho" ? l.trecho && l.trecho.tempoS : l.tempoS;
+      if (l.ok && !l.descarte && x != null && (!m || x < m.x)) m = { l, x };
+    }
+    if (m) m.l.melhor = true;
+    return linhas;
+  }
+  function ajustarComparacao(principal, comp, indiceComp) {
+    if (!comp || !tipoDaComparacao(principal)) return null;
+    let c;
+    if (tipoDaComparacao(principal) === "volta") c = { sessao: comp.sessao, volta: comp.volta, trecho: null };
+    else {
+      const v = (indiceComp && indiceComp.voltas || []).find((x) => x.n === comp.volta);
+      const tr = v ? trechosDaVolta(v).find((x) => x.i === principal.trecho) : null;
+      if (!tr) return null;
+      c = { sessao: comp.sessao, volta: comp.volta, trecho: principal.trecho, trechoNome: tr.nome };
+    }
+    return comparacaoAceita(principal, c).ok ? c : null;
+  }
+
+  // web/command-box/cerebro/cerebro-replay.js
+  var VELOCIDADES = [0.25, 0.5, 1, 2, 4, 8];
+  var PULO_MS = 5e3;
+  var VOLTA_DO_INICIO_MS = 2e3;
+  var SEGUE_VIDEO_MS = 1500;
+  var MOVIMENTO_KMH = 10;
+  var ANTES_DO_MOVIMENTO_MS = 5e3;
+  function tDe(p) {
+    return typeof p.tWall === "number" ? p.tWall : typeof p.t === "number" ? p.t : null;
+  }
+  function indexarSessao(pontos, criarCerebro) {
+    const c = criarCerebro();
+    let tMov = null;
+    for (const p of pontos) {
+      c.feedGps(p);
+      if (tMov == null && typeof p.kmh === "number" && p.kmh >= MOVIMENTO_KMH) tMov = tDe(p);
+    }
+    const t0 = pontos.length ? tDe(pontos[0]) : null, tFim = pontos.length ? tDe(pontos[pontos.length - 1]) : null;
+    const s = tFim != null ? c.snapshot(tFim + SEM_DADO_MS + 1) : null;
+    const lista = s && s.trechos && s.trechos.lista || [];
+    const voltas = (s && s.voltas || []).filter((v) => v.inicioT != null && v.fimT != null).map((v) => ({
+      n: v.n,
+      inicioT: v.inicioT,
+      fimT: v.fimT,
+      tempoS: v.tempoS,
+      descarte: v.descarte || null,
+      trechos: (v.trechos || []).map((tr, i) => ({ i: i + 1, nome: lista[i] ? lista[i].nome : "trecho " + (i + 1), inicioT: tr.inicioT, fimT: tr.fimT }))
+    }));
+    return { t0, tFim, tMovimento: tMov, voltas };
+  }
+  function criarReplay(o) {
+    const pts = o.pontos || [];
+    const criar = o.criarCerebro;
+    const relogioCpu = o.relogioCpu || (() => globalThis.performance ? globalThis.performance.now() : Date.now());
+    const orcamentoMs = o.orcamentoMs != null ? o.orcamentoMs : 12;
+    const indice = o.indice || indexarSessao(pts, criar);
+    const videos = (o.videos || []).slice().sort((a, b) => a.inicioT - b.inicioT);
+    const duracaoVideo = /* @__PURE__ */ new Map();
+    for (const v of videos) if (v.duracaoS) duracaoVideo.set(v.nome, v.duracaoS);
+    const T0 = indice.t0, TFIM = indice.tFim;
+    const novo2 = () => ({ c: criar(), i: 0, tFed: -Infinity });
+    let exibido = novo2(), construindo = null, reserva = null;
+    const tInicio = T0 != null ? Math.max(T0, (indice.tMovimento != null ? indice.tMovimento : T0) - ANTES_DO_MOVIMENTO_MS) : null;
+    let t = tInicio, tExibido = T0, emDia = false;
+    let tocando = false, vel = 2, fim = false, ajusteMs = o.ajusteMs || 0;
+    let loop = null, marcaA = null;
+    const clamp = (x) => Math.min(TFIM, Math.max(T0, x));
+    function idxDepois(x) {
+      let lo = 0, hi = pts.length;
+      while (lo < hi) {
+        const m = lo + hi >> 1;
+        if (tDe(pts[m]) <= x) lo = m + 1;
+        else hi = m;
+      }
+      return lo;
+    }
+    function alimentar(b, alvo, prazo) {
+      let n = 0;
+      while (b.i < pts.length && tDe(pts[b.i]) <= alvo) {
+        const p = pts[b.i++];
+        b.c.feedGps(p);
+        b.tFed = tDe(p);
+        if (++n % 200 === 0 && relogioCpu() > prazo) break;
+      }
+      if (b.i >= pts.length && !b.fimVisto && TFIM != null) {
+        b.fimVisto = true;
+        b.c.snapshot(TFIM + SEM_DADO_MS + 1);
+      }
+      return b.i >= pts.length || tDe(pts[b.i]) > alvo;
+    }
+    function voltaEm(x) {
+      return indice.voltas.find((v) => x >= v.inicioT && x < v.fimT) || null;
+    }
+    function trechoEm(x) {
+      const v = voltaEm(x);
+      return v ? v.trechos.find((tr) => x >= tr.inicioT && x < tr.fimT) || null : null;
+    }
+    function irPara(alvo) {
+      if (t == null) return;
+      alvo = clamp(alvo);
+      fim = false;
+      if (construindo && construindo.tFed <= alvo) {
+        t = alvo;
+        return;
+      }
+      if (alvo >= exibido.tFed) {
+        construindo = null;
+        t = alvo;
+        emDia = false;
+        return;
+      }
+      if (reserva && reserva.tFed <= alvo) {
+        construindo = reserva;
+        reserva = null;
+      } else construindo = novo2();
+      t = alvo;
+    }
+    function irParaPedido(alvo) {
+      if (loop && t != null && (clamp(alvo) < loop.a || clamp(alvo) >= loop.b)) {
+        loop = null;
+        reserva = null;
+      }
+      irPara(alvo);
+    }
+    function videoEm(x) {
+      let f = null;
+      for (const v of videos) {
+        if (v.inicioT <= x + ajusteMs) f = v;
+        else break;
+      }
+      if (!f) return null;
+      const seg = (x + ajusteMs - f.inicioT) / 1e3;
+      const dur = duracaoVideo.get(f.nome);
+      if (dur != null && seg > dur) return null;
+      return { nome: f.nome, segundos: Math.round(seg * 1e3) / 1e3, url: f.url || null };
+    }
+    function definirLoop(a, b, tipo, rotulo) {
+      loop = { a, b, tipo, rotulo };
+      marcaA = null;
+      reserva = null;
+      if (t < a || t >= b) irPara(a);
+    }
+    const api = {
+      indice,
+      cerebro: () => exibido.c,
+      /** "agora" para cerebro().snapshot(): t quando a tela está em dia; durante a reconstrução, o quadro anterior. */
+      tCerebro: () => tExibido,
+      estado() {
+        const v = voltaEm(t), tr = trechoEm(t);
+        return {
+          t,
+          t0: T0,
+          tFim: TFIM,
+          tocando,
+          velocidade: vel,
+          fim,
+          // fração já alimentada do cérebro que está alcançando t (null = em dia)
+          reconstruindo: construindo ? Math.min(0.99, construindo.i / Math.max(1, idxDepois(t))) : !emDia ? Math.min(0.99, exibido.i / Math.max(1, idxDepois(t))) : null,
+          volta: v ? { n: v.n, decorridoS: Math.round((t - v.inicioT) / 10) / 100, tempoS: v.tempoS } : null,
+          trecho: tr ? { i: tr.i, nome: tr.nome } : null,
+          loop: loop ? { ...loop } : null,
+          marcaA,
+          video: videoEm(t),
+          temVideo: videos.length > 0,
+          ajusteMs
+        };
+      },
+      /**
+       * Um quadro. dtMs = tempo real desde o passo anterior. opts.videoT = instante (tWall) que o vídeo mostra AGORA
+       * (tDoVideo), ou null; opts.videoEsperando = há vídeo neste instante mas ele ainda está carregando/buscando.
+       */
+      passo(dtMs, opts = {}) {
+        if (t == null) return api.estado();
+        if (tocando && !construindo && emDia && !opts.videoEsperando) {
+          const vt = opts.videoT;
+          if (vt != null && Math.abs(vt - t) < SEGUE_VIDEO_MS) {
+            if (vt > t) t = vt;
+          } else t += Math.max(0, dtMs) * vel;
+          if (loop && t >= loop.b) irPara(loop.a);
+          else if (t >= TFIM) {
+            t = TFIM;
+            tocando = false;
+            fim = true;
+          }
+        }
+        const prazo = relogioCpu() + orcamentoMs;
+        if (construindo) {
+          if (alimentar(construindo, t, prazo)) {
+            exibido = construindo;
+            construindo = null;
+            emDia = true;
+            tExibido = t;
+          }
+        } else {
+          emDia = alimentar(exibido, t, prazo);
+          tExibido = emDia ? t : Math.max(T0, exibido.tFed);
+        }
+        if (loop && !construindo && relogioCpu() < prazo) {
+          if (!reserva) reserva = novo2();
+          if (reserva.tFed <= loop.a) alimentar(reserva, loop.a, prazo);
+        }
+        return api.estado();
+      },
+      tocar() {
+        if (fim) irPara(loop ? loop.a : tInicio);
+        tocando = true;
+      },
+      pausar() {
+        tocando = false;
+      },
+      alternar() {
+        if (tocando) api.pausar();
+        else api.tocar();
+        return tocando;
+      },
+      pular(deltaMs) {
+        irPara(loop && t + deltaMs >= loop.b ? loop.a : t + deltaMs);
+      },
+      // com loop: passou do fim = começo do trecho
+      irPara: irParaPedido,
+      irParaVolta(n) {
+        const v = indice.voltas.find((x) => x.n === n);
+        if (v) irParaPedido(v.inicioT);
+        return !!v;
+      },
+      proximaVolta() {
+        const v = indice.voltas.find((x) => x.inicioT > t + 1);
+        if (v) irParaPedido(v.inicioT);
+        return !!v;
+      },
+      voltaAnterior() {
+        const v = voltaEm(t);
+        if (v && t - v.inicioT > VOLTA_DO_INICIO_MS) {
+          irParaPedido(v.inicioT);
+          return true;
+        }
+        const antes = indice.voltas.filter((x) => x.inicioT < (v ? v.inicioT : t) - 1);
+        if (antes.length) {
+          irParaPedido(antes[antes.length - 1].inicioT);
+          return true;
+        }
+        return false;
+      },
+      mudarVelocidade(passos) {
+        const i = VELOCIDADES.indexOf(vel);
+        vel = VELOCIDADES[Math.max(0, Math.min(VELOCIDADES.length - 1, (i < 0 ? 2 : i) + passos))];
+        return vel;
+      },
+      /** Loop da volta em que o carro está (de novo = desliga). */
+      loopVolta() {
+        if (loop && loop.tipo === "volta") {
+          loop = null;
+          reserva = null;
+          return false;
+        }
+        const v = voltaEm(t);
+        if (!v) return false;
+        definirLoop(v.inicioT, v.fimT, "volta", "volta " + v.n);
+        return true;
+      },
+      /** Loop do trecho (curva ou reta da metodologia) em que o carro está (de novo = desliga). */
+      loopTrecho() {
+        if (loop && loop.tipo === "trecho") {
+          loop = null;
+          reserva = null;
+          return false;
+        }
+        const v = voltaEm(t), tr = trechoEm(t);
+        if (!tr) return false;
+        definirLoop(tr.inicioT, tr.fimT, "trecho", tr.nome + " · volta " + v.n);
+        return true;
+      },
+      /** A–B: 1º toque marca A, 2º marca B e liga, 3º desliga. Devolve 'A' | 'AB' | null. */
+      marcarAB() {
+        if (loop && loop.tipo === "ab") {
+          loop = null;
+          reserva = null;
+          return null;
+        }
+        if (marcaA == null || t <= marcaA + 1e3) {
+          if (loop) {
+            loop = null;
+            reserva = null;
+          }
+          marcaA = t;
+          return "A";
+        }
+        definirLoop(marcaA, t, "ab", "trecho marcado");
+        return "AB";
+      },
+      tirarLoop() {
+        loop = null;
+        marcaA = null;
+        reserva = null;
+      },
+      /** Loop de um trecho (1…N) de uma volta escolhida na janela da pesquisa (08/11). */
+      loopTrechoDaVolta(n, i) {
+        const v = indice.voltas.find((x) => x.n === n), tr = v && v.trechos.find((x) => x.i === i);
+        if (!tr) return false;
+        definirLoop(tr.inicioT, tr.fimT, "trecho", tr.nome + " · volta " + n);
+        return true;
+      },
+      /** Loop de um stint inteiro (as voltas entre paradas no box, 08/11). */
+      loopStint(k) {
+        const st = stintsDaSessao(indice).find((x) => x.k === k);
+        if (!st) return false;
+        definirLoop(st.inicioT, st.fimT, "stint", "stint " + k + " · " + st.voltas.length + (st.voltas.length === 1 ? " volta" : " voltas"));
+        return true;
+      },
+      ajustarSincronia(deltaMs) {
+        ajusteMs += deltaMs;
+        return ajusteMs;
+      },
+      informarDuracaoVideo(nome, segundos) {
+        if (isFinite(segundos) && segundos > 0) duracaoVideo.set(nome, segundos);
+      },
+      /** Instante (tWall) que o vídeo mostra no segundo s do arquivo nome. */
+      tDoVideo(nome, s) {
+        const f = videos.find((v) => v.nome === nome);
+        return f ? f.inicioT + s * 1e3 - ajusteMs : null;
+      }
+    };
+    if (o.volta != null && o.trecho != null && api.loopTrechoDaVolta(o.volta, o.trecho)) {
+    } else if (o.volta != null && api.irParaVolta(o.volta)) api.loopVolta();
+    else if (o.stint != null && api.loopStint(o.stint)) {
+    } else if (t != null) irPara(t);
+    return api;
+  }
+
+  // web/command-box/cerebro/comparacao-replay.js
+  var r39 = (x) => Math.round(x * 1e3) / 1e3;
+  function tDe2(p) {
+    return typeof p.tWall === "number" ? p.tWall : typeof p.t === "number" ? p.t : null;
+  }
+  function voltaDaGravacao(pontos, criarCerebro, n) {
+    if (!pontos || !pontos.length) return null;
+    const c = criarCerebro();
+    for (const p of pontos) c.feedGps(p);
+    const s = c.snapshot(tDe2(pontos[pontos.length - 1]) + SEM_DADO_MS + 1);
+    return (s && s.voltas || []).find((v) => v.n === n) || null;
+  }
+  function aplicarComparacao(s, comp) {
+    if (!s || !comp || !comp.volta) return s;
+    const v = comp.volta, ref0 = s.referencia || {}, tr0 = s.trechos || {}, val0 = tr0.validas || {};
+    const lista = tr0.lista || [];
+    const externa = !comp.mesmaSessao;
+    const marca = { tipo: comp.trecho != null ? "trecho" : "volta", n: v.n, rotulo: comp.rotulo || "V" + v.n, externa };
+    if (comp.trecho != null) {
+      const i = comp.trecho - 1, tv = v.trechos && v.trechos[i];
+      if (!tv || tv.tempoS == null) return s;
+      const trechosRef2 = (ref0.trechos || lista.map(() => null)).slice();
+      trechosRef2[i] = { n: v.n, tempoS: tv.tempoS, volta: v, externa };
+      const melhoresS2 = (tr0.melhoresS || lista.map(() => null)).slice();
+      melhoresS2[i] = tv.tempoS;
+      const perdas2 = perdasDaUltima(val0.ultimaTrechos, melhoresS2, lista);
+      marca.trecho = comp.trecho;
+      marca.nome = lista[i] ? lista[i].nome : "trecho " + comp.trecho;
+      marca.tempoS = tv.tempoS;
+      return {
+        ...s,
+        comparacao: marca,
+        referencia: { ...ref0, trechos: trechosRef2, comparacao: marca },
+        trechos: { ...tr0, melhoresS: melhoresS2, perdasUltima: perdas2, validas: { ...val0, melhoresS: melhoresS2, perdasUltima: perdas2 } }
+      };
+    }
+    const trechosRef = lista.map((_, i) => {
+      const tv = v.trechos && v.trechos[i];
+      return tv && tv.tempoS != null ? { n: v.n, tempoS: tv.tempoS, volta: v, externa } : null;
+    });
+    const melhoresS = trechosRef.map((r) => r ? r.tempoS : null);
+    const idealS = lista.length && melhoresS.every((x) => x != null) ? r39(melhoresS.reduce((a, b) => a + b, 0)) : v.tempoS;
+    const ultimaValida = s.ultimaValidaN != null ? (s.voltas || []).find((x) => x.n === s.ultimaValidaN) : null;
+    const perdas = perdasDaUltima(val0.ultimaTrechos, melhoresS, lista);
+    marca.tempoS = v.tempoS;
+    return {
+      ...s,
+      comparacao: marca,
+      // volta de OUTRA sessão: n null na melhorVolta (o número não marca como «melhor» uma volta desta sessão)
+      melhorVolta: { n: externa ? null : v.n, tempoS: v.tempoS, externa, rotulo: marca.rotulo },
+      deltaUltimaS: ultimaValida ? r39(ultimaValida.tempoS - v.tempoS) : null,
+      melhoresSetores: (v.setoresS || []).slice(),
+      voltaIdealS: idealS,
+      referencia: {
+        ...ref0,
+        n: v.n,
+        tempoS: v.tempoS,
+        nome: "comparação · " + marca.rotulo,
+        idealS,
+        idealComo: lista.length ? "trechos" : null,
+        trechos: trechosRef,
+        volta: v,
+        externa,
+        comparacao: marca
+      },
+      trechos: {
+        ...tr0,
+        melhoresS,
+        voltaIdealS: idealS,
+        perdasUltima: perdas,
+        validas: { ...val0, melhoresS, voltaIdealS: idealS, perdasUltima: perdas }
+      }
+    };
+  }
+  function perdasDaUltima(ultimaTrechos, melhoresS, lista) {
+    if (!ultimaTrechos) return [];
+    return ultimaTrechos.map((m, i) => ({
+      i: i + 1,
+      nome: lista[i] ? lista[i].nome : "trecho " + (i + 1),
+      difS: m && m.tempoS != null && melhoresS[i] != null ? r39(m.tempoS - melhoresS[i]) : null
+    })).filter((x) => x.difS != null && x.difS > 0).sort((a, b) => b.difS - a.difS).slice(0, 3);
+  }
+  function prepararComparacao({ volta, trecho = null, rotulo, sessao, mesmaSessao }) {
+    if (!volta) return null;
+    const v = mesmaSessao ? volta : { ...volta, chaveCache: "comparacao:" + (sessao || "") + ":" + volta.n };
+    return { volta: v, trecho: trecho != null ? trecho : null, rotulo: rotulo || "V" + volta.n, sessao: sessao || null, mesmaSessao: !!mesmaSessao };
+  }
+  function comComparacao(cerebro2, comp) {
+    if (!comp || !comp.volta) return cerebro2;
+    return { ...cerebro2, snapshot: (nowMs) => aplicarComparacao(cerebro2.snapshot(nowMs), comp) };
+  }
+
+  // web/command-box/replay-tv.js
+  var FIXTURES_DEV = { "21-06": "/web/command-box/fixtures/replay-hoje-2026-06-21.json" };
+  var PULO_REMOTO_MS = 1e4;
+  var BARRA_SOME_MS = 5e3;
+  async function carregarSessaoReplay(id, { fetchFn = globalThis.fetch, baixarSessao: baixarSessao2 } = {}) {
+    let linhas;
+    if (FIXTURES_DEV[id]) {
+      const j = await (await fetchFn(FIXTURES_DEV[id])).json();
+      linhas = j && j.amostras || [];
+    } else {
+      const baixar = baixarSessao2 || (await Promise.resolve().then(() => (init_arquivo_sessoes(), arquivo_sessoes_exports))).baixarSessao;
+      linhas = await baixar(id);
+    }
+    const relogio = relogioDaGravacao(linhas);
+    const pts = pontosDaGravacao(linhas, relogio);
+    const k = conferirKmh(pts);
+    return { pontos: k.fator === 1 ? pts : pts.map((p) => ({ ...p, kmh: p.kmh == null ? null : p.kmh * k.fator })), aviso: k.aviso, relogio };
+  }
+  function fmtRel(s) {
+    if (s == null || !isFinite(s)) return "—";
+    const m = Math.floor(s / 60), r = s - m * 60;
+    return m + ":" + (r < 10 ? "0" : "") + r.toFixed(1).replace(".", ",");
+  }
+
+  // web/command-box/replay-escolha.js
+  var LIMITE_SESSOES = 200;
+  var MESES = ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"];
+  var dd2 = (n) => (n < 10 ? "0" : "") + n;
+  function fmtTempo(s, casas = 3) {
+    if (s == null || !isFinite(s)) return "—";
+    const m = Math.floor(s / 60), r = s - m * 60;
+    const t = r.toFixed(casas).replace(".", ",");
+    return m > 0 ? m + ":" + (r < 10 ? "0" : "") + t : t + " s";
+  }
+  function fmtDuracao(s) {
+    if (s == null || !isFinite(s)) return "";
+    const min = Math.round(s / 60);
+    return min < 60 ? min + " min" : Math.floor(min / 60) + " h " + dd2(min % 60);
+  }
+  function mesesComSessao(dias) {
+    return Array.from(new Set((dias || []).map((d) => d.dia.slice(0, 7)))).sort((a, b) => a < b ? 1 : -1);
+  }
+  function calendarioDoMes(anoMes, dias) {
+    const [a, m] = anoMes.split("-").map(Number);
+    const qtd = new Map((dias || []).map((d) => [d.dia, d.sessoes.length]));
+    const primeiro = new Date(Date.UTC(a, m - 1, 1)).getUTCDay(), total = new Date(Date.UTC(a, m, 0)).getUTCDate();
+    const casas = [];
+    for (let i = 0; i < primeiro; i++) casas.push(null);
+    for (let n = 1; n <= total; n++) {
+      const dia = a + "-" + dd2(m) + "-" + dd2(n);
+      casas.push({ dia, n, qtd: qtd.get(dia) || 0 });
+    }
+    while (casas.length % 7) casas.push(null);
+    const semanas = [];
+    for (let i = 0; i < casas.length; i += 7) semanas.push(casas.slice(i, i + 7));
+    return { rotulo: MESES[m - 1] + " de " + a, semanas };
+  }
+  function rotuloDoPrincipal(p) {
+    if (!p) return null;
+    if (p.tipo === "stint") {
+      const q = quandoDaSessao(p.sessao);
+      return "Stint " + p.stint + (q ? " · " + q.diaRotulo + (/^\d/.test(q.hora) ? " " + q.hora : "") : "");
+    }
+    if (p.tipo === "volta") return rotuloDaVolta(p.sessao, p.volta);
+    if (p.tipo === "trecho") return rotuloDaVolta(p.sessao, p.volta, p.trechoNome || "trecho " + p.trecho);
+    return null;
+  }
+
+  // ios/p1fast-tv/tools/replay-do-app.js
+  var MAX_SESSOES_EM_CACHE = 6;
+  var SEMANA = ["D", "S", "T", "Q", "Q", "S", "S"];
+  var STATUS_LISTA = "buscando as sessões gravadas na nuvem…";
+  function rotuloCurtoDoReplay(id) {
+    const q = quandoDaSessao(id);
+    if (!q) return "REPLAY";
+    if (SESSOES_DEV[id]) return "REPLAY " + q.diaRotulo;
+    return "REPLAY " + q.diaRotulo + " · " + q.hora;
+  }
+  var pedaco = (t, cor = null, negrito = false) => ({ t: String(t), cor, negrito });
+  function barraDoReplay(replay, e, { rotuloComp = null, mexeuEm = -Infinity, agora = 0 } = {}) {
+    const idx = replay.indice, T0 = idx.t0, DUR = Math.max(1, idx.tFim - idx.t0);
+    const fr = (x) => Math.min(1, Math.max(0, (x - T0) / DUR));
+    const vel = String(e.velocidade).replace(".", ",") + "×";
+    const info = [];
+    info.push([pedaco("REPLAY", "ouro", true), pedaco(" " + (e.tocando ? vel : "pausado"))]);
+    info.push(e.volta ? [pedaco("Volta "), pedaco(e.volta.n, null, true), pedaco(" · "), pedaco(fmtRel(e.volta.decorridoS), null, true)] : [pedaco("fora de volta", "fraco")]);
+    if (e.trecho) info.push([pedaco(e.trecho.nome)]);
+    if (rotuloComp) info.push([pedaco("COMPARANDO COM " + rotuloComp, "comp")]);
+    if (e.loop) info.push([pedaco("LOOP · " + e.loop.rotulo, "ouro")]);
+    else if (e.marcaA != null) info.push([pedaco("A marcado · aperte A–B no fim do trecho", "ouro")]);
+    if (e.reconstruindo != null) info.push([pedaco("preparando " + Math.round(e.reconstruindo * 100) + "%", "fraco")]);
+    info.push([pedaco(fmtRel((e.t - T0) / 1e3) + " / " + fmtRel(DUR / 1e3) + (e.ajusteMs ? " · sinc. " + (e.ajusteMs > 0 ? "+" : "") + e.ajusteMs + " ms" : ""), "fraco")]);
+    const tipo = e.loop && e.loop.tipo;
+    return {
+      some: e.tocando && e.reconstruindo == null && e.marcaA == null && agora - mexeuEm > BARRA_SOME_MS,
+      tocando: !!e.tocando,
+      velocidade: vel,
+      loop: tipo || null,
+      abMarcado: tipo === "ab" || e.marcaA != null,
+      cursor: fr(e.t),
+      loopFaixa: e.loop ? { a: fr(e.loop.a), b: fr(e.loop.b) } : null,
+      marcaA: e.marcaA != null ? fr(e.marcaA) : null,
+      info
+    };
+  }
+  function marcasDoReplay(replay) {
+    const idx = replay.indice, T0 = idx.t0, DUR = Math.max(1, idx.tFim - idx.t0);
+    return idx.voltas.map((v) => ({ n: v.n, x: Math.min(1, Math.max(0, (v.inicioT - T0) / DUR)), descarte: !!v.descarte }));
+  }
+  function criarArquivoReplay({ criarCerebro, orcamentoMs = 60, relogio = () => Date.now(), incluirDev = false } = {}) {
+    let fetchFn = null;
+    let listar = null, carregar = null;
+    let versao = 0;
+    let ultimaLista = null;
+    const indices = /* @__PURE__ */ new Map();
+    let S = null;
+    let rp = null;
+    let geracao = 0, mexeuEm = -Infinity;
+    const mudou = () => {
+      versao++;
+    };
+    function ligar(f) {
+      fetchFn = f;
+      listar = () => listarSessoes({ limite: LIMITE_SESSOES, fetch: fetchFn });
+      carregar = (id) => carregarSessaoReplay(id, { fetchFn, baixarSessao: (sid) => baixarSessao(sid, { fetch: fetchFn }) });
+    }
+    const emUso = () => new Set([
+      S && S.sessao,
+      S && S.compSessao,
+      S && S.comp && S.comp.sessao,
+      rp && rp.principal.sessao,
+      rp && rp.comp && rp.comp.sessao
+    ].filter(Boolean));
+    function caberNoCache() {
+      const uso = emUso();
+      for (const id of Array.from(indices.keys())) {
+        if (indices.size <= MAX_SESSOES_EM_CACHE) break;
+        if (!uso.has(id) && indices.get(id) !== "carregando") indices.delete(id);
+      }
+    }
+    const indiceDe = (id) => {
+      const x = indices.get(id);
+      return x && x !== "carregando" && !x.erro ? x : null;
+    };
+    function pedirIndice(id) {
+      if (!id || indices.has(id) || !S) return;
+      indices.set(id, "carregando");
+      caberNoCache();
+      const q = quandoDaSessao(id);
+      S.status = "baixando a sessão " + (q ? q.diaRotulo + " " + q.hora : id) + "…";
+      S.erro = false;
+      mudou();
+      Promise.resolve().then(() => carregar(id)).then((r) => {
+        const pontos = r && r.pontos || [];
+        if (!pontos.length) throw new Error("sessão sem pontos de GPS");
+        const indice = indexarSessao(pontos, criarCerebro);
+        indices.set(id, { indice, stints: stintsDaSessao(indice), melhor: melhorVoltaDoIndice(indice), pontos });
+        caberNoCache();
+        if (S) {
+          S.status = "";
+          S.erro = false;
+          if (S.comp && S.comp.sessao === id) S.comp = ajustarComparacao(S.principal, S.comp, indice) || S.comp;
+          if (S.principal && S.principal.sessao === id && S.principal.tipo === "trecho" && !S.principal.trechoNome) {
+            const v = indice.voltas.find((x) => x.n === S.principal.volta), tr = v && trechosDaVolta(v).find((x) => x.i === S.principal.trecho);
+            if (tr) S.principal = { ...S.principal, trechoNome: tr.nome };
+          }
+        }
+        mudou();
+      }).catch((e) => {
+        indices.set(id, { erro: String(e && e.message || e) });
+        if (S) {
+          S.status = "não deu para abrir a sessão: " + String(e && e.message || e);
+          S.erro = true;
+        }
+        mudou();
+      });
+    }
+    function escolherDia(dia) {
+      S.dia = dia;
+      S.mes = dia.slice(0, 7);
+      const d = S.dias.find((x) => x.dia === dia);
+      if (d && d.sessoes.length === 1) escolherSessao(d.sessoes[0].id);
+      else if (d && !d.sessoes.some((s) => s.id === S.sessao)) {
+        S.sessao = null;
+      }
+    }
+    function escolherSessao(id) {
+      if (S.sessao !== id) {
+        S.sessao = id;
+        S.principal = null;
+        S.voltaFoco = null;
+        S.comp = null;
+      }
+      const q = quandoDaSessao(id);
+      if (q) {
+        S.dia = q.dia;
+        S.mes = q.dia.slice(0, 7);
+      }
+      if (!S.compSessao) {
+        S.compSessao = id;
+        S.compDia = q ? q.dia : null;
+      }
+      pedirIndice(id);
+    }
+    function mudarPrincipal(p) {
+      S.principal = p;
+      const ic = indiceDe(S.compSessao);
+      S.comp = ajustarComparacao(p, S.comp, ic && ic.indice);
+    }
+    function abrir() {
+      if (!listar) throw new Error("arquivo sem GET: chame ligar(fetch) antes");
+      for (const [id, x] of Array.from(indices)) if (x && x.erro) indices.delete(id);
+      S = {
+        dias: [],
+        mes: null,
+        dia: null,
+        sessao: null,
+        principal: null,
+        voltaFoco: null,
+        compDia: null,
+        compSessao: null,
+        comp: null,
+        status: STATUS_LISTA,
+        erro: false,
+        emReplay: !!rp
+      };
+      if (rp) {
+        const p = rp.principal;
+        S.sessao = p.sessao;
+        S.principal = { ...p };
+        S.voltaFoco = p.volta != null ? p.volta : null;
+        const q = quandoDaSessao(p.sessao);
+        if (q) {
+          S.dia = q.dia;
+          S.mes = q.dia.slice(0, 7);
+        }
+        S.comp = rp.comp ? { ...rp.comp } : null;
+        S.compSessao = rp.comp ? rp.comp.sessao : p.sessao;
+        const qc = quandoDaSessao(S.compSessao);
+        S.compDia = qc ? qc.dia : null;
+        pedirIndice(S.sessao);
+        pedirIndice(S.compSessao);
+      }
+      if (ultimaLista) {
+        S.dias = ultimaLista;
+        S.status = "";
+        if (!S.dia && S.dias.length) escolherDia(S.dias[0].dia);
+      }
+      const meu = S;
+      mudou();
+      return Promise.resolve().then(() => listar()).then((lista) => {
+        if (S !== meu) return;
+        S.dias = ultimaLista = sessoesPorData(lista, { incluirDev });
+        if (!S.dia && S.dias.length) escolherDia(S.dias[0].dia);
+        if (S.status === STATUS_LISTA) S.status = "";
+        if (!S.dias.length) {
+          S.status = "nenhuma sessão gravada na nuvem";
+          S.erro = true;
+        }
+      }).catch((e) => {
+        if (S !== meu) return;
+        if (!ultimaLista) {
+          S.dias = sessoesPorData([], { incluirDev });
+          if (!S.dia && S.dias.length) escolherDia(S.dias[0].dia);
+        }
+        S.status = "não deu para ler a lista da nuvem: " + String(e && e.message || e);
+        S.erro = true;
+      }).then(() => {
+        mudou();
+        return true;
+      });
+    }
+    function fechar() {
+      S = null;
+      mudou();
+    }
+    function acao(a, v, n, i) {
+      if (!S) return false;
+      if (a === "mes" && v) S.mes = v;
+      else if (a === "dia") escolherDia(v);
+      else if (a === "sessao") escolherSessao(v);
+      else if (a === "stint") {
+        mudarPrincipal({ tipo: "stint", sessao: S.sessao, stint: +n });
+        S.voltaFoco = null;
+      } else if (a === "volta") {
+        mudarPrincipal({ tipo: "volta", sessao: S.sessao, volta: +n });
+        S.voltaFoco = +n;
+      } else if (a === "trecho") {
+        const ix = indiceDe(S.sessao), vv = ix && ix.indice.voltas.find((x) => x.n === +n);
+        const tr = vv && trechosDaVolta(vv).find((x) => x.i === +i);
+        mudarPrincipal({ tipo: "trecho", sessao: S.sessao, volta: +n, trecho: +i, trechoNome: tr ? tr.nome : null });
+      } else if (a === "sem-comp") S.comp = null;
+      else if (a === "comp-dia") {
+        S.compDia = v;
+        const d = S.dias.find((x) => x.dia === v);
+        if (d && !d.sessoes.some((s) => s.id === S.compSessao)) S.compSessao = d.sessoes.length === 1 ? d.sessoes[0].id : null;
+        pedirIndice(S.compSessao);
+      } else if (a === "comp-sessao") {
+        S.compSessao = v;
+        pedirIndice(v);
+      } else if (a === "comp-volta") {
+        const ic = indiceDe(S.compSessao), l = ic && linhasDaComparacao(S.principal, S.compSessao, ic.indice).find((x) => x.n === +n);
+        if (l && l.ok) S.comp = l.comp;
+      } else return false;
+      mudou();
+      return true;
+    }
+    function marcaDaVolta(v, melhor) {
+      return v.descarte ? { t: v.descarte, cor: "fraco" } : v.n === melhor ? { t: "melhor", cor: "ouro" } : null;
+    }
+    function vistaData() {
+      const col = { titulo: "1 · Data", aviso: null, mes: null, semana: SEMANA, semanas: [], sessoesDe: null, avisoSessoes: null, sessoes: [] };
+      if (!S.dias.length) {
+        col.aviso = S.erro ? "sem lista de sessões" : "carregando…";
+        return col;
+      }
+      const meses = mesesComSessao(S.dias);
+      if (!S.mes) S.mes = meses[0];
+      const i = meses.indexOf(S.mes), cal = calendarioDoMes(S.mes, S.dias);
+      col.mes = { rotulo: cal.rotulo, anterior: meses[i + 1] || null, proximo: i > 0 ? meses[i - 1] : null };
+      col.semanas = cal.semanas.map((sem) => sem.map((c) => c ? { n: c.n, dia: c.dia, qtd: c.qtd, marcado: c.dia === S.dia } : null));
+      const d = S.dias.find((x) => x.dia === S.dia);
+      col.sessoesDe = d ? d.diaRotulo : null;
+      if (!d) col.avisoSessoes = "clique num dia dourado do calendário";
+      else col.sessoes = d.sessoes.map((s) => ({ id: s.id, hora: s.hora, sub: s.dev ? "repositório" : fmtDuracao(s.duracaoS), marcado: s.id === S.sessao }));
+      return col;
+    }
+    function vistaTocar() {
+      const col = { titulo: "2 · Tocar", aviso: null, dica: null, stints: [], semVoltas: false, trechos: null };
+      const ix = indiceDe(S.sessao), est = indices.get(S.sessao);
+      if (!S.sessao) {
+        col.aviso = "escolha a data e a sessão";
+        return col;
+      }
+      if (!ix) {
+        col.aviso = est && est.erro ? "sessão indisponível: " + est.erro : "baixando e lendo a sessão…";
+        return col;
+      }
+      const p = S.principal, voltaSel = p && (p.tipo === "volta" || p.tipo === "trecho") ? p.volta : null;
+      const foco = S.voltaFoco != null ? S.voltaFoco : voltaSel;
+      col.dica = "clique num stint, numa volta ou, embaixo, num trecho da volta";
+      col.semVoltas = !ix.stints.length;
+      col.stints = ix.stints.map((st) => ({
+        k: st.k,
+        titulo: "Stint " + st.k,
+        sub: st.voltas.length + (st.voltas.length > 1 ? " voltas" : " volta") + " · " + st.validas + (st.validas === 1 ? " válida" : " válidas") + " · " + fmtTempo(st.tempoS, 1) + (st.temParada ? " · com parada" : ""),
+        marcado: !!p && p.tipo === "stint" && p.stint === st.k,
+        voltas: st.voltas.map((n) => ix.indice.voltas.find((x) => x.n === n)).filter(Boolean).map((v) => ({ n: v.n, tempo: fmtTempo(v.tempoS), marca: marcaDaVolta(v, ix.melhor), marcado: !!p && p.tipo === "volta" && p.volta === v.n }))
+      }));
+      const vf = foco != null ? ix.indice.voltas.find((x) => x.n === foco) : null;
+      col.trechos = { voltaN: vf ? vf.n : null, aviso: null, itens: [] };
+      if (!vf) col.trechos.aviso = "escolha uma volta para ver os trechos dela";
+      else {
+        const trs = trechosDaVolta(vf);
+        if (!trs.length) col.trechos.aviso = "esta volta não tem trechos marcados";
+        col.trechos.itens = trs.map((tr) => ({
+          i: tr.i,
+          nome: tr.nome,
+          tempo: fmtTempo(tr.tempoS, 2),
+          marcado: !!p && p.tipo === "trecho" && p.volta === vf.n && p.trecho === tr.i
+        }));
+      }
+      return col;
+    }
+    function vistaComp() {
+      const p = S.principal, tipo = tipoDaComparacao(p);
+      const col = { titulo: "3 · Comparar com", tipo, regra: null, semComp: !S.comp, dias: [], sessoes: [], aviso: null, voltas: [] };
+      col.regra = !tipo ? [pedaco("escolha primeiro o que vai tocar")] : tipo === "volta" ? [pedaco((p.tipo === "stint" ? "o stint inteiro" : "a volta") + " se compara com "), pedaco("uma volta inteira", "comp", true), pedaco(", de qualquer dia")] : [pedaco("o trecho se compara com "), pedaco("o mesmo trecho" + (p.trechoNome ? " (" + p.trechoNome + ")" : ""), "comp", true), pedaco(" em outra volta")];
+      if (!tipo) return col;
+      col.dias = S.dias.map((d2) => ({ dia: d2.dia, rotulo: d2.diaRotulo, marcado: d2.dia === S.compDia }));
+      const d = S.dias.find((x) => x.dia === S.compDia);
+      if (d && d.sessoes.length > 1) col.sessoes = d.sessoes.map((s) => ({ id: s.id, hora: s.hora, marcado: s.id === S.compSessao }));
+      const ic = indiceDe(S.compSessao), est = indices.get(S.compSessao);
+      if (!S.compSessao || d && !d.sessoes.some((s) => s.id === S.compSessao)) col.aviso = "escolha a sessão da comparação";
+      else if (!ic) col.aviso = est && est.erro ? "sessão indisponível" : "baixando e lendo a sessão…";
+      else col.voltas = linhasDaComparacao(p, S.compSessao, ic.indice).map((l) => ({
+        n: l.n,
+        tempo: tipo === "trecho" ? fmtTempo(l.trecho && l.trecho.tempoS, 2) : fmtTempo(l.tempoS),
+        marca: l.descarte ? { t: l.descarte, cor: "fraco" } : l.melhor ? { t: "melhor", cor: "ouro" } : null,
+        marcado: !!S.comp && S.comp.sessao === S.compSessao && S.comp.volta === l.n,
+        ok: l.ok,
+        motivo: l.motivo
+      }));
+      return col;
+    }
+    function vistaPe() {
+      const p = S.principal, c = S.comp;
+      let motivo = null;
+      if (!p) motivo = "escolha um stint, uma volta ou um trecho";
+      else if (c) {
+        const j = comparacaoAceita(p, c);
+        if (!j.ok) motivo = j.motivo;
+      }
+      return {
+        tocar: rotuloDoPrincipal(p),
+        comparar: c ? rotuloDaVolta(c.sessao, c.volta, c.trecho != null ? c.trechoNome || "trecho " + c.trecho : null) : null,
+        motivo,
+        podeReplay: !!p && !motivo,
+        aoVivo: S.emReplay
+      };
+    }
+    function vista() {
+      if (!S) return null;
+      return {
+        versao,
+        titulo: "REPLAY · ESCOLHER",
+        status: S.status || "",
+        erro: !!S.erro,
+        data: vistaData(),
+        tocar: vistaTocar(),
+        comp: vistaComp(),
+        pe: vistaPe()
+      };
+    }
+    function iniciar() {
+      if (!S || !S.principal) return { ok: false, motivo: "escolha um stint, uma volta ou um trecho", aviso: null };
+      const p = { ...S.principal }, pedido = S.comp ? { ...S.comp } : null;
+      if (pedido) {
+        const j = comparacaoAceita(p, pedido);
+        if (!j.ok) return { ok: false, motivo: j.motivo, aviso: null };
+      }
+      const ix = indiceDe(p.sessao);
+      if (!ix) return { ok: false, motivo: "a sessão ainda está baixando", aviso: null };
+      let comparacao = null, aviso = null;
+      if (pedido) {
+        const ic = indiceDe(pedido.sessao);
+        if (!ic) return { ok: false, motivo: "a sessão da comparação ainda está baixando", aviso: null };
+        try {
+          const mesma = pedido.sessao === p.sessao;
+          const v = voltaDaGravacao(ic.pontos, criarCerebro, pedido.volta);
+          let nomeTrecho = pedido.trecho != null ? "trecho " + pedido.trecho : null;
+          if (pedido.trecho != null) {
+            const tr = ix.indice.voltas.map((x) => x.trechos.find((y) => y.i === pedido.trecho)).find(Boolean);
+            if (tr && tr.nome) nomeTrecho = tr.nome;
+          }
+          if (v) comparacao = prepararComparacao({
+            volta: v,
+            trecho: pedido.trecho,
+            sessao: pedido.sessao,
+            mesmaSessao: mesma,
+            rotulo: rotuloDaVolta(pedido.sessao, pedido.volta, nomeTrecho)
+          });
+          else aviso = "comparação: a volta " + pedido.volta + " não existe nesta sessão";
+        } catch (e) {
+          aviso = "comparação indisponível: " + String(e && e.message || e);
+        }
+      }
+      const criarDaTela = comparacao ? () => comComparacao(criarCerebro(), comparacao) : criarCerebro;
+      const volta = p.volta != null ? p.volta : void 0;
+      const trecho = p.trecho != null ? p.trecho : void 0;
+      const stint = p.stint != null ? p.stint : void 0;
+      const replay = criarReplay({ pontos: ix.pontos, criarCerebro: criarDaTela, indice: ix.indice, orcamentoMs, volta, trecho, stint });
+      rp = {
+        replay,
+        principal: p,
+        comp: comparacao ? pedido : null,
+        rotuloComp: comparacao ? comparacao.rotulo : null,
+        rotuloCurto: rotuloCurtoDoReplay(p.sessao),
+        geracao: ++geracao
+      };
+      mexeuEm = relogio();
+      S = null;
+      mudou();
+      return { ok: true, motivo: null, aviso };
+    }
+    function tique(dtMs) {
+      if (!rp) return null;
+      const e = rp.replay.passo(Math.min(250, Math.max(0, +dtMs || 0)));
+      return { estado: e, barra: barraDoReplay(rp.replay, e, { rotuloComp: rp.rotuloComp, mexeuEm, agora: relogio() }) };
+    }
+    function comando(a) {
+      if (!rp) return false;
+      const r = rp.replay;
+      mexeuEm = relogio();
+      if (a === "anterior") r.voltaAnterior();
+      else if (a === "menos") r.pular(-PULO_MS);
+      else if (a === "tocar" || a === "alternar") r.alternar();
+      else if (a === "mais") r.pular(PULO_MS);
+      else if (a === "proxima") r.proximaVolta();
+      else if (a === "velocidade") {
+        const antes = r.estado().velocidade;
+        if (r.mudarVelocidade(1) === antes) r.mudarVelocidade(-99);
+      } else if (a === "vel-menos") r.mudarVelocidade(-1);
+      else if (a === "vel-mais") r.mudarVelocidade(1);
+      else if (a === "loop-trecho") r.loopTrecho();
+      else if (a === "loop-volta") r.loopVolta();
+      else if (a === "ab") r.marcarAB();
+      else if (a === "remoto-menos") r.pular(-PULO_REMOTO_MS);
+      else if (a === "remoto-mais") r.pular(PULO_REMOTO_MS);
+      else if (a === "mexeu") {
+      } else return false;
+      return true;
+    }
+    function sair() {
+      rp = null;
+      mudou();
+    }
+    return {
+      ligar,
+      abrir,
+      fechar,
+      acao,
+      vista,
+      iniciar,
+      tique,
+      comando,
+      sair,
+      /** O replay tocando agora (ou null): { replay, principal, comp, rotuloComp, rotuloCurto, geracao }. */
+      atual: () => rp,
+      marcas: () => rp ? marcasDoReplay(rp.replay) : [],
+      versao: () => versao,
+      /** Para a prova: o que está no cache (id → 'carregando' | 'erro' | 'pronto'). */
+      cache: () => Object.fromEntries(Array.from(indices, ([id, x]) => [id, x === "carregando" ? x : x.erro ? "erro" : "pronto"]))
+    };
   }
 
   // ios/p1fast-tv/tools/entrada-cerebro.js
@@ -4199,25 +5329,22 @@
   reiniciar();
   var pedidosPlano = /* @__PURE__ */ new Map();
   var seqPlano = 0;
-  function lerPlano(carroId, pedir, agoraIso) {
-    if (typeof pedir !== "function") return Promise.resolve(false);
-    const fetchFn = (url, opts) => new Promise((resolve) => {
-      const id = ++seqPlano;
-      pedidosPlano.set(id, resolve);
-      pedir(id, url, JSON.stringify(opts && opts.headers || {}));
-    });
+  var fetchPeloSwift = (pedir2) => (url, opts) => new Promise((resolve) => {
+    const id = ++seqPlano;
+    pedidosPlano.set(id, resolve);
+    pedir2(id, url, JSON.stringify(opts && opts.headers || {}));
+  });
+  function lerPlano(carroId, pedir2, agoraIso) {
+    if (typeof pedir2 !== "function") return Promise.resolve(false);
+    const fetchFn = fetchPeloSwift(pedir2);
     return lerUltimoPlanoStint({ carroId, fetchFn, agoraIso: agoraIso || void 0 }).then((r) => {
       if (r) planoLido = r;
       return !!r;
     });
   }
-  function lerHistorico(carroId, pedir) {
-    if (typeof pedir !== "function") return Promise.resolve(false);
-    const fetchFn = (url, opts) => new Promise((resolve) => {
-      const id = ++seqPlano;
-      pedidosPlano.set(id, resolve);
-      pedir(id, url, JSON.stringify(opts && opts.headers || {}));
-    });
+  function lerHistorico(carroId, pedir2) {
+    if (typeof pedir2 !== "function") return Promise.resolve(false);
+    const fetchFn = fetchPeloSwift(pedir2);
     return lerHistoricoVelocidades({ carroId, fetchFn }).then((h) => {
       if (h) historicoVel = h;
       return !!h;
@@ -4237,7 +5364,9 @@
   var xy2 = (p) => p && typeof p.x === "number" && typeof p.y === "number" ? { x: p.x, y: p.y } : null;
   var xys = (l) => Array.isArray(l) ? l.map(xy2).filter(Boolean) : [];
   function mapa(agoraMs) {
-    const s = cerebro.snapshot(agoraMs);
+    return mapaDe(cerebro.snapshot(agoraMs));
+  }
+  function mapaDe(s) {
     const at = s.voltaAtual;
     const lista = s.trechos && s.trechos.lista || [];
     const tr = s.trocas || {}, ts = s.traseira || {};
@@ -4264,10 +5393,13 @@
   function quadro(agoraMs) {
     const s = cerebro.snapshot(agoraMs);
     const e = sinal.estado(agoraMs);
+    return quadroDe(s, { codigo: e.codigo, texto: e.texto, sats: num7(e.sats) });
+  }
+  function quadroDe(s, selo) {
     const a = s.agora;
     const atual = s.voltaAtual;
     return {
-      selo: { codigo: e.codigo, texto: e.texto, sats: num7(e.sats) },
+      selo,
       fresco: !!s.fresco,
       carro: a && a.x != null ? { x: a.x, y: a.y, kmh: num7(a.kmh) } : null,
       kmh: a ? num7(a.kmh) : null,
@@ -4286,6 +5418,20 @@
   function freadas(agoraMs) {
     return freadasSessao.ler(cerebro, cerebro.snapshot(agoraMs));
   }
+  var arquivo = criarArquivoReplay({ criarCerebro: () => criarCerebroGpsTv({ guardarVoltas: true, guardarPontos: true }), orcamentoMs: 60 });
+  var doReplay = null;
+  function fonteDoReplay() {
+    const rp = arquivo.atual();
+    if (!rp) {
+      doReplay = null;
+      return null;
+    }
+    if (!doReplay || doReplay.geracao !== rp.geracao) {
+      doReplay = { geracao: rp.geracao, blocos: criarCerebroTvBlocosGps(), freadas: criarFreadasDaSessao(), leitor: criarLeitorMotor() };
+    }
+    return { rp, cerebro: rp.replay.cerebro(), t: rp.replay.tCerebro(), ...doReplay };
+  }
+  var vistaJson = () => JSON.stringify(arquivo.vista());
   globalThis.P1TV = {
     reiniciar,
     /** Estado da conexão com o canal: 'connecting' | 'online' | 'error' | 'off' (o selo usa). */
@@ -4394,6 +5540,88 @@
     /** Próxima espera da religação do vídeo (video-tv.js proximaEspera: dobra, de 3 s a 60 s). */
     esperaVideo(ms) {
       return proximaEspera(ms);
+    },
+    // ── REPLAY POR DATA (só o motor de FUNDO chama estas portas) ──────────────────────────────────────────────────
+    /** Liga o GET do arquivo da nuvem pelo `pedir` do Swift (a resposta volta por respostaPlano). */
+    arquivoLigar(pedir2) {
+      if (typeof pedir2 !== "function") return false;
+      arquivo.ligar(fetchPeloSwift(pedir2));
+      return true;
+    },
+    /** Abre a janela «REPLAY · ESCOLHER» (com replay tocando, começa do que toca). Devolve a vista em JSON. */
+    escolhaAbrir() {
+      arquivo.abrir();
+      return vistaJson();
+    },
+    /** Um clique da janela: a (mes|dia|sessao|stint|volta|trecho|sem-comp|comp-dia|comp-sessao|comp-volta), v texto,
+     *  n número (volta, ou k do stint), i trecho. Devolve a vista em JSON. */
+    escolhaAcao(a, v, n, i) {
+      arquivo.acao(a, v == null ? null : String(v), n, i);
+      return vistaJson();
+    },
+    /** A vista agora ("null" = janela fechada); vista.versao muda a cada mudança (download e índice chegam sozinhos). */
+    escolhaVista() {
+      return vistaJson();
+    },
+    escolhaFechar() {
+      arquivo.fechar();
+      return true;
+    },
+    /** Botão «Replay»: monta o replay com o que está escolhido. → { ok, motivo, aviso } em JSON. */
+    escolhaReplay() {
+      return JSON.stringify(arquivo.iniciar());
+    },
+    /** O replay tocando: { rotuloCurto, rotuloComp, principal, comp } em JSON, ou "null" (ao vivo). */
+    replayAtual() {
+      const rp = arquivo.atual();
+      return rp ? JSON.stringify({ rotuloCurto: rp.rotuloCurto, rotuloComp: rp.rotuloComp, principal: rp.principal, comp: rp.comp, geracao: rp.geracao }) : "null";
+    },
+    /** Um quadro do replay: avança dtMs e devolve, sobre UM snapshot, a barra e o que `quais` pedir
+     *  ('quadro,posicao,blocos,mapa,freadas,motor,suspensao' — os MESMOS formatos das portas do ao vivo). "null" = sem replay. */
+    replayTique(dtMs, quais) {
+      const r = arquivo.tique(dtMs);
+      const f = r && fonteDoReplay();
+      if (!r || !f || f.t == null) return "null";
+      const s = f.cerebro.snapshot(f.t);
+      const q = String(quais || "").split(",");
+      const out = { barra: r.barra, fim: !!r.estado.fim, tCerebro: f.t };
+      if (q.includes("quadro")) out.quadro = quadroDe(s, { codigo: "replay", texto: f.rp.rotuloCurto, sats: null });
+      if (q.includes("posicao")) out.posicao = f.blocos.posicao(s);
+      if (q.includes("blocos")) out.blocos = f.blocos.pacote(s, { plano: planoLido, historicoVel });
+      if (q.includes("mapa")) out.mapa = mapaDe(s);
+      if (q.includes("freadas")) out.freadas = f.freadas.ler(f.cerebro, s);
+      if (q.includes("motor")) out.motor = pacoteMotor(s, f.leitor.estado(), f.t);
+      if (q.includes("suspensao")) out.suspensao = pacoteSuspensao(s);
+      return JSON.stringify(out);
+    },
+    /** Botão da barra ou do controle (anterior, menos, tocar, mais, proxima, velocidade, vel-menos, vel-mais, loop-trecho,
+     *  loop-volta, ab, alternar, remoto-menos, remoto-mais, mexeu). */
+    replayComando(acao) {
+      return arquivo.comando(String(acao));
+    },
+    /** Marcas das voltas na linha do tempo do replay: [{ n, x, descarte }] em JSON. */
+    replayMarcas() {
+      return JSON.stringify(arquivo.marcas());
+    },
+    /** Sair do replay (Ao vivo). */
+    replaySair() {
+      arquivo.sair();
+      doReplay = null;
+      return true;
+    },
+    /** Plano do stint e histórico de velocidades lidos pelo motor da tela (texto JSON; "null" = não leu) — o replay usa os mesmos. */
+    usarPlano(planoJson, historicoJson) {
+      try {
+        const p = JSON.parse(planoJson);
+        if (p) planoLido = p;
+      } catch {
+      }
+      try {
+        const h = JSON.parse(historicoJson);
+        if (h) historicoVel = h;
+      } catch {
+      }
+      return true;
     }
   };
 })();

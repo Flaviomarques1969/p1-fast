@@ -126,3 +126,84 @@ sessao_dumps, 21.026 gps): .claude-exec/voltas-bubi-20261031/fonte/sessao-2026-1
 - Passe diz: decisão revista (replay toca no motor de fundo) gravada; nenhum código alterado; território somou replay-tv.js.
   Conferido agora: território p1tv-replay-1109 desta janela (/dev/ttys006, viva) cobre replay-tv.js, ios/p1fast-tv e esta
   pasta; ficha lida; seguir do item 2 do passe (export fmtRel) → replay-do-app.js → entrada-cerebro.js → catraca.
+
+## FEITO 09/11 ~01h (depois da retomada 1109-0049) — passe item 2, 3 e 4 do JS
+- web/command-box/replay-tv.js: só `export function fmtRel` (git diff = 1 linha).
+- NOVO ios/p1fast-tv/tools/replay-do-app.js: criarArquivoReplay({criarCerebro, orcamentoMs:60, relogio, incluirDev}) →
+  ligar(fetch) · abrir() · fechar() · acao(a,v,n,i) · vista() · iniciar() · tique(dt) · comando(a) · sair() · atual() ·
+  marcas() · cache(); + rotuloCurtoDoReplay, barraDoReplay, marcasDoReplay, MAX_SESSOES_EM_CACHE=6. Reabrir reaproveita a
+  última lista da nuvem (mostra na hora e atualiza por baixo) — única diferença consciente da web.
+- ios/p1fast-tv/tools/entrada-cerebro.js (cópia de antes: scratchpad 13e1594c…/entrada-cerebro.js.antes): fetchPeloSwift
+  (helper único p/ plano, histórico e arquivo), mapa→mapaDe(s), quadro→quadroDe(s, selo) (ao vivo igual), portas novas
+  arquivoLigar, escolhaAbrir/Acao/Vista/Fechar/Replay, replayAtual, replayTique(dt,'quadro,posicao,blocos,mapa,freadas,
+  motor,suspensao'), replayComando, replayMarcas, replaySair, usarPlano. Pacote refeito (246 KB, 43 fontes, impressão
+  6ccd9525712dd577); `node tools/provar-cerebro.mjs` = 84/84 APROVADO (ao vivo sem regressão).
+- FALTA (próximo): catraca tests/node-smoke-tv-app-replay.mjs (passe item 5) → ligar no smoke:tv-app → PLANO itens 3–5
+  (Swift: 2º motor em fila de fundo, TelaReplay.swift, barra, selo focável; compilar; Apple TV).
+
+## RETOMADA 1109-0056b (09/11 00h57, depois do /clear)
+- Passe diz: JS escrito (replay-do-app.js, portas em entrada-cerebro.js, export fmtRel), pacote refeito, provar-cerebro 84/84;
+  falta a catraca node-smoke-tv-app-replay.mjs. Conferido agora: território p1tv-replay-1109 desta janela (/dev/ttys006);
+  git status = FICHA, cerebro-tv.js, entrada-cerebro.js, replay-do-app.js modificados desde o auto-save 00:54:31; seguir da catraca.
+
+## CATRACA 09/11 ~01h1x — tests/node-smoke-tv-app-replay.mjs ESCRITA, 1ª rodada 67 ok / 4 falhas (4,8 s), NÃO ligada no smoke:tv-app ainda
+Triagem das 4 (régua × sistema), conserto ainda NÃO feito:
+- «mais rápido ×3: 0,5× → 2×» e «mais devagar 2× → 1×»: RÉGUA errada (0,5→1→2→4 = 3 toques dá 4×; são 2 toques). Trocar para 2× vel-mais.
+- «mesma volta recusada»: RÉGUA errada — a 1ª sessão clicada foi a 11h11 (que falha), então compSessao ficou na 11h11
+  (igual à web, escolherSessao só preenche compSessao vazio). Antes do controle: escolhaAcao('comp-sessao', S_MANHA) + esperar.
+- «o 1º GET é a lista…»: AINDA NÃO TRIADA — imprimir app.pedidos[0] (url/cab) e ver se é régua (ex.: cab) ou sistema.
+Depois: rodar de novo até APROVADO, ligar no "smoke:tv-app" do package.json, `node ios/p1fast-tv/tools/provar-cerebro.mjs` verde,
+e seguir PLANO itens 3–5 (Swift).
+
+## RETOMADA 1109-0102 (09/11, depois do /clear)
+- Passe diz: catraca escrita, 67 ok / 4 falhas, 3 de régua triadas, 1 («1º GET é a lista») não triada; não ligada no smoke.
+  Conferido agora: território p1tv-replay-1109 desta janela (/dev/ttys006); ficha lida; seguir: triar a 4ª, consertar as 3 de régua.
+
+## CATRACA APROVADA 09/11 (retomada 1109-0102) — PLANO item 4 FEITO
+- Triagem final das 4 falhas: 4 RÉGUA, 0 sistema. A 4ª («1º GET») = o app pede a lista num microtask (Promise.resolve().then),
+  que o JavaScriptCore drena no fim da chamada; a régua conferia dentro da chamada. Régua agora: 0 pedidos na chamada → 1 tique
+  → 1 GET (parte 0, limit 200, apikey). «mesma volta»: comp-sessao S_MANHA antes (web igual: replay-escolha.js:227). vel-mais ×2.
+- `node tests/node-smoke-tv-app-replay.mjs` = 72 ok, 0 falhas (cópia de antes: scratchpad 962559c1…/node-smoke-tv-app-replay.mjs.antes).
+- Verde triado: 2 sabotagens no pacote (texto «é a mesma volta»; selo codigo replay→vivo) = 71/1 REPROVADO cada, falha com o
+  nome certo; pacote restaurado com md5 igual.
+- Ligada no "smoke:tv-app" (package.json, 1 linha; cópia scratchpad …/package.json.antes). `npm run smoke:tv-app` rc 0:
+  provar-cerebro 84/84 · seguidor 21/0 · piso 36/0 · nuvem-sentido 7/0 · app-replay 72/0.
+- PRÓXIMO: PLANO item 3 (Swift).
+
+## DESENHO DO SWIFT (09/11, lido nesta janela — NÃO reler Cerebro/ModeloTV/TelaVisoes/replay-tv/replay-escolha, está aqui)
+- MotorArquivo (arquivo novo, ex. Sources/ArquivoReplay.swift): JSContext(virtualMachine: JSVirtualMachine()) PRÓPRIO (VM separada
+  = a indexação de ~4 s não trava o lock do motor da tela), mesmo cerebro-tv.js, DispatchQueue serial .userInitiated; todo
+  invokeMethod e o JSONDecoder rodam na fila; resultado volta ao MainActor. `pedir` = cópia do bloco de Cerebro.lerPlano
+  (URLSession → fila → P1TV.respostaPlano). JSC drena microtasks no fim de cada chamada (lerPlano já depende disso no aparelho).
+  Portas: arquivoLigar, escolhaAbrir/Acao(a,v,n,i)/Vista/Fechar/Replay, replayAtual, replayTique(dt,quais), replayComando,
+  replayMarcas, replaySair, usarPlano(planoJson, historicoJson) — Cerebro ganha historicoLido() (porta P1TV.historicoVel existe).
+- ModeloTV: @Published escolha (vista; nil = fechada; poll escolhaVista ~4 Hz só com janela aberta, publica se versao mudou) e
+  @Published replay (barra + marcas + rotuloCurto). Com replay: o canal SEGUE alimentando o motor da tela (gps/amostra), mas
+  quadro/posicao/blocos/mapaExtra/freadas/motor/suspensao passam a vir do replayTique (MESMOS formatos → TODAS as telas servem
+  sem mudança). Tique 10 Hz: se o anterior ainda está na fila, pula (dt acumula; o JS corta em 250 ms). quais: sempre
+  quadro,posicao; geral → blocos,mapa em tiques%5∈{0,2}; frenagem ou nVoltas mudou → freadas; motor/suspensao a cada 5 tiques
+  com a visão aberta. usarPlano(planoLido, historicoLido) ao iniciar e a cada 60 s. video no replay = EstadoVideo(codigo
+  "replay", texto "replay sem vídeo") (texto da web replay-tv.js:264) e CaixaVideo esconde ImagemDoCarro com codigo "replay".
+- Barra (web replay-tv.js ESTILO/linhas 152–172): fundo degradê rgba(8,10,14,0→.92), mono 600, linha do tempo (trilho #2a2f3a 4px,
+  feito #D4AF37, marcas «V n» brancas .35/.55 — descarte .28, loop faixa rgba(212,175,55,.18) com bordas ouro, cursor branco
+  3px, A ouro 2px); botões #141821 borda #2a2f3a raio 8, pressionado = borda/texto ouro: anterior, −5 s, tocar/pausar, +5 s,
+  próxima, mais devagar, velocidade («2×»), mais rápido, Loop curva, Loop volta, A–B, Escolher (ícones de traço = SF Symbols sem
+  .fill); info em pedaços {t,cor ouro|comp #86c9a2|fraco #7d828c, negrito}. barra.some → opacidade 0; foco/botão manda 'mexeu'.
+  Controle: Play/Pause = 'alternar'; setas = foco nativo do tvOS (sem interceptar ↑/↓).
+- Janela (web replay-escolha.js ESTILO 82–137 + marcação 166–183): fundo rgba(4,5,8,.72); janela #0d1016 borda #262a33 raio 14,
+  96%×92%; topo «REPLAY · ESCOLHER» ouro .12em + status (#9aa0aa; erro #f0b35a) + fechar; 3 colunas .9/1.25/1.05 com filete
+  #1d2129: 1·Data (mês ‹ › + calendário 7 col, dia com sessão em ouro, sessões hora + sub), 2·Tocar (stints: título + sub,
+  grade de voltas n/tempo/marca; Trechos da Vn embaixo), 3·Comparar com (regra em pedaços, «Sem comparação», chips de dias,
+  chips de sessões, voltas com ok/motivo — recusada = desabilitada; marcado em verde #86c9a2); rodapé: «Tocar: …»/«Comparar
+  com: …»/motivo âmbar + botões [Voltar ao vivo só se pe.aoVivo] Fechar, Replay (ouro cheio; desabilitado se !pe.podeReplay).
+- SeloCurto vira Button focável em TelaRaiz: abre a janela (ao vivo e no replay). Menu/Voltar: janela aberta → fecha; senão o de hoje.
+- PRÓXIMO: escrever MotorArquivo + ModeloTV + TelaReplay.swift (+ CaixaVideo 1 linha), depois PLANO item 5 (compilar em cópia
+  limpa, simulador por id, foto; Apple TV «Apple Cinema (4)»).
+
+## PONTO DE PARADA 1109-0108
+- Passe /Users/imac/.claude/retomadas/20261109-0108-p1fast.md; seguir do PRÓXIMO PASSO (Swift pelo «DESENHO DO SWIFT»).
+
+## RETOMADA 1109-0108 (09/11, depois do /clear)
+- Passe diz: catraca 72/0 ligada no smoke:tv-app; desenho do Swift fechado; nenhum .swift alterado; nada na Apple TV.
+  Conferido agora: território p1tv-replay-1109 desta janela (/dev/ttys006); git status = FICHA, cerebro-tv.js, entrada-cerebro.js,
+  replay-do-app.js, package.json modificados + catraca nova; nenhum .swift no diff. Seguir: MotorArquivo → ModeloTV → TelaReplay.

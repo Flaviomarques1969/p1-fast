@@ -342,10 +342,10 @@ export function criarArquivoReplay({ criarCerebro, orcamentoMs = 60, relogio = (
       } catch (e) { aviso = 'comparação indisponível: ' + String((e && e.message) || e); }
     }
     const criarDaTela = comparacao ? () => comComparacao(criarCerebro(), comparacao) : criarCerebro;
-    const replay = criarReplay({ pontos: ix.pontos, criarCerebro: criarDaTela, indice: ix.indice, orcamentoMs,
-      volta: p.volta != null && p.tipo !== 'stint' ? p.volta : undefined,
-      trecho: p.tipo === 'trecho' ? p.trecho : undefined,
-      stint: p.tipo === 'stint' ? p.stint : undefined });
+    const volta = p.volta != null ? p.volta : undefined;          // as 3 linhas de iniciarReplayTvDaUrl
+    const trecho = p.trecho != null ? p.trecho : undefined;
+    const stint = p.stint != null ? p.stint : undefined;
+    const replay = criarReplay({ pontos: ix.pontos, criarCerebro: criarDaTela, indice: ix.indice, orcamentoMs, volta, trecho, stint });
     rp = { replay, principal: p, comp: comparacao ? pedido : null, rotuloComp: comparacao ? comparacao.rotulo : null,
       rotuloCurto: rotuloCurtoDoReplay(p.sessao), geracao: ++geracao };
     mexeuEm = relogio();

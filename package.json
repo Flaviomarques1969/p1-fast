@@ -28,7 +28,7 @@
     "smoke:tv-delta-trecho": "node tests/node-smoke-tv-delta-trecho.mjs",
     "smoke:teste-ao-vivo": "node tests/node-smoke-teste-ao-vivo.mjs",
     "smoke:tv-seguidor-suave": "node tests/node-smoke-tv-seguidor-suave.mjs",
-    "smoke:tv-app": "npm --prefix ios/p1fast-tv/tools ci --no-audit --no-fund --loglevel=error && node ios/p1fast-tv/tools/provar-cerebro.mjs && node tests/node-smoke-tv-seguidor-suave.mjs && node tests/node-smoke-tv-piso-real.mjs && node tests/node-smoke-tv-nuvem-sentido.mjs",
+    "smoke:tv-app": "npm --prefix ios/p1fast-tv/tools ci --no-audit --no-fund --loglevel=error && node ios/p1fast-tv/tools/provar-cerebro.mjs && node tests/node-smoke-tv-seguidor-suave.mjs && node tests/node-smoke-tv-piso-real.mjs && node tests/node-smoke-tv-nuvem-sentido.mjs && node tests/node-smoke-tv-app-replay.mjs",
     "smoke:canal-recusa": "node tests/node-smoke-canal-recusa.mjs",
     "smoke:religacao-video-notebook": "node tests/node-smoke-religacao-video-notebook.mjs",
     "smoke:gravador-video": "node tests/node-smoke-gravador-video.mjs",

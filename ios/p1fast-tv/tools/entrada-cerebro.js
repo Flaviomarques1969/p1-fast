@@ -32,6 +32,9 @@ import { SUPABASE_URL, SUPABASE_ANON_KEY } from '../../../web/cockpit/supabase-c
 // VÍDEO na Apple TV (08/11/2026): o selo honesto do bloco do vídeo é o MESMO da TV do navegador (casa única video-tv.js);
 // o app só mede quando chegou o último quadro e pergunta aqui o que escrever. A religação usa a mesma espera (3 s → 60 s).
 import { estadoVideo, proximaEspera } from '../../../web/command-box/video-tv.js';
+// REPLAY POR DATA na Apple TV (09/11/2026): a janela «REPLAY · ESCOLHER» e a barra do replay da TV do navegador, sem DOM
+// (replay-do-app.js). Roda no MOTOR DE FUNDO do app (2º JSContext com este MESMO pacote): o motor da tela fica só no ao vivo.
+import { criarArquivoReplay } from './replay-do-app.js';
 
 // viewBox do traço da pista do Command Box (o mesmo da página: "130 110 580 660")
 const VIEWBOX = [130, 110, 580, 660];
@@ -86,13 +89,16 @@ let historicoVel;
 reiniciar();
 const pedidosPlano = new Map();
 let seqPlano = 0;
+// fetch(url, {headers}) que pede o GET ao Swift: um número por pedido; a resposta volta por P1TV.respostaPlano (um contador
+// só para plano, histórico e o arquivo do replay).
+const fetchPeloSwift = (pedir) => (url, opts) => new Promise((resolve) => {
+  const id = ++seqPlano;
+  pedidosPlano.set(id, resolve);
+  pedir(id, url, JSON.stringify((opts && opts.headers) || {}));
+});
 function lerPlano(carroId, pedir, agoraIso) {
   if (typeof pedir !== 'function') return Promise.resolve(false);
-  const fetchFn = (url, opts) => new Promise((resolve) => {
-    const id = ++seqPlano;
-    pedidosPlano.set(id, resolve);
-    pedir(id, url, JSON.stringify((opts && opts.headers) || {}));
-  });
+  const fetchFn = fetchPeloSwift(pedir);
   return lerUltimoPlanoStint({ carroId, fetchFn, agoraIso: agoraIso || undefined })
     .then((r) => { if (r) planoLido = r; return !!r; });
 }
@@ -100,11 +106,7 @@ function lerPlano(carroId, pedir, agoraIso) {
 // resposta (respostaPlano — os números de pedido são um só contador). true = leu; false = falhou (guarda o último).
 function lerHistorico(carroId, pedir) {
   if (typeof pedir !== 'function') return Promise.resolve(false);
-  const fetchFn = (url, opts) => new Promise((resolve) => {
-    const id = ++seqPlano;
-    pedidosPlano.set(id, resolve);
-    pedir(id, url, JSON.stringify((opts && opts.headers) || {}));
-  });
+  const fetchFn = fetchPeloSwift(pedir);
   return lerHistoricoVelocidades({ carroId, fetchFn }).then((h) => { if (h) historicoVel = h; return !!h; });
 }
 function respostaPlano(id, status, corpo) {
@@ -132,8 +134,8 @@ const xys = (l) => (Array.isArray(l) ? l.map(xy).filter(Boolean) : []);
 /** O que o MAPA da visão geral desenha por cima da pista e do rastro — o mesmo que desenharTrechosMapa, desenharTrocas e
  *  desenharTraseira da TV do navegador leem do snapshot: as curvas do cadastro (entrada, ápice, saída) com a do trecho
  *  em curso acesa, as trocas de marcha prováveis e onde a traseira saiu (só com giro no canal), volta em curso e última. */
-function mapa(agoraMs) {
-  const s = cerebro.snapshot(agoraMs);
+function mapa(agoraMs) { return mapaDe(cerebro.snapshot(agoraMs)); }
+function mapaDe(s) {
   const at = s.voltaAtual;
   const lista = (s.trechos && s.trechos.lista) || [];
   const tr = s.trocas || {}, ts = s.traseira || {};
@@ -157,10 +159,14 @@ function mapa(agoraMs) {
 function quadro(agoraMs) {
   const s = cerebro.snapshot(agoraMs);
   const e = sinal.estado(agoraMs);
+  return quadroDe(s, { codigo: e.codigo, texto: e.texto, sats: num(e.sats) });
+}
+/** O quadro sobre um snapshot pronto e um selo (ao vivo: o do sinal; replay: «REPLAY dd/mm · hhHmm»). */
+function quadroDe(s, selo) {
   const a = s.agora;
   const atual = s.voltaAtual;
   return {
-    selo: { codigo: e.codigo, texto: e.texto, sats: num(e.sats) },
+    selo,
     fresco: !!s.fresco,
     carro: a && a.x != null ? { x: a.x, y: a.y, kmh: num(a.kmh) } : null,
     kmh: a ? num(a.kmh) : null,
@@ -179,6 +185,23 @@ function quadro(agoraMs) {
 
 /** Freadas da sessão até agora — refeitas só quando fecha volta nova (cache em cerebro-tv-visoes.js). */
 function freadas(agoraMs) { return freadasSessao.ler(cerebro, cerebro.snapshot(agoraMs)); }
+
+// ── REPLAY (motor de fundo) ─────────────────────────────────────────────────────────────────────────────────────
+// O cérebro do replay é o MESMO da TV do navegador (mockup ~9637: criarCerebroGpsTv({ guardarVoltas, guardarPontos })).
+// Cada replay ganha a SUA casa dos blocos, das freadas e um leitor do motor vazio (a página do replay da web recarrega e
+// nasce assim; o canal ao vivo não alimenta o replay). O plano do stint e o histórico de velocidades são os do vivo:
+// o Swift repassa os do motor da tela por usarPlano (a web usa o mesmo plano no replay, mockup 9211).
+const arquivo = criarArquivoReplay({ criarCerebro: () => criarCerebroGpsTv({ guardarVoltas: true, guardarPontos: true }), orcamentoMs: 60 });
+let doReplay = null;   // { geracao, blocos, freadas, leitor }
+function fonteDoReplay() {
+  const rp = arquivo.atual();
+  if (!rp) { doReplay = null; return null; }
+  if (!doReplay || doReplay.geracao !== rp.geracao) {
+    doReplay = { geracao: rp.geracao, blocos: criarCerebroTvBlocosGps(), freadas: criarFreadasDaSessao(), leitor: criarLeitorMotor() };
+  }
+  return { rp, cerebro: rp.replay.cerebro(), t: rp.replay.tCerebro(), ...doReplay };
+}
+const vistaJson = () => JSON.stringify(arquivo.vista());
 
 globalThis.P1TV = {
   reiniciar,
@@ -248,4 +271,54 @@ globalThis.P1TV = {
   },
   /** Próxima espera da religação do vídeo (video-tv.js proximaEspera: dobra, de 3 s a 60 s). */
   esperaVideo(ms) { return proximaEspera(ms); },
+
+  // ── REPLAY POR DATA (só o motor de FUNDO chama estas portas) ──────────────────────────────────────────────────
+  /** Liga o GET do arquivo da nuvem pelo `pedir` do Swift (a resposta volta por respostaPlano). */
+  arquivoLigar(pedir) { if (typeof pedir !== 'function') return false; arquivo.ligar(fetchPeloSwift(pedir)); return true; },
+  /** Abre a janela «REPLAY · ESCOLHER» (com replay tocando, começa do que toca). Devolve a vista em JSON. */
+  escolhaAbrir() { arquivo.abrir(); return vistaJson(); },
+  /** Um clique da janela: a (mes|dia|sessao|stint|volta|trecho|sem-comp|comp-dia|comp-sessao|comp-volta), v texto,
+   *  n número (volta, ou k do stint), i trecho. Devolve a vista em JSON. */
+  escolhaAcao(a, v, n, i) { arquivo.acao(a, v == null ? null : String(v), n, i); return vistaJson(); },
+  /** A vista agora ("null" = janela fechada); vista.versao muda a cada mudança (download e índice chegam sozinhos). */
+  escolhaVista() { return vistaJson(); },
+  escolhaFechar() { arquivo.fechar(); return true; },
+  /** Botão «Replay»: monta o replay com o que está escolhido. → { ok, motivo, aviso } em JSON. */
+  escolhaReplay() { return JSON.stringify(arquivo.iniciar()); },
+  /** O replay tocando: { rotuloCurto, rotuloComp, principal, comp } em JSON, ou "null" (ao vivo). */
+  replayAtual() {
+    const rp = arquivo.atual();
+    return rp ? JSON.stringify({ rotuloCurto: rp.rotuloCurto, rotuloComp: rp.rotuloComp, principal: rp.principal, comp: rp.comp, geracao: rp.geracao }) : 'null';
+  },
+  /** Um quadro do replay: avança dtMs e devolve, sobre UM snapshot, a barra e o que `quais` pedir
+   *  ('quadro,posicao,blocos,mapa,freadas,motor,suspensao' — os MESMOS formatos das portas do ao vivo). "null" = sem replay. */
+  replayTique(dtMs, quais) {
+    const r = arquivo.tique(dtMs);
+    const f = r && fonteDoReplay();
+    if (!r || !f || f.t == null) return 'null';
+    const s = f.cerebro.snapshot(f.t);
+    const q = String(quais || '').split(',');
+    const out = { barra: r.barra, fim: !!r.estado.fim, tCerebro: f.t };
+    if (q.includes('quadro')) out.quadro = quadroDe(s, { codigo: 'replay', texto: f.rp.rotuloCurto, sats: null });
+    if (q.includes('posicao')) out.posicao = f.blocos.posicao(s);
+    if (q.includes('blocos')) out.blocos = f.blocos.pacote(s, { plano: planoLido, historicoVel });
+    if (q.includes('mapa')) out.mapa = mapaDe(s);
+    if (q.includes('freadas')) out.freadas = f.freadas.ler(f.cerebro, s);
+    if (q.includes('motor')) out.motor = pacoteMotor(s, f.leitor.estado(), f.t);
+    if (q.includes('suspensao')) out.suspensao = pacoteSuspensao(s);
+    return JSON.stringify(out);
+  },
+  /** Botão da barra ou do controle (anterior, menos, tocar, mais, proxima, velocidade, vel-menos, vel-mais, loop-trecho,
+   *  loop-volta, ab, alternar, remoto-menos, remoto-mais, mexeu). */
+  replayComando(acao) { return arquivo.comando(String(acao)); },
+  /** Marcas das voltas na linha do tempo do replay: [{ n, x, descarte }] em JSON. */
+  replayMarcas() { return JSON.stringify(arquivo.marcas()); },
+  /** Sair do replay (Ao vivo). */
+  replaySair() { arquivo.sair(); doReplay = null; return true; },
+  /** Plano do stint e histórico de velocidades lidos pelo motor da tela (texto JSON; "null" = não leu) — o replay usa os mesmos. */
+  usarPlano(planoJson, historicoJson) {
+    try { const p = JSON.parse(planoJson); if (p) planoLido = p; } catch { /* guarda o último */ }
+    try { const h = JSON.parse(historicoJson); if (h) historicoVel = h; } catch { /* guarda o último */ }
+    return true;
+  },
 };
