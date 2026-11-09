@@ -696,3 +696,8 @@ Correção: 2 endereços escritos por inteiro; nunca escrever fetch('...') em co
 - ERRO: às 13h19 a TV foi instalada de uma cópia limpa SEM o TelaGeral/CurvaDaPista/cérebro do dia → voltaram 3 consertos já entregues (faixa curvando, carro na zebra/limite, freada variando na faixa de baixo). Flávio: «mudou nada».
 - LIÇÃO: a Apple TV é UMA só; instalar sempre pelo worktree inteiro (instalar-na-appletv.sh), depois de `npm run smoke:tv-app` + faixa-fina, e conferir no build o md5 do cerebro-tv.js = worktree e TelaGeral/CurvaDaPista compilados. Cópia parcial só para simulador.
 - PROVA: 13h44 instalado pelo worktree (smoke:tv-app rc 0; faixa-fina 18/0; cerebro-tv.js do .app = worktree 36985e51…; TelaGeral e CurvaDaPista no log do build; processo p1fast-tv 1965 vivo na TV).
+
+## 2026-11-09 · CÓDIGO · ios/p1fast-tv/tools/replay-do-app.js + entrada-cerebro.js · replay da Apple TV entrava ACELERADO
+O que era: o cérebro da tela nasce vazio e alcançava o início da volta quadro a quadro; a tela mostrava o carro correndo por esses minutos (medido: 256 s + 233 s de pista nos 2 primeiros quadros de 100 ms, volta 3 de 31/10 11h19).
+Conserto: iniciar() põe o cérebro em dia antes de devolver (ainda sob «montando o replay… aguarde»); replayTique só devolve a barra enquanto «preparando» (pulo para frente segura o último quadro). Commit ae50f1449.
+Prova: node tests/node-smoke-tv-app-replay.mjs 106 ok/0 (controle: pacote antigo 99/7); smoke:tv-app rc 0; simulador: 1º quadro do replay = volta 3 em 0:01,2 e daí 1,98× constante (75,4 s de volta em 38 s). Apple TV: NÃO instalado ainda (vai com a instalação da janela «trecho dourado»).
