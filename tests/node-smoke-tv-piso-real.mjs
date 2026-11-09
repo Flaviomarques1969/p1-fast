@@ -170,10 +170,11 @@ t('meia pista nas rodas = 6 m na régua do carro', meiaPista(TELA));
 const xNaRegua = (src) => /func x\(_ frac: Double, _ largura: CGFloat\) -> CGFloat \{ largura \/ 2 \+ CGFloat\(frac\) \* PisoCorrendo\.meiaPistaNasRodas \* k \}/.test(src);
 t('carro e fantasma andam de lado na mesma régua da pista (x usa meiaPistaNasRodas)', xNaRegua(TELA));
 t('controle: a régua enxerga se o x voltar a sair da largura da faixa', !xNaRegua(TELA.replace(/PisoCorrendo\.meiaPistaNasRodas \* k \}/, '(largura / 2 - 9 * k) }')));
-const kmhDoQuadro = (src) => /PosicaoNaPista\(k: k, p: modelo\.posicao, parado: parado, kmh: modelo\.quadro\?\.kmh\)/.test(src)
-  && /PisoCorrendo\(k: k, alvo: parado \? 0 : max\(0, kmh \?\? 0\), esteira: esteira\)/.test(src);
+// 09/11: as chamadas ganharam os parâmetros da curva (tracado/carroXY, curvaAlvo) e quebraram linha — a régua aceita o que vem depois
+const kmhDoQuadro = (src) => /PosicaoNaPista\(k: k, p: modelo\.posicao, parado: parado, kmh: modelo\.quadro\?\.kmh[,)]/.test(src)
+  && /PisoCorrendo\(k: k, alvo: parado \? 0 : max\(0, kmh \?\? 0\), esteira: esteira[,)]/.test(src);
 t('o piso anda pelo km/h do quadro do cérebro (o mesmo do GPS) e para com o dado parado', kmhDoQuadro(TELA));
-t('controle: a régua enxerga se o piso deixar de receber o km/h', !kmhDoQuadro(TELA.replace(/kmh: modelo\.quadro\?\.kmh\)/, 'kmh: 80)')));
+t('controle: a régua enxerga se o piso deixar de receber o km/h', !kmhDoQuadro(TELA.replace(/kmh: modelo\.quadro\?\.kmh([,)])/, 'kmh: 80$1')));
 const semReguaVelha = (src) => !/escala = 0\.22/.test(src) && !/profundidadePorK/.test(src);
 t('a régua antiga do piso (escala 0,22 · profundidadePorK) não voltou', semReguaVelha(TELA));
 t('controle: a régua enxerga a régua antiga se ela voltar', !semReguaVelha(TELA + '\n    static let profundidadePorK: CGFloat = 0.0223\n'));
@@ -189,7 +190,7 @@ const aumento = num(TELA, /static let aumento: CGFloat = ([\d.]+)/);
 const alturaBase = num(TELA, /static let altura: CGFloat = ([\d.]+) \* aumento/);
 const larguraPx = alturaBase * aumento * 480 / 370;
 const meiaPx = PISTA_LARGURA_M / 2 * larguraPx / larguraCarro;
-const blocoW = num(TELA, /bloco\(k, [\d.]+, ([\d.]+), [\d.]+, [\d.]+\) \{ PosicaoNaPista/);
+const blocoW = num(TELA, /bloco\(k, [\d.]+, ([\d.]+), [\d.]+, [\d.]+\) \{\s*PosicaoNaPista/);
 const margem = num(TELA, /static let margem: CGFloat = ([\d.]+)/);
 t('o asfalto tem 7,5 carros de largura (12 m ÷ 1,608 m)', Math.abs(2 * meiaPx / larguraPx - 7.46) < 0.01, (2 * meiaPx / larguraPx).toFixed(2));
 t('o asfalto, na altura das rodas, cabe na faixa (sem cortar a zebra do lado)', blocoW != null && margem != null && 2 * meiaPx <= blocoW - 2 * margem,
