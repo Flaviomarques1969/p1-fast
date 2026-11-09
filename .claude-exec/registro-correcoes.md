@@ -672,3 +672,8 @@ Correção: 2 endereços escritos por inteiro; nunca escrever fetch('...') em co
   some (opacidade 0) e os botões dela deixam de ser focáveis; nenhuma seta a trazia de volta (na web qualquer tecla traz).
 - Correção: `.focusSection()` no quadro; foco no selo ou nas visões manda «mexeu». Prova: teste XCUIRemote no simulador 0 falhas + 2 sabotagens
   reprovando no passo certo (obra-appletv-replay-20261109/prova-controle-remoto). Lição: tela de TV só está pronta depois de percorrida pelo CONTROLE.
+
+## 2026-11-09 11:28 · CONDUTA · ~/.claude/retomadas (passe de outra janela)
+- ERRO: preenchi o passe com `ls -t …1127*.md | head -1` e peguei o passe da janela TREINAMENTO (criado 9 s depois do meu), escrevendo nele.
+- LIÇÃO: o passe se acha pelo nome que o gancho imprimiu (RETOMAR <id> → <data>-<id>-<projeto>.md), nunca pelo «mais recente».
+- PROVA: passe do treinamento devolvido ao modelo vazio (diff com o modelo = igual); o texto foi para 20261109-1127-p1fast.md.

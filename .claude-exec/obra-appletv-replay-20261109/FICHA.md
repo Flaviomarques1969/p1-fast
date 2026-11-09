@@ -499,3 +499,12 @@ e seguir PLANO itens 3–5 (Swift).
 - Causa: o selo que abre a janela fica com o foco mesmo com o quadro .disabled; resetFocus(in:) não arranca o foco de fora do escopo.
 - CONSERTO D: foco EXPLÍCITO — BotaoReplay ganha pedirFoco (@FocusState = true); X pede enquanto a lista carrega; o dia marcado/mais recente
   pede quando a lista chega; só 1× por abertura (jaFocou ao primeiro foco dentro da janela). Backup backup-antes-foco-explicito-20261109/.
+- CONSERTO D PROVADO 11h0x–11h14:
+  · simulador (cópia, TelaReplay md5 162bfde1…): mapa-foco4.log «PASSO janela aberta, foco «31»» nos 2 mapas; caminho 31 → 11h19 → V3 → 13h35 → V1
+    sem perder o foco; ControleRemotoReplayUITests + testMapa2Janela + testMapa3Replay = 3 testes, 0 falhas, TEST SUCCEEDED. «Não volta» restantes = barra
+    do replay/geometria do tvOS (mesma triagem da v2, nada na janela).
+  · smoke:tv-app 88 ok 0 falhas (smoke-tv2.log).
+  · instalar-na-appletv.sh (Release, worktree com Cerebro/TelaGeral da janela «frenagem real», avisada) → instalado e aberto (instalar-tv2.log).
+  · aparelho -replay-prova: aviso 1326 ms, aperto ignorado, sessão 9121 ms, «montando o replay», tocar (tv-prova2.log); console encerrado, app reaberto
+    SEM argumento 11:13:51.
+- OBRA ENCERRADA. Nada a migrar (app local da TV).
