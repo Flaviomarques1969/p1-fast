@@ -1,9 +1,9 @@
 import { readFileSync } from 'node:fs';
-import { indexarSessao, criarReplay } from '../web/command-box/cerebro/cerebro-replay.js';
-import { criarCerebroGpsTv } from '../web/command-box/cerebro/cerebro-gps-tv.js';
-import { carregarSessaoReplay } from '../web/command-box/replay-tv.js';
-import { baixarSessao } from '../web/cockpit/arquivo-sessoes.js';
-const j = JSON.parse(readFileSync(new URL('../.claude-exec/voltas-bubi-20261031/fonte/sessao-2026-10-31T14-19-34-408.json', import.meta.url), 'utf8'));
+import { indexarSessao, criarReplay } from '../../web/command-box/cerebro/cerebro-replay.js';
+import { criarCerebroGpsTv } from '../../web/command-box/cerebro/cerebro-gps-tv.js';
+import { carregarSessaoReplay } from '../../web/command-box/replay-tv.js';
+import { baixarSessao } from '../../web/cockpit/arquivo-sessoes.js';
+const j = JSON.parse(readFileSync(new URL('../voltas-bubi-20261031/fonte/sessao-2026-10-31T14-19-34-408.json', import.meta.url), 'utf8'));
 const servir = url => { const q = new URL(url).searchParams, partes = q.getAll('parte');
   if (partes.join() === 'eq.0') return [{ total: j.find(x => x.parte === 0).total }];
   const de = +(partes.find(p => p.startsWith('gte.')) || 'gte.0').slice(4), ate = +(partes.find(p => p.startsWith('lte.')) || 'lte.0').slice(4);

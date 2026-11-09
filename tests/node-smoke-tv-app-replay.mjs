@@ -33,7 +33,8 @@ const t = (nome, cond, extra) => {
 const igual = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 // seção 11 (09/11): o TEXTO EXATO de cada porta, para o Swift do app ler (ida e volta JS → Swift)
 const amostras = {};
-const PACOTE = readFileSync(new URL('../ios/p1fast-tv/Resources/cerebro-tv.js', import.meta.url), 'utf8');
+// P1TV_PACOTE_CONTROLE=<caminho> roda a régua contra outro pacote (controle: o pacote de antes do conserto TEM de reprovar)
+const PACOTE = readFileSync(process.env.P1TV_PACOTE_CONTROLE || new URL('../ios/p1fast-tv/Resources/cerebro-tv.js', import.meta.url), 'utf8');
 
 // ── a «nuvem» falsa: três sessões reais de 31/10 guardadas no repositório (formato sessao_dumps) ──────────────────
 const FONTE = new URL('../.claude-exec/voltas-bubi-20261031/fonte/', import.meta.url);
@@ -242,6 +243,7 @@ const compWeb = prepararComparacao({ volta: compVolta, trecho: null, sessao: S_T
 const repWeb = criarReplay({ pontos: ptsManha, criarCerebro: () => comComparacao(criar(), compWeb), volta: N, orcamentoMs: 1e9 });
 t('índice com o cérebro da comparação = índice sem (o app pode reaproveitar o do cache)', igual(repWeb.indice, ixManha));
 const QUAIS = 'quadro,posicao,blocos,mapa,freadas,motor,suspensao';
+const preparando = x => !!x && x.barra.info.some(l => /^preparando/.test(l[0].t));
 let ult = null;
 const tq = (dt, quais = QUAIS) => {
   const s = P.replayTique(dt, quais); ult = s === 'null' ? null : JSON.parse(s);
@@ -257,9 +259,16 @@ const tq = (dt, quais = QUAIS) => {
   t('replayAtual: selo «' + rotuloCurtoDoReplay(S_MANHA) + '», comparando com «' + compWeb.rotulo + '»',
     a && a.rotuloCurto === rotuloCurtoDoReplay(S_MANHA) && a.rotuloComp === compWeb.rotulo && a.principal.volta === N && a.comp.volta === M, a);
   t('marcas das voltas na linha do tempo = as da web', igual(JSON.parse(P.replayMarcas()), marcasDoReplay(repWeb)));
-  let n = 0;
-  while (n++ < 2000 && (!tq(100) || ult.barra.info.some(l => /^preparando/.test(l[0].t)))) { /* prepara em fatias */ }
-  repWeb.tocar(); repWeb.passo(100);   // 09/11: no app o replay nasce tocando (a web, pausada) — a web toca junto
+  // 09/11 (Flávio: «quando está entrando o replay, entra acelerado, depois vem normal»): o Replay já devolve o cérebro EM
+  // DIA no início do que toca — o 1º quadro que a tela recebe já é o carro parado no começo, e daí anda só vel × dt.
+  // Antes: 256 s + 233 s de pista em 2 quadros (o carro correndo até alcançar a volta). Controle: o pacote antigo reprova.
+  const primeiro = tq(0);
+  t('entra pronto: o 1º quadro já tem o carro e nada de «preparando»', primeiro && primeiro.quadro && !preparando(primeiro), primeiro && primeiro.barra.info);
+  let antesT = primeiro.tCerebro, maiorSalto = 0;
+  for (let i = 0; i < 20; i++) { tq(100); maiorSalto = Math.max(maiorSalto, ult.tCerebro - antesT); antesT = ult.tCerebro; }
+  t('entra sem acelerar: 20 quadros de 100 ms a 2× andam no máximo 200 ms cada (maior: ' + Math.round(maiorSalto) + ' ms)', maiorSalto <= 200.5, maiorSalto);
+  repWeb.tocar(); repWeb.passo(0);   // 09/11: no app o replay nasce tocando (a web, pausada) — a web toca junto
+  for (let i = 0; i < 20; i++) repWeb.passo(100);
   t('preparou (sem «preparando») e abre TOCANDO em 2× com o loop da volta', ult && ult.barra.tocando && ult.barra.velocidade === '2×'
     && ult.barra.loop === 'volta', ult && ult.barra);
   t('tempo do cérebro = o da web', ult && ult.tCerebro === repWeb.tCerebro(), [ult && ult.tCerebro, repWeb.tCerebro()]);
@@ -308,6 +317,21 @@ console.log('8) comandos da barra e do controle');
   P.replayComando('alternar');
   t('Play/Pause do controle = pausa', tq(0).barra.tocando === false && ult.barra.info[0][1].t === ' pausado', ult.barra.info[0]);
   t('controle: comando desconhecido é recusado', P.replayComando('apagar-tudo') === false);
+}
+
+console.log('8b) pulo para frente com a CPU lenta da Apple TV: a tela segura o último quadro (09/11)');
+{
+  // CPU lenta de mentira, só dentro do pacote: cada consulta ao relógio = 1 s, então o cérebro come só ~200 pontos por
+  // quadro e a «próxima volta» leva vários quadros para alcançar — o caso da Apple TV.
+  let relogioFalso = 0;
+  app.ctx.performance = { now: () => (relogioFalso += 1000) };
+  P.replayComando('proxima');
+  let comPreparando = 0, preparandoComQuadro = 0, n = 0;
+  while (n++ < 500 && preparando(tq(100))) { comPreparando++; if (ult.quadro || ult.posicao || ult.mapa || ult.blocos) preparandoComQuadro++; }
+  delete app.ctx.performance;
+  t('régua ligada: a próxima volta levou ' + comPreparando + ' quadros «preparando» (≥ 2)', comPreparando >= 2, comPreparando);
+  t('enquanto prepara, só a barra vem (o carro não corre pela pista até o ponto)', preparandoComQuadro === 0, preparandoComQuadro);
+  t('alcançou: o quadro volta junto com a barra', ult && ult.quadro && !preparando(ult), ult && ult.barra.info);
 }
 
 console.log('9) reabrir a janela durante o replay; Ao vivo');

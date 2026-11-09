@@ -301,6 +301,9 @@ globalThis.P1TV = {
     const s = f.cerebro.snapshot(f.t);
     const q = String(quais || '').split(',');
     const out = { barra: r.barra, fim: !!r.estado.fim, tCerebro: f.t };
+    // 09/11: cérebro alcançando um pulo para frente (próxima volta, +5 s, linha do tempo) = só a barra («preparando N%»);
+    // a tela segura o último quadro (o Swift só troca o que veio) em vez de mostrar o carro correndo até o ponto.
+    if (r.estado.reconstruindo != null) return JSON.stringify(out);
     if (q.includes('quadro')) out.quadro = quadroDe(s, { codigo: 'replay', texto: f.rp.rotuloCurto, sats: null });
     if (q.includes('posicao')) out.posicao = f.blocos.posicao(s);
     if (q.includes('blocos')) out.blocos = f.blocos.pacote(s, { plano: planoLido, historicoVel });
