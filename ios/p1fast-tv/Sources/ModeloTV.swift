@@ -412,8 +412,14 @@ final class ModeloTV: ObservableObject {
             for _ in 0..<60 where replay == nil { try? await Task.sleep(nanoseconds: 300_000_000) }
             guard replay != nil else { return log("PAROU: o replay não começou (\(avisoReplay ?? "sem aviso"))") }
             try? await Task.sleep(nanoseconds: 4_000_000_000)
-            comandoReplay("tocar")
-            log("tocar apertado")
+            // 09/11 13h (aviso da janela «limite da pista pelos dados»): hoje o replay já nasce TOCANDO e «tocar» alterna —
+            // apertar sem olhar PAUSAVA a foto em 0:07,6. Só aperta se estiver pausado.
+            if replay?.barra?.tocando == false {
+                comandoReplay("tocar")
+                log("tocar apertado (estava pausado)")
+            } else {
+                log("já tocando — não apertei")
+            }
         }
     }
 

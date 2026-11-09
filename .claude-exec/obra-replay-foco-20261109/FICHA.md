@@ -139,3 +139,20 @@ PRÓXIMO: 1) copiar TelaReplay/ModeloTV/ArquivoReplay atuais para a cópia-teste
 - Conserto da régua (só na cópia-teste; backup scratchpad 7bf1c278…/CaminhosDoFlavioUITests.antes-montagem.swift): estavel() espera o botão
   parar (2 leituras a 0,6 s) e o devolve preso ao RÓTULO exato; cada passo confere que o próximo botão apareceu (até 3 tentativas).
 - caminhos13: ×5 até falhar → scratchpad 7bf1c278…/caminhos13.log; impressão digital antes 6071c697… (digital-antes.txt).
+- caminhos13 (régua 1): FALHOU na 1ª — robô preso no «Fechar» do rodapé apertando esquerda, até fechar a janela → régua de novo. Conserto 2 da régua:
+  focar() sobe do rodapé (desce do topo) quando o alvo está numa coluna; linha [focar] por passo.
+- aviso da janela «limite da pista pelos dados»: -replay-prova apertava «tocar» com o replay já tocando → pausava a foto. ModeloTV.swift
+  (roteiroDeProva) só aperta se barra.tocando == false (backup ModeloTV.swift.bak-20261109-1300). Só o caminho de prova; respondido à janela.
+- caminhos14 (×5 até falhar): 5/5 PASSARAM, 0 falhas («Executed 5 tests, with 0 failures»), montagem de 1ª em todas (0 «tentativa 2/3»),
+  caso C «Fechar» cima → «V3 2:37,320» [col2] e 1 s depois igual nas 5. Impressão do app antes = depois 0fb9dbb7… → VALE.
+  As 2 linhas «error:» do log = FBSSceneSnapshotErrorDomain (foto do simulador), não falha de teste.
+- 13h19 INSTALADO NA APPLE TV (Release) pela cópia limpa: faltava o projeto (gerado do project.yml) e _design-reference/bubi.jpg (copiado do
+  worktree, única referência de fora no project.yml). «RESULTADO: instalado e aberto»; processo p1fast-tv vivo na TV (devicectl). Instalado =
+  worktree em TelaReplay/ModeloTV/ArquivoReplay; cerebro-tv.js 05227a4f… (sem a mudança da janela «limite da pista», que ela publica sozinha);
+  TelaGeral/CurvaDaPista da janela «pista curvando» FORA (não são desta obra).
+- ENCERRADA: nada a migrar (app local na Apple TV, sem servidor/banco). Território p1tv-replay-foco-1109 liberado.
+- 13h45 CORREÇÃO DE CONDUTA: a instalação das 13h19 pela cópia limpa DESFEZ na TV a faixa curvando, o limite da pista e a freada fina (outras
+  janelas; o Flávio viu «mudou nada»). A janela «limite da pista pelos dados» reinstalou às 13h44 pelo worktree inteiro (registro 13h4x).
+  Conferido: processo p1fast-tv 1965 na TV; o .app das 13h44 contém «tocar apertado (estava pausado)» (controle «janela pronta» achado) e o
+  TelaReplay do worktree (conserto 2, commit 20f17744f 12:52) → meus consertos seguem na TV. Roteiro da cópia limpa trocado por um que RECUSA
+  (original .bak-copia-parcial ao lado).

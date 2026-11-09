@@ -379,6 +379,11 @@ export function criarArquivoReplay({ criarCerebro, orcamentoMs = 60, relogio = (
     // TOCANDO (a TV do navegador segue nascendo pausada). Seguro antes de preparar: o passo() só anda o relógio depois que
     // o cérebro da tela está em dia (!construindo && emDia).
     replay.tocar();
+    // 09/11 (Flávio: «quando está entrando o replay, entra acelerado, depois vem normal»): o cérebro da tela nasce vazio e
+    // precisa comer a gravação até o início do que vai tocar; quadro a quadro, a tela mostrava o carro CORRENDO por esses
+    // minutos (medido: 256 s + 233 s de pista em 2 quadros de 100 ms, volta 3 de 31/10 11h19). Põe em dia AQUI, ainda com
+    // o aviso «montando o replay… aguarde» na tela; passo(0) não anda o relógio. Teto: 2000 passos × orcamentoMs.
+    for (let k = 0; k < 2000 && replay.passo(0).reconstruindo != null; k++) { /* alcançando o início */ }
     rp = { replay, principal: p, comp: comparacao ? pedido : null, rotuloComp: comparacao ? comparacao.rotulo : null,
       rotuloCurto: rotuloCurtoDoReplay(p.sessao), geracao: ++geracao };
     mexeuEm = relogio();
