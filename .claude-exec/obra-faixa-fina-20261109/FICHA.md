@@ -21,3 +21,6 @@ FALTA: 1) foto no simulador da faixa (freada engrossando/afinando); 2) TV web ab
 - Apple TV: build Release 11:11 (instalação da janela «Apple TV: navegação lenta») tem cerebro-tv.js md5 f7c1baa7… = worktree; arquivos da obra mudaram
   pela última vez 10:59 → a TV JÁ tem a faixa fina; não reinstalar.
 - Observação (não feita): legenda «melhor e freadas (casa 27 m)» — a linha da melhor agora é ~5 m; texto subestima, não engana a favor.
+- Simulador (build Release scratchpad 962be7c9…/dd-sim BUILD SUCCEEDED; -replay-prova 2026-10-31 11h19 13h): faixa do app com freadas curvas, vermelho
+  engrossando/afinando, atual até o cursor (foto scratchpad 962be7c9…/sim-faixa2-recorte.png). smoke restante 87/88 (lado-do-g 15/1 = igual à cópia 10:18, alheio).
+- OBRA ENCERRADA. Território liberado. Nada a migrar (TV publicada p1box segurada; Apple TV é app local já instalado 11:11).
