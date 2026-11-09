@@ -34,3 +34,35 @@ FALTA: 1) foto no simulador da faixa (freada engrossando/afinando); 2) TV web ab
 - Apple TV: a janela «P1FAST - stint toca direto no replay da TV» confirmou 15h3x que ainda não instalou e instala a worktree inteira (com 36d4d4f9b) pela fila; esta janela NÃO instala em paralelo.
 - Nada a migrar (Apple TV = app local; p1box não mexido).
 - 15:44 a janela do replay instalou na Apple TV «Apple Cinema (4)» o e1a821e6c (contém 36d4d4f9b, conferido por git merge-base), Release BUILD SUCCEEDED; app abre quando a TV for ligada (estava dormindo).
+
+## 09/11 ~20h3x — PEDIDO NOVO (janela «P1FAST - frenagem no replay: sessão inteira»), NADA EDITADO AINDA
+Flávio: (1) «volta com o gráfico de barrinha, pode colocar freada, aceleração e rolagem» — desfazer a área «força do freio»
+(commit 36d4d4f9b, FaixaVolta em TelaGeral.swift + mockup) e voltar as 2 barrinhas (melhor / atual), agora com 3 fases por
+casa (freada · aceleração · rolagem), fase vinda do CÉREBRO (faseDe em cerebro-gps-tv.js; faixa fina em
+cerebro-tv-blocos-gps.js ~865), nunca conta na tela. (2) «melhore o desenho da linha contínua» (velocidade, de cima da faixa),
+«especialmente na freada»: hoje parece reta/estável; mostrar o aperta-mais/aperta-menos na própria linha (resolução fina na
+freada e espessura/tom pela força do G), com a altura V0–V1 de volta ao espaço que a área da força ocupava.
+Colunas invertidas do quadro (mesmo commit) FICAM — ele não pediu desfazer.
+
+## RETOMADA 1109-2029 (09/11 ~20h4x, depois do /clear)
+- Passe × conferido: nada editado para o pedido de ~20h3x (git status só a FICHA) — BATE. Território TelaGeral e mockup LIVRES.
+- Feito: cérebro fasesDaLinha (régua faseDe; dv pelas casas; pedaço < 3 casas absorvido) em fina.melhor/atual.fase; TV web e app:
+  área da força SAIU, barrinhas FM/FA por fase (F vermelho · A azul · R cinza alívio), traço dourado sobre a melhor, V1 54→64;
+  linha pela força com tabela única FX_TRACO / tracoAtual+tracoMelhor (freada: largura e opacidade por |G|, também na melhor).
+- Medição 31/10 manhã: melhor F 139 · A 815 · R 46 casas (só pelo G saía R 482 — reta em alta virava rolagem; corrigido com dv).
+- Catraca faixa-fina 43/0; mutação com cérebro antigo 30/4 (reprova). Backups no scratchpad 62d4a89a (*.antes-fases.*).
+- 20h4x PROVAS: smoke:tv-app rc 0 (replay 130/0) · smoke:arquitetura 69/0 · faixa-fina 43/0 · cerebro-tv.js reempacotado (fasesDaLinha
+  dentro). faixa-fina LIGADA no fim do smoke:tv-app (package.json; backup scratchpad 62d4a89a/package.antes-fases.json).
+- TV web (meu Chrome, replay 31/10 11h19 &volta=4): barra da melhor 25 pedaços F/A/R, traço da melhor na freada 1,77–3,27 px;
+  replay parou no início da v4 (atual 1 pedaço) — FALTA: tocar (botão title «tocar / pausar» ou tecla espaço) e foto com a atual.
+- FALTA: simulador (-visao geral -replay-prova 2026-10-31 11h19) foto; instalar Apple TV; aba 5207 no Chrome dele; commit dos 6
+  arquivos (cérebro, cerebro-tv.js, Cerebro.swift, TelaGeral.swift, mockup, faixa-fina.mjs, package.json, FICHA).
+- PONTO DE PARADA 1109-2039: passe /Users/imac/.claude/retomadas/20261109-2039-p1fast.md (seguir do PRÓXIMO PASSO: foto da atual na TV web → smoke:tv-app → simulador → Apple TV → commit).
+
+## RETOMADA 1109-2039 (09/11 ~20h5x)
+- Passe × conferido: git status = 8 arquivos modificados (cérebro, cerebro-tv.js, Cerebro.swift, TelaGeral.swift, mockup, faixa-fina.mjs, package.json, FICHA) — BATE.
+- 21h0x PROVAS (retomada 1109-2039): TV web replay 31/10 11h19 v4 tocando — barra da atual com F/A/R e traço vermelho grosso na freada (foto scratchpad 62332beb…/faixa-zoom.png);
+  smoke:tv-app rc 0 (replay 130/0, faixa-fina 43/0, nenhuma linha de falha; log scratchpad 62332beb…/smoke-tv-app.log);
+  simulador 8867B2A6 Release BUILD SUCCEEDED, -replay-prova 31/10 11h19 v3: barrinhas melhor/atual por fase e traço da freada (foto sim1.png);
+  Apple TV «Apple Cinema (4)»: instalar-na-appletv.sh rc 0 (Release, instalado e aberto); md5 cerebro-tv.js no .app = worktree 342881c7….
+- OBRA ENCERRADA. Nada a migrar (Apple TV = app local; p1box não mexido).

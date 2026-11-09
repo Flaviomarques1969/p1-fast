@@ -282,7 +282,9 @@ struct Blocos: Decodable {
         /// LINHA FINA (09/11, Flávio: «a frenagem [...] desce sempre reta [...] coloca ela mostrando a realidade»): `casas`
         /// (~5 m) de km/h e G longitudinal médio (− freia) da melhor e da atual; gCheio/freioG = a régua do traço pela força.
         struct Fina: Decodable {
-            struct L: Decodable { let kmh: [Double?]; let g: [Double?]?; let ate: Int?; let gFonte: String? }
+            struct L: Decodable { let kmh: [Double?]; let g: [Double?]?; let ate: Int?; let gFonte: String?
+                /// fase casa a casa (09/11 ~20h3x): F freada · A aceleração · R rolagem · '.' sem leitura (faseDe do cérebro)
+                let fase: String? }
             let casas: Int; let gCheio: Double; let freioG: Double; let melhor: L?; let atual: L?
         }
         let fina: Fina?

@@ -104,48 +104,103 @@ if (M.linhaFina) {
   const mock = readFileSync(join(AQUI, '../_design-reference/mockup-command-box-vista-piloto.html'), 'utf8');
   const sw = readFileSync(join(AQUI, '../ios/p1fast-tv/Sources/TelaGeral.swift'), 'utf8');
   const cs = readFileSync(join(AQUI, '../ios/p1fast-tv/Sources/Cerebro.swift'), 'utf8');
-  t('TV web: atual desenhada por fxLinhaForca(fi.atual) e melhor por fi.melhor', /fxLinhaForca\(fi\.atual, fi, e\)/.test(mock) && /fi\.melhor\.kmh/.test(mock));
-  t('TV web: largura 1,9 + 3,6 × |G|/gCheio em estilo inline (o CSS não passa por cima)', /FX_BASE = 1\.9, FX_EXTRA = 3\.6/.test(mock) && /style="stroke-width:/.test(mock));
+  t('TV web: atual e melhor desenhadas por fxLinhaForca (fi.atual / fi.melhor)', /fxLinhaForca\(fi\.atual, fi, e, 'atual'\)/.test(mock) && /fxLinhaForca\(fi\.melhor, fi, e, 'melhor'\)/.test(mock));
+  t('TV web: largura e opacidade do traço em estilo inline (o CSS não passa por cima)', /style="stroke-width:' \+ chave\.w\.toFixed\(2\) \+ 'px;stroke-opacity:/.test(mock));
   t('app: Cerebro.swift decodifica fina (casas, gCheio, freioG, melhor, atual)', /struct Fina: Decodable/.test(cs) && /let fina: Fina\?/.test(cs));
-  t('app: TelaGeral desenha linhaForca(fa, fi) com 1.9 + 3.6 × |G|/gCheio', /linhaForca\(fa, fi\)/.test(sw) && /1\.9 \+ 3\.6 \* CGFloat\(\(min\(1, abs\(g \?\? 0\) \/ fi\.gCheio\)/.test(sw));
+  t('app: TelaGeral desenha linhaForca(fa, fi, tracoAtual) e linhaForca(fm, fi, tracoMelhor), q = |G|/gCheio em oitavos',
+    /linhaForca\(fa, fi, Self\.tracoAtual\)/.test(sw) && /linhaForca\(fm, fi, Self\.tracoMelhor\)/.test(sw) && sw.includes('(min(1, abs(g!) / fi.gCheio) * 8).rounded() / 8'));
   const pac = readFileSync(join(AQUI, '../ios/p1fast-tv/Resources/cerebro-tv.js'), 'utf8');
   t('pacote do cérebro do app já leva a linha fina (reempacotado)', /FAIXA_FINA/.test(pac) && /function linhaFina/.test(pac));
 }
 
-// ── 5) FORÇA DO FREIO (Flávio 09/11, 2º pedido: «a linha de frenagem [...] sempre está com o mesmo ângulo [...] a frenagem
-// varia, aperta mais [...] aperta menos [...] oscila»). Na manhã de 31/10 a força oscila de −0,3 a −0,8 G dentro de uma
-// freada, mas a velocidade cai 2 a 4 km/h a cada 5 m — na escala da volta inteira isso parece reta. As 2 barrinhas de altura
-// fixa (FM/FA) viraram a força casa a casa (altura −G/gCheio): atual em área vermelha, melhor em contorno dourado. ──
+// ── 5) BARRINHAS POR FASE + TRAÇO PELA FORÇA (Flávio 09/11 ~20h3x: «volta com o gráfico de barrinha, pode colocar freada,
+// aceleração e rolagem» e «melhore o desenho da linha contínua [...] especialmente na freada»). A área «força do freio» das
+// 15h24 saiu; as 2 barrinhas (melhor FM, atual FA) voltaram, pintadas casa a casa pela fase do CÉREBRO (fina.*.fase, régua
+// faseDe); a força da freada mora no traço da linha (largura e opacidade por |G|), com a MESMA tabela na TV web e no app. ──
 {
   const mock = readFileSync(join(AQUI, '../_design-reference/mockup-command-box-vista-piloto.html'), 'utf8');
   const sw = readFileSync(join(AQUI, '../ios/p1fast-tv/Sources/TelaGeral.swift'), 'utf8');
-  const ini = mock.indexOf('function fxCorridasFreio(L, fi){'), fim = mock.indexOf('\n  function fxForca(', ini);
-  t('TV web: fxCorridasFreio existe e as barrinhas fixas (fxFreadas/FM0/FA0) saíram', ini > 0 && fim > ini && !/fxFreadas|FM0|FA0/.test(mock));
-  t('TV web: atual em área (fxForca(fi.atual, fi, true)) e melhor em contorno (fxForca(fi.melhor, fi, false))',
-    /fxForca\(fi\.atual, fi, true\)/.test(mock) && /fxForca\(fi\.melhor, fi, false\)/.test(mock));
-  t('app: a MESMA régua (G ≤ freioG sobe −G/gCheio, teto 1) em corridasDoFreio, atual em área e melhor em contorno',
-    /static func corridasDoFreio/.test(sw) && sw.includes('g <= fi.freioG ? min(1, -g / fi.gCheio) : 0')
-    && /forca\(fi\.atual, fi, area: CorG\.freio/.test(sw) && /forca\(fi\.melhor, fi, area: nil, contorno: Cor\.ouro/.test(sw) && !/FM0|FA0|FA1/.test(sw));
-  t('app e TV web: mesma faixa vertical da força (FR0 57, FR1 75)', /FR0 = 57\.0, FR1 = 75\.0/.test(sw) && /FR0: 57, FR1: 75/.test(mock));
-  let corridas = null;
-  try { const FX = { W: 200, FR0: 57, FR1: 75 }; corridas = new Function('FX', mock.slice(ini, fim) + '\nreturn fxCorridasFreio;')(FX); } catch (e) { t('fxCorridasFreio roda', false, String(e)); }
+  const cs = readFileSync(join(AQUI, '../ios/p1fast-tv/Sources/Cerebro.swift'), 'utf8');
+  const { faseDe, G_FREIO } = await import('../web/command-box/cerebro/cerebro-gps-tv.js');
   const { f } = rodar(arqs[1]);
-  const fi = f && f.fina;
-  if (corridas && fi && fi.melhor) {
-    const runs = corridas(fi.melhor, fi);
-    const alt = r => r.map(q => (75 - q[1]) / 18);                      // 0 = sem freio … 1 = gCheio
-    const viradas = a => { let n = 0, dir = 0; for (let i = 1; i < a.length; i++) { const d = a[i] - a[i - 1]; if (Math.abs(d) < 0.04) continue; const s = Math.sign(d); if (dir && s !== dir) n++; dir = s; } return n; };
-    // cada freada da melhor (zonasDeFreada) tem a sua força desenhada
-    const cobre = f.melhor.freadas.every(z => runs.some(r => r[0][0] <= z.ate * 200 + 1 && r[r.length - 1][0] >= z.de * 200 - 1));
-    t('cada freada da melhor volta tem a força desenhada', f.melhor.freadas.length >= 5 && cobre, { freadas: f.melhor.freadas.length, pedacos: runs.length });
-    const grandes = runs.filter(r => r.length >= 15);
-    const osc = grandes.map(r => ({ casas: r.length, max: +Math.max(...alt(r)).toFixed(2), viradas: viradas(alt(r)) }));
-    t('a força OSCILA dentro das freadas (≥ 4 freadas com 2+ viradas aperta/alivia)', osc.filter(o => o.viradas >= 2).length >= 4, osc);
-    t('freada forte de verdade aparece (pico ≥ 0,5 da altura = 0,6 G)', osc.some(o => o.max >= 0.5), osc);
-    t('CONTROLE: barra de altura fixa (o desenho antigo) tem 0 viradas — a régua distingue', viradas(new Array(30).fill(0.5)) === 0);
-    const vazio = corridas({ kmh: [1, 2, 3], g: [0.1, 0.2, 0.1], ate: 2 }, { casas: 3, freioG: -0.1, gCheio: 1.2 });
-    t('CONTROLE: acelerando o tempo todo não desenha força', vazio.length === 0, vazio);
-  } else t('fina.melhor da manhã de 31/10', false);
+  const fi = f && f.fina, fm = fi && fi.melhor;
+  // 5a) cérebro: a fase existe, tem só F/A/R/. e é a régua faseDe
+  t('cérebro: fina.melhor.fase com 1000 letras F/A/R/.', !!fm && typeof fm.fase === 'string' && fm.fase.length === 1000 && /^[FAR.]+$/.test(fm.fase), fm && typeof fm.fase);
+  if (fm && typeof fm.fase === 'string') {
+    const runs = fm.fase.match(/(.)\1*/g) || [], F = runs.filter(r => r[0] === 'F');
+    let pos = 0; const pedF = []; for (const r of runs) { if (r[0] === 'F') pedF.push([pos, pos + r.length - 1]); pos += r.length; }
+    const cobre = f.melhor.freadas.every(z => pedF.some(([a, b]) => a <= z.ate * 1000 + 2 && b >= z.de * 1000 - 2));
+    t('cada freada da melhor volta cai num pedaço F da barrinha', cobre && F.length >= f.melhor.freadas.length - 1, { freadas: f.melhor.freadas.length, pedacosF: F.length });
+    const cnt = { F: 0, A: 0, R: 0 }; for (const ch of fm.fase) if (cnt[ch] != null) cnt[ch]++;
+    t('volta real: aceleração domina, freada aparece, rolagem existe mas é pouca (reta em alta NÃO é rolagem)', cnt.A > 500 && cnt.F > 80 && cnt.R > 0 && cnt.R < 150, cnt);
+    let conf = 0, bate = 0;
+    for (let k = 0; k < 1000; k++) { const g = fm.g[k]; if (g == null || g > G_FREIO - 0.05) continue; conf++; if (fm.fase[k] === 'F') bate++; }
+    t('freio claro (G ≤ −0,15) é F em ≥ 97% das casas (régua faseDe)', conf > 50 && bate / conf >= 0.97, { conf, bate });
+  }
+  const atl = fi && fi.atual;
+  t('cérebro: fina.atual.fase também vem', !atl || (typeof atl.fase === 'string' && atl.fase.length === 1000));
+  // 5b) fasesDaLinha: controles sintéticos
+  if (M.fasesDaLinha) {
+    const N = 40, tm = Array.from({ length: N }, (_, k) => k * 0.15);
+    const pl = (v) => new Array(N).fill(v);
+    t('CONTROLE: G +0,3 o tempo todo = só A', M.fasesDaLinha(pl(0.3), N - 1, pl(150), tm) === 'A'.repeat(N));
+    t('CONTROLE: G 0 com velocidade parada (reta em alta) = A, não rolagem', /^A+$/.test(M.fasesDaLinha(pl(0), N - 1, pl(160), tm)));
+    t('CONTROLE: G 0 com a velocidade caindo 5 km/h/s = R (rolagem)', /^R+$/.test(M.fasesDaLinha(pl(0), N - 1, tm.map(x => 160 - 5 * x), tm).slice(2, N - 2)));
+    const um = pl(0.3); um[20] = -0.5;
+    t('CONTROLE: 1 casa de freio solta no meio da aceleração (ruído) fica A', M.fasesDaLinha(um, N - 1, pl(150), tm) === 'A'.repeat(N));
+    const lg = pl(0.3); for (let k = 15; k < 25; k++) lg[k] = -0.6;
+    t('CONTROLE: 10 casas de freio = F de verdade', M.fasesDaLinha(lg, N - 1, pl(150), tm).slice(15, 25) === 'F'.repeat(10));
+    t('CONTROLE: sem leitura = «.»', M.fasesDaLinha([null, null, 0.3], 2, null, null).startsWith('..'));
+    t('régua única: fasesDaLinha usa faseDe (freio −0,10 = F)', faseDe(-0.1) === 'freio' && M.fasesDaLinha(pl(-0.1), N - 1, pl(150), tm) === 'F'.repeat(N));
+  } else t('fasesDaLinha exportada pelo cérebro', false);
+  // 5c) telas: a área da força saiu, as barrinhas voltaram com a fase, mesma geometria
+  t('TV web: área da força saiu (fxForca/fxCorridasFreio/FR0/fx-forca)', !/fxForca|fxCorridasFreio|FR0|FR1|fx-forca/.test(mock));
+  t('TV web: barrinhas fxBarraFase(fi.melhor, FM) e fxBarraFase(fi.atual, FA)', /fxBarraFase\(fi\.melhor, fi, FX\.FM0, FX\.FM1\)/.test(mock) && /fxBarraFase\(fi\.atual, fi, FX\.FA0, FX\.FA1\)/.test(mock));
+  t('app: área da força saiu (corridasDoFreio/FR0)', !/corridasDoFreio|FR0|FR1/.test(sw));
+  t('app: barraFase(fi.melhor, FM) e barraFase(fi.atual, FA) pela fase do cérebro', /barraFase\(fi\.melhor, fi, Self\.FM0, Self\.FM1/.test(sw) && /barraFase\(fi\.atual, fi, Self\.FA0, Self\.FA1/.test(sw) && /pedacosDaFase\(L\?\.fase\)/.test(sw));
+  t('app: Cerebro.swift decodifica a fase', /let fase: String\? \}/.test(cs));
+  t('app e TV web: mesma geometria (V1 64, FM 66,5–70,5, FA 72–76, D 78–97)',
+    sw.includes('V0 = 2.0, V1 = 64.0, FM0 = 66.5, FM1 = 70.5, FA0 = 72.0, FA1 = 76.0, D0 = 78.0, D1 = 97.0')
+    && mock.includes('var FX = { W: 200, V0: 2, V1: 64, FM0: 66.5, FM1: 70.5, FA0: 72, FA1: 76, D0: 78, D1: 97 };'));
+  // mesma tabela do traço nos dois
+  const nums = (txt) => (txt.match(/(?<![\w.])-?\d+(?:\.\d+)?/g) || []).map(Number);   // só número solto (não o 0 de «w0»)
+  const tw = mock.slice(mock.indexOf('var FX_TRACO = {'), mock.indexOf('};', mock.indexOf('var FX_TRACO = {')));
+  const ta = sw.slice(sw.indexOf('static let tracoAtual'), sw.indexOf('\n', sw.indexOf('static let tracoMelhor')));
+  const nw = nums(tw.replace(/#[0-9A-Fa-f]{6}/g, '')), na = nums(ta.replace(/0x[0-9A-Fa-f]+/g, ''));
+  t('traço: a MESMA tabela (largura e opacidade, freada e fora) na TV web e no app', nw.length === 16 && JSON.stringify(nw) === JSON.stringify(na), { web: nw, app: na });
+  // 5d) roda o desenho da TV web nos dados reais
+  const pega = (nome, ate) => { const i = mock.indexOf('function ' + nome + '('); return mock.slice(i, mock.indexOf(ate, i)); };
+  let barra = null, linha = null;
+  try {
+    const FX = { W: 200, V0: 2, V1: 64, FM0: 66.5, FM1: 70.5, FA0: 72, FA1: 76 };
+    barra = new Function('FX', pega('fxBarraFase', '\n  function fxS(') + '\nreturn fxBarraFase;')(FX);
+    const corpo = mock.slice(mock.indexOf('var FX_TRACO = {'), mock.indexOf('  // barrinha da fase (09/11'));
+    linha = new Function('FX', 'function fxX(k, n){ return ((k + 0.5) / n * FX.W).toFixed(1); }\nfunction fxY(v, e){ return (FX.V1 - (Math.max(e.lo, Math.min(e.hi, v)) - e.lo) / (e.hi - e.lo) * (FX.V1 - FX.V0)).toFixed(1); }\n'
+      + corpo + '\nreturn fxLinhaForca;')(FX);
+  } catch (e) { t('desenho da TV web roda fora da página', false, String(e)); }
+  if (barra && fm) {
+    const svg = barra(fm, fi, 66.5, 70.5);
+    const nF = (svg.match(/data-fx-fase="F"/g) || []).length, nA = (svg.match(/data-fx-fase="A"/g) || []).length;
+    t('TV web: barrinha da melhor desenha os pedaços de freada e aceleração', nF >= 5 && nA >= 5, { nF, nA });
+    t('CONTROLE: barrinha sem fase não desenha nada', barra({ kmh: [] }, fi, 0, 1) === '' && barra({ fase: '....' }, { casas: 4 }, 0, 1) === '');
+  }
+  if (linha && fm) {
+    const svg = linha(fm, fi, { lo: 60, hi: 180 }, 'melhor');
+    // dentro de cada freada: a sequência de larguras do traço sobe e desce (aperta/alivia) — não é traço uniforme
+    const pls = [...svg.matchAll(/stroke-width:([\d.]+)px;stroke-opacity:([\d.]+)" data-fx-g="(\w+)"/g)].map(m => ({ w: +m[1], o: +m[2], t: m[3] }));
+    const blocos = []; let cur = [];
+    for (const p of pls) { if (p.t === 'freio') cur.push(p.w); else { if (cur.length) blocos.push(cur); cur = []; } }
+    if (cur.length) blocos.push(cur);
+    const viradas = a => { let n = 0, dir = 0; for (let i = 1; i < a.length; i++) { const d = a[i] - a[i - 1]; if (!d) continue; const sg = Math.sign(d); if (dir && sg !== dir) n++; dir = sg; } return n; };
+    const osc = blocos.map(b => ({ trechos: b.length, viradas: viradas(b), max: Math.max(...b) }));
+    t('melhor: o traço da freada engrossa e afina (≥ 4 freadas com 2+ viradas aperta/alivia)', osc.filter(o => o.viradas >= 2).length >= 4, osc);
+    t('melhor: freada forte engrossa de verdade (≥ 2,9 px = 1,4 + 3,0 × ½)', osc.some(o => o.max >= 2.9), osc);
+    const fora = pls.filter(p => p.t !== 'freio');
+    t('CONTROLE: fora da freada a melhor é uniforme (1,4 px, 0,8)', fora.length > 0 && fora.every(p => p.w === 1.4 && p.o === 0.8), fora.slice(0, 3));
+    const sAt = linha({ kmh: [150, 149, 148, 147], g: [-1.2, -0.12, -1.2, -0.12], ate: 3 }, { casas: 4, freioG: -0.1, gCheio: 1.2 }, { lo: 60, hi: 180 }, 'atual');
+    const ws = [...sAt.matchAll(/stroke-width:([\d.]+)px;stroke-opacity:([\d.]+)/g)].map(m => [+m[1], +m[2]]);
+    t('atual: freio cheio = 7,0 px e opacidade 1; freio leve (0,12 G) ≈ 2,3 px e ≈ 0,52', ws.some(([w, o]) => w === 7 && o === 1) && ws.some(([w, o]) => w < 2.4 && o < 0.6), ws);
+  }
 }
 
 console.log(`\nnode-smoke-tv-faixa-fina: ${ok} ok, ${fail} falha(s)`);

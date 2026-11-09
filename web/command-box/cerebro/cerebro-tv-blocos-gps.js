@@ -69,7 +69,7 @@
 // Sem o zero do box (zeroOk) o G não vale: a frenagem sai null com o motivo, o resto continua.
 // Cada volta fechada é medida UMA vez (cache pelo número da volta).
 
-import { G_FREIO, G_ACEL, PARADO_KMH, trechoVale } from './cerebro-gps-tv.js';
+import { G_FREIO, G_ACEL, PARADO_KMH, trechoVale, faseDe } from './cerebro-gps-tv.js';
 import { POLILINHA, COMPRIMENTO } from '../pista-cb-polyline.js';
 import { geoParaCommandBox } from '../../cockpit/pista-brasilia-commandbox.js';
 import { kmhParaMs } from '../../../src/domain/velocidade.js';
@@ -104,6 +104,33 @@ export const FREADA_BORDA_G = -0.12;       // a freada vai do 1º ao último pon
 // (acelerômetro com o zero do box; sem o zero, G pela velocidade). Δ, cursor, freadas e quadro seguem nas FAIXA_BINS.
 export const FAIXA_FINA = 1000;
 export const FAIXA_FINA_BURACO = 3;
+// FASE POR CASA da linha fina (Flávio 09/11 ~20h3x: «volta com o gráfico de barrinha, pode colocar freada, aceleração e
+// rolagem»): a barrinha da melhor e a da atual pintam cada casa (~5 m) pela fase — F freada, A aceleração, R rolagem,
+// '.' sem leitura. Régua ÚNICA: faseDe de cerebro-gps-tv.js (freio = G ≤ G_FREIO; acel = G ≥ G_ACEL; na faixa do meio,
+// rolagem só se a velocidade cai mais que EMBALO_KMH_S — reta de pé embaixo em alta acelera pouco e NÃO é rolagem).
+// A variação da velocidade sai das próprias casas: (km/h 2 casas à frente − 2 atrás) ÷ (tempo médio delas); nas pontas, o lado que há.
+// Pedaço de fase mais curto que FASE_MIN_CASAS (~15 m, ~0,4 s a 140 km/h) é ruído do G médio e fica com a fase de antes.
+export const FASE_MIN_CASAS = 3;
+const LETRA_FASE = { freio: 'F', acel: 'A', embalo: 'R' };
+export function fasesDaLinha(g, ate, kmh = null, tm = null) {
+  const N = g.length, f = new Array(N).fill('.');
+  for (let k = 0; k <= ate && k < N; k++) {
+    const v = g[k];
+    if (v == null || !Number.isFinite(v)) continue;
+    let dv = null;
+    const a = Math.max(0, k - 2), b = Math.min(N - 1, k + 2);   // nas pontas da volta, só o lado que existe
+    if (kmh && tm && a < b && kmh[a] != null && kmh[b] != null && tm[a] != null && tm[b] != null && tm[b] > tm[a])
+      dv = (kmh[b] - kmh[a]) / (tm[b] - tm[a]);
+    f[k] = LETRA_FASE[faseDe(v, dv)] || '.';
+  }
+  for (let i = 0; i < N;) {
+    let j = i;
+    while (j + 1 < N && f[j + 1] === f[i]) j++;
+    if (f[i] !== '.' && j - i + 1 < FASE_MIN_CASAS && i > 0 && f[i - 1] !== '.') for (let k = i; k <= j; k++) f[k] = f[i - 1];
+    i = j + 1;
+  }
+  return f.join('');
+}
 export const FAIXA_G_CHEIO = 1.2;        // |G| que dá a largura TODA ao traço da atual (o mesmo gCheio da barra da freada do app)      // casas vazias seguidas (sem ponto do GPS) que a linha atravessa por reta
 export const ANTERIORES_N = 3;             // faixa: as últimas voltas fechadas em linha sólida (Flávio 06/11)
 export const FREOU_NO_PONTO_M = 5;         // erro 10 (07/11): régua ÚNICA do «freou no ponto» — até 5 m da referência = no ponto
@@ -302,8 +329,8 @@ function taparBuracos(arr, ate, arred) {
 /** Linha fina da faixa: FAIXA_FINA casas de km/h médio e de G longitudinal médio (− freia, + acelera). Com o zero do box
  *  o G é o do acelerômetro do RaceBox (a mesma régua da barra e do mapa da freada); sem ele, o G pela velocidade do GPS. */
 export function linhaFina(perfil, fechada) {
-  const N = FAIXA_FINA, sk = new Array(N).fill(0), nk = new Array(N).fill(0), sg = new Array(N).fill(0), ng = new Array(N).fill(0);
-  if (!perfil || !perfil.length) return { kmh: new Array(N).fill(null), g: new Array(N).fill(null), ate: -1, gFonte: null };
+  const N = FAIXA_FINA, sk = new Array(N).fill(0), nk = new Array(N).fill(0), sg = new Array(N).fill(0), ng = new Array(N).fill(0), st = new Array(N).fill(0), nt = new Array(N).fill(0);
+  if (!perfil || !perfil.length) return { kmh: new Array(N).fill(null), g: new Array(N).fill(null), ate: -1, gFonte: null, fase: '.'.repeat(N) };
   const vale = naVolta(perfil, fechada);
   const temZero = perfil.some(q => q.z === true && typeof q.gl === 'number');
   const gv = temZero ? null : gPelaVelocidade(perfil);
@@ -313,13 +340,14 @@ export function linhaFina(perfil, fechada) {
     if (!vale(q)) continue;
     const k = Math.min(N - 1, Math.floor(q.p * N));
     if (q.kmh != null) { sk[k] += q.kmh; nk[k]++; }
+    if (typeof q.t === 'number') { st[k] += q.t; nt[k]++; }
     const g = temZero ? (q.z === true && typeof q.gl === 'number' ? q.gl : null) : gv[i];
     if (g != null && Number.isFinite(g)) { sg[k] += g; ng[k]++; }
     if (k > ate) ate = k;
   }
   const kmh = taparBuracos(sk.map((x, k) => (nk[k] ? r1(x / nk[k]) : null)), ate, r1);
   const g = taparBuracos(sg.map((x, k) => (ng[k] ? r2(x / ng[k]) : null)), ate, r2);
-  return { kmh, g, ate, gFonte: temZero ? 'acelerometro' : 'velocidade' };
+  return { kmh, g, ate, gFonte: temZero ? 'acelerometro' : 'velocidade', fase: fasesDaLinha(g, ate, kmh, st.map((x, k) => (nt[k] ? x / nt[k] : null))) };
 }
 
 /** Perfil da volta → casas por posição: km/h médio, o instante em que o carro chegou à casa e as freadas. */
@@ -866,8 +894,8 @@ export function criarCerebroTvBlocosGps() {
         // largura = base + extra × min(1, |G| / gCheio) — engrossa no freio forte e afina ao soltar (trail braking).
         fina: (cm || ca) ? {
           casas: FAIXA_FINA, gCheio: FAIXA_G_CHEIO, freioG: SOLTOU_G,
-          melhor: cm ? { kmh: cm.fina.kmh, g: cm.fina.g, gFonte: cm.fina.gFonte } : null,
-          atual: ca ? { kmh: ca.fina.kmh, g: ca.fina.g, ate: ca.fina.ate, gFonte: ca.fina.gFonte } : null,
+          melhor: cm ? { kmh: cm.fina.kmh, g: cm.fina.g, gFonte: cm.fina.gFonte, fase: cm.fina.fase } : null,
+          atual: ca ? { kmh: ca.fina.kmh, g: ca.fina.g, ate: ca.fina.ate, gFonte: ca.fina.gFonte, fase: ca.fina.fase } : null,
         } : null,
       };
     }

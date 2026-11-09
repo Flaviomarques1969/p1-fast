@@ -8735,8 +8735,8 @@ html,body{
   .tv-faixa .fx-melhor polyline{stroke-width:1.4;stroke-opacity:.8;}
   .tv-faixa .fx-atual polyline{stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;}
   .tv-faixa .fx-grade{stroke:rgba(245,240,224,0.10);stroke-width:0.5;}
-  .tv-faixa .fx-forca-a{fill:#FF5A4E;fill-opacity:.85;} .tv-faixa .fx-forca-m{fill:none;stroke:#D4AF37;stroke-opacity:.95;stroke-width:1.2;stroke-linejoin:round;}
-  .tv-faixa .fx-forca-base{stroke:#F5EBDC;stroke-opacity:.22;stroke-width:.5;}
+  .tv-faixa .fx-fase-F{fill:#FF5A4E;} .tv-faixa .fx-fase-A{fill:#38BCFF;} .tv-faixa .fx-fase-R{fill:#9AA3B2;}
+  .tv-faixa .fx-bm{opacity:.8;} .tv-faixa .fx-bm-ouro{stroke:#D4AF37;stroke-opacity:.95;stroke-width:1.2;}
   .tv-faixa .fx-ganha{fill:#3FE08C;fill-opacity:.8;} .tv-faixa .fx-perde{fill:#FFB347;fill-opacity:.8;}
   .tv-faixa .fx-cursor{stroke:#FFFFFF;stroke-width:1;stroke-opacity:.85;}
   .tv-faixa .fx-pe{display:flex;flex-wrap:nowrap;gap:8px;font-size:6px;letter-spacing:.12em;text-transform:uppercase;color:rgba(245,240,224,0.55);white-space:nowrap;}
@@ -9496,10 +9496,11 @@ html,body{
   // GPS por posição — DOURADA a melhor volta válida, AZUL a atual e VERMELHA onde a atual está freando — e, embaixo,
   // as freadas de cada uma (melhor em dourado, atual em vermelho) para ver quem freou antes. Pinta s.faixa do cérebro.
   var faixaEl = null, faixaHtml = '';
-  // 09/11 (Flávio: «a frenagem varia, aperta mais [...] aperta menos [...] oscila, você não está fazendo isso no gráfico»):
-  // as 2 barrinhas de altura fixa das freadas (FM/FA) viraram a FORÇA DO FREIO casa a casa (~5 m) entre FR0 e FR1 —
-  // altura −G/gCheio do cérebro; atual em área vermelha, melhor em contorno dourado. Mesma régua do app (corridasDoFreio).
-  var FX = { W: 200, V0: 2, V1: 54, FR0: 57, FR1: 75, D0: 78, D1: 97 };
+  // 09/11 ~20h3x (Flávio: «volta com o gráfico de barrinha, pode colocar freada, aceleração e rolagem»): a área «força do
+  // freio» (15h24) saiu; voltaram as 2 barrinhas — melhor FM (com o traço dourado por cima) e atual FA — pintadas casa a casa
+  // (~5 m) pela FASE do cérebro (fina.melhor.fase / fina.atual.fase: F freada, A aceleração, R rolagem). A velocidade V0–V1
+  // ficou mais alta (54 → 64) e a força da freada mora agora na própria linha (fxLinhaForca: largura e tom pelo |G|).
+  var FX = { W: 200, V0: 2, V1: 64, FM0: 66.5, FM1: 70.5, FA0: 72, FA1: 76, D0: 78, D1: 97 };
   function fxX(k, n){ return ((k + 0.5) / n * FX.W).toFixed(1); }
   // ESCALA FIXA (Flávio 28/10: "às vezes muda a posição quando está em operação; tem que ficar absolutamente fixo —
   // marcou, fica naquele lugar"): era recalculada a cada quadro pela volta em curso e trocou 17 vezes em 200 s da 21/06
@@ -9515,44 +9516,39 @@ html,body{
     for(var k = de; k <= ate; k++){ if(kmh[k] == null){ fecha(); continue; } pts.push(fxX(k, n) + ',' + fxY(kmh[k], e)); }
     fecha(); return out;
   }
-  // traço da atual pela FORÇA (Flávio 09/11: «a frenagem [...] desce sempre reta [...] coloca ela mostrando a realidade»):
-  // casa a casa da linha fina do cérebro, vermelho abaixo de fina.freioG e azul fora, largura 1,9 + 3,6 × |G|/gCheio
-  // (em oitavos, para juntar as casas seguidas numa polyline só). A régua mora no cérebro (f.fina), o app desenha igual.
-  var FX_BASE = 1.9, FX_EXTRA = 3.6;
-  function fxLarg(g, fi){ return g == null ? FX_BASE : FX_BASE + FX_EXTRA * Math.round(Math.min(1, Math.abs(g) / fi.gCheio) * 8) / 8; }
-  function fxLinhaForca(L, fi, e){
-    var n = fi.casas, out = '', pts = [], chave = null, ate = L.ate != null ? L.ate : n - 1;
-    function fecha(){ if(pts.length > 1) out += '<polyline points="' + pts.join(' ') + '" fill="none" stroke="' + chave.cor + '" style="stroke-width:' + chave.w.toFixed(2) + 'px" data-fx-g="' + chave.t + '" vector-effect="non-scaling-stroke"/>'; pts = []; chave = null; }
+  // traço pela FORÇA (Flávio 09/11: «a frenagem [...] desce sempre reta [...] coloca ela mostrando a realidade»; ~20h3x:
+  // «melhore o desenho da linha contínua [...] especialmente na freada»): casa a casa da linha fina do cérebro, q = |G|/gCheio
+  // (teto 1, em oitavos para juntar casas seguidas numa polyline só). ATUAL: na freada (G ≤ fina.freioG) vermelho com largura
+  // 1,6 + 5,4 × q e opacidade 0,45 + 0,55 × q — aperta mais = grosso e forte, alivia = fino e apagado; fora, azul 1,9 + 3,6 × q.
+  // MELHOR: dourado 1,4 fora da freada; na freada 1,4 + 3,0 × q e opacidade 0,5 + 0,5 × q. O app desenha com a MESMA tabela.
+  var FX_TRACO = {
+    atual:  { freio: { cor: '#FF5A4E', w0: 1.6, w1: 5.4, o0: 0.45, o1: 0.55 }, fora: { cor: '#38BCFF', w0: 1.9, w1: 3.6, o0: 1, o1: 0 } },
+    melhor: { freio: { cor: '#D4AF37', w0: 1.4, w1: 3.0, o0: 0.5, o1: 0.5 },   fora: { cor: '#D4AF37', w0: 1.4, w1: 0, o0: 0.8, o1: 0 } }
+  };
+  function fxQ(g, fi){ return g == null ? 0 : Math.round(Math.min(1, Math.abs(g) / fi.gCheio) * 8) / 8; }
+  function fxLinhaForca(L, fi, e, quem){
+    var T = FX_TRACO[quem || 'atual'], n = fi.casas, out = '', pts = [], chave = null, ate = L.ate != null ? L.ate : n - 1;
+    function fecha(){ if(pts.length > 1) out += '<polyline points="' + pts.join(' ') + '" fill="none" stroke="' + chave.cor + '" style="stroke-width:' + chave.w.toFixed(2) + 'px;stroke-opacity:' + chave.o.toFixed(3) + '" data-fx-g="' + chave.t + '" vector-effect="non-scaling-stroke"/>'; pts = []; chave = null; }
     for(var k = 0; k <= ate; k++){
       if(L.kmh[k] == null){ fecha(); continue; }
-      var g = L.g ? L.g[k] : null, fr = g != null && g <= fi.freioG;
-      var c = { cor: fr ? '#FF5A4E' : '#38BCFF', w: fxLarg(g, fi), t: fr ? 'freio' : 'acel' };
+      var g = L.g ? L.g[k] : null, fr = g != null && g <= fi.freioG, r = fr ? T.freio : T.fora, q = fxQ(g, fi);
+      var c = { cor: r.cor, w: r.w0 + r.w1 * q, o: r.o0 + r.o1 * q, t: fr ? 'freio' : 'acel' };
       var p = fxX(k, n) + ',' + fxY(L.kmh[k], e);
-      if(chave && (chave.cor !== c.cor || chave.w !== c.w)){ var ult = pts[pts.length - 1]; fecha(); pts.push(ult); }   // emenda sem buraco
+      if(chave && (chave.cor !== c.cor || chave.w !== c.w || chave.o !== c.o)){ var ult = pts[pts.length - 1]; fecha(); pts.push(ult); }   // emenda sem buraco
       chave = c; pts.push(p);
     }
     fecha(); return out;
   }
-  // pedaços da força do freio: casa com G ≤ freioG sobe −G/gCheio (teto 1), fora fica na base; uma casa de base de cada lado
-  function fxCorridasFreio(L, fi){
-    if(!L || !L.g) return [];
-    var n = fi.casas, gs = L.g, ate = Math.min(L.ate != null ? L.ate : n - 1, gs.length - 1, n - 1), runs = [], cur = [];
-    function h(i){ var g = gs[i]; return g == null ? null : (g <= fi.freioG ? Math.min(1, -g / fi.gCheio) : 0); }
-    function fecha(){ if(cur.length > 1) runs.push(cur); cur = []; }
-    for(var i = 0; i <= ate; i++){
-      var hi = h(i);
-      if(hi == null){ fecha(); continue; }
-      var viz = (i > 0 && (h(i - 1) || 0) > 0) || (i < ate && (h(i + 1) || 0) > 0);
-      if(hi > 0 || viz) cur.push([(i + 0.5) / n * FX.W, FX.FR1 - hi * (FX.FR1 - FX.FR0)]); else fecha();
+  // barrinha da fase (09/11 ~20h3x): pedaços seguidos da mesma fase (fina.*.fase do cérebro) viram um retângulo de y0 a y1
+  function fxBarraFase(L, fi, y0, y1){
+    if(!L || typeof L.fase !== 'string') return '';
+    var n = fi.casas, s = L.fase, out = '';
+    for(var i = 0; i < s.length;){
+      var j = i; while(j + 1 < s.length && s[j + 1] === s[i]) j++;
+      if(s[i] !== '.') out += '<rect class="fx-fase-' + s[i] + '" data-fx-fase="' + s[i] + '" x="' + (i / n * FX.W).toFixed(2) + '" y="' + y0 + '" width="' + ((j - i + 1) / n * FX.W).toFixed(2) + '" height="' + (y1 - y0) + '"/>';
+      i = j + 1;
     }
-    fecha(); return runs;
-  }
-  function fxForca(L, fi, area){
-    return fxCorridasFreio(L, fi).map(function(r){
-      var pts = r.map(function(q){ return q[0].toFixed(2) + ',' + q[1].toFixed(2); });
-      if(area) return '<polygon class="fx-forca-a" points="' + r[0][0].toFixed(2) + ',' + FX.FR1 + ' ' + pts.join(' ') + ' ' + r[r.length - 1][0].toFixed(2) + ',' + FX.FR1 + '"/>';
-      return '<polyline class="fx-forca-m" points="' + pts.join(' ') + '" vector-effect="non-scaling-stroke"/>';
-    }).join('');
+    return out;
   }
   function fxS(x){ return (x > 0 ? '+' : x < 0 ? '−' : '') + Math.abs(x).toFixed(2).replace('.', ',') + ' s'; }
   function desenharFaixa(f){
@@ -9569,7 +9565,7 @@ html,body{
       var n = f.casas, e = fxEscala(), svg = '<svg viewBox="0 0 ' + FX.W + ' 100" preserveAspectRatio="none">';
       f.curvas.forEach(function(c){
         var x0 = c.de * FX.W, x1 = (c.ate >= c.de ? c.ate : c.ate + 1) * FX.W;   // curva que cruza a chegada fica até a borda
-        svg += '<rect class="fx-curva" x="' + x0.toFixed(1) + '" y="' + FX.V0 + '" width="' + Math.max(0.5, Math.min(FX.W, x1) - x0).toFixed(1) + '" height="' + (FX.FR1 - FX.V0) + '"/>';
+        svg += '<rect class="fx-curva" x="' + x0.toFixed(1) + '" y="' + FX.V0 + '" width="' + Math.max(0.5, Math.min(FX.W, x1) - x0).toFixed(1) + '" height="' + (FX.FA1 - FX.V0) + '"/>';
       });
       for(var gv = e.lo + 20; gv < e.hi; gv += 20) svg += '<line class="fx-grade" x1="0" x2="' + FX.W + '" y1="' + fxY(gv, e) + '" y2="' + fxY(gv, e) + '" vector-effect="non-scaling-stroke"/>';
       // as voltas anteriores (Flávio 06/11: "marcações em cores diferentes, em linha sólida [...] a constância das últimas
@@ -9580,12 +9576,12 @@ html,body{
       }
       var fi = f.fina || null;
       if(f.melhor){
-        svg += '<g class="fx-melhor">' + (fi && fi.melhor ? fxLinha(fi.melhor.kmh, fi.casas, 0, fi.casas - 1, e, '#D4AF37')
+        svg += '<g class="fx-melhor">' + (fi && fi.melhor ? fxLinhaForca(fi.melhor, fi, e, 'melhor')
           : fxLinha(f.melhor.kmh, n, 0, n - 1, e, '#D4AF37')) + '</g>';
       }
       if(f.atual){
         var ln;
-        if(fi && fi.atual) ln = fxLinhaForca(fi.atual, fi, e);
+        if(fi && fi.atual) ln = fxLinhaForca(fi.atual, fi, e, 'atual');
         else {
           ln = fxLinha(f.atual.kmh, n, 0, f.atual.ate, e, '#38BCFF');
           f.atual.freadas.forEach(function(z){   // por cima da azul, o trecho da freada em vermelho
@@ -9594,11 +9590,10 @@ html,body{
         }
         svg += '<g class="fx-atual"' + (fi && fi.atual ? ' data-fx-fina="' + fi.casas + '"' : '') + '>' + ln + '</g>';
       }
-      // força do freio: base, régua da metade, atual (área vermelha) e, por cima, a melhor (contorno dourado)
-      svg += '<line class="fx-forca-base" x1="0" x2="' + FX.W + '" y1="' + FX.FR1 + '" y2="' + FX.FR1 + '" vector-effect="non-scaling-stroke"/>'
-        + '<line class="fx-grade" x1="0" x2="' + FX.W + '" y1="' + ((FX.FR0 + FX.FR1) / 2) + '" y2="' + ((FX.FR0 + FX.FR1) / 2) + '" vector-effect="non-scaling-stroke"/>';
-      if(fi && f.atual) svg += '<g data-fx-forca="atual">' + fxForca(fi.atual, fi, true) + '</g>';
-      if(fi && f.melhor) svg += '<g data-fx-forca="melhor">' + fxForca(fi.melhor, fi, false) + '</g>';
+      // as 2 barrinhas por fase: melhor (traço dourado por cima) e, embaixo, a atual — freada · aceleração · rolagem
+      if(fi && f.melhor && fi.melhor) svg += '<g class="fx-bm" data-fx-barra="melhor">' + fxBarraFase(fi.melhor, fi, FX.FM0, FX.FM1) + '</g>'
+        + '<line class="fx-bm-ouro" x1="0" x2="' + FX.W + '" y1="' + (FX.FM0 - 0.6) + '" y2="' + (FX.FM0 - 0.6) + '" vector-effect="non-scaling-stroke"/>';
+      if(fi && f.atual && fi.atual) svg += '<g data-fx-barra="atual">' + fxBarraFase(fi.atual, fi, FX.FA0, FX.FA1) + '</g>';
       // Δ por posição: verde = ganhando da melhor (barra para cima), âmbar = perdendo (para baixo)
       var dm = 0.3; (f.delta || []).forEach(function(d){ if(d != null) dm = Math.max(dm, Math.abs(d)); });
       var meio = (FX.D0 + FX.D1) / 2, meia = (FX.D1 - FX.D0) / 2;
@@ -9619,13 +9614,13 @@ html,body{
             return '<span style="left:' + (Math.min(0.97, Math.max(0.03, meio)) * 100).toFixed(1) + '%">' + esc(c.nome.replace(/^CURVA (DA |DO |DE )?/, '')) + '</span>';
           }).join('') + '</div>'
         + '<div class="fx-g">' + svg + '</div>'
-        + '<div class="fx-pe"><span><i style="background:#38BCFF"></i>atual</span><span><i style="background:#FF5A4E"></i>freando · força do freio</span>'
-        // erro 7 (07/11): a freada da faixa cai numa casa de ~27 m — a legenda diz o tamanho (do cérebro, f.casaM)
-        + '<span><i style="background:#D4AF37"></i>melhor</span><span><i style="background:#3FE08C"></i>ganha</span><span><i style="background:#FFB347"></i>perde</span>'
+        + '<div class="fx-pe"><span><i style="background:#38BCFF"></i>atual · aceleração</span><span><i style="background:#FF5A4E"></i>freada</span>'
+        + '<span><i style="background:#9AA3B2"></i>rolagem</span>'
+        + '<span><i style="background:#D4AF37"></i>melhor (barra de cima)</span><span><i style="background:#3FE08C"></i>ganha</span><span><i style="background:#FFB347"></i>perde</span>'
         + (f.anteriores && f.anteriores.length ? '<span data-fx-ant-leg>' + f.anteriores.map(function(a, i){
             return '<i style="background:' + FX_ANT_COR[a.n % 3] + ';opacity:' + FX_ANT_OP[i] + '"></i>v' + a.n + (a.valida ? '' : '*');
           }).join(' ') + (f.anteriores.some(function(a){ return !a.valida; }) ? ' <span style="letter-spacing:0">*não vale</span>' : '') + '</span>' : '')
-        + '<span class="fx-fonte" data-fx-escala>' + e.lo + '–' + e.hi + ' km/h' + (fi ? ' · freio 0–' + String(fi.gCheio).replace('.', ',') + ' G' : '') + ' · RaceBox</span></div>';
+        + '<span class="fx-fonte" data-fx-escala>' + e.lo + '–' + e.hi + ' km/h' + (fi ? ' · traço grosso = freio forte (' + String(fi.gCheio).replace('.', ',') + ' G)' : '') + ' · RaceBox</span></div>';
     }
     if(h !== faixaHtml){ faixaEl.innerHTML = h; faixaHtml = h; }
     faixaEl.classList.toggle('tv-parado', !(window.__tvGps && window.__tvGps.fresco));

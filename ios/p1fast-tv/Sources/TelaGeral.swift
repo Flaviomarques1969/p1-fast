@@ -1808,33 +1808,33 @@ struct FaixaVolta: View {
     let f: Blocos.Faixa?
     let parado: Bool
 
-    // FX do mockup: largura 200 × altura 100; velocidade V0–V1, FORÇA DO FREIO FR0–FR1, diferença D.
-    // 09/11 (Flávio: «a frenagem varia, aperta mais [...] aperta menos [...] oscila, você não está fazendo isso no gráfico»):
-    // na gravação de 31/10 a força oscila de −0,3 a −0,8 G dentro de uma freada, mas a velocidade cai 2 a 4 km/h a cada 5 m —
-    // na escala da volta inteira isso some e a linha parece reta. As 2 barrinhas de altura fixa (melhor FM, atual FA) viraram a
-    // faixa da força casa a casa (~5 m): altura = −G/gCheio do cérebro; atual = área vermelha, melhor = contorno dourado.
-    static let W = 200.0, V0 = 2.0, V1 = 54.0, FR0 = 57.0, FR1 = 75.0, D0 = 78.0, D1 = 97.0
+    // FX do mockup: largura 200 × altura 100; velocidade V0–V1, barrinhas melhor FM e atual FA, diferença D.
+    // 09/11 ~20h3x (Flávio: «volta com o gráfico de barrinha, pode colocar freada, aceleração e rolagem»): a área «força do
+    // freio» (15h24) saiu; voltaram as 2 barrinhas, pintadas casa a casa (~5 m) pela FASE do cérebro (fina.*.fase: F freada,
+    // A aceleração, R rolagem). A velocidade ganhou altura (V1 54 → 64) e a força da freada mora na própria linha (traço).
+    static let W = 200.0, V0 = 2.0, V1 = 64.0, FM0 = 66.5, FM1 = 70.5, FA0 = 72.0, FA1 = 76.0, D0 = 78.0, D1 = 97.0
     private static let lo = 60.0, hi = 180.0
 
-    /// Força do freio em pedaços (unidades do FX: x 0–W, y FR0–FR1). Casa com G ≤ freioG sobe −G/gCheio (teto 1); fora disso
-    /// fica na base. Cada pedaço é uma freada com uma casa de base de cada lado; casa sem leitura corta o pedaço.
-    static func corridasDoFreio(_ L: Blocos.Faixa.Fina.L?, _ fi: Blocos.Faixa.Fina) -> [[CGPoint]] {
-        guard let L, let gs = L.g else { return [] }
-        let nf = fi.casas, ate = min(L.ate ?? (nf - 1), gs.count - 1, nf - 1)
-        guard ate >= 1 else { return [] }
-        func h(_ i: Int) -> Double? { guard let g = gs[i] else { return nil }; return g <= fi.freioG ? min(1, -g / fi.gCheio) : 0 }
-        var runs: [[CGPoint]] = [], atual: [CGPoint] = []
-        func fecha() { if atual.count > 1 { runs.append(atual) }; atual = [] }
-        for i in 0...ate {
-            guard let hi = h(i) else { fecha(); continue }
-            let vizinhoFreia = (i > 0 && (h(i - 1) ?? 0) > 0) || (i < ate && (h(i + 1) ?? 0) > 0)
-            if hi > 0 || vizinhoFreia {
-                atual.append(CGPoint(x: (Double(i) + 0.5) / Double(nf) * W, y: FR1 - hi * (FR1 - FR0)))
-            } else { fecha() }
+    /// Pedaços da barrinha da fase: (de, até, letra) em casas, juntando casas seguidas da mesma fase; '.' não desenha.
+    static func pedacosDaFase(_ fase: String?) -> [(Int, Int, Character)] {
+        guard let fase else { return [] }
+        let c = Array(fase); var out: [(Int, Int, Character)] = [], i = 0
+        while i < c.count {
+            var j = i
+            while j + 1 < c.count && c[j + 1] == c[i] { j += 1 }
+            if c[i] != "." { out.append((i, j, c[i])) }
+            i = j + 1
         }
-        fecha()
-        return runs
+        return out
     }
+    static func corDaFase(_ l: Character) -> Color { l == "F" ? CorG.freio : l == "A" ? CorG.acel : CorG.alivio }
+
+    /// traço pela FORÇA — a MESMA tabela da TV web (mockup FX_TRACO). q = |G|/gCheio em oitavos (teto 1).
+    /// atual: freada vermelho 1,6 + 5,4 × q, opacidade 0,45 + 0,55 × q; fora azul 1,9 + 3,6 × q.
+    /// melhor: freada dourado 1,4 + 3,0 × q, opacidade 0,5 + 0,5 × q; fora dourado 1,4, opacidade 0,8.
+    struct Traco { let cor: Color; let w0: Double; let w1: Double; let o0: Double; let o1: Double }
+    static let tracoAtual = (freio: Traco(cor: CorG.freio, w0: 1.6, w1: 5.4, o0: 0.45, o1: 0.55), fora: Traco(cor: CorG.acel, w0: 1.9, w1: 3.6, o0: 1, o1: 0))
+    static let tracoMelhor = (freio: Traco(cor: Cor.ouro, w0: 1.4, w1: 3.0, o0: 0.5, o1: 0.5), fora: Traco(cor: Cor.ouro, w0: 1.4, w1: 0, o0: 0.8, o1: 0))
 
     var body: some View {
         VStack(alignment: .leading, spacing: 4 * k) {
@@ -1892,7 +1892,7 @@ struct FaixaVolta: View {
 
     private func pe(_ f: Blocos.Faixa) -> some View {
         HStack(spacing: 7 * k) {
-            item(CorG.acel, "atual"); item(CorG.freio, "freando · força do freio"); item(Cor.ouro, "melhor")
+            item(CorG.acel, "atual · aceleração"); item(CorG.freio, "freada"); item(CorG.alivio, "rolagem"); item(Cor.ouro, "melhor (barra de cima)")
             item(CorG.verde, "ganha"); item(CorG.laranja, "perde")
             if let ant = f.anteriores, !ant.isEmpty {
                 HStack(spacing: 6 * k) {
@@ -1906,7 +1906,7 @@ struct FaixaVolta: View {
                 }
             }
             Spacer(minLength: 0)
-            Text("60–180 KM/H" + (f.fina.map { " · FREIO 0–" + String(format: "%.1f", $0.gCheio).replacingOccurrences(of: ".", with: ",") + " G" } ?? "")
+            Text("60–180 KM/H" + (f.fina.map { " · TRAÇO GROSSO = FREIO FORTE (" + String(format: "%.1f", $0.gCheio).replacingOccurrences(of: ".", with: ",") + " G)" } ?? "")
                  + " · RACEBOX").foregroundColor(Cor.ouro.opacity(0.7))
         }
         .font(fg(8, k, mono: true)).tracking(8 * 0.12 * k).foregroundColor(Cor.texto1.opacity(0.55))
@@ -1944,7 +1944,7 @@ struct FaixaVolta: View {
 
         for c in f.curvas {
             let x0 = c.de * W, x1 = (c.ate >= c.de ? c.ate : c.ate + 1) * W
-            ctx.fill(retangulo(x0, Self.V0, max(0.5, min(W, x1) - x0), Self.FR1 - Self.V0), with: .color(Cor.ouro.opacity(0.07)))
+            ctx.fill(retangulo(x0, Self.V0, max(0.5, min(W, x1) - x0), Self.FA1 - Self.V0), with: .color(Cor.ouro.opacity(0.07)))
         }
         var gv = Self.lo + 20
         while gv < Self.hi {
@@ -1956,26 +1956,12 @@ struct FaixaVolta: View {
         for ia in stride(from: ant.count - 1, through: 0, by: -1) {
             linha(ant[ia].kmh, 0, n - 1, CorG.anteriores[ant[ia].n % 3].opacity(CorG.opAnteriores[min(ia, 2)]), 1 * k)
         }
-        // FORÇA DO FREIO (09/11): os trechos da linha em que a casa freia (corridasDoFreio, mesma régua da TV web)
-        func forca(_ L: Blocos.Faixa.Fina.L?, _ fi: Blocos.Faixa.Fina, area: Color?, contorno: Color?) {
-            for run in Self.corridasDoFreio(L, fi) {
-                let pts = run.map { CGPoint(x: X($0.x), y: Y($0.y)) }
-                if let area {
-                    var p = Path(); p.move(to: CGPoint(x: pts[0].x, y: Y(Self.FR1)))
-                    for q in pts { p.addLine(to: q) }
-                    p.addLine(to: CGPoint(x: pts[pts.count - 1].x, y: Y(Self.FR1))); p.closeSubpath()
-                    ctx.fill(p, with: .color(area))
-                }
-                if let contorno {
-                    var p = Path(); p.move(to: pts[0]); for q in pts.dropFirst() { p.addLine(to: q) }
-                    ctx.stroke(p, with: .color(contorno), style: StrokeStyle(lineWidth: 1.2 * k, lineCap: .round, lineJoin: .round))
-                }
+        // barrinha da fase (09/11 ~20h3x): pedaços seguidos da mesma fase do cérebro, de y0 a y1
+        func barraFase(_ L: Blocos.Faixa.Fina.L?, _ fi: Blocos.Faixa.Fina, _ y0: Double, _ y1: Double, _ op: Double) {
+            for (de, ate, l) in Self.pedacosDaFase(L?.fase) {
+                let x0 = Double(de) / Double(fi.casas) * W, x1 = Double(ate + 1) / Double(fi.casas) * W
+                ctx.fill(retangulo(x0, y0, x1 - x0, y1 - y0), with: .color(Self.corDaFase(l).opacity(op)))
             }
-        }
-        // linha de base da força e a régua da metade (0,6 G)
-        for (y, op) in [(Self.FR1, 0.22), (Self.FR1 - 0.5 * (Self.FR1 - Self.FR0), 0.08)] {
-            var l = Path(); l.move(to: CGPoint(x: 0, y: Y(y))); l.addLine(to: CGPoint(x: tam.width, y: Y(y)))
-            ctx.stroke(l, with: .color(CorG.creme.opacity(op)), lineWidth: 0.5 * k)
         }
         // linha fina do cérebro (09/11): melhor e atual em ~5 m por casa, no lugar das casas de ~27 m
         func linhaFina(_ kmh: [Double?], _ nf: Int, _ ate: Int, _ cor: Color, _ largura: CGFloat) {
@@ -1989,36 +1975,37 @@ struct FaixaVolta: View {
             }
             fecha()
         }
-        /// traço da atual pela FORÇA (a mesma régua da TV web, mockup fxLinhaForca): vermelho com G ≤ freioG, azul fora;
-        /// largura 1,9 + 3,6 × |G|/gCheio em oitavos — engrossa no freio forte, afina ao soltar (trail braking).
-        func linhaForca(_ L: Blocos.Faixa.Fina.L, _ fi: Blocos.Faixa.Fina) {
+        /// traço pela FORÇA (a mesma tabela da TV web, mockup FX_TRACO): na freada (G ≤ freioG) engrossa e acende com |G|
+        /// — aperta mais = grosso e forte, alivia = fino e apagado (trail braking); fora da freada, a cor da volta.
+        func linhaForca(_ L: Blocos.Faixa.Fina.L, _ fi: Blocos.Faixa.Fina, _ T: (freio: Traco, fora: Traco)) {
             let nf = fi.casas, ate = min(L.ate ?? (nf - 1), L.kmh.count - 1)
             guard ate >= 1 else { return }
-            var trecho = Path(), pontos = 0, cor = CorG.acel, larg: CGFloat = 1.9
-            func fecha() { if pontos > 1 { ctx.stroke(trecho, with: .color(cor), style: StrokeStyle(lineWidth: larg * k, lineCap: .round, lineJoin: .round)) }; trecho = Path(); pontos = 0 }
+            var trecho = Path(), pontos = 0, cor = T.fora.cor, larg: CGFloat = 1.9, opac = 1.0
+            func fecha() { if pontos > 1 { ctx.stroke(trecho, with: .color(cor.opacity(opac)), style: StrokeStyle(lineWidth: larg * k, lineCap: .round, lineJoin: .round)) }; trecho = Path(); pontos = 0 }
             var ultimo: CGPoint? = nil
             for i in 0...ate {
                 guard let v = L.kmh[i] else { fecha(); ultimo = nil; continue }
                 let g = (L.g != nil && i < L.g!.count) ? L.g![i] : nil
-                let c = (g ?? 0) <= fi.freioG && g != nil ? CorG.freio : CorG.acel
-                let w: CGFloat = 1.9 + 3.6 * CGFloat((min(1, abs(g ?? 0) / fi.gCheio) * 8).rounded() / 8)
+                let freia = g != nil && g! <= fi.freioG, r = freia ? T.freio : T.fora
+                let q = g == nil ? 0 : (min(1, abs(g!) / fi.gCheio) * 8).rounded() / 8
+                let c = r.cor, w = CGFloat(r.w0 + r.w1 * q), o = r.o0 + r.o1 * q
                 let pt = CGPoint(x: X((Double(i) + 0.5) / Double(nf) * W), y: Y(fxY(v)))
-                if pontos > 0 && (c != cor || w != larg) { fecha(); if let u = ultimo { trecho.move(to: u); pontos = 1 } }
-                cor = c; larg = w
+                if pontos > 0 && (c != cor || w != larg || o != opac) { fecha(); if let u = ultimo { trecho.move(to: u); pontos = 1 } }
+                cor = c; larg = w; opac = o
                 if pontos == 0 { trecho.move(to: pt) } else { trecho.addLine(to: pt) }
                 pontos += 1; ultimo = pt
             }
             fecha()
         }
         if f.melhor != nil, let fm = f.fina?.melhor, let fi = f.fina {
-            linhaFina(fm.kmh, fi.casas, fi.casas - 1, Cor.ouro.opacity(0.8), 1.4 * k)
+            linhaForca(fm, fi, Self.tracoMelhor)
         } else if let m = f.melhor {
             linha(m.kmh, 0, n - 1, Cor.ouro.opacity(0.8), 1.4 * k)
         }
         if let a = f.atual {
             let ate = a.ate ?? (n - 1)
             if let fi = f.fina, let fa = fi.atual {
-                linhaForca(fa, fi)
+                linhaForca(fa, fi, Self.tracoAtual)
             } else {
                 linha(a.kmh, 0, ate, CorG.acel, 1.9 * k)
                 for z in a.freadas ?? [] {   // por cima da azul, o trecho da freada em vermelho
@@ -2026,11 +2013,14 @@ struct FaixaVolta: View {
                 }
             }
         }
-        // força do freio: a atual em área vermelha e, POR CIMA, o contorno dourado da melhor — onde pisou, quanto apertou e
-        // onde aliviou, casa a casa, das duas
+        // as 2 barrinhas por fase (09/11 ~20h3x): melhor (com o traço dourado por cima) e, embaixo, a atual
         if let fi = f.fina {
-            if f.atual != nil { forca(fi.atual, fi, area: CorG.freio.opacity(0.85), contorno: nil) }
-            if f.melhor != nil { forca(fi.melhor, fi, area: nil, contorno: Cor.ouro.opacity(0.95)) }
+            if f.melhor != nil, fi.melhor != nil {
+                barraFase(fi.melhor, fi, Self.FM0, Self.FM1, 0.8)
+                var l = Path(); l.move(to: CGPoint(x: 0, y: Y(Self.FM0 - 0.6))); l.addLine(to: CGPoint(x: tam.width, y: Y(Self.FM0 - 0.6)))
+                ctx.stroke(l, with: .color(Cor.ouro.opacity(0.95)), lineWidth: 1.2 * k)
+            }
+            if f.atual != nil { barraFase(fi.atual, fi, Self.FA0, Self.FA1, 1) }
         }
         let deltas = f.delta ?? []
         let dm = deltas.reduce(0.3) { r, d in d.map { max(r, abs($0)) } ?? r }
