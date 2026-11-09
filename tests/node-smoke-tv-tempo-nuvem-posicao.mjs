@@ -18,7 +18,7 @@ import { pathToFileURL } from 'node:url';
 const { criarCerebroGpsTv, G_FREIO, G_ACEL } = await import(process.env.CEREBRO ? pathToFileURL(process.env.CEREBRO).href : '../web/command-box/cerebro/cerebro-gps-tv.js');
 const B = await import(process.env.BLOCOS ? pathToFileURL(process.env.BLOCOS).href : '../web/command-box/cerebro/cerebro-tv-blocos-gps.js');
 const { criarCerebroTvBlocosGps, FAIXA_BINS, ANTERIORES_N, TEMPO_ACEL_G, TEMPO_G_TETO_S, NUVEM_G_PASSO, NUVEM_G_LIMITE,
-  ladoNaPista, pontoNoCorte, ASFALTO_MEIA_U, ESCAPE_MEIA_U, VERDE_S, somarNuvemG, faseG } = B;
+  ladoNaPista, pontoNoCorte, ASFALTO_MEIA_U, POSICAO_LIMITE_U, ESCAPE_MEIA_U, VERDE_S, somarNuvemG, faseG } = B;
 import { geoParaCommandBox } from '../web/cockpit/pista-brasilia-commandbox.js';
 
 let ok = 0, fail = 0;
@@ -382,12 +382,12 @@ t('régua ligada: a gravação de 31/10 fecha 4 voltas e a melhor é a 3', V.len
   const difFonte = comCarro.map(x => { const q = x.pa[x.pa.length - 1]; return Math.abs(x.b.posicao.carro.u - ladoFonte(q.x, q.y)); }).sort((p, q) => p - q);
   t('bolinha = a conta da fonte (linha central do mockup) no ponto do carro (máx ≤ 0,06 u do arredondamento; ≥ 400 amostras)',
     comCarro.length >= 400 && difFonte[difFonte.length - 1] <= 0.06, [comCarro.length, difFonte[difFonte.length - 1]]);
-  t('frac = lado ÷ meia largura do asfalto, preso em −1..+1',
+  t('frac = lado ÷ limite da posição (POSICAO_LIMITE_M, medido 09/11), preso em −1..+1',
     // tolerância = o arredondamento do u (0,05) ÷ meia largura + o do frac (0,0005)
-    comCarro.every(x => { const c = x.b.posicao.carro; return Math.abs(c.frac - Math.max(-1, Math.min(1, c.u / ASFALTO_MEIA_U))) <= 0.05 / ASFALTO_MEIA_U + 0.0006; }));
+    comCarro.every(x => { const c = x.b.posicao.carro; return Math.abs(c.frac - Math.max(-1, Math.min(1, c.u / POSICAO_LIMITE_U))) <= 0.05 / POSICAO_LIMITE_U + 0.0006; }));
   const v23 = comCarro.filter(x => x.va.n === 2 || x.va.n === 3);
   const v23alem = v23.filter(x => x.b.posicao.carro.alem);
-  console.log('  (medida) voltas 2-3: ' + v23.length + ' leituras, ' + v23alem.length + ' além da borda real (6 m); maior afastamento '
+  console.log('  (medida) voltas 2-3: ' + v23.length + ' leituras, ' + v23alem.length + ' além do limite da posição (11,5 m); maior afastamento '
     + Math.max(...v23.map(x => Math.abs(x.b.posicao.carro.u))).toFixed(2) + ' u');
   // (a 0,002 u da borda o frac já arredonda para ±1 sem estar além: por isso «≤ 1» do lado de dentro)
   t('voltas 2 e 3 (válidas): além da borda real a bolinha encosta na borda (|frac| = 1, alem) e nunca passa dela',
@@ -398,7 +398,7 @@ t('régua ligada: a gravação de 31/10 fecha 4 voltas e a melhor é a 3', V.len
     v23.some(x => x.b.posicao.carro.lado === 'esquerda') && v23.some(x => x.b.posicao.carro.lado === 'direita'));
   // 07/11: com a linha do desenho finalizado (passa mais perto do caminho do carro) o maior |frac| da volta 3 caiu de > 0,5 para 0,44;
   // o controle continua sendo «não fica parada no meio»: |frac| > 0,3.
-  t('controle: a bolinha usa a largura (|frac| > 0,8 em algum ponto da volta 3 — com o traço de 35 m o máximo era 0,44)', v23.some(x => Math.abs(x.b.posicao.carro.frac) > 0.8),
+  t('controle: a bolinha usa a largura (|frac| > 0,55 em algum ponto da volta 3 — com o traço de 35 m o máximo era 0,44; com o limite de 11,5 m, 09/11, é ~0,66)', v23.some(x => Math.abs(x.b.posicao.carro.frac) > 0.55),
     Math.max(...v23.map(x => Math.abs(x.b.posicao.carro.frac))));
   t('fase da bolinha = fase do G do último ponto (freio/acel/alivio)', amostras.every(x => x.b.posicao.fase === x.faseUlt));
   t('controle: a bolinha fica vermelha (freio) e azul (acel) em algum momento', amostras.some(x => x.b.posicao.fase === 'freio') && amostras.some(x => x.b.posicao.fase === 'acel'));
@@ -454,10 +454,10 @@ t('régua ligada: a gravação de 31/10 fecha 4 voltas e a melhor é a 3', V.len
     const A = TR[kk - 1], Bp = TR[kk], L = Math.hypot(Bp[0] - A[0], Bp[1] - A[1]), rx = -(Bp[1] - A[1]) / L, ry = (Bp[0] - A[0]) / L;   // direita (y para baixo)
     pa[pa.length - 1] = { ...q, x: q.x + rx * w, y: q.y + ry * w };
     return criarCerebroTvBlocosGps().pacote({ ...a0.s, perfilAtual: pa }).posicao; };
-  const mais5 = empurrarMapa(2), mais20 = empurrarMapa(20), mais8 = empurrarMapa(8);
-  t('controle: carro empurrado 2 u (≈ 3,2 m) para a direita → +2 u (±0,3) e frac +0,53', mais5.carro && Math.abs(mais5.carro.u - a0.b.posicao.carro.u - 2) <= 0.3
-    && Math.abs(mais5.carro.frac - a0.b.posicao.carro.frac - 2 / ASFALTO_MEIA_U) <= 0.08, [a0.b.posicao.carro, mais5.carro]);
-  t('controle: carro empurrado 8 u (≈ 12,6 m, além da borda real e dentro da zebra) → bolinha na borda direita (frac +1, alem)',
+  const mais5 = empurrarMapa(2), mais20 = empurrarMapa(20), mais8 = empurrarMapa(10);
+  t('controle: carro empurrado 2 u (≈ 3,2 m) para a direita → +2 u (±0,3) e frac +0,27', mais5.carro && Math.abs(mais5.carro.u - a0.b.posicao.carro.u - 2) <= 0.3
+    && Math.abs(mais5.carro.frac - a0.b.posicao.carro.frac - 2 / POSICAO_LIMITE_U) <= 0.08, [a0.b.posicao.carro, mais5.carro]);
+  t('controle: carro empurrado 10 u (≈ 15,8 m, além do limite de 11,5 m e dentro do escape de 23,7 m) → bolinha na borda direita (frac +1, alem)',
     mais8.carro && mais8.carro.frac === 1 && mais8.carro.alem === true, mais8.carro);
   t('controle: carro empurrado 20 u → fora da pista do mapa: sem bolinha e sem fantasma, com motivo', mais20.carro === null && mais20.ghost === null && /fora da pista/.test(mais20.motivo), mais20);
   // há volta válida, mas a passagem dela neste corte ficou fora da pista do mapa (ao vivo: a saída do box contando como válida,

@@ -167,9 +167,10 @@ t('a régua de pontos por metro sai do carro desenhado ÷ a largura real', regua
 t('controle: a régua enxerga se os pontos por metro virarem número solto', !reguaCarro(TELA.replace(/pontosPorMetroNasRodas: CGFloat = [^\n]+/, 'pontosPorMetroNasRodas: CGFloat = 30')));
 const meiaPista = (src) => /static let meiaPistaNasRodas: CGFloat = larguraPistaM \/ 2 \* pontosPorMetroNasRodas/.test(src);
 t('meia pista nas rodas = 6 m na régua do carro', meiaPista(TELA));
-const xNaRegua = (src) => /func x\(_ frac: Double, _ largura: CGFloat\) -> CGFloat \{ largura \/ 2 \+ CGFloat\(frac\) \* PisoCorrendo\.meiaPistaNasRodas \* k \}/.test(src);
-t('carro e fantasma andam de lado na mesma régua da pista (x usa meiaPistaNasRodas)', xNaRegua(TELA));
-t('controle: a régua enxerga se o x voltar a sair da largura da faixa', !xNaRegua(TELA.replace(/PisoCorrendo\.meiaPistaNasRodas \* k \}/, '(largura / 2 - 9 * k) }')));
+const xNaRegua = (src) => /func x\(_ frac: Double, _ largura: CGFloat\) -> CGFloat \{ largura \/ 2 \+ CGFloat\(frac\) \* PisoCorrendo\.meiaCaminhoDoCarro \* k \}/.test(src)
+  && /static let meiaCaminhoDoCarro: CGFloat = \(larguraPistaM - CarroTraseira\.larguraM\) \/ 2 \* pontosPorMetroNasRodas/.test(src);
+t('carro e fantasma andam de lado na mesma régua da pista (x usa meiaCaminhoDoCarro = meia pista − meio Celta, 09/11)', xNaRegua(TELA));
+t('controle: a régua enxerga se o x voltar a sair da largura da faixa', !xNaRegua(TELA.replace(/PisoCorrendo\.meiaCaminhoDoCarro \* k \}/, '(largura / 2 - 9 * k) }')));
 // 09/11: as chamadas ganharam os parâmetros da curva (tracado/carroXY, curvaAlvo) e quebraram linha — a régua aceita o que vem depois
 const kmhDoQuadro = (src) => /PosicaoNaPista\(k: k, p: modelo\.posicao, parado: parado, kmh: modelo\.quadro\?\.kmh[,)]/.test(src)
   && /PisoCorrendo\(k: k, alvo: parado \? 0 : max\(0, kmh \?\? 0\), esteira: esteira[,)]/.test(src);

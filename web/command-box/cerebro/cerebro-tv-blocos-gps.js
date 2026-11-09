@@ -120,6 +120,14 @@ export const PISTA_LARGURA_M = 12;         // largura REAL do asfalto (a do dese
 // posição: meia largura REAL do asfalto em unidades do mapa (6 m ≈ 3,8 u). Flávio 07/11 ~19h, painel p1fast-grossura-pista-1815
 // item 1 = A: a bolinha mede contra os 12 m reais, não contra o traço desenhado (22 u ≈ 35 m), que ficou só visual (item 2 = A).
 export const ASFALTO_MEIA_U = PISTA_LARGURA_M / 2 * MAPA_U_POR_M;
+// 09/11 (Flávio: «o carro nunca saiu da pista na realidade, então a marcação do limite está errada»): a BORDA DA POSIÇÃO sai
+// dos dados, não do desenho. Medido nas 3 voltas limpas das gravações de 31/10 (fecham na chegada, cobrem a volta toda, sempre
+// ≥ 80 km/h): 14h19 chega a 7,45 e 7,67 m da linha do meio; 16h35 (GPS menos preciso naquela tarde) a 11,17 m. Com a borda em
+// 6 m o carro «saía» em 14–29% dos pontos de toda volta limpa. frac ±1 = 11,5 m (o maior medido, arredondado para cima em
+// 0,5 m); na TV, frac ±1 = roda de fora na borda do asfalto (PisoCorrendo.meiaCaminhoDoCarro). Catraca:
+// tests/node-smoke-tv-limite-pista.mjs (as voltas saem da pasta de gravações, não de lista).
+export const POSICAO_LIMITE_M = 11.5;
+export const POSICAO_LIMITE_U = POSICAO_LIMITE_M * MAPA_U_POR_M;
 export const ESCAPE_MEIA_U = 15;           // meia largura da zebra/escape desenhada (stroke-width 30): além disso = fora da pista
                                             // (box, saída). Entre 3,8 u e 15 u o carro ainda conta na pista: a bolinha encosta na
                                             // borda (alem = true) — a linha desenhada e o GPS erram alguns metros (07/11 ~19h).
@@ -675,13 +683,14 @@ export function criarCerebroTvBlocosGps() {
     if (!q) return null;
     const mPorU = melhorV && melhorV.distM > 0 ? melhorV.distM / COMPRIMENTO : null;   // metros por unidade do mapa
     const base = { base: 'pista do mapa', meiaU: ASFALTO_MEIA_U, meiaM: mPorU ? r1(ASFALTO_MEIA_U * mPorU) : null,
+      limiteU: r2(POSICAO_LIMITE_U), limiteM: POSICAO_LIMITE_M,
       fresco: !!s.fresco, fase: faseG(q), p: q.p,
       gl: q.z === true && typeof q.gl === 'number' ? r2(q.gl) : null };   // força da fase: a luz sob o carro na TV (08/11)
     const u = ladoNaPista(q.x, q.y);
     if (u == null || Math.abs(u) > ESCAPE_MEIA_U) return { ...base, carro: null, ghost: null, verde: null, motivo: 'fora da pista do mapa (box ou saída)' };
-    const ponto = (w) => ({ u: r1(w), frac: r3(Math.max(-1, Math.min(1, w / ASFALTO_MEIA_U))), m: mPorU ? r1(w * mPorU) : null,
-      alem: Math.abs(w) > ASFALTO_MEIA_U });
-    const carro = { ...ponto(u), lado: Math.abs(u) <= POSICAO_CENTRO_FRAC * ASFALTO_MEIA_U ? 'centro' : u < 0 ? 'esquerda' : 'direita' };
+    const ponto = (w) => ({ u: r1(w), frac: r3(Math.max(-1, Math.min(1, w / POSICAO_LIMITE_U))), m: mPorU ? r1(w * mPorU) : null,
+      alem: Math.abs(w) > POSICAO_LIMITE_U });
+    const carro = { ...ponto(u), lado: Math.abs(u) <= POSICAO_CENTRO_FRAC * POSICAO_LIMITE_U ? 'centro' : u < 0 ? 'esquerda' : 'direita' };
     const lista = (s.trechos && s.trechos.lista) || [];
     // sem volta em curso com volta válida guardada não acontece no cérebro do GPS (a 1ª chegada abre a volta antes de qualquer
     // volta fechar); se acontecer, o motivo diz a verdade em vez de «falta volta»

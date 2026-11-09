@@ -1008,7 +1008,8 @@ struct PosicaoNaPista: View {
     /// (na perspectiva, a régua é a largura da pista na altura das rodas: frac ±1 = o carro na borda do asfalto).
     /// 08/11 (Flávio: «deixe o tamanho da pista proporcional ao tamanho do carro»): a meia pista sai em metros reais, na mesma
     /// régua do carro desenhado (PisoCorrendo.meiaPistaNasRodas), e não mais da largura da faixa.
-    private func x(_ frac: Double, _ largura: CGFloat) -> CGFloat { largura / 2 + CGFloat(frac) * PisoCorrendo.meiaPistaNasRodas * k }
+    /// 09/11: o centro do carro anda só até meia pista menos meio carro (meiaCaminhoDoCarro) — frac ±1 = roda na borda.
+    private func x(_ frac: Double, _ largura: CGFloat) -> CGFloat { largura / 2 + CGFloat(frac) * PisoCorrendo.meiaCaminhoDoCarro * k }
 
     /// recorde do trecho agora (o verde do cérebro); com o dado parado, nada aceso
     private var trofeuAceso: Bool { !parado && p?.verde != nil && p?.carro != nil }
@@ -1198,6 +1199,9 @@ struct PisoCorrendo: View {
     static let larguraPistaM: CGFloat = 12
     /// meia largura do asfalto na altura das rodas, em k: é a régua lateral do carro e do fantasma (PosicaoNaPista.x)
     static let meiaPistaNasRodas: CGFloat = larguraPistaM / 2 * pontosPorMetroNasRodas
+    /// 09/11 (Flávio: «o carro nunca saiu da pista»): até onde o CENTRO do carro vai de lado = meia pista menos meio carro.
+    /// frac ±1 (POSICAO_LIMITE_M do cérebro, o máximo medido nas voltas limpas) = roda de fora na borda do asfalto, nunca na zebra.
+    static let meiaCaminhoDoCarro: CGFloat = (larguraPistaM - CarroTraseira.larguraM) / 2 * pontosPorMetroNasRodas
     /// zebra: 1 m de largura e blocos de 1,2 m. DESENHO: o projeto não tem a medida real da zebra de Brasília.
     static let zebraM: CGFloat = 1.0
     static let blocoZebraM: Double = 1.2
