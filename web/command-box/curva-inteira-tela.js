@@ -102,14 +102,19 @@ const ESTILO = '<style data-ci="estilo">' +
   ".cif-tit b{font-weight:700;color:" + T1 + ";margin-left:12px;letter-spacing:.12em}" +
   ".cif-nota{font-size:11.5px;color:" + T3 + ";white-space:nowrap}" +
   ".cif-grade{display:grid;--tw:clamp(168px,29cqw,240px);grid-template-columns:minmax(0,1fr) var(--tw) minmax(0,1fr);--vao:clamp(24px,6cqw,72px)}" +
-  ".cif-quem{align-items:center;margin-bottom:4px;min-height:26px}" +
-  ".cif-lado{display:flex;align-items:center;gap:8px;white-space:nowrap}.cif-lado.e{justify-content:flex-end;padding-right:calc(var(--vao) + 8px)}.cif-lado.d{padding-left:calc(var(--vao) + 8px)}" +
+  ".cif-quem{align-items:start;margin-bottom:4px}" +
+  ".cif-lado{display:flex;align-items:center;gap:8px;white-space:nowrap;min-height:26px}.cif-lado.e{justify-content:flex-end;padding-right:calc(var(--vao) + 8px)}.cif-lado.d{padding-left:calc(var(--vao) + 8px)}" +
+  // nome FEITA + botões das voltas: em dia de pista são 5 voltas comparadas e não cabem numa linha na TV 16:9 (medido 10/11:
+  // 3 botões 110 px fora da caixa) → o nome e os botões correm no MESMO fluxo e quebram em linhas equilibradas (FEITA V26 V27 /
+  // V28 V29 V30), nunca um botão sozinho na ponta; quando cabe numa linha, fica no mesmo lugar de antes (medido: 0 px de diferença)
+  ".cif-lado.d{display:block;white-space:normal;text-wrap:balance;font-size:0;line-height:0;padding-top:1.5px;margin-bottom:-5px}" +
+  ".cif-lado.d>*{vertical-align:top;margin:0 8px 5px 0}.cif-lado.d>.cif-id{height:23px}" +
   ".cif-id{display:inline-flex;align-items:center;gap:8px;font-size:12.5px;font-weight:700;letter-spacing:.2em;color:var(--c)}" +
   ".cif-id i{width:9px;height:9px;border-radius:50%;background:var(--c);box-shadow:0 0 10px var(--c)}" +
   ".cif-id b{font:600 13px " + MONO + ";letter-spacing:0;color:" + T1 + "}" +
   ".cif-v{font:600 12.5px " + MONO + ";padding:3px 11px;border-radius:999px;cursor:pointer;border:1px solid rgba(245,240,224,.15);background:transparent;color:" + T2 + "}" +
   ".cif-v.sel{border-color:rgba(255,140,66,.6);background:rgba(255,140,66,.15);color:#FFB886}" +
-  ".cif-escala{display:flex;align-items:center;gap:8px;padding:0 3%;font:500 11.5px " + MONO + ";color:" + T2 + ";white-space:nowrap}" +
+  ".cif-escala{display:flex;align-items:center;align-self:end;min-height:26px;gap:8px;padding:0 3%;font:500 11.5px " + MONO + ";color:" + T2 + ";white-space:nowrap}" +
   ".cif-escala i{flex:1;height:7px;border-bottom:1px solid rgba(245,240,224,.22)}.cif-escala i:first-child{border-left:1px solid rgba(245,240,224,.22)}.cif-escala i:last-child{border-right:1px solid rgba(245,240,224,.22)}" +
   // o palco é a régua das letras dos marcos: cqw = largura do palco (a mesma da caixa), cqh = ALTURA do palco — na janela
   // larga e baixa a letra obedece à altura, senão os 3 números de um lado encostam um no outro

@@ -21,6 +21,7 @@ import { analisarPontoIdeal, IGUAL_S, MIN_TENDENCIA, PRIORIDADE_FOLGA, MELHORES_
 import { criarFrenagemDaSessao, criarPontoIdealDaSessao, VISOES } from '../web/command-box/cerebro/cerebro-tv-visoes.js';
 import { carregarSessaoReplay } from '../web/command-box/replay-tv.js';
 import { multiplicarParaTeste } from './apoio-ponto-ideal-sintetico.mjs';
+import { telaUnicaDoPonto, plantarNaVisaoPonto } from './apoio-ponto-tela-unica.mjs';
 
 let ok = 0, fail = 0;
 const t = (nome, cond, extra) => { if (cond) { ok++; console.log('  ok ', nome); } else { fail++; console.log('  FAIL', nome, extra !== undefined ? JSON.stringify(extra) : ''); } };
@@ -409,8 +410,17 @@ const ultTela = (T) => !!T && P60.trechos.every(tr => {
 t('A e B: as 5 últimas + a melhor (referência verde); tabela «ÚLTIMAS» com as 5 da mais antiga para a mais recente', ultTela(tela));
 const mapaUlt = (T) => !!T && (() => { const svg = T.piMapa(P60, 0, 'ultimas'); return conta(svg, /data-pix-calor="/g) === 0 && P60.trechos.every(tr => tr.ultimas.every(v => svg.includes('>V' + v + '</text>'))); })();
 t('quadros do mapa no modo 5 últimas: as 5 voltas de cada curva', mapaUlt(tela));
-t('botões: Calor | 5 melhores | 5 últimas | Ideal teórico (camadas que ligam juntas, abre no Calor)', html.includes("[['calor', 'Calor'], ['cinco', '5 melhores'], ['ultimas', '5 últimas'], ['ideal', 'Ideal teórico']]")
-  && html.includes("piModo = { calor: true, cinco: false, ultimas: false, ideal: false }") && html.includes("nv[mm] = !nv[mm];") && html.includes("if(nv.calor || nv.cinco || nv.ultimas) piModo = nv;"));
+// TELA ÚNICA (Flávio 10/11 18h15: «a função de calor não faz sentido como está nem o mapa da pista. pede excluir desta visão
+// ponto ideal de freada. o que vc chama hoje de curva inteira. criando uma tela única.»): os botões das camadas e o mapa
+// SAÍRAM da visão da TV web. Régua única (a mesma da catraca da Curva inteira): tests/apoio-ponto-tela-unica.mjs.
+// O app da Apple TV segue com as camadas dele (checagens do Swift, acima e abaixo) até ele aprovar a tela única na TV web.
+// As seções desta catraca que desenham piMapa / piGraficoA / piGraficoB / piCartao provam peças que SEGUEM NO ARQUIVO sem
+// estar na tela, até ele decidir (painel p1fast-ponto-tela-unica-1832) se os gráficos da pisada entram na tela única.
+t('TV web: tela única — a visão não oferece mais as camadas (Calor | 5 melhores | 5 últimas | Ideal teórico) nem o mapa da pista', telaUnicaDoPonto(html).length === 0, telaUnicaDoPonto(html));
+const camadasDeVolta = plantarNaVisaoPonto(html, "      h += [['calor', 'Calor'], ['cinco', '5 melhores'], ['ultimas', '5 últimas'], ['ideal', 'Ideal teórico']].map(function(m){ return '<button type=\"button\" data-pi-modo=\"' + m[0] + '\">' + m[1] + '</button>'; }).join('');");
+t('controle: a lista de camadas de volta na visão da TV web reprova', !!camadasDeVolta && telaUnicaDoPonto(camadasDeVolta).some(e => /camadas/.test(e)));
+const mapaDeVolta = plantarNaVisaoPonto(html, "      h += '<div class=\"pix-caixa pix-mapa\">' + piMapa(P, i, piModo) + '</div>';");
+t('controle: o mapa da pista de volta na visão da TV web reprova', !!mapaDeVolta && telaUnicaDoPonto(mapaDeVolta).some(e => /mapa da pista/.test(e)));
 const telaTabMelhores = fonteTela.replace('var vsT = ult ? (t.ultimas || []) : (t.cinco || []).slice();', 'var vsT = (t.cinco || []).slice();');
 t('controle: tabela das 5 melhores no modo 5 últimas reprova', telaTabMelhores !== fonteTela && !ultTela(montarTela(telaTabMelhores)));
 
@@ -616,7 +626,7 @@ let pacoteDia31 = null;
   const modelo = readFileSync(new URL('../ios/p1fast-tv/Sources/ModeloTV.swift', import.meta.url), 'utf8');
   t('TV web: sem conta ao vivo e fora do replay, usa criarPontoRecente com pontoIdealDoDia e o selo vem pronto da peça',
     tvWeb.includes("import('/web/command-box/cerebro/ponto-recente.js')") && tvWeb.includes('if(!si && !replay && (!P.ok || !P.trechos.length))')
-    && /pacoteDoDia:\s*function\(s\)\{\s*return pontoIdealDoDia\(s\);\s*\}/.test(tvWeb) && tvWeb.includes('origem = RR.rotulo;') && !tvWeb.includes("'SESSÃO ' + RR.rotulo")
+    && /pacoteDoDia:\s*function\(s\)\{\s*return pontoIdealDoDia\(s, \{ guardarFontes: true \}\);\s*\}/.test(tvWeb) && tvWeb.includes('origem = RR.rotulo;') && !tvWeb.includes("'SESSÃO ' + RR.rotulo")
     && !/criarCasa:\s*function\(\)\{\s*return criarPontoIdealDaSessao/.test(tvWeb) && tvWeb.includes("if(!snap && visao !== 'ponto')"));
   t('app: motor de fundo expõe pontoRecente pela MESMA peça e pontoIdealDoDia; modelo usa o ao vivo quando tem conta e senão o dia recente',
     ponte.includes("import { criarPontoRecente } from '../../../web/command-box/cerebro/ponto-recente.js'") && /pontoRecente\(versaoVista\)/.test(ponte)

@@ -39,6 +39,7 @@ import { analisarPontoIdeal, MELHORES_NA_TELA } from '../web/command-box/cerebro
 import { analisarCurvaInteira, curvaInteiraDoPacote, PERNAS, TOP, FREADA_ANTES_M, FREADA_DEPOIS_M, ALISA_M } from '../web/command-box/cerebro/cerebro-curva-inteira.js';
 import { htmlCurvaInteira } from '../web/command-box/curva-inteira-tela.js';
 import { multiplicarParaTeste } from './apoio-ponto-ideal-sintetico.mjs';
+import { telaUnicaDoPonto, plantarNaVisaoPonto } from './apoio-ponto-tela-unica.mjs';
 
 let ok = 0, fail = 0;
 const t = (nome, cond, extra) => { if (cond) { ok++; console.log('  ok ', nome); } else { fail++; console.log('  FAIL', nome, extra !== undefined ? JSON.stringify(extra) : ''); } };
@@ -317,9 +318,20 @@ console.log('4. desenho (curva-inteira-tela.js): «Onde o tempo vaza» e ligaç�
   const tvWeb = readFileSync(new URL('../_design-reference/mockup-command-box-vista-piloto.html', import.meta.url), 'utf8');
   t('TV web: conta e desenho importados pelo endereço por extenso (o montador do p1box só leva o que acha assim)',
     tvWeb.includes("from '/web/command-box/cerebro/cerebro-curva-inteira.js';") && tvWeb.includes("from '/web/command-box/curva-inteira-tela.js';"));
-  t('TV web: o botão «Curva inteira» só nasce com ?curva= no endereço (não aprovado para o ar)', tvWeb.includes("if(curvaNaUrl != null) h += '</div><div class=\"frx-trechos pix-modo\" data-pix=\"curva-botao\"><button type=\"button\" data-pi-curva")
-    && tvWeb.includes("curvaNaUrl = new URLSearchParams(location.search).get('curva'), curvaLigada = curvaNaUrl === '1';"));
-  t('TV web: a conta chega pela casa (curvaInteiraDoPacote) com a página e o pacote da Frenagem — a tela não calcula', tvWeb.includes('htmlCurvaInteira(FRci ? curvaInteiraDoPacote(frenagem.pagina(), FRci, P) : null, i,'));
+  // TELA ÚNICA (Flávio 10/11 18h15: «a função de calor não faz sentido como está nem o mapa da pista. pede excluir desta
+  // visão ponto ideal de freada. o que vc chama hoje de curva inteira. criando uma tela única.»): a visão Ponto ideal da TV
+  // web é só esta tela — sem camadas, sem mapa, sem botão para alternar, sem ?curva=. Régua única: apoio-ponto-tela-unica.mjs
+  const furosTU = telaUnicaDoPonto(tvWeb);
+  t('TV web: TELA ÚNICA — a visão Ponto ideal é só a Curva inteira (sem camadas/Calor, sem mapa da pista, sem botão para alternar, sem ?curva=)', furosTU.length === 0, furosTU);
+  const plantado = (trecho) => { const x = plantarNaVisaoPonto(tvWeb, trecho); return x == null ? null : telaUnicaDoPonto(x); };   // null = o ponto de plantio sumiu: o controle reprova
+  const acusa = (trecho, re) => { const r = plantado(trecho); return !!r && r.length === 1 && re.test(r[0]); };
+  t('CONTROLE: a lista de camadas (Calor…) de volta na visão → a régua reprova', acusa("      h += '<button type=\"button\" data-pi-modo=\"calor\">Calor</button>';", /camadas/));
+  t('CONTROLE: o mapa da pista de volta na visão → a régua reprova', acusa("      h += piMapa(P, i, piModo);", /mapa da pista/));
+  t('CONTROLE: o botão «Curva inteira» de volta na visão → a régua reprova', acusa("      h += '<button type=\"button\" data-pi-curva>Curva inteira</button>';", /botão/));
+  t('CONTROLE: ?curva= de volta no endereço → a régua reprova', acusa("      var curvaNaUrl = new URLSearchParams(location.search).get('curva');", /curva= no endereço/));
+  t('CONTROLE: um segundo caminho para a Curva inteira (tela com modo) → a régua reprova', acusa("      if(piModo.calor) return h + htmlCurvaInteira(null, i, {}) + '</div>';", /caminho só/));
+  t('CONTROLE: as mesmas palavras só em comentário NÃO reprovam (a régua lê código)', (plantado("      // data-pi-modo · piMapa(P, i, piModo) · data-pi-curva") || ['x']).length === 0);
+  t('TV web: a conta chega pela casa (curvaInteiraDoPacote) com a página e o pacote da Frenagem — a tela não calcula', tvWeb.includes('htmlCurvaInteira(FRci ? curvaInteiraDoPacote(origem ? FD.pagina : frenagem.pagina(), FRci, P) : null, i,'));
 }
 
 // ── 5. o formato da freada (o gráfico grande): força de freada da melhor passagem × a feita ──
@@ -476,6 +488,20 @@ function divFreada(Cx, frx, pix, Rx) {
   t('30 passagens: o desenho leva UMA barra da melhor e UMA da feita (as outras comparadas ficam nos botões, um por comparada), sem NaN', medM.length > 0 && !/NaN|undefined|Infinity/.test(hM)
     && (hM.match(/data-ci-linha="melhor"/g) || []).length === 1 && (hM.match(/data-ci-linha="feita"/g) || []).length === 1 && !/data-ci-linha="fundo"/.test(hM)
     && (hM.match(/data-ci-feita="/g) || []).length === medM[0].freada.passagens.length - 1);
+  // BOTÕES DA FEITA NÃO SAEM DA CAIXA (10/11 ~18h50): em dia de pista são 5 comparadas e os 5 botões não cabem numa linha na TV
+  // 16:9 — medido no Chrome sem janela ANTES do acerto: 3 botões 110 px fora da caixa. O nome FEITA e os botões correm no mesmo
+  // fluxo, que quebra em linhas equilibradas (medido DEPOIS: FEITA + 2 / 3, 0 fora da caixa, e com 2 voltas 0 px de diferença).
+  // O nó não mede tela: prova (a) que o caso de 5 botões existe no desenho e (b) a REGRA DE ESTILO que deixa a linha quebrar,
+  // lida do estilo que a tela realmente emite — contra a regra antiga (controle).
+  const ladoFeita = (hM.match(/<div class="cif-lado d">(.*?)<\/div>/) || [])[1] || '';
+  t('30 passagens: o nome FEITA e os ' + MELHORES_NA_TELA + ' botões das comparadas são irmãos no mesmo bloco (um fluxo só, sem caixa no meio)',
+    new RegExp('^<span class="cif-id"[^>]*><i></i>FEITA</span>(<button type="button" class="cif-v( sel)?"[^>]*>V\\d+</button>){' + MELHORES_NA_TELA + '}$').test(ladoFeita), ladoFeita.slice(0, 200));
+  const quebraFeita = (html) => { const css = (html.match(/<style data-ci="estilo">([\s\S]*?)<\/style>/) || [])[1] || '';
+    const d = (css.match(/\.cif-lado\.d\{[^}]*\}/g) || []).join(''), todos = (css.match(/\.cif-lado\{[^}]*\}/g) || []).join('');
+    return /white-space:nowrap/.test(todos) && /display:block/.test(d) && /white-space:normal/.test(d) && /text-wrap:balance/.test(d) && !/white-space:nowrap/.test(d); };
+  t('estilo: a linha da FEITA quebra em linhas equilibradas (o lado esquerdo segue numa linha só)', quebraFeita(hM));
+  const estiloVelho = hM.replace('.cif-lado.d{display:block;white-space:normal;text-wrap:balance;', '.cif-lado.d{');
+  t('CONTROLE: a regra antiga (FEITA numa linha só, sem quebra) → a régua reprova', estiloVelho !== hM && !quebraFeita(estiloVelho));
 }
 
 // ── 6. o desenho do formato da freada ──
@@ -784,6 +810,71 @@ console.log('8. rolagem · onde focar: o pacote é o MESMO do Ponto ideal e a te
   const hSem = [null, { ok: false, porCurva: [], somaS: null, metaS: 0.3, perdaS: 0.6, perdaM: 15 }].map(r => htmlCurvaInteira({ ...C, rolagem: r }, 0, {}));
   t('rolagem: sem pacote (ou pacote sem medida) o painel diz «Sem rolagem medida ainda» e a freada e o resumo seguem na tela', hSem.every(h => /data-ci="rolagem" data-ci-rol="vazio"/.test(h) && /data-ci="rol-vazio">Sem rolagem medida ainda\./.test(h)
     && !/data-ci-rol-curva=/.test(h) && /data-ci="freada"/.test(h) && /data-ci="escolhida"/.test(h) && !/NaN|undefined|Infinity/.test(h) && abreFecha(h).length === 0));
+}
+
+// ── 9. TELA ÚNICA fora de dia de pista: a Curva inteira do ÚLTIMO DIA gravado (sessões juntas) ──
+// Flávio 10/11: «clicou lá em ponto ideal, se não está em dia de corrida, você pega [...] o que tiver» + 18h15 «criando uma tela
+// única». Com a TV em repouso a visão abre o último dia (ponto-recente.js + pontoIdealDoDia); a tela única precisa da página e da
+// Frenagem DAQUELE dia — medido antes do acerto: a tela mostrava só «Esta origem não traz a página da volta».
+// A casa guarda a origem do pacote do dia (fontesDoPontoDoDia) e a tela faz a Curva inteira em cima dela.
+// RÉGUA: (a) a página e a Frenagem guardadas = as refeitas aqui por outro caminho (cada sessão → página → juntar → Frenagem);
+// (b) a Curva inteira do dia passa pela MESMA régua independente da seção 1 (varredura linear do perfil).
+console.log('9. tela única fora de dia de pista: a Curva inteira do último dia gravado (31/10, sessões juntas)');
+{
+  const { pontoIdealDoDia, fontesDoPontoDoDia, juntarPaginasDoDia } = await import('../web/command-box/cerebro/cerebro-tv-visoes.js');
+  const { criarPaginaAoVivo } = await import('../web/command-box/cerebro/cerebro-pagina-volta.js');
+  const FIX = new URL('../web/command-box/fixtures/volta-sozinha-2026-10-31/', import.meta.url);
+  const idsDia = ['sessao-2026-10-31T14-11-22-032', 'sessao-2026-10-31T14-19-34-408', 'sessao-2026-10-31T16-35-20-358'];
+  const criarC = () => criarCerebroGpsTv({ guardarVoltas: true, guardarPontos: true });
+  const sis = [];
+  for (const id of idsDia) {
+    const pp = JSON.parse(gunzipSync(readFileSync(new URL(id + '.json.gz', FIX))).toString('utf8')), ls = [];
+    for (const r of [...pp].sort((a, b) => a.parte - b.parte)) { if (!r || r.parte === 0) continue; const a = typeof r.amostras === 'string' ? JSON.parse(r.amostras) : r.amostras; if (Array.isArray(a)) ls.push(...a); }
+    const px = (await carregarSessaoReplay(id, { baixarSessao: async () => ls })).pontos;
+    sis.push(px.length ? indexarSessao(px, criarC).sessaoInteira : null);
+  }
+  const PD = pontoIdealDoDia(sis, { guardarFontes: true }), FD = fontesDoPontoDoDia(PD);
+  // (a) régua: a página e a Frenagem do dia refeitas por outro caminho (sem passar por pontoIdealDoDia)
+  const pgR = juntarPaginasDoDia(sis.map(x => x && x.cerebro && x.snap ? criarPaginaAoVivo().ler(x.cerebro, { transmissaoAcabou: true }) : null));
+  const frR = pgR ? analisarFrenagemPorTrecho(pgR) : null;
+  t('o dia 31/10 dá conta com mais de uma sessão junta (senão a prova não mede o caso do dia)', PD.ok && PD.dia && PD.dia.sessoes >= 2 && PD.trechos.length >= 3, PD.dia);
+  t('a casa devolve a origem do pacote do dia: a página (com as voltas do dia) e a Frenagem que o geraram',
+    !!FD && !!pgR && FD.pagina.voltas.length === pgR.voltas.length && FD.pagina.voltas.length === PD.dia.voltas && FD.pagina.voltas.length > pagina.voltas.length
+    && JSON.stringify(FD.pagina.voltas.map(v => [v.n, v.nNaSessao, v.sessaoDoDia])) === JSON.stringify(pgR.voltas.map(v => [v.n, v.nNaSessao, v.sessaoDoDia]))
+    && JSON.stringify(FD.frenagem) === JSON.stringify(frR), FD ? { voltas: FD.pagina.voltas.length, dia: PD.dia } : 'sem origem');
+  t('o pacote que o app da Apple TV recebe não mudou: a origem fica de fora dele (mesmo JSON de Ponto ideal + dia)',
+    !!pgR && JSON.stringify(PD) === JSON.stringify({ ...analisarPontoIdeal(pgR, frR), dia: pgR.dia }) && !('pagina' in PD) && !('frenagem' in PD));
+  t('CONTROLE: cópia do pacote do dia e pacote de sessão (não é do dia) → sem origem (a tela avisa em vez de usar página errada)',
+    fontesDoPontoDoDia({ ...PD }) === null && fontesDoPontoDoDia(P) === null && fontesDoPontoDoDia(null) === null);
+  const PDapp = pontoIdealDoDia(sis);   // o caminho do app da Apple TV: não pede as fontes
+  t('sem pedir (caminho do app da Apple TV), a página do dia NÃO fica guardada na memória e o pacote é o mesmo',
+    fontesDoPontoDoDia(PDapp) === null && JSON.stringify(PDapp) === JSON.stringify(PD));
+  // (b) a Curva inteira do dia pela mesma régua independente da seção 1
+  const CD = FD ? curvaInteiraDoPacote(FD.pagina, FD.frenagem, PD) : null, RD = FD ? regua(FD.pagina, FD.frenagem, PD) : [];
+  const dvD = CD ? divergencias(CD, RD) : ['sem pacote'];
+  // o dia mede de verdade (não é verde por cegueira): nas curvas com conta, o dia tem MAIS passagens que a sessão 11h19 sozinha
+  // (entra a volta da sessão das 13h35). Curva em que a melhor passagem do dia veio de sessão sem força G medida (13h35, sem o
+  // zero do box: não há soltou/retomada) fica de fora COM O MOTIVO escrito — 31/10: Reta Oposta e Placar (triagem 10/11).
+  const medD = CD ? CD.trechos.filter(c => c.ok) : [], foraD = CD ? CD.trechos.filter(c => !c.ok) : [];
+  const nPassD = RD.reduce((n, r) => n + (r.ok ? r.pass.length : 0), 0);
+  t('Curva inteira do DIA: referência, passagens, pernas, comparadas, típica e elo = a régua refeita por outro caminho (' + medD.length + ' curvas, ' + nPassD + ' passagens)',
+    !!CD && CD.ok && medD.length >= 3 && nPassD >= medD.length * 2 && dvD.length === 0, dvD.slice(0, 6));
+  t('Curva inteira do DIA: em toda curva medida o dia tem mais passagens que a sessão 11h19 sozinha (as sessões entraram juntas)',
+    medD.length > 0 && medD.every(c => { const s1 = C.trechos.find(x => x.i === c.i); return s1 && s1.ok && c.passagens.length > s1.passagens.length; }), medD.map(c => c.passagens.length));
+  t('Curva inteira do DIA: curva sem conta sai com o motivo escrito, nunca em silêncio (' + foraD.length + ' de ' + (CD ? CD.trechos.length : 0) + ' em 31/10)',
+    foraD.every(c => typeof c.motivo === 'string' && c.motivo.length > 10) && medD.length + foraD.length === PD.trechos.length, foraD.map(c => c.nome + ': ' + c.motivo));
+  const CDerrada = FD ? analisarCurvaInteira(pagina, FR, PD) : null;   // a página da SESSÃO 11h19 com o pacote do DIA
+  t('CONTROLE: a página de uma sessão só com o pacote do dia → a régua do dia reprova (a tela tem de usar a página do DIA)',
+    !!CDerrada && (CDerrada.ok === false || divergencias(CDerrada, RD).length > 0));
+  const hD = CD ? htmlCurvaInteira(CD, 0, {}) : '';
+  t('desenho do dia: as 3 caixas (freada · onde o tempo vaza · rolagem) sem NaN', ['freada', 'vaza', 'rolagem'].every(q => (hD.match(new RegExp('data-ci="' + q + '"', 'g')) || []).length === 1) && !/NaN|undefined|Infinity/.test(hD));
+  // a ligação na TV web: com origem (último dia), a tela pede a origem à casa e mostra o selo do dia
+  const tvWeb9 = readFileSync(new URL('../_design-reference/mockup-command-box-vista-piloto.html', import.meta.url), 'utf8');
+  const ligaDia = (src) => src.includes('pacoteDoDia: function(s){ return pontoIdealDoDia(s, { guardarFontes: true }); },') && src.includes('var FD = origem ? fontesDoPontoDoDia(P) : null;') && src.includes('var FRci = origem ? (FD ? FD.frenagem : null) :')
+    && src.includes('curvaInteiraDoPacote(origem ? FD.pagina : frenagem.pagina(), FRci, P)') && src.includes("(origem ? '<b data-pix=\"origem\"") && src.includes("esc(origem) + ' · sem carro na pista</b>'");
+  t('TV web: fora de dia de pista a tela única usa a página e a Frenagem do dia (pela casa) e mostra o selo «DIA … · sem carro na pista»', ligaDia(tvWeb9));
+  t('CONTROLE: a ligação antiga (sem a Frenagem do dia: só um aviso na tela) → a régua reprova',
+    !ligaDia(tvWeb9.replace('var FRci = origem ? (FD ? FD.frenagem : null) :', 'var FRci = origem ? null :')) && tvWeb9.includes('var FRci = origem ? (FD ? FD.frenagem : null) :'));
 }
 
 console.log('\n' + ok + ' ok, ' + fail + ' falha' + (fail === 1 ? '' : 's'));

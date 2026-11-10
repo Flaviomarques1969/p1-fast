@@ -192,17 +192,32 @@ export function juntarPaginasDoDia(paginas) {
 }
 /**
  * @param {Array<{cerebro, snap}|null>} sessoes  sessões do dia em ordem de hora (null = não abriu: fica de fora)
+ * @param {object}  [o]
+ * @param {boolean} [o.guardarFontes]  guarda a página e a Frenagem do dia para fontesDoPontoDoDia (só a TV web pede: a tela única
+ *                                     faz a Curva inteira em cima delas). Sem pedir — o caminho do app da Apple TV — nada fica na memória.
  * @returns {object} PacotePontoIdeal + dia { sessoes, voltas } — ou { ok:false, motivo }
  */
-export function pontoIdealDoDia(sessoes) {
+const fontesDoDia = new WeakMap();   // pacote do Ponto ideal do dia → { pagina, frenagem } que o geraram
+export function pontoIdealDoDia(sessoes, { guardarFontes = false } = {}) {
   const paginas = (sessoes || []).map((si) => {
     if (!si || !si.cerebro || !si.snap) return null;
     return criarPaginaAoVivo().ler(si.cerebro, { transmissaoAcabou: true });   // sessão gravada inteira: transmissão acabada
   });
   const pg = juntarPaginasDoDia(paginas);
   if (!pg) return { ok: false, motivo: 'nenhuma volta fechada nas sessões do dia', trechos: [] };
-  const P = analisarPontoIdeal(pg, analisarFrenagemPorTrecho(pg));
-  return { ...P, dia: pg.dia };
+  const fr = analisarFrenagemPorTrecho(pg), P = analisarPontoIdeal(pg, fr), R = { ...P, dia: pg.dia };
+  if (guardarFontes) fontesDoDia.set(R, { pagina: pg, frenagem: fr });
+  return R;
+}
+/**
+ * De onde veio um pacote de pontoIdealDoDia: a página do dia (sessões juntas) e a Frenagem feita em cima dela.
+ * Tela única do Ponto ideal (10/11 18h15): fora de dia de pista a Curva inteira é feita com ESTA página e ESTA Frenagem
+ * (cerebro-curva-inteira.js) — a mesma conta do dia, sem remontar página nem refazer a Frenagem. O pacote em si não muda
+ * (o que o app da Apple TV recebe é idêntico): a origem fica guardada do lado de fora, presa ao objeto do pacote.
+ * @returns {{ pagina: object, frenagem: object } | null}  null = o pacote não nasceu de pontoIdealDoDia com guardarFontes (ou é cópia)
+ */
+export function fontesDoPontoDoDia(P) {
+  return (P && typeof P === 'object' && fontesDoDia.get(P)) || null;
 }
 
 // ─────────────────────────────── MOTOR ───────────────────────────────
@@ -344,5 +359,5 @@ export function pacoteSuspensao(snap) {
   };
 }
 
-export default { VISOES, visaoDe, visaoVizinha, freadasEnxuto, criarFreadasDaSessao, criarPontoIdealDaSessao, juntarPaginasDoDia, pontoIdealDoDia, CANAIS_MOTOR, MOTOR_SEM_LUGAR_NO_CANAL,
+export default { VISOES, visaoDe, visaoVizinha, freadasEnxuto, criarFreadasDaSessao, criarPontoIdealDaSessao, juntarPaginasDoDia, pontoIdealDoDia, fontesDoPontoDoDia, CANAIS_MOTOR, MOTOR_SEM_LUGAR_NO_CANAL,
   criarLeitorMotor, pacoteMotor, LUGARES_NA_TELA, lugaresDaTela, pacoteSuspensao };

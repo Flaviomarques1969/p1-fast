@@ -10336,9 +10336,6 @@ html,body{
   .pix-topo{display:flex;align-items:center;gap:18px;padding-bottom:8px;border-bottom:1px solid var(--hairline);}
   /* Calor | 5 melhores (Flávio 10/11 ~00h): o mesmo botão das curvas, separado por um filete */
   .pix-modo{padding-left:14px;border-left:1px solid var(--hairline);}
-  /* «Curva inteira» ligada: os 3 modos da pisada ficam sem seleção e o resumo da pisada sai (a soma da tela é outra) */
-  .pix-topo:has([data-pi-curva].sel) [data-pi-modo].sel{background:none;border-color:transparent;color:var(--text-2);font-weight:400;}
-  .pix-topo:has([data-pi-curva].sel) .pix-resumo{display:none;}
   .pix-resumo{margin-left:auto;font-size:12.5px;color:var(--text-2);white-space:nowrap;}
   .pix-resumo b{font:600 15px 'JetBrains Mono','SF Mono',Menlo,monospace;color:var(--text-1);margin:0 3px;}
   .pix-grade{flex:1;min-height:0;display:grid;grid-template-columns:minmax(660px,1fr) 637px;gap:12px;}
@@ -10388,7 +10385,7 @@ html,body{
 <nav class="tv-visoes" data-tv-visoes aria-label="Visões da TV"></nav>
 <section class="tv-visao" data-tv-visao></section>
 <script type="module">
-  import { VISOES, visaoDe, visaoVizinha, criarFrenagemDaSessao, criarPontoIdealDaSessao, pontoIdealDoDia, criarLeitorMotor, pacoteMotor, pacoteSuspensao }
+  import { VISOES, visaoDe, visaoVizinha, criarFrenagemDaSessao, criarPontoIdealDaSessao, pontoIdealDoDia, fontesDoPontoDoDia, criarLeitorMotor, pacoteMotor, pacoteSuspensao }
     from '/web/command-box/cerebro/cerebro-tv-visoes.js';
   import { curvaInteiraDoPacote } from '/web/command-box/cerebro/cerebro-curva-inteira.js';
   import { htmlCurvaInteira } from '/web/command-box/curva-inteira-tela.js';
@@ -10476,8 +10473,6 @@ html,body{
       if(semClique){ semClique = false; return; }
       if(ev.target.closest('[data-pi-layout="auto"]')){ piLayout = { cartoes: {}, rolagem: null, em: null }; salvarLayout(); pintar(true); return; }
       if(ev.target.closest('[data-frx-acao="outras"]')){ ligarOutras(); return; }
-      var bci = ev.target.closest('[data-pi-curva]'); if(bci){ curvaLigada = !curvaLigada; pintar(true); return; }
-      if(curvaLigada && ev.target.closest('[data-pi-modo]')) curvaLigada = false;   // apertar um dos 3 modos da pisada sai da Curva inteira
       var bm = ev.target.closest('[data-pi-modo]');
       // CAMADAS (10/11 ~15h, painel p1fast-ponto-ideal-camadas-1456 item 2 = B): Calor, 5 melhores, 5 últimas e Ideal teórico
       // ligam e desligam juntas; sempre fica pelo menos uma das 3 de passagens (o Ideal é por cima delas)
@@ -11291,7 +11286,8 @@ html,body{
                 return pts.length ? m[5].indexarSessao(pts, function(){ return m[3].criarCerebroGpsTv({ guardarVoltas: true, guardarPontos: true }); }).sessaoInteira : null;
               }); },
               // o último DIA inteiro (painel p1fast-ponto-ideal-camadas-1456 item 3 = A): as sessões juntas, a conta é a da casa
-              pacoteDoDia: function(s){ return pontoIdealDoDia(s); },
+              // guardarFontes: a tela única faz a Curva inteira do dia com a MESMA página e a MESMA Frenagem (fontesDoPontoDoDia)
+              pacoteDoDia: function(s){ return pontoIdealDoDia(s, { guardarFontes: true }); },
             });
           })
           .catch(function(e){ console.warn('[PONTO IDEAL] sessões gravadas indisponíveis:', e); });
@@ -11329,11 +11325,14 @@ html,body{
       // nasceu como «Curva inteira» (conta = cerebro-curva-inteira.js, com a mesma página e o mesmo pacote da Frenagem e do
       // Ponto ideal; desenho = curva-inteira-tela.js), sem botão para alternar e sem ?curva= no endereço. As peças do mapa
       // (piMapa, piRolagem) e as da pisada (piGraficoA, piGraficoB, piCartao) seguem no arquivo, sem ser chamadas, até ele
-      // decidir se os gráficos da pisada entram na tela única. Sessão gravada aberta sem carro na pista (origem) não traz
-      // a página da volta: o componente diz isso em vez de inventar.
-      h += '</div></div>';
-      var FRci = origem ? null : si ? frenagem.ler(si.cerebro, si.snap) : snap ? frenagem.ler(window.__tvGps.cerebroAtual && window.__tvGps.cerebroAtual(), snap) : null;
-      return h + htmlCurvaInteira(FRci ? curvaInteiraDoPacote(frenagem.pagina(), FRci, P) : null, i, {}) + '</div>';
+      // decidir se os gráficos da pisada entram na tela única.
+      // Fora de dia de pista (origem = último dia gravado, sessões juntas): a página e a Frenagem são as DO DIA, as mesmas
+      // que geraram o pacote (fontesDoPontoDoDia, na casa da conta) — a tela não remonta nada. O selo do dia fica ao lado
+      // das curvas (o canto de cima à direita é do selo da TV).
+      h += '</div>' + (origem ? '<b data-pix="origem" style="color:#D4AF37;font-size:12.5px;letter-spacing:.06em;white-space:nowrap">' + esc(origem) + ' · sem carro na pista</b>' : '') + '</div>';
+      var FD = origem ? fontesDoPontoDoDia(P) : null;
+      var FRci = origem ? (FD ? FD.frenagem : null) : si ? frenagem.ler(si.cerebro, si.snap) : snap ? frenagem.ler(window.__tvGps.cerebroAtual && window.__tvGps.cerebroAtual(), snap) : null;
+      return h + htmlCurvaInteira(FRci ? curvaInteiraDoPacote(origem ? FD.pagina : frenagem.pagina(), FRci, P) : null, i, {}) + '</div>';
     }
 
     // ── MOTOR ──
