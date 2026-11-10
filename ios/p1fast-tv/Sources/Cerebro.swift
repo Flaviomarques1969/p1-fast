@@ -162,6 +162,56 @@ struct RespostaFrenagem: Decodable {
     }
 }
 
+/// PONTO IDEAL de freada (09/11 ~22h30, painel p1fast-frenagem-grafico-unico-2232) — espelho do analisarPontoIdeal() de
+/// web/command-box/cerebro/cerebro-frenagem-custo.js pela casa criarPontoIdealDaSessao (a MESMA da TV do navegador).
+/// CUSTO = segundos da linha de entrada até a 1ª pisada da curva seguinte; tudo que a conta pode deixar sem medida é opcional.
+struct PontoIdeal: Decodable {
+    struct XY: Decodable { let x: Double; let y: Double }
+    struct Faixa: Decodable { let deM: Double; let ateM: Double }
+    struct Janela: Decodable { let iniM: Double; let fimProxM: Double?; let retaM: Double? }
+    struct Melhor: Decodable { let volta: Int; let pisouM: Double?; let totalS: Double; let kmhSaida: Double?; let curvaS: Double?; let retaS: Double? }
+    struct Ultima: Decodable { let volta: Int; let totalS: Double?; let deixouS: Double? }
+    struct MS: Decodable { let m: Double; let s: Double }
+    struct Tendencia: Decodable { let n: Int; let minimo: Int; let vale: Bool; let faltam: Int; let forma: String?
+        let idealM: Double?; let faixa: Faixa?; let curva: [MS]? }
+    struct Linha: Decodable { let deltaS: Double; let c: Double }
+    struct Compromisso: Decodable { let sDe: Double; let sAte: Double; let kDe: Double; let kAte: Double; let kmhPorS: Double; let linhas: [Linha] }
+    struct Mapa: Decodable { let entrada: XY?; let apice: XY?; let ideal: XY?; let faixa: [XY?]? }
+    struct Passagem: Decodable { let volta: Int; let valida: Bool; let freou: Bool; let pisouM: Double?; let kmhSaida: Double?
+        let kmhFim: Double?; let curvaS: Double?; let retaS: Double?; let totalS: Double?; let deltaS: Double?; let empate: Bool; let melhor: Bool }
+    struct VoltaTendencia: Decodable { let volta: Int; let totalS: Double?; let deltaS: Double? }
+    struct Trecho: Decodable {
+        let i: Int; let nome: String; let ateNome: String
+        let janela: Janela
+        let peso: Double?; let pesoRel: Double?; let prioridade: String?
+        let melhor: Melhor?; let ultima: Ultima?; let faixa: Faixa?
+        let tendencia: Tendencia; let compromisso: Compromisso?; let mapa: Mapa
+        let passagens: [Passagem]; let tendenciaVoltas: [VoltaTendencia]
+        let veredito: String
+    }
+    struct Resumo: Decodable { let deixouS: Double?; let ultimaVolta: Int?; let pesoMediano: Double? }
+    let ok: Bool
+    let motivo: String?
+    let minimo: Int
+    let igualS: Double
+    let trechos: [Trecho]
+    let resumo: Resumo?
+}
+
+/// Resposta da porta P1TV.ponto / do replayTique 'ponto=<v>': mesma regra de versão da Frenagem (contador único do cérebro).
+struct RespostaPonto: Decodable {
+    let versao: Int
+    let pacote: PontoIdeal?
+    let veioPacote: Bool
+    enum Chave: String, CodingKey { case versao, pacote }
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: Chave.self)
+        versao = try c.decode(Int.self, forKey: .versao)
+        veioPacote = c.contains(.pacote)
+        pacote = try? c.decodeIfPresent(PontoIdeal.self, forKey: .pacote)
+    }
+}
+
 /// FRENAGEM, botão «todas as voltas» (09/11): mapa de calor das outras sessões do arquivo — porta P1TV.frenagemOutras do motor
 /// de fundo (frenagem-outras-sessoes.js, a MESMA peça da TV do navegador). `texto` e `porTrecho` só vêm quando a versão mudou.
 struct OutrasFrenagem: Decodable {
@@ -507,6 +557,12 @@ final class Cerebro {
     func frenagem(agoraMs: Double, versao: Int?) -> RespostaFrenagem? {
         let v: Any = versao.map { $0 as Any } ?? NSNull()
         return decodificar(RespostaFrenagem.self, p1tv.invokeMethod("frenagem", withArguments: [agoraMs, v]))
+    }
+
+    /// PONTO IDEAL (09/11): `versao` = a que a tela já tem (nil = nenhuma); o pacote só vem quando mudou.
+    func ponto(agoraMs: Double, versao: Int?) -> RespostaPonto? {
+        let v: Any = versao.map { $0 as Any } ?? NSNull()
+        return decodificar(RespostaPonto.self, p1tv.invokeMethod("ponto", withArguments: [agoraMs, v]))
     }
 
     /// As visões (botões da coluna da direita), na ordem da TV do navegador.

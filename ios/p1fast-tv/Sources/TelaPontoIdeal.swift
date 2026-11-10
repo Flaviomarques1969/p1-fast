@@ -1,0 +1,516 @@
+// TelaPontoIdeal.swift — visão PONTO IDEAL de freada do app da Apple TV (09/11/2026 ~22h30, painel
+// p1fast-frenagem-grafico-unico-2232 = C alterada: «faça uma aba para ela. grande bem feita. premium [...] coloque os dois em
+// gráficos incríveis. monte um gráfico de tendências por trecho. mostrando no mapa da pista»).
+// ESPELHO da htmlPontoIdeal() da TV do navegador (_design-reference/mockup-command-box-vista-piloto.html: piMapa, piGraficoA,
+// piGraficoB, piCartao) — mesmas medidas (caixa 1389×720; mapa 660; à direita A 616×292 em cima, B 312×292 + cartão 290
+// embaixo), mesmas cores (PI_COR) e mesmos textos. A CONTA não mora aqui: o pacote vem pronto do cérebro (analisarPontoIdeal
+// pela casa criarPontoIdealDaSessao, a MESMA da TV do navegador); esta tela só desenha.
+// No controle remoto: deslizar nos botões das curvas já escolhe (o foco é a escolha, como na Frenagem).
+
+import SwiftUI
+
+// MARK: - cores (PI_COR do mockup)
+
+private func rgb(_ r: Double, _ g: Double, _ b: Double, _ a: Double = 1) -> Color {
+    Color(red: r / 255, green: g / 255, blue: b / 255).opacity(a)
+}
+private enum PI {
+    static let curva = rgb(0xD4, 0xAF, 0x37)      // o que se perdeu NA CURVA (ouro)
+    static let reta = rgb(0x38, 0xBC, 0xFF)       // o que se perdeu NA RETA até a curva seguinte (ciano)
+    static let ideal = rgb(0x3F, 0xE0, 0x8C)      // ponto/faixa ideal (verde)
+    static let ruim = rgb(0xFF, 0x8A, 0x7A)
+    static let ouro1 = rgb(0xE8, 0xC7, 0x66)
+    static let ouro2 = rgb(0xD4, 0xAF, 0x37)
+    static let fundo = rgb(0x02, 0x03, 0x0A)
+    static func texto(_ a: Double) -> Color { rgb(245, 240, 224, a) }
+    static func prioridade(_ p: String?) -> Color { p == "saida" ? reta : p == "tempo" ? curva : texto(0.55) }
+    static let rotuloPrioridade = ["saida": "a saída manda", "tempo": "o tempo na curva manda", "equilibrio": "saída e tempo pesam parecido"]
+}
+
+private func sans(_ s: CGFloat, _ w: Font.Weight = .regular) -> Font { .system(size: s, weight: w) }
+private func mono(_ s: CGFloat, _ w: Font.Weight = .regular) -> Font {
+    .system(size: s, weight: w, design: .monospaced).monospacedDigit()
+}
+/// piCurto: «CURVA DA BRUXA» → «BRUXA» (o mesmo nome nos botões e nos cartões do mapa)
+private func curto(_ n: String) -> String {
+    n.replacingOccurrences(of: #"^CURVA\s+(DA\s+|DO\s+)?"#, with: "", options: [.regularExpression, .caseInsensitive])
+}
+/// piPasso: passo da grade do eixo dos segundos (no máximo 6 linhas)
+private func passo(_ r: Double) -> Double {
+    for p in [0.05, 0.1, 0.2, 0.5, 1, 2, 5] where r / p <= 6 { return p }
+    return 10
+}
+
+// MARK: - pincel (coordenadas do SVG do mockup; y do texto = linha de base, como no SVG)
+
+private enum Ancora { case inicio, meio, fim }
+private struct Pincel {
+    let ctx: GraphicsContext
+    func texto(_ s: String, _ x: CGFloat, _ y: CGFloat, _ tam: CGFloat, _ cor: Color, _ a: Ancora = .inicio,
+               peso: Font.Weight = .regular, mono eMono: Bool = false, espaco: CGFloat = 0) {
+        texto(Text(s).font(eMono ? mono(tam, peso) : sans(tam, peso)).tracking(espaco).foregroundColor(cor), x, y, a)
+    }
+    func texto(_ t: Text, _ x: CGFloat, _ y: CGFloat, _ a: Ancora = .inicio) {
+        ctx.draw(t, at: CGPoint(x: x, y: y), anchor: UnitPoint(x: a == .inicio ? 0 : a == .meio ? 0.5 : 1, y: 0.8))
+    }
+    func linha(_ x1: CGFloat, _ y1: CGFloat, _ x2: CGFloat, _ y2: CGFloat, _ cor: Color, _ w: CGFloat = 1,
+               traco: [CGFloat] = [], ponta: CGLineCap = .butt) {
+        var p = Path(); p.move(to: CGPoint(x: x1, y: y1)); p.addLine(to: CGPoint(x: x2, y: y2))
+        ctx.stroke(p, with: .color(cor), style: StrokeStyle(lineWidth: w, lineCap: ponta, dash: traco))
+    }
+    func ret(_ r: CGRect, _ cor: Color, raio: CGFloat = 0) { ctx.fill(Path(roundedRect: r, cornerRadius: raio), with: .color(cor)) }
+    func contorno(_ r: CGRect, _ cor: Color, _ w: CGFloat, raio: CGFloat = 0, traco: [CGFloat] = []) {
+        ctx.stroke(Path(roundedRect: r, cornerRadius: raio), with: .color(cor), style: StrokeStyle(lineWidth: w, dash: traco))
+    }
+    func bola(_ x: CGFloat, _ y: CGFloat, _ r: CGFloat, _ cor: Color, borda: Color, _ w: CGFloat) {
+        let c = Path(ellipseIn: CGRect(x: x - r, y: y - r, width: 2 * r, height: 2 * r))
+        ctx.fill(c, with: .color(cor)); ctx.stroke(c, with: .color(borda), lineWidth: w)
+    }
+    func aro(_ x: CGFloat, _ y: CGFloat, _ r: CGFloat, _ cor: Color, _ w: CGFloat) {
+        ctx.stroke(Path(ellipseIn: CGRect(x: x - r, y: y - r, width: 2 * r, height: 2 * r)), with: .color(cor), lineWidth: w)
+    }
+}
+
+/// Canvas desenhado nas unidades do SVG do mockup (W×H), esticado para o tamanho que a tela der.
+private struct Desenho: View {
+    let W: CGFloat, H: CGFloat
+    let pintar: (Pincel) -> Void
+    var body: some View {
+        Canvas { ctx, tam in
+            var c = ctx
+            let e = min(tam.width / W, tam.height / H)
+            c.translateBy(x: (tam.width - W * e) / 2, y: (tam.height - H * e) / 2)
+            c.scaleBy(x: e, y: e)
+            pintar(Pincel(ctx: c))
+        }
+    }
+}
+
+// MARK: - a tela
+
+struct TelaPontoIdeal: View {
+    static let largura: CGFloat = 1389
+    let ponto: PontoIdeal?
+    let pista: Pista?
+    @State private var curvaSel: Int?
+    @FocusState private var foco: Int?
+
+    var body: some View {
+        GeometryReader { g in
+            let k = min(g.size.width / TelaPontoIdeal.largura, g.size.height / 720)
+            ZStack(alignment: .topLeading) {
+                if let p = ponto, p.ok, !p.trechos.isEmpty { conteudo(p, k) } else { vazio(k) }
+            }
+            .frame(width: TelaPontoIdeal.largura * k, height: 720 * k, alignment: .topLeading)
+            .clipped()
+            .frame(width: g.size.width, height: g.size.height)
+        }
+        .background(PI.fundo)
+        .foregroundColor(PI.texto(1))
+        .onChange(of: foco) { _, novo in if let j = novo { curvaSel = j } }
+    }
+
+    private func vazio(_ k: CGFloat) -> some View {
+        VStack(spacing: 12 * k) {
+            Text("PONTO IDEAL DE FREADA").font(sans(15 * k, .semibold)).tracking(4.5 * k).foregroundColor(PI.ouro2)
+            Text(ponto?.motivo.map { "Ainda sem conta: \($0)." } ?? "Aguardando o cérebro.")
+                .font(sans(24 * k, .light)).foregroundColor(PI.texto(0.62))
+            Text("A análise aparece quando o carro fecha a primeira volta.").font(sans(16 * k)).foregroundColor(PI.texto(0.38))
+        }
+        .frame(width: TelaPontoIdeal.largura * k, height: 720 * k)
+    }
+
+    // .pix: topo 35 · grade 660 | 637 (A em cima; B + cartão 290 embaixo), gap 12
+    private func conteudo(_ p: PontoIdeal, _ k: CGFloat) -> some View {
+        let i = min(curvaSel ?? 0, p.trechos.count - 1), t = p.trechos[i]
+        let W = TelaPontoIdeal.largura - 80, altGrade: CGFloat = 633, dir = W - 660 - 12, meia = (altGrade - 12) / 2
+        return VStack(alignment: .leading, spacing: 8 * k) {
+            topo(p, i, k)
+            HStack(alignment: .top, spacing: 12 * k) {
+                caixa(k) {
+                    VStack(alignment: .leading, spacing: 4 * k) {
+                        HStack(alignment: .firstTextBaseline, spacing: 10 * k) {
+                            Text("TENDÊNCIA POR TRECHO").font(sans(11 * k, .semibold)).tracking(1.54 * k).foregroundColor(PI.texto(0.62))
+                            Text("custo de cada volta acima da melhor · verde = ponto ideal").font(sans(11 * k)).foregroundColor(PI.texto(0.38))
+                        }
+                        MapaPontoIdeal(p: p, sel: i, pista: pista)
+                    }
+                }
+                .overlay(alignment: .bottomLeading) { resumo(p, k).padding(.leading, 14 * k).padding(.bottom, 12 * k) }
+                .frame(width: 660 * k, height: altGrade * k)
+                VStack(spacing: 12 * k) {
+                    caixa(k) { Desenho(W: 616, H: 292) { GraficoA(t: t, igualS: p.igualS).pintar($0) } }
+                        .frame(width: dir * k, height: meia * k)
+                    HStack(spacing: 12 * k) {
+                        caixa(k) { Desenho(W: 312, H: 292) { GraficoB(t: t).pintar($0) } }
+                            .frame(width: (dir - 12 - 290) * k, height: meia * k)
+                        caixa(k) { CartaoPonto(t: t, igualS: p.igualS, k: k) }
+                            .frame(width: 290 * k, height: meia * k)
+                    }
+                }
+                .frame(width: dir * k, height: altGrade * k)
+            }
+        }
+        .frame(width: W * k, alignment: .topLeading)
+        .padding(.top, 24 * k).padding(.leading, 40 * k)
+    }
+
+    /// .pix-caixa: fundo levíssimo, filete, raio 8, respiro 8/10
+    private func caixa<C: View>(_ k: CGFloat, @ViewBuilder _ c: () -> C) -> some View {
+        c().padding(.vertical, 8 * k).padding(.horizontal, 10 * k)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+            .background(RoundedRectangle(cornerRadius: 8 * k).fill(PI.texto(0.018)))
+            .overlay(RoundedRectangle(cornerRadius: 8 * k).stroke(PI.texto(0.06), lineWidth: max(1, k)))
+    }
+
+    /// «a Vn deixou X s em ponto de freada nas N curvas» — na web fica no topo; no app, ao pé do mapa (canto livre)
+    @ViewBuilder private func resumo(_ p: PontoIdeal, _ k: CGFloat) -> some View {
+        if let r = p.resumo, let d = r.deixouS, let v = r.ultimaVolta {
+            (Text("a V\(v) deixou ").foregroundColor(PI.texto(0.62))
+             + Text(numBR(d, casas: 2) + " s").font(mono(15 * k, .semibold)).foregroundColor(PI.texto(1))
+             + Text(" em ponto de freada nas \(p.trechos.count) curvas").foregroundColor(PI.texto(0.62)))
+                .font(sans(12.5 * k)).lineLimit(1).fixedSize()
+        }
+    }
+
+    // .pix-topo: título · botões das curvas · resumo «a Vn deixou X s» à direita
+    private func topo(_ p: PontoIdeal, _ i: Int, _ k: CGFloat) -> some View {
+        HStack(alignment: .center, spacing: 18 * k) {
+            Text("PONTO IDEAL DE FREADA").font(sans(15 * k, .semibold)).tracking(4.5 * k).foregroundColor(PI.ouro2).fixedSize()
+            HStack(spacing: 4 * k) {
+                ForEach(Array(p.trechos.enumerated()), id: \.offset) { j, tr in botao(j, curto(tr.nome), j == i, k) }
+            }
+            Spacer(minLength: 0)
+            // o resumo «a Vn deixou X s» NÃO mora aqui no app (09/11 23h3x): o selo do replay fica DENTRO do quadro, no canto
+            // de cima à direita, e cobria a frase (foto sim-ponto-2). Ele vai ao pé do mapa — ver resumo(_:_:).
+        }
+        .frame(height: 27 * k)
+        .padding(.bottom, 8 * k)
+        .overlay(alignment: .bottom) { Rectangle().fill(Cor.filete).frame(height: max(1, k)) }
+    }
+
+    private func botao(_ j: Int, _ nome: String, _ ativo: Bool, _ k: CGFloat) -> some View {
+        let focado = foco == j
+        return Button { curvaSel = j } label: {
+            Text(nome).font(sans(13 * k, ativo ? .semibold : .regular))
+                .foregroundColor(ativo ? rgb(0xF0, 0xDC, 0xA0) : (focado ? PI.texto(1) : PI.texto(0.62)))
+                .lineLimit(1).fixedSize()
+                .padding(.vertical, 4 * k).padding(.horizontal, 10 * k)
+                .background(RoundedRectangle(cornerRadius: 6 * k).fill(ativo ? Cor.ouro.opacity(0.14) : (focado ? PI.texto(0.05) : .clear)))
+                .overlay(RoundedRectangle(cornerRadius: 6 * k)
+                    .stroke(focado ? PI.texto(0.9) : (ativo ? Cor.ouro : .clear), lineWidth: (focado ? 2 : 1) * k))
+        }
+        .buttonStyle(EstiloSemPlaca())
+        .focused($foco, equals: j)
+    }
+}
+
+// MARK: - mapa da pista com o cartão de tendência de cada curva (piMapa)
+
+private struct MapaPontoIdeal: View {
+    let p: PontoIdeal
+    let sel: Int
+    let pista: Pista?
+
+    var body: some View {
+        Canvas { ctx, tam in
+            guard let pista, pista.pontos.count > 1 else {
+                ctx.draw(Text("Mapa da pista indisponível nesta tela.").font(sans(13)).foregroundColor(PI.texto(0.38)),
+                         at: CGPoint(x: tam.width / 2, y: tam.height / 2))
+                return
+            }
+            let giro = pista.giro
+            let tracado = pista.pontos.filter { $0.count >= 2 }.map { giro.aplicar($0[0], $0[1]) }
+            // caixa inicial = o enquadramento do modo TV (VB_TV na web); sem ele, o traçado girado
+            var cx0: Double, cy0: Double, cx1: Double, cy1: Double
+            if let vb = pista.viewBoxTv, vb.count == 4 { (cx0, cy0, cx1, cy1) = (vb[0], vb[1], vb[0] + vb[2], vb[1] + vb[3]) }
+            else {
+                cx0 = tracado.map(\.0).min() ?? 0; cx1 = tracado.map(\.0).max() ?? 1
+                cy0 = tracado.map(\.1).min() ?? 0; cy1 = tracado.map(\.1).max() ?? 1
+            }
+            // centro das curvas e cartões para fora da pista, sem encavalar (mesma busca da web: passo 24, até 600)
+            let centros = p.trechos.compactMap { t -> (Double, Double)? in (t.mapa.apice ?? t.mapa.entrada).map { giro.aplicar($0.x, $0.y) } }
+            let mx = centros.map(\.0).reduce(0, +) / Double(max(1, centros.count))
+            let my = centros.map(\.1).reduce(0, +) / Double(max(1, centros.count))
+            let CW = 200.0, CH = 104.0
+            var postos: [(Double, Double)] = []
+            var cartoes: [(j: Int, g: (Double, Double), x0: Double, y0: Double)] = []
+            for (j, t) in p.trechos.enumerated() {
+                guard let a = t.mapa.apice ?? t.mapa.entrada else { continue }
+                let g = giro.aplicar(a.x, a.y)
+                let dx = g.0 - mx, dy = g.1 - my, n = max(1e-9, hypot(dx, dy))
+                var x0 = 0.0, y0 = 0.0, passoBusca = 0.0
+                repeat {
+                    x0 = g.0 + dx / n * (112 + passoBusca) - CW / 2
+                    y0 = g.1 + dy / n * (92 + passoBusca) - CH / 2
+                    passoBusca += 24
+                } while passoBusca < 600 && postos.contains { r in x0 < r.0 + CW + 8 && x0 + CW + 8 > r.0 && y0 < r.1 + CH + 8 && y0 + CH + 8 > r.1 }
+                postos.append((x0, y0))
+                cartoes.append((j, g, x0, y0))
+                cx0 = min(cx0, x0); cy0 = min(cy0, y0); cx1 = max(cx1, x0 + CW); cy1 = max(cy1, y0 + CH)
+            }
+            let M = 10.0
+            cx0 -= M; cy0 -= M; cx1 += M; cy1 += M
+            let e = min(tam.width / (cx1 - cx0), tam.height / (cy1 - cy0))
+            var c = ctx
+            c.translateBy(x: (tam.width - (cx1 - cx0) * e) / 2 - cx0 * e, y: (tam.height - (cy1 - cy0) * e) / 2 - cy0 * e)
+            c.scaleBy(x: e, y: e)
+            let P = Pincel(ctx: c)
+            // a pista: faixa larga de asfalto + linha fina
+            var via = Path()
+            for (i, q) in tracado.enumerated() { i == 0 ? via.move(to: CGPoint(x: q.0, y: q.1)) : via.addLine(to: CGPoint(x: q.0, y: q.1)) }
+            via.closeSubpath()
+            let escGiro = giro.matriz.count == 6 ? hypot(giro.matriz[0], giro.matriz[1]) : 1
+            c.stroke(via, with: .color(PI.texto(0.06)), style: StrokeStyle(lineWidth: 26 * escGiro, lineCap: .round, lineJoin: .round))
+            c.stroke(via, with: .color(PI.texto(0.30)), style: StrokeStyle(lineWidth: 1.2 / e, lineJoin: .round))
+            // faixa e ponto ideal, aro da curva (prioridade)
+            for (j, t) in p.trechos.enumerated() {
+                guard let a = t.mapa.apice ?? t.mapa.entrada else { continue }
+                if let f = t.mapa.faixa, f.count == 2, let f0 = f[0], let f1 = f[1] {
+                    let a0 = giro.aplicar(f0.x, f0.y), a1 = giro.aplicar(f1.x, f1.y)
+                    P.linha(a0.0, a0.1, a1.0, a1.1, PI.ideal.opacity(0.55), 12, ponta: .round)
+                }
+                if let id = t.mapa.ideal { let gi = giro.aplicar(id.x, id.y); P.bola(gi.0, gi.1, 7, PI.ideal, borda: PI.fundo, 2.5) }
+                let g = giro.aplicar(a.x, a.y), s = j == sel
+                P.aro(g.0, g.1, s ? 15 : 11, PI.prioridade(t.prioridade), s ? 3.5 : 2.2)
+            }
+            // cartões: nome · «Vn na melhor | +x s» · barras do custo de cada volta (0 = melhor, verde)
+            for k in cartoes {
+                let t = p.trechos[k.j], s = k.j == sel, cor = PI.prioridade(t.prioridade)
+                let ax = max(k.x0, min(k.x0 + CW, k.g.0)), ay = max(k.y0, min(k.y0 + CH, k.g.1))
+                P.linha(k.g.0, k.g.1, ax, ay, cor.opacity(0.45), 1.5)
+                let r = CGRect(x: k.x0, y: k.y0, width: CW, height: CH)
+                P.ret(r, rgb(2, 3, 10, 0.88), raio: 9)
+                P.contorno(r, s ? PI.ouro2 : PI.texto(0.16), s ? 2.5 : 1.2, raio: 9)
+                P.texto(curto(t.nome), k.x0 + 12, k.y0 + 27, 22, s ? PI.ouro1 : PI.texto(1), peso: .semibold)
+                let dl = t.ultima?.deixouS
+                let txt = dl == nil ? "sem volta medida" : "V\(t.ultima!.volta)" + (dl! <= p.igualS + 1e-9 ? " na melhor" : " +" + numBR(dl, casas: 2) + " s")
+                P.texto(txt, k.x0 + 12, k.y0 + 47, 15, dl == nil ? PI.texto(0.4) : dl! <= p.igualS + 1e-9 ? PI.ideal : PI.ruim, mono: true)
+                let tv = t.tendenciaVoltas
+                let maior = max(0.1, tv.compactMap(\.deltaS).max() ?? 0)
+                let bw = (CW - 24) / Double(max(1, tv.count)), base = k.y0 + 56, alt = CH - 76
+                for (q, v) in tv.enumerated() {
+                    let d = v.deltaS ?? 0, hh = max(2.5, d / maior * alt), emp = d <= p.igualS + 1e-9
+                    P.ret(CGRect(x: k.x0 + 12 + Double(q) * bw + 2, y: base, width: max(3, bw - 5), height: hh),
+                          emp ? PI.ideal : rgb(255, 138, 122, 0.75), raio: 1.5)
+                    P.texto("V\(v.volta)", k.x0 + 12 + Double(q) * bw + bw / 2, k.y0 + CH - 5, 14, PI.texto(0.5), .meio, mono: true)
+                }
+            }
+        }
+    }
+}
+
+// MARK: - A · onde freou × quanto custou (piGraficoA, 616×292)
+
+private struct GraficoA {
+    let t: PontoIdeal.Trecho
+    let igualS: Double
+    let W: CGFloat = 616, H: CGFloat = 292, L: CGFloat = 50, R: CGFloat = 12, T: CGFloat = 40, B: CGFloat = 30
+
+    func pintar(_ P: Pincel) {
+        let ps = t.passagens.filter { $0.valida && $0.freou && $0.pisouM != nil && $0.deltaS != nil }
+        guard let mel = t.melhor, !ps.isEmpty else {
+            P.texto("sem passagem válida medida", W / 2, H / 2, 14, PI.texto(0.4), .meio); return
+        }
+        let td = t.tendencia, fx = t.faixa
+        var xs = ps.map { $0.pisouM! }, ys = [0, igualS]
+        for p in ps { ys.append(p.deltaS!); if let cs = p.curvaS, let mc = mel.curvaS { ys.append(cs - mc) } }
+        if let fx { xs += [fx.deM, fx.ateM] }
+        if let cv = td.curva { for c in cv { xs.append(c.m); ys.append(c.s - mel.totalS) } }
+        let a0 = xs.min()! - 5, a1 = xs.max()! + 5
+        var b0 = ys.min()!, b1 = ys.max()!
+        let fol = max((b1 - b0) * 0.12, 0.03); b0 -= fol; b1 += fol
+        func X(_ v: Double) -> CGFloat { L + (v - a0) / (a1 - a0) * (W - L - R) }
+        func Y(_ v: Double) -> CGFloat { T + (v - b0) / (b1 - b0) * (H - T - B) }
+        P.ret(CGRect(x: L, y: T, width: W - L - R, height: H - T - B), PI.texto(0.015))
+        var g = (a0 / 10).rounded(.up) * 10
+        while g <= a1 {
+            P.linha(X(g), T, X(g), H - B, PI.texto(0.06))
+            P.texto(numBR(g), X(g), H - B + 14, 11, PI.texto(0.42), .meio, mono: true)
+            g += 10
+        }
+        let st = passo(b1 - b0)
+        var v = (b0 / st).rounded(.up) * st
+        while v <= b1 + 1e-9 {
+            let zero = abs(v) < 1e-9
+            P.linha(L, Y(v), W - R, Y(v), PI.texto(zero ? 0.22 : 0.05))
+            P.texto(zero ? "0" : numBR(v, casas: st < 0.1 ? 2 : 1, sinal: true), L - 6, Y(v) + 4, 11, PI.texto(0.45), .fim, mono: true)
+            v += st
+        }
+        // empate (até 0,04 s) e faixa ideal
+        P.ret(CGRect(x: L, y: Y(0), width: W - L - R, height: max(1, Y(igualS) - Y(0))), PI.ideal.opacity(0.07))
+        if let fx {
+            let r = CGRect(x: X(fx.deM), y: T, width: max(2, X(fx.ateM) - X(fx.deM)), height: H - T - B)
+            P.ret(r, PI.ideal.opacity(0.08)); P.contorno(r, PI.ideal.opacity(0.45), 1, traco: [3, 3])
+        }
+        if let cv = td.curva, cv.count > 1 {
+            var path = Path()
+            for (k, c) in cv.enumerated() {
+                let q = CGPoint(x: X(c.m), y: Y(c.s - mel.totalS)); k == 0 ? path.move(to: q) : path.addLine(to: q)
+            }
+            P.ctx.stroke(path, with: .color(PI.ideal.opacity(0.85)), lineWidth: 2.2)
+        }
+        // pilha curva (ouro) + reta (ciano) e a bolinha; legendas sem encavalar (empilha 15 quando bate em outra)
+        var rotulos: [(CGFloat, CGFloat, CGFloat)] = []
+        for p in ps.sorted(by: { $0.deltaS! > $1.deltaS! }) {
+            let x = X(p.pisouM!), dc = (p.curvaS ?? mel.curvaS ?? 0) - (mel.curvaS ?? 0), y1 = Y(dc), y2 = Y(p.deltaS!)
+            if !p.melhor {
+                P.linha(x, Y(0), x, y1, PI.curva.opacity(0.85), 5, ponta: .round)
+                P.linha(x, y1, x, y2, PI.reta.opacity(0.85), 5, ponta: .round)
+            }
+            P.bola(x, y2, 8, p.melhor ? PI.ideal : p.empate ? PI.texto(1) : PI.texto(0.85), borda: PI.fundo, 2)
+            let lado: CGFloat = x > W - 200 ? -1 : 1, larg: CGFloat = 190
+            let rx0 = lado > 0 ? x + 13 : x - 13 - larg
+            var ry = y2 + 4, voltas = 0
+            while voltas < 8 && rotulos.contains(where: { rx0 < $0.0 + $0.2 && rx0 + larg > $0.0 && abs(ry - $0.1) < 15 }) {
+                ry += ry + 15 > H - B ? -15 : 15; voltas += 1
+            }
+            rotulos.append((rx0, ry, larg))
+            if abs(ry - (y2 + 4)) > 1 { P.linha(x, y2, x + lado * 11, ry - 4, PI.texto(0.35)) }
+            let rot = Text("V\(p.volta)" + (p.melhor ? " · melhor" : " · " + numBR(p.deltaS, casas: 2, sinal: true) + " s" + (p.empate ? " (empate)" : "")))
+                .foregroundColor(p.melhor ? PI.ideal : PI.texto(1))
+                + Text(" · sai " + numBR(p.kmhSaida, casas: 1)).foregroundColor(PI.texto(0.5))
+            P.texto(rot.font(mono(12.5)), x + lado * 13, ry, lado > 0 ? .inicio : .fim)
+        }
+        P.texto("A · ONDE FREOU × QUANTO CUSTOU", 0, 13, 12, PI.texto(0.62), peso: .semibold, espaco: 1.3)
+        let leg = Text("■").foregroundColor(PI.curva) + Text(" perdido na curva  ").foregroundColor(PI.texto(0.6))
+            + Text("■").foregroundColor(PI.reta) + Text(" perdido na reta até " + curto(t.ateNome) + "  ").foregroundColor(PI.texto(0.6))
+            + Text("■").foregroundColor(PI.ideal) + Text(td.vale ? " faixa ideal" : " faixa da melhor ± 5 m").foregroundColor(PI.texto(0.6))
+        P.texto(leg.font(sans(11.5)), 0, 30)
+        P.texto("m da entrada · s acima da melhor (0 em cima)", L, H - 2, 11, PI.texto(0.35))
+        P.texto("frear mais tarde →", W - R, H - 2, 11, PI.texto(0.45), .fim)
+    }
+}
+
+// MARK: - B · curva rápida × saída forte (piGraficoB, 312×292)
+
+private struct GraficoB {
+    let t: PontoIdeal.Trecho
+    let W: CGFloat = 312, H: CGFloat = 292, L: CGFloat = 44, R: CGFloat = 10, T: CGFloat = 40, B: CGFloat = 30
+
+    func pintar(_ P: Pincel) {
+        P.texto("B · CURVA RÁPIDA × SAÍDA FORTE", 0, 13, 12, PI.texto(0.62), peso: .semibold, espaco: 1.3)
+        guard let c = t.compromisso, let peso = t.peso else {
+            P.texto("sem passagem válida medida", W / 2, H / 2, 14, PI.texto(0.4), .meio); return
+        }
+        func X(_ v: Double) -> CGFloat { L + (v - c.sDe) / (c.sAte - c.sDe) * (W - L - R) }
+        func Y(_ k: Double) -> CGFloat { T + (c.kAte - k) / (c.kAte - c.kDe) * (H - T - B) }
+        let area = CGRect(x: L, y: T, width: W - L - R, height: H - T - B)
+        P.ret(area, PI.texto(0.015))
+        var recorte = P.ctx
+        recorte.clip(to: Path(area))
+        let Q = Pincel(ctx: recorte)
+        for l in c.linhas {
+            let xA = X(l.c + peso * c.kDe), xB = X(l.c + peso * c.kAte), zero = abs(l.deltaS) < 1e-9
+            Q.linha(xA, Y(c.kDe), xB, Y(c.kAte), zero ? PI.ideal : PI.texto(0.10), zero ? 1.8 : 1, traco: zero ? [] : [4, 4])
+            if !zero && abs(l.deltaS) <= 0.3 + 1e-9 && xA > L + 24 && xA < W - R - 24 {
+                Q.texto(numBR(l.deltaS, casas: 1, sinal: true) + " s", xA + 3, H - B - 5, 10.5, PI.texto(0.42), mono: true)
+            }
+        }
+        P.texto(numBR(c.kAte, casas: 1), L - 6, T + 10, 11, PI.texto(0.45), .fim, mono: true)
+        P.texto(numBR(c.kDe, casas: 1), L - 6, H - B, 11, PI.texto(0.45), .fim, mono: true)
+        P.texto(numBR(c.sDe, casas: 2) + " s", L, H - B + 14, 11, PI.texto(0.45), mono: true)
+        P.texto(numBR(c.sAte, casas: 2) + " s", W - R, H - B + 14, 11, PI.texto(0.45), .fim, mono: true)
+        let ps = t.passagens.filter { $0.valida && $0.curvaS != nil && $0.kmhSaida != nil }
+        let ms = ps.compactMap(\.pisouM)
+        let m0 = ms.min() ?? 0, m1 = ms.max() ?? 1
+        func corM(_ m: Double?) -> Color {
+            guard let m else { return PI.texto(0.6) }
+            let f = m1 > m0 ? (m - m0) / (m1 - m0) : 0.5
+            return rgb(125 + (255 - 125) * f, 211 + (179 - 211) * f, 252 + (71 - 252) * f)
+        }
+        // legenda colada no PRÓPRIO ponto: lado natural, outro lado, acima, abaixo; nunca sobre ponto/legenda de outra volta
+        var rotulos: [(CGFloat, CGFloat, CGFloat)] = ps.map { (X($0.curvaS!) - 10, Y($0.kmhSaida!) + 4, 20) }
+        for p in ps {
+            let x = X(p.curvaS!), y = Y(p.kmhSaida!), larg: CGFloat = 70
+            let ladoN: CGFloat = x > W - R - 80 ? -1 : 1
+            var cand: [(Bool, CGFloat, CGFloat)] = []
+            for (l, dy) in [(ladoN, 0.0), (-ladoN, 0), (ladoN, -14), (ladoN, 14), (-ladoN, -14), (-ladoN, 14), (ladoN, 28), (ladoN, -28)] as [(CGFloat, CGFloat)] {
+                let bx = l > 0 ? x + 12 : x - 12 - larg, by = y + 4 + dy
+                if bx >= 0 && bx + larg <= W && by > T + 4 && by < H - B { cand.append((l < 0, bx, by)) }
+            }
+            let livre = cand.first { c in !rotulos.contains { c.1 < $0.0 + $0.2 && c.1 + larg > $0.0 && abs(c.2 - $0.1) < 14 } }
+            let (esq, rx0, ry) = livre ?? cand.first ?? (ladoN < 0, x + 12, y + 4)
+            rotulos.append((rx0, ry, larg))
+            if abs(ry - (y + 4)) > 1 { P.linha(x, y, x + (esq ? -10 : 10), ry - 4, PI.texto(0.45)) }
+            P.bola(x, y, p.melhor ? 9 : 7, corM(p.pisouM), borda: p.melhor ? PI.ideal : PI.fundo, p.melhor ? 3 : 2)
+            let rot = Text("V\(p.volta)").foregroundColor(PI.texto(1))
+                + Text(" " + (p.pisouM == nil ? "sem freada" : numBR(p.pisouM) + " m")).foregroundColor(PI.texto(0.5))
+            P.texto(rot.font(mono(12)), x + (esq ? -12 : 12), ry, esq ? .fim : .inicio)
+        }
+        P.texto("↖ melhor: curva rápida e saída forte", L + 6, T + 14, 11.5, PI.ideal)
+        P.texto("linha tracejada = custo igual · " + numBR(c.kmhPorS, casas: 1) + " km/h de saída = 1 s", 0, 30, 11, PI.texto(0.55))
+        P.texto("tempo na curva →", L, H - 2, 11, PI.texto(0.35))
+        let grad = Gradient(colors: [rgb(0x7D, 0xD3, 0xFC), rgb(0xFF, 0xB3, 0x47)])
+        let barra = CGRect(x: W - R - 90, y: H - 11, width: 44, height: 6)
+        P.ctx.fill(Path(roundedRect: barra, cornerRadius: 3),
+                   with: .linearGradient(grad, startPoint: CGPoint(x: barra.minX, y: 0), endPoint: CGPoint(x: barra.maxX, y: 0)))
+        P.texto("freou cedo", W - R - 96, H - 4, 10.5, PI.texto(0.45), .fim)
+        P.texto("tarde", W - R, H - 4, 10.5, PI.texto(0.45), .fim)
+    }
+}
+
+// MARK: - cartão: prioridade · veredito · como se mede · tabela (piCartao)
+
+private struct CartaoPonto: View {
+    let t: PontoIdeal.Trecho
+    let igualS: Double
+    let k: CGFloat
+
+    var body: some View {
+        let j = t.janela, cor = PI.prioridade(t.prioridade)
+        VStack(alignment: .leading, spacing: 8 * k) {
+            VStack(alignment: .leading, spacing: 0) {
+                Text((PI.rotuloPrioridade[t.prioridade ?? "equilibrio"] ?? "saída e tempo pesam parecido").uppercased())
+                    .font(sans(11 * k, .semibold)).tracking(0.88 * k).foregroundColor(cor).lineLimit(1)
+                    .padding(.vertical, 3 * k).padding(.horizontal, 8 * k)
+                    .background(Capsule().fill(cor.opacity(0.12)))
+                    .overlay(Capsule().stroke(cor.opacity(0.35), lineWidth: max(1, k)))
+                    .padding(.bottom, 6 * k)
+                Text(t.veredito).font(sans(14 * k)).lineSpacing(2 * k).foregroundColor(PI.texto(1)).fixedSize(horizontal: false, vertical: true)
+                nota(j).font(sans(11.5 * k)).lineSpacing(1.5 * k).foregroundColor(PI.texto(0.38)).padding(.top, 6 * k)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            tabela
+        }
+    }
+
+    private func nota(_ j: PontoIdeal.Janela) -> Text {
+        var s = Text("Custo = tempo da linha de entrada" + (j.iniM < 0 ? " (desde " + numBR(j.iniM) + " m)" : "") + " até ")
+        s = s + Text(j.fimProxM.map { "a 1ª pisada da " + curto(t.ateNome) + " (" + numBR($0) + " m depois da entrada dela)" } ?? "a linha de chegada")
+        if let r = j.retaM { s = s + Text(": ") + Text(numBR(r) + " m").fontWeight(.semibold).foregroundColor(PI.texto(0.62)) + Text(" de reta depois da saída") }
+        s = s + Text(". ")
+        if let p = t.peso {
+            s = s + Text("1 km/h a mais de saída vale ") + Text(numBR(p, casas: 2) + " s").fontWeight(.semibold).foregroundColor(PI.texto(0.62))
+                + Text(" aqui" + (t.pesoRel.map { " (" + numBR($0, casas: 2) + "× a mediana da pista)" } ?? "") + ". ")
+        }
+        return s + Text("Empate = até " + numBR(igualS, casas: 2) + " s (uma leitura do RaceBox).")
+    }
+
+    private var tabela: some View {
+        let cols: [(String, CGFloat)] = [("VOLTA", 52), ("FREOU", 70), ("SAÍDA", 64), ("CUSTO", 84)]
+        return VStack(spacing: 0) {
+            HStack(spacing: 0) {
+                ForEach(Array(cols.enumerated()), id: \.offset) { i, c in
+                    Text(c.0).font(sans(10 * k, .semibold)).tracking(1 * k).foregroundColor(PI.texto(0.38))
+                        .frame(width: c.1 * k, alignment: i == 0 ? .leading : .trailing)
+                }
+            }
+            .padding(.vertical, 3 * k)
+            .overlay(alignment: .bottom) { Rectangle().fill(PI.texto(0.08)).frame(height: max(1, k)) }
+            ForEach(t.passagens, id: \.volta) { p in
+                let cor = p.melhor ? PI.ideal : p.valida ? PI.texto(0.62) : PI.texto(0.38)
+                let custo = p.totalS == nil ? "—" : p.melhor ? "melhor" : numBR(p.deltaS, casas: 2, sinal: true) + " s" + (p.empate ? " =" : "")
+                HStack(spacing: 0) {
+                    Text("V\(p.volta)").frame(width: cols[0].1 * k, alignment: .leading)
+                    Text(p.pisouM.map { numBR($0, casas: 1) + " m" } ?? "—").frame(width: cols[1].1 * k, alignment: .trailing)
+                    Text(numBR(p.kmhSaida, casas: 1)).frame(width: cols[2].1 * k, alignment: .trailing)
+                    Text(custo).foregroundColor(p.empate ? PI.texto(1) : cor).frame(width: cols[3].1 * k, alignment: .trailing)
+                }
+                .font(mono(12 * k)).foregroundColor(cor).strikethrough(!p.valida, color: PI.texto(0.38))
+                .padding(.vertical, 4 * k)
+                .overlay(alignment: .bottom) { Rectangle().fill(PI.texto(0.04)).frame(height: max(1, k)) }
+            }
+        }
+    }
+}

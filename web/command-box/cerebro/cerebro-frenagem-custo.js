@@ -39,6 +39,7 @@
 // ============================================================================
 
 import { IGUAL_S, MIN_TENDENCIA, FREOU_NO_PONTO_M } from './cerebro-frenagem-trecho.js';
+import { msParaKmh } from '../../../src/domain/velocidade.js';   // conversão única m/s → km/h (trava de arquitetura)
 
 export { IGUAL_S, MIN_TENDENCIA };
 export const PONTOS_DA_PARABOLA = 25;
@@ -111,7 +112,7 @@ function medirJanela(v, tr, prox, iniM, fimProxM) {
   const kmhSai = emD(perfil, dSai, 'kmh'), kmhFim = emD(perfil, dFim, 'kmh');
   const retaS = tFim - tSai, retaM = dFim - dSai;
   return { curvaS: tSai - tIni, retaS, totalS: tFim - tIni, retaM, kmhSaida: kmhSai, kmhFim,
-    kmhMediaReta: retaS > 0 ? (retaM / retaS) * 3.6 : null, dEnt, perfil };
+    kmhMediaReta: retaS > 0 ? msParaKmh(retaM / retaS) : null, dEnt, perfil };
 }
 
 /** ponto x,y no mapa a m metros da linha de entrada (perfil da volta) */

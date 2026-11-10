@@ -19,6 +19,9 @@ final class ModeloTV: ObservableObject {
     @Published private(set) var outras: OutrasFrenagem?
     private var outrasNaFila = false
     private var versaoFrenagem: Int?
+    /// PONTO IDEAL (09/11): pedido só com a visão aberta; o pacote só vem quando a versão muda (mesma regra da Frenagem).
+    @Published private(set) var ponto: PontoIdeal?
+    private var versaoPonto: Int?
     /// VISÕES (07/11): botões da coluna da direita (lista do cérebro) e a visão aberta agora.
     @Published private(set) var visoes: [Visao] = []
     @Published private(set) var visao: String = "geral"
@@ -200,6 +203,7 @@ final class ModeloTV: ObservableObject {
         case "motor": motor = c.motor(agoraMs: ModeloTV.agoraMs)
         case "suspensao": suspensao = c.suspensao(agoraMs: ModeloTV.agoraMs)
         case "frenagem": guardarFrenagem(c.frenagem(agoraMs: ModeloTV.agoraMs, versao: versaoFrenagem))
+        case "ponto": guardarPonto(c.ponto(agoraMs: ModeloTV.agoraMs, versao: versaoPonto))
         case "geral": lerGeral(c)
         default: break
         }
@@ -211,6 +215,13 @@ final class ModeloTV: ObservableObject {
         guard let r else { return }
         if let p = r.pacote { frenagem = p; versaoFrenagem = r.versao }
         else if !r.veioPacote { versaoFrenagem = r.versao }
+    }
+
+    /// Resposta do ponto ideal (ao vivo e replay) — a mesma regra de guardarFrenagem.
+    private func guardarPonto(_ r: RespostaPonto?) {
+        guard let r else { return }
+        if let p = r.pacote { ponto = p; versaoPonto = r.versao }
+        else if !r.veioPacote { versaoPonto = r.versao }
     }
 
     /// Botão «todas as voltas» ↔ «só esta sessão» da Frenagem (a carga começa no 1º aperto e fica guardada no motor).
@@ -255,6 +266,7 @@ final class ModeloTV: ObservableObject {
         if (visao == "motor" || visao == "suspensao") && (n % 5 == 0 || pedirVisaoJa) { quais.append(visao) }
         // -1 = nenhuma versão (as do cérebro começam em 1): o pacote vem inteiro
         if visao == "frenagem" && (n % 5 == 0 || pedirVisaoJa) { quais.append("frenagem=\(versaoFrenagem ?? -1)") }
+        if visao == "ponto" && (n % 5 == 0 || pedirVisaoJa) { quais.append("ponto=\(versaoPonto ?? -1)") }
         pedirVisaoJa = false
         let dt = dtGuardado
         dtGuardado = 0
@@ -275,6 +287,7 @@ final class ModeloTV: ObservableObject {
             if let m = t.motor { self.motor = m }
             if let s = t.suspensao { self.suspensao = s }
             self.guardarFrenagem(t.frenagem)
+            self.guardarPonto(t.ponto)
             if r.barra != t.barra || r.fim != t.fim {
                 r.barra = t.barra
                 r.fim = t.fim
@@ -366,6 +379,8 @@ final class ModeloTV: ObservableObject {
             // o replay tem o SEU cérebro (outro JavaScriptCore, outra contagem de versões): a tela começa sem pacote
             self.frenagem = nil
             self.versaoFrenagem = nil
+            self.ponto = nil
+            self.versaoPonto = nil
             self.tiquesReplay = 0
             self.ultimoTiqueMs = 0
             self.dtGuardado = 0
@@ -386,6 +401,8 @@ final class ModeloTV: ObservableObject {
         freadas = nil
         frenagem = nil
         versaoFrenagem = nil
+        ponto = nil
+        versaoPonto = nil
         motor = nil
         suspensao = nil
         video = nil

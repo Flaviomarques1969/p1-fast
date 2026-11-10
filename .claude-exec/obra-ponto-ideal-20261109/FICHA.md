@@ -31,3 +31,23 @@ Nada a migrar (TV web de DEV + app local).
 
 ## RETOMADA 1109-2255 (09/11 após /clear)
 - Conferido agora: git status = 3 arquivos M (mockup, cerebro-frenagem-custo.js, cerebro-tv-visoes.js) + pasta da ficha, nada commitado — bate com o passe. Território p1fast-ponto-ideal segue desta janela (ttys010).
+- 1 FEITO: 3ª–9ª versão visual (fotos scratchpad eea3834a…/web-ponto-3…9.png): gráficos A e B desenhados no tamanho real da caixa (antes 87% e 67% → letra miúda), mapa 660 px com cartões compactos (nome + «Vn na melhor/+x s» em 2 linhas), etiqueta de prioridade com estilo (seletor .pix-ver .pr não casava), etiqueta curta, «melhor» na tabela, nomes curtos nos botões, legendas de A e B sem encavalar (pontos são obstáculos). Backup mockup-antes-v3.html no scratchpad eea3834a….
+- 2 FEITO: node-smoke-tv-visoes.mjs 5 visões/12345 → 120 ok 0 falha; controle (visões do HEAD) 115 ok 5 falhas.
+- 3 FEITO: tests/node-smoke-tv-ponto-ideal.mjs 35 ok 0 falha, 5 controles; no smoke:tv-app. Triagem: 1ª régua do B reprovou por arredondamento do peso (r4 × km/h ≤ 0,0056 s) = régua errada; tolerância ajustada + controle de sinal trocado.
+- 4 EM ANDAMENTO (app Apple TV): ESCRITO entrada-cerebro.js (casasDeFreada: frenagem+ponto da MESMA casa; porta ponto(agoraMs,versao); replayTique 'ponto=<v>'),
+  provar-cerebro.mjs (5 visões + seção PONTO IDEAL), Cerebro.swift (struct PontoIdeal, RespostaPonto, func ponto), ArquivoReplay.swift (tique.ponto),
+  ModeloTV.swift (ponto/versaoPonto, lerVisao case "ponto", replay 'ponto=', zera com a frenagem), TelaPontoIdeal.swift NOVO (espelho da web v9),
+  TelaVisoes.swift case "ponto"; xcodegen gerado (pbxproj eb753d98→6e7d441c, 4 linhas TelaPontoIdeal). Backups scratchpad eea3834a…/antes-app/.
+- Trava de arquitetura reprovou 2 (×3.6 à mão na conta nova) = SISTEMA → conserto: msParaKmh de src/domain/velocidade.js; cérebro reempacotado.
+- Compilação simulador Debug (build1.log no scratchpad eea3834a…) disparada ANTES desse conserto (só JS mudou depois; Swift igual).
+- Compilação simulador Debug (build1.log): BUILD SUCCEEDED. Próximo: recompilar (cérebro reempacotado), simulador -visao ponto -replay-prova 2026-10-31 11h19 + foto, npm run smoke:tv-app, Apple TV (instalar-na-appletv.sh 1141E663-769C-5786-B3B1-58146AD26722 8608a76f34388fab00e2bcb636da9fb5fe33f523, dangerouslyDisableSandbox), commit, abrir aba 5207 visao=ponto no Chrome dele.
+
+## PONTO DE PARADA 1109-2313
+- Passe /Users/imac/.claude/retomadas/20261109-2313-p1fast.md; seguir do PRÓXIMO (recompilar → simulador visao=ponto → smoke:tv-app → Apple TV → commit → aba 5207).
+
+## RETOMADA 1109-2313 (09/11 após /clear)
+- Conferido agora: território p1fast-ponto-ideal segue desta janela (ttys010); git status = app Apple TV (Swift, pbxproj, entrada-cerebro, provar-cerebro, cerebro-tv.js, TelaPontoIdeal.swift novo) + package.json + catraca ponto-ideal + cerebro-frenagem-custo.js M; web/visões/mockup já guardados pelo auto-save 610f39786 (23:05). Bate com o passe.
+- 23h1x simulador (build2 BUILD SUCCEEDED com o cérebro reempacotado): -visao ponto -replay-prova 2026-10-31 11h19 → foto sim-ponto-2 espelha a web v9 (mapa, A, B, cartão, tabela), MAS o selo «REPLAY 31/10 · 11h19» (dentro do quadro no app) cobria o resumo «a V3 deixou 0,04 s…» do topo. Conserto: resumo vai ao pé do mapa no app (resumo(_:_:) em TelaPontoIdeal.swift; backup scratchpad 477fe1f0…/TelaPontoIdeal.swift.antes-resumo); build3 SUCCEEDED; foto sim-ponto-3 limpa.
+- smoke:tv-app SAIDA=0 (provar-cerebro 146 ok 0 falhas; ponto-ideal 35 ok 0 falhas; demais verdes).
+- Apple TV: instalar-na-appletv.sh SAIDA=0 «instalado e aberto».
+## CONCLUÍDA 09/11 ~23h2x — nada a migrar (TV web de DEV + app local).

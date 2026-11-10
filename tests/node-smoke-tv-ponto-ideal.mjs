@@ -162,10 +162,15 @@ t('cada curva tem cartão de tendência com as voltas válidas em ordem', P.trec
 
 // ── 7. B: linhas de custo igual ──
 console.log('7. B · mapa de compromisso');
-t('linha zero passa pela melhor: curvaS = c + peso × saída', P.trechos.every(x => {
+// tolerância: o pacote publica o peso com 4 casas (r4) e a conta usa o inteiro → até 0,00005 × km/h de saída (≈ 0,006 s a
+// 125 km/h; triagem 09/11: a 1ª régua com 0,002 s reprovou 6 de 7 curvas por esse arredondamento, máx. 0,0056 s)
+const linhaZeroBate = (Pk) => Pk.trechos.every(x => {
   if (!x.compromisso) return false; const z = x.compromisso.linhas.find(l => l.deltaS === 0);
-  return z && Math.abs(x.melhor.curvaS - (z.c + x.peso * x.melhor.kmhSaida)) < 0.002;
-}));
+  return z && Math.abs(x.melhor.curvaS - (z.c + x.peso * x.melhor.kmhSaida)) <= 0.00005 * x.melhor.kmhSaida + 0.001;
+});
+t('linha zero passa pela melhor: curvaS = c + peso × saída', linhaZeroBate(P));
+const Psinal = (await contaDe([['melhor.curvaS - peso * melhor.kmhSaida', 'melhor.curvaS + peso * melhor.kmhSaida']])).analisarPontoIdeal(pagina, fr);
+t('controle: linha de custo com o sinal da saída trocado → a régua reprova', !linhaZeroBate(Psinal));
 t('km/h que pagam 1 s = 1 ÷ peso', P.trechos.every(x => Math.abs(x.compromisso.kmhPorS - 1 / x.peso) <= 0.06));
 
 // ── 8. tendência numa página sintética de custo conhecido ──

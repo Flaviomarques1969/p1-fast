@@ -23,7 +23,7 @@ import { montarPaginaVolta } from '../../../web/command-box/cerebro/cerebro-pagi
 import { relogioDaGravacao, horaDaLinha } from '../../../web/command-box/cerebro/hora-do-gps.js';
 import { analisarFreadas } from '../../../web/command-box/cerebro/cerebro-freadas.js';
 import { criarCerebroGpsTv } from '../../../web/command-box/cerebro/cerebro-gps-tv.js';
-import { VISOES, pacoteSuspensao, pacoteMotor, criarLeitorMotor, criarFrenagemDaSessao } from '../../../web/command-box/cerebro/cerebro-tv-visoes.js';
+import { VISOES, pacoteSuspensao, pacoteMotor, criarLeitorMotor, criarFrenagemDaSessao, criarPontoIdealDaSessao } from '../../../web/command-box/cerebro/cerebro-tv-visoes.js';
 import { criarCerebroTvBlocosGps } from '../../../web/command-box/cerebro/cerebro-tv-blocos-gps.js';
 import { lerUltimoPlanoStint } from '../../../web/cockpit/treino-stint.js';
 
@@ -72,7 +72,7 @@ t('contexto sem navegador: não existe window, document, setTimeout nem console'
   vm.runInContext('[typeof window, typeof document, typeof setTimeout, typeof console].join()', ctx) === 'undefined,undefined,undefined,undefined');
 const P1TV = ctx.P1TV;
 t('o pacote expõe P1TV com reiniciar/conexao/gps/quadro/pista/nuvem/freadas/frenagem/visoes/amostra/motor/suspensao/blocos/mapa/posicao/lerPlano/respostaPlano/planoLido',
-  P1TV && ['reiniciar', 'conexao', 'gps', 'quadro', 'pista', 'nuvem', 'freadas', 'frenagem', 'visoes', 'amostra', 'motor', 'suspensao',
+  P1TV && ['reiniciar', 'conexao', 'gps', 'quadro', 'pista', 'nuvem', 'freadas', 'frenagem', 'ponto', 'visoes', 'amostra', 'motor', 'suspensao',
     'blocos', 'mapa', 'posicao', 'lerPlano', 'respostaPlano', 'planoLido']
     .every((k) => typeof P1TV[k] === 'function'));
 {
@@ -323,7 +323,7 @@ t('controle: mensagem estragada → 0 pontos, sem exceção', P1TV.gps('{nao é 
   // pontos; o app tem de devolver o mesmo pacote. Os fixes agora levam gVert e giroZ, como o notebook publica
   // (MainWindow.Live.cs) e o emissor de teste manda.
   t('visões = as da TV do navegador, na ordem dos botões', P1TV.visoes() === JSON.stringify(VISOES)
-    && JSON.parse(P1TV.visoes()).map((v) => v.id).join() === 'geral,frenagem,motor,suspensao', P1TV.visoes());
+    && JSON.parse(P1TV.visoes()).map((v) => v.id).join() === 'geral,frenagem,ponto,motor,suspensao', P1TV.visoes());
   const comG = linhas.filter((l) => (l.Tipo ?? l.tipo) === 'gps' && l.Dados).map((l) => ({
     lat: l.Dados.lat, lng: l.Dados.lon ?? l.Dados.lng, kmh: l.Dados.kmh, fix: l.Dados.fix, accM: l.Dados.hacc,
     tWall: l.TWall, source: 'racebox', gLong: l.Dados.gLong, gLat: l.Dados.gLat, zeroOk: l.Dados.zeroOk === true,
@@ -367,6 +367,21 @@ t('controle: mensagem estragada → 0 pontos, sem exceção', P1TV.gps('{nao é 
   const fr3v = criarFrenagemDaSessao().ler(direto3, direto3.snapshot(comG[corte - 1].tWall + 300));
   t('controle: menos voltas → pacote diferente (régua não é verde por cegueira)', JSON.stringify(fr3v) !== JSON.stringify(fr1.pacote),
     fr3v.voltas.length + ' voltas');
+  // PONTO IDEAL (09/11 ~22h30, painel p1fast-frenagem-grafico-unico-2232): régua = a casa da TV do navegador
+  // (criarPontoIdealDaSessao sobre criarFrenagemDaSessao) DIRETO da fonte sobre direto5; mesma regra de versão da Frenagem.
+  const piDireto = criarPontoIdealDaSessao(criarFrenagemDaSessao()).ler(direto5, direto5.snapshot(rg.fim));
+  const pi1 = JSON.parse(P1TV.ponto(rg.fim, null));
+  t('régua ligada: a casa da TV do navegador mede o custo em todas as curvas da Frenagem',
+    piDireto.ok && piDireto.trechos.length === frDireto.trechos.length && piDireto.trechos.every((x) => x.melhor && x.melhor.totalS > 0),
+    piDireto.ok + ' · ' + piDireto.trechos.length + ' curvas');
+  t('PONTO IDEAL: pacote do app = casa da TV do navegador (custo, prioridade, tendência, mapa, compromisso)',
+    pi1.pacote && JSON.stringify(pi1.pacote) === JSON.stringify(piDireto),
+    (pi1.pacote ? JSON.stringify(pi1.pacote).length : 'sem pacote') + ' × ' + JSON.stringify(piDireto).length + ' bytes');
+  const pi2 = JSON.parse(P1TV.ponto(rg.fim + 500, pi1.versao));
+  t('PONTO IDEAL: nada mudou e o Swift já tem a versão → só a versão, sem pacote', pi2.versao === pi1.versao && pi2.pacote === undefined);
+  t('controle: versão do ponto ≠ versão da frenagem (contador único, o Swift nunca confunde as duas)', pi1.versao !== fr1.versao);
+  const pi3v = criarPontoIdealDaSessao(criarFrenagemDaSessao()).ler(direto3, direto3.snapshot(comG[corte - 1].tWall + 300));
+  t('controle: menos voltas → pacote do ponto diferente', JSON.stringify(pi3v) !== JSON.stringify(pi1.pacote));
   const motor0 = JSON.parse(P1TV.motor(rg.fim));
   const motorDireto = pacoteMotor(direto5.snapshot(rg.fim), criarLeitorMotor().estado(), rg.fim);
   t('MOTOR sem amostra: pacote do app = módulo da TV do navegador, sem número nenhum nos canais',
@@ -390,6 +405,9 @@ t('controle: mensagem estragada → 0 pontos, sem exceção', P1TV.gps('{nao é 
   { const z = JSON.parse(P1TV.frenagem(1, null));
     t('controle: reiniciar zera a frenagem (versão nova, «nenhuma volta fechada»)', z.pacote && z.pacote.ok === false
       && z.pacote.voltas.length === 0 && z.pacote.motivo === 'nenhuma volta fechada', JSON.stringify(z).slice(0, 120));
+    const zp = JSON.parse(P1TV.ponto(1, pi1.versao));
+    t('controle: reiniciar zera o ponto ideal (pacote vem, sem curva, com o motivo)', zp.versao !== pi1.versao && zp.pacote
+      && zp.pacote.ok === false && zp.pacote.trechos.length === 0 && zp.pacote.motivo === 'nenhuma volta fechada', JSON.stringify(zp).slice(0, 120));
     // conserto 09/11: o Swift ainda segura a versão da sessão ANTERIOR (fr1.versao) — depois de reiniciar o pacote novo
     // TEM de vir (antes do conserto a versão voltava a 1 e, se coincidisse, o Swift ficava com o pacote velho)
     P1TV.reiniciar();

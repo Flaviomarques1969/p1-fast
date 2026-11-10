@@ -21,7 +21,7 @@ import { criarCerebroGpsTv, criarVigiaSessao, SENTIDO_BRASILIA } from '../../../
 // TRECHO DOURADO (09/11/2026): o pedaço da pista do trecho que acabou de bater o recorde, para o mapa piscar em ouro
 import { linhaDoTrecho } from '../../../web/command-box/cerebro/trecho-dourado.js';
 import { criarSinalTv } from '../../../web/command-box/cerebro/cerebro-tv-sinal.js';
-import { VISOES, criarFreadasDaSessao, criarFrenagemDaSessao, criarLeitorMotor, pacoteMotor, pacoteSuspensao }
+import { VISOES, criarFreadasDaSessao, criarFrenagemDaSessao, criarPontoIdealDaSessao, criarLeitorMotor, pacoteMotor, pacoteSuspensao }
   from '../../../web/command-box/cerebro/cerebro-tv-visoes.js';
 import { pontosDoGps, criarFiltroRepetidos } from '../../../web/cockpit/gps-fonte-unica.js';
 import { POLILINHA } from '../../../web/command-box/pista-cb-polyline.js';
@@ -58,7 +58,13 @@ export function matrizDoGiro(g) {
   return [cs, sn, -sn, cs, cs * g.tx - sn * g.ty, sn * g.tx + cs * g.ty];
 }
 
-let cerebro = null, sinal = null, novo = null, freadasSessao = null, frenagemSessao = null, leitorMotor = null, blocos = null, vigia = null;
+let cerebro = null, sinal = null, novo = null, freadasSessao = null, frenagemSessao = null, pontoSessao = null, leitorMotor = null, blocos = null, vigia = null;
+// PONTO IDEAL (09/11 ~22h30, painel p1fast-frenagem-grafico-unico-2232): a casa criarPontoIdealDaSessao reaproveita a MESMA
+// casa da Frenagem (mesma página, mesmo pacote) — as duas portas nascem juntas, cada uma com a sua versão do contador único.
+function casasDeFreada() {
+  const fr = criarFrenagemDaSessao();
+  return { frenagem: comVersao(fr), ponto: comVersao(criarPontoIdealDaSessao(fr)) };
+}
 
 // FRENAGEM POR TRECHO (refeita do zero 09/11/2026 com a comissão de frenagem): a MESMA casa da TV do navegador
 // (criarFrenagemDaSessao, cerebro-tv-visoes.js → cerebro-frenagem-trecho.js). O pacote é grande (séries de velocidade e G
@@ -86,7 +92,7 @@ function reiniciar() {
   sinal = criarSinalTv();
   novo = criarFiltroRepetidos();
   freadasSessao = criarFreadasDaSessao();
-  frenagemSessao = comVersao(criarFrenagemDaSessao());
+  ({ frenagem: frenagemSessao, ponto: pontoSessao } = casasDeFreada());
   leitorMotor = criarLeitorMotor();
   // a casa dos blocos nasce junto com o cérebro, como novoCerebro() da TV do navegador (mockup ~8835)
   blocos = criarCerebroTvBlocosGps();
@@ -99,7 +105,7 @@ function reiniciar() {
 function recomecarSessao() {
   cerebro = criarCerebroGpsTv({ guardarVoltas: true, guardarPontos: true });
   freadasSessao = criarFreadasDaSessao();
-  frenagemSessao = comVersao(criarFrenagemDaSessao());
+  ({ frenagem: frenagemSessao, ponto: pontoSessao } = casasDeFreada());
   leitorMotor = criarLeitorMotor();
   blocos = criarCerebroTvBlocosGps();
   // o plano do stint NÃO recomeça: a leitura (lerUltimoPlanoStint, a cada minuto) já diz «não é de hoje» pelo dia de Brasília
@@ -235,7 +241,7 @@ function fonteDoReplay() {
   if (!rp) { doReplay = null; return null; }
   if (!doReplay || doReplay.geracao !== rp.geracao) {
     doReplay = { geracao: rp.geracao, blocos: criarCerebroTvBlocosGps(), freadas: criarFreadasDaSessao(),
-      frenagem: comVersao(criarFrenagemDaSessao()), leitor: criarLeitorMotor() };
+      ...casasDeFreada(), leitor: criarLeitorMotor() };
   }
   return { rp, cerebro: rp.replay.cerebro(), t: rp.replay.tCerebro(), ...doReplay };
 }
@@ -272,6 +278,9 @@ globalThis.P1TV = {
   /** Visão FRENAGEM POR TRECHO (09/11): { versao, pacote? } em texto JSON — pacote = analisarFrenagemPorTrecho pela casa
    *  criarFrenagemDaSessao (a MESMA da TV do navegador); só vem quando a versão é diferente de `versaoVista`. */
   frenagem(agoraMs, versaoVista) { return JSON.stringify(frenagemSessao.ler(cerebro, cerebro.snapshot(agoraMs), versaoVista)); },
+  /** Visão PONTO IDEAL (09/11): { versao, pacote? } em texto JSON — pacote = analisarPontoIdeal pela casa
+   *  criarPontoIdealDaSessao (a MESMA da TV do navegador); só vem quando a versão é diferente de `versaoVista`. */
+  ponto(agoraMs, versaoVista) { return JSON.stringify(pontoSessao.ler(cerebro, cerebro.snapshot(agoraMs), versaoVista)); },
   /** As visões da TV na ordem dos botões (coluna da direita) — [{id, nome, tecla}] em texto JSON. */
   visoes() { return JSON.stringify(VISOES); },
   /** Mensagem 'sample' do canal (motor; payload em texto JSON). Só conta e guarda o último valor de cada canal. */
@@ -369,7 +378,7 @@ globalThis.P1TV = {
     return rp ? JSON.stringify({ rotuloCurto: rp.rotuloCurto, rotuloComp: rp.rotuloComp, principal: rp.principal, comp: rp.comp, geracao: rp.geracao }) : 'null';
   },
   /** Um quadro do replay: avança dtMs e devolve, sobre UM snapshot, a barra e o que `quais` pedir
-   *  ('quadro,posicao,blocos,mapa,freadas,frenagem=<versão>,motor,suspensao' — os MESMOS formatos das portas do ao vivo).
+   *  ('quadro,posicao,blocos,mapa,freadas,frenagem=<versão>,ponto=<versão>,motor,suspensao' — os MESMOS formatos das portas do ao vivo).
    *  "null" = sem replay. */
   replayTique(dtMs, quais) {
     const r = arquivo.tique(dtMs);
@@ -393,6 +402,12 @@ globalThis.P1TV = {
     if (fr) {
       const si = f.rp.replay.sessaoInteira ? f.rp.replay.sessaoInteira() : null;
       out.frenagem = f.frenagem.ler(si ? si.cerebro : f.cerebro, si ? si.snap : s, fr.includes('=') ? Number(fr.split('=')[1]) : null);
+    }
+    // 'ponto=<versão>' (09/11): a visão Ponto ideal, também da SESSÃO INTEIRA (coisa passada), pacote só quando mudou
+    const pi = q.find((x) => x === 'ponto' || x.startsWith('ponto='));
+    if (pi) {
+      const si = f.rp.replay.sessaoInteira ? f.rp.replay.sessaoInteira() : null;
+      out.ponto = f.ponto.ler(si ? si.cerebro : f.cerebro, si ? si.snap : s, pi.includes('=') ? Number(pi.split('=')[1]) : null);
     }
     if (q.includes('motor')) out.motor = pacoteMotor(s, f.leitor.estado(), f.t);
     if (q.includes('suspensao')) out.suspensao = pacoteSuspensao(s);
