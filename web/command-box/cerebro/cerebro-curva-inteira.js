@@ -28,6 +28,7 @@ import { MELHORES_NA_TELA } from './cerebro-frenagem-custo.js';
 export const PERNAS = Object.freeze(['freada', 'meio', 'saida']);
 export const NOME_DA_PERNA = Object.freeze({ freada: 'FREADA', meio: 'MEIO DA CURVA', saida: 'SAÍDA + RETA' });
 export const PASSO_SERIE_M = 4;          // série do detalhe: um ponto a cada 4 m da janela
+export const PASSO_MAPA_M = 8;           // traçado das pernas no mapa: um ponto a cada 8 m
 export const MINIMA_CONTA_KMH = 1;       // mínima só entra na leitura quando difere 1 km/h ou mais (2× o ruído de 0,5)
 export const TOP = 3;                    // as 3 maiores perdas da volta (o que cabe na cabeça do piloto para o próximo stint)
 export { IGUAL_S, MIN_TENDENCIA };
@@ -77,16 +78,16 @@ function lerAcao(perna, dm) {
   const minBaixa = dm.minimaKmh != null && dm.minimaKmh <= -MINIMA_CONTA_KMH;
   if (perna === 'freada') {
     if (dm.pisouM != null && dm.pisouM <= -FREOU_NO_PONTO_M) return 'frear ' + fmt(dm.pisouM, 0) + ' m mais tarde';
-    if (dm.kmhFimFreada != null && dm.kmhFimFreada <= -MINIMA_CONTA_KMH) return 'frear menos: chegou ' + fmt(dm.kmhFimFreada, 1) + ' km/h mais lento ao fim da freada';
+    if (dm.kmhFimFreada != null && dm.kmhFimFreada <= -MINIMA_CONTA_KMH) return 'frear menos: ' + fmt(dm.kmhFimFreada, 1) + ' km/h mais lento ao fim da freada';
     return 'freada mais lenta sem causa clara nos marcos';
   }
   if (perna === 'meio') {
-    if (minBaixa) return 'carregar mais velocidade no meio: mínima ' + fmt(dm.minimaKmh, 1) + ' km/h abaixo';
+    if (minBaixa) return 'mais velocidade no meio: mínima ' + fmt(dm.minimaKmh, 1) + ' km/h abaixo';
     return 'encurtar o trecho sem freio e sem acelerador';
   }
-  if (minBaixa) return 'carregar mais velocidade na curva: mínima ' + fmt(dm.minimaKmh, 1) + ' km/h abaixo';
+  if (minBaixa) return 'mais velocidade na curva: mínima ' + fmt(dm.minimaKmh, 1) + ' km/h abaixo';
   if (dm.retomadaM != null && dm.retomadaM >= FREOU_NO_PONTO_M) return 'voltar a acelerar ' + fmt(dm.retomadaM, 0) + ' m antes';
-  if (dm.kmhSaida != null && dm.kmhSaida <= -IGUAL_KMH) return 'acelerar mais cheio: saída ' + fmt(dm.kmhSaida, 1) + ' km/h abaixo com a mesma mínima';
+  if (dm.kmhSaida != null && dm.kmhSaida <= -IGUAL_KMH) return 'acelerar mais cheio: saída ' + fmt(dm.kmhSaida, 1) + ' km/h abaixo (mínima igual)';
   return 'perda na reta sem causa clara na curva';
 }
 
@@ -149,7 +150,10 @@ export function analisarCurvaInteira(pagina, frenagem, ponto) {
     // mapa: os 3 marcos da referência e os típicos, todos sobre o traçado da referência (x,y do mapa da Visão geral)
     const xy = (m) => { if (m == null) return null; const x = emD(jRef.perfil, jRef.dEnt + m, 'x'), y = emD(jRef.perfil, jRef.dEnt + m, 'y'); return x == null || y == null ? null : { x: r1(x), y: r1(y) }; };
     const tip = (campo) => (dm[campo] != null && marcosRef[campo] != null ? r1(marcosRef[campo] + dm[campo]) : null);
+    // o traçado de cada perna (um ponto a cada PASSO_MAPA_M do caminho da referência): a tela pinta a pista por perna
+    const linha = (deM, ateM) => { const out = []; for (let m = deM; ; m = Math.min(ateM, m + PASSO_MAPA_M)) { const q = xy(m); if (q) out.push([q.x, q.y]); if (m >= ateM) break; } return out; };
     const mapa = {
+      pernas: { freada: linha(iniM, mSoltou), meio: linha(mSoltou, mRet), saida: linha(mRet, jRef.fimM) },
       ancora: t.mapa && (t.mapa.apice || t.mapa.entrada) ? { ...(t.mapa.apice || t.mapa.entrada) } : xy(marcosRef.minimaM),
       ref: { pisou: xy(marcosRef.pisouM), minima: xy(marcosRef.minimaM), retomada: xy(marcosRef.retomadaM) },
       tipica: { pisou: xy(tip('pisouM')), minima: xy(tip('minimaM')), retomada: xy(tip('retomadaM')) },

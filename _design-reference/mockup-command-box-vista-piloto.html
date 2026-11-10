@@ -10336,6 +10336,9 @@ html,body{
   .pix-topo{display:flex;align-items:center;gap:18px;padding-bottom:8px;border-bottom:1px solid var(--hairline);}
   /* Calor | 5 melhores (Flávio 10/11 ~00h): o mesmo botão das curvas, separado por um filete */
   .pix-modo{padding-left:14px;border-left:1px solid var(--hairline);}
+  /* «Curva inteira» ligada: os 3 modos da pisada ficam sem seleção e o resumo da pisada sai (a soma da tela é outra) */
+  .pix-topo:has([data-pi-curva].sel) [data-pi-modo].sel{background:none;border-color:transparent;color:var(--text-2);font-weight:400;}
+  .pix-topo:has([data-pi-curva].sel) .pix-resumo{display:none;}
   .pix-resumo{margin-left:auto;font-size:12.5px;color:var(--text-2);white-space:nowrap;}
   .pix-resumo b{font:600 15px 'JetBrains Mono','SF Mono',Menlo,monospace;color:var(--text-1);margin:0 3px;}
   .pix-grade{flex:1;min-height:0;display:grid;grid-template-columns:minmax(660px,1fr) 637px;gap:12px;}
@@ -10383,6 +10386,8 @@ html,body{
 <script type="module">
   import { VISOES, visaoDe, visaoVizinha, criarFrenagemDaSessao, criarPontoIdealDaSessao, criarLeitorMotor, pacoteMotor, pacoteSuspensao }
     from '/web/command-box/cerebro/cerebro-tv-visoes.js';
+  import { curvaInteiraDoPacote } from '/web/command-box/cerebro/cerebro-curva-inteira.js';
+  import { htmlCurvaInteira } from '/web/command-box/curva-inteira-tela.js';
   (function(){
     if(!window.__modoTv) return;
     var raiz = document.documentElement;
@@ -10392,6 +10397,9 @@ html,body{
     var replay = !!window.__modoReplayTv;
     var visao = visaoDe(new URLSearchParams(location.search).get('visao'));
     var frenagem = criarFrenagemDaSessao(), ponto = criarPontoIdealDaSessao(frenagem), leitor = criarLeitorMotor(), piModo = 'calor', curvaSel = null, voltaSel = null, ultimoHtml = null, sessaoVista = 0;
+    // «Curva inteira» (10/11): botão próprio da aba Ponto ideal, fora da lista dos 3 modos da pisada. AINDA NÃO APROVADA
+    // para o ar: o botão só existe quando o endereço traz ?curva= (curva=1 já abre nela); sem isso a tela é a de antes.
+    var curvaNaUrl = new URLSearchParams(location.search).get('curva'), curvaLigada = curvaNaUrl === '1';
     // botão «todas as voltas» (item 8, 09/11): só baixa as outras sessões quando apertado; a carga e a conta são de
     // web/command-box/cerebro/frenagem-outras-sessoes.js (a MESMA peça do app da Apple TV). Aqui só se liga e desenha.
     var outras = null, outrasLigado = false;
@@ -10467,6 +10475,8 @@ html,body{
       if(semClique){ semClique = false; return; }
       if(ev.target.closest('[data-pi-layout="auto"]')){ piLayout = { cartoes: {}, rolagem: null, em: null }; salvarLayout(); pintar(true); return; }
       if(ev.target.closest('[data-frx-acao="outras"]')){ ligarOutras(); return; }
+      var bci = ev.target.closest('[data-pi-curva]'); if(bci){ curvaLigada = !curvaLigada; pintar(true); return; }
+      if(curvaLigada && ev.target.closest('[data-pi-modo]')) curvaLigada = false;   // apertar um dos 3 modos da pisada sai da Curva inteira
       var bm = ev.target.closest('[data-pi-modo]');
       if(bm){ var mm = bm.getAttribute('data-pi-modo'); piModo = mm === 'cinco' || mm === 'ultimas' ? mm : 'calor'; pintar(true); return; }
       var bv = ev.target.closest('[data-volta]');
@@ -11262,7 +11272,16 @@ html,body{
       // Calor (todas as passagens) | 5 melhores (os pontos): abre no calor
       h += '</div><div class="frx-trechos pix-modo" data-pix="modo">' + [['calor', 'Calor'], ['cinco', '5 melhores'], ['ultimas', '5 últimas']].map(function(m){
         return '<button type="button" data-pi-modo="' + m[0] + '" class="' + (piModo === m[0] ? 'sel' : '') + '">' + m[1] + '</button>'; }).join('');
+      if(curvaNaUrl != null) h += '</div><div class="frx-trechos pix-modo" data-pix="curva-botao"><button type="button" data-pi-curva class="' + (curvaLigada ? 'sel' : '') + '">Curva inteira</button>';
       h += '</div>' + (R.deixouS != null ? '<span class="pix-resumo" data-pix="resumo">a V' + R.ultimaVolta + ' deixou<b>' + numBR(R.deixouS, 2) + ' s</b>em ponto de freada nas ' + P.trechos.length + ' curvas</span>' : '') + '</div>';
+      // «Curva inteira» (10/11): ocupa o lugar da grade da pisada. Conta = cerebro-curva-inteira.js (mesma página e mesmo
+      // pacote da Frenagem e do Ponto ideal); desenho = curva-inteira-tela.js. Sessão gravada aberta sem carro na pista
+      // (origem) não traz a página da volta: o componente diz isso em vez de inventar.
+      if(curvaLigada){
+        var FRci = origem ? null : si ? frenagem.ler(si.cerebro, si.snap) : snap ? frenagem.ler(window.__tvGps.cerebroAtual && window.__tvGps.cerebroAtual(), snap) : null;
+        var mCi = lerMatriz(), dCi = trackD();
+        return h + htmlCurvaInteira(FRci ? curvaInteiraDoPacote(frenagem.pagina(), FRci, P) : null, i, { mapa: mCi && dCi ? { d: dCi, transform: 'matrix(' + [mCi.a, mCi.b, mCi.c, mCi.d, mCi.e, mCi.f].join(' ') + ')', vb: VB_TV, aplicar: function(x, y){ return aplicar(mCi, x, y); } } : null }) + '</div>';
+      }
       h += '<div class="pix-grade">' +
         // de qual sessão gravada veio a conta (10/11): no título do mapa — o canto de cima à direita é do selo da TV
         '<div class="pix-caixa pix-mapa"><div class="pix-rot">Tendência por trecho' + (origem ? '<b data-pix="origem" style="color:#D4AF37;margin-left:10px;white-space:nowrap">' + esc(origem) + ' · sem carro na pista</b>' : '') + '<small>' + (piModo === 'cinco' ? 'as 5 melhores passagens, da melhor para a 5ª · barra = custo acima da melhor' : piModo === 'ultimas' ? 'as 5 últimas passagens, da mais antiga para a mais recente · barra = custo acima da melhor' : 'todas as passagens, em ordem · verde = na melhor, vermelho mais forte = mais longe') + ' · arraste os painéis</small>' +
