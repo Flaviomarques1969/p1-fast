@@ -199,6 +199,9 @@ export function analisarPontoIdeal(pagina, frenagem) {
     const deixouS = ultima && melhor ? r3(ultima.totalS - melhor.totalS) : null;
     // as 5 melhores do trecho (menor custo; empate de custo → a volta mais antiga), da melhor para a 5ª
     const cinco = ok.slice().sort((a, b) => a.totalS - b.totalS || a.volta - b.volta).slice(0, MELHORES_NA_TELA).map(p => p.volta);
+    // as 5 ÚLTIMAS válidas medidas (Flávio 10/11 manhã: «as cinco melhores passagens e as cinco últimas passagens»), da mais
+    // antiga para a mais recente — a tela compara com a melhor (custo acima dela)
+    const ultimas = ok.slice().sort((a, b) => a.volta - b.volta).slice(-MELHORES_NA_TELA).map(p => p.volta);
     // B: isócronas — custo igual: curvaS − peso·kmhSaida = constante (custo total ≈ curva + reta, reta cai peso por km/h)
     const comp = ok.filter(p => p.curvaS != null && p.kmhSaida != null);
     let compromisso = null;
@@ -211,12 +214,16 @@ export function analisarPontoIdeal(pagina, frenagem) {
       const c5 = comp.filter(p => cinco.includes(p.volta));
       const [s5De, s5Ate] = pad(Math.min(...c5.map(p => p.curvaS)), Math.max(...c5.map(p => p.curvaS)), 0.1);
       const [k5De, k5Ate] = pad(Math.min(...c5.map(p => p.kmhSaida)), Math.max(...c5.map(p => p.kmhSaida)), 1);
+      // enquadramento das 5 últimas + a melhor (a referência verde que a tela mantém junto delas)
+      const u5 = comp.filter(p => ultimas.includes(p.volta) || (melhor && p.volta === melhor.volta));
+      const caixaDe = (xs) => { const [sD, sA] = pad(Math.min(...xs.map(p => p.curvaS)), Math.max(...xs.map(p => p.curvaS)), 0.1);
+        const [kD, kA] = pad(Math.min(...xs.map(p => p.kmhSaida)), Math.max(...xs.map(p => p.kmhSaida)), 1); return { sDe: r2(sD), sAte: r2(sA), kDe: r1(kD), kAte: r1(kA) }; };
       // linhas de custo igual a cada 0,1 s, passando pela melhor volta
       const base = melhor && melhor.curvaS != null && melhor.kmhSaida != null ? melhor.curvaS - peso * melhor.kmhSaida : cs[0] - peso * ks[0];
       const linhas = [];
       for (let q = -6; q <= 6; q++) linhas.push({ deltaS: r1(q * 0.1), c: r4(base + q * 0.1) });   // curvaS = c + peso·kmh
       compromisso = { sDe: r2(sDe), sAte: r2(sAte), kDe: r1(kDe), kAte: r1(kAte), kmhPorS: r1(1 / peso), linhas,
-        cinco: c5.length ? { sDe: r2(s5De), sAte: r2(s5Ate), kDe: r1(k5De), kAte: r1(k5Ate) } : null };
+        cinco: c5.length ? { sDe: r2(s5De), sAte: r2(s5Ate), kDe: r1(k5De), kAte: r1(k5Ate) } : null, ultimas: u5.length ? caixaDe(u5) : null };
     }
     // mapa: ponto ideal no traçado (pisada da volta de menor custo, ou o ponto ideal da tendência quando ela vale)
     const mIdeal = tendencia.idealM != null ? tendencia.idealM : (melhor && melhor.pisouM != null ? melhor.pisouM : null);
@@ -233,7 +240,7 @@ export function analisarPontoIdeal(pagina, frenagem) {
       peso: peso != null ? r4(peso) : null, pesoRel: null, prioridade: null,
       melhor: melhor ? { volta: melhor.volta, pisouM: melhor.pisouM, totalS: melhor.totalS, kmhSaida: melhor.kmhSaida, curvaS: melhor.curvaS, retaS: melhor.retaS } : null,
       ultima: ultima ? { volta: ultima.volta, totalS: ultima.totalS, deixouS } : null,
-      faixa: tendencia.faixa || faixaObs, tendencia, compromisso, mapa, cinco, validas: ok.length,
+      faixa: tendencia.faixa || faixaObs, tendencia, compromisso, mapa, cinco, ultimas, validas: ok.length,
       passagens: passagens.map(({ _j, ...p }) => p),
       tendenciaVoltas: ok.slice().sort((a, b) => a.volta - b.volta).map(p => ({ volta: p.volta, totalS: p.totalS, deltaS: p.deltaS })),
     });

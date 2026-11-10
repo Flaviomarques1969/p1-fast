@@ -216,7 +216,8 @@ const html = readFileSync(new URL('../_design-reference/mockup-command-box-vista
 const ini = html.indexOf('function piGraficoB(t, modo){'), fim = html.indexOf('function piCartao(', ini);
 const fonteB = html.slice(ini, fim);
 const numBRt = (v, c) => (c == null ? String(v) : Number(v).toFixed(c)).replace('.', ',');
-const montarB = (src) => new Function('numBR', 'MONO', 'esc', src + '; return piGraficoB;')(numBRt, '', String);
+const fonteLista = (html.match(/function piLista\(t, modo\)\{[^\n]*\}/) || [''])[0];   // ajudante dos modos (Calor | 5 melhores | 5 últimas)
+const montarB = (src) => new Function('numBR', 'MONO', 'esc', fonteLista + '\n' + src + '; return piGraficoB;')(numBRt, '', String);
 // desenha o B de cada curva da gravação e lê onde cada bolinha caiu
 const bolinhas = (fn, tr) => { const svg = fn(tr, 'cinco'); const out = [];   // 31/10 tem ≤ 5 válidas: as 5 = todas
   for (const m of svg.matchAll(/<circle cx="([\d.-]+)" cy="([\d.-]+)"/g)) out.push({ x: +m[1], y: +m[2] }); return out; };
@@ -290,7 +291,7 @@ const semAtropelo = (T) => !!T && P60.trechos.every(tr => { const r = rotA(T.piG
     && r.every((a, i) => r.every((b, j) => i >= j || !(a.x0 < b.x0 + b.w && a.x0 + a.w > b.x0 && Math.abs(a.y - b.y) < 15))); });
 t('A (5 melhores): nenhum rótulo por cima de outro, em nenhuma curva', semAtropelo(tela));
 // controles: cada régua de tela reprova a tela errada
-const telaSemFiltro = fonteTela.replace("(calor || (t.cinco || []).indexOf(p.volta) >= 0)", 'true');
+const telaSemFiltro = fonteTela.replace("(calor || lista.indexOf(p.volta) >= 0 || p.melhor)", 'true');
 t('controle: A desenhando todas no modo 5 melhores reprova', telaSemFiltro !== fonteTela && !telaBate(montarTela(telaSemFiltro)));
 const telaTabVelha = fonteTela.replace("'5 DE ' + t.validas", "'VOLTA'");
 t('controle: tabela sem «5 DE N» reprova', telaTabVelha !== fonteTela && !tabBate(montarTela(telaTabVelha)));
@@ -300,16 +301,16 @@ t('controle: rótulo sem procurar vaga (fica na altura da bolinha) reprova', tel
 // o app da Apple TV (fonte): lê cinco/validas/compromisso.cinco do MESMO pacote e espelha os dois modos (a conta não mora lá)
 const swiftCerebro = readFileSync(new URL('../ios/p1fast-tv/Sources/Cerebro.swift', import.meta.url), 'utf8');
 const appModos = (tela, modelo) => /let cinco: \[Int\]\?; let validas: Int\?/.test(modelo) && /let cinco: Caixa\?/.test(modelo)
-  && /@State private var modo: String = UserDefaults\.standard\.string\(forKey: "ponto-modo"\) == "cinco" \? "cinco" : "calor"/.test(tela)   // abre no Calor
+  && tela.includes('@State private var modo: String = ["cinco", "ultimas"].contains(UserDefaults.standard.string(forKey: "ponto-modo") ?? "") ? UserDefaults.standard.string(forKey: "ponto-modo")! : "calor"')   // abre no Calor
   && tela.includes('("calor", "Calor"), ("cinco", "5 melhores")') && tela.includes('Button { modo = m }')
   && (tela.match(/calor \|\| cinco\.contains\(\$0\.volta\)/g) || []).length === 2                                         // A e B filtram as 5
-  && tela.includes('let e = !calor && c.cinco != nil ? c.cinco! :')                                                        // B enquadra as 5
-  && tela.includes('let tv = (t.cinco ?? []).compactMap') && tela.includes('passagens", bx0 + (CW - 24) / 2')               // mapa: 5 | faixa
+  && tela.includes('let e = (modo == "cinco" ? c.cinco : modo == "ultimas" ? c.ultimas : nil) ??')                         // B enquadra as 5
+  && tela.includes('let tv = (lista(t, modo) ?? []).compactMap') && tela.includes('modo == "cinco" ? (t.cinco ?? [])') && tela.includes('passagens", bx0 + (CW - 24) / 2')               // mapa: 5 | faixa
   && tela.includes('"5 DE \\(t.validas!)"') && tela.includes('ForEach(linhas, id: \\.volta)')                               // tabela das 5
   && tela.includes('let dy = CGFloat(k % 2 == 1 ? 1 : -1) * CGFloat((k + 1) / 2) * 16');                                   // vaga do rótulo
 t('app: mesmos dois modos (abre no Calor; A, B, mapa e tabela pelas 5 da conta; rótulo do A procura vaga)', appModos(swiftB, swiftCerebro));
 t('controle: app com a tabela de TODAS as passagens reprova', !appModos(swiftB.replace('ForEach(linhas, id: \\.volta)', 'ForEach(t.passagens, id: \\.volta)'), swiftCerebro));
-t('controle: app abrindo em «5 melhores» reprova', !appModos(swiftB.replace('== "cinco" ? "cinco" : "calor"', '== "calor" ? "calor" : "cinco"'), swiftCerebro));
+t('controle: app abrindo em «5 melhores» reprova', !appModos(swiftB.replace('UserDefaults.standard.string(forKey: "ponto-modo")! : "calor"', 'UserDefaults.standard.string(forKey: "ponto-modo")! : "cinco"'), swiftCerebro));
 
 // ── 12. ROLAGEM · ONDE FOCAR + painéis arrastáveis (Flávio 10/11 manhã) ──
 // Ranking refeito aqui das passagens da Frenagem (mediana própria) e o painel/mapa DESENHADOS de verdade (funções do HTML).
@@ -383,6 +384,39 @@ t('controle: app sem o arquivo de posições no pacote reprova', !appRolagem(swi
 const fetchPosicoes = (h) => /fetch\(\s*'\/web\/command-box\/layout-ponto-ideal\.json'/.test(h);
 t('TV web: posições buscadas pelo endereço por extenso (o montador do p1box leva o arquivo)', fetchPosicoes(html));
 t('controle: fetch por variável (como no 1º pacote de 10/11) reprova', !fetchPosicoes(html.replace("fetch('/web/command-box/layout-ponto-ideal.json'", 'fetch(PI_LAY_ARQ')));
+
+// ── 13. 5 ÚLTIMAS (Flávio 10/11 manhã: «coloca no ponto ideal as cinco melhores passagens e as cinco últimas passagens») ──
+console.log('13. 5 últimas: conta (régua própria) + tela web com 60 passagens sintéticas');
+const ultRegua = (tr) => tr.passagens.filter(p => p.valida && p.totalS != null).map(p => p.volta).sort((a, b) => a - b).slice(-5);
+const ultBate = (PP) => PP.ok && PP.trechos.length > 0 && PP.trechos.every(tr => Array.isArray(tr.ultimas) && tr.ultimas.join() === ultRegua(tr).join());
+t('cada curva com ' + N60 + ' passagens: as 5 últimas VÁLIDAS medidas, da mais antiga para a mais recente', ultBate(P60) && P60.trechos.every(tr => tr.ultimas.length === 5), P60.trechos.map(tr => [tr.nome, tr.ultimas]));
+t('31/10 (3 válidas): as últimas = as que existem', ultBate(P) && P.trechos.every(tr => tr.ultimas.length === tr.validas));
+const contaPrimeiras = await contaDe([['.sort((a, b) => a.volta - b.volta).slice(-MELHORES_NA_TELA)', '.sort((a, b) => a.volta - b.volta).slice(0, MELHORES_NA_TELA)']]);
+t('controle: a conta pegando as 5 PRIMEIRAS reprova', !ultBate(contaPrimeiras.analisarPontoIdeal(m60.pagina, m60.fr)));
+t('B das 5 últimas: enquadramento cerca as 5 e a melhor', P60.trechos.every(tr => { const u = tr.compromisso && tr.compromisso.ultimas; if (!u) return false;
+  return tr.passagens.filter(p => (tr.ultimas.includes(p.volta) || p.melhor) && p.curvaS != null && p.kmhSaida != null)
+    .every(p => p.curvaS >= u.sDe && p.curvaS <= u.sAte && p.kmhSaida >= u.kDe && p.kmhSaida <= u.kAte); }));
+const ultTela = (T) => !!T && P60.trechos.every(tr => {
+  const a = T.piGraficoA(tr, P60, 'ultimas'), b = T.piGraficoB(tr, 'ultimas'), tab = T.piCartao(tr, P60, 'ultimas');
+  const esperaA = elegA(tr).filter(p => tr.ultimas.includes(p.volta) || p.melhor).map(p => p.volta).sort((x, y) => x - y).join();
+  const linhas = [...tab.matchAll(/<tr class="[^"]*"><td>V(\d+)<\/td>/g)].map(m => +m[1]);
+  return [...a.matchAll(/data-pix-volta="(\d+)"/g)].map(m => +m[1]).sort((x, y) => x - y).join() === esperaA && conta(a, /data-pix-calor="/g) === 0
+    && conta(b, /<circle cx="/g) === elegB(tr).filter(p => tr.ultimas.includes(p.volta) || p.melhor).length
+    && tab.includes('>ÚLTIMAS<') && linhas.join() === tr.ultimas.join(); });
+t('A e B: as 5 últimas + a melhor (referência verde); tabela «ÚLTIMAS» com as 5 da mais antiga para a mais recente', ultTela(tela));
+const mapaUlt = (T) => !!T && (() => { const svg = T.piMapa(P60, 0, 'ultimas'); return conta(svg, /data-pix-calor="/g) === 0 && P60.trechos.every(tr => tr.ultimas.every(v => svg.includes('>V' + v + '</text>'))); })();
+t('quadros do mapa no modo 5 últimas: as 5 voltas de cada curva', mapaUlt(tela));
+t('botões: Calor | 5 melhores | 5 últimas', html.includes("[['calor', 'Calor'], ['cinco', '5 melhores'], ['ultimas', '5 últimas']]") && html.includes("piModo = mm === 'cinco' || mm === 'ultimas' ? mm : 'calor'"));
+const telaTabMelhores = fonteTela.replace('((ult ? t.ultimas : t.cinco) || [])', '(t.cinco || [])');
+t('controle: tabela das 5 melhores no modo 5 últimas reprova', telaTabMelhores !== fonteTela && !ultTela(montarTela(telaTabMelhores)));
+
+// app: o mesmo 3º modo, pelas listas da conta (a conta não mora lá)
+const appUlt = (tela, modelo) => /let ultimas: \[Int\]\?/.test(modelo) && /let cinco: Caixa\?; let ultimas: Caixa\?/.test(modelo)
+  && tela.includes('("calor", "Calor"), ("cinco", "5 melhores"), ("ultimas", "5 últimas")') && tela.includes('modo == "ultimas" ? (t.ultimas ?? [])')
+  && (tela.match(/calor \|\| cinco\.contains\(\$0\.volta\) \|\| \$0\.melhor/g) || []).length === 2                         // A e B: as 5 + a melhor
+  && tela.includes('let titulo = ult ? "ÚLTIMAS"') && tela.includes('let linhas = ((ult ? t.ultimas : t.cinco) ?? [])');
+t('app: botão «5 últimas»; A e B com as 5 últimas + a melhor; quadros e tabela «ÚLTIMAS» pela lista da conta', appUlt(swiftB, swiftCerebro));
+t('controle: app com a tabela das 5 melhores no modo 5 últimas reprova', !appUlt(swiftB.replace('let linhas = ((ult ? t.ultimas : t.cinco) ?? [])', 'let linhas = (t.cinco ?? [])'), swiftCerebro));
 
 console.log(`\n${ok} ok, ${fail} falha${fail === 1 ? '' : 's'}`);
 process.exit(fail ? 1 : 0);

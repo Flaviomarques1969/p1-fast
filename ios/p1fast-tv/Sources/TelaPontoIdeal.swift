@@ -8,7 +8,9 @@
 // No controle remoto: deslizar nos botões das curvas já escolhe (o foco é a escolha, como na Frenagem).
 // CALOR | 5 MELHORES (Flávio 10/11 ~00h: «com 30, 40, 50, 100 voltas vira bagunça»): Calor (padrão) = todas as passagens
 // como mapa de calor + a melhor; 5 melhores = só as 5 de menor custo (t.cinco, da conta). O botão troca ao APERTAR (como o
-// «todas as voltas» da Frenagem). `-ponto-modo cinco` na abertura (simctl launch) escolhe o modo — só para a prova no simulador.
+// «todas as voltas» da Frenagem). `-ponto-modo cinco|ultimas` na abertura (simctl launch) escolhe o modo — só para a prova.
+// 5 ÚLTIMAS (10/11 manhã: «as cinco melhores passagens e as cinco últimas passagens»): as 5 mais recentes (t.ultimas, da conta),
+// com a melhor junto em verde nos gráficos A e B como referência; quadros e tabela = as 5, da mais antiga para a mais recente.
 
 import SwiftUI
 
@@ -34,6 +36,8 @@ private func sans(_ s: CGFloat, _ w: Font.Weight = .regular) -> Font { .system(s
 private func mono(_ s: CGFloat, _ w: Font.Weight = .regular) -> Font {
     .system(size: s, weight: w, design: .monospaced).monospacedDigit()
 }
+/// piLista: Calor = todas (nil); 5 melhores = t.cinco; 5 últimas = t.ultimas (as listas vêm prontas da conta)
+private func lista(_ t: PontoIdeal.Trecho, _ modo: String) -> [Int]? { modo == "cinco" ? (t.cinco ?? []) : modo == "ultimas" ? (t.ultimas ?? []) : nil }
 /// piCurto: «CURVA DA BRUXA» → «BRUXA» (o mesmo nome nos botões e nos cartões do mapa)
 private func curto(_ n: String) -> String {
     n.replacingOccurrences(of: #"^CURVA\s+(DA\s+|DO\s+)?"#, with: "", options: [.regularExpression, .caseInsensitive])
@@ -96,7 +100,7 @@ struct TelaPontoIdeal: View {
     let ponto: PontoIdeal?
     let pista: Pista?
     @State private var curvaSel: Int?
-    @State private var modo: String = UserDefaults.standard.string(forKey: "ponto-modo") == "cinco" ? "cinco" : "calor"
+    @State private var modo: String = ["cinco", "ultimas"].contains(UserDefaults.standard.string(forKey: "ponto-modo") ?? "") ? UserDefaults.standard.string(forKey: "ponto-modo")! : "calor"
     @FocusState private var foco: Alvo?
     enum Alvo: Hashable { case curva(Int), modo(String) }
 
@@ -137,6 +141,7 @@ struct TelaPontoIdeal: View {
                         HStack(alignment: .firstTextBaseline, spacing: 10 * k) {
                             Text("TENDÊNCIA POR TRECHO").font(sans(11 * k, .semibold)).tracking(1.54 * k).foregroundColor(PI.texto(0.62))
                             Text(modo == "cinco" ? "as 5 melhores passagens, da melhor para a 5ª · barra = custo acima da melhor"
+                                 : modo == "ultimas" ? "as 5 últimas passagens, da mais antiga para a mais recente · barra = custo acima da melhor"
                                  : "todas as passagens, em ordem · verde = na melhor, vermelho mais forte = mais longe")
                                 .font(sans(11 * k)).foregroundColor(PI.texto(0.38)).lineLimit(1)
                         }
@@ -151,7 +156,7 @@ struct TelaPontoIdeal: View {
                     HStack(spacing: 12 * k) {
                         caixa(k) { Desenho(W: 312, H: 292) { GraficoB(t: t, modo: modo).pintar($0) } }
                             .frame(width: (dir - 12 - 290) * k, height: meia * k)
-                        caixa(k) { CartaoPonto(t: t, igualS: p.igualS, k: k) }
+                        caixa(k) { CartaoPonto(t: t, igualS: p.igualS, k: k, modo: modo) }
                             .frame(width: 290 * k, height: meia * k)
                     }
                 }
@@ -189,7 +194,7 @@ struct TelaPontoIdeal: View {
             }
             // Calor | 5 melhores (.pix-modo): filete à esquerda, como na web
             HStack(spacing: 4 * k) {
-                ForEach([("calor", "Calor"), ("cinco", "5 melhores")], id: \.0) { m in botaoModo(m.0, m.1, k) }
+                ForEach([("calor", "Calor"), ("cinco", "5 melhores"), ("ultimas", "5 últimas")], id: \.0) { m in botaoModo(m.0, m.1, k) }
             }
             .padding(.leading, 14 * k)
             .overlay(alignment: .leading) { Rectangle().fill(Cor.filete).frame(width: max(1, k)) }
@@ -346,7 +351,7 @@ private struct MapaPontoIdeal: View {
                 let tvAll = t.tendenciaVoltas
                 let maior = max(0.1, tvAll.compactMap(\.deltaS).max() ?? 0)
                 let bx0 = k.x0 + 12, base = k.y0 + 56, alt = CH - 76
-                if modo != "cinco" {
+                if lista(t, modo) == nil {
                     let cw = (CW - 24) / Double(max(1, tvAll.count)), gap: Double = cw >= 8 ? 2 : cw >= 4 ? 1 : 0
                     for (q, v) in tvAll.enumerated() {
                         let d = v.deltaS ?? 0, emp = d <= p.igualS + 1e-9
@@ -362,7 +367,7 @@ private struct MapaPontoIdeal: View {
                     }
                     continue
                 }
-                let tv = (t.cinco ?? []).compactMap { v in tvAll.first { $0.volta == v } }
+                let tv = (lista(t, modo) ?? []).compactMap { v in tvAll.first { $0.volta == v } }
                 let bw = (CW - 24) / Double(max(1, tv.count))
                 for (q, v) in tv.enumerated() {
                     let d = v.deltaS ?? 0, hh = max(2.5, d / maior * alt), emp = d <= p.igualS + 1e-9
@@ -434,8 +439,8 @@ private struct GraficoA {
     func pintar(_ P: Pincel) {
         // CALOR: todas as passagens (bolinha laranja translúcida, como o «todas as voltas» da Frenagem) + a melhor em verde.
         // 5 MELHORES: só as 5 de menor custo (t.cinco), com a pilha curva + reta de cada uma.
-        let calor = modo != "cinco", cinco = t.cinco ?? []
-        let ps = t.passagens.filter { $0.valida && $0.freou && $0.pisouM != nil && $0.deltaS != nil && (calor || cinco.contains($0.volta)) }
+        let calor = lista(t, modo) == nil, cinco = lista(t, modo) ?? []   // 5 últimas: a melhor fica junto como referência
+        let ps = t.passagens.filter { $0.valida && $0.freou && $0.pisouM != nil && $0.deltaS != nil && (calor || cinco.contains($0.volta) || $0.melhor) }
         guard let mel = t.melhor, !ps.isEmpty else {
             P.texto("sem passagem válida medida", W / 2, H / 2, 14, PI.texto(0.4), .meio); return
         }
@@ -540,8 +545,8 @@ private struct GraficoB {
         }
         // eixo do tempo INVERTIDO (09/11 ~23h5x, como a web): curva mais rápida à DIREITA, melhor no canto de cima à direita
         // enquadramento: CALOR = todas as passagens (c); 5 MELHORES = só as 5 (c.cinco, da conta), para não ficarem espremidas
-        let calor = modo != "cinco", cinco = t.cinco ?? []
-        let e = !calor && c.cinco != nil ? c.cinco! : PontoIdeal.Caixa(sDe: c.sDe, sAte: c.sAte, kDe: c.kDe, kAte: c.kAte)
+        let calor = lista(t, modo) == nil, cinco = lista(t, modo) ?? []
+        let e = (modo == "cinco" ? c.cinco : modo == "ultimas" ? c.ultimas : nil) ?? PontoIdeal.Caixa(sDe: c.sDe, sAte: c.sAte, kDe: c.kDe, kAte: c.kAte)
         func X(_ v: Double) -> CGFloat { L + (e.sAte - v) / (e.sAte - e.sDe) * (W - L - R) }
         func Y(_ k: Double) -> CGFloat { T + (e.kAte - k) / (e.kAte - e.kDe) * (H - T - B) }
         let area = CGRect(x: L, y: T, width: W - L - R, height: H - T - B)
@@ -560,7 +565,7 @@ private struct GraficoB {
         P.texto(numBR(e.kDe, casas: 1), L - 6, H - B, 11, PI.texto(0.45), .fim, mono: true)
         P.texto(numBR(e.sAte, casas: 2) + " s", L, H - B + 14, 11, PI.texto(0.45), mono: true)
         P.texto(numBR(e.sDe, casas: 2) + " s", W - R, H - B + 14, 11, PI.texto(0.45), .fim, mono: true)
-        var ps = t.passagens.filter { $0.valida && $0.curvaS != nil && $0.kmhSaida != nil && (calor || cinco.contains($0.volta)) }
+        var ps = t.passagens.filter { $0.valida && $0.curvaS != nil && $0.kmhSaida != nil && (calor || cinco.contains($0.volta) || $0.melhor) }
         if calor {
             for p in ps where !p.melhor {
                 let x = X(p.curvaS!), y = Y(p.kmhSaida!)
@@ -619,6 +624,7 @@ private struct CartaoPonto: View {
     let t: PontoIdeal.Trecho
     let igualS: Double
     let k: CGFloat
+    let modo: String
 
     var body: some View {
         let j = t.janela, cor = PI.prioridade(t.prioridade)
@@ -652,8 +658,10 @@ private struct CartaoPonto: View {
 
     private var tabela: some View {
         // as 5 melhores do trecho (da melhor para a 5ª), nos dois modos; acima de 5 válidas o título diz de quantas
-        let titulo = (t.validas ?? 0) > 5 ? "5 DE \(t.validas!)" : "VOLTA"
-        let linhas = (t.cinco ?? []).compactMap { v in t.passagens.first { $0.volta == v } }
+        // 5 últimas: as 5 mais recentes, da mais antiga para a mais recente
+        let ult = modo == "ultimas"
+        let titulo = ult ? "ÚLTIMAS" : (t.validas ?? 0) > 5 ? "5 DE \(t.validas!)" : "VOLTA"
+        let linhas = ((ult ? t.ultimas : t.cinco) ?? []).compactMap { v in t.passagens.first { $0.volta == v } }
         let cols: [(String, CGFloat)] = [(titulo, 52), ("FREOU", 70), ("SAÍDA", 64), ("CUSTO", 84)]
         return VStack(spacing: 0) {
             HStack(spacing: 0) {
