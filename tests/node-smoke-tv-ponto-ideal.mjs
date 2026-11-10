@@ -216,7 +216,8 @@ const html = readFileSync(new URL('../_design-reference/mockup-command-box-vista
 const ini = html.indexOf('function piGraficoB(t, modo){'), fim = html.indexOf('function piCartao(', ini);
 const fonteB = html.slice(ini, fim);
 const numBRt = (v, c) => (c == null ? String(v) : Number(v).toFixed(c)).replace('.', ',');
-const fonteLista = (html.match(/function piLista\(t, modo\)\{[^\n]*\}/) || [''])[0];   // ajudante dos modos (Calor | 5 melhores | 5 últimas)
+// ajudantes das camadas (piLista, piCam, piVoltas, cores, piLosango): do HTML, entre piLista e piPasso
+const fonteLista = html.slice(html.indexOf('function piLista(t, modo){'), html.indexOf('function piPasso('));
 const montarB = (src) => new Function('numBR', 'MONO', 'esc', fonteLista + '\n' + src + '; return piGraficoB;')(numBRt, '', String);
 // desenha o B de cada curva da gravação e lê onde cada bolinha caiu
 const bolinhas = (fn, tr) => { const svg = fn(tr, 'cinco'); const out = [];   // 31/10 tem ≤ 5 válidas: as 5 = todas
@@ -291,7 +292,7 @@ const semAtropelo = (T) => !!T && P60.trechos.every(tr => { const r = rotA(T.piG
     && r.every((a, i) => r.every((b, j) => i >= j || !(a.x0 < b.x0 + b.w && a.x0 + a.w > b.x0 && Math.abs(a.y - b.y) < 15))); });
 t('A (5 melhores): nenhum rótulo por cima de outro, em nenhuma curva', semAtropelo(tela));
 // controles: cada régua de tela reprova a tela errada
-const telaSemFiltro = fonteTela.replace("(calor || lista.indexOf(p.volta) >= 0 || p.melhor)", 'true');
+const telaSemFiltro = fonteTela.split("todas.filter(function(p){ return lista.indexOf(p.volta) >= 0 || p.melhor; })").join('todas');
 t('controle: A desenhando todas no modo 5 melhores reprova', telaSemFiltro !== fonteTela && !telaBate(montarTela(telaSemFiltro)));
 const telaTabVelha = fonteTela.replace("'5 DE ' + t.validas", "'VOLTA'");
 t('controle: tabela sem «5 DE N» reprova', telaTabVelha !== fonteTela && !tabBate(montarTela(telaTabVelha)));
@@ -406,8 +407,9 @@ const ultTela = (T) => !!T && P60.trechos.every(tr => {
 t('A e B: as 5 últimas + a melhor (referência verde); tabela «ÚLTIMAS» com as 5 da mais antiga para a mais recente', ultTela(tela));
 const mapaUlt = (T) => !!T && (() => { const svg = T.piMapa(P60, 0, 'ultimas'); return conta(svg, /data-pix-calor="/g) === 0 && P60.trechos.every(tr => tr.ultimas.every(v => svg.includes('>V' + v + '</text>'))); })();
 t('quadros do mapa no modo 5 últimas: as 5 voltas de cada curva', mapaUlt(tela));
-t('botões: Calor | 5 melhores | 5 últimas', html.includes("[['calor', 'Calor'], ['cinco', '5 melhores'], ['ultimas', '5 últimas']]") && html.includes("piModo = mm === 'cinco' || mm === 'ultimas' ? mm : 'calor'"));
-const telaTabMelhores = fonteTela.replace('((ult ? t.ultimas : t.cinco) || [])', '(t.cinco || [])');
+t('botões: Calor | 5 melhores | 5 últimas | Ideal teórico (camadas que ligam juntas, abre no Calor)', html.includes("[['calor', 'Calor'], ['cinco', '5 melhores'], ['ultimas', '5 últimas'], ['ideal', 'Ideal teórico']]")
+  && html.includes("piModo = { calor: true, cinco: false, ultimas: false, ideal: false }") && html.includes("nv[mm] = !nv[mm];") && html.includes("if(nv.calor || nv.cinco || nv.ultimas) piModo = nv;"));
+const telaTabMelhores = fonteTela.replace('var vsT = ult ? (t.ultimas || []) : (t.cinco || []).slice();', 'var vsT = (t.cinco || []).slice();');
 t('controle: tabela das 5 melhores no modo 5 últimas reprova', telaTabMelhores !== fonteTela && !ultTela(montarTela(telaTabMelhores)));
 
 // app: o mesmo 3º modo, pelas listas da conta (a conta não mora lá)
@@ -419,17 +421,23 @@ t('app: botão «5 últimas»; A e B com as 5 últimas + a melhor; quadros e tab
 t('controle: app com a tabela das 5 melhores no modo 5 últimas reprova', !appUlt(swiftB.replace('let linhas = ((ult ? t.ultimas : t.cinco) ?? [])', 'let linhas = (t.cinco ?? [])'), swiftCerebro));
 
 // ── 14. FORA DE DIA DE PISTA (10/11, Flávio: «clicou lá em ponto ideal, se não está em dia de corrida, você pega as 5 melhores
-// passagens e as 5 últimas passagens, se não tiver tudo isso, é o que tiver»): sem conta ao vivo, a aba abre na sessão gravada
-// MAIS RECENTE que dá conta (web/command-box/cerebro/ponto-recente.js, a mesma peça da TV web e do app).
-// Régua própria: cada gravação real de 31/10 passa SOZINHA pela conta (analisarPontoIdeal) e a esperada é a mais nova que
-// dá conta, pela hora do NOME da sessão (não pela ordem que a peça usa).
-console.log('\n14. fora de dia de pista: a sessão gravada mais recente');
+// passagens e as 5 últimas passagens, se não tiver tudo isso, é o que tiver»; 10/11 ~15h, painel p1fast-ponto-ideal-camadas-1456
+// item 3 = A: «juntar todas as sessões do último dia de pista»): sem conta ao vivo, a aba abre no ÚLTIMO DIA gravado que dá
+// conta, com todas as sessões dele juntas (web/command-box/cerebro/ponto-recente.js + cerebro-tv-visoes.js pontoIdealDoDia,
+// as mesmas peças da TV web e do app).
+// Régua própria: cada gravação real de 31/10 passa SOZINHA pela conta (analisarPontoIdeal); o dia junto tem de ter, por curva,
+// a SOMA das passagens válidas de cada sessão sozinha, e o selo conta as sessões que têm volta. Um dia FICTÍCIO mais antigo
+// (24/10, mesmos pontos da 14h19) prova «dia mais novo primeiro» sem baixar o dia antigo.
+console.log('\n14. fora de dia de pista: o último dia gravado, sessões juntas');
+let pacoteDia31 = null;
 {
-  const { criarPontoRecente, ordemDoPontoRecente, rotuloDoPontoRecente } = await import('../web/command-box/cerebro/ponto-recente.js');
+  const { criarPontoRecente, diasDoPontoRecente, rotuloDoPontoRecente } = await import('../web/command-box/cerebro/ponto-recente.js');
   const { sessoesPorData } = await import('../web/command-box/cerebro/catalogo-replay.js');
   const { indexarSessao } = await import('../web/command-box/cerebro/cerebro-replay.js');
+  const { pontoIdealDoDia } = await import('../web/command-box/cerebro/cerebro-tv-visoes.js');
   const FIX = new URL('../web/command-box/fixtures/volta-sozinha-2026-10-31/', import.meta.url);
   const ids = ['sessao-2026-10-31T14-11-22-032', 'sessao-2026-10-31T14-19-34-408', 'sessao-2026-10-31T16-35-20-358'];
+  const ANTIGA = 'sessao-2026-10-24T14-19-34-408';                       // dia fictício: os pontos da 14h19
   const pontosDe = new Map();
   for (const id of ids) {
     const pp = JSON.parse(gunzipSync(readFileSync(new URL(id + '.json.gz', FIX))).toString('utf8'));
@@ -441,57 +449,75 @@ console.log('\n14. fora de dia de pista: a sessão gravada mais recente');
     }
     pontosDe.set(id, (await carregarSessaoReplay(id, { baixarSessao: async () => ls })).pontos);
   }
+  pontosDe.set(ANTIGA, pontosDe.get(ids[1]));
   const criarC = () => criarCerebroGpsTv({ guardarVoltas: true, guardarPontos: true });
-  // régua: conta de cada sessão sozinha (o caminho do replay: página da sessão inteira) e a hora do nome
-  const contaSozinha = new Map(ids.map((id) => {
+  // régua: cada sessão sozinha (o caminho do replay: página da sessão inteira, transmissão acabada)
+  const sozinha = new Map(ids.map((id) => {
     const cc = criarC(); for (const q of pontosDe.get(id)) cc.feedGps(q);
     const pg = criarPaginaAoVivo().ler(cc, { transmissaoAcabou: true });
-    return [id, analisarPontoIdeal(pg, analisarFrenagemPorTrecho(pg))];
+    return [id, { voltas: (pg.voltas || []).length, Q: analisarPontoIdeal(pg, analisarFrenagemPorTrecho(pg)) }];
   }));
-  const daConta = (Q) => !!(Q && Q.ok && Q.trechos.length);
-  const esperada = ids.slice().sort((a, b) => (a < b ? 1 : -1)).find((id) => daConta(contaSozinha.get(id)));
-  t('régua: pelo menos uma gravação de 31/10 dá conta', !!esperada, [...contaSozinha].map(([id, Q]) => id.slice(17, 22) + ':' + daConta(Q)));
-  const lista = ids.map((id) => ({ sessaoId: id, inicioT: 0, fimT: 600000 }));
+  const comVolta = ids.filter((id) => sozinha.get(id).voltas > 0);
+  const somaVoltas = comVolta.reduce((s, id) => s + sozinha.get(id).voltas, 0);
+  const validasSomadas = (nome) => comVolta.reduce((s, id) => { const tr = (sozinha.get(id).Q.trechos || []).find((x) => x.nome === nome); return s + (tr ? tr.validas : 0); }, 0);
+  t('régua: 31/10 tem sessão com volta fechada', comVolta.length > 0, ids.map((id) => id.slice(17, 22) + ':' + sozinha.get(id).voltas));
+  const rotuloEsperado = comVolta.length > 1 ? 'DIA 31/10 · ' + comVolta.length + ' sessões' : rotuloDoPontoRecente(comVolta);
+  const lista = [...ids, ANTIGA].map((id) => ({ sessaoId: id, inicioT: 0, fimT: 600000 }));
   const dias = sessoesPorData(lista);
   const baixadas = [];
   const sessaoInteira = (id) => { baixadas.push(id); const px = pontosDe.get(id); return px ? indexarSessao(px, criarC).sessaoInteira : null; };
   async function rodar(mod, opc = {}) {
-    const r = mod.criarPontoRecente({ dias: () => dias, sessaoInteira: opc.sessaoInteira || sessaoInteira, criarCasa: () => criarPontoIdealDaSessao(), ...opc.extra });
+    const r = mod.criarPontoRecente({ dias: () => opc.dias || dias, sessaoInteira: opc.sessaoInteira || sessaoInteira, pacoteDoDia: opc.pacoteDoDia || pontoIdealDoDia });
     await r.pedir();
     return r;
   }
   const r = await rodar({ criarPontoRecente });
   const e = r.ler(null);
-  t('abre na sessão gravada MAIS RECENTE que dá conta (a régua diz ' + (esperada || '?').slice(17, 22) + ' UTC)', e.fase === 'pronto' && e.sessao === esperada, { fase: e.fase, sessao: e.sessao });
-  const Pe = contaSozinha.get(esperada);
-  t('o pacote = a conta da sessão inteira (mesmas curvas, mesmas 5 melhores e 5 últimas)', !!e.pacote && e.pacote.trechos.length === Pe.trechos.length
-    && e.pacote.trechos.every((tr, j) => tr.nome === Pe.trechos[j].nome && tr.cinco.join() === Pe.trechos[j].cinco.join() && tr.ultimas.join() === Pe.trechos[j].ultimas.join()));
+  pacoteDia31 = e.pacote;
+  t('abre no DIA mais recente com as sessões que têm volta (régua: ' + rotuloEsperado + ')', e.fase === 'pronto' && e.rotulo === rotuloEsperado
+    && (e.sessoes || []).join() === comVolta.join() && e.sessao === comVolta[comVolta.length - 1], { fase: e.fase, rotulo: e.rotulo, sessoes: e.sessoes });
+  t('o dia junta as voltas de todas as sessões (régua: ' + somaVoltas + ' voltas, renumeradas V1…Vn sem repetir)', !!e.pacote && !!e.pacote.dia
+    && e.pacote.dia.voltas === somaVoltas && e.pacote.dia.sessoes === comVolta.length
+    && e.pacote.trechos.every((tr) => { const vs = tr.passagens.map((p) => p.volta); return new Set(vs).size === vs.length && vs.every((v) => v >= 1 && v <= somaVoltas); }), e.pacote && e.pacote.dia);
+  const porCurva = e.pacote ? e.pacote.trechos.map((tr) => [tr.nome, tr.validas, validasSomadas(tr.nome)]) : [];
+  t('cada curva tem a SOMA das passagens válidas de cada sessão sozinha', porCurva.length > 0 && porCurva.every(([, a, b]) => a === b), porCurva);
   t('«é o que tiver»: com menos de 5 passagens, as 5 últimas e as 5 melhores são as que existem', !!e.pacote && e.pacote.trechos.every((tr) =>
-    tr.ultimas.length === Math.min(5, tr.validas) && tr.cinco.length <= Math.min(5, tr.validas)));
-  t('selo de onde veio: «31/10 · HHhMM» (hora de Brasília, do nome)', e.rotulo === rotuloDoPontoRecente(esperada) && /^31\/10 · \d\dh\d\d$/.test(e.rotulo), e.rotulo);
-  t('ordem da procura: a mais nova primeiro (16h35 UTC = 13h35 de Brasília → 14h19 → 14h11)', ordemDoPontoRecente(dias).join() === ids.slice().reverse().join());
-  t('não baixa além do necessário: para na 1ª que dá conta', baixadas[baixadas.length - 1] === esperada && baixadas.length === ids.slice().reverse().indexOf(esperada) + 1, baixadas);
+    tr.ultimas.length === Math.min(5, tr.validas) && tr.cinco.length === Math.min(5, tr.validas)));
+  t('dia mais novo primeiro: a lista da procura começa em 31/10 e o 24/10 (fictício) vem depois', diasDoPontoRecente(dias).map((d) => d.dia).join() === '2026-10-31,2026-10-24', diasDoPontoRecente(dias).map((d) => d.dia));
+  t('não baixa além do necessário: só as sessões de 31/10, nenhuma do dia antigo', baixadas.length === ids.length && baixadas.every((id) => ids.includes(id)) && !baixadas.includes(ANTIGA), baixadas);
   t('versão: lida com a mesma versão não traz o pacote de novo', !('pacote' in r.ler(e.versao)) && 'pacote' in r.ler(null));
-  // caminho infeliz: a mais nova falha no download → segue para a seguinte, não trava
+  // caminho infeliz: a sessão mais nova do dia falha no download → o dia abre com as outras, não trava
   const semNova = await rodar({ criarPontoRecente }, { sessaoInteira: (id) => (id === ids[2] ? Promise.reject(new Error('rede')) : sessaoInteira(id)) });
-  const esperada2 = ids.slice(0, 2).reverse().find((id) => daConta(contaSozinha.get(id)));
-  t('a mais nova não baixa: abre na seguinte que dá conta', semNova.ler(null).sessao === esperada2 && semNova.ler(null).fase === 'pronto', semNova.ler(null).sessao);
+  const restam = comVolta.filter((id) => id !== ids[2]);
+  t('a mais nova não baixa: o dia abre com as que restam (' + restam.map((id) => id.slice(17, 22)).join('+') + ')', semNova.ler(null).fase === 'pronto'
+    && (semNova.ler(null).sessoes || []).join() === restam.join() && semNova.ler(null).rotulo === rotuloDoPontoRecente(restam), semNova.ler(null).rotulo);
+  // o dia inteiro sem conta → passa para o dia anterior (24/10 fictício = pontos da 14h19)
+  const soAntigo = await rodar({ criarPontoRecente }, { sessaoInteira: (id) => (id === ANTIGA ? sessaoInteira(id) : null) });
+  t('dia mais novo sem conta: abre no dia anterior («SESSÃO 24/10 · 11h19»)', soAntigo.ler(null).fase === 'pronto' && soAntigo.ler(null).sessao === ANTIGA
+    && soAntigo.ler(null).rotulo === 'SESSÃO 24/10 · 11h19', soAntigo.ler(null).rotulo);
   const nenhuma = await rodar({ criarPontoRecente }, { sessaoInteira: () => null });
-  t('nenhuma sessão dá conta: fase «nada» com o motivo (a tela diz, não fica «aguardando» para sempre)', nenhuma.ler(null).fase === 'nada' && /nenhuma das 3/.test(nenhuma.ler(null).motivo || ''));
-  // CONTROLE: procura da mais ANTIGA para a mais nova (mutação na cópia) → abre outra sessão e a régua reprova
+  t('nenhum dia dá conta: fase «nada» com o motivo (a tela diz, não fica «aguardando» para sempre)', nenhuma.ler(null).fase === 'nada' && /nenhum dos 2 dias/.test(nenhuma.ler(null).motivo || ''), nenhuma.ler(null).motivo);
+  // CONTROLE 1: procura do dia mais ANTIGO para o mais novo (mutação na cópia) → abre o 24/10 e a régua reprova
   const fonteRec = readFileSync(new URL('ponto-recente.js', DIR), 'utf8');
-  const de = 'for (let k = ss.length - 1; k >= 0; k--)', para = 'for (let k = 0; k < ss.length; k++)';
+  const de = '  for (const d of dias || []) {', para = '  for (const d of (dias || []).slice().reverse()) {';
   const arq = new URL('.mut-ponto-recente-' + process.pid + '.js', DIR);
   writeFileSync(arq, fonteRec.replace(de, para));
   let modAntiga; try { modAntiga = await import(arq.href); } finally { unlinkSync(arq); }
-  const rAnt = await rodar(modAntiga);
-  const pegaAntiga = ids.find((id) => daConta(contaSozinha.get(id)));
-  t('controle: procura da mais ANTIGA para a mais nova abre outra sessão → a régua reprova', fonteRec.includes(de) && pegaAntiga !== esperada
-    && rAnt.ler(null).sessao !== esperada, { antiga: pegaAntiga, esperada });
-  // APP (10/11 ~15h): o motor do arquivo PRÉ-CARREGA as sessões do dia mais recente ao ligar; o Ponto ideal pede a mesma
-  // sessão no meio do caminho. A pedida tem de ESPERAR a que já está chegando (antes: voltava «sem sessão» e o app abria
-  // na 11h19 de 31/10 enquanto a TV web abria na 13h35). Nuvem de mentira servindo as 3 gravações reais, fatiadas como
-  // no sessao_dumps; régua = a mesma `esperada` lá de cima.
+  const rAnt = (await rodar(modAntiga)).ler(null);
+  t('controle: procura do dia mais ANTIGO primeiro abre o 24/10 → a régua reprova', fonteRec.includes(de) && rAnt.rotulo !== rotuloEsperado, { rotulo: rAnt.rotulo });
+  // CONTROLE 2: o dia que só usa a ÚLTIMA sessão (a 1ª versão, antes do painel) → a soma por curva não bate
+  const fonteVis = readFileSync(new URL('cerebro-tv-visoes.js', DIR), 'utf8');
+  const deV = '  const pg = juntarPaginasDoDia(paginas);', paraV = '  const pg = juntarPaginasDoDia(paginas.slice(-1));';
+  const arqV = new URL('.mut-cerebro-tv-visoes-' + process.pid + '.js', DIR);
+  writeFileSync(arqV, fonteVis.replace(deV, paraV));
+  let modVis; try { modVis = await import(arqV.href); } finally { unlinkSync(arqV); }
+  const eUlt = (await rodar({ criarPontoRecente }, { pacoteDoDia: modVis.pontoIdealDoDia })).ler(null);
+  const somaUlt = eUlt.pacote && eUlt.pacote.ok ? eUlt.pacote.trechos.every((tr) => tr.validas === validasSomadas(tr.nome)) : false;
+  t('controle: o dia só com a última sessão (sem juntar) → a soma por curva não bate e a régua reprova', fonteVis.includes(deV) && comVolta.length > 1 && !somaUlt);
+  // APP (10/11 ~15h): o motor do arquivo PRÉ-CARREGA as sessões do dia mais recente ao ligar; o Ponto ideal pede as mesmas
+  // sessões no meio do caminho. A pedida tem de ESPERAR a que já está chegando (antes: voltava «sem sessão» e o app abria
+  // outra coisa que a TV web). Nuvem de mentira servindo as 3 gravações reais, fatiadas como no sessao_dumps; régua = o mesmo
+  // dia lá de cima.
   const brutas = new Map(ids.map((id) => [id, JSON.parse(gunzipSync(readFileSync(new URL(id + '.json.gz', FIX))).toString('utf8'))]));
   const nuvem = async (url) => {
     const u = decodeURIComponent(url), resp = (j) => ({ ok: true, status: 200, json: async () => j });
@@ -504,37 +530,145 @@ console.log('\n14. fora de dia de pista: a sessão gravada mais recente');
     return resp(pp.filter((x) => x.parte >= de && x.parte <= ate).sort((a, b) => a.parte - b.parte)
       .map((x) => ({ parte: x.parte, amostras: typeof x.amostras === 'string' ? JSON.parse(x.amostras) : x.amostras })));
   };
-  async function appComPreCarga(modArquivo) {
+  async function appComPreCarga(modArquivo, maxSessoes) {
     const arq = modArquivo.criarArquivoReplay({ criarCerebro: criarC });
     arq.ligar(nuvem);
     const pre = arq.preCarregar();                      // como no arranque do motor de fundo
     await new Promise((r) => setTimeout(r, 30));        // a 1ª sessão (a mais nova) já está «carregando»
-    const rr = criarPontoRecente({ dias: () => arq.dias(), sessaoInteira: (id) => arq.sessaoInteira(id), criarCasa: () => criarPontoIdealDaSessao() });
+    const rr = criarPontoRecente({ dias: () => arq.dias(), sessaoInteira: (id) => arq.sessaoInteira(id), pacoteDoDia: pontoIdealDoDia, ...(maxSessoes ? { maxSessoes } : {}) });
     await rr.pedir(); await pre;
     return rr.ler(null);
   }
   const RDA = new URL('../ios/p1fast-tv/tools/', import.meta.url);
   const eApp = await appComPreCarga(await import(new URL('replay-do-app.js', RDA).href));
-  t('app: com o pré-carregamento em curso, abre na MESMA sessão da TV web (' + (esperada || '?').slice(17, 22) + ' UTC)', eApp.fase === 'pronto' && eApp.sessao === esperada, { fase: eApp.fase, sessao: eApp.sessao });
-  // CONTROLE: o buscarIndice de antes (devolvia na hora a sessão ainda «carregando») → pula para outra sessão
+  t('app: com o pré-carregamento em curso, abre no MESMO dia da TV web (' + rotuloEsperado + ', mesmas passagens por curva)', eApp.fase === 'pronto'
+    && eApp.rotulo === rotuloEsperado && !!eApp.pacote && eApp.pacote.trechos.every((tr) => tr.validas === validasSomadas(tr.nome)), { fase: eApp.fase, rotulo: eApp.rotulo });
+  // a sessão que o pré-carregamento está trazendo NA HORA do pedido (a mais nova, a 1ª da fila dele): a procura limitada a ela
+  // pede exatamente essa — determinístico, sem depender da corrida entre as duas filas
+  const soNova = ids[2], rotuloNova = rotuloDoPontoRecente([soNova]);
+  t('régua: a sessão mais nova de 31/10 tem volta (é a que o pré-carregamento traz primeiro)', sozinha.get(soNova).voltas > 0);
+  const eAppNova = await appComPreCarga(await import(new URL('replay-do-app.js', RDA).href), 1);
+  t('app: pedida no meio do pré-carregamento, a sessão que está chegando é ESPERADA (' + rotuloNova + ')', eAppNova.fase === 'pronto' && eAppNova.rotulo === rotuloNova, { fase: eAppNova.fase, rotulo: eAppNova.rotulo });
+  // CONTROLE: o buscarIndice de antes (devolvia na hora a sessão ainda «carregando») → a sessão some e a régua reprova
   const fonteRda = readFileSync(new URL('replay-do-app.js', RDA), 'utf8');
   const deR = '    if (id && chegando.has(id)) return chegando.get(id);\n';
   const arqR = new URL('.mut-replay-do-app-' + process.pid + '.js', RDA);
   writeFileSync(arqR, fonteRda.replace(deR, ''));
   let modRdaAntigo; try { modRdaAntigo = await import(arqR.href); } finally { unlinkSync(arqR); }
-  const eAntigo = await appComPreCarga(modRdaAntigo);
-  t('controle: sem esperar a sessão que já está chegando, o app abre outra sessão → a régua reprova', fonteRda.includes(deR) && eAntigo.sessao !== esperada, { antigo: eAntigo.sessao, esperada });
-  // as duas telas usam a peça (nenhuma refaz a regra) e só caem nela sem conta ao vivo
+  const eAntigo = await appComPreCarga(modRdaAntigo, 1);
+  t('controle: sem esperar a sessão que já está chegando, o app não abre ' + rotuloNova + ' → a régua reprova', fonteRda.includes(deR)
+    && eAntigo.rotulo !== rotuloNova, { antigo: eAntigo.rotulo, fase: eAntigo.fase });
+  // as duas telas usam as peças (nenhuma refaz a regra) e só caem nelas sem conta ao vivo
   const tvWeb = readFileSync(new URL('../_design-reference/mockup-command-box-vista-piloto.html', import.meta.url), 'utf8');
   const ponte = readFileSync(new URL('../ios/p1fast-tv/tools/entrada-cerebro.js', import.meta.url), 'utf8');
   const modelo = readFileSync(new URL('../ios/p1fast-tv/Sources/ModeloTV.swift', import.meta.url), 'utf8');
-  t('TV web: sem conta ao vivo e fora do replay, usa criarPontoRecente e mostra «SESSÃO … · sem carro na pista»',
+  t('TV web: sem conta ao vivo e fora do replay, usa criarPontoRecente com pontoIdealDoDia e o selo vem pronto da peça',
     tvWeb.includes("import('/web/command-box/cerebro/ponto-recente.js')") && tvWeb.includes('if(!si && !replay && (!P.ok || !P.trechos.length))')
-    && tvWeb.includes("origem = 'SESSÃO ' + RR.rotulo") && tvWeb.includes("if(!snap && visao !== 'ponto')"));
-  t('app: motor de fundo expõe pontoRecente pela MESMA peça; modelo usa o ao vivo quando tem conta e senão a sessão recente',
+    && /pacoteDoDia:\s*function\(s\)\{\s*return pontoIdealDoDia\(s\);\s*\}/.test(tvWeb) && tvWeb.includes('origem = RR.rotulo;') && !tvWeb.includes("'SESSÃO ' + RR.rotulo")
+    && !/criarCasa:\s*function\(\)\{\s*return criarPontoIdealDaSessao/.test(tvWeb) && tvWeb.includes("if(!snap && visao !== 'ponto')"));
+  t('app: motor de fundo expõe pontoRecente pela MESMA peça e pontoIdealDoDia; modelo usa o ao vivo quando tem conta e senão o dia recente',
     ponte.includes("import { criarPontoRecente } from '../../../web/command-box/cerebro/ponto-recente.js'") && /pontoRecente\(versaoVista\)/.test(ponte)
+    && /pacoteDoDia:\s*\(?\w*\)?\s*=>\s*pontoIdealDoDia\(/.test(ponte) && !/criarCasa:/.test(ponte.slice(ponte.indexOf('criarPontoRecente({')))
     && modelo.includes('case "ponto": lerPontoVivoOuRecente(c)') && modelo.includes('if let v = pontoVivo, v.ok, !v.trechos.isEmpty')
-    && modelo.includes('origem: rotuloRecente.map { "SESSÃO " + $0 }'));
+    && modelo.includes('origem: rotuloRecente,') && !modelo.includes('"SESSÃO " + $0'));
+}
+
+// ── 15. IDEAL TEÓRICO (10/11 ~15h, painel p1fast-ponto-ideal-camadas-1456 item 1 = C alterada: «o melhor de cada pedaço,
+// observando tempo de frenagem, velocidade no ponto de entrada, força G e velocidade de saída»). Conta:
+// cerebro-frenagem-custo.js teoricoDoTrecho. Régua própria, das PASSAGENS do pacote (dado bruto da curva, não do teórico):
+// entrada = maior km/h na linha de entrada; freio = menor tempo de pé no freio; G = pico mais forte (mais negativo);
+// curva = menor tempo de curva; saída = maior km/h de saída; pisada = a mais tarde entre as empatadas com a melhor;
+// ganho (ESTIMATIVA) = −(ganho de curva + peso × ganho de saída). Controle: G escolhido pelo MAIS FRACO → reprova.
+console.log('\n15. ideal teórico: o melhor de cada pedaço');
+{
+  const perto = (a, b, tol) => a != null && b != null && Math.abs(a - b) <= tol;
+  const regua = (tr) => {
+    const ok = tr.passagens.filter((p) => p.valida && p.totalS != null), fr = ok.filter((p) => p.freou && p.pisouM != null);
+    const ext = (arr, f, sinal) => arr.filter((p) => f(p) != null).reduce((a, p) => (a == null || sinal * (f(p) - f(a)) > 0 ? p : a), null);
+    const m = tr.melhor;
+    const pEnt = ext(ok, (p) => p.kmhEntrada, 1), pFre = ext(fr, (p) => p.freioS, -1), pG = ext(fr, (p) => p.picoG, -1);
+    const pCur = ext(ok, (p) => p.curvaS, -1), pSai = ext(ok, (p) => p.kmhSaida, 1);
+    const pPis = ext(fr.filter((p) => p.deltaS != null && p.deltaS <= IGUAL_S + 1e-9), (p) => p.pisouM, 1);
+    const gC = pCur && m.curvaS != null ? Math.max(0, m.curvaS - pCur.curvaS) : 0;
+    const gS = pSai && tr.peso && m.kmhSaida != null ? Math.max(0, tr.peso * (pSai.kmhSaida - m.kmhSaida)) : 0;
+    return { pEnt, pFre, pG, pCur, pSai, pPis, delta: -(gC + gS) };
+  };
+  const confere = (tr, T) => {
+    const R = regua(tr), erros = [];
+    const peca = (nome, p, campo, tol, v) => { if (!p) { if (T[nome]) erros.push(nome + ': régua sem peça'); return; }
+      if (!T[nome] || !perto(T[nome][campo], v(p), tol)) erros.push(nome + ': ' + JSON.stringify(T[nome]) + ' × régua ' + v(p)); };
+    peca('entrada', R.pEnt, 'kmh', 0.051, (p) => p.kmhEntrada);
+    peca('freio', R.pFre, 's', 0.0051, (p) => p.freioS);
+    peca('g', R.pG, 'g', 0.0051, (p) => p.picoG);
+    peca('curva', R.pCur, 's', 0.0006, (p) => p.curvaS);
+    peca('saida', R.pSai, 'kmh', 0.051, (p) => p.kmhSaida);
+    peca('pisada', R.pPis, 'm', 0.051, (p) => p.pisouM);
+    if (!perto(T.deltaS, R.delta, 0.0021)) erros.push('deltaS ' + T.deltaS + ' × régua ' + R.delta.toFixed(3));
+    if (!(T.deltaS <= 0)) erros.push('deltaS positivo');
+    return erros;
+  };
+  const P = pacoteDia31;
+  t('o dia de 31/10 tem curva com teórico', !!P && P.trechos.some((tr) => tr.teorico));
+  const errosDia = P ? P.trechos.flatMap((tr) => (tr.teorico ? confere(tr, tr.teorico).map((x) => tr.nome + ' ' + x) : [tr.nome + ' sem teórico'])) : ['sem pacote'];
+  t('cada peça do teórico = o máximo/mínimo das passagens válidas, e o ganho = a conta da régua (todas as curvas de 31/10)', errosDia.length === 0, errosDia);
+  t('o teórico nunca é pior que a melhor volta (ganho ≤ 0) e diz de que voltas veio cada peça', !!P && P.trechos.every((tr) => !tr.teorico
+    || (tr.teorico.deltaS <= 0 && tr.teorico.voltas.length >= 1 && ['entrada', 'freio', 'g', 'curva', 'saida', 'pisada'].every((k) => !tr.teorico[k] || tr.teorico.voltas.includes(tr.teorico[k].volta)))));
+  t('31/10: alguma curva ganha com o teórico (o dia tem peças de voltas diferentes)', !!P && P.trechos.some((tr) => tr.teorico && tr.teorico.deltaS < 0),
+    P && P.trechos.map((tr) => tr.nome + ':' + (tr.teorico && tr.teorico.deltaS)));
+  t('mapa: o ponto do teórico vai ao traçado quando há pisada', !!P && P.trechos.every((tr) => !tr.teorico || !tr.teorico.pisada || (tr.mapa.teorico && Number.isFinite(tr.mapa.teorico.x))));
+  // caminho infeliz: sem melhor ou sem passagens → null (a tela esconde a camada), nunca quebra
+  const modC = await import('../web/command-box/cerebro/cerebro-frenagem-custo.js');
+  t('sem passagens válidas → sem teórico (null)', modC.teoricoDoTrecho([], null, 0.01) === null && modC.teoricoDoTrecho(null, { volta: 1 }, 0.01) === null);
+  // CONTROLE: G pelo MAIS FRACO (mutação na cópia) → a régua reprova
+  const deG = '  const pG = menor(freou, p => p.picoG)', paraG = '  const pG = maior(freou, p => p.picoG)';
+  const arqG = new URL('.mut-frenagem-custo-teor-' + process.pid + '.js', DIR);
+  writeFileSync(arqG, fonteConta.replace(deG, paraG));
+  let modG; try { modG = await import(arqG.href); } finally { unlinkSync(arqG); }
+  const errosG = P ? P.trechos.flatMap((tr) => { const ok = tr.passagens.filter((p) => p.valida && p.totalS != null);
+    const T = modG.teoricoDoTrecho(ok, ok.find((p) => p.melhor), tr.peso); return T ? confere(tr, T) : []; }) : [];
+  t('controle: G escolhido pelo mais FRACO → a régua reprova', fonteConta.includes(deG) && errosG.length > 0);
+}
+
+// ── 16. CAMADAS JUNTAS na tela web (10/11 ~15h, painel p1fast-ponto-ideal-camadas-1456 item 2 = B: o Calor vira a 4ª camada,
+// combinável). Funções do HTML desenhadas de verdade com as 60 passagens sintéticas (P60) e com o dia real de 31/10.
+// Régua: com Calor + 5 melhores, A e B têm as bolinhas de calor de TODAS e os pontos cheios das 5 (+ a melhor); com
+// 5 melhores + 5 últimas, os pontos = a união das duas listas; com Ideal, o losango ouro aparece em A, B, no mapa e na tabela.
+console.log('\n16. camadas juntas na tela web (Calor + listas + Ideal teórico)');
+{
+  const camadas = (o) => ({ calor: false, cinco: false, ultimas: false, ideal: false, ...o });
+  const voltasDe = (svg) => [...svg.matchAll(/data-pix-volta="(\d+)"/g)].map(m => +m[1]).sort((x, y) => x - y).join();
+  const juntas = (T) => !!T && P60.trechos.every(tr => {
+    const c5 = camadas({ calor: true, cinco: true }), a = T.piGraficoA(tr, P60, c5), b = T.piGraficoB(tr, c5);
+    const espA = elegA(tr).filter(p => tr.cinco.includes(p.volta) || p.melhor).map(p => p.volta).sort((x, y) => x - y).join();
+    const uni = [...new Set([...tr.cinco, ...tr.ultimas])], cu = camadas({ cinco: true, ultimas: true }), a2 = T.piGraficoA(tr, P60, cu), b2 = T.piGraficoB(tr, cu);
+    const espA2 = elegA(tr).filter(p => uni.includes(p.volta) || p.melhor).map(p => p.volta).sort((x, y) => x - y).join();
+    return conta(a, /data-pix-calor="/g) === elegA(tr).filter(p => !p.melhor).length && voltasDe(a) === espA
+      && conta(b, /data-pix-calor="/g) === elegB(tr).filter(p => !p.melhor).length && conta(b, /<circle cx="/g) === elegB(tr).filter(p => tr.cinco.includes(p.volta) || p.melhor).length
+      && conta(a2, /data-pix-calor="/g) === 0 && voltasDe(a2) === espA2 && conta(b2, /<circle cx="/g) === elegB(tr).filter(p => uni.includes(p.volta) || p.melhor).length;
+  });
+  t('Calor + 5 melhores: calor de todas + pontos das 5; 5 melhores + 5 últimas: pontos da união (A e B, 60 passagens)', juntas(tela));
+  const fonteSoUma = fonteTela.replace("function piVoltas(t, cam){ var v = (cam.cinco ? (t.cinco || []) : []).slice(); if(cam.ultimas)", "function piVoltas(t, cam){ var v = (cam.cinco ? (t.cinco || []) : []).slice(); if(cam.ultimas && !cam.cinco)");
+  t('controle: com 5 melhores ligada, as 5 últimas ignoradas → a régua reprova', fonteSoUma !== fonteTela && !juntas(montarTela(fonteSoUma)));
+  // tabela juntas: as 5 melhores e depois as últimas que não estão nelas
+  const tabJ = P60.trechos.every(tr => { const h = tela.piCartao(tr, P60, camadas({ cinco: true, ultimas: true }));
+    const linhas = [...h.matchAll(/<tr class="[^"]*"><td>V(\d+)<\/td>/g)].map(m => +m[1]), esp = [...tr.cinco, ...tr.ultimas.filter(v => !tr.cinco.includes(v))];
+    return h.includes('>MELHORES + ÚLT.<') && linhas.join() === esp.join(); });
+  t('tabela com 5 melhores + 5 últimas: as 5 melhores e as últimas que faltam, sem repetir', tabJ);
+  // IDEAL no dia real de 31/10 (pacote da seção 14)
+  const PD = pacoteDia31, ci = camadas({ calor: true, ideal: true });
+  const comTE = PD ? PD.trechos.filter(tr => tr.teorico) : [];
+  const idealOk = (T) => !!T && comTE.length > 0 && comTE.every(tr => {
+    const a = T.piGraficoA(tr, PD, ci), b = T.piGraficoB(tr, ci), h = T.piCartao(tr, PD, ci), sem = T.piGraficoA(tr, PD, camadas({ calor: true }));
+    const temA = !tr.teorico.pisada || a.includes('data-pix="teorico"'), temB = !(tr.teorico.curva && tr.teorico.saida) || b.includes('data-pix="teorico"');
+    const pecas = ['entrada', 'freio', 'g', 'curva', 'saida', 'pisada'].every(k => !tr.teorico[k] || h.includes('<i>V' + tr.teorico[k].volta + '</i>'));
+    return temA && temB && h.includes('data-pix="linha-ideal"') && h.includes('data-pix="teorico-pecas"') && pecas && !sem.includes('data-pix="teorico"');
+  });
+  t('Ideal ligado (31/10): losango em A e B, linha IDEAL e a volta de cada peça na tabela; desligado, nada do teórico', idealOk(tela));
+  const svgM = tela.piMapa(PD, 0, ci), svgM0 = tela.piMapa(PD, 0, camadas({ calor: true }));
+  t('mapa: losango do teórico em cada curva com pisada teórica + o ganho no cartão; desligado, nenhum', conta(svgM, /data-pix="teorico-mapa"/g) === comTE.filter(tr => tr.teorico.pisada && tr.mapa.teorico).length
+    && conta(svgM, /data-pix-teorico="/g) === comTE.filter(tr => tr.teorico.deltaS < 0).length && !svgM0.includes('teorico'));
+  const fonteSemPecas = fonteTela.replace("pc('freio', TE.freio,", "pc('freio', null,");
+  t('controle: tabela sem a volta do freio → a régua reprova', fonteSemPecas !== fonteTela && !idealOk(montarTela(fonteSemPecas)));
 }
 
 console.log(`\n${ok} ok, ${fail} falha${fail === 1 ? '' : 's'}`);
