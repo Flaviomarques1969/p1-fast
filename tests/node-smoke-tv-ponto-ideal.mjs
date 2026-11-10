@@ -302,16 +302,18 @@ t('controle: rótulo sem procurar vaga (fica na altura da bolinha) reprova', tel
 // o app da Apple TV (fonte): lê cinco/validas/compromisso.cinco do MESMO pacote e espelha os dois modos (a conta não mora lá)
 const swiftCerebro = readFileSync(new URL('../ios/p1fast-tv/Sources/Cerebro.swift', import.meta.url), 'utf8');
 const appModos = (tela, modelo) => /let cinco: \[Int\]\?; let validas: Int\?/.test(modelo) && /let cinco: Caixa\?/.test(modelo)
-  && tela.includes('@State private var modo: String = ["cinco", "ultimas"].contains(UserDefaults.standard.string(forKey: "ponto-modo") ?? "") ? UserDefaults.standard.string(forKey: "ponto-modo")! : "calor"')   // abre no Calor
-  && tela.includes('("calor", "Calor"), ("cinco", "5 melhores")') && tela.includes('Button { modo = m }')
-  && (tela.match(/calor \|\| cinco\.contains\(\$0\.volta\)/g) || []).length === 2                                         // A e B filtram as 5
-  && tela.includes('let e = (modo == "cinco" ? c.cinco : modo == "ultimas" ? c.ultimas : nil) ??')                         // B enquadra as 5
-  && tela.includes('let tv = (lista(t, modo) ?? []).compactMap') && tela.includes('modo == "cinco" ? (t.cinco ?? [])') && tela.includes('passagens", bx0 + (CW - 24) / 2')               // mapa: 5 | faixa
+  && tela.includes('@State private var cam = CamadasPonto.inicial()')
+  && tela.includes('CamadasPonto(calor: l.isEmpty || l.contains("calor"), cinco: l.contains("cinco")') && tela.includes('if !(c.calor || c.cinco || c.ultimas) { c.calor = true }')   // abre no Calor
+  && tela.includes('("calor", "Calor"), ("cinco", "5 melhores")') && tela.includes('Button { cam = cam.trocando(m) }')
+  && tela.includes('var v = cam.cinco ? (t.cinco ?? []) : []')                                                              // pontos = as 5 da conta
+  && (tela.match(/lista = voltas\(t, cam\)/g) || []).length === 2 && tela.includes('todas.filter { lista.contains($0.volta) || $0.melhor }')   // A e B filtram as 5
+  && tela.includes('if !calor && cam.cinco { cxs.append(c.cinco ?? tudo) }')                                               // B enquadra as 5
+  && tela.includes('let vsC = voltas(t, cam)') && tela.includes('if cam.calor || vsC.isEmpty {') && tela.includes('passagens", bx0 + (CW - 24) / 2')   // mapa: 5 | faixa
   && tela.includes('"5 DE \\(t.validas!)"') && tela.includes('ForEach(linhas, id: \\.volta)')                               // tabela das 5
   && tela.includes('let dy = CGFloat(k % 2 == 1 ? 1 : -1) * CGFloat((k + 1) / 2) * 16');                                   // vaga do rótulo
-t('app: mesmos dois modos (abre no Calor; A, B, mapa e tabela pelas 5 da conta; rótulo do A procura vaga)', appModos(swiftB, swiftCerebro));
+t('app: camadas (abre no Calor; A, B, mapa e tabela pelas 5 da conta; rótulo do A procura vaga)', appModos(swiftB, swiftCerebro));
 t('controle: app com a tabela de TODAS as passagens reprova', !appModos(swiftB.replace('ForEach(linhas, id: \\.volta)', 'ForEach(t.passagens, id: \\.volta)'), swiftCerebro));
-t('controle: app abrindo em «5 melhores» reprova', !appModos(swiftB.replace('UserDefaults.standard.string(forKey: "ponto-modo")! : "calor"', 'UserDefaults.standard.string(forKey: "ponto-modo")! : "cinco"'), swiftCerebro));
+t('controle: app abrindo em «5 melhores» reprova', !appModos(swiftB.replace('CamadasPonto(calor: l.isEmpty || l.contains("calor"), cinco: l.contains("cinco")', 'CamadasPonto(calor: l.contains("calor"), cinco: l.isEmpty || l.contains("cinco")'), swiftCerebro));
 
 // ── 12. ROLAGEM · ONDE FOCAR + painéis arrastáveis (Flávio 10/11 manhã) ──
 // Ranking refeito aqui das passagens da Frenagem (mediana própria) e o painel/mapa DESENHADOS de verdade (funções do HTML).
@@ -414,11 +416,24 @@ t('controle: tabela das 5 melhores no modo 5 últimas reprova', telaTabMelhores 
 
 // app: o mesmo 3º modo, pelas listas da conta (a conta não mora lá)
 const appUlt = (tela, modelo) => /let ultimas: \[Int\]\?/.test(modelo) && /let cinco: Caixa\?; let ultimas: Caixa\?/.test(modelo)
-  && tela.includes('("calor", "Calor"), ("cinco", "5 melhores"), ("ultimas", "5 últimas")') && tela.includes('modo == "ultimas" ? (t.ultimas ?? [])')
-  && (tela.match(/calor \|\| cinco\.contains\(\$0\.volta\) \|\| \$0\.melhor/g) || []).length === 2                         // A e B: as 5 + a melhor
-  && tela.includes('let titulo = ult ? "ÚLTIMAS"') && tela.includes('let linhas = ((ult ? t.ultimas : t.cinco) ?? [])');
-t('app: botão «5 últimas»; A e B com as 5 últimas + a melhor; quadros e tabela «ÚLTIMAS» pela lista da conta', appUlt(swiftB, swiftCerebro));
-t('controle: app com a tabela das 5 melhores no modo 5 últimas reprova', !appUlt(swiftB.replace('let linhas = ((ult ? t.ultimas : t.cinco) ?? [])', 'let linhas = (t.cinco ?? [])'), swiftCerebro));
+  && tela.includes('("calor", "Calor"), ("cinco", "5 melhores"), ("ultimas", "5 últimas"), ("ideal", "Ideal teórico")')
+  && tela.includes('if cam.ultimas { for x in t.ultimas ?? [] where !v.contains(x) { v.append(x) } }')                       // as 5 últimas, sem repetir
+  && tela.includes('todas.filter { lista.contains($0.volta) || $0.melhor }')                                               // A: as listas + a melhor
+  && tela.includes('if !calor && cam.ultimas { cxs.append(c.ultimas ?? tudo) }')                                           // B enquadra as últimas
+  && tela.includes('return n.calor || n.cinco || n.ultimas ? n : self')                                                    // sempre 1 das 3 de passagens
+  && tela.includes('let titulo = ult ? "ÚLTIMAS"') && tela.includes('var vsT = ult ? (t.ultimas ?? []) : (t.cinco ?? [])')
+  && tela.includes('if ambas { for v in t.ultimas ?? [] where !vsT.contains(v) { vsT.append(v) } }');                      // juntas: melhores + últimas
+t('app: botão «5 últimas» como camada; A e B com as listas + a melhor; tabela «ÚLTIMAS» ou «MELHORES + ÚLT.» pela lista da conta', appUlt(swiftB, swiftCerebro));
+t('controle: app com a tabela das 5 melhores no modo 5 últimas reprova', !appUlt(swiftB.replace('var vsT = ult ? (t.ultimas ?? []) : (t.cinco ?? [])', 'var vsT = (t.cinco ?? [])'), swiftCerebro));
+t('controle: app que deixa desligar as 3 camadas de passagens reprova', !appUlt(swiftB.replace('return n.calor || n.cinco || n.ultimas ? n : self', 'return n'), swiftCerebro));
+
+// app: camada IDEAL TEÓRICO pelo t.teorico da conta (losango ouro em A, B e mapa; peças com a volta de origem)
+const appTeo = (tela, modelo) => /teorico/.test(modelo)
+  && tela.includes('let TE = cam.ideal ? t.teorico : nil, tePis = TE?.pisada') && tela.includes('let TE = cam.ideal ? t.teorico : nil, teCurva = TE?.curva, teSaida = TE?.saida')
+  && tela.includes('if cam.ideal, let tm = t.mapa.teorico {') && (tela.match(/P\.losango\(/g) || []).length >= 3
+  && tela.includes('if cam.ideal { teorico.padding(.top, 6 * k) }') && tela.includes('pc("pisada", te.pisada?.volta') && tela.includes('pc("saída", te.saida?.volta');
+t('app: camada Ideal teórico (losango ouro em A, B e mapa; de que volta veio cada peça)', appTeo(swiftB, swiftCerebro));
+t('controle: app com o Ideal sempre ligado no A reprova', !appTeo(swiftB.replace('let TE = cam.ideal ? t.teorico : nil, tePis = TE?.pisada', 'let TE = t.teorico, tePis = TE?.pisada'), swiftCerebro));
 
 // ── 14. FORA DE DIA DE PISTA (10/11, Flávio: «clicou lá em ponto ideal, se não está em dia de corrida, você pega as 5 melhores
 // passagens e as 5 últimas passagens, se não tiver tudo isso, é o que tiver»; 10/11 ~15h, painel p1fast-ponto-ideal-camadas-1456
