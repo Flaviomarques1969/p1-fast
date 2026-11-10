@@ -12,7 +12,9 @@
 //     baixo; e a tabela melhor × feita × diferença (e o teórico, quando o Ponto ideal o traz).
 //   NOME (Flávio 10/11 15h48, na janela do Ponto ideal: «ponto ideal é um ponto teórico», não «o melhor ponto já passado
 //     pelo piloto»): a linha verde é uma passagem REAL dele e por isso se chama MELHOR — nunca «ideal». De onde sai o
-//     ideal teórico é decisão dele (painel da janela do Ponto ideal); aqui só se repassa o que o pacote do Ponto ideal traz.
+//     ideal teórico é decisão dele (painel da janela do Ponto ideal). Enquanto ele não define, a linha TEÓRICO e os
+//     losangos dourados ficam DESLIGADOS (o campo `teorico` de hoje é «o melhor de cada pedaço real», que ele disse não
+//     ser o ponto teórico): só aparecem com ctx.teorico = true. A conta segue repassando o campo, sem mudança.
 //   DIREITA = o que já existia, menor: soma da volta + onde focar + mapa das pernas; embaixo o tempo perdido acumulado
 //     e o cartão do pedaço que mais custa.
 // Os gráficos ENCHEM a caixa em qualquer proporção de tela (TV 16:9, janela larga): linhas num SVG esticado (traço que
@@ -94,10 +96,10 @@ function marca(fx, fy, forma, cor, attr) {
 }
 
 /** quem é a melhor (a passagem de menor custo), quem é a feita e quais ficam ao fundo nesta curva */
-function papeis(t, feitaPedida) {
+function papeis(t, feitaPedida, comTeorico) {
   const fr = t.freada, melhor = fr.passagens.find(p => p.ref), comps = fr.passagens.filter(p => !p.ref);
   const feita = comps.find(p => p.volta === feitaPedida) || comps.find(p => p.volta === fr.feita) || comps[comps.length - 1] || null;
-  return { fr, melhor, comps, feita, fundo: comps.filter(p => p !== feita) };
+  return { fr, melhor, comps, feita, fundo: comps.filter(p => p !== feita), teorico: comTeorico ? fr.teorico : null };
 }
 
 /**
@@ -150,7 +152,7 @@ function graficoForca(t, R) {
   h += regua(R.melhor, VERDE, 0, 'melhor');
   // teórico do Ponto ideal (losango dourado): só o pedaço que vem de OUTRA volta que não a da melhor — a pisada no pé do gráfico, o
   // pico na borda esquerda
-  const T = fr.teorico;
+  const T = R.teorico;
   if (T && T.pisada && T.pisada.volta !== R.melhor.volta && T.pisada.m >= x0 && T.pisada.m <= x1) h += '<i data-ci="teorico-pisada" title="pisada do teórico do Ponto ideal (V' + T.pisada.volta + ')" style="position:absolute;left:' + pc(X(T.pisada.m)) +
     ';bottom:-5px;width:10px;height:10px;margin-left:-5px;transform:rotate(45deg);background:' + OURO + ';border:1.5px solid ' + FUNDO + ';box-sizing:border-box"></i>';
   if (T && T.pico && T.pico.volta !== R.melhor.volta) h += '<i data-ci="teorico-pico" title="pico do teórico do Ponto ideal (V' + T.pico.volta + ')" style="position:absolute;left:-5px;top:' + pc(Y(T.pico.f)) +
@@ -191,7 +193,7 @@ function faixaVelocidade(t, R) {
 
 /** os números da freada: melhor × feita × diferença (e o teórico do Ponto ideal quando algum pedaço dele vem de outra volta) */
 function tabelaFreada(t, R) {
-  const fr = R.fr, I = R.melhor, F = R.feita, ig = fr.igual, d = F ? F.vsRef : null, T = fr.teorico;
+  const fr = R.fr, I = R.melhor, F = R.feita, ig = fr.igual, d = F ? F.vsRef : null, T = R.teorico;
   const val = (v, casas, un) => (v == null ? '<span style="color:' + T3 + '">—</span>' : n(v, casas) + '<small style="font:400 10.5px \'Helvetica Neue\',sans-serif;color:' + T3 + ';margin-left:3px">' + un + '</small>');
   const sinal = (v, casas, un, ruido) => (v == null ? '<span style="color:' + T3 + '">—</span>' : Math.abs(v) <= ruido ? '<span style="color:' + T3 + ';font-weight:400">igual</span>' : sg(v, casas) + '<small style="font:400 10.5px \'Helvetica Neue\',sans-serif;color:' + T3 + ';margin-left:3px">' + un + '</small>');
   const metros = (v, fora) => (v == null ? '<span style="color:' + T3 + '">—</span>' : fora === false || Math.abs(v) <= ig.m ? '<span style="color:' + T3 + ';font-weight:400">no ponto</span>'
@@ -224,10 +226,10 @@ function tabelaFreada(t, R) {
 }
 
 /** a caixa grande da esquerda: cabeçalho, quem é quem (e os botões da feita), o gráfico da força, a velocidade e a tabela */
-function caixaFreada(t, feitaPedida) {
+function caixaFreada(t, feitaPedida, comTeorico) {
   const cab = '<div class="pix-rot">Formato da freada · ' + esc(curto(t.nome)) + '<small>força medida pelo RaceBox (G) · pressão de pedal não vem na gravação</small></div>';
   if (!t.freada) return '<div class="pix-caixa" data-ci="freada">' + cab + '<div class="pix-nota" style="padding:14px">Sem a série de força desta curva para desenhar.</div></div>';
-  const R = papeis(t, feitaPedida);
+  const R = papeis(t, feitaPedida, comTeorico);
   const barra = (cor, op) => '<i style="display:inline-block;width:22px;height:4px;border-radius:2px;background:' + cor + ';opacity:' + (op || 1) + ';vertical-align:middle;margin-right:7px"></i>';
   const simb = 'display:inline-block;box-sizing:border-box;vertical-align:middle;margin:0 5px 0 12px;';
   let leg = '<div data-ci="quem" style="display:flex;align-items:center;flex-wrap:wrap;gap:4px 18px;font-size:12.5px;color:' + T2 + ';padding:2px 0 0">' +
@@ -397,7 +399,8 @@ function resumo(C) {
  * @param {object} C     pacote de analisarCurvaInteira (ou null)
  * @param {number} iSel  índice da curva escolhida (o mesmo dos botões de curva da aba)
  * @param {object} ctx   { mapa: { d, transform, vb, aplicar } | null, feita?: volta escolhida (senão vale o botão clicado
- *                       e, sem clique, a comparada mais recente) }
+ *                       e, sem clique, a comparada mais recente), teorico?: true liga a linha TEÓRICO (desligada até o
+ *                       Flávio definir de onde sai o ponto teórico) }
  */
 export function htmlCurvaInteira(C, iSel, ctx) {
   if (!C || !C.ok) {
@@ -410,7 +413,7 @@ export function htmlCurvaInteira(C, iSel, ctx) {
   const feitaPedida = ctx && ctx.feita != null ? ctx.feita : feitaEscolhida;
   const feitaVolta = t.ok && t.freada ? (papeis(t, feitaPedida).feita || {}).volta : null;
   return '<div class="pix-grade" data-pix="curva-inteira" style="grid-template-columns:minmax(0,1.45fr) minmax(0,1fr)">' +
-    (t.ok ? caixaFreada(t, feitaPedida) : '<div class="pix-caixa" data-ci="freada"><div class="pix-rot">Formato da freada · ' + esc(curto(t.nome)) + '</div>' + semT + '</div>') +
+    (t.ok ? caixaFreada(t, feitaPedida, !!(ctx && ctx.teorico)) : '<div class="pix-caixa" data-ci="freada"><div class="pix-rot">Formato da freada · ' + esc(curto(t.nome)) + '</div>' + semT + '</div>') +
     '<div class="pix-dir" style="grid-template-rows:minmax(0,1fr) 204px">' +
       '<div class="pix-caixa pix-mapa"><div class="pix-rot">Onde o tempo vaza<small>faixa larga = perde mais · número = pedaço que mais custa (s)</small></div>' +
         resumo(C) + mapaDaCurva(C, i, ctx && ctx.mapa) + '</div>' +

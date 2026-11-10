@@ -404,7 +404,10 @@ console.log('6. desenho do formato da freada (gráfico grande, botões da feita,
       'dif-0': d.foraDoPonto ? nn(d.pisouM, 0) : 'no ponto', 'dif-2': Math.abs(d.picoF) <= 0.004 ? 'igual' : sn(d.picoF, 2), 'dif-4': Math.abs(d.freioS) <= IGUAL_S ? 'igual' : sn(d.freioS, 2) };
     for (const [q, txt] of Object.entries(tab)) { const [quem, k] = q.split('-'); if (cel(h, quem, k) !== txt) errosD.push(onde + 'tabela ' + q + ' «' + cel(h, quem, k) + '» ≠ «' + txt + '» do pacote'); }
     const T = f.teorico, teoEsp = !!(T && ['pisada', 'pico', 'freio'].some(q => T[q] && T[q].volta !== I.volta));
-    if (h.includes('data-ci-cel="teorico-0"') !== teoEsp) errosD.push(onde + 'linha TEÓRICO ' + (teoEsp ? 'faltou' : 'sobrou'));
+    // desligada por padrão (10/11 15h55: o campo de hoje é «o melhor de cada pedaço real», que o Flávio disse não ser o
+    // ponto teórico); com ctx.teorico = true o caminho segue provado para quando ele definir
+    if (/data-ci-cel="teorico-|data-ci="teorico-|TEÓRICO/.test(h)) errosD.push(onde + 'linha TEÓRICO na tela sem ter sido ligada');
+    if (htmlCurvaInteira(C, i, { mapa: null, teorico: true }).includes('data-ci-cel="teorico-0"') !== teoEsp) errosD.push(onde + 'linha TEÓRICO (ligada) ' + (teoEsp ? 'faltou' : 'sobrou'));
     if (teoEsp) comTeorico++; else semTeorico++;
     for (const tag of ['div', 'svg', 'span', 'b', 'i', 'small', 'button', 'g', 'text']) {
       const a = (h.match(new RegExp('<' + tag + '\\b', 'g')) || []).length, b = (h.match(new RegExp('</' + tag + '>', 'g')) || []).length;
@@ -415,7 +418,7 @@ console.log('6. desenho do formato da freada (gráfico grande, botões da feita,
   t('desenho da freada: em toda curva a melhor (verde) e a feita (laranja) estão no gráfico, com as outras ao fundo e um botão por comparada', !errosD.some(e => /caixa|linha da|fundo|botões/.test(e)), errosD.filter(e => /caixa|linha da|fundo|botões/.test(e)).slice(0, 4));
   t('desenho da freada: PISOU · PICO · SOLTOU da melhor e da feita na régua = os do pacote', !errosD.some(e => /marco/.test(e)), errosD.filter(e => /marco/.test(e)).slice(0, 4));
   t('desenho da freada: a tabela melhor × feita × diferença mostra os números do pacote', !errosD.some(e => /tabela/.test(e)), errosD.filter(e => /tabela/.test(e)).slice(0, 4));
-  t('desenho da freada: a linha TEÓRICO só aparece quando algum pedaço vem de outra volta (' + comTeorico + ' curvas com, ' + semTeorico + ' sem)', !errosD.some(e => /TEÓRICO/.test(e)) && comTeorico >= 1 && semTeorico >= 1, errosD.filter(e => /TEÓRICO/.test(e)));
+  t('desenho da freada: a linha TEÓRICO fica DESLIGADA por padrão; ligada (ctx.teorico), só aparece quando algum pedaço vem de outra volta (' + comTeorico + ' curvas com, ' + semTeorico + ' sem)', !errosD.some(e => /TEÓRICO/.test(e)) && comTeorico >= 1 && semTeorico >= 1, errosD.filter(e => /TEÓRICO/.test(e)));
   t('desenho da freada: toda etiqueta abre e fecha (div, svg, span, b, i, small, button, g, text) e não há NaN', !errosD.some(e => /abre|NaN/.test(e)), errosD.filter(e => /abre|NaN/.test(e)).slice(0, 4));
   const c0 = C.trechos[0], outra = c0.freada.passagens.find(p => !p.ref && p.volta !== c0.freada.feita);
   const hO = outra ? htmlCurvaInteira(C, 0, { mapa: null, feita: outra.volta }) : '';
