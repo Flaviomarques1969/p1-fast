@@ -488,6 +488,42 @@ console.log('\n14. fora de dia de pista: a sessão gravada mais recente');
   const pegaAntiga = ids.find((id) => daConta(contaSozinha.get(id)));
   t('controle: procura da mais ANTIGA para a mais nova abre outra sessão → a régua reprova', fonteRec.includes(de) && pegaAntiga !== esperada
     && rAnt.ler(null).sessao !== esperada, { antiga: pegaAntiga, esperada });
+  // APP (10/11 ~15h): o motor do arquivo PRÉ-CARREGA as sessões do dia mais recente ao ligar; o Ponto ideal pede a mesma
+  // sessão no meio do caminho. A pedida tem de ESPERAR a que já está chegando (antes: voltava «sem sessão» e o app abria
+  // na 11h19 de 31/10 enquanto a TV web abria na 13h35). Nuvem de mentira servindo as 3 gravações reais, fatiadas como
+  // no sessao_dumps; régua = a mesma `esperada` lá de cima.
+  const brutas = new Map(ids.map((id) => [id, JSON.parse(gunzipSync(readFileSync(new URL(id + '.json.gz', FIX))).toString('utf8'))]));
+  const nuvem = async (url) => {
+    const u = decodeURIComponent(url), resp = (j) => ({ ok: true, status: 200, json: async () => j });
+    await new Promise((r) => setTimeout(r, 15));        // rede «lenta»: a sessão fica chegando por uns 45 ms
+    if (/parte=eq\.0&select=sessao_id/.test(u)) return resp(ids.map((id) => { const z = brutas.get(id).find((x) => x.parte === 0);
+      return { sessao_id: id, criado_em: id.slice(7), total: z.total, sessao_meta: z.sessao_meta }; }).reverse());
+    const id = (u.match(/sessao_id=eq\.([^&]+)/) || [])[1], pp = brutas.get(id) || [];
+    if (/parte=eq\.0&select=total/.test(u)) return resp(pp.filter((x) => x.parte === 0).map((x) => ({ total: x.total })));
+    const de = +(u.match(/parte=gte\.(\d+)/) || [])[1], ate = +(u.match(/parte=lte\.(\d+)/) || [])[1];
+    return resp(pp.filter((x) => x.parte >= de && x.parte <= ate).sort((a, b) => a.parte - b.parte)
+      .map((x) => ({ parte: x.parte, amostras: typeof x.amostras === 'string' ? JSON.parse(x.amostras) : x.amostras })));
+  };
+  async function appComPreCarga(modArquivo) {
+    const arq = modArquivo.criarArquivoReplay({ criarCerebro: criarC });
+    arq.ligar(nuvem);
+    const pre = arq.preCarregar();                      // como no arranque do motor de fundo
+    await new Promise((r) => setTimeout(r, 30));        // a 1ª sessão (a mais nova) já está «carregando»
+    const rr = criarPontoRecente({ dias: () => arq.dias(), sessaoInteira: (id) => arq.sessaoInteira(id), criarCasa: () => criarPontoIdealDaSessao() });
+    await rr.pedir(); await pre;
+    return rr.ler(null);
+  }
+  const RDA = new URL('../ios/p1fast-tv/tools/', import.meta.url);
+  const eApp = await appComPreCarga(await import(new URL('replay-do-app.js', RDA).href));
+  t('app: com o pré-carregamento em curso, abre na MESMA sessão da TV web (' + (esperada || '?').slice(17, 22) + ' UTC)', eApp.fase === 'pronto' && eApp.sessao === esperada, { fase: eApp.fase, sessao: eApp.sessao });
+  // CONTROLE: o buscarIndice de antes (devolvia na hora a sessão ainda «carregando») → pula para outra sessão
+  const fonteRda = readFileSync(new URL('replay-do-app.js', RDA), 'utf8');
+  const deR = '    if (id && chegando.has(id)) return chegando.get(id);\n';
+  const arqR = new URL('.mut-replay-do-app-' + process.pid + '.js', RDA);
+  writeFileSync(arqR, fonteRda.replace(deR, ''));
+  let modRdaAntigo; try { modRdaAntigo = await import(arqR.href); } finally { unlinkSync(arqR); }
+  const eAntigo = await appComPreCarga(modRdaAntigo);
+  t('controle: sem esperar a sessão que já está chegando, o app abre outra sessão → a régua reprova', fonteRda.includes(deR) && eAntigo.sessao !== esperada, { antigo: eAntigo.sessao, esperada });
   // as duas telas usam a peça (nenhuma refaz a regra) e só caem nela sem conta ao vivo
   const tvWeb = readFileSync(new URL('../_design-reference/mockup-command-box-vista-piloto.html', import.meta.url), 'utf8');
   const ponte = readFileSync(new URL('../ios/p1fast-tv/tools/entrada-cerebro.js', import.meta.url), 'utf8');

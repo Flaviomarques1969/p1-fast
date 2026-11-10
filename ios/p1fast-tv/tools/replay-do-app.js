@@ -125,14 +125,19 @@ export function criarArquivoReplay({ criarCerebro, orcamentoMs = 60, relogio = (
     if (indices.has(id)) return;
     buscarIndice(id);
   }
+  // 10/11: quem pede uma sessão que JÁ está chegando (pré-carregamento) recebe a MESMA promessa e espera ela ficar
+  // pronta. Antes devolvia na hora, ainda «carregando»: o Ponto ideal fora de dia de pista lia «sem sessão» e pulava a
+  // 13h35 de 31/10 (a mais nova) para a 11h19, enquanto a TV web abria na 13h35.
+  const chegando = new Map();             // sessão → promessa da busca em curso
   /** Baixa e indexa UMA sessão para o cache (com ou sem a janela aberta). Devolve a promessa (o pré-carregamento encadeia). */
   function buscarIndice(id) {
+    if (id && chegando.has(id)) return chegando.get(id);
     if (!id || indices.has(id)) return Promise.resolve();
     indices.set(id, 'carregando');
     caberNoCache();
     if (S) { S.status = statusBaixando(id); S.erro = false; }
     mudou();
-    return Promise.resolve().then(() => carregar(id)).then(r => {
+    const busca = Promise.resolve().then(() => carregar(id)).then(r => {
       const pontos = (r && r.pontos) || [];
       if (!pontos.length) throw new Error('sessão sem pontos de GPS');
       const indice = indexarSessao(pontos, criarCerebro);
@@ -151,7 +156,9 @@ export function criarArquivoReplay({ criarCerebro, orcamentoMs = 60, relogio = (
       indices.set(id, { erro: String((e && e.message) || e) });
       if (S && (S.sessao === id || S.compSessao === id)) { S.status = 'não deu para abrir a sessão: ' + String((e && e.message) || e); S.erro = true; }
       mudou();
-    });
+    }).then(() => { chegando.delete(id); });
+    chegando.set(id, busca);
+    return busca;
   }
 
   /**

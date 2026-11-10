@@ -1,5 +1,5 @@
 // GERADO por ios/p1fast-tv/tools/empacotar-cerebro.mjs — NÃO EDITAR À MÃO.
-// impressao-da-fonte: 13f90f59f9ff687a
+// impressao-da-fonte: ffcab9f2eb1fad02
 // fontes (48): ios/p1fast-tv/tools/entrada-cerebro.js, ios/p1fast-tv/tools/replay-do-app.js, src/domain/geo.js, src/domain/velocidade.js, web/cockpit/arquivo-sessoes.js, web/cockpit/catalogo-treinos.js, web/cockpit/cockpit-state.js, web/cockpit/geo.js, web/cockpit/gps-fonte-unica.js, web/cockpit/historico-velocidades.js, web/cockpit/mensagens-pedagogicas.js, web/cockpit/pista-brasilia-commandbox.js, web/cockpit/pista-oficial-brasilia.js, web/cockpit/supabase-config.js, web/cockpit/trecho-detector.js, web/cockpit/treino-stint.js, web/cockpit/velocidade.js, web/command-box/cerebro/barra-freada.js, web/command-box/cerebro/catalogo-replay.js, web/command-box/cerebro/cerebro-freadas.js, web/command-box/cerebro/cerebro-frenagem-custo.js, web/command-box/cerebro/cerebro-frenagem-trecho.js, web/command-box/cerebro/cerebro-gps-tv.js, web/command-box/cerebro/cerebro-pagina-volta.js, web/command-box/cerebro/cerebro-replay.js, web/command-box/cerebro/cerebro-tv-blocos-gps.js, web/command-box/cerebro/cerebro-tv-sinal.js, web/command-box/cerebro/cerebro-tv-visoes.js, web/command-box/cerebro/chegada-gps.js, web/command-box/cerebro/comparacao-replay.js, web/command-box/cerebro/delta-trecho-historico.js, web/command-box/cerebro/freadas-mapa.js, web/command-box/cerebro/frenagem-outras-sessoes.js, web/command-box/cerebro/hora-do-gps.js, web/command-box/cerebro/lado-do-g.js, web/command-box/cerebro/ponto-recente.js, web/command-box/cerebro/traseira-giro.js, web/command-box/cerebro/trecho-dourado.js, web/command-box/cerebro/trechos-volta.js, web/command-box/cerebro/troca-marcha-g.js, web/command-box/cerebro/velocidades-extremas.js, web/command-box/cerebro/volta-sozinha.js, web/command-box/pista-cb-polyline.js, web/command-box/replay-escolha.js, web/command-box/replay-tv.js, web/command-box/tipos-curva-brasilia.js, web/command-box/trechos-brasilia.js, web/command-box/video-tv.js
 (() => {
   var __defProp = Object.defineProperty;
@@ -5902,7 +5902,9 @@
       if (indices.has(id)) return;
       buscarIndice(id);
     }
+    const chegando = /* @__PURE__ */ new Map();
     function buscarIndice(id) {
+      if (id && chegando.has(id)) return chegando.get(id);
       if (!id || indices.has(id)) return Promise.resolve();
       indices.set(id, "carregando");
       caberNoCache();
@@ -5911,7 +5913,7 @@
         S.erro = false;
       }
       mudou();
-      return Promise.resolve().then(() => carregar(id)).then((r) => {
+      const busca = Promise.resolve().then(() => carregar(id)).then((r) => {
         const pontos = r && r.pontos || [];
         if (!pontos.length) throw new Error("sessão sem pontos de GPS");
         const indice = indexarSessao(pontos, criarCerebro);
@@ -5934,7 +5936,11 @@
           S.erro = true;
         }
         mudou();
+      }).then(() => {
+        chegando.delete(id);
       });
+      chegando.set(id, busca);
+      return busca;
     }
     function preCarregar() {
       if (!listar) return Promise.resolve(0);
