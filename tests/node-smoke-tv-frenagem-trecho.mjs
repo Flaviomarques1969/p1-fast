@@ -115,11 +115,176 @@ const tr7 = trecho(com7, 'CURVA 2'), tr8 = trecho(com8, 'CURVA 2');
 t('7 passagens válidas: ainda observação', tr7 && tr7.tendencia.n === 7 && tr7.tendencia.vale === false && tr7.tendencia.saidaPor10m == null, tr7 && tr7.tendencia);
 t('8 passagens válidas: tendência com número', tr8 && tr8.tendencia.n === 8 && tr8.tendencia.vale === true && Number.isFinite(tr8.tendencia.saidaPor10m) && Number.isFinite(tr8.tendencia.tempoPor10m), tr8 && tr8.tendencia);
 
+console.log('6. leitura dos 2 gráficos de ponto (painel p1fast-frenagem-graficos-2105): veredito, faixa-alvo, comparação, força, pior rolagem, banda');
+// régua derivada do PRÓPRIO pacote: refs = passagens de melhor tempo e de melhor saída que frearam (fonte = passagens)
+const refsDe = (x) => [x.melhorTempo, x.melhorSaida].filter(r => r && r.freou).map(r => pas(x, r.volta));
+const faixaOk = (f) => f.trechos.every(x => {
+  const refs = refsDe(x); if (!refs.length) return x.faixaAlvo == null;
+  const de = Math.round((Math.min(...refs.map(q => q.pisou.m)) - FREOU_NO_PONTO_M) * 10) / 10, ate = Math.round((Math.max(...refs.map(q => q.pisou.m)) + FREOU_NO_PONTO_M) * 10) / 10;
+  return x.faixaAlvo && x.faixaAlvo.deM === de && x.faixaAlvo.ateM === ate
+    && x.passagens.every(p => p.freou ? p.naFaixa === (p.pisou.m >= de - 1e-9 && p.pisou.m <= ate + 1e-9) : p.naFaixa == null);
+});
+t('faixa-alvo = pisada do melhor tempo e da melhor saída ± 5 m (régua única), e naFaixa bate com ela', faixaOk(fr), fr.trechos.map(x => x.faixaAlvo));
+t('Curva 2 de 31/10: faixa 33,2 a 43,2 m (V3); Curva do Placar junta V3 e V2: 20,9 a 48,8 m',
+  trecho(fr, 'CURVA 2').faixaAlvo.deM === 33.2 && trecho(fr, 'CURVA 2').faixaAlvo.ateM === 43.2
+  && trecho(fr, 'CURVA DO PLACAR').faixaAlvo.deM === 20.9 && trecho(fr, 'CURVA DO PLACAR').faixaAlvo.ateM === 48.8);
+const faixa3 = await contaDe(['ateM: r1(Math.max(...refs.map(q => q.pisou.m)) + FREOU_NO_PONTO_M)', 'ateM: r1(Math.max(...refs.map(q => q.pisou.m)) + 3)']);
+t('controle: faixa com 3 m escritos à mão reprova a régua de cima', !faixaOk(faixa3.analisarFrenagemPorTrecho(pacote)));
+const todasComp = fr.trechos.flatMap(x => x.passagens.filter(p => p.comparacao).map(p => ({ x, p })));
+const compOk = (lista) => lista.every(({ x, p }) => {
+  const c = p.comparacao, ref = pas(x, c.contra);
+  const refEsperada = x.melhorTempo && x.melhorTempo.freou && p.volta !== x.melhorTempo.volta ? x.melhorTempo.volta : x.melhorSaida && x.melhorSaida.volta;
+  return c.contra === refEsperada && c.pisouM === Math.round((p.pisou.m - ref.pisou.m) * 10) / 10 && c.foraDoPonto === freouForaDoPonto(c.pisouM)
+    && c.texto.startsWith('V' + p.volta + ' × V' + c.contra + ': ') && (c.foraDoPonto ? /freou \d+ m (antes|depois)/.test(c.texto) : c.texto.includes('freou no ponto'));
+});
+t('comparação de cada volta: contra o melhor tempo (o próprio melhor tempo contra a melhor saída), pela régua única', todasComp.length >= 20 && compOk(todasComp), todasComp.length);
+t('Curva 2: «V2 × V3: freou 13 m antes · −2,0 km/h · +0,28 s» (o exemplo do painel)', pas(trecho(fr, 'CURVA 2'), 2).comparacao.texto === 'V2 × V3: freou 13 m antes · −2,0 km/h · +0,28 s', pas(trecho(fr, 'CURVA 2'), 2).comparacao);
+t('régua ligada: há comparação «no ponto» e «fora do ponto»', todasComp.some(({ p }) => p.comparacao.foraDoPonto) && todasComp.some(({ p }) => p.comparacao.foraDoPonto === false));
+t('a conta da comparação chama a régua única (freouForaDoPonto(dm))', /fora = freouForaDoPonto\(dm\)/.test(fonteConta));
+t('controle: comparação com 3 m escritos à mão reprova a régua de cima', !/fora = freouForaDoPonto\(dm\)/.test(fonteConta.replace('fora = freouForaDoPonto(dm)', 'fora = Math.abs(dm) > 3')));
+const forcaOk = (f) => f.trechos.every(x => x.passagens.every(p => p.freou && p.intensidadeG != null
+  ? p.forca === Math.round(Math.min(1, Math.abs(p.intensidadeG) / 0.8) * 100) / 100 : p.forca == null));
+t('força da bolinha = |intensidade| ÷ 0,8 G (0 a 1)', M.FORCA_CHEIA_G === 0.8 && forcaOk(fr));
+const piorOk = (f) => f.trechos.every(x => {
+  const rol = x.passagens.filter(p => p.freou && (p.nivelRolagem === 'atencao' || p.nivelRolagem === 'perda'));
+  if (!rol.length) return x.piorRolagem == null;
+  const max = Math.max(...rol.map(p => p.rolagemCustaS ?? 0));
+  return x.piorRolagem && (x.piorRolagem.nivel === 'atencao' || x.piorRolagem.nivel === 'perda') && x.piorRolagem.s === max;
+});
+t('pior rolagem = a que mais custou entre atenção/perda (Curva 2: V4 1,44 s)', piorOk(fr) && trecho(fr, 'CURVA 2').piorRolagem.volta === 4 && trecho(fr, 'CURVA 2').piorRolagem.s === 1.44, trecho(fr, 'CURVA 2').piorRolagem);
+const ROL = 'export const ROLAGEM_NORMAL_S = 0.3, ROLAGEM_PERDA_S = 0.6, ROLAGEM_PERDA_M = 15;';
+const tudoNormal = await contaDe([ROL, 'export const ROLAGEM_NORMAL_S = 99, ROLAGEM_PERDA_S = 99, ROLAGEM_PERDA_M = 999;']);
+const frN = tudoNormal.analisarFrenagemPorTrecho(pacote);
+t('rolagens todas normais (troca de pedal): nenhum anel vermelho', piorOk(frN) && frN.trechos.every(x => x.piorRolagem == null));
+const fonteNormal = fonteConta.replace(ROL, 'export const ROLAGEM_NORMAL_S = 99, ROLAGEM_PERDA_S = 99, ROLAGEM_PERDA_M = 999;')
+  .replace("p.nivelRolagem === 'atencao' || p.nivelRolagem === 'perda'", 'p.nivelRolagem != null');
+const arqN = new URL('.mut-frenagem-n-' + process.pid + '.js', DIR); writeFileSync(arqN, fonteNormal);
+let frNN; try { frNN = (await import(arqN.href)).analisarFrenagemPorTrecho(pacote); } finally { unlinkSync(arqN); }
+t('controle: anel também na rolagem normal reprova a régua de cima', !piorOk(frNN));
+t('última volta do trecho = a maior volta que freou nele (Curva "S" de 31/10: V3)', fr.trechos.every(x => x.ultimaVolta === Math.max(...x.passagens.filter(p => p.freou).map(p => p.volta)))
+  && trecho(fr, 'CURVA "S"').ultimaVolta === 3);
+const bandaOk = (tr) => ['bandaSaida', 'bandaTempo'].every(k => {
+  const b = tr.tendencia[k];
+  if (!tr.tendencia.vale) return b == null;
+  return Array.isArray(b) && b.length === M.PONTOS_DA_BANDA && b.every(q => q.lo <= q.y && q.y <= q.hi);
+});
+t('31/10 (3 válidas): sem banda, faltam 5, veredito «observação, não regra»', fr.trechos.every(x => bandaOk(x) && x.tendencia.faltam === 5
+  && (x.veredito.tipo === 'observacao' ? x.veredito.texto.startsWith('Observação, não regra (3 de 8 voltas).') : x.veredito.tipo === 'sem')));
+t('7 válidas: sem banda, faltam 1, observação', bandaOk(tr7) && tr7.tendencia.faltam === 1 && tr7.veredito.tipo === 'observacao');
+t('8 válidas: banda de 13 pontos (lo ≤ reta ≤ hi), faltam 0, veredito «Tendência (8 voltas)»', bandaOk(tr8) && tr8.tendencia.bandaSaida && tr8.tendencia.faltam === 0
+  && tr8.veredito.tipo === 'tendencia' && tr8.veredito.texto.startsWith('Tendência (8 voltas)'), tr8 && tr8.veredito);
+const banda2 = await contaDe(['bandaSaida: amostra.length >= MIN_TENDENCIA ? bandaDaReta', 'bandaSaida: amostra.length >= 2 ? bandaDaReta']);
+t('controle: banda com 3 voltas (sem a trava das 8) reprova a régua de cima', !banda2.analisarFrenagemPorTrecho(pacote).trechos.every(bandaOk));
+
 console.log('5. a TV do navegador só pinta o que o pacote diz');
 const tela = readFileSync(new URL('../_design-reference/mockup-command-box-vista-piloto.html', import.meta.url), 'utf8');
-const telaOk = (h) => /criarFrenagemDaSessao/.test(h) && /frDifM\(p\.vsTempo\.pisouM, p\.vsTempo\.foraDoPonto, I\.m\)/.test(h) && /'observação · ' \+ td\.n \+ ' de ' \+ td\.minimo/.test(h);
-t('Frenagem da TV: pisada pelo foraDoPonto, régua e tendência do pacote', telaOk(tela));
+const telaOk = (h) => /criarFrenagemDaSessao/.test(h) && /frDifM\(p\.vsTempo\.pisouM, p\.vsTempo\.foraDoPonto, I\.m\)/.test(h);
+t('Frenagem da TV: pisada pelo foraDoPonto e régua do pacote', telaOk(tela));
 t('controle: a TV de antes da régua única (09/11, 3 m na tela) reprova', !telaOk(readFileSync(new URL('../.claude-exec/obra-frenagem-trecho-20261109/_versoes/mockup-antes-regua5m-1109.html', import.meta.url), 'utf8')));
+// os 2 gráficos do ponto (painel p1fast-frenagem-graficos-2105): tudo do pacote — veredito, faixa-alvo, pior rolagem,
+// força da bolinha, comparação amarrada, banda da tendência e «faltam N»; nenhum número decidido na tela
+const graficos = readFileSync(new URL('../.claude-exec/obra-frenagem-graficos-20261109/_versoes/mockup-antes-graficos-ponto-1109.html', import.meta.url), 'utf8');
+const pontosWebOk = (h) => [/t\.veredito/, /t\.faixaAlvo/, /t\.piorRolagem\.volta === p\.volta/, /p\.forca/, /pSel\.comparacao\.contra/,
+  /td\.vale \? \(campo === 'tempoS' \? td\.bandaTempo : td\.bandaSaida\)/, /td\.faltam/, /t\.ultimaVolta/].every(r => r.test(h));
+t('TV web: os 2 gráficos do ponto pintam veredito, faixa, pior rolagem, força, comparação, banda e «faltam» do pacote', pontosWebOk(tela));
+t('controle: a TV web de antes dos gráficos novos (09/11 ~21h) reprova', !pontosWebOk(graficos));
+const app = readFileSync(new URL('../ios/p1fast-tv/Sources/TelaFrenagem.swift', import.meta.url), 'utf8');
+const appAntes = readFileSync(new URL('../.claude-exec/obra-frenagem-graficos-20261109/_versoes/TelaFrenagem-antes-graficos-ponto-1109.swift', import.meta.url), 'utf8');
+const pontosAppOk = (h) => [/let v = t\.veredito/, /fx = t\.faixaAlvo/, /t\.piorRolagem\?\.volta == p\.volta/, /p\.forca \?\? 0/, /c\.contra/,
+  /td\.vale \? \(campoTempo \? td\.bandaTempo : td\.bandaSaida\)/, /\.faltam/, /ultimaVolta/].every(r => r.test(h));
+t('app da Apple TV: os mesmos 2 gráficos, com os mesmos campos do pacote', pontosAppOk(app));
+t('controle: o app de antes dos gráficos novos reprova', !pontosAppOk(appAntes));
+// botão «todas as voltas» (item 8): a tela só liga a peça frenagem-outras-sessoes.js e pinta juntas.porTrecho como bolhas de fundo
+const outrasWebOk = (h) => /data-frx-acao="outras"/.test(h) && /data-frx="calor"/.test(h) && /m\[0\]\.criarOutrasSessoes\(/.test(h)
+  && /eo\.juntas\.porTrecho\[t\.nome\]/.test(h) && /outras\.mod\.textoDasOutras\(eo\)/.test(h);
+const outrasAntes = readFileSync(new URL('../.claude-exec/obra-frenagem-graficos-20261109/_versoes/mockup-antes-outras-1109.html', import.meta.url), 'utf8');
+t('TV web: botão «todas as voltas» liga a peça única e pinta o calor do pacote dela', outrasWebOk(tela));
+t('controle: a TV web de antes do botão reprova', !outrasWebOk(outrasAntes));
+const outrasAppOk = (h) => /outras\?\.porTrecho\?\[t\.nome\]/.test(h) && /Button \{ alternarOutras\(\) \}/.test(h) && /for q in quente/.test(h);
+t('app da Apple TV: o mesmo botão e o calor do mesmo trecho', outrasAppOk(app));
+t('controle: o app de antes do botão reprova', !outrasAppOk(readFileSync(new URL('../.claude-exec/obra-frenagem-graficos-20261109/_versoes/TelaFrenagem.swift.antes-outras-app-1109', import.meta.url), 'utf8')));
+
+console.log('7. botão «todas as voltas» (item 8): outras sessões viram MAPA DE CALOR, sem mexer na leitura da sessão da tela');
+{
+  const { criarOutrasSessoes, textoDasOutras, rotuloDaSessao } = await import('../web/command-box/cerebro/frenagem-outras-sessoes.js');
+  const FIX = '../web/command-box/fixtures/volta-sozinha-2026-10-31/';
+  const IDS = ['sessao-2026-10-31T16-35-20-358', 'sessao-2026-10-31T14-19-34-408', 'sessao-2026-10-31T14-11-22-032'];  // mais nova primeiro
+  // a sessão da TELA é a de 13h35 (1 volta, sem freada): as outras gravações da pasta são a de 11h19 (27 freadas) e a de 11h11
+  // (nenhuma volta fechada). Triagem 09/11: com a 11h19 na tela o mapa saía vazio de verdade (régua errada, não a conta).
+  const ATUAL = 'sessao-2026-10-31T16-35-20-358';
+  const linhasDe = (id) => {
+    const ps = JSON.parse(gunzipSync(readFileSync(new URL(FIX + id + '.json.gz', import.meta.url))).toString('utf8')), out = [];
+    for (const r of [...ps].sort((a, b) => a.parte - b.parte)) {
+      if (!r || r.parte === 0) continue;
+      const a = typeof r.amostras === 'string' ? JSON.parse(r.amostras) : r.amostras;
+      if (Array.isArray(a)) out.push(...a);
+    }
+    return out;
+  };
+  const pedidos = [];
+  const listar = async () => [...IDS.map(sessaoId => ({ sessaoId })), { sessaoId: '21-06' }];   // a gravação de DEV nunca entra
+  const carregar = async (id) => { pedidos.push(id); if (id === 'quebrada') throw new Error('arquivo quebrado'); return carregarSessaoReplay(id, { baixarSessao: async () => linhasDe(id) }); };
+  const criarCerebro = () => criarCerebroGpsTv({ guardarVoltas: true, guardarPontos: true });
+  const frAntes = JSON.stringify(M.analisarFrenagemPorTrecho(pacote));
+  const espera = async (o) => { for (let i = 0; i < 400 && (!o.estado().pedido || o.estado().carregando); i++) await new Promise(r => setTimeout(r, 25)); return o.estado(); };
+  let mudancas = 0;
+  const o = criarOutrasSessoes({ listar, carregar, criarCerebro, aoMudar: () => mudancas++ });
+  t('antes do botão: nada baixado, texto vazio', pedidos.length === 0 && textoDasOutras(o.estado()) === '' && o.estado().pedido === false);
+  o.pedir(ATUAL);
+  const e1 = await espera(o);
+  t('baixou as 3 sessões do arquivo, a mais nova primeiro; a gravação de DEV (21-06) ficou de fora', JSON.stringify(pedidos) === JSON.stringify(IDS), pedidos);
+  t('a sessão da tela NÃO entra no mapa de calor', e1.juntas.sessoes.every(s => s.id !== ATUAL)
+    && Object.values(e1.juntas.porTrecho).every(ps => ps.every(p => p.sessao !== ATUAL)), e1.juntas.sessoes.map(s => s.id));
+  // conta de referência: o MESMO caminho da tela (cérebro comendo a gravação inteira → casa da TV → extrato), feito aqui à mão
+  const extratoDireto = (id) => {
+    const cc = criarCerebro(); let u = null;
+    return carregarSessaoReplay(id, { baixarSessao: async () => linhasDe(id) }).then(({ pontos: pp }) => {
+      for (const p of pp) { if (cc.feedGps(p)) u = p; }
+      return M.extratoFrenagem(criarFrenagemDaSessao().ler(cc, cc.snapshot(pp[pp.length - 1].tWall + SEM_DADO_MS + 1)));
+    });
+  };
+  const outras = IDS.filter(id => id !== ATUAL);
+  const refs = {}; for (const id of outras) refs[id] = await extratoDireto(id);
+  const porSessao = (j, id) => { const out = {}; for (const [nome, ps] of Object.entries(j.porTrecho)) { const f = ps.filter(p => p.sessao === id)
+    .map(({ volta, m, kmhSaida, tempoS, valida }) => ({ volta, m, kmhSaida, tempoS, valida })); if (f.length) out[nome] = f; } return out; };
+  t('cada ponto do mapa = a pisada que a própria tela daria naquela sessão (mesma conta)', outras.every(id => JSON.stringify(porSessao(e1.juntas, id)) === JSON.stringify(refs[id])),
+    outras.map(id => Object.keys(refs[id]).length));
+  const nRef = outras.reduce((a, id) => a + Object.values(refs[id]).reduce((b, ps) => b + ps.length, 0), 0);
+  t('contagem: ' + nRef + ' passagens que freiaram, em ' + outras.filter(id => Object.keys(refs[id]).length).length + ' sessões; texto do botão bate',
+    nRef === 27 && e1.juntas.voltas === 27 && e1.juntas.nSessoes === 1 && textoDasOutras(e1) === 'mapa de calor: 27 passagens de 1 sessão', textoDasOutras(e1));
+  t('Curva 2 no mapa: V3 da 11h19 pisou em 38,2 m (o mesmo número que a tela dá quando a 11h19 está na tela)',
+    (e1.juntas.porTrecho['CURVA 2'] || []).some(p => p.sessao === 'sessao-2026-10-31T14-19-34-408' && p.volta === 3 && p.m === 38.2 && p.rotulo === '31/10 11h19'));
+  t('só quem freou entra (toda pisada é número)', Object.values(e1.juntas.porTrecho).every(ps => ps.every(p => Number.isFinite(p.m))));
+  t('rótulo da sessão em Brasília: «31/10 13h35»', rotuloDaSessao('sessao-2026-10-31T16-35-20-358') === '31/10 13h35', rotuloDaSessao('sessao-2026-10-31T16-35-20-358'));
+  t('a leitura da sessão da tela (tendência, veredito, faixa, melhor) não muda nada com as outras carregadas', JSON.stringify(M.analisarFrenagemPorTrecho(pacote)) === frAntes);
+  const nPed = pedidos.length; o.pedir(ATUAL); await espera(o);
+  t('apertar de novo não baixa nada outra vez', pedidos.length === nPed);
+  o.usarAtual('sessao-2026-10-31T14-19-34-408');
+  const e2 = o.estado();
+  t('trocou a sessão da tela: a nova sai do mapa, sem baixar de novo', e2.juntas.voltas === 0
+    && e2.juntas.sessoes.every(s => s.id !== 'sessao-2026-10-31T14-19-34-408') && pedidos.length === nPed && e2.versao > e1.versao);
+  t('sem freada nas outras: o texto diz «nenhuma outra sessão do arquivo freou na pista (3 lidas)»', textoDasOutras(e2) === 'nenhuma outra sessão do arquivo freou na pista (3 lidas)', textoDasOutras(e2));
+  // caminho infeliz: uma sessão quebrada não derruba as outras; lista que falha vira aviso honesto
+  pedidos.length = 0;
+  const oq = criarOutrasSessoes({ listar: async () => [{ sessaoId: 'quebrada' }, { sessaoId: 'sessao-2026-10-31T14-19-34-408' }], carregar, criarCerebro });
+  oq.pedir(ATUAL); const eq = await espera(oq);
+  t('sessão quebrada: as outras seguem, o erro fica registrado', eq.feitas === 2 && eq.juntas.nSessoes === 1 && /quebrado/.test(eq.erro || ''), [eq.feitas, eq.juntas.nSessoes, eq.erro]);
+  const of = criarOutrasSessoes({ listar: async () => { throw new Error('sem rede'); }, carregar, criarCerebro });
+  of.pedir(ATUAL); const ef = await espera(of);
+  t('lista do arquivo falhou: texto «não deu para ler o arquivo: sem rede»', textoDasOutras(ef) === 'não deu para ler o arquivo: sem rede', textoDasOutras(ef));
+  // controles (cópia mutada da conta, apagada no fim)
+  const mapaOk = (J) => { const j = J.juntarOutrasSessoes(IDS.map(id => ({ id, extrato: id === ATUAL ? M.extratoFrenagem(fr) : refs[id] })), ATUAL);
+    return j.sessoes.every(s => s.id !== ATUAL); };
+  t('régua do «sessão da tela fora»: conta do repositório passa', mapaOk(M));
+  t('controle: sem o filtro da sessão da tela, a régua reprova', !mapaOk(await contaDe(['(idAtual && x.id === idAtual)', '(false)'])));
+  // na gravação real quem não freou já vem sem pisada; a régua usa uma passagem que diz «não freou» COM pisada preenchida
+  const frNao = structuredClone(fr); const alvoNao = trecho(frNao, 'CURVA 2').passagens.find(p => p.volta === 2); alvoNao.freou = false;
+  const soFreou = (J) => { const x = J.extratoFrenagem(frNao)['CURVA 2'] || [];
+    return x.length === trecho(fr, 'CURVA 2').passagens.filter(p => p.freou).length - 1 && x.every(p => p.volta !== 2); };
+  t('régua do «só quem freou»: conta do repositório passa', soFreou(M));
+  t('controle: extrato sem o filtro «freou» reprova', !soFreou(await contaDe(['.filter(p => p.freou && p.pisou && Number.isFinite(p.pisou.m))', '.filter(p => p.pisou && Number.isFinite(p.pisou.m))'])));
+  t('o botão repinta a tela a cada sessão lida', mudancas >= IDS.length);
+}
 
 console.log(`\n${ok} ok, ${fail} falha${fail === 1 ? '' : 's'}`);
 process.exit(fail ? 1 : 0);

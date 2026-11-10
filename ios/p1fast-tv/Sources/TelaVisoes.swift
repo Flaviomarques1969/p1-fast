@@ -30,7 +30,9 @@ struct TelaRaiz: View {
                     Group {
                         switch modelo.visao {
                         // 09/11: aba FRENAGEM refeita do zero (por trecho); a TelaFreadas antiga fica no projeto, fora daqui
-                        case "frenagem": TelaFrenagem(frenagem: modelo.frenagem)
+                        case "frenagem": TelaFrenagem(frenagem: modelo.frenagem, aoVivo: modelo.replay == nil,
+                                                       outras: modelo.outrasLigado ? modelo.outras : nil,
+                                                       outrasLigado: modelo.outrasLigado, alternarOutras: { modelo.alternarOutras() })
                         case "motor": TelaMotor(motor: modelo.motor)
                         case "suspensao": TelaSuspensao(suspensao: modelo.suspensao, pista: modelo.pista)
                         default: TelaGeral(modelo: modelo)

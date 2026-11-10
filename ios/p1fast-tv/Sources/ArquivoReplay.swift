@@ -303,6 +303,18 @@ final class MotorArquivo: @unchecked Sendable {
 
     func sair() { fila.async { [self] in _ = p1tv?.invokeMethod("replaySair", withArguments: []) } }
 
+    /// FRENAGEM, botão «todas as voltas»: começa a carga das outras sessões (uma vez; cada sessão = 1 download + processar,
+    /// ~4–8 s de CPU na Apple TV, nesta mesma fila — entre uma sessão e outra a fila atende o resto).
+    func frenagemOutrasPedir() { fila.async { [self] in _ = p1tv?.invokeMethod("frenagemOutrasPedir", withArguments: []) } }
+
+    /// O mapa de calor (texto + pontos só quando a versão é outra que `versao`; nil = ainda não pedido).
+    func frenagemOutras(versao: Int?, _ pronto: @escaping @MainActor (OutrasFrenagem?) -> Void) {
+        fila.async { [self] in
+            let r = decodificar(OutrasFrenagem.self, p1tv?.invokeMethod("frenagemOutras", withArguments: [Double(versao ?? -1)]))
+            voltar { pronto(r) }
+        }
+    }
+
     // MARK: miúdos
 
     private func vista(_ porta: String, _ args: [Any], _ pronto: @escaping @MainActor (VistaEscolha?) -> Void) {

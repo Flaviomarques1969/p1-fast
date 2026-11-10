@@ -37,6 +37,10 @@ import { estadoVideo, proximaEspera } from '../../../web/command-box/video-tv.js
 // REPLAY POR DATA na Apple TV (09/11/2026): a janela «REPLAY · ESCOLHER» e a barra do replay da TV do navegador, sem DOM
 // (replay-do-app.js). Roda no MOTOR DE FUNDO do app (2º JSContext com este MESMO pacote): o motor da tela fica só no ao vivo.
 import { criarArquivoReplay } from './replay-do-app.js';
+// FRENAGEM, botão «todas as voltas» (item 8 do painel p1fast-frenagem-graficos-2105, 09/11): a MESMA peça da TV do navegador
+import { criarOutrasSessoes, textoDasOutras } from '../../../web/command-box/cerebro/frenagem-outras-sessoes.js';
+import { listarSessoes, baixarSessao } from '../../../web/cockpit/arquivo-sessoes.js';
+import { carregarSessaoReplay } from '../../../web/command-box/replay-tv.js';
 
 // viewBox do traço da pista do Command Box (o mesmo da página: "130 110 580 660")
 const VIEWBOX = [130, 110, 580, 660];
@@ -237,6 +241,13 @@ function fonteDoReplay() {
 }
 const vistaJson = () => JSON.stringify(arquivo.vista());
 
+// ── FRENAGEM · TODAS AS VOLTAS (motor de fundo) ─────────────────────────────────────────────────────────────────────
+// Igual à cola da TV do navegador (mockup, ligarOutras): só começa quando o botão é apertado; lista do arquivo (limite 60),
+// as OUTRAS_SESSOES_MAX mais novas, uma por vez. O JavaScriptCore não tem setTimeout: a folga entre uma sessão e outra é
+// uma promessa já resolvida (a fila do Swift respira de qualquer jeito a cada GET, que volta por respostaPlano).
+let outrasFetch = null, outras = null;
+const sessaoNaTela = () => { const rp = arquivo.atual(); return (rp && rp.principal && rp.principal.sessao) || null; };
+
 globalThis.P1TV = {
   reiniciar,
   /** Estado da conexão com o canal: 'connecting' | 'online' | 'error' | 'off' (o selo usa). */
@@ -311,7 +322,35 @@ globalThis.P1TV = {
 
   // ── REPLAY POR DATA (só o motor de FUNDO chama estas portas) ──────────────────────────────────────────────────
   /** Liga o GET do arquivo da nuvem pelo `pedir` do Swift (a resposta volta por respostaPlano). */
-  arquivoLigar(pedir) { if (typeof pedir !== 'function') return false; arquivo.ligar(fetchPeloSwift(pedir)); return true; },
+  arquivoLigar(pedir) {
+    if (typeof pedir !== 'function') return false;
+    arquivo.ligar(fetchPeloSwift(pedir));
+    outrasFetch = fetchPeloSwift(pedir);
+    return true;
+  },
+  /** FRENAGEM, botão «todas as voltas» apertado: começa a carga das outras sessões (uma vez). false = arquivo não ligado. */
+  frenagemOutrasPedir() {
+    if (!outrasFetch) return false;
+    if (!outras) {
+      const f = outrasFetch;
+      outras = criarOutrasSessoes({
+        listar: () => listarSessoes({ limite: 60, fetch: f }),
+        carregar: (id) => carregarSessaoReplay(id, { fetchFn: f, baixarSessao: (sid) => baixarSessao(sid, { fetch: f }) }),
+        criarCerebro: () => criarCerebroGpsTv({ guardarVoltas: true, guardarPontos: true }),
+        folga: () => Promise.resolve(),
+      });
+    }
+    return outras.pedir(sessaoNaTela());
+  },
+  /** Mapa de calor: { versao, texto?, porTrecho? } em JSON — texto e pontos só quando a versão é outra que `versaoVista`;
+   *  "null" = botão nunca apertado. A sessão do replay que está na tela não entra no mapa. */
+  frenagemOutras(versaoVista) {
+    if (!outras) return 'null';
+    outras.usarAtual(sessaoNaTela());
+    const e = outras.estado();
+    if (e.versao === versaoVista) return JSON.stringify({ versao: e.versao });
+    return JSON.stringify({ versao: e.versao, texto: textoDasOutras(e), porTrecho: e.juntas.porTrecho });
+  },
   /** Abre a janela «REPLAY · ESCOLHER» (com replay tocando, começa do que toca). Devolve a vista em JSON. */
   /** 09/11: no arranque do motor do arquivo, baixa e indexa as sessões do dia mais recente (a janela as abre na hora). */
   arquivoPreCarregar() { arquivo.preCarregar(); return true; },

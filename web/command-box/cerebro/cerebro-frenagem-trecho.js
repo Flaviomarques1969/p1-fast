@@ -27,6 +27,12 @@
 //     única da casa, FREOU_NO_PONTO_M = 5 m (erro 10, 07/11): o pacote leva foraDoPonto pronto e a tela só pinta.
 //   - TENDÊNCIA ponto de freada × saída e × tempo só com MIN_TENDENCIA passagens válidas; abaixo disso a tela diz
 //     «observação, não tendência» (sem número de exemplo, regra de honestidade da casa).
+// LEITURA DOS 2 GRÁFICOS DE PONTO DE FRENAGEM (painel p1fast-frenagem-graficos-2105, Flávio 09/11 21h, ordem dele):
+//   1 VEREDITO do trecho numa frase (abaixo de MIN_TENDENCIA = «observação, não regra»); 2 FAIXA-ALVO = pisada da melhor
+//   saída e do melhor tempo ± FREOU_NO_PONTO_M (régua única); 3 COMPARAÇÃO pronta de cada volta com a referência
+//   («V2 × V3: freou 13 m antes · −2,0 km/h · +0,28 s»); 4 FORÇA da pisada 0–1 (|intensidade| ÷ 0,8 G, a mesma escala da
+//   barra de fases) e a PIOR ROLAGEM do trecho (só quando passa da troca de pedal normal); 5 «faltam N voltas» e a FAIXA DE
+//   CONFIANÇA (95%) da reta quando há tendência; 7 a ÚLTIMA volta do trecho (a bolinha nova ao vivo).
 // Velocidade × distância e G × distância densas (um ponto a cada PASSO_SERIE_M) para o gráfico grande.
 // Metros = da LINHA DE ENTRADA do trecho (negativo = antes), a mesma régua da pista única (regra 07/11).
 // ============================================================================
@@ -48,6 +54,8 @@ export const MEIO_DE_CURVA_FRAC = 0.85;   // rolando com |G lateral| ≥ 85% do 
 export const SAIDA_VALE_FRAC = 0.03;      // melhor saída só vale com o tempo do trecho até +3% do melhor tempo
 export const IGUAL_M = FREOU_NO_PONTO_M, IGUAL_KMH = 0.5, IGUAL_S = 0.04;   // ruído: dentro disso = igual (metros = régua única de 5 m)
 export const G0 = 9.80665;
+export const FORCA_CHEIA_G = 0.8;         // força da pisada 0–1 = |intensidade| ÷ 0,8 G (mesma escala da altura do vermelho nas fases)
+export const PONTOS_DA_BANDA = 13;        // faixa de confiança da reta: 13 pontos de ponta a ponta das pisadas
 export { FREIO_G, SOLTOU_G, RETOMADA_G, FREOU_NO_PONTO_M };
 
 const r1 = (x) => Math.round(x * 10) / 10;
@@ -188,7 +196,67 @@ function reta(xs, ys) {
   for (let k = 0; k < n; k++) { sxx += (xs[k] - mx) ** 2; sxy += (xs[k] - mx) * (ys[k] - my); syy += (ys[k] - my) ** 2; }
   if (sxx < 1e-9) return null;
   const b = sxy / sxx;
-  return { a: my - b * mx, b, r: syy > 1e-12 ? sxy / Math.sqrt(sxx * syy) : 0 };
+  const sse = Math.max(0, syy - b * sxy);
+  return { a: my - b * mx, b, r: syy > 1e-12 ? sxy / Math.sqrt(sxx * syy) : 0, n, mx, sxx, s: n > 2 ? Math.sqrt(sse / (n - 2)) : null };
+}
+
+/** t de Student bicaudal 95% para gl graus de liberdade (tabela; ≥ 30 → 1,96). */
+export function t95(gl) {
+  const T = [null, 12.706, 4.303, 3.182, 2.776, 2.571, 2.447, 2.365, 2.306, 2.262, 2.228, 2.201, 2.179, 2.16, 2.145, 2.131,
+    2.12, 2.11, 2.101, 2.093, 2.086, 2.08, 2.074, 2.069, 2.064, 2.06, 2.056, 2.052, 2.048, 2.045, 2.042];
+  return gl >= 1 && gl < T.length ? T[gl] : 1.96;
+}
+
+/** Faixa de confiança (95%) da reta entre de e ate: [{ m, y, lo, hi }] — a média que a reta promete, não a volta seguinte. */
+function bandaDaReta(rt, de, ate, casas) {
+  if (!rt || rt.s == null || !(ate > de)) return null;
+  const tq = t95(rt.n - 2), out = [];
+  const arred = casas === 1 ? r1 : casas === 2 ? r2 : r3;
+  for (let k = 0; k < PONTOS_DA_BANDA; k++) {
+    const m = de + (ate - de) * k / (PONTOS_DA_BANDA - 1);
+    const y = rt.a + rt.b * m, e = tq * rt.s * Math.sqrt(1 / rt.n + (m - rt.mx) ** 2 / rt.sxx);
+    out.push({ m: r1(m), y: arred(y), lo: arred(y - e), hi: arred(y + e) });
+  }
+  return out;
+}
+
+const fmtBR = (v, casas, sinal) => {
+  const s = Math.abs(v).toFixed(casas).replace('.', ',');
+  return (v < 0 ? '−' : sinal && v > 0 ? '+' : '') + s;
+};
+
+/** Comparação pronta da passagem p com a referência ref (outra passagem que freou): o texto que os 2 gráficos mostram. */
+function compararCom(p, ref, rotulo) {
+  if (!p || !p.freou || !ref || !ref.freou || p.volta === ref.volta) return null;
+  const dm = r1(p.pisou.m - ref.pisou.m), fora = freouForaDoPonto(dm);
+  const dk = p.kmhSaida != null && ref.kmhSaida != null ? r1(p.kmhSaida - ref.kmhSaida) : null;
+  const ds = p.tempoS != null && ref.tempoS != null ? r2(p.tempoS - ref.tempoS) : null;
+  const partes = [fora ? 'freou ' + fmtBR(Math.abs(dm), 0) + ' m ' + (dm < 0 ? 'antes' : 'depois') : 'freou no ponto'];
+  if (dk != null) partes.push(Math.abs(dk) <= IGUAL_KMH ? 'saída igual' : fmtBR(dk, 1, true) + ' km/h');
+  if (ds != null) partes.push(Math.abs(ds) <= IGUAL_S ? 'tempo igual' : fmtBR(ds, 2, true) + ' s');
+  return { contra: ref.volta, rotulo, pisouM: dm, foraDoPonto: fora, kmhSaida: dk, tempoS: ds,
+    texto: 'V' + p.volta + ' × V' + ref.volta + ': ' + partes.join(' · ') };
+}
+
+/** Veredito do trecho numa frase (item 1 do painel): tendência só com MIN_TENDENCIA; abaixo disso, observação. */
+function vereditoDoTrecho(td, pTempo, pSaida, faixa, nFrearam) {
+  if (!nFrearam) return { tipo: 'sem', texto: 'Nenhuma volta freou neste trecho.' };
+  const m = (p) => fmtBR(p.pisou.m, 0) + ' m';
+  const faixaTxt = faixa ? ' Faixa-alvo: ' + fmtBR(faixa.deM, 0) + ' a ' + fmtBR(faixa.ateM, 0) + ' m.' : '';
+  if (td.vale) {
+    const igualK = Math.abs(td.saidaPor10m) <= IGUAL_KMH, igualS = Math.abs(td.tempoPor10m) <= IGUAL_S;
+    const txt = igualK && igualS ? 'Tendência (' + td.n + ' voltas): o ponto de frenagem não mudou a saída nem o tempo do trecho.'
+      : 'Tendência (' + td.n + ' voltas): frear 10 m mais tarde deu ' + (igualK ? 'a mesma saída' : fmtBR(td.saidaPor10m, 1, true) + ' km/h na saída') +
+        ' e ' + (igualS ? 'o mesmo tempo' : fmtBR(td.tempoPor10m, 2, true) + ' s no trecho') + '.';
+    return { tipo: 'tendencia', texto: txt + faixaTxt };
+  }
+  let ref = '';
+  if (pTempo && pSaida && pTempo.volta === pSaida.volta) ref = ' A V' + pTempo.volta + ' fez o melhor tempo e a melhor saída pisando a ' + m(pTempo) + '.';
+  else {
+    if (pTempo) ref += ' Melhor tempo: V' + pTempo.volta + ', pisou a ' + m(pTempo) + '.';
+    if (pSaida) ref += ' Melhor saída: V' + pSaida.volta + ', pisou a ' + m(pSaida) + '.';
+  }
+  return { tipo: 'observacao', texto: 'Observação, não regra (' + td.n + ' de ' + td.minimo + ' voltas).' + ref + faixaTxt };
 }
 
 /**
@@ -263,6 +331,31 @@ export function analisarFrenagemPorTrecho(pacote) {
       // por 10 m mais TARDE (+10 m na pisada): quanto muda a saída (km/h) e o tempo (s)
       saidaPor10m: amostra.length >= MIN_TENDENCIA && rs ? r1(rs.b * 10) : null, rSaida: amostra.length >= MIN_TENDENCIA && rs ? r2(rs.r) : null,
       tempoPor10m: amostra.length >= MIN_TENDENCIA && rt ? r3(rt.b * 10) : null, rTempo: amostra.length >= MIN_TENDENCIA && rt ? r2(rt.r) : null,
+      faltam: Math.max(0, MIN_TENDENCIA - amostra.length),
+      bandaSaida: amostra.length >= MIN_TENDENCIA ? bandaDaReta(rs, Math.min(...xs), Math.max(...xs), 1) : null,
+      bandaTempo: amostra.length >= MIN_TENDENCIA ? bandaDaReta(rt, Math.min(...xs), Math.max(...xs), 2) : null,
+    };
+    // faixa-alvo (item 2): pisada da melhor saída e do melhor tempo ± a régua única
+    const refs = [pTempo, pSaida].filter(Boolean);
+    const faixaAlvo = refs.length ? { deM: r1(Math.min(...refs.map(q => q.pisou.m)) - FREOU_NO_PONTO_M),
+      ateM: r1(Math.max(...refs.map(q => q.pisou.m)) + FREOU_NO_PONTO_M), voltas: [...new Set(refs.map(q => q.volta))] } : null;
+    const frearam = passagens.filter(p => p.freou);
+    // pior rolagem (item 4): a que mais custou, só quando passa da troca de pedal normal (anel vermelho)
+    const rolou = frearam.filter(p => p.nivelRolagem === 'atencao' || p.nivelRolagem === 'perda');
+    const pior = rolou.reduce((a, p) => (a == null || (p.rolagemCustaS ?? 0) > (a.rolagemCustaS ?? 0)
+      || ((p.rolagemCustaS ?? 0) === (a.rolagemCustaS ?? 0) && (p.rolagemM ?? 0) > (a.rolagemM ?? 0)) ? p : a), null);
+    for (const p of passagens) {
+      p.forca = p.freou && p.intensidadeG != null ? r2(Math.min(1, Math.abs(p.intensidadeG) / FORCA_CHEIA_G)) : null;
+      p.naFaixa = faixaAlvo && p.freou ? p.pisou.m >= faixaAlvo.deM - 1e-9 && p.pisou.m <= faixaAlvo.ateM + 1e-9 : null;
+      // comparação (item 3): com o melhor tempo; a própria volta do melhor tempo compara com a melhor saída
+      p.comparacao = pTempo && p.volta !== pTempo.volta ? compararCom(p, pTempo, 'melhor tempo')
+        : pSaida && p.volta !== pSaida.volta ? compararCom(p, pSaida, 'melhor saída') : null;
+    }
+    const leitura = {
+      veredito: vereditoDoTrecho(tendencia, pTempo, pSaida, faixaAlvo, frearam.length),
+      faixaAlvo,
+      piorRolagem: pior ? { volta: pior.volta, s: pior.rolagemCustaS, m: pior.rolagemM, nivel: pior.nivelRolagem } : null,
+      ultimaVolta: frearam.length ? Math.max(...frearam.map(p => p.volta)) : null,
     };
     trechos.push({ i, nome: tr.nome, de: tr.de, ate: tr.ate,
       eixo: { deM, ateM, kmhMin: Number.isFinite(kmhMin) ? kmhMin : null, kmhMax: Number.isFinite(kmhMax) ? kmhMax : null,
@@ -273,9 +366,47 @@ export function analisarFrenagemPorTrecho(pacote) {
       melhorTempo: mTempo ? { volta: mTempo.volta, s: mTempo.tempoS, freou: !!mTempo.freou } : null,
       mesmaVolta: !!(mSaida && mTempo && mSaida.volta === mTempo.volta),
       igual: { m: IGUAL_M, kmh: IGUAL_KMH, s: IGUAL_S },
-      passagens, series, tendencia });
+      passagens, series, tendencia, ...leitura });
   });
   return { ok: true, motivo: null, temG, ref: ref ? { n: ref.n, tempoS: ref.tempoS } : null, voltas, trechos };
 }
 
-export default { analisarFrenagemPorTrecho };
+// ── OUTRAS SESSÕES = MAPA DE CALOR (item 8 do painel p1fast-frenagem-graficos-2105; orientação dele 09/11: «vamos criando
+//    um mapa de calor com pontos, então deixa um botão lá para clicar [...] você quer ver todas as voltas»). As voltas das
+//    outras sessões da MESMA pista entram só como DESENHO de fundo: NÃO entram na tendência, no veredito, na faixa-alvo nem
+//    na «melhor» do trecho (pneu, temperatura e pista mudam entre sessões — aviso do painel). O trecho casa pelo NOME
+//    cadastrado na pista única (regra 07/11). ──
+export const OUTRAS_SESSOES_MAX = 20;     // as 20 sessões mais novas do arquivo (botão na tela; cada uma é baixada e processada)
+
+/** Extrato pequeno de um PacoteFrenagem: { [nome do trecho]: [{ volta, m, kmhSaida, tempoS, valida }] } (só quem freou). */
+export function extratoFrenagem(pacote) {
+  const out = {};
+  for (const t of (pacote && pacote.trechos) || []) {
+    const ps = (t.passagens || []).filter(p => p.freou && p.pisou && Number.isFinite(p.pisou.m))
+      .map(p => ({ volta: p.volta, m: p.pisou.m, kmhSaida: num(p.kmhSaida), tempoS: num(p.tempoS), valida: !!p.valida }));
+    if (ps.length) out[t.nome] = ps;
+  }
+  return out;
+}
+
+/**
+ * Junta os extratos das outras sessões (sem a sessão que está na tela).
+ * lista = [{ id, rotulo, extrato }] → { sessoes: [{ id, rotulo, voltas }], porTrecho: { [nome]: [{ sessao, rotulo, volta, m,
+ * kmhSaida, tempoS, valida }] }, voltas, nSessoes }   (voltas = passagens que freiaram, somadas em todos os trechos)
+ */
+export function juntarOutrasSessoes(lista, idAtual) {
+  const sessoes = [], porTrecho = {};
+  let voltas = 0;
+  for (const x of lista || []) {
+    if (!x || !x.extrato || (idAtual && x.id === idAtual)) continue;
+    let n = 0;
+    for (const [nome, ps] of Object.entries(x.extrato)) {
+      const alvo = porTrecho[nome] || (porTrecho[nome] = []);
+      for (const p of ps) { alvo.push({ sessao: x.id, rotulo: x.rotulo || x.id, ...p }); n++; }
+    }
+    if (n) { sessoes.push({ id: x.id, rotulo: x.rotulo || x.id, voltas: n }); voltas += n; }
+  }
+  return { sessoes, porTrecho, voltas, nSessoes: sessoes.length };
+}
+
+export default { analisarFrenagemPorTrecho, extratoFrenagem, juntarOutrasSessoes };

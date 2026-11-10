@@ -103,6 +103,13 @@ struct Frenagem: Decodable {
     struct MG: Decodable { let m: Double; let g: Double }
     struct Fases: Decodable { let chegando: Double?; let pressao: Double?; let trail: Double?; let rolagem: Double?; let acelerando: Double? }
     struct Versus: Decodable { let pisouM: Double?; let foraDoPonto: Bool? }
+    /// leitura dos 2 gráficos de ponto (painel p1fast-frenagem-graficos-2105, 09/11): tudo opcional — pacote antigo continua legível
+    struct Comparacao: Decodable { let contra: Int; let rotulo: String?; let pisouM: Double?; let foraDoPonto: Bool?
+        let kmhSaida: Double?; let tempoS: Double?; let texto: String }
+    struct Veredito: Decodable { let tipo: String; let texto: String }
+    struct FaixaAlvo: Decodable { let deM: Double; let ateM: Double }
+    struct PiorRolagem: Decodable { let volta: Int; let s: Double?; let m: Double?; let nivel: String? }
+    struct Banda: Decodable { let m: Double; let y: Double; let lo: Double; let hi: Double }
     struct Passagem: Decodable {
         /// `freou` só vem quando a conta MEDIU a passagem (09/11, stint das 13h35 de 31/10: «sem o zero do box (G não vale)» vem
         /// sem ele). Exigir o campo fazia o Swift descartar o pacote INTEIRO e a aba ficava em «Aguardando o cérebro».
@@ -115,10 +122,12 @@ struct Frenagem: Decodable {
         let rolagemS: Double?; let rolagemM: Double?; let rolagemCustaS: Double?; let nivelRolagem: String?
         let fases: Fases?
         let vsSaida: Versus?; let vsTempo: Versus?
+        let forca: Double?; let naFaixa: Bool?; let comparacao: Comparacao?
     }
     struct Ponto: Decodable { let m: Double; let kmh: Double?; let g: Double? }
     struct Serie: Decodable { let volta: Int; let pts: [Ponto] }
-    struct Tendencia: Decodable { let n: Int; let minimo: Int; let vale: Bool; let saidaPor10m: Double?; let tempoPor10m: Double? }
+    struct Tendencia: Decodable { let n: Int; let minimo: Int; let vale: Bool; let saidaPor10m: Double?; let tempoPor10m: Double?
+        let faltam: Int?; let bandaSaida: [Banda]?; let bandaTempo: [Banda]? }
     struct Trecho: Decodable {
         let i: Int; let nome: String
         let eixo: Eixo
@@ -128,6 +137,7 @@ struct Frenagem: Decodable {
         let passagens: [Passagem]
         let series: [Serie]
         let tendencia: Tendencia
+        let veredito: Veredito?; let faixaAlvo: FaixaAlvo?; let piorRolagem: PiorRolagem?; let ultimaVolta: Int?
     }
     let ok: Bool
     let motivo: String?
@@ -150,6 +160,16 @@ struct RespostaFrenagem: Decodable {
         veioPacote = c.contains(.pacote)
         pacote = try? c.decodeIfPresent(Frenagem.self, forKey: .pacote)
     }
+}
+
+/// FRENAGEM, botão «todas as voltas» (09/11): mapa de calor das outras sessões do arquivo — porta P1TV.frenagemOutras do motor
+/// de fundo (frenagem-outras-sessoes.js, a MESMA peça da TV do navegador). `texto` e `porTrecho` só vêm quando a versão mudou.
+struct OutrasFrenagem: Decodable {
+    struct Ponto: Decodable { let sessao: String; let rotulo: String?; let volta: Int; let m: Double
+        let kmhSaida: Double?; let tempoS: Double? }
+    let versao: Int
+    let texto: String?
+    let porTrecho: [String: [Ponto]]?
 }
 
 /// Uma visão da TV (botão da coluna da direita) — VISOES de cerebro-tv-visoes.js, a MESMA lista da TV do navegador.

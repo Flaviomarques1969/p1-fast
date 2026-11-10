@@ -475,6 +475,10 @@ for (nome, txt) in amostras {
     else if nome.hasPrefix("resultado") { saida[nome] = erro(ResultadoReplay.self, d) ?? "ok" }
     else if nome.hasPrefix("atual") { saida[nome] = erro(ReplayAtual.self, d) ?? "ok" }
     else if nome.hasPrefix("marcas") { saida[nome] = erro([MarcaVoltaReplay].self, d) ?? "ok" }
+    else if nome.hasPrefix("outras") {
+        do { let o = try dec.decode(OutrasFrenagem.self, from: d); saida[nome] = "ok \((o.porTrecho ?? [:]).values.reduce(0) { $0 + $1.count })" }
+        catch { saida[nome] = "\(error)" }
+    }
     else if nome.hasPrefix("tique") {
         // TiqueReplay lê cada pacote sozinho (try?): pacote que veio no JSON e não chegou ao Swift = falha, com o erro dele
         do {
@@ -629,6 +633,72 @@ console.log('13) stint com UMA volta (31/10 13h35, queixa do Flávio 09/11): a F
   Z.replaySair();
 }
 
+
+console.log('14) FRENAGEM «todas as voltas» no app (item 8 do painel 2105): o motor de fundo pinta o MESMO mapa de calor da TV web');
+{
+  const { criarOutrasSessoes, textoDasOutras } = await import('../web/command-box/cerebro/frenagem-outras-sessoes.js');
+  // régua: a MESMA peça no Node, com o fetch da régua (cada caso = uma carga nova, a sessão da tela muda o resultado)
+  async function regua(idAtual) {
+    const o = criarOutrasSessoes({ listar: () => listarSessoes({ limite: 60, fetch: fetchRegua }), carregar: id => carregarSessaoReplay(id,
+      { fetchFn: fetchRegua, baixarSessao: sid => baixarSessao(sid, { fetch: fetchRegua }) }), criarCerebro: criar });
+    o.pedir(idAtual);
+    await esperar(() => { const e = o.estado(); return e.pedido && !e.carregando && e.total > 0; });
+    const e = o.estado();
+    return { texto: textoDasOutras(e), porTrecho: e.juntas.porTrecho, voltas: e.juntas.voltas };
+  }
+  const a6 = abrirApp(), O = a6.P1TV;
+  t('portas frenagemOutrasPedir e frenagemOutras no pacote', typeof O.frenagemOutrasPedir === 'function' && typeof O.frenagemOutras === 'function');
+  t('antes de ligar o arquivo, o botão não faz nada (false)', O.frenagemOutrasPedir() === false);
+  O.arquivoLigar(a6.pedir);
+  t('botão nunca apertado: "null" (a tela não pinta calor)', O.frenagemOutras(-1) === 'null');
+  const nPed = a6.pedidos.length;
+  O.frenagemOutrasPedir();
+  const ler = () => JSON.parse(O.frenagemOutras(-1));
+  await esperar(() => { const x = ler(); return x && !/lendo/.test(x.texto || 'lendo'); }, 120000);
+  const aoVivo = ler(), rV = await regua(null);
+  t('ao vivo: o GET saiu pelo pedir do Swift (pacote pelado, sem fetch)', a6.pedidos.length > nPed, a6.pedidos.length - nPed);
+  t('régua: ao vivo, o arquivo de teste tem freadas de outra sessão (o mapa não é vazio por cegueira)', rV.voltas > 0, rV.voltas);
+  t('ao vivo: app = TV web (texto e pontos de cada trecho, número a número)', aoVivo.texto === rV.texto && igual(aoVivo.porTrecho, rV.porTrecho),
+    [aoVivo.texto, rV.texto]);
+  t('mesma versão de novo: só a versão (sem reenviar os pontos)', (() => { const y = JSON.parse(O.frenagemOutras(aoVivo.versao)); return Object.keys(y).join() === 'versao'; })());
+  // replay da 11h19 na tela: ela sai do mapa (a sessão da tela nunca vira calor de si mesma)
+  O.escolhaAbrir();
+  await esperar(() => a6.vista().data.sessoes.length > 0 || a6.vista().erro);
+  O.escolhaAcao('sessao', S_MANHA);
+  await esperar(() => a6.vista().tocar.stints.length > 0 || /indisponível/.test(a6.vista().tocar.aviso || ''));
+  O.escolhaAcao('stint', null, a6.vista().tocar.stints[0].k);
+  const rr = JSON.parse(O.escolhaReplay());
+  t('régua: replay da 11h19 montado', rr.ok === true, rr);
+  const noReplay = ler(), rM = await regua(S_MANHA);
+  const sessoesNoMapa = x => new Set(Object.values(x.porTrecho || {}).flat().map(q => q.sessao));
+  t('replay da 11h19: app = TV web e a 11h19 não aparece no mapa', noReplay.texto === rM.texto && igual(noReplay.porTrecho, rM.porTrecho)
+    && !sessoesNoMapa(noReplay).has(S_MANHA), [noReplay.texto, rM.texto]);
+  t('controle: ao vivo a 11h19 ESTAVA no mapa (o filtro da sessão da tela é o que tira)', sessoesNoMapa(aoVivo).has(S_MANHA), [...sessoesNoMapa(aoVivo)]);
+  O.replaySair();
+  if (spawnSync('which', ['swiftc']).status !== 0) {
+    console.log('  PULADO ida e volta do mapa de calor: sem compilador Swift nesta máquina (só no Mac)');
+  } else {
+    try {
+      const nPts = Object.values(aoVivo.porTrecho).flat().length;
+      const r14 = lerNoSwift({ outrasAoVivo: JSON.stringify(aoVivo), outrasSoVersao: JSON.stringify({ versao: aoVivo.versao }) });
+      t('Swift do app lê o mapa de calor inteiro (' + nPts + ' pontos) e a resposta «só versão»', r14.outrasAoVivo === 'ok ' + nPts && r14.outrasSoVersao === 'ok 0', r14);
+      const rc14 = lerNoSwift({ outrasAoVivo: JSON.stringify(aoVivo) }, (f, txt) => f !== 'Cerebro.swift' ? txt : txt.replace('let rotulo: String?; let volta: Int; let m: Double', 'let rotulo: String?; let volta: Int; let m: Double; let freou: Bool'));
+      t('controle: campo obrigatório que o cérebro não manda (freou) faz o leitor acusar', !/^ok/.test(rc14.outrasAoVivo || ''), (rc14.outrasAoVivo || '').slice(0, 160));
+    } catch (e) {
+      t('compilar e rodar o leitor Swift (mapa de calor)', false, String(e.stderr || e.message).slice(0, 600));
+    }
+  }
+  // o app desenha: botão focável na tela, bolhas atrás das bolinhas, polling só com a Frenagem aberta e o botão ligado
+  const fontes = new URL('../ios/p1fast-tv/Sources/', import.meta.url);
+  const telaFr = readFileSync(new URL('TelaFrenagem.swift', fontes), 'utf8'), modelo = readFileSync(new URL('ModeloTV.swift', fontes), 'utf8');
+  const desenha = src => /\.focused\(\$foco, equals: \.outras\)/.test(src) && /Button \{ alternarOutras\(\) \}/.test(src)
+    && /for q in quente \{[\s\S]{0,200}0xFF, 0x8C, 0x42, 0\.24/.test(src) && /ys\.append\(vq\(q\)\)/.test(src);
+  const pede = src => /visao == "frenagem" && outrasLigado && tiques % 10 == 0 \{ lerOutras\(\) \}/.test(src) && /arquivo\?\.frenagemOutrasPedir\(\)/.test(src);
+  t('tela: botão focável «todas as voltas», bolhas laranja .24 e eixos com o calor (TelaFrenagem.swift)', desenha(telaFr));
+  t('modelo: lê o mapa 1×/s só com a Frenagem aberta e o botão ligado; o aperto pede a carga (ModeloTV.swift)', pede(modelo));
+  t('controle: tela sem as bolhas reprova', !desenha(telaFr.replace('0xFF, 0x8C, 0x42, 0.24', '0xFF, 0x8C, 0x42, 0')));
+  t('controle: modelo lendo o mapa em toda visão reprova', !pede(modelo.replace('visao == "frenagem" && outrasLigado', 'outrasLigado')));
+}
 
 console.log(`\nRESULTADO: ${ok} ok, ${fail} falha${fail === 1 ? '' : 's'} — ${fail ? 'REPROVADO' : 'APROVADO'}`);
 process.exit(fail ? 1 : 0);

@@ -9667,6 +9667,7 @@ html,body{
       return 'REPLAY ' + dd(d.getUTCDate()) + '/' + dd(d.getUTCMonth() + 1) + ' · ' + dd(d.getUTCHours()) + 'h' + dd(d.getUTCMinutes());
     };
     rotuloDev = rotuloCurtoDoReplay(mRepTv[1]);
+    window.__tvGps.sessaoId = mRepTv[1];   // FRENAGEM, botão «todas as voltas»: a sessão da tela não entra no mapa de calor
     window.__tvGps.rotuloDev = rotuloDev;   // modo TV: o dono do selo mostra este rótulo
     if(window.__cbPos) window.__cbPos.rotuloReplay = rotuloDev;
     posDoReplay = true;
@@ -10284,8 +10285,8 @@ html,body{
   .frx-voltas button.desc{color:var(--text-3);}
   .frx-leg{margin-left:auto;display:inline-flex;align-items:center;gap:6px;font-size:11.5px;color:var(--text-2);}
   .frx-leg i{display:inline-block;width:14px;height:3px;border-radius:2px;margin-left:10px;}
-  .frx-meio{display:grid;grid-template-columns:800px 1fr;gap:16px;}
-  .frx-graf{width:800px;height:446px;display:block;background:rgba(245,240,224,.018);border-radius:6px;}
+  .frx-meio{display:grid;grid-template-columns:1fr 384px;gap:16px;}
+  .frx-graf{width:100%;height:auto;aspect-ratio:909/446;display:block;background:rgba(245,240,224,.018);border-radius:6px;}
   .frx-cartao{display:flex;flex-direction:column;gap:9px;min-width:0;}
   .frx-cab{display:flex;align-items:baseline;gap:10px;}
   .frx-v{font:600 24px 'JetBrains Mono','SF Mono',Menlo,monospace;color:var(--text-1);}
@@ -10299,8 +10300,25 @@ html,body{
   .frx-ouro{color:#D4AF37;} .frx-ciano{color:#38BCFF;} .frx-atencao{color:#FFB347;} .frx-m{color:var(--text-1);}
   .frx-aviso{font-size:11.5px;color:#FFB347;border:1px solid rgba(255,179,71,.3);border-radius:6px;padding:6px 8px;}
   .frx-msg{font-size:15px;color:var(--text-3);margin-top:20px;}
-  .frx-baixo{display:grid;grid-template-columns:262px 262px 1fr;gap:16px;align-items:start;}
-  .frx-disp{width:262px;height:162px;display:block;}
+  .frx-baixo{display:grid;grid-template-columns:1fr 520px;gap:16px;align-items:start;}
+  /* os 2 gráficos de ponto de frenagem (painel p1fast-frenagem-graficos-2105, 09/11): veredito em cima, os 2 lado a lado */
+  .frx-pontos{display:flex;flex-direction:column;gap:3px;min-width:0;}
+  .frx-veredito{font-size:12.5px;line-height:1.3;color:var(--text-2);}
+  .frx-veredito b{color:var(--gold-1);font-weight:600;}
+  .frx-veredito.tendencia b{color:#3FE08C;}
+  .frx-veredito .frx-faixa{color:rgba(63,224,140,.9);}
+  .frx-comp{font:600 12.5px/1.2 'JetBrains Mono','SF Mono',Menlo,monospace;color:var(--text-1);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .frx-comp .frx-fraco{color:var(--text-3);font-weight:400;}
+  .frx-dois{display:grid;grid-template-columns:1fr 1fr;gap:12px;}
+  /* botão «todas as voltas» (item 8 do painel, 09/11): mapa de calor das outras sessões, na mesma linha da comparação */
+  .frx-linha{display:flex;align-items:center;gap:10px;min-width:0;}
+  .frx-linha .frx-comp{flex:1;min-width:0;}
+  .frx-outras-txt{font-size:11px;color:rgba(255,140,66,.85);white-space:nowrap;}
+  .frx-outras{font:600 11px/1 inherit;letter-spacing:.6px;color:var(--text-2);background:transparent;border:1px solid rgba(255,140,66,.45);border-radius:5px;padding:4px 9px;cursor:pointer;white-space:nowrap;}
+  .frx-outras.sel{background:rgba(255,140,66,.16);color:#FFB27A;}
+  .frx-disp{width:100%;height:auto;display:block;}
+  @keyframes frx-brilho{0%{opacity:.85;r:20px;}100%{opacity:.18;r:11px;}}
+  .frx-novo{animation:frx-brilho 1.6s ease-out 3 both;}
   .frx-fases{width:100%;height:auto;display:block;max-height:162px;}
   /* MOTOR e SUSPENSÃO */
   .tvv-canais{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:14px;}
@@ -10327,6 +10345,31 @@ html,body{
     var replay = !!window.__modoReplayTv;
     var visao = visaoDe(new URLSearchParams(location.search).get('visao'));
     var frenagem = criarFrenagemDaSessao(), leitor = criarLeitorMotor(), curvaSel = null, voltaSel = null, ultimoHtml = null, sessaoVista = 0;
+    // botão «todas as voltas» (item 8, 09/11): só baixa as outras sessões quando apertado; a carga e a conta são de
+    // web/command-box/cerebro/frenagem-outras-sessoes.js (a MESMA peça do app da Apple TV). Aqui só se liga e desenha.
+    var outras = null, outrasLigado = false;
+    function ligarOutras(){
+      outrasLigado = !outrasLigado;
+      if(outrasLigado && !outras){
+        Promise.all([import('/web/command-box/cerebro/frenagem-outras-sessoes.js'), import('/web/command-box/replay-tv.js'),
+          import('/web/cockpit/arquivo-sessoes.js'), import('/web/command-box/cerebro/cerebro-gps-tv.js')])
+          .then(function(m){
+            outras = { mod: m[0], o: m[0].criarOutrasSessoes({
+              listar: function(){ return m[2].listarSessoes({ limite: 60 }); },
+              carregar: function(id){ return m[1].carregarSessaoReplay(id); },
+              criarCerebro: function(){ return m[3].criarCerebroGpsTv({ guardarVoltas: true, guardarPontos: true }); },
+              aoMudar: function(){ pintar(true); } }) };
+            outras.o.pedir((window.__tvGps && window.__tvGps.sessaoId) || null);
+          })
+          .catch(function(e){ console.warn('[FRENAGEM] outras sessões indisponíveis:', e); outrasLigado = false; pintar(true); });
+      }
+      pintar(true);
+    }
+    function estadoOutras(){
+      if(!outrasLigado || !outras) return null;
+      outras.o.usarAtual((window.__tvGps && window.__tvGps.sessaoId) || null);
+      return outras.o.estado();
+    }
     // sessão nova (erro 5): o motor e as freadas são da sessão — recomeçam quando o cérebro da visão geral recomeça
     function conferirSessao(){
       var n = (window.__tvGps && window.__tvGps.sessaoN) || 0;
@@ -10374,6 +10417,7 @@ html,body{
       var b = ev.target.closest('[data-visao]'); if(b) ir(b.getAttribute('data-visao'));
     });
     painel.addEventListener('click', function(ev){
+      if(ev.target.closest('[data-frx-acao="outras"]')){ ligarOutras(); return; }
       var bv = ev.target.closest('[data-volta]');
       if(bv){ voltaSel = +bv.getAttribute('data-volta'); pintar(true); return; }
       var b = ev.target.closest('[data-curva]'); if(!b) return;
@@ -10500,7 +10544,8 @@ html,body{
       return '<span class="frx-m">' + numBR(Math.abs(d), 0) + ' m ' + (d < 0 ? 'mais cedo' : 'mais tarde') + '</span>';
     }
     function frGrafico(t, F, sel){
-      var W = 800, H = 446, L = 54, R = 16, T = 26, B = 26, GAP = 16;   // T 26: o KM/H cabe acima do 1º número (09/11)
+      var W = 909, H = 446, L = 54, R = 16, T = 26, B = 26, GAP = 16;   // 909 = caixa 1389 − 80 de margem − 16 − cartão 384 (09/11)
+        // T 26: o KM/H cabe acima do 1º número (09/11)
       var hV = Math.round((H - T - B - GAP) * 0.6), hG = H - T - B - GAP - hV, yG0 = T + hV + GAP;
       var x0 = t.eixo.deM, x1 = t.eixo.ateM;
       var k0 = Math.floor(((t.eixo.kmhMin == null ? 60 : t.eixo.kmhMin) - 4) / 10) * 10, k1 = Math.ceil(((t.eixo.kmhMax == null ? 160 : t.eixo.kmhMax) + 4) / 10) * 10;
@@ -10597,40 +10642,95 @@ html,body{
       }
       return s + '</svg>';
     }
-    function frDispersao(t, F, sel, campo, titulo, un, casas, bomMenor){
-      var W = 262, H = 162, L = 40, R = 10, T = 32, B = 24;   // T 32: título na 1ª linha, observação/tendência na 2ª (09/11)
+    // ── os 2 GRÁFICOS DE PONTO DE FRENAGEM (painel p1fast-frenagem-graficos-2105, ordem dele 09/11 21h). Tudo vem pronto do
+    //    cérebro (cerebro-frenagem-trecho.js): veredito, faixaAlvo, comparacao, forca, piorRolagem, ultimaVolta, tendencia
+    //    (faltam, bandaSaida/bandaTempo). Aqui só se desenha. ──
+    function frPontos(t, F, sel, aoVivo){
+      var v = t.veredito || { tipo: 'sem', texto: '' }, p = t.passagens.find(function(x){ return x.volta === sel; });
+      var txt = esc(v.texto).replace(/^(Observação, não regra \([^)]*\)\.|Tendência \([^)]*\):)/, '<b>$1</b>').replace(/(Faixa-alvo: [^.]* m\.)/, '<span class="frx-faixa">$1</span>');
+      var h = '<div class="frx-pontos"><div class="frx-veredito ' + esc(v.tipo) + '" data-frx="veredito">' + txt + '</div>';
+      var eo = estadoOutras(), fundo = eo ? (eo.juntas.porTrecho[t.nome] || []) : null;
+      h += '<div class="frx-linha"><div class="frx-comp" data-frx="comparacao">' + (p && p.comparacao ? esc(p.comparacao.texto) + ' <span class="frx-fraco">(contra o ' + esc(p.comparacao.rotulo) + ')</span>'
+        : p && p.freou ? 'V' + sel + ' <span class="frx-fraco">é a referência deste trecho</span>' : '<span class="frx-fraco">V' + sel + ' não freou neste trecho</span>') + '</div>';
+      h += (eo ? '<span class="frx-outras-txt" data-frx="outras-txt">' + esc(outras.mod.textoDasOutras(eo)) + '</span>' : '') +
+        '<button type="button" class="frx-outras' + (outrasLigado ? ' sel' : '') + '" data-frx-acao="outras">' + (outrasLigado ? 'só esta sessão' : 'todas as voltas') + '</button></div>';
+      h += '<div class="frx-dois">' + frDispersao(t, F, sel, 'kmhSaida', 'PONTO × SAÍDA (KM/H)', 'km/h', 1, aoVivo, fundo) +
+        frDispersao(t, F, sel, 'tempoS', 'PONTO × TEMPO NO TRECHO (S)', 's', 2, aoVivo, fundo) + '</div>';
+      return h + '</div>';
+    }
+    function frDispersao(t, F, sel, campo, titulo, un, casas, aoVivo, fundo){
+      var W = 380, H = 128, L = 44, R = 12, T = 22, B = 20;
       var ps = t.passagens.filter(function(p){ return p.freou && p[campo] != null; });
-      var s = '<svg class="frx-disp" viewBox="0 0 ' + W + ' ' + H + '">';
-      s += '<text x="0" y="11" fill="rgba(245,240,224,.55)" font-size="9.5" font-weight="600" letter-spacing="1.4">' + titulo + '</text>';
-      if(ps.length < 2) return s + '<text x="' + (W / 2) + '" y="' + (H / 2) + '" text-anchor="middle" fill="rgba(245,240,224,.4)" font-size="12">poucas passagens</text></svg>';
+      var calor = (fundo || []).filter(function(q){ return q[campo] != null && isFinite(q.m); });   // outras sessões: só desenho de fundo
+      var td = t.tendencia, fx = t.faixaAlvo, banda = td && td.vale ? (campo === 'tempoS' ? td.bandaTempo : td.bandaSaida) : null;
+      var s = '<svg class="frx-disp" viewBox="0 0 ' + W + ' ' + H + '" data-frx="disp-' + campo + '">';
+      s += '<text x="0" y="12" fill="rgba(245,240,224,.62)" font-size="11" font-weight="600" letter-spacing="1.2">' + titulo + '</text>';
+      s += '<text x="' + W + '" y="12" text-anchor="end" font-size="11" fill="' + (td && td.vale ? '#3FE08C' : 'rgba(245,240,224,.48)') + '">' + (td && td.vale
+        ? '+10 m mais tarde = ' + numBR(campo === 'tempoS' ? td.tempoPor10m : td.saidaPor10m, casas, true) + ' ' + un
+        : 'faltam ' + qtd(td ? td.faltam : 0, 'volta', 'voltas') + ' para virar regra') + '</text>';
+      if(ps.length + calor.length < 2) return s + '<text x="' + (W / 2) + '" y="' + (H / 2 + 8) + '" text-anchor="middle" fill="rgba(245,240,224,.4)" font-size="12">poucas passagens</text></svg>';
       var xs = ps.map(function(p){ return p.pisou.m; }), ys = ps.map(function(p){ return p[campo]; });
+      if(fx){ xs.push(fx.deM, fx.ateM); }
+      if(banda) banda.forEach(function(q){ ys.push(q.lo, q.hi); });
+      calor.forEach(function(q){ xs.push(q.m); ys.push(q[campo]); });
       var a0 = Math.min.apply(null, xs) - 4, a1 = Math.max.apply(null, xs) + 4, b0 = Math.min.apply(null, ys), b1 = Math.max.apply(null, ys);
-      var fol = Math.max((b1 - b0) * 0.18, campo === 'tempoS' ? 0.05 : 0.6); b0 -= fol; b1 += fol;
+      var fol = Math.max((b1 - b0) * 0.2, campo === 'tempoS' ? 0.05 : 0.6); b0 -= fol; b1 += fol;
       function X(v){ return L + (v - a0) / (a1 - a0) * (W - L - R); }
       function Y(v){ return T + (b1 - v) / (b1 - b0) * (H - T - B); }
-      s += '<rect x="' + L + '" y="' + T + '" width="' + (W - L - R) + '" height="' + (H - T - B) + '" fill="rgba(245,240,224,.025)" stroke="rgba(245,240,224,.08)"/>';
-      s += '<text x="' + (L - 5) + '" y="' + (T + 9) + '" text-anchor="end" fill="rgba(245,240,224,.42)" font-size="10" ' + MONO + '>' + numBR(b1, casas) + '</text>';
-      s += '<text x="' + (L - 5) + '" y="' + (H - B) + '" text-anchor="end" fill="rgba(245,240,224,.42)" font-size="10" ' + MONO + '>' + numBR(b0, casas) + '</text>';
-      s += '<text x="' + L + '" y="' + (H - 8) + '" fill="rgba(245,240,224,.42)" font-size="10" ' + MONO + '>' + numBR(a0 + 4, 0) + ' m</text>';
-      s += '<text x="' + (W - R) + '" y="' + (H - 8) + '" text-anchor="end" fill="rgba(245,240,224,.42)" font-size="10" ' + MONO + '>' + numBR(a1 - 4, 0) + ' m</text>';
-      s += '<text x="' + ((L + W - R) / 2) + '" y="' + (H - 8) + '" text-anchor="middle" fill="rgba(245,240,224,.32)" font-size="9">pisou →</text>';
-      ps.forEach(function(p){
-        var cor = frCorVolta(p.volta, t, sel), cx = X(p.pisou.m), cy = Y(p[campo]);
-        s += '<circle cx="' + cx.toFixed(1) + '" cy="' + cy.toFixed(1) + '" r="' + (p.volta === sel ? 7 : 5.5) + '" fill="' + (p.valida ? cor : 'none') + '" stroke="' + (p.valida ? 'none' : cor) + '" stroke-width="1.6"/>';
-        s += '<text x="' + (cx + 9).toFixed(1) + '" y="' + (cy + 4).toFixed(1) + '" fill="' + (cor === FR_COR.outra ? 'rgba(245,240,224,.5)' : cor) + '" font-size="10.5" font-weight="600">V' + p.volta + '</text>';
+      s += '<rect x="' + L + '" y="' + T + '" width="' + (W - L - R) + '" height="' + (H - T - B) + '" fill="rgba(245,240,224,.02)"/>';
+      // grade fina: uma vertical a cada 10 m, 3 horizontais
+      for(var g = Math.ceil(a0 / 10) * 10; g <= a1; g += 10){
+        s += '<line x1="' + X(g).toFixed(1) + '" y1="' + T + '" x2="' + X(g).toFixed(1) + '" y2="' + (H - B) + '" stroke="rgba(245,240,224,.06)"/>';
+        s += '<text x="' + X(g).toFixed(1) + '" y="' + (H - B + 12) + '" text-anchor="middle" fill="rgba(245,240,224,.40)" font-size="9.5" ' + MONO + '>' + numBR(g, 0) + '</text>';
+      }
+      [0.25, 0.5, 0.75].forEach(function(f){ var yy = T + f * (H - T - B); s += '<line x1="' + L + '" y1="' + yy.toFixed(1) + '" x2="' + (W - R) + '" y2="' + yy.toFixed(1) + '" stroke="rgba(245,240,224,.05)"/>'; });
+      s += '<text x="' + (L - 5) + '" y="' + (T + 8) + '" text-anchor="end" fill="rgba(245,240,224,.45)" font-size="10" ' + MONO + '>' + numBR(b1, casas) + '</text>';
+      s += '<text x="' + (L - 5) + '" y="' + (H - B) + '" text-anchor="end" fill="rgba(245,240,224,.45)" font-size="10" ' + MONO + '>' + numBR(b0, casas) + '</text>';
+      s += '<text x="' + (W - R) + '" y="' + (H - 1) + '" text-anchor="end" fill="rgba(245,240,224,.45)" font-size="10">mais tarde →</text>';
+      s += '<text x="' + L + '" y="' + (H - 1) + '" fill="rgba(245,240,224,.32)" font-size="10">m da entrada</text>';
+      // faixa-alvo (pisada do melhor tempo e da melhor saída ± 5 m)
+      if(fx){
+        var fx0 = X(fx.deM), fx1 = X(fx.ateM);
+        s += '<rect data-frx="faixa" x="' + fx0.toFixed(1) + '" y="' + T + '" width="' + Math.max(1, fx1 - fx0).toFixed(1) + '" height="' + (H - T - B) + '" fill="rgba(63,224,140,.09)"/>';
+        s += '<line x1="' + fx0.toFixed(1) + '" y1="' + T + '" x2="' + fx0.toFixed(1) + '" y2="' + (H - B) + '" stroke="rgba(63,224,140,.45)" stroke-dasharray="3 3"/>';
+        s += '<line x1="' + fx1.toFixed(1) + '" y1="' + T + '" x2="' + fx1.toFixed(1) + '" y2="' + (H - B) + '" stroke="rgba(63,224,140,.45)" stroke-dasharray="3 3"/>';
+        // sem etiqueta dentro do gráfico (caía em cima das bolinhas, 09/11): a frase de cima escreve «Faixa-alvo: …» nesta mesma cor
+      }
+      // MAPA DE CALOR das outras sessões (botão «todas as voltas»): bolhas translúcidas; onde se acumulam, esquenta
+      calor.forEach(function(q){
+        s += '<circle data-frx="calor" cx="' + X(q.m).toFixed(1) + '" cy="' + Y(q[campo]).toFixed(1) + '" r="7" fill="#FF8C42" fill-opacity=".24"><title>' + esc(q.rotulo + ' · V' + q.volta) + '</title></circle>';
       });
-      var td = t.tendencia;
-      s += '<text x="' + (W - R) + '" y="25" text-anchor="end" fill="rgba(245,240,224,.40)" font-size="9.5">' + (td.vale
-        ? '+10 m = ' + numBR(campo === 'tempoS' ? td.tempoPor10m : td.saidaPor10m, campo === 'tempoS' ? 2 : 1, true) + ' ' + un
-        : 'observação · ' + td.n + ' de ' + td.minimo) + '</text>';
+      // tendência (≥ 8 voltas): reta e faixa de confiança
+      if(banda && banda.length > 1){
+        var cima = banda.map(function(q){ return X(q.m).toFixed(1) + ' ' + Y(q.hi).toFixed(1); }), baixo = banda.slice().reverse().map(function(q){ return X(q.m).toFixed(1) + ' ' + Y(q.lo).toFixed(1); });
+        s += '<path data-frx="banda" d="M' + cima.concat(baixo).join(' L') + 'Z" fill="rgba(63,224,140,.10)"/>';
+        s += '<path d="M' + banda.map(function(q){ return X(q.m).toFixed(1) + ' ' + Y(q.y).toFixed(1); }).join(' L') + '" fill="none" stroke="#3FE08C" stroke-width="1.6"/>';
+      }
+      // a volta escolhida amarrada à referência dela (mesma volta acesa nos 2 gráficos)
+      var pSel = ps.find(function(p){ return p.volta === sel; });
+      var pRef = pSel && pSel.comparacao ? ps.find(function(p){ return p.volta === pSel.comparacao.contra; }) : null;
+      if(pSel && pRef) s += '<line x1="' + X(pRef.pisou.m).toFixed(1) + '" y1="' + Y(pRef[campo]).toFixed(1) + '" x2="' + X(pSel.pisou.m).toFixed(1) + '" y2="' + Y(pSel[campo]).toFixed(1) + '" stroke="rgba(245,240,224,.45)" stroke-dasharray="2 3"/>';
+      // bolinhas: tamanho = força da pisada; anel vermelho = pior rolagem do trecho; valor ao lado
+      var ordem = ps.slice().sort(function(a, b){ return (a.volta === sel) - (b.volta === sel); });
+      ordem.forEach(function(p){
+        var cor = frCorVolta(p.volta, t, sel), cx = X(p.pisou.m), cy = Y(p[campo]), r = 4 + (p.forca || 0) * 6;
+        var novo = aoVivo && p.volta === t.ultimaVolta;
+        if(novo) s += '<circle class="frx-novo" cx="' + cx.toFixed(1) + '" cy="' + cy.toFixed(1) + '" r="11" fill="' + cor + '" opacity=".18"/>';
+        if(t.piorRolagem && t.piorRolagem.volta === p.volta) s += '<circle data-frx="pior" cx="' + cx.toFixed(1) + '" cy="' + cy.toFixed(1) + '" r="' + (r + 3.5).toFixed(1) + '" fill="none" stroke="#FF6B6B" stroke-width="2"/>';
+        s += '<circle data-frx="bola" data-v="' + p.volta + '" cx="' + cx.toFixed(1) + '" cy="' + cy.toFixed(1) + '" r="' + r.toFixed(1) + '" fill="' + (p.valida ? cor : 'none') + '" stroke="' + (p.volta === sel ? '#F5F0E0' : p.valida ? 'none' : cor) + '" stroke-width="' + (p.volta === sel ? 2 : 1.6) + '"/>';
+        var d = novo && p.comparacao ? p.comparacao[campo] : null;
+        var rot = 'V' + p.volta + ' ' + numBR(p[campo], casas) + (d != null ? ' (' + numBR(d, casas, true) + ')' : '');
+        var dir = cx > W - R - 92, folga = r + (t.piorRolagem && t.piorRolagem.volta === p.volta ? 7 : 4);   // texto fora do anel vermelho
+        s += '<text x="' + (dir ? cx - folga : cx + folga).toFixed(1) + '" y="' + (cy + 4).toFixed(1) + '"' + (dir ? ' text-anchor="end"' : '') + ' fill="' + (cor === FR_COR.outra ? 'rgba(245,240,224,.6)' : cor) + '" font-size="11" font-weight="600" ' + MONO + '>' + rot + '</text>';
+      });
       return s + '</svg>';
     }
     function frFases(t, F, sel){
       var ps = t.passagens.filter(function(p){ return p.freou && p.fases; });
-      var W = 640, linha = 26, T = 22, H = T + Math.max(1, ps.length) * linha + 6, L = 44, TXT = 236;
+      var W = 520, linha = 26, T = 22, H = T + Math.max(1, ps.length) * linha + 6, L = 40, TXT = 246;
       var tot = Math.max.apply(null, ps.map(function(p){ var f = p.fases; return f.chegando + f.pressao + f.trail + f.rolagem + f.acelerando; }).concat([1]));
       var s = '<svg class="frx-fases" viewBox="0 0 ' + W + ' ' + H + '">';
-      s += '<text x="0" y="11" fill="rgba(245,240,224,.55)" font-size="9.5" font-weight="600" letter-spacing="1.4">TEMPO DO TRECHO POR FASE · altura do vermelho = intensidade</text>';
+      s += '<text x="0" y="11" fill="rgba(245,240,224,.55)" font-size="9.5" font-weight="600" letter-spacing="1.4">TEMPO DO TRECHO POR FASE · altura do vermelho = força</text>';
       if(!ps.length) return s + '<text x="0" y="40" fill="rgba(245,240,224,.4)" font-size="12">sem passagem medida da linha de entrada até a saída</text></svg>';
       ps.forEach(function(p, j){
         var y = T + j * linha, x = L, esc = (W - L - TXT) / tot, f = p.fases, cor = frCorVolta(p.volta, t, sel);
@@ -10704,8 +10804,7 @@ html,body{
       h += '<span class="frx-leg"><i style="background:' + FR_COR.tempo + '"></i>melhor tempo no trecho' + (t.melhorTempo ? ' (V' + t.melhorTempo.volta + ' ' + numBR(t.melhorTempo.s, 2) + ' s)' : '') +
         '<i style="background:' + FR_COR.saida + '"></i>melhor saída' + (t.melhorSaida ? ' (V' + t.melhorSaida.volta + ' ' + numBR(t.melhorSaida.kmh, 1) + ' km/h)' : '') + '</span></div>';
       h += '<div class="frx-meio">' + frGrafico(t, F, sel) + frCartao(t, F, sel) + '</div>';
-      h += '<div class="frx-baixo">' + frDispersao(t, F, sel, 'kmhSaida', 'PONTO DE FRENAGEM × SAÍDA (KM/H)', 'km/h', 1, false) +
-        frDispersao(t, F, sel, 'tempoS', 'PONTO DE FRENAGEM × TEMPO (S)', 's', 2, true) + frFases(t, F, sel) + '</div>';
+      h += '<div class="frx-baixo">' + frPontos(t, F, sel, !si) + frFases(t, F, sel) + '</div>';
       return h + '</div>';
     }
 
@@ -11085,7 +11184,9 @@ html,body{
   html.modo-tv.pv-arranjo .tv-visoes button .k{display:none!important;}
   html.modo-tv.pv-arranjo .tv-visoes button{font-weight:500;color:var(--text-2);}
   html.modo-tv.pv-arranjo .tv-visoes button.ativa{font-weight:600;color:#F0DCA0;}
-  html.modo-tv.pv-arranjo.tv-fora-geral .tv-visao{transform:translate(-50%,-50%) scale(calc(var(--tv-escala,1) * 1.05694));}
+  /* 09/11 21h (Flávio: «há um espaço dos dois lados da tela na aba frenagem»): a caixa das visões passa a ter a LARGURA da
+     composição (1468 ÷ 1,05694 = 1389 × 720 → 1468 × 761 na tela), sem as duas faixas vazias dos lados. */
+  html.modo-tv.pv-arranjo.tv-fora-geral .tv-visao{width:1389px;transform:translate(-50%,-50%) scale(calc(var(--tv-escala,1) * 1.05694));}
 
   /* peças novas (só existem neste modo) */
   .aq-volta,.aq-voltas,.aq-quadro,.aq-freada,.aq-fnum,.aq-pos,.aq-stint{display:none;}

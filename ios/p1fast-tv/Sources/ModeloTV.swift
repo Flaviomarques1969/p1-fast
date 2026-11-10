@@ -13,6 +13,11 @@ final class ModeloTV: ObservableObject {
     /// FRENAGEM POR TRECHO (09/11, aba refeita do zero): pedida 2× por segundo só com a visão aberta; o pacote (grande) só
     /// vem do cérebro quando a versão muda — `versaoFrenagem` é a que a tela já tem (nil = nenhuma).
     @Published private(set) var frenagem: Frenagem?
+    /// FRENAGEM, botão «todas as voltas» (09/11): ligado = a tela pinta o mapa de calor das outras sessões do arquivo, que o
+    /// motor de fundo baixa e processa uma por vez (frenagem-outras-sessoes.js). `outras` = última leitura com texto e pontos.
+    @Published private(set) var outrasLigado = false
+    @Published private(set) var outras: OutrasFrenagem?
+    private var outrasNaFila = false
     private var versaoFrenagem: Int?
     /// VISÕES (07/11): botões da coluna da direita (lista do cérebro) e a visão aberta agora.
     @Published private(set) var visoes: [Visao] = []
@@ -178,6 +183,7 @@ final class ModeloTV: ObservableObject {
         }
         tiques += 1
         if tiques % 5 == 0 { lerVisao() }
+        if visao == "frenagem" && outrasLigado && tiques % 10 == 0 { lerOutras() }
         if janelaAberta && tiques % 3 == 0 { lerEscolha() }
         if tiques % 20 == 0, let arquivo {
             arquivo.erro { [weak self] e in if let e { self?.erroReplay = e } }
@@ -205,6 +211,25 @@ final class ModeloTV: ObservableObject {
         guard let r else { return }
         if let p = r.pacote { frenagem = p; versaoFrenagem = r.versao }
         else if !r.veioPacote { versaoFrenagem = r.versao }
+    }
+
+    /// Botão «todas as voltas» ↔ «só esta sessão» da Frenagem (a carga começa no 1º aperto e fica guardada no motor).
+    func alternarOutras() {
+        outrasLigado.toggle()
+        guard outrasLigado else { return }
+        arquivo?.frenagemOutrasPedir()
+        lerOutras()
+    }
+
+    /// 1 vez por segundo com a Frenagem aberta e o botão ligado: só traz pontos quando a versão do motor mudou.
+    private func lerOutras() {
+        guard let arquivo, outrasLigado, !outrasNaFila else { return }
+        outrasNaFila = true
+        arquivo.frenagemOutras(versao: outras?.versao) { [weak self] r in
+            guard let self else { return }
+            self.outrasNaFila = false
+            if let r, r.texto != nil || r.porTrecho != nil { self.outras = r }
+        }
     }
 
     private func lerGeral(_ c: Cerebro) {
@@ -444,6 +469,15 @@ final class ModeloTV: ObservableObject {
             } else {
                 log("já tocando — não apertei")
             }
+            // `-frenagem-outras` (09/11, item 8 do painel 2105): aperta «todas as voltas» da Frenagem e conta o que voltou do motor
+            guard ProcessInfo.processInfo.arguments.contains("-frenagem-outras") else { return }
+            try? await Task.sleep(nanoseconds: 2_000_000_000)
+            alternarOutras()
+            log("«todas as voltas» apertado (ligado: \(outrasLigado))")
+            let t1 = Date()
+            for _ in 0..<240 where outras?.porTrecho == nil { try? await Task.sleep(nanoseconds: 500_000_000) }
+            let pts = outras?.porTrecho?.values.reduce(0) { $0 + $1.count } ?? 0
+            log("outras: \(pts) pontos em \(outras?.porTrecho?.count ?? 0) trechos, \(Int(Date().timeIntervalSince(t1) * 1000)) ms; texto «\(outras?.texto ?? "nenhum")»")
         }
     }
 

@@ -1,7 +1,7 @@
 // TelaFrenagem.swift — visão FRENAGEM POR TRECHO do app da Apple TV (09/11/2026, aba refeita do zero com a comissão de
 // frenagem). ESPELHO da htmlFrenagem() da TV do navegador (_design-reference/mockup-command-box-vista-piloto.html, linhas
-// ~10472-10711: frGrafico, frDispersao, frFases, frCartao) — mesmas medidas (caixa 1280×720, gráfico 800×446, rodapé
-// 262 + 262 + resto), mesmas cores (FR_COR) e mesmos textos. A CONTA não mora aqui: o pacote vem pronto do cérebro
+// ~10472-10790: frGrafico, frPontos, frDispersao, frFases, frCartao) — mesmas medidas (caixa 1389×720 desde 09/11 21h, gráfico 909×446,
+// rodapé 1fr (os 2 gráficos de ponto, 380×128 cada) + 520 de fases), mesmas cores (FR_COR) e mesmos textos. A CONTA não mora aqui: o pacote vem pronto do cérebro
 // (analisarFrenagemPorTrecho por criarFrenagemDaSessao, a MESMA casa da TV do navegador); esta tela só desenha.
 // No controle remoto: deslizar nos botões dos trechos e das voltas já escolhe (o foco é a escolha, como na TelaFreadas).
 // A tela antiga (TelaFreadas.swift, comparação curva × volta) fica no projeto, fora da troca de visões.
@@ -48,7 +48,15 @@ private func ehOutra(_ n: Int, _ t: Frenagem.Trecho, _ sel: Int) -> Bool {
 // MARK: - a tela
 
 struct TelaFrenagem: View {
+    /// largura da caixa (.tv-visao no arranjo do app: width 1389px); conteúdo = largura − 80 de margem
+    static let largura: CGFloat = 1389
     let frenagem: Frenagem?
+    /// ao vivo (sem replay): a bolinha da última volta do trecho ganha o brilho e o delta (item 7 do painel 2105)
+    var aoVivo: Bool = false
+    /// botão «todas as voltas» (item 8 do painel 2105): mapa de calor das outras sessões (nil = desligado ou ainda sem leitura)
+    var outras: OutrasFrenagem? = nil
+    var outrasLigado: Bool = false
+    var alternarOutras: () -> Void = {}
     @State private var curvaSel: Int?
     /// `-frenagem-volta <n>` na abertura (simctl launch …) escolhe a volta analisada — só para a prova no simulador, que
     /// não tem controle remoto que o Claude aperte; sem o argumento, nasce na última volta válida (igual à web).
@@ -57,12 +65,13 @@ struct TelaFrenagem: View {
         return n > 0 ? n : nil
     }()
     @FocusState private var foco: Alvo?
-    enum Alvo: Hashable { case trecho(Int), volta(Int) }
+    enum Alvo: Hashable { case trecho(Int), volta(Int), outras }
 
     var body: some View {
         GeometryReader { g in
-            // IGUAL à .tv-visao da TV do navegador: caixa 1280×720 escalada para caber, centrada
-            let k = min(g.size.width / 1280, g.size.height / 720)
+            // IGUAL à .tv-visao da TV do navegador: caixa 1389×720 escalada para caber, centrada. 09/11 21h (Flávio: «há um
+            // espaço dos dois lados da tela na aba frenagem»): era 1280 de largura; 1389 = 1468 ÷ 1,05694, a largura da composição
+            let k = min(g.size.width / TelaFrenagem.largura, g.size.height / 720)
             ZStack(alignment: .topLeading) {
                 if let f = frenagem, f.ok, !f.trechos.isEmpty {
                     conteudo(f, k)
@@ -70,7 +79,7 @@ struct TelaFrenagem: View {
                     vazio(k)
                 }
             }
-            .frame(width: 1280 * k, height: 720 * k, alignment: .topLeading)
+            .frame(width: TelaFrenagem.largura * k, height: 720 * k, alignment: .topLeading)
             .clipped()
             .frame(width: g.size.width, height: g.size.height)
         }
@@ -80,7 +89,7 @@ struct TelaFrenagem: View {
             switch novo {
             case .trecho(let j): curvaSel = j
             case .volta(let n): voltaSel = n
-            case nil: break
+            case nil, .outras: break
             }
         }
     }
@@ -92,7 +101,7 @@ struct TelaFrenagem: View {
                 .font(sans(24 * k, .light)).foregroundColor(FR.texto(0.62))
             Text("A análise aparece quando o carro fecha a primeira volta.").font(sans(16 * k)).foregroundColor(FR.texto(0.38))
         }
-        .frame(width: 1280 * k, height: 720 * k)
+        .frame(width: TelaFrenagem.largura * k, height: 720 * k)
     }
 
     /// frTrechoInicial: o trecho em que o tempo das passagens válidas mais variou
@@ -115,16 +124,19 @@ struct TelaFrenagem: View {
             topo(f, i, k)
             linhaVoltas(f, t, sel, k)
             HStack(alignment: .top, spacing: 16 * k) {
-                GraficoTrecho(t: t, sel: sel).frame(width: 800 * k, height: 446 * k)
+                GraficoTrecho(t: t, sel: sel).frame(width: GraficoTrecho.W * k, height: 446 * k)
                 CartaoTrecho(t: t, sel: sel, k: k).frame(width: 384 * k, alignment: .topLeading)
             }
             HStack(alignment: .top, spacing: 16 * k) {
-                Dispersao(t: t, sel: sel, campoTempo: false).frame(width: 262 * k, height: 162 * k)
-                Dispersao(t: t, sel: sel, campoTempo: true).frame(width: 262 * k, height: 162 * k)
-                Fases(t: t, sel: sel).frame(width: 644 * k, height: Fases.altura(t, largura: 644, maximo: 162) * k)
+                // .frx-baixo: 1fr (os 2 gráficos de ponto, 1309 − 16 − 520 = 773) + 520 (fases)
+                let lp = TelaFrenagem.largura - 80 - 16 - Fases.W
+                PontosTrecho(t: t, sel: sel, aoVivo: aoVivo, k: k, calor: outras?.porTrecho?[t.nome] ?? [],
+                             textoOutras: outrasLigado ? (outras?.texto ?? "lendo o arquivo…") : nil, botao: AnyView(botaoOutras(k)))
+                    .frame(width: lp * k, alignment: .topLeading)
+                Fases(t: t, sel: sel).frame(width: Fases.W * k, height: Fases.altura(t, largura: Fases.W, maximo: 162) * k)
             }
         }
-        .frame(width: 1200 * k, alignment: .topLeading)
+        .frame(width: (TelaFrenagem.largura - 80) * k, alignment: .topLeading)
         .padding(.top, 24 * k).padding(.leading, 40 * k)
     }
 
@@ -201,6 +213,23 @@ struct TelaFrenagem: View {
         .focused($foco, equals: .volta(v.n))
     }
 
+    /// .frx-outras: «todas as voltas» ↔ «só esta sessão» (borda laranja; ligado = fundo laranja claro)
+    private func botaoOutras(_ k: CGFloat) -> some View {
+        let focado = foco == .outras
+        let laranja = rgb(0xFF, 0x8C, 0x42)
+        return Button { alternarOutras() } label: {
+            Text(outrasLigado ? "só esta sessão" : "todas as voltas")
+                .font(sans(11 * k, .semibold)).tracking(0.6 * k).lineLimit(1).fixedSize()
+                .foregroundColor(focado ? FR.texto(1) : (outrasLigado ? rgb(0xFF, 0xB2, 0x7A) : FR.texto(0.62)))
+                .padding(.vertical, 4 * k).padding(.horizontal, 9 * k)
+                .background(RoundedRectangle(cornerRadius: 5 * k).fill(outrasLigado ? laranja.opacity(0.16) : (focado ? FR.texto(0.05) : .clear)))
+                .overlay(RoundedRectangle(cornerRadius: 5 * k)
+                    .stroke(focado ? FR.texto(0.9) : laranja.opacity(0.45), lineWidth: (focado ? 2 : 1) * k))
+        }
+        .buttonStyle(EstiloSemPlaca())
+        .focused($foco, equals: .outras)
+    }
+
     private func legenda(_ t: Frenagem.Trecho, _ k: CGFloat) -> some View {
         let mt = t.melhorTempo.map { " (V\($0.volta) " + numBR($0.s, casas: 2) + " s)" } ?? ""
         let ms = t.melhorSaida.map { " (V\($0.volta) " + numBR($0.kmh, casas: 1) + " km/h)" } ?? ""
@@ -264,13 +293,15 @@ private struct Pincel {
 // MARK: - gráfico grande (frGrafico): km/h em cima, G embaixo, fases da volta escolhida em faixas
 
 private struct GraficoTrecho: View {
+    /// 909 = caixa 1389 − 80 de margem − 16 − cartão 384 (web: var W = 909 em frGrafico)
+    static let W: CGFloat = 909
     let t: Frenagem.Trecho
     let sel: Int
 
     var body: some View {
         Canvas { ctx, size in
             var c = ctx
-            c.scaleBy(x: size.width / 800, y: size.height / 446)
+            c.scaleBy(x: size.width / GraficoTrecho.W, y: size.height / 446)
             desenhar(Pincel(ctx: c))
         }
         .background(RoundedRectangle(cornerRadius: 6).fill(FR.texto(0.018)))
@@ -278,7 +309,7 @@ private struct GraficoTrecho: View {
     }
 
     private func desenhar(_ d: Pincel) {
-        let W: CGFloat = 800, H: CGFloat = 446, L: CGFloat = 54, R: CGFloat = 16, T: CGFloat = 26, B: CGFloat = 26, GAP: CGFloat = 16
+        let W: CGFloat = GraficoTrecho.W, H: CGFloat = 446, L: CGFloat = 54, R: CGFloat = 16, T: CGFloat = 26, B: CGFloat = 26, GAP: CGFloat = 16
         let hV = ((H - T - B - GAP) * 0.6).rounded(), hG = H - T - B - GAP - hV, yG0 = T + hV + GAP
         let x0 = t.eixo.deM, x1 = t.eixo.ateM
         let k0 = (((t.eixo.kmhMin ?? 60) - 4) / 10).rounded(.down) * 10
@@ -405,62 +436,178 @@ private struct GraficoTrecho: View {
     }
 }
 
-// MARK: - dispersão (frDispersao): ponto de frenagem × saída ou × tempo
+// MARK: - os 2 gráficos de ponto de frenagem (frPontos + frDispersao; painel p1fast-frenagem-graficos-2105, 09/11)
 
-private struct Dispersao: View {
+/// .frx-pontos: veredito do trecho em cima, comparação da volta escolhida, os 2 gráficos lado a lado (gap 12)
+private struct PontosTrecho: View {
     let t: Frenagem.Trecho
     let sel: Int
-    /// false = kmhSaida (km/h, 1 casa, maior é melhor) · true = tempoS (s, 2 casas, menor é melhor)
+    let aoVivo: Bool
+    let k: CGFloat
+    /// mapa de calor das outras sessões neste trecho (botão «todas as voltas»); vazio = desligado
+    var calor: [OutrasFrenagem.Ponto] = []
+    /// texto laranja ao lado do botão (textoDasOutras do cérebro); nil = botão desligado
+    var textoOutras: String? = nil
+    var botao: AnyView = AnyView(EmptyView())
+
+    var body: some View {
+        let v = t.veredito
+        let p = t.passagens.first { $0.volta == sel }
+        VStack(alignment: .leading, spacing: 3 * k) {
+            vereditoTexto(v).font(sans(12.5 * k)).lineSpacing(2 * k).fixedSize(horizontal: false, vertical: true)
+            // .frx-linha: comparação + texto do mapa de calor + botão «todas as voltas»
+            HStack(alignment: .center, spacing: 10 * k) {
+                comparacao(p).font(mono(12.5 * k, .semibold)).lineLimit(1).truncationMode(.tail)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                if let tx = textoOutras {
+                    Text(tx).font(sans(11 * k)).foregroundColor(rgb(255, 140, 66, 0.85)).lineLimit(1).fixedSize()
+                }
+                botao
+            }
+            HStack(alignment: .top, spacing: 12 * k) {
+                Dispersao(t: t, sel: sel, campoTempo: false, aoVivo: aoVivo, calor: calor).aspectRatio(Dispersao.W / Dispersao.H, contentMode: .fit)
+                Dispersao(t: t, sel: sel, campoTempo: true, aoVivo: aoVivo, calor: calor).aspectRatio(Dispersao.W / Dispersao.H, contentMode: .fit)
+            }
+        }
+    }
+
+    /// o começo («Observação, não regra (3 de 8 voltas).» / «Tendência (8 voltas):») em destaque, como o <b> da web
+    private func vereditoTexto(_ v: Frenagem.Veredito?) -> Text {
+        guard let v else { return Text("") }
+        let txt = v.texto
+        var corte: String.Index? = nil
+        if txt.hasPrefix("Observação, não regra ("), let r = txt.range(of: ").") { corte = r.upperBound }
+        else if txt.hasPrefix("Tendência ("), let r = txt.range(of: "):") { corte = r.upperBound }
+        let destaque = v.tipo == "tendencia" ? rgb(0x3F, 0xE0, 0x8C) : FR.ouro1
+        let inicio = corte.map { Text(String(txt[..<$0])).fontWeight(.semibold).foregroundColor(destaque) } ?? Text("")
+        return inicio + comFaixaVerde(String(txt[(corte ?? txt.startIndex)...]))
+    }
+
+    /// «Faixa-alvo: 33 a 43 m.» na cor da faixa do gráfico (é a legenda dela)
+    private func comFaixaVerde(_ s: String) -> Text {
+        let normal = FR.texto(0.62)
+        guard let a = s.range(of: "Faixa-alvo: "), let b = s.range(of: " m.", range: a.upperBound..<s.endIndex) else { return Text(s).foregroundColor(normal) }
+        return Text(String(s[..<a.lowerBound])).foregroundColor(normal)
+            + Text(String(s[a.lowerBound..<b.upperBound])).foregroundColor(rgb(63, 224, 140, 0.9))
+            + Text(String(s[b.upperBound...])).foregroundColor(normal)
+    }
+
+    private func comparacao(_ p: Frenagem.Passagem?) -> Text {
+        let fraco = FR.texto(0.38)
+        if let c = p?.comparacao {
+            return Text(c.texto).foregroundColor(FR.texto(1))
+                + Text(" (contra o " + (c.rotulo ?? "melhor tempo") + ")").fontWeight(.regular).foregroundColor(fraco)
+        }
+        if p?.freou == true { return Text("V\(sel)").foregroundColor(FR.texto(1)) + Text(" é a referência deste trecho").fontWeight(.regular).foregroundColor(fraco) }
+        return Text("V\(sel) não freou neste trecho").fontWeight(.regular).foregroundColor(fraco)
+    }
+}
+
+/// frDispersao: ponto de frenagem × saída ou × tempo, com faixa-alvo, bolinha = força, anel vermelho = pior rolagem,
+/// valor ao lado, grade fina, «mais tarde →», «faltam N voltas para virar regra» ou reta + faixa de confiança (≥ 8)
+private struct Dispersao: View {
+    static let W: CGFloat = 380, H: CGFloat = 128
+    let t: Frenagem.Trecho
+    let sel: Int
+    /// false = kmhSaida (km/h, 1 casa) · true = tempoS (s, 2 casas)
     let campoTempo: Bool
+    let aoVivo: Bool
+    /// outras sessões (botão «todas as voltas»): só desenho de fundo — não entram em tendência, faixa, veredito nem melhor
+    var calor: [OutrasFrenagem.Ponto] = []
 
     var body: some View {
         Canvas { ctx, size in
             var c = ctx
-            c.scaleBy(x: size.width / 262, y: size.height / 162)
+            c.scaleBy(x: size.width / Dispersao.W, y: size.height / Dispersao.H)
             desenhar(Pincel(ctx: c))
         }
-        .clipped()
     }
 
     private func valor(_ p: Frenagem.Passagem) -> Double? { campoTempo ? p.tempoS : p.kmhSaida }
 
     private func desenhar(_ d: Pincel) {
-        let W: CGFloat = 262, H: CGFloat = 162, L: CGFloat = 40, R: CGFloat = 10, T: CGFloat = 32, B: CGFloat = 24
-        let titulo = campoTempo ? "PONTO DE FRENAGEM × TEMPO (S)" : "PONTO DE FRENAGEM × SAÍDA (KM/H)"
+        let W = Dispersao.W, H = Dispersao.H, L: CGFloat = 44, R: CGFloat = 12, T: CGFloat = 22, B: CGFloat = 20
+        let titulo = campoTempo ? "PONTO × TEMPO NO TRECHO (S)" : "PONTO × SAÍDA (KM/H)"
         let un = campoTempo ? "s" : "km/h", casas = campoTempo ? 2 : 1
-        d.texto(titulo, 0, 11, 9.5, FR.texto(0.55), peso: .semibold, espaco: 1.4)
+        let td = t.tendencia, fx = t.faixaAlvo
+        let banda = td.vale ? (campoTempo ? td.bandaTempo : td.bandaSaida) : nil
+        d.texto(titulo, 0, 12, 11, FR.texto(0.62), peso: .semibold, espaco: 1.2)
+        let faltam = td.faltam ?? max(0, td.minimo - td.n)
+        let verde = rgb(0x3F, 0xE0, 0x8C)
+        d.texto(td.vale
+            ? "+10 m mais tarde = " + numBR(campoTempo ? td.tempoPor10m : td.saidaPor10m, casas: casas, sinal: true) + " " + un
+            : "faltam \(faltam) \(faltam == 1 ? "volta" : "voltas") para virar regra", W, 12, 11, td.vale ? verde : FR.texto(0.48), .fim)
         let ps = t.passagens.filter { $0.freou == true && $0.pisou != nil && valor($0) != nil }
-        guard ps.count >= 2 else {
-            d.texto("poucas passagens", W / 2, H / 2, 12, FR.texto(0.4), .meio)
+        let quente = calor.filter { (campoTempo ? $0.tempoS : $0.kmhSaida) != nil && $0.m.isFinite }
+        func vq(_ q: OutrasFrenagem.Ponto) -> Double { (campoTempo ? q.tempoS : q.kmhSaida)! }
+        guard ps.count + quente.count >= 2 else {
+            d.texto("poucas passagens", W / 2, H / 2 + 8, 12, FR.texto(0.4), .meio)
             return
         }
-        let xs = ps.map { $0.pisou!.m }, ys = ps.map { valor($0)! }
+        var xs = ps.map { $0.pisou!.m }, ys = ps.map { valor($0)! }
+        if let fx { xs += [fx.deM, fx.ateM] }
+        if let banda { for q in banda { ys += [q.lo, q.hi] } }
+        for q in quente { xs.append(q.m); ys.append(vq(q)) }
         let a0 = xs.min()! - 4, a1 = xs.max()! + 4
         var b0 = ys.min()!, b1 = ys.max()!
-        let fol = max((b1 - b0) * 0.18, campoTempo ? 0.05 : 0.6)
+        let fol = max((b1 - b0) * 0.2, campoTempo ? 0.05 : 0.6)
         b0 -= fol; b1 += fol
         func X(_ v: Double) -> CGFloat { L + CGFloat((v - a0) / (a1 - a0)) * (W - L - R) }
         func Y(_ v: Double) -> CGFloat { T + CGFloat((b1 - v) / (b1 - b0)) * (H - T - B) }
-        let caixa = Path(CGRect(x: L, y: T, width: W - L - R, height: H - T - B))
-        d.ctx.fill(caixa, with: .color(FR.texto(0.025)))
-        d.ctx.stroke(caixa, with: .color(FR.texto(0.08)), lineWidth: 1)
-        d.texto(numBR(b1, casas: casas), L - 5, T + 9, 10, FR.texto(0.42), .fim, mono: true)
-        d.texto(numBR(b0, casas: casas), L - 5, H - B, 10, FR.texto(0.42), .fim, mono: true)
-        d.texto(numBR(a0 + 4) + " m", L, H - 8, 10, FR.texto(0.42), mono: true)
-        d.texto(numBR(a1 - 4) + " m", W - R, H - 8, 10, FR.texto(0.42), .fim, mono: true)
-        d.texto("pisou →", (L + W - R) / 2, H - 8, 9, FR.texto(0.32), .meio)
-        for p in ps {
-            let cor = corVolta(p.volta, t, sel), cx = X(p.pisou!.m), cy = Y(valor(p)!)
-            let r: CGFloat = p.volta == sel ? 7 : 5.5
-            let bola = Path(ellipseIn: CGRect(x: cx - r, y: cy - r, width: 2 * r, height: 2 * r))
-            if p.valida { d.ctx.fill(bola, with: .color(cor)) } else { d.ctx.stroke(bola, with: .color(cor), lineWidth: 1.6) }
-            d.texto("V\(p.volta)", cx + 9, cy + 4, 10.5, ehOutra(p.volta, t, sel) ? FR.texto(0.5) : cor, peso: .semibold)
+        d.ctx.fill(Path(CGRect(x: L, y: T, width: W - L - R, height: H - T - B)), with: .color(FR.texto(0.02)))
+        // grade fina: uma vertical a cada 10 m, 3 horizontais
+        var g = (a0 / 10).rounded(.up) * 10
+        while g <= a1 {
+            d.linha(X(g), T, X(g), H - B, FR.texto(0.06))
+            d.texto(numBR(g), X(g), H - B + 12, 9.5, FR.texto(0.40), .meio, mono: true)
+            g += 10
         }
-        let td = t.tendencia
-        let tx = td.vale
-            ? "+10 m = " + numBR(campoTempo ? td.tempoPor10m : td.saidaPor10m, casas: campoTempo ? 2 : 1, sinal: true) + " " + un
-            : "observação · \(td.n) de \(td.minimo)"
-        d.texto(tx, W - R, 25, 9.5, FR.texto(0.40), .fim)
+        for f in [0.25, 0.5, 0.75] as [CGFloat] { let yy = T + f * (H - T - B); d.linha(L, yy, W - R, yy, FR.texto(0.05)) }
+        d.texto(numBR(b1, casas: casas), L - 5, T + 8, 10, FR.texto(0.45), .fim, mono: true)
+        d.texto(numBR(b0, casas: casas), L - 5, H - B, 10, FR.texto(0.45), .fim, mono: true)
+        d.texto("mais tarde →", W - R, H - 1, 10, FR.texto(0.45), .fim)
+        d.texto("m da entrada", L, H - 1, 10, FR.texto(0.32))
+        // faixa-alvo (pisada do melhor tempo e da melhor saída ± 5 m)
+        if let fx {
+            let x0 = X(fx.deM), x1 = X(fx.ateM)
+            d.ctx.fill(Path(CGRect(x: x0, y: T, width: max(1, x1 - x0), height: H - T - B)), with: .color(rgb(63, 224, 140, 0.09)))
+            d.linha(x0, T, x0, H - B, rgb(63, 224, 140, 0.45), traco: [3, 3])
+            d.linha(x1, T, x1, H - B, rgb(63, 224, 140, 0.45), traco: [3, 3])
+            // sem etiqueta dentro do gráfico (caía em cima das bolinhas, 09/11): a frase de cima escreve «Faixa-alvo: …» nesta mesma cor
+        }
+        // MAPA DE CALOR das outras sessões (botão «todas as voltas»): bolhas translúcidas; onde se acumulam, esquenta
+        for q in quente {
+            let cx = X(q.m), cy = Y(vq(q))
+            d.ctx.fill(Path(ellipseIn: CGRect(x: cx - 7, y: cy - 7, width: 14, height: 14)), with: .color(rgb(0xFF, 0x8C, 0x42, 0.24)))
+        }
+        // tendência (≥ 8 voltas): reta e faixa de confiança
+        if let banda, banda.count > 1 {
+            let contorno = banda.map { (X($0.m), Y($0.hi)) } + banda.reversed().map { (X($0.m), Y($0.lo)) }
+            d.poligono(contorno, encher: rgb(63, 224, 140, 0.10))
+            var reta = Path()
+            for (j, q) in banda.enumerated() { let pt = CGPoint(x: X(q.m), y: Y(q.y)); j == 0 ? reta.move(to: pt) : reta.addLine(to: pt) }
+            d.ctx.stroke(reta, with: .color(verde), lineWidth: 1.6)
+        }
+        // a volta escolhida amarrada à referência dela (a mesma volta acesa nos 2 gráficos)
+        if let pSel = ps.first(where: { $0.volta == sel }), let c = pSel.comparacao, let pRef = ps.first(where: { $0.volta == c.contra }) {
+            d.linha(X(pRef.pisou!.m), Y(valor(pRef)!), X(pSel.pisou!.m), Y(valor(pSel)!), FR.texto(0.45), traco: [2, 3])
+        }
+        // bolinhas: tamanho = força da pisada; anel vermelho = pior rolagem do trecho; valor ao lado (a escolhida por cima)
+        for p in ps.sorted(by: { ($0.volta == sel ? 1 : 0) < ($1.volta == sel ? 1 : 0) }) {
+            let cor = corVolta(p.volta, t, sel), cx = X(p.pisou!.m), cy = Y(valor(p)!), r = 4 + CGFloat(p.forca ?? 0) * 6
+            func circ(_ rr: CGFloat) -> Path { Path(ellipseIn: CGRect(x: cx - rr, y: cy - rr, width: 2 * rr, height: 2 * rr)) }
+            let novo = aoVivo && p.volta == t.ultimaVolta
+            if novo { d.ctx.fill(circ(11), with: .color(cor.opacity(0.18))) }
+            if t.piorRolagem?.volta == p.volta { d.ctx.stroke(circ(r + 3.5), with: .color(rgb(0xFF, 0x6B, 0x6B)), lineWidth: 2) }
+            if p.valida { d.ctx.fill(circ(r), with: .color(cor)) }
+            if p.volta == sel { d.ctx.stroke(circ(r), with: .color(FR.sel), lineWidth: 2) }
+            else if !p.valida { d.ctx.stroke(circ(r), with: .color(cor), lineWidth: 1.6) }
+            let delta = novo ? (campoTempo ? p.comparacao?.tempoS : p.comparacao?.kmhSaida) : nil
+            let rot = "V\(p.volta) " + numBR(valor(p), casas: casas) + (delta != nil ? " (" + numBR(delta, casas: casas, sinal: true) + ")" : "")
+            let fim = cx > W - R - 92, folga = r + (t.piorRolagem?.volta == p.volta ? 7 : 4)   // texto fora do anel vermelho
+            d.texto(rot, fim ? cx - folga : cx + folga, cy + 4, 11, ehOutra(p.volta, t, sel) ? FR.texto(0.6) : cor, fim ? .fim : .inicio,
+                    peso: .semibold, mono: true)
+        }
     }
 }
 
@@ -469,7 +616,7 @@ private struct Dispersao: View {
 private struct Fases: View {
     let t: Frenagem.Trecho
     let sel: Int
-    static let W: CGFloat = 640, linha: CGFloat = 26, T: CGFloat = 22
+    static let W: CGFloat = 520, linha: CGFloat = 26, T: CGFloat = 22
 
     static func passagens(_ t: Frenagem.Trecho) -> [Frenagem.Passagem] { t.passagens.filter { $0.freou == true && $0.fases != nil } }
     static func alturaSvg(_ t: Frenagem.Trecho) -> CGFloat { T + CGFloat(max(1, passagens(t).count)) * linha + 6 }
@@ -491,12 +638,12 @@ private struct Fases: View {
 
     private func desenhar(_ d: Pincel) {
         let ps = Fases.passagens(t)
-        let W = Fases.W, linha = Fases.linha, T = Fases.T, L: CGFloat = 44, TXT: CGFloat = 236
+        let W = Fases.W, linha = Fases.linha, T = Fases.T, L: CGFloat = 40, TXT: CGFloat = 246
         let somas = ps.map { p -> Double in
             let f = p.fases!; return (f.chegando ?? 0) + (f.pressao ?? 0) + (f.trail ?? 0) + (f.rolagem ?? 0) + (f.acelerando ?? 0)
         }
         let tot = max(somas.max() ?? 1, 1)
-        d.texto("TEMPO DO TRECHO POR FASE · altura do vermelho = intensidade", 0, 11, 9.5, FR.texto(0.55), peso: .semibold, espaco: 1.4)
+        d.texto("TEMPO DO TRECHO POR FASE · altura do vermelho = força", 0, 11, 9.5, FR.texto(0.55), peso: .semibold, espaco: 1.4)
         guard !ps.isEmpty else {
             d.texto("sem passagem medida da linha de entrada até a saída", 0, 40, 12, FR.texto(0.4))
             return
