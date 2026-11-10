@@ -39,6 +39,9 @@
 // passagem real nem uma curva de força. Cada curva leva `ideal`, que é só REPASSE desse campo (nenhuma conta aqui).
 // O teórico antigo (o melhor de cada pedaço real: pisada, pico, tempo no freio) saiu do Ponto ideal e daqui — o Flávio
 // disse em 10/11 15h48 que aquilo não é o ponto teórico; o repasse antigo está nos commits c16aa437f e 0957c5ece.
+// ROLAGEM (Flávio 10/11 ~16h55: «Resgata também o painel de rolagem»): com a Curva inteira ligada a grade do Ponto ideal
+// sai da tela e o painel «Rolagem · onde focar» do mapa dela ia junto. O pacote leva `rolagem`, que é só REPASSE do
+// `rolagem` do Ponto ideal (o ranking da Frenagem, rankingRolagem) — o MESMO objeto, nenhuma conta aqui.
 // ============================================================================
 
 import { IGUAL_S, IGUAL_KMH, MIN_TENDENCIA, FREOU_NO_PONTO_M, FREIO_G, SOLTOU_G } from './cerebro-frenagem-trecho.js';
@@ -216,7 +219,7 @@ function freadaDoTrecho(tf, pfRef, voltasComparadas) {
  * @param {object} ponto    PacotePontoIdeal (analisarPontoIdeal) da MESMA página
  */
 export function analisarCurvaInteira(pagina, frenagem, ponto) {
-  const vazio = (motivo) => ({ ok: false, motivo, igualS: IGUAL_S, minimo: MIN_TENDENCIA, comparadasMax: MELHORES_NA_TELA, trechos: [], top: [], soma: null });
+  const vazio = (motivo) => ({ ok: false, motivo, igualS: IGUAL_S, minimo: MIN_TENDENCIA, comparadasMax: MELHORES_NA_TELA, trechos: [], top: [], soma: null, rolagem: null });
   if (!ponto || !ponto.ok) return vazio(ponto && ponto.motivo ? ponto.motivo : 'o Ponto ideal ainda não tem pacote');
   if (!frenagem || !frenagem.ok) return vazio(frenagem && frenagem.motivo ? frenagem.motivo : 'a Frenagem ainda não tem pacote');
   const lista = pagina && pagina.trechos && Array.isArray(pagina.trechos.lista) ? pagina.trechos.lista : [];
@@ -307,7 +310,8 @@ export function analisarCurvaInteira(pagina, frenagem, ponto) {
     .map(t => ({ i: t.i, nome: t.nome, perna: t.elo.perna, pernaNome: t.elo.nome, s: t.elo.s, acao: t.elo.acao }));
   const nComp = bons.length ? Math.max(...bons.map(t => t.comparadas.length)) : 0;
   return { ok: bons.length > 0, motivo: bons.length ? null : (trechos[0] && trechos[0].motivo) || 'nenhuma curva com passagem para comparar',
-    igualS: IGUAL_S, minimo: MIN_TENDENCIA, comparadasMax: MELHORES_NA_TELA, nComparadas: nComp, trechos, top, soma };
+    igualS: IGUAL_S, minimo: MIN_TENDENCIA, comparadasMax: MELHORES_NA_TELA, nComparadas: nComp, trechos, top, soma,
+    rolagem: ponto.rolagem || null };
 }
 
 // a tela pede a cada repintura; a conta só roda quando o pacote do Ponto ideal é outro (o da casa é o mesmo objeto
