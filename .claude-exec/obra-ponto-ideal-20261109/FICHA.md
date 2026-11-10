@@ -55,3 +55,7 @@ Nada a migrar (TV web de DEV + app local).
 ## 09/11 ~23h5x — ordem dele: «mude a criação da regra para depois de 25 voltas válidas»
 - MIN_TENDENCIA 8 → 25 na fonte única (cerebro-frenagem-trecho.js; vale para Frenagem e Ponto ideal — mesma regra da casa). Backups scratchpad 477fe1f0…/*.antes-25.
 - Catracas leem o mínimo da fonte (MIN) + teste «mínimo = 25» que reprova se voltar a 8; sintética do Ponto ideal com MIN+1 pisadas. Frenagem 68/0, Ponto ideal 36/0; smoke:tv-app SAIDA=0 (provar-cerebro 146/0). Cérebro reempacotado (impressão bb2382311343bbe7); Apple TV reinstalada (SAIDA=0).
+
+## 09/11 ~00h — pergunta dele: «não seria melhor o mesmo critério dos outros quadros, a direita em cima é melhor?» → sim
+- Quadro B (web piGraficoB + app GraficoB): eixo do tempo na curva INVERTIDO (mais rápida à direita); «melhor ↗» no canto de cima à direita com fundo escuro (a linha verde da melhor passa ali) e obstáculo para as legendas; eixo «curva rápida →». Backups scratchpad 477fe1f0…/*.antes-b.
+- Catraca: seção 10 de node-smoke-tv-ponto-ideal.mjs desenha o B da web de verdade e confere direção em todas as curvas + fonte do app; 2 controles (eixo antigo reprova web e app). 41/0; smoke:tv-app SAIDA=0; fotos web-b-3 e sim-b (scratchpad 477fe1f0…); Apple TV reinstalada.

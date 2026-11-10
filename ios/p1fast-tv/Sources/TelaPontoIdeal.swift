@@ -393,7 +393,8 @@ private struct GraficoB {
         guard let c = t.compromisso, let peso = t.peso else {
             P.texto("sem passagem válida medida", W / 2, H / 2, 14, PI.texto(0.4), .meio); return
         }
-        func X(_ v: Double) -> CGFloat { L + (v - c.sDe) / (c.sAte - c.sDe) * (W - L - R) }
+        // eixo do tempo INVERTIDO (09/11 ~23h5x, como a web): curva mais rápida à DIREITA, melhor no canto de cima à direita
+        func X(_ v: Double) -> CGFloat { L + (c.sAte - v) / (c.sAte - c.sDe) * (W - L - R) }
         func Y(_ k: Double) -> CGFloat { T + (c.kAte - k) / (c.kAte - c.kDe) * (H - T - B) }
         let area = CGRect(x: L, y: T, width: W - L - R, height: H - T - B)
         P.ret(area, PI.texto(0.015))
@@ -409,8 +410,8 @@ private struct GraficoB {
         }
         P.texto(numBR(c.kAte, casas: 1), L - 6, T + 10, 11, PI.texto(0.45), .fim, mono: true)
         P.texto(numBR(c.kDe, casas: 1), L - 6, H - B, 11, PI.texto(0.45), .fim, mono: true)
-        P.texto(numBR(c.sDe, casas: 2) + " s", L, H - B + 14, 11, PI.texto(0.45), mono: true)
-        P.texto(numBR(c.sAte, casas: 2) + " s", W - R, H - B + 14, 11, PI.texto(0.45), .fim, mono: true)
+        P.texto(numBR(c.sAte, casas: 2) + " s", L, H - B + 14, 11, PI.texto(0.45), mono: true)
+        P.texto(numBR(c.sDe, casas: 2) + " s", W - R, H - B + 14, 11, PI.texto(0.45), .fim, mono: true)
         let ps = t.passagens.filter { $0.valida && $0.curvaS != nil && $0.kmhSaida != nil }
         let ms = ps.compactMap(\.pisouM)
         let m0 = ms.min() ?? 0, m1 = ms.max() ?? 1
@@ -421,6 +422,7 @@ private struct GraficoB {
         }
         // legenda colada no PRÓPRIO ponto: lado natural, outro lado, acima, abaixo; nunca sobre ponto/legenda de outra volta
         var rotulos: [(CGFloat, CGFloat, CGFloat)] = ps.map { (X($0.curvaS!) - 10, Y($0.kmhSaida!) + 4, 20) }
+        rotulos.append((W - R - 6 - 196, T + 14, 196))   // a frase «melhor ↗» do canto também é obstáculo
         for p in ps {
             let x = X(p.curvaS!), y = Y(p.kmhSaida!), larg: CGFloat = 70
             let ladoN: CGFloat = x > W - R - 80 ? -1 : 1
@@ -438,9 +440,11 @@ private struct GraficoB {
                 + Text(" " + (p.pisouM == nil ? "sem freada" : numBR(p.pisouM) + " m")).foregroundColor(PI.texto(0.5))
             P.texto(rot.font(mono(12)), x + (esq ? -12 : 12), ry, esq ? .fim : .inicio)
         }
-        P.texto("↖ melhor: curva rápida e saída forte", L + 6, T + 14, 11.5, PI.ideal)
+        // fundo escuro atrás da frase: a linha verde da melhor passa por este canto (é onde a melhor fica)
+        P.ctx.fill(Path(roundedRect: CGRect(x: W - R - 6 - 192, y: T + 3, width: 194, height: 15), cornerRadius: 3), with: .color(rgb(4, 5, 10, 0.88)))
+        P.texto("melhor: curva rápida e saída forte ↗", W - R - 6, T + 14, 11.5, PI.ideal, .fim)
         P.texto("linha tracejada = custo igual · " + numBR(c.kmhPorS, casas: 1) + " km/h de saída = 1 s", 0, 30, 11, PI.texto(0.55))
-        P.texto("tempo na curva →", L, H - 2, 11, PI.texto(0.35))
+        P.texto("curva rápida →", L, H - 2, 11, PI.texto(0.35))
         let grad = Gradient(colors: [rgb(0x7D, 0xD3, 0xFC), rgb(0xFF, 0xB3, 0x47)])
         let barra = CGRect(x: W - R - 90, y: H - 11, width: 44, height: 6)
         P.ctx.fill(Path(roundedRect: barra, cornerRadius: 3),

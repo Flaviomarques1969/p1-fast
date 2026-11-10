@@ -209,5 +209,30 @@ t('botão «Ponto ideal» = tecla 3, logo depois da Frenagem', VISOES.findIndex(
 const vazio = analisarPontoIdeal({ trechos: { lista: [] }, voltas: [] }, { ok: false, motivo: 'nenhuma volta fechada' });
 t('sem frenagem: pacote vazio com o motivo, sem número inventado', vazio.ok === false && vazio.motivo === 'nenhuma volta fechada' && vazio.trechos.length === 0);
 
+// ── 10. quadro B: melhor no canto de CIMA À DIREITA (Flávio 09/11 ~23h5x: «o mesmo critério dos outros quadros») ──
+console.log('10. quadro B: curva mais rápida à direita, saída mais forte em cima (web desenhada de verdade + app pela fonte)');
+const html = readFileSync(new URL('../_design-reference/mockup-command-box-vista-piloto.html', import.meta.url), 'utf8');
+const ini = html.indexOf('function piGraficoB(t){'), fim = html.indexOf('function piCartao(', ini);
+const fonteB = html.slice(ini, fim);
+const numBRt = (v, c) => (c == null ? String(v) : Number(v).toFixed(c)).replace('.', ',');
+const montarB = (src) => new Function('numBR', 'MONO', 'esc', src + '; return piGraficoB;')(numBRt, '', String);
+// desenha o B de cada curva da gravação e lê onde cada bolinha caiu
+const bolinhas = (fn, tr) => { const svg = fn(tr); const out = [];
+  for (const m of svg.matchAll(/<circle cx="([\d.-]+)" cy="([\d.-]+)"/g)) out.push({ x: +m[1], y: +m[2] }); return out; };
+const direcaoOk = (fn) => P.trechos.every(tr => {
+  const ps = tr.passagens.filter(p => p.valida && p.curvaS != null && p.kmhSaida != null), b = bolinhas(fn, tr);
+  if (b.length !== ps.length || ps.length < 2) return false;
+  return ps.every((p, i) => ps.every((q, j) => (p.curvaS < q.curvaS ? b[i].x > b[j].x : true) && (p.kmhSaida > q.kmhSaida ? b[i].y < b[j].y : true)));
+});
+t('web: em toda curva, quem passou mais rápido na curva fica mais à DIREITA e quem saiu mais forte fica mais em CIMA', ini > 0 && direcaoOk(montarB(fonteB)));
+t('web: a frase «melhor ↗» fica no canto de cima à direita e o eixo diz «curva rápida →»', /text-anchor="end" fill="#3FE08C" font-size="11.5">melhor: curva rápida e saída forte ↗/.test(fonteB) && fonteB.includes('>curva rápida →</text>') && !fonteB.includes('↖'));
+const fonteBvelha = fonteB.replace('L + (c.sAte - v) / (c.sAte - c.sDe)', 'L + (v - c.sDe) / (c.sAte - c.sDe)');
+t('controle: o eixo antigo (curva rápida à esquerda) reprova a régua de cima', fonteBvelha !== fonteB && !direcaoOk(montarB(fonteBvelha)));
+const swiftB = readFileSync(new URL('../ios/p1fast-tv/Sources/TelaPontoIdeal.swift', import.meta.url), 'utf8');
+const appInvertido = (src) => /func X\(_ v: Double\) -> CGFloat \{ L \+ \(c\.sAte - v\) \/ \(c\.sAte - c\.sDe\) \* \(W - L - R\) \}/.test(src)
+  && src.includes('"melhor: curva rápida e saída forte ↗", W - R - 6') && src.includes('"curva rápida →"') && !src.includes('↖');
+t('app: o mesmo eixo invertido e as mesmas frases da web', appInvertido(swiftB));
+t('controle: o app com o eixo antigo reprova', !appInvertido(swiftB.replace('L + (c.sAte - v) / (c.sAte - c.sDe)', 'L + (v - c.sDe) / (c.sAte - c.sDe)')));
+
 console.log(`\n${ok} ok, ${fail} falha${fail === 1 ? '' : 's'}`);
 process.exit(fail ? 1 : 0);

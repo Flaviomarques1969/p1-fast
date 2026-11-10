@@ -10952,7 +10952,9 @@ html,body{
       var s = '<svg class="pix-svg" viewBox="0 0 ' + W + ' ' + H + '" preserveAspectRatio="xMidYMid meet" data-pix="grafico-b">';
       s += '<text x="0" y="13" fill="rgba(245,240,224,.62)" font-size="12" font-weight="600" letter-spacing="1.3">B · CURVA RÁPIDA × SAÍDA FORTE</text>';
       if(!c || !t.peso) return s + '<text x="' + W / 2 + '" y="' + H / 2 + '" text-anchor="middle" fill="rgba(245,240,224,.4)" font-size="14">sem passagem válida medida</text></svg>';
-      function X(v){ return L + (v - c.sDe) / (c.sAte - c.sDe) * (W - L - R); }
+      // eixo do tempo INVERTIDO (Flávio 09/11 ~23h5x: «o mesmo critério dos outros quadros, a direita em cima é melhor»):
+      // curva mais rápida (menos segundos) à DIREITA → o melhor fica no canto de cima à direita
+      function X(v){ return L + (c.sAte - v) / (c.sAte - c.sDe) * (W - L - R); }
       function Y(k){ return T + (c.kAte - k) / (c.kAte - c.kDe) * (H - T - B); }
       s += '<defs><clipPath id="pixClipB"><rect x="' + L + '" y="' + T + '" width="' + (W - L - R) + '" height="' + (H - T - B) + '"/></clipPath>' +
         '<linearGradient id="pixGrad" x1="0" x2="1"><stop offset="0" stop-color="#7DD3FC"/><stop offset="1" stop-color="#FFB347"/></linearGradient></defs>';
@@ -10967,8 +10969,8 @@ html,body{
       s += g + '</g>';
       s += '<text x="' + (L - 6) + '" y="' + (T + 10) + '" text-anchor="end" fill="rgba(245,240,224,.45)" font-size="11" ' + MONO + '>' + numBR(c.kAte, 1) + '</text>' +
         '<text x="' + (L - 6) + '" y="' + (H - B) + '" text-anchor="end" fill="rgba(245,240,224,.45)" font-size="11" ' + MONO + '>' + numBR(c.kDe, 1) + '</text>' +
-        '<text x="' + L + '" y="' + (H - B + 14) + '" fill="rgba(245,240,224,.45)" font-size="11" ' + MONO + '>' + numBR(c.sDe, 2) + ' s</text>' +
-        '<text x="' + (W - R) + '" y="' + (H - B + 14) + '" text-anchor="end" fill="rgba(245,240,224,.45)" font-size="11" ' + MONO + '>' + numBR(c.sAte, 2) + ' s</text>';
+        '<text x="' + L + '" y="' + (H - B + 14) + '" fill="rgba(245,240,224,.45)" font-size="11" ' + MONO + '>' + numBR(c.sAte, 2) + ' s</text>' +
+        '<text x="' + (W - R) + '" y="' + (H - B + 14) + '" text-anchor="end" fill="rgba(245,240,224,.45)" font-size="11" ' + MONO + '>' + numBR(c.sDe, 2) + ' s</text>';
       var ps = t.passagens.filter(function(p){ return p.valida && p.curvaS != null && p.kmhSaida != null; });
       var ms = ps.filter(function(p){ return p.pisouM != null; }).map(function(p){ return p.pisouM; });
       var m0 = ms.length ? Math.min.apply(null, ms) : 0, m1 = ms.length ? Math.max.apply(null, ms) : 1;
@@ -10976,6 +10978,7 @@ html,body{
         var a = [125, 211, 252], b = [255, 179, 71]; return 'rgb(' + a.map(function(x, k){ return Math.round(x + (b[k] - x) * f); }).join(',') + ')'; }
       // os pontos também são obstáculos: legenda nunca encosta no ponto de outra volta
       var rotulos = ps.map(function(p){ return [X(p.curvaS) - 10, Y(p.kmhSaida) + 4, 20]; });
+      rotulos.push([W - R - 6 - 196, T + 14, 196]);   // a frase «melhor ↗» do canto de cima à direita também é obstáculo
       ps.forEach(function(p){
         var x = X(p.curvaS), y = Y(p.kmhSaida);
         // legenda colada no PRÓPRIO ponto: lado natural, outro lado, acima, abaixo; nunca sobre ponto/legenda de outra volta
@@ -10991,9 +10994,11 @@ html,body{
         s += '<circle cx="' + x.toFixed(1) + '" cy="' + y.toFixed(1) + '" r="' + (p.melhor ? 9 : 7) + '" fill="' + corM(p.pisouM) + '" stroke="' + (p.melhor ? '#3FE08C' : '#02030A') + '" stroke-width="' + (p.melhor ? 3 : 2) + '"/>' +
           '<text x="' + (x + (esq ? -12 : 12)).toFixed(1) + '" y="' + ry.toFixed(1) + '"' + (esq ? ' text-anchor="end"' : '') + ' font-size="12" fill="#F5F0E0" ' + MONO + '>V' + p.volta + '<tspan fill="rgba(245,240,224,.5)"> ' + (p.pisouM == null ? 'sem freada' : numBR(p.pisouM, 0) + ' m') + '</tspan></text>';
       });
-      s += '<text x="' + (L + 6) + '" y="' + (T + 14) + '" fill="#3FE08C" font-size="11.5">↖ melhor: curva rápida e saída forte</text>' +
+      // fundo escuro atrás da frase: a linha verde da melhor passa por este canto (é onde a melhor fica)
+      s += '<rect x="' + (W - R - 6 - 192) + '" y="' + (T + 3) + '" width="194" height="15" rx="3" fill="rgba(4,5,10,.88)"/>' +
+        '<text x="' + (W - R - 6) + '" y="' + (T + 14) + '" text-anchor="end" fill="#3FE08C" font-size="11.5">melhor: curva rápida e saída forte ↗</text>' +
         '<text x="0" y="30" font-size="11" fill="rgba(245,240,224,.55)">linha tracejada = custo igual · ' + numBR(c.kmhPorS, 1) + ' km/h de saída = 1 s</text>' +
-        '<text x="' + L + '" y="' + (H - 2) + '" fill="rgba(245,240,224,.35)" font-size="11">tempo na curva →</text>' +
+        '<text x="' + L + '" y="' + (H - 2) + '" fill="rgba(245,240,224,.35)" font-size="11">curva rápida →</text>' +
         '<rect x="' + (W - R - 90) + '" y="' + (H - 11) + '" width="44" height="6" rx="3" fill="url(#pixGrad)"/>' +
         '<text x="' + (W - R - 96) + '" y="' + (H - 4) + '" text-anchor="end" font-size="10.5" fill="rgba(245,240,224,.45)">freou cedo</text>' +
         '<text x="' + (W - R) + '" y="' + (H - 4) + '" text-anchor="end" font-size="10.5" fill="rgba(245,240,224,.45)">tarde</text>';
