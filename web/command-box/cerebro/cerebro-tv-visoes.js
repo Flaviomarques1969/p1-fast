@@ -167,6 +167,44 @@ export function criarPontoIdealDaSessao(frenagemCasa) {
   };
 }
 
+/**
+ * PONTO IDEAL DO DIA (10/11 ~15h, painel p1fast-ponto-ideal-camadas-1456 item 3 = A: «juntar todas as sessões do último dia
+ * de pista»): fora de dia de pista a aba abre no último DIA inteiro (cerebro/ponto-recente.js). Cada sessão vira a MESMA
+ * página da volta da tela (criarPaginaAoVivo, sessão inteira, transmissão acabada); as páginas viram UMA: voltas em ordem de
+ * hora, renumeradas V1…Vn no dia (`nNaSessao` e `sessaoDoDia` guardam a origem), a lista de curvas da sessão mais recente.
+ * Sessão com outra lista de curvas (outra pista) fica de fora. Depois, a MESMA conta (Frenagem → Ponto ideal).
+ * Aviso de regra: a tendência das MIN_TENDENCIA voltas passa a contar voltas de sessões diferentes do mesmo dia SÓ nesta
+ * abertura fora de dia de pista (no ao vivo e no replay segue uma sessão).
+ * juntarPaginasDoDia(paginas) → página única (+ dia { sessoes, voltas }) ou null sem volta fechada.
+ */
+export function juntarPaginasDoDia(paginas) {
+  const comVolta = (paginas || []).map((pg, k) => ({ pg, k }))
+    .filter(({ pg }) => pg && Array.isArray(pg.voltas) && pg.voltas.length && pg.trechos && Array.isArray(pg.trechos.lista));
+  if (!comVolta.length) return null;
+  const ultima = comVolta[comVolta.length - 1].pg, nomes = (pg) => pg.trechos.lista.map(t => t && t.nome).join('|');
+  const mesmas = comVolta.filter(({ pg }) => nomes(pg) === nomes(ultima));
+  let n = 0;
+  const voltas = [];
+  mesmas.forEach(({ pg }, j) => { for (const v of pg.voltas) voltas.push({ ...v, n: ++n, nNaSessao: v.n, sessaoDoDia: j + 1 }); });
+  // dia.de = posição (na lista recebida) de cada sessão que entrou com volta — o selo conta só essas
+  return { ...ultima, voltas, sessao: { ...(ultima.sessao || {}), temG: mesmas.some(({ pg }) => !!(pg.sessao && pg.sessao.temG)) },
+    dia: { sessoes: mesmas.length, voltas: n, de: mesmas.map(({ k }) => k) } };
+}
+/**
+ * @param {Array<{cerebro, snap}|null>} sessoes  sessões do dia em ordem de hora (null = não abriu: fica de fora)
+ * @returns {object} PacotePontoIdeal + dia { sessoes, voltas } — ou { ok:false, motivo }
+ */
+export function pontoIdealDoDia(sessoes) {
+  const paginas = (sessoes || []).map((si) => {
+    if (!si || !si.cerebro || !si.snap) return null;
+    return criarPaginaAoVivo().ler(si.cerebro, { transmissaoAcabou: true });   // sessão gravada inteira: transmissão acabada
+  });
+  const pg = juntarPaginasDoDia(paginas);
+  if (!pg) return { ok: false, motivo: 'nenhuma volta fechada nas sessões do dia', trechos: [] };
+  const P = analisarPontoIdeal(pg, analisarFrenagemPorTrecho(pg));
+  return { ...P, dia: pg.dia };
+}
+
 // ─────────────────────────────── MOTOR ───────────────────────────────
 
 /** Canais do motor que o canal ao vivo sabe levar (evento 'sample', formato stripSample de web/cockpit/cloud-bridge.js). */
@@ -306,5 +344,5 @@ export function pacoteSuspensao(snap) {
   };
 }
 
-export default { VISOES, visaoDe, visaoVizinha, freadasEnxuto, criarFreadasDaSessao, criarPontoIdealDaSessao, CANAIS_MOTOR, MOTOR_SEM_LUGAR_NO_CANAL,
+export default { VISOES, visaoDe, visaoVizinha, freadasEnxuto, criarFreadasDaSessao, criarPontoIdealDaSessao, juntarPaginasDoDia, pontoIdealDoDia, CANAIS_MOTOR, MOTOR_SEM_LUGAR_NO_CANAL,
   criarLeitorMotor, pacoteMotor, LUGARES_NA_TELA, lugaresDaTela, pacoteSuspensao };
