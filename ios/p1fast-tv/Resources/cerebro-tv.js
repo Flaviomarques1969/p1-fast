@@ -1,6 +1,6 @@
 // GERADO por ios/p1fast-tv/tools/empacotar-cerebro.mjs — NÃO EDITAR À MÃO.
-// impressao-da-fonte: 3270b073b3ab8594
-// fontes (47): ios/p1fast-tv/tools/entrada-cerebro.js, ios/p1fast-tv/tools/replay-do-app.js, src/domain/geo.js, src/domain/velocidade.js, web/cockpit/arquivo-sessoes.js, web/cockpit/catalogo-treinos.js, web/cockpit/cockpit-state.js, web/cockpit/geo.js, web/cockpit/gps-fonte-unica.js, web/cockpit/historico-velocidades.js, web/cockpit/mensagens-pedagogicas.js, web/cockpit/pista-brasilia-commandbox.js, web/cockpit/pista-oficial-brasilia.js, web/cockpit/supabase-config.js, web/cockpit/trecho-detector.js, web/cockpit/treino-stint.js, web/cockpit/velocidade.js, web/command-box/cerebro/barra-freada.js, web/command-box/cerebro/catalogo-replay.js, web/command-box/cerebro/cerebro-freadas.js, web/command-box/cerebro/cerebro-frenagem-custo.js, web/command-box/cerebro/cerebro-frenagem-trecho.js, web/command-box/cerebro/cerebro-gps-tv.js, web/command-box/cerebro/cerebro-pagina-volta.js, web/command-box/cerebro/cerebro-replay.js, web/command-box/cerebro/cerebro-tv-blocos-gps.js, web/command-box/cerebro/cerebro-tv-sinal.js, web/command-box/cerebro/cerebro-tv-visoes.js, web/command-box/cerebro/chegada-gps.js, web/command-box/cerebro/comparacao-replay.js, web/command-box/cerebro/delta-trecho-historico.js, web/command-box/cerebro/freadas-mapa.js, web/command-box/cerebro/frenagem-outras-sessoes.js, web/command-box/cerebro/hora-do-gps.js, web/command-box/cerebro/lado-do-g.js, web/command-box/cerebro/traseira-giro.js, web/command-box/cerebro/trecho-dourado.js, web/command-box/cerebro/trechos-volta.js, web/command-box/cerebro/troca-marcha-g.js, web/command-box/cerebro/velocidades-extremas.js, web/command-box/cerebro/volta-sozinha.js, web/command-box/pista-cb-polyline.js, web/command-box/replay-escolha.js, web/command-box/replay-tv.js, web/command-box/tipos-curva-brasilia.js, web/command-box/trechos-brasilia.js, web/command-box/video-tv.js
+// impressao-da-fonte: 13f90f59f9ff687a
+// fontes (48): ios/p1fast-tv/tools/entrada-cerebro.js, ios/p1fast-tv/tools/replay-do-app.js, src/domain/geo.js, src/domain/velocidade.js, web/cockpit/arquivo-sessoes.js, web/cockpit/catalogo-treinos.js, web/cockpit/cockpit-state.js, web/cockpit/geo.js, web/cockpit/gps-fonte-unica.js, web/cockpit/historico-velocidades.js, web/cockpit/mensagens-pedagogicas.js, web/cockpit/pista-brasilia-commandbox.js, web/cockpit/pista-oficial-brasilia.js, web/cockpit/supabase-config.js, web/cockpit/trecho-detector.js, web/cockpit/treino-stint.js, web/cockpit/velocidade.js, web/command-box/cerebro/barra-freada.js, web/command-box/cerebro/catalogo-replay.js, web/command-box/cerebro/cerebro-freadas.js, web/command-box/cerebro/cerebro-frenagem-custo.js, web/command-box/cerebro/cerebro-frenagem-trecho.js, web/command-box/cerebro/cerebro-gps-tv.js, web/command-box/cerebro/cerebro-pagina-volta.js, web/command-box/cerebro/cerebro-replay.js, web/command-box/cerebro/cerebro-tv-blocos-gps.js, web/command-box/cerebro/cerebro-tv-sinal.js, web/command-box/cerebro/cerebro-tv-visoes.js, web/command-box/cerebro/chegada-gps.js, web/command-box/cerebro/comparacao-replay.js, web/command-box/cerebro/delta-trecho-historico.js, web/command-box/cerebro/freadas-mapa.js, web/command-box/cerebro/frenagem-outras-sessoes.js, web/command-box/cerebro/hora-do-gps.js, web/command-box/cerebro/lado-do-g.js, web/command-box/cerebro/ponto-recente.js, web/command-box/cerebro/traseira-giro.js, web/command-box/cerebro/trecho-dourado.js, web/command-box/cerebro/trechos-volta.js, web/command-box/cerebro/troca-marcha-g.js, web/command-box/cerebro/velocidades-extremas.js, web/command-box/cerebro/volta-sozinha.js, web/command-box/pista-cb-polyline.js, web/command-box/replay-escolha.js, web/command-box/replay-tv.js, web/command-box/tipos-curva-brasilia.js, web/command-box/trechos-brasilia.js, web/command-box/video-tv.js
 (() => {
   var __defProp = Object.defineProperty;
   var __getOwnPropNames = Object.getOwnPropertyNames;
@@ -5938,8 +5938,8 @@
     }
     function preCarregar() {
       if (!listar) return Promise.resolve(0);
-      return Promise.resolve().then(() => ultimaLista || listar().then((l) => ultimaLista = sessoesPorData(l, { incluirDev }))).then((dias) => {
-        const d = dias && dias[0];
+      return Promise.resolve().then(() => ultimaLista || listar().then((l) => ultimaLista = sessoesPorData(l, { incluirDev }))).then((dias2) => {
+        const d = dias2 && dias2[0];
         const ids = d ? d.sessoes.filter((s) => !s.dev).map((s) => s.id).reverse().slice(0, MAX_SESSOES_EM_CACHE - 2) : [];
         return ids.reduce((p, id) => p.then(() => buscarIndice(id)), Promise.resolve()).then(() => ids.filter((id) => indiceDe(id)).length);
       }).catch(() => 0);
@@ -6267,6 +6267,17 @@
       rp = null;
       mudou();
     }
+    function dias() {
+      if (ultimaLista) return Promise.resolve(ultimaLista);
+      if (!listar) return Promise.reject(new Error("arquivo sem GET: chame ligar(fetch) antes"));
+      return listar().then((l) => ultimaLista = sessoesPorData(l, { incluirDev }));
+    }
+    function sessaoInteira(id) {
+      return buscarIndice(id).then(() => {
+        const ix = indiceDe(id);
+        return ix ? sessaoInteiraDoIndice(ix.indice, ix.pontos, criarCerebro) : null;
+      });
+    }
     return {
       ligar,
       abrir,
@@ -6278,12 +6289,90 @@
       comando,
       sair,
       preCarregar,
+      dias,
+      sessaoInteira,
       /** O replay tocando agora (ou null): { replay, principal, comp, rotuloComp, rotuloCurto, geracao }. */
       atual: () => rp,
       marcas: () => rp ? marcasDoReplay(rp.replay) : [],
       versao: () => versao,
       /** Para a prova: o que está no cache (id → 'carregando' | 'erro' | 'pronto'). */
       cache: () => Object.fromEntries(Array.from(indices, ([id, x]) => [id, x === "carregando" ? x : x.erro ? "erro" : "pronto"]))
+    };
+  }
+
+  // web/command-box/cerebro/ponto-recente.js
+  var PONTO_RECENTE_MAX_SESSOES = 4;
+  var PONTO_RECENTE_VALIDADE_MS = 10 * 60 * 1e3;
+  var PONTO_RECENTE_ERRO_MS = 30 * 1e3;
+  function ordemDoPontoRecente(dias, max = PONTO_RECENTE_MAX_SESSOES) {
+    const ids = [];
+    for (const d of dias || []) {
+      const ss = d && d.sessoes || [];
+      for (let k = ss.length - 1; k >= 0; k--) if (ss[k] && ss[k].id && !ss[k].dev) ids.push(ss[k].id);
+    }
+    return ids.slice(0, Math.max(0, max));
+  }
+  function rotuloDoPontoRecente(id) {
+    const q = quandoDaSessao(id);
+    return q ? q.diaRotulo + (/^\d/.test(q.hora) ? " · " + q.hora : "") : String(id || "");
+  }
+  var temConta = (P) => !!(P && P.ok && Array.isArray(P.trechos) && P.trechos.length);
+  function criarPontoRecente({
+    dias,
+    sessaoInteira,
+    criarCasa,
+    relogio = () => Date.now(),
+    max = PONTO_RECENTE_MAX_SESSOES,
+    validadeMs = PONTO_RECENTE_VALIDADE_MS
+  } = {}) {
+    let e = { versao: 0, fase: "parado", pacote: null, sessao: null, rotulo: null, motivo: null };
+    let emCurso = null, quando = -Infinity;
+    const trocar = (novo2) => {
+      e = { ...e, ...novo2, versao: e.versao + 1 };
+    };
+    function procurar() {
+      quando = relogio();
+      if (!e.pacote) trocar({ fase: "procurando", motivo: null });
+      const tentadas = [];
+      emCurso = Promise.resolve().then(() => dias()).then((ds) => {
+        const ids = ordemDoPontoRecente(ds, max);
+        if (!ids.length) return null;
+        return ids.reduce((p, id) => p.then((achou) => {
+          if (achou) return achou;
+          tentadas.push(id);
+          return Promise.resolve().then(() => sessaoInteira(id)).catch(() => null).then((si) => {
+            if (!si || !si.cerebro) return null;
+            const P = criarCasa().ler(si.cerebro, si.snap);
+            return temConta(P) ? { id, P } : null;
+          });
+        }), Promise.resolve(null));
+      }).then((achou) => {
+        if (achou) {
+          if (achou.id !== e.sessao || achou.P !== e.pacote) trocar({ fase: "pronto", pacote: achou.P, sessao: achou.id, rotulo: rotuloDoPontoRecente(achou.id), motivo: null });
+        } else if (!e.pacote) {
+          trocar({ fase: "nada", motivo: tentadas.length ? "nenhuma das " + tentadas.length + " sessões gravadas mais recentes tem volta medida" : "nenhuma sessão gravada na nuvem" });
+        }
+      }).catch((err) => {
+        if (!e.pacote) trocar({ fase: "erro", motivo: "não deu para ler as sessões gravadas: " + String(err && err.message || err) });
+      }).then(() => {
+        emCurso = null;
+      });
+      return emCurso;
+    }
+    return {
+      /** Começa (ou refaz, passada a validade) a procura. Chamar à vontade: só uma procura por vez. */
+      pedir() {
+        if (emCurso) return emCurso;
+        const espera = e.fase === "erro" ? Math.min(validadeMs, PONTO_RECENTE_ERRO_MS) : validadeMs;
+        if (e.fase !== "parado" && relogio() - quando < espera) return Promise.resolve();
+        return procurar();
+      },
+      /** { versao, fase, rotulo, sessao, motivo, pacote? } — o pacote só vem quando a versão é outra que `versaoVista`. */
+      ler(versaoVista) {
+        const base = { versao: e.versao, fase: e.fase, rotulo: e.rotulo, sessao: e.sessao, motivo: e.motivo };
+        return versaoVista === e.versao ? base : { ...base, pacote: e.pacote };
+      },
+      estado: () => e
     };
   }
 
@@ -6558,6 +6647,11 @@
     return { rp, cerebro: rp.replay.cerebro(), t: rp.replay.tCerebro(), ...doReplay };
   }
   var vistaJson = () => JSON.stringify(arquivo.vista());
+  var pontoRecente = criarPontoRecente({
+    dias: () => arquivo.dias(),
+    sessaoInteira: (id) => arquivo.sessaoInteira(id),
+    criarCasa: () => criarPontoIdealDaSessao()
+  });
   var outrasFetch = null;
   var outras = null;
   var sessaoNaTela = () => {
@@ -6719,6 +6813,15 @@
     arquivoPreCarregar() {
       arquivo.preCarregar();
       return true;
+    },
+    /** 10/11: Ponto ideal sem conta ao vivo — começa (ou refaz, passados 10 min) a procura da sessão gravada mais recente. */
+    pontoRecentePedir() {
+      pontoRecente.pedir();
+      return true;
+    },
+    /** { versao, fase, rotulo, sessao, motivo, pacote? } em JSON — pacote só quando a versão é outra que `versaoVista`. */
+    pontoRecente(versaoVista) {
+      return JSON.stringify(pontoRecente.ler(versaoVista == null || versaoVista < 0 ? null : versaoVista));
     },
     escolhaAbrir() {
       arquivo.abrir();

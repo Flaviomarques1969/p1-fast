@@ -37,6 +37,7 @@ import { estadoVideo, proximaEspera } from '../../../web/command-box/video-tv.js
 // REPLAY POR DATA na Apple TV (09/11/2026): a janela «REPLAY · ESCOLHER» e a barra do replay da TV do navegador, sem DOM
 // (replay-do-app.js). Roda no MOTOR DE FUNDO do app (2º JSContext com este MESMO pacote): o motor da tela fica só no ao vivo.
 import { criarArquivoReplay } from './replay-do-app.js';
+import { criarPontoRecente } from '../../../web/command-box/cerebro/ponto-recente.js';
 // FRENAGEM, botão «todas as voltas» (item 8 do painel p1fast-frenagem-graficos-2105, 09/11): a MESMA peça da TV do navegador
 import { criarOutrasSessoes, textoDasOutras } from '../../../web/command-box/cerebro/frenagem-outras-sessoes.js';
 import { listarSessoes, baixarSessao } from '../../../web/cockpit/arquivo-sessoes.js';
@@ -247,6 +248,15 @@ function fonteDoReplay() {
 }
 const vistaJson = () => JSON.stringify(arquivo.vista());
 
+// ── PONTO IDEAL FORA DE DIA DE PISTA (10/11, motor de fundo) ──────────────────────────────────────────────────────
+// Sem conta ao vivo, a aba Ponto ideal abre na sessão gravada mais recente que dá conta (regra e procura:
+// web/command-box/cerebro/ponto-recente.js, a MESMA peça da TV do navegador). Baixa e processa pelo cache da janela do replay.
+const pontoRecente = criarPontoRecente({
+  dias: () => arquivo.dias(),
+  sessaoInteira: (id) => arquivo.sessaoInteira(id),
+  criarCasa: () => criarPontoIdealDaSessao(),
+});
+
 // ── FRENAGEM · TODAS AS VOLTAS (motor de fundo) ─────────────────────────────────────────────────────────────────────
 // Igual à cola da TV do navegador (mockup, ligarOutras): só começa quando o botão é apertado; lista do arquivo (limite 60),
 // as OUTRAS_SESSOES_MAX mais novas, uma por vez. O JavaScriptCore não tem setTimeout: a folga entre uma sessão e outra é
@@ -363,6 +373,10 @@ globalThis.P1TV = {
   /** Abre a janela «REPLAY · ESCOLHER» (com replay tocando, começa do que toca). Devolve a vista em JSON. */
   /** 09/11: no arranque do motor do arquivo, baixa e indexa as sessões do dia mais recente (a janela as abre na hora). */
   arquivoPreCarregar() { arquivo.preCarregar(); return true; },
+  /** 10/11: Ponto ideal sem conta ao vivo — começa (ou refaz, passados 10 min) a procura da sessão gravada mais recente. */
+  pontoRecentePedir() { pontoRecente.pedir(); return true; },
+  /** { versao, fase, rotulo, sessao, motivo, pacote? } em JSON — pacote só quando a versão é outra que `versaoVista`. */
+  pontoRecente(versaoVista) { return JSON.stringify(pontoRecente.ler(versaoVista == null || versaoVista < 0 ? null : versaoVista)); },
   escolhaAbrir() { arquivo.abrir(); return vistaJson(); },
   /** Um clique da janela: a (mes|dia|sessao|stint|volta|trecho|sem-comp|comp-dia|comp-sessao|comp-volta), v texto,
    *  n número (volta, ou k do stint), i trecho. Devolve a vista em JSON. */

@@ -25,7 +25,7 @@ import { LIMITE_SESSOES, fmtTempo, fmtDuracao, mesesComSessao, calendarioDoMes, 
 import { sessoesPorData, stintsDaSessao, trechosDaVolta, tipoDaComparacao, comparacaoAceita, linhasDaComparacao,
   ajustarComparacao, melhorVoltaDoIndice, rotuloDaVolta, quandoDaSessao, SESSOES_DEV }
   from '../../../web/command-box/cerebro/catalogo-replay.js';
-import { indexarSessao, criarReplay, PULO_MS } from '../../../web/command-box/cerebro/cerebro-replay.js';
+import { indexarSessao, criarReplay, PULO_MS, sessaoInteiraDoIndice } from '../../../web/command-box/cerebro/cerebro-replay.js';
 import { voltaDaGravacao, prepararComparacao, comComparacao } from '../../../web/command-box/cerebro/comparacao-replay.js';
 
 export const MAX_SESSOES_EM_CACHE = 6;   // sessões baixadas e indexadas guardadas (pontos + índice); as em uso nunca saem
@@ -424,8 +424,22 @@ export function criarArquivoReplay({ criarCerebro, orcamentoMs = 60, relogio = (
   /** Sair do replay (Ao vivo): a tela volta ao motor do ao vivo. */
   function sair() { rp = null; mudou(); }
 
+  /** 10/11 (Ponto ideal fora de dia de pista, cerebro/ponto-recente.js): a lista em dias (a do último abrir, ou lida agora). */
+  function dias() {
+    if (ultimaLista) return Promise.resolve(ultimaLista);
+    if (!listar) return Promise.reject(new Error('arquivo sem GET: chame ligar(fetch) antes'));
+    return listar().then(l => (ultimaLista = sessoesPorData(l, { incluirDev })));
+  }
+  /** 10/11: a sessão baixada e processada INTEIRA ({ cerebro, snap }, a mesma do replay), pelo cache da janela. */
+  function sessaoInteira(id) {
+    return buscarIndice(id).then(() => {
+      const ix = indiceDe(id);
+      return ix ? sessaoInteiraDoIndice(ix.indice, ix.pontos, criarCerebro) : null;
+    });
+  }
+
   return {
-    ligar, abrir, fechar, acao, vista, iniciar, tique, comando, sair, preCarregar,
+    ligar, abrir, fechar, acao, vista, iniciar, tique, comando, sair, preCarregar, dias, sessaoInteira,
     /** O replay tocando agora (ou null): { replay, principal, comp, rotuloComp, rotuloCurto, geracao }. */
     atual: () => rp,
     marcas: () => (rp ? marcasDoReplay(rp.replay) : []),

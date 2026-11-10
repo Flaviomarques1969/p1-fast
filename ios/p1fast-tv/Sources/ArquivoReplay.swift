@@ -308,6 +308,17 @@ final class MotorArquivo: @unchecked Sendable {
 
     /// FRENAGEM, botão «todas as voltas»: começa a carga das outras sessões (uma vez; cada sessão = 1 download + processar,
     /// ~4–8 s de CPU na Apple TV, nesta mesma fila — entre uma sessão e outra a fila atende o resto).
+    /// PONTO IDEAL sem conta ao vivo (10/11): começa (ou refaz, passados 10 min) a procura da sessão gravada mais recente.
+    func pontoRecentePedir() { fila.async { [self] in _ = p1tv?.invokeMethod("pontoRecentePedir", withArguments: []) } }
+
+    /// O ponto ideal da sessão gravada mais recente (pacote só quando a versão é outra que `versao`).
+    func pontoRecente(versao: Int?, _ pronto: @escaping @MainActor (RespostaPontoRecente?) -> Void) {
+        fila.async { [self] in
+            let r = decodificar(RespostaPontoRecente.self, p1tv?.invokeMethod("pontoRecente", withArguments: [Double(versao ?? -1)]))
+            voltar { pronto(r) }
+        }
+    }
+
     func frenagemOutrasPedir() { fila.async { [self] in _ = p1tv?.invokeMethod("frenagemOutrasPedir", withArguments: []) } }
 
     /// O mapa de calor (texto + pontos só quando a versão é outra que `versao`; nil = ainda não pedido).

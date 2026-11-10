@@ -418,5 +418,88 @@ const appUlt = (tela, modelo) => /let ultimas: \[Int\]\?/.test(modelo) && /let c
 t('app: botão «5 últimas»; A e B com as 5 últimas + a melhor; quadros e tabela «ÚLTIMAS» pela lista da conta', appUlt(swiftB, swiftCerebro));
 t('controle: app com a tabela das 5 melhores no modo 5 últimas reprova', !appUlt(swiftB.replace('let linhas = ((ult ? t.ultimas : t.cinco) ?? [])', 'let linhas = (t.cinco ?? [])'), swiftCerebro));
 
+// ── 14. FORA DE DIA DE PISTA (10/11, Flávio: «clicou lá em ponto ideal, se não está em dia de corrida, você pega as 5 melhores
+// passagens e as 5 últimas passagens, se não tiver tudo isso, é o que tiver»): sem conta ao vivo, a aba abre na sessão gravada
+// MAIS RECENTE que dá conta (web/command-box/cerebro/ponto-recente.js, a mesma peça da TV web e do app).
+// Régua própria: cada gravação real de 31/10 passa SOZINHA pela conta (analisarPontoIdeal) e a esperada é a mais nova que
+// dá conta, pela hora do NOME da sessão (não pela ordem que a peça usa).
+console.log('\n14. fora de dia de pista: a sessão gravada mais recente');
+{
+  const { criarPontoRecente, ordemDoPontoRecente, rotuloDoPontoRecente } = await import('../web/command-box/cerebro/ponto-recente.js');
+  const { sessoesPorData } = await import('../web/command-box/cerebro/catalogo-replay.js');
+  const { indexarSessao } = await import('../web/command-box/cerebro/cerebro-replay.js');
+  const FIX = new URL('../web/command-box/fixtures/volta-sozinha-2026-10-31/', import.meta.url);
+  const ids = ['sessao-2026-10-31T14-11-22-032', 'sessao-2026-10-31T14-19-34-408', 'sessao-2026-10-31T16-35-20-358'];
+  const pontosDe = new Map();
+  for (const id of ids) {
+    const pp = JSON.parse(gunzipSync(readFileSync(new URL(id + '.json.gz', FIX))).toString('utf8'));
+    const ls = [];
+    for (const r of [...pp].sort((a, b) => a.parte - b.parte)) {
+      if (!r || r.parte === 0) continue;
+      const a = typeof r.amostras === 'string' ? JSON.parse(r.amostras) : r.amostras;
+      if (Array.isArray(a)) ls.push(...a);
+    }
+    pontosDe.set(id, (await carregarSessaoReplay(id, { baixarSessao: async () => ls })).pontos);
+  }
+  const criarC = () => criarCerebroGpsTv({ guardarVoltas: true, guardarPontos: true });
+  // régua: conta de cada sessão sozinha (o caminho do replay: página da sessão inteira) e a hora do nome
+  const contaSozinha = new Map(ids.map((id) => {
+    const cc = criarC(); for (const q of pontosDe.get(id)) cc.feedGps(q);
+    const pg = criarPaginaAoVivo().ler(cc, { transmissaoAcabou: true });
+    return [id, analisarPontoIdeal(pg, analisarFrenagemPorTrecho(pg))];
+  }));
+  const daConta = (Q) => !!(Q && Q.ok && Q.trechos.length);
+  const esperada = ids.slice().sort((a, b) => (a < b ? 1 : -1)).find((id) => daConta(contaSozinha.get(id)));
+  t('régua: pelo menos uma gravação de 31/10 dá conta', !!esperada, [...contaSozinha].map(([id, Q]) => id.slice(17, 22) + ':' + daConta(Q)));
+  const lista = ids.map((id) => ({ sessaoId: id, inicioT: 0, fimT: 600000 }));
+  const dias = sessoesPorData(lista);
+  const baixadas = [];
+  const sessaoInteira = (id) => { baixadas.push(id); const px = pontosDe.get(id); return px ? indexarSessao(px, criarC).sessaoInteira : null; };
+  async function rodar(mod, opc = {}) {
+    const r = mod.criarPontoRecente({ dias: () => dias, sessaoInteira: opc.sessaoInteira || sessaoInteira, criarCasa: () => criarPontoIdealDaSessao(), ...opc.extra });
+    await r.pedir();
+    return r;
+  }
+  const r = await rodar({ criarPontoRecente });
+  const e = r.ler(null);
+  t('abre na sessão gravada MAIS RECENTE que dá conta (a régua diz ' + (esperada || '?').slice(17, 22) + ' UTC)', e.fase === 'pronto' && e.sessao === esperada, { fase: e.fase, sessao: e.sessao });
+  const Pe = contaSozinha.get(esperada);
+  t('o pacote = a conta da sessão inteira (mesmas curvas, mesmas 5 melhores e 5 últimas)', !!e.pacote && e.pacote.trechos.length === Pe.trechos.length
+    && e.pacote.trechos.every((tr, j) => tr.nome === Pe.trechos[j].nome && tr.cinco.join() === Pe.trechos[j].cinco.join() && tr.ultimas.join() === Pe.trechos[j].ultimas.join()));
+  t('«é o que tiver»: com menos de 5 passagens, as 5 últimas e as 5 melhores são as que existem', !!e.pacote && e.pacote.trechos.every((tr) =>
+    tr.ultimas.length === Math.min(5, tr.validas) && tr.cinco.length <= Math.min(5, tr.validas)));
+  t('selo de onde veio: «31/10 · HHhMM» (hora de Brasília, do nome)', e.rotulo === rotuloDoPontoRecente(esperada) && /^31\/10 · \d\dh\d\d$/.test(e.rotulo), e.rotulo);
+  t('ordem da procura: a mais nova primeiro (16h35 UTC = 13h35 de Brasília → 14h19 → 14h11)', ordemDoPontoRecente(dias).join() === ids.slice().reverse().join());
+  t('não baixa além do necessário: para na 1ª que dá conta', baixadas[baixadas.length - 1] === esperada && baixadas.length === ids.slice().reverse().indexOf(esperada) + 1, baixadas);
+  t('versão: lida com a mesma versão não traz o pacote de novo', !('pacote' in r.ler(e.versao)) && 'pacote' in r.ler(null));
+  // caminho infeliz: a mais nova falha no download → segue para a seguinte, não trava
+  const semNova = await rodar({ criarPontoRecente }, { sessaoInteira: (id) => (id === ids[2] ? Promise.reject(new Error('rede')) : sessaoInteira(id)) });
+  const esperada2 = ids.slice(0, 2).reverse().find((id) => daConta(contaSozinha.get(id)));
+  t('a mais nova não baixa: abre na seguinte que dá conta', semNova.ler(null).sessao === esperada2 && semNova.ler(null).fase === 'pronto', semNova.ler(null).sessao);
+  const nenhuma = await rodar({ criarPontoRecente }, { sessaoInteira: () => null });
+  t('nenhuma sessão dá conta: fase «nada» com o motivo (a tela diz, não fica «aguardando» para sempre)', nenhuma.ler(null).fase === 'nada' && /nenhuma das 3/.test(nenhuma.ler(null).motivo || ''));
+  // CONTROLE: procura da mais ANTIGA para a mais nova (mutação na cópia) → abre outra sessão e a régua reprova
+  const fonteRec = readFileSync(new URL('ponto-recente.js', DIR), 'utf8');
+  const de = 'for (let k = ss.length - 1; k >= 0; k--)', para = 'for (let k = 0; k < ss.length; k++)';
+  const arq = new URL('.mut-ponto-recente-' + process.pid + '.js', DIR);
+  writeFileSync(arq, fonteRec.replace(de, para));
+  let modAntiga; try { modAntiga = await import(arq.href); } finally { unlinkSync(arq); }
+  const rAnt = await rodar(modAntiga);
+  const pegaAntiga = ids.find((id) => daConta(contaSozinha.get(id)));
+  t('controle: procura da mais ANTIGA para a mais nova abre outra sessão → a régua reprova', fonteRec.includes(de) && pegaAntiga !== esperada
+    && rAnt.ler(null).sessao !== esperada, { antiga: pegaAntiga, esperada });
+  // as duas telas usam a peça (nenhuma refaz a regra) e só caem nela sem conta ao vivo
+  const tvWeb = readFileSync(new URL('../_design-reference/mockup-command-box-vista-piloto.html', import.meta.url), 'utf8');
+  const ponte = readFileSync(new URL('../ios/p1fast-tv/tools/entrada-cerebro.js', import.meta.url), 'utf8');
+  const modelo = readFileSync(new URL('../ios/p1fast-tv/Sources/ModeloTV.swift', import.meta.url), 'utf8');
+  t('TV web: sem conta ao vivo e fora do replay, usa criarPontoRecente e mostra «SESSÃO … · sem carro na pista»',
+    tvWeb.includes("import('/web/command-box/cerebro/ponto-recente.js')") && tvWeb.includes('if(!si && !replay && (!P.ok || !P.trechos.length))')
+    && tvWeb.includes("origem = 'SESSÃO ' + RR.rotulo") && tvWeb.includes("if(!snap && visao !== 'ponto')"));
+  t('app: motor de fundo expõe pontoRecente pela MESMA peça; modelo usa o ao vivo quando tem conta e senão a sessão recente',
+    ponte.includes("import { criarPontoRecente } from '../../../web/command-box/cerebro/ponto-recente.js'") && /pontoRecente\(versaoVista\)/.test(ponte)
+    && modelo.includes('case "ponto": lerPontoVivoOuRecente(c)') && modelo.includes('if let v = pontoVivo, v.ok, !v.trechos.isEmpty')
+    && modelo.includes('origem: rotuloRecente.map { "SESSÃO " + $0 }'));
+}
+
 console.log(`\n${ok} ok, ${fail} falha${fail === 1 ? '' : 's'}`);
 process.exit(fail ? 1 : 0);

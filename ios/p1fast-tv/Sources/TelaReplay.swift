@@ -259,6 +259,12 @@ struct JanelaEscolha: View {
     /// clica para descer nas voltas»): apertou uma sessão → o foco vai para o 1º stint dela assim que os stints aparecem
     /// (na hora, se a sessão já está no cache; senão quando acabar de carregar). Apaga quando o stint ganha o foco.
     @State private var focarStint = false
+    /// 10/11 (Flávio: «quando eu clico em 31 [...] e boto para baixo, ele está pulando lá para baixo, para o outro botão, ele
+    /// na verdade deveria entrar [...] nas opções que ficam logo abaixo dele»): do dia da ÚLTIMA linha do calendário, o
+    /// movimento nativo ia ao rodapé (medido no simulador: 31 → «Fechar»; 27 e 28 → sessão). «baixo» ali PEDE o foco na
+    /// sessão (a marcada, ou a 1ª da lista) e confere, como voltarAColuna. `sessaoComFoco` = alguma sessão tem o foco.
+    @State private var focarSessao = false
+    @State private var sessaoComFoco = false
 
     /// «cima» no rodapé: pede o foco no botão marcado da última coluna (ou no primeiro dela). O pedido vale um instante
     /// (o pedirFoco do BotaoReplay só age quando liga) e é feito depois do movimento nativo, por cima dele.
@@ -277,6 +283,17 @@ struct JanelaEscolha: View {
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.25) {
                 if voltarA == n { voltarA = nil }
                 if ultimaColuna != n && sobra > 0 { pedirColuna(n, sobra: sobra - 1) }
+            }
+        }
+    }
+
+    /// «baixo» num dia da última linha do calendário: pede o foco na sessão e confere (até 2 vezes a mais, ~0,6 s).
+    private func descerParaSessoes(sobra: Int = 2) {
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.05) {
+            focarSessao = true
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.25) {
+                focarSessao = false
+                if !sessaoComFoco && sobra > 0 { descerParaSessoes(sobra: sobra - 1) }
             }
         }
     }
@@ -416,8 +433,12 @@ struct JanelaEscolha: View {
                     }
                     let dias = d.semanas.joined().compactMap { $0 }.filter { ($0.qtd ?? 0) > 0 }
                     let diaFoco = (dias.first { $0.marcado } ?? dias.last)?.dia
-                    ForEach(Array(d.semanas.joined().enumerated()), id: \.offset) { _, c in
-                        diaDoCalendario(c, foco: c != nil && c?.dia == diaFoco, voltar: voltarA == 1 && !sessaoMarcada)
+                    let celulas = Array(d.semanas.joined())
+                    ForEach(Array(celulas.enumerated()), id: \.offset) { k, c in
+                        // sem dia clicável embaixo (última linha com sessão): «baixo» vai às sessões
+                        let semDiaEmbaixo = !celulas.indices.contains(k + 7) || celulas[k + 7].map { ($0.qtd ?? 0) == 0 } ?? true
+                        diaDoCalendario(c, foco: c != nil && c?.dia == diaFoco, voltar: voltarA == 1 && !sessaoMarcada,
+                                        descer: semDiaEmbaixo && !d.sessoes.isEmpty)
                     }
                 }
             }
@@ -425,8 +446,11 @@ struct JanelaEscolha: View {
             ScrollView {
                 VStack(spacing: 8) {
                     if let a = d.avisoSessoes { aviso(a).frame(maxWidth: .infinity, alignment: .leading) }
+                    let alvoDoBaixo = (d.sessoes.first { $0.marcado } ?? d.sessoes.first)?.id
                     ForEach(d.sessoes, id: \.id) { s in
-                        BotaoReplay(marca: s.marcado ? CorReplay.ouro : nil, esticar: true, pedirFoco: voltarA == 1 && s.marcado,
+                        BotaoReplay(marca: s.marcado ? CorReplay.ouro : nil, esticar: true,
+                                    aoFocar: { sessaoComFoco = $0 },
+                                    pedirFoco: (voltarA == 1 && s.marcado) || (focarSessao && s.id == alvoDoBaixo),
                                     acao: { acao("sessao", v: s.id); focarStint = true }) {
                             HStack {
                                 Text(s.hora).lineLimit(1)
@@ -442,13 +466,14 @@ struct JanelaEscolha: View {
     }
 
     /// Dia com sessão = botão com o número em ouro; sem sessão = número apagado (#3a3f49); fora do mês = vazio.
-    @ViewBuilder private func diaDoCalendario(_ c: VistaEscolha.Data.Dia?, foco: Bool, voltar: Bool) -> some View {
+    @ViewBuilder private func diaDoCalendario(_ c: VistaEscolha.Data.Dia?, foco: Bool, voltar: Bool, descer: Bool) -> some View {
         if let c {
             if (c.qtd ?? 0) > 0 {
                 BotaoReplay(marca: c.marcado ? CorReplay.ouro : nil, esticar: true, px: 0, py: 10,
                             aoFocar: { if $0 { jaFocou = true } }, pedirFoco: foco && (!jaFocou || voltar), acao: { acao("dia", v: c.dia) }) {
                     Text("\(c.n)").foregroundColor(CorReplay.ouro)
                 }
+                .onMoveCommand { d in if d == .down && descer { descerParaSessoes() } }
             } else {
                 Text("\(c.n)").foregroundColor(CorReplay.vazio).padding(.vertical, 10)
             }

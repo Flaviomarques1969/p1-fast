@@ -22,6 +22,19 @@ final class ModeloTV: ObservableObject {
     /// PONTO IDEAL (09/11): pedido só com a visão aberta; o pacote só vem quando a versão muda (mesma regra da Frenagem).
     @Published private(set) var ponto: PontoIdeal?
     private var versaoPonto: Int?
+    /// PONTO IDEAL FORA DE DIA DE PISTA (10/11, Flávio: «clicou lá em ponto ideal, se não está em dia de corrida, você pega
+    /// as 5 melhores passagens e as 5 últimas passagens, se não tiver tudo isso, é o que tiver»): sem conta ao vivo, a aba
+    /// mostra a sessão gravada mais recente que dá conta (cerebro/ponto-recente.js, no motor de fundo). `pontoOrigem` =
+    /// o selo da tela («SESSÃO 31/10 · 13h35»); nil = ao vivo (ou replay). `pontoAviso` = o que a tela vazia diz enquanto procura.
+    @Published private(set) var pontoOrigem: String?
+    @Published private(set) var pontoAviso: String?
+    private var pontoVivo: PontoIdeal?
+    private var pontoRecente: PontoIdeal?
+    private var versaoRecente: Int?
+    private var rotuloRecente: String?
+    private var recenteNaFila = false
+    /// qual pacote está em `ponto` («vivo:<versão>» / «recente:<versão>»): só troca a tela quando muda
+    private var pontoNaTela = ""
     /// VISÕES (07/11): botões da coluna da direita (lista do cérebro) e a visão aberta agora.
     @Published private(set) var visoes: [Visao] = []
     @Published private(set) var visao: String = "geral"
@@ -203,7 +216,7 @@ final class ModeloTV: ObservableObject {
         case "motor": motor = c.motor(agoraMs: ModeloTV.agoraMs)
         case "suspensao": suspensao = c.suspensao(agoraMs: ModeloTV.agoraMs)
         case "frenagem": guardarFrenagem(c.frenagem(agoraMs: ModeloTV.agoraMs, versao: versaoFrenagem))
-        case "ponto": guardarPonto(c.ponto(agoraMs: ModeloTV.agoraMs, versao: versaoPonto))
+        case "ponto": lerPontoVivoOuRecente(c)
         case "geral": lerGeral(c)
         default: break
         }
@@ -217,10 +230,60 @@ final class ModeloTV: ObservableObject {
         else if !r.veioPacote { versaoFrenagem = r.versao }
     }
 
-    /// Resposta do ponto ideal (ao vivo e replay) — a mesma regra de guardarFrenagem.
+    /// Ao vivo (fora do replay): com conta ao vivo (o carro fechou volta medida) mostra o ao vivo; sem ela, a sessão gravada
+    /// mais recente (pedida ao motor de fundo). O ao vivo segue sendo lido: quando ganhar conta, a tela passa para ele.
+    private func lerPontoVivoOuRecente(_ c: Cerebro) {
+        if let r = c.ponto(agoraMs: ModeloTV.agoraMs, versao: versaoPonto) {
+            if let p = r.pacote { pontoVivo = p; versaoPonto = r.versao }
+            else if !r.veioPacote { versaoPonto = r.versao }
+        }
+        if let v = pontoVivo, v.ok, !v.trechos.isEmpty {
+            mostrarPonto(v, chave: "vivo:\(versaoPonto ?? -1)", origem: nil, aviso: nil)
+            return
+        }
+        lerRecente()
+        if let p = pontoRecente {
+            mostrarPonto(p, chave: "recente:\(versaoRecente ?? -1)", origem: rotuloRecente.map { "SESSÃO " + $0 }, aviso: nil)
+        } else {
+            mostrarPonto(pontoVivo, chave: "vivo:\(versaoPonto ?? -1)", origem: nil, aviso: pontoAviso)
+        }
+    }
+
+    private func mostrarPonto(_ p: PontoIdeal?, chave: String, origem: String?, aviso: String?) {
+        if chave != pontoNaTela { pontoNaTela = chave; ponto = p }
+        if origem != pontoOrigem { pontoOrigem = origem }
+        if aviso != pontoAviso { pontoAviso = aviso }
+    }
+
+    /// Pede ao motor de fundo o ponto da sessão gravada mais recente (a procura baixa e processa a sessão: ~8 s na Apple TV,
+    /// na fila do motor do arquivo; a tela do vivo não espera).
+    private func lerRecente() {
+        guard let arquivo, !recenteNaFila else { return }
+        recenteNaFila = true
+        arquivo.pontoRecentePedir()
+        arquivo.pontoRecente(versao: versaoRecente) { [weak self] r in
+            guard let self else { return }
+            self.recenteNaFila = false
+            guard let r else { return }
+            var chegou = false
+            if let p = r.pacote, p.ok, !p.trechos.isEmpty {
+                self.pontoRecente = p; self.versaoRecente = r.versao; self.rotuloRecente = r.rotulo; chegou = true
+            } else if r.versao != self.versaoRecente {
+                self.versaoRecente = r.versao
+            }
+            self.pontoAviso = self.pontoRecente != nil ? nil
+                : r.fase == "procurando" || r.fase == "parado" ? "Sem carro na pista: abrindo a sessão gravada mais recente…"
+                : r.motivo.map { "Sem carro na pista e \($0)." }
+            // só redesenha na hora quando chegou pacote novo (senão o próximo lerVisao, 0,5 s, pega; nunca laço)
+            if chegou, self.visao == "ponto", self.replay == nil, let c = self.cerebro { self.lerPontoVivoOuRecente(c) }
+        }
+    }
+
+    /// Resposta do ponto ideal (replay) — a mesma regra de guardarFrenagem.
     private func guardarPonto(_ r: RespostaPonto?) {
         guard let r else { return }
-        if let p = r.pacote { ponto = p; versaoPonto = r.versao }
+        if pontoOrigem != nil { pontoOrigem = nil }
+        if let p = r.pacote { ponto = p; versaoPonto = r.versao; pontoNaTela = "replay:\(r.versao)" }
         else if !r.veioPacote { versaoPonto = r.versao }
     }
 
@@ -381,6 +444,10 @@ final class ModeloTV: ObservableObject {
             self.versaoFrenagem = nil
             self.ponto = nil
             self.versaoPonto = nil
+            self.pontoVivo = nil
+            self.pontoNaTela = ""
+            self.pontoOrigem = nil
+            self.pontoAviso = nil
             self.tiquesReplay = 0
             self.ultimoTiqueMs = 0
             self.dtGuardado = 0
@@ -403,6 +470,10 @@ final class ModeloTV: ObservableObject {
         versaoFrenagem = nil
         ponto = nil
         versaoPonto = nil
+        pontoVivo = nil
+        pontoNaTela = ""
+        pontoOrigem = nil
+        pontoAviso = nil
         motor = nil
         suspensao = nil
         video = nil

@@ -34,7 +34,7 @@ struct TelaRaiz: View {
                                                        outras: modelo.outrasLigado ? modelo.outras : nil,
                                                        outrasLigado: modelo.outrasLigado, alternarOutras: { modelo.alternarOutras() })
                         // 09/11 ~22h30: aba PONTO IDEAL (painel p1fast-frenagem-grafico-unico-2232)
-                        case "ponto": TelaPontoIdeal(ponto: modelo.ponto, pista: modelo.pista)
+                        case "ponto": TelaPontoIdeal(ponto: modelo.ponto, pista: modelo.pista, origem: modelo.pontoOrigem, aviso: modelo.pontoAviso)
                         case "motor": TelaMotor(motor: modelo.motor)
                         case "suspensao": TelaSuspensao(suspensao: modelo.suspensao, pista: modelo.pista)
                         default: TelaGeral(modelo: modelo)

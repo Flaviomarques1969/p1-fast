@@ -11199,13 +11199,51 @@ html,body{
       });
       return h + '</table>';
     }
+    // PONTO IDEAL FORA DE DIA DE PISTA (10/11, Flávio: «clicou lá em ponto ideal, se não está em dia de corrida, você pega as
+    // 5 melhores passagens e as 5 últimas passagens, se não tiver tudo isso, é o que tiver»): sem conta ao vivo (e fora do
+    // replay), a aba abre na sessão gravada mais recente que dá conta. Regra e procura: web/command-box/cerebro/ponto-recente.js
+    // (a MESMA peça do app da Apple TV); aqui só se liga a lista da nuvem e o download, e se desenha.
+    var recente = null;
+    function lerPontoRecente(){
+      if(!recente){
+        recente = { o: null };
+        Promise.all([import('/web/command-box/cerebro/ponto-recente.js'), import('/web/command-box/replay-tv.js'),
+          import('/web/cockpit/arquivo-sessoes.js'), import('/web/command-box/cerebro/cerebro-gps-tv.js'),
+          import('/web/command-box/cerebro/catalogo-replay.js'), import('/web/command-box/cerebro/cerebro-replay.js')])
+          .then(function(m){
+            recente.o = m[0].criarPontoRecente({
+              dias: function(){ return m[2].listarSessoes({ limite: 60 }).then(function(l){ return m[4].sessoesPorData(l); }); },
+              sessaoInteira: function(id){ return m[1].carregarSessaoReplay(id).then(function(r){
+                var pts = (r && r.pontos) || [];
+                return pts.length ? m[5].indexarSessao(pts, function(){ return m[3].criarCerebroGpsTv({ guardarVoltas: true, guardarPontos: true }); }).sessaoInteira : null;
+              }); },
+              criarCasa: function(){ return criarPontoIdealDaSessao(); },
+            });
+          })
+          .catch(function(e){ console.warn('[PONTO IDEAL] sessões gravadas indisponíveis:', e); });
+      }
+      if(!recente.o) return null;
+      // sem .then(pintar): o pintar de cada 500 ms já pega o pacote novo (pedir já resolvido + pintar dentro do pintar
+      // = laço de microtarefas que travou a página no 1º ensaio, 10/11)
+      recente.o.pedir();
+      return recente.o.ler(null);
+    }
     function htmlPontoIdeal(snap){
       conferirSessao();
       var si = window.__tvGps.sessaoInteira && window.__tvGps.sessaoInteira();
-      var P = si ? ponto.ler(si.cerebro, si.snap) : ponto.ler(window.__tvGps.cerebroAtual && window.__tvGps.cerebroAtual(), snap);
+      var P = si ? ponto.ler(si.cerebro, si.snap)
+        : snap ? ponto.ler(window.__tvGps.cerebroAtual && window.__tvGps.cerebroAtual(), snap) : { ok: false, trechos: [], motivo: null };
+      var origem = null, avisoRecente = null;
+      if(!si && !replay && (!P.ok || !P.trechos.length)){
+        var RR = lerPontoRecente();
+        if(RR && RR.pacote && RR.pacote.ok && RR.pacote.trechos.length){ P = RR.pacote; origem = 'SESSÃO ' + RR.rotulo; }
+        else avisoRecente = !RR || RR.fase === 'procurando' || RR.fase === 'parado' ? 'Sem carro na pista: abrindo a sessão gravada mais recente…'
+          : RR.motivo ? 'Sem carro na pista e ' + RR.motivo + '.' : null;
+      }
       if(!P.ok || !P.trechos.length){
         return '<div class="tvv-vazio" data-tvv="ponto-vazio"><div class="tvv-tit">Ponto ideal de freada</div><div class="g">' +
-          esc(P.motivo ? 'Ainda sem conta: ' + P.motivo + '.' : 'Aguardando o cérebro.') + '</div><div class="p">A análise aparece quando o carro fecha a primeira volta.</div></div>';
+          esc(avisoRecente || (P.motivo ? 'Ainda sem conta: ' + P.motivo + '.' : 'Aguardando o cérebro.')) + '</div><div class="p">' +
+          (avisoRecente ? 'Em dia de pista, a análise segue o carro ao vivo.' : 'A análise aparece quando o carro fecha a primeira volta.') + '</div></div>';
       }
       var i = Math.min(curvaSel == null ? 0 : curvaSel, P.trechos.length - 1), t = P.trechos[i], R = P.resumo || {};
       var h = '<div class="pix" data-tvv="ponto-ideal"><div class="pix-topo"><span class="tvv-tit">Ponto ideal de freada</span><div class="frx-trechos">';
@@ -11215,7 +11253,8 @@ html,body{
         return '<button type="button" data-pi-modo="' + m[0] + '" class="' + (piModo === m[0] ? 'sel' : '') + '">' + m[1] + '</button>'; }).join('');
       h += '</div>' + (R.deixouS != null ? '<span class="pix-resumo" data-pix="resumo">a V' + R.ultimaVolta + ' deixou<b>' + numBR(R.deixouS, 2) + ' s</b>em ponto de freada nas ' + P.trechos.length + ' curvas</span>' : '') + '</div>';
       h += '<div class="pix-grade">' +
-        '<div class="pix-caixa pix-mapa"><div class="pix-rot">Tendência por trecho<small>' + (piModo === 'cinco' ? 'as 5 melhores passagens, da melhor para a 5ª · barra = custo acima da melhor' : piModo === 'ultimas' ? 'as 5 últimas passagens, da mais antiga para a mais recente · barra = custo acima da melhor' : 'todas as passagens, em ordem · verde = na melhor, vermelho mais forte = mais longe') + ' · arraste os painéis</small>' +
+        // de qual sessão gravada veio a conta (10/11): no título do mapa — o canto de cima à direita é do selo da TV
+        '<div class="pix-caixa pix-mapa"><div class="pix-rot">Tendência por trecho' + (origem ? '<b data-pix="origem" style="color:#D4AF37;margin-left:10px;white-space:nowrap">' + esc(origem) + ' · sem carro na pista</b>' : '') + '<small>' + (piModo === 'cinco' ? 'as 5 melhores passagens, da melhor para a 5ª · barra = custo acima da melhor' : piModo === 'ultimas' ? 'as 5 últimas passagens, da mais antiga para a mais recente · barra = custo acima da melhor' : 'todas as passagens, em ordem · verde = na melhor, vermelho mais forte = mais longe') + ' · arraste os painéis</small>' +
           '<button type="button" data-pi-layout="auto"' + ((piLayout.rolagem || Object.keys(piLayout.cartoes || {}).length) ? '' : ' style="visibility:hidden" tabindex="-1"') + '>posições automáticas</button>' + '</div>' + piMapa(P, i, piModo) + '</div>' +
         '<div class="pix-dir"><div class="pix-caixa pix-a">' + piGraficoA(t, P, piModo) + '</div>' +
         '<div class="pix-baixo"><div class="pix-caixa pix-b">' + piGraficoB(t, piModo) + '</div>' +
@@ -11320,7 +11359,8 @@ html,body{
       });
       if(visao === 'geral') return;
       var snap = window.__tvGps && window.__tvGps.ultimo, html;
-      if(!snap) html = '<div class="tvv-vazio"><div class="g">Aguardando o carro.</div><div class="p">A visão aparece quando o primeiro ponto do GPS chega.</div></div>';
+      // Ponto ideal sem carro (10/11): abre na sessão gravada mais recente (htmlPontoIdeal), não espera o GPS
+      if(!snap && visao !== 'ponto') html = '<div class="tvv-vazio"><div class="g">Aguardando o carro.</div><div class="p">A visão aparece quando o primeiro ponto do GPS chega.</div></div>';
       else if(visao === 'frenagem') html = htmlFrenagem(snap);
       else if(visao === 'ponto') html = htmlPontoIdeal(snap);
       else if(visao === 'motor') html = htmlMotor(snap);

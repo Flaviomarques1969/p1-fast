@@ -99,6 +99,10 @@ struct TelaPontoIdeal: View {
     static let largura: CGFloat = 1389
     let ponto: PontoIdeal?
     let pista: Pista?
+    /// 10/11 (fora de dia de pista): «SESSÃO 31/10 · 13h35» = a conta veio da sessão gravada mais recente; nil = ao vivo/replay
+    var origem: String? = nil
+    /// 10/11: o que a tela vazia diz enquanto procura a sessão gravada mais recente (nil = o aviso de sempre)
+    var aviso: String? = nil
     @State private var curvaSel: Int?
     @State private var modo: String = ["cinco", "ultimas"].contains(UserDefaults.standard.string(forKey: "ponto-modo") ?? "") ? UserDefaults.standard.string(forKey: "ponto-modo")! : "calor"
     @FocusState private var foco: Alvo?
@@ -122,9 +126,10 @@ struct TelaPontoIdeal: View {
     private func vazio(_ k: CGFloat) -> some View {
         VStack(spacing: 12 * k) {
             Text("PONTO IDEAL DE FREADA").font(sans(15 * k, .semibold)).tracking(4.5 * k).foregroundColor(PI.ouro2)
-            Text(ponto?.motivo.map { "Ainda sem conta: \($0)." } ?? "Aguardando o cérebro.")
+            Text(aviso ?? ponto?.motivo.map { "Ainda sem conta: \($0)." } ?? "Aguardando o cérebro.")
                 .font(sans(24 * k, .light)).foregroundColor(PI.texto(0.62))
-            Text("A análise aparece quando o carro fecha a primeira volta.").font(sans(16 * k)).foregroundColor(PI.texto(0.38))
+            Text(aviso != nil ? "Em dia de pista, a análise segue o carro ao vivo." : "A análise aparece quando o carro fecha a primeira volta.")
+                .font(sans(16 * k)).foregroundColor(PI.texto(0.38))
         }
         .frame(width: TelaPontoIdeal.largura * k, height: 720 * k)
     }
@@ -148,7 +153,17 @@ struct TelaPontoIdeal: View {
                         MapaPontoIdeal(p: p, sel: i, pista: pista, modo: modo)
                     }
                 }
-                .overlay(alignment: .bottomLeading) { resumo(p, k).padding(.leading, 14 * k).padding(.bottom, 12 * k) }
+                .overlay(alignment: .bottomLeading) {
+                    VStack(alignment: .leading, spacing: 4 * k) {
+                        // 10/11: fora de dia de pista, de qual sessão gravada veio a conta (não é ao vivo)
+                        if let o = origem {
+                            Text(o + " · sem carro na pista").font(sans(11 * k, .semibold)).tracking(1.4 * k)
+                                .foregroundColor(PI.ouro2).lineLimit(1).fixedSize()
+                        }
+                        resumo(p, k)
+                    }
+                    .padding(.leading, 14 * k).padding(.bottom, 12 * k)
+                }
                 .frame(width: 660 * k, height: altGrade * k)
                 VStack(spacing: 12 * k) {
                     caixa(k) { Desenho(W: 616, H: 292) { GraficoA(t: t, igualS: p.igualS, modo: modo).pintar($0) } }

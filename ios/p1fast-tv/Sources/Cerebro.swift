@@ -228,6 +228,17 @@ struct RespostaPonto: Decodable {
     }
 }
 
+/// PONTO IDEAL FORA DE DIA DE PISTA (10/11): porta P1TV.pontoRecente do motor de fundo (cerebro/ponto-recente.js, a MESMA
+/// peça da TV do navegador). fase: parado | procurando | pronto | nada | erro; rotulo = «31/10 · 13h35» da sessão usada;
+/// `pacote` só vem quando a versão mudou.
+struct RespostaPontoRecente: Decodable {
+    let versao: Int
+    let fase: String
+    let rotulo: String?
+    let motivo: String?
+    let pacote: PontoIdeal?
+}
+
 /// FRENAGEM, botão «todas as voltas» (09/11): mapa de calor das outras sessões do arquivo — porta P1TV.frenagemOutras do motor
 /// de fundo (frenagem-outras-sessoes.js, a MESMA peça da TV do navegador). `texto` e `porTrecho` só vêm quando a versão mudou.
 struct OutrasFrenagem: Decodable {

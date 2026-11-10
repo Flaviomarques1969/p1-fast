@@ -1,0 +1,201 @@
+// ============================================================================
+// cerebro-curva-inteira.js — «CURVA INTEIRA» da aba Ponto ideal (Flávio, 10/11/2026 ~14h: «uma ideia incrível relacionada
+// ao ponto ideal da pista [...] para que o piloto possa bater o olho e ver onde ele pode evoluir além do que já está
+// vendo nessa tela»; depois: «me mostra o componente com os dados do dia 31»).
+//
+// PERGUNTA que responde: «nesta curva, em que PEDAÇO eu perco tempo para a minha melhor passagem?». A aba Ponto ideal
+// olha só a PISADA no freio; a Frenagem já mede também onde o carro SOLTOU o freio, onde ficou mais lento (MÍNIMA) e
+// onde voltou a acelerar (RETOMADA). Esta conta usa esses marcos — nenhuma régua de freada nova — e reparte o CUSTO
+// da janela do Ponto ideal (linha de entrada → 1ª pisada da curva seguinte, a MESMA janela de cerebro-frenagem-custo.js)
+// em 3 PERNAS, com limites FIXOS NA PISTA tirados da passagem de MENOR CUSTO (a referência verde da aba):
+//     FREADA = começo da janela → onde a referência soltou o freio
+//     MEIO   = onde a referência soltou → onde a referência voltou a acelerar
+//     SAÍDA  = onde a referência voltou a acelerar → fim da janela (a reta até a pisada da curva seguinte)
+// Para cada passagem válida: tempo em cada perna (relógio do GPS da própria volta) − tempo da referência na mesma perna.
+// A soma das 3 pernas É a diferença de custo do Ponto ideal (catraca tests/node-smoke-tv-curva-inteira.mjs confere).
+//
+// TÍPICA = mediana das COMPARADAS: as MELHORES_NA_TELA (5) últimas passagens válidas medidas, sem a referência — «como
+//   ele está andando agora» contra «o melhor que ele já fez nesta sessão».
+// ELO = a perna de maior perda típica; perda até IGUAL_S (0,04 s, uma leitura do RaceBox) = dentro do ruído, sem elo.
+// AÇÃO = LEITURA (não medida) tirada dos marcos típicos contra os da referência; os segundos são medidos.
+// REGRA × OBSERVAÇÃO: mesma régua da casa — com menos de MIN_TENDENCIA passagens o pacote diz «observação».
+// Só esta sessão (pneu, temperatura e pista mudam entre sessões). Módulo PURO: a tela só desenha.
+// ============================================================================
+
+import { IGUAL_S, IGUAL_KMH, MIN_TENDENCIA, FREOU_NO_PONTO_M } from './cerebro-frenagem-trecho.js';
+import { MELHORES_NA_TELA } from './cerebro-frenagem-custo.js';
+
+export const PERNAS = Object.freeze(['freada', 'meio', 'saida']);
+export const NOME_DA_PERNA = Object.freeze({ freada: 'FREADA', meio: 'MEIO DA CURVA', saida: 'SAÍDA + RETA' });
+export const PASSO_SERIE_M = 4;          // série do detalhe: um ponto a cada 4 m da janela
+export const MINIMA_CONTA_KMH = 1;       // mínima só entra na leitura quando difere 1 km/h ou mais (2× o ruído de 0,5)
+export const TOP = 3;                    // as 3 maiores perdas da volta (o que cabe na cabeça do piloto para o próximo stint)
+export { IGUAL_S, MIN_TENDENCIA };
+
+const r1 = (x) => Math.round(x * 10) / 10;
+const r3 = (x) => Math.round(x * 1000) / 1000;
+const num = (v) => (typeof v === 'number' && Number.isFinite(v) ? v : null);
+const mediana = (xs) => { const a = xs.filter(x => x != null).sort((x, y) => x - y); if (!a.length) return null; const k = a.length >> 1; return a.length % 2 ? a[k] : (a[k - 1] + a[k]) / 2; };
+const fmt = (v, casas) => Math.abs(v).toFixed(casas).replace('.', ',');
+
+function idxP(perfil, alvo, de = 0) { for (let k = Math.max(0, de); k < perfil.length; k++) if (perfil[k].p >= alvo) return k; return -1; }
+
+function emD(perfil, d, campo) {
+  if (!perfil.length || d < perfil[0].d - 0.5 || d > perfil[perfil.length - 1].d + 0.5) return null;
+  let lo = 0, hi = perfil.length - 1;
+  while (hi - lo > 1) { const m = (lo + hi) >> 1; if (perfil[m].d <= d) lo = m; else hi = m; }
+  const a = perfil[lo], b = perfil[hi];
+  if (a[campo] == null || b[campo] == null) return null;
+  const f = b.d > a.d ? Math.min(1, Math.max(0, (d - a.d) / (b.d - a.d))) : 0;
+  return a[campo] + (b[campo] - a[campo]) * f;
+}
+
+/** A janela do Ponto ideal desta volta nesta curva: { perfil, dEnt, iniM, fimM } (m da linha de entrada) ou null. */
+function janelaDaVolta(v, tr, prox, iniM, fimProxM) {
+  const perfil = v && Array.isArray(v.perfil) ? v.perfil : null;
+  if (!perfil || perfil.length < 3) return null;
+  const iEnt = idxP(perfil, tr.de); if (iEnt < 0) return null;
+  const dEnt = perfil[iEnt].d;
+  const iSai = idxP(perfil, tr.ate, iEnt); if (iSai < 0) return null;
+  let dFim;
+  if (prox) { const iEntP = idxP(perfil, prox.de, iSai); if (iEntP < 0) return null; dFim = perfil[iEntP].d + (fimProxM || 0); }
+  else dFim = perfil[perfil.length - 1].d;
+  if (!(dFim > dEnt + iniM)) return null;
+  return { perfil, dEnt, iniM, fimM: dFim - dEnt };
+}
+
+/** tempo (s) de cada perna de uma janela, com os limites fixos mSoltou e mRet (m da linha de entrada) */
+function pernasDe(j, mSoltou, mRet) {
+  const T = (m) => emD(j.perfil, j.dEnt + m, 't');
+  const a = T(j.iniM), b = T(mSoltou), c = T(mRet), d = T(j.fimM);
+  if (a == null || b == null || c == null || d == null) return null;
+  return { freada: b - a, meio: c - b, saida: d - c, total: d - a };
+}
+
+/** LEITURA da perna que mais custa (texto curto de ação) a partir dos marcos típicos × referência. */
+function lerAcao(perna, dm) {
+  const minBaixa = dm.minimaKmh != null && dm.minimaKmh <= -MINIMA_CONTA_KMH;
+  if (perna === 'freada') {
+    if (dm.pisouM != null && dm.pisouM <= -FREOU_NO_PONTO_M) return 'frear ' + fmt(dm.pisouM, 0) + ' m mais tarde';
+    if (dm.kmhFimFreada != null && dm.kmhFimFreada <= -MINIMA_CONTA_KMH) return 'frear menos: chegou ' + fmt(dm.kmhFimFreada, 1) + ' km/h mais lento ao fim da freada';
+    return 'freada mais lenta sem causa clara nos marcos';
+  }
+  if (perna === 'meio') {
+    if (minBaixa) return 'carregar mais velocidade no meio: mínima ' + fmt(dm.minimaKmh, 1) + ' km/h abaixo';
+    return 'encurtar o trecho sem freio e sem acelerador';
+  }
+  if (minBaixa) return 'carregar mais velocidade na curva: mínima ' + fmt(dm.minimaKmh, 1) + ' km/h abaixo';
+  if (dm.retomadaM != null && dm.retomadaM >= FREOU_NO_PONTO_M) return 'voltar a acelerar ' + fmt(dm.retomadaM, 0) + ' m antes';
+  if (dm.kmhSaida != null && dm.kmhSaida <= -IGUAL_KMH) return 'acelerar mais cheio: saída ' + fmt(dm.kmhSaida, 1) + ' km/h abaixo com a mesma mínima';
+  return 'perda na reta sem causa clara na curva';
+}
+
+/**
+ * @param {object} pagina   PacoteVolta (a MESMA página da Frenagem: criarFrenagemDaSessao().pagina())
+ * @param {object} frenagem PacoteFrenagem (analisarFrenagemPorTrecho)
+ * @param {object} ponto    PacotePontoIdeal (analisarPontoIdeal) da MESMA página
+ */
+export function analisarCurvaInteira(pagina, frenagem, ponto) {
+  const vazio = (motivo) => ({ ok: false, motivo, igualS: IGUAL_S, minimo: MIN_TENDENCIA, comparadasMax: MELHORES_NA_TELA, trechos: [], top: [], soma: null });
+  if (!ponto || !ponto.ok) return vazio(ponto && ponto.motivo ? ponto.motivo : 'o Ponto ideal ainda não tem pacote');
+  if (!frenagem || !frenagem.ok) return vazio(frenagem && frenagem.motivo ? frenagem.motivo : 'a Frenagem ainda não tem pacote');
+  const lista = pagina && pagina.trechos && Array.isArray(pagina.trechos.lista) ? pagina.trechos.lista : [];
+  const voltas = pagina && Array.isArray(pagina.voltas) ? pagina.voltas : [];
+  const trechos = [];
+  for (let k = 0; k < ponto.trechos.length; k++) {
+    const t = ponto.trechos[k], tf = frenagem.trechos.find(x => x.i === t.i), tr = lista[t.i];
+    const seg = ponto.trechos[k + 1] || null, prox = seg ? lista[seg.i] : null;
+    const base = { i: t.i, nome: t.nome, ateNome: t.ateNome, prioridade: t.prioridade || null };
+    const fora = (motivo) => { trechos.push({ ...base, ok: false, motivo }); };
+    if (!t.melhor || !tf || !tr) { fora('sem volta válida medida neste trecho'); continue; }
+    const pfRef = tf.passagens.find(p => p.volta === t.melhor.volta);
+    if (!pfRef || !pfRef.freou || !pfRef.soltou || !pfRef.retomada || pfRef.soltou.m == null || pfRef.retomada.m == null) {
+      fora('a passagem de menor custo (V' + t.melhor.volta + ') não tem soltou/retomada medidos'); continue;
+    }
+    const iniM = t.janela.iniM || 0, fimProxM = t.janela.fimProxM || 0;
+    const jan = (volta) => janelaDaVolta(voltas.find(q => q.n === volta), tr, prox, iniM, fimProxM);
+    const jRef = jan(t.melhor.volta);
+    const mSoltou = pfRef.soltou.m, mRet = Math.max(pfRef.retomada.m, mSoltou);
+    const ref = jRef ? pernasDe(jRef, mSoltou, mRet) : null;
+    if (!ref || !(jRef.fimM > mRet)) { fora('sem o relógio da passagem de menor custo nesta janela'); continue; }
+    const marcosDe = (pf, j) => ({
+      pisouM: pf && pf.freou && pf.pisou ? num(pf.pisou.m) : null,
+      soltouM: pf && pf.freou && pf.soltou ? num(pf.soltou.m) : null,
+      minimaM: pf && pf.minima ? num(pf.minima.m) : null, minimaKmh: pf && pf.minima ? num(pf.minima.kmh) : null,
+      retomadaM: pf && pf.retomada ? num(pf.retomada.m) : null, kmhSaida: pf ? num(pf.kmhSaida) : null,
+      kmhFimFreada: j ? (() => { const q = emD(j.perfil, j.dEnt + mSoltou, 'kmh'); return q == null ? null : r1(q); })() : null,
+    });
+    const marcosRef = marcosDe(pfRef, jRef);
+    const passagens = [];
+    for (const p of t.passagens) {
+      if (!p.valida || p.totalS == null) continue;
+      const j = jan(p.volta), x = j ? pernasDe(j, mSoltou, mRet) : null;
+      if (!x) continue;
+      const pf = tf.passagens.find(q => q.volta === p.volta);
+      passagens.push({ volta: p.volta, ref: p.volta === t.melhor.volta, totalS: r3(x.total),
+        perda: { freada: r3(x.freada - ref.freada), meio: r3(x.meio - ref.meio), saida: r3(x.saida - ref.saida), total: r3(x.total - ref.total) },
+        marcos: marcosDe(pf, j), _j: j });
+    }
+    const comparadas = passagens.filter(p => !p.ref).sort((a, b) => a.volta - b.volta).slice(-MELHORES_NA_TELA);
+    const tipica = comparadas.length ? Object.fromEntries([...PERNAS, 'total'].map(q => [q, r3(mediana(comparadas.map(p => p.perda[q])))])) : null;
+    // marcos típicos × referência (mediana das diferenças de cada comparada)
+    const dif = (campo) => { const m = mediana(comparadas.map(p => (p.marcos[campo] != null && marcosRef[campo] != null ? p.marcos[campo] - marcosRef[campo] : null))); return m == null ? null : r1(m); };
+    const dm = { pisouM: dif('pisouM'), minimaM: dif('minimaM'), minimaKmh: dif('minimaKmh'), retomadaM: dif('retomadaM'), kmhSaida: dif('kmhSaida'), kmhFimFreada: dif('kmhFimFreada') };
+    let elo = null;
+    if (tipica) {
+      const maior = PERNAS.map(q => ({ perna: q, s: tipica[q] })).sort((a, b) => b.s - a.s)[0];
+      if (maior.s > IGUAL_S + 1e-9) elo = { perna: maior.perna, nome: NOME_DA_PERNA[maior.perna], s: maior.s, acao: lerAcao(maior.perna, dm) };
+    }
+    // mapa: os 3 marcos da referência e os típicos, todos sobre o traçado da referência (x,y do mapa da Visão geral)
+    const xy = (m) => { if (m == null) return null; const x = emD(jRef.perfil, jRef.dEnt + m, 'x'), y = emD(jRef.perfil, jRef.dEnt + m, 'y'); return x == null || y == null ? null : { x: r1(x), y: r1(y) }; };
+    const tip = (campo) => (dm[campo] != null && marcosRef[campo] != null ? r1(marcosRef[campo] + dm[campo]) : null);
+    const mapa = {
+      ancora: t.mapa && (t.mapa.apice || t.mapa.entrada) ? { ...(t.mapa.apice || t.mapa.entrada) } : xy(marcosRef.minimaM),
+      ref: { pisou: xy(marcosRef.pisouM), minima: xy(marcosRef.minimaM), retomada: xy(marcosRef.retomadaM) },
+      tipica: { pisou: xy(tip('pisouM')), minima: xy(tip('minimaM')), retomada: xy(tip('retomadaM')) },
+    };
+    // série do detalhe (referência + comparadas): km/h e perda acumulada a cada PASSO_SERIE_M da janela. Na perna da
+    // saída a posição da comparada acompanha a da referência em proporção (as duas janelas terminam na MESMA pisada da
+    // curva seguinte, com alguns metros de diferença de caminho) — a curva acumulada fecha exatamente na perda total.
+    const serieDe = (p) => {
+      const j = p._j, pts = [], tRef0 = emD(jRef.perfil, jRef.dEnt + iniM, 't'), t0 = emD(j.perfil, j.dEnt + iniM, 't');
+      const kS = (j.fimM - mRet) / (jRef.fimM - mRet);
+      for (let m = iniM; m <= jRef.fimM + 1e-9; m = Math.min(jRef.fimM, m + PASSO_SERIE_M)) {
+        const mP = m <= mRet ? m : mRet + (m - mRet) * kS;
+        const kmh = emD(j.perfil, j.dEnt + mP, 'kmh'), tp = emD(j.perfil, j.dEnt + mP, 't'), trf = emD(jRef.perfil, jRef.dEnt + m, 't');
+        pts.push({ m: r1(m), kmh: kmh == null ? null : r1(kmh), dS: tp == null || trf == null || t0 == null || tRef0 == null ? null : r3((tp - t0) - (trf - tRef0)) });
+        if (m >= jRef.fimM) break;
+      }
+      return { volta: p.volta, ref: p.ref, pts };
+    };
+    const refP = passagens.find(p => p.ref);
+    const series = [refP, ...comparadas].filter(Boolean).map(serieDe);
+    trechos.push({ ...base, ok: true, motivo: null,
+      refVolta: t.melhor.volta, refTotalS: r3(ref.total), refPernasS: { freada: r3(ref.freada), meio: r3(ref.meio), saida: r3(ref.saida) },
+      limites: { iniM: r1(iniM), soltouM: r1(mSoltou), retomadaM: r1(mRet), fimM: r1(jRef.fimM) },
+      marcosRef, difMarcos: dm, validas: passagens.length, comparadas: comparadas.map(p => p.volta),
+      regra: passagens.length >= MIN_TENDENCIA, faltam: Math.max(0, MIN_TENDENCIA - passagens.length),
+      tipica, elo, mapa, series, passagens: passagens.map(({ _j, ...p }) => p) });
+  }
+  const bons = trechos.filter(t => t.ok && t.tipica);
+  const soma = bons.length ? { n: bons.length, ...Object.fromEntries([...PERNAS, 'total'].map(q => [q, r3(bons.reduce((s, t) => s + t.tipica[q], 0))])) } : null;
+  const top = bons.filter(t => t.elo).sort((a, b) => b.elo.s - a.elo.s || a.i - b.i).slice(0, TOP)
+    .map(t => ({ i: t.i, nome: t.nome, perna: t.elo.perna, pernaNome: t.elo.nome, s: t.elo.s, acao: t.elo.acao }));
+  const nComp = bons.length ? Math.max(...bons.map(t => t.comparadas.length)) : 0;
+  return { ok: bons.length > 0, motivo: bons.length ? null : (trechos[0] && trechos[0].motivo) || 'nenhuma curva com passagem para comparar',
+    igualS: IGUAL_S, minimo: MIN_TENDENCIA, comparadasMax: MELHORES_NA_TELA, nComparadas: nComp, trechos, top, soma };
+}
+
+// a tela pede a cada repintura; a conta só roda quando o pacote do Ponto ideal é outro (o da casa é o mesmo objeto
+// enquanto nada mudou)
+const memo = new WeakMap();
+export function curvaInteiraDoPacote(pagina, frenagem, ponto) {
+  if (!ponto || typeof ponto !== 'object') return analisarCurvaInteira(pagina, frenagem, ponto);
+  const visto = memo.get(ponto);
+  if (visto && visto.fr === frenagem) return visto.pacote;
+  const pacote = analisarCurvaInteira(pagina, frenagem, ponto);
+  memo.set(ponto, { fr: frenagem, pacote });
+  return pacote;
+}
+
+export default { analisarCurvaInteira, curvaInteiraDoPacote, PERNAS, NOME_DA_PERNA, TOP, PASSO_SERIE_M };
