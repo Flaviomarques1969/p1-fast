@@ -1,11 +1,12 @@
 // ============================================================================
-// ponto-ideal-teste.js — passagens SINTÉTICAS para ver a aba «Ponto ideal» cheia (Flávio 10/11 ~00h: «quando nós tivermos
-// 30 voltas, 40, 50, 100 voltas, vai virar uma bagunça esse gráfico» → mapa de calor + 5 melhores).
+// apoio-ponto-ideal-sintetico.mjs — passagens SINTÉTICAS para PROVAR a aba «Ponto ideal» cheia (Flávio 10/11 ~00h: «quando
+// nós tivermos 30 voltas, 40, 50, 100 voltas, vai virar uma bagunça esse gráfico» → mapa de calor + 5 melhores).
+// PECA-DE-PROVA: chamado por tests/node-smoke-tv-ponto-ideal.mjs (e por cópias TEMPORÁRIAS da tela, só para foto).
 //
-// Não existe sessão gravada com 30+ passagens por curva; para conferir (e o Flávio ver) a tela cheia, este módulo multiplica
-// as voltas VÁLIDAS da página até N por curva, cada cópia com variação: o relógio da volta ganha ondas lentas (±0,08 s, curva e
-// reta variam separado), a velocidade ±2 km/h e a pisada ±8 m. É SÓ PARA TESTE: liga com ?pi-teste=N na TV do navegador ou
-// -ponto-teste N no app; o pacote sai marcado (teste = N) e a tela escreve «TESTE» no topo. Sem o pedido, nada disto roda.
+// Não existe sessão gravada com 30+ passagens por curva. A regra dura da casa proíbe tela com dado fictício
+// (docs/CONTRATO_DADOS.md), então isto NÃO mora em web/ e nenhuma tela do produto o importa: só a catraca e a cópia de
+// foto. Multiplica as voltas VÁLIDAS da página até N por curva, cada cópia com variação: o relógio ganha ondas lentas
+// (±0,08 s; curva e reta variam separado), a velocidade ±2 km/h e a pisada ±8 m.
 // Determinístico (mesma semente → mesmas passagens), para a foto e a catraca repetirem.
 // ============================================================================
 

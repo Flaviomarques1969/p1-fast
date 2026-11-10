@@ -1,5 +1,5 @@
 // GERADO por ios/p1fast-tv/tools/empacotar-cerebro.mjs — NÃO EDITAR À MÃO.
-// impressao-da-fonte: bb2382311343bbe7
+// impressao-da-fonte: bd77f7f7670c23fe
 // fontes (47): ios/p1fast-tv/tools/entrada-cerebro.js, ios/p1fast-tv/tools/replay-do-app.js, src/domain/geo.js, src/domain/velocidade.js, web/cockpit/arquivo-sessoes.js, web/cockpit/catalogo-treinos.js, web/cockpit/cockpit-state.js, web/cockpit/geo.js, web/cockpit/gps-fonte-unica.js, web/cockpit/historico-velocidades.js, web/cockpit/mensagens-pedagogicas.js, web/cockpit/pista-brasilia-commandbox.js, web/cockpit/pista-oficial-brasilia.js, web/cockpit/supabase-config.js, web/cockpit/trecho-detector.js, web/cockpit/treino-stint.js, web/cockpit/velocidade.js, web/command-box/cerebro/barra-freada.js, web/command-box/cerebro/catalogo-replay.js, web/command-box/cerebro/cerebro-freadas.js, web/command-box/cerebro/cerebro-frenagem-custo.js, web/command-box/cerebro/cerebro-frenagem-trecho.js, web/command-box/cerebro/cerebro-gps-tv.js, web/command-box/cerebro/cerebro-pagina-volta.js, web/command-box/cerebro/cerebro-replay.js, web/command-box/cerebro/cerebro-tv-blocos-gps.js, web/command-box/cerebro/cerebro-tv-sinal.js, web/command-box/cerebro/cerebro-tv-visoes.js, web/command-box/cerebro/chegada-gps.js, web/command-box/cerebro/comparacao-replay.js, web/command-box/cerebro/delta-trecho-historico.js, web/command-box/cerebro/freadas-mapa.js, web/command-box/cerebro/frenagem-outras-sessoes.js, web/command-box/cerebro/hora-do-gps.js, web/command-box/cerebro/lado-do-g.js, web/command-box/cerebro/traseira-giro.js, web/command-box/cerebro/trecho-dourado.js, web/command-box/cerebro/trechos-volta.js, web/command-box/cerebro/troca-marcha-g.js, web/command-box/cerebro/velocidades-extremas.js, web/command-box/cerebro/volta-sozinha.js, web/command-box/pista-cb-polyline.js, web/command-box/replay-escolha.js, web/command-box/replay-tv.js, web/command-box/tipos-curva-brasilia.js, web/command-box/trechos-brasilia.js, web/command-box/video-tv.js
 (() => {
   var __defProp = Object.defineProperty;
@@ -4159,6 +4159,7 @@
 
   // web/command-box/cerebro/cerebro-frenagem-custo.js
   var PONTOS_DA_PARABOLA = 25;
+  var MELHORES_NA_TELA = 5;
   var PRIORIDADE_FOLGA = 0.15;
   var r110 = (x) => Math.round(x * 10) / 10;
   var r25 = (x) => Math.round(x * 100) / 100;
@@ -4332,6 +4333,7 @@
       const faixaObs = melhor && melhor.pisouM != null ? { deM: r110(melhor.pisouM - FREOU_NO_PONTO_M), ateM: r110(melhor.pisouM + FREOU_NO_PONTO_M) } : null;
       const ultima = ok.reduce((a, p) => a == null || p.volta > a.volta ? p : a, null);
       const deixouS = ultima && melhor ? r39(ultima.totalS - melhor.totalS) : null;
+      const cinco = ok.slice().sort((a, b) => a.totalS - b.totalS || a.volta - b.volta).slice(0, MELHORES_NA_TELA).map((p) => p.volta);
       const comp = ok.filter((p) => p.curvaS != null && p.kmhSaida != null);
       let compromisso = null;
       if (comp.length && peso) {
@@ -4339,10 +4341,21 @@
         const pad = (a, b, m) => [a - Math.max(m, (b - a) * 0.25), b + Math.max(m, (b - a) * 0.25)];
         const [sDe, sAte] = pad(Math.min(...cs), Math.max(...cs), 0.1);
         const [kDe, kAte] = pad(Math.min(...ks), Math.max(...ks), 1);
+        const c5 = comp.filter((p) => cinco.includes(p.volta));
+        const [s5De, s5Ate] = pad(Math.min(...c5.map((p) => p.curvaS)), Math.max(...c5.map((p) => p.curvaS)), 0.1);
+        const [k5De, k5Ate] = pad(Math.min(...c5.map((p) => p.kmhSaida)), Math.max(...c5.map((p) => p.kmhSaida)), 1);
         const base = melhor && melhor.curvaS != null && melhor.kmhSaida != null ? melhor.curvaS - peso * melhor.kmhSaida : cs[0] - peso * ks[0];
         const linhas = [];
         for (let q = -6; q <= 6; q++) linhas.push({ deltaS: r110(q * 0.1), c: r4(base + q * 0.1) });
-        compromisso = { sDe: r25(sDe), sAte: r25(sAte), kDe: r110(kDe), kAte: r110(kAte), kmhPorS: r110(1 / peso), linhas };
+        compromisso = {
+          sDe: r25(sDe),
+          sAte: r25(sAte),
+          kDe: r110(kDe),
+          kAte: r110(kAte),
+          kmhPorS: r110(1 / peso),
+          linhas,
+          cinco: c5.length ? { sDe: r25(s5De), sAte: r25(s5Ate), kDe: r110(k5De), kAte: r110(k5Ate) } : null
+        };
       }
       const mIdeal = tendencia.idealM != null ? tendencia.idealM : melhor && melhor.pisouM != null ? melhor.pisouM : null;
       const jRef = melhor && melhor._j ? melhor._j : null;
@@ -4366,6 +4379,8 @@
         tendencia,
         compromisso,
         mapa: mapa2,
+        cinco,
+        validas: ok.length,
         passagens: passagens.map(({ _j, ...p }) => p),
         tendenciaVoltas: ok.slice().sort((a, b) => a.volta - b.volta).map((p) => ({ volta: p.volta, totalS: p.totalS, deltaS: p.deltaS }))
       });

@@ -175,7 +175,10 @@ struct PontoIdeal: Decodable {
     struct Tendencia: Decodable { let n: Int; let minimo: Int; let vale: Bool; let faltam: Int; let forma: String?
         let idealM: Double?; let faixa: Faixa?; let curva: [MS]? }
     struct Linha: Decodable { let deltaS: Double; let c: Double }
-    struct Compromisso: Decodable { let sDe: Double; let sAte: Double; let kDe: Double; let kAte: Double; let kmhPorS: Double; let linhas: [Linha] }
+    struct Caixa: Decodable { let sDe: Double; let sAte: Double; let kDe: Double; let kAte: Double }
+    /// `cinco` (10/11): enquadramento do B só das 5 melhores (modo «5 melhores»); nil em pacote antigo
+    struct Compromisso: Decodable { let sDe: Double; let sAte: Double; let kDe: Double; let kAte: Double; let kmhPorS: Double; let linhas: [Linha]
+        let cinco: Caixa? }
     struct Mapa: Decodable { let entrada: XY?; let apice: XY?; let ideal: XY?; let faixa: [XY?]? }
     struct Passagem: Decodable { let volta: Int; let valida: Bool; let freou: Bool; let pisouM: Double?; let kmhSaida: Double?
         let kmhFim: Double?; let curvaS: Double?; let retaS: Double?; let totalS: Double?; let deltaS: Double?; let empate: Bool; let melhor: Bool }
@@ -188,6 +191,9 @@ struct PontoIdeal: Decodable {
         let tendencia: Tendencia; let compromisso: Compromisso?; let mapa: Mapa
         let passagens: [Passagem]; let tendenciaVoltas: [VoltaTendencia]
         let veredito: String
+        /// 10/11 (Calor | 5 melhores): as 5 voltas de menor custo, da melhor para a 5ª (MELHORES_NA_TELA da conta) e quantas
+        /// passagens válidas medidas o trecho tem; opcionais para pacote antigo
+        let cinco: [Int]?; let validas: Int?
     }
     struct Resumo: Decodable { let deixouS: Double?; let ultimaVolta: Int?; let pesoMediano: Double? }
     let ok: Bool

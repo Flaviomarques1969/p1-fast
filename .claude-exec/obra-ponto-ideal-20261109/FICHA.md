@@ -59,3 +59,22 @@ Nada a migrar (TV web de DEV + app local).
 ## 09/11 ~00h — pergunta dele: «não seria melhor o mesmo critério dos outros quadros, a direita em cima é melhor?» → sim
 - Quadro B (web piGraficoB + app GraficoB): eixo do tempo na curva INVERTIDO (mais rápida à direita); «melhor ↗» no canto de cima à direita com fundo escuro (a linha verde da melhor passa ali) e obstáculo para as legendas; eixo «curva rápida →». Backups scratchpad 477fe1f0…/*.antes-b.
 - Catraca: seção 10 de node-smoke-tv-ponto-ideal.mjs desenha o B da web de verdade e confere direção em todas as curvas + fonte do app; 2 controles (eixo antigo reprova web e app). 41/0; smoke:tv-app SAIDA=0; fotos web-b-3 e sim-b (scratchpad 477fe1f0…); Apple TV reinstalada.
+
+## 10/11 ~00h — pedido: «com 30, 40, 50, 100 voltas vira bagunça → Calor (todas, padrão) | 5 melhores passagens por trecho»
+FEITO (não commitado; backups scratchpad 477fe1f0…/antes-calor/; território p1fast-calor-cinco):
+- cérebro cerebro-frenagem-custo.js: MELHORES_NA_TELA=5; por trecho `cinco` (voltas de menor custo, melhor→5ª), `validas`, `compromisso.cinco` (enquadramento do B só das 5).
+- tests/apoio-ponto-ideal-sintetico.mjs: multiplicarParaTeste(pagina, fr, N) — SÓ TESTE (regra dura: tela sem dado fictício; não mora em web/).
+- TV web (mockup): botão «Calor | 5 melhores» (piModo, padrão calor, data-pi-modo); cartão do mapa: calor = faixa de todas as passagens (cor = custo), 5 melhores = barras das 5; A e B calor = bolinhas laranja translúcidas (#FF8C42 .24, como a Frenagem «todas as voltas») + melhor verde; 5 melhores = só as 5 (B com c.cinco; A sem esticar a escala pela tendência, curva recortada pixClipA); tabela = as 5 melhores («5 DE N»), td/th padding 2px.
+- Fotos com 60 sintéticas: web-calor-60.png, web-cinco-60.png (antes do conserto), web-cinco-60b.png (DEPOIS, AINDA NÃO OLHADA). Medida: tabela termina 622,6 px × caixa 632,5 px = cabe.
+- Cópia de foto: python3 .claude-exec/obra-ponto-ideal-20261109/fazer-copia-teste.py 60 → _design-reference/.teste-ponto-calor-TEMP.html (APAGAR depois de fotografar; já apagada).
+FALTA: olhar web-cinco-60b; catraca (seção 11 em node-smoke-tv-ponto-ideal.mjs: cinco = 5 menores custos; calor desenha todas; 5 melhores desenha 5; tabela 5; controles) + ajustar seção 10 (passar modo 'cinco'); app (Cerebro.swift campos cinco/validas/compromisso.cinco; TelaPontoIdeal: botão modo focável, cartão, A, B, tabela; reempacotar cérebro; simulador; Apple TV); smoke:tv-app + smoke:arquitetura; commit; liberar território.
+
+## PONTO DE PARADA 1110-0008
+- Passe /Users/imac/.claude/retomadas/20261110-0008-p1fast.md; seguir do PRÓXIMO (olhar web-cinco-60b → catraca seção 11 → app → smokes → commit).
+
+## RETOMADA 1110-0008 (10/11 manhã) — passe × conferido
+- Conferido: código do passe presente (cérebro via auto-save 35dd83d0d; tela/tests sem commit); território p1fast-calor-cinco = esta janela (ttys010).
+- web-cinco-60b OLHADA: rótulos do A se atropelavam (desvio ±15 oscilava no fundo e desistia). Conserto: busca de vaga (2 lados, 0/±16/±32…, dentro do quadro, bolinhas = obstáculo) + rótulo curto «V48 +0,01 s» (empate/saída já na tabela). Foto web-cinco-60d (scratchpad 9328efc7…) limpa.
+- Catraca: seção 10 passa modo 'cinco' (eixo e.sAte); seção 11 nova (60 sintéticas): cinco = 5 menores custos; calor/5 no A, B, mapa; tabela «5 DE 60»; rótulos sem atropelo; app pela fonte; 6 controles reprovam. 55 ok, 0 falhas.
+- App: Cerebro.swift (Caixa, Compromisso.cinco, Trecho.cinco/validas); TelaPontoIdeal (botão Calor|5 melhores troca ao apertar; -ponto-modo cinco p/ prova; mapa/A/B/tabela). Cérebro reempacotado bd77f7f7670c23fe. Simulador: sim-calor.png e sim-cinco.png (scratchpad 9328efc7…) com 31/10 11h19 — certos.
+- smoke:tv-app SAIDA=0; smoke:arquitetura 70/0.

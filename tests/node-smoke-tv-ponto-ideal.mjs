@@ -17,9 +17,10 @@ import { gunzipSync } from 'node:zlib';
 import { criarCerebroGpsTv } from '../web/command-box/cerebro/cerebro-gps-tv.js';
 import { criarPaginaAoVivo } from '../web/command-box/cerebro/cerebro-pagina-volta.js';
 import { analisarFrenagemPorTrecho } from '../web/command-box/cerebro/cerebro-frenagem-trecho.js';
-import { analisarPontoIdeal, IGUAL_S, MIN_TENDENCIA, PRIORIDADE_FOLGA } from '../web/command-box/cerebro/cerebro-frenagem-custo.js';
+import { analisarPontoIdeal, IGUAL_S, MIN_TENDENCIA, PRIORIDADE_FOLGA, MELHORES_NA_TELA } from '../web/command-box/cerebro/cerebro-frenagem-custo.js';
 import { criarFrenagemDaSessao, criarPontoIdealDaSessao, VISOES } from '../web/command-box/cerebro/cerebro-tv-visoes.js';
 import { carregarSessaoReplay } from '../web/command-box/replay-tv.js';
+import { multiplicarParaTeste } from './apoio-ponto-ideal-sintetico.mjs';
 
 let ok = 0, fail = 0;
 const t = (nome, cond, extra) => { if (cond) { ok++; console.log('  ok ', nome); } else { fail++; console.log('  FAIL', nome, extra !== undefined ? JSON.stringify(extra) : ''); } };
@@ -212,12 +213,12 @@ t('sem frenagem: pacote vazio com o motivo, sem número inventado', vazio.ok ===
 // ── 10. quadro B: melhor no canto de CIMA À DIREITA (Flávio 09/11 ~23h5x: «o mesmo critério dos outros quadros») ──
 console.log('10. quadro B: curva mais rápida à direita, saída mais forte em cima (web desenhada de verdade + app pela fonte)');
 const html = readFileSync(new URL('../_design-reference/mockup-command-box-vista-piloto.html', import.meta.url), 'utf8');
-const ini = html.indexOf('function piGraficoB(t){'), fim = html.indexOf('function piCartao(', ini);
+const ini = html.indexOf('function piGraficoB(t, modo){'), fim = html.indexOf('function piCartao(', ini);
 const fonteB = html.slice(ini, fim);
 const numBRt = (v, c) => (c == null ? String(v) : Number(v).toFixed(c)).replace('.', ',');
 const montarB = (src) => new Function('numBR', 'MONO', 'esc', src + '; return piGraficoB;')(numBRt, '', String);
 // desenha o B de cada curva da gravação e lê onde cada bolinha caiu
-const bolinhas = (fn, tr) => { const svg = fn(tr); const out = [];
+const bolinhas = (fn, tr) => { const svg = fn(tr, 'cinco'); const out = [];   // 31/10 tem ≤ 5 válidas: as 5 = todas
   for (const m of svg.matchAll(/<circle cx="([\d.-]+)" cy="([\d.-]+)"/g)) out.push({ x: +m[1], y: +m[2] }); return out; };
 const direcaoOk = (fn) => P.trechos.every(tr => {
   const ps = tr.passagens.filter(p => p.valida && p.curvaS != null && p.kmhSaida != null), b = bolinhas(fn, tr);
@@ -226,13 +227,88 @@ const direcaoOk = (fn) => P.trechos.every(tr => {
 });
 t('web: em toda curva, quem passou mais rápido na curva fica mais à DIREITA e quem saiu mais forte fica mais em CIMA', ini > 0 && direcaoOk(montarB(fonteB)));
 t('web: a frase «melhor ↗» fica no canto de cima à direita e o eixo diz «curva rápida →»', /text-anchor="end" fill="#3FE08C" font-size="11.5">melhor: curva rápida e saída forte ↗/.test(fonteB) && fonteB.includes('>curva rápida →</text>') && !fonteB.includes('↖'));
-const fonteBvelha = fonteB.replace('L + (c.sAte - v) / (c.sAte - c.sDe)', 'L + (v - c.sDe) / (c.sAte - c.sDe)');
+const fonteBvelha = fonteB.replace('L + (e.sAte - v) / (e.sAte - e.sDe)', 'L + (v - e.sDe) / (e.sAte - e.sDe)');
 t('controle: o eixo antigo (curva rápida à esquerda) reprova a régua de cima', fonteBvelha !== fonteB && !direcaoOk(montarB(fonteBvelha)));
 const swiftB = readFileSync(new URL('../ios/p1fast-tv/Sources/TelaPontoIdeal.swift', import.meta.url), 'utf8');
-const appInvertido = (src) => /func X\(_ v: Double\) -> CGFloat \{ L \+ \(c\.sAte - v\) \/ \(c\.sAte - c\.sDe\) \* \(W - L - R\) \}/.test(src)
+const appInvertido = (src) => /func X\(_ v: Double\) -> CGFloat \{ L \+ \(e\.sAte - v\) \/ \(e\.sAte - e\.sDe\) \* \(W - L - R\) \}/.test(src)
   && src.includes('"melhor: curva rápida e saída forte ↗", W - R - 6') && src.includes('"curva rápida →"') && !src.includes('↖');
 t('app: o mesmo eixo invertido e as mesmas frases da web', appInvertido(swiftB));
-t('controle: o app com o eixo antigo reprova', !appInvertido(swiftB.replace('L + (c.sAte - v) / (c.sAte - c.sDe)', 'L + (v - c.sDe) / (c.sAte - c.sDe)')));
+t('controle: o app com o eixo antigo reprova', !appInvertido(swiftB.replace('L + (e.sAte - v) / (e.sAte - e.sDe)', 'L + (v - e.sDe) / (e.sAte - e.sDe)')));
+
+// ── 11. CALOR | 5 MELHORES (Flávio 10/11 ~00h: «com 30, 40, 50, 100 voltas vira bagunça») ──
+// 60 passagens por curva SINTÉTICAS (tests/apoio-ponto-ideal-sintetico.mjs — só teste, nunca tela do produto), e a tela web
+// DESENHADA de verdade (piMapa, A, B e cartão tirados do HTML, com a mesma conta).
+console.log('11. Calor (todas) | 5 melhores (as de menor custo): conta + tela web com 60 passagens sintéticas');
+const N60 = 60, m60 = multiplicarParaTeste(pagina, fr, N60), P60 = analisarPontoIdeal(m60.pagina, m60.fr);
+t('5 melhores = ' + MELHORES_NA_TELA + ' (fonte única na conta)', MELHORES_NA_TELA === 5);
+// régua própria: ordena as válidas medidas pelo custo (empate → volta mais antiga) e pega as 5
+const cincoRegua = (tr) => tr.passagens.filter(p => p.valida && p.totalS != null).sort((a, b) => a.totalS - b.totalS || a.volta - b.volta).slice(0, 5).map(p => p.volta);
+const cincoBate = (PP) => PP.ok && PP.trechos.length > 0 && PP.trechos.every(tr => Array.isArray(tr.cinco) && tr.cinco.join() === cincoRegua(tr).join());
+t('cada curva com ' + N60 + ' passagens: a conta entrega as 5 de MENOR custo, da melhor para a 5ª, e conta as válidas',
+  cincoBate(P60) && P60.trechos.every(tr => tr.validas === tr.passagens.filter(p => p.valida && p.totalS != null).length && tr.validas >= 50 && tr.cinco[0] === tr.melhor.volta),
+  P60.trechos.map(tr => [tr.nome, tr.validas, tr.cinco]));
+const contaPior = await contaDe([['a.totalS - b.totalS || a.volta - b.volta', 'b.totalS - a.totalS || a.volta - b.volta']]);
+t('controle: a conta pegando as 5 PIORES reprova a régua das 5', !cincoBate(contaPior.analisarPontoIdeal(m60.pagina, m60.fr)));
+// enquadramento do B das 5: cerca as 5 (e é mais justo que o de todas)
+t('B das 5: enquadramento só delas, cercando as 5', P60.trechos.every(tr => { const c5 = tr.compromisso && tr.compromisso.cinco; if(!c5) return false;
+  return tr.cinco.every(v => { const p = tr.passagens.find(q => q.volta === v); return p.curvaS >= c5.sDe && p.curvaS <= c5.sAte && p.kmhSaida >= c5.kDe && p.kmhSaida <= c5.kAte; })
+    && c5.sAte - c5.sDe <= tr.compromisso.sAte - tr.compromisso.sDe + 1e-9; }));
+
+// a tela web: as funções do Ponto ideal tiradas do HTML (piCurto … piCartao), com o mínimo de apoio de fora
+const iniT = html.indexOf('function piCurto('), fimT = html.indexOf('function htmlPontoIdeal(', iniT);
+const montarTela = (src) => new Function('numBR', 'MONO', 'esc', 'PI_COR', 'PI_PR', 'lerMatriz', 'trackD', 'aplicar', 'VB_TV',
+  src + '; return { piMapa, piGraficoA, piGraficoB, piCartao };')(numBRt, '', String, { curva: '#D4AF37', reta: '#38BDF8', ruim: '#FF8A7A', equilibrio: '#aaa' }, {},
+  () => ({ a: 1, b: 0, c: 0, d: 1, e: 0, f: 0 }), () => 'M0 0 L1000 1000', (m, x, y) => [x, y], '0 0 1000 1000');
+const fonteTela = html.slice(iniT, fimT), tela = iniT > 0 && fimT > iniT ? montarTela(fonteTela) : null;
+const conta = (svg, re) => (svg.match(re) || []).length;
+const elegA = (tr) => tr.passagens.filter(p => p.valida && p.freou && p.pisouM != null && p.deltaS != null);
+const elegB = (tr) => tr.passagens.filter(p => p.valida && p.curvaS != null && p.kmhSaida != null);
+const telaBate = (T) => !!T && P60.trechos.every(tr => {
+  const aC = T.piGraficoA(tr, P60, 'calor'), a5 = T.piGraficoA(tr, P60, 'cinco'), bC = T.piGraficoB(tr, 'calor'), b5 = T.piGraficoB(tr, 'cinco');
+  const voltasA5 = [...a5.matchAll(/data-pix-volta="(\d+)"/g)].map(m => +m[1]).sort((x, y) => x - y).join();
+  const cincoA = tr.cinco.filter(v => elegA(tr).some(p => p.volta === v)).sort((x, y) => x - y).join();
+  return conta(aC, /data-pix-calor="/g) === elegA(tr).filter(p => !p.melhor).length && conta(aC, /data-pix-volta="/g) === 1   // calor: todas + a melhor
+    && conta(a5, /data-pix-calor="/g) === 0 && voltasA5 === cincoA                                                         // 5: só as 5
+    && conta(bC, /data-pix-calor="/g) === elegB(tr).filter(p => !p.melhor).length && conta(bC, /<circle cx="/g) === 1
+    && conta(b5, /data-pix-calor="/g) === 0 && conta(b5, /<circle cx="/g) === tr.cinco.filter(v => elegB(tr).some(p => p.volta === v)).length;
+});
+t('A e B: Calor desenha TODAS as passagens (+ a melhor cheia); 5 melhores desenha só as 5', telaBate(tela));
+const mapaBate = (T) => !!T && ['calor', 'cinco'].every(modo => { const svg = T.piMapa(P60, 0, modo);
+  return (modo === 'calor'
+    ? conta(svg, /data-pix-calor="/g) === P60.trechos.reduce((a, tr) => a + tr.tendenciaVoltas.length, 0) && svg.includes(P60.trechos[0].tendenciaVoltas.length + ' passagens')
+    : conta(svg, /data-pix-calor="/g) === 0 && P60.trechos.every(tr => tr.cinco.every(v => svg.includes('>V' + v + '</text>')))); });
+t('cartões do mapa: Calor = faixa com todas as passagens («N passagens»); 5 melhores = as 5 voltas', mapaBate(tela));
+const tabBate = (T) => !!T && P60.trechos.every(tr => { const h = T.piCartao(tr, P60), linhas = [...h.matchAll(/<tr class="[^"]*"><td>V(\d+)<\/td>/g)].map(m => +m[1]);
+  return h.includes('>5 DE ' + tr.validas + '<') && linhas.join() === tr.cinco.join(); });
+t('tabela: as 5 melhores em ordem, título «5 DE ' + N60 + '»', tabBate(tela) && P60.trechos.some(tr => tr.validas === N60), P60.trechos.map(tr => tr.validas));
+// rótulos do A (5 melhores): nenhum por cima de outro (mesma conta de largura da tela: 7,6 por letra + 4)
+const rotA = (svg) => [...svg.matchAll(/<text x="([\d.-]+)" y="([\d.-]+)" text-anchor="(start|end)" font-size="12.5"[^>]*>([^<]+)<\/text>/g)]
+  .map(m => { const w = m[4].length * 7.6 + 4, x = +m[1]; return { x0: m[3] === 'start' ? x : x - w, w, y: +m[2] }; });
+const semAtropelo = (T) => !!T && P60.trechos.every(tr => { const r = rotA(T.piGraficoA(tr, P60, 'cinco'));
+  return r.length === tr.cinco.filter(v => elegA(tr).some(p => p.volta === v)).length
+    && r.every((a, i) => r.every((b, j) => i >= j || !(a.x0 < b.x0 + b.w && a.x0 + a.w > b.x0 && Math.abs(a.y - b.y) < 15))); });
+t('A (5 melhores): nenhum rótulo por cima de outro, em nenhuma curva', semAtropelo(tela));
+// controles: cada régua de tela reprova a tela errada
+const telaSemFiltro = fonteTela.replace("(calor || (t.cinco || []).indexOf(p.volta) >= 0)", 'true');
+t('controle: A desenhando todas no modo 5 melhores reprova', telaSemFiltro !== fonteTela && !telaBate(montarTela(telaSemFiltro)));
+const telaTabVelha = fonteTela.replace("'5 DE ' + t.validas", "'VOLTA'");
+t('controle: tabela sem «5 DE N» reprova', telaTabVelha !== fonteTela && !tabBate(montarTela(telaTabVelha)));
+const telaRotVelho = fonteTela.replace('var dy = (k % 2 ? 1 : -1) * Math.ceil(k / 2) * 16;', 'var dy = 0;').replace("|| bate(a, yy)) return;", ') return;');
+t('controle: rótulo sem procurar vaga (fica na altura da bolinha) reprova', telaRotVelho !== fonteTela && !semAtropelo(montarTela(telaRotVelho)));
+
+// o app da Apple TV (fonte): lê cinco/validas/compromisso.cinco do MESMO pacote e espelha os dois modos (a conta não mora lá)
+const swiftCerebro = readFileSync(new URL('../ios/p1fast-tv/Sources/Cerebro.swift', import.meta.url), 'utf8');
+const appModos = (tela, modelo) => /let cinco: \[Int\]\?; let validas: Int\?/.test(modelo) && /let cinco: Caixa\?/.test(modelo)
+  && /@State private var modo: String = UserDefaults\.standard\.string\(forKey: "ponto-modo"\) == "cinco" \? "cinco" : "calor"/.test(tela)   // abre no Calor
+  && tela.includes('("calor", "Calor"), ("cinco", "5 melhores")') && tela.includes('Button { modo = m }')
+  && (tela.match(/calor \|\| cinco\.contains\(\$0\.volta\)/g) || []).length === 2                                         // A e B filtram as 5
+  && tela.includes('let e = !calor && c.cinco != nil ? c.cinco! :')                                                        // B enquadra as 5
+  && tela.includes('let tv = (t.cinco ?? []).compactMap') && tela.includes('passagens", bx0 + (CW - 24) / 2')               // mapa: 5 | faixa
+  && tela.includes('"5 DE \\(t.validas!)"') && tela.includes('ForEach(linhas, id: \\.volta)')                               // tabela das 5
+  && tela.includes('let dy = CGFloat(k % 2 == 1 ? 1 : -1) * CGFloat((k + 1) / 2) * 16');                                   // vaga do rótulo
+t('app: mesmos dois modos (abre no Calor; A, B, mapa e tabela pelas 5 da conta; rótulo do A procura vaga)', appModos(swiftB, swiftCerebro));
+t('controle: app com a tabela de TODAS as passagens reprova', !appModos(swiftB.replace('ForEach(linhas, id: \\.volta)', 'ForEach(t.passagens, id: \\.volta)'), swiftCerebro));
+t('controle: app abrindo em «5 melhores» reprova', !appModos(swiftB.replace('== "cinco" ? "cinco" : "calor"', '== "calor" ? "calor" : "cinco"'), swiftCerebro));
 
 console.log(`\n${ok} ok, ${fail} falha${fail === 1 ? '' : 's'}`);
 process.exit(fail ? 1 : 0);

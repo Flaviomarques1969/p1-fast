@@ -10320,6 +10320,8 @@ html,body{
      mapa da pista do tamanho da visão geral com a tendência de cada curva · A ponto × custo · B mapa de compromisso */
   .pix{display:flex;flex-direction:column;height:100%;gap:8px;}
   .pix-topo{display:flex;align-items:center;gap:18px;padding-bottom:8px;border-bottom:1px solid var(--hairline);}
+  /* Calor | 5 melhores (Flávio 10/11 ~00h): o mesmo botão das curvas, separado por um filete */
+  .pix-modo{padding-left:14px;border-left:1px solid var(--hairline);}
   .pix-resumo{margin-left:auto;font-size:12.5px;color:var(--text-2);white-space:nowrap;}
   .pix-resumo b{font:600 15px 'JetBrains Mono','SF Mono',Menlo,monospace;color:var(--text-1);margin:0 3px;}
   .pix-grade{flex:1;min-height:0;display:grid;grid-template-columns:660px 1fr;gap:12px;}
@@ -10339,9 +10341,9 @@ html,body{
   .pix-nota{font-size:11.5px;line-height:1.45;color:var(--text-3);margin-top:6px;}
   .pix-nota b{color:var(--text-2);font-weight:600;}
   .pix-tab{width:100%;border-collapse:collapse;font:12px 'JetBrains Mono','SF Mono',Menlo,monospace;}
-  .pix-tab th{font:600 10px 'Helvetica Neue',sans-serif;letter-spacing:.1em;color:var(--text-3);text-align:right;padding:3px 4px;border-bottom:1px solid rgba(245,240,224,.08);}
+  .pix-tab th{font:600 10px 'Helvetica Neue',sans-serif;letter-spacing:.1em;color:var(--text-3);text-align:right;padding:2px 4px;border-bottom:1px solid rgba(245,240,224,.08);}
   .pix-tab th:first-child,.pix-tab td:first-child{text-align:left;}
-  .pix-tab td{text-align:right;padding:4px 4px;color:var(--text-2);border-bottom:1px solid rgba(245,240,224,.04);}
+  .pix-tab td{text-align:right;padding:2px 4px;color:var(--text-2);border-bottom:1px solid rgba(245,240,224,.04);}
   .pix-tab tr.melhor td{color:#3FE08C;} .pix-tab tr.desc td{color:var(--text-3);text-decoration:line-through;}
   .pix-tab td.emp{color:var(--text-1);}
   .frx-disp{width:100%;height:auto;display:block;}
@@ -10372,7 +10374,7 @@ html,body{
     var NS = 'http://www.w3.org/2000/svg';
     var replay = !!window.__modoReplayTv;
     var visao = visaoDe(new URLSearchParams(location.search).get('visao'));
-    var frenagem = criarFrenagemDaSessao(), ponto = criarPontoIdealDaSessao(frenagem), leitor = criarLeitorMotor(), curvaSel = null, voltaSel = null, ultimoHtml = null, sessaoVista = 0;
+    var frenagem = criarFrenagemDaSessao(), ponto = criarPontoIdealDaSessao(frenagem), leitor = criarLeitorMotor(), piModo = 'calor', curvaSel = null, voltaSel = null, ultimoHtml = null, sessaoVista = 0;
     // botão «todas as voltas» (item 8, 09/11): só baixa as outras sessões quando apertado; a carga e a conta são de
     // web/command-box/cerebro/frenagem-outras-sessoes.js (a MESMA peça do app da Apple TV). Aqui só se liga e desenha.
     var outras = null, outrasLigado = false;
@@ -10446,6 +10448,8 @@ html,body{
     });
     painel.addEventListener('click', function(ev){
       if(ev.target.closest('[data-frx-acao="outras"]')){ ligarOutras(); return; }
+      var bm = ev.target.closest('[data-pi-modo]');
+      if(bm){ piModo = bm.getAttribute('data-pi-modo') === 'cinco' ? 'cinco' : 'calor'; pintar(true); return; }
       var bv = ev.target.closest('[data-volta]');
       if(bv){ voltaSel = +bv.getAttribute('data-volta'); pintar(true); return; }
       var b = ev.target.closest('[data-curva]'); if(!b) return;
@@ -10844,7 +10848,7 @@ html,body{
     var PI_PR = { saida: 'a saída manda', tempo: 'o tempo na curva manda', equilibrio: 'saída e tempo pesam parecido' };
     function piCurto(n){ return String(n || '').replace(/^CURVA\s+(DA\s+|DO\s+)?/i, ''); }
     function piPasso(r){ var ps = [0.05, 0.1, 0.2, 0.5, 1, 2, 5]; for(var k = 0; k < ps.length; k++) if(r / ps[k] <= 6) return ps[k]; return 10; }
-    function piMapa(P, i){
+    function piMapa(P, i, modo){
       var m = lerMatriz(), d = trackD();
       if(!m || !d) return '<div class="pix-nota">Mapa da pista indisponível nesta tela.</div>';
       var tr = 'matrix(' + [m.a, m.b, m.c, m.d, m.e, m.f].join(' ') + ')', vb = VB_TV.split(' ').map(Number);
@@ -10879,9 +10883,25 @@ html,body{
         var dl = t.ultima && t.ultima.deixouS != null ? t.ultima.deixouS : null;
         cartoes += '<text x="' + (x0 + 12).toFixed(1) + '" y="' + (y0 + 47).toFixed(1) + '" font-size="15" fill="' + (dl == null ? 'rgba(245,240,224,.4)' : dl <= P.igualS + 1e-9 ? '#3FE08C' : PI_COR.ruim) + '" font-family="JetBrains Mono, SF Mono, Menlo, monospace">' +
           (dl == null ? 'sem volta medida' : 'V' + t.ultima.volta + (dl <= P.igualS + 1e-9 ? ' na melhor' : ' +' + numBR(dl, 2) + ' s')) + '</text>';
-        // barras: custo acima do melhor de cada volta válida (0 = melhor); altura relativa ao pior do trecho
-        var tv = t.tendenciaVoltas || [], mx = Math.max(0.1, Math.max.apply(null, tv.map(function(q){ return q.deltaS || 0; }).concat([0])));
-        var bx0 = x0 + 12, bw = (CW - 24) / Math.max(1, tv.length), base = y0 + 56, alt = CH - 76;
+        // CALOR (padrão): uma faixa com TODAS as passagens válidas em ordem, cor = custo acima da melhor (verde = na melhor,
+        // vermelho mais forte = mais longe) — cabe 100 passagens. 5 MELHORES: barras das 5 de menor custo, da melhor para a 5ª.
+        var tvAll = t.tendenciaVoltas || [], mx = Math.max(0.1, Math.max.apply(null, tvAll.map(function(q){ return q.deltaS || 0; }).concat([0])));
+        var bx0 = x0 + 12, base = y0 + 56, alt = CH - 76;
+        if(modo !== 'cinco'){
+          var cw = (CW - 24) / Math.max(1, tvAll.length), gap = cw >= 8 ? 2 : cw >= 4 ? 1 : 0;
+          tvAll.forEach(function(q, k){
+            var d = q.deltaS || 0, emp = d <= P.igualS + 1e-9;
+            cartoes += '<rect data-pix-calor="' + q.volta + '" x="' + (bx0 + k * cw).toFixed(2) + '" y="' + base.toFixed(1) + '" width="' + Math.max(0.8, cw - gap).toFixed(2) + '" height="' + alt + '" rx="' + (gap ? 1.5 : 0) + '" fill="' +
+              (emp ? '#3FE08C' : 'rgba(255,138,122,' + (0.18 + 0.72 * Math.min(1, d / mx)).toFixed(2) + ')') + '"/>';
+          });
+          var rotC = tvAll.length <= 6 ? tvAll.map(function(q, k){ return [bx0 + k * cw + cw / 2, 'middle', 'V' + q.volta]; })
+            : tvAll.length ? [[bx0, 'start', 'V' + tvAll[0].volta], [bx0 + (CW - 24) / 2, 'middle', tvAll.length + ' passagens'], [bx0 + CW - 24, 'end', 'V' + tvAll[tvAll.length - 1].volta]] : [];
+          rotC.forEach(function(r){ cartoes += '<text x="' + r[0].toFixed(1) + '" y="' + (y0 + CH - 5).toFixed(1) + '" text-anchor="' + r[1] + '" font-size="14" fill="rgba(245,240,224,.5)" font-family="JetBrains Mono, SF Mono, Menlo, monospace">' + r[2] + '</text>'; });
+          cartoes += '</g>';
+          return;
+        }
+        var tv = (t.cinco || []).map(function(v){ return tvAll.find(function(q){ return q.volta === v; }); }).filter(Boolean);
+        var bw = (CW - 24) / Math.max(1, tv.length);
         tv.forEach(function(q, k){
           var hh = Math.max(2.5, (q.deltaS || 0) / mx * alt), emp = (q.deltaS || 0) <= P.igualS + 1e-9;
           cartoes += '<rect x="' + (bx0 + k * bw + 2).toFixed(1) + '" y="' + base.toFixed(1) + '" width="' + Math.max(3, bw - 5).toFixed(1) + '" height="' + hh.toFixed(1) + '" rx="1.5" fill="' + (emp ? '#3FE08C' : 'rgba(255,138,122,.75)') + '"/>' +
@@ -10893,16 +10913,19 @@ html,body{
       return s.replace('viewBox="' + VB_TV + '"', 'viewBox="' + vbN + '"') + cartoes + '</svg>';
     }
     // A · ponto de freada × CUSTO (s acima da melhor), com a pilha curva (ouro) + reta (ciano)
-    function piGraficoA(t, P){
-      var W = 616, H = 292, L = 50, R = 12, T = 40, B = 30;
-      var mel = t.melhor, ps = t.passagens.filter(function(p){ return p.valida && p.freou && p.pisouM != null && p.deltaS != null; });
+    function piGraficoA(t, P, modo){
+      var W = 616, H = 292, L = 50, R = 12, T = 40, B = 30, calor = modo !== 'cinco';
+      // CALOR: todas as passagens (bolinha laranja translúcida, como o «todas as voltas» da Frenagem: onde acumula, esquenta) +
+      // a melhor em verde. 5 MELHORES: só as 5 de menor custo (t.cinco), com a pilha curva + reta de cada uma.
+      var mel = t.melhor, ps = t.passagens.filter(function(p){ return p.valida && p.freou && p.pisouM != null && p.deltaS != null && (calor || (t.cinco || []).indexOf(p.volta) >= 0); });
       var s = '<svg class="pix-svg" viewBox="0 0 ' + W + ' ' + H + '" preserveAspectRatio="xMidYMid meet" data-pix="grafico-a">';
       if(!mel || ps.length < 1) return s + '<text x="' + W / 2 + '" y="' + H / 2 + '" text-anchor="middle" fill="rgba(245,240,224,.4)" font-size="14">sem passagem válida medida</text></svg>';
       var td = t.tendencia, fx = t.faixa;
       var xs = ps.map(function(p){ return p.pisouM; }), ys = [0, P.igualS];
-      ps.forEach(function(p){ ys.push(p.deltaS, p.curvaS - mel.curvaS); });
+      ps.forEach(function(p){ ys.push(p.deltaS); if(!calor) ys.push(p.curvaS - mel.curvaS); });
       if(fx) xs.push(fx.deM, fx.ateM);
-      if(td && td.curva) td.curva.forEach(function(c){ xs.push(c.m); ys.push(c.s - mel.totalS); });
+      // 5 melhores: a escala de segundos é só delas (a curva de tendência sai recortada na borda, não estica a escala)
+      if(td && td.curva) td.curva.forEach(function(c){ xs.push(c.m); if(calor) ys.push(c.s - mel.totalS); });
       var a0 = Math.min.apply(null, xs) - 5, a1 = Math.max.apply(null, xs) + 5, b0 = Math.min.apply(null, ys), b1 = Math.max.apply(null, ys);
       var fol = Math.max((b1 - b0) * 0.12, 0.03); b0 -= fol; b1 += fol;
       function X(v){ return L + (v - a0) / (a1 - a0) * (W - L - R); }
@@ -10922,9 +10945,15 @@ html,body{
       if(fx){ var f0 = X(fx.deM), f1 = X(fx.ateM);
         s += '<rect data-pix="faixa" x="' + f0.toFixed(1) + '" y="' + T + '" width="' + Math.max(2, f1 - f0).toFixed(1) + '" height="' + (H - T - B) + '" fill="rgba(63,224,140,.08)" stroke="rgba(63,224,140,.45)" stroke-dasharray="3 3"/>'; }
       if(td && td.curva){
-        s += '<path data-pix="tendencia" d="' + td.curva.map(function(c, k){ return (k ? 'L' : 'M') + X(c.m).toFixed(1) + ' ' + Y(c.s - mel.totalS).toFixed(1); }).join(' ') + '" fill="none" stroke="#3FE08C" stroke-width="2.2" stroke-opacity=".85"/>';
+        s += '<defs><clipPath id="pixClipA"><rect x="' + L + '" y="' + T + '" width="' + (W - L - R) + '" height="' + (H - T - B) + '"/></clipPath></defs>' +
+          '<path data-pix="tendencia" clip-path="url(#pixClipA)" d="' + td.curva.map(function(c, k){ return (k ? 'L' : 'M') + X(c.m).toFixed(1) + ' ' + Y(c.s - mel.totalS).toFixed(1); }).join(' ') + '" fill="none" stroke="#3FE08C" stroke-width="2.2" stroke-opacity=".85"/>';
       }
       var rotulos = [];
+      if(calor){
+        ps.forEach(function(p){ if(!p.melhor) s += '<circle data-pix-calor="' + p.volta + '" cx="' + X(p.pisouM).toFixed(1) + '" cy="' + Y(p.deltaS).toFixed(1) + '" r="7" fill="#FF8C42" fill-opacity=".24"/>'; });
+        ps = ps.filter(function(p){ return p.melhor; });   // só a melhor ganha bolinha cheia e legenda
+      }
+      ps.forEach(function(p){ rotulos.push([X(p.pisouM) - 9, Y(p.deltaS) + 4, 18]); });
       ps.sort(function(p, q){ return q.deltaS - p.deltaS; }).forEach(function(p){
         var x = X(p.pisouM), dc = p.curvaS - mel.curvaS, y0 = Y(0), y1 = Y(dc), y2 = Y(p.deltaS);
         if(!p.melhor){
@@ -10933,45 +10962,60 @@ html,body{
         }
         var cor = p.melhor ? '#3FE08C' : p.empate ? '#F5F0E0' : 'rgba(245,240,224,.85)';
         s += '<circle data-pix-volta="' + p.volta + '" cx="' + x.toFixed(1) + '" cy="' + y2.toFixed(1) + '" r="8" fill="' + cor + '" stroke="#02030A" stroke-width="2"/>';
-        var lado = x > W - 200 ? -1 : 1, larg = 190, rx0 = lado > 0 ? x + 13 : x - 13 - larg, ry = y2 + 4, voltas = 0;
-        while(voltas++ < 8 && rotulos.some(function(r){ return rx0 < r[0] + r[2] && rx0 + larg > r[0] && Math.abs(ry - r[1]) < 15; })) ry += ry + 15 > H - B ? -15 : 15;
+        // vaga do rótulo: o lado preferido e depois o outro, alturas crescentes (0, +15, −15, +30…), sempre dentro do quadro;
+        // obstáculos = rótulos já postos + bolinhas (antes: o desvio alternava +15/−15 no fundo e desistia em cima do vizinho)
+        // rótulo curto: volta + custo (empate e saída já estão na tabela ao lado); largura medida pelo texto
+        var txt = 'V' + p.volta + (p.melhor ? ' · melhor' : ' ' + numBR(p.deltaS, 2, true) + ' s'), larg = txt.length * 7.6 + 4, pref = x > W - larg - 20 ? -1 : 1, lado = pref, rx0 = 0, ry = y2 + 4, achou = false;
+        var bate = function(a, yy){ return rotulos.some(function(r){ return a < r[0] + r[2] && a + larg > r[0] && Math.abs(yy - r[1]) < 16; }); };
+        for(var k = 0; k < 25 && !achou; k++){
+          var dy = (k % 2 ? 1 : -1) * Math.ceil(k / 2) * 16;
+          [pref, -pref].forEach(function(ld){ if(achou) return; var a = ld > 0 ? x + 13 : x - 13 - larg, yy = y2 + 4 + dy;
+            if(a < L - 40 || a + larg > W + 4 || yy < T + 11 || yy > H - B - 2 || bate(a, yy)) return;
+            achou = true; lado = ld; rx0 = a; ry = yy; });
+        }
+        if(!achou){ rx0 = pref > 0 ? x + 13 : x - 13 - larg; ry = y2 + 4; }
         rotulos.push([rx0, ry, larg]);
         if(Math.abs(ry - (y2 + 4)) > 1) s += '<line x1="' + x.toFixed(1) + '" y1="' + y2.toFixed(1) + '" x2="' + (x + lado * 11).toFixed(1) + '" y2="' + (ry - 4).toFixed(1) + '" stroke="rgba(245,240,224,.35)"/>';
-        s += '<text x="' + (x + lado * 13).toFixed(1) + '" y="' + ry.toFixed(1) + '" text-anchor="' + (lado > 0 ? 'start' : 'end') + '" font-size="12.5" fill="' + (p.melhor ? '#3FE08C' : '#F5F0E0') + '" ' + MONO + '>V' + p.volta +
-          (p.melhor ? ' · melhor' : ' · ' + numBR(p.deltaS, 2, true) + ' s' + (p.empate ? ' (empate)' : '')) + '<tspan fill="rgba(245,240,224,.5)"> · sai ' + numBR(p.kmhSaida, 1) + '</tspan></text>';
+        s += '<text x="' + (x + lado * 13).toFixed(1) + '" y="' + ry.toFixed(1) + '" text-anchor="' + (lado > 0 ? 'start' : 'end') + '" font-size="12.5" fill="' + (p.melhor ? '#3FE08C' : '#F5F0E0') + '" ' + MONO + '>' + esc(txt) + '</text>';
       });
       s += '<text x="0" y="13" fill="rgba(245,240,224,.62)" font-size="12" font-weight="600" letter-spacing="1.3">A · ONDE FREOU × QUANTO CUSTOU</text>' +
-        '<text x="0" y="30" font-size="11.5" fill="rgba(245,240,224,.6)"><tspan fill="' + PI_COR.curva + '">■</tspan> perdido na curva  <tspan fill="' + PI_COR.reta + '">■</tspan> perdido na reta até ' + esc(piCurto(t.ateNome)) + '  <tspan fill="#3FE08C">■</tspan> ' + (td && td.vale ? 'faixa ideal' : 'faixa da melhor ± 5 m') + '</text>' +
+        '<text x="0" y="30" font-size="11.5" fill="rgba(245,240,224,.6)">' + (calor ? '<tspan fill="#FF8C42">●</tspan> cada passagem (' + (t.validas || ps.length) + ') · mais forte = mais passagens  ' : '<tspan fill="' + PI_COR.curva + '">■</tspan> perdido na curva  <tspan fill="' + PI_COR.reta + '">■</tspan> perdido na reta até ' + esc(piCurto(t.ateNome)) + '  ') + '<tspan fill="#3FE08C">■</tspan> ' + (td && td.vale ? 'faixa ideal' : 'faixa da melhor ± 5 m') + '</text>' +
         '<text x="' + L + '" y="' + (H - 2) + '" fill="rgba(245,240,224,.35)" font-size="11">m da entrada · s acima da melhor (0 em cima)</text>' +
         '<text x="' + (W - R) + '" y="' + (H - 2) + '" text-anchor="end" fill="rgba(245,240,224,.45)" font-size="11">frear mais tarde →</text>';
       return s + '</svg>';
     }
     // B · mapa de compromisso: tempo na curva × saída, com linhas de custo igual (a reta converte km/h em segundos)
-    function piGraficoB(t){
-      var W = 312, H = 292, L = 44, R = 10, T = 40, B = 30, c = t.compromisso;
+    function piGraficoB(t, modo){
+      var W = 312, H = 292, L = 44, R = 10, T = 40, B = 30, c = t.compromisso, calor = modo !== 'cinco';
       var s = '<svg class="pix-svg" viewBox="0 0 ' + W + ' ' + H + '" preserveAspectRatio="xMidYMid meet" data-pix="grafico-b">';
       s += '<text x="0" y="13" fill="rgba(245,240,224,.62)" font-size="12" font-weight="600" letter-spacing="1.3">B · CURVA RÁPIDA × SAÍDA FORTE</text>';
       if(!c || !t.peso) return s + '<text x="' + W / 2 + '" y="' + H / 2 + '" text-anchor="middle" fill="rgba(245,240,224,.4)" font-size="14">sem passagem válida medida</text></svg>';
       // eixo do tempo INVERTIDO (Flávio 09/11 ~23h5x: «o mesmo critério dos outros quadros, a direita em cima é melhor»):
       // curva mais rápida (menos segundos) à DIREITA → o melhor fica no canto de cima à direita
-      function X(v){ return L + (c.sAte - v) / (c.sAte - c.sDe) * (W - L - R); }
-      function Y(k){ return T + (c.kAte - k) / (c.kAte - c.kDe) * (H - T - B); }
+      // enquadramento: CALOR = todas as passagens (c); 5 MELHORES = só as 5 (c.cinco, da conta), para não ficarem espremidas
+      var e = !calor && c.cinco ? c.cinco : c;
+      function X(v){ return L + (e.sAte - v) / (e.sAte - e.sDe) * (W - L - R); }
+      function Y(k){ return T + (e.kAte - k) / (e.kAte - e.kDe) * (H - T - B); }
       s += '<defs><clipPath id="pixClipB"><rect x="' + L + '" y="' + T + '" width="' + (W - L - R) + '" height="' + (H - T - B) + '"/></clipPath>' +
         '<linearGradient id="pixGrad" x1="0" x2="1"><stop offset="0" stop-color="#7DD3FC"/><stop offset="1" stop-color="#FFB347"/></linearGradient></defs>';
       s += '<rect x="' + L + '" y="' + T + '" width="' + (W - L - R) + '" height="' + (H - T - B) + '" fill="rgba(245,240,224,.015)"/>';
       var g = '<g clip-path="url(#pixClipB)">';
       c.linhas.forEach(function(l){
-        var xA = X(l.c + t.peso * c.kDe), xB = X(l.c + t.peso * c.kAte), zero = Math.abs(l.deltaS) < 1e-9;
-        g += '<line x1="' + xA.toFixed(1) + '" y1="' + Y(c.kDe).toFixed(1) + '" x2="' + xB.toFixed(1) + '" y2="' + Y(c.kAte).toFixed(1) + '" stroke="' + (zero ? '#3FE08C' : 'rgba(245,240,224,.10)') + '" stroke-width="' + (zero ? 1.8 : 1) + '"' + (zero ? '' : ' stroke-dasharray="4 4"') + '/>';
+        var xA = X(l.c + t.peso * e.kDe), xB = X(l.c + t.peso * e.kAte), zero = Math.abs(l.deltaS) < 1e-9;
+        g += '<line x1="' + xA.toFixed(1) + '" y1="' + Y(e.kDe).toFixed(1) + '" x2="' + xB.toFixed(1) + '" y2="' + Y(e.kAte).toFixed(1) + '" stroke="' + (zero ? '#3FE08C' : 'rgba(245,240,224,.10)') + '" stroke-width="' + (zero ? 1.8 : 1) + '"' + (zero ? '' : ' stroke-dasharray="4 4"') + '/>';
         if(!zero && Math.abs(l.deltaS) <= 0.3 + 1e-9 && xA > L + 24 && xA < W - R - 24)
           g += '<text x="' + (xA + 3).toFixed(1) + '" y="' + (H - B - 5) + '" font-size="10.5" fill="rgba(245,240,224,.42)" ' + MONO + '>' + numBR(l.deltaS, 1, true) + ' s</text>';
       });
       s += g + '</g>';
-      s += '<text x="' + (L - 6) + '" y="' + (T + 10) + '" text-anchor="end" fill="rgba(245,240,224,.45)" font-size="11" ' + MONO + '>' + numBR(c.kAte, 1) + '</text>' +
-        '<text x="' + (L - 6) + '" y="' + (H - B) + '" text-anchor="end" fill="rgba(245,240,224,.45)" font-size="11" ' + MONO + '>' + numBR(c.kDe, 1) + '</text>' +
-        '<text x="' + L + '" y="' + (H - B + 14) + '" fill="rgba(245,240,224,.45)" font-size="11" ' + MONO + '>' + numBR(c.sAte, 2) + ' s</text>' +
-        '<text x="' + (W - R) + '" y="' + (H - B + 14) + '" text-anchor="end" fill="rgba(245,240,224,.45)" font-size="11" ' + MONO + '>' + numBR(c.sDe, 2) + ' s</text>';
-      var ps = t.passagens.filter(function(p){ return p.valida && p.curvaS != null && p.kmhSaida != null; });
+      s += '<text x="' + (L - 6) + '" y="' + (T + 10) + '" text-anchor="end" fill="rgba(245,240,224,.45)" font-size="11" ' + MONO + '>' + numBR(e.kAte, 1) + '</text>' +
+        '<text x="' + (L - 6) + '" y="' + (H - B) + '" text-anchor="end" fill="rgba(245,240,224,.45)" font-size="11" ' + MONO + '>' + numBR(e.kDe, 1) + '</text>' +
+        '<text x="' + L + '" y="' + (H - B + 14) + '" fill="rgba(245,240,224,.45)" font-size="11" ' + MONO + '>' + numBR(e.sAte, 2) + ' s</text>' +
+        '<text x="' + (W - R) + '" y="' + (H - B + 14) + '" text-anchor="end" fill="rgba(245,240,224,.45)" font-size="11" ' + MONO + '>' + numBR(e.sDe, 2) + ' s</text>';
+      var ps = t.passagens.filter(function(p){ return p.valida && p.curvaS != null && p.kmhSaida != null && (calor || (t.cinco || []).indexOf(p.volta) >= 0); });
+      if(calor){
+        ps.forEach(function(p){ if(!p.melhor) s += '<circle data-pix-calor="' + p.volta + '" cx="' + X(p.curvaS).toFixed(1) + '" cy="' + Y(p.kmhSaida).toFixed(1) + '" r="6" fill="#FF8C42" fill-opacity=".24"/>'; });
+        ps = ps.filter(function(p){ return p.melhor; });
+      }
       var ms = ps.filter(function(p){ return p.pisouM != null; }).map(function(p){ return p.pisouM; });
       var m0 = ms.length ? Math.min.apply(null, ms) : 0, m1 = ms.length ? Math.max.apply(null, ms) : 1;
       function corM(m){ if(m == null) return 'rgba(245,240,224,.6)'; var f = m1 > m0 ? (m - m0) / (m1 - m0) : 0.5;
@@ -10999,9 +11043,10 @@ html,body{
         '<text x="' + (W - R - 6) + '" y="' + (T + 14) + '" text-anchor="end" fill="#3FE08C" font-size="11.5">melhor: curva rápida e saída forte ↗</text>' +
         '<text x="0" y="30" font-size="11" fill="rgba(245,240,224,.55)">linha tracejada = custo igual · ' + numBR(c.kmhPorS, 1) + ' km/h de saída = 1 s</text>' +
         '<text x="' + L + '" y="' + (H - 2) + '" fill="rgba(245,240,224,.35)" font-size="11">curva rápida →</text>' +
-        '<rect x="' + (W - R - 90) + '" y="' + (H - 11) + '" width="44" height="6" rx="3" fill="url(#pixGrad)"/>' +
+        (calor ? '<text x="' + (W - R) + '" y="' + (H - 4) + '" text-anchor="end" font-size="10.5" fill="rgba(245,240,224,.45)"><tspan fill="#FF8C42">●</tspan> cada passagem</text>'
+        : '<rect x="' + (W - R - 90) + '" y="' + (H - 11) + '" width="44" height="6" rx="3" fill="url(#pixGrad)"/>' +
         '<text x="' + (W - R - 96) + '" y="' + (H - 4) + '" text-anchor="end" font-size="10.5" fill="rgba(245,240,224,.45)">freou cedo</text>' +
-        '<text x="' + (W - R) + '" y="' + (H - 4) + '" text-anchor="end" font-size="10.5" fill="rgba(245,240,224,.45)">tarde</text>';
+        '<text x="' + (W - R) + '" y="' + (H - 4) + '" text-anchor="end" font-size="10.5" fill="rgba(245,240,224,.45)">tarde</text>');
       return s + '</svg>';
     }
     function piCartao(t, P){
@@ -11012,8 +11057,9 @@ html,body{
         (j.retaM != null ? ': <b>' + numBR(j.retaM, 0) + ' m</b> de reta depois da saída' : '') + '. ' +
         (t.peso != null ? '1 km/h a mais de saída vale <b>' + numBR(t.peso, 2) + ' s</b> aqui' + (t.pesoRel != null ? ' (' + numBR(t.pesoRel, 2) + '× a mediana da pista)' : '') + '. ' : '') +
         'Empate = até ' + numBR(P.igualS, 2) + ' s (uma leitura do RaceBox).</div></div>';
-      h += '<table class="pix-tab" data-pix="tabela"><tr><th>VOLTA</th><th>FREOU</th><th>SAÍDA</th><th>CUSTO</th></tr>';
-      t.passagens.forEach(function(p){
+      // tabela = as 5 melhores do trecho (da melhor para a 5ª), nos dois modos; acima de 5 válidas o título diz de quantas
+      h += '<table class="pix-tab" data-pix="tabela"><tr><th>' + ((t.validas || 0) > 5 ? '5 DE ' + t.validas : 'VOLTA') + '</th><th>FREOU</th><th>SAÍDA</th><th>CUSTO</th></tr>';
+      (t.cinco || []).map(function(v){ return t.passagens.find(function(p){ return p.volta === v; }); }).filter(Boolean).forEach(function(p){
         h += '<tr class="' + (p.melhor ? 'melhor' : p.valida ? '' : 'desc') + '"><td>V' + p.volta + '</td><td>' + (p.pisouM == null ? '—' : numBR(p.pisouM, 1) + ' m') + '</td><td>' +
           numBR(p.kmhSaida, 1) + '</td><td class="' + (p.empate ? 'emp' : '') + '">' +
           (p.totalS == null ? '—' : p.melhor ? 'melhor' : numBR(p.deltaS, 2, true) + ' s' + (p.empate ? ' =' : '')) + '</td></tr>';
@@ -11031,11 +11077,14 @@ html,body{
       var i = Math.min(curvaSel == null ? 0 : curvaSel, P.trechos.length - 1), t = P.trechos[i], R = P.resumo || {};
       var h = '<div class="pix" data-tvv="ponto-ideal"><div class="pix-topo"><span class="tvv-tit">Ponto ideal de freada</span><div class="frx-trechos">';
       P.trechos.forEach(function(tr, j){ h += '<button type="button" data-curva="' + j + '" class="' + (j === i ? 'sel' : '') + '">' + esc(piCurto(tr.nome)) + '</button>'; });
+      // Calor (todas as passagens) | 5 melhores (os pontos): abre no calor
+      h += '</div><div class="frx-trechos pix-modo" data-pix="modo">' + [['calor', 'Calor'], ['cinco', '5 melhores']].map(function(m){
+        return '<button type="button" data-pi-modo="' + m[0] + '" class="' + (piModo === m[0] ? 'sel' : '') + '">' + m[1] + '</button>'; }).join('');
       h += '</div>' + (R.deixouS != null ? '<span class="pix-resumo" data-pix="resumo">a V' + R.ultimaVolta + ' deixou<b>' + numBR(R.deixouS, 2) + ' s</b>em ponto de freada nas ' + P.trechos.length + ' curvas</span>' : '') + '</div>';
       h += '<div class="pix-grade">' +
-        '<div class="pix-caixa pix-mapa"><div class="pix-rot">Tendência por trecho<small>custo de cada volta acima da melhor · verde = ponto ideal</small></div>' + piMapa(P, i) + '</div>' +
-        '<div class="pix-dir"><div class="pix-caixa pix-a">' + piGraficoA(t, P) + '</div>' +
-        '<div class="pix-baixo"><div class="pix-caixa pix-b">' + piGraficoB(t) + '</div>' +
+        '<div class="pix-caixa pix-mapa"><div class="pix-rot">Tendência por trecho<small>' + (piModo === 'cinco' ? 'as 5 melhores passagens, da melhor para a 5ª · barra = custo acima da melhor' : 'todas as passagens, em ordem · verde = na melhor, vermelho mais forte = mais longe') + '</small></div>' + piMapa(P, i, piModo) + '</div>' +
+        '<div class="pix-dir"><div class="pix-caixa pix-a">' + piGraficoA(t, P, piModo) + '</div>' +
+        '<div class="pix-baixo"><div class="pix-caixa pix-b">' + piGraficoB(t, piModo) + '</div>' +
         '<div class="pix-caixa pix-cartao">' + piCartao(t, P) + '</div></div></div></div>';
       return h + '</div>';
     }
