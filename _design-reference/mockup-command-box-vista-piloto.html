@@ -10858,11 +10858,12 @@ html,body{
     // mouse. Cartão de curva = deslocamento a partir do ápice (unidades do desenho da pista); painel da rolagem = posição.
     // Fonte única = web/command-box/layout-ponto-ideal.json (o app da Apple TV leva o MESMO arquivo); o servidor de
     // desenvolvimento grava nele (POST /api/layout-ponto-ideal); o navegador guarda uma cópia e vale a mais NOVA (campo em).
-    var PI_LAY_ARQ = '/web/command-box/layout-ponto-ideal.json', PI_LAY_API = '/api/layout-ponto-ideal', PI_LAY_LS = 'p1fast.pontoIdeal.layout';
+    var PI_LAY_API = '/api/layout-ponto-ideal', PI_LAY_LS = 'p1fast.pontoIdeal.layout';
     var piLayout = { cartoes: {}, rolagem: null, em: null }, arrastando = null, semClique = false;
     function layoutValido(j){ return j && typeof j === 'object' && j.cartoes && typeof j.cartoes === 'object' ? j : null; }
     try { var lsLay = layoutValido(JSON.parse(localStorage.getItem(PI_LAY_LS))); if(lsLay) piLayout = lsLay; } catch(e){}
-    fetch(PI_LAY_ARQ, { cache: 'no-store' }).then(function(r){ return r.ok ? r.json() : null; }).then(function(j){
+    // endereço POR EXTENSO no fetch: o montador do p1box só leva ao ar o arquivo que acha assim (registro 08/11, foto do carro)
+    fetch('/web/command-box/layout-ponto-ideal.json', { cache: 'no-store' }).then(function(r){ return r.ok ? r.json() : null; }).then(function(j){
       j = layoutValido(j);
       if(j && (!piLayout.em || (j.em && j.em > piLayout.em))){ piLayout = j; pintar(true); }
     }).catch(function(){});

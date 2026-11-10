@@ -378,5 +378,11 @@ t('app: painel da rolagem pelo pacote, mesmo quadro fixo da web e posições do 
 t('controle: app com o quadro das posições arrastadas reprova', !appRolagem(swiftTela12.replace('let auto = arrumar([:], nil)', 'let auto = arrumar(lay?.cartoes ?? [:], lay?.rolagem)'), swiftCerebro, projYml));
 t('controle: app sem o arquivo de posições no pacote reprova', !appRolagem(swiftTela12, swiftCerebro, projYml.replace('- path: ../../web/command-box/layout-ponto-ideal.json', '')));
 
+// o p1box só leva ao ar o arquivo achado no fetch POR EXTENSO (tools/montar-p1box-tv.mjs, padrão fetch('...')): sem isso a
+// TV do site abriria sem as posições que ele acertou (10/11 13h: o 1º pacote saiu sem o arquivo)
+const fetchPosicoes = (h) => /fetch\(\s*'\/web\/command-box\/layout-ponto-ideal\.json'/.test(h);
+t('TV web: posições buscadas pelo endereço por extenso (o montador do p1box leva o arquivo)', fetchPosicoes(html));
+t('controle: fetch por variável (como no 1º pacote de 10/11) reprova', !fetchPosicoes(html.replace("fetch('/web/command-box/layout-ponto-ideal.json'", 'fetch(PI_LAY_ARQ')));
+
 console.log(`\n${ok} ok, ${fail} falha${fail === 1 ? '' : 's'}`);
 process.exit(fail ? 1 : 0);

@@ -715,3 +715,7 @@ Prova: tests/node-smoke-tv-app-replay.mjs seção 13 128/0 (controle «freou obr
 O que era: em 31/10 13h35 (sem zero do box) a linha de G saía deslocada ~−0,5 G (reta acelerando marcava −0,45; G pela velocidade +0,03 a +0,12); a medida já recusava, o gráfico não.
 Conserto: série só leva G com z === true nos dois pontos; app e TV web já pulam G nulo. Pacote do app reempacotado (a733b578d4fda92f).
 Prova: node-smoke-tv-app-replay 130/0 (13h35 sem G; controle 11h19 com G; conta antiga reprova com 1434 pontos); smoke:tv-app rc 0; tv-visoes 120/0; arquitetura 69/0; frenagem-trecho 23/0; simulador sem a linha; Apple TV instalada.
+
+## 2026-11-10 · CÓDIGO · TV do box (_design-reference/mockup-command-box-vista-piloto.html, posições do Ponto ideal) · pacote do p1box sem layout-ponto-ideal.json
+O que era: a página buscava as posições por variável (fetch(PI_LAY_ARQ)); o montador-p1box-tv só leva o arquivo achado em fetch('...') por extenso → no site a TV abriria sem as posições que ele acertou. Pego ao montar, ANTES de subir.
+Correção: fetch('/web/command-box/layout-ponto-ideal.json') por extenso + catraca node-smoke-tv-ponto-ideal (endereço por extenso; controle por variável reprova): 69/0; pacote remontado leva o arquivo. Mesma lição da foto do carro (08/11): endereço de fetch sempre inteiro.
