@@ -11324,15 +11324,18 @@ html,body{
       // tela única.»): saíram desta visão a camada Calor e o mapa da pista, e ela deixou de ter modos — é uma tela só, a que
       // nasceu como «Curva inteira» (conta = cerebro-curva-inteira.js, com a mesma página e o mesmo pacote da Frenagem e do
       // Ponto ideal; desenho = curva-inteira-tela.js), sem botão para alternar e sem ?curva= no endereço. As peças do mapa
-      // (piMapa, piRolagem) e as da pisada (piGraficoA, piGraficoB, piCartao) seguem no arquivo, sem ser chamadas, até ele
-      // decidir se os gráficos da pisada entram na tela única.
+      // (piMapa, piRolagem) e os desenhos ANTIGOS da pisada (piGraficoA, piGraficoB, piCartao) seguem no arquivo, sem ser chamados.
+      // 10/11 19h04 (painel p1fast-ponto-tela-unica-1832 = B «Entram na tela única») e 19h1x («coloque os dois objetos onde freou
+      // e curva rápida x saída forte no mesmo padrão gráfico do formato da freada»): os dois gráficos da pisada e as passagens
+      // ENTRAM na tela única, redesenhados no padrão das caixas da Curva inteira — a tela só repassa o pacote do Ponto ideal
+      // (ctx.ponto = P); o desenho é de curva-inteira-tela.js.
       // Fora de dia de pista (origem = último dia gravado, sessões juntas): a página e a Frenagem são as DO DIA, as mesmas
       // que geraram o pacote (fontesDoPontoDoDia, na casa da conta) — a tela não remonta nada. O selo do dia fica ao lado
       // das curvas (o canto de cima à direita é do selo da TV).
       h += '</div>' + (origem ? '<b data-pix="origem" style="color:#D4AF37;font-size:12.5px;letter-spacing:.06em;white-space:nowrap">' + esc(origem) + ' · sem carro na pista</b>' : '') + '</div>';
       var FD = origem ? fontesDoPontoDoDia(P) : null;
       var FRci = origem ? (FD ? FD.frenagem : null) : si ? frenagem.ler(si.cerebro, si.snap) : snap ? frenagem.ler(window.__tvGps.cerebroAtual && window.__tvGps.cerebroAtual(), snap) : null;
-      return h + htmlCurvaInteira(FRci ? curvaInteiraDoPacote(origem ? FD.pagina : frenagem.pagina(), FRci, P) : null, i, {}) + '</div>';
+      return h + htmlCurvaInteira(FRci ? curvaInteiraDoPacote(origem ? FD.pagina : frenagem.pagina(), FRci, P) : null, i, { ponto: P }) + '</div>';
     }
 
     // ── MOTOR ──

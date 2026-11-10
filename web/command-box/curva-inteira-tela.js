@@ -686,8 +686,8 @@ function faixaPassagens(tp, feitaV, comps) {
     '<div class="cif-tg' + (denso ? ' denso' : '') + '" style="grid-template-columns:auto repeat(' + ps.length + ',minmax(0,1fr))" data-ci="tab-grade">';
   h += '<span class="cif-tr"></span>' + ps.map((p) => {
     const papel = papelDe(p, Q, feitaV), bot = !p.melhor && comps.includes(p.volta);
-    return '<' + (bot ? 'button type="button"' : 'span') + ' class="cif-tv ' + papel + '" style="--c:' + COR_PAPEL[papel] + '" data-ci-tvolta="' + p.volta + '" data-ci-papel="' + papel + '"' +
-      (bot ? ' data-ci-feita="' + p.volta + '" data-volta="' + p.volta + '"' : '') + '>V' + p.volta + '</' + (bot ? 'button' : 'span') + '>';
+    return '<span class="cif-tv ' + papel + '" style="--c:' + COR_PAPEL[papel] + '" data-ci-tvolta="' + p.volta + '" data-ci-papel="' + papel + '"' +
+      (bot ? ' data-ci-feita="' + p.volta + '" data-volta="' + p.volta + '"' : '') + '>V' + p.volta + '</span>';
   }).join('');
   h += lin('FREOU', 'm', (p) => cel('freou', p, p.pisouM == null ? '—' : (p.pisouM < 0 ? '−' : '') + n(p.pisouM, denso ? 0 : 1)));
   h += lin('SAÍDA', 'km/h', (p) => cel('saida', p, p.kmhSaida == null ? '—' : n(p.kmhSaida, 1)));
