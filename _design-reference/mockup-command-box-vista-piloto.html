@@ -10366,9 +10366,9 @@ html,body{
   .pix-tab td{text-align:right;padding:2px 4px;color:var(--text-2);border-bottom:1px solid rgba(245,240,224,.04);}
   .pix-tab tr.melhor td{color:#3FE08C;} .pix-tab tr.desc td{color:var(--text-3);text-decoration:line-through;}
   .pix-tab td.emp{color:var(--text-1);}
-  .pix-tab tr.ideal td{color:#D4AF37;border-top:1px solid rgba(212,175,55,.35);} .pix-tab tr.ult td:first-child{color:#7DD3FC;}
+  .pix-tab tr.ideal td{color:#FF5A4E;border-top:1px solid rgba(255,90,78,.35);} .pix-tab tr.ult td:first-child{color:#7DD3FC;}
   .pix-teor{margin-top:6px;display:grid;grid-template-columns:repeat(2,auto);gap:1px 14px;justify-content:start;font:11px 'JetBrains Mono','SF Mono',Menlo,monospace;color:var(--text-2);line-height:1.35;}
-  .pix-teor b{grid-column:1/-1;color:#D4AF37;font:600 10px 'Helvetica Neue',sans-serif;letter-spacing:.1em;} .pix-teor b small{font:400 10px 'Helvetica Neue',sans-serif;letter-spacing:0;color:var(--text-3);margin-left:6px;}
+  .pix-teor b{grid-column:1/-1;color:#FF5A4E;font:600 10px 'Helvetica Neue',sans-serif;letter-spacing:.1em;} .pix-teor b small{font:400 10px 'Helvetica Neue',sans-serif;letter-spacing:0;color:var(--text-3);margin-left:6px;}
   .pix-teor i{font-style:normal;color:var(--text-3);} .pix-teor span{white-space:nowrap;}
   .frx-disp{width:100%;height:auto;display:block;}
   @keyframes frx-brilho{0%{opacity:.85;r:20px;}100%{opacity:.18;r:11px;}}
@@ -10954,7 +10954,7 @@ html,body{
     function piCam(modo){ return modo && typeof modo === 'object' ? modo : { calor: modo !== 'cinco' && modo !== 'ultimas', cinco: modo === 'cinco', ultimas: modo === 'ultimas', ideal: false }; }
     // voltas desenhadas como pontos: as 5 melhores e/ou as 5 últimas ligadas (sem repetir); [] = só o Calor
     function piVoltas(t, cam){ var v = (cam.cinco ? (t.cinco || []) : []).slice(); if(cam.ultimas) (t.ultimas || []).forEach(function(x){ if(v.indexOf(x) < 0) v.push(x); }); return v; }
-    var PI_ULT = '#7DD3FC', PI_IDEAL = '#D4AF37';
+    var PI_ULT = '#7DD3FC', PI_IDEAL = '#FF5A4E';   // ideal teórico em VERMELHO (Flávio 10/11 ~17h: «a cor tem de ser vermelha»)
     function piLosango(x, y, r){ return 'M' + x.toFixed(1) + ' ' + (y - r).toFixed(1) + ' L' + (x + r).toFixed(1) + ' ' + y.toFixed(1) + ' L' + x.toFixed(1) + ' ' + (y + r).toFixed(1) + ' L' + (x - r).toFixed(1) + ' ' + y.toFixed(1) + ' Z'; }
     function piPasso(r){ var ps = [0.05, 0.1, 0.2, 0.5, 1, 2, 5]; for(var k = 0; k < ps.length; k++) if(r / ps[k] <= 6) return ps[k]; return 10; }
     function piMapa(P, i, modo){

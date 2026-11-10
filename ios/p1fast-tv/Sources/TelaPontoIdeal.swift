@@ -33,7 +33,7 @@ private enum PI {
     static let ouro1 = rgb(0xE8, 0xC7, 0x66)
     static let ouro2 = rgb(0xD4, 0xAF, 0x37)
     static let ultimas = rgb(0x7D, 0xD3, 0xFC)    // 5 últimas quando junto com as 5 melhores (azul, PI_ULT da web)
-    static let teorico = rgb(0xD4, 0xAF, 0x37)    // ideal teórico (ouro, PI_IDEAL da web)
+    static let teorico = rgb(0xFF, 0x5A, 0x4E)    // ideal teórico em VERMELHO (Flávio 10/11 ~17h), = PI_IDEAL da web
     static let fundo = rgb(0x02, 0x03, 0x0A)
     static func texto(_ a: Double) -> Color { rgb(245, 240, 224, a) }
     static func prioridade(_ p: String?) -> Color { p == "saida" ? reta : p == "tempo" ? curva : texto(0.55) }

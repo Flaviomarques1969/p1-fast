@@ -463,6 +463,15 @@ t('controle: app que ainda lê t.teorico reprova', !appTeo(swiftB.replace('if ca
 t('controle: losango de volta no A reprova', !appTeo(swiftB.replace('P.texto("A · ONDE FREOU', 'P.losango(0, 0, 9, PI.teorico)\n        P.texto("A · ONDE FREOU'), swiftCerebro));
 t('controle: B com a linha mesmo aprendendo (sem exigir vale) reprova', !appTeo(swiftB.replaceAll('let TE: PontoIdeal.GIdeal? = cam.ideal && t.gIdeal?.vale == true ? t.gIdeal : nil', 'let TE: PontoIdeal.GIdeal? = cam.ideal ? t.gIdeal : nil'), swiftCerebro));
 
+// COR do ideal teórico = VERMELHO (Flávio 10/11 ~17h: «a cor tem de ser vermelha»): a web (PI_IDEAL + CSS do cartão e da
+// linha IDEAL) e o app (PI.teorico) com o MESMO vermelho; nenhum dourado sobrando no ideal
+const corIdeal = (web, app) => { const w = (web.match(/PI_IDEAL = '#([0-9A-F]{6})'/) || [])[1], m = app.match(/static let teorico = rgb\(0x([0-9A-F]{2}), 0x([0-9A-F]{2}), 0x([0-9A-F]{2})\)/);
+  return w === 'FF5A4E' && m && m.slice(1).join('') === w && web.includes('.pix-tab tr.ideal td{color:#' + w) && web.includes('.pix-teor b{grid-column:1/-1;color:#' + w); };
+const webFonte = readFileSync(new URL('../_design-reference/mockup-command-box-vista-piloto.html', import.meta.url), 'utf8');
+t('cor do ideal teórico: vermelho #FF5A4E igual na web e no app', corIdeal(webFonte, swiftB));
+t('controle: app que volta ao dourado reprova', !corIdeal(webFonte, swiftB.replace('rgb(0xFF, 0x5A, 0x4E)', 'rgb(0xD4, 0xAF, 0x37)')));
+t('controle: linha IDEAL da tabela web em dourado reprova', !corIdeal(webFonte.replace('.pix-tab tr.ideal td{color:#FF5A4E', '.pix-tab tr.ideal td{color:#D4AF37'), swiftB));
+
 // ── 14. FORA DE DIA DE PISTA (10/11, Flávio: «clicou lá em ponto ideal, se não está em dia de corrida, você pega as 5 melhores
 // passagens e as 5 últimas passagens, se não tiver tudo isso, é o que tiver»; 10/11 ~15h, painel p1fast-ponto-ideal-camadas-1456
 // item 3 = A: «juntar todas as sessões do último dia de pista»): sem conta ao vivo, a aba abre no ÚLTIMO DIA gravado que dá
