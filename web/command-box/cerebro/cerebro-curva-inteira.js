@@ -28,8 +28,12 @@
 // um ponto teórico», não «o melhor ponto já passado pelo piloto») e das comparadas, com os marcos pisou · pico · soltou
 // e as medidas (ataque, pico, força média, tempo no freio). Tudo vem do pacote da Frenagem (tf.series e tf.passagens:
 // a MESMA série e os MESMOS marcos da aba Frenagem) — nenhuma régua de freada nova. PRESSÃO DE PEDAL não entra: a
-// gravação só traz o RaceBox. O ideal TEÓRICO (melhor de cada pedaço, conta do Ponto ideal) vai junto quando o pacote
-// do Ponto ideal o traz — aqui só se repassa pisada, pico e tempo no freio, sem refazer.
+// gravação só traz o RaceBox.
+// IDEAL TEÓRICO (10/11, painel p1fast-ponto-ideal-teorico-1551 = A; conta do Ponto ideal, `gIdeal`): um PONTO calculado
+// por curva — o G lateral no miolo e a saída do topo da curva G × saída, com no mínimo 5 voltas válidas — e não uma
+// passagem real nem uma curva de força. Cada curva leva `ideal`, que é só REPASSE desse campo (nenhuma conta aqui).
+// O teórico antigo (o melhor de cada pedaço real: pisada, pico, tempo no freio) saiu do Ponto ideal e daqui — o Flávio
+// disse em 10/11 15h48 que aquilo não é o ponto teórico; o repasse antigo está nos commits c16aa437f e 0957c5ece.
 // ============================================================================
 
 import { IGUAL_S, IGUAL_KMH, MIN_TENDENCIA, FREOU_NO_PONTO_M, FREIO_G, SOLTOU_G } from './cerebro-frenagem-trecho.js';
@@ -134,11 +138,24 @@ function freadaDaPassagem(pf, se, ehRef) {
 }
 
 /**
- * O pacote `freada` de uma curva: a janela do gráfico, a referência + as comparadas que frearam (série e marcos), a
- * diferença de cada comparada para a referência e, quando o Ponto ideal traz, o ideal teórico (só repassado).
+ * IDEAL TEÓRICO da curva: REPASSE do `gIdeal` do Ponto ideal (cerebro-frenagem-custo.js, gIdealDoTrecho) — só os campos
+ * que a tela escreve. vale = já há voltas para o ponto; senão motivo 'aprendendo' (menos de `minimo` voltas válidas com
+ * G) ou 'sem topo' (as voltas ainda não formam um topo). Pacote do Ponto ideal sem o campo = null.
+ */
+function idealDoTrecho(g) {
+  if (!g || typeof g !== 'object') return null;
+  const u = g.ultima && typeof g.ultima === 'object' ? g.ultima : null, fx = Array.isArray(g.faixa) && g.faixa.length === 2 ? g.faixa : null;
+  return { vale: g.vale === true, n: num(g.n), minimo: num(g.minimo), faltam: num(g.faltam), motivo: g.motivo || null,
+    gTopo: num(g.gTopo), kmhTopo: num(g.kmhTopo), faixa: fx && num(fx[0]) != null && num(fx[1]) != null ? [fx[0], fx[1]] : null,
+    ultima: u && num(u.volta) != null ? { volta: u.volta, g: num(u.g), kmh: num(u.kmh), onde: u.onde || null, ganhoKmh: num(u.ganhoKmh) } : null };
+}
+
+/**
+ * O pacote `freada` de uma curva: a janela do gráfico, a referência + as comparadas que frearam (série e marcos) e a
+ * diferença de cada comparada para a referência.
  * FEITA = a comparada mais recente (a tela deixa escolher outra entre as comparadas).
  */
-function freadaDoTrecho(tf, pfRef, voltasComparadas, teorico) {
+function freadaDoTrecho(tf, pfRef, voltasComparadas) {
   const de = (volta, ehRef) => freadaDaPassagem(tf.passagens.find(q => q.volta === volta), (tf.series || []).find(q => q.volta === volta), ehRef);
   const ref = de(pfRef.volta, true);
   if (!ref) return null;
@@ -165,14 +182,8 @@ function freadaDoTrecho(tf, pfRef, voltasComparadas, teorico) {
       freioS: d(x.medidas.freioS, ref.medidas.freioS, r2), ataqueS: d(x.medidas.ataqueS, ref.medidas.ataqueS, r2),
       minimaKmh: d(x.marcos.minima ? x.marcos.minima.kmh : null, ref.marcos.minima ? ref.marcos.minima.kmh : null, r1) };
   }
-  // ideal teórico (conta do Ponto ideal; pode não vir): só os 3 pedaços da freada, cada um com a volta de onde veio
-  const T = teorico && typeof teorico === 'object' ? teorico : null;
-  const peca = (o, campo) => (o && num(o[campo]) != null && num(o.volta) != null ? o : null);
-  const tPis = T ? peca(T.pisada, 'm') : null, tG = T ? peca(T.g, 'g') : null, tFre = T ? peca(T.freio, 's') : null;
   return { deM, ateM, fMax, fMin, kmhMin, kmhMax, guias: { freioF: forca(FREIO_G), soltouF: forca(SOLTOU_G) }, igual: { m: FREOU_NO_PONTO_M, s: IGUAL_S, kmh: IGUAL_KMH },
-    feita: comps.length ? comps[comps.length - 1].volta : null, passagens: todas,
-    teorico: tPis || tG || tFre ? { pisada: tPis ? { volta: tPis.volta, m: r1(tPis.m) } : null, pico: tG ? { volta: tG.volta, f: forca(tG.g) } : null,
-      freio: tFre ? { volta: tFre.volta, s: r2(tFre.s) } : null } : null };
+    feita: comps.length ? comps[comps.length - 1].volta : null, passagens: todas };
 }
 
 /**
@@ -263,7 +274,7 @@ export function analisarCurvaInteira(pagina, frenagem, ponto) {
       limites: { iniM: r1(iniM), soltouM: r1(mSoltou), retomadaM: r1(mRet), fimM: r1(jRef.fimM) },
       marcosRef, difMarcos: dm, validas: passagens.length, comparadas: comparadas.map(p => p.volta),
       regra: passagens.length >= MIN_TENDENCIA, faltam: Math.max(0, MIN_TENDENCIA - passagens.length),
-      tipica, elo, mapa, series, freada: freadaDoTrecho(tf, pfRef, comparadas.map(p => p.volta), t.teorico),
+      tipica, elo, mapa, series, freada: freadaDoTrecho(tf, pfRef, comparadas.map(p => p.volta)), ideal: idealDoTrecho(t.gIdeal),
       passagens: passagens.map(({ _j, ...p }) => p) });
   }
   const bons = trechos.filter(t => t.ok && t.tipica);
