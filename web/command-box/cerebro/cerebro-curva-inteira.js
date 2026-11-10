@@ -20,9 +20,18 @@
 // AÇÃO = LEITURA (não medida) tirada dos marcos típicos contra os da referência; os segundos são medidos.
 // REGRA × OBSERVAÇÃO: mesma régua da casa — com menos de MIN_TENDENCIA passagens o pacote diz «observação».
 // Só esta sessão (pneu, temperatura e pista mudam entre sessões). Módulo PURO: a tela só desenha.
+//
+// FORMATO DA FREADA (Flávio 10/11 15h1x: «não deveríamos ver bem grande o formato da frenagem realizada em gráfico
+// (pressão - força) aplicadas e o ideal para aquela curva?»): cada curva leva `freada` — a FORÇA DE FREADA (o G
+// longitudinal do RaceBox com o sinal trocado: para cima = mais freio) a cada 2 m, da referência (o «ideal» = a
+// passagem de MENOR CUSTO dele naquela curva, uma passagem real) e das comparadas, com os marcos pisou · pico · soltou
+// e as medidas (ataque, pico, força média, tempo no freio). Tudo vem do pacote da Frenagem (tf.series e tf.passagens:
+// a MESMA série e os MESMOS marcos da aba Frenagem) — nenhuma régua de freada nova. PRESSÃO DE PEDAL não entra: a
+// gravação só traz o RaceBox. O ideal TEÓRICO (melhor de cada pedaço, conta do Ponto ideal) vai junto quando o pacote
+// do Ponto ideal o traz — aqui só se repassa pisada, pico e tempo no freio, sem refazer.
 // ============================================================================
 
-import { IGUAL_S, IGUAL_KMH, MIN_TENDENCIA, FREOU_NO_PONTO_M } from './cerebro-frenagem-trecho.js';
+import { IGUAL_S, IGUAL_KMH, MIN_TENDENCIA, FREOU_NO_PONTO_M, FREIO_G, SOLTOU_G } from './cerebro-frenagem-trecho.js';
 import { MELHORES_NA_TELA } from './cerebro-frenagem-custo.js';
 
 export const PERNAS = Object.freeze(['freada', 'meio', 'saida']);
@@ -31,9 +40,12 @@ export const PASSO_SERIE_M = 4;          // série do detalhe: um ponto a cada 4
 export const PASSO_MAPA_M = 8;           // traçado das pernas no mapa: um ponto a cada 8 m
 export const MINIMA_CONTA_KMH = 1;       // mínima só entra na leitura quando difere 1 km/h ou mais (2× o ruído de 0,5)
 export const TOP = 3;                    // as 3 maiores perdas da volta (o que cabe na cabeça do piloto para o próximo stint)
+export const FREADA_ANTES_M = 30;        // o gráfico da freada começa 30 m antes da pisada mais cedo das desenhadas
+export const FREADA_DEPOIS_M = 30;       // e termina 30 m depois da última volta ao acelerador (ou do último «soltou»)
 export { IGUAL_S, MIN_TENDENCIA };
 
 const r1 = (x) => Math.round(x * 10) / 10;
+const r2 = (x) => Math.round(x * 100) / 100;
 const r3 = (x) => Math.round(x * 1000) / 1000;
 const num = (v) => (typeof v === 'number' && Number.isFinite(v) ? v : null);
 const mediana = (xs) => { const a = xs.filter(x => x != null).sort((x, y) => x - y); if (!a.length) return null; const k = a.length >> 1; return a.length % 2 ? a[k] : (a[k - 1] + a[k]) / 2; };
@@ -89,6 +101,76 @@ function lerAcao(perna, dm) {
   if (dm.retomadaM != null && dm.retomadaM >= FREOU_NO_PONTO_M) return 'voltar a acelerar ' + fmt(dm.retomadaM, 0) + ' m antes';
   if (dm.kmhSaida != null && dm.kmhSaida <= -IGUAL_KMH) return 'acelerar mais cheio: saída ' + fmt(dm.kmhSaida, 1) + ' km/h abaixo (mínima igual)';
   return 'perda na reta sem causa clara na curva';
+}
+
+/** valor de `campo` na série da Frenagem (pts a cada 2 m, em m da linha de entrada) no metro m — null fora dela. */
+function naSerie(pts, m, campo) {
+  if (m == null) return null;
+  for (let k = 1; k < pts.length; k++) {
+    const a = pts[k - 1], b = pts[k];
+    if (m >= a.m && m <= b.m) { if (a[campo] == null || b[campo] == null) return null; return b.m > a.m ? a[campo] + (b[campo] - a[campo]) * (m - a.m) / (b.m - a.m) : a[campo]; }
+  }
+  return null;
+}
+const forca = (g) => (g == null ? null : r2(-g) + 0);    // força de freada = G longitudinal com o sinal trocado (+0: sem «−0»)
+
+/** A freada de UMA passagem pronta para desenhar: marcos e medidas da Frenagem (pf) + onde cada marco cai na série (se). */
+function freadaDaPassagem(pf, se, ehRef) {
+  if (!pf || !pf.freou || !pf.pisou || !pf.soltou || !se || !Array.isArray(se.pts)) return null;
+  const naLinha = (m) => forca(naSerie(se.pts, m, 'g'));
+  return { volta: pf.volta, ref: !!ehRef,
+    marcos: {
+      pisou: { m: num(pf.pisou.m), kmh: num(pf.pisou.kmh), fLinha: naLinha(pf.pisou.m) },
+      pico: pf.pico ? { m: num(pf.pico.m), f: forca(pf.pico.g), fLinha: naLinha(pf.pico.m) } : null,
+      soltou: { m: num(pf.soltou.m), kmh: num(pf.soltou.kmh), fLinha: naLinha(pf.soltou.m) },
+      minima: pf.minima && pf.minima.m != null ? { m: num(pf.minima.m), kmh: num(pf.minima.kmh) } : null,
+      retomada: pf.retomada && pf.retomada.m != null ? { m: num(pf.retomada.m), kmh: num(pf.retomada.kmh) } : null,
+    },
+    medidas: { picoF: forca(pf.picoG), mediaF: forca(pf.intensidadeG), freioS: num(pf.duracaoS), freioM: num(pf.duracaoM),
+      pressaoS: num(pf.pressaoS), trailS: num(pf.trailS), ataqueS: num(pf.ataqueS), nivelAtaque: pf.nivelAtaque || null,
+      nivelPisada: pf.nivelPisada || null, perdeuKmh: num(pf.perdeuKmh) },
+    _pts: se.pts };
+}
+
+/**
+ * O pacote `freada` de uma curva: a janela do gráfico, a referência + as comparadas que frearam (série e marcos), a
+ * diferença de cada comparada para a referência e, quando o Ponto ideal traz, o ideal teórico (só repassado).
+ * FEITA = a comparada mais recente (a tela deixa escolher outra entre as comparadas).
+ */
+function freadaDoTrecho(tf, pfRef, voltasComparadas, teorico) {
+  const de = (volta, ehRef) => freadaDaPassagem(tf.passagens.find(q => q.volta === volta), (tf.series || []).find(q => q.volta === volta), ehRef);
+  const ref = de(pfRef.volta, true);
+  if (!ref) return null;
+  const comps = voltasComparadas.map(v => de(v, false)).filter(Boolean);
+  const todas = [ref, ...comps];
+  const fimDe = (x) => (x.marcos.retomada ? Math.max(x.marcos.retomada.m, x.marcos.soltou.m) : x.marcos.soltou.m);
+  const eixo = tf.eixo || {};
+  let deM = Math.floor((Math.min(...todas.map(x => x.marcos.pisou.m)) - FREADA_ANTES_M) / 10) * 10;
+  let ateM = Math.ceil((Math.max(...todas.map(fimDe)) + FREADA_DEPOIS_M) / 10) * 10;
+  if (num(eixo.deM) != null) deM = Math.max(deM, eixo.deM);
+  if (num(eixo.ateM) != null) ateM = Math.min(ateM, eixo.ateM);
+  let fMax = null, fMin = null, kmhMin = null, kmhMax = null;
+  for (const x of todas) {
+    x.pts = x._pts.filter(q => q.m >= deM - 1e-9 && q.m <= ateM + 1e-9).map(q => ({ m: q.m, f: forca(q.g), kmh: q.kmh == null ? null : q.kmh }));
+    delete x._pts;
+    for (const q of x.pts) {
+      if (q.f != null) { fMax = fMax == null ? q.f : Math.max(fMax, q.f); fMin = fMin == null ? q.f : Math.min(fMin, q.f); }
+      if (q.kmh != null) { kmhMin = kmhMin == null ? q.kmh : Math.min(kmhMin, q.kmh); kmhMax = kmhMax == null ? q.kmh : Math.max(kmhMax, q.kmh); }
+    }
+    const d = (a, b, r) => (a == null || b == null ? null : r(a - b) + 0);
+    x.vsRef = x.ref ? null : {
+      pisouM: d(x.marcos.pisou.m, ref.marcos.pisou.m, r1), foraDoPonto: Math.abs(x.marcos.pisou.m - ref.marcos.pisou.m) > FREOU_NO_PONTO_M,
+      soltouM: d(x.marcos.soltou.m, ref.marcos.soltou.m, r1), picoF: d(x.medidas.picoF, ref.medidas.picoF, r2), mediaF: d(x.medidas.mediaF, ref.medidas.mediaF, r2),
+      freioS: d(x.medidas.freioS, ref.medidas.freioS, r2), ataqueS: d(x.medidas.ataqueS, ref.medidas.ataqueS, r2) };
+  }
+  // ideal teórico (conta do Ponto ideal; pode não vir): só os 3 pedaços da freada, cada um com a volta de onde veio
+  const T = teorico && typeof teorico === 'object' ? teorico : null;
+  const peca = (o, campo) => (o && num(o[campo]) != null && num(o.volta) != null ? o : null);
+  const tPis = T ? peca(T.pisada, 'm') : null, tG = T ? peca(T.g, 'g') : null, tFre = T ? peca(T.freio, 's') : null;
+  return { deM, ateM, fMax, fMin, kmhMin, kmhMax, guias: { freioF: forca(FREIO_G), soltouF: forca(SOLTOU_G) }, igualM: FREOU_NO_PONTO_M,
+    feita: comps.length ? comps[comps.length - 1].volta : null, passagens: todas,
+    teorico: tPis || tG || tFre ? { pisada: tPis ? { volta: tPis.volta, m: r1(tPis.m) } : null, pico: tG ? { volta: tG.volta, f: forca(tG.g) } : null,
+      freio: tFre ? { volta: tFre.volta, s: r2(tFre.s) } : null } : null };
 }
 
 /**
@@ -179,7 +261,8 @@ export function analisarCurvaInteira(pagina, frenagem, ponto) {
       limites: { iniM: r1(iniM), soltouM: r1(mSoltou), retomadaM: r1(mRet), fimM: r1(jRef.fimM) },
       marcosRef, difMarcos: dm, validas: passagens.length, comparadas: comparadas.map(p => p.volta),
       regra: passagens.length >= MIN_TENDENCIA, faltam: Math.max(0, MIN_TENDENCIA - passagens.length),
-      tipica, elo, mapa, series, passagens: passagens.map(({ _j, ...p }) => p) });
+      tipica, elo, mapa, series, freada: freadaDoTrecho(tf, pfRef, comparadas.map(p => p.volta), t.teorico),
+      passagens: passagens.map(({ _j, ...p }) => p) });
   }
   const bons = trechos.filter(t => t.ok && t.tipica);
   const soma = bons.length ? { n: bons.length, ...Object.fromEntries([...PERNAS, 'total'].map(q => [q, r3(bons.reduce((s, t) => s + t.tipica[q], 0))])) } : null;
@@ -202,4 +285,4 @@ export function curvaInteiraDoPacote(pagina, frenagem, ponto) {
   return pacote;
 }
 
-export default { analisarCurvaInteira, curvaInteiraDoPacote, PERNAS, NOME_DA_PERNA, TOP, PASSO_SERIE_M };
+export default { analisarCurvaInteira, curvaInteiraDoPacote, PERNAS, NOME_DA_PERNA, TOP, PASSO_SERIE_M, FREADA_ANTES_M, FREADA_DEPOIS_M };
