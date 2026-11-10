@@ -877,5 +877,217 @@ console.log('9. tela única fora de dia de pista: a Curva inteira do último dia
     !ligaDia(tvWeb9.replace('var FRci = origem ? (FD ? FD.frenagem : null) :', 'var FRci = origem ? null :')) && tvWeb9.includes('var FRci = origem ? (FD ? FD.frenagem : null) :'));
 }
 
+// ── 10. A COLUNA DO MEIO da tela única: onde freou × quanto custou · curva rápida × saída forte · as passagens ──
+// Flávio 10/11: painel p1fast-ponto-tela-unica-1832 = B («os dois gráficos da pisada e a tabela das passagens ENTRAM na tela
+// única») e, ~19h15, «coloque os dois objetos onde freou e curva rápida x saída forte.. no mesmo padrão gráfico do formato da
+// freada». As 3 peças são REPASSE do pacote do Ponto ideal (`ctx.ponto`; a conta é de cerebro-frenagem-custo.js e tem catraca
+// própria): a régua sai DELE e do pacote da Curva inteira (qual é a FEITA do sólido), nunca do desenho —
+//   · quais voltas = refeito aqui: as 5 de menor custo ∪ as 5 mais recentes (válidas com custo) ∪ a FEITA do sólido;
+//   · onde está cada ponto = o valor da passagem pela escala que o quadro declara, no sentido certo (frear mais tarde à
+//     direita, custar menos em cima; curva mais rápida à direita, saída mais forte em cima), sem ponto preso na borda;
+//   · os números da faixa = os da passagem, lidos de volta como número; as cores = a legenda da própria faixa;
+//   · a laranja = a FEITA do sólido, a mesma nas 3 peças — também a comparada que não é das 5 melhores nem das 5 últimas
+//     (achado de 10/11 no dia de pista de 30 passagens: 4 de 7 curvas tinham um botão da FEITA sem ponto nem coluna).
+// NOMES DAS VOLTAS em dia de pista: o nó não mede tela; a régua refaz a caixa de cada nome, ponto e texto fixo pelos estilos
+// que a tela emite (posição em %, deslocamento em px, letra), nos tamanhos de quadro que a tela promete e nos MEDIDOS no
+// Chrome sem janela em 10/11 (346 × 146/148 na TV 16:9 · 375 × 146/148 na média · 461 × 146/148/162 na larga): nenhum nome
+// sai do quadro nem cruza ponto de outra volta, outro nome, o selo ou o nome do ideal; a melhor e a feita sempre têm nome;
+// o nome do ideal não fica com ponto por baixo.
+// CONTROLES: eixo trocado (A e B); volta de fora; valor de outra volta (ponto e faixa); melhor sem verde; feita de fora que
+// não entra; feita de fora presa na borda; `rotular` sem olhar os pontos e sem olhar os nomes; nome do ideal em lugar fixo.
+console.log('10. coluna do meio da tela única: os 2 gráficos da pisada e a faixa das passagens = o pacote do Ponto ideal');
+{
+  const mult = multiplicarParaTeste(pagina, FR, 30), frM = analisarFrenagemPorTrecho(mult.pagina), piM = analisarPontoIdeal(mult.pagina, frM), Cm = analisarCurvaInteira(mult.pagina, frM, piM);
+  const num = (s) => (s === '—' ? null : Number(String(s).replace('−', '-').replace('+', '').replace(',', '.')));
+  /** lê a coluna do meio de uma tela: escala e pontos dos 2 quadros, nomes postos, a faixa das passagens, a legenda e a feita do sólido */
+  const lerMeio = (h) => {
+    const quadro = (q) => {
+      const m = h.match(new RegExp('data-ci="' + q + '-quadro" data-ci-' + q + 'x="([^"]*)" data-ci-' + q + 'y="([^"]*)"'));
+      if (!m) return null;
+      return { ex: m[1].split(' ').map(Number), ey: m[2].split(' ').map(Number),
+        pts: [...h.matchAll(new RegExp('<i class="cif-pp (\\w+)" style="--c:([^;]+);left:(-?[\\d.]+)%;top:(-?[\\d.]+)%" data-ci-p' + q + '="(-?\\d+)" data-ci-papel="(\\w+)"></i>', 'g'))]
+          .map(x => ({ classe: x[1], cor: x[2], x: +x[3] / 100, y: +x[4] / 100, volta: +x[5], papel: x[6] })),
+        nomes: [...h.matchAll(new RegExp('<span class="cif-pv (\\w+)" style="--c:[^;]+;left:(-?[\\d.]+)%;top:(-?[\\d.]+)%;--dx:(-?[\\d.]+)px;--dy:(-?[\\d.]+)px" data-ci-n' + q + '="(-?\\d+)">([^<]*)</span>', 'g'))]
+          .map(x => ({ papel: x[1], x: +x[2] / 100, y: +x[3] / 100, dx: +x[4], dy: +x[5], volta: +x[6], txt: x[7] })) };
+    };
+    const kt = h.indexOf('data-ci="pisada-tab"'), tab = kt < 0 ? '' : h.slice(kt, h.indexOf('data-ci="vaza"', kt));
+    const cel = (qual) => new Map([...tab.matchAll(new RegExp('<span class="[^"]*" data-ci-t' + qual + '="(-?\\d+)">([^<]*)</span>', 'g'))].map(x => [+x[1], x[2]]));
+    return { colunas: (h.match(/data-ci-colunas="(\d)"/) || [])[1], a: quadro('a'), b: quadro('b'),
+      cab: [...tab.matchAll(/<span class="cif-tv (\w+)" style="--c:([^"]+)" data-ci-tvolta="(-?\d+)" data-ci-papel="(\w+)"[^>]*>V(-?\d+)<\/span>/g)].map(x => ({ classe: x[1], cor: x[2], volta: +x[3], papel: x[4], txt: +x[5] })),
+      freou: cel('freou'), saida: cel('saida'), custo: cel('custo'),
+      leg: { melhor: (tab.match(/<span><i style="background:([^;"]+)"><\/i>melhor<\/span>/) || [])[1] || null, feita: (tab.match(/<span><i style="background:([^;"]+)"><\/i>feita<\/span>/) || [])[1] || null,
+        ultima: (tab.match(/box-shadow:inset 0 0 0 1\.5px ([^;"]+)"><\/i>só nas últimas<\/span>/) || [])[1] || null },
+      solido: (h.match(/data-ci-feita-volta="(-?\d*)"/) || [])[1] };
+  };
+  /** o que a coluna do meio TEM de mostrar numa curva: pelo pacote do Ponto ideal (voltas, valores) e pelo da Curva inteira (a feita do sólido) */
+  const esperado = (Cx, Px, i, pedida) => {
+    const c = Cx.trechos[i], tp = Px.trechos.find(x => x.i === c.i);
+    const okP = tp.passagens.filter(p => p.valida && p.totalS != null);
+    const cinco = okP.slice().sort((a, b) => a.totalS - b.totalS || a.volta - b.volta).slice(0, MELHORES_NA_TELA).map(p => p.volta);
+    const ult = okP.slice().sort((a, b) => b.volta - a.volta).slice(0, MELHORES_NA_TELA).map(p => p.volta);
+    const comps = c.ok && c.freada ? c.freada.passagens.filter(p => !p.ref).map(p => p.volta) : [];
+    const feita = comps.includes(pedida) ? pedida : c.ok && c.freada && comps.includes(c.freada.feita) ? c.freada.feita : null;
+    const melhor = cinco.length ? cinco[0] : null;
+    return { c, tp, cinco, ult, comps, feita, melhor, conj: [...new Set([...cinco, ...ult, ...(feita != null ? [feita] : [])])],
+      fora: feita != null && !cinco.includes(feita) && !ult.includes(feita),
+      pass: (v) => tp.passagens.find(p => p.volta === v) || null,
+      papel: (v) => (v === melhor ? 'melhor' : v === feita ? 'feita' : cinco.includes(v) ? 'cinco' : 'ultima') };
+  };
+  /** as divergências de UMA tela contra o esperado (lista vazia = bate) */
+  const divMeio = (h, E) => {
+    const e = [], M = lerMeio(h), pos = (v, ex) => (v - ex[0]) / (ex[1] - ex[0]), lista = (vs) => vs.slice().sort((x, y) => x - y).join(',');
+    if (M.colunas !== '3' || !M.a || !M.b || !M.cab.length) return ['a coluna do meio não nasceu inteira (colunas ' + M.colunas + ', A ' + !!M.a + ', B ' + !!M.b + ', faixa ' + M.cab.length + ')'];
+    if (String(E.feita == null ? '' : E.feita) !== M.solido) e.push('o sólido mostra a feita «' + M.solido + '» ≠ V' + E.feita);
+    const espA = E.conj.filter(v => { const p = E.pass(v); return p && p.valida && p.freou && p.pisouM != null && p.deltaS != null; });
+    const espB = E.conj.filter(v => { const p = E.pass(v); return p && p.valida && p.curvaS != null && p.kmhSaida != null; });
+    if (lista(M.a.pts.map(p => p.volta)) !== lista(espA)) e.push('A: voltas ' + lista(M.a.pts.map(p => p.volta)) + ' ≠ ' + lista(espA) + ' (5 melhores ∪ 5 últimas ∪ feita)');
+    if (lista(M.b.pts.map(p => p.volta)) !== lista(espB)) e.push('B: voltas ' + lista(M.b.pts.map(p => p.volta)) + ' ≠ ' + lista(espB) + ' (5 melhores ∪ 5 últimas ∪ feita)');
+    // a faixa: as 5 melhores da melhor para a 5ª e, depois, as outras pela ordem das voltas
+    const ordemEsp = [...E.cinco, ...E.conj.filter(v => !E.cinco.includes(v)).sort((x, y) => x - y)];
+    if (M.cab.map(c => c.volta).join(',') !== ordemEsp.join(',')) e.push('faixa: colunas ' + M.cab.map(c => c.volta).join(',') + ' ≠ ' + ordemEsp.join(','));
+    if (!(M.a.ex[0] < M.a.ex[1])) e.push('A: frear mais tarde não fica à direita');
+    if (!(M.a.ey[0] < M.a.ey[1])) e.push('A: custar menos não fica em cima');
+    if (!(M.b.ex[0] > M.b.ex[1])) e.push('B: curva mais rápida não fica à direita');
+    if (!(M.b.ey[0] > M.b.ey[1])) e.push('B: saída mais forte não fica em cima');
+    const cores = { melhor: M.leg.melhor, feita: M.leg.feita, ultima: M.leg.ultima };
+    if (!cores.melhor || !cores.feita || cores.melhor === cores.feita) e.push('a legenda da faixa não traz as cores da melhor e da feita');
+    const papelECor = (onde, it) => {
+      const esp = E.papel(it.volta);
+      if (it.papel !== esp || it.classe !== esp) e.push(onde + ' V' + it.volta + ': papel ' + it.papel + ' ≠ ' + esp);
+      else if (esp === 'cinco' ? Object.values(cores).includes(it.cor) : it.cor !== cores[esp]) e.push(onde + ' V' + it.volta + ' (' + esp + '): cor ' + it.cor + ' ≠ a da legenda');
+    };
+    for (const [onde, Q, vx, vy] of [['A', M.a, p => p.pisouM, p => p.deltaS], ['B', M.b, p => p.curvaS, p => p.kmhSaida]]) for (const pt of Q.pts) {
+      const p = E.pass(pt.volta); if (!p) { e.push(onde + ' V' + pt.volta + ': volta fora do pacote'); continue; }
+      const x = pos(vx(p), Q.ex), y = pos(vy(p), Q.ey);
+      if (!(x >= 0 && x <= 1 && y >= 0 && y <= 1)) e.push(onde + ' V' + pt.volta + ': o valor cai fora da escala declarada (o ponto fica preso na borda)');
+      else if (Math.abs(pt.x - x) > 0.00006 || Math.abs(pt.y - y) > 0.00006) e.push(onde + ' V' + pt.volta + ': ponto em ' + pt.x.toFixed(4) + ' · ' + pt.y.toFixed(4) + ' ≠ ' + x.toFixed(4) + ' · ' + y.toFixed(4) + ' do pacote');
+      papelECor(onde, pt);
+    }
+    const denso = M.cab.length > 6, perto = (lido, vale, tol) => (vale == null ? lido === null : lido !== null && Math.abs(lido - vale) <= tol + 1e-9);
+    for (const cb of M.cab) {
+      const p = E.pass(cb.volta); if (!p) { e.push('faixa V' + cb.volta + ': volta fora do pacote'); continue; }
+      if (cb.txt !== cb.volta) e.push('faixa: a coluna da V' + cb.volta + ' diz V' + cb.txt);
+      papelECor('faixa', cb);
+      if (!perto(num(M.freou.get(cb.volta)), p.pisouM, denso ? 0.5 : 0.05)) e.push('faixa V' + cb.volta + ' FREOU «' + M.freou.get(cb.volta) + '» ≠ ' + p.pisouM);
+      if (!perto(num(M.saida.get(cb.volta)), p.kmhSaida, 0.05)) e.push('faixa V' + cb.volta + ' SAÍDA «' + M.saida.get(cb.volta) + '» ≠ ' + p.kmhSaida);
+      if (!perto(num(M.custo.get(cb.volta)), cb.volta === E.melhor ? 0 : p.deltaS, 0.005)) e.push('faixa V' + cb.volta + ' CUSTO «' + M.custo.get(cb.volta) + '» ≠ ' + p.deltaS);
+    }
+    return e;
+  };
+  /** todas as curvas de um pacote × a feita padrão e cada botão da FEITA → divergências e o que foi medido */
+  const telasDe = (Cx) => { const l = []; Cx.trechos.forEach((c, i) => { const cs = c.ok && c.freada ? c.freada.passagens.filter(p => !p.ref).map(p => p.volta) : []; for (const f of [undefined, ...cs]) l.push([i, f]); }); return l; };
+  const correr = (Cx, Px, desenhar) => {
+    const erros = []; let telas = 0, pontos = 0, fora = 0, maxCol = 0;
+    for (const [i, f] of telasDe(Cx)) {
+      const E = esperado(Cx, Px, i, f), h = desenhar(Cx, i, { ponto: Px, feita: f }), M = lerMeio(h);
+      telas++; pontos += (M.a ? M.a.pts.length : 0) + (M.b ? M.b.pts.length : 0); if (E.fora) fora++; maxCol = Math.max(maxCol, M.cab.length);
+      for (const x of divMeio(h, E)) erros.push(Cx.trechos[i].nome + (f == null ? '' : ' feita V' + f) + ' · ' + x);
+    }
+    return { erros, telas, pontos, fora, maxCol };
+  };
+
+  const h3 = C.trechos.map((c, i) => htmlCurvaInteira(C, i, { ponto: P })), h2 = C.trechos.map((c, i) => htmlCurvaInteira(C, i, {}));
+  const pecas = ['pisada-a', 'pisada-b', 'pisada-tab'], conta = (h, q) => (h.match(new RegExp('data-ci="' + q + '"', 'g')) || []).length, onde = (h, q) => h.indexOf('data-ci="' + q + '"');
+  t('com o pacote do Ponto ideal a tela nasce em 3 colunas com as 3 peças, nesta ordem, entre a freada e «Onde o tempo vaza»; sem ele, nas 2 colunas de antes',
+    h3.every(h => /data-ci-colunas="3"/.test(h) && conta(h, 'pisada') === 1 && pecas.every(q => conta(h, q) === 1) && ['freada', 'pisada', ...pecas, 'vaza'].every((q, k, a) => !k || onde(h, a[k - 1]) < onde(h, q))
+      && !/NaN|undefined|Infinity/.test(h) && abreFecha(h).length === 0)
+    && h2.every(h => /data-ci-colunas="2"/.test(h) && conta(h, 'pisada') === 0 && pecas.every(q => conta(h, q) === 0)));
+  t('a melhor da régua (menor custo; empate → a volta mais antiga) = a melhor do pacote do Ponto ideal, nas 7 curvas da gravação e nas do dia de pista',
+    [[C, P], [Cm, piM]].every(([Cx, Px]) => Cx.trechos.every((c, i) => { const E = esperado(Cx, Px, i); return E.tp.melhor && E.melhor === E.tp.melhor.volta; })));
+  const rR = correr(C, P, htmlCurvaInteira), rM = correr(Cm, piM, htmlCurvaInteira);
+  t('gravação 31/10: voltas, lugar de cada ponto, sentido dos eixos, cores e números da faixa = o pacote do Ponto ideal (' + rR.telas + ' telas, ' + rR.pontos + ' pontos)',
+    rR.telas >= C.trechos.length * 2 && rR.pontos >= rR.telas * 4 && rR.erros.length === 0, rR.erros.slice(0, 5));
+  t('30 passagens: o mesmo em dia de pista (' + rM.telas + ' telas, ' + rM.pontos + ' pontos, até ' + rM.maxCol + ' colunas na faixa)',
+    rM.telas >= Cm.trechos.length * 3 && rM.maxCol >= 9 && rM.maxCol <= 2 * MELHORES_NA_TELA && rM.erros.length === 0, rM.erros.slice(0, 5));
+  t('30 passagens: a FEITA que não é das 5 melhores nem das 5 últimas entra nas 3 peças, em laranja, no lugar dela (' + rM.fora + ' telas com esse caso)', rM.fora >= 1 && rM.erros.length === 0);
+  const acusa = async (trocas, Cx, Px) => correr(Cx, Px, (await telaMutada(trocas)).htmlCurvaInteira).erros;
+  t('CONTROLE: gráfico B com o eixo trocado (curva mais rápida à esquerda) → a régua reprova',
+    (await acusa([['(e.sAte - v) / (e.sAte - e.sDe)', '(v - e.sDe) / (e.sAte - e.sDe)']], C, P)).some(x => /B V\d+: ponto em/.test(x)));
+  t('CONTROLE: gráfico A de cabeça para baixo (custar menos embaixo) → reprova',
+    (await acusa([['Y = (v) => (v - b0) / (b1 - b0);', 'Y = (v) => (b1 - v) / (b1 - b0);']], C, P)).some(x => /A V\d+: ponto em/.test(x)));
+  t('CONTROLE: gráfico A com TODAS as voltas (volta de fora das 5 melhores e das 5 últimas) → reprova',
+    (await acusa([['p.pisouM != null && p.deltaS != null && (p.melhor || Q.ordem.includes(p.volta)));', 'p.pisouM != null && p.deltaS != null);']], Cm, piM)).some(x => /A: voltas/.test(x)));
+  t('CONTROLE: ponto do gráfico B com a saída de outra volta → reprova',
+    (await acusa([['y: lim(Y(p.kmhSaida)), txt', 'y: lim(Y(ps[0].kmhSaida)), txt']], C, P)).some(x => /B V\d+: ponto em/.test(x)));
+  t('CONTROLE: faixa das passagens com a saída de outra volta → reprova',
+    (await acusa([["cel('saida', p, p.kmhSaida == null ? '—' : n(p.kmhSaida, 1))", "cel('saida', p, ps[0].kmhSaida == null ? '—' : n(ps[0].kmhSaida, 1))"]], C, P)).some(x => /faixa V\d+ SAÍDA/.test(x)));
+  t('CONTROLE: a melhor sem o verde da legenda → reprova',
+    (await acusa([['const COR_PAPEL = { melhor: VERDE,', 'const COR_PAPEL = { melhor: T1,']], C, P)).some(x => /\(melhor\): cor/.test(x)));
+  t('CONTROLE: a FEITA de fora das duas listas sem entrar nas peças (a tela de antes do acerto) → reprova',
+    (await acusa([['if (extra != null) { resto.push(extra); resto.sort((a, b) => a - b); }', '']], Cm, piM)).some(x => /: voltas |faixa: colunas/.test(x)));
+  t('CONTROLE: a FEITA de fora sem a escala abrir até ela (ponto preso na borda) → reprova',
+    (await acusa([['const fe = Q.extra == null ? null : ps.find((p) => p.volta === Q.extra);', 'const fe = null;']], Cm, piM)).some(x => /preso na borda/.test(x)));
+
+  // ── os nomes das voltas: caixas refeitas pelos estilos que a tela emite, nos tamanhos de quadro ──
+  const AVANCO = 0.6024;     // largura de uma letra ÷ tamanho da letra na fonte dos números — MEDIDO no Chrome sem janela em 10/11: «V28» a 11,5 px = 20,78 px; as 26 letras do nome do ideal a 11 px = 172,2 px
+  const SELO_LARG = 69.9;    // «MELHOR ↗» a 10 px com espaçamento .18em — medido idem (a régua confere que o estilo ainda é esse)
+  const MEDIDOS = [[346, 146], [346, 148], [375, 146], [375, 148], [461, 146], [461, 148], [461, 162]];   // os quadros medidos nas 3 proporções (TV 16:9 · média · larga)
+  const mq = fonteTela.match(/const QUADRO_W = \[([\d, ]+)\], QUADRO_H = \[([\d, ]+)\];/);
+  const QW = mq ? mq[1].split(',').map(Number) : [], QH = mq ? mq[2].split(',').map(Number) : [];
+  const TAMANHOS = [...QW.flatMap(W => QH.map(H => [W, H])), ...MEDIDOS];
+  const regra = (css, sel) => { const k = css.indexOf(sel + '{'); return k < 0 ? '' : css.slice(k + sel.length + 1, css.indexOf('}', k)); };
+  const medidas = (css) => {
+    const g = (sel, re) => { const m = regra(css, sel).match(re); return m ? +m[1] : NaN; };
+    return { pvF: g('.cif-pv', /font:\d+ ([\d.]+)px/), pvH: g('.cif-pv', /line-height:([\d.]+)px/), pp: g('.cif-pp', /width:([\d.]+)px/), ppG: g('.cif-pp.melhor,.cif-pp.feita', /width:([\d.]+)px/),
+      cR: g('.cif-canto', /right:([\d.]+)px/), cT: g('.cif-canto', /top:([\d.]+)px/), cH: g('.cif-canto', /line-height:([\d.]+)px/),
+      iB: g('.cif-iso', /bottom:([\d.]+)px/), iM: g('.cif-iso', /margin-left:([\d.]+)px/), iF: g('.cif-iso', /font:\d+ ([\d.]+)px/), iH: g('.cif-iso', /line-height:([\d.]+)px/),
+      dR: g('.cif-idl', /right:([\d.]+)px/), dL: g('.cif-idl.e', /left:([\d.]+)px/), dF: g('.cif-idl', /font:\d+ ([\d.]+)px/), dH: g('.cif-idl', /line-height:([\d.]+)px/) };
+  };
+  /** os problemas de colocação dos nomes de UMA tela, em todos os tamanhos de quadro (lista vazia = nenhum) */
+  const divNomes = (h) => {
+    const e = [], M = lerMeio(h), css = (h.match(/<style data-ci="estilo">([\s\S]*?)<\/style>/) || [])[1] || '', m = medidas(css);
+    if (!M.a || !M.b) return ['a coluna do meio não nasceu inteira'];
+    if (Object.values(m).some(v => !(v > 0))) return ['o estilo não traz as medidas de nome, ponto e texto fixo que a régua usa: ' + JSON.stringify(m)];
+    if (!regra(css, '.cif-pv').includes('translate(calc(-50% + var(--dx)),calc(-50% + var(--dy)))')) return ['o nome não está mais centrado no ponto + deslocamento: refazer a régua'];
+    if (!/font-size:10px/.test(regra(css, '.cif-canto')) || !/letter-spacing:\.18em/.test(regra(css, '.cif-canto'))) return ['a letra do selo MELHOR mudou: medir a largura dele de novo'];
+    const cruza = (a, b) => Math.min(a[0] + a[2], b[0] + b[2]) - Math.max(a[0], b[0]) > 1.5 && Math.min(a[1] + a[3], b[1] + b[3]) - Math.max(a[1], b[1]) > 1.5;
+    const sai = (r, W, H) => r[0] < -1 || r[1] < -1 || r[0] + r[2] > W + 1 || r[1] + r[3] > H + 1;
+    const kb = h.indexOf('data-ci="b-quadro"'), bq = kb < 0 ? '' : h.slice(kb, h.indexOf('data-ci="b-nota-pe"', kb));
+    const isos = [...bq.matchAll(/<span class="cif-iso" style="left:(-?[\d.]+)%">([^<]*)<\/span>/g)].map(x => ({ x: +x[1] / 100, n: x[2].length }));
+    const idl = bq.match(/<span class="cif-idl( e)?" style="top:(-?[\d.]+)%;--dy:(-?[\d.]+)px" data-ci="b-ideal-nome" data-ci-ideal-lugar="[^"]*">([^<]*)<\/span>/);
+    for (const [W, H] of TAMANHOS) for (const [qual, Q] of [['A', M.a], ['B', M.b]]) {
+      const cxN = (n) => { const w = n.txt.length * AVANCO * m.pvF; return [n.x * W + n.dx - w / 2, n.y * H + n.dy - m.pvH / 2, w, m.pvH]; };
+      const cxP = (p) => { const s = p.papel === 'melhor' || p.papel === 'feita' ? m.ppG : m.pp; return [p.x * W - s / 2, p.y * H - s / 2, s, s]; };
+      const ideal = qual === 'B' && idl ? (() => { const w = idl[4].length * AVANCO * m.dF; return [idl[1] ? m.dL : W - m.dR - w, +idl[2] / 100 * H + +idl[3] - m.dH / 2, w, m.dH]; })() : null;
+      const fixos = qual !== 'B' ? [] : [...(bq.includes('<b class="cif-canto">') ? [['o selo MELHOR', [W - m.cR - SELO_LARG, m.cT, SELO_LARG, m.cH]]] : []),
+        ...isos.map(s => ['o texto de custo igual', [s.x * W + m.iM, H - m.iB - m.iH, s.n * AVANCO * m.iF, m.iH]]), ...(ideal ? [['o nome do ideal', ideal]] : [])];
+      const em = ' no quadro ' + qual + ' de ' + W + '×' + H;
+      Q.nomes.forEach((n, k) => {
+        const r = cxN(n);
+        if (sai(r, W, H)) e.push('nome V' + n.volta + ' sai' + em);
+        for (const p of Q.pts) if (p.volta !== n.volta && cruza(r, cxP(p))) e.push('nome V' + n.volta + ' em cima do ponto V' + p.volta + em);
+        Q.nomes.forEach((o, j) => { if (j > k && cruza(r, cxN(o))) e.push('nome V' + n.volta + ' em cima do nome V' + o.volta + em); });
+        for (const [nomeF, f] of fixos) if (cruza(r, f)) e.push('nome V' + n.volta + ' em cima d' + nomeF + em);
+      });
+      if (ideal) { if (sai(ideal, W, H)) e.push('o nome do ideal sai' + em); for (const p of Q.pts) if (cruza(ideal, cxP(p))) e.push('ponto V' + p.volta + ' por baixo do nome do ideal' + em); }
+    }
+    for (const [qual, Q] of [['A', M.a], ['B', M.b]]) for (const p of Q.pts) if ((p.papel === 'melhor' || p.papel === 'feita') && !Q.nomes.some(n => n.volta === p.volta)) e.push('a ' + p.papel + ' (V' + p.volta + ') ficou sem nome no quadro ' + qual);
+    return e;
+  };
+  const nomesDe = (desenhar, Cx, Px) => {
+    const erros = []; let nomes = 0, pontos = 0, comIdeal = 0;
+    for (const [i, f] of telasDe(Cx)) {
+      const h = desenhar(Cx, i, { ponto: Px, feita: f }), M = lerMeio(h);
+      nomes += (M.a ? M.a.nomes.length : 0) + (M.b ? M.b.nomes.length : 0); pontos += (M.a ? M.a.pts.length : 0) + (M.b ? M.b.pts.length : 0); if (/data-ci="b-ideal-nome"/.test(h)) comIdeal++;
+      for (const x of divNomes(h)) erros.push(Cx.trechos[i].nome + (f == null ? '' : ' feita V' + f) + ' · ' + x);
+    }
+    return { erros, nomes, pontos, comIdeal };
+  };
+  t('régua dos nomes: os quadros medidos na tela (TV 16:9, média, larga) estão dentro da faixa de tamanhos que a tela promete (' + QW.join('–') + ' × ' + QH.join('–') + ')',
+    QW.length >= 2 && QH.length >= 2 && MEDIDOS.every(([W, H]) => W >= Math.min(...QW) && W <= Math.max(...QW) && H >= Math.min(...QH) && H <= Math.max(...QH)));
+  const nR = nomesDe(htmlCurvaInteira, C, P), nM = nomesDe(htmlCurvaInteira, Cm, piM);
+  t('gravação 31/10: com poucas voltas TODO ponto tem o nome ao lado, sem sair do quadro nem cruzar nada (' + nR.nomes + ' nomes para ' + nR.pontos + ' pontos)',
+    nR.pontos >= 30 && nR.nomes === nR.pontos && nR.erros.length === 0, nR.erros.slice(0, 6));
+  t('30 passagens: nenhum nome sai do quadro nem cruza ponto de outra volta, outro nome, o selo ou o nome do ideal; a melhor e a feita sempre com nome; o nome do ideal sem ponto por baixo ('
+    + nM.nomes + ' nomes para ' + nM.pontos + ' pontos, ' + nM.comIdeal + ' telas com ideal, ' + TAMANHOS.length + ' tamanhos de quadro)',
+    nM.pontos > nM.nomes && nM.nomes >= telasDe(Cm).length * 8 && nM.comIdeal >= 1 && nM.erros.length === 0, nM.erros.slice(0, 6));
+  const semPontos = await telaMutada([['      if (pts.some((q, j) => j !== k && cruza(r, [q.x * W - 8, q.y * H - 8, 16, 16]))) return false;\n', '']]);
+  t('CONTROLE: `rotular` sem olhar os pontos vizinhos → a régua dos nomes reprova (nome em cima do ponto de outra volta)', nomesDe(semPontos.htmlCurvaInteira, Cm, piM).erros.some(x => /em cima do ponto/.test(x)));
+  const semNomes = await telaMutada([['      if (postos.some((o) => cruza(r, caixa(W, H, pts[o.k], o)))) return false;\n', '']]);
+  t('CONTROLE: `rotular` sem olhar os nomes já postos → reprova (nome em cima de nome)', nomesDe(semNomes.htmlCurvaInteira, Cm, piM).erros.some(x => /em cima do nome/.test(x)));
+  const idealFixo = await telaMutada([['const L = lugares.find(livre) || lugares[0];', 'const L = lugares[0];']]);
+  t('CONTROLE: nome do ideal em lugar fixo, sem procurar o lado livre (a tela de antes do acerto) → reprova (ponto por baixo do nome)', nomesDe(idealFixo.htmlCurvaInteira, Cm, piM).erros.some(x => /por baixo do nome do ideal/.test(x)));
+}
+
 console.log('\n' + ok + ' ok, ' + fail + ' falha' + (fail === 1 ? '' : 's'));
 process.exit(fail ? 1 : 0);

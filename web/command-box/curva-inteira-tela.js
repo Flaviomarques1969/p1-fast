@@ -525,7 +525,8 @@ function painelRolagem(RL, iSel, trechos) {
 // «Onde freou × quanto custou», «Curva rápida × saída forte» e a faixa das passagens (freou · saída · custo), desenhados
 // aqui no padrão das caixas .cif — linhas num SVG esticado, pontos e nomes em HTML por cima. Os dados são REPASSE do
 // trecho do pacote do Ponto ideal (`ctx.ponto`, a mesma conta de cerebro-frenagem-custo.js): aqui só escala de desenho e
-// texto. Voltas desenhadas = as 5 melhores + as 5 últimas do trecho (sem repetir) + a melhor; sem a camada Calor.
+// texto. Voltas desenhadas = as 5 melhores + as 5 últimas do trecho (sem repetir) + a melhor + a FEITA do sólido, quando ela
+// não está em nenhuma das duas listas; sem a camada Calor.
 // Cores: verde = a melhor · laranja = a FEITA do sólido ao lado (a mesma volta nas 3 peças) · claro = as 5 melhores ·
 // anel azul-céu = as que só estão nas últimas · vermelho = o ideal teórico.
 // ════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
@@ -537,11 +538,18 @@ const COR_PAPEL = { melhor: VERDE, feita: LARANJA, cinco: T1, ultima: CEU };
 const passo = (r) => { for (const p of [0.05, 0.1, 0.2, 0.5, 1, 2, 5]) if (r / p <= 5) return p; return 10; };
 const lim = (v) => Math.max(0, Math.min(1, v));
 
-/** as voltas que as 3 peças mostram: as 5 melhores (da melhor para a 5ª) e, depois, as últimas que não estão nelas */
-function voltasDaPisada(tp) {
-  const cinco = tp.cinco || [], ult = tp.ultimas || [], ordem = cinco.slice();
-  for (const v of ult) if (!ordem.includes(v)) ordem.push(v);
-  return { cinco, ult, ordem };
+/**
+ * as voltas que as 3 peças mostram: as 5 melhores (da melhor para a 5ª) e, depois, as últimas que não estão nelas.
+ * A FEITA do sólido é a volta que está sendo olhada e aparece SEMPRE nas 3 peças: quando a melhor está entre as 5 últimas,
+ * as comparadas do sólido vão até a 6ª volta mais recente, que não é das 5 melhores nem das 5 últimas (medido 10/11 no dia
+ * de pista de 30 passagens: 4 de 7 curvas tinham um botão da FEITA sem ponto nem coluna) — ela entra junto das últimas,
+ * na ordem das voltas, e `extra` diz qual foi.
+ */
+function voltasDaPisada(tp, feitaV) {
+  const cinco = tp.cinco || [], ult = tp.ultimas || [], resto = ult.filter((v) => !cinco.includes(v));
+  const extra = feitaV != null && !cinco.includes(feitaV) && !resto.includes(feitaV) && (tp.passagens || []).some((p) => p.volta === feitaV && p.valida) ? feitaV : null;
+  if (extra != null) { resto.push(extra); resto.sort((a, b) => a - b); }
+  return { cinco, ult, ordem: cinco.concat(resto), extra };
 }
 const papelDe = (p, Q, feitaV) => (p.melhor ? 'melhor' : p.volta === feitaV ? 'feita' : Q.cinco.includes(p.volta) ? 'cinco' : 'ultima');
 
@@ -607,7 +615,7 @@ const semPisada = (qual, tit, txt) => '<div class="cif cif-b cif-p" data-ci="pis
  */
 function caixaOndeFreou(tp, igualS, feitaV) {
   const tit = '<span class="cif-tit">Onde freou<b>quanto custou</b></span>';
-  const Q = voltasDaPisada(tp), mel = tp.melhor;
+  const Q = voltasDaPisada(tp, feitaV), mel = tp.melhor;
   const ps = (tp.passagens || []).filter((p) => p.valida && p.freou && p.pisouM != null && p.deltaS != null && (p.melhor || Q.ordem.includes(p.volta)));
   if (!mel || !ps.length) return semPisada('a', tit, 'Sem passagem válida com freada medida nesta curva.');
   const td = tp.tendencia && tp.tendencia.curva ? tp.tendencia : null, fx = tp.faixa || null;
@@ -668,12 +676,23 @@ function caixaOndeFreou(tp, igualS, feitaV) {
  */
 function caixaCompromisso(tp, feitaV) {
   const tit = '<span class="cif-tit">Curva rápida<b>saída forte</b></span>';
-  const c = tp.compromisso, Q = voltasDaPisada(tp);
+  const c = tp.compromisso, Q = voltasDaPisada(tp, feitaV);
   if (!c || !tp.peso) return semPisada('b', tit, 'Sem passagem válida medida nesta curva.');
   const TE = tp.gIdeal && tp.gIdeal.vale && tp.gIdeal.kmhTopo != null ? tp.gIdeal : null;
+  const ps = (tp.passagens || []).filter((p) => p.valida && p.curvaS != null && p.kmhSaida != null && (p.melhor || Q.ordem.includes(p.volta)));
   const cx = [c.cinco || c, c.ultimas || c];
   let e = { sDe: Math.min(...cx.map((q) => q.sDe)), sAte: Math.max(...cx.map((q) => q.sAte)), kDe: Math.min(...cx.map((q) => q.kDe)), kAte: Math.max(...cx.map((q) => q.kAte)) };
-  if (TE) e = { ...e, kDe: Math.min(e.kDe, TE.kmhTopo - 1), kAte: Math.max(e.kAte, TE.kmhTopo + 1) };
+  // a feita que veio de fora das 5 melhores e das 5 últimas pode cair fora desse enquadramento (ou colada na borda dele): a
+  // escala abre até ela com folga — a mínima que a conta dá às outras (0,1 s e 1 km/h) ou o que a deixe a uns 15% da borda,
+  // longe dos textos de baixo e com lugar para o nome. Sem isso o ponto dela ficaria preso na borda, no lugar errado.
+  const fe = Q.extra == null ? null : ps.find((p) => p.volta === Q.extra);
+  if (fe) {
+    const abre = (lo, hi, v, pad, casas) => { const r = (x) => Math.round(x * casas) / casas;
+      return [Math.min(lo, r(v - Math.max(pad, 0.18 * (hi - v)))), Math.max(hi, r(v + Math.max(pad, 0.18 * (v - lo))))]; };
+    const [sDe, sAte] = abre(e.sDe, e.sAte, fe.curvaS, 0.1, 100), [kDe, kAte] = abre(e.kDe, e.kAte, fe.kmhSaida, 1, 10);
+    e = { sDe, sAte, kDe, kAte };
+  }
+  if (TE) e ={ ...e, kDe: Math.min(e.kDe, TE.kmhTopo - 1), kAte: Math.max(e.kAte, TE.kmhTopo + 1) };
   if (e.sAte - e.sDe < 1e-6) e = { ...e, sDe: e.sDe - 0.05, sAte: e.sAte + 0.05 };
   if (e.kAte - e.kDe < 1e-6) e = { ...e, kDe: e.kDe - 1, kAte: e.kAte + 1 };
   const X = (v) => (e.sAte - v) / (e.sAte - e.sDe), Y = (k) => (e.kAte - k) / (e.kAte - e.kDe);   // curva mais rápida à direita, saída mais forte em cima
@@ -687,7 +706,6 @@ function caixaCompromisso(tp, feitaV) {
       fixos.push((W, H) => [xA * W + 2, H - 16, 44, 16]);
     }
   }
-  const ps = (tp.passagens || []).filter((p) => p.valida && p.curvaS != null && p.kmhSaida != null && (p.melhor || Q.ordem.includes(p.volta)));
   const pts = ps.map((p) => ({ volta: p.volta, papel: papelDe(p, Q, feitaV), x: lim(X(p.curvaS)), y: lim(Y(p.kmhSaida)), txt: 'V' + p.volta }));
   if (TE) {
     // o nome da linha do ideal: encostado à direita ou à esquerda, acima ou abaixo da linha — o primeiro lugar que não tem
@@ -719,7 +737,7 @@ function caixaCompromisso(tp, feitaV) {
  * inteiro, custo sem o «+») para as 10 colunas caberem na TV 16:9. As voltas comparadas no sólido são botões da FEITA.
  */
 function faixaPassagens(tp, feitaV, comps) {
-  const Q = voltasDaPisada(tp), ps = Q.ordem.map((v) => (tp.passagens || []).find((p) => p.volta === v)).filter(Boolean);
+  const Q = voltasDaPisada(tp, feitaV), ps = Q.ordem.map((v) => (tp.passagens || []).find((p) => p.volta === v)).filter(Boolean);
   const tit = '<span class="cif-tit">Passagens<b>' + (tp.validas > 5 ? '5 melhores de ' + tp.validas + ' + últimas' : 'freou · saída · custo') + '</b></span>';
   if (!ps.length) return semPisada('tab', tit, 'Sem passagem medida nesta curva.');
   const denso = ps.length > 6, cel = (qual, p, txt, cls) => '<span class="' + (cls || '') + '" data-ci-t' + qual + '="' + p.volta + '">' + txt + '</span>';
