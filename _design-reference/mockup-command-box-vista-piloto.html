@@ -25,6 +25,17 @@
   var q = new URLSearchParams(location.search);
   window.__modoTv = q.get('tv') === '0' ? false : (q.get('tv') === '1' || !!q.get('canal'));
   if(window.__modoTv) document.documentElement.classList.add('modo-tv');
+  // CORTINA DA TV (10/11, Flávio: "antes vc abre uma tela que não usamos mais"): o navegador pinta aos ~0,35 s, mas o CSS do
+  // arranjo novo (fim do arquivo) e o ?visao= (módulo das visões, que só roda com o HTML inteiro lido) chegam ~0,7 s — no meio
+  // aparecia a visão geral antiga (VOLTAR, CONECTANDO…, BAT 87%). No modo TV a página fica só no fundo escuro até o 1º pintar()
+  // das visões tirar a classe; se o módulo falhar, a saída de segurança abre em 4 s. Medido 10/11 (Chrome sem janela): 0 quadros visíveis antes da visão pedida (frenagem, geral, ponto).
+  if(window.__modoTv){
+    var cortina = document.createElement('style');
+    cortina.textContent = 'html.tv-cortina body{visibility:hidden!important;}';
+    document.head.appendChild(cortina);
+    document.documentElement.classList.add('tv-cortina');
+    setTimeout(function(){ document.documentElement.classList.remove('tv-cortina'); }, 4000);
+  }
   // PROPOSTA «VIDRO» (Flávio 07/11 ~20h15): ?proposta=vidro — pista da visão geral com acabamento de vidro 3D (sem inclinar),
   // botões das visões numa faixa EMBAIXO e a largura da coluna da direita para VOLTAS e o quadro dos trechos. 
   // (até 08/11 era só proposta, valendo com o parâmetro).
@@ -11370,6 +11381,7 @@ html,body{
     }
     window.__tvVisoes = { atual: function(){ return visao; }, ir: ir, pintar: pintar };
     pintar(true);
+    raiz.classList.remove('tv-cortina');   // cortina da TV (topo do arquivo): a visão pedida já está pintada, pode aparecer
     setInterval(function(){ try { pintar(false); } catch(e){ console.warn('[VISÕES DA TV]', e); } }, 500);
   })();
 </script>
