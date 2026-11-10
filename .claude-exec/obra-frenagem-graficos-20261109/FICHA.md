@@ -149,3 +149,5 @@ C. Desenho igual na TV web e no app; catraca nova (fonte = pacote; controle que 
   foto sim-outras-120s.png: «mapa de calor: 27 passagens de 1 sessão», botão «só esta sessão», bolhas laranja nos 2 gráficos do trecho 01.
 - npm run smoke:tv-app rc 0 (app-replay 146/0; frenagem-trecho 67/0; faixa-fina 43/0; demais 0 falha). 
 - instalar-na-appletv.sh 1141E663… 8608a76f…: Release BUILD SUCCEEDED, instalado e aberto (scratchpad dc9b97b8…/instalar-tv.log); pbxproj md5 eb753d98… igual antes/depois.
+- Commit e062af2e8. TV web 5207 (meu controle): botão alterna; ligado = «mapa de calor: 27 passagens de 1 sessão» (= app). Aba entregue pelo chrome-dev.sh abrir.
+- OBRA CONCLUÍDA 09/11 ~22h4x. Nada a migrar (TV web de DEV + app local da Apple TV). Não medido: tempo da carga das 20 sessões no aparelho.
