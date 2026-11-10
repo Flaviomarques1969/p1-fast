@@ -21,7 +21,7 @@ import { criarCerebroGpsTv, criarVigiaSessao, SENTIDO_BRASILIA } from '../../../
 // TRECHO DOURADO (09/11/2026): o pedaço da pista do trecho que acabou de bater o recorde, para o mapa piscar em ouro
 import { linhaDoTrecho } from '../../../web/command-box/cerebro/trecho-dourado.js';
 import { criarSinalTv } from '../../../web/command-box/cerebro/cerebro-tv-sinal.js';
-import { VISOES, criarFreadasDaSessao, criarFrenagemDaSessao, criarPontoIdealDaSessao, criarLeitorMotor, pacoteMotor, pacoteSuspensao }
+import { VISOES, criarFreadasDaSessao, criarFrenagemDaSessao, criarPontoIdealDaSessao, pontoIdealDoDia, criarLeitorMotor, pacoteMotor, pacoteSuspensao }
   from '../../../web/command-box/cerebro/cerebro-tv-visoes.js';
 import { pontosDoGps, criarFiltroRepetidos } from '../../../web/cockpit/gps-fonte-unica.js';
 import { POLILINHA } from '../../../web/command-box/pista-cb-polyline.js';
@@ -249,12 +249,13 @@ function fonteDoReplay() {
 const vistaJson = () => JSON.stringify(arquivo.vista());
 
 // ── PONTO IDEAL FORA DE DIA DE PISTA (10/11, motor de fundo) ──────────────────────────────────────────────────────
-// Sem conta ao vivo, a aba Ponto ideal abre na sessão gravada mais recente que dá conta (regra e procura:
-// web/command-box/cerebro/ponto-recente.js, a MESMA peça da TV do navegador). Baixa e processa pelo cache da janela do replay.
+// Sem conta ao vivo, a aba Ponto ideal abre no último DIA gravado que dá conta, com as sessões dele juntas (10/11 ~15h, painel
+// p1fast-ponto-ideal-camadas-1456 item 3 = A; regra e procura: web/command-box/cerebro/ponto-recente.js e pontoIdealDoDia,
+// as MESMAS peças da TV do navegador). Baixa e processa pelo cache da janela do replay, uma sessão por vez.
 const pontoRecente = criarPontoRecente({
   dias: () => arquivo.dias(),
   sessaoInteira: (id) => arquivo.sessaoInteira(id),
-  criarCasa: () => criarPontoIdealDaSessao(),
+  pacoteDoDia: (sessoes) => pontoIdealDoDia(sessoes),
 });
 
 // ── FRENAGEM · TODAS AS VOLTAS (motor de fundo) ─────────────────────────────────────────────────────────────────────

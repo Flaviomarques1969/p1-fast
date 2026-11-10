@@ -178,8 +178,21 @@ struct PontoIdeal: Decodable {
     struct Caixa: Decodable { let sDe: Double; let sAte: Double; let kDe: Double; let kAte: Double }
     /// `cinco` (10/11): enquadramento do B só das 5 melhores (modo «5 melhores»); nil em pacote antigo
     struct Compromisso: Decodable { let sDe: Double; let sAte: Double; let kDe: Double; let kAte: Double; let kmhPorS: Double; let linhas: [Linha]
-        let cinco: Caixa?; let ultimas: Caixa? }
-    struct Mapa: Decodable { let entrada: XY?; let apice: XY?; let ideal: XY?; let faixa: [XY?]? }
+        let cinco: Caixa?; let ultimas: Caixa?
+        /// 10/11 ~15h: enquadramento do ponto teórico + a melhor (camada «Ideal teórico»); nil em pacote antigo
+        let teorico: Caixa? }
+    /// `teorico` (10/11): a pisada da peça teórica no traçado; nil em pacote antigo ou sem pisada
+    struct Mapa: Decodable { let entrada: XY?; let apice: XY?; let ideal: XY?; let faixa: [XY?]?; let teorico: XY? }
+    /// IDEAL TEÓRICO (10/11 ~15h, painel p1fast-ponto-ideal-camadas-1456 item 1): o melhor de cada pedaço entre as passagens
+    /// válidas, com a volta de origem (conta: cerebro-frenagem-custo.js teoricoDoTrecho). deltaS = ESTIMATIVA (≤ 0).
+    struct Teorico: Decodable {
+        struct Pisada: Decodable { let volta: Int; let m: Double; let kmh: Double? }
+        struct Kmh: Decodable { let volta: Int; let kmh: Double }
+        struct Seg: Decodable { let volta: Int; let s: Double }
+        struct Gf: Decodable { let volta: Int; let g: Double }
+        let pisada: Pisada?; let entrada: Kmh?; let freio: Seg?; let g: Gf?; let curva: Seg?; let saida: Kmh?
+        let deltaS: Double; let voltas: [Int]
+    }
     struct Passagem: Decodable { let volta: Int; let valida: Bool; let freou: Bool; let pisouM: Double?; let kmhSaida: Double?
         let kmhFim: Double?; let curvaS: Double?; let retaS: Double?; let totalS: Double?; let deltaS: Double?; let empate: Bool; let melhor: Bool }
     struct VoltaTendencia: Decodable { let volta: Int; let totalS: Double?; let deltaS: Double? }
@@ -196,6 +209,8 @@ struct PontoIdeal: Decodable {
         let cinco: [Int]?; let validas: Int?
         /// 10/11 manhã (5 últimas): as 5 últimas válidas medidas, da mais antiga para a mais recente; nil em pacote antigo
         let ultimas: [Int]?
+        /// 10/11 ~15h: o ideal teórico da curva; nil em pacote antigo ou sem volta válida
+        let teorico: Teorico?
     }
     struct Resumo: Decodable { let deixouS: Double?; let ultimaVolta: Int?; let pesoMediano: Double? }
     let ok: Bool

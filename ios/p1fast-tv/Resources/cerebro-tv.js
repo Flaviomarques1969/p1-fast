@@ -1,5 +1,5 @@
 // GERADO por ios/p1fast-tv/tools/empacotar-cerebro.mjs — NÃO EDITAR À MÃO.
-// impressao-da-fonte: ffcab9f2eb1fad02
+// impressao-da-fonte: 0449466c8ef88284
 // fontes (48): ios/p1fast-tv/tools/entrada-cerebro.js, ios/p1fast-tv/tools/replay-do-app.js, src/domain/geo.js, src/domain/velocidade.js, web/cockpit/arquivo-sessoes.js, web/cockpit/catalogo-treinos.js, web/cockpit/cockpit-state.js, web/cockpit/geo.js, web/cockpit/gps-fonte-unica.js, web/cockpit/historico-velocidades.js, web/cockpit/mensagens-pedagogicas.js, web/cockpit/pista-brasilia-commandbox.js, web/cockpit/pista-oficial-brasilia.js, web/cockpit/supabase-config.js, web/cockpit/trecho-detector.js, web/cockpit/treino-stint.js, web/cockpit/velocidade.js, web/command-box/cerebro/barra-freada.js, web/command-box/cerebro/catalogo-replay.js, web/command-box/cerebro/cerebro-freadas.js, web/command-box/cerebro/cerebro-frenagem-custo.js, web/command-box/cerebro/cerebro-frenagem-trecho.js, web/command-box/cerebro/cerebro-gps-tv.js, web/command-box/cerebro/cerebro-pagina-volta.js, web/command-box/cerebro/cerebro-replay.js, web/command-box/cerebro/cerebro-tv-blocos-gps.js, web/command-box/cerebro/cerebro-tv-sinal.js, web/command-box/cerebro/cerebro-tv-visoes.js, web/command-box/cerebro/chegada-gps.js, web/command-box/cerebro/comparacao-replay.js, web/command-box/cerebro/delta-trecho-historico.js, web/command-box/cerebro/freadas-mapa.js, web/command-box/cerebro/frenagem-outras-sessoes.js, web/command-box/cerebro/hora-do-gps.js, web/command-box/cerebro/lado-do-g.js, web/command-box/cerebro/ponto-recente.js, web/command-box/cerebro/traseira-giro.js, web/command-box/cerebro/trecho-dourado.js, web/command-box/cerebro/trechos-volta.js, web/command-box/cerebro/troca-marcha-g.js, web/command-box/cerebro/velocidades-extremas.js, web/command-box/cerebro/volta-sozinha.js, web/command-box/pista-cb-polyline.js, web/command-box/replay-escolha.js, web/command-box/replay-tv.js, web/command-box/tipos-curva-brasilia.js, web/command-box/trechos-brasilia.js, web/command-box/video-tv.js
 (() => {
   var __defProp = Object.defineProperty;
@@ -4311,6 +4311,11 @@
           valida: !!pf.valida,
           freou: !!pf.freou,
           pisouM: pf.freou && pf.pisou ? r110(pf.pisou.m) : null,
+          // ideal teórico (10/11): velocidade na linha de entrada e na pisada, tempo de pé no freio e pico de G (da Frenagem)
+          kmhEntrada: num7(pf.kmhEntrada),
+          pisouKmh: pf.freou && pf.pisou ? num7(pf.pisou.kmh) : null,
+          freioS: pf.freou ? num7(pf.duracaoS) : null,
+          picoG: pf.freou ? num7(pf.picoG) : null,
           kmhSaida: num7(pf.kmhSaida) != null ? num7(pf.kmhSaida) : j && j.kmhSaida != null ? r110(j.kmhSaida) : null,
           // a MESMA saída da Frenagem
           kmhFim: j && j.kmhFim != null ? r110(j.kmhFim) : null,
@@ -4408,10 +4413,19 @@
         ideal: jRef && mIdeal != null ? noMapa(jRef.perfil, jRef.dEnt, mIdeal) : null,
         faixa: jRef && (tendencia.faixa || faixaObs) ? [noMapa(jRef.perfil, jRef.dEnt, (tendencia.faixa || faixaObs).deM), noMapa(jRef.perfil, jRef.dEnt, (tendencia.faixa || faixaObs).ateM)] : null
       };
+      const teorico = teoricoDoTrecho(ok, melhor, peso);
+      if (teorico && teorico.pisada && jRef) mapa2.teorico = noMapa(jRef.perfil, jRef.dEnt, teorico.pisada.m);
+      if (teorico && compromisso && teorico.curva && teorico.saida && melhor && melhor.curvaS != null && melhor.kmhSaida != null) {
+        const xs2 = [teorico.curva.s, melhor.curvaS], ks = [teorico.saida.kmh, melhor.kmhSaida];
+        const pad = (a, b, m) => [a - Math.max(m, (b - a) * 0.25), b + Math.max(m, (b - a) * 0.25)];
+        const [sD, sA] = pad(Math.min(...xs2), Math.max(...xs2), 0.1), [kD, kA] = pad(Math.min(...ks), Math.max(...ks), 1);
+        compromisso.teorico = { sDe: r25(sD), sAte: r25(sA), kDe: r110(kD), kAte: r110(kA) };
+      }
       trechos.push({
         i: tf.i,
         nome: tf.nome,
         ateNome: prox ? prox.nome : "CHEGADA",
+        teorico,
         janela: { iniM: r110(iniM), fimProxM: prox ? r110(fimProxM) : null, retaM: retaM != null ? Math.round(retaM) : null },
         peso: peso != null ? r4(peso) : null,
         pesoRel: null,
@@ -4452,6 +4466,30 @@
       trechos,
       resumo: resumo2,
       rolagem: rankingRolagem(frenagem)
+    };
+  }
+  function teoricoDoTrecho(ok, melhor, peso) {
+    if (!melhor || !ok || !ok.length) return null;
+    const maior = (arr, f) => arr.reduce((a, p) => f(p) == null ? a : a == null || f(p) > f(a) ? p : a, null);
+    const menor = (arr, f) => arr.reduce((a, p) => f(p) == null ? a : a == null || f(p) < f(a) ? p : a, null);
+    const freou = ok.filter((p) => p.freou && p.pisouM != null);
+    const naMelhor = freou.filter((p) => p.deltaS != null && p.deltaS <= IGUAL_S + 1e-9);
+    const pPis = maior(naMelhor, (p) => p.pisouM), pEnt = maior(ok, (p) => p.kmhEntrada), pFre = menor(freou, (p) => p.freioS);
+    const pG = menor(freou, (p) => p.picoG), pCur = menor(ok, (p) => p.curvaS), pSai = maior(ok, (p) => p.kmhSaida);
+    const ganhoCurvaS = pCur && melhor.curvaS != null ? Math.max(0, melhor.curvaS - pCur.curvaS) : 0;
+    const ganhoSaidaS = pSai && peso && melhor.kmhSaida != null ? Math.max(0, peso * (pSai.kmhSaida - melhor.kmhSaida)) : 0;
+    const pecas = [pPis, pEnt, pFre, pG, pCur, pSai].filter(Boolean);
+    return {
+      pisada: pPis ? { volta: pPis.volta, m: pPis.pisouM, kmh: pPis.pisouKmh } : null,
+      entrada: pEnt ? { volta: pEnt.volta, kmh: r110(pEnt.kmhEntrada) } : null,
+      freio: pFre ? { volta: pFre.volta, s: r25(pFre.freioS) } : null,
+      g: pG ? { volta: pG.volta, g: r25(pG.picoG) } : null,
+      curva: pCur ? { volta: pCur.volta, s: r39(pCur.curvaS) } : null,
+      saida: pSai ? { volta: pSai.volta, kmh: r110(pSai.kmhSaida) } : null,
+      ganhoCurvaS: r39(ganhoCurvaS),
+      ganhoSaidaS: r39(ganhoSaidaS),
+      deltaS: r39(-(ganhoCurvaS + ganhoSaidaS)),
+      voltas: [...new Set(pecas.map((p) => p.volta))].sort((a, b) => a - b)
     };
   }
   var fmt = (v, casas) => (Math.round(v * 10 ** casas) / 10 ** casas).toFixed(casas).replace(".", ",");
@@ -4590,6 +4628,33 @@
         return cache;
       }
     };
+  }
+  function juntarPaginasDoDia(paginas) {
+    const comVolta = (paginas || []).map((pg, k) => ({ pg, k })).filter(({ pg }) => pg && Array.isArray(pg.voltas) && pg.voltas.length && pg.trechos && Array.isArray(pg.trechos.lista));
+    if (!comVolta.length) return null;
+    const ultima = comVolta[comVolta.length - 1].pg, nomes = (pg) => pg.trechos.lista.map((t) => t && t.nome).join("|");
+    const mesmas = comVolta.filter(({ pg }) => nomes(pg) === nomes(ultima));
+    let n = 0;
+    const voltas = [];
+    mesmas.forEach(({ pg }, j) => {
+      for (const v of pg.voltas) voltas.push({ ...v, n: ++n, nNaSessao: v.n, sessaoDoDia: j + 1 });
+    });
+    return {
+      ...ultima,
+      voltas,
+      sessao: { ...ultima.sessao || {}, temG: mesmas.some(({ pg }) => !!(pg.sessao && pg.sessao.temG)) },
+      dia: { sessoes: mesmas.length, voltas: n, de: mesmas.map(({ k }) => k) }
+    };
+  }
+  function pontoIdealDoDia(sessoes) {
+    const paginas = (sessoes || []).map((si) => {
+      if (!si || !si.cerebro || !si.snap) return null;
+      return criarPaginaAoVivo().ler(si.cerebro, { transmissaoAcabou: true });
+    });
+    const pg = juntarPaginasDoDia(paginas);
+    if (!pg) return { ok: false, motivo: "nenhuma volta fechada nas sessões do dia", trechos: [] };
+    const P = analisarPontoIdeal(pg, analisarFrenagemPorTrecho(pg));
+    return { ...P, dia: pg.dia };
   }
   var CANAIS_MOTOR = Object.freeze([
     Object.freeze({ chave: "rpm", nome: "Rotação", unidade: "rpm", casas: 0 }),
@@ -6307,31 +6372,36 @@
   }
 
   // web/command-box/cerebro/ponto-recente.js
-  var PONTO_RECENTE_MAX_SESSOES = 4;
+  var PONTO_RECENTE_MAX_SESSOES = 8;
+  var PONTO_RECENTE_MAX_DIAS = 3;
   var PONTO_RECENTE_VALIDADE_MS = 10 * 60 * 1e3;
   var PONTO_RECENTE_ERRO_MS = 30 * 1e3;
-  function ordemDoPontoRecente(dias, max = PONTO_RECENTE_MAX_SESSOES) {
-    const ids = [];
+  function diasDoPontoRecente(dias, maxDias = PONTO_RECENTE_MAX_DIAS, maxSessoes = PONTO_RECENTE_MAX_SESSOES) {
+    const out = [];
     for (const d of dias || []) {
-      const ss = d && d.sessoes || [];
-      for (let k = ss.length - 1; k >= 0; k--) if (ss[k] && ss[k].id && !ss[k].dev) ids.push(ss[k].id);
+      const ids = (d && d.sessoes || []).filter((s) => s && s.id && !s.dev).map((s) => s.id);
+      if (ids.length) out.push({ dia: d.dia, diaRotulo: d.diaRotulo, ids: ids.slice(-Math.max(1, maxSessoes)) });
+      if (out.length >= maxDias) break;
     }
-    return ids.slice(0, Math.max(0, max));
+    return out;
   }
-  function rotuloDoPontoRecente(id) {
-    const q = quandoDaSessao(id);
-    return q ? q.diaRotulo + (/^\d/.test(q.hora) ? " · " + q.hora : "") : String(id || "");
+  function rotuloDoPontoRecente(ids) {
+    const lista = Array.isArray(ids) ? ids : [ids];
+    const q = quandoDaSessao(lista[lista.length - 1]);
+    if (!q) return String(lista[lista.length - 1] || "");
+    return lista.length > 1 ? "DIA " + q.diaRotulo + " · " + lista.length + " sessões" : "SESSÃO " + q.diaRotulo + (/^\d/.test(q.hora) ? " · " + q.hora : "");
   }
   var temConta = (P) => !!(P && P.ok && Array.isArray(P.trechos) && P.trechos.length);
   function criarPontoRecente({
     dias,
     sessaoInteira,
-    criarCasa,
+    pacoteDoDia,
     relogio = () => Date.now(),
-    max = PONTO_RECENTE_MAX_SESSOES,
+    maxDias = PONTO_RECENTE_MAX_DIAS,
+    maxSessoes = PONTO_RECENTE_MAX_SESSOES,
     validadeMs = PONTO_RECENTE_VALIDADE_MS
   } = {}) {
-    let e = { versao: 0, fase: "parado", pacote: null, sessao: null, rotulo: null, motivo: null };
+    let e = { versao: 0, fase: "parado", pacote: null, sessao: null, sessoes: null, rotulo: null, motivo: null };
     let emCurso = null, quando = -Infinity;
     const trocar = (novo2) => {
       e = { ...e, ...novo2, versao: e.versao + 1 };
@@ -6339,24 +6409,35 @@
     function procurar() {
       quando = relogio();
       if (!e.pacote) trocar({ fase: "procurando", motivo: null });
-      const tentadas = [];
+      const tentados = [];
       emCurso = Promise.resolve().then(() => dias()).then((ds) => {
-        const ids = ordemDoPontoRecente(ds, max);
-        if (!ids.length) return null;
-        return ids.reduce((p, id) => p.then((achou) => {
+        const lista = diasDoPontoRecente(ds, maxDias, maxSessoes);
+        if (!lista.length) return null;
+        return lista.reduce((p, d) => p.then((achou) => {
           if (achou) return achou;
-          tentadas.push(id);
-          return Promise.resolve().then(() => sessaoInteira(id)).catch(() => null).then((si) => {
-            if (!si || !si.cerebro) return null;
-            const P = criarCasa().ler(si.cerebro, si.snap);
-            return temConta(P) ? { id, P } : null;
+          tentados.push(d.dia);
+          const sis = [];
+          return d.ids.reduce((q, id) => q.then(() => Promise.resolve().then(() => sessaoInteira(id)).catch(() => null).then((si) => {
+            sis.push(si && si.cerebro ? si : null);
+          })), Promise.resolve()).then(() => {
+            const P = pacoteDoDia(sis);
+            if (!temConta(P)) return null;
+            const usadas = P.dia && Array.isArray(P.dia.de) ? P.dia.de.map((k) => d.ids[k]).filter(Boolean) : d.ids.filter((id, k) => !!sis[k]);
+            return { ids: usadas.length ? usadas : d.ids, P };
           });
         }), Promise.resolve(null));
       }).then((achou) => {
         if (achou) {
-          if (achou.id !== e.sessao || achou.P !== e.pacote) trocar({ fase: "pronto", pacote: achou.P, sessao: achou.id, rotulo: rotuloDoPontoRecente(achou.id), motivo: null });
+          if (achou.P !== e.pacote) trocar({
+            fase: "pronto",
+            pacote: achou.P,
+            sessao: achou.ids[achou.ids.length - 1],
+            sessoes: achou.ids,
+            rotulo: rotuloDoPontoRecente(achou.ids),
+            motivo: null
+          });
         } else if (!e.pacote) {
-          trocar({ fase: "nada", motivo: tentadas.length ? "nenhuma das " + tentadas.length + " sessões gravadas mais recentes tem volta medida" : "nenhuma sessão gravada na nuvem" });
+          trocar({ fase: "nada", motivo: tentados.length ? "nenhum dos " + tentados.length + " dias gravados mais recentes tem volta medida" : "nenhuma sessão gravada na nuvem" });
         }
       }).catch((err) => {
         if (!e.pacote) trocar({ fase: "erro", motivo: "não deu para ler as sessões gravadas: " + String(err && err.message || err) });
@@ -6375,7 +6456,7 @@
       },
       /** { versao, fase, rotulo, sessao, motivo, pacote? } — o pacote só vem quando a versão é outra que `versaoVista`. */
       ler(versaoVista) {
-        const base = { versao: e.versao, fase: e.fase, rotulo: e.rotulo, sessao: e.sessao, motivo: e.motivo };
+        const base = { versao: e.versao, fase: e.fase, rotulo: e.rotulo, sessao: e.sessao, sessoes: e.sessoes, motivo: e.motivo };
         return versaoVista === e.versao ? base : { ...base, pacote: e.pacote };
       },
       estado: () => e
@@ -6656,7 +6737,7 @@
   var pontoRecente = criarPontoRecente({
     dias: () => arquivo.dias(),
     sessaoInteira: (id) => arquivo.sessaoInteira(id),
-    criarCasa: () => criarPontoIdealDaSessao()
+    pacoteDoDia: (sessoes) => pontoIdealDoDia(sessoes)
   });
   var outrasFetch = null;
   var outras = null;

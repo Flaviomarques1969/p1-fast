@@ -24,8 +24,8 @@ final class ModeloTV: ObservableObject {
     private var versaoPonto: Int?
     /// PONTO IDEAL FORA DE DIA DE PISTA (10/11, Flávio: «clicou lá em ponto ideal, se não está em dia de corrida, você pega
     /// as 5 melhores passagens e as 5 últimas passagens, se não tiver tudo isso, é o que tiver»): sem conta ao vivo, a aba
-    /// mostra a sessão gravada mais recente que dá conta (cerebro/ponto-recente.js, no motor de fundo). `pontoOrigem` =
-    /// o selo da tela («SESSÃO 31/10 · 13h35»); nil = ao vivo (ou replay). `pontoAviso` = o que a tela vazia diz enquanto procura.
+    /// mostra o último DIA gravado que dá conta, sessões juntas (cerebro/ponto-recente.js, no motor de fundo). `pontoOrigem` =
+    /// o selo da tela, pronto da peça («DIA 31/10 · 2 sessões» ou «SESSÃO 31/10 · 13h35»); nil = ao vivo (ou replay). `pontoAviso` = o que a tela vazia diz enquanto procura.
     @Published private(set) var pontoOrigem: String?
     @Published private(set) var pontoAviso: String?
     private var pontoVivo: PontoIdeal?
@@ -243,7 +243,7 @@ final class ModeloTV: ObservableObject {
         }
         lerRecente()
         if let p = pontoRecente {
-            mostrarPonto(p, chave: "recente:\(versaoRecente ?? -1)", origem: rotuloRecente.map { "SESSÃO " + $0 }, aviso: nil)
+            mostrarPonto(p, chave: "recente:\(versaoRecente ?? -1)", origem: rotuloRecente, aviso: nil)   // o selo vem pronto da peça («DIA 31/10 · 2 sessões»)
         } else {
             mostrarPonto(pontoVivo, chave: "vivo:\(versaoPonto ?? -1)", origem: nil, aviso: pontoAviso)
         }
@@ -272,7 +272,7 @@ final class ModeloTV: ObservableObject {
                 self.versaoRecente = r.versao
             }
             self.pontoAviso = self.pontoRecente != nil ? nil
-                : r.fase == "procurando" || r.fase == "parado" ? "Sem carro na pista: abrindo a sessão gravada mais recente…"
+                : r.fase == "procurando" || r.fase == "parado" ? "Sem carro na pista: abrindo o último dia gravado…"
                 : r.motivo.map { "Sem carro na pista e \($0)." }
             // só redesenha na hora quando chegou pacote novo (senão o próximo lerVisao, 0,5 s, pega; nunca laço)
             if chegou, self.visao == "ponto", self.replay == nil, let c = self.cerebro { self.lerPontoVivoOuRecente(c) }
