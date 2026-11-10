@@ -24,6 +24,7 @@
 import { criarPaginaAoVivo } from './cerebro-pagina-volta.js';
 import { analisarFreadas } from './cerebro-freadas.js';
 import { analisarFrenagemPorTrecho } from './cerebro-frenagem-trecho.js';
+import { analisarPontoIdeal } from './cerebro-frenagem-custo.js';
 import { PANCADA_G } from './cerebro-gps-tv.js';
 import { FREOU_NO_PONTO_M, freouForaDoPonto } from './cerebro-tv-blocos-gps.js';
 
@@ -31,8 +32,10 @@ import { FREOU_NO_PONTO_M, freouForaDoPonto } from './cerebro-tv-blocos-gps.js';
 export const VISOES = Object.freeze([
   Object.freeze({ id: 'geral', nome: 'Visão geral', tecla: '1' }),
   Object.freeze({ id: 'frenagem', nome: 'Frenagem', tecla: '2' }),
-  Object.freeze({ id: 'motor', nome: 'Motor', tecla: '3' }),
-  Object.freeze({ id: 'suspensao', nome: 'Suspensão', tecla: '4' }),
+  // PONTO IDEAL (09/11 ~22h30, painel p1fast-frenagem-grafico-unico-2232): a aba que junta ponto × saída × tempo
+  Object.freeze({ id: 'ponto', nome: 'Ponto ideal', tecla: '3' }),
+  Object.freeze({ id: 'motor', nome: 'Motor', tecla: '4' }),
+  Object.freeze({ id: 'suspensao', nome: 'Suspensão', tecla: '5' }),
 ]);
 
 /** id válido de visão (o que vier da URL ou do controle); qualquer outro = visão geral. */
@@ -122,9 +125,11 @@ export function criarFreadasDaSessao() {
  * @returns {{ ler(cerebro, snap): object }}
  */
 export function criarFrenagemDaSessao() {
-  let pontosVistos = null, chaveVista = null, ultimaVista = null, cache = null;
+  let pontosVistos = null, chaveVista = null, ultimaVista = null, cache = null, paginaVista = null;
   const pagina = criarPaginaAoVivo();
   return {
+    /** a página da volta usada no último pacote (a aba Ponto ideal reaproveita: não remonta a página) */
+    pagina() { return paginaVista; },
     ler(cerebro, snap) {
       const pontos = cerebro && typeof cerebro.pontosAceitos === 'function' ? cerebro.pontosAceitos() : null;
       const voltas = snap && Array.isArray(snap.voltas) ? snap.voltas : [];
@@ -136,7 +141,27 @@ export function criarFrenagemDaSessao() {
       pontosVistos = pontos; chaveVista = chave; ultimaVista = ultima;
       if (!n) cache = { ok: false, motivo: 'nenhuma volta fechada', temG: false, ref: null, voltas: [], trechos: [] };
       else if (!pontos || !pontos.length) cache = { ok: false, motivo: 'o cérebro não guarda os pontos (opção guardarPontos desligada)', temG: false, ref: null, voltas: [], trechos: [] };
-      else cache = analisarFrenagemPorTrecho(pagina.ler(cerebro, { transmissaoAcabou: acabou }));
+      else { paginaVista = pagina.ler(cerebro, { transmissaoAcabou: acabou }); cache = analisarFrenagemPorTrecho(paginaVista); }
+      return cache;
+    },
+  };
+}
+
+/**
+ * PONTO IDEAL (09/11/2026, painel p1fast-frenagem-grafico-unico-2232 — cerebro-frenagem-custo.js): custo da freada em
+ * segundos (curva + reta até a pisada mais cedo da curva seguinte). Reaproveita a casa da Frenagem passada (MESMA página
+ * e MESMO pacote; não remonta nada) ou cria a sua. Refaz só quando o pacote da Frenagem muda.
+ * @returns {{ ler(cerebro, snap): object }}
+ */
+export function criarPontoIdealDaSessao(frenagemCasa) {
+  const casa = frenagemCasa || criarFrenagemDaSessao();
+  let frVisto = null, cache = null;
+  return {
+    ler(cerebro, snap) {
+      const fr = casa.ler(cerebro, snap);
+      if (cache && fr === frVisto) return cache;
+      frVisto = fr;
+      cache = analisarPontoIdeal(casa.pagina(), fr);
       return cache;
     },
   };
@@ -281,5 +306,5 @@ export function pacoteSuspensao(snap) {
   };
 }
 
-export default { VISOES, visaoDe, visaoVizinha, freadasEnxuto, criarFreadasDaSessao, CANAIS_MOTOR, MOTOR_SEM_LUGAR_NO_CANAL,
+export default { VISOES, visaoDe, visaoVizinha, freadasEnxuto, criarFreadasDaSessao, criarPontoIdealDaSessao, CANAIS_MOTOR, MOTOR_SEM_LUGAR_NO_CANAL,
   criarLeitorMotor, pacoteMotor, LUGARES_NA_TELA, lugaresDaTela, pacoteSuspensao };

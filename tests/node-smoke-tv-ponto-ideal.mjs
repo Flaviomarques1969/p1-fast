@@ -1,0 +1,206 @@
+// CATRACA da visão «PONTO IDEAL» de freada (Flávio, 09/11/2026 ~22h30, painel p1fast-frenagem-grafico-unico-2232 = C
+// alterada: aba premium com A ponto × custo total e B mapa de compromisso + tendência por trecho no mapa da pista).
+// Conta: web/command-box/cerebro/cerebro-frenagem-custo.js (analisarPontoIdeal); casa da TV: criarPontoIdealDaSessao
+// (cerebro-tv-visoes.js), a MESMA página e o MESMO pacote da Frenagem.
+// Gravação real: 31/10 14h19 UTC (11h19 de Brasília), lida pelo MESMO caminho do replay (carregarSessaoReplay).
+// A régua sai da FONTE: o custo de cada passagem é refeito aqui, com código próprio, do PERFIL da volta (d, t, p) e das
+// pisadas do pacote da Frenagem — nunca lido da própria conta. Prioridade = mediana do peso refeita aqui.
+// Controles (mutação numa cópia ao lado da conta, apagada no fim — mesmo molde da catraca da Frenagem):
+//   - janela que para na LINHA DE ENTRADA da seguinte (sem a pisada mais cedo dela): a régua do custo reprova;
+//   - prioridade por TERÇOS puros (1ª versão, 09/11): a régua da prioridade reprova;
+//   - empate escrito com 0,1 s à mão (em vez de IGUAL_S): a régua do empate reprova.
+// Tendência (8 passagens) provada numa página SINTÉTICA de custo conhecido (parábola com vale em 40 m; e reta que cai =
+// «ainda ganha freando mais tarde»), porque 31/10 só tem 3 voltas válidas.
+// Uso: node tests/node-smoke-tv-ponto-ideal.mjs
+import { readFileSync, writeFileSync, unlinkSync } from 'node:fs';
+import { gunzipSync } from 'node:zlib';
+import { criarCerebroGpsTv } from '../web/command-box/cerebro/cerebro-gps-tv.js';
+import { criarPaginaAoVivo } from '../web/command-box/cerebro/cerebro-pagina-volta.js';
+import { analisarFrenagemPorTrecho } from '../web/command-box/cerebro/cerebro-frenagem-trecho.js';
+import { analisarPontoIdeal, IGUAL_S, MIN_TENDENCIA, PRIORIDADE_FOLGA } from '../web/command-box/cerebro/cerebro-frenagem-custo.js';
+import { criarFrenagemDaSessao, criarPontoIdealDaSessao, VISOES } from '../web/command-box/cerebro/cerebro-tv-visoes.js';
+import { carregarSessaoReplay } from '../web/command-box/replay-tv.js';
+
+let ok = 0, fail = 0;
+const t = (nome, cond, extra) => { if (cond) { ok++; console.log('  ok ', nome); } else { fail++; console.log('  FAIL', nome, extra !== undefined ? JSON.stringify(extra) : ''); } };
+
+const DIR = new URL('../web/command-box/cerebro/', import.meta.url);
+const FONTE = new URL('cerebro-frenagem-custo.js', DIR);
+const fonteConta = readFileSync(FONTE, 'utf8');
+async function contaDe(trocas) {
+  let s = fonteConta;
+  for (const [de, para] of trocas) { if (!s.includes(de)) throw new Error('mutação não achou: ' + de); s = s.replace(de, para); }
+  const arq = new URL('.mut-ponto-ideal-' + process.pid + '-' + Math.random().toString(36).slice(2) + '.js', DIR);
+  writeFileSync(arq, s);
+  try { return await import(arq.href); } finally { unlinkSync(arq); }
+}
+
+// ── a gravação de 31/10 pelo caminho do replay ──
+const partes = JSON.parse(gunzipSync(readFileSync(new URL('../web/command-box/fixtures/volta-sozinha-2026-10-31/sessao-2026-10-31T14-19-34-408.json.gz', import.meta.url))).toString('utf8'));
+const linhas = [];
+for (const r of [...partes].sort((a, b) => a.parte - b.parte)) {
+  if (!r || r.parte === 0) continue;
+  const a = typeof r.amostras === 'string' ? JSON.parse(r.amostras) : r.amostras;
+  if (Array.isArray(a)) linhas.push(...a);
+}
+const { pontos } = await carregarSessaoReplay('sessao-2026-10-31T14-19-34-408', { baixarSessao: async () => linhas });
+const c = criarCerebroGpsTv({ guardarVoltas: true, guardarPontos: true });
+for (const p of pontos) c.feedGps(p);
+const pagina = criarPaginaAoVivo().ler(c, { transmissaoAcabou: true });
+const fr = analisarFrenagemPorTrecho(pagina);
+const P = analisarPontoIdeal(pagina, fr);
+
+// ── régua própria: tempo e km/h no perfil por distância ──
+function interp(perfil, d, campo) {
+  if (d < perfil[0].d - 0.5 || d > perfil[perfil.length - 1].d + 0.5) return null;
+  let k = 1; while (k < perfil.length - 1 && perfil[k].d < d) k++;
+  const a = perfil[k - 1], b = perfil[k];
+  if (a[campo] == null || b[campo] == null) return null;
+  const f = b.d > a.d ? Math.min(1, Math.max(0, (d - a.d) / (b.d - a.d))) : 0;
+  return a[campo] + (b[campo] - a[campo]) * f;
+}
+const linhaD = (perfil, fracao, de = 0) => { for (let k = de; k < perfil.length; k++) if (perfil[k].p >= fracao) return k; return -1; };
+const lista = pagina.trechos.lista;
+const cedo = (tf) => { const ps = tf.passagens.filter(p => p.valida && p.freou && p.pisou).map(p => p.pisou.m); return ps.length ? Math.min(...ps) : null; };
+/** custo (s) da passagem pela régua: entrada (ou pisada mais cedo antes dela) → pisada mais cedo da curva seguinte */
+function custoRegua(k, volta) {
+  const tf = fr.trechos[k], seg = fr.trechos[k + 1] || null, tr = lista[tf.i], prox = seg ? lista[seg.i] : null;
+  const v = pagina.voltas.find(q => q.n === volta); if (!v || !v.perfil || v.perfil.length < 3) return null;
+  const pf = v.perfil, iE = linhaD(pf, tr.de); if (iE < 0) return null;
+  const iS = linhaD(pf, tr.ate, iE); if (iS < 0) return null;
+  const c0 = cedo(tf), ini = pf[iE].d + (c0 != null && c0 < 0 ? c0 : 0);
+  let fim;
+  if (prox) { const iP = linhaD(pf, prox.de, iS); if (iP < 0) return null; const cp = cedo(seg); fim = pf[iP].d + (cp != null ? cp : 0); }
+  else fim = pf[pf.length - 1].d;
+  const t0 = interp(pf, ini, 't'), t1 = interp(pf, fim, 't');
+  return t0 == null || t1 == null ? null : t1 - t0;
+}
+const ACHA = (Pk, nome) => Pk.trechos.find(x => x.nome === nome);
+
+// ── 1. a conta lê a gravação inteira ──
+console.log('1. gravação 31/10: uma curva por trecho da Frenagem, custo em segundos');
+t('pacote ok, sem motivo', P.ok === true && P.motivo == null, P.motivo);
+t('uma curva por trecho da Frenagem, na mesma ordem', P.trechos.map(x => x.nome).join('|') === fr.trechos.map(x => x.nome).join('|'), P.trechos.map(x => x.nome));
+t('régua de empate = IGUAL_S da Frenagem (0,04 s, uma leitura do RaceBox)', P.igualS === IGUAL_S && IGUAL_S === 0.04);
+t('régua viva: a gravação tem passagens medidas em todas as curvas', P.trechos.every(x => x.passagens.some(p => p.totalS != null)));
+
+// ── 2. custo refeito do perfil (régua própria) ──
+console.log('2. custo de cada passagem = tempo da entrada até a pisada mais cedo da seguinte (refeito do perfil)');
+function custoBate(Pk) {
+  const erros = [];
+  Pk.trechos.forEach((x, k) => x.passagens.forEach(p => {
+    if (p.totalS == null) return;
+    const r = custoRegua(k, p.volta);
+    if (r == null || Math.abs(r - p.totalS) > 0.002) erros.push(x.nome + ' V' + p.volta + ' conta ' + p.totalS + ' régua ' + (r == null ? null : r.toFixed(3)));
+  }));
+  return erros;
+}
+const nMedidas = P.trechos.reduce((s, x) => s + x.passagens.filter(p => p.totalS != null).length, 0);
+const errosCusto = custoBate(P);
+t('custo de todas as ' + nMedidas + ' passagens medidas bate com a régua (±0,002 s)', nMedidas >= 14 && errosCusto.length === 0, errosCusto.slice(0, 4));
+t('curva + reta = custo total (±0,002 s)', P.trechos.every(x => x.passagens.every(p => p.totalS == null || Math.abs(p.curvaS + p.retaS - p.totalS) <= 0.002)));
+t('última curva vai até a linha de chegada', P.trechos[P.trechos.length - 1].ateNome === 'CHEGADA' && P.trechos[P.trechos.length - 1].janela.fimProxM == null);
+const Pjanela = (await contaDe([['const fimProxM = cedoProx != null ? cedoProx : 0;', 'const fimProxM = 0;']])).analisarPontoIdeal(pagina, fr);
+t('controle: janela que para na linha de entrada da seguinte → a régua do custo reprova', custoBate(Pjanela).length > 0);
+
+// ── 3. melhor, empate e «deixou na pista» ──
+console.log('3. menor custo, empate (≤ 0,04 s) e quanto a última volta deixou');
+function empateBate(Pk) {
+  return Pk.trechos.every(x => {
+    const val = x.passagens.filter(p => p.valida && p.totalS != null);
+    if (!val.length) return true;
+    const min = Math.min(...val.map(p => p.totalS)), m = val.find(p => p.totalS === min);
+    return x.melhor && x.melhor.volta === m.volta && val.every(p => Math.abs(p.deltaS - (p.totalS - min)) <= 0.0015
+      && p.empate === (p !== m && p.totalS - min <= IGUAL_S + 1e-9) && p.melhor === (p === m));
+  });
+}
+t('menor custo e diferença de cada volta = régua; descartada nunca é «melhor»', empateBate(P) && P.trechos.every(x => x.passagens.every(p => p.valida || !p.melhor)));
+const Pemp = (await contaDe([['p.deltaS <= IGUAL_S + 1e-9;', 'p.deltaS <= 0.1;']])).analisarPontoIdeal(pagina, fr);
+const temEntre = P.trechos.some(x => x.passagens.some(p => p.valida && p.deltaS > IGUAL_S && p.deltaS <= 0.1));
+t('régua viva: 31/10 tem passagem entre 0,04 e 0,1 s acima da melhor', temEntre);
+t('controle: empate escrito com 0,1 s à mão → a régua do empate reprova', !empateBate(Pemp));
+const somaRegua = P.trechos.reduce((s, x) => {
+  const val = x.passagens.filter(p => p.valida && p.totalS != null); if (!val.length) return s;
+  const ult = val.reduce((a, p) => (p.volta > a.volta ? p : a)); return s + ult.totalS - Math.min(...val.map(p => p.totalS));
+}, 0);
+t('«a última volta deixou X s» = soma da régua (±0,01 s)', P.resumo && Math.abs(P.resumo.deixouS - somaRegua) <= 0.01, [P.resumo && P.resumo.deixouS, somaRegua]);
+
+// ── 4. prioridade pela mediana do peso da saída ──
+console.log('4. prioridade: peso da saída × mediana das curvas da pista (folga ±15%)');
+function prioridadeBate(Pk) {
+  const pesos = Pk.trechos.filter(x => x.peso != null).map(x => x.peso).sort((a, b) => a - b);
+  const n = pesos.length, med = n % 2 ? pesos[(n - 1) / 2] : (pesos[n / 2 - 1] + pesos[n / 2]) / 2;
+  return Pk.trechos.filter(x => x.peso != null).every(x => x.prioridade === (x.peso >= med * (1 + PRIORIDADE_FOLGA) ? 'saida' : x.peso <= med * (1 - PRIORIDADE_FOLGA) ? 'tempo' : 'equilibrio'));
+}
+t('peso da saída medido em todas as curvas com volta válida', P.trechos.every(x => x.peso != null && x.peso > 0));
+t('peso = tempo da reta ÷ km/h média da reta (V da melhor, ordem de grandeza 0,01–0,3 s por km/h)', P.trechos.every(x => x.peso > 0.01 && x.peso < 0.3), P.trechos.map(x => x.peso));
+t('prioridade = régua da mediana ±15%', prioridadeBate(P), P.trechos.map(x => x.nome + ':' + x.prioridade));
+const Pter = (await contaDe([["t.prioridade = comPeso.length < 3 ? 'equilibrio' : t.peso >= med * (1 + PRIORIDADE_FOLGA) ? 'saida'\n      : t.peso <= med * (1 - PRIORIDADE_FOLGA) ? 'tempo' : 'equilibrio';",
+  "const ix = comPeso.indexOf(t); t.prioridade = ix < comPeso.length / 3 ? 'tempo' : ix >= comPeso.length * 2 / 3 ? 'saida' : 'equilibrio';"]])).analisarPontoIdeal(pagina, fr);
+t('controle: prioridade por terços puros (1ª versão) → a régua reprova', !prioridadeBate(Pter));
+
+// ── 5. números do estudo de 31/10 (rodado na conversa de 09/11 ~23h, ficha da obra) ──
+console.log('5. estudo 31/10: o que a tela mostra');
+const placar = ACHA(P, 'CURVA DO PLACAR'), bruxa = ACHA(P, 'CURVA DA BRUXA'), oposta = ACHA(P, 'CURVA DA RETA OPOSTA');
+t('Placar: V2 menor custo, V3 em empate', placar && placar.melhor.volta === 2 && placar.passagens.find(p => p.volta === 3).empate === true, placar && placar.passagens.map(p => [p.volta, p.deltaS, p.empate]));
+t('Bruxa e Reta Oposta = «o tempo na curva manda»', bruxa && oposta && bruxa.prioridade === 'tempo' && oposta.prioridade === 'tempo');
+t('demais curvas = equilíbrio', P.trechos.filter(x => x !== bruxa && x !== oposta).every(x => x.prioridade === 'equilibrio'), P.trechos.map(x => x.prioridade));
+t('3 voltas válidas < 8: «observação, não regra», sem curva de tendência', P.trechos.every(x => !x.tendencia.vale && x.tendencia.curva == null && x.tendencia.faltam === MIN_TENDENCIA - x.tendencia.n && /Observação, não regra/.test(x.veredito)));
+t('faixa observada = pisada da melhor ± 5 m', P.trechos.every(x => !x.melhor || x.melhor.pisouM == null || (Math.abs(x.faixa.deM - (x.melhor.pisouM - 5)) < 0.06 && Math.abs(x.faixa.ateM - (x.melhor.pisouM + 5)) < 0.06)));
+
+// ── 6. mapa: o ponto ideal fica NO traçado da volta de menor custo ──
+console.log('6. mapa da pista');
+const mapaErros = [];
+P.trechos.forEach((x, k) => {
+  if (!x.melhor || x.melhor.pisouM == null) return;
+  const tr = lista[fr.trechos[k].i], v = pagina.voltas.find(q => q.n === x.melhor.volta), pf = v.perfil, d = pf[linhaD(pf, tr.de)].d + x.melhor.pisouM;
+  const ex = interp(pf, d, 'x'), ey = interp(pf, d, 'y');
+  if (!x.mapa.ideal || Math.hypot(ex - x.mapa.ideal.x, ey - x.mapa.ideal.y) > 0.2) mapaErros.push(x.nome);
+});
+t('ponto ideal no mapa = posição da pisada da melhor no perfil (±0,2)', mapaErros.length === 0, mapaErros);
+t('cada curva tem cartão de tendência com as voltas válidas em ordem', P.trechos.every(x => x.tendenciaVoltas.map(q => q.volta).join() === x.passagens.filter(p => p.valida && p.totalS != null).map(p => p.volta).sort((a, b) => a - b).join()));
+
+// ── 7. B: linhas de custo igual ──
+console.log('7. B · mapa de compromisso');
+t('linha zero passa pela melhor: curvaS = c + peso × saída', P.trechos.every(x => {
+  if (!x.compromisso) return false; const z = x.compromisso.linhas.find(l => l.deltaS === 0);
+  return z && Math.abs(x.melhor.curvaS - (z.c + x.peso * x.melhor.kmhSaida)) < 0.002;
+}));
+t('km/h que pagam 1 s = 1 ÷ peso', P.trechos.every(x => Math.abs(x.compromisso.kmhPorS - 1 / x.peso) <= 0.06));
+
+// ── 8. tendência numa página sintética de custo conhecido ──
+console.log('8. tendência (8 passagens) numa página sintética');
+function paginaSintetica(custoDe) {
+  const VEL = 30;   // m/s constantes; a única diferença entre voltas é o atraso «perdido» logo depois da entrada da curva 1
+  const pisadas = [20, 25, 30, 35, 40, 45, 50, 55, 60];
+  const voltas = pisadas.map((m, k) => {
+    const extra = custoDe(m), perfil = [];
+    for (let d = 0; d <= 1000; d += 1) perfil.push({ d, p: d / 1000, t: d / VEL + (d > 120 ? extra : 0), kmh: VEL * 3.6, x: d, y: 0 });
+    return { n: k + 1, perfil };
+  });
+  const lista = [{ de: 0.1, ate: 0.2, entrada: { x: 100, y: 0 }, apice: { x: 150, y: 0 } }, { de: 0.5, ate: 0.6, entrada: { x: 500, y: 0 }, apice: { x: 550, y: 0 } }];
+  const trechos = [0, 1].map(i => ({ i, nome: 'CURVA ' + (i + 1), passagens: voltas.map((v, k) => ({ volta: v.n, valida: true, freou: true, pisou: { m: i === 0 ? pisadas[k] : 30 }, kmhSaida: VEL * 3.6 })) }));
+  return { pagina: { trechos: { lista }, voltas }, fr: { ok: true, trechos } };
+}
+const vale = paginaSintetica(m => 0.002 * (m - 40) ** 2), Sv = analisarPontoIdeal(vale.pagina, vale.fr).trechos[0];
+t('vale em 40 m: tendência vale, forma «vale», ponto ideal 40 m', Sv.tendencia.vale && Sv.tendencia.forma === 'vale' && Math.abs(Sv.tendencia.idealM - 40) <= 2, Sv.tendencia);
+t('faixa ideal cerca os 40 m e fica dentro das pisadas', Sv.faixa.deM < 40 && Sv.faixa.ateM > 40 && Sv.faixa.deM >= 20 && Sv.faixa.ateM <= 60, Sv.faixa);
+t('veredito diz «Ponto ideal 40 m»', /^Ponto ideal 4[0-1] m/.test(Sv.veredito), Sv.veredito);
+const tarde = paginaSintetica(m => 0.01 * (60 - m)), St = analisarPontoIdeal(tarde.pagina, tarde.fr).trechos[0];
+t('custo que só cai com pisada mais tarde: «ainda ganha freando mais tarde»', St.tendencia.forma === 'mais-tarde' && /^Ainda ganha freando mais tarde/.test(St.veredito), [St.tendencia.forma, St.veredito]);
+const sete = paginaSintetica(m => 0.002 * (m - 40) ** 2); sete.fr.trechos[0].passagens.slice(7).forEach(p => { p.valida = false; });
+t('controle: com 7 válidas a tendência NÃO vale (regra da casa, 8)', analisarPontoIdeal(sete.pagina, sete.fr).trechos[0].tendencia.vale === false);
+
+// ── 9. casa da TV ──
+console.log('9. casa da TV (criarPontoIdealDaSessao) e o botão');
+const casaF = criarFrenagemDaSessao(), casaP = criarPontoIdealDaSessao(casaF);
+const snapFim = c.snapshot(pontos[pontos.length - 1].tWall + 60000);
+const L1 = casaP.ler(c, snapFim), L2 = casaP.ler(c, snapFim);
+t('a casa entrega a mesma conta da gravação (menor custo e prioridade por curva)', L1.ok && L1.trechos.map(x => x.nome + x.melhor.volta + x.prioridade).join() === P.trechos.map(x => x.nome + x.melhor.volta + x.prioridade).join());
+t('sem frenagem nova, a casa devolve o mesmo pacote (não refaz a conta)', L1 === L2);
+t('botão «Ponto ideal» = tecla 3, logo depois da Frenagem', VISOES.findIndex(v => v.id === 'ponto') === VISOES.findIndex(v => v.id === 'frenagem') + 1 && VISOES.find(v => v.id === 'ponto').tecla === '3');
+const vazio = analisarPontoIdeal({ trechos: { lista: [] }, voltas: [] }, { ok: false, motivo: 'nenhuma volta fechada' });
+t('sem frenagem: pacote vazio com o motivo, sem número inventado', vazio.ok === false && vazio.motivo === 'nenhuma volta fechada' && vazio.trechos.length === 0);
+
+console.log(`\n${ok} ok, ${fail} falha${fail === 1 ? '' : 's'}`);
+process.exit(fail ? 1 : 0);

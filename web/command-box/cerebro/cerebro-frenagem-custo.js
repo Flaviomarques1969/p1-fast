@@ -20,7 +20,9 @@
 //
 //   PESO DA SAÍDA (s por km/h) = tempo da reta ÷ velocidade média da reta (km/h): quanto 1 km/h a mais de saída devolve na
 //     reta se a diferença durar até o fim (a física; o estudo mostra que dura). Mede-se em toda volta, não precisa de
-//     8 passagens; a tela compara as curvas desta pista entre si (alto / médio / baixo = terços desta pista).
+//     8 passagens. PRIORIDADE = comparação com a MEDIANA das curvas desta pista, com folga de PRIORIDADE_FOLGA (15%):
+//     acima = «a saída manda», abaixo = «o tempo na curva manda», dentro = equilíbrio (terços puros rotulavam diferente
+//     curvas de peso 0,0982 e 0,0983 — 1ª versão, 09/11, triagem minha).
 //   ISÓCRONAS (gráfico B, mapa de compromisso): linhas de CUSTO IGUAL no plano tempo na curva × saída — inclinação =
 //     1 ÷ peso (km/h que pagam 1 s); o melhor fica no canto de cima à esquerda.
 //   TENDÊNCIA (gráfico A) só com MIN_TENDENCIA (8) passagens válidas DESTA sessão (regra da casa; outras sessões não
@@ -39,7 +41,8 @@
 import { IGUAL_S, MIN_TENDENCIA, FREOU_NO_PONTO_M } from './cerebro-frenagem-trecho.js';
 
 export { IGUAL_S, MIN_TENDENCIA };
-export const PONTOS_DA_PARABOLA = 25;   // curva de tendência desenhada com 25 pontos de ponta a ponta das pisadas
+export const PONTOS_DA_PARABOLA = 25;
+export const PRIORIDADE_FOLGA = 0.15;   // ±15% da mediana do peso da saída das curvas desta pista   // curva de tendência desenhada com 25 pontos de ponta a ponta das pisadas
 
 const r1 = (x) => Math.round(x * 10) / 10;
 const r2 = (x) => Math.round(x * 100) / 100;
@@ -148,7 +151,7 @@ export function analisarPontoIdeal(pagina, frenagem) {
       const j = v ? medirJanela(v, tr, prox, iniM, fimProxM) : null;
       passagens.push({
         volta: pf.volta, valida: !!pf.valida, freou: !!pf.freou, pisouM: pf.freou && pf.pisou ? r1(pf.pisou.m) : null,
-        kmhSaida: j && j.kmhSaida != null ? r1(j.kmhSaida) : num(pf.kmhSaida),
+        kmhSaida: num(pf.kmhSaida) != null ? num(pf.kmhSaida) : (j && j.kmhSaida != null ? r1(j.kmhSaida) : null),   // a MESMA saída da Frenagem
         kmhFim: j && j.kmhFim != null ? r1(j.kmhFim) : null,
         curvaS: j ? r3(j.curvaS) : null, retaS: j ? r3(j.retaS) : null, totalS: j ? r3(j.totalS) : null,
         _j: j,
@@ -215,7 +218,7 @@ export function analisarPontoIdeal(pagina, frenagem) {
     trechos.push({
       i: tf.i, nome: tf.nome, ateNome: prox ? prox.nome : 'CHEGADA',
       janela: { iniM: r1(iniM), fimProxM: prox ? r1(fimProxM) : null, retaM: retaM != null ? Math.round(retaM) : null },
-      peso: peso != null ? r4(peso) : null, prioridade: null,
+      peso: peso != null ? r4(peso) : null, pesoRel: null, prioridade: null,
       melhor: melhor ? { volta: melhor.volta, pisouM: melhor.pisouM, totalS: melhor.totalS, kmhSaida: melhor.kmhSaida, curvaS: melhor.curvaS, retaS: melhor.retaS } : null,
       ultima: ultima ? { volta: ultima.volta, totalS: ultima.totalS, deixouS } : null,
       faixa: tendencia.faixa || faixaObs, tendencia, compromisso, mapa,
@@ -223,41 +226,43 @@ export function analisarPontoIdeal(pagina, frenagem) {
       tendenciaVoltas: ok.slice().sort((a, b) => a.volta - b.volta).map(p => ({ volta: p.volta, totalS: p.totalS, deltaS: p.deltaS })),
     });
   }
-  // prioridade = terços DESTA pista pelo peso da saída (comparar curvas entre si; a física é a mesma em todas)
+  // prioridade: peso da saída comparado com a MEDIANA das curvas desta pista, folga ±PRIORIDADE_FOLGA
   const comPeso = trechos.filter(t => t.peso != null).sort((a, b) => a.peso - b.peso);
-  comPeso.forEach((t, k) => {
-    const terco = comPeso.length < 3 ? 1 : Math.min(2, Math.floor(k * 3 / comPeso.length));
-    t.prioridade = ['tempo', 'equilibrio', 'saida'][terco];
-  });
+  const med = comPeso.length ? (comPeso.length % 2 ? comPeso[(comPeso.length - 1) / 2].peso
+    : (comPeso[comPeso.length / 2 - 1].peso + comPeso[comPeso.length / 2].peso) / 2) : null;
+  for (const t of comPeso) {
+    t.prioridade = comPeso.length < 3 ? 'equilibrio' : t.peso >= med * (1 + PRIORIDADE_FOLGA) ? 'saida'
+      : t.peso <= med * (1 - PRIORIDADE_FOLGA) ? 'tempo' : 'equilibrio';
+    t.pesoRel = r2(t.peso / med);
+  }
   for (const t of trechos) t.veredito = vereditoDoTrecho(t);
   const somados = trechos.filter(t => t.ultima && t.ultima.deixouS != null);
   const resumo = {
     deixouS: somados.length ? r2(somados.reduce((s, t) => s + t.ultima.deixouS, 0)) : null,
     ultimaVolta: somados.length ? Math.max(...somados.map(t => t.ultima.volta)) : null,
+    pesoMediano: med != null ? r4(med) : null,
     maiorPeso: comPeso.length ? { nome: comPeso[comPeso.length - 1].nome, peso: comPeso[comPeso.length - 1].peso } : null,
     menorPeso: comPeso.length ? { nome: comPeso[0].nome, peso: comPeso[0].peso } : null,
   };
   return { ok: trechos.length > 0, motivo: trechos.length ? null : 'nenhuma curva medida', minimo: MIN_TENDENCIA, igualS: IGUAL_S, trechos, resumo };
 }
 
-const PRIOR = { saida: 'reta longa depois: a SAÍDA manda', equilibrio: 'saída e tempo pesam parecido', tempo: 'reta curta depois: o TEMPO na curva manda' };
+const fmt = (v, casas) => (Math.round(v * 10 ** casas) / 10 ** casas).toFixed(casas).replace('.', ',');
 
+/** frase do trecho (o selo de prioridade e o peso da saída vão à parte na tela) */
 function vereditoDoTrecho(t) {
   const ok = t.passagens.filter(p => p.valida && p.totalS != null);
   if (!ok.length) return 'Sem volta válida medida neste trecho.';
-  const kmh1 = t.peso ? (t.peso).toFixed(2).replace('.', ',') : null;
-  const pr = t.prioridade ? PRIOR[t.prioridade] + (kmh1 ? ' (1 km/h de saída vale ' + kmh1 + ' s)' : '') + '. ' : '';
   if (t.tendencia.vale && t.tendencia.idealM != null) {
     const f = t.tendencia.faixa;
-    const onde = t.tendencia.forma === 'mais-tarde' ? 'Ainda ganha freando mais tarde: o melhor está na pisada mais tarde medida (' + f.deM + ' a ' + f.ateM + ' m).'
-      : t.tendencia.forma === 'mais-cedo' ? 'Freando mais cedo rendeu mais: faixa ' + f.deM + ' a ' + f.ateM + ' m.'
-      : 'Ponto ideal ' + t.tendencia.idealM + ' m (faixa ' + f.deM + ' a ' + f.ateM + ' m).';
-    return pr + onde;
+    return t.tendencia.forma === 'mais-tarde' ? 'Ainda ganha freando mais tarde: o menor custo está nas pisadas mais tardias (' + fmt(f.deM, 0) + ' a ' + fmt(f.ateM, 0) + ' m).'
+      : t.tendencia.forma === 'mais-cedo' ? 'Freando mais cedo custou menos: faixa ' + fmt(f.deM, 0) + ' a ' + fmt(f.ateM, 0) + ' m.'
+      : 'Ponto ideal ' + fmt(t.tendencia.idealM, 0) + ' m da entrada (faixa ' + fmt(f.deM, 0) + ' a ' + fmt(f.ateM, 0) + ' m).';
   }
   const m = t.melhor;
   const emp = ok.filter(p => p.empate).map(p => 'V' + p.volta);
-  return pr + (m && m.pisouM != null ? 'Menor custo: V' + m.volta + ' freando a ' + m.pisouM + ' m' : 'Menor custo: V' + (m ? m.volta : '?'))
+  return (m && m.pisouM != null ? 'Menor custo: V' + m.volta + ' freando a ' + fmt(m.pisouM, 1) + ' m da entrada' : 'Menor custo: V' + (m ? m.volta : '?'))
     + (emp.length ? ' (empate com ' + emp.join(', ') + ')' : '') + '. Observação, não regra: faltam ' + t.tendencia.faltam + ' voltas.';
 }
 
-export default { analisarPontoIdeal, IGUAL_S, MIN_TENDENCIA, PONTOS_DA_PARABOLA };
+export default { analisarPontoIdeal, IGUAL_S, MIN_TENDENCIA, PONTOS_DA_PARABOLA, PRIORIDADE_FOLGA };

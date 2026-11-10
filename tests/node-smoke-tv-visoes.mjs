@@ -28,13 +28,14 @@ const t = (nome, cond, extra) => { if (cond) { ok++; console.log('  ok ', nome);
 
 // ── 1. botões: ordem, teclas, id da URL, setas ──
 console.log('1. botões das visões');
-t('4 visões na ordem geral · frenagem · motor · suspensão', VISOES.map(v => v.id).join(',') === 'geral,frenagem,motor,suspensao', VISOES.map(v => v.id));
-t('teclas 1-4 na mesma ordem', VISOES.map(v => v.tecla).join('') === '1234');
-t('nomes dos botões', VISOES.map(v => v.nome).join('|') === 'Visão geral|Frenagem|Motor|Suspensão', VISOES.map(v => v.nome));
+// 09/11 ~22h30 (painel p1fast-frenagem-grafico-unico-2232): «Ponto ideal» entra logo depois da Frenagem, tecla 3
+t('5 visões na ordem geral · frenagem · ponto ideal · motor · suspensão', VISOES.map(v => v.id).join(',') === 'geral,frenagem,ponto,motor,suspensao', VISOES.map(v => v.id));
+t('teclas 1-5 na mesma ordem', VISOES.map(v => v.tecla).join('') === '12345');
+t('nomes dos botões', VISOES.map(v => v.nome).join('|') === 'Visão geral|Frenagem|Ponto ideal|Motor|Suspensão', VISOES.map(v => v.nome));
 t('lista congelada (tela não muda a ordem)', Object.isFrozen(VISOES) && VISOES.every(Object.isFrozen));
-t('visaoDe: id válido passa', visaoDe('frenagem') === 'frenagem' && visaoDe('suspensao') === 'suspensao');
+t('visaoDe: id válido passa', visaoDe('frenagem') === 'frenagem' && visaoDe('ponto') === 'ponto' && visaoDe('suspensao') === 'suspensao');
 t('visaoDe: lixo, vazio, maiúscula → visão geral', visaoDe('xyz') === 'geral' && visaoDe(undefined) === 'geral' && visaoDe('') === 'geral' && visaoDe('Frenagem') === 'geral');
-t('seta para baixo: geral → frenagem → motor → suspensão', visaoVizinha('geral', 1) === 'frenagem' && visaoVizinha('frenagem', 1) === 'motor' && visaoVizinha('motor', 1) === 'suspensao');
+t('seta para baixo: geral → frenagem → ponto ideal → motor → suspensão', visaoVizinha('geral', 1) === 'frenagem' && visaoVizinha('frenagem', 1) === 'ponto' && visaoVizinha('ponto', 1) === 'motor' && visaoVizinha('motor', 1) === 'suspensao');
 t('seta para cima: suspensão → motor', visaoVizinha('suspensao', -1) === 'motor');
 t('não dá a volta nas pontas', visaoVizinha('suspensao', 1) === 'suspensao' && visaoVizinha('geral', -1) === 'geral');
 t('seta a partir de id inválido parte da visão geral', visaoVizinha('lixo', 1) === 'frenagem');
