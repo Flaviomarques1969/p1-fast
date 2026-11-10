@@ -204,6 +204,45 @@ const ESTILO = '<style data-ci="estilo">' +
   ".cif-rol-m>em{position:absolute;bottom:1px;transform:translateX(-50%);font-style:normal;font-size:11px;font-weight:600;color:" + VERDE + ";white-space:nowrap}" +
   ".cif-rol-pe{display:flex;flex-wrap:wrap;gap:1px 14px;margin-top:3px;font-size:11px;line-height:1.35;color:" + T3 + "}.cif-rol-pe span{white-space:nowrap}" +
   ".cif-rol-pe span i{display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:5px}.cif-rol-pe span u{display:inline-block;width:2px;height:10px;margin-right:6px;vertical-align:-1px;background:#fff;text-decoration:none}" +
+  // ── coluna do meio: as 3 peças da pisada, no padrão das caixas (quadro de vidro, pontos em esfera, cápsulas de líquido) ──
+  ".cif-meio{min-width:0;min-height:0;display:grid;grid-template-rows:minmax(0,1.06fr) minmax(0,1fr) auto;gap:12px}" +
+  ".cif.cif-p{padding:11px 16px 9px}.cif-p .cif-topo{margin-bottom:4px}" +
+  ".cif-pl{flex:1 1 0;min-height:0;position:relative}" +
+  ".cif-pl-q{position:absolute;left:38px;right:12px;top:9px;bottom:20px;border-radius:6px;background:linear-gradient(180deg,rgba(245,240,224,.032),rgba(245,240,224,.006));box-shadow:inset 0 0 0 1px rgba(245,240,224,.065)}" +
+  ".cif-pl-q.b{background:radial-gradient(62% 72% at 100% 0%,rgba(63,224,140,.11),rgba(63,224,140,0) 70%),linear-gradient(180deg,rgba(245,240,224,.032),rgba(245,240,224,.006))}" +
+  ".cif-pl-q>svg{position:absolute;left:0;top:0;width:100%;height:100%;border-radius:6px;overflow:hidden}" +
+  ".cif-ey{position:absolute;right:100%;margin-right:7px;transform:translateY(-50%);font:500 10.5px " + MONO + ";line-height:12px;color:" + T3 + ";white-space:nowrap}.cif-ey.z{color:" + VERDE + "}" +
+  ".cif-ey.u{font:600 9px 'Inter','Helvetica Neue',sans-serif;letter-spacing:.1em}" +
+  ".cif-ex{position:absolute;top:100%;margin-top:4px;transform:translateX(-50%);font:500 10.5px " + MONO + ";line-height:12px;color:" + T3 + ";white-space:nowrap}" +
+  ".cif-capx{position:absolute;top:0;bottom:0;width:0}" +
+  ".cif-cap{position:absolute;left:-3px;width:6px;border-radius:3px;box-shadow:0 0 10px -2px var(--c);" +
+    "background:linear-gradient(90deg,color-mix(in srgb,var(--c) 62%,#fff) 0,var(--c) 45%,color-mix(in srgb,var(--c) 60%,#000) 100%)}" +
+  ".cif-pp{position:absolute;width:11px;height:11px;margin:-5.5px 0 0 -5.5px;border-radius:50%;box-shadow:0 0 0 1.5px " + FUNDO + ",0 0 9px -1px var(--c);" +
+    "background:radial-gradient(circle at 34% 30%,color-mix(in srgb,var(--c) 40%,#fff),var(--c) 58%,color-mix(in srgb,var(--c) 58%,#000))}" +
+  ".cif-pp.ultima{background:" + FUNDO + ";box-shadow:inset 0 0 0 2px var(--c),0 0 0 1.5px " + FUNDO + "}" +
+  ".cif-pp.melhor,.cif-pp.feita{width:14px;height:14px;margin:-7px 0 0 -7px;box-shadow:0 0 0 1.5px " + FUNDO + ",0 0 14px var(--c)}" +
+  ".cif-pv{position:absolute;transform:translate(calc(-50% + var(--dx)),calc(-50% + var(--dy)));font:600 11.5px " + MONO + ";line-height:14px;white-space:nowrap;color:" + T2 + ";pointer-events:none}" +
+  ".cif-pv.melhor,.cif-pv.feita,.cif-pv.ultima{color:var(--c)}.cif-pv.melhor,.cif-pv.feita{font-weight:700}" +
+  ".cif-canto{position:absolute;right:8px;top:4px;font-size:10px;line-height:13px;font-weight:700;letter-spacing:.18em;color:" + VERDE + ";white-space:nowrap}" +
+  ".cif-iso{position:absolute;bottom:2px;margin-left:4px;font:500 10px " + MONO + ";line-height:12px;color:" + T3 + ";white-space:nowrap}" +
+  ".cif-idl{position:absolute;right:16px;transform:translateY(calc(-50% + var(--dy)));font:700 11px " + MONO + ";line-height:13px;color:" + IDEAL + ";white-space:nowrap}" +
+  ".cif-los{position:absolute;right:-5px;width:9px;height:9px;margin-top:-4.5px;transform:rotate(45deg);background:" + IDEAL + ";box-shadow:0 0 0 1.5px " + FUNDO + ",0 0 10px " + IDEAL + "}" +
+  // as passagens deitadas: uma coluna por volta; todas as células de volta têm a MESMA cara, o papel é só a cor
+  ".cif-tb .cif-topo{margin-bottom:5px;align-items:center;flex-wrap:wrap;row-gap:2px}" +
+  ".cif-tg{display:grid;align-items:center;font:500 13px " + MONO + ";color:" + T1 + "}.cif-tg.denso{font-size:10.5px}" +
+  ".cif-tg>*{min-width:0;text-align:right;padding:2.5px 0 2.5px 4px;white-space:nowrap;border-top:1px solid rgba(245,240,224,.07)}" +
+  ".cif-tg>.cif-tr{font:600 9.5px 'Inter','Helvetica Neue',sans-serif;letter-spacing:.14em;color:" + T3 + ";text-align:left;padding:2.5px 8px 2.5px 0}.cif-tr i{font-style:normal;font-weight:500;letter-spacing:0;margin-left:.4em;opacity:.8}" +
+  ".cif-tg>.cif-tv{border-top:0;font-weight:700;color:var(--c)}.cif-tv[data-ci-feita]{cursor:pointer}.cif-tv.feita{text-shadow:0 0 10px rgba(255,140,66,.6)}" +
+  ".cif-tg>.m{color:" + VERDE + "}.cif-tg>.e{color:#A6EBC6}" +
+  // caixa ESTREITA (a tela de 3 colunas na TV 16:9): títulos podem quebrar, a nota de cima sai, os 5 números da freada apertam
+  "@container (max-width:600px){.cif-topo{flex-wrap:wrap;row-gap:2px}[data-ci='freada'] .cif-nota,[data-ci='vaza'] .cif-nota{display:none}" +
+    ".cif-n{padding-left:8px}.cif-n small{font-size:10px;letter-spacing:.05em}.cif-n b{font-size:19px}.cif-n b.q{font-size:15px}.cif-n em{font-size:10.5px}}" +
+  // «onde o tempo vaza» estreita: o total e as 3 pernas numa faixa só, em cima; a leitura de cada foco numa linha
+  "@container (max-width:430px){.cif-res{grid-template-columns:minmax(0,1fr);gap:7px}" +
+    ".cif-res>div:first-child{display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:18px;align-items:center}" +
+    ".cif-res>div:first-child>.cif-rot{grid-column:1 / -1}.cif-res>div:first-child>.cif-rot br{display:none}" +
+    ".cif-res .cif-total{grid-column:1;grid-row:2}.cif-res .cif-sub{grid-column:1;grid-row:3}.cif-res .cif-split{display:none}.cif-res .cif-leg{grid-column:2;grid-row:2 / span 2}" +
+    ".cif-foco>p{-webkit-line-clamp:1}}" +
   '</style>';
 
 /**
@@ -472,10 +511,196 @@ function painelRolagem(RL, iSel, trechos) {
   return h + '</div>';
 }
 
+// ════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
+// AS 3 PEÇAS DA PISADA NA TELA ÚNICA (Flávio 10/11 19h04, painel p1fast-ponto-tela-unica-1832 = B «Entram na tela única»;
+// 19h1x: «coloque os dois objetos onde freou e curva rápida x saída forte no mesmo padrão gráfico do formato da freada»):
+// «Onde freou × quanto custou», «Curva rápida × saída forte» e a faixa das passagens (freou · saída · custo), desenhados
+// aqui no padrão das caixas .cif — linhas num SVG esticado, pontos e nomes em HTML por cima. Os dados são REPASSE do
+// trecho do pacote do Ponto ideal (`ctx.ponto`, a mesma conta de cerebro-frenagem-custo.js): aqui só escala de desenho e
+// texto. Voltas desenhadas = as 5 melhores + as 5 últimas do trecho (sem repetir) + a melhor; sem a camada Calor.
+// Cores: verde = a melhor · laranja = a FEITA do sólido ao lado (a mesma volta nas 3 peças) · claro = as 5 melhores ·
+// anel azul-céu = as que só estão nas últimas · vermelho = o ideal teórico.
+// ════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
+const CEU = '#7DD3FC';
+const PL_W = 320, PL_H = 132;   // quadro NOMINAL (px) para afastar os nomes das voltas: menor que o menor quadro da tela (TV 16:9) — num quadro maior só sobra folga
+const COR_PAPEL = { melhor: VERDE, feita: LARANJA, cinco: T1, ultima: CEU };
+const passo = (r) => { for (const p of [0.05, 0.1, 0.2, 0.5, 1, 2, 5]) if (r / p <= 5) return p; return 10; };
+const lim = (v) => Math.max(0, Math.min(1, v));
+
+/** as voltas que as 3 peças mostram: as 5 melhores (da melhor para a 5ª) e, depois, as últimas que não estão nelas */
+function voltasDaPisada(tp) {
+  const cinco = tp.cinco || [], ult = tp.ultimas || [], ordem = cinco.slice();
+  for (const v of ult) if (!ordem.includes(v)) ordem.push(v);
+  return { cinco, ult, ordem };
+}
+const papelDe = (p, Q, feitaV) => (p.melhor ? 'melhor' : p.volta === feitaV ? 'feita' : Q.cinco.includes(p.volta) ? 'cinco' : 'ultima');
+
+/**
+ * o nome de cada volta ao lado do ponto dela: um deslocamento em px a partir do ponto, o primeiro (direita, esquerda,
+ * acima, abaixo, diagonais…) que não cai em cima de outro ponto, de outro nome nem de um texto fixo do quadro (`fixos`,
+ * retângulos [x, y, largura, altura] no quadro nominal).
+ */
+function rotular(pts, fixos) {
+  const ocup = pts.map((p) => [p.x * PL_W - 8, p.y * PL_H - 8, 16, 16]).concat(fixos || []);
+  const cand = [[1, 0], [-1, 0], [0, -1], [0, 1], [1, -1], [1, 1], [-1, -1], [-1, 1], [0, -2], [0, 2], [1, -2], [1, 2], [-1, -2], [-1, 2], [2, 0], [-2, 0]];
+  return pts.map((p, k) => {
+    const w = p.txt.length * 7.4 + 4, h = 14, px = p.x * PL_W, py = p.y * PL_H;
+    const caixa = ([ax, ay]) => { const dx = ax * (w / 2 + 11) * (Math.abs(ax) === 2 ? 0.92 : 1), dy = ay * (ax ? 12 : 15); return { dx, dy, r: [px + dx - w / 2, py + dy - h / 2, w, h] }; };
+    const dentro = (r) => r[0] >= -1 && r[0] + r[2] <= PL_W + 1 && r[1] >= -1 && r[1] + r[3] <= PL_H + 1;
+    const bate = (r) => ocup.some((o, j) => j !== k && r[0] < o[0] + o[2] && r[0] + r[2] > o[0] && r[1] < o[1] + o[3] && r[1] + r[3] > o[1]);
+    const todas = cand.map(caixa), livre = todas.find((c) => dentro(c.r) && !bate(c.r)) || todas.find((c) => dentro(c.r)) || todas[0];
+    ocup.push(livre.r);
+    return { dx: Math.round(livre.dx), dy: Math.round(livre.dy) };
+  });
+}
+
+/** os pontos (esferas) e os nomes das voltas, em HTML por cima do quadro */
+function pontosDoQuadro(pts, fixos, qual) {
+  const lugar = rotular(pts, fixos);
+  // de trás para a frente: últimas · 5 melhores · feita · melhor
+  const ordem = { ultima: 0, cinco: 1, feita: 2, melhor: 3 };
+  return pts.map((p, k) => ({ p, l: lugar[k] })).sort((a, b) => ordem[a.p.papel] - ordem[b.p.papel]).map(({ p, l }) =>
+    '<i class="cif-pp ' + p.papel + '" style="--c:' + COR_PAPEL[p.papel] + ';left:' + pc(p.x) + ';top:' + pc(p.y) + '" data-ci-p' + qual + '="' + p.volta + '" data-ci-papel="' + p.papel + '"></i>' +
+    '<span class="cif-pv ' + p.papel + '" style="--c:' + COR_PAPEL[p.papel] + ';left:' + pc(p.x) + ';top:' + pc(p.y) + ';--dx:' + l.dx + 'px;--dy:' + l.dy + 'px" data-ci-n' + qual + '="' + p.volta + '">' + p.txt + '</span>').join('');
+}
+const svgQ = (miolo, qual) => '<svg viewBox="0 0 1000 1000" preserveAspectRatio="none" data-pix="ci-' + qual + '">' + miolo + '</svg>';
+const semPisada = (qual, tit, txt) => '<div class="cif cif-b cif-p" data-ci="pisada-' + qual + '" data-ci-n="0"><div class="cif-topo">' + tit + '</div><div class="cif-pe" style="padding:10px 0;font-size:13px" data-ci="pisada-' + qual + '-vazio">' + txt + '</div></div>';
+
+/**
+ * ONDE FREOU × QUANTO CUSTOU: cada volta é um ponto — para a direita freou mais tarde, para cima custou menos (a melhor
+ * fica na linha verde do zero). A cápsula que desce do zero até o ponto é o tempo perdido: a parte clara na curva, a
+ * parte cheia na reta até a curva seguinte. Faixa verde = onde a freada paga (a tendência, quando já vale; senão a
+ * melhor ± 5 m); a linha verde curva = a tendência do custo pelo ponto de freada.
+ */
+function caixaOndeFreou(tp, igualS, feitaV) {
+  const tit = '<span class="cif-tit">Onde freou<b>quanto custou</b></span>';
+  const Q = voltasDaPisada(tp), mel = tp.melhor;
+  const ps = (tp.passagens || []).filter((p) => p.valida && p.freou && p.pisouM != null && p.deltaS != null && (p.melhor || Q.ordem.includes(p.volta)));
+  if (!mel || !ps.length) return semPisada('a', tit, 'Sem passagem válida com freada medida nesta curva.');
+  const td = tp.tendencia && tp.tendencia.curva ? tp.tendencia : null, fx = tp.faixa || null;
+  const dc = (p) => (p.curvaS == null || mel.curvaS == null ? null : p.curvaS - mel.curvaS);
+  const xs = ps.map((p) => p.pisouM), ys = [0, igualS || 0];
+  for (const p of ps) { ys.push(p.deltaS); if (dc(p) != null) ys.push(dc(p)); }
+  if (fx) xs.push(fx.deM, fx.ateM);
+  if (td) for (const c of td.curva) xs.push(c.m);
+  const a0 = Math.min(...xs) - 5, a1 = Math.max(...xs) + 5;
+  let b0 = Math.min(...ys), b1 = Math.max(...ys);
+  const fol = Math.max((b1 - b0) * 0.14, 0.03); b0 -= fol; b1 += fol;
+  const X = (v) => (v - a0) / (a1 - a0), Y = (v) => (v - b0) / (b1 - b0);   // 0 em cima: custar menos = mais alto
+  let s = '', eixos = '';
+  const pm = a1 - a0 > 160 ? 50 : a1 - a0 > 90 ? 20 : 10;
+  for (let g = Math.ceil(a0 / pm) * pm; g <= a1; g += pm) {
+    s += '<path d="M' + sx(X(g)) + ' 0V1000" stroke="rgba(245,240,224,.06)" fill="none"' + NS + '/>';
+    eixos += '<span class="cif-ex" style="left:' + pc(X(g)) + '" data-ci-ex="' + g + '">' + mt(g) + '</span>';
+  }
+  const st = passo(b1 - b0);
+  for (let v = Math.ceil(b0 / st - 1e-9) * st; v <= b1 + 1e-9; v += st) {
+    const zero = Math.abs(v) < 1e-9;
+    if (!zero) s += '<path d="M0 ' + sx(Y(v)) + 'H1000" stroke="rgba(245,240,224,.05)" fill="none"' + NS + '/>';
+    eixos += '<span class="cif-ey' + (zero ? ' z' : '') + '" style="top:' + pc(Y(v)) + '" data-ci-ey="' + v.toFixed(2) + '">' + (zero ? '0' : sg(v, st < 0.1 ? 2 : 1)) + '</span>';
+  }
+  if (igualS) s += '<rect x="0" y="' + sx(Y(0)) + '" width="1000" height="' + sx(Y(igualS) - Y(0)) + '" fill="rgba(63,224,140,.07)" data-ci="a-empate"/>';
+  if (fx) {
+    const f0 = lim(X(fx.deM)), f1 = lim(X(fx.ateM));
+    s += '<rect x="' + sx(f0) + '" y="0" width="' + sx(Math.max(0.004, f1 - f0)) + '" height="1000" fill="rgba(63,224,140,.075)" data-ci="a-faixa" data-ci-faixa="' + fx.deM + ' ' + fx.ateM + '"/>' +
+      '<path d="M' + sx(f0) + ' 0V1000M' + sx(f1) + ' 0V1000" stroke="' + VERDE + '" stroke-opacity=".45" stroke-dasharray="3 3" fill="none"' + NS + '/>';
+  }
+  if (td) {
+    const d = td.curva.map((c, k) => (k ? 'L' : 'M') + sx(X(c.m)) + ' ' + sx(Y(c.s - mel.totalS))).join('');
+    s += '<path d="' + d + '" fill="none" stroke="' + VERDE + '" stroke-opacity=".16" stroke-width="7" stroke-linejoin="round"' + NS + '/>' +
+      '<path d="' + d + '" fill="none" stroke="' + VERDE + '" stroke-opacity=".9" stroke-width="2" stroke-linejoin="round"' + NS + ' data-ci="a-tendencia"/>';
+  }
+  s += '<path d="M0 ' + sx(Y(0)) + 'H1000" stroke="' + VERDE + '" stroke-opacity=".6" fill="none"' + NS + ' data-ci="a-zero"/>';
+  // a cápsula do tempo perdido de cada volta (menos a melhor): do zero até a parte da curva, e dali até o custo
+  let caps = '';
+  const cap = (de, ate, cor, qual, volta) => (Math.abs(ate - de) < 1e-9 ? '' :
+    '<i class="cif-cap" style="--c:' + cor + ';top:' + pc(Math.min(Y(de), Y(ate))) + ';height:' + pc(Math.abs(Y(ate) - Y(de))) + '" data-ci-cap="' + qual + '" data-ci-cap-volta="' + volta + '"></i>');
+  for (const p of ps) {
+    if (p.melhor) continue;
+    const c = dc(p);
+    caps += '<span class="cif-capx" style="left:' + pc(X(p.pisouM)) + '">' + (c == null ? cap(0, p.deltaS, LARANJA, 'reta', p.volta) : cap(0, c, 'rgba(255,140,66,.5)', 'curva', p.volta) + cap(c, p.deltaS, LARANJA, 'reta', p.volta)) + '</span>';
+  }
+  const pts = ps.map((p) => ({ volta: p.volta, papel: papelDe(p, Q, feitaV), x: lim(X(p.pisouM)), y: lim(Y(p.deltaS)), txt: 'V' + p.volta }));
+  return '<div class="cif cif-b cif-p" data-ci="pisada-a" data-ci-n="' + ps.length + '"><div class="cif-topo">' + tit + '<span class="cif-nota">frear mais tarde →</span></div>' +
+    '<div class="cif-pl"><div class="cif-pl-q" data-ci="a-quadro" data-ci-ax="' + a0 + ' ' + a1 + '" data-ci-ay="' + b0 + ' ' + b1 + '">' + svgQ(s, 'a') + caps + pontosDoQuadro(pts, null, 'a') + eixos + '</div></div>' +
+    '<div class="cif-rol-pe" data-ci="a-nota"><span>m da entrada × s acima da melhor</span><span><i style="background:rgba(255,140,66,.5);border-radius:2px"></i>perdido na curva</span>' +
+    '<span><i style="background:' + LARANJA + ';border-radius:2px"></i>na reta até ' + esc(curto(tp.ateNome)) + '</span><span><i style="background:' + VERDE + ';border-radius:2px;opacity:.6"></i>' + (td && td.vale ? 'faixa ideal' : 'faixa da melhor ± 5 m') + '</span></div></div>';
+}
+
+/**
+ * CURVA RÁPIDA × SAÍDA FORTE: cada volta é um ponto — para a direita a curva foi mais rápida, para cima a saída foi mais
+ * forte; o canto de cima à direita é o bom. As linhas inclinadas ligam os pontos de MESMO custo (a reta converte km/h de
+ * saída em segundos): a verde cheia é o custo da melhor. A linha vermelha é a saída do ideal teórico, quando já vale.
+ */
+function caixaCompromisso(tp, feitaV) {
+  const tit = '<span class="cif-tit">Curva rápida<b>saída forte</b></span>';
+  const c = tp.compromisso, Q = voltasDaPisada(tp);
+  if (!c || !tp.peso) return semPisada('b', tit, 'Sem passagem válida medida nesta curva.');
+  const TE = tp.gIdeal && tp.gIdeal.vale && tp.gIdeal.kmhTopo != null ? tp.gIdeal : null;
+  const cx = [c.cinco || c, c.ultimas || c];
+  let e = { sDe: Math.min(...cx.map((q) => q.sDe)), sAte: Math.max(...cx.map((q) => q.sAte)), kDe: Math.min(...cx.map((q) => q.kDe)), kAte: Math.max(...cx.map((q) => q.kAte)) };
+  if (TE) e = { ...e, kDe: Math.min(e.kDe, TE.kmhTopo - 1), kAte: Math.max(e.kAte, TE.kmhTopo + 1) };
+  if (e.sAte - e.sDe < 1e-6) e = { ...e, sDe: e.sDe - 0.05, sAte: e.sAte + 0.05 };
+  if (e.kAte - e.kDe < 1e-6) e = { ...e, kDe: e.kDe - 1, kAte: e.kAte + 1 };
+  const X = (v) => (e.sAte - v) / (e.sAte - e.sDe), Y = (k) => (e.kAte - k) / (e.kAte - e.kDe);   // curva mais rápida à direita, saída mais forte em cima
+  let s = '', textos = '';
+  const fixos = [[PL_W - 74, 0, 74, 17]];   // o selo «MELHOR ↗» do canto
+  for (const l of c.linhas || []) {
+    const xA = X(l.c + tp.peso * e.kDe), xB = X(l.c + tp.peso * e.kAte), zero = Math.abs(l.deltaS) < 1e-9;
+    s += '<path d="M' + sx(xA) + ' 1000L' + sx(xB) + ' 0" fill="none" stroke="' + (zero ? VERDE : 'rgba(245,240,224,.11)') + '"' + (zero ? ' stroke-opacity=".8" stroke-width="1.6"' : ' stroke-dasharray="4 4"') + NS + ' data-ci-iso="' + l.deltaS + '"/>';
+    if (!zero && Math.abs(l.deltaS) <= 0.3 + 1e-9 && xA > 0.1 && xA < 0.86) {
+      textos += '<span class="cif-iso" style="left:' + pc(xA) + '">' + sg(l.deltaS, 1) + ' s</span>';
+      fixos.push([xA * PL_W + 2, PL_H - 14, 40, 14]);
+    }
+  }
+  if (TE) {
+    const yt = lim(Y(TE.kmhTopo)), txt = 'SAÍDA IDEAL ' + n(TE.kmhTopo, 1) + ' · G ' + n(TE.gTopo, 2), emCima = yt > 0.2;
+    s += '<path d="M0 ' + sx(yt) + 'H1000" fill="none" stroke="' + IDEAL + '" stroke-width="1.6" stroke-dasharray="6 4"' + NS + ' data-ci="b-ideal" data-ci-ideal-kmh="' + TE.kmhTopo + '"/>';
+    textos += '<span class="cif-idl" style="top:' + pc(yt) + ';--dy:' + (emCima ? -10 : 10) + 'px" data-ci="b-ideal-nome">' + txt + '</span><i class="cif-los" style="top:' + pc(yt) + '"></i>';
+    fixos.push([PL_W - 16 - txt.length * 6.4, yt * PL_H + (emCima ? -18 : 3), txt.length * 6.4 + 16, 15]);
+  }
+  const ps = (tp.passagens || []).filter((p) => p.valida && p.curvaS != null && p.kmhSaida != null && (p.melhor || Q.ordem.includes(p.volta)));
+  const pts = ps.map((p) => ({ volta: p.volta, papel: papelDe(p, Q, feitaV), x: lim(X(p.curvaS)), y: lim(Y(p.kmhSaida)), txt: 'V' + p.volta }));
+  const eixos = '<span class="cif-ey" style="top:0;transform:none" data-ci-ey="' + e.kAte + '">' + n(e.kAte, 1) + '</span><span class="cif-ey" style="top:auto;bottom:0;transform:none" data-ci-ey="' + e.kDe + '">' + n(e.kDe, 1) + '</span>' +
+    '<span class="cif-ey u" style="top:50%">km/h</span>' +
+    '<span class="cif-ex" style="left:0;transform:none" data-ci-ex="' + e.sAte + '">' + n(e.sAte, 2) + ' s</span><span class="cif-ex" style="left:auto;right:0;transform:none" data-ci-ex="' + e.sDe + '">' + n(e.sDe, 2) + ' s</span>';
+  return '<div class="cif cif-b cif-p" data-ci="pisada-b" data-ci-n="' + ps.length + '"><div class="cif-topo">' + tit + '<span class="cif-nota" data-ci="b-nota">' + n(c.kmhPorS, 1) + ' km/h de saída = 1 s</span></div>' +
+    '<div class="cif-pl"><div class="cif-pl-q b" data-ci="b-quadro" data-ci-bx="' + e.sAte + ' ' + e.sDe + '" data-ci-by="' + e.kAte + ' ' + e.kDe + '">' + svgQ(s, 'b') + '<b class="cif-canto">MELHOR ↗</b>' + textos + pontosDoQuadro(pts, fixos, 'b') + eixos + '</div></div>' +
+    '<div class="cif-rol-pe" data-ci="b-nota-pe"><span>curva mais rápida →</span><span>linha tracejada = custo igual</span>' + (TE ? '<span><i style="background:' + IDEAL + ';border-radius:1px;transform:rotate(45deg)"></i>ideal teórico</span>' : '') + '</div></div>';
+}
+
+/**
+ * AS PASSAGENS (a tabela freou · saída · custo, deitada): uma coluna por volta — as 5 melhores e, depois, as últimas que
+ * não estão nelas — com as mesmas cores dos pontos. Até 6 voltas os números vão completos; acima disso, enxutos (metro
+ * inteiro, custo sem o «+») para as 10 colunas caberem na TV 16:9. As voltas comparadas no sólido são botões da FEITA.
+ */
+function faixaPassagens(tp, feitaV, comps) {
+  const Q = voltasDaPisada(tp), ps = Q.ordem.map((v) => (tp.passagens || []).find((p) => p.volta === v)).filter(Boolean);
+  const tit = '<span class="cif-tit">Passagens<b>' + (tp.validas > 5 ? '5 melhores de ' + tp.validas + ' + últimas' : 'freou · saída · custo') + '</b></span>';
+  if (!ps.length) return semPisada('tab', tit, 'Sem passagem medida nesta curva.');
+  const denso = ps.length > 6, cel = (qual, p, txt, cls) => '<span class="' + (cls || '') + '" data-ci-t' + qual + '="' + p.volta + '">' + txt + '</span>';
+  const lin = (rot, un, f) => '<span class="cif-tr">' + rot + (un ? '<i>' + un + '</i>' : '') + '</span>' + ps.map(f).join('');
+  let h = '<div class="cif cif-b cif-p cif-tb" data-ci="pisada-tab" data-ci-n="' + ps.length + '"><div class="cif-topo">' + tit +
+    '<span class="cif-rol-pe" style="margin:0"><span><i style="background:' + VERDE + '"></i>melhor</span><span><i style="background:' + LARANJA + '"></i>feita</span>' +
+    (ps.some((p) => papelDe(p, Q, feitaV) === 'ultima') ? '<span><i style="background:transparent;box-shadow:inset 0 0 0 1.5px ' + CEU + '"></i>só nas últimas</span>' : '') + '</span></div>' +
+    '<div class="cif-tg' + (denso ? ' denso' : '') + '" style="grid-template-columns:auto repeat(' + ps.length + ',minmax(0,1fr))" data-ci="tab-grade">';
+  h += '<span class="cif-tr"></span>' + ps.map((p) => {
+    const papel = papelDe(p, Q, feitaV), bot = !p.melhor && comps.includes(p.volta);
+    return '<' + (bot ? 'button type="button"' : 'span') + ' class="cif-tv ' + papel + '" style="--c:' + COR_PAPEL[papel] + '" data-ci-tvolta="' + p.volta + '" data-ci-papel="' + papel + '"' +
+      (bot ? ' data-ci-feita="' + p.volta + '" data-volta="' + p.volta + '"' : '') + '>V' + p.volta + '</' + (bot ? 'button' : 'span') + '>';
+  }).join('');
+  h += lin('FREOU', 'm', (p) => cel('freou', p, p.pisouM == null ? '—' : (p.pisouM < 0 ? '−' : '') + n(p.pisouM, denso ? 0 : 1)));
+  h += lin('SAÍDA', 'km/h', (p) => cel('saida', p, p.kmhSaida == null ? '—' : n(p.kmhSaida, 1)));
+  h += lin('CUSTO', 's', (p) => cel('custo', p, p.totalS == null || p.deltaS == null ? (p.melhor ? '0,00' : '—') : p.melhor ? '0,00' : (denso ? n(p.deltaS, 2) : sg(p.deltaS, 2)), p.melhor ? 'm' : p.empate ? 'e' : ''));
+  return h + '</div></div>';
+}
+
 /**
  * @param {object} C     pacote de analisarCurvaInteira (ou null)
  * @param {number} iSel  índice da curva escolhida (o mesmo dos botões de curva da aba)
- * @param {object} ctx   { feita?: volta escolhida (senão vale o botão clicado e, sem clique, a comparada mais recente) }.
+ * @param {object} ctx   { feita?: volta escolhida (senão vale o botão clicado e, sem clique, a comparada mais recente);
+ *                         ponto?: o pacote do Ponto ideal — com ele a tela ganha a coluna do meio (onde freou × quanto
+ *                         custou · curva rápida × saída forte · as passagens); sem ele fica nas duas colunas de antes }.
  *                       A rolagem vem dentro do pacote (`C.rolagem`). `ctx.mapa`, que a TV ainda manda, não é mais usado
  *                       (o mapa pequeno saiu desta tela).
  */
@@ -487,8 +712,15 @@ export function htmlCurvaInteira(C, iSel, ctx) {
   const i = Math.max(0, Math.min(C.trechos.length - 1, iSel || 0)), t = C.trechos[i];
   const semT = '<div class="cif-pe" style="padding:14px 0;font-size:13px">' + esc(curto(t.nome)) + ': ' + esc(t.motivo || 'sem passagem para comparar') + '.</div>';
   const feitaPedida = ctx && ctx.feita != null ? ctx.feita : feitaEscolhida;
-  return '<div class="pix-grade" data-pix="curva-inteira" style="grid-template-columns:minmax(0,1.45fr) minmax(0,1fr)">' + ESTILO +
+  const P = ctx && ctx.ponto && Array.isArray(ctx.ponto.trechos) ? ctx.ponto : null, tp = P ? P.trechos.find((x) => x.i === t.i) || null : null;
+  let meio = '';
+  if (tp) {
+    const R = t.ok && t.freada ? papeis(t, feitaPedida) : null, feitaV = R && R.feita ? R.feita.volta : null;
+    meio = '<div class="cif-meio" data-ci="pisada">' + caixaOndeFreou(tp, P.igualS, feitaV) + caixaCompromisso(tp, feitaV) + faixaPassagens(tp, feitaV, R ? R.comps.map((p) => p.volta) : []) + '</div>';
+  }
+  return '<div class="pix-grade" data-pix="curva-inteira" data-ci-colunas="' + (tp ? 3 : 2) + '" style="grid-template-columns:' + (tp ? 'minmax(0,1.6fr) minmax(430px,1.15fr) minmax(370px,1fr)' : 'minmax(0,1.45fr) minmax(0,1fr)') + '">' + ESTILO +
     (t.ok ? caixaFreada(t, feitaPedida) : '<div class="cif" data-ci="freada" data-ci-feita-volta=""><div class="cif-topo"><span class="cif-tit">Formato da freada<b>' + esc(t.nome) + '</b></span></div>' + semT + '</div>') +
+    meio +
     '<div class="cif-dir">' +
       '<div class="cif cif-b" data-ci="vaza"><div class="cif-topo"><span class="cif-tit">Onde o tempo vaza</span><span class="cif-nota">as últimas passagens contra a melhor de cada curva</span></div>' +
         resumo(C, i) + '</div>' +
