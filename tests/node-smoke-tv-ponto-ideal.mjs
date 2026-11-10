@@ -666,21 +666,34 @@ console.log('\n16. camadas juntas na tela web (Calor + listas + Ideal teórico)'
     const linhas = [...h.matchAll(/<tr class="[^"]*"><td>V(\d+)<\/td>/g)].map(m => +m[1]), esp = [...tr.cinco, ...tr.ultimas.filter(v => !tr.cinco.includes(v))];
     return h.includes('>MELHORES + ÚLT.<') && linhas.join() === esp.join(); });
   t('tabela com 5 melhores + 5 últimas: as 5 melhores e as últimas que faltam, sem repetir', tabJ);
-  // IDEAL no dia real de 31/10 (pacote da seção 14)
-  const PD = pacoteDia31, ci = camadas({ calor: true, ideal: true });
-  const comTE = PD ? PD.trechos.filter(tr => tr.teorico) : [];
-  const idealOk = (T) => !!T && comTE.length > 0 && comTE.every(tr => {
-    const a = T.piGraficoA(tr, PD, ci), b = T.piGraficoB(tr, ci), h = T.piCartao(tr, PD, ci), sem = T.piGraficoA(tr, PD, camadas({ calor: true }));
-    const temA = !tr.teorico.pisada || a.includes('data-pix="teorico"'), temB = !(tr.teorico.curva && tr.teorico.saida) || b.includes('data-pix="teorico"');
-    const pecas = ['entrada', 'freio', 'g', 'curva', 'saida', 'pisada'].every(k => !tr.teorico[k] || h.includes('<i>V' + tr.teorico[k].volta + '</i>'));
-    return temA && temB && h.includes('data-pix="linha-ideal"') && h.includes('data-pix="teorico-pecas"') && pecas && !sem.includes('data-pix="teorico"');
-  });
-  t('Ideal ligado (31/10): losango em A e B, linha IDEAL e a volta de cada peça na tabela; desligado, nada do teórico', idealOk(tela));
-  const svgM = tela.piMapa(PD, 0, ci), svgM0 = tela.piMapa(PD, 0, camadas({ calor: true }));
-  t('mapa: losango do teórico em cada curva com pisada teórica + o ganho no cartão; desligado, nenhum', conta(svgM, /data-pix="teorico-mapa"/g) === comTE.filter(tr => tr.teorico.pisada && tr.mapa.teorico).length
-    && conta(svgM, /data-pix-teorico="/g) === comTE.filter(tr => tr.teorico.deltaS < 0).length && !svgM0.includes('teorico'));
-  const fonteSemPecas = fonteTela.replace("pc('freio', TE.freio,", "pc('freio', null,");
-  t('controle: tabela sem a volta do freio → a régua reprova', fonteSemPecas !== fonteTela && !idealOk(montarTela(fonteSemPecas)));
+  // IDEAL (painel p1fast-ponto-ideal-teorico-1551 = A): um G calculado, não uma pisada — nunca no A; no B, a linha da saída ideal;
+  // no cartão, G/saída/faixa e onde a última ficou; na tabela, a linha IDEAL (saída e G); no mapa, «◆ G x» ou «◆ n/5»
+  const PD = pacoteDia31, ci = camadas({ calor: true, ideal: true }), c0 = camadas({ calor: true });
+  const modC16 = await import('../web/command-box/cerebro/cerebro-frenagem-custo.js');
+  const gsP = [1.0, 1.05, 1.1, 1.15, 1.2, 1.08, 1.25];
+  const GP = modC16.gIdealDoTrecho(gsP.map((g, q) => ({ volta: q + 1, gMiolo: g, kmhSaida: 98 - 200 * (g - 1.12) ** 2 })), { volta: 7 });
+  const idealOk = (T) => {
+    if (!PD || !PD.trechos.length) return false;
+    // dia real 31/10: 4 voltas por curva → «aprendendo: n de 5», nada desenhado em A/B, sem linha IDEAL
+    const apr = PD.trechos.every(tr => { const h = T.piCartao(tr, PD, ci), a = T.piGraficoA(tr, PD, ci), b = T.piGraficoB(tr, ci);
+      return !tr.gIdeal.vale && h.includes('aprendendo: ' + tr.gIdeal.n + ' de 5 voltas válidas com G nesta curva') && !h.includes('linha-ideal')
+        && !a.includes('data-pix="teorico"') && !b.includes('data-pix="teorico"'); });
+    // ideal plantado (topo 1,12 G / 98 km/h; V7 em 1,25 G passou do ponto)
+    const trV = { ...PD.trechos[0], gIdeal: GP }, PV = { ...PD, trechos: [trV] };
+    const b = T.piGraficoB(trV, ci), h = T.piCartao(trV, PV, ci), a = T.piGraficoA(trV, PV, ci);
+    const vale = b.includes('data-pix="teorico"') && b.includes('SAÍDA IDEAL 98,0 · G 1,12') && !a.includes('data-pix="teorico"')
+      && h.includes('G no miolo 1,12') && h.includes('saída 98,0 km/h') && h.includes('faixa 1,05–1,19 G') && h.includes('V7 1,25 G: passou do ponto')
+      && /data-pix="linha-ideal"><td>IDEAL<\/td><td>—<\/td><td>98,0<\/td><td>G 1,12</.test(h);
+    const desl = !T.piGraficoB(trV, c0).includes('data-pix="teorico"') && !T.piCartao(trV, PV, c0).includes('teorico-pecas');
+    return apr && vale && desl;
+  };
+  t('Ideal ligado: 31/10 «aprendendo: n de 5» (nada no A/B); ideal plantado → linha da saída ideal no B, G/saída/faixa/onde a última ficou e linha IDEAL; desligado, nada', idealOk(tela));
+  const svgM = tela.piMapa(PD, 0, ci), svgM0 = tela.piMapa(PD, 0, c0);
+  t('mapa: «◆ n/5» em cada curva aprendendo (nenhum losango no traçado); desligado, nenhum', conta(svgM, /data-pix-teorico="aprendendo"/g) === PD.trechos.length
+    && !svgM.includes('teorico-mapa') && !svgM0.includes('teorico'));
+  const fonteSemLinha = fonteTela.replace("'<line data-pix=\"teorico\" x1=", "'<line data-pix=\"x\" x1=");
+  t('controle: B sem a linha da saída ideal → a régua reprova', fonteSemLinha !== fonteTela && !idealOk(montarTela(fonteSemLinha)));
+  t('a conta de pedaços reais saiu da tela (nenhuma peça «pisada/entrada/freio» com volta de origem)', !fonteTela.includes('TE.pisada') && !fonteTela.includes("pc('freio'"));
 }
 
 console.log(`\n${ok} ok, ${fail} falha${fail === 1 ? '' : 's'}`);

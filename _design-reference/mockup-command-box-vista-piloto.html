@@ -11003,9 +11003,6 @@ html,body{
         }
         if(t.mapa.ideal){ var gi = aplicar(m, t.mapa.ideal.x, t.mapa.ideal.y);
           s += '<circle data-pix="ideal" cx="' + gi[0].toFixed(1) + '" cy="' + gi[1].toFixed(1) + '" r="7" fill="#3FE08C" stroke="#02030A" stroke-width="2.5"/>'; }
-        // IDEAL TEÓRICO: a pisada da peça teórica (a mais tarde entre as empatadas com a melhor), losango ouro
-        if(cam.ideal && t.mapa.teorico){ var gt = aplicar(m, t.mapa.teorico.x, t.mapa.teorico.y);
-          s += '<path data-pix="teorico-mapa" d="' + piLosango(gt[0], gt[1], 9) + '" fill="' + PI_IDEAL + '" stroke="#02030A" stroke-width="2"/>'; }
         s += '<circle cx="' + g[0].toFixed(1) + '" cy="' + g[1].toFixed(1) + '" r="' + (eSel ? 15 : 11) + '" fill="none" stroke="' + cor + '" stroke-width="' + (eSel ? 3.5 : 2.2) + '"/>';
         // cartão da TENDÊNCIA do trecho — na posição escolhida (arrastar) ou na automática (para fora da pista, sem encavalar)
         var x0 = pos[j][0], y0 = pos[j][1];
@@ -11016,8 +11013,10 @@ html,body{
         var dl = t.ultima && t.ultima.deixouS != null ? t.ultima.deixouS : null;
         cartoes += '<text x="' + (x0 + 12).toFixed(1) + '" y="' + (y0 + 47).toFixed(1) + '" font-size="15" fill="' + (dl == null ? 'rgba(245,240,224,.4)' : dl <= P.igualS + 1e-9 ? '#3FE08C' : PI_COR.ruim) + '" font-family="JetBrains Mono, SF Mono, Menlo, monospace">' +
           (dl == null ? 'sem volta medida' : 'V' + t.ultima.volta + (dl <= P.igualS + 1e-9 ? ' na melhor' : ' +' + numBR(dl, 2) + ' s')) + '</text>';
-        // ganho do ideal teórico (só quando ele é melhor que a melhor volta; igual = nada a mostrar no cartão)
-        if(cam.ideal && t.teorico && t.teorico.deltaS < 0) cartoes += '<text data-pix-teorico="' + t.teorico.deltaS + '" x="' + (x0 + CW - 10).toFixed(1) + '" y="' + (y0 + 47).toFixed(1) + '" text-anchor="end" font-size="13" fill="' + PI_IDEAL + '" font-family="JetBrains Mono, SF Mono, Menlo, monospace">◆' + numBR(t.teorico.deltaS, 2, true) + '</text>';
+        // IDEAL TEÓRICO (painel p1fast-ponto-ideal-teorico-1551 = A): o G ideal da curva (topo da parábola saída × G no miolo);
+        // com menos de 5 voltas válidas, quantas a curva já tem («aprendendo»)
+        if(cam.ideal && t.gIdeal){ var GI = t.gIdeal, txGI = GI.vale ? '◆ G ' + numBR(GI.gTopo, 2) : '◆ ' + GI.n + '/' + GI.minimo;
+          cartoes += '<text data-pix-teorico="' + (GI.vale ? GI.gTopo : 'aprendendo') + '" x="' + (x0 + CW - 10).toFixed(1) + '" y="' + (y0 + 47).toFixed(1) + '" text-anchor="end" font-size="13" fill="' + PI_IDEAL + '" fill-opacity="' + (GI.vale ? 1 : 0.55) + '" font-family="JetBrains Mono, SF Mono, Menlo, monospace">' + esc(txGI) + '</text>'; }
         // CALOR (padrão): uma faixa com TODAS as passagens válidas em ordem, cor = custo acima da melhor (verde = na melhor,
         // vermelho mais forte = mais longe) — cabe 100 passagens. 5 MELHORES: barras das 5 de menor custo, da melhor para a 5ª.
         var tvAll = t.tendenciaVoltas || [], mx = Math.max(0.1, Math.max.apply(null, tvAll.map(function(q){ return q.deltaS || 0; }).concat([0])));
@@ -11096,14 +11095,12 @@ html,body{
       // camadas juntas: o Calor desenha todas por baixo; os pontos cheios são as voltas das camadas de lista + a melhor
       var mel = t.melhor, todas = t.passagens.filter(function(p){ return p.valida && p.freou && p.pisouM != null && p.deltaS != null; });
       var ps = todas.filter(function(p){ return lista.indexOf(p.volta) >= 0 || p.melhor; });
-      var TE = cam.ideal && t.teorico && t.teorico.pisada && t.teorico.pisada.m != null ? t.teorico : null;
       var s = '<svg class="pix-svg" viewBox="0 0 ' + W + ' ' + H + '" preserveAspectRatio="xMidYMid meet" data-pix="grafico-a">';
       if(!mel || ps.length < 1) return s + '<text x="' + W / 2 + '" y="' + H / 2 + '" text-anchor="middle" fill="rgba(245,240,224,.4)" font-size="14">sem passagem válida medida</text></svg>';
       var td = t.tendencia, fx = t.faixa;
       var xs = (calor ? todas : ps).map(function(p){ return p.pisouM; }), ys = [0, P.igualS];
       (calor ? todas : ps).forEach(function(p){ ys.push(p.deltaS); });
       ps.forEach(function(p){ if(lista.length) ys.push(p.curvaS - mel.curvaS); });
-      if(TE){ xs.push(TE.pisada.m); ys.push(TE.deltaS); }
       if(fx) xs.push(fx.deM, fx.ateM);
       // 5 melhores: a escala de segundos é só delas (a curva de tendência sai recortada na borda, não estica a escala)
       if(td && td.curva) td.curva.forEach(function(c){ xs.push(c.m); if(calor) ys.push(c.s - mel.totalS); });
@@ -11131,12 +11128,6 @@ html,body{
       }
       var rotulos = [];
       if(calor) todas.forEach(function(p){ if(!p.melhor) s += '<circle data-pix-calor="' + p.volta + '" cx="' + X(p.pisouM).toFixed(1) + '" cy="' + Y(p.deltaS).toFixed(1) + '" r="7" fill="#FF8C42" fill-opacity=".24"/>'; });
-      // ideal teórico: losango ouro na pisada teórica, na altura do ganho estimado (acima do 0 = melhor que a melhor volta)
-      if(TE){ var xt = X(TE.pisada.m), yt = Y(TE.deltaS);
-        s += '<path data-pix="teorico" d="' + piLosango(xt, yt, 10) + '" fill="' + PI_IDEAL + '" stroke="#02030A" stroke-width="2"/>';
-        var txT = 'IDEAL ' + (TE.deltaS < 0 ? numBR(TE.deltaS, 2, true) + ' s' : '= melhor'), lT = txT.length * 7.6 + 4, ldT = xt > W - lT - 30 ? -1 : 1;
-        s += '<text x="' + (xt + ldT * 15).toFixed(1) + '" y="' + (yt - 8).toFixed(1) + '" text-anchor="' + (ldT > 0 ? 'start' : 'end') + '" font-size="12" font-weight="600" fill="' + PI_IDEAL + '" ' + MONO + '>' + esc(txT) + '</text>';
-        rotulos.push([ldT > 0 ? xt + 15 : xt - 15 - lT, yt - 8, lT]); }
       ps.forEach(function(p){ rotulos.push([X(p.pisouM) - 9, Y(p.deltaS) + 4, 18]); });
       ps.sort(function(p, q){ return q.deltaS - p.deltaS; }).forEach(function(p){
         var x = X(p.pisouM), dc = p.curvaS - mel.curvaS, y0 = Y(0), y1 = Y(dc), y2 = Y(p.deltaS);
@@ -11164,7 +11155,7 @@ html,body{
         s += '<text x="' + (x + lado * 13).toFixed(1) + '" y="' + ry.toFixed(1) + '" text-anchor="' + (lado > 0 ? 'start' : 'end') + '" font-size="12.5" fill="' + (p.melhor ? '#3FE08C' : '#F5F0E0') + '" ' + MONO + '>' + esc(txt) + '</text>';
       });
       s += '<text x="0" y="13" fill="rgba(245,240,224,.62)" font-size="12" font-weight="600" letter-spacing="1.3">A · ONDE FREOU × QUANTO CUSTOU</text>' +
-        '<text x="0" y="30" font-size="11.5" fill="rgba(245,240,224,.6)">' + (calor ? '<tspan fill="#FF8C42">●</tspan> cada passagem (' + (t.validas || todas.length) + ')  ' : '') + (lista.length ? '<tspan fill="' + PI_COR.curva + '">■</tspan> perdido na curva  <tspan fill="' + PI_COR.reta + '">■</tspan> perdido na reta até ' + esc(piCurto(t.ateNome)) + '  ' : '') + '<tspan fill="#3FE08C">■</tspan> ' + (td && td.vale ? 'faixa ideal' : 'faixa da melhor ± 5 m') + (TE ? '  <tspan fill="' + PI_IDEAL + '">◆</tspan> ideal teórico' : cam.ideal ? '  <tspan fill="' + PI_IDEAL + '">◆</tspan> ideal sem pisada medida' : '') + '</text>' +
+        '<text x="0" y="30" font-size="11.5" fill="rgba(245,240,224,.6)">' + (calor ? '<tspan fill="#FF8C42">●</tspan> cada passagem (' + (t.validas || todas.length) + ')  ' : '') + (lista.length ? '<tspan fill="' + PI_COR.curva + '">■</tspan> perdido na curva  <tspan fill="' + PI_COR.reta + '">■</tspan> perdido na reta até ' + esc(piCurto(t.ateNome)) + '  ' : '') + '<tspan fill="#3FE08C">■</tspan> ' + (td && td.vale ? 'faixa ideal' : 'faixa da melhor ± 5 m') + (cam.ideal ? '  <tspan fill="' + PI_IDEAL + '">◆</tspan> ideal teórico: no B e no cartão (é um G, não uma pisada)' : '') + '</text>' +
         '<text x="' + L + '" y="' + (H - 2) + '" fill="rgba(245,240,224,.35)" font-size="11">m da entrada · s acima da melhor (0 em cima)</text>' +
         '<text x="' + (W - R) + '" y="' + (H - 2) + '" text-anchor="end" fill="rgba(245,240,224,.45)" font-size="11">frear mais tarde →</text>';
       return s + '</svg>';
@@ -11172,21 +11163,21 @@ html,body{
     // B · mapa de compromisso: tempo na curva × saída, com linhas de custo igual (a reta converte km/h em segundos)
     function piGraficoB(t, modo){
       var W = 312, H = 292, L = 44, R = 10, T = 40, B = 30, c = t.compromisso, cam = piCam(modo), lista = piVoltas(t, cam), calor = cam.calor;
-      var TE = cam.ideal && t.teorico && t.teorico.curva && t.teorico.saida ? t.teorico : null;
+      var TE = cam.ideal && t.gIdeal && t.gIdeal.vale ? t.gIdeal : null;   // ideal teórico: a SAÍDA do topo da parábola G × saída
       var s = '<svg class="pix-svg" viewBox="0 0 ' + W + ' ' + H + '" preserveAspectRatio="xMidYMid meet" data-pix="grafico-b">';
       s += '<text x="0" y="13" fill="rgba(245,240,224,.62)" font-size="12" font-weight="600" letter-spacing="1.3">B · CURVA RÁPIDA × SAÍDA FORTE</text>';
       if(!c || !t.peso) return s + '<text x="' + W / 2 + '" y="' + H / 2 + '" text-anchor="middle" fill="rgba(245,240,224,.4)" font-size="14">sem passagem válida medida</text></svg>';
       // eixo do tempo INVERTIDO (Flávio 09/11 ~23h5x: «o mesmo critério dos outros quadros, a direita em cima é melhor»):
       // curva mais rápida (menos segundos) à DIREITA → o melhor fica no canto de cima à direita
       // enquadramento: CALOR = todas as passagens (c); 5 MELHORES = só as 5 (c.cinco, da conta), para não ficarem espremidas
-      // camadas juntas: a caixa que cerca TODAS as ligadas (Calor = c inteira; c.cinco | c.ultimas com a melhor; c.teorico)
+      // camadas juntas: a caixa que cerca TODAS as ligadas (Calor = c inteira; c.cinco | c.ultimas com a melhor; + a saída ideal)
       var cxs = calor ? [c] : [];
       if(!calor && cam.cinco) cxs.push(c.cinco || c);
       if(!calor && cam.ultimas) cxs.push(c.ultimas || c);
-      if(TE && c.teorico) cxs.push(c.teorico);
       if(!cxs.length) cxs.push(c);
       var e = cxs.length === 1 ? cxs[0] : { sDe: Math.min.apply(null, cxs.map(function(q){ return q.sDe; })), sAte: Math.max.apply(null, cxs.map(function(q){ return q.sAte; })),
         kDe: Math.min.apply(null, cxs.map(function(q){ return q.kDe; })), kAte: Math.max.apply(null, cxs.map(function(q){ return q.kAte; })) };
+      if(TE) e = { sDe: e.sDe, sAte: e.sAte, kDe: Math.min(e.kDe, TE.kmhTopo - 1), kAte: Math.max(e.kAte, TE.kmhTopo + 1) };
       function X(v){ return L + (e.sAte - v) / (e.sAte - e.sDe) * (W - L - R); }
       function Y(k){ return T + (e.kAte - k) / (e.kAte - e.kDe) * (H - T - B); }
       s += '<defs><clipPath id="pixClipB"><rect x="' + L + '" y="' + T + '" width="' + (W - L - R) + '" height="' + (H - T - B) + '"/></clipPath>' +
@@ -11214,12 +11205,12 @@ html,body{
       // os pontos também são obstáculos: legenda nunca encosta no ponto de outra volta
       var rotulos = ps.map(function(p){ return [X(p.curvaS) - 10, Y(p.kmhSaida) + 4, 20]; });
       rotulos.push([W - R - 6 - 196, T + 14, 196]);   // a frase «melhor ↗» do canto de cima à direita também é obstáculo
-      // ideal teórico: losango ouro na curva mais rápida × saída mais forte que o dia teve (peças de voltas diferentes)
-      if(TE){ var xt = X(TE.curva.s), yt = Y(TE.saida.kmh);
-        var xtl = Math.max(L + 22, Math.min(W - R - 22, xt));
-        s += '<path data-pix="teorico" d="' + piLosango(xt, yt, 9) + '" fill="' + PI_IDEAL + '" stroke="#02030A" stroke-width="2"/>' +
-          '<text x="' + xtl.toFixed(1) + '" y="' + (yt + 24).toFixed(1) + '" text-anchor="middle" font-size="12" font-weight="600" fill="' + PI_IDEAL + '" ' + MONO + '>IDEAL</text>';
-        rotulos.push([xt - 10, yt + 4, 20], [xtl - 22, yt + 24, 44]); }
+      // ideal teórico: a saída do topo da parábola G × saída (linha tracejada ouro de ponta a ponta + losango na ponta)
+      if(TE){ var yt = Y(TE.kmhTopo), txT = 'SAÍDA IDEAL ' + numBR(TE.kmhTopo, 1) + ' · G ' + numBR(TE.gTopo, 2), lT = txT.length * 7.2;
+        s += '<line data-pix="teorico" x1="' + L.toFixed(1) + '" y1="' + yt.toFixed(1) + '" x2="' + (W - R).toFixed(1) + '" y2="' + yt.toFixed(1) + '" stroke="' + PI_IDEAL + '" stroke-width="1.6" stroke-dasharray="6 4"/>' +
+          '<path d="' + piLosango(W - R, yt, 8) + '" fill="' + PI_IDEAL + '" stroke="#02030A" stroke-width="2"/>' +
+          '<text x="' + (W - R - 14).toFixed(1) + '" y="' + (yt - 8).toFixed(1) + '" text-anchor="end" font-size="12" font-weight="600" fill="' + PI_IDEAL + '" ' + MONO + '>' + esc(txT) + '</text>';
+        rotulos.push([W - R - 14 - lT, yt - 8, lT]); }
       ps.forEach(function(p){
         var x = X(p.curvaS), y = Y(p.kmhSaida);
         // legenda colada no PRÓPRIO ponto: lado natural, outro lado, acima, abaixo; nunca sobre ponto/legenda de outra volta
@@ -11248,16 +11239,18 @@ html,body{
       return s + '</svg>';
     }
     function piCartao(t, P, modo){
-      var cam = piCam(modo), TE = cam.ideal ? t.teorico : null, teor = '';
-      // IDEAL TEÓRICO (10/11, painel p1fast-ponto-ideal-camadas-1456 item 1): de que volta veio cada peça — no lugar da nota do
-      // custo (a nota é o método; com o Ideal ligado o espaço vai para o resultado)
-      if(TE){
-        var pc = function(rot, o, txt){ return '<span>' + (o ? rot + ' ' + txt + ' <i>V' + o.volta + '</i>' : rot + ' —') + '</span>'; };
-        teor = '<div class="pix-teor" data-pix="teorico-pecas"><b>IDEAL TEÓRICO<small>ganho estimado</small></b>' + [
-          pc('pisada', TE.pisada, TE.pisada ? numBR(TE.pisada.m, 1) + ' m' : ''), pc('entrada', TE.entrada, TE.entrada ? numBR(TE.entrada.kmh, 1) + ' km/h' : ''),
-          pc('freio', TE.freio, TE.freio ? numBR(TE.freio.s, 2) + ' s' : ''), pc('G', TE.g, TE.g ? numBR(Math.abs(TE.g.g), 2) : ''),
-          pc('curva', TE.curva, TE.curva ? numBR(TE.curva.s, 2) + ' s' : ''), pc('saída', TE.saida, TE.saida ? numBR(TE.saida.kmh, 1) + ' km/h' : '')].join('') + '</div>';
-      } else if(cam.ideal) teor = '<div class="pix-teor" data-pix="teorico-pecas"><b>IDEAL TEÓRICO</b><i>sem volta válida medida nesta curva</i></div>';
+      var cam = piCam(modo), TE = cam.ideal ? t.gIdeal : null, teor = '';
+      // IDEAL TEÓRICO (painel p1fast-ponto-ideal-teorico-1551 = A): topo da parábola saída × G lateral no miolo — um ponto
+      // CALCULADO, não uma passagem real (o já feito mora nas 5 melhores); no lugar da nota do custo
+      var ONDE = { faltou: 'faltou G', ponto: 'no ponto', passou: 'passou do ponto' };
+      if(TE && TE.vale){
+        teor = '<div class="pix-teor" data-pix="teorico-pecas"><b>IDEAL TEÓRICO<small>topo da curva G × saída</small></b>' +
+          '<span>G no miolo ' + numBR(TE.gTopo, 2) + '</span><span>saída ' + numBR(TE.kmhTopo, 1) + ' km/h</span>' +
+          '<span>faixa ' + numBR(TE.faixa[0], 2) + '–' + numBR(TE.faixa[1], 2) + ' G</span>' +
+          (TE.ultima ? '<span>V' + TE.ultima.volta + ' ' + numBR(TE.ultima.g, 2) + ' G: ' + ONDE[TE.ultima.onde] + (TE.ultima.ganhoKmh > 0 ? ' <i>(+' + numBR(TE.ultima.ganhoKmh, 1) + ' km/h estim.)</i>' : '') + '</span>' : '') + '</div>';
+      } else if(cam.ideal) teor = '<div class="pix-teor" data-pix="teorico-pecas"><b>IDEAL TEÓRICO</b><i>' + (TE && TE.motivo === 'sem topo'
+        ? 'as ' + TE.n + ' voltas ainda não formam um topo na curva G × saída'
+        : 'aprendendo: ' + (TE ? TE.n : 0) + ' de ' + (TE ? TE.minimo : 5) + ' voltas válidas com G nesta curva') + '</i></div>';
       var j = t.janela, h = '<div><span class="pr pix-pr-' + (t.prioridade || 'equilibrio') + '">' + esc(PI_PR[t.prioridade] || PI_PR.equilibrio) + '</span>' +
         '<div class="pix-ver" data-pix="veredito">' + esc(t.veredito) + '</div>' + (cam.ideal ? teor + '</div>' :
         '<div class="pix-nota">Custo = tempo da linha de entrada' + (j.iniM < 0 ? ' (desde ' + numBR(j.iniM, 0) + ' m)' : '') + ' até ' +
@@ -11278,9 +11271,8 @@ html,body{
           numBR(p.kmhSaida, 1) + '</td><td class="' + (p.empate ? 'emp' : '') + '">' +
           (p.totalS == null ? '—' : p.melhor ? 'melhor' : numBR(p.deltaS, 2, true) + ' s' + (p.empate ? ' =' : '')) + '</td></tr>';
       });
-      // linha IDEAL na tabela (as peças ficam no bloco de cima)
-      if(TE) h += '<tr class="ideal" data-pix="linha-ideal"><td>IDEAL</td><td>' + (TE.pisada ? numBR(TE.pisada.m, 1) + ' m' : '—') + '</td><td>' + (TE.saida ? numBR(TE.saida.kmh, 1) : '—') + '</td><td>' +
-        (TE.deltaS < 0 ? numBR(TE.deltaS, 2, true) + ' s' : '= melhor') + '</td></tr>';
+      // linha IDEAL na tabela: a saída e o G do topo (freada não entra na conta do ideal)
+      if(TE && TE.vale) h += '<tr class="ideal" data-pix="linha-ideal"><td>IDEAL</td><td>—</td><td>' + numBR(TE.kmhTopo, 1) + '</td><td>G ' + numBR(TE.gTopo, 2) + '</td></tr>';
       return h + '</table>';
     }
     // PONTO IDEAL FORA DE DIA DE PISTA (10/11, Flávio: «clicou lá em ponto ideal, se não está em dia de corrida, você pega as
