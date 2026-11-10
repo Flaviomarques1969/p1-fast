@@ -7,8 +7,10 @@
 // Uma régua, duas catracas: node-smoke-tv-curva-inteira.mjs e node-smoke-tv-ponto-ideal.mjs importam daqui.
 // A régua lê a FUNÇÃO da visão (de «function htmlPontoIdeal(snap){» até «// ── MOTOR ──»), sem as linhas de comentário:
 // peça antiga que segue no arquivo SEM ser chamada pela visão não conta. Devolve a lista do que fura a ordem
-// (lista vazia = tela única). Os gráficos da pisada (piGraficoA, piGraficoB) e a tabela (piCartao) NÃO entram na régua:
-// se ficam ou saem da tela única é decisão dele (painel p1fast-ponto-tela-unica-1832).
+// (lista vazia = tela única). Os gráficos da pisada (piGraficoA, piGraficoB) e a tabela (piCartao) antigos NÃO entram
+// nesta régua: a resposta dele no painel p1fast-ponto-tela-unica-1832 foi B («Entram na tela única») e, ~19h15, «no
+// mesmo padrão gráfico do formato da freada» — as 3 peças entraram REDESENHADAS na coluna do meio da Curva inteira
+// (web/command-box/curva-inteira-tela.js), e quem as mede é a seção 10 de node-smoke-tv-curva-inteira.mjs.
 
 const INICIO = 'function htmlPontoIdeal(snap){', FIM = '// ── MOTOR ──';
 

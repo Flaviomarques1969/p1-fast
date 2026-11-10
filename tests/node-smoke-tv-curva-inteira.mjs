@@ -26,6 +26,19 @@
 // ROLAGEM (seção 8; ~16h55: «Resgata também o painel de rolagem»): o pacote leva o MESMO objeto do Ponto ideal; a tela
 //   mostra a mediana de cada curva na ordem do pacote, a última volta e a meta. CONTROLES: última no lugar da mediana
 //   (barra e número); ordem trocada; pacote com a ordem mexida.
+// TELA ÚNICA FORA DE DIA DE PISTA (seção 9; 10/11 18h15): com a TV em repouso a tela mostra a Curva inteira do ÚLTIMO DIA
+//   gravado (sessões juntas), feita sobre a página e a Frenagem daquele dia, que a casa devolve (fontesDoPontoDoDia).
+//   CONTROLES: pacote que não é do dia → sem origem; página de uma sessão só com o pacote do dia; ligação antiga na TV.
+// COLUNA DO MEIO (seção 10; painel p1fast-ponto-tela-unica-1832 = B e ~19h15 «no mesmo padrão gráfico do formato da
+//   freada»): «Onde freou × quanto custou», «Curva rápida × saída forte» e a faixa das passagens = REPASSE do pacote do
+//   Ponto ideal — as voltas (5 melhores ∪ 5 últimas ∪ a FEITA do sólido), o lugar de cada ponto pela escala que o quadro
+//   declara, o sentido dos eixos, as cores pela legenda e os números da faixa; a FEITA aparece SEMPRE nas 3 peças, também
+//   a que não é das 5 melhores nem das 5 últimas, e a escala do gráfico B abre até ela com folga (caso montado: cópia do
+//   pacote com a saída 6 km/h abaixo, ou a curva 0,5 s mais lenta, que o enquadramento). NOMES DAS VOLTAS: régua em nó
+//   da caixa de cada nome, ponto e texto fixo em 15 tamanhos de quadro (os que a tela promete + os medidos no Chrome).
+//   CONTROLES: eixo trocado (A e B); volta de fora; valor de outra volta (ponto e faixa); melhor sem verde; feita de fora
+//   que não entra; escala que não abre (as duas, só a saída, só a curva) e que abre sem folga; `rotular` sem olhar os
+//   pontos e sem olhar os nomes; nome do ideal em lugar fixo.
 // Casos montados: melhor sem retomada = curva fora com motivo; passagens iguais à melhor = sem elo; 30 passagens = só as
 // 5 últimas contam e vira regra.
 import { readFileSync, writeFileSync, unlinkSync } from 'node:fs';
@@ -894,7 +907,8 @@ console.log('9. tela única fora de dia de pista: a Curva inteira do último dia
 // sai do quadro nem cruza ponto de outra volta, outro nome, o selo ou o nome do ideal; a melhor e a feita sempre têm nome;
 // o nome do ideal não fica com ponto por baixo.
 // CONTROLES: eixo trocado (A e B); volta de fora; valor de outra volta (ponto e faixa); melhor sem verde; feita de fora que
-// não entra; feita de fora presa na borda; `rotular` sem olhar os pontos e sem olhar os nomes; nome do ideal em lugar fixo.
+// não entra; feita de fora LONGE da caixa presa na borda (escala que não abre: as duas, só a saída, só a curva) ou cortada
+// pela borda (abre sem folga); `rotular` sem olhar os pontos e sem olhar os nomes; nome do ideal em lugar fixo.
 console.log('10. coluna do meio da tela única: os 2 gráficos da pisada e a faixa das passagens = o pacote do Ponto ideal');
 {
   const mult = multiplicarParaTeste(pagina, FR, 30), frM = analisarFrenagemPorTrecho(mult.pagina), piM = analisarPontoIdeal(mult.pagina, frM), Cm = analisarCurvaInteira(mult.pagina, frM, piM);
@@ -1015,8 +1029,44 @@ console.log('10. coluna do meio da tela única: os 2 gráficos da pisada e a fai
     (await acusa([['const COR_PAPEL = { melhor: VERDE,', 'const COR_PAPEL = { melhor: T1,']], C, P)).some(x => /\(melhor\): cor/.test(x)));
   t('CONTROLE: a FEITA de fora das duas listas sem entrar nas peças (a tela de antes do acerto) → reprova',
     (await acusa([['if (extra != null) { resto.push(extra); resto.sort((a, b) => a - b); }', '']], Cm, piM)).some(x => /: voltas |faixa: colunas/.test(x)));
-  t('CONTROLE: a FEITA de fora sem a escala abrir até ela (ponto preso na borda) → reprova',
-    (await acusa([['const fe = Q.extra == null ? null : ps.find((p) => p.volta === Q.extra);', 'const fe = null;']], Cm, piM)).some(x => /preso na borda/.test(x)));
+  // ── a FEITA de fora LONGE da caixa ──
+  // No dia sintético a feita de fora cai DENTRO do enquadramento das 5 melhores e das 5 últimas, e o controle «sem a escala
+  // abrir» ficava sem caso (medido 10/11: não acusava). O caso sai da fonte: cópia do pacote do Ponto ideal em que só a
+  // passagem dessa feita muda — a saída 6 km/h abaixo do enquadramento do pacote, ou a curva 0,5 s mais lenta que ele; o
+  // enquadramento (`compromisso`), as 5 melhores e as 5 últimas ficam como estavam.
+  const alvo = telasDe(Cm).map(([i, f]) => ({ i, f, E: esperado(Cm, piM, i, f) }))
+    .find(x => x.E.fora && x.E.tp.compromisso && x.E.pass(x.E.feita) && x.E.pass(x.E.feita).kmhSaida != null && x.E.pass(x.E.feita).curvaS != null);
+  const longe = (muda) => {
+    const Px = JSON.parse(JSON.stringify(piM)), tpx = Px.trechos.find(x => x.i === alvo.E.c.i), cq = [tpx.compromisso.cinco || tpx.compromisso, tpx.compromisso.ultimas || tpx.compromisso];
+    muda(tpx.passagens.find(p => p.volta === alvo.E.feita), cq, tpx); return Px;
+  };
+  const piK = alvo ? longe((p, cq, tpx) => { p.kmhSaida = Math.round((Math.min(...cq.map(q => q.kDe), tpx.gIdeal && tpx.gIdeal.vale && tpx.gIdeal.kmhTopo != null ? tpx.gIdeal.kmhTopo - 1 : Infinity) - 6) * 10) / 10; }) : null;
+  const piS = alvo ? longe((p, cq) => { p.curvaS = Math.round((Math.max(...cq.map(q => q.sAte)) + 0.5) * 100) / 100; }) : null;
+  /** a tela do caso (a curva e a feita de fora) com um pacote: as divergências e a que distância da borda ficou o ponto da feita no gráfico B */
+  const telaLonge = (desenhar, Px) => {
+    const E = esperado(Cm, Px, alvo.i, alvo.f), h = desenhar(Cm, alvo.i, { ponto: Px, feita: alvo.f }), M = lerMeio(h), pt = M.b ? M.b.pts.find(p => p.volta === E.feita) : null;
+    return { erros: divMeio(h, E), fora: E.fora, borda: pt ? Math.min(pt.x, 1 - pt.x, pt.y, 1 - pt.y) : null };
+  };
+  const FOLGA = 0.05;   // a tela promete «uns 15% da borda»; a régua cobra pelo menos 5% (o ponto inteiro dentro do quadro, com lugar para o nome)
+  const tK = alvo ? telaLonge(htmlCurvaInteira, piK) : null, tS = alvo ? telaLonge(htmlCurvaInteira, piS) : null;
+  t('o caso existe: no pacote de antes a feita de fora cabe no enquadramento antigo; na cópia, a saída (ou a curva) dela fica FORA dele' + (alvo ? ' (' + alvo.E.c.nome + ', V' + alvo.E.feita + ')' : ''),
+    !!alvo && tK.fora && tS.fora && (() => { const tp0 = alvo.E.tp, cq = [tp0.compromisso.cinco || tp0.compromisso, tp0.compromisso.ultimas || tp0.compromisso], p0 = alvo.E.pass(alvo.E.feita);
+      const pK = piK.trechos.find(x => x.i === alvo.E.c.i).passagens.find(p => p.volta === alvo.E.feita), pS = piS.trechos.find(x => x.i === alvo.E.c.i).passagens.find(p => p.volta === alvo.E.feita);
+      return p0.kmhSaida >= Math.min(...cq.map(q => q.kDe)) && p0.curvaS <= Math.max(...cq.map(q => q.sAte)) && pK.kmhSaida < Math.min(...cq.map(q => q.kDe)) - 5 && pS.curvaS > Math.max(...cq.map(q => q.sAte)) + 0.4; })());
+  const rK = alvo ? correr(Cm, piK, htmlCurvaInteira) : { erros: ['sem caso'] }, rS = alvo ? correr(Cm, piS, htmlCurvaInteira) : { erros: ['sem caso'] };
+  t('a FEITA de fora LONGE da caixa: a escala do gráfico B abre até ela, o ponto fica no lugar dela e com folga da borda (saída 6 km/h abaixo: a ' + (tK && tK.borda != null ? Math.round(tK.borda * 100) : '?')
+    + '% da borda · curva 0,5 s mais lenta: a ' + (tS && tS.borda != null ? Math.round(tS.borda * 100) : '?') + '%)',
+    !!alvo && rK.erros.length === 0 && rS.erros.length === 0 && tK.erros.length === 0 && tS.erros.length === 0 && tK.borda >= FOLGA && tS.borda >= FOLGA, [...rK.erros, ...rS.erros].slice(0, 5));
+  const semAbrir = [['const fe = Q.extra == null ? null : ps.find((p) => p.volta === Q.extra);', 'const fe = null;']];
+  t('CONTROLE: a FEITA de fora sem a escala abrir até ela (ponto preso na borda) → reprova, na saída e no tempo de curva',
+    !!alvo && (await acusa(semAbrir, Cm, piK)).some(x => /preso na borda/.test(x)) && (await acusa(semAbrir, Cm, piS)).some(x => /preso na borda/.test(x)));
+  t('CONTROLE: a escala abre no tempo de curva e não na saída → reprova',
+    !!alvo && (await acusa([['[kDe, kAte] = abre(e.kDe, e.kAte, fe.kmhSaida, 1, 10);', '[kDe, kAte] = [e.kDe, e.kAte];']], Cm, piK)).some(x => /preso na borda/.test(x)));
+  t('CONTROLE: a escala abre na saída e não no tempo de curva → reprova',
+    !!alvo && (await acusa([['const [sDe, sAte] = abre(e.sDe, e.sAte, fe.curvaS, 0.1, 100),', 'const [sDe, sAte] = [e.sDe, e.sAte],']], Cm, piS)).some(x => /preso na borda/.test(x)));
+  const semFolga = alvo ? await telaMutada([['return [Math.min(lo, r(v - Math.max(pad, 0.18 * (hi - v)))), Math.max(hi, r(v + Math.max(pad, 0.18 * (v - lo))))]; };', 'return [Math.min(lo, r(v)), Math.max(hi, r(v))]; };']]) : null;
+  t('CONTROLE: a escala abre só até encostar na feita, sem folga (ponto cortado pela borda do quadro) → reprova',
+    !!alvo && [piK, piS].every(Px => { const x = telaLonge(semFolga.htmlCurvaInteira, Px); return x.borda != null && x.borda < FOLGA; }));
 
   // ── os nomes das voltas: caixas refeitas pelos estilos que a tela emite, nos tamanhos de quadro ──
   const AVANCO = 0.6024;     // largura de uma letra ÷ tamanho da letra na fonte dos números — MEDIDO no Chrome sem janela em 10/11: «V28» a 11,5 px = 20,78 px; as 26 letras do nome do ideal a 11 px = 172,2 px
