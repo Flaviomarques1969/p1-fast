@@ -427,13 +427,41 @@ t('app: botão «5 últimas» como camada; A e B com as listas + a melhor; tabel
 t('controle: app com a tabela das 5 melhores no modo 5 últimas reprova', !appUlt(swiftB.replace('var vsT = ult ? (t.ultimas ?? []) : (t.cinco ?? [])', 'var vsT = (t.cinco ?? [])'), swiftCerebro));
 t('controle: app que deixa desligar as 3 camadas de passagens reprova', !appUlt(swiftB.replace('return n.calor || n.cinco || n.ultimas ? n : self', 'return n'), swiftCerebro));
 
-// app: camada IDEAL TEÓRICO pelo t.teorico da conta (losango ouro em A, B e mapa; peças com a volta de origem)
-const appTeo = (tela, modelo) => /teorico/.test(modelo)
-  && tela.includes('let TE = cam.ideal ? t.teorico : nil, tePis = TE?.pisada') && tela.includes('let TE = cam.ideal ? t.teorico : nil, teCurva = TE?.curva, teSaida = TE?.saida')
-  && tela.includes('if cam.ideal, let tm = t.mapa.teorico {') && (tela.match(/P\.losango\(/g) || []).length >= 3
-  && tela.includes('if cam.ideal { teorico.padding(.top, 6 * k) }') && tela.includes('pc("pisada", te.pisada?.volta') && tela.includes('pc("saída", te.saida?.volta');
-t('app: camada Ideal teórico (losango ouro em A, B e mapa; de que volta veio cada peça)', appTeo(swiftB, swiftCerebro));
-t('controle: app com o Ideal sempre ligado no A reprova', !appTeo(swiftB.replace('let TE = cam.ideal ? t.teorico : nil, tePis = TE?.pisada', 'let TE = t.teorico, tePis = TE?.pisada'), swiftCerebro));
+// app: camada IDEAL TEÓRICO = t.gIdeal da conta (painel p1fast-ponto-ideal-teorico-1551 = A, 10/11 ~16h). A régua dos CAMPOS
+// nasce da FONTE: roda gIdealDoTrecho (a conta) com 6 passagens plantadas e exige que CADA chave que ela devolve (e as de
+// ultima/pontos/curva) esteja declarada no struct GIdeal do Cerebro.swift; e que o teorico velho (pedaços reais) tenha sumido.
+// Desenho = o da web: nada no A; B linha «SAÍDA IDEAL x · G y»; mapa «◆ G x» ou «◆ n/5»; cartão G/saída/faixa/onde ou
+// «aprendendo: n de 5»; tabela IDEAL (— / saída / G).
+const { gIdealDoTrecho: gIdealFonte } = await import('../web/command-box/cerebro/cerebro-frenagem-custo.js');
+const GF = gIdealFonte([1.0, 1.05, 1.1, 1.15, 1.2, 1.25].map((g, k) => ({ volta: k + 1, gMiolo: g, kmhSaida: 90 + 40 * g - 16 * g * g })), { volta: 6 });
+const chavesG = { GIdeal: Object.keys(GF), Ultima: GF.ultima ? Object.keys(GF.ultima) : ['__sem_ultima__'], Ponto: Object.keys(GF.pontos[0] || { __sem_ponto__: 1 }),
+  GK: Object.keys((GF.curva || [])[0] || { __sem_curva__: 1 }) };
+const structSwift = (src, nome) => { const m = src.match(new RegExp('struct ' + nome + ': Decodable \\{([\\s\\S]*?)\\n {4}\\}')); return m ? m[1] : ''; };
+const faltamNoSwift = (src) => { const corpo = structSwift(src, 'GIdeal'), falta = [];
+  if (!corpo) return ['struct GIdeal'];
+  for (const [sub, ks] of Object.entries(chavesG)) {
+    const alvo = sub === 'GIdeal' ? corpo : ((corpo.match(new RegExp('struct ' + sub + ': Decodable \\{[^}]*\\}')) || [''])[0]);
+    for (const k of ks) if (!new RegExp('let ' + k + '\\s*:').test(alvo)) falta.push(sub + '.' + k);
+  }
+  return falta; };
+t('fonte da régua: a conta devolveu um G ideal que vale (topo, faixa, curva, última)', GF.vale && GF.gTopo != null && GF.ultima && GF.curva.length > 2, GF);
+t('app: struct GIdeal declara cada campo que a conta devolve (' + Object.values(chavesG).flat().length + ' campos)', faltamNoSwift(swiftCerebro).length === 0, faltamNoSwift(swiftCerebro));
+t('controle: GIdeal sem o campo kmhTopo reprova', faltamNoSwift(swiftCerebro.replace('let kmhTopo: Double?;', '')).includes('GIdeal.kmhTopo'));
+t('controle: Ultima sem o campo ganhoKmh reprova', faltamNoSwift(swiftCerebro.replace('let ganhoKmh: Double }', '}')).includes('Ultima.ganhoKmh'));
+const appTeo = (tela, modelo) => /let gIdeal: GIdeal\?/.test(modelo) && !/struct Teorico|let teorico:/.test(modelo)
+  && !/t\.teorico|mapa\.teorico|c\.teorico/.test(tela)
+  && (tela.match(/P\.losango\(/g) || []).length === 1                                                                          // só o da ponta da linha no B
+  && (tela.match(/let TE: PontoIdeal\.GIdeal\? = cam\.ideal && t\.gIdeal\?\.vale == true \? t\.gIdeal : nil/g) || []).length === 2   // B e tabela: só com topo
+  && tela.includes('"SAÍDA IDEAL " + numBR(kt, casas: 1) + " · G " + numBR(gt, casas: 2)') && tela.includes('P.linha(L, yt, W - R, yt, PI.teorico, 1.6, traco: [6, 4])')
+  && tela.includes('if cam.ideal, let gi = t.gIdeal {') && tela.includes('gi.vale ? "◆ G " + numBR(gi.gTopo, casas: 2) : "◆ \\(gi.n)/\\(gi.minimo)"')
+  && tela.includes('"aprendendo: \\(gi?.n ?? 0) de \\(gi?.minimo ?? 5) voltas válidas com G nesta curva"')
+  && tela.includes('Text("G no miolo " + numBR(gt, casas: 2))') && tela.includes('"faixa " + numBR(fx[0], casas: 2) + "–" + numBR(fx[1], casas: 2) + " G"')
+  && tela.includes('Text("G " + numBR(te.gTopo, casas: 2))') && tela.includes('Text(numBR(te.kmhTopo, casas: 1))');
+const parteA = (tela) => tela.slice(tela.indexOf('struct GraficoA'), tela.indexOf('struct GraficoB'));
+t('app: camada Ideal = G × saída (nada no A; B linha da saída ideal; mapa ◆ G ou ◆ n/5; cartão; linha IDEAL)', appTeo(swiftB, swiftCerebro) && !/cam\.ideal|gIdeal|teorico/.test(parteA(swiftB)));
+t('controle: app que ainda lê t.teorico reprova', !appTeo(swiftB.replace('if cam.ideal, let gi = t.gIdeal {', 'if cam.ideal, let gi = t.teorico {'), swiftCerebro));
+t('controle: losango de volta no A reprova', !appTeo(swiftB.replace('P.texto("A · ONDE FREOU', 'P.losango(0, 0, 9, PI.teorico)\n        P.texto("A · ONDE FREOU'), swiftCerebro));
+t('controle: B com a linha mesmo aprendendo (sem exigir vale) reprova', !appTeo(swiftB.replaceAll('let TE: PontoIdeal.GIdeal? = cam.ideal && t.gIdeal?.vale == true ? t.gIdeal : nil', 'let TE: PontoIdeal.GIdeal? = cam.ideal ? t.gIdeal : nil'), swiftCerebro));
 
 // ── 14. FORA DE DIA DE PISTA (10/11, Flávio: «clicou lá em ponto ideal, se não está em dia de corrida, você pega as 5 melhores
 // passagens e as 5 últimas passagens, se não tiver tudo isso, é o que tiver»; 10/11 ~15h, painel p1fast-ponto-ideal-camadas-1456

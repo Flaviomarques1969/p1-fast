@@ -12,8 +12,11 @@
 // 5 ÚLTIMAS (10/11 manhã: «as cinco melhores passagens e as cinco últimas passagens»): as 5 mais recentes (t.ultimas, da conta),
 // com a melhor junto em verde nos gráficos A e B como referência; quadros e tabela = as 5, da mais antiga para a mais recente.
 // CAMADAS (10/11 ~15h, painel p1fast-ponto-ideal-camadas-1456): Calor, 5 melhores, 5 últimas e IDEAL TEÓRICO ligam juntas
-// (item 2 = B); o Ideal (item 1 = C) é o melhor de cada pedaço (t.teorico, da conta): losango ouro em A, B e no mapa, linha
-// IDEAL na tabela e de que volta veio cada peça. `-ponto-modo cinco,ideal` na abertura liga as camadas da lista (só prova).
+// (item 2 = B). `-ponto-modo cinco,ideal` na abertura liga as camadas da lista (só prova).
+// IDEAL TEÓRICO (10/11 ~16h, painel p1fast-ponto-ideal-teorico-1551 = A; Flávio 15h48: «ponto ideal é um ponto teórico»):
+// t.gIdeal da conta = topo da parábola G lateral no miolo × saída, mínimo 5 voltas. Um G CALCULADO, não uma pisada: nada
+// no A; no B a linha tracejada «SAÍDA IDEAL x · G y»; no mapa «◆ G x» ou «◆ n/5» no cartão da curva; cartão com G, saída,
+// faixa e onde a última ficou (ou «aprendendo: n de 5»); linha IDEAL na tabela (— / saída / G). Mesmo desenho da web.
 
 import SwiftUI
 
@@ -30,7 +33,7 @@ private enum PI {
     static let ouro1 = rgb(0xE8, 0xC7, 0x66)
     static let ouro2 = rgb(0xD4, 0xAF, 0x37)
     static let ultimas = rgb(0x7D, 0xD3, 0xFC)    // 5 últimas quando junto com as 5 melhores (azul, PI_ULT da web)
-    static let teorico = rgb(0xD4, 0xAF, 0x37)    // ideal teórico (losango ouro, PI_IDEAL da web)
+    static let teorico = rgb(0xD4, 0xAF, 0x37)    // ideal teórico (ouro, PI_IDEAL da web)
     static let fundo = rgb(0x02, 0x03, 0x0A)
     static func texto(_ a: Double) -> Color { rgb(245, 240, 224, a) }
     static func prioridade(_ p: String?) -> Color { p == "saida" ? reta : p == "tempo" ? curva : texto(0.55) }
@@ -386,8 +389,6 @@ private struct MapaPontoIdeal: View {
                     P.linha(a0.0, a0.1, a1.0, a1.1, PI.ideal.opacity(0.55), 12, ponta: .round)
                 }
                 if let id = t.mapa.ideal { let gi = giro.aplicar(id.x, id.y); P.bola(gi.0, gi.1, 7, PI.ideal, borda: PI.fundo, 2.5) }
-                // ideal teórico: a pisada da peça teórica, losango ouro
-                if cam.ideal, let tm = t.mapa.teorico { let gt = giro.aplicar(tm.x, tm.y); P.losango(gt.0, gt.1, 9, PI.teorico) }
                 let g = giro.aplicar(a.x, a.y), s = j == sel
                 P.aro(g.0, g.1, s ? 15 : 11, PI.prioridade(t.prioridade), s ? 3.5 : 2.2)
             }
@@ -404,7 +405,11 @@ private struct MapaPontoIdeal: View {
                 let dl = t.ultima?.deixouS
                 let txt = dl == nil ? "sem volta medida" : "V\(t.ultima!.volta)" + (dl! <= p.igualS + 1e-9 ? " na melhor" : " +" + numBR(dl, casas: 2) + " s")
                 P.texto(txt, k.x0 + 12, k.y0 + 47, 15, dl == nil ? PI.texto(0.4) : dl! <= p.igualS + 1e-9 ? PI.ideal : PI.ruim, mono: true)
-                if cam.ideal, let te = t.teorico, te.deltaS < 0 { P.texto("◆" + numBR(te.deltaS, casas: 2, sinal: true), k.x0 + CW - 10, k.y0 + 47, 13, PI.teorico, .fim, mono: true) }
+                // ideal teórico: «◆ G x» (vale) ou «◆ n/5» (aprendendo, apagado) — o G não é ponto do traçado
+                if cam.ideal, let gi = t.gIdeal {
+                    let tx = gi.vale ? "◆ G " + numBR(gi.gTopo, casas: 2) : "◆ \(gi.n)/\(gi.minimo)"
+                    P.texto(tx, k.x0 + CW - 10, k.y0 + 47, 13, PI.teorico.opacity(gi.vale ? 1 : 0.55), .fim, mono: true)
+                }
                 let tvAll = t.tendenciaVoltas
                 let maior = max(0.1, tvAll.compactMap(\.deltaS).max() ?? 0)
                 let bx0 = k.x0 + 12, base = k.y0 + 56, alt = CH - 76
@@ -506,7 +511,6 @@ private struct GraficoA {
         let calor = cam.calor, lista = voltas(t, cam)   // 5 últimas: a melhor fica junto como referência
         let todas = t.passagens.filter { $0.valida && $0.freou && $0.pisouM != nil && $0.deltaS != nil }
         let ps = todas.filter { lista.contains($0.volta) || $0.melhor }
-        let TE = cam.ideal ? t.teorico : nil, tePis = TE?.pisada
         guard let mel = t.melhor, !ps.isEmpty else {
             P.texto("sem passagem válida medida", W / 2, H / 2, 14, PI.texto(0.4), .meio); return
         }
@@ -514,7 +518,6 @@ private struct GraficoA {
         var xs = (calor ? todas : ps).map { $0.pisouM! }, ys = [0, igualS]
         for p in (calor ? todas : ps) { ys.append(p.deltaS!) }
         for p in ps where !lista.isEmpty { if let cs = p.curvaS, let mc = mel.curvaS { ys.append(cs - mc) } }
-        if let te = TE, let pis = tePis { xs.append(pis.m); ys.append(te.deltaS) }
         if let fx { xs += [fx.deM, fx.ateM] }
         // 5 melhores: a escala de segundos é só delas (a curva de tendência sai recortada na borda, não estica a escala)
         if let cv = td.curva { for c in cv { xs.append(c.m); if calor { ys.append(c.s - mel.totalS) } } }
@@ -563,15 +566,6 @@ private struct GraficoA {
         // pilha curva (ouro) + reta (ciano) e a bolinha; rótulo curto (volta + custo; empate e saída estão na tabela) numa vaga
         // livre: lado preferido e depois o outro, alturas 0, +16, −16, +32…, sempre dentro do quadro; bolinhas são obstáculo
         var rotulos: [(CGFloat, CGFloat, CGFloat)] = desenhar.map { (X($0.pisouM!) - 9, Y($0.deltaS!) + 4, 18) }
-        // ideal teórico: losango ouro na pisada teórica, na altura do ganho estimado (acima do 0 = melhor que a melhor volta)
-        if let te = TE, let pis = tePis {
-            let xt = X(pis.m), yt = Y(te.deltaS)
-            P.losango(xt, yt, 10, PI.teorico)
-            let txT = "IDEAL " + (te.deltaS < 0 ? numBR(te.deltaS, casas: 2, sinal: true) + " s" : "= melhor"), lT = CGFloat(txT.count) * 7.6 + 4
-            let ldT: CGFloat = xt > W - lT - 30 ? -1 : 1
-            P.texto(txT, xt + ldT * 15, yt - 8, 12, PI.teorico, ldT > 0 ? .inicio : .fim, peso: .semibold, mono: true)
-            rotulos.append((ldT > 0 ? xt + 15 : xt - 15 - lT, yt - 8, lT))
-        }
         for p in desenhar.sorted(by: { $0.deltaS! > $1.deltaS! }) {
             let x = X(p.pisouM!), dc = (p.curvaS ?? mel.curvaS ?? 0) - (mel.curvaS ?? 0), y1 = Y(dc), y2 = Y(p.deltaS!)
             if !p.melhor {
@@ -600,10 +594,8 @@ private struct GraficoA {
         let legCalor = calor ? Text("●").foregroundColor(rgb(0xFF, 0x8C, 0x42)) + Text(" cada passagem (\(t.validas ?? todas.count))  ").foregroundColor(PI.texto(0.6)) : Text("")
         let legLista = !lista.isEmpty ? Text("■").foregroundColor(PI.curva) + Text(" perdido na curva  ").foregroundColor(PI.texto(0.6))
             + Text("■").foregroundColor(PI.reta) + Text(" perdido na reta até " + curto(t.ateNome) + "  ").foregroundColor(PI.texto(0.6)) : Text("")
-        let legTeor = TE != nil && tePis != nil ? Text("  ◆").foregroundColor(PI.teorico) + Text(" ideal teórico").foregroundColor(PI.texto(0.6))
-            : cam.ideal ? Text("  ◆").foregroundColor(PI.teorico) + Text(" ideal sem pisada medida").foregroundColor(PI.texto(0.6)) : Text("")
         let leg = legCalor + legLista
-            + Text("■").foregroundColor(PI.ideal) + Text(td.vale ? " faixa ideal" : " faixa da melhor ± 5 m").foregroundColor(PI.texto(0.6)) + legTeor
+            + Text("■").foregroundColor(PI.ideal) + Text(td.vale ? " faixa ideal" : " faixa da melhor ± 5 m").foregroundColor(PI.texto(0.6))
         P.texto(leg.font(sans(11.5)), 0, 30)
         P.texto("m da entrada · s acima da melhor (0 em cima)", L, H - 2, 11, PI.texto(0.35))
         P.texto("frear mais tarde →", W - R, H - 2, 11, PI.texto(0.45), .fim)
@@ -624,16 +616,17 @@ private struct GraficoB {
         }
         // eixo do tempo INVERTIDO (09/11 ~23h5x, como a web): curva mais rápida à DIREITA, melhor no canto de cima à direita
         // enquadramento: CALOR = todas as passagens (c); 5 MELHORES = só as 5 (c.cinco, da conta), para não ficarem espremidas
-        // camadas juntas: a caixa que cerca TODAS as ligadas (Calor = c inteira; c.cinco | c.ultimas com a melhor; c.teorico)
+        // camadas juntas: a caixa que cerca TODAS as ligadas (Calor = c inteira; c.cinco | c.ultimas com a melhor; + a saída ideal)
         let calor = cam.calor, lista = voltas(t, cam)
-        let TE = cam.ideal ? t.teorico : nil, teCurva = TE?.curva, teSaida = TE?.saida
+        // ideal teórico: a SAÍDA do topo da parábola G × saída (só quando a conta fechou o topo)
+        let TE: PontoIdeal.GIdeal? = cam.ideal && t.gIdeal?.vale == true ? t.gIdeal : nil
         let tudo = PontoIdeal.Caixa(sDe: c.sDe, sAte: c.sAte, kDe: c.kDe, kAte: c.kAte)
         var cxs: [PontoIdeal.Caixa] = calor ? [tudo] : []
         if !calor && cam.cinco { cxs.append(c.cinco ?? tudo) }
         if !calor && cam.ultimas { cxs.append(c.ultimas ?? tudo) }
-        if teCurva != nil, teSaida != nil, let ct = c.teorico { cxs.append(ct) }
         if cxs.isEmpty { cxs.append(tudo) }
-        let e = cxs.count == 1 ? cxs[0] : PontoIdeal.Caixa(sDe: cxs.map(\.sDe).min()!, sAte: cxs.map(\.sAte).max()!, kDe: cxs.map(\.kDe).min()!, kAte: cxs.map(\.kAte).max()!)
+        var e = cxs.count == 1 ? cxs[0] : PontoIdeal.Caixa(sDe: cxs.map(\.sDe).min()!, sAte: cxs.map(\.sAte).max()!, kDe: cxs.map(\.kDe).min()!, kAte: cxs.map(\.kAte).max()!)
+        if let kt = TE?.kmhTopo { e = PontoIdeal.Caixa(sDe: e.sDe, sAte: e.sAte, kDe: min(e.kDe, kt - 1), kAte: max(e.kAte, kt + 1)) }
         func X(_ v: Double) -> CGFloat { L + (e.sAte - v) / (e.sAte - e.sDe) * (W - L - R) }
         func Y(_ k: Double) -> CGFloat { T + (e.kAte - k) / (e.kAte - e.kDe) * (H - T - B) }
         let area = CGRect(x: L, y: T, width: W - L - R, height: H - T - B)
@@ -670,12 +663,13 @@ private struct GraficoB {
         // legenda colada no PRÓPRIO ponto: lado natural, outro lado, acima, abaixo; nunca sobre ponto/legenda de outra volta
         var rotulos: [(CGFloat, CGFloat, CGFloat)] = ps.map { (X($0.curvaS!) - 10, Y($0.kmhSaida!) + 4, 20) }
         rotulos.append((W - R - 6 - 196, T + 14, 196))   // a frase «melhor ↗» do canto também é obstáculo
-        // ideal teórico: losango ouro na curva mais rápida × saída mais forte do conjunto (peças de voltas diferentes)
-        if let cu = teCurva, let sa = teSaida {
-            let xt = X(cu.s), yt = Y(sa.kmh), xtl = max(L + 22, min(W - R - 22, xt))
-            P.losango(xt, yt, 9, PI.teorico)
-            P.texto("IDEAL", xtl, yt + 24, 12, PI.teorico, .meio, peso: .semibold, mono: true)
-            rotulos.append((xt - 10, yt + 4, 20)); rotulos.append((xtl - 22, yt + 24, 44))
+        // ideal teórico: a saída do topo da parábola G × saída (linha tracejada ouro de ponta a ponta + losango na ponta)
+        if let te = TE, let kt = te.kmhTopo, let gt = te.gTopo {
+            let yt = Y(kt), txT = "SAÍDA IDEAL " + numBR(kt, casas: 1) + " · G " + numBR(gt, casas: 2), lT = CGFloat(txT.count) * 7.2
+            P.linha(L, yt, W - R, yt, PI.teorico, 1.6, traco: [6, 4])
+            P.losango(W - R, yt, 8, PI.teorico)
+            P.texto(txT, W - R - 14, yt - 8, 12, PI.teorico, .fim, peso: .semibold, mono: true)
+            rotulos.append((W - R - 14 - lT, yt - 8, lT))
         }
         for p in ps {
             let x = X(p.curvaS!), y = Y(p.kmhSaida!), larg: CGFloat = 70
@@ -754,26 +748,33 @@ private struct CartaoPonto: View {
         return s + Text("Empate = até " + numBR(igualS, casas: 2) + " s (uma leitura do RaceBox).")
     }
 
-    /// IDEAL TEÓRICO: o melhor de cada pedaço e a volta de onde veio (2 colunas, como a web)
+    /// IDEAL TEÓRICO (piCartao da web): topo da curva G × saída — G no miolo, saída, faixa e onde a última volta ficou;
+    /// sem topo ainda: «aprendendo: n de 5 voltas válidas com G nesta curva» (ou «ainda não formam um topo»)
     @ViewBuilder private var teorico: some View {
-        if let te = t.teorico {
-            let pc: (String, Int?, String) -> Text = { rot, v, txt in
-                v.map { Text(rot + " " + txt + " ").foregroundColor(PI.texto(0.62)) + Text("V\($0)").foregroundColor(PI.texto(0.38)) } ?? Text(rot + " —").foregroundColor(PI.texto(0.62)) }
-            let pecas: [Text] = [
-                pc("pisada", te.pisada?.volta, te.pisada.map { numBR($0.m, casas: 1) + " m" } ?? ""), pc("entrada", te.entrada?.volta, te.entrada.map { numBR($0.kmh, casas: 1) + " km/h" } ?? ""),
-                pc("freio", te.freio?.volta, te.freio.map { numBR($0.s, casas: 2) + " s" } ?? ""), pc("G", te.g?.volta, te.g.map { numBR(abs($0.g), casas: 2) } ?? ""),
-                pc("curva", te.curva?.volta, te.curva.map { numBR($0.s, casas: 2) + " s" } ?? ""), pc("saída", te.saida?.volta, te.saida.map { numBR($0.kmh, casas: 1) + " km/h" } ?? "")]
+        let gi = t.gIdeal
+        if let gi, gi.vale, let gt = gi.gTopo, let kt = gi.kmhTopo, let fx = gi.faixa, fx.count == 2 {
+            let onde = ["faltou": "faltou G", "ponto": "no ponto", "passou": "passou do ponto"]
             VStack(alignment: .leading, spacing: 1 * k) {
                 (Text("IDEAL TEÓRICO").font(sans(10 * k, .semibold)).tracking(1 * k).foregroundColor(PI.teorico)
-                 + Text("  ganho estimado").font(sans(10 * k)).foregroundColor(PI.texto(0.38)))
-                ForEach(0..<3, id: \.self) { r in
-                    HStack(spacing: 14 * k) { pecas[2 * r].lineLimit(1).fixedSize(); pecas[2 * r + 1].lineLimit(1).fixedSize() }
+                 + Text("  topo da curva G × saída").font(sans(10 * k)).foregroundColor(PI.texto(0.38)))
+                HStack(spacing: 14 * k) {
+                    Text("G no miolo " + numBR(gt, casas: 2)).lineLimit(1).fixedSize()
+                    Text("saída " + numBR(kt, casas: 1) + " km/h").lineLimit(1).fixedSize()
+                }
+                Text("faixa " + numBR(fx[0], casas: 2) + "–" + numBR(fx[1], casas: 2) + " G").lineLimit(1).fixedSize()
+                if let u = gi.ultima {
+                    (Text("V\(u.volta) " + numBR(u.g, casas: 2) + " G: " + (onde[u.onde] ?? u.onde))
+                     + (u.ganhoKmh > 0 ? Text(" (+" + numBR(u.ganhoKmh, casas: 1) + " km/h estim.)").italic().foregroundColor(PI.texto(0.38)) : Text("")))
+                        .lineLimit(1).fixedSize()
                 }
             }
-            .font(mono(11 * k))
+            .font(mono(11 * k)).foregroundColor(PI.texto(0.62))
         } else {
+            let txt = gi?.motivo == "sem topo" ? "as \(gi!.n) voltas ainda não formam um topo na curva G × saída"
+                : "aprendendo: \(gi?.n ?? 0) de \(gi?.minimo ?? 5) voltas válidas com G nesta curva"
             (Text("IDEAL TEÓRICO  ").font(sans(10 * k, .semibold)).foregroundColor(PI.teorico)
-             + Text("sem volta válida medida nesta curva").font(sans(11 * k)).foregroundColor(PI.texto(0.38)))
+             + Text(txt).font(sans(11 * k)).italic().foregroundColor(PI.texto(0.38)))
+                .fixedSize(horizontal: false, vertical: true)
         }
     }
 
@@ -786,7 +787,7 @@ private struct CartaoPonto: View {
         var vsT = ult ? (t.ultimas ?? []) : (t.cinco ?? [])
         if ambas { for v in t.ultimas ?? [] where !vsT.contains(v) { vsT.append(v) } }
         let linhas = vsT.compactMap { v in t.passagens.first { $0.volta == v } }
-        let TE = cam.ideal ? t.teorico : nil
+        let TE: PontoIdeal.GIdeal? = cam.ideal && t.gIdeal?.vale == true ? t.gIdeal : nil
         let cols: [(String, CGFloat)] = [(titulo, ambas ? 104 : 52), ("FREOU", ambas ? 52 : 70), ("SAÍDA", ambas ? 50 : 64), ("CUSTO", ambas ? 64 : 84)]
         return VStack(spacing: 0) {
             HStack(spacing: 0) {
@@ -810,13 +811,13 @@ private struct CartaoPonto: View {
                 .padding(.vertical, 4 * k)
                 .overlay(alignment: .bottom) { Rectangle().fill(PI.texto(0.04)).frame(height: max(1, k)) }
             }
-            // linha IDEAL (as peças ficam no bloco de cima)
+            // linha IDEAL: a saída e o G do topo (freada não entra na conta do ideal)
             if let te = TE {
                 HStack(spacing: 0) {
                     Text("IDEAL").frame(width: cols[0].1 * k, alignment: .leading)
-                    Text(te.pisada.map { numBR($0.m, casas: 1) + " m" } ?? "—").frame(width: cols[1].1 * k, alignment: .trailing)
-                    Text(te.saida.map { numBR($0.kmh, casas: 1) } ?? "—").frame(width: cols[2].1 * k, alignment: .trailing)
-                    Text(te.deltaS < 0 ? numBR(te.deltaS, casas: 2, sinal: true) + " s" : "= melhor").frame(width: cols[3].1 * k, alignment: .trailing)
+                    Text("—").frame(width: cols[1].1 * k, alignment: .trailing)
+                    Text(numBR(te.kmhTopo, casas: 1)).frame(width: cols[2].1 * k, alignment: .trailing)
+                    Text("G " + numBR(te.gTopo, casas: 2)).frame(width: cols[3].1 * k, alignment: .trailing)
                 }
                 .font(mono(12 * k)).foregroundColor(PI.teorico)
                 .padding(.vertical, 4 * k)
