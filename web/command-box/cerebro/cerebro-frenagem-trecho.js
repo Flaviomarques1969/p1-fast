@@ -97,13 +97,28 @@ function serieDensa(pts, dEnt, deM, ateM) {
 }
 
 /** Uma passagem da volta v pelo trecho tr (índice i na lista). */
+/**
+ * G NO MIOLO da curva (ideal teórico, painel p1fast-ponto-ideal-teorico-1551 = A, 10/11; ideia do Flávio de 28/10):
+ * média do |G lateral| nos pontos da linha de entrada até a saída que estão no MEIO DE CURVA — a MESMA régua da
+ * rolagem (|G lateral| ≥ MEIO_DE_CURVA_FRAC do maior do trecho). null = sem G lateral medido.
+ */
+export function gMioloDaCurva(pts, dEnt, saidaM) {
+  const naCurva = pts.filter(q => q.ga != null && q.d - dEnt >= 0 && q.d - dEnt <= saidaM);
+  const maior = Math.max(0, ...naCurva.map(q => Math.abs(q.ga)));
+  if (!(maior > 0)) return null;
+  const miolo = naCurva.filter(q => Math.abs(q.ga) >= maior * MEIO_DE_CURVA_FRAC);
+  return r2(miolo.reduce((s, q) => s + Math.abs(q.ga), 0) / miolo.length);
+}
+
 function medirPassagem(v, tr, i) {
   const tv = Array.isArray(v.trechos) ? v.trechos[i] : null;
   const base = { volta: v.n, valida: !v.descarte && Number.isFinite(v.tempoS),
-    tempoS: num(tv && tv.tempoS), kmhEntrada: num(tv && tv.kmhEntrada), kmhMin: num(tv && tv.kmhMin), kmhSaida: num(tv && tv.kmhSaida) };
+    tempoS: num(tv && tv.tempoS), kmhEntrada: num(tv && tv.kmhEntrada), kmhMin: num(tv && tv.kmhMin), kmhSaida: num(tv && tv.kmhSaida),
+    gMiolo: null };
   const rc = v.perfil ? recorte(v.perfil, tr.de, tr.ate, ANTES_DA_ENTRADA_M) : null;
   if (!rc) return { ...base, ok: false, motivo: 'volta sem pontos neste trecho', rc: null };
   const saidaM = r1(rc.pts[rc.pts.length - 1].d - rc.dEnt);
+  base.gMiolo = gMioloDaCurva(rc.pts, rc.dEnt, saidaM);
   const f = medirFrenagem(rc.pts, rc.dEnt);
   if (!f.ok) return { ...base, ok: false, motivo: f.motivo, rc, saidaM };
   const comG = rc.pts.filter(q => q.gl != null);

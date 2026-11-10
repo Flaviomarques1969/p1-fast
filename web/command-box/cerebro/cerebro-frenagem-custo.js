@@ -54,6 +54,10 @@ export const PONTOS_DA_PARABOLA = 25;
 // pontos [...] das cinco melhores passagens sempre»): a tela de pontos mostra só as MELHORES_NA_TELA passagens de menor custo
 // do trecho; o mapa de calor mostra todas. A lista sai daqui (a tela não escolhe).
 export const MELHORES_NA_TELA = 5;
+// IDEAL TEÓRICO (painel p1fast-ponto-ideal-teorico-1551, 10/11: 1 = A, parâmetro do Flávio = 5 voltas): parábola
+// saída (km/h) × G lateral no miolo pelas passagens válidas; topo = G ideal; faixa = saída a até 1 km/h do topo
+export const MIN_VOLTAS_G_IDEAL = 5;
+export const TOLERANCIA_SAIDA_KMH = 1;
 export const PRIORIDADE_FOLGA = 0.15;   // ±15% da mediana do peso da saída das curvas desta pista   // curva de tendência desenhada com 25 pontos de ponta a ponta das pisadas
 
 const r1 = (x) => Math.round(x * 10) / 10;
@@ -165,7 +169,7 @@ export function analisarPontoIdeal(pagina, frenagem) {
         volta: pf.volta, valida: !!pf.valida, freou: !!pf.freou, pisouM: pf.freou && pf.pisou ? r1(pf.pisou.m) : null,
         // ideal teórico (10/11): velocidade na linha de entrada e na pisada, tempo de pé no freio e pico de G (da Frenagem)
         kmhEntrada: num(pf.kmhEntrada), pisouKmh: pf.freou && pf.pisou ? num(pf.pisou.kmh) : null,
-        freioS: pf.freou ? num(pf.duracaoS) : null, picoG: pf.freou ? num(pf.picoG) : null,
+        freioS: pf.freou ? num(pf.duracaoS) : null, picoG: pf.freou ? num(pf.picoG) : null, gMiolo: num(pf.gMiolo),
         kmhSaida: num(pf.kmhSaida) != null ? num(pf.kmhSaida) : (j && j.kmhSaida != null ? r1(j.kmhSaida) : null),   // a MESMA saída da Frenagem
         kmhFim: j && j.kmhFim != null ? r1(j.kmhFim) : null,
         curvaS: j ? r3(j.curvaS) : null, retaS: j ? r3(j.retaS) : null, totalS: j ? r3(j.totalS) : null,
@@ -244,17 +248,9 @@ export function analisarPontoIdeal(pagina, frenagem) {
       ideal: jRef && mIdeal != null ? noMapa(jRef.perfil, jRef.dEnt, mIdeal) : null,
       faixa: jRef && (tendencia.faixa || faixaObs) ? [noMapa(jRef.perfil, jRef.dEnt, (tendencia.faixa || faixaObs).deM), noMapa(jRef.perfil, jRef.dEnt, (tendencia.faixa || faixaObs).ateM)] : null,
     };
-    const teorico = teoricoDoTrecho(ok, melhor, peso);
-    if (teorico && teorico.pisada && jRef) mapa.teorico = noMapa(jRef.perfil, jRef.dEnt, teorico.pisada.m);
-    if (teorico && compromisso && teorico.curva && teorico.saida && melhor && melhor.curvaS != null && melhor.kmhSaida != null) {
-      // enquadramento do ponto teórico + a melhor (a tela junta as caixas das camadas ligadas)
-      const xs = [teorico.curva.s, melhor.curvaS], ks = [teorico.saida.kmh, melhor.kmhSaida];
-      const pad = (a, b, m) => [a - Math.max(m, (b - a) * 0.25), b + Math.max(m, (b - a) * 0.25)];
-      const [sD, sA] = pad(Math.min(...xs), Math.max(...xs), 0.1), [kD, kA] = pad(Math.min(...ks), Math.max(...ks), 1);
-      compromisso.teorico = { sDe: r2(sD), sAte: r2(sA), kDe: r1(kD), kAte: r1(kA) };
-    }
+    const gIdeal = gIdealDoTrecho(ok, ultima);
     trechos.push({
-      i: tf.i, nome: tf.nome, ateNome: prox ? prox.nome : 'CHEGADA', teorico,
+      i: tf.i, nome: tf.nome, ateNome: prox ? prox.nome : 'CHEGADA', gIdeal,
       janela: { iniM: r1(iniM), fimProxM: prox ? r1(fimProxM) : null, retaM: retaM != null ? Math.round(retaM) : null },
       peso: peso != null ? r4(peso) : null, pesoRel: null, prioridade: null,
       melhor: melhor ? { volta: melhor.volta, pisouM: melhor.pisouM, totalS: melhor.totalS, kmhSaida: melhor.kmhSaida, curvaS: melhor.curvaS, retaS: melhor.retaS } : null,
@@ -288,32 +284,33 @@ export function analisarPontoIdeal(pagina, frenagem) {
 }
 
 /**
- * IDEAL TEÓRICO da curva (10/11): o melhor de cada pedaço entre as passagens válidas medidas, cada um com a volta de origem.
- * `ok` = passagens válidas com custo (já com deltaS/empate); `peso` = s por km/h de saída (null = sem reta medida).
- * → { pisada {volta, m, kmh}, entrada {volta, kmh}, freio {volta, s}, g {volta, g}, curva {volta, s}, saida {volta, kmh},
- *     ganhoCurvaS, ganhoSaidaS, deltaS (ESTIMATIVA: custo do teórico − custo da melhor, ≤ 0), voltas: [voltas que entraram] }
+ * IDEAL TEÓRICO da curva (painel p1fast-ponto-ideal-teorico-1551 = A, 10/11; ideia do Flávio de 28/10, «há um G ideal
+ * em cada curva»): NÃO é passagem real («o melhor que o piloto já fez está na aba 5 melhores»). Por passagem válida,
+ * X = G lateral no miolo da curva (gMioloDaCurva, Frenagem), Y = km/h na saída; parábola pelos pontos; o TOPO é o G
+ * ideal e a saída ideal (pode ficar além de qualquer volta feita); faixa = G onde a saída fica a até
+ * TOLERANCIA_SAIDA_KMH do topo. Menos de MIN_VOLTAS_G_IDEAL passagens, ou parábola sem topo (abre para cima) =
+ * «aprendendo». `ultima` = passagem válida mais recente (onde ela ficou: faltou G | no ponto | passou do ponto).
+ * → { n, minimo, vale, faltam, motivo, pontos [{volta, g, kmh}], gTopo, kmhTopo, faixa [g, g], curva [{g, kmh}],
+ *     ultima {volta, g, kmh, onde, ganhoKmh} }   (ganhoKmh = ESTIMATIVA: saída do topo − saída da parábola no G dela)
  */
-export function teoricoDoTrecho(ok, melhor, peso) {
-  if (!melhor || !ok || !ok.length) return null;
-  const maior = (arr, f) => arr.reduce((a, p) => (f(p) == null ? a : a == null || f(p) > f(a) ? p : a), null);
-  const menor = (arr, f) => arr.reduce((a, p) => (f(p) == null ? a : a == null || f(p) < f(a) ? p : a), null);
-  const freou = ok.filter(p => p.freou && p.pisouM != null);
-  const naMelhor = freou.filter(p => p.deltaS != null && p.deltaS <= IGUAL_S + 1e-9);
-  const pPis = maior(naMelhor, p => p.pisouM), pEnt = maior(ok, p => p.kmhEntrada), pFre = menor(freou, p => p.freioS);
-  const pG = menor(freou, p => p.picoG), pCur = menor(ok, p => p.curvaS), pSai = maior(ok, p => p.kmhSaida);
-  const ganhoCurvaS = pCur && melhor.curvaS != null ? Math.max(0, melhor.curvaS - pCur.curvaS) : 0;
-  const ganhoSaidaS = pSai && peso && melhor.kmhSaida != null ? Math.max(0, peso * (pSai.kmhSaida - melhor.kmhSaida)) : 0;
-  const pecas = [pPis, pEnt, pFre, pG, pCur, pSai].filter(Boolean);
-  return {
-    pisada: pPis ? { volta: pPis.volta, m: pPis.pisouM, kmh: pPis.pisouKmh } : null,
-    entrada: pEnt ? { volta: pEnt.volta, kmh: r1(pEnt.kmhEntrada) } : null,
-    freio: pFre ? { volta: pFre.volta, s: r2(pFre.freioS) } : null,
-    g: pG ? { volta: pG.volta, g: r2(pG.picoG) } : null,
-    curva: pCur ? { volta: pCur.volta, s: r3(pCur.curvaS) } : null,
-    saida: pSai ? { volta: pSai.volta, kmh: r1(pSai.kmhSaida) } : null,
-    ganhoCurvaS: r3(ganhoCurvaS), ganhoSaidaS: r3(ganhoSaidaS), deltaS: r3(-(ganhoCurvaS + ganhoSaidaS)),
-    voltas: [...new Set(pecas.map(p => p.volta))].sort((a, b) => a - b),
-  };
+export function gIdealDoTrecho(ok, ultima) {
+  const pontos = (ok || []).filter(p => p.gMiolo != null && p.kmhSaida != null)
+    .map(p => ({ volta: p.volta, g: r2(p.gMiolo), kmh: r1(p.kmhSaida) })).sort((a, b) => a.volta - b.volta);
+  const n = pontos.length, base = { n, minimo: MIN_VOLTAS_G_IDEAL, vale: false, faltam: Math.max(0, MIN_VOLTAS_G_IDEAL - n),
+    motivo: null, pontos, gTopo: null, kmhTopo: null, faixa: null, curva: null, ultima: null };
+  if (n < MIN_VOLTAS_G_IDEAL) return { ...base, motivo: 'aprendendo' };
+  const pb = parabola(pontos.map(p => p.g), pontos.map(p => p.kmh));
+  if (!pb || !(pb.c < 0)) return { ...base, motivo: 'sem topo' };
+  const f = (g) => pb.a + pb.b * g + pb.c * g * g;
+  const gTopo = -pb.b / (2 * pb.c), kmhTopo = f(gTopo), meia = Math.sqrt(TOLERANCIA_SAIDA_KMH / -pb.c);
+  const faixa = [gTopo - meia, gTopo + meia];
+  const gs = pontos.map(p => p.g), lo = Math.min(...gs, faixa[0]), hi = Math.max(...gs, faixa[1]);
+  const curva = [];
+  for (let q = 0; q < PONTOS_DA_PARABOLA; q++) { const g = lo + (hi - lo) * q / (PONTOS_DA_PARABOLA - 1); curva.push({ g: r3(g), kmh: r1(f(g)) }); }
+  const pu = ultima ? pontos.find(p => p.volta === ultima.volta) : null;
+  return { ...base, vale: true, gTopo: r2(gTopo), kmhTopo: r1(kmhTopo), faixa: [r2(faixa[0]), r2(faixa[1])], curva,
+    ultima: pu ? { volta: pu.volta, g: pu.g, kmh: pu.kmh, onde: pu.g < faixa[0] ? 'faltou' : pu.g > faixa[1] ? 'passou' : 'ponto',
+      ganhoKmh: r1(Math.max(0, kmhTopo - f(pu.g))) } : null };
 }
 
 const fmt = (v, casas) => (Math.round(v * 10 ** casas) / 10 ** casas).toFixed(casas).replace('.', ',');
@@ -334,4 +331,4 @@ function vereditoDoTrecho(t) {
     + (emp.length ? ' (empate com ' + emp.join(', ') + ')' : '') + '. Observação, não regra: faltam ' + t.tendencia.faltam + ' voltas.';
 }
 
-export default { analisarPontoIdeal, teoricoDoTrecho, IGUAL_S, MIN_TENDENCIA, PONTOS_DA_PARABOLA, PRIORIDADE_FOLGA, MELHORES_NA_TELA };
+export default { analisarPontoIdeal, gIdealDoTrecho, MIN_VOLTAS_G_IDEAL, TOLERANCIA_SAIDA_KMH, IGUAL_S, MIN_TENDENCIA, PONTOS_DA_PARABOLA, PRIORIDADE_FOLGA, MELHORES_NA_TELA };

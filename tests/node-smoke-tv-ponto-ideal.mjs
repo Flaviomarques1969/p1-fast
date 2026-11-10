@@ -17,7 +17,7 @@ import { gunzipSync } from 'node:zlib';
 import { criarCerebroGpsTv } from '../web/command-box/cerebro/cerebro-gps-tv.js';
 import { criarPaginaAoVivo } from '../web/command-box/cerebro/cerebro-pagina-volta.js';
 import { analisarFrenagemPorTrecho } from '../web/command-box/cerebro/cerebro-frenagem-trecho.js';
-import { analisarPontoIdeal, IGUAL_S, MIN_TENDENCIA, PRIORIDADE_FOLGA, MELHORES_NA_TELA } from '../web/command-box/cerebro/cerebro-frenagem-custo.js';
+import { analisarPontoIdeal, IGUAL_S, MIN_TENDENCIA, PRIORIDADE_FOLGA, MELHORES_NA_TELA, PONTOS_DA_PARABOLA } from '../web/command-box/cerebro/cerebro-frenagem-custo.js';
 import { criarFrenagemDaSessao, criarPontoIdealDaSessao, VISOES } from '../web/command-box/cerebro/cerebro-tv-visoes.js';
 import { carregarSessaoReplay } from '../web/command-box/replay-tv.js';
 import { multiplicarParaTeste } from './apoio-ponto-ideal-sintetico.mjs';
@@ -588,60 +588,57 @@ let pacoteDia31 = null;
     && modelo.includes('origem: rotuloRecente,') && !modelo.includes('"SESSÃO " + $0'));
 }
 
-// ── 15. IDEAL TEÓRICO (10/11 ~15h, painel p1fast-ponto-ideal-camadas-1456 item 1 = C alterada: «o melhor de cada pedaço,
-// observando tempo de frenagem, velocidade no ponto de entrada, força G e velocidade de saída»). Conta:
-// cerebro-frenagem-custo.js teoricoDoTrecho. Régua própria, das PASSAGENS do pacote (dado bruto da curva, não do teórico):
-// entrada = maior km/h na linha de entrada; freio = menor tempo de pé no freio; G = pico mais forte (mais negativo);
-// curva = menor tempo de curva; saída = maior km/h de saída; pisada = a mais tarde entre as empatadas com a melhor;
-// ganho (ESTIMATIVA) = −(ganho de curva + peso × ganho de saída). Controle: G escolhido pelo MAIS FRACO → reprova.
-console.log('\n15. ideal teórico: o melhor de cada pedaço');
+// ── 15. IDEAL TEÓRICO (10/11 ~16h, painel p1fast-ponto-ideal-teorico-1551: 1 = A, mínimo 5 voltas). O Flávio, 15h48: «ponto
+// ideal é um ponto teórico» (não o melhor já passado); 15h51: «o melhor que o piloto já fez está na aba 5 melhores». Conta:
+// cerebro-frenagem-custo.js gIdealDoTrecho = parábola saída × G lateral no miolo (gMioloDaCurva, Frenagem); topo = G ideal.
+// Régua própria do G no miolo: direto do PERFIL da volta (linha de entrada → saída, |G lateral| ≥ 85% do maior, média).
+// Controles: G no miolo pelo MAIOR em vez da média → reprova; 4 voltas → «aprendendo»; parábola para cima → sem topo.
+console.log('\n15. ideal teórico: topo da parábola saída × G no miolo');
 {
-  const perto = (a, b, tol) => a != null && b != null && Math.abs(a - b) <= tol;
-  const regua = (tr) => {
-    const ok = tr.passagens.filter((p) => p.valida && p.totalS != null), fr = ok.filter((p) => p.freou && p.pisouM != null);
-    const ext = (arr, f, sinal) => arr.filter((p) => f(p) != null).reduce((a, p) => (a == null || sinal * (f(p) - f(a)) > 0 ? p : a), null);
-    const m = tr.melhor;
-    const pEnt = ext(ok, (p) => p.kmhEntrada, 1), pFre = ext(fr, (p) => p.freioS, -1), pG = ext(fr, (p) => p.picoG, -1);
-    const pCur = ext(ok, (p) => p.curvaS, -1), pSai = ext(ok, (p) => p.kmhSaida, 1);
-    const pPis = ext(fr.filter((p) => p.deltaS != null && p.deltaS <= IGUAL_S + 1e-9), (p) => p.pisouM, 1);
-    const gC = pCur && m.curvaS != null ? Math.max(0, m.curvaS - pCur.curvaS) : 0;
-    const gS = pSai && tr.peso && m.kmhSaida != null ? Math.max(0, tr.peso * (pSai.kmhSaida - m.kmhSaida)) : 0;
-    return { pEnt, pFre, pG, pCur, pSai, pPis, delta: -(gC + gS) };
+  const reguaG = (pg, frx, k, volta) => {
+    const tf = frx.trechos[k], tr = pg.trechos.lista[tf.i], v = pg.voltas.find((q) => q.n === volta);
+    if (!v || !v.perfil) return null;
+    const pf = v.perfil, iE = linhaD(pf, tr.de); if (iE < 0) return null;
+    const iS = linhaD(pf, tr.ate, iE); if (iS < 0) return null;
+    const pts = pf.slice(iE, iS + 1).filter((q) => q.ga != null);
+    const mx = Math.max(0, ...pts.map((q) => Math.abs(q.ga))); if (!(mx > 0)) return null;
+    const mi = pts.filter((q) => Math.abs(q.ga) >= mx * 0.85);
+    return mi.reduce((s, q) => s + Math.abs(q.ga), 0) / mi.length;
   };
-  const confere = (tr, T) => {
-    const R = regua(tr), erros = [];
-    const peca = (nome, p, campo, tol, v) => { if (!p) { if (T[nome]) erros.push(nome + ': régua sem peça'); return; }
-      if (!T[nome] || !perto(T[nome][campo], v(p), tol)) erros.push(nome + ': ' + JSON.stringify(T[nome]) + ' × régua ' + v(p)); };
-    peca('entrada', R.pEnt, 'kmh', 0.051, (p) => p.kmhEntrada);
-    peca('freio', R.pFre, 's', 0.0051, (p) => p.freioS);
-    peca('g', R.pG, 'g', 0.0051, (p) => p.picoG);
-    peca('curva', R.pCur, 's', 0.0006, (p) => p.curvaS);
-    peca('saida', R.pSai, 'kmh', 0.051, (p) => p.kmhSaida);
-    peca('pisada', R.pPis, 'm', 0.051, (p) => p.pisouM);
-    if (!perto(T.deltaS, R.delta, 0.0021)) erros.push('deltaS ' + T.deltaS + ' × régua ' + R.delta.toFixed(3));
-    if (!(T.deltaS <= 0)) erros.push('deltaS positivo');
-    return erros;
-  };
-  const P = pacoteDia31;
-  t('o dia de 31/10 tem curva com teórico', !!P && P.trechos.some((tr) => tr.teorico));
-  const errosDia = P ? P.trechos.flatMap((tr) => (tr.teorico ? confere(tr, tr.teorico).map((x) => tr.nome + ' ' + x) : [tr.nome + ' sem teórico'])) : ['sem pacote'];
-  t('cada peça do teórico = o máximo/mínimo das passagens válidas, e o ganho = a conta da régua (todas as curvas de 31/10)', errosDia.length === 0, errosDia);
-  t('o teórico nunca é pior que a melhor volta (ganho ≤ 0) e diz de que voltas veio cada peça', !!P && P.trechos.every((tr) => !tr.teorico
-    || (tr.teorico.deltaS <= 0 && tr.teorico.voltas.length >= 1 && ['entrada', 'freio', 'g', 'curva', 'saida', 'pisada'].every((k) => !tr.teorico[k] || tr.teorico.voltas.includes(tr.teorico[k].volta)))));
-  t('31/10: alguma curva ganha com o teórico (o dia tem peças de voltas diferentes)', !!P && P.trechos.some((tr) => tr.teorico && tr.teorico.deltaS < 0),
-    P && P.trechos.map((tr) => tr.nome + ':' + (tr.teorico && tr.teorico.deltaS)));
-  t('mapa: o ponto do teórico vai ao traçado quando há pisada', !!P && P.trechos.every((tr) => !tr.teorico || !tr.teorico.pisada || (tr.mapa.teorico && Number.isFinite(tr.mapa.teorico.x))));
-  // caminho infeliz: sem melhor ou sem passagens → null (a tela esconde a camada), nunca quebra
+  const errosG = (Pk, frx) => Pk.trechos.flatMap((tr) => { const k = frx.trechos.findIndex((x) => x.i === tr.i);
+    return tr.passagens.filter((p) => p.valida).flatMap((p) => { const r = reguaG(pagina, frx, k, p.volta);
+      return r == null && p.gMiolo == null ? [] : r != null && p.gMiolo != null && Math.abs(r - p.gMiolo) <= 0.03 ? [] : [tr.nome + ' V' + p.volta + ' ' + p.gMiolo + ' × régua ' + (r && r.toFixed(3))]; }); });
+  const eG = errosG(P, fr);
+  t('G no miolo de cada passagem válida de 31/10 = a régua (média do |G lateral| ≥ 85% do maior, ±0,03)', eG.length === 0 && P.trechos.some((tr) => tr.passagens.some((p) => p.gMiolo != null)), eG.slice(0, 6));
+  // controle: G no miolo pelo MAIOR (não a média) → a régua reprova
+  const fonteTr = readFileSync(new URL('cerebro-frenagem-trecho.js', DIR), 'utf8');
+  const deM = 'return r2(miolo.reduce((s, q) => s + Math.abs(q.ga), 0) / miolo.length);', paraM = 'return r2(maior);';
+  const arqM = new URL('.mut-frenagem-trecho-gmiolo-' + process.pid + '.js', DIR);
+  writeFileSync(arqM, fonteTr.replace(deM, paraM));
+  let modM; try { modM = await import(arqM.href); } finally { unlinkSync(arqM); }
+  const PM = analisarPontoIdeal(pagina, modM.analisarFrenagemPorTrecho(pagina));
+  t('controle: G no miolo pelo MAIOR → a régua reprova', fonteTr.includes(deM) && errosG(PM, fr).length > 0);
+  t('o pacote não traz mais a conta de pedaços reais (campo teorico some)', P.trechos.every((tr) => !('teorico' in tr)) && P.trechos.every((tr) => !(tr.mapa && 'teorico' in tr.mapa)));
+  // 31/10: 4 passagens válidas por curva (dia inteiro) < 5 → «aprendendo», com os pontos e quantas faltam
+  const PD = pacoteDia31;
+  const dia = PD ? PD.trechos.map((tr) => { const n = tr.passagens.filter((p) => p.valida && p.gMiolo != null && p.kmhSaida != null).length;
+    return { nome: tr.nome, n, G: tr.gIdeal }; }) : [];
+  t('dia 31/10: cada curva conta as passagens válidas com G e saída; com menos de 5 = «aprendendo» (faltam 5 − n), sem topo', dia.length > 0
+    && dia.every((d) => d.G && d.G.n === d.n && d.G.minimo === 5 && (d.n >= 5 || (!d.G.vale && d.G.motivo === 'aprendendo' && d.G.faltam === 5 - d.n && d.G.gTopo == null))),
+    dia.map((d) => d.nome + ' n' + d.n + ' ' + (d.G && d.G.motivo)));
+  // ideal PLANTADO: saída = 98 − 200·(G − 1,12)²  → topo 1,12 G / 98 km/h; faixa ±√(1/200); última em 1,25 G = passou
   const modC = await import('../web/command-box/cerebro/cerebro-frenagem-custo.js');
-  t('sem passagens válidas → sem teórico (null)', modC.teoricoDoTrecho([], null, 0.01) === null && modC.teoricoDoTrecho(null, { volta: 1 }, 0.01) === null);
-  // CONTROLE: G pelo MAIS FRACO (mutação na cópia) → a régua reprova
-  const deG = '  const pG = menor(freou, p => p.picoG)', paraG = '  const pG = maior(freou, p => p.picoG)';
-  const arqG = new URL('.mut-frenagem-custo-teor-' + process.pid + '.js', DIR);
-  writeFileSync(arqG, fonteConta.replace(deG, paraG));
-  let modG; try { modG = await import(arqG.href); } finally { unlinkSync(arqG); }
-  const errosG = P ? P.trechos.flatMap((tr) => { const ok = tr.passagens.filter((p) => p.valida && p.totalS != null);
-    const T = modG.teoricoDoTrecho(ok, ok.find((p) => p.melhor), tr.peso); return T ? confere(tr, T) : []; }) : [];
-  t('controle: G escolhido pelo mais FRACO → a régua reprova', fonteConta.includes(deG) && errosG.length > 0);
+  const plant = (gs, sinal = -1) => gs.map((g, q) => ({ volta: q + 1, gMiolo: g, kmhSaida: 98 + sinal * 200 * (g - 1.12) ** 2 }));
+  const ok7 = plant([1.0, 1.05, 1.1, 1.15, 1.2, 1.08, 1.25]);
+  const G7 = modC.gIdealDoTrecho(ok7, { volta: 7 });
+  t('ideal plantado (topo 1,12 G, 98 km/h): a conta acha o topo, a faixa ±0,07 G e diz que a última (1,25 G) passou do ponto',
+    G7.vale && Math.abs(G7.gTopo - 1.12) <= 0.005 && Math.abs(G7.kmhTopo - 98) <= 0.05 && Math.abs(G7.faixa[0] - 1.05) <= 0.005 && Math.abs(G7.faixa[1] - 1.19) <= 0.005
+    && G7.ultima.onde === 'passou' && Math.abs(G7.ultima.ganhoKmh - 3.4) <= 0.05 && G7.curva.length === PONTOS_DA_PARABOLA, G7);
+  const G4 = modC.gIdealDoTrecho(ok7.slice(0, 4), { volta: 4 });
+  t('controle: 4 voltas → «aprendendo», sem topo (o mínimo é 5)', !G4.vale && G4.motivo === 'aprendendo' && G4.faltam === 1 && G4.gTopo == null);
+  const GU = modC.gIdealDoTrecho(plant([1.0, 1.05, 1.1, 1.15, 1.2], 1), { volta: 5 });
+  t('controle: parábola que abre para cima (sem topo) → não inventa ideal', !GU.vale && GU.motivo === 'sem topo' && GU.gTopo == null);
+  t('caminho infeliz: sem passagens → aprendendo, nunca quebra', modC.gIdealDoTrecho([], null).motivo === 'aprendendo' && modC.gIdealDoTrecho(null, null).n === 0);
 }
 
 // ── 16. CAMADAS JUNTAS na tela web (10/11 ~15h, painel p1fast-ponto-ideal-camadas-1456 item 2 = B: o Calor vira a 4ª camada,
