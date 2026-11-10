@@ -51,3 +51,7 @@ Nada a migrar (TV web de DEV + app local).
 - smoke:tv-app SAIDA=0 (provar-cerebro 146 ok 0 falhas; ponto-ideal 35 ok 0 falhas; demais verdes).
 - Apple TV: instalar-na-appletv.sh SAIDA=0 «instalado e aberto».
 ## CONCLUÍDA 09/11 ~23h2x — nada a migrar (TV web de DEV + app local).
+
+## 09/11 ~23h5x — ordem dele: «mude a criação da regra para depois de 25 voltas válidas»
+- MIN_TENDENCIA 8 → 25 na fonte única (cerebro-frenagem-trecho.js; vale para Frenagem e Ponto ideal — mesma regra da casa). Backups scratchpad 477fe1f0…/*.antes-25.
+- Catracas leem o mínimo da fonte (MIN) + teste «mínimo = 25» que reprova se voltar a 8; sintética do Ponto ideal com MIN+1 pisadas. Frenagem 68/0, Ponto ideal 36/0; smoke:tv-app SAIDA=0 (provar-cerebro 146/0). Cérebro reempacotado (impressão bb2382311343bbe7); Apple TV reinstalada (SAIDA=0).

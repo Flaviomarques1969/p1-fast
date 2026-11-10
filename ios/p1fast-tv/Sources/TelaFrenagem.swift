@@ -471,7 +471,7 @@ private struct PontosTrecho: View {
         }
     }
 
-    /// o começo («Observação, não regra (3 de 8 voltas).» / «Tendência (8 voltas):») em destaque, como o <b> da web
+    /// o começo («Observação, não regra (3 de 25 voltas).» / «Tendência (25 voltas):») em destaque, como o <b> da web
     private func vereditoTexto(_ v: Frenagem.Veredito?) -> Text {
         guard let v else { return Text("") }
         let txt = v.texto
@@ -504,7 +504,7 @@ private struct PontosTrecho: View {
 }
 
 /// frDispersao: ponto de frenagem × saída ou × tempo, com faixa-alvo, bolinha = força, anel vermelho = pior rolagem,
-/// valor ao lado, grade fina, «mais tarde →», «faltam N voltas para virar regra» ou reta + faixa de confiança (≥ 8)
+/// valor ao lado, grade fina, «mais tarde →», «faltam N voltas para virar regra» ou reta + faixa de confiança (≥ mínimo do cérebro, 25 desde 09/11)
 private struct Dispersao: View {
     static let W: CGFloat = 380, H: CGFloat = 128
     let t: Frenagem.Trecho
@@ -580,7 +580,7 @@ private struct Dispersao: View {
             let cx = X(q.m), cy = Y(vq(q))
             d.ctx.fill(Path(ellipseIn: CGRect(x: cx - 7, y: cy - 7, width: 14, height: 14)), with: .color(rgb(0xFF, 0x8C, 0x42, 0.24)))
         }
-        // tendência (≥ 8 voltas): reta e faixa de confiança
+        // tendência (≥ MIN_TENDENCIA voltas, 25 desde 09/11): reta e faixa de confiança
         if let banda, banda.count > 1 {
             let contorno = banda.map { (X($0.m), Y($0.hi)) } + banda.reversed().map { (X($0.m), Y($0.lo)) }
             d.poligono(contorno, encher: rgb(63, 224, 140, 0.10))

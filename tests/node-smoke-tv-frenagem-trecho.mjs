@@ -106,14 +106,17 @@ t('a conta decide vsSaida e vsTempo pela régua única (freouForaDoPonto), nas 2
 const conta3 = fonteConta.split('foraDoPonto: freouForaDoPonto(p.pisou.m - pTempo.pisou.m)').join('foraDoPonto: Math.abs(p.pisou.m - pTempo.pisou.m) > 3');
 t('controle: conta com 3 m escrito à mão no vsTempo reprova a régua de cima', conta3 !== fonteConta && !usaRegua(conta3));
 
-console.log('4. tendência só com 8 passagens válidas (comissão: abaixo disso é observação)');
-t('31/10 (3 válidas): sem tendência, sem número', fr.trechos.every(x => x.tendencia.vale === false && x.tendencia.saidaPor10m == null && x.tendencia.tempoPor10m == null && x.tendencia.minimo === 8));
+// mínimo para virar regra = M.MIN_TENDENCIA da fonte (25 desde 09/11 23h4x, ordem do Flávio; era 8) — a régua lê a fonte, não um número à mão
+const MIN = M.MIN_TENDENCIA;
+console.log('4. tendência só com ' + MIN + ' passagens válidas (abaixo disso é observação)');
+t('mínimo da regra = 25 voltas válidas (ordem do Flávio, 09/11)', MIN === 25, MIN);
+t('31/10 (3 válidas): sem tendência, sem número', fr.trechos.every(x => x.tendencia.vale === false && x.tendencia.saidaPor10m == null && x.tendencia.tempoPor10m == null && x.tendencia.minimo === MIN));
 const validas = pacote.voltas.filter(v => !v.descarte);
 const comN = (n) => { const vs = []; for (let k = 0; vs.length < n; k++) { const v = validas[k % validas.length]; vs.push({ ...v, n: 100 + vs.length }); } return M.analisarFrenagemPorTrecho({ ...pacote, voltas: vs }); };
-const com7 = comN(7), com8 = comN(8);
+const com7 = comN(MIN - 1), com8 = comN(MIN);   // nomes antigos: «7» = uma a menos que o mínimo, «8» = o mínimo
 const tr7 = trecho(com7, 'CURVA 2'), tr8 = trecho(com8, 'CURVA 2');
-t('7 passagens válidas: ainda observação', tr7 && tr7.tendencia.n === 7 && tr7.tendencia.vale === false && tr7.tendencia.saidaPor10m == null, tr7 && tr7.tendencia);
-t('8 passagens válidas: tendência com número', tr8 && tr8.tendencia.n === 8 && tr8.tendencia.vale === true && Number.isFinite(tr8.tendencia.saidaPor10m) && Number.isFinite(tr8.tendencia.tempoPor10m), tr8 && tr8.tendencia);
+t((MIN - 1) + ' passagens válidas: ainda observação', tr7 && tr7.tendencia.n === MIN - 1 && tr7.tendencia.vale === false && tr7.tendencia.saidaPor10m == null, tr7 && tr7.tendencia);
+t(MIN + ' passagens válidas: tendência com número', tr8 && tr8.tendencia.n === MIN && tr8.tendencia.vale === true && Number.isFinite(tr8.tendencia.saidaPor10m) && Number.isFinite(tr8.tendencia.tempoPor10m), tr8 && tr8.tendencia);
 
 console.log('6. leitura dos 2 gráficos de ponto (painel p1fast-frenagem-graficos-2105): veredito, faixa-alvo, comparação, força, pior rolagem, banda');
 // régua derivada do PRÓPRIO pacote: refs = passagens de melhor tempo e de melhor saída que frearam (fonte = passagens)
@@ -168,13 +171,13 @@ const bandaOk = (tr) => ['bandaSaida', 'bandaTempo'].every(k => {
   if (!tr.tendencia.vale) return b == null;
   return Array.isArray(b) && b.length === M.PONTOS_DA_BANDA && b.every(q => q.lo <= q.y && q.y <= q.hi);
 });
-t('31/10 (3 válidas): sem banda, faltam 5, veredito «observação, não regra»', fr.trechos.every(x => bandaOk(x) && x.tendencia.faltam === 5
-  && (x.veredito.tipo === 'observacao' ? x.veredito.texto.startsWith('Observação, não regra (3 de 8 voltas).') : x.veredito.tipo === 'sem')));
-t('7 válidas: sem banda, faltam 1, observação', bandaOk(tr7) && tr7.tendencia.faltam === 1 && tr7.veredito.tipo === 'observacao');
-t('8 válidas: banda de 13 pontos (lo ≤ reta ≤ hi), faltam 0, veredito «Tendência (8 voltas)»', bandaOk(tr8) && tr8.tendencia.bandaSaida && tr8.tendencia.faltam === 0
-  && tr8.veredito.tipo === 'tendencia' && tr8.veredito.texto.startsWith('Tendência (8 voltas)'), tr8 && tr8.veredito);
+t('31/10 (3 válidas): sem banda, faltam ' + (MIN - 3) + ', veredito «observação, não regra»', fr.trechos.every(x => bandaOk(x) && x.tendencia.faltam === MIN - 3
+  && (x.veredito.tipo === 'observacao' ? x.veredito.texto.startsWith('Observação, não regra (3 de ' + MIN + ' voltas).') : x.veredito.tipo === 'sem')));
+t((MIN - 1) + ' válidas: sem banda, faltam 1, observação', bandaOk(tr7) && tr7.tendencia.faltam === 1 && tr7.veredito.tipo === 'observacao');
+t(MIN + ' válidas: banda de 13 pontos (lo ≤ reta ≤ hi), faltam 0, veredito «Tendência (' + MIN + ' voltas)»', bandaOk(tr8) && tr8.tendencia.bandaSaida && tr8.tendencia.faltam === 0
+  && tr8.veredito.tipo === 'tendencia' && tr8.veredito.texto.startsWith('Tendência (' + MIN + ' voltas)'), tr8 && tr8.veredito);
 const banda2 = await contaDe(['bandaSaida: amostra.length >= MIN_TENDENCIA ? bandaDaReta', 'bandaSaida: amostra.length >= 2 ? bandaDaReta']);
-t('controle: banda com 3 voltas (sem a trava das 8) reprova a régua de cima', !banda2.analisarFrenagemPorTrecho(pacote).trechos.every(bandaOk));
+t('controle: banda com 3 voltas (sem a trava do mínimo) reprova a régua de cima', !banda2.analisarFrenagemPorTrecho(pacote).trechos.every(bandaOk));
 
 console.log('5. a TV do navegador só pinta o que o pacote diz');
 const tela = readFileSync(new URL('../_design-reference/mockup-command-box-vista-piloto.html', import.meta.url), 'utf8');

@@ -10728,7 +10728,7 @@ html,body{
       calor.forEach(function(q){
         s += '<circle data-frx="calor" cx="' + X(q.m).toFixed(1) + '" cy="' + Y(q[campo]).toFixed(1) + '" r="7" fill="#FF8C42" fill-opacity=".24"><title>' + esc(q.rotulo + ' · V' + q.volta) + '</title></circle>';
       });
-      // tendência (≥ 8 voltas): reta e faixa de confiança
+      // tendência (≥ MIN_TENDENCIA voltas, 25 desde 09/11): reta e faixa de confiança
       if(banda && banda.length > 1){
         var cima = banda.map(function(q){ return X(q.m).toFixed(1) + ' ' + Y(q.hi).toFixed(1); }), baixo = banda.slice().reverse().map(function(q){ return X(q.m).toFixed(1) + ' ' + Y(q.lo).toFixed(1); });
         s += '<path data-frx="banda" d="M' + cima.concat(baixo).join(' L') + 'Z" fill="rgba(63,224,140,.10)"/>';

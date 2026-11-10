@@ -48,7 +48,7 @@ export const ATAQUE_BOM_S = 0.25, ATAQUE_TIMIDO_S = 0.4;
 export const PRESSAO_FIM_FRAC = 0.7;      // a fase de pressão acaba quando o G sobe acima de 70% do pico (começa a liberar)
 export const QUADRATURA_FIRME = 0.75, QUADRATURA_HESITANTE = 0.6;
 export const ACAO_G = -0.12;              // início da ação: último cruzamento deste G antes da pisada
-export const MIN_TENDENCIA = 8;           // passagens válidas para mostrar tendência (comissão: abaixo de 8 = observação)
+export const MIN_TENDENCIA = 25;          // passagens válidas para virar regra (Flávio 09/11 23h4x: «mude a criação da regra para depois de 25 voltas válidas»; era 8)
 export const ROLAGEM_NORMAL_S = 0.3, ROLAGEM_PERDA_S = 0.6, ROLAGEM_PERDA_M = 15;
 export const MEIO_DE_CURVA_FRAC = 0.85;   // rolando com |G lateral| ≥ 85% do maior do trecho = meio de curva, não perda
 export const SAIDA_VALE_FRAC = 0.03;      // melhor saída só vale com o tempo do trecho até +3% do melhor tempo

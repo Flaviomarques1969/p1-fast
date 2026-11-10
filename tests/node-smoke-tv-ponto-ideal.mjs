@@ -145,7 +145,7 @@ const placar = ACHA(P, 'CURVA DO PLACAR'), bruxa = ACHA(P, 'CURVA DA BRUXA'), op
 t('Placar: V2 menor custo, V3 em empate', placar && placar.melhor.volta === 2 && placar.passagens.find(p => p.volta === 3).empate === true, placar && placar.passagens.map(p => [p.volta, p.deltaS, p.empate]));
 t('Bruxa e Reta Oposta = «o tempo na curva manda»', bruxa && oposta && bruxa.prioridade === 'tempo' && oposta.prioridade === 'tempo');
 t('demais curvas = equilíbrio', P.trechos.filter(x => x !== bruxa && x !== oposta).every(x => x.prioridade === 'equilibrio'), P.trechos.map(x => x.prioridade));
-t('3 voltas válidas < 8: «observação, não regra», sem curva de tendência', P.trechos.every(x => !x.tendencia.vale && x.tendencia.curva == null && x.tendencia.faltam === MIN_TENDENCIA - x.tendencia.n && /Observação, não regra/.test(x.veredito)));
+t('3 voltas válidas < ' + MIN_TENDENCIA + ': «observação, não regra», sem curva de tendência', P.trechos.every(x => !x.tendencia.vale && x.tendencia.curva == null && x.tendencia.faltam === MIN_TENDENCIA - x.tendencia.n && /Observação, não regra/.test(x.veredito)));
 t('faixa observada = pisada da melhor ± 5 m', P.trechos.every(x => !x.melhor || x.melhor.pisouM == null || (Math.abs(x.faixa.deM - (x.melhor.pisouM - 5)) < 0.06 && Math.abs(x.faixa.ateM - (x.melhor.pisouM + 5)) < 0.06)));
 
 // ── 6. mapa: o ponto ideal fica NO traçado da volta de menor custo ──
@@ -174,10 +174,12 @@ t('controle: linha de custo com o sinal da saída trocado → a régua reprova',
 t('km/h que pagam 1 s = 1 ÷ peso', P.trechos.every(x => Math.abs(x.compromisso.kmhPorS - 1 / x.peso) <= 0.06));
 
 // ── 8. tendência numa página sintética de custo conhecido ──
-console.log('8. tendência (8 passagens) numa página sintética');
+console.log('8. tendência (' + MIN_TENDENCIA + ' passagens) numa página sintética');
+t('mínimo da regra = 25 voltas válidas (ordem do Flávio, 09/11 23h4x; era 8)', MIN_TENDENCIA === 25, MIN_TENDENCIA);
 function paginaSintetica(custoDe) {
   const VEL = 30;   // m/s constantes; a única diferença entre voltas é o atraso «perdido» logo depois da entrada da curva 1
-  const pisadas = [20, 25, 30, 35, 40, 45, 50, 55, 60];
+  // pisadas de 20 a 60 m, MIN_TENDENCIA + 1 voltas (com 8 eram 9 de 5 em 5 m)
+  const pisadas = Array.from({ length: MIN_TENDENCIA + 1 }, (_, k) => Math.round((20 + k * 40 / MIN_TENDENCIA) * 10) / 10);
   const voltas = pisadas.map((m, k) => {
     const extra = custoDe(m), perfil = [];
     for (let d = 0; d <= 1000; d += 1) perfil.push({ d, p: d / 1000, t: d / VEL + (d > 120 ? extra : 0), kmh: VEL * 3.6, x: d, y: 0 });
@@ -193,8 +195,8 @@ t('faixa ideal cerca os 40 m e fica dentro das pisadas', Sv.faixa.deM < 40 && Sv
 t('veredito diz «Ponto ideal 40 m»', /^Ponto ideal 4[0-1] m/.test(Sv.veredito), Sv.veredito);
 const tarde = paginaSintetica(m => 0.01 * (60 - m)), St = analisarPontoIdeal(tarde.pagina, tarde.fr).trechos[0];
 t('custo que só cai com pisada mais tarde: «ainda ganha freando mais tarde»', St.tendencia.forma === 'mais-tarde' && /^Ainda ganha freando mais tarde/.test(St.veredito), [St.tendencia.forma, St.veredito]);
-const sete = paginaSintetica(m => 0.002 * (m - 40) ** 2); sete.fr.trechos[0].passagens.slice(7).forEach(p => { p.valida = false; });
-t('controle: com 7 válidas a tendência NÃO vale (regra da casa, 8)', analisarPontoIdeal(sete.pagina, sete.fr).trechos[0].tendencia.vale === false);
+const sete = paginaSintetica(m => 0.002 * (m - 40) ** 2); sete.fr.trechos[0].passagens.slice(MIN_TENDENCIA - 1).forEach(p => { p.valida = false; });
+t('controle: com ' + (MIN_TENDENCIA - 1) + ' válidas a tendência NÃO vale (regra da casa, ' + MIN_TENDENCIA + ')', analisarPontoIdeal(sete.pagina, sete.fr).trechos[0].tendencia.vale === false);
 
 // ── 9. casa da TV ──
 console.log('9. casa da TV (criarPontoIdealDaSessao) e o botão');

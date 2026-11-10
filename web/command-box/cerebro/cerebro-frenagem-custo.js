@@ -20,12 +20,12 @@
 //
 //   PESO DA SAÍDA (s por km/h) = tempo da reta ÷ velocidade média da reta (km/h): quanto 1 km/h a mais de saída devolve na
 //     reta se a diferença durar até o fim (a física; o estudo mostra que dura). Mede-se em toda volta, não precisa de
-//     8 passagens. PRIORIDADE = comparação com a MEDIANA das curvas desta pista, com folga de PRIORIDADE_FOLGA (15%):
+//     MIN_TENDENCIA passagens. PRIORIDADE = comparação com a MEDIANA das curvas desta pista, com folga de PRIORIDADE_FOLGA (15%):
 //     acima = «a saída manda», abaixo = «o tempo na curva manda», dentro = equilíbrio (terços puros rotulavam diferente
 //     curvas de peso 0,0982 e 0,0983 — 1ª versão, 09/11, triagem minha).
 //   ISÓCRONAS (gráfico B, mapa de compromisso): linhas de CUSTO IGUAL no plano tempo na curva × saída — inclinação =
 //     1 ÷ peso (km/h que pagam 1 s); o melhor fica no canto de cima à esquerda.
-//   TENDÊNCIA (gráfico A) só com MIN_TENDENCIA (8) passagens válidas DESTA sessão (regra da casa; outras sessões não
+//   TENDÊNCIA (gráfico A) só com MIN_TENDENCIA (25 desde 09/11; era 8) passagens válidas DESTA sessão (regra da casa; outras sessões não
 //     entram — pneu, temperatura e pista mudam): parábola custo × pisada; vértice dentro das pisadas = PONTO IDEAL, e a
 //     FAIXA IDEAL = onde a parábola fica até IGUAL_S do mínimo. Abaixo disso: «observação, não regra», faixa = pisada da
 //     volta de menor custo ± FREOU_NO_PONTO_M (régua única).
