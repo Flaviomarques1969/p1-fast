@@ -35,7 +35,7 @@
 //   declara, o sentido dos eixos, as cores pela legenda e os números da faixa; a FEITA aparece SEMPRE nas 3 peças, também
 //   a que não é das 5 melhores nem das 5 últimas, e a escala do gráfico B abre até ela com folga (caso montado: cópia do
 //   pacote com a saída 6 km/h abaixo, ou a curva 0,5 s mais lenta, que o enquadramento). NOMES DAS VOLTAS: régua em nó
-//   da caixa de cada nome, ponto e texto fixo em 15 tamanhos de quadro (os que a tela promete + os medidos no Chrome).
+//   da caixa de cada nome, ponto e texto fixo em 20 tamanhos de quadro (os que a tela promete + os medidos no Chrome).
 //   CONTROLES: eixo trocado (A e B); volta de fora; valor de outra volta (ponto e faixa); melhor sem verde; feita de fora
 //   que não entra; escala que não abre (as duas, só a saída, só a curva) e que abre sem folga; `rotular` sem olhar os
 //   pontos e sem olhar os nomes; nome do ideal em lugar fixo.
@@ -903,7 +903,8 @@ console.log('9. tela única fora de dia de pista: a Curva inteira do último dia
 //     (achado de 10/11 no dia de pista de 30 passagens: 4 de 7 curvas tinham um botão da FEITA sem ponto nem coluna).
 // NOMES DAS VOLTAS em dia de pista: o nó não mede tela; a régua refaz a caixa de cada nome, ponto e texto fixo pelos estilos
 // que a tela emite (posição em %, deslocamento em px, letra), nos tamanhos de quadro que a tela promete e nos MEDIDOS no
-// Chrome sem janela em 10/11 (346 × 146/148 na TV 16:9 · 375 × 146/148 na média · 461 × 146/148/162 na larga): nenhum nome
+// Chrome sem janela em 10/11 (346 × 146/148 na TV 16:9 · 375 × 146/148 na média · 461 × 146/148/162 e, com a barra do
+// replay mais alta e o palco mais largo, 499 × 146/148/156/162/171 na larga): nenhum nome
 // sai do quadro nem cruza ponto de outra volta, outro nome, o selo ou o nome do ideal; a melhor e a feita sempre têm nome;
 // o nome do ideal não fica com ponto por baixo.
 // CONTROLES: eixo trocado (A e B); volta de fora; valor de outra volta (ponto e faixa); melhor sem verde; feita de fora que
@@ -1071,7 +1072,8 @@ console.log('10. coluna do meio da tela única: os 2 gráficos da pisada e a fai
   // ── os nomes das voltas: caixas refeitas pelos estilos que a tela emite, nos tamanhos de quadro ──
   const AVANCO = 0.6024;     // largura de uma letra ÷ tamanho da letra na fonte dos números — MEDIDO no Chrome sem janela em 10/11: «V28» a 11,5 px = 20,78 px; as 26 letras do nome do ideal a 11 px = 172,2 px
   const SELO_LARG = 69.9;    // «MELHOR ↗» a 10 px com espaçamento .18em — medido idem (a régua confere que o estilo ainda é esse)
-  const MEDIDOS = [[346, 146], [346, 148], [375, 146], [375, 148], [461, 146], [461, 148], [461, 162]];   // os quadros medidos nas 3 proporções (TV 16:9 · média · larga)
+  const MEDIDOS = [[346, 146], [346, 148], [375, 146], [375, 148], [461, 146], [461, 148], [461, 162],   // os quadros medidos nas 3 proporções (TV 16:9 · média · larga)
+    [499, 146], [499, 148], [499, 156], [499, 162], [499, 171]];   // a larga da medição 6 (barra do replay mais alta → palco mais largo)
   const mq = fonteTela.match(/const QUADRO_W = \[([\d, ]+)\], QUADRO_H = \[([\d, ]+)\];/);
   const QW = mq ? mq[1].split(',').map(Number) : [], QH = mq ? mq[2].split(',').map(Number) : [];
   const TAMANHOS = [...QW.flatMap(W => QH.map(H => [W, H])), ...MEDIDOS];
