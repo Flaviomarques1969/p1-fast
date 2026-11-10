@@ -85,7 +85,7 @@ function papeis(t, feitaPedida) {
 const FOLGA_DEPOIS_M = 20;   // a barra acaba 20 m depois do «soltou» mais tardio das passagens da curva (o resto da janela é curva, não freada)
 const MEIA = 0.47;           // meia largura da barra no topo da escala, em fração da largura do trilho: o trilho inteiro (94%) = o topo da escala (G)
 const FINO = 0.012;          // força (G) abaixo da qual a barra não tem corpo (menos de 1 px): ali ela fecha em ponta
-const AFASTA = 0.235;        // folga mínima entre dois números de marco do mesmo lado (fração da altura do palco)
+const AFASTA = 0.25;         // folga mínima entre dois números de marco do mesmo lado (fração da altura da área medida)
 const MARCO_DE = 0.12, MARCO_ATE = 0.88;   // faixa da altura do palco onde um número de marco pode ficar
 const ANEL_FOLGA = 0.03;     // o anel do marco passa 3% da largura do tubo por fora do sólido
 const ACHATA = 0.15;         // achatamento dos arcos do sólido no desenho esticado (≈ elipse 100:24 na tela)
@@ -111,7 +111,9 @@ const ESTILO = '<style data-ci="estilo">' +
   ".cif-v.sel{border-color:rgba(255,140,66,.6);background:rgba(255,140,66,.15);color:#FFB886}" +
   ".cif-escala{display:flex;align-items:center;gap:8px;padding:0 3%;font:500 11.5px " + MONO + ";color:" + T2 + ";white-space:nowrap}" +
   ".cif-escala i{flex:1;height:7px;border-bottom:1px solid rgba(245,240,224,.22)}.cif-escala i:first-child{border-left:1px solid rgba(245,240,224,.22)}.cif-escala i:last-child{border-right:1px solid rgba(245,240,224,.22)}" +
-  ".cif-palco{flex:1 1 0;min-height:0}" +
+  // o palco é a régua das letras dos marcos: cqw = largura do palco (a mesma da caixa), cqh = ALTURA do palco — na janela
+  // larga e baixa a letra obedece à altura, senão os 3 números de um lado encostam um no outro
+  ".cif-palco{flex:1 1 0;min-height:0;container-type:size}" +
   ".cif-col,.cif-trilho{position:relative;min-width:0;min-height:0}" +
   // a área medida (a mesma nas 3 colunas do palco): folga em cima e embaixo = meia boca do tubo (+ o nome ENTRADA embaixo)
   ".cif-area{position:absolute;left:0;right:0;top:calc(var(--tw)*.085 + 2px);bottom:calc(var(--tw)*.085 + 18px)}" +
@@ -134,11 +136,11 @@ const ESTILO = '<style data-ci="estilo">' +
   ".cif-fio{position:absolute;background:var(--c);opacity:.5}.cif-fio.h{height:1px;width:var(--vao)}.cif-fio.v{width:1px}" +
   ".cif-col.e .cif-fio.h{right:0}.cif-col.e .cif-fio.v{right:var(--vao)}.cif-col.d .cif-fio.h{left:0}.cif-col.d .cif-fio.v{left:var(--vao)}" +
   ".cif-m{position:absolute;transform:translateY(-50%);white-space:nowrap}.cif-col.e .cif-m{right:calc(var(--vao) + 10px);text-align:right}.cif-col.d .cif-m{left:calc(var(--vao) + 10px);text-align:left}" +
-  ".cif-m small{display:block;font-size:clamp(10.5px,1.2cqw,12.5px);font-weight:700;letter-spacing:.22em;color:var(--c)}" +
-  ".cif-m b{display:block;font-size:clamp(25px,3.7cqw,40px);line-height:1.08;font-weight:700;letter-spacing:-.025em;color:" + T1 + "}" +
-  ".cif-m.pico b{font-size:clamp(33px,5cqw,56px);line-height:1.02}" +
+  ".cif-m small{display:block;font-size:clamp(10.5px,min(1.2cqw,3cqh),12.5px);line-height:1.2;font-weight:700;letter-spacing:.22em;color:var(--c)}" +
+  ".cif-m b{display:block;font-size:clamp(24px,min(3.7cqw,8.9cqh),40px);line-height:1.08;font-weight:700;letter-spacing:-.025em;color:" + T1 + "}" +
+  ".cif-m.pico b{font-size:clamp(31px,min(5cqw,11.9cqh),56px);line-height:1.02}" +
   ".cif-m b i{font-style:normal;font-size:.42em;font-weight:500;letter-spacing:0;color:" + T2 + ";margin-left:.28em}" +
-  ".cif-m em{display:block;font-style:normal;font-size:clamp(12px,1.4cqw,14.5px);color:" + T2 + "}" +
+  ".cif-m em{display:block;font-style:normal;font-size:clamp(12px,min(1.4cqw,3.5cqh),14.5px);line-height:1.2;color:" + T2 + "}" +
   ".cif-so{position:absolute;left:calc(var(--vao) + 10px);right:0;top:42%;font-size:12.5px;line-height:1.4;color:" + T3 + "}" +
   ".cif-dif{margin-top:8px}" +
   ".cif-dif-t{font-size:11px;font-weight:600;letter-spacing:.2em;text-transform:uppercase;color:" + T3 + ";white-space:nowrap;margin-bottom:5px}.cif-dif-t b{font:700 12px " + MONO + ";letter-spacing:0}" +
@@ -325,7 +327,8 @@ function palcoFreada(t, R) {
     // de trás para a frente: fundo do tubo · piso · aros · brilho · metade de trás dos anéis · o sólido · metade da frente · pontos · boca · reflexo do vidro
     '<div class="cif-trilho"><div class="cif-area" style="--c:' + cheia.cor + '"><div class="cif-tubo"></div><i class="cif-piso"></i>' + aros + svg('cif-brilho', brilho, ' aria-hidden="true"') + aneisT +
       svg('', defs + chao + formas + fios, ' data-pix="ci-barra"') + aneisF + pontos + '<i class="cif-boca"></i><i class="cif-vidro"></i>' +
-      (temEntrada ? '<span class="cif-ent" style="top:' + pc(Y(0)) + '" data-ci="barra-entrada-nome">ENTRADA</span>' : '') + '</div></div>' +
+      // o nome fica sempre embaixo do tubo, fora da elipse do piso; quem marca o metro exato da entrada é o aro claro
+      (temEntrada ? '<span class="cif-ent" style="top:100%" data-ci="barra-entrada-nome">ENTRADA</span>' : '') + '</div></div>' +
     '<div class="cif-col d"><div class="cif-area">' + (R.feita ? col.feita : '<div class="cif-so" data-ci="sem-feita">Sem outra passagem com freada medida para comparar.</div>') + '</div></div>' +
     '</div>';
 }
