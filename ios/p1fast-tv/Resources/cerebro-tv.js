@@ -1,5 +1,5 @@
 // GERADO por ios/p1fast-tv/tools/empacotar-cerebro.mjs — NÃO EDITAR À MÃO.
-// impressao-da-fonte: bd77f7f7670c23fe
+// impressao-da-fonte: b39754b92980b78d
 // fontes (47): ios/p1fast-tv/tools/entrada-cerebro.js, ios/p1fast-tv/tools/replay-do-app.js, src/domain/geo.js, src/domain/velocidade.js, web/cockpit/arquivo-sessoes.js, web/cockpit/catalogo-treinos.js, web/cockpit/cockpit-state.js, web/cockpit/geo.js, web/cockpit/gps-fonte-unica.js, web/cockpit/historico-velocidades.js, web/cockpit/mensagens-pedagogicas.js, web/cockpit/pista-brasilia-commandbox.js, web/cockpit/pista-oficial-brasilia.js, web/cockpit/supabase-config.js, web/cockpit/trecho-detector.js, web/cockpit/treino-stint.js, web/cockpit/velocidade.js, web/command-box/cerebro/barra-freada.js, web/command-box/cerebro/catalogo-replay.js, web/command-box/cerebro/cerebro-freadas.js, web/command-box/cerebro/cerebro-frenagem-custo.js, web/command-box/cerebro/cerebro-frenagem-trecho.js, web/command-box/cerebro/cerebro-gps-tv.js, web/command-box/cerebro/cerebro-pagina-volta.js, web/command-box/cerebro/cerebro-replay.js, web/command-box/cerebro/cerebro-tv-blocos-gps.js, web/command-box/cerebro/cerebro-tv-sinal.js, web/command-box/cerebro/cerebro-tv-visoes.js, web/command-box/cerebro/chegada-gps.js, web/command-box/cerebro/comparacao-replay.js, web/command-box/cerebro/delta-trecho-historico.js, web/command-box/cerebro/freadas-mapa.js, web/command-box/cerebro/frenagem-outras-sessoes.js, web/command-box/cerebro/hora-do-gps.js, web/command-box/cerebro/lado-do-g.js, web/command-box/cerebro/traseira-giro.js, web/command-box/cerebro/trecho-dourado.js, web/command-box/cerebro/trechos-volta.js, web/command-box/cerebro/troca-marcha-g.js, web/command-box/cerebro/velocidades-extremas.js, web/command-box/cerebro/volta-sozinha.js, web/command-box/pista-cb-polyline.js, web/command-box/replay-escolha.js, web/command-box/replay-tv.js, web/command-box/tipos-curva-brasilia.js, web/command-box/trechos-brasilia.js, web/command-box/video-tv.js
 (() => {
   var __defProp = Object.defineProperty;
@@ -4156,6 +4156,41 @@
     }
     return { sessoes, porTrecho, voltas, nSessoes: sessoes.length };
   }
+  function rankingRolagem(fr) {
+    const vazio = { ok: false, porCurva: [], somaS: null, metaS: ROLAGEM_NORMAL_S, perdaS: ROLAGEM_PERDA_S, perdaM: ROLAGEM_PERDA_M };
+    if (!fr || !fr.ok || !Array.isArray(fr.trechos)) return vazio;
+    const med = (xs) => {
+      if (!xs.length) return null;
+      const a = xs.slice().sort((x, y) => x - y), k = a.length >> 1;
+      return a.length % 2 ? a[k] : (a[k - 1] + a[k]) / 2;
+    };
+    const porCurva = fr.trechos.map((t) => {
+      const ps = t.passagens.filter((p) => p.valida && p.freou && p.rolagemCustaS != null);
+      const medianaS = ps.length ? r24(med(ps.map((p) => p.rolagemCustaS))) : null;
+      const medianaM = ps.length ? r19(med(ps.map((p) => p.rolagemM))) : null;
+      const ult = ps.reduce((a, p) => a == null || p.volta > a.volta ? p : a, null);
+      const nivel = medianaS == null ? null : medianaS > ROLAGEM_PERDA_S || medianaM > ROLAGEM_PERDA_M ? "perda" : medianaS > ROLAGEM_NORMAL_S ? "atencao" : "normal";
+      return {
+        i: t.i,
+        nome: t.nome,
+        n: ps.length,
+        medianaS,
+        medianaM,
+        nivel,
+        ultima: ult ? { volta: ult.volta, s: ult.rolagemCustaS, m: ult.rolagemM } : null
+      };
+    });
+    porCurva.sort((a, b) => (b.medianaS == null ? -1 : b.medianaS) - (a.medianaS == null ? -1 : a.medianaS) || a.i - b.i);
+    const comM = porCurva.filter((c) => c.medianaS != null);
+    return {
+      ok: comM.length > 0,
+      porCurva,
+      somaS: comM.length ? r24(comM.reduce((s, c) => s + c.medianaS, 0)) : null,
+      metaS: ROLAGEM_NORMAL_S,
+      perdaS: ROLAGEM_PERDA_S,
+      perdaM: ROLAGEM_PERDA_M
+    };
+  }
 
   // web/command-box/cerebro/cerebro-frenagem-custo.js
   var PONTOS_DA_PARABOLA = 25;
@@ -4400,7 +4435,15 @@
       maiorPeso: comPeso.length ? { nome: comPeso[comPeso.length - 1].nome, peso: comPeso[comPeso.length - 1].peso } : null,
       menorPeso: comPeso.length ? { nome: comPeso[0].nome, peso: comPeso[0].peso } : null
     };
-    return { ok: trechos.length > 0, motivo: trechos.length ? null : "nenhuma curva medida", minimo: MIN_TENDENCIA, igualS: IGUAL_S, trechos, resumo: resumo2 };
+    return {
+      ok: trechos.length > 0,
+      motivo: trechos.length ? null : "nenhuma curva medida",
+      minimo: MIN_TENDENCIA,
+      igualS: IGUAL_S,
+      trechos,
+      resumo: resumo2,
+      rolagem: rankingRolagem(frenagem)
+    };
   }
   var fmt = (v, casas) => (Math.round(v * 10 ** casas) / 10 ** casas).toFixed(casas).replace(".", ",");
   function vereditoDoTrecho2(t) {

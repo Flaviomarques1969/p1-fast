@@ -256,9 +256,10 @@ t('B das 5: enquadramento só delas, cercando as 5', P60.trechos.every(tr => { c
 
 // a tela web: as funções do Ponto ideal tiradas do HTML (piCurto … piCartao), com o mínimo de apoio de fora
 const iniT = html.indexOf('function piCurto('), fimT = html.indexOf('function htmlPontoIdeal(', iniT);
-const montarTela = (src) => new Function('numBR', 'MONO', 'esc', 'PI_COR', 'PI_PR', 'lerMatriz', 'trackD', 'aplicar', 'VB_TV',
-  src + '; return { piMapa, piGraficoA, piGraficoB, piCartao };')(numBRt, '', String, { curva: '#D4AF37', reta: '#38BDF8', ruim: '#FF8A7A', equilibrio: '#aaa' }, {},
-  () => ({ a: 1, b: 0, c: 0, d: 1, e: 0, f: 0 }), () => 'M0 0 L1000 1000', (m, x, y) => [x, y], '0 0 1000 1000');
+const montarTela = (src, layout) => new Function('numBR', 'MONO', 'esc', 'PI_COR', 'PI_PR', 'lerMatriz', 'trackD', 'aplicar', 'VB_TV', 'piLayout', 'PI_NIVEL',
+  src + '; return { piMapa, piGraficoA, piGraficoB, piCartao, piRolagem };')(numBRt, '', String, { curva: '#D4AF37', reta: '#38BDF8', ruim: '#FF8A7A', equilibrio: '#aaa' }, {},
+  () => ({ a: 1, b: 0, c: 0, d: 1, e: 0, f: 0 }), () => 'M0 0 L1000 1000', (m, x, y) => [x, y], '0 0 1000 1000',
+  layout || { cartoes: {}, rolagem: null, em: null }, { normal: '#3FE08C', atencao: '#D4AF37', perda: '#FF8A7A' });
 const fonteTela = html.slice(iniT, fimT), tela = iniT > 0 && fimT > iniT ? montarTela(fonteTela) : null;
 const conta = (svg, re) => (svg.match(re) || []).length;
 const elegA = (tr) => tr.passagens.filter(p => p.valida && p.freou && p.pisouM != null && p.deltaS != null);
@@ -309,6 +310,73 @@ const appModos = (tela, modelo) => /let cinco: \[Int\]\?; let validas: Int\?/.te
 t('app: mesmos dois modos (abre no Calor; A, B, mapa e tabela pelas 5 da conta; rótulo do A procura vaga)', appModos(swiftB, swiftCerebro));
 t('controle: app com a tabela de TODAS as passagens reprova', !appModos(swiftB.replace('ForEach(linhas, id: \\.volta)', 'ForEach(t.passagens, id: \\.volta)'), swiftCerebro));
 t('controle: app abrindo em «5 melhores» reprova', !appModos(swiftB.replace('== "cinco" ? "cinco" : "calor"', '== "calor" ? "calor" : "cinco"'), swiftCerebro));
+
+// ── 12. ROLAGEM · ONDE FOCAR + painéis arrastáveis (Flávio 10/11 manhã) ──
+// Ranking refeito aqui das passagens da Frenagem (mediana própria) e o painel/mapa DESENHADOS de verdade (funções do HTML).
+console.log('12. Rolagem · onde focar (ranking pela mediana) + posições arrastadas no mapa');
+const FONTE_TR = new URL('cerebro-frenagem-trecho.js', DIR), fonteTr = readFileSync(FONTE_TR, 'utf8');
+async function trechoDe(de, para) {
+  if (!fonteTr.includes(de)) throw new Error('mutação não achou: ' + de);
+  const arq = new URL('.mut-rolagem-' + process.pid + '-' + Math.random().toString(36).slice(2) + '.js', DIR);
+  writeFileSync(arq, fonteTr.replace(de, para));
+  try { return await import(arq.href); } finally { unlinkSync(arq); }
+}
+const medR = (xs) => { const a = xs.slice().sort((x, y) => x - y), k = Math.floor(a.length / 2); return a.length % 2 ? a[k] : (a[k - 1] + a[k]) / 2; };
+const reguaRol = () => fr.trechos.map(tf => { const ps = tf.passagens.filter(p => p.valida && p.freou && p.rolagemCustaS != null);
+    return { nome: tf.nome, med: ps.length ? Math.round(medR(ps.map(p => p.rolagemCustaS)) * 100) / 100 : null,
+      ult: ps.length ? ps.reduce((a, p) => (p.volta > a.volta ? p : a)).rolagemCustaS : null }; })
+  .filter(x => x.med != null).sort((a, b) => b.med - a.med);
+const RR = reguaRol();
+const rolBate = (RL) => !!RL && RL.ok && RR.length >= 3 && RL.porCurva.filter(c => c.medianaS != null).map(c => c.nome + '=' + c.medianaS + '/' + (c.ultima ? c.ultima.s : '-')).join()
+  === RR.map(x => x.nome + '=' + x.med + '/' + x.ult).join() && Math.abs(RL.somaS - RR.reduce((a, x) => a + x.med, 0)) < 0.011;
+t('ranking: por curva a MEDIANA da rolagem das válidas que frearam, maior primeiro, traço = última volta; soma = volta típica',
+  rolBate(P.rolagem), { conta: P.rolagem && P.rolagem.porCurva.map(c => [c.nome, c.medianaS]), regua: RR.map(x => [x.nome, x.med]) });
+t('31/10: o pacote do Ponto ideal leva o ranking (' + RR.length + ' curvas medidas, a maior = ' + (RR[0] && RR[0].nome) + ')', P.rolagem === undefined ? false : P.rolagem.metaS > 0);
+const trMedia = await trechoDe('ps.length ? r2(med(ps.map(p => p.rolagemCustaS))) : null', 'ps.length ? r2(ps.reduce((a, p) => a + p.rolagemCustaS, 0) / ps.length) : null');
+t('controle: ranking pela MÉDIA (em vez da mediana) reprova', !rolBate(trMedia.rankingRolagem(fr)));
+const trCresc = await trechoDe('porCurva.sort((a, b) => (b.medianaS', 'porCurva.sort((b, a) => (b.medianaS');
+t('controle: ranking com a MENOR rolagem em cima reprova', !rolBate(trCresc.rankingRolagem(fr)));
+
+// o painel desenhado: linhas na ordem do ranking, barra cresce com a mediana, traço da última nunca encosta no número
+const curtoR = (n) => String(n || '').replace(/^CURVA\s+(DA\s+|DO\s+)?/i, '');
+const painelBate = (T) => { if (!T) return false; const svg = T.piRolagem(P.rolagem, 0, 0, 1, null, P.trechos);
+  const nomes = [...svg.matchAll(/data-rol-curva="(.*?)">/g)].map(m => m[1]),   // (.*?)">: no teste esc = String, e o nome "S" tem aspas
+    barras = [...svg.matchAll(/data-rol-barra="[^"]*" x="([\d.]+)" y="[\d.]+" width="([\d.]+)"/g)].map(m => +m[1] + +m[2]);
+  const tracos = [...svg.matchAll(/<line x1="([\d.]+)" y1="[\d.]+" x2="[\d.]+" y2="[\d.]+" stroke="#F5F0E0"/g)].map(m => +m[1]);
+  const inicioNum = 360 - 14 - 'x,xx s'.length * 9;   // número alinhado à direita, mono 15 ≈ 9 por letra
+  return nomes.slice(0, RR.length).join() === RR.map(x => curtoR(x.nome)).join() && barras.length === RR.length
+    && barras.every((b, k) => k === 0 || b <= barras[k - 1] + 1e-6) && tracos.length === RR.length
+    && Math.max(...barras, ...tracos) + 8 <= inicioNum && svg.includes('meta ' + numBRt(P.rolagem.metaS, 2)); };
+t('painel: uma linha por curva na ordem do ranking, barra maior em cima, meta desenhada, traço longe do número', painelBate(tela));
+const telaColada = fonteTela.replace('bw = RW - 128 - 84,', 'bw = RW - 128 - 72,');
+t('controle: escala que encosta no número (versão de 10/11 00h40) reprova', telaColada !== fonteTela && !painelBate(montarTela(telaColada)));
+
+// posições arrastadas: o mapa usa a posição salva (deslocamento do ápice) e o QUADRO não muda com o arrasto
+const nm0 = curtoR(P.trechos[0].nome), ap0 = P.trechos[0].mapa.apice || P.trechos[0].mapa.entrada;
+const layArr = { cartoes: { [nm0]: [37, -41] }, rolagem: [120, 140], em: '2026-11-10T00:00:00Z' };
+const attr = (svg, k, a) => { const m = svg.match(new RegExp('data-arrastar="' + k.replace(/[.*+?^${}()|[\]\\"]/g, '\\$&') + '"[^>]*?' + a + '="([\\d.-]+)"')); return m ? +m[1] : NaN; };
+const caixaDe = (svg) => (svg.match(/data-caixa="([^"]+)"/) || [])[1];
+const posBate = (src) => { const T0 = montarTela(src), T1 = montarTela(src, layArr), s0 = T0.piMapa(P, 0, 'calor'), s1 = T1.piMapa(P, 0, 'calor');
+  return Math.abs(attr(s1, 'cartao:' + nm0, 'data-x0') - (ap0.x + 37)) < 0.11 && Math.abs(attr(s1, 'cartao:' + nm0, 'data-y0') - (ap0.y - 41)) < 0.11
+    && attr(s1, 'rolagem', 'data-x0') === 120 && attr(s1, 'rolagem', 'data-y0') === 140
+    && attr(s0, 'rolagem', 'data-x0') < 0 && !!caixaDe(s0) && caixaDe(s0) === caixaDe(s1); };
+t('mapa: cartão e painel ficam onde ele soltou e o enquadramento é o MESMO de antes do arrasto (o mapa não reescala)', posBate(fonteTela));
+const telaQuadroVelho = fonteTela.replace('var auto = arrumar({}, null)', 'var auto = arrumar(LAY.cartoes || {}, LAY.rolagem)');
+t('controle: quadro calculado das posições arrastadas (o mapa pulava ao soltar) reprova', telaQuadroVelho !== fonteTela && !posBate(telaQuadroVelho));
+t('fonte única das posições: web/command-box/layout-ponto-ideal.json no formato {cartoes, rolagem, em}', (() => { try { const j = JSON.parse(readFileSync(new URL('../web/command-box/layout-ponto-ideal.json', import.meta.url), 'utf8'));
+  return j && typeof j.cartoes === 'object' && 'rolagem' in j && 'em' in j; } catch (e) { return false; } })());
+
+// o app da Apple TV (fonte): lê P.rolagem do MESMO pacote, desenha o painel com a mesma escala e o mesmo quadro fixo, e leva
+// no pacote o MESMO arquivo de posições que a TV web grava
+const swiftTela12 = readFileSync(new URL('../ios/p1fast-tv/Sources/TelaPontoIdeal.swift', import.meta.url), 'utf8');
+const projYml = readFileSync(new URL('../ios/p1fast-tv/project.yml', import.meta.url), 'utf8');
+const appRolagem = (tela, modelo, yml) => /let rolagem: Rolagem\?/.test(modelo) && /let ok: Bool; let porCurva: \[Curva\]; let somaS: Double\?; let metaS: Double/.test(modelo)
+  && tela.includes('let auto = arrumar([:], nil), lay = LayoutPontoIdeal.doPacote, feito = arrumar(lay?.cartoes ?? [:], lay?.rolagem)')
+  && tela.includes('bw = RW - 128 - 84') && tela.includes('PainelRolagem(RL: RL, iSel: p.trechos[sel].i)')
+  && tela.includes('forResource: "layout-ponto-ideal", withExtension: "json"') && yml.includes('- path: ../../web/command-box/layout-ponto-ideal.json');
+t('app: painel da rolagem pelo pacote, mesmo quadro fixo da web e posições do MESMO arquivo (levado no pacote do app)', appRolagem(swiftTela12, swiftCerebro, projYml));
+t('controle: app com o quadro das posições arrastadas reprova', !appRolagem(swiftTela12.replace('let auto = arrumar([:], nil)', 'let auto = arrumar(lay?.cartoes ?? [:], lay?.rolagem)'), swiftCerebro, projYml));
+t('controle: app sem o arquivo de posições no pacote reprova', !appRolagem(swiftTela12, swiftCerebro, projYml.replace('- path: ../../web/command-box/layout-ponto-ideal.json', '')));
 
 console.log(`\n${ok} ok, ${fail} falha${fail === 1 ? '' : 's'}`);
 process.exit(fail ? 1 : 0);

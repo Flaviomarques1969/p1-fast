@@ -202,6 +202,14 @@ struct PontoIdeal: Decodable {
     let igualS: Double
     let trechos: [Trecho]
     let resumo: Resumo?
+    /// ROLAGEM · onde focar (10/11): rankingRolagem() da Frenagem — por curva a mediana da rolagem que custa das válidas que
+    /// frearam (maior primeiro), a da última volta e o nível; meta = troca de pedal. nil em pacote antigo.
+    struct Rolagem: Decodable {
+        struct Ult: Decodable { let volta: Int; let s: Double?; let m: Double? }
+        struct Curva: Decodable { let i: Int; let nome: String; let n: Int; let medianaS: Double?; let medianaM: Double?; let nivel: String?; let ultima: Ult? }
+        let ok: Bool; let porCurva: [Curva]; let somaS: Double?; let metaS: Double; let perdaS: Double; let perdaM: Double
+    }
+    let rolagem: Rolagem?
 }
 
 /// Resposta da porta P1TV.ponto / do replayTique 'ponto=<v>': mesma regra de versão da Frenagem (contador único do cérebro).

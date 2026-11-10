@@ -4,6 +4,7 @@
 //   POST /api/gravar/<arquivo>.webm  acrescenta o pedaço no fim do arquivo (como o notebook);
 //   GET  /api/gravar                  lista {pasta, arquivos:[{nome, bytes}]} (mesmo formato do notebook);
 //   GET  /api/gravar/<arquivo>.webm   devolve o arquivo (com Range).
+//   POST /api/layout-ponto-ideal       grava as posições dos painéis do Ponto ideal em web/command-box/layout-ponto-ideal.json.
 // /api/room NUNCA vai para a sala de vídeo de verdade (robô não ocupa vaga: reference_p1fast_robo_ocupa_vaga_sala_video).
 // Uso: node servidor-replay.mjs [porta=5207] [pastaDoVideo=./video-teste]
 import http from 'node:http';
@@ -54,6 +55,25 @@ http.createServer((req, res) => {
     return res.end(JSON.stringify(gravacoes ? { ok: true, roomName: 'bancada', emCurso: false, gravacoes } : { error: 'POST only' }));
   }
   if (p.startsWith('/video-nuvem/')) return servirArquivo(req, res, path.join(aqui, 'video-nuvem', path.basename(p)));
+  // POSIÇÕES DOS PAINÉIS do Ponto ideal (10/11): a TV web manda o que ele arrastou; grava na fonte única que o app também leva.
+  // Só aceita o formato {cartoes:{nome:[dx,dy]}, rolagem:null|[x,y], em} com números finitos; até 20 KB.
+  if (p === '/api/layout-ponto-ideal' && req.method === 'POST') {
+    let corpo = '';
+    req.on('data', (b) => { corpo += b; if (corpo.length > 20000) req.destroy(); });
+    req.on('end', () => {
+      let j = null;
+      try { j = JSON.parse(corpo); } catch {}
+      const par = (v) => Array.isArray(v) && v.length === 2 && v.every(Number.isFinite);
+      const ok = j && typeof j === 'object' && j.cartoes && typeof j.cartoes === 'object' && !Array.isArray(j.cartoes)
+        && Object.entries(j.cartoes).every(([k, v]) => k.length <= 40 && par(v)) && (j.rolagem == null || par(j.rolagem))
+        && (j.em == null || typeof j.em === 'string');
+      if (!ok) { res.writeHead(400, { 'Content-Type': 'application/json' }); return res.end('{"error":"formato invalido"}'); }
+      const limpo = { cartoes: Object.fromEntries(Object.entries(j.cartoes).map(([k, v]) => [k, v.map(Math.round)])), rolagem: j.rolagem ? j.rolagem.map(Math.round) : null, em: j.em || null };
+      fs.writeFileSync(path.join(RAIZ, 'web/command-box/layout-ponto-ideal.json'), JSON.stringify(limpo, null, 2) + '\n');
+      res.writeHead(200, { 'Content-Type': 'application/json' }); res.end('{"ok":true}');
+    });
+    return;
+  }
   if (p === '/api/gravar' || p.startsWith('/api/gravar/')) {
     const nome = p.slice('/api/gravar/'.length);
     if (req.method === 'POST') {

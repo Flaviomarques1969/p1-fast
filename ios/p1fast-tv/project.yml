@@ -57,6 +57,9 @@ targets:
       - path: Resources/Assets.xcassets
       - path: Resources/cerebro-tv.js
         buildPhase: resources
+      # posições dos painéis do mapa do Ponto ideal (10/11): fonte única = a MESMA que a TV web grava ao arrastar
+      - path: ../../web/command-box/layout-ponto-ideal.json
+        buildPhase: resources
       # foto do Bubi da tela inicial: a MESMA do menu do p1box (fonte única, não copiar)
       - path: ../../_design-reference/bubi.jpg
         buildPhase: resources

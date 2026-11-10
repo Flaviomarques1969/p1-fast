@@ -263,27 +263,53 @@ private struct MapaPontoIdeal: View {
             let mx = centros.map(\.0).reduce(0, +) / Double(max(1, centros.count))
             let my = centros.map(\.1).reduce(0, +) / Double(max(1, centros.count))
             let CW = 200.0, CH = 104.0
-            var postos: [(Double, Double)] = []
-            var cartoes: [(j: Int, g: (Double, Double), x0: Double, y0: Double)] = []
-            for (j, t) in p.trechos.enumerated() {
-                guard let a = t.mapa.apice ?? t.mapa.entrada else { continue }
-                let g = giro.aplicar(a.x, a.y)
-                let dx = g.0 - mx, dy = g.1 - my, n = max(1e-9, hypot(dx, dy))
-                var x0 = 0.0, y0 = 0.0, passoBusca = 0.0
-                repeat {
-                    x0 = g.0 + dx / n * (112 + passoBusca) - CW / 2
-                    y0 = g.1 + dy / n * (92 + passoBusca) - CH / 2
-                    passoBusca += 24
-                } while passoBusca < 600 && postos.contains { r in x0 < r.0 + CW + 8 && x0 + CW + 8 > r.0 && y0 < r.1 + CH + 8 && y0 + CH + 8 > r.1 }
-                postos.append((x0, y0))
-                cartoes.append((j, g, x0, y0))
-                cx0 = min(cx0, x0); cy0 = min(cy0, y0); cx1 = max(cx1, x0 + CW); cy1 = max(cy1, y0 + CH)
+            // painel ROLAGEM (piRolagem): desenhado em 360 × (96 + 30 por curva) e mostrado 1,5×
+            let RL = p.rolagem, RK = 1.5, RW = 360 * RK, RH = Double(RL?.ok == true ? 96 + (RL?.porCurva.count ?? 0) * 30 : 90) * RK
+            let vb = (cx0, cy0, cx1 - cx0, cy1 - cy0)
+            // arrumar(): 1º as posições que ele escolheu arrastando na TV web (layout-ponto-ideal.json, deslocamento do ápice
+            // pelo nome curto), 2º o painel da rolagem, 3º os automáticos sem encavalar — o MESMO arrumar() da web
+            func arrumar(_ salvos: [String: [Double]], _ rSalvo: [Double]?) -> (cartoes: [(j: Int, g: (Double, Double), x0: Double, y0: Double)], rp: (Double, Double), caixa: (Double, Double, Double, Double)) {
+                var ocup: [(Double, Double, Double, Double)] = [], pos: [Int: (Double, Double)] = [:]
+                for (j, t) in p.trechos.enumerated() {
+                    guard let a = t.mapa.apice ?? t.mapa.entrada, let sv = salvos[curto(t.nome)], sv.count == 2 else { continue }
+                    let g = giro.aplicar(a.x, a.y); pos[j] = (g.0 + sv[0], g.1 + sv[1]); ocup.append((g.0 + sv[0], g.1 + sv[1], CW, CH))
+                }
+                let rp = rSalvo.flatMap { $0.count == 2 ? ($0[0], $0[1]) : nil } ?? (vb.0 - RW - 24, vb.1 + vb.3 / 2 - RH / 2)
+                ocup.append((rp.0, rp.1, RW, RH))
+                var out: [(j: Int, g: (Double, Double), x0: Double, y0: Double)] = []
+                for (j, t) in p.trechos.enumerated() {
+                    guard let a = t.mapa.apice ?? t.mapa.entrada else { continue }
+                    let g = giro.aplicar(a.x, a.y)
+                    if let q = pos[j] { out.append((j, g, q.0, q.1)); continue }
+                    let dx = g.0 - mx, dy = g.1 - my, n = max(1e-9, hypot(dx, dy))
+                    var x0 = 0.0, y0 = 0.0, passoBusca = 0.0
+                    repeat {
+                        x0 = g.0 + dx / n * (112 + passoBusca) - CW / 2
+                        y0 = g.1 + dy / n * (92 + passoBusca) - CH / 2
+                        passoBusca += 24
+                    } while passoBusca < 600 && ocup.contains { r in x0 < r.0 + r.2 + 8 && x0 + CW + 8 > r.0 && y0 < r.1 + r.3 + 8 && y0 + CH + 8 > r.1 }
+                    ocup.append((x0, y0, CW, CH)); out.append((j, g, x0, y0))
+                }
+                let cx = (ocup.map(\.0).min() ?? 0, ocup.map(\.1).min() ?? 0, ocup.map { $0.0 + $0.2 }.max() ?? 0, ocup.map { $0.1 + $0.3 }.max() ?? 0)
+                return (out, rp, cx)
             }
-            let M = 10.0
-            cx0 -= M; cy0 -= M; cx1 += M; cy1 += M
-            let e = min(tam.width / (cx1 - cx0), tam.height / (cy1 - cy0))
+            // QUADRO = pista + arrumação AUTOMÁTICA (não muda com o arrasto); só cresce se algo arrastado sair do que se vê
+            let auto = arrumar([:], nil), lay = LayoutPontoIdeal.doPacote, feito = arrumar(lay?.cartoes ?? [:], lay?.rolagem)
+            let cartoes = feito.cartoes, rp = feito.rp
+            cx0 = min(cx0, auto.caixa.0); cy0 = min(cy0, auto.caixa.1); cx1 = max(cx1, auto.caixa.2); cy1 = max(cy1, auto.caixa.3)
+            let M = 10.0, ar = tam.width / tam.height
+            func enc(_ x: Double, _ y: Double, _ w: Double, _ h: Double) -> (Double, Double, Double, Double) {
+                w / h < ar ? (x - (h * ar - w) / 2, y, h * ar, h) : (x, y - (w / ar - h) / 2, w, w / ar)
+            }
+            var v = enc(cx0 - M, cy0 - M, cx1 - cx0 + 2 * M, cy1 - cy0 + 2 * M)
+            let ex = (feito.caixa.0 - M, feito.caixa.1 - M, feito.caixa.2 + M, feito.caixa.3 + M)
+            if ex.0 < v.0 || ex.1 < v.1 || ex.2 > v.0 + v.2 || ex.3 > v.1 + v.3 {
+                let x0 = min(v.0, ex.0), y0 = min(v.1, ex.1)
+                v = enc(x0, y0, max(v.0 + v.2, ex.2) - x0, max(v.1 + v.3, ex.3) - y0)
+            }
+            let e = tam.width / v.2
             var c = ctx
-            c.translateBy(x: (tam.width - (cx1 - cx0) * e) / 2 - cx0 * e, y: (tam.height - (cy1 - cy0) * e) / 2 - cy0 * e)
+            c.translateBy(x: -v.0 * e, y: -v.1 * e)
             c.scaleBy(x: e, y: e)
             let P = Pincel(ctx: c)
             // a pista: faixa larga de asfalto + linha fina
@@ -345,7 +371,55 @@ private struct MapaPontoIdeal: View {
                     P.texto("V\(v.volta)", k.x0 + 12 + Double(q) * bw + bw / 2, k.y0 + CH - 5, 14, PI.texto(0.5), .meio, mono: true)
                 }
             }
+            var cr = c
+            cr.translateBy(x: rp.0, y: rp.1); cr.scaleBy(x: RK, y: RK)
+            PainelRolagem(RL: RL, iSel: p.trechos[sel].i).pintar(Pincel(ctx: cr))
         }
+    }
+}
+
+/// posições salvas ao arrastar na TV web (fonte única web/command-box/layout-ponto-ideal.json, levada no pacote do app)
+private struct LayoutPontoIdeal: Decodable {
+    let cartoes: [String: [Double]]?; let rolagem: [Double]?
+    static let doPacote: LayoutPontoIdeal? = Bundle.main.url(forResource: "layout-ponto-ideal", withExtension: "json")
+        .flatMap { try? Data(contentsOf: $0) }.flatMap { try? JSONDecoder().decode(LayoutPontoIdeal.self, from: $0) }
+}
+
+// MARK: - ROLAGEM · onde focar (piRolagem, 360 × (96 + 30 por curva), mostrado 1,5×)
+
+private struct PainelRolagem {
+    let RL: PontoIdeal.Rolagem?
+    let iSel: Int
+    static func cor(_ n: String?) -> Color { n == "normal" ? PI.ideal : n == "atencao" ? PI.ouro2 : PI.ruim }
+
+    func pintar(_ P: Pincel) {
+        let RW = 360.0, RH = Double(RL?.ok == true ? 96 + (RL?.porCurva.count ?? 0) * 30 : 90)
+        let r = CGRect(x: 0, y: 0, width: RW, height: RH)
+        P.ret(r, rgb(2, 3, 10, 0.88), raio: 9); P.contorno(r, PI.texto(0.16), 1.2, raio: 9)
+        P.texto("ROLAGEM · ONDE FOCAR", 14, 26, 16, PI.texto(0.78), peso: .semibold, espaco: 2)
+        P.texto("nem freando nem acelerando · mediana por curva", 14, 46, 13, PI.texto(0.45))
+        guard let RL, RL.ok else { P.texto("sem rolagem medida ainda", 14, 72, 14, PI.texto(0.4)); return }
+        let bx = 128.0, bw = RW - 128 - 84   // 84 = número + folga: o traço da última volta nunca encosta no número
+        var mx = max(1, RL.perdaS * 1.5)
+        for c in RL.porCurva { mx = max(mx, c.medianaS ?? 0, c.ultima?.s ?? 0) }
+        func X(_ v: Double) -> Double { bx + min(1, v / mx) * bw }
+        let top = 60.0
+        for (k, c) in RL.porCurva.enumerated() {
+            let y = top + Double(k) * 30, sel = c.i == iSel
+            if sel { P.ret(CGRect(x: 6, y: y - 2, width: RW - 12, height: 26), rgb(212, 175, 55, 0.12), raio: 5) }
+            P.texto(curto(c.nome), 14, y + 16, 15, sel ? PI.ouro1 : PI.texto(1), peso: sel ? .semibold : .regular)
+            if let m = c.medianaS {
+                P.ret(CGRect(x: bx, y: y + 5, width: max(2, X(m) - bx), height: 12), PainelRolagem.cor(c.nivel).opacity(0.8), raio: 2)
+                if let u = c.ultima?.s { P.linha(X(u), y + 1, X(u), y + 21, PI.texto(1), 2) }
+                P.texto(numBR(m, casas: 2) + " s", RW - 14, y + 16, 15, PainelRolagem.cor(c.nivel), .fim, mono: true)
+            } else { P.texto("sem medida", RW - 14, y + 16, 13, PI.texto(0.4), .fim) }
+        }
+        let yb = top + Double(RL.porCurva.count) * 30
+        P.linha(X(RL.metaS), top - 4, X(RL.metaS), yb - 4, PI.ideal, 1.5, traco: [3, 3])
+        P.texto("meta " + numBR(RL.metaS, casas: 2), X(RL.metaS), yb + 10, 12, PI.ideal, .meio, mono: true)
+        P.texto((Text("volta típica: ").foregroundColor(PI.texto(0.55))
+                + Text(numBR(RL.somaS, casas: 1) + " s").fontWeight(.semibold).foregroundColor(PI.texto(1))
+                + Text(" rolando nas curvas · traço = última volta").foregroundColor(PI.texto(0.55))).font(sans(12)), 14, RH - 12)   // 12 (a web usa 13): a letra do app é mais larga e encostava na borda
     }
 }
 

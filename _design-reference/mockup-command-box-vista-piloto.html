@@ -10146,6 +10146,9 @@ html,body{
         raiz.style.setProperty('--tv-col', '0px');
         raiz.style.setProperty('--tv-cx', (innerWidth / 2) + 'px');
         raiz.style.setProperty('--tv-cy', ((innerHeight - hb - 52 * ev) / 2) + 'px');
+        // largura da visão LARGA (Ponto ideal, 10/11: «tem espaço dos dois lados da tela»): a janela inteira menos as margens
+        // de 2,8%, nunca menos que a composição (1389); a altura segue a mesma
+        raiz.style.setProperty('--tv-larg', Math.max(1389, innerWidth * (1 - 2 * 0.028) / (ev * 1.05694)) + 'px');
         return;
       }
       var e = Math.min(innerWidth / (1280 + 132), innerHeight / 720), col = 132 * e;
@@ -10324,7 +10327,10 @@ html,body{
   .pix-modo{padding-left:14px;border-left:1px solid var(--hairline);}
   .pix-resumo{margin-left:auto;font-size:12.5px;color:var(--text-2);white-space:nowrap;}
   .pix-resumo b{font:600 15px 'JetBrains Mono','SF Mono',Menlo,monospace;color:var(--text-1);margin:0 3px;}
-  .pix-grade{flex:1;min-height:0;display:grid;grid-template-columns:660px 1fr;gap:12px;}
+  .pix-grade{flex:1;min-height:0;display:grid;grid-template-columns:minmax(660px,1fr) 637px;gap:12px;}
+  .pix-mapa .pix-rot button{margin-left:auto;font:500 11px 'Helvetica Neue',sans-serif;letter-spacing:0;text-transform:none;color:var(--text-2);
+    background:transparent;border:1px solid rgba(245,240,224,.18);border-radius:5px;padding:2px 8px;cursor:pointer;}
+  .pix-mapa [data-arrastar]{cursor:grab;} .pix-mapa [data-arrastar].arrastando{cursor:grabbing;opacity:.9;}
   .pix-dir{min-width:0;min-height:0;display:grid;grid-template-rows:1fr 1fr;gap:12px;}
   .pix-baixo{min-width:0;min-height:0;display:grid;grid-template-columns:1fr 290px;gap:12px;}
   .pix-caixa{position:relative;min-width:0;min-height:0;background:rgba(245,240,224,.018);border:1px solid rgba(245,240,224,.06);border-radius:8px;padding:8px 10px;display:flex;flex-direction:column;gap:4px;}
@@ -10447,6 +10453,8 @@ html,body{
       var b = ev.target.closest('[data-visao]'); if(b) ir(b.getAttribute('data-visao'));
     });
     painel.addEventListener('click', function(ev){
+      if(semClique){ semClique = false; return; }
+      if(ev.target.closest('[data-pi-layout="auto"]')){ piLayout = { cartoes: {}, rolagem: null, em: null }; salvarLayout(); pintar(true); return; }
       if(ev.target.closest('[data-frx-acao="outras"]')){ ligarOutras(); return; }
       var bm = ev.target.closest('[data-pi-modo]');
       if(bm){ piModo = bm.getAttribute('data-pi-modo') === 'cinco' ? 'cinco' : 'calor'; pintar(true); return; }
@@ -10845,6 +10853,68 @@ html,body{
     //    Frenagem); esta camada SÓ desenha. Ouro = o que se perdeu NA CURVA, ciano = o que se perdeu NA RETA até a curva
     //    seguinte, verde = ponto/faixa ideal; prioridade: ciano a saída manda, ouro o tempo na curva manda.
     var PI_COR = { curva: '#D4AF37', reta: '#38BCFF', ideal: '#3FE08C', saida: '#38BCFF', tempo: '#D4AF37', equilibrio: 'rgba(245,240,224,.55)', ruim: '#FF8A7A' };
+    var PI_NIVEL = { normal: '#3FE08C', atencao: '#D4AF37', perda: '#FF8A7A' };
+    // POSIÇÕES DOS PAINÉIS NO MAPA (Flávio 10/11: «permita eu ajustar o lugar na tela dos painéis na pista»): arrastar com o
+    // mouse. Cartão de curva = deslocamento a partir do ápice (unidades do desenho da pista); painel da rolagem = posição.
+    // Fonte única = web/command-box/layout-ponto-ideal.json (o app da Apple TV leva o MESMO arquivo); o servidor de
+    // desenvolvimento grava nele (POST /api/layout-ponto-ideal); o navegador guarda uma cópia e vale a mais NOVA (campo em).
+    var PI_LAY_ARQ = '/web/command-box/layout-ponto-ideal.json', PI_LAY_API = '/api/layout-ponto-ideal', PI_LAY_LS = 'p1fast.pontoIdeal.layout';
+    var piLayout = { cartoes: {}, rolagem: null, em: null }, arrastando = null, semClique = false;
+    function layoutValido(j){ return j && typeof j === 'object' && j.cartoes && typeof j.cartoes === 'object' ? j : null; }
+    try { var lsLay = layoutValido(JSON.parse(localStorage.getItem(PI_LAY_LS))); if(lsLay) piLayout = lsLay; } catch(e){}
+    fetch(PI_LAY_ARQ, { cache: 'no-store' }).then(function(r){ return r.ok ? r.json() : null; }).then(function(j){
+      j = layoutValido(j);
+      if(j && (!piLayout.em || (j.em && j.em > piLayout.em))){ piLayout = j; pintar(true); }
+    }).catch(function(){});
+    function salvarLayout(){
+      piLayout.em = new Date().toISOString();
+      try { localStorage.setItem(PI_LAY_LS, JSON.stringify(piLayout)); } catch(e){}
+      fetch(PI_LAY_API, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(piLayout) }).catch(function(){});
+    }
+    // o mapa do Ponto ideal enche a caixa: a área desenhada (data-caixa) se abre na proporção da caixa (lados vazios = espaço)
+    function ajustarMapa(){
+      var svg = painel.querySelector('svg[data-pix="mapa"]'); if(!svg) return;
+      var c = (svg.getAttribute('data-caixa') || '').split(' ').map(Number), r = svg.getBoundingClientRect();
+      if(c.length !== 4 || !(r.width > 10 && r.height > 10)) return;
+      var ar = r.width / r.height, e = (svg.getAttribute('data-extra') || '').split(' ').map(Number);
+      var enc = function(x, y, w, h){ if(w / h < ar){ var nw = h * ar; x -= (nw - w) / 2; w = nw; } else { var nh = w / ar; y -= (nh - h) / 2; h = nh; } return [x, y, w, h]; };
+      var v = enc(c[0], c[1], c[2], c[3]);
+      if(e.length === 4 && (e[0] < v[0] || e[1] < v[1] || e[0] + e[2] > v[0] + v[2] || e[1] + e[3] > v[1] + v[3])){
+        var x0 = Math.min(v[0], e[0]), y0 = Math.min(v[1], e[1]); v = enc(x0, y0, Math.max(v[0] + v[2], e[0] + e[2]) - x0, Math.max(v[1] + v[3], e[1] + e[3]) - y0);
+      }
+      svg.setAttribute('viewBox', v.map(function(n){ return n.toFixed(1); }).join(' '));
+    }
+    addEventListener('resize', function(){ setTimeout(ajustarMapa, 50); });
+    painel.addEventListener('pointerdown', function(ev){
+      var g = ev.target.closest('[data-arrastar]'); if(!g || ev.button !== 0) return;
+      var svg = g.ownerSVGElement, m = svg && svg.getScreenCTM(); if(!m) return;
+      arrastando = { g: g, inv: m.inverse(), x: ev.clientX, y: ev.clientY, dx: 0, dy: 0, moveu: false, id: ev.pointerId };
+    });
+    addEventListener('pointermove', function(ev){
+      var a = arrastando; if(!a || ev.pointerId !== a.id) return;
+      var sx = ev.clientX - a.x, sy = ev.clientY - a.y;
+      if(!a.moveu && Math.hypot(sx, sy) < 4) return;
+      if(!a.moveu){ a.moveu = true; a.g.classList.add('arrastando'); }
+      a.dx = a.inv.a * sx + a.inv.c * sy; a.dy = a.inv.b * sx + a.inv.d * sy;
+      a.g.setAttribute('transform', 'translate(' + a.dx.toFixed(1) + ' ' + a.dy.toFixed(1) + ')');
+      ev.preventDefault();
+    });
+    addEventListener('pointerup', function(ev){
+      var a = arrastando; if(!a || ev.pointerId !== a.id) return;
+      arrastando = null;
+      if(!a.moveu) return;
+      semClique = true; setTimeout(function(){ semClique = false; }, 0);   // o soltar não vira clique de escolher curva
+      // congela TODAS as posições de agora (senão os automáticos se rearrumam em volta do que ele soltou) e aplica o arrasto
+      painel.querySelectorAll('[data-arrastar]').forEach(function(o){
+        var ko = o.getAttribute('data-arrastar'), ox = +o.getAttribute('data-x0'), oy = +o.getAttribute('data-y0');
+        if(ko === 'rolagem'){ if(!piLayout.rolagem) piLayout.rolagem = [Math.round(ox), Math.round(oy)]; }
+        else if(!piLayout.cartoes[ko.slice(7)]) piLayout.cartoes[ko.slice(7)] = [Math.round(ox - +o.getAttribute('data-gx')), Math.round(oy - +o.getAttribute('data-gy'))];
+      });
+      var x = +a.g.getAttribute('data-x0') + a.dx, y = +a.g.getAttribute('data-y0') + a.dy, k = a.g.getAttribute('data-arrastar');
+      if(k === 'rolagem') piLayout.rolagem = [Math.round(x), Math.round(y)];
+      else piLayout.cartoes[k.slice(7)] = [Math.round(x - +a.g.getAttribute('data-gx')), Math.round(y - +a.g.getAttribute('data-gy'))];
+      salvarLayout(); pintar(true);
+    });
     var PI_PR = { saida: 'a saída manda', tempo: 'o tempo na curva manda', equilibrio: 'saída e tempo pesam parecido' };
     function piCurto(n){ return String(n || '').replace(/^CURVA\s+(DA\s+|DO\s+)?/i, ''); }
     function piPasso(r){ var ps = [0.05, 0.1, 0.2, 0.5, 1, 2, 5]; for(var k = 0; k < ps.length; k++) if(r / ps[k] <= 6) return ps[k]; return 10; }
@@ -10857,7 +10927,34 @@ html,body{
         '<path d="' + d + '" transform="' + tr + '" fill="none" stroke="rgba(245,240,224,.30)" stroke-width="1.2" vector-effect="non-scaling-stroke"/>';
       var cs = P.trechos.map(function(t){ var a = t.mapa.apice || t.mapa.entrada; return a ? aplicar(m, a.x, a.y) : null; }).filter(Boolean);
       var cx = cs.reduce(function(a, g){ return a + g[0]; }, 0) / (cs.length || 1), cy = cs.reduce(function(a, g){ return a + g[1]; }, 0) / (cs.length || 1);
-      var cartoes = '', postos = [], caixa = [vb[0], vb[1], vb[0] + vb[2], vb[1] + vb[3]];
+      var cartoes = '', caixa = [vb[0], vb[1], vb[0] + vb[2], vb[1] + vb[3]], CW = 200, CH = 104;
+      // painel da rolagem desenhado em 360 × (96 + 30 por curva) e mostrado 1,5× (letra do tamanho da dos cartões)
+      var LAY = piLayout || {}, RL = P.rolagem && P.rolagem.porCurva ? P.rolagem : null, RK = 1.5, RW = 360 * RK, RH = (RL && RL.ok ? 96 + RL.porCurva.length * 30 : 90) * RK;
+      // 1º as posições que ele escolheu (arrastando); 2º o painel da rolagem; 3º os automáticos, sem encavalar em nenhum deles
+      function arrumar(salvos, rSalvo){
+        var pos = [], ocup = [];
+        P.trechos.forEach(function(t, j){
+          var a = t.mapa.apice || t.mapa.entrada, sv = salvos[piCurto(t.nome)]; if(!a || !sv || !isFinite(sv[0]) || !isFinite(sv[1])) return;
+          var g = aplicar(m, a.x, a.y); pos[j] = [g[0] + sv[0], g[1] + sv[1]]; ocup.push([pos[j][0], pos[j][1], CW, CH]);
+        });
+        var rp = rSalvo && isFinite(rSalvo[0]) && isFinite(rSalvo[1]) ? rSalvo : [vb[0] - RW - 24, vb[1] + vb[3] / 2 - RH / 2];
+        ocup.push([rp[0], rp[1], RW, RH]);
+        P.trechos.forEach(function(t, j){
+          var a = t.mapa.apice || t.mapa.entrada; if(!a || pos[j]) return;
+          var g = aplicar(m, a.x, a.y), dx = g[0] - cx, dy = g[1] - cy, n = Math.hypot(dx, dy) || 1, x0, y0, passo = 0;
+          do {
+            x0 = g[0] + dx / n * (112 + passo) - CW / 2; y0 = g[1] + dy / n * (92 + passo) - CH / 2; passo += 24;
+          } while(passo < 600 && ocup.some(function(r){ return x0 < r[0] + r[2] + 8 && x0 + CW + 8 > r[0] && y0 < r[1] + r[3] + 8 && y0 + CH + 8 > r[1]; }));
+          pos[j] = [x0, y0]; ocup.push([x0, y0, CW, CH]);
+        });
+        var cx2 = [Infinity, Infinity, -Infinity, -Infinity];
+        ocup.forEach(function(r){ cx2[0] = Math.min(cx2[0], r[0]); cx2[1] = Math.min(cx2[1], r[1]); cx2[2] = Math.max(cx2[2], r[0] + r[2]); cx2[3] = Math.max(cx2[3], r[1] + r[3]); });
+        return { pos: pos, rp: rp, caixa: cx2 };
+      }
+      // QUADRO (Flávio 10/11, arrastar): o enquadramento nasce da pista + arrumação AUTOMÁTICA, que não muda com o arrasto —
+      // assim o mapa não reescala nem desliza quando ele solta um painel; só cresce (data-extra) se algo sair do quadro.
+      var auto = arrumar({}, null), feito = arrumar(LAY.cartoes || {}, LAY.rolagem), pos = feito.pos, rp = feito.rp;
+      caixa = [Math.min(caixa[0], auto.caixa[0]), Math.min(caixa[1], auto.caixa[1]), Math.max(caixa[2], auto.caixa[2]), Math.max(caixa[3], auto.caixa[3])];
       P.trechos.forEach(function(t, j){
         var a = t.mapa.apice || t.mapa.entrada; if(!a) return;
         var g = aplicar(m, a.x, a.y), cor = PI_COR[t.prioridade] || PI_COR.equilibrio, eSel = j === i;
@@ -10868,16 +10965,10 @@ html,body{
         if(t.mapa.ideal){ var gi = aplicar(m, t.mapa.ideal.x, t.mapa.ideal.y);
           s += '<circle data-pix="ideal" cx="' + gi[0].toFixed(1) + '" cy="' + gi[1].toFixed(1) + '" r="7" fill="#3FE08C" stroke="#02030A" stroke-width="2.5"/>'; }
         s += '<circle cx="' + g[0].toFixed(1) + '" cy="' + g[1].toFixed(1) + '" r="' + (eSel ? 15 : 11) + '" fill="none" stroke="' + cor + '" stroke-width="' + (eSel ? 3.5 : 2.2) + '"/>';
-        // cartão da TENDÊNCIA do trecho (custo de cada volta, em ordem) — para fora da pista, sem encavalar nos outros
-        var dx = g[0] - cx, dy = g[1] - cy, n = Math.hypot(dx, dy) || 1, CW = 200, CH = 104, x0, y0, passo = 0;
-        do {
-          var px = g[0] + dx / n * (112 + passo), py = g[1] + dy / n * (92 + passo);
-          x0 = px - CW / 2; y0 = py - CH / 2; passo += 24;
-        } while(passo < 600 && postos.some(function(r){ return x0 < r[0] + r[2] + 8 && x0 + CW + 8 > r[0] && y0 < r[1] + r[3] + 8 && y0 + CH + 8 > r[1]; }));
-        postos.push([x0, y0, CW, CH]);
-        caixa[0] = Math.min(caixa[0], x0); caixa[1] = Math.min(caixa[1], y0); caixa[2] = Math.max(caixa[2], x0 + CW); caixa[3] = Math.max(caixa[3], y0 + CH);
+        // cartão da TENDÊNCIA do trecho — na posição escolhida (arrastar) ou na automática (para fora da pista, sem encavalar)
+        var x0 = pos[j][0], y0 = pos[j][1];
         var ax = Math.max(x0, Math.min(x0 + CW, g[0])), ay = Math.max(y0, Math.min(y0 + CH, g[1]));
-        cartoes += '<g data-curva="' + j + '" style="cursor:pointer"><line x1="' + g[0].toFixed(1) + '" y1="' + g[1].toFixed(1) + '" x2="' + ax.toFixed(1) + '" y2="' + ay.toFixed(1) + '" stroke="' + cor + '" stroke-opacity=".45" stroke-width="1.5"/>' +
+        cartoes += '<g data-curva="' + j + '" data-arrastar="cartao:' + esc(piCurto(t.nome)) + '" data-x0="' + x0.toFixed(1) + '" data-y0="' + y0.toFixed(1) + '" data-gx="' + g[0].toFixed(1) + '" data-gy="' + g[1].toFixed(1) + '"><line x1="' + g[0].toFixed(1) + '" y1="' + g[1].toFixed(1) + '" x2="' + ax.toFixed(1) + '" y2="' + ay.toFixed(1) + '" stroke="' + cor + '" stroke-opacity=".45" stroke-width="1.5"/>' +
           '<rect x="' + x0.toFixed(1) + '" y="' + y0.toFixed(1) + '" width="' + CW + '" height="' + CH + '" rx="9" fill="rgba(2,3,10,.88)" stroke="' + (eSel ? '#D4AF37' : 'rgba(245,240,224,.16)') + '" stroke-width="' + (eSel ? 2.5 : 1.2) + '"/>' +
           '<text x="' + (x0 + 12).toFixed(1) + '" y="' + (y0 + 27).toFixed(1) + '" font-size="22" font-weight="600" fill="' + (eSel ? '#E8C766' : '#F5F0E0') + '" font-family="Helvetica Neue, sans-serif">' + esc(piCurto(t.nome)) + '</text>';
         var dl = t.ultima && t.ultima.deixouS != null ? t.ultima.deixouS : null;
@@ -10909,8 +11000,44 @@ html,body{
         });
         cartoes += '</g>';
       });
-      var M = 10, vbN = (caixa[0] - M).toFixed(1) + ' ' + (caixa[1] - M).toFixed(1) + ' ' + (caixa[2] - caixa[0] + 2 * M).toFixed(1) + ' ' + (caixa[3] - caixa[1] + 2 * M).toFixed(1);
-      return s.replace('viewBox="' + VB_TV + '"', 'viewBox="' + vbN + '"') + cartoes + '</svg>';
+      cartoes += piRolagem(RL, rp[0], rp[1], RK, P.trechos[i] ? P.trechos[i].i : null, P.trechos);
+      var M = 10, txt = function(c){ return (c[0] - M).toFixed(1) + ' ' + (c[1] - M).toFixed(1) + ' ' + (c[2] - c[0] + 2 * M).toFixed(1) + ' ' + (c[3] - c[1] + 2 * M).toFixed(1); };
+      var vbN = txt(caixa), ex = feito.caixa, cabe = ex[0] >= caixa[0] && ex[1] >= caixa[1] && ex[2] <= caixa[2] && ex[3] <= caixa[3];
+      if(!cabe) vbN = txt([Math.min(caixa[0], ex[0]), Math.min(caixa[1], ex[1]), Math.max(caixa[2], ex[2]), Math.max(caixa[3], ex[3])]);
+      return s.replace('viewBox="' + VB_TV + '"', 'viewBox="' + vbN + '" data-caixa="' + txt(caixa) + '" data-extra="' + txt(ex) + '"') + cartoes + '</svg>';
+    }
+    // ROLAGEM · onde focar (Flávio 10/11: «gráfico de rolagem (nem acelerando e nem freando) no ranking onde focar para buscar
+    // zerar»): uma linha por curva, maior rolagem em cima; barra = mediana das voltas válidas (cor = nível), traço branco = a
+    // última volta, linha verde = meta (troca de pedal). A conta é da Frenagem (rankingRolagem); aqui só desenha. Arrastável.
+    function piRolagem(RL, gx, gy, K, iSel, trechos){
+      var x0 = 0, y0 = 0, RW = 360, RH = RL && RL.ok ? 96 + RL.porCurva.length * 30 : 90;   // coordenadas locais
+      var MONOF = 'font-family="JetBrains Mono, SF Mono, Menlo, monospace"';
+      var h = '<g data-pix="rolagem" data-arrastar="rolagem" data-x0="' + gx.toFixed(1) + '" data-y0="' + gy.toFixed(1) + '"><g transform="translate(' + gx.toFixed(1) + ' ' + gy.toFixed(1) + ') scale(' + K + ')">' +
+        '<rect x="' + x0.toFixed(1) + '" y="' + y0.toFixed(1) + '" width="' + RW + '" height="' + RH + '" rx="9" fill="rgba(2,3,10,.88)" stroke="rgba(245,240,224,.16)" stroke-width="1.2"/>' +
+        '<text x="' + (x0 + 14).toFixed(1) + '" y="' + (y0 + 26).toFixed(1) + '" font-size="16" font-weight="600" letter-spacing="2" fill="rgba(245,240,224,.78)" font-family="Helvetica Neue, sans-serif">ROLAGEM · ONDE FOCAR</text>' +
+        '<text x="' + (x0 + 14).toFixed(1) + '" y="' + (y0 + 46).toFixed(1) + '" font-size="13" fill="rgba(245,240,224,.45)" font-family="Helvetica Neue, sans-serif">nem freando nem acelerando · mediana por curva</text>';
+      if(!RL || !RL.ok) return h + '<text x="' + (x0 + 14).toFixed(1) + '" y="' + (y0 + 72).toFixed(1) + '" font-size="14" fill="rgba(245,240,224,.4)" font-family="Helvetica Neue, sans-serif">sem rolagem medida ainda</text></g></g>';
+      var bx = x0 + 128, bw = RW - 128 - 84,   // 84 = número + folga: o traço da última volta nunca encosta no número
+      mx = Math.max(1, RL.perdaS * 1.5);
+      RL.porCurva.forEach(function(c){ mx = Math.max(mx, c.medianaS || 0, c.ultima ? c.ultima.s || 0 : 0); });
+      var X = function(v){ return bx + Math.min(1, v / mx) * bw; }, top = y0 + 60;
+      RL.porCurva.forEach(function(c, k){
+        var y = top + k * 30, j = trechos.findIndex(function(t){ return t.i === c.i; }), sel = c.i === iSel;
+        h += '<g data-curva="' + j + '" data-rol-curva="' + esc(piCurto(c.nome)) + '">' +
+          (sel ? '<rect x="' + (x0 + 6).toFixed(1) + '" y="' + (y - 2).toFixed(1) + '" width="' + (RW - 12) + '" height="26" rx="5" fill="rgba(212,175,55,.12)"/>' : '') +
+          '<text x="' + (x0 + 14).toFixed(1) + '" y="' + (y + 16).toFixed(1) + '" font-size="15" font-weight="' + (sel ? 600 : 400) + '" fill="' + (sel ? '#E8C766' : '#F5F0E0') + '" font-family="Helvetica Neue, sans-serif">' + esc(piCurto(c.nome)) + '</text>';
+        if(c.medianaS != null){
+          h += '<rect data-rol-barra="' + c.medianaS + '" x="' + bx.toFixed(1) + '" y="' + (y + 5).toFixed(1) + '" width="' + Math.max(2, X(c.medianaS) - bx).toFixed(1) + '" height="12" rx="2" fill="' + (PI_NIVEL[c.nivel] || PI_NIVEL.perda) + '" fill-opacity=".8"/>' +
+            (c.ultima && c.ultima.s != null ? '<line x1="' + X(c.ultima.s).toFixed(1) + '" y1="' + (y + 1).toFixed(1) + '" x2="' + X(c.ultima.s).toFixed(1) + '" y2="' + (y + 21).toFixed(1) + '" stroke="#F5F0E0" stroke-width="2"/>' : '') +
+            '<text x="' + (x0 + RW - 14).toFixed(1) + '" y="' + (y + 16).toFixed(1) + '" text-anchor="end" font-size="15" fill="' + (PI_NIVEL[c.nivel] || '#F5F0E0') + '" ' + MONOF + '>' + numBR(c.medianaS, 2) + ' s</text>';
+        } else h += '<text x="' + (x0 + RW - 14).toFixed(1) + '" y="' + (y + 16).toFixed(1) + '" text-anchor="end" font-size="13" fill="rgba(245,240,224,.4)" font-family="Helvetica Neue, sans-serif">sem medida</text>';
+        h += '</g>';
+      });
+      var yb = top + RL.porCurva.length * 30;
+      h += '<line x1="' + X(RL.metaS).toFixed(1) + '" y1="' + (top - 4).toFixed(1) + '" x2="' + X(RL.metaS).toFixed(1) + '" y2="' + (yb - 4).toFixed(1) + '" stroke="#3FE08C" stroke-width="1.5" stroke-dasharray="3 3"/>' +
+        '<text x="' + X(RL.metaS).toFixed(1) + '" y="' + (yb + 10).toFixed(1) + '" text-anchor="middle" font-size="12" fill="#3FE08C" ' + MONOF + '>meta ' + numBR(RL.metaS, 2) + '</text>' +
+        '<text x="' + (x0 + 14).toFixed(1) + '" y="' + (y0 + RH - 12).toFixed(1) + '" font-size="13" fill="rgba(245,240,224,.55)" font-family="Helvetica Neue, sans-serif">volta típica: <tspan font-weight="600" fill="#F5F0E0">' + numBR(RL.somaS, 1) + ' s</tspan> rolando nas curvas · traço = última volta</text>';
+      return h + '</g></g>';
     }
     // A · ponto de freada × CUSTO (s acima da melhor), com a pilha curva (ouro) + reta (ciano)
     function piGraficoA(t, P, modo){
@@ -11082,7 +11209,8 @@ html,body{
         return '<button type="button" data-pi-modo="' + m[0] + '" class="' + (piModo === m[0] ? 'sel' : '') + '">' + m[1] + '</button>'; }).join('');
       h += '</div>' + (R.deixouS != null ? '<span class="pix-resumo" data-pix="resumo">a V' + R.ultimaVolta + ' deixou<b>' + numBR(R.deixouS, 2) + ' s</b>em ponto de freada nas ' + P.trechos.length + ' curvas</span>' : '') + '</div>';
       h += '<div class="pix-grade">' +
-        '<div class="pix-caixa pix-mapa"><div class="pix-rot">Tendência por trecho<small>' + (piModo === 'cinco' ? 'as 5 melhores passagens, da melhor para a 5ª · barra = custo acima da melhor' : 'todas as passagens, em ordem · verde = na melhor, vermelho mais forte = mais longe') + '</small></div>' + piMapa(P, i, piModo) + '</div>' +
+        '<div class="pix-caixa pix-mapa"><div class="pix-rot">Tendência por trecho<small>' + (piModo === 'cinco' ? 'as 5 melhores passagens, da melhor para a 5ª · barra = custo acima da melhor' : 'todas as passagens, em ordem · verde = na melhor, vermelho mais forte = mais longe') + ' · arraste os painéis</small>' +
+          '<button type="button" data-pi-layout="auto"' + ((piLayout.rolagem || Object.keys(piLayout.cartoes || {}).length) ? '' : ' style="visibility:hidden" tabindex="-1"') + '>posições automáticas</button>' + '</div>' + piMapa(P, i, piModo) + '</div>' +
         '<div class="pix-dir"><div class="pix-caixa pix-a">' + piGraficoA(t, P, piModo) + '</div>' +
         '<div class="pix-baixo"><div class="pix-caixa pix-b">' + piGraficoB(t, piModo) + '</div>' +
         '<div class="pix-caixa pix-cartao">' + piCartao(t, P) + '</div></div></div></div>';
@@ -11176,7 +11304,9 @@ html,body{
     }
 
     function pintar(forcar){
+      if(arrastando && arrastando.moveu) return;   // no meio do arrasto o desenho não se refaz por baixo do mouse
       raiz.classList.toggle('tv-fora-geral', visao !== 'geral');
+      painel.classList.toggle('tvv-largo', visao === 'ponto');
       Array.prototype.forEach.call(col.querySelectorAll('[data-visao]'), function(b){
         var at = b.getAttribute('data-visao') === visao;
         b.classList.toggle('ativa', at);
@@ -11190,7 +11320,7 @@ html,body{
       else if(visao === 'motor') html = htmlMotor(snap);
       else html = htmlSuspensao(snap);
       html = '<div data-tvv-visao="' + visao + '" style="height:100%">' + html + '</div>';
-      if(forcar || html !== ultimoHtml){ ultimoHtml = html; painel.innerHTML = html; }
+      if(forcar || html !== ultimoHtml){ ultimoHtml = html; painel.innerHTML = html; if(visao === 'ponto') ajustarMapa(); }
     }
     window.__tvVisoes = { atual: function(){ return visao; }, ir: ir, pintar: pintar };
     pintar(true);
@@ -11469,6 +11599,8 @@ html,body{
   /* 09/11 21h (Flávio: «há um espaço dos dois lados da tela na aba frenagem»): a caixa das visões passa a ter a LARGURA da
      composição (1468 ÷ 1,05694 = 1389 × 720 → 1468 × 761 na tela), sem as duas faixas vazias dos lados. */
   html.modo-tv.pv-arranjo.tv-fora-geral .tv-visao{width:1389px;transform:translate(-50%,-50%) scale(calc(var(--tv-escala,1) * 1.05694));}
+  /* 10/11 (Flávio: «tem espaço dos dois lados da tela»): o Ponto ideal ocupa a largura da janela; o que sobra vai para o mapa */
+  html.modo-tv.pv-arranjo.tv-fora-geral .tv-visao.tvv-largo{width:var(--tv-larg,1389px);}
 
   /* peças novas (só existem neste modo) */
   .aq-volta,.aq-voltas,.aq-quadro,.aq-freada,.aq-fnum,.aq-pos,.aq-stint{display:none;}

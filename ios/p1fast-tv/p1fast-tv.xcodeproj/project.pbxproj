@@ -8,6 +8,7 @@
 
 /* Begin PBXBuildFile section */
 		013E4D6A05C39CC4801D947D /* bubi.jpg in Resources */ = {isa = PBXBuildFile; fileRef = 056A35C4439CBBB398120A40 /* bubi.jpg */; };
+		060EDB8D7A349FDC5091CA29 /* layout-ponto-ideal.json in Resources */ = {isa = PBXBuildFile; fileRef = 1D0A3DD81DDA7512B0990D2A /* layout-ponto-ideal.json */; };
 		2589B257F201AE6E3F416B10 /* carro-traseira-freio.png in Resources */ = {isa = PBXBuildFile; fileRef = 0A22DF0DD4C7F8BDC9895404 /* carro-traseira-freio.png */; };
 		30984A2E8143556D4C2609E1 /* TelaPontoIdeal.swift in Sources */ = {isa = PBXBuildFile; fileRef = 99BC8B694B073FAD05FB0BE5 /* TelaPontoIdeal.swift */; };
 		3311AB66E970F2454C9A28F5 /* Cerebro.swift in Sources */ = {isa = PBXBuildFile; fileRef = CF9725CE8AE4823B7E91D61F /* Cerebro.swift */; };
@@ -41,6 +42,7 @@
 		11C2BE0DDCCA552706C34155 /* TelaGeral.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TelaGeral.swift; sourceTree = "<group>"; };
 		1223B6BD4DDF6DD98C01632A /* ArquivoReplay.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ArquivoReplay.swift; sourceTree = "<group>"; };
 		17FC6A6D4D9E991AB8FF4C95 /* P1FastTVApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = P1FastTVApp.swift; sourceTree = "<group>"; };
+		1D0A3DD81DDA7512B0990D2A /* layout-ponto-ideal.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = "layout-ponto-ideal.json"; sourceTree = "<group>"; };
 		29145F43DBF0963D5FECCF9B /* carro-traseira.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "carro-traseira.png"; sourceTree = "<group>"; };
 		4294F5C2EBF7B043AB29EACF /* VideoAoVivo.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VideoAoVivo.swift; sourceTree = "<group>"; };
 		4BE63EFC19C71A66161B0535 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
@@ -94,10 +96,27 @@
 			);
 			sourceTree = "<group>";
 		};
+		873253DDFD050D17FA226E47 /* command-box */ = {
+			isa = PBXGroup;
+			children = (
+				1D0A3DD81DDA7512B0990D2A /* layout-ponto-ideal.json */,
+			);
+			path = "command-box";
+			sourceTree = "<group>";
+		};
+		89D652D91412D0F25FC60809 /* web */ = {
+			isa = PBXGroup;
+			children = (
+				873253DDFD050D17FA226E47 /* command-box */,
+			);
+			path = web;
+			sourceTree = "<group>";
+		};
 		9D8C58BFC109CC6C8A386DB9 /* tv-box-aovivo */ = {
 			isa = PBXGroup;
 			children = (
 				B4C6E079E8433F49807C8374 /* _design-reference */,
+				89D652D91412D0F25FC60809 /* web */,
 			);
 			name = "tv-box-aovivo";
 			path = ../..;
@@ -227,6 +246,7 @@
 				2589B257F201AE6E3F416B10 /* carro-traseira-freio.png in Resources */,
 				C2747273ACE423B00BCF0A92 /* carro-traseira.png in Resources */,
 				7B811E97DF5C841F9B77076E /* cerebro-tv.js in Resources */,
+				060EDB8D7A349FDC5091CA29 /* layout-ponto-ideal.json in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

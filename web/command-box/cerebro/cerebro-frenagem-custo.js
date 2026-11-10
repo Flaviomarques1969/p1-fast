@@ -38,7 +38,7 @@
 // só DESENHAM. Coordenadas x,y = as mesmas do mapa da Visão geral (perfil da volta).
 // ============================================================================
 
-import { IGUAL_S, MIN_TENDENCIA, FREOU_NO_PONTO_M } from './cerebro-frenagem-trecho.js';
+import { IGUAL_S, MIN_TENDENCIA, FREOU_NO_PONTO_M, rankingRolagem } from './cerebro-frenagem-trecho.js';
 import { msParaKmh } from '../../../src/domain/velocidade.js';   // conversão única m/s → km/h (trava de arquitetura)
 
 export { IGUAL_S, MIN_TENDENCIA };
@@ -256,7 +256,9 @@ export function analisarPontoIdeal(pagina, frenagem) {
     maiorPeso: comPeso.length ? { nome: comPeso[comPeso.length - 1].nome, peso: comPeso[comPeso.length - 1].peso } : null,
     menorPeso: comPeso.length ? { nome: comPeso[0].nome, peso: comPeso[0].peso } : null,
   };
-  return { ok: trechos.length > 0, motivo: trechos.length ? null : 'nenhuma curva medida', minimo: MIN_TENDENCIA, igualS: IGUAL_S, trechos, resumo };
+  // ranking da rolagem (painel no mapa, 10/11): a conta mora na Frenagem (rankingRolagem); aqui só entra no pacote
+  return { ok: trechos.length > 0, motivo: trechos.length ? null : 'nenhuma curva medida', minimo: MIN_TENDENCIA, igualS: IGUAL_S, trechos, resumo,
+    rolagem: rankingRolagem(frenagem) };
 }
 
 const fmt = (v, casas) => (Math.round(v * 10 ** casas) / 10 ** casas).toFixed(casas).replace('.', ',');

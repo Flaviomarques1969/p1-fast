@@ -409,4 +409,32 @@ export function juntarOutrasSessoes(lista, idAtual) {
   return { sessoes, porTrecho, voltas, nSessoes: sessoes.length };
 }
 
-export default { analisarFrenagemPorTrecho, extratoFrenagem, juntarOutrasSessoes };
+/**
+ * RANKING DA ROLAGEM (Flávio 10/11: «gráfico de rolagem (nem acelerando e nem freando) no ranking onde focar para buscar
+ * zerar»). Por curva, a MEDIANA da rolagem que custa (rolagemCustaS: do soltou até a retomada, sem o meio de curva no
+ * limite) das voltas VÁLIDAS que frearam, e a da ÚLTIMA volta válida; ordem = maior rolagem primeiro (onde focar).
+ * Meta = ROLAGEM_NORMAL_S (a troca do freio para o acelerador); acima de ROLAGEM_PERDA_S ou ROLAGEM_PERDA_M = perda.
+ * somaS = soma das medianas = quanto a volta típica passa rolando nas curvas. Curva sem medida fica no fim, com n = 0.
+ * Sem sensor de pedal (motor desligado): «rolagem» = carro sem frear e sem ganhar mais de +0,08 G; acelerador parcial
+ * de manutenção também cai aqui.
+ */
+export function rankingRolagem(fr) {
+  const vazio = { ok: false, porCurva: [], somaS: null, metaS: ROLAGEM_NORMAL_S, perdaS: ROLAGEM_PERDA_S, perdaM: ROLAGEM_PERDA_M };
+  if (!fr || !fr.ok || !Array.isArray(fr.trechos)) return vazio;
+  const med = (xs) => { if (!xs.length) return null; const a = xs.slice().sort((x, y) => x - y), k = a.length >> 1; return a.length % 2 ? a[k] : (a[k - 1] + a[k]) / 2; };
+  const porCurva = fr.trechos.map(t => {
+    const ps = t.passagens.filter(p => p.valida && p.freou && p.rolagemCustaS != null);
+    const medianaS = ps.length ? r2(med(ps.map(p => p.rolagemCustaS))) : null;
+    const medianaM = ps.length ? r1(med(ps.map(p => p.rolagemM))) : null;
+    const ult = ps.reduce((a, p) => (a == null || p.volta > a.volta ? p : a), null);
+    const nivel = medianaS == null ? null : (medianaS > ROLAGEM_PERDA_S || medianaM > ROLAGEM_PERDA_M) ? 'perda' : medianaS > ROLAGEM_NORMAL_S ? 'atencao' : 'normal';
+    return { i: t.i, nome: t.nome, n: ps.length, medianaS, medianaM, nivel,
+      ultima: ult ? { volta: ult.volta, s: ult.rolagemCustaS, m: ult.rolagemM } : null };
+  });
+  porCurva.sort((a, b) => (b.medianaS == null ? -1 : b.medianaS) - (a.medianaS == null ? -1 : a.medianaS) || a.i - b.i);
+  const comM = porCurva.filter(c => c.medianaS != null);
+  return { ok: comM.length > 0, porCurva, somaS: comM.length ? r2(comM.reduce((s, c) => s + c.medianaS, 0)) : null,
+    metaS: ROLAGEM_NORMAL_S, perdaS: ROLAGEM_PERDA_S, perdaM: ROLAGEM_PERDA_M };
+}
+
+export default { analisarFrenagemPorTrecho, extratoFrenagem, juntarOutrasSessoes, rankingRolagem };
