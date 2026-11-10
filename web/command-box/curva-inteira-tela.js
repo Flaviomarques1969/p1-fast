@@ -7,15 +7,18 @@
 // ARRANJO (Flávio 10/11 15h1x: «não deveríamos ver bem grande o formato da frenagem realizada em gráfico (pressão -
 // força) aplicadas e o ideal para aquela curva?»):
 //   ESQUERDA (a coluna larga) = FORMATO DA FREADA da curva escolhida, grande: força de freada (G do RaceBox, para cima =
-//     mais freio) × metros da linha de entrada — o IDEAL (a melhor passagem dele, verde) por baixo da FEITA (laranja, a
+//     mais freio) × metros da linha de entrada — a MELHOR (a passagem dele de menor custo, verde) e a FEITA (laranja, a
 //     comparada mais recente; os botões trocam), com pisou · pico · soltou de cada uma; a velocidade no MESMO eixo por
-//     baixo; e a tabela ideal × feita × diferença (e o ideal teórico, quando o Ponto ideal o traz).
+//     baixo; e a tabela melhor × feita × diferença (e o teórico, quando o Ponto ideal o traz).
+//   NOME (Flávio 10/11 15h48, na janela do Ponto ideal: «ponto ideal é um ponto teórico», não «o melhor ponto já passado
+//     pelo piloto»): a linha verde é uma passagem REAL dele e por isso se chama MELHOR — nunca «ideal». De onde sai o
+//     ideal teórico é decisão dele (painel da janela do Ponto ideal); aqui só se repassa o que o pacote do Ponto ideal traz.
 //   DIREITA = o que já existia, menor: soma da volta + onde focar + mapa das pernas; embaixo o tempo perdido acumulado
 //     e o cartão do pedaço que mais custa.
 // Os gráficos ENCHEM a caixa em qualquer proporção de tela (TV 16:9, janela larga): linhas num SVG esticado (traço que
 // não engrossa), textos e marcos em HTML por cima, posicionados em %.
-// Cores da casa: verde #3FE08C = a passagem de menor custo (ideal); laranja #FF8C42 = as passagens comparadas e o
-// tempo perdido; dourado = seleção e ideal teórico. Sem emoji, sem vermelho.
+// Cores da casa: verde #3FE08C = a passagem de menor custo (a melhor dele); laranja #FF8C42 = as passagens comparadas e o
+// tempo perdido; dourado = seleção e o teórico do Ponto ideal. Sem emoji, sem vermelho.
 // ============================================================================
 
 const VERDE = '#3FE08C', LARANJA = '#FF8C42', OURO = '#D4AF37', T1 = '#F5F0E0', T2 = 'rgba(245,240,224,.62)', T3 = 'rgba(245,240,224,.38)', FUNDO = '#02030A';
@@ -90,15 +93,15 @@ function marca(fx, fy, forma, cor, attr) {
   return '<i' + a + ' style="' + em + 'width:0;height:0;margin:-5px 0 0 -6px;border-left:6px solid transparent;border-right:6px solid transparent;border-bottom:10px solid ' + cor + '"></i>';
 }
 
-/** quem é o ideal, quem é a feita e quais ficam ao fundo nesta curva */
+/** quem é a melhor (a passagem de menor custo), quem é a feita e quais ficam ao fundo nesta curva */
 function papeis(t, feitaPedida) {
-  const fr = t.freada, ideal = fr.passagens.find(p => p.ref), comps = fr.passagens.filter(p => !p.ref);
+  const fr = t.freada, melhor = fr.passagens.find(p => p.ref), comps = fr.passagens.filter(p => !p.ref);
   const feita = comps.find(p => p.volta === feitaPedida) || comps.find(p => p.volta === fr.feita) || comps[comps.length - 1] || null;
-  return { fr, ideal, comps, feita, fundo: comps.filter(p => p !== feita) };
+  return { fr, melhor, comps, feita, fundo: comps.filter(p => p !== feita) };
 }
 
 /**
- * O GRÁFICO GRANDE: força de freada (G) × metros da linha de entrada. Verde = o ideal (a melhor passagem dele), laranja
+ * O GRÁFICO GRANDE: força de freada (G) × metros da linha de entrada. Verde = a melhor passagem dele (menor custo), laranja
  * = a feita; as outras comparadas ficam finas ao fundo. Em cima, duas réguas de marcos (verde e laranja): PISOU · PICO ·
  * SOLTOU, cada um ligado ao seu ponto na curva.
  */
@@ -122,12 +125,12 @@ function graficoForca(t, R) {
   }
   h += '<span style="position:absolute;left:8px;top:5px;font-size:10px;letter-spacing:.14em;font-weight:600;color:' + T2 + '">FORÇA DE FREADA (G)</span>' +
     '<span style="position:absolute;left:8px;bottom:4px;font-size:9.5px;letter-spacing:.14em;color:rgba(56,188,255,.6)">ACELERANDO</span>';
-  // linhas: fundo → feita → ideal por cima (o ideal é a régua: nunca fica tampado)
+  // linhas: fundo → feita → a melhor por cima (ela é a régua: nunca fica tampada)
   for (const p of R.fundo) s += '<path d="' + caminho(p.pts, X, Y, 'f') + '" fill="none" stroke="' + LARANJA + '" stroke-opacity=".32" stroke-width="1.2"' + NS + ' data-ci-linha="fundo"/>';
   if (R.feita) s += '<path d="' + area(R.feita.pts, X, Y, 'f', 0) + '" fill="' + LARANJA + '" fill-opacity=".11"/>';
-  s += '<path d="' + area(R.ideal.pts, X, Y, 'f', 0) + '" fill="' + VERDE + '" fill-opacity=".13"/>';
+  s += '<path d="' + area(R.melhor.pts, X, Y, 'f', 0) + '" fill="' + VERDE + '" fill-opacity=".13"/>';
   if (R.feita) s += '<path d="' + caminho(R.feita.pts, X, Y, 'f') + '" fill="none" stroke="' + LARANJA + '" stroke-width="2.6" stroke-linejoin="round"' + NS + ' data-ci-linha="feita" data-ci-volta="' + R.feita.volta + '"/>';
-  s += '<path d="' + caminho(R.ideal.pts, X, Y, 'f') + '" fill="none" stroke="' + VERDE + '" stroke-width="2.8" stroke-linejoin="round"' + NS + ' data-ci-linha="ideal" data-ci-volta="' + R.ideal.volta + '"/>';
+  s += '<path d="' + caminho(R.melhor.pts, X, Y, 'f') + '" fill="none" stroke="' + VERDE + '" stroke-width="2.8" stroke-linejoin="round"' + NS + ' data-ci-linha="melhor" data-ci-volta="' + R.melhor.volta + '"/>';
   // marcos: a régua de cima (verde na 1ª linha, laranja na 2ª) e o ponto na curva
   const regua = (p, cor, linha, quem) => {
     const mk = p.marcos, topoPx = linha ? -19 : -38;
@@ -144,15 +147,15 @@ function graficoForca(t, R) {
     return g;
   };
   if (R.feita) h += regua(R.feita, LARANJA, 1, 'feita');
-  h += regua(R.ideal, VERDE, 0, 'ideal');
-  // ideal teórico (losango dourado): só o pedaço que vem de OUTRA volta que não a do ideal — a pisada no pé do gráfico, o
+  h += regua(R.melhor, VERDE, 0, 'melhor');
+  // teórico do Ponto ideal (losango dourado): só o pedaço que vem de OUTRA volta que não a da melhor — a pisada no pé do gráfico, o
   // pico na borda esquerda
   const T = fr.teorico;
-  if (T && T.pisada && T.pisada.volta !== R.ideal.volta && T.pisada.m >= x0 && T.pisada.m <= x1) h += '<i data-ci="teorico-pisada" title="pisada do ideal teórico (V' + T.pisada.volta + ')" style="position:absolute;left:' + pc(X(T.pisada.m)) +
+  if (T && T.pisada && T.pisada.volta !== R.melhor.volta && T.pisada.m >= x0 && T.pisada.m <= x1) h += '<i data-ci="teorico-pisada" title="pisada do teórico do Ponto ideal (V' + T.pisada.volta + ')" style="position:absolute;left:' + pc(X(T.pisada.m)) +
     ';bottom:-5px;width:10px;height:10px;margin-left:-5px;transform:rotate(45deg);background:' + OURO + ';border:1.5px solid ' + FUNDO + ';box-sizing:border-box"></i>';
-  if (T && T.pico && T.pico.volta !== R.ideal.volta) h += '<i data-ci="teorico-pico" title="pico do ideal teórico (V' + T.pico.volta + ')" style="position:absolute;left:-5px;top:' + pc(Y(T.pico.f)) +
+  if (T && T.pico && T.pico.volta !== R.melhor.volta) h += '<i data-ci="teorico-pico" title="pico do teórico do Ponto ideal (V' + T.pico.volta + ')" style="position:absolute;left:-5px;top:' + pc(Y(T.pico.f)) +
     ';width:10px;height:10px;margin-top:-5px;transform:rotate(45deg);background:' + OURO + ';border:1.5px solid ' + FUNDO + ';box-sizing:border-box"></i>';
-  return quadro({ nome: 'ci-forca', caixa: 'flex:2.7 1 0', mL: 46, mR: 16, mT: 42, mB: 4, svg: s, html: h });
+  return quadro({ nome: 'ci-forca', caixa: 'flex:2.2 1 0', mL: 46, mR: 16, mT: 42, mB: 4, svg: s, html: h });
 }
 
 /** a velocidade no MESMO eixo de metros, por baixo: onde ficou mais lento (losango) e onde voltou a acelerar (triângulo) */
@@ -160,10 +163,10 @@ function faixaVelocidade(t, R) {
   const fr = R.fr, x0 = fr.deM, x1 = fr.ateM;
   const X = (m) => (m - x0) / (x1 - x0);
   if (fr.kmhMin == null || fr.kmhMax == null) return '<div class="pix-nota">Sem velocidade nesta janela.</div>';
-  const pk = passo(fr.kmhMax - fr.kmhMin, 3), k0 = Math.floor((fr.kmhMin - 2) / pk) * pk, k1 = Math.ceil((fr.kmhMax + 2) / pk) * pk;
+  const pk = passo(fr.kmhMax - fr.kmhMin, 3), k0 = Math.floor((fr.kmhMin - 1) / 10) * 10, k1 = Math.ceil((fr.kmhMax + 1) / 10) * 10;
   const Y = (k) => (k1 - k) / (k1 - k0);
   let s = '', h = '';
-  for (let k = k0; k <= k1 + 1e-9; k += pk) { s += linhaH(Y(k), 'rgba(245,240,224,.07)'); h += rotuloY(Y(k), String(Math.round(k))); }
+  for (let k = Math.ceil(k0 / pk) * pk; k <= k1 + 1e-9; k += pk) { s += linhaH(Y(k), 'rgba(245,240,224,.07)'); h += rotuloY(Y(k), String(Math.round(k))); }
   const pm = passo(x1 - x0, 6);
   for (let m = Math.ceil(x0 / pm) * pm; m <= x1 + 1e-9; m += pm) {
     const z = Math.abs(m) < 1e-9;
@@ -182,13 +185,13 @@ function faixaVelocidade(t, R) {
     if (mk.minima && mk.minima.kmh != null && mk.minima.m <= x1) h += marca(X(mk.minima.m), Y(mk.minima.kmh), 'minima', cor);
   };
   if (R.feita) uma(R.feita, LARANJA, 2.2);
-  uma(R.ideal, VERDE, 2.4);
+  uma(R.melhor, VERDE, 2.4);
   return quadro({ nome: 'ci-velocidade', caixa: 'flex:1 1 0', mL: 46, mR: 16, mT: 6, mB: 22, svg: s, html: h });
 }
 
-/** os números da freada: ideal × feita × diferença (e o ideal teórico quando algum pedaço dele vem de outra volta) */
+/** os números da freada: melhor × feita × diferença (e o teórico do Ponto ideal quando algum pedaço dele vem de outra volta) */
 function tabelaFreada(t, R) {
-  const fr = R.fr, I = R.ideal, F = R.feita, ig = fr.igual, d = F ? F.vsRef : null, T = fr.teorico;
+  const fr = R.fr, I = R.melhor, F = R.feita, ig = fr.igual, d = F ? F.vsRef : null, T = fr.teorico;
   const val = (v, casas, un) => (v == null ? '<span style="color:' + T3 + '">—</span>' : n(v, casas) + '<small style="font:400 10.5px \'Helvetica Neue\',sans-serif;color:' + T3 + ';margin-left:3px">' + un + '</small>');
   const sinal = (v, casas, un, ruido) => (v == null ? '<span style="color:' + T3 + '">—</span>' : Math.abs(v) <= ruido ? '<span style="color:' + T3 + ';font-weight:400">igual</span>' : sg(v, casas) + '<small style="font:400 10.5px \'Helvetica Neue\',sans-serif;color:' + T3 + ';margin-left:3px">' + un + '</small>');
   const metros = (v, fora) => (v == null ? '<span style="color:' + T3 + '">—</span>' : fora === false || Math.abs(v) <= ig.m ? '<span style="color:' + T3 + ';font-weight:400">no ponto</span>'
@@ -206,14 +209,16 @@ function tabelaFreada(t, R) {
   const cel = 'padding:2px 0 2px 10px;border-left:1px solid rgba(245,240,224,.06);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;';
   const num = 'font:700 15px ' + MONO + ';';
   let h = '<div data-ci="tabela-freada" style="display:grid;grid-template-columns:112px repeat(' + col.length + ',minmax(0,1fr));align-items:baseline;row-gap:1px;padding-top:6px;border-top:1px solid rgba(245,240,224,.06)">';
-  h += '<span></span>' + col.map(c => '<span style="' + cel + 'font-size:10px;letter-spacing:.12em;font-weight:600;color:' + T2 + '">' + c[0] + '<small style="font-weight:400;letter-spacing:0;color:' + T3 + ';margin-left:5px">' + c[1] + '</small></span>').join('');
+  // cabeçalho em 2 linhas (nome em cima, o que é embaixo): na TV 16:9 do box cada coluna tem ~80 px e os dois lado a lado cortavam
+  h += '<span></span>' + col.map((c, k) => '<span data-ci-cab="' + k + '" style="' + cel + 'font-size:10px;line-height:1.25;letter-spacing:.07em;font-weight:600;color:' + T2 + '">' + c[0] +
+    '<small style="display:block;font-size:9.5px;font-weight:400;letter-spacing:0;color:' + T3 + '">' + c[1] + '</small></span>').join('');
   const linha = (rot, cor, quem, celulas) => '<b style="font-size:11px;letter-spacing:.1em;color:' + cor + ';white-space:nowrap">' + rot + '</b>' + celulas.map((c, k) => '<span data-ci-cel="' + quem + '-' + k + '" style="' + cel + num + 'color:' + cor + '">' + c + '</span>').join('');
-  h += linha('IDEAL V' + I.volta, VERDE, 'ideal', col.map(c => c[2](I)));
+  h += linha('MELHOR V' + I.volta, VERDE, 'melhor', col.map(c => c[2](I)));
   if (F) {
     h += linha('FEITA V' + F.volta, LARANJA, 'feita', col.map(c => c[2](F)));
     h += linha('DIFERENÇA', T1, 'dif', col.map(c => c[3]()));
   }
-  if (teoricoVale) h += linha('TEÓRICO', OURO, 'teorico', col.map(c => (!c[4] ? '<span style="color:' + T3 + '">—</span>' : c[4].de === I.volta ? '<span style="color:' + T3 + ';font-weight:400">= ideal</span>'
+  if (teoricoVale) h += linha('TEÓRICO', OURO, 'teorico', col.map(c => (!c[4] ? '<span style="color:' + T3 + '">—</span>' : c[4].de === I.volta ? '<span style="color:' + T3 + ';font-weight:400">= melhor</span>'
     : c[4].v + '<small style="font:400 10.5px \'Helvetica Neue\',sans-serif;color:' + T3 + ';margin-left:4px">V' + c[4].de + '</small>')));
   return h + '</div>';
 }
@@ -226,7 +231,7 @@ function caixaFreada(t, feitaPedida) {
   const barra = (cor, op) => '<i style="display:inline-block;width:22px;height:4px;border-radius:2px;background:' + cor + ';opacity:' + (op || 1) + ';vertical-align:middle;margin-right:7px"></i>';
   const simb = 'display:inline-block;box-sizing:border-box;vertical-align:middle;margin:0 5px 0 12px;';
   let leg = '<div data-ci="quem" style="display:flex;align-items:center;flex-wrap:wrap;gap:4px 18px;font-size:12.5px;color:' + T2 + ';padding:2px 0 0">' +
-    '<span>' + barra(VERDE) + '<b style="color:' + VERDE + ';letter-spacing:.06em">IDEAL · V' + R.ideal.volta + '</b> a melhor passagem dele nesta curva (menor custo)</span>';
+    '<span>' + barra(VERDE) + '<b style="color:' + VERDE + ';letter-spacing:.06em">MELHOR · V' + R.melhor.volta + '</b> a passagem dele de menor custo nesta curva</span>';
   if (R.feita) {
     leg += '<span style="display:inline-flex;align-items:center;gap:6px">' + barra(LARANJA) + '<b style="color:' + LARANJA + ';letter-spacing:.06em">FEITA</b>' + R.comps.map(p =>
       '<button type="button" data-ci-feita="' + p.volta + '" data-volta="' + p.volta + '" style="font:600 12px ' + MONO + ';padding:2px 9px;border-radius:5px;cursor:pointer;border:1px solid ' +
@@ -239,7 +244,7 @@ function caixaFreada(t, feitaPedida) {
     '<i style="' + simb + 'width:8px;height:8px;transform:rotate(45deg);border:2px solid ' + T1 + '"></i>soltou' +
     '<i style="' + simb + 'width:8px;height:8px;transform:rotate(45deg);background:' + T1 + '"></i>mais lento' +
     '<i style="' + simb + 'width:0;height:0;border-left:5px solid transparent;border-right:5px solid transparent;border-bottom:9px solid ' + T1 + '"></i>voltou a acelerar</span></div>';
-  return '<div class="pix-caixa" data-ci="freada" data-ci-ideal="' + R.ideal.volta + '" data-ci-feita-volta="' + (R.feita ? R.feita.volta : '') + '">' + cab + leg +
+  return '<div class="pix-caixa" data-ci="freada" data-ci-melhor="' + R.melhor.volta + '" data-ci-feita-volta="' + (R.feita ? R.feita.volta : '') + '">' + cab + leg +
     graficoForca(t, R) + faixaVelocidade(t, R) + tabelaFreada(t, R) + '</div>';
 }
 
@@ -258,7 +263,7 @@ function graficoPerda(t, igualS, feitaVolta) {
   for (const q of PERNAS) {
     const a = X(lim[q][0]), b = X(lim[q][1]);
     s += '<rect x="' + sx(a) + '" y="0" width="' + sx(Math.max(0, b - a)) + '" height="1000" fill="' + FUNDO_PERNA[q] + '"' + (q === elo ? ' stroke="' + LARANJA + '" stroke-opacity=".55"' + NS : '') + '/>';
-    h += '<span style="position:absolute;left:' + pc(a) + ';width:' + pc(Math.max(0, b - a)) + ';top:2px;text-align:center;overflow:hidden;white-space:nowrap;font-size:9.5px;letter-spacing:.1em;font-weight:600;color:' + (q === elo ? LARANJA : T3) + '">' + ROTULO_CURTO[q] + '</span>';
+    if (b - a >= ROTULO_CURTO[q].length * 0.055) h += '<span style="position:absolute;left:' + pc(a) + ';width:' + pc(b - a) + ';top:2px;text-align:center;overflow:hidden;white-space:nowrap;font-size:9.5px;letter-spacing:.1em;font-weight:600;color:' + (q === elo ? LARANJA : T3) + '">' + ROTULO_CURTO[q] + '</span>';
   }
   for (let v = s0; v <= s1 + 1e-9; v += ps) { s += linhaH(Y(v), 'rgba(245,240,224,.07)'); h += rotuloY(Y(v), Math.abs(v) < 1e-9 ? '0' : sg(v, ps < 0.1 ? 2 : 1)); }
   s += linhaH(Y(0), VERDE, ' stroke-width="1.6"');
@@ -280,7 +285,9 @@ function graficoPerda(t, igualS, feitaVolta) {
 /** mapa pequeno: a pista pintada por perna (largura = segundos perdidos) + a etiqueta do pedaço que mais custa em cada curva */
 function mapaDaCurva(C, iSel, mp) {
   if (!mp || !mp.d || !mp.aplicar) return '<div class="pix-nota">Mapa da pista indisponível nesta tela.</div>';
-  const vb = String(mp.vb).split(' ').map(Number), MX = 150, MY = 62;
+  // margem lateral larga: a caixa do mapa é ~2,5× mais larga que alta, então a pista (limitada pela altura) não encolhe e
+  // as etiquetas ganham os lados para crescer (letra 38: legível na TV do box)
+  const vb = String(mp.vb).split(' ').map(Number), MX = 380, MY = 56;
   const VB = [vb[0] - MX, vb[1] - MY, vb[2] + 2 * MX, vb[3] + 2 * MY];
   let s = '<svg class="pix-svg" viewBox="' + VB.join(' ') + '" preserveAspectRatio="xMidYMid meet" data-pix="ci-mapa">' +
     '<path d="' + mp.d + '" transform="' + mp.transform + '" fill="none" stroke="rgba(245,240,224,.06)" stroke-width="30" stroke-linejoin="round"/>' +
@@ -310,32 +317,30 @@ function mapaDaCurva(C, iSel, mp) {
     marcas += m(R.pisou, 'pisou') + m(R.retomada, 'retomada') + m(R.minima, 'minima');
     // etiqueta: para fora do miolo da pista, a partir da âncora da curva; afasta até não encavalar (o jeito do mapa da pisada)
     const a = t.mapa.ancora ? mp.aplicar(t.mapa.ancora.x, t.mapa.ancora.y) : G((t.mapa.pernas.meio || t.mapa.pernas.freada)[0]);
-    const dx = a[0] - cx, dy = a[1] - cy, dn = Math.hypot(dx, dy) || 1, EW = 268, EH = 70;
+    const nomeC = curto(t.nome), valor = t.elo ? sg(t.elo.s, 2) : 'ok';
+    const dx = a[0] - cx, dy = a[1] - cy, dn = Math.hypot(dx, dy) || 1, EW = Math.round(48 + nomeC.length * 27.5 + valor.length * 24), EH = 60;
     const livre = (x, y) => x >= VB[0] + 4 && x + EW <= VB[0] + VB[2] - 4 && y >= VB[1] + 4 && y + EH <= VB[1] + VB[3] - 4 &&
       !ocup.some(o => x < o[0] + o[2] + 8 && x + EW + 8 > o[0] && y < o[1] + o[3] + 8 && y + EH + 8 > o[1]);
     const ang0 = Math.atan2(dy, dx);
     let ex = null, ey = null;
     busca: for (let afasta = 0; afasta < 460; afasta += 28) {
       for (const g of GIROS) {
-        const x = a[0] + Math.cos(ang0 + g) * (150 + afasta) - EW / 2, y = a[1] + Math.sin(ang0 + g) * (92 + afasta) - EH / 2;
+        const x = a[0] + Math.cos(ang0 + g) * (EW / 2 + 34 + afasta) - EW / 2, y = a[1] + Math.sin(ang0 + g) * (78 + afasta) - EH / 2;
         if (livre(x, y)) { ex = x; ey = y; break busca; }
       }
     }
     if (ex == null) {   // sem lugar livre (não acontece com 7 curvas): fica para fora, preso na borda
-      ex = Math.max(VB[0] + 4, Math.min(VB[0] + VB[2] - EW - 4, a[0] + dx / dn * 150 - EW / 2));
-      ey = Math.max(VB[1] + 4, Math.min(VB[1] + VB[3] - EH - 4, a[1] + dy / dn * 92 - EH / 2));
+      ex = Math.max(VB[0] + 4, Math.min(VB[0] + VB[2] - EW - 4, a[0] + dx / dn * (EW / 2 + 34) - EW / 2));
+      ey = Math.max(VB[1] + 4, Math.min(VB[1] + VB[3] - EH - 4, a[1] + dy / dn * 78 - EH / 2));
     }
     ocup.push([ex, ey, EW, EH]);
     const sel = j === iSel, cor = t.elo ? LARANJA : VERDE, FM = ' font-family="JetBrains Mono, SF Mono, Menlo, monospace"';
     const px = Math.max(ex, Math.min(ex + EW, a[0])), py = Math.max(ey, Math.min(ey + EH, a[1]));
     etiquetas += '<g data-curva="' + j + '" style="cursor:pointer" data-ci="etiqueta">' +
       '<line x1="' + f1(a[0]) + '" y1="' + f1(a[1]) + '" x2="' + f1(px) + '" y2="' + f1(py) + '" stroke="rgba(245,240,224,.22)" stroke-width="1.6"/>' +
-      '<rect x="' + f1(ex) + '" y="' + f1(ey) + '" width="' + EW + '" height="' + EH + '" rx="9" fill="rgba(2,3,10,.9)" stroke="' + (sel ? OURO : 'rgba(245,240,224,.16)') + '" stroke-width="' + (sel ? 3.4 : 1.6) + '"/>' +
-      '<text x="' + f1(ex + 13) + '" y="' + f1(ey + 29) + '" font-size="25" font-weight="600" fill="' + (sel ? '#E8C766' : T1) + '">' + esc(curto(t.nome)) + '</text>' +
-      (t.elo
-        ? '<text x="' + f1(ex + 13) + '" y="' + f1(ey + 57) + '" font-size="20" font-weight="700" fill="' + cor + '">' + ROTULO[t.elo.perna] + '</text>' +
-          '<text x="' + f1(ex + EW - 13) + '" y="' + f1(ey + 57) + '" text-anchor="end" font-size="22" font-weight="700" fill="' + cor + '"' + FM + '>' + sg(t.elo.s, 2) + ' s</text>'
-        : '<text x="' + f1(ex + 13) + '" y="' + f1(ey + 57) + '" font-size="20" fill="' + VERDE + '">no ritmo da melhor</text>') + '</g>';
+      '<rect x="' + f1(ex) + '" y="' + f1(ey) + '" width="' + EW + '" height="' + EH + '" rx="10" fill="rgba(2,3,10,.9)" stroke="' + (sel ? OURO : 'rgba(245,240,224,.16)') + '" stroke-width="' + (sel ? 3.4 : 1.6) + '"/>' +
+      '<text x="' + f1(ex + 14) + '" y="' + f1(ey + 43) + '" font-size="38" font-weight="600" fill="' + (sel ? '#E8C766' : T1) + '">' + esc(nomeC) + '</text>' +
+      '<text x="' + f1(ex + EW - 14) + '" y="' + f1(ey + 43) + '" text-anchor="end" font-size="38" font-weight="700" fill="' + cor + '"' + FM + ' data-ci-elo="' + (t.elo ? t.elo.perna : '') + '">' + valor + '</text></g>';
   });
   return s + fitas + marcas + etiquetas + '</svg>';
 }
@@ -382,7 +387,8 @@ function resumo(C) {
       '<span style="color:' + T3 + ';font-size:12px">' + (k + 1) + '</span><b style="color:' + T1 + ';font-size:12.5px;letter-spacing:.04em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' + esc(curto(x.nome)) + '</b>' +
       '<span style="color:' + LARANJA + ';font-weight:600;font-size:11px">' + ROTULO_CURTO[x.perna] + '</span>' +
       '<b style="color:' + LARANJA + ';text-align:right;font:700 12.5px ' + MONO + '">' + sg(x.s, 2) + ' s</b>' +
-      '<span></span><span style="grid-column:2 / 5;color:' + T2 + ';font-size:11.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' + esc(x.acao) + '</span></div>';
+      // a leitura quebra em até 2 linhas (na TV 16:9 a coluna tem ~230 px e uma linha só cortava a frase)
+      '<span></span><span data-ci="foco-leitura" style="grid-column:2 / 5;color:' + T2 + ';font-size:11.5px;line-height:1.25;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden">' + esc(x.acao) + '</span></div>';
   });
   return h + '</div></div>';
 }
@@ -406,7 +412,7 @@ export function htmlCurvaInteira(C, iSel, ctx) {
   return '<div class="pix-grade" data-pix="curva-inteira" style="grid-template-columns:minmax(0,1.45fr) minmax(0,1fr)">' +
     (t.ok ? caixaFreada(t, feitaPedida) : '<div class="pix-caixa" data-ci="freada"><div class="pix-rot">Formato da freada · ' + esc(curto(t.nome)) + '</div>' + semT + '</div>') +
     '<div class="pix-dir" style="grid-template-rows:minmax(0,1fr) 204px">' +
-      '<div class="pix-caixa pix-mapa"><div class="pix-rot">Curva inteira · onde o tempo vaza<small>largura da faixa laranja = segundos perdidos</small></div>' +
+      '<div class="pix-caixa pix-mapa"><div class="pix-rot">Onde o tempo vaza<small>faixa larga = perde mais · número = pedaço que mais custa (s)</small></div>' +
         resumo(C) + mapaDaCurva(C, i, ctx && ctx.mapa) + '</div>' +
       '<div class="pix-baixo" style="grid-template-columns:minmax(0,1fr) 250px">' +
         '<div class="pix-caixa"><div class="pix-rot">Tempo perdido (s)<small>acumulado até a freada de ' + esc(curto(t.ateNome)) + '</small></div>' + (temT ? graficoPerda(t, C.igualS, feitaVolta) : semT) + '</div>' +

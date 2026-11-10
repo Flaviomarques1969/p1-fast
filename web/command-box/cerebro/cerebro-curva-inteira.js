@@ -23,8 +23,9 @@
 //
 // FORMATO DA FREADA (Flávio 10/11 15h1x: «não deveríamos ver bem grande o formato da frenagem realizada em gráfico
 // (pressão - força) aplicadas e o ideal para aquela curva?»): cada curva leva `freada` — a FORÇA DE FREADA (o G
-// longitudinal do RaceBox com o sinal trocado: para cima = mais freio) a cada 2 m, da referência (o «ideal» = a
-// passagem de MENOR CUSTO dele naquela curva, uma passagem real) e das comparadas, com os marcos pisou · pico · soltou
+// longitudinal do RaceBox com o sinal trocado: para cima = mais freio) a cada 2 m, da referência (a MELHOR = a
+// passagem de MENOR CUSTO dele naquela curva, uma passagem real — NÃO é o «ideal»: Flávio 10/11 15h48, «ponto ideal é
+// um ponto teórico», não «o melhor ponto já passado pelo piloto») e das comparadas, com os marcos pisou · pico · soltou
 // e as medidas (ataque, pico, força média, tempo no freio). Tudo vem do pacote da Frenagem (tf.series e tf.passagens:
 // a MESMA série e os MESMOS marcos da aba Frenagem) — nenhuma régua de freada nova. PRESSÃO DE PEDAL não entra: a
 // gravação só traz o RaceBox. O ideal TEÓRICO (melhor de cada pedaço, conta do Ponto ideal) vai junto quando o pacote
@@ -161,13 +162,14 @@ function freadaDoTrecho(tf, pfRef, voltasComparadas, teorico) {
     x.vsRef = x.ref ? null : {
       pisouM: d(x.marcos.pisou.m, ref.marcos.pisou.m, r1), foraDoPonto: Math.abs(x.marcos.pisou.m - ref.marcos.pisou.m) > FREOU_NO_PONTO_M,
       soltouM: d(x.marcos.soltou.m, ref.marcos.soltou.m, r1), picoF: d(x.medidas.picoF, ref.medidas.picoF, r2), mediaF: d(x.medidas.mediaF, ref.medidas.mediaF, r2),
-      freioS: d(x.medidas.freioS, ref.medidas.freioS, r2), ataqueS: d(x.medidas.ataqueS, ref.medidas.ataqueS, r2) };
+      freioS: d(x.medidas.freioS, ref.medidas.freioS, r2), ataqueS: d(x.medidas.ataqueS, ref.medidas.ataqueS, r2),
+      minimaKmh: d(x.marcos.minima ? x.marcos.minima.kmh : null, ref.marcos.minima ? ref.marcos.minima.kmh : null, r1) };
   }
   // ideal teórico (conta do Ponto ideal; pode não vir): só os 3 pedaços da freada, cada um com a volta de onde veio
   const T = teorico && typeof teorico === 'object' ? teorico : null;
   const peca = (o, campo) => (o && num(o[campo]) != null && num(o.volta) != null ? o : null);
   const tPis = T ? peca(T.pisada, 'm') : null, tG = T ? peca(T.g, 'g') : null, tFre = T ? peca(T.freio, 's') : null;
-  return { deM, ateM, fMax, fMin, kmhMin, kmhMax, guias: { freioF: forca(FREIO_G), soltouF: forca(SOLTOU_G) }, igualM: FREOU_NO_PONTO_M,
+  return { deM, ateM, fMax, fMin, kmhMin, kmhMax, guias: { freioF: forca(FREIO_G), soltouF: forca(SOLTOU_G) }, igual: { m: FREOU_NO_PONTO_M, s: IGUAL_S, kmh: IGUAL_KMH },
     feita: comps.length ? comps[comps.length - 1].volta : null, passagens: todas,
     teorico: tPis || tG || tFre ? { pisada: tPis ? { volta: tPis.volta, m: r1(tPis.m) } : null, pico: tG ? { volta: tG.volta, f: forca(tG.g) } : null,
       freio: tFre ? { volta: tFre.volta, s: r2(tFre.s) } : null } : null };
