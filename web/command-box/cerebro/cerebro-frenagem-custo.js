@@ -43,6 +43,10 @@ import { msParaKmh } from '../../../src/domain/velocidade.js';   // conversão �
 
 export { IGUAL_S, MIN_TENDENCIA };
 export const PONTOS_DA_PARABOLA = 25;
+// 5 MELHORES (Flávio 10/11 ~00h: «com 30, 40, 50, 100 voltas vira bagunça [...] dois recursos: tudo como mapa de calor, ou os
+// pontos [...] das cinco melhores passagens sempre»): a tela de pontos mostra só as MELHORES_NA_TELA passagens de menor custo
+// do trecho; o mapa de calor mostra todas. A lista sai daqui (a tela não escolhe).
+export const MELHORES_NA_TELA = 5;
 export const PRIORIDADE_FOLGA = 0.15;   // ±15% da mediana do peso da saída das curvas desta pista   // curva de tendência desenhada com 25 pontos de ponta a ponta das pisadas
 
 const r1 = (x) => Math.round(x * 10) / 10;
@@ -193,6 +197,8 @@ export function analisarPontoIdeal(pagina, frenagem) {
     // DEIXOU NA PISTA: última volta válida − menor custo
     const ultima = ok.reduce((a, p) => (a == null || p.volta > a.volta ? p : a), null);
     const deixouS = ultima && melhor ? r3(ultima.totalS - melhor.totalS) : null;
+    // as 5 melhores do trecho (menor custo; empate de custo → a volta mais antiga), da melhor para a 5ª
+    const cinco = ok.slice().sort((a, b) => a.totalS - b.totalS || a.volta - b.volta).slice(0, MELHORES_NA_TELA).map(p => p.volta);
     // B: isócronas — custo igual: curvaS − peso·kmhSaida = constante (custo total ≈ curva + reta, reta cai peso por km/h)
     const comp = ok.filter(p => p.curvaS != null && p.kmhSaida != null);
     let compromisso = null;
@@ -201,11 +207,16 @@ export function analisarPontoIdeal(pagina, frenagem) {
       const pad = (a, b, m) => [a - Math.max(m, (b - a) * 0.25), b + Math.max(m, (b - a) * 0.25)];
       const [sDe, sAte] = pad(Math.min(...cs), Math.max(...cs), 0.1);
       const [kDe, kAte] = pad(Math.min(...ks), Math.max(...ks), 1);
+      // enquadramento só das 5 melhores (a tela de pontos): sem ele, com 100 passagens as 5 ficariam espremidas num canto
+      const c5 = comp.filter(p => cinco.includes(p.volta));
+      const [s5De, s5Ate] = pad(Math.min(...c5.map(p => p.curvaS)), Math.max(...c5.map(p => p.curvaS)), 0.1);
+      const [k5De, k5Ate] = pad(Math.min(...c5.map(p => p.kmhSaida)), Math.max(...c5.map(p => p.kmhSaida)), 1);
       // linhas de custo igual a cada 0,1 s, passando pela melhor volta
       const base = melhor && melhor.curvaS != null && melhor.kmhSaida != null ? melhor.curvaS - peso * melhor.kmhSaida : cs[0] - peso * ks[0];
       const linhas = [];
       for (let q = -6; q <= 6; q++) linhas.push({ deltaS: r1(q * 0.1), c: r4(base + q * 0.1) });   // curvaS = c + peso·kmh
-      compromisso = { sDe: r2(sDe), sAte: r2(sAte), kDe: r1(kDe), kAte: r1(kAte), kmhPorS: r1(1 / peso), linhas };
+      compromisso = { sDe: r2(sDe), sAte: r2(sAte), kDe: r1(kDe), kAte: r1(kAte), kmhPorS: r1(1 / peso), linhas,
+        cinco: c5.length ? { sDe: r2(s5De), sAte: r2(s5Ate), kDe: r1(k5De), kAte: r1(k5Ate) } : null };
     }
     // mapa: ponto ideal no traçado (pisada da volta de menor custo, ou o ponto ideal da tendência quando ela vale)
     const mIdeal = tendencia.idealM != null ? tendencia.idealM : (melhor && melhor.pisouM != null ? melhor.pisouM : null);
@@ -222,7 +233,7 @@ export function analisarPontoIdeal(pagina, frenagem) {
       peso: peso != null ? r4(peso) : null, pesoRel: null, prioridade: null,
       melhor: melhor ? { volta: melhor.volta, pisouM: melhor.pisouM, totalS: melhor.totalS, kmhSaida: melhor.kmhSaida, curvaS: melhor.curvaS, retaS: melhor.retaS } : null,
       ultima: ultima ? { volta: ultima.volta, totalS: ultima.totalS, deixouS } : null,
-      faixa: tendencia.faixa || faixaObs, tendencia, compromisso, mapa,
+      faixa: tendencia.faixa || faixaObs, tendencia, compromisso, mapa, cinco, validas: ok.length,
       passagens: passagens.map(({ _j, ...p }) => p),
       tendenciaVoltas: ok.slice().sort((a, b) => a.volta - b.volta).map(p => ({ volta: p.volta, totalS: p.totalS, deltaS: p.deltaS })),
     });
@@ -266,4 +277,4 @@ function vereditoDoTrecho(t) {
     + (emp.length ? ' (empate com ' + emp.join(', ') + ')' : '') + '. Observação, não regra: faltam ' + t.tendencia.faltam + ' voltas.';
 }
 
-export default { analisarPontoIdeal, IGUAL_S, MIN_TENDENCIA, PONTOS_DA_PARABOLA, PRIORIDADE_FOLGA };
+export default { analisarPontoIdeal, IGUAL_S, MIN_TENDENCIA, PONTOS_DA_PARABOLA, PRIORIDADE_FOLGA, MELHORES_NA_TELA };
