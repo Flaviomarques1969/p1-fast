@@ -571,17 +571,22 @@ const passo = (r) => { for (const p of [0.05, 0.1, 0.2, 0.5, 1, 2, 5]) if (r / p
 const lim = (v) => Math.max(0, Math.min(1, v));
 
 /**
- * as voltas que as 3 peças mostram: as 5 melhores (da melhor para a 5ª) e, depois, as últimas que não estão nelas.
- * A FEITA do sólido é a volta que está sendo olhada e aparece SEMPRE nas 3 peças: quando a melhor está entre as 5 últimas,
- * as comparadas do sólido vão até a 6ª volta mais recente, que não é das 5 melhores nem das 5 últimas (medido 10/11 no dia
- * de pista de 30 passagens: 4 de 7 curvas tinham um botão da FEITA sem ponto nem coluna) — ela entra junto das últimas,
- * na ordem das voltas, e `extra` diz qual foi.
+ * as voltas que as 3 peças mostram, conforme os botões ligados (ver MODO_PADRAO): na frente as 5 melhores (da melhor para a
+ * 5ª) — ou, só com «5 últimas», a melhor sozinha, como referência — e, depois, as últimas que não estão na frente, na ordem
+ * das voltas. A FEITA do sólido é a volta que está sendo olhada e aparece SEMPRE nas 3 peças: quando ela não está entre as
+ * voltas dos botões ligados (ex.: quando a melhor está entre as 5 últimas, as comparadas do sólido vão até a 6ª volta mais
+ * recente — medido 10/11 no dia de pista de 30 passagens: 4 de 7 curvas tinham um botão da FEITA sem ponto nem coluna; ou só
+ * «5 melhores» ligado e a feita é uma das últimas) ela entra junto das últimas, na ordem das voltas, e `extra` diz qual foi.
  */
-function voltasDaPisada(tp, feitaV) {
-  const cinco = tp.cinco || [], ult = tp.ultimas || [], resto = ult.filter((v) => !cinco.includes(v));
-  const extra = feitaV != null && !cinco.includes(feitaV) && !resto.includes(feitaV) && (tp.passagens || []).some((p) => p.volta === feitaV && p.valida) ? feitaV : null;
-  if (extra != null) { resto.push(extra); resto.sort((a, b) => a - b); }
-  return { cinco, ult, ordem: cinco.concat(resto), extra };
+function voltasDaPisada(tp, feitaV, modo) {
+  const M = modoDe(modo), cinco = tp.cinco || [], ult = tp.ultimas || [];
+  const mel = tp.melhor ? tp.melhor.volta : cinco.length ? cinco[0] : null;
+  const frente = M.cinco ? cinco.slice() : mel != null ? [mel] : [];
+  const resto = (M.ultimas ? ult : []).filter((v) => !frente.includes(v));
+  const extra = feitaV != null && !frente.includes(feitaV) && !resto.includes(feitaV) && (tp.passagens || []).some((p) => p.volta === feitaV && p.valida) ? feitaV : null;
+  if (extra != null) resto.push(extra);
+  resto.sort((a, b) => a - b);
+  return { cinco, ult, ordem: frente.concat(resto), extra, modo: M };
 }
 const papelDe = (p, Q, feitaV) => (p.melhor ? 'melhor' : p.volta === feitaV ? 'feita' : Q.cinco.includes(p.volta) ? 'cinco' : 'ultima');
 
@@ -645,9 +650,9 @@ const semPisada = (qual, tit, txt) => '<div class="cif cif-b cif-p" data-ci="pis
  * parte cheia na reta até a curva seguinte. Faixa verde = onde a freada paga (a tendência, quando já vale; senão a
  * melhor ± 5 m); a linha verde curva = a tendência do custo pelo ponto de freada.
  */
-function caixaOndeFreou(tp, igualS, feitaV) {
+function caixaOndeFreou(tp, igualS, feitaV, modo) {
   const tit = '<span class="cif-tit">Onde freou<b>quanto custou</b></span>';
-  const Q = voltasDaPisada(tp, feitaV), mel = tp.melhor;
+  const Q = voltasDaPisada(tp, feitaV, modo), mel = tp.melhor;
   const ps = (tp.passagens || []).filter((p) => p.valida && p.freou && p.pisouM != null && p.deltaS != null && (p.melhor || Q.ordem.includes(p.volta)));
   if (!mel || !ps.length) return semPisada('a', tit, 'Sem passagem válida com freada medida nesta curva.');
   const td = tp.tendencia && tp.tendencia.curva ? tp.tendencia : null, fx = tp.faixa || null;
@@ -706,13 +711,15 @@ function caixaOndeFreou(tp, igualS, feitaV) {
  * forte; o canto de cima à direita é o bom. As linhas inclinadas ligam os pontos de MESMO custo (a reta converte km/h de
  * saída em segundos): a verde cheia é o custo da melhor. A linha vermelha é a saída do ideal teórico, quando já vale.
  */
-function caixaCompromisso(tp, feitaV) {
+function caixaCompromisso(tp, feitaV, modo) {
   const tit = '<span class="cif-tit">Curva rápida<b>saída forte</b></span>';
-  const c = tp.compromisso, Q = voltasDaPisada(tp, feitaV);
+  const c = tp.compromisso, Q = voltasDaPisada(tp, feitaV, modo);
   if (!c || !tp.peso) return semPisada('b', tit, 'Sem passagem válida medida nesta curva.');
   const TE = tp.gIdeal && tp.gIdeal.vale && tp.gIdeal.kmhTopo != null ? tp.gIdeal : null;
   const ps = (tp.passagens || []).filter((p) => p.valida && p.curvaS != null && p.kmhSaida != null && (p.melhor || Q.ordem.includes(p.volta)));
-  const cx = [c.cinco || c, c.ultimas || c];
+  // o enquadramento é o dos botões ligados (a conta dá um para as 5 melhores e outro para as 5 últimas com a melhor): só um
+  // ligado, o quadro aproxima as voltas dele em vez de deixá-las espremidas na escala das duas listas
+  const cx = [...(Q.modo.cinco ? [c.cinco || c] : []), ...(Q.modo.ultimas ? [c.ultimas || c] : [])];
   let e = { sDe: Math.min(...cx.map((q) => q.sDe)), sAte: Math.max(...cx.map((q) => q.sAte)), kDe: Math.min(...cx.map((q) => q.kDe)), kAte: Math.max(...cx.map((q) => q.kAte)) };
   // a feita que veio de fora das 5 melhores e das 5 últimas pode cair fora desse enquadramento (ou colada na borda dele): a
   // escala abre até ela com folga — a mínima que a conta dá às outras (0,1 s e 1 km/h) ou o que a deixe a uns 15% da borda,
@@ -771,15 +778,16 @@ function caixaCompromisso(tp, feitaV) {
  * saídas de 5 letras («101,6») ficavam a 3,4 px uma da outra (meia letra) e passavam 0,6 px da própria casa. As unidades
  * seguem nos dois gráficos logo acima (m × s · km/h). As voltas comparadas no sólido são botões da FEITA.
  */
-function faixaPassagens(tp, feitaV, comps) {
-  const Q = voltasDaPisada(tp, feitaV), ps = Q.ordem.map((v) => (tp.passagens || []).find((p) => p.volta === v)).filter(Boolean);
-  const tit = '<span class="cif-tit">Passagens<b>' + (tp.validas > 5 ? '5 melhores de ' + tp.validas + ' + últimas' : 'freou · saída · custo') + '</b></span>';
+function faixaPassagens(tp, feitaV, comps, modo) {
+  const Q = voltasDaPisada(tp, feitaV, modo), ps = Q.ordem.map((v) => (tp.passagens || []).find((p) => p.volta === v)).filter(Boolean), M = Q.modo;
+  const sub = !(tp.validas > 5) ? 'freou · saída · custo' : M.cinco && M.ultimas ? '5 melhores de ' + tp.validas + ' + últimas' : M.cinco ? '5 melhores de ' + tp.validas : '5 últimas + a melhor';
+  const tit = '<span class="cif-tit">Passagens<b>' + sub + '</b></span>';
   if (!ps.length) return semPisada('tab', tit, 'Sem passagem medida nesta curva.');
   const denso = ps.length > 6, cel = (qual, p, txt, cls) => '<span class="' + (cls || '') + '" data-ci-t' + qual + '="' + p.volta + '">' + txt + '</span>';
   const lin = (rot, un, f) => '<span class="cif-tr">' + rot + (un && !denso ? '<i>' + un + '</i>' : '') + '</span>' + ps.map(f).join('');
   let h = '<div class="cif cif-b cif-p cif-tb" data-ci="pisada-tab" data-ci-n="' + ps.length + '"><div class="cif-topo">' + tit +
     '<span class="cif-rol-pe" style="margin:0"><span><i style="background:' + VERDE + '"></i>melhor</span><span><i style="background:' + LARANJA + '"></i>feita</span>' +
-    (ps.some((p) => papelDe(p, Q, feitaV) === 'ultima') ? '<span><i style="background:transparent;box-shadow:inset 0 0 0 1.5px ' + CEU + '"></i>só nas últimas</span>' : '') + '</span></div>' +
+    (ps.some((p) => papelDe(p, Q, feitaV) === 'ultima') ? '<span><i style="background:transparent;box-shadow:inset 0 0 0 1.5px ' + CEU + '"></i>' + (M.cinco ? 'só nas últimas' : 'fora das 5 melhores') + '</span>' : '') + '</span></div>' +
     '<div class="cif-tg' + (denso ? ' denso' : '') + '" style="grid-template-columns:auto repeat(' + ps.length + ',minmax(0,1fr))" data-ci="tab-grade">';
   h += '<span class="cif-tr"></span>' + ps.map((p) => {
     const papel = papelDe(p, Q, feitaV), bot = !p.melhor && comps.includes(p.volta);
@@ -797,7 +805,8 @@ function faixaPassagens(tp, feitaV, comps) {
  * @param {number} iSel  índice da curva escolhida (o mesmo dos botões de curva da aba)
  * @param {object} ctx   { feita?: volta escolhida (senão vale o botão clicado e, sem clique, a comparada mais recente);
  *                         ponto?: o pacote do Ponto ideal — com ele a tela ganha a coluna do meio (onde freou × quanto
- *                         custou · curva rápida × saída forte · as passagens); sem ele fica nas duas colunas de antes }.
+ *                         custou · curva rápida × saída forte · as passagens); sem ele fica nas duas colunas de antes;
+ *                         modo?: { cinco, ultimas } — os botões «5 melhores» e «5 últimas» (sem ele, os dois ligados) }.
  *                       A rolagem vem dentro do pacote (`C.rolagem`). `ctx.mapa`, que a TV ainda manda, não é mais usado
  *                       (o mapa pequeno saiu desta tela).
  */
@@ -810,10 +819,12 @@ export function htmlCurvaInteira(C, iSel, ctx) {
   const semT = '<div class="cif-pe" style="padding:14px 0;font-size:13px">' + esc(curto(t.nome)) + ': ' + esc(t.motivo || 'sem passagem para comparar') + '.</div>';
   const feitaPedida = ctx && ctx.feita != null ? ctx.feita : feitaEscolhida;
   const P = ctx && ctx.ponto && Array.isArray(ctx.ponto.trechos) ? ctx.ponto : null, tp = P ? P.trechos.find((x) => x.i === t.i) || null : null;
+  const modo = modoDe(ctx && ctx.modo);
   let meio = '';
   if (tp) {
     const R = t.ok && t.freada ? papeis(t, feitaPedida) : null, feitaV = R && R.feita ? R.feita.volta : null;
-    meio = '<div class="cif-meio" data-ci="pisada">' + caixaOndeFreou(tp, P.igualS, feitaV) + caixaCompromisso(tp, feitaV) + faixaPassagens(tp, feitaV, R ? R.comps.map((p) => p.volta) : []) + '</div>';
+    meio = '<div class="cif-meio" data-ci="pisada" data-ci-vendo="' + (modo.cinco ? 'cinco' : '') + (modo.cinco && modo.ultimas ? '+' : '') + (modo.ultimas ? 'ultimas' : '') + '">' +
+      caixaOndeFreou(tp, P.igualS, feitaV, modo) + caixaCompromisso(tp, feitaV, modo) + faixaPassagens(tp, feitaV, R ? R.comps.map((p) => p.volta) : [], modo) + '</div>';
   }
   return '<div class="pix-grade" data-pix="curva-inteira" data-ci-colunas="' + (tp ? 3 : 2) + '" style="grid-template-columns:' + (tp ? 'minmax(0,1.6fr) minmax(430px,1.15fr) minmax(370px,1fr)' : 'minmax(0,1.45fr) minmax(0,1fr)') + '">' + ESTILO +
     (t.ok ? caixaFreada(t, feitaPedida) : '<div class="cif" data-ci="freada" data-ci-feita-volta=""><div class="cif-topo"><span class="cif-tit">Formato da freada<b>' + esc(t.nome) + '</b></span></div>' + semT + '</div>') +
@@ -825,4 +836,4 @@ export function htmlCurvaInteira(C, iSel, ctx) {
     '</div></div>';
 }
 
-export default { htmlCurvaInteira };
+export default { htmlCurvaInteira, botoesDasVoltas, alternarModo, MODO_PADRAO };

@@ -1,0 +1,148 @@
+1. gravação 31/10: uma curva por trecho da Frenagem, custo em segundos
+  ok  pacote ok, sem motivo
+  ok  uma curva por trecho da Frenagem, na mesma ordem
+  ok  régua de empate = IGUAL_S da Frenagem (0,04 s, uma leitura do RaceBox)
+  ok  régua viva: a gravação tem passagens medidas em todas as curvas
+2. custo de cada passagem = tempo da entrada até a pisada mais cedo da seguinte (refeito do perfil)
+  ok  custo de todas as 28 passagens medidas bate com a régua (±0,002 s)
+  ok  curva + reta = custo total (±0,002 s)
+  ok  última curva vai até a linha de chegada
+  ok  controle: janela que para na linha de entrada da seguinte → a régua do custo reprova
+3. menor custo, empate (≤ 0,04 s) e quanto a última volta deixou
+  ok  menor custo e diferença de cada volta = régua; descartada nunca é «melhor»
+  ok  régua viva: 31/10 tem passagem entre 0,04 e 0,1 s acima da melhor
+  ok  controle: empate escrito com 0,1 s à mão → a régua do empate reprova
+  ok  «a última volta deixou X s» = soma da régua (±0,01 s)
+4. prioridade: peso da saída × mediana das curvas da pista (folga ±15%)
+  ok  peso da saída medido em todas as curvas com volta válida
+  ok  peso = tempo da reta ÷ km/h média da reta (V da melhor, ordem de grandeza 0,01–0,3 s por km/h)
+  ok  prioridade = régua da mediana ±15%
+  ok  controle: prioridade por terços puros (1ª versão) → a régua reprova
+5. estudo 31/10: o que a tela mostra
+  ok  Placar: V2 menor custo, V3 em empate
+  ok  Bruxa e Reta Oposta = «o tempo na curva manda»
+  ok  demais curvas = equilíbrio
+  ok  3 voltas válidas < 25: «observação, não regra», sem curva de tendência
+  ok  faixa observada = pisada da melhor ± 5 m
+6. mapa da pista
+  ok  ponto ideal no mapa = posição da pisada da melhor no perfil (±0,2)
+  ok  cada curva tem cartão de tendência com as voltas válidas em ordem
+7. B · mapa de compromisso
+  ok  linha zero passa pela melhor: curvaS = c + peso × saída
+  ok  controle: linha de custo com o sinal da saída trocado → a régua reprova
+  ok  km/h que pagam 1 s = 1 ÷ peso
+8. tendência (25 passagens) numa página sintética
+  ok  mínimo da regra = 25 voltas válidas (ordem do Flávio, 09/11 23h4x; era 8)
+  ok  vale em 40 m: tendência vale, forma «vale», ponto ideal 40 m
+  ok  faixa ideal cerca os 40 m e fica dentro das pisadas
+  ok  veredito diz «Ponto ideal 40 m»
+  ok  custo que só cai com pisada mais tarde: «ainda ganha freando mais tarde»
+  ok  controle: com 24 válidas a tendência NÃO vale (regra da casa, 25)
+9. casa da TV (criarPontoIdealDaSessao) e o botão
+  ok  a casa entrega a mesma conta da gravação (menor custo e prioridade por curva)
+  ok  sem frenagem nova, a casa devolve o mesmo pacote (não refaz a conta)
+  ok  botão «Ponto ideal» = tecla 3, logo depois da Frenagem
+  ok  sem frenagem: pacote vazio com o motivo, sem número inventado
+10. quadro B: curva mais rápida à direita, saída mais forte em cima (web desenhada de verdade + app pela fonte)
+  ok  web: em toda curva, quem passou mais rápido na curva fica mais à DIREITA e quem saiu mais forte fica mais em CIMA
+  ok  web: a frase «melhor ↗» fica no canto de cima à direita e o eixo diz «curva rápida →»
+  ok  controle: o eixo antigo (curva rápida à esquerda) reprova a régua de cima
+  ok  app: o mesmo eixo invertido e as mesmas frases da web
+  ok  controle: o app com o eixo antigo reprova
+11. Calor (todas) | 5 melhores (as de menor custo): conta + tela web com 60 passagens sintéticas
+  ok  5 melhores = 5 (fonte única na conta)
+  ok  cada curva com 60 passagens: a conta entrega as 5 de MENOR custo, da melhor para a 5ª, e conta as válidas
+  ok  controle: a conta pegando as 5 PIORES reprova a régua das 5
+  ok  B das 5: enquadramento só delas, cercando as 5
+  ok  A e B: Calor desenha TODAS as passagens (+ a melhor cheia); 5 melhores desenha só as 5
+  ok  cartões do mapa: Calor = faixa com todas as passagens («N passagens»); 5 melhores = as 5 voltas
+  ok  tabela: as 5 melhores em ordem, título «5 DE 60»
+  ok  A (5 melhores): nenhum rótulo por cima de outro, em nenhuma curva
+  ok  controle: A desenhando todas no modo 5 melhores reprova
+  ok  controle: tabela sem «5 DE N» reprova
+  ok  controle: rótulo sem procurar vaga (fica na altura da bolinha) reprova
+  ok  app: camadas (abre no Calor; A, B, mapa e tabela pelas 5 da conta; rótulo do A procura vaga)
+  ok  controle: app com a tabela de TODAS as passagens reprova
+  ok  controle: app abrindo em «5 melhores» reprova
+12. Rolagem · onde focar (ranking pela mediana) + posições arrastadas no mapa
+  ok  ranking: por curva a MEDIANA da rolagem das válidas que frearam, maior primeiro, traço = última volta; soma = volta típica
+  ok  31/10: o pacote do Ponto ideal leva o ranking (7 curvas medidas, a maior = CURVA DO PLACAR)
+  ok  controle: ranking pela MÉDIA (em vez da mediana) reprova
+  ok  controle: ranking com a MENOR rolagem em cima reprova
+  ok  painel: uma linha por curva na ordem do ranking, barra maior em cima, meta desenhada, traço longe do número
+  ok  controle: escala que encosta no número (versão de 10/11 00h40) reprova
+  ok  mapa: cartão e painel ficam onde ele soltou e o enquadramento é o MESMO de antes do arrasto (o mapa não reescala)
+  ok  controle: quadro calculado das posições arrastadas (o mapa pulava ao soltar) reprova
+  ok  fonte única das posições: web/command-box/layout-ponto-ideal.json no formato {cartoes, rolagem, em}
+  ok  app: painel da rolagem pelo pacote, mesmo quadro fixo da web e posições do MESMO arquivo (levado no pacote do app)
+  ok  controle: app com o quadro das posições arrastadas reprova
+  ok  controle: app sem o arquivo de posições no pacote reprova
+  ok  TV web: posições buscadas pelo endereço por extenso (o montador do p1box leva o arquivo)
+  ok  controle: fetch por variável (como no 1º pacote de 10/11) reprova
+13. 5 últimas: conta (régua própria) + tela web com 60 passagens sintéticas
+  ok  cada curva com 60 passagens: as 5 últimas VÁLIDAS medidas, da mais antiga para a mais recente
+  ok  31/10 (3 válidas): as últimas = as que existem
+  ok  controle: a conta pegando as 5 PRIMEIRAS reprova
+  ok  B das 5 últimas: enquadramento cerca as 5 e a melhor
+  ok  A e B: as 5 últimas + a melhor (referência verde); tabela «ÚLTIMAS» com as 5 da mais antiga para a mais recente
+  ok  quadros do mapa no modo 5 últimas: as 5 voltas de cada curva
+  ok  TV web: tela única — a visão não oferece mais as camadas (Calor | 5 melhores | 5 últimas | Ideal teórico) nem o mapa da pista
+  ok  controle: a lista de camadas de volta na visão da TV web reprova
+  ok  controle: o mapa da pista de volta na visão da TV web reprova
+  ok  controle: tabela das 5 melhores no modo 5 últimas reprova
+  ok  app: botão «5 últimas» como camada; A e B com as listas + a melhor; tabela «ÚLTIMAS» ou «MELHORES + ÚLT.» pela lista da conta
+  ok  controle: app com a tabela das 5 melhores no modo 5 últimas reprova
+  ok  controle: app que deixa desligar as 3 camadas de passagens reprova
+  ok  fonte da régua: a conta devolveu um G ideal que vale (topo, faixa, curva, última)
+  ok  app: struct GIdeal declara cada campo que a conta devolve (21 campos)
+  ok  controle: GIdeal sem o campo kmhTopo reprova
+  ok  controle: Ultima sem o campo ganhoKmh reprova
+  ok  app: camada Ideal = G × saída (nada no A; B linha da saída ideal; mapa ◆ G ou ◆ n/5; cartão; linha IDEAL)
+  ok  controle: app que ainda lê t.teorico reprova
+  ok  controle: losango de volta no A reprova
+  ok  controle: B com a linha mesmo aprendendo (sem exigir vale) reprova
+  ok  cor do ideal teórico: vermelho #FF5A4E igual na web e no app
+  ok  controle: app que volta ao dourado reprova
+  ok  controle: linha IDEAL da tabela web em dourado reprova
+
+14. fora de dia de pista: o último dia gravado, sessões juntas
+  ok  régua: 31/10 tem sessão com volta fechada
+  ok  abre no DIA mais recente com as sessões que têm volta (régua: DIA 31/10 · 2 sessões)
+  ok  o dia junta as voltas de todas as sessões (régua: 5 voltas, renumeradas V1…Vn sem repetir)
+  ok  cada curva tem a SOMA das passagens válidas de cada sessão sozinha
+  ok  «é o que tiver»: com menos de 5 passagens, as 5 últimas e as 5 melhores são as que existem
+  ok  dia mais novo primeiro: a lista da procura começa em 31/10 e o 24/10 (fictício) vem depois
+  ok  não baixa além do necessário: só as sessões de 31/10, nenhuma do dia antigo
+  ok  versão: lida com a mesma versão não traz o pacote de novo
+  ok  a mais nova não baixa: o dia abre com as que restam (T14-1)
+  ok  dia mais novo sem conta: abre no dia anterior («SESSÃO 24/10 · 11h19»)
+  ok  nenhum dia dá conta: fase «nada» com o motivo (a tela diz, não fica «aguardando» para sempre)
+  ok  controle: procura do dia mais ANTIGO primeiro abre o 24/10 → a régua reprova
+  ok  controle: o dia só com a última sessão (sem juntar) → a soma por curva não bate e a régua reprova
+  ok  app: com o pré-carregamento em curso, abre no MESMO dia da TV web (DIA 31/10 · 2 sessões, mesmas passagens por curva)
+  ok  régua: a sessão mais nova de 31/10 tem volta (é a que o pré-carregamento traz primeiro)
+  ok  app: pedida no meio do pré-carregamento, a sessão que está chegando é ESPERADA (SESSÃO 31/10 · 13h35)
+  ok  controle: sem esperar a sessão que já está chegando, o app não abre SESSÃO 31/10 · 13h35 → a régua reprova
+  ok  TV web: sem conta ao vivo e fora do replay, usa criarPontoRecente com pontoIdealDoDia e o selo vem pronto da peça
+  ok  app: motor de fundo expõe pontoRecente pela MESMA peça e pontoIdealDoDia; modelo usa o ao vivo quando tem conta e senão o dia recente
+
+15. ideal teórico: topo da parábola saída × G no miolo
+  ok  G no miolo de cada passagem válida de 31/10 = a régua (média do |G lateral| ≥ 85% do maior, ±0,03)
+  ok  controle: G no miolo pelo MAIOR → a régua reprova
+  ok  o pacote não traz mais a conta de pedaços reais (campo teorico some)
+  ok  dia 31/10: cada curva conta as passagens válidas com G e saída; com menos de 5 = «aprendendo» (faltam 5 − n), sem topo
+  ok  ideal plantado (topo 1,12 G, 98 km/h): a conta acha o topo, a faixa ±0,07 G e diz que a última (1,25 G) passou do ponto
+  ok  controle: 4 voltas → «aprendendo», sem topo (o mínimo é 5)
+  ok  controle: parábola que abre para cima (sem topo) → não inventa ideal
+  ok  caminho infeliz: sem passagens → aprendendo, nunca quebra
+
+16. camadas juntas na tela web (Calor + listas + Ideal teórico)
+  ok  Calor + 5 melhores: calor de todas + pontos das 5; 5 melhores + 5 últimas: pontos da união (A e B, 60 passagens)
+  ok  controle: com 5 melhores ligada, as 5 últimas ignoradas → a régua reprova
+  ok  tabela com 5 melhores + 5 últimas: as 5 melhores e as últimas que faltam, sem repetir
+  ok  Ideal ligado: 31/10 «aprendendo: n de 5» (nada no A/B); ideal plantado → linha da saída ideal no B, G/saída/faixa/onde a última ficou e linha IDEAL; desligado, nada
+  ok  mapa: «◆ n/5» em cada curva aprendendo (nenhum losango no traçado); desligado, nenhum
+  ok  controle: B sem a linha da saída ideal → a régua reprova
+  ok  a conta de pedaços reais saiu da tela (nenhuma peça «pisada/entrada/freio» com volta de origem)
+
+127 ok, 0 falhas

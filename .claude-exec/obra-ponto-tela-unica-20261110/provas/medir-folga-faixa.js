@@ -42,14 +42,19 @@
   const saida = { janela: innerWidth + '×' + innerHeight, gravacao: [], denso: [], controles: [] };
   // 1) a tela como está (gravação de 31/10), nas 3 proporções
   for (const prop of PROPS) { por(prop); await esp(500); saida.gravacao.push(Object.assign({ prop }, medir())); }
-  // 2) dia de pista sintético, 7 curvas × 3 proporções
+  // 2) dia de pista sintético, 7 curvas × 3 proporções × os 3 jeitos dos botões «5 melhores» | «5 últimas» (10/11 ~22h:
+  //    com um botão só a faixa cai para 5 a 7 colunas — até 6 com números cheios e a unidade no rótulo)
   const D = await montarDenso(30);
-  for (const prop of PROPS) for (let i = 0; i < D.Cm.trechos.length; i++) {
-    raizDe().outerHTML = D.html(D.Cm, i, { ponto: D.piM });
+  const MODOS = [['os dois', { cinco: true, ultimas: true }], ['só 5 melhores', { cinco: true, ultimas: false }], ['só 5 últimas', { cinco: false, ultimas: true }]];
+  for (const prop of PROPS) for (let i = 0; i < D.Cm.trechos.length; i++) for (const [nomeModo, modo] of MODOS) {
+    raizDe().outerHTML = D.html(D.Cm, i, { ponto: D.piM, modo });
     por(prop);
-    await esp(260); const m = medir(); saida.denso.push(Object.assign({ prop, curva: D.Cm.trechos[i].nome }, m || { semFaixa: true }));
+    await esp(260); const m = medir(); saida.denso.push(Object.assign({ prop, curva: D.Cm.trechos[i].nome, modo: nomeModo }, m || { semFaixa: true }));
   }
-  // 3) CONTROLES da régua (na TV, última curva pintada): letra grande TEM de derrubar a folga; a gravação (3 colunas) TEM de ter folga larga
+  // 3) CONTROLES da régua (na TV, última curva, no jeito MAIS APERTADO «os dois» = 9 a 10 colunas): letra grande TEM de derrubar a folga;
+  //    a gravação (3 colunas) TEM de ter folga larga. (10/11 22h40: com o laço dos 3 jeitos a última pintura virou «só 5 últimas», com
+  //    folga de sobra, e o controle ficou cego — acusou False; por isso repinta em «os dois» antes de plantar.)
+  raizDe().outerHTML = D.html(D.Cm, D.Cm.trechos.length - 1, { ponto: D.piM, modo: MODOS[0][1] }); por('tv'); await esp(260);
   { const g = raizDe().querySelector('[data-ci="tab-grade"]'); const antes = medir(); g.style.fontSize = '16px'; await esp(120); const com = medir(); g.style.fontSize = ''; await esp(120); const depois = medir();
     saida.controles.push({ nome: 'letra 16 px na faixa → folga some', antes: antes.linhas.tsaida.folgaDesenho, plantado: com.linhas.tsaida.folgaDesenho, vazaPlantado: com.linhas.tsaida.vaza, depois: depois.linhas.tsaida.folgaDesenho, acusou: com.linhas.tsaida.folgaDesenho < 1 || com.linhas.tsaida.vaza > 0 });
     const gv = saida.gravacao.find((x) => x.prop === 'tv'); saida.controles.push({ nome: 'gravação com 3 colunas → folga larga (não acusa)', folga: gv && gv.linhas.tsaida.folgaDesenho, naoAcusou: !!gv && gv.linhas.tsaida.folgaDesenho > 12 }); }

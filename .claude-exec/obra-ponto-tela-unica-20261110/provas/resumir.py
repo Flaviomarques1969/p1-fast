@@ -27,6 +27,22 @@ for prop in ('larga', 'media', 'tv'):
                 ex.setdefault(chave, (x['curva'], x['feita'], campo, str(it)))
     for k, n in cont.most_common(40):
         print(f"  {n:2d}x [{ex[k][2]}] {ex[k][3][:210]}   [curva {ex[k][0]} feita {ex[k][1]}]")
+print('== por modo (botões «5 melhores» | «5 últimas»)')
+for prop in ('larga', 'media', 'tv'):
+    for modo in ('os dois', 'só 5 melhores', 'só 5 últimas'):
+        ls = [x for x in L if x['prop'] == prop and x.get('modo') == modo]
+        if not ls: continue
+        sm = sum(len((x.get('achados') or {}).get('semMelhor') or []) for x in ls)
+        me = sum(len((x.get('achados') or {}).get('modoErrado') or []) for x in ls)
+        print(f"  {prop:5s} {modo:14s}: {len(ls):3d} leituras, com defeito {sum(1 for x in ls if x['ruins'])}, semMelhor {sm}, modoErrado {me}, coluna mostrou {sorted(set(str(x.get('vendo')) for x in ls))}, botões no alto {sorted(set(str(x.get('botoesTopo')) for x in ls))[:3]}")
+    semModo = [x for x in L if x['prop'] == prop and not x.get('modo')]
+    if semModo: print(f"  {prop}: {len(semModo)} leitura(s) SEM modo (régua antiga?)")
+    erros = [x for x in L if x['prop'] == prop and x.get('erro')]
+    for x in erros: print('   ERRO', x['curva'], x.get('modo'), x['erro'])
+print('== clique único (o único ligado não desliga)')
+for c in d.get('cliqueUnico', []):
+    print(' ', c['prop'], '| de', c['de'], '| clicou', c['clicou'], '| ficou', c['ficou'], '| botões', c['botoes'])
+if not d.get('cliqueUnico'): print('  (sem leitura de clique único)')
 print('== controles')
 for c in d['controles']:
     print(' ', c['prop'], '|', c['nome'], '| limpaAntes', c['limpaAntes'], '| acusou', c['acusou'], '| depois', c['depois'], '|', c['erro'] or '')
@@ -46,6 +62,9 @@ for prop in ('larga', 'media', 'tv'):
     for x in ls:
         for k, v in (x.get('letra') or {}).items(): letra[k] = min(letra.get(k, 99), v)
     print('     menor letra:', letra, '| quadros', sorted(set(json.dumps(x.get('quadros', {})) for x in ls)))
+    for modo in ('os dois', 'só 5 melhores', 'só 5 últimas'):
+        lm = [x for x in ls if x.get('modo') == modo]
+        if lm: print(f"     {modo:14s}: {len(lm)} leituras, com defeito {sum(1 for x in lm if x['ruins'])}, coluna mostrou {sorted(set(str(x.get('vendo')) for x in lm))}, pontos A {sorted(set(x['pontosA'] for x in lm))} B {sorted(set(x['pontosB'] for x in lm))}, colunas {sorted(set(x['colunas'] for x in lm))}")
     print('     a feita nas 3 peças (A / B / faixa):', collections.Counter(str(x.get('feitaPecas')) for x in ls).most_common(), '| feita mostrada = a pedida em', sum(1 for x in ls if str(x.get('feitaPedida')) == str(x['feita'])), 'de', len(ls))
     for x in ls: print('      ', (x['curva'] or '')[:22].ljust(22), 'feita', x['feita'], '| peças', x.get('feitaPecas'), '| nomes A', x.get('nomesA'), '/', x['pontosA'], '| nomes B', x.get('nomesB'), '/', x['pontosB'], '| ideal:', x.get('ideal'))
     cont = collections.Counter(); ex = {}

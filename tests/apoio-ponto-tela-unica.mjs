@@ -11,6 +11,10 @@
 // nesta régua: a resposta dele no painel p1fast-ponto-tela-unica-1832 foi B («Entram na tela única») e, ~19h15, «no
 // mesmo padrão gráfico do formato da freada» — as 3 peças entraram REDESENHADAS na coluna do meio da Curva inteira
 // (web/command-box/curva-inteira-tela.js), e quem as mede é a seção 10 de node-smoke-tv-curva-inteira.mjs.
+// 10/11 ~21h45, ao ver a tela única: «ficou faltando o botão dos últimos 5 passagens e as 5 melhores passagens com a
+// possibilidade de aplicar os dois. sendo que nos último 5 sempre fica a referência da melhor passagem.» → os botões
+// «5 melhores» e «5 últimas» VOLTAM, ao lado das curvas, desenhados por botoesDasVoltas (curva-inteira-tela.js, atributo
+// data-ci-modo); Calor e Ideal teórico seguem fora. A régua cobra que a visão os traga (a regra deles é medida na seção 10).
 
 const INICIO = 'function htmlPontoIdeal(snap){', FIM = '// ── MOTOR ──';
 
@@ -26,6 +30,7 @@ export function telaUnicaDoPonto(src) {
   if (f == null) return ['não achei a função da visão Ponto ideal (htmlPontoIdeal … ── MOTOR ──)'];
   const e = [];
   if (/data-pi-modo/.test(f)) e.push('a visão ainda oferece as camadas (Calor | 5 melhores | 5 últimas | Ideal teórico)');
+  if (!/botoesDasVoltas\(\s*ciModo\s*\)/.test(f) || !/modo:\s*ciModo/.test(f)) e.push('a visão perdeu os botões «5 melhores» e «5 últimas» (ordem de 10/11 ~21h45) ou não os repassa à tela');
   if (/piMapa\s*\(/.test(f) || /pix-mapa/.test(f)) e.push('a visão ainda desenha o mapa da pista');
   if (/data-pi-curva|curva-botao/.test(f)) e.push('a visão ainda tem o botão «Curva inteira» (tela única não alterna)');
   if (/curvaNaUrl|curvaLigada/.test(src) || /\.get\(\s*['"]curva['"]\s*\)/.test(src)) e.push('a tela ainda depende de ?curva= no endereço');

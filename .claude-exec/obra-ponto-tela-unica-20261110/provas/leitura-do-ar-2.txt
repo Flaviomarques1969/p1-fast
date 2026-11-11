@@ -1,0 +1,10 @@
+LEITURA DO SITE NO AR (só leitura, GET) — 10/11/2026 22:43:44
+GET https://p1box.vercel.app/tv/ -> 200
+GET https://p1box.vercel.app/tv/web/command-box/replay-tv.js -> 200
+GET https://p1box.vercel.app/tv/web/command-box/curva-inteira-tela.js -> 404
+GET https://p1box.vercel.app/tv/web/command-box/cerebro/cerebro-curva-inteira.js -> 404
+página do ar: 688423 bytes
+  cita «curva-inteira-tela.js»: no ar 0 vez(es) | na página de DEV 5 vez(es)
+  cita «replay-tv.js»: no ar 6 vez(es) | na página de DEV 7 vez(es)
+  cita «data-ci-modo»: no ar 0 vez(es) | na página de DEV 2 vez(es)
+  cita «5 últimas»: no ar 0 vez(es) | na página de DEV 12 vez(es)

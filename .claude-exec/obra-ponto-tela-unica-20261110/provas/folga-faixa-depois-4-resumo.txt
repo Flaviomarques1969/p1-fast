@@ -1,0 +1,94 @@
+janela 1920×831 | largura que a página calcula: 2005.989381862913px
+== gravação 31/10 (3 voltas)
+  larga escala 0.904 col  3 letra 13 grade 549.3 rótulo 70.5 (FREOUm · SAÍDAkm/h · CUSTOs) casa 159.6 | folga em px de desenho: volta 143.95 · freou 128.30 · saída 120.47 («124,9|124,6») · custo 120.47 | saída na tela 108.85 | fora da casa 0
+  media escala 0.904 col  3 letra 13 grade 424.8 rótulo 70.5 (FREOUm · SAÍDAkm/h · CUSTOs) casa 118.1 | folga em px de desenho: volta 102.45 · freou 86.80 · saída 78.97 («124,9|124,6») · custo 78.97 | saída na tela 71.35 | fora da casa 0
+  tv    escala 0.904 col  3 letra 13 grade 396 rótulo 70.5 (FREOUm · SAÍDAkm/h · CUSTOs) casa 108.5 | folga em px de desenho: volta 92.86 · freou 77.20 · saída 69.37 («124,6|122,3») · custo 69.37 | saída na tela 62.68 | fora da casa 0
+== dia de pista simulado (30 passagens por curva): 63 leituras
+  larga CURVA 01         os dois       col  9 letra 10 grade 549.3 rótulo 40.3 (FREOU · SAÍDA · CUSTO) casa  56.5 | folga em px de desenho: volta 38.48 · freou 44.50 · saída 26.44 («124,6|124,6») · custo 32.45 | saída na tela 23.89 | fora da casa 0
+  larga CURVA 01         só 5 melhores col  6 letra 13 grade 549.3 rótulo 70.5 (FREOUm · SAÍDAkm/h · CUSTOs) casa  79.8 | folga em px de desenho: volta 56.31 · freou 48.48 · saída 40.66 («124,6|124,9») · custo 40.66 | saída na tela 36.73 | fora da casa 0
+  larga CURVA 01         só 5 últimas  col  5 letra 13 grade 549.3 rótulo 70.5 (FREOUm · SAÍDAkm/h · CUSTOs) casa  95.8 | folga em px de desenho: volta 72.28 · freou 64.45 · saída 56.63 («124,9|122,3») · custo 56.63 | saída na tela 51.16 | fora da casa 0
+  larga CURVA 2          os dois       col  9 letra 10 grade 549.3 rótulo 40.3 (FREOU · SAÍDA · CUSTO) casa  56.5 | folga em px de desenho: volta 38.48 · freou 44.50 · saída 26.44 («112,0|112,0») · custo 32.45 | saída na tela 23.89 | fora da casa 0
+  larga CURVA 2          só 5 melhores col  6 letra 13 grade 549.3 rótulo 70.5 (FREOUm · SAÍDAkm/h · CUSTOs) casa  79.8 | folga em px de desenho: volta 56.31 · freou 48.48 · saída 40.66 («112,0|112,0») · custo 40.66 | saída na tela 36.73 | fora da casa 0
+  larga CURVA 2          só 5 últimas  col  5 letra 13 grade 549.3 rótulo 70.5 (FREOUm · SAÍDAkm/h · CUSTOs) casa  95.8 | folga em px de desenho: volta 72.28 · freou 64.45 · saída 56.63 («110,0|108,6») · custo 56.63 | saída na tela 51.16 | fora da casa 0
+  larga CURVA DA JUNÇÃO  os dois       col  9 letra 10 grade 549.3 rótulo 40.3 (FREOU · SAÍDA · CUSTO) casa  56.5 | folga em px de desenho: volta 38.48 · freou 44.50 · saída 26.44 («118,5|118,5») · custo 32.45 | saída na tela 23.89 | fora da casa 0
+  larga CURVA DA JUNÇÃO  só 5 melhores col  5 letra 13 grade 549.3 rótulo 70.5 (FREOUm · SAÍDAkm/h · CUSTOs) casa  95.8 | folga em px de desenho: volta 72.28 · freou 64.45 · saída 56.63 («118,5|118,5») · custo 56.63 | saída na tela 51.16 | fora da casa 0
+  larga CURVA DA JUNÇÃO  só 5 últimas  col  6 letra 13 grade 549.3 rótulo 70.5 (FREOUm · SAÍDAkm/h · CUSTOs) casa  79.8 | folga em px de desenho: volta 56.31 · freou 48.48 · saída 40.66 («118,0|118,5») · custo 40.66 | saída na tela 36.73 | fora da casa 0
+  larga CURVA DA BRUXA   os dois       col  9 letra 10 grade 549.3 rótulo 40.3 (FREOU · SAÍDA · CUSTO) casa  56.5 | folga em px de desenho: volta 38.48 · freou 44.50 · saída 26.44 («109,6|109,6») · custo 32.45 | saída na tela 23.89 | fora da casa 0
+  larga CURVA DA BRUXA   só 5 melhores col  6 letra 13 grade 549.3 rótulo 70.5 (FREOUm · SAÍDAkm/h · CUSTOs) casa  79.8 | folga em px de desenho: volta 56.31 · freou 48.48 · saída 40.66 («109,6|109,6») · custo 40.66 | saída na tela 36.73 | fora da casa 0
+  larga CURVA DA BRUXA   só 5 últimas  col  5 letra 13 grade 549.3 rótulo 70.5 (FREOUm · SAÍDAkm/h · CUSTOs) casa  95.8 | folga em px de desenho: volta 72.28 · freou 64.45 · saída 56.63 («107,9|107,9») · custo 56.63 | saída na tela 51.16 | fora da casa 0
+  larga CURVA DA RETA OP os dois       col  9 letra 10 grade 549.3 rótulo 40.3 (FREOU · SAÍDA · CUSTO) casa  56.5 | folga em px de desenho: volta 38.48 · freou 44.50 · saída 26.44 («103,6|103,6») · custo 32.45 | saída na tela 23.89 | fora da casa 0
+  larga CURVA DA RETA OP só 5 melhores col  6 letra 13 grade 549.3 rótulo 70.5 (FREOUm · SAÍDAkm/h · CUSTOs) casa  79.8 | folga em px de desenho: volta 56.31 · freou 48.48 · saída 40.66 («103,6|103,6») · custo 40.66 | saída na tela 36.73 | fora da casa 0
+  larga CURVA DA RETA OP só 5 últimas  col  5 letra 13 grade 549.3 rótulo 70.5 (FREOUm · SAÍDAkm/h · CUSTOs) casa  95.8 | folga em px de desenho: volta 72.28 · freou 64.45 · saída 56.63 («103,2|103,6») · custo 56.63 | saída na tela 51.16 | fora da casa 0
+  larga CURVA DO PLACAR  os dois       col 10 letra 10 grade 549.3 rótulo 40.3 (FREOU · SAÍDA · CUSTO) casa  50.9 | folga em px de desenho: volta 32.83 · freou 38.84 · saída 20.78 («99,7|101,6») · custo 26.80 | saída na tela 18.78 | fora da casa 0
+  larga CURVA DO PLACAR  só 5 melhores col  6 letra 13 grade 549.3 rótulo 70.5 (FREOUm · SAÍDAkm/h · CUSTOs) casa  79.8 | folga em px de desenho: volta 56.31 · freou 48.48 · saída 40.66 («101,6|101,6») · custo 40.66 | saída na tela 36.73 | fora da casa 0
+  larga CURVA DO PLACAR  só 5 últimas  col  6 letra 13 grade 549.3 rótulo 70.5 (FREOUm · SAÍDAkm/h · CUSTOs) casa  79.8 | folga em px de desenho: volta 56.31 · freou 48.48 · saída 40.66 («100,3|101,6») · custo 40.66 | saída na tela 36.73 | fora da casa 0
+  larga CURVA "S"        os dois       col  9 letra 10 grade 549.3 rótulo 40.3 (FREOU · SAÍDA · CUSTO) casa  56.5 | folga em px de desenho: volta 38.48 · freou 44.50 · saída 26.44 («112,1|112,1») · custo 32.45 | saída na tela 23.89 | fora da casa 0
+  larga CURVA "S"        só 5 melhores col  6 letra 13 grade 549.3 rótulo 70.5 (FREOUm · SAÍDAkm/h · CUSTOs) casa  79.8 | folga em px de desenho: volta 56.31 · freou 48.48 · saída 40.66 («112,1|112,1») · custo 40.66 | saída na tela 36.73 | fora da casa 0
+  larga CURVA "S"        só 5 últimas  col  6 letra 13 grade 549.3 rótulo 70.5 (FREOUm · SAÍDAkm/h · CUSTOs) casa  79.8 | folga em px de desenho: volta 56.31 · freou 48.48 · saída 40.66 («113,2|112,1») · custo 40.66 | saída na tela 36.73 | fora da casa 0
+  media CURVA 01         os dois       col  9 letra 10 grade 424.8 rótulo 40.3 (FREOU · SAÍDA · CUSTO) casa  42.7 | folga em px de desenho: volta 24.66 · freou 30.67 · saída 12.61 («124,9|124,9») · custo 18.62 | saída na tela 11.39 | fora da casa 0
+  media CURVA 01         só 5 melhores col  6 letra 13 grade 424.8 rótulo 70.5 (FREOUm · SAÍDAkm/h · CUSTOs) casa  59.0 | folga em px de desenho: volta 35.56 · freou 27.73 · saída 19.91 («124,6|124,9») · custo 19.91 | saída na tela 17.99 | fora da casa 0
+  media CURVA 01         só 5 últimas  col  5 letra 13 grade 424.8 rótulo 70.5 (FREOUm · SAÍDAkm/h · CUSTOs) casa  70.9 | folga em px de desenho: volta 47.37 · freou 39.55 · saída 31.72 («122,3|124,6») · custo 31.72 | saída na tela 28.66 | fora da casa 0
+  media CURVA 2          os dois       col  9 letra 10 grade 424.8 rótulo 40.3 (FREOU · SAÍDA · CUSTO) casa  42.7 | folga em px de desenho: volta 24.66 · freou 30.67 · saída 12.61 («112,0|112,0») · custo 18.62 | saída na tela 11.39 | fora da casa 0
+  media CURVA 2          só 5 melhores col  6 letra 13 grade 424.8 rótulo 70.5 (FREOUm · SAÍDAkm/h · CUSTOs) casa  59.0 | folga em px de desenho: volta 35.56 · freou 27.73 · saída 19.91 («112,0|112,0») · custo 19.91 | saída na tela 17.99 | fora da casa 0
+  media CURVA 2          só 5 últimas  col  5 letra 13 grade 424.8 rótulo 70.5 (FREOUm · SAÍDAkm/h · CUSTOs) casa  70.9 | folga em px de desenho: volta 47.37 · freou 39.55 · saída 31.72 («108,6|110,0») · custo 31.72 | saída na tela 28.66 | fora da casa 0
+  media CURVA DA JUNÇÃO  os dois       col  9 letra 10 grade 424.8 rótulo 40.3 (FREOU · SAÍDA · CUSTO) casa  42.7 | folga em px de desenho: volta 24.66 · freou 30.67 · saída 12.61 («118,5|118,5») · custo 18.62 | saída na tela 11.39 | fora da casa 0
+  media CURVA DA JUNÇÃO  só 5 melhores col  5 letra 13 grade 424.8 rótulo 70.5 (FREOUm · SAÍDAkm/h · CUSTOs) casa  70.9 | folga em px de desenho: volta 47.37 · freou 39.55 · saída 31.72 («118,5|118,5») · custo 31.72 | saída na tela 28.66 | fora da casa 0
+  media CURVA DA JUNÇÃO  só 5 últimas  col  6 letra 13 grade 424.8 rótulo 70.5 (FREOUm · SAÍDAkm/h · CUSTOs) casa  59.0 | folga em px de desenho: volta 35.56 · freou 27.73 · saída 19.91 («118,0|118,5») · custo 19.91 | saída na tela 17.99 | fora da casa 0
+  media CURVA DA BRUXA   os dois       col  9 letra 10 grade 424.8 rótulo 40.3 (FREOU · SAÍDA · CUSTO) casa  42.7 | folga em px de desenho: volta 24.66 · freou 30.67 · saída 12.61 («109,6|109,6») · custo 18.62 | saída na tela 11.39 | fora da casa 0
+  media CURVA DA BRUXA   só 5 melhores col  6 letra 13 grade 424.8 rótulo 70.5 (FREOUm · SAÍDAkm/h · CUSTOs) casa  59.0 | folga em px de desenho: volta 35.56 · freou 27.73 · saída 19.91 («109,6|109,6») · custo 19.91 | saída na tela 17.99 | fora da casa 0
+  media CURVA DA BRUXA   só 5 últimas  col  5 letra 13 grade 424.8 rótulo 70.5 (FREOUm · SAÍDAkm/h · CUSTOs) casa  70.9 | folga em px de desenho: volta 47.37 · freou 39.55 · saída 31.72 («107,9|107,9») · custo 31.72 | saída na tela 28.66 | fora da casa 0
+  media CURVA DA RETA OP os dois       col  9 letra 10 grade 424.8 rótulo 40.3 (FREOU · SAÍDA · CUSTO) casa  42.7 | folga em px de desenho: volta 24.66 · freou 30.67 · saída 12.61 («103,6|103,6») · custo 18.62 | saída na tela 11.39 | fora da casa 0
+  media CURVA DA RETA OP só 5 melhores col  6 letra 13 grade 424.8 rótulo 70.5 (FREOUm · SAÍDAkm/h · CUSTOs) casa  59.0 | folga em px de desenho: volta 35.56 · freou 27.73 · saída 19.91 («103,6|103,6») · custo 19.91 | saída na tela 17.99 | fora da casa 0
+  media CURVA DA RETA OP só 5 últimas  col  5 letra 13 grade 424.8 rótulo 70.5 (FREOUm · SAÍDAkm/h · CUSTOs) casa  70.9 | folga em px de desenho: volta 47.37 · freou 39.55 · saída 31.72 («103,6|102,2») · custo 31.72 | saída na tela 28.66 | fora da casa 0
+  media CURVA DO PLACAR  os dois       col 10 letra 10 grade 424.8 rótulo 40.3 (FREOU · SAÍDA · CUSTO) casa  38.4 | folga em px de desenho: volta 20.37 · freou 26.39 · saída  8.34 («101,6|101,6») · custo 14.34 | saída na tela 7.54 | fora da casa 0
+  media CURVA DO PLACAR  só 5 melhores col  6 letra 13 grade 424.8 rótulo 70.5 (FREOUm · SAÍDAkm/h · CUSTOs) casa  59.0 | folga em px de desenho: volta 35.56 · freou 27.73 · saída 19.91 («101,6|101,6») · custo 19.91 | saída na tela 17.99 | fora da casa 0
+  media CURVA DO PLACAR  só 5 últimas  col  6 letra 13 grade 424.8 rótulo 70.5 (FREOUm · SAÍDAkm/h · CUSTOs) casa  59.0 | folga em px de desenho: volta 35.56 · freou 27.73 · saída 19.91 («100,3|101,6») · custo 19.91 | saída na tela 17.99 | fora da casa 0
+  media CURVA "S"        os dois       col  9 letra 10 grade 424.8 rótulo 40.3 (FREOU · SAÍDA · CUSTO) casa  42.7 | folga em px de desenho: volta 24.66 · freou 30.67 · saída 12.61 («112,1|112,1») · custo 18.62 | saída na tela 11.39 | fora da casa 0
+  media CURVA "S"        só 5 melhores col  6 letra 13 grade 424.8 rótulo 70.5 (FREOUm · SAÍDAkm/h · CUSTOs) casa  59.0 | folga em px de desenho: volta 35.56 · freou 27.73 · saída 19.91 («112,1|112,1») · custo 19.91 | saída na tela 17.99 | fora da casa 0
+  media CURVA "S"        só 5 últimas  col  6 letra 13 grade 424.8 rótulo 70.5 (FREOUm · SAÍDAkm/h · CUSTOs) casa  59.0 | folga em px de desenho: volta 35.56 · freou 27.73 · saída 19.91 («113,2|112,1») · custo 19.91 | saída na tela 17.99 | fora da casa 0
+  tv    CURVA 01         os dois       col  9 letra 10 grade 396 rótulo 40.3 (FREOU · SAÍDA · CUSTO) casa  39.5 | folga em px de desenho: volta 21.45 · freou 27.47 · saída  9.41 («124,9|124,9») · custo 15.42 | saída na tela 8.50 | fora da casa 0
+  tv    CURVA 01         só 5 melhores col  6 letra 13 grade 396 rótulo 70.5 (FREOUm · SAÍDAkm/h · CUSTOs) casa  54.3 | folga em px de desenho: volta 30.77 · freou 22.94 · saída 15.11 («124,6|124,9») · custo 15.11 | saída na tela 13.65 | fora da casa 0
+  tv    CURVA 01         só 5 últimas  col  5 letra 13 grade 396 rótulo 70.5 (FREOUm · SAÍDAkm/h · CUSTOs) casa  65.1 | folga em px de desenho: volta 41.63 · freou 33.80 · saída 25.97 («122,3|124,6») · custo 25.97 | saída na tela 23.46 | fora da casa 0
+  tv    CURVA 2          os dois       col  9 letra 10 grade 396 rótulo 40.3 (FREOU · SAÍDA · CUSTO) casa  39.5 | folga em px de desenho: volta 21.45 · freou 27.47 · saída  9.41 («112,0|112,0») · custo 15.42 | saída na tela 8.50 | fora da casa 0
+  tv    CURVA 2          só 5 melhores col  6 letra 13 grade 396 rótulo 70.5 (FREOUm · SAÍDAkm/h · CUSTOs) casa  54.3 | folga em px de desenho: volta 30.77 · freou 22.94 · saída 15.11 («112,0|112,0») · custo 15.11 | saída na tela 13.65 | fora da casa 0
+  tv    CURVA 2          só 5 últimas  col  5 letra 13 grade 396 rótulo 70.5 (FREOUm · SAÍDAkm/h · CUSTOs) casa  65.1 | folga em px de desenho: volta 41.63 · freou 33.80 · saída 25.97 («108,6|110,0») · custo 25.97 | saída na tela 23.46 | fora da casa 0
+  tv    CURVA DA JUNÇÃO  os dois       col  9 letra 10 grade 396 rótulo 40.3 (FREOU · SAÍDA · CUSTO) casa  39.5 | folga em px de desenho: volta 21.45 · freou 27.47 · saída  9.41 («118,5|118,5») · custo 15.42 | saída na tela 8.50 | fora da casa 0
+  tv    CURVA DA JUNÇÃO  só 5 melhores col  5 letra 13 grade 396 rótulo 70.5 (FREOUm · SAÍDAkm/h · CUSTOs) casa  65.1 | folga em px de desenho: volta 41.63 · freou 33.80 · saída 25.97 («118,5|118,5») · custo 25.97 | saída na tela 23.46 | fora da casa 0
+  tv    CURVA DA JUNÇÃO  só 5 últimas  col  6 letra 13 grade 396 rótulo 70.5 (FREOUm · SAÍDAkm/h · CUSTOs) casa  54.3 | folga em px de desenho: volta 30.77 · freou 22.94 · saída 15.11 («118,0|118,5») · custo 15.11 | saída na tela 13.65 | fora da casa 0
+  tv    CURVA DA BRUXA   os dois       col  9 letra 10 grade 396 rótulo 40.3 (FREOU · SAÍDA · CUSTO) casa  39.5 | folga em px de desenho: volta 21.45 · freou 27.47 · saída  9.41 («109,6|109,6») · custo 15.42 | saída na tela 8.50 | fora da casa 0
+  tv    CURVA DA BRUXA   só 5 melhores col  6 letra 13 grade 396 rótulo 70.5 (FREOUm · SAÍDAkm/h · CUSTOs) casa  54.3 | folga em px de desenho: volta 30.77 · freou 22.94 · saída 15.11 («109,6|109,6») · custo 15.11 | saída na tela 13.65 | fora da casa 0
+  tv    CURVA DA BRUXA   só 5 últimas  col  5 letra 13 grade 396 rótulo 70.5 (FREOUm · SAÍDAkm/h · CUSTOs) casa  65.1 | folga em px de desenho: volta 41.63 · freou 33.80 · saída 25.97 («107,9|107,9») · custo 25.97 | saída na tela 23.46 | fora da casa 0
+  tv    CURVA DA RETA OP os dois       col  9 letra 10 grade 396 rótulo 40.3 (FREOU · SAÍDA · CUSTO) casa  39.5 | folga em px de desenho: volta 21.45 · freou 27.47 · saída  9.41 («103,6|103,6») · custo 15.42 | saída na tela 8.50 | fora da casa 0
+  tv    CURVA DA RETA OP só 5 melhores col  6 letra 13 grade 396 rótulo 70.5 (FREOUm · SAÍDAkm/h · CUSTOs) casa  54.3 | folga em px de desenho: volta 30.77 · freou 22.94 · saída 15.11 («103,6|103,6») · custo 15.11 | saída na tela 13.65 | fora da casa 0
+  tv    CURVA DA RETA OP só 5 últimas  col  5 letra 13 grade 396 rótulo 70.5 (FREOUm · SAÍDAkm/h · CUSTOs) casa  65.1 | folga em px de desenho: volta 41.63 · freou 33.80 · saída 25.97 («103,6|102,2») · custo 25.97 | saída na tela 23.46 | fora da casa 0
+  tv    CURVA DO PLACAR  os dois       col 10 letra 10 grade 396 rótulo 40.3 (FREOU · SAÍDA · CUSTO) casa  35.6 | folga em px de desenho: volta 17.50 · freou 23.52 · saída  5.45 («101,6|101,6») · custo 11.47 | saída na tela 4.93 | fora da casa 0
+  tv    CURVA DO PLACAR  só 5 melhores col  6 letra 13 grade 396 rótulo 70.5 (FREOUm · SAÍDAkm/h · CUSTOs) casa  54.3 | folga em px de desenho: volta 30.77 · freou 22.94 · saída 15.11 («101,6|101,6») · custo 15.11 | saída na tela 13.65 | fora da casa 0
+  tv    CURVA DO PLACAR  só 5 últimas  col  6 letra 13 grade 396 rótulo 70.5 (FREOUm · SAÍDAkm/h · CUSTOs) casa  54.3 | folga em px de desenho: volta 30.77 · freou 22.94 · saída 15.11 («100,3|101,6») · custo 15.11 | saída na tela 13.65 | fora da casa 0
+  tv    CURVA "S"        os dois       col  9 letra 10 grade 396 rótulo 40.3 (FREOU · SAÍDA · CUSTO) casa  39.5 | folga em px de desenho: volta 21.45 · freou 27.47 · saída  9.41 («112,1|112,1») · custo 15.42 | saída na tela 8.50 | fora da casa 0
+  tv    CURVA "S"        só 5 melhores col  6 letra 13 grade 396 rótulo 70.5 (FREOUm · SAÍDAkm/h · CUSTOs) casa  54.3 | folga em px de desenho: volta 30.77 · freou 22.94 · saída 15.11 («112,1|112,1») · custo 15.11 | saída na tela 13.65 | fora da casa 0
+  tv    CURVA "S"        só 5 últimas  col  6 letra 13 grade 396 rótulo 70.5 (FREOUm · SAÍDAkm/h · CUSTOs) casa  54.3 | folga em px de desenho: volta 30.77 · freou 22.94 · saída 15.11 («113,2|112,1») · custo 15.11 | saída na tela 13.65 | fora da casa 0
+== menor folga por proporção e jeito dos botões (px de desenho; todas as linhas; nº de curvas):
+   larga · os dois             20.78 px em 7 curvas
+   larga · só 5 melhores       40.66 px em 7 curvas
+   larga · só 5 últimas        40.66 px em 7 curvas
+   media · os dois              8.34 px em 7 curvas
+   media · só 5 melhores       19.91 px em 7 curvas
+   media · só 5 últimas        19.91 px em 7 curvas
+   tv · os dois                 5.45 px em 7 curvas
+   tv · só 5 melhores          15.11 px em 7 curvas
+   tv · só 5 últimas           15.11 px em 7 curvas
+== menor folga EM LETRAS (folga ÷ largura da letra da própria leitura; meta ≥ 0,8):
+   larga · os dois             3.45 letra (letra de 6.02 px)
+   larga · só 5 melhores       5.19 letra (letra de 7.83 px)
+   larga · só 5 últimas        5.19 letra (letra de 7.83 px)
+   media · os dois             1.39 letra (letra de 6.02 px)
+   media · só 5 melhores       2.54 letra (letra de 7.83 px)
+   media · só 5 últimas        2.54 letra (letra de 7.83 px)
+   tv · os dois                0.91 letra (letra de 6.02 px)
+   tv · só 5 melhores          1.93 letra (letra de 7.83 px)
+   tv · só 5 últimas           1.93 letra (letra de 7.83 px)
+== largura de uma letra (a última lida): 7.83
+== números fora da própria casa no dia simulado: 0
+== controles
+   {'nome': 'letra 16 px na faixa → folga some', 'antes': 9.41, 'plantado': -8.66, 'vazaPlantado': 9, 'depois': 9.41, 'acusou': True}
+   {'nome': 'gravação com 3 colunas → folga larga (não acusa)', 'folga': 69.37, 'naoAcusou': True}

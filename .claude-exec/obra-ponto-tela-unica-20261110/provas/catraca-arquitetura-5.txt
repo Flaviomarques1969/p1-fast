@@ -1,0 +1,76 @@
+
+> p1-fast@0.1.0 smoke:arquitetura
+> node tests/node-smoke-arquitetura-dado.mjs
+
+✓ baseline: tela conhecida — _design-reference/mockup-command-box-vista-piloto.html
+✓ baseline: regra conhecida — _design-reference/mockup-command-box-vista-piloto.html :: feed-falso
+✓ baseline: tela conhecida — _design-reference/mockup-command-box-vista-engenheiro.html
+✓ baseline: regra conhecida — _design-reference/mockup-command-box-vista-engenheiro.html :: feed-falso
+✓ _design-reference/mockup-command-box-vista-piloto.html :: conexao-propria
+✓ _design-reference/mockup-command-box-vista-piloto.html :: feed-falso
+✓ _design-reference/mockup-command-box-vista-engenheiro.html :: conexao-propria
+✓ _design-reference/mockup-command-box-vista-engenheiro.html :: feed-falso
+✓ _design-reference/mockup-command-box-engenharia-lambda.html :: conexao-propria
+✓ _design-reference/mockup-command-box-engenharia-lambda.html :: feed-falso
+✓ _design-reference/mockup-command-box-engenharia-pace.html :: conexao-propria
+✓ _design-reference/mockup-command-box-engenharia-pace.html :: feed-falso
+✓ _design-reference/mockup-command-box-engenharia-motor-saude.html :: conexao-propria
+✓ _design-reference/mockup-command-box-engenharia-motor-saude.html :: feed-falso
+✓ _design-reference/mockup-command-box-engenharia-saude-carro.html :: conexao-propria
+✓ _design-reference/mockup-command-box-engenharia-saude-carro.html :: feed-falso
+✓ ios/p1fast-ios/Resources/Cockpit/cockpit-app.html :: conexao-propria
+✓ ios/p1fast-ios/Resources/Cockpit/cockpit-app.html :: feed-falso
+✓ web/cockpit/checar-antes-de-rodar.html :: conexao-propria
+✓ web/cockpit/checar-antes-de-rodar.html :: feed-falso
+✓ web/volta/pagina-volta.html :: conexao-propria
+✓ web/volta/pagina-volta.html :: feed-falso
+✓ app TV: a pasta ios/p1fast-tv/Sources tem a tela (controle que DEVE aparecer: TelaTV.swift)
+✓ app TV: a ponte única existe e a régua enxerga a conexão nela (controle) — ios/p1fast-tv/Sources/CanalAoVivo.swift
+✓ ios/p1fast-tv/Sources/App/P1FastTVApp.swift :: conexao-propria
+✓ ios/p1fast-tv/Sources/ArquivoReplay.swift :: conexao-propria
+✓ ios/p1fast-tv/Sources/Cerebro.swift :: conexao-propria
+✓ ios/p1fast-tv/Sources/CurvaDaPista.swift :: conexao-propria
+✓ ios/p1fast-tv/Sources/ModeloTV.swift :: conexao-propria
+✓ ios/p1fast-tv/Sources/SeguidorSuave.swift :: conexao-propria
+✓ ios/p1fast-tv/Sources/TelaFreadas.swift :: conexao-propria
+✓ ios/p1fast-tv/Sources/TelaFrenagem.swift :: conexao-propria
+✓ ios/p1fast-tv/Sources/TelaGeral.swift :: conexao-propria
+✓ ios/p1fast-tv/Sources/TelaInicio.swift :: conexao-propria
+✓ ios/p1fast-tv/Sources/TelaMotor.swift :: conexao-propria
+✓ ios/p1fast-tv/Sources/TelaPontoIdeal.swift :: conexao-propria
+✓ ios/p1fast-tv/Sources/TelaReplay.swift :: conexao-propria
+✓ ios/p1fast-tv/Sources/TelaSuspensao.swift :: conexao-propria
+✓ ios/p1fast-tv/Sources/TelaTV.swift :: conexao-propria
+✓ ios/p1fast-tv/Sources/TelaVisoes.swift :: conexao-propria
+✓ ios/p1fast-tv/Sources/VideoAoVivo.swift :: conexao-propria
+✓ tela não-registrada sem conexão/feed falso — _design-reference/mockup-command-box-comparar-voltas.html
+✓ docs/CONTRATO_DADOS.md existe e cita a fonte única
+✓ docs/CONTRATO_DADOS.md registra a ponte do app da Apple TV
+✓ casa única existe — web/cockpit/cloud-bridge.js
+✓ casa única existe — web/command-box/cerebro/cerebro-painel.js
+✓ casa única existe — web/command-box/cerebro/cerebro-vivo.js
+✓ casa única existe — web/command-box/cerebro/cerebro-coach-stint.js
+✓ casa única existe — web/command-box/cerebro/cerebro-gps-tv.js
+✓ casa única existe — web/command-box/cerebro/cerebro-tv-sinal.js
+✓ casa única existe — web/command-box/cerebro/cerebro-tv-blocos-gps.js
+✓ casa única existe — web/command-box/video-tv.js
+✓ casa única existe — web/command-box/cerebro/cerebro-replay.js
+✓ casa única existe — web/command-box/cerebro/cerebro-pagina-volta.js
+✓ casa única existe — web/command-box/cerebro/volta-sozinha.js
+✓ casa única existe — web/command-box/cerebro/hora-do-gps.js
+✓ casa única existe — web/command-box/cerebro/troca-marcha-g.js
+✓ casa única existe — web/command-box/cerebro/traseira-giro.js
+✓ casa única existe — web/command-box/cerebro/freadas-mapa.js
+✓ casa única existe — web/cockpit/arquivo-sessoes.js
+✓ casa única existe — web/command-box/frenagem-real.js
+✓ casa única existe — web/command-box/passagem-real.js
+✓ casa única existe — web/command-box/vmin-curvas-reais.js
+✓ CONTROLE geo: pacote do app lido por seção — só geo.js e a calibração do desenho trazem a constante
+✓ CONTROLE geo: fórmula enxertada na seção do cerebro-gps-tv do pacote = reprova nomeando a seção
+✓ CONTROLE geo: pacote com o carimbo mas sem seções = reprova
+✓ casa única da distância existe e exporta a conta — src/domain/geo.js
+✓ casa única da velocidade existe e exporta a conta — src/domain/velocidade.js
+✓ casa única do delta por trecho existe e exporta a conta — src/domain/delta-calculator.js
+✓ cockpit só reexporta o delta da casa neutra — web/cockpit/delta-calculator.js
+
+70 ok / 0 fail

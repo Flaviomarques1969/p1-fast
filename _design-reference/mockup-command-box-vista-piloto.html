@@ -10388,7 +10388,7 @@ html,body{
   import { VISOES, visaoDe, visaoVizinha, criarFrenagemDaSessao, criarPontoIdealDaSessao, pontoIdealDoDia, fontesDoPontoDoDia, criarLeitorMotor, pacoteMotor, pacoteSuspensao }
     from '/web/command-box/cerebro/cerebro-tv-visoes.js';
   import { curvaInteiraDoPacote } from '/web/command-box/cerebro/cerebro-curva-inteira.js';
-  import { htmlCurvaInteira } from '/web/command-box/curva-inteira-tela.js';
+  import { htmlCurvaInteira, botoesDasVoltas, alternarModo, MODO_PADRAO } from '/web/command-box/curva-inteira-tela.js';
   (function(){
     if(!window.__modoTv) return;
     var raiz = document.documentElement;
@@ -10397,7 +10397,7 @@ html,body{
     var NS = 'http://www.w3.org/2000/svg';
     var replay = !!window.__modoReplayTv;
     var visao = visaoDe(new URLSearchParams(location.search).get('visao'));
-    var frenagem = criarFrenagemDaSessao(), ponto = criarPontoIdealDaSessao(frenagem), leitor = criarLeitorMotor(), piModo = { calor: true, cinco: false, ultimas: false, ideal: false }, curvaSel = null, voltaSel = null, ultimoHtml = null, sessaoVista = 0;
+    var frenagem = criarFrenagemDaSessao(), ponto = criarPontoIdealDaSessao(frenagem), leitor = criarLeitorMotor(), piModo = { calor: true, cinco: false, ultimas: false, ideal: false }, ciModo = Object.assign({}, MODO_PADRAO), curvaSel = null, voltaSel = null, ultimoHtml = null, sessaoVista = 0;
     // botão «todas as voltas» (item 8, 09/11): só baixa as outras sessões quando apertado; a carga e a conta são de
     // web/command-box/cerebro/frenagem-outras-sessoes.js (a MESMA peça do app da Apple TV). Aqui só se liga e desenha.
     var outras = null, outrasLigado = false;
@@ -10473,6 +10473,10 @@ html,body{
       if(semClique){ semClique = false; return; }
       if(ev.target.closest('[data-pi-layout="auto"]')){ piLayout = { cartoes: {}, rolagem: null, em: null }; salvarLayout(); pintar(true); return; }
       if(ev.target.closest('[data-frx-acao="outras"]')){ ligarOutras(); return; }
+      // «5 melhores» | «5 últimas» da tela única (Flávio 10/11 ~21h45): liga/desliga, os dois juntos possíveis, nunca os dois
+      // desligados — a regra e o desenho moram em curva-inteira-tela.js; aqui só se guarda o estado (como a curva escolhida)
+      var bci = ev.target.closest('[data-ci-modo]');
+      if(bci){ ciModo = alternarModo(ciModo, bci.getAttribute('data-ci-modo')); pintar(true); return; }
       var bm = ev.target.closest('[data-pi-modo]');
       // CAMADAS (10/11 ~15h, painel p1fast-ponto-ideal-camadas-1456 item 2 = B): Calor, 5 melhores, 5 últimas e Ideal teórico
       // ligam e desligam juntas; sempre fica pelo menos uma das 3 de passagens (o Ideal é por cima delas)
@@ -11332,10 +11336,14 @@ html,body{
       // Fora de dia de pista (origem = último dia gravado, sessões juntas): a página e a Frenagem são as DO DIA, as mesmas
       // que geraram o pacote (fontesDoPontoDoDia, na casa da conta) — a tela não remonta nada. O selo do dia fica ao lado
       // das curvas (o canto de cima à direita é do selo da TV).
-      h += '</div>' + (origem ? '<b data-pix="origem" style="color:#D4AF37;font-size:12.5px;letter-spacing:.06em;white-space:nowrap">' + esc(origem) + ' · sem carro na pista</b>' : '') + '</div>';
+      // 10/11 ~21h45 («ficou faltando o botão dos últimos 5 passagens e as 5 melhores passagens com a possibilidade de aplicar os
+      // dois. sendo que nos último 5 sempre fica a referência da melhor passagem.»): os botões «5 melhores» e «5 últimas» voltam
+      // ao lado das curvas, depois de um filete, onde as camadas antigas ficavam; valem para as 3 peças da coluna do meio. Calor
+      // e Ideal teórico continuam fora (ordem de 18h15). Desenho e regra: botoesDasVoltas / alternarModo (curva-inteira-tela.js).
+      h += '</div>' + botoesDasVoltas(ciModo) + (origem ? '<b data-pix="origem" style="color:#D4AF37;font-size:12.5px;letter-spacing:.06em;white-space:nowrap">' + esc(origem) + ' · sem carro na pista</b>' : '') + '</div>';
       var FD = origem ? fontesDoPontoDoDia(P) : null;
       var FRci = origem ? (FD ? FD.frenagem : null) : si ? frenagem.ler(si.cerebro, si.snap) : snap ? frenagem.ler(window.__tvGps.cerebroAtual && window.__tvGps.cerebroAtual(), snap) : null;
-      return h + htmlCurvaInteira(FRci ? curvaInteiraDoPacote(origem ? FD.pagina : frenagem.pagina(), FRci, P) : null, i, { ponto: P }) + '</div>';
+      return h + htmlCurvaInteira(FRci ? curvaInteiraDoPacote(origem ? FD.pagina : frenagem.pagina(), FRci, P) : null, i, { ponto: P, modo: ciModo }) + '</div>';
     }
 
     // ── MOTOR ──

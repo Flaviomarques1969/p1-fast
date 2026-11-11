@@ -30,7 +30,7 @@
   const rTexto = (el) => { const g = document.createRange(); g.selectNodeContents(el); return g.getBoundingClientRect(); };
 
   function medir() {
-    const raiz = raizDe(), o = { cortado: [], fora: [], encav: [], palco: [], entrada: [], nan: [], sobre: [], colado: [], transb: [], rotulo: [], semFeita: [], feitaPecas: null, letra: {}, quadros: {}, nomes: {}, ideal: null, folgaMin: null, entFolga: null, nTextos: 0, nMarcos: 0 };
+    const raiz = raizDe(), o = { cortado: [], fora: [], encav: [], palco: [], entrada: [], nan: [], sobre: [], colado: [], transb: [], rotulo: [], semFeita: [], semMelhor: [], modoErrado: [], vendo: null, botoesTopo: null, feitaPecas: null, letra: {}, quadros: {}, nomes: {}, ideal: null, folgaMin: null, entFolga: null, nTextos: 0, nMarcos: 0 };
     if (!raiz) { o.erro = 'sem raiz'; return o; }
     const fr = raiz.querySelector('[data-ci="freada"]');
     o.larg = fr ? Math.round(R(fr).width) : null;
@@ -110,6 +110,29 @@
         else { const r = R(l[0]), cx = R(l[0].closest('.cif-pl-q') || l[0].closest('.cif')); if (r.width < 2 || r.height < 2 || r.right < cx.left || r.left > cx.right || r.bottom < cx.top || r.top > cx.bottom) o.semFeita.push('a feita V' + o.feita + ' não se vê em ' + onde); }
       }
     }
+    // OS BOTÕES «5 melhores» | «5 últimas» (10/11 ~21h45): a coluna do meio mostra o jeito dos botões; a MELHOR (verde) está
+    // nas 3 peças em qualquer jeito (em «só 5 últimas» como referência); toda volta de um gráfico tem coluna na faixa
+    const meio = raiz.querySelector('[data-ci="pisada"]');
+    if (meio) {
+      o.vendo = meio.getAttribute('data-ci-vendo');
+      const bt = [...document.querySelectorAll('[data-ci-modo]')];
+      o.botoesTopo = bt.map((b) => b.getAttribute('data-ci-modo') + '=' + b.getAttribute('aria-pressed')).join(' ');
+      if (bt.length) {
+        const lig = bt.filter((b) => b.getAttribute('aria-pressed') === 'true').map((b) => b.getAttribute('data-ci-modo')).join('+');
+        if (!lig) o.modoErrado.push('os dois botões desligados');
+        else if (lig !== o.vendo) o.modoErrado.push('botões ligados «' + lig + '» mas a coluna mostra «' + o.vendo + '»');
+        if (bt.some((b) => b.classList.contains('sel') !== (b.getAttribute('aria-pressed') === 'true'))) o.modoErrado.push('botão com a cor de ligado diferente do estado');
+      }
+      const vs = (sel, at) => [...raiz.querySelectorAll(sel)].map((e) => e.getAttribute(at));
+      const tab = vs('[data-ci="pisada-tab"] [data-ci-tvolta]', 'data-ci-tvolta');
+      for (const [onde, sel, at] of [['gráfico A', '[data-ci="a-quadro"] .cif-pp.melhor', 'data-ci-pa'], ['gráfico B', '[data-ci="b-quadro"] .cif-pp.melhor', 'data-ci-pb'], ['faixa', '[data-ci="pisada-tab"] .cif-tv.melhor', 'data-ci-tvolta']]) {
+        const l = raiz.querySelectorAll(sel); if (l.length !== 1) o.semMelhor.push('a melhor tem ' + l.length + ' marca(s) verde(s) em ' + onde);
+        else { const r = R(l[0]); if (r.width < 2 || r.height < 2) o.semMelhor.push('a melhor não se vê em ' + onde); }
+      }
+      const melhorTab = raiz.querySelector('[data-ci="pisada-tab"] .cif-tv.melhor');
+      if (o.vendo === 'ultimas' && melhorTab && tab[0] !== melhorTab.getAttribute('data-ci-tvolta')) o.semMelhor.push('em «só 5 últimas» a melhor não é a 1ª coluna da faixa');
+      for (const [onde, at] of [['gráfico A', 'data-ci-pa'], ['gráfico B', 'data-ci-pb']]) for (const v of vs('[' + at + ']', at)) if (!tab.includes(v)) o.semMelhor.push('a V' + v + ' do ' + onde + ' não tem coluna na faixa');
+    }
     for (const q of ['a-quadro', 'b-quadro']) { const e = raiz.querySelector('[data-ci="' + q + '"]'); if (e) o.quadros[q] = e.offsetWidth + '×' + e.offsetHeight; }
     for (const c of raiz.querySelectorAll('.cif')) {
       const r = R(c), g = R(raiz);
@@ -144,24 +167,42 @@
     }
     return o;
   }
-  const ruins = (o) => o.cortado.length + o.fora.length + o.encav.length + o.palco.length + o.entrada.length + o.nan.length + o.sobre.length + o.colado.length + o.transb.length + o.rotulo.length + o.semFeita.length + (o.erro ? 1 : 0);
+  const ruins = (o) => o.cortado.length + o.fora.length + o.encav.length + o.palco.length + o.entrada.length + o.nan.length + o.sobre.length + o.colado.length + o.transb.length + o.rotulo.length + o.semFeita.length + o.semMelhor.length + o.modoErrado.length + (o.erro ? 1 : 0);
   const clicar = async (sel) => { const el = raizDe() && raizDe().querySelector(sel); if (!el) return false; el.click(); await esp(650); return true; };
+  const MODOS = [{ cinco: true, ultimas: true }, { cinco: true, ultimas: false }, { cinco: false, ultimas: true }];
+  const nomeModo = (m) => (m.cinco && m.ultimas ? 'os dois' : m.cinco ? 'só 5 melhores' : 'só 5 últimas');
+  const ligado = (q) => { const b = document.querySelector('[data-ci-modo="' + q + '"]'); return b ? b.getAttribute('aria-pressed') === 'true' : null; };
+  const irModo = async (m) => {
+    for (const q of ['cinco', 'ultimas']) if (m[q] && ligado(q) === false) { document.querySelector('[data-ci-modo="' + q + '"]').click(); await esp(650); }
+    for (const q of ['cinco', 'ultimas']) if (!m[q] && ligado(q) === true) { document.querySelector('[data-ci-modo="' + q + '"]').click(); await esp(650); }
+    return ligado('cinco') === m.cinco && ligado('ultimas') === m.ultimas;
+  };
 
   const LARG = { larga: null, media: "1600px", tv: "1389px" }, PROPS = ["larga", "media", "tv"], saida = { leituras: [], controles: [], janela: innerWidth + '×' + innerHeight };
   for (const prop of PROPS) {
     if (LARG[prop]) document.documentElement.style.setProperty('--tv-larg', LARG[prop]);
     await esp(900);
     const curvas = [...raizDe().querySelectorAll('[data-ci-rol-curva]')].map((el) => el.getAttribute('data-ci-rol-curva'));
-    for (const c of curvas) {
-      if (!(await clicar('[data-ci-rol-curva="' + c + '"]'))) { saida.leituras.push({ prop, curva: c, erro: 'curva não clicável' }); continue; }
+    for (const c of curvas) for (const modo of MODOS) {
+      if (!(await clicar('[data-ci-rol-curva="' + c + '"]'))) { saida.leituras.push({ prop, curva: c, modo: nomeModo(modo), erro: 'curva não clicável' }); continue; }
+      const chegou = await irModo(modo);
       const feitas = [...raizDe().querySelectorAll('[data-ci-feita]')].map((b) => b.getAttribute('data-ci-feita'));
       for (const f of (feitas.length ? feitas : [null])) {
         if (f != null) await clicar('[data-ci-feita="' + f + '"]');
         if (LARG[prop]) document.documentElement.style.setProperty('--tv-larg', LARG[prop]);
         const o = medir();
-        saida.leituras.push({ prop, curva: c, feitaPedida: f, feita: o.feita, titulo: o.titulo, larg: o.larg, css: o.css, escala: o.escala, nTextos: o.nTextos, nMarcos: o.nMarcos, folgaMin: o.folgaMin, entFolga: o.entFolga, ruins: ruins(o),
-          achados: ruins(o) ? { cortado: o.cortado, fora: o.fora, encav: o.encav, palco: o.palco, entrada: o.entrada, nan: o.nan, sobre: o.sobre.slice(0, 20), colado: o.colado, transb: o.transb, rotulo: o.rotulo, semFeita: o.semFeita, erro: o.erro } : undefined, feitaPecas: o.feitaPecas, letra: o.letra, quadros: o.quadros, nomes: o.nomes, ideal: o.ideal, caixas: [...raizDe().querySelectorAll('.cif')].map((c) => c.getAttribute('data-ci') + ' ' + c.offsetWidth + '×' + c.offsetHeight).join(' · ') });
+        if (!chegou) o.modoErrado.push('o clique não levou os botões a «' + nomeModo(modo) + '»');
+        saida.leituras.push({ prop, curva: c, modo: nomeModo(modo), vendo: o.vendo, botoesTopo: o.botoesTopo, faixa: [...raizDe().querySelectorAll('[data-ci-tvolta]')].map((x) => x.textContent).join(','), feitaPedida: f, feita: o.feita, titulo: o.titulo, larg: o.larg, css: o.css, escala: o.escala, nTextos: o.nTextos, nMarcos: o.nMarcos, folgaMin: o.folgaMin, entFolga: o.entFolga, ruins: ruins(o),
+          achados: ruins(o) ? { cortado: o.cortado, fora: o.fora, encav: o.encav, palco: o.palco, entrada: o.entrada, nan: o.nan, sobre: o.sobre.slice(0, 20), colado: o.colado, transb: o.transb, rotulo: o.rotulo, semFeita: o.semFeita, semMelhor: o.semMelhor, modoErrado: o.modoErrado, erro: o.erro } : undefined, feitaPecas: o.feitaPecas, letra: o.letra, quadros: o.quadros, nomes: o.nomes, ideal: o.ideal, caixas: [...raizDe().querySelectorAll('.cif')].map((c) => c.getAttribute('data-ci') + ' ' + c.offsetWidth + '×' + c.offsetHeight).join(' · ') });
       }
+    }
+    saida.cliqueUnico = saida.cliqueUnico || [];
+    { // o único ligado não desliga: de «só 5 melhores», clicar «5 melhores» deixa como está
+      await irModo(MODOS[1]); document.querySelector('[data-ci-modo="cinco"]').click(); await esp(650);
+      saida.cliqueUnico.push({ prop, de: 'só 5 melhores', clicou: '5 melhores', ficou: (raizDe().querySelector('[data-ci="pisada"]') || { getAttribute: () => null }).getAttribute('data-ci-vendo'), botoes: [...document.querySelectorAll('[data-ci-modo]')].map((b) => b.getAttribute('aria-pressed')).join(' ') });
+      await irModo(MODOS[2]); document.querySelector('[data-ci-modo="ultimas"]').click(); await esp(650);
+      saida.cliqueUnico.push({ prop, de: 'só 5 últimas', clicou: '5 últimas', ficou: (raizDe().querySelector('[data-ci="pisada"]') || { getAttribute: () => null }).getAttribute('data-ci-vendo'), botoes: [...document.querySelectorAll('[data-ci-modo]')].map((b) => b.getAttribute('aria-pressed')).join(' ') });
+      await irModo(MODOS[0]);
     }
     // CONTROLES (a régua tem de REPROVAR quando o defeito existe): um defeito plantado por vez, na tela desta proporção
     const repinta = async () => { const sel = raizDe().querySelector('.cif-rol-l.sel'); if (sel) { sel.click(); await esp(650); } if (LARG[prop]) document.documentElement.style.setProperty('--tv-larg', LARG[prop]); };
@@ -179,6 +220,9 @@
       ['selo MELHOR levado para cima de um ponto → rotulo (ponto × texto fixo)', 'rotulo', () => { const q = raizDe().querySelector('[data-ci="b-quadro"]'), alvo = q.querySelector('.cif-pp'), c = q.querySelector('.cif-canto'); c.style.right = 'auto'; c.style.left = alvo.style.left; c.style.top = alvo.style.top; c.style.transform = 'translate(-50%,-50%)'; }],
       ['nome da melhor apagado → rotulo (melhor sem nome)', 'rotulo', () => { const q = raizDe().querySelector('[data-ci="a-quadro"]'); q.querySelector('.cif-pv.melhor').remove(); }],
       ['ponto da feita apagado do gráfico B → semFeita', 'semFeita', () => { raizDe().querySelector('[data-ci="b-quadro"] .cif-pp.feita').remove(); }],
+      ['ponto da melhor apagado do gráfico B → semMelhor', 'semMelhor', () => { raizDe().querySelector('[data-ci="b-quadro"] .cif-pp.melhor').remove(); }],
+      ['coluna da melhor tirada da faixa → semMelhor (o ponto dela fica sem coluna)', 'semMelhor', () => { raizDe().querySelector('[data-ci="pisada-tab"] .cif-tv.melhor').remove(); }],
+      ['coluna diz mostrar só as últimas com os dois botões ligados → modoErrado', 'modoErrado', () => { raizDe().querySelector('[data-ci="pisada"]').setAttribute('data-ci-vendo', 'ultimas'); }],
       ['coluna da feita sem a marca da feita na faixa → semFeita', 'semFeita', () => { raizDe().querySelector('[data-ci="pisada-tab"] .cif-tv.feita').classList.remove('feita'); }],
       ['ponto laranja do gráfico A trocado para outra volta → semFeita', 'semFeita', () => { raizDe().querySelector('[data-ci="a-quadro"] .cif-pp.feita').setAttribute('data-ci-pa', '999'); }],
       ['valor da rolagem em cima do nome → sobreposto', 'sobre', () => { const v = raizDe().querySelector('.cif-rol-v'); const esc = R(raizDe()).width / raizDe().offsetWidth; v.style.transform = 'translateX(-' + Math.round((R(v).left - R(raizDe().querySelector('.cif-rol-n')).left) / esc) + 'px)'; }],
@@ -215,16 +259,18 @@
     // DIA DE PISTA (30 passagens por curva): 10 voltas nos dois gráficos e na faixa, 5 botões da FEITA de verdade
     try {
       const D = await montarDenso(30); saida.denso = saida.denso || [];
-      const pintar = async (i, f) => { raizDe().outerHTML = D.html(D.Cm, i, { ponto: D.piM, feita: f == null ? undefined : f }); if (LARG[prop]) document.documentElement.style.setProperty('--tv-larg', LARG[prop]); await esp(220); };
-      for (let i = 0; i < D.Cm.trechos.length; i++) {
-        await pintar(i, null);
+      const pintar = async (i, f, modo) => { raizDe().outerHTML = D.html(D.Cm, i, { ponto: D.piM, feita: f == null ? undefined : f, modo }); if (LARG[prop]) document.documentElement.style.setProperty('--tv-larg', LARG[prop]); await esp(220); };
+      for (let i = 0; i < D.Cm.trechos.length; i++) for (const modo of MODOS) {
+        await pintar(i, null, modo);
         const fs = [...raizDe().querySelectorAll('.cif-lado.d [data-ci-feita]')].map((b) => Number(b.getAttribute('data-ci-feita')));
         for (const f of (fs.length ? fs : [null])) {
-          if (f != null) await pintar(i, f);
+          if (f != null) await pintar(i, f, modo);
           const o = medir(), q = (sel) => raizDe().querySelectorAll(sel).length;
-          saida.denso.push({ prop, curva: o.titulo, feita: o.feita, botoes: fs.length, linhasBotoes: [...new Set([...raizDe().querySelectorAll('.cif-lado.d .cif-v')].map((b) => Math.round(R(b).top)))].length, pontosA: q('[data-ci-pa]'), pontosB: q('[data-ci-pb]'), colunas: q('[data-ci-tvolta]'), denso: q('.cif-tg.denso'),
+          // aqui a tela é desenhada direto com o jeito pedido (os botões da página não mudam): a coluna tem de mostrar ESSE jeito
+          { const pedido = (modo.cinco ? 'cinco' : '') + (modo.cinco && modo.ultimas ? '+' : '') + (modo.ultimas ? 'ultimas' : ''); o.modoErrado = o.vendo === pedido ? [] : ['a coluna mostra «' + o.vendo + '» com «' + nomeModo(modo) + '» pedido à tela']; }
+          saida.denso.push({ prop, curva: o.titulo, modo: nomeModo(modo), vendo: o.vendo, feita: o.feita, botoes: fs.length, linhasBotoes: [...new Set([...raizDe().querySelectorAll('.cif-lado.d .cif-v')].map((b) => Math.round(R(b).top)))].length, pontosA: q('[data-ci-pa]'), pontosB: q('[data-ci-pb]'), colunas: q('[data-ci-tvolta]'), denso: q('.cif-tg.denso'),
             css: o.css, folgaMin: o.folgaMin, ruins: ruins(o), letra: o.letra, quadros: o.quadros, nomes: o.nomes, ideal: o.ideal, nomesA: q('[data-ci-na]'), nomesB: q('[data-ci-nb]'),
-            achados: ruins(o) ? { cortado: o.cortado, fora: o.fora, encav: o.encav, palco: o.palco, entrada: o.entrada, nan: o.nan, sobre: o.sobre.slice(0, 12), colado: o.colado, transb: o.transb, rotulo: o.rotulo.slice(0, 12), semFeita: o.semFeita, erro: o.erro } : undefined, feitaPecas: o.feitaPecas, feitaPedida: f });
+            achados: ruins(o) ? { cortado: o.cortado, fora: o.fora, encav: o.encav, palco: o.palco, entrada: o.entrada, nan: o.nan, sobre: o.sobre.slice(0, 12), colado: o.colado, transb: o.transb, rotulo: o.rotulo.slice(0, 12), semFeita: o.semFeita, semMelhor: o.semMelhor, modoErrado: o.modoErrado, erro: o.erro } : undefined, feitaPecas: o.feitaPecas, feitaPedida: f });
         }
       }
     } catch (e) { saida.densoErro = String(e && e.stack || e); }

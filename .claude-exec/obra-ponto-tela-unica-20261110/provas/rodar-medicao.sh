@@ -5,7 +5,7 @@ set -u
 N="$(cd "$(dirname "$0")" && pwd)"; R=/Users/imac/Projetos/p1fast-worktrees/tv-box-aovivo; K="$1"
 U='5207/_design-reference/mockup-command-box-vista-piloto.html?tv=1&replay-tv=sessao-2026-10-31T14-19-34-408&stint=1&visao=ponto'
 CD=~/.claude/chrome-dev/chrome-dev.sh
-digital() { ( cd "$R" && git rev-parse HEAD && git status --short | wc -l && md5 -q web/command-box/curva-inteira-tela.js web/command-box/cerebro/cerebro-curva-inteira.js web/command-box/cerebro/cerebro-frenagem-custo.js web/command-box/cerebro/cerebro-frenagem-trecho.js _design-reference/mockup-command-box-vista-piloto.html tests/apoio-ponto-ideal-sintetico.mjs "$N/medir-tela-unica.js" ); }
+digital() { ( cd "$R" && git rev-parse HEAD && git status --short -- . ':(exclude).claude-exec/obra-ponto-tela-unica-20261110/provas' | wc -l && md5 -q web/command-box/curva-inteira-tela.js web/command-box/cerebro/cerebro-curva-inteira.js web/command-box/cerebro/cerebro-frenagem-custo.js web/command-box/cerebro/cerebro-frenagem-trecho.js _design-reference/mockup-command-box-vista-piloto.html tests/apoio-ponto-ideal-sintetico.mjs "$N/medir-tela-unica.js" ); }
 digital > "$N/digital-$K-antes.txt"
 date '+inicio %d/%m %H:%M:%S' > "$N/medicao-$K.log"
 "$CD" js 'location.reload(true), "recarregando"' "$U" >> "$N/medicao-$K.log" 2>&1

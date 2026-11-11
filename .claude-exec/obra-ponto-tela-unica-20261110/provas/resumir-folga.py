@@ -14,9 +14,19 @@ print("== dia de pista simulado (30 passagens por curva): %d leituras" % len(d["
 por, fora, letra = {}, 0, None
 for g in d["denso"]:
     if g.get("semFaixa"): print("  %-5s %-14s SEM FAIXA" % (g["prop"], g["curva"])); continue
-    print("  %-5s %-16s %s" % (g["prop"], g["curva"][:16], linha(g)))
-    por.setdefault(g["prop"], []).append(min(v["folgaDesenho"] for v in g["linhas"].values())); fora += sum(v["vaza"] for v in g["linhas"].values()); letra = g["linhas"]["tsaida"]["letraLarg"]
-print("== menor folga por proporção (px de desenho; todas as linhas; nº de curvas):", {k: (min(v), len(v)) for k, v in por.items()}, "| largura de uma letra:", letra)
+    print("  %-5s %-16s %-13s %s" % (g["prop"], g["curva"][:16], g.get("modo", "os dois"), linha(g)))
+    por.setdefault(g["prop"] + " · " + g.get("modo", "os dois"), []).append(min(v["folgaDesenho"] for v in g["linhas"].values())); fora += sum(v["vaza"] for v in g["linhas"].values()); letra = g["linhas"]["tsaida"]["letraLarg"]
+print("== menor folga por proporção e jeito dos botões (px de desenho; todas as linhas; nº de curvas):")
+for k, v in sorted(por.items()): print("   %-26s %6.2f px em %d curvas" % (k, min(v), len(v)))
+emLetras = {}
+for g in d["denso"]:
+    if g.get("semFaixa"): continue
+    lw = g["linhas"]["tsaida"]["letraLarg"]
+    emLetras.setdefault(g["prop"] + " · " + g.get("modo", "os dois"), []).append((min(v["folgaDesenho"] for v in g["linhas"].values()) / lw, lw))
+print("== menor folga EM LETRAS (folga ÷ largura da letra da própria leitura; meta ≥ 0,8):")
+for k, v in sorted(emLetras.items()):
+    m = min(v); print("   %-26s %5.2f letra (letra de %.2f px)%s" % (k, m[0], m[1], "" if m[0] >= 0.8 else "  ← ABAIXO DA META"))
+print("== largura de uma letra (a última lida):", letra)
 print("== números fora da própria casa no dia simulado:", fora)
 print("== controles")
 for c in d["controles"]: print("  ", c)

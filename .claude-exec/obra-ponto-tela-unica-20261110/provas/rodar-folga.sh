@@ -4,7 +4,7 @@
 set -u
 S="$(cd "$(dirname "$0")" && pwd)"; R=/Users/imac/Projetos/p1fast-worktrees/tv-box-aovivo; K="$1"
 U='5207/_design-reference/mockup-command-box-vista-piloto.html?tv=1&replay-tv=sessao-2026-10-31T14-19-34-408&stint=1&visao=ponto'; CD=~/.claude/chrome-dev/chrome-dev.sh
-digital() { ( cd "$R" && git rev-parse HEAD && git status --short | wc -l && md5 -q web/command-box/curva-inteira-tela.js _design-reference/mockup-command-box-vista-piloto.html tests/apoio-ponto-ideal-sintetico.mjs "$S/medir-folga-faixa.js" ); }
+digital() { ( cd "$R" && git rev-parse HEAD && git status --short -- . ':(exclude).claude-exec/obra-ponto-tela-unica-20261110/provas' | wc -l && md5 -q web/command-box/curva-inteira-tela.js _design-reference/mockup-command-box-vista-piloto.html tests/apoio-ponto-ideal-sintetico.mjs "$S/medir-folga-faixa.js" ); }
 digital > "$S/digital-folga-$K-antes.txt"
 "$CD" js 'location.reload(true), "recarregando"' "$U" 2>&1 | tail -1
 for k in $(seq 1 40); do pronto="$("$CD" js '!!(document.querySelector("[data-pix=\"curva-inteira\"] [data-ci=\"tab-grade\"]")) && document.readyState' "$U" 2>/dev/null)"; case "$pronto" in *complete*) break;; esac; perl -e 'select(undef,undef,undef,0.5)'; done; echo "pronta depois de $k consulta(s): $pronto"
