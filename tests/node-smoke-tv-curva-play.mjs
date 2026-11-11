@@ -2,8 +2,8 @@
 // Conta: web/command-box/cerebro/cerebro-curva-play.js · desenho: web/command-box/curva-play-tela.js · gancho: mockup da TV.
 // Pedido do Flávio (11/11 ~11h27): botão único PLAY ↔ PAUSE, velocidade real, de 50 m antes da linha de entrada até 50 m
 // depois da linha de saída da curva; parado = a tela inteira.
-// 11/11 12h15/12h2x: o play anima o PRÓPRIO sólido do palco (mesma qualidade e tamanho — sem desenho próprio) e, no fim,
-// RECOMEÇA tocando até ele apertar PAUSE (seção 5).
+// 11/11: no fim o play RECOMEÇA tocando até ele apertar PAUSE; e a IMAGEM do palco não muda nada — só os anéis dos carros
+// passam por cima e os números ficam na barra (seção 5; a prova pixel a pixel no navegador fica com a obra).
 // Gravação REAL de 31/10 11h19 pelo MESMO caminho da tela do replay (carregarSessaoReplay → indexarSessao). Offline.
 //
 // A RÉGUA SAI DA FONTE, não do pacote sob prova:
@@ -194,7 +194,7 @@ t('a TV põe o botão ao lado das voltas com a MESMA página e o MESMO pacote qu
 t('controle: TV que passa outro pacote ao botão → REPROVA', !gancho(mock.replace('botaoPlay(PGci, CI, i)', 'botaoPlay(PGci, curvaInteiraDoPacote(PGci, FRci, P), i)')));
 
 // ── 5. o laço e o desenho no próprio palco (11/11 12h2x) ──
-console.log('\n5. fim = recomeça tocando até o PAUSE · o play anima o PRÓPRIO sólido');
+console.log('\n5. fim = recomeça tocando até o PAUSE · a imagem do palco não muda');
 async function laco(mod) {
   mod.botaoPlay(pagina, null, 0); mod.botaoPlay(pagina, C, i0);
   mod.alternarPlay(0);
@@ -218,12 +218,17 @@ async function telaMutada(de, para) {
 const MFIM = await telaMutada('if (estado.tocando && agoraS(ms) >= fimS + FIM_SEGURA_S) estado.inicioMs = ms;', 'if (estado.tocando && agoraS(ms) >= fimS + FIM_SEGURA_S) { parar(); return 0; }');
 const LF = await laco(MFIM);
 t('controle: no fim voltar à tela inteira (parar) → REPROVA', !(LF.b === 0 && LF.tocandoB && Math.abs(LF.c - 2) < 1e-9), LF);
-// o desenho: nada de tela própria (canvas) — o play recorta o svg do sólido do palco e lê a escala do próprio palco
+// a IMAGEM DO PALCO NÃO MUDA (11/11 13h, Flávio: «mantenha exatamente a mesma imagem [...] não pode ter mudança»): o play
+// não tem desenho próprio (canvas), não recorta o sólido (clipPath), não esconde texto nem escala (cp-esc / visibility) —
+// só põe o anel do carro no tubo (escala lida do próprio palco) e os números FLUTUAM na barra (absolutos: não empurram a
+// tela; a prova pixel a pixel no navegador pegou 33 px de empurrão quando ocupavam lugar)
 const semCodigo = (src) => src.replace(/(^|[^:])\/\/.*$/gm, '$1');   // comentário sim; o // de «http://» não
-const noPalco = (src) => { const c = semCodigo(src); return !/canvas|getContext/.test(c) && /svg\[data-pix="ci-barra"\]/.test(c) && /clipPath/.test(c) && /data-ci-janela/.test(c) && !/visibility:hidden\}[^"]*ci-barra|\[data-ci='ci-barra'\]\{visibility:hidden/.test(c); };
-t('o play anima o PRÓPRIO sólido do palco (recorte no svg dele, escala dele; sem canvas, sem esconder o palco)', noPalco(fonteTela));
-t('controle: desenho próprio em canvas → REPROVA', !noPalco(fonteTela.replace("const SVGNS = 'http://www.w3.org/2000/svg';", "const SVGNS = 'http://www.w3.org/2000/svg'; const cv = document.createElement('canvas').getContext('2d');")));
-t('controle: esconder o palco para pôr outro no lugar → REPROVA', !noPalco(fonteTela.replace("\".cp-esc{", "\".cp-on [data-ci='ci-barra']{visibility:hidden}.cp-esc{")));
+const naoMexe = (src) => { const c = semCodigo(src); return !/canvas|getContext/.test(c) && !/clipPath|cp-esc|visibility:hidden/.test(c) && /data-cp-carro/.test(c) && /data-ci-janela/.test(c) && /\[data-cp='numeros'\]\{position:absolute/.test(c); };
+t('o play NÃO mexe na imagem do palco: só o anel do carro por cima e os números flutuando na barra', naoMexe(fonteTela));
+t('controle: desenho próprio em canvas → REPROVA', !naoMexe(fonteTela.replace("function lerPapeis(box, X) {", "function lerPapeis(box, X) { document.createElement('canvas').getContext('2d');")));
+t('controle: recortar o sólido (o sólido nascendo cortado) → REPROVA', !naoMexe(fonteTela.replace("function lerPapeis(box, X) {", "function lerPapeis(box, X) { document.createElementNS(null, 'clipPath');")));
+t('controle: esconder o texto dos marcos → REPROVA', !naoMexe(fonteTela.replace("function lerPapeis(box, X) {", "function lerPapeis(box, X) { box.classList.add('cp-esc');")));
+t('controle: números ocupando lugar na barra (empurram a tela) → REPROVA', !naoMexe(fonteTela.replace("[data-cp='numeros']{position:absolute;", "[data-cp='numeros']{")));
 
 console.log('\n' + (fail ? 'REPROVADO' : 'RESULTADO: APROVADO') + ' — ' + ok + ' ok, ' + fail + ' falha' + (fail === 1 ? '' : 's'));
 process.exit(fail ? 1 : 0);

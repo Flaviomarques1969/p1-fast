@@ -5,22 +5,21 @@
 //
 // Pedido do Flávio (11/11 ~11h27): um botão só, PLAY ↔ PAUSE, velocidade real (sem acelerar nem desacelerar).
 //   PARADO (abre assim) = a tela inteira, «full», como sempre foi;
-//   PLAY  = o PRÓPRIO sólido 3D do «Formato da freada» (o mesmo palco, mesma qualidade e mesmo tamanho — 11/11 12h15 ele
-//           reprovou o desenho chapado próprio: «mantém a qualidade, o tamanho do elemento anterior») vai NASCENDO de baixo
-//           para cima no relógio real do GPS, de 50 m antes da linha de entrada até 50 m depois da linha de saída: a MELHOR
-//           (casca verde) e a FEITA (sólido laranja, a volta escolhida nos botões V.. da caixa) largam juntas no começo da
-//           janela e cada uma anda no PRÓPRIO relógio; cada carro é um anel de luz em volta do tubo na altura onde ele está,
-//           com uma pílula logo acima (km/h e G de freio daquela leitura — a melhor na metade esquerda, a feita na direita);
-//           os marcos PISOU · PICO · SOLTOU de cada uma aparecem quando ela chega a eles. No lugar da escala, o relógio e a
-//           diferença da feita para a melhor NO MESMO METRO (quanto ela está atrás ou à frente agora);
+//   PLAY  = a IMAGEM DO PALCO NÃO MUDA NADA (11/11 13h, Flávio: «mantenha exatamente a mesma imagem que você criou para
+//           mim, não pode ter mudança, está lá em 3D» — o sólido inteiro, os textos dos marcos, a escala, tudo como
+//           parado; tamanho e letra idênticos). Por cima dela só passam os CARROS: um anel de luz em volta do tubo na
+//           altura onde cada passagem está, no relógio real do GPS, de 50 m antes da linha de entrada até 50 m depois da
+//           linha de saída (a MELHOR verde e a FEITA laranja — a volta escolhida nos botões V.. da caixa — largam juntas
+//           e cada uma anda no PRÓPRIO relógio). Os números do instante (relógio, km/h e G de freio de cada uma e a
+//           diferença da feita para a melhor NO MESMO METRO) ficam FORA da imagem, na barra, ao lado do botão;
 //   PAUSE = congela onde está (o botão volta a ser PLAY; outro PLAY continua dali);
 //   fim   = quando as duas passam do fim da janela, segura 0,8 s e RECOMEÇA do início, tocando, até ele apertar PAUSE
 //           (ordem 11/11 12h2x: «deu play continua até apertar de novo o pause»).
 //   Trocar de curva, de volta FEITA ou para a vista «Tempo» da caixa volta à tela inteira; PLAY com a vista «Tempo»
 //   escolhida volta para a «Forma» e toca.
 // Como a TV refaz o HTML da aba quando o dado muda (a cada 500 ms, só se mudou), o botão tem HTML FIXO (o estado vai por
-// classe, no quadro) e o play não tem HTML próprio: a cada quadro ele RECORTA o palco que estiver na tela (embrulha o
-// sólido num recorte que sobe com o carro) — se a TV repintou, o quadro seguinte embrulha o palco novo, sem piscar.
+// classe, no quadro) e o play não tem HTML próprio: a cada quadro ele só põe/move os anéis dos carros no tubo do palco que
+// estiver na tela e escreve os números na barra — se a TV repintou, o quadro seguinte põe de novo, sem piscar.
 // Cores da casa: verde #3FE08C = a melhor · laranja #FF8C42 = a feita · dourado = seleção. Sem emoji.
 // ============================================================================
 
@@ -63,21 +62,19 @@ const ESTILO = '<style data-cp="estilo">' +
   ".frx-trechos button[data-cp-play].cp-toca{color:#E8C766;background:rgba(212,175,55,.12);box-shadow:inset 0 0 0 1px " + OURO + "}" +
   "[data-cp-play] [data-cp-ic='pause'],[data-cp-play] .cp-rp{display:none}[data-cp-play].cp-toca [data-cp-ic='pause'],[data-cp-play].cp-toca .cp-rp{display:inline}" +
   "[data-cp-play].cp-toca [data-cp-ic='play'],[data-cp-play].cp-toca .cp-rl{display:none}" +
-  // marco que a passagem ainda não alcançou: some (acende quando ela chega)
-  ".cp-esc{opacity:0!important}.cp-on [data-ci='ci-barra'] [data-ci-marco],.cp-on [data-ci='ci-barra'] .cif-fio,.cp-on [data-ci='ci-barra'] .cif-anel,.cp-on [data-ci='ci-barra'] .cif-pt,.cp-on [data-ci='ci-barra'] [data-ci-risco]{transition:opacity .3s}" +
-  // o carro: anel de luz em volta do tubo (a mesma elipse da boca do tubo) na altura onde ele está
+  // o carro: anel de luz em volta do tubo (a mesma elipse da boca do tubo) na altura onde ele está — a única coisa que passa
+  // por cima da imagem
   ".cp-carro{position:absolute;left:50%;width:106%;aspect-ratio:100/17;transform:translate(-50%,-50%);border-radius:50%;border:2px solid var(--c);pointer-events:none;z-index:4;" +
     "box-shadow:0 0 16px var(--c),inset 0 0 12px color-mix(in srgb,var(--c) 55%,transparent)}" +
-  // a pílula do carro: DENTRO do tubo, logo acima do anel (acima ainda está vazio) — melhor à esquerda, feita à direita
-  ".cp-pil{position:absolute;width:44%;transform:translateY(calc(-100% - 12px));z-index:5;pointer-events:none;text-align:center;white-space:nowrap;" +
-    "padding:4px 0 5px;border-radius:9px;background:rgba(8,8,10,.80);border:1px solid var(--c);box-shadow:0 0 10px color-mix(in srgb,var(--c) 40%,transparent);" +
-    "font:700 clamp(13px,1.5cqw,16px) " + MONO + ";line-height:1.15;color:" + T1 + "}" +
-  ".cp-pil.e{left:4%}.cp-pil.d{right:4%}.cp-pil.so{left:28%}" +
-  ".cp-pil i{font-style:normal;font-size:.68em;font-weight:500;color:" + T2 + ";margin-left:.3em}.cp-pil span{display:block;font-size:.82em;color:var(--c)}.cp-pil span.zero{color:" + T3 + "}" +
-  // o relógio no lugar da escala (a escala volta quando o play desliga)
-  ".cp-on [data-ci='barra-escala']{position:relative}.cp-on [data-ci='barra-escala']>:not(.cp-rel){visibility:hidden}" +
-  ".cp-rel{position:absolute;left:50%;bottom:0;transform:translateX(-50%);text-align:center;white-space:nowrap;font:700 16px " + MONO + ";line-height:1.2;color:" + T1 + "}" +
-  ".cp-rel em{display:block;font-style:normal;font-size:12.5px;font-weight:600}" +
+  // os números do instante, na barra, ao lado do botão (fora da imagem); largura fixa por número = nada pula
+  // FLUTUAM (absolutos) ao lado do botão: não ocupam lugar na barra — se ocupassem, a barra quebrava linha e empurrava a
+  // tela inteira 33 px para baixo (a prova pixel a pixel pegou, 11/11)
+  "[data-pix='play']{position:relative}" +
+  "[data-cp='numeros']{position:absolute;left:100%;top:50%;transform:translateY(-50%);display:inline-flex;align-items:baseline;gap:12px;margin-left:14px;white-space:nowrap;pointer-events:none;font-variant-numeric:tabular-nums;font-size:13px;color:" + T2 + "}" +
+  "[data-cp='numeros'] b{font:700 15px " + MONO + ";color:" + T1 + ";display:inline-block;min-width:3.4em;text-align:right}" +
+  "[data-cp='numeros'] .q{font-size:11px;font-weight:700;letter-spacing:.18em;color:var(--c)}[data-cp='numeros'] .q::before{content:'';display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--c);margin-right:6px;vertical-align:1px}" +
+  "[data-cp='numeros'] .v{font:600 13px " + MONO + ";color:" + T1 + ";display:inline-block;min-width:2.3em;text-align:right}[data-cp='numeros'] .g{min-width:2.9em}" +
+  "[data-cp='numeros'] .d{font:600 13px " + MONO + ";display:inline-block;min-width:10.5em}" +
   '</style>';
 
 /**
@@ -109,9 +106,7 @@ if (typeof document !== 'undefined' && document.addEventListener) {
   }, true);
 }
 
-// ── o play no PRÓPRIO palco, refeito a cada quadro ──
-const SVGNS = 'http://www.w3.org/2000/svg';
-
+// ── o play: a imagem do palco intacta; só os anéis dos carros por cima e os números na barra ──
 function lerPapeis(box, X) {
   const vm = Number(box.getAttribute('data-ci-melhor')), vfa = box.getAttribute('data-ci-feita-volta'), vf = vfa ? Number(vfa) : null;
   const melhor = X.passagens.find((p) => p.volta === vm) || X.passagens.find((p) => p.ref);
@@ -126,79 +121,21 @@ function escalaDoPalco(palco) {
   return (m) => 1 - (m - j[0]) / (j[1] - j[0]);
 }
 
-/**
- * Embrulha `pecas` (filhos de um svg do palco) num grupo recortado por um retângulo que revela de baixo até a altura do
- * carro. Uma vez por palco: se a TV repintou a aba, o palco é outro e o embrulho é refeito. Devolve o retângulo.
- */
-function recorte(svg, id, pecas) {
-  const ja = svg.querySelector('clipPath[id="' + id + '"] rect');
-  if (ja) return ja;
-  if (!pecas.length) return null;
-  let defs = svg.querySelector(':scope > defs');
-  if (!defs) { defs = document.createElementNS(SVGNS, 'defs'); svg.insertBefore(defs, svg.firstChild); }
-  const cp = document.createElementNS(SVGNS, 'clipPath');
-  cp.setAttribute('id', id); cp.setAttribute('clipPathUnits', 'userSpaceOnUse');
-  const r = document.createElementNS(SVGNS, 'rect');
-  r.setAttribute('x', '-100'); r.setAttribute('width', '1200'); r.setAttribute('y', '-100'); r.setAttribute('height', '1300');
-  cp.appendChild(r); defs.appendChild(cp);
-  const g = document.createElementNS(SVGNS, 'g');
-  g.setAttribute('clip-path', 'url(#' + id + ')'); g.setAttribute('data-cp-corte', id);
-  svg.insertBefore(g, pecas[0]);
-  for (const el of pecas) g.appendChild(el);
-  return r;
-}
-/** o retângulo revela do chão até a altura y (fração do palco, 0 = topo) */
-function revelar(r, y) {
-  if (!r) return;
-  const topo = Math.max(-100, Math.min(1100, y * 1000));
-  r.setAttribute('y', topo.toFixed(1)); r.setAttribute('height', (1200 - topo).toFixed(1));
-}
-
-/** as peças do sólido no svg do palco: a CHEIA (pele, luz, arcos, contorno) e a casca da MELHOR (só quando há feita) */
-function pecasDoSolido(svg) {
-  const filhos = Array.from(svg.children).filter((el) => el.tagName.toLowerCase() !== 'defs');
-  const iIni = filhos.findIndex((el) => el.hasAttribute('data-ci-linha'));
-  if (iIni < 0) return null;
-  let iFim = filhos.findIndex((el, k) => k > iIni && el.hasAttribute('data-ci-risco'));
-  if (iFim < 0) iFim = filhos.length;
-  const iVulto = filhos.findIndex((el) => el.getAttribute('data-ci-vulto') === 'melhor');
-  const fimCheia = iVulto > iIni ? iVulto : iFim;
-  return { cheia: filhos.slice(iIni, fimCheia), melhor: iVulto > iIni ? filhos.slice(iVulto, iFim) : [] };
-}
-
-/** cada marco do palco (PISOU · PICO · SOLTOU de cada passagem) com TODAS as peças dele: número, fios, risco, anel e ponto */
-function pecasDosMarcos(palco) {
-  const por = new Map();
-  const pega = (k) => { if (!por.has(k)) por.set(k, []); return por.get(k); };
-  for (const el of palco.querySelectorAll('[data-ci-marco]')) {
-    const lista = pega(el.getAttribute('data-ci-marco'));
-    lista.push(el);
-    for (let a = el.previousElementSibling; a && a.classList.contains('cif-fio'); a = a.previousElementSibling) lista.push(a);
-  }
-  for (const at of ['data-ci-anel', 'data-ci-ponto', 'data-ci-risco']) for (const el of palco.querySelectorAll('[' + at + ']')) pega(el.getAttribute(at)).push(el);
-  // a metade de trás dos anéis não leva nome: vem na MESMA ordem da metade da frente
-  const frente = Array.from(palco.querySelectorAll('.cif-anel.f')), tras = Array.from(palco.querySelectorAll('.cif-anel.t'));
-  tras.forEach((el, k) => { const f = frente[k]; if (f && f.hasAttribute('data-ci-anel')) pega(f.getAttribute('data-ci-anel')).push(el); });
-  return por;
-}
-
-function pilula(aqui) {
-  const g = aqui.f == null ? null : Math.max(0, aqui.f);
-  return (aqui.kmh == null ? '—' : n(aqui.kmh, 0)) + '<i>km/h</i><span' + (g != null && g > 0.05 ? '' : ' class="zero"') + '>' + (g == null ? '—' : n(g, 2)) + ' G</span>';
-}
-
-/** o anel de luz do carro e a pílula dele, na área do tubo (top = a mesma fração que o palco usa) */
-function carro(area, quem, cor, y, lado, html) {
-  let anel = area.querySelector(':scope > [data-cp-carro="' + quem + '"]'), pil = area.querySelector(':scope > [data-cp-pilula="' + quem + '"]');
-  if (!anel) {
-    anel = document.createElement('i'); anel.className = 'cp-carro'; anel.setAttribute('data-cp-carro', quem); area.appendChild(anel);
-    pil = document.createElement('div'); pil.setAttribute('data-cp-pilula', quem); area.appendChild(pil);
-  }
-  pil.className = 'cp-pil ' + lado;
+/** o anel de luz do carro, na área do tubo (top = a mesma fração que o palco usa para os marcos) */
+function carro(area, quem, cor, y) {
+  let anel = area.querySelector(':scope > [data-cp-carro="' + quem + '"]');
+  if (!anel) { anel = document.createElement('i'); anel.className = 'cp-carro'; anel.setAttribute('data-cp-carro', quem); area.appendChild(anel); }
   const fora = !(y >= -0.01 && y <= 1.01);
-  anel.style.cssText = '--c:' + cor + ';top:' + (y * 100).toFixed(2) + '%' + (fora ? ';display:none' : '');
-  pil.style.cssText = '--c:' + cor + ';top:' + (y * 100).toFixed(2) + '%' + (fora ? ';display:none' : '');
-  if (pil.innerHTML !== html) pil.innerHTML = html;
+  const css = '--c:' + cor + ';top:' + (y * 100).toFixed(2) + '%' + (fora ? ';display:none' : '');
+  if (anel.style.cssText !== css) anel.style.cssText = css;
+}
+
+/** os números de uma passagem no instante: km/h e G de freio daquela leitura */
+function numerosDe(quem, rot, cor, p, a) {
+  const g = a.f == null ? null : Math.max(0, a.f);
+  return '<span class="q" style="--c:' + cor + '">' + rot + ' V' + p.volta + '</span>' +
+    '<span class="v" data-cp-kmh="' + quem + '">' + (a.kmh == null ? '—' : n(a.kmh, 0)) + '</span> km/h' +
+    '<span class="v g" data-cp-g="' + quem + '"' + (g != null && g > 0.05 ? '' : ' style="color:' + T3 + '"') + '>' + (g == null ? '—' : n(g, 2)) + '</span> G';
 }
 
 /**
@@ -217,63 +154,42 @@ function quadro(ms) {
   const t = atual && atual.C && atual.C.trechos ? atual.C.trechos[atual.i] : null;
   const X = t ? playDoTrecho(atual.pagina, t) : null;
   const palco = box ? box.querySelector('[data-ci="ci-barra"]') : null;
-  if (!box || !palco || !X || !X.ok) { if (box) desligar(box); if (playAtivo()) parar(); return; }
+  if (!box || !palco || !X || !X.ok) { desligar(); if (playAtivo()) parar(); return; }
   // trocou para a vista «Tempo» no meio do play: o palco da Forma some, então a tela volta inteira
-  if (box.getAttribute('data-ci-vendo') === 'tempo') { desligar(box); if (playAtivo()) parar(); return; }
+  if (box.getAttribute('data-ci-vendo') === 'tempo') { desligar(); if (playAtivo()) parar(); return; }
   const P = lerPapeis(box, X);
-  if (!P.melhor) { desligar(box); parar(); return; }
+  if (!P.melhor) { desligar(); parar(); return; }
   const chave = X.i + '|' + P.melhor.volta + '|' + (P.feita ? P.feita.volta : '');
   if (estado.chave !== chave) { if (estado.chave != null) parar(); estado.chave = chave; }
-  if (!playAtivo()) { desligar(box); return; }
-  const Y = escalaDoPalco(palco);
-  const svg = palco.querySelector('svg[data-pix="ci-barra"]'), brilho = palco.querySelector('svg.cif-brilho');
-  const area = palco.querySelector('.cif-trilho .cif-area');
-  // já embrulhado num quadro anterior (o mesmo palco): as peças estão dentro dos recortes, que só mudam de altura
-  const pecas = !svg ? null : svg.querySelector('[data-cp-corte]') ? { cheia: [], melhor: [] } : pecasDoSolido(svg);
-  if (!Y || !pecas || !area) { desligar(box); return; }
+  if (!playAtivo()) { desligar(); return; }
+  const Y = escalaDoPalco(palco), area = palco.querySelector('.cif-trilho .cif-area');
+  if (!Y || !area) { desligar(); return; }
   const fimS = Math.max(P.melhor.duracaoS, P.feita ? P.feita.duracaoS : 0);
   const s = segundoDoPlay(ms, fimS);
-  box.classList.add('cp-on');
   const aM = ondeNoSegundo(P.melhor, s), aF = P.feita ? ondeNoSegundo(P.feita, s) : null;
-  const aC = aF || aM;
-  // o sólido nasce de baixo até onde cada passagem chegou (chegou ao fim = inteiro)
-  const yDe = (a) => (a.chegou ? -0.1 : Y(a.m));
-  revelar(recorte(svg, 'cp-corte-cheia', pecas.cheia), yDe(aC));
-  revelar(recorte(svg, 'cp-corte-melhor', pecas.melhor), yDe(aM));   // sem feita não há casca: recorte nulo, nada a fazer
-  if (brilho) revelar(recorte(brilho, 'cp-corte-brilho', Array.from(brilho.children).filter((el) => el.tagName.toLowerCase() !== 'defs')), yDe(aC));
-  // os marcos acendem quando a passagem deles chega ao metro do marco
-  for (const [k, els] of pecasDosMarcos(palco)) {
-    const [quem, qual] = k.split('-'), p = quem === 'melhor' ? P.melhor : quem === 'feita' ? P.feita : null, a = quem === 'melhor' ? aM : aF;
-    const mk = p && p.marcos ? p.marcos[qual] : null;
-    const chegou = !mk || !a || a.chegou || a.m >= mk.m - 1e-6;
-    for (const el of els) el.classList.toggle('cp-esc', !chegou);
-  }
-  // os carros: anel de luz + pílula (km/h e G daquela leitura)
-  carro(area, 'melhor', VERDE, Y(aM.m), P.feita ? 'e' : 'so', pilula(aM));
-  if (aF) carro(area, 'feita', LARANJA, Y(aF.m), 'd', pilula(aF));
-  else for (const el of area.querySelectorAll(':scope > [data-cp-carro="feita"],:scope > [data-cp-pilula="feita"]')) el.remove();
-  // o relógio e a diferença da feita para a melhor no MESMO metro (o segundo em que a melhor passou onde a feita está)
+  // os carros: anel de luz em volta do tubo, na altura de cada um (chegou ao fim da janela = some)
+  carro(area, 'melhor', VERDE, aM.chegou ? 2 : Y(aM.m));
+  if (aF) carro(area, 'feita', LARANJA, aF.chegou ? 2 : Y(aF.m));
+  else for (const el of area.querySelectorAll(':scope > [data-cp-carro="feita"]')) el.remove();
+  // os números do instante, na barra ao lado do botão (fora da imagem)
   let dif = '';
   if (aF) {
     const tM = aF.chegou ? P.melhor.duracaoS : segundoNoMetroDa(P.melhor, aF.m), sF = aF.chegou ? P.feita.duracaoS : s;
-    if (tM != null) { const d = sF - tM; dif = '<em style="color:' + (d > 0.02 ? LARANJA : d < -0.02 ? VERDE : T2) + '" data-cp="diferenca">V' + P.feita.volta + ' ' + (Math.abs(d) <= 0.02 ? 'igual à melhor' : sg(d, 2) + ' s ' + (d > 0 ? 'atrás' : 'à frente')) + '</em>'; }
+    if (tM != null) { const d = sF - tM; dif = '<span class="d" style="color:' + (d > 0.02 ? LARANJA : d < -0.02 ? VERDE : T2) + '" data-cp="diferenca">V' + P.feita.volta + ' ' + (Math.abs(d) <= 0.02 ? 'igual à melhor' : sg(d, 2) + ' s ' + (d > 0 ? 'atrás' : 'à frente')) + '</span>'; }
   }
-  const esc0 = box.querySelector('[data-ci="barra-escala"]');
-  if (esc0) {
-    let rr = esc0.querySelector(':scope > .cp-rel');
-    if (!rr) { rr = document.createElement('div'); rr.className = 'cp-rel'; rr.setAttribute('data-cp', 'relogio'); esc0.appendChild(rr); }
-    const rel = esc(n(s, 1)) + ' s' + dif;
-    if (rr.innerHTML !== rel) rr.innerHTML = rel;
+  const barra = botao ? botao.parentElement : null;
+  if (barra) {
+    let nu = barra.querySelector(':scope > [data-cp="numeros"]');
+    if (!nu) { nu = document.createElement('span'); nu.setAttribute('data-cp', 'numeros'); barra.appendChild(nu); }
+    const h = '<b data-cp="relogio">' + esc(n(s, 1)) + ' s</b>' + numerosDe('melhor', 'MELHOR', VERDE, P.melhor, aM) + (aF ? numerosDe('feita', 'FEITA', LARANJA, P.feita, aF) : '') + dif;
+    if (nu.innerHTML !== h) nu.innerHTML = h;
   }
 }
 
-/** a tela inteira de volta: o recorte abre todo, os marcos voltam, carros e relógio saem */
-function desligar(box) {
-  if (!box.classList.contains('cp-on')) return;
-  box.classList.remove('cp-on');
-  for (const r of box.querySelectorAll('clipPath[id^="cp-corte-"] rect')) revelar(r, -0.1);
-  for (const el of box.querySelectorAll('.cp-esc')) el.classList.remove('cp-esc');
-  for (const el of box.querySelectorAll('[data-cp-carro],[data-cp-pilula],.cp-rel')) el.remove();
+/** parado: tira os anéis e os números (a imagem nunca foi tocada) */
+function desligar() {
+  if (typeof document === 'undefined') return;
+  for (const el of document.querySelectorAll('[data-cp-carro],[data-cp="numeros"]')) el.remove();
 }
 
 if (typeof requestAnimationFrame === 'function') {
