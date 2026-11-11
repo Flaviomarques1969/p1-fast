@@ -272,5 +272,12 @@ t('na tela: força da melhor à esquerda do tubo, da feita à direita, na altura
 t('controle: parado deixando a força na tela → REPROVA', !temForca(fonteTela.replace("querySelectorAll('[data-cp-carro],[data-cp-forca],", "querySelectorAll('[data-cp-carro],")));
 t('controle: força da feita do lado esquerdo → REPROVA', !temForca(fonteTela.replace('.cp-forca.d{left:', '.cp-forca.d{right:')));
 
+// os números do instante na faixa LIVRE ACIMA DO TÍTULO (11/11 13h4x: ao lado do botão passavam da borda da TV de 1920 —
+// a feita cortada, a diferença sumida — e cairiam por cima de «DIA … · sem carro na pista»; a medida na tela real fica
+// com a obra): âncora = a linha do título, não o botão
+const acimaDoTitulo = (src) => { const c = semCodigo(src); return c.includes(":has(> [data-pix='play']){position:relative}") && c.includes("[data-cp='numeros']{position:absolute;left:0;bottom:100%;") && !c.includes("[data-pix='play']{position:relative}"); };
+t('números do instante acima do título, a partir da beirada dele (não ao lado do botão)', acimaDoTitulo(fonteTela));
+t('controle: números ao lado do botão (left:100%, a regra antiga que vazava da tela) → REPROVA', !acimaDoTitulo(fonteTela.replace("[data-cp='numeros']{position:absolute;left:0;bottom:100%;", "[data-cp='numeros']{position:absolute;left:100%;top:50%;")));
+
 console.log('\n' + (fail ? 'REPROVADO' : 'RESULTADO: APROVADO') + ' — ' + ok + ' ok, ' + fail + ' falha' + (fail === 1 ? '' : 's'));
 process.exit(fail ? 1 : 0);

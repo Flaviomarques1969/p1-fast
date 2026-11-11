@@ -16,7 +16,10 @@
 //           junto com o anel [...] décimo de segundo») — a melhor à esquerda, a feita à direita, o número troca a cada
 //           décimo de segundo (forcaNoDecimo); quando o carro tiver a pressão do freio, ela entra no lugar do G.
 //           Os números do instante (relógio, km/h e G de freio de cada uma e a
-//           diferença da feita para a melhor NO MESMO METRO) ficam FORA da imagem, na barra, ao lado do botão;
+//           diferença da feita para a melhor NO MESMO METRO) ficam FORA da imagem, na faixa LIVRE ACIMA DO TÍTULO da aba,
+//           começando na beirada do título (11/11 13h4x: ao lado do botão eles passavam da borda da TV de 1920 — a feita
+//           cortada, a diferença sumida — e caíam por cima de «DIA … · sem carro na pista»; o app da Apple TV já os põe
+//           na linha de cima do título);
 //   PAUSE = congela onde está (o botão volta a ser PLAY; outro PLAY continua dali);
 //   fim   = quando as duas passam do fim da janela, segura 0,8 s e RECOMEÇA do início, tocando, até ele apertar PAUSE
 //           (ordem 11/11 12h2x: «deu play continua até apertar de novo o pause»).
@@ -78,8 +81,10 @@ const ESTILO = '<style data-cp="estilo">' +
   // os números do instante, na barra, ao lado do botão (fora da imagem); largura fixa por número = nada pula
   // FLUTUAM (absolutos) ao lado do botão: não ocupam lugar na barra — se ocupassem, a barra quebrava linha e empurrava a
   // tela inteira 33 px para baixo (a prova pixel a pixel pegou, 11/11)
-  "[data-pix='play']{position:relative}" +
-  "[data-cp='numeros']{position:absolute;left:100%;top:50%;transform:translateY(-50%);display:inline-flex;align-items:baseline;gap:12px;margin-left:14px;white-space:nowrap;pointer-events:none;font-variant-numeric:tabular-nums;font-size:13px;color:" + T2 + "}" +
+  // âncora = a LINHA do título (o pai do botão), não o botão: os números ficam na faixa livre acima dela, a partir da
+  // beirada esquerda do título (ao lado do botão passavam da borda da TV e cobriam o «sem carro na pista», 11/11)
+  ":has(> [data-pix='play']){position:relative}" +
+  "[data-cp='numeros']{position:absolute;left:0;bottom:100%;margin-bottom:3px;line-height:1;display:inline-flex;align-items:baseline;gap:12px;white-space:nowrap;pointer-events:none;font-variant-numeric:tabular-nums;font-size:13px;color:" + T2 + "}" +
   "[data-cp='numeros'] b{font:700 15px " + MONO + ";color:" + T1 + ";display:inline-block;min-width:3.4em;text-align:right}" +
   "[data-cp='numeros'] .q{font-size:11px;font-weight:700;letter-spacing:.18em;color:var(--c)}[data-cp='numeros'] .q::before{content:'';display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--c);margin-right:6px;vertical-align:1px}" +
   "[data-cp='numeros'] .v{font:600 13px " + MONO + ";color:" + T1 + ";display:inline-block;min-width:2.3em;text-align:right}[data-cp='numeros'] .g{min-width:2.9em}" +

@@ -20,11 +20,11 @@ await call('Page.enable'); await call('Page.bringToFront');
 await call('Emulation.setDeviceMetricsOverride', { width: +LW, height: +LH, deviceScaleFactor: 1, mobile: false });
 await call('Page.reload', { ignoreCache: true }); await dorme(7000);
 // a geometria de TODAS as peças da caixa (posição e tamanho de cada elemento + fonte e tamanho de letra dos textos)
-const GEO = `(()=>{const b=document.querySelector('[data-ci=freada]');return [...b.querySelectorAll('*')].filter(e=>!e.closest('[data-cp-carro]')&&!e.hasAttribute('data-cp-carro')).map(e=>{const r=e.getBoundingClientRect(),c=getComputedStyle(e);return [e.tagName,Math.round(r.x*10),Math.round(r.y*10),Math.round(r.width*10),Math.round(r.height*10),c.fontSize,c.fontWeight,c.fontFamily.slice(0,20),c.opacity,c.visibility,c.display].join(',')}).join('\\n')})()`;
+const GEO = `(()=>{const b=document.querySelector('[data-ci=freada]');return [...b.querySelectorAll('*')].filter(e=>!e.closest('[data-cp-carro],[data-cp-forca]')&&!e.hasAttribute('data-cp-carro')&&!e.hasAttribute('data-cp-forca')).map(e=>{const r=e.getBoundingClientRect(),c=getComputedStyle(e);return [e.tagName,Math.round(r.x*10),Math.round(r.y*10),Math.round(r.width*10),Math.round(r.height*10),c.fontSize,c.fontWeight,c.fontFamily.slice(0,20),c.opacity,c.visibility,c.display].join(',')}).join('\\n')})()`;
 const caixa = await ev(`(()=>{const r=document.querySelector('[data-ci=freada]').getBoundingClientRect();return [r.x,r.y,r.width,r.height]})()`);
 const clip = { x: caixa[0], y: caixa[1], width: caixa[2], height: caixa[3], scale: 1 };
 const foto = async (nome) => { const r = await call('Page.captureScreenshot', { format: 'png', clip }); fs.writeFileSync(pasta + '/' + nome + '.png', Buffer.from(r.result.data, 'base64')); return r.result.data; };
-const ESC = `(()=>{let s=document.getElementById('prova-esconde');if(!s){s=document.createElement('style');s.id='prova-esconde';s.textContent='[data-cp-carro]{visibility:hidden!important}';document.head.appendChild(s)}return 1})()`;
+const ESC = `(()=>{let s=document.getElementById('prova-esconde');if(!s){s=document.createElement('style');s.id='prova-esconde';s.textContent='[data-cp-carro],[data-cp-forca]{visibility:hidden!important}';document.head.appendChild(s)}return 1})()`;
 const MOS = `(()=>{const s=document.getElementById('prova-esconde');if(s)s.remove();return 1})()`;
 const compara = (a, b) => ev(`(async()=>{const ld=(d)=>new Promise((ok,er)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=er;i.src='data:image/png;base64,'+d});
   const [A,B]=await Promise.all([ld(${JSON.stringify(a)}),ld(${JSON.stringify(b)})]);if(A.width!==B.width||A.height!==B.height)return {tam:[A.width,A.height,B.width,B.height]};
