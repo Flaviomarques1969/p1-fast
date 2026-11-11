@@ -1,6 +1,6 @@
 // GERADO por ios/p1fast-tv/tools/empacotar-cerebro.mjs — NÃO EDITAR À MÃO.
-// impressao-da-fonte: 5f483421f1652055
-// fontes (48): ios/p1fast-tv/tools/entrada-cerebro.js, ios/p1fast-tv/tools/replay-do-app.js, src/domain/geo.js, src/domain/velocidade.js, web/cockpit/arquivo-sessoes.js, web/cockpit/catalogo-treinos.js, web/cockpit/cockpit-state.js, web/cockpit/geo.js, web/cockpit/gps-fonte-unica.js, web/cockpit/historico-velocidades.js, web/cockpit/mensagens-pedagogicas.js, web/cockpit/pista-brasilia-commandbox.js, web/cockpit/pista-oficial-brasilia.js, web/cockpit/supabase-config.js, web/cockpit/trecho-detector.js, web/cockpit/treino-stint.js, web/cockpit/velocidade.js, web/command-box/cerebro/barra-freada.js, web/command-box/cerebro/catalogo-replay.js, web/command-box/cerebro/cerebro-freadas.js, web/command-box/cerebro/cerebro-frenagem-custo.js, web/command-box/cerebro/cerebro-frenagem-trecho.js, web/command-box/cerebro/cerebro-gps-tv.js, web/command-box/cerebro/cerebro-pagina-volta.js, web/command-box/cerebro/cerebro-replay.js, web/command-box/cerebro/cerebro-tv-blocos-gps.js, web/command-box/cerebro/cerebro-tv-sinal.js, web/command-box/cerebro/cerebro-tv-visoes.js, web/command-box/cerebro/chegada-gps.js, web/command-box/cerebro/comparacao-replay.js, web/command-box/cerebro/delta-trecho-historico.js, web/command-box/cerebro/freadas-mapa.js, web/command-box/cerebro/frenagem-outras-sessoes.js, web/command-box/cerebro/hora-do-gps.js, web/command-box/cerebro/lado-do-g.js, web/command-box/cerebro/ponto-recente.js, web/command-box/cerebro/traseira-giro.js, web/command-box/cerebro/trecho-dourado.js, web/command-box/cerebro/trechos-volta.js, web/command-box/cerebro/troca-marcha-g.js, web/command-box/cerebro/velocidades-extremas.js, web/command-box/cerebro/volta-sozinha.js, web/command-box/pista-cb-polyline.js, web/command-box/replay-escolha.js, web/command-box/replay-tv.js, web/command-box/tipos-curva-brasilia.js, web/command-box/trechos-brasilia.js, web/command-box/video-tv.js
+// impressao-da-fonte: 9b2308f9ca19bef4
+// fontes (49): ios/p1fast-tv/tools/entrada-cerebro.js, ios/p1fast-tv/tools/replay-do-app.js, src/domain/geo.js, src/domain/velocidade.js, web/cockpit/arquivo-sessoes.js, web/cockpit/catalogo-treinos.js, web/cockpit/cockpit-state.js, web/cockpit/geo.js, web/cockpit/gps-fonte-unica.js, web/cockpit/historico-velocidades.js, web/cockpit/mensagens-pedagogicas.js, web/cockpit/pista-brasilia-commandbox.js, web/cockpit/pista-oficial-brasilia.js, web/cockpit/supabase-config.js, web/cockpit/trecho-detector.js, web/cockpit/treino-stint.js, web/cockpit/velocidade.js, web/command-box/cerebro/barra-freada.js, web/command-box/cerebro/catalogo-replay.js, web/command-box/cerebro/cerebro-curva-inteira.js, web/command-box/cerebro/cerebro-freadas.js, web/command-box/cerebro/cerebro-frenagem-custo.js, web/command-box/cerebro/cerebro-frenagem-trecho.js, web/command-box/cerebro/cerebro-gps-tv.js, web/command-box/cerebro/cerebro-pagina-volta.js, web/command-box/cerebro/cerebro-replay.js, web/command-box/cerebro/cerebro-tv-blocos-gps.js, web/command-box/cerebro/cerebro-tv-sinal.js, web/command-box/cerebro/cerebro-tv-visoes.js, web/command-box/cerebro/chegada-gps.js, web/command-box/cerebro/comparacao-replay.js, web/command-box/cerebro/delta-trecho-historico.js, web/command-box/cerebro/freadas-mapa.js, web/command-box/cerebro/frenagem-outras-sessoes.js, web/command-box/cerebro/hora-do-gps.js, web/command-box/cerebro/lado-do-g.js, web/command-box/cerebro/ponto-recente.js, web/command-box/cerebro/traseira-giro.js, web/command-box/cerebro/trecho-dourado.js, web/command-box/cerebro/trechos-volta.js, web/command-box/cerebro/troca-marcha-g.js, web/command-box/cerebro/velocidades-extremas.js, web/command-box/cerebro/volta-sozinha.js, web/command-box/pista-cb-polyline.js, web/command-box/replay-escolha.js, web/command-box/replay-tv.js, web/command-box/tipos-curva-brasilia.js, web/command-box/trechos-brasilia.js, web/command-box/video-tv.js
 (() => {
   var __defProp = Object.defineProperty;
   var __getOwnPropNames = Object.getOwnPropertyNames;
@@ -2160,8 +2160,8 @@
       avisoKmh: kmh.aviso
     });
   }
-  function faixaKmh(perfil, memo) {
-    const guardada = memo ? memo.get(perfil) : null;
+  function faixaKmh(perfil, memo2) {
+    const guardada = memo2 ? memo2.get(perfil) : null;
     if (guardada) return guardada;
     let vMax = null, vMin = null;
     for (const s of perfil) {
@@ -2170,12 +2170,12 @@
       if (vMin == null || s.kmh < vMin) vMin = s.kmh;
     }
     const f = { vMax, vMin };
-    if (memo) memo.set(perfil, f);
+    if (memo2) memo2.set(perfil, f);
     return f;
   }
-  function paginaDoSnapshot(snap, sessao, memo) {
+  function paginaDoSnapshot(snap, sessao, memo2) {
     const voltas = snap.voltas.map((v) => {
-      const { vMax, vMin } = faixaKmh(v.perfil, memo);
+      const { vMax, vMin } = faixaKmh(v.perfil, memo2);
       return {
         n: v.n,
         inicioT: v.inicioT ?? null,
@@ -2226,7 +2226,7 @@
     return null;
   }
   function criarPaginaAoVivo() {
-    const memo = /* @__PURE__ */ new WeakMap();
+    const memo2 = /* @__PURE__ */ new WeakMap();
     let vistos = null, lidos = 0, conf = null, kmhMax = null, temG = false, iniT = null, fimT = null, fora = null;
     let caminho = { aoVivo: false, motivo: "nenhuma leitura" };
     function zerar(aceitos) {
@@ -2282,7 +2282,7 @@
           kmhRazao: kmh.razao,
           kmhFator: 1,
           avisoKmh: kmh.aviso
-        }, memo);
+        }, memo2);
       },
       /** Por onde saiu a última página (régua e medição): ao vivo, ou o caminho antigo e por quê. */
       caminho() {
@@ -2295,9 +2295,9 @@
   var r16 = (x) => Math.round(x * 10) / 10;
   var num3 = (v) => typeof v === "number" && isFinite(v) ? v : null;
   var FOLGA_REDUCAO_KMH = 5;
-  function faixaDaVolta(v, memo) {
+  function faixaDaVolta(v, memo2) {
     if (!v || !Array.isArray(v.perfil) || !v.perfil.length) return null;
-    const { vMax, vMin } = faixaKmh(v.perfil, memo);
+    const { vMax, vMin } = faixaKmh(v.perfil, memo2);
     return vMax == null ? null : { max: r16(vMax), min: r16(vMin) };
   }
   function faixaEmCurso(perfil, curvas) {
@@ -2324,7 +2324,7 @@
     }
     return !!lento && lento.p != null && lento.p > fim;
   }
-  function velocidadesExtremas({ voltas = [], melhor = null, historico, memo, emCurso = null, antesDaLinha = null, curvas = null } = {}) {
+  function velocidadesExtremas({ voltas = [], melhor = null, historico, memo: memo2, emCurso = null, antesDaLinha = null, curvas = null } = {}) {
     let max = null, min = null, n = 0;
     const somar = (a, b) => {
       a = num3(a);
@@ -2341,7 +2341,7 @@
     const foraDaConta = (v) => !!v.descarte || entrouNoBox(v, curvas);
     for (const v of voltas) {
       if (foraDaConta(v)) continue;
-      const f = faixaDaVolta(v, memo);
+      const f = faixaDaVolta(v, memo2);
       if (f) somar(f.max, f.min);
     }
     let parcial = false;
@@ -2359,7 +2359,7 @@
       somarParcial(faixaEmCurso(emCurso, curvas));
     }
     const reg = lido && historico.regulagem ? historico.regulagem : null;
-    const fm = melhor ? faixaDaVolta(melhor, memo) : null;
+    const fm = melhor ? faixaDaVolta(melhor, memo2) : null;
     return {
       todas: n || parcial ? { max: r16(max), min: min == null ? null : r16(min), nVoltas: n } : null,
       base: !lido ? "sessao" : reg ? "regulagem" : "carro",
@@ -3587,12 +3587,12 @@
     for (let i = 0; i < pts.length; i += passo) out.push({ x: pts[i].x, y: pts[i].y });
     return out;
   }
-  function medirPassagemGuardada(v, tr, i, memo) {
-    if (!memo || !Array.isArray(v.perfil)) return medirPassagem(v, tr, i);
-    let porTrecho = memo.get(v.perfil);
+  function medirPassagemGuardada(v, tr, i, memo2) {
+    if (!memo2 || !Array.isArray(v.perfil)) return medirPassagem(v, tr, i);
+    let porTrecho = memo2.get(v.perfil);
     if (!porTrecho) {
       porTrecho = /* @__PURE__ */ new Map();
-      memo.set(v.perfil, porTrecho);
+      memo2.set(v.perfil, porTrecho);
     }
     let g = porTrecho.get(i);
     if (!g || g.tr !== tr || g.trechos !== v.trechos || g.n !== v.n) {
@@ -3603,7 +3603,7 @@
     return { passagem: { ...g.passagem }, serie: g.serie };
   }
   function analisarFreadas(pacote, o = {}) {
-    const memo = o && o.memo instanceof WeakMap ? o.memo : null;
+    const memo2 = o && o.memo instanceof WeakMap ? o.memo : null;
     const voltasIn = pacote && Array.isArray(pacote.voltas) ? pacote.voltas : [];
     const lista = pacote && pacote.trechos && Array.isArray(pacote.trechos.lista) ? pacote.trechos.lista : [];
     const validas = voltasIn.filter((v) => !v.descarte && Number.isFinite(v.tempoS));
@@ -3624,7 +3624,7 @@
       if (tr.tipo !== "curva") return;
       const passagens = [], series = [];
       for (const v of voltasIn) {
-        const { passagem, serie } = medirPassagemGuardada(v, tr, i, memo);
+        const { passagem, serie } = medirPassagemGuardada(v, tr, i, memo2);
         passagens.push(passagem);
         if (serie) series.push(serie);
       }
@@ -4588,7 +4588,7 @@
   var SEM_VOLTA = Object.freeze({ ok: false, motivo: "nenhuma volta fechada", temG: false, noPontoM: FREOU_NO_PONTO_M, ref: null, voltas: [], curvas: [] });
   function criarFreadasDaSessao() {
     let pontosVistos = null, chaveVista = null, ultimaVista = null, cache = null;
-    const pagina = criarPaginaAoVivo(), memo = /* @__PURE__ */ new WeakMap();
+    const pagina = criarPaginaAoVivo(), memo2 = /* @__PURE__ */ new WeakMap();
     return {
       ler(cerebro2, snap) {
         const pontos = cerebro2 && typeof cerebro2.pontosAceitos === "function" ? cerebro2.pontosAceitos() : null;
@@ -4603,7 +4603,7 @@
         ultimaVista = ultima;
         if (!n) cache = SEM_VOLTA;
         else if (!pontos || !pontos.length) cache = { ...SEM_VOLTA, motivo: "o cérebro não guarda os pontos (opção guardarPontos desligada)" };
-        else cache = freadasEnxuto(analisarFreadas(pagina.ler(cerebro2, { transmissaoAcabou: acabou }), { memo }));
+        else cache = freadasEnxuto(analisarFreadas(pagina.ler(cerebro2, { transmissaoAcabou: acabou }), { memo: memo2 }));
         return cache;
       },
       /** Por onde saiu a última página das freadas (ao vivo, ou o caminho antigo e por quê) — régua e medição. */
@@ -4682,6 +4682,9 @@
     const fr = analisarFrenagemPorTrecho(pg), P = analisarPontoIdeal(pg, fr), R2 = { ...P, dia: pg.dia };
     if (guardarFontes) fontesDoDia.set(R2, { pagina: pg, frenagem: fr });
     return R2;
+  }
+  function fontesDoPontoDoDia(P) {
+    return P && typeof P === "object" && fontesDoDia.get(P) || null;
   }
   var CANAIS_MOTOR = Object.freeze([
     Object.freeze({ chave: "rpm", nome: "Rotação", unidade: "rpm", casas: 0 }),
@@ -4831,13 +4834,374 @@
     };
   }
 
+  // web/command-box/cerebro/cerebro-curva-inteira.js
+  var PERNAS = Object.freeze(["freada", "meio", "saida"]);
+  var NOME_DA_PERNA = Object.freeze({ freada: "FREADA", meio: "MEIO DA CURVA", saida: "SAÍDA + RETA" });
+  var PASSO_SERIE_M2 = 4;
+  var PASSO_MAPA_M = 8;
+  var MINIMA_CONTA_KMH = 1;
+  var TOP = 3;
+  var FREADA_ANTES_M = 30;
+  var FREADA_DEPOIS_M = 30;
+  var ALISA_M = 6;
+  var r111 = (x) => Math.round(x * 10) / 10;
+  var r26 = (x) => Math.round(x * 100) / 100;
+  var r311 = (x) => Math.round(x * 1e3) / 1e3;
+  var num9 = (v) => typeof v === "number" && Number.isFinite(v) ? v : null;
+  var mediana4 = (xs) => {
+    const a = xs.filter((x) => x != null).sort((x, y) => x - y);
+    if (!a.length) return null;
+    const k = a.length >> 1;
+    return a.length % 2 ? a[k] : (a[k - 1] + a[k]) / 2;
+  };
+  var fmt2 = (v, casas) => Math.abs(v).toFixed(casas).replace(".", ",");
+  function idxP2(perfil, alvo, de = 0) {
+    for (let k = Math.max(0, de); k < perfil.length; k++) if (perfil[k].p >= alvo) return k;
+    return -1;
+  }
+  function emD2(perfil, d, campo) {
+    if (!perfil.length || d < perfil[0].d - 0.5 || d > perfil[perfil.length - 1].d + 0.5) return null;
+    let lo = 0, hi = perfil.length - 1;
+    while (hi - lo > 1) {
+      const m = lo + hi >> 1;
+      if (perfil[m].d <= d) lo = m;
+      else hi = m;
+    }
+    const a = perfil[lo], b = perfil[hi];
+    if (a[campo] == null || b[campo] == null) return null;
+    const f = b.d > a.d ? Math.min(1, Math.max(0, (d - a.d) / (b.d - a.d))) : 0;
+    return a[campo] + (b[campo] - a[campo]) * f;
+  }
+  function janelaDaVolta(v, tr, prox, iniM, fimProxM) {
+    const perfil = v && Array.isArray(v.perfil) ? v.perfil : null;
+    if (!perfil || perfil.length < 3) return null;
+    const iEnt = idxP2(perfil, tr.de);
+    if (iEnt < 0) return null;
+    const dEnt = perfil[iEnt].d;
+    const iSai = idxP2(perfil, tr.ate, iEnt);
+    if (iSai < 0) return null;
+    let dFim;
+    if (prox) {
+      const iEntP = idxP2(perfil, prox.de, iSai);
+      if (iEntP < 0) return null;
+      dFim = perfil[iEntP].d + (fimProxM || 0);
+    } else dFim = perfil[perfil.length - 1].d;
+    if (!(dFim > dEnt + iniM)) return null;
+    return { perfil, dEnt, iniM, fimM: dFim - dEnt };
+  }
+  function pernasDe(j, mSoltou, mRet) {
+    const T = (m) => emD2(j.perfil, j.dEnt + m, "t");
+    const a = T(j.iniM), b = T(mSoltou), c = T(mRet), d = T(j.fimM);
+    if (a == null || b == null || c == null || d == null) return null;
+    return { freada: b - a, meio: c - b, saida: d - c, total: d - a };
+  }
+  function lerAcao(perna, dm) {
+    const minBaixa = dm.minimaKmh != null && dm.minimaKmh <= -MINIMA_CONTA_KMH;
+    if (perna === "freada") {
+      if (dm.pisouM != null && dm.pisouM <= -FREOU_NO_PONTO_M) return "frear " + fmt2(dm.pisouM, 0) + " m mais tarde";
+      if (dm.kmhFimFreada != null && dm.kmhFimFreada <= -MINIMA_CONTA_KMH) return "frear menos: " + fmt2(dm.kmhFimFreada, 1) + " km/h mais lento ao fim da freada";
+      return "freada mais lenta sem causa clara nos marcos";
+    }
+    if (perna === "meio") {
+      if (minBaixa) return "mais velocidade no meio: mínima " + fmt2(dm.minimaKmh, 1) + " km/h abaixo";
+      return "encurtar o trecho sem freio e sem acelerador";
+    }
+    if (minBaixa) return "mais velocidade na curva: mínima " + fmt2(dm.minimaKmh, 1) + " km/h abaixo";
+    if (dm.retomadaM != null && dm.retomadaM >= FREOU_NO_PONTO_M) return "voltar a acelerar " + fmt2(dm.retomadaM, 0) + " m antes";
+    if (dm.kmhSaida != null && dm.kmhSaida <= -IGUAL_KMH) return "acelerar mais cheio: saída " + fmt2(dm.kmhSaida, 1) + " km/h abaixo (mínima igual)";
+    return "perda na reta sem causa clara na curva";
+  }
+  function naSerie(pts, m, campo) {
+    if (m == null) return null;
+    for (let k = 1; k < pts.length; k++) {
+      const a = pts[k - 1], b = pts[k];
+      if (m >= a.m && m <= b.m) {
+        if (a[campo] == null || b[campo] == null) return null;
+        return b.m > a.m ? a[campo] + (b[campo] - a[campo]) * (m - a.m) / (b.m - a.m) : a[campo];
+      }
+    }
+    return null;
+  }
+  var forca = (g) => g == null ? null : r26(-g) + 0;
+  function alisar(pts) {
+    return pts.map((p, k) => {
+      if (p.g == null) return null;
+      let s = 0, n = 0;
+      for (let j = k; j >= 0 && p.m - pts[j].m <= ALISA_M + 1e-9; j--) if (pts[j].g != null) {
+        s += -pts[j].g;
+        n++;
+      }
+      for (let j = k + 1; j < pts.length && pts[j].m - p.m <= ALISA_M + 1e-9; j++) if (pts[j].g != null) {
+        s += -pts[j].g;
+        n++;
+      }
+      return r311(s / n) + 0;
+    });
+  }
+  function freadaDaPassagem(pf, se, ehRef) {
+    if (!pf || !pf.freou || !pf.pisou || !pf.soltou || !se || !Array.isArray(se.pts)) return null;
+    const naLinha = (m) => forca(naSerie(se.pts, m, "g"));
+    const fs = alisar(se.pts), lisa = se.pts.map((q, k) => ({ m: q.m, fs: fs[k] }));
+    const naForma = (m) => {
+      const v = naSerie(lisa, m, "fs");
+      return v == null ? null : r311(v) + 0;
+    };
+    return {
+      volta: pf.volta,
+      ref: !!ehRef,
+      marcos: {
+        pisou: { m: num9(pf.pisou.m), kmh: num9(pf.pisou.kmh), fLinha: naLinha(pf.pisou.m), fsLinha: naForma(pf.pisou.m) },
+        pico: pf.pico ? { m: num9(pf.pico.m), f: forca(pf.pico.g), fLinha: naLinha(pf.pico.m), fsLinha: naForma(pf.pico.m) } : null,
+        soltou: { m: num9(pf.soltou.m), kmh: num9(pf.soltou.kmh), fLinha: naLinha(pf.soltou.m), fsLinha: naForma(pf.soltou.m) },
+        minima: pf.minima && pf.minima.m != null ? { m: num9(pf.minima.m), kmh: num9(pf.minima.kmh) } : null,
+        retomada: pf.retomada && pf.retomada.m != null ? { m: num9(pf.retomada.m), kmh: num9(pf.retomada.kmh) } : null
+      },
+      medidas: {
+        picoF: forca(pf.picoG),
+        mediaF: forca(pf.intensidadeG),
+        freioS: num9(pf.duracaoS),
+        freioM: num9(pf.duracaoM),
+        pressaoS: num9(pf.pressaoS),
+        trailS: num9(pf.trailS),
+        ataqueS: num9(pf.ataqueS),
+        nivelAtaque: pf.nivelAtaque || null,
+        nivelPisada: pf.nivelPisada || null,
+        perdeuKmh: num9(pf.perdeuKmh)
+      },
+      _pts: se.pts,
+      _fs: fs
+    };
+  }
+  function idealDoTrecho(g) {
+    if (!g || typeof g !== "object") return null;
+    const u = g.ultima && typeof g.ultima === "object" ? g.ultima : null, fx = Array.isArray(g.faixa) && g.faixa.length === 2 ? g.faixa : null;
+    return {
+      vale: g.vale === true,
+      n: num9(g.n),
+      minimo: num9(g.minimo),
+      faltam: num9(g.faltam),
+      motivo: g.motivo || null,
+      gTopo: num9(g.gTopo),
+      kmhTopo: num9(g.kmhTopo),
+      faixa: fx && num9(fx[0]) != null && num9(fx[1]) != null ? [fx[0], fx[1]] : null,
+      ultima: u && num9(u.volta) != null ? { volta: u.volta, g: num9(u.g), kmh: num9(u.kmh), onde: u.onde || null, ganhoKmh: num9(u.ganhoKmh) } : null
+    };
+  }
+  function freadaDoTrecho(tf, pfRef, voltasComparadas) {
+    const de = (volta, ehRef) => freadaDaPassagem(tf.passagens.find((q) => q.volta === volta), (tf.series || []).find((q) => q.volta === volta), ehRef);
+    const ref = de(pfRef.volta, true);
+    if (!ref) return null;
+    const comps = voltasComparadas.map((v) => de(v, false)).filter(Boolean);
+    const todas = [ref, ...comps];
+    const fimDe = (x) => x.marcos.retomada ? Math.max(x.marcos.retomada.m, x.marcos.soltou.m) : x.marcos.soltou.m;
+    const eixo = tf.eixo || {};
+    let deM = Math.floor((Math.min(...todas.map((x) => x.marcos.pisou.m)) - FREADA_ANTES_M) / 10) * 10;
+    let ateM = Math.ceil((Math.max(...todas.map(fimDe)) + FREADA_DEPOIS_M) / 10) * 10;
+    if (num9(eixo.deM) != null) deM = Math.max(deM, eixo.deM);
+    if (num9(eixo.ateM) != null) ateM = Math.min(ateM, eixo.ateM);
+    let fMax = null, fMin = null, kmhMin = null, kmhMax = null;
+    for (const x of todas) {
+      x.pts = x._pts.map((q, k) => ({ m: q.m, f: forca(q.g), fs: x._fs[k], kmh: q.kmh == null ? null : q.kmh })).filter((q) => q.m >= deM - 1e-9 && q.m <= ateM + 1e-9);
+      delete x._pts;
+      delete x._fs;
+      for (const q of x.pts) {
+        if (q.f != null) {
+          fMax = fMax == null ? q.f : Math.max(fMax, q.f);
+          fMin = fMin == null ? q.f : Math.min(fMin, q.f);
+        }
+        if (q.kmh != null) {
+          kmhMin = kmhMin == null ? q.kmh : Math.min(kmhMin, q.kmh);
+          kmhMax = kmhMax == null ? q.kmh : Math.max(kmhMax, q.kmh);
+        }
+      }
+      const d = (a, b, r) => a == null || b == null ? null : r(a - b) + 0;
+      x.vsRef = x.ref ? null : {
+        pisouM: d(x.marcos.pisou.m, ref.marcos.pisou.m, r111),
+        foraDoPonto: Math.abs(x.marcos.pisou.m - ref.marcos.pisou.m) > FREOU_NO_PONTO_M,
+        soltouM: d(x.marcos.soltou.m, ref.marcos.soltou.m, r111),
+        picoF: d(x.medidas.picoF, ref.medidas.picoF, r26),
+        mediaF: d(x.medidas.mediaF, ref.medidas.mediaF, r26),
+        freioS: d(x.medidas.freioS, ref.medidas.freioS, r26),
+        ataqueS: d(x.medidas.ataqueS, ref.medidas.ataqueS, r26),
+        minimaKmh: d(x.marcos.minima ? x.marcos.minima.kmh : null, ref.marcos.minima ? ref.marcos.minima.kmh : null, r111)
+      };
+    }
+    return {
+      deM,
+      ateM,
+      fMax,
+      fMin,
+      kmhMin,
+      kmhMax,
+      guias: { freioF: forca(FREIO_G), soltouF: forca(SOLTOU_G), alisaM: 2 * ALISA_M },
+      igual: { m: FREOU_NO_PONTO_M, s: IGUAL_S, kmh: IGUAL_KMH },
+      feita: comps.length ? comps[comps.length - 1].volta : null,
+      passagens: todas
+    };
+  }
+  function analisarCurvaInteira(pagina, frenagem, ponto2) {
+    const vazio = (motivo) => ({ ok: false, motivo, igualS: IGUAL_S, minimo: MIN_TENDENCIA, comparadasMax: MELHORES_NA_TELA, trechos: [], top: [], soma: null, rolagem: null });
+    if (!ponto2 || !ponto2.ok) return vazio(ponto2 && ponto2.motivo ? ponto2.motivo : "o Ponto ideal ainda não tem pacote");
+    if (!frenagem || !frenagem.ok) return vazio(frenagem && frenagem.motivo ? frenagem.motivo : "a Frenagem ainda não tem pacote");
+    const lista = pagina && pagina.trechos && Array.isArray(pagina.trechos.lista) ? pagina.trechos.lista : [];
+    const voltas = pagina && Array.isArray(pagina.voltas) ? pagina.voltas : [];
+    const trechos = [];
+    for (let k = 0; k < ponto2.trechos.length; k++) {
+      const t = ponto2.trechos[k], tf = frenagem.trechos.find((x) => x.i === t.i), tr = lista[t.i];
+      const seg = ponto2.trechos[k + 1] || null, prox = seg ? lista[seg.i] : null;
+      const base = { i: t.i, nome: t.nome, ateNome: t.ateNome, prioridade: t.prioridade || null };
+      const fora = (motivo) => {
+        trechos.push({ ...base, ok: false, motivo });
+      };
+      if (!t.melhor || !tf || !tr) {
+        fora("sem volta válida medida neste trecho");
+        continue;
+      }
+      const pfRef = tf.passagens.find((p) => p.volta === t.melhor.volta);
+      if (!pfRef || !pfRef.freou || !pfRef.soltou || !pfRef.retomada || pfRef.soltou.m == null || pfRef.retomada.m == null) {
+        fora("a passagem de menor custo (V" + t.melhor.volta + ") não tem soltou/retomada medidos");
+        continue;
+      }
+      const iniM = t.janela.iniM || 0, fimProxM = t.janela.fimProxM || 0;
+      const jan = (volta) => janelaDaVolta(voltas.find((q) => q.n === volta), tr, prox, iniM, fimProxM);
+      const jRef = jan(t.melhor.volta);
+      const mSoltou = pfRef.soltou.m, mRet = Math.max(pfRef.retomada.m, mSoltou);
+      const ref = jRef ? pernasDe(jRef, mSoltou, mRet) : null;
+      if (!ref || !(jRef.fimM > mRet)) {
+        fora("sem o relógio da passagem de menor custo nesta janela");
+        continue;
+      }
+      const marcosDe = (pf, j) => ({
+        pisouM: pf && pf.freou && pf.pisou ? num9(pf.pisou.m) : null,
+        soltouM: pf && pf.freou && pf.soltou ? num9(pf.soltou.m) : null,
+        minimaM: pf && pf.minima ? num9(pf.minima.m) : null,
+        minimaKmh: pf && pf.minima ? num9(pf.minima.kmh) : null,
+        retomadaM: pf && pf.retomada ? num9(pf.retomada.m) : null,
+        kmhSaida: pf ? num9(pf.kmhSaida) : null,
+        kmhFimFreada: j ? (() => {
+          const q = emD2(j.perfil, j.dEnt + mSoltou, "kmh");
+          return q == null ? null : r111(q);
+        })() : null
+      });
+      const marcosRef = marcosDe(pfRef, jRef);
+      const passagens = [];
+      for (const p of t.passagens) {
+        if (!p.valida || p.totalS == null) continue;
+        const j = jan(p.volta), x = j ? pernasDe(j, mSoltou, mRet) : null;
+        if (!x) continue;
+        const pf = tf.passagens.find((q) => q.volta === p.volta);
+        passagens.push({
+          volta: p.volta,
+          ref: p.volta === t.melhor.volta,
+          totalS: r311(x.total),
+          perda: { freada: r311(x.freada - ref.freada), meio: r311(x.meio - ref.meio), saida: r311(x.saida - ref.saida), total: r311(x.total - ref.total) },
+          marcos: marcosDe(pf, j),
+          _j: j
+        });
+      }
+      const comparadas = passagens.filter((p) => !p.ref).sort((a, b) => a.volta - b.volta).slice(-MELHORES_NA_TELA);
+      const tipica = comparadas.length ? Object.fromEntries([...PERNAS, "total"].map((q) => [q, r311(mediana4(comparadas.map((p) => p.perda[q])))])) : null;
+      const dif = (campo) => {
+        const m = mediana4(comparadas.map((p) => p.marcos[campo] != null && marcosRef[campo] != null ? p.marcos[campo] - marcosRef[campo] : null));
+        return m == null ? null : r111(m);
+      };
+      const dm = { pisouM: dif("pisouM"), minimaM: dif("minimaM"), minimaKmh: dif("minimaKmh"), retomadaM: dif("retomadaM"), kmhSaida: dif("kmhSaida"), kmhFimFreada: dif("kmhFimFreada") };
+      let elo = null;
+      if (tipica) {
+        const maior = PERNAS.map((q) => ({ perna: q, s: tipica[q] })).sort((a, b) => b.s - a.s)[0];
+        if (maior.s > IGUAL_S + 1e-9) elo = { perna: maior.perna, nome: NOME_DA_PERNA[maior.perna], s: maior.s, acao: lerAcao(maior.perna, dm) };
+      }
+      const xy3 = (m) => {
+        if (m == null) return null;
+        const x = emD2(jRef.perfil, jRef.dEnt + m, "x"), y = emD2(jRef.perfil, jRef.dEnt + m, "y");
+        return x == null || y == null ? null : { x: r111(x), y: r111(y) };
+      };
+      const tip = (campo) => dm[campo] != null && marcosRef[campo] != null ? r111(marcosRef[campo] + dm[campo]) : null;
+      const linha = (deM, ateM) => {
+        const out = [];
+        for (let m = deM; ; m = Math.min(ateM, m + PASSO_MAPA_M)) {
+          const q = xy3(m);
+          if (q) out.push([q.x, q.y]);
+          if (m >= ateM) break;
+        }
+        return out;
+      };
+      const mapa2 = {
+        pernas: { freada: linha(iniM, mSoltou), meio: linha(mSoltou, mRet), saida: linha(mRet, jRef.fimM) },
+        ancora: t.mapa && (t.mapa.apice || t.mapa.entrada) ? { ...t.mapa.apice || t.mapa.entrada } : xy3(marcosRef.minimaM),
+        ref: { pisou: xy3(marcosRef.pisouM), minima: xy3(marcosRef.minimaM), retomada: xy3(marcosRef.retomadaM) },
+        tipica: { pisou: xy3(tip("pisouM")), minima: xy3(tip("minimaM")), retomada: xy3(tip("retomadaM")) }
+      };
+      const serieDe = (p) => {
+        const j = p._j, pts = [], tRef0 = emD2(jRef.perfil, jRef.dEnt + iniM, "t"), t0 = emD2(j.perfil, j.dEnt + iniM, "t");
+        const kS = (j.fimM - mRet) / (jRef.fimM - mRet);
+        for (let m = iniM; m <= jRef.fimM + 1e-9; m = Math.min(jRef.fimM, m + PASSO_SERIE_M2)) {
+          const mP = m <= mRet ? m : mRet + (m - mRet) * kS;
+          const kmh = emD2(j.perfil, j.dEnt + mP, "kmh"), tp = emD2(j.perfil, j.dEnt + mP, "t"), trf = emD2(jRef.perfil, jRef.dEnt + m, "t");
+          pts.push({ m: r111(m), kmh: kmh == null ? null : r111(kmh), dS: tp == null || trf == null || t0 == null || tRef0 == null ? null : r311(tp - t0 - (trf - tRef0)) });
+          if (m >= jRef.fimM) break;
+        }
+        return { volta: p.volta, ref: p.ref, pts };
+      };
+      const refP = passagens.find((p) => p.ref);
+      const series = [refP, ...comparadas].filter(Boolean).map(serieDe);
+      trechos.push({
+        ...base,
+        ok: true,
+        motivo: null,
+        refVolta: t.melhor.volta,
+        refTotalS: r311(ref.total),
+        refPernasS: { freada: r311(ref.freada), meio: r311(ref.meio), saida: r311(ref.saida) },
+        limites: { iniM: r111(iniM), soltouM: r111(mSoltou), retomadaM: r111(mRet), fimM: r111(jRef.fimM) },
+        marcosRef,
+        difMarcos: dm,
+        validas: passagens.length,
+        comparadas: comparadas.map((p) => p.volta),
+        regra: passagens.length >= MIN_TENDENCIA,
+        faltam: Math.max(0, MIN_TENDENCIA - passagens.length),
+        tipica,
+        elo,
+        mapa: mapa2,
+        series,
+        freada: freadaDoTrecho(tf, pfRef, comparadas.map((p) => p.volta)),
+        ideal: idealDoTrecho(t.gIdeal),
+        passagens: passagens.map(({ _j, ...p }) => p)
+      });
+    }
+    const bons = trechos.filter((t) => t.ok && t.tipica);
+    const soma = bons.length ? { n: bons.length, ...Object.fromEntries([...PERNAS, "total"].map((q) => [q, r311(bons.reduce((s, t) => s + t.tipica[q], 0))])) } : null;
+    const top = bons.filter((t) => t.elo).sort((a, b) => b.elo.s - a.elo.s || a.i - b.i).slice(0, TOP).map((t) => ({ i: t.i, nome: t.nome, perna: t.elo.perna, pernaNome: t.elo.nome, s: t.elo.s, acao: t.elo.acao }));
+    const nComp = bons.length ? Math.max(...bons.map((t) => t.comparadas.length)) : 0;
+    return {
+      ok: bons.length > 0,
+      motivo: bons.length ? null : trechos[0] && trechos[0].motivo || "nenhuma curva com passagem para comparar",
+      igualS: IGUAL_S,
+      minimo: MIN_TENDENCIA,
+      comparadasMax: MELHORES_NA_TELA,
+      nComparadas: nComp,
+      trechos,
+      top,
+      soma,
+      rolagem: ponto2.rolagem || null
+    };
+  }
+  var memo = /* @__PURE__ */ new WeakMap();
+  function curvaInteiraDoPacote(pagina, frenagem, ponto2) {
+    if (!ponto2 || typeof ponto2 !== "object") return analisarCurvaInteira(pagina, frenagem, ponto2);
+    const visto = memo.get(ponto2);
+    if (visto && visto.fr === frenagem) return visto.pacote;
+    const pacote = analisarCurvaInteira(pagina, frenagem, ponto2);
+    memo.set(ponto2, { fr: frenagem, pacote });
+    return pacote;
+  }
+
   // web/command-box/cerebro/barra-freada.js
   var ESCALA_BARRA_M = 300;
   var PONTOS_TRILHA_BARRA = 40;
   var APICE_PERTO_U = 10;
   var APICE_PASSOU_M = 10;
-  var r111 = (x) => Math.round(x * 10) / 10;
-  var r26 = (x) => Math.round(x * 100) / 100;
+  var r112 = (x) => Math.round(x * 10) / 10;
+  var r27 = (x) => Math.round(x * 100) / 100;
   function apiceDaPassagem(pts, dEnt, apice) {
     if (!apice || typeof apice.x !== "number") return null;
     let best = null, bestD2 = Infinity;
@@ -4851,7 +5215,7 @@
     }
     if (!best || Math.sqrt(bestD2) > APICE_PERTO_U) return null;
     const ultimo = pts[pts.length - 1];
-    return ultimo.d - best.d >= APICE_PASSOU_M ? r111(best.d - dEnt) : null;
+    return ultimo.d - best.d >= APICE_PASSOU_M ? r112(best.d - dEnt) : null;
   }
   function medir(perfil, tr, n, { aoVivo = false, apiceReserva = null } = {}) {
     const base = { volta: n, aoVivo };
@@ -4880,8 +5244,8 @@
     const qIni = comG.find((q) => q.d - rc.dEnt >= pisouM - 0.05) || null;
     const naFreada = comG.filter((q) => q.d - rc.dEnt >= pisouM - 0.05 && q.d - rc.dEnt <= soltouM + 0.05);
     const passo = Math.max(1, Math.ceil(naFreada.length / PONTOS_TRILHA_BARRA));
-    const antes = (m) => apiceM != null ? r111(apiceM - m) : null;
-    const trilha = apiceM == null ? [] : naFreada.filter((q, k) => k % passo === 0 || k === naFreada.length - 1).map((q) => ({ a: r111(apiceM - (q.d - rc.dEnt)), g: r26(q.gl) }));
+    const antes = (m) => apiceM != null ? r112(apiceM - m) : null;
+    const trilha = apiceM == null ? [] : naFreada.filter((q, k) => k % passo === 0 || k === naFreada.length - 1).map((q) => ({ a: r112(apiceM - (q.d - rc.dEnt)), g: r27(q.gl) }));
     return {
       ...base,
       ok: true,
@@ -4893,7 +5257,7 @@
       // «freou a N m do ápice»
       soltouAntesM: antes(soltouM),
       // onde tirou o pé (> −0,1 G); negativo = soltou depois do ápice
-      distanciaM: r111(soltouM - pisouM),
+      distanciaM: r112(soltouM - pisouM),
       // tamanho da freada
       kmhPisou: qIni && qIni.kmh != null ? Math.round(qIni.kmh) : null,
       // velocidade quando pisou
@@ -4943,9 +5307,9 @@
       agora = medir(u.perfil, tr, u.n, { apiceReserva });
     }
     const dif = agora && melhor && agora.freou && melhor.freou && agora.pisouAntesM != null && melhor.pisouAntesM != null ? {
-      pisouM: r111(agora.pisouAntesM - melhor.pisouAntesM),
+      pisouM: r112(agora.pisouAntesM - melhor.pisouAntesM),
       // > 0 = pisou mais cedo que na melhor
-      distanciaM: agora.freando ? null : r111(agora.distanciaM - melhor.distanciaM),
+      distanciaM: agora.freando ? null : r112(agora.distanciaM - melhor.distanciaM),
       kmh: agora.kmhPisou != null && melhor.kmhPisou != null ? agora.kmhPisou - melhor.kmhPisou : null
     } : null;
     return {
@@ -5306,7 +5670,7 @@
   var BRASILIA_MS = -3 * 3600 * 1e3;
   var SESSOES_DEV = { "21-06": { dia: "2026-06-21", hora: "gravação de DEV" } };
   var dd = (n) => (n < 10 ? "0" : "") + n;
-  var r311 = (x) => Math.round(x * 1e3) / 1e3;
+  var r312 = (x) => Math.round(x * 1e3) / 1e3;
   function quandoDaSessao(id) {
     if (SESSOES_DEV[id]) {
       const d2 = SESSOES_DEV[id].dia;
@@ -5353,7 +5717,7 @@
       cur.fimT = v.fimT;
       if (!v.descarte) cur.validas++;
       if (v.descarte === "parada") cur.temParada = true;
-      if (v.tempoS != null) cur.tempoS = r311(cur.tempoS + v.tempoS);
+      if (v.tempoS != null) cur.tempoS = r312(cur.tempoS + v.tempoS);
     });
     return stints;
   }
@@ -5361,7 +5725,7 @@
     return (volta && volta.trechos || []).map((tr) => ({
       i: tr.i,
       nome: tr.nome,
-      tempoS: Number.isFinite(tr.inicioT) && Number.isFinite(tr.fimT) ? r311((tr.fimT - tr.inicioT) / 1e3) : null
+      tempoS: Number.isFinite(tr.inicioT) && Number.isFinite(tr.fimT) ? r312((tr.fimT - tr.inicioT) / 1e3) : null
     }));
   }
   function tipoDaComparacao(principal) {
@@ -5744,7 +6108,7 @@
   }
 
   // web/command-box/cerebro/comparacao-replay.js
-  var r312 = (x) => Math.round(x * 1e3) / 1e3;
+  var r313 = (x) => Math.round(x * 1e3) / 1e3;
   function tDe2(p) {
     return typeof p.tWall === "number" ? p.tWall : typeof p.t === "number" ? p.t : null;
   }
@@ -5784,7 +6148,7 @@
       return tv && tv.tempoS != null ? { n: v.n, tempoS: tv.tempoS, volta: v, externa } : null;
     });
     const melhoresS = trechosRef.map((r) => r ? r.tempoS : null);
-    const idealS = lista.length && melhoresS.every((x) => x != null) ? r312(melhoresS.reduce((a, b) => a + b, 0)) : v.tempoS;
+    const idealS = lista.length && melhoresS.every((x) => x != null) ? r313(melhoresS.reduce((a, b) => a + b, 0)) : v.tempoS;
     const ultimaValida = s.ultimaValidaN != null ? (s.voltas || []).find((x) => x.n === s.ultimaValidaN) : null;
     const perdas = perdasDaUltima(val0.ultimaTrechos, melhoresS, lista);
     marca.tempoS = v.tempoS;
@@ -5793,7 +6157,7 @@
       comparacao: marca,
       // volta de OUTRA sessão: n null na melhorVolta (o número não marca como «melhor» uma volta desta sessão)
       melhorVolta: { n: externa ? null : v.n, tempoS: v.tempoS, externa, rotulo: marca.rotulo },
-      deltaUltimaS: ultimaValida ? r312(ultimaValida.tempoS - v.tempoS) : null,
+      deltaUltimaS: ultimaValida ? r313(ultimaValida.tempoS - v.tempoS) : null,
       melhoresSetores: (v.setoresS || []).slice(),
       voltaIdealS: idealS,
       referencia: {
@@ -5822,7 +6186,7 @@
     return ultimaTrechos.map((m, i) => ({
       i: i + 1,
       nome: lista[i] ? lista[i].nome : "trecho " + (i + 1),
-      difS: m && m.tempoS != null && melhoresS[i] != null ? r312(m.tempoS - melhoresS[i]) : null
+      difS: m && m.tempoS != null && melhoresS[i] != null ? r313(m.tempoS - melhoresS[i]) : null
     })).filter((x) => x.difS != null && x.difS > 0).sort((a, b) => b.difS - a.difS).slice(0, 3);
   }
   function prepararComparacao({ volta, trecho = null, rotulo, sessao, mesmaSessao }) {
@@ -6605,8 +6969,9 @@
   var vigia = null;
   function casasDeFreada() {
     const fr = criarFrenagemDaSessao();
-    return { frenagem: comVersao(fr), ponto: comVersao(criarPontoIdealDaSessao(fr)) };
+    return { frenagem: comVersao(fr), ponto: comVersaoECurva(criarPontoIdealDaSessao(fr), fr) };
   }
+  var curvaDe = (pagina, FR, P) => pagina && FR && P ? curvaInteiraDoPacote(pagina, FR, P) : null;
   var versaoFrenagem = 0;
   function comVersao(casa) {
     let visto = null, versao = 0;
@@ -6619,6 +6984,21 @@
           versao = versaoFrenagem;
         }
         return versaoVista === versao ? { versao } : { versao, pacote: p };
+      }
+    };
+  }
+  function comVersaoECurva(casa, frCasa) {
+    let visto = null, versao = 0, curva = null;
+    return {
+      ler(cer, snap, versaoVista) {
+        const p = casa.ler(cer, snap);
+        if (p !== visto) {
+          visto = p;
+          versaoFrenagem += 1;
+          versao = versaoFrenagem;
+          curva = curvaDe(frCasa.pagina(), frCasa.ler(cer, snap), p);
+        }
+        return versaoVista === versao ? { versao } : { versao, pacote: p, curva };
       }
     };
   }
@@ -6673,7 +7053,7 @@
     resolve({ ok, status, json: () => Promise.resolve().then(() => JSON.parse(corpo)) });
     return true;
   }
-  var num9 = (v) => typeof v === "number" && isFinite(v) ? v : null;
+  var num10 = (v) => typeof v === "number" && isFinite(v) ? v : null;
   var VIEWBOX_TV = [-81.3, 168.05, 972.6, 594.6];
   var FASE_NUM = { freio: 1, acel: 2, embalo: 3 };
   var xy2 = (p) => p && typeof p.x === "number" && typeof p.y === "number" ? { x: p.x, y: p.y } : null;
@@ -6716,7 +7096,7 @@
   function quadro(agoraMs) {
     const s = cerebro.snapshot(agoraMs);
     const e = sinal.estado(agoraMs);
-    return quadroDe(s, { codigo: e.codigo, texto: e.texto, sats: num9(e.sats) });
+    return quadroDe(s, { codigo: e.codigo, texto: e.texto, sats: num10(e.sats) });
   }
   function quadroDe(s, selo) {
     const a = s.agora;
@@ -6724,17 +7104,17 @@
     return {
       selo,
       fresco: !!s.fresco,
-      carro: a && a.x != null ? { x: a.x, y: a.y, kmh: num9(a.kmh) } : null,
-      kmh: a ? num9(a.kmh) : null,
-      volta: atual ? { n: atual.n, decorridoS: num9(atual.decorridoS) } : null,
-      ultima: s.ultimaVolta ? { n: s.ultimaVolta.n, tempoS: num9(s.ultimaVolta.tempoS) } : null,
-      melhor: s.melhorVolta ? { n: s.melhorVolta.n, tempoS: num9(s.melhorVolta.tempoS) } : null,
-      deltaUltimaS: num9(s.deltaUltimaS),
+      carro: a && a.x != null ? { x: a.x, y: a.y, kmh: num10(a.kmh) } : null,
+      kmh: a ? num10(a.kmh) : null,
+      volta: atual ? { n: atual.n, decorridoS: num10(atual.decorridoS) } : null,
+      ultima: s.ultimaVolta ? { n: s.ultimaVolta.n, tempoS: num10(s.ultimaVolta.tempoS) } : null,
+      melhor: s.melhorVolta ? { n: s.melhorVolta.n, tempoS: num10(s.melhorVolta.tempoS) } : null,
+      deltaUltimaS: num10(s.deltaUltimaS),
       // 07/11 (erro 2): o Δ é da última volta VÁLIDA (contra a melhor válida); deltaN diz qual é — a tela mostra quando
       // a última fechada não vale (box)
       deltaN: s.ultimaValidaN != null ? s.ultimaValidaN : null,
       nVoltas: s.voltas.length,
-      kmSessao: num9(s.kmSessao),
+      kmSessao: num10(s.kmSessao),
       rastro: (s.mapa && s.mapa.volta || []).map((p) => [p.x, p.y, p.kmh == null ? -1 : p.kmh, FASE_NUM[p.fase] || 0])
     };
   }
@@ -6764,8 +7144,19 @@
   var pontoRecente = criarPontoRecente({
     dias: () => arquivo.dias(),
     sessaoInteira: (id) => arquivo.sessaoInteira(id),
-    pacoteDoDia: (sessoes) => pontoIdealDoDia(sessoes)
+    // guardarFontes (11/11): a Curva inteira do dia é feita com a MESMA página e a MESMA Frenagem do dia (fontesDoPontoDoDia),
+    // como a TV do navegador — a tela única nasce delas
+    pacoteDoDia: (sessoes) => pontoIdealDoDia(sessoes, { guardarFontes: true })
   });
+  var curvaRecente = { P: null, C: null };
+  function curvaDoDia(P) {
+    if (!P) return null;
+    if (curvaRecente.P !== P) {
+      const FD = fontesDoPontoDoDia(P);
+      curvaRecente = { P, C: FD ? curvaDe(FD.pagina, FD.frenagem, P) : null };
+    }
+    return curvaRecente.C;
+  }
   var outrasFetch = null;
   var outras = null;
   var sessaoNaTela = () => {
@@ -6808,8 +7199,9 @@
     frenagem(agoraMs, versaoVista) {
       return JSON.stringify(frenagemSessao.ler(cerebro, cerebro.snapshot(agoraMs), versaoVista));
     },
-    /** Visão PONTO IDEAL (09/11): { versao, pacote? } em texto JSON — pacote = analisarPontoIdeal pela casa
-     *  criarPontoIdealDaSessao (a MESMA da TV do navegador); só vem quando a versão é diferente de `versaoVista`. */
+    /** Visão PONTO IDEAL (09/11): { versao, pacote?, curva? } em texto JSON — pacote = analisarPontoIdeal pela casa
+     *  criarPontoIdealDaSessao (a MESMA da TV do navegador); curva (11/11) = a Curva inteira da tela única
+     *  (curvaInteiraDoPacote sobre a mesma página e a mesma Frenagem); os dois só vêm quando a versão é diferente de `versaoVista`. */
     ponto(agoraMs, versaoVista) {
       return JSON.stringify(pontoSessao.ler(cerebro, cerebro.snapshot(agoraMs), versaoVista));
     },
@@ -6933,9 +7325,11 @@
       pontoRecente.pedir();
       return true;
     },
-    /** { versao, fase, rotulo, sessao, motivo, pacote? } em JSON — pacote só quando a versão é outra que `versaoVista`. */
+    /** { versao, fase, rotulo, sessao, motivo, pacote?, curva? } em JSON — pacote (e a Curva inteira do dia, 11/11) só quando a
+     *  versão é outra que `versaoVista`. */
     pontoRecente(versaoVista) {
-      return JSON.stringify(pontoRecente.ler(versaoVista == null || versaoVista < 0 ? null : versaoVista));
+      const r = pontoRecente.ler(versaoVista == null || versaoVista < 0 ? null : versaoVista);
+      return JSON.stringify(r.pacote ? { ...r, curva: curvaDoDia(r.pacote) } : r);
     },
     escolhaAbrir() {
       arquivo.abrir();

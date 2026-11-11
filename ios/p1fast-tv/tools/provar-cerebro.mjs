@@ -25,6 +25,7 @@ import { analisarFreadas } from '../../../web/command-box/cerebro/cerebro-freada
 import { criarCerebroGpsTv } from '../../../web/command-box/cerebro/cerebro-gps-tv.js';
 import { VISOES, pacoteSuspensao, pacoteMotor, criarLeitorMotor, criarFrenagemDaSessao, criarPontoIdealDaSessao } from '../../../web/command-box/cerebro/cerebro-tv-visoes.js';
 import { criarCerebroTvBlocosGps } from '../../../web/command-box/cerebro/cerebro-tv-blocos-gps.js';
+import { curvaInteiraDoPacote } from '../../../web/command-box/cerebro/cerebro-curva-inteira.js';
 import { lerUltimoPlanoStint } from '../../../web/cockpit/treino-stint.js';
 
 const AQUI = dirname(fileURLToPath(import.meta.url));
@@ -382,6 +383,20 @@ t('controle: mensagem estragada → 0 pontos, sem exceção', P1TV.gps('{nao é 
   t('controle: versão do ponto ≠ versão da frenagem (contador único, o Swift nunca confunde as duas)', pi1.versao !== fr1.versao);
   const pi3v = criarPontoIdealDaSessao(criarFrenagemDaSessao()).ler(direto3, direto3.snapshot(comG[corte - 1].tWall + 300));
   t('controle: menos voltas → pacote do ponto diferente', JSON.stringify(pi3v) !== JSON.stringify(pi1.pacote));
+  // TELA ÚNICA (11/11): a resposta do ponto leva a CURVA INTEIRA = curvaInteiraDoPacote(página, Frenagem, Ponto ideal) da
+  // fonte, como a TV do navegador monta (mockup, htmlPontoIdeal) — régua direto da fonte sobre direto5
+  { const frC = criarFrenagemDaSessao(), snapC = direto5.snapshot(rg.fim), piC = criarPontoIdealDaSessao(frC).ler(direto5, snapC);
+    const ciDireto = curvaInteiraDoPacote(frC.pagina(), frC.ler(direto5, snapC), piC);
+    t('régua ligada: a Curva inteira da fonte tem curvas com a freada desenhável',
+      ciDireto && ciDireto.ok && ciDireto.trechos.length === piDireto.trechos.length && ciDireto.trechos.some((x) => x.ok && x.freada),
+      ciDireto && (ciDireto.ok + ' · ' + ciDireto.trechos.length + ' curvas'));
+    t('CURVA INTEIRA: a do app = a da TV do navegador (mesma página, mesma Frenagem, mesmo Ponto ideal)',
+      pi1.curva && JSON.stringify(pi1.curva) === JSON.stringify(ciDireto),
+      (pi1.curva ? JSON.stringify(pi1.curva).length : 'sem curva') + ' × ' + JSON.stringify(ciDireto).length + ' bytes');
+    t('CURVA INTEIRA: versão já vista → não vem de novo', pi2.curva === undefined);
+    const frC3 = criarFrenagemDaSessao(), snap3 = direto3.snapshot(comG[corte - 1].tWall + 300);
+    const FR3 = frC3.ler(direto3, snap3), ci3 = curvaInteiraDoPacote(frC3.pagina(), FR3, criarPontoIdealDaSessao(frC3).ler(direto3, snap3));
+    t('controle: menos voltas → Curva inteira diferente', JSON.stringify(ci3) !== JSON.stringify(pi1.curva)); }
   const motor0 = JSON.parse(P1TV.motor(rg.fim));
   const motorDireto = pacoteMotor(direto5.snapshot(rg.fim), criarLeitorMotor().estado(), rg.fim);
   t('MOTOR sem amostra: pacote do app = módulo da TV do navegador, sem número nenhum nos canais',

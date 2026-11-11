@@ -21,6 +21,8 @@ final class ModeloTV: ObservableObject {
     private var versaoFrenagem: Int?
     /// PONTO IDEAL (09/11): pedido só com a visão aberta; o pacote só vem quando a versão muda (mesma regra da Frenagem).
     @Published private(set) var ponto: PontoIdeal?
+    /// 11/11: a Curva inteira da tela única do Ponto ideal (vem do cérebro junto com o pacote do ponto)
+    @Published private(set) var curva: CurvaInteira?
     private var versaoPonto: Int?
     /// PONTO IDEAL FORA DE DIA DE PISTA (10/11, Flávio: «clicou lá em ponto ideal, se não está em dia de corrida, você pega
     /// as 5 melhores passagens e as 5 últimas passagens, se não tiver tudo isso, é o que tiver»): sem conta ao vivo, a aba
@@ -30,6 +32,8 @@ final class ModeloTV: ObservableObject {
     @Published private(set) var pontoAviso: String?
     private var pontoVivo: PontoIdeal?
     private var pontoRecente: PontoIdeal?
+    private var curvaViva: CurvaInteira?
+    private var curvaRecente: CurvaInteira?
     private var versaoRecente: Int?
     private var rotuloRecente: String?
     private var recenteNaFila = false
@@ -234,23 +238,23 @@ final class ModeloTV: ObservableObject {
     /// mais recente (pedida ao motor de fundo). O ao vivo segue sendo lido: quando ganhar conta, a tela passa para ele.
     private func lerPontoVivoOuRecente(_ c: Cerebro) {
         if let r = c.ponto(agoraMs: ModeloTV.agoraMs, versao: versaoPonto) {
-            if let p = r.pacote { pontoVivo = p; versaoPonto = r.versao }
+            if let p = r.pacote { pontoVivo = p; curvaViva = r.curva; versaoPonto = r.versao }
             else if !r.veioPacote { versaoPonto = r.versao }
         }
         if let v = pontoVivo, v.ok, !v.trechos.isEmpty {
-            mostrarPonto(v, chave: "vivo:\(versaoPonto ?? -1)", origem: nil, aviso: nil)
+            mostrarPonto(v, curvaViva, chave: "vivo:\(versaoPonto ?? -1)", origem: nil, aviso: nil)
             return
         }
         lerRecente()
         if let p = pontoRecente {
-            mostrarPonto(p, chave: "recente:\(versaoRecente ?? -1)", origem: rotuloRecente, aviso: nil)   // o selo vem pronto da peça («DIA 31/10 · 2 sessões»)
+            mostrarPonto(p, curvaRecente, chave: "recente:\(versaoRecente ?? -1)", origem: rotuloRecente, aviso: nil)   // o selo vem pronto da peça («DIA 31/10 · 2 sessões»)
         } else {
-            mostrarPonto(pontoVivo, chave: "vivo:\(versaoPonto ?? -1)", origem: nil, aviso: pontoAviso)
+            mostrarPonto(pontoVivo, curvaViva, chave: "vivo:\(versaoPonto ?? -1)", origem: nil, aviso: pontoAviso)
         }
     }
 
-    private func mostrarPonto(_ p: PontoIdeal?, chave: String, origem: String?, aviso: String?) {
-        if chave != pontoNaTela { pontoNaTela = chave; ponto = p }
+    private func mostrarPonto(_ p: PontoIdeal?, _ c: CurvaInteira?, chave: String, origem: String?, aviso: String?) {
+        if chave != pontoNaTela { pontoNaTela = chave; ponto = p; curva = c }
         if origem != pontoOrigem { pontoOrigem = origem }
         if aviso != pontoAviso { pontoAviso = aviso }
     }
@@ -267,7 +271,7 @@ final class ModeloTV: ObservableObject {
             guard let r else { return }
             var chegou = false
             if let p = r.pacote, p.ok, !p.trechos.isEmpty {
-                self.pontoRecente = p; self.versaoRecente = r.versao; self.rotuloRecente = r.rotulo; chegou = true
+                self.pontoRecente = p; self.curvaRecente = r.curva; self.versaoRecente = r.versao; self.rotuloRecente = r.rotulo; chegou = true
             } else if r.versao != self.versaoRecente {
                 self.versaoRecente = r.versao
             }
@@ -283,7 +287,7 @@ final class ModeloTV: ObservableObject {
     private func guardarPonto(_ r: RespostaPonto?) {
         guard let r else { return }
         if pontoOrigem != nil { pontoOrigem = nil }
-        if let p = r.pacote { ponto = p; versaoPonto = r.versao; pontoNaTela = "replay:\(r.versao)" }
+        if let p = r.pacote { ponto = p; curva = r.curva; versaoPonto = r.versao; pontoNaTela = "replay:\(r.versao)" }
         else if !r.veioPacote { versaoPonto = r.versao }
     }
 
@@ -443,6 +447,8 @@ final class ModeloTV: ObservableObject {
             self.frenagem = nil
             self.versaoFrenagem = nil
             self.ponto = nil
+            self.curva = nil
+            self.curvaViva = nil
             self.versaoPonto = nil
             self.pontoVivo = nil
             self.pontoNaTela = ""
@@ -469,8 +475,10 @@ final class ModeloTV: ObservableObject {
         frenagem = nil
         versaoFrenagem = nil
         ponto = nil
+        curva = nil
         versaoPonto = nil
         pontoVivo = nil
+        curvaViva = nil
         pontoNaTela = ""
         pontoOrigem = nil
         pontoAviso = nil

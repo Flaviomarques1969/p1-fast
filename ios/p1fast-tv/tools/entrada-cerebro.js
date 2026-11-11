@@ -21,8 +21,12 @@ import { criarCerebroGpsTv, criarVigiaSessao, SENTIDO_BRASILIA } from '../../../
 // TRECHO DOURADO (09/11/2026): o pedaço da pista do trecho que acabou de bater o recorde, para o mapa piscar em ouro
 import { linhaDoTrecho } from '../../../web/command-box/cerebro/trecho-dourado.js';
 import { criarSinalTv } from '../../../web/command-box/cerebro/cerebro-tv-sinal.js';
-import { VISOES, criarFreadasDaSessao, criarFrenagemDaSessao, criarPontoIdealDaSessao, pontoIdealDoDia, criarLeitorMotor, pacoteMotor, pacoteSuspensao }
+import { VISOES, criarFreadasDaSessao, criarFrenagemDaSessao, criarPontoIdealDaSessao, pontoIdealDoDia, fontesDoPontoDoDia, criarLeitorMotor, pacoteMotor, pacoteSuspensao }
   from '../../../web/command-box/cerebro/cerebro-tv-visoes.js';
+// TELA ÚNICA DO PONTO IDEAL (11/11, Flávio: «na tv box está uma versão antiga totalmente desatualizada»): a visão Ponto ideal da
+// TV do navegador virou a «Curva inteira» (commit 192b9f20f) — a MESMA conta, feita com a mesma página e a mesma Frenagem que
+// geraram o pacote do Ponto ideal (mockup, htmlPontoIdeal: curvaInteiraDoPacote(pagina, FRci, P)).
+import { curvaInteiraDoPacote } from '../../../web/command-box/cerebro/cerebro-curva-inteira.js';
 import { pontosDoGps, criarFiltroRepetidos } from '../../../web/cockpit/gps-fonte-unica.js';
 import { POLILINHA } from '../../../web/command-box/pista-cb-polyline.js';
 import { criarCerebroTvBlocosGps } from '../../../web/command-box/cerebro/cerebro-tv-blocos-gps.js';
@@ -64,8 +68,10 @@ let cerebro = null, sinal = null, novo = null, freadasSessao = null, frenagemSes
 // casa da Frenagem (mesma página, mesmo pacote) — as duas portas nascem juntas, cada uma com a sua versão do contador único.
 function casasDeFreada() {
   const fr = criarFrenagemDaSessao();
-  return { frenagem: comVersao(fr), ponto: comVersao(criarPontoIdealDaSessao(fr)) };
+  return { frenagem: comVersao(fr), ponto: comVersaoECurva(criarPontoIdealDaSessao(fr), fr) };
 }
+/** A Curva inteira sobre a página e a Frenagem que geraram o pacote do Ponto ideal (null sem Frenagem ou sem página). */
+const curvaDe = (pagina, FR, P) => (pagina && FR && P ? curvaInteiraDoPacote(pagina, FR, P) : null);
 
 // FRENAGEM POR TRECHO (refeita do zero 09/11/2026 com a comissão de frenagem): a MESMA casa da TV do navegador
 // (criarFrenagemDaSessao, cerebro-tv-visoes.js → cerebro-frenagem-trecho.js). O pacote é grande (séries de velocidade e G
@@ -82,6 +88,18 @@ function comVersao(casa) {
       const p = casa.ler(cer, snap);
       if (p !== visto) { visto = p; versaoFrenagem += 1; versao = versaoFrenagem; }
       return versaoVista === versao ? { versao } : { versao, pacote: p };
+    },
+  };
+}
+// O Ponto ideal com a CURVA INTEIRA ao lado (11/11): mesma regra de versão (o contador único); a Curva inteira é refeita só
+// quando o pacote do Ponto ideal muda, e vai junto com ele em `curva` — o pacote do Ponto ideal segue idêntico ao da casa.
+function comVersaoECurva(casa, frCasa) {
+  let visto = null, versao = 0, curva = null;
+  return {
+    ler(cer, snap, versaoVista) {
+      const p = casa.ler(cer, snap);
+      if (p !== visto) { visto = p; versaoFrenagem += 1; versao = versaoFrenagem; curva = curvaDe(frCasa.pagina(), frCasa.ler(cer, snap), p); }
+      return versaoVista === versao ? { versao } : { versao, pacote: p, curva };
     },
   };
 }
@@ -255,8 +273,17 @@ const vistaJson = () => JSON.stringify(arquivo.vista());
 const pontoRecente = criarPontoRecente({
   dias: () => arquivo.dias(),
   sessaoInteira: (id) => arquivo.sessaoInteira(id),
-  pacoteDoDia: (sessoes) => pontoIdealDoDia(sessoes),
+  // guardarFontes (11/11): a Curva inteira do dia é feita com a MESMA página e a MESMA Frenagem do dia (fontesDoPontoDoDia),
+  // como a TV do navegador — a tela única nasce delas
+  pacoteDoDia: (sessoes) => pontoIdealDoDia(sessoes, { guardarFontes: true }),
 });
+// a Curva inteira do dia, feita uma vez por pacote do Ponto ideal do dia
+let curvaRecente = { P: null, C: null };
+function curvaDoDia(P) {
+  if (!P) return null;
+  if (curvaRecente.P !== P) { const FD = fontesDoPontoDoDia(P); curvaRecente = { P, C: FD ? curvaDe(FD.pagina, FD.frenagem, P) : null }; }
+  return curvaRecente.C;
+}
 
 // ── FRENAGEM · TODAS AS VOLTAS (motor de fundo) ─────────────────────────────────────────────────────────────────────
 // Igual à cola da TV do navegador (mockup, ligarOutras): só começa quando o botão é apertado; lista do arquivo (limite 60),
@@ -289,8 +316,9 @@ globalThis.P1TV = {
   /** Visão FRENAGEM POR TRECHO (09/11): { versao, pacote? } em texto JSON — pacote = analisarFrenagemPorTrecho pela casa
    *  criarFrenagemDaSessao (a MESMA da TV do navegador); só vem quando a versão é diferente de `versaoVista`. */
   frenagem(agoraMs, versaoVista) { return JSON.stringify(frenagemSessao.ler(cerebro, cerebro.snapshot(agoraMs), versaoVista)); },
-  /** Visão PONTO IDEAL (09/11): { versao, pacote? } em texto JSON — pacote = analisarPontoIdeal pela casa
-   *  criarPontoIdealDaSessao (a MESMA da TV do navegador); só vem quando a versão é diferente de `versaoVista`. */
+  /** Visão PONTO IDEAL (09/11): { versao, pacote?, curva? } em texto JSON — pacote = analisarPontoIdeal pela casa
+   *  criarPontoIdealDaSessao (a MESMA da TV do navegador); curva (11/11) = a Curva inteira da tela única
+   *  (curvaInteiraDoPacote sobre a mesma página e a mesma Frenagem); os dois só vêm quando a versão é diferente de `versaoVista`. */
   ponto(agoraMs, versaoVista) { return JSON.stringify(pontoSessao.ler(cerebro, cerebro.snapshot(agoraMs), versaoVista)); },
   /** As visões da TV na ordem dos botões (coluna da direita) — [{id, nome, tecla}] em texto JSON. */
   visoes() { return JSON.stringify(VISOES); },
@@ -376,8 +404,12 @@ globalThis.P1TV = {
   arquivoPreCarregar() { arquivo.preCarregar(); return true; },
   /** 10/11: Ponto ideal sem conta ao vivo — começa (ou refaz, passados 10 min) a procura da sessão gravada mais recente. */
   pontoRecentePedir() { pontoRecente.pedir(); return true; },
-  /** { versao, fase, rotulo, sessao, motivo, pacote? } em JSON — pacote só quando a versão é outra que `versaoVista`. */
-  pontoRecente(versaoVista) { return JSON.stringify(pontoRecente.ler(versaoVista == null || versaoVista < 0 ? null : versaoVista)); },
+  /** { versao, fase, rotulo, sessao, motivo, pacote?, curva? } em JSON — pacote (e a Curva inteira do dia, 11/11) só quando a
+   *  versão é outra que `versaoVista`. */
+  pontoRecente(versaoVista) {
+    const r = pontoRecente.ler(versaoVista == null || versaoVista < 0 ? null : versaoVista);
+    return JSON.stringify(r.pacote ? { ...r, curva: curvaDoDia(r.pacote) } : r);
+  },
   escolhaAbrir() { arquivo.abrir(); return vistaJson(); },
   /** Um clique da janela: a (mes|dia|sessao|stint|volta|trecho|sem-comp|comp-dia|comp-sessao|comp-volta), v texto,
    *  n número (volta, ou k do stint), i trecho. Devolve a vista em JSON. */

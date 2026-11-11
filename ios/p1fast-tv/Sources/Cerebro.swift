@@ -231,13 +231,16 @@ struct PontoIdeal: Decodable {
 struct RespostaPonto: Decodable {
     let versao: Int
     let pacote: PontoIdeal?
+    /// 11/11: a Curva inteira da tela única (curvaInteiraDoPacote), junto com o pacote — só vem quando ele vem
+    let curva: CurvaInteira?
     let veioPacote: Bool
-    enum Chave: String, CodingKey { case versao, pacote }
+    enum Chave: String, CodingKey { case versao, pacote, curva }
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: Chave.self)
         versao = try c.decode(Int.self, forKey: .versao)
         veioPacote = c.contains(.pacote)
         pacote = try? c.decodeIfPresent(PontoIdeal.self, forKey: .pacote)
+        curva = try? c.decodeIfPresent(CurvaInteira.self, forKey: .curva)
     }
 }
 
@@ -250,6 +253,8 @@ struct RespostaPontoRecente: Decodable {
     let rotulo: String?
     let motivo: String?
     let pacote: PontoIdeal?
+    /// 11/11: a Curva inteira do dia (feita com a página e a Frenagem do dia), junto com o pacote
+    let curva: CurvaInteira?
 }
 
 /// FRENAGEM, botão «todas as voltas» (09/11): mapa de calor das outras sessões do arquivo — porta P1TV.frenagemOutras do motor

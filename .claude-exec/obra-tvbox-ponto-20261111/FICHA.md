@@ -37,3 +37,6 @@ TV web do p1box (/tv/). No P1 não existe produção nem frase (regra 07/11): pu
 4. Instalar: .claude-exec/obra-appletv-20261102/instalar-na-appletv.sh 1141E663-769C-5786-B3B1-58146AD26722 <udid>
    (udid: xcrun devicectl list devices --json-output). Se «no Info.plist» em LiveKit: apagar p1fast-tv-dd INTEIRO.
 5. NÃO apagar web/command-box/layout-ponto-ideal.json (o app ainda o leva no pacote).
+
+## RETOMADA 1111-1023 (11/11, após /clear)
+- Passe diz: promote do p1box com ele (linha «!»); app não mexido. Conferido agora: `vercel inspect p1box.vercel.app` = dpl_AH8P51… (ar de antes) → ele ainda não rodou. Território p1fast-tvbox-ponto-1111 vivo nesta janela (ttys008). Sigo do passo 1 do plano do app (cérebro).
