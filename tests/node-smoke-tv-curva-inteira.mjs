@@ -21,8 +21,12 @@
 //   embaixo, risco e anel no metro do marco. CONTROLES: largura fixa; feita em outra escala; feita com a força de outra
 //   volta; força bruta no lugar da alisada; melhor fora do eixo; de cabeça para baixo; cortada antes do «soltou»; borda
 //   inchando entre dois pontos; risco fora do metro.
-// FORMA ALISADA (seção 5): `fs` de cada ponto = a média dos −g da série INTEIRA da Frenagem a até ALISA_M de cada lado
-//   (outro caminho); CONTROLES: janela de alisamento trocada; alisar depois do corte da janela.
+// FORMA (seção 5; 11/11 a média de 12 m virou MEDIANA DE 5 LEITURAS): `fs` de cada ponto = −gf da série INTEIRA da Frenagem
+//   (a mediana em si é provada por outro caminho, das leituras cruas, em tests/node-smoke-tv-frenagem-trecho.mjs seção 10);
+//   CONTROLES: força crua no lugar da mediana; a média de 12 m de antes.
+// LINHA DO TEMPO (seção 11, 11/11): cada passagem repassa o `tempo` da Frenagem sem mexer; a tela tem os botões Forma |
+//   Tempo, as duas vistas no HTML, e na vista Tempo cada linha e cada marco no segundo do pacote, alinhados no «tirou o
+//   pé». CONTROLES: marcos da melhor e da feita trocados; linha deslocada 0,1 s; a vista do tempo sem o palco.
 // ROLAGEM (seção 8; ~16h55: «Resgata também o painel de rolagem»): o pacote leva o MESMO objeto do Ponto ideal; a tela
 //   mostra a mediana de cada curva na ordem do pacote, a última volta e a meta. CONTROLES: última no lugar da mediana
 //   (barra e número); ordem trocada; pacote com a ordem mexida.
@@ -53,8 +57,8 @@ import { carregarSessaoReplay } from '../web/command-box/replay-tv.js';
 import { indexarSessao } from '../web/command-box/cerebro/cerebro-replay.js';
 import { analisarFrenagemPorTrecho, IGUAL_S, MIN_TENDENCIA, FREOU_NO_PONTO_M, FREIO_G, SOLTOU_G } from '../web/command-box/cerebro/cerebro-frenagem-trecho.js';
 import { analisarPontoIdeal, MELHORES_NA_TELA } from '../web/command-box/cerebro/cerebro-frenagem-custo.js';
-import { analisarCurvaInteira, curvaInteiraDoPacote, PERNAS, TOP, FREADA_ANTES_M, FREADA_DEPOIS_M, ALISA_M } from '../web/command-box/cerebro/cerebro-curva-inteira.js';
-import { htmlCurvaInteira, botoesDasVoltas, alternarModo, MODO_PADRAO } from '../web/command-box/curva-inteira-tela.js';
+import { analisarCurvaInteira, curvaInteiraDoPacote, PERNAS, TOP, FREADA_ANTES_M, FREADA_DEPOIS_M, FILTRO_LEITURAS } from '../web/command-box/cerebro/cerebro-curva-inteira.js';
+import { htmlCurvaInteira, botoesDasVoltas, alternarModo, MODO_PADRAO, vistaDaFreada } from '../web/command-box/curva-inteira-tela.js';
 import { multiplicarParaTeste } from './apoio-ponto-ideal-sintetico.mjs';
 import { telaUnicaDoPonto, plantarNaVisaoPonto } from './apoio-ponto-tela-unica.mjs';
 
@@ -350,12 +354,15 @@ console.log('4. desenho (curva-inteira-tela.js): «Onde o tempo vaza» e ligaç�
   t('CONTROLE: as mesmas palavras só em comentário NÃO reprovam (a régua lê código)', (plantado("      // data-pi-modo · piMapa(P, i, piModo) · data-pi-curva") || ['x']).length === 0);
   // 10/11 ~21h45: os botões «5 melhores» e «5 últimas» voltaram (desenho e regra em curva-inteira-tela.js, medidos na seção 10)
   const semBotao = (de, para) => { if (!tvWeb.includes(de)) return null; const r = telaUnicaDoPonto(tvWeb.replace(de, para)); return r.length === 1 && /5 melhores/.test(r[0]); };
-  t('CONTROLE: a visão sem os botões «5 melhores» | «5 últimas» → a régua reprova', semBotao("h += '</div>' + botoesDasVoltas(ciModo) + (origem ?", "h += '</div>' + (origem ?") === true);
+  t('CONTROLE: a visão sem os botões «5 melhores» | «5 últimas» → a régua reprova', semBotao("h += '</div>' + botoesDasVoltas(ciModo) + botaoPlay(PGci, CI, i) + (origem ?", "h += '</div>' + botaoPlay(PGci, CI, i) + (origem ?") === true);
   t('CONTROLE: os botões na visão mas o estado deles não chega à tela (sem modo: ciModo) → a régua reprova', semBotao('i, { ponto: P, modo: ciModo })', 'i, { ponto: P })') === true);
   t('TV web: o clique nos 2 botões passa pela regra da tela (alternarModo) e repinta; o estado abre com os dois ligados (MODO_PADRAO)',
     /var bci = ev\.target\.closest\('\[data-ci-modo\]'\);\s*if\(bci\)\{ ciModo = alternarModo\(ciModo, bci\.getAttribute\('data-ci-modo'\)\); pintar\(true\); return; \}/.test(tvWeb)
     && /ciModo = Object\.assign\(\{\}, MODO_PADRAO\)/.test(tvWeb) && tvWeb.indexOf("closest('[data-ci-modo]')") < tvWeb.indexOf("var bv = ev.target.closest('[data-volta]');"));
-  t('TV web: a conta chega pela casa (curvaInteiraDoPacote) com a página e o pacote da Frenagem — a tela não calcula', tvWeb.includes('htmlCurvaInteira(FRci ? curvaInteiraDoPacote(origem ? FD.pagina : frenagem.pagina(), FRci, P) : null, i,'));
+  t('TV web: a conta chega pela casa (curvaInteiraDoPacote) com a página e o pacote da Frenagem — a tela não calcula', // 11/11: com o PLAY (janela «P1FAST - play da curva») a página e o pacote viram variáveis — PGci e CI —, o MESMO
+    // pacote vai ao play e à tela
+    tvWeb.includes('var PGci = FRci ? (origem ? FD.pagina : frenagem.pagina()) : null, CI = FRci ? curvaInteiraDoPacote(PGci, FRci, P) : null;')
+    && tvWeb.includes('htmlCurvaInteira(CI, i, { ponto: P, modo: ciModo })'));
 }
 
 // ── 5. o formato da freada (o gráfico grande): força de freada da melhor passagem × a feita ──
@@ -411,18 +418,19 @@ function divFreada(Cx, frx, pix, Rx) {
         if (a.m !== b.m || !perto(a.f, neg(b.g), TOL_F) || !perto(a.kmh, b.kmh, 1e-9)) { erros.push(onde + ' V' + x.volta + ' em ' + b.m + ' m: força ' + a.f + ' ≠ −(' + b.g + ') da série da Frenagem'); break; }
         if (b.g != null) { fMax = fMax == null ? -b.g : Math.max(fMax, -b.g); fMin = fMin == null ? -b.g : Math.min(fMin, -b.g); }
       }
-      // FORMA ALISADA (`fs`, a espessura desenhada), por outro caminho: a média dos −g da série INTEIRA da Frenagem (antes
-      // do corte da janela) nos pontos medidos a até ALISA_M de cada lado; ponto sem leitura fica sem forma
-      const formaEm = (m) => { const viz = se.pts.filter(q => q.g != null && Math.abs(q.m - m) <= ALISA_M + 1e-9); return viz.length ? viz.reduce((s, q) => s - q.g, 0) / viz.length : null; };
+      // FORMA (`fs`, a espessura desenhada): −gf da série INTEIRA da Frenagem (antes do corte da janela), a mediana de 5
+      // leituras; ponto sem leitura fica sem forma
+      const formaEm = (m) => { const q = se.pts.find(x => x.m === m); return q && q.gf != null ? -q.gf : null; };
       if (x.pts.length === esp.length) for (let k = 0; k < esp.length; k++) {
         const e = esp[k].g == null ? null : formaEm(esp[k].m); nForma++;
-        if (!perto(x.pts[k].fs, e, TOL_FS)) { erros.push(onde + ' V' + x.volta + ' em ' + esp[k].m + ' m: forma alisada ' + x.pts[k].fs + ' ≠ ' + (e == null ? e : e.toFixed(4)) + ' (média dos −g a até ' + ALISA_M + ' m de cada lado, na série inteira)'); break; }
+        if (!perto(x.pts[k].fs, e, TOL_FS)) { erros.push(onde + ' V' + x.volta + ' em ' + esp[k].m + ' m: forma alisada ' + x.pts[k].fs + ' ≠ ' + (e == null ? e : e.toFixed(4)) + ' (−gf da série inteira da Frenagem)'); break; }
       }
       const formaNoMetro = (m) => { let a = null; for (const q of se.pts) { if (q.m >= m) { if (q.m === m && q.g != null && (!a || a.g != null)) return formaEm(q.m); if (!a || a.g == null || q.g == null) return null; const fa = formaEm(a.m), fb = formaEm(q.m); return fa + (fb - fa) * (m - a.m) / (q.m - a.m); } a = q; } return null; };
       const mk = x.marcos;
       for (const [nome, m] of [['pisou', pf.pisou.m], ['soltou', pf.soltou.m], ...(pf.pico && mk.pico ? [['pico', pf.pico.m]] : [])]) {
         if (!perto(mk[nome].fsLinha, formaNoMetro(m), 2 * TOL_FS)) erros.push(onde + ' V' + x.volta + ': forma alisada no marco «' + nome + '» ' + mk[nome].fsLinha + ' ≠ ' + formaNoMetro(m));
       }
+      if (JSON.stringify(x.tempo) !== JSON.stringify(pf.tempo || null)) erros.push(onde + ' V' + x.volta + ': linha do tempo ≠ o tempo da Frenagem');
       if (!perto(mk.pisou.m, pf.pisou.m, 1e-9) || !perto(mk.soltou.m, pf.soltou.m, 1e-9)) erros.push(onde + ' V' + x.volta + ': pisou/soltou ' + mk.pisou.m + '/' + mk.soltou.m + ' ≠ ' + pf.pisou.m + '/' + pf.soltou.m + ' da Frenagem');
       if (pf.pico ? !mk.pico || !perto(mk.pico.m, pf.pico.m, 1e-9) || !perto(mk.pico.f, neg(pf.pico.g), TOL_F) : !!mk.pico) erros.push(onde + ' V' + x.volta + ': pico ' + JSON.stringify(mk.pico) + ' ≠ o da Frenagem ' + JSON.stringify(pf.pico));
       for (const [nome, m] of [['pisou', pf.pisou.m], ['soltou', pf.soltou.m], ...(pf.pico && mk.pico ? [['pico', pf.pico.m]] : [])]) {
@@ -455,14 +463,15 @@ function divFreada(Cx, frx, pix, Rx) {
 }
 {
   const dF = divFreada(C, FR, P, R);
-  t('forma alisada (a espessura do sólido): em todo ponto desenhado = a média da força medida a até ' + ALISA_M + ' m de cada lado, sobre a série inteira da Frenagem, e nos marcos também (' + dF.nForma + ' pontos)',
+  t('forma (a espessura do sólido): em todo ponto desenhado = a mediana de ' + FILTRO_LEITURAS + ' leituras da Frenagem (−gf), sobre a série inteira, e nos marcos também (' + dF.nForma + ' pontos)',
     dF.nForma === dF.nPts && dF.nForma >= dF.nPass * 50 && dF.erros.filter(e => /forma alisada/.test(e)).length === 0, dF.erros.filter(e => /forma alisada/.test(e)).slice(0, 3));
-  const mA1 = await contaMutada([['export const ALISA_M = 6;', 'export const ALISA_M = 2;']]);
+  const mA1 = await contaMutada([['p.gf == null ? null : r3(-p.gf) + 0', 'p.g == null ? null : r3(-p.g) + 0']]);
   const eA1 = divFreada(mA1.analisarCurvaInteira(pagina, FR, P), FR, P, R).erros;
-  t('CONTROLE forma alisada com outra janela (2 m no lugar de ' + ALISA_M + ' m de cada lado): reprova', eA1.some(e => /forma alisada/.test(e)), eA1.slice(0, 2));
-  const mA2 = await contaMutada([['delete x._pts; delete x._fs;', '{ const z = alisar(x.pts.map(q => ({ m: q.m, g: q.f == null ? null : -q.f }))); x.pts.forEach((q, k) => { q.fs = z[k]; }); } delete x._pts; delete x._fs;']]);
+  t('CONTROLE forma com a força crua no lugar da mediana: reprova', eA1.some(e => /forma alisada/.test(e)), eA1.slice(0, 2));
+  const mA2 = await contaMutada([['p.gf == null ? null : r3(-p.gf) + 0', '(() => { if (p.g == null) return null; let s = 0, n = 0; for (const q of pts) if (q.g != null && Math.abs(q.m - p.m) <= 6 + 1e-9) { s -= q.g; n++; } return r3(s / n) + 0; })()'],
+    ['return pts.map((p) => (', 'return pts.map((p) => (']]);
   const eA2 = divFreada(mA2.analisarCurvaInteira(pagina, FR, P), FR, P, R).erros;
-  t('CONTROLE forma alisada DEPOIS do corte da janela (a borda da janela muda a forma): reprova', eA2.some(e => /forma alisada/.test(e)), eA2.slice(0, 2));
+  t('CONTROLE a média de 12 m de antes (o que a mediana substituiu): reprova', eA2.some(e => /forma alisada/.test(e)), eA2.slice(0, 2));
   t('formato da freada: a régua mede (toda curva com a melhor e ao menos 1 comparada; ' + dF.nPass + ' passagens, ' + dF.nPts + ' pontos de força)',
     C.trechos.every(c => c.freada && c.freada.passagens.length >= 2) && dF.nPass >= C.trechos.length * 2 && dF.nPts >= dF.nPass * 50, { nPass: dF.nPass, nPts: dF.nPts });
   t('formato da freada: melhor, feita, janela, série de força, marcos, medidas e diferença = a fonte (Frenagem e Ponto ideal)', dF.erros.filter(e => !/ ideal/.test(e)).length === 0, dF.erros.filter(e => !/ ideal/.test(e)).slice(0, 6));
@@ -583,8 +592,8 @@ console.log('6. desenho do formato da freada (sólido da feita + contorno da mel
       if (corDoIdeal(h) !== '#FF5A4E') errosD.push(onde + 'IDEAL TEÓRICO: rótulo na cor ' + corDoIdeal(h) + ' ≠ #FF5A4E (vermelho, ordem dele de 10/11)');
       if (/data-ci-cel="teorico-|data-ci="teorico-/.test(h)) errosD.push(onde + 'IDEAL TEÓRICO: a linha antiga (pedaços de passagens reais) voltou');
       nIdeal++;
-      const nota = (h.match(/data-ci="barra-nota">([^<]*)</) || [null, null])[1];
-      if (nota !== 'espessura = força de freada (G) · forma alisada em ' + nn(f.guias.alisaM, 0) + ' m' || f.guias.alisaM !== 2 * ALISA_M) errosD.push(onde + 'legenda: «' + nota + '» ≠ espessura = força (G), alisada em ' + 2 * ALISA_M + ' m');
+      const nota = (h.match(/data-ci="nota-forma">([^<]*)</) || [null, null])[1];
+      if (nota !== 'espessura = força de freada (G) · forma: mediana de ' + FILTRO_LEITURAS + ' leituras (0,2 s)' || f.guias.filtroLeituras !== FILTRO_LEITURAS) errosD.push(onde + 'legenda: «' + nota + '» ≠ espessura = força (G), forma: mediana de ' + FILTRO_LEITURAS + ' leituras');
       const pe = (h.match(/data-ci="quem-regua">([^<]*)</) || [null, ''])[1];
       if (!pe.includes('PISOU = força acima de ' + nn(f.guias.freioF, 2) + ' G') || !pe.includes('SOLTOU = abaixo de ' + nn(f.guias.soltouF, 2) + ' G') || !pe.includes('o carro não grava pressão de pedal')) errosD.push(onde + 'legenda: o rodapé não diz as guias da Frenagem nem que não há pressão de pedal');
     });
@@ -595,7 +604,7 @@ console.log('6. desenho do formato da freada (sólido da feita + contorno da mel
   t('desenho da freada: PISOU · PICO · SOLTOU da melhor e da feita (metro, força e velocidade) = os medidos do pacote', de(/marco/).length === 0, de(/marco/).slice(0, 4));
   t('desenho da freada: os 5 números (pisou · ataque · pico · no freio · vel. mínima) mostram a diferença e melhor → feita do pacote (' + D.nDif + ' diferenças com número)', D.nDif >= C.trechos.length && de(/número/).length === 0, de(/número/).slice(0, 4));
   t('desenho da freada: toda curva traz a linha IDEAL TEÓRICO DA CURVA em vermelho #FF5A4E com o estado do pacote («aprendendo: n de 5» nas ' + D.nIdeal + ' curvas de 31/10) e a linha antiga não volta', de(/IDEAL TEÓRICO/).length === 0, de(/IDEAL TEÓRICO/).slice(0, 3));
-  t('desenho da freada: diz que a espessura é a força (G), alisada em ' + 2 * ALISA_M + ' m, as guias de PISOU e SOLTOU e que o carro não grava pressão de pedal', de(/legenda:/).length === 0, de(/legenda:/).slice(0, 3));
+  t('desenho da freada: diz que a espessura é a força (G), na forma da mediana de ' + FILTRO_LEITURAS + ' leituras, as guias de PISOU e SOLTOU e que o carro não grava pressão de pedal', de(/legenda:/).length === 0, de(/legenda:/).slice(0, 3));
   // CONTROLES do desenho: a tela errada de propósito → a régua reprova
   const mD1 = await telaMutada([["IDEAL = '#FF5A4E'", "IDEAL = '#D4AF37'"]]);
   t('CONTROLE: rótulo do ideal teórico em dourado (a cor antiga) → a régua reprova', divDesenho(C, mD1.htmlCurvaInteira).errosD.some(e => /IDEAL TEÓRICO: rótulo/.test(e)));
@@ -904,7 +913,7 @@ console.log('9. tela única fora de dia de pista: a Curva inteira do último dia
   // a ligação na TV web: com origem (último dia), a tela pede a origem à casa e mostra o selo do dia
   const tvWeb9 = readFileSync(new URL('../_design-reference/mockup-command-box-vista-piloto.html', import.meta.url), 'utf8');
   const ligaDia = (src) => src.includes('pacoteDoDia: function(s){ return pontoIdealDoDia(s, { guardarFontes: true }); },') && src.includes('var FD = origem ? fontesDoPontoDoDia(P) : null;') && src.includes('var FRci = origem ? (FD ? FD.frenagem : null) :')
-    && src.includes('curvaInteiraDoPacote(origem ? FD.pagina : frenagem.pagina(), FRci, P)') && src.includes("(origem ? '<b data-pix=\"origem\"") && src.includes("esc(origem) + ' · sem carro na pista</b>'");
+    && src.includes('PGci = FRci ? (origem ? FD.pagina : frenagem.pagina()) : null, CI = FRci ? curvaInteiraDoPacote(PGci, FRci, P)') && src.includes("(origem ? '<b data-pix=\"origem\"") && src.includes("esc(origem) + ' · sem carro na pista</b>'");
   t('TV web: fora de dia de pista a tela única usa a página e a Frenagem do dia (pela casa) e mostra o selo «DIA … · sem carro na pista»', ligaDia(tvWeb9));
   t('CONTROLE: a ligação antiga (sem a Frenagem do dia: só um aviso na tela) → a régua reprova',
     !ligaDia(tvWeb9.replace('var FRci = origem ? (FD ? FD.frenagem : null) :', 'var FRci = origem ? null :')) && tvWeb9.includes('var FRci = origem ? (FD ? FD.frenagem : null) :'));
@@ -1299,6 +1308,63 @@ console.log('10. coluna do meio da tela única: os 2 gráficos da pisada e a fai
   t('CONTROLE: letra de 12 px na faixa de dia de pista → reprova (não cabe na casa)', folgaDaFaixa(letraGrande.htmlCurvaInteira, Cm, piM).erros.some(x => /não cabe na casa/.test(x)));
   const cheiaGrande = await telaMutada([[".cif-tg{display:grid;align-items:center;font:500 13px", ".cif-tg{display:grid;align-items:center;font:500 19px"]]);
   t('CONTROLE: letra de 19 px na faixa de até 6 voltas (o caso novo dos botões) → reprova (não cabe na casa)', folgaDaFaixa(cheiaGrande.htmlCurvaInteira, Cm, piM).erros.some(x => /só 5 .*não cabe na casa/.test(x)));
+}
+
+console.log('11. linha do tempo da freada (Forma | Tempo): repasse do `tempo` da Frenagem e o desenho no segundo do pacote');
+{
+  // régua da vista TEMPO, lida do HTML: botões, as duas vistas, cada marco (risco e segundo) e cada ponto da linha no lugar
+  // que a escala declarada pelo quadro manda (x0/x1 em segundos, topo/base em G)
+  const lerTempo = (H, CC) => {
+    const erros = [];
+    CC.trechos.forEach((c, i) => {
+      if (!c.ok || !c.freada) return;
+      const h = H(CC, i, {}), onde = c.nome;
+      if (!/data-ci-vista="forma"/.test(h) || !/data-ci-vista="tempo"/.test(h)) erros.push(onde + ': sem os botões Forma | Tempo');
+      if (!h.includes('data-ci="ci-barra"') || !h.includes('data-ci="ci-tempo"')) { erros.push(onde + ': as duas vistas não estão no HTML'); return; }
+      const q = h.match(/data-ci="ci-tempo" data-ci-tx0="([^"]+)" data-ci-tx1="([^"]+)" data-ci-ttopo="([^"]+)" data-ci-tbase="([^"]+)"/);
+      if (!q) { erros.push(onde + ': o quadro do tempo não declara a escala'); return; }
+      const [x0, x1, topo, base] = q.slice(1).map(Number), X = (t) => (t - x0) / (x1 - x0) * 1000, Y = (f) => (1 - (f - base) / (topo - base)) * 1000;
+      const ps = c.freada.passagens, melhor = ps.find(p => p.ref), feitaV = c.freada.feita, feita = ps.find(p => p.volta === feitaV);
+      for (const [quem, p] of [['melhor', melhor], ['feita', feita]]) {
+        if (!p) continue;
+        if (!p.tempo) { erros.push(onde + ' ' + quem + ': sem tempo no pacote'); continue; }
+        for (const [k, mk] of Object.entries(p.tempo.marcos)) {
+          if (!mk) continue;
+          const r = h.match(new RegExp('<path d="M([0-9.]+) 0V1000"[^>]*data-ci-tmarco="' + quem + '-' + k + '" data-ci-ts="([^"]+)"'));
+          if (!r) { erros.push(onde + ' ' + quem + ': sem o risco do marco ' + k); continue; }
+          if (Number(r[2]) !== mk.s || Math.abs(Number(r[1]) - X(mk.s)) > 0.11) erros.push(onde + ' ' + quem + ' ' + k + ': risco em ' + r[1] + ' (' + r[2] + ' s) ≠ ' + X(mk.s).toFixed(1) + ' (' + mk.s + ' s)');
+        }
+        const lm = h.match(new RegExp('<path d="([^"]*)" fill="none" stroke="[^"]+" stroke-width="[^"]+" stroke-linejoin="round" vector-effect="non-scaling-stroke" data-ci-tlinha="' + quem + '" data-ci-volta="' + p.volta + '"'));
+        if (!lm) { erros.push(onde + ' ' + quem + ': sem a linha V' + p.volta); continue; }
+        const pts = (lm[1].match(/[0-9.]+ [0-9.]+/g) || []).map(z => z.split(' ').map(Number));
+        const esp = p.tempo.linha.filter(z => z.f != null).map(z => [X(z.s + p.tempo.decimoS / 2), Y(z.f)]);
+        if (pts.length !== esp.length) { erros.push(onde + ' ' + quem + ': ' + pts.length + ' pontos na linha ≠ ' + esp.length + ' décimos medidos'); continue; }
+        const ruim = pts.findIndex((z, k) => Math.abs(z[0] - esp[k][0]) > 0.11 || Math.abs(z[1] - esp[k][1]) > 0.11);
+        if (ruim >= 0) erros.push(onde + ' ' + quem + ': ponto ' + ruim + ' em ' + pts[ruim] + ' ≠ ' + esp[ruim].map(v => v.toFixed(1)));
+        if (p.tempo.marcos.tirouPe.s !== 0) erros.push(onde + ' ' + quem + ': as linhas não estão alinhadas no «tirou o pé» (0 s)');
+      }
+    });
+    return erros;
+  };
+  const eT = lerTempo(htmlCurvaInteira, C);
+  const nT = C.trechos.filter(c => c.ok && c.freada).length;
+  t('vista Tempo: em toda curva (' + nT + ') os botões, as duas vistas, os 5 marcos e a linha de melhor e feita no segundo do pacote', nT >= 5 && eT.length === 0, eT.slice(0, 4));
+  t('pacote: toda passagem desenhada leva o tempo da Frenagem com os 5 marcos em ordem (tirou o pé = 0 s ≤ toque ≤ pisou ≤ pico ≤ soltou)',
+    C.trechos.every(c => !c.freada || c.freada.passagens.every(p => p.tempo && p.tempo.marcos.tirouPe.s === 0 && ['toque', 'pisou', 'pico', 'soltou'].reduce((a, k) => (a != null && p.tempo.marcos[k] && p.tempo.marcos[k].s >= a ? p.tempo.marcos[k].s : null), 0) != null)));
+  const h0 = htmlCurvaInteira(C, 0, {});
+  t('abre na vista Forma (o sólido aprovado), com o botão Forma aceso', /data-ci="freada"[^>]* data-ci-vendo="forma"/.test(h0) && /data-ci-vista="forma" aria-pressed="true" class="sel"/.test(h0));
+  vistaDaFreada('tempo'); const hT = htmlCurvaInteira(C, 0, {}); vistaDaFreada('forma');
+  t('escolhida a vista Tempo, a repintura abre nela (botão Tempo aceso)', /data-ci="freada"[^>]* data-ci-vendo="tempo"/.test(hT) && /data-ci-vista="tempo" aria-pressed="true" class="sel"/.test(hT));
+  t('o estilo esconde a vista que não está escolhida', fonteTela.includes("[data-ci-vendo='tempo'] [data-ci='ci-barra']") && fonteTela.includes("[data-ci-vendo='forma'] [data-ci='ci-tempo']"));
+  t('o palco da Forma continua com o mesmo atributo dentro da caixa da freada (o play da outra janela encaixa nele)', /data-ci="freada"[\s\S]*data-ci="ci-barra"/.test(h0));
+  const mT1 = await telaMutada([['const mk = L.p.tempo.marcos,', 'const mk = (L.quem === \'melhor\' && R.feita ? R.feita : R.melhor).tempo.marcos,']]);
+  t('CONTROLE marcos da melhor e da feita trocados → reprova', lerTempo(mT1.htmlCurvaInteira, C).some(e => /risco em/.test(e)));
+  const mT2 = await telaMutada([['seg0.push([X(q.s + d / 2), Y(q.f)])', 'seg0.push([X(q.s + d / 2 + 0.1), Y(q.f)])']]);
+  t('CONTROLE linha deslocada 0,1 s → reprova', lerTempo(mT2.htmlCurvaInteira, C).some(e => /ponto \d+ em/.test(e)));
+  const mT3 = await telaMutada([['palcoFreada(t, R) + palcoTempo(R) +', 'palcoFreada(t, R) +']]);
+  t('CONTROLE caixa sem a vista Tempo → reprova', lerTempo(mT3.htmlCurvaInteira, C).some(e => /duas vistas/.test(e)));
+  const mT4 = await contaMutada([['tempo: pf.tempo || null,', 'tempo: null,']]);
+  t('CONTROLE pacote sem repassar o tempo → a régua do repasse reprova', divFreada(mT4.analisarCurvaInteira(pagina, FR, P), FR, P, R).erros.some(e => /linha do tempo/.test(e)));
 }
 
 console.log('\n' + ok + ' ok, ' + fail + ' falha' + (fail === 1 ? '' : 's'));

@@ -34,6 +34,11 @@
 // desenhada ponto a ponto ficava com cara de serra. Cada ponto leva também `fs` = a MÉDIA da força medida nos pontos a
 // até ALISA_M (6 m) de cada lado — 12 m, 7 leituras — e cada marco leva `fsLinha`. `fs` é só a FORMA do desenho: os
 // números (pico, força média, metros, tempos) continuam os MEDIDOS da Frenagem; a tela diz que a forma é alisada.
+// FORMA = MEDIANA DE 5 LEITURAS (11/11, proposta aprovada pelo Flávio às 11h2x): a média de 12 m achatava o pico e borrava
+// a pisada; `fs` passa a ser a força na série `gf` da Frenagem (mediana de 5 leituras no tempo, 0,2 s — a MESMA do pico),
+// sem conta nova aqui. A média de 12 m (ALISA_M, função alisar) está no git deste arquivo antes de 11/11.
+// LINHA DO TEMPO (11/11): cada passagem leva `tempo` — REPASSE do `tempo` da Frenagem (força em décimos de segundo e os
+// marcos TIROU O PÉ · TOQUE · PISOU · PICO · SOLTOU em segundos contados do «tirou o pé»); nenhuma conta aqui.
 // IDEAL TEÓRICO (10/11, painel p1fast-ponto-ideal-teorico-1551 = A; conta do Ponto ideal, `gIdeal`): um PONTO calculado
 // por curva — o G lateral no miolo e a saída do topo da curva G × saída, com no mínimo 5 voltas válidas — e não uma
 // passagem real nem uma curva de força. Cada curva leva `ideal`, que é só REPASSE desse campo (nenhuma conta aqui).
@@ -44,7 +49,7 @@
 // `rolagem` do Ponto ideal (o ranking da Frenagem, rankingRolagem) — o MESMO objeto, nenhuma conta aqui.
 // ============================================================================
 
-import { IGUAL_S, IGUAL_KMH, MIN_TENDENCIA, FREOU_NO_PONTO_M, FREIO_G, SOLTOU_G } from './cerebro-frenagem-trecho.js';
+import { IGUAL_S, IGUAL_KMH, MIN_TENDENCIA, FREOU_NO_PONTO_M, FREIO_G, SOLTOU_G, FILTRO_LEITURAS, ACAO_G, TIROU_PE_G } from './cerebro-frenagem-trecho.js';
 import { MELHORES_NA_TELA } from './cerebro-frenagem-custo.js';
 
 export const PERNAS = Object.freeze(['freada', 'meio', 'saida']);
@@ -55,8 +60,7 @@ export const MINIMA_CONTA_KMH = 1;       // mínima só entra na leitura quando 
 export const TOP = 3;                    // as 3 maiores perdas da volta (o que cabe na cabeça do piloto para o próximo stint)
 export const FREADA_ANTES_M = 30;        // o gráfico da freada começa 30 m antes da pisada mais cedo das desenhadas
 export const FREADA_DEPOIS_M = 30;       // e termina 30 m depois da última volta ao acelerador (ou do último «soltou»)
-export const ALISA_M = 6;                // forma da barra: média da força nos pontos a até 6 m de cada lado (12 m = uma onda do sensor)
-export { IGUAL_S, MIN_TENDENCIA };
+export { IGUAL_S, MIN_TENDENCIA, FILTRO_LEITURAS };
 
 const r1 = (x) => Math.round(x * 10) / 10;
 const r2 = (x) => Math.round(x * 100) / 100;
@@ -128,26 +132,16 @@ function naSerie(pts, m, campo) {
 }
 const forca = (g) => (g == null ? null : r2(-g) + 0);    // força de freada = G longitudinal com o sinal trocado (+0: sem «−0»)
 
-/**
- * FORMA ALISADA da força de uma série da Frenagem: para cada ponto, a média da força (−g, sem arredondar) dos pontos
- * medidos a até ALISA_M de distância dele, para os dois lados. Ponto sem leitura fica sem forma (null) e não entra na
- * média dos vizinhos; nas pontas da série a média usa só os pontos que existem.
- */
-function alisar(pts) {
-  return pts.map((p, k) => {
-    if (p.g == null) return null;
-    let s = 0, n = 0;
-    for (let j = k; j >= 0 && p.m - pts[j].m <= ALISA_M + 1e-9; j--) if (pts[j].g != null) { s += -pts[j].g; n++; }
-    for (let j = k + 1; j < pts.length && pts[j].m - p.m <= ALISA_M + 1e-9; j++) if (pts[j].g != null) { s += -pts[j].g; n++; }
-    return r3(s / n) + 0;
-  });
+/** FORMA da força de uma série da Frenagem: a força na série `gf` (mediana de 5 leituras no tempo); sem leitura = null. */
+function forma(pts) {
+  return pts.map((p) => (p.gf == null ? null : r3(-p.gf) + 0));
 }
 
 /** A freada de UMA passagem pronta para desenhar: marcos e medidas da Frenagem (pf) + onde cada marco cai na série (se). */
 function freadaDaPassagem(pf, se, ehRef) {
   if (!pf || !pf.freou || !pf.pisou || !pf.soltou || !se || !Array.isArray(se.pts)) return null;
   const naLinha = (m) => forca(naSerie(se.pts, m, 'g'));
-  const fs = alisar(se.pts), lisa = se.pts.map((q, k) => ({ m: q.m, fs: fs[k] }));
+  const fs = forma(se.pts), lisa = se.pts.map((q, k) => ({ m: q.m, fs: fs[k] }));
   const naForma = (m) => { const v = naSerie(lisa, m, 'fs'); return v == null ? null : r3(v) + 0; };
   return { volta: pf.volta, ref: !!ehRef,
     marcos: {
@@ -160,6 +154,7 @@ function freadaDaPassagem(pf, se, ehRef) {
     medidas: { picoF: forca(pf.picoG), mediaF: forca(pf.intensidadeG), freioS: num(pf.duracaoS), freioM: num(pf.duracaoM),
       pressaoS: num(pf.pressaoS), trailS: num(pf.trailS), ataqueS: num(pf.ataqueS), nivelAtaque: pf.nivelAtaque || null,
       nivelPisada: pf.nivelPisada || null, perdeuKmh: num(pf.perdeuKmh) },
+    tempo: pf.tempo || null,
     _pts: se.pts, _fs: fs };
 }
 
@@ -195,7 +190,7 @@ function freadaDoTrecho(tf, pfRef, voltasComparadas) {
   if (num(eixo.ateM) != null) ateM = Math.min(ateM, eixo.ateM);
   let fMax = null, fMin = null, kmhMin = null, kmhMax = null;
   for (const x of todas) {
-    // `fs` (a forma alisada) é calculada sobre a série INTEIRA da Frenagem, antes do corte da janela: a borda da janela não muda a forma
+    // `fs` (a forma: mediana de 5 leituras) vem da série INTEIRA da Frenagem, antes do corte da janela: a borda da janela não muda a forma
     x.pts = x._pts.map((q, k) => ({ m: q.m, f: forca(q.g), fs: x._fs[k], kmh: q.kmh == null ? null : q.kmh })).filter(q => q.m >= deM - 1e-9 && q.m <= ateM + 1e-9);
     delete x._pts; delete x._fs;
     for (const q of x.pts) {
@@ -209,7 +204,7 @@ function freadaDoTrecho(tf, pfRef, voltasComparadas) {
       freioS: d(x.medidas.freioS, ref.medidas.freioS, r2), ataqueS: d(x.medidas.ataqueS, ref.medidas.ataqueS, r2),
       minimaKmh: d(x.marcos.minima ? x.marcos.minima.kmh : null, ref.marcos.minima ? ref.marcos.minima.kmh : null, r1) };
   }
-  return { deM, ateM, fMax, fMin, kmhMin, kmhMax, guias: { freioF: forca(FREIO_G), soltouF: forca(SOLTOU_G), alisaM: 2 * ALISA_M }, igual: { m: FREOU_NO_PONTO_M, s: IGUAL_S, kmh: IGUAL_KMH },
+  return { deM, ateM, fMax, fMin, kmhMin, kmhMax, guias: { freioF: forca(FREIO_G), soltouF: forca(SOLTOU_G), toqueF: forca(ACAO_G), tirouF: forca(TIROU_PE_G), filtroLeituras: FILTRO_LEITURAS }, igual: { m: FREOU_NO_PONTO_M, s: IGUAL_S, kmh: IGUAL_KMH },
     feita: comps.length ? comps[comps.length - 1].volta : null, passagens: todas };
 }
 
@@ -326,4 +321,4 @@ export function curvaInteiraDoPacote(pagina, frenagem, ponto) {
   return pacote;
 }
 
-export default { analisarCurvaInteira, curvaInteiraDoPacote, PERNAS, NOME_DA_PERNA, TOP, PASSO_SERIE_M, FREADA_ANTES_M, FREADA_DEPOIS_M, ALISA_M };
+export default { analisarCurvaInteira, curvaInteiraDoPacote, PERNAS, NOME_DA_PERNA, TOP, PASSO_SERIE_M, FREADA_ANTES_M, FREADA_DEPOIS_M, FILTRO_LEITURAS };

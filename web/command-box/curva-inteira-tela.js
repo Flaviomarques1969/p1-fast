@@ -30,6 +30,11 @@
 //     mapa pequeno das pernas (com 140 px de altura a letra das etiquetas caía para 8 px), o gráfico «Tempo perdido (s)»
 //     acumulado e o cartão «O pedaço que mais custa» — os três estão no commit 7272d0731; o conteúdo do cartão (as 3
 //     pernas, o pedaço que mais custa, a leitura e a ressalva observação × regra) ficou no bloco «curva escolhida».
+//   FORMA | TEMPO (Flávio 11/11 11h2x, «sim» à proposta): dois botões no alto da caixa (slot fixo) trocam o palco. FORMA = o
+//     sólido em pé (acima), agora na forma da mediana de 5 leituras; TEMPO = a LINHA DO TEMPO da freada: a força em
+//     décimos de segundo (repasse do `tempo` da Frenagem), melhor e feita ALINHADAS no «tirou o pé», com os marcos TIROU O
+//     PÉ (inferido) · TOQUE · PISOU · PICO · SOLTOU em segundos. As duas vistas vão no HTML; o botão só troca qual aparece
+//     (atributo data-ci-vista na caixa), sem a TV repintar — o play da outra janela encaixa por cima do palco da FORMA.
 // Os gráficos ENCHEM a caixa em qualquer proporção de tela (TV 16:9, janela larga): linhas num SVG esticado (traço que
 // não engrossa), textos e marcos em HTML por cima, posicionados em %.
 // Cores da casa: verde #3FE08C = a passagem de menor custo (a melhor dele); laranja #FF8C42 = as passagens comparadas e o
@@ -64,6 +69,24 @@ if (typeof document !== 'undefined' && document.addEventListener) {
   document.addEventListener('click', (ev) => {
     const b = ev.target && ev.target.closest ? ev.target.closest('[data-ci-feita]') : null;
     if (b) feitaEscolhida = Number(b.getAttribute('data-ci-feita'));
+  }, true);
+}
+
+// FORMA | TEMPO: qual vista do Formato da freada está na tela. O clique troca o atributo da própria caixa (as duas vistas já
+// estão no HTML) e anota aqui, para a próxima repintura da TV abrir na mesma vista.
+export const VISTAS = Object.freeze(['forma', 'tempo']);
+let vistaFreada = 'forma';
+export function vistaDaFreada(v) { if (VISTAS.includes(v)) vistaFreada = v; return vistaFreada; }
+if (typeof document !== 'undefined' && document.addEventListener) {
+  document.addEventListener('click', (ev) => {
+    const b = ev.target && ev.target.closest ? ev.target.closest('[data-ci-vista]') : null;
+    if (!b) return;
+    vistaDaFreada(b.getAttribute('data-ci-vista'));
+    const cx = b.closest('[data-ci="freada"]');
+    if (cx) {
+      cx.setAttribute('data-ci-vendo', vistaFreada);
+      for (const x of cx.querySelectorAll('[data-ci-vista]')) { const on = x.getAttribute('data-ci-vista') === vistaFreada; x.classList.toggle('sel', on); x.setAttribute('aria-pressed', on ? 'true' : 'false'); }
+    }
   }, true);
 }
 
@@ -285,6 +308,19 @@ const ESTILO = '<style data-ci="estilo">' +
     // a leitura de cada foco segue em até 2 linhas (cortada com «…» ela escondia o fim da frase); a altura sai da rolagem,
     // que na caixa estreita perde os pedaços de legenda .cif-x4 e aceita linhas mais baixas sem encavalar a meta na nota
     ".cif-x4{display:none}.cif-rol-g{--rl:17px}.cif-rol-t>u{top:-3px;bottom:-3px}}" +
+  // FORMA | TEMPO (11/11): os dois botões e a vista do tempo; a vista que não está escolhida some (as duas estão no HTML)
+  ".cif-vis{display:inline-flex;gap:4px;margin-left:14px;vertical-align:1px}.cif-vis button{font:600 11px " + MONO + ";letter-spacing:.12em;text-transform:uppercase;padding:2px 10px;border-radius:999px;cursor:pointer;border:1px solid rgba(245,240,224,.15);background:transparent;color:" + T2 + "}" +
+  ".cif-vis button.sel{border-color:rgba(212,175,55,.6);background:rgba(212,175,55,.14);color:" + OURO + "}" +
+  "[data-ci-vendo='tempo'] [data-ci='ci-barra'],[data-ci-vendo='tempo'] [data-ci='nota-forma'],[data-ci-vendo='forma'] [data-ci='ci-tempo'],[data-ci-vendo='forma'] [data-ci='nota-tempo']{display:none}" +
+  ".cif-tp{flex:1 1 0;min-height:0;position:relative;margin:2px 0 4px}" +
+  ".cif-tp-q{position:absolute;left:44px;right:12px;top:58px;bottom:58px}" +
+  ".cif-tp-mk{position:absolute;transform:translateX(-50%);white-space:nowrap;text-align:center;line-height:1.15}" +
+  ".cif-tp-mk small{display:block;font-size:10.5px;font-weight:700;letter-spacing:.16em;color:var(--c)}" +
+  ".cif-tp-mk b{display:block;font:700 15px " + MONO + ";color:" + T1 + "}.cif-tp-mk b i{font-style:normal;font-size:.7em;color:" + T2 + ";margin-left:2px}" +
+  ".cif-tp-mk.m{bottom:calc(100% + 6px)}.cif-tp-mk.f{top:calc(100% + 18px)}" +
+  ".cif-tp-ex{position:absolute;top:calc(100% + 3px);transform:translateX(-50%);font:500 10.5px " + MONO + ";color:" + T3 + "}" +
+  ".cif-tp-ey{position:absolute;right:calc(100% + 6px);transform:translateY(-50%);font:500 10.5px " + MONO + ";color:" + T3 + "}" +
+  ".cif-tp-gd{position:absolute;left:4px;transform:translateY(-100%);font-size:10px;letter-spacing:.12em;color:" + T3 + "}" +
   '</style>';
 
 /**
@@ -419,6 +455,68 @@ function palcoFreada(t, R) {
     '</div>';
 }
 
+// a LINHA DO TEMPO (11/11): só escala de desenho e texto do `tempo` que vem pronto no pacote
+const MARCOS_TEMPO = [['tirouPe', 'TIROU O PÉ'], ['toque', 'TOQUE'], ['pisou', 'PISOU'], ['pico', 'PICO'], ['soltou', 'SOLTOU']];
+const AFASTA_TEMPO = 0.105;   // folga mínima entre dois nomes de marco na mesma fileira (fração da largura do quadro)
+
+/** os segundos com vírgula e sinal só quando negativo */
+const seg = (v) => (v < 0 ? '−' : '') + n(v, 2);
+
+/**
+ * a vista TEMPO: força × segundos, melhor (verde) e feita (laranja) alinhadas no «tirou o pé» (0 s). Cada décimo é um
+ * ponto no meio do décimo; décimo sem leitura corta a linha. Marcos: risco vertical + nome e segundos — os da melhor em
+ * cima do quadro, os da feita embaixo. Guias tracejadas no TOQUE (0,12 G) e no PISOU (0,25 G).
+ */
+function palcoTempo(R) {
+  const lados = [{ quem: 'melhor', p: R.melhor, cor: VERDE }].concat(R.feita ? [{ quem: 'feita', p: R.feita, cor: LARANJA }] : []).filter((L) => L.p && L.p.tempo);
+  if (!lados.length) return '<div class="cif-tp" data-ci="ci-tempo" data-ci-tempo="vazio"><div class="cif-so" style="position:static;padding:20px 0">Sem a linha do tempo desta freada.</div></div>';
+  const g = R.fr.guias || {};
+  const x0 = Math.min(...lados.map((L) => L.p.tempo.deS)), x1 = Math.max(...lados.map((L) => L.p.tempo.ateS));
+  const fs = lados.flatMap((L) => L.p.tempo.linha.map((q) => q.f)).filter((f) => f != null);
+  const topo = Math.max(0.6, Math.ceil((Math.max(...fs, 0) + 0.05) * 5) / 5), base = Math.min(0, Math.floor(Math.min(...fs, 0) * 10) / 10);
+  const X = (t) => (t - x0) / (x1 - x0), Y = (f) => 1 - (f - base) / (topo - base);
+  let svg = '', html = '';
+  // eixo: um risco a cada 0,5 s; o zero (o «tirou o pé») mais forte
+  for (let t = Math.ceil(x0 * 2) / 2; t <= x1 + 1e-9; t += 0.5) {
+    const z = Math.abs(t) < 1e-9;
+    svg += '<path d="M' + sx(X(t)) + ' 0V1000" stroke="rgba(245,240,224,' + (z ? '.28' : '.08') + ')" fill="none"' + NS + ' data-ci-tx="' + t + '"/>';
+    html += '<span class="cif-tp-ex" style="left:' + pc(X(t)) + '">' + (z ? '0' : seg(t)) + ' s</span>';
+  }
+  for (let f = 0; f <= topo + 1e-9; f += 0.2) html += '<span class="cif-tp-ey" style="top:' + pc(Y(f)) + '">' + n(f, 1) + '</span>';
+  svg += '<path d="M0 ' + sx(Y(0)) + 'H1000" stroke="rgba(245,240,224,.3)" fill="none"' + NS + '/>';
+  for (const [f, rot, q] of [[g.toqueF, 'toque', 'toque'], [g.freioF, 'pisou', 'pisou']]) {
+    if (f == null) continue;
+    svg += '<path d="M0 ' + sx(Y(f)) + 'H1000" stroke="rgba(245,240,224,.22)" stroke-dasharray="5 5" fill="none"' + NS + ' data-ci-guia="' + q + '"/>';
+    html += '<span class="cif-tp-gd" style="top:' + pc(Y(f)) + '">' + rot + ' ' + n(f, 2) + ' G</span>';
+  }
+  for (const L of lados) {
+    // a linha por décimo: um ponto no meio de cada décimo; décimo sem leitura abre um buraco
+    const d = L.p.tempo.decimoS || 0.1;
+    let caminho = '', area = '', seg0 = [];
+    const fecha = () => {
+      if (seg0.length > 1) {
+        caminho += 'M' + seg0.map(([a, b]) => sx(a) + ' ' + sx(b)).join('L');
+        area += 'M' + sx(seg0[0][0]) + ' ' + sx(Y(0)) + 'L' + seg0.map(([a, b]) => sx(a) + ' ' + sx(b)).join('L') + 'L' + sx(seg0[seg0.length - 1][0]) + ' ' + sx(Y(0)) + 'Z';
+      }
+      seg0 = [];
+    };
+    for (const q of L.p.tempo.linha) { if (q.f == null) fecha(); else seg0.push([X(q.s + d / 2), Y(q.f)]); }
+    fecha();
+    svg += '<path d="' + area + '" fill="' + L.cor + '" fill-opacity="' + (L.quem === 'feita' ? '.16' : '.10') + '"/>' +
+      '<path d="' + caminho + '" fill="none" stroke="' + L.cor + '" stroke-width="' + (L.quem === 'feita' ? 2.4 : 2) + '" stroke-linejoin="round"' + NS + ' data-ci-tlinha="' + L.quem + '" data-ci-volta="' + L.p.volta + '"/>';
+    // marcos: risco vertical na cor + nome e segundos (melhor em cima, feita embaixo), afastados para não encavalar
+    const mk = L.p.tempo.marcos, it = MARCOS_TEMPO.filter(([q]) => mk[q]).map(([q, rot]) => ({ q, rot, x: X(mk[q].s), s: mk[q].s }));
+    it.forEach((x, k) => { x.xr = Math.max(x.x, k ? it[k - 1].xr + AFASTA_TEMPO : 0.03); });
+    for (let k = it.length - 1; k >= 0; k--) { const teto = k === it.length - 1 ? 0.97 : it[k + 1].xr - AFASTA_TEMPO; if (it[k].xr > teto) it[k].xr = teto; }
+    for (const x of it) {
+      svg += '<path d="M' + sx(x.x) + ' 0V1000" stroke="' + L.cor + '" stroke-opacity="' + (x.q === 'tirouPe' ? '.45' : '.6') + '"' + (x.q === 'tirouPe' ? ' stroke-dasharray="3 4"' : '') + ' fill="none"' + NS + ' data-ci-tmarco="' + L.quem + '-' + x.q + '" data-ci-ts="' + x.s + '"/>';
+      html += '<span class="cif-tp-mk ' + (L.quem === 'melhor' ? 'm' : 'f') + '" style="--c:' + L.cor + ';left:' + pc(x.xr) + '" data-ci-tnome="' + L.quem + '-' + x.q + '"><small>' + x.rot + '</small><b>' + seg(x.s) + '<i>s</i></b></span>';
+    }
+  }
+  return '<div class="cif-tp" data-ci="ci-tempo" data-ci-tx0="' + x0 + '" data-ci-tx1="' + x1 + '" data-ci-ttopo="' + topo + '" data-ci-tbase="' + base + '"><div class="cif-tp-q">' +
+    '<svg class="cif-svg" viewBox="0 0 1000 1000" preserveAspectRatio="none">' + svg + '</svg>' + html + '</div></div>';
+}
+
 /** os números-chave da freada: a diferença da feita para a melhor em destaque e, embaixo, melhor → feita */
 function numerosFreada(t, R) {
   const fr = R.fr, I = R.melhor, F = R.feita, ig = fr.igual, d = F ? F.vsRef : null;
@@ -474,16 +572,21 @@ function caixaFreada(t, feitaPedida) {
   const tit = '<span class="cif-tit">Formato da freada<b>' + esc(t.nome) + '</b></span>';
   if (!t.freada) return '<div class="cif" data-ci="freada" data-ci-feita-volta="">' + '<div class="cif-topo">' + tit + '</div><div class="cif-pe" style="padding:14px 0;font-size:13px">Sem a série de força desta curva para desenhar.</div></div>';
   const R = papeis(t, feitaPedida), g = R.fr.guias;
-  const topo = '<div class="cif-topo">' + tit + '<span class="cif-nota" data-ci="barra-nota">espessura = força de freada (G)' + (g.alisaM ? ' · forma alisada em ' + n(g.alisaM, 0) + ' m' : '') + '</span></div>';
+  const botoes = '<span class="cif-vis" data-ci="vista">' + [['forma', 'Forma'], ['tempo', 'Tempo']].map(([q, rot]) =>
+    '<button type="button" data-ci-vista="' + q + '" aria-pressed="' + (vistaFreada === q ? 'true' : 'false') + '"' + (vistaFreada === q ? ' class="sel"' : '') + '>' + rot + '</button>').join('') + '</span>';
+  const topo = '<div class="cif-topo"><span>' + tit + botoes + '</span>' +
+    '<span class="cif-nota" data-ci="nota-forma">espessura = força de freada (G)' + (g.filtroLeituras ? ' · forma: mediana de ' + g.filtroLeituras + ' leituras (0,2 s)' : '') + '</span>' +
+    '<span class="cif-nota" data-ci="nota-tempo">força de freada (G) a cada 0,1 s · as duas alinhadas no «tirou o pé»</span></div>';
   const quem = '<div class="cif-grade cif-quem" data-ci="quem">' +
     '<div class="cif-lado e"><span class="cif-id" style="--c:' + VERDE + '"><i></i>MELHOR<b>V' + R.melhor.volta + '</b></span></div>' +
     '<div class="cif-escala" data-ci="barra-escala"><i></i><span>' + n(Math.max(1, Math.ceil(((R.fr.fMax == null ? 0.8 : R.fr.fMax) + 0.05) * 5) / 5), 1) + ' G</span><i></i></div>' +
     '<div class="cif-lado d">' + (R.feita ? '<span class="cif-id" style="--c:' + LARANJA + '"><i></i>FEITA</span>' + R.comps.map(p =>
       '<button type="button" class="cif-v' + (p === R.feita ? ' sel' : '') + '" data-ci-feita="' + p.volta + '" data-volta="' + p.volta + '">V' + p.volta + '</button>').join('') : '') + '</div></div>';
   const pe = '<div class="cif-pe" data-ci="quem-regua">MELHOR = a passagem dele de menor custo nesta curva · PISOU = força acima de ' + n(g.freioF, 2) + ' G · SOLTOU = abaixo de ' + n(g.soltouF, 2) +
-    ' G · ATAQUE = tempo até 80% do pico · o carro não grava pressão de pedal</div>';
-  return '<div class="cif" data-ci="freada" data-ci-melhor="' + R.melhor.volta + '" data-ci-feita-volta="' + (R.feita ? R.feita.volta : '') + '">' + topo + quem +
-    palcoFreada(t, R) + numerosFreada(t, R) + linhaIdeal(t) + pe + '</div>';
+    ' G · ATAQUE = tempo até 80% do pico · o carro não grava pressão de pedal' +
+    (g.toqueF != null ? ' · TOQUE = força acima de ' + n(g.toqueF, 2) + ' G · TIROU O PÉ = inferido: o carro deixou de acelerar (força acima de ' + n(g.tirouF, 2) + ' G) antes do toque' : '') + '</div>';
+  return '<div class="cif" data-ci="freada" data-ci-melhor="' + R.melhor.volta + '" data-ci-feita-volta="' + (R.feita ? R.feita.volta : '') + '" data-ci-vendo="' + vistaFreada + '">' + topo + quem +
+    palcoFreada(t, R) + palcoTempo(R) + numerosFreada(t, R) + linhaIdeal(t) + pe + '</div>';
 }
 
 /**
@@ -554,7 +657,7 @@ function painelRolagem(RL, iSel, trechos) {
   h += '<span class="cif-rol-m" style="grid-row:1 / span ' + (N + 1) + '" data-ci="rol-meta" data-ci-rol-meta="' + RL.metaS + '"><i style="left:' + X(RL.metaS) + ';bottom:17px"></i><em style="left:' + X(RL.metaS) + '">meta ' + n(RL.metaS, 2) + ' s</em></span></div>';
   const niveis = [...new Set(RL.porCurva.map(c => c.nivel).filter(Boolean))];
   h += '<div class="cif-rol-pe" data-ci="rol-nota"><span>nem freando nem acelerando<span class="cif-x4"> · mediana das voltas válidas</span></span>' +
-    (RL.ponderada ? '<span data-ci="rol-apontando"><b></b>apontando na força lateral (não custa)</span>' : '') +
+    (RL.ponderada ? '<span data-ci="rol-apontando"><b></b>apontando na força lateral (não custa; perdendo velocidade conta)</span>' : '') +
     ['normal', 'atencao', 'perda'].filter(q => niveis.includes(q)).map(q => '<span><i style="background:' + NIVEL[q] + '"></i>' + NIVEL_NOME[q] + '</span>').join('') +
     '<span><u></u>última volta</span></div>';
   return h + '</div>';
@@ -845,4 +948,4 @@ export function htmlCurvaInteira(C, iSel, ctx) {
     '</div></div>';
 }
 
-export default { htmlCurvaInteira, botoesDasVoltas, alternarModo, MODO_PADRAO };
+export default { htmlCurvaInteira, botoesDasVoltas, alternarModo, MODO_PADRAO, vistaDaFreada, VISTAS };
