@@ -1,5 +1,5 @@
 // GERADO por ios/p1fast-tv/tools/empacotar-cerebro.mjs — NÃO EDITAR À MÃO.
-// impressao-da-fonte: 9b2308f9ca19bef4
+// impressao-da-fonte: 6d1af8796f1d5e8d
 // fontes (49): ios/p1fast-tv/tools/entrada-cerebro.js, ios/p1fast-tv/tools/replay-do-app.js, src/domain/geo.js, src/domain/velocidade.js, web/cockpit/arquivo-sessoes.js, web/cockpit/catalogo-treinos.js, web/cockpit/cockpit-state.js, web/cockpit/geo.js, web/cockpit/gps-fonte-unica.js, web/cockpit/historico-velocidades.js, web/cockpit/mensagens-pedagogicas.js, web/cockpit/pista-brasilia-commandbox.js, web/cockpit/pista-oficial-brasilia.js, web/cockpit/supabase-config.js, web/cockpit/trecho-detector.js, web/cockpit/treino-stint.js, web/cockpit/velocidade.js, web/command-box/cerebro/barra-freada.js, web/command-box/cerebro/catalogo-replay.js, web/command-box/cerebro/cerebro-curva-inteira.js, web/command-box/cerebro/cerebro-freadas.js, web/command-box/cerebro/cerebro-frenagem-custo.js, web/command-box/cerebro/cerebro-frenagem-trecho.js, web/command-box/cerebro/cerebro-gps-tv.js, web/command-box/cerebro/cerebro-pagina-volta.js, web/command-box/cerebro/cerebro-replay.js, web/command-box/cerebro/cerebro-tv-blocos-gps.js, web/command-box/cerebro/cerebro-tv-sinal.js, web/command-box/cerebro/cerebro-tv-visoes.js, web/command-box/cerebro/chegada-gps.js, web/command-box/cerebro/comparacao-replay.js, web/command-box/cerebro/delta-trecho-historico.js, web/command-box/cerebro/freadas-mapa.js, web/command-box/cerebro/frenagem-outras-sessoes.js, web/command-box/cerebro/hora-do-gps.js, web/command-box/cerebro/lado-do-g.js, web/command-box/cerebro/ponto-recente.js, web/command-box/cerebro/traseira-giro.js, web/command-box/cerebro/trecho-dourado.js, web/command-box/cerebro/trechos-volta.js, web/command-box/cerebro/troca-marcha-g.js, web/command-box/cerebro/velocidades-extremas.js, web/command-box/cerebro/volta-sozinha.js, web/command-box/pista-cb-polyline.js, web/command-box/replay-escolha.js, web/command-box/replay-tv.js, web/command-box/tipos-curva-brasilia.js, web/command-box/trechos-brasilia.js, web/command-box/video-tv.js
 (() => {
   var __defProp = Object.defineProperty;
@@ -3701,6 +3701,7 @@
   var ROLAGEM_PERDA_S = 0.6;
   var ROLAGEM_PERDA_M = 15;
   var MEIO_DE_CURVA_FRAC = 0.85;
+  var USO_DO_PNEU_CHEIO = 0.85;
   var SAIDA_VALE_FRAC = 0.03;
   var IGUAL_M = FREOU_NO_PONTO_M;
   var IGUAL_KMH = 0.5;
@@ -3836,17 +3837,20 @@
     const tRet = fimRolM != null ? t(fimRolM) : null;
     const rolagemS = fimRolM != null && tSoltou != null && tRet != null ? r24(Math.max(0, tRet - tSoltou)) : null;
     const rolagemM = fimRolM != null ? r19(Math.max(0, fimRolM - soltouM)) : null;
-    let rolagemCustaS = null;
+    const gTot = comG.map((q) => Math.hypot(q.gl, q.ga != null ? q.ga : 0));
+    const gTotF = gTot.map((x, k) => {
+      const j = gTot.slice(Math.max(0, k - 2), k + 3).sort((a, b) => a - b);
+      return j[Math.floor(j.length / 2)];
+    });
+    const gTotMax = gTotF.length ? Math.max(...gTotF) : null;
+    const amostrasRol = [];
     if (rolagemS != null) {
-      const gaMax = Math.max(0, ...comG.filter((q) => q.ga != null).map((q) => Math.abs(q.ga)));
-      const rol = comG.filter((q) => mDe(q) >= soltouM && mDe(q) <= fimRolM);
-      let meio2 = 0;
-      for (let k = 0; k < rol.length - 1; k++) {
-        if (gaMax > 0 && rol[k].ga != null && Math.abs(rol[k].ga) >= gaMax * MEIO_DE_CURVA_FRAC) meio2 += Math.min(0.5, rol[k + 1].t - rol[k].t);
+      for (let k = 0; k < comG.length - 1; k++) {
+        const m = mDe(comG[k]);
+        if (m < soltouM || m > fimRolM) continue;
+        amostrasRol.push([Math.min(0.5, comG[k + 1].t - comG[k].t), Math.max(0, comG[k + 1].d - comG[k].d), gTotF[k]]);
       }
-      rolagemCustaS = r24(Math.max(0, rolagemS - meio2));
     }
-    const nivelRolagem = rolagemS == null ? null : rolagemCustaS > ROLAGEM_PERDA_S || rolagemM > ROLAGEM_PERDA_M ? "perda" : rolagemCustaS > ROLAGEM_NORMAL_S ? "atencao" : "normal";
     const sustentou = intensidadeG != null && picoG ? r24(intensidadeG / picoG) : null;
     const ataqueS = qAtaque && tPisou != null ? r24(Math.max(0, qAtaque.t - tPisou)) : null;
     const tEnt = t(0), tSai = t(saidaM);
@@ -3886,11 +3890,34 @@
       perdeuKmh: pisouKmh != null && soltouKmh != null ? r19(pisouKmh - soltouKmh) : null,
       rolagemS,
       rolagemM,
-      rolagemCustaS,
-      nivelRolagem,
+      rolagemCustaS: null,
+      rolagemCustaM: null,
+      rolagemApontandoS: null,
+      nivelRolagem: null,
       trail: !!f.trail,
-      fases
+      fases,
+      _rol: amostrasRol,
+      _gTotMax: gTotMax
     };
+  }
+  function ponderarRolagem(medidas) {
+    const comMax = medidas.filter((p) => p._gTotMax != null);
+    const base = comMax.some((p) => p.valida) ? comMax.filter((p) => p.valida) : comMax;
+    const refG = base.length ? Math.max(...base.map((p) => p._gTotMax)) : null;
+    for (const p of medidas) {
+      if (!p.freou || p.rolagemS == null || !Array.isArray(p._rol)) continue;
+      let s = 0, m = 0;
+      for (const [dt, dd3, g] of p._rol) {
+        const peso = refG > 0 ? 1 - Math.min(1, g / (refG * USO_DO_PNEU_CHEIO)) : 1;
+        s += dt * peso;
+        m += dd3 * peso;
+      }
+      p.rolagemCustaS = r24(Math.min(p.rolagemS, s));
+      p.rolagemCustaM = r19(Math.min(p.rolagemM, m));
+      p.rolagemApontandoS = r24(Math.max(0, p.rolagemS - p.rolagemCustaS));
+      p.nivelRolagem = p.rolagemCustaS > ROLAGEM_PERDA_S || p.rolagemCustaM > ROLAGEM_PERDA_M ? "perda" : p.rolagemCustaS > ROLAGEM_NORMAL_S ? "atencao" : "normal";
+    }
+    return refG == null ? null : r24(refG);
   }
   function reta(xs, ys) {
     const n = xs.length;
@@ -4013,6 +4040,7 @@
     lista.forEach((tr, i) => {
       if (tr.tipo !== "curva") return;
       const medidas = voltasIn.map((v) => medirPassagem2(v, tr, i));
+      const aderenciaG = ponderarRolagem(medidas);
       const comSaida = medidas.filter((p) => p.valida && p.kmhSaida != null);
       const comTempo = medidas.filter((p) => p.valida && p.tempoS != null);
       const mSaida = comSaida.reduce((a, p) => a == null || p.kmhSaida > a.kmhSaida ? p : a, null);
@@ -4050,7 +4078,7 @@
         }
         series.push({ volta: p.volta, pts });
       }
-      const passagens = medidas.map(({ rc, ...p }) => ({
+      const passagens = medidas.map(({ rc, _rol, _gTotMax, ...p }) => ({
         ...p,
         vsSaida: pSaida && p.freou ? {
           pisouM: r19(p.pisou.m - pSaida.pisou.m),
@@ -4091,7 +4119,7 @@
       } : null;
       const frearam = passagens.filter((p) => p.freou);
       const rolou = frearam.filter((p) => p.nivelRolagem === "atencao" || p.nivelRolagem === "perda");
-      const pior = rolou.reduce((a, p) => a == null || (p.rolagemCustaS ?? 0) > (a.rolagemCustaS ?? 0) || (p.rolagemCustaS ?? 0) === (a.rolagemCustaS ?? 0) && (p.rolagemM ?? 0) > (a.rolagemM ?? 0) ? p : a, null);
+      const pior = rolou.reduce((a, p) => a == null || (p.rolagemCustaS ?? 0) > (a.rolagemCustaS ?? 0) || (p.rolagemCustaS ?? 0) === (a.rolagemCustaS ?? 0) && (p.rolagemCustaM ?? 0) > (a.rolagemCustaM ?? 0) ? p : a, null);
       for (const p of passagens) {
         p.forca = p.freou && p.intensidadeG != null ? r24(Math.min(1, Math.abs(p.intensidadeG) / FORCA_CHEIA_G)) : null;
         p.naFaixa = faixaAlvo && p.freou ? p.pisou.m >= faixaAlvo.deM - 1e-9 && p.pisou.m <= faixaAlvo.ateM + 1e-9 : null;
@@ -4100,7 +4128,14 @@
       const leitura = {
         veredito: vereditoDoTrecho(tendencia, pTempo, pSaida, faixaAlvo, frearam.length),
         faixaAlvo,
-        piorRolagem: pior ? { volta: pior.volta, s: pior.rolagemCustaS, m: pior.rolagemM, nivel: pior.nivelRolagem } : null,
+        piorRolagem: pior ? {
+          volta: pior.volta,
+          s: pior.rolagemCustaS,
+          m: pior.rolagemCustaM,
+          nivel: pior.nivelRolagem,
+          totalS: pior.rolagemS,
+          apontandoS: pior.rolagemApontandoS
+        } : null,
         ultimaVolta: frearam.length ? Math.max(...frearam.map((p) => p.volta)) : null
       };
       trechos.push({
@@ -4108,6 +4143,7 @@
         nome: tr.nome,
         de: tr.de,
         ate: tr.ate,
+        aderenciaG,
         eixo: {
           deM,
           ateM,
@@ -4176,7 +4212,9 @@
     const porCurva = fr.trechos.map((t) => {
       const ps = t.passagens.filter((p) => p.valida && p.freou && p.rolagemCustaS != null);
       const medianaS = ps.length ? r24(med(ps.map((p) => p.rolagemCustaS))) : null;
-      const medianaM = ps.length ? r19(med(ps.map((p) => p.rolagemM))) : null;
+      const medianaM = ps.length ? r19(med(ps.map((p) => p.rolagemCustaM))) : null;
+      const medianaTotalS = ps.length ? r24(med(ps.map((p) => p.rolagemS))) : null;
+      const medianaApontandoS = ps.length ? r24(med(ps.map((p) => p.rolagemApontandoS))) : null;
       const ult = ps.reduce((a, p) => a == null || p.volta > a.volta ? p : a, null);
       const nivel = medianaS == null ? null : medianaS > ROLAGEM_PERDA_S || medianaM > ROLAGEM_PERDA_M ? "perda" : medianaS > ROLAGEM_NORMAL_S ? "atencao" : "normal";
       return {
@@ -4185,8 +4223,11 @@
         n: ps.length,
         medianaS,
         medianaM,
+        medianaTotalS,
+        medianaApontandoS,
+        aderenciaG: t.aderenciaG ?? null,
         nivel,
-        ultima: ult ? { volta: ult.volta, s: ult.rolagemCustaS, m: ult.rolagemM } : null
+        ultima: ult ? { volta: ult.volta, s: ult.rolagemCustaS, m: ult.rolagemCustaM, totalS: ult.rolagemS } : null
       };
     });
     porCurva.sort((a, b) => (b.medianaS == null ? -1 : b.medianaS) - (a.medianaS == null ? -1 : a.medianaS) || a.i - b.i);
@@ -4195,6 +4236,8 @@
       ok: comM.length > 0,
       porCurva,
       somaS: comM.length ? r24(comM.reduce((s, c) => s + c.medianaS, 0)) : null,
+      somaTotalS: comM.length ? r24(comM.reduce((s, c) => s + (c.medianaTotalS || 0), 0)) : null,
+      ponderada: true,
       metaS: ROLAGEM_NORMAL_S,
       perdaS: ROLAGEM_PERDA_S,
       perdaM: ROLAGEM_PERDA_M

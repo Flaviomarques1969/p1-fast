@@ -274,10 +274,10 @@ private func titulo(_ a: String, _ b: String?, _ k: CGFloat) -> Text {
     return t
 }
 /// legenda de rodapé (.cif-rol-pe): itens com a marca colorida
-private func legenda(_ itens: [(Color?, String)], _ k: CGFloat) -> Text {
+private func legenda(_ itens: [(Color?, String)], _ k: CGFloat, comecaSeparado: Bool = false) -> Text {
     var t = Text("")
     for (j, it) in itens.enumerated() {
-        if j > 0 { t = t + Text("   ") }
+        if j > 0 || comecaSeparado { t = t + Text("   ") }
         if let c = it.0 { t = t + Text("■ ").foregroundColor(c) }
         t = t + Text(it.1).foregroundColor(CI.t3)
     }
@@ -1107,6 +1107,9 @@ private struct CaixaVaza: View {
 
 /// ROLAGEM · onde focar: uma linha por curva (maior rolagem em cima); o líquido do tubo = a mediana das voltas válidas (cor = nível),
 /// o traço branco = a última volta, a linha verde tracejada = a meta (a troca de pedal).
+/// 11/11 (rolagem PONDERADA pela força lateral, painelRolagem da web): o líquido é só a rolagem que CUSTA; a faixa hachurada clara
+/// atrás dele vai até a rolagem TOTAL (medianaTotalS) — a diferença é o carro apontando na força lateral, sem custo. Escala = a
+/// maior rolagem total da tela. O «de X s» que a web põe depois dos números é .cif-x4: na caixa estreita da TV ele some, aqui também.
 private struct PainelRolagem: View {
     let RL: CurvaInteira.Rolagem?, iSel: Int, k: CGFloat
     var body: some View {
@@ -1118,7 +1121,7 @@ private struct PainelRolagem: View {
                     Spacer(minLength: 6 * k)
                     if tem, let s = RL?.somaS {
                         (Text("volta típica ").font(sans(12 * k)).foregroundColor(CI.t2) + Text(n(s, 1)).font(sans(17 * k, .bold)).foregroundColor(CI.t1)
-                         + Text(" s").font(sans(12 * k, .medium)).foregroundColor(CI.t2)).fixedSize()
+                         + Text(" s").font(sans(12 * k, .medium)).foregroundColor(CI.t2) + Text(" custando").font(sans(12 * k)).foregroundColor(CI.t2)).fixedSize()
                     }
                 }
                 if tem, let RL { linhas(RL) } else {
@@ -1129,7 +1132,7 @@ private struct PainelRolagem: View {
         }
     }
     @ViewBuilder private func linhas(_ RL: CurvaInteira.Rolagem) -> some View {
-        let mx = max(1, RL.perdaS * 1.5, RL.porCurva.map { max($0.medianaS ?? 0, $0.ultima?.s ?? 0) }.max() ?? 0)
+        let mx = max(1, RL.perdaS * 1.5, RL.porCurva.map { max($0.medianaS ?? 0, $0.medianaTotalS ?? 0, $0.ultima?.s ?? 0) }.max() ?? 0)
         let X: (Double) -> CGFloat = { CGFloat(lim($0 / mx)) }
         GeometryReader { g in
             let gap = 10 * k, cK = 13 * k, cN = 86 * k, cV = 62 * k, tubo = g.size.width - cK - cN - cV - 3 * gap
@@ -1146,6 +1149,10 @@ private struct PainelRolagem: View {
                         .frame(width: cN, alignment: .leading).position(x: cK + gap + cN / 2, y: y + alt / 2)
                     ZStack(alignment: .leading) {
                         Capsule().fill(LinearGradient(stops: [.init(color: .black.opacity(0.6), location: 0), .init(color: CI.t(0.045), location: 0.58), .init(color: CI.t(0.10), location: 1)], startPoint: .top, endPoint: .bottom))
+                        // a rolagem TOTAL (hachura clara), atrás do líquido que custa (.cif-rol-t>b da web)
+                        if let md = c.medianaS, let tt = c.medianaTotalS, tt > md {
+                            Hachura(k: k).frame(width: max(6 * k, X(tt) * tubo))
+                        }
                         if let md = c.medianaS {
                             Capsule().fill(LinearGradient(colors: [cor.mix(.white, 0.5), cor, cor.mix(.black, 0.52)], startPoint: .top, endPoint: .bottom))
                                 .frame(width: max(6 * k, X(md) * tubo)).shadow(color: cor.opacity(0.8), radius: 6 * k)
@@ -1172,6 +1179,30 @@ private struct PainelRolagem: View {
             }
         }
         let niveis = ["normal", "atencao", "perda"].filter { q in RL.porCurva.contains { $0.nivel == q } }
-        legenda([(nil, "nem freando nem acelerando")] + niveis.map { (CI.nivel($0), CI.nivelNome[$0]!) } + [(.white, "última volta")], k).lineLimit(2)
+        let apontando: Text = RL.ponderada == true
+            ? Text("   ▨ ").font(sans(11 * k)).foregroundColor(CI.t(0.45)) + Text("apontando na força lateral (não custa)").font(sans(11 * k)).foregroundColor(CI.t3)
+            : Text("")
+        (legenda([(nil, "nem freando nem acelerando")], k) + apontando
+            + legenda(niveis.map { (CI.nivel($0), CI.nivelNome[$0]!) } + [(.white, "última volta")], k, comecaSeparado: true)).lineLimit(2)
+    }
+}
+
+/// a faixa hachurada da rolagem total: repeating-linear-gradient(135deg, rgba(245,240,224,.20) 0 3px, .06 3px 6px) com o
+/// contorno claro de 1 px (.cif-rol-t>b da web)
+private struct Hachura: View {
+    let k: CGFloat
+    var body: some View {
+        Canvas { ctx, tam in
+            ctx.fill(Path(CGRect(origin: .zero, size: tam)), with: .color(CI.t(0.06)))
+            let passo = 6 * k * 1.41421356, h = tam.height
+            var x = -h
+            while x < tam.width + h {
+                var p = Path(); p.move(to: CGPoint(x: x, y: h)); p.addLine(to: CGPoint(x: x + h, y: 0))
+                ctx.stroke(p, with: .color(CI.t(0.20)), lineWidth: 3 * k)
+                x += passo
+            }
+        }
+        .clipShape(Capsule())
+        .overlay(Capsule().stroke(CI.t(0.16), lineWidth: max(1, k)))
     }
 }
