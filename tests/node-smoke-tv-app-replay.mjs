@@ -523,9 +523,11 @@ function lerNoSwift(lote, trocar = (nome, txt) => txt) {
   try {
     const fontes = new URL('../ios/p1fast-tv/Sources/', import.meta.url);
     writeFileSync(join(dir, 'main.swift'), LEITOR);
-    for (const f of ['Cerebro.swift', 'ArquivoReplay.swift']) writeFileSync(join(dir, f), trocar(f, readFileSync(new URL(f, fontes), 'utf8')));
+    // 11/11: CurvaInteira.swift entra porque o Cerebro.swift decodifica a Curva inteira da tela única do Ponto ideal (RespostaPonto.curva)
+    const arqs = ['Cerebro.swift', 'ArquivoReplay.swift', 'CurvaInteira.swift'];
+    for (const f of arqs) writeFileSync(join(dir, f), trocar(f, readFileSync(new URL(f, fontes), 'utf8')));
     writeFileSync(join(dir, 'amostras.json'), JSON.stringify(lote));
-    execFileSync('swiftc', ['-swift-version', '5', '-o', join(dir, 'leitor'), join(dir, 'Cerebro.swift'), join(dir, 'ArquivoReplay.swift'),
+    execFileSync('swiftc', ['-swift-version', '5', '-o', join(dir, 'leitor'), ...arqs.map((f) => join(dir, f)),
       join(dir, 'main.swift')], { stdio: 'pipe' });
     return JSON.parse(execFileSync(join(dir, 'leitor'), [join(dir, 'amostras.json')]).toString());
   } finally { rmSync(dir, { recursive: true, force: true }); }

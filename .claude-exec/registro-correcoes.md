@@ -743,3 +743,7 @@ Correção: fetch('/web/command-box/layout-ponto-ideal.json') por extenso + catr
 ## 2026-11-11 · CONDUTA · entrega da tela do Ponto ideal (aba do Chrome dele) · recarreguei a aba errada e disse que a tela estava aberta
 - ERRO: em 10/11 22h45 o abridor recarregou a aba de endereço SEM `comparar=`; ele olhava outra aba (COM `comparar=…:3`) e uma 3ª com `&curva=1`, que ficaram com o código de antes («versão totalmente desatualizada», 11/11 10h).
 - CORREÇÃO: antes de entregar tela, listar as abas dele da mesma página pelo JXA (`Application("Google Chrome")`, não AppleScript — pode cair no Chrome de prova) e recarregar TODAS pelo endereço exato. Prova: abridor.log 11/11 10:15 com as 2 recargas; mesmo endereço no Chrome de prova = tela nova com os botões.
+
+## 2026-11-11 · CÓDIGO · tests/node-smoke-tv-app-replay.mjs (leitor Swift) · smoke:tv-app quebrado pela tela única do app
+- ERRO: o Cerebro.swift passou a ter `curva: CurvaInteira?` (arquivo novo CurvaInteira.swift); a catraca do replay compila o Cerebro.swift fora do app só com ArquivoReplay.swift → «cannot find type 'CurvaInteira'» (127 ok, 3 falhas) e a corrente do smoke:tv-app parou ali. Só apareceu porque a bateria INTEIRA não tinha rodado depois da mudança do Swift.
+- CORREÇÃO: CurvaInteira.swift entra na lista de arquivos do leitor. Prova: node-smoke-tv-app-replay.mjs = 146 ok, 0 falhas — APROVADO. Lição: mudou tipo no Cerebro.swift → rodar `npm run smoke:tv-app` inteiro, não só a catraca da tela.

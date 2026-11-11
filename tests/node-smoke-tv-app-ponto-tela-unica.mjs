@@ -193,8 +193,9 @@ C.trechos.forEach((tr, ti) => {
 const pedeOutra = casosPapel.some((c) => { const fr0 = C.trechos[c.t].freada; return c.feita != null && c.feita !== fr0.feita && fr0.passagens.some((p) => !p.ref && p.volta === c.feita); });
 t('casos dos papéis (31/10): ' + casosPapel.length + ' casos, com FEITA pedida diferente da que a conta manda', casosPapel.length > 0 && pedeOutra);
 
-// números com no máximo 9 casas (o Swift imprime o Double inteiro)
-const norm = (o) => JSON.stringify(o, (k, v) => (typeof v === 'number' ? Math.round(v * 1e9) / 1e9 : v === undefined ? null : v));
+// números com no máximo 9 casas (o Swift imprime o Double inteiro) e chaves em ordem (o dicionário do Swift não guarda ordem)
+const norm = (o) => JSON.stringify(o, (k, v) => (typeof v === 'number' ? Math.round(v * 1e9) / 1e9 : v === undefined ? null
+  : v && typeof v === 'object' && !Array.isArray(v) ? Object.fromEntries(Object.keys(v).sort().map((c) => [c, v[c]])) : v));
 const igualJ = (a, b) => norm(a) === norm(b);
 const semSwift = spawnSync('which', ['swiftc']).status !== 0;
 if (semSwift || !W || faltaSw.length || !trocas.every(([, b]) => b)) {
@@ -437,10 +438,12 @@ const antigas = (src) => { const c = codigo(src), e = [];
   if (/CamadasPonto/.test(c)) e.push('CamadasPonto');
   if (literaisSw(src).some((l) => /calor/i.test(l))) e.push('texto «Calor»');
   if (literaisSw(src).some((l) => l === '"Ideal teórico"')) e.push('botão «Ideal teórico»');
-  if ((c.match(/\bpista\b/g) || []).length > 1) e.push('a tela usa a pista (mapa)');
+  // «pista» fora dos textos («sem carro na pista»): só a declaração que a TelaVisoes preenche; usar = desenhar o mapa
+  if ((c.replace(/"(?:[^"\\\n]|\\.)*"/g, '""').match(/\bpista\b/g) || []).length > 1) e.push('a tela usa a pista (mapa)');
   return e; };
 t('app: sem as camadas antigas (Calor, Ideal teórico como botão) e sem o mapa da pista', antigas(TELA).length === 0, antigas(TELA));
 t('controle: a camada «Calor» de volta reprova', antigas(TELA + '\nlet x = "Calor"').length > 0);
+t('controle: a tela desenhando com a pista (mapa) reprova', antigas(TELA + '\nlet mapa = pista?.pontos').length > 0);
 const passaCurva = (src) => /TelaPontoIdeal\(ponto: modelo\.ponto, curva: modelo\.curva\b/.test(src);
 t('TelaVisoes: a visão Ponto ideal recebe a Curva inteira do cérebro (curva: modelo.curva)', passaCurva(VISOES));
 t('controle: sem passar a curva reprova', !passaCurva(VISOES.replace('curva: modelo.curva', 'curva: nil')));
