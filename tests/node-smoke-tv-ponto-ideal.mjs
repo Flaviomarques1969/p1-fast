@@ -233,10 +233,8 @@ t('web: a frase «melhor ↗» fica no canto de cima à direita e o eixo diz «c
 const fonteBvelha = fonteB.replace('L + (e.sAte - v) / (e.sAte - e.sDe)', 'L + (v - e.sDe) / (e.sAte - e.sDe)');
 t('controle: o eixo antigo (curva rápida à esquerda) reprova a régua de cima', fonteBvelha !== fonteB && !direcaoOk(montarB(fonteBvelha)));
 const swiftB = readFileSync(new URL('../ios/p1fast-tv/Sources/TelaPontoIdeal.swift', import.meta.url), 'utf8');
-const appInvertido = (src) => /func X\(_ v: Double\) -> CGFloat \{ L \+ \(e\.sAte - v\) \/ \(e\.sAte - e\.sDe\) \* \(W - L - R\) \}/.test(src)
-  && src.includes('"melhor: curva rápida e saída forte ↗", W - R - 6') && src.includes('"curva rápida →"') && !src.includes('↖');
-t('app: o mesmo eixo invertido e as mesmas frases da web', appInvertido(swiftB));
-t('controle: o app com o eixo antigo reprova', !appInvertido(swiftB.replace('L + (e.sAte - v) / (e.sAte - e.sDe)', 'L + (v - e.sDe) / (e.sAte - e.sDe)')));
+// (11/11) o DESENHO do app da Apple TV saiu desta catraca: o app virou a tela única (TelaPontoIdeal.swift = espelho de
+// curva-inteira-tela.js) e a régua dele mora em tests/node-smoke-tv-app-ponto-tela-unica.mjs. swiftB segue para a cor do ideal.
 
 // ── 11. CALOR | 5 MELHORES (Flávio 10/11 ~00h: «com 30, 40, 50, 100 voltas vira bagunça») ──
 // 60 passagens por curva SINTÉTICAS (tests/apoio-ponto-ideal-sintetico.mjs — só teste, nunca tela do produto), e a tela web
@@ -300,21 +298,8 @@ t('controle: tabela sem «5 DE N» reprova', telaTabVelha !== fonteTela && !tabB
 const telaRotVelho = fonteTela.replace('var dy = (k % 2 ? 1 : -1) * Math.ceil(k / 2) * 16;', 'var dy = 0;').replace("|| bate(a, yy)) return;", ') return;');
 t('controle: rótulo sem procurar vaga (fica na altura da bolinha) reprova', telaRotVelho !== fonteTela && !semAtropelo(montarTela(telaRotVelho)));
 
-// o app da Apple TV (fonte): lê cinco/validas/compromisso.cinco do MESMO pacote e espelha os dois modos (a conta não mora lá)
+// o app da Apple TV (fonte): o struct GIdeal do Cerebro.swift (seção 13) e o modelo (seção 14) seguem medidos aqui
 const swiftCerebro = readFileSync(new URL('../ios/p1fast-tv/Sources/Cerebro.swift', import.meta.url), 'utf8');
-const appModos = (tela, modelo) => /let cinco: \[Int\]\?; let validas: Int\?/.test(modelo) && /let cinco: Caixa\?/.test(modelo)
-  && tela.includes('@State private var cam = CamadasPonto.inicial()')
-  && tela.includes('CamadasPonto(calor: l.isEmpty || l.contains("calor"), cinco: l.contains("cinco")') && tela.includes('if !(c.calor || c.cinco || c.ultimas) { c.calor = true }')   // abre no Calor
-  && tela.includes('("calor", "Calor"), ("cinco", "5 melhores")') && tela.includes('Button { cam = cam.trocando(m) }')
-  && tela.includes('var v = cam.cinco ? (t.cinco ?? []) : []')                                                              // pontos = as 5 da conta
-  && (tela.match(/lista = voltas\(t, cam\)/g) || []).length === 2 && tela.includes('todas.filter { lista.contains($0.volta) || $0.melhor }')   // A e B filtram as 5
-  && tela.includes('if !calor && cam.cinco { cxs.append(c.cinco ?? tudo) }')                                               // B enquadra as 5
-  && tela.includes('let vsC = voltas(t, cam)') && tela.includes('if cam.calor || vsC.isEmpty {') && tela.includes('passagens", bx0 + (CW - 24) / 2')   // mapa: 5 | faixa
-  && tela.includes('"5 DE \\(t.validas!)"') && tela.includes('ForEach(linhas, id: \\.volta)')                               // tabela das 5
-  && tela.includes('let dy = CGFloat(k % 2 == 1 ? 1 : -1) * CGFloat((k + 1) / 2) * 16');                                   // vaga do rótulo
-t('app: camadas (abre no Calor; A, B, mapa e tabela pelas 5 da conta; rótulo do A procura vaga)', appModos(swiftB, swiftCerebro));
-t('controle: app com a tabela de TODAS as passagens reprova', !appModos(swiftB.replace('ForEach(linhas, id: \\.volta)', 'ForEach(t.passagens, id: \\.volta)'), swiftCerebro));
-t('controle: app abrindo em «5 melhores» reprova', !appModos(swiftB.replace('CamadasPonto(calor: l.isEmpty || l.contains("calor"), cinco: l.contains("cinco")', 'CamadasPonto(calor: l.contains("calor"), cinco: l.isEmpty || l.contains("cinco")'), swiftCerebro));
 
 // ── 12. ROLAGEM · ONDE FOCAR + painéis arrastáveis (Flávio 10/11 manhã) ──
 // Ranking refeito aqui das passagens da Frenagem (mediana própria) e o painel/mapa DESENHADOS de verdade (funções do HTML).
@@ -344,17 +329,22 @@ t('controle: ranking com a MENOR rolagem em cima reprova', !rolBate(trCresc.rank
 
 // o painel desenhado: linhas na ordem do ranking, barra cresce com a mediana, traço da última nunca encosta no número
 const curtoR = (n) => String(n || '').replace(/^CURVA\s+(DA\s+|DO\s+)?/i, '');
-const painelBate = (T) => { if (!T) return false; const svg = T.piRolagem(P.rolagem, 0, 0, 1, null, P.trechos);
+const painelBate = (T, RL = P.rolagem) => { if (!T) return false; const svg = T.piRolagem(RL, 0, 0, 1, null, P.trechos);
   const nomes = [...svg.matchAll(/data-rol-curva="(.*?)">/g)].map(m => m[1]),   // (.*?)">: no teste esc = String, e o nome "S" tem aspas
     barras = [...svg.matchAll(/data-rol-barra="[^"]*" x="([\d.]+)" y="[\d.]+" width="([\d.]+)"/g)].map(m => +m[1] + +m[2]);
   const tracos = [...svg.matchAll(/<line x1="([\d.]+)" y1="[\d.]+" x2="[\d.]+" y2="[\d.]+" stroke="#F5F0E0"/g)].map(m => +m[1]);
   const inicioNum = 360 - 14 - 'x,xx s'.length * 9;   // número alinhado à direita, mono 15 ≈ 9 por letra
   return nomes.slice(0, RR.length).join() === RR.map(x => curtoR(x.nome)).join() && barras.length === RR.length
     && barras.every((b, k) => k === 0 || b <= barras[k - 1] + 1e-6) && tracos.length === RR.length
-    && Math.max(...barras, ...tracos) + 8 <= inicioNum && svg.includes('meta ' + numBRt(P.rolagem.metaS, 2)); };
+    && Math.max(...barras, ...tracos) + 8 <= inicioNum && svg.includes('meta ' + numBRt(RL.metaS, 2)); };
 t('painel: uma linha por curva na ordem do ranking, barra maior em cima, meta desenhada, traço longe do número', painelBate(tela));
+// 11/11 (rolagem ponderada): em 31/10 nenhum traço chega mais ao fim da escala (o maior custo caiu de 1,68 para 0,34 s) e o
+// controle abaixo ficava verde por cegueira. A régua da escala usa um ranking com a última volta de uma curva no FIM da
+// escala (2,0 s, como a Junção da versão antiga): a tela do repositório passa e a escala colada reprova.
+const RLcheio = structuredClone(P.rolagem); RLcheio.porCurva[1].ultima.s = 2;
+t('painel com a última volta no fim da escala: traço longe do número', painelBate(tela, RLcheio));
 const telaColada = fonteTela.replace('bw = RW - 128 - 84,', 'bw = RW - 128 - 72,');
-t('controle: escala que encosta no número (versão de 10/11 00h40) reprova', telaColada !== fonteTela && !painelBate(montarTela(telaColada)));
+t('controle: escala que encosta no número (versão de 10/11 00h40) reprova', telaColada !== fonteTela && !painelBate(montarTela(telaColada), RLcheio));
 
 // posições arrastadas: o mapa usa a posição salva (deslocamento do ápice) e o QUADRO não muda com o arrasto
 const nm0 = curtoR(P.trechos[0].nome), ap0 = P.trechos[0].mapa.apice || P.trechos[0].mapa.entrada;
@@ -371,17 +361,6 @@ t('controle: quadro calculado das posições arrastadas (o mapa pulava ao soltar
 t('fonte única das posições: web/command-box/layout-ponto-ideal.json no formato {cartoes, rolagem, em}', (() => { try { const j = JSON.parse(readFileSync(new URL('../web/command-box/layout-ponto-ideal.json', import.meta.url), 'utf8'));
   return j && typeof j.cartoes === 'object' && 'rolagem' in j && 'em' in j; } catch (e) { return false; } })());
 
-// o app da Apple TV (fonte): lê P.rolagem do MESMO pacote, desenha o painel com a mesma escala e o mesmo quadro fixo, e leva
-// no pacote o MESMO arquivo de posições que a TV web grava
-const swiftTela12 = readFileSync(new URL('../ios/p1fast-tv/Sources/TelaPontoIdeal.swift', import.meta.url), 'utf8');
-const projYml = readFileSync(new URL('../ios/p1fast-tv/project.yml', import.meta.url), 'utf8');
-const appRolagem = (tela, modelo, yml) => /let rolagem: Rolagem\?/.test(modelo) && /let ok: Bool; let porCurva: \[Curva\]; let somaS: Double\?; let metaS: Double/.test(modelo)
-  && tela.includes('let auto = arrumar([:], nil), lay = LayoutPontoIdeal.doPacote, feito = arrumar(lay?.cartoes ?? [:], lay?.rolagem)')
-  && tela.includes('bw = RW - 128 - 84') && tela.includes('PainelRolagem(RL: RL, iSel: p.trechos[sel].i)')
-  && tela.includes('forResource: "layout-ponto-ideal", withExtension: "json"') && yml.includes('- path: ../../web/command-box/layout-ponto-ideal.json');
-t('app: painel da rolagem pelo pacote, mesmo quadro fixo da web e posições do MESMO arquivo (levado no pacote do app)', appRolagem(swiftTela12, swiftCerebro, projYml));
-t('controle: app com o quadro das posições arrastadas reprova', !appRolagem(swiftTela12.replace('let auto = arrumar([:], nil)', 'let auto = arrumar(lay?.cartoes ?? [:], lay?.rolagem)'), swiftCerebro, projYml));
-t('controle: app sem o arquivo de posições no pacote reprova', !appRolagem(swiftTela12, swiftCerebro, projYml.replace('- path: ../../web/command-box/layout-ponto-ideal.json', '')));
 
 // o p1box só leva ao ar o arquivo achado no fetch POR EXTENSO (tools/montar-p1box-tv.mjs, padrão fetch('...')): sem isso a
 // TV do site abriria sem as posições que ele acertou (10/11 13h: o 1º pacote saiu sem o arquivo)
@@ -424,18 +403,6 @@ t('controle: o mapa da pista de volta na visão da TV web reprova', !!mapaDeVolt
 const telaTabMelhores = fonteTela.replace('var vsT = ult ? (t.ultimas || []) : (t.cinco || []).slice();', 'var vsT = (t.cinco || []).slice();');
 t('controle: tabela das 5 melhores no modo 5 últimas reprova', telaTabMelhores !== fonteTela && !ultTela(montarTela(telaTabMelhores)));
 
-// app: o mesmo 3º modo, pelas listas da conta (a conta não mora lá)
-const appUlt = (tela, modelo) => /let ultimas: \[Int\]\?/.test(modelo) && /let cinco: Caixa\?; let ultimas: Caixa\?/.test(modelo)
-  && tela.includes('("calor", "Calor"), ("cinco", "5 melhores"), ("ultimas", "5 últimas"), ("ideal", "Ideal teórico")')
-  && tela.includes('if cam.ultimas { for x in t.ultimas ?? [] where !v.contains(x) { v.append(x) } }')                       // as 5 últimas, sem repetir
-  && tela.includes('todas.filter { lista.contains($0.volta) || $0.melhor }')                                               // A: as listas + a melhor
-  && tela.includes('if !calor && cam.ultimas { cxs.append(c.ultimas ?? tudo) }')                                           // B enquadra as últimas
-  && tela.includes('return n.calor || n.cinco || n.ultimas ? n : self')                                                    // sempre 1 das 3 de passagens
-  && tela.includes('let titulo = ult ? "ÚLTIMAS"') && tela.includes('var vsT = ult ? (t.ultimas ?? []) : (t.cinco ?? [])')
-  && tela.includes('if ambas { for v in t.ultimas ?? [] where !vsT.contains(v) { vsT.append(v) } }');                      // juntas: melhores + últimas
-t('app: botão «5 últimas» como camada; A e B com as listas + a melhor; tabela «ÚLTIMAS» ou «MELHORES + ÚLT.» pela lista da conta', appUlt(swiftB, swiftCerebro));
-t('controle: app com a tabela das 5 melhores no modo 5 últimas reprova', !appUlt(swiftB.replace('var vsT = ult ? (t.ultimas ?? []) : (t.cinco ?? [])', 'var vsT = (t.cinco ?? [])'), swiftCerebro));
-t('controle: app que deixa desligar as 3 camadas de passagens reprova', !appUlt(swiftB.replace('return n.calor || n.cinco || n.ultimas ? n : self', 'return n'), swiftCerebro));
 
 // app: camada IDEAL TEÓRICO = t.gIdeal da conta (painel p1fast-ponto-ideal-teorico-1551 = A, 10/11 ~16h). A régua dos CAMPOS
 // nasce da FONTE: roda gIdealDoTrecho (a conta) com 6 passagens plantadas e exige que CADA chave que ela devolve (e as de
@@ -458,20 +425,6 @@ t('fonte da régua: a conta devolveu um G ideal que vale (topo, faixa, curva, ú
 t('app: struct GIdeal declara cada campo que a conta devolve (' + Object.values(chavesG).flat().length + ' campos)', faltamNoSwift(swiftCerebro).length === 0, faltamNoSwift(swiftCerebro));
 t('controle: GIdeal sem o campo kmhTopo reprova', faltamNoSwift(swiftCerebro.replace('let kmhTopo: Double?;', '')).includes('GIdeal.kmhTopo'));
 t('controle: Ultima sem o campo ganhoKmh reprova', faltamNoSwift(swiftCerebro.replace('let ganhoKmh: Double }', '}')).includes('Ultima.ganhoKmh'));
-const appTeo = (tela, modelo) => /let gIdeal: GIdeal\?/.test(modelo) && !/struct Teorico|let teorico:/.test(modelo)
-  && !/t\.teorico|mapa\.teorico|c\.teorico/.test(tela)
-  && (tela.match(/P\.losango\(/g) || []).length === 1                                                                          // só o da ponta da linha no B
-  && (tela.match(/let TE: PontoIdeal\.GIdeal\? = cam\.ideal && t\.gIdeal\?\.vale == true \? t\.gIdeal : nil/g) || []).length === 2   // B e tabela: só com topo
-  && tela.includes('"SAÍDA IDEAL " + numBR(kt, casas: 1) + " · G " + numBR(gt, casas: 2)') && tela.includes('P.linha(L, yt, W - R, yt, PI.teorico, 1.6, traco: [6, 4])')
-  && tela.includes('if cam.ideal, let gi = t.gIdeal {') && tela.includes('gi.vale ? "◆ G " + numBR(gi.gTopo, casas: 2) : "◆ \\(gi.n)/\\(gi.minimo)"')
-  && tela.includes('"aprendendo: \\(gi?.n ?? 0) de \\(gi?.minimo ?? 5) voltas válidas com G nesta curva"')
-  && tela.includes('Text("G no miolo " + numBR(gt, casas: 2))') && tela.includes('"faixa " + numBR(fx[0], casas: 2) + "–" + numBR(fx[1], casas: 2) + " G"')
-  && tela.includes('Text("G " + numBR(te.gTopo, casas: 2))') && tela.includes('Text(numBR(te.kmhTopo, casas: 1))');
-const parteA = (tela) => tela.slice(tela.indexOf('struct GraficoA'), tela.indexOf('struct GraficoB'));
-t('app: camada Ideal = G × saída (nada no A; B linha da saída ideal; mapa ◆ G ou ◆ n/5; cartão; linha IDEAL)', appTeo(swiftB, swiftCerebro) && !/cam\.ideal|gIdeal|teorico/.test(parteA(swiftB)));
-t('controle: app que ainda lê t.teorico reprova', !appTeo(swiftB.replace('if cam.ideal, let gi = t.gIdeal {', 'if cam.ideal, let gi = t.teorico {'), swiftCerebro));
-t('controle: losango de volta no A reprova', !appTeo(swiftB.replace('P.texto("A · ONDE FREOU', 'P.losango(0, 0, 9, PI.teorico)\n        P.texto("A · ONDE FREOU'), swiftCerebro));
-t('controle: B com a linha mesmo aprendendo (sem exigir vale) reprova', !appTeo(swiftB.replaceAll('let TE: PontoIdeal.GIdeal? = cam.ideal && t.gIdeal?.vale == true ? t.gIdeal : nil', 'let TE: PontoIdeal.GIdeal? = cam.ideal ? t.gIdeal : nil'), swiftCerebro));
 
 // COR do ideal teórico = VERMELHO (Flávio 10/11 ~17h: «a cor tem de ser vermelha»): a web (PI_IDEAL + CSS do cartão e da
 // linha IDEAL) e o app (PI.teorico) com o MESMO vermelho; nenhum dourado sobrando no ideal

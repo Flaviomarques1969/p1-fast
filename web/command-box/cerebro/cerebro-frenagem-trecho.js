@@ -17,8 +17,17 @@
 //   - ATAQUE = segundos da pisada até 80% do pico (≤ 0,25 s bom; > 0,40 s pisada tímida);
 //   - INÍCIO DA AÇÃO = voltando da pisada até o último cruzamento de −0,12 G (marcador de apoio; o oficial é a pisada);
 //   - ROLAGEM = o carro rolando sem freio e sem acelerar: do soltou até a retomada (> +0,08 G), em s e m
-//     (≤ 0,30 s troca de pedal normal; 0,30–0,60 s atenção; > 0,60 s ou > 15 m perda). Ponto rolando com G lateral
-//     acima de 85% do maior do trecho é meio de curva legítimo e não conta na rolagem «que custa»;
+//     (≤ 0,30 s troca de pedal normal; 0,30–0,60 s atenção; > 0,60 s ou > 15 m perda).
+//     ROLAGEM PONDERADA PELA FORÇA LATERAL (Flávio 11/11 ~10h45: «a rolagem [...] é feita de propósito por conta do
+//     deslocamento lateral do carro [...] ao invés de usar o freio, ele deixa a rolagem para apontar o carro», curva do
+//     Placar): o pneu tem uma aderência só, para frear OU virar. Cada instante rolando pesa pelo quanto do pneu está
+//     LIVRE: uso = G total (√(longitudinal² + lateral²), mediana de 5 leituras) ÷ a maior G total que o carro fez
+//     naquela curva na sessão (passagens válidas). peso = 1 − uso ÷ USO_DO_PNEU_CHEIO (0,85), entre 0 e 1: pneu a
+//     85% ou mais = o carro está apontando na força lateral, rolagem de propósito, custo zero; pneu folgado (reta, sem
+//     força lateral) = rolagem morta, custo cheio; no meio, proporcional. A rolagem que CUSTA (s e m) é a soma
+//     ponderada; o resto é «apontando» (rolagemApontandoS). Medido em 31/10: toda rolagem das 21 passagens tinha
+//     |G lateral| ≥ 0,5 G (média 0,7–1,1 G). Antes valia o corte seco «≥ 85% do maior G lateral» (o resto contava
+//     cheio, inclusive a entrada da curva com o carro já de lado) — versão anterior no git deste arquivo;
 //   - TEMPO DO TRECHO POR FASE (chegando, pressão, trail, rolagem, acelerando) — onde o tempo foi gasto;
 //   - os dois DESFECHOS do trecho: a volta de MELHOR SAÍDA (maior km/h de saída) e a de MELHOR TEMPO de passagem
 //     (menor tempo no trecho) — podem ser voltas diferentes; cada passagem diz a diferença para as duas;
@@ -50,7 +59,8 @@ export const QUADRATURA_FIRME = 0.75, QUADRATURA_HESITANTE = 0.6;
 export const ACAO_G = -0.12;              // início da ação: último cruzamento deste G antes da pisada
 export const MIN_TENDENCIA = 25;          // passagens válidas para virar regra (Flávio 09/11 23h4x: «mude a criação da regra para depois de 25 voltas válidas»; era 8)
 export const ROLAGEM_NORMAL_S = 0.3, ROLAGEM_PERDA_S = 0.6, ROLAGEM_PERDA_M = 15;
-export const MEIO_DE_CURVA_FRAC = 0.85;   // rolando com |G lateral| ≥ 85% do maior do trecho = meio de curva, não perda
+export const MEIO_DE_CURVA_FRAC = 0.85;   // |G lateral| ≥ 85% do maior do trecho = meio de curva (G no miolo do ideal teórico)
+export const USO_DO_PNEU_CHEIO = 0.85;    // rolando com o pneu a ≥ 85% da maior G total da curva = apontando, custo zero (11/11)
 export const SAIDA_VALE_FRAC = 0.03;      // melhor saída só vale com o tempo do trecho até +3% do melhor tempo
 export const IGUAL_M = FREOU_NO_PONTO_M, IGUAL_KMH = 0.5, IGUAL_S = 0.04;   // ruído: dentro disso = igual (metros = régua única de 5 m)
 export const G0 = 9.80665;
@@ -168,19 +178,20 @@ function medirPassagem(v, tr, i) {
   const tRet = fimRolM != null ? t(fimRolM) : null;
   const rolagemS = fimRolM != null && tSoltou != null && tRet != null ? r2(Math.max(0, tRet - tSoltou)) : null;
   const rolagemM = fimRolM != null ? r1(Math.max(0, fimRolM - soltouM)) : null;
-  // rolagem que custa: tira os pontos rolando em meio de curva (|G lateral| ≥ 85% do maior do trecho)
-  let rolagemCustaS = null;
+  // G TOTAL filtrado (mediana de 5, a mesma do pico): quanto do pneu está em uso, frear + virar. Sem G lateral medido,
+  // só o longitudinal (rolando ≈ 0 = pneu livre = custo cheio, a conta antiga sem desconto).
+  const gTot = comG.map(q => Math.hypot(q.gl, q.ga != null ? q.ga : 0));
+  const gTotF = gTot.map((x, k) => { const j = gTot.slice(Math.max(0, k - 2), k + 3).sort((a, b) => a - b); return j[Math.floor(j.length / 2)]; });
+  const gTotMax = gTotF.length ? Math.max(...gTotF) : null;
+  // amostras da rolagem (dt, dd, G total): o peso sai em ponderarRolagem, com a maior G total da CURVA (todas as passagens)
+  const amostrasRol = [];
   if (rolagemS != null) {
-    const gaMax = Math.max(0, ...comG.filter(q => q.ga != null).map(q => Math.abs(q.ga)));
-    const rol = comG.filter(q => mDe(q) >= soltouM && mDe(q) <= fimRolM);
-    let meio = 0;
-    for (let k = 0; k < rol.length - 1; k++) {
-      if (gaMax > 0 && rol[k].ga != null && Math.abs(rol[k].ga) >= gaMax * MEIO_DE_CURVA_FRAC) meio += Math.min(0.5, rol[k + 1].t - rol[k].t);
+    for (let k = 0; k < comG.length - 1; k++) {
+      const m = mDe(comG[k]);
+      if (m < soltouM || m > fimRolM) continue;
+      amostrasRol.push([Math.min(0.5, comG[k + 1].t - comG[k].t), Math.max(0, comG[k + 1].d - comG[k].d), gTotF[k]]);
     }
-    rolagemCustaS = r2(Math.max(0, rolagemS - meio));
   }
-  const nivelRolagem = rolagemS == null ? null
-    : (rolagemCustaS > ROLAGEM_PERDA_S || rolagemM > ROLAGEM_PERDA_M) ? 'perda' : rolagemCustaS > ROLAGEM_NORMAL_S ? 'atencao' : 'normal';
   const sustentou = intensidadeG != null && picoG ? r2(intensidadeG / picoG) : null;
   const ataqueS = qAtaque && tPisou != null ? r2(Math.max(0, qAtaque.t - tPisou)) : null;
   // tempo do trecho por fase: da linha de entrada (m 0) até a saída
@@ -199,7 +210,33 @@ function medirPassagem(v, tr, i) {
     nivelPisada: sustentou == null ? null : sustentou >= QUADRATURA_FIRME ? 'firme' : sustentou < QUADRATURA_HESITANTE ? 'hesitante' : 'media',
     ataqueS, nivelAtaque: ataqueS == null ? null : ataqueS <= ATAQUE_BOM_S ? 'bom' : ataqueS > ATAQUE_TIMIDO_S ? 'timido' : 'medio',
     perdeuKmh: pisouKmh != null && soltouKmh != null ? r1(pisouKmh - soltouKmh) : null,
-    rolagemS, rolagemM, rolagemCustaS, nivelRolagem, trail: !!f.trail, fases };
+    rolagemS, rolagemM, rolagemCustaS: null, rolagemCustaM: null, rolagemApontandoS: null, nivelRolagem: null,
+    trail: !!f.trail, fases, _rol: amostrasRol, _gTotMax: gTotMax };
+}
+
+/**
+ * ROLAGEM PONDERADA (11/11): com as passagens da curva medidas, a aderência de referência = a maior G total que o carro
+ * fez nesta curva nas voltas válidas (sem válida, em qualquer uma). Cada instante rolando custa (1 − uso ÷ 0,85),
+ * entre 0 e 1. Escreve rolagemCustaS/M, rolagemApontandoS e nivelRolagem em cada passagem; devolve a referência (G).
+ */
+export function ponderarRolagem(medidas) {
+  const comMax = medidas.filter(p => p._gTotMax != null);
+  const base = comMax.some(p => p.valida) ? comMax.filter(p => p.valida) : comMax;
+  const refG = base.length ? Math.max(...base.map(p => p._gTotMax)) : null;
+  for (const p of medidas) {
+    if (!p.freou || p.rolagemS == null || !Array.isArray(p._rol)) continue;
+    let s = 0, m = 0;
+    for (const [dt, dd, g] of p._rol) {
+      const peso = refG > 0 ? 1 - Math.min(1, g / (refG * USO_DO_PNEU_CHEIO)) : 1;
+      s += dt * peso; m += dd * peso;
+    }
+    p.rolagemCustaS = r2(Math.min(p.rolagemS, s));
+    p.rolagemCustaM = r1(Math.min(p.rolagemM, m));
+    p.rolagemApontandoS = r2(Math.max(0, p.rolagemS - p.rolagemCustaS));
+    p.nivelRolagem = (p.rolagemCustaS > ROLAGEM_PERDA_S || p.rolagemCustaM > ROLAGEM_PERDA_M) ? 'perda'
+      : p.rolagemCustaS > ROLAGEM_NORMAL_S ? 'atencao' : 'normal';
+  }
+  return refG == null ? null : r2(refG);
 }
 
 /** Reta de mínimos quadrados y = a + b·x; r = correlação. null com menos de 2 pontos ou x sem variação. */
@@ -296,6 +333,7 @@ export function analisarFrenagemPorTrecho(pacote) {
   lista.forEach((tr, i) => {
     if (tr.tipo !== 'curva') return;
     const medidas = voltasIn.map(v => medirPassagem(v, tr, i));
+    const aderenciaG = ponderarRolagem(medidas);   // rolagem ponderada pela força lateral (11/11)
     // desfechos do trecho: só passagens de volta VÁLIDA (volta de descarte não vira «melhor»)
     const comSaida = medidas.filter(p => p.valida && p.kmhSaida != null);
     const comTempo = medidas.filter(p => p.valida && p.tempoS != null);
@@ -328,7 +366,7 @@ export function analisarFrenagemPorTrecho(pacote) {
       }
       series.push({ volta: p.volta, pts });
     }
-    const passagens = medidas.map(({ rc, ...p }) => ({
+    const passagens = medidas.map(({ rc, _rol, _gTotMax, ...p }) => ({
       ...p,
       vsSaida: pSaida && p.freou ? { pisouM: r1(p.pisou.m - pSaida.pisou.m), foraDoPonto: freouForaDoPonto(p.pisou.m - pSaida.pisou.m), kmhSaida: p.kmhSaida != null ? r1(p.kmhSaida - pSaida.kmhSaida) : null,
         intensidadeG: p.intensidadeG != null && pSaida.intensidadeG != null ? r2(p.intensidadeG - pSaida.intensidadeG) : null,
@@ -358,7 +396,7 @@ export function analisarFrenagemPorTrecho(pacote) {
     // pior rolagem (item 4): a que mais custou, só quando passa da troca de pedal normal (anel vermelho)
     const rolou = frearam.filter(p => p.nivelRolagem === 'atencao' || p.nivelRolagem === 'perda');
     const pior = rolou.reduce((a, p) => (a == null || (p.rolagemCustaS ?? 0) > (a.rolagemCustaS ?? 0)
-      || ((p.rolagemCustaS ?? 0) === (a.rolagemCustaS ?? 0) && (p.rolagemM ?? 0) > (a.rolagemM ?? 0)) ? p : a), null);
+      || ((p.rolagemCustaS ?? 0) === (a.rolagemCustaS ?? 0) && (p.rolagemCustaM ?? 0) > (a.rolagemCustaM ?? 0)) ? p : a), null);
     for (const p of passagens) {
       p.forca = p.freou && p.intensidadeG != null ? r2(Math.min(1, Math.abs(p.intensidadeG) / FORCA_CHEIA_G)) : null;
       p.naFaixa = faixaAlvo && p.freou ? p.pisou.m >= faixaAlvo.deM - 1e-9 && p.pisou.m <= faixaAlvo.ateM + 1e-9 : null;
@@ -369,10 +407,11 @@ export function analisarFrenagemPorTrecho(pacote) {
     const leitura = {
       veredito: vereditoDoTrecho(tendencia, pTempo, pSaida, faixaAlvo, frearam.length),
       faixaAlvo,
-      piorRolagem: pior ? { volta: pior.volta, s: pior.rolagemCustaS, m: pior.rolagemM, nivel: pior.nivelRolagem } : null,
+      piorRolagem: pior ? { volta: pior.volta, s: pior.rolagemCustaS, m: pior.rolagemCustaM, nivel: pior.nivelRolagem,
+        totalS: pior.rolagemS, apontandoS: pior.rolagemApontandoS } : null,
       ultimaVolta: frearam.length ? Math.max(...frearam.map(p => p.volta)) : null,
     };
-    trechos.push({ i, nome: tr.nome, de: tr.de, ate: tr.ate,
+    trechos.push({ i, nome: tr.nome, de: tr.de, ate: tr.ate, aderenciaG,
       eixo: { deM, ateM, kmhMin: Number.isFinite(kmhMin) ? kmhMin : null, kmhMax: Number.isFinite(kmhMax) ? kmhMax : null,
         gMin: Number.isFinite(gMin) ? gMin : null, gMax: Number.isFinite(gMax) ? gMax : null },
       apiceM, saidaM: base ? base.saidaM : null,
@@ -440,16 +479,20 @@ export function rankingRolagem(fr) {
   const porCurva = fr.trechos.map(t => {
     const ps = t.passagens.filter(p => p.valida && p.freou && p.rolagemCustaS != null);
     const medianaS = ps.length ? r2(med(ps.map(p => p.rolagemCustaS))) : null;
-    const medianaM = ps.length ? r1(med(ps.map(p => p.rolagemM))) : null;
+    const medianaM = ps.length ? r1(med(ps.map(p => p.rolagemCustaM))) : null;
+    // rolagem TOTAL (sem ponderar) e a parte APONTANDO na força lateral: a tela mostra as duas (11/11)
+    const medianaTotalS = ps.length ? r2(med(ps.map(p => p.rolagemS))) : null;
+    const medianaApontandoS = ps.length ? r2(med(ps.map(p => p.rolagemApontandoS))) : null;
     const ult = ps.reduce((a, p) => (a == null || p.volta > a.volta ? p : a), null);
     const nivel = medianaS == null ? null : (medianaS > ROLAGEM_PERDA_S || medianaM > ROLAGEM_PERDA_M) ? 'perda' : medianaS > ROLAGEM_NORMAL_S ? 'atencao' : 'normal';
-    return { i: t.i, nome: t.nome, n: ps.length, medianaS, medianaM, nivel,
-      ultima: ult ? { volta: ult.volta, s: ult.rolagemCustaS, m: ult.rolagemM } : null };
+    return { i: t.i, nome: t.nome, n: ps.length, medianaS, medianaM, medianaTotalS, medianaApontandoS, aderenciaG: t.aderenciaG ?? null, nivel,
+      ultima: ult ? { volta: ult.volta, s: ult.rolagemCustaS, m: ult.rolagemCustaM, totalS: ult.rolagemS } : null };
   });
   porCurva.sort((a, b) => (b.medianaS == null ? -1 : b.medianaS) - (a.medianaS == null ? -1 : a.medianaS) || a.i - b.i);
   const comM = porCurva.filter(c => c.medianaS != null);
   return { ok: comM.length > 0, porCurva, somaS: comM.length ? r2(comM.reduce((s, c) => s + c.medianaS, 0)) : null,
+    somaTotalS: comM.length ? r2(comM.reduce((s, c) => s + (c.medianaTotalS || 0), 0)) : null, ponderada: true,
     metaS: ROLAGEM_NORMAL_S, perdaS: ROLAGEM_PERDA_S, perdaM: ROLAGEM_PERDA_M };
 }
 
-export default { analisarFrenagemPorTrecho, extratoFrenagem, juntarOutrasSessoes, rankingRolagem };
+export default { analisarFrenagemPorTrecho, extratoFrenagem, juntarOutrasSessoes, rankingRolagem, ponderarRolagem };

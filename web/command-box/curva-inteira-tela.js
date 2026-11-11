@@ -228,6 +228,8 @@ const ESTILO = '<style data-ci="estilo">' +
   ".cif-rol-t>i{position:absolute;left:0;top:0;bottom:0;min-width:6px;border-radius:7px;box-shadow:0 0 14px -2px var(--c);" +
     "background:linear-gradient(180deg,color-mix(in srgb,var(--c) 50%,#fff) 0,var(--c) 40%,color-mix(in srgb,var(--c) 52%,#000) 100%)}" +
   ".cif-rol-t>i::after{content:'';position:absolute;left:4px;right:4px;top:2px;height:2.5px;border-radius:2px;background:rgba(255,255,255,.5)}" +
+  ".cif-rol-t>b{position:absolute;left:0;top:0;bottom:0;min-width:6px;border-radius:7px;background:repeating-linear-gradient(135deg,rgba(245,240,224,.20) 0 3px,rgba(245,240,224,.06) 3px 6px);box-shadow:inset 0 0 0 1px rgba(245,240,224,.16)}" +
+  ".cif-rol-v small{font-size:.5em;font-weight:500;color:" + T3 + ";margin-left:.4em}.cif-rol-pe span b{display:inline-block;width:14px;height:7px;margin-right:5px;border-radius:3px;background:repeating-linear-gradient(135deg,rgba(245,240,224,.30) 0 3px,rgba(245,240,224,.08) 3px 6px)}" +
   ".cif-rol-t>u{position:absolute;top:-5px;bottom:-5px;width:2px;margin-left:-1px;border-radius:1px;background:#fff;box-shadow:0 0 7px rgba(255,255,255,.85)}" +
   ".cif-rol-v{grid-column:4;text-align:right;white-space:nowrap;font-size:clamp(16px,3.9cqw,22px);font-weight:700;letter-spacing:-.01em;color:var(--c)}.cif-rol-v i{font-style:normal;font-size:.74em;font-weight:500;margin-left:.22em;opacity:.75}" +
   ".cif-rol-v.q{font-size:11.5px;font-weight:500;letter-spacing:0;color:" + T3 + "}" +
@@ -523,14 +525,18 @@ function resumo(C, iSel) {
  * painel do mapa do Ponto ideal (`RL` = o `rolagem` que a Frenagem conta e o pacote repassa): uma linha por curva, na
  * ordem do pacote (maior rolagem em cima); o líquido do tubo = a mediana das voltas válidas (cor = nível), o traço
  * branco = a última volta, a linha verde = a meta (a troca de pedal). Aqui só escala de desenho e texto.
+ * 11/11 (rolagem PONDERADA pela força lateral, conta em cerebro-frenagem-trecho.js): o líquido é só a rolagem que CUSTA; a
+ * faixa hachurada clara atrás dele vai até a rolagem TOTAL (medianaTotalS) — a diferença é o tempo rolando com o carro
+ * apontando na força lateral (de propósito, sem custo). Escala = a maior rolagem total da tela.
  */
 function painelRolagem(RL, iSel, trechos) {
   const temRL = !!(RL && RL.ok && Array.isArray(RL.porCurva) && RL.porCurva.length);
   let h = '<div class="cif cif-b" data-ci="rolagem" data-ci-rol="' + (temRL ? 'ok' : 'vazio') + '"><div class="cif-topo"><span class="cif-tit">Rolagem<b>onde focar</b></span>' +
-    (temRL && RL.somaS != null ? '<span class="cif-rol-um" data-ci="rol-soma">volta típica<b>' + n(RL.somaS, 1) + '<i>s</i></b><span class="cif-x4">rolando nas curvas</span></span>' : '') + '</div>';
+    (temRL && RL.somaS != null ? '<span class="cif-rol-um" data-ci="rol-soma">volta típica<b>' + n(RL.somaS, 1) + '<i>s</i></b>custando' +
+      (RL.somaTotalS != null ? '<span class="cif-x4"> de ' + n(RL.somaTotalS, 1) + ' s rolando nas curvas</span>' : '') + '</span>' : '') + '</div>';
   if (!temRL) return h + '<div class="cif-pe" style="padding:10px 0;font-size:13px" data-ci="rol-vazio">Sem rolagem medida ainda.</div></div>';
   // escala de desenho (a mesma do painel do Ponto ideal): o fim do tubo = a maior rolagem da tela, no mínimo 1 s
-  const mx = Math.max(1, RL.perdaS * 1.5, ...RL.porCurva.map(c => Math.max(c.medianaS || 0, c.ultima && c.ultima.s != null ? c.ultima.s : 0)));
+  const mx = Math.max(1, RL.perdaS * 1.5, ...RL.porCurva.map(c => Math.max(c.medianaS || 0, c.medianaTotalS || 0, c.ultima && c.ultima.s != null ? c.ultima.s : 0)));
   const X = (v) => pc(Math.max(0, Math.min(1, v / mx)));
   const N = RL.porCurva.length;
   h += '<div class="cif-rol-g" style="grid-template-rows:repeat(' + N + ',minmax(var(--rl,22px),1fr)) 17px" data-ci="rol-linhas" data-ci-rol-escala="' + mx + '">';
@@ -538,14 +544,17 @@ function painelRolagem(RL, iSel, trechos) {
     const lin = 'grid-row:' + (k + 1), sel = c.i === iSel, tem = c.medianaS != null;
     h += '<div class="cif-rol-l' + (sel ? ' sel' : '') + '" data-curva="' + trechos.findIndex(t => t.i === c.i) + '" data-ci-rol-curva="' + c.i + '" data-ci-rol-nivel="' + (c.nivel || '') + '" style="--c:' + (NIVEL[c.nivel] || T2) + '">' +
       '<i class="cif-rol-f" style="' + lin + '"></i><span class="cif-rol-k" style="' + lin + '">' + (k + 1) + '</span><b class="cif-rol-n" style="' + lin + '">' + esc(curto(c.nome)) + '</b>' +
-      '<span class="cif-rol-t" style="' + lin + '">' + (tem ? '<i style="width:' + X(c.medianaS) + '" data-ci-rol-barra="' + c.medianaS + '"></i>' : '') +
+      '<span class="cif-rol-t" style="' + lin + '">' + (tem && c.medianaTotalS != null && c.medianaTotalS > c.medianaS ? '<b style="width:' + X(c.medianaTotalS) + '" data-ci-rol-total="' + c.medianaTotalS + '"></b>' : '') +
+        (tem ? '<i style="width:' + X(c.medianaS) + '" data-ci-rol-barra="' + c.medianaS + '"></i>' : '') +
         (tem && c.ultima && c.ultima.s != null ? '<u style="left:' + X(c.ultima.s) + '" data-ci-rol-ultima="' + c.ultima.s + '"></u>' : '') + '</span>' +
-      (tem ? '<span class="cif-rol-v" style="' + lin + '" data-ci-rol-valor="' + c.i + '">' + n(c.medianaS, 2) + '<i>s</i></span>' : '<span class="cif-rol-v q" style="' + lin + '" data-ci-rol-valor="' + c.i + '">sem medida</span>') + '</div>';
+      (tem ? '<span class="cif-rol-v" style="' + lin + '" data-ci-rol-valor="' + c.i + '">' + n(c.medianaS, 2) + '<i>s</i>' +
+        (c.medianaTotalS != null && c.medianaTotalS > c.medianaS ? '<small class="cif-x4" data-ci-rol-de="' + c.medianaTotalS + '">de ' + n(c.medianaTotalS, 1) + '</small>' : '') + '</span>' : '<span class="cif-rol-v q" style="' + lin + '" data-ci-rol-valor="' + c.i + '">sem medida</span>') + '</div>';
   });
   // a meta atravessa todas as linhas, na coluna dos tubos; o nome dela fica numa linha própria embaixo
   h += '<span class="cif-rol-m" style="grid-row:1 / span ' + (N + 1) + '" data-ci="rol-meta" data-ci-rol-meta="' + RL.metaS + '"><i style="left:' + X(RL.metaS) + ';bottom:17px"></i><em style="left:' + X(RL.metaS) + '">meta ' + n(RL.metaS, 2) + ' s</em></span></div>';
   const niveis = [...new Set(RL.porCurva.map(c => c.nivel).filter(Boolean))];
   h += '<div class="cif-rol-pe" data-ci="rol-nota"><span>nem freando nem acelerando<span class="cif-x4"> · mediana das voltas válidas</span></span>' +
+    (RL.ponderada ? '<span data-ci="rol-apontando"><b></b>apontando na força lateral (não custa)</span>' : '') +
     ['normal', 'atencao', 'perda'].filter(q => niveis.includes(q)).map(q => '<span><i style="background:' + NIVEL[q] + '"></i>' + NIVEL_NOME[q] + '</span>').join('') +
     '<span><u></u>última volta</span></div>';
   return h + '</div>';

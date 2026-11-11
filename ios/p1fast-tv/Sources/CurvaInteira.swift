@@ -47,12 +47,14 @@ struct CurvaInteira: Decodable {
     let trechos: [Trecho]
     let top: [Foco]?
     let soma: Soma?
-    /// ROLAGEM · onde focar: o MESMO ranking que o Ponto ideal repassa (PontoIdeal.Rolagem)
+    /// ROLAGEM · onde focar: o MESMO ranking que o Ponto ideal repassa (PontoIdeal.Rolagem).
+    /// 11/11 (rolagem PONDERADA pela força lateral, cerebro-frenagem-trecho.js): medianaS / somaS = só a rolagem que CUSTA;
+    /// medianaTotalS / somaTotalS = a rolagem toda (a diferença é o carro apontando na força lateral, sem custo); ponderada = true.
     let rolagem: Rolagem?
     struct Rolagem: Decodable {
         struct Ult: Decodable { let volta: Int; let s: Double? }
-        struct Curva: Decodable { let i: Int; let nome: String; let medianaS: Double?; let nivel: String?; let ultima: Ult? }
-        let ok: Bool; let porCurva: [Curva]; let somaS: Double?; let metaS: Double; let perdaS: Double
+        struct Curva: Decodable { let i: Int; let nome: String; let medianaS: Double?; let medianaTotalS: Double?; let nivel: String?; let ultima: Ult? }
+        let ok: Bool; let porCurva: [Curva]; let somaS: Double?; let somaTotalS: Double?; let ponderada: Bool?; let metaS: Double; let perdaS: Double
     }
 
     enum Chave: String, CodingKey { case ok, motivo, igualS, minimo, nComparadas, trechos, top, soma, rolagem }

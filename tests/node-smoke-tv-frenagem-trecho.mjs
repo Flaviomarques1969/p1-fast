@@ -11,6 +11,7 @@
 // é um pulso de 5 leituras (−0,67/−0,78/−0,83/−0,79/−0,65) que a mediana de 5 mantém, e nas 27 freadas de 31/10 o filtro
 // só apara 0,03 a 0,14 G — o tranco agora é INJETADO nos pontos reais; (c) 31/10 não tem diferença de pisada entre 3 e
 // 5 m — a fronteira (5 no ponto, 5,1 fora) é provada na régua única que a conta chama.
+// 11/11: seção 9 = rolagem ponderada pela força lateral (controles: sem G lateral, sem o peso, limite 0,5).
 // Uso: node tests/node-smoke-tv-frenagem-trecho.mjs
 import { readFileSync, writeFileSync, unlinkSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
@@ -65,7 +66,11 @@ t('ao vivo (parada de 10,7 s ainda não contada): casa = conta ao vivo, e V4 ain
   && fr.voltas[3].descarte === 'resfriamento', [snapVivo.fresco, vivoConta.voltas[3].descarte, fr.voltas[3].descarte]);
 const v3 = pas(trecho(fr, 'CURVA 2'), 3);
 t('V3 Curva 2: pisou 38,2 m a 162,7 km/h (a TV mostra 38 m · 163 km/h)', v3 && v3.pisou.m === 38.2 && v3.pisou.kmh === 162.7, v3 && v3.pisou);
-t('V3 Curva 2: rolagem 1,72 s em 47 m, nível perda (a TV mostra 1,72 em vermelho)', v3 && v3.rolagemS === 1.72 && v3.rolagemM === 47 && v3.nivelRolagem === 'perda', v3 && [v3.rolagemS, v3.rolagemM, v3.nivelRolagem]);
+// 11/11 (rolagem ponderada pela força lateral, ordem do Flávio): a V3 rolou 1,72 s em 47 m, mas com o carro de lado
+// (pneu quase todo em uso virando) — só 0,07 s / 1,9 m custam; antes do 11/11 o nível era «perda» (corte seco de 85%)
+t('V3 Curva 2: rolou 1,72 s em 47 m; custa 0,07 s / 1,9 m, apontando 1,65 s, nível normal', v3 && v3.rolagemS === 1.72 && v3.rolagemM === 47
+  && v3.rolagemCustaS === 0.07 && v3.rolagemCustaM === 1.9 && v3.rolagemApontandoS === 1.65 && v3.nivelRolagem === 'normal',
+  v3 && [v3.rolagemS, v3.rolagemM, v3.rolagemCustaS, v3.rolagemCustaM, v3.rolagemApontandoS, v3.nivelRolagem]);
 t('V3 Curva 2: saída 112,0 km/h e 9,60 s = melhor saída e melhor tempo do trecho', v3 && v3.kmhSaida === 112 && v3.tempoS === 9.6
   && trecho(fr, 'CURVA 2').melhorSaida.volta === 3 && trecho(fr, 'CURVA 2').melhorTempo.volta === 3, v3 && [v3.kmhSaida, v3.tempoS]);
 t('V4 (resfriamento) não vira «melhor» em trecho nenhum', fr.trechos.every(x => (!x.melhorSaida || x.melhorSaida.volta !== 4) && (!x.melhorTempo || x.melhorTempo.volta !== 4)));
@@ -154,7 +159,9 @@ const piorOk = (f) => f.trechos.every(x => {
   const max = Math.max(...rol.map(p => p.rolagemCustaS ?? 0));
   return x.piorRolagem && (x.piorRolagem.nivel === 'atencao' || x.piorRolagem.nivel === 'perda') && x.piorRolagem.s === max;
 });
-t('pior rolagem = a que mais custou entre atenção/perda (Curva 2: V4 1,44 s)', piorOk(fr) && trecho(fr, 'CURVA 2').piorRolagem.volta === 4 && trecho(fr, 'CURVA 2').piorRolagem.s === 1.44, trecho(fr, 'CURVA 2').piorRolagem);
+t('pior rolagem = a que mais custou entre atenção/perda (Placar: V1 0,35 s; Curva 2 sem anel desde a ponderação de 11/11)', piorOk(fr)
+  && trecho(fr, 'CURVA DO PLACAR').piorRolagem && trecho(fr, 'CURVA DO PLACAR').piorRolagem.volta === 1 && trecho(fr, 'CURVA DO PLACAR').piorRolagem.s === 0.35
+  && trecho(fr, 'CURVA 2').piorRolagem == null, [trecho(fr, 'CURVA DO PLACAR').piorRolagem, trecho(fr, 'CURVA 2').piorRolagem]);
 const ROL = 'export const ROLAGEM_NORMAL_S = 0.3, ROLAGEM_PERDA_S = 0.6, ROLAGEM_PERDA_M = 15;';
 const tudoNormal = await contaDe([ROL, 'export const ROLAGEM_NORMAL_S = 99, ROLAGEM_PERDA_S = 99, ROLAGEM_PERDA_M = 999;']);
 const frN = tudoNormal.analisarFrenagemPorTrecho(pacote);
@@ -287,6 +294,34 @@ console.log('7. botão «todas as voltas» (item 8): outras sessões viram MAPA 
   t('régua do «só quem freou»: conta do repositório passa', soFreou(M));
   t('controle: extrato sem o filtro «freou» reprova', !soFreou(await contaDe(['.filter(p => p.freou && p.pisou && Number.isFinite(p.pisou.m))', '.filter(p => p.pisou && Number.isFinite(p.pisou.m))'])));
   t('o botão repinta a tela a cada sessão lida', mudancas >= IDS.length);
+}
+
+console.log('9. rolagem PONDERADA pela força lateral (Flávio 11/11: «a rolagem [...] é feita de propósito por conta do deslocamento lateral»)');
+{
+  const ehOk = (f) => f.trechos.every(x => x.passagens.every(p => !(p.freou && p.rolagemS != null) || (
+    p.rolagemCustaS >= 0 && p.rolagemCustaS <= p.rolagemS && p.rolagemCustaM >= 0 && p.rolagemCustaM <= p.rolagemM
+    && Math.abs(p.rolagemApontandoS - (p.rolagemS - p.rolagemCustaS)) < 0.011)));
+  t('toda passagem: 0 ≤ custa ≤ rolou (s e m) e apontando = rolou − custa', ehOk(fr));
+  t('aderência de referência por curva = a maior G total das válidas (31/10: 1,14 a 1,30 G)', fr.trechos.every(x => x.aderenciaG >= 1.14 && x.aderenciaG <= 1.3)
+    && trecho(fr, 'CURVA 2').aderenciaG === 1.3 && trecho(fr, 'CURVA DO PLACAR').aderenciaG === 1.26, fr.trechos.map(x => x.aderenciaG));
+  const RL = M.rankingRolagem(fr), pl = RL.porCurva.find(c => c.nome === 'CURVA DO PLACAR');
+  t('Placar: rolou 2,00 s (mediana) mas só 0,24 s custam — 1,78 s apontando com o carro de lado', pl && pl.medianaTotalS === 2 && pl.medianaS === 0.24 && pl.medianaApontandoS === 1.78, pl);
+  t('ranking ordena pela rolagem que CUSTA: "S" em 1º (0,34 s), soma 1,42 s de 9,72 s rolando', RL.ponderada === true && RL.porCurva[0].nome === 'CURVA "S"'
+    && RL.porCurva[0].medianaS === 0.34 && RL.somaS === 1.42 && RL.somaTotalS === 9.72, [RL.porCurva[0].nome, RL.somaS, RL.somaTotalS]);
+  // controle 1: sem força lateral (ga apagado) o pneu fica «livre» ao rolar e a rolagem volta a custar quase toda
+  const semLat = structuredClone(pacote); for (const v of semLat.voltas) for (const q of v.perfil || []) q.ga = null;
+  const v3s = pas(trecho(M.analisarFrenagemPorTrecho(semLat), 'CURVA 2'), 3);
+  t('controle: sem G lateral a V3 da Curva 2 custa ≥ 90% do que rolou e volta a «perda»', v3s && v3s.rolagemCustaS >= 0.9 * v3s.rolagemS && v3s.nivelRolagem === 'perda',
+    v3s && [v3s.rolagemS, v3s.rolagemCustaS, v3s.nivelRolagem]);
+  // controle 2: conta sem o peso (todo instante custa cheio) reprova a régua da V3 e do Placar
+  const semPeso = await contaDe(['const peso = refG > 0 ? 1 - Math.min(1, g / (refG * USO_DO_PNEU_CHEIO)) : 1;', 'const peso = 1;']);
+  const frSP = semPeso.analisarFrenagemPorTrecho(pacote), v3sp = pas(trecho(frSP, 'CURVA 2'), 3);
+  t('controle: sem o peso a V3 da Curva 2 custa 1,72 s (a régua de cima reprovaria)', v3sp && v3sp.rolagemCustaS === 1.72 && v3sp.nivelRolagem === 'perda', v3sp && v3sp.rolagemCustaS);
+  // controle 3: limite de uso do pneu na fonte (0,85) — com 0,5 quase tudo vira «apontando»; a régua lê a constante
+  t('limite de pneu cheio = 0,85 (USO_DO_PNEU_CHEIO, mesmo número do meio de curva antigo)', M.USO_DO_PNEU_CHEIO === 0.85);
+  const meio = await contaDe(['export const USO_DO_PNEU_CHEIO = 0.85;', 'export const USO_DO_PNEU_CHEIO = 0.5;']);
+  const v3m = pas(trecho(meio.analisarFrenagemPorTrecho(pacote), 'CURVA 2'), 3);
+  t('controle: com 0,5 a V3 custa menos (0 s) — a régua de 0,07 s reprovaria', v3m && v3m.rolagemCustaS < 0.07, v3m && v3m.rolagemCustaS);
 }
 
 console.log(`\n${ok} ok, ${fail} falha${fail === 1 ? '' : 's'}`);

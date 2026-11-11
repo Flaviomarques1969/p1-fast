@@ -153,13 +153,14 @@ struct TelaPontoIdeal: View {
             CaixaFreada(t: t, R: R, k: k, botaoFeita: { p in botaoFeita(p, R?.feita?.volta == p, k) })
                 .frame(width: 485 * k, height: 633 * k)
             if let tp {
+                // linhas da web: minmax(0, 1,06fr) · minmax(0, 1fr) · auto (as passagens: 4 linhas ≈ 124)
                 VStack(spacing: 12 * k) {
                     CaixaOndeFreou(tp: tp, igualS: P.igualS, feitaV: feitaV, modo: modo, k: k)
-                        .frame(maxHeight: .infinity).layoutPriority(1.06)
+                        .frame(height: (633 - 24 - 124) * 1.06 / 2.06 * k)
                     CaixaCompromisso(tp: tp, feitaV: feitaV, modo: modo, k: k)
-                        .frame(maxHeight: .infinity).layoutPriority(1)
+                        .frame(height: (633 - 24 - 124) / 2.06 * k)
                     FaixaPassagens(tp: tp, feitaV: feitaV, comps: R?.comps.map(\.volta) ?? [], modo: modo, k: k)
-                        .fixedSize(horizontal: false, vertical: true)
+                        .frame(height: 124 * k)
                 }
                 .frame(width: 430 * k, height: 633 * k)
             }
@@ -317,7 +318,7 @@ private struct CaixaFreada: View {
 
     /// quem é quem: MELHOR à esquerda, a escala no meio, FEITA e as voltas comparadas (botões) na linha de baixo, à direita
     private func quem(_ R: Papeis) -> some View {
-        let topo = max(1, ((R.fr.fMax ?? 0.8) + 0.05) * 5).rounded(.up) / 5
+        let topo = max(1, (((R.fr.fMax ?? 0.8) + 0.05) * 5).rounded(.up) / 5)
         return VStack(alignment: .trailing, spacing: 2 * k) {
             HStack(spacing: 0) {
                 id("MELHOR", "V\(R.melhor.volta)", CI.verde).frame(maxWidth: .infinity, alignment: .leading)
@@ -707,7 +708,7 @@ private func rotular(_ pts: [PontoQ], W: Double, H: Double, fixos: [CGRect], lev
 }
 
 /// o quadro de vidro dos dois gráficos: eixos à esquerda (38) e embaixo (20); desenho por `pintar` em unidades de 0 a 1
-private struct Quadro<Extra: View>: View {
+private struct QuadroCI<Extra: View>: View {
     let k: CGFloat
     var verdeNoCanto = false
     let pontos: [PontoQ]
@@ -789,7 +790,7 @@ private struct CaixaOndeFreou: View {
             }
         }
     }
-    @ViewBuilder private func grafico(_ mel: PontoIdeal.Melhor, _ ps: [PontoIdeal.Passagem], _ Q: VoltasPisada) -> some View {
+    private func grafico(_ mel: PontoIdeal.Melhor, _ ps: [PontoIdeal.Passagem], _ Q: VoltasPisada) -> some View {
         let td = tp.tendencia.curva != nil ? tp.tendencia : nil, fx = tp.faixa
         let dc: (PontoIdeal.Passagem) -> Double? = { p in p.curvaS.flatMap { c in mel.curvaS.map { c - $0 } } }
         var xs = ps.compactMap(\.pisouM), ys = [0, igualS]
@@ -806,7 +807,8 @@ private struct CaixaOndeFreou: View {
         let pts = ps.map { PontoQ(volta: $0.volta, papel: papelDe($0, Q, feitaV), x: lim(X($0.pisouM!)), y: lim(Y($0.deltaS!))) }
         let y0 = lim(Y(0))
         let caps = ps.filter { !$0.melhor }
-        Quadro(k: k, pontos: pts, fixos: { _, _ in [] }, leves: { W, H in caps.map { p in
+        return VStack(alignment: .leading, spacing: 0) {
+        QuadroCI(k: k, pontos: pts, fixos: { _, _ in [] }, leves: { W, H in caps.map { p in
             let x = lim(X(p.pisouM!)), y = lim(Y(p.deltaS!)); return CGRect(x: x * W - 5, y: min(y0, y) * H, width: 10, height: abs(y - y0) * H) } },
                pintar: { c, tam in
             let px: (Double) -> CGFloat = { CGFloat($0) * tam.width }, py: (Double) -> CGFloat = { CGFloat($0) * tam.height }
@@ -850,6 +852,7 @@ private struct CaixaOndeFreou: View {
         })
         legenda([(nil, "m da entrada × s acima da melhor"), (CI.laranja.opacity(0.5), "perdido na curva"), (CI.laranja, "na reta até " + curto(tp.ateNome)),
                  (CI.verde.opacity(0.6), td?.vale == true ? "faixa ideal" : "faixa da melhor ± 5 m")], k).lineLimit(2).padding(.top, 3 * k)
+        }
     }
 }
 
@@ -886,7 +889,7 @@ private struct CaixaCompromisso: View {
         let isoTxt = isos.filter { abs($0.0) >= 1e-9 && abs($0.0) <= 0.3 + 1e-9 && $0.1 > 0.1 && $0.1 < 0.86 }
         let yt = TE.map { lim(Y($0.kmhTopo!)) }
         let txtIdeal = TE.map { "SAÍDA IDEAL " + n($0.kmhTopo!, 1) + " · G " + n($0.gTopo ?? 0, 2) }
-        Quadro(k: k, verdeNoCanto: true, pontos: pts,
+        QuadroCI(k: k, verdeNoCanto: true, pontos: pts,
                fixos: { W, H in [CGRect(x: W - 78, y: 0, width: 78, height: 19)] + isoTxt.map { CGRect(x: $0.1 * W + 2, y: H - 16, width: 44, height: 16) } + (lugarIdeal(yt, txtIdeal, pts, W, H, isoTxt).map { [$0.1] } ?? []) },
                leves: { W, H in yt.map { [CGRect(x: 0, y: $0 * H - 3, width: W, height: 6)] } ?? [] },
                pintar: { g, tam in

@@ -777,16 +777,18 @@ console.log('8. rolagem · onde focar: o pacote é o MESMO do Ponto ideal e a te
 {
   const r2T = (v) => Math.round(v * 100) / 100;
   const fonteRol = FR.trechos.map(tf => { const ps = tf.passagens.filter(p => p.valida && p.freou && p.rolagemCustaS != null);
-    return { i: tf.i, nome: tf.nome, med: ps.length ? r2T(mediana(ps.map(p => p.rolagemCustaS))) : null, ult: ps.length ? ps.reduce((a, p) => (p.volta > a.volta ? p : a)).rolagemCustaS : null }; })
+    return { i: tf.i, nome: tf.nome, med: ps.length ? r2T(mediana(ps.map(p => p.rolagemCustaS))) : null,
+      tot: ps.length ? r2T(mediana(ps.map(p => p.rolagemS))) : null, ult: ps.length ? ps.reduce((a, p) => (p.volta > a.volta ? p : a)).rolagemCustaS : null }; })
     .sort((a, b) => (b.med == null ? -1 : b.med) - (a.med == null ? -1 : a.med) || a.i - b.i);
   /** lê o painel da rolagem de uma tela */
   const lerRol = (h) => {
     const esc = h.match(/data-ci="rol-linhas" data-ci-rol-escala="([\d.]+)"/), meta = h.match(/data-ci="rol-meta" data-ci-rol-meta="([\d.]+)"><i style="left:([\d.]+)%;bottom:17px"><\/i><em style="left:([\d.]+)%">([^<]*)<\/em>/);
     const linhas = [...h.matchAll(/<div class="cif-rol-l( sel)?" data-curva="(-?\d+)" data-ci-rol-curva="(\d+)" data-ci-rol-nivel="([^"]*)" style="--c:[^"]*">(.*?)<\/div>/g)].map(m => {
-      const mi = m[5], barra = mi.match(/<i style="width:([\d.]+)%" data-ci-rol-barra="([\d.]+)"><\/i>/), ult = mi.match(/<u style="left:([\d.]+)%" data-ci-rol-ultima="([\d.]+)"><\/u>/);
+      const mi = m[5], tot = mi.match(/<b style="width:([\d.]+)%" data-ci-rol-total="([\d.]+)"><\/b>/), barra = mi.match(/<i style="width:([\d.]+)%" data-ci-rol-barra="([\d.]+)"><\/i>/), ult = mi.match(/<u style="left:([\d.]+)%" data-ci-rol-ultima="([\d.]+)"><\/u>/);
       return { sel: !!m[1], curva: Number(m[2]), i: Number(m[3]), nivel: m[4], k: (mi.match(/<span class="cif-rol-k" style="[^"]*">(\d+)<\/span>/) || [])[1], nome: (mi.match(/<b class="cif-rol-n" style="[^"]*">([^<]*)<\/b>/) || [])[1],
         barraPc: barra ? Number(barra[1]) : null, barraV: barra ? Number(barra[2]) : null, ultPc: ult ? Number(ult[1]) : null, ultV: ult ? Number(ult[2]) : null,
-        valor: (mi.match(/data-ci-rol-valor="\d+">([^<]*)/) || [])[1], comS: /data-ci-rol-valor="\d+">[^<]*<i>s<\/i><\/span>/.test(mi) };
+        valor: (mi.match(/data-ci-rol-valor="\d+">([^<]*)/) || [])[1], comS: /data-ci-rol-valor="\d+">[^<]*<i>s<\/i>(<small[^>]*>[^<]*<\/small>)?<\/span>/.test(mi),
+        totPc: tot ? Number(tot[1]) : null, totV: tot ? Number(tot[2]) : null, de: (mi.match(/data-ci-rol-de="[\d.]+">([^<]*)<\/small>/) || [])[1] || null };
     });
     return { estado: (h.match(/data-ci="rolagem" data-ci-rol="([^"]*)"/) || [])[1], escala: esc ? Number(esc[1]) : null, linhas,
       meta: meta ? { v: Number(meta[1]), pc: Number(meta[2]), pcNome: Number(meta[3]), nome: meta[4] } : null, soma: (h.match(/data-ci="rol-soma">volta típica<b>([^<]*)<i>s<\/i><\/b>/) || [])[1] };
@@ -803,10 +805,13 @@ console.log('8. rolagem · onde focar: o pacote é o MESMO do Ponto ideal e a te
       if (x.med == null) { if (l.barraV != null || l.valor !== 'sem medida') e.push(onde + 'barra: sem medida na fonte e a tela mostra ' + l.valor); return; }
       if (l.barraV !== x.med || l.valor !== nn(x.med, 2) || !l.comS) e.push(onde + 'número: tela ' + l.valor + ' (barra ' + l.barraV + ') ≠ mediana da fonte ' + x.med);
       if (Math.abs(l.barraPc - 100 * Math.min(1, x.med / L.escala)) > PC) e.push(onde + 'barra: ' + l.barraPc + '% ≠ ' + (100 * x.med / L.escala).toFixed(2) + '% (mediana ÷ escala)');
+      // 11/11 rolagem ponderada: faixa clara até a rolagem TOTAL (mediana de rolagemS) e «de X» ao lado do número
+      if (x.tot > x.med && (l.totV !== x.tot || Math.abs(l.totPc - 100 * Math.min(1, x.tot / L.escala)) > PC || l.de !== 'de ' + nn(x.tot, 1)))
+        e.push(onde + 'total: faixa ' + l.totV + ' (' + l.totPc + '%, «' + l.de + '») ≠ rolagem total da fonte ' + x.tot);
       if (l.ultV !== x.ult || Math.abs(l.ultPc - 100 * Math.min(1, x.ult / L.escala)) > PC) e.push(onde + 'última: traço em ' + l.ultPc + '% (' + l.ultV + ' s) ≠ ' + (100 * x.ult / L.escala).toFixed(2) + '% (' + x.ult + ' s da última volta)');
       if (l.nivel !== (c && c.nivel || '')) e.push(onde + 'nível: ' + l.nivel + ' ≠ ' + (c && c.nivel) + ' do pacote');
     });
-    const maior = Math.max(RL.metaS, ...fonteRol.flatMap(x => [x.med || 0, x.ult || 0]));
+    const maior = Math.max(RL.metaS, ...fonteRol.flatMap(x => [x.med || 0, x.tot || 0, x.ult || 0]));
     if (L.escala < maior - 1e-9) e.push('escala: ' + L.escala + ' s corta a maior rolagem da tela (' + maior + ' s)');
     if (L.meta.v !== RL.metaS || Math.abs(L.meta.pc - 100 * RL.metaS / L.escala) > PC || L.meta.pcNome !== L.meta.pc || L.meta.nome !== 'meta ' + nn(RL.metaS, 2) + ' s') e.push('meta: ' + JSON.stringify(L.meta) + ' ≠ ' + RL.metaS + ' s do pacote');
     if (L.soma !== nn(fonteRol.reduce((s, x) => s + (x.med || 0), 0), 1)) e.push('soma: «' + L.soma + '» ≠ a soma das medianas da fonte (' + fonteRol.reduce((s, x) => s + (x.med || 0), 0).toFixed(2) + ' s)');
@@ -819,12 +824,16 @@ console.log('8. rolagem · onde focar: o pacote é o MESMO do Ponto ideal e a te
   const eR = tudoRol(htmlCurvaInteira, C), deR = (re) => eR.filter(x => re.test(x));
   t('rolagem: uma linha por curva, da maior rolagem para a menor, com o nome, o clique na curva certa e só a curva escolhida marcada', deR(/painel:|ordem:|linha:/).length === 0, deR(/painel:|ordem:|linha:/).slice(0, 3));
   t('rolagem: o número e o líquido do tubo = a MEDIANA das voltas válidas da fonte; o traço branco = a última volta; a cor = o nível do pacote', deR(/número:|barra:|última:|nível:/).length === 0, deR(/número:|barra:|última:|nível:/).slice(0, 3));
+  t('rolagem ponderada (11/11): faixa clara até a rolagem TOTAL da fonte e «de X s» ao lado do número (apontando na força lateral)',
+    deR(/total:/).length === 0 && fonteRol.some(x => x.tot > x.med), deR(/total:/).slice(0, 3));
   t('rolagem: a meta (' + nn(P.rolagem.metaS, 2) + ' s) no lugar certo da escala, a escala não corta nenhuma curva e a «volta típica» = a soma das medianas (' + nn(P.rolagem.somaS, 1) + ' s)', deR(/escala:|meta:|soma:/).length === 0, deR(/escala:|meta:|soma:/).slice(0, 3));
   // CONTROLES
   const mR1 = await telaMutada([["'<i style=\"width:' + X(c.medianaS) + '\"", "'<i style=\"width:' + X(c.ultima.s) + '\""]]);
   t('CONTROLE: o líquido do tubo com a última volta no lugar da mediana → a régua reprova', tudoRol(mR1.htmlCurvaInteira, C).some(x => /barra:/.test(x)));
-  const mR2 = await telaMutada([["n(c.medianaS, 2) + '<i>s</i></span>'", "n(c.ultima.s, 2) + '<i>s</i></span>'"]]);
+  const mR2 = await telaMutada([["n(c.medianaS, 2) + '<i>s</i>' +", "n(c.ultima.s, 2) + '<i>s</i>' +"]]);
   t('CONTROLE: o número da linha com a última volta no lugar da mediana → a régua reprova', tudoRol(mR2.htmlCurvaInteira, C).some(x => /número:/.test(x)));
+  const mRt = await telaMutada([["'<b style=\"width:' + X(c.medianaTotalS) + '\"", "'<b style=\"width:' + X(c.medianaS) + '\""]]);
+  t('CONTROLE: faixa da rolagem total desenhada no tamanho da que custa → a régua reprova', tudoRol(mRt.htmlCurvaInteira, C).some(x => /total:/.test(x)));
   const mR3 = await telaMutada([['RL.porCurva.forEach((c, k) => {', 'RL.porCurva.slice().reverse().forEach((c, k) => {']]);
   t('CONTROLE: linhas da menor rolagem para a maior → a régua reprova na ordem', tudoRol(mR3.htmlCurvaInteira, C).some(x => /ordem:/.test(x)));
   const mR4 = await contaMutada([['rolagem: ponto.rolagem || null };', 'rolagem: ponto.rolagem ? { ...ponto.rolagem, porCurva: ponto.rolagem.porCurva.slice().reverse() } : null };']]);

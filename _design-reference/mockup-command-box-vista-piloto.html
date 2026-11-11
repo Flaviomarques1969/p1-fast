@@ -10836,7 +10836,7 @@ html,body{
       h += lin('Duração', numBR(p.duracaoS, 2) + '<small> s · ' + numBR(p.duracaoM, 0) + ' m</small>',
         'pressão ' + numBR(p.pressaoS, 2) + ' s · trail ' + numBR(p.trailS, 2) + ' s · ' + numBR(p.pisou.kmh, 0) + ' → ' + numBR(p.soltou.kmh, 0) + ' km/h');
       h += lin('Rolagem', '<span class="' + (p.nivelRolagem === 'perda' ? 'tvv-ruim' : p.nivelRolagem === 'atencao' ? 'frx-atencao' : '') + '">' + numBR(p.rolagemS, 2) + '</span><small> s · ' + numBR(p.rolagemM, 0) + ' m · ' + nivR + '</small>',
-        'sem freio e sem acelerar, do soltou até voltar a acelerar' + (p.rolagemCustaS != null && p.rolagemS != null && p.rolagemCustaS < p.rolagemS - 0.05 ? ' (' + numBR(p.rolagemS - p.rolagemCustaS, 2) + ' s em meio de curva)' : ''));
+        'sem freio e sem acelerar, do soltou até voltar a acelerar' + (p.rolagemCustaS != null && p.rolagemS != null && p.rolagemCustaS < p.rolagemS - 0.05 ? ' · custou ' + numBR(p.rolagemCustaS, 2) + ' s; ' + numBR(p.rolagemS - p.rolagemCustaS, 2) + ' s apontando o carro na força lateral' : ''));
       h += '<div class="frx-duas">' +
         lin('Saída', numBR(p.kmhSaida, 1) + '<small> km/h</small>', ms ? '<b class="frx-ciano">melhor V' + ms.volta + '</b> ' + (ms.volta === sel ? '<span class="tvv-fraco">é esta</span>' : frDif(p.kmhSaida - ms.kmh, I.kmh, 1, ' km/h', false)) : '') +
         lin('Tempo no trecho', numBR(p.tempoS, 2) + '<small> s</small>', mt ? '<b class="frx-ouro">melhor V' + mt.volta + '</b> ' + (mt.volta === sel ? '<span class="tvv-fraco">é esta</span>' : frDif(p.tempoS - mt.s, I.s, 2, ' s', true)) : '') +
