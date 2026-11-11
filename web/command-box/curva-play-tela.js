@@ -50,13 +50,19 @@ export function alternarPlay(ms = (typeof performance !== 'undefined' ? performa
   return estado.tocando;
 }
 
-const ICONE_PLAY = '<svg viewBox="0 0 12 12" width="11" height="11" aria-hidden="true" data-cp-ic="play"><path d="M3 1.6v8.8l7.2-4.4z" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></svg>';
-const ICONE_PAUSE = '<svg viewBox="0 0 12 12" width="11" height="11" aria-hidden="true" data-cp-ic="pause"><path d="M3.6 1.8v8.4M8.4 1.8v8.4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>';
+const ICONE_PLAY = '<svg viewBox="0 0 12 12" width="12" height="12" aria-hidden="true" data-cp-ic="play"><path d="M3 1.6v8.8l7.2-4.4z" fill="currentColor" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"/></svg>';
+const ICONE_PAUSE = '<svg viewBox="0 0 12 12" width="12" height="12" aria-hidden="true" data-cp-ic="pause"><path d="M3.6 1.8v8.4M8.4 1.8v8.4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
 const ESTILO = '<style data-cp="estilo">' +
-  "[data-cp-play]{display:inline-flex!important;align-items:center;gap:7px;min-width:62px;justify-content:center;letter-spacing:.14em;font-weight:600}" +
+  // o botão PLAY tem de saltar aos olhos (Flávio 11/11, na 1ª versão: «Não encontrei o play aqui na tela» — ele saía cinza,
+  // com a cara de um nome de curva não escolhido, porque `.frx-trechos button` (all:unset) vencia o seletor de atributo).
+  // Seletor com a classe da barra para vencer o estilo da casa; dourado cheio = a ação principal da tela
+  ".frx-trechos button[data-cp-play]{display:inline-flex;align-items:center;gap:8px;padding:5px 16px 5px 13px;border-radius:999px;cursor:pointer;" +
+    "font-size:13px;font-weight:700;letter-spacing:.16em;color:#14110A;background:linear-gradient(180deg,#E8C766," + OURO + ");border:1px solid " + OURO + ";" +
+    "box-shadow:0 0 0 1px rgba(212,175,55,.25),0 0 18px rgba(212,175,55,.28)}" +
+  ".frx-trechos button[data-cp-play]:hover{filter:brightness(1.08)}" +
+  ".frx-trechos button[data-cp-play].cp-toca{color:#E8C766;background:rgba(212,175,55,.12);box-shadow:inset 0 0 0 1px " + OURO + "}" +
   "[data-cp-play] [data-cp-ic='pause'],[data-cp-play] .cp-rp{display:none}[data-cp-play].cp-toca [data-cp-ic='pause'],[data-cp-play].cp-toca .cp-rp{display:inline}" +
   "[data-cp-play].cp-toca [data-cp-ic='play'],[data-cp-play].cp-toca .cp-rl{display:none}" +
-  "[data-cp-play].cp-toca{background:rgba(212,175,55,.14);border-color:" + OURO + ";color:#E8C766}" +
   ".cp-on [data-ci='ci-barra']{visibility:hidden}" +
   ".cp-palco{position:absolute;z-index:3;pointer-events:none;font-family:'Inter','Helvetica Neue',sans-serif;font-variant-numeric:tabular-nums;color:" + T1 + "}" +
   ".cp-palco canvas{position:absolute;left:0;top:0;width:100%;height:100%}" +

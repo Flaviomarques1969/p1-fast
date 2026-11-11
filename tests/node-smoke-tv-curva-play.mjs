@@ -175,6 +175,12 @@ const fonteTela = readFileSync(new URL('../web/command-box/curva-play-tela.js', 
 const corpoBotao = fonteTela.slice(fonteTela.indexOf('export function botaoPlay'), fonteTela.indexOf('\n}\n', fonteTela.indexOf('export function botaoPlay')));
 t('o HTML do botão não lê o estado (fonte da tela)', !/estado\.(tocando|decorridoS)/.test(corpoBotao));
 t('controle: um botão que lesse estado.tocando seria pego', /estado\.(tocando|decorridoS)/.test(corpoBotao.replace("aria-label=\"Play\"", "aria-label=\"' + (estado.tocando ? 'Pause' : 'Play') + '\"")));
+// VISÍVEL (Flávio 11/11, 1ª versão: «Não encontrei o play aqui na tela»): o estilo do botão tem de vencer o da barra
+// (`.frx-trechos button{all:unset}`, especificidade 0,1,1) — seletor com a classe da barra + fundo dourado cheio
+// (as linhas do estilo vêm em pedaços «"…" +\n "…"»: a régua junta os pedaços antes de ler a regra inteira)
+const visivel = (src) => /\.frx-trechos button\[data-cp-play\]\{[^}]*background:linear-gradient/.test(src.replace(/"\s*\+\s*(\/\/[^\n]*\n\s*)*"/g, ''));
+t('o botão PLAY é dourado cheio e vence o estilo da barra (não some como nome de curva)', visivel(fonteTela));
+t('controle: o seletor antigo só de atributo ([data-cp-play]{...}) → REPROVA', !visivel(fonteTela.replace('".frx-trechos button[data-cp-play]{', '"[data-cp-play]{')));
 t('a tela não refaz conta de pista: só importa a conta do play', !/perfil\b|\.gl\b|idxP|tr\.de|tr\.ate/.test(fonteTela.replace(/\/\/.*$/gm, '')));
 
 // ── 4. o gancho na TV ──
