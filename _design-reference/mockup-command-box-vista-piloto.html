@@ -12321,6 +12321,39 @@ html,body{
   html.modo-tv.estudo-ponto .tvr-bts button{border-radius:12px!important;border:1px solid var(--ep-fio2)!important;background:linear-gradient(180deg,#0D0F15,#06070B)!important;
     box-shadow:var(--ep-luz)!important;}
   html.modo-tv.estudo-ponto .aq-stint{border-radius:14px!important;border-color:var(--ep-fio)!important;background:var(--ep-caixa)!important;}
+
+  /* ══ V2 (Flávio 11/11 15h37: «não vi mudança nenhuma [...] os números ali do lado da pista não estou conseguindo mais ver»):
+     a 1ª versão só trocou cor e acabamento; o que faz o Ponto ideal ser legível é o TAMANHO — títulos ≥ ~11 px e números
+     grandes. Aqui: os números ao lado da pista viram a coluna de marcos do Ponto (nome colorido em caixa-alta, número grande
+     em Inter forte), com o desenho da pista empurrado para a direita (onde havia ~60 px vazios; a pista não encolhe), e as
+     letras miúdas da tela sobem para o mínimo do Ponto. Medidas em px da tela ampliada 1,12× (visto na TV = ×1,12). ══ */
+  html.modo-tv.estudo-ponto [data-block-id="mapa"] svg{transform:translateX(56px);}
+  html.modo-tv.estudo-ponto .stage .aq-fnum{width:116px!important;height:216px!important;padding-top:2px;max-height:none!important;overflow:visible!important;display:flex!important;flex-direction:column;gap:0;}
+  html.modo-tv.estudo-ponto .aq-fnum .aq-fc{font:700 11.5px/1.2 var(--ep-sans)!important;letter-spacing:.14em!important;color:var(--ep-t1)!important;margin-bottom:10px;white-space:normal!important;}
+  html.modo-tv.estudo-ponto .aq-fnum .aq-fr{font:700 10px/1.2 var(--ep-sans)!important;letter-spacing:.2em!important;color:var(--ep-ouro)!important;margin-top:9px;margin-bottom:3px;}
+  html.modo-tv.estudo-ponto .aq-fnum .aq-fl{display:flex!important;align-items:baseline;gap:8px;white-space:nowrap;}
+  html.modo-tv.estudo-ponto .aq-fnum .aq-fa{font:700 26px/1.08 var(--ep-sans)!important;letter-spacing:-.025em!important;color:var(--ep-t1)!important;}
+  html.modo-tv.estudo-ponto .aq-fnum .aq-fm{font:600 13px/1 var(--ep-mono)!important;color:var(--ep-verde)!important;}
+  /* letras miúdas → mínimo do Ponto */
+  html.modo-tv.estudo-ponto .qc-rot{font-size:9.5px!important;letter-spacing:.12em!important;}
+  html.modo-tv.estudo-ponto .qv-h i{font-size:8.5px!important;}
+  html.modo-tv.estudo-ponto :is(.aq-cab>div,.aq-h){font-size:10px!important;letter-spacing:.14em!important;}
+  html.modo-tv.estudo-ponto .aq-tag i{font-size:8.5px!important;}
+  html.modo-tv.estudo-ponto .aq-lm{font-size:15px!important;}
+  html.modo-tv.estudo-ponto .aq-nome b{font-size:12px!important;letter-spacing:.04em!important;}
+  html.modo-tv.estudo-ponto .aq-nome span{font-size:10.5px!important;}
+  html.modo-tv.estudo-ponto .aq-nome em{font-family:var(--ep-sans)!important;font-size:9px!important;letter-spacing:.14em!important;}
+  html.modo-tv.estudo-ponto :is(.aq-pe span,.aq-soma,.aq-soma b){font-size:10px!important;}
+  html.modo-tv.estudo-ponto .fx-s{font-size:11px!important;}
+  html.modo-tv.estudo-ponto .fx-nomes span{font:600 9.5px var(--ep-sans)!important;letter-spacing:.12em!important;color:var(--ep-t2)!important;}
+  html.modo-tv.estudo-ponto .fx-pe span{font-size:8.5px!important;letter-spacing:0!important;}
+  /* a legenda já passava 42 px da caixa na tela de hoje: o vão entre os itens cai de 14 para 8 px */
+  html.modo-tv.estudo-ponto .fx-pe{gap:8px!important;}
+  html.modo-tv.estudo-ponto .fn-rot{font:600 8.5px var(--ep-sans)!important;letter-spacing:.16em!important;}
+  html.modo-tv.estudo-ponto .fn-base{font-size:8.5px!important;}
+  html.modo-tv.estudo-ponto .qv-l b{font-size:15px!important;line-height:1!important;}
+  html.modo-tv.estudo-ponto .aq-un{font-size:9.5px!important;}
+  html.modo-tv.estudo-ponto .brand .b-mark{font-size:9px!important;}
 </style>
 </body>
 </html>
