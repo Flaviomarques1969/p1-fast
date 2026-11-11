@@ -2,6 +2,8 @@
 // Conta: web/command-box/cerebro/cerebro-curva-play.js · desenho: web/command-box/curva-play-tela.js · gancho: mockup da TV.
 // Pedido do Flávio (11/11 ~11h27): botão único PLAY ↔ PAUSE, velocidade real, de 50 m antes da linha de entrada até 50 m
 // depois da linha de saída da curva; parado = a tela inteira.
+// 11/11 12h15/12h2x: o play anima o PRÓPRIO sólido do palco (mesma qualidade e tamanho — sem desenho próprio) e, no fim,
+// RECOMEÇA tocando até ele apertar PAUSE (seção 5).
 // Gravação REAL de 31/10 11h19 pelo MESMO caminho da tela do replay (carregarSessaoReplay → indexarSessao). Offline.
 //
 // A RÉGUA SAI DA FONTE, não do pacote sob prova:
@@ -19,7 +21,7 @@ import { carregarSessaoReplay } from '../web/command-box/replay-tv.js';
 import { indexarSessao } from '../web/command-box/cerebro/cerebro-replay.js';
 import { curvaInteiraDoPacote } from '../web/command-box/cerebro/cerebro-curva-inteira.js';
 import * as PLAY from '../web/command-box/cerebro/cerebro-curva-play.js';
-import { botaoPlay, alternarPlay, playAtivo, playTocando } from '../web/command-box/curva-play-tela.js';
+import { botaoPlay, alternarPlay, playAtivo, playTocando, segundoDoPlay } from '../web/command-box/curva-play-tela.js';
 
 let ok = 0, fail = 0;
 const t = (nome, cond, extra) => { if (cond) { ok++; console.log('  ok ', nome); } else { fail++; console.log('  FAIL', nome, extra !== undefined ? JSON.stringify(extra) : ''); } };
@@ -190,6 +192,38 @@ const gancho = (src) => /import \{ botaoPlay \} from '\/web\/command-box\/curva-
   /botoesDasVoltas\(ciModo\) \+ botaoPlay\(PGci, CI, i\)/.test(src) && /htmlCurvaInteira\(CI, i, \{/.test(src) && /CI = FRci \? curvaInteiraDoPacote\(PGci, FRci, P\)/.test(src);
 t('a TV põe o botão ao lado das voltas com a MESMA página e o MESMO pacote que a Curva inteira desenha', gancho(mock));
 t('controle: TV que passa outro pacote ao botão → REPROVA', !gancho(mock.replace('botaoPlay(PGci, CI, i)', 'botaoPlay(PGci, curvaInteiraDoPacote(PGci, FRci, P), i)')));
+
+// ── 5. o laço e o desenho no próprio palco (11/11 12h2x) ──
+console.log('\n5. fim = recomeça tocando até o PAUSE · o play anima o PRÓPRIO sólido');
+async function laco(mod) {
+  mod.botaoPlay(pagina, null, 0); mod.botaoPlay(pagina, C, i0);
+  mod.alternarPlay(0);
+  const a = mod.segundoDoPlay(5000, 10), b = mod.segundoDoPlay(10900, 10), tocandoB = mod.playTocando(), c = mod.segundoDoPlay(12900, 10);
+  mod.alternarPlay(13900); const d = mod.segundoDoPlay(30000, 10), pausado = !mod.playTocando();
+  mod.botaoPlay(pagina, null, 0);
+  return { a, b, tocandoB, c, d, pausado };
+}
+const L = await laco({ botaoPlay, alternarPlay, playTocando, segundoDoPlay });
+t('anda no relógio real (5 s → 5 s)', Math.abs(L.a - 5) < 1e-9, L);
+t('passou do fim + 0,8 s: RECOMEÇA do zero e continua tocando', L.b === 0 && L.tocandoB, L);
+t('2 s depois de recomeçar = 2 s (laço de verdade, não parado no fim)', Math.abs(L.c - 2) < 1e-9, L);
+t('PAUSE para o laço onde está (3 s), mesmo muito depois', Math.abs(L.d - 3) < 1e-9 && L.pausado, L);
+const DIRT = new URL('../web/command-box/', import.meta.url);
+async function telaMutada(de, para) {
+  if (!fonteTela.includes(de)) throw new Error('mutação não achou: ' + de);
+  const arq = new URL('.mut-curva-play-tela-' + process.pid + '.js', DIRT);
+  writeFileSync(arq, fonteTela.replace(de, para));
+  try { return await import(arq.href); } finally { unlinkSync(arq); }
+}
+const MFIM = await telaMutada('if (estado.tocando && agoraS(ms) >= fimS + FIM_SEGURA_S) estado.inicioMs = ms;', 'if (estado.tocando && agoraS(ms) >= fimS + FIM_SEGURA_S) { parar(); return 0; }');
+const LF = await laco(MFIM);
+t('controle: no fim voltar à tela inteira (parar) → REPROVA', !(LF.b === 0 && LF.tocandoB && Math.abs(LF.c - 2) < 1e-9), LF);
+// o desenho: nada de tela própria (canvas) — o play recorta o svg do sólido do palco e lê a escala do próprio palco
+const semCodigo = (src) => src.replace(/(^|[^:])\/\/.*$/gm, '$1');   // comentário sim; o // de «http://» não
+const noPalco = (src) => { const c = semCodigo(src); return !/canvas|getContext/.test(c) && /svg\[data-pix="ci-barra"\]/.test(c) && /clipPath/.test(c) && /data-ci-janela/.test(c) && !/visibility:hidden\}[^"]*ci-barra|\[data-ci='ci-barra'\]\{visibility:hidden/.test(c); };
+t('o play anima o PRÓPRIO sólido do palco (recorte no svg dele, escala dele; sem canvas, sem esconder o palco)', noPalco(fonteTela));
+t('controle: desenho próprio em canvas → REPROVA', !noPalco(fonteTela.replace("const SVGNS = 'http://www.w3.org/2000/svg';", "const SVGNS = 'http://www.w3.org/2000/svg'; const cv = document.createElement('canvas').getContext('2d');")));
+t('controle: esconder o palco para pôr outro no lugar → REPROVA', !noPalco(fonteTela.replace("\".cp-esc{", "\".cp-on [data-ci='ci-barra']{visibility:hidden}.cp-esc{")));
 
 console.log('\n' + (fail ? 'REPROVADO' : 'RESULTADO: APROVADO') + ' — ' + ok + ' ok, ' + fail + ' falha' + (fail === 1 ? '' : 's'));
 process.exit(fail ? 1 : 0);
