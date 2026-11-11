@@ -1,0 +1,189 @@
+// node-smoke-tv-curva-play.mjs — CATRACA do PLAY da aba Ponto ideal (11/11/2026).
+// Conta: web/command-box/cerebro/cerebro-curva-play.js · desenho: web/command-box/curva-play-tela.js · gancho: mockup da TV.
+// Pedido do Flávio (11/11 ~11h27): botão único PLAY ↔ PAUSE, velocidade real, de 50 m antes da linha de entrada até 50 m
+// depois da linha de saída da curva; parado = a tela inteira.
+// Gravação REAL de 31/10 11h19 pelo MESMO caminho da tela do replay (carregarSessaoReplay → indexarSessao). Offline.
+//
+// A RÉGUA SAI DA FONTE, não do pacote sob prova:
+//   · quais voltas tocam = as passagens que o «Formato da freada» desenha (pacote da Curva inteira, outro arquivo);
+//   · linhas de entrada/saída = varredura LINEAR do perfil da volta pela pista única (pagina.trechos.lista[i].de/.ate);
+//   · tempo, km/h e força de cada leitura = refeitos aqui do perfil (relógio do GPS da própria volta; mediana de 5 do −G);
+//   · marcos = os metros da Frenagem (no pacote da Curva inteira) e o segundo refeito aqui.
+// CONTROLES (a régua tem de REPROVAR): janela de 30 m; força crua sem mediana; relógio da melhor nas outras voltas;
+//   saída no lugar da entrada; botão com HTML que muda com o estado (faria a TV repintar a aba a cada clique).
+import { readFileSync, writeFileSync, unlinkSync } from 'node:fs';
+import { gunzipSync } from 'node:zlib';
+import { criarFrenagemDaSessao, criarPontoIdealDaSessao } from '../web/command-box/cerebro/cerebro-tv-visoes.js';
+import { criarCerebroGpsTv } from '../web/command-box/cerebro/cerebro-gps-tv.js';
+import { carregarSessaoReplay } from '../web/command-box/replay-tv.js';
+import { indexarSessao } from '../web/command-box/cerebro/cerebro-replay.js';
+import { curvaInteiraDoPacote } from '../web/command-box/cerebro/cerebro-curva-inteira.js';
+import * as PLAY from '../web/command-box/cerebro/cerebro-curva-play.js';
+import { botaoPlay, alternarPlay, playAtivo, playTocando } from '../web/command-box/curva-play-tela.js';
+
+let ok = 0, fail = 0;
+const t = (nome, cond, extra) => { if (cond) { ok++; console.log('  ok ', nome); } else { fail++; console.log('  FAIL', nome, extra !== undefined ? JSON.stringify(extra) : ''); } };
+
+const DIR = new URL('../web/command-box/cerebro/', import.meta.url);
+const fonteConta = readFileSync(new URL('cerebro-curva-play.js', DIR), 'utf8');
+async function contaMutada(trocas) {
+  let s = fonteConta;
+  for (const [de, para] of trocas) { if (!s.includes(de)) throw new Error('mutação não achou: ' + de); s = s.replace(de, para); }
+  const arq = new URL('.mut-curva-play-' + process.pid + '-' + Math.random().toString(36).slice(2) + '.js', DIR);
+  writeFileSync(arq, s);
+  try { return await import(arq.href); } finally { unlinkSync(arq); }
+}
+
+// ── a gravação de 31/10 pelo caminho da tela do replay ──
+const partes = JSON.parse(gunzipSync(readFileSync(new URL('../web/command-box/fixtures/volta-sozinha-2026-10-31/sessao-2026-10-31T14-19-34-408.json.gz', import.meta.url))).toString('utf8'));
+const linhas = [];
+for (const r of [...partes].sort((a, b) => a.parte - b.parte)) {
+  if (!r || r.parte === 0) continue;
+  const a = typeof r.amostras === 'string' ? JSON.parse(r.amostras) : r.amostras;
+  if (Array.isArray(a)) linhas.push(...a);
+}
+const { pontos } = await carregarSessaoReplay('sessao-2026-10-31T14-19-34-408', { baixarSessao: async () => linhas });
+const si = indexarSessao(pontos, () => criarCerebroGpsTv({ guardarVoltas: true, guardarPontos: true })).sessaoInteira;
+const casaF = criarFrenagemDaSessao(), casaP = criarPontoIdealDaSessao(casaF);
+const P = casaP.ler(si.cerebro, si.snap), FR = casaF.ler(si.cerebro, si.snap), pagina = casaF.pagina();
+const C = curvaInteiraDoPacote(pagina, FR, P);
+
+// ── RÉGUA PRÓPRIA (varredura linear, sem busca binária, sem arredondar) ──
+function em(perfil, d, campo) {
+  for (let k = 1; k < perfil.length; k++) {
+    const a = perfil[k - 1], b = perfil[k];
+    if (d >= a.d && d <= b.d) { if (a[campo] == null || b[campo] == null) return null; return b.d > a.d ? a[campo] + (b[campo] - a[campo]) * (d - a.d) / (b.d - a.d) : a[campo]; }
+  }
+  return null;
+}
+const primeiro = (perfil, alvo, de = 0) => { for (let k = de; k < perfil.length; k++) if (perfil[k].p >= alvo) return k; return -1; };
+const med = (xs) => { const a = xs.slice().sort((x, y) => x - y), k = a.length >> 1; return a.length % 2 ? a[k] : (a[k - 1] + a[k]) / 2; };
+function forcaRegua(perfil, k) {
+  const xs = [];
+  for (let j = k - 2; j <= k + 2; j++) { const q = perfil[j]; if (q && q.gl != null && q.z !== false) xs.push(-q.gl); }
+  return xs.length < 3 ? null : med(xs);
+}
+/** a régua de uma curva: janela, e por passagem a duração e as leituras de dentro */
+function regua(tC) {
+  const tr = pagina.trechos.lista[tC.i];
+  const lin = (volta) => {
+    const v = pagina.voltas.find((q) => q.n === volta); if (!v) return null;
+    const iE = primeiro(v.perfil, tr.de); if (iE < 0) return null;
+    const iS = primeiro(v.perfil, tr.ate, iE); if (iS < 0) return null;
+    return { perfil: v.perfil, dEnt: v.perfil[iE].d, dSai: v.perfil[iS].d };
+  };
+  const ref = tC.freada.passagens.find((p) => p.ref);
+  const LR = lin(ref.volta), saidaM = LR.dSai - LR.dEnt;
+  let deM = -50, ateM = saidaM + 50;
+  const Ls = tC.freada.passagens.map((p) => [p.volta, lin(p.volta)]).filter((x) => x[1]);
+  for (const [, L] of Ls) { deM = Math.max(deM, L.perfil[0].d - L.dEnt); ateM = Math.min(ateM, L.perfil[L.perfil.length - 1].d - L.dEnt); }
+  // a janela vai em décimos de metro, por DENTRO (começo para cima, fim para baixo) — o que a conta declara
+  deM = Math.ceil(deM * 10 - 1e-9) / 10; ateM = Math.floor(ateM * 10 + 1e-9) / 10;
+  const pass = Ls.map(([volta, L]) => {
+    const t0 = em(L.perfil, L.dEnt + deM, 't'), t1 = em(L.perfil, L.dEnt + ateM, 't');
+    const dentro = [];
+    L.perfil.forEach((q, k) => { if (q.d > L.dEnt + deM && q.d < L.dEnt + ateM) dentro.push({ s: q.t - t0, m: q.d - L.dEnt, kmh: q.kmh, f: forcaRegua(L.perfil, k) }); });
+    return { volta, dur: t1 - t0, dentro };
+  });
+  return { saidaM, deM, ateM, pass };
+}
+
+// ── 1. a conta nas curvas de 31/10 ──
+console.log('\n1. janela, voltas e leituras do play × a régua (gravação 31/10)');
+const okC = C.trechos.filter((x) => x.ok && x.freada);
+t('31/10 tem curvas com a freada desenhada (a régua não está cega)', okC.length >= 5, okC.length);
+function conferir(MOD, rot, so) {
+  let ruins = [];
+  for (const tC of okC) {
+    const X = MOD.playDaCurva(pagina, tC), R = regua(tC);
+    if (!X.ok) { ruins.push(tC.nome + ': ' + X.motivo); continue; }
+    if (!so || so === 'janela') {
+      if (Math.abs(X.deM - R.deM) > 0.051 || Math.abs(X.ateM - R.ateM) > 0.051) ruins.push(tC.nome + ' janela ' + X.deM + '..' + X.ateM + ' × ' + R.deM + '..' + R.ateM.toFixed(1));
+      if (Math.abs(X.saidaM - R.saidaM) > 0.06) ruins.push(tC.nome + ' saída ' + X.saidaM + ' × ' + R.saidaM);
+    }
+    if (!so || so === 'voltas') {
+      const vx = X.passagens.map((p) => p.volta).join(','), vr = tC.freada.passagens.map((p) => p.volta).join(',');
+      if (vx !== vr) ruins.push(tC.nome + ' voltas ' + vx + ' × ' + vr);
+    }
+    for (const p of X.passagens) {
+      const r = R.pass.find((q) => q.volta === p.volta); if (!r) { ruins.push(tC.nome + ' V' + p.volta + ' sem régua'); continue; }
+      if (!so || so === 'tempo') {
+        if (Math.abs(p.duracaoS - r.dur) > 0.002) ruins.push(tC.nome + ' V' + p.volta + ' duração ' + p.duracaoS + ' × ' + r.dur.toFixed(3));
+        if (p.pts[0].s !== 0 || Math.abs(p.pts[p.pts.length - 1].s - r.dur) > 0.002) ruins.push(tC.nome + ' V' + p.volta + ' pontas do relógio');
+        for (let k = 1; k < p.pts.length; k++) if (!(p.pts[k].s >= p.pts[k - 1].s && p.pts[k].m >= p.pts[k - 1].m)) { ruins.push(tC.nome + ' V' + p.volta + ' relógio/metro voltando em ' + k); break; }
+      }
+      const meio = p.pts.slice(1, -1);
+      if (meio.length !== r.dentro.length) { ruins.push(tC.nome + ' V' + p.volta + ' leituras ' + meio.length + ' × ' + r.dentro.length); continue; }
+      for (let k = 0; k < meio.length; k++) {
+        const a = meio[k], b = r.dentro[k];
+        if ((!so || so === 'tempo') && Math.abs(a.s - b.s) > 0.0006) { ruins.push(tC.nome + ' V' + p.volta + ' s[' + k + '] ' + a.s + ' × ' + b.s); break; }
+        if ((!so || so === 'kmh') && b.kmh != null && Math.abs(a.kmh - b.kmh) > 0.051) { ruins.push(tC.nome + ' V' + p.volta + ' kmh[' + k + ']'); break; }
+        if ((!so || so === 'forca') && ((a.f == null) !== (b.f == null) || (b.f != null && Math.abs(a.f - b.f) > 0.0006))) { ruins.push(tC.nome + ' V' + p.volta + ' f[' + k + '] ' + a.f + ' × ' + b.f); break; }
+      }
+      if (!so || so === 'marcos') {
+        const fm = tC.freada.passagens.find((q) => q.volta === p.volta).marcos;
+        for (const nome of ['pisou', 'soltou']) {
+          const mk = p.marcos[nome], mf = fm[nome];
+          if (!mk || mk.m !== mf.m) { ruins.push(tC.nome + ' V' + p.volta + ' ' + nome + ' metro'); continue; }
+          const sR = em(pagina.voltas.find((v) => v.n === p.volta).perfil, R.pass.length && regDEnt(tC, p.volta) + mf.m, 't') - em(pagina.voltas.find((v) => v.n === p.volta).perfil, regDEnt(tC, p.volta) + R.deM, 't');
+          if (Math.abs(mk.s - sR) > 0.011) ruins.push(tC.nome + ' V' + p.volta + ' ' + nome + ' segundo ' + mk.s + ' × ' + sR.toFixed(3));
+          const aqui = MOD.ondeNoSegundo(p, mk.s);
+          if (Math.abs(aqui.m - mf.m) > 1.5) ruins.push(tC.nome + ' V' + p.volta + ' onde no segundo do ' + nome + ' ' + aqui.m.toFixed(1) + ' × ' + mf.m);
+        }
+      }
+    }
+  }
+  return ruins;
+}
+function regDEnt(tC, volta) { const tr = pagina.trechos.lista[tC.i], v = pagina.voltas.find((q) => q.n === volta); return v.perfil[primeiro(v.perfil, tr.de)].d; }
+const ruins = conferir(PLAY, 'a conta');
+t('janela −50 m da entrada → saída +50 m, voltas da freada, relógio, km/h, força (mediana de 5) e marcos = a régua, nas ' + okC.length + ' curvas', ruins.length === 0, ruins.slice(0, 5));
+const X0 = PLAY.playDaCurva(pagina, okC[0]);
+t('a janela começa 50 m antes da entrada (31/10, ' + okC[0].nome + ')', X0.deM === -50, X0.deM);
+t('a melhor e a feita largam juntas: relógio 0 no começo da janela', X0.passagens.every((p) => p.pts[0].s === 0 && p.pts[0].m === X0.deM));
+t('duração do play em tempo real: 8 a 20 s por curva (31/10)', okC.every((tC) => PLAY.playDaCurva(pagina, tC).passagens.every((p) => p.duracaoS > 8 && p.duracaoS < 20)));
+
+console.log('\n2. CONTROLES da conta (a régua tem de reprovar)');
+const M30 = await contaMutada([['export const ANTES_M = 50;', 'export const ANTES_M = 30;']]);
+t('controle: janela de 30 m antes → REPROVA', conferir(M30, '', 'janela').length > 0);
+const MCRUA = await contaMutada([['  if (xs.length < 3) return null;\n  xs.sort', '  if (xs.length < 3) return null;\n  if (perfil[k] && perfil[k].gl != null) return r3(-perfil[k].gl);\n  xs.sort']]);
+t('controle: força crua (sem a mediana) → REPROVA', conferir(MCRUA, '', 'forca').length > 0);
+const MREL = await contaMutada([['const x = passagemNaJanela(L, deM, ateM); if (!x) continue;', 'const x0 = passagemNaJanela(L, deM, ateM), xr = passagemNaJanela(LR, deM, ateM); if (!x0 || !xr) continue; const x = { duracaoS: xr.duracaoS, pts: x0.pts.map((q, k) => ({ ...q, s: xr.pts[Math.min(k, xr.pts.length - 1)].s })) };']]);
+t('controle: relógio da melhor nas outras voltas → REPROVA', conferir(MREL, '', 'tempo').length > 0);
+const MSAI = await contaMutada([['const iE = idxP(perfil, tr.de); if (iE < 0) return null;\n  const iS = idxP(perfil, tr.ate, iE);', 'const iE0 = idxP(perfil, tr.de); if (iE0 < 0) return null;\n  const iE = idxP(perfil, tr.ate, iE0); if (iE < 0) return null;\n  const iS = idxP(perfil, tr.ate + 0.03, iE);']]);
+t('controle: entrada no lugar errado (a saída) → REPROVA', conferir(MSAI, '', 'janela').length > 0 || conferir(MSAI, '', 'marcos').length > 0);
+
+// ── 3. o botão e o relógio ──
+console.log('\n3. botão PLAY ↔ PAUSE');
+const tC0 = okC[0], i0 = C.trechos.indexOf(tC0);
+const h0 = botaoPlay(pagina, C, i0);
+t('o botão existe para curva com freada', /data-cp-play/.test(h0) && /PLAY/.test(h0) && /PAUSE/.test(h0));
+t('parado = tela inteira (play desligado ao abrir)', !playAtivo() && !playTocando());
+alternarPlay(1000);
+t('1º clique = toca', playTocando() && playAtivo());
+const h1 = botaoPlay(pagina, C, i0);
+t('HTML do botão NÃO muda com o estado (a TV não repinta a aba a cada clique)', h1 === h0);
+alternarPlay(3500);
+t('2º clique = pausa onde está (2,5 s guardados) e o botão volta a PLAY', !playTocando() && playAtivo());
+alternarPlay(10000);
+t('3º clique = continua dali (não volta ao começo)', playTocando());
+const iFora = C.trechos.findIndex((x) => !x.ok);
+if (iFora >= 0) t('curva sem pacote: sem botão e o play desliga', botaoPlay(pagina, C, iFora) === '' && !playAtivo());
+else t('curva sem pacote: sem botão (montado: pacote nulo)', botaoPlay(pagina, null, 0) === '' && !playAtivo());
+// controle: um botão que escreve o estado no HTML seria reprovado pela checagem de cima
+const fonteTela = readFileSync(new URL('../web/command-box/curva-play-tela.js', import.meta.url), 'utf8');
+const corpoBotao = fonteTela.slice(fonteTela.indexOf('export function botaoPlay'), fonteTela.indexOf('\n}\n', fonteTela.indexOf('export function botaoPlay')));
+t('o HTML do botão não lê o estado (fonte da tela)', !/estado\.(tocando|decorridoS)/.test(corpoBotao));
+t('controle: um botão que lesse estado.tocando seria pego', /estado\.(tocando|decorridoS)/.test(corpoBotao.replace("aria-label=\"Play\"", "aria-label=\"' + (estado.tocando ? 'Pause' : 'Play') + '\"")));
+t('a tela não refaz conta de pista: só importa a conta do play', !/perfil\b|\.gl\b|idxP|tr\.de|tr\.ate/.test(fonteTela.replace(/\/\/.*$/gm, '')));
+
+// ── 4. o gancho na TV ──
+console.log('\n4. gancho na aba Ponto ideal da TV');
+const mock = readFileSync(new URL('../_design-reference/mockup-command-box-vista-piloto.html', import.meta.url), 'utf8');
+const gancho = (src) => /import \{ botaoPlay \} from '\/web\/command-box\/curva-play-tela\.js';/.test(src) &&
+  /botoesDasVoltas\(ciModo\) \+ botaoPlay\(PGci, CI, i\)/.test(src) && /htmlCurvaInteira\(CI, i, \{/.test(src) && /CI = FRci \? curvaInteiraDoPacote\(PGci, FRci, P\)/.test(src);
+t('a TV põe o botão ao lado das voltas com a MESMA página e o MESMO pacote que a Curva inteira desenha', gancho(mock));
+t('controle: TV que passa outro pacote ao botão → REPROVA', !gancho(mock.replace('botaoPlay(PGci, CI, i)', 'botaoPlay(PGci, curvaInteiraDoPacote(PGci, FRci, P), i)')));
+
+console.log('\n' + (fail ? 'REPROVADO' : 'RESULTADO: APROVADO') + ' — ' + ok + ' ok, ' + fail + ' falha' + (fail === 1 ? '' : 's'));
+process.exit(fail ? 1 : 0);

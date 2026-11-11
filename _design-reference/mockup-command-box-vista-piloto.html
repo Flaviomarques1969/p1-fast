@@ -10389,6 +10389,7 @@ html,body{
     from '/web/command-box/cerebro/cerebro-tv-visoes.js';
   import { curvaInteiraDoPacote } from '/web/command-box/cerebro/cerebro-curva-inteira.js';
   import { htmlCurvaInteira, botoesDasVoltas, alternarModo, MODO_PADRAO } from '/web/command-box/curva-inteira-tela.js';
+  import { botaoPlay } from '/web/command-box/curva-play-tela.js';
   (function(){
     if(!window.__modoTv) return;
     var raiz = document.documentElement;
@@ -11340,10 +11341,14 @@ html,body{
       // dois. sendo que nos último 5 sempre fica a referência da melhor passagem.»): os botões «5 melhores» e «5 últimas» voltam
       // ao lado das curvas, depois de um filete, onde as camadas antigas ficavam; valem para as 3 peças da coluna do meio. Calor
       // e Ideal teórico continuam fora (ordem de 18h15). Desenho e regra: botoesDasVoltas / alternarModo (curva-inteira-tela.js).
-      h += '</div>' + botoesDasVoltas(ciModo) + (origem ? '<b data-pix="origem" style="color:#D4AF37;font-size:12.5px;letter-spacing:.06em;white-space:nowrap">' + esc(origem) + ' · sem carro na pista</b>' : '') + '</div>';
       var FD = origem ? fontesDoPontoDoDia(P) : null;
       var FRci = origem ? (FD ? FD.frenagem : null) : si ? frenagem.ler(si.cerebro, si.snap) : snap ? frenagem.ler(window.__tvGps.cerebroAtual && window.__tvGps.cerebroAtual(), snap) : null;
-      return h + htmlCurvaInteira(FRci ? curvaInteiraDoPacote(origem ? FD.pagina : frenagem.pagina(), FRci, P) : null, i, { ponto: P, modo: ciModo }) + '</div>';
+      var PGci = FRci ? (origem ? FD.pagina : frenagem.pagina()) : null, CI = FRci ? curvaInteiraDoPacote(PGci, FRci, P) : null;
+      // PLAY (Flávio 11/11 ~11h27: «não é replay, é um play [...] 50 metros antes do ponto de entrada até 50 metros depois do
+      // ponto de saída»): um botão só, PLAY ↔ PAUSE, depois das voltas — a conta e o desenho moram em cerebro-curva-play.js e
+      // curva-play-tela.js; aqui só se passa a MESMA página e o MESMO pacote da Curva inteira
+      h += '</div>' + botoesDasVoltas(ciModo) + botaoPlay(PGci, CI, i) + (origem ? '<b data-pix="origem" style="color:#D4AF37;font-size:12.5px;letter-spacing:.06em;white-space:nowrap">' + esc(origem) + ' · sem carro na pista</b>' : '') + '</div>';
+      return h + htmlCurvaInteira(CI, i, { ponto: P, modo: ciModo }) + '</div>';
     }
 
     // ── MOTOR ──
