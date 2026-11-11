@@ -75,6 +75,17 @@ struct ModoVoltas: Equatable {
     }
 }
 
+// MARK: - o canto do selo (11/11)
+
+/// Quanto o topo cede à direita para não passar por baixo do selo do canto (BotaoDoSelo: tamanho fixo, por cima do quadro).
+/// Foto do simulador, 11/11: «AGUARDANDO O CARRO» cobria «· sem carro na pista». `tela` = a largura que a visão recebe (a do
+/// quadro); `desenho` = 1389·k, centrado nela (a sobra de cada lado já afasta o topo do selo); `canto` = o que o selo ocupa a
+/// partir da borda direita do quadro (a TelaRaiz mede); `vao` = o espaço entre o fim do topo e o selo.
+func reservaDoSelo(tela: CGFloat, desenho: CGFloat, canto: CGFloat, vao: CGFloat) -> CGFloat {
+    guard canto > 0 else { return 0 }
+    return max(0, canto + vao - max(0, (tela - desenho) / 2))
+}
+
 // MARK: - a tela
 
 struct TelaPontoIdeal: View {
@@ -93,12 +104,15 @@ struct TelaPontoIdeal: View {
     @State private var feita: Int?
     @FocusState private var foco: Alvo?
     enum Alvo: Hashable { case curva(Int), modo(String), feita(Int) }
+    /// 11/11: o canto de cima à direita que o selo da TV ocupa (TelaRaiz mede; 0 = sem selo)
+    @Environment(\.cantoDoSelo) private var cantoDoSelo
 
     var body: some View {
         GeometryReader { g in
             let k = min(g.size.width / TelaPontoIdeal.largura, g.size.height / 720)
+            let reserva = reservaDoSelo(tela: g.size.width, desenho: TelaPontoIdeal.largura * k, canto: cantoDoSelo, vao: 18 * k)
             ZStack(alignment: .topLeading) {
-                if let p = ponto, p.ok, !p.trechos.isEmpty { conteudo(p, k) } else { vazio(k) }
+                if let p = ponto, p.ok, !p.trechos.isEmpty { conteudo(p, k, reserva) } else { vazio(k) }
             }
             .frame(width: TelaPontoIdeal.largura * k, height: 720 * k, alignment: .topLeading)
             .clipped()
@@ -122,10 +136,10 @@ struct TelaPontoIdeal: View {
 
     // topo 35 · grade 633: ESQUERDA 485 | MEIO 430 | DIREITA 370 (o que o grid da web dá na largura da caixa: 1,6fr ·
     // minmax(430px, 1,15fr) · minmax(370px, 1fr) com os 2 vãos de 12)
-    private func conteudo(_ p: PontoIdeal, _ k: CGFloat) -> some View {
+    private func conteudo(_ p: PontoIdeal, _ k: CGFloat, _ reserva: CGFloat) -> some View {
         let i = min(curvaSel ?? 0, p.trechos.count - 1)
         return VStack(alignment: .leading, spacing: 8 * k) {
-            topo(p, i, k)
+            topo(p, i, k, reserva)
             Group {
                 if let C = curva, C.ok, !C.trechos.isEmpty {
                     grade(C, p, i, k)
@@ -172,8 +186,9 @@ struct TelaPontoIdeal: View {
         }
     }
 
-    // topo: título · botões das curvas · filete · «5 melhores» «5 últimas» · selo do dia gravado
-    private func topo(_ p: PontoIdeal, _ i: Int, _ k: CGFloat) -> some View {
+    // topo: título · botões das curvas · filete · «5 melhores» «5 últimas» · selo do dia gravado; à direita, o canto do selo
+    // da TV fica livre (`reserva`, 11/11) — o filete de baixo continua de ponta a ponta
+    private func topo(_ p: PontoIdeal, _ i: Int, _ k: CGFloat, _ reserva: CGFloat) -> some View {
         HStack(alignment: .center, spacing: 18 * k) {
             Text("PONTO IDEAL DE FREADA").font(sans(15 * k, .semibold)).tracking(4.5 * k).foregroundColor(CI.ouro).fixedSize()
             HStack(spacing: 4 * k) {
@@ -189,14 +204,31 @@ struct TelaPontoIdeal: View {
             .padding(.leading, 14 * k)
             .overlay(alignment: .leading) { Rectangle().fill(Cor.filete).frame(width: max(1, k)) }
             if let o = origem {
-                Text(o + " · sem carro na pista").font(sans(12.5 * k, .bold)).tracking(0.75 * k)
-                    .foregroundColor(CI.ouro).lineLimit(1).fixedSize()
+                // 11/11: cabe em 1 linha (o desenho da web); senão em 2 («DIA 31/10 · 2 sessões» / «sem carro na pista»);
+                // senão em 2 encolhendo — nunca some nem passa por baixo do selo
+                ViewThatFits(in: .horizontal) {
+                    Text(o + " · sem carro na pista").font(sans(12.5 * k, .bold)).tracking(0.75 * k).lineLimit(1).fixedSize()
+                    origemEmDuas(o, k).fixedSize()
+                    origemEmDuas(o, k).minimumScaleFactor(0.6)
+                }
+                .foregroundColor(CI.ouro)
+                .layoutPriority(1)
             }
             Spacer(minLength: 0)
         }
+        .padding(.trailing, reserva)
         .frame(height: 27 * k)
         .padding(.bottom, 8 * k)
         .overlay(alignment: .bottom) { Rectangle().fill(Cor.filete).frame(height: max(1, k)) }
+    }
+
+    /// o selo do dia gravado em 2 linhas (o lugar do topo ficou estreito por causa do selo da TV)
+    private func origemEmDuas(_ o: String, _ k: CGFloat) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Text(o)
+            Text("sem carro na pista")
+        }
+        .font(sans(11 * k, .bold)).tracking(0.66 * k).lineLimit(1)
     }
 
     private func botaoTopo(_ alvo: Alvo, _ nome: String, _ ativo: Bool, _ k: CGFloat, _ acao: @escaping () -> Void) -> some View {

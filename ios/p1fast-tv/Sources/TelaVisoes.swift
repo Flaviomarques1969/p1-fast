@@ -10,6 +10,8 @@ import SwiftUI
 
 struct TelaRaiz: View {
     @ObservedObject var modelo: ModeloTV
+    /// 11/11: o canto de cima à direita que o selo ocupa (largura MEDIDA da pílula + a folga da direita), em pontos
+    @State private var cantoDoSelo: CGFloat = 0
     static let margemLado: CGFloat = 0.028   // 2,8% de cada lado (54 px em 1920); 08/11 foto da TV: «nas laterais ainda há espaço» (era 4,6%)
     /// quadro de desenho (mockup pv-arranjo .stage 1412×720) e a faixa das visões embaixo dele (52 = 42 da faixa + folgas)
     static let largura: CGFloat = 1468, altura: CGFloat = 761, faixa: CGFloat = 52   // 08/11: era 1412×720
@@ -40,6 +42,7 @@ struct TelaRaiz: View {
                         default: TelaGeral(modelo: modelo)
                         }
                     }
+                    .environment(\.cantoDoSelo, cantoDoSelo)
                     .frame(width: wq, height: hq)
                     .clipped()
                     // REPLAY (09/11): a barra do replay sobre o pé do quadro, como a .tvr-barra da TV do navegador
@@ -48,8 +51,13 @@ struct TelaRaiz: View {
                     }
                     // #cb-live-selo no modo TV: canto de cima à direita, tamanho fixo (22 px) como no navegador;
                     // desde 09/11 é botão: abre a janela «REPLAY · ESCOLHER» (ao vivo e no replay)
-                    BotaoDoSelo(modelo: modelo).padding(.top, 14).padding(.trailing, 18)
+                    // 11/11 (foto do simulador: «AGUARDANDO O CARRO» cobria «· sem carro na pista» no Ponto ideal): a largura do
+                    // selo muda com o texto do cérebro e NÃO escala com o quadro — mede a pílula de verdade e passa o canto às visões
+                    BotaoDoSelo(modelo: modelo)
+                        .background(GeometryReader { Color.clear.preference(key: LarguraDoSelo.self, value: $0.size.width) })
+                        .padding(.top, 14).padding(.trailing, 18)
                 }
+                .onPreferenceChange(LarguraDoSelo.self) { w in cantoDoSelo = w > 0 ? w + 18 : 0 }
                 .frame(width: wq, height: hq)
                 // 09/11 (teste do controle remoto): o quadro inteiro é uma seção de foco — subir das visões cai no selo
                 // (sozinho no canto, sem nada alinhado embaixo dele o foco nunca chegava: replay inalcançável ao vivo)
@@ -70,6 +78,21 @@ struct TelaRaiz: View {
         .background(Cor.fundo.ignoresSafeArea())
         // a TV do navegador usa a tela inteira; a margem em cima e embaixo sai sozinha da proporção
         .ignoresSafeArea()
+    }
+}
+
+/// 11/11: largura medida da pílula do selo (BotaoDoSelo) — a TelaRaiz lê e passa às visões como `cantoDoSelo`
+struct LarguraDoSelo: PreferenceKey {
+    static let defaultValue: CGFloat = 0
+    static func reduce(value: inout CGFloat, nextValue: () -> CGFloat) { value = max(value, nextValue()) }
+}
+/// 11/11: quanto do canto de cima à direita do quadro o selo ocupa, em pontos, medido da borda direita (0 = sem selo). O topo
+/// de cada visão cede esse canto (o selo fica por cima de tudo e tem tamanho fixo: não encolhe com o quadro).
+private struct ChaveCantoDoSelo: EnvironmentKey { static let defaultValue: CGFloat = 0 }
+extension EnvironmentValues {
+    var cantoDoSelo: CGFloat {
+        get { self[ChaveCantoDoSelo.self] }
+        set { self[ChaveCantoDoSelo.self] = newValue }
     }
 }
 

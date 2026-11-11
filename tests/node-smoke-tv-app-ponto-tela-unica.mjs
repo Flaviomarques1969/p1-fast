@@ -78,6 +78,7 @@ const swPecas = {
   Papeis: bloco(TELA, 'private struct Papeis {'),
   papeis: bloco(TELA, 'private func papeis('),
   PontoIdeal: bloco(CEREBRO, 'struct PontoIdeal: Decodable {'),
+  reservaDoSelo: bloco(TELA, 'func reservaDoSelo('),
 };
 const faltaSw = Object.entries(swPecas).filter(([, s]) => !s).map(([k]) => k);
 t('app: achei ModoVoltas, VoltasPisada, voltasDaPisada, papelDe, Papeis, papeis (TelaPontoIdeal.swift) e PontoIdeal (Cerebro.swift)', faltaSw.length === 0, faltaSw);
@@ -98,14 +99,27 @@ if (!faltaSw.length) {
     'let feita = comps.first { $0.volta == feitaPedida } ?? comps.first { $0.volta == fr.feita } ?? comps.last', 'let feita = comps.last; _ = feitaPedida')) + '\n';
   variantes += trocar('chave «trechos» trocada', CI_SW.replace(/^import Foundation$/m, '').replace(/CurvaInteira/g, 'CurvaInteiraChaveTrocada'),
     'case ok, motivo, igualS, minimo, nComparadas, trechos,', 'case ok, motivo, igualS, minimo, nComparadas, trechos = "trechos_x",') + '\n';
+  const rs = swPecas.reservaDoSelo;
+  variantes += trocar('topo sem reserva para o selo', rs.replace('func reservaDoSelo(', 'func reservaDoSeloSemReserva('),
+    'return max(0, canto + vao - max(0, (tela - desenho) / 2))', 'return 0') + '\n';
+  variantes += trocar('reserva sem descontar a sobra do desenho', rs.replace('func reservaDoSelo(', 'func reservaDoSeloSemSobra('),
+    'return max(0, canto + vao - max(0, (tela - desenho) / 2))', 'return canto + vao') + '\n';
 }
-t('controles: as 6 variantes erradas acharam o trecho exato no código do app', trocas.length === 6 && trocas.every(([, b]) => b), trocas.filter(([, b]) => !b).map(([n]) => n));
+t('controles: as 8 variantes erradas acharam o trecho exato no código do app', trocas.length === 8 && trocas.every(([, b]) => b), trocas.filter(([, b]) => !b).map(([n]) => n));
 
 const PRINCIPAL = String.raw`
 import Foundation
 func nul<T>(_ v: T?) -> Any { if let v { return v }; return NSNull() }
 func emJSON(_ o: Any) -> String { String(data: try! JSONSerialization.data(withJSONObject: o, options: [.fragmentsAllowed]), encoding: .utf8)! }
 let a = CommandLine.arguments
+if a.count > 1 && a[1] == "selo" {
+    // casos [tela, desenho, canto, vao] → a reserva do topo (a certa e as 2 variantes erradas)
+    let cs = try! JSONSerialization.jsonObject(with: Data(a[2].utf8)) as! [[Double]]
+    func r(_ f: (CGFloat, CGFloat, CGFloat, CGFloat) -> CGFloat) -> [Double] { cs.map { Double(f(CGFloat($0[0]), CGFloat($0[1]), CGFloat($0[2]), CGFloat($0[3]))) } }
+    print(emJSON(["certo": r { reservaDoSelo(tela: $0, desenho: $1, canto: $2, vao: $3) },
+                  "semReserva": r { reservaDoSeloSemReserva(tela: $0, desenho: $1, canto: $2, vao: $3) },
+                  "semSobra": r { reservaDoSeloSemSobra(tela: $0, desenho: $1, canto: $2, vao: $3) }])); exit(0)
+}
 if a.count > 1 && a[1] == "inicial" {
     let p = ModoVoltas.inicial(), c = ModoVoltasAbreCinco.inicial()
     print(emJSON(["padrao": ["cinco": p.cinco, "ultimas": p.ultimas], "abreCinco": ["cinco": c.cinco, "ultimas": c.ultimas]])); exit(0)
@@ -262,6 +276,26 @@ if (semSwift || !W || faltaSw.length || !trocas.every(([, b]) => b)) {
           [chaves(R.decod) === chaves(jsResumo), JSON.stringify(R.decod).slice(0, 200), JSON.stringify(jsResumo).slice(0, 200)]);
         t('controle: a chave «trechos» trocada decodifica sem curvas e reprova', R.trocadaN !== jsResumo.n, R.trocadaN);
       }
+      // ── o canto do selo (11/11, foto do simulador: «AGUARDANDO O CARRO» cobria «· sem carro na pista») ──
+      // geometria da FONTE: o quadro da TelaRaiz (largura × altura, margem do lado) numa TV 1920×1080 e numa tela mais larga
+      // que o desenho (sobra dos lados); selos de 200, 345 (o da foto) e 480 pontos + a folga de 18 da direita
+      const nQ = (re) => Number((VISOES.match(re) || [])[1]);
+      const QL = nQ(/static let largura: CGFloat = ([\d.]+), altura/), QA = nQ(/altura: CGFloat = ([\d.]+), faixa/), QF = nQ(/faixa: CGFloat = ([\d.]+)/), ML = nQ(/static let margemLado: CGFloat = ([\d.]+)/);
+      const LARG = Number((TELA.match(/static let largura: CGFloat = ([\d.]+)/) || [])[1]);
+      t('selo: medidas do quadro lidas da fonte (TelaRaiz ' + QL + '×' + QA + ' + ' + QF + ', margem ' + ML + '; desenho do Ponto ideal ' + LARG + ')', [QL, QA, QF, ML, LARG].every((v) => v > 0));
+      const quadros = [];
+      { const g = 1920 * (1 - 2 * ML), e = Math.min(g / QL, 1080 / (QA + QF)); quadros.push([QL * e, QA * e]); }
+      quadros.push([2000, 720], [1389, 720]);
+      const casosSelo = [];
+      for (const [W, H] of quadros) for (const s of [0, 200, 345, 480]) { const k = Math.min(W / LARG, H / 720); casosSelo.push([W, LARG * k, s ? s + 18 : 0, 18 * k]); }
+      const RS = rodar('selo', JSON.stringify(casosSelo));
+      // o topo vai até a borda direita do desenho (o filete de ponta a ponta); tem de acabar um vão antes do selo, sem ceder a mais
+      const seloBate = (res) => casosSelo.every(([W, D, c, v], j) => { const sobra = Math.max(0, (W - D) / 2), fim = sobra + D - res[j];
+        return c === 0 ? res[j] === 0 : fim <= W - c - v + 1e-6 && (res[j] === 0 || Math.abs(fim - (W - c - v)) < 1e-6); });
+      t('selo: o topo do Ponto ideal acaba um vão antes do selo em todas as telas e larguras de selo (' + casosSelo.length + ' casos), sem ceder a mais',
+        seloBate(RS.certo), casosSelo.map((c, j) => [c, RS.certo[j]]).slice(0, 4));
+      t('controle: o topo sem reserva (o defeito da foto) reprova', !seloBate(RS.semReserva));
+      t('controle: a reserva sem descontar a sobra do desenho reprova', !seloBate(RS.semSobra));
     }
   } finally { rmSync(dir, { recursive: true, force: true }); }
 }
@@ -447,6 +481,23 @@ t('controle: a tela desenhando com a pista (mapa) reprova', antigas(TELA + '\nle
 const passaCurva = (src) => /TelaPontoIdeal\(ponto: modelo\.ponto, curva: modelo\.curva\b/.test(src);
 t('TelaVisoes: a visão Ponto ideal recebe a Curva inteira do cérebro (curva: modelo.curva)', passaCurva(VISOES));
 t('controle: sem passar a curva reprova', !passaCurva(VISOES.replace('curva: modelo.curva', 'curva: nil')));
+
+// ════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
+// 5. O canto do selo ligado de ponta a ponta (11/11): a TelaRaiz MEDE o selo e passa às visões; o Ponto ideal cede o canto
+//    no topo e o texto do dia gravado cabe (1 linha → 2 linhas → 2 encolhendo). A conta da reserva é provada compilada (1.).
+// ════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
+const ligaSelo = (vis, tela) => { const cv = codigo(vis), ct = codigo(tela), e = [];
+  if (!/BotaoDoSelo\(modelo: modelo\)\s*\.background\(GeometryReader \{[^}]*LarguraDoSelo/.test(cv)) e.push('TelaRaiz não mede o selo');
+  if (!/\.onPreferenceChange\(LarguraDoSelo\.self\)\s*\{[^}]*cantoDoSelo = /.test(cv)) e.push('TelaRaiz não guarda a medida');
+  if (!/\.environment\(\\\.cantoDoSelo, cantoDoSelo\)/.test(cv)) e.push('as visões não recebem o canto');
+  if (!/@Environment\(\\\.cantoDoSelo\)/.test(ct)) e.push('o Ponto ideal não lê o canto');
+  if (!/reservaDoSelo\(tela: g\.size\.width, desenho: TelaPontoIdeal\.largura \* k, canto: cantoDoSelo/.test(ct)) e.push('a reserva não usa o canto medido');
+  if (!/\}\s*\.padding\(\.trailing, reserva\)\s*\.frame\(height: 27 \* k\)/.test(ct)) e.push('o topo não cede a reserva');
+  if (!/ViewThatFits\(in: \.horizontal\) \{[\s\S]{0,400}origemEmDuas\(o, k\)\.minimumScaleFactor/.test(ct)) e.push('o texto do dia não tem as 2 linhas');
+  return e; };
+t('selo: a TelaRaiz mede o selo e passa o canto; o topo do Ponto ideal cede o canto e o texto do dia cabe em 2 linhas', ligaSelo(VISOES, TELA).length === 0, ligaSelo(VISOES, TELA));
+t('controle: o topo sem «.padding(.trailing, reserva)» reprova', ligaSelo(VISOES, TELA.replace('.padding(.trailing, reserva)', '')).length > 0);
+t('controle: a TelaRaiz sem passar o canto às visões reprova', ligaSelo(VISOES.replace('.environment(\\.cantoDoSelo, cantoDoSelo)', ''), TELA).length > 0);
 
 console.log(`\nAPP · PONTO IDEAL (TELA ÚNICA): ${ok} ok, ${falha} falha`);
 process.exit(falha ? 1 : 0);
