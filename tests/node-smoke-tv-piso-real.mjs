@@ -172,10 +172,13 @@ const xNaRegua = (src) => /func x\(_ frac: Double, _ largura: CGFloat\) -> CGFlo
 t('carro e fantasma andam de lado na mesma régua da pista (x usa meiaCaminhoDoCarro = meia pista − meio Celta, 09/11)', xNaRegua(TELA));
 t('controle: a régua enxerga se o x voltar a sair da largura da faixa', !xNaRegua(TELA.replace(/PisoCorrendo\.meiaCaminhoDoCarro \* k \}/, '(largura / 2 - 9 * k) }')));
 // 09/11: as chamadas ganharam os parâmetros da curva (tracado/carroXY, curvaAlvo) e quebraram linha — a régua aceita o que vem depois
-const kmhDoQuadro = (src) => /PosicaoNaPista\(k: k, p: modelo\.posicao, parado: parado, kmh: modelo\.quadro\?\.kmh[,)]/.test(src)
+// 11/11 (Flávio: replay pausado → a faixa para também): o km/h do quadro passa pela trava replayParado (0 com o replay pausado)
+const kmhDoQuadro = (src) => /PosicaoNaPista\(k: k, p: modelo\.posicao, parado: parado, kmh: replayParado \? 0 : modelo\.quadro\?\.kmh[,)]/.test(src)
+  && /let replayParado = modelo\.replay\?\.barra\?\.tocando == false/.test(src)
   && /PisoCorrendo\(k: k, alvo: parado \? 0 : max\(0, kmh \?\? 0\), esteira: esteira[,)]/.test(src);
-t('o piso anda pelo km/h do quadro do cérebro (o mesmo do GPS) e para com o dado parado', kmhDoQuadro(TELA));
-t('controle: a régua enxerga se o piso deixar de receber o km/h', !kmhDoQuadro(TELA.replace(/kmh: modelo\.quadro\?\.kmh([,)])/, 'kmh: 80$1')));
+t('o piso anda pelo km/h do quadro do cérebro (o mesmo do GPS), para com o dado parado e com o replay pausado', kmhDoQuadro(TELA));
+t('controle: a régua enxerga se o piso deixar de receber o km/h', !kmhDoQuadro(TELA.replace(/kmh: replayParado \? 0 : modelo\.quadro\?\.kmh([,)])/, 'kmh: replayParado ? 0 : 80$1')));
+t('controle: a régua enxerga se a trava do replay pausado sair', !kmhDoQuadro(TELA.replace(/kmh: replayParado \? 0 : modelo\.quadro\?\.kmh/, 'kmh: modelo.quadro?.kmh')));
 const semReguaVelha = (src) => !/escala = 0\.22/.test(src) && !/profundidadePorK/.test(src);
 t('a régua antiga do piso (escala 0,22 · profundidadePorK) não voltou', semReguaVelha(TELA));
 t('controle: a régua enxerga a régua antiga se ela voltar', !semReguaVelha(TELA + '\n    static let profundidadePorK: CGFloat = 0.0223\n'));

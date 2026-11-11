@@ -11,7 +11,7 @@ import { readFileSync, existsSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
-import { cartaoDaVolta, planoDoStint, criarCerebroTvBlocosGps } from '../web/command-box/cerebro/cerebro-tv-blocos-gps.js';
+import { cartaoDaVolta, planoDoStint, planoNoDia, criarCerebroTvBlocosGps } from '../web/command-box/cerebro/cerebro-tv-blocos-gps.js';
 import { criarCerebroGpsTv, PARADO_KMH, SEM_DADO_MS } from '../web/command-box/cerebro/cerebro-gps-tv.js';
 import { amostrasDasPartes } from '../web/command-box/cerebro/volta-sozinha.js';
 import { pontosDaGravacao } from '../web/command-box/cerebro/cerebro-pagina-volta.js';

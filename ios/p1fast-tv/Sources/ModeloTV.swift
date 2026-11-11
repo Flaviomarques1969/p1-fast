@@ -530,7 +530,10 @@ final class ModeloTV: ObservableObject {
             guard let v3 = await vista(120, { !$0.tocar.stints.isEmpty }) else { return log("PAROU: a sessão não indexou") }
             log("sessão pronta \(Int(Date().timeIntervalSince(t0) * 1000)) ms depois do aperto; aviso agora: \(ocupadoReplay ?? "nenhum")")
             let voltas = v3.tocar.stints.flatMap { $0.voltas }
-            let n = (voltas.first { $0.marca?.t == "melhor" } ?? voltas.first)?.n ?? 1
+            // `-replay-volta <n>` (11/11, prova do cartão RESFRIAMENTO na última volta do plano): toca essa volta em vez da melhor
+            let a = ProcessInfo.processInfo.arguments
+            let pedida = a.firstIndex(of: "-replay-volta").flatMap { $0 + 1 < a.count ? Int(a[$0 + 1]) : nil }
+            let n = pedida ?? (voltas.first { $0.marca?.t == "melhor" } ?? voltas.first)?.n ?? 1
             acaoEscolha("volta", n: n)
             guard await vista(10, { $0.pe.tocar != nil }) != nil else { return log("PAROU: a volta V\(n) não marcou") }
             log("tocar V\(n)")
