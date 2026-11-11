@@ -240,7 +240,9 @@ struct TelaPontoIdeal: View {
         let R = t.ok ? papeis(t, feita) : nil
         let feitaV = R?.feita?.volta
         return HStack(alignment: .top, spacing: 12 * k) {
-            CaixaFreada(t: t, R: R, k: k, botaoFeita: { p in botaoFeita(p, R?.feita?.volta == p, k) })
+            CaixaFreada(t: t, R: R, k: k, botaoFeita: { p in botaoFeita(p, R?.feita?.volta == p, k) },
+                        vista: vista, botaoVista: { q in botaoVista(q, k) },
+                        play: play, tocando: play.ativo ? tocaAgora : nil)
                 .frame(width: 485 * k, height: 633 * k)
             if let tp {
                 // linhas da web: minmax(0, 1,06fr) · minmax(0, 1fr) · auto (as passagens: 4 linhas ≈ 124)
@@ -279,16 +281,12 @@ struct TelaPontoIdeal: View {
             }
             .padding(.leading, 14 * k)
             .overlay(alignment: .leading) { Rectangle().fill(Cor.filete).frame(width: max(1, k)) }
-            if let o = origem {
-                // 11/11: cabe em 1 linha (o desenho da web); senão em 2 («DIA 31/10 · 2 sessões» / «sem carro na pista»);
-                // senão em 2 encolhendo — nunca some nem passa por baixo do selo
-                ViewThatFits(in: .horizontal) {
-                    Text(o + " · sem carro na pista").font(sans(12.5 * k, .bold)).tracking(0.75 * k).lineLimit(1).fixedSize()
-                    origemEmDuas(o, k).fixedSize()
-                    origemEmDuas(o, k).minimumScaleFactor(0.6)
-                }
-                .foregroundColor(CI.ouro)
-                .layoutPriority(1)
+            // 11/11: o PLAY ↔ PAUSE depois dos modos, com o mesmo filete (botaoPlay da web: só quando a curva escolhida tem conta).
+            // O selo do dia gravado saiu daqui: mora na linha fina acima do título (linhaDaOrigem).
+            if let C = curva, C.ok, C.trechos.indices.contains(min(i, C.trechos.count - 1)), C.trechos[min(i, C.trechos.count - 1)].ok {
+                botaoPlay(k)
+                    .padding(.leading, 14 * k)
+                    .overlay(alignment: .leading) { Rectangle().fill(Cor.filete).frame(width: max(1, k)) }
             }
             Spacer(minLength: 0)
         }
@@ -298,13 +296,57 @@ struct TelaPontoIdeal: View {
         .overlay(alignment: .bottom) { Rectangle().fill(Cor.filete).frame(height: max(1, k)) }
     }
 
-    /// o selo do dia gravado em 2 linhas (o lugar do topo ficou estreito por causa do selo da TV)
-    private func origemEmDuas(_ o: String, _ k: CGFloat) -> some View {
-        VStack(alignment: .leading, spacing: 0) {
-            Text(o)
-            Text("sem carro na pista")
+    /// o botão PLAY ↔ PAUSE (.frx-trechos button[data-cp-play] da web, commit 875074ea2): a AÇÃO PRINCIPAL da barra — Flávio
+    /// 11/11, na 1ª versão cinza: «Não encontrei o play aqui na tela». Parado = pílula dourada CHEIA (degradê ouro claro → ouro,
+    /// texto escuro, triângulo cheio, brilho em volta); tocando = pílula VAZADA em dourado, duas barras, «PAUSE». O foco do
+    /// controle remoto ganha o anel claro dos outros botões.
+    private func botaoPlay(_ k: CGFloat) -> some View {
+        let focado = foco == .play, toca = play.tocando
+        return Button { alternarPlay() } label: {
+            HStack(spacing: 8 * k) {
+                Group {
+                    if toca {
+                        IconePlay(pausa: true).stroke(style: StrokeStyle(lineWidth: 2 * k, lineCap: .round))
+                    } else {
+                        ZStack {
+                            IconePlay(pausa: false).fill()
+                            IconePlay(pausa: false).stroke(style: StrokeStyle(lineWidth: 1.2 * k, lineJoin: .round))
+                        }
+                    }
+                }
+                .frame(width: 12 * k, height: 12 * k)
+                Text(toca ? "PAUSE" : "PLAY").font(sans(13 * k, .bold)).tracking(13 * 0.16 * k).lineLimit(1).fixedSize()
+            }
+            .foregroundColor(toca ? CI.ouroClaro : rgb(0x14, 0x11, 0x0A))
+            .padding(.vertical, 5 * k).padding(.leading, 13 * k).padding(.trailing, 16 * k)
+            .background(
+                Capsule().fill(toca ? AnyShapeStyle(CI.ouro.opacity(0.12))
+                                    : AnyShapeStyle(LinearGradient(colors: [CI.ouroClaro, CI.ouro], startPoint: .top, endPoint: .bottom)))
+                    .shadow(color: toca ? .clear : CI.ouro.opacity(0.28), radius: 9 * k)
+            )
+            .overlay(Capsule().stroke(CI.ouro, lineWidth: max(1, k)))
+            .overlay(Capsule().stroke(toca ? .clear : CI.ouro.opacity(0.25), lineWidth: max(1, k)).padding(-1 * k))
+            .overlay(Capsule().stroke(focado ? CI.t(0.9) : .clear, lineWidth: 2 * k).padding(-3 * k))
         }
-        .font(sans(11 * k, .bold)).tracking(0.66 * k).lineLimit(1)
+        .buttonStyle(EstiloSemPlaca())
+        .focused($foco, equals: .play)
+        .accessibilityIdentifier("ponto-play")
+        .accessibilityLabel(toca ? "Pause" : "Play")
+    }
+
+    /// os botões FORMA | TEMPO da caixa do formato da freada (.cif-vis da web): pílulas pequenas, a escolhida em dourado
+    private func botaoVista(_ q: String, _ k: CGFloat) -> AnyView {
+        let focado = foco == .vista(q), sel = vista == q
+        return AnyView(Button { vista = q } label: {
+            Text(q == "tempo" ? "TEMPO" : "FORMA").font(mono(11 * k, .semibold)).tracking(11 * 0.12 * k)
+                .foregroundColor(sel ? CI.ouro : (focado ? CI.t1 : CI.t2)).lineLimit(1).fixedSize()
+                .padding(.vertical, 2 * k).padding(.horizontal, 10 * k)
+                .background(Capsule().fill(sel ? CI.ouro.opacity(0.14) : (focado ? CI.t(0.06) : .clear)))
+                .overlay(Capsule().stroke(focado ? CI.t(0.9) : (sel ? CI.ouro.opacity(0.6) : CI.t(0.15)), lineWidth: (focado ? 2 : 1) * k))
+        }
+        .buttonStyle(EstiloSemPlaca())
+        .focused($foco, equals: .vista(q))
+        .accessibilityIdentifier("ponto-vista-" + q))
     }
 
     private func botaoTopo(_ alvo: Alvo, _ nome: String, _ ativo: Bool, _ k: CGFloat, _ acao: @escaping () -> Void) -> some View {
@@ -402,17 +444,34 @@ private struct CaixaFreada: View {
     let R: Papeis?
     let k: CGFloat
     let botaoFeita: (Int) -> AnyView
+    /// 11/11: «forma» (o sólido no tubo) | «tempo» (a linha do tempo da freada) — o estado mora na tela, os botões também
+    let vista: String
+    let botaoVista: (String) -> AnyView
+    /// 11/11: o relógio do PLAY e o que ele toca (nil = parado: o palco da forma inteiro, como sempre)
+    let play: EstadoPlay
+    let tocando: Tocando?
 
     var body: some View {
         Caixa(k: k, padTopo: 14, padLado: 20, padBaixo: 11, brilho: R?.feita == nil ? CI.verde : CI.laranja) {
             VStack(alignment: .leading, spacing: 0) {
-                titulo("Formato da freada", t.nome, k).lineLimit(1).padding(.bottom, 9 * k)
+                cabeca.padding(.bottom, 9 * k)
                 if let R {
                     quem(R).padding(.bottom, 4 * k)
-                    PalcoFreada(R: R, k: k).frame(maxHeight: .infinity)
+                    Group {
+                        if vista == "tempo" {
+                            PalcoTempo(R: R, k: k).padding(.top, 2 * k).padding(.bottom, 4 * k)
+                        } else {
+                            // o PLAY anda por cima do palco da forma (cp-on da web: o palco fica invisível, não sai do lugar)
+                            ZStack {
+                                PalcoFreada(R: R, k: k).opacity(tocando == nil ? 1 : 0)
+                                if let T = tocando { PalcoPlay(T: T, play: play, k: k) }
+                            }
+                        }
+                    }
+                    .frame(maxHeight: .infinity)
                     numeros(R).padding(.top, 8 * k)
                     if let I = t.ideal { linhaIdeal(I).padding(.top, 8 * k) }
-                    Text("MELHOR = a passagem dele de menor custo nesta curva · PISOU = força acima de \(n(R.fr.guias.freioF, 2)) G · SOLTOU = abaixo de \(n(R.fr.guias.soltouF, 2)) G · ATAQUE = tempo até 80% do pico · o carro não grava pressão de pedal")
+                    Text(regua(R.fr.guias))
                         .font(sans(11 * k)).foregroundColor(CI.t3).lineSpacing(1 * k).padding(.top, 5 * k)
                         .fixedSize(horizontal: false, vertical: true)
                 } else {
@@ -422,6 +481,26 @@ private struct CaixaFreada: View {
                 }
             }
         }
+    }
+
+    /// o título e, quando há freada desenhada, FORMA | TEMPO ao lado (.cif-vis, 14 depois do título); não cabendo numa linha,
+    /// os botões descem para a de baixo (a caixa da web, estreita na TV, quebra a linha do mesmo jeito: flex-wrap). As notas
+    /// «espessura = força…» e «força de freada (G) a cada 0,1 s…» são .cif-nota: na caixa estreita da TV a web as esconde.
+    @ViewBuilder private var cabeca: some View {
+        let tit = titulo("Formato da freada", t.nome, k).lineLimit(1)
+        if R == nil { tit } else {
+            let botoes = HStack(spacing: 4 * k) { botaoVista("forma"); botaoVista("tempo") }
+            ViewThatFits(in: .horizontal) {
+                HStack(alignment: .center, spacing: 14 * k) { tit.fixedSize(); botoes }
+                VStack(alignment: .leading, spacing: 4 * k) { tit; botoes }
+            }
+        }
+    }
+
+    /// a régua do rodapé (.cif-pe [data-ci=quem-regua]): PISOU · SOLTOU · ATAQUE e, desde 11/11, TOQUE · TIROU O PÉ
+    private func regua(_ g: CurvaInteira.Guias) -> String {
+        "MELHOR = a passagem dele de menor custo nesta curva · PISOU = força acima de \(n(g.freioF, 2)) G · SOLTOU = abaixo de \(n(g.soltouF, 2)) G · ATAQUE = tempo até 80% do pico · o carro não grava pressão de pedal"
+            + (g.toqueF.map { " · TOQUE = força acima de \(n($0, 2)) G · TIROU O PÉ = inferido: o carro deixou de acelerar (força acima de \(n(g.tirouF ?? 0, 2)) G) antes do toque" } ?? "")
     }
 
     /// quem é quem: MELHOR à esquerda, a escala no meio, FEITA e as voltas comparadas (botões) na linha de baixo, à direita
@@ -756,6 +835,311 @@ private struct PalcoFreada: View {
         ctx.fill(corpoTubo, with: .linearGradient(Gradient(stops: [.init(color: .clear, location: 0.04), .init(color: .white.opacity(0.11), location: 0.08), .init(color: .white.opacity(0.03), location: 0.12),
                                                                    .init(color: .clear, location: 0.19), .init(color: .clear, location: 0.88), .init(color: .white.opacity(0.05), location: 0.93), .init(color: .clear, location: 0.97)]),
                                                  startPoint: CGPoint(x: tubo.minX, y: 0), endPoint: CGPoint(x: tubo.maxX, y: 0)))
+    }
+}
+
+// MARK: - ESQUERDA, vista TEMPO: a linha do tempo da freada (palcoTempo da web, 11/11)
+
+private let MARCOS_TEMPO: [(String, String)] = [("tirouPe", "TIROU O PÉ"), ("toque", "TOQUE"), ("pisou", "PISOU"), ("pico", "PICO"), ("soltou", "SOLTOU")]
+/// folga mínima entre dois nomes de marco na mesma fileira (fração da largura do quadro)
+private let AFASTA_TEMPO = 0.105
+/// os segundos com vírgula e sinal só quando negativo (seg da web)
+private func seg(_ v: Double) -> String { (v < 0 ? "−" : "") + n(v, 2) }
+
+/// FORÇA × SEGUNDOS: a melhor (verde) e a feita (laranja) alinhadas no «tirou o pé» (0 s). Cada décimo é um ponto no meio do
+/// décimo; décimo sem leitura corta a linha. Marcos: risco vertical + nome e segundos — os da melhor em cima do quadro, os da
+/// feita embaixo. Guias tracejadas no TOQUE e no PISOU. Só escala de desenho e texto do `tempo` que vem pronto no pacote.
+private struct PalcoTempo: View {
+    let R: Papeis
+    let k: CGFloat
+
+    private struct Lado { let quem: String; let p: CurvaInteira.Passagem; let T: CurvaInteira.Tempo; let cor: Color }
+    private struct NomeMarco { let q: String; let rot: String; let x: Double; let s: Double; var xr = 0.0 }
+
+    private var lados: [Lado] {
+        var L: [Lado] = []
+        if let T = R.melhor.tempo { L.append(Lado(quem: "melhor", p: R.melhor, T: T, cor: CI.verde)) }
+        if let f = R.feita, let T = f.tempo { L.append(Lado(quem: "feita", p: f, T: T, cor: CI.laranja)) }
+        return L
+    }
+
+    var body: some View {
+        let L = lados
+        if L.isEmpty {
+            Text("Sem a linha do tempo desta freada.").font(sans(12.5 * k)).foregroundColor(CI.t3)
+                .padding(.vertical, 20 * k).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        } else {
+            GeometryReader { g in quadro(L, g.size) }
+        }
+    }
+
+    private static func marco(_ mk: CurvaInteira.Tempo.Marcos, _ q: String) -> CurvaInteira.Tempo.Marco? {
+        switch q { case "tirouPe": return mk.tirouPe; case "toque": return mk.toque; case "pisou": return mk.pisou; case "pico": return mk.pico; default: return mk.soltou }
+    }
+
+    /// os nomes dos marcos de um lado, afastados para não encavalar (AFASTA_TEMPO), entre 0,03 e 0,97 da largura
+    private func nomes(_ L: Lado, _ X: (Double) -> Double) -> [NomeMarco] {
+        var it = MARCOS_TEMPO.compactMap { par in PalcoTempo.marco(L.T.marcos, par.0).map { NomeMarco(q: par.0, rot: par.1, x: X($0.s), s: $0.s) } }
+        for j in it.indices { it[j].xr = max(it[j].x, j > 0 ? it[j - 1].xr + AFASTA_TEMPO : 0.03) }
+        for j in it.indices.reversed() {
+            let teto = j == it.count - 1 ? 0.97 : it[j + 1].xr - AFASTA_TEMPO
+            if it[j].xr > teto { it[j].xr = teto }
+        }
+        return it
+    }
+
+    @ViewBuilder private func quadro(_ L: [Lado], _ tam: CGSize) -> some View {
+        // .cif-tp-q: 44 à esquerda (números do eixo), 12 à direita, 58 em cima (nomes da melhor) e embaixo (eixo + nomes da feita)
+        let q = CGRect(x: 44 * k, y: 58 * k, width: max(10, tam.width - 56 * k), height: max(10, tam.height - 116 * k))
+        let x0 = L.map(\.T.deS).min()!, x1raw = L.map(\.T.ateS).max()!, x1 = x1raw > x0 ? x1raw : x0 + 1
+        let fs = L.flatMap { $0.T.linha.compactMap(\.f) }
+        let topo = max(0.6, (((fs + [0]).max()! + 0.05) * 5).rounded(.up) / 5), base = min(0, ((fs + [0]).min()! * 10).rounded(.down) / 10)
+        let X: (Double) -> Double = { ($0 - x0) / (x1 - x0) }, Y: (Double) -> Double = { 1 - ($0 - base) / (topo - base) }
+        let ticks = stride(from: (x0 * 2).rounded(.up) / 2, through: x1 + 1e-9, by: 0.5).map { $0 }
+        let niveis = stride(from: 0.0, through: topo + 1e-9, by: 0.2).map { $0 }
+        let g = R.fr.guias
+        let guias: [(Double, String)] = ([(g.toqueF, "toque"), (g.freioF, "pisou")] as [(Double?, String)]).compactMap { par in par.0.map { ($0, par.1) } }
+        let porLado = L.map { ($0, nomes($0, X)) }
+        ZStack(alignment: .topLeading) {
+            Canvas { ctx, sz in
+                let px: (Double) -> CGFloat = { CGFloat($0) * sz.width }, py: (Double) -> CGFloat = { CGFloat($0) * sz.height }
+                let fio = max(1, k)
+                // eixo: um risco a cada 0,5 s; o zero (o «tirou o pé») mais forte
+                for t in ticks { tracejada(&ctx, CGPoint(x: px(X(t)), y: 0), CGPoint(x: px(X(t)), y: sz.height), CI.t(abs(t) < 1e-9 ? 0.28 : 0.08), fio, []) }
+                tracejada(&ctx, CGPoint(x: 0, y: py(Y(0))), CGPoint(x: sz.width, y: py(Y(0))), CI.t(0.3), fio, [])
+                for (f, _) in guias { tracejada(&ctx, CGPoint(x: 0, y: py(Y(f))), CGPoint(x: sz.width, y: py(Y(f))), CI.t(0.22), fio, [5 * k, 5 * k]) }
+                for (Ld, it) in porLado {
+                    // a linha por décimo: um ponto no meio de cada décimo; décimo sem leitura abre um buraco
+                    let d = Ld.T.decimoS ?? 0.1
+                    var linha = Path(), area = Path(), run: [CGPoint] = []
+                    func fecha() {
+                        if run.count > 1 {
+                            linha.move(to: run[0]); for p in run.dropFirst() { linha.addLine(to: p) }
+                            area.move(to: CGPoint(x: run[0].x, y: py(Y(0)))); for p in run { area.addLine(to: p) }
+                            area.addLine(to: CGPoint(x: run[run.count - 1].x, y: py(Y(0)))); area.closeSubpath()
+                        }
+                        run = []
+                    }
+                    for q in Ld.T.linha { if let f = q.f { run.append(CGPoint(x: px(X(q.s + d / 2)), y: py(Y(f)))) } else { fecha() } }
+                    fecha()
+                    let feita = Ld.quem == "feita"
+                    ctx.fill(area, with: .color(Ld.cor.opacity(feita ? 0.16 : 0.10)))
+                    ctx.stroke(linha, with: .color(Ld.cor), style: StrokeStyle(lineWidth: (feita ? 2.4 : 2) * k, lineJoin: .round))
+                    // marcos: risco vertical na cor (o «tirou o pé» tracejado e mais apagado)
+                    for x in it {
+                        let tp = x.q == "tirouPe"
+                        tracejada(&ctx, CGPoint(x: px(x.x), y: 0), CGPoint(x: px(x.x), y: sz.height), Ld.cor.opacity(tp ? 0.45 : 0.6), fio, tp ? [3 * k, 4 * k] : [])
+                    }
+                }
+            }
+            .frame(width: q.width, height: q.height).clipped()
+            .offset(x: q.minX, y: q.minY)
+            // números do eixo dos segundos (embaixo) e da força (à esquerda)
+            ForEach(ticks, id: \.self) { t in
+                Text((abs(t) < 1e-9 ? "0" : seg(t)) + " s").font(mono(10.5 * k, .medium)).foregroundColor(CI.t3).fixedSize()
+                    .position(x: q.minX + CGFloat(X(t)) * q.width, y: q.maxY + 3 * k + 6.5 * k)
+            }
+            ForEach(niveis, id: \.self) { f in
+                Text(n(f, 1)).font(mono(10.5 * k, .medium)).foregroundColor(CI.t3).fixedSize()
+                    .frame(width: 34 * k, alignment: .trailing).position(x: q.minX - 6 * k - 17 * k, y: q.minY + CGFloat(Y(f)) * q.height)
+            }
+            // o nome de cada guia, colado em cima da linha dela
+            ForEach(Array(guias.enumerated()), id: \.offset) { _, gd in
+                Text(gd.1 + " " + n(gd.0, 2) + " G").font(sans(10 * k)).tracking(1.2 * k).foregroundColor(CI.t3).fixedSize()
+                    .frame(width: 200 * k, height: 14 * k, alignment: .bottomLeading)
+                    .position(x: q.minX + 4 * k + 100 * k, y: q.minY + CGFloat(Y(gd.0)) * q.height - 7 * k)
+            }
+            // os nomes dos marcos: os da melhor em cima do quadro, os da feita embaixo dos números do eixo
+            ForEach(Array(porLado.enumerated()), id: \.offset) { _, par in
+                let Ld = par.0, it = par.1
+                let cima = Ld.quem == "melhor"
+                ForEach(Array(it.enumerated()), id: \.offset) { _, x in
+                    VStack(spacing: 0) {
+                        Text(x.rot).font(sans(10.5 * k, .bold)).tracking(1.68 * k).foregroundColor(Ld.cor)
+                        (Text(seg(x.s)).font(mono(15 * k, .bold)).foregroundColor(CI.t1) + Text(" s").font(mono(10.5 * k, .bold)).foregroundColor(CI.t2))
+                    }
+                    .fixedSize()
+                    .frame(height: 30 * k, alignment: cima ? .bottom : .top)
+                    .position(x: q.minX + CGFloat(x.xr) * q.width, y: cima ? q.minY - 6 * k - 15 * k : q.maxY + 18 * k + 15 * k)
+                }
+            }
+        }
+    }
+}
+
+// MARK: - ESQUERDA, PLAY: a curva rodando no relógio real (curva-play-tela.js, 11/11)
+
+/// o ícone do botão: play = triângulo vazado «M3 1.6v8.8l7.2-4.4z»; pause = dois traços «M3.6 1.8v8.4M8.4 1.8v8.4» (caixa de 12)
+private struct IconePlay: Shape {
+    let pausa: Bool
+    func path(in r: CGRect) -> Path {
+        let u = r.width / 12, P: (Double, Double) -> CGPoint = { CGPoint(x: r.minX + CGFloat($0) * u, y: r.minY + CGFloat($1) * u) }
+        var p = Path()
+        if pausa {
+            p.move(to: P(3.6, 1.8)); p.addLine(to: P(3.6, 10.2)); p.move(to: P(8.4, 1.8)); p.addLine(to: P(8.4, 10.2))
+        } else {
+            p.move(to: P(3, 1.6)); p.addLine(to: P(3, 10.4)); p.addLine(to: P(10.2, 6)); p.closeSubpath()
+        }
+        return p
+    }
+}
+
+/// PLAY: no lugar do palco da forma, a curva escolhida RODA no relógio real do GPS, de 50 m antes da linha de entrada até 50 m
+/// depois da de saída — a MELHOR (verde) e a FEITA (laranja) largam juntas e cada uma anda no PRÓPRIO relógio; o sólido de cada
+/// uma cresce até onde ela chegou (largura = força de freada daquela leitura), os marcos acendem quando ela chega a eles, e em
+/// cima o relógio e a diferença da feita para a melhor NO MESMO METRO. O tubo fica onde o tubo do palco da forma fica.
+private struct PalcoPlay: View {
+    let T: Tocando
+    let play: EstadoPlay
+    let k: CGFloat
+
+    var body: some View {
+        TimelineView(.animation(minimumInterval: 1.0 / 30, paused: !play.tocando)) { tl in
+            let fimS = max(T.melhor.duracaoS, T.feita?.duracaoS ?? 0)
+            let s = max(0, min(play.agoraS(tl.date.timeIntervalSinceReferenceDate), fimS))
+            GeometryReader { g in quadro(g.size, s) }
+        }
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("ponto-play-palco")
+    }
+
+    @ViewBuilder private func quadro(_ tam: CGSize, _ s: Double) -> some View {
+        // a geometria do tubo do palco da forma (PalcoFreada): largura 168, área entre as bocas
+        let tw = 168 * k, aTop = tw * 0.085 + 2 * k, aH = max(10, tam.height - aTop - (tw * 0.085 + 18 * k)), colW = (tam.width - tw) / 2
+        let x0 = colW, x1 = colW + tw, y0 = max(14 * k, aTop), y1 = min(tam.height - 4 * k, aTop + aH + 14 * k), vao = 18 * k
+        let aM = T.melhor.onde(noSegundo: s), aF = T.feita?.onde(noSegundo: s)
+        ZStack(alignment: .topLeading) {
+            Canvas { ctx, _ in desenhar(&ctx, x0: x0, x1: x1, y0: y0, y1: y1, s: s) }
+            lado("melhor", T.melhor, CI.verde, aM, s, alinha: .trailing)
+                .frame(width: max(0, x0 - vao), alignment: .trailing).offset(x: 0, y: y0)
+            if let F = T.feita, let aF {
+                lado("feita", F, CI.laranja, aF, s, alinha: .leading)
+                    .frame(width: max(0, tam.width - x1 - vao), alignment: .leading).offset(x: x1 + vao, y: y0)
+            }
+            relogio(s, aF)
+                .frame(width: x1 - x0 + 120 * k).offset(x: x0 - 60 * k, y: max(0, y0 - 40 * k))
+        }
+    }
+
+    /// os números de um lado (ladoHtml da web): quem · km/h · G de freio · o metro · os marcos (acesos quando já passou por eles)
+    private func lado(_ quem: String, _ p: PlayCurva.Passagem, _ cor: Color, _ aqui: OndeNoPlay, _ s: Double, alinha: HorizontalAlignment) -> some View {
+        let mk = p.marcos
+        let ja: (PlayCurva.Marco?) -> Bool = { x in x?.s.map { s >= $0 } ?? false }
+        let forte: (String) -> Text = { Text($0).fontWeight(.bold).foregroundColor(CI.t1) }
+        var linhas: [(String, PlayCurva.Marco?, Text)] = []
+        if let x = mk.pisou { linhas.append(("PISOU", x, forte(mt(x.m) + " m") + Text(x.kmh.map { " a " + n($0, 0) + " km/h" } ?? ""))) }
+        if let x = mk.pico { linhas.append(("PICO", x, x.f.map { forte(n($0, 2) + " G") + Text(" aos " + mt(x.m) + " m") } ?? Text(""))) }
+        if let x = mk.soltou { linhas.append(("SOLTOU", x, forte(mt(x.m) + " m") + Text(x.kmh.map { " a " + n($0, 0) + " km/h" } ?? ""))) }
+        if let x = mk.minima { linhas.append(("MÍNIMA", x, x.kmh.map { forte(n($0, 0) + " km/h") + Text(" aos " + mt(x.m) + " m") } ?? Text(""))) }
+        let gTem = (aqui.f ?? 0) > 0.05
+        return VStack(alignment: alinha, spacing: 2 * k) {
+            HStack(spacing: 8 * k) {
+                Text(quem == "melhor" ? "MELHOR" : "FEITA").font(sans(11.5 * k, .bold)).tracking(2.3 * k).foregroundColor(cor)
+                Text("V\(p.volta)").font(mono(12.5 * k, .semibold)).foregroundColor(CI.t1)
+            }
+            (Text(aqui.kmh.map { n($0, 0) } ?? "—").font(sans(30 * k, .bold)).tracking(-0.9 * k).foregroundColor(CI.t1)
+             + Text(" km/h").font(sans(12 * k, .medium)).foregroundColor(CI.t2))
+            (Text(aqui.f.map { n(max(0, $0), 2) } ?? "—").font(sans(18 * k, .bold)).foregroundColor(gTem ? cor : CI.t3)
+             + Text(" G freio").font(sans(7.2 * k, .medium)).foregroundColor(CI.t2))
+            Text(mt(aqui.m) + " m").font(mono(12 * k, .medium)).foregroundColor(CI.t2).padding(.bottom, 6 * k)
+            ForEach(Array(linhas.enumerated()), id: \.offset) { _, L in
+                (Text(" " + L.0 + " ").font(sans(10.5 * k, .bold)).tracking(2.1 * k).foregroundColor(cor) + L.2.font(sans(12 * k)).foregroundColor(CI.t2))
+                    .opacity(ja(L.1) ? 1 : 0.16)
+                    .animation(.easeOut(duration: 0.25), value: ja(L.1))
+            }
+        }
+        .lineLimit(1).minimumScaleFactor(0.6)
+    }
+
+    /// o relógio do play e a diferença da feita para a melhor no MESMO metro (o segundo em que a melhor passou onde a feita está)
+    private func relogio(_ s: Double, _ aF: OndeNoPlay?) -> some View {
+        var dif: (String, Color)? = nil
+        if let F = T.feita, let aF {
+            let tM = aF.chegou ? T.melhor.duracaoS : T.melhor.segundo(noMetro: aF.m), sF = aF.chegou ? F.duracaoS : s
+            if let tM {
+                let d = sF - tM
+                dif = ("V\(F.volta) " + (abs(d) <= 0.02 ? "igual à melhor" : sg(d, 2) + " s " + (d > 0 ? "atrás" : "à frente")),
+                       d > 0.02 ? CI.laranja : d < -0.02 ? CI.verde : CI.t2)
+            }
+        }
+        return VStack(spacing: 0) {
+            Text(n(s, 1) + " s").font(mono(15 * k, .bold)).foregroundColor(CI.t1)
+            if let dif { Text(dif.0).font(mono(12.5 * k, .semibold)).foregroundColor(dif.1) }
+        }
+        .lineLimit(1)
+        .shadow(color: .black, radius: 3 * k, x: 0, y: 1 * k)
+        .accessibilityIdentifier("ponto-play-relogio")
+    }
+
+    /// o tubo, os dois sólidos até onde cada passagem chegou e os carros (desenhar da web)
+    private func desenhar(_ g: inout GraphicsContext, x0: CGFloat, x1: CGFloat, y0: CGFloat, y1: CGFloat, s: Double) {
+        let X = T.X
+        guard let deM = X.deM, let ateM = X.ateM, ateM > deM else { return }
+        let cx = (x0 + x1) / 2, larg = x1 - x0, fio = max(1, k)
+        let Y: (Double) -> CGFloat = { y1 - CGFloat(($0 - deM) / (ateM - deM)) * (y1 - y0) }
+        let topo = max(1, (((X.fMax ?? 0.8) + 0.05) * 5).rounded(.up) / 5)
+        let meia: (Double?) -> CGFloat = { CGFloat(MEIA) * larg * CGFloat(max(0, min(topo, $0 ?? 0)) / topo) }
+        // o tubo
+        let tubo = Path(roundedRect: CGRect(x: x0, y: y0 - 6 * k, width: larg, height: y1 - y0 + 12 * k), cornerRadius: 10 * k)
+        g.fill(tubo, with: .color(CI.t(0.03))); g.stroke(tubo, with: .color(CI.t(0.12)), lineWidth: fio)
+        var m = (deM / 10).rounded(.up) * 10
+        while m <= ateM + 1e-9 {
+            let y = Y(m), forte = Int(m.rounded()) % 50 == 0, w = (forte ? 14 : 7) * k
+            var tk = Path(); tk.move(to: CGPoint(x: x0, y: y)); tk.addLine(to: CGPoint(x: x0 + w, y: y))
+            tk.move(to: CGPoint(x: x1 - w, y: y)); tk.addLine(to: CGPoint(x: x1, y: y))
+            g.stroke(tk, with: .color(CI.t(forte ? 0.28 : 0.13)), lineWidth: fio)
+            m += 10
+        }
+        // linhas de ENTRADA e SAÍDA da curva
+        for (mm, rot) in [(X.entradaM, "ENTRADA"), (X.saidaM, "SAÍDA")] {
+            guard let mm, mm >= deM, mm <= ateM else { continue }
+            let y = Y(mm)
+            tracejada(&g, CGPoint(x: x0 - 6 * k, y: y), CGPoint(x: x1 + 6 * k, y: y), CI.t(0.45), fio, [5 * k, 4 * k])
+            g.draw(Text(rot).font(sans(10 * k, .semibold)).foregroundColor(CI.t3), at: CGPoint(x: cx, y: y + 13 * k), anchor: .bottom)
+        }
+        // o sólido de uma passagem: das leituras do começo até onde ela está agora; só tem corpo onde a força passa de FINO
+        func forma(_ p: PlayCurva.Passagem, _ aqui: OndeNoPlay) -> Path {
+            let pts: [(m: Double, f: Double?)] = p.pts.prefix(aqui.k + 1).map { ($0.m, $0.f) } + [(aqui.m, aqui.f)]
+            var d = Path(), run: [(m: Double, f: Double?)]? = nil
+            func fecha() {
+                if let r = run, r.count > 1 {
+                    for (j, q) in r.enumerated() {
+                        let pt = CGPoint(x: cx - meia(q.f), y: Y(q.m))
+                        if j == 0 { d.move(to: pt) } else { d.addLine(to: pt) }
+                    }
+                    for q in r.reversed() { d.addLine(to: CGPoint(x: cx + meia(q.f), y: Y(q.m))) }
+                    d.closeSubpath()
+                }
+                run = nil
+            }
+            for j in pts.indices {
+                let q = pts[j]
+                if let f = q.f, f > FINO {
+                    if run == nil { run = []; if j > 0 { run!.append((pts[j - 1].m, 0)) } }
+                    run!.append(q)
+                } else if run != nil { run!.append((q.m, 0)); fecha() }
+            }
+            fecha()
+            return d
+        }
+        let comFeita = T.feita != nil, cheia = T.feita ?? T.melhor, cheiaCor = comFeita ? CI.laranja : CI.verde, tinta = comFeita ? TINTA_FEITA : TINTA_MELHOR
+        let aquiC = cheia.onde(noSegundo: s)
+        g.fill(forma(cheia, aquiC), with: .linearGradient(Gradient(stops: [.init(color: tinta.base, location: 0), .init(color: cheiaCor, location: 0.35), .init(color: tinta.sombra, location: 1)]),
+                                                         startPoint: CGPoint(x: x0, y: 0), endPoint: CGPoint(x: x1, y: 0)))
+        if comFeita {
+            let dM = forma(T.melhor, T.melhor.onde(noSegundo: s))
+            g.fill(dM, with: .color(CI.verde.opacity(0.10)))
+            g.stroke(dM, with: .color(CI.verde), lineWidth: 1.6 * k)
+        }
+        // os carros: um risco de luz atravessando o tubo no metro onde cada passagem está
+        func carro(_ aqui: OndeNoPlay, _ cor: Color, _ ladoEsq: Bool) {
+            let y = Y(aqui.m)
+            var r = Path(); r.move(to: CGPoint(x: x0 + 2 * k, y: y)); r.addLine(to: CGPoint(x: x1 - 2 * k, y: y))
+            g.drawLayer { c in c.addFilter(.shadow(color: cor, radius: 7 * k)); c.stroke(r, with: .color(cor), lineWidth: 3 * k) }
+            g.fill(Path(ellipseIn: CGRect(x: (ladoEsq ? x0 : x1) - 5 * k, y: y - 5 * k, width: 10 * k, height: 10 * k)), with: .color(cor))
+        }
+        if comFeita { carro(T.melhor.onde(noSegundo: s), CI.verde, true) }
+        carro(aquiC, cheiaCor, !comFeita)
     }
 }
 
@@ -1288,10 +1672,10 @@ private struct PainelRolagem: View {
         }
         let niveis = ["normal", "atencao", "perda"].filter { q in RL.porCurva.contains { $0.nivel == q } }
         let apontando: Text = RL.ponderada == true
-            ? Text("   ▨ ").font(sans(11 * k)).foregroundColor(CI.t(0.45)) + Text("apontando na força lateral (não custa)").font(sans(11 * k)).foregroundColor(CI.t3)
+            ? Text("   ▨ ").font(sans(11 * k)).foregroundColor(CI.t(0.45)) + Text("apontando na força lateral (não custa; perdendo velocidade conta)").font(sans(11 * k)).foregroundColor(CI.t3)
             : Text("")
         (legenda([(nil, "nem freando nem acelerando")], k) + apontando
-            + legenda(niveis.map { (CI.nivel($0), CI.nivelNome[$0]!) } + [(.white, "última volta")], k, comecaSeparado: true)).lineLimit(2)
+            + legenda(niveis.map { (CI.nivel($0), CI.nivelNome[$0]!) } + [(.white, "última volta")], k, comecaSeparado: true)).lineLimit(3)
     }
 }
 
