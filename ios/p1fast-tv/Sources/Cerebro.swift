@@ -466,18 +466,22 @@ struct Blocos: Decodable {
     let quadro: Curvas?
     let plano: Plano?
     let colunaVoltas: ColunaVoltas?
+    /// 11/11 (Flávio): o cartão da volta diz «box», «aquecimento», «resfriamento» ou «volta» — decisão do cérebro (cartaoDaVolta)
+    struct CartaoVolta: Decodable { let modo: String; let n: Int? }
+    let cartaoVolta: CartaoVolta?
     let faixa: Faixa?
     let posicao: Posicao?
     let nuvemG: NuvemG?
     let tempoG: TempoG?
 
-    enum Chave: String, CodingKey { case stint, quadro, plano, colunaVoltas, faixa, posicao, nuvemG, tempoG }
+    enum Chave: String, CodingKey { case stint, quadro, plano, colunaVoltas, cartaoVolta, faixa, posicao, nuvemG, tempoG }
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: Chave.self)
         stint = try? c.decodeIfPresent(Stint.self, forKey: .stint)
         quadro = try? c.decodeIfPresent(Curvas.self, forKey: .quadro)
         plano = try? c.decodeIfPresent(Plano.self, forKey: .plano)
         colunaVoltas = try? c.decodeIfPresent(ColunaVoltas.self, forKey: .colunaVoltas)
+        cartaoVolta = try? c.decodeIfPresent(CartaoVolta.self, forKey: .cartaoVolta)
         faixa = try? c.decodeIfPresent(Faixa.self, forKey: .faixa)
         posicao = try? c.decodeIfPresent(Posicao.self, forKey: .posicao)
         nuvemG = try? c.decodeIfPresent(NuvemG.self, forKey: .nuvemG)

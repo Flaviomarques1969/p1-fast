@@ -8935,7 +8935,8 @@ html,body{
 </style>
 <script type="module">
   import { criarCerebroGpsTv, criarVigiaSessao } from '/web/command-box/cerebro/cerebro-gps-tv.js';
-  import { criarCerebroTvBlocosGps } from '/web/command-box/cerebro/cerebro-tv-blocos-gps.js';
+  import { criarCerebroTvBlocosGps, planoNoDia } from '/web/command-box/cerebro/cerebro-tv-blocos-gps.js';
+  import { quandoDaSessao } from '/web/command-box/cerebro/catalogo-replay.js';
   import { desenhoDasFreadas } from '/web/command-box/cerebro/freadas-mapa.js';
 
   var COR = { freio:'#FF5A4E', acel:'#3FE08C', embalo:'#D4AF37' };
@@ -9225,7 +9226,8 @@ html,body{
     desenharLegenda(ui, s);
     window.__tvGps.kmh = s.fresco && typeof s.agora.kmh === 'number' ? s.agora.kmh : null;   // velocímetro (camada do HUD)
     window.__tvGps.kmSessao = s.kmSessao;                                                     // odômetro (camada RaceBox)
-    window.__tvGps.blocos = blocos.pacote(s, { plano: planoLido, historicoVel: historicoVel });
+    // REPLAY (11/11): o plano vale pelo dia da GRAVAÇÃO (planoNoDia, casa única no cérebro; dia = quandoDaSessao)
+    window.__tvGps.blocos = blocos.pacote(s, { plano: planoNoDia(planoLido, window.__tvGps.diaDaSessao || null), historicoVel: historicoVel });
     desenharFaixa(window.__tvGps.blocos.faixa);
     desenharQuadro(window.__tvGps.blocos.quadro, window.__tvGps.blocos.plano);
     desenharPosicao(window.__tvGps.blocos.posicao);
@@ -9491,13 +9493,7 @@ html,body{
   var CARRO_ID = new URLSearchParams(location.search).get('carro') || '641a81e7-3192-4e68-8183-b8401f105574';   // Bubi
   function lerPlano(){
     import('/web/cockpit/treino-stint.js')
-      .then(function(m){
-        // REPLAY (11/11): «hoje» é o dia da GRAVAÇÃO (nome da sessão em UTC) — o plano daquele dia vale para a reprise,
-        // e o cartão da volta acha a última volta do plano (RESFRIAMENTO) como acharia ao vivo
-        var mr = /(?:\?|&)replay-tv=sessao-(\d{4})-(\d{2})-(\d{2})T(\d{2})-(\d{2})/.exec(location.search);
-        var agoraIso = mr ? new Date(Date.UTC(+mr[1], +mr[2] - 1, +mr[3], +mr[4], +mr[5])).toISOString() : undefined;
-        return m.lerUltimoPlanoStint({ carroId: CARRO_ID, agoraIso: agoraIso });
-      })
+      .then(function(m){ return m.lerUltimoPlanoStint({ carroId: CARRO_ID }); })
       .then(function(r){ if(r) planoLido = r; })
       .catch(function(e){ console.warn('[TV-GPS] plano do stint indisponível:', e); });
   }
@@ -9689,7 +9685,8 @@ html,body{
       return 'REPLAY ' + dd(d.getUTCDate()) + '/' + dd(d.getUTCMonth() + 1) + ' · ' + dd(d.getUTCHours()) + 'h' + dd(d.getUTCMinutes());
     };
     rotuloDev = rotuloCurtoDoReplay(mRepTv[1]);
-    window.__tvGps.sessaoId = mRepTv[1];   // FRENAGEM, botão «todas as voltas»: a sessão da tela não entra no mapa de calor
+    window.__tvGps.sessaoId = mRepTv[1];
+    window.__tvGps.diaDaSessao = (quandoDaSessao(mRepTv[1]) || {}).dia || null;   // plano do stint no dia da gravação (11/11)   // FRENAGEM, botão «todas as voltas»: a sessão da tela não entra no mapa de calor
     window.__tvGps.rotuloDev = rotuloDev;   // modo TV: o dono do selo mostra este rótulo
     if(window.__cbPos) window.__cbPos.rotuloReplay = rotuloDev;
     posDoReplay = true;

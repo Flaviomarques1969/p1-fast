@@ -32,7 +32,8 @@ import { curvaInteiraDoPacote } from '../../../web/command-box/cerebro/cerebro-c
 import { playDoTrecho } from '../../../web/command-box/cerebro/cerebro-curva-play.js';
 import { pontosDoGps, criarFiltroRepetidos } from '../../../web/cockpit/gps-fonte-unica.js';
 import { POLILINHA } from '../../../web/command-box/pista-cb-polyline.js';
-import { criarCerebroTvBlocosGps } from '../../../web/command-box/cerebro/cerebro-tv-blocos-gps.js';
+import { criarCerebroTvBlocosGps, planoNoDia } from '../../../web/command-box/cerebro/cerebro-tv-blocos-gps.js';
+import { quandoDaSessao } from '../../../web/command-box/cerebro/catalogo-replay.js';
 import { desenhoDasFreadas } from '../../../web/command-box/cerebro/freadas-mapa.js';
 import { barraDaFreada } from '../../../web/command-box/cerebro/barra-freada.js';
 import { lerUltimoPlanoStint } from '../../../web/cockpit/treino-stint.js';
@@ -457,7 +458,11 @@ globalThis.P1TV = {
     if (r.estado.reconstruindo != null) return JSON.stringify(out);
     if (q.includes('quadro')) out.quadro = quadroDe(s, { codigo: 'replay', texto: f.rp.rotuloCurto, sats: null });
     if (q.includes('posicao')) out.posicao = posicaoDe(f.cerebro, f.blocos, s);
-    if (q.includes('blocos')) out.blocos = f.blocos.pacote(s, { plano: planoLido, historicoVel });
+    // 11/11: no replay o plano vale pelo dia da GRAVAÇÃO (planoNoDia, a mesma casa da TV do navegador) — RESFRIAMENTO no cartão
+    if (q.includes('blocos')) {
+      const dia = (quandoDaSessao(f.rp.principal && f.rp.principal.sessao) || {}).dia || null;
+      out.blocos = f.blocos.pacote(s, { plano: planoNoDia(planoLido, dia), historicoVel });
+    }
     if (q.includes('mapa')) out.mapa = mapaDe(s);
     if (q.includes('freadas')) out.freadas = f.freadas.ler(f.cerebro, s);
     // 'frenagem=<versão que o Swift já tem>' (09/11): a visão Frenagem por trecho, com o pacote só quando mudou

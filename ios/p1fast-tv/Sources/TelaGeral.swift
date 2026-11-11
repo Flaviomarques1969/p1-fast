@@ -100,11 +100,18 @@ struct TelaGeral: View {
             // voltas (95 → 151); os 41 de altura, para o cabeçalho (57 → 98). O resto só anda, sem mudar de tamanho.
             let k = min(g.size.width / 1468, g.size.height / 761)
             let parado = modelo.quadro?.fresco != true
+            // 11/11 (Flávio: «não está passando nada na tela [...] mas a pista está rolando; quando for assim, para a pista
+            // também»): replay pausado congela o relógio com o último km/h — o chão da faixa para junto (TV web: replayParado)
+            let replayParado = modelo.replay?.barra?.tocando == false
             ZStack(alignment: .topLeading) {
                 bloco(k, 2.2, 0, 1464.7, 98) { CabecalhoGeral(k: k, quadro: modelo.quadro) }
                 bloco(k, 176, 5, 634, 88) { GlassTempoG(k: k, t: modelo.blocos?.tempoG) }
                 // número da volta em vidro 3D, logo abaixo da metragem da pista, em cima da coluna das voltas
-                bloco(k, 0, 102, 151, 74) { VoltaGlass(k: k, n: modelo.blocos?.quadro?.volta?.n).opacity(parado ? 0.45 : 1) }
+                // 11/11 (Flávio): BOX · AQUECIMENTO (chuva vermelha) · RESFRIAMENTO (chuva azul) no lugar do número — o cérebro decide
+                let modoVolta = modelo.blocos?.cartaoVolta?.modo ?? "volta"
+                bloco(k, 0, 102, 151, 74) {
+                    VoltaGlass(k: k, n: modelo.blocos?.quadro?.volta?.n, modo: modoVolta).opacity(parado && modoVolta == "volta" ? 0.45 : 1)
+                }
                 bloco(k, 0, 182, 151, 572) { ColunaVoltas(k: k, coluna: modelo.blocos?.colunaVoltas) }
                 bloco(k, 157.6, 99.5, 512, 288) { CaixaVideo(k: k, estado: modelo.video) }
                 bloco(k, 483, 154, 178.6, 178) {
@@ -116,7 +123,7 @@ struct TelaGeral: View {
                 // km/h do quadro, lido a cada 0,1 s (o dos blocos vinha a cada 0,2–0,3 s): o piso anda no compasso do GPS (08/11)
                 // 09/11: a pista da faixa curva junto com o mapa — traçado do mapa + o mesmo ponto do carro (CurvaDaPista.swift)
                 bloco(k, 157.6, 391, 512, 29) {
-                    PosicaoNaPista(k: k, p: modelo.posicao, parado: parado, kmh: modelo.quadro?.kmh,
+                    PosicaoNaPista(k: k, p: modelo.posicao, parado: parado, kmh: replayParado ? 0 : modelo.quadro?.kmh,
                                    tracado: modelo.pista?.pontos, carroXY: modelo.quadro?.carro)
                 }
                 bloco(k, 157.6, 423, 512, 331) {
@@ -263,11 +270,49 @@ struct GlassTempoG: View {
 struct VoltaGlass: View {
     let k: CGFloat
     let n: Int?
+    /// 11/11: «volta» (número), «box», «aquecimento» ou «resfriamento» — pacote().cartaoVolta do cérebro
+    var modo: String = "volta"
+
+    /// cor da chuva e da palavra — as mesmas da TV do navegador (#cartao-volta-modos no mockup)
+    static let chuvaQuente = Color(hex: 0xFF4A3D), chuvaFria = Color(hex: 0x38BCFF)
+    static let letraQuente = Color(hex: 0xFFD9D4), letraFria = Color(hex: 0xD6F0FF)
+
+    @ViewBuilder private var miolo: some View {
+        if modo == "box" {
+            Text("BOX").font(fg(40, k, .heavy)).tracking(40 * 0.08 * k).foregroundColor(CorG.creme)
+                .lineLimit(1).minimumScaleFactor(0.6).frame(maxWidth: .infinity)
+                .accessibilityIdentifier("cartao-volta-box")
+        } else if modo == "aquecimento" || modo == "resfriamento" {
+            let quente = modo == "aquecimento"
+            Text(quente ? "AQUECIMENTO" : "RESFRIAMENTO").font(fg(13.5, k, .heavy)).tracking(13.5 * 0.02 * k)
+                .foregroundColor(quente ? VoltaGlass.letraQuente : VoltaGlass.letraFria)
+                .shadow(color: .black.opacity(0.85), radius: 3 * k, y: 1 * k)
+                .lineLimit(1).minimumScaleFactor(0.7).frame(maxWidth: .infinity)
+                .accessibilityIdentifier("cartao-volta-" + modo)
+        } else {
+            numero
+        }
+    }
 
     var body: some View {
-        let texto = n.map(String.init) ?? "—"
         let raio = 10 * k
-        HStack(alignment: .center, spacing: 8 * k) {
+        ZStack {
+            if modo == "aquecimento" || modo == "resfriamento" {
+                ChuvaDoCartao(k: k, quente: modo == "aquecimento").clipShape(RoundedRectangle(cornerRadius: raio))
+            }
+            miolo
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(fundo(raio))
+        .overlay(RoundedRectangle(cornerRadius: raio)
+            .stroke(LinearGradient(colors: [Cor.ouro.opacity(0.95), Cor.ouro.opacity(0.25)], startPoint: .top, endPoint: .bottom),
+                    lineWidth: max(1, k)))
+        .shadow(color: .black.opacity(0.65), radius: 10 * k, y: 8 * k)
+    }
+
+    private var numero: some View {
+        let texto = n.map(String.init) ?? "—"
+        return HStack(alignment: .center, spacing: 8 * k) {
             Text("VOLTA").font(fg(11, k, .semibold)).tracking(11 * 0.22 * k).foregroundColor(Cor.ouro.opacity(0.85))
                 .fixedSize()
             Spacer(minLength: 0)
@@ -284,7 +329,9 @@ struct VoltaGlass: View {
         }
         .padding(.leading, 12 * k).padding(.trailing, 14 * k)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(
+    }
+
+    private func fundo(_ raio: CGFloat) -> some View {
             ZStack {
                 RoundedRectangle(cornerRadius: raio)
                     .fill(LinearGradient(colors: [Color.white.opacity(0.14), Color(hex: 0x0E1118, 0.9), Color(hex: 0x05070B, 0.96)],
@@ -296,11 +343,54 @@ struct VoltaGlass: View {
                                          startPoint: .top, endPoint: .bottom))
                     .padding(2 * k)
             }
-        )
-        .overlay(RoundedRectangle(cornerRadius: raio)
-            .stroke(LinearGradient(colors: [Cor.ouro.opacity(0.95), Cor.ouro.opacity(0.25)], startPoint: .top, endPoint: .bottom),
-                    lineWidth: max(1, k)))
-        .shadow(color: .black.opacity(0.65), radius: 10 * k, y: 8 * k)
+    }
+}
+
+/// A chuva do monitor do piloto (web/cockpit: gotas em 3 camadas caindo inclinadas) em miniatura dentro do cartão da volta —
+/// a MESMA da TV do navegador (gotas() + @keyframes aqChuvaQuente/aqChuvaFria do mockup): 34 gotas, mesma conta de camada,
+/// lugar, duração e atraso; vermelha caindo a +8° (aquecimento), azul a −7° (resfriamento); sobe a ~30 quadros/s.
+struct ChuvaDoCartao: View {
+    let k: CGFloat
+    let quente: Bool
+    static let N = 34
+
+    var body: some View {
+        let cor = quente ? VoltaGlass.chuvaQuente : VoltaGlass.chuvaFria
+        TimelineView(.animation(minimumInterval: 1.0 / 30)) { tl in
+            Canvas { ctx, tam in
+                let t = tl.date.timeIntervalSinceReferenceDate
+                // brilho de fundo: radial-gradient(ellipse 90% 80% at 50% 30%, cor 22%, transparente 70%)
+                let centro = CGPoint(x: tam.width / 2, y: tam.height * 0.3)
+                ctx.fill(Path(CGRect(origin: .zero, size: tam)), with: .radialGradient(
+                    Gradient(stops: [.init(color: cor.opacity(0.22), location: 0), .init(color: .clear, location: 0.7)]),
+                    center: centro, startRadius: 0, endRadius: max(tam.width, tam.height) * 0.6))
+                let ang = Angle.degrees(quente ? 8 : -7)
+                for i in 0..<ChuvaDoCartao.N {
+                    let r = (Double(i) * 0.6180339887).truncatingRemainder(dividingBy: 1)
+                    let f = Double((i * 7) % ChuvaDoCartao.N) / Double(ChuvaDoCartao.N)
+                    let c: (w: Double, h: Double, dur: Double) = r < 0.15 ? (2.2, 22, 0.9) : r < 0.7 ? (1.4, 14, 1.3) : (1, 9, 2)
+                    let dur = c.dur + r * 0.5, atraso = r * 2.2
+                    let fase = ((t + atraso) / dur).truncatingRemainder(dividingBy: 1)
+                    let alfa = quente ? (fase < 0.08 ? fase / 0.08 : fase > 0.88 ? (1 - fase) / 0.12 : 1)
+                                      : (fase < 0.10 ? fase / 0.10 : fase > 0.85 ? (1 - fase) / 0.15 : 1)
+                    // top −24 px; translateY de −10 a 110 px (em px da TV web, × k aqui)
+                    let y = (-24 - 10 + 120 * fase) * k, x = f * tam.width
+                    let w = c.w * k, h = c.h * k
+                    var g = ctx
+                    g.opacity = alfa
+                    g.translateBy(x: x + w / 2, y: y + h / 2)
+                    g.rotate(by: ang)
+                    let gota = Path(roundedRect: CGRect(x: -w / 2, y: -h / 2, width: w, height: h), cornerRadius: 2 * k)
+                    g.addFilter(.shadow(color: cor, radius: 1.5 * k))
+                    g.fill(gota, with: .linearGradient(
+                        Gradient(stops: [.init(color: .clear, location: 0), .init(color: cor.opacity(0.5), location: 0.4),
+                                         .init(color: cor, location: 0.7), .init(color: cor, location: 1)]),
+                        startPoint: CGPoint(x: 0, y: -h / 2), endPoint: CGPoint(x: 0, y: h / 2)))
+                }
+            }
+        }
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
     }
 }
 

@@ -544,6 +544,16 @@ export function planoDoStint(lido, stint) {
 }
 
 /**
+ * REPLAY (11/11): o «hoje» do plano do stint é o DIA DA GRAVAÇÃO — o plano daquele dia vale para a reprise (a última volta
+ * do plano vira RESFRIAMENTO como ao vivo). `dia` = 'AAAA-MM-DD' de Brasília (quandoDaSessao(id).dia, catalogo-replay.js);
+ * sem dia (ao vivo) devolve a leitura como veio. TV do navegador e app chamam esta mesma.
+ */
+export function planoNoDia(lido, dia) {
+  if (!dia || !lido || !lido.plano) return lido;
+  return { ...lido, deHoje: !!lido.dia && lido.dia === dia };
+}
+
+/**
  * Cartão da VOLTA da TV (Flávio 11/11 17h11: «onde está escrito volta 1, você coloca box; e quando ele sai do box para
  * entrar na pista [...] aquecimento com aquela chuva vermelha [...]; e quando ele sai para a última volta, conforme o
  * planejamento do stint, você bota a chuva azul que é resfriando»). Casa única da decisão — navegador e app só pintam.

@@ -84,7 +84,34 @@ t('aquecimento = chuva vermelha; resfriamento = chuva azul (palavras dele)',
 t('replay pausado vira replayParado (aoPasso)', /window\.__tvGps\.replayParado = !e\.tocando/.test(M));
 t('chão da faixa: replayParado zera o km/h do piso', /if\(t\.replayParado\) alvo = 0;/.test(M));
 t('CONTROLE: a regra antiga (sem a trava) seguiria o último km/h', !/var alvo = vivo && typeof t\.kmh === 'number' \? Math\.max\(0, t\.kmh\) : 0; if\(alvo < 3\) alvo = 0;\n\s*var v = segK/.test(M));
-t('replay usa o dia da GRAVAÇÃO como «hoje» do plano', /lerUltimoPlanoStint\(\{ carroId: CARRO_ID, agoraIso: agoraIso \}\)/.test(M));
+t('replay usa o dia da GRAVAÇÃO como «hoje» do plano (planoNoDia + diaDaSessao)',
+  /planoNoDia\(planoLido, window\.__tvGps\.diaDaSessao/.test(M) && /window\.__tvGps\.diaDaSessao\s*=/.test(M), null);
+t('CONTROLE: o jeito antigo (agoraIso no lerUltimoPlanoStint) saiu', !/lerUltimoPlanoStint\(\{ carroId: CARRO_ID, agoraIso/.test(M));
+
+// ── Parte 3b: planoNoDia (casa única do «hoje» do plano no replay) ──
+console.log('3b. planoNoDia');
+const LIDO = { plano: { voltas: 5, paradas: [] }, dia: '2026-10-31', deHoje: false };
+t('mesmo dia da gravação: deHoje vira true', planoNoDia(LIDO, '2026-10-31').deHoje === true);
+t('CONTROLE: gravação de outro dia: deHoje false', planoNoDia({ ...LIDO, deHoje: true }, '2026-11-01').deHoje === false);
+t('CONTROLE: sem dia (ao vivo): devolve a leitura como veio', planoNoDia(LIDO, null) === LIDO);
+t('sem plano: devolve como veio', planoNoDia(null, '2026-10-31') === null);
+
+// ── Parte 4: o app da Apple TV (ordem das 17h10: vale no navegador E no app) ──
+console.log('4. app da Apple TV');
+const APP = join(AQUI, '../ios/p1fast-tv');
+const SW_C = readFileSync(join(APP, 'Sources/Cerebro.swift'), 'utf8');
+const SW_T = readFileSync(join(APP, 'Sources/TelaGeral.swift'), 'utf8');
+const ENT = readFileSync(join(APP, 'tools/entrada-cerebro.js'), 'utf8');
+const PAC = readFileSync(join(APP, 'Resources/cerebro-tv.js'), 'utf8');
+t('Cerebro.swift decodifica cartaoVolta', /struct CartaoVolta: Decodable/.test(SW_C) && /decodeIfPresent\(CartaoVolta\.self, forKey: \.cartaoVolta\)/.test(SW_C));
+t('TelaGeral pinta pelo modo do cérebro', /modelo\.blocos\?\.cartaoVolta\?\.modo/.test(SW_T));
+t('TelaGeral tem BOX, AQUECIMENTO e RESFRIAMENTO', /"BOX"/.test(SW_T) && SW_T.includes('"AQUECIMENTO"') && SW_T.includes('"RESFRIAMENTO"'));
+t('TelaGeral tem a chuva (ChuvaDoCartao)', /struct ChuvaDoCartao: View/.test(SW_T));
+t('replay pausado zera o km/h da faixa no app', /let replayParado = modelo\.replay\?\.barra\?\.tocando == false/.test(SW_T) && /kmh: replayParado \? 0 :/.test(SW_T));
+t('entrada-cerebro usa planoNoDia com o dia da gravação', /planoNoDia\(planoLido, dia\)/.test(ENT) && /quandoDaSessao\(/.test(ENT));
+t('pacote cerebro-tv.js reempacotado contém cartaoDaVolta e planoNoDia', PAC.includes('function cartaoDaVolta(') && PAC.includes('function planoNoDia('));
+const ANT = join(AQUI, '../_versoes/cerebro-tv.js.antes-cartao-20261111');
+if (existsSync(ANT)) t('CONTROLE: o pacote de antes NÃO tinha cartaoDaVolta', !readFileSync(ANT, 'utf8').includes('function cartaoDaVolta('));
 
 console.log(`\n${ok} ok, ${fail} falhas`);
 process.exit(fail ? 1 : 0);
