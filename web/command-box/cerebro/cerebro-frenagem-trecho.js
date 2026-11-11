@@ -563,8 +563,14 @@ export function rankingRolagem(fr) {
     const medianaPerdendoS = ps.length ? r2(med(ps.map(p => p.rolagemPerdendoS || 0))) : null;
     const ult = ps.reduce((a, p) => (a == null || p.volta > a.volta ? p : a), null);
     const nivel = medianaS == null ? null : (medianaS > ROLAGEM_PERDA_S || medianaM > ROLAGEM_PERDA_M) ? 'perda' : medianaS > ROLAGEM_NORMAL_S ? 'atencao' : 'normal';
+    // AS VOLTAS DA CURVA (Flávio 11/11 ~19h48, painel p1fast-juntar-rolagem-fases-1950 = A: «Rolagem · onde focar» e «Tempo do
+    // trecho por fase» viram um quadro só; a curva MARCADA abre embaixo as voltas dela com a barra de fases e «custou X de Y s»).
+    // São as MESMAS passagens que fazem a mediana acima (válidas que frearam, com rolagem medida), em ordem de volta — nenhuma
+    // conta nova: repasse do que a Frenagem já mediu (fases = tempo do trecho por fase, da linha de entrada até a saída).
+    const voltas = ps.slice().sort((a, b) => a.volta - b.volta).map(p => ({ volta: p.volta, custaS: p.rolagemCustaS, totalS: p.rolagemS,
+      nivel: p.nivelRolagem, intensidadeG: p.intensidadeG ?? null, fases: p.fases || null, ultima: !!ult && p.volta === ult.volta }));
     return { i: t.i, nome: t.nome, n: ps.length, medianaS, medianaM, medianaTotalS, medianaApontandoS, medianaPerdendoS, aderenciaG: t.aderenciaG ?? null, nivel,
-      ultima: ult ? { volta: ult.volta, s: ult.rolagemCustaS, m: ult.rolagemCustaM, totalS: ult.rolagemS, perdendoS: ult.rolagemPerdendoS } : null };
+      ultima: ult ? { volta: ult.volta, s: ult.rolagemCustaS, m: ult.rolagemCustaM, totalS: ult.rolagemS, perdendoS: ult.rolagemPerdendoS } : null, voltas };
   });
   porCurva.sort((a, b) => (b.medianaS == null ? -1 : b.medianaS) - (a.medianaS == null ? -1 : a.medianaS) || a.i - b.i);
   const comM = porCurva.filter(c => c.medianaS != null);
