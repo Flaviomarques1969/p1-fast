@@ -43,9 +43,11 @@
   // 08/11 (Flávio aprovou na Apple TV): premium + arranjo novo viram o PADRÃO da TV. O arranjo antigo só com ?proposta=antiga.
   var prop = window.__modoTv ? (q.get('proposta') || 'premium') : null;
   if(prop === 'vidro' || prop === 'premium') document.documentElement.classList.add('pv-arranjo', 'proposta-' + prop);
-  // ESTUDO «PADRÃO PONTO IDEAL» (Flávio 11/11 ~14h): ?estudo=ponto veste a Visão geral com o padrão visual da aba Ponto
-  // ideal — só no navegador, para ele ver; sem o parâmetro nada muda (bloco «ESTUDO PONTO» no fim do arquivo).
-  if(window.__modoTv && q.get('estudo') === 'ponto') document.documentElement.classList.add('estudo-ponto');
+  // «PADRÃO PONTO IDEAL» NA VISÃO GERAL (Flávio 11/11 ~14h, estudo; 11/11 17h10 virou PADRÃO: «sempre adote as mudanças
+  // que eu estou te pedindo, tanto no navegador como principalmente no TV Box»). A Visão geral antiga só com ?estudo=antigo
+  // (mesmo molde do ?proposta=antiga). Bloco «ESTUDO PONTO» no fim do arquivo.
+  var est = window.__modoTv ? (q.get('estudo') || 'ponto') : null;
+  if(est === 'ponto') document.documentElement.classList.add('estudo-ponto');
   // REPLAY DA TV (30/10): ?replay-tv=<sessão> toca uma gravação — nenhuma camada liga o vídeo ao vivo nem a posição ao vivo
   window.__modoReplayTv = q.has('replay-tv');
 })();
@@ -12253,7 +12255,8 @@ html,body{
 </script>
 <!-- ═══ ESTUDO «PADRÃO PONTO IDEAL» NA VISÃO GERAL (Flávio 11/11 ~14h: «use esse padrão do painel de ponto ideal, padrão
      visual, pra gente adotar em toda a tela do visão geral, deixa eu ver como fica» — «só pra botar aqui no navegador, não
-     precisa mandar pro Apple TV») — só com ?tv=1&estudo=ponto; sem o parâmetro nada abaixo vale. Só VESTE (cor, caixa, letra):
+     precisa mandar pro Apple TV»). 11/11 17h10 virou PADRÃO DA TV (navegador e Apple TV, ordem dele); a tela antiga só com
+     ?estudo=antigo. Só VESTE (cor, caixa, letra):
      nenhum bloco muda de lugar nem de tamanho, nenhum dado muda. Fichas = as da caixa do Formato da freada
      (web/command-box/curva-inteira-tela.js: .cif, .cif-tit, T1/T2/T3, VERDE/LARANJA/OURO, MONO). As medidas de letra vão
      ~5% acima das da aba Ponto ideal porque a Visão geral é ampliada 1,12× e o Ponto ideal 1,18× (mesma letra na TV). ═══ -->
