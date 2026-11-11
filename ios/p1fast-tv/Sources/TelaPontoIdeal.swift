@@ -108,6 +108,16 @@ func segundoDoPlay(_ bruto: Double, fimS: Double) -> Double {
 }
 /// o carro no tubo (.cp-carro da web): anel de luz com a largura de 106% do tubo, elipse 100/17, borda de 2
 private let CARRO_LARG = 1.06, CARRO_ACHATA = 0.17
+/// a força de freada ao lado de cada anel (.cp-forca da web, a75766e3b): começa a 103% do tubo + 10 da borda dele (fora do
+/// anel, que tem 106%), letra 22 em negrito; o «G» com metade da letra, peso médio, afastado .22 da letra dele
+private let FORCA_FORA = 1.03, FORCA_VAO = 10.0, FORCA_LETRA = 22.0, FORCA_G_EM = 0.5, FORCA_G_MARGEM_EM = 0.22
+/// a força (G) que o número ao lado do anel mostra no segundo `s` (forcaNoDecimo da web, a75766e3b — ordem dele 11/11 ~13h:
+/// «o número vai subindo junto com o anel [...] décimo de segundo»): a do COMEÇO do décimo em que o play está, nunca
+/// negativa; nil sem G. Só lê a passagem pronta (onde(noSegundo:)). Quando o carro tiver pressão de freio, ela entra aqui.
+func forcaNoDecimo(_ p: PlayCurva.Passagem, _ s: Double) -> Double? {
+    let a = p.onde(noSegundo: (s * 10 + 1e-9).rounded(.down) / 10)
+    return a.f.map { max(0, $0) }
+}
 /// os números do instante ([data-cp='numeros'] da web, 6f0325b87): larguras fixas em «em» de cada letra (relógio 3,4 de 15;
 /// km/h 2,3 de 13; G 2,9 de 13; diferença 10,5 de 13) e 12 entre os grupos — o número muda e nada pula
 private let NUM_RELOGIO_EM = 3.4, NUM_KMH_EM = 2.3, NUM_G_EM = 2.9, NUM_DIF_EM = 10.5, NUM_VAO = 12.0
