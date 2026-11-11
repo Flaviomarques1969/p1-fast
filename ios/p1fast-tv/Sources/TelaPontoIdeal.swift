@@ -494,6 +494,8 @@ private func legenda(_ itens: [(Color?, String)], _ k: CGFloat, comecaSeparado: 
 // MARK: - ESQUERDA: o formato da freada
 
 private let FOLGA_DEPOIS_M = 20.0, MEIA = 0.47, FINO = 0.012, AFASTA = 0.25, MARCO_DE = 0.12, MARCO_ATE = 0.88
+/// o vão entre o número do marco (na beirada) e o traço que segue até o fio (.cif-m::after da web: margin 14px, a75766e3b)
+private let MARCO_TRACO_VAO: CGFloat = 14
 private let ANEL_FOLGA = 0.03, ACHATA = 0.15
 
 private struct CaixaFreada: View {
@@ -707,7 +709,8 @@ private func fita(_ pts: [CurvaInteira.Pt], _ cx: Double, _ meia: (Double?) -> D
 
 /// O PALCO: UM sólido em pé no tubo de vidro — o carro sobe a tela (linha de entrada embaixo) e a espessura em cada metro é a
 /// força de freada (forma alisada `fs`). Cheio = a FEITA (laranja); a MELHOR é a casca de vidro verde em volta. Sem feita, o
-/// sólido é a própria melhor. PISOU · PICO · SOLTOU: anel + fio até o número grande (melhor à esquerda, feita à direita).
+/// sólido é a própria melhor. TIROU O PÉ · PISOU · PICO · SOLTOU: anel + fio até o número grande, o número na BEIRADA da
+/// caixa (melhor encostada na esquerda, feita na direita; a75766e3b).
 private struct PalcoFreada: View {
     let R: Papeis
     let k: CGFloat
@@ -736,11 +739,13 @@ private struct PalcoFreada: View {
             let marcos = lados.flatMap { L in posicionar(L, Y) }
             ZStack(alignment: .topLeading) {
                 // as colunas dos números
+                // 11/11 ~13h (a75766e3b, «bota eles alinhados [...] um na esquerda e outro na direita»): cada coluna vai da
+                // BEIRADA da caixa até o fio (colW − vao); o número encosta na beirada e o traço completa a linha até o fio
                 ForEach(Array(marcos.enumerated()), id: \.offset) { _, x in
                     let esq = x.quem == "melhor", cor = esq ? CI.verde : CI.laranja
-                    let larg = colW - vao - 10 * k
-                    rotulo(x, cor, esq).frame(width: max(10, larg), alignment: esq ? .trailing : .leading)
-                        .position(x: esq ? larg / 2 : colW + tw + vao + 10 * k + larg / 2, y: aTop + x.yr * aH)
+                    let larg = colW - vao
+                    rotulo(x, cor, esq).frame(width: max(10, larg))
+                        .position(x: esq ? larg / 2 : colW + tw + vao + larg / 2, y: aTop + x.yr * aH)
                 }
                 if R.feita == nil {
                     Text("Sem outra passagem com freada medida para comparar.").font(sans(12.5 * k)).foregroundColor(CI.t3)
@@ -757,19 +762,20 @@ private struct PalcoFreada: View {
                 }
                 // os carros do PLAY: só o anel de luz em volta do tubo (chegou ao fim da janela = some)
                 if let Q = play {
-                    carro("melhor", Q.aM, CI.verde, Y, colW: colW, tw: tw, aTop: aTop, aH: aH)
-                    if let aF = Q.aF { carro("feita", aF, CI.laranja, Y, colW: colW, tw: tw, aTop: aTop, aH: aH) }
+                    carro("melhor", Q.aM, CI.verde, Y, colW: colW, tw: tw, aTop: aTop, aH: aH, g: forcaNoDecimo(Q.melhor, Q.s))
+                    if let aF = Q.aF { carro("feita", aF, CI.laranja, Y, colW: colW, tw: tw, aTop: aTop, aH: aH, g: Q.feita.flatMap { forcaNoDecimo($0, Q.s) }) }
                 }
             }
         }
     }
 
-    /// um carro do PLAY (.cp-carro da web) na altura Y(m) da área do tubo; chegou ao fim da janela ou fora do palco, some
+    /// um carro do PLAY (.cp-carro da web) na altura Y(m) da área do tubo e, colada no tubo na mesma altura, a força de freada
+    /// do décimo (.cp-forca, a75766e3b): a melhor à esquerda, a feita à direita; chegou ao fim da janela ou fora do palco, some
     @ViewBuilder private func carro(_ quem: String, _ a: OndeNoPlay, _ cor: Color, _ Y: (Double) -> Double,
-                                    colW: CGFloat, tw: CGFloat, aTop: CGFloat, aH: CGFloat) -> some View {
+                                    colW: CGFloat, tw: CGFloat, aTop: CGFloat, aH: CGFloat, g: Double?) -> some View {
         let y = a.chegou ? 2 : Y(a.m)
         if y >= -0.01 && y <= 1.01 {
-            let w = tw * CARRO_LARG
+            let w = tw * CARRO_LARG, yy = aTop + CGFloat(y) * aH, esq = quem == "melhor"
             Ellipse().stroke(cor, lineWidth: 2 * k)
                 .background(Ellipse().stroke(cor.opacity(0.55), lineWidth: 6 * k).blur(radius: 4 * k).clipShape(Ellipse()))
                 .shadow(color: cor, radius: 8 * k)
@@ -777,8 +783,28 @@ private struct PalcoFreada: View {
                 .accessibilityElement()
                 .accessibilityLabel(quem == "melhor" ? "carro da melhor" : "carro da feita")
                 .accessibilityIdentifier("ponto-play-carro-" + quem)
-                .position(x: colW + tw / 2, y: aTop + CGFloat(y) * aH)
+                .position(x: colW + tw / 2, y: yy)
+            // a borda do número: à esquerda termina em 103% + 10 antes do fim do tubo; à direita começa 103% + 10 depois do
+            // começo dele (right/left: calc(103% + 10px) da web)
+            let borda = esq ? colW + tw - CGFloat(FORCA_FORA) * tw - CGFloat(FORCA_VAO) * k : colW + CGFloat(FORCA_FORA) * tw + CGFloat(FORCA_VAO) * k
+            forca(g, cor)
+                .frame(width: colW, alignment: esq ? .trailing : .leading)
+                .accessibilityElement(children: .combine)
+                .accessibilityIdentifier("ponto-play-forca-" + quem)
+                .position(x: esq ? borda - colW / 2 : borda + colW / 2, y: yy)
         }
+    }
+
+    /// o número da força: «0,71 G» (sem G zerado, «— G»), na cor do lado, sombra preta para ler por cima do palco
+    private func forca(_ g: Double?, _ cor: Color) -> some View {
+        let letra = CGFloat(FORCA_LETRA) * k, gL = letra * CGFloat(FORCA_G_EM)
+        return HStack(alignment: .firstTextBaseline, spacing: gL * CGFloat(FORCA_G_MARGEM_EM)) {
+            Text(g.map { n($0, 2) } ?? "—").font(sans(letra, .bold)).tracking(-0.025 * letra).foregroundColor(cor)
+            Text("G").font(sans(gL, .medium)).foregroundColor(CI.t2)
+        }
+        .fixedSize()
+        .shadow(color: .black.opacity(0.95), radius: 7 * k)
+        .shadow(color: .black.opacity(0.9), radius: 2 * k)
     }
 
     /// os marcos de um lado, afastados para não encavalar (AFASTA), dentro da faixa MARCO_DE…MARCO_ATE
@@ -809,13 +835,21 @@ private struct PalcoFreada: View {
         return it
     }
 
+    /// o número de um marco na BEIRADA da caixa (.cif-m da web, a75766e3b): o da melhor encostado na esquerda (texto à
+    /// esquerda), o da feita na direita (texto à direita); entre o texto e o fio, um traço fino da cor (::after: 1 de altura,
+    /// opacidade .5, a MARCO_TRACO_VAO do texto) no meio da altura do número
     private func rotulo(_ x: Marco, _ cor: Color, _ esq: Bool) -> some View {
-        VStack(alignment: esq ? .trailing : .leading, spacing: 0) {
+        let texto = VStack(alignment: esq ? .leading : .trailing, spacing: 0) {
             Text(x.rot).font(sans(10.5 * k, .bold)).tracking(2.3 * k).foregroundColor(cor)
             (Text(x.num).font(sans((x.qual == "pico" ? 31 : 24) * k, .bold)).foregroundColor(CI.t1)
              + Text(" " + x.un).font(sans((x.qual == "pico" ? 13 : 10) * k, .medium)).foregroundColor(CI.t2))
                 .lineLimit(1).minimumScaleFactor(0.7)
             if !x.sub.isEmpty { Text(x.sub).font(sans(12 * k)).foregroundColor(CI.t2).lineLimit(1).minimumScaleFactor(0.8) }
+        }.layoutPriority(1)
+        let traco = Rectangle().fill(cor.opacity(0.5)).frame(minWidth: 0, maxWidth: .infinity).frame(height: max(1, k))
+        return HStack(alignment: .center, spacing: 0) {
+            if esq { texto; traco.padding(.leading, MARCO_TRACO_VAO * k) }
+            else { traco.padding(.trailing, MARCO_TRACO_VAO * k); texto }
         }
     }
 

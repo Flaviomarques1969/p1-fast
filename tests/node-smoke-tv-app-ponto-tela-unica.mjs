@@ -93,6 +93,8 @@ const swPecas = {
   // o laço do PLAY (6f0325b87: passou do fim + 0,8 s, recomeça do 0 tocando; só o PAUSE para)
   FIM_SEGURA_S: linhaDe(TELA, 'private let FIM_SEGURA_S = '),
   segundoDoPlay: bloco(TELA, 'func segundoDoPlay('),
+  // a força ao lado de cada anel (a75766e3b): a do começo do décimo, nunca negativa
+  forcaNoDecimo: bloco(TELA, 'func forcaNoDecimo('),
 };
 // os métodos do relógio do play (CurvaInteira.swift, extension PlayCurva.Passagem): para as variantes erradas
 const metodo = (src, de) => { const i = src.indexOf(de), j = i < 0 ? -1 : src.indexOf('\n    }\n', i); return i < 0 || j < 0 ? null : src.slice(i, j + 7); };
@@ -100,7 +102,7 @@ const swOnde = metodo(CI_SW, '    func onde(noSegundo s: Double) -> OndeNoPlay {
 const MARCA_PLAY = CI_SW.indexOf('// MARK: - PLAY da curva');
 t('app: achei o relógio do play no CurvaInteira.swift (onde no segundo, segundo no metro, a seção do PLAY)', !!swOnde && !!swSegundo && MARCA_PLAY > 0);
 const faltaSw = Object.entries(swPecas).filter(([, s]) => !s).map(([k]) => k);
-t('app: achei ModoVoltas, VoltasPisada, voltasDaPisada, papelDe, Papeis, papeis, reservaDoSelo, EstadoPlay, FIM_SEGURA_S, segundoDoPlay (TelaPontoIdeal.swift) e PontoIdeal (Cerebro.swift)', faltaSw.length === 0, faltaSw);
+t('app: achei ModoVoltas, VoltasPisada, voltasDaPisada, papelDe, Papeis, papeis, reservaDoSelo, EstadoPlay, FIM_SEGURA_S, segundoDoPlay, forcaNoDecimo (TelaPontoIdeal.swift) e PontoIdeal (Cerebro.swift)', faltaSw.length === 0, faltaSw);
 const semPrivate = (s) => s.replace(/^private /gm, '');
 // variantes ERRADAS (controles), cada troca tem de achar o trecho exato
 const trocas = [];
@@ -139,8 +141,13 @@ if (!faltaSw.length) {
     'return min(bruto.truncatingRemainder(dividingBy: ciclo), fimS)', 'return min(bruto, fimS)') + '\n';
   variantes += trocar('play: recomeça sem segurar 0,8 s no fim', sp.replace('func segundoDoPlay(', 'func segundoDoPlaySemFolga('),
     'let ciclo = fimS + FIM_SEGURA_S', 'let ciclo = fimS') + '\n';
+  const fd = swPecas.forcaNoDecimo;
+  variantes += trocar('força: a do instante (sem o décimo)', fd.replace('func forcaNoDecimo(', 'func forcaNoInstante('),
+    'p.onde(noSegundo: (s * 10 + 1e-9).rounded(.down) / 10)', 'p.onde(noSegundo: s)') + '\n';
+  variantes += trocar('força: negativa (sem o zero)', fd.replace('func forcaNoDecimo(', 'func forcaNegativa('),
+    'return a.f.map { max(0, $0) }', 'return a.f') + '\n';
 }
-t('controles: as 14 variantes erradas acharam o trecho exato no código do app', trocas.length === 14 && trocas.every(([, b]) => b), trocas.filter(([, b]) => !b).map(([n]) => n));
+t('controles: as 16 variantes erradas acharam o trecho exato no código do app', trocas.length === 16 && trocas.every(([, b]) => b), trocas.filter(([, b]) => !b).map(([n]) => n));
 
 const PRINCIPAL = String.raw`
 import Foundation
@@ -190,8 +197,11 @@ if a.count > 1 && a[1] == "play" {
     let casos = (r["casos"] as! [[String: Any]]).map { c -> [String: Any] in
         let p = lista[c["c"] as! Int].passagens[c["p"] as! Int]
         let ss = (c["s"] as! [NSNumber]).map(\.doubleValue), ms = (c["m"] as! [Any]).map { ($0 as? NSNumber)?.doubleValue }
+        let sf = (c["sf"] as! [NSNumber]).map(\.doubleValue)
         return ["onde": ss.map { o(p.onde(noSegundo: $0)) }, "ondeSemInterpolar": ss.map { o(p.ondeSemInterpolar(noSegundo: $0)) },
-                "segundo": ms.map { nul(p.segundo(noMetro: $0)) }, "segundoDeAntes": ms.map { nul(p.segundoDeAntes(noMetro: $0)) }]
+                "segundo": ms.map { nul(p.segundo(noMetro: $0)) }, "segundoDeAntes": ms.map { nul(p.segundoDeAntes(noMetro: $0)) },
+                "forca": sf.map { nul(forcaNoDecimo(p, $0)) }, "forcaInstante": sf.map { nul(forcaNoInstante(p, $0)) },
+                "forcaNegativa": sf.map { nul(forcaNegativa(p, $0)) }]
     }
     let resumo = lista.map { x -> [String: Any] in
         ["ok": x.ok, "i": nul(x.i), "deM": nul(x.deM), "ateM": nul(x.ateM), "saidaM": nul(x.saidaM), "fMax": nul(x.fMax),
@@ -423,7 +433,9 @@ if (semSwift || !W || faltaSw.length || !trocas.every(([, b]) => b)) {
         const ss = [-0.5, 0], ms = [null, p.pts[0].m - 5];
         p.pts.forEach((q, k) => { ss.push(q.s); ms.push(q.m); const b = p.pts[k + 1]; if (b) { ss.push((q.s + b.s) / 2, q.s + (b.s - q.s) * 0.3); ms.push((q.m + b.m) / 2); } });
         ss.push(p.duracaoS - 0.001, p.duracaoS, p.duracaoS + 1); ms.push(p.pts[p.pts.length - 1].m + 5);
-        casosPlay.push({ c, p: pi, s: ss, m: ms });
+        // a força ao lado do anel: um quadro a cada 1/30 s, do começo até depois do fim
+        const sf = []; for (let f = 0; f / 30 <= p.duracaoS + 0.3; f++) sf.push(f / 30);
+        casosPlay.push({ c, p: pi, s: ss, m: ms, sf });
       }); });
       const nAvaliados = casosPlay.reduce((a, x) => a + x.s.length + x.m.length, 0);
       writeFileSync(join(dir, 'play.json'), JSON.stringify({ play: PLAY, casos: casosPlay }));
@@ -444,6 +456,22 @@ if (semSwift || !W || faltaSw.length || !trocas.every(([, b]) => b)) {
         t('play: o segundo em que passou por cada metro = segundoNoMetroDa da web (inclusive fora da janela = sem)', casosPlay.length > 0 && segBate('segundo'));
         t('controle: o play sem interpolar entre as leituras reprova', !ondeBate('ondeSemInterpolar'));
         t('controle: o segundo da leitura de antes (sem interpolar o metro) reprova', !segBate('segundoDeAntes'));
+        // ── a força ao lado de cada anel (a75766e3b): o app = forcaNoDecimo da web, quadro a quadro de 1/30 s ──
+        const fdW = fatiaP('export function forcaNoDecimo(', '\n}');
+        t('web: achei forcaNoDecimo no curva-play-tela.js', !!fdW);
+        if (fdW) {
+          const FW = new Function('ondeNoSegundo', fdW.replace(/^export /, '') + '\nreturn forcaNoDecimo;')(ondeNoSegundo);
+          const forcaBate = (campo) => casosPlay.every((c, j) => { const p = PLAY[c.c].passagens[c.p]; return igualJ(RP.casos[j][campo], c.sf.map((s0) => nul(FW(p, s0)))); });
+          const nF = casosPlay.reduce((a, c) => a + c.sf.length, 0);
+          const negativas = casosPlay.reduce((a, c) => { const p = PLAY[c.c].passagens[c.p]; return a + c.sf.filter((s0) => { const f = ondeNoSegundo(p, Math.floor(s0 * 10 + 1e-9) / 10).f; return f != null && f < 0; }).length; }, 0);
+          const trocas10 = casosPlay.reduce((a, c, j) => a + RP.casos[j].forca.filter((v, q) => q > 0 && v !== RP.casos[j].forca[q - 1]).length, 0);
+          const difF = casosPlay.map((c, j) => { const p = PLAY[c.c].passagens[c.p]; const k = c.sf.findIndex((s0, q) => !igualJ(RP.casos[j].forca[q], nul(FW(p, s0))));
+            return k < 0 ? null : [c.c, c.p, c.sf[k], RP.casos[j].forca[k], FW(p, c.sf[k])]; }).filter(Boolean).slice(0, 2);
+          t('play: a força ao lado de cada anel = forcaNoDecimo da web (' + nF + ' quadros de 1/30 s; troca de número ' + trocas10 + ' vezes, só na virada do décimo)', nF > 0 && forcaBate('forca'), difF);
+          t('régua viva: o play de 31/10 tem décimos com força negativa (acelerando: ' + negativas + ' quadros) — o zero tem o que cortar', negativas > 0);
+          t('controle: a força do instante (sem o décimo) reprova', !forcaBate('forcaInstante'));
+          t('controle: a força negativa (sem o zero) reprova', !forcaBate('forcaNegativa'));
+        }
       }
     }
   } finally { rmSync(dir, { recursive: true, force: true }); }
@@ -522,8 +550,13 @@ const cpW = (() => {
   const [vao] = cssDe(/\[data-cp='numeros'\]\{[^}]*?gap:([\d.]+)px/), [rel] = cssDe(/\[data-cp='numeros'\] b\{[^}]*?min-width:([\d.]+)em/);
   const [kmh] = cssDe(/\[data-cp='numeros'\] \.v\{[^}]*?min-width:([\d.]+)em/), [g] = cssDe(/\[data-cp='numeros'\] \.g\{min-width:([\d.]+)em/);
   const [d] = cssDe(/\[data-cp='numeros'\] \.d\{[^}]*?min-width:([\d.]+)em/);
+  // a força ao lado do anel (a75766e3b): .cp-forca.e{right:calc(103% + 10px)} = .cp-forca.d{left:…}; letra; o «G»
+  const [foraE, vaoE] = cssDe(/\.cp-forca\.e\{right:calc\(([\d.]+)% \+ ([\d.]+)px\)\}/), [foraD, vaoD] = cssDe(/\.cp-forca\.d\{left:calc\(([\d.]+)% \+ ([\d.]+)px\)\}/);
+  const [letra] = cssDe(/\.cp-forca\{[^}]*?font:700 clamp\(([\d.]+)px/), [gEm] = cssDe(/\.cp-forca i\{[^}]*?font-size:([\d.]+)em/), [gMg] = cssDe(/\.cp-forca i\{[^}]*?margin-left:([\d.]+)em/);
+  const ladosIguais = foraE === foraD && vaoE === vaoD;
   return [['FIM_SEGURA_S', numDe(PLAY_WEB, /const FIM_SEGURA_S = ([\d.]+)/)], ['CARRO_LARG', larg / 100], ['CARRO_ACHATA', ah / aw],
-    ['NUM_RELOGIO_EM', rel], ['NUM_KMH_EM', kmh], ['NUM_G_EM', g], ['NUM_DIF_EM', d], ['NUM_VAO', vao]];
+    ['NUM_RELOGIO_EM', rel], ['NUM_KMH_EM', kmh], ['NUM_G_EM', g], ['NUM_DIF_EM', d], ['NUM_VAO', vao],
+    ['FORCA_FORA', ladosIguais ? foraE / 100 : NaN], ['FORCA_VAO', ladosIguais ? vaoE : NaN], ['FORCA_LETRA', letra], ['FORCA_G_EM', gEm], ['FORCA_G_MARGEM_EM', gMg]];
 })();
 const constPlay = (src) => cpW.map(([k]) => [k, numDe(src, new RegExp('\\b' + k + ' = ([\\d.]+)'))]);
 const cpBate = (src) => cpW.every(([, v]) => v > 0) && constPlay(src).every(([, v], j) => Math.abs(v - cpW[j][1]) < 1e-9);
@@ -679,9 +712,11 @@ function textosDoPlay() {
   const novo = (tag) => { const a = {}; const el = { tag, className: '', style: { cssText: '' }, innerHTML: '', setAttribute: (k, v) => { a[k] = v; }, getAttribute: (k) => a[k] ?? null,
     remove() { for (const pai of [area, barra]) { const k = pai.filhos.indexOf(el); if (k >= 0) pai.filhos.splice(k, 1); } } }; return el; };
   const filhoCom = (pai, k, v) => pai.filhos.find((el) => el.getAttribute(k) === v) || null;
+  // a área do tubo guarda os anéis (data-cp-carro) e, desde a75766e3b, a força ao lado de cada um (data-cp-forca)
+  const sel = (q) => q.split(',').map((x) => x.trim().match(/^:scope > \[data-cp-(carro|forca)="(\w+)"\]$/)).filter(Boolean);
   const area = { filhos: [], appendChild(el) { this.filhos.push(el); },
-    querySelector: (q) => { const m = q.match(/^:scope > \[data-cp-carro="(\w+)"\]$/); return m ? filhoCom(area, 'data-cp-carro', m[1]) : null; },
-    querySelectorAll: (q) => { const m = q.match(/^:scope > \[data-cp-carro="(\w+)"\]$/); return m ? area.filhos.filter((el) => el.getAttribute('data-cp-carro') === m[1]) : []; } };
+    querySelector: (q) => { const [m] = sel(q); return m ? filhoCom(area, 'data-cp-' + m[1], m[2]) : null; },
+    querySelectorAll: (q) => area.filhos.filter((el) => sel(q).some((m) => el.getAttribute('data-cp-' + m[1]) === m[2])) };
   const barra = { filhos: [], appendChild(el) { this.filhos.push(el); }, querySelector: (q) => (q === ':scope > [data-cp="numeros"]' ? filhoCom(barra, 'data-cp', 'numeros') : null) };
   let attrs = {}, janela = '';
   const palco = { getAttribute: (k) => (k === 'data-ci-janela' ? janela : null), querySelector: (q) => (q === '.cif-trilho .cif-area' ? area : null) };
@@ -689,11 +724,11 @@ function textosDoPlay() {
   const box = { classList: lista, getAttribute: (k) => attrs[k] ?? null, querySelector: (q) => (q === '[data-ci="ci-barra"]' ? palco : null) };
   const botao = { classList: lista, setAttribute() {}, parentElement: barra };
   const doc = { querySelector: (q) => (q === '[data-ci="freada"]' ? box : q === '[data-cp-play]' ? botao : null), createElement: (tag) => novo(tag),
-    querySelectorAll: () => [...area.filhos.filter((el) => el.getAttribute('data-cp-carro')), ...barra.filhos.filter((el) => el.getAttribute('data-cp') === 'numeros')] };
+    querySelectorAll: () => [...area.filhos.filter((el) => el.getAttribute('data-cp-carro') || el.getAttribute('data-cp-forca')), ...barra.filhos.filter((el) => el.getAttribute('data-cp') === 'numeros')] };
   let M;
   try { M = new Function('playDoTrecho', 'ondeNoSegundo', 'segundoNoMetroDa', 'document', corpo + '\nreturn { botaoPlay, alternarPlay, playAtivo, quadro };')(playDoTrecho, ondeNoSegundo, segundoNoMetroDa, doc); }
-  catch (e) { return { erro: String(e), textos: [], tocou: 0, aneis: 0 }; }
-  let tocou = 0, aneis = 0;
+  catch (e) { return { erro: String(e), textos: [], tocou: 0, aneis: 0, forcas: 0 }; }
+  let tocou = 0, aneis = 0, forcas = 0;
   try {
     for (let i = 0; i < C.trechos.length; i++) {
       const X = PLAY[i], R = W ? W.papeis(C.trechos[i], null) : null;
@@ -709,20 +744,21 @@ function textosDoPlay() {
         M.quadro(fim * f * 1000);
         const nu = filhoCom(barra, 'data-cp', 'numeros');
         if (nu) { tocou++; htmls.push(nu.innerHTML); }
-        aneis += area.filhos.filter((el) => !/display:none/.test(el.style.cssText)).length;
+        aneis += area.filhos.filter((el) => el.getAttribute('data-cp-carro') && !/display:none/.test(el.style.cssText)).length;
+        for (const el of area.filhos) if (el.getAttribute('data-cp-forca') && !/display:none/.test(el.style.cssText)) { forcas++; htmls.push(el.innerHTML); }
       }
       M.alternarPlay(fim * 1000 + 10); M.quadro(fim * 1000 + 20);   // PAUSE e sai da curva: a próxima começa do zero
       attrs = {}; M.quadro(fim * 1000 + 30);
     }
-  } catch (e) { return { erro: String(e), textos: [], tocou, aneis }; }
+  } catch (e) { return { erro: String(e), textos: [], tocou, aneis, forcas }; }
   const textos = [...new Set(htmls.map((h) => h.replace(/<[^>]*>/g, ' ').replace(/&amp;/g, '&').replace(/\s+/g, ' ').trim()).filter(Boolean))];
-  return { textos, tocou, aneis };
+  return { textos, tocou, aneis, forcas };
 }
 const TP = textosDoPlay();
 const palavrasPlay = [...new Set(TP.textos.flatMap(palavras))].filter((w) => !doPacote.has(w));
 const faltamPlay = faltando(TP.textos, APP);
-t('PLAY: a web desenhada de verdade (' + TP.tocou + ' quadros com números, ' + TP.aneis + ' anéis no tubo; palavras: ' + palavrasPlay.join(', ') + ') e toda palavra existe num texto do app',
-  !TP.erro && TP.tocou >= 6 && TP.aneis > 0 && ['play', 'pause', 'melhor', 'feita', 'atrás'].every((w) => palavrasPlay.includes(w)) && faltamPlay.length === 0,
+t('PLAY: a web desenhada de verdade (' + TP.tocou + ' quadros com números, ' + TP.aneis + ' anéis e ' + TP.forcas + ' forças no tubo; palavras: ' + palavrasPlay.join(', ') + ') e toda palavra existe num texto do app',
+  !TP.erro && TP.tocou >= 6 && TP.aneis > 0 && TP.forcas > 0 && ['play', 'pause', 'melhor', 'feita', 'atrás'].every((w) => palavrasPlay.includes(w)) && faltamPlay.length === 0,
   TP.erro || faltamPlay.slice(0, 12));
 const umaDoPlay = palavrasPlay.find((w) => APP.has(w) && w.length > 4 && !visiveis.flatMap(palavras).includes(w));
 t('controle: tirar do app uma palavra do PLAY («' + umaDoPlay + '») reprova', !!umaDoPlay && faltando(TP.textos, new Set([...APP].filter((w) => w !== umaDoPlay))).length > 0);
@@ -811,8 +847,10 @@ t('PLAY e FORMA | TEMPO: o botão depois dos modos (só com conta), foco do cont
   ligaPlay(TELA).length === 0, ligaPlay(TELA));
 t('controle: o PLAY que não volta para a Forma reprova', ligaPlay(TELA.replace('if !play.tocando && vista == "tempo" { vista = "forma" }', '')).length > 0);
 t('controle: o play que esmaece o palco (imagem mudando) reprova', ligaPlay(TELA.replace('            ZStack(alignment: .topLeading) {\n                // as colunas dos números', '            ZStack(alignment: .topLeading) {\n                let _ = play?.s\n                // as colunas dos números')).length > 0);
-t('controle: o marco escondido até a passagem chegar (o 1955828c9) reprova', ligaPlay(TELA.replace('                        .position(x: esq ? larg / 2 : colW + tw + vao + 10 * k + larg / 2, y: aTop + x.yr * aH)\n',
-  '                        .position(x: esq ? larg / 2 : colW + tw + vao + 10 * k + larg / 2, y: aTop + x.yr * aH)\n                        .opacity(play == nil ? 1 : 0)\n')).length > 0);
+// (11/11 13h2x: a âncora seguia a posição de antes das beiradas, «+ 10 * k»; sem achar, o defeito não entrava e o controle
+// reprovava sozinho — régua errada, triada; agora a âncora é a coluna do número, que as beiradas não mudam)
+t('controle: o marco escondido até a passagem chegar (o 1955828c9) reprova', ligaPlay(TELA.replace('                    rotulo(x, cor, esq).frame(width: max(10, larg))\n',
+  '                    rotulo(x, cor, esq).frame(width: max(10, larg))\n                        .opacity(play == nil ? 1 : 0)\n')).length > 0);
 t('controle: o play que para no fim em vez do laço reprova', ligaPlay(TELA.replace('s = segundoDoPlay(bruto, fimS: fimS)', 's = min(bruto, fimS)')).length > 0);
 t('controle: o foco escolhendo a curva de novo reprova', ligaPlay(TELA.replace('.onChange(of: chaveDoPlay) { _, _ in pararPlay() }', '.onChange(of: chaveDoPlay) { _, _ in pararPlay() }\n        .onChange(of: foco) { _, f in if case .curva(let j) = f { curvaSel = j } }')).length > 0);
 t('controle: a diferença antes do relógio reprova', ligaPlay(TELA.replace('            Text(n(Q.s, 1) + " s").font(mono(15 * k, .bold))', '            if let d = Q.dif { Text(d.0) }\n            Text(n(Q.s, 1) + " s").font(mono(15 * k, .bold))')).length > 0);
@@ -839,6 +877,43 @@ const tirouConta = [...((FRENAGEM.match(/tirouPe: \{ ([^\n]*?) \}, toque:/) || [
 const tempoMarcoSw = (src) => new Set([...((src.match(/struct Tempo: Decodable \{[\s\S]*?struct Marco: Decodable \{([^}]*)\}/) || ['', ''])[1]).matchAll(/let (\w+):/g)].map((m) => m[1]));
 t('pacote: o tirouPe da conta (' + tirouConta.join(', ') + ') cabe inteiro no Tempo.Marco do app', tirouConta.includes('kmh') && tirouConta.every((k) => tempoMarcoSw(CI_SW).has(k)), [tirouConta, [...tempoMarcoSw(CI_SW)]]);
 t('controle: o Tempo.Marco sem kmh reprova', !tirouConta.every((k) => tempoMarcoSw(CI_SW.replace('let m: Double?; let kmh: Double? }', 'let m: Double? }')).has(k)));
+
+// 11/11 ~13h (a75766e3b) · os números dos marcos nas BEIRADAS da caixa e a força de freada ao lado de cada anel no PLAY, no
+// lado certo — lidos do CSS (.cif-col.e/.d .cif-m e ::after) e do quadro() da web, não de nomes digitados aqui
+const cssW = (re) => (WEB.match(re) || [])[1];
+const beiradaW = { e: cssW(/\.cif-col\.e \.cif-m\{([^}]*)\}/), d: cssW(/\.cif-col\.d \.cif-m\{([^}]*)\}/),
+  tracoE: cssW(/\.cif-col\.e \.cif-m::after\{([^}]*)\}/), tracoD: cssW(/\.cif-col\.d \.cif-m::after\{([^}]*)\}/) };
+const tracoVaoW = Number(((beiradaW.tracoE || '').match(/margin-left:([\d.]+)px/) || [])[1]);
+const webBeirada = /left:0;right:var\(--vao\);text-align:left/.test(beiradaW.e || '') && /right:0;left:var\(--vao\);text-align:right/.test(beiradaW.d || '')
+  && /grid-column:2;margin-left:/.test(beiradaW.tracoE || '') && /grid-column:1;margin-right:([\d.]+)px/.test(beiradaW.tracoD || '')
+  && Number((beiradaW.tracoD.match(/margin-right:([\d.]+)px/) || [])[1]) === tracoVaoW && tracoVaoW > 0;
+const appBeirada = (src) => {
+  const p = codigo(bloco(src, 'private struct PalcoFreada: View {') || ''), r = codigo(metodo(src, '    private func rotulo(') || ''), e = [];
+  if (!/let larg = colW - vao\n/.test(p)) e.push('a coluna não vai da beirada até o fio (colW − vao)');
+  if (!/\.position\(x: esq \? larg \/ 2 : colW \+ tw \+ vao \+ larg \/ 2, y: aTop \+ x\.yr \* aH\)/.test(p)) e.push('o número fora da beirada');
+  if (!/VStack\(alignment: esq \? \.leading : \.trailing, spacing: 0\)/.test(r)) e.push('o texto não encosta na beirada (melhor à esquerda, feita à direita)');
+  if (!/if esq \{ texto; traco\.padding\(\.leading, MARCO_TRACO_VAO \* k\) \}\s*else \{ traco\.padding\(\.trailing, MARCO_TRACO_VAO \* k\); texto \}/.test(r)) e.push('sem o traço do texto até o fio');
+  if (!/Rectangle\(\)\.fill\(cor\.opacity\(0\.5\)\)/.test(r)) e.push('o traço não é da cor do lado com opacidade .5');
+  if (numDe(src, /MARCO_TRACO_VAO: CGFloat = ([\d.]+)/) !== tracoVaoW) e.push('o vão do traço ≠ o da web (' + tracoVaoW + ')');
+  return e; };
+t('palco: os números dos marcos nas BEIRADAS da caixa (melhor encostada na esquerda, feita na direita) com o traço da cor até o fio, a ' + tracoVaoW + ' do texto, como o CSS da web',
+  webBeirada && appBeirada(TELA).length === 0, [webBeirada, appBeirada(TELA)]);
+t('controle: o número junto do tubo (o desenho de antes de a75766e3b) reprova', appBeirada(TELA.replace('VStack(alignment: esq ? .leading : .trailing, spacing: 0)', 'VStack(alignment: esq ? .trailing : .leading, spacing: 0)')).length > 0);
+t('controle: sem o traço até o fio reprova', appBeirada(TELA.replace('if esq { texto; traco.padding(.leading, MARCO_TRACO_VAO * k) }', 'if esq { texto }')).length > 0);
+const ladosW = /carro\(area, 'melhor', VERDE, [^\n]*?, 'e', forcaNoDecimo\(P\.melhor, s\)\)/.test(PLAY_WEB) && /carro\(area, 'feita', LARANJA, [^\n]*?, 'd', forcaNoDecimo\(P\.feita, s\)\)/.test(PLAY_WEB);
+const appForca = (src) => {
+  const p = codigo(bloco(src, 'private struct PalcoFreada: View {') || ''), e = [];
+  if (!/carro\("melhor", Q\.aM, CI\.verde, Y,[^\n]*g: forcaNoDecimo\(Q\.melhor, Q\.s\)\)/.test(p)) e.push('a melhor sem a força do décimo');
+  if (!/carro\("feita", aF, CI\.laranja, Y,[^\n]*g: Q\.feita\.flatMap \{ forcaNoDecimo\(\$0, Q\.s\) \}\)/.test(p)) e.push('a feita sem a força do décimo');
+  if (!/esq = quem == "melhor"/.test(p) || !/let borda = esq \? colW \+ tw - CGFloat\(FORCA_FORA\) \* tw - CGFloat\(FORCA_VAO\) \* k : colW \+ CGFloat\(FORCA_FORA\) \* tw \+ CGFloat\(FORCA_VAO\) \* k/.test(p))
+    e.push('a força fora do lugar (103% + 10 do lado do tubo: melhor à esquerda, feita à direita)');
+  if (!/\.frame\(width: colW, alignment: esq \? \.trailing : \.leading\)/.test(p)) e.push('a força não encosta no tubo');
+  if (!/\.accessibilityIdentifier\("ponto-play-forca-" \+ quem\)/.test(p)) e.push('a força sem nome para o teste do controle');
+  return e; };
+t('PLAY: a força de freada colada no tubo na altura de cada anel — a melhor à esquerda, a feita à direita (quadro() da web), a do décimo',
+  ladosW && appForca(TELA).length === 0, [ladosW, appForca(TELA)]);
+t('controle: as forças com os lados trocados reprovam', appForca(TELA.replace('let borda = esq ? colW + tw', 'let borda = !esq ? colW + tw')).length > 0);
+t('controle: o anel sem a força reprova', appForca(TELA.replace('g: forcaNoDecimo(Q.melhor, Q.s))', 'g: nil)')).length > 0);
 
 console.log(`\nAPP · PONTO IDEAL (TELA ÚNICA): ${ok} ok, ${falha} falha`);
 process.exit(falha ? 1 : 0);
