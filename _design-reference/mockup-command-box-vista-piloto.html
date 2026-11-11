@@ -43,6 +43,9 @@
   // 08/11 (Flávio aprovou na Apple TV): premium + arranjo novo viram o PADRÃO da TV. O arranjo antigo só com ?proposta=antiga.
   var prop = window.__modoTv ? (q.get('proposta') || 'premium') : null;
   if(prop === 'vidro' || prop === 'premium') document.documentElement.classList.add('pv-arranjo', 'proposta-' + prop);
+  // ESTUDO «PADRÃO PONTO IDEAL» (Flávio 11/11 ~14h): ?estudo=ponto veste a Visão geral com o padrão visual da aba Ponto
+  // ideal — só no navegador, para ele ver; sem o parâmetro nada muda (bloco «ESTUDO PONTO» no fim do arquivo).
+  if(window.__modoTv && q.get('estudo') === 'ponto') document.documentElement.classList.add('estudo-ponto');
   // REPLAY DA TV (30/10): ?replay-tv=<sessão> toca uma gravação — nenhuma camada liga o vídeo ao vivo nem a posição ao vivo
   window.__modoReplayTv = q.has('replay-tv');
 })();
@@ -12248,5 +12251,76 @@ html,body{
   requestAnimationFrame(quadroPosicao);
   window.__tvArranjoApp = { pintar: pintar };   // sonda das fotos/travas
 </script>
+<!-- ═══ ESTUDO «PADRÃO PONTO IDEAL» NA VISÃO GERAL (Flávio 11/11 ~14h: «use esse padrão do painel de ponto ideal, padrão
+     visual, pra gente adotar em toda a tela do visão geral, deixa eu ver como fica» — «só pra botar aqui no navegador, não
+     precisa mandar pro Apple TV») — só com ?tv=1&estudo=ponto; sem o parâmetro nada abaixo vale. Só VESTE (cor, caixa, letra):
+     nenhum bloco muda de lugar nem de tamanho, nenhum dado muda. Fichas = as da caixa do Formato da freada
+     (web/command-box/curva-inteira-tela.js: .cif, .cif-tit, T1/T2/T3, VERDE/LARANJA/OURO, MONO). As medidas de letra vão
+     ~5% acima das da aba Ponto ideal porque a Visão geral é ampliada 1,12× e o Ponto ideal 1,18× (mesma letra na TV). ═══ -->
+<style id="estudo-ponto">
+  html.modo-tv.estudo-ponto{--ep-t1:#F5F0E0;--ep-t2:rgba(245,240,224,.62);--ep-t3:rgba(245,240,224,.38);--ep-verde:#3FE08C;--ep-laranja:#FF8C42;
+    --ep-ouro:#D4AF37;--ep-ideal:#FF5A4E;--ep-fio:rgba(245,240,224,.075);--ep-fio2:rgba(245,240,224,.15);
+    --ep-mono:'JetBrains Mono','SF Mono',Menlo,monospace;--ep-sans:'Inter','Helvetica Neue',sans-serif;
+    --ep-caixa:radial-gradient(70% 60% at 50% 42%,rgba(255,140,66,.055),rgba(255,140,66,0) 72%),linear-gradient(180deg,#0D0F15 0%,#06070B 100%);
+    --ep-luz:inset 0 1px 0 rgba(255,255,255,.055);}
+  html.modo-tv.estudo-ponto body{background:#02030A!important;}
+
+  /* ── as CAIXAS: o mesmo cartão do Formato da freada (fundo grafite com brilho quente no meio, fio fino, canto 14) ── */
+  html.modo-tv.estudo-ponto :is(.aq-voltas,.aq-quadro,.tv-faixa,.tv-glass){background:var(--ep-caixa)!important;
+    border:1px solid var(--ep-fio)!important;border-radius:14px!important;box-shadow:var(--ep-luz)!important;}
+  /* saúde: o fio vai por DENTRO (sombra), senão a borda come 2 px das 5 colunas e a última vaza */
+  html.modo-tv.estudo-ponto .health{background:var(--ep-caixa)!important;border-radius:14px!important;
+    box-shadow:inset 0 0 0 1px var(--ep-fio),var(--ep-luz)!important;overflow:hidden;}
+  html.modo-tv.estudo-ponto .health .h-cell{border-color:var(--ep-fio)!important;}
+  /* vídeo e pista: só a moldura (a pista em relevo e o vídeo ficam como estão) */
+  html.modo-tv.estudo-ponto .b-video{border-radius:14px!important;overflow:hidden!important;border:1px solid var(--ep-fio)!important;box-shadow:var(--ep-luz)!important;}
+  html.modo-tv.estudo-ponto [data-block-id="mapa"]{border-color:var(--ep-fio)!important;border-radius:14px!important;}
+  /* VOLTA: deixa de ser a placa dourada; vira caixa grafite com o número em dourado (dourado = destaque, como na aba) */
+  html.modo-tv.estudo-ponto .aq-volta{background:var(--ep-caixa) padding-box,linear-gradient(180deg,rgba(212,175,55,.55),rgba(212,175,55,.12)) border-box!important;
+    border-radius:14px!important;box-shadow:var(--ep-luz)!important;}
+  html.modo-tv.estudo-ponto .aq-volta::before{display:none!important;}
+
+  /* ── os TÍTULOS: caixa-alta pequena e espaçada, cinza-claro; a palavra que importa em branco ── */
+  html.modo-tv.estudo-ponto :is(.aq-vr,.aq-vh,.fx-t,.gl-t,.h-key,.tv-visoes-rot){font-family:var(--ep-sans)!important;font-weight:600!important;
+    letter-spacing:.2em!important;text-transform:uppercase!important;color:var(--ep-t2)!important;}
+  html.modo-tv.estudo-ponto :is(.fx-t,.gl-t,.aq-vh){font-size:11px!important;}
+  html.modo-tv.estudo-ponto .h-key{font-size:10.5px!important;}
+  html.modo-tv.estudo-ponto .qc-rot{font-family:var(--ep-sans)!important;font-weight:600!important;letter-spacing:.16em!important;color:var(--ep-t2)!important;font-size:8.5px!important;}
+  html.modo-tv.estudo-ponto :is(.aq-cab>div,.aq-h){font-family:var(--ep-sans)!important;font-weight:600!important;letter-spacing:.18em!important;color:var(--ep-t2)!important;font-size:9px!important;}
+  html.modo-tv.estudo-ponto :is(.gl-f,.fx-s,.fx-pe span,.aq-pe span,.fn-base,.aq-soma){font-family:var(--ep-sans)!important;color:var(--ep-t3)!important;letter-spacing:.02em!important;}
+  html.modo-tv.estudo-ponto .fx-pe .fx-fonte{color:var(--ep-t3)!important;}
+
+  /* ── os NÚMEROS: os grandes em Inter forte e apertado (como 138 m / 0,71 G); os da tabela em mono ── */
+  html.modo-tv.estudo-ponto .aq-cv{font-family:var(--ep-sans)!important;font-weight:700!important;letter-spacing:-.025em!important;color:var(--ep-t1);}
+  html.modo-tv.estudo-ponto .aq-cv small{font-weight:500!important;letter-spacing:0!important;color:var(--ep-t2)!important;}
+  html.modo-tv.estudo-ponto .qv-l b{font-family:var(--ep-sans)!important;font-weight:700!important;letter-spacing:-.02em!important;}
+  html.modo-tv.estudo-ponto :is(.aq-lm,.aq-lu span){font-family:var(--ep-mono)!important;font-weight:600!important;}
+  html.modo-tv.estudo-ponto .aq-lm{color:var(--ep-verde)!important;}
+  html.modo-tv.estudo-ponto .aq-tag i{font-family:var(--ep-sans)!important;letter-spacing:.14em!important;text-transform:uppercase;font-size:7.5px!important;}
+  html.modo-tv.estudo-ponto .aq-nome b{font-family:var(--ep-sans)!important;font-weight:700!important;letter-spacing:.14em!important;color:var(--ep-t1)!important;}
+  html.modo-tv.estudo-ponto .aq-nome span{font-family:var(--ep-sans)!important;color:var(--ep-t3)!important;}
+  html.modo-tv.estudo-ponto .h-val{font-family:var(--ep-sans)!important;font-weight:700!important;letter-spacing:-.02em!important;color:var(--ep-t1)!important;}
+  html.modo-tv.estudo-ponto :is(.gl-n,.gl-m,.gl-s){font-family:var(--ep-mono)!important;}
+  html.modo-tv.estudo-ponto .fx-d{font-family:var(--ep-sans)!important;font-weight:700!important;letter-spacing:-.02em!important;}
+  /* verde = a melhor / ganhou, a mesma cor da aba */
+  html.modo-tv.estudo-ponto :is(.qc-ganhou,.fx-d.ganha){color:var(--ep-verde)!important;}
+
+  /* ── a TABELA dos trechos: sem as faixas douradas nas colunas; separação só por fio fino (hairline) ── */
+  html.modo-tv.estudo-ponto .aq-tab :is(.f0,.f2){background:rgba(245,240,224,.028)!important;}
+  html.modo-tv.estudo-ponto .aq-tab .f1{background:transparent!important;}
+  html.modo-tv.estudo-ponto .aq-tab .f4{border-color:var(--ep-fio2)!important;}
+  html.modo-tv.estudo-ponto .aq-perda{border-color:var(--ep-fio)!important;}
+  /* a melhor oportunidade: como «IDEAL TEÓRICO DA CURVA» — vermelho, caixa-alta espaçada */
+  html.modo-tv.estudo-ponto .aq-pt{font-family:var(--ep-sans)!important;font-weight:700!important;text-transform:uppercase;letter-spacing:.2em!important;font-size:12.5px!important;color:var(--ep-ideal)!important;}
+  html.modo-tv.estudo-ponto .aq-pf{font-family:var(--ep-sans)!important;font-weight:400!important;font-style:normal!important;}
+
+  /* ── botões: pílulas do padrão (fio claro; a escolhida em dourado translúcido) ── */
+  html.modo-tv.estudo-ponto .tv-visoes button{font-family:var(--ep-sans)!important;border-radius:999px!important;border-color:var(--ep-fio2)!important;
+    background:linear-gradient(180deg,#0D0F15,#06070B)!important;box-shadow:var(--ep-luz)!important;}
+  html.modo-tv.estudo-ponto .tv-visoes button.ativa{border-color:rgba(212,175,55,.6)!important;background:rgba(212,175,55,.13)!important;color:#F0DCA0!important;}
+  html.modo-tv.estudo-ponto .tvr-bts button{border-radius:12px!important;border:1px solid var(--ep-fio2)!important;background:linear-gradient(180deg,#0D0F15,#06070B)!important;
+    box-shadow:var(--ep-luz)!important;}
+  html.modo-tv.estudo-ponto .aq-stint{border-radius:14px!important;border-color:var(--ep-fio)!important;background:var(--ep-caixa)!important;}
+</style>
 </body>
 </html>
