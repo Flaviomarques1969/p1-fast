@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Anexo — auditoria da tela única do Ponto ideal</title>
+<style>
+  :root{--bg:#07090d;--card:#11151d;--line:#1f2733;--line2:#2a3442;
+        --txt:#e8edf5;--mut:#8b98ad;--mut2:#5f6c80;--ok:#3ddc97;--bad:#ff5c5c;--warn:#f5b544}
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{background:var(--bg);color:var(--txt);font-family:'Inter',-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;font-size:15px;line-height:1.6}
+  .wrap{width:100%;max-width:1500px;margin:0 auto;padding:48px 44px 80px}
+  .kicker{font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:var(--mut2);font-weight:700}
+  h1{font-size:30px;font-weight:750;letter-spacing:-.02em;margin:10px 0 10px}
+  .sub{color:var(--mut);margin-bottom:38px;max-width:1100px}
+  h2{font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:var(--mut2);font-weight:800;margin:0 0 16px;display:flex;align-items:center;gap:12px}
+  h2::after{content:"";flex:1;height:1px;background:var(--line)}
+  section{margin-bottom:44px}
+  table{width:100%;border-collapse:collapse}
+  th{font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--mut2);font-weight:700;text-align:left;padding:8px 14px 8px 0;border-bottom:1px solid var(--line2)}
+  td{padding:12px 14px 12px 0;border-bottom:1px solid var(--line);vertical-align:top;color:var(--mut)}
+  td b, td .v{color:var(--txt)}
+  td.ok{color:var(--ok);font-weight:650;white-space:nowrap}
+  td.warn{color:var(--warn);font-weight:650;white-space:nowrap}
+  td.num{color:var(--txt);font-variant-numeric:tabular-nums;font-weight:650;white-space:nowrap}
+  code{font-family:ui-monospace,'SF Mono',Menlo,monospace;font-size:12.5px;color:#b9c4d6;background:#0d1118;border:1px solid var(--line);border-radius:5px;padding:1px 6px;word-break:break-all}
+  q{quotes:"«" "»";color:var(--txt)}
+  p.t{color:var(--mut);max-width:1150px}
+  p.t + p.t{margin-top:10px}
+  p.t b{color:var(--txt)}
+  .pe{margin-top:40px;padding-top:18px;border-top:1px solid var(--line);color:var(--mut2);font-size:13px;line-height:1.7}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="kicker">P1 Fast · Anexo da auditoria · tela única do Ponto ideal (TV do box) · 10 de novembro de 2026</div>
+  <h1>A prova de cada número</h1>
+  <p class="sub">Tudo em desenvolvimento, no commit e2c662721 (ramo claude/tv-box-aovivo-e2-20261027). Depois dele o git só recebeu salvamentos automáticos com as provas, o relatório e o registro; o código não mudou (conferido às 21h34). A pasta das provas é <code>.claude-exec/obra-ponto-tela-unica-20261110/provas/</code>; os nomes de arquivo abaixo moram nela, salvo quando o caminho vem inteiro.</p>
+
+  <section>
+    <h2>1 · O que você pediu × o que a tela mostra</h2>
+    <table>
+      <tr><th style="width:34%">Pedido (suas palavras)</th><th style="width:36%">O que a tela mostra</th><th style="width:20%">Como conferi</th><th>Situação</th></tr>
+      <tr>
+        <td>10/11 18h15: <q>a função de calor não faz sentido como está nem o mapa da pista. pede excluir desta visão ponto ideal de freada. o que vc chama hoje de curva inteira. criando uma tela única.</q></td>
+        <td>A visão Ponto ideal é uma tela só: <b>0 camadas, 0 mapa, 0 botão «Curva inteira»</b>, 1 tela, 3 colunas, 6 caixas (freada · onde freou · curva rápida · passagens · onde o tempo vaza · rolagem); endereço sem <code>?curva=</code>.</td>
+        <td>Lido na tela viva, no navegador sem janela: <code>auditoria-tela-x-conta-2.txt</code> (campo «visao»).</td>
+        <td class="ok">Confere</td>
+      </tr>
+      <tr>
+        <td>Painel p1fast-ponto-tela-unica-1832, item 1: os dois gráficos da pisada e a tabela das passagens saem ou entram? Sua resposta: <q>ALTERAR — trocou a recomendação pela Opção B — Entram na tela única</q>.</td>
+        <td>Os dois gráficos e a faixa das passagens estão na coluna do meio. As voltas são as 5 melhores, as 5 últimas e a FEITA do sólido; a FEITA aparece sempre nas três peças.</td>
+        <td>Resposta lida em <code>~/Downloads/resposta-perguntar-p1fast-ponto-tela-unica-1832.txt</code>; tela conferida pela medição 7 e pela catraca (seção 10).</td>
+        <td class="ok">Confere</td>
+      </tr>
+      <tr>
+        <td>10/11 ~19h15: <q>e coloque os dois objetios onde freou e cruva rápida x saída forte.. no mesmo padrão gráfico do formato da freeada curva da bruxa</q></td>
+        <td>Os dois objetos estão na tela, com as caixas, a letra e as cores do formato da freada, em <b>desenho plano com esferas</b> (não em 3D como o sólido da freada). Valem para as 7 curvas, não só para a Curva da Bruxa.</td>
+        <td>Foto da tela olhada (<code>auditoria-larga-gravacao.png</code>).</td>
+        <td class="warn">Leitura minha — falta você ver</td>
+      </tr>
+    </table>
+  </section>
+
+  <section>
+    <h2>2 · Os números do resumo e de onde saíram</h2>
+    <table>
+      <tr><th style="width:12%">Número</th><th style="width:48%">O que é</th><th>Origem</th></tr>
+      <tr><td class="num">7 de 7</td><td>Curvas em que o HTML da tela viva é igual, byte a byte, ao da mesma tela refeita por fora da página (gravação de 31/10 baixada de novo → replay → contas → desenho).</td><td><code>auditoria-tela-x-conta-2.txt</code>, roteiro <code>auditar-tela-x-conta.js</code>, rodado às 21h12 no commit e2c662721. Usa os mesmos módulos de conta da página: prova que a tela viva não diverge do caminho refeito do zero; não é um recálculo por outra fórmula (os valores contra o pacote do Ponto ideal quem confere é a catraca).</td></tr>
+      <tr><td class="num">0 em 189</td><td>Leituras da tela com defeito (texto cortado, fora da caixa, encavalado, fora do palco, «NaN», nome em cima de ponto, FEITA faltando): 84 na gravação de 31/10 (7 curvas × feitas × 3 proporções) e 105 no dia simulado de 30 passagens (35 por proporção, todos os botões da FEITA). As 84 da gravação são 42 telas distintas, cada uma lida duas vezes (cada FEITA é pedida por 2 botões); as 105 são distintas.</td><td>Medição 7: <code>resumo-7.txt</code> (bruto <code>medicao-7.json</code>), impressão digital igual antes e depois (<code>digital-7-antes.txt</code> = <code>digital-7-depois.txt</code>).</td></tr>
+      <tr><td class="num">48 de 48</td><td>Defeitos plantados de propósito que a medição acusou (16 por proporção). Fora deles, o caso dos 5 botões da FEITA numa linha só acusou nas 3 proporções.</td><td><code>resumo-7.txt</code>, blocos «controles» e «feita5».</td></tr>
+      <tr><td class="num">189 de 189</td><td>Leituras em que a FEITA do sólido tem 1 ponto laranja em cada gráfico e 1 coluna laranja na faixa; no dia simulado, a FEITA mostrada foi a pedida em 105 de 105.</td><td><code>resumo-7.txt</code> (linhas «a feita nas 3 peças»).</td></tr>
+      <tr><td class="num">3,4 → 5,5 px</td><td>Folga entre duas saídas vizinhas na TV 16:9 com 10 voltas («101,6 | 101,6»), antes e depois do acerto; em letras: 0,56 → 0,90. Números fora da própria casa: 7 → 0.</td><td>Antes: <code>folga-faixa-ANTES-do-acerto-resumo.txt</code> (commit 9d7b49304). Depois: <code>folga-faixa-depois-2-resumo.txt</code> (commit e2c662721). 21 leituras cada, impressão digital igual, 2 controles.</td></tr>
+      <tr><td class="num">153 · 127 · 70</td><td>Conferências sem falha nas catracas da Curva inteira, do Ponto ideal e da arquitetura do dado; a do app da TV terminou sem erro, com os 13 placares sem falha.</td><td><code>catraca-curva-inteira-6.txt</code>, <code>catraca-ponto-ideal-3.txt</code>, <code>catraca-arquitetura-3.txt</code>, <code>catraca-tv-app-3.txt</code> (todas no commit e2c662721, entre 21h12 e 21h15; o código de saída 0 foi visto no terminal, os arquivos guardam os placares).</td></tr>
+      <tr><td class="num">21h34</td><td>Site no ar (p1box, endereço da TV) lido, só leitura: a página não cita o arquivo da tela nova (0 vezes; a de desenvolvimento cita 3) e o arquivo não existe lá (resposta 404), enquanto um arquivo vizinho, da mesma pasta, responde 200 (controle).</td><td><code>leitura-do-ar.txt</code>; nada foi escrito no ar. Uma leitura anterior, às 21h16, procurou o arquivo fora da pasta da TV e não provava nada; foi refeita.</td></tr>
+    </table>
+  </section>
+
+  <section>
+    <h2>3 · O defeito que a auditoria achou</h2>
+    <p class="t"><b>O que era.</b> Na TV 16:9, quando a faixa das passagens tem 10 voltas (as 5 melhores e as 5 últimas sem repetição), cada número tinha 33,5 px. As velocidades de saída de 5 letras ficavam a 3,4 px uma da outra, pouco mais de meia letra, e 7 delas passavam 0,6 px da própria casa (por conta: 30,1 de texto + 4 de respiro − 33,5 da casa); os números quase encostavam. No dia simulado, 10 voltas aparecem em 9 de 35 telas por proporção; nas outras 26 são 9 voltas, e aí a folga já era de 7,1 px, sem número fora da casa. Quantas vezes um dia de pista real cai em 10 voltas não foi medido.</p>
+    <p class="t"><b>Por que passou na entrega.</b> A medição 6 aceitava até 1 px de transbordo e não media a distância entre números vizinhos. A medição 7, com o mesmo roteiro, saiu igual à 6 em todos os campos: ela continua sem enxergar esse ponto. Quem enxerga é a régua nova (roteiro <code>medir-folga-faixa.js</code> e a catraca).</p>
+    <p class="t"><b>Como foi achado.</b> Olhando a foto do pior caso (<code>auditoria-tv-dia-de-pista-c5.png</code>) e medindo em seguida. Duas vias independentes, mesmo resultado.</p>
+    <p class="t"><b>O conserto (commit e2c662721).</b> O rótulo «SAÍDA km/h» mandava na largura da primeira coluna (61,3 px, lido no navegador às 21h00, sem arquivo; fecha por conta: 396 − 10 × 33,5). Com mais de 6 voltas, o rótulo de cada linha vai sem a unidade (40,3 px); cada número ganha 2,1 px e a folga vai a 5,5 px. Até 6 voltas nada muda: «FREOU m · SAÍDA km/h · CUSTO s». As unidades continuam nos dois gráficos logo acima. Recorte de antes e depois: <code>recorte-faixa-ANTES.png</code> e <code>recorte-faixa-DEPOIS.png</code>.</p>
+    <p class="t"><b>A prova permanente.</b> A catraca <code>npm run smoke:tv-curva-inteira</code> ganhou a régua da folga da faixa na largura da TV (42 telas do dia simulado, até 10 colunas, menor folga 0,90 de uma letra) e 2 controles que precisam reprovar: a unidade de volta no rótulo e a letra de 12 px. Passou de 149 para 153 conferências, 0 falha.</p>
+    <p class="t"><b>Observação sobre a primeira medição.</b> Na 1ª versão do roteiro da folga, a linha «larga» saiu na largura da TV (o roteiro apagava a largura que a própria página calcula). Por isso o resumo de antes mostra 14 números fora da casa: são os 7 da TV contados duas vezes. Corrigido na 2ª versão; o número da TV vale nas duas.</p>
+  </section>
+
+  <section>
+    <h2>4 · O que este resultado não garante</h2>
+    <table>
+      <tr><th style="width:26%">Ponto</th><th>O que é verdade hoje</th></tr>
+      <tr><td><b>Desenho dos dois gráficos</b></td><td>«Mesmo padrão gráfico do formato da freada» foi entendido como caixas, letra e cores iguais, com gráficos planos de esferas. Se a intenção era 3D como o sólido, a coluna do meio precisa ser refeita.</td></tr>
+      <tr><td><b>Decisões de desenho minhas</b></td><td>Faixa das passagens deitada (uma coluna por volta); nomes curtos («V3») e, em dia de pista, volta sem lugar livre fica sem nome no gráfico (no dia simulado, de 5 a 10 nomes para 9 ou 10 pontos por gráfico, medição 7); os pontos do gráfico «Curva rápida × saída forte» levam a cor do papel da volta (melhor, feita, 5 melhores, só nas últimas); na TV os botões da FEITA vão na linha de baixo; sem linha do ideal na faixa; agora, rótulo sem unidade com mais de 6 voltas.</td></tr>
+      <tr><td><b>Dia de pista</b></td><td>O dia de 30 voltas é simulado: as voltas de 31/10 multiplicadas. Os valores se repetem (várias voltas com a mesma saída), então pontos caem uns sobre os outros de um jeito que um dia real não faria.</td></tr>
+      <tr><td><b>TV de verdade e app</b></td><td>Nada foi medido na TV do box nem no app da Apple TV. O app não tem esta tela: em <code>ios/</code> só mudaram 10 linhas de <code>ios/p1fast-tv/Resources/cerebro-tv.js</code> e nenhum arquivo de lá contém a tela nova; <code>TelaPontoIdeal.swift</code> não foi tocado.</td></tr>
+      <tr><td><b>Tamanho da letra na TV</b></td><td>A entrega falou em letra «1,3×» na TV web em janela de 1920. Esta auditoria não reconferiu esse número.</td></tr>
+      <tr><td><b>Aprovação</b></td><td>Você ainda não comentou a tela. A aba ficou guardada às 20h27, porque você estava em chamada, e abriu no seu Chrome às 21h03 (registro do abridor).</td></tr>
+    </table>
+  </section>
+
+  <section>
+    <h2>5 · Achado fora da obra</h2>
+    <p class="t"><b>Barra do replay.</b> Em <code>web/command-box/replay-tv.js</code>, linha 104, a segunda linha da barra quebra quando os botões e o texto de estado não cabem (2.002 px de conteúdo em 1.843 px de largura, lido no navegador por volta das 21h17, em janela de 1920 × 831, sem arquivo). A barra fica com 136 px e a tela sai em escala 0,904. Com a barra em uma linha a escala seria perto de 0,96 (estimativa minha, por conta). Só existe no replay, não na TV ao vivo. O arquivo não foi tocado pela obra nem pela auditoria.</p>
+  </section>
+
+  <section>
+    <h2>6 · Conduta e registro</h2>
+    <table>
+      <tr><th style="width:26%">Ponto</th><th>Situação</th></tr>
+      <tr><td><b>Registro de correções</b></td><td>Duas entradas novas em <code>.claude-exec/registro-correcoes.md</code>: a FEITA de fora das duas listas que ficava sem ponto e sem coluna (consertada no commit c42a2cfe2, ainda na obra) e os números colados da faixa (commit e2c662721). Nos dois casos a régua era cega: no primeiro o roteiro só clicava os botões da FEITA na 1ª curva; no segundo aceitava 1 px e não media a folga.</td></tr>
+      <tr><td><b>Provas</b></td><td>Moravam só numa pasta temporária do Mac. Foram copiadas para a pasta da obra (50 arquivos, 2,8 MB), com os roteiros que as produziram.</td></tr>
+      <tr><td><b>Arquivos da obra</b></td><td>De 18h15 até o commit do conserto, 9 arquivos mudaram (<code>git diff --stat e39deb271 e2c662721</code>): a página da TV, a tela da Curva inteira, a casa das visões, 3 arquivos de teste, o cérebro empacotado do app (10 linhas), o painel de decisão e 1 linha do plano de migração (commit 971d5d150, «ele voltou o p1box para dpl_AH8P»). A auditoria mexeu em 2 deles: a tela (7 linhas) e a catraca (54 linhas).</td></tr>
+      <tr><td><b>Sobras na página</b></td><td>O código antigo das camadas e do mapa continua na página da TV, sem uso: a tela mostra 0 camadas e 0 mapa. Limpar é tarefa à parte.</td></tr>
+      <tr><td><b>No ar</b></td><td>Nada foi publicado. Não existe pacote de migração desta obra.</td></tr>
+    </table>
+  </section>
+
+  <div class="pe">
+    Medições feitas em 10/11/2026: fotos às 20h53, o «antes» do defeito às 20h59 (commit 9d7b49304), tudo o que vale para o commit e2c662721 entre 21h08 e 21h18 e a leitura do site no ar às 21h34. Tela medida no navegador sem janela (janela de 1920 × 831), contra o servidor de desenvolvimento 127.0.0.1:5207, com a gravação de 31/10 (sessão das 11h19). O resumo de uma página é <a href="RELATORIO-auditoria-ponto-tela-unica-20261110.html" style="color:#e8edf5">RELATORIO-auditoria-ponto-tela-unica-20261110.html</a>, na mesma pasta.
+  </div>
+
+</div>
+</body>
+</html>

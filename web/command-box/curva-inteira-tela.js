@@ -67,6 +67,38 @@ if (typeof document !== 'undefined' && document.addEventListener) {
   }, true);
 }
 
+// OS BOTÕES «5 melhores» e «5 últimas» (Flávio 10/11 ~21h45, ao ver a tela única: «está excelente. mas ficou faltando o botão
+// dos últimos 5 passagens e as 5 melhores passagens com a possibilidade de aplicar os dois. sendo que nos último 5 sempre fica
+// a referência da melhor passagem.»): liga e desliga, os dois juntos possíveis, e valem para as 3 peças da coluna do meio
+// (onde freou × quanto custou · curva rápida × saída forte · as passagens).
+//   os dois ligados  = a tela aprovada (abre assim): as 5 melhores e as últimas que não estão nelas;
+//   só «5 melhores»  = as 5 melhores;
+//   só «5 últimas»   = as 5 últimas e, SEMPRE, a melhor passagem em verde como referência (a 1ª coluna da faixa).
+// A FEITA do sólido continua nas 3 peças em qualquer combinação (a volta que está sendo olhada). Nunca os dois desligados:
+// clicar no único ligado não o desliga (o mesmo comportamento das camadas antigas). A cor de cada volta não muda com o botão:
+// branca = das 5 melhores, azul vazada = fora delas. É só filtro de EXIBIÇÃO: as listas (5 melhores, 5 últimas, a melhor) e os
+// enquadramentos de cada uma vêm prontos do pacote do Ponto ideal (cerebro-frenagem-custo.js). Os botões ficam no alto da
+// visão, ao lado das curvas, onde as camadas antigas ficavam («o mesmo botão das curvas, separado por um filete»); quem guarda
+// o estado é a TV (`ctx.modo`), como a curva escolhida — aqui moram a regra e o desenho.
+export const MODO_PADRAO = Object.freeze({ cinco: true, ultimas: true });
+const modoDe = (m) => {
+  const c = !!(m && m.cinco != null ? m.cinco : true), u = !!(m && m.ultimas != null ? m.ultimas : true);
+  return c || u ? { cinco: c, ultimas: u } : { cinco: true, ultimas: true };
+};
+/** o clique num dos botões: troca aquele botão, menos quando ele é o único ligado */
+export function alternarModo(modo, qual) {
+  const m = modoDe(modo);
+  if (qual !== 'cinco' && qual !== 'ultimas') return m;
+  const nv = { ...m, [qual]: !m[qual] };
+  return nv.cinco || nv.ultimas ? nv : m;
+}
+/** os 2 botões, com as classes da casa (as mesmas dos botões das curvas, depois de um filete) */
+export function botoesDasVoltas(modo) {
+  const m = modoDe(modo);
+  return '<div class="frx-trechos pix-modo" data-pix="modo-voltas">' + [['cinco', '5 melhores'], ['ultimas', '5 últimas']].map(([q, rot]) =>
+    '<button type="button" data-ci-modo="' + q + '" aria-pressed="' + (m[q] ? 'true' : 'false') + '" class="' + (m[q] ? 'sel' : '') + '">' + rot + '</button>').join('') + '</div>';
+}
+
 // ── peças do desenho que enche a caixa: fração 0–1 → SVG (0–1000) ou HTML (%) ──
 const sx = (f) => (f * 1000).toFixed(1);
 const pc = (f) => (f * 100).toFixed(2) + '%';
