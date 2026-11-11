@@ -543,7 +543,7 @@ console.log('6. desenho do formato da freada (sólido da feita + contorno da mel
   const mtT = (m) => (m < 0 ? '−' : '') + nn(m, 0);
   const tagDe = (h, quem) => (h.match(new RegExp('<path [^>]*data-ci-linha="' + quem + '"[^>]*>')) || [null])[0];
   const marcoDe = (h, quem, qual) => { const m = h.match(new RegExp('data-ci-marco="' + quem + '-' + qual + '"><small>([^<]*)</small><b>([^<]*)<i>([^<]*)</i></b>(?:<em>([^<]*)</em>)?</div>')); return m ? m[1] + ' ' + m[2] + ' ' + m[3] + (m[4] ? ' · ' + m[4] : '') : null; };
-  const marcoEsp = (p, qual) => { const k = p.marcos[qual]; return qual === 'pico' ? 'PICO ' + nn(k.f, 2) + ' G · aos ' + mtT(k.m) + ' m' : (qual === 'pisou' ? 'PISOU ' : 'SOLTOU ') + mtT(k.m) + ' m' + (k.kmh == null ? '' : ' · a ' + nn(k.kmh, 0) + ' km/h'); };
+  const marcoEsp = (p, qual) => { if (qual === 'tirou') { const k = p.tempo.marcos.tirouPe; return 'TIROU O PÉ ' + mtT(k.m) + ' m' + (k.kmh == null ? '' : ' · a ' + nn(k.kmh, 0) + ' km/h'); } const k = p.marcos[qual]; return qual === 'pico' ? 'PICO ' + nn(k.f, 2) + ' G · aos ' + mtT(k.m) + ' m' : (qual === 'pisou' ? 'PISOU ' : 'SOLTOU ') + mtT(k.m) + ' m' + (k.kmh == null ? '' : ' · a ' + nn(k.kmh, 0) + ' km/h'); };
   const numDe = (h, k) => { const m = h.match(new RegExp('data-ci-num="' + k + '"><small>([^<]*)</small><b( class="q")?>([^<]*)(?:<i>([^<]*)</i>)?</b>(?:<em><u [^>]*>([^<]*)</u> → <u [^>]*>([^<]*)</u>([^<]*)</em>)?</div>'));
     return m ? [m[1], m[2] ? 'q' : '', m[3], m[4] || '', m[5] == null ? '' : m[5] + '→' + m[6] + m[7]].join('|') : null; };
   /** os 5 números-chave que a tela TEM de mostrar, pelo pacote: a diferença da feita para a melhor em cima e melhor → feita embaixo */
@@ -577,10 +577,10 @@ console.log('6. desenho do formato da freada (sólido da feita + contorno da mel
       if ((h.match(/data-ci-vulto="melhor"/g) || []).length !== 1) errosD.push(onde + 'formas: falta a casca de vidro da melhor');
       const bot = [...h.matchAll(/class="cif-v( sel)?" data-ci-feita="(\d+)" data-volta="(\d+)">V(\d+)<\/button>/g)].map(m => m[2] + '=' + m[3] + '=' + m[4] + (m[1] ? '*' : '')).join(',');
       if (bot !== f.passagens.filter(p => !p.ref).map(p => p.volta + '=' + p.volta + '=' + p.volta + (p === F ? '*' : '')).join(',')) errosD.push(onde + 'botões: ' + bot);
-      for (const [quem, p] of [['melhor', I], ['feita', F]]) for (const qual of ['pisou', 'pico', 'soltou']) {
+      for (const [quem, p] of [['melhor', I], ['feita', F]]) for (const qual of ['tirou', 'pisou', 'pico', 'soltou']) {
         if (marcoDe(h, quem, qual) !== marcoEsp(p, qual)) errosD.push(onde + 'marco ' + quem + '-' + qual + ' «' + marcoDe(h, quem, qual) + '» ≠ «' + marcoEsp(p, qual) + '»');
       }
-      if ((h.match(/data-ci-marco="/g) || []).length !== 6) errosD.push(onde + 'marco: na tela ≠ 6');
+      if ((h.match(/data-ci-marco="/g) || []).length !== 8) errosD.push(onde + 'marco: na tela ≠ 8 (TIROU O PÉ · PISOU · PICO · SOLTOU de cada uma)');
       const esp = numerosEsp(f, I, F);
       for (const [k, txt] of Object.entries(esp)) { if (numDe(h, k) !== txt) errosD.push(onde + 'número ' + k + ' «' + numDe(h, k) + '» ≠ «' + txt + '» do pacote'); if (!/\|q\|/.test(txt)) nDif++; }
       if ((h.match(/data-ci-num="/g) || []).length !== 5) errosD.push(onde + 'número: na tela ≠ 5');
@@ -601,7 +601,7 @@ console.log('6. desenho do formato da freada (sólido da feita + contorno da mel
   };
   const D = divDesenho(C, htmlCurvaInteira), de = (re) => D.errosD.filter(e => re.test(e));
   t('desenho da freada: em toda curva a forma cheia é a FEITA, o contorno verde e a casca de vidro são a MELHOR, e há um botão por comparada com a feita marcada', D.nIdeal === C.trechos.length && de(/caixa:|formas:|botões:/).length === 0, de(/caixa:|formas:|botões:/).slice(0, 4));
-  t('desenho da freada: PISOU · PICO · SOLTOU da melhor e da feita (metro, força e velocidade) = os medidos do pacote', de(/marco/).length === 0, de(/marco/).slice(0, 4));
+  t('desenho da freada: TIROU O PÉ · PISOU · PICO · SOLTOU da melhor e da feita (metro, força e velocidade) = os medidos do pacote', de(/marco/).length === 0, de(/marco/).slice(0, 4));
   t('desenho da freada: os 5 números (pisou · ataque · pico · no freio · vel. mínima) mostram a diferença e melhor → feita do pacote (' + D.nDif + ' diferenças com número)', D.nDif >= C.trechos.length && de(/número/).length === 0, de(/número/).slice(0, 4));
   t('desenho da freada: toda curva traz a linha IDEAL TEÓRICO DA CURVA em vermelho #FF5A4E com o estado do pacote («aprendendo: n de 5» nas ' + D.nIdeal + ' curvas de 31/10) e a linha antiga não volta', de(/IDEAL TEÓRICO/).length === 0, de(/IDEAL TEÓRICO/).slice(0, 3));
   t('desenho da freada: diz que a espessura é a força (G), na forma da mediana de ' + FILTRO_LEITURAS + ' leituras, as guias de PISOU e SOLTOU e que o carro não grava pressão de pedal', de(/legenda:/).length === 0, de(/legenda:/).slice(0, 3));
@@ -610,6 +610,10 @@ console.log('6. desenho do formato da freada (sólido da feita + contorno da mel
   t('CONTROLE: rótulo do ideal teórico em dourado (a cor antiga) → a régua reprova', divDesenho(C, mD1.htmlCurvaInteira).errosD.some(e => /IDEAL TEÓRICO: rótulo/.test(e)));
   const mD2 = await telaMutada([["num: mt(mk.soltou.m), un: 'm'", "num: mt(mk.pisou.m), un: 'm'"]]);
   t('CONTROLE: o número do SOLTOU mostrando o metro da pisada → a régua reprova no marco', divDesenho(C, mD2.htmlCurvaInteira).errosD.some(e => /marco (melhor|feita)-soltou/.test(e)));
+  const mD4 = await telaMutada([["if (tp && tp.m != null) lista.push(", "if (false) lista.push("]]);
+  t('CONTROLE: sólido sem o marco TIROU O PÉ → a régua reprova', divDesenho(C, mD4.htmlCurvaInteira).errosD.some(e => /marco (melhor|feita)-tirou/.test(e)));
+  const mD5 = await telaMutada([["rot: 'TIROU O PÉ', num: mt(tp.m)", "rot: 'TIROU O PÉ', num: mt(L.p.marcos.pisou.m)"]]);
+  t('CONTROLE: TIROU O PÉ mostrando o metro da pisada → a régua reprova no marco', divDesenho(C, mD5.htmlCurvaInteira).errosD.some(e => /marco (melhor|feita)-tirou/.test(e)));
   const mD3 = await telaMutada([["['ataque', 'ATAQUE', (p) => p.medidas.ataqueS, 2, 's', () => sinal(d.ataqueS, 2, 's', ig.s)]", "['ataque', 'ATAQUE', (p) => p.medidas.ataqueS, 2, 's', () => sinal(d.freioS, 2, 's', ig.s)]"]]);
   t('CONTROLE: o ATAQUE mostrando a diferença do tempo no freio → a régua reprova no número', divDesenho(C, mD3.htmlCurvaInteira).errosD.some(e => /número ataque/.test(e)));
   {
@@ -644,8 +648,8 @@ console.log('6. desenho do formato da freada (sólido da feita + contorno da mel
     // curva em que só a melhor freou (as comparadas sem freada medida): o sólido cheio é a própria MELHOR, sem botão de feita
     const frSo = { ...FR, trechos: FR.trechos.map(tf => tf.i !== c0.i ? tf : { ...tf, passagens: tf.passagens.map(p => p.volta === c0.refVolta ? p : { ...p, freou: false }) }) };
     const Cso = analisarCurvaInteira(pagina, frSo, P), cso = Cso.trechos.find(c => c.i === c0.i), hSo = htmlCurvaInteira(Cso, Cso.trechos.indexOf(cso), {}), tSo = tagDe(hSo, 'melhor') || '';
-    t('sem outra passagem com freada: o sólido cheio é a MELHOR (verde), sem forma nem botão de feita, 3 marcos, e a tela diz que não há com quem comparar', cso.freada && cso.freada.feita === null && cso.freada.passagens.length === 1
-      && tSo.includes('fill="url(#cif-pele)"') && tSo.includes('data-ci-volta="' + c0.refVolta + '"') && !/data-ci-linha="feita"/.test(hSo) && !/data-ci-feita="/.test(hSo) && (hSo.match(/data-ci-marco="/g) || []).length === 3
+    t('sem outra passagem com freada: o sólido cheio é a MELHOR (verde), sem forma nem botão de feita, 4 marcos (TIROU O PÉ · PISOU · PICO · SOLTOU), e a tela diz que não há com quem comparar', cso.freada && cso.freada.feita === null && cso.freada.passagens.length === 1
+      && tSo.includes('fill="url(#cif-pele)"') && tSo.includes('data-ci-volta="' + c0.refVolta + '"') && !/data-ci-linha="feita"/.test(hSo) && !/data-ci-feita="/.test(hSo) && (hSo.match(/data-ci-marco="/g) || []).length === 4
       && /data-ci="sem-feita">Sem outra passagem com freada medida para comparar\./.test(hSo) && hSo.includes('data-ci-feita-volta=""') && !/NaN|undefined|Infinity/.test(hSo) && abreFecha(hSo).length === 0, { feita: cso.freada && cso.freada.feita });
   }
   // o NOME (Flávio 10/11 15h48: «ponto ideal é um ponto teórico», não «o melhor ponto já passado pelo piloto»): a passagem
@@ -726,8 +730,8 @@ console.log('7. sólido da freada em pé: espessura = força alisada do pacote e
       });
       if (ruim) e.push('largura: ' + quem + ' V' + p.volta + ' — ' + ruim + ' de ' + esp.length + ' pontos não seguem a força do pacote; ' + ex);
     }
-    for (const [quem, p, lado] of [['melhor', I, -1], ['feita', F, 1]]) for (const qual of ['pisou', 'pico', 'soltou']) {
-      const mk = p.marcos[qual], yE = Math.max(0, Math.min(1000, Yesp(mk.m))), r = Math.min(500, meiaEsp(mk.fsLinha) + ANEL_T * 1000);
+    for (const [quem, p, lado] of [['melhor', I, -1], ['feita', F, 1]]) for (const qual of ['tirou', 'pisou', 'pico', 'soltou']) {
+      const mk = qual === 'tirou' ? { m: p.tempo.marcos.tirouPe.m, fsLinha: 0 } : p.marcos[qual], yE = Math.max(0, Math.min(1000, Yesp(mk.m))), r = Math.min(500, meiaEsp(mk.fsLinha) + ANEL_T * 1000);
       const m = h.match(new RegExp('<line x1="(-?[\\d.]+)" x2="(-?[\\d.]+)" y1="(-?[\\d.]+)" y2="(-?[\\d.]+)"[^>]*data-ci-risco="' + quem + '-' + qual + '"')), v = m ? m.slice(1).map(Number) : null;
       if (!v) { e.push('risco: falta o risco ' + quem + '-' + qual); continue; }
       if (Math.abs(v[2] - yE) > TOL_Y || Math.abs(v[3] - yE) > TOL_Y) e.push('risco: ' + quem + '-' + qual + ' na altura ' + v[3] + ' × ' + yE.toFixed(1) + ' do metro ' + mk.m);
@@ -755,7 +759,7 @@ console.log('7. sólido da freada em pé: espessura = força alisada do pacote e
   t('sólido: a espessura em cada metro = a força alisada do pacote, na feita (cheia) e na melhor (contorno), as duas no eixo do tubo (' + B.nPts + ' pontos em ' + B.telas + ' telas: 7 curvas × cada comparada como feita)',
     B.telas >= 7 && B.nPts >= minPts && de(/largura:|suave:/).length === 0, { nPts: B.nPts, minPts, erros: de(/largura:|suave:/).slice(0, 3) });
   t('sólido: a janela em pé contém a freada de todas as passagens da curva e a régua em cima do tubo diz a escala usada nas duas formas', de(/janela:|escala:/).length === 0, de(/janela:|escala:/).slice(0, 3));
-  t('sólido: o risco e o anel de PISOU · PICO · SOLTOU ficam na altura do metro de cada marco e o anel passa por fora da forma ali', de(/risco:|anel:/).length === 0, de(/risco:|anel:/).slice(0, 3));
+  t('sólido: o risco e o anel de TIROU O PÉ · PISOU · PICO · SOLTOU ficam na altura do metro de cada marco e o anel passa por fora da forma ali', de(/risco:|anel:/).length === 0, de(/risco:|anel:/).slice(0, 3));
   // CONTROLES: o desenho errado de propósito → a régua tem de reprovar
   const reprova = async (trocas, re) => { const M = await telaMutada(trocas); return medirTudo(M.htmlCurvaInteira).erros.filter(x => re.test(x)).length; };
   const FITA_CHEIA = "fita(ptsC, 'fs', 0.5, meia, Y)";
@@ -769,6 +773,8 @@ console.log('7. sólido da freada em pé: espessura = força alisada do pacote e
   t('CONTROLE: sólido desenhado com a força bruta (serrilhada) no lugar da alisada → a régua reprova', c7 > 0, c7);
   const c8 = await reprova([["dM = fita(ptsM, 'fs', 0.5, meia, Y)", "dM = fita(ptsM, 'fs', 0.3, meia, Y)"]], /largura: melhor/);
   t('CONTROLE: contorno da melhor fora do eixo do tubo → a régua reprova', c8 > 0, c8);
+  const cTirou = await reprova([["if (tp && tp.m != null) lista.push({ qual: 'tirou', m: tp.m,", "if (tp && tp.m != null) lista.push({ qual: 'tirou', m: tp.m + 15,"]], /risco: (melhor|feita)-tirou|anel: (melhor|feita)-tirou/);
+  t('CONTROLE: anel e risco do TIROU O PÉ 15 m fora do metro dele → a régua reprova', cTirou > 0, cTirou);
   const c4 = await reprova([['const Y = (m) => 1 - (m - y0) / (y1 - y0);', 'const Y = (m) => (m - y0) / (y1 - y0);']], /largura:|risco:/);
   t('CONTROLE: sólido de cabeça para baixo (entrada em cima) → a régua reprova', c4 > 0, c4);
   const c5 = await reprova([['const FOLGA_DEPOIS_M = 20;', 'const FOLGA_DEPOIS_M = -60;']], /janela:/);

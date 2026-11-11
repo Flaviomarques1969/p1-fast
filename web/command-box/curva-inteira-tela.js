@@ -372,7 +372,7 @@ const mt = (m) => (m < 0 ? '−' : '') + n(m, 0);
  * a força (nenhuma perspectiva deforma a leitura); o volume vem da luz (camadas mais estreitas para o lado da luz),
  * dos arcos a cada 10 m e dos anéis dos marcos. O sólido cheio é a FEITA (laranja); a MELHOR é uma casca de vidro verde
  * em volta, no mesmo eixo e na mesma escala — onde o verde sobra para fora, a melhor freou mais forte naquele metro.
- * Sem feita para comparar, o sólido cheio é a própria MELHOR (verde). PISOU · PICO · SOLTOU: um anel em volta do sólido
+ * Sem feita para comparar, o sólido cheio é a própria MELHOR (verde). TIROU O PÉ · PISOU · PICO · SOLTOU: um anel em volta do sólido
  * e um fio até o número grande — os da melhor à esquerda, os da feita à direita. Os números são os MEDIDOS (a forma
  * alisada é só a espessura desenhada).
  */
@@ -425,6 +425,11 @@ function palcoFreada(t, R) {
   const col = { melhor: '', feita: '' };
   for (const L of lados) {
     const mk = L.p.marcos, lista = [];
+    // TIROU O PÉ (Flávio 11/11 ~13h30: «marque o ponto em que ele tirou o pé do acelerador somente pelo GPS por enquanto,
+    // depois nós vamos pegar isso da FT470»): o metro e o km/h vêm prontos do `tempo` da Frenagem (inferido do G do RaceBox:
+    // o fim da aceleração antes do toque); ali ele não freia, então o anel abraça o eixo
+    const tp = L.p.tempo && L.p.tempo.marcos ? L.p.tempo.marcos.tirouPe : null;
+    if (tp && tp.m != null) lista.push({ qual: 'tirou', m: tp.m, rot: 'TIROU O PÉ', num: mt(tp.m), un: 'm', sub: tp.kmh == null ? '' : 'a ' + n(tp.kmh, 0) + ' km/h', fL: 0 });
     lista.push({ qual: 'pisou', m: mk.pisou.m, rot: 'PISOU', num: mt(mk.pisou.m), un: 'm', sub: mk.pisou.kmh == null ? '' : 'a ' + n(mk.pisou.kmh, 0) + ' km/h', fL: mk.pisou.fsLinha });
     if (mk.pico && mk.pico.f != null) lista.push({ qual: 'pico', m: mk.pico.m, rot: 'PICO', num: n(mk.pico.f, 2), un: 'G', sub: 'aos ' + mt(mk.pico.m) + ' m', fL: mk.pico.fsLinha });
     lista.push({ qual: 'soltou', m: mk.soltou.m, rot: 'SOLTOU', num: mt(mk.soltou.m), un: 'm', sub: mk.soltou.kmh == null ? '' : 'a ' + n(mk.soltou.kmh, 0) + ' km/h', fL: mk.soltou.fsLinha });

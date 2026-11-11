@@ -150,6 +150,8 @@ export function gMioloDaCurva(pts, dEnt, saidaM) {
 
 /**
  * LINHA DO TEMPO da freada (11/11): { marcos: { tirouPe, toque, pisou, pico, soltou } cada um { s, m } (s contado do
+ * «tirou o pé»; o tirouPe leva também o kmh da leitura — o Formato da freada mostra «TIROU O PÉ … a X km/h», 11/11;
+ * por enquanto só pelo GPS/RaceBox, depois virá da FT470)
  * «tirou o pé», m da linha de entrada), linha: [{ s, f, m }] um ponto por DECIMO_S (s = começo do décimo, f = −média das
  * leituras cruas daquele décimo, m = metro médio; décimo sem leitura = f null), deS, ateS }. null sem os instantes.
  */
@@ -165,7 +167,7 @@ function linhaDoTempo(comG, glF, iPis, acaoM, mDe, tPisou, picoQ, tSoltou, pisou
   const t0 = comG[kTirou].t;
   const s = (t) => r2(t - t0) + 0;
   const marcos = {
-    tirouPe: { s: 0, m: r1(mDe(comG[kTirou])) }, toque: { s: s(tToque), m: acaoM },
+    tirouPe: { s: 0, m: r1(mDe(comG[kTirou])), kmh: comG[kTirou].kmh == null ? null : r1(comG[kTirou].kmh) }, toque: { s: s(tToque), m: acaoM },
     pisou: { s: s(tPisou), m: pisouM }, pico: picoQ ? { s: s(picoQ.t), m: r1(mDe(picoQ)) } : null, soltou: { s: s(tSoltou), m: soltouM },
   };
   const deS = -TEMPO_ANTES_S, ateS = r1(tSoltou - t0 + TEMPO_DEPOIS_S);

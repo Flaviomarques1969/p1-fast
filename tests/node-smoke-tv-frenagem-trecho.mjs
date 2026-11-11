@@ -344,7 +344,7 @@ console.log('10. linha do tempo da freada, forma pela mediana de 5 leituras e ro
   const med5 = (xs) => xs.map((_, k) => { const j = xs.slice(Math.max(0, k - 2), k + 3).sort((a, b) => a - b); return j[Math.floor(j.length / 2)]; });
   const leituras = (volta, nome) => { const v = pacote.voltas.find(x => x.n === volta), tl = lista.find(x => x.nome === nome);
     const rc = v && v.perfil ? B.recorte(v.perfil, tl.de, tl.ate, B.ANTES_DA_ENTRADA_M) : null; if (!rc) return null;
-    const pts = rc.pts.filter(q => q.gl != null).map(q => ({ t: q.t, m: q.d - rc.dEnt, gl: q.gl, z: q.z })); const gF = med5(pts.map(q => q.gl)); pts.forEach((q, k) => { q.gF = gF[k]; }); return { pts, rc }; };
+    const pts = rc.pts.filter(q => q.gl != null).map(q => ({ t: q.t, m: q.d - rc.dEnt, gl: q.gl, z: q.z, kmh: q.kmh })); const gF = med5(pts.map(q => q.gl)); pts.forEach((q, k) => { q.gF = gF[k]; }); return { pts, rc }; };
   const erros = [];
   let nPas = 0, nDec = 0;
   const regua = (F) => { const er = [];
@@ -357,6 +357,9 @@ console.log('10. linha do tempo da freada, forma pela mediana de 5 leituras e ro
       // tirou o pé: a leitura do «tirou» tem a mediana ≥ −0,03 e todas entre ela e o toque têm a mediana < −0,03
       const kT = pts.indexOf(emM(mk.tirouPe.m)), kQ = pts.indexOf(emM(mk.toque.m));
       if (!(pts[kT].gF >= -0.03) || pts.slice(kT + 1, kQ).some(q => q.gF >= -0.03) || pts[kQ].t - pts[kT].t > 3 + 1e-9) er.push(onde + ': tirou o pé em ' + mk.tirouPe.m + ' m não é o último G ≥ −0,03 antes do toque');
+      // o km/h do «tirou o pé» (11/11: o Formato da freada mostra «TIROU O PÉ … a X km/h») = a velocidade da MESMA leitura
+      const kmhT = pts[kT].kmh == null ? null : Math.round(pts[kT].kmh * 10) / 10;
+      if (mk.tirouPe.kmh !== kmhT) er.push(onde + ': km/h do tirou o pé ' + mk.tirouPe.kmh + ' ≠ ' + kmhT + ' da leitura');
       // os segundos de cada marco contados do «tirou o pé»
       const t0 = pts[kT].t;
       if (Math.abs(mk.toque.s - (pts[kQ].t - t0)) > 0.006) er.push(onde + ': toque ' + mk.toque.s + ' s ≠ ' + (pts[kQ].t - t0).toFixed(3));
@@ -377,6 +380,8 @@ console.log('10. linha do tempo da freada, forma pela mediana de 5 leituras e ro
     [v3.tempo.marcos, v2.tempo.marcos]);
   const mT1 = await contaDe(['export const TIROU_PE_G = -0.03;', 'export const TIROU_PE_G = -0.10;']);
   t('CONTROLE «tirou o pé» com −0,10 G → reprova', regua(mT1.analisarFrenagemPorTrecho(pacote)).some(e => /tirou o pé/.test(e)));
+  const mT3 = await contaDe(['kmh: comG[kTirou].kmh == null ? null : r1(comG[kTirou].kmh)', 'kmh: comG[kToque].kmh == null ? null : r1(comG[kToque].kmh)']);
+  t('CONTROLE km/h do «tirou o pé» lido no toque (outra leitura) → reprova', regua(mT3.analisarFrenagemPorTrecho(pacote)).some(e => /km\/h do tirou o pé/.test(e)));
   const mT2 = await contaDe(['r3(-no.reduce((x, q) => x + q.gl, 0) / no.length)', 'r3(-no[0].gl)']);
   t('CONTROLE décimo pela 1ª leitura no lugar da média → reprova', regua(mT2.analisarFrenagemPorTrecho(pacote)).some(e => /décimo/.test(e)));
   // a forma: gf de cada ponto da série = a mediana de 5 refeita das leituras com o zero do box, no metro do ponto
