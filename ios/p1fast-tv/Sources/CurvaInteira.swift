@@ -83,7 +83,11 @@ struct CurvaInteira: Decodable {
     let rolagem: Rolagem?
     struct Rolagem: Decodable {
         struct Ult: Decodable { let volta: Int; let s: Double? }
-        struct Curva: Decodable { let i: Int; let nome: String; let medianaS: Double?; let medianaTotalS: Double?; let nivel: String?; let ultima: Ult? }
+        /// as voltas da curva (11/11, painel p1fast-juntar-rolagem-fases-1950 = A): as MESMAS passagens válidas da mediana, em ordem de
+        /// volta, com o tempo do trecho por fase e «custou X de Y s» (custaS = rolagem que custa, totalS = rolagem toda). Opcional:
+        /// pacote de antes não traz e o painel segue sem o bloco.
+        struct Volta: Decodable { let volta: Int; let custaS: Double?; let totalS: Double?; let nivel: String?; let intensidadeG: Double?; let fases: Frenagem.Fases?; let ultima: Bool? }
+        struct Curva: Decodable { let i: Int; let nome: String; let medianaS: Double?; let medianaTotalS: Double?; let nivel: String?; let ultima: Ult?; let voltas: [Volta]? }
         let ok: Bool; let porCurva: [Curva]; let somaS: Double?; let somaTotalS: Double?; let ponderada: Bool?; let metaS: Double; let perdaS: Double
     }
 

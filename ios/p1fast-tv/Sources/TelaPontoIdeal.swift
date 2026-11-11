@@ -1712,6 +1712,8 @@ private struct PainelRolagem: View {
     }
     @ViewBuilder private func linhas(_ RL: CurvaInteira.Rolagem) -> some View {
         let mx = max(1, RL.perdaS * 1.5, RL.porCurva.map { max($0.medianaS ?? 0, $0.medianaTotalS ?? 0, $0.ultima?.s ?? 0) }.max() ?? 0)
+        // a curva marcada abre embaixo as voltas dela (.com-voltas da web): o ranking aperta as linhas e a legenda fica numa linha
+        let marcada = RL.porCurva.first { $0.i == iSel }, com = marcada != nil
         let X: (Double) -> CGFloat = { CGFloat(lim($0 / mx)) }
         GeometryReader { g in
             let gap = 10 * k, cK = 13 * k, cN = 86 * k, cV = 62 * k, tubo = g.size.width - cK - cN - cV - 3 * gap
@@ -1724,7 +1726,7 @@ private struct PainelRolagem: View {
                             .frame(width: g.size.width + 18 * k, height: alt - 4 * k).offset(x: -9 * k, y: y + 2 * k)
                     }
                     Text("\(j + 1)").font(sans(11.5 * k)).foregroundColor(CI.t3).position(x: cK / 2, y: y + alt / 2)
-                    Text(curto(c.nome)).font(sans(15 * k, .bold)).tracking(0.75 * k).foregroundColor(sel ? CI.ouroClaro : CI.t1).lineLimit(1).minimumScaleFactor(0.7)
+                    Text(curto(c.nome)).font(sans((com ? 12.5 : 15) * k, .bold)).tracking(0.75 * k).foregroundColor(sel ? CI.ouroClaro : CI.t1).lineLimit(1).minimumScaleFactor(0.7)
                         .frame(width: cN, alignment: .leading).position(x: cK + gap + cN / 2, y: y + alt / 2)
                     ZStack(alignment: .leading) {
                         Capsule().fill(LinearGradient(stops: [.init(color: .black.opacity(0.6), location: 0), .init(color: CI.t(0.045), location: 0.58), .init(color: CI.t(0.10), location: 1)], startPoint: .top, endPoint: .bottom))
@@ -1738,14 +1740,14 @@ private struct PainelRolagem: View {
                                 .overlay(alignment: .top) { Capsule().fill(.white.opacity(0.5)).frame(height: 2.5 * k).padding(.horizontal, 4 * k).padding(.top, 2 * k) }
                         }
                         if c.medianaS != nil, let u = c.ultima?.s {
-                            RoundedRectangle(cornerRadius: 1 * k).fill(.white).frame(width: 2 * k, height: 23 * k).shadow(color: .white.opacity(0.85), radius: 4 * k)
+                            RoundedRectangle(cornerRadius: 1 * k).fill(.white).frame(width: 2 * k, height: (com ? 16 : 23) * k).shadow(color: .white.opacity(0.85), radius: 4 * k)
                                 .offset(x: X(u) * tubo - 1 * k)
                         }
                     }
-                    .frame(width: tubo, height: 13 * k).position(x: xT + tubo / 2, y: y + alt / 2)
+                    .frame(width: tubo, height: (com ? 10 : 13) * k).position(x: xT + tubo / 2, y: y + alt / 2)
                     Group {
                         if let md = c.medianaS {
-                            (Text(n(md, 2)).font(sans(22 * k, .bold)) + Text(" s").font(sans(16 * k, .medium))).foregroundColor(cor)
+                            (Text(n(md, 2)).font(sans((com ? 15 : 22) * k, .bold)) + Text(" s").font(sans((com ? 11 : 16) * k, .medium))).foregroundColor(cor)
                         } else { Text("sem medida").font(sans(11.5 * k, .medium)).foregroundColor(CI.t3) }
                     }
                     .frame(width: cV, alignment: .trailing).position(x: g.size.width - cV / 2, y: y + alt / 2)
@@ -1757,12 +1759,96 @@ private struct PainelRolagem: View {
                     .position(x: xT + X(RL.metaS) * tubo, y: g.size.height - rotulo / 2)
             }
         }
+        if let marcada { VoltasDaCurva(c: marcada, k: k) }
         let niveis = ["normal", "atencao", "perda"].filter { q in RL.porCurva.contains { $0.nivel == q } }
         let apontando: Text = RL.ponderada == true
             ? Text("   ▨ ").font(sans(11 * k)).foregroundColor(CI.t(0.45)) + Text("apontando na força lateral (não custa; perdendo velocidade conta)").font(sans(11 * k)).foregroundColor(CI.t3)
             : Text("")
-        (legenda([(nil, "nem freando nem acelerando")], k) + apontando
-            + legenda(niveis.map { (CI.nivel($0), CI.nivelNome[$0]!) } + [(.white, "última volta")], k, comecaSeparado: true)).lineLimit(3)
+        if com {
+            legenda(niveis.map { (CI.nivel($0), CI.nivelNome[$0]!) } + [(.white, "última volta")], k).lineLimit(1)
+        } else {
+            (legenda([(nil, "nem freando nem acelerando")], k) + apontando
+                + legenda(niveis.map { (CI.nivel($0), CI.nivelNome[$0]!) } + [(.white, "última volta")], k, comecaSeparado: true)).lineLimit(3)
+        }
+    }
+}
+
+/// AS VOLTAS DA CURVA MARCADA dentro do quadro da rolagem (voltasDaCurva da web, Flávio 11/11 painel p1fast-juntar-rolagem-fases-1950
+/// = A): uma linha por volta válida — V#, a barra do tempo do trecho por fase (chegando · pressão com a altura = força · trail ·
+/// rolagem hachurada · acelerando; escala = a maior volta mostrada) e «custou X de Y s» na cor do nível. Só as
+/// VOLTAS_NA_ROLAGEM mais recentes (o título diz quantas são); volta sem fases medidas mostra o aviso no lugar da barra.
+private let VOLTAS_NA_ROLAGEM = 3
+/// as cores do gráfico de fases da Frenagem (FR_COR do mockup / FR de TelaFrenagem.swift, que é privado daquele arquivo)
+private enum FASE {
+    static let pressao = (255.0, 92.0, 92.0), trail = (255.0, 179.0, 71.0), rolagem = (170.0, 176.0, 190.0)
+    static let acel = (91.0, 211.0, 138.0), chegando = (245.0, 240.0, 224.0)
+    static func c(_ t: (Double, Double, Double), _ a: Double) -> Color { rgb(t.0, t.1, t.2, a) }
+}
+private struct VoltasDaCurva: View {
+    let c: CurvaInteira.Rolagem.Curva, k: CGFloat
+    var body: some View {
+        let vs = c.voltas ?? [], mostra = Array(vs.suffix(VOLTAS_NA_ROLAGEM))
+        let soma: (Frenagem.Fases) -> Double = { ($0.chegando ?? 0) + ($0.pressao ?? 0) + ($0.trail ?? 0) + ($0.rolagem ?? 0) + ($0.acelerando ?? 0) }
+        let tot = max(0.1, mostra.compactMap { $0.fases.map(soma) }.max() ?? 0)
+        return VStack(alignment: .leading, spacing: 1 * k) {
+            Rectangle().fill(CI.t(0.085)).frame(height: max(1, k)).padding(.bottom, 3 * k)
+            HStack(alignment: .firstTextBaseline, spacing: 8 * k) {
+                (Text("VOLTAS DA ").foregroundColor(CI.t3) + Text(curto(c.nome)).fontWeight(.bold).foregroundColor(CI.ouroClaro)
+                 + Text(vs.count > mostra.count ? " · \(mostra.count) ÚLTIMAS DE \(vs.count)" : "").foregroundColor(CI.t3))
+                    .font(sans(10.5 * k, .semibold)).tracking(1.9 * k).lineLimit(1).fixedSize()
+                Spacer(minLength: 4 * k)
+                (Text("■ ").foregroundColor(FASE.c(FASE.pressao, 0.85)) + Text("pressão   ").foregroundColor(CI.t3)
+                 + Text("■ ").foregroundColor(FASE.c(FASE.trail, 0.7)) + Text("trail   ").foregroundColor(CI.t3)
+                 + Text("▨ ").foregroundColor(FASE.c(FASE.rolagem, 0.6)) + Text("rolando   ").foregroundColor(CI.t3)
+                 + Text("■ ").foregroundColor(FASE.c(FASE.acel, 0.45)) + Text("acelerando").foregroundColor(CI.t3))
+                    .font(sans(10.5 * k)).lineLimit(1).minimumScaleFactor(0.7)
+            }
+            if mostra.isEmpty {
+                Text("sem volta válida com rolagem medida").font(sans(12 * k)).foregroundColor(CI.t3)
+            }
+            ForEach(Array(mostra.enumerated()), id: \.offset) { _, v in
+                HStack(spacing: 9 * k) {
+                    Text("V\(v.volta)").font(mono(11.5 * k, .semibold)).foregroundColor(v.ultima == true ? .white : CI.t2).frame(width: 24 * k, alignment: .leading)
+                    if let f = v.fases {
+                        Barra(f: f, tot: tot, aG: max(0.35, min(1, abs(v.intensidadeG ?? 0) / 0.8)), k: k).frame(height: 10 * k)
+                    } else {
+                        Text("sem tempo por fase medido").font(sans(10.5 * k)).foregroundColor(CI.t3).lineLimit(1).frame(maxWidth: .infinity, alignment: .leading)
+                    }
+                    (Text("custou ") + Text(n(v.custaS ?? 0, 2)).font(mono(12.5 * k, .bold)) + Text(" de " + n(v.totalS ?? 0, 2) + " s"))
+                        .font(sans(11.5 * k)).foregroundColor(CI.nivel(v.nivel)).lineLimit(1).fixedSize()
+                }
+                .frame(height: 13 * k)
+            }
+        }
+        .padding(.top, 3 * k)
+    }
+    /// a barra de fases (.cif-rv-b da web): cada fase na largura do tempo dela; a pressão com a altura da força
+    private struct Barra: View {
+        let f: Frenagem.Fases, tot: Double, aG: Double, k: CGFloat
+        var body: some View {
+            Canvas { ctx, tam in
+                var x: CGFloat = 0
+                let partes: [(Double?, (Double, Double, Double)?, Double, Bool)] = [
+                    (f.chegando, FASE.chegando, 0.10, false), (f.pressao, FASE.pressao, 0.85, true), (f.trail, FASE.trail, 0.7, false),
+                    (f.rolagem, nil, 0, false), (f.acelerando, FASE.acel, 0.45, false)]
+                for p in partes {
+                    let w = CGFloat((p.0 ?? 0) / tot) * tam.width
+                    guard w > 0 else { continue }
+                    let h = p.3 ? tam.height * CGFloat(aG) : tam.height
+                    let r = CGRect(x: x, y: (tam.height - h) / 2, width: max(0, w - 1), height: h)
+                    if let c = p.1 {
+                        ctx.fill(Path(roundedRect: r, cornerRadius: 2), with: .color(FASE.c(c, p.2)))
+                    } else {
+                        ctx.fill(Path(roundedRect: r, cornerRadius: 2), with: .color(FASE.c(FASE.rolagem, 0.10)))
+                        var c2 = ctx; c2.clip(to: Path(roundedRect: r, cornerRadius: 2))
+                        var xx = r.minX - r.height
+                        while xx < r.maxX { var l = Path(); l.move(to: CGPoint(x: xx, y: r.maxY)); l.addLine(to: CGPoint(x: xx + r.height, y: r.minY)); c2.stroke(l, with: .color(FASE.c(FASE.rolagem, 0.45)), lineWidth: 2); xx += 5 }
+                        ctx.stroke(Path(roundedRect: r, cornerRadius: 2), with: .color(FASE.c(FASE.rolagem, 0.45)), lineWidth: 1)
+                    }
+                    x += w
+                }
+            }
+        }
     }
 }
 

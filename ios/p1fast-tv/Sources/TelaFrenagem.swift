@@ -638,7 +638,7 @@ private struct Fases: View {
 
     private func desenhar(_ d: Pincel) {
         let ps = Fases.passagens(t)
-        let W = Fases.W, linha = Fases.linha, T = Fases.T, L: CGFloat = 40, TXT: CGFloat = 246
+        let W = Fases.W, linha = Fases.linha, T = Fases.T, L: CGFloat = 40, TXT: CGFloat = 304   // 304 (era 246): cabe «custou X de Y s» (11/11)
         let somas = ps.map { p -> Double in
             let f = p.fases!; return (f.chegando ?? 0) + (f.pressao ?? 0) + (f.trail ?? 0) + (f.rolagem ?? 0) + (f.acelerando ?? 0)
         }
@@ -675,7 +675,9 @@ private struct Fases: View {
             let fonte = mono(12)
             let txt = Text(numBR(p.intensidadeG, casas: 2) + " G · " + numBR(p.duracaoS, casas: 1) + " s · ")
                 .font(fonte).foregroundColor(FR.texto(0.75))
-                + Text("rolou " + numBR(p.rolagemS, casas: 1) + " s").font(fonte).foregroundColor(corRol)
+                // Flávio 11/11 (painel p1fast-juntar-rolagem-fases-1950, item 2 = A): o mesmo «custou X de Y s» do quadro da Rolagem
+                + Text(p.rolagemCustaS != nil ? "custou " + numBR(p.rolagemCustaS, casas: 2) + " de " + numBR(p.rolagemS, casas: 2) + " s"
+                       : "rolou " + numBR(p.rolagemS, casas: 1) + " s").font(fonte).foregroundColor(corRol)
             d.texto(txt, W - TXT + 12, y + 16)
         }
     }

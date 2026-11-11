@@ -272,6 +272,18 @@ const ESTILO = '<style data-ci="estilo">' +
   ".cif-rol-m{grid-column:3;position:relative;align-self:stretch;pointer-events:none}" +
   ".cif-rol-m>i{position:absolute;top:3px;bottom:0;width:0;border-left:1.5px dashed " + VERDE + ";opacity:.9}" +
   ".cif-rol-m>em{position:absolute;bottom:1px;transform:translateX(-50%);font-style:normal;font-size:11px;font-weight:600;color:" + VERDE + ";white-space:nowrap}" +
+  // as voltas da curva marcada (embaixo do ranking, no mesmo quadro): V# · barra de fases · «custou X de Y s»
+  ".cif-rv{flex:none;display:flex;flex-direction:column;margin-top:3px;padding-top:4px;border-top:1px solid rgba(245,240,224,.085)}" +
+  ".cif-rv-t{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin-bottom:2px;white-space:nowrap}.cif-rv-t .cif-rot b{color:#E8C766;font-weight:700}" +
+  ".cif-rv-k{display:flex;gap:0 9px;font-size:10.5px;color:" + T3 + ";white-space:nowrap}.cif-rv-t .cif-rot em{font-style:normal}" +
+  ".cif-rv-k i{display:inline-block;width:9px;height:7px;margin-right:4px;border-radius:2px}.cif-rv-k i.rolagem,.cif-rv-b>i.rolagem{background:repeating-linear-gradient(135deg,rgba(170,176,190,.45) 0 2px,rgba(170,176,190,.10) 2px 5px);box-shadow:inset 0 0 0 1px rgba(170,176,190,.45)}" +
+  // com as voltas no quadro, o ranking aperta as linhas e a legenda de baixo fica numa linha só
+  ".cif-b.com-voltas .cif-rol-g{--rl:12px}.cif-b.com-voltas .cif-rol-pe>span:first-child,.cif-b.com-voltas .cif-rol-pe [data-ci='rol-apontando']{display:none}.cif-b.com-voltas .cif-topo{margin-bottom:3px}" +
+  ".cif-b.com-voltas .cif-rol-n{font-size:12.5px;line-height:1}.cif-b.com-voltas .cif-rol-v{font-size:15px;line-height:1}.cif-b.com-voltas .cif-rol-k{line-height:1}.cif-b.com-voltas .cif-rol-t{height:10px}.cif-rv-q{font-size:12px;color:" + T3 + ";padding:2px 0}" +
+  ".cif-rv-g{min-height:0;display:grid;grid-template-columns:auto minmax(0,1fr) auto;column-gap:9px;align-items:center}" +
+  ".cif-rv-v{font:600 11.5px " + MONO + ";color:" + T2 + "}.cif-rv-v.u{color:#fff}" +
+  ".cif-rv-b{display:flex;align-items:center;height:10px}.cif-rv-b>i{display:block;height:100%;flex:none;margin-right:1px;border-radius:2px}" +
+  ".cif-rv-b>em{font-style:normal;font-size:10.5px;color:" + T3 + ";white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.cif-rv-c{font-size:11.5px;white-space:nowrap;text-align:right}.cif-rv-c b{font:700 12.5px " + MONO + "}" +
   ".cif-rol-pe{display:flex;flex-wrap:wrap;gap:1px 14px;margin-top:3px;font-size:11px;line-height:1.35;color:" + T3 + "}.cif-rol-pe span{white-space:nowrap}" +
   ".cif-rol-pe span i{display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:5px}.cif-rol-pe span u{display:inline-block;width:2px;height:10px;margin-right:6px;vertical-align:-1px;background:#fff;text-decoration:none}" +
   // ── coluna do meio: as 3 peças da pisada, no padrão das caixas (quadro de vidro, pontos em esfera, cápsulas de líquido) ──
@@ -674,7 +686,8 @@ function resumo(C, iSel) {
  */
 function painelRolagem(RL, iSel, trechos) {
   const temRL = !!(RL && RL.ok && Array.isArray(RL.porCurva) && RL.porCurva.length);
-  let h = '<div class="cif cif-b" data-ci="rolagem" data-ci-rol="' + (temRL ? 'ok' : 'vazio') + '"><div class="cif-topo"><span class="cif-tit">Rolagem<b>onde focar</b></span>' +
+  const comVoltas = temRL && RL.porCurva.some(c => c.i === iSel);
+  let h = '<div class="cif cif-b' + (comVoltas ? ' com-voltas' : '') + '" data-ci="rolagem" data-ci-rol="' + (temRL ? 'ok' : 'vazio') + '"><div class="cif-topo"><span class="cif-tit">Rolagem<b>onde focar</b></span>' +
     (temRL && RL.somaS != null ? '<span class="cif-rol-um" data-ci="rol-soma">volta típica<b>' + n(RL.somaS, 1) + '<i>s</i></b>custando' +
       (RL.somaTotalS != null ? '<span class="cif-x4"> de ' + n(RL.somaTotalS, 1) + ' s rolando nas curvas</span>' : '') + '</span>' : '') + '</div>';
   if (!temRL) return h + '<div class="cif-pe" style="padding:10px 0;font-size:13px" data-ci="rol-vazio">Sem rolagem medida ainda.</div></div>';
@@ -695,12 +708,47 @@ function painelRolagem(RL, iSel, trechos) {
   });
   // a meta atravessa todas as linhas, na coluna dos tubos; o nome dela fica numa linha própria embaixo
   h += '<span class="cif-rol-m" style="grid-row:1 / span ' + (N + 1) + '" data-ci="rol-meta" data-ci-rol-meta="' + RL.metaS + '"><i style="left:' + X(RL.metaS) + ';bottom:17px"></i><em style="left:' + X(RL.metaS) + '">meta ' + n(RL.metaS, 2) + ' s</em></span></div>';
+  h += voltasDaCurva(RL.porCurva.find(c => c.i === iSel));
   const niveis = [...new Set(RL.porCurva.map(c => c.nivel).filter(Boolean))];
   h += '<div class="cif-rol-pe" data-ci="rol-nota"><span>nem freando nem acelerando<span class="cif-x4"> · mediana das voltas válidas</span></span>' +
-    (RL.ponderada ? '<span data-ci="rol-apontando"><b></b>apontando na força lateral (não custa; perdendo velocidade conta)</span>' : '') +
+    (RL.ponderada ? '<span data-ci="rol-apontando"><b></b>apontando na força lateral<span class="cif-x5"> (não custa; perdendo velocidade conta)</span></span>' : '') +
     ['normal', 'atencao', 'perda'].filter(q => niveis.includes(q)).map(q => '<span><i style="background:' + NIVEL[q] + '"></i>' + NIVEL_NOME[q] + '</span>').join('') +
     '<span><u></u>última volta</span></div>';
   return h + '</div>';
+}
+
+/**
+ * AS VOLTAS DA CURVA MARCADA, dentro do quadro da rolagem (Flávio 11/11 ~19h48, painel p1fast-juntar-rolagem-fases-1950 = A:
+ * «Rolagem · onde focar» + «Tempo do trecho por fase» num quadro só). Uma linha por volta VÁLIDA da curva (as MESMAS que fazem a
+ * mediana do ranking, `c.voltas` do pacote): a barra = o tempo do trecho por fase, da linha de entrada até a saída (chegando ·
+ * pressão, com a altura = a força · trail · rolagem hachurada · acelerando — as cores do gráfico da Frenagem) e o texto
+ * «custou X de Y s» (X = a rolagem que custa, Y = a rolagem total) na cor do nível. Escala = a maior volta da curva.
+ * Dia longo: só as VOLTAS_NA_ROLAGEM mais recentes cabem no quadro da TV, e o título diz quantas são.
+ */
+export const VOLTAS_NA_ROLAGEM = 3;
+const FASES = [['chegando', 'rgba(245,240,224,.10)'], ['pressao', 'rgba(255,92,92,.85)'], ['trail', 'rgba(255,179,71,.7)'], ['rolagem', null], ['acelerando', 'rgba(91,211,138,.45)']];
+function voltasDaCurva(c) {
+  if (!c) return '';
+  const vs = (c.voltas || []).filter(Boolean), mostra = vs.slice(-VOLTAS_NA_ROLAGEM);
+  let h = '<div class="cif-rv" data-ci="rol-voltas" data-ci-rol-voltas-curva="' + c.i + '" data-ci-rol-voltas-n="' + vs.length + '">' +
+    '<div class="cif-rv-t"><span class="cif-rot">Voltas da <b>' + esc(curto(c.nome)) + '</b>' +
+      (vs.length > mostra.length ? '<em data-ci="rol-voltas-corte"> · ' + mostra.length + ' últimas de ' + vs.length + '</em>' : '') + '</span>' +
+    '<span class="cif-rv-k">' +
+      '<span><i style="background:rgba(255,92,92,.85)"></i>pressão</span><span><i style="background:rgba(255,179,71,.7)"></i>trail</span><span><i class="rolagem"></i>rolando</span><span><i style="background:rgba(91,211,138,.45)"></i>acelerando</span></span></div>';
+  if (!mostra.length) return h + '<div class="cif-rv-q" data-ci="rol-voltas-vazio">sem volta válida com rolagem medida</div></div>';
+  const soma = (f) => FASES.reduce((s, q) => s + (f[q[0]] || 0), 0);
+  const tot = Math.max(0.1, ...mostra.map(v => (v.fases ? soma(v.fases) : 0)));
+  h += '<div class="cif-rv-g" style="grid-template-rows:repeat(' + mostra.length + ',13px)">';
+  mostra.forEach(v => {
+    const cor = NIVEL[v.nivel] || T2, aG = Math.max(0.35, Math.min(1, Math.abs(v.intensidadeG || 0) / 0.8));
+    h += '<span class="cif-rv-v' + (v.ultima ? ' u' : '') + '" data-ci-rol-volta="' + v.volta + '">V' + v.volta + '</span><span class="cif-rv-b">' + (!v.fases ? '<em data-ci="rol-volta-sem-fases">sem tempo por fase medido</em>' :
+      FASES.map(([q, fundo]) => {
+        const w = (v.fases[q] || 0) / tot * 100; if (w <= 0) return '';
+        return '<i class="' + q + '" data-ci-fase="' + q + '" style="width:' + w.toFixed(2) + '%' + (fundo ? ';background:' + fundo : '') + (q === 'pressao' ? ';height:' + (aG * 100).toFixed(0) + '%' : '') + '"></i>';
+      }).join('')) + '</span>' +
+      '<span class="cif-rv-c" style="color:' + cor + '" data-ci-rol-custou="' + v.custaS + '" data-ci-rol-de="' + v.totalS + '" data-ci-rol-volta-nivel="' + (v.nivel || '') + '">custou <b>' + n(v.custaS, 2) + '</b> de ' + n(v.totalS, 2) + ' s</span>';
+  });
+  return h + '</div></div>';
 }
 
 // ════════════════════════════════════════════════════════════════════════════════════════════════════════════════════

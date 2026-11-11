@@ -10803,7 +10803,7 @@ html,body{
     }
     function frFases(t, F, sel){
       var ps = t.passagens.filter(function(p){ return p.freou && p.fases; });
-      var W = 520, linha = 26, T = 22, H = T + Math.max(1, ps.length) * linha + 6, L = 40, TXT = 246;
+      var W = 520, linha = 26, T = 22, H = T + Math.max(1, ps.length) * linha + 6, L = 40, TXT = 304;   // 304 (era 246): cabe «custou X de Y s» (11/11)
       var tot = Math.max.apply(null, ps.map(function(p){ var f = p.fases; return f.chegando + f.pressao + f.trail + f.rolagem + f.acelerando; }).concat([1]));
       var s = '<svg class="frx-fases" viewBox="0 0 ' + W + ' ' + H + '">';
       s += '<text x="0" y="11" fill="rgba(245,240,224,.55)" font-size="9.5" font-weight="600" letter-spacing="1.4">TEMPO DO TRECHO POR FASE · altura do vermelho = força</text>';
@@ -10821,7 +10821,9 @@ html,body{
         });
         var nr = p.nivelRolagem === 'perda' ? 'tvv-ruim' : p.nivelRolagem === 'atencao' ? 'frx-atencao' : 'tvv-fraco';
         s += '<text x="' + (W - TXT + 12) + '" y="' + (y + 16) + '" fill="rgba(245,240,224,.75)" font-size="12" ' + MONO + '>' + numBR(p.intensidadeG, 2) + ' G · ' + numBR(p.duracaoS, 1) + ' s · <tspan class="' + nr + '" fill="' +
-          (p.nivelRolagem === 'perda' ? '#FF6B6B' : p.nivelRolagem === 'atencao' ? '#FFB347' : 'rgba(245,240,224,.55)') + '">rolou ' + numBR(p.rolagemS, 1) + ' s</tspan></text>';
+          (p.nivelRolagem === 'perda' ? '#FF6B6B' : p.nivelRolagem === 'atencao' ? '#FFB347' : 'rgba(245,240,224,.55)') + '" data-fr-custou="' + p.rolagemCustaS + '" data-fr-de="' + p.rolagemS + '">' +
+          // Flávio 11/11 (painel p1fast-juntar-rolagem-fases-1950, item 2 = A): o mesmo «custou X de Y s» do quadro da Rolagem
+          (p.rolagemCustaS != null ? 'custou ' + numBR(p.rolagemCustaS, 2) + ' de ' + numBR(p.rolagemS, 2) + ' s' : 'rolou ' + numBR(p.rolagemS, 1) + ' s') + '</tspan></text>';
       });
       s += '<defs><pattern id="frx-hach2" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="6" height="6" fill="rgba(' + FR_COR.rolagem + ',.10)"/><line x1="0" y1="0" x2="0" y2="6" stroke="rgba(' + FR_COR.rolagem + ',.45)" stroke-width="2"/></pattern></defs>';
       return s + '</svg>';
