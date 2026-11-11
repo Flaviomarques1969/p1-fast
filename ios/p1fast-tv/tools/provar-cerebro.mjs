@@ -26,6 +26,7 @@ import { criarCerebroGpsTv } from '../../../web/command-box/cerebro/cerebro-gps-
 import { VISOES, pacoteSuspensao, pacoteMotor, criarLeitorMotor, criarFrenagemDaSessao, criarPontoIdealDaSessao } from '../../../web/command-box/cerebro/cerebro-tv-visoes.js';
 import { criarCerebroTvBlocosGps } from '../../../web/command-box/cerebro/cerebro-tv-blocos-gps.js';
 import { curvaInteiraDoPacote } from '../../../web/command-box/cerebro/cerebro-curva-inteira.js';
+import { playDoTrecho } from '../../../web/command-box/cerebro/cerebro-curva-play.js';
 import { lerUltimoPlanoStint } from '../../../web/cockpit/treino-stint.js';
 
 const AQUI = dirname(fileURLToPath(import.meta.url));
@@ -396,7 +397,19 @@ t('controle: mensagem estragada → 0 pontos, sem exceção', P1TV.gps('{nao é 
     t('CURVA INTEIRA: versão já vista → não vem de novo', pi2.curva === undefined);
     const frC3 = criarFrenagemDaSessao(), snap3 = direto3.snapshot(comG[corte - 1].tWall + 300);
     const FR3 = frC3.ler(direto3, snap3), ci3 = curvaInteiraDoPacote(frC3.pagina(), FR3, criarPontoIdealDaSessao(frC3).ler(direto3, snap3));
-    t('controle: menos voltas → Curva inteira diferente', JSON.stringify(ci3) !== JSON.stringify(pi1.curva)); }
+    t('controle: menos voltas → Curva inteira diferente', JSON.stringify(ci3) !== JSON.stringify(pi1.curva));
+    // PLAY (11/11): a resposta do ponto leva o PLAY de cada curva = playDoTrecho(página, trecho) da fonte, sobre a MESMA página
+    // e a MESMA Curva inteira (a TV do navegador passa as duas a botaoPlay) — régua direto da fonte, na ordem de C.trechos
+    const playDireto = ciDireto ? ciDireto.trechos.map((x) => playDoTrecho(frC.pagina(), x)) : null;
+    t('régua ligada: o PLAY da fonte tem curvas que tocam (janela e as passagens leitura a leitura)',
+      playDireto && playDireto.some((x) => x.ok && x.passagens.length && x.passagens[0].pts.length > 10),
+      playDireto && playDireto.map((x) => (x.ok ? x.passagens.length : x.motivo)).join(' · '));
+    t('PLAY: o do app = o da TV do navegador (mesma página, mesma Curva inteira, curva por curva)',
+      Array.isArray(pi1.play) && JSON.stringify(pi1.play) === JSON.stringify(playDireto),
+      (pi1.play ? JSON.stringify(pi1.play).length : 'sem play') + ' × ' + JSON.stringify(playDireto).length + ' bytes');
+    t('PLAY: versão já vista → não vem de novo', pi2.play === undefined);
+    const play3 = ci3 ? ci3.trechos.map((x) => playDoTrecho(frC3.pagina(), x)) : null;
+    t('controle: menos voltas → PLAY diferente', JSON.stringify(play3) !== JSON.stringify(pi1.play)); }
   const motor0 = JSON.parse(P1TV.motor(rg.fim));
   const motorDireto = pacoteMotor(direto5.snapshot(rg.fim), criarLeitorMotor().estado(), rg.fim);
   t('MOTOR sem amostra: pacote do app = módulo da TV do navegador, sem número nenhum nos canais',

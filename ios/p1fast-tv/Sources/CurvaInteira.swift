@@ -25,11 +25,38 @@ struct CurvaInteira: Decodable {
     struct Medidas: Decodable { let picoF: Double?; let freioS: Double?; let ataqueS: Double? }
     /// a passagem contra a melhor (diferenças); só nas comparadas
     struct VsRef: Decodable { let pisouM: Double?; let foraDoPonto: Bool?; let picoF: Double?; let freioS: Double?; let ataqueS: Double?; let minimaKmh: Double? }
-    /// série da força: m da linha de entrada e a forma alisada `fs` (G)
+    /// série da força: m da linha de entrada e a forma `fs` (G; desde 11/11 a mediana de 5 leituras, antes a média de 12 m)
     struct Pt: Decodable { let m: Double; let fs: Double? }
-    struct Passagem: Decodable { let volta: Int; let ref: Bool; let marcos: Marcos; let medidas: Medidas; let pts: [Pt]; let vsRef: VsRef? }
+    /// LINHA DO TEMPO da freada (11/11, repasse do `tempo` da Frenagem): a força em décimos de segundo e os marcos TIROU O PÉ
+    /// (inferido) · TOQUE · PISOU · PICO · SOLTOU em segundos contados do «tirou o pé» (s) e o metro de cada um (m)
+    struct Tempo: Decodable {
+        struct Marco: Decodable { let s: Double; let m: Double? }
+        struct Marcos: Decodable { let tirouPe: Marco?; let toque: Marco?; let pisou: Marco?; let pico: Marco?; let soltou: Marco? }
+        /// um décimo: s = começo do décimo, f = força média daquele décimo (nil = décimo sem leitura), m = metro médio
+        struct Decimo: Decodable { let s: Double; let f: Double?; let m: Double? }
+        let marcos: Marcos; let linha: [Decimo]; let deS: Double; let ateS: Double; let decimoS: Double?
+    }
+    struct Passagem: Decodable {
+        let volta: Int; let ref: Bool; let marcos: Marcos; let medidas: Medidas; let pts: [Pt]; let vsRef: VsRef?
+        /// 11/11: a linha do tempo (nil em pacote antigo, ou se a Frenagem não achou os instantes)
+        let tempo: Tempo?
+        enum Chave: String, CodingKey { case volta, ref, marcos, medidas, pts, vsRef, tempo }
+        init(from decoder: Decoder) throws {
+            let c = try decoder.container(keyedBy: Chave.self)
+            volta = try c.decode(Int.self, forKey: .volta)
+            ref = try c.decode(Bool.self, forKey: .ref)
+            marcos = try c.decode(Marcos.self, forKey: .marcos)
+            medidas = try c.decode(Medidas.self, forKey: .medidas)
+            pts = try c.decode([Pt].self, forKey: .pts)
+            vsRef = try c.decodeIfPresent(VsRef.self, forKey: .vsRef)
+            // a linha do tempo nunca derruba a passagem: sem ela, a vista Tempo diz que não tem
+            tempo = try? c.decodeIfPresent(Tempo.self, forKey: .tempo)
+        }
+    }
     struct Igual: Decodable { let m: Double; let s: Double; let kmh: Double }
-    struct Guias: Decodable { let freioF: Double; let soltouF: Double; let alisaM: Double? }
+    /// guias da Frenagem: PISOU (freioF) · SOLTOU (soltouF) · 11/11: TOQUE (toqueF) · TIROU O PÉ (tirouF) · a forma = mediana de
+    /// `filtroLeituras` leituras (alisaM = a média de 12 m de antes de 11/11, só em pacote antigo)
+    struct Guias: Decodable { let freioF: Double; let soltouF: Double; let alisaM: Double?; let toqueF: Double?; let tirouF: Double?; let filtroLeituras: Int? }
     struct Freada: Decodable {
         let deM: Double; let ateM: Double; let fMax: Double?
         let guias: Guias; let igual: Igual; let feita: Int?; let passagens: [Passagem]
@@ -57,6 +84,13 @@ struct CurvaInteira: Decodable {
         let ok: Bool; let porCurva: [Curva]; let somaS: Double?; let somaTotalS: Double?; let ponderada: Bool?; let metaS: Double; let perdaS: Double
     }
 
+    /// PLAY (11/11): o play de cada curva, na ordem de `trechos` (playDoTrecho da TV do navegador). Não vem dentro do pacote da
+    /// Curva inteira: o cérebro manda ao lado (`play` na resposta do ponto), e a decodificação da resposta o guarda aqui — a
+    /// Curva inteira e o play da MESMA versão andam juntos até a tela.
+    var play: [PlayCurva]? = nil
+    /// o play da curva `i` (o índice do trecho na pista), se ele existe e toca
+    func playDa(_ i: Int) -> PlayCurva? { play?.first { $0.i == i && $0.ok } }
+
     enum Chave: String, CodingKey { case ok, motivo, igualS, minimo, nComparadas, trechos, top, soma, rolagem }
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: Chave.self)
@@ -69,5 +103,53 @@ struct CurvaInteira: Decodable {
         top = try c.decodeIfPresent([Foco].self, forKey: .top)
         soma = try c.decodeIfPresent(Soma.self, forKey: .soma)
         rolagem = try? c.decodeIfPresent(Rolagem.self, forKey: .rolagem)
+    }
+}
+
+// MARK: - PLAY da curva (11/11)
+// Espelho do playDaCurva() de web/command-box/cerebro/cerebro-curva-play.js: a janela (50 m antes da linha de entrada até 50 m
+// depois da de saída) e, para a MELHOR e as comparadas, a passagem LEITURA A LEITURA do GPS da própria volta (s = segundos desde
+// o começo da janela, m = metros da linha de entrada, f = força de freada, mediana de 5 leituras). A CONTA não mora aqui: só o
+// relógio do play — ondeNoSegundo e segundoNoMetroDa, a cópia fiel das duas funções da web que a tela chama a cada quadro
+// (a régua tests/node-smoke-tv-app-ponto-tela-unica.mjs compila estas duas e compara com as da web).
+
+struct PlayCurva: Decodable {
+    struct Pt: Decodable { let s: Double; let m: Double; let kmh: Double?; let f: Double? }
+    /// um marco da Frenagem (o MESMO do desenho) com o segundo em que a passagem chegou a ele (nil = fora da janela)
+    struct Marco: Decodable { let m: Double; let s: Double?; let kmh: Double?; let f: Double? }
+    struct Marcos: Decodable { let pisou: Marco?; let pico: Marco?; let soltou: Marco?; let minima: Marco? }
+    struct Passagem: Decodable { let volta: Int; let ref: Bool; let duracaoS: Double; let pts: [Pt]; let marcos: Marcos }
+    let ok: Bool; let motivo: String?; let i: Int?; let nome: String?
+    let deM: Double?; let ateM: Double?; let entradaM: Double?; let saidaM: Double?
+    let fMax: Double?; let kmhMin: Double?; let kmhMax: Double?
+    let passagens: [Passagem]
+}
+
+/// onde a passagem está no segundo `s` do play (ondeNoSegundo da web): k = a leitura de antes; chegou = passou do fim da janela
+struct OndeNoPlay: Equatable { let s: Double; let m: Double; let kmh: Double?; let f: Double?; let k: Int; let chegou: Bool }
+
+/// Math.round do JavaScript (meio arredonda para cima, inclusive nos negativos)
+private func r2js(_ v: Double) -> Double { (v * 100 + 0.5).rounded(.down) / 100 }
+
+extension PlayCurva.Passagem {
+    /// ondeNoSegundo(passagem, s) da web
+    func onde(noSegundo s: Double) -> OndeNoPlay {
+        let p0 = pts[0], pn = pts[pts.count - 1]
+        if s <= 0 { return OndeNoPlay(s: p0.s, m: p0.m, kmh: p0.kmh, f: p0.f, k: 0, chegou: false) }
+        if s >= duracaoS { return OndeNoPlay(s: pn.s, m: pn.m, kmh: pn.kmh, f: pn.f, k: pts.count - 1, chegou: true) }
+        var lo = 0, hi = pts.count - 1
+        while hi - lo > 1 { let md = (lo + hi) >> 1; if pts[md].s <= s { lo = md } else { hi = md } }
+        let a = pts[lo], b = pts[hi], fr = b.s > a.s ? (s - a.s) / (b.s - a.s) : 0
+        func mix(_ x: Double?, _ y: Double?) -> Double? { guard let x, let y else { return fr < 0.5 ? x : y }; return x + (y - x) * fr }
+        return OndeNoPlay(s: s, m: mix(a.m, b.m)!, kmh: mix(a.kmh, b.kmh), f: mix(a.f, b.f), k: lo, chegou: false)
+    }
+    /// segundoNoMetroDa(passagem, m) da web: o segundo em que a passagem passou pelo metro m (nil fora da janela)
+    func segundo(noMetro m: Double?) -> Double? {
+        guard let m, let p0 = pts.first, let pn = pts.last, m >= p0.m, m <= pn.m else { return nil }
+        for k in 1..<max(1, pts.count) {
+            let a = pts[k - 1], b = pts[k]
+            if m >= a.m && m <= b.m { return r2js(b.m > a.m ? a.s + (b.s - a.s) * (m - a.m) / (b.m - a.m) : a.s) }
+        }
+        return nil
     }
 }

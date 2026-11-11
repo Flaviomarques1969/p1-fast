@@ -75,6 +75,31 @@ struct ModoVoltas: Equatable {
     }
 }
 
+// MARK: - o relógio do PLAY (11/11, curva-play-tela.js: estado, agoraS, parar, alternarPlay)
+
+/// Pedido dele (11/11 ~11h27): «não é replay, é um play [...] quando dá play, ele vira pause [...] quando você clica no pause,
+/// ele pausa e o botão vira play de novo». Um play só na tela; o tempo é o relógio do aparelho, em segundos (a web usa ms).
+struct EstadoPlay: Equatable {
+    var tocando = false
+    var decorridoS = 0.0
+    var inicio: Double? = nil
+    /// tocando, ou pausado no meio (playAtivo da web): a camada do play fica na tela
+    var ativo: Bool { tocando || decorridoS > 0 }
+    /// o relógio do play agora (segundos desde o começo da janela)
+    func agoraS(_ t: Double) -> Double { if tocando, let i = inicio { return t - i }; return decorridoS }
+    /// volta à tela inteira
+    mutating func parar() { tocando = false; decorridoS = 0; inicio = nil }
+    /// liga/pausa (o que o aperto no botão faz): pausar guarda onde estava; outro PLAY continua dali
+    mutating func alternar(_ t: Double) {
+        if tocando { decorridoS = agoraS(t); tocando = false; inicio = nil }
+        else { tocando = true; inicio = t - decorridoS }
+    }
+}
+/// depois que as duas chegam, o último quadro fica 0,8 s antes de a tela voltar inteira (FIM_SEGURA_S da web)
+private let FIM_SEGURA_S = 0.8
+/// o play da curva escolhida e quem anda nele (a MELHOR verde e a FEITA laranja)
+private struct Tocando { let X: PlayCurva; let melhor: PlayCurva.Passagem; let feita: PlayCurva.Passagem? }
+
 // MARK: - o canto do selo (11/11)
 
 /// Quanto o topo cede à direita para não passar por baixo do selo do canto (BotaoDoSelo: tamanho fixo, por cima do quadro).
@@ -102,8 +127,14 @@ struct TelaPontoIdeal: View {
     @State private var modo = ModoVoltas.inicial()
     /// a volta escolhida nos botões da FEITA (nil = a comparada mais recente, que é o que a conta manda)
     @State private var feita: Int?
+    /// 11/11 (linha do tempo da freada): FORMA | TEMPO no alto da caixa do formato da freada (vistaDaFreada da web: abre na
+    /// forma; a escolhida fica ao trocar de curva)
+    @State private var vista = "forma"
+    /// 11/11: o PLAY (curva-play-tela.js) — parado = a tela inteira; tocando = a curva roda no palco da forma
+    @State private var play = EstadoPlay()
+    @State private var playGeracao = 0
     @FocusState private var foco: Alvo?
-    enum Alvo: Hashable { case curva(Int), modo(String), feita(Int) }
+    enum Alvo: Hashable { case curva(Int), modo(String), feita(Int), vista(String), play }
     /// 11/11: o canto de cima à direita que o selo da TV ocupa (TelaRaiz mede; 0 = sem selo)
     @Environment(\.cantoDoSelo) private var cantoDoSelo
 
@@ -121,6 +152,41 @@ struct TelaPontoIdeal: View {
         .background(CI.fundo)
         .foregroundColor(CI.t1)
         .onChange(of: foco) { _, novo in if case .curva(let j) = novo { curvaSel = j } }
+        // trocar para a vista «Tempo» volta à tela inteira; trocar de curva, de MELHOR ou de FEITA também (chave do play da web)
+        .onChange(of: vista) { _, nova in if nova == "tempo" { pararPlay() } }
+        .onChange(of: chaveDoPlay) { _, _ in pararPlay() }
+        // fim: quando as duas passam do fim da janela (+ 0,8 s), a tela volta inteira e o botão volta a PLAY
+        .task(id: playGeracao) { await fimDoPlay() }
+    }
+
+    // MARK: o PLAY da curva escolhida
+
+    /// o que o PLAY toca agora: o play da curva escolhida (o mesmo índice da Curva inteira que o topo usa) e quem é a MELHOR e
+    /// a FEITA nele — as mesmas do formato da freada (lerPapeis da web); nil = sem play que toque
+    private var tocaAgora: Tocando? {
+        guard let p = ponto, p.ok, !p.trechos.isEmpty, let C = curva, C.ok, !C.trechos.isEmpty else { return nil }
+        let t = C.trechos[max(0, min(C.trechos.count - 1, min(curvaSel ?? 0, p.trechos.count - 1)))]
+        guard t.ok, let R = papeis(t, feita), let X = C.playDa(t.i) else { return nil }
+        guard let mel = X.passagens.first(where: { $0.volta == R.melhor.volta }) ?? X.passagens.first(where: { $0.ref }) else { return nil }
+        let fe = R.feita.flatMap { f in X.passagens.first { $0.volta == f.volta && $0.volta != mel.volta } }
+        return Tocando(X: X, melhor: mel, feita: fe)
+    }
+    /// curva | melhor | feita: mudou = o play volta à tela inteira
+    private var chaveDoPlay: String { tocaAgora.map { "\($0.X.i ?? -1)|\($0.melhor.volta)|\($0.feita?.volta ?? -1)" } ?? "" }
+    private static func relogio() -> Double { Date().timeIntervalSinceReferenceDate }
+    private func pararPlay() { play.parar(); playGeracao += 1 }
+    /// o aperto no PLAY ↔ PAUSE; com a vista «Tempo» escolhida, o PLAY volta para a «Forma» e toca
+    private func alternarPlay() {
+        guard tocaAgora != nil else { pararPlay(); return }
+        if !play.tocando && vista == "tempo" { vista = "forma" }
+        play.alternar(TelaPontoIdeal.relogio())
+        playGeracao += 1
+    }
+    private func fimDoPlay() async {
+        guard play.tocando, let T = tocaAgora else { return }
+        let falta = max(T.melhor.duracaoS, T.feita?.duracaoS ?? 0) + FIM_SEGURA_S - play.agoraS(TelaPontoIdeal.relogio())
+        if falta > 0 { try? await Task.sleep(nanoseconds: UInt64(falta * 1_000_000_000)) }
+        if !Task.isCancelled, play.tocando { pararPlay() }
     }
 
     private func vazio(_ k: CGFloat) -> some View {
@@ -156,6 +222,16 @@ struct TelaPontoIdeal: View {
             .frame(width: 1309 * k, height: 633 * k, alignment: .topLeading)
         }
         .padding(.top, 24 * k).padding(.leading, 40 * k)
+        .overlay(alignment: .topLeading) { if let o = origem { linhaDaOrigem(o, k, reserva) } }
+    }
+
+    /// 11/11: o selo do dia gravado («DIA 31/10 · 2 sessões · sem carro na pista») numa linha fina ACIMA do título. Na web ele
+    /// vem no fim do topo, depois do PLAY; no app o canto de cima à direita é do selo da TV, e com o PLAY no topo não sobra
+    /// lugar ao lado dele (o mesmo problema da foto de 11/11: o selo cobria o fim do texto).
+    private func linhaDaOrigem(_ o: String, _ k: CGFloat, _ reserva: CGFloat) -> some View {
+        Text(o + " · sem carro na pista").font(sans(11 * k, .bold)).tracking(0.66 * k).foregroundColor(CI.ouro)
+            .lineLimit(1).minimumScaleFactor(0.6)
+            .padding(.top, 5 * k).padding(.leading, 40 * k).padding(.trailing, reserva)
     }
 
     private func grade(_ C: CurvaInteira, _ P: PontoIdeal, _ iSel: Int, _ k: CGFloat) -> some View {

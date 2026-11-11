@@ -231,17 +231,26 @@ struct PontoIdeal: Decodable {
 struct RespostaPonto: Decodable {
     let versao: Int
     let pacote: PontoIdeal?
-    /// 11/11: a Curva inteira da tela única (curvaInteiraDoPacote), junto com o pacote — só vem quando ele vem
+    /// 11/11: a Curva inteira da tela única (curvaInteiraDoPacote), junto com o pacote — só vem quando ele vem; leva dentro
+    /// (`curva.play`) o PLAY de cada curva, que o cérebro manda ao lado em `play`
     let curva: CurvaInteira?
     let veioPacote: Bool
-    enum Chave: String, CodingKey { case versao, pacote, curva }
+    enum Chave: String, CodingKey { case versao, pacote, curva, play }
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: Chave.self)
         versao = try c.decode(Int.self, forKey: .versao)
         veioPacote = c.contains(.pacote)
         pacote = try? c.decodeIfPresent(PontoIdeal.self, forKey: .pacote)
-        curva = try? c.decodeIfPresent(CurvaInteira.self, forKey: .curva)
+        curva = curvaComPlay(c, .curva, .play)
     }
+}
+
+/// A Curva inteira com o PLAY da mesma resposta guardado dentro (11/11). Play que não dá para ler não derruba a Curva inteira:
+/// a tela fica sem o botão PLAY.
+private func curvaComPlay<K: CodingKey>(_ c: KeyedDecodingContainer<K>, _ kc: K, _ kp: K) -> CurvaInteira? {
+    guard var cv = try? c.decodeIfPresent(CurvaInteira.self, forKey: kc) else { return nil }
+    cv.play = try? c.decodeIfPresent([PlayCurva].self, forKey: kp)
+    return cv
 }
 
 /// PONTO IDEAL FORA DE DIA DE PISTA (10/11): porta P1TV.pontoRecente do motor de fundo (cerebro/ponto-recente.js, a MESMA
@@ -253,8 +262,18 @@ struct RespostaPontoRecente: Decodable {
     let rotulo: String?
     let motivo: String?
     let pacote: PontoIdeal?
-    /// 11/11: a Curva inteira do dia (feita com a página e a Frenagem do dia), junto com o pacote
+    /// 11/11: a Curva inteira do dia (feita com a página e a Frenagem do dia), junto com o pacote — com o PLAY do dia dentro
     let curva: CurvaInteira?
+    enum Chave: String, CodingKey { case versao, fase, rotulo, motivo, pacote, curva, play }
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: Chave.self)
+        versao = try c.decode(Int.self, forKey: .versao)
+        fase = try c.decode(String.self, forKey: .fase)
+        rotulo = try c.decodeIfPresent(String.self, forKey: .rotulo)
+        motivo = try c.decodeIfPresent(String.self, forKey: .motivo)
+        pacote = try c.decodeIfPresent(PontoIdeal.self, forKey: .pacote)
+        curva = curvaComPlay(c, .curva, .play)
+    }
 }
 
 /// FRENAGEM, botão «todas as voltas» (09/11): mapa de calor das outras sessões do arquivo — porta P1TV.frenagemOutras do motor
