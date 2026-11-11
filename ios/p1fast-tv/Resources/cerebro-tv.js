@@ -1,5 +1,5 @@
 // GERADO por ios/p1fast-tv/tools/empacotar-cerebro.mjs — NÃO EDITAR À MÃO.
-// impressao-da-fonte: abe930008963bb43
+// impressao-da-fonte: 5f9a1caadc7ed53e
 // fontes (50): ios/p1fast-tv/tools/entrada-cerebro.js, ios/p1fast-tv/tools/replay-do-app.js, src/domain/geo.js, src/domain/velocidade.js, web/cockpit/arquivo-sessoes.js, web/cockpit/catalogo-treinos.js, web/cockpit/cockpit-state.js, web/cockpit/geo.js, web/cockpit/gps-fonte-unica.js, web/cockpit/historico-velocidades.js, web/cockpit/mensagens-pedagogicas.js, web/cockpit/pista-brasilia-commandbox.js, web/cockpit/pista-oficial-brasilia.js, web/cockpit/supabase-config.js, web/cockpit/trecho-detector.js, web/cockpit/treino-stint.js, web/cockpit/velocidade.js, web/command-box/cerebro/barra-freada.js, web/command-box/cerebro/catalogo-replay.js, web/command-box/cerebro/cerebro-curva-inteira.js, web/command-box/cerebro/cerebro-curva-play.js, web/command-box/cerebro/cerebro-freadas.js, web/command-box/cerebro/cerebro-frenagem-custo.js, web/command-box/cerebro/cerebro-frenagem-trecho.js, web/command-box/cerebro/cerebro-gps-tv.js, web/command-box/cerebro/cerebro-pagina-volta.js, web/command-box/cerebro/cerebro-replay.js, web/command-box/cerebro/cerebro-tv-blocos-gps.js, web/command-box/cerebro/cerebro-tv-sinal.js, web/command-box/cerebro/cerebro-tv-visoes.js, web/command-box/cerebro/chegada-gps.js, web/command-box/cerebro/comparacao-replay.js, web/command-box/cerebro/delta-trecho-historico.js, web/command-box/cerebro/freadas-mapa.js, web/command-box/cerebro/frenagem-outras-sessoes.js, web/command-box/cerebro/hora-do-gps.js, web/command-box/cerebro/lado-do-g.js, web/command-box/cerebro/ponto-recente.js, web/command-box/cerebro/traseira-giro.js, web/command-box/cerebro/trecho-dourado.js, web/command-box/cerebro/trechos-volta.js, web/command-box/cerebro/troca-marcha-g.js, web/command-box/cerebro/velocidades-extremas.js, web/command-box/cerebro/volta-sozinha.js, web/command-box/pista-cb-polyline.js, web/command-box/replay-escolha.js, web/command-box/replay-tv.js, web/command-box/tipos-curva-brasilia.js, web/command-box/trechos-brasilia.js, web/command-box/video-tv.js
 (() => {
   var __defProp = Object.defineProperty;
@@ -3782,7 +3782,7 @@
     const t0 = comG[kTirou].t;
     const s = (t) => r24(t - t0) + 0;
     const marcos = {
-      tirouPe: { s: 0, m: r19(mDe(comG[kTirou])) },
+      tirouPe: { s: 0, m: r19(mDe(comG[kTirou])), kmh: comG[kTirou].kmh == null ? null : r19(comG[kTirou].kmh) },
       toque: { s: s(tToque), m: acaoM },
       pisou: { s: s(tPisou), m: pisouM },
       pico: picoQ ? { s: s(picoQ.t), m: r19(mDe(picoQ)) } : null,

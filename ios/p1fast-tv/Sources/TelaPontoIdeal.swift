@@ -108,14 +108,14 @@ func segundoDoPlay(_ bruto: Double, fimS: Double) -> Double {
 }
 /// o carro no tubo (.cp-carro da web): anel de luz com a largura de 106% do tubo, elipse 100/17, borda de 2
 private let CARRO_LARG = 1.06, CARRO_ACHATA = 0.17
-/// a pílula do carro (.cp-pil da web): 44% do tubo, a 12 acima do anel; melhor a 4% da esquerda, feita a 4% da direita,
-/// sozinha (sem feita) a 28% da esquerda
-private let PILULA_LARG = 0.44, PILULA_BORDA = 0.04, PILULA_SO = 0.28, PILULA_VAO = 12.0
+/// os números do instante ([data-cp='numeros'] da web, 6f0325b87): larguras fixas em «em» de cada letra (relógio 3,4 de 15;
+/// km/h 2,3 de 13; G 2,9 de 13; diferença 10,5 de 13) e 12 entre os grupos — o número muda e nada pula
+private let NUM_RELOGIO_EM = 3.4, NUM_KMH_EM = 2.3, NUM_G_EM = 2.9, NUM_DIF_EM = 10.5, NUM_VAO = 12.0
 /// o play da curva escolhida e quem anda nele (a MELHOR verde e a FEITA laranja)
 private struct Tocando { let X: PlayCurva; let melhor: PlayCurva.Passagem; let feita: PlayCurva.Passagem? }
 
-/// um quadro do PLAY no PRÓPRIO palco da forma (quadro() da web, 1955828c9): onde cada passagem está no segundo `s` (o sólido
-/// nasce de baixo até ali), que marcos já acenderam, e o relógio com a diferença da feita para a melhor NO MESMO METRO
+/// um quadro do PLAY (quadro() da web, 6f0325b87): onde cada passagem está no segundo `s` (os anéis dos carros) e a
+/// diferença da feita para a melhor NO MESMO METRO. A imagem do palco não depende dele
 private struct QuadroDoPlay {
     let s: Double
     let melhor: PlayCurva.Passagem
@@ -127,17 +127,6 @@ private struct QuadroDoPlay {
         s = segundoDoPlay(bruto, fimS: fimS)
         melhor = T.melhor; feita = T.feita
         aM = T.melhor.onde(noSegundo: s); aF = T.feita?.onde(noSegundo: s)
-    }
-    /// a passagem do sólido CHEIO: a feita, ou a melhor quando não há feita
-    var aC: OndeNoPlay { aF ?? aM }
-    /// até onde o sólido nasceu (fração do palco, 0 = topo): chegou ao fim = inteiro (yDe da web)
-    static func ate(_ a: OndeNoPlay, _ Y: (Double) -> Double) -> Double { a.chegou ? -0.1 : Y(a.m) }
-    /// o marco `qual` (pisou · pico · soltou) da passagem `quem` já acendeu: ela chegou ao metro dele
-    func chegou(_ quem: String, _ qual: String) -> Bool {
-        let p = quem == "melhor" ? melhor : quem == "feita" ? feita : nil, a = quem == "melhor" ? aM : aF
-        let mk: PlayCurva.Marco? = p.flatMap { qual == "pisou" ? $0.marcos.pisou : qual == "pico" ? $0.marcos.pico : qual == "soltou" ? $0.marcos.soltou : nil }
-        guard let mk, let a else { return true }
-        return a.chegou || a.m >= mk.m - 1e-6
     }
     /// «V2 +0,08 s atrás» (verde à frente, laranja atrás, «igual à melhor» até 0,02 s); nil sem feita
     var dif: (String, Color)? {
@@ -264,16 +253,32 @@ struct TelaPontoIdeal: View {
             .frame(width: 1309 * k, height: 633 * k, alignment: .topLeading)
         }
         .padding(.top, 24 * k).padding(.leading, 40 * k)
-        .overlay(alignment: .topLeading) { if let o = origem { linhaDaOrigem(o, k, reserva) } }
+        .overlay(alignment: .topLeading) { linhaDeCima(k, reserva) }
     }
 
-    /// 11/11: o selo do dia gravado («DIA 31/10 · 2 sessões · sem carro na pista») numa linha fina ACIMA do título. Na web ele
-    /// vem no fim do topo, depois do PLAY; no app o canto de cima à direita é do selo da TV, e com o PLAY no topo não sobra
-    /// lugar ao lado dele (o mesmo problema da foto de 11/11: o selo cobria o fim do texto).
-    private func linhaDaOrigem(_ o: String, _ k: CGFloat, _ reserva: CGFloat) -> some View {
-        Text(o + " · sem carro na pista").font(sans(11 * k, .bold)).tracking(0.66 * k).foregroundColor(CI.ouro)
-            .lineLimit(1).minimumScaleFactor(0.6)
-            .padding(.top, 5 * k).padding(.leading, 40 * k).padding(.trailing, reserva)
+    /// 11/11: a linha fina ACIMA do título. (1) O selo do dia gravado («DIA 31/10 · 2 sessões · sem carro na pista»): na web
+    /// ele vem no fim do topo, depois do PLAY; no app o canto de cima à direita é do selo da TV, e com o PLAY no topo não sobra
+    /// lugar ao lado dele (foto de 11/11: o selo cobria o fim do texto). (2) Com o PLAY ligado (tocando ou pausado), os números
+    /// do instante: na web eles flutuam na barra AO LADO do botão, fora da imagem; no app esse lado é do selo da TV, então
+    /// moram aqui, fora da imagem e sem ocupar lugar (a tela não desce nada). Nunca passam por baixo do selo (`reserva`).
+    @ViewBuilder private func linhaDeCima(_ k: CGFloat, _ reserva: CGFloat) -> some View {
+        let T = play.ativo ? tocaAgora : nil
+        if origem != nil || T != nil {
+            HStack(alignment: .firstTextBaseline, spacing: 26 * k) {
+                if let o = origem {
+                    Text(o + " · sem carro na pista").font(sans(11 * k, .bold)).tracking(0.66 * k).foregroundColor(CI.ouro)
+                        .lineLimit(1).minimumScaleFactor(0.6)
+                        .accessibilityIdentifier("ponto-origem")
+                }
+                if let T {
+                    TimelineView(.animation(minimumInterval: 1.0 / 30, paused: !play.tocando)) { tl in
+                        NumerosDoPlay(Q: QuadroDoPlay(T, bruto: play.agoraS(tl.date.timeIntervalSinceReferenceDate)), k: k)
+                    }
+                }
+            }
+            .frame(height: 22 * k)
+            .padding(.top, 2 * k).padding(.leading, 40 * k).padding(.trailing, reserva)
+        }
     }
 
     private func grade(_ C: CurvaInteira, _ P: PontoIdeal, _ iSel: Int, _ k: CGFloat) -> some View {
@@ -324,7 +329,7 @@ struct TelaPontoIdeal: View {
             .padding(.leading, 14 * k)
             .overlay(alignment: .leading) { Rectangle().fill(Cor.filete).frame(width: max(1, k)) }
             // 11/11: o PLAY ↔ PAUSE depois dos modos, com o mesmo filete (botaoPlay da web: só quando a curva escolhida tem conta).
-            // O selo do dia gravado saiu daqui: mora na linha fina acima do título (linhaDaOrigem).
+            // O selo do dia gravado saiu daqui: mora na linha fina acima do título (linhaDeCima), com os números do PLAY.
             if let C = curva, C.ok, C.trechos.indices.contains(min(i, C.trechos.count - 1)), C.trechos[min(i, C.trechos.count - 1)].ok {
                 botaoPlay(k)
                     .padding(.leading, 14 * k)
@@ -495,8 +500,7 @@ private struct CaixaFreada: View {
 
     var body: some View {
         Caixa(k: k, padTopo: 14, padLado: 20, padBaixo: 11, brilho: R?.feita == nil ? CI.verde : CI.laranja) {
-            // tocando, a caixa redesenha 30 vezes por segundo (o sólido nasce, os marcos acendem, os carros andam, o relógio
-            // corre); parada ou pausada, o relógio da linha do tempo não anda
+            // tocando, a caixa redesenha 30 vezes por segundo (os anéis dos carros andam); parada ou pausada, não anda
             TimelineView(.animation(minimumInterval: 1.0 / 30, paused: !play.tocando)) { tl in
                 corpo(tocando.map { QuadroDoPlay($0, bruto: play.agoraS(tl.date.timeIntervalSinceReferenceDate)) })
             }
@@ -507,13 +511,12 @@ private struct CaixaFreada: View {
             VStack(alignment: .leading, spacing: 0) {
                 cabeca.padding(.bottom, 9 * k)
                 if let R {
-                    quem(R, Q).padding(.bottom, 4 * k)
+                    quem(R).padding(.bottom, 4 * k)
                     Group {
                         if vista == "tempo" {
                             PalcoTempo(R: R, k: k).padding(.top, 2 * k).padding(.bottom, 4 * k)
                         } else {
-                            // 11/11 12h3x (commit 1955828c9 da web; o Flávio reprovou o desenho chapado próprio: «mantém a
-                            // qualidade, o tamanho do elemento anterior»): o PLAY anima o PRÓPRIO palco da forma
+                            // 11/11 (~12h40 na web): o PLAY não mexe na imagem — só os anéis dos carros passam por cima dela
                             PalcoFreada(R: R, k: k, play: Q)
                         }
                     }
@@ -552,8 +555,8 @@ private struct CaixaFreada: View {
     }
 
     /// quem é quem: MELHOR à esquerda, a escala no meio, FEITA e as voltas comparadas (botões) na linha de baixo, à direita.
-    /// Tocando (1955828c9), o relógio e a diferença da feita no mesmo metro ficam no lugar da escala (.cp-rel da web)
-    private func quem(_ R: Papeis, _ Q: QuadroDoPlay?) -> some View {
+    /// Tocando, nada aqui muda (a imagem é a mesma de parado); o relógio mora na linha de cima da tela (NumerosDoPlay)
+    private func quem(_ R: Papeis) -> some View {
         let topo = max(1, (((R.fr.fMax ?? 0.8) + 0.05) * 5).rounded(.up) / 5)
         return VStack(alignment: .trailing, spacing: 2 * k) {
             HStack(spacing: 0) {
@@ -563,8 +566,6 @@ private struct CaixaFreada: View {
                     Text(n(max(1, topo), 1) + " G").font(mono(11.5 * k, .medium)).foregroundColor(CI.t2).fixedSize()
                     Rectangle().fill(CI.t(0.22)).frame(height: max(1, k)).frame(maxWidth: .infinity)
                 }
-                .opacity(Q == nil ? 1 : 0)
-                .overlay(alignment: .bottom) { if let Q { relogio(Q) } }
                 .frame(width: 168 * k)
                 Group { if R.feita != nil { id("FEITA", nil, CI.laranja) } }.frame(maxWidth: .infinity, alignment: .trailing)
             }
@@ -573,16 +574,6 @@ private struct CaixaFreada: View {
                 HStack(spacing: 8 * k) { ForEach(R.comps, id: \.volta) { p in botaoFeita(p.volta) } }
             }
         }
-    }
-    /// o relógio do play (.cp-rel: 16 negrito) e, embaixo, a diferença da feita para a melhor no mesmo metro (12,5)
-    private func relogio(_ Q: QuadroDoPlay) -> some View {
-        VStack(spacing: 0) {
-            Text(n(Q.s, 1) + " s").font(mono(16 * k, .bold)).foregroundColor(CI.t1)
-            if let d = Q.dif { Text(d.0).font(mono(12.5 * k, .semibold)).foregroundColor(d.1) }
-        }
-        .lineLimit(1).fixedSize()
-        .accessibilityElement(children: .combine)
-        .accessibilityIdentifier("ponto-play-relogio")
     }
     private func id(_ rot: String, _ v: String?, _ c: Color) -> some View {
         HStack(spacing: 8 * k) {
@@ -733,7 +724,6 @@ private struct PalcoFreada: View {
             let meia: (Double?) -> Double = { MEIA * max(0, min(topo, $0 ?? 0)) / topo }
             let lados = [Lado(quem: "melhor", p: R.melhor, cor: CI.verde, lado: -1)] + (R.feita.map { [Lado(quem: "feita", p: $0, cor: CI.laranja, lado: 1)] } ?? [])
             let marcos = lados.flatMap { L in posicionar(L, Y) }
-            let aceso: (Marco) -> Bool = { x in play?.chegou(x.quem, x.qual) ?? true }
             ZStack(alignment: .topLeading) {
                 // as colunas dos números
                 ForEach(Array(marcos.enumerated()), id: \.offset) { _, x in
@@ -741,8 +731,6 @@ private struct PalcoFreada: View {
                     let larg = colW - vao - 10 * k
                     rotulo(x, cor, esq).frame(width: max(10, larg), alignment: esq ? .trailing : .leading)
                         .position(x: esq ? larg / 2 : colW + tw + vao + 10 * k + larg / 2, y: aTop + x.yr * aH)
-                        .opacity(aceso(x) ? 1 : 0)
-                        .animation(.easeOut(duration: 0.3), value: aceso(x))
                 }
                 if R.feita == nil {
                     Text("Sem outra passagem com freada medida para comparar.").font(sans(12.5 * k)).foregroundColor(CI.t3)
@@ -751,58 +739,51 @@ private struct PalcoFreada: View {
                 }
                 Canvas { ctx, _ in
                     desenhar(ctx, colW: colW, tw: tw, vao: vao, aTop: aTop, aH: aH, y0: y0, y1: y1, Y: Y, meia: meia, lados: lados,
-                             marcos: marcos.filter(aceso))
+                             marcos: marcos)
                 }
                 if y0 <= 0 && y1 >= 0 {
                     Text("ENTRADA").font(sans(10.5 * k, .semibold)).tracking(2.5 * k).foregroundColor(CI.t3)
                         .position(x: colW + tw / 2, y: aTop + aH + tw * 0.085 + 10 * k)
                 }
-                // os carros do PLAY: anel de luz + pílula (a melhor na metade esquerda, a feita na direita; sem feita, centrada)
+                // os carros do PLAY: só o anel de luz em volta do tubo (chegou ao fim da janela = some)
                 if let Q = play {
-                    carro("melhor", Q.aM, CI.verde, Q.aF == nil ? "so" : "e", Y, colW: colW, tw: tw, aTop: aTop, aH: aH)
-                    if let aF = Q.aF { carro("feita", aF, CI.laranja, "d", Y, colW: colW, tw: tw, aTop: aTop, aH: aH) }
+                    carro("melhor", Q.aM, CI.verde, Y, colW: colW, tw: tw, aTop: aTop, aH: aH)
+                    if let aF = Q.aF { carro("feita", aF, CI.laranja, Y, colW: colW, tw: tw, aTop: aTop, aH: aH) }
                 }
             }
         }
     }
 
-    /// um carro do PLAY (.cp-carro + .cp-pil da web) na altura Y(m) da área do tubo; fora do palco, some
-    @ViewBuilder private func carro(_ quem: String, _ a: OndeNoPlay, _ cor: Color, _ lado: String, _ Y: (Double) -> Double,
+    /// um carro do PLAY (.cp-carro da web) na altura Y(m) da área do tubo; chegou ao fim da janela ou fora do palco, some
+    @ViewBuilder private func carro(_ quem: String, _ a: OndeNoPlay, _ cor: Color, _ Y: (Double) -> Double,
                                     colW: CGFloat, tw: CGFloat, aTop: CGFloat, aH: CGFloat) -> some View {
-        let y = Y(a.m)
+        let y = a.chegou ? 2 : Y(a.m)
         if y >= -0.01 && y <= 1.01 {
-            let cy = aTop + CGFloat(y) * aH, w = tw * CARRO_LARG, pw = tw * PILULA_LARG
-            let px = lado == "d" ? colW + tw * (1 - PILULA_BORDA) - pw / 2 : colW + tw * (lado == "so" ? PILULA_SO : PILULA_BORDA) + pw / 2
-            let g = a.f.map { max(0, $0) }
+            let w = tw * CARRO_LARG
             Ellipse().stroke(cor, lineWidth: 2 * k)
                 .background(Ellipse().stroke(cor.opacity(0.55), lineWidth: 6 * k).blur(radius: 4 * k).clipShape(Ellipse()))
                 .shadow(color: cor, radius: 8 * k)
                 .frame(width: w, height: w * CARRO_ACHATA)
-                .position(x: colW + tw / 2, y: cy)
-            VStack(spacing: 0) {
-                (Text(a.kmh.map { n($0, 0) } ?? "—") + Text(" km/h").font(mono(13 * 0.68 * k, .medium)).foregroundColor(CI.t2))
-                Text((g.map { n($0, 2) } ?? "—") + " G").font(mono(13 * 0.82 * k, .bold))
-                    .foregroundColor(g.map { $0 > 0.05 } == true ? cor : CI.t3)
-            }
-            .font(mono(13 * k, .bold)).foregroundColor(CI.t1).lineSpacing(0).lineLimit(1).minimumScaleFactor(0.7)
-            .padding(.top, 4 * k).padding(.bottom, 5 * k)
-            .frame(width: pw)
-            .background(RoundedRectangle(cornerRadius: 9 * k).fill(rgb(8, 8, 10, 0.80)))
-            .overlay(RoundedRectangle(cornerRadius: 9 * k).stroke(cor, lineWidth: max(1, k)))
-            .shadow(color: cor.opacity(0.4), radius: 5 * k)
-            .accessibilityElement(children: .combine)
-            .accessibilityIdentifier("ponto-play-carro-" + quem)
-            // o pé da pílula fica PILULA_VAO acima do meio do anel: a pílula cresce para cima
-            .frame(width: pw, height: 0, alignment: .bottom)
-            .position(x: px, y: cy - CGFloat(PILULA_VAO) * k)
+                .accessibilityElement()
+                .accessibilityLabel(quem == "melhor" ? "carro da melhor" : "carro da feita")
+                .accessibilityIdentifier("ponto-play-carro-" + quem)
+                .position(x: colW + tw / 2, y: aTop + CGFloat(y) * aH)
         }
     }
 
     /// os marcos de um lado, afastados para não encavalar (AFASTA), dentro da faixa MARCO_DE…MARCO_ATE
     private func posicionar(_ L: Lado, _ Y: (Double) -> Double) -> [Marco] {
         let mk = L.p.marcos
-        var it: [Marco] = [Marco(quem: L.quem, qual: "pisou", m: mk.pisou.m, rot: "PISOU", num: mt(mk.pisou.m), un: "m",
-                                 sub: mk.pisou.kmh.map { "a " + n($0, 0) + " km/h" } ?? "", fL: mk.pisou.fsLinha)]
+        var it: [Marco] = []
+        // TIROU O PÉ (espelho de palcoFreada da web, 62a800f4a — Flávio 11/11: «marque o ponto em que ele tirou o pé do
+        // acelerador somente pelo GPS por enquanto, depois nós vamos pegar isso da FT470»): metro e km/h prontos do `tempo`
+        // da Frenagem; ali ele não freia, então fL = 0 e o anel abraça o eixo
+        if let tp = L.p.tempo?.marcos.tirouPe, let tm = tp.m {
+            it.append(Marco(quem: L.quem, qual: "tirou", m: tm, rot: "TIROU O PÉ", num: mt(tm), un: "m",
+                            sub: tp.kmh.map { "a " + n($0, 0) + " km/h" } ?? "", fL: 0))
+        }
+        it.append(Marco(quem: L.quem, qual: "pisou", m: mk.pisou.m, rot: "PISOU", num: mt(mk.pisou.m), un: "m",
+                        sub: mk.pisou.kmh.map { "a " + n($0, 0) + " km/h" } ?? "", fL: mk.pisou.fsLinha))
         if let pc = mk.pico, let f = pc.f {
             it.append(Marco(quem: L.quem, qual: "pico", m: pc.m, rot: "PICO", num: n(f, 2), un: "G", sub: "aos " + mt(pc.m) + " m", fL: pc.fsLinha))
         }
@@ -887,13 +868,8 @@ private struct PalcoFreada: View {
         }
         let dC = fita(ptsC, 0.5, meia, Y).applying(unid)
         let luz: (Double, Double) -> Path = { s, kd in fita(ptsC, 0.5, meia, Y, s, kd).applying(unid) }
-        // PLAY (recorte/revelar da web): o sólido CHEIO e o brilho só do chão até a altura do carro da feita (sem feita, da
-        // melhor); a casca verde até a altura da melhor. Parado: sem recorte (o palco inteiro)
-        let corte: (Double) -> Path = { y in Path(CGRect(x: -10_000, y: aTop + CGFloat(max(-0.1, min(1.1, y))) * aH, width: 20_000, height: 20_000)) }
-        var ctxC = ctx, ctxM = ctx
-        if let Q = play { ctxC.clip(to: corte(QuadroDoPlay.ate(Q.aC, Y))); ctxM.clip(to: corte(QuadroDoPlay.ate(Q.aM, Y))) }
         // brilho por trás do sólido
-        ctxC.drawLayer { c in c.opacity = 0.55; c.addFilter(.blur(radius: 18 * k)); c.fill(dC, with: .color(cheio.cor)) }
+        ctx.drawLayer { c in c.opacity = 0.55; c.addFilter(.blur(radius: 18 * k)); c.fill(dC, with: .color(cheio.cor)) }
         // metade de trás dos anéis (por baixo do sólido)
         let aneis: [(Marco, CGRect, Color)] = marcos.map { x in
             let L = lados.first { $0.quem == x.quem }!, r = min(0.5, meia(x.fL) + ANEL_FOLGA), w = CGFloat(2 * r) * tw
@@ -905,9 +881,9 @@ private struct PalcoFreada: View {
         }
         // o sólido: pele (sombra à direita) + camadas de luz recortadas por ele + arcos + contorno
         let bb = dC.boundingRect
-        ctxC.fill(dC, with: .linearGradient(Gradient(stops: [.init(color: tinta.base, location: 0), .init(color: tinta.base, location: 0.45), .init(color: tinta.sombra, location: 1)]),
+        ctx.fill(dC, with: .linearGradient(Gradient(stops: [.init(color: tinta.base, location: 0), .init(color: tinta.base, location: 0.45), .init(color: tinta.sombra, location: 1)]),
                                            startPoint: CGPoint(x: bb.minX, y: 0), endPoint: CGPoint(x: bb.maxX, y: 0)))
-        ctxC.drawLayer { c in
+        ctx.drawLayer { c in
             c.clip(to: dC)
             c.drawLayer { b in
                 b.addFilter(.blur(radius: 3 * k))
@@ -918,16 +894,16 @@ private struct PalcoFreada: View {
             }
             c.stroke(arcos, with: .color(.black.opacity(0.24)), lineWidth: max(1, k))
         }
-        ctxC.stroke(dC, with: .color(tinta.claro.opacity(0.5)), style: StrokeStyle(lineWidth: max(1, k), lineJoin: .round))
+        ctx.stroke(dC, with: .color(tinta.claro.opacity(0.5)), style: StrokeStyle(lineWidth: max(1, k), lineJoin: .round))
         // a MELHOR: casca de vidro verde em volta do sólido
         if R.feita != nil {
             let ptsM = naJanela(R.melhor), dM = fita(ptsM, 0.5, meia, Y).applying(unid), bm = dM.boundingRect
-            ctxM.fill(dM, with: .linearGradient(Gradient(stops: [.init(color: CI.verde.opacity(0.36), location: 0), .init(color: CI.verde.opacity(0.10), location: 0.14),
+            ctx.fill(dM, with: .linearGradient(Gradient(stops: [.init(color: CI.verde.opacity(0.36), location: 0), .init(color: CI.verde.opacity(0.10), location: 0.14),
                                                                  .init(color: CI.verde.opacity(0.03), location: 0.5), .init(color: CI.verde.opacity(0.09), location: 0.86), .init(color: CI.verde.opacity(0.30), location: 1)]),
                                                startPoint: CGPoint(x: bm.minX, y: 0), endPoint: CGPoint(x: bm.maxX, y: 0)))
-            ctxM.drawLayer { c in c.addFilter(.blur(radius: 1 * k)); c.fill(fita(ptsM, 0.5, meia, Y, 0.035, 0.8).applying(unid), with: .color(rgb(0xE8, 0xFF, 0xF3, 0.55))) }
-            ctxM.stroke(dM, with: .color(CI.fundo.opacity(0.5)), style: StrokeStyle(lineWidth: 4 * k, lineJoin: .round))
-            ctxM.stroke(dM, with: .color(CI.verde), style: StrokeStyle(lineWidth: 1.8 * k, lineJoin: .round))
+            ctx.drawLayer { c in c.addFilter(.blur(radius: 1 * k)); c.fill(fita(ptsM, 0.5, meia, Y, 0.035, 0.8).applying(unid), with: .color(rgb(0xE8, 0xFF, 0xF3, 0.55))) }
+            ctx.stroke(dM, with: .color(CI.fundo.opacity(0.5)), style: StrokeStyle(lineWidth: 4 * k, lineJoin: .round))
+            ctx.stroke(dM, with: .color(CI.verde), style: StrokeStyle(lineWidth: 1.8 * k, lineJoin: .round))
         }
         // fios do tubo até o anel, metade da frente dos anéis e os pontos na ponta do anel
         for (x, r, cor) in aneis {
@@ -1093,6 +1069,50 @@ private struct IconePlay: Shape {
             p.move(to: P(3, 1.6)); p.addLine(to: P(3, 10.4)); p.addLine(to: P(10.2, 6)); p.closeSubpath()
         }
         return p
+    }
+}
+
+/// os números do instante do PLAY ([data-cp='numeros'] da web, 6f0325b87), nesta ordem: o relógio «7,4 s» · ● MELHOR V3
+/// «110» km/h «0,00» G · ● FEITA V2 idem · «V2 +0,07 s atrás» (a diferença da feita para a melhor NO MESMO METRO). G de freio
+/// cinza até 0,05; «—» quando a leitura não tem o número. Letra e larguras fixas da web (NUM_*): o número muda e nada pula.
+private struct NumerosDoPlay: View {
+    let Q: QuadroDoPlay
+    let k: CGFloat
+
+    var body: some View {
+        HStack(alignment: .firstTextBaseline, spacing: CGFloat(NUM_VAO) * k) {
+            Text(n(Q.s, 1) + " s").font(mono(15 * k, .bold)).foregroundColor(CI.t1)
+                .frame(minWidth: CGFloat(NUM_RELOGIO_EM) * 15 * k, alignment: .trailing)
+                .accessibilityIdentifier("ponto-play-relogio")
+            lado("melhor", "MELHOR", CI.verde, Q.melhor, Q.aM)
+            if let F = Q.feita, let aF = Q.aF { lado("feita", "FEITA", CI.laranja, F, aF) }
+            if let d = Q.dif {
+                Text(d.0).font(mono(13 * k, .semibold)).foregroundColor(d.1)
+                    .frame(minWidth: CGFloat(NUM_DIF_EM) * 13 * k, alignment: .leading)
+                    .accessibilityIdentifier("ponto-play-diferenca")
+            }
+        }
+        .font(sans(13 * k)).foregroundColor(CI.t2)
+        .lineLimit(1).fixedSize()
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("ponto-play-numeros")
+    }
+
+    /// ● QUEM Vn · km/h · G de freio de uma passagem naquela leitura (numerosDe da web)
+    @ViewBuilder private func lado(_ quem: String, _ rot: String, _ cor: Color, _ p: PlayCurva.Passagem, _ a: OndeNoPlay) -> some View {
+        let g = a.f.map { max(0, $0) }
+        HStack(spacing: 6 * k) {
+            Circle().fill(cor).frame(width: 7 * k, height: 7 * k)
+            Text(rot + " V\(p.volta)").font(sans(11 * k, .bold)).tracking(11 * 0.18 * k).foregroundColor(cor)
+        }
+        Text(a.kmh.map { n($0, 0) } ?? "—").font(mono(13 * k, .semibold)).foregroundColor(CI.t1)
+            .frame(minWidth: CGFloat(NUM_KMH_EM) * 13 * k, alignment: .trailing)
+            .accessibilityIdentifier("ponto-play-kmh-" + quem)
+        Text("km/h")
+        Text(g.map { n($0, 2) } ?? "—").font(mono(13 * k, .semibold)).foregroundColor(g.map { $0 > 0.05 } == true ? CI.t1 : CI.t3)
+            .frame(minWidth: CGFloat(NUM_G_EM) * 13 * k, alignment: .trailing)
+            .accessibilityIdentifier("ponto-play-g-" + quem)
+        Text("G")
     }
 }
 

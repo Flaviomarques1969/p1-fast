@@ -30,7 +30,8 @@ struct CurvaInteira: Decodable {
     /// LINHA DO TEMPO da freada (11/11, repasse do `tempo` da Frenagem): a força em décimos de segundo e os marcos TIROU O PÉ
     /// (inferido) · TOQUE · PISOU · PICO · SOLTOU em segundos contados do «tirou o pé» (s) e o metro de cada um (m)
     struct Tempo: Decodable {
-        struct Marco: Decodable { let s: Double; let m: Double? }
+        /// kmh: só o TIROU O PÉ traz (11/11, 62a800f4a: a velocidade da MESMA leitura, pelo GPS/RaceBox; depois virá da FT470)
+        struct Marco: Decodable { let s: Double; let m: Double?; let kmh: Double? }
         struct Marcos: Decodable { let tirouPe: Marco?; let toque: Marco?; let pisou: Marco?; let pico: Marco?; let soltou: Marco? }
         /// um décimo: s = começo do décimo, f = força média daquele décimo (nil = décimo sem leitura), m = metro médio
         struct Decimo: Decodable { let s: Double; let f: Double?; let m: Double? }

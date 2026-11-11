@@ -90,6 +90,9 @@ const swPecas = {
   PontoIdeal: bloco(CEREBRO, 'struct PontoIdeal: Decodable {'),
   reservaDoSelo: bloco(TELA, 'func reservaDoSelo('),
   EstadoPlay: bloco(TELA, 'struct EstadoPlay: Equatable {'),
+  // o laço do PLAY (6f0325b87: passou do fim + 0,8 s, recomeça do 0 tocando; só o PAUSE para)
+  FIM_SEGURA_S: linhaDe(TELA, 'private let FIM_SEGURA_S = '),
+  segundoDoPlay: bloco(TELA, 'func segundoDoPlay('),
 };
 // os métodos do relógio do play (CurvaInteira.swift, extension PlayCurva.Passagem): para as variantes erradas
 const metodo = (src, de) => { const i = src.indexOf(de), j = i < 0 ? -1 : src.indexOf('\n    }\n', i); return i < 0 || j < 0 ? null : src.slice(i, j + 7); };
@@ -97,7 +100,7 @@ const swOnde = metodo(CI_SW, '    func onde(noSegundo s: Double) -> OndeNoPlay {
 const MARCA_PLAY = CI_SW.indexOf('// MARK: - PLAY da curva');
 t('app: achei o relógio do play no CurvaInteira.swift (onde no segundo, segundo no metro, a seção do PLAY)', !!swOnde && !!swSegundo && MARCA_PLAY > 0);
 const faltaSw = Object.entries(swPecas).filter(([, s]) => !s).map(([k]) => k);
-t('app: achei ModoVoltas, VoltasPisada, voltasDaPisada, papelDe, Papeis, papeis, reservaDoSelo, EstadoPlay (TelaPontoIdeal.swift) e PontoIdeal (Cerebro.swift)', faltaSw.length === 0, faltaSw);
+t('app: achei ModoVoltas, VoltasPisada, voltasDaPisada, papelDe, Papeis, papeis, reservaDoSelo, EstadoPlay, FIM_SEGURA_S, segundoDoPlay (TelaPontoIdeal.swift) e PontoIdeal (Cerebro.swift)', faltaSw.length === 0, faltaSw);
 const semPrivate = (s) => s.replace(/^private /gm, '');
 // variantes ERRADAS (controles), cada troca tem de achar o trecho exato
 const trocas = [];
@@ -131,8 +134,13 @@ if (!faltaSw.length) {
     'if tocando { decorridoS = agoraS(t); tocando = false; inicio = nil }', 'if tocando { decorridoS = 0; tocando = false; inicio = nil }') + '\n';
   variantes += trocar('play: outro PLAY recomeça do zero', ep.replace(/EstadoPlay/g, 'EstadoPlayRecomeca'),
     'else { tocando = true; inicio = t - decorridoS }', 'else { tocando = true; inicio = t }') + '\n';
+  const sp = swPecas.segundoDoPlay;
+  variantes += trocar('play: para no fim (sem o laço)', sp.replace('func segundoDoPlay(', 'func segundoDoPlayParaNoFim('),
+    'return min(bruto.truncatingRemainder(dividingBy: ciclo), fimS)', 'return min(bruto, fimS)') + '\n';
+  variantes += trocar('play: recomeça sem segurar 0,8 s no fim', sp.replace('func segundoDoPlay(', 'func segundoDoPlaySemFolga('),
+    'let ciclo = fimS + FIM_SEGURA_S', 'let ciclo = fimS') + '\n';
 }
-t('controles: as 12 variantes erradas acharam o trecho exato no código do app', trocas.length === 12 && trocas.every(([, b]) => b), trocas.filter(([, b]) => !b).map(([n]) => n));
+t('controles: as 14 variantes erradas acharam o trecho exato no código do app', trocas.length === 14 && trocas.every(([, b]) => b), trocas.filter(([, b]) => !b).map(([n]) => n));
 
 const PRINCIPAL = String.raw`
 import Foundation
@@ -165,6 +173,12 @@ func roda<R: Relogio>(_ tipo: R.Type, _ ev: [[Any]]) -> [[Any]] {
 if a.count > 1 && a[1] == "relogio" {
     let ev = try! JSONSerialization.jsonObject(with: Data(a[2].utf8)) as! [[Any]]
     print(emJSON(["certo": roda(EstadoPlay.self, ev), "pausaZera": roda(EstadoPlayPausaZera.self, ev), "recomeca": roda(EstadoPlayRecomeca.self, ev)])); exit(0)
+}
+// o laço do PLAY: quadros [[bruto, fimS]] → o segundo a desenhar (o certo e as 2 variantes erradas)
+if a.count > 1 && a[1] == "laco" {
+    let q = try! JSONSerialization.jsonObject(with: Data(a[2].utf8)) as! [[Double]]
+    print(emJSON(["certo": q.map { segundoDoPlay($0[0], fimS: $0[1]) }, "paraNoFim": q.map { segundoDoPlayParaNoFim($0[0], fimS: $0[1]) },
+                  "semFolga": q.map { segundoDoPlaySemFolga($0[0], fimS: $0[1]) }])); exit(0)
 }
 // o play decodificado ([PlayCurva], como o cérebro manda) e o relógio de cada passagem nos segundos e metros pedidos
 if a.count > 1 && a[1] == "play" {
@@ -378,6 +392,29 @@ if (semSwift || !W || faltaSw.length || !trocas.every(([, b]) => b)) {
         t('play: PLAY, PAUSE (guarda onde estava), continuar, parar e o relógio = a web (' + EV.length + ' eventos)', igualJ(RR.certo, web) && web.some((x) => !x[0] && x[1]), [RR.certo, web]);
         t('controle: o PAUSE que zera o relógio reprova', !igualJ(RR.pausaZera, web));
         t('controle: o PLAY que recomeça do zero depois da pausa reprova', !igualJ(RR.recomeca, web));
+        // ── o laço (6f0325b87): passou do fim + 0,8 s, recomeça do 0 tocando; só o PAUSE para. A web zera o relógio no 1º quadro
+        //    depois do fim + 0,8 s; o app tira o mesmo laço do relógio bruto (resto da divisão). Nos 2 primeiros ciclos a
+        //    diferença é no máximo 1 quadro (1/30 s): quadros de 1/30 s, com o fim real de cada curva que toca (31/10) ──
+        const segW = fatiaP('export function segundoDoPlay(', '\n}'), fimW = fatiaP('const FIM_SEGURA_S = ', ';');
+        t('web: achei segundoDoPlay e FIM_SEGURA_S no curva-play-tela.js', !!segW && !!fimW);
+        const fins = PLAY.filter((x) => x.ok).slice(0, 3).map((x) => Math.max(...x.passagens.map((p) => p.duracaoS)));
+        if (segW && fimW && fins.length) {
+          const FS = Number(fimW.match(/= ([\d.]+)/)[1]);
+          const quadros = [], webL = [];
+          for (const fimS of fins) {
+            const RL = new Function(fimW + ';\n' + Object.values(relW).map((x) => x.replace(/^export /, '')).join('\n') + '\n' + segW.replace(/^export /, '') +
+              '\nreturn { alternarPlay, segundoDoPlay };')();
+            RL.alternarPlay(0);
+            for (let f = 0; f / 30 < 2 * (fimS + FS); f++) { quadros.push([f / 30, fimS]); webL.push(RL.segundoDoPlay(f * 1000 / 30, fimS)); }
+          }
+          const RLc = rodar('laco', JSON.stringify(quadros));
+          const lacoBate = (res) => res.length === webL.length && res.every((v, j) => Math.abs(v - webL[j]) <= 1 / 30 + 1e-9);
+          const segurou = quadros.filter(([, f], j) => webL[j] === f).length, recomecou = quadros.filter(([b, f], j) => b > f + FS && webL[j] < 0.5).length;
+          t('play: o laço = segundoDoPlay da web, quadro a quadro de 1/30 s nos 2 primeiros ciclos (' + quadros.length + ' quadros, ' + fins.length + ' curvas; segura o fim ' + segurou + ' quadros, recomeça do 0 em ' + recomecou + ')',
+            lacoBate(RLc.certo) && segurou > 0 && recomecou > 0, quadros.map((q, j) => [q, RLc.certo[j], webL[j]]).filter(([, a, b]) => Math.abs(a - b) > 1 / 30 + 1e-9).slice(0, 3));
+          t('controle: o play que para no fim (sem o laço) reprova', !lacoBate(RLc.paraNoFim));
+          t('controle: o laço sem segurar 0,8 s no fim reprova', !lacoBate(RLc.semFolga));
+        }
       }
 
       // ── o relógio de cada passagem: onde ela está em cada segundo e em que segundo passou por cada metro (play real 31/10) ──
@@ -477,11 +514,23 @@ const afastaBate = (src) => numDe(src, /let AFASTA_TEMPO = ([\d.]+)/) === numDe(
 t('linha do tempo: os ' + marcosWeb.length + ' marcos (TIROU O PÉ · TOQUE · PISOU · PICO · SOLTOU) na ordem da web e a mesma folga entre os nomes',
   marcosWeb.length === 5 && igualJ(marcosSw(TELA), marcosWeb) && afastaBate(TELA), [marcosWeb, marcosSw(TELA)]);
 t('controle: os marcos fora de ordem reprovam', !igualJ(marcosSw(TELA.replace('("toque", "TOQUE"), ("pisou", "PISOU")', '("pisou", "PISOU"), ("toque", "TOQUE")')), marcosWeb));
-// o PLAY: a mesma meia largura e a mesma força mínima do sólido, e o mesmo 0,8 s de fim
-const constPlay = (src, sw) => ['MEIA', 'FINO', 'FIM_SEGURA_S'].map((k) => [k, numDe(src, sw ? new RegExp('\\b' + k + ' = ([\\d.]+)') : new RegExp('const ' + k + ' = ([\\d.]+)'))]);
-const cpW = constPlay(PLAY_WEB, false), cpS = constPlay(TELA, true);
-t('play: meia largura do sólido, força mínima com corpo e o fim que segura 0,8 s = os da web (' + cpW.map(([k, v]) => k + ' ' + v).join(', ') + ')',
-  cpW.every(([, v]) => v > 0) && igualJ(cpS, cpW), [cpW, cpS]);
+// o PLAY (6f0325b87): o fim que segura 0,8 s; o anel do carro (.cp-carro: 106% do tubo, elipse 100/17); os números do instante
+// ([data-cp='numeros']: relógio 3,4em, km/h 2,3em, G 2,9em, diferença 10,5em, 12 entre os grupos) — lidos do CSS da web
+const cssDe = (re) => { const m = PLAY_WEB.match(re); return m ? m.slice(1).map(Number) : []; };
+const cpW = (() => {
+  const [larg] = cssDe(/\.cp-carro\{[^}]*?width:([\d.]+)%/), [aw, ah] = cssDe(/\.cp-carro\{[^}]*?aspect-ratio:([\d.]+)\/([\d.]+)/);
+  const [vao] = cssDe(/\[data-cp='numeros'\]\{[^}]*?gap:([\d.]+)px/), [rel] = cssDe(/\[data-cp='numeros'\] b\{[^}]*?min-width:([\d.]+)em/);
+  const [kmh] = cssDe(/\[data-cp='numeros'\] \.v\{[^}]*?min-width:([\d.]+)em/), [g] = cssDe(/\[data-cp='numeros'\] \.g\{min-width:([\d.]+)em/);
+  const [d] = cssDe(/\[data-cp='numeros'\] \.d\{[^}]*?min-width:([\d.]+)em/);
+  return [['FIM_SEGURA_S', numDe(PLAY_WEB, /const FIM_SEGURA_S = ([\d.]+)/)], ['CARRO_LARG', larg / 100], ['CARRO_ACHATA', ah / aw],
+    ['NUM_RELOGIO_EM', rel], ['NUM_KMH_EM', kmh], ['NUM_G_EM', g], ['NUM_DIF_EM', d], ['NUM_VAO', vao]];
+})();
+const constPlay = (src) => cpW.map(([k]) => [k, numDe(src, new RegExp('\\b' + k + ' = ([\\d.]+)'))]);
+const cpBate = (src) => cpW.every(([, v]) => v > 0) && constPlay(src).every(([, v], j) => Math.abs(v - cpW[j][1]) < 1e-9);
+t('play: o fim que segura, o anel do carro e as larguras dos números = os da web (' + cpW.map(([k, v]) => k + ' ' + v).join(', ') + ')',
+  cpBate(TELA), [cpW, constPlay(TELA)]);
+t('controle: o anel mais largo que o da web reprova', !cpBate(TELA.replace('CARRO_LARG = 1.06', 'CARRO_LARG = 1.2')));
+t('controle: o relógio mais estreito que o da web reprova', !cpBate(TELA.replace('NUM_RELOGIO_EM = 3.4', 'NUM_RELOGIO_EM = 2.4')));
 // o botão PLAY dourado (commit 875074ea2: «Não encontrei o play aqui na tela» — saía cinza): texto escuro sobre o degradê ouro claro → ouro
 const ouroWeb = (PLAY_WEB.match(/\.frx-trechos button\[data-cp-play\]\{[^}]*color:(#[0-9A-Fa-f]{6});background:linear-gradient\(180deg,(#[0-9A-Fa-f]{6}),"/) || []).slice(1).map(hex);
 const botaoPlaySw = (src) => (src.match(/private func botaoPlay\(_ k: CGFloat\) -> some View \{[\s\S]*?\n {4}\}\n/) || [''])[0];
@@ -620,52 +669,61 @@ const plantarTempo = (html) => html.replace('<div class="cif-tp-q">', '<div clas
 t('controle: texto novo na linha do tempo é cobrado na vista Tempo e escondido na vista Forma',
   textosDaTela(plantarTempo(telas[nForma])).visiveis.includes('palavratempo') && textosDaTela(plantarTempo(telas[0])).escondidos.includes('palavratempo'));
 
-// ── o PLAY desenhado de verdade: o módulo da web rodando com um DOM de mentira (só o que o quadro() usa): o botão, os dois
-//    lados (MELHOR | FEITA: km/h, G de freio, o metro, os marcos), o relógio com a diferença no mesmo metro e as linhas de
-//    ENTRADA/SAÍDA escritas no canvas — de cada curva que toca, do começo ao fim ──
+// ── o PLAY desenhado de verdade (6f0325b87): o módulo da web rodando com um DOM de mentira (só o que o quadro() usa): o botão,
+//    os anéis dos carros na área do tubo e os números do instante na barra (relógio · MELHOR km/h G · FEITA km/h G · diferença
+//    no mesmo metro) — de cada curva que toca, do começo ao fim. O palco de mentira só sabe dizer a janela e entregar a área
+//    do tubo: se o play da web tentar mexer na imagem, o quadro quebra aqui (erro) ──
 function textosDoPlay() {
   const corpo = PLAY_WEB.replace(/^import [^\n]*\n/m, '').replace(/^export default [^\n]*$/m, '').replace(/^export /gm, '');
-  const escritos = [], htmls = [];
-  const ctx2d = new Proxy({}, { get: (o, k) => (k === 'fillText' ? (txt) => escritos.push(String(txt)) : k === 'createLinearGradient' ? () => ({ addColorStop() {} }) : k in o ? o[k] : () => {}),
-    set: (o, k, v) => { o[k] = v; return true; } });
-  const caixinha = () => ({ style: { setProperty() {} }, innerHTML: '' });
-  let camada = null, attrs = {};
-  const novaCamada = () => { const filhos = { canvas: { width: 0, height: 0, getContext: () => ctx2d }, '[data-cp-lado="melhor"]': caixinha(), '[data-cp-lado="feita"]': caixinha(), '[data-cp="relogio"]': caixinha() };
-    return { filhos, style: {}, className: '', setAttribute() {}, set innerHTML(v) {}, querySelector: (q) => filhos[q] || null, remove() { camada = null; } }; };
-  const trilho = { getBoundingClientRect: () => ({ left: 138, right: 306, top: 16, bottom: 270 }) };
-  const palco = { getBoundingClientRect: () => ({ left: 0, top: 0, width: 445, height: 300 }), querySelector: () => trilho };
+  const htmls = [];
+  const novo = (tag) => { const a = {}; const el = { tag, className: '', style: { cssText: '' }, innerHTML: '', setAttribute: (k, v) => { a[k] = v; }, getAttribute: (k) => a[k] ?? null,
+    remove() { for (const pai of [area, barra]) { const k = pai.filhos.indexOf(el); if (k >= 0) pai.filhos.splice(k, 1); } } }; return el; };
+  const filhoCom = (pai, k, v) => pai.filhos.find((el) => el.getAttribute(k) === v) || null;
+  const area = { filhos: [], appendChild(el) { this.filhos.push(el); },
+    querySelector: (q) => { const m = q.match(/^:scope > \[data-cp-carro="(\w+)"\]$/); return m ? filhoCom(area, 'data-cp-carro', m[1]) : null; },
+    querySelectorAll: (q) => { const m = q.match(/^:scope > \[data-cp-carro="(\w+)"\]$/); return m ? area.filhos.filter((el) => el.getAttribute('data-cp-carro') === m[1]) : []; } };
+  const barra = { filhos: [], appendChild(el) { this.filhos.push(el); }, querySelector: (q) => (q === ':scope > [data-cp="numeros"]' ? filhoCom(barra, 'data-cp', 'numeros') : null) };
+  let attrs = {}, janela = '';
+  const palco = { getAttribute: (k) => (k === 'data-ci-janela' ? janela : null), querySelector: (q) => (q === '.cif-trilho .cif-area' ? area : null) };
   const lista = { add() {}, remove() {}, toggle() {} };
-  const box = { classList: lista, getAttribute: (k) => attrs[k] ?? null, getBoundingClientRect: () => ({ left: 0, top: 0 }), appendChild: (c) => { camada = c; },
-    querySelector: (q) => (q === '[data-ci="ci-barra"]' ? palco : q === ':scope > .cp-palco' ? camada : null) };
-  const botao = { classList: lista, setAttribute() {} };
-  const doc = { querySelector: (q) => (q === '[data-ci="freada"]' ? box : q === '[data-cp-play]' ? botao : null), createElement: () => novaCamada() };
+  const box = { classList: lista, getAttribute: (k) => attrs[k] ?? null, querySelector: (q) => (q === '[data-ci="ci-barra"]' ? palco : null) };
+  const botao = { classList: lista, setAttribute() {}, parentElement: barra };
+  const doc = { querySelector: (q) => (q === '[data-ci="freada"]' ? box : q === '[data-cp-play]' ? botao : null), createElement: (tag) => novo(tag),
+    querySelectorAll: () => [...area.filhos.filter((el) => el.getAttribute('data-cp-carro')), ...barra.filhos.filter((el) => el.getAttribute('data-cp') === 'numeros')] };
   let M;
   try { M = new Function('playDoTrecho', 'ondeNoSegundo', 'segundoNoMetroDa', 'document', corpo + '\nreturn { botaoPlay, alternarPlay, playAtivo, quadro };')(playDoTrecho, ondeNoSegundo, segundoNoMetroDa, doc); }
-  catch (e) { return { erro: String(e), textos: [], tocou: 0 }; }
-  let tocou = 0;
-  for (let i = 0; i < C.trechos.length; i++) {
-    const X = PLAY[i], R = W ? W.papeis(C.trechos[i], null) : null;
-    if (!X.ok || !R || !R.melhor) continue;
-    attrs = { 'data-ci-melhor': String(R.melhor.volta), 'data-ci-feita-volta': R.feita ? String(R.feita.volta) : '', 'data-ci-vendo': 'forma' };
-    htmls.push(M.botaoPlay(pagina, C, i).replace(/<style[\s\S]*?<\/style>/g, ''));
-    M.quadro(0);
-    if (M.playAtivo()) M.alternarPlay(0);
-    M.alternarPlay(0);
-    const fim = Math.max(...X.passagens.filter((p) => p.volta === R.melhor.volta || (R.feita && p.volta === R.feita.volta)).map((p) => p.duracaoS));
-    for (const f of [0.02, 0.25, 0.5, 0.75, 0.999, 1]) {
-      M.quadro(fim * f * 1000);
-      if (camada) { tocou++; for (const q of ['[data-cp-lado="melhor"]', '[data-cp-lado="feita"]', '[data-cp="relogio"]']) htmls.push(camada.filhos[q].innerHTML); }
+  catch (e) { return { erro: String(e), textos: [], tocou: 0, aneis: 0 }; }
+  let tocou = 0, aneis = 0;
+  try {
+    for (let i = 0; i < C.trechos.length; i++) {
+      const X = PLAY[i], R = W ? W.papeis(C.trechos[i], null) : null;
+      if (!X.ok || !R || !R.melhor) continue;
+      attrs = { 'data-ci-melhor': String(R.melhor.volta), 'data-ci-feita-volta': R.feita ? String(R.feita.volta) : '', 'data-ci-vendo': 'forma' };
+      janela = (htmlCurvaInteira(C, i, { ponto: P, modo: MODO_PADRAO }).match(/data-ci-janela="([^"]+)"/) || ['', ''])[1];
+      htmls.push(M.botaoPlay(pagina, C, i).replace(/<style[\s\S]*?<\/style>/g, ''));
+      M.quadro(0);
+      if (M.playAtivo()) M.alternarPlay(0);
+      M.alternarPlay(0);
+      const fim = Math.max(...X.passagens.filter((p) => p.volta === R.melhor.volta || (R.feita && p.volta === R.feita.volta)).map((p) => p.duracaoS));
+      for (const f of [0.02, 0.1, 0.25, 0.5, 0.75, 0.999, 1]) {
+        M.quadro(fim * f * 1000);
+        const nu = filhoCom(barra, 'data-cp', 'numeros');
+        if (nu) { tocou++; htmls.push(nu.innerHTML); }
+        aneis += area.filhos.filter((el) => !/display:none/.test(el.style.cssText)).length;
+      }
+      M.alternarPlay(fim * 1000 + 10); M.quadro(fim * 1000 + 20);   // PAUSE e sai da curva: a próxima começa do zero
+      attrs = {}; M.quadro(fim * 1000 + 30);
     }
-    M.quadro((fim + 1) * 1000);
-  }
-  const textos = [...new Set([...htmls.map((h) => h.replace(/<[^>]*>/g, ' ').replace(/&amp;/g, '&').replace(/\s+/g, ' ').trim()), ...escritos].filter(Boolean))];
-  return { textos, tocou };
+  } catch (e) { return { erro: String(e), textos: [], tocou, aneis }; }
+  const textos = [...new Set(htmls.map((h) => h.replace(/<[^>]*>/g, ' ').replace(/&amp;/g, '&').replace(/\s+/g, ' ').trim()).filter(Boolean))];
+  return { textos, tocou, aneis };
 }
 const TP = textosDoPlay();
 const palavrasPlay = [...new Set(TP.textos.flatMap(palavras))].filter((w) => !doPacote.has(w));
 const faltamPlay = faltando(TP.textos, APP);
-t('PLAY: a web desenhada de verdade (' + TP.tocou + ' quadros; palavras: ' + palavrasPlay.join(', ') + ') e toda palavra existe num texto do app',
-  !TP.erro && TP.tocou >= 6 && palavrasPlay.length >= 8 && faltamPlay.length === 0, TP.erro || faltamPlay.slice(0, 12));
+t('PLAY: a web desenhada de verdade (' + TP.tocou + ' quadros com números, ' + TP.aneis + ' anéis no tubo; palavras: ' + palavrasPlay.join(', ') + ') e toda palavra existe num texto do app',
+  !TP.erro && TP.tocou >= 6 && TP.aneis > 0 && ['play', 'pause', 'melhor', 'feita', 'atrás'].every((w) => palavrasPlay.includes(w)) && faltamPlay.length === 0,
+  TP.erro || faltamPlay.slice(0, 12));
 const umaDoPlay = palavrasPlay.find((w) => APP.has(w) && w.length > 4 && !visiveis.flatMap(palavras).includes(w));
 t('controle: tirar do app uma palavra do PLAY («' + umaDoPlay + '») reprova', !!umaDoPlay && faltando(TP.textos, new Set([...APP].filter((w) => w !== umaDoPlay))).length > 0);
 
@@ -700,10 +758,11 @@ const ligaSelo = (vis, tela) => { const cv = codigo(vis), ct = codigo(tela), e =
   if (!/\}\s*\.padding\(\.trailing, reserva\)\s*\.frame\(height: 27 \* k\)/.test(ct)) e.push('o topo não cede a reserva');
   // 11/11 (com o PLAY no topo não sobra lugar ao lado do selo): o texto do dia mora numa linha fina ACIMA do título, que também
   // cede o canto do selo e encolhe antes de passar por baixo dele; o topo não tem mais o texto do dia
-  const topo = metodo(tela, '    private func topo(') || '', linhaO = metodo(tela, '    private func linhaDaOrigem(') || '';
+  // (11/11, PLAY 6f0325b87: a mesma linha leva os números do instante — linhaDaOrigem virou linhaDeCima)
+  const topo = metodo(tela, '    private func topo(') || '', linhaO = metodo(tela, '    @ViewBuilder private func linhaDeCima(') || '';
   if (!topo) e.push('não achei o topo()');
   if (/\borigem\b/.test(codigo(topo))) e.push('o texto do dia voltou para o topo');
-  if (!/\.overlay\(alignment: \.topLeading\) \{ if let o = origem \{ linhaDaOrigem\(o, k, reserva\) \} \}/.test(ct)) e.push('o texto do dia não está na linha acima do título');
+  if (!/\.overlay\(alignment: \.topLeading\) \{ linhaDeCima\(k, reserva\) \}/.test(ct) || !/if let o = origem \{\s*Text\(o \+ " · sem carro na pista"\)/.test(linhaO)) e.push('o texto do dia não está na linha acima do título');
   if (!/\.padding\(\.trailing, reserva\)/.test(linhaO) || !/\.lineLimit\(1\)\.minimumScaleFactor\(/.test(linhaO)) e.push('a linha do dia não cede o canto do selo nem encolhe');
   return e; };
 t('selo: a TelaRaiz mede o selo e passa o canto; o topo cede o canto; o texto do dia mora na linha acima do título, também cedendo o canto', ligaSelo(VISOES, TELA).length === 0, ligaSelo(VISOES, TELA));
@@ -723,18 +782,63 @@ const ligaPlay = (tela) => { const ct = codigo(tela), topo = codigo(metodo(tela,
   if (!/if !play\.tocando && vista == "tempo" \{ vista = "forma" \}/.test(ct)) e.push('PLAY na vista Tempo não volta para a Forma');
   if (!/\.onChange\(of: vista\) \{ _, nova in if nova == "tempo" \{ pararPlay\(\) \} \}/.test(ct)) e.push('trocar para Tempo não para o play');
   if (!/\.onChange\(of: chaveDoPlay\) \{ _, _ in pararPlay\(\) \}/.test(ct)) e.push('trocar de curva/feita não para o play');
-  if (!/\.task\(id: playGeracao\) \{ await fimDoPlay\(\) \}/.test(ct) || !/FIM_SEGURA_S - play\.agoraS\(/.test(ct)) e.push('o play não volta à tela inteira no fim');
+  // o laço (6f0325b87): o quadro sai do segundoDoPlay (fim + 0,8 s → recomeça); nada de voltar à tela inteira sozinho
+  if (!/s = segundoDoPlay\(bruto, fimS: fimS\)/.test(ct) || /fimDoPlay|playGeracao/.test(ct)) e.push('o play não anda em laço até o PAUSE');
   if (!/if vista == "tempo" \{\s*PalcoTempo\(R: R, k: k\)/.test(ct)) e.push('a vista Tempo não troca o palco');
-  if (!/PalcoFreada\(R: R, k: k\)\.opacity\(tocando == nil \? 1 : 0\)\s*if let T = tocando \{ PalcoPlay\(/.test(ct)) e.push('o play não anda por cima do palco da forma');
+  // a IMAGEM NÃO MUDA (Flávio 11/11: «mantenha exatamente a mesma imagem»): o palco da forma é o mesmo de parado e o play só
+  // entra nele para pôr os anéis dos carros — dentro do PalcoFreada, `play` só aparece na declaração e no «if let Q = play»
+  // que chama carro(); nada de recorte, opacidade ou marco escondido; e não existe outro palco do play
+  const palco = codigo(bloco(tela, 'private struct PalcoFreada: View {') || '');
+  if (!/PalcoFreada\(R: R, k: k, play: Q\)/.test(ct)) e.push('o play não anda sobre o palco da forma');
+  if (/struct PalcoPlay\b/.test(ct)) e.push('voltou um palco próprio do play');
+  // (texto entre aspas não conta: o nome de acessibilidade «ponto-play-carro-…» é texto, não código — triagem 11/11)
+  const usos = (palco.replace(/"(?:[^"\\\n]|\\.)*"/g, '""').match(/\bplay\b/g) || []).length;
+  if (!palco || usos !== 2 || !/if let Q = play \{\s*carro\("melhor", Q\.aM, CI\.verde, Y,[^\n]*\n\s*if let aF = Q\.aF \{ carro\("feita", aF, CI\.laranja, Y,/.test(palco))
+    e.push('o play mexe na imagem do palco (usa `play` ' + usos + ' vezes no PalcoFreada; o certo é só para os anéis)');
+  if (/\bctx[CM]\b|\bcorte\(/.test(palco)) e.push('o sólido recortado no play (o desenho do 1955828c9)');
+  // os números do instante fora da imagem, na linha de cima (no app o lado do botão é do selo da TV): relógio · MELHOR · FEITA ·
+  // diferença, na ordem da web
+  const linhaC = codigo(metodo(tela, '    @ViewBuilder private func linhaDeCima(') || ''), num = codigo(bloco(tela, 'private struct NumerosDoPlay: View {') || '');
+  if (!/let T = play\.ativo \? tocaAgora : nil/.test(linhaC) || !/NumerosDoPlay\(Q: QuadroDoPlay\(T, bruto: play\.agoraS\(/.test(linhaC)) e.push('os números do play não estão na linha de cima');
+  const ordem = ['Text(n(Q.s, 1) + " s")', 'lado("melhor", "MELHOR", CI.verde', 'lado("feita", "FEITA", CI.laranja', 'if let d = Q.dif'].map((x) => num.indexOf(x));
+  if (!num || ordem.some((x) => x < 0) || ordem.some((x, j) => j > 0 && x < ordem[j - 1])) e.push('os números fora da ordem da web (relógio · MELHOR · FEITA · diferença): ' + ordem.join(','));
+  // a curva se escolhe APERTANDO (11/11 12h3x): com o foco escolhendo, o foco atravessava as curvas até o PLAY e ele tocava sempre «S»
+  if (/\.onChange\(of: foco\)/.test(ct)) e.push('o foco do controle escolhe a curva (o PLAY tocaria sempre a última)');
   if (!/vista: vista, botaoVista: \{ q in botaoVista\(q, k\) \},\s*play: play, tocando: play\.ativo \? tocaAgora : nil\)/.test(ct)) e.push('a caixa não recebe a vista e o play');
   if (!/botaoVista\("forma"\); botaoVista\("tempo"\)/.test(ct)) e.push('os botões FORMA | TEMPO não estão na caixa');
   return e; };
-t('PLAY e FORMA | TEMPO: o botão depois dos modos (só com conta), foco do controle, PLAY na vista Tempo volta para a Forma, trocar vista/curva/feita para, o fim volta à tela inteira, o palco troca',
+t('PLAY e FORMA | TEMPO: o botão depois dos modos (só com conta), foco do controle, PLAY na vista Tempo volta para a Forma, trocar vista/curva/feita para, laço até o PAUSE, a imagem do palco intacta (só os anéis por cima), números na linha de cima na ordem da web',
   ligaPlay(TELA).length === 0, ligaPlay(TELA));
 t('controle: o PLAY que não volta para a Forma reprova', ligaPlay(TELA.replace('if !play.tocando && vista == "tempo" { vista = "forma" }', '')).length > 0);
-t('controle: o palco da forma visível por baixo do play reprova', ligaPlay(TELA.replace('.opacity(tocando == nil ? 1 : 0)', '')).length > 0);
+t('controle: o play que esmaece o palco (imagem mudando) reprova', ligaPlay(TELA.replace('            ZStack(alignment: .topLeading) {\n                // as colunas dos números', '            ZStack(alignment: .topLeading) {\n                let _ = play?.s\n                // as colunas dos números')).length > 0);
+t('controle: o marco escondido até a passagem chegar (o 1955828c9) reprova', ligaPlay(TELA.replace('                        .position(x: esq ? larg / 2 : colW + tw + vao + 10 * k + larg / 2, y: aTop + x.yr * aH)\n',
+  '                        .position(x: esq ? larg / 2 : colW + tw + vao + 10 * k + larg / 2, y: aTop + x.yr * aH)\n                        .opacity(play == nil ? 1 : 0)\n')).length > 0);
+t('controle: o play que para no fim em vez do laço reprova', ligaPlay(TELA.replace('s = segundoDoPlay(bruto, fimS: fimS)', 's = min(bruto, fimS)')).length > 0);
+t('controle: o foco escolhendo a curva de novo reprova', ligaPlay(TELA.replace('.onChange(of: chaveDoPlay) { _, _ in pararPlay() }', '.onChange(of: chaveDoPlay) { _, _ in pararPlay() }\n        .onChange(of: foco) { _, f in if case .curva(let j) = f { curvaSel = j } }')).length > 0);
+t('controle: a diferença antes do relógio reprova', ligaPlay(TELA.replace('            Text(n(Q.s, 1) + " s").font(mono(15 * k, .bold))', '            if let d = Q.dif { Text(d.0) }\n            Text(n(Q.s, 1) + " s").font(mono(15 * k, .bold))')).length > 0);
 t('controle: o PLAY antes dos modos reprova', ligaPlay(TELA.replace('botaoPlay(k)\n                    .padding(.leading, 14 * k)', 'EmptyView()\n                    .padding(.leading, 14 * k)')
   .replace('HStack(alignment: .center, spacing: 18 * k) {', 'HStack(alignment: .center, spacing: 18 * k) {\n            botaoPlay(k)')).length > 0);
+
+// 11/11 (62a800f4a) · os marcos do palco da FORMA de cada lado — TIROU O PÉ (só pelo GPS por enquanto, Flávio) · PISOU · PICO ·
+// SOLTOU: ordem, nome, unidade, «a X km/h» e o anel do TIROU O PÉ abraçando o eixo (fL 0) = os de palcoFreada da web; o TIROU O PÉ
+// lido do `tempo` da Frenagem nos dois. A lista sai da FONTE (cada lista.push da web), não de nomes digitados aqui.
+const palcoWeb = (() => { const i = WEB.indexOf('function palcoFreada('), j = i < 0 ? -1 : WEB.indexOf('\nfunction ', i + 10); return i < 0 ? '' : WEB.slice(i, j < 0 ? undefined : j); })();
+const marcosDoPalco = (pedacos, q) => pedacos.map((l) => { const pega = (k) => (l.match(new RegExp(k + ': ' + q + '([^' + q + ']+)' + q)) || [])[1];
+  return [pega('qual'), pega('rot'), pega('un'), (l.match(/fL: ([\w.]+)/) || [])[1] === '0' ? 'fL 0' : 'fL medido', /km\/h/.test(l) ? 'km/h' : '-']; });
+const palcoW = marcosDoPalco(codigo(palcoWeb).split('\n').filter((l) => /lista\.push\(\{ qual:/.test(l)), "'");
+const palcoSw = (src) => marcosDoPalco(codigo(metodo(src, '    private func posicionar(') || '').split(/(?=Marco\(quem:)/).filter((l) => /^Marco\(quem:/.test(l)), '"');
+const tirouDoTempo = (src) => /if let tp = L\.p\.tempo\?\.marcos\.tirouPe, let tm = tp\.m \{/.test(codigo(metodo(src, '    private func posicionar(') || ''));
+const palcoBate = (src) => palcoW.length === 4 && palcoW[0][0] === 'tirou' && /L\.p\.tempo\.marcos\.tirouPe/.test(palcoWeb) && igualJ(palcoSw(src), palcoW) && tirouDoTempo(src);
+t('palco da Forma: os ' + palcoW.length + ' marcos de cada lado (' + palcoW.map((x) => x[1]).join(' · ') + ') na ordem da web, com unidade, km/h e o TIROU O PÉ (fL 0) lido do tempo',
+  palcoBate(TELA), [palcoW, palcoSw(TELA)]);
+t('controle: sem o TIROU O PÉ no palco reprova', !palcoBate(TELA.replace(/        if let tp = L\.p\.tempo\?\.marcos\.tirouPe, let tm = tp\.m \{\n[\s\S]*?\n        \}\n/, '')));
+t('controle: o TIROU O PÉ com o anel medido (não abraça o eixo) reprova', !palcoBate(TELA.replace('?? "", fL: 0))', '?? "", fL: mk.pisou.fsLinha))')));
+// e o pacote do app traz o km/h dele: o Tempo.Marco do Swift lê todo campo que a conta grava no tirouPe
+const FRENAGEM = ler('web/command-box/cerebro/cerebro-frenagem-trecho.js');
+const tirouConta = [...((FRENAGEM.match(/tirouPe: \{ ([^\n]*?) \}, toque:/) || ['', ''])[1]).matchAll(/(\w+): /g)].map((m) => m[1]);
+const tempoMarcoSw = (src) => new Set([...((src.match(/struct Tempo: Decodable \{[\s\S]*?struct Marco: Decodable \{([^}]*)\}/) || ['', ''])[1]).matchAll(/let (\w+):/g)].map((m) => m[1]));
+t('pacote: o tirouPe da conta (' + tirouConta.join(', ') + ') cabe inteiro no Tempo.Marco do app', tirouConta.includes('kmh') && tirouConta.every((k) => tempoMarcoSw(CI_SW).has(k)), [tirouConta, [...tempoMarcoSw(CI_SW)]]);
+t('controle: o Tempo.Marco sem kmh reprova', !tirouConta.every((k) => tempoMarcoSw(CI_SW.replace('let m: Double?; let kmh: Double? }', 'let m: Double? }')).has(k)));
 
 console.log(`\nAPP · PONTO IDEAL (TELA ÚNICA): ${ok} ok, ${falha} falha`);
 process.exit(falha ? 1 : 0);
