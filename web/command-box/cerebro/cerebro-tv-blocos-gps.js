@@ -543,6 +543,32 @@ export function planoDoStint(lido, stint) {
     proximaParada: prox ? { ...prox, emVoltas: prox.volta - feitas } : null };
 }
 
+/**
+ * Cartão da VOLTA da TV (Flávio 11/11 17h11: «onde está escrito volta 1, você coloca box; e quando ele sai do box para
+ * entrar na pista [...] aquecimento com aquela chuva vermelha [...]; e quando ele sai para a última volta, conforme o
+ * planejamento do stint, você bota a chuva azul que é resfriando»). Casa única da decisão — navegador e app só pintam.
+ *   'box'          carro parado no box (parada CONTADA pelo cérebro do GPS: abaixo de PARADO_KMH por PARADA_S)
+ *   'aquecimento'  saiu do box e ainda não fechou a 1ª volta depois da parada (s.saidaDoBox); ou, antes da 1ª passagem
+ *                  pela linha, o carro andando (a gravação de 31/10 começa com ele saindo do box a 15 km/h)
+ *   'resfriamento' a volta em curso é a ÚLTIMA antes do box no plano de HOJE (próxima parada; sem parada, o total)
+ *   'volta'        o resto (número da volta em curso)
+ * @returns {{modo:'box'|'aquecimento'|'resfriamento'|'volta', n:number|null}}
+ */
+export function cartaoDaVolta(s, plano) {
+  const n = s && s.voltaAtual && s.voltaAtual.n != null ? s.voltaAtual.n : null;
+  if (!s) return { modo: 'volta', n };
+  if (s.parado && s.parado.contada) return { modo: 'box', n };
+  if (s.saidaDoBox) return { modo: 'aquecimento', n };
+  if (n == null && s.fresco && s.agora && typeof s.agora.kmh === 'number') {   // antes da 1ª linha: saindo do box ou nele
+    return { modo: s.agora.kmh >= PARADO_KMH ? 'aquecimento' : 'box', n };
+  }
+  if (n != null && plano && plano.tem && plano.deHoje) {
+    const ultima = plano.proximaParada ? plano.proximaParada.volta : plano.voltas;
+    if (Number.isFinite(ultima) && n === ultima) return { modo: 'resfriamento', n };
+  }
+  return { modo: 'volta', n };
+}
+
 /** Quantas linhas a coluna VOLTAS mostra de uma vez (o que cabe na altura dela na TV). */
 export const COLUNA_VOLTAS_LINHAS = 12;
 /** Quantas voltas ainda por fazer ficam à vista depois da volta em curso, quando o stint programado não cabe inteiro. */
@@ -912,6 +938,7 @@ export function criarCerebroTvBlocosGps() {
     return { stint, deltaAcum, curva, coach, faixa, quadro,
       plano,
       colunaVoltas: colunaDasVoltas(stint, plano),
+      cartaoVolta: cartaoDaVolta(s, plano),
       tempoG: blocoTempoG(s, ultima, vMelhor), nuvemG: blocoNuvemG(s, voltas, refDoTrecho),
       posicao: blocoPosicao(s, vMelhor, refDoTrecho) };
   }

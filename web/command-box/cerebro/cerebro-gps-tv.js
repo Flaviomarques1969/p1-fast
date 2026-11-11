@@ -766,6 +766,9 @@ export function criarCerebroGpsTv(opts = {}) {
       // parada em curso (box): desde quando, há quantos segundos (até o último ponto) e se já contou
       parado: paradoDesdeT != null && agora
         ? { desdeT: paradoDesdeT, s: r1((agora.t - paradoDesdeT) / 1000), contada: paradaContada } : null,
+      // 11/11 (Flávio: «quando ele sai do box para entrar na pista, você bota aquecimento»): depois de uma parada contada,
+      // até fechar a 1ª volta sem parada dentro — a MESMA marca que carimba a volta 'aquecimento' (aquecerProxima)
+      saidaDoBox: aquecerProxima,
       kmSessao: r3(kmSessaoM / 1000),
       nSetores,
       // opção guardarVoltas: o perfil da volta em curso (a faixa da volta inteira na TV compara com a melhor)

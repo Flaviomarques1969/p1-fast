@@ -9491,7 +9491,13 @@ html,body{
   var CARRO_ID = new URLSearchParams(location.search).get('carro') || '641a81e7-3192-4e68-8183-b8401f105574';   // Bubi
   function lerPlano(){
     import('/web/cockpit/treino-stint.js')
-      .then(function(m){ return m.lerUltimoPlanoStint({ carroId: CARRO_ID }); })
+      .then(function(m){
+        // REPLAY (11/11): «hoje» é o dia da GRAVAÇÃO (nome da sessão em UTC) — o plano daquele dia vale para a reprise,
+        // e o cartão da volta acha a última volta do plano (RESFRIAMENTO) como acharia ao vivo
+        var mr = /(?:\?|&)replay-tv=sessao-(\d{4})-(\d{2})-(\d{2})T(\d{2})-(\d{2})/.exec(location.search);
+        var agoraIso = mr ? new Date(Date.UTC(+mr[1], +mr[2] - 1, +mr[3], +mr[4], +mr[5])).toISOString() : undefined;
+        return m.lerUltimoPlanoStint({ carroId: CARRO_ID, agoraIso: agoraIso });
+      })
       .then(function(r){ if(r) planoLido = r; })
       .catch(function(e){ console.warn('[TV-GPS] plano do stint indisponível:', e); });
   }
@@ -9697,6 +9703,7 @@ html,body{
           aoEscolher: abrirEscolhaDoReplay,   // botão «Escolher» da barra (08/11)
           aoPasso: function(e, rp){
             cerebro = rp.cerebro(); relogio = rp.tCerebro;
+            window.__tvGps.replayParado = !e.tocando || e.reconstruindo != null;   // faixa da pista para junto (11/11)
             // 09/11 (Flávio: «jogou na nuvem, processa e já deixa o dado disponível»): a Frenagem por trecho lê a sessão INTEIRA já processada
             window.__tvGps.sessaoInteira = rp.sessaoInteira;
             // pausado (ou pulo de mais de 1 s): a tela acompanha na hora, sem esperar o compasso de 250 ms
@@ -11922,8 +11929,27 @@ html,body{
   }
 
   // ── VOLTA em vidro (VoltaGlass do app)
-  function desenharVolta(q){
+  // 11/11 (Flávio): o cartão diz BOX (carro parado no box), AQUECIMENTO (saiu do box; chuva vermelha) ou RESFRIAMENTO
+  // (última volta do plano; chuva azul) — a decisão é do cérebro (cartaoDaVolta em cerebro-tv-blocos-gps.js); aqui só pinta.
+  // A chuva é a do monitor do piloto (web/cockpit: gotas em 3 camadas caindo inclinadas), em miniatura dentro do cartão.
+  var CHUVA = null;
+  function gotas(){
+    if(CHUVA) return CHUVA;
+    var h = '<span class="aq-chuva" aria-hidden="true">';
+    for(var i = 0; i < 34; i++){
+      var r = (i * 0.6180339887) % 1, f = ((i * 7) % 34) / 34, camada = r < 0.15 ? [2.2, 22, 0.9, 0.9] : r < 0.7 ? [1.4, 14, 1.3, 0.7] : [1, 9, 2, 0.4];
+      h += '<i style="left:' + (f * 100).toFixed(1) + '%;width:' + camada[0] + 'px;height:' + camada[1] + 'px;animation-duration:'
+        + (camada[2] + r * 0.5).toFixed(2) + 's;animation-delay:-' + (r * 2.2).toFixed(2) + 's;opacity:' + camada[3] + '"></i>';
+    }
+    return (CHUVA = h + '</span>');
+  }
+  function desenharVolta(q, cv){
     var n = q && q.volta && q.volta.n != null ? String(q.volta.n) : '—';
+    var modo = cv && cv.modo || 'volta', e = el('aq-volta');
+    if(e && e.getAttribute('data-modo') !== modo) e.setAttribute('data-modo', modo);
+    if(modo === 'box') return pinta('aq-volta', '<span class="aq-vpal" data-aq-volta>BOX</span>');
+    if(modo === 'aquecimento' || modo === 'resfriamento')
+      return pinta('aq-volta', gotas() + '<span class="aq-vpal" data-aq-volta>' + (modo === 'aquecimento' ? 'AQUECIMENTO' : 'RESFRIAMENTO') + '</span>');
     pinta('aq-volta', '<span class="aq-vr">Volta</span><span class="aq-vn"><span class="aq-sb">' + n + '</span><span class="aq-fc" data-aq-volta>' + n + '</span></span>');
   }
 
@@ -12097,7 +12123,7 @@ html,body{
   function pintar(){
     if(!ligado()) return;
     var t = window.__tvGps || {}, bl = t.blocos || null, q = bl && bl.quadro || null;
-    desenharVolta(q);
+    desenharVolta(q, bl && bl.cartaoVolta);
     desenharVoltas(bl && bl.colunaVoltas);
     desenharQuadroApp(q);
     desenharFreada(t.ultimo);
@@ -12189,6 +12215,9 @@ html,body{
     // esteira do piso: km/h do GPS seguido pela mola; abaixo de 3 km/h o chão para
     var dt = tAnt == null ? 0 : Math.min(0.1, Math.max(0, (agora - tAnt) / 1000)); tAnt = agora;
     var alvo = vivo && typeof t.kmh === 'number' ? Math.max(0, t.kmh) : 0; if(alvo < 3) alvo = 0;
+    // 11/11 (Flávio: «não está passando nada na tela [...] mas a pista está rolando; quando for assim, para a pista
+    // também»): replay pausado congela o relógio com o último km/h — o chão para junto
+    if(t.replayParado) alvo = 0;
     var v = segK.passo(alvo, agora); var kmh = alvo <= 0 && v < 0.5 ? 0 : v;
     andou += (kmhAnt + kmh) / 2 / 3.6 * dt; kmhAnt = kmh;
     g.save(); g.translate(0, OY); piso(g, kmh); g.restore();
@@ -12251,8 +12280,26 @@ html,body{
   }
   var COR_FASE_P = { freio: '#FF5A4E', acel: '#38BCFF', alivio: '#9AA3B2' };
   requestAnimationFrame(quadroPosicao);
-  window.__tvArranjoApp = { pintar: pintar };   // sonda das fotos/travas
+  window.__tvArranjoApp = { pintar: pintar, andou: function(){ return andou; } };   // sonda das fotos/travas (andou: metros do chão da faixa)
 </script>
+<style id="cartao-volta-modos">
+  /* 11/11 (Flávio): BOX · AQUECIMENTO (chuva vermelha) · RESFRIAMENTO (chuva azul) no cartão da volta da TV */
+  .aq-volta .aq-vpal{position:relative;z-index:1;width:100%;text-align:center;font:800 13.5px/1 'Inter','Helvetica Neue',sans-serif;
+    letter-spacing:.02em;color:#F5F0E0;text-shadow:0 1px 6px rgba(0,0,0,.85);}
+  .aq-volta[data-modo="box"] .aq-vpal{font-size:40px;letter-spacing:.08em;color:#F5F0E0;}
+  .aq-volta[data-modo="aquecimento"]{--chuva:#FF4A3D;}
+  .aq-volta[data-modo="resfriamento"]{--chuva:#38BCFF;}
+  .aq-volta[data-modo="aquecimento"] .aq-vpal{color:#FFD9D4;}
+  .aq-volta[data-modo="resfriamento"] .aq-vpal{color:#D6F0FF;}
+  .aq-volta .aq-chuva{position:absolute;inset:0;overflow:hidden;border-radius:inherit;pointer-events:none;color:var(--chuva);
+    background:radial-gradient(ellipse 90% 80% at 50% 30%,color-mix(in srgb,var(--chuva) 22%,transparent),transparent 70%);}
+  .aq-volta .aq-chuva i{position:absolute;top:-24px;border-radius:2px;
+    background:linear-gradient(to top,currentColor 0%,currentColor 30%,color-mix(in srgb,currentColor 50%,transparent) 60%,transparent 100%);
+    box-shadow:0 0 3px currentColor;animation:aqChuvaQuente linear infinite;will-change:transform,opacity;}
+  .aq-volta[data-modo="resfriamento"] .aq-chuva i{animation-name:aqChuvaFria;}
+  @keyframes aqChuvaQuente{0%{transform:translateY(-10px) rotate(8deg);opacity:0}8%{opacity:1}88%{opacity:1}100%{transform:translateY(110px) rotate(8deg);opacity:0}}
+  @keyframes aqChuvaFria{0%{transform:translateY(-10px) rotate(-7deg);opacity:0}10%{opacity:1}85%{opacity:1}100%{transform:translateY(110px) rotate(-7deg);opacity:0}}
+</style>
 <!-- ═══ ESTUDO «PADRÃO PONTO IDEAL» NA VISÃO GERAL (Flávio 11/11 ~14h: «use esse padrão do painel de ponto ideal, padrão
      visual, pra gente adotar em toda a tela do visão geral, deixa eu ver como fica» — «só pra botar aqui no navegador, não
      precisa mandar pro Apple TV»). 11/11 17h10 virou PADRÃO DA TV (navegador e Apple TV, ordem dele); a tela antiga só com
