@@ -1,0 +1,194 @@
+janela 1920×831 | leituras 84
+== larga: 28 leituras, com defeito 0, freada ['812×633'], escala [0.904], folgaMin 21.5
+   caixas: ['freada 812×633 · pisada-a 583×249 · pisada-b 583×235 · pisada-tab 583×125 · vaza 507×359 · rolagem 507×262']
+   quadros: ['{"a-quadro": "499\\u00d7146", "b-quadro": "499\\u00d7148"}', '{"a-quadro": "499\\u00d7162", "b-quadro": "499\\u00d7148"}']
+   menor letra por caixa (px de desenho): {'freada': 10.5, 'pisada-a': 10.5, 'pisada-b': 9, 'pisada-tab': 9.5, 'vaza': 10.5, 'rolagem': 11}
+   a feita nas 3 peças (pontos laranja em A / em B / colunas laranja na faixa): [('1/1/1', 28)]
+   nomes postos/pontos: ['{"a-quadro": "3/3", "b-quadro": "3/3"}'] | lugar do nome do ideal: [('None', 28)]
+== media: 28 leituras, com defeito 0, freada ['638×633'], escala [0.904], folgaMin 25.4
+   caixas: ['freada 638×633 · pisada-a 459×249 · pisada-b 459×235 · pisada-tab 459×125 · vaza 399×357 · rolagem 399×264']
+   quadros: ['{"a-quadro": "375\\u00d7146", "b-quadro": "375\\u00d7148"}']
+   menor letra por caixa (px de desenho): {'freada': 9.5, 'pisada-a': 10.5, 'pisada-b': 9, 'pisada-tab': 9.5, 'vaza': 10.5, 'rolagem': 11}
+   a feita nas 3 peças (pontos laranja em A / em B / colunas laranja na faixa): [('1/1/1', 28)]
+   nomes postos/pontos: ['{"a-quadro": "3/3", "b-quadro": "3/3"}'] | lugar do nome do ideal: [('None', 28)]
+== tv: 28 leituras, com defeito 0, freada ['485×633'], escala [0.904], folgaMin 18.9
+   caixas: ['freada 485×633 · pisada-a 430×249 · pisada-b 430×235 · pisada-tab 430×125 · vaza 370×373 · rolagem 370×248']
+   quadros: ['{"a-quadro": "346\\u00d7146", "b-quadro": "346\\u00d7148"}']
+   menor letra por caixa (px de desenho): {'freada': 9.5, 'pisada-a': 10.5, 'pisada-b': 9, 'pisada-tab': 9.5, 'vaza': 10.5, 'rolagem': 11}
+   a feita nas 3 peças (pontos laranja em A / em B / colunas laranja na faixa): [('1/1/1', 28)]
+   nomes postos/pontos: ['{"a-quadro": "3/3", "b-quadro": "3/3"}'] | lugar do nome do ideal: [('None', 28)]
+== controles
+  larga | marco com letra gigante → encavalado | limpaAntes True | acusou 1 | depois 0 | 
+  larga | marco com letra gigante → sai do palco | limpaAntes True | acusou 1 | depois 0 | 
+  larga | nome da curva espremido → cortado | limpaAntes True | acusou 1 | depois 0 | 
+  larga | título empurrado para fora → fora da caixa | limpaAntes True | acusou 2 | depois 0 | 
+  larga | NaN no texto → nan | limpaAntes True | acusou 1 | depois 0 | 
+  larga | ENTRADA puxada para dentro do tubo → entrada | limpaAntes True | acusou 1 | depois 0 | 
+  larga | espaço tirado antes do <br> escondido → colado | limpaAntes True | acusou 1 | depois 0 | 
+  larga | par de números com letra grande → transborda a célula | limpaAntes True | acusou 1 | depois 0 | 
+  larga | nome de volta levado para cima do ponto de outra → rotulo | limpaAntes True | acusou 1 | depois 0 | 
+  larga | nome de volta jogado para fora do quadro → rotulo | limpaAntes True | acusou 1 | depois 0 | 
+  larga | selo MELHOR levado para cima de um ponto → rotulo (ponto × texto fixo) | limpaAntes True | acusou 1 | depois 0 | 
+  larga | nome da melhor apagado → rotulo (melhor sem nome) | limpaAntes True | acusou 1 | depois 0 | 
+  larga | ponto da feita apagado do gráfico B → semFeita | limpaAntes True | acusou 1 | depois 0 | 
+  larga | coluna da feita sem a marca da feita na faixa → semFeita | limpaAntes True | acusou 1 | depois 0 | 
+  larga | ponto laranja do gráfico A trocado para outra volta → semFeita | limpaAntes True | acusou 1 | depois 0 | 
+  larga | valor da rolagem em cima do nome → sobreposto | limpaAntes True | acusou 1 | depois 0 | 
+  media | marco com letra gigante → encavalado | limpaAntes True | acusou 1 | depois 0 | 
+  media | marco com letra gigante → sai do palco | limpaAntes True | acusou 1 | depois 0 | 
+  media | nome da curva espremido → cortado | limpaAntes True | acusou 1 | depois 0 | 
+  media | título empurrado para fora → fora da caixa | limpaAntes True | acusou 2 | depois 0 | 
+  media | NaN no texto → nan | limpaAntes True | acusou 1 | depois 0 | 
+  media | ENTRADA puxada para dentro do tubo → entrada | limpaAntes True | acusou 1 | depois 0 | 
+  media | espaço tirado antes do <br> escondido → colado | limpaAntes True | acusou 1 | depois 0 | 
+  media | par de números com letra grande → transborda a célula | limpaAntes True | acusou 1 | depois 0 | 
+  media | nome de volta levado para cima do ponto de outra → rotulo | limpaAntes True | acusou 1 | depois 0 | 
+  media | nome de volta jogado para fora do quadro → rotulo | limpaAntes True | acusou 1 | depois 0 | 
+  media | selo MELHOR levado para cima de um ponto → rotulo (ponto × texto fixo) | limpaAntes True | acusou 1 | depois 0 | 
+  media | nome da melhor apagado → rotulo (melhor sem nome) | limpaAntes True | acusou 1 | depois 0 | 
+  media | ponto da feita apagado do gráfico B → semFeita | limpaAntes True | acusou 1 | depois 0 | 
+  media | coluna da feita sem a marca da feita na faixa → semFeita | limpaAntes True | acusou 1 | depois 0 | 
+  media | ponto laranja do gráfico A trocado para outra volta → semFeita | limpaAntes True | acusou 1 | depois 0 | 
+  media | valor da rolagem em cima do nome → sobreposto | limpaAntes True | acusou 1 | depois 0 | 
+  tv | marco com letra gigante → encavalado | limpaAntes True | acusou 1 | depois 0 | 
+  tv | marco com letra gigante → sai do palco | limpaAntes True | acusou 1 | depois 0 | 
+  tv | nome da curva espremido → cortado | limpaAntes True | acusou 1 | depois 0 | 
+  tv | título empurrado para fora → fora da caixa | limpaAntes True | acusou 2 | depois 0 | 
+  tv | NaN no texto → nan | limpaAntes True | acusou 1 | depois 0 | 
+  tv | ENTRADA puxada para dentro do tubo → entrada | limpaAntes True | acusou 1 | depois 0 | 
+  tv | espaço tirado antes do <br> escondido → colado | limpaAntes True | acusou 1 | depois 0 | 
+  tv | par de números com letra grande → transborda a célula | limpaAntes True | acusou 1 | depois 0 | 
+  tv | nome de volta levado para cima do ponto de outra → rotulo | limpaAntes True | acusou 1 | depois 0 | 
+  tv | nome de volta jogado para fora do quadro → rotulo | limpaAntes True | acusou 1 | depois 0 | 
+  tv | selo MELHOR levado para cima de um ponto → rotulo (ponto × texto fixo) | limpaAntes True | acusou 1 | depois 0 | 
+  tv | nome da melhor apagado → rotulo (melhor sem nome) | limpaAntes True | acusou 1 | depois 0 | 
+  tv | ponto da feita apagado do gráfico B → semFeita | limpaAntes True | acusou 1 | depois 0 | 
+  tv | coluna da feita sem a marca da feita na faixa → semFeita | limpaAntes True | acusou 1 | depois 0 | 
+  tv | ponto laranja do gráfico A trocado para outra volta → semFeita | limpaAntes True | acusou 1 | depois 0 | 
+  tv | valor da rolagem em cima do nome → sobreposto | limpaAntes True | acusou 1 | depois 0 | 
+== feita5
+  {"prop": "larga", "ruins": 0, "folgaMin": 15.5, "entFolga": [2.7, 9], "css": "812×633", "botoes": 5, "foraDaCaixa": 0, "linhas": 2}
+  {"prop": "larga", "controle": "botões largos numa linha só", "ruins": 5, "fora": 4, "botoes": 5, "foraDaCaixa": 4, "linhas": 1}
+  {"prop": "media", "ruins": 0, "folgaMin": 25.4, "entFolga": [2.7, 9], "css": "638×633", "botoes": 5, "foraDaCaixa": 0, "linhas": 1}
+  {"prop": "media", "controle": "botões largos numa linha só", "ruins": 1, "fora": 1, "botoes": 5, "foraDaCaixa": 2, "linhas": 1}
+  {"prop": "tv", "ruins": 0, "folgaMin": 18.9, "entFolga": [2.7, 9], "css": "485×633", "botoes": 5, "foraDaCaixa": 0, "linhas": 1}
+  {"prop": "tv", "controle": "botões largos numa linha só", "ruins": 2, "fora": 2, "botoes": 5, "foraDaCaixa": 3, "linhas": 1}
+== leitura3 (pior caso da coluna da direita)
+  {"prop": "larga", "ruins": 0, "linhas": [2, 2, 2], "rolagem": 262}
+  {"prop": "media", "ruins": 0, "linhas": [2, 2, 2], "rolagem": 217}
+  {"prop": "tv", "ruins": 0, "linhas": [2, 2, 2], "rolagem": 217}
+== denso (dia de pista sintético, 30 passagens)
+  larga: 35 leituras, com defeito 0, botões [5] em [2] linha(s), pontos A [9, 10] B [9, 10], colunas [9, 10], tabela densa [1], folgaMin 11.9
+     menor letra: {'freada': 10.5, 'pisada-a': 10.5, 'pisada-b': 9, 'pisada-tab': 9.5, 'vaza': 10.5, 'rolagem': 11} | quadros ['{"a-quadro": "499\\u00d7171", "b-quadro": "499\\u00d7156"}']
+     a feita nas 3 peças (A / B / faixa): [('1/1/1', 35)] | feita mostrada = a pedida em 35 de 35
+       CURVA 01               feita 26 | peças 1/1/1 | nomes A 8 / 10 | nomes B 6 / 10 | ideal: None
+       CURVA 01               feita 28 | peças 1/1/1 | nomes A 7 / 9 | nomes B 5 / 9 | ideal: None
+       CURVA 01               feita 29 | peças 1/1/1 | nomes A 7 / 9 | nomes B 5 / 9 | ideal: None
+       CURVA 01               feita 30 | peças 1/1/1 | nomes A 7 / 9 | nomes B 5 / 9 | ideal: None
+       CURVA 01               feita 31 | peças 1/1/1 | nomes A 8 / 9 | nomes B 6 / 9 | ideal: None
+       CURVA 2                feita 26 | peças 1/1/1 | nomes A 7 / 10 | nomes B 7 / 10 | ideal: esquerda abaixo
+       CURVA 2                feita 27 | peças 1/1/1 | nomes A 6 / 9 | nomes B 6 / 9 | ideal: esquerda abaixo
+       CURVA 2                feita 29 | peças 1/1/1 | nomes A 6 / 9 | nomes B 6 / 9 | ideal: esquerda abaixo
+       CURVA 2                feita 30 | peças 1/1/1 | nomes A 6 / 9 | nomes B 6 / 9 | ideal: esquerda abaixo
+       CURVA 2                feita 31 | peças 1/1/1 | nomes A 7 / 9 | nomes B 6 / 9 | ideal: esquerda abaixo
+       CURVA DA JUNÇÃO        feita 27 | peças 1/1/1 | nomes A 8 / 9 | nomes B 8 / 9 | ideal: esquerda acima
+       CURVA DA JUNÇÃO        feita 28 | peças 1/1/1 | nomes A 7 / 9 | nomes B 8 / 9 | ideal: esquerda acima
+       CURVA DA JUNÇÃO        feita 29 | peças 1/1/1 | nomes A 8 / 9 | nomes B 8 / 9 | ideal: esquerda acima
+       CURVA DA JUNÇÃO        feita 30 | peças 1/1/1 | nomes A 8 / 9 | nomes B 8 / 9 | ideal: esquerda acima
+       CURVA DA JUNÇÃO        feita 31 | peças 1/1/1 | nomes A 7 / 9 | nomes B 7 / 9 | ideal: esquerda acima
+       CURVA DA BRUXA         feita 26 | peças 1/1/1 | nomes A 9 / 10 | nomes B 9 / 10 | ideal: None
+       CURVA DA BRUXA         feita 27 | peças 1/1/1 | nomes A 8 / 9 | nomes B 9 / 9 | ideal: None
+       CURVA DA BRUXA         feita 29 | peças 1/1/1 | nomes A 8 / 9 | nomes B 9 / 9 | ideal: None
+       CURVA DA BRUXA         feita 30 | peças 1/1/1 | nomes A 8 / 9 | nomes B 9 / 9 | ideal: None
+       CURVA DA BRUXA         feita 31 | peças 1/1/1 | nomes A 8 / 9 | nomes B 8 / 9 | ideal: None
+       CURVA DA RETA OPOSTA   feita 26 | peças 1/1/1 | nomes A 9 / 10 | nomes B 9 / 10 | ideal: None
+       CURVA DA RETA OPOSTA   feita 27 | peças 1/1/1 | nomes A 8 / 9 | nomes B 8 / 9 | ideal: None
+       CURVA DA RETA OPOSTA   feita 28 | peças 1/1/1 | nomes A 7 / 9 | nomes B 8 / 9 | ideal: None
+       CURVA DA RETA OPOSTA   feita 29 | peças 1/1/1 | nomes A 8 / 9 | nomes B 8 / 9 | ideal: None
+       CURVA DA RETA OPOSTA   feita 30 | peças 1/1/1 | nomes A 8 / 9 | nomes B 8 / 9 | ideal: None
+       CURVA DO PLACAR        feita 27 | peças 1/1/1 | nomes A 10 / 10 | nomes B 8 / 10 | ideal: direita acima
+       CURVA DO PLACAR        feita 28 | peças 1/1/1 | nomes A 10 / 10 | nomes B 8 / 10 | ideal: direita acima
+       CURVA DO PLACAR        feita 29 | peças 1/1/1 | nomes A 10 / 10 | nomes B 8 / 10 | ideal: direita acima
+       CURVA DO PLACAR        feita 30 | peças 1/1/1 | nomes A 10 / 10 | nomes B 8 / 10 | ideal: direita acima
+       CURVA DO PLACAR        feita 31 | peças 1/1/1 | nomes A 10 / 10 | nomes B 8 / 10 | ideal: direita acima
+       CURVA "S"              feita 27 | peças 1/1/1 | nomes A 6 / 9 | nomes B 9 / 9 | ideal: None
+       CURVA "S"              feita 28 | peças 1/1/1 | nomes A 7 / 9 | nomes B 9 / 9 | ideal: None
+       CURVA "S"              feita 29 | peças 1/1/1 | nomes A 6 / 9 | nomes B 9 / 9 | ideal: None
+       CURVA "S"              feita 30 | peças 1/1/1 | nomes A 6 / 9 | nomes B 9 / 9 | ideal: None
+       CURVA "S"              feita 31 | peças 1/1/1 | nomes A 6 / 9 | nomes B 9 / 9 | ideal: None
+  media: 35 leituras, com defeito 0, botões [5] em [1] linha(s), pontos A [9, 10] B [9, 10], colunas [9, 10], tabela densa [1], folgaMin 21.8
+     menor letra: {'freada': 9.5, 'pisada-a': 10.5, 'pisada-b': 9, 'pisada-tab': 9.5, 'vaza': 10.5, 'rolagem': 11} | quadros ['{"a-quadro": "375\\u00d7146", "b-quadro": "375\\u00d7148"}']
+     a feita nas 3 peças (A / B / faixa): [('1/1/1', 35)] | feita mostrada = a pedida em 35 de 35
+       CURVA 01               feita 26 | peças 1/1/1 | nomes A 8 / 10 | nomes B 6 / 10 | ideal: None
+       CURVA 01               feita 28 | peças 1/1/1 | nomes A 7 / 9 | nomes B 5 / 9 | ideal: None
+       CURVA 01               feita 29 | peças 1/1/1 | nomes A 7 / 9 | nomes B 5 / 9 | ideal: None
+       CURVA 01               feita 30 | peças 1/1/1 | nomes A 7 / 9 | nomes B 5 / 9 | ideal: None
+       CURVA 01               feita 31 | peças 1/1/1 | nomes A 8 / 9 | nomes B 6 / 9 | ideal: None
+       CURVA 2                feita 26 | peças 1/1/1 | nomes A 7 / 10 | nomes B 7 / 10 | ideal: esquerda abaixo
+       CURVA 2                feita 27 | peças 1/1/1 | nomes A 6 / 9 | nomes B 6 / 9 | ideal: esquerda abaixo
+       CURVA 2                feita 29 | peças 1/1/1 | nomes A 6 / 9 | nomes B 6 / 9 | ideal: esquerda abaixo
+       CURVA 2                feita 30 | peças 1/1/1 | nomes A 6 / 9 | nomes B 6 / 9 | ideal: esquerda abaixo
+       CURVA 2                feita 31 | peças 1/1/1 | nomes A 7 / 9 | nomes B 6 / 9 | ideal: esquerda abaixo
+       CURVA DA JUNÇÃO        feita 27 | peças 1/1/1 | nomes A 8 / 9 | nomes B 8 / 9 | ideal: esquerda acima
+       CURVA DA JUNÇÃO        feita 28 | peças 1/1/1 | nomes A 7 / 9 | nomes B 8 / 9 | ideal: esquerda acima
+       CURVA DA JUNÇÃO        feita 29 | peças 1/1/1 | nomes A 8 / 9 | nomes B 8 / 9 | ideal: esquerda acima
+       CURVA DA JUNÇÃO        feita 30 | peças 1/1/1 | nomes A 8 / 9 | nomes B 8 / 9 | ideal: esquerda acima
+       CURVA DA JUNÇÃO        feita 31 | peças 1/1/1 | nomes A 7 / 9 | nomes B 7 / 9 | ideal: esquerda acima
+       CURVA DA BRUXA         feita 26 | peças 1/1/1 | nomes A 9 / 10 | nomes B 9 / 10 | ideal: None
+       CURVA DA BRUXA         feita 27 | peças 1/1/1 | nomes A 8 / 9 | nomes B 9 / 9 | ideal: None
+       CURVA DA BRUXA         feita 29 | peças 1/1/1 | nomes A 8 / 9 | nomes B 9 / 9 | ideal: None
+       CURVA DA BRUXA         feita 30 | peças 1/1/1 | nomes A 8 / 9 | nomes B 9 / 9 | ideal: None
+       CURVA DA BRUXA         feita 31 | peças 1/1/1 | nomes A 8 / 9 | nomes B 8 / 9 | ideal: None
+       CURVA DA RETA OPOSTA   feita 26 | peças 1/1/1 | nomes A 9 / 10 | nomes B 9 / 10 | ideal: None
+       CURVA DA RETA OPOSTA   feita 27 | peças 1/1/1 | nomes A 8 / 9 | nomes B 8 / 9 | ideal: None
+       CURVA DA RETA OPOSTA   feita 28 | peças 1/1/1 | nomes A 7 / 9 | nomes B 8 / 9 | ideal: None
+       CURVA DA RETA OPOSTA   feita 29 | peças 1/1/1 | nomes A 8 / 9 | nomes B 8 / 9 | ideal: None
+       CURVA DA RETA OPOSTA   feita 30 | peças 1/1/1 | nomes A 8 / 9 | nomes B 8 / 9 | ideal: None
+       CURVA DO PLACAR        feita 27 | peças 1/1/1 | nomes A 10 / 10 | nomes B 8 / 10 | ideal: direita acima
+       CURVA DO PLACAR        feita 28 | peças 1/1/1 | nomes A 10 / 10 | nomes B 8 / 10 | ideal: direita acima
+       CURVA DO PLACAR        feita 29 | peças 1/1/1 | nomes A 10 / 10 | nomes B 8 / 10 | ideal: direita acima
+       CURVA DO PLACAR        feita 30 | peças 1/1/1 | nomes A 10 / 10 | nomes B 8 / 10 | ideal: direita acima
+       CURVA DO PLACAR        feita 31 | peças 1/1/1 | nomes A 10 / 10 | nomes B 8 / 10 | ideal: direita acima
+       CURVA "S"              feita 27 | peças 1/1/1 | nomes A 6 / 9 | nomes B 9 / 9 | ideal: None
+       CURVA "S"              feita 28 | peças 1/1/1 | nomes A 7 / 9 | nomes B 9 / 9 | ideal: None
+       CURVA "S"              feita 29 | peças 1/1/1 | nomes A 6 / 9 | nomes B 9 / 9 | ideal: None
+       CURVA "S"              feita 30 | peças 1/1/1 | nomes A 6 / 9 | nomes B 9 / 9 | ideal: None
+       CURVA "S"              feita 31 | peças 1/1/1 | nomes A 6 / 9 | nomes B 9 / 9 | ideal: None
+  tv: 35 leituras, com defeito 0, botões [5] em [1] linha(s), pontos A [9, 10] B [9, 10], colunas [9, 10], tabela densa [1], folgaMin 18.6
+     menor letra: {'freada': 9.5, 'pisada-a': 10.5, 'pisada-b': 9, 'pisada-tab': 9.5, 'vaza': 10.5, 'rolagem': 11} | quadros ['{"a-quadro": "346\\u00d7146", "b-quadro": "346\\u00d7148"}']
+     a feita nas 3 peças (A / B / faixa): [('1/1/1', 35)] | feita mostrada = a pedida em 35 de 35
+       CURVA 01               feita 26 | peças 1/1/1 | nomes A 8 / 10 | nomes B 6 / 10 | ideal: None
+       CURVA 01               feita 28 | peças 1/1/1 | nomes A 7 / 9 | nomes B 5 / 9 | ideal: None
+       CURVA 01               feita 29 | peças 1/1/1 | nomes A 7 / 9 | nomes B 5 / 9 | ideal: None
+       CURVA 01               feita 30 | peças 1/1/1 | nomes A 7 / 9 | nomes B 5 / 9 | ideal: None
+       CURVA 01               feita 31 | peças 1/1/1 | nomes A 8 / 9 | nomes B 6 / 9 | ideal: None
+       CURVA 2                feita 26 | peças 1/1/1 | nomes A 7 / 10 | nomes B 7 / 10 | ideal: esquerda abaixo
+       CURVA 2                feita 27 | peças 1/1/1 | nomes A 6 / 9 | nomes B 6 / 9 | ideal: esquerda abaixo
+       CURVA 2                feita 29 | peças 1/1/1 | nomes A 6 / 9 | nomes B 6 / 9 | ideal: esquerda abaixo
+       CURVA 2                feita 30 | peças 1/1/1 | nomes A 6 / 9 | nomes B 6 / 9 | ideal: esquerda abaixo
+       CURVA 2                feita 31 | peças 1/1/1 | nomes A 7 / 9 | nomes B 6 / 9 | ideal: esquerda abaixo
+       CURVA DA JUNÇÃO        feita 27 | peças 1/1/1 | nomes A 8 / 9 | nomes B 8 / 9 | ideal: esquerda acima
+       CURVA DA JUNÇÃO        feita 28 | peças 1/1/1 | nomes A 7 / 9 | nomes B 8 / 9 | ideal: esquerda acima
+       CURVA DA JUNÇÃO        feita 29 | peças 1/1/1 | nomes A 8 / 9 | nomes B 8 / 9 | ideal: esquerda acima
+       CURVA DA JUNÇÃO        feita 30 | peças 1/1/1 | nomes A 8 / 9 | nomes B 8 / 9 | ideal: esquerda acima
+       CURVA DA JUNÇÃO        feita 31 | peças 1/1/1 | nomes A 7 / 9 | nomes B 7 / 9 | ideal: esquerda acima
+       CURVA DA BRUXA         feita 26 | peças 1/1/1 | nomes A 9 / 10 | nomes B 9 / 10 | ideal: None
+       CURVA DA BRUXA         feita 27 | peças 1/1/1 | nomes A 8 / 9 | nomes B 9 / 9 | ideal: None
+       CURVA DA BRUXA         feita 29 | peças 1/1/1 | nomes A 8 / 9 | nomes B 9 / 9 | ideal: None
+       CURVA DA BRUXA         feita 30 | peças 1/1/1 | nomes A 8 / 9 | nomes B 9 / 9 | ideal: None
+       CURVA DA BRUXA         feita 31 | peças 1/1/1 | nomes A 8 / 9 | nomes B 8 / 9 | ideal: None
+       CURVA DA RETA OPOSTA   feita 26 | peças 1/1/1 | nomes A 9 / 10 | nomes B 9 / 10 | ideal: None
+       CURVA DA RETA OPOSTA   feita 27 | peças 1/1/1 | nomes A 8 / 9 | nomes B 8 / 9 | ideal: None
+       CURVA DA RETA OPOSTA   feita 28 | peças 1/1/1 | nomes A 7 / 9 | nomes B 8 / 9 | ideal: None
+       CURVA DA RETA OPOSTA   feita 29 | peças 1/1/1 | nomes A 8 / 9 | nomes B 8 / 9 | ideal: None
+       CURVA DA RETA OPOSTA   feita 30 | peças 1/1/1 | nomes A 8 / 9 | nomes B 8 / 9 | ideal: None
+       CURVA DO PLACAR        feita 27 | peças 1/1/1 | nomes A 10 / 10 | nomes B 8 / 10 | ideal: direita acima
+       CURVA DO PLACAR        feita 28 | peças 1/1/1 | nomes A 10 / 10 | nomes B 8 / 10 | ideal: direita acima
+       CURVA DO PLACAR        feita 29 | peças 1/1/1 | nomes A 10 / 10 | nomes B 8 / 10 | ideal: direita acima
+       CURVA DO PLACAR        feita 30 | peças 1/1/1 | nomes A 10 / 10 | nomes B 8 / 10 | ideal: direita acima
+       CURVA DO PLACAR        feita 31 | peças 1/1/1 | nomes A 10 / 10 | nomes B 8 / 10 | ideal: direita acima
+       CURVA "S"              feita 27 | peças 1/1/1 | nomes A 6 / 9 | nomes B 9 / 9 | ideal: None
+       CURVA "S"              feita 28 | peças 1/1/1 | nomes A 7 / 9 | nomes B 9 / 9 | ideal: None
+       CURVA "S"              feita 29 | peças 1/1/1 | nomes A 6 / 9 | nomes B 9 / 9 | ideal: None
+       CURVA "S"              feita 30 | peças 1/1/1 | nomes A 6 / 9 | nomes B 9 / 9 | ideal: None
+       CURVA "S"              feita 31 | peças 1/1/1 | nomes A 6 / 9 | nomes B 9 / 9 | ideal: None

@@ -1,0 +1,32 @@
+janela 1920×831 | largura que a página calcula: 2005.989381862913px
+== gravação 31/10 (3 voltas)
+  larga escala 0.904 col  3 letra 13 grade 549.3 rótulo 70.5 (FREOUm · SAÍDAkm/h · CUSTOs) casa 159.6 | folga em px de desenho: volta 143.95 · freou 128.30 · saída 120.47 («124,9|124,6») · custo 120.47 | saída na tela 108.85 | fora da casa 0
+  media escala 0.904 col  3 letra 13 grade 424.8 rótulo 70.5 (FREOUm · SAÍDAkm/h · CUSTOs) casa 118.1 | folga em px de desenho: volta 102.45 · freou 86.80 · saída 78.97 («124,9|124,6») · custo 78.97 | saída na tela 71.35 | fora da casa 0
+  tv    escala 0.904 col  3 letra 13 grade 396 rótulo 70.5 (FREOUm · SAÍDAkm/h · CUSTOs) casa 108.5 | folga em px de desenho: volta 92.86 · freou 77.20 · saída 69.37 («124,6|122,3») · custo 69.37 | saída na tela 62.68 | fora da casa 0
+== dia de pista simulado (30 passagens por curva): 21 leituras
+  larga CURVA 01         col  9 letra 10 grade 549.3 rótulo 40.3 (FREOU · SAÍDA · CUSTO) casa  56.5 | folga em px de desenho: volta 38.48 · freou 44.50 · saída 26.44 («124,6|124,6») · custo 32.45 | saída na tela 23.89 | fora da casa 0
+  larga CURVA 2          col  9 letra 10 grade 549.3 rótulo 40.3 (FREOU · SAÍDA · CUSTO) casa  56.5 | folga em px de desenho: volta 38.48 · freou 44.50 · saída 26.44 («112,0|112,0») · custo 32.45 | saída na tela 23.89 | fora da casa 0
+  larga CURVA DA JUNÇÃO  col  9 letra 10 grade 549.3 rótulo 40.3 (FREOU · SAÍDA · CUSTO) casa  56.5 | folga em px de desenho: volta 38.48 · freou 44.50 · saída 26.44 («118,5|118,5») · custo 32.45 | saída na tela 23.89 | fora da casa 0
+  larga CURVA DA BRUXA   col  9 letra 10 grade 549.3 rótulo 40.3 (FREOU · SAÍDA · CUSTO) casa  56.5 | folga em px de desenho: volta 38.48 · freou 44.50 · saída 26.44 («109,6|109,6») · custo 32.45 | saída na tela 23.89 | fora da casa 0
+  larga CURVA DA RETA OP col  9 letra 10 grade 549.3 rótulo 40.3 (FREOU · SAÍDA · CUSTO) casa  56.5 | folga em px de desenho: volta 38.48 · freou 44.50 · saída 26.44 («103,6|103,6») · custo 32.45 | saída na tela 23.89 | fora da casa 0
+  larga CURVA DO PLACAR  col 10 letra 10 grade 549.3 rótulo 40.3 (FREOU · SAÍDA · CUSTO) casa  50.9 | folga em px de desenho: volta 32.83 · freou 38.84 · saída 20.78 («99,7|101,6») · custo 26.80 | saída na tela 18.78 | fora da casa 0
+  larga CURVA "S"        col  9 letra 10 grade 549.3 rótulo 40.3 (FREOU · SAÍDA · CUSTO) casa  56.5 | folga em px de desenho: volta 38.48 · freou 44.50 · saída 26.44 («112,1|112,1») · custo 32.45 | saída na tela 23.89 | fora da casa 0
+  media CURVA 01         col  9 letra 10 grade 424.8 rótulo 40.3 (FREOU · SAÍDA · CUSTO) casa  42.7 | folga em px de desenho: volta 24.66 · freou 30.67 · saída 12.61 («124,9|124,9») · custo 18.62 | saída na tela 11.39 | fora da casa 0
+  media CURVA 2          col  9 letra 10 grade 424.8 rótulo 40.3 (FREOU · SAÍDA · CUSTO) casa  42.7 | folga em px de desenho: volta 24.66 · freou 30.67 · saída 12.61 («112,0|112,0») · custo 18.62 | saída na tela 11.39 | fora da casa 0
+  media CURVA DA JUNÇÃO  col  9 letra 10 grade 424.8 rótulo 40.3 (FREOU · SAÍDA · CUSTO) casa  42.7 | folga em px de desenho: volta 24.66 · freou 30.67 · saída 12.61 («118,5|118,5») · custo 18.62 | saída na tela 11.39 | fora da casa 0
+  media CURVA DA BRUXA   col  9 letra 10 grade 424.8 rótulo 40.3 (FREOU · SAÍDA · CUSTO) casa  42.7 | folga em px de desenho: volta 24.66 · freou 30.67 · saída 12.61 («109,6|109,6») · custo 18.62 | saída na tela 11.39 | fora da casa 0
+  media CURVA DA RETA OP col  9 letra 10 grade 424.8 rótulo 40.3 (FREOU · SAÍDA · CUSTO) casa  42.7 | folga em px de desenho: volta 24.66 · freou 30.67 · saída 12.61 («103,6|103,6») · custo 18.62 | saída na tela 11.39 | fora da casa 0
+  media CURVA DO PLACAR  col 10 letra 10 grade 424.8 rótulo 40.3 (FREOU · SAÍDA · CUSTO) casa  38.4 | folga em px de desenho: volta 20.37 · freou 26.39 · saída  8.34 («101,6|101,6») · custo 14.34 | saída na tela 7.54 | fora da casa 0
+  media CURVA "S"        col  9 letra 10 grade 424.8 rótulo 40.3 (FREOU · SAÍDA · CUSTO) casa  42.7 | folga em px de desenho: volta 24.66 · freou 30.67 · saída 12.61 («112,1|112,1») · custo 18.62 | saída na tela 11.39 | fora da casa 0
+  tv    CURVA 01         col  9 letra 10 grade 396 rótulo 40.3 (FREOU · SAÍDA · CUSTO) casa  39.5 | folga em px de desenho: volta 21.45 · freou 27.47 · saída  9.41 («124,9|124,9») · custo 15.42 | saída na tela 8.50 | fora da casa 0
+  tv    CURVA 2          col  9 letra 10 grade 396 rótulo 40.3 (FREOU · SAÍDA · CUSTO) casa  39.5 | folga em px de desenho: volta 21.45 · freou 27.47 · saída  9.41 («112,0|112,0») · custo 15.42 | saída na tela 8.50 | fora da casa 0
+  tv    CURVA DA JUNÇÃO  col  9 letra 10 grade 396 rótulo 40.3 (FREOU · SAÍDA · CUSTO) casa  39.5 | folga em px de desenho: volta 21.45 · freou 27.47 · saída  9.41 («118,5|118,5») · custo 15.42 | saída na tela 8.50 | fora da casa 0
+  tv    CURVA DA BRUXA   col  9 letra 10 grade 396 rótulo 40.3 (FREOU · SAÍDA · CUSTO) casa  39.5 | folga em px de desenho: volta 21.45 · freou 27.47 · saída  9.41 («109,6|109,6») · custo 15.42 | saída na tela 8.50 | fora da casa 0
+  tv    CURVA DA RETA OP col  9 letra 10 grade 396 rótulo 40.3 (FREOU · SAÍDA · CUSTO) casa  39.5 | folga em px de desenho: volta 21.45 · freou 27.47 · saída  9.41 («103,6|103,6») · custo 15.42 | saída na tela 8.50 | fora da casa 0
+  tv    CURVA DO PLACAR  col 10 letra 10 grade 396 rótulo 40.3 (FREOU · SAÍDA · CUSTO) casa  35.6 | folga em px de desenho: volta 17.50 · freou 23.52 · saída  5.45 («101,6|101,6») · custo 11.47 | saída na tela 4.93 | fora da casa 0
+  tv    CURVA "S"        col  9 letra 10 grade 396 rótulo 40.3 (FREOU · SAÍDA · CUSTO) casa  39.5 | folga em px de desenho: volta 21.45 · freou 27.47 · saída  9.41 («112,1|112,1») · custo 15.42 | saída na tela 8.50 | fora da casa 0
+== menor folga por proporção (px de desenho; todas as linhas; nº de curvas): {'larga': (20.78, 7), 'media': (8.34, 7), 'tv': (5.45, 7)} | largura de uma letra: 6.02
+== números fora da própria casa no dia simulado: 0
+== controles
+   {'nome': 'letra 16 px na faixa → folga some', 'antes': 9.41, 'plantado': -8.66, 'vazaPlantado': 9, 'depois': 9.41, 'acusou': True}
+   {'nome': 'gravação com 3 colunas → folga larga (não acusa)', 'folga': 69.37, 'naoAcusou': True}

@@ -1,0 +1,32 @@
+janela 1920×831
+== gravação 31/10 (3 voltas)
+  larga escala 0.904 colunas 3 denso False letra 13 | folga (px de desenho) volta 92.9 · freou 77.2 · saída 69.4 · custo 69.4 | vaza 0
+  media escala 0.904 colunas 3 denso False letra 13 | folga (px de desenho) volta 102.5 · freou 86.8 · saída 79.0 · custo 79.0 | vaza 0
+  tv    escala 0.904 colunas 3 denso False letra 13 | folga (px de desenho) volta 92.9 · freou 77.2 · saída 69.4 · custo 69.4 | vaza 0
+== dia de pista simulado (30 passagens por curva): 21 leituras
+  larga CURVA 01     col  9 letra 10 célula  37.2 letraLarg 6.02 | folga desenho: volta 19.12 freou 25.14 saída  7.08 («124,9|124,9») custo 13.09 | na tela saída 6.40 | vaza 0
+  larga CURVA 2      col  9 letra 10 célula  37.2 letraLarg 6.02 | folga desenho: volta 19.12 freou 25.14 saída  7.08 («112,0|110,0») custo 13.09 | na tela saída 6.40 | vaza 0
+  larga CURVA DA JUN col  9 letra 10 célula  37.2 letraLarg 6.02 | folga desenho: volta 19.12 freou 25.14 saída  7.08 («118,5|118,0») custo 13.09 | na tela saída 6.40 | vaza 0
+  larga CURVA DA BRU col  9 letra 10 célula  37.2 letraLarg 6.02 | folga desenho: volta 19.12 freou 25.14 saída  7.08 («109,6|107,9») custo 13.09 | na tela saída 6.40 | vaza 0
+  larga CURVA DA RET col  9 letra 10 célula  37.2 letraLarg 6.02 | folga desenho: volta 19.12 freou 25.14 saída  7.08 («103,6|103,2») custo 13.09 | na tela saída 6.40 | vaza 0
+  larga CURVA DO PLA col 10 letra 10 célula  33.5 letraLarg 6.02 | folga desenho: volta 15.41 freou 21.42 saída  3.36 («101,6|101,6») custo  9.37 | na tela saída 3.04 | vaza 7
+  larga CURVA "S"    col  9 letra 10 célula  37.2 letraLarg 6.02 | folga desenho: volta 19.12 freou 25.14 saída  7.08 («112,1|113,2») custo 13.09 | na tela saída 6.40 | vaza 0
+  media CURVA 01     col  9 letra 10 célula  40.4 letraLarg 6.02 | folga desenho: volta 22.33 freou 28.34 saída 10.28 («124,9|124,9») custo 16.30 | na tela saída 9.29 | vaza 0
+  media CURVA 2      col  9 letra 10 célula  40.4 letraLarg 6.02 | folga desenho: volta 22.33 freou 28.34 saída 10.28 («112,0|112,0») custo 16.30 | na tela saída 9.29 | vaza 0
+  media CURVA DA JUN col  9 letra 10 célula  40.4 letraLarg 6.02 | folga desenho: volta 22.33 freou 28.34 saída 10.28 («118,5|118,5») custo 16.30 | na tela saída 9.29 | vaza 0
+  media CURVA DA BRU col  9 letra 10 célula  40.4 letraLarg 6.02 | folga desenho: volta 22.33 freou 28.34 saída 10.28 («109,6|109,6») custo 16.30 | na tela saída 9.29 | vaza 0
+  media CURVA DA RET col  9 letra 10 célula  40.4 letraLarg 6.02 | folga desenho: volta 22.33 freou 28.34 saída 10.28 («103,6|103,6») custo 16.30 | na tela saída 9.29 | vaza 0
+  media CURVA DO PLA col 10 letra 10 célula  36.3 letraLarg 6.02 | folga desenho: volta 18.28 freou 24.30 saída  6.23 («100,3|101,6») custo 12.25 | na tela saída 5.63 | vaza 0
+  media CURVA "S"    col  9 letra 10 célula  40.4 letraLarg 6.02 | folga desenho: volta 22.33 freou 28.34 saída 10.28 («112,1|112,1») custo 16.30 | na tela saída 9.29 | vaza 0
+  tv    CURVA 01     col  9 letra 10 célula  37.2 letraLarg 6.02 | folga desenho: volta 19.12 freou 25.14 saída  7.08 («124,9|124,9») custo 13.09 | na tela saída 6.40 | vaza 0
+  tv    CURVA 2      col  9 letra 10 célula  37.2 letraLarg 6.02 | folga desenho: volta 19.12 freou 25.14 saída  7.08 («112,0|110,0») custo 13.09 | na tela saída 6.40 | vaza 0
+  tv    CURVA DA JUN col  9 letra 10 célula  37.2 letraLarg 6.02 | folga desenho: volta 19.12 freou 25.14 saída  7.08 («118,5|118,0») custo 13.09 | na tela saída 6.40 | vaza 0
+  tv    CURVA DA BRU col  9 letra 10 célula  37.2 letraLarg 6.02 | folga desenho: volta 19.12 freou 25.14 saída  7.08 («109,6|107,9») custo 13.09 | na tela saída 6.40 | vaza 0
+  tv    CURVA DA RET col  9 letra 10 célula  37.2 letraLarg 6.02 | folga desenho: volta 19.12 freou 25.14 saída  7.08 («103,6|103,2») custo 13.09 | na tela saída 6.40 | vaza 0
+  tv    CURVA DO PLA col 10 letra 10 célula  33.5 letraLarg 6.02 | folga desenho: volta 15.41 freou 21.42 saída  3.36 («101,6|101,6») custo  9.37 | na tela saída 3.04 | vaza 7
+  tv    CURVA "S"    col  9 letra 10 célula  37.2 letraLarg 6.02 | folga desenho: volta 19.12 freou 25.14 saída  7.08 («112,1|113,2») custo 13.09 | na tela saída 6.40 | vaza 0
+== menor folga por proporção (px de desenho, todas as linhas, 7 curvas): {'larga': (3.36, 7), 'media': (6.23, 7), 'tv': (3.36, 7)}
+== vazamentos (texto fora da célula) no dia simulado: 14
+== controles
+   {'nome': 'letra 16 px na faixa → folga some', 'antes': 7.08, 'plantado': -10.98, 'vazaPlantado': 9, 'depois': 7.08, 'acusou': True}
+   {'nome': 'gravação com 3 colunas → folga larga (não acusa)', 'folga': 69.37, 'naoAcusou': True}

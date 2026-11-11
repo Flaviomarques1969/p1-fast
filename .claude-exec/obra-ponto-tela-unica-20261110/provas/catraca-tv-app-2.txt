@@ -1,0 +1,731 @@
+
+> p1-fast@0.1.0 smoke:tv-app
+> npm --prefix ios/p1fast-tv/tools ci --no-audit --no-fund --loglevel=error && node ios/p1fast-tv/tools/provar-cerebro.mjs && node tests/node-smoke-tv-seguidor-suave.mjs && node tests/node-smoke-tv-piso-real.mjs && node tests/node-smoke-tv-curva-pista.mjs && node tests/node-smoke-tv-trofeu.mjs && node tests/node-smoke-tv-trecho-dourado.mjs && node tests/node-smoke-tv-limite-pista.mjs && node tests/node-smoke-tv-nuvem-sentido.mjs && node tests/node-smoke-tv-app-replay.mjs && node tests/node-smoke-tv-trecho-agora.mjs && node tests/node-smoke-tv-frenagem-trecho.mjs && node tests/node-smoke-tv-ponto-ideal.mjs && node tests/node-smoke-tv-faixa-fina.mjs
+
+
+added 2 packages in 1s
+  ok   pacote gravado = pacote montado agora da fonte (rode empacotar-cerebro.mjs se falhar)
+  ok   cabeçalho traz a impressão da fonte
+  ok   o pacote junta o cérebro da TV web (cerebro-gps-tv.js, cerebro-tv-sinal.js, gps-fonte-unica.js)
+  ok   controle: fonte do cérebro mudou e o pacote ficou velho → REPROVA
+  ok   contexto sem navegador: não existe window, document, setTimeout nem console
+  ok   o pacote expõe P1TV com reiniciar/conexao/gps/quadro/pista/nuvem/freadas/frenagem/visoes/amostra/motor/suspensao/blocos/mapa/posicao/lerPlano/respostaPlano/planoLido
+  ok   nuvem(): o MESMO endereço e a MESMA chave pública da TV web (supabase-config.js)
+  ok   a chave é a pública (anon), nunca a de serviço
+  ok   controle: pacote sem a porta P1TV → o app não acharia o cérebro
+  ok   pista(): viewBox do Command Box e traçado com centenas de pontos
+  ok   pista(): giro = o da regra .track-transformed da TV web (lido do mockup, não digitado aqui)
+  ok   controle: giro da TV web mudado para -90° → reprova
+  ok   pista(): enquadramento do mapa = o viewBox do modo TV da TV web (lido do mockup)
+  ok   controle: viewBox do modo TV mudado no mockup → reprova
+  ok   a inversa da amarração devolve o mesmo ponto do desenho (< 0,01 px)
+  ok   a linha de chegada oficial fica sobre o desenho oficial (< 25 m)
+  ok   desenho oficial tem a extensão de Brasília (5.476 m ± 3%)
+  ok   o cérebro aceitou os pontos do RaceBox (lote desmontado)
+  ok   3 voltas fechadas sobre o traçado oficial (a de saída não conta)
+  ok   última volta ≈ 98 s (±0,5 s)
+  ok   melhor volta = a 2ª (≈96 s)
+  ok   Δ da última contra a melhor ≈ +2 s
+  ok   volta em curso = nº 4
+  ok   selo AO VIVO com satélites
+  ok   carro dentro do quadro da pista, com velocidade
+  ok   rastro da volta em curso com pontos x/y/km/h/fase
+  ok   controle: volta sem G no canal → rastro sem fase (0 = pinta pela velocidade)
+  ok   quilometragem da sessão ≈ 3,13 voltas (±10%)
+  ok   controle: 10 s sem dado → selo SEM SINAL (nunca "ao vivo" parado)
+  ok   controle: nuvem caiu → selo SEM CONEXÃO
+  ok   controle: reenvio repetido do Cockpit é descartado (1 aceito, depois 0)
+  ok   controle: pontos do iPhone são descartados (0 aceitos, 0 voltas, aguardando o carro)
+  ok   controle: mensagem estragada → 0 pontos, sem exceção
+  ok   controle: antes de fechar volta → «nenhuma volta fechada», sem curvas
+  ok   gravação de 31/10 entrou pelo canal (≥ 90% dos fixes aceitos)
+  ok   régua ligada: a conta direta acha 4 voltas e 7 curvas com freada medida
+  ok   mesmas voltas e tempos que o computador
+  ok   mesma volta de referência (a mais rápida válida)
+  ok   freada curva × volta igual à do computador (onde pisou, onde soltou, distância, pico G, tempo)
+  ok   cada freada traz o lugar no mapa (x,y de onde pisou e soltou)
+  ok   pedir de novo sem volta nova devolve o mesmo resultado
+  ok   controle: sem o zero do box → nenhuma freada medida, com motivo
+  ok   controle: reiniciar zera as freadas
+  ok   visões = as da TV do navegador, na ordem dos botões
+  ok   régua ligada: a gravação de 31/10 traz G vertical e giro
+  ok   SUSPENSÃO: pacote do app = módulo da TV do navegador (pancadas, por volta, lugares, traseira)
+  ok   SUSPENSÃO: com G vertical, conta pancadas nas 4 voltas e mostra os lugares que se repetem
+  ok   régua ligada: a casa da TV do navegador acha as 4 voltas e trechos de freada com G
+  ok   FRENAGEM: pacote do app = casa da TV do navegador (trechos, voltas, séries, fases)
+  ok   FRENAGEM: nada mudou e o Swift já tem a versão → só a versão, sem pacote
+  ok   controle: versão diferente da que o Swift tem → o pacote vem de novo
+  ok   controle: menos voltas → pacote diferente (régua não é verde por cegueira)
+  ok   régua ligada: a casa da TV do navegador mede o custo em todas as curvas da Frenagem
+  ok   PONTO IDEAL: pacote do app = casa da TV do navegador (custo, prioridade, tendência, mapa, compromisso)
+  ok   PONTO IDEAL: nada mudou e o Swift já tem a versão → só a versão, sem pacote
+  ok   controle: versão do ponto ≠ versão da frenagem (contador único, o Swift nunca confunde as duas)
+  ok   controle: menos voltas → pacote do ponto diferente
+  ok   MOTOR sem amostra: pacote do app = módulo da TV do navegador, sem número nenhum nos canais
+  ok   MOTOR: trocas de marcha prováveis por volta (pelo G)
+  ok   MOTOR: amostra do canal entra e aparece no canal certo
+  ok   controle: amostra sem canal do motor e amostra estragada não contam
+  ok   controle: canal sem G vertical → suspensão sem pancada, com o aviso
+  ok   controle: reiniciar zera o motor
+  ok   controle: reiniciar zera a frenagem (versão nova, «nenhuma volta fechada»)
+  ok   controle: reiniciar zera o ponto ideal (pacote vem, sem curva, com o motivo)
+  ok   FRENAGEM: reiniciar com o Swift segurando a versão antiga → versão inédita e o pacote vem
+  ok   controle: versões só crescem (sessão nova nunca repete versão de sessão antiga)
+  ok   VISÃO GERAL: pacote dos blocos do app = o da TV do navegador no fim da gravação de 31/10
+  ok   VISÃO GERAL: igual também no meio de voltas diferentes, com o app lido a cada mensagem
+  ok   régua ligada: o pacote traz quadro das 7 curvas, faixa, posição, nuvem G, tempo pela força G e as 4 voltas do stint
+  ok   app: cada campo da NuvemG do Swift existe no pacote da nuvem (inclui fantasma, motivo e rótulo)
+  ok   app: a nuvem não desenha rastro, pinta o fantasma e NÃO escreve «FORÇA G», rótulo do trecho nem legenda do fantasma
+  ok   controle: cérebro sem voltas guardadas → pacote diferente do app
+  ok   posição: P1TV.posicao = o bloco posição do mesmo pacote
+  ok   rastro: fase de cada ponto = a do cérebro (1 freio · 2 acel · 3 embalo · 0 sem G)
+  ok   régua ligada: com G e zero do box, o rastro tem freio, aceleração e embalo
+  ok   mapa: as 7 curvas do cadastro com entrada, ápice e saída (no espaço do desenho)
+  ok   mapa: cada curva leva todos os ápices do cérebro (lista apices)
+  ok   mapa: trecho em curso = o do cérebro
+  ok   mapa: trocas da volta e da última = as do cérebro
+  ok   mapa: com giro no canal, traseira = a do cérebro
+  ok   controle: canal sem giro → mapa sem traseira
+  ok   plano: o app pede o MESMO endereço da TV do navegador, com a chave pública
+  ok   plano: resposta 200 entregue → Promise resolve com plano lido
+  ok   plano: o plano lido = o da leitura da fonte
+  ok   plano: o pacote dos blocos traz o plano de hoje (foco, 12 voltas, parada na 6)
+  ok   controle: resposta 500 → leitura falha e guarda o último plano
+  ok   controle: resposta com id que ninguém pediu é ignorada
+  ok   sessão: manhã de 31/10 com 3 voltas, melhor 96 s
+  ok   sessão: tarde do MESMO dia (6 h sem dado) não recomeça — a melhor da manhã (96 s) continua
+  ok   sessão: dia seguinte com a TV ligada → recomeça; 1 volta, melhor = a de hoje (103 s, V1), nunca a de ontem
+  ok   sessão: o app diz o dia da sessão (2026-11-01) e que recomeçou 1 vez
+  ok   sessão: as freadas recomeçam junto (só a volta de hoje)
+  ok   sessão: o motor de ontem sai (0 amostras)
+  ok   sessão: o plano lido segue (a leitura a cada minuto é que diz «não é de hoje»)
+  ok   controle: sem a regra, o dia seguinte guarda a melhor de ONTEM (96 s) → REPROVA
+  ok   controle: sem a regra, o motor de ontem fica → REPROVA
+  ok   controle: sem a regra, a manhã e a tarde ficam IGUAIS (a regra só age na troca de dia)
+
+RESULTADO: 98/98 APROVADO
+  ok   degrau: nunca passa do alvo
+  ok   degrau: só anda para a frente
+  ok   degrau: a velocidade cresce aos poucos (1º quadro é menos de 1/3 do pico; a linear sai no pico)
+  ok   degrau: resposta em tempo curto (metade entre 0,1 e 0,3 s; 95% antes de 0,6 s)
+  ok   degrau: chega no dado e para (fiel ao GPS)
+  ok   controle: longe do alvo não conta como assentado
+  ok   alvo virou com o carro embalado: não passa dele
+  ok   primeiro dado: o carro já nasce no lugar
+  ok   buraco de mais de 1 s sem desenhar: vai direto ao dado
+  ok   controle: sem buraco ele desliza, não salta
+  ok   mesmo instante: não anda
+  ok   escada do GPS: nunca sai da faixa dos dados que chegaram
+  ok   escada do GPS: acompanha o dado com o atraso combinado (erro médio < 0,12)
+  ok   controle: sem descontar o atraso o erro é maior (a régua enxerga o atraso)
+  ok   carro da faixa anda pelo seguidor
+  ok   fantasma anda pelo seguidor dele
+  ok   bolinha do mapa anda pelo seguidor (x e y)
+  ok   saiu a animação linear em degraus
+  ok   controle: a régua enxerga a animação linear se ela voltar
+  ok   controle: a régua enxerga se o carro deixar de usar o seguidor
+  ok   a bolinha saiu do Canvas pesado da pista (camada própria)
+
+SEGUIDOR SUAVE: 21 ok, 0 falha
+  ok   a EsteiraDoPiso existe no TelaGeral.swift e foi recortada
+  ok   as 3 sessões gravadas de 31/10 estão na pasta (a régua não roda no vazio)
+  ok   ruído do GPS parado (1,34 km/h por 10 s): o chão não anda e fica parado
+  ok   controle: andando devagar (3,5 km/h por 10 s) o chão anda os metros da velocidade
+        14-11-22-032: 6333 pontos, 253.6 s · posições 5305 m × piso 5296 m · atraso 0.28 s (erro médio 0.17 km/h)
+  ok   14-11-22-032: o piso anda os metros do GPS (diferença < 1%)
+  ok   14-11-22-032: o chão anda junto com o km/h do GPS (atraso ≤ 0.4 s)
+  ok   14-11-22-032: controle — km/h × 0,3 a régua reprova a distância
+  ok   14-11-22-032: controle — km/h 2,5 s atrasado a régua reprova o atraso
+  ok   14-11-22-032: carro parado no fim (GPS 0.1 km/h, abaixo de 3): o piso para
+        14-19-34-408: 21026 pontos, 841.0 s · posições 26422 m × piso 26388 m · atraso 0.3 s (erro médio 0.20 km/h)
+  ok   14-19-34-408: o piso anda os metros do GPS (diferença < 1%)
+  ok   14-19-34-408: o chão anda junto com o km/h do GPS (atraso ≤ 0.4 s)
+  ok   14-19-34-408: controle — km/h × 0,3 a régua reprova a distância
+  ok   14-19-34-408: controle — km/h 2,5 s atrasado a régua reprova o atraso
+  ok   14-19-34-408: carro parado no fim (GPS 0 km/h, abaixo de 3): o piso para
+        16-35-20-358: 10959 pontos, 438.4 s · posições 12828 m × piso 12810 m · atraso 0.32 s (erro médio 0.17 km/h)
+  ok   16-35-20-358: o piso anda os metros do GPS (diferença < 1%)
+  ok   16-35-20-358: o chão anda junto com o km/h do GPS (atraso ≤ 0.4 s)
+  ok   16-35-20-358: controle — km/h × 0,3 a régua reprova a distância
+  ok   16-35-20-358: controle — km/h 2,5 s atrasado a régua reprova o atraso
+  ok   16-35-20-358: carro parado no fim (GPS 0 km/h, abaixo de 3): o piso para
+  ok   largura do asfalto = PISTA_LARGURA_M do cérebro (a mesma régua da posição do carro)
+  ok   controle: a régua enxerga se a largura do asfalto deixar de bater
+  ok   carro = largura real do Celta 1.4 (1,608 m)
+  ok   a régua de pontos por metro sai do carro desenhado ÷ a largura real
+  ok   controle: a régua enxerga se os pontos por metro virarem número solto
+  ok   meia pista nas rodas = 6 m na régua do carro
+  ok   carro e fantasma andam de lado na mesma régua da pista (x usa meiaCaminhoDoCarro = meia pista − meio Celta, 09/11)
+  ok   controle: a régua enxerga se o x voltar a sair da largura da faixa
+  ok   o piso anda pelo km/h do quadro do cérebro (o mesmo do GPS) e para com o dado parado
+  ok   controle: a régua enxerga se o piso deixar de receber o km/h
+  ok   a régua antiga do piso (escala 0,22 · profundidadePorK) não voltou
+  ok   controle: a régua enxerga a régua antiga se ela voltar
+  ok   corte de carro parado = KM_KMH_MIN do cérebro (a mesma regra dos km da sessão)
+  ok   carro parado: o relógio do piso para (a tela deixa de redesenhar)
+  ok   controle: a régua enxerga se a pausa voltar a esperar km/h zero
+  ok   o asfalto tem 7,5 carros de largura (12 m ÷ 1,608 m)
+  ok   o asfalto, na altura das rodas, cabe na faixa (sem cortar a zebra do lado)
+
+PISO REAL: 36 ok, 0 falha
+  ok   traçado e cadastro lidos do pacote (centenas de pontos, curvas com entrada/ápice/saída)
+  ok   gravação de 31/10 lida (pontos do GPS)
+   curvas achadas no traçado: 1200–1418 m D fechada R54 · 1618–1716 m E suave R243 · 1892–2196 m D fechada R69 · 2350–2434 m E suave R267 · 2626–2784 m E suave R191 · 2908–3050 m E fechada R56 · 3436–3658 m E fechada R49 · 3728–3920 m E media R107 · 4006–4266 m D fechada R52 · 4438–4584 m D suave R219 · 4706–4822 m D fechada R48 · 4836–4924 m E media R76 · 4974–5176 m D fechada R65 · 290–484 m D media R81
+  ok   Curva 2 está no cadastro
+  ok   Curva 2: no ápice a faixa curva FECHADA à DIREITA (+1)
+  ok   Junção está no cadastro
+  ok   Junção: no ápice FECHADA à DIREITA (+1)
+  ok   Junção: chega a fechada ANTES do ápice e MANTÉM até a rampa da saída (curva longa não cai no meio)
+  ok   Junção: no fim da curva do desenho a faixa está em MEIA curva e na linha de saída do cadastro (depois da curva) já está reta
+  ok   CURVA 01: lado no ápice (direita 0.60) = lado do cadastro (direita)
+  ok   CURVA 2: lado no ápice (direita 1.00) = lado do cadastro (direita)
+  ok   CURVA DA JUNÇÃO: lado no ápice (direita 1.00) = lado do cadastro (direita)
+  ok   CURVA DA BRUXA: lado no ápice (esquerda -1.00) = lado do cadastro (esquerda)
+  ok   CURVA DA RETA OPOSTA: lado no ápice (esquerda -1.00) = lado do cadastro (esquerda)
+  ok   CURVA DO PLACAR: lado no ápice (direita 1.00) = lado do cadastro (direita)
+  ok   CURVA "S": lado no ápice (direita 1.00) = lado do cadastro (direita)
+  ok   gradual: nenhum salto maior que 0,16 por 2 m de pista na volta toda (0,10 de uma rampa; 0,16 no «S»)
+  ok   gradual: curva sem vizinha colada nunca salta mais que 0,12 por 2 m
+  ok   reta da largada (0–120 m) = pista reta
+  ok   os três padrões aparecem em Brasília (suave, média, fechada)
+  ok   carro de 31/10: a posição na volta anda para a frente sem pulo (≤ 1% dos quadros fora de −4…30 m)
+  ok   carro de 31/10 passando pelo ápice da Curva 2: faixa fechada à direita
+  ok   controle: círculo de 60 m = fechada
+  ok   controle: círculo de 120 m = média
+  ok   controle: círculo de 250 m = suave
+  ok   controle: o mesmo círculo no outro sentido vira para o OUTRO lado
+  ok   controle: a troca da rampa foi aplicada no fonte do controle
+  ok   controle: sem a rampa (0,5 m) o teste de gradual REPROVA
+  ok   sincronia: em cada curva sem vizinha colada, MEIA curva exatamente na entrada e na saída; reta 17 m antes e 17 m depois
+  ok   sincronia: a faixa segue o carro com o MESMO tempo da bolinha do mapa (SeguidorSuave.tempoPadrao)
+   carro real × bolinha do mapa (mediana; + = faixa atrasada): 115 passagens: entrada 0.03 s, saída 0.02 s, reta 0.40 s depois da saída; pior curva 0.07 s
+  ok   sincronia no tempo (carro de 31/10): há passagens medidas por curva (todas as gravações do dia)
+  ok   sincronia no tempo: a faixa cruza meia curva a no máximo 0,2 s (um lote do GPS) da bolinha, na ENTRADA e na SAÍDA
+  ok   sincronia no tempo: em NENHUMA curva a mediana passa de 0,35 s, na entrada ou na saída
+  ok   sincronia no tempo: a faixa está reta a no máximo 0,6 s da saída da bolinha
+  ok   controle: a troca para a versão de antes foi aplicada no fonte do controle
+   controle, versão de antes: 104 passagens: entrada -0.10 s, saída 0.80 s, reta 1.52 s depois da saída; pior curva 0.90 s
+  ok   controle: a versão de antes REPROVA na saída (faixa mais de 0,2 s atrasada) e nas pontas
+  ok   tela: a faixa recebe o traçado do mapa e o carro do quadro
+  ok   tela: o piso recebe a curva do leitor (parado = reta)
+  ok   tela: o chão é desenhado com o desvio da curva (chão, grãos e emendas)
+
+RESULTADO: 38 ok, 0 falha
+  ok   o carro fora do asfalto não fica transparente
+  ok   controle: a régua enxerga se a transparência voltar
+  ok   a foto do carro não acende em verde no recorde
+  ok   controle: a régua enxerga se o brilho verde voltar ao carro
+  ok   o troféu aparece quando o trecho fecha melhor que a melhor passagem (verde do cérebro)
+  ok   controle: a régua enxerga se o troféu deixar de depender do recorde
+  ok   o troféu fica no canto esquerdo da faixa
+  ok   controle: a régua enxerga se o troféu for para a direita
+  ok   o troféu cabe no terço esquerdo da faixa
+  ok   o troféu gira em torno do próprio eixo (vertical)
+  ok   controle: a régua enxerga um troféu parado
+  ok   o troféu é dourado (degradê de ouro)
+  ok   controle: a régua enxerga um troféu sem o ouro
+  ok   o recorde fica aceso pelo tempo do cérebro (VERDE_S = 4 s)
+
+TROFÉU: 14 ok, 0 falha
+  (medido) 28 recordes de trecho nas gravações de 31/10: 14-19-34 Reta → CURVA 01 −0.12s dourado 0.1→6.9s verde até 3.9s | 14-19-34 CURVA 01 −0.48s dourado 0→6.8s verde até 3.8s | 14-19-34 Reta → CURVA 2 −0.96s dourado 0.1→6.9s verde até 3.9s | 14-19-34 CURVA 2 −0.6s dourado 0→6.8s verde até 3.8s | 14-19-34 Reta → CURVA DA JUNÇÃO −0.24s dourado 0→6.8s verde até 3.8s | 14-19-34 CURVA DA JUNÇÃO −0.28s dourado 0.1→6.9s verde até 3.9s | 14-19-34 Reta → CURVA DA BRUXA −0.36s dourado 0→7s verde até 4s | 14-19-34 CURVA DA BRUXA −0.12s dourado 0.2→7s verde até 4s | 14-19-34 Reta → CURVA DA RETA OPOSTA −0.08s dourado 0.1→6.9s verde até 3.9s | 14-19-34 CURVA DA RETA OPOSTA −0.16s dourado 0.1→6.9s verde até 3.9s | 14-19-34 CURVA DO PLACAR −0.08s dourado 0.1→6.9s verde até 3.9s | 14-19-34 Reta → CURVA "S" −0.08s dourado 0→7s verde até 4s | 14-19-34 CURVA "S" −0.28s dourado 0.1→6.9s verde até 3.9s | 14-19-34 CURVA 01 −0.08s dourado 0.1→6.9s verde até 3.9s | 14-19-34 CURVA 2 −0.28s dourado 0.2→7s verde até 4s | 14-19-34 Reta → CURVA DA JUNÇÃO −0.2s dourado 0.2→7s verde até 4s | 14-19-34 CURVA DA JUNÇÃO −0.32s dourado 0.1→6.9s verde até 3.9s | 14-19-34 CURVA DA BRUXA −0.2s dourado 0.1→6.9s verde até 3.9s | 14-19-34 Reta → CURVA DA RETA OPOSTA −0.08s dourado 0.1→6.9s verde até 3.9s | 14-19-34 CURVA DA RETA OPOSTA −0.04s dourado 0→7s verde até 4s | 14-19-34 Reta → CURVA DO PLACAR −0.12s dourado 0→7s verde até 4s | 14-19-34 CURVA DO PLACAR −0.04s dourado 0.1→6.9s verde até 3.9s | 14-19-34 Reta → CURVA 01 −0.04s dourado 0→7s verde até 4s | 14-19-34 CURVA 01 −0.04s dourado 0→6.8s verde até 3.8s | 14-19-34 Reta → CURVA 2 −0.04s dourado 0.2→7s verde até 4s | 14-19-34 CURVA DA JUNÇÃO −0.16s dourado 0→7s verde até 4s | 14-19-34 CURVA DA RETA OPOSTA −0.16s dourado 0→7s verde até 4s | 14-19-34 CURVA DO PLACAR −0.04s dourado 0.1→6.9s verde até 3.9s
+  ok   há recorde de trecho nas gravações reais de 31/10 (a régua não roda no vazio)
+  ok   OURO_S = 7 s (pedido dele) e o verde do troféu segue 4 s
+  ok   cada recorde fica dourado ~7 s do dado (último instante dourado entre 6,5 e 7 s; começa em ≤ 0,5 s)
+  ok   o verde do troféu continua a apagar com 4 s (o dourado não mexeu nele)
+  ok   o dourado é do MESMO trecho do recorde (verde) e diz quanto ganhou
+  ok   o dourado traz a linha do trecho pronta (≥ 10 pontos)
+  ok   regra pura: recorde aceso em 0 s e em 7 s, apagado em 7,1 s
+  ok   controle: com a janela do verde (4 s) o dourado apagaria antes dos 7 s
+  ok   controle: passagem igual ou pior que a melhor não acende
+  ok   as 7 curvas: a linha começa na ENTRADA e termina na SAÍDA do cadastro único (± 0,4% da volta)
+  ok   controle: chegada deslocada 3% → a linha cai fora das curvas
+  ok   os 15 trechos emendam um no outro e fecham a volta
+  ok   a soma das linhas dá a volta inteira da pista do mapa (± 1%)
+  ok   controle: trecho sem de/ate → sem linha (nada a pintar)
+  ok   ao vivo e replay: a posição sai com a linha do trecho dourado (posicaoDe)
+  ok   controle: replay voltando para blocos.posicao → a régua reprova
+  ok   modelo da posição lê o ouro com a linha (Cerebro.swift)
+  ok   controle: sem o campo ouro → a régua reprova
+  ok   o mapa recebe o dourado só com o dado andando (parado = nada aceso)
+  ok   controle: dourado aceso com o dado parado → a régua reprova
+  ok   o dourado é camada própria ACIMA da pista e ABAIXO do carro
+  ok   controle: dourado por cima do carro → a régua reprova
+  ok   premium: o trecho INTEIRO pisca junto (1,6/s, uma camada só), halo, corpo de ouro de cor única e filete claro
+  ok   controle: dourado sem piscar → a régua reprova
+  ok   controle: só o halo pulsando, o corpo aceso direto (o jeito antigo) → a régua reprova
+  ok   controle: reflexo pintando só um pedaço do trecho → a régua reprova
+  ok   o dourado dura o durS do cérebro (7 s) e se apaga no fim da janela
+  ok   controle: dourado sem fim → a régua reprova
+
+TRECHO DOURADO: 28 ok, 0 falha
+  ok   há ≥ 3 voltas limpas nas gravações de 31/10 (a régua não roda no vazio)
+  (medida) 3 voltas limpas, 11882 pontos; maior afastamento da linha do meio 11.17 m; limite 11.5 m
+  ok   nenhum ponto de volta limpa passa do limite da posição (11.5 m) — o carro não «sai» da pista na TV
+  ok   controle: com a borda antiga (6 m = meia pista desenhada) a régua acha ≥ 10% dos pontos além
+  ok   controle: limite 1 m abaixo do medido → a régua acha ponto além
+  ok   o limite não é folgado à toa (≤ 1 m acima do maior afastamento medido)
+  ok   cérebro: frac e alem medidos contra POSICAO_LIMITE_U
+  ok   controle: a régua enxerga se o frac voltar para a meia pista desenhada
+  ok   POSICAO_LIMITE_U = POSICAO_LIMITE_M na régua do mapa
+  ok   TV: o carro anda de lado até meia pista − meio Celta (frac ±1 = roda de fora na borda do asfalto)
+  ok   controle: a régua enxerga se o x voltar a pôr o centro do carro na borda (meia roda na zebra)
+  ok   conta: centro em frac 1 + meio carro = meia pista (roda exatamente na borda)
+
+LIMITE DA PISTA: 11 ok, 0 falha
+  ok   tela atual: freio em cima, aceleração embaixo, lados intactos
+  ok   controle: nuvem, fantasma e bolinha com o sentido antigo são reprovados
+  ok   controle: só a bolinha no sentido antigo é reprovada
+  ok   controle: rótulos na posição antiga são reprovados
+  ok   controle: lado esquerdo/direito espelhado é reprovado
+  ok   controle: círculo sem pontos reconhecidos é reprovado (não passa em branco)
+  ok   controle: tela sem o círculo é reprovada
+NUVEM SENTIDO: 7 ok, 0 falha
+  ok   régua: a sessão das 11h19 tem voltas fechadas e uma volta para tocar
+  ok   régua: a sessão das 13h35 tem voltas fechadas
+1) rótulo do selo = o do mockup da TV do navegador (texto do mockup avaliado, sem cópia)
+  ok   a função do selo curto existe no mockup
+  ok   rotuloCurtoDoReplay do app = o do mockup em 7 casos (3 sessões, virada do dia, 21-06, lixo, vazio)
+  ok   11h19 de 31/10 → «REPLAY 31/10 · 11h19»
+2) portas do replay no pacote e GET só pelo Swift
+  ok   P1TV expõe as 12 portas do replay
+  ok   contexto pelado: sem fetch, setTimeout, console nem window
+  ok   controle: abrir a janela sem ligar o GET falha (não finge lista vazia)
+  ok   controle: arquivoLigar sem função recusa
+  ok   arquivoLigar(pedir) liga
+  ok   janela fechada: escolhaVista = "null"; sem replay: replayTique = "null"
+  ok   usarPlano aceita "null" e texto quebrado sem cair
+3) janela: lista da nuvem → calendário → sessões do dia
+  ok   abrindo: título «REPLAY · ESCOLHER», «buscando…» e coluna Data «carregando…»
+  ok   nada sai ainda dentro da própria chamada (o GET vai no fim da vez do motor, como no JavaScriptCore)
+  ok   o 1º GET é a lista (parte 0, limite 200) com a chave pública
+  ok   régua: 1 dia (31/10) com as 3 sessões
+  ok   mês do calendário = calendarioDoMes da web
+  ok   dia 31 dourado (3 sessões) e já marcado
+  ok   sessões do dia = as da régua (hora e duração da web)
+  ok   3 sessões no dia: nenhuma escolhida sozinha; coluna Tocar pede a escolha
+  ok   status limpo depois da lista
+4) erro da nuvem numa sessão (caminho infeliz)
+  ok   baixando: «baixando a sessão 31/10 11h11…»
+  ok   falha 500 vira aviso honesto na janela e na coluna Tocar
+5) sessão das 11h19: download em blocos, índice = o da web, stints/voltas/trechos
+  ok   GETs da sessão: 1 de total + 3 blocos de 20 partes (43 partes)
+  ok   stints do app = stintsDaSessao da web (1)
+  ok   tempo de cada volta = fmtTempo do índice da web (o pacote indexou igual)
+  ok   marca «melhor» só na melhor volta válida da web
+  ok   a comparação já aponta o dia e a sessão que toca (como a web)
+  ok   controle: Replay sem stint/volta/trecho escolhido é recusado
+6) stint, trecho e volta; comparação: mesma volta recusada, volta de outra sessão aceita
+  ok   stint: «Tocar: Stint 1 · 31/10 11h19» e compara com volta inteira
+  ok   trecho: «Reta → CURVA 01 · V3 · 31/10 11h19», comparação de trecho
+  ok   volta: «Tocar: V3 · 31/10 11h19», pode Replay sem comparação
+  ok   controle: na própria sessão, a MESMA volta aparece recusada («é a mesma volta»)
+  ok   controle: clicar na mesma volta não vira comparação
+  ok   comparar: 3 sessões no dia → chips de sessão; a das 13h35 marcada
+  ok   voltas da comparação = linhasDaComparacao da web (n, tempo, aceita)
+  ok   comparar com V1 das 13h35: «V1 · 31/10 13h35», Replay liberado
+7) Replay: o MESMO replay da TV do navegador (índice, tempo, carro, comparação, barra)
+  ok   índice com o cérebro da comparação = índice sem (o app pode reaproveitar o do cache)
+  ok   Replay: ok, sem aviso; a janela fecha
+  ok   replayAtual: selo «REPLAY 31/10 · 11h19», comparando com «V1 · 31/10 13h35»
+  ok   marcas das voltas na linha do tempo = as da web
+  ok   entra pronto: o 1º quadro já tem o carro e nada de «preparando»
+  ok   entra sem acelerar: 20 quadros de 100 ms a 2× andam no máximo 200 ms cada (maior: 200 ms)
+  ok   preparou (sem «preparando») e abre TOCANDO em 2× com o loop da volta
+  ok   tempo do cérebro = o da web
+  ok   quadro: selo {codigo:"replay", texto:"REPLAY 31/10 · 11h19"}
+  ok   quadro: comparando com volta de outra sessão → melhor = tempo da V1 das 13h35, sem número (externa)
+  ok   quadro do replay tem os MESMOS campos do quadro do ao vivo
+  ok   controle: o ao vivo segue no motor dele (selo não é replay)
+  ok   mapa do replay tem os MESMOS campos do mapa do ao vivo
+  ok   posicao, blocos, freadas, motor e suspensao vêm no mesmo tique
+  ok   só o que foi pedido vem (quais = "quadro")
+  ok   frenagem do replay = casa da TV do navegador sobre a sessão inteira do replay da web (4 voltas)
+  ok   controle: a régua separa — a conta do INSTANTE do replay (só voltas já fechadas) tem menos voltas que a sessão inteira
+  ok   frenagem com a versão que o Swift já tem → sem pacote
+  ok   controle: sem pedir frenagem, ela não vem
+  ok   tocando 2 s a 2×: o tempo andou 4 s, igual à web
+  ok   carro no mesmo lugar e na mesma velocidade da web
+  ok   barra do app = barraDoReplay sobre o replay da web (REPLAY 2× · Volta · COMPARANDO COM · LOOP · tempo)
+  ok   barra diz «COMPARANDO COM V1 · 31/10 13h35»
+8) comandos da barra e do controle
+  ok   velocidade (toque): 2× → 4× → 8× → 0,25× → 0,5×
+  ok   mais rápido ×2: 0,5× → 1× → 2×
+  ok   mais devagar: 2× → 1×
+  ok   −5 s: o cursor volta na linha do tempo
+  ok   controle remoto +10 s: o cursor anda (dentro do loop da volta)
+  ok   Loop volta de novo = desliga o loop
+  ok   Loop volta = liga «LOOP · volta N»
+  ok   Play/Pause do controle = pausa
+  ok   controle: comando desconhecido é recusado
+8b) pulo para frente com a CPU lenta da Apple TV: a tela segura o último quadro (09/11)
+  ok   régua ligada: a próxima volta levou 18 quadros «preparando» (≥ 2)
+  ok   enquanto prepara, só a barra vem (o carro não corre pela pista até o ponto)
+  ok   alcançou: o quadro volta junto com a barra
+9) reabrir a janela durante o replay; Ao vivo
+  ok   reabrir no replay: já mostra a lista (sem esperar a nuvem) e começa do que toca, com «Voltar ao vivo»
+  ok   sessão que falhou antes tenta de novo ao reabrir (novos GETs, sem erro)
+  ok   fechar a janela não para o replay
+  ok   Ao vivo: replaySair
+  ok   sem replay: replayTique "null", replayAtual "null", marcas []
+  ok   o ao vivo continua com o selo dele
+10) lista da nuvem fora do ar (caminho infeliz)
+  ok   sem lista: erro honesto «não deu para ler a lista da nuvem…» e coluna Data «sem lista de sessões»
+  ok   controle: sem lista, Replay recusado
+12) stint rápido (09/11): o motor já baixa e indexa as sessões do dia mais recente ANTES da janela abrir
+  ok   régua: a pré-carga cobre as 3 sessões de 31/10, a das 16h35 (13h35 local) primeiro
+  ok   o pacote expõe arquivoPreCarregar
+  ok   arquivoPreCarregar responde na hora (não segura a fila)
+  ok   janela fechada o tempo todo: escolhaVista = "null"
+  ok   GETs da pré-carga: 1 lista + total e blocos de cada sessão (10)
+  ok   ordem: a mais nova baixa primeiro, uma sessão por vez
+  ok   clicou na sessão pré-carregada: stints NA HORA, na própria resposta do clique (= stintsDaSessao da web)
+  ok   nenhum GET novo da sessão depois do clique
+  ok   stint escolhido na hora: Replay liberado sem comparação
+  ok   clique no meio da pré-carga: «baixando a sessão…» honesto, sem stints inventados
+  ok   … e os stints chegam sozinhos quando a pré-carga termina
+  ok   a sessão baixou UMA vez só (1 total + 2 blocos)
+  ok   controle: sem pré-carregar, o clique mostra «baixando» e nenhum stint
+  ok   controle: sem pré-carregar, o clique faz GET da sessão
+11) ida e volta: o Swift do app lê o texto EXATO de cada porta (Cerebro.swift + ArquivoReplay.swift)
+  ok   régua: as 12 amostras foram colhidas (cada porta que o Swift lê)
+  ok   Swift lê vistaAbrindo
+  ok   Swift lê vistaLista
+  ok   Swift lê vistaErroSessao
+  ok   Swift lê resultadoRecusado
+  ok   Swift lê vistaTocar
+  ok   Swift lê vistaComp
+  ok   Swift lê resultadoOk
+  ok   Swift lê atual
+  ok   Swift lê marcas
+  ok   Swift lê tiquePreparando
+  ok   Swift lê tiqueTocando
+  ok   Swift lê vistaSemLista
+  ok   quadro do replay comparando com outra sessão (melhor sem número) chega ao Swift
+  ok   controle: quadro sem selo NÃO é lido (o leitor acusa «não leu quadro»)
+  ok   controle: janela sem «versao» NÃO é lida
+  ok   stint só marca: o botão do stint chama acao("stint") e não existe mais tocarStint (TelaReplay.swift, ModeloTV.swift)
+  ok   stint só marca: na janela, o replay só começa pelo botão «Replay» (uma única chamada de iniciarReplay na tela)
+  ok   foco: sessão liga focarStint; 1º stint pede o foco e apaga o pedido (TelaReplay.swift)
+  ok   controle: botão do stint voltando a tocar na hora (tocarStint) reprova
+  ok   controle: tocarStint de volta no modelo reprova
+  ok   controle: sessão sem ligar focarStint reprova
+13) stint com UMA volta (31/10 13h35, queixa do Flávio 09/11): a Frenagem aparece já no 1º quadro do replay
+  ok   régua: a sessão das 13h35 tem um stint de UMA volta (o caso da queixa)
+  ok   Replay do stint: ok
+  ok   1º quadro do replay: Frenagem ok, com a volta do stint e trechos (sem «nenhuma volta fechada»)
+  ok   1º quadro = a casa da TV do navegador sobre a sessão inteira (igual número a número)
+  ok   sem o zero do box (13h35): o gráfico da Frenagem não leva linha de G (só km/h)
+  ok   controle: com o zero do box (11h19) o gráfico continua com a linha de G
+  ok   tocando 10 min de replay (passa pelo loop do stint): a Frenagem nunca apaga e o pacote não é reenviado
+  ok   controle: pelo instante do replay (conta antiga), o mesmo começo de stint dá «nenhuma volta fechada»
+  ok   controle: índice feito sem o cérebro (cópia JSON) ainda dá a sessão inteira pela passada de reserva
+  ok   régua: o tique real das 13h35 traz passagem sem «freou» na frenagem (o caso do defeito)
+  ok   freadas: o pacote enxuto do app sempre traz «freou» (cerebro-tv-visoes.js)
+  ok   controle: enxuto sem «freou: !!p.freou» reprova
+  ok   Swift do app lê o tique real das 13h35 inteiro (a Frenagem e as Freadas chegam à tela)
+  ok   controle: com «freou» obrigatório (Swift antigo) o leitor acusa «não leu frenagem»
+14) FRENAGEM «todas as voltas» no app (item 8 do painel 2105): o motor de fundo pinta o MESMO mapa de calor da TV web
+  ok   portas frenagemOutrasPedir e frenagemOutras no pacote
+  ok   antes de ligar o arquivo, o botão não faz nada (false)
+  ok   botão nunca apertado: "null" (a tela não pinta calor)
+  ok   ao vivo: o GET saiu pelo pedir do Swift (pacote pelado, sem fetch)
+  ok   régua: ao vivo, o arquivo de teste tem freadas de outra sessão (o mapa não é vazio por cegueira)
+  ok   ao vivo: app = TV web (texto e pontos de cada trecho, número a número)
+  ok   mesma versão de novo: só a versão (sem reenviar os pontos)
+  ok   régua: replay da 11h19 montado
+  ok   replay da 11h19: app = TV web e a 11h19 não aparece no mapa
+  ok   controle: ao vivo a 11h19 ESTAVA no mapa (o filtro da sessão da tela é o que tira)
+  ok   Swift do app lê o mapa de calor inteiro (27 pontos) e a resposta «só versão»
+  ok   controle: campo obrigatório que o cérebro não manda (freou) faz o leitor acusar
+  ok   tela: botão focável «todas as voltas», bolhas laranja .24 e eixos com o calor (TelaFrenagem.swift)
+  ok   modelo: lê o mapa 1×/s só com a Frenagem aberta e o botão ligado; o aperto pede a carga (ModeloTV.swift)
+  ok   controle: tela sem as bolhas reprova
+  ok   controle: modelo lendo o mapa em toda visão reprova
+
+RESULTADO: 146 ok, 0 falhas — APROVADO
+ok   LinhaCurva existe
+ok   sub/brilho/linhaPerda achados
+ok   sem texto «passando agora» no quadro
+ok   trecho de agora = fundo preto sólido
+ok   sem degradê dourado no trecho de agora
+ok   barrinha amarela do lado continua
+ok   letras sem cor nova (nome segue CorG.texto)
+ok   título «Melhor oportunidade de melhorar» presente
+ok   título em azul da aceleração (CorG.acel)
+ok   controle (código antigo reprova): sem texto «passando agora» no quadro
+ok   controle (código antigo reprova): trecho de agora = fundo preto sólido
+ok   controle (código antigo reprova): sem degradê dourado no trecho de agora
+ok   controle (código antigo reprova): título em azul da aceleração (CorG.acel)
+
+RESULTADO: 13 ok, 0 falha
+1. a casa da TV e a conta dão o mesmo pacote; números da gravação de 31/10 (Curva 2, V3)
+  ok  pacote ok, 7 curvas na ordem da pista
+  ok  criarFrenagemDaSessao = analisarFrenagemPorTrecho(página da gravação acabada)
+  ok  ao vivo (parada de 10,7 s ainda não contada): casa = conta ao vivo, e V4 ainda não é resfriamento
+  ok  V3 Curva 2: pisou 38,2 m a 162,7 km/h (a TV mostra 38 m · 163 km/h)
+  ok  V3 Curva 2: rolagem 1,72 s em 47 m, nível perda (a TV mostra 1,72 em vermelho)
+  ok  V3 Curva 2: saída 112,0 km/h e 9,60 s = melhor saída e melhor tempo do trecho
+  ok  V4 (resfriamento) não vira «melhor» em trecho nenhum
+2. tranco de 1–2 leituras não vira pico (mediana de 5)
+  ok  V2 Curva 2 real: pico filtrado −0,78 G, cru −0,83 G (pulso de 5 leituras, não tranco)
+  ok  tranco de 1 leitura(s) a −1,20 G: entra no cru, o pico filtrado não muda (−0,78)
+  ok  tranco de 2 leitura(s) a −1,20 G: entra no cru, o pico filtrado não muda (−0,78)
+  ok  controle: sem a mediana o tranco de 1 leitura vira o pico (−1,20) — a régua de cima reprovaria
+3. ponto de frenagem: régua única da casa (FREOU_NO_PONTO_M = 5 m, erro 10 de 07/11)
+  ok  IGUAL_M = FREOU_NO_PONTO_M = 5 e o pacote leva igual.m = 5
+  ok  toda comparação: foraDoPonto = |Δ pisada| > 5 m
+  ok  régua ligada em 31/10: há comparação fora do ponto e há no ponto
+  ok  controle: com 3 m o pacote diz igual.m = 3 (a régua de cima reprova)
+  ok  fronteira da régua única: 5 m e −5 m no ponto, 5,1 m e −5,1 m fora, sem número = sem veredito
+  ok  a conta decide vsSaida e vsTempo pela régua única (freouForaDoPonto), nas 2 comparações
+  ok  controle: conta com 3 m escrito à mão no vsTempo reprova a régua de cima
+4. tendência só com 25 passagens válidas (abaixo disso é observação)
+  ok  mínimo da regra = 25 voltas válidas (ordem do Flávio, 09/11)
+  ok  31/10 (3 válidas): sem tendência, sem número
+  ok  24 passagens válidas: ainda observação
+  ok  25 passagens válidas: tendência com número
+6. leitura dos 2 gráficos de ponto (painel p1fast-frenagem-graficos-2105): veredito, faixa-alvo, comparação, força, pior rolagem, banda
+  ok  faixa-alvo = pisada do melhor tempo e da melhor saída ± 5 m (régua única), e naFaixa bate com ela
+  ok  Curva 2 de 31/10: faixa 33,2 a 43,2 m (V3); Curva do Placar junta V3 e V2: 20,9 a 48,8 m
+  ok  controle: faixa com 3 m escritos à mão reprova a régua de cima
+  ok  comparação de cada volta: contra o melhor tempo (o próprio melhor tempo contra a melhor saída), pela régua única
+  ok  Curva 2: «V2 × V3: freou 13 m antes · −2,0 km/h · +0,28 s» (o exemplo do painel)
+  ok  régua ligada: há comparação «no ponto» e «fora do ponto»
+  ok  a conta da comparação chama a régua única (freouForaDoPonto(dm))
+  ok  controle: comparação com 3 m escritos à mão reprova a régua de cima
+  ok  força da bolinha = |intensidade| ÷ 0,8 G (0 a 1)
+  ok  pior rolagem = a que mais custou entre atenção/perda (Curva 2: V4 1,44 s)
+  ok  rolagens todas normais (troca de pedal): nenhum anel vermelho
+  ok  controle: anel também na rolagem normal reprova a régua de cima
+  ok  última volta do trecho = a maior volta que freou nele (Curva "S" de 31/10: V3)
+  ok  31/10 (3 válidas): sem banda, faltam 22, veredito «observação, não regra»
+  ok  24 válidas: sem banda, faltam 1, observação
+  ok  25 válidas: banda de 13 pontos (lo ≤ reta ≤ hi), faltam 0, veredito «Tendência (25 voltas)»
+  ok  controle: banda com 3 voltas (sem a trava do mínimo) reprova a régua de cima
+5. a TV do navegador só pinta o que o pacote diz
+  ok  Frenagem da TV: pisada pelo foraDoPonto e régua do pacote
+  ok  controle: a TV de antes da régua única (09/11, 3 m na tela) reprova
+  ok  TV web: os 2 gráficos do ponto pintam veredito, faixa, pior rolagem, força, comparação, banda e «faltam» do pacote
+  ok  controle: a TV web de antes dos gráficos novos (09/11 ~21h) reprova
+  ok  app da Apple TV: os mesmos 2 gráficos, com os mesmos campos do pacote
+  ok  controle: o app de antes dos gráficos novos reprova
+  ok  TV web: botão «todas as voltas» liga a peça única e pinta o calor do pacote dela
+  ok  controle: a TV web de antes do botão reprova
+  ok  app da Apple TV: o mesmo botão e o calor do mesmo trecho
+  ok  controle: o app de antes do botão reprova
+7. botão «todas as voltas» (item 8): outras sessões viram MAPA DE CALOR, sem mexer na leitura da sessão da tela
+  ok  antes do botão: nada baixado, texto vazio
+  ok  baixou as 3 sessões do arquivo, a mais nova primeiro; a gravação de DEV (21-06) ficou de fora
+  ok  a sessão da tela NÃO entra no mapa de calor
+  ok  cada ponto do mapa = a pisada que a própria tela daria naquela sessão (mesma conta)
+  ok  contagem: 27 passagens que freiaram, em 1 sessões; texto do botão bate
+  ok  Curva 2 no mapa: V3 da 11h19 pisou em 38,2 m (o mesmo número que a tela dá quando a 11h19 está na tela)
+  ok  só quem freou entra (toda pisada é número)
+  ok  rótulo da sessão em Brasília: «31/10 13h35»
+  ok  a leitura da sessão da tela (tendência, veredito, faixa, melhor) não muda nada com as outras carregadas
+  ok  apertar de novo não baixa nada outra vez
+  ok  trocou a sessão da tela: a nova sai do mapa, sem baixar de novo
+  ok  sem freada nas outras: o texto diz «nenhuma outra sessão do arquivo freou na pista (3 lidas)»
+  ok  sessão quebrada: as outras seguem, o erro fica registrado
+  ok  lista do arquivo falhou: texto «não deu para ler o arquivo: sem rede»
+  ok  régua do «sessão da tela fora»: conta do repositório passa
+  ok  controle: sem o filtro da sessão da tela, a régua reprova
+  ok  régua do «só quem freou»: conta do repositório passa
+  ok  controle: extrato sem o filtro «freou» reprova
+  ok  o botão repinta a tela a cada sessão lida
+
+68 ok, 0 falhas
+1. gravação 31/10: uma curva por trecho da Frenagem, custo em segundos
+  ok  pacote ok, sem motivo
+  ok  uma curva por trecho da Frenagem, na mesma ordem
+  ok  régua de empate = IGUAL_S da Frenagem (0,04 s, uma leitura do RaceBox)
+  ok  régua viva: a gravação tem passagens medidas em todas as curvas
+2. custo de cada passagem = tempo da entrada até a pisada mais cedo da seguinte (refeito do perfil)
+  ok  custo de todas as 28 passagens medidas bate com a régua (±0,002 s)
+  ok  curva + reta = custo total (±0,002 s)
+  ok  última curva vai até a linha de chegada
+  ok  controle: janela que para na linha de entrada da seguinte → a régua do custo reprova
+3. menor custo, empate (≤ 0,04 s) e quanto a última volta deixou
+  ok  menor custo e diferença de cada volta = régua; descartada nunca é «melhor»
+  ok  régua viva: 31/10 tem passagem entre 0,04 e 0,1 s acima da melhor
+  ok  controle: empate escrito com 0,1 s à mão → a régua do empate reprova
+  ok  «a última volta deixou X s» = soma da régua (±0,01 s)
+4. prioridade: peso da saída × mediana das curvas da pista (folga ±15%)
+  ok  peso da saída medido em todas as curvas com volta válida
+  ok  peso = tempo da reta ÷ km/h média da reta (V da melhor, ordem de grandeza 0,01–0,3 s por km/h)
+  ok  prioridade = régua da mediana ±15%
+  ok  controle: prioridade por terços puros (1ª versão) → a régua reprova
+5. estudo 31/10: o que a tela mostra
+  ok  Placar: V2 menor custo, V3 em empate
+  ok  Bruxa e Reta Oposta = «o tempo na curva manda»
+  ok  demais curvas = equilíbrio
+  ok  3 voltas válidas < 25: «observação, não regra», sem curva de tendência
+  ok  faixa observada = pisada da melhor ± 5 m
+6. mapa da pista
+  ok  ponto ideal no mapa = posição da pisada da melhor no perfil (±0,2)
+  ok  cada curva tem cartão de tendência com as voltas válidas em ordem
+7. B · mapa de compromisso
+  ok  linha zero passa pela melhor: curvaS = c + peso × saída
+  ok  controle: linha de custo com o sinal da saída trocado → a régua reprova
+  ok  km/h que pagam 1 s = 1 ÷ peso
+8. tendência (25 passagens) numa página sintética
+  ok  mínimo da regra = 25 voltas válidas (ordem do Flávio, 09/11 23h4x; era 8)
+  ok  vale em 40 m: tendência vale, forma «vale», ponto ideal 40 m
+  ok  faixa ideal cerca os 40 m e fica dentro das pisadas
+  ok  veredito diz «Ponto ideal 40 m»
+  ok  custo que só cai com pisada mais tarde: «ainda ganha freando mais tarde»
+  ok  controle: com 24 válidas a tendência NÃO vale (regra da casa, 25)
+9. casa da TV (criarPontoIdealDaSessao) e o botão
+  ok  a casa entrega a mesma conta da gravação (menor custo e prioridade por curva)
+  ok  sem frenagem nova, a casa devolve o mesmo pacote (não refaz a conta)
+  ok  botão «Ponto ideal» = tecla 3, logo depois da Frenagem
+  ok  sem frenagem: pacote vazio com o motivo, sem número inventado
+10. quadro B: curva mais rápida à direita, saída mais forte em cima (web desenhada de verdade + app pela fonte)
+  ok  web: em toda curva, quem passou mais rápido na curva fica mais à DIREITA e quem saiu mais forte fica mais em CIMA
+  ok  web: a frase «melhor ↗» fica no canto de cima à direita e o eixo diz «curva rápida →»
+  ok  controle: o eixo antigo (curva rápida à esquerda) reprova a régua de cima
+  ok  app: o mesmo eixo invertido e as mesmas frases da web
+  ok  controle: o app com o eixo antigo reprova
+11. Calor (todas) | 5 melhores (as de menor custo): conta + tela web com 60 passagens sintéticas
+  ok  5 melhores = 5 (fonte única na conta)
+  ok  cada curva com 60 passagens: a conta entrega as 5 de MENOR custo, da melhor para a 5ª, e conta as válidas
+  ok  controle: a conta pegando as 5 PIORES reprova a régua das 5
+  ok  B das 5: enquadramento só delas, cercando as 5
+  ok  A e B: Calor desenha TODAS as passagens (+ a melhor cheia); 5 melhores desenha só as 5
+  ok  cartões do mapa: Calor = faixa com todas as passagens («N passagens»); 5 melhores = as 5 voltas
+  ok  tabela: as 5 melhores em ordem, título «5 DE 60»
+  ok  A (5 melhores): nenhum rótulo por cima de outro, em nenhuma curva
+  ok  controle: A desenhando todas no modo 5 melhores reprova
+  ok  controle: tabela sem «5 DE N» reprova
+  ok  controle: rótulo sem procurar vaga (fica na altura da bolinha) reprova
+  ok  app: camadas (abre no Calor; A, B, mapa e tabela pelas 5 da conta; rótulo do A procura vaga)
+  ok  controle: app com a tabela de TODAS as passagens reprova
+  ok  controle: app abrindo em «5 melhores» reprova
+12. Rolagem · onde focar (ranking pela mediana) + posições arrastadas no mapa
+  ok  ranking: por curva a MEDIANA da rolagem das válidas que frearam, maior primeiro, traço = última volta; soma = volta típica
+  ok  31/10: o pacote do Ponto ideal leva o ranking (7 curvas medidas, a maior = CURVA DO PLACAR)
+  ok  controle: ranking pela MÉDIA (em vez da mediana) reprova
+  ok  controle: ranking com a MENOR rolagem em cima reprova
+  ok  painel: uma linha por curva na ordem do ranking, barra maior em cima, meta desenhada, traço longe do número
+  ok  controle: escala que encosta no número (versão de 10/11 00h40) reprova
+  ok  mapa: cartão e painel ficam onde ele soltou e o enquadramento é o MESMO de antes do arrasto (o mapa não reescala)
+  ok  controle: quadro calculado das posições arrastadas (o mapa pulava ao soltar) reprova
+  ok  fonte única das posições: web/command-box/layout-ponto-ideal.json no formato {cartoes, rolagem, em}
+  ok  app: painel da rolagem pelo pacote, mesmo quadro fixo da web e posições do MESMO arquivo (levado no pacote do app)
+  ok  controle: app com o quadro das posições arrastadas reprova
+  ok  controle: app sem o arquivo de posições no pacote reprova
+  ok  TV web: posições buscadas pelo endereço por extenso (o montador do p1box leva o arquivo)
+  ok  controle: fetch por variável (como no 1º pacote de 10/11) reprova
+13. 5 últimas: conta (régua própria) + tela web com 60 passagens sintéticas
+  ok  cada curva com 60 passagens: as 5 últimas VÁLIDAS medidas, da mais antiga para a mais recente
+  ok  31/10 (3 válidas): as últimas = as que existem
+  ok  controle: a conta pegando as 5 PRIMEIRAS reprova
+  ok  B das 5 últimas: enquadramento cerca as 5 e a melhor
+  ok  A e B: as 5 últimas + a melhor (referência verde); tabela «ÚLTIMAS» com as 5 da mais antiga para a mais recente
+  ok  quadros do mapa no modo 5 últimas: as 5 voltas de cada curva
+  ok  TV web: tela única — a visão não oferece mais as camadas (Calor | 5 melhores | 5 últimas | Ideal teórico) nem o mapa da pista
+  ok  controle: a lista de camadas de volta na visão da TV web reprova
+  ok  controle: o mapa da pista de volta na visão da TV web reprova
+  ok  controle: tabela das 5 melhores no modo 5 últimas reprova
+  ok  app: botão «5 últimas» como camada; A e B com as listas + a melhor; tabela «ÚLTIMAS» ou «MELHORES + ÚLT.» pela lista da conta
+  ok  controle: app com a tabela das 5 melhores no modo 5 últimas reprova
+  ok  controle: app que deixa desligar as 3 camadas de passagens reprova
+  ok  fonte da régua: a conta devolveu um G ideal que vale (topo, faixa, curva, última)
+  ok  app: struct GIdeal declara cada campo que a conta devolve (21 campos)
+  ok  controle: GIdeal sem o campo kmhTopo reprova
+  ok  controle: Ultima sem o campo ganhoKmh reprova
+  ok  app: camada Ideal = G × saída (nada no A; B linha da saída ideal; mapa ◆ G ou ◆ n/5; cartão; linha IDEAL)
+  ok  controle: app que ainda lê t.teorico reprova
+  ok  controle: losango de volta no A reprova
+  ok  controle: B com a linha mesmo aprendendo (sem exigir vale) reprova
+  ok  cor do ideal teórico: vermelho #FF5A4E igual na web e no app
+  ok  controle: app que volta ao dourado reprova
+  ok  controle: linha IDEAL da tabela web em dourado reprova
+
+14. fora de dia de pista: o último dia gravado, sessões juntas
+  ok  régua: 31/10 tem sessão com volta fechada
+  ok  abre no DIA mais recente com as sessões que têm volta (régua: DIA 31/10 · 2 sessões)
+  ok  o dia junta as voltas de todas as sessões (régua: 5 voltas, renumeradas V1…Vn sem repetir)
+  ok  cada curva tem a SOMA das passagens válidas de cada sessão sozinha
+  ok  «é o que tiver»: com menos de 5 passagens, as 5 últimas e as 5 melhores são as que existem
+  ok  dia mais novo primeiro: a lista da procura começa em 31/10 e o 24/10 (fictício) vem depois
+  ok  não baixa além do necessário: só as sessões de 31/10, nenhuma do dia antigo
+  ok  versão: lida com a mesma versão não traz o pacote de novo
+  ok  a mais nova não baixa: o dia abre com as que restam (T14-1)
+  ok  dia mais novo sem conta: abre no dia anterior («SESSÃO 24/10 · 11h19»)
+  ok  nenhum dia dá conta: fase «nada» com o motivo (a tela diz, não fica «aguardando» para sempre)
+  ok  controle: procura do dia mais ANTIGO primeiro abre o 24/10 → a régua reprova
+  ok  controle: o dia só com a última sessão (sem juntar) → a soma por curva não bate e a régua reprova
+  ok  app: com o pré-carregamento em curso, abre no MESMO dia da TV web (DIA 31/10 · 2 sessões, mesmas passagens por curva)
+  ok  régua: a sessão mais nova de 31/10 tem volta (é a que o pré-carregamento traz primeiro)
+  ok  app: pedida no meio do pré-carregamento, a sessão que está chegando é ESPERADA (SESSÃO 31/10 · 13h35)
+  ok  controle: sem esperar a sessão que já está chegando, o app não abre SESSÃO 31/10 · 13h35 → a régua reprova
+  ok  TV web: sem conta ao vivo e fora do replay, usa criarPontoRecente com pontoIdealDoDia e o selo vem pronto da peça
+  ok  app: motor de fundo expõe pontoRecente pela MESMA peça e pontoIdealDoDia; modelo usa o ao vivo quando tem conta e senão o dia recente
+
+15. ideal teórico: topo da parábola saída × G no miolo
+  ok  G no miolo de cada passagem válida de 31/10 = a régua (média do |G lateral| ≥ 85% do maior, ±0,03)
+  ok  controle: G no miolo pelo MAIOR → a régua reprova
+  ok  o pacote não traz mais a conta de pedaços reais (campo teorico some)
+  ok  dia 31/10: cada curva conta as passagens válidas com G e saída; com menos de 5 = «aprendendo» (faltam 5 − n), sem topo
+  ok  ideal plantado (topo 1,12 G, 98 km/h): a conta acha o topo, a faixa ±0,07 G e diz que a última (1,25 G) passou do ponto
+  ok  controle: 4 voltas → «aprendendo», sem topo (o mínimo é 5)
+  ok  controle: parábola que abre para cima (sem topo) → não inventa ideal
+  ok  caminho infeliz: sem passagens → aprendendo, nunca quebra
+
+16. camadas juntas na tela web (Calor + listas + Ideal teórico)
+  ok  Calor + 5 melhores: calor de todas + pontos das 5; 5 melhores + 5 últimas: pontos da união (A e B, 60 passagens)
+  ok  controle: com 5 melhores ligada, as 5 últimas ignoradas → a régua reprova
+  ok  tabela com 5 melhores + 5 últimas: as 5 melhores e as últimas que faltam, sem repetir
+  ok  Ideal ligado: 31/10 «aprendendo: n de 5» (nada no A/B); ideal plantado → linha da saída ideal no B, G/saída/faixa/onde a última ficou e linha IDEAL; desligado, nada
+  ok  mapa: «◆ n/5» em cada curva aprendendo (nenhum losango no traçado); desligado, nenhum
+  ok  controle: B sem a linha da saída ideal → a régua reprova
+  ok  a conta de pedaços reais saiu da tela (nenhuma peça «pisada/entrada/freio» com volta de origem)
+
+127 ok, 0 falhas
+  ok  gravações reais de 31/10 presentes (3)
+  ok  faixa traz a linha fina (fina.casas = FAIXA_FINA = 1000)
+  ok  melhor fina cobre ≥ 98% da volta em km/h e em G
+  ok  G da manhã vem do acelerômetro (zero do box)
+  ok  régua do traço vem do cérebro: gCheio 1,2 e freioG = SOLTOU_G (−0,1)
+  ok  km/h e G de cada casa = média dos pontos do RaceBox nela (≥ 20 casas, ±0,1 km/h e ±0,01 G)
+  ok  7 freadas da melhor volta
+  ok  toda freada tem ≥ 3× mais pontos na linha fina que na faixa grossa
+  ok  em toda freada a força varia (pico ≤ −0,5 G e variação ≥ 0,3 G) — não é reta
+  ok  meio da volta: atual fina só até o carro (casas depois de ate vazias) e ate ≈ cursor
+  ok  CONTROLE tarde sem zero: G da melhor vem da velocidade (gFonte = velocidade) e ainda varia na freada
+  ok  buraco de 2 casas: reta entre os vizinhos (110 → 120 km/h, 120)
+  ok  CONTROLE: buraco de 10 casas fica vazio (não inventa linha)
+  ok  TV web: atual e melhor desenhadas por fxLinhaForca (fi.atual / fi.melhor)
+  ok  TV web: largura e opacidade do traço em estilo inline (o CSS não passa por cima)
+  ok  app: Cerebro.swift decodifica fina (casas, gCheio, freioG, melhor, atual)
+  ok  app: TelaGeral desenha linhaForca(fa, fi, tracoAtual) e linhaForca(fm, fi, tracoMelhor), q = |G|/gCheio em oitavos
+  ok  pacote do cérebro do app já leva a linha fina (reempacotado)
+  ok  cérebro: fina.melhor.fase com 1000 letras F/A/R/.
+  ok  cada freada da melhor volta cai num pedaço F da barrinha
+  ok  volta real: aceleração domina, freada aparece, rolagem existe mas é pouca (reta em alta NÃO é rolagem)
+  ok  freio claro (G ≤ −0,15) é F em ≥ 97% das casas (régua faseDe)
+  ok  cérebro: fina.atual.fase também vem
+  ok  CONTROLE: G +0,3 o tempo todo = só A
+  ok  CONTROLE: G 0 com velocidade parada (reta em alta) = A, não rolagem
+  ok  CONTROLE: G 0 com a velocidade caindo 5 km/h/s = R (rolagem)
+  ok  CONTROLE: 1 casa de freio solta no meio da aceleração (ruído) fica A
+  ok  CONTROLE: 10 casas de freio = F de verdade
+  ok  CONTROLE: sem leitura = «.»
+  ok  régua única: fasesDaLinha usa faseDe (freio −0,10 = F)
+  ok  TV web: área da força saiu (fxForca/fxCorridasFreio/FR0/fx-forca)
+  ok  TV web: barrinhas fxBarraFase(fi.melhor, FM) e fxBarraFase(fi.atual, FA)
+  ok  app: área da força saiu (corridasDoFreio/FR0)
+  ok  app: barraFase(fi.melhor, FM) e barraFase(fi.atual, FA) pela fase do cérebro
+  ok  app: Cerebro.swift decodifica a fase
+  ok  app e TV web: mesma geometria (V1 64, FM 66,5–70,5, FA 72–76, D 78–97)
+  ok  traço: a MESMA tabela (largura e opacidade, freada e fora) na TV web e no app
+  ok  TV web: barrinha da melhor desenha os pedaços de freada e aceleração
+  ok  CONTROLE: barrinha sem fase não desenha nada
+  ok  melhor: o traço da freada engrossa e afina (≥ 4 freadas com 2+ viradas aperta/alivia)
+  ok  melhor: freada forte engrossa de verdade (≥ 2,9 px = 1,4 + 3,0 × ½)
+  ok  CONTROLE: fora da freada a melhor é uniforme (1,4 px, 0,8)
+  ok  atual: freio cheio = 7,0 px e opacidade 1; freio leve (0,12 G) ≈ 2,3 px e ≈ 0,52
+
+node-smoke-tv-faixa-fina: 43 ok, 0 falha(s)
+rc=0

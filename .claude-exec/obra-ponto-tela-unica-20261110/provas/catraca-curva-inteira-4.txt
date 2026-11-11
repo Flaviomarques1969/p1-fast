@@ -1,0 +1,166 @@
+
+> p1-fast@0.1.0 smoke:tv-curva-inteira
+> node tests/node-smoke-tv-curva-inteira.mjs
+
+1. gravação de 31/10 11h19 (caminho da tela do replay)
+  ok  o Ponto ideal e a Frenagem têm pacote (senão a prova não mede nada)
+  ok  uma linha por curva do Ponto ideal, na mesma ordem
+  ok  a régua mede todas as curvas (controle da régua: nenhuma ficou de fora por cegueira)
+  ok  referência, passagens, pernas, comparadas, típica e elo = a régua refeita por outro caminho
+  ok  freada + meio + saída = total, em toda passagem (21)
+  ok  o total de cada passagem = a diferença de custo que o Ponto ideal mostra (deltaS)
+  ok  a passagem de referência perde zero nas 3 pernas
+  ok  volta descartada no Ponto ideal não entra
+  ok  limites em ordem na pista: início ≤ soltou ≤ retomada < fim
+  ok  soma da volta = soma das típicas da régua
+  ok  as 3 maiores perdas = as da régua, da maior para a menor
+  ok  toda perda do top tem leitura de ação escrita
+  ok  observação × regra: menos de 25 passagens = observação, com quantas faltam
+  ok  série do gráfico: a referência fica em zero e cada comparada FECHA na perda total dela
+  ok  mapa: as 3 pernas de cada curva têm traçado e emendam (o fim de uma é o começo da outra)
+  ok  a tela não refaz a conta a cada repintura: mesmo pacote de entrada → o MESMO objeto
+  ok  sem pacote do Ponto ideal ou da Frenagem: diz o motivo, não inventa
+2. controles (conta errada de propósito → a régua reprova)
+  ok  CONTROLE limite da freada trocado (pisada no lugar de «soltou»): reprova nas pernas
+  ok  CONTROLE referência contada entre as comparadas: reprova
+  ok  CONTROLE perna inflada em 0,05 s: a soma das pernas deixa de dar o total
+3. casos montados
+  ok  melhor sem retomada: a curva fica fora e diz por quê
+  ok  melhor sem retomada: as outras curvas seguem iguais e a soma conta uma curva a menos
+  ok  melhor sem retomada: a régua concorda (não mede a curva)
+  ok  passagens iguais à melhor: a prova mede (pacote ok, com comparadas)
+  ok  passagens iguais à melhor: nenhuma perna perde, nenhum elo, top vazio
+  ok  CONTROLE ruído virando elo: com o limite do ruído desligado, as mesmas passagens iguais ganham elo
+  ok  passagens iguais: a tela diz «no ritmo da melhor» e não aponta foco
+  ok  30 passagens: a prova mede (todas as curvas, 25 ou mais válidas)
+  ok  30 passagens: comparadas = as 5 últimas válidas sem a referência; vira regra
+  ok  30 passagens: pernas, típica e elo = a régua
+  ok  30 passagens: o gráfico leva só a referência + as comparadas (não vira bagunça)
+4. desenho (curva-inteira-tela.js): «Onde o tempo vaza» e ligação na TV web
+  ok  desenho: nenhuma curva sai com NaN/undefined
+  ok  desenho: toda etiqueta abre e fecha em todas as curvas (div, svg, span, b, i, small, button, g, p, em, strong, u, style, defs, clipPath, linearGradient, filter)
+  ok  CONTROLE das etiquetas: uma tela com um <div> a mais é acusada
+  ok  vaza: a soma da volta e as 3 pernas na tela são as do pacote (+3,40 s = +0,70 +0,31 +2,39)
+  ok  vaza: uma linha de foco por perda do top, na ordem do pacote, com o pedaço, o tempo e a leitura; a curva escolhida fica marcada
+  ok  vaza: o bloco «curva escolhida» traz as 3 pernas típicas dela, o pedaço que mais custa, a leitura e a ressalva — em curva dentro do top (3) e fora (4)
+  ok  vaza: com 3 voltas a ressalva diz «observação, não regra» em toda curva
+  ok  vaza: com 30 passagens a ressalva vira «Regra: n passagens válidas» e a caixa = o pacote
+  ok  CONTROLE: «curva escolhida» mostrando a soma da volta no lugar das pernas da curva → a régua reprova
+  ok  CONTROLE: linhas de foco fora da ordem do pacote → a régua reprova
+  ok  desenho: sem pacote → aviso, não tela quebrada
+  ok  desenho: o mapa que a TV ainda manda (ctx.mapa) não muda a tela, e o estilo da caixa nasce uma vez só
+  ok  desenho: as 3 caixas da tela estão lá (formato da freada · onde o tempo vaza · rolagem)
+  ok  a tela só desenha: o módulo do desenho não importa conta nenhuma
+  ok  TV web: conta e desenho importados pelo endereço por extenso (o montador do p1box só leva o que acha assim)
+  ok  TV web: TELA ÚNICA — a visão Ponto ideal é só a Curva inteira (sem camadas/Calor, sem mapa da pista, sem botão para alternar, sem ?curva=)
+  ok  CONTROLE: a lista de camadas (Calor…) de volta na visão → a régua reprova
+  ok  CONTROLE: o mapa da pista de volta na visão → a régua reprova
+  ok  CONTROLE: o botão «Curva inteira» de volta na visão → a régua reprova
+  ok  CONTROLE: ?curva= de volta no endereço → a régua reprova
+  ok  CONTROLE: um segundo caminho para a Curva inteira (tela com modo) → a régua reprova
+  ok  CONTROLE: as mesmas palavras só em comentário NÃO reprovam (a régua lê código)
+  ok  TV web: a conta chega pela casa (curvaInteiraDoPacote) com a página e o pacote da Frenagem — a tela não calcula
+5. formato da freada (força = G longitudinal com o sinal trocado; série e marcos do pacote da Frenagem)
+  ok  forma alisada (a espessura do sólido): em todo ponto desenhado = a média da força medida a até 6 m de cada lado, sobre a série inteira da Frenagem, e nos marcos também (2271 pontos)
+  ok  CONTROLE forma alisada com outra janela (2 m no lugar de 6 m de cada lado): reprova
+  ok  CONTROLE forma alisada DEPOIS do corte da janela (a borda da janela muda a forma): reprova
+  ok  formato da freada: a régua mede (toda curva com a melhor e ao menos 1 comparada; 21 passagens, 2271 pontos de força)
+  ok  formato da freada: melhor, feita, janela, série de força, marcos, medidas e diferença = a fonte (Frenagem e Ponto ideal)
+  ok  ideal teórico: toda curva repassa o ponto do Ponto ideal sem mexer (na gravação de 31/10: 3/5 3/5 3/5 3/5 3/5 3/5 3/5 voltas válidas = aprendendo)
+  ok  força para cima = freio: o pico de toda passagem desenhada é positivo e passa da guia da pisada; guias 0 < soltou < pisou
+  ok  CONTROLE sinal da força não trocado (freio para baixo): reprova na série
+  ok  CONTROLE a melhor entrando como feita: reprova (desenhadas e feita)
+  ok  CONTROLE marco do pico posto no metro da pisada: reprova no pico
+  ok  CONTROLE gráfico começando em cima da pisada (sem os 30 m de antes): reprova na janela
+  ok  CONTROLE ideal teórico dado como valendo com menos de 5 voltas: reprova no repasse
+  ok  comparada sem freada medida: sai do gráfico e a feita passa a ser a comparada anterior
+  ok  sem a série de força de uma curva: as pernas seguem medidas, o formato diz que não tem o que desenhar e a tela não quebra
+  ok  30 passagens: a prova da freada mede (7 curvas com formato, 42 passagens conferidas)
+  ok  30 passagens: o formato da freada = a fonte e leva no máximo a melhor + 5 comparadas (o gráfico não vira bagunça)
+  ok  30 passagens: o ideal teórico passa a valer (3 curvas com G e saída do topo; 4 ainda «sem topo») e o pacote = o do Ponto ideal
+  ok  30 passagens: o desenho leva UMA barra da melhor e UMA da feita (as outras comparadas ficam nos botões, um por comparada), sem NaN
+  ok  30 passagens: o nome FEITA e os 5 botões das comparadas são irmãos no mesmo bloco (um fluxo só, sem caixa no meio)
+  ok  estilo: a linha da FEITA quebra em linhas equilibradas (o lado esquerdo segue numa linha só)
+  ok  CONTROLE: a regra antiga (FEITA numa linha só, sem quebra) → a régua reprova
+6. desenho do formato da freada (sólido da feita + contorno da melhor, botões, marcos, 5 números, ideal teórico)
+  ok  desenho da freada: em toda curva a forma cheia é a FEITA, o contorno verde e a casca de vidro são a MELHOR, e há um botão por comparada com a feita marcada
+  ok  desenho da freada: PISOU · PICO · SOLTOU da melhor e da feita (metro, força e velocidade) = os medidos do pacote
+  ok  desenho da freada: os 5 números (pisou · ataque · pico · no freio · vel. mínima) mostram a diferença e melhor → feita do pacote (29 diferenças com número)
+  ok  desenho da freada: toda curva traz a linha IDEAL TEÓRICO DA CURVA em vermelho #FF5A4E com o estado do pacote («aprendendo: n de 5» nas 7 curvas de 31/10) e a linha antiga não volta
+  ok  desenho da freada: diz que a espessura é a força (G), alisada em 12 m, as guias de PISOU e SOLTOU e que o carro não grava pressão de pedal
+  ok  CONTROLE: rótulo do ideal teórico em dourado (a cor antiga) → a régua reprova
+  ok  CONTROLE: o número do SOLTOU mostrando o metro da pisada → a régua reprova no marco
+  ok  CONTROLE: o ATAQUE mostrando a diferença do tempo no freio → a régua reprova no número
+  ok  desenho da freada: com o ideal valendo, a linha mostra o G no miolo, a saída, a faixa e onde a última volta ficou = o pacote (3 curvas); sem topo, diz que não formou (4)
+  ok  CONTROLE: linha do ideal mostrando a saída no lugar do G → a régua reprova
+  ok  desenho da freada: escolher outra volta (ctx.feita) troca a feita na forma, nos marcos, nos números e no botão marcado; a melhor não muda
+  ok  desenho da freada: pedir como feita a própria melhor ou uma volta que não existe cai na feita do pacote
+  ok  sem outra passagem com freada: o sólido cheio é a MELHOR (verde), sem forma nem botão de feita, 3 marcos, e a tela diz que não há com quem comparar
+  ok  nome: em nenhuma curva a tela chama a melhor passagem (real) de «ideal»; ela aparece como MELHOR V<n>
+  ok  CONTROLE do nome: a régua acusa quando a palavra volta numa passagem real (texto «IDEAL V3» de exemplo) e aceita o nome da aba e a linha do ponto teórico
+7. sólido da freada em pé: espessura = força alisada do pacote em cada metro, mesmo eixo e escala, entrada embaixo
+  ok  a régua leu da tela as 3 medidas de desenho de que precisa (corpo mínimo 0.012 G, folga do anel 0.03, meia largura 0.47)
+  ok  sólido: a espessura em cada metro = a força alisada do pacote, na feita (cheia) e na melhor (contorno), as duas no eixo do tubo (1782 pontos em 14 telas: 7 curvas × cada comparada como feita)
+  ok  sólido: a janela em pé contém a freada de todas as passagens da curva e a régua em cima do tubo diz a escala usada nas duas formas
+  ok  sólido: o risco e o anel de PISOU · PICO · SOLTOU ficam na altura do metro de cada marco e o anel passa por fora da forma ali
+  ok  CONTROLE: sólido de espessura fixa (não acompanha a força) → a régua reprova
+  ok  CONTROLE: a feita desenhada 30% mais grossa que a melhor (escalas diferentes) → a régua reprova
+  ok  CONTROLE: o sólido da feita desenhado com a força de outra volta → a régua reprova
+  ok  CONTROLE: sólido desenhado com a força bruta (serrilhada) no lugar da alisada → a régua reprova
+  ok  CONTROLE: contorno da melhor fora do eixo do tubo → a régua reprova
+  ok  CONTROLE: sólido de cabeça para baixo (entrada em cima) → a régua reprova
+  ok  CONTROLE: sólido cortado antes de ele soltar o freio → a régua reprova
+  ok  CONTROLE: curva da borda inchando entre dois pontos medidos → a régua reprova
+  ok  CONTROLE: risco e anel 5% abaixo do metro do marco → a régua reprova
+8. rolagem · onde focar: o pacote é o MESMO do Ponto ideal e a tela mostra a mediana de cada curva, a última volta e a meta
+  ok  rolagem: o pacote da Curva inteira leva o MESMO objeto que o Ponto ideal (repasse, nenhuma conta aqui)
+  ok  rolagem: a fonte mede (7 curvas com rolagem; em 4 a última volta difere da mediana — senão o controle «última no lugar da mediana» seria cego)
+  ok  rolagem: uma linha por curva, da maior rolagem para a menor, com o nome, o clique na curva certa e só a curva escolhida marcada
+  ok  rolagem: o número e o líquido do tubo = a MEDIANA das voltas válidas da fonte; o traço branco = a última volta; a cor = o nível do pacote
+  ok  rolagem: a meta (0,30 s) no lugar certo da escala, a escala não corta nenhuma curva e a «volta típica» = a soma das medianas (8,1 s)
+  ok  CONTROLE: o líquido do tubo com a última volta no lugar da mediana → a régua reprova
+  ok  CONTROLE: o número da linha com a última volta no lugar da mediana → a régua reprova
+  ok  CONTROLE: linhas da menor rolagem para a maior → a régua reprova na ordem
+  ok  CONTROLE: conta que mexe na ordem do ranking em vez de repassar → deixa de ser o mesmo objeto e a tela reprova na ordem
+  ok  rolagem: sem pacote (ou pacote sem medida) o painel diz «Sem rolagem medida ainda» e a freada e o resumo seguem na tela
+9. tela única fora de dia de pista: a Curva inteira do último dia gravado (31/10, sessões juntas)
+  ok  o dia 31/10 dá conta com mais de uma sessão junta (senão a prova não mede o caso do dia)
+  ok  a casa devolve a origem do pacote do dia: a página (com as voltas do dia) e a Frenagem que o geraram
+  ok  o pacote que o app da Apple TV recebe não mudou: a origem fica de fora dele (mesmo JSON de Ponto ideal + dia)
+  ok  CONTROLE: cópia do pacote do dia e pacote de sessão (não é do dia) → sem origem (a tela avisa em vez de usar página errada)
+  ok  sem pedir (caminho do app da Apple TV), a página do dia NÃO fica guardada na memória e o pacote é o mesmo
+  ok  Curva inteira do DIA: referência, passagens, pernas, comparadas, típica e elo = a régua refeita por outro caminho (5 curvas, 20 passagens)
+  ok  Curva inteira do DIA: em toda curva medida o dia tem mais passagens que a sessão 11h19 sozinha (as sessões entraram juntas)
+  ok  Curva inteira do DIA: curva sem conta sai com o motivo escrito, nunca em silêncio (2 de 7 em 31/10)
+  ok  CONTROLE: a página de uma sessão só com o pacote do dia → a régua do dia reprova (a tela tem de usar a página do DIA)
+  ok  desenho do dia: as 3 caixas (freada · onde o tempo vaza · rolagem) sem NaN
+  ok  TV web: fora de dia de pista a tela única usa a página e a Frenagem do dia (pela casa) e mostra o selo «DIA … · sem carro na pista»
+  ok  CONTROLE: a ligação antiga (sem a Frenagem do dia: só um aviso na tela) → a régua reprova
+10. coluna do meio da tela única: os 2 gráficos da pisada e a faixa das passagens = o pacote do Ponto ideal
+  ok  com o pacote do Ponto ideal a tela nasce em 3 colunas com as 3 peças, nesta ordem, entre a freada e «Onde o tempo vaza»; sem ele, nas 2 colunas de antes
+  ok  a melhor da régua (menor custo; empate → a volta mais antiga) = a melhor do pacote do Ponto ideal, nas 7 curvas da gravação e nas do dia de pista
+  ok  gravação 31/10: voltas, lugar de cada ponto, sentido dos eixos, cores e números da faixa = o pacote do Ponto ideal (21 telas, 126 pontos)
+  ok  30 passagens: o mesmo em dia de pista (42 telas, 776 pontos, até 10 colunas na faixa)
+  ok  30 passagens: a FEITA que não é das 5 melhores nem das 5 últimas entra nas 3 peças, em laranja, no lugar dela (4 telas com esse caso)
+  ok  CONTROLE: gráfico B com o eixo trocado (curva mais rápida à esquerda) → a régua reprova
+  ok  CONTROLE: gráfico A de cabeça para baixo (custar menos embaixo) → reprova
+  ok  CONTROLE: gráfico A com TODAS as voltas (volta de fora das 5 melhores e das 5 últimas) → reprova
+  ok  CONTROLE: ponto do gráfico B com a saída de outra volta → reprova
+  ok  CONTROLE: faixa das passagens com a saída de outra volta → reprova
+  ok  CONTROLE: a melhor sem o verde da legenda → reprova
+  ok  CONTROLE: a FEITA de fora das duas listas sem entrar nas peças (a tela de antes do acerto) → reprova
+  ok  o caso existe: no pacote de antes a feita de fora cabe no enquadramento antigo; na cópia, a saída (ou a curva) dela fica FORA dele (CURVA 01, V26)
+  ok  a FEITA de fora LONGE da caixa: a escala do gráfico B abre até ela, o ponto fica no lugar dela e com folga da borda (saída 6 km/h abaixo: a 15% da borda · curva 0,5 s mais lenta: a 15%)
+  ok  CONTROLE: a FEITA de fora sem a escala abrir até ela (ponto preso na borda) → reprova, na saída e no tempo de curva
+  ok  CONTROLE: a escala abre no tempo de curva e não na saída → reprova
+  ok  CONTROLE: a escala abre na saída e não no tempo de curva → reprova
+  ok  CONTROLE: a escala abre só até encostar na feita, sem folga (ponto cortado pela borda do quadro) → reprova
+  ok  régua dos nomes: os quadros medidos na tela (TV 16:9, média, larga) estão dentro da faixa de tamanhos que a tela promete (340–440–540–660 × 140–172)
+  ok  gravação 31/10: com poucas voltas TODO ponto tem o nome ao lado, sem sair do quadro nem cruzar nada (126 nomes para 126 pontos)
+  ok  30 passagens: nenhum nome sai do quadro nem cruza ponto de outra volta, outro nome, o selo ou o nome do ideal; a melhor e a feita sempre com nome; o nome do ideal sem ponto por baixo (642 nomes para 776 pontos, 18 telas com ideal, 20 tamanhos de quadro)
+  ok  CONTROLE: `rotular` sem olhar os pontos vizinhos → a régua dos nomes reprova (nome em cima do ponto de outra volta)
+  ok  CONTROLE: `rotular` sem olhar os nomes já postos → reprova (nome em cima de nome)
+  ok  CONTROLE: nome do ideal em lugar fixo, sem procurar o lado livre (a tela de antes do acerto) → reprova (ponto por baixo do nome)
+
+149 ok, 0 falhas
+rc=0
