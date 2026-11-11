@@ -39,6 +39,10 @@
 //   CONTROLES: eixo trocado (A e B); volta de fora; valor de outra volta (ponto e faixa); melhor sem verde; feita de fora
 //   que não entra; escala que não abre (as duas, só a saída, só a curva) e que abre sem folga; `rotular` sem olhar os
 //   pontos e sem olhar os nomes; nome do ideal em lugar fixo.
+//   FAIXA DAS PASSAGENS NA TV 16:9 (auditoria 10/11): em dia de pista o rótulo da linha vai sem a unidade, todo número
+//   cabe na própria casa e fica a pelo menos 0,8 de uma letra do vizinho — largura de cada casa refeita pelo que a tela
+//   emite (colunas, letra e respiro do estilo, texto) e por larguras medidas no Chrome sem janela. CONTROLES: a unidade
+//   de volta no rótulo (a tela de antes do acerto); letra de 12 px.
 // Casos montados: melhor sem retomada = curva fora com motivo; passagens iguais à melhor = sem elo; 30 passagens = só as
 // 5 últimas contam e vira regra.
 import { readFileSync, writeFileSync, unlinkSync } from 'node:fs';
@@ -1139,6 +1143,56 @@ console.log('10. coluna do meio da tela única: os 2 gráficos da pisada e a fai
   t('CONTROLE: `rotular` sem olhar os nomes já postos → reprova (nome em cima de nome)', nomesDe(semNomes.htmlCurvaInteira, Cm, piM).erros.some(x => /em cima do nome/.test(x)));
   const idealFixo = await telaMutada([['const L = lugares.find(livre) || lugares[0];', 'const L = lugares[0];']]);
   t('CONTROLE: nome do ideal em lugar fixo, sem procurar o lado livre (a tela de antes do acerto) → reprova (ponto por baixo do nome)', nomesDe(idealFixo.htmlCurvaInteira, Cm, piM).erros.some(x => /por baixo do nome do ideal/.test(x)));
+
+  // ── a faixa das passagens: folga entre os números vizinhos na TV 16:9 ──
+  // AUDITORIA 10/11 (foto + medição no Chrome sem janela): na TV com 10 voltas cada número tinha 33,5 px; as saídas de 5
+  // letras («101,6») ficavam a 3,4 px uma da outra (0,56 de uma letra) e passavam 0,6 px da própria casa, porque o rótulo
+  // «SAÍDA km/h» mandava na largura da 1ª coluna (61,3 px). Em dia de pista (mais de 6 voltas) o rótulo vai sem a unidade
+  // (40,3 px): a casa passa a 35,6 px e a folga a 5,5 px (0,9 de uma letra). A régua refaz a largura de cada casa pelo
+  // que a tela emite — nº de colunas, letra e respiro do estilo, texto de cada casa — e por larguras MEDIDAS na tela.
+  const GRADE_TV = 396;                      // largura da grade da faixa na TV 16:9 (caixa de 430 px) — medido 10/11
+  const ROTULO = { sem: 40.3, com: 61.3 };   // a 1ª coluna em dia de pista, sem a unidade e com «km/h» — medido 10/11, depois e antes do acerto
+  const FOLGA_MIN = 0.8;                     // de uma letra; abaixo disso os números vizinhos se leem colados
+  const faixaDe = (h) => {
+    const kt = h.indexOf('data-ci="pisada-tab"'), tab = kt < 0 ? '' : h.slice(kt, h.indexOf('data-ci="vaza"', kt)), css = (h.match(/<style data-ci="estilo">([\s\S]*?)<\/style>/) || [])[1] || '';
+    const rot = [...tab.matchAll(/<span class="cif-tr">([^<]*)(?:<i>([^<]*)<\/i>)?<\/span>/g)].filter(x => x[1]).map(x => ({ nome: x[1], un: x[2] || '' }));
+    const linhas = ['volta', 'freou', 'saida', 'custo'].map(q => [...tab.matchAll(new RegExp('data-ci-t' + q + '="-?\\d+"[^>]*>([^<]*)</span>', 'g'))].map(x => x[1]));
+    const px = (s, re) => { const m = s.match(re); return m ? +m[1] : NaN; };
+    return { denso: /class="cif-tg denso"/.test(tab), rot, linhas, letra: px(regra(css, '.cif-tg.denso'), /font-size:([\d.]+)px/), respiro: px(regra(css, '.cif-tg>*'), /padding:[\d.]+px 0 [\d.]+px ([\d.]+)px/) };
+  };
+  const rotulosDe = (F) => F.rot.map(r => r.nome + (r.un ? ' ' + r.un : '')).join(' · ');
+  /** os problemas da faixa em dia de pista, na largura da TV 16:9, em todas as telas de um pacote (lista vazia = nenhum) */
+  const folgaDaFaixa = (desenhar, Cx, Px) => {
+    const erros = []; let telas = 0, menor = Infinity, maxCol = 0;
+    for (const [i, f] of telasDe(Cx)) {
+      const F = faixaDe(desenhar(Cx, i, { ponto: Px, feita: f })), n = F.linhas[0].length, onde = Cx.trechos[i].nome + (f == null ? '' : ' feita V' + f);
+      if (!F.denso) continue;
+      telas++; maxCol = Math.max(maxCol, n);
+      if (!(F.letra > 0) || !(F.respiro >= 0)) { erros.push(onde + ': o estilo da faixa não diz a letra nem o respiro'); continue; }
+      if (F.rot.length !== 3 || F.linhas.some(L => L.length !== n)) { erros.push(onde + ': a faixa não tem os 3 rótulos ou as 4 linhas com ' + n + ' casas'); continue; }
+      const comUn = F.rot.some(r => r.un), casa = (GRADE_TV - (comUn ? ROTULO.com : ROTULO.sem)) / n, letra = AVANCO * F.letra;
+      if (comUn) erros.push(onde + ': rótulo com unidade em dia de pista (' + rotulosDe(F) + ')');
+      for (const L of F.linhas) for (let k = 0; k < L.length; k++) {
+        const larg = L[k].length * letra;
+        if (larg + F.respiro > casa + 0.05) erros.push(onde + ': «' + L[k] + '» não cabe na casa de ' + casa.toFixed(1) + ' px');
+        if (k) { const folga = casa - larg; menor = Math.min(menor, folga / letra); if (folga < FOLGA_MIN * letra) erros.push(onde + ': «' + L[k - 1] + '» e «' + L[k] + '» a ' + folga.toFixed(1) + ' px (' + (folga / letra).toFixed(2) + ' de uma letra)'); }
+      }
+    }
+    return { erros, telas, menor, maxCol };
+  };
+  const rotR = C.trechos.map((c, i) => faixaDe(htmlCurvaInteira(C, i, { ponto: P }))).filter(F => F.linhas[0].length);
+  t('gravação 31/10 (até 6 voltas): os rótulos da faixa levam a unidade (FREOU m · SAÍDA km/h · CUSTO s)',
+    rotR.length >= 1 && rotR.every(F => !F.denso && rotulosDe(F) === 'FREOU m · SAÍDA km/h · CUSTO s'), rotR.map(rotulosDe).slice(0, 3));
+  const fM = folgaDaFaixa(htmlCurvaInteira, Cm, piM);
+  t('30 passagens na TV 16:9: rótulo sem unidade, todo número cabe na casa e fica a pelo menos ' + FOLGA_MIN + ' de uma letra do vizinho ('
+    + fM.telas + ' telas, até ' + fM.maxCol + ' colunas, menor folga ' + fM.menor.toFixed(2) + ' de uma letra)',
+    fM.telas >= Cm.trechos.length * 3 && fM.maxCol === 2 * MELHORES_NA_TELA && fM.erros.length === 0, fM.erros.slice(0, 5));
+  const comUnidade = await telaMutada([["(un && !denso ? '<i>' + un + '</i>' : '')", "(un ? '<i>' + un + '</i>' : '')"]]);
+  const fU = folgaDaFaixa(comUnidade.htmlCurvaInteira, Cm, piM);
+  t('CONTROLE: a unidade de volta no rótulo em dia de pista (a tela de antes do acerto) → reprova (rótulo, casa e folga)',
+    fU.erros.some(x => /rótulo com unidade/.test(x)) && fU.erros.some(x => /não cabe na casa/.test(x)) && fU.erros.some(x => /de uma letra\)/.test(x)), fU.erros.slice(0, 3));
+  const letraGrande = await telaMutada([['.cif-tg.denso{font-size:10px}', '.cif-tg.denso{font-size:12px}']]);
+  t('CONTROLE: letra de 12 px na faixa de dia de pista → reprova (não cabe na casa)', folgaDaFaixa(letraGrande.htmlCurvaInteira, Cm, piM).erros.some(x => /não cabe na casa/.test(x)));
 }
 
 console.log('\n' + ok + ' ok, ' + fail + ' falha' + (fail === 1 ? '' : 's'));

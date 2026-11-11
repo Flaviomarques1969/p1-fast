@@ -734,14 +734,17 @@ function caixaCompromisso(tp, feitaV) {
 /**
  * AS PASSAGENS (a tabela freou · saída · custo, deitada): uma coluna por volta — as 5 melhores e, depois, as últimas que
  * não estão nelas — com as mesmas cores dos pontos. Até 6 voltas os números vão completos; acima disso, enxutos (metro
- * inteiro, custo sem o «+») para as 10 colunas caberem na TV 16:9. As voltas comparadas no sólido são botões da FEITA.
+ * inteiro, custo sem o «+», rótulo da linha sem a unidade) para as 10 colunas caberem na TV 16:9. A unidade sai do rótulo
+ * porque «SAÍDA km/h» mandava na largura da 1ª coluna: medido 10/11 na TV com 10 voltas, cada número tinha 33,5 px, as
+ * saídas de 5 letras («101,6») ficavam a 3,4 px uma da outra (meia letra) e passavam 0,6 px da própria casa. As unidades
+ * seguem nos dois gráficos logo acima (m × s · km/h). As voltas comparadas no sólido são botões da FEITA.
  */
 function faixaPassagens(tp, feitaV, comps) {
   const Q = voltasDaPisada(tp, feitaV), ps = Q.ordem.map((v) => (tp.passagens || []).find((p) => p.volta === v)).filter(Boolean);
   const tit = '<span class="cif-tit">Passagens<b>' + (tp.validas > 5 ? '5 melhores de ' + tp.validas + ' + últimas' : 'freou · saída · custo') + '</b></span>';
   if (!ps.length) return semPisada('tab', tit, 'Sem passagem medida nesta curva.');
   const denso = ps.length > 6, cel = (qual, p, txt, cls) => '<span class="' + (cls || '') + '" data-ci-t' + qual + '="' + p.volta + '">' + txt + '</span>';
-  const lin = (rot, un, f) => '<span class="cif-tr">' + rot + (un ? '<i>' + un + '</i>' : '') + '</span>' + ps.map(f).join('');
+  const lin = (rot, un, f) => '<span class="cif-tr">' + rot + (un && !denso ? '<i>' + un + '</i>' : '') + '</span>' + ps.map(f).join('');
   let h = '<div class="cif cif-b cif-p cif-tb" data-ci="pisada-tab" data-ci-n="' + ps.length + '"><div class="cif-topo">' + tit +
     '<span class="cif-rol-pe" style="margin:0"><span><i style="background:' + VERDE + '"></i>melhor</span><span><i style="background:' + LARANJA + '"></i>feita</span>' +
     (ps.some((p) => papelDe(p, Q, feitaV) === 'ultima') ? '<span><i style="background:transparent;box-shadow:inset 0 0 0 1.5px ' + CEU + '"></i>só nas últimas</span>' : '') + '</span></div>' +
