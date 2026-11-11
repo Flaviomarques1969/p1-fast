@@ -10,7 +10,12 @@
 //           parado; tamanho e letra idênticos). Por cima dela só passam os CARROS: um anel de luz em volta do tubo na
 //           altura onde cada passagem está, no relógio real do GPS, de 50 m antes da linha de entrada até 50 m depois da
 //           linha de saída (a MELHOR verde e a FEITA laranja — a volta escolhida nos botões V.. da caixa — largam juntas
-//           e cada uma anda no PRÓPRIO relógio). Os números do instante (relógio, km/h e G de freio de cada uma e a
+//           e cada uma anda no PRÓPRIO relógio). Colada no tubo, na altura de cada anel, a FORÇA DE FREADA daquele
+//           instante em G (11/11 ~13h: «o anel verde [...] do lado esquerdo, perto do tubo, qual é a força [...] de
+//           frenagem, traduzindo isso na força G [...] do lado direito [...] da passagem atual [...] o número vai subindo
+//           junto com o anel [...] décimo de segundo») — a melhor à esquerda, a feita à direita, o número troca a cada
+//           décimo de segundo (forcaNoDecimo); quando o carro tiver a pressão do freio, ela entra no lugar do G.
+//           Os números do instante (relógio, km/h e G de freio de cada uma e a
 //           diferença da feita para a melhor NO MESMO METRO) ficam FORA da imagem, na barra, ao lado do botão;
 //   PAUSE = congela onde está (o botão volta a ser PLAY; outro PLAY continua dali);
 //   fim   = quando as duas passam do fim da janela, segura 0,8 s e RECOMEÇA do início, tocando, até ele apertar PAUSE
@@ -66,6 +71,10 @@ const ESTILO = '<style data-cp="estilo">' +
   // por cima da imagem
   ".cp-carro{position:absolute;left:50%;width:106%;aspect-ratio:100/17;transform:translate(-50%,-50%);border-radius:50%;border:2px solid var(--c);pointer-events:none;z-index:4;" +
     "box-shadow:0 0 16px var(--c),inset 0 0 12px color-mix(in srgb,var(--c) 55%,transparent)}" +
+  // a força ao vivo, colada no tubo na altura do anel (fora do tubo: o anel é 106% dele, o número começa logo depois)
+  ".cp-forca{position:absolute;transform:translateY(-50%);white-space:nowrap;pointer-events:none;z-index:5;font:700 clamp(22px,min(3cqw,7cqh),32px) 'Inter','Helvetica Neue',sans-serif;" +
+    "letter-spacing:-.025em;line-height:1;color:var(--c);text-shadow:0 0 14px rgba(0,0,0,.95),0 0 4px rgba(0,0,0,.9)}" +
+  ".cp-forca.e{right:calc(103% + 10px)}.cp-forca.d{left:calc(103% + 10px)}.cp-forca i{font-style:normal;font-size:.5em;font-weight:500;letter-spacing:0;color:" + T2 + ";margin-left:.22em}" +
   // os números do instante, na barra, ao lado do botão (fora da imagem); largura fixa por número = nada pula
   // FLUTUAM (absolutos) ao lado do botão: não ocupam lugar na barra — se ocupassem, a barra quebrava linha e empurrava a
   // tela inteira 33 px para baixo (a prova pixel a pixel pegou, 11/11)
@@ -121,13 +130,27 @@ function escalaDoPalco(palco) {
   return (m) => 1 - (m - j[0]) / (j[1] - j[0]);
 }
 
-/** o anel de luz do carro, na área do tubo (top = a mesma fração que o palco usa para os marcos) */
-function carro(area, quem, cor, y) {
-  let anel = area.querySelector(':scope > [data-cp-carro="' + quem + '"]');
+/**
+ * a força de freada (G) que o número ao lado do anel mostra no segundo `s`: a do começo do DÉCIMO de segundo em que o
+ * play está (o número troca a cada 0,1 s, ordem dele); null sem G zerado. Só lê a passagem pronta (ondeNoSegundo).
+ */
+export function forcaNoDecimo(passagem, s) {
+  const a = ondeNoSegundo(passagem, Math.floor(s * 10 + 1e-9) / 10);
+  return a.f == null ? null : Math.max(0, a.f);
+}
+
+/** o anel de luz do carro e a força ao lado dele, na área do tubo (top = a mesma fração que o palco usa para os marcos) */
+function carro(area, quem, cor, y, lado, g) {
+  let anel = area.querySelector(':scope > [data-cp-carro="' + quem + '"]'), num = area.querySelector(':scope > [data-cp-forca="' + quem + '"]');
   if (!anel) { anel = document.createElement('i'); anel.className = 'cp-carro'; anel.setAttribute('data-cp-carro', quem); area.appendChild(anel); }
+  if (!num) { num = document.createElement('b'); num.setAttribute('data-cp-forca', quem); area.appendChild(num); }
   const fora = !(y >= -0.01 && y <= 1.01);
   const css = '--c:' + cor + ';top:' + (y * 100).toFixed(2) + '%' + (fora ? ';display:none' : '');
   if (anel.style.cssText !== css) anel.style.cssText = css;
+  if (num.style.cssText !== css) num.style.cssText = css;
+  if (num.className !== 'cp-forca ' + lado) num.className = 'cp-forca ' + lado;
+  const h = (g == null ? '—' : n(g, 2)) + '<i>G</i>';
+  if (num.innerHTML !== h) num.innerHTML = h;
 }
 
 /** os números de uma passagem no instante: km/h e G de freio daquela leitura */
@@ -168,9 +191,9 @@ function quadro(ms) {
   const s = segundoDoPlay(ms, fimS);
   const aM = ondeNoSegundo(P.melhor, s), aF = P.feita ? ondeNoSegundo(P.feita, s) : null;
   // os carros: anel de luz em volta do tubo, na altura de cada um (chegou ao fim da janela = some)
-  carro(area, 'melhor', VERDE, aM.chegou ? 2 : Y(aM.m));
-  if (aF) carro(area, 'feita', LARANJA, aF.chegou ? 2 : Y(aF.m));
-  else for (const el of area.querySelectorAll(':scope > [data-cp-carro="feita"]')) el.remove();
+  carro(area, 'melhor', VERDE, aM.chegou ? 2 : Y(aM.m), 'e', forcaNoDecimo(P.melhor, s));
+  if (aF) carro(area, 'feita', LARANJA, aF.chegou ? 2 : Y(aF.m), 'd', forcaNoDecimo(P.feita, s));
+  else for (const el of area.querySelectorAll(':scope > [data-cp-carro="feita"],:scope > [data-cp-forca="feita"]')) el.remove();
   // os números do instante, na barra ao lado do botão (fora da imagem)
   let dif = '';
   if (aF) {
@@ -189,7 +212,7 @@ function quadro(ms) {
 /** parado: tira os anéis e os números (a imagem nunca foi tocada) */
 function desligar() {
   if (typeof document === 'undefined') return;
-  for (const el of document.querySelectorAll('[data-cp-carro],[data-cp="numeros"]')) el.remove();
+  for (const el of document.querySelectorAll('[data-cp-carro],[data-cp-forca],[data-cp="numeros"]')) el.remove();
 }
 
 if (typeof requestAnimationFrame === 'function') {

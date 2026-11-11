@@ -4,6 +4,8 @@
 // depois da linha de saída da curva; parado = a tela inteira.
 // 11/11: no fim o play RECOMEÇA tocando até ele apertar PAUSE; e a IMAGEM do palco não muda nada — só os anéis dos carros
 // passam por cima e os números ficam na barra (seção 5; a prova pixel a pixel no navegador fica com a obra).
+// 11/11 ~13h: colada no tubo, na altura de cada anel, a FORÇA DE FREADA em G do instante (melhor à esquerda, feita à
+// direita), trocando a cada DÉCIMO de segundo (seção 6).
 // Gravação REAL de 31/10 11h19 pelo MESMO caminho da tela do replay (carregarSessaoReplay → indexarSessao). Offline.
 //
 // A RÉGUA SAI DA FONTE, não do pacote sob prova:
@@ -21,7 +23,7 @@ import { carregarSessaoReplay } from '../web/command-box/replay-tv.js';
 import { indexarSessao } from '../web/command-box/cerebro/cerebro-replay.js';
 import { curvaInteiraDoPacote } from '../web/command-box/cerebro/cerebro-curva-inteira.js';
 import * as PLAY from '../web/command-box/cerebro/cerebro-curva-play.js';
-import { botaoPlay, alternarPlay, playAtivo, playTocando, segundoDoPlay } from '../web/command-box/curva-play-tela.js';
+import { botaoPlay, alternarPlay, playAtivo, playTocando, segundoDoPlay, forcaNoDecimo } from '../web/command-box/curva-play-tela.js';
 
 let ok = 0, fail = 0;
 const t = (nome, cond, extra) => { if (cond) { ok++; console.log('  ok ', nome); } else { fail++; console.log('  FAIL', nome, extra !== undefined ? JSON.stringify(extra) : ''); } };
@@ -229,6 +231,46 @@ t('controle: desenho próprio em canvas → REPROVA', !naoMexe(fonteTela.replace
 t('controle: recortar o sólido (o sólido nascendo cortado) → REPROVA', !naoMexe(fonteTela.replace("function lerPapeis(box, X) {", "function lerPapeis(box, X) { document.createElementNS(null, 'clipPath');")));
 t('controle: esconder o texto dos marcos → REPROVA', !naoMexe(fonteTela.replace("function lerPapeis(box, X) {", "function lerPapeis(box, X) { box.classList.add('cp-esc');")));
 t('controle: números ocupando lugar na barra (empurram a tela) → REPROVA', !naoMexe(fonteTela.replace("[data-cp='numeros']{position:absolute;", "[data-cp='numeros']{")));
+
+// ── 6. a força ao lado do anel, por décimo de segundo (11/11 ~13h) ──
+console.log('\n6. força de freada (G) ao lado de cada anel, trocando a cada décimo de segundo');
+// régua própria: varredura LINEAR dos pontos da passagem no começo do décimo (sem busca binária), G negativo = 0
+function forcaDoDecimoRegua(p, s) {
+  const d = Math.floor(Math.round(s * 1e6) / 1e5) / 10, pts = p.pts;
+  if (d <= 0) return pts[0].f == null ? null : Math.max(0, pts[0].f);
+  if (d >= p.duracaoS) { const z = pts[pts.length - 1]; return z.f == null ? null : Math.max(0, z.f); }
+  for (let k = 1; k < pts.length; k++) {
+    const a = pts[k - 1], b = pts[k];
+    if (d >= a.s && d < b.s) {
+      const fr = (d - a.s) / (b.s - a.s);
+      const f = a.f == null || b.f == null ? (fr < 0.5 ? a.f : b.f) : a.f + (b.f - a.f) * fr;
+      return f == null ? null : Math.max(0, f);
+    }
+  }
+  return null;
+}
+function conferirForca(fn) {
+  const ruins = []; let n = 0, comG = 0;
+  for (const tC of okC) for (const p of PLAY.playDaCurva(pagina, tC).passagens) {
+    for (let s = 0; s <= p.duracaoS + 0.3; s += 0.037) {
+      const x = fn(p, s), r = forcaDoDecimoRegua(p, s); n++; if (r != null && r > 0.05) comG++;
+      if ((x == null) !== (r == null) || (r != null && Math.abs(x - r) > 1e-6)) { ruins.push(tC.nome + ' V' + p.volta + ' s=' + s.toFixed(3) + ' ' + x + ' × ' + r); break; }
+    }
+  }
+  return { ruins, n, comG };
+}
+const FD = conferirForca(forcaNoDecimo);
+t('a força ao lado do anel = a do começo do décimo de segundo, nunca negativa (' + FD.n + ' instantes, ' + okC.length + ' curvas)', FD.ruins.length === 0 && FD.comG > 100, FD);
+// dentro do mesmo décimo o número não muda; no décimo seguinte pode mudar
+const pF = X0.passagens[0];
+t('dentro do mesmo décimo o número fica parado (1,20 s = 1,29 s)', forcaNoDecimo(pF, 1.2) === forcaNoDecimo(pF, 1.29));
+t('controle: força do instante exato (sem prender ao décimo) → REPROVA', conferirForca((p, s) => { const a = PLAY.ondeNoSegundo(p, s); return a.f == null ? null : Math.max(0, a.f); }).ruins.length > 0);
+t('controle: força crua com sinal (G negativo aparecendo) → REPROVA', conferirForca((p, s) => PLAY.ondeNoSegundo(p, Math.floor(s * 10 + 1e-9) / 10).f).ruins.length > 0);
+// na tela: um número por carro, ao lado do anel (melhor à esquerda, feita à direita), e o PAUSE/parado tira os dois
+const temForca = (src) => { const c = semCodigo(src); return /data-cp-forca/.test(c) && /\.cp-forca\.e\{right:/.test(c) && /\.cp-forca\.d\{left:/.test(c) && /forcaNoDecimo\(P\.melhor, s\)\)/.test(c) && /forcaNoDecimo\(P\.feita, s\)\)/.test(c) && /querySelectorAll\('\[data-cp-carro\],\[data-cp-forca\],/.test(c); };
+t('na tela: força da melhor à esquerda do tubo, da feita à direita, na altura do anel; parado tira as duas', temForca(fonteTela));
+t('controle: parado deixando a força na tela → REPROVA', !temForca(fonteTela.replace("querySelectorAll('[data-cp-carro],[data-cp-forca],", "querySelectorAll('[data-cp-carro],")));
+t('controle: força da feita do lado esquerdo → REPROVA', !temForca(fonteTela.replace('.cp-forca.d{left:', '.cp-forca.d{right:')));
 
 console.log('\n' + (fail ? 'REPROVADO' : 'RESULTADO: APROVADO') + ' — ' + ok + ' ok, ' + fail + ' falha' + (fail === 1 ? '' : 's'));
 process.exit(fail ? 1 : 0);

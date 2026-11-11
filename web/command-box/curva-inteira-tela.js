@@ -195,7 +195,13 @@ const ESTILO = '<style data-ci="estilo">' +
   ".cif-ent{position:absolute;left:0;right:0;margin-top:calc(var(--tw)*.085 + 3px);text-align:center;font-size:10.5px;font-weight:600;letter-spacing:.24em;color:" + T3 + "}" +
   ".cif-fio{position:absolute;background:var(--c);opacity:.5}.cif-fio.h{height:1px;width:var(--vao)}.cif-fio.v{width:1px}" +
   ".cif-col.e .cif-fio.h{right:0}.cif-col.e .cif-fio.v{right:var(--vao)}.cif-col.d .cif-fio.h{left:0}.cif-col.d .cif-fio.v{left:var(--vao)}" +
-  ".cif-m{position:absolute;transform:translateY(-50%);white-space:nowrap}.cif-col.e .cif-m{right:calc(var(--vao) + 10px);text-align:right}.cif-col.d .cif-m{left:calc(var(--vao) + 10px);text-align:left}" +
+  // os números dos marcos nas BEIRADAS da caixa (Flávio 11/11 ~13h: «bota eles alinhados [...] um na esquerda e outro na
+  // direita» — os da melhor encostados na esquerda, os da feita na direita) e o fio continua até o número (o traço que
+  // completa a linha do lado do tubo); o espaço colado no tubo fica livre para a força ao vivo do play
+  ".cif-m{position:absolute;transform:translateY(-50%);white-space:nowrap;display:grid}" +
+  ".cif-col.e .cif-m{left:0;right:var(--vao);text-align:left;grid-template-columns:auto minmax(0,1fr)}.cif-col.d .cif-m{right:0;left:var(--vao);text-align:right;grid-template-columns:minmax(0,1fr) auto}" +
+  ".cif-col.e .cif-m>*{grid-column:1}.cif-col.d .cif-m>*{grid-column:2}" +
+  ".cif-m::after{content:'';grid-row:1/span 3;align-self:center;height:1px;background:var(--c);opacity:.5}.cif-col.e .cif-m::after{grid-column:2;margin-left:14px}.cif-col.d .cif-m::after{grid-column:1;margin-right:14px}" +
   ".cif-m small{display:block;font-size:clamp(10.5px,min(1.2cqw,3cqh),12.5px);line-height:1.2;font-weight:700;letter-spacing:.22em;color:var(--c)}" +
   ".cif-m b{display:block;font-size:clamp(24px,min(3.7cqw,8.9cqh),40px);line-height:1.08;font-weight:700;letter-spacing:-.025em;color:" + T1 + "}" +
   ".cif-m.pico b{font-size:clamp(31px,min(5cqw,11.9cqh),56px);line-height:1.02}" +

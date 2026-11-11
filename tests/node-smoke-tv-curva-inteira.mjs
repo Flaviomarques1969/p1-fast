@@ -1373,5 +1373,18 @@ console.log('11. linha do tempo da freada (Forma | Tempo): repasse do `tempo` da
   t('CONTROLE pacote sem repassar o tempo → a régua do repasse reprova', divFreada(mT4.analisarCurvaInteira(pagina, FR, P), FR, P, R).erros.some(e => /linha do tempo/.test(e)));
 }
 
+// ── os números dos marcos nas BEIRADAS da caixa (Flávio 11/11 ~13h: «alinhados [...] um na esquerda e outro na direita»):
+// os da melhor encostados na esquerda (texto à esquerda), os da feita na direita (texto à direita), e o traço que leva o
+// número até o fio; o espaço colado no tubo fica livre para a força ao vivo do play
+{
+  console.log('\nmarcos nas beiradas da caixa');
+  const beiradas = (src) => src.includes('.cif-col.e .cif-m{left:0;right:var(--vao);text-align:left;') && src.includes('.cif-col.d .cif-m{right:0;left:var(--vao);text-align:right;')
+    && /\.cif-m::after\{content:'';[^}]*height:1px;background:var\(--c\)/.test(src) && src.includes('.cif-col.e .cif-m::after{grid-column:2;') && src.includes('.cif-col.d .cif-m::after{grid-column:1;');
+  t('marcos da melhor encostados na esquerda e da feita na direita, com o traço até o fio', beiradas(fonteTela));
+  t('CONTROLE marcos colados no tubo (a regra antiga, right:calc(var(--vao) + 10px)) → reprova',
+    !beiradas(fonteTela.replace('.cif-col.e .cif-m{left:0;right:var(--vao);text-align:left;', '.cif-col.e .cif-m{right:calc(var(--vao) + 10px);text-align:right;')));
+  t('CONTROLE sem o traço até o fio → reprova', !beiradas(fonteTela.replace(".cif-m::after{content:'';", '.cif-m::after{')));
+}
+
 console.log('\n' + ok + ' ok, ' + fail + ' falha' + (fail === 1 ? '' : 's'));
 process.exit(fail ? 1 : 0);
