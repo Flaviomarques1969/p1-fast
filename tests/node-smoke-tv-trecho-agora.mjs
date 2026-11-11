@@ -40,8 +40,9 @@ function julgar(s) {
   r.push(['sem degradê dourado no trecho de agora', !/CorG\.agora/.test(semCom(brilho))]);
   r.push(['barrinha amarela do lado continua', /agora \? CorG\.agora/.test(semCom(linha)) && /if let barra/.test(linha)]);
   r.push(['letras sem cor nova (nome segue CorG.texto)', /foregroundColor\(c\.estado == "aguardando" \? CorG\.aguardando : CorG\.texto\)/.test(linha)]);
-  r.push(['título «Melhor oportunidade de melhorar» presente', /Text\("Melhor oportunidade de melhorar"\)/.test(perda)]);
-  r.push(['título em azul da aceleração (CorG.acel)', /Text\("Melhor oportunidade de melhorar"\)[^\n]*foregroundColor\(CorG\.acel\)/.test(perda)]);
+  // 11/11 (Flávio 17h10: Visão geral no padrão do Ponto ideal, navegador E Apple TV): o título vira caixa-alta vermelha (.aq-pt)
+  r.push(['título «MELHOR OPORTUNIDADE DE MELHORAR» presente', /Text\("MELHOR OPORTUNIDADE DE MELHORAR"\)/.test(perda)]);
+  r.push(['título no vermelho do Ponto (PG.ideal)', /Text\("MELHOR OPORTUNIDADE DE MELHORAR"\)[^\n]*foregroundColor\(PG\.ideal\)/.test(perda)]);
   return r;
 }
 
@@ -53,9 +54,9 @@ const antigo = src
   .replace(/if c\.estado == "agora" \{\n(\s*)s = ""/, 'if c.estado == "agora" {\n$1s = "passando agora" + (c.aoVivo == true ? " · ao vivo" : "")')
   .replace(/if agora \{\n(\s*)Rectangle\(\)\.fill\(Color\.black\)\n(\s*)\} else if c\.maisPerdeu == true \{\n(\s*)let cor = CorG\.perdeu, f = 0\.7/,
     'if agora || c.maisPerdeu == true {\n$3let cor = agora ? CorG.agora : CorG.perdeu, f = agora ? 1.0 : 0.7')
-  .replace(/(Text\("Melhor oportunidade de melhorar"\)[^\n]*)foregroundColor\(CorG\.acel\)/, '$1foregroundColor(CorG.perdeu)');
+  .replace(/(Text\("MELHOR OPORTUNIDADE DE MELHORAR"\)[^\n]*)foregroundColor\(PG\.ideal\)/, '$1foregroundColor(CorG.acel)');
 const reprovasAntigo = julgar(antigo).filter(([, p]) => !p).map(([n]) => n);
-const esperado = ['sem texto «passando agora» no quadro', 'trecho de agora = fundo preto sólido', 'sem degradê dourado no trecho de agora', 'título em azul da aceleração (CorG.acel)'];
+const esperado = ['sem texto «passando agora» no quadro', 'trecho de agora = fundo preto sólido', 'sem degradê dourado no trecho de agora', 'título no vermelho do Ponto (PG.ideal)'];
 for (const n of esperado) {
   const pegou = reprovasAntigo.includes(n);
   console.log((pegou ? 'ok   ' : 'FALHA ') + 'controle (código antigo reprova): ' + n);

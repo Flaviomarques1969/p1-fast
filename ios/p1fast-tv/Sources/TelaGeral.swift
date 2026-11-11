@@ -83,6 +83,36 @@ extension View {
             .clipShape(RoundedRectangle(cornerRadius: raio * k))
             .overlay(RoundedRectangle(cornerRadius: raio * k).stroke(Cor.ouro.opacity(0.22), lineWidth: max(0.5, 0.5 * k)))
     }
+
+    /// 11/11 (Flávio 17h10: a Visão geral no padrão do Ponto ideal vale no navegador E na Apple TV) — o cartão .cif do
+    /// <style id="estudo-ponto"> do mockup: grafite #0D0F15→#06070B, brilho laranja .055 no meio, fio creme .075, canto 14,
+    /// luz fina no alto. Recorta o conteúdo, como a caixaOuro que ele substitui.
+    func caixaPonto(_ k: CGFloat, raio: CGFloat = 14) -> some View {
+        self.background(FundoPonto())
+            .clipShape(RoundedRectangle(cornerRadius: raio * k))
+            .overlay(RoundedRectangle(cornerRadius: raio * k).stroke(PG.fio, lineWidth: max(1, k)))
+            .overlay(alignment: .top) {
+                Rectangle().fill(Color.white.opacity(0.055)).frame(height: max(1, k)).padding(.horizontal, raio * k)
+            }
+    }
+}
+
+/// Cores do padrão do Ponto ideal (mockup: --ep-*). t1/t2/t3 = creme cheio, 62 %, 38 %.
+enum PG {
+    static let t1 = Color(hex: 0xF5F0E0), t2 = Color(hex: 0xF5F0E0, 0.62), t3 = Color(hex: 0xF5F0E0, 0.38)
+    static let verde = Color(hex: 0x3FE08C), ouro = Color(hex: 0xD4AF37), ideal = Color(hex: 0xFF5A4E)
+    static let fio = Color(hex: 0xF5F0E0, 0.075), fio2 = Color(hex: 0xF5F0E0, 0.15)
+}
+
+/// fundo do cartão do Ponto: grafite de cima para baixo + brilho quente elíptico (radial-gradient 70% 60% at 50% 42%)
+struct FundoPonto: View {
+    var body: some View {
+        ZStack {
+            LinearGradient(colors: [Color(hex: 0x0D0F15), Color(hex: 0x06070B)], startPoint: .top, endPoint: .bottom)
+            EllipticalGradient(colors: [Color(hex: 0xFF8C42, 0.055), Color(hex: 0xFF8C42, 0)],
+                               center: UnitPoint(x: 0.5, y: 0.42), startRadiusFraction: 0, endRadiusFraction: 0.95)
+        }
+    }
 }
 
 // MARK: - a tela
@@ -117,8 +147,8 @@ struct TelaGeral: View {
                 bloco(k, 483, 154, 178.6, 178) {
                     NuvemForcaG(k: k, n: modelo.blocos?.nuvemG, fase: modelo.posicao?.fase).opacity(parado ? 0.45 : 1)
                 }
-                // números da volta no painel da Força G (07/11 ~17h47): canto de cima à direita do vídeo, acima da nuvem
-                bloco(k, 414.9, 105, 250.9, 46) { NumerosForcaG(k: k, q: modelo.blocos?.quadro).opacity(parado ? 0.45 : 1) }
+                // 11/11 (Flávio 17h06: «não precisa informar o trecho [...] na força G porque o trecho já está sempre informado
+                // ali do lado [...] pode tirar esses dados todos aí de cima»): saiu o bloco NumerosForcaG (Δ TRECHO) daqui
                 // a faixa de posição subiu para cima da pista (08/11)
                 // km/h do quadro, lido a cada 0,1 s (o dos blocos vinha a cada 0,2–0,3 s): o piso anda no compasso do GPS (08/11)
                 // 09/11: a pista da faixa curva junto com o mapa — traçado do mapa + o mesmo ponto do carro (CurvaDaPista.swift)
@@ -174,20 +204,21 @@ struct CabecalhoGeral: View {
                     HStack(spacing: 0) {
                         ForEach(chaves[l], id: \.self) { c in
                             VStack(alignment: .leading, spacing: 1 * k) {
-                                Text(c).font(fg(11.5, k, mono: true)).tracking(11.5 * 0.2 * k).foregroundColor(Cor.ouro.opacity(0.55))
-                                Text(valor(c)).font(fg(21, k, .medium, mono: true)).foregroundColor(Cor.texto1)
+                                Text(c).font(fg(10.5, k, .semibold)).tracking(10.5 * 0.2 * k).foregroundColor(PG.t2)
+                                Text(valor(c)).font(fg(21, k, .bold)).tracking(-21 * 0.02 * k).foregroundColor(PG.t1)
                             }
                             .padding(.leading, 6 * k)
                             .frame(width: 96 * k, height: 49 * k, alignment: .leading)
-                            .overlay(Rectangle().fill(Cor.ouro.opacity(0.12)).frame(width: max(0.5, 0.5 * k)), alignment: .leading)
+                            .overlay(Rectangle().fill(PG.fio).frame(width: max(0.5, 0.5 * k)), alignment: .leading)
                         }
                     }
                 }
             }
+            .caixaPonto(k)   // 11/11: a saúde vira um cartão do padrão Ponto (o fio por dentro, como no navegador)
             Spacer(minLength: 0)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .overlay(Rectangle().fill(Cor.ouro.opacity(0.18)).frame(height: max(1, k)), alignment: .bottom)
+        .overlay(Rectangle().fill(PG.fio).frame(height: max(1, k)), alignment: .bottom)
     }
 
     private func valor(_ c: String) -> String {
@@ -205,9 +236,9 @@ struct GlassTempoG: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 1 * k) {
             HStack(spacing: 8 * k) {
-                Text("TEMPO DA VOLTA · PELA FORÇA G").tracking(11 * 0.2 * k).foregroundColor(Cor.ouro.opacity(0.8))
+                Text("TEMPO DA VOLTA · PELA FORÇA G").font(fg(11, k, .semibold)).tracking(11 * 0.2 * k).foregroundColor(PG.t2)
                 Spacer(minLength: 0)
-                Text("pé no fundo de verdade só com o sensor da FuelTech").lineLimit(1).minimumScaleFactor(0.7).foregroundColor(Cor.texto1.opacity(0.5))
+                Text("pé no fundo de verdade só com o sensor da FuelTech").lineLimit(1).minimumScaleFactor(0.7).foregroundColor(PG.t3)
             }
             .font(fg(11, k, mono: true)).frame(height: 15 * k)
             if let t {
@@ -220,7 +251,7 @@ struct GlassTempoG: View {
         .lineLimit(1)
         .padding(.horizontal, 10 * k).padding(.vertical, 3 * k)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .caixaOuro(k, fundo: 0.06)
+        .caixaPonto(k)
     }
 
     /// «acel 12,3 · alív 4,5 · freio 8,9 s» — em partes (numa expressão só estoura o type-check)
@@ -295,7 +326,7 @@ struct VoltaGlass: View {
     }
 
     var body: some View {
-        let raio = 10 * k
+        let raio = 14 * k
         ZStack {
             if modo == "aquecimento" || modo == "resfriamento" {
                 ChuvaDoCartao(k: k, quente: modo == "aquecimento").clipShape(RoundedRectangle(cornerRadius: raio))
@@ -305,7 +336,7 @@ struct VoltaGlass: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(fundo(raio))
         .overlay(RoundedRectangle(cornerRadius: raio)
-            .stroke(LinearGradient(colors: [Cor.ouro.opacity(0.95), Cor.ouro.opacity(0.25)], startPoint: .top, endPoint: .bottom),
+            .stroke(LinearGradient(colors: [Cor.ouro.opacity(0.55), Cor.ouro.opacity(0.12)], startPoint: .top, endPoint: .bottom),
                     lineWidth: max(1, k)))
         .shadow(color: .black.opacity(0.65), radius: 10 * k, y: 8 * k)
     }
@@ -313,7 +344,7 @@ struct VoltaGlass: View {
     private var numero: some View {
         let texto = n.map(String.init) ?? "—"
         return HStack(alignment: .center, spacing: 8 * k) {
-            Text("VOLTA").font(fg(11, k, .semibold)).tracking(11 * 0.22 * k).foregroundColor(Cor.ouro.opacity(0.85))
+            Text("VOLTA").font(fg(11, k, .semibold)).tracking(11 * 0.2 * k).foregroundColor(PG.t2)
                 .fixedSize()
             Spacer(minLength: 0)
             ZStack {
@@ -331,18 +362,9 @@ struct VoltaGlass: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 
+    /// 11/11 (padrão Ponto): deixa de ser a placa de vidro dourada; caixa grafite do Ponto (o número segue em ouro)
     private func fundo(_ raio: CGFloat) -> some View {
-            ZStack {
-                RoundedRectangle(cornerRadius: raio)
-                    .fill(LinearGradient(colors: [Color.white.opacity(0.14), Color(hex: 0x0E1118, 0.9), Color(hex: 0x05070B, 0.96)],
-                                         startPoint: .top, endPoint: .bottom))
-                RoundedRectangle(cornerRadius: raio - 2 * k)
-                    .fill(LinearGradient(stops: [.init(color: .white.opacity(0.20), location: 0),
-                                                 .init(color: .white.opacity(0.05), location: 0.46),
-                                                 .init(color: .clear, location: 0.47)],
-                                         startPoint: .top, endPoint: .bottom))
-                    .padding(2 * k)
-            }
+        FundoPonto().clipShape(RoundedRectangle(cornerRadius: raio))
     }
 }
 
@@ -404,7 +426,7 @@ struct ColunaVoltas: View {
     // a melhor embaixo, à direita; as 12 últimas (08/11: letra maior, eram 16). Melhor = tempo em verde; volta descartada = tempo apagado e riscado.
     var body: some View {
         VStack(spacing: 4 * k) {
-            Text("VOLTAS").font(fg(11, k, mono: true)).tracking(11 * 0.12 * k).foregroundColor(Cor.ouro.opacity(0.78))
+            Text("VOLTAS").font(fg(11, k, .semibold)).tracking(11 * 0.2 * k).foregroundColor(PG.t2)
                 .padding(.top, 8 * k)
             // 08/11 (Flávio): com stint programado as voltas já vêm numeradas do cérebro e vão preenchendo; a linha ainda por
             // fazer guarda a mesma altura (texto em branco) para a coluna não pular quando a volta fecha.
@@ -434,7 +456,7 @@ struct ColunaVoltas: View {
         .padding(.horizontal, 7 * k)
         .lineLimit(1).minimumScaleFactor(0.7)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .caixaOuro(k, fundo: 0.03)
+        .caixaPonto(k)
     }
 
     /// tempo da volta em décimos, como o mockup: 159,96 s → «2:40,0» (arredonda os décimos antes; nunca «2:60,0»)
@@ -686,9 +708,10 @@ struct NumerosFreadaView: View {
     let b: BarraFreada?
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 5 * k) {
-            Text(nomeCurto).font(fg(9, k, .bold, mono: true)).foregroundColor(CorG.rot)
-                .lineLimit(1).minimumScaleFactor(0.5)
+        VStack(alignment: .leading, spacing: 9 * k) {
+            // 11/11 (padrão Ponto, mockup .aq-fnum V2): nome 11,5 forte creme; rótulo 10 dourado; número 26; a melhor 13 verde
+            Text(nomeCurto).font(fg(11.5, k, .bold)).tracking(11.5 * 0.14 * k).foregroundColor(PG.t1)
+                .lineLimit(2).minimumScaleFactor(0.7).fixedSize(horizontal: false, vertical: true)
             linha("PISOU", b?.agora?.pisouAntesM, b?.melhor?.pisouAntesM)
             linha("FREADA", b?.agora?.freando == true ? nil : b?.agora?.distanciaM, b?.melhor?.distanciaM)
             linha("KM/H", b?.agora?.kmhPisou, b?.melhor?.kmhPisou)
@@ -705,10 +728,10 @@ struct NumerosFreadaView: View {
     /// 08/11 ~12h3x (Flávio: «diminua em 30% o tamanho dos números»): 22 → 15,4 e 16 → 11,2; os rótulos ficam.
     private func linha(_ rotulo: String, _ agora: Double?, _ melhor: Double?) -> some View {
         VStack(alignment: .leading, spacing: 0) {
-            Text(rotulo).font(fg(7, k, .bold, mono: true)).foregroundColor(CorG.rot)
-            HStack(alignment: .firstTextBaseline, spacing: 6 * k) {
-                Text(numero(agora)).font(fg(15.4, k, .bold, mono: true)).foregroundColor(CorG.texto)
-                Text(numero(melhor)).font(fg(11.2, k, .semibold, mono: true)).foregroundColor(CorG.melhor)
+            Text(rotulo).font(fg(10, k, .bold)).tracking(10 * 0.2 * k).foregroundColor(PG.ouro).padding(.bottom, 3 * k)
+            HStack(alignment: .firstTextBaseline, spacing: 8 * k) {
+                Text(numero(agora)).font(fg(26, k, .bold)).tracking(-26 * 0.025 * k).foregroundColor(PG.t1)
+                Text(numero(melhor)).font(fg(13, k, .semibold, mono: true)).foregroundColor(PG.verde)
             }
         }
         .lineLimit(1).minimumScaleFactor(0.6)
@@ -730,6 +753,8 @@ struct MapaGeral: View {
     /// sempre igual»). Antes era 3 × o asfalto na escala da pista (mudava com a pista).
     /// 08/11 ~12h3x (Flávio: «dobre a largura da faixa vertical de frenagem»): 26 → 52.
     static let larguraBarraFixa: CGFloat = 52
+    /// 11/11 (padrão Ponto, mockup translateX(56px) na TV ampliada): pista para a direita, onde sobrava vazio
+    static let desvioPista: CGFloat = 48
 
     var body: some View {
         // barra da freada à ESQUERDA, de cima a baixo, largura fixa; a pista no resto. Números grandes da freada no canto
@@ -740,6 +765,7 @@ struct MapaGeral: View {
                 BarraFreadaView(k: k, b: extra?.barraFreada)
                     .frame(width: lb, height: g.size.height)
                 ZStack(alignment: .topTrailing) {
+                    Group {
                     Canvas { ctx, tam in desenhar(ctx, tam) }
                     // TRECHO DOURADO (09/11, Flávio): o trecho do recorde pisca em ouro brilhante por durS (7 s) — camada só
                     // dela, acima da pista e abaixo do carro; anima só enquanto acesa
@@ -757,8 +783,12 @@ struct MapaGeral: View {
                         }
                         .allowsHitTesting(false)
                     }
+                    }
+                    // 11/11 (padrão Ponto): os números grandes da freada ganham a esquerda; pista, ouro e carro andam juntos
+                    .offset(x: barraFreadaVisivel ? MapaGeral.desvioPista * k : 0)
                     if barraFreadaVisivel {
                         NumerosFreadaView(k: k, b: extra?.barraFreada)
+                            .frame(width: 116 * k, alignment: .leading)
                             .padding(.leading, 8 * k).padding(.top, 8 * k)
                             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
                     }
@@ -1564,16 +1594,11 @@ struct QuadroCurvas: View {
         .foregroundColor(CorG.texto)
         .lineLimit(1)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(LinearGradient(colors: [Color(hex: 0x0F1217), Color(hex: 0x0A0C10)], startPoint: .top, endPoint: .bottom))
-        .clipShape(RoundedRectangle(cornerRadius: 10 * k))
-        // fio de luz na borda: mais claro em cima, como a aresta de uma peça usinada
-        .overlay(RoundedRectangle(cornerRadius: 10 * k)
-            .strokeBorder(LinearGradient(colors: [.white.opacity(0.16), .white.opacity(0.05)], startPoint: .top, endPoint: .bottom),
-                          lineWidth: max(0.5, 0.75 * k)))
+        .caixaPonto(k)   // 11/11: o cartão do padrão Ponto (era grafite com aresta de luz)
     }
 
     private func rotulo(_ t: String) -> some View {
-        Text(t.uppercased()).font(fg(7.5, k, .semibold)).tracking(7.5 * 0.22 * k).foregroundColor(CorG.rot)
+        Text(t.uppercased()).font(fg(9.5, k, .semibold)).tracking(9.5 * 0.12 * k).foregroundColor(PG.t2).minimumScaleFactor(0.8)
     }
 
     private func filete() -> some View { Rectangle().fill(.white.opacity(0.11)).frame(height: max(1, k)) }
@@ -1587,19 +1612,19 @@ struct QuadroCurvas: View {
     @ViewBuilder private func topo(_ q: Blocos.Curvas) -> some View {
         let d = q.volta?.deltaAgoraS
         HStack(alignment: .bottom, spacing: 12 * k) {
-            celula("Tempo", 108) { Text(qcRelogio(q.volta?.decorridoS)).font(fg(30, k, .light)) }
+            celula("Tempo", 108) { Text(qcRelogio(q.volta?.decorridoS)).font(fg(30, k, .bold)).tracking(-30 * 0.025 * k) }
             celula("Δ vs melhor (aqui)", 112) {
-                Text(d == nil ? "—" : qcSinal(d, 2)).font(fg(30, k, .light))
-                    .foregroundColor(d == nil ? CorG.rot : d! <= 0 ? CorG.ganhou : CorG.perdeu)
+                Text(d == nil ? "—" : qcSinal(d, 2)).font(fg(30, k, .bold)).tracking(-30 * 0.025 * k)
+                    .foregroundColor(d == nil ? CorG.rot : d! <= 0 ? PG.verde : CorG.perdeu)
             }
             celula("Velocidade", 86) {
                 HStack(alignment: .firstTextBaseline, spacing: 3 * k) {
-                    Text(q.kmh.map { String(Int($0.rounded())) } ?? "—").font(fg(20, k, .semibold).monospacedDigit())
-                    if q.kmh != nil { Text("km/h").font(fg(10, k, .medium)).foregroundColor(CorG.rot) }
+                    Text(q.kmh.map { String(Int($0.rounded())) } ?? "—").font(fg(20, k, .bold).monospacedDigit()).tracking(-20 * 0.025 * k)
+                    if q.kmh != nil { Text("km/h").font(fg(10, k, .medium)).foregroundColor(PG.t2) }
                 }
             }
-            celula("Última", 72) { Text(qcRelogio(q.ultimaS)).font(fg(20, k, .semibold)) }
-            celula("Melhor", 72) { Text(qcRelogio(q.melhor?.tempoS)).font(fg(20, k, .semibold)).foregroundColor(CorG.ganhou) }
+            celula("Última", 72) { Text(qcRelogio(q.ultimaS)).font(fg(20, k, .bold)).tracking(-20 * 0.025 * k) }
+            celula("Melhor", 72) { Text(qcRelogio(q.melhor?.tempoS)).font(fg(20, k, .bold)).tracking(-20 * 0.025 * k).foregroundColor(PG.verde) }
             quadranteVelocidades(q)
         }
         .minimumScaleFactor(0.8)
@@ -1632,30 +1657,30 @@ struct QuadroCurvas: View {
 
     private func cabVel(_ rot: String, _ sub: String) -> some View {
         VStack(alignment: .trailing, spacing: 1 * k) {
-            Text(rot.uppercased()).font(fg(7.5, k, .semibold)).tracking(7.5 * 0.04 * k).foregroundColor(CorG.rot)
-            Text(sub).font(fg(7, k, .semibold)).foregroundColor(CorG.rot)
+            Text(rot.uppercased()).font(fg(8.5, k, .semibold)).tracking(8.5 * 0.04 * k).foregroundColor(PG.t2)
+            Text(sub).font(fg(8.5, k, .semibold)).foregroundColor(PG.t3)
         }
         .lineLimit(1).frame(maxWidth: .infinity, alignment: .trailing)
     }
 
     private func linhaVel(_ rot: String, _ todas: String, _ melhor: String) -> some View {
         HStack(alignment: .lastTextBaseline, spacing: 6 * k) {
-            Text(rot.uppercased()).font(fg(7.5, k, .semibold)).tracking(7.5 * 0.04 * k).foregroundColor(CorG.rot)
+            Text(rot.uppercased()).font(fg(8.5, k, .semibold)).tracking(8.5 * 0.04 * k).foregroundColor(PG.t2)
                 .frame(width: 18 * k, alignment: .leading)
-            Text(todas).font(fg(16, k, .semibold)).foregroundColor(CorG.texto).frame(maxWidth: .infinity, alignment: .trailing)
-            Text(melhor).font(fg(16, k, .semibold)).foregroundColor(CorG.ganhou).frame(maxWidth: .infinity, alignment: .trailing)
+            Text(todas).font(fg(15, k, .bold)).tracking(-15 * 0.02 * k).foregroundColor(PG.t1).frame(maxWidth: .infinity, alignment: .trailing)
+            Text(melhor).font(fg(15, k, .bold)).tracking(-15 * 0.02 * k).foregroundColor(PG.verde).frame(maxWidth: .infinity, alignment: .trailing)
         }
     }
 
     private var cabecalho: some View {
         VStack(spacing: 0) {
             HStack(spacing: 0) {
-                Text("CURVA").font(fg(8.5, k, .semibold)).tracking(8.5 * 0.2 * k).foregroundColor(CorG.ultimaTag)
+                Text("CURVA").font(fg(10, k, .semibold)).tracking(10 * 0.14 * k).foregroundColor(PG.t2)
                     .padding(.leading, 5 * k).frame(width: QG.esquerda * k, alignment: .leading)
                 ForEach(Array(QC.enumerated()), id: \.offset) { i, col in
                     HStack(alignment: .firstTextBaseline, spacing: 3 * k) {
                         // sem .uppercased(): «VMin» se escreve assim (08/11)
-                        Text(col.rot).font(fg(8.5, k, .semibold)).tracking(8.5 * 0.16 * k).foregroundColor(CorG.ultimaTag)
+                        Text(col.rot).font(fg(10, k, .semibold)).tracking(10 * 0.14 * k).foregroundColor(PG.t2)
                         if !col.un.isEmpty { Text(col.un).font(fg(8, k, .medium)).foregroundColor(CorG.rot) }
                     }
                     .padding(.trailing, (QG.delta + QG.recuo) * k)
@@ -1675,7 +1700,7 @@ struct QuadroCurvas: View {
                 fundoColuna(i).frame(maxWidth: .infinity)
                     // TEMPO é o resultado das outras quatro: um fio de ouro o separa dos elementos de pista
                     .overlay(alignment: .leading) {
-                        if i == QC.count - 1 { Rectangle().fill(Cor.ouro.opacity(0.4)).frame(width: max(0.5, 0.75 * k)) }
+                        if i == QC.count - 1 { Rectangle().fill(PG.fio2).frame(width: max(0.5, 0.75 * k)) }
                     }
             }
         }
@@ -1686,8 +1711,9 @@ struct QuadroCurvas: View {
     /// cinza, a quarta amarela»): ENTRADA e VMin em branco leve, FREADA e SAÍDA em ouro (era o contrário desde 08/11)
     static let colunaOuro: Set<Int> = [1, 3]
     private func fundoColuna(_ i: Int) -> Color {
+        // 11/11 (padrão Ponto, mockup .aq-tab .f0–.f3): sem as faixas douradas; separação só por um tom creme quase apagado
         guard i < 4 else { return .clear }
-        return Self.colunaOuro.contains(i) ? Cor.ouro.opacity(0.13) : Color.white.opacity(0.045)
+        return [Color(hex: 0xF5F0E0, 0.028), .clear, Color(hex: 0xF5F0E0, 0.028), Color.white.opacity(0.045)][i]
     }
 
     @ViewBuilder private func linhaPerda(_ q: Blocos.Curvas) -> some View {
@@ -1698,13 +1724,14 @@ struct QuadroCurvas: View {
             RoundedRectangle(cornerRadius: k).fill(CorG.perdeu).frame(width: 2 * k).padding(.vertical, 7 * k)
             VStack(alignment: .leading, spacing: 2 * k) {
                 // 09/11 (Flávio): o título fica, em AZUL — o mesmo azul da linha da aceleração (CorG.acel)
-                Text("Melhor oportunidade de melhorar").font(fg(15, k, .semibold)).tracking(15 * 0.04 * k).foregroundColor(CorG.acel)
+                // 11/11 (padrão Ponto): como «IDEAL TEÓRICO DA CURVA» — vermelho, caixa-alta espaçada (mockup .aq-pt)
+                Text("MELHOR OPORTUNIDADE DE MELHORAR").font(fg(12.5, k, .bold)).tracking(12.5 * 0.2 * k).foregroundColor(PG.ideal)
                 if let frase = q.perda?.frase {
                     let corte = frase.firstIndex(of: ":") ?? frase.endIndex
                     (Text(String(frase[..<corte])).fontWeight(.bold).foregroundColor(CorG.texto) + Text(String(frase[corte...])))
                 } else {
                     Text(q.refVolta != nil ? "nenhuma curva perdeu para a melhor na última volta válida" : "aguardando uma volta válida")
-                        .italic().foregroundColor(CorG.rot)
+                        .foregroundColor(CorG.rot)
                 }
             }
             .minimumScaleFactor(0.7)
@@ -1754,12 +1781,12 @@ struct LinhaCurva: View {
         let barra: Color? = agora ? CorG.agora : (c.maisPerdeu == true ? CorG.perdeu : nil)
         HStack(spacing: 0) {
             VStack(alignment: .leading, spacing: 3 * k) {
-                Text(c.nome.uppercased()).font(fg(12, k, .bold)).tracking(12 * 0.06 * k)
+                Text(c.nome.uppercased()).font(fg(12, k, .bold)).tracking(12 * 0.04 * k)
                     .foregroundColor(c.estado == "aguardando" ? CorG.aguardando : CorG.texto).lineLimit(1).minimumScaleFactor(0.75)
                 HStack(spacing: 5 * k) {
-                    sub.font(fg(9.5, k)).foregroundColor(agora ? CorG.agora : CorG.rot.opacity(c.ultima == nil ? 0.7 : 1))
+                    sub.font(fg(10.5, k)).foregroundColor(agora ? CorG.agora : PG.t3.opacity(c.ultima == nil ? 0.7 : 1))
                     if c.maisPerdeu == true {
-                        Text("MAIS PERDEU").font(fg(7.5, k, .bold)).tracking(7.5 * 0.1 * k).foregroundColor(CorG.perdeu)
+                        Text("MAIS PERDEU").font(fg(8.5, k, .bold)).tracking(8.5 * 0.14 * k).foregroundColor(CorG.perdeu)
                             .padding(.horizontal, 5 * k).frame(height: 12 * k).background(Capsule().fill(CorG.perdeu.opacity(0.16)))
                     }
                 }
@@ -1770,7 +1797,7 @@ struct LinhaCurva: View {
                 Text("Melhor").foregroundColor(CorG.melhor.opacity(0.85)).frame(height: 15 * k)
                 Text(c.aoVivo == true ? "Ao vivo" : "Última").foregroundColor(c.aoVivo == true ? CorG.agora : CorG.ultimaTag).frame(height: 21 * k)
             }
-            .font(fg(8, k, .semibold)).tracking(8 * 0.08 * k)
+            .font(fg(8.5, k, .semibold)).tracking(8.5 * 0.14 * k)
             .frame(width: QG.tag * k, alignment: .leading)
             ForEach(Array(QC.enumerated()), id: \.offset) { i, col in coluna(i, col) }
         }
@@ -1850,7 +1877,7 @@ struct LinhaCurva: View {
         let tempo = i == QC.count - 1, colorido = cor != CorG.rot
         return VStack(alignment: .trailing, spacing: 1.5 * k) {
             HStack(alignment: .firstTextBaseline, spacing: 0) {
-                Text(qcN(m, col.c)).font(fg(12.5, k, m == nil ? .regular : .medium).monospacedDigit()).foregroundColor(m == nil ? CorG.un : CorG.melhor)
+                Text(qcN(m, col.c)).font(fg(15, k, m == nil ? .regular : .semibold, mono: true)).foregroundColor(m == nil ? CorG.un : PG.verde)
                 Spacer().frame(width: QG.delta * k)
             }
             .frame(height: 15 * k)
@@ -1934,14 +1961,14 @@ struct FaixaVolta: View {
                 Canvas { ctx, tam in desenhar(ctx, tam, f) }.opacity(parado ? 0.45 : 1)
                 pe(f)
             } else {
-                Text("AGUARDANDO A 1ª VOLTA").font(fg(8, k, mono: true)).tracking(8 * 0.1 * k)
+                Text("AGUARDANDO A 1ª VOLTA").font(fg(9.5, k, .semibold)).tracking(9.5 * 0.12 * k)
                     .foregroundColor(Cor.texto1.opacity(0.4)).frame(maxWidth: .infinity, maxHeight: .infinity)
             }
         }
         .lineLimit(1)
         .padding(.top, 9 * k).padding(.horizontal, 14 * k).padding(.bottom, 7 * k)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        .caixaOuro(k)
+        .caixaPonto(k)
     }
 
     private func fxS(_ x: Double) -> String {
@@ -1950,14 +1977,14 @@ struct FaixaVolta: View {
 
     private var cabecalho: some View {
         HStack(alignment: .center, spacing: 8 * k) {
-            Text("VOLTA INTEIRA · VELOCIDADE").font(fg(9.5, k, mono: true)).tracking(9.5 * 0.22 * k).foregroundColor(Cor.ouro.opacity(0.78))
+            Text("VOLTA INTEIRA · VELOCIDADE").font(fg(11, k, .semibold)).tracking(11 * 0.2 * k).foregroundColor(PG.t2)
             if let f {
                 let quem = (f.atual.map { "v\($0.n)" } ?? "fora da volta")
                     + (f.melhor.map { " × melhor válida v\($0.n) " + tempoVolta($0.tempoS) } ?? " · sem volta válida ainda (aquecimento não conta)")
-                Text(quem).font(fg(10.5, k, mono: true)).tracking(10.5 * 0.04 * k).foregroundColor(Cor.texto1.opacity(0.62))
+                Text(quem).font(fg(11, k)).tracking(11 * 0.02 * k).foregroundColor(PG.t3)
                 Spacer(minLength: 0)
                 if let d = f.deltaAgoraS {
-                    Text("Δ " + fxS(d)).font(fg(15, k, mono: true)).foregroundColor(d <= 0 ? CorG.verde : CorG.laranja)
+                    Text("Δ " + fxS(d)).font(fg(15, k, .bold)).tracking(-15 * 0.02 * k).foregroundColor(d <= 0 ? PG.verde : CorG.laranja)
                 }
             } else { Spacer(minLength: 0) }
         }
@@ -1967,7 +1994,7 @@ struct FaixaVolta: View {
         GeometryReader { g in
             ForEach(Array(f.curvas.enumerated()), id: \.offset) { _, c in
                 let meio = (c.de + (c.ate >= c.de ? c.ate : c.ate + 1)) / 2
-                Text(nomeCurto(c.nome)).font(fg(7.5, k, mono: true)).tracking(7.5 * 0.12 * k).foregroundColor(Cor.texto1.opacity(0.55))
+                Text(nomeCurto(c.nome)).font(fg(9.5, k, .semibold)).tracking(9.5 * 0.12 * k).foregroundColor(PG.t2)
                     .fixedSize()
                     .position(x: min(0.97, max(0.03, meio)) * g.size.width, y: g.size.height / 2)
             }
@@ -1999,7 +2026,7 @@ struct FaixaVolta: View {
             Text("60–180 KM/H" + (f.fina.map { " · TRAÇO GROSSO = FREIO FORTE (" + String(format: "%.1f", $0.gCheio).replacingOccurrences(of: ".", with: ",") + " G)" } ?? "")
                  + " · RACEBOX").foregroundColor(Cor.ouro.opacity(0.7))
         }
-        .font(fg(8, k, mono: true)).tracking(8 * 0.12 * k).foregroundColor(Cor.texto1.opacity(0.55))
+        .font(fg(8.5, k)).foregroundColor(PG.t3)
     }
 
     private func item(_ cor: Color, _ t: String) -> some View {
