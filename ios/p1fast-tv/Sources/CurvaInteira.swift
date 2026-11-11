@@ -36,6 +36,8 @@ struct CurvaInteira: Decodable {
         /// um décimo: s = começo do décimo, f = força média daquele décimo (nil = décimo sem leitura), m = metro médio
         struct Decimo: Decodable { let s: Double; let f: Double?; let m: Double? }
         let marcos: Marcos; let linha: [Decimo]; let deS: Double; let ateS: Double; let decimoS: Double?
+        /// 11/11: metros do TIROU O PÉ ao PISOU (conta do cérebro, cerebro-frenagem-trecho.js); nil = sem um dos dois
+        let peFreioM: Double?
     }
     struct Passagem: Decodable {
         let volta: Int; let ref: Bool; let marcos: Marcos; let medidas: Medidas; let pts: [Pt]; let vsRef: VsRef?

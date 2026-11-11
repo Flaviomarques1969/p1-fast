@@ -192,6 +192,13 @@ const ESTILO = '<style data-ci="estilo">' +
   ".cif-anel{position:absolute;left:50%;aspect-ratio:100/24;transform:translate(-50%,-50%);border-radius:50%;border:1.5px solid var(--c);pointer-events:none}" +
   ".cif-anel.t{clip-path:inset(-3px -3px 50% -3px);opacity:.34}.cif-anel.f{clip-path:inset(50% -3px -3px -3px)}" +
   ".cif-pt{position:absolute;width:9px;height:9px;margin:-4.5px 0 0 -4.5px;border-radius:50%;background:" + FUNDO + ";border:2px solid var(--c);box-shadow:0 0 8px var(--c)}" +
+  // VÃO PÉ → FREIO (11/11): a placa dos metros FORA do tubo, na parede do lado da passagem, na altura da faixa listrada
+  ".cif-vao{position:absolute;transform:translate(calc(-100% - 7px),-50%);z-index:3;display:flex;flex-direction:column;align-items:center;padding:3px 8px 4px;border-radius:9px;" +
+    "background:rgba(2,3,10,.82);border:1px solid var(--c);box-shadow:0 0 10px rgba(0,0,0,.6);white-space:nowrap;pointer-events:none}" +
+  ".cif-vao.d{transform:translate(7px,-50%)}" +
+  ".cif-vao b{font:700 19px/1 'Inter','Helvetica Neue',sans-serif;letter-spacing:-.025em;color:" + T1 + "}" +
+  ".cif-vao b i{font-style:normal;font-weight:500;font-size:11px;margin-left:2px;color:" + T2 + "}" +
+  ".cif-vao small{font:700 9px/1.2 'Inter','Helvetica Neue',sans-serif;letter-spacing:.14em;color:var(--c);margin-top:2px}" +
   ".cif-ent{position:absolute;left:0;right:0;margin-top:calc(var(--tw)*.085 + 3px);text-align:center;font-size:10.5px;font-weight:600;letter-spacing:.24em;color:" + T3 + "}" +
   ".cif-fio{position:absolute;background:var(--c);opacity:.5}.cif-fio.h{height:1px;width:var(--vao)}.cif-fio.v{width:1px}" +
   ".cif-col.e .cif-fio.h{right:0}.cif-col.e .cif-fio.v{right:var(--vao)}.cif-col.d .cif-fio.h{left:0}.cif-col.d .cif-fio.v{left:var(--vao)}" +
@@ -454,12 +461,34 @@ function palcoFreada(t, R) {
         (x.sub ? '<em>' + x.sub + '</em>' : '') + '</div>';
     }
   }
+  // VÃO PÉ → FREIO (Flávio 11/11 ~18h3x: «pinta de um jeito bacana para a gente perceber [...] quando ele tira o pé do
+  // acelerador e [...] o ponto em que ele pisa no freio [...] hachurada [...] e coloca a diferença de metros»): faixa listrada
+  // na metade do tubo de cada passagem (melhor à esquerda, feita à direita; sem feita, o tubo inteiro), do TIROU O PÉ ao
+  // PISOU, com os metros (peFreioM, conta do cérebro) no meio. Atrás do sólido; a etiqueta por cima de tudo.
+  let vaoDefs = '', vaoSvg = '', vaoHtml = '';
+  for (const L of lados) {
+    const tp = L.p.tempo && L.p.tempo.marcos ? L.p.tempo.marcos.tirouPe : null, dm = L.p.tempo ? L.p.tempo.peFreioM : null;
+    if (!tp || tp.m == null || !(dm > 0)) continue;
+    const ya = Math.max(0, Math.min(1, Y(tp.m))), yb = Math.max(0, Math.min(1, Y(tp.m + dm)));
+    const xa = R.feita && L.lado > 0 ? 0.5 : 0, xb = R.feita && L.lado < 0 ? 0.5 : 1, id = 'cif-vao-' + L.quem;
+    // riscos a ~45° na tela (o desenho é esticado ~230 × 370 px: 1 de altura = 1,6 de largura), recortados na faixa
+    let riscos = '';
+    for (let x = xa - 1.6; x < xb; x += 0.065) riscos += 'M' + sx(x) + ' ' + sx(1) + 'L' + sx(x + 1.6) + ' 0';
+    vaoDefs += '<clipPath id="' + id + '"><rect x="' + sx(xa) + '" y="' + sx(yb) + '" width="' + sx(xb - xa) + '" height="' + sx(ya - yb) + '"/></clipPath>';
+    vaoSvg += '<g data-ci-vao="' + L.quem + '" data-ci-vao-m="' + dm + '"><rect x="' + sx(xa) + '" y="' + sx(yb) + '" width="' + sx(xb - xa) + '" height="' + sx(ya - yb) + '" fill="' + L.cor + '" fill-opacity=".12"/>' +
+      '<path d="' + riscos + '" clip-path="url(#' + id + ')" stroke="' + L.cor + '" stroke-opacity=".62" stroke-width="2" fill="none"' + NS + '/>' +
+      '<path d="M' + sx(xa) + ' ' + sx(ya) + 'H' + sx(xb) + 'M' + sx(xa) + ' ' + sx(yb) + 'H' + sx(xb) + '" stroke="' + L.cor + '" stroke-width="2" fill="none"' + NS + '/></g>';
+    // a placa fica FORA do tubo transparente (Flávio 11/11 ~19h: «afasta as placas de pé-freio para fora do tubo»), encostada
+    // na parede do lado da passagem (feita à direita, melhor à esquerda), na altura do meio da faixa
+    const dir = R.feita && L.lado > 0;
+    vaoHtml += '<span class="cif-vao' + (dir ? ' d' : '') + '" style="--c:' + L.cor + ';top:' + pc((ya + yb) / 2) + ';left:' + (dir ? '100%' : '0') + '" data-ci="vao-' + L.quem + '"><b>' + n(dm, 0) + '<i>m</i></b><small>PÉ → FREIO</small></span>';
+  }
   const svg = (cls, miolo, attr) => '<svg class="cif-svg' + (cls ? ' ' + cls : '') + '" viewBox="0 0 1000 1000" preserveAspectRatio="none"' + (attr || '') + '>' + miolo + '</svg>';
   return '<div class="cif-grade cif-palco" data-ci="ci-barra" data-ci-janela="' + y0 + ' ' + y1 + '" data-ci-topo="' + topo + '" data-ci-meia="' + MEIA + '">' +
     '<div class="cif-col e"><div class="cif-area">' + col.melhor + '</div></div>' +
     // de trás para a frente: fundo do tubo · piso · aros · brilho · metade de trás dos anéis · o sólido · metade da frente · pontos · boca · reflexo do vidro
     '<div class="cif-trilho"><div class="cif-area" style="--c:' + cheia.cor + '"><div class="cif-tubo"></div><i class="cif-piso"></i>' + aros + svg('cif-brilho', brilho, ' aria-hidden="true"') + aneisT +
-      svg('', defs + chao + formas + fios, ' data-pix="ci-barra"') + aneisF + pontos + '<i class="cif-boca"></i><i class="cif-vidro"></i>' +
+      svg('', defs.replace('</defs>', vaoDefs + '</defs>') + chao + vaoSvg + formas + fios, ' data-pix="ci-barra"') + aneisF + pontos + vaoHtml + '<i class="cif-boca"></i><i class="cif-vidro"></i>' +
       // o nome fica sempre embaixo do tubo, fora da elipse do piso; quem marca o metro exato da entrada é o aro claro
       (temEntrada ? '<span class="cif-ent" style="top:100%" data-ci="barra-entrada-nome">ENTRADA</span>' : '') + '</div></div>' +
     '<div class="cif-col d"><div class="cif-area">' + (R.feita ? col.feita : '<div class="cif-so" data-ci="sem-feita">Sem outra passagem com freada medida para comparar.</div>') + '</div></div>' +

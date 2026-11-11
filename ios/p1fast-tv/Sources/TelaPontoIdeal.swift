@@ -756,6 +756,10 @@ private struct PalcoFreada: View {
                     desenhar(ctx, colW: colW, tw: tw, vao: vao, aTop: aTop, aH: aH, y0: y0, y1: y1, Y: Y, meia: meia, lados: lados,
                              marcos: marcos)
                 }
+                // a placa dos metros do VÃO PÉ → FREIO, fora do tubo, na altura da faixa listrada (11/11)
+                ForEach(lados.indices, id: \.self) { i in
+                    etiquetaVao(lados[i], metade: lados.count > 1, Y, colW: colW, tw: tw, aTop: aTop, aH: aH, marcos: marcos)
+                }
                 if y0 <= 0 && y1 >= 0 {
                     Text("ENTRADA").font(sans(10.5 * k, .semibold)).tracking(2.5 * k).foregroundColor(CI.t3)
                         .position(x: colW + tw / 2, y: aTop + aH + tw * 0.085 + 10 * k)
@@ -793,6 +797,51 @@ private struct PalcoFreada: View {
                 .accessibilityIdentifier("ponto-play-forca-" + quem)
                 .position(x: esq ? borda - colW / 2 : borda + colW / 2, y: yy)
         }
+    }
+
+    /// VÃO PÉ → FREIO (11/11): «14 m» + «PÉ → FREIO» numa pílula escura com fio da cor do lado, fora do tubo, na altura da faixa listrada
+    @ViewBuilder private func etiquetaVao(_ L: Lado, metade: Bool, _ Y: (Double) -> Double, colW: CGFloat, tw: CGFloat,
+                                          aTop: CGFloat, aH: CGFloat, marcos: [Marco]) -> some View {
+        if let tm = L.p.tempo?.marcos.tirouPe?.m, let dm = L.p.tempo?.peFreioM, dm > 0 {
+            // FORA do tubo transparente (Flávio 11/11 ~19h: «afasta as placas de pé-freio para fora do tubo»), encostada na
+            // parede do lado da passagem (feita à direita, melhor à esquerda), na altura do meio da faixa — igual à web. Na TV o
+            // vão entre o tubo e os números é estreito (letra maior): placa mais compacta e, se bater no TÍTULO de um número do
+            // mesmo lado (a linha mais larga, ex. «TIROU O PÉ»), desliza para cima ou para baixo até ficar livre (yPlacaVao)
+            let ym = (lim(Y(tm)) + lim(Y(tm + dm))) / 2, dir = metade && L.lado > 0
+            VStack(spacing: 1 * k) {
+                (Text(n(dm, 0)).font(sans(16 * k, .bold)).foregroundColor(CI.t1)
+                 + Text(" m").font(sans(9.5 * k, .medium)).foregroundColor(CI.t2))
+                Text("PÉ → FREIO").font(sans(7.5 * k, .bold)).tracking(0.6 * k).foregroundColor(L.cor)
+            }
+            .lineLimit(1).fixedSize()
+            .padding(.horizontal, 5 * k).padding(.top, 3 * k).padding(.bottom, 4 * k)
+            .background(RoundedRectangle(cornerRadius: 9 * k).fill(rgb(2, 3, 10, 0.82)))
+            .overlay(RoundedRectangle(cornerRadius: 9 * k).stroke(L.cor, lineWidth: max(1, k)))
+            .shadow(color: .black.opacity(0.6), radius: 6 * k)
+            .accessibilityElement(children: .combine)
+            .accessibilityIdentifier("ponto-vao-" + L.quem)
+            .frame(width: 0, height: 0, alignment: dir ? .leading : .trailing)
+            .position(x: dir ? colW + tw + 7 * k : colW - 7 * k,
+                      y: yPlacaVao(aTop + CGFloat(ym) * aH, marcos.filter { $0.quem == L.quem }, aTop: aTop, aH: aH))
+        }
+    }
+
+    /// a altura da placa PÉ → FREIO: o meio da faixa, ou o lugar livre mais perto se ali estiver o título de um número do mesmo
+    /// lado (alturas do rotulo(): título 10,5 · número 24, pico 31 · sub 12, × 1,21 de entrelinha)
+    private func yPlacaVao(_ y0: CGFloat, _ ms: [Marco], aTop: CGFloat, aH: CGFloat) -> CGFloat {
+        let hP = 36 * k, tit = 12.7 * k
+        let titulos: [(CGFloat, CGFloat)] = ms.map { x in
+            let h = tit + (x.qual == "pico" ? 37.5 : 29) * k + (x.sub.isEmpty ? 0 : 14.5 * k)
+            let t = aTop + CGFloat(x.yr) * aH - h / 2
+            return (t - 2 * k, t + tit + 2 * k)
+        }
+        var y = y0
+        for _ in 0..<3 {
+            guard let t = titulos.first(where: { y + hP / 2 > $0.0 && y - hP / 2 < $0.1 }) else { break }
+            let cima = t.0 - hP / 2, baixo = t.1 + hP / 2
+            y = abs(cima - y) <= abs(baixo - y) ? cima : baixo
+        }
+        return y
     }
 
     /// o número da força: «0,71 G» (sem G zerado, «— G»), na cor do lado, sombra preta para ler por cima do palco
@@ -882,6 +931,26 @@ private struct PalcoFreada: View {
         let piso = Path(ellipseIn: CGRect(x: x0, y: aTop + aH - bocaR, width: tw, height: 2 * bocaR))
         ctx.fill(piso, with: .radialGradient(Gradient(colors: [cheio.cor.opacity(0.34), .clear]), center: CGPoint(x: x0 + tw / 2, y: aTop + aH), startRadius: 0, endRadius: tw * 0.36))
         ctx.stroke(piso, with: .color(CI.t(0.07)), lineWidth: max(1, k))
+        // VÃO PÉ → FREIO (Flávio 11/11 ~18h3x: «pinta de um jeito bacana para a gente perceber [...] quando ele tira o pé do
+        // acelerador e [...] o ponto em que ele pisa no freio [...] hachurada [...] e coloca a diferença de metros»): faixa
+        // listrada do TIROU O PÉ ao PISOU na metade do tubo de cada passagem (melhor à esquerda, feita à direita; sem feita,
+        // o tubo inteiro), atrás do sólido — a mesma da web (curva-inteira-tela.js, data-ci-vao). Metros = peFreioM do cérebro.
+        for L in lados {
+            guard let tm = L.p.tempo?.marcos.tirouPe?.m, let dm = L.p.tempo?.peFreioM, dm > 0 else { continue }
+            let ya = py(lim(Y(tm))), yb = py(lim(Y(tm + dm))), metade = lados.count > 1
+            let xa = metade && L.lado > 0 ? px(0.5) : px(0), xb = metade && L.lado < 0 ? px(0.5) : px(1)
+            let faixa = CGRect(x: xa, y: yb, width: xb - xa, height: max(1, ya - yb))
+            ctx.fill(Path(faixa), with: .color(L.cor.opacity(0.12)))
+            var riscos = Path(), x = xa - faixa.height
+            while x < xb { riscos.move(to: CGPoint(x: x, y: ya)); riscos.addLine(to: CGPoint(x: x + faixa.height, y: yb)); x += 13 * k }
+            var listras = ctx
+            listras.clip(to: Path(faixa))
+            listras.stroke(riscos, with: .color(L.cor.opacity(0.62)), lineWidth: max(1, 1.5 * k))
+            var bordas = Path()
+            bordas.move(to: CGPoint(x: xa, y: ya)); bordas.addLine(to: CGPoint(x: xb, y: ya))
+            bordas.move(to: CGPoint(x: xa, y: yb)); bordas.addLine(to: CGPoint(x: xb, y: yb))
+            ctx.stroke(bordas, with: .color(L.cor), lineWidth: max(1, 1.5 * k))
+        }
         // marcas de 10 m nas bordas, um aro a cada 50 m e o aro claro da linha de entrada; arcos do sólido a cada 10 m
         var arcos = Path()
         var m = (y0 / 10).rounded(.up) * 10

@@ -178,7 +178,10 @@ function linhaDoTempo(comG, glF, iPis, acaoM, mDe, tPisou, picoQ, tSoltou, pisou
     linha.push({ s: r1(deS + k * DECIMO_S) + 0, f: no.length ? r3(-no.reduce((x, q) => x + q.gl, 0) / no.length) + 0 : null,
       m: no.length ? r1(no.reduce((x, q) => x + mDe(q), 0) / no.length) : null });
   }
-  return { marcos, linha, deS, ateS, decimoS: DECIMO_S };
+  // VÃO PÉ → FREIO (Flávio 11/11 ~18h3x: «a diferença de metros que ele levou entre tirar o pé do acelerador e pisar no
+  // freio [...] tirou o pé em 21 e pisou no freio em 35»): metros do TIROU O PÉ ao PISOU. Casa única — telas só pintam.
+  const peFreioM = pisouM == null || marcos.tirouPe.m == null ? null : r1(pisouM - marcos.tirouPe.m) + 0;
+  return { marcos, linha, deS, ateS, decimoS: DECIMO_S, peFreioM };
 }
 
 function medirPassagem(v, tr, i) {
