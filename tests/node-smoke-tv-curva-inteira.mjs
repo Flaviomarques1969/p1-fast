@@ -1412,10 +1412,10 @@ console.log('11. linha do tempo da freada (Forma | Tempo): repasse do `tempo` da
     || feitaDe(htmlFrenagemPecas(C, c0, { ponto: P })) !== String(outra));
   t('CONTROLE: a tela antiga (Curva inteira inteira no Ponto ideal) → a régua do Ponto ideal reprova', conta(base, 'freada') !== 0 || conta(base, 'rolagem') !== 0);
   const tvW = readFileSync(new URL('../_design-reference/mockup-command-box-vista-piloto.html', import.meta.url), 'utf8');
-  const frx = (src) => src.includes("'<div class=\"frx-c1\">' + (pecas.freada ||") && src.includes("'<div class=\"frx-c2\">' + frGrafico(t, F, sel, FRX_GRAF_MEIO) + (pecas.rolagem || '') + '</div>'")
+  const frx = (src) => src.includes("'<div class=\"frx-c1\">' + (pecas.freada ||") && src.includes("'<div class=\"frx-c2\">' + (pecas.rolagem || '') + '</div>'")
     && src.includes("(pecas.passagens || '')") && src.includes('var pecas = htmlFrenagemPecas(iC >= 0 ? CIf : null, iC, { ponto: Pf, modo: ciModo, feita: sel });');
-  t('TV web: a Frenagem arruma as 3 peças (formato | gráfico + rolagem | cartão + passagens) com a FEITA = volta analisada (sel)', frx(tvW));
-  t('CONTROLE: Frenagem sem a rolagem embaixo do gráfico → reprova', !frx(tvW.replace(" + (pecas.rolagem || '') + '</div>'", " + '</div>'")));
+  t('TV web: a Frenagem arruma as 3 peças (formato | rolagem | cartão + passagens; o gráfico do trecho saiu em 12/11) com a FEITA = volta analisada (sel)', frx(tvW));
+  t('CONTROLE: Frenagem sem a rolagem na coluna do meio → reprova', !frx(tvW.replace("'<div class=\"frx-c2\">' + (pecas.rolagem || '') + '</div>'", "'<div class=\"frx-c2\">' + '</div>'")));
 }
 
 console.log('\n' + ok + ' ok, ' + fail + ' falha' + (fail === 1 ? '' : 's'));

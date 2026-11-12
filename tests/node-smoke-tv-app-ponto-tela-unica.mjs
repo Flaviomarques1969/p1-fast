@@ -582,7 +582,7 @@ t('controle: o botão cinza da 1ª versão (texto claro, sem o degradê) reprova
 // ════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
 // largura de cada coluna no app — TROCA DE QUADROS (11/11 ~23h): o Ponto ideal tem 2 colunas (ESQUERDA: ONDE FREOU | CURVA
 // RÁPIDA em cima e os 2 gráficos de ponto embaixo · DIREITA: ONDE O TEMPO VAZA, grid da web minmax(0,1fr) minmax(360px,.4fr)) e a
-// Frenagem 3 (FORMATO DA FREADA | gráfico + ROLAGEM | cartão + PASSAGENS). Lidas do Swift; a direita do Ponto ideal = a conta
+// Frenagem 3 (FORMATO DA FREADA | ROLAGEM | cartão + PASSAGENS; o gráfico do trecho saiu em 12/11). Lidas do Swift; a direita do Ponto ideal = a conta
 // do grid da web (lida do ESTILO_TROCA) na largura do app (1309)
 const gradeP = bloco(TELA, '    private func grade(') || '';
 const largP = [...gradeP.matchAll(/\.frame\(width: (\d+) \* k, height: ALTURA_GRADE \* k\)/g)].map((m) => +m[1]);
@@ -590,13 +590,23 @@ const colF = Object.fromEntries([...FREN.matchAll(/\b(COL_FREADA|COL_MEIO|COL_DI
 const larg = [colF.COL_FREADA, colF.COL_MEIO, colF.COL_DIR];
 const gridPi = (WEB.match(/\.cif-pi\{grid-template-columns:minmax\(0,1fr\) minmax\((\d+)px,([\d.]+)fr\)/) || []).slice(1).map(Number);
 const dirPi = gridPi.length === 2 ? Math.max(gridPi[0], (1309 - 12) * gridPi[1] / (1 + gridPi[1])) : NaN;
-const grafW = (MOCK.match(/FRX_GRAF_MEIO = \{ W: (\d+), H: (\d+) \}/) || []).slice(1).map(Number);
-const grafSw = (FREN.match(/GRAF_MEIO_H: CGFloat = \((\d+) \* (\d+) \/ (\d+)\)\.rounded\(\)/) || []).slice(1).map(Number);
 t('app: Ponto ideal em 2 colunas (' + largP.join(' | ') + ', a direita = a do grid da web ' + Math.floor(dirPi) + ') e Frenagem em 3 (' + larg.join(' | ') + '), as duas de ponta a ponta (1309)',
   largP.length === 2 && largP[0] + 12 + largP[1] === 1309 && largP[1] === Math.floor(dirPi) && larg.every((x) => x > 0) && larg[0] + larg[1] + larg[2] + 24 === 1309, [largP, larg, dirPi]);
-t('app: o gráfico do meio da Frenagem desenhado na largura da coluna com a proporção da web (' + grafW.join(' × ') + ')',
-  grafW.length === 2 && grafSw.length === 3 && grafSw[0] === colF.COL_MEIO && grafSw[1] === grafW[1] && grafSw[2] === grafW[0]
-  && /GraficoTrecho\(t: t, sel: sel, W: COL_MEIO, H: GRAF_MEIO_H\)\.frame\(width: COL_MEIO \* k, height: GRAF_MEIO_H \* k\)/.test(FREN), [grafW, grafSw]);
+// 12/11 00h40 (Flávio, capturas do gráfico velocidade × metros + força G: «este quadro não precisa»): o gráfico do trecho SAIU
+// da coluna do meio da Frenagem — web e app; a rolagem ocupa a coluna inteira (o desenho fica no código, sem chamada na tela)
+const semGrafico = (mock, fren) => { const gFr = bloco(fren, '    private func grade(') || '', e = [];
+  const htmlFr = (() => { const i = mock.indexOf('function htmlFrenagem('), j = i < 0 ? -1 : mock.indexOf('\n    function ', i + 10); return i < 0 ? '' : mock.slice(i, j); })();
+  if (!htmlFr) e.push('não achei htmlFrenagem na web');
+  if (/frGrafico\(/.test(htmlFr)) e.push('a web ainda desenha o gráfico na Frenagem');
+  if (!htmlFr.includes("'<div class=\"frx-c2\">' + (pecas.rolagem || '') + '</div>'")) e.push('a coluna do meio da web não é só a rolagem');
+  if (!/\.frx-c2\{grid-template-rows:minmax\(0,1fr\);\}/.test(mock)) e.push('a rolagem da web não ocupa a coluna inteira');
+  if (!gFr) e.push('não achei grade() da Frenagem no app');
+  if (/GraficoTrecho\(/.test(gFr)) e.push('o app ainda desenha o gráfico na Frenagem');
+  if (!/PainelRolagem\(RL: C\.rolagem, iSel: t\.i, k: k\)\.frame\(maxHeight: \.infinity\)/.test(gFr)) e.push('a rolagem do app não ocupa a coluna');
+  return e; };
+t('Frenagem sem o gráfico do trecho (web e app): a coluna do meio é só a rolagem', semGrafico(MOCK, FREN).length === 0, semGrafico(MOCK, FREN));
+t('controle: o gráfico de volta na web reprova', semGrafico(MOCK.replace("'<div class=\"frx-c2\">' + (pecas.rolagem", "'<div class=\"frx-c2\">' + frGrafico(t, F, sel) + (pecas.rolagem"), FREN).length > 0);
+t('controle: o gráfico de volta no app reprova', semGrafico(MOCK, FREN.replace('                if let C = curva, C.ok {\n                    PainelRolagem(', '                GraficoTrecho(t: t, sel: sel, W: COL_MEIO, H: 285)\n                if let C = curva, C.ok {\n                    PainelRolagem(')).length > 0);
 const colunaDe = (dataCi) => (dataCi === 'freada' ? larg[0] : dataCi === 'rolagem' ? larg[1] : dataCi === 'pisada-tab' ? larg[2]
   : dataCi === 'pisada-a' || dataCi === 'pisada-b' ? (largP[0] - 12) / 2 : dataCi === 'pontos' || dataCi === 'pisada-vazia' ? largP[0]
   : dataCi === 'vaza' ? largP[1] : null);
