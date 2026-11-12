@@ -32,11 +32,18 @@ struct TelaRaiz: View {
                     Group {
                         switch modelo.visao {
                         // 09/11: aba FRENAGEM refeita do zero (por trecho); a TelaFreadas antiga fica no projeto, fora daqui
+                        // 11/11 ~23h TROCA DE QUADROS: a Frenagem desenha também o formato da freada (com o PLAY), a rolagem e as
+                        // passagens — com o Ponto ideal e a Curva inteira DA SESSÃO (ao vivo ou a do replay)
                         case "frenagem": TelaFrenagem(frenagem: modelo.frenagem, aoVivo: modelo.replay == nil,
-                                                       outras: modelo.outrasLigado ? modelo.outras : nil,
-                                                       outrasLigado: modelo.outrasLigado, alternarOutras: { modelo.alternarOutras() })
-                        // 09/11 ~22h30: aba PONTO IDEAL (painel p1fast-frenagem-grafico-unico-2232)
-                        case "ponto": TelaPontoIdeal(ponto: modelo.ponto, curva: modelo.curva, pista: modelo.pista, origem: modelo.pontoOrigem, aviso: modelo.pontoAviso)
+                                                       ponto: modelo.pontoVivo, curva: modelo.curvaViva)
+                        // 09/11 ~22h30: aba PONTO IDEAL (painel p1fast-frenagem-grafico-unico-2232); 11/11 ~23h: ganha os 2 gráficos
+                        // de ponto (com a Frenagem que gerou o pacote: a do dia/da escolha, ou a da sessão) e a linha das DATAS
+                        case "ponto": TelaPontoIdeal(ponto: modelo.ponto, curva: modelo.curva, pista: modelo.pista, origem: modelo.pontoOrigem, aviso: modelo.pontoAviso,
+                                                     frenagem: modelo.frenagemDoPonto ?? (modelo.pontoOrigem == nil ? modelo.frenagem : nil),
+                                                     aoVivo: modelo.replay == nil,
+                                                     datas: modelo.datasPonto, escolha: modelo.escolhaPonto, textoEscolha: modelo.textoEscolha,
+                                                     padrao: modelo.replay != nil ? "Este replay" : modelo.pontoOrigem != nil && modelo.escolhaPonto == nil ? "Último dia gravado" : "Ao vivo",
+                                                     escolher: { modelo.escolherPonto($0) })
                         case "motor": TelaMotor(motor: modelo.motor)
                         case "suspensao": TelaSuspensao(suspensao: modelo.suspensao, pista: modelo.pista)
                         default: TelaGeral(modelo: modelo)

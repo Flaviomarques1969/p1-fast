@@ -59,3 +59,35 @@ ModeloTV; TelaPontoIdeal sem play + datas + 2×2 com Dispersao; TelaFrenagem com
 compilar simulador, foto, commit, instalar Apple TV.
 ## RETOMADA 1111-2324 (11/11 ~23h3x)
 Passe × conferido: git status bate (mockup, curva-inteira-tela.js modificados; ponto-escolhido.js e catraca novos, não rastreados); HEAD é auto-save c5f18027d (23:17), diff vs base 8a9cf013a só auto-save. Território p1fast-trocar-quadros segue desta janela. Sigo do item 1 (olhar fotos).
+### Estado 12/11 ~00h (retomada 1111-2324)
+WEB PRONTA E COMMITADA d1b1b08f5: Frenagem grade 580|meio|320 + gráfico desenhado na largura real (FRX_GRAF_MEIO 526×300); Ponto ideal datas/Todas
+testados por clique (31/10 = DIA · 2 sessões; 28/10, 27/10, 30/06 = «nenhuma volta medida» — conferido: 30/06 carro parado máx 2,8 km/h, 28/10 na rua fora
+do autódromo). Catracas: curva-inteira 192/0 (seção 12 nova), curva-play 44/0 (PLAY cobrado na Frenagem), ponto-ideal 113/0, ponto-escolhido 27/27,
+arquitetura 71/0; apoio-ponto-tela-unica.mjs mede a grade nova. package.json: ponto-escolhido no smoke e smoke:tv-app. Backups: scratchpad 74a0ff8f…/bak-testes/.
+APP EM ANDAMENTO (NÃO compilado, NÃO commitado): entrada-cerebro.js (frenagemEnxuta, curvaDoDia c/ WeakMap + frenagem, portas pontoEscolhaPedir/pontoEscolha);
+Cerebro.swift (RespostaPontoRecente.frenagem, RespostaPontoEscolha); ArquivoReplay.swift (pontoEscolhaPedir/pontoEscolha); ModeloTV.swift (pontoVivo/curvaViva
+@Published = da sessão, frenagemDoPonto, escolhaPonto/datasPonto/textoEscolha, escolherPonto, lerEscolhaPonto, Frenagem e Ponto pedem os 2 pacotes ao vivo e no
+replay); TelaPontoIdeal.swift: Tocando/QuadroDoPlay/Papeis/papeis/CaixaFreada/IconePlay/NumerosDoPlay/FaixaPassagens/PainelRolagem sem private + tocandoDa/chaveDoPlay/relogioDoPlay.
+FALTA: BotaoPlay como struct (tirar de TelaPontoIdeal.botaoPlay), TelaPontoIdeal nova (datas + 2×2 + PontosTrecho com naTela, sem play/formato/rolagem),
+TelaFrenagem nova (formato 485 | gráfico + PainelRolagem | cartão + FaixaPassagens, PLAY no topo, FEITA = volta analisada; PontosTrecho internal + naTela),
+TelaVisoes.swift (passar ponto/curva da sessão à Frenagem; frenagem/datas/escolha ao Ponto ideal), catracas do app (app-ponto-tela-unica grade 3 colunas, app-replay),
+empacotar cérebro e conferir que o pacote leva pontoEscolha, smoke:tv-app via na-fila, simulador 8867B2A6, foto, commit, Apple TV.
+## RETOMADA 1111-2342 (12/11 ~00h)
+Passe × conferido: git status bate (6 arquivos do app mudados, não commitados; HEAD d1b1b08f5). Território p1fast-trocar-quadros segue nesta janela (ttys007). Sigo do item 1 (BotaoPlay + TelaPontoIdeal nova).
+### Estado 12/11 00h04 (retomada 1111-2342)
+APP ESCRITO E COMPILADO (BUILD SUCCEEDED simulador 8867B2A6, derivedData e7dc75d4…/dd; log scratchpad 5d2882d3…/build-sim.txt), NÃO commitado:
+BotaoPlay struct + rotuloVista/rotuloFeita (TelaPontoIdeal.swift); TelaPontoIdeal nova (linha VOLTAS DE c/ datas/Todas, 927 = OndeFreou|Compromisso + PontosTrecho naTela, 370 = CaixaVaza c/ nota nova, sem PLAY);
+TelaFrenagem nova (485 CaixaFreada FEITA=voltaSel + PLAY no topo + números na linha de cima | 500 Grafico 500×285 + PainelRolagem | 300 Cartao compacto + FaixaPassagens; PontosTrecho/Dispersao internos c/ naTela; botaoOutras/Fases saíram da tela);
+TelaVisoes liga tudo. Cérebro reempacotado (Resources/cerebro-tv.js leva pontoEscolha; provar-cerebro 106/106). Backups: scratchpad 5d2882d3…/bak-1111-2342/.
+CATRACA app-ponto-tela-unica ajustada ao arranjo novo (seções 3, 5, 6 e 7 nova): 110 ok / 4 falha — faltam 4 consertos DE RÉGUA:
+(a) controle .cif-x4: plantar() acha a rolagem em telas[0] (agora telaDe) — conferir se a classe com-voltas/rolagem está no html e se colunaDe('rolagem') dá largura;
+(b) «sem passar a curva»: VISOES agora tem 'curva: modelo.curvaViva' também → replace troca o 1º; usar regex do TelaPontoIdeal(...);
+(c) «topo sem .padding(.trailing, reserva)»: replace troca só a 1ª ocorrência? (usar split/join em TELA);
+(d) datasWeb: o regex pega '' + padrao + '' — filtrar literais só com letras (sem '+').
+DEPOIS: app-replay (14: «todas as voltas» saiu da tela — trocar a régua por capacidade + fora da tela, com controles) e frenagem-trecho (outrasAppOk idem, linha ~219);
+npm run smoke:tv-app pela fila; recompilar; simulador fotos das 2 abas; commit; instalar na Apple TV; abrir aba web e fechar.
+## RETOMADA 1112-0004 (12/11)
+Passe × conferido: git status bate (app + cérebro + catraca mudados, não commitados; HEAD d1b1b08f5). Sigo do item 1 (4 falhas de régua em app-ponto-tela-unica).
+### Estado 12/11 (retomada 1112-0004)
+Réguas consertadas (triagem: 6 de régua, 0 do app): app-ponto-tela-unica 115/0 (.cif-x4 planta na «vaza» estreita + novo controle «na rolagem larga É cobrado»; curva do Ponto ideal por nome; topo olha só o topo(); datas por literais pareados + linha «lendo» inteira; controle «Todas» tira a palavra), frenagem-trecho 94/0 e app-replay 148/0 («todas as voltas» = capacidade + fora da tela, com controles), ponto-ideal 114/0 (case "ponto" virou bloco). smoke:tv-app pela fila rc=0 (scratchpad ce53b2d7…/smoke-app3.txt).
+Simulador 8867B2A6 com -replay-prova 2026-10-31 11h19 (hora LOCAL na lista): Ponto ideal e Frenagem montadas certas. Achado e consertado: no app o título «PONTO × TEMPO NO TRECHO (S)» encostava no «faltam 22 voltas» (web sobra 9 px, medido no meu controle) → Pincel.largura + encolher juntos. FEITA=V2 com V3 analisada = regra papeis() igual à web (a melhor não se compara com ela mesma).

@@ -122,11 +122,11 @@ func forcaNoDecimo(_ p: PlayCurva.Passagem, _ s: Double) -> Double? {
 /// km/h 2,3 de 13; G 2,9 de 13; diferença 10,5 de 13) e 12 entre os grupos — o número muda e nada pula
 private let NUM_RELOGIO_EM = 3.4, NUM_KMH_EM = 2.3, NUM_G_EM = 2.9, NUM_DIF_EM = 10.5, NUM_VAO = 12.0
 /// o play da curva escolhida e quem anda nele (a MELHOR verde e a FEITA laranja)
-private struct Tocando { let X: PlayCurva; let melhor: PlayCurva.Passagem; let feita: PlayCurva.Passagem? }
+struct Tocando { let X: PlayCurva; let melhor: PlayCurva.Passagem; let feita: PlayCurva.Passagem? }
 
 /// um quadro do PLAY (quadro() da web, 6f0325b87): onde cada passagem está no segundo `s` (os anéis dos carros) e a
 /// diferença da feita para a melhor NO MESMO METRO. A imagem do palco não depende dele
-private struct QuadroDoPlay {
+struct QuadroDoPlay {
     let s: Double
     let melhor: PlayCurva.Passagem
     let feita: PlayCurva.Passagem?
@@ -149,6 +149,20 @@ private struct QuadroDoPlay {
     }
 }
 
+// MARK: - o PLAY como peça (TROCA DE QUADROS, 11/11 ~23h: o PLAY foi com o formato da freada para a aba Frenagem)
+
+/// o que o PLAY toca na curva `t` da Curva inteira: o play dela e quem é a MELHOR e a FEITA nele — as mesmas do formato da
+/// freada (lerPapeis da web); nil = sem play que toque
+func tocandoDa(_ C: CurvaInteira, _ t: CurvaInteira.Trecho, feita: Int?) -> Tocando? {
+    guard t.ok, let R = papeis(t, feita), let X = C.playDa(t.i) else { return nil }
+    guard let mel = X.passagens.first(where: { $0.volta == R.melhor.volta }) ?? X.passagens.first(where: { $0.ref }) else { return nil }
+    let fe = R.feita.flatMap { f in X.passagens.first { $0.volta == f.volta && $0.volta != mel.volta } }
+    return Tocando(X: X, melhor: mel, feita: fe)
+}
+/// curva | melhor | feita: mudou = o play volta à tela inteira
+func chaveDoPlay(_ T: Tocando?) -> String { T.map { "\($0.X.i ?? -1)|\($0.melhor.volta)|\($0.feita?.volta ?? -1)" } ?? "" }
+func relogioDoPlay() -> Double { Date().timeIntervalSinceReferenceDate }
+
 // MARK: - o canto do selo (11/11)
 
 /// Quanto o topo cede à direita para não passar por baixo do selo do canto (BotaoDoSelo: tamanho fixo, por cima do quadro).
@@ -160,206 +174,19 @@ func reservaDoSelo(tela: CGFloat, desenho: CGFloat, canto: CGFloat, vao: CGFloat
     return max(0, canto + vao - max(0, (tela - desenho) / 2))
 }
 
-// MARK: - a tela
+// MARK: - o botão PLAY ↔ PAUSE (peça: a aba Frenagem o usa desde a troca de quadros, 11/11 ~23h)
 
-struct TelaPontoIdeal: View {
-    static let largura: CGFloat = 1389
-    let ponto: PontoIdeal?
-    /// a Curva inteira (pacote de analisarCurvaInteira); nil = a origem não trouxe a página da volta
-    let curva: CurvaInteira?
-    let pista: Pista?
-    /// 10/11 (fora de dia de pista): «DIA 31/10 · 2 sessões» = a conta veio do último dia gravado; nil = ao vivo/replay
-    var origem: String? = nil
-    /// 10/11: o que a tela vazia diz enquanto procura a sessão gravada mais recente (nil = o aviso de sempre)
-    var aviso: String? = nil
-    @State private var curvaSel: Int?
-    @State private var modo = ModoVoltas.inicial()
-    /// a volta escolhida nos botões da FEITA (nil = a comparada mais recente, que é o que a conta manda)
-    @State private var feita: Int?
-    /// 11/11 (linha do tempo da freada): FORMA | TEMPO no alto da caixa do formato da freada (vistaDaFreada da web: abre na
-    /// forma; a escolhida fica ao trocar de curva)
-    @State private var vista = "forma"
-    /// 11/11: o PLAY (curva-play-tela.js) — parado = a tela inteira; tocando = a curva roda no palco da forma
-    @State private var play = EstadoPlay()
-    @FocusState private var foco: Alvo?
-    enum Alvo: Hashable { case curva(Int), modo(String), feita(Int), vista(String), play }
-    /// 11/11: o canto de cima à direita que o selo da TV ocupa (TelaRaiz mede; 0 = sem selo)
-    @Environment(\.cantoDoSelo) private var cantoDoSelo
-
+/// o botão PLAY ↔ PAUSE (.frx-trechos button[data-cp-play] da web, commit 875074ea2): a AÇÃO PRINCIPAL da barra — Flávio
+/// 11/11, na 1ª versão cinza: «Não encontrei o play aqui na tela». Parado = pílula dourada CHEIA (degradê ouro claro → ouro,
+/// texto escuro, triângulo cheio, brilho em volta); tocando = pílula VAZADA em dourado, duas barras, «PAUSE». O foco do
+/// controle remoto ganha o anel claro dos outros botões. Quem usa liga o foco (`.focused`) do lado de fora.
+struct BotaoPlay: View {
+    let toca: Bool
+    let focado: Bool
+    let k: CGFloat
+    let acao: () -> Void
     var body: some View {
-        GeometryReader { g in
-            let k = min(g.size.width / TelaPontoIdeal.largura, g.size.height / 720)
-            let reserva = reservaDoSelo(tela: g.size.width, desenho: TelaPontoIdeal.largura * k, canto: cantoDoSelo, vao: 18 * k)
-            ZStack(alignment: .topLeading) {
-                if let p = ponto, p.ok, !p.trechos.isEmpty { conteudo(p, k, reserva) } else { vazio(k) }
-            }
-            .frame(width: TelaPontoIdeal.largura * k, height: 720 * k, alignment: .topLeading)
-            .clipped()
-            .frame(width: g.size.width, height: g.size.height)
-        }
-        .background(CI.fundo)
-        .foregroundColor(CI.t1)
-        // 11/11 12h3x: a curva se escolhe APERTANDO o botão dela (o clique da web), não mais só de passar o foco — com o PLAY à
-        // direita da barra, o foco atravessava todas as curvas no caminho e o PLAY tocava sempre a última («S»)
-        // trocar para a vista «Tempo» volta à tela inteira; trocar de curva, de MELHOR ou de FEITA também (chave do play da web)
-        .onChange(of: vista) { _, nova in if nova == "tempo" { pararPlay() } }
-        .onChange(of: chaveDoPlay) { _, _ in pararPlay() }
-        // fim: o play não para sozinho — passou do fim + 0,8 s, recomeça do início (segundoDoPlay); só o PAUSE para
-    }
-
-    // MARK: o PLAY da curva escolhida
-
-    /// o que o PLAY toca agora: o play da curva escolhida (o mesmo índice da Curva inteira que o topo usa) e quem é a MELHOR e
-    /// a FEITA nele — as mesmas do formato da freada (lerPapeis da web); nil = sem play que toque
-    private var tocaAgora: Tocando? {
-        guard let p = ponto, p.ok, !p.trechos.isEmpty, let C = curva, C.ok, !C.trechos.isEmpty else { return nil }
-        let t = C.trechos[max(0, min(C.trechos.count - 1, min(curvaSel ?? 0, p.trechos.count - 1)))]
-        guard t.ok, let R = papeis(t, feita), let X = C.playDa(t.i) else { return nil }
-        guard let mel = X.passagens.first(where: { $0.volta == R.melhor.volta }) ?? X.passagens.first(where: { $0.ref }) else { return nil }
-        let fe = R.feita.flatMap { f in X.passagens.first { $0.volta == f.volta && $0.volta != mel.volta } }
-        return Tocando(X: X, melhor: mel, feita: fe)
-    }
-    /// curva | melhor | feita: mudou = o play volta à tela inteira
-    private var chaveDoPlay: String { tocaAgora.map { "\($0.X.i ?? -1)|\($0.melhor.volta)|\($0.feita?.volta ?? -1)" } ?? "" }
-    private static func relogio() -> Double { Date().timeIntervalSinceReferenceDate }
-    private func pararPlay() { play.parar() }
-    /// o aperto no PLAY ↔ PAUSE; com a vista «Tempo» escolhida, o PLAY volta para a «Forma» e toca
-    private func alternarPlay() {
-        guard tocaAgora != nil else { pararPlay(); return }
-        if !play.tocando && vista == "tempo" { vista = "forma" }
-        play.alternar(TelaPontoIdeal.relogio())
-    }
-
-    private func vazio(_ k: CGFloat) -> some View {
-        VStack(spacing: 12 * k) {
-            Text("PONTO IDEAL DE FREADA").font(sans(15 * k, .semibold)).tracking(4.5 * k).foregroundColor(CI.ouro)
-            Text(aviso ?? ponto?.motivo.map { "Ainda sem conta: \($0)." } ?? "Aguardando o cérebro.")
-                .font(sans(24 * k, .light)).foregroundColor(CI.t2)
-            Text(aviso != nil ? "Em dia de pista, a análise segue o carro ao vivo." : "A análise aparece quando o carro fecha a primeira volta.")
-                .font(sans(16 * k)).foregroundColor(CI.t3)
-        }
-        .frame(width: TelaPontoIdeal.largura * k, height: 720 * k)
-    }
-
-    // topo 35 · grade 633: ESQUERDA 485 | MEIO 430 | DIREITA 370 (o que o grid da web dá na largura da caixa: 1,6fr ·
-    // minmax(430px, 1,15fr) · minmax(370px, 1fr) com os 2 vãos de 12)
-    private func conteudo(_ p: PontoIdeal, _ k: CGFloat, _ reserva: CGFloat) -> some View {
-        let i = min(curvaSel ?? 0, p.trechos.count - 1)
-        return VStack(alignment: .leading, spacing: 8 * k) {
-            topo(p, i, k, reserva)
-            Group {
-                if let C = curva, C.ok, !C.trechos.isEmpty {
-                    grade(C, p, i, k)
-                } else {
-                    VStack(alignment: .leading, spacing: 10 * k) {
-                        Text("CURVA INTEIRA").font(sans(13 * k, .semibold)).tracking(3 * k).foregroundColor(CI.t2)
-                        Text(curva?.motivo.map { "Ainda sem conta: \($0)." }
-                             ?? "Esta origem não traz a página da volta: abra um dia gravado ou espere o carro fechar a volta.")
-                            .font(sans(18 * k, .light)).foregroundColor(CI.t2)
-                    }
-                    .padding(24 * k)
-                }
-            }
-            .frame(width: 1309 * k, height: 633 * k, alignment: .topLeading)
-        }
-        .padding(.top, 24 * k).padding(.leading, 40 * k)
-        .overlay(alignment: .topLeading) { linhaDeCima(k, reserva) }
-    }
-
-    /// 11/11: a linha fina ACIMA do título. (1) O selo do dia gravado («DIA 31/10 · 2 sessões · sem carro na pista»): na web
-    /// ele vem no fim do topo, depois do PLAY; no app o canto de cima à direita é do selo da TV, e com o PLAY no topo não sobra
-    /// lugar ao lado dele (foto de 11/11: o selo cobria o fim do texto). (2) Com o PLAY ligado (tocando ou pausado), os números
-    /// do instante: na web eles flutuam na barra AO LADO do botão, fora da imagem; no app esse lado é do selo da TV, então
-    /// moram aqui, fora da imagem e sem ocupar lugar (a tela não desce nada). Nunca passam por baixo do selo (`reserva`).
-    @ViewBuilder private func linhaDeCima(_ k: CGFloat, _ reserva: CGFloat) -> some View {
-        let T = play.ativo ? tocaAgora : nil
-        if origem != nil || T != nil {
-            HStack(alignment: .firstTextBaseline, spacing: 26 * k) {
-                if let o = origem {
-                    Text(o + " · sem carro na pista").font(sans(11 * k, .bold)).tracking(0.66 * k).foregroundColor(CI.ouro)
-                        .lineLimit(1).minimumScaleFactor(0.6)
-                        .accessibilityIdentifier("ponto-origem")
-                }
-                if let T {
-                    TimelineView(.animation(minimumInterval: 1.0 / 30, paused: !play.tocando)) { tl in
-                        NumerosDoPlay(Q: QuadroDoPlay(T, bruto: play.agoraS(tl.date.timeIntervalSinceReferenceDate)), k: k)
-                    }
-                }
-            }
-            .frame(height: 22 * k)
-            .padding(.top, 2 * k).padding(.leading, 40 * k).padding(.trailing, reserva)
-        }
-    }
-
-    private func grade(_ C: CurvaInteira, _ P: PontoIdeal, _ iSel: Int, _ k: CGFloat) -> some View {
-        let i = max(0, min(C.trechos.count - 1, iSel)), t = C.trechos[i]
-        let tp = P.trechos.first { $0.i == t.i }
-        let R = t.ok ? papeis(t, feita) : nil
-        let feitaV = R?.feita?.volta
-        return HStack(alignment: .top, spacing: 12 * k) {
-            CaixaFreada(t: t, R: R, k: k, botaoFeita: { p in botaoFeita(p, R?.feita?.volta == p, k) },
-                        vista: vista, botaoVista: { q in botaoVista(q, k) },
-                        play: play, tocando: play.ativo ? tocaAgora : nil)
-                .frame(width: 485 * k, height: 633 * k)
-            if let tp {
-                // linhas da web: minmax(0, 1,06fr) · minmax(0, 1fr) · auto (as passagens: 4 linhas ≈ 124)
-                VStack(spacing: 12 * k) {
-                    CaixaOndeFreou(tp: tp, igualS: P.igualS, feitaV: feitaV, modo: modo, k: k)
-                        .frame(height: (633 - 24 - 124) * 1.06 / 2.06 * k)
-                    CaixaCompromisso(tp: tp, feitaV: feitaV, modo: modo, k: k)
-                        .frame(height: (633 - 24 - 124) / 2.06 * k)
-                    FaixaPassagens(tp: tp, feitaV: feitaV, comps: R?.comps.map(\.volta) ?? [], modo: modo, k: k)
-                        .frame(height: 124 * k)
-                }
-                .frame(width: 430 * k, height: 633 * k)
-            }
-            VStack(spacing: 12 * k) {
-                CaixaVaza(C: C, iSel: i, k: k).fixedSize(horizontal: false, vertical: true)
-                PainelRolagem(RL: C.rolagem, iSel: t.i, k: k).frame(maxHeight: .infinity)
-            }
-            .frame(width: tp == nil ? (1309 - 485 - 12) * k : 370 * k, height: 633 * k)
-        }
-    }
-
-    // topo: título · botões das curvas · filete · «5 melhores» «5 últimas» · selo do dia gravado; à direita, o canto do selo
-    // da TV fica livre (`reserva`, 11/11) — o filete de baixo continua de ponta a ponta
-    private func topo(_ p: PontoIdeal, _ i: Int, _ k: CGFloat, _ reserva: CGFloat) -> some View {
-        HStack(alignment: .center, spacing: 18 * k) {
-            Text("PONTO IDEAL DE FREADA").font(sans(15 * k, .semibold)).tracking(4.5 * k).foregroundColor(CI.ouro).fixedSize()
-            HStack(spacing: 4 * k) {
-                ForEach(Array(p.trechos.enumerated()), id: \.offset) { j, tr in
-                    botaoTopo(.curva(j), curto(tr.nome), j == i, k) { curvaSel = j }
-                }
-            }
-            HStack(spacing: 4 * k) {
-                ForEach([("cinco", "5 melhores"), ("ultimas", "5 últimas")], id: \.0) { m in
-                    botaoTopo(.modo(m.0), m.1, m.0 == "cinco" ? modo.cinco : modo.ultimas, k) { modo = modo.alternando(m.0) }
-                }
-            }
-            .padding(.leading, 14 * k)
-            .overlay(alignment: .leading) { Rectangle().fill(Cor.filete).frame(width: max(1, k)) }
-            // 11/11: o PLAY ↔ PAUSE depois dos modos, com o mesmo filete (botaoPlay da web: só quando a curva escolhida tem conta).
-            // O selo do dia gravado saiu daqui: mora na linha fina acima do título (linhaDeCima), com os números do PLAY.
-            if let C = curva, C.ok, C.trechos.indices.contains(min(i, C.trechos.count - 1)), C.trechos[min(i, C.trechos.count - 1)].ok {
-                botaoPlay(k)
-                    .padding(.leading, 14 * k)
-                    .overlay(alignment: .leading) { Rectangle().fill(Cor.filete).frame(width: max(1, k)) }
-            }
-            Spacer(minLength: 0)
-        }
-        .padding(.trailing, reserva)
-        .frame(height: 27 * k)
-        .padding(.bottom, 8 * k)
-        .overlay(alignment: .bottom) { Rectangle().fill(Cor.filete).frame(height: max(1, k)) }
-    }
-
-    /// o botão PLAY ↔ PAUSE (.frx-trechos button[data-cp-play] da web, commit 875074ea2): a AÇÃO PRINCIPAL da barra — Flávio
-    /// 11/11, na 1ª versão cinza: «Não encontrei o play aqui na tela». Parado = pílula dourada CHEIA (degradê ouro claro → ouro,
-    /// texto escuro, triângulo cheio, brilho em volta); tocando = pílula VAZADA em dourado, duas barras, «PAUSE». O foco do
-    /// controle remoto ganha o anel claro dos outros botões.
-    private func botaoPlay(_ k: CGFloat) -> some View {
-        let focado = foco == .play, toca = play.tocando
-        return Button { alternarPlay() } label: {
+        Button(action: acao) {
             HStack(spacing: 8 * k) {
                 Group {
                     if toca {
@@ -386,33 +213,255 @@ struct TelaPontoIdeal: View {
             .overlay(Capsule().stroke(focado ? CI.t(0.9) : .clear, lineWidth: 2 * k).padding(-3 * k))
         }
         .buttonStyle(EstiloSemPlaca())
-        .focused($foco, equals: .play)
-        .accessibilityIdentifier("ponto-play")
         .accessibilityLabel(toca ? "Pause" : "Play")
     }
+}
 
-    /// os botões FORMA | TEMPO da caixa do formato da freada (.cif-vis da web): pílulas pequenas, a escolhida em dourado
-    private func botaoVista(_ q: String, _ k: CGFloat) -> AnyView {
-        let focado = foco == .vista(q), sel = vista == q
-        return AnyView(Button { vista = q } label: {
-            Text(q == "tempo" ? "TEMPO" : "FORMA").font(mono(11 * k, .semibold)).tracking(11 * 0.12 * k)
-                .foregroundColor(sel ? CI.ouro : (focado ? CI.t1 : CI.t2)).lineLimit(1).fixedSize()
-                .padding(.vertical, 2 * k).padding(.horizontal, 10 * k)
-                .background(Capsule().fill(sel ? CI.ouro.opacity(0.14) : (focado ? CI.t(0.06) : .clear)))
-                .overlay(Capsule().stroke(focado ? CI.t(0.9) : (sel ? CI.ouro.opacity(0.6) : CI.t(0.15)), lineWidth: (focado ? 2 : 1) * k))
+/// os botões FORMA | TEMPO da caixa do formato da freada (.cif-vis da web): pílulas pequenas, a escolhida em dourado
+func rotuloVista(_ q: String, sel: Bool, focado: Bool, k: CGFloat) -> some View {
+    let cor: Color = sel ? CI.ouro : (focado ? CI.t1 : CI.t2)
+    let fundo: Color = sel ? CI.ouro.opacity(0.14) : (focado ? CI.t(0.06) : .clear)
+    let borda: Color = focado ? CI.t(0.9) : (sel ? CI.ouro.opacity(0.6) : CI.t(0.15))
+    let largura: CGFloat = (focado ? 2 : 1) * k
+    let texto: Text = Text(q == "tempo" ? "TEMPO" : "FORMA").font(mono(11 * k, .semibold)).tracking(11 * 0.12 * k)
+    return texto.foregroundColor(cor).lineLimit(1).fixedSize()
+        .padding(.vertical, 2 * k).padding(.horizontal, 10 * k)
+        .background(Capsule().fill(fundo))
+        .overlay(Capsule().stroke(borda, lineWidth: largura))
+}
+
+/// botão de uma volta da FEITA (.cif-v), desenho: a laranja é a escolhida
+func rotuloFeita(_ volta: Int, sel: Bool, focado: Bool, k: CGFloat) -> some View {
+    let cor: Color = sel ? rgb(0xFF, 0xB8, 0x86) : (focado ? CI.t1 : CI.t2)
+    let fundo: Color = sel ? CI.laranja.opacity(0.15) : (focado ? CI.t(0.06) : .clear)
+    let borda: Color = focado ? CI.t(0.9) : (sel ? CI.laranja.opacity(0.6) : CI.t(0.15))
+    let largura: CGFloat = (focado ? 2 : 1) * k
+    let texto: Text = Text("V\(volta)").font(mono(12.5 * k, .semibold))
+    return texto.foregroundColor(cor)
+        .padding(.vertical, 3 * k).padding(.horizontal, 11 * k)
+        .background(Capsule().fill(fundo))
+        .overlay(Capsule().stroke(borda, lineWidth: largura))
+}
+
+// MARK: - a tela
+
+/// altura da grade debaixo do topo e da linha das datas (720 − 24 em cima − topo 35 − 8 − datas 26 − 8 − 20 embaixo)
+private let ALTURA_GRADE: CGFloat = 599
+
+struct TelaPontoIdeal: View {
+    static let largura: CGFloat = 1389
+    let ponto: PontoIdeal?
+    /// a Curva inteira (pacote de analisarCurvaInteira); nil = a origem não trouxe a página da volta
+    let curva: CurvaInteira?
+    let pista: Pista?
+    /// 10/11 (fora de dia de pista): «DIA 31/10 · 2 sessões» = a conta veio do último dia gravado (ou da escolha); nil = ao vivo/replay
+    var origem: String? = nil
+    /// 10/11: o que a tela vazia diz enquanto procura a sessão gravada mais recente (nil = o aviso de sempre)
+    var aviso: String? = nil
+    /// TROCA DE QUADROS (Flávio 11/11 ~23h): a Frenagem que gerou o pacote (a do dia ou da escolha; ao vivo e no replay, a da
+    /// sessão) — os 2 gráficos de ponto vieram da aba Frenagem para cá (frPontos da web, com naTela)
+    var frenagem: Frenagem? = nil
+    /// ao vivo de verdade (sem replay): a bolinha da última volta ganha o brilho; com dia gravado/escolha não (origem != nil)
+    var aoVivo: Bool = false
+    /// BUSCA POR DATA e TODAS (11/11 ~23h, linhaDatas da web): os botões, a escolha ('dia:AAAA-MM-DD' | 'todas' | nil), o texto
+    /// ao lado, o nome do botão padrão («Este replay» | «Último dia gravado» | «Ao vivo») e quem troca a escolha (ModeloTV)
+    var datas: [RespostaPontoEscolha.DataGravada] = []
+    var escolha: String? = nil
+    var textoEscolha: String? = nil
+    var padrao: String = "Ao vivo"
+    var escolher: (String?) -> Void = { _ in }
+    @State private var curvaSel: Int?
+    @State private var modo = ModoVoltas.inicial()
+    @FocusState private var foco: Alvo?
+    enum Alvo: Hashable { case curva(Int), modo(String), data(String) }
+    /// 11/11: o canto de cima à direita que o selo da TV ocupa (TelaRaiz mede; 0 = sem selo)
+    @Environment(\.cantoDoSelo) private var cantoDoSelo
+
+    var body: some View {
+        GeometryReader { g in
+            let k = min(g.size.width / TelaPontoIdeal.largura, g.size.height / 720)
+            let reserva = reservaDoSelo(tela: g.size.width, desenho: TelaPontoIdeal.largura * k, canto: cantoDoSelo, vao: 18 * k)
+            ZStack(alignment: .topLeading) {
+                if let p = ponto, p.ok, !p.trechos.isEmpty { conteudo(p, k, reserva) }
+                else if escolha != nil { lendo(k, reserva) }
+                else { vazio(k) }
+            }
+            .frame(width: TelaPontoIdeal.largura * k, height: 720 * k, alignment: .topLeading)
+            .clipped()
+            .frame(width: g.size.width, height: g.size.height)
         }
-        .buttonStyle(EstiloSemPlaca())
-        .focused($foco, equals: .vista(q))
-        .accessibilityIdentifier("ponto-vista-" + q))
+        .background(CI.fundo)
+        .foregroundColor(CI.t1)
+        // 11/11 12h3x: a curva se escolhe APERTANDO o botão dela (o clique da web), não só de passar o foco
     }
 
-    private func botaoTopo(_ alvo: Alvo, _ nome: String, _ ativo: Bool, _ k: CGFloat, _ acao: @escaping () -> Void) -> some View {
+    private func vazio(_ k: CGFloat) -> some View {
+        VStack(spacing: 12 * k) {
+            Text("PONTO IDEAL DE FREADA").font(sans(15 * k, .semibold)).tracking(4.5 * k).foregroundColor(CI.ouro)
+            Text(aviso ?? ponto?.motivo.map { "Ainda sem conta: \($0)." } ?? "Aguardando o cérebro.")
+                .font(sans(24 * k, .light)).foregroundColor(CI.t2)
+            Text(aviso != nil ? "Em dia de pista, a análise segue o carro ao vivo." : "A análise aparece quando o carro fecha a primeira volta.")
+                .font(sans(16 * k)).foregroundColor(CI.t3)
+        }
+        .frame(width: TelaPontoIdeal.largura * k, height: 720 * k)
+    }
+
+    /// uma data ou TODAS escolhida e o pacote ainda não chegou (ponto-escolha-lendo da web): o título e a linha das datas
+    /// ficam (para trocar), e o meio diz o que a peça está fazendo
+    private func lendo(_ k: CGFloat, _ reserva: CGFloat) -> some View {
+        VStack(alignment: .leading, spacing: 8 * k) {
+            HStack {
+                Text("PONTO IDEAL DE FREADA").font(sans(15 * k, .semibold)).tracking(4.5 * k).foregroundColor(CI.ouro).fixedSize()
+                Spacer(minLength: 0)
+            }
+            .padding(.trailing, reserva)
+            .frame(height: 27 * k)
+            .padding(.bottom, 8 * k)
+            .overlay(alignment: .bottom) { Rectangle().fill(Cor.filete).frame(height: max(1, k)) }
+            linhaDatas(k)
+            VStack(spacing: 12 * k) {
+                Text(aviso ?? textoEscolha ?? "procurando as sessões…").font(sans(24 * k, .light)).foregroundColor(CI.t2)
+                Text("Todas as voltas da escolha entram na conta, como num dia só.").font(sans(16 * k)).foregroundColor(CI.t3)
+            }
+            .frame(width: 1309 * k, height: ALTURA_GRADE * k)
+            .accessibilityIdentifier("ponto-escolha-lendo")
+        }
+        .padding(.top, 24 * k).padding(.leading, 40 * k)
+    }
+
+    private func conteudo(_ p: PontoIdeal, _ k: CGFloat, _ reserva: CGFloat) -> some View {
+        let i = min(curvaSel ?? 0, p.trechos.count - 1)
+        return VStack(alignment: .leading, spacing: 8 * k) {
+            topo(p, i, k, reserva)
+            linhaDatas(k)
+            Group {
+                if let C = curva, C.ok, !C.trechos.isEmpty {
+                    grade(C, p, i, k)
+                } else {
+                    VStack(alignment: .leading, spacing: 10 * k) {
+                        Text("CURVA INTEIRA").font(sans(13 * k, .semibold)).tracking(3 * k).foregroundColor(CI.t2)
+                        Text(curva?.motivo.map { "Ainda sem conta: \($0)." }
+                             ?? "Esta origem não traz a página da volta: abra um dia gravado ou espere o carro fechar a volta.")
+                            .font(sans(18 * k, .light)).foregroundColor(CI.t2)
+                    }
+                    .padding(24 * k)
+                }
+            }
+            .frame(width: 1309 * k, height: ALTURA_GRADE * k, alignment: .topLeading)
+        }
+        .padding(.top, 24 * k).padding(.leading, 40 * k)
+        .overlay(alignment: .topLeading) { linhaDeCima(k, reserva) }
+    }
+
+    /// 11/11: a linha fina ACIMA do título com o selo do dia gravado («DIA 31/10 · 2 sessões · sem carro na pista»): na web
+    /// ele vem no fim do topo; no app o canto de cima à direita é do selo da TV. Com uma data ou TODAS escolhida, quem diz a
+    /// origem é o texto da linha das datas (a web também tira o selo do topo). Nunca passa por baixo do selo (`reserva`).
+    @ViewBuilder private func linhaDeCima(_ k: CGFloat, _ reserva: CGFloat) -> some View {
+        if let o = origem, escolha == nil {
+            HStack(alignment: .firstTextBaseline, spacing: 26 * k) {
+                Text(o + " · sem carro na pista").font(sans(11 * k, .bold)).tracking(0.66 * k).foregroundColor(CI.ouro)
+                    .lineLimit(1).minimumScaleFactor(0.6)
+                    .accessibilityIdentifier("ponto-origem")
+            }
+            .frame(height: 22 * k)
+            .padding(.top, 2 * k).padding(.leading, 40 * k).padding(.trailing, reserva)
+        }
+    }
+
+    /// a linha das DATAS embaixo do topo (linhaDatas da web, slot fixo): «VOLTAS DE» · o padrão · cada data gravada · «Todas» ·
+    /// o texto da escolha em dourado («lendo 2 de 3 sessões…», «DIA 31/10 · 2 sessões», «nenhuma volta medida…»)
+    private func linhaDatas(_ k: CGFloat) -> some View {
+        let tx = escolha != nil ? (textoEscolha ?? "") : (datas.isEmpty ? "lendo as datas do arquivo…" : "")
+        return HStack(alignment: .center, spacing: 10 * k) {
+            Text("VOLTAS DE").font(sans(9.5 * k, .semibold)).tracking(1.71 * k).foregroundColor(CI.t3).fixedSize()
+            HStack(spacing: 4 * k) {
+                botaoTopo(.data(""), padrao, escolha == nil, k, tam: 12.5) { escolher(nil) }
+                ForEach(datas, id: \.dia) { d in
+                    let q = "dia:" + d.dia
+                    botaoTopo(.data(q), d.diaRotulo, escolha == q, k, tam: 12.5) { escolher(q) }
+                }
+                botaoTopo(.data("todas"), "Todas", escolha == "todas", k, tam: 12.5) { escolher("todas") }
+            }
+            Text(tx).font(sans(12 * k)).foregroundColor(CI.ouro).lineLimit(1).truncationMode(.tail)
+                .accessibilityIdentifier("ponto-datas-txt")
+            Spacer(minLength: 0)
+        }
+        .frame(height: 26 * k)
+        .accessibilityIdentifier("ponto-datas")
+    }
+
+    // grade (htmlPontoIdealGrade da web, 11/11 ~23h): ESQUERDA 927 = ONDE FREOU | CURVA RÁPIDA em cima e os 2 gráficos de ponto
+    // embaixo · DIREITA 370 = ONDE O TEMPO VAZA (grid da web: minmax(0, 1fr) · minmax(360px, .4fr) com o vão de 12)
+    private func grade(_ C: CurvaInteira, _ P: PontoIdeal, _ iSel: Int, _ k: CGFloat) -> some View {
+        let i = max(0, min(C.trechos.count - 1, iSel)), t = C.trechos[i]
+        let tp = P.trechos.first { $0.i == t.i }
+        // a FEITA daqui é a comparada mais recente (feitaDaCurva da web, sem pedido): os botões dela foram com o formato da freada
+        let feitaV = t.ok ? papeis(t, nil)?.feita?.volta : nil
+        let trFR = frenagem.flatMap { F in F.ok ? (F.trechos.first { $0.i == t.i } ?? F.trechos.first { $0.nome == t.nome }) : nil }
+        return HStack(alignment: .top, spacing: 12 * k) {
+            VStack(spacing: 12 * k) {
+                Group {
+                    if let tp {
+                        HStack(spacing: 12 * k) {
+                            CaixaOndeFreou(tp: tp, igualS: P.igualS, feitaV: feitaV, modo: modo, k: k)
+                            CaixaCompromisso(tp: tp, feitaV: feitaV, modo: modo, k: k)
+                        }
+                    } else {
+                        Caixa(k: k) {
+                            Text(curto(t.nome) + ": sem passagem medida para os gráficos de ponto.").font(sans(13 * k)).foregroundColor(CI.t2)
+                        }
+                    }
+                }
+                .frame(maxHeight: .infinity)
+                Caixa(k: k, padTopo: 9, padLado: 16, padBaixo: 8) {
+                    if let trFR {
+                        PontosTrecho(t: trFR, sel: feitaV ?? trFR.ultimaVolta ?? -1, aoVivo: aoVivo && origem == nil, k: k,
+                                     naTela: tp.map { voltasDaPisada($0, feitaV, modo).ordem } ?? [])
+                    } else {
+                        Text("Sem os pontos de frenagem desta curva.").font(sans(13 * k)).foregroundColor(CI.t2).padding(.vertical, 8 * k)
+                    }
+                }
+                .fixedSize(horizontal: false, vertical: true)
+                .accessibilityIdentifier("ponto-pontos")
+            }
+            .frame(width: 927 * k, height: ALTURA_GRADE * k)
+            CaixaVaza(C: C, iSel: i, k: k)
+                .frame(width: 370 * k, height: ALTURA_GRADE * k)
+        }
+    }
+
+    // topo: título · botões das curvas · filete · «5 melhores» «5 últimas»; à direita, o canto do selo da TV fica livre
+    // (`reserva`, 11/11) — o filete de baixo continua de ponta a ponta. O PLAY foi com o formato da freada para a Frenagem.
+    private func topo(_ p: PontoIdeal, _ i: Int, _ k: CGFloat, _ reserva: CGFloat) -> some View {
+        HStack(alignment: .center, spacing: 18 * k) {
+            Text("PONTO IDEAL DE FREADA").font(sans(15 * k, .semibold)).tracking(4.5 * k).foregroundColor(CI.ouro).fixedSize()
+            HStack(spacing: 4 * k) {
+                ForEach(Array(p.trechos.enumerated()), id: \.offset) { j, tr in
+                    botaoTopo(.curva(j), curto(tr.nome), j == i, k) { curvaSel = j }
+                }
+            }
+            HStack(spacing: 4 * k) {
+                ForEach([("cinco", "5 melhores"), ("ultimas", "5 últimas")], id: \.0) { m in
+                    botaoTopo(.modo(m.0), m.1, m.0 == "cinco" ? modo.cinco : modo.ultimas, k) { modo = modo.alternando(m.0) }
+                }
+            }
+            .padding(.leading, 14 * k)
+            .overlay(alignment: .leading) { Rectangle().fill(Cor.filete).frame(width: max(1, k)) }
+            Spacer(minLength: 0)
+        }
+        .padding(.trailing, reserva)
+        .frame(height: 27 * k)
+        .padding(.bottom, 8 * k)
+        .overlay(alignment: .bottom) { Rectangle().fill(Cor.filete).frame(height: max(1, k)) }
+    }
+
+    private func botaoTopo(_ alvo: Alvo, _ nome: String, _ ativo: Bool, _ k: CGFloat, tam: CGFloat = 13, _ acao: @escaping () -> Void) -> some View {
         let focado = foco == alvo
         return Button(action: acao) {
-            Text(nome).font(sans(13 * k, ativo ? .semibold : .regular))
+            Text(nome).font(sans(tam * k, ativo ? .semibold : .regular))
                 .foregroundColor(ativo ? rgb(0xF0, 0xDC, 0xA0) : (focado ? CI.t1 : CI.t2))
                 .lineLimit(1).fixedSize()
-                .padding(.vertical, 4 * k).padding(.horizontal, 10 * k)
+                .padding(.vertical, (tam < 13 ? 3 : 4) * k).padding(.horizontal, (tam < 13 ? 9 : 10) * k)
                 .background(RoundedRectangle(cornerRadius: 6 * k).fill(ativo ? Cor.ouro.opacity(0.14) : (focado ? CI.t(0.05) : .clear)))
                 .overlay(RoundedRectangle(cornerRadius: 6 * k)
                     .stroke(focado ? CI.t(0.9) : (ativo ? Cor.ouro : .clear), lineWidth: (focado ? 2 : 1) * k))
@@ -420,31 +469,17 @@ struct TelaPontoIdeal: View {
         .buttonStyle(EstiloSemPlaca())
         .focused($foco, equals: alvo)
     }
-
-    /// botão de uma volta da FEITA (.cif-v): troca a volta comparada no sólido e nas 3 peças do meio
-    private func botaoFeita(_ volta: Int, _ sel: Bool, _ k: CGFloat) -> AnyView {
-        let focado = foco == .feita(volta)
-        return AnyView(Button { feita = volta } label: {
-            Text("V\(volta)").font(mono(12.5 * k, .semibold))
-                .foregroundColor(sel ? rgb(0xFF, 0xB8, 0x86) : (focado ? CI.t1 : CI.t2))
-                .padding(.vertical, 3 * k).padding(.horizontal, 11 * k)
-                .background(Capsule().fill(sel ? CI.laranja.opacity(0.15) : (focado ? CI.t(0.06) : .clear)))
-                .overlay(Capsule().stroke(focado ? CI.t(0.9) : sel ? CI.laranja.opacity(0.6) : CI.t(0.15), lineWidth: (focado ? 2 : 1) * k))
-        }
-        .buttonStyle(EstiloSemPlaca())
-        .focused($foco, equals: .feita(volta)))
-    }
 }
 
 // MARK: - quem é a melhor e quem é a feita nesta curva (papeis da web)
 
-private struct Papeis {
+struct Papeis {
     let fr: CurvaInteira.Freada
     let melhor: CurvaInteira.Passagem
     let comps: [CurvaInteira.Passagem]
     let feita: CurvaInteira.Passagem?
 }
-private func papeis(_ t: CurvaInteira.Trecho, _ feitaPedida: Int?) -> Papeis? {
+func papeis(_ t: CurvaInteira.Trecho, _ feitaPedida: Int?) -> Papeis? {
     guard let fr = t.freada, let melhor = fr.passagens.first(where: { $0.ref }) else { return nil }
     let comps = fr.passagens.filter { !$0.ref }
     let feita = comps.first { $0.volta == feitaPedida } ?? comps.first { $0.volta == fr.feita } ?? comps.last
@@ -498,7 +533,7 @@ private let FOLGA_DEPOIS_M = 20.0, MEIA = 0.47, FINO = 0.012, AFASTA = 0.25, MAR
 private let MARCO_TRACO_VAO: CGFloat = 14
 private let ANEL_FOLGA = 0.03, ACHATA = 0.15
 
-private struct CaixaFreada: View {
+struct CaixaFreada: View {
     let t: CurvaInteira.Trecho
     let R: Papeis?
     let k: CGFloat
@@ -1171,7 +1206,7 @@ private struct PalcoTempo: View {
 // MARK: - ESQUERDA, PLAY: a curva rodando no relógio real (curva-play-tela.js, 11/11)
 
 /// o ícone do botão: play = triângulo vazado «M3 1.6v8.8l7.2-4.4z»; pause = dois traços «M3.6 1.8v8.4M8.4 1.8v8.4» (caixa de 12)
-private struct IconePlay: Shape {
+struct IconePlay: Shape {
     let pausa: Bool
     func path(in r: CGRect) -> Path {
         let u = r.width / 12, P: (Double, Double) -> CGPoint = { CGPoint(x: r.minX + CGFloat($0) * u, y: r.minY + CGFloat($1) * u) }
@@ -1188,7 +1223,7 @@ private struct IconePlay: Shape {
 /// os números do instante do PLAY ([data-cp='numeros'] da web, 6f0325b87), nesta ordem: o relógio «7,4 s» · ● MELHOR V3
 /// «110» km/h «0,00» G · ● FEITA V2 idem · «V2 +0,07 s atrás» (a diferença da feita para a melhor NO MESMO METRO). G de freio
 /// cinza até 0,05; «—» quando a leitura não tem o número. Letra e larguras fixas da web (NUM_*): o número muda e nada pula.
-private struct NumerosDoPlay: View {
+struct NumerosDoPlay: View {
     let Q: QuadroDoPlay
     let k: CGFloat
 
@@ -1540,7 +1575,7 @@ private struct CaixaCompromisso: View {
 
 /// AS PASSAGENS deitadas: uma coluna por volta (as 5 melhores e, depois, as últimas que não estão nelas), na cor do ponto; acima de
 /// 6 voltas os números vão enxutos para as colunas caberem.
-private struct FaixaPassagens: View {
+struct FaixaPassagens: View {
     let tp: PontoIdeal.Trecho, feitaV: Int?, comps: [Int], modo: ModoVoltas, k: CGFloat
     var body: some View {
         let Q = voltasDaPisada(tp, feitaV, modo), M = Q.modo
@@ -1605,6 +1640,9 @@ private struct CaixaVaza: View {
         return Caixa(k: k) {
             VStack(alignment: .leading, spacing: 7 * k) {
                 titulo("Onde o tempo vaza", nil, k)
+                // a nota do topo (htmlPontoIdealGrade da web, 11/11 ~23h): na coluna estreita vai embaixo do título
+                Text("as últimas passagens contra a melhor de cada curva").font(sans(11 * k)).foregroundColor(CI.t3)
+                    .lineLimit(1).minimumScaleFactor(0.8)
                 if let S {
                     VStack(alignment: .leading, spacing: 0) {
                         Text("PERDIDO PARA A MELHOR NAS \(S.n) CURVAS").font(sans(10.5 * k, .semibold)).tracking(1.9 * k).foregroundColor(CI.t3).lineLimit(1).minimumScaleFactor(0.8)
@@ -1689,7 +1727,7 @@ private struct CaixaVaza: View {
 /// 11/11 (rolagem PONDERADA pela força lateral, painelRolagem da web): o líquido é só a rolagem que CUSTA; a faixa hachurada clara
 /// atrás dele vai até a rolagem TOTAL (medianaTotalS) — a diferença é o carro apontando na força lateral, sem custo. Escala = a
 /// maior rolagem total da tela. O «de X s» que a web põe depois dos números é .cif-x4: na caixa estreita da TV ele some, aqui também.
-private struct PainelRolagem: View {
+struct PainelRolagem: View {
     let RL: CurvaInteira.Rolagem?, iSel: Int, k: CGFloat
     var body: some View {
         let tem = RL.map { $0.ok && !$0.porCurva.isEmpty } ?? false

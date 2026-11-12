@@ -1,6 +1,6 @@
 // GERADO por ios/p1fast-tv/tools/empacotar-cerebro.mjs — NÃO EDITAR À MÃO.
-// impressao-da-fonte: 6a626b2c735555c9
-// fontes (50): ios/p1fast-tv/tools/entrada-cerebro.js, ios/p1fast-tv/tools/replay-do-app.js, src/domain/geo.js, src/domain/velocidade.js, web/cockpit/arquivo-sessoes.js, web/cockpit/catalogo-treinos.js, web/cockpit/cockpit-state.js, web/cockpit/geo.js, web/cockpit/gps-fonte-unica.js, web/cockpit/historico-velocidades.js, web/cockpit/mensagens-pedagogicas.js, web/cockpit/pista-brasilia-commandbox.js, web/cockpit/pista-oficial-brasilia.js, web/cockpit/supabase-config.js, web/cockpit/trecho-detector.js, web/cockpit/treino-stint.js, web/cockpit/velocidade.js, web/command-box/cerebro/barra-freada.js, web/command-box/cerebro/catalogo-replay.js, web/command-box/cerebro/cerebro-curva-inteira.js, web/command-box/cerebro/cerebro-curva-play.js, web/command-box/cerebro/cerebro-freadas.js, web/command-box/cerebro/cerebro-frenagem-custo.js, web/command-box/cerebro/cerebro-frenagem-trecho.js, web/command-box/cerebro/cerebro-gps-tv.js, web/command-box/cerebro/cerebro-pagina-volta.js, web/command-box/cerebro/cerebro-replay.js, web/command-box/cerebro/cerebro-tv-blocos-gps.js, web/command-box/cerebro/cerebro-tv-sinal.js, web/command-box/cerebro/cerebro-tv-visoes.js, web/command-box/cerebro/chegada-gps.js, web/command-box/cerebro/comparacao-replay.js, web/command-box/cerebro/delta-trecho-historico.js, web/command-box/cerebro/freadas-mapa.js, web/command-box/cerebro/frenagem-outras-sessoes.js, web/command-box/cerebro/hora-do-gps.js, web/command-box/cerebro/lado-do-g.js, web/command-box/cerebro/ponto-recente.js, web/command-box/cerebro/traseira-giro.js, web/command-box/cerebro/trecho-dourado.js, web/command-box/cerebro/trechos-volta.js, web/command-box/cerebro/troca-marcha-g.js, web/command-box/cerebro/velocidades-extremas.js, web/command-box/cerebro/volta-sozinha.js, web/command-box/pista-cb-polyline.js, web/command-box/replay-escolha.js, web/command-box/replay-tv.js, web/command-box/tipos-curva-brasilia.js, web/command-box/trechos-brasilia.js, web/command-box/video-tv.js
+// impressao-da-fonte: 69eafc181be3d21f
+// fontes (51): ios/p1fast-tv/tools/entrada-cerebro.js, ios/p1fast-tv/tools/replay-do-app.js, src/domain/geo.js, src/domain/velocidade.js, web/cockpit/arquivo-sessoes.js, web/cockpit/catalogo-treinos.js, web/cockpit/cockpit-state.js, web/cockpit/geo.js, web/cockpit/gps-fonte-unica.js, web/cockpit/historico-velocidades.js, web/cockpit/mensagens-pedagogicas.js, web/cockpit/pista-brasilia-commandbox.js, web/cockpit/pista-oficial-brasilia.js, web/cockpit/supabase-config.js, web/cockpit/trecho-detector.js, web/cockpit/treino-stint.js, web/cockpit/velocidade.js, web/command-box/cerebro/barra-freada.js, web/command-box/cerebro/catalogo-replay.js, web/command-box/cerebro/cerebro-curva-inteira.js, web/command-box/cerebro/cerebro-curva-play.js, web/command-box/cerebro/cerebro-freadas.js, web/command-box/cerebro/cerebro-frenagem-custo.js, web/command-box/cerebro/cerebro-frenagem-trecho.js, web/command-box/cerebro/cerebro-gps-tv.js, web/command-box/cerebro/cerebro-pagina-volta.js, web/command-box/cerebro/cerebro-replay.js, web/command-box/cerebro/cerebro-tv-blocos-gps.js, web/command-box/cerebro/cerebro-tv-sinal.js, web/command-box/cerebro/cerebro-tv-visoes.js, web/command-box/cerebro/chegada-gps.js, web/command-box/cerebro/comparacao-replay.js, web/command-box/cerebro/delta-trecho-historico.js, web/command-box/cerebro/freadas-mapa.js, web/command-box/cerebro/frenagem-outras-sessoes.js, web/command-box/cerebro/hora-do-gps.js, web/command-box/cerebro/lado-do-g.js, web/command-box/cerebro/ponto-escolhido.js, web/command-box/cerebro/ponto-recente.js, web/command-box/cerebro/traseira-giro.js, web/command-box/cerebro/trecho-dourado.js, web/command-box/cerebro/trechos-volta.js, web/command-box/cerebro/troca-marcha-g.js, web/command-box/cerebro/velocidades-extremas.js, web/command-box/cerebro/volta-sozinha.js, web/command-box/pista-cb-polyline.js, web/command-box/replay-escolha.js, web/command-box/replay-tv.js, web/command-box/tipos-curva-brasilia.js, web/command-box/trechos-brasilia.js, web/command-box/video-tv.js
 (() => {
   var __defProp = Object.defineProperty;
   var __getOwnPropNames = Object.getOwnPropertyNames;
@@ -4818,10 +4818,13 @@
   }
   var fontesDoDia = /* @__PURE__ */ new WeakMap();
   function pontoIdealDoDia(sessoes, { guardarFontes = false } = {}) {
-    const paginas = (sessoes || []).map((si) => {
-      if (!si || !si.cerebro || !si.snap) return null;
-      return criarPaginaAoVivo().ler(si.cerebro, { transmissaoAcabou: true });
-    });
+    return pontoIdealDasPaginas((sessoes || []).map(paginaDaSessao), { guardarFontes });
+  }
+  function paginaDaSessao(si) {
+    if (!si || !si.cerebro || !si.snap) return null;
+    return criarPaginaAoVivo().ler(si.cerebro, { transmissaoAcabou: true });
+  }
+  function pontoIdealDasPaginas(paginas, { guardarFontes = false } = {}) {
     const pg = juntarPaginasDoDia(paginas);
     if (!pg) return { ok: false, motivo: "nenhuma volta fechada nas sessões do dia", trechos: [] };
     const fr = analisarFrenagemPorTrecho(pg), P = analisarPontoIdeal(pg, fr), R2 = { ...P, dia: pg.dia };
@@ -7133,6 +7136,139 @@
     };
   }
 
+  // web/command-box/cerebro/ponto-escolhido.js
+  var TODAS_MAX_SESSOES = 60;
+  function opcoesDeData(dias) {
+    const out = [];
+    for (const d of dias || []) {
+      const n = (d && d.sessoes || []).filter((s) => s && s.id && !s.dev).length;
+      if (n) out.push({ dia: d.dia, diaRotulo: d.diaRotulo, n });
+    }
+    return out;
+  }
+  function sessoesDaEscolha(dias, escolha, max = TODAS_MAX_SESSOES) {
+    const ids = (d2) => (d2 && d2.sessoes || []).filter((s) => s && s.id && !s.dev).map((s) => s.id);
+    if (escolha === "todas") {
+      const todas = [];
+      for (const d2 of (dias || []).slice().reverse()) todas.push(...ids(d2));
+      return todas.slice(-Math.max(1, max));
+    }
+    const m = /^dia:(.+)$/.exec(String(escolha || ""));
+    if (!m) return [];
+    const d = (dias || []).find((x) => x && x.dia === m[1]);
+    return d ? ids(d) : [];
+  }
+  function rotuloDaEscolha(escolha, ids) {
+    const lista = (ids || []).filter(Boolean);
+    if (!lista.length) return "";
+    const qs = lista.map(quandoDaSessao).filter(Boolean);
+    if (escolha === "todas") {
+      const nd = new Set(qs.map((q2) => q2.dia)).size;
+      return "TODAS · " + lista.length + (lista.length === 1 ? " sessão" : " sessões") + " em " + nd + (nd === 1 ? " dia" : " dias");
+    }
+    const q = quandoDaSessao(lista[lista.length - 1]);
+    if (!q) return String(lista[lista.length - 1]);
+    return lista.length > 1 ? "DIA " + q.diaRotulo + " · " + lista.length + " sessões" : "SESSÃO " + q.diaRotulo + (/^\d/.test(q.hora) ? " · " + q.hora : "");
+  }
+  var temConta2 = (P) => !!(P && P.ok && Array.isArray(P.trechos) && P.trechos.length);
+  function criarPontoEscolhido({ dias, sessaoInteira, paginaDe, pacoteDasPaginas, max = TODAS_MAX_SESSOES, aoMudar = () => {
+  } } = {}) {
+    let e = { versao: 0, escolha: null, fase: "parado", feitas: 0, total: 0, rotulo: null, motivo: null, pacote: null, datas: null };
+    const guardadas = /* @__PURE__ */ new Map();
+    let ds = null, dsEmCurso = null, vez = 0;
+    const trocar = (novo2) => {
+      e = { ...e, ...novo2, versao: e.versao + 1 };
+      try {
+        aoMudar();
+      } catch (_) {
+      }
+    };
+    function lerDias() {
+      if (ds) return Promise.resolve(ds);
+      if (!dsEmCurso) {
+        dsEmCurso = Promise.resolve().then(() => dias()).then((x) => {
+          ds = x || [];
+          dsEmCurso = null;
+          trocar({ datas: opcoesDeData(ds) });
+          return ds;
+        }).catch((err) => {
+          dsEmCurso = null;
+          throw err;
+        });
+      }
+      return dsEmCurso;
+    }
+    function procurar(escolha) {
+      const minha = ++vez;
+      trocar({ escolha, fase: "procurando", feitas: 0, total: 0, rotulo: null, motivo: null, pacote: null });
+      return lerDias().then((d) => {
+        const ids = sessoesDaEscolha(d, escolha, max);
+        if (minha !== vez) return;
+        if (!ids.length) {
+          trocar({ fase: "nada", motivo: "nenhuma sessão gravada " + (escolha === "todas" ? "no arquivo" : "nesta data") });
+          return;
+        }
+        trocar({ total: ids.length });
+        const paginas = [];
+        return ids.reduce((q, id) => q.then(() => {
+          if (minha !== vez) return;
+          return Promise.resolve().then(() => sessaoInteira(id)).catch(() => null).then((si) => {
+            paginas.push(si && si.cerebro ? paginaDe(si) : null);
+            if (minha === vez) trocar({ feitas: paginas.length });
+          });
+        }), Promise.resolve()).then(() => {
+          if (minha !== vez) return;
+          const P = pacoteDasPaginas(paginas);
+          if (!temConta2(P)) {
+            trocar({ fase: "nada", motivo: "nenhuma volta medida " + (escolha === "todas" ? "nas sessões do arquivo" : "nas sessões desta data") });
+            return;
+          }
+          const usadas = P.dia && Array.isArray(P.dia.de) ? P.dia.de.map((k) => ids[k]).filter(Boolean) : ids.filter((id, k) => !!paginas[k]);
+          const rotulo = rotuloDaEscolha(escolha, usadas.length ? usadas : ids) + (escolha === "todas" && ids.length >= max ? " (as " + max + " mais recentes)" : "");
+          guardadas.set(escolha, { P, rotulo });
+          trocar({ fase: "pronto", pacote: P, rotulo });
+        });
+      }).catch((err) => {
+        if (minha === vez) trocar({ fase: "erro", motivo: "não deu para ler as sessões gravadas: " + String(err && err.message || err) });
+      });
+    }
+    return {
+      /** Lê a lista de datas (uma vez). */
+      pedirDatas() {
+        return lerDias().catch(() => null);
+      },
+      /** escolha = 'dia:AAAA-MM-DD' | 'todas' | null (null = volta ao padrão da tela: ao vivo, replay ou o último dia). */
+      pedir(escolha) {
+        const q = escolha === "todas" || /^dia:/.test(String(escolha || "")) ? escolha : null;
+        if (q === e.escolha && e.fase !== "erro") return Promise.resolve();
+        if (!q) {
+          vez++;
+          trocar({ escolha: null, fase: "parado", feitas: 0, total: 0, rotulo: null, motivo: null, pacote: null });
+          return Promise.resolve();
+        }
+        const g = guardadas.get(q);
+        if (g) {
+          vez++;
+          trocar({ escolha: q, fase: "pronto", feitas: 0, total: 0, rotulo: g.rotulo, motivo: null, pacote: g.P });
+          return Promise.resolve();
+        }
+        return procurar(q);
+      },
+      /** { versao, escolha, fase, feitas, total, rotulo, motivo, datas, pacote? } — o pacote só vem quando a versão é outra que `versaoVista`. */
+      ler(versaoVista) {
+        const base = { versao: e.versao, escolha: e.escolha, fase: e.fase, feitas: e.feitas, total: e.total, rotulo: e.rotulo, motivo: e.motivo, datas: e.datas };
+        return versaoVista === e.versao ? base : { ...base, pacote: e.pacote };
+      },
+      estado: () => e
+    };
+  }
+  function textoDaEscolha(L) {
+    if (!L || !L.escolha) return "";
+    if (L.fase === "procurando") return L.total ? "lendo " + Math.min(L.feitas + 1, L.total) + " de " + L.total + (L.total === 1 ? " sessão…" : " sessões…") : "procurando as sessões…";
+    if (L.fase === "pronto") return L.rotulo || "";
+    return L.motivo || "";
+  }
+
   // web/command-box/cerebro/frenagem-outras-sessoes.js
   function rotuloDaSessao(id) {
     const q = quandoDaSessao(id);
@@ -7430,15 +7566,24 @@
     // como a TV do navegador — a tela única nasce delas
     pacoteDoDia: (sessoes) => pontoIdealDoDia(sessoes, { guardarFontes: true })
   });
-  var curvaRecente = { P: null, C: null, play: null };
+  var frenagemEnxuta = (FR) => FR && Array.isArray(FR.trechos) ? { ...FR, trechos: FR.trechos.map((t) => ({ ...t, series: [] })) } : null;
+  var curvasFeitas = /* @__PURE__ */ new WeakMap();
   function curvaDoDia(P) {
-    if (!P) return { C: null, play: null };
-    if (curvaRecente.P !== P) {
+    if (!P) return { C: null, play: null, frenagem: null };
+    let d = curvasFeitas.get(P);
+    if (!d) {
       const FD = fontesDoPontoDoDia(P), C = FD ? curvaDe(FD.pagina, FD.frenagem, P) : null;
-      curvaRecente = { P, C, play: FD ? playDe(FD.pagina, C) : null };
+      d = { C, play: FD ? playDe(FD.pagina, C) : null, frenagem: FD ? frenagemEnxuta(FD.frenagem) : null };
+      curvasFeitas.set(P, d);
     }
-    return curvaRecente;
+    return d;
   }
+  var pontoEscolhido = criarPontoEscolhido({
+    dias: () => arquivo.dias(),
+    sessaoInteira: (id) => arquivo.sessaoInteira(id),
+    paginaDe: paginaDaSessao,
+    pacoteDasPaginas: (pgs) => pontoIdealDasPaginas(pgs, { guardarFontes: true })
+  });
   var outrasFetch = null;
   var outras = null;
   var sessaoNaTela = () => {
@@ -7614,7 +7759,23 @@
       const r = pontoRecente.ler(versaoVista == null || versaoVista < 0 ? null : versaoVista);
       if (!r.pacote) return JSON.stringify(r);
       const d = curvaDoDia(r.pacote);
-      return JSON.stringify({ ...r, curva: d.C, play: d.play });
+      return JSON.stringify({ ...r, curva: d.C, play: d.play, frenagem: d.frenagem });
+    },
+    /** 11/11 ~23h: escolha da busca do Ponto ideal — 'dia:AAAA-MM-DD', 'todas' ou '' (só lê a lista de datas). */
+    pontoEscolhaPedir(escolha) {
+      const q = String(escolha || "");
+      pontoEscolhido.pedirDatas();
+      if (q) pontoEscolhido.pedir(q);
+      return true;
+    },
+    /** { versao, escolha, fase, feitas, total, rotulo, motivo, datas, texto, pacote?, curva?, play?, frenagem? } em JSON — o
+     *  pacote (com a Curva inteira, o PLAY e a Frenagem enxuta da escolha) só quando a versão é outra que `versaoVista`. */
+    pontoEscolha(versaoVista) {
+      const r = pontoEscolhido.ler(versaoVista == null || versaoVista < 0 ? null : versaoVista);
+      const texto = textoDaEscolha(r);
+      if (!r.pacote) return JSON.stringify({ ...r, texto });
+      const d = curvaDoDia(r.pacote);
+      return JSON.stringify({ ...r, texto, curva: d.C, play: d.play, frenagem: d.frenagem });
     },
     escolhaAbrir() {
       arquivo.abrir();

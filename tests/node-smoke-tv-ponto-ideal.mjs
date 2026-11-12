@@ -581,10 +581,13 @@ let pacoteDia31 = null;
     tvWeb.includes("import('/web/command-box/cerebro/ponto-recente.js')") && tvWeb.includes('if(!si && !replay && (!P.ok || !P.trechos.length))')
     && /pacoteDoDia:\s*function\(s\)\{\s*return pontoIdealDoDia\(s, \{ guardarFontes: true \}\);\s*\}/.test(tvWeb) && tvWeb.includes('origem = RR.rotulo;') && !tvWeb.includes("'SESSÃO ' + RR.rotulo")
     && !/criarCasa:\s*function\(\)\{\s*return criarPontoIdealDaSessao/.test(tvWeb) && tvWeb.includes("if(!snap && visao !== 'ponto')"));
+  // 12/11 (troca de quadros): a aba Ponto pede também o pacote da Frenagem antes — o «case "ponto"» virou bloco; cobra-se que ele lê o vivo-ou-recente
+  const casoPonto = (src) => /case "ponto":(?:(?!\n\s*case )[\s\S]){0,300}?lerPontoVivoOuRecente\(c\)/.test(src);
+  t('controle: a aba Ponto sem o vivo-ou-recente reprova', casoPonto(modelo) && !casoPonto(modelo.replace(/(case "ponto":[\s\S]{0,300}?)lerPontoVivoOuRecente\(c\)/, '$1lerPontoVivo(c)')));
   t('app: motor de fundo expõe pontoRecente pela MESMA peça e pontoIdealDoDia; modelo usa o ao vivo quando tem conta e senão o dia recente',
     ponte.includes("import { criarPontoRecente } from '../../../web/command-box/cerebro/ponto-recente.js'") && /pontoRecente\(versaoVista\)/.test(ponte)
     && /pacoteDoDia:\s*\(?\w*\)?\s*=>\s*pontoIdealDoDia\(/.test(ponte) && !/criarCasa:/.test(ponte.slice(ponte.indexOf('criarPontoRecente({')))
-    && modelo.includes('case "ponto": lerPontoVivoOuRecente(c)') && modelo.includes('if let v = pontoVivo, v.ok, !v.trechos.isEmpty')
+    && casoPonto(modelo) && modelo.includes('if let v = pontoVivo, v.ok, !v.trechos.isEmpty')
     && modelo.includes('origem: rotuloRecente,') && !modelo.includes('"SESSÃO " + $0'));
 }
 

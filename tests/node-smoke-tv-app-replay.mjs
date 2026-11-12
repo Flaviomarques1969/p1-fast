@@ -693,10 +693,15 @@ console.log('14) FRENAGEM «todas as voltas» no app (item 8 do painel 2105): o 
   // o app desenha: botão focável na tela, bolhas atrás das bolinhas, polling só com a Frenagem aberta e o botão ligado
   const fontes = new URL('../ios/p1fast-tv/Sources/', import.meta.url);
   const telaFr = readFileSync(new URL('TelaFrenagem.swift', fontes), 'utf8'), modelo = readFileSync(new URL('ModeloTV.swift', fontes), 'utf8');
-  const desenha = src => /\.focused\(\$foco, equals: \.outras\)/.test(src) && /Button \{ alternarOutras\(\) \}/.test(src)
-    && /for q in quente \{[\s\S]{0,200}0xFF, 0x8C, 0x42, 0\.24/.test(src) && /ys\.append\(vq\(q\)\)/.test(src);
+  // 12/11 (troca de quadros): o botão saiu da tela; fica a capacidade (bolhas .24 e eixos com o calor) e se cobra que nenhuma
+  // das duas abas (Frenagem, Ponto ideal) liga o mapa
+  const telaPI = readFileSync(new URL('TelaPontoIdeal.swift', fontes), 'utf8');
+  const desenha = src => /for q in quente \{[\s\S]{0,200}0xFF, 0x8C, 0x42, 0\.24/.test(src) && /ys\.append\(vq\(q\)\)/.test(src);
+  const foraDaTela = (fr, pi) => !/alternarOutras\(\)/.test(fr + pi) && !/equals: \.outras\b/.test(fr + pi);
   const pede = src => /visao == "frenagem" && outrasLigado && tiques % 10 == 0 \{ lerOutras\(\) \}/.test(src) && /arquivo\?\.frenagemOutrasPedir\(\)/.test(src);
-  t('tela: botão focável «todas as voltas», bolhas laranja .24 e eixos com o calor (TelaFrenagem.swift)', desenha(telaFr));
+  t('tela: bolhas laranja .24 e eixos com o calor seguem no gráfico (TelaFrenagem.swift)', desenha(telaFr));
+  t('tela: o «todas as voltas» fora da tela nas abas Frenagem e Ponto ideal', foraDaTela(telaFr, telaPI));
+  t('controle: o botão de volta no Ponto ideal reprova', !foraDaTela(telaFr, telaPI + '\nButton { alternarOutras() }'));
   t('modelo: lê o mapa 1×/s só com a Frenagem aberta e o botão ligado; o aperto pede a carga (ModeloTV.swift)', pede(modelo));
   t('controle: tela sem as bolhas reprova', !desenha(telaFr.replace('0xFF, 0x8C, 0x42, 0.24', '0xFF, 0x8C, 0x42, 0')));
   t('controle: modelo lendo o mapa em toda visão reprova', !pede(modelo.replace('visao == "frenagem" && outrasLigado', 'outrasLigado')));

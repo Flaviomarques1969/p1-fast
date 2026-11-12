@@ -30,7 +30,7 @@ import { analisarFrenagemPorTrecho } from '../web/command-box/cerebro/cerebro-fr
 import { analisarPontoIdeal } from '../web/command-box/cerebro/cerebro-frenagem-custo.js';
 import { curvaInteiraDoPacote } from '../web/command-box/cerebro/cerebro-curva-inteira.js';
 import { carregarSessaoReplay } from '../web/command-box/replay-tv.js';
-import { htmlCurvaInteira, botoesDasVoltas, alternarModo, MODO_PADRAO, vistaDaFreada } from '../web/command-box/curva-inteira-tela.js';
+import { htmlCurvaInteira, htmlPontoIdealGrade, htmlFrenagemPecas, botoesDasVoltas, alternarModo, MODO_PADRAO, vistaDaFreada } from '../web/command-box/curva-inteira-tela.js';
 import { playDoTrecho, ondeNoSegundo, segundoNoMetroDa } from '../web/command-box/cerebro/cerebro-curva-play.js';
 import { multiplicarParaTeste } from './apoio-ponto-ideal-sintetico.mjs';
 
@@ -38,6 +38,9 @@ let ok = 0, falha = 0;
 const t = (nome, cond, extra) => { if (cond) { ok++; console.log('  ok  ', nome); } else { falha++; console.log('  FALHA', nome, extra !== undefined ? JSON.stringify(extra).slice(0, 600) : ''); } };
 const ler = (p) => readFileSync(new URL('../' + p, import.meta.url), 'utf8');
 const TELA = ler('ios/p1fast-tv/Sources/TelaPontoIdeal.swift');
+// TROCA DE QUADROS (Flávio 11/11 ~23h): o formato da freada (com o PLAY), a rolagem e as passagens moram na aba Frenagem
+const FREN = ler('ios/p1fast-tv/Sources/TelaFrenagem.swift');
+const MOCK = ler('_design-reference/mockup-command-box-vista-piloto.html');
 const CI_SW = ler('ios/p1fast-tv/Sources/CurvaInteira.swift');
 const CEREBRO = ler('ios/p1fast-tv/Sources/Cerebro.swift');
 const VISOES = ler('ios/p1fast-tv/Sources/TelaVisoes.swift');
@@ -85,8 +88,8 @@ const swPecas = {
   VoltasPisada: linhaDe(TELA, 'private struct VoltasPisada {'),
   voltasDaPisada: bloco(TELA, 'private func voltasDaPisada('),
   papelDe: bloco(TELA, 'private func papelDe('),
-  Papeis: bloco(TELA, 'private struct Papeis {'),
-  papeis: bloco(TELA, 'private func papeis('),
+  Papeis: bloco(TELA, 'struct Papeis {'),   // sem private desde a troca de quadros (a Frenagem usa)
+  papeis: bloco(TELA, 'func papeis('),
   PontoIdeal: bloco(CEREBRO, 'struct PontoIdeal: Decodable {'),
   reservaDoSelo: bloco(TELA, 'func reservaDoSelo('),
   EstadoPlay: bloco(TELA, 'struct EstadoPlay: Equatable {'),
@@ -566,7 +569,7 @@ t('controle: o anel mais largo que o da web reprova', !cpBate(TELA.replace('CARR
 t('controle: o relógio mais estreito que o da web reprova', !cpBate(TELA.replace('NUM_RELOGIO_EM = 3.4', 'NUM_RELOGIO_EM = 2.4')));
 // o botão PLAY dourado (commit 875074ea2: «Não encontrei o play aqui na tela» — saía cinza): texto escuro sobre o degradê ouro claro → ouro
 const ouroWeb = (PLAY_WEB.match(/\.frx-trechos button\[data-cp-play\]\{[^}]*color:(#[0-9A-Fa-f]{6});background:linear-gradient\(180deg,(#[0-9A-Fa-f]{6}),"/) || []).slice(1).map(hex);
-const botaoPlaySw = (src) => (src.match(/private func botaoPlay\(_ k: CGFloat\) -> some View \{[\s\S]*?\n {4}\}\n/) || [''])[0];
+const botaoPlaySw = (src) => bloco(src, 'struct BotaoPlay: View {') || '';   // a peça (11/11 ~23h: a Frenagem a usa)
 const ouroSw = (src) => { const b = botaoPlaySw(src); const tx = (b.match(/\.foregroundColor\(toca \? CI\.ouroClaro : rgb\(([^)]*)\)\)/) || [])[1];
   const dg = (b.match(/LinearGradient\(colors: \[CI\.(\w+), CI\.(\w+)\], startPoint: \.top, endPoint: \.bottom\)/) || []).slice(1);
   return [tx ? rgbSw(tx) : null, dg[0] ? SW_COR[dg[0]] : null, dg[1] === 'ouro' && /Capsule\(\)\.stroke\(CI\.ouro/.test(b)]; };
@@ -577,11 +580,26 @@ t('controle: o botão cinza da 1ª versão (texto claro, sem o degradê) reprova
 // ════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
 // 3. TEXTOS VISÍVEIS — a tela web desenhada de verdade × os textos do app
 // ════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
-// largura de cada coluna no app (a mesma do grid da web na TV): ESQUERDA | MEIO | DIREITA, lidas do grade() do Swift
-const grade = bloco(TELA, '    private func grade(') || fatia('private func grade(', '\n    }\n') || '';
-const larg = [...grade.matchAll(/(\d+) \* k, height: 633 \* k/g)].map((m) => +m[1]);
-t('app: as 3 colunas da grade (' + larg.join(' | ') + ')', larg.length === 3, larg);
-const colunaDe = (dataCi) => (dataCi === 'freada' ? larg[0] : /^pisada/.test(dataCi) ? larg[1] : dataCi === 'vaza' || dataCi === 'rolagem' ? larg[2] : null);
+// largura de cada coluna no app — TROCA DE QUADROS (11/11 ~23h): o Ponto ideal tem 2 colunas (ESQUERDA: ONDE FREOU | CURVA
+// RÁPIDA em cima e os 2 gráficos de ponto embaixo · DIREITA: ONDE O TEMPO VAZA, grid da web minmax(0,1fr) minmax(360px,.4fr)) e a
+// Frenagem 3 (FORMATO DA FREADA | gráfico + ROLAGEM | cartão + PASSAGENS). Lidas do Swift; a direita do Ponto ideal = a conta
+// do grid da web (lida do ESTILO_TROCA) na largura do app (1309)
+const gradeP = bloco(TELA, '    private func grade(') || '';
+const largP = [...gradeP.matchAll(/\.frame\(width: (\d+) \* k, height: ALTURA_GRADE \* k\)/g)].map((m) => +m[1]);
+const colF = Object.fromEntries([...FREN.matchAll(/\b(COL_FREADA|COL_MEIO|COL_DIR): CGFloat = (\d+)/g)].map((m) => [m[1], +m[2]]));
+const larg = [colF.COL_FREADA, colF.COL_MEIO, colF.COL_DIR];
+const gridPi = (WEB.match(/\.cif-pi\{grid-template-columns:minmax\(0,1fr\) minmax\((\d+)px,([\d.]+)fr\)/) || []).slice(1).map(Number);
+const dirPi = gridPi.length === 2 ? Math.max(gridPi[0], (1309 - 12) * gridPi[1] / (1 + gridPi[1])) : NaN;
+const grafW = (MOCK.match(/FRX_GRAF_MEIO = \{ W: (\d+), H: (\d+) \}/) || []).slice(1).map(Number);
+const grafSw = (FREN.match(/GRAF_MEIO_H: CGFloat = \((\d+) \* (\d+) \/ (\d+)\)\.rounded\(\)/) || []).slice(1).map(Number);
+t('app: Ponto ideal em 2 colunas (' + largP.join(' | ') + ', a direita = a do grid da web ' + Math.floor(dirPi) + ') e Frenagem em 3 (' + larg.join(' | ') + '), as duas de ponta a ponta (1309)',
+  largP.length === 2 && largP[0] + 12 + largP[1] === 1309 && largP[1] === Math.floor(dirPi) && larg.every((x) => x > 0) && larg[0] + larg[1] + larg[2] + 24 === 1309, [largP, larg, dirPi]);
+t('app: o gráfico do meio da Frenagem desenhado na largura da coluna com a proporção da web (' + grafW.join(' × ') + ')',
+  grafW.length === 2 && grafSw.length === 3 && grafSw[0] === colF.COL_MEIO && grafSw[1] === grafW[1] && grafSw[2] === grafW[0]
+  && /GraficoTrecho\(t: t, sel: sel, W: COL_MEIO, H: GRAF_MEIO_H\)\.frame\(width: COL_MEIO \* k, height: GRAF_MEIO_H \* k\)/.test(FREN), [grafW, grafSw]);
+const colunaDe = (dataCi) => (dataCi === 'freada' ? larg[0] : dataCi === 'rolagem' ? larg[1] : dataCi === 'pisada-tab' ? larg[2]
+  : dataCi === 'pisada-a' || dataCi === 'pisada-b' ? (largP[0] - 12) / 2 : dataCi === 'pontos' || dataCi === 'pisada-vazia' ? largP[0]
+  : dataCi === 'vaza' ? largP[1] : null);
 // o CSS da caixa (vem junto do HTML): padding das caixas e as regras que escondem
 function lerCss(css) {
   const regras = []; let i = 0;
@@ -654,14 +672,16 @@ function textosDaTela(html) {
 }
 // a tela desenhada em todas as curvas × 3 modos, e as telas vazias
 const telas = [];
-for (let i = 0; i < C.trechos.length; i++) for (const modo of MODOS) telas.push(htmlCurvaInteira(C, i, { ponto: P, modo }));
-telas.push(htmlCurvaInteira(null, 0, {}), htmlCurvaInteira({ ok: false, motivo: 'x' }, 0, {}), htmlCurvaInteira({ ...C, rolagem: null }, 0, { ponto: P }));
+// (troca de quadros 11/11 ~23h: as 2 abas — htmlPontoIdealGrade + as 3 peças de htmlFrenagemPecas — numa página por curva × modo)
+const telaDe = (CC, i, ctx) => { const pc = htmlFrenagemPecas(CC, i, ctx); return htmlPontoIdealGrade(CC, i, ctx) + '<div class="frx-grade3">' + pc.freada + pc.rolagem + pc.passagens + '</div>'; };
+for (let i = 0; i < C.trechos.length; i++) for (const modo of MODOS) telas.push(telaDe(C, i, { ponto: P, modo }));
+telas.push(telaDe(null, 0, {}), telaDe({ ok: false, motivo: 'x' }, 0, {}), telaDe({ ...C, rolagem: null }, 0, { ponto: P }));
 // 11/11: a vista TEMPO da caixa do formato da freada (o botão Tempo), em todas as curvas — e uma curva sem a linha do tempo
 const nForma = telas.length;
 vistaDaFreada('tempo');
-for (let i = 0; i < C.trechos.length; i++) telas.push(htmlCurvaInteira(C, i, { ponto: P, modo: MODO_PADRAO }));
+for (let i = 0; i < C.trechos.length; i++) telas.push(telaDe(C, i, { ponto: P, modo: MODO_PADRAO }));
 const semTempo = { ...C, trechos: C.trechos.map((tr) => (tr.freada ? { ...tr, freada: { ...tr.freada, passagens: tr.freada.passagens.map((p) => ({ ...p, tempo: null })) } } : tr)) };
-telas.push(htmlCurvaInteira(semTempo, 0, { ponto: P, modo: MODO_PADRAO }));
+telas.push(telaDe(semTempo, 0, { ponto: P, modo: MODO_PADRAO }));
 vistaDaFreada('forma');
 const lidas = telas.map(textosDaTela);
 const errosCss = [...new Set(lidas.flatMap((l) => l.erros))];
@@ -675,7 +695,7 @@ const literaisSw = (src) => src.split('\n').filter((l) => !/^\s*\/\//.test(l)).m
 const palavrasDoApp = (src) => new Set(literaisSw(src).flatMap(palavras));
 const visiveis = [...new Set(lidas.flatMap((l) => l.visiveis))], escondidos = [...new Set(lidas.flatMap((l) => l.escondidos))];
 const faltando = (vis, app) => { const f = new Map(); for (const txt of vis) for (const w of palavras(txt)) if (!doPacote.has(w) && !app.has(w) && !f.has(w)) f.set(w, txt); return [...f]; };
-const APP = palavrasDoApp(TELA), faltam = faltando(visiveis, APP);
+const APP = palavrasDoApp(TELA + '\n' + FREN), faltam = faltando(visiveis, APP);
 t('textos visíveis na TV: toda palavra da tela web existe num texto do app (' + visiveis.length + ' textos; ' + escondidos.length + ' escondidos pelo CSS na TV ficam de fora)',
   visiveis.length > 20 && faltam.length === 0, faltam.slice(0, 12));
 // controles: palavra visível tirada do app reprova; texto novo visível na web reprova; texto novo escondido (.cif-x4) não conta
@@ -684,9 +704,15 @@ t('controle: tirar do app uma palavra visível («' + umaVisivel + '») reprova'
 // 11/11: com a curva marcada o quadro ganha a classe com-voltas (as voltas dela embaixo do ranking) — a régua acha os dois
 const plantar = (html, cls) => html.replace(/<div class="cif cif-b( com-voltas)?" data-ci="rolagem"/, (m) => m + '><span class="' + cls + '">palavraplantada</span');
 const plantado = (cls) => textosDaTela(plantar(telas[0], cls));
+// 12/11 (troca de quadros): a rolagem mora na coluna do meio da Frenagem (COL_MEIO − borda > 430 px do @container) — lá o
+// .cif-x4 APARECE e é cobrado; o controle do escondido planta na caixa estreita «Onde o tempo vaza» (coluna direita do Ponto ideal)
+const plantarVaza = (html, cls) => html.replace('<div class="cif cif-b" data-ci="vaza"', (m) => m + '><span class="' + cls + '">palavraplantada</span');
+const plantadoVaza = (cls) => textosDaTela(plantarVaza(telas[0], cls));
 t('controle: texto novo VISÍVEL na rolagem da web reprova', faltando(plantado('cif-rol-nova').visiveis, APP).some(([w]) => w === 'palavraplantada'));
 t('controle: texto novo dentro de .cif-x4 (escondido na TV pela largura da caixa) não é cobrado',
-  plantado('cif-x4').escondidos.includes('palavraplantada') && !plantado('cif-x4').visiveis.includes('palavraplantada'));
+  plantadoVaza('cif-x4').escondidos.includes('palavraplantada') && !plantadoVaza('cif-x4').visiveis.includes('palavraplantada'));
+t('controle: texto dentro de .cif-x4 na rolagem (coluna larga da Frenagem) É cobrado',
+  plantado('cif-x4').visiveis.includes('palavraplantada') && faltando(plantado('cif-x4').visiveis, APP).some(([w]) => w === 'palavraplantada'));
 // a vista TEMPO entrou na conta: tem palavras visíveis que a vista FORMA não mostra (os marcos, as guias) e a linha do tempo
 // da vista Forma é escondida pelo CSS (não é cobrada duas vezes)
 // (11/11 12h3x, triagem: as palavras da linha do tempo — toque, pisou, tirou… — também aparecem VISÍVEIS no rodapé da vista
@@ -780,83 +806,130 @@ t('controle: a camada «Calor» de volta reprova', antigas(TELA + '\nlet x = "Ca
 t('controle: a tela desenhando com a pista (mapa) reprova', antigas(TELA + '\nlet mapa = pista?.pontos').length > 0);
 const passaCurva = (src) => /TelaPontoIdeal\(ponto: modelo\.ponto, curva: modelo\.curva\b/.test(src);
 t('TelaVisoes: a visão Ponto ideal recebe a Curva inteira do cérebro (curva: modelo.curva)', passaCurva(VISOES));
-t('controle: sem passar a curva reprova', !passaCurva(VISOES.replace('curva: modelo.curva', 'curva: nil')));
+t('controle: sem passar a curva reprova', !passaCurva(VISOES.replace('TelaPontoIdeal(ponto: modelo.ponto, curva: modelo.curva', 'TelaPontoIdeal(ponto: modelo.ponto, curva: nil')));
 
 // ════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
 // 5. O canto do selo ligado de ponta a ponta (11/11): a TelaRaiz MEDE o selo e passa às visões; o Ponto ideal cede o canto
 //    no topo e o texto do dia gravado cabe (1 linha → 2 linhas → 2 encolhendo). A conta da reserva é provada compilada (1.).
 // ════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
-const ligaSelo = (vis, tela) => { const cv = codigo(vis), ct = codigo(tela), e = [];
+const ligaSelo = (vis, tela, fren = FREN) => { const cv = codigo(vis), ct = codigo(tela), cf = codigo(fren), e = [];
   if (!/BotaoDoSelo\(modelo: modelo\)\s*\.background\(GeometryReader \{[^}]*LarguraDoSelo/.test(cv)) e.push('TelaRaiz não mede o selo');
   if (!/\.onPreferenceChange\(LarguraDoSelo\.self\)\s*\{[^}]*cantoDoSelo = /.test(cv)) e.push('TelaRaiz não guarda a medida');
   if (!/\.environment\(\\\.cantoDoSelo, cantoDoSelo\)/.test(cv)) e.push('as visões não recebem o canto');
   if (!/@Environment\(\\\.cantoDoSelo\)/.test(ct)) e.push('o Ponto ideal não lê o canto');
   if (!/reservaDoSelo\(tela: g\.size\.width, desenho: TelaPontoIdeal\.largura \* k, canto: cantoDoSelo/.test(ct)) e.push('a reserva não usa o canto medido');
-  if (!/\}\s*\.padding\(\.trailing, reserva\)\s*\.frame\(height: 27 \* k\)/.test(ct)) e.push('o topo não cede a reserva');
-  // 11/11 (com o PLAY no topo não sobra lugar ao lado do selo): o texto do dia mora numa linha fina ACIMA do título, que também
-  // cede o canto do selo e encolhe antes de passar por baixo dele; o topo não tem mais o texto do dia
-  // (11/11, PLAY 6f0325b87: a mesma linha leva os números do instante — linhaDaOrigem virou linhaDeCima)
+  // 12/11: a tela «lendo» também tem esse bloco — a régua olha só o topo() (achar em qualquer lugar deixava o topo passar sem a reserva)
+  if (!/\}\s*\.padding\(\.trailing, reserva\)\s*\.frame\(height: 27 \* k\)/.test(codigo(metodo(tela, '    private func topo(') || ''))) e.push('o topo não cede a reserva');
+  // TROCA DE QUADROS (11/11 ~23h): o PLAY foi para o topo da Frenagem — ela também lê o canto e o topo dela cede a reserva
+  if (!/@Environment\(\\\.cantoDoSelo\)/.test(cf) || !/reservaDoSelo\(tela: g\.size\.width, desenho: TelaFrenagem\.largura \* k, canto: cantoDoSelo/.test(cf)
+    || !/\}\s*\.padding\(\.trailing, reserva\)\s*\.frame\(height: 27 \* k\)/.test(cf)) e.push('o topo da Frenagem (com o PLAY) não cede o canto do selo');
+  // 11/11: o texto do dia mora numa linha fina ACIMA do título, que também cede o canto do selo e encolhe antes de passar por
+  // baixo dele; o topo não tem o texto do dia. Com uma data/TODAS escolhida, quem diz a origem é a linha das datas (web: o
+  // selo sai do topo com escolhaPonto)
   const topo = metodo(tela, '    private func topo(') || '', linhaO = metodo(tela, '    @ViewBuilder private func linhaDeCima(') || '';
   if (!topo) e.push('não achei o topo()');
   if (/\borigem\b/.test(codigo(topo))) e.push('o texto do dia voltou para o topo');
-  if (!/\.overlay\(alignment: \.topLeading\) \{ linhaDeCima\(k, reserva\) \}/.test(ct) || !/if let o = origem \{\s*Text\(o \+ " · sem carro na pista"\)/.test(linhaO)) e.push('o texto do dia não está na linha acima do título');
+  if (!/\.overlay\(alignment: \.topLeading\) \{ linhaDeCima\(k, reserva\) \}/.test(ct) || !/if let o = origem, escolha == nil \{[\s\S]{0,160}?Text\(o \+ " · sem carro na pista"\)/.test(linhaO)) e.push('o texto do dia não está na linha acima do título');
   if (!/\.padding\(\.trailing, reserva\)/.test(linhaO) || !/\.lineLimit\(1\)\.minimumScaleFactor\(/.test(linhaO)) e.push('a linha do dia não cede o canto do selo nem encolhe');
   return e; };
-t('selo: a TelaRaiz mede o selo e passa o canto; o topo cede o canto; o texto do dia mora na linha acima do título, também cedendo o canto', ligaSelo(VISOES, TELA).length === 0, ligaSelo(VISOES, TELA));
-t('controle: o texto do dia de volta no topo (ao lado do PLAY) reprova', ligaSelo(VISOES, TELA.replace('                botaoPlay(k)\n', '                botaoPlay(k)\n                if let o = origem { Text(o) }\n')).length > 0);
+t('selo: a TelaRaiz mede o selo e passa o canto; os topos (Ponto ideal e Frenagem) cedem o canto; o texto do dia mora na linha acima do título, também cedendo o canto', ligaSelo(VISOES, TELA).length === 0, ligaSelo(VISOES, TELA));
+const FIM_MODOS = '            .overlay(alignment: .leading) { Rectangle().fill(Cor.filete).frame(width: max(1, k)) }\n            Spacer(minLength: 0)\n';
+t('controle: o texto do dia de volta no topo (depois dos modos) reprova', TELA.includes(FIM_MODOS) && ligaSelo(VISOES, TELA.replace(FIM_MODOS, FIM_MODOS + '            if let o = origem { Text(o) }\n')).length > 0);
 t('controle: a linha do dia sem ceder o canto do selo reprova', ligaSelo(VISOES, TELA.replace('.padding(.leading, 40 * k).padding(.trailing, reserva)', '.padding(.leading, 40 * k)')).length > 0);
-t('controle: o topo sem «.padding(.trailing, reserva)» reprova', ligaSelo(VISOES, TELA.replace('.padding(.trailing, reserva)', '')).length > 0);
+t('controle: o topo sem «.padding(.trailing, reserva)» reprova', ligaSelo(VISOES, TELA.split('}\n        .padding(.trailing, reserva)\n        .frame(height: 27 * k)').join('}\n        .frame(height: 27 * k)')).length > 0);
+t('controle: o topo da Frenagem sem ceder o canto reprova', ligaSelo(VISOES, TELA, FREN.replace('        .padding(.trailing, reserva)\n        .frame(height: 27 * k)', '        .frame(height: 27 * k)')).length > 0);
 t('controle: a TelaRaiz sem passar o canto às visões reprova', ligaSelo(VISOES.replace('.environment(\\.cantoDoSelo, cantoDoSelo)', ''), TELA).length > 0);
 
 // ════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
-// 6. FORMA | TEMPO e o PLAY ligados como na web (11/11, curva-inteira-tela.js + curva-play-tela.js)
+// 6. FORMA | TEMPO e o PLAY ligados como na web (11/11, curva-inteira-tela.js + curva-play-tela.js) — desde a TROCA DE QUADROS
+//    (11/11 ~23h) na aba FRENAGEM: o PLAY no topo dela depois das curvas (htmlFrenagem da web), a FEITA do formato = a volta
+//    analisada (botões V da FEITA trocam a volta da tela), e o Ponto ideal sem PLAY. A caixa e o palco seguem no TelaPontoIdeal.swift.
 // ════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
-const ligaPlay = (tela) => { const ct = codigo(tela), topo = codigo(metodo(tela, '    private func topo(') || ''), e = [];
-  const iModo = topo.indexOf('modo.alternando('), iPlay = topo.indexOf('botaoPlay(k)');
-  if (!(iModo > 0 && iPlay > iModo)) e.push('o PLAY não vem depois de «5 melhores | 5 últimas» no topo');
-  if (!/C\.trechos\[min\(i, C\.trechos\.count - 1\)\]\.ok \{\s*botaoPlay\(k\)/.test(topo)) e.push('o PLAY aparece sem a curva escolhida ter conta');
-  if (!/Button \{ alternarPlay\(\) \} label:[\s\S]{0,2400}\.focused\(\$foco, equals: \.play\)/.test(ct)) e.push('o botão não chama alternarPlay ou não recebe o foco do controle');
-  if (!/if !play\.tocando && vista == "tempo" \{ vista = "forma" \}/.test(ct)) e.push('PLAY na vista Tempo não volta para a Forma');
-  if (!/\.onChange\(of: vista\) \{ _, nova in if nova == "tempo" \{ pararPlay\(\) \} \}/.test(ct)) e.push('trocar para Tempo não para o play');
-  if (!/\.onChange\(of: chaveDoPlay\) \{ _, _ in pararPlay\(\) \}/.test(ct)) e.push('trocar de curva/feita não para o play');
+const structDe = (src, de) => { const i = src.indexOf(de), j = i < 0 ? -1 : src.indexOf('\n}\n', i); return i < 0 || j < 0 ? '' : src.slice(i, j + 3); };
+const ligaPlay = (tela, fren = FREN) => { const ct = codigo(tela), cf = codigo(fren), topo = codigo(metodo(fren, '    private func topo(') || ''), e = [];
+  const tf = codigo(structDe(fren, 'struct TelaFrenagem: View {')), tp = codigo(structDe(tela, 'struct TelaPontoIdeal: View {'));
+  const webTopo = (MOCK.match(/h \+= '<\/div>' \+ \(iC >= 0 \? botaoPlay\(PGf, CIf, iC\) : botaoPlay\(null, null, 0\)\)/) || [])[0];
+  const iCurvas = topo.indexOf('botaoTrecho(j'), iPlay = topo.indexOf('BotaoPlay(');
+  if (!webTopo || !(iCurvas > 0 && iPlay > iCurvas)) e.push('o PLAY não vem depois das curvas no topo da Frenagem');
+  if (!/if let tc = trechoCI\(t\), tc\.ok \{\s*BotaoPlay\(/.test(topo)) e.push('o PLAY aparece sem a curva escolhida ter conta');
+  if (!/BotaoPlay\(toca: play\.tocando, focado: foco == \.play, k: k\) \{ alternarPlay\(\) \}\s*\.focused\(\$foco, equals: \.play\)/.test(topo)) e.push('o botão não chama alternarPlay ou não recebe o foco do controle');
+  if (!/Button\(action: acao\)/.test(codigo(bloco(tela, 'struct BotaoPlay: View {') || ''))) e.push('o BotaoPlay não chama a ação');
+  if (!/if !play\.tocando && vista == "tempo" \{ vista = "forma" \}/.test(tf)) e.push('PLAY na vista Tempo não volta para a Forma');
+  if (!/\.onChange\(of: vista\) \{ _, nova in if nova == "tempo" \{ play\.parar\(\) \} \}/.test(tf)) e.push('trocar para Tempo não para o play');
+  if (!/\.onChange\(of: chaveDoPlay\(tocaAgora\)\) \{ _, _ in play\.parar\(\) \}/.test(tf)) e.push('trocar de curva/feita não para o play');
+  // a FEITA = a volta analisada (htmlFrenagemPecas da web com ctx.feita = sel): o play, o formato e os botões V da FEITA
+  if (!/return tocandoDa\(C, tc, feita: e\.sel\)/.test(tf) || !/papeis\(\$0, sel\)/.test(tf) || !/AnyView\(Button \{ voltaSel = volta \}/.test(tf)) e.push('a FEITA do formato não é a volta analisada');
   // o laço (6f0325b87): o quadro sai do segundoDoPlay (fim + 0,8 s → recomeça); nada de voltar à tela inteira sozinho
-  if (!/s = segundoDoPlay\(bruto, fimS: fimS\)/.test(ct) || /fimDoPlay|playGeracao/.test(ct)) e.push('o play não anda em laço até o PAUSE');
+  if (!/s = segundoDoPlay\(bruto, fimS: fimS\)/.test(ct) || /fimDoPlay|playGeracao/.test(ct + cf)) e.push('o play não anda em laço até o PAUSE');
   if (!/if vista == "tempo" \{\s*PalcoTempo\(R: R, k: k\)/.test(ct)) e.push('a vista Tempo não troca o palco');
   // a IMAGEM NÃO MUDA (Flávio 11/11: «mantenha exatamente a mesma imagem»): o palco da forma é o mesmo de parado e o play só
-  // entra nele para pôr os anéis dos carros — dentro do PalcoFreada, `play` só aparece na declaração e no «if let Q = play»
-  // que chama carro(); nada de recorte, opacidade ou marco escondido; e não existe outro palco do play
+  // entra nele para pôr os anéis dos carros
   const palco = codigo(bloco(tela, 'private struct PalcoFreada: View {') || '');
   if (!/PalcoFreada\(R: R, k: k, play: Q\)/.test(ct)) e.push('o play não anda sobre o palco da forma');
-  if (/struct PalcoPlay\b/.test(ct)) e.push('voltou um palco próprio do play');
-  // (texto entre aspas não conta: o nome de acessibilidade «ponto-play-carro-…» é texto, não código — triagem 11/11)
+  if (/struct PalcoPlay\b/.test(ct + cf)) e.push('voltou um palco próprio do play');
   const usos = (palco.replace(/"(?:[^"\\\n]|\\.)*"/g, '""').match(/\bplay\b/g) || []).length;
   if (!palco || usos !== 2 || !/if let Q = play \{\s*carro\("melhor", Q\.aM, CI\.verde, Y,[^\n]*\n\s*if let aF = Q\.aF \{ carro\("feita", aF, CI\.laranja, Y,/.test(palco))
     e.push('o play mexe na imagem do palco (usa `play` ' + usos + ' vezes no PalcoFreada; o certo é só para os anéis)');
   if (/\bctx[CM]\b|\bcorte\(/.test(palco)) e.push('o sólido recortado no play (o desenho do 1955828c9)');
-  // os números do instante fora da imagem, na linha de cima (no app o lado do botão é do selo da TV): relógio · MELHOR · FEITA ·
-  // diferença, na ordem da web
-  const linhaC = codigo(metodo(tela, '    @ViewBuilder private func linhaDeCima(') || ''), num = codigo(bloco(tela, 'private struct NumerosDoPlay: View {') || '');
-  if (!/let T = play\.ativo \? tocaAgora : nil/.test(linhaC) || !/NumerosDoPlay\(Q: QuadroDoPlay\(T, bruto: play\.agoraS\(/.test(linhaC)) e.push('os números do play não estão na linha de cima');
+  // os números do instante fora da imagem, na linha de cima da Frenagem: relógio · MELHOR · FEITA · diferença, na ordem da web
+  const linhaC = codigo(metodo(fren, '    @ViewBuilder private func linhaDeCima(') || ''), num = codigo(bloco(tela, 'struct NumerosDoPlay: View {') || '');
+  if (!/if play\.ativo, let T = tocaAgora \{/.test(linhaC) || !/NumerosDoPlay\(Q: QuadroDoPlay\(T, bruto: play\.agoraS\(/.test(linhaC)
+    || !/\.overlay\(alignment: \.topLeading\) \{ linhaDeCima\(k, reserva\) \}/.test(tf)) e.push('os números do play não estão na linha de cima');
   const ordem = ['Text(n(Q.s, 1) + " s")', 'lado("melhor", "MELHOR", CI.verde', 'lado("feita", "FEITA", CI.laranja', 'if let d = Q.dif'].map((x) => num.indexOf(x));
   if (!num || ordem.some((x) => x < 0) || ordem.some((x, j) => j > 0 && x < ordem[j - 1])) e.push('os números fora da ordem da web (relógio · MELHOR · FEITA · diferença): ' + ordem.join(','));
   // a curva se escolhe APERTANDO (11/11 12h3x): com o foco escolhendo, o foco atravessava as curvas até o PLAY e ele tocava sempre «S»
-  if (/\.onChange\(of: foco\)/.test(ct)) e.push('o foco do controle escolhe a curva (o PLAY tocaria sempre a última)');
-  if (!/vista: vista, botaoVista: \{ q in botaoVista\(q, k\) \},\s*play: play, tocando: play\.ativo \? tocaAgora : nil\)/.test(ct)) e.push('a caixa não recebe a vista e o play');
+  const focoF = (tf.match(/\.onChange\(of: foco\) \{[\s\S]*?\n {8}\}/) || [''])[0];
+  if (/\.trecho|curvaSel/.test(focoF) || /\.onChange\(of: foco\)/.test(tp)) e.push('o foco do controle escolhe a curva (o PLAY tocaria sempre a última)');
+  if (!/vista: vista, botaoVista: \{ q in botaoVista\(q, k\) \},\s*play: play, tocando: play\.ativo \? tocaAgora : nil\)/.test(tf)) e.push('a caixa não recebe a vista e o play');
   if (!/botaoVista\("forma"\); botaoVista\("tempo"\)/.test(ct)) e.push('os botões FORMA | TEMPO não estão na caixa');
+  // o Ponto ideal sem PLAY e sem o formato da freada (foram para a Frenagem)
+  if (/BotaoPlay\(|\bplay\b|CaixaFreada\(/.test(tp.replace(/"(?:[^"\\\n]|\\.)*"/g, '""'))) e.push('o Ponto ideal ainda tem o PLAY ou o formato da freada');
   return e; };
-t('PLAY e FORMA | TEMPO: o botão depois dos modos (só com conta), foco do controle, PLAY na vista Tempo volta para a Forma, trocar vista/curva/feita para, laço até o PAUSE, a imagem do palco intacta (só os anéis por cima), números na linha de cima na ordem da web',
+t('PLAY e FORMA | TEMPO na Frenagem: o botão depois das curvas (só com conta), foco do controle, PLAY na vista Tempo volta para a Forma, trocar vista/curva/feita para, FEITA = volta analisada, laço até o PAUSE, a imagem do palco intacta (só os anéis por cima), números na linha de cima na ordem da web; o Ponto ideal sem PLAY',
   ligaPlay(TELA).length === 0, ligaPlay(TELA));
-t('controle: o PLAY que não volta para a Forma reprova', ligaPlay(TELA.replace('if !play.tocando && vista == "tempo" { vista = "forma" }', '')).length > 0);
+t('controle: o PLAY que não volta para a Forma reprova', ligaPlay(TELA, FREN.replace('if !play.tocando && vista == "tempo" { vista = "forma" }', '')).length > 0);
 t('controle: o play que esmaece o palco (imagem mudando) reprova', ligaPlay(TELA.replace('            ZStack(alignment: .topLeading) {\n                // as colunas dos números', '            ZStack(alignment: .topLeading) {\n                let _ = play?.s\n                // as colunas dos números')).length > 0);
-// (11/11 13h2x: a âncora seguia a posição de antes das beiradas, «+ 10 * k»; sem achar, o defeito não entrava e o controle
-// reprovava sozinho — régua errada, triada; agora a âncora é a coluna do número, que as beiradas não mudam)
 t('controle: o marco escondido até a passagem chegar (o 1955828c9) reprova', ligaPlay(TELA.replace('                    rotulo(x, cor, esq).frame(width: max(10, larg))\n',
   '                    rotulo(x, cor, esq).frame(width: max(10, larg))\n                        .opacity(play == nil ? 1 : 0)\n')).length > 0);
 t('controle: o play que para no fim em vez do laço reprova', ligaPlay(TELA.replace('s = segundoDoPlay(bruto, fimS: fimS)', 's = min(bruto, fimS)')).length > 0);
-t('controle: o foco escolhendo a curva de novo reprova', ligaPlay(TELA.replace('.onChange(of: chaveDoPlay) { _, _ in pararPlay() }', '.onChange(of: chaveDoPlay) { _, _ in pararPlay() }\n        .onChange(of: foco) { _, f in if case .curva(let j) = f { curvaSel = j } }')).length > 0);
+t('controle: o foco escolhendo a curva de novo reprova', ligaPlay(TELA, FREN.replace('            if case .volta(let n) = novo { voltaSel = n }\n', '            if case .volta(let n) = novo { voltaSel = n }\n            if case .trecho(let j) = novo { curvaSel = j }\n')).length > 0);
 t('controle: a diferença antes do relógio reprova', ligaPlay(TELA.replace('            Text(n(Q.s, 1) + " s").font(mono(15 * k, .bold))', '            if let d = Q.dif { Text(d.0) }\n            Text(n(Q.s, 1) + " s").font(mono(15 * k, .bold))')).length > 0);
-t('controle: o PLAY antes dos modos reprova', ligaPlay(TELA.replace('botaoPlay(k)\n                    .padding(.leading, 14 * k)', 'EmptyView()\n                    .padding(.leading, 14 * k)')
-  .replace('HStack(alignment: .center, spacing: 18 * k) {', 'HStack(alignment: .center, spacing: 18 * k) {\n            botaoPlay(k)')).length > 0);
+t('controle: o PLAY antes das curvas reprova', ligaPlay(TELA, FREN.replace('            if let tc = trechoCI(t), tc.ok {\n                BotaoPlay(', '            if let tc = trechoCI(t), tc.ok {\n                EmptyView()\n            }\n            if true {\n                BotaoPlay(')
+  .replace('                .fixedSize()\n            if !f.temG {', '                .fixedSize()\n            BotaoPlay(toca: false, focado: false, k: k) {}\n            if !f.temG {')).length > 0);
+t('controle: a FEITA presa na comparada mais recente (não segue a volta analisada) reprova', ligaPlay(TELA, FREN.replace('return tocandoDa(C, tc, feita: e.sel)', 'return tocandoDa(C, tc, feita: nil)')).length > 0);
+t('controle: o PLAY de volta no Ponto ideal reprova', ligaPlay(TELA.replace('            Spacer(minLength: 0)\n        }\n        .padding(.trailing, reserva)', '            BotaoPlay(toca: false, focado: false, k: k) {}\n            Spacer(minLength: 0)\n        }\n        .padding(.trailing, reserva)')).length > 0);
+
+// ════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
+// 7. TROCA DE QUADROS no Ponto ideal (11/11 ~23h): os 2 gráficos de ponto com naTela (frDispersao da web: fora dos botões =
+//    ponto de fundo r 2,6 a .30, sem nome), a linha das DATAS (linhaDatas da web: os textos dela existem no app) e a visão
+//    passando a Frenagem que gerou o pacote, as datas e a escolha
+// ════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
+const fundoWeb = (MOCK.match(/data-frx="fundo"[^\n]*r="([\d.]+)" fill="rgba\(245,240,224,([\d.]+)\)"/) || []).slice(1).map(Number);
+const ligaPontos = (tela, fren, vis) => { const e = [];
+  const fundo = (codigo(fren).match(/if let naTela, p\.volta != sel, !naTela\.contains\(p\.volta\) \{[\s\S]{0,300}?CGRect\(x: cx - ([\d.]+), y: cy - [\d.]+, width: ([\d.]+), height: [\d.]+\)\), with: \.color\(FR\.texto\(([\d.]+)\)\)\)\s*continue/) || []).slice(1).map(Number);
+  if (fundoWeb.length !== 2 || fundo.length !== 3 || fundo[0] !== fundoWeb[0] || fundo[1] !== 2 * fundoWeb[0] || fundo[2] !== fundoWeb[1]) e.push('o ponto de fundo ≠ o da web: ' + JSON.stringify([fundoWeb, fundo]));
+  if (!/naTela: tp\.map \{ voltasDaPisada\(\$0, feitaV, modo\)\.ordem \} \?\? \[\]/.test(codigo(tela))) e.push('o Ponto ideal não passa as voltas dos botões (naTela) aos gráficos');
+  if (!/PontosTrecho\(t: trFR, sel: feitaV \?\? trFR\.ultimaVolta \?\? -1, aoVivo: aoVivo && origem == nil/.test(codigo(tela))) e.push('a volta acesa ≠ a da web (feita, senão a última)');
+  if (!/frenagem: modelo\.frenagemDoPonto \?\? \(modelo\.pontoOrigem == nil \? modelo\.frenagem : nil\)/.test(vis)) e.push('a visão não passa a Frenagem que gerou o pacote');
+  if (!/datas: modelo\.datasPonto, escolha: modelo\.escolhaPonto, textoEscolha: modelo\.textoEscolha/.test(vis) || !/escolher: \{ modelo\.escolherPonto\(\$0\) \}/.test(vis)) e.push('a visão não liga as datas e a escolha');
+  if (!/TelaFrenagem\(frenagem: modelo\.frenagem, aoVivo: modelo\.replay == nil,\s*ponto: modelo\.pontoVivo, curva: modelo\.curvaViva\)/.test(vis)) e.push('a Frenagem não recebe o Ponto ideal e a Curva inteira da sessão');
+  return e; };
+t('Ponto ideal: os 2 gráficos de ponto com só as voltas dos botões nomeadas (fundo r ' + fundoWeb[0] + ' a ' + fundoWeb[1] + ' = a web) e a visão ligando Frenagem, datas e escolha; a Frenagem com o ponto e a curva da sessão',
+  ligaPontos(TELA, FREN, VISOES).length === 0, ligaPontos(TELA, FREN, VISOES));
+t('controle: o ponto de fundo maior que o da web reprova', ligaPontos(TELA, FREN.replace('CGRect(x: cx - 2.6, y: cy - 2.6, width: 5.2, height: 5.2)', 'CGRect(x: cx - 4, y: cy - 4, width: 8, height: 8)'), VISOES).length > 0);
+t('controle: os gráficos sem naTela (todas com nome) reprova', ligaPontos(TELA.replace('naTela: tp.map { voltasDaPisada($0, feitaV, modo).ordem } ?? []', 'naTela: nil'), FREN, VISOES).length > 0);
+t('controle: a Frenagem sem o ponto da sessão reprova', ligaPontos(TELA, FREN, VISOES.replace('ponto: modelo.pontoVivo, curva: modelo.curvaViva', 'ponto: nil, curva: nil')).length > 0);
+// os textos da linha das datas e da tela «lendo» da web (literais da função linhaDatas e do ponto-escolha-lendo) existem no app
+const datasWeb = (() => { const i = MOCK.indexOf('function linhaDatas('), j = i < 0 ? -1 : MOCK.indexOf('\n    }\n', i);
+  const lendo = (MOCK.match(/[^\n]*data-tvv="ponto-escolha-lendo"[^\n]*/) || [''])[0]; // a linha inteira (o literal começa antes)
+  if (i < 0) return [];
+  // 12/11: cada literal '…' em ordem (sem parear aspas de literais diferentes); literal com HTML dá só o texto entre as tags
+  const lits = [...(MOCK.slice(i, j) + '\n' + lendo).matchAll(/'((?:[^'\\\n]|\\.)*)'/g)].map((m) => m[1]);
+  const textos = lits.flatMap((l) => (/[<>]/.test(l) ? [...('>' + l + '<').matchAll(/>([^<>]*)</g)].map((m) => m[1]) : [l])).map((x) => x.trim());
+  return [...new Set(textos.filter((x) => /\p{L}{3,}/u.test(x) && !/^(dia:|todas$|sel$)/.test(x) && !/[=(+]/.test(x)))]; })();
+const appDatas = palavrasDoApp(TELA + '\n' + VISOES), faltamDatas = faltando(datasWeb, appDatas);
+t('linha das datas: os textos da web (' + datasWeb.join(' · ') + ') existem no app', datasWeb.length >= 5 && faltamDatas.length === 0, faltamDatas);
+t('controle: tirar «Todas» do app reprova', faltando(datasWeb, new Set([...appDatas].filter((w) => w !== 'todas'))).length > 0);
 
 // 11/11 (62a800f4a) · os marcos do palco da FORMA de cada lado — TIROU O PÉ (só pelo GPS por enquanto, Flávio) · PISOU · PICO ·
 // SOLTOU: ordem, nome, unidade, «a X km/h» e o anel do TIROU O PÉ abraçando o eixo (fL 0) = os de palcoFreada da web; o TIROU O PÉ

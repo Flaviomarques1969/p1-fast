@@ -319,6 +319,18 @@ final class MotorArquivo: @unchecked Sendable {
         }
     }
 
+    /// BUSCA POR DATA e TODAS do Ponto ideal (11/11 ~23h): '' = só ler a lista de datas; 'dia:AAAA-MM-DD' ou 'todas' = baixar e
+    /// processar as sessões da escolha (uma por vez, nesta fila; a escolha feita fica guardada no motor).
+    func pontoEscolhaPedir(_ escolha: String) { fila.async { [self] in _ = p1tv?.invokeMethod("pontoEscolhaPedir", withArguments: [escolha]) } }
+
+    /// A escolha agora (pacote só quando a versão é outra que `versao`).
+    func pontoEscolha(versao: Int?, _ pronto: @escaping @MainActor (RespostaPontoEscolha?) -> Void) {
+        fila.async { [self] in
+            let r = decodificar(RespostaPontoEscolha.self, p1tv?.invokeMethod("pontoEscolha", withArguments: [Double(versao ?? -1)]))
+            voltar { pronto(r) }
+        }
+    }
+
     func frenagemOutrasPedir() { fila.async { [self] in _ = p1tv?.invokeMethod("frenagemOutrasPedir", withArguments: []) } }
 
     /// O mapa de calor (texto + pontos só quando a versão é outra que `versao`; nil = ainda não pedido).

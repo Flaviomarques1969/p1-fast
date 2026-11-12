@@ -264,7 +264,9 @@ struct RespostaPontoRecente: Decodable {
     let pacote: PontoIdeal?
     /// 11/11: a Curva inteira do dia (feita com a página e a Frenagem do dia), junto com o pacote — com o PLAY do dia dentro
     let curva: CurvaInteira?
-    enum Chave: String, CodingKey { case versao, fase, rotulo, motivo, pacote, curva, play }
+    /// 11/11 ~23h (troca de quadros): a Frenagem do dia, ENXUTA (sem as séries), para os 2 gráficos de ponto do Ponto ideal
+    let frenagem: Frenagem?
+    enum Chave: String, CodingKey { case versao, fase, rotulo, motivo, pacote, curva, play, frenagem }
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: Chave.self)
         versao = try c.decode(Int.self, forKey: .versao)
@@ -273,6 +275,38 @@ struct RespostaPontoRecente: Decodable {
         motivo = try c.decodeIfPresent(String.self, forKey: .motivo)
         pacote = try c.decodeIfPresent(PontoIdeal.self, forKey: .pacote)
         curva = curvaComPlay(c, .curva, .play)
+        frenagem = try? c.decodeIfPresent(Frenagem.self, forKey: .frenagem)
+    }
+}
+
+/// BUSCA POR DATA e TODAS do Ponto ideal (11/11 ~23h): porta P1TV.pontoEscolha do motor de fundo (cerebro/ponto-escolhido.js,
+/// a MESMA peça da TV do navegador). escolha = 'dia:AAAA-MM-DD' | 'todas' | nil; fase: parado | procurando | pronto | nada |
+/// erro; `texto` = o que a tela escreve ao lado das datas (pronto da peça); `datas` = os botões; pacote só quando mudou.
+struct RespostaPontoEscolha: Decodable {
+    struct DataGravada: Decodable, Equatable, Hashable { let dia: String; let diaRotulo: String; let n: Int }
+    let versao: Int
+    let escolha: String?
+    let fase: String
+    let rotulo: String?
+    let texto: String?
+    let datas: [DataGravada]?
+    let pacote: PontoIdeal?
+    let curva: CurvaInteira?
+    let frenagem: Frenagem?
+    let veioPacote: Bool
+    enum Chave: String, CodingKey { case versao, escolha, fase, rotulo, texto, datas, pacote, curva, play, frenagem }
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: Chave.self)
+        versao = try c.decode(Int.self, forKey: .versao)
+        escolha = try c.decodeIfPresent(String.self, forKey: .escolha)
+        fase = try c.decode(String.self, forKey: .fase)
+        rotulo = try c.decodeIfPresent(String.self, forKey: .rotulo)
+        texto = try c.decodeIfPresent(String.self, forKey: .texto)
+        datas = try? c.decodeIfPresent([DataGravada].self, forKey: .datas)
+        veioPacote = c.contains(.pacote)
+        pacote = try? c.decodeIfPresent(PontoIdeal.self, forKey: .pacote)
+        curva = curvaComPlay(c, .curva, .play)
+        frenagem = try? c.decodeIfPresent(Frenagem.self, forKey: .frenagem)
     }
 }
 

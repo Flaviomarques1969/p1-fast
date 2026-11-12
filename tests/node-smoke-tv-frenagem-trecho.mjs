@@ -217,9 +217,20 @@ const outrasWebOk = (h) => /data-frx-acao="outras"/.test(h) && /data-frx="calor"
 const outrasAntes = readFileSync(new URL('../.claude-exec/obra-frenagem-graficos-20261109/_versoes/mockup-antes-outras-1109.html', import.meta.url), 'utf8');
 t('TV web: botão «todas as voltas» liga a peça única e pinta o calor do pacote dela', outrasWebOk(tela));
 t('controle: a TV web de antes do botão reprova', !outrasWebOk(outrasAntes));
-const outrasAppOk = (h) => /outras\?\.porTrecho\?\[t\.nome\]/.test(h) && /Button \{ alternarOutras\(\) \}/.test(h) && /for q in quente/.test(h);
-t('app da Apple TV: o mesmo botão e o calor do mesmo trecho', outrasAppOk(app));
-t('controle: o app de antes do botão reprova', !outrasAppOk(readFileSync(new URL('../.claude-exec/obra-frenagem-graficos-20261109/_versoes/TelaFrenagem.swift.antes-outras-app-1109', import.meta.url), 'utf8')));
+// TROCA DE QUADROS (11/11 ~23h, Flávio): o «todas as voltas» SAIU DA TELA nas duas abas (Frenagem e Ponto ideal), web e app —
+// a peça e o desenho do calor ficam no código (capacidade), mas nenhum botão o liga e o gráfico do ponto da web vai com semOutras
+const corpoWeb = (h, nome) => { const i = h.indexOf('function ' + nome + '('), j = i < 0 ? -1 : h.indexOf('\n    function ', i + 10); return i < 0 ? '' : h.slice(i, j < 0 ? undefined : j); };
+const foraDaTelaWeb = (h) => { const chamadas = [...h.matchAll(/frPontos\(([^\n]*)/g)].filter((m) => !/^t, F, sel/.test(m[1]));
+  return chamadas.length >= 1 && chamadas.every((m) => /semOutras: true/.test(m[1])) && !/frPontos\(/.test(corpoWeb(h, 'htmlFrenagem')); };
+t('TV web: o «todas as voltas» fora da tela (o gráfico do ponto vai com semOutras; a Frenagem não desenha o frPontos)', foraDaTelaWeb(tela));
+t('controle: o gráfico do ponto sem semOutras reprova', !foraDaTelaWeb(tela.replace('{ semOutras: true, naTela', '{ naTela')));
+const appPI = readFileSync(new URL('../ios/p1fast-tv/Sources/TelaPontoIdeal.swift', import.meta.url), 'utf8');
+const outrasAppOk = (h) => /var calor: \[OutrasFrenagem\.Ponto\] = \[\]/.test(h) && /for q in quente/.test(h) && /0xFF, 0x8C, 0x42, 0\.24/.test(h);
+const foraDaTelaApp = (fr, pi) => !/alternarOutras\(\)/.test(fr + pi) && !/equals: \.outras\b/.test(fr + pi);
+t('app da Apple TV: o desenho do calor segue no gráfico (capacidade)', outrasAppOk(app));
+t('controle: o app de antes do calor reprova', !outrasAppOk(readFileSync(new URL('../.claude-exec/obra-frenagem-graficos-20261109/_versoes/TelaFrenagem.swift.antes-outras-app-1109', import.meta.url), 'utf8')));
+t('app da Apple TV: o «todas as voltas» fora da tela (nenhum botão nas abas Frenagem e Ponto ideal)', foraDaTelaApp(app, appPI));
+t('controle: o botão de volta na Frenagem reprova', !foraDaTelaApp(app + '\nButton { alternarOutras() }', appPI));
 
 console.log('7. botão «todas as voltas» (item 8): outras sessões viram MAPA DE CALOR, sem mexer na leitura da sessão da tela');
 {

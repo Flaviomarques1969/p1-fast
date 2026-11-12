@@ -21,7 +21,8 @@ import { criarCerebroGpsTv, criarVigiaSessao, SENTIDO_BRASILIA } from '../../../
 // TRECHO DOURADO (09/11/2026): o pedaço da pista do trecho que acabou de bater o recorde, para o mapa piscar em ouro
 import { linhaDoTrecho } from '../../../web/command-box/cerebro/trecho-dourado.js';
 import { criarSinalTv } from '../../../web/command-box/cerebro/cerebro-tv-sinal.js';
-import { VISOES, criarFreadasDaSessao, criarFrenagemDaSessao, criarPontoIdealDaSessao, pontoIdealDoDia, fontesDoPontoDoDia, criarLeitorMotor, pacoteMotor, pacoteSuspensao }
+import { VISOES, criarFreadasDaSessao, criarFrenagemDaSessao, criarPontoIdealDaSessao, pontoIdealDoDia, fontesDoPontoDoDia, criarLeitorMotor, pacoteMotor, pacoteSuspensao,
+  paginaDaSessao, pontoIdealDasPaginas }
   from '../../../web/command-box/cerebro/cerebro-tv-visoes.js';
 // TELA ÚNICA DO PONTO IDEAL (11/11, Flávio: «na tv box está uma versão antiga totalmente desatualizada»): a visão Ponto ideal da
 // TV do navegador virou a «Curva inteira» (commit 192b9f20f) — a MESMA conta, feita com a mesma página e a mesma Frenagem que
@@ -46,6 +47,8 @@ import { estadoVideo, proximaEspera } from '../../../web/command-box/video-tv.js
 // (replay-do-app.js). Roda no MOTOR DE FUNDO do app (2º JSContext com este MESMO pacote): o motor da tela fica só no ao vivo.
 import { criarArquivoReplay } from './replay-do-app.js';
 import { criarPontoRecente } from '../../../web/command-box/cerebro/ponto-recente.js';
+// BUSCA POR DATA e TODAS do Ponto ideal (11/11 ~23h): a MESMA peça da TV do navegador
+import { criarPontoEscolhido, textoDaEscolha } from '../../../web/command-box/cerebro/ponto-escolhido.js';
 // FRENAGEM, botão «todas as voltas» (item 8 do painel p1fast-frenagem-graficos-2105, 09/11): a MESMA peça da TV do navegador
 import { criarOutrasSessoes, textoDasOutras } from '../../../web/command-box/cerebro/frenagem-outras-sessoes.js';
 import { listarSessoes, baixarSessao } from '../../../web/cockpit/arquivo-sessoes.js';
@@ -291,15 +294,29 @@ const pontoRecente = criarPontoRecente({
   pacoteDoDia: (sessoes) => pontoIdealDoDia(sessoes, { guardarFontes: true }),
 });
 // a Curva inteira do dia (e o PLAY de cada curva, 11/11), feitos uma vez por pacote do Ponto ideal do dia
-let curvaRecente = { P: null, C: null, play: null };
+// TROCA DE QUADROS (11/11 ~23h): os 2 gráficos de ponto vieram da Frenagem para o Ponto ideal — vai junto a Frenagem do DIA
+// (a MESMA que gerou o pacote, fontesDoPontoDoDia) ENXUTA: sem as séries de velocidade e G de cada volta (o grosso do pacote),
+// que só o gráfico grande da aba Frenagem desenha. Uma cache por pacote (o do último dia e o da escolha não brigam).
+const frenagemEnxuta = (FR) => (FR && Array.isArray(FR.trechos) ? { ...FR, trechos: FR.trechos.map((t) => ({ ...t, series: [] })) } : null);
+const curvasFeitas = new WeakMap();
 function curvaDoDia(P) {
-  if (!P) return { C: null, play: null };
-  if (curvaRecente.P !== P) {
+  if (!P) return { C: null, play: null, frenagem: null };
+  let d = curvasFeitas.get(P);
+  if (!d) {
     const FD = fontesDoPontoDoDia(P), C = FD ? curvaDe(FD.pagina, FD.frenagem, P) : null;
-    curvaRecente = { P, C, play: FD ? playDe(FD.pagina, C) : null };
+    d = { C, play: FD ? playDe(FD.pagina, C) : null, frenagem: FD ? frenagemEnxuta(FD.frenagem) : null };
+    curvasFeitas.set(P, d);
   }
-  return curvaRecente;
+  return d;
 }
+// BUSCA POR DATA e TODAS (11/11 ~23h, Flávio: «uma pesquisa lá em cima por data [...] ou um botão todas»): a regra e a carga
+// moram em ponto-escolhido.js; aqui só se liga o arquivo (lista e sessão inteira pelo cache da janela do replay).
+const pontoEscolhido = criarPontoEscolhido({
+  dias: () => arquivo.dias(),
+  sessaoInteira: (id) => arquivo.sessaoInteira(id),
+  paginaDe: paginaDaSessao,
+  pacoteDasPaginas: (pgs) => pontoIdealDasPaginas(pgs, { guardarFontes: true }),
+});
 
 // ── FRENAGEM · TODAS AS VOLTAS (motor de fundo) ─────────────────────────────────────────────────────────────────────
 // Igual à cola da TV do navegador (mockup, ligarOutras): só começa quando o botão é apertado; lista do arquivo (limite 60),
@@ -427,7 +444,23 @@ globalThis.P1TV = {
     const r = pontoRecente.ler(versaoVista == null || versaoVista < 0 ? null : versaoVista);
     if (!r.pacote) return JSON.stringify(r);
     const d = curvaDoDia(r.pacote);
-    return JSON.stringify({ ...r, curva: d.C, play: d.play });
+    return JSON.stringify({ ...r, curva: d.C, play: d.play, frenagem: d.frenagem });
+  },
+  /** 11/11 ~23h: escolha da busca do Ponto ideal — 'dia:AAAA-MM-DD', 'todas' ou '' (só lê a lista de datas). */
+  pontoEscolhaPedir(escolha) {
+    const q = String(escolha || '');
+    pontoEscolhido.pedirDatas();
+    if (q) pontoEscolhido.pedir(q);
+    return true;
+  },
+  /** { versao, escolha, fase, feitas, total, rotulo, motivo, datas, texto, pacote?, curva?, play?, frenagem? } em JSON — o
+   *  pacote (com a Curva inteira, o PLAY e a Frenagem enxuta da escolha) só quando a versão é outra que `versaoVista`. */
+  pontoEscolha(versaoVista) {
+    const r = pontoEscolhido.ler(versaoVista == null || versaoVista < 0 ? null : versaoVista);
+    const texto = textoDaEscolha(r);
+    if (!r.pacote) return JSON.stringify({ ...r, texto });
+    const d = curvaDoDia(r.pacote);
+    return JSON.stringify({ ...r, texto, curva: d.C, play: d.play, frenagem: d.frenagem });
   },
   escolhaAbrir() { arquivo.abrir(); return vistaJson(); },
   /** Um clique da janela: a (mes|dia|sessao|stint|volta|trecho|sem-comp|comp-dia|comp-sessao|comp-volta), v texto,

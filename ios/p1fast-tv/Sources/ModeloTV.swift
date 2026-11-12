@@ -30,9 +30,24 @@ final class ModeloTV: ObservableObject {
     /// o selo da tela, pronto da peça («DIA 31/10 · 2 sessões» ou «SESSÃO 31/10 · 13h35»); nil = ao vivo (ou replay). `pontoAviso` = o que a tela vazia diz enquanto procura.
     @Published private(set) var pontoOrigem: String?
     @Published private(set) var pontoAviso: String?
-    private var pontoVivo: PontoIdeal?
+    /// o Ponto ideal e a Curva inteira DA SESSÃO (ao vivo, ou a do replay): TROCA DE QUADROS (11/11 ~23h) — a aba Frenagem
+    /// desenha o formato da freada (com o PLAY), a rolagem e as passagens com eles, mesmo quando a aba Ponto ideal mostra
+    /// outra origem (último dia gravado, uma data, TODAS)
+    @Published private(set) var pontoVivo: PontoIdeal?
     private var pontoRecente: PontoIdeal?
-    private var curvaViva: CurvaInteira?
+    @Published private(set) var curvaViva: CurvaInteira?
+    /// a Frenagem que acompanha o Ponto ideal na tela (os 2 gráficos de ponto, 11/11 ~23h): a do dia/da escolha (enxuta);
+    /// nil = a da sessão (`frenagem`)
+    @Published private(set) var frenagemDoPonto: Frenagem?
+    private var frenagemRecente: Frenagem?
+    /// BUSCA POR DATA e TODAS (11/11 ~23h, cerebro/ponto-escolhido.js no motor de fundo): `escolhaPonto` = 'dia:AAAA-MM-DD' |
+    /// 'todas' | nil (o padrão da tela: ao vivo, replay ou o último dia); `datasPonto` = os botões; `textoEscolha` = o que a
+    /// tela escreve ao lado («lendo 2 de 3 sessões…», «DIA 31/10 · 2 sessões», «nenhuma volta medida…»)
+    @Published private(set) var escolhaPonto: String?
+    @Published private(set) var datasPonto: [RespostaPontoEscolha.DataGravada] = []
+    @Published private(set) var textoEscolha: String?
+    private var versaoEscolha: Int?
+    private var escolhaNaFila = false
     private var curvaRecente: CurvaInteira?
     private var versaoRecente: Int?
     private var rotuloRecente: String?
@@ -204,6 +219,7 @@ final class ModeloTV: ObservableObject {
         tiques += 1
         if tiques % 5 == 0 { lerVisao() }
         if visao == "frenagem" && outrasLigado && tiques % 10 == 0 { lerOutras() }
+        if visao == "ponto" && tiques % 5 == 0 { lerEscolhaPonto() }
         if janelaAberta && tiques % 3 == 0 { lerEscolha() }
         if tiques % 20 == 0, let arquivo {
             arquivo.erro { [weak self] e in if let e { self?.erroReplay = e } }
@@ -219,8 +235,14 @@ final class ModeloTV: ObservableObject {
         switch visao {
         case "motor": motor = c.motor(agoraMs: ModeloTV.agoraMs)
         case "suspensao": suspensao = c.suspensao(agoraMs: ModeloTV.agoraMs)
-        case "frenagem": guardarFrenagem(c.frenagem(agoraMs: ModeloTV.agoraMs, versao: versaoFrenagem))
-        case "ponto": lerPontoVivoOuRecente(c)
+        // TROCA DE QUADROS (11/11 ~23h): a Frenagem desenha também o formato da freada, a rolagem e as passagens (o pacote do
+        // Ponto ideal da sessão); o Ponto ideal desenha também os 2 gráficos de ponto (o pacote da Frenagem da sessão)
+        case "frenagem":
+            guardarFrenagem(c.frenagem(agoraMs: ModeloTV.agoraMs, versao: versaoFrenagem))
+            lerPontoVivo(c)
+        case "ponto":
+            guardarFrenagem(c.frenagem(agoraMs: ModeloTV.agoraMs, versao: versaoFrenagem))
+            lerPontoVivoOuRecente(c)
         case "geral": lerGeral(c)
         default: break
         }
@@ -236,27 +258,75 @@ final class ModeloTV: ObservableObject {
 
     /// Ao vivo (fora do replay): com conta ao vivo (o carro fechou volta medida) mostra o ao vivo; sem ela, a sessão gravada
     /// mais recente (pedida ao motor de fundo). O ao vivo segue sendo lido: quando ganhar conta, a tela passa para ele.
+    /// o Ponto ideal ao vivo da sessão (pacote só quando a versão muda)
+    private func lerPontoVivo(_ c: Cerebro) {
+        guard let r = c.ponto(agoraMs: ModeloTV.agoraMs, versao: versaoPonto) else { return }
+        if let p = r.pacote { pontoVivo = p; curvaViva = r.curva; versaoPonto = r.versao }
+        else if !r.veioPacote { versaoPonto = r.versao }
+    }
+
     private func lerPontoVivoOuRecente(_ c: Cerebro) {
-        if let r = c.ponto(agoraMs: ModeloTV.agoraMs, versao: versaoPonto) {
-            if let p = r.pacote { pontoVivo = p; curvaViva = r.curva; versaoPonto = r.versao }
-            else if !r.veioPacote { versaoPonto = r.versao }
-        }
+        lerPontoVivo(c)
+        if escolhaPonto != nil { return }   // uma data ou TODAS na tela: quem desenha é lerEscolhaPonto
         if let v = pontoVivo, v.ok, !v.trechos.isEmpty {
             mostrarPonto(v, curvaViva, chave: "vivo:\(versaoPonto ?? -1)", origem: nil, aviso: nil)
             return
         }
         lerRecente()
         if let p = pontoRecente {
-            mostrarPonto(p, curvaRecente, chave: "recente:\(versaoRecente ?? -1)", origem: rotuloRecente, aviso: nil)   // o selo vem pronto da peça («DIA 31/10 · 2 sessões»)
+            mostrarPonto(p, curvaRecente, chave: "recente:\(versaoRecente ?? -1)", origem: rotuloRecente, aviso: nil, frenagem: frenagemRecente)   // o selo vem pronto da peça («DIA 31/10 · 2 sessões»)
         } else {
             mostrarPonto(pontoVivo, curvaViva, chave: "vivo:\(versaoPonto ?? -1)", origem: nil, aviso: pontoAviso)
         }
     }
 
-    private func mostrarPonto(_ p: PontoIdeal?, _ c: CurvaInteira?, chave: String, origem: String?, aviso: String?) {
-        if chave != pontoNaTela { pontoNaTela = chave; ponto = p; curva = c }
+    private func mostrarPonto(_ p: PontoIdeal?, _ c: CurvaInteira?, chave: String, origem: String?, aviso: String?, frenagem fr: Frenagem? = nil) {
+        if chave != pontoNaTela { pontoNaTela = chave; ponto = p; curva = c; frenagemDoPonto = fr }
         if origem != pontoOrigem { pontoOrigem = origem }
         if aviso != pontoAviso { pontoAviso = aviso }
+    }
+
+    /// Botão de data / «Todas» / o padrão («Este replay», «Ao vivo», «Último dia gravado») da linha das datas do Ponto ideal.
+    func escolherPonto(_ q: String?) {
+        let nova = q == "todas" || (q?.hasPrefix("dia:") ?? false) ? q : nil
+        guard nova != escolhaPonto else { return }
+        escolhaPonto = nova
+        versaoEscolha = nil
+        textoEscolha = nil
+        pontoNaTela = ""
+        arquivo?.pontoEscolhaPedir(nova ?? "")
+        if nova == nil {
+            // volta ao padrão: o replay manda o pacote de novo no próximo tique; ao vivo, o próximo lerVisao redesenha
+            if replay != nil { versaoPonto = nil; pedirVisaoJa = true } else if let c = cerebro { lerPontoVivoOuRecente(c) }
+        } else {
+            mostrarPonto(nil, nil, chave: "escolha:\(nova!):lendo", origem: nil, aviso: "procurando as sessões…")
+        }
+        lerEscolhaPonto()
+    }
+
+    /// 1 vez a cada 0,5 s com o Ponto ideal aberto (ao vivo e no replay): as datas (1ª vez) e o pacote da escolha, quando há.
+    private func lerEscolhaPonto() {
+        guard let arquivo, !escolhaNaFila else { return }
+        escolhaNaFila = true
+        if datasPonto.isEmpty { arquivo.pontoEscolhaPedir("") }
+        arquivo.pontoEscolha(versao: versaoEscolha) { [weak self] r in
+            guard let self else { return }
+            self.escolhaNaFila = false
+            guard let r else { return }
+            if let d = r.datas, d != self.datasPonto { self.datasPonto = d }
+            guard let q = self.escolhaPonto, r.escolha == q else { return }
+            if self.textoEscolha != r.texto { self.textoEscolha = r.texto }
+            if let p = r.pacote, p.ok, !p.trechos.isEmpty {
+                self.versaoEscolha = r.versao
+                self.mostrarPonto(p, r.curva, chave: "escolha:\(q):\(r.versao)", origem: r.rotulo, aviso: nil, frenagem: r.frenagem)
+            } else if !r.veioPacote, self.pontoNaTela.hasPrefix("escolha:\(q):"), !self.pontoNaTela.hasSuffix(":lendo") {
+                self.versaoEscolha = r.versao   // o pacote da tela já é este
+            } else if r.fase != "pronto" {
+                self.versaoEscolha = nil
+                self.mostrarPonto(nil, nil, chave: "escolha:\(q):lendo", origem: nil, aviso: r.texto ?? "procurando as sessões…")
+                if self.pontoAviso != (r.texto ?? "procurando as sessões…") { self.pontoAviso = r.texto ?? "procurando as sessões…" }
+            }
+        }
     }
 
     /// Pede ao motor de fundo o ponto da sessão gravada mais recente (a procura baixa e processa a sessão: ~8 s na Apple TV,
@@ -271,7 +341,8 @@ final class ModeloTV: ObservableObject {
             guard let r else { return }
             var chegou = false
             if let p = r.pacote, p.ok, !p.trechos.isEmpty {
-                self.pontoRecente = p; self.curvaRecente = r.curva; self.versaoRecente = r.versao; self.rotuloRecente = r.rotulo; chegou = true
+                self.pontoRecente = p; self.curvaRecente = r.curva; self.frenagemRecente = r.frenagem
+                self.versaoRecente = r.versao; self.rotuloRecente = r.rotulo; chegou = true
             } else if r.versao != self.versaoRecente {
                 self.versaoRecente = r.versao
             }
@@ -286,8 +357,14 @@ final class ModeloTV: ObservableObject {
     /// Resposta do ponto ideal (replay) — a mesma regra de guardarFrenagem.
     private func guardarPonto(_ r: RespostaPonto?) {
         guard let r else { return }
-        if pontoOrigem != nil { pontoOrigem = nil }
-        if let p = r.pacote { ponto = p; curva = r.curva; versaoPonto = r.versao; pontoNaTela = "replay:\(r.versao)" }
+        if let p = r.pacote {
+            // o da SESSÃO do replay (a Frenagem desenha com ele); a aba Ponto ideal só o mostra sem data/TODAS escolhida
+            pontoVivo = p; curvaViva = r.curva; versaoPonto = r.versao
+            if escolhaPonto == nil {
+                if pontoOrigem != nil { pontoOrigem = nil }
+                ponto = p; curva = r.curva; frenagemDoPonto = nil; pontoNaTela = "replay:\(r.versao)"
+            }
+        }
         else if !r.veioPacote { versaoPonto = r.versao }
     }
 
@@ -332,8 +409,11 @@ final class ModeloTV: ObservableObject {
         if pediuFreadas { quais.append("freadas") }
         if (visao == "motor" || visao == "suspensao") && (n % 5 == 0 || pedirVisaoJa) { quais.append(visao) }
         // -1 = nenhuma versão (as do cérebro começam em 1): o pacote vem inteiro
-        if visao == "frenagem" && (n % 5 == 0 || pedirVisaoJa) { quais.append("frenagem=\(versaoFrenagem ?? -1)") }
-        if visao == "ponto" && (n % 5 == 0 || pedirVisaoJa) { quais.append("ponto=\(versaoPonto ?? -1)") }
+        // TROCA DE QUADROS (11/11 ~23h): cada uma das duas abas pede os DOIS pacotes da sessão
+        if (visao == "frenagem" || visao == "ponto") && (n % 5 == 0 || pedirVisaoJa) {
+            quais.append("frenagem=\(versaoFrenagem ?? -1)")
+            quais.append("ponto=\(versaoPonto ?? -1)")
+        }
         pedirVisaoJa = false
         let dt = dtGuardado
         dtGuardado = 0
@@ -452,6 +532,8 @@ final class ModeloTV: ObservableObject {
             self.versaoPonto = nil
             self.pontoVivo = nil
             self.pontoNaTela = ""
+            self.frenagemDoPonto = nil
+            self.versaoEscolha = nil   // data/TODAS escolhida: o pacote dela volta à tela no próximo pedido
             self.pontoOrigem = nil
             self.pontoAviso = nil
             self.tiquesReplay = 0
@@ -480,6 +562,8 @@ final class ModeloTV: ObservableObject {
         pontoVivo = nil
         curvaViva = nil
         pontoNaTela = ""
+        frenagemDoPonto = nil
+        versaoEscolha = nil
         pontoOrigem = nil
         pontoAviso = nil
         motor = nil
