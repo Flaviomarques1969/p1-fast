@@ -10380,6 +10380,17 @@ html,body{
   @keyframes frx-brilho{0%{opacity:.85;r:20px;}100%{opacity:.18;r:11px;}}
   .frx-novo{animation:frx-brilho 1.6s ease-out 3 both;}
   .frx-fases{width:100%;height:auto;display:block;max-height:162px;}
+  /* TROCA DE QUADROS (11/11 ~23h): Frenagem = formato da freada | gráfico + rolagem | cartão + passagens; Ponto ideal = linha das datas */
+  .frx-troca .frx-topo{position:relative;}
+  .frx-grade3{flex:1;min-height:0;display:grid;grid-template-columns:580px minmax(0,1fr) 320px;gap:12px;}
+  .frx-c1,.frx-c2,.frx-c3{min-width:0;min-height:0;display:grid;gap:10px;}
+  .frx-c1{grid-template-rows:minmax(0,1fr);} .frx-c2{grid-template-rows:auto minmax(0,1fr);} .frx-c3{grid-template-rows:minmax(0,1fr) auto;}
+  .frx-c3-cartao{min-height:0;overflow:hidden;} .frx-c3-cartao .frx-cartao{gap:6px;}
+  .frx-c3-cartao .frx-val{font-size:19px;} .frx-c3-cartao .frx-sub{font-size:10.5px;line-height:1.35;} .frx-c3-cartao .frx-v{font-size:21px;}
+  .pix-datas{display:flex;align-items:center;gap:10px;min-width:0;}
+  .pix-datas .frx-trechos{flex-wrap:nowrap;overflow:hidden;}
+  .pix-datas .frx-trechos button{font-size:12.5px;padding:3px 9px;}
+  .pix-datas-txt{font-size:12px;color:#D4AF37;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;}
   /* MOTOR e SUSPENSÃO */
   .tvv-canais{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:14px;}
   .tvv-canal{border:1px solid var(--hairline);border-radius:8px;padding:10px 12px;background:rgba(10,14,24,.45);}
@@ -10394,10 +10405,11 @@ html,body{
 <nav class="tv-visoes" data-tv-visoes aria-label="Visões da TV"></nav>
 <section class="tv-visao" data-tv-visao></section>
 <script type="module">
-  import { VISOES, visaoDe, visaoVizinha, criarFrenagemDaSessao, criarPontoIdealDaSessao, pontoIdealDoDia, fontesDoPontoDoDia, criarLeitorMotor, pacoteMotor, pacoteSuspensao }
+  import { VISOES, visaoDe, visaoVizinha, criarFrenagemDaSessao, criarPontoIdealDaSessao, pontoIdealDoDia, fontesDoPontoDoDia, paginaDaSessao, pontoIdealDasPaginas, criarLeitorMotor, pacoteMotor, pacoteSuspensao }
     from '/web/command-box/cerebro/cerebro-tv-visoes.js';
   import { curvaInteiraDoPacote } from '/web/command-box/cerebro/cerebro-curva-inteira.js';
-  import { htmlCurvaInteira, botoesDasVoltas, alternarModo, MODO_PADRAO } from '/web/command-box/curva-inteira-tela.js';
+  import { htmlCurvaInteira, htmlPontoIdealGrade, htmlFrenagemPecas, voltasNaTela, feitaDaCurva, botoesDasVoltas, alternarModo, MODO_PADRAO } from '/web/command-box/curva-inteira-tela.js';
+  import { textoDaEscolha } from '/web/command-box/cerebro/ponto-escolhido.js';
   import { botaoPlay } from '/web/command-box/curva-play-tela.js';
   (function(){
     if(!window.__modoTv) return;
@@ -10483,6 +10495,9 @@ html,body{
       if(semClique){ semClique = false; return; }
       if(ev.target.closest('[data-pi-layout="auto"]')){ piLayout = { cartoes: {}, rolagem: null, em: null }; salvarLayout(); pintar(true); return; }
       if(ev.target.closest('[data-frx-acao="outras"]')){ ligarOutras(); return; }
+      // BUSCA POR DATA / TODAS do Ponto ideal (11/11 ~23h): a regra e a carga moram em ponto-escolhido.js; aqui só se guarda a escolha
+      var bpe = ev.target.closest('[data-pi-escolha]');
+      if(bpe){ escolherPonto(bpe.getAttribute('data-pi-escolha') || null); pintar(true); return; }
       // «5 melhores» | «5 últimas» da tela única (Flávio 10/11 ~21h45): liga/desliga, os dois juntos possíveis, nunca os dois
       // desligados — a regra e o desenho moram em curva-inteira-tela.js; aqui só se guarda o estado (como a curva escolhida)
       var bci = ev.target.closest('[data-ci-modo]');
@@ -10619,8 +10634,11 @@ html,body{
       if(fora === false) return '<span class="tvv-fraco">no ponto (até ' + numBR(regua, 0) + ' m)</span>';
       return '<span class="frx-m">' + numBR(Math.abs(d), 0) + ' m ' + (d < 0 ? 'mais cedo' : 'mais tarde') + '</span>';
     }
-    function frGrafico(t, F, sel){
-      var W = 909, H = 446, L = 54, R = 16, T = 26, B = 26, GAP = 16;   // 909 = caixa 1389 − 80 de margem − 16 − cartão 384 (09/11)
+    // coluna do meio da Frenagem = 1450 (largura da tela larga) − 580 (formato) − 320 (cartão) − 2×12 de vão = 526
+    var FRX_GRAF_MEIO = { W: 526, H: 300 };
+    function frGrafico(t, F, sel, dim){
+      // dim (11/11, troca de quadros): {W,H} = desenhar na largura REAL da coluna do meio, letra no tamanho de sempre
+      var W = (dim && dim.W) || 909, H = (dim && dim.H) || 446, L = 54, R = 16, T = 26, B = 26, GAP = 16;   // 909 = caixa 1389 − 80 de margem − 16 − cartão 384 (09/11)
         // T 26: o KM/H cabe acima do 1º número (09/11)
       var hV = Math.round((H - T - B - GAP) * 0.6), hG = H - T - B - GAP - hV, yG0 = T + hV + GAP;
       var x0 = t.eixo.deM, x1 = t.eixo.ateM;
@@ -10629,7 +10647,7 @@ html,body{
       function X(m){ return L + (m - x0) / (x1 - x0) * (W - L - R); }
       function YV(v){ return T + (k1 - v) / (k1 - k0) * hV; }
       function YG(g){ return yG0 + (g1 - Math.max(g0, Math.min(g1, g))) / (g1 - g0) * hG; }
-      var s = '<svg class="frx-graf" viewBox="0 0 ' + W + ' ' + H + '" data-frx-grafico>';
+      var s = '<svg class="frx-graf" viewBox="0 0 ' + W + ' ' + H + '"' + (dim ? ' style="aspect-ratio:' + W + '/' + H + '"' : '') + ' data-frx-grafico>';
       s += '<defs><pattern id="frx-hach" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="6" height="6" fill="rgba(' + FR_COR.rolagem + ',.07)"/><line x1="0" y1="0" x2="0" y2="6" stroke="rgba(' + FR_COR.rolagem + ',.30)" stroke-width="2"/></pattern></defs>';
       // grades
       for(var v = k0; v <= k1; v += 10){
@@ -10721,20 +10739,23 @@ html,body{
     // ── os 2 GRÁFICOS DE PONTO DE FRENAGEM (painel p1fast-frenagem-graficos-2105, ordem dele 09/11 21h). Tudo vem pronto do
     //    cérebro (cerebro-frenagem-trecho.js): veredito, faixaAlvo, comparacao, forca, piorRolagem, ultimaVolta, tendencia
     //    (faltam, bandaSaida/bandaTempo). Aqui só se desenha. ──
-    function frPontos(t, F, sel, aoVivo){
+    function frPontos(t, F, sel, aoVivo, opc){
+      opc = opc || {};
       var v = t.veredito || { tipo: 'sem', texto: '' }, p = t.passagens.find(function(x){ return x.volta === sel; });
       var txt = esc(v.texto).replace(/^(Observação, não regra \([^)]*\)\.|Tendência \([^)]*\):)/, '<b>$1</b>').replace(/(Faixa-alvo: [^.]* m\.)/, '<span class="frx-faixa">$1</span>');
       var h = '<div class="frx-pontos"><div class="frx-veredito ' + esc(v.tipo) + '" data-frx="veredito">' + txt + '</div>';
-      var eo = estadoOutras(), fundo = eo ? (eo.juntas.porTrecho[t.nome] || []) : null;
+      var eo = opc.semOutras ? null : estadoOutras(), fundo = eo ? (eo.juntas.porTrecho[t.nome] || []) : null;
       h += '<div class="frx-linha"><div class="frx-comp" data-frx="comparacao">' + (p && p.comparacao ? esc(p.comparacao.texto) + ' <span class="frx-fraco">(contra o ' + esc(p.comparacao.rotulo) + ')</span>'
         : p && p.freou ? 'V' + sel + ' <span class="frx-fraco">é a referência deste trecho</span>' : '<span class="frx-fraco">V' + sel + ' não freou neste trecho</span>') + '</div>';
-      h += (eo ? '<span class="frx-outras-txt" data-frx="outras-txt">' + esc(outras.mod.textoDasOutras(eo)) + '</span>' : '') +
+      h += opc.semOutras ? '</div>' : (eo ? '<span class="frx-outras-txt" data-frx="outras-txt">' + esc(outras.mod.textoDasOutras(eo)) + '</span>' : '') +
         '<button type="button" class="frx-outras' + (outrasLigado ? ' sel' : '') + '" data-frx-acao="outras">' + (outrasLigado ? 'só esta sessão' : 'todas as voltas') + '</button></div>';
-      h += '<div class="frx-dois">' + frDispersao(t, F, sel, 'kmhSaida', 'PONTO × SAÍDA (KM/H)', 'km/h', 1, aoVivo, fundo) +
-        frDispersao(t, F, sel, 'tempoS', 'PONTO × TEMPO NO TRECHO (S)', 's', 2, aoVivo, fundo) + '</div>';
+      h += '<div class="frx-dois">' + frDispersao(t, F, sel, 'kmhSaida', 'PONTO × SAÍDA (KM/H)', 'km/h', 1, aoVivo, fundo, opc.naTela) +
+        frDispersao(t, F, sel, 'tempoS', 'PONTO × TEMPO NO TRECHO (S)', 's', 2, aoVivo, fundo, opc.naTela) + '</div>';
       return h + '</div>';
     }
-    function frDispersao(t, F, sel, campo, titulo, un, casas, aoVivo, fundo){
+    // naTela (11/11 ~23h, no Ponto ideal): só as voltas dos botões «5 melhores»/«5 últimas» (e a feita) ganham bolinha e nome; as
+    // outras do dia/histórico ficam como ponto de fundo, sem nome (com «Todas» são dezenas — nome em cima de nome não se lê)
+    function frDispersao(t, F, sel, campo, titulo, un, casas, aoVivo, fundo, naTela){
       var W = 380, H = 128, L = 44, R = 12, T = 22, B = 20;
       var ps = t.passagens.filter(function(p){ return p.freou && p[campo] != null; });
       var calor = (fundo || []).filter(function(q){ return q[campo] != null && isFinite(q.m); });   // outras sessões: só desenho de fundo
@@ -10789,6 +10810,10 @@ html,body{
       // bolinhas: tamanho = força da pisada; anel vermelho = pior rolagem do trecho; valor ao lado
       var ordem = ps.slice().sort(function(a, b){ return (a.volta === sel) - (b.volta === sel); });
       ordem.forEach(function(p){
+        if(naTela && p.volta !== sel && naTela.indexOf(p.volta) < 0){
+          s += '<circle data-frx="fundo" data-v="' + p.volta + '" cx="' + X(p.pisou.m).toFixed(1) + '" cy="' + Y(p[campo]).toFixed(1) + '" r="2.6" fill="rgba(245,240,224,.30)"/>';
+          return;
+        }
         var cor = frCorVolta(p.volta, t, sel), cx = X(p.pisou.m), cy = Y(p[campo]), r = 4 + (p.forca || 0) * 6;
         var novo = aoVivo && p.volta === t.ultimaVolta;
         if(novo) s += '<circle class="frx-novo" cx="' + cx.toFixed(1) + '" cy="' + cy.toFixed(1) + '" r="11" fill="' + cor + '" opacity=".18"/>';
@@ -10869,20 +10894,31 @@ html,body{
       var i = Math.min(curvaSel == null ? frTrechoInicial(F) : curvaSel, F.trechos.length - 1), t = F.trechos[i];
       var ns = F.voltas.map(function(v){ return v.n; });
       var sel = voltaSel != null && ns.indexOf(voltaSel) >= 0 ? voltaSel : (F.voltas.filter(function(v){ return v.valida; }).slice(-1)[0] || F.voltas.slice(-1)[0]).n;
-      var h = '<div class="frx" data-tvv="frenagem-trecho"><div class="frx-topo"><span class="tvv-tit">Frenagem · por trecho</span>' +
+      // TROCA DE QUADROS (Flávio 11/11 ~23h): o FORMATO DA FREADA (com o PLAY), a ROLAGEM com as voltas e as PASSAGENS vieram do
+      // Ponto ideal — a MESMA Curva inteira e o MESMO pacote do Ponto ideal, feitos com a MESMA página e a MESMA Frenagem desta
+      // sessão (a casa `ponto` reaproveita a casa `frenagem`); a FEITA do formato é a volta analisada. Os 2 gráficos de ponto e o
+      // botão «todas as voltas» foram para o Ponto ideal; «Tempo do trecho por fase» é o que a Rolagem já mostra embaixo dela
+      // (as voltas da curva com a barra de fases e «custou X de Y s», 8a9cf013a) — ficou só lá, sem repetir.
+      var Pf = si ? ponto.ler(si.cerebro, si.snap) : ponto.ler(window.__tvGps.cerebroAtual && window.__tvGps.cerebroAtual(), snap);
+      var PGf = frenagem.pagina(), CIf = PGf && Pf && Pf.ok ? curvaInteiraDoPacote(PGf, F, Pf) : null;
+      var iC = CIf && CIf.ok ? CIf.trechos.findIndex(function(x){ return x.i === t.i; }) : -1;
+      var pecas = htmlFrenagemPecas(iC >= 0 ? CIf : null, iC, { ponto: Pf, modo: ciModo, feita: sel });
+      var h = '<div class="frx frx-troca" data-tvv="frenagem-trecho"><div class="frx-topo"><span class="tvv-tit">Frenagem · por trecho</span>' +
         (F.temG ? '' : '<span class="tvv-sub tvv-ruim">sem força G nesta sessão</span>') + '<div class="frx-trechos">';
       F.trechos.forEach(function(tr, j){
         h += '<button type="button" data-curva="' + j + '" class="' + (j === i ? 'sel' : '') + '">' + esc(tr.nome.replace(/^CURVA\s+/i, '')) + '</button>';
       });
-      h += '</div></div><div class="frx-voltas"><span class="tvv-rot">Volta analisada</span>';
+      h += '</div>' + (iC >= 0 ? botaoPlay(PGf, CIf, iC) : botaoPlay(null, null, 0)) + '</div><div class="frx-voltas"><span class="tvv-rot">Volta analisada</span>';
       F.voltas.forEach(function(v){
         var cor = frCorVolta(v.n, t, sel);
         h += '<button type="button" data-volta="' + v.n + '" class="' + (v.n === sel ? 'sel' : '') + (v.valida ? '' : ' desc') + '"><i class="tvv-ponto" style="background:' + cor + '"></i>V' + v.n + ' ' + tempoVolta(v.tempoS) + (v.valida ? '' : ' · ' + esc(v.descarte || 'descarte')) + '</button>';
       });
       h += '<span class="frx-leg"><i style="background:' + FR_COR.tempo + '"></i>melhor tempo no trecho' + (t.melhorTempo ? ' (V' + t.melhorTempo.volta + ' ' + numBR(t.melhorTempo.s, 2) + ' s)' : '') +
         '<i style="background:' + FR_COR.saida + '"></i>melhor saída' + (t.melhorSaida ? ' (V' + t.melhorSaida.volta + ' ' + numBR(t.melhorSaida.kmh, 1) + ' km/h)' : '') + '</span></div>';
-      h += '<div class="frx-meio">' + frGrafico(t, F, sel) + frCartao(t, F, sel) + '</div>';
-      h += '<div class="frx-baixo">' + frPontos(t, F, sel, !si) + frFases(t, F, sel) + '</div>';
+      h += '<div class="frx-grade3" data-frx="grade">' + pecas.estilo +
+        '<div class="frx-c1">' + (pecas.freada || '<div class="frx-msg">Sem o formato da freada nesta curva.</div>') + '</div>' +
+        '<div class="frx-c2">' + frGrafico(t, F, sel, FRX_GRAF_MEIO) + (pecas.rolagem || '') + '</div>' +
+        '<div class="frx-c3"><div class="frx-c3-cartao">' + frCartao(t, F, sel) + '</div>' + (pecas.passagens || '') + '</div></div>';
       return h + '</div>';
     }
 
@@ -11314,18 +11350,70 @@ html,body{
       recente.o.pedir();
       return recente.o.ler(null);
     }
+    // BUSCA POR DATA e TODAS (Flávio 11/11 ~23h: «uma pesquisa lá em cima por data, para colocar todas as voltas daquela data, ou
+    // um botão todas, tudo que tem no histórico você inclui»): a regra e a carga moram em web/command-box/cerebro/ponto-escolhido.js
+    // (a MESMA peça do app da Apple TV); aqui só se liga a lista da nuvem e o download, guarda a escolha e desenha.
+    var escolhaPonto = null, escolhido = null;
+    function lerEscolhido(){
+      if(!escolhido){
+        escolhido = { o: null };
+        Promise.all([import('/web/command-box/cerebro/ponto-escolhido.js'), import('/web/command-box/replay-tv.js'),
+          import('/web/cockpit/arquivo-sessoes.js'), import('/web/command-box/cerebro/cerebro-gps-tv.js'),
+          import('/web/command-box/cerebro/catalogo-replay.js'), import('/web/command-box/cerebro/cerebro-replay.js')])
+          .then(function(m){
+            escolhido.o = m[0].criarPontoEscolhido({
+              dias: function(){ return m[2].listarSessoes({ limite: 60 }).then(function(l){ return m[4].sessoesPorData(l); }); },
+              sessaoInteira: function(id){ return m[1].carregarSessaoReplay(id).then(function(r){
+                var pts = (r && r.pontos) || [];
+                return pts.length ? m[5].indexarSessao(pts, function(){ return m[3].criarCerebroGpsTv({ guardarVoltas: true, guardarPontos: true }); }).sessaoInteira : null;
+              }); },
+              paginaDe: paginaDaSessao,
+              pacoteDasPaginas: function(pgs){ return pontoIdealDasPaginas(pgs, { guardarFontes: true }); },
+            });
+            escolhido.o.pedirDatas();
+            if(escolhaPonto) escolhido.o.pedir(escolhaPonto);
+          })
+          .catch(function(e){ console.warn('[PONTO IDEAL] busca por data indisponível:', e); });
+      }
+      return escolhido.o ? escolhido.o.ler(null) : null;
+    }
+    function escolherPonto(q){
+      escolhaPonto = q === 'todas' || /^dia:/.test(String(q || '')) ? q : null;
+      lerEscolhido();
+      if(escolhido && escolhido.o) escolhido.o.pedir(escolhaPonto);
+    }
+    // a linha fixa embaixo do topo: «Voltas de  [Esta sessão] [31/10] [30/10] … [Todas]  · texto»
+    function linhaDatas(EL, origem){
+      var datas = (EL && EL.datas) || [];
+      var padrao = replay ? 'Este replay' : origem && !escolhaPonto ? 'Último dia gravado' : 'Ao vivo';
+      var h = '<div class="pix-datas" data-pix="datas"><span class="tvv-rot">Voltas de</span><div class="frx-trechos">' +
+        '<button type="button" data-pi-escolha="" class="' + (escolhaPonto ? '' : 'sel') + '">' + padrao + '</button>';
+      datas.forEach(function(d){ var q = 'dia:' + d.dia; h += '<button type="button" data-pi-escolha="' + q + '" class="' + (escolhaPonto === q ? 'sel' : '') + '">' + esc(d.diaRotulo) + '</button>'; });
+      h += '<button type="button" data-pi-escolha="todas" class="' + (escolhaPonto === 'todas' ? 'sel' : '') + '">Todas</button></div>';
+      var tx = escolhaPonto ? textoDaEscolha(EL && EL.escolha === escolhaPonto ? EL : null) : (!datas.length ? 'lendo as datas do arquivo…' : '');
+      return h + '<span class="pix-datas-txt" data-pix="datas-txt">' + esc(tx || '') + '</span></div>';
+    }
     function htmlPontoIdeal(snap){
       conferirSessao();
       var si = window.__tvGps.sessaoInteira && window.__tvGps.sessaoInteira();
       var P = si ? ponto.ler(si.cerebro, si.snap)
         : snap ? ponto.ler(window.__tvGps.cerebroAtual && window.__tvGps.cerebroAtual(), snap) : { ok: false, trechos: [], motivo: null };
-      var origem = null, avisoRecente = null;
-      if(!si && !replay && (!P.ok || !P.trechos.length)){
+      var origem = null, avisoRecente = null, EL = lerEscolhido();
+      if(escolhaPonto){
+        // BUSCA POR DATA / TODAS (11/11 ~23h): a escolha manda; enquanto lê, a tela segue com a linha das datas (para trocar)
+        if(EL && EL.escolha === escolhaPonto && EL.pacote && EL.pacote.ok && EL.pacote.trechos.length){ P = EL.pacote; origem = EL.rotulo; }
+        else { P = { ok: false, trechos: [], motivo: null }; avisoRecente = textoDaEscolha(EL && EL.escolha === escolhaPonto ? EL : { escolha: escolhaPonto, fase: 'procurando' }) || 'procurando as sessões…'; }
+      }
+      else if(!si && !replay && (!P.ok || !P.trechos.length)){
         var RR = lerPontoRecente();
         // o selo vem pronto da peça: «DIA 31/10 · 2 sessões» ou «SESSÃO 31/10 · 13h35»
         if(RR && RR.pacote && RR.pacote.ok && RR.pacote.trechos.length){ P = RR.pacote; origem = RR.rotulo; }
         else avisoRecente = !RR || RR.fase === 'procurando' || RR.fase === 'parado' ? 'Sem carro na pista: abrindo o último dia gravado…'
           : RR.motivo ? 'Sem carro na pista e ' + RR.motivo + '.' : null;
+      }
+      if(escolhaPonto && (!P.ok || !P.trechos.length)){
+        return '<div class="pix" data-tvv="ponto-ideal"><div class="pix-topo"><span class="tvv-tit">Ponto ideal de freada</span></div>' + linhaDatas(EL, null) +
+          '<div class="tvv-vazio" data-tvv="ponto-escolha-lendo"><div class="g">' + esc(avisoRecente) + '</div><div class="p">Todas as voltas da escolha entram na conta, como num dia só.</div></div></div>';
       }
       if(!P.ok || !P.trechos.length){
         return '<div class="tvv-vazio" data-tvv="ponto-vazio"><div class="tvv-tit">Ponto ideal de freada</div><div class="g">' +
@@ -11352,14 +11440,23 @@ html,body{
       // dois. sendo que nos último 5 sempre fica a referência da melhor passagem.»): os botões «5 melhores» e «5 últimas» voltam
       // ao lado das curvas, depois de um filete, onde as camadas antigas ficavam; valem para as 3 peças da coluna do meio. Calor
       // e Ideal teórico continuam fora (ordem de 18h15). Desenho e regra: botoesDasVoltas / alternarModo (curva-inteira-tela.js).
-      var FD = origem ? fontesDoPontoDoDia(P) : null;
+      var FD = origem ? fontesDoPontoDoDia(P) : null;   // dia gravado OU escolha (data / todas): as fontes vêm presas ao pacote
       var FRci = origem ? (FD ? FD.frenagem : null) : si ? frenagem.ler(si.cerebro, si.snap) : snap ? frenagem.ler(window.__tvGps.cerebroAtual && window.__tvGps.cerebroAtual(), snap) : null;
       var PGci = FRci ? (origem ? FD.pagina : frenagem.pagina()) : null, CI = FRci ? curvaInteiraDoPacote(PGci, FRci, P) : null;
       // PLAY (Flávio 11/11 ~11h27: «não é replay, é um play [...] 50 metros antes do ponto de entrada até 50 metros depois do
       // ponto de saída»): um botão só, PLAY ↔ PAUSE, depois das voltas — a conta e o desenho moram em cerebro-curva-play.js e
       // curva-play-tela.js; aqui só se passa a MESMA página e o MESMO pacote da Curva inteira
-      h += '</div>' + botoesDasVoltas(ciModo) + botaoPlay(PGci, CI, i) + (origem ? '<b data-pix="origem" style="color:#D4AF37;font-size:12.5px;letter-spacing:.06em;white-space:nowrap">' + esc(origem) + ' · sem carro na pista</b>' : '') + '</div>';
-      return h + htmlCurvaInteira(CI, i, { ponto: P, modo: ciModo }) + '</div>';
+      // TROCA DE QUADROS (Flávio 11/11 ~23h): o PLAY foi com o formato da freada para a Frenagem; aqui ficam ONDE FREOU, CURVA
+      // RÁPIDA e os 2 gráficos de ponto que vieram da Frenagem (desenho frPontos, a MESMA Frenagem que gerou o pacote: as
+      // voltas casam), com a linha das DATAS embaixo do topo (slot fixo).
+      h += '</div>' + botoesDasVoltas(ciModo) + (origem && !escolhaPonto ? '<b data-pix="origem" style="color:#D4AF37;font-size:12.5px;letter-spacing:.06em;white-space:nowrap">' + esc(origem) + ' · sem carro na pista</b>' : '') + '</div>';
+      h += linhaDatas(EL, origem);
+      var tC = CI && CI.ok ? CI.trechos[Math.min(i, CI.trechos.length - 1)] : null;
+      var trFR = tC && FRci && FRci.ok ? (FRci.trechos.find(function(x){ return x.i === tC.i; }) || FRci.trechos.find(function(x){ return x.nome === tC.nome; })) : null;
+      var tpP = tC ? P.trechos.find(function(x){ return x.i === tC.i; }) : null;
+      var feitaV = CI ? feitaDaCurva(CI, i, null) : null;
+      var pontosHtml = trFR ? frPontos(trFR, FRci, feitaV != null ? feitaV : (trFR.ultimaVolta || -1), !si && !origem && !replay, { semOutras: true, naTela: voltasNaTela(tpP, feitaV, ciModo) }) : '';
+      return h + htmlPontoIdealGrade(CI, i, { ponto: P, modo: ciModo, pontosHtml: pontosHtml }) + '</div>';
     }
 
     // ── MOTOR ──
@@ -11451,7 +11548,7 @@ html,body{
     function pintar(forcar){
       if(arrastando && arrastando.moveu) return;   // no meio do arrasto o desenho não se refaz por baixo do mouse
       raiz.classList.toggle('tv-fora-geral', visao !== 'geral');
-      painel.classList.toggle('tvv-largo', visao === 'ponto');
+      painel.classList.toggle('tvv-largo', visao === 'ponto' || visao === 'frenagem');
       Array.prototype.forEach.call(col.querySelectorAll('[data-visao]'), function(b){
         var at = b.getAttribute('data-visao') === visao;
         b.classList.toggle('ativa', at);

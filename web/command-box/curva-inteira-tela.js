@@ -1039,4 +1039,81 @@ export function htmlCurvaInteira(C, iSel, ctx) {
     '</div></div>';
 }
 
-export default { htmlCurvaInteira, botoesDasVoltas, alternarModo, MODO_PADRAO, vistaDaFreada, VISTAS };
+// ── TROCA DE QUADROS ENTRE PONTO IDEAL E FRENAGEM (Flávio 11/11/2026 ~23h: «No ponto ideal, você vai deixar os gráficos de
+// curva rápida, saída forte, onde freou, quanto custou e vai trazer lá da função frenagem os quadros ponto versus saída e ponto
+// versus tempo no trecho [...] na tela de frenagem você vai colocar [...] o formato da freada, completo como está lá, o
+// componente da rolagem, embaixo dele ali, a volta [...] troca de pedal, atenção, perda, última volta, as passagens [...] na
+// tela de frenagem continua o play para o formato de freada»). As peças são as MESMAS de antes (nenhum desenho novo de conta);
+// muda só onde cada uma mora:
+//   PONTO IDEAL = em cima ONDE FREOU × QUANTO CUSTOU | CURVA RÁPIDA × SAÍDA FORTE; embaixo, de ponta a ponta, os 2 gráficos de
+//     ponto da Frenagem (ponto × saída, ponto × tempo no trecho — o desenho é da TV: ctx.pontosHtml); à direita «Onde o tempo
+//     vaza» (ele não citou; ficou, porque nada sai da tela sem ordem). Os botões «5 melhores»/«5 últimas» valem para os 4.
+//   FRENAGEM = FORMATO DA FREADA (inteiro, com FORMA | TEMPO, MELHOR × FEITA, os números e o ideal teórico; o PLAY vai no topo
+//     dela), ROLAGEM · onde focar com as voltas da curva embaixo, e as PASSAGENS (htmlFrenagemPecas devolve as 3 peças; a TV
+//     arruma). A FEITA do formato é a VOLTA ANALISADA da Frenagem (ctx.feita).
+const ESTILO_TROCA = '<style data-ci="estilo-troca">' +
+  ".cif-pi{grid-template-columns:minmax(0,1fr) minmax(360px,.4fr)!important}" +
+  ".cif-pi-esq{min-width:0;min-height:0;display:grid;grid-template-rows:minmax(0,1fr) auto;gap:12px}" +
+  ".cif-pi-cima{min-width:0;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}" +
+  ".cif-pi-dir{grid-template-rows:minmax(0,1fr)}.cif-pi-dir>[data-ci='vaza']{overflow:hidden}" +
+  ".cif.cif-pontos{padding:9px 16px 8px}.cif-pontos .frx-pontos{gap:2px}.cif-pontos .frx-dois{gap:18px}" +
+  '</style>';
+
+/** a FEITA da curva i (a comparada pedida, senão a mais recente) — null sem freada medida */
+export function feitaDaCurva(C, i, pedida) {
+  const t = C && C.ok && C.trechos ? C.trechos[Math.max(0, Math.min(C.trechos.length - 1, i || 0))] : null;
+  const R = t && t.ok && t.freada ? papeis(t, pedida != null ? pedida : null) : null;
+  return R && R.feita ? R.feita.volta : null;
+}
+/** as voltas que os 4 gráficos do Ponto ideal mostram com nome (os botões «5 melhores»/«5 últimas» + a feita) */
+export function voltasNaTela(tp, feitaV, modo) { return tp ? voltasDaPisada(tp, feitaV, modo).ordem : []; }
+
+/**
+ * PONTO IDEAL depois da troca (11/11 ~23h).
+ * @param {object} C    pacote da Curva inteira
+ * @param {number} iSel curva escolhida
+ * @param {object} ctx  { ponto: pacote do Ponto ideal, modo?: { cinco, ultimas }, pontosHtml?: os 2 gráficos de ponto da curva
+ *                        (desenho da TV), feita?: volta (sem ela: a comparada mais recente) }
+ */
+export function htmlPontoIdealGrade(C, iSel, ctx) {
+  if (!C || !C.ok) return htmlCurvaInteira(C, iSel, ctx);
+  const i = Math.max(0, Math.min(C.trechos.length - 1, iSel || 0)), t = C.trechos[i];
+  const P = ctx && ctx.ponto && Array.isArray(ctx.ponto.trechos) ? ctx.ponto : null, tp = P ? P.trechos.find((x) => x.i === t.i) || null : null;
+  const modo = modoDe(ctx && ctx.modo);
+  const R = t.ok && t.freada ? papeis(t, ctx && ctx.feita != null ? ctx.feita : null) : null, feitaV = R && R.feita ? R.feita.volta : null;
+  const cima = tp
+    ? '<div class="cif-pi-cima" data-ci="pisada" data-ci-vendo="' + (modo.cinco ? 'cinco' : '') + (modo.cinco && modo.ultimas ? '+' : '') + (modo.ultimas ? 'ultimas' : '') + '">' +
+      caixaOndeFreou(tp, P.igualS, feitaV, modo) + caixaCompromisso(tp, feitaV, modo) + '</div>'
+    : '<div class="cif cif-b" data-ci="pisada-vazia"><div class="cif-pe" style="padding:14px 0;font-size:13px">' + esc(curto(t.nome)) + ': sem passagem medida para os gráficos de ponto.</div></div>';
+  const pontos = '<div class="cif cif-b cif-pontos" data-ci="pontos">' + ((ctx && ctx.pontosHtml) || '<div class="cif-pe" style="padding:8px 0;font-size:13px">Sem os pontos de frenagem desta curva.</div>') + '</div>';
+  return '<div class="pix-grade cif-pi" data-pix="ponto-grade">' + ESTILO + ESTILO_TROCA +
+    '<div class="cif-pi-esq">' + cima + pontos + '</div>' +
+    '<div class="cif-dir cif-pi-dir"><div class="cif cif-b" data-ci="vaza"><div class="cif-topo"><span class="cif-tit">Onde o tempo vaza</span><span class="cif-nota">as últimas passagens contra a melhor de cada curva</span></div>' +
+      resumo(C, i) + '</div></div></div>';
+}
+
+/**
+ * FRENAGEM depois da troca (11/11 ~23h): as 3 peças que vieram do Ponto ideal, para a TV arrumar na grade dela.
+ * @param {object} C     pacote da Curva inteira (o MESMO da sessão da Frenagem)
+ * @param {number} i     índice em C.trechos da curva escolhida na Frenagem (o mesmo trecho: casa pelo `i`)
+ * @param {object} ctx   { ponto, modo?, feita?: a volta analisada }
+ * @returns {{ estilo, freada, rolagem, passagens }} — HTML de cada peça ('' quando falta o pacote)
+ */
+export function htmlFrenagemPecas(C, i, ctx) {
+  const vazio = { estilo: ESTILO + ESTILO_TROCA, freada: '', rolagem: '', passagens: '' };
+  if (!C || !C.ok || !C.trechos.length) return vazio;
+  const t = C.trechos[Math.max(0, Math.min(C.trechos.length - 1, i || 0))];
+  const feitaPedida = ctx && ctx.feita != null ? ctx.feita : feitaEscolhida;
+  const P = ctx && ctx.ponto && Array.isArray(ctx.ponto.trechos) ? ctx.ponto : null, tp = P ? P.trechos.find((x) => x.i === t.i) || null : null;
+  const modo = modoDe(ctx && ctx.modo);
+  const R = t.ok && t.freada ? papeis(t, feitaPedida) : null, feitaV = R && R.feita ? R.feita.volta : null;
+  const semT = '<div class="cif-pe" style="padding:14px 0;font-size:13px">' + esc(curto(t.nome)) + ': ' + esc(t.motivo || 'sem passagem para comparar') + '.</div>';
+  return {
+    estilo: vazio.estilo,
+    freada: t.ok ? caixaFreada(t, feitaPedida) : '<div class="cif" data-ci="freada" data-ci-feita-volta=""><div class="cif-topo"><span class="cif-tit">Formato da freada<b>' + esc(t.nome) + '</b></span></div>' + semT + '</div>',
+    rolagem: painelRolagem(C.rolagem, t.i, C.trechos),
+    passagens: tp ? faixaPassagens(tp, feitaV, R ? R.comps.map((p) => p.volta) : [], modo) : semPisada('tab', '<span class="cif-tit">Passagens</span>', 'Sem passagem medida nesta curva.'),
+  };
+}
+
+export default { htmlCurvaInteira, htmlPontoIdealGrade, htmlFrenagemPecas, voltasNaTela, botoesDasVoltas, alternarModo, MODO_PADRAO, vistaDaFreada, VISTAS };

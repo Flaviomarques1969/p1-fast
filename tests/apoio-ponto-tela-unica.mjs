@@ -15,6 +15,9 @@
 // possibilidade de aplicar os dois. sendo que nos último 5 sempre fica a referência da melhor passagem.» → os botões
 // «5 melhores» e «5 últimas» VOLTAM, ao lado das curvas, desenhados por botoesDasVoltas (curva-inteira-tela.js, atributo
 // data-ci-modo); Calor e Ideal teórico seguem fora. A régua cobra que a visão os traga (a regra deles é medida na seção 10).
+// 11/11 ~23h (TROCA DE QUADROS: «o formato da freada com o play, a rolagem e as passagens vão para a Frenagem; os gráficos
+// de ponto vêm para o Ponto ideal») → a visão termina na grade NOVA (htmlPontoIdealGrade, um caminho só) e NÃO chama mais
+// o formato da freada (htmlCurvaInteira) nem o PLAY (botaoPlay): os dois moram na Frenagem (cobrados em curva-play).
 
 const INICIO = 'function htmlPontoIdeal(snap){', FIM = '// ── MOTOR ──';
 
@@ -34,8 +37,10 @@ export function telaUnicaDoPonto(src) {
   if (/piMapa\s*\(/.test(f) || /pix-mapa/.test(f)) e.push('a visão ainda desenha o mapa da pista');
   if (/data-pi-curva|curva-botao/.test(f)) e.push('a visão ainda tem o botão «Curva inteira» (tela única não alterna)');
   if (/curvaNaUrl|curvaLigada/.test(src) || /\.get\(\s*['"]curva['"]\s*\)/.test(src)) e.push('a tela ainda depende de ?curva= no endereço');
-  const chamadas = (f.match(/htmlCurvaInteira\s*\(/g) || []).length;
-  if (chamadas !== 1 || !/return h \+ htmlCurvaInteira\(/.test(f)) e.push('a visão não termina na Curva inteira por um caminho só (' + chamadas + ' chamada(s) de htmlCurvaInteira)');
+  const chamadas = (f.match(/htmlPontoIdealGrade\s*\(/g) || []).length;
+  if (chamadas !== 1 || !/return h \+ htmlPontoIdealGrade\(/.test(f)) e.push('a visão não termina na grade do Ponto ideal por um caminho só (' + chamadas + ' chamada(s) de htmlPontoIdealGrade)');
+  if (/htmlCurvaInteira\s*\(/.test(f)) e.push('a visão voltou a desenhar o formato da freada (htmlCurvaInteira) — ele foi para a Frenagem (11/11 ~23h)');
+  if (/botaoPlay\s*\(/.test(f)) e.push('a visão voltou a ter o PLAY — ele foi com o formato da freada para a Frenagem (11/11 ~23h)');
   return e;
 }
 

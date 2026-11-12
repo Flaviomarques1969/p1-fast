@@ -44,3 +44,18 @@ Decisões minhas (DEV): «Onde o tempo vaza» não foi citado → FICA no Ponto 
 Frenagem é o mesmo quadro que a Rolagem juntou em 8a9cf013a → a Rolagem toma o lugar dele (sem duplicar). O botão «todas as
 voltas» (mapa de calor) sai junto com os gráficos de ponto; no Ponto ideal o papel dele é do TODAS (conta inteira, não fundo).
 FEITA do formato na Frenagem = a «volta analisada». Base: 8a9cf013a. Território p1fast-trocar-quadros.
+### Estado 11/11 ~23h50 (NÃO commitado; base 8a9cf013a; backup do mockup antes: scratchpad 96fc658a…/mockup-antes.html)
+FEITO: (1) conta — cerebro-tv-visoes.js ganhou paginaDaSessao + pontoIdealDasPaginas (pontoIdealDoDia usa); peça NOVA
+cerebro/ponto-escolhido.js (data/TODAS) + catraca NOVA tests/node-smoke-tv-ponto-escolhido.mjs 27/27 APROVADO (2 controles).
+(2) web — curva-inteira-tela.js ganhou htmlPontoIdealGrade, htmlFrenagemPecas, voltasNaTela, feitaDaCurva (htmlCurvaInteira
+intacta); mockup: imports, clique [data-pi-escolha], linhaDatas/lerEscolhido/escolherPonto, htmlPontoIdeal sem PLAY + datas +
+grade nova (frPontos com semOutras/naTela), htmlFrenagem com PLAY no topo e grade frx-grade3 (formato | gráfico+rolagem |
+cartão+passagens), CSS frx-grade3/pix-datas, frenagem também tvv-largo. Fotos sem erro de console: scratchpad n-ponto.png,
+n-fren.png — AINDA NÃO OLHADAS.
+FALTA: olhar as fotos e acertar a grade; testar clique de data/Todas (foto2.cjs aceita seletor); catracas curva-inteira,
+frenagem-trecho, rolagem-juntada, ponto-ideal, smoke:tv-app, arquitetura (ajustar as que medem o arranjo antigo, sem afrouxar);
+APP da Apple TV inteiro (entrada-cerebro.js: frenagem enxuta na resposta do ponto + portas da escolha; Cerebro/ArquivoReplay/
+ModeloTV; TelaPontoIdeal sem play + datas + 2×2 com Dispersao; TelaFrenagem com CaixaFreada/PainelRolagem/FaixaPassagens + play);
+compilar simulador, foto, commit, instalar Apple TV.
+## RETOMADA 1111-2324 (11/11 ~23h3x)
+Passe × conferido: git status bate (mockup, curva-inteira-tela.js modificados; ponto-escolhido.js e catraca novos, não rastreados); HEAD é auto-save c5f18027d (23:17), diff vs base 8a9cf013a só auto-save. Território p1fast-trocar-quadros segue desta janela. Sigo do item 1 (olhar fotos).

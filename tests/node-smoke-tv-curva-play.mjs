@@ -188,12 +188,20 @@ t('controle: o seletor antigo só de atributo ([data-cp-play]{...}) → REPROVA'
 t('a tela não refaz conta de pista: só importa a conta do play', !/perfil\b|\.gl\b|idxP|tr\.de|tr\.ate/.test(fonteTela.replace(/\/\/.*$/gm, '')));
 
 // ── 4. o gancho na TV ──
-console.log('\n4. gancho na aba Ponto ideal da TV');
+// 11/11 ~23h (TROCA DE QUADROS): o PLAY foi COM o formato da freada para a aba Frenagem — ao lado das curvas, com a MESMA
+// página (frenagem.pagina()) e o MESMO pacote (CIf) que desenham o formato ali (htmlFrenagemPecas); o Ponto ideal não tem
+// mais o botão (apoio-ponto-tela-unica.mjs reprova botaoPlay na visão Ponto ideal).
+console.log('\n4. gancho na aba Frenagem da TV (troca de quadros 11/11)');
 const mock = readFileSync(new URL('../_design-reference/mockup-command-box-vista-piloto.html', import.meta.url), 'utf8');
 const gancho = (src) => /import \{ botaoPlay \} from '\/web\/command-box\/curva-play-tela\.js';/.test(src) &&
-  /botoesDasVoltas\(ciModo\) \+ botaoPlay\(PGci, CI, i\)/.test(src) && /htmlCurvaInteira\(CI, i, \{/.test(src) && /CI = FRci \? curvaInteiraDoPacote\(PGci, FRci, P\)/.test(src);
-t('a TV põe o botão ao lado das voltas com a MESMA página e o MESMO pacote que a Curva inteira desenha', gancho(mock));
-t('controle: TV que passa outro pacote ao botão → REPROVA', !gancho(mock.replace('botaoPlay(PGci, CI, i)', 'botaoPlay(PGci, curvaInteiraDoPacote(PGci, FRci, P), i)')));
+  /\(iC >= 0 \? botaoPlay\(PGf, CIf, iC\) : botaoPlay\(null, null, 0\)\)/.test(src) && /htmlFrenagemPecas\(iC >= 0 \? CIf : null, iC, \{/.test(src)
+  && /var PGf = frenagem\.pagina\(\), CIf = PGf && Pf && Pf\.ok \? curvaInteiraDoPacote\(PGf, F, Pf\) : null;/.test(src);
+t('a TV põe o botão na Frenagem com a MESMA página e o MESMO pacote que o formato da freada desenha ali', gancho(mock));
+t('controle: TV que passa outro pacote ao botão → REPROVA', !gancho(mock.replace('botaoPlay(PGf, CIf, iC)', 'botaoPlay(PGf, curvaInteiraDoPacote(PGf, F, Pf), iC)')));
+const { telaUnicaDoPonto, plantarNaVisaoPonto } = await import('./apoio-ponto-tela-unica.mjs');
+t('o Ponto ideal ficou sem o PLAY', telaUnicaDoPonto(mock).length === 0);
+const comPlay = plantarNaVisaoPonto(mock, "      h += botaoPlay(PGci, CI, i);");
+t('controle: o PLAY de volta no Ponto ideal → REPROVA', !!comPlay && telaUnicaDoPonto(comPlay).some(e => /PLAY/.test(e)));
 
 // ── 5. o laço e o desenho no próprio palco (11/11 12h2x) ──
 console.log('\n5. fim = recomeça tocando até o PAUSE · a imagem do palco não muda');

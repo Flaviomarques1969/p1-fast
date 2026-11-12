@@ -58,7 +58,7 @@ import { indexarSessao } from '../web/command-box/cerebro/cerebro-replay.js';
 import { analisarFrenagemPorTrecho, IGUAL_S, MIN_TENDENCIA, FREOU_NO_PONTO_M, FREIO_G, SOLTOU_G } from '../web/command-box/cerebro/cerebro-frenagem-trecho.js';
 import { analisarPontoIdeal, MELHORES_NA_TELA } from '../web/command-box/cerebro/cerebro-frenagem-custo.js';
 import { analisarCurvaInteira, curvaInteiraDoPacote, PERNAS, TOP, FREADA_ANTES_M, FREADA_DEPOIS_M, FILTRO_LEITURAS } from '../web/command-box/cerebro/cerebro-curva-inteira.js';
-import { htmlCurvaInteira, botoesDasVoltas, alternarModo, MODO_PADRAO, vistaDaFreada } from '../web/command-box/curva-inteira-tela.js';
+import { htmlCurvaInteira, htmlPontoIdealGrade, htmlFrenagemPecas, botoesDasVoltas, alternarModo, MODO_PADRAO, vistaDaFreada } from '../web/command-box/curva-inteira-tela.js';
 import { multiplicarParaTeste } from './apoio-ponto-ideal-sintetico.mjs';
 import { telaUnicaDoPonto, plantarNaVisaoPonto } from './apoio-ponto-tela-unica.mjs';
 
@@ -350,19 +350,19 @@ console.log('4. desenho (curva-inteira-tela.js): «Onde o tempo vaza» e ligaç�
   t('CONTROLE: o mapa da pista de volta na visão → a régua reprova', acusa("      h += piMapa(P, i, piModo);", /mapa da pista/));
   t('CONTROLE: o botão «Curva inteira» de volta na visão → a régua reprova', acusa("      h += '<button type=\"button\" data-pi-curva>Curva inteira</button>';", /botão/));
   t('CONTROLE: ?curva= de volta no endereço → a régua reprova', acusa("      var curvaNaUrl = new URLSearchParams(location.search).get('curva');", /curva= no endereço/));
-  t('CONTROLE: um segundo caminho para a Curva inteira (tela com modo) → a régua reprova', acusa("      if(piModo.calor) return h + htmlCurvaInteira(null, i, {}) + '</div>';", /caminho só/));
+  t('CONTROLE: um segundo caminho para a Curva inteira (tela com modo) → a régua reprova', acusa("      if(piModo.calor) return h + htmlPontoIdealGrade(null, i, {}) + '</div>';", /caminho só/));
   t('CONTROLE: as mesmas palavras só em comentário NÃO reprovam (a régua lê código)', (plantado("      // data-pi-modo · piMapa(P, i, piModo) · data-pi-curva") || ['x']).length === 0);
   // 10/11 ~21h45: os botões «5 melhores» e «5 últimas» voltaram (desenho e regra em curva-inteira-tela.js, medidos na seção 10)
   const semBotao = (de, para) => { if (!tvWeb.includes(de)) return null; const r = telaUnicaDoPonto(tvWeb.replace(de, para)); return r.length === 1 && /5 melhores/.test(r[0]); };
-  t('CONTROLE: a visão sem os botões «5 melhores» | «5 últimas» → a régua reprova', semBotao("h += '</div>' + botoesDasVoltas(ciModo) + botaoPlay(PGci, CI, i) + (origem ?", "h += '</div>' + botaoPlay(PGci, CI, i) + (origem ?") === true);
-  t('CONTROLE: os botões na visão mas o estado deles não chega à tela (sem modo: ciModo) → a régua reprova', semBotao('i, { ponto: P, modo: ciModo })', 'i, { ponto: P })') === true);
+  t('CONTROLE: a visão sem os botões «5 melhores» | «5 últimas» → a régua reprova', semBotao("h += '</div>' + botoesDasVoltas(ciModo) + (origem && !escolhaPonto ?", "h += '</div>' + (origem && !escolhaPonto ?") === true);
+  t('CONTROLE: os botões na visão mas o estado deles não chega à tela (sem modo: ciModo) → a régua reprova', semBotao('i, { ponto: P, modo: ciModo, pontosHtml: pontosHtml })', 'i, { ponto: P, pontosHtml: pontosHtml })') === true);
   t('TV web: o clique nos 2 botões passa pela regra da tela (alternarModo) e repinta; o estado abre com os dois ligados (MODO_PADRAO)',
     /var bci = ev\.target\.closest\('\[data-ci-modo\]'\);\s*if\(bci\)\{ ciModo = alternarModo\(ciModo, bci\.getAttribute\('data-ci-modo'\)\); pintar\(true\); return; \}/.test(tvWeb)
     && /ciModo = Object\.assign\(\{\}, MODO_PADRAO\)/.test(tvWeb) && tvWeb.indexOf("closest('[data-ci-modo]')") < tvWeb.indexOf("var bv = ev.target.closest('[data-volta]');"));
   t('TV web: a conta chega pela casa (curvaInteiraDoPacote) com a página e o pacote da Frenagem — a tela não calcula', // 11/11: com o PLAY (janela «P1FAST - play da curva») a página e o pacote viram variáveis — PGci e CI —, o MESMO
     // pacote vai ao play e à tela
     tvWeb.includes('var PGci = FRci ? (origem ? FD.pagina : frenagem.pagina()) : null, CI = FRci ? curvaInteiraDoPacote(PGci, FRci, P) : null;')
-    && tvWeb.includes('htmlCurvaInteira(CI, i, { ponto: P, modo: ciModo })'));
+    && tvWeb.includes('htmlPontoIdealGrade(CI, i, { ponto: P, modo: ciModo, pontosHtml: pontosHtml })'));   // 11/11 ~23h: a grade nova do Ponto ideal
 }
 
 // ── 5. o formato da freada (o gráfico grande): força de freada da melhor passagem × a feita ──
@@ -919,7 +919,7 @@ console.log('9. tela única fora de dia de pista: a Curva inteira do último dia
   // a ligação na TV web: com origem (último dia), a tela pede a origem à casa e mostra o selo do dia
   const tvWeb9 = readFileSync(new URL('../_design-reference/mockup-command-box-vista-piloto.html', import.meta.url), 'utf8');
   const ligaDia = (src) => src.includes('pacoteDoDia: function(s){ return pontoIdealDoDia(s, { guardarFontes: true }); },') && src.includes('var FD = origem ? fontesDoPontoDoDia(P) : null;') && src.includes('var FRci = origem ? (FD ? FD.frenagem : null) :')
-    && src.includes('PGci = FRci ? (origem ? FD.pagina : frenagem.pagina()) : null, CI = FRci ? curvaInteiraDoPacote(PGci, FRci, P)') && src.includes("(origem ? '<b data-pix=\"origem\"") && src.includes("esc(origem) + ' · sem carro na pista</b>'");
+    && src.includes('PGci = FRci ? (origem ? FD.pagina : frenagem.pagina()) : null, CI = FRci ? curvaInteiraDoPacote(PGci, FRci, P)') && src.includes("(origem && !escolhaPonto ? '<b data-pix=\"origem\"") && src.includes("esc(origem) + ' · sem carro na pista</b>'");
   t('TV web: fora de dia de pista a tela única usa a página e a Frenagem do dia (pela casa) e mostra o selo «DIA … · sem carro na pista»', ligaDia(tvWeb9));
   t('CONTROLE: a ligação antiga (sem a Frenagem do dia: só um aviso na tela) → a régua reprova',
     !ligaDia(tvWeb9.replace('var FRci = origem ? (FD ? FD.frenagem : null) :', 'var FRci = origem ? null :')) && tvWeb9.includes('var FRci = origem ? (FD ? FD.frenagem : null) :'));
@@ -1384,6 +1384,38 @@ console.log('11. linha do tempo da freada (Forma | Tempo): repasse do `tempo` da
   t('CONTROLE marcos colados no tubo (a regra antiga, right:calc(var(--vao) + 10px)) → reprova',
     !beiradas(fonteTela.replace('.cif-col.e .cif-m{left:0;right:var(--vao);text-align:left;', '.cif-col.e .cif-m{right:calc(var(--vao) + 10px);text-align:right;')));
   t('CONTROLE sem o traço até o fio → reprova', !beiradas(fonteTela.replace(".cif-m::after{content:'';", '.cif-m::after{')));
+}
+
+// ── 12. TROCA DE QUADROS (Flávio 11/11 ~23h): o Ponto ideal fica com ONDE FREOU, CURVA RÁPIDA, os 2 gráficos de ponto e ONDE
+// O TEMPO VAZA; a Frenagem recebe o FORMATO DA FREADA (com o PLAY), a ROLAGEM com as voltas e as PASSAGENS. Mesmo pacote,
+// só muda onde cada caixa mora: as peças da Frenagem são as MESMAS da Curva inteira (byte a byte), o Ponto ideal não tem
+// mais formato nem rolagem, e a FEITA do formato na Frenagem é a volta analisada.
+{
+  console.log('\n12. troca de quadros: Ponto ideal (onde freou · curva rápida · pontos · vaza) × Frenagem (formato · rolagem · passagens)');
+  const conta = (h, q) => (h.match(new RegExp('data-ci="' + q + '"', 'g')) || []).length;
+  const base = htmlCurvaInteira(C, 0, { ponto: P });
+  const casca = (h, q) => { const m = h.indexOf('data-ci="' + q + '"'); return m < 0 ? null : h.slice(h.lastIndexOf('<div', m), h.indexOf('data-ci=', m) + 40); };
+  const G = C.trechos.map((c, i) => htmlPontoIdealGrade(C, i, { ponto: P, pontosHtml: '<i data-teste="pontos"></i>' }));
+  t('Ponto ideal: em cada curva, onde freou + curva rápida (pisada), os pontos e o vaza — sem formato da freada e sem rolagem',
+    G.every(h => conta(h, 'vaza') === 1 && (conta(h, 'pisada') === 1 || conta(h, 'pisada-vazia') === 1) && conta(h, 'pontos') === 1 && /data-teste="pontos"/.test(h)
+      && conta(h, 'freada') === 0 && conta(h, 'rolagem') === 0), G.map(h => ['vaza', 'pisada', 'pontos', 'freada', 'rolagem'].map(q => q + ':' + conta(h, q)).join(' ')));
+  const pecas = C.trechos.map((c, i) => htmlFrenagemPecas(C, i, { ponto: P }));
+  t('Frenagem: as 3 peças (formato · rolagem · passagens) existem em toda curva medida',
+    pecas.every((x, i) => !C.trechos[i].ok || (conta(x.freada, 'freada') === 1 && conta(x.rolagem, 'rolagem') === 1 && x.passagens.length > 0)));
+  t('Frenagem: o formato e a rolagem são os MESMOS da Curva inteira (o conteúdo da caixa, byte a byte)',
+    C.trechos.every((c, i) => { if (!c.ok) return true; const h = htmlCurvaInteira(C, i, { ponto: P }), x = htmlFrenagemPecas(C, i, { ponto: P }); return h.includes(x.freada) && h.includes(x.rolagem); }));
+  const c0 = C.trechos.findIndex(c => c.ok && c.freada && c.passagens && c.passagens.length >= 2);
+  const outra = c0 >= 0 ? C.trechos[c0].passagens.map(p => p.volta).find(v => v !== C.trechos[c0].refVolta) : null;
+  const feitaDe = (x) => { const m = /data-ci-feita-volta="(\d*)"/.exec(x.freada); return m ? m[1] : null; };
+  t('Frenagem: a FEITA do formato é a volta analisada (ctx.feita)', outra != null && feitaDe(htmlFrenagemPecas(C, c0, { ponto: P, feita: outra })) === String(outra), [c0, outra]);
+  t('CONTROLE: formato que ignora a volta analisada → a régua reprova', outra != null && feitaDe({ freada: htmlCurvaInteira(C, c0, { ponto: P }).replace(/[\s\S]*?(<div[^>]*data-ci="freada"[^>]*>)[\s\S]*/, '$1') }) !== String(outra)
+    || feitaDe(htmlFrenagemPecas(C, c0, { ponto: P })) !== String(outra));
+  t('CONTROLE: a tela antiga (Curva inteira inteira no Ponto ideal) → a régua do Ponto ideal reprova', conta(base, 'freada') !== 0 || conta(base, 'rolagem') !== 0);
+  const tvW = readFileSync(new URL('../_design-reference/mockup-command-box-vista-piloto.html', import.meta.url), 'utf8');
+  const frx = (src) => src.includes("'<div class=\"frx-c1\">' + (pecas.freada ||") && src.includes("'<div class=\"frx-c2\">' + frGrafico(t, F, sel, FRX_GRAF_MEIO) + (pecas.rolagem || '') + '</div>'")
+    && src.includes("(pecas.passagens || '')") && src.includes('var pecas = htmlFrenagemPecas(iC >= 0 ? CIf : null, iC, { ponto: Pf, modo: ciModo, feita: sel });');
+  t('TV web: a Frenagem arruma as 3 peças (formato | gráfico + rolagem | cartão + passagens) com a FEITA = volta analisada (sel)', frx(tvW));
+  t('CONTROLE: Frenagem sem a rolagem embaixo do gráfico → reprova', !frx(tvW.replace(" + (pecas.rolagem || '') + '</div>'", " + '</div>'")));
 }
 
 console.log('\n' + ok + ' ok, ' + fail + ' falha' + (fail === 1 ? '' : 's'));
