@@ -122,3 +122,25 @@ Backups: scratchpad 3cb45e23…/bak-50voltas/ (10 arquivos antes da obra).
 ### RETOMADA 1112-0250 (12/11, janela nova após /clear)
 Passe × conferido agora: git status bate (7 arquivos M + tests/.tmp-medir-50.mjs + painel ??); território p1fast-50-voltas ativo; segue do item 1 do PRÓXIMO PASSO (ModeloTV.swift).
 12/11 ~03h3x APP FEITO: ModeloTV curvaDaVolta/pedirCurvaDaVolta (ao vivo cérebro, replay motor de fundo; versão confere), TelaFrenagem faixa de barrinhas (contas da web: 0,35+0,65, teto 48%, 3–12 px) + curvaEf, TelaPontoIdeal voltasComPapel/PainelRolagem(melhorV, analisada)/FaixaPassagens estreita, CurvaInteira.Trecho.refVolta. Réguas: nova tests/node-smoke-tv-frenagem-50-voltas.mjs 26/0 (controles; no smoke:tv-app); provar-cerebro porta curvaComVolta (108/108); 4 réguas lendo texto antigo ajustadas (tela-unica 121/0, rolagem-juntada 26/0, curva-play 44/0) — triagem: 5 falhas, 5 régua, 0 sistema. Web visoes 120, curva-inteira 192, ponto-escolhido 27/27, replay e arquitetura rc 0; smoke:tv-app rc 0; BUILD SUCCEEDED; foto simulador conferida. auto-save 5b2a4dc94 juntado no commit.
+
+### 12/11 ~10h15 — PEDIDO NOVO (captura 10h12 da TV web, aba Frenagem): visões em cima, voltas embaixo — NADA DE CÓDIGO AINDA
+Pedido: (1) botões das visões sobem para a linha de cima da Frenagem, logo após o PLAY, à direita; sai o rótulo «VISÕES»;
+(2) a legenda «melhor tempo no trecho / melhor saída» sai; (3) a linha «VOLTA ANALISADA» + barrinhas desce para o pé (onde
+ficava a faixa das visões), espaço todo para as voltas; rótulo + volta escolhida = objeto SEPARADO de largura FIXA (não muda com
+a largura das colunas das voltas); tudo 60% maior (fonte 9,5→15,2 / 12,5→20; faixa 26→41,6; barrinha 12→19,2, mín 3→4,8, vão
+2→3,2; ponto 4→6,4; linha 28→44,8); (4) o selo AO VIVO/REPLAY menor, combinando com as pílulas, na mesma linha de cima.
+Decisão minha: só na visão FRENAGEM (o PLAY só existe nela); as outras visões seguem com a faixa embaixo — perguntar no fecho se estende.
+Território p1fast-visoes-topo (Sources, mockup, web/command-box, tests, Resources). Foto «antes» 1920×1080: scratchpad 7377bf56…/web-antes.png
+(roteiro de foto: scratchpad 7377bf56…/foto-tv.cjs, NODE_PATH=~/Documents/Sistemas/cdai/frontend/node_modules; aba só no meu controle via CHROME_DEV_SEM_ABA=1).
+PLANO WEB (mockup): htmlFrenagem ~l.10945: topo = título, trechos, PLAY, depois <span class="frx-visoes"> com VISOES (data-visao,
+ativa), margin-left:auto, e <span data-frx="selo-vaga" style="width:<largura do selo em px sem escala>">; ordem nova do .frx: topo, grade3,
+.frx-voltas (sem .frx-leg; .frx-vobj fixo = rótulo + .frx-vsel width fixa ~330 ellipsis; .frx-faixa flex:1, sem max-width 48%).
+pintar() ~l.11586: raiz.classList.toggle('tv-visao-frenagem', visao==='frenagem'); depois do innerHTML, posicionar #cb-live-selo
+inline (left/top = retângulo da vaga; right auto) e limpar o inline fora da Frenagem. Clique: painel listener ~l.10513 trata [data-visao] → ir().
+CSS: html.modo-tv.pv-arranjo.tv-visao-frenagem .tv-visoes{display:none}; .tv-visao{height:765.4px;top:calc(var(--tv-cy,50%) + 24px*var(--tv-escala,1))}
+(caixa vai de cy−380,5·e a cy+428,5·e = o espaço da faixa); selo menor: font/padding em calc(px * var(--tv-escala) * 1.05694).
+PLANO APP: TelaRaiz (TelaVisoes.swift): na frenagem sem FaixaVisoes embaixo, quadro hq + 48e; pílulas compactas das visões ao lado do
+selo no canto (medido junto em LarguraDoSelo → cantoDoSelo, que o topo da Frenagem já reserva); selo menor. TelaFrenagem: altura base
+765.4 (k = min(w/1389, h/765.4)); VStack topo, grade (626 = 765−24−35−8−8−45−19), linhaVoltas embaixo ×1,6, sem legenda(), objeto fixo.
+Réguas: tests/node-smoke-tv-frenagem-50-voltas.mjs (48% e 0.48 mudam → atualizar com o pedido novo), tela-unica (ALTURA_GRADE?), curva-play
+(gancho do topo). Depois: smoke:tv-app + web pela fila, build, simulador, foto web, commit, Apple TV, abrir aba &v=1112f.
