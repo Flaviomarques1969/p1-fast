@@ -170,3 +170,9 @@ PRÓXIMO: montar dist/p1box-tv do HEAD (tools/montar-p1box-tv.mjs + smoke:montar
 a Frenagem: ver git log desde a publicação de 10/11) → escrever .claude-exec/PACOTE-tv-frenagem-visoes-topo.md no molde
 PACOTE-tv-box-coluna-mapa.md (ENTRA/NÃO ENTRA, passos com deploy --prod --skip-domain + conferir + promote, validação, desvincular)
 → entregar a frase pronta para ele copiar.
+
+### RETOMADA 1112-1114 (12/11 11h20) — passe × conferido
+Passe: falta montar o PACOTE da TV web. Conferido: HEAD d6ccd1b1e, git limpo além da ficha; ar = dpl_AH8P51… (inspect 12/11, production, 10/11 10:26).
+FEITO: montar-p1box-tv → 122 arquivos (smoke 17/0); conferir × ar = 110 idênticos, 12 diferentes (todos /tv/); pacote de git archive 82f1105cc × ar = 116/116
+APROVADO (ar = 82f1105cc exato); ensaio do pacote 17/0; arquitetura 71/0; régua Frenagem 12/0. PACOTE-tv-frenagem-visoes-topo.md escrito.
+Falta: a frase dele, no dia. Pergunta aberta: estender «visões em cima» às outras abas.
