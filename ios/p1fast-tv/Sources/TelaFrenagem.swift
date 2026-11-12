@@ -203,7 +203,7 @@ struct TelaFrenagem: View {
             .frame(width: COL_FREADA * k, height: ALTURA_GRADE * k)
             VStack(spacing: 10 * k) {
                 if let C = curva, C.ok {
-                    PainelRolagem(RL: C.rolagem, iSel: t.i, k: k, voltasLinha: 20, voltasBarra: 15).frame(maxHeight: .infinity)
+                    PainelRolagem(RL: C.rolagem, iSel: t.i, k: k, voltasLinha: 33.5, voltasBarra: 25).frame(maxHeight: .infinity)
                 }
             }
             .frame(width: COL_MEIO * k, height: ALTURA_GRADE * k, alignment: .top)

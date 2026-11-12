@@ -616,8 +616,8 @@ t('controle: a divisão antiga (web 580px | 1fr, app 485 | 500) reprova', divisa
 // 12/11 ~01h30 (Flávio): «aumente o espaço vertical do voltas da 2 em 35% [...] reduzindo no rolagem o equivalente» — na Frenagem
 // a linha/barra das voltas da curva marcada = --rv-l/--rv-b da web (CSS .frx-c2 .cif), o app passa os MESMOS números à rolagem;
 // a peça da web usa as variáveis (padrão 13/10 = a página Curva inteira não muda) e o app desenha com o que recebe
-const voltasMaiores = (mock, web, fren, tela) => { const e = [], m = mock.match(/\.frx-c2 \.cif\{--rv-l:(\d+)px;--rv-b:(\d+)px;\}/);
-  const a = fren.match(/PainelRolagem\(RL: C\.rolagem, iSel: t\.i, k: k, voltasLinha: (\d+), voltasBarra: (\d+)\)/);
+const voltasMaiores = (mock, web, fren, tela) => { const e = [], m = mock.match(/\.frx-c2 \.cif\{--rv-l:([\d.]+)px;--rv-b:([\d.]+)px;\}/);
+  const a = fren.match(/PainelRolagem\(RL: C\.rolagem, iSel: t\.i, k: k, voltasLinha: ([\d.]+), voltasBarra: ([\d.]+)\)/);
   if (!m) e.push('web: a Frenagem não define --rv-l/--rv-b'); if (!a) e.push('app: a Frenagem não passa voltasLinha/voltasBarra');
   if (m && a && (m[1] !== a[1] || m[2] !== a[2])) e.push('web ' + m[1] + '/' + m[2] + ' × app ' + a[1] + '/' + a[2]);
   if (m && (+m[1] <= 13 || +m[2] <= 10)) e.push('as voltas não cresceram (' + m[1] + '/' + m[2] + ')');
@@ -625,7 +625,7 @@ const voltasMaiores = (mock, web, fren, tela) => { const e = [], m = mock.match(
   if (!/\.frame\(height: barra \* k\)/.test(tela) || !/\.frame\(height: linha \* k\)/.test(tela)) e.push('o app não desenha com a linha/barra recebidas');
   return e; };
 t('Rolagem da Frenagem: voltas da curva marcada maiores, os mesmos números na web e no app (linha/barra)', voltasMaiores(MOCK, WEB, FREN, TELA).length === 0, voltasMaiores(MOCK, WEB, FREN, TELA));
-t('controle: o app com outro número que a web reprova', voltasMaiores(MOCK, WEB, FREN.replace('voltasLinha: 20', 'voltasLinha: 13'), TELA).length > 0);
+t('controle: o app com outro número que a web reprova', voltasMaiores(MOCK, WEB, FREN.replace('voltasLinha: 33.5', 'voltasLinha: 20'), TELA).length > 0);
 t('Frenagem sem o gráfico do trecho (web e app): a coluna do meio é só a rolagem', semGrafico(MOCK, FREN).length === 0, semGrafico(MOCK, FREN));
 t('controle: o gráfico de volta na web reprova', semGrafico(MOCK.replace("'<div class=\"frx-c2\">' + (pecas.rolagem", "'<div class=\"frx-c2\">' + frGrafico(t, F, sel) + (pecas.rolagem"), FREN).length > 0);
 t('controle: o gráfico de volta no app reprova', semGrafico(MOCK, FREN.replace('                if let C = curva, C.ok {\n                    PainelRolagem(', '                GraficoTrecho(t: t, sel: sel, W: COL_MEIO, H: 285)\n                if let C = curva, C.ok {\n                    PainelRolagem(')).length > 0);

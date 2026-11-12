@@ -1729,7 +1729,7 @@ private struct CaixaVaza: View {
 /// maior rolagem total da tela. O «de X s» que a web põe depois dos números é .cif-x4: na caixa estreita da TV ele some, aqui também.
 struct PainelRolagem: View {
     let RL: CurvaInteira.Rolagem?, iSel: Int, k: CGFloat
-    /// altura da linha e da barra das voltas da curva marcada (--rv-l / --rv-b da web; padrão 13 / 10). A Frenagem usa 20 / 15:
+    /// altura da linha e da barra das voltas da curva marcada (--rv-l / --rv-b da web; padrão 13 / 10). A Frenagem usa 33,5 / 25 (+35% e depois +50%):
     /// 12/11 ~01h30 (Flávio): «aumente o espaço vertical do voltas da 2 em 35% [...] reduzindo no rolagem o equivalente»
     var voltasLinha: CGFloat = 13, voltasBarra: CGFloat = 10
     var body: some View {
