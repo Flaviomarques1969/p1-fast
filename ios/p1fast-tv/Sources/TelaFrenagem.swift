@@ -49,10 +49,10 @@ private func ehOutra(_ n: Int, _ t: Frenagem.Trecho, _ sel: Int) -> Bool {
 
 /// altura da grade de 3 colunas debaixo do topo e da linha das voltas (720 − 24 − topo 35 − 8 − voltas 28 − 8 − 19 embaixo)
 private let ALTURA_GRADE: CGFloat = 598
-/// colunas da grade (.frx-grade3 da web: 580 | 1fr | 320 na caixa dela; aqui 485 | 500 | 300 na caixa de 1309, vãos de 12) e o
-/// gráfico do meio desenhado NA LARGURA REAL (FRX_GRAF_MEIO da web, 526 × 300: a mesma proporção, 500 × 285)
+/// colunas da grade (.frx-grade3 da web: 580 | 1fr | 320 na caixa dela; aqui 485 | 500 | 300 na caixa de 1309, vãos de 12).
+/// 12/11 00h40 (Flávio, 2 capturas do gráfico velocidade × metros + força G: «este quadro não precisa»): o gráfico do trecho saiu
+/// da coluna do meio — a rolagem ocupa a coluna inteira; GraficoTrecho fica no código, sem uso na tela
 private let COL_FREADA: CGFloat = 485, COL_MEIO: CGFloat = 500, COL_DIR: CGFloat = 300
-private let GRAF_MEIO_H: CGFloat = (500 * 300 / 526).rounded()
 
 struct TelaFrenagem: View {
     /// largura da caixa (.tv-visao no arranjo do app: width 1389px); conteúdo = largura − 80 de margem
@@ -201,7 +201,6 @@ struct TelaFrenagem: View {
             }
             .frame(width: COL_FREADA * k, height: ALTURA_GRADE * k)
             VStack(spacing: 10 * k) {
-                GraficoTrecho(t: t, sel: sel, W: COL_MEIO, H: GRAF_MEIO_H).frame(width: COL_MEIO * k, height: GRAF_MEIO_H * k)
                 if let C = curva, C.ok {
                     PainelRolagem(RL: C.rolagem, iSel: t.i, k: k).frame(maxHeight: .infinity)
                 }

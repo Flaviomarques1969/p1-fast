@@ -10384,7 +10384,7 @@ html,body{
   .frx-troca .frx-topo{position:relative;}
   .frx-grade3{flex:1;min-height:0;display:grid;grid-template-columns:580px minmax(0,1fr) 320px;gap:12px;}
   .frx-c1,.frx-c2,.frx-c3{min-width:0;min-height:0;display:grid;gap:10px;}
-  .frx-c1{grid-template-rows:minmax(0,1fr);} .frx-c2{grid-template-rows:auto minmax(0,1fr);} .frx-c3{grid-template-rows:minmax(0,1fr) auto;}
+  .frx-c1{grid-template-rows:minmax(0,1fr);} .frx-c2{grid-template-rows:minmax(0,1fr);} .frx-c3{grid-template-rows:minmax(0,1fr) auto;}
   .frx-c3-cartao{min-height:0;overflow:hidden;} .frx-c3-cartao .frx-cartao{gap:6px;}
   .frx-c3-cartao .frx-val{font-size:19px;} .frx-c3-cartao .frx-sub{font-size:10.5px;line-height:1.35;} .frx-c3-cartao .frx-v{font-size:21px;}
   .pix-datas{display:flex;align-items:center;gap:10px;min-width:0;}
@@ -10634,8 +10634,8 @@ html,body{
       if(fora === false) return '<span class="tvv-fraco">no ponto (até ' + numBR(regua, 0) + ' m)</span>';
       return '<span class="frx-m">' + numBR(Math.abs(d), 0) + ' m ' + (d < 0 ? 'mais cedo' : 'mais tarde') + '</span>';
     }
-    // coluna do meio da Frenagem = 1450 (largura da tela larga) − 580 (formato) − 320 (cartão) − 2×12 de vão = 526
-    var FRX_GRAF_MEIO = { W: 526, H: 300 };
+    // 12/11 00h40 (Flávio, 2 capturas do gráfico velocidade × metros + força G: «este quadro não precisa»): o gráfico do trecho SAIU da coluna do meio da Frenagem
+    // (a rolagem ocupa a coluna inteira); frGrafico fica no código, sem chamada na tela
     function frGrafico(t, F, sel, dim){
       // dim (11/11, troca de quadros): {W,H} = desenhar na largura REAL da coluna do meio, letra no tamanho de sempre
       var W = (dim && dim.W) || 909, H = (dim && dim.H) || 446, L = 54, R = 16, T = 26, B = 26, GAP = 16;   // 909 = caixa 1389 − 80 de margem − 16 − cartão 384 (09/11)
@@ -10917,7 +10917,7 @@ html,body{
         '<i style="background:' + FR_COR.saida + '"></i>melhor saída' + (t.melhorSaida ? ' (V' + t.melhorSaida.volta + ' ' + numBR(t.melhorSaida.kmh, 1) + ' km/h)' : '') + '</span></div>';
       h += '<div class="frx-grade3" data-frx="grade">' + pecas.estilo +
         '<div class="frx-c1">' + (pecas.freada || '<div class="frx-msg">Sem o formato da freada nesta curva.</div>') + '</div>' +
-        '<div class="frx-c2">' + frGrafico(t, F, sel, FRX_GRAF_MEIO) + (pecas.rolagem || '') + '</div>' +
+        '<div class="frx-c2">' + (pecas.rolagem || '') + '</div>' +
         '<div class="frx-c3"><div class="frx-c3-cartao">' + frCartao(t, F, sel) + '</div>' + (pecas.passagens || '') + '</div></div>';
       return h + '</div>';
     }
