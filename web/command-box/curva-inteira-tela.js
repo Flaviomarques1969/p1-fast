@@ -282,7 +282,7 @@ const ESTILO = '<style data-ci="estilo">' +
   ".cif-b.com-voltas .cif-rol-n{font-size:12.5px;line-height:1}.cif-b.com-voltas .cif-rol-v{font-size:15px;line-height:1}.cif-b.com-voltas .cif-rol-k{line-height:1}.cif-b.com-voltas .cif-rol-t{height:10px}.cif-rv-q{font-size:12px;color:" + T3 + ";padding:2px 0}" +
   ".cif-rv-g{min-height:0;display:grid;grid-template-columns:auto minmax(0,1fr) auto;column-gap:9px;align-items:center}" +
   ".cif-rv-v{font:600 11.5px " + MONO + ";color:" + T2 + "}.cif-rv-v.u{color:#fff}" +
-  ".cif-rv-b{display:flex;align-items:center;height:10px}.cif-rv-b>i{display:block;height:100%;flex:none;margin-right:1px;border-radius:2px}" +
+  ".cif-rv-b{display:flex;align-items:center;height:var(--rv-b,10px)}.cif-rv-b>i{display:block;height:100%;flex:none;margin-right:1px;border-radius:2px}" +
   ".cif-rv-b>em{font-style:normal;font-size:10.5px;color:" + T3 + ";white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.cif-rv-c{font-size:11.5px;white-space:nowrap;text-align:right}.cif-rv-c b{font:700 12.5px " + MONO + "}" +
   ".cif-rol-pe{display:flex;flex-wrap:wrap;gap:1px 14px;margin-top:3px;font-size:11px;line-height:1.35;color:" + T3 + "}.cif-rol-pe span{white-space:nowrap}" +
   ".cif-rol-pe span i{display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:5px}.cif-rol-pe span u{display:inline-block;width:2px;height:10px;margin-right:6px;vertical-align:-1px;background:#fff;text-decoration:none}" +
@@ -741,7 +741,8 @@ function voltasDaCurva(c) {
   if (!mostra.length) return h + '<div class="cif-rv-q" data-ci="rol-voltas-vazio">sem volta válida com rolagem medida</div></div>';
   const soma = (f) => FASES.reduce((s, q) => s + (f[q[0]] || 0), 0);
   const tot = Math.max(0.1, ...mostra.map(v => (v.fases ? soma(v.fases) : 0)));
-  h += '<div class="cif-rv-g" style="grid-template-rows:repeat(' + mostra.length + ',13px)">';
+  // altura da linha e da barra por variável (--rv-l / --rv-b; padrão 13 / 10): a Frenagem da TV usa 20 / 15 (12/11, bloco +35%)
+  h += '<div class="cif-rv-g" style="grid-template-rows:repeat(' + mostra.length + ',var(--rv-l,13px))">';
   mostra.forEach(v => {
     const cor = NIVEL[v.nivel] || T2, aG = Math.max(0.35, Math.min(1, Math.abs(v.intensidadeG || 0) / 0.8));
     h += '<span class="cif-rv-v' + (v.ultima ? ' u' : '') + '" data-ci-rol-volta="' + v.volta + '">V' + v.volta + '</span><span class="cif-rv-b">' + (!v.fases ? '<em data-ci="rol-volta-sem-fases">sem tempo por fase medido</em>' :

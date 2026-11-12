@@ -1729,6 +1729,9 @@ private struct CaixaVaza: View {
 /// maior rolagem total da tela. O «de X s» que a web põe depois dos números é .cif-x4: na caixa estreita da TV ele some, aqui também.
 struct PainelRolagem: View {
     let RL: CurvaInteira.Rolagem?, iSel: Int, k: CGFloat
+    /// altura da linha e da barra das voltas da curva marcada (--rv-l / --rv-b da web; padrão 13 / 10). A Frenagem usa 20 / 15:
+    /// 12/11 ~01h30 (Flávio): «aumente o espaço vertical do voltas da 2 em 35% [...] reduzindo no rolagem o equivalente»
+    var voltasLinha: CGFloat = 13, voltasBarra: CGFloat = 10
     var body: some View {
         let tem = RL.map { $0.ok && !$0.porCurva.isEmpty } ?? false
         return Caixa(k: k) {
@@ -1797,7 +1800,7 @@ struct PainelRolagem: View {
                     .position(x: xT + X(RL.metaS) * tubo, y: g.size.height - rotulo / 2)
             }
         }
-        if let marcada { VoltasDaCurva(c: marcada, k: k) }
+        if let marcada { VoltasDaCurva(c: marcada, k: k, linha: voltasLinha, barra: voltasBarra) }
         let niveis = ["normal", "atencao", "perda"].filter { q in RL.porCurva.contains { $0.nivel == q } }
         let apontando: Text = RL.ponderada == true
             ? Text("   ▨ ").font(sans(11 * k)).foregroundColor(CI.t(0.45)) + Text("apontando na força lateral (não custa; perdendo velocidade conta)").font(sans(11 * k)).foregroundColor(CI.t3)
@@ -1824,6 +1827,7 @@ private enum FASE {
 }
 private struct VoltasDaCurva: View {
     let c: CurvaInteira.Rolagem.Curva, k: CGFloat
+    var linha: CGFloat = 13, barra: CGFloat = 10
     var body: some View {
         let vs = c.voltas ?? [], mostra = Array(vs.suffix(VOLTAS_NA_ROLAGEM))
         let soma: (CurvaInteira.Rolagem.Fases) -> Double = { ($0.chegando ?? 0) + ($0.pressao ?? 0) + ($0.trail ?? 0) + ($0.rolagem ?? 0) + ($0.acelerando ?? 0) }
@@ -1844,14 +1848,14 @@ private struct VoltasDaCurva: View {
                 HStack(spacing: 9 * k) {
                     Text("V\(v.volta)").font(mono(11.5 * k, .semibold)).foregroundColor(v.ultima == true ? .white : CI.t2).frame(width: 24 * k, alignment: .leading)
                     if let f = v.fases {
-                        Barra(f: f, tot: tot, aG: max(0.35, min(1, abs(v.intensidadeG ?? 0) / 0.8)), k: k).frame(height: 10 * k)
+                        Barra(f: f, tot: tot, aG: max(0.35, min(1, abs(v.intensidadeG ?? 0) / 0.8)), k: k).frame(height: barra * k)
                     } else {
                         Text("sem tempo por fase medido").font(sans(10.5 * k)).foregroundColor(CI.t3).lineLimit(1).frame(maxWidth: .infinity, alignment: .leading)
                     }
                     custou(v)
                         .font(sans(11.5 * k)).foregroundColor(CI.nivel(v.nivel)).lineLimit(1).fixedSize()
                 }
-                .frame(height: 13 * k)
+                .frame(height: linha * k)
             }
         }
         .padding(.top, 3 * k)
