@@ -319,6 +319,13 @@ final class MotorArquivo: @unchecked Sendable {
         }
     }
 
+    /// A Curva inteira do replay com a volta analisada dentro da freada (12/11, stint longo) — na fila do motor de fundo.
+    func curvaComVolta(_ volta: Int, _ pronto: @escaping @MainActor (RespostaCurvaVolta?) -> Void) {
+        fila.async { [self] in
+            let r = decodificar(RespostaCurvaVolta.self, p1tv?.invokeMethod("curvaComVolta", withArguments: [volta]))
+            voltar { pronto(r) }
+        }
+    }
     /// BUSCA POR DATA e TODAS do Ponto ideal (11/11 ~23h): '' = só ler a lista de datas; 'dia:AAAA-MM-DD' ou 'todas' = baixar e
     /// processar as sessões da escolha (uma por vez, nesta fila; a escolha feita fica guardada no motor).
     func pontoEscolhaPedir(_ escolha: String) { fila.async { [self] in _ = p1tv?.invokeMethod("pontoEscolhaPedir", withArguments: [escolha]) } }

@@ -35,7 +35,9 @@ struct TelaRaiz: View {
                         // 11/11 ~23h TROCA DE QUADROS: a Frenagem desenha também o formato da freada (com o PLAY), a rolagem e as
                         // passagens — com o Ponto ideal e a Curva inteira DA SESSÃO (ao vivo ou a do replay)
                         case "frenagem": TelaFrenagem(frenagem: modelo.frenagem, aoVivo: modelo.replay == nil,
-                                                       ponto: modelo.pontoVivo, curva: modelo.curvaViva)
+                                                       ponto: modelo.pontoVivo, curva: modelo.curvaViva,
+                                                       curvaDaVolta: modelo.curvaDaVolta.map { ($0.volta, $0.curva) },
+                                                       pedirVolta: { modelo.pedirCurvaDaVolta($0) })
                         // 09/11 ~22h30: aba PONTO IDEAL (painel p1fast-frenagem-grafico-unico-2232); 11/11 ~23h: ganha os 2 gráficos
                         // de ponto (com a Frenagem que gerou o pacote: a do dia/da escolha, ou a da sessão) e a linha das DATAS
                         case "ponto": TelaPontoIdeal(ponto: modelo.ponto, curva: modelo.curva, pista: modelo.pista, origem: modelo.pontoOrigem, aviso: modelo.pontoAviso,

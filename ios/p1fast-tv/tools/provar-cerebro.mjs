@@ -409,7 +409,16 @@ t('controle: mensagem estragada → 0 pontos, sem exceção', P1TV.gps('{nao é 
       (pi1.play ? JSON.stringify(pi1.play).length : 'sem play') + ' × ' + JSON.stringify(playDireto).length + ' bytes');
     t('PLAY: versão já vista → não vem de novo', pi2.play === undefined);
     const play3 = ci3 ? ci3.trechos.map((x) => playDoTrecho(frC3.pagina(), x)) : null;
-    t('controle: menos voltas → PLAY diferente', JSON.stringify(play3) !== JSON.stringify(pi1.play)); }
+    t('controle: menos voltas → PLAY diferente', JSON.stringify(play3) !== JSON.stringify(pi1.play));
+    // STINT LONGO (12/11, painel p1fast-50-voltas-0219): a porta curvaComVolta responde sobre a Curva inteira da versão entregue.
+    // Esta sessão tem poucas voltas (todas já comparadas na freada) → «mesma»; a volta antiga ENTRANDO na freada com 50 voltas
+    // é provada em tests/node-smoke-tv-frenagem-50-voltas.mjs (a mesma curvaComVolta que esta porta chama).
+    const uV = ciDireto.trechos.find((x) => x.ok && x.freada).freada.passagens.slice(-1)[0].volta;
+    const cv = JSON.parse(P1TV.curvaComVolta(uV));
+    t('CURVA COM VOLTA: a porta existe e responde na versão do ponto; volta já comparada → «mesma» (nada a trocar)',
+      cv.versao === pi1.versao && cv.volta === uV && cv.mesma === true && cv.curva === undefined, JSON.stringify(cv).slice(0, 100));
+    const cvx = JSON.parse(P1TV.curvaComVolta(9999));
+    t('controle: volta que não existe → «mesma», sem curva (a tela segue com a que tem)', cvx.mesma === true && cvx.curva === undefined); }
   const motor0 = JSON.parse(P1TV.motor(rg.fim));
   const motorDireto = pacoteMotor(direto5.snapshot(rg.fim), criarLeitorMotor().estado(), rg.fim);
   t('MOTOR sem amostra: pacote do app = módulo da TV do navegador, sem número nenhum nos canais',

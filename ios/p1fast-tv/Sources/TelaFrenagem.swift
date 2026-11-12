@@ -41,6 +41,8 @@ private func corVolta(_ n: Int, _ t: Frenagem.Trecho, _ sel: Int) -> Color {
     if t.melhorSaida?.volta == n { return FR.saida }
     return FR.outra
 }
+/// a faixa de barrinhas da volta analisada (.frx-b da web, 12/11): a mais rápida verde, a analisada laranja (a cor da FEITA)
+private let FR_VERDE = rgb(0x3F, 0xE0, 0x8C), FR_LARANJA = rgb(0xFF, 0x8C, 0x42)
 private func ehOutra(_ n: Int, _ t: Frenagem.Trecho, _ sel: Int) -> Bool {
     n != sel && t.melhorTempo?.volta != n && t.melhorSaida?.volta != n
 }
@@ -67,6 +69,10 @@ struct TelaFrenagem: View {
     /// «Tempo do trecho por fase» é o que a Rolagem já mostra embaixo dela (8a9cf013a) — ficou só lá.
     var ponto: PontoIdeal? = nil
     var curva: CurvaInteira? = nil
+    /// STINT LONGO (12/11, painel p1fast-50-voltas-0219): a Curva inteira com a VOLTA ANALISADA dentro da freada (ModeloTV
+    /// pede ao cérebro); vale quando a volta é a analisada de agora — senão a tela usa `curva` (a volta já estava comparada)
+    var curvaDaVolta: (Int, CurvaInteira)? = nil
+    var pedirVolta: (Int?) -> Void = { _ in }
     @State private var curvaSel: Int?
     /// `-frenagem-volta <n>` na abertura (simctl launch …) escolhe a volta analisada — só para a prova no simulador, que
     /// não tem controle remoto que o Claude aperte; sem o argumento, nasce na última volta válida (igual à web).
@@ -111,6 +117,22 @@ struct TelaFrenagem: View {
         // trocar para a vista «Tempo», de curva, de MELHOR ou de FEITA volta à caixa inteira (chave do play da web)
         .onChange(of: vista) { _, nova in if nova == "tempo" { play.parar() } }
         .onChange(of: chaveDoPlay(tocaAgora)) { _, _ in play.parar() }
+        // a volta analisada mais antiga que as 5 últimas entra na freada (curvaComVolta da web)
+        .onAppear { pedirVolta(selAgora) }
+        .onChange(of: selAgora) { _, n in pedirVolta(n) }
+        .onDisappear { pedirVolta(nil) }
+    }
+
+    /// a volta analisada de agora (nil = sem frenagem)
+    private var selAgora: Int? {
+        guard let f = frenagem, f.ok, !f.trechos.isEmpty else { return nil }
+        let s = escolhidos(f).sel
+        return s >= 0 ? s : nil
+    }
+    /// a Curva inteira que a tela desenha: a com a volta analisada dentro, quando ela é a de agora (web: curvaComVolta(…, sel))
+    private var curvaEf: CurvaInteira? {
+        if let (v, c) = curvaDaVolta, v == selAgora { return c }
+        return curva
     }
 
     private func vazio(_ k: CGFloat) -> some View {
@@ -143,12 +165,12 @@ struct TelaFrenagem: View {
     }
     /// a curva da Curva inteira deste trecho (casa pelo `i`, como a web)
     private func trechoCI(_ t: Frenagem.Trecho) -> CurvaInteira.Trecho? {
-        guard let C = curva, C.ok else { return nil }
+        guard let C = curvaEf, C.ok else { return nil }
         return C.trechos.first { $0.i == t.i }
     }
     /// o que o PLAY toca agora: o play da curva escolhida, com a FEITA = a volta analisada (nil = sem play que toque)
     private var tocaAgora: Tocando? {
-        guard let f = frenagem, f.ok, !f.trechos.isEmpty, let C = curva else { return nil }
+        guard let f = frenagem, f.ok, !f.trechos.isEmpty, let C = curvaEf else { return nil }
         let e = escolhidos(f)
         guard let tc = trechoCI(e.t) else { return nil }
         return tocandoDa(C, tc, feita: e.sel)
@@ -202,8 +224,9 @@ struct TelaFrenagem: View {
             }
             .frame(width: COL_FREADA * k, height: ALTURA_GRADE * k)
             VStack(spacing: 10 * k) {
-                if let C = curva, C.ok {
-                    PainelRolagem(RL: C.rolagem, iSel: t.i, k: k, voltasLinha: 33.5, voltasBarra: 25).frame(maxHeight: .infinity)
+                if let C = curvaEf, C.ok {
+                    PainelRolagem(RL: C.rolagem, iSel: t.i, k: k, voltasLinha: 33.5, voltasBarra: 25,
+                                  melhorV: tc.flatMap { $0.ok ? $0.refVolta : nil }, analisada: sel).frame(maxHeight: .infinity)
                 }
             }
             .frame(width: COL_MEIO * k, height: ALTURA_GRADE * k, alignment: .top)
@@ -211,7 +234,7 @@ struct TelaFrenagem: View {
                 CartaoTrecho(t: t, sel: sel, k: k, compacto: true)
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading).clipped()
                 if let tp {
-                    FaixaPassagens(tp: tp, feitaV: R?.feita?.volta, comps: R?.comps.map(\.volta) ?? [], modo: modo, k: k)
+                    FaixaPassagens(tp: tp, feitaV: R?.feita?.volta, comps: R?.comps.map(\.volta) ?? [], modo: modo, k: k, estreita: true)
                         .frame(height: 124 * k)
                 }
             }
@@ -285,42 +308,66 @@ struct TelaFrenagem: View {
             .focused($foco, equals: .feita(volta)))
     }
 
-    // .frx-voltas: rótulo, botões das voltas (rolam com o foco quando são muitas) e a legenda à direita
+    // .frx-voltas (12/11, painel p1fast-50-voltas-0219 item 1 = A — frFaixaVoltas da web): o rótulo, a volta analisada escrita por
+    // extenso e a FAIXA DE BARRINHAS numa linha só — uma por volta, altura pelo tempo (a mais rápida válida é a mais baixa e
+    // verde; descartada = apagada), a analisada laranja com contorno claro; ponto ouro/azul em cima = melhor tempo / melhor saída
+    // no trecho. Cabe um stint de 50 voltas (os botões «V1 1:02,3» passavam da tela). O foco anda pelas barrinhas e escolhe.
     private func linhaVoltas(_ f: Frenagem, _ t: Frenagem.Trecho, _ sel: Int, _ k: CGFloat) -> some View {
-        HStack(alignment: .center, spacing: 6 * k) {
+        let vs = f.voltas
+        let ts = vs.filter { $0.valida }.compactMap(\.tempoS)
+        let lo = ts.min(), hi = ts.max()
+        let melhor = lo.flatMap { l in vs.first { $0.valida && $0.tempoS == l } }?.n
+        func alt(_ v: Frenagem.Volta) -> CGFloat {
+            guard let tv = v.tempoS, let lo, let hi else { return 1 }
+            if hi == lo { return tv == lo ? 0.6 : 1 }
+            return CGFloat(max(0.2, min(1, 0.35 + 0.65 * (tv - lo) / (hi - lo))))
+        }
+        let vSel = vs.first { $0.n == sel }
+        // .frx-faixa: max-width 48% da linha, barrinha de 12 px (afina até 3 px), vão de 2 px
+        let n = CGFloat(max(1, vs.count)), maxW = 0.48 * (TelaFrenagem.largura - 80)
+        let barW = max(3, min(12, (maxW - 2 * (n - 1)) / n))
+        return HStack(alignment: .center, spacing: 10 * k) {
             Text("VOLTA ANALISADA").font(sans(9.5 * k, .semibold)).tracking(1.71 * k).foregroundColor(FR.texto(0.38))
                 .fixedSize()
-            ScrollViewReader { rolo in
-                ScrollView(.horizontal, showsIndicators: false) {
-                    HStack(spacing: 6 * k) {
-                        ForEach(f.voltas, id: \.n) { v in botaoVolta(v, t, sel, k).id(v.n) }
-                    }
-                    .padding(.vertical, 2 * k)
-                }
-                .onAppear { rolo.scrollTo(sel, anchor: .trailing) }
+            HStack(spacing: 6 * k) {
+                Circle().fill(vSel != nil && vSel?.n == melhor ? FR_VERDE : FR_LARANJA).frame(width: 8 * k, height: 8 * k)
+                Text(vSel.map { "V\($0.n) " + tempoVolta($0.tempoS) + ($0.valida ? "" : " · " + ($0.descarte ?? "descarte")) } ?? "—")
+                    .font(mono(12.5 * k, vSel?.valida == false ? .regular : .semibold)).lineLimit(1).fixedSize()
+                    .foregroundColor(vSel?.valida == false ? FR.texto(0.38) : FR.texto(1))
             }
+            .frame(minWidth: 150 * k, alignment: .leading)
+            .accessibilityIdentifier("frenagem-volta-sel")
+            HStack(alignment: .bottom, spacing: 2 * k) {
+                ForEach(vs, id: \.n) { v in barrinha(v, t, sel, melhor, alt(v), barW, k) }
+            }
+            .frame(height: 26 * k)
+            .accessibilityIdentifier("frenagem-faixa-voltas")
             legenda(t, k).fixedSize()
+            Spacer(minLength: 0)
         }
         .frame(height: 28 * k)
     }
 
-    private func botaoVolta(_ v: Frenagem.Volta, _ t: Frenagem.Trecho, _ sel: Int, _ k: CGFloat) -> some View {
-        let ativo = v.n == sel
-        let focado = foco == .volta(v.n)
-        let txt = "V\(v.n) " + tempoVolta(v.tempoS) + (v.valida ? "" : " · " + (v.descarte ?? "descarte"))
+    private func barrinha(_ v: Frenagem.Volta, _ t: Frenagem.Trecho, _ sel: Int, _ melhor: Int?, _ h: CGFloat, _ w: CGFloat, _ k: CGFloat) -> some View {
+        let ativo = v.n == sel, focado = foco == .volta(v.n), eMelhor = v.n == melhor
+        let cor: Color = eMelhor ? FR_VERDE : ativo ? FR_LARANJA : !v.valida ? FR.texto(0.11) : focado ? FR.texto(0.55) : FR.texto(0.30)
+        let marca: Color? = t.melhorTempo?.volta == v.n ? FR.tempo : t.melhorSaida?.volta == v.n ? FR.saida : nil
         return Button { voltaSel = v.n } label: {
-            HStack(spacing: 6 * k) {
-                Circle().fill(corVolta(v.n, t, sel)).frame(width: 8 * k, height: 8 * k)
-                Text(txt).font(mono(12 * k, ativo ? .semibold : .regular)).lineLimit(1).fixedSize()
+            ZStack(alignment: .bottom) {
+                Color.clear
+                UnevenRoundedRectangle(topLeadingRadius: 2 * k, topTrailingRadius: 2 * k).fill(cor)
+                    .frame(height: 26 * k * h * 0.78)
+                    .overlay(UnevenRoundedRectangle(topLeadingRadius: 2 * k, topTrailingRadius: 2 * k)
+                        .stroke(focado ? FR.texto(1) : (ativo ? FR.sel : .clear), lineWidth: (focado ? 2 : 1.5) * k))
+                if let marca {
+                    Circle().fill(marca).frame(width: 4 * k, height: 4 * k).frame(maxHeight: .infinity, alignment: .top)
+                }
             }
-            .foregroundColor(ativo || focado ? FR.texto(1) : (v.valida ? FR.texto(0.62) : FR.texto(0.38)))
-            .padding(.vertical, 4 * k).padding(.horizontal, 10 * k)
-            .background(RoundedRectangle(cornerRadius: 6 * k).fill(focado ? FR.texto(0.05) : .clear))
-            .overlay(RoundedRectangle(cornerRadius: 6 * k)
-                .stroke(focado ? FR.texto(0.9) : (ativo ? FR.texto(0.55) : .clear), lineWidth: (focado ? 2 : 1) * k))
+            .frame(width: w * k, height: 26 * k)
         }
         .buttonStyle(EstiloSemPlaca())
         .focused($foco, equals: .volta(v.n))
+        .accessibilityIdentifier("frenagem-volta-\(v.n)")
     }
 
     private func legenda(_ t: Frenagem.Trecho, _ k: CGFloat) -> some View {

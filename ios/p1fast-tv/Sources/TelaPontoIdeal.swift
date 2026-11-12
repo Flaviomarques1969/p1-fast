@@ -1283,6 +1283,14 @@ private func voltasDaPisada(_ tp: PontoIdeal.Trecho, _ feitaV: Int?, _ M: ModoVo
     resto.sort()
     return VoltasPisada(cinco: cinco, ordem: frente + resto, extra: extra, modo: M)
 }
+/// a coluna estreita da Frenagem (320 px na TV; Flávio 12/11, stint de até 50 voltas): 5 melhores + 5 últimas + a FEITA eram até
+/// 11 colunas e os números colavam («124,6124,6»). Ali: as 5 melhores, a FEITA (a volta analisada) e a ÚLTIMA (pisadaEstreita da web).
+private func pisadaEstreita(_ tp: PontoIdeal.Trecho, _ feitaV: Int?) -> VoltasPisada {
+    let Q = voltasDaPisada(tp, feitaV, ModoVoltas(cinco: true, ultimas: false))
+    guard let u = tp.ultimas?.last, !Q.ordem.contains(u) else { return Q }
+    let nf = max(1, Q.cinco.count), frente = Array(Q.ordem.prefix(nf)), resto = (Array(Q.ordem.dropFirst(nf)) + [u]).sorted()
+    return VoltasPisada(cinco: Q.cinco, ordem: frente + resto, extra: Q.extra, modo: Q.modo)
+}
 private func papelDe(_ p: PontoIdeal.Passagem, _ Q: VoltasPisada, _ feitaV: Int?) -> String {
     p.melhor ? "melhor" : p.volta == feitaV ? "feita" : Q.cinco.contains(p.volta) ? "cinco" : "ultima"
 }
@@ -1577,11 +1585,13 @@ private struct CaixaCompromisso: View {
 /// 6 voltas os números vão enxutos para as colunas caberem.
 struct FaixaPassagens: View {
     let tp: PontoIdeal.Trecho, feitaV: Int?, comps: [Int], modo: ModoVoltas, k: CGFloat
+    /// a coluna estreita da Frenagem (12/11, stint de até 50 voltas): 5 melhores + a FEITA + a ÚLTIMA (pisadaEstreita da web)
+    var estreita = false
     var body: some View {
-        let Q = voltasDaPisada(tp, feitaV, modo), M = Q.modo
+        let Q = estreita ? pisadaEstreita(tp, feitaV) : voltasDaPisada(tp, feitaV, modo), M = Q.modo
         let ps = Q.ordem.compactMap { v in tp.passagens.first { $0.volta == v } }
         let validas = tp.validas ?? 0
-        let sub = !(validas > 5) ? "freou · saída · custo" : M.cinco && M.ultimas ? "5 melhores de \(validas) + últimas" : M.cinco ? "5 melhores de \(validas)" : "5 últimas + a melhor"
+        let sub = !(validas > 5) ? "freou · saída · custo" : estreita ? "5 melhores de \(validas) + a última" : M.cinco && M.ultimas ? "5 melhores de \(validas) + últimas" : M.cinco ? "5 melhores de \(validas)" : "5 últimas + a melhor"
         let denso = ps.count > 6
         return Caixa(k: k, padTopo: 11, padLado: 16, padBaixo: 9) {
             VStack(alignment: .leading, spacing: 5 * k) {
@@ -1732,6 +1742,9 @@ struct PainelRolagem: View {
     /// altura da linha e da barra das voltas da curva marcada (--rv-l / --rv-b da web; padrão 13 / 10). A Frenagem usa 33,5 / 25 (+35% e depois +50%):
     /// 12/11 ~01h30 (Flávio): «aumente o espaço vertical do voltas da 2 em 35% [...] reduzindo no rolagem o equivalente»
     var voltasLinha: CGFloat = 13, voltasBarra: CGFloat = 10
+    /// STINT LONGO (12/11, painel p1fast-50-voltas-0219 item 2 = A): as 3 linhas das voltas da curva marcada são MELHOR (a volta
+    /// de referência da curva), ANALISADA e ÚLTIMA (voltasComPapel da web). nil = as 3 mais recentes, como sempre (Ponto ideal).
+    var melhorV: Int? = nil, analisada: Int? = nil
     var body: some View {
         let tem = RL.map { $0.ok && !$0.porCurva.isEmpty } ?? false
         return Caixa(k: k) {
@@ -1800,7 +1813,7 @@ struct PainelRolagem: View {
                     .position(x: xT + X(RL.metaS) * tubo, y: g.size.height - rotulo / 2)
             }
         }
-        if let marcada { VoltasDaCurva(c: marcada, k: k, linha: voltasLinha, barra: voltasBarra) }
+        if let marcada { VoltasDaCurva(c: marcada, k: k, linha: voltasLinha, barra: voltasBarra, melhorV: melhorV, analisadaV: analisada) }
         let niveis = ["normal", "atencao", "perda"].filter { q in RL.porCurva.contains { $0.nivel == q } }
         let apontando: Text = RL.ponderada == true
             ? Text("   ▨ ").font(sans(11 * k)).foregroundColor(CI.t(0.45)) + Text("apontando na força lateral (não custa; perdendo velocidade conta)").font(sans(11 * k)).foregroundColor(CI.t3)
@@ -1819,6 +1832,37 @@ struct PainelRolagem: View {
 /// rolagem hachurada · acelerando; escala = a maior volta mostrada) e «custou X de Y s» na cor do nível. Só as
 /// VOLTAS_NA_ROLAGEM mais recentes (o título diz quantas são); volta sem fases medidas mostra o aviso no lugar da barra.
 private let VOLTAS_NA_ROLAGEM = 3
+/// quem entra nas 3 linhas e com que papel (voltasComPapel da web, 12/11): MELHOR (a volta de referência da curva, ou a de menor
+/// custo), ANALISADA (a escolhida em cima) e ÚLTIMA; volta com dois papéis ocupa uma linha só e a vaga sobra para a volta ANTERIOR
+/// à analisada (ou à última), depois a logo depois. A analisada sem rolagem medida nesta curva entra com `v` nil (o aviso). Sem
+/// analisada (nenhuma escolhida): as mais recentes, como sempre. Ordem na tela: MELHOR, ANTERIOR, ANALISADA, ÚLTIMA; empate pela volta.
+struct LinhaPapel { let v: CurvaInteira.Rolagem.Volta?; let volta: Int; var papeis: [String] }
+private let ORDEM_PAPEL = ["melhor", "anterior", "analisada", "ultima"]
+func voltasComPapel(_ vs: [CurvaInteira.Rolagem.Volta], _ melhorV: Int?, _ analisadaV: Int?, _ n: Int = VOLTAS_NA_ROLAGEM) -> [LinhaPapel] {
+    if vs.isEmpty && analisadaV == nil { return [] }
+    var linhas: [LinhaPapel] = []
+    func por(_ v: CurvaInteira.Rolagem.Volta?, _ papel: String, _ volta: Int? = nil) {
+        guard let q = v?.volta ?? volta else { return }
+        if let j = linhas.firstIndex(where: { $0.volta == q }) { linhas[j].papeis.append(papel) } else { linhas.append(LinhaPapel(v: v, volta: q, papeis: [papel])) }
+    }
+    let ult = vs.last
+    guard let analisadaV else {
+        for v in vs.suffix(n) { por(v, v.volta == ult?.volta ? "ultima" : "anterior") }
+        return linhas
+    }
+    let mel = vs.first { $0.volta == melhorV } ?? vs.min { ($0.custaS ?? .infinity) < ($1.custaS ?? .infinity) }
+    let ana = vs.first { $0.volta == analisadaV }
+    por(mel, "melhor"); por(ana, "analisada", ana == nil ? analisadaV : nil); por(ult, "ultima")
+    let base = ana ?? ult, k0 = base.flatMap { b in vs.firstIndex { $0.volta == b.volta } } ?? vs.count
+    var d = 1
+    while linhas.count < n && d < vs.count + 1 {
+        for k in [k0 - d, k0 + d] where linhas.count < n && k >= 0 && k < vs.count && !linhas.contains(where: { $0.volta == vs[k].volta }) { por(vs[k], "anterior") }
+        d += 1
+    }
+    let rank: (LinhaPapel) -> Int = { l in l.papeis.compactMap { ORDEM_PAPEL.firstIndex(of: $0) }.min() ?? 9 }
+    return linhas.sorted { rank($0) != rank($1) ? rank($0) < rank($1) : $0.volta < $1.volta }
+}
+private let PAPEL: [String: (String, Color)] = ["analisada": ("ANALISADA", CI.laranja), "melhor": ("MELHOR", CI.verde), "ultima": ("ÚLTIMA", CI.t1), "anterior": ("ANTERIOR", CI.t3)]
 /// as cores do gráfico de fases da Frenagem (FR_COR do mockup / FR de TelaFrenagem.swift, que é privado daquele arquivo)
 private enum FASE {
     static let pressao = (255.0, 92.0, 92.0), trail = (255.0, 179.0, 71.0), rolagem = (170.0, 176.0, 190.0)
@@ -1828,8 +1872,9 @@ private enum FASE {
 private struct VoltasDaCurva: View {
     let c: CurvaInteira.Rolagem.Curva, k: CGFloat
     var linha: CGFloat = 13, barra: CGFloat = 10
+    var melhorV: Int? = nil, analisadaV: Int? = nil
     var body: some View {
-        let vs = c.voltas ?? [], mostra = Array(vs.suffix(VOLTAS_NA_ROLAGEM))
+        let vs = c.voltas ?? [], linhas = voltasComPapel(vs, melhorV, analisadaV), mostra = linhas.compactMap(\.v)
         let soma: (CurvaInteira.Rolagem.Fases) -> Double = { ($0.chegando ?? 0) + ($0.pressao ?? 0) + ($0.trail ?? 0) + ($0.rolagem ?? 0) + ($0.acelerando ?? 0) }
         let tot = max(0.1, mostra.compactMap { $0.fases.map(soma) }.max() ?? 0)
         return VStack(alignment: .leading, spacing: 1 * k) {
@@ -1841,12 +1886,13 @@ private struct VoltasDaCurva: View {
                 // dia longo: o aviso do corte toma o lugar da legenda (.cif-rv-t.corte da web na TV 16:9)
                 if vs.count <= mostra.count { legendaFases().font(sans(10.5 * k)).lineLimit(1).minimumScaleFactor(0.7) }
             }
-            if mostra.isEmpty {
+            if linhas.isEmpty {
                 Text("sem volta válida com rolagem medida").font(sans(12 * k)).foregroundColor(CI.t3)
             }
-            ForEach(Array(mostra.enumerated()), id: \.offset) { _, v in
+            ForEach(Array(linhas.enumerated()), id: \.offset) { _, L in
                 HStack(spacing: 9 * k) {
-                    Text("V\(v.volta)").font(mono(11.5 * k, .semibold)).foregroundColor(v.ultima == true ? .white : CI.t2).frame(width: 24 * k, alignment: .leading)
+                    rotulo(L)
+                    if let v = L.v {
                     if let f = v.fases {
                         Barra(f: f, tot: tot, aG: max(0.35, min(1, abs(v.intensidadeG ?? 0) / 0.8)), k: k).frame(height: barra * k)
                     } else {
@@ -1854,11 +1900,27 @@ private struct VoltasDaCurva: View {
                     }
                     custou(v)
                         .font(sans(11.5 * k)).foregroundColor(CI.nivel(v.nivel)).lineLimit(1).fixedSize()
+                    } else {
+                        Text("sem rolagem medida nesta curva").font(sans(10.5 * k)).foregroundColor(CI.t3).lineLimit(1).frame(maxWidth: .infinity, alignment: .leading)
+                    }
                 }
                 .frame(height: linha * k)
             }
         }
         .padding(.top, 3 * k)
+    }
+    /// o papel da linha (o primeiro na ordem ANALISADA > MELHOR > ÚLTIMA > ANTERIOR, .cif-rv-p da web) e a volta
+    @ViewBuilder private func rotulo(_ L: LinhaPapel) -> some View {
+        let ultima = L.v?.ultima == true
+        if analisadaV != nil, let pp = ["analisada", "melhor", "ultima", "anterior"].first(where: { L.papeis.contains($0) }), let (nome, cor) = PAPEL[pp] {
+            HStack(spacing: 6 * k) {
+                Text(nome).font(sans(9.5 * k, .semibold)).tracking(1.14 * k).foregroundColor(cor).lineLimit(1).fixedSize().frame(width: 68 * k, alignment: .leading)
+                Text("V\(L.volta)").font(mono(11.5 * k, .semibold)).foregroundColor(ultima ? .white : CI.t2).lineLimit(1).fixedSize()
+            }
+            .frame(width: 104 * k, alignment: .leading)
+        } else {
+            Text("V\(L.volta)").font(mono(11.5 * k, .semibold)).foregroundColor(ultima ? .white : CI.t2).frame(width: 24 * k, alignment: .leading)
+        }
     }
     private func tituloVoltas(_ n: Int, _ m: Int) -> Text {
         // o que a web mostra na TV 16:9 (caixa estreita, .cif-x4 escondido): só o nome da curva, e «· 3 DE 29» no dia longo

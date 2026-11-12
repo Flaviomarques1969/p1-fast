@@ -195,7 +195,8 @@ console.log('\n4. gancho na aba Frenagem da TV (troca de quadros 11/11)');
 const mock = readFileSync(new URL('../_design-reference/mockup-command-box-vista-piloto.html', import.meta.url), 'utf8');
 const gancho = (src) => /import \{ botaoPlay \} from '\/web\/command-box\/curva-play-tela\.js';/.test(src) &&
   /\(iC >= 0 \? botaoPlay\(PGf, CIf, iC\) : botaoPlay\(null, null, 0\)\)/.test(src) && /htmlFrenagemPecas\(iC >= 0 \? CIf : null, iC, \{/.test(src)
-  && /var PGf = frenagem\.pagina\(\), CIf = PGf && Pf && Pf\.ok \? curvaInteiraDoPacote\(PGf, F, Pf\) : null;/.test(src);
+  // 12/11 (stint de até 50 voltas): o pacote pode vir com a volta analisada dentro da freada (curvaComVolta) — é o mesmo CIf
+  && /var PGf = frenagem\.pagina\(\), CIf = PGf && Pf && Pf\.ok \? (curvaComVolta\()?curvaInteiraDoPacote\(PGf, F, Pf\)(, sel\))? : null;/.test(src);
 t('a TV põe o botão na Frenagem com a MESMA página e o MESMO pacote que o formato da freada desenha ali', gancho(mock));
 t('controle: TV que passa outro pacote ao botão → REPROVA', !gancho(mock.replace('botaoPlay(PGf, CIf, iC)', 'botaoPlay(PGf, curvaInteiraDoPacote(PGf, F, Pf), iC)')));
 const { telaUnicaDoPonto, plantarNaVisaoPonto } = await import('./apoio-ponto-tela-unica.mjs');

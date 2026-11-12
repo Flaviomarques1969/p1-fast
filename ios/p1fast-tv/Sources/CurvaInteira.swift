@@ -68,6 +68,8 @@ struct CurvaInteira: Decodable {
         let i: Int; let nome: String; let ok: Bool; let motivo: String?
         let tipica: Pernas?; let elo: Elo?; let comparadas: [Int]?; let regra: Bool?; let validas: Int?
         let freada: Freada?; let ideal: Ideal?
+        /// a volta de referência da curva (a MELHOR do formato da freada; 12/11: a linha MELHOR das voltas da rolagem)
+        let refVolta: Int?
     }
     let ok: Bool
     let motivo: String?

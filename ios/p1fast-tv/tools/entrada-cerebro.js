@@ -27,7 +27,7 @@ import { VISOES, criarFreadasDaSessao, criarFrenagemDaSessao, criarPontoIdealDaS
 // TELA ÚNICA DO PONTO IDEAL (11/11, Flávio: «na tv box está uma versão antiga totalmente desatualizada»): a visão Ponto ideal da
 // TV do navegador virou a «Curva inteira» (commit 192b9f20f) — a MESMA conta, feita com a mesma página e a mesma Frenagem que
 // geraram o pacote do Ponto ideal (mockup, htmlPontoIdeal: curvaInteiraDoPacote(pagina, FRci, P)).
-import { curvaInteiraDoPacote } from '../../../web/command-box/cerebro/cerebro-curva-inteira.js';
+import { curvaInteiraDoPacote, curvaComVolta } from '../../../web/command-box/cerebro/cerebro-curva-inteira.js';
 // PLAY DA CURVA (11/11, Flávio ~11h27: «não é replay, é um play [...] 50 metros antes do ponto de entrada até 50 metros depois
 // do ponto de saída»): a MESMA conta da TV do navegador (playDoTrecho), sobre a MESMA página e o MESMO pacote da Curva inteira
 import { playDoTrecho } from '../../../web/command-box/cerebro/cerebro-curva-play.js';
@@ -105,17 +105,25 @@ function comVersao(casa) {
 // quando o pacote do Ponto ideal muda, e vai junto com ele em `curva` — o pacote do Ponto ideal segue idêntico ao da casa.
 // O PLAY (11/11) vai junto, feito sobre a MESMA página que gerou a Curva inteira.
 function comVersaoECurva(casa, frCasa) {
-  let visto = null, versao = 0, curva = null, play = null;
+  let visto = null, versao = 0, curva = null, play = null, pg = null;
   return {
     ler(cer, snap, versaoVista) {
       const p = casa.ler(cer, snap);
       if (p !== visto) {
         visto = p; versaoFrenagem += 1; versao = versaoFrenagem;
-        const pg = frCasa.pagina();
+        pg = frCasa.pagina();
         curva = curvaDe(pg, frCasa.ler(cer, snap), p);
         play = playDe(pg, curva);
       }
       return versaoVista === versao ? { versao } : { versao, pacote: p, curva, play };
+    },
+    /** STINT LONGO (12/11, painel p1fast-50-voltas-0219): a Curva inteira desta versão com a VOLTA ANALISADA dentro da freada
+     *  de cada curva (curvaComVolta, a MESMA da TV do navegador) e o PLAY dela. { versao, volta, mesma: true } quando a volta
+     *  já está comparada (nada a trocar); { versao, volta, curva, play } quando entrou. */
+    comVolta(volta) {
+      if (!curva) return { versao, volta, mesma: true };
+      const c2 = curvaComVolta(curva, volta);
+      return c2 === curva ? { versao, volta, mesma: true } : { versao, volta, curva: c2, play: playDe(pg, c2) };
     },
   };
 }
@@ -354,6 +362,12 @@ globalThis.P1TV = {
    *  (curvaInteiraDoPacote sobre a mesma página e a mesma Frenagem); play (11/11) = playDoTrecho de cada curva da Curva
    *  inteira, na mesma ordem; todos só vêm quando a versão é diferente de `versaoVista`. */
   ponto(agoraMs, versaoVista) { return JSON.stringify(pontoSessao.ler(cerebro, cerebro.snapshot(agoraMs), versaoVista)); },
+  /** A Curva inteira (da última versão entregue pela porta `ponto` — a da sessão ao vivo, ou a do replay quando ele está
+   *  ligado) com a VOLTA ANALISADA dentro da freada (12/11, stint de até 50 voltas): { versao, volta, mesma? , curva?, play? }. */
+  curvaComVolta(volta) {
+    const f = arquivo && arquivo.atual() ? fonteDoReplay() : null;
+    return JSON.stringify((f ? f.ponto : pontoSessao).comVolta(Number(volta)));
+  },
   /** As visões da TV na ordem dos botões (coluna da direita) — [{id, nome, tecla}] em texto JSON. */
   visoes() { return JSON.stringify(VISOES); },
   /** Mensagem 'sample' do canal (motor; payload em texto JSON). Só conta e guarda o último valor de cada canal. */

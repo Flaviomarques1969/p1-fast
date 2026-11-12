@@ -281,7 +281,8 @@ const ESTILO = '<style data-ci="estilo">' +
   ".cif-b.com-voltas .cif-rol-g{--rl:12px}.cif-b.com-voltas .cif-rol-pe-o,.cif-b.com-voltas .cif-rol-pe [data-ci='rol-apontando']{display:none}.cif-b.com-voltas .cif-topo{margin-bottom:3px}" +
   ".cif-b.com-voltas .cif-rol-n{font-size:12.5px;line-height:1}.cif-b.com-voltas .cif-rol-v{font-size:15px;line-height:1}.cif-b.com-voltas .cif-rol-k{line-height:1}.cif-b.com-voltas .cif-rol-t{height:10px}.cif-rv-q{font-size:12px;color:" + T3 + ";padding:2px 0}" +
   ".cif-rv-g{min-height:0;display:grid;grid-template-columns:auto minmax(0,1fr) auto;column-gap:9px;align-items:center}" +
-  ".cif-rv-v{font:600 11.5px " + MONO + ";color:" + T2 + "}.cif-rv-v.u{color:#fff}" +
+  ".cif-rv-v{font:600 11.5px " + MONO + ";color:" + T2 + ";white-space:nowrap}.cif-rv-v.u{color:#fff}" +
+  ".cif-rv-p{font:600 9.5px/1 'Inter','Helvetica Neue',sans-serif;letter-spacing:.12em;font-style:normal;margin-right:6px;display:inline-block;min-width:68px}" +
   ".cif-rv-b{display:flex;align-items:center;height:var(--rv-b,10px)}.cif-rv-b>i{display:block;height:100%;flex:none;margin-right:1px;border-radius:2px}" +
   ".cif-rv-b>em{font-style:normal;font-size:10.5px;color:" + T3 + ";white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.cif-rv-c{font-size:11.5px;white-space:nowrap;text-align:right}.cif-rv-c b{font:700 12.5px " + MONO + "}" +
   ".cif-rol-pe{display:flex;flex-wrap:wrap;gap:1px 14px;margin-top:3px;font-size:11px;line-height:1.35;color:" + T3 + "}.cif-rol-pe span{white-space:nowrap}" +
@@ -684,7 +685,7 @@ function resumo(C, iSel) {
  * faixa hachurada clara atrás dele vai até a rolagem TOTAL (medianaTotalS) — a diferença é o tempo rolando com o carro
  * apontando na força lateral (de propósito, sem custo). Escala = a maior rolagem total da tela.
  */
-function painelRolagem(RL, iSel, trechos) {
+function painelRolagem(RL, iSel, trechos, analisada) {
   const temRL = !!(RL && RL.ok && Array.isArray(RL.porCurva) && RL.porCurva.length);
   const comVoltas = temRL && RL.porCurva.some(c => c.i === iSel);
   let h = '<div class="cif cif-b' + (comVoltas ? ' com-voltas' : '') + '" data-ci="rolagem" data-ci-rol="' + (temRL ? 'ok' : 'vazio') + '"><div class="cif-topo"><span class="cif-tit">Rolagem<b>onde focar</b></span>' +
@@ -708,7 +709,8 @@ function painelRolagem(RL, iSel, trechos) {
   });
   // a meta atravessa todas as linhas, na coluna dos tubos; o nome dela fica numa linha própria embaixo
   h += '<span class="cif-rol-m" style="grid-row:1 / span ' + (N + 1) + '" data-ci="rol-meta" data-ci-rol-meta="' + RL.metaS + '"><i style="left:' + X(RL.metaS) + ';bottom:17px"></i><em style="left:' + X(RL.metaS) + '">meta ' + n(RL.metaS, 2) + ' s</em></span></div>';
-  h += voltasDaCurva(RL.porCurva.find(c => c.i === iSel));
+  const tSel = (trechos || []).find(t => t.i === iSel);
+  h += voltasDaCurva(RL.porCurva.find(c => c.i === iSel), tSel && tSel.ok ? tSel.refVolta : null, analisada);
   const niveis = [...new Set(RL.porCurva.map(c => c.nivel).filter(Boolean))];
   h += '<div class="cif-rol-pe" data-ci="rol-nota"><span class="cif-rol-pe-o">nem freando nem acelerando<span class="cif-x4"> · mediana das voltas válidas</span></span>' +
     (RL.ponderada ? '<span data-ci="rol-apontando"><b></b>apontando na força lateral<span class="cif-x5"> (não custa; perdendo velocidade conta)</span></span>' : '') +
@@ -724,28 +726,66 @@ function painelRolagem(RL, iSel, trechos) {
  * pressão, com a altura = a força · trail · rolagem hachurada · acelerando — as cores do gráfico da Frenagem) e o texto
  * «custou X de Y s» (X = a rolagem que custa, Y = a rolagem total) na cor do nível. Escala = a maior volta da curva.
  * Dia longo: só as VOLTAS_NA_ROLAGEM mais recentes cabem no quadro da TV, e o título diz quantas são.
+ * STINT LONGO (Flávio 12/11, painel p1fast-50-voltas-0219 item 2 = A: «3 linhas fixas, cada uma com seu papel»): as 3 linhas
+ * são MELHOR (a passagem de menor custo da curva, a MESMA «melhor» do formato da freada), ANALISADA (a volta escolhida em cima)
+ * e ÚLTIMA. Volta que tem dois papéis ocupa uma linha só e a vaga sobra para a volta ANTERIOR à analisada (ou à última); a
+ * analisada sem rolagem medida nesta curva aparece na vaga dela com o aviso. Sem analisada (nenhuma escolhida), as últimas.
  */
+const PAPEL = { analisada: ['ANALISADA', LARANJA], melhor: ['MELHOR', VERDE], ultima: ['ÚLTIMA', T1], anterior: ['ANTERIOR', T3] };
+const ORDEM_PAPEL = ['melhor', 'anterior', 'analisada', 'ultima'];
+/** quem entra nas 3 linhas e com que papel — [{ v (a volta do pacote, ou null), volta, papeis: [...] }] na ordem da tela */
+export function voltasComPapel(vs, melhorV, analisadaV, n = VOLTAS_NA_ROLAGEM) {
+  vs = (vs || []).filter(Boolean);
+  if (!vs.length && analisadaV == null) return [];
+  const linhas = [];
+  const pos = (volta) => linhas.find(l => l.volta === volta);
+  const por = (v, papel, volta) => { if (!v && volta == null) return; const x = pos(v ? v.volta : volta); if (x) x.papeis.push(papel); else linhas.push({ v: v || null, volta: v ? v.volta : volta, papeis: [papel] }); };
+  const ult = vs[vs.length - 1] || null;
+  const mel = vs.find(v => v.volta === melhorV) || (vs.length ? vs.reduce((a, b) => ((b.custaS ?? Infinity) < (a.custaS ?? Infinity) ? b : a)) : null);
+  if (analisadaV == null) {
+    // ninguém escolheu volta: as n mais recentes, como sempre foi
+    vs.slice(-n).forEach(v => por(v, v === ult ? 'ultima' : 'anterior'));
+    return linhas;
+  }
+  const ana = vs.find(v => v.volta === analisadaV) || null;
+  por(mel, 'melhor'); por(ana, 'analisada', ana ? null : analisadaV); por(ult, 'ultima');
+  // vaga que sobrou: a volta logo antes da analisada (ou da última), depois a logo depois
+  const base = ana || ult, k0 = base ? vs.indexOf(base) : vs.length;
+  for (let d = 1; linhas.length < n && d < vs.length + 1; d++) {
+    for (const k of [k0 - d, k0 + d]) if (linhas.length < n && k >= 0 && k < vs.length && !pos(vs[k].volta)) por(vs[k], 'anterior');
+  }
+  const rank = (l) => Math.min(...l.papeis.map(q => ORDEM_PAPEL.indexOf(q)));
+  return linhas.sort((a, b) => rank(a) - rank(b) || a.volta - b.volta);
+}
 export const VOLTAS_NA_ROLAGEM = 3;
 const FASES = [['chegando', 'rgba(245,240,224,.10)'], ['pressao', 'rgba(255,92,92,.85)'], ['trail', 'rgba(255,179,71,.7)'], ['rolagem', null], ['acelerando', 'rgba(91,211,138,.45)']];
-function voltasDaCurva(c) {
+function voltasDaCurva(c, melhorV, analisadaV) {
   if (!c) return '';
-  const vs = (c.voltas || []).filter(Boolean), mostra = vs.slice(-VOLTAS_NA_ROLAGEM);
+  const vs = (c.voltas || []).filter(Boolean), linhas = voltasComPapel(vs, melhorV, analisadaV), mostra = linhas.filter(l => l.v).map(l => l.v);
   let h = '<div class="cif-rv" data-ci="rol-voltas" data-ci-rol-voltas-curva="' + c.i + '" data-ci-rol-voltas-n="' + vs.length + '">' +
     // na TV 16:9 (caixa estreita) o «Voltas da» e o «últimas» saem (.cif-x4) e o nome encolhe com «…» antes da legenda
     // dia longo: o aviso do corte toma o lugar da legenda das fases (as mesmas cores do gráfico da Frenagem) e o
     // nome da curva fica inteiro (medido 11/11: com a legenda, «RETA OPOSTA» virava «RE…»)
     '<div class="cif-rv-t' + (vs.length > mostra.length ? ' corte' : '') + '"><span class="cif-rot cif-rv-n"><span class="cif-x4">Voltas da </span><b>' + esc(curto(c.nome)) + '</b></span>' +
-      (vs.length > mostra.length ? '<em class="cif-rot" data-ci="rol-voltas-corte">· ' + mostra.length + '<span class="cif-x4"> últimas</span> de ' + vs.length + '</em>' : '') +
+      (vs.length > mostra.length ? '<em class="cif-rot" data-ci="rol-voltas-corte">· ' + mostra.length + (analisadaV == null ? '<span class="cif-x4"> últimas</span>' : '') + ' de ' + vs.length + '</em>' : '') +
     '<span class="cif-rv-k">' +
       '<span><i style="background:rgba(255,92,92,.85)"></i>pressão</span><span><i style="background:rgba(255,179,71,.7)"></i>trail</span><span><i class="rolagem"></i>rolando</span><span><i style="background:rgba(91,211,138,.45)"></i>acelerando</span></span></div>';
-  if (!mostra.length) return h + '<div class="cif-rv-q" data-ci="rol-voltas-vazio">sem volta válida com rolagem medida</div></div>';
+  if (!linhas.length) return h + '<div class="cif-rv-q" data-ci="rol-voltas-vazio">sem volta válida com rolagem medida</div></div>';
   const soma = (f) => FASES.reduce((s, q) => s + (f[q[0]] || 0), 0);
   const tot = Math.max(0.1, ...mostra.map(v => (v.fases ? soma(v.fases) : 0)));
   // altura da linha e da barra por variável (--rv-l / --rv-b; padrão 13 / 10): a Frenagem da TV usa 20 / 15 (12/11, bloco +35%)
-  h += '<div class="cif-rv-g" style="grid-template-rows:repeat(' + mostra.length + ',var(--rv-l,13px))">';
-  mostra.forEach(v => {
+  h += '<div class="cif-rv-g" style="grid-template-rows:repeat(' + linhas.length + ',var(--rv-l,13px))">';
+  linhas.forEach(L => {
+    // o papel da linha (o primeiro na ordem ANALISADA > MELHOR > ÚLTIMA > ANTERIOR) e a volta
+    const pp = ['analisada', 'melhor', 'ultima', 'anterior'].find(q => L.papeis.includes(q)), [nome, corP] = PAPEL[pp];
+    const rot = (analisadaV != null ? '<em class="cif-rv-p" style="color:' + corP + '" data-ci-rol-papel="' + L.papeis.join(' ') + '">' + nome + '</em>' : '');
+    if (!L.v) {
+      h += '<span class="cif-rv-v" data-ci-rol-volta="' + L.volta + '">' + rot + 'V' + L.volta + '</span><span class="cif-rv-b"><em data-ci="rol-volta-sem-rolagem">sem rolagem medida nesta curva</em></span><span class="cif-rv-c"></span>';
+      return;
+    }
+    const v = L.v;
     const cor = NIVEL[v.nivel] || T2, aG = Math.max(0.35, Math.min(1, Math.abs(v.intensidadeG || 0) / 0.8));
-    h += '<span class="cif-rv-v' + (v.ultima ? ' u' : '') + '" data-ci-rol-volta="' + v.volta + '">V' + v.volta + '</span><span class="cif-rv-b">' + (!v.fases ? '<em data-ci="rol-volta-sem-fases">sem tempo por fase medido</em>' :
+    h += '<span class="cif-rv-v' + (v.ultima ? ' u' : '') + '" data-ci-rol-volta="' + v.volta + '">' + rot + 'V' + v.volta + '</span><span class="cif-rv-b">' + (!v.fases ? '<em data-ci="rol-volta-sem-fases">sem tempo por fase medido</em>' :
       FASES.map(([q, fundo]) => {
         const w = (v.fases[q] || 0) / tot * 100; if (w <= 0) return '';
         return '<i class="' + q + '" data-ci-fase="' + q + '" style="width:' + w.toFixed(2) + '%' + (fundo ? ';background:' + fundo : '') + (q === 'pressao' ? ';height:' + (aG * 100).toFixed(0) + '%' : '') + '"></i>';
@@ -791,6 +831,13 @@ function voltasDaPisada(tp, feitaV, modo) {
   if (extra != null) resto.push(extra);
   resto.sort((a, b) => a - b);
   return { cinco, ult, ordem: frente.concat(resto), extra, modo: M };
+}
+/** a coluna estreita da Frenagem (320 px na TV; Flávio 12/11, stint de até 50 voltas): 5 melhores + 5 últimas + a FEITA
+ *  eram até 11 colunas e os números colavam («124,6124,6»). Ali: as 5 melhores, a FEITA (a volta analisada) e a ÚLTIMA. */
+function pisadaEstreita(tp, feitaV) {
+  const Q = voltasDaPisada(tp, feitaV, { cinco: true, ultimas: false }), ult = tp.ultimas || [], u = ult[ult.length - 1];
+  if (u != null && !Q.ordem.includes(u)) { const frente = Q.ordem.slice(0, (Q.cinco || []).length || 1), resto = Q.ordem.slice(frente.length).concat([u]).sort((a, b) => a - b); Q.ordem = frente.concat(resto); }
+  return Q;
 }
 const papelDe = (p, Q, feitaV) => (p.melhor ? 'melhor' : p.volta === feitaV ? 'feita' : Q.cinco.includes(p.volta) ? 'cinco' : 'ultima');
 
@@ -982,9 +1029,9 @@ function caixaCompromisso(tp, feitaV, modo) {
  * saídas de 5 letras («101,6») ficavam a 3,4 px uma da outra (meia letra) e passavam 0,6 px da própria casa. As unidades
  * seguem nos dois gráficos logo acima (m × s · km/h). As voltas comparadas no sólido são botões da FEITA.
  */
-function faixaPassagens(tp, feitaV, comps, modo) {
-  const Q = voltasDaPisada(tp, feitaV, modo), ps = Q.ordem.map((v) => (tp.passagens || []).find((p) => p.volta === v)).filter(Boolean), M = Q.modo;
-  const sub = !(tp.validas > 5) ? 'freou · saída · custo' : M.cinco && M.ultimas ? '5 melhores de ' + tp.validas + ' + últimas' : M.cinco ? '5 melhores de ' + tp.validas : '5 últimas + a melhor';
+function faixaPassagens(tp, feitaV, comps, modo, estreita) {
+  const Q = estreita ? pisadaEstreita(tp, feitaV) : voltasDaPisada(tp, feitaV, modo), ps = Q.ordem.map((v) => (tp.passagens || []).find((p) => p.volta === v)).filter(Boolean), M = Q.modo;
+  const sub = !(tp.validas > 5) ? 'freou · saída · custo' : estreita ? '5 melhores de ' + tp.validas + ' + a última' : M.cinco && M.ultimas ? '5 melhores de ' + tp.validas + ' + últimas' : M.cinco ? '5 melhores de ' + tp.validas : '5 últimas + a melhor';
   const tit = '<span class="cif-tit">Passagens<b>' + sub + '</b></span>';
   if (!ps.length) return semPisada('tab', tit, 'Sem passagem medida nesta curva.');
   const denso = ps.length > 6, cel = (qual, p, txt, cls) => '<span class="' + (cls || '') + '" data-ci-t' + qual + '="' + p.volta + '">' + txt + '</span>';
@@ -1112,8 +1159,8 @@ export function htmlFrenagemPecas(C, i, ctx) {
   return {
     estilo: vazio.estilo,
     freada: t.ok ? caixaFreada(t, feitaPedida) : '<div class="cif" data-ci="freada" data-ci-feita-volta=""><div class="cif-topo"><span class="cif-tit">Formato da freada<b>' + esc(t.nome) + '</b></span></div>' + semT + '</div>',
-    rolagem: painelRolagem(C.rolagem, t.i, C.trechos),
-    passagens: tp ? faixaPassagens(tp, feitaV, R ? R.comps.map((p) => p.volta) : [], modo) : semPisada('tab', '<span class="cif-tit">Passagens</span>', 'Sem passagem medida nesta curva.'),
+    rolagem: painelRolagem(C.rolagem, t.i, C.trechos, ctx && ctx.feita != null ? ctx.feita : null),
+    passagens: tp ? faixaPassagens(tp, feitaV, R ? R.comps.map((p) => p.volta) : [], modo, true) : semPisada('tab', '<span class="cif-tit">Passagens</span>', 'Sem passagem medida nesta curva.'),
   };
 }
 

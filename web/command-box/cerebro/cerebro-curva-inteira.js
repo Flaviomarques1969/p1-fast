@@ -291,13 +291,21 @@ export function analisarCurvaInteira(pagina, frenagem, ponto) {
     };
     const refP = passagens.find(p => p.ref);
     const series = [refP, ...comparadas].filter(Boolean).map(serieDe);
-    trechos.push({ ...base, ok: true, motivo: null,
+    const novo = { ...base, ok: true, motivo: null,
       refVolta: t.melhor.volta, refTotalS: r3(ref.total), refPernasS: { freada: r3(ref.freada), meio: r3(ref.meio), saida: r3(ref.saida) },
       limites: { iniM: r1(iniM), soltouM: r1(mSoltou), retomadaM: r1(mRet), fimM: r1(jRef.fimM) },
       marcosRef, difMarcos: dm, validas: passagens.length, comparadas: comparadas.map(p => p.volta),
       regra: passagens.length >= MIN_TENDENCIA, faltam: Math.max(0, MIN_TENDENCIA - passagens.length),
       tipica, elo, mapa, series, freada: freadaDoTrecho(tf, pfRef, comparadas.map(p => p.volta)), ideal: idealDoTrecho(t.gIdeal),
-      passagens: passagens.map(({ _j, ...p }) => p) });
+      passagens: passagens.map(({ _j, ...p }) => p) };
+    // STINT LONGO (Flávio 12/11, painel p1fast-50-voltas-0219): a freada compara só as MELHORES_NA_TELA últimas; a volta
+    // analisada mais antiga que elas entra sob pedido (curvaComVolta), sem levar as 50 no pacote (medido: ~6,4 KB por volta e
+    // curva). Propriedade escondida: não vai no JSON nem na cópia {...t}.
+    const validasAqui = new Set(passagens.filter(p => !p.ref).map(p => p.volta)), comps = comparadas.map(p => p.volta);
+    Object.defineProperty(novo, '_validas', { enumerable: false, value: validasAqui });
+    Object.defineProperty(novo, '_comVolta', { enumerable: false, value: (volta) => (validasAqui.has(volta)
+      ? freadaDoTrecho(tf, pfRef, [...new Set([...comps, volta])].sort((a, b) => a - b)) : null) });
+    trechos.push(novo);
   }
   const bons = trechos.filter(t => t.ok && t.tipica);
   const soma = bons.length ? { n: bons.length, ...Object.fromEntries([...PERNAS, 'total'].map(q => [q, r3(bons.reduce((s, t) => s + t.tipica[q], 0))])) } : null;
@@ -321,4 +329,24 @@ export function curvaInteiraDoPacote(pagina, frenagem, ponto) {
   return pacote;
 }
 
-export default { analisarCurvaInteira, curvaInteiraDoPacote, PERNAS, NOME_DA_PERNA, TOP, PASSO_SERIE_M, FREADA_ANTES_M, FREADA_DEPOIS_M, FILTRO_LEITURAS };
+/**
+ * A Curva inteira com a VOLTA ANALISADA dentro da freada de cada curva (Flávio 12/11, painel p1fast-50-voltas-0219: o stint
+ * pode ter até 50 voltas). A freada traz só as MELHORES_NA_TELA últimas passagens; volta analisada mais antiga fazia a FEITA
+ * cair na última sem avisar. Aqui ela entra (junto com as últimas, em ordem de volta) em cada curva onde é passagem válida.
+ * Devolve o MESMO pacote quando nada muda (volta já comparada, de referência, descartada ou sem pacote); senão uma cópia,
+ * guardada por pacote e volta (a tela pede a cada repintura).
+ */
+const memoVolta = new WeakMap();
+export function curvaComVolta(C, volta) {
+  if (!C || !C.ok || !Array.isArray(C.trechos) || volta == null) return C;
+  const falta = (t) => t.ok && t.freada && t._validas instanceof Set && t._validas.has(volta) && !t.freada.passagens.some(p => p.volta === volta);
+  let porVolta = memoVolta.get(C);
+  if (porVolta && porVolta.has(volta)) return porVolta.get(volta);
+  const precisa = C.trechos.some(falta);
+  const out = precisa ? { ...C, trechos: C.trechos.map(t => { if (!falta(t)) return t; const fr = t._comVolta(volta); return fr ? { ...t, freada: fr } : t; }) } : C;
+  if (!porVolta) { porVolta = new Map(); memoVolta.set(C, porVolta); }
+  porVolta.set(volta, out);
+  return out;
+}
+
+export default { analisarCurvaInteira, curvaInteiraDoPacote, curvaComVolta, PERNAS, NOME_DA_PERNA, TOP, PASSO_SERIE_M, FREADA_ANTES_M, FREADA_DEPOIS_M, FILTRO_LEITURAS };

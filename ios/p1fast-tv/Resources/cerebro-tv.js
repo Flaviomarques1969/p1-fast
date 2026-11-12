@@ -1,5 +1,5 @@
 // GERADO por ios/p1fast-tv/tools/empacotar-cerebro.mjs — NÃO EDITAR À MÃO.
-// impressao-da-fonte: 69eafc181be3d21f
+// impressao-da-fonte: b86406f046f140e9
 // fontes (51): ios/p1fast-tv/tools/entrada-cerebro.js, ios/p1fast-tv/tools/replay-do-app.js, src/domain/geo.js, src/domain/velocidade.js, web/cockpit/arquivo-sessoes.js, web/cockpit/catalogo-treinos.js, web/cockpit/cockpit-state.js, web/cockpit/geo.js, web/cockpit/gps-fonte-unica.js, web/cockpit/historico-velocidades.js, web/cockpit/mensagens-pedagogicas.js, web/cockpit/pista-brasilia-commandbox.js, web/cockpit/pista-oficial-brasilia.js, web/cockpit/supabase-config.js, web/cockpit/trecho-detector.js, web/cockpit/treino-stint.js, web/cockpit/velocidade.js, web/command-box/cerebro/barra-freada.js, web/command-box/cerebro/catalogo-replay.js, web/command-box/cerebro/cerebro-curva-inteira.js, web/command-box/cerebro/cerebro-curva-play.js, web/command-box/cerebro/cerebro-freadas.js, web/command-box/cerebro/cerebro-frenagem-custo.js, web/command-box/cerebro/cerebro-frenagem-trecho.js, web/command-box/cerebro/cerebro-gps-tv.js, web/command-box/cerebro/cerebro-pagina-volta.js, web/command-box/cerebro/cerebro-replay.js, web/command-box/cerebro/cerebro-tv-blocos-gps.js, web/command-box/cerebro/cerebro-tv-sinal.js, web/command-box/cerebro/cerebro-tv-visoes.js, web/command-box/cerebro/chegada-gps.js, web/command-box/cerebro/comparacao-replay.js, web/command-box/cerebro/delta-trecho-historico.js, web/command-box/cerebro/freadas-mapa.js, web/command-box/cerebro/frenagem-outras-sessoes.js, web/command-box/cerebro/hora-do-gps.js, web/command-box/cerebro/lado-do-g.js, web/command-box/cerebro/ponto-escolhido.js, web/command-box/cerebro/ponto-recente.js, web/command-box/cerebro/traseira-giro.js, web/command-box/cerebro/trecho-dourado.js, web/command-box/cerebro/trechos-volta.js, web/command-box/cerebro/troca-marcha-g.js, web/command-box/cerebro/velocidades-extremas.js, web/command-box/cerebro/volta-sozinha.js, web/command-box/pista-cb-polyline.js, web/command-box/replay-escolha.js, web/command-box/replay-tv.js, web/command-box/tipos-curva-brasilia.js, web/command-box/trechos-brasilia.js, web/command-box/video-tv.js
 (() => {
   var __defProp = Object.defineProperty;
@@ -5281,7 +5281,7 @@
       };
       const refP = passagens.find((p) => p.ref);
       const series = [refP, ...comparadas].filter(Boolean).map(serieDe);
-      trechos.push({
+      const novo2 = {
         ...base,
         ok: true,
         motivo: null,
@@ -5302,7 +5302,11 @@
         freada: freadaDoTrecho(tf, pfRef, comparadas.map((p) => p.volta)),
         ideal: idealDoTrecho(t.gIdeal),
         passagens: passagens.map(({ _j, ...p }) => p)
-      });
+      };
+      const validasAqui = new Set(passagens.filter((p) => !p.ref).map((p) => p.volta)), comps = comparadas.map((p) => p.volta);
+      Object.defineProperty(novo2, "_validas", { enumerable: false, value: validasAqui });
+      Object.defineProperty(novo2, "_comVolta", { enumerable: false, value: (volta) => validasAqui.has(volta) ? freadaDoTrecho(tf, pfRef, [.../* @__PURE__ */ new Set([...comps, volta])].sort((a, b) => a - b)) : null });
+      trechos.push(novo2);
     }
     const bons = trechos.filter((t) => t.ok && t.tipica);
     const soma = bons.length ? { n: bons.length, ...Object.fromEntries([...PERNAS, "total"].map((q) => [q, r311(bons.reduce((s, t) => s + t.tipica[q], 0))])) } : null;
@@ -5329,6 +5333,25 @@
     const pacote = analisarCurvaInteira(pagina, frenagem, ponto2);
     memo.set(ponto2, { fr: frenagem, pacote });
     return pacote;
+  }
+  var memoVolta = /* @__PURE__ */ new WeakMap();
+  function curvaComVolta(C, volta) {
+    if (!C || !C.ok || !Array.isArray(C.trechos) || volta == null) return C;
+    const falta = (t) => t.ok && t.freada && t._validas instanceof Set && t._validas.has(volta) && !t.freada.passagens.some((p) => p.volta === volta);
+    let porVolta = memoVolta.get(C);
+    if (porVolta && porVolta.has(volta)) return porVolta.get(volta);
+    const precisa = C.trechos.some(falta);
+    const out = precisa ? { ...C, trechos: C.trechos.map((t) => {
+      if (!falta(t)) return t;
+      const fr = t._comVolta(volta);
+      return fr ? { ...t, freada: fr } : t;
+    }) } : C;
+    if (!porVolta) {
+      porVolta = /* @__PURE__ */ new Map();
+      memoVolta.set(C, porVolta);
+    }
+    porVolta.set(volta, out);
+    return out;
   }
 
   // web/command-box/cerebro/cerebro-curva-play.js
@@ -7404,7 +7427,7 @@
     };
   }
   function comVersaoECurva(casa, frCasa) {
-    let visto = null, versao = 0, curva = null, play = null;
+    let visto = null, versao = 0, curva = null, play = null, pg = null;
     return {
       ler(cer, snap, versaoVista) {
         const p = casa.ler(cer, snap);
@@ -7412,11 +7435,19 @@
           visto = p;
           versaoFrenagem += 1;
           versao = versaoFrenagem;
-          const pg = frCasa.pagina();
+          pg = frCasa.pagina();
           curva = curvaDe(pg, frCasa.ler(cer, snap), p);
           play = playDe(pg, curva);
         }
         return versaoVista === versao ? { versao } : { versao, pacote: p, curva, play };
+      },
+      /** STINT LONGO (12/11, painel p1fast-50-voltas-0219): a Curva inteira desta versão com a VOLTA ANALISADA dentro da freada
+       *  de cada curva (curvaComVolta, a MESMA da TV do navegador) e o PLAY dela. { versao, volta, mesma: true } quando a volta
+       *  já está comparada (nada a trocar); { versao, volta, curva, play } quando entrou. */
+      comVolta(volta) {
+        if (!curva) return { versao, volta, mesma: true };
+        const c2 = curvaComVolta(curva, volta);
+        return c2 === curva ? { versao, volta, mesma: true } : { versao, volta, curva: c2, play: playDe(pg, c2) };
       }
     };
   }
@@ -7632,6 +7663,12 @@
      *  inteira, na mesma ordem; todos só vêm quando a versão é diferente de `versaoVista`. */
     ponto(agoraMs, versaoVista) {
       return JSON.stringify(pontoSessao.ler(cerebro, cerebro.snapshot(agoraMs), versaoVista));
+    },
+    /** A Curva inteira (da última versão entregue pela porta `ponto` — a da sessão ao vivo, ou a do replay quando ele está
+     *  ligado) com a VOLTA ANALISADA dentro da freada (12/11, stint de até 50 voltas): { versao, volta, mesma? , curva?, play? }. */
+    curvaComVolta(volta) {
+      const f = arquivo && arquivo.atual() ? fonteDoReplay() : null;
+      return JSON.stringify((f ? f.ponto : pontoSessao).comVolta(Number(volta)));
     },
     /** As visões da TV na ordem dos botões (coluna da direita) — [{id, nome, tecla}] em texto JSON. */
     visoes() {

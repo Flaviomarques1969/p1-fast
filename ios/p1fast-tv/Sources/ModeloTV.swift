@@ -35,7 +35,19 @@ final class ModeloTV: ObservableObject {
     /// outra origem (último dia gravado, uma data, TODAS)
     @Published private(set) var pontoVivo: PontoIdeal?
     private var pontoRecente: PontoIdeal?
-    @Published private(set) var curvaViva: CurvaInteira?
+    @Published private(set) var curvaViva: CurvaInteira? {
+        // pacote novo da sessão: a curva da volta analisada era da versão velha — sai e é pedida de novo (no próximo giro, com
+        // `versaoPonto` já trocada)
+        didSet { voltaMesmaNaVersao = nil; if curvaDaVolta != nil { curvaDaVolta = nil }; if voltaPedida != nil { DispatchQueue.main.async { [weak self] in self?.repedirCurvaDaVolta() } } }
+    }
+    /// STINT LONGO (12/11, painel p1fast-50-voltas-0219): a Curva inteira da sessão com a VOLTA ANALISADA da Frenagem dentro da
+    /// freada (a freada traz só as 5 últimas passagens; volta mais antiga fazia a FEITA cair na última). nil = a volta já estava
+    /// comparada (a tela usa `curvaViva`) ou ainda não chegou. `versao` = a versão do pacote em que ela foi feita.
+    struct CurvaDaVolta { let volta: Int; let versao: Int; let curva: CurvaInteira }
+    @Published private(set) var curvaDaVolta: CurvaDaVolta?
+    /// a volta que a Frenagem pediu (nil = nenhuma) e se a resposta dela é «mesma» (nada a trocar) nesta versão
+    private var voltaPedida: Int?
+    private var voltaMesmaNaVersao: Int?
     /// a Frenagem que acompanha o Ponto ideal na tela (os 2 gráficos de ponto, 11/11 ~23h): a do dia/da escolha (enxuta);
     /// nil = a da sessão (`frenagem`)
     @Published private(set) var frenagemDoPonto: Frenagem?
@@ -352,6 +364,28 @@ final class ModeloTV: ObservableObject {
             // só redesenha na hora quando chegou pacote novo (senão o próximo lerVisao, 0,5 s, pega; nunca laço)
             if chegou, self.visao == "ponto", self.replay == nil, let c = self.cerebro { self.lerPontoVivoOuRecente(c) }
         }
+    }
+
+    /// A Frenagem pede a Curva inteira com a volta analisada dentro (12/11, stint longo): ao vivo no cérebro da tela, no replay no
+    /// motor de fundo (o cérebro do replay). A volta que já está comparada responde «mesma» e a tela segue com `curvaViva`.
+    func pedirCurvaDaVolta(_ v: Int?) {
+        guard v != voltaPedida else { return }
+        voltaPedida = v
+        voltaMesmaNaVersao = nil
+        if v == nil || (curvaDaVolta.map { $0.volta != v } ?? false) { curvaDaVolta = nil }
+        repedirCurvaDaVolta()
+    }
+    private func repedirCurvaDaVolta() {
+        guard let v = voltaPedida, let versao = versaoPonto, curvaViva != nil else { return }
+        if let cv = curvaDaVolta, cv.volta == v, cv.versao == versao { return }
+        if voltaMesmaNaVersao == versao { return }
+        let guardar: (RespostaCurvaVolta?) -> Void = { [weak self] r in
+            guard let self, let r, r.volta == self.voltaPedida, r.versao == self.versaoPonto else { return }
+            if r.mesma || r.curva == nil { self.voltaMesmaNaVersao = r.versao; if self.curvaDaVolta != nil { self.curvaDaVolta = nil } }
+            else if let c = r.curva { self.curvaDaVolta = CurvaDaVolta(volta: r.volta, versao: r.versao, curva: c) }
+        }
+        if replay != nil { arquivo?.curvaComVolta(v) { r in guardar(r) } }
+        else if let c = cerebro { guardar(c.curvaComVolta(v)) }
     }
 
     /// Resposta do ponto ideal (replay) — a mesma regra de guardarFrenagem.

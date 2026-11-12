@@ -245,6 +245,24 @@ struct RespostaPonto: Decodable {
     }
 }
 
+/// Resposta da porta P1TV.curvaComVolta (12/11, painel p1fast-50-voltas-0219: stint de até 50 voltas): a Curva inteira da
+/// última versão com a VOLTA ANALISADA dentro da freada de cada curva — a freada traz só as 5 últimas passagens e a FEITA
+/// caía na última sem avisar. `mesma` = a volta já estava comparada (a tela segue com a curva que tem).
+struct RespostaCurvaVolta: Decodable {
+    let versao: Int
+    let volta: Int
+    let mesma: Bool
+    let curva: CurvaInteira?
+    enum Chave: String, CodingKey { case versao, volta, mesma, curva, play }
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: Chave.self)
+        versao = try c.decode(Int.self, forKey: .versao)
+        volta = try c.decode(Int.self, forKey: .volta)
+        mesma = (try? c.decodeIfPresent(Bool.self, forKey: .mesma)) ?? false
+        curva = curvaComPlay(c, .curva, .play)
+    }
+}
+
 /// A Curva inteira com o PLAY da mesma resposta guardado dentro (11/11). Play que não dá para ler não derruba a Curva inteira:
 /// a tela fica sem o botão PLAY.
 private func curvaComPlay<K: CodingKey>(_ c: KeyedDecodingContainer<K>, _ kc: K, _ kp: K) -> CurvaInteira? {
@@ -665,6 +683,11 @@ final class Cerebro {
     func ponto(agoraMs: Double, versao: Int?) -> RespostaPonto? {
         let v: Any = versao.map { $0 as Any } ?? NSNull()
         return decodificar(RespostaPonto.self, p1tv.invokeMethod("ponto", withArguments: [agoraMs, v]))
+    }
+
+    /// A Curva inteira da sessão com a volta analisada dentro da freada (12/11, stint longo).
+    func curvaComVolta(_ volta: Int) -> RespostaCurvaVolta? {
+        decodificar(RespostaCurvaVolta.self, p1tv.invokeMethod("curvaComVolta", withArguments: [volta]))
     }
 
     /// As visões (botões da coluna da direita), na ordem da TV do navegador.

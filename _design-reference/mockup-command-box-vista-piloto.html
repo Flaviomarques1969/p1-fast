@@ -10302,10 +10302,23 @@ html,body{
     border:1px solid transparent;}
   .frx-trechos button:hover,.frx-voltas button:hover{background:rgba(245,240,224,.05);}
   .frx-trechos button.sel{background:rgba(212,175,55,.14);border-color:var(--gold-2);color:var(--gold-1);font-weight:600;}
-  .frx-voltas{display:flex;align-items:center;gap:6px;flex-wrap:wrap;}
-  .frx-voltas button{display:inline-flex;align-items:center;gap:6px;font:12px 'JetBrains Mono','SF Mono',Menlo,monospace;}
-  .frx-voltas button.sel{border-color:rgba(245,240,224,.55);color:var(--text-1);font-weight:600;}
-  .frx-voltas button.desc{color:var(--text-3);}
+  /* STINT LONGO (Flávio 12/11, painel p1fast-50-voltas-0219 item 1 = A): as voltas viram uma FAIXA DE BARRINHAS numa linha
+     só — uma por volta, altura pelo tempo da volta (a mais rápida válida é a mais baixa e verde; descartada = cinza), a
+     analisada em laranja (a cor da FEITA do formato) e escrita por extenso ao lado. Ponto ouro/azul em cima = melhor tempo /
+     melhor saída no trecho (a legenda da direita). Cabem ~80 voltas antes de a barra afinar abaixo de 3 px. */
+  .frx-voltas{display:flex;align-items:center;gap:10px;flex-wrap:nowrap;min-height:28px;}
+  .frx-vsel{flex:none;min-width:150px;display:inline-flex;align-items:center;gap:6px;font:600 12.5px 'JetBrains Mono','SF Mono',Menlo,monospace;color:var(--text-1);white-space:nowrap;}
+  .frx-vsel.desc{color:var(--text-3);font-weight:400;}
+  .frx-faixa{flex:0 0 auto;max-width:48%;min-width:0;display:flex;align-items:flex-end;gap:2px;height:26px;}
+  .frx-voltas .frx-leg{flex:0 1 auto;min-width:0;overflow:hidden;white-space:nowrap;}
+  .frx-faixa button.frx-b{all:unset;cursor:pointer;flex:0 1 auto;width:12px;min-width:3px;height:100%;position:relative;display:flex;align-items:flex-end;}
+  .frx-b::before{content:'';display:block;width:100%;height:calc(var(--h) * .78);background:rgba(245,240,224,.30);border-radius:2px 2px 0 0;}
+  .frx-b:hover::before{background:rgba(245,240,224,.55);}
+  .frx-b.desc::before{background:rgba(245,240,224,.11);}
+  .frx-b.melhor::before{background:#3FE08C;}
+  .frx-b.sel::before{background:#FF8C42;box-shadow:0 0 0 1.5px #F5F0E0;}
+  .frx-b.sel.melhor::before{background:#3FE08C;}
+  .frx-b>i{position:absolute;top:0;left:50%;width:4px;height:4px;margin-left:-2px;border-radius:50%;}
   .frx-leg{margin-left:auto;display:inline-flex;align-items:center;gap:6px;font-size:11.5px;color:var(--text-2);}
   .frx-leg i{display:inline-block;width:14px;height:3px;border-radius:2px;margin-left:10px;}
   .frx-meio{display:grid;grid-template-columns:1fr 384px;gap:16px;}
@@ -10413,7 +10426,7 @@ html,body{
 <script type="module">
   import { VISOES, visaoDe, visaoVizinha, criarFrenagemDaSessao, criarPontoIdealDaSessao, pontoIdealDoDia, fontesDoPontoDoDia, paginaDaSessao, pontoIdealDasPaginas, criarLeitorMotor, pacoteMotor, pacoteSuspensao }
     from '/web/command-box/cerebro/cerebro-tv-visoes.js';
-  import { curvaInteiraDoPacote } from '/web/command-box/cerebro/cerebro-curva-inteira.js';
+  import { curvaInteiraDoPacote, curvaComVolta } from '/web/command-box/cerebro/cerebro-curva-inteira.js';
   import { htmlCurvaInteira, htmlPontoIdealGrade, htmlFrenagemPecas, voltasNaTela, feitaDaCurva, botoesDasVoltas, alternarModo, MODO_PADRAO } from '/web/command-box/curva-inteira-tela.js';
   import { textoDaEscolha } from '/web/command-box/cerebro/ponto-escolhido.js';
   import { botaoPlay } from '/web/command-box/curva-play-tela.js';
@@ -10621,6 +10634,25 @@ html,body{
         if(f > faixa){ faixa = f; melhor = j; }
       });
       return melhor;
+    }
+    // a FAIXA DE BARRINHAS da volta analisada (12/11, painel p1fast-50-voltas-0219 = A): escala = as voltas VÁLIDAS (a mais
+    // rápida 35% da altura, a mais lenta 100%); descartada fora da escala fica no teto (ou no piso, se for mais curta)
+    function frFaixaVoltas(F, t, sel){
+      var vs = F.voltas, ts = vs.filter(function(v){ return v.valida && v.tempoS != null; }).map(function(v){ return v.tempoS; });
+      var lo = ts.length ? Math.min.apply(null, ts) : null, hi = ts.length ? Math.max.apply(null, ts) : null;
+      var melhor = lo == null ? null : vs.find(function(v){ return v.valida && v.tempoS === lo; });
+      var alt = function(v){ if(v.tempoS == null || lo == null) return 1; if(hi === lo) return v.tempoS === lo ? 0.6 : 1;
+        return Math.max(0.2, Math.min(1, 0.35 + 0.65 * (v.tempoS - lo) / (hi - lo))); };
+      var vSel = vs.find(function(v){ return v.n === sel; });
+      var h = '<span class="frx-vsel' + (vSel && !vSel.valida ? ' desc' : '') + '" data-frx="volta-sel" data-frx-volta="' + sel + '"><i class="tvv-ponto" style="background:' + (vSel && melhor && vSel.n === melhor.n ? '#3FE08C' : '#FF8C42') + '"></i>' +
+        (vSel ? 'V' + vSel.n + ' ' + tempoVolta(vSel.tempoS) + (vSel.valida ? '' : ' · ' + esc(vSel.descarte || 'descarte')) : '—') + '</span>';
+      h += '<div class="frx-faixa" data-frx="faixa-voltas" data-frx-n="' + vs.length + '">';
+      vs.forEach(function(v){
+        var marca = t.melhorTempo && t.melhorTempo.volta === v.n ? FR_COR.tempo : t.melhorSaida && t.melhorSaida.volta === v.n ? FR_COR.saida : null;
+        h += '<button type="button" class="frx-b' + (v.n === sel ? ' sel' : '') + (v.valida ? '' : ' desc') + (melhor && v.n === melhor.n ? ' melhor' : '') + '" data-volta="' + v.n + '" style="--h:' + (alt(v) * 100).toFixed(1) + '%"' +
+          ' title="V' + v.n + ' ' + tempoVolta(v.tempoS) + (v.valida ? '' : ' · ' + esc(v.descarte || 'descarte')) + '">' + (marca ? '<i style="background:' + marca + '"></i>' : '') + '</button>';
+      });
+      return h + '</div>';
     }
     function frCorVolta(n, t, sel){
       if(n === sel) return FR_COR.sel;
@@ -10906,7 +10938,8 @@ html,body{
       // botão «todas as voltas» foram para o Ponto ideal; «Tempo do trecho por fase» é o que a Rolagem já mostra embaixo dela
       // (as voltas da curva com a barra de fases e «custou X de Y s», 8a9cf013a) — ficou só lá, sem repetir.
       var Pf = si ? ponto.ler(si.cerebro, si.snap) : ponto.ler(window.__tvGps.cerebroAtual && window.__tvGps.cerebroAtual(), snap);
-      var PGf = frenagem.pagina(), CIf = PGf && Pf && Pf.ok ? curvaInteiraDoPacote(PGf, F, Pf) : null;
+      // a volta analisada mais antiga que as 5 últimas entra na freada (12/11, stint de até 50 voltas: a FEITA não cai na última)
+      var PGf = frenagem.pagina(), CIf = PGf && Pf && Pf.ok ? curvaComVolta(curvaInteiraDoPacote(PGf, F, Pf), sel) : null;
       var iC = CIf && CIf.ok ? CIf.trechos.findIndex(function(x){ return x.i === t.i; }) : -1;
       var pecas = htmlFrenagemPecas(iC >= 0 ? CIf : null, iC, { ponto: Pf, modo: ciModo, feita: sel });
       var h = '<div class="frx frx-troca" data-tvv="frenagem-trecho"><div class="frx-topo"><span class="tvv-tit">Frenagem · por trecho</span>' +
@@ -10915,10 +10948,7 @@ html,body{
         h += '<button type="button" data-curva="' + j + '" class="' + (j === i ? 'sel' : '') + '">' + esc(tr.nome.replace(/^CURVA\s+/i, '')) + '</button>';
       });
       h += '</div>' + (iC >= 0 ? botaoPlay(PGf, CIf, iC) : botaoPlay(null, null, 0)) + '</div><div class="frx-voltas"><span class="tvv-rot">Volta analisada</span>';
-      F.voltas.forEach(function(v){
-        var cor = frCorVolta(v.n, t, sel);
-        h += '<button type="button" data-volta="' + v.n + '" class="' + (v.n === sel ? 'sel' : '') + (v.valida ? '' : ' desc') + '"><i class="tvv-ponto" style="background:' + cor + '"></i>V' + v.n + ' ' + tempoVolta(v.tempoS) + (v.valida ? '' : ' · ' + esc(v.descarte || 'descarte')) + '</button>';
-      });
+      h += frFaixaVoltas(F, t, sel);
       h += '<span class="frx-leg"><i style="background:' + FR_COR.tempo + '"></i>melhor tempo no trecho' + (t.melhorTempo ? ' (V' + t.melhorTempo.volta + ' ' + numBR(t.melhorTempo.s, 2) + ' s)' : '') +
         '<i style="background:' + FR_COR.saida + '"></i>melhor saída' + (t.melhorSaida ? ' (V' + t.melhorSaida.volta + ' ' + numBR(t.melhorSaida.kmh, 1) + ' km/h)' : '') + '</span></div>';
       h += '<div class="frx-grade3" data-frx="grade">' + pecas.estilo +
