@@ -274,11 +274,11 @@ const ESTILO = '<style data-ci="estilo">' +
   ".cif-rol-m>em{position:absolute;bottom:1px;transform:translateX(-50%);font-style:normal;font-size:11px;font-weight:600;color:" + VERDE + ";white-space:nowrap}" +
   // as voltas da curva marcada (embaixo do ranking, no mesmo quadro): V# · barra de fases · «custou X de Y s»
   ".cif-rv{flex:none;display:flex;flex-direction:column;margin-top:3px;padding-top:4px;border-top:1px solid rgba(245,240,224,.085)}" +
-  ".cif-rv-t{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin-bottom:2px;white-space:nowrap}.cif-rv-t .cif-rot b{color:#E8C766;font-weight:700}" +
-  ".cif-rv-k{display:flex;gap:0 9px;font-size:10.5px;color:" + T3 + ";white-space:nowrap}.cif-rv-t .cif-rot em{font-style:normal}" +
+  ".cif-rv-t{display:flex;align-items:baseline;gap:6px;margin-bottom:2px;white-space:nowrap}.cif-rv-n{min-width:0;overflow:hidden;text-overflow:ellipsis}.cif-rv-t>em{flex:none;font-style:normal}.cif-rv-t .cif-rot b{color:#E8C766;font-weight:700}" +
+  ".cif-rv-t.corte .cif-rv-k{display:none}.cif-rv-k{flex:none;margin-left:auto;display:flex;gap:0 9px;font-size:10.5px;color:" + T3 + ";white-space:nowrap}" +
   ".cif-rv-k i{display:inline-block;width:9px;height:7px;margin-right:4px;border-radius:2px}.cif-rv-k i.rolagem,.cif-rv-b>i.rolagem{background:repeating-linear-gradient(135deg,rgba(170,176,190,.45) 0 2px,rgba(170,176,190,.10) 2px 5px);box-shadow:inset 0 0 0 1px rgba(170,176,190,.45)}" +
   // com as voltas no quadro, o ranking aperta as linhas e a legenda de baixo fica numa linha só
-  ".cif-b.com-voltas .cif-rol-g{--rl:12px}.cif-b.com-voltas .cif-rol-pe>span:first-child,.cif-b.com-voltas .cif-rol-pe [data-ci='rol-apontando']{display:none}.cif-b.com-voltas .cif-topo{margin-bottom:3px}" +
+  ".cif-b.com-voltas .cif-rol-g{--rl:12px}.cif-b.com-voltas .cif-rol-pe-o,.cif-b.com-voltas .cif-rol-pe [data-ci='rol-apontando']{display:none}.cif-b.com-voltas .cif-topo{margin-bottom:3px}" +
   ".cif-b.com-voltas .cif-rol-n{font-size:12.5px;line-height:1}.cif-b.com-voltas .cif-rol-v{font-size:15px;line-height:1}.cif-b.com-voltas .cif-rol-k{line-height:1}.cif-b.com-voltas .cif-rol-t{height:10px}.cif-rv-q{font-size:12px;color:" + T3 + ";padding:2px 0}" +
   ".cif-rv-g{min-height:0;display:grid;grid-template-columns:auto minmax(0,1fr) auto;column-gap:9px;align-items:center}" +
   ".cif-rv-v{font:600 11.5px " + MONO + ";color:" + T2 + "}.cif-rv-v.u{color:#fff}" +
@@ -710,7 +710,7 @@ function painelRolagem(RL, iSel, trechos) {
   h += '<span class="cif-rol-m" style="grid-row:1 / span ' + (N + 1) + '" data-ci="rol-meta" data-ci-rol-meta="' + RL.metaS + '"><i style="left:' + X(RL.metaS) + ';bottom:17px"></i><em style="left:' + X(RL.metaS) + '">meta ' + n(RL.metaS, 2) + ' s</em></span></div>';
   h += voltasDaCurva(RL.porCurva.find(c => c.i === iSel));
   const niveis = [...new Set(RL.porCurva.map(c => c.nivel).filter(Boolean))];
-  h += '<div class="cif-rol-pe" data-ci="rol-nota"><span>nem freando nem acelerando<span class="cif-x4"> · mediana das voltas válidas</span></span>' +
+  h += '<div class="cif-rol-pe" data-ci="rol-nota"><span class="cif-rol-pe-o">nem freando nem acelerando<span class="cif-x4"> · mediana das voltas válidas</span></span>' +
     (RL.ponderada ? '<span data-ci="rol-apontando"><b></b>apontando na força lateral<span class="cif-x5"> (não custa; perdendo velocidade conta)</span></span>' : '') +
     ['normal', 'atencao', 'perda'].filter(q => niveis.includes(q)).map(q => '<span><i style="background:' + NIVEL[q] + '"></i>' + NIVEL_NOME[q] + '</span>').join('') +
     '<span><u></u>última volta</span></div>';
@@ -731,8 +731,11 @@ function voltasDaCurva(c) {
   if (!c) return '';
   const vs = (c.voltas || []).filter(Boolean), mostra = vs.slice(-VOLTAS_NA_ROLAGEM);
   let h = '<div class="cif-rv" data-ci="rol-voltas" data-ci-rol-voltas-curva="' + c.i + '" data-ci-rol-voltas-n="' + vs.length + '">' +
-    '<div class="cif-rv-t"><span class="cif-rot">Voltas da <b>' + esc(curto(c.nome)) + '</b>' +
-      (vs.length > mostra.length ? '<em data-ci="rol-voltas-corte"> · ' + mostra.length + ' últimas de ' + vs.length + '</em>' : '') + '</span>' +
+    // na TV 16:9 (caixa estreita) o «Voltas da» e o «últimas» saem (.cif-x4) e o nome encolhe com «…» antes da legenda
+    // dia longo: o aviso do corte toma o lugar da legenda das fases (as mesmas cores do gráfico da Frenagem) e o
+    // nome da curva fica inteiro (medido 11/11: com a legenda, «RETA OPOSTA» virava «RE…»)
+    '<div class="cif-rv-t' + (vs.length > mostra.length ? ' corte' : '') + '"><span class="cif-rot cif-rv-n"><span class="cif-x4">Voltas da </span><b>' + esc(curto(c.nome)) + '</b></span>' +
+      (vs.length > mostra.length ? '<em class="cif-rot" data-ci="rol-voltas-corte">· ' + mostra.length + '<span class="cif-x4"> últimas</span> de ' + vs.length + '</em>' : '') +
     '<span class="cif-rv-k">' +
       '<span><i style="background:rgba(255,92,92,.85)"></i>pressão</span><span><i style="background:rgba(255,179,71,.7)"></i>trail</span><span><i class="rolagem"></i>rolando</span><span><i style="background:rgba(91,211,138,.45)"></i>acelerando</span></span></div>';
   if (!mostra.length) return h + '<div class="cif-rv-q" data-ci="rol-voltas-vazio">sem volta válida com rolagem medida</div></div>';

@@ -25,6 +25,7 @@ let ok = 0, fail = 0;
 const t = (nome, cond, extra) => { if (cond) { ok++; console.log('  ok ', nome); } else { fail++; console.log('  FAIL', nome, extra !== undefined ? JSON.stringify(extra) : ''); } };
 const raiz = new URL('../', import.meta.url);
 const ler = (p) => readFileSync(new URL(p, raiz), 'utf8');
+const TELA_APP = ler('ios/p1fast-tv/Sources/TelaPontoIdeal.swift');
 const git = (ref) => { try { return execFileSync('git', ['show', ref], { cwd: new URL('.', raiz), encoding: 'utf8', maxBuffer: 64 << 20 }); } catch { return ''; } };
 
 // ── a gravação de 31/10 pelo caminho da tela do replay ──
@@ -95,7 +96,12 @@ t('em cada uma das 7 curvas o bloco é o da curva marcada', porCurva.every(([i, 
 const L = structuredClone(C), cl = L.rolagem.porCurva.find(c => c.i === c01.i);
 cl.voltas = Array.from({ length: 9 }, (_, k) => ({ ...c01.voltas[2], volta: k + 1, ultima: k === 8 }));
 const BL = lerBloco(htmlCurvaInteira(L, iC01, {})), hL = htmlCurvaInteira(L, iC01, {});
-t('dia longo (9 voltas): ' + VOLTAS_NA_ROLAGEM + ' últimas na tela e o título diz «' + VOLTAS_NA_ROLAGEM + ' últimas de 9»', BL.lin.map(l => l.volta).join() === '7,8,9' && hL.includes('· 3 últimas de 9</em>'), BL.lin.map(l => l.volta));
+t('dia longo (9 voltas): ' + VOLTAS_NA_ROLAGEM + ' últimas na tela e o título diz «' + VOLTAS_NA_ROLAGEM + ' últimas de 9»', BL.lin.map(l => l.volta).join() === '7,8,9' && hL.includes('data-ci="rol-voltas-corte">· 3<span class="cif-x4"> últimas</span> de 9</em>'), BL.lin.map(l => l.volta));
+// dia longo: o aviso do corte toma o lugar da legenda das fases (medido 11/11 no Chrome sem janela: com a legenda o nome
+// «RETA OPOSTA» virava «RE…» na TV 16:9); com até 3 voltas a legenda fica
+t('dia longo: título com a marca «corte» e o CSS esconde a legenda nele; dia curto sem a marca (legenda visível)',
+  hL.includes('<div class="cif-rv-t corte">') && hL.includes('.cif-rv-t.corte .cif-rv-k{display:none}') && html.includes('<div class="cif-rv-t"><span class="cif-rot cif-rv-n">') && html.includes('data-ci-fase="pressao"'));
+t('app: no dia longo a legenda das fases sai e o título leva «· 3 DE 29»', TELA_APP.includes('if vs.count <= mostra.count { legendaFases()') && TELA_APP.includes('let corte: String = n > m ? "  · \\(m) DE \\(n)" : ""'));
 // CONTROLES
 const I = structuredClone(RL), inv = FR.trechos.find(x => x.i === c01.i).passagens.find(p => !p.valida && p.rolagemCustaS != null);
 I.porCurva.find(c => c.i === c01.i).voltas.push({ volta: inv.volta, custaS: inv.rolagemCustaS, totalS: inv.rolagemS, fases: inv.fases });
@@ -103,7 +109,8 @@ t('CONTROLE: volta inválida (V' + inv.volta + ') entrando no bloco é acusada',
 const T = structuredClone(RL); T.porCurva.find(c => c.i === c01.i).voltas.forEach(v => { v.custaS = v.totalS; });
 t('CONTROLE: o total no lugar do custo é acusado', conferir(T).length > 0);
 const S = structuredClone(C); S.rolagem.porCurva = S.rolagem.porCurva.filter(c => c.i !== c01.i);
-t('CONTROLE: curva marcada fora do ranking → sem bloco (a régua não acha curva)', lerBloco(htmlCurvaInteira(S, iC01, {})).curva === null && !htmlCurvaInteira(S, iC01, {}).includes('com-voltas'));
+t('CONTROLE: curva marcada fora do ranking → sem bloco (a régua não acha curva)', lerBloco(htmlCurvaInteira(S, iC01, {})).curva === null && !htmlCurvaInteira(S, iC01, {}).includes('class="cif cif-b com-voltas"'));
+t('…e com a curva no ranking o quadro ganha a marca com-voltas (o controle acima não é cego)', html.includes('class="cif cif-b com-voltas"'));
 
 console.log('3. a Frenagem (gráfico de fases fica e escreve «custou X de Y s»)');
 const mk = ler('_design-reference/mockup-command-box-vista-piloto.html');
@@ -114,15 +121,17 @@ t('CONTROLE: a Frenagem de antes (978291a7d) escrevia «rolou» e não «custou�
 
 console.log('4. o app da Apple TV');
 const sw = ler('ios/p1fast-tv/Sources/CurvaInteira.swift'), tela = ler('ios/p1fast-tv/Sources/TelaPontoIdeal.swift'), fr = ler('ios/p1fast-tv/Sources/TelaFrenagem.swift');
-t('CurvaInteira.swift decodifica as voltas da curva (opcional, com as fases da Frenagem)', /struct Volta: Decodable \{ let volta: Int; let custaS: Double\?; let totalS: Double\?; let nivel: String\?; let intensidadeG: Double\?; let fases: Frenagem\.Fases\?; let ultima: Bool\? \}/.test(sw) && sw.includes('let ultima: Ult?; let voltas: [Volta]? }'));
+t('CurvaInteira.swift decodifica as voltas da curva (opcional, com as fases da Frenagem)', /struct Volta: Decodable \{ let volta: Int; let custaS: Double\?; let totalS: Double\?; let nivel: String\?; let intensidadeG: Double\?; let fases: Fases\?; let ultima: Bool\? \}/.test(sw) && sw.includes('struct Fases: Decodable { let chegando: Double?; let pressao: Double?; let trail: Double?; let rolagem: Double?; let acelerando: Double? }') && sw.includes('let ultima: Ult?; let voltas: [Volta]? }'));
 const nApp = +(tela.match(/private let VOLTAS_NA_ROLAGEM = (\d+)/) || [])[1];
 t('TelaPontoIdeal: bloco VoltasDaCurva da curva marcada, com o mesmo corte da web (' + VOLTAS_NA_ROLAGEM + ')', tela.includes('if let marcada { VoltasDaCurva(c: marcada, k: k) }') && nApp === VOLTAS_NA_ROLAGEM, nApp);
-t('TelaPontoIdeal: «custou X de Y s» com 2 casas e a barra de 5 fases', tela.includes('Text(n(v.custaS ?? 0, 2))') && tela.includes('Text(" de " + n(v.totalS ?? 0, 2) + " s")') && /\(f\.chegando, FASE\.chegando[\s\S]{0,200}\(f\.acelerando, FASE\.acel/.test(tela));
+t('TelaPontoIdeal: «custou X de Y s» com 2 casas e a barra de 5 fases', tela.includes('Text(n(v.custaS ?? 0, 2)).font(mono(12.5 * k, .bold))') && tela.includes('Text(" de " + n(v.totalS ?? 0, 2) + " s")') && tela.includes('custou(v)') && /\(f\.chegando, FASE\.chegando[\s\S]{0,200}\(f\.acelerando, FASE\.acel/.test(tela));
 t('TelaFrenagem: «custou X de Y s» (2 casas) e coluna do texto 304', fr.includes('"custou " + numBR(p.rolagemCustaS, casas: 2) + " de " + numBR(p.rolagemS, casas: 2) + " s"') && fr.includes('TXT: CGFloat = 304'));
 const pac = ler('ios/p1fast-tv/Resources/cerebro-tv.js');
-t('o pacote do cérebro do app leva as voltas do ranking', pac.includes('custaS: p.rolagemCustaS, totalS: p.rolagemS'));
+// o empacotador reformata o código (uma propriedade por linha): a régua aceita qualquer espaço entre as duas
+const VOLTAS_NO_PACOTE = /custaS: p\.rolagemCustaS,\s*totalS: p\.rolagemS/;
+t('o pacote do cérebro do app leva as voltas do ranking', VOLTAS_NO_PACOTE.test(pac));
 const pacAntes = git('978291a7d:ios/p1fast-tv/Resources/cerebro-tv.js');
-t('CONTROLE: o pacote do app de antes (978291a7d) não tem as voltas', pacAntes.length > 100000 && !pacAntes.includes('custaS: p.rolagemCustaS'), pacAntes.length);
+t('CONTROLE: o pacote do app de antes (978291a7d) não tem as voltas', pacAntes.length > 100000 && !VOLTAS_NO_PACOTE.test(pacAntes), pacAntes.length);
 
 console.log(`\n${ok} ok, ${fail} falha`);
 process.exit(fail ? 1 : 0);

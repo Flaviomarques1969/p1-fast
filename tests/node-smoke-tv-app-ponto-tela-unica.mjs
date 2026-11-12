@@ -681,7 +681,8 @@ t('textos visíveis na TV: toda palavra da tela web existe num texto do app (' +
 // controles: palavra visível tirada do app reprova; texto novo visível na web reprova; texto novo escondido (.cif-x4) não conta
 const umaVisivel = visiveis.flatMap(palavras).find((w) => !doPacote.has(w) && APP.has(w) && w.length > 5);
 t('controle: tirar do app uma palavra visível («' + umaVisivel + '») reprova', !!umaVisivel && faltando(visiveis, new Set([...APP].filter((w) => w !== umaVisivel))).length > 0);
-const plantar = (html, cls) => html.replace('<div class="cif cif-b" data-ci="rolagem"', '<div class="cif cif-b" data-ci="rolagem"><span class="' + cls + '">palavraplantada</span');
+// 11/11: com a curva marcada o quadro ganha a classe com-voltas (as voltas dela embaixo do ranking) — a régua acha os dois
+const plantar = (html, cls) => html.replace(/<div class="cif cif-b( com-voltas)?" data-ci="rolagem"/, (m) => m + '><span class="' + cls + '">palavraplantada</span');
 const plantado = (cls) => textosDaTela(plantar(telas[0], cls));
 t('controle: texto novo VISÍVEL na rolagem da web reprova', faltando(plantado('cif-rol-nova').visiveis, APP).some(([w]) => w === 'palavraplantada'));
 t('controle: texto novo dentro de .cif-x4 (escondido na TV pela largura da caixa) não é cobrado',

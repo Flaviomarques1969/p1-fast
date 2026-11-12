@@ -1788,20 +1788,16 @@ private struct VoltasDaCurva: View {
     let c: CurvaInteira.Rolagem.Curva, k: CGFloat
     var body: some View {
         let vs = c.voltas ?? [], mostra = Array(vs.suffix(VOLTAS_NA_ROLAGEM))
-        let soma: (Frenagem.Fases) -> Double = { ($0.chegando ?? 0) + ($0.pressao ?? 0) + ($0.trail ?? 0) + ($0.rolagem ?? 0) + ($0.acelerando ?? 0) }
+        let soma: (CurvaInteira.Rolagem.Fases) -> Double = { ($0.chegando ?? 0) + ($0.pressao ?? 0) + ($0.trail ?? 0) + ($0.rolagem ?? 0) + ($0.acelerando ?? 0) }
         let tot = max(0.1, mostra.compactMap { $0.fases.map(soma) }.max() ?? 0)
         return VStack(alignment: .leading, spacing: 1 * k) {
             Rectangle().fill(CI.t(0.085)).frame(height: max(1, k)).padding(.bottom, 3 * k)
             HStack(alignment: .firstTextBaseline, spacing: 8 * k) {
-                (Text("VOLTAS DA ").foregroundColor(CI.t3) + Text(curto(c.nome)).fontWeight(.bold).foregroundColor(CI.ouroClaro)
-                 + Text(vs.count > mostra.count ? " · \(mostra.count) ÚLTIMAS DE \(vs.count)" : "").foregroundColor(CI.t3))
+                tituloVoltas(vs.count, mostra.count)
                     .font(sans(10.5 * k, .semibold)).tracking(1.9 * k).lineLimit(1).fixedSize()
                 Spacer(minLength: 4 * k)
-                (Text("■ ").foregroundColor(FASE.c(FASE.pressao, 0.85)) + Text("pressão   ").foregroundColor(CI.t3)
-                 + Text("■ ").foregroundColor(FASE.c(FASE.trail, 0.7)) + Text("trail   ").foregroundColor(CI.t3)
-                 + Text("▨ ").foregroundColor(FASE.c(FASE.rolagem, 0.6)) + Text("rolando   ").foregroundColor(CI.t3)
-                 + Text("■ ").foregroundColor(FASE.c(FASE.acel, 0.45)) + Text("acelerando").foregroundColor(CI.t3))
-                    .font(sans(10.5 * k)).lineLimit(1).minimumScaleFactor(0.7)
+                // dia longo: o aviso do corte toma o lugar da legenda (.cif-rv-t.corte da web na TV 16:9)
+                if vs.count <= mostra.count { legendaFases().font(sans(10.5 * k)).lineLimit(1).minimumScaleFactor(0.7) }
             }
             if mostra.isEmpty {
                 Text("sem volta válida com rolagem medida").font(sans(12 * k)).foregroundColor(CI.t3)
@@ -1814,7 +1810,7 @@ private struct VoltasDaCurva: View {
                     } else {
                         Text("sem tempo por fase medido").font(sans(10.5 * k)).foregroundColor(CI.t3).lineLimit(1).frame(maxWidth: .infinity, alignment: .leading)
                     }
-                    (Text("custou ") + Text(n(v.custaS ?? 0, 2)).font(mono(12.5 * k, .bold)) + Text(" de " + n(v.totalS ?? 0, 2) + " s"))
+                    custou(v)
                         .font(sans(11.5 * k)).foregroundColor(CI.nivel(v.nivel)).lineLimit(1).fixedSize()
                 }
                 .frame(height: 13 * k)
@@ -1822,9 +1818,29 @@ private struct VoltasDaCurva: View {
         }
         .padding(.top, 3 * k)
     }
+    private func tituloVoltas(_ n: Int, _ m: Int) -> Text {
+        // o que a web mostra na TV 16:9 (caixa estreita, .cif-x4 escondido): só o nome da curva, e «· 3 DE 29» no dia longo
+        let b: Text = Text(curto(c.nome)).fontWeight(.bold).foregroundColor(CI.ouroClaro)
+        let corte: String = n > m ? "  · \(m) DE \(n)" : ""
+        return b + Text(corte).foregroundColor(CI.t3)
+    }
+    private func item(_ marca: String, _ cor: Color, _ nome: String) -> Text {
+        Text(marca).foregroundColor(cor) + Text(nome).foregroundColor(CI.t3)
+    }
+    private func legendaFases() -> Text {
+        let p: Text = item("■ ", FASE.c(FASE.pressao, 0.85), "pressão   ")
+        let t: Text = item("■ ", FASE.c(FASE.trail, 0.7), "trail   ")
+        let r: Text = item("▨ ", FASE.c(FASE.rolagem, 0.6), "rolando   ")
+        let a: Text = item("■ ", FASE.c(FASE.acel, 0.45), "acelerando")
+        return p + t + r + a
+    }
+    private func custou(_ v: CurvaInteira.Rolagem.Volta) -> Text {
+        let x: Text = Text(n(v.custaS ?? 0, 2)).font(mono(12.5 * k, .bold))
+        return Text("custou ") + x + Text(" de " + n(v.totalS ?? 0, 2) + " s")
+    }
     /// a barra de fases (.cif-rv-b da web): cada fase na largura do tempo dela; a pressão com a altura da força
     private struct Barra: View {
-        let f: Frenagem.Fases, tot: Double, aG: Double, k: CGFloat
+        let f: CurvaInteira.Rolagem.Fases, tot: Double, aG: Double, k: CGFloat
         var body: some View {
             Canvas { ctx, tam in
                 var x: CGFloat = 0
