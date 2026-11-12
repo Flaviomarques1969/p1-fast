@@ -1,6 +1,6 @@
 # MIGRAR PARA PRODUÇÃO: P1 Fast TV do box com a Frenagem nova e o Ponto ideal de 10 a 12/11 no p1box
 
-> Status: PRONTO E PROVADO EM DESENVOLVIMENTO (12/11/2026 11h19), nada publicado. Flávio aprovou a tela em 12/11 10h4x
+> Status: MIGRADO 12/11/2026 11h32 — NO AR dpl_3LPegSZaiBjXGupwCCWvc1bNhjmw (antes dpl_AH8P51r8NbJvFSau4SQzkfkxzQN8). Pronto em DEV 11h19. Flávio aprovou a tela em 12/11 10h4x
 > («aprovado. pode migrar») — isso NÃO é a frase literal; publicar só com a frase acima escrita por ele, no dia.
 
 ## O que é
@@ -89,3 +89,17 @@ Medido em 12/11 com `node tools/conferir-p1box-no-ar.mjs dpl_AH8P51r8NbJvFSau4SQ
 ## Volta atrás (rollback)
 `npx vercel promote dpl_AH8P51r8NbJvFSau4SQzkfkxzQN8 --yes` (dentro de `dist/p1box-tv` vinculado) → a TV volta a ser a
 de 10/11 10h26. Nada mais a desfazer (nenhum dado, configuração ou nuvem muda).
+
+## PROD_RELEASE_PLAN — 11:26:27
+Frase dele no chat em 12/11/2026 11:25 («MIGRAR PARA PRODUÇÃO: P1 Fast TV do box com a Frenagem nova e o Ponto ideal de 10 a 12/11 no p1box»).
+- O que será migrado: a TV do box em /tv/ do p1box — os 12 arquivos do ENTRA (6 alterados: tv/index.html + 5 cérebros; 6 novos).
+- Origem em desenvolvimento: worktree tv-box-aovivo, commit d6ccd1b1e (git limpo, diff 0 em _design-reference e web/command-box), dist/p1box-tv montado 12/11 (122 arquivos, smoke 17/0).
+- Destino em produção: Vercel projeto p1box (prj_EE2vFPmwyKxRtvdmVNykAgRPtudi, team_v8bzBpeGglwgy67eZGGIPhoM) → p1box.vercel.app; ar agora dpl_AH8P51r8NbJvFSau4SQzkfkxzQN8 (inspect 11:25, production, Ready).
+- Arquivos/serviços afetados: só os 12 de /tv/; as 41 telas do ar e os outros 110 arquivos idênticos (conferir × ar reconferido 11:25 = os mesmos 12).
+- Banco afetado: não.
+- Migration necessária: não.
+- Risco de perda de dados: não (site estático; nenhum dado, configuração ou canal muda).
+- Plano de rollback: npx vercel promote dpl_AH8P51r8NbJvFSau4SQzkfkxzQN8 --yes (em dist/p1box-tv vinculado); cópia do ar dos 6 alterados em .claude-exec/obra-tv-frenagem-20261112/ar-antes-dpl_AH8P (o ar inteiro = git archive 82f1105cc, conferido 116/116).
+- Teste feito em desenvolvimento: ensaio do pacote 17/0, arquitetura 71/0, régua Frenagem 12/0, montador 17/0, tela aprovada por ele 10h4x (web e Apple TV).
+- Validação pós-deploy: inspect = dpl_NOVO production Ready; conferir-p1box-no-ar dpl_NOVO = 122/122 APROVADO e × dpl_AH8P = só os 12; ENSAIO_URL=https://p1box.vercel.app ensaio 17/17; aba Frenagem no ar pelo meu controle; vínculo .vercel removido.
+- Janela/restrição operacional: nenhuma registrada (troca da TV é instantânea; quem estiver com a TV aberta pega a nova ao recarregar); promoção pode ser barrada pelo filtro do Claude Code → linha «!» para ele.
