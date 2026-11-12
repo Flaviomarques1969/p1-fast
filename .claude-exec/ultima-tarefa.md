@@ -144,3 +144,18 @@ selo no canto (medido junto em LarguraDoSelo → cantoDoSelo, que o topo da Fren
 765.4 (k = min(w/1389, h/765.4)); VStack topo, grade (626 = 765−24−35−8−8−45−19), linhaVoltas embaixo ×1,6, sem legenda(), objeto fixo.
 Réguas: tests/node-smoke-tv-frenagem-50-voltas.mjs (48% e 0.48 mudam → atualizar com o pedido novo), tela-unica (ALTURA_GRADE?), curva-play
 (gancho do topo). Depois: smoke:tv-app + web pela fila, build, simulador, foto web, commit, Apple TV, abrir aba &v=1112f.
+
+### RETOMADA 1112-1020 (12/11 ~10h25) — passe × conferido
+Passe: nada de código ainda; território p1fast-visoes-topo desta janela. Conferido: git limpo além da ficha (só .claude-exec/ultima-tarefa.md M),
+território p1fast-visoes-topo JANELA /dev/ttys007 = esta. Backup do mockup antes: scratchpad 26ca6110…/mockup-antes-1112f.html (+ cópias dos .swift/.mjs).
+FEITO nesta retomada:
+- WEB (mockup): topo da Frenagem = título em 2 linhas · trechos · PLAY · pílulas das visões (VISOES do cérebro, sem rótulo) · vaga do selo;
+  grade; linha das voltas no PÉ (sem legenda; .frx-vobj 520 fixo; tudo ×1,6). Medido: a linha de cima precisava ~1640 em 1309 úteis
+  (TV 1920×1080 = caixa 1389) → compactado (título 2 linhas 13 px, vão 12, trechos folga 6, pílulas 11,5 / 4×9, selo 10,5) → 1 linha.
+  Selo encosta na vaga (posicionarSelo; medido 1678–1827 = vaga 1678–1827). Faixa de baixo some só se a Frenagem desenhou as visões
+  (Frenagem vazia mantém a faixa). Pílula Motor → faixa volta e selo volta; faixa → Frenagem ok (meu controle, 12/11).
+- APP: TelaRaiz (quadro +48 na Frenagem, sem FaixaVisoes, PilulasVisoes ao lado do BotaoDoSelo compacto, canto = selo + pílulas + 6k + 18);
+  SeloCurto(compacto:); TelaFrenagem altura 765,4, ALTURA_GRADE 623, ordem topo → grade → voltas, objeto fixo VOBJ 520, barrinha 4,8–19,2,
+  legenda() removida (estava em 999451a7a); reserva desconta a margem de 40.
+- RÉGUAS: frenagem-50-voltas atualizada (27/0), tela-unica (topo 30k; 121/0), curva-play 44/0, NOVA node-smoke-tv-frenagem-visoes-topo.mjs
+  11/0 com 7 controles (no smoke:tv-app). Em curso: smoke:tv-app + smoke pela fila; build do simulador.

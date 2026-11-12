@@ -10325,9 +10325,23 @@ html,body{
   .frx-b.melhor::before{background:#3FE08C;}
   .frx-b.sel::before{background:#FF8C42;box-shadow:0 0 0 1.5px #F5F0E0;}
   .frx-b.sel.melhor::before{background:#3FE08C;}
-  .frx-b>i{position:absolute;top:0;left:50%;width:4px;height:4px;margin-left:-2px;border-radius:50%;}
-  .frx-leg{margin-left:auto;display:inline-flex;align-items:center;gap:6px;font-size:11.5px;color:var(--text-2);}
-  .frx-leg i{display:inline-block;width:14px;height:3px;border-radius:2px;margin-left:10px;}
+  .frx-b>i{position:absolute;top:0;left:50%;width:6.4px;height:6.4px;margin-left:-3.2px;border-radius:50%;}
+  /* 12/11: as VISÕES sobem para a linha de cima, logo depois do PLAY (sem o rótulo «Visões»), em pílulas compactas; a vaga
+     no fim da linha guarda o lugar do selo AO VIVO/REPLAY, que a TV encosta nela (pintar → posicionarSelo) */
+  /* a linha de cima tem 1309 de largura útil (1389 − 80) e precisa caber título + curvas + PLAY + visões + selo: o título
+     vai em 2 linhas (FRENAGEM / POR TRECHO), os vãos e os botões das curvas ficam mais justos; com muitas curvas, só os
+     botões das curvas quebram linha */
+  .frx-topo-v{gap:12px;}
+  .frx-topo-v>.tvv-tit{flex:none;font-size:13px;line-height:1.15;white-space:nowrap;}
+  .frx-topo-v>.frx-trechos:not(.pix-modo){flex:0 1 auto;min-width:0;}
+  .frx-topo-v>.frx-trechos:not(.pix-modo) button{padding:4px 6px;}
+  .frx-visoes{margin-left:auto;flex:none;display:flex;align-items:center;gap:4px;}
+  .frx-visoes button{all:unset;box-sizing:border-box;cursor:pointer;white-space:nowrap;padding:4px 9px;border-radius:999px;
+    font:500 11.5px/1.15 'Inter','Helvetica Neue',sans-serif;letter-spacing:.02em;color:var(--text-2);
+    border:1px solid rgba(245,240,224,.15);background:linear-gradient(180deg,#0D0F15,#06070B);}
+  .frx-visoes button:hover,.frx-visoes button:focus-visible{border-color:rgba(212,175,55,.45);color:var(--text-1);}
+  .frx-visoes button.ativa{border-color:rgba(212,175,55,.6);background:rgba(212,175,55,.13);color:#F0DCA0;font-weight:600;}
+  .frx-selo-vaga{flex:none;align-self:stretch;min-height:26px;}
   .frx-meio{display:grid;grid-template-columns:1fr 384px;gap:16px;}
   .frx-graf{width:100%;height:auto;aspect-ratio:909/446;display:block;background:rgba(245,240,224,.018);border-radius:6px;}
   .frx-cartao{display:flex;flex-direction:column;gap:9px;min-width:0;}
@@ -10519,6 +10533,7 @@ html,body{
     });
     painel.addEventListener('click', function(ev){
       if(semClique){ semClique = false; return; }
+      var bvi = ev.target.closest('[data-visao]'); if(bvi){ ir(bvi.getAttribute('data-visao')); return; }
       if(ev.target.closest('[data-pi-layout="auto"]')){ piLayout = { cartoes: {}, rolagem: null, em: null }; salvarLayout(); pintar(true); return; }
       if(ev.target.closest('[data-frx-acao="outras"]')){ ligarOutras(); return; }
       // BUSCA POR DATA / TODAS do Ponto ideal (11/11 ~23h): a regra e a carga moram em ponto-escolhido.js; aqui só se guarda a escolha
@@ -10651,8 +10666,8 @@ html,body{
       var alt = function(v){ if(v.tempoS == null || lo == null) return 1; if(hi === lo) return v.tempoS === lo ? 0.6 : 1;
         return Math.max(0.2, Math.min(1, 0.35 + 0.65 * (v.tempoS - lo) / (hi - lo))); };
       var vSel = vs.find(function(v){ return v.n === sel; });
-      var h = '<span class="frx-vsel' + (vSel && !vSel.valida ? ' desc' : '') + '" data-frx="volta-sel" data-frx-volta="' + sel + '"><i class="tvv-ponto" style="background:' + (vSel && melhor && vSel.n === melhor.n ? '#3FE08C' : '#FF8C42') + '"></i>' +
-        (vSel ? 'V' + vSel.n + ' ' + tempoVolta(vSel.tempoS) + (vSel.valida ? '' : ' · ' + esc(vSel.descarte || 'descarte')) : '—') + '</span>';
+      var h = '<span class="frx-vsel' + (vSel && !vSel.valida ? ' desc' : '') + '" data-frx="volta-sel" data-frx-volta="' + sel + '"><i class="tvv-ponto" style="background:' + (vSel && melhor && vSel.n === melhor.n ? '#3FE08C' : '#FF8C42') + '"></i><span class="frx-vtx">' +
+        (vSel ? 'V' + vSel.n + ' ' + tempoVolta(vSel.tempoS) + (vSel.valida ? '' : ' · ' + esc(vSel.descarte || 'descarte')) : '—') + '</span></span>';
       h += '<div class="frx-faixa" data-frx="faixa-voltas" data-frx-n="' + vs.length + '">';
       vs.forEach(function(v){
         var marca = t.melhorTempo && t.melhorTempo.volta === v.n ? FR_COR.tempo : t.melhorSaida && t.melhorSaida.volta === v.n ? FR_COR.saida : null;
@@ -10949,20 +10964,24 @@ html,body{
       var PGf = frenagem.pagina(), CIf = PGf && Pf && Pf.ok ? curvaComVolta(curvaInteiraDoPacote(PGf, F, Pf), sel) : null;
       var iC = CIf && CIf.ok ? CIf.trechos.findIndex(function(x){ return x.i === t.i; }) : -1;
       var pecas = htmlFrenagemPecas(iC >= 0 ? CIf : null, iC, { ponto: Pf, modo: ciModo, feita: sel });
-      var h = '<div class="frx frx-troca" data-tvv="frenagem-trecho"><div class="frx-topo"><span class="tvv-tit">Frenagem · por trecho</span>' +
+      var h = '<div class="frx frx-troca" data-tvv="frenagem-trecho"><div class="frx-topo frx-topo-v"><span class="tvv-tit">Frenagem<br>por trecho</span>' +
         (F.temG ? '' : '<span class="tvv-sub tvv-ruim">sem força G nesta sessão</span>') + '<div class="frx-trechos">';
       F.trechos.forEach(function(tr, j){
         h += '<button type="button" data-curva="' + j + '" class="' + (j === i ? 'sel' : '') + '">' + esc(tr.nome.replace(/^CURVA\s+/i, '')) + '</button>';
       });
-      h += '</div>' + (iC >= 0 ? botaoPlay(PGf, CIf, iC) : botaoPlay(null, null, 0)) + '</div><div class="frx-voltas"><span class="tvv-rot">Volta analisada</span>';
-      h += frFaixaVoltas(F, t, sel);
-      h += '<span class="frx-leg"><i style="background:' + FR_COR.tempo + '"></i>melhor tempo no trecho' + (t.melhorTempo ? ' (V' + t.melhorTempo.volta + ' ' + numBR(t.melhorTempo.s, 2) + ' s)' : '') +
-        '<i style="background:' + FR_COR.saida + '"></i>melhor saída' + (t.melhorSaida ? ' (V' + t.melhorSaida.volta + ' ' + numBR(t.melhorSaida.kmh, 1) + ' km/h)' : '') + '</span></div>';
+      // 12/11 ~10h15 (Flávio): as VISÕES sobem para esta linha, logo depois do PLAY, sem o rótulo; a vaga no fim guarda o
+      // lugar do selo AO VIVO/REPLAY; a legenda melhor tempo/melhor saída saiu e a linha «Volta analisada» desceu para o pé
+      h += '</div>' + (iC >= 0 ? botaoPlay(PGf, CIf, iC) : botaoPlay(null, null, 0)) +
+        '<span class="frx-visoes" data-frx="visoes">' + VISOES.map(function(v){
+          return '<button type="button" data-visao="' + v.id + '"' + (v.id === visao ? ' class="ativa" aria-current="page"' : '') + '>' + esc(v.nome) + '</button>';
+        }).join('') + '</span><span class="frx-selo-vaga" data-frx="selo-vaga"></span></div>';
       h += '<div class="frx-grade3" data-frx="grade">' + pecas.estilo +
         '<div class="frx-c1">' + (pecas.freada || '<div class="frx-msg">Sem o formato da freada nesta curva.</div>') + '</div>' +
         '<div class="frx-c2">' + (pecas.rolagem || '') + '</div>' +
         '<div class="frx-c3"><div class="frx-c3-cartao">' + frCartao(t, F, sel) + '</div>' + (pecas.passagens || '') + '</div></div>';
-      return h + '</div>';
+      h += '<div class="frx-voltas" data-frx="voltas"><span class="frx-vobj" data-frx="volta-obj"><span class="tvv-rot">Volta analisada</span>';
+      h += frFaixaVoltas(F, t, sel).replace('<div class="frx-faixa"', '</span><div class="frx-faixa"');
+      return h + '</div></div>';
     }
 
     // ── PONTO IDEAL (09/11 ~22h30, painel p1fast-frenagem-grafico-unico-2232) ──
@@ -11597,7 +11616,7 @@ html,body{
         b.classList.toggle('ativa', at);
         if(at) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
       });
-      if(visao === 'geral') return;
+      if(visao === 'geral'){ raiz.classList.remove('tv-visao-frenagem'); posicionarSelo(); return; }
       var snap = window.__tvGps && window.__tvGps.ultimo, html;
       // Ponto ideal sem carro (10/11): abre na sessão gravada mais recente (htmlPontoIdeal), não espera o GPS
       if(!snap && visao !== 'ponto') html = '<div class="tvv-vazio"><div class="g">Aguardando o carro.</div><div class="p">A visão aparece quando o primeiro ponto do GPS chega.</div></div>';
@@ -11607,6 +11626,26 @@ html,body{
       else html = htmlSuspensao(snap);
       html = '<div data-tvv-visao="' + visao + '" style="height:100%">' + html + '</div>';
       if(forcar || html !== ultimoHtml){ ultimoHtml = html; painel.innerHTML = html; if(visao === 'ponto') ajustarMapa(); }
+      // a faixa de baixo só some quando a Frenagem desenhou as visões na linha de cima (Frenagem vazia = a faixa continua)
+      raiz.classList.toggle('tv-visao-frenagem', visao === 'frenagem' && !!painel.querySelector('[data-frx="visoes"]'));
+      posicionarSelo();
+    }
+    // 12/11: na Frenagem o selo AO VIVO/REPLAY mora no fim da linha de cima (a vaga do htmlFrenagem): a vaga ganha a largura do
+    // selo (no tamanho do quadro) e o selo encosta nela, centrado na altura da linha; fora da Frenagem o selo volta ao lugar dele
+    function posicionarSelo(){
+      var selo = document.getElementById('cb-live-selo'); if(!selo) return;
+      var vaga = visao === 'frenagem' ? painel.querySelector('[data-frx="selo-vaga"]') : null;
+      if(!vaga){
+        if(selo.hasAttribute('data-na-vaga')){ selo.style.left = selo.style.top = selo.style.right = ''; selo.removeAttribute('data-na-vaga'); }
+        return;
+      }
+      var s = (parseFloat(getComputedStyle(raiz).getPropertyValue('--tv-escala')) || 1) * 1.05694;
+      var w = (selo.offsetWidth / s).toFixed(1) + 'px';
+      if(vaga.style.width !== w) vaga.style.width = w;
+      var r = vaga.getBoundingClientRect();
+      selo.setAttribute('data-na-vaga', '');
+      selo.style.right = 'auto'; selo.style.left = r.left.toFixed(1) + 'px';
+      selo.style.top = (r.top + (r.height - selo.offsetHeight) / 2).toFixed(1) + 'px';
     }
     window.__tvVisoes = { atual: function(){ return visao; }, ir: ir, pintar: pintar };
     pintar(true);
@@ -11888,6 +11927,16 @@ html,body{
   html.modo-tv.pv-arranjo.tv-fora-geral .tv-visao{width:1389px;transform:translate(-50%,-50%) scale(calc(var(--tv-escala,1) * 1.05694));}
   /* 10/11 (Flávio: «tem espaço dos dois lados da tela»): o Ponto ideal ocupa a largura da janela; o que sobra vai para o mapa */
   html.modo-tv.pv-arranjo.tv-fora-geral .tv-visao.tvv-largo{width:var(--tv-larg,1389px);}
+  /* 12/11 ~10h15 (Flávio, Frenagem): as visões sobem para a linha de cima da própria Frenagem → a faixa de baixo some e a
+     visão desce até o fim dela: altura 720 → 765,4 (× 1,05694 = 809 na tela, de cy − 380,5 a cy + 428,5, o fim da faixa) */
+  html.modo-tv.pv-arranjo.tv-visao-frenagem .tv-visoes{display:none!important;}
+  html.modo-tv.pv-arranjo.tv-fora-geral.tv-visao-frenagem .tv-visao{height:765.4px;top:calc(var(--tv-cy,50%) + 24px * var(--tv-escala,1));}
+  /* o selo AO VIVO/REPLAY na linha de cima (posicionarSelo encosta ele na vaga): do tamanho das pílulas das visões */
+  html.modo-tv.pv-arranjo.tv-fora-geral.tv-visao-frenagem #cb-live-selo{
+    padding:calc(4px * var(--tv-escala,1) * 1.05694) calc(9px * var(--tv-escala,1) * 1.05694);
+    gap:calc(6px * var(--tv-escala,1) * 1.05694);font-size:calc(10.5px * var(--tv-escala,1) * 1.05694);
+    border-color:rgba(245,240,224,.15);background:linear-gradient(180deg,#0D0F15,#06070B);}
+  html.modo-tv.pv-arranjo.tv-fora-geral.tv-visao-frenagem #cb-live-selo .cb-dot{width:calc(7px * var(--tv-escala,1) * 1.05694);height:calc(7px * var(--tv-escala,1) * 1.05694);}
 
   /* peças novas (só existem neste modo) */
   .aq-volta,.aq-voltas,.aq-quadro,.aq-freada,.aq-fnum,.aq-pos,.aq-stint{display:none;}

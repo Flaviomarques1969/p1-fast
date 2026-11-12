@@ -100,14 +100,18 @@ t('voltasComPapel: analisada sem rolagem medida nesta curva entra com o aviso (s
 const MOCK = ler('_design-reference/mockup-command-box-vista-piloto.html');
 const faixaWeb = (mock) => { const e = [];
   if (!/function frFaixaVoltas\(F, t, sel\)/.test(mock)) e.push('sem frFaixaVoltas');
-  if (!/h \+= frFaixaVoltas\(F, t, sel\);/.test(mock)) e.push('a linha das voltas não usa a faixa');
+  if (!/h \+= frFaixaVoltas\(F, t, sel\)/.test(mock)) e.push('a linha das voltas não usa a faixa');
   if (/F\.voltas\.forEach\(function\(v\)\{\s*var cor = frCorVolta/.test(mock)) e.push('os botões «V1 1:02,3» ainda estão na linha');
-  if (!/\.frx-faixa\{[^}]*max-width:48%/.test(mock)) e.push('a faixa sem o teto de 48%');
+  // 12/11 ~10h15 (Flávio): a faixa fica com o RESTO da linha, depois do objeto fixo «Volta analisada» + volta (520), tudo 60% maior
+  if (!/\.frx-faixa\{flex:1 1 auto;[^}]*gap:3\.2px;height:41\.6px/.test(mock)) e.push('a faixa não fica com o resto da linha (60% maior)');
+  if (!/\.frx-vobj\{flex:none;width:520px/.test(mock)) e.push('o objeto «Volta analisada» + volta sem a largura fixa de 520');
+  if (/class="frx-leg"/.test(mock)) e.push('a legenda melhor tempo/melhor saída voltou');
   if (!/0\.35 \+ 0\.65 \* \(v\.tempoS - lo\) \/ \(hi - lo\)/.test(mock)) e.push('a altura da barrinha não é 0,35 + 0,65 × tempo');
   if (!/curvaComVolta\(curvaInteiraDoPacote\(PGf, F, Pf\), sel\)/.test(mock)) e.push('a Frenagem não pede a curva com a volta analisada');
   return e; };
 t('TV do navegador: a linha das voltas é a faixa de barrinhas e a Frenagem usa a curva da volta analisada', faixaWeb(MOCK).length === 0, faixaWeb(MOCK));
-t('controle: a linha antiga (um botão por volta) reprova', faixaWeb(MOCK.replace('h += frFaixaVoltas(F, t, sel);', "F.voltas.forEach(function(v){\n        var cor = frCorVolta(v.n, t, sel);")).length > 0);
+t('controle: a linha antiga (um botão por volta) reprova', faixaWeb(MOCK.replace('h += frFaixaVoltas(F, t, sel)', "F.voltas.forEach(function(v){\n        var cor = frCorVolta(v.n, t, sel);")).length > 0);
+t('controle: a faixa com o teto antigo de 48% reprova', faixaWeb(MOCK.replace('.frx-faixa{flex:1 1 auto;', '.frx-faixa{flex:0 0 auto;max-width:48%;')).length > 0);
 
 // --- 5. o app -----------------------------------------------------------------------------------------------------------------------
 const FREN = ler('ios/p1fast-tv/Sources/TelaFrenagem.swift');
@@ -123,13 +127,14 @@ const faixaApp = (fren) => { const e = [];
   if (!/private func barrinha\(/.test(fren)) e.push('sem barrinha');
   if (!/ForEach\(vs, id: \\\.n\) \{ v in barrinha\(/.test(fren)) e.push('a linha não desenha as barrinhas');
   if (/botaoVolta\(v, t, sel, k\)/.test(fren)) e.push('os botões «V1 1:02,3» ainda estão na linha');
-  if (!/maxW = 0\.48 \* \(TelaFrenagem\.largura - 80\)/.test(fren)) e.push('teto da faixa ≠ 48% (web)');
-  if (!/max\(3, min\(12, \(maxW - 2 \* \(n - 1\)\) \/ n\)\)/.test(fren)) e.push('barrinha fora de 3–12 com vão 2 (web)');
+  if (!/maxW = \(TelaFrenagem\.largura - 80\) - VOBJ - 16/.test(fren) || !/private let VOBJ: CGFloat = 520/.test(fren)) e.push('a faixa não fica com o resto da linha depois do objeto fixo de 520 (web)');
+  if (!/max\(4\.8, min\(19\.2, \(maxW - 3\.2 \* \(n - 1\)\) \/ n\)\)/.test(fren)) e.push('barrinha fora de 4,8–19,2 com vão 3,2 (web)');
+  if (/legenda\(t, k\)/.test(fren)) e.push('a legenda melhor tempo/melhor saída voltou');
   if (!/0\.35 \+ 0\.65 \* \(tv - lo\) \/ \(hi - lo\)/.test(fren)) e.push('altura ≠ 0,35 + 0,65 × tempo (web)');
-  if (!/frame\(height: 26 \* k \* h \* 0\.78\)/.test(fren)) e.push('altura da barrinha ≠ 78% de 26 (web)');
+  if (!/frame\(height: 41\.6 \* k \* h \* 0\.78\)/.test(fren)) e.push('altura da barrinha ≠ 78% de 41,6 (web)');
   return e; };
 t('App: a linha das voltas é a mesma faixa de barrinhas da web (mesmas contas)', faixaApp(FREN).length === 0, faixaApp(FREN));
-t('controle: o app com o teto da faixa diferente reprova', faixaApp(FREN.replace('maxW = 0.48 *', 'maxW = 0.6 *')).length > 0);
+t('controle: o app com o teto da faixa diferente reprova', faixaApp(FREN.replace('maxW = (TelaFrenagem.largura - 80) - VOBJ - 16', 'maxW = 0.48 * (TelaFrenagem.largura - 80)')).length > 0);
 const ordemWeb = (WEB.match(/const ORDEM_PAPEL = \[([^\]]*)\]/) || [])[1], ordemApp = (TELA.match(/private let ORDEM_PAPEL = \[([^\]]*)\]/) || [])[1];
 const nomesWeb = [...(WEB.match(/const PAPEL = \{([^}]*)\}/) || ['', ''])[1].matchAll(/'([A-ZÚ]+)'/g)].map((x) => x[1]).sort().join();
 const nomesApp = [...(TELA.match(/private let PAPEL: \[String: \(String, Color\)\] = \[(.*)\]/) || ['', ''])[1].matchAll(/"([A-ZÚ]+)"/g)].map((x) => x[1]).sort().join();

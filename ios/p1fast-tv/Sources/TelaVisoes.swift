@@ -12,6 +12,15 @@ struct TelaRaiz: View {
     @ObservedObject var modelo: ModeloTV
     /// 11/11: o canto de cima à direita que o selo ocupa (largura MEDIDA da pílula + a folga da direita), em pontos
     @State private var cantoDoSelo: CGFloat = 0
+    /// 12/11: as duas medidas que somam o canto (o selo e, na Frenagem, as pílulas das visões ao lado dele)
+    @State private var larguraDoSelo: CGFloat = 0
+    @State private var larguraDasPilulas: CGFloat = 0
+
+    /// o canto de cima à direita que o topo da visão cede: selo + (na Frenagem) pílulas + vão + a folga da direita (18)
+    private func canto(_ naFrenagem: Bool, _ kF: CGFloat) -> CGFloat {
+        guard larguraDoSelo > 0 else { return 0 }
+        return larguraDoSelo + (naFrenagem && larguraDasPilulas > 0 ? larguraDasPilulas + 6 * kF : 0) + 18
+    }
     static let margemLado: CGFloat = 0.028   // 2,8% de cada lado (54 px em 1920); 08/11 foto da TV: «nas laterais ainda há espaço» (era 4,6%)
     /// quadro de desenho (mockup pv-arranjo .stage 1412×720) e a faixa das visões embaixo dele (52 = 42 da faixa + folgas)
     static let largura: CGFloat = 1468, altura: CGFloat = 761, faixa: CGFloat = 52   // 08/11: era 1412×720
@@ -27,6 +36,11 @@ struct TelaRaiz: View {
             let e = min(g.width / TelaRaiz.largura, g.height / (TelaRaiz.altura + TelaRaiz.faixa))
             let wq = TelaRaiz.largura * e, hq = TelaRaiz.altura * e
             let topo = (g.height - hq - TelaRaiz.faixa * e) / 2
+            // 12/11 ~10h15 (Flávio, captura da TV): na FRENAGEM as visões sobem para a linha de cima dela (pílulas compactas ao
+            // lado do selo, no canto que o topo da Frenagem já cede) e a faixa de baixo some — o quadro desce até o fim dela
+            // (+48 = 6 de vão + 42 da faixa); kF = a escala da Frenagem (1389 × 765,4 no quadro 1468 × 809)
+            let naFrenagem = modelo.visao == "frenagem"
+            let hv = naFrenagem ? hq + 48 * e : hq, kF = min(wq / TelaFrenagem.largura, hv / TelaFrenagem.altura)
             VStack(spacing: 6 * e) {
                 ZStack(alignment: .topTrailing) {
                     Group {
@@ -52,7 +66,7 @@ struct TelaRaiz: View {
                         }
                     }
                     .environment(\.cantoDoSelo, cantoDoSelo)
-                    .frame(width: wq, height: hq)
+                    .frame(width: wq, height: hv)
                     .clipped()
                     // REPLAY (09/11): a barra do replay sobre o pé do quadro, como a .tvr-barra da TV do navegador
                     .overlay(alignment: .bottom) {
@@ -62,17 +76,31 @@ struct TelaRaiz: View {
                     // desde 09/11 é botão: abre a janela «REPLAY · ESCOLHER» (ao vivo e no replay)
                     // 11/11 (foto do simulador: «AGUARDANDO O CARRO» cobria «· sem carro na pista» no Ponto ideal): a largura do
                     // selo muda com o texto do cérebro e NÃO escala com o quadro — mede a pílula de verdade e passa o canto às visões
-                    BotaoDoSelo(modelo: modelo)
-                        .background(GeometryReader { Color.clear.preference(key: LarguraDoSelo.self, value: $0.size.width) })
-                        .padding(.top, 14).padding(.trailing, 18)
+                    // 12/11: na Frenagem o selo fica menor (do tamanho das pílulas das visões, que moram ao lado dele) e centrado
+                    // na altura da linha de cima dela (24 + 30/2 do desenho); o canto medido soma as pílulas
+                    HStack(spacing: 6 * kF) {
+                        if naFrenagem {
+                            PilulasVisoes(modelo: modelo, k: kF)
+                                .background(GeometryReader { Color.clear.preference(key: LarguraDasPilulas.self, value: $0.size.width) })
+                        }
+                        BotaoDoSelo(modelo: modelo)
+                            .background(GeometryReader { Color.clear.preference(key: LarguraDoSelo.self, value: $0.size.width) })
+                    }
+                    .environment(\.seloCompacto, naFrenagem ? kF : 0)
+                    .frame(height: naFrenagem ? 30 * kF : nil)
+                    .padding(.top, naFrenagem ? 24 * kF : 14).padding(.trailing, 18)
                 }
-                .onPreferenceChange(LarguraDoSelo.self) { w in cantoDoSelo = w > 0 ? w + 18 : 0 }
-                .frame(width: wq, height: hq)
+                .onPreferenceChange(LarguraDoSelo.self) { w in larguraDoSelo = w; cantoDoSelo = canto(naFrenagem, kF) }
+                .onPreferenceChange(LarguraDasPilulas.self) { w in larguraDasPilulas = w; cantoDoSelo = canto(naFrenagem, kF) }
+                .onChange(of: naFrenagem) { _, f in cantoDoSelo = canto(f, kF) }
+                .frame(width: wq, height: hv)
                 // 09/11 (teste do controle remoto): o quadro inteiro é uma seção de foco — subir das visões cai no selo
                 // (sozinho no canto, sem nada alinhado embaixo dele o foco nunca chegava: replay inalcançável ao vivo)
                 .focusSection()
-                FaixaVisoes(modelo: modelo, e: e)
-                    .frame(width: wq, height: 42 * e)
+                if !naFrenagem {
+                    FaixaVisoes(modelo: modelo, e: e)
+                        .frame(width: wq, height: 42 * e)
+                }
             }
             .frame(width: g.width, alignment: .top)
             .offset(x: mx, y: max(0, topo))
@@ -95,6 +123,55 @@ struct LarguraDoSelo: PreferenceKey {
     static let defaultValue: CGFloat = 0
     static func reduce(value: inout CGFloat, nextValue: () -> CGFloat) { value = max(value, nextValue()) }
 }
+/// 12/11: largura medida das pílulas das visões que moram ao lado do selo na Frenagem
+struct LarguraDasPilulas: PreferenceKey {
+    static let defaultValue: CGFloat = 0
+    static func reduce(value: inout CGFloat, nextValue: () -> CGFloat) { value = max(value, nextValue()) }
+}
+/// 12/11: o selo compacto da Frenagem — a escala do desenho dela (0 = o selo normal, 22 pt fixo)
+private struct ChaveSeloCompacto: EnvironmentKey { static let defaultValue: CGFloat = 0 }
+extension EnvironmentValues {
+    var seloCompacto: CGFloat {
+        get { self[ChaveSeloCompacto.self] }
+        set { self[ChaveSeloCompacto.self] = newValue }
+    }
+}
+
+/// 12/11 ~10h15 (Flávio, captura da TV, aba Frenagem): as visões na LINHA DE CIMA da Frenagem, logo depois do PLAY, sem o
+/// rótulo «VISÕES» — pílulas compactas (.frx-visoes da web: texto 11,5, folga 4 × 9, vão 4; fio claro; a aberta em ouro
+/// translúcido). O foco do controle é a moldura (o :hover da web); apertar troca a visão.
+struct PilulasVisoes: View {
+    @ObservedObject var modelo: ModeloTV
+    let k: CGFloat
+    @FocusState private var foco: String?
+
+    var body: some View {
+        HStack(spacing: 4 * k) {
+            ForEach(modelo.visoes, id: \.id) { v in
+                let ativa = v.id == modelo.visao, focado = foco == v.id
+                Button { modelo.escolher(v.id) } label: {
+                    Text(v.nome).font(.system(size: 11.5 * k, weight: ativa ? .semibold : .medium)).tracking(11.5 * 0.02 * k)
+                        .foregroundColor(ativa ? FaixaVisoes.ouro1 : (focado ? Cor.texto1 : Cor.texto2))
+                        .lineLimit(1).fixedSize()
+                        .padding(.vertical, 4 * k).padding(.horizontal, 9 * k)
+                        .background(Capsule().fill(ativa ? AnyShapeStyle(Cor.ouro.opacity(0.13))
+                            : AnyShapeStyle(LinearGradient(colors: [Color(red: 13 / 255, green: 15 / 255, blue: 21 / 255),
+                                                                    Color(red: 6 / 255, green: 7 / 255, blue: 11 / 255)],
+                                                           startPoint: .top, endPoint: .bottom))))
+                        .overlay(Capsule().stroke(focado ? Cor.texto1 : (ativa ? Cor.ouro.opacity(0.6) : Color(red: 245 / 255, green: 240 / 255, blue: 224 / 255).opacity(0.15)),
+                                                  lineWidth: (focado ? 2 : 1) * k))
+                }
+                .buttonStyle(EstiloSemPlaca())
+                .focused($foco, equals: v.id)
+            }
+        }
+        // o foco do controle nasce na visão aberta (como na faixa de baixo: foto do simulador 12/11 nascia em «Visão geral»)
+        .defaultFocus($foco, modelo.visao)
+        // no replay, o foco andando nas visões também é «mexeu» (como na faixa de baixo)
+        .onChange(of: foco) { _, f in if f != nil { modelo.comandoReplay("mexeu") } }
+    }
+}
+
 /// 11/11: quanto do canto de cima à direita do quadro o selo ocupa, em pontos, medido da borda direita (0 = sem selo). O topo
 /// de cada visão cede esse canto (o selo fica por cima de tudo e tem tamanho fixo: não encolhe com o quadro).
 private struct ChaveCantoDoSelo: EnvironmentKey { static let defaultValue: CGFloat = 0 }
@@ -235,24 +312,29 @@ struct EstiloSemPlaca: ButtonStyle {
 /// Selo honesto em versão estreita (cabe na coluna): o texto e o código vêm do cérebro, como o Selo da visão geral.
 struct SeloCurto: View {
     let selo: Quadro.Selo?
+    /// 12/11: escala do desenho da Frenagem → selo compacto do tamanho das pílulas (texto 10,5, bolinha 7, folga 4 × 9 —
+    /// o #cb-live-selo da web na Frenagem); 0 = o selo normal de 22 pt
+    var compacto: CGFloat = 0
     @State private var aceso = true
     var body: some View {
         // #cb-live-selo em modo TV: pílula rgba(10,12,16,.82), borda #2a2f3a, texto 700 22 px .06em #cfd3d8, bolinha 16 px
         let codigo = selo?.codigo ?? "conectando"
         let cor: Color = codigo == "ao-vivo" ? Cor.seloOn
             : (codigo == "sem-sinal" || codigo == "sem-conexao") ? Cor.seloErro : Cor.seloEspera
-        HStack(spacing: 12) {
+        let c = compacto, tam: CGFloat = c > 0 ? 10.5 * c : 22
+        HStack(spacing: c > 0 ? 6 * c : 12) {
             // 08/11: ao vivo, a bolinha verde pisca
-            Circle().fill(cor).frame(width: 16, height: 16)
+            Circle().fill(cor).frame(width: c > 0 ? 7 * c : 16, height: c > 0 ? 7 * c : 16)
                 .opacity(codigo == "ao-vivo" && !aceso ? 0.15 : 1)
                 .animation(.easeInOut(duration: 0.35), value: aceso)
             Text(selo?.texto ?? "CONECTANDO À NUVEM…")
-                .font(.system(size: 22, weight: .bold)).tracking(22 * 0.06).lineLimit(1)
+                .font(.system(size: tam, weight: .bold)).tracking(tam * 0.06).lineLimit(1)
                 .foregroundColor(Color(red: 0xCF / 255, green: 0xD3 / 255, blue: 0xD8 / 255))
         }
-        .padding(.horizontal, 18).padding(.vertical, 10)
+        .padding(.horizontal, c > 0 ? 9 * c : 18).padding(.vertical, c > 0 ? 4 * c : 10)
         .background(Capsule().fill(Color(red: 10 / 255, green: 12 / 255, blue: 16 / 255).opacity(0.82)))
-        .overlay(Capsule().stroke(Color(red: 0x2A / 255, green: 0x2F / 255, blue: 0x3A / 255), lineWidth: 1))
+        .overlay(Capsule().stroke(c > 0 ? Color(red: 245 / 255, green: 240 / 255, blue: 224 / 255).opacity(0.15)
+                                        : Color(red: 0x2A / 255, green: 0x2F / 255, blue: 0x3A / 255), lineWidth: 1))
         .onReceive(Timer.publish(every: 0.6, on: .main, in: .common).autoconnect()) { _ in aceso.toggle() }
     }
 }

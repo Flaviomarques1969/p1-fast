@@ -854,7 +854,7 @@ const ligaSelo = (vis, tela, fren = FREN) => { const cv = codigo(vis), ct = codi
   if (!/\}\s*\.padding\(\.trailing, reserva\)\s*\.frame\(height: 27 \* k\)/.test(codigo(metodo(tela, '    private func topo(') || ''))) e.push('o topo não cede a reserva');
   // TROCA DE QUADROS (11/11 ~23h): o PLAY foi para o topo da Frenagem — ela também lê o canto e o topo dela cede a reserva
   if (!/@Environment\(\\\.cantoDoSelo\)/.test(cf) || !/reservaDoSelo\(tela: g\.size\.width, desenho: TelaFrenagem\.largura \* k, canto: cantoDoSelo/.test(cf)
-    || !/\}\s*\.padding\(\.trailing, reserva\)\s*\.frame\(height: 27 \* k\)/.test(cf)) e.push('o topo da Frenagem (com o PLAY) não cede o canto do selo');
+    || !/\}\s*\.padding\(\.trailing, reserva\)\s*\.frame\(height: 30 \* k\)/.test(cf)) e.push('o topo da Frenagem (com o PLAY) não cede o canto do selo');
   // 11/11: o texto do dia mora numa linha fina ACIMA do título, que também cede o canto do selo e encolhe antes de passar por
   // baixo dele; o topo não tem o texto do dia. Com uma data/TODAS escolhida, quem diz a origem é a linha das datas (web: o
   // selo sai do topo com escolhaPonto)
@@ -869,7 +869,7 @@ const FIM_MODOS = '            .overlay(alignment: .leading) { Rectangle().fill(
 t('controle: o texto do dia de volta no topo (depois dos modos) reprova', TELA.includes(FIM_MODOS) && ligaSelo(VISOES, TELA.replace(FIM_MODOS, FIM_MODOS + '            if let o = origem { Text(o) }\n')).length > 0);
 t('controle: a linha do dia sem ceder o canto do selo reprova', ligaSelo(VISOES, TELA.replace('.padding(.leading, 40 * k).padding(.trailing, reserva)', '.padding(.leading, 40 * k)')).length > 0);
 t('controle: o topo sem «.padding(.trailing, reserva)» reprova', ligaSelo(VISOES, TELA.split('}\n        .padding(.trailing, reserva)\n        .frame(height: 27 * k)').join('}\n        .frame(height: 27 * k)')).length > 0);
-t('controle: o topo da Frenagem sem ceder o canto reprova', ligaSelo(VISOES, TELA, FREN.replace('        .padding(.trailing, reserva)\n        .frame(height: 27 * k)', '        .frame(height: 27 * k)')).length > 0);
+t('controle: o topo da Frenagem sem ceder o canto reprova', ligaSelo(VISOES, TELA, FREN.replace('        .padding(.trailing, reserva)\n        .frame(height: 30 * k)', '        .frame(height: 30 * k)')).length > 0);
 t('controle: a TelaRaiz sem passar o canto às visões reprova', ligaSelo(VISOES.replace('.environment(\\.cantoDoSelo, cantoDoSelo)', ''), TELA).length > 0);
 
 // ════════════════════════════════════════════════════════════════════════════════════════════════════════════════════

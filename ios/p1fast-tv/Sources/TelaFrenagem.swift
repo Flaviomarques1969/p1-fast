@@ -49,8 +49,12 @@ private func ehOutra(_ n: Int, _ t: Frenagem.Trecho, _ sel: Int) -> Bool {
 
 // MARK: - a tela
 
-/// altura da grade de 3 colunas debaixo do topo e da linha das voltas (720 − 24 − topo 35 − 8 − voltas 28 − 8 − 19 embaixo)
-private let ALTURA_GRADE: CGFloat = 598
+/// altura da grade de 3 colunas entre o topo e a linha das voltas. 12/11 ~10h15 (Flávio): as visões subiram para o topo e a
+/// linha das voltas desceu para o pé, 60% maior → 765,4 − 24 − topo 38 (30 + 8) − 8 − 8 − voltas 44,8 − 19 embaixo = 623
+/// (era 720 − 24 − 35 − 8 − 28 − 8 − 19 = 598)
+private let ALTURA_GRADE: CGFloat = 623
+/// .frx-vobj da web (12/11): «VOLTA ANALISADA» + a volta escolhida = um objeto de LARGURA FIXA; as barrinhas ficam com o resto
+private let VOBJ: CGFloat = 520
 /// colunas da grade (.frx-grade3 da web: 3fr | 2fr | 320 na caixa dela; aqui 591 | 394 | 300 na caixa de 1309, vãos de 12).
 /// 12/11 ~01h (Flávio): o espaço do formato da freada + rolagem (985 = 1309 − 300 − 24) se divide 60% | 40% (era 485 | 500).
 /// 12/11 00h40 (Flávio, 2 capturas do gráfico velocidade × metros + força G: «este quadro não precisa»): o gráfico do trecho saiu
@@ -60,6 +64,9 @@ private let COL_FREADA: CGFloat = 591, COL_MEIO: CGFloat = 394, COL_DIR: CGFloat
 struct TelaFrenagem: View {
     /// largura da caixa (.tv-visao no arranjo do app: width 1389px); conteúdo = largura − 80 de margem
     static let largura: CGFloat = 1389
+    /// 12/11 ~10h15: altura da caixa = o quadro + a faixa das visões que saiu de baixo (720 + 48 ÷ 1,05694 = 765,4; web:
+    /// .tv-visao height 765.4px na Frenagem)
+    static let altura: CGFloat = 765.4
     let frenagem: Frenagem?
     /// ao vivo (sem replay): a bolinha da última volta do trecho ganha o brilho e o delta (item 7 do painel 2105)
     var aoVivo: Bool = false
@@ -94,8 +101,10 @@ struct TelaFrenagem: View {
         GeometryReader { g in
             // IGUAL à .tv-visao da TV do navegador: caixa 1389×720 escalada para caber, centrada. 09/11 21h (Flávio: «há um
             // espaço dos dois lados da tela na aba frenagem»): era 1280 de largura; 1389 = 1468 ÷ 1,05694, a largura da composição
-            let k = min(g.size.width / TelaFrenagem.largura, g.size.height / 720)
-            let reserva = reservaDoSelo(tela: g.size.width, desenho: TelaFrenagem.largura * k, canto: cantoDoSelo, vao: 18 * k)
+            let k = min(g.size.width / TelaFrenagem.largura, g.size.height / TelaFrenagem.altura)
+            // 12/11: o canto agora tem selo + pílulas das visões; o topo acaba 40 antes da borda do desenho (a margem da caixa),
+            // então a reserva desconta essa margem — sem isso o topo perdia 40 à toa e os trechos não cabiam numa linha
+            let reserva = max(0, reservaDoSelo(tela: g.size.width, desenho: TelaFrenagem.largura * k, canto: cantoDoSelo, vao: 12 * k) - 40 * k)
             ZStack(alignment: .topLeading) {
                 if let f = frenagem, f.ok, !f.trechos.isEmpty {
                     conteudo(f, k, reserva)
@@ -103,7 +112,7 @@ struct TelaFrenagem: View {
                     vazio(k)
                 }
             }
-            .frame(width: TelaFrenagem.largura * k, height: 720 * k, alignment: .topLeading)
+            .frame(width: TelaFrenagem.largura * k, height: TelaFrenagem.altura * k, alignment: .topLeading)
             .clipped()
             .frame(width: g.size.width, height: g.size.height)
         }
@@ -142,7 +151,7 @@ struct TelaFrenagem: View {
                 .font(sans(24 * k, .light)).foregroundColor(FR.texto(0.62))
             Text("A análise aparece quando o carro fecha a primeira volta.").font(sans(16 * k)).foregroundColor(FR.texto(0.38))
         }
-        .frame(width: TelaFrenagem.largura * k, height: 720 * k)
+        .frame(width: TelaFrenagem.largura * k, height: TelaFrenagem.altura * k)
     }
 
     /// frTrechoInicial: o trecho em que o tempo das passagens válidas mais variou
@@ -186,9 +195,10 @@ struct TelaFrenagem: View {
         let e = escolhidos(f)
         return VStack(alignment: .leading, spacing: 8 * k) {
             topo(f, e.i, e.t, k, reserva)
-            linhaVoltas(f, e.t, e.sel, k)
             grade(e.t, e.sel, k)
                 .frame(width: (TelaFrenagem.largura - 80) * k, height: ALTURA_GRADE * k, alignment: .topLeading)
+            // 12/11 ~10h15: a linha da volta analisada no PÉ (onde ficava a faixa das visões)
+            linhaVoltas(f, e.t, e.sel, k)
         }
         .frame(width: (TelaFrenagem.largura - 80) * k, alignment: .topLeading)
         .padding(.top, 24 * k).padding(.leading, 40 * k)
@@ -250,9 +260,11 @@ struct TelaFrenagem: View {
 
     // .frx-topo: título + botões dos trechos + o PLAY (filete antes, como na web); o canto do selo da TV fica livre
     private func topo(_ f: Frenagem, _ i: Int, _ t: Frenagem.Trecho, _ k: CGFloat, _ reserva: CGFloat) -> some View {
-        HStack(alignment: .center, spacing: 20 * k) {
-            Text("FRENAGEM · POR TRECHO").font(sans(15 * k, .semibold)).tracking(4.5 * k).foregroundColor(FR.tempo)
-                .fixedSize()
+        // 12/11: a linha de cima ganhou as visões e o selo (no canto, `reserva`): título em 2 linhas (FRENAGEM / POR TRECHO,
+        // 13), vãos de 12 e trechos com folga de 6 — o mesmo aperto da web (.frx-topo-v); cabem 1309 de largura útil
+        HStack(alignment: .center, spacing: 12 * k) {
+            Text("FRENAGEM\nPOR TRECHO").font(sans(13 * k, .semibold)).tracking(3.9 * k).foregroundColor(FR.tempo)
+                .lineSpacing(0).fixedSize()
             if !f.temG {
                 Text("sem força G nesta sessão").font(sans(12.5 * k)).foregroundColor(FR.ruim).fixedSize()
             }
@@ -271,7 +283,7 @@ struct TelaFrenagem: View {
             Spacer(minLength: 0)
         }
         .padding(.trailing, reserva)
-        .frame(height: 27 * k)
+        .frame(height: 30 * k)
         .padding(.bottom, 8 * k)
         .overlay(alignment: .bottom) { Rectangle().fill(Cor.filete).frame(height: max(1, k)) }
     }
@@ -283,7 +295,7 @@ struct TelaFrenagem: View {
             Text(curto).font(sans(13 * k, ativo ? .semibold : .regular))
                 .foregroundColor(ativo ? FR.ouro1 : (focado ? FR.texto(1) : FR.texto(0.62)))
                 .lineLimit(1).fixedSize()
-                .padding(.vertical, 4 * k).padding(.horizontal, 10 * k)
+                .padding(.vertical, 4 * k).padding(.horizontal, 6 * k)
                 .background(RoundedRectangle(cornerRadius: 6 * k)
                     .fill(ativo ? Cor.ouro.opacity(0.14) : (focado ? FR.texto(0.05) : .clear)))
                 .overlay(RoundedRectangle(cornerRadius: 6 * k)
@@ -323,29 +335,32 @@ struct TelaFrenagem: View {
             return CGFloat(max(0.2, min(1, 0.35 + 0.65 * (tv - lo) / (hi - lo))))
         }
         let vSel = vs.first { $0.n == sel }
-        // .frx-faixa: max-width 48% da linha, barrinha de 12 px (afina até 3 px), vão de 2 px
-        let n = CGFloat(max(1, vs.count)), maxW = 0.48 * (TelaFrenagem.largura - 80)
-        let barW = max(3, min(12, (maxW - 2 * (n - 1)) / n))
-        return HStack(alignment: .center, spacing: 10 * k) {
-            Text("VOLTA ANALISADA").font(sans(9.5 * k, .semibold)).tracking(1.71 * k).foregroundColor(FR.texto(0.38))
-                .fixedSize()
-            HStack(spacing: 6 * k) {
-                Circle().fill(vSel != nil && vSel?.n == melhor ? FR_VERDE : FR_LARANJA).frame(width: 8 * k, height: 8 * k)
-                Text(vSel.map { "V\($0.n) " + tempoVolta($0.tempoS) + ($0.valida ? "" : " · " + ($0.descarte ?? "descarte")) } ?? "—")
-                    .font(mono(12.5 * k, vSel?.valida == false ? .regular : .semibold)).lineLimit(1).fixedSize()
-                    .foregroundColor(vSel?.valida == false ? FR.texto(0.38) : FR.texto(1))
+        // 12/11 ~10h15 (Flávio): a linha no PÉ, sem a legenda, tudo 60% maior; «VOLTA ANALISADA» + a volta = objeto de largura
+        // FIXA (VOBJ); a faixa fica com o resto da linha (1309 − 520 − 16): barrinha de 19,2 (afina até 4,8), vão de 3,2
+        let n = CGFloat(max(1, vs.count)), maxW = (TelaFrenagem.largura - 80) - VOBJ - 16
+        let barW = max(4.8, min(19.2, (maxW - 3.2 * (n - 1)) / n))
+        return HStack(alignment: .center, spacing: 16 * k) {
+            HStack(spacing: 16 * k) {
+                Text("VOLTA ANALISADA").font(sans(15.2 * k, .semibold)).tracking(2.736 * k).foregroundColor(FR.texto(0.38))
+                    .fixedSize()
+                HStack(spacing: 9.6 * k) {
+                    Circle().fill(vSel != nil && vSel?.n == melhor ? FR_VERDE : FR_LARANJA).frame(width: 12.8 * k, height: 12.8 * k)
+                    Text(vSel.map { "V\($0.n) " + tempoVolta($0.tempoS) + ($0.valida ? "" : " · " + ($0.descarte ?? "descarte")) } ?? "—")
+                        .font(mono(20 * k, vSel?.valida == false ? .regular : .semibold)).lineLimit(1).truncationMode(.tail)
+                        .foregroundColor(vSel?.valida == false ? FR.texto(0.38) : FR.texto(1))
+                }
+                .accessibilityIdentifier("frenagem-volta-sel")
             }
-            .frame(minWidth: 150 * k, alignment: .leading)
-            .accessibilityIdentifier("frenagem-volta-sel")
-            HStack(alignment: .bottom, spacing: 2 * k) {
+            .frame(width: VOBJ * k, alignment: .leading)
+            .clipped()
+            HStack(alignment: .bottom, spacing: 3.2 * k) {
                 ForEach(vs, id: \.n) { v in barrinha(v, t, sel, melhor, alt(v), barW, k) }
             }
-            .frame(height: 26 * k)
+            .frame(height: 41.6 * k)
             .accessibilityIdentifier("frenagem-faixa-voltas")
-            legenda(t, k).fixedSize()
             Spacer(minLength: 0)
         }
-        .frame(height: 28 * k)
+        .frame(height: 44.8 * k)
     }
 
     private func barrinha(_ v: Frenagem.Volta, _ t: Frenagem.Trecho, _ sel: Int, _ melhor: Int?, _ h: CGFloat, _ w: CGFloat, _ k: CGFloat) -> some View {
@@ -355,31 +370,19 @@ struct TelaFrenagem: View {
         return Button { voltaSel = v.n } label: {
             ZStack(alignment: .bottom) {
                 Color.clear
-                UnevenRoundedRectangle(topLeadingRadius: 2 * k, topTrailingRadius: 2 * k).fill(cor)
-                    .frame(height: 26 * k * h * 0.78)
-                    .overlay(UnevenRoundedRectangle(topLeadingRadius: 2 * k, topTrailingRadius: 2 * k)
+                UnevenRoundedRectangle(topLeadingRadius: 3.2 * k, topTrailingRadius: 3.2 * k).fill(cor)
+                    .frame(height: 41.6 * k * h * 0.78)
+                    .overlay(UnevenRoundedRectangle(topLeadingRadius: 3.2 * k, topTrailingRadius: 3.2 * k)
                         .stroke(focado ? FR.texto(1) : (ativo ? FR.sel : .clear), lineWidth: (focado ? 2 : 1.5) * k))
                 if let marca {
-                    Circle().fill(marca).frame(width: 4 * k, height: 4 * k).frame(maxHeight: .infinity, alignment: .top)
+                    Circle().fill(marca).frame(width: 6.4 * k, height: 6.4 * k).frame(maxHeight: .infinity, alignment: .top)
                 }
             }
-            .frame(width: w * k, height: 26 * k)
+            .frame(width: w * k, height: 41.6 * k)
         }
         .buttonStyle(EstiloSemPlaca())
         .focused($foco, equals: .volta(v.n))
         .accessibilityIdentifier("frenagem-volta-\(v.n)")
-    }
-
-    private func legenda(_ t: Frenagem.Trecho, _ k: CGFloat) -> some View {
-        let mt = t.melhorTempo.map { " (V\($0.volta) " + numBR($0.s, casas: 2) + " s)" } ?? ""
-        let ms = t.melhorSaida.map { " (V\($0.volta) " + numBR($0.kmh, casas: 1) + " km/h)" } ?? ""
-        return HStack(spacing: 6 * k) {
-            RoundedRectangle(cornerRadius: 2 * k).fill(FR.tempo).frame(width: 14 * k, height: 3 * k).padding(.leading, 10 * k)
-            Text("melhor tempo no trecho" + mt)
-            RoundedRectangle(cornerRadius: 2 * k).fill(FR.saida).frame(width: 14 * k, height: 3 * k).padding(.leading, 10 * k)
-            Text("melhor saída" + ms)
-        }
-        .font(sans(11.5 * k)).foregroundColor(FR.texto(0.62)).lineLimit(1)
     }
 }
 

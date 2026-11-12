@@ -122,10 +122,12 @@ struct BotaoReplay<Rotulo: View>: View {
 struct BotaoDoSelo: View {
     @ObservedObject var modelo: ModeloTV
     @FocusState private var focado: Bool
+    /// 12/11: na Frenagem o selo é compacto (TelaRaiz passa a escala do desenho dela)
+    @Environment(\.seloCompacto) private var compacto
 
     var body: some View {
         Button { modelo.abrirEscolha() } label: {
-            SeloCurto(selo: modelo.quadro?.selo)
+            SeloCurto(selo: modelo.quadro?.selo, compacto: compacto)
                 .overlay(Capsule().stroke(CorReplay.ouro, lineWidth: 3).padding(-3).opacity(focado ? 1 : 0))
                 .scaleEffect(focado ? 1.05 : 1)
                 .animation(.easeOut(duration: 0.12), value: focado)
