@@ -159,3 +159,14 @@ FEITO nesta retomada:
   legenda() removida (estava em 999451a7a); reserva desconta a margem de 40.
 - RÉGUAS: frenagem-50-voltas atualizada (27/0), tela-unica (topo 30k; 121/0), curva-play 44/0, NOVA node-smoke-tv-frenagem-visoes-topo.mjs
   11/0 com 7 controles (no smoke:tv-app). Em curso: smoke:tv-app + smoke pela fila; build do simulador.
+
+### 12/11 10h4x — ENTREGUE + Flávio: «aprovado. pode migrar» (NÃO é a frase literal → sem autorização de produção)
+Entregue: commit d6ccd1b1e; Apple TV 1141E663 instalada (cache LiveKit do instalador estava pela metade → posto de lado em
+…/T/p1fast-tv-dd/SourcePackages/artifacts.quebrado-20261112 e copiado o do simulador, mesmos checksums) e relançada -canal
+cockpit-bubi-dev-appletv -visao frenagem; território p1fast-visoes-topo liberado. Pergunta de estender às outras abas: sem resposta.
+MIGRAÇÃO (montando o pacote): ar do p1box = dpl_AH8P51r8NbJvFSau4SQzkfkxzQN8 (criado 10/11 10:26, lido 12/11 via vercel inspect).
+PRÓXIMO: montar dist/p1box-tv do HEAD (tools/montar-p1box-tv.mjs + smoke:montar-p1box-tv), conferir × ar
+(tools/conferir-p1box-no-ar.mjs dpl_AH8P51… dist/p1box-tv) → listar os arquivos que mudam (inclui tudo da TV desde 10/11, não só
+a Frenagem: ver git log desde a publicação de 10/11) → escrever .claude-exec/PACOTE-tv-frenagem-visoes-topo.md no molde
+PACOTE-tv-box-coluna-mapa.md (ENTRA/NÃO ENTRA, passos com deploy --prod --skip-domain + conferir + promote, validação, desvincular)
+→ entregar a frase pronta para ele copiar.
