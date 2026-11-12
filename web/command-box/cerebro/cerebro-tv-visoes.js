@@ -199,10 +199,16 @@ export function juntarPaginasDoDia(paginas) {
  */
 const fontesDoDia = new WeakMap();   // pacote do Ponto ideal do dia → { pagina, frenagem } que o geraram
 export function pontoIdealDoDia(sessoes, { guardarFontes = false } = {}) {
-  const paginas = (sessoes || []).map((si) => {
-    if (!si || !si.cerebro || !si.snap) return null;
-    return criarPaginaAoVivo().ler(si.cerebro, { transmissaoAcabou: true });   // sessão gravada inteira: transmissão acabada
-  });
+  return pontoIdealDasPaginas((sessoes || []).map(paginaDaSessao), { guardarFontes });
+}
+/** A página da volta de UMA sessão gravada inteira (null = não abriu). Busca por data / TODAS (11/11, ponto-escolhido.js):
+ *  cada sessão vira a página na hora e o cérebro dela pode ser solto — as páginas é que se juntam. */
+export function paginaDaSessao(si) {
+  if (!si || !si.cerebro || !si.snap) return null;
+  return criarPaginaAoVivo().ler(si.cerebro, { transmissaoAcabou: true });   // sessão gravada inteira: transmissão acabada
+}
+/** A MESMA conta de pontoIdealDoDia, a partir das páginas já montadas (em ordem de hora). */
+export function pontoIdealDasPaginas(paginas, { guardarFontes = false } = {}) {
   const pg = juntarPaginasDoDia(paginas);
   if (!pg) return { ok: false, motivo: 'nenhuma volta fechada nas sessões do dia', trechos: [] };
   const fr = analisarFrenagemPorTrecho(pg), P = analisarPontoIdeal(pg, fr), R = { ...P, dia: pg.dia };

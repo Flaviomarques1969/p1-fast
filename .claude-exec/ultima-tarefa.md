@@ -34,3 +34,13 @@ TelaGeral.swift (régua em metros + EsteiraDoPiso.paradoKmh 3) + catraca tests/n
 Passe × conferido: régua em metros e catraca já estavam no auto-save 3e3216180 (19:09); faltavam no git só o paradoKmh e o ajuste da catraca (conferido no git diff). Simulador 8867B2A6 ligado desde 07/11 18:20, sem outra janela usando na última hora (só listagens). Emissor do canal de teste vivo (desde 07/11 13:36).
 Feito: simulador BUILD SUCCEEDED (cópia limpa), catracas seguidor-suave 21/0, velocidades 62/62, piso-real 36/0; catraca no smoke:tv-app; foto no simulador a 121 km/h com o chão andando (2 fotos com 0,4 s, zebras em posições diferentes); commit e266a007e (só TelaGeral, catraca, package.json); imac-54 avisada.
 Apple TV «Apple Cinema (4)»: instalada e aberta 19:37 a partir de cópia limpa do e266a007e (BUILD SUCCEEDED; prova do cérebro 84/84). Obra encerrada; nada a migrar (Apple TV = desenvolvimento).
+
+## 11/11 ~23h · TROCA DE QUADROS Ponto ideal × Frenagem + busca por data (janela «P1FAST - Ponto ideal × Frenagem: trocar quadros»)
+Pedido: Ponto ideal fica com Onde freou×Quanto custou e Curva rápida×Saída forte, recebe da Frenagem Ponto×saída e Ponto×tempo no
+trecho, e ganha no alto busca por DATA (todas as voltas daquela data) e botão TODAS (todo o histórico); topo mantém curvas e
+5 melhores/5 últimas. Frenagem recebe do Ponto ideal o Formato da freada completo (com o PLAY), a Rolagem com as voltas embaixo
+(troca de pedal/atenção/perda/última volta) e as Passagens; tela reorganizada. Topo das curvas da Frenagem fica como está.
+Decisões minhas (DEV): «Onde o tempo vaza» não foi citado → FICA no Ponto ideal (preservar). «Tempo do trecho por fase» da
+Frenagem é o mesmo quadro que a Rolagem juntou em 8a9cf013a → a Rolagem toma o lugar dele (sem duplicar). O botão «todas as
+voltas» (mapa de calor) sai junto com os gráficos de ponto; no Ponto ideal o papel dele é do TODAS (conta inteira, não fundo).
+FEITA do formato na Frenagem = a «volta analisada». Base: 8a9cf013a. Território p1fast-trocar-quadros.
