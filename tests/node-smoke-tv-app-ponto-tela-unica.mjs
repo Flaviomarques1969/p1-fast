@@ -604,6 +604,15 @@ const semGrafico = (mock, fren) => { const gFr = bloco(fren, '    private func g
   if (/GraficoTrecho\(/.test(gFr)) e.push('o app ainda desenha o gráfico na Frenagem');
   if (!/PainelRolagem\(RL: C\.rolagem, iSel: t\.i, k: k\)\.frame\(maxHeight: \.infinity\)/.test(gFr)) e.push('a rolagem do app não ocupa a coluna');
   return e; };
+// 12/11 ~01h (Flávio): «bota o formato da freada com 60% do espaço e rolagem onde focar com 40% do espaço que os dois estão
+// ocupando hoje» — web 3fr | 2fr (lido do CSS) e app COL_FREADA : COL_MEIO = 60 : 40 (tolerância de 1 ponto, arredondamento)
+const divisao = (mock, cols) => { const m = mock.match(/\.frx-grade3\{[^}]*grid-template-columns:minmax\(0,(\d+)fr\) minmax\(0,(\d+)fr\) 320px/), e = [];
+  if (!m || +m[1] * 2 !== +m[2] * 3) e.push('web: a grade da Frenagem não é 60% | 40% (' + (m ? m[1] + 'fr | ' + m[2] + 'fr' : 'não achei') + ')');
+  const tot = cols[0] + cols[1]; if (!(Math.abs(cols[0] - tot * 0.6) <= 1 && Math.abs(cols[1] - tot * 0.4) <= 1)) e.push('app: ' + cols[0] + ' | ' + cols[1] + ' não é 60% | 40% de ' + tot);
+  return e; };
+t('Frenagem: formato da freada 60% e rolagem 40% do espaço dos dois (web ' + ((MOCK.match(/\.frx-grade3\{[^}]*grid-template-columns:([^;]*);/) || [])[1]) + ' · app ' + larg.slice(0, 2).join(' | ') + ')',
+  divisao(MOCK, larg).length === 0, divisao(MOCK, larg));
+t('controle: a divisão antiga (web 580px | 1fr, app 485 | 500) reprova', divisao(MOCK.replace('minmax(0,3fr) minmax(0,2fr) 320px', 'minmax(0,1fr) minmax(0,1fr) 320px'), [485, 500]).length === 2);
 t('Frenagem sem o gráfico do trecho (web e app): a coluna do meio é só a rolagem', semGrafico(MOCK, FREN).length === 0, semGrafico(MOCK, FREN));
 t('controle: o gráfico de volta na web reprova', semGrafico(MOCK.replace("'<div class=\"frx-c2\">' + (pecas.rolagem", "'<div class=\"frx-c2\">' + frGrafico(t, F, sel) + (pecas.rolagem"), FREN).length > 0);
 t('controle: o gráfico de volta no app reprova', semGrafico(MOCK, FREN.replace('                if let C = curva, C.ok {\n                    PainelRolagem(', '                GraficoTrecho(t: t, sel: sel, W: COL_MEIO, H: 285)\n                if let C = curva, C.ok {\n                    PainelRolagem(')).length > 0);
@@ -714,15 +723,15 @@ t('controle: tirar do app uma palavra visível («' + umaVisivel + '») reprova'
 // 11/11: com a curva marcada o quadro ganha a classe com-voltas (as voltas dela embaixo do ranking) — a régua acha os dois
 const plantar = (html, cls) => html.replace(/<div class="cif cif-b( com-voltas)?" data-ci="rolagem"/, (m) => m + '><span class="' + cls + '">palavraplantada</span');
 const plantado = (cls) => textosDaTela(plantar(telas[0], cls));
-// 12/11 (troca de quadros): a rolagem mora na coluna do meio da Frenagem (COL_MEIO − borda > 430 px do @container) — lá o
-// .cif-x4 APARECE e é cobrado; o controle do escondido planta na caixa estreita «Onde o tempo vaza» (coluna direita do Ponto ideal)
+// 12/11: o controle do escondido planta na caixa estreita «Onde o tempo vaza» (coluna direita do Ponto ideal); desde a divisão
+// 60/40 da Frenagem (12/11 ~01h) a rolagem também ficou estreita (COL_MEIO − borda ≤ 430 px do @container) e esconde o .cif-x4
 const plantarVaza = (html, cls) => html.replace('<div class="cif cif-b" data-ci="vaza"', (m) => m + '><span class="' + cls + '">palavraplantada</span');
 const plantadoVaza = (cls) => textosDaTela(plantarVaza(telas[0], cls));
 t('controle: texto novo VISÍVEL na rolagem da web reprova', faltando(plantado('cif-rol-nova').visiveis, APP).some(([w]) => w === 'palavraplantada'));
 t('controle: texto novo dentro de .cif-x4 (escondido na TV pela largura da caixa) não é cobrado',
   plantadoVaza('cif-x4').escondidos.includes('palavraplantada') && !plantadoVaza('cif-x4').visiveis.includes('palavraplantada'));
-t('controle: texto dentro de .cif-x4 na rolagem (coluna larga da Frenagem) É cobrado',
-  plantado('cif-x4').visiveis.includes('palavraplantada') && faltando(plantado('cif-x4').visiveis, APP).some(([w]) => w === 'palavraplantada'));
+t('controle: texto dentro de .cif-x4 na rolagem (40% da Frenagem, estreita) também fica escondido, não é cobrado',
+  plantado('cif-x4').escondidos.includes('palavraplantada') && !plantado('cif-x4').visiveis.includes('palavraplantada'));
 // a vista TEMPO entrou na conta: tem palavras visíveis que a vista FORMA não mostra (os marcos, as guias) e a linha do tempo
 // da vista Forma é escondida pelo CSS (não é cobrada duas vezes)
 // (11/11 12h3x, triagem: as palavras da linha do tempo — toque, pisou, tirou… — também aparecem VISÍVEIS no rodapé da vista

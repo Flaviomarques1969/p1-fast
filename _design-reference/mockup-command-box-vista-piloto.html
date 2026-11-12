@@ -10382,7 +10382,8 @@ html,body{
   .frx-fases{width:100%;height:auto;display:block;max-height:162px;}
   /* TROCA DE QUADROS (11/11 ~23h): Frenagem = formato da freada | gráfico + rolagem | cartão + passagens; Ponto ideal = linha das datas */
   .frx-troca .frx-topo{position:relative;}
-  .frx-grade3{flex:1;min-height:0;display:grid;grid-template-columns:580px minmax(0,1fr) 320px;gap:12px;}
+  /* 12/11 ~01h (Flávio): o espaço do FORMATO DA FREADA + ROLAGEM se divide 60% | 40% (era 580px | o resto); o cartão segue 320px */
+  .frx-grade3{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr) 320px;gap:12px;}
   .frx-c1,.frx-c2,.frx-c3{min-width:0;min-height:0;display:grid;gap:10px;}
   .frx-c1{grid-template-rows:minmax(0,1fr);} .frx-c2{grid-template-rows:minmax(0,1fr);} .frx-c3{grid-template-rows:minmax(0,1fr) auto;}
   .frx-c3-cartao{min-height:0;overflow:hidden;} .frx-c3-cartao .frx-cartao{gap:6px;}

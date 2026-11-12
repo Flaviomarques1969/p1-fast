@@ -49,10 +49,11 @@ private func ehOutra(_ n: Int, _ t: Frenagem.Trecho, _ sel: Int) -> Bool {
 
 /// altura da grade de 3 colunas debaixo do topo e da linha das voltas (720 − 24 − topo 35 − 8 − voltas 28 − 8 − 19 embaixo)
 private let ALTURA_GRADE: CGFloat = 598
-/// colunas da grade (.frx-grade3 da web: 580 | 1fr | 320 na caixa dela; aqui 485 | 500 | 300 na caixa de 1309, vãos de 12).
+/// colunas da grade (.frx-grade3 da web: 3fr | 2fr | 320 na caixa dela; aqui 591 | 394 | 300 na caixa de 1309, vãos de 12).
+/// 12/11 ~01h (Flávio): o espaço do formato da freada + rolagem (985 = 1309 − 300 − 24) se divide 60% | 40% (era 485 | 500).
 /// 12/11 00h40 (Flávio, 2 capturas do gráfico velocidade × metros + força G: «este quadro não precisa»): o gráfico do trecho saiu
 /// da coluna do meio — a rolagem ocupa a coluna inteira; GraficoTrecho fica no código, sem uso na tela
-private let COL_FREADA: CGFloat = 485, COL_MEIO: CGFloat = 500, COL_DIR: CGFloat = 300
+private let COL_FREADA: CGFloat = 591, COL_MEIO: CGFloat = 394, COL_DIR: CGFloat = 300
 
 struct TelaFrenagem: View {
     /// largura da caixa (.tv-visao no arranjo do app: width 1389px); conteúdo = largura − 80 de margem
