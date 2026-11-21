@@ -45,7 +45,7 @@ export const EQUIPAMENTOS = Object.freeze([
   Object.freeze({
     id: 'suspensao', nome: 'Sensor de suspensão', curto: 'Suspensão', grupo: 'chassi', fonte: 'fora',
     onde: 'Nas quatro rodas, junto dos amortecedores',
-    caminho: 'Sensor de curso em cada roda → computador do carro',
+    caminho: null,
     falta: SEM_LUGAR + ' Hoje a TV só vê as pancadas pelo acelerômetro do RaceBox (visão Suspensão).',
     onde3d: [[1.22, 0.56, -0.52], [1.22, 0.56, 0.52], [-1.22, 0.56, -0.52], [-1.22, 0.56, 0.52]],
   }),
@@ -61,7 +61,7 @@ export const EQUIPAMENTOS = Object.freeze([
     id: 'gps', nome: 'GPS RaceBox', curto: 'GPS', grupo: 'dados', fonte: 'gps',
     onde: 'RaceBox no painel, no meio do carro',
     caminho: 'RaceBox → notebook → canal ao vivo',
-    onde3d: [[0.62, 1.0, 0.0]],
+    onde3d: [[0.62, 1.02, -0.06]],
   }),
   Object.freeze({
     id: 'camera', nome: 'Câmera', curto: 'Câmera', grupo: 'dados', fonte: 'video',
@@ -73,8 +73,8 @@ export const EQUIPAMENTOS = Object.freeze([
     id: 'freio', nome: 'Freio', curto: 'Freio', grupo: 'pilotagem', fonte: 'amostra',
     chaves: ['pressaoFreioBar', 'pedalFreioPct'],
     medidas: [['pressaoFreioBar', 'Pressão', 'bar', 1], ['pedalFreioPct', 'Pedal', '%', 0]],
-    onde: 'Pressão do freio no cilindro mestre',
-    caminho: 'Sensor de pressão → FT470 → rede CAN → notebook',
+    onde: 'Sensor de pressão do freio e pedal',
+    caminho: 'Sensor → FuelTech → rede CAN → notebook',
     onde3d: [[0.98, 0.74, -0.42]],
   }),
   Object.freeze({
@@ -82,7 +82,7 @@ export const EQUIPAMENTOS = Object.freeze([
     chaves: ['tpsPct', 'pedalAceleradorPct'],
     medidas: [['tpsPct', 'Borboleta', '%', 0], ['pedalAceleradorPct', 'Pedal', '%', 0]],
     onde: 'Corpo de borboleta, na admissão do motor',
-    caminho: 'Sensor da borboleta (TPS) → FT470 → rede CAN',
+    caminho: 'Sensor da borboleta (TPS) → FuelTech → rede CAN',
     onde3d: [[1.30, 0.70, 0.12]],
   }),
   Object.freeze({
@@ -103,7 +103,7 @@ export const EQUIPAMENTOS = Object.freeze([
   Object.freeze({
     id: 'tanque', nome: 'Tanque de combustível', curto: 'Tanque', grupo: 'chassi', fonte: 'fora',
     onde: 'Atrás, no assoalho do porta-malas',
-    caminho: 'Nível do tanque → computador do carro',
+    caminho: null,
     falta: SEM_LUGAR,
     onde3d: [[-1.38, 0.42, 0.0]],
   }),
@@ -120,7 +120,7 @@ export const EQUIPAMENTOS = Object.freeze([
     chaves: ['rpm'],
     medidas: [['rpm', 'Rotação', 'rpm', 0]],
     onde: 'Sensor de rotação no motor',
-    caminho: 'Sensor de rotação → FT470 → rede CAN',
+    caminho: 'Sensor de rotação → FuelTech → rede CAN',
     onde3d: [[1.52, 0.42, -0.18]],
   }),
   Object.freeze({
@@ -133,7 +133,7 @@ export const EQUIPAMENTOS = Object.freeze([
   Object.freeze({
     id: 'cambio', nome: 'Posição do câmbio', curto: 'Câmbio', grupo: 'pilotagem', fonte: 'fora',
     onde: 'Alavanca do câmbio, no meio da cabine',
-    caminho: 'Sensor do câmbio → computador do carro',
+    caminho: null,
     falta: SEM_LUGAR + ' Hoje a TV só estima as trocas pelo GPS (visão Motor).',
     onde3d: [[0.18, 0.56, 0.0]],
   }),
@@ -141,7 +141,7 @@ export const EQUIPAMENTOS = Object.freeze([
     id: 'acelerometro', nome: 'Acelerômetro do RaceBox', curto: 'Acelerômetro', grupo: 'dados', fonte: 'g',
     onde: 'Dentro do RaceBox, no painel',
     caminho: 'RaceBox → notebook (força G) → canal ao vivo',
-    onde3d: [[0.62, 1.0, 0.0]],
+    onde3d: [[0.62, 1.02, 0.06]],
   }),
 ]);
 
@@ -197,7 +197,7 @@ function estadoGps(snap, agoraMs, replay) {
     { chave: 'kmSessao', rot: 'Na sessão', unidade: 'km', casas: 1, valor: snap ? num(snap.kmSessao) : null },
   ];
   if (!a) return { estado: 'aguardando', valores, haS: null, detalhe: 'Nenhum ponto do GPS chegou nesta sessão.' };
-  if (snap.fresco) return { estado: 'ok', valores, haS: null, detalhe: null };
+  if (snap.fresco) return { estado: 'ok', valores, haS: null, detalhe: null, tPonto: num(a.t) };
   const haS = !replay && num(agoraMs) != null && num(a.t) != null ? r1(Math.max(0, agoraMs - a.t) / 1000) : null;
   return { estado: 'parado', valores, haS, detalhe: 'O último ponto do GPS ficou para trás.' };
 }
@@ -214,7 +214,7 @@ function estadoG(snap, agoraMs, replay) {
   if (!temG) return { estado: 'aguardando', valores, haS: null, detalhe: 'Os pontos do GPS chegam sem a força G.', zeroOk: null };
   const zeroOk = a.zeroOk === true;
   const nota = zeroOk ? null : 'Zero da força G ainda não tirado no box.';
-  if (snap.fresco) return { estado: 'ok', valores, haS: null, detalhe: nota, zeroOk };
+  if (snap.fresco) return { estado: 'ok', valores, haS: null, detalhe: nota, zeroOk, tPonto: num(a.t) };
   const haS = !replay && num(agoraMs) != null && num(a.t) != null ? r1(Math.max(0, agoraMs - a.t) / 1000) : null;
   return { estado: 'parado', valores, haS, detalhe: 'A força G parou junto com o GPS.', zeroOk };
 }
@@ -259,6 +259,7 @@ export function pacoteEquipamentos({ snap = null, amostras = null, video = null,
       id: eq.id, nome: eq.nome, curto: eq.curto, grupo: eq.grupo, onde: eq.onde, caminho: eq.caminho,
       estado: r.estado, estadoTexto: est.texto + (r.estado === 'parado' && r.haS != null ? ' HÁ ' + tempoCurto(r.haS) : ''),
       cor: est.cor, haS: r.haS, valores: r.valores, detalhe: r.detalhe,
+      tPonto: r.tPonto != null ? r.tPonto : null,   // hora do último ponto (só GPS e força G transmitindo): andou = o carro anda no desenho
       onde3d: eq.onde3d.map((p) => p.slice()),
     };
   });

@@ -29,15 +29,17 @@ const t = (nome, cond, extra) => { if (cond) { ok++; console.log('  ok ', nome);
 // ── 1. botões: ordem, teclas, id da URL, setas ──
 console.log('1. botões das visões');
 // 09/11 ~22h30 (painel p1fast-frenagem-grafico-unico-2232): «Ponto ideal» entra logo depois da Frenagem, tecla 3
-t('5 visões na ordem geral · frenagem · ponto ideal · motor · suspensão', VISOES.map(v => v.id).join(',') === 'geral,frenagem,ponto,motor,suspensao', VISOES.map(v => v.id));
-t('teclas 1-5 na mesma ordem', VISOES.map(v => v.tecla).join('') === '12345');
-t('nomes dos botões', VISOES.map(v => v.nome).join('|') === 'Visão geral|Frenagem|Ponto ideal|Motor|Suspensão', VISOES.map(v => v.nome));
+// 21/11/2026: «Equipamentos» (o Celta em 3D com o status de cada equipamento) entra por último, tecla 6
+t('6 visões na ordem geral · frenagem · ponto ideal · motor · suspensão · equipamentos', VISOES.map(v => v.id).join(',') === 'geral,frenagem,ponto,motor,suspensao,equipamentos', VISOES.map(v => v.id));
+t('teclas 1-6 na mesma ordem', VISOES.map(v => v.tecla).join('') === '123456');
+t('nomes dos botões', VISOES.map(v => v.nome).join('|') === 'Visão geral|Frenagem|Ponto ideal|Motor|Suspensão|Equipamentos', VISOES.map(v => v.nome));
 t('lista congelada (tela não muda a ordem)', Object.isFrozen(VISOES) && VISOES.every(Object.isFrozen));
 t('visaoDe: id válido passa', visaoDe('frenagem') === 'frenagem' && visaoDe('ponto') === 'ponto' && visaoDe('suspensao') === 'suspensao');
 t('visaoDe: lixo, vazio, maiúscula → visão geral', visaoDe('xyz') === 'geral' && visaoDe(undefined) === 'geral' && visaoDe('') === 'geral' && visaoDe('Frenagem') === 'geral');
 t('seta para baixo: geral → frenagem → ponto ideal → motor → suspensão', visaoVizinha('geral', 1) === 'frenagem' && visaoVizinha('frenagem', 1) === 'ponto' && visaoVizinha('ponto', 1) === 'motor' && visaoVizinha('motor', 1) === 'suspensao');
 t('seta para cima: suspensão → motor', visaoVizinha('suspensao', -1) === 'motor');
-t('não dá a volta nas pontas', visaoVizinha('suspensao', 1) === 'suspensao' && visaoVizinha('geral', -1) === 'geral');
+t('seta para baixo: suspensão → equipamentos', visaoVizinha('suspensao', 1) === 'equipamentos');
+t('não dá a volta nas pontas', visaoVizinha('equipamentos', 1) === 'equipamentos' && visaoVizinha('geral', -1) === 'geral');
 t('seta a partir de id inválido parte da visão geral', visaoVizinha('lixo', 1) === 'frenagem');
 
 // ── a gravação de 31/10 no formato do canal (o mesmo do emissor de teste e do notebook: + gVert, giroZ) ──

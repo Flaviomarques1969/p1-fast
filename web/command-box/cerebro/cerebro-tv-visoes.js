@@ -36,6 +36,8 @@ export const VISOES = Object.freeze([
   Object.freeze({ id: 'ponto', nome: 'Ponto ideal', tecla: '3' }),
   Object.freeze({ id: 'motor', nome: 'Motor', tecla: '4' }),
   Object.freeze({ id: 'suspensao', nome: 'Suspensão', tecla: '5' }),
+  // EQUIPAMENTOS (21/11/2026): o Celta em 3D com o status de cada equipamento — conta em cerebro-tv-equipamentos.js
+  Object.freeze({ id: 'equipamentos', nome: 'Equipamentos', tecla: '6' }),
 ]);
 
 /** id válido de visão (o que vier da URL ou do controle); qualquer outro = visão geral. */

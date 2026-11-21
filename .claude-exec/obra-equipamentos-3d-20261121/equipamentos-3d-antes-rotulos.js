@@ -1,0 +1,617 @@
+// ============================================================================
+// VISÃO «EQUIPAMENTOS» DA TV — o Celta em 3D com o status de cada equipamento instalado (Flávio, 21/11/2026).
+// Esta peça SÓ DESENHA: o status de cada equipamento sai pronto de web/command-box/cerebro/cerebro-tv-equipamentos.js
+// (pacoteEquipamentos), montado pela camada VISÕES DA TV do mockup sobre o dado que chegou de verdade. Nenhuma conta aqui.
+//  - Carro: web/command-box/celta-3d.js (desenho por código, medidas do Celta, pintura da foto do carro).
+//  - Biblioteca 3D: Three.js r128 dentro do projeto (vendor/three), carregada só quando a visão abre.
+//  - Botões: visões da câmera (3D, Frente, Lado, Traseira, Cima, Cabine, Motor) e camadas (Raio-X, Rótulos, Dados,
+//    Força G, Girar). Clique no ponto do carro ou na lista = a câmera voa até o equipamento e abre o cartão dele.
+//  - Movimento ao vivo SÓ com dado: rodas giram com a velocidade do GPS; carroceria inclina e o ponto da força G anda
+//    no chão com o acelerômetro do RaceBox. Sem dado = parado.
+// ============================================================================
+import { criarCelta } from './celta-3d.js';
+
+const CORES = { ok: 0x6bcf6b, parado: 0xffb347, aguardando: 0x9aa3ad, fora: 0x565c66 };
+const CSS_COR = { ok: '#6BCF6B', parado: '#FFB347', aguardando: 'rgba(245,240,224,.62)', fora: 'rgba(245,240,224,.30)' };
+const NOME_ESTADO = { ok: 'transmitindo', parado: 'sem sinal', aguardando: 'aguardando dado', fora: 'sem leitura no sistema' };
+const G_RAIO = 2.4;            // metros no chão por 1 G (o círculo de 1 G passa por fora do carro)
+const CENTRO = [0.05, 0.62, 0];
+
+export const VISTAS = Object.freeze([
+  Object.freeze({ id: '3d', nome: '3D', pos: [4.3, 2.05, -4.55], alvo: [0.05, 0.55, 0] }),
+  Object.freeze({ id: 'frente', nome: 'Frente', pos: [6.2, 1.05, 0.001], alvo: [0, 0.6, 0] }),
+  Object.freeze({ id: 'lado', nome: 'Lado', pos: [0.05, 1.0, -6.6], alvo: [0.05, 0.6, 0] }),
+  Object.freeze({ id: 'traseira', nome: 'Traseira', pos: [-6.2, 1.25, 0.001], alvo: [0, 0.65, 0] }),
+  Object.freeze({ id: 'cima', nome: 'Cima', pos: [0.06, 8.2, 0.001], alvo: [0.05, 0.4, 0] }),
+  Object.freeze({ id: 'cabine', nome: 'Cabine', pos: [-0.62, 1.16, 0.34], alvo: [0.62, 0.82, -0.12], raioX: false, perto: true }),
+  Object.freeze({ id: 'motor', nome: 'Motor', pos: [2.75, 2.15, 1.45], alvo: [1.25, 0.55, 0], raioX: true }),
+]);
+
+export const CAMADAS = Object.freeze([
+  Object.freeze({ id: 'raioX', nome: 'Raio-X', inicial: false }),
+  Object.freeze({ id: 'rotulos', nome: 'Rótulos', inicial: true }),
+  Object.freeze({ id: 'dados', nome: 'Dados', inicial: true }),
+  Object.freeze({ id: 'forcaG', nome: 'Força G', inicial: true }),
+  Object.freeze({ id: 'girar', nome: 'Girar', inicial: false }),
+]);
+
+const ESTILO = `
+.eq{display:flex;flex-direction:column;height:100%;gap:10px;font-family:'Helvetica Neue',sans-serif;color:var(--text-1,#F5F0E0);}
+.eq-cab{display:flex;align-items:flex-end;gap:18px;padding-bottom:10px;border-bottom:1px solid var(--hairline,rgba(212,175,55,.18));}
+.eq-cab .tit{display:flex;flex-direction:column;gap:4px;min-width:0;}
+.eq-cab .tvv-sub{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.eq-cont{margin-left:auto;display:flex;gap:6px;flex:none;}
+.eq-cont button{all:unset;cursor:pointer;display:inline-flex;align-items:center;gap:7px;padding:5px 10px;border-radius:999px;
+  border:1px solid rgba(245,240,224,.10);font:500 12px/1 'Helvetica Neue',sans-serif;color:var(--text-2,rgba(245,240,224,.62));}
+.eq-cont button b{font:600 14px/1 'JetBrains Mono','SF Mono',Menlo,monospace;color:var(--text-1,#F5F0E0);}
+.eq-cont button[aria-pressed=true]{border-color:var(--gold-2,#D4AF37);background:rgba(212,175,55,.12);}
+.eq-cont button:hover{border-color:rgba(212,175,55,.45);}
+.eq i.d{display:inline-block;width:9px;height:9px;border-radius:50%;flex:none;background:currentColor;}
+.eq .est-ok{color:#6BCF6B;} .eq .est-parado{color:#FFB347;} .eq .est-aguardando{color:rgba(245,240,224,.62);}
+.eq .est-fora{color:rgba(245,240,224,.32);}
+.eq i.d.est-ok{box-shadow:0 0 0 3px rgba(107,207,107,.16),0 0 10px rgba(107,207,107,.55);}
+.eq i.d.est-parado{box-shadow:0 0 0 3px rgba(255,179,71,.14);}
+.eq i.d.est-fora{background:transparent;border:1.5px solid currentColor;width:6px;height:6px;}
+.eq-corpo{flex:1;display:grid;grid-template-columns:minmax(0,1fr) 368px;gap:16px;min-height:0;}
+.eq-palco{position:relative;min-width:0;min-height:0;border-radius:14px;overflow:hidden;border:1px solid rgba(212,175,55,.14);
+  background:radial-gradient(120% 90% at 50% 62%,#101826 0%,#070a11 48%,#02030A 100%);}
+.eq-palco canvas{position:absolute;inset:0;display:block;outline:none;touch-action:none;cursor:grab;}
+.eq-palco canvas:active{cursor:grabbing;}
+.eq-barra{position:absolute;top:12px;display:flex;gap:4px;padding:4px;border-radius:10px;background:rgba(5,7,12,.72);
+  border:1px solid rgba(245,240,224,.08);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);z-index:3;}
+.eq-vistas{left:12px;} .eq-camadas{right:12px;}
+.eq-barra button{all:unset;cursor:pointer;padding:6px 10px;border-radius:7px;font:500 12px/1 'Helvetica Neue',sans-serif;
+  letter-spacing:.03em;color:var(--text-2,rgba(245,240,224,.62));}
+.eq-barra button:hover{color:var(--text-1,#F5F0E0);background:rgba(245,240,224,.05);}
+.eq-barra button[aria-pressed=true]{color:var(--gold-1,#F0DCA0);background:rgba(212,175,55,.16);box-shadow:inset 0 0 0 1px rgba(212,175,55,.45);}
+.eq-rotulos{position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:2;}
+.eq-rotulos svg{position:absolute;inset:0;width:100%;height:100%;}
+.eq-rotulos line{stroke:rgba(245,240,224,.28);stroke-width:1;}
+.eq-rot{position:absolute;left:0;top:0;display:flex;align-items:center;gap:7px;padding:4px 9px 4px 7px;border-radius:7px;white-space:nowrap;
+  background:rgba(6,8,14,.84);border:1px solid rgba(245,240,224,.10);font:500 11.5px/1.15 'Helvetica Neue',sans-serif;
+  pointer-events:auto;cursor:pointer;will-change:transform;}
+.eq-rot span{display:flex;flex-direction:column;gap:1px;}
+.eq-rot em{font-style:normal;font-size:9px;letter-spacing:.12em;text-transform:uppercase;}
+.eq-rot b{font-weight:500;color:var(--text-1,#F5F0E0);}
+.eq-rot.sel{border-color:var(--gold-2,#D4AF37);box-shadow:0 0 0 1px rgba(212,175,55,.35),0 6px 18px rgba(0,0,0,.45);}
+.eq-rot.apagado{opacity:.28;}
+.eq-card{position:absolute;left:12px;bottom:12px;width:372px;padding:14px 16px;border-radius:12px;z-index:3;
+  background:rgba(5,7,12,.86);border:1px solid rgba(212,175,55,.28);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);}
+.eq-card[hidden]{display:none;}
+.eq-card .c1{display:flex;align-items:center;gap:9px;}
+.eq-card .c1 b{font-size:17px;font-weight:500;flex:1;min-width:0;}
+.eq-card .c1 button{all:unset;cursor:pointer;color:var(--text-3,rgba(245,240,224,.38));font-size:12px;padding:2px 4px;}
+.eq-pill{font:600 9.5px/1 'Helvetica Neue',sans-serif;letter-spacing:.14em;padding:5px 8px;border-radius:999px;border:1px solid currentColor;white-space:nowrap;}
+.eq-card .onde{margin-top:6px;font-size:12.5px;color:var(--text-2,rgba(245,240,224,.62));}
+.eq-vals{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-top:10px;}
+.eq-vals div{padding:7px 8px;border-radius:8px;background:rgba(245,240,224,.04);display:flex;flex-direction:column;gap:3px;min-width:0;}
+.eq-vals span{font-size:9px;letter-spacing:.14em;text-transform:uppercase;color:var(--text-3,rgba(245,240,224,.38));}
+.eq-vals b{font:400 17px/1 'JetBrains Mono','SF Mono',Menlo,monospace;font-variant-numeric:tabular-nums;white-space:nowrap;}
+.eq-vals b small{font-size:10px;color:var(--text-3,rgba(245,240,224,.38));margin-left:2px;}
+.eq-card .cam{margin-top:10px;font-size:12px;color:var(--text-2,rgba(245,240,224,.62));line-height:1.45;}
+.eq-card .cam span{display:block;font-size:9px;letter-spacing:.16em;color:var(--gold-3,#C9A961);margin-bottom:2px;}
+.eq-card .det{margin-top:8px;font-size:12px;line-height:1.45;color:var(--text-2,rgba(245,240,224,.62));}
+.eq-dica{position:absolute;left:14px;bottom:12px;font-size:11.5px;color:var(--text-3,rgba(245,240,224,.38));z-index:1;pointer-events:none;}
+.eq-g{position:absolute;right:14px;bottom:12px;z-index:3;display:flex;gap:14px;align-items:baseline;padding:7px 12px;border-radius:10px;
+  background:rgba(5,7,12,.72);border:1px solid rgba(245,240,224,.08);font:400 12px/1 'JetBrains Mono','SF Mono',Menlo,monospace;color:var(--text-2,rgba(245,240,224,.62));}
+.eq-g[hidden]{display:none;}
+.eq-g b{color:var(--text-1,#F5F0E0);font-weight:400;font-size:15px;}
+.eq-g span{font:600 9px/1 'Helvetica Neue',sans-serif;letter-spacing:.16em;color:var(--gold-3,#C9A961);}
+.eq-lista{display:flex;flex-direction:column;gap:3px;min-height:0;overflow:hidden;}
+.eq-lista .rot{font:600 9.5px/1 'Helvetica Neue',sans-serif;letter-spacing:.18em;color:var(--text-3,rgba(245,240,224,.38));text-transform:uppercase;margin:2px 0 6px;}
+.eq-item{all:unset;box-sizing:border-box;cursor:pointer;display:grid;grid-template-columns:14px minmax(0,1fr) auto;align-items:center;gap:9px;
+  padding:6px 10px;border-radius:9px;border:1px solid transparent;}
+.eq-item:hover{background:rgba(245,240,224,.04);}
+.eq-item.sel{background:rgba(212,175,55,.10);border-color:rgba(212,175,55,.45);}
+.eq-item.apagado{opacity:.32;}
+.eq-item .n{display:flex;flex-direction:column;gap:2px;min-width:0;}
+.eq-item .n b{font-weight:500;font-size:13.5px;color:var(--text-1,#F5F0E0);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.eq-item .n em{font-style:normal;font-size:9.5px;letter-spacing:.12em;text-transform:uppercase;}
+.eq-item .v{font:400 14px/1 'JetBrains Mono','SF Mono',Menlo,monospace;font-variant-numeric:tabular-nums;color:var(--text-1,#F5F0E0);white-space:nowrap;}
+.eq-item .v small{font-size:10px;color:var(--text-3,rgba(245,240,224,.38));margin-left:2px;}
+`;
+
+function esc(t) { return String(t == null ? '' : t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])); }
+function numBR(v, casas) {
+  if (typeof v !== 'number' || !isFinite(v)) return '—';
+  const f = Math.pow(10, casas || 0), a = Math.round(v * f) / f;
+  return (a < 0 ? '−' : '') + Math.abs(a).toFixed(casas || 0).replace('.', ',');
+}
+function valorTxt(v) { return v.valor == null ? '—' : numBR(v.valor, v.casas) + (v.unidade ? '<small>' + esc(v.unidade) + '</small>' : ''); }
+
+/** Carrega o Three.js r128 do próprio projeto (uma vez por página). */
+export function carregarThree(win) {
+  if (win.THREE && win.THREE.OrbitControls) return Promise.resolve(win.THREE);
+  if (win.__eqThree) return win.__eqThree;
+  const doc = win.document;
+  const script = (src) => new Promise((ok, falha) => {
+    const s = doc.createElement('script'); s.src = src; s.async = false;
+    s.onload = () => ok(); s.onerror = () => falha(new Error('não carregou ' + src)); doc.head.appendChild(s);
+  });
+  win.__eqThree = (win.THREE ? Promise.resolve() : script('/vendor/three/three.min.js'))
+    .then(() => (win.THREE.OrbitControls ? null : script('/vendor/three/OrbitControls.js')))
+    .then(() => win.THREE);
+  return win.__eqThree;
+}
+
+function texturaBrilho(THREE, doc, tipo) {
+  const cv = doc.createElement('canvas'); cv.width = cv.height = 128;
+  const c = cv.getContext('2d');
+  if (tipo === 'brilho') {
+    const g = c.createRadialGradient(64, 64, 0, 64, 64, 64);
+    g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(0.18, 'rgba(255,255,255,.75)'); g.addColorStop(0.45, 'rgba(255,255,255,.18)'); g.addColorStop(1, 'rgba(255,255,255,0)');
+    c.fillStyle = g; c.fillRect(0, 0, 128, 128);
+  } else if (tipo === 'ponto') {
+    c.beginPath(); c.arc(64, 64, 40, 0, Math.PI * 2); c.fillStyle = '#ffffff'; c.fill();
+    c.lineWidth = 12; c.strokeStyle = 'rgba(0,0,0,.55)'; c.stroke();
+  } else if (tipo === 'anel') {
+    c.beginPath(); c.arc(64, 64, 44, 0, Math.PI * 2); c.lineWidth = 14; c.strokeStyle = '#ffffff'; c.stroke();
+  } else if (tipo === 'mira') {
+    c.lineWidth = 6; c.strokeStyle = '#ffffff';
+    c.beginPath(); c.arc(64, 64, 52, 0, Math.PI * 2); c.stroke();
+    for (const a of [0, 1, 2, 3]) { const r = (a * Math.PI) / 2; c.beginPath(); c.moveTo(64 + Math.cos(r) * 40, 64 + Math.sin(r) * 40); c.lineTo(64 + Math.cos(r) * 62, 64 + Math.sin(r) * 62); c.stroke(); }
+  }
+  const t = new THREE.CanvasTexture(cv); return t;
+}
+
+function texturaChao(THREE, doc) {
+  const cv = doc.createElement('canvas'); cv.width = cv.height = 1024;
+  const c = cv.getContext('2d');
+  const g = c.createRadialGradient(512, 512, 40, 512, 512, 512);
+  g.addColorStop(0, 'rgba(26,34,48,0.95)'); g.addColorStop(0.55, 'rgba(12,17,26,0.85)'); g.addColorStop(1, 'rgba(2,3,10,0)');
+  c.fillStyle = g; c.fillRect(0, 0, 1024, 1024);
+  c.strokeStyle = 'rgba(212,175,55,0.07)'; c.lineWidth = 1.2;
+  for (let i = 0; i <= 1024; i += 1024 / 32) { c.beginPath(); c.moveTo(i, 0); c.lineTo(i, 1024); c.stroke(); c.beginPath(); c.moveTo(0, i); c.lineTo(1024, i); c.stroke(); }
+  const m = c.createRadialGradient(512, 512, 200, 512, 512, 512);
+  m.addColorStop(0, 'rgba(0,0,0,0)'); m.addColorStop(1, 'rgba(2,3,10,1)');
+  c.globalCompositeOperation = 'destination-out';
+  const f = c.createRadialGradient(512, 512, 300, 512, 512, 512); f.addColorStop(0, 'rgba(0,0,0,0)'); f.addColorStop(1, 'rgba(0,0,0,1)');
+  c.fillStyle = f; c.fillRect(0, 0, 1024, 1024);
+  return new THREE.CanvasTexture(cv);
+}
+
+function texturaTexto(THREE, doc, texto, cor) {
+  const cv = doc.createElement('canvas'); cv.width = 256; cv.height = 64;
+  const c = cv.getContext('2d'); c.fillStyle = cor; c.font = '600 34px "Helvetica Neue", Helvetica, Arial, sans-serif';
+  c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(texto, 128, 34);
+  return new THREE.CanvasTexture(cv);
+}
+
+function ambienteEstudio(THREE, ren) {
+  const pm = new THREE.PMREMGenerator(ren);
+  const sc = new THREE.Scene();
+  const sala = new THREE.Mesh(new THREE.BoxGeometry(30, 14, 30), new THREE.MeshBasicMaterial({ color: 0x06080c, side: THREE.BackSide }));
+  sala.position.y = 5; sc.add(sala);
+  const luz = (w, h, x, y, z, rx, ry, k, cor) => {
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ color: new THREE.Color(cor || 0xffffff).multiplyScalar(k), side: THREE.DoubleSide }));
+    m.position.set(x, y, z); m.rotation.set(rx, ry, 0); sc.add(m);
+  };
+  luz(12, 3.2, 0, 9, 0, Math.PI / 2, 0, 3.2);
+  luz(6, 3, 9.5, 4, 0, 0, -Math.PI / 2, 1.7);
+  luz(6, 3, -9.5, 4, 0, 0, Math.PI / 2, 1.2);
+  luz(9, 1.6, 0, 3.2, 10, 0, Math.PI, 1.5);
+  luz(9, 1.6, 0, 3.2, -10, 0, 0, 1.5);
+  luz(3, 3, 6, 6, -7, 0, Math.PI / 5, 1.3, 0xffd58a);
+  const env = pm.fromScene(sc, 0.035).texture;
+  pm.dispose();
+  return env;
+}
+
+const ease = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
+
+/**
+ * Cria a visão. Devolve uma promessa de { mostrar(painel, pacote), parar(), estado() }.
+ * mostrar() põe a visão dentro do painel da TV (se não estiver) e atualiza o status; o laço de desenho para sozinho
+ * quando a visão sai da tela.
+ */
+export function criarVisaoEquipamentos({ win = globalThis.window } = {}) {
+  return carregarThree(win).then((THREE) => montar(THREE, win));
+}
+
+function montar(THREE, win) {
+  const doc = win.document;
+  if (!doc.getElementById('eq-estilo')) {
+    const st = doc.createElement('style'); st.id = 'eq-estilo'; st.textContent = ESTILO; doc.head.appendChild(st);
+  }
+  const est = { sel: null, filtro: null, vista: '3d', camadas: {}, pacote: null, ultimoLista: '', ultimoCard: '', ultimoCab: '' };
+  for (const c of CAMADAS) est.camadas[c.id] = c.inicial;
+
+  // ── esqueleto ──
+  const raiz = doc.createElement('div'); raiz.className = 'eq'; raiz.setAttribute('data-eq-raiz', '');
+  raiz.innerHTML =
+    '<header class="eq-cab"><div class="tit"><div class="tvv-tit">Equipamentos</div><div class="tvv-sub" data-eq-sub></div></div>' +
+    '<div class="eq-cont" data-eq-cont></div></header>' +
+    '<div class="eq-corpo"><div class="eq-palco" data-eq-palco>' +
+    '<div class="eq-barra eq-vistas" data-eq-vistas>' + VISTAS.map((v) => '<button type="button" data-eq-vista="' + v.id + '">' + esc(v.nome) + '</button>').join('') + '</div>' +
+    '<div class="eq-barra eq-camadas" data-eq-camadas>' + CAMADAS.map((c) => '<button type="button" data-eq-camada="' + c.id + '">' + esc(c.nome) + '</button>').join('') + '</div>' +
+    '<div class="eq-rotulos" data-eq-rotulos><svg data-eq-linhas></svg></div>' +
+    '<div class="eq-card" data-eq-card hidden></div>' +
+    '<div class="eq-dica" data-eq-dica>Arraste para girar · role para aproximar · clique num ponto para ver o equipamento</div>' +
+    '<div class="eq-g" data-eq-g hidden></div>' +
+    '</div><aside class="eq-lista" data-eq-lista></aside></div>';
+  const $ = (s) => raiz.querySelector(s);
+  const palco = $('[data-eq-palco]'), rotulosEl = $('[data-eq-rotulos]'), linhasSvg = $('[data-eq-linhas]');
+  const card = $('[data-eq-card]'), lista = $('[data-eq-lista]'), cont = $('[data-eq-cont]'), sub = $('[data-eq-sub]'), gEl = $('[data-eq-g]'), dica = $('[data-eq-dica]');
+
+  // ── cena ──
+  const ren = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' });
+  ren.setClearColor(0x000000, 0);
+  ren.outputEncoding = THREE.sRGBEncoding;
+  ren.toneMapping = THREE.ACESFilmicToneMapping; ren.toneMappingExposure = 1.05;
+  ren.shadowMap.enabled = true; ren.shadowMap.type = THREE.PCFSoftShadowMap;
+  palco.insertBefore(ren.domElement, palco.firstChild);
+  const cena = new THREE.Scene();
+  cena.environment = ambienteEstudio(THREE, ren);
+  const cam = new THREE.PerspectiveCamera(30, 16 / 9, 0.02, 120);
+  const ctl = new THREE.OrbitControls(cam, ren.domElement);
+  ctl.enableDamping = true; ctl.dampingFactor = 0.08; ctl.minDistance = 0.35; ctl.maxDistance = 16;
+  ctl.maxPolarAngle = Math.PI * 0.497; ctl.screenSpacePanning = true; ctl.autoRotateSpeed = 0.9; ctl.zoomSpeed = 0.8; ctl.rotateSpeed = 0.7;
+
+  cena.add(new THREE.HemisphereLight(0xc6d8ff, 0x0a0c10, 0.42));
+  const sol = new THREE.DirectionalLight(0xffffff, 2.0);
+  sol.position.set(3.5, 7.5, 2.6); sol.castShadow = true;
+  sol.shadow.mapSize.set(2048, 2048); sol.shadow.bias = -0.0004; sol.shadow.radius = 4;
+  Object.assign(sol.shadow.camera, { left: -4, right: 4, top: 4, bottom: -4, near: 1, far: 20 });
+  cena.add(sol);
+  const contraOuro = new THREE.DirectionalLight(0xd4af37, 1.1); contraOuro.position.set(-5, 2.6, -4.5); cena.add(contraOuro);
+  const contraAzul = new THREE.DirectionalLight(0x6fa8ff, 0.55); contraAzul.position.set(-3, 2, 5.5); cena.add(contraAzul);
+
+  // chão decorativo + sombra
+  const chao = new THREE.Mesh(new THREE.CircleGeometry(9, 96), new THREE.MeshBasicMaterial({ map: texturaChao(THREE, doc), transparent: true, depthWrite: false }));
+  chao.rotation.x = -Math.PI / 2; chao.position.y = -0.001; cena.add(chao);
+  const sombra = new THREE.Mesh(new THREE.PlaneGeometry(12, 12), new THREE.ShadowMaterial({ opacity: 0.55 }));
+  sombra.rotation.x = -Math.PI / 2; sombra.position.y = 0.001; sombra.receiveShadow = true; cena.add(sombra);
+
+  // carro
+  const celta = criarCelta(THREE, { doc });
+  cena.add(celta.grupo);
+  celta.grupo.traverse((o) => { if (o.isMesh && o.material && o.material.envMapIntensity == null) o.material.envMapIntensity = 1; });
+
+  // círculo da força G no chão (1 G = G_RAIO metros; ACEL à frente, FREIO atrás, como o círculo da TV)
+  const gGrupo = new THREE.Group(); gGrupo.position.y = 0.006; cena.add(gGrupo);
+  for (const [r, a] of [[0.5, 0.10], [1.0, 0.30], [1.5, 0.10]]) {
+    const pts = []; for (let i = 0; i <= 128; i++) { const t = (i / 128) * Math.PI * 2; pts.push(new THREE.Vector3(Math.cos(t) * r * G_RAIO, 0, Math.sin(t) * r * G_RAIO)); }
+    gGrupo.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), new THREE.LineBasicMaterial({ color: 0xd4af37, transparent: true, opacity: a, depthWrite: false })));
+  }
+  for (const [txt, x, z, cor] of [['ACEL', 1.0 * G_RAIO + 0.35, 0, 'rgba(63,224,140,.85)'], ['FREIO', -1.0 * G_RAIO - 0.35, 0, 'rgba(255,90,78,.85)'], ['1 G', 0, 1.0 * G_RAIO + 0.3, 'rgba(212,175,55,.8)']]) {
+    const s = new THREE.Mesh(new THREE.PlaneGeometry(0.8, 0.2), new THREE.MeshBasicMaterial({ map: texturaTexto(THREE, doc, txt, cor), transparent: true, depthWrite: false }));
+    s.rotation.x = -Math.PI / 2; s.rotation.z = x > 0.1 ? Math.PI / 2 : x < -0.1 ? -Math.PI / 2 : 0; s.position.set(x, 0, z); gGrupo.add(s);
+  }
+  const gPonto = new THREE.Sprite(new THREE.SpriteMaterial({ map: texturaBrilho(THREE, doc, 'brilho'), color: 0xff3b30, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
+  gPonto.scale.set(0.55, 0.55, 1); gGrupo.add(gPonto);
+  const gNucleo = new THREE.Mesh(new THREE.SphereGeometry(0.06, 20, 14), new THREE.MeshBasicMaterial({ color: 0xffffff }));
+  gGrupo.add(gNucleo);
+  const RASTRO_N = 60, gRastroPos = new Float32Array(RASTRO_N * 3);
+  const gRastroGeo = new THREE.BufferGeometry(); gRastroGeo.setAttribute('position', new THREE.BufferAttribute(gRastroPos, 3));
+  const gRastro = new THREE.Line(gRastroGeo, new THREE.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.45, depthWrite: false }));
+  gGrupo.add(gRastro);
+  let gRastroN = 0;
+
+  // nó «canal ao vivo» acima do carro: para onde o dado sobe
+  const NO = new THREE.Vector3(0.1, 2.45, 0);
+  const noGrupo = new THREE.Group(); noGrupo.position.copy(NO); cena.add(noGrupo);
+  const noNucleo = new THREE.Mesh(new THREE.OctahedronGeometry(0.075, 0), new THREE.MeshBasicMaterial({ color: 0xd4af37 }));
+  noGrupo.add(noNucleo);
+  const noBrilho = new THREE.Sprite(new THREE.SpriteMaterial({ map: texturaBrilho(THREE, doc, 'brilho'), color: 0xd4af37, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
+  noBrilho.scale.set(0.6, 0.6, 1); noGrupo.add(noBrilho);
+
+  // ── pontos de status ──
+  const TX = { brilho: texturaBrilho(THREE, doc, 'brilho'), ponto: texturaBrilho(THREE, doc, 'ponto'), anel: texturaBrilho(THREE, doc, 'anel'), mira: texturaBrilho(THREE, doc, 'mira') };
+  const pontos = {};      // id → { pts:[Vector3], marcas:[{brilho, nucleo}], rot, caminho }
+  const pontosGrupo = new THREE.Group(); celta.corpo.add(pontosGrupo);
+  const fluxoGrupo = new THREE.Group(); celta.corpo.add(fluxoGrupo);
+  const mira = new THREE.Sprite(new THREE.SpriteMaterial({ map: TX.mira, color: 0xd4af37, transparent: true, depthTest: false, depthWrite: false }));
+  mira.scale.set(0.2, 0.2, 1); mira.renderOrder = 30; mira.visible = false; pontosGrupo.add(mira);
+
+  function garantirPontos(pac) {
+    for (const it of pac.itens) {
+      if (pontos[it.id]) continue;
+      const p = { pts: it.onde3d.map((q) => new THREE.Vector3(q[0], q[1], q[2])), marcas: [], estado: null, rot: null, fluxo: null };
+      for (const v of p.pts) {
+        const brilho = new THREE.Sprite(new THREE.SpriteMaterial({ map: TX.brilho, transparent: true, depthTest: false, depthWrite: false, blending: THREE.AdditiveBlending }));
+        const nucleo = new THREE.Sprite(new THREE.SpriteMaterial({ map: TX.ponto, transparent: true, depthTest: false, depthWrite: false }));
+        brilho.position.copy(v); nucleo.position.copy(v);
+        brilho.renderOrder = 20; nucleo.renderOrder = 21;
+        pontosGrupo.add(brilho); pontosGrupo.add(nucleo);
+        p.marcas.push({ brilho, nucleo });
+      }
+      const rot = doc.createElement('div'); rot.className = 'eq-rot'; rot.setAttribute('data-eq-item', it.id);
+      rotulosEl.appendChild(rot);
+      const ln = doc.createElementNS('http://www.w3.org/2000/svg', 'line'); linhasSvg.appendChild(ln);
+      p.rot = rot; p.ln = ln; p.rotHtml = '';
+      pontos[it.id] = p;
+    }
+  }
+
+  // fluxo de dados: sensor → (FT470, quando o dado passa pela FuelTech) → canal ao vivo
+  const viaFuelTech = (id) => ['freio', 'acelerador', 'mistura', 'rpm', 'nano'].indexOf(id) >= 0;
+  function caminhoDe(id) {
+    const p = pontos[id], ft = pontos.ft470;
+    if (!p) return null;
+    const ini = p.pts[0].clone();
+    const pts = [ini];
+    if (viaFuelTech(id) && ft) { const m = ft.pts[0]; pts.push(new THREE.Vector3((ini.x + m.x) / 2, Math.max(ini.y, m.y) + 0.12, (ini.z + m.z) / 2), m.clone()); }
+    const ult = pts[pts.length - 1];
+    pts.push(new THREE.Vector3(ult.x * 0.6 + NO.x * 0.4, ult.y + 0.75, ult.z * 0.5), NO.clone());
+    return new THREE.CatmullRomCurve3(pts, false, 'centripetal');
+  }
+  function refazerFluxo(pac) {
+    while (fluxoGrupo.children.length) { const o = fluxoGrupo.children.pop(); if (o.geometry) o.geometry.dispose(); if (o.material) o.material.dispose(); }
+    for (const it of pac.itens) {
+      const p = pontos[it.id]; if (!p) continue;
+      p.fluxo = null;
+      if (it.estado === 'fora') continue;
+      const curva = caminhoDe(it.id); if (!curva) continue;
+      const geo = new THREE.BufferGeometry().setFromPoints(curva.getPoints(80));
+      const ativo = it.estado === 'ok';
+      const mat = it.estado === 'parado'
+        ? new THREE.LineDashedMaterial({ color: CORES.parado, dashSize: 0.05, gapSize: 0.05, transparent: true, opacity: 0.55, depthWrite: false })
+        : new THREE.LineBasicMaterial({ color: CORES[it.estado], transparent: true, opacity: ativo ? 0.38 : 0.10, depthWrite: false });
+      const linha = new THREE.Line(geo, mat); if (it.estado === 'parado') linha.computeLineDistances();
+      linha.renderOrder = 15; fluxoGrupo.add(linha);
+      const gotas = [];
+      if (ativo) for (let k = 0; k < 5; k++) {
+        const g = new THREE.Sprite(new THREE.SpriteMaterial({ map: TX.brilho, color: CORES.ok, transparent: true, depthTest: false, depthWrite: false, blending: THREE.AdditiveBlending }));
+        g.scale.set(0.07, 0.07, 1); g.renderOrder = 16; fluxoGrupo.add(g); gotas.push({ s: g, f: k / 5 });
+      }
+      p.fluxo = { curva, gotas, corpo: true };
+    }
+  }
+
+  // ── câmera: voo suave entre visões ──
+  let voo = null;
+  function voar(pos, alvo, ms) {
+    voo = { de: cam.position.clone(), para: new THREE.Vector3(...pos), alvoDe: ctl.target.clone(), alvoPara: new THREE.Vector3(...alvo), t0: performance.now(), ms: ms || 950 };
+  }
+  let raioXPedido = est.camadas.raioX, raioXAtual = 0;
+  function irVista(id, imediato) {
+    const v = VISTAS.find((x) => x.id === id) || VISTAS[0];
+    est.vista = v.id;
+    ctl.maxPolarAngle = v.id === 'cima' ? Math.PI * 0.499 : Math.PI * 0.497;
+    if (imediato) { cam.position.set(...v.pos); ctl.target.set(...v.alvo); ctl.update(); voo = null; }
+    else voar(v.pos, v.alvo);
+    pintarBotoes();
+  }
+  function focar(id) {
+    const p = pontos[id]; if (!p) return;
+    const alvo = p.pts.length > 1 ? p.pts.reduce((a, b) => a.clone().add(b), new THREE.Vector3()).multiplyScalar(1 / p.pts.length) : p.pts[0].clone();
+    const dir = new THREE.Vector3(alvo.x - CENTRO[0], 0, alvo.z - CENTRO[2]);
+    if (dir.length() < 0.25) dir.set(0.6, 0, -0.8);
+    dir.normalize();
+    const dist = p.pts.length > 1 ? 4.6 : 1.75;
+    const pos = alvo.clone().add(dir.multiplyScalar(dist)).add(new THREE.Vector3(0, p.pts.length > 1 ? 2.2 : 0.9, 0));
+    if (p.pts.length > 1) { alvo.y = 0.45; }
+    voar([pos.x, pos.y, pos.z], [alvo.x, alvo.y, alvo.z], 1050);
+    est.vista = null; pintarBotoes();
+  }
+  const externo = (id) => id === 'pneus' || id === 'camera';
+
+  // ── interação ──
+  function selecionar(id) {
+    est.sel = est.sel === id ? null : id;
+    if (est.sel) focar(est.sel);
+    est.ultimoLista = ''; est.ultimoCard = '';
+    pintarHtml();
+  }
+  raiz.addEventListener('click', (ev) => {
+    const bv = ev.target.closest('[data-eq-vista]');
+    if (bv) { ev.stopPropagation(); irVista(bv.getAttribute('data-eq-vista')); return; }
+    const bc = ev.target.closest('[data-eq-camada]');
+    if (bc) {
+      ev.stopPropagation();
+      const k = bc.getAttribute('data-eq-camada'); est.camadas[k] = !est.camadas[k];
+      if (k === 'raioX') raioXPedido = est.camadas.raioX;
+      pintarBotoes(); return;
+    }
+    const bf = ev.target.closest('[data-eq-filtro]');
+    if (bf) { ev.stopPropagation(); const f = bf.getAttribute('data-eq-filtro'); est.filtro = est.filtro === f ? null : f; est.ultimoLista = ''; est.ultimoCab = ''; pintarHtml(); return; }
+    if (ev.target.closest('[data-eq-fechar]')) { ev.stopPropagation(); est.sel = null; est.ultimoLista = ''; est.ultimoCard = ''; pintarHtml(); return; }
+    const bi = ev.target.closest('[data-eq-item]');
+    if (bi) { ev.stopPropagation(); selecionar(bi.getAttribute('data-eq-item')); }
+  });
+  let apertou = null;
+  ren.domElement.addEventListener('pointerdown', (ev) => { apertou = { x: ev.clientX, y: ev.clientY }; ctl.autoRotate = false; });
+  ren.domElement.addEventListener('pointerup', (ev) => {
+    if (!apertou) return;
+    const mov = Math.hypot(ev.clientX - apertou.x, ev.clientY - apertou.y); apertou = null;
+    if (mov > 5) { est.vista = null; pintarBotoes(); return; }
+    const r = ren.domElement.getBoundingClientRect(), esc2 = palco.clientWidth / Math.max(r.width, 1);
+    const mx = (ev.clientX - r.left) * esc2, my = (ev.clientY - r.top) * esc2;
+    let melhor = null, dMelhor = 26;
+    for (const id of Object.keys(pontos)) for (const v of pontos[id].pts) {
+      const s = telaDe(v); if (!s) continue;
+      const d = Math.hypot(s.x - mx, s.y - my); if (d < dMelhor) { dMelhor = d; melhor = id; }
+    }
+    if (melhor) selecionar(melhor);
+  });
+  ctl.addEventListener('start', () => { voo = null; });
+
+  // ── projeção ──
+  const tmp = new THREE.Vector3();
+  function telaDe(v) {
+    tmp.copy(v); celta.corpo.localToWorld(tmp); tmp.project(cam);
+    if (tmp.z > 1 || tmp.z < -1) return null;
+    return { x: (tmp.x + 1) / 2 * palco.clientWidth, y: (1 - tmp.y) / 2 * palco.clientHeight };
+  }
+
+  // ── HTML (lista, cartão, cabeçalho) ──
+  function valorPrincipal(it) {
+    const v = (it.valores || []).find((x) => x.valor != null);
+    if (!v || it.estado === 'fora') return '';
+    return valorTxt(v);
+  }
+  function pintarBotoes() {
+    raiz.querySelectorAll('[data-eq-vista]').forEach((b) => b.setAttribute('aria-pressed', String(b.getAttribute('data-eq-vista') === est.vista)));
+    raiz.querySelectorAll('[data-eq-camada]').forEach((b) => b.setAttribute('aria-pressed', String(!!est.camadas[b.getAttribute('data-eq-camada')])));
+  }
+  function pintarHtml() {
+    const pac = est.pacote; if (!pac) return;
+    const c = pac.contagem;
+    const cab = ['ok', 'parado', 'aguardando', 'fora'].map((k) =>
+      '<button type="button" data-eq-filtro="' + k + '" aria-pressed="' + (est.filtro === k) + '"><i class="d est-' + k + '"></i><b>' + c[k] + '</b>' + NOME_ESTADO[k] + '</button>').join('');
+    if (cab !== est.ultimoCab) { cont.innerHTML = cab; est.ultimoCab = cab; }
+    const s = 'Celta P1 Fast · ' + pac.total + ' equipamentos instalados · ' + (pac.replay ? 'REPLAY: status da gravação que está tocando' : 'status pelo dado que chega agora') + ' · posições no desenho aproximadas';
+    if (sub.textContent !== s) sub.textContent = s;
+    const l = '<div class="rot">Status por equipamento</div>' + pac.itens.map((it) =>
+      '<button type="button" class="eq-item' + (est.sel === it.id ? ' sel' : '') + (est.filtro && est.filtro !== it.estado ? ' apagado' : '') + '" data-eq-item="' + it.id + '">' +
+      '<i class="d est-' + it.estado + '"></i><span class="n"><b>' + esc(it.nome) + '</b><em class="est-' + it.estado + '">' + esc(it.estadoTexto) + '</em></span>' +
+      '<span class="v">' + valorPrincipal(it) + '</span></button>').join('');
+    if (l !== est.ultimoLista) { lista.innerHTML = l; est.ultimoLista = l; }
+    const it = est.sel ? pac.itens.find((x) => x.id === est.sel) : null;
+    let h = '';
+    if (it) {
+      h = '<div class="c1"><i class="d est-' + it.estado + '"></i><b>' + esc(it.nome) + '</b><span class="eq-pill est-' + it.estado + '">' + esc(it.estadoTexto) + '</span>' +
+        '<button type="button" data-eq-fechar aria-label="Fechar">fechar</button></div>' +
+        '<div class="onde">' + esc(it.onde) + '</div>';
+      if (it.valores && it.valores.length && it.estado !== 'fora') {
+        h += '<div class="eq-vals">' + it.valores.map((v) => '<div><span>' + esc(v.rot) + '</span><b>' + valorTxt(v) + '</b></div>').join('') + '</div>';
+      }
+      if (it.caminho) h += '<div class="cam"><span>CAMINHO DO DADO</span>' + esc(it.caminho) + '</div>';
+      if (it.detalhe) h += '<div class="det">' + esc(it.detalhe) + '</div>';
+    }
+    if (h !== est.ultimoCard) { card.innerHTML = h; card.hidden = !h; dica.hidden = !!h; est.ultimoCard = h; }
+  }
+
+  // ── rótulos sobre o desenho (sem sobrepor) ──
+  function pintarRotulos() {
+    const mostrar = est.camadas.rotulos;
+    const caixas = [];
+    const ordem = Object.keys(pontos).sort((a, b) => (a === est.sel ? -1 : b === est.sel ? 1 : 0));
+    for (const id of ordem) {
+      const p = pontos[id], it = est.pacote && est.pacote.itens.find((x) => x.id === id);
+      if (!it) continue;
+      const vis = mostrar || id === est.sel;
+      const s = vis ? telaDe(p.pts[0]) : null;
+      if (!s || s.x < -40 || s.y < -40 || s.x > palco.clientWidth + 40 || s.y > palco.clientHeight + 40) {
+        p.rot.style.display = 'none'; p.ln.setAttribute('visibility', 'hidden'); continue;
+      }
+      const html = '<i class="d est-' + it.estado + '"></i><span><b>' + esc(it.curto) + '</b><em class="est-' + it.estado + '">' + esc(NOME_ESTADO[it.estado]) + '</em></span>';
+      if (html !== p.rotHtml) { p.rot.innerHTML = html; p.rotHtml = html; }
+      p.rot.style.display = '';
+      p.rot.classList.toggle('sel', id === est.sel);
+      p.rot.classList.toggle('apagado', !!(est.filtro && est.filtro !== it.estado));
+      const w = p.rot.offsetWidth || 90, h = p.rot.offsetHeight || 30;
+      let x = s.x - w / 2, y = s.y - h - 26;
+      const bate = (xx, yy) => caixas.some((c) => xx < c.x + c.w + 4 && xx + w + 4 > c.x && yy < c.y + c.h + 3 && yy + h + 3 > c.y);
+      const tentativas = [[0, 0], [0, -h - 4], [w * 0.6, 0], [-w * 0.6, 0], [0, h + 52], [w * 0.6, -h - 4], [-w * 0.6, -h - 4], [0, -2 * h - 8], [w * 1.1, 0], [-w * 1.1, 0]];
+      for (const [dx, dy] of tentativas) { if (!bate(x + dx, y + dy)) { x += dx; y += dy; break; } }
+      x = Math.max(4, Math.min(palco.clientWidth - w - 4, x)); y = Math.max(52, Math.min(palco.clientHeight - h - 4, y));
+      caixas.push({ x, y, w, h });
+      p.rot.style.transform = 'translate(' + x.toFixed(1) + 'px,' + y.toFixed(1) + 'px)';
+      p.ln.setAttribute('visibility', 'visible');
+      p.ln.setAttribute('x1', s.x.toFixed(1)); p.ln.setAttribute('y1', s.y.toFixed(1));
+      p.ln.setAttribute('x2', (x + w / 2).toFixed(1)); p.ln.setAttribute('y2', (y + (y > s.y ? 0 : h)).toFixed(1));
+    }
+  }
+
+  // ── laço de desenho ──
+  let rodando = false, ultimoT = 0, angRodas = 0, rolagem = 0, arfagem = 0, ultimoFluxo = '';
+  function tamanho() {
+    const w = palco.clientWidth, h = palco.clientHeight; if (!w || !h) return false;
+    const r = palco.getBoundingClientRect(), escala = r.width / w;
+    const pr = Math.min(2, (win.devicePixelRatio || 1) * Math.max(escala, 0.5));
+    if (ren.getPixelRatio() !== pr) ren.setPixelRatio(pr);
+    const tam = ren.getSize(new THREE.Vector2());
+    if (tam.x !== w || tam.y !== h) { ren.setSize(w, h, false); ren.domElement.style.width = w + 'px'; ren.domElement.style.height = h + 'px'; cam.aspect = w / h; cam.updateProjectionMatrix(); linhasSvg.setAttribute('viewBox', '0 0 ' + w + ' ' + h); }
+    return true;
+  }
+  function quadro(t) {
+    if (!rodando) return;
+    if (!raiz.isConnected || raiz.getClientRects().length === 0) { rodando = false; return; }
+    win.requestAnimationFrame(quadro);
+    if (!tamanho()) return;
+    const dt = Math.min(0.1, ultimoT ? (t - ultimoT) / 1000 : 0.016); ultimoT = t;
+    const pac = est.pacote;
+    // câmera
+    if (voo) {
+      const f = Math.min(1, (t - voo.t0) / voo.ms), e = ease(f);
+      cam.position.lerpVectors(voo.de, voo.para, e); ctl.target.lerpVectors(voo.alvoDe, voo.alvoPara, e);
+      if (f >= 1) voo = null;
+    }
+    ctl.autoRotate = !!est.camadas.girar && !voo;
+    ctl.update();
+    // raio-x: camada, vista de motor, ou equipamento de dentro escolhido
+    const vistaRx = est.vista && (VISTAS.find((v) => v.id === est.vista) || {}).raioX;
+    const querRx = raioXPedido || vistaRx || (est.sel && !externo(est.sel)) ? 1 : 0;
+    if (Math.abs(raioXAtual - querRx) > 0.001) { raioXAtual += (querRx - raioXAtual) * Math.min(1, dt * 6); if (Math.abs(raioXAtual - querRx) < 0.01) raioXAtual = querRx; celta.raioX(raioXAtual); }
+    // dado ao vivo: rodas, inclinação, força G
+    const gps = pac && pac.itens.find((x) => x.id === 'gps'), acc = pac && pac.itens.find((x) => x.id === 'acelerometro');
+    const kmh = gps && gps.estado === 'ok' ? (gps.valores.find((v) => v.chave === 'kmh') || {}).valor : null;
+    if (kmh != null) { angRodas += (kmh / 3.6 / 0.288) * dt; celta.girarRodas(angRodas); }
+    const gl = acc && acc.estado === 'ok' ? (acc.valores.find((v) => v.chave === 'gLong') || {}).valor : null;
+    const ga = acc && acc.estado === 'ok' ? (acc.valores.find((v) => v.chave === 'gLat') || {}).valor : null;
+    const temG = gl != null && ga != null && est.camadas.forcaG;
+    const alvoRol = temG ? -Math.max(-1.6, Math.min(1.6, ga)) * 0.035 : 0, alvoArf = temG ? Math.max(-1.6, Math.min(1.6, gl)) * 0.022 : 0;
+    rolagem += (alvoRol - rolagem) * Math.min(1, dt * 5); arfagem += (alvoArf - arfagem) * Math.min(1, dt * 5);
+    celta.inclinar(rolagem, arfagem);
+    gGrupo.visible = !!est.camadas.forcaG;
+    gPonto.visible = gNucleo.visible = gRastro.visible = temG;
+    if (temG) {
+      const x = Math.max(-1.6, Math.min(1.6, gl)) * G_RAIO, z = Math.max(-1.6, Math.min(1.6, ga)) * G_RAIO;
+      gNucleo.position.lerp(new THREE.Vector3(x, 0.06, z), Math.min(1, dt * 10)); gPonto.position.copy(gNucleo.position);
+      if (gRastroN < RASTRO_N) gRastroN++;
+      gRastroPos.copyWithin(3, 0, (RASTRO_N - 1) * 3); gRastroPos[0] = gNucleo.position.x; gRastroPos[1] = 0.02; gRastroPos[2] = gNucleo.position.z;
+      gRastroGeo.setDrawRange(0, gRastroN); gRastroGeo.attributes.position.needsUpdate = true;
+    }
+    if (temG) { gEl.hidden = false; const h = '<span>FORÇA G</span>' + 'frente/trás <b>' + numBR(gl, 2) + '</b> lateral <b>' + numBR(ga, 2) + '</b>'; if (gEl.innerHTML !== h) gEl.innerHTML = h; }
+    else gEl.hidden = true;
+    // pontos de status (pulsam quando transmitem)
+    const pulso = 0.5 + 0.5 * Math.sin(t / 1000 * Math.PI * 2 * 1.1);
+    if (pac) for (const it of pac.itens) {
+      const p = pontos[it.id]; if (!p) continue;
+      const apagado = est.filtro && est.filtro !== it.estado;
+      const cor = CORES[it.estado];
+      for (const m of p.marcas) {
+        m.nucleo.material.color.setHex(cor); m.brilho.material.color.setHex(cor);
+        m.nucleo.material.map = it.estado === 'fora' ? TX.anel : TX.ponto;
+        const base = est.sel === it.id ? 1.25 : 1;
+        m.nucleo.scale.setScalar(0.052 * base);
+        const b = it.estado === 'ok' ? 0.13 + 0.11 * pulso : it.estado === 'parado' ? 0.15 * (0.6 + 0.4 * Math.round(pulso)) : it.estado === 'aguardando' ? 0.10 : 0.0;
+        m.brilho.scale.setScalar(b * base);
+        m.brilho.material.opacity = apagado ? 0.08 : it.estado === 'aguardando' ? 0.45 : 0.95;
+        m.nucleo.material.opacity = apagado ? 0.2 : 1;
+      }
+    }
+    const pSel = est.sel && pontos[est.sel];
+    mira.visible = !!pSel;
+    if (pSel) { mira.position.copy(pSel.pts[0]); mira.scale.setScalar(0.17 + 0.03 * pulso); mira.material.rotation = t / 1600; }
+    // fluxo
+    fluxoGrupo.visible = !!est.camadas.dados;
+    if (pac && est.camadas.dados) {
+      for (const it of pac.itens) {
+        const p = pontos[it.id]; if (!p || !p.fluxo) continue;
+        for (const g of p.fluxo.gotas) {
+          g.f = (g.f + dt * 0.42) % 1;
+          g.s.position.copy(p.fluxo.curva.getPointAt(g.f));
+          g.s.material.opacity = Math.sin(g.f * Math.PI) * (est.filtro && est.filtro !== it.estado ? 0.1 : 0.95);
+        }
+      }
+    }
+    noNucleo.rotation.y += dt * 0.8; noBrilho.scale.setScalar(0.5 + 0.12 * pulso);
+    ren.render(cena, cam);
+    pintarRotulos();
+  }
+
+  function mostrar(painel, pacote) {
+    est.pacote = pacote;
+    if (raiz.parentNode !== painel) { painel.innerHTML = ''; painel.appendChild(raiz); est.ultimoLista = est.ultimoCard = est.ultimoCab = ''; }
+    garantirPontos(pacote);
+    const assinatura = pacote.itens.map((i) => i.id + ':' + i.estado).join(',');
+    if (assinatura !== ultimoFluxo) { refazerFluxo(pacote); ultimoFluxo = assinatura; }
+    pintarHtml();
+    if (!rodando) { rodando = true; ultimoT = 0; win.requestAnimationFrame(quadro); }
+  }
+
+  irVista('3d', true);
+  pintarBotoes();
+  celta.raioX(0);
+  return {
+    mostrar,
+    parar() { rodando = false; },
+    /** Estado para as provas: o que está escolhido, a visão e as camadas. */
+    estado: () => ({ sel: est.sel, vista: est.vista, filtro: est.filtro, camadas: Object.assign({}, est.camadas), rodando, raioX: raioXAtual }),
+    irVista, selecionar,
+  };
+}
+
+export default { VISTAS, CAMADAS, carregarThree, criarVisaoEquipamentos };

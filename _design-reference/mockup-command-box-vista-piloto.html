@@ -10447,6 +10447,7 @@ html,body{
 <script type="module">
   import { VISOES, visaoDe, visaoVizinha, criarFrenagemDaSessao, criarPontoIdealDaSessao, pontoIdealDoDia, fontesDoPontoDoDia, paginaDaSessao, pontoIdealDasPaginas, criarLeitorMotor, pacoteMotor, pacoteSuspensao }
     from '/web/command-box/cerebro/cerebro-tv-visoes.js';
+  import { pacoteEquipamentos, criarLeitorEquipamentos } from '/web/command-box/cerebro/cerebro-tv-equipamentos.js';
   import { curvaInteiraDoPacote, curvaComVolta } from '/web/command-box/cerebro/cerebro-curva-inteira.js';
   import { htmlCurvaInteira, htmlPontoIdealGrade, htmlFrenagemPecas, voltasNaTela, feitaDaCurva, botoesDasVoltas, alternarModo, MODO_PADRAO } from '/web/command-box/curva-inteira-tela.js';
   import { textoDaEscolha } from '/web/command-box/cerebro/ponto-escolhido.js';
@@ -10459,6 +10460,7 @@ html,body{
     var NS = 'http://www.w3.org/2000/svg';
     var replay = !!window.__modoReplayTv;
     var visao = visaoDe(new URLSearchParams(location.search).get('visao'));
+    var leitorEq = criarLeitorEquipamentos(), eq3d = null, eqCarregando = false;   // EQUIPAMENTOS (21/11): status do que chega + o Celta em 3D
     var frenagem = criarFrenagemDaSessao(), ponto = criarPontoIdealDaSessao(frenagem), leitor = criarLeitorMotor(), piModo = { calor: true, cinco: false, ultimas: false, ideal: false }, ciModo = Object.assign({}, MODO_PADRAO), curvaSel = null, voltaSel = null, ultimoHtml = null, sessaoVista = 0;
     // botão «todas as voltas» (item 8, 09/11): só baixa as outras sessões quando apertado; a carga e a conta são de
     // web/command-box/cerebro/frenagem-outras-sessoes.js (a MESMA peça do app da Apple TV). Aqui só se liga e desenha.
@@ -10488,7 +10490,7 @@ html,body{
     // sessão nova (erro 5): o motor e as freadas são da sessão — recomeçam quando o cérebro da visão geral recomeça
     function conferirSessao(){
       var n = (window.__tvGps && window.__tvGps.sessaoN) || 0;
-      if(n !== sessaoVista){ sessaoVista = n; frenagem = criarFrenagemDaSessao(); ponto = criarPontoIdealDaSessao(frenagem); leitor = criarLeitorMotor(); voltaSel = null; }
+      if(n !== sessaoVista){ sessaoVista = n; frenagem = criarFrenagemDaSessao(); ponto = criarPontoIdealDaSessao(frenagem); leitor = criarLeitorMotor(); leitorEq.reiniciar(); voltaSel = null; }
     }
 
     // ── formatos (iguais aos do app: numBR e tempoVolta de ios/p1fast-tv/Sources) ──
@@ -10577,7 +10579,7 @@ html,body{
     // ── motor: amostras 'sample' do canal, pela MESMA ponte (uma entrada, todos consomem); no replay a TV não ouve o canal ──
     if(!replay){
       import('/web/cockpit/cloud-bridge.js')
-        .then(function(cb){ cb.onSample(function(s){ conferirSessao(); leitor.amostra(s, Date.now()); }); })
+        .then(function(cb){ cb.onSample(function(s){ conferirSessao(); leitor.amostra(s, Date.now()); leitorEq.amostra(s, Date.now()); }); })
         .catch(function(e){ console.warn('[VISÕES DA TV] ponte indisponível para o motor:', e); });
     }
 
@@ -11610,13 +11612,14 @@ html,body{
     function pintar(forcar){
       if(arrastando && arrastando.moveu) return;   // no meio do arrasto o desenho não se refaz por baixo do mouse
       raiz.classList.toggle('tv-fora-geral', visao !== 'geral');
-      painel.classList.toggle('tvv-largo', visao === 'ponto' || visao === 'frenagem');
+      painel.classList.toggle('tvv-largo', visao === 'ponto' || visao === 'frenagem' || visao === 'equipamentos');
       Array.prototype.forEach.call(col.querySelectorAll('[data-visao]'), function(b){
         var at = b.getAttribute('data-visao') === visao;
         b.classList.toggle('ativa', at);
         if(at) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
       });
       if(visao === 'geral'){ raiz.classList.remove('tv-visao-frenagem'); posicionarSelo(); return; }
+      if(visao === 'equipamentos'){ raiz.classList.remove('tv-visao-frenagem'); pintarEquipamentos(); posicionarSelo(); return; }
       var snap = window.__tvGps && window.__tvGps.ultimo, html;
       // Ponto ideal sem carro (10/11): abre na sessão gravada mais recente (htmlPontoIdeal), não espera o GPS
       if(!snap && visao !== 'ponto') html = '<div class="tvv-vazio"><div class="g">Aguardando o carro.</div><div class="p">A visão aparece quando o primeiro ponto do GPS chega.</div></div>';
@@ -11630,11 +11633,37 @@ html,body{
       raiz.classList.toggle('tv-visao-frenagem', visao === 'frenagem' && !!painel.querySelector('[data-frx="visoes"]'));
       posicionarSelo();
     }
+    // ── EQUIPAMENTOS (Flávio 21/11/2026: «crie uma aba [...] mostrando o status dos equipamentos que temos instalados [...]
+    //    faça um 3D ultra avançado com o desenho do celta»). O status sai pronto de cerebro-tv-equipamentos.js sobre o que
+    //    chegou de verdade (snapshot do GPS, amostras do canal, vídeo); o 3D (equipamentos-3d.js) só desenha. A visão fica
+    //    montada (o desenho não se refaz a cada meio segundo): sair dela troca o painel e o laço do 3D para sozinho.
+    function videoAgora(){
+      if(replay){ var vr = document.querySelector('[data-block-id="video"] video'); return vr ? { codigo: vr.readyState >= 2 && !vr.error ? 'gravado' : 'sem-gravado' } : null; }
+      var cx = document.querySelector('.tvv[data-video]'); if(!cx) return null;
+      var sl = cx.querySelector('.tvv-selo'); return { codigo: cx.getAttribute('data-video'), texto: sl ? sl.textContent : '' };
+    }
+    function pintarEquipamentos(){
+      ultimoHtml = null;
+      var pac = pacoteEquipamentos({ snap: (window.__tvGps && window.__tvGps.ultimo) || null, amostras: leitorEq.estado(),
+        video: videoAgora(), agoraMs: Date.now(), replay: replay });
+      window.__tvEquipamentos = { pacote: pac, visao: eq3d };
+      if(eq3d){ eq3d.mostrar(painel, pac); return; }
+      if(!painel.querySelector('[data-eq-carregando]')) painel.innerHTML = '<div class="tvv-vazio" data-eq-carregando><div class="g">Montando o Celta em 3D…</div></div>';
+      if(eqCarregando) return;
+      eqCarregando = true;
+      import('/web/command-box/equipamentos-3d.js')
+        .then(function(m){ return m.criarVisaoEquipamentos({ win: window }); })
+        .then(function(v){ eq3d = v; eqCarregando = false; if(visao === 'equipamentos') pintar(true); })
+        .catch(function(e){
+          eqCarregando = false; console.warn('[EQUIPAMENTOS] 3D indisponível:', e);
+          painel.innerHTML = '<div class="tvv-vazio"><div class="g">O desenho 3D não carregou.</div><div class="p">' + esc(String((e && e.message) || e)) + '</div></div>';
+        });
+    }
     // 12/11: na Frenagem o selo AO VIVO/REPLAY mora no fim da linha de cima (a vaga do htmlFrenagem): a vaga ganha a largura do
     // selo (no tamanho do quadro) e o selo encosta nela, centrado na altura da linha; fora da Frenagem o selo volta ao lugar dele
     function posicionarSelo(){
       var selo = document.getElementById('cb-live-selo'); if(!selo) return;
-      var vaga = visao === 'frenagem' ? painel.querySelector('[data-frx="selo-vaga"]') : null;
+      var vaga = (visao === 'frenagem' || visao === 'equipamentos') ? painel.querySelector('[data-frx="selo-vaga"]') : null;
       if(!vaga){
         if(selo.hasAttribute('data-na-vaga')){ selo.style.left = selo.style.top = selo.style.right = ''; selo.removeAttribute('data-na-vaga'); }
         return;
