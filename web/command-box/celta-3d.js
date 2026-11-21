@@ -5,12 +5,15 @@
 //    roda 15" com pneu semi-slick (Ø ≈ 0,58 m). O resto (perfil, vidros, peças por dentro) é DESENHO aproximado.
 //  - Pintura tirada da foto do carro (_design-reference/bubi.jpg): lateral verde, frente e teto amarelo-limão, faixa
 //    branca na diagonal, número 80 e AUTDOOR na porta. Traseira verde com CDAI (carro-traseira-origem.png).
+//  - Perfil (21/11, «faça um desenho da silhueta mais adequado à imagem do carro»): medido na foto de lado do carro
+//    (WhatsApp 20/05/2026, ~/Downloads/«WhatsApp Image 2026-05-20 at 20.15.27 2.JPG»), escala pelas duas rodas
+//    (entre-eixos 2,443 m = 450,5 px): teto 1,345 m, janela de 0,81 a 1,27 m, capô 0,85→0,70 m, balanços 0,56 m atrás e 0,73 m na frente.
 //  - Eixos: x para a FRENTE, y para CIMA, z para a DIREITA do carro; metros; origem no chão, no meio do entre-eixos.
 // Funciona fora do navegador (sem documento, sem textura de pintura) para quem só precisa da forma.
 // ============================================================================
 
 export const MEDIDAS = Object.freeze({
-  entreEixos: 2.443, meiaLargura: 0.804, frenteX: 1.93, trasX: -1.85,
+  entreEixos: 2.443, meiaLargura: 0.804, frenteX: 1.955, trasX: -1.78,
   rodaR: 0.288, pneuL: 0.195, bitolaMeia: 0.70, aroR: 0.19,
 });
 
@@ -42,29 +45,34 @@ const bump = (x, c, w) => { const d = Math.abs(x - c); return d >= w ? 0 : Math.
 // ── perfis da carroceria (desenho) ──
 const XF = MEDIDAS.frenteX, XR = MEDIDAS.trasX, EIXO = MEDIDAS.entreEixos / 2;
 const RODAS_X = [EIXO, -EIXO];
-const ARCO_R = 0.355, RODA_Y = MEDIDAS.rodaR;
-const yTopo = curva([[-1.85, 0.56], [-1.836, 0.80], [-1.80, 0.98], [-1.745, 1.13], [-1.67, 1.26], [-1.57, 1.335], [-1.30, 1.372],
-  [-0.60, 1.382], [0.00, 1.372], [0.10, 1.355], [0.50, 1.175], [0.90, 0.985], [1.20, 0.935], [1.55, 0.865], [1.78, 0.795],
-  [1.885, 0.72], [1.93, 0.56]]);
-const yCintura0 = curva([[-1.85, 0.55], [-1.82, 0.88], [-1.70, 0.985], [-1.00, 0.995], [0.00, 0.975], [0.85, 0.955],
-  [1.30, 0.885], [1.70, 0.785], [1.885, 0.68], [1.93, 0.55]]);
+// caixa de roda: o carro é rebaixado — a borda do para-lama fica rente ao alto do pneu (foto: 0,26–0,27 m acima do cubo)
+const ARCO_R = 0.315, RODA_Y = MEDIDAS.rodaR, ARCO_Y = RODA_Y - 0.03;
+// perfil de cima: traseira (tampa inclinada), teto, para-brisa, capô e frente — pontos medidos na foto de lado
+const yTopo = curva([[-1.78, 0.50], [-1.772, 0.62], [-1.758, 0.75], [-1.742, 0.86], [-1.72, 0.98], [-1.685, 1.09], [-1.635, 1.18],
+  [-1.57, 1.24], [-1.47, 1.28], [-1.32, 1.30], [-0.89, 1.32], [-0.30, 1.343], [-0.05, 1.33], [0.10, 1.30], [0.20, 1.265],
+  [0.44, 1.105], [0.70, 0.93], [0.83, 0.865], [0.99, 0.848], [1.26, 0.81], [1.53, 0.775], [1.72, 0.743], [1.83, 0.704],
+  [1.89, 0.672], [1.93, 0.59], [1.945, 0.50], [1.955, 0.40]]);
+// linha de cintura (pé das janelas): quase reta a 0,81–0,83 m; na frente vira o alto do para-lama, rente ao capô
+const yCintura0 = curva([[-1.78, 0.46], [-1.76, 0.78], [-1.70, 0.875], [-1.50, 0.852], [-1.00, 0.836], [-0.55, 0.826], [0.00, 0.815],
+  [0.53, 0.809], [1.00, 0.812], [1.26, 0.792], [1.53, 0.758], [1.72, 0.728], [1.83, 0.69], [1.93, 0.58], [1.955, 0.38]]);
 const yCintura = (x) => Math.min(yCintura0(x), yTopo(x) - 0.035);
-const yBaixo = curva([[-1.85, 0.30], [-1.80, 0.21], [-1.60, 0.155], [1.60, 0.145], [1.86, 0.21], [1.93, 0.30]]);
-const ySoleira = curva([[-1.85, 0.32], [-1.80, 0.25], [-1.60, 0.19], [1.60, 0.18], [1.86, 0.245], [1.93, 0.32]]);
-const largura0 = curva([[-1.85, 0.60], [-1.835, 0.71], [-1.79, 0.772], [-1.66, 0.796], [-1.0, 0.804], [1.0, 0.804],
-  [1.58, 0.79], [1.79, 0.735], [1.885, 0.655], [1.93, 0.53]]);
+const yBaixo = curva([[-1.78, 0.33], [-1.765, 0.25], [-1.73, 0.19], [-1.65, 0.15], [1.75, 0.14], [1.88, 0.18], [1.94, 0.24], [1.955, 0.30]]);
+const ySoleira = curva([[-1.78, 0.35], [-1.765, 0.28], [-1.73, 0.22], [-1.65, 0.18], [1.75, 0.17], [1.88, 0.215], [1.94, 0.27], [1.955, 0.32]]);
+const largura0 = curva([[-1.78, 0.60], [-1.765, 0.71], [-1.72, 0.772], [-1.60, 0.796], [-1.0, 0.804], [1.0, 0.804],
+  [1.58, 0.79], [1.80, 0.735], [1.90, 0.655], [1.955, 0.53]]);
 const alargador = (x) => 0.022 * bump(x, EIXO, 0.55) + 0.026 * bump(x, -EIXO, 0.55);
 const meiaL = (x) => largura0(x) + alargador(x);
 /** altura da boca da caixa de roda na estação x (null = fora da roda) */
 function arcoY(x) {
   for (const cx of RODAS_X) {
     const d = x - cx;
-    if (Math.abs(d) < ARCO_R) return RODA_Y + Math.sqrt(ARCO_R * ARCO_R - d * d);
+    if (Math.abs(d) < ARCO_R) return ARCO_Y + Math.sqrt(ARCO_R * ARCO_R - d * d);
   }
   return null;
 }
-// janelas (desenho): para-brisa, vidro traseiro, porta e vigia lateral
-const PB_BASE = 0.90, PB_TOPO = 0.085, VT_TOPO = -1.575, VT_BASE = -1.765, B_COL = [-0.50, -0.40];
+// janelas (foto de lado): para-brisa, vidro traseiro, porta e vigia lateral; coluna A da porta de 0,665 (pé) a 0,235 (alto)
+const PB_BASE = 0.83, PB_TOPO = 0.17, VT_TOPO = -1.50, VT_BASE = -1.70, B_COL = [-0.52, -0.43];
+const COL_A = [0.665, 0.235], COL_C = [-1.36, -1.16];
 
 /** Pontos-chave do lado direito de uma estação (de baixo no meio até o topo no meio). */
 function chaves(x) {
@@ -166,12 +174,12 @@ export function geometriaCarroceria(THREE) {
       else if (lado === 5 || lado === 6) {                              // lateral da estufa (cintura → teto)
         const yq = (pos[a * 3 + 1] + pos[c * 3 + 1]) / 2;
         const h = clamp((yq - yc) / Math.max(yt - yc, 0.01), 0, 1);
-        const xA = lerp(PB_BASE, PB_TOPO, h) - 0.075;                  // coluna A
-        const xC = lerp(-1.47, -1.18, h);                               // coluna C (larga, inclinada)
+        const xA = lerp(COL_A[0], COL_A[1], h);                         // coluna A (frente do vidro da porta)
+        const xC = lerp(COL_C[0], COL_C[1], h);                         // coluna C (larga, inclinada)
         const porta = xm < xA && xm > B_COL[1];
         const vigia = xm < B_COL[0] && xm > xC;
         const dentro = (lado === 5 && sub >= 1) || (lado === 6 && sub <= 3);
-        if (dentro && h > 0.06 && h < 0.93 && (porta || vigia)) mat = 1;
+        if (dentro && h > 0.04 && h < 0.87 && (porta || vigia)) mat = 1;
         else if (xm <= B_COL[1] && xm >= B_COL[0] && h > 0.05 && h < 0.95) mat = 2; // coluna B preta
       } else if (lado >= 7) {                                           // teto e o meio
         const pilar = (seg === 7 && sub === 0) || (seg === NL - 8 && sub === S - 1);
@@ -203,6 +211,68 @@ export function geometriaCarroceria(THREE) {
 // ── pintura (textura da lateral desenhada no próprio navegador) ──
 export const COR = Object.freeze({ verde: '#2f9e3b', limao: '#c9db1c', branco: '#f4f6f2', numero: '#1d3c9c', escuro: 'rgba(8,12,10,0.55)' });
 const LIV = { W: 2048, H: 788, x0: -1.95, x1: 1.95, y1: 1.5 };
+/** O desenho da lateral, medido na foto de lado (metros, x para a frente, y para cima): faixa branca (centro), contorno da
+ *  roda dianteira por onde ela desce, porta (onde o verde de trás sobe até o teto), nome (x de, x até, y do meio) e placa 80. */
+export const LISTRA = Object.freeze({
+  faixa: [[-1.10, 0.86], [-0.77, 0.80], [-0.01, 0.73], [0.80, 0.675], [1.13, 0.60]],
+  arco: [[1.36, 0.53], [1.50, 0.42], [1.56, 0.27], [1.57, 0.12]],
+  porta: -0.42,
+  nome: 'AUTDOR', texto: [-0.58, 0.86, 0.50],
+  placa: [0.99, 0.70, 0.30, 0.22],
+});
+/** DECALQUE — o personagem da lateral de trás (21/11, «fazer o desenho agora com o corpo [...] nem parece o carro»), tirado
+ *  da PRÓPRIA foto de lado (celta-lado-foto.jpg = a do WhatsApp de 20/05/2026, a mesma do perfil). A foto é encaixada no
+ *  desenho pelas duas rodas: centro do cubo em px na foto ↔ (∓entre-eixos/2, rodaR) em metros (a mesma conta do perfil).
+ *  Pinta só a caixa x/y (borda esfumada de `borda` m), sem a roda de trás (círculo de raio `roda` vazado) e com a cor
+ *  acertada: a média dos pixels verdes da `amostra` [x de, x até, y de, y até] vira COR.verde. A vigia lateral virou
+ *  pintura: no carro ela é coberta pelo adesivo (a cabeça do personagem). */
+export const DECALQUE = Object.freeze({
+  foto: 'celta-lado-foto.jpg', larguraFoto: 1161, alturaFoto: 1280,
+  rodas: Object.freeze({ tras: Object.freeze([376, 903.5]), frente: Object.freeze([826.5, 910]) }),
+  x: Object.freeze([-1.70, -0.56]), y: Object.freeze([0.19, 1.27]), borda: 0.05,
+  roda: 0.335,
+  amostra: Object.freeze([-0.30, -0.05, 0.21, 0.35]),
+});
+/** Foto (px) → metros (x, y) e volta, pelas duas rodas (semelhança: escala, giro e deslocamento). */
+export function encaixeDaFoto(D = DECALQUE) {
+  const E = MEDIDAS.entreEixos / 2, R = MEDIDAS.rodaR;
+  const [uR, vR] = D.rodas.tras, [uF, vF] = D.rodas.frente;
+  // complexos: w = u − i·v (v da foto cresce para baixo); z = x + i·y; w = a·z + b
+  const ar = (uF - uR) / (2 * E), ai = (-vF + vR) / (2 * E);
+  const br = uR - (ar * -E - ai * R), bi = -vR - (ar * R + ai * -E);
+  const paraFoto = (x, y) => [ar * x - ai * y + br, -(ai * x + ar * y + bi)];
+  const d = ar * ar + ai * ai;
+  const paraMetros = (u, v) => { const wr = u - br, wi = -v - bi; return [(wr * ar + wi * ai) / d, (wi * ar - wr * ai) / d]; };
+  return { paraFoto, paraMetros, pxPorMetro: Math.sqrt(d) };
+}
+/** Matriz do canvas (a, b, c, d, e, f) que leva o pixel da foto ao pixel do desenho da lateral (px(x), py(y)). */
+export function matrizFotoNaLateral(px, py, D = DECALQUE) {
+  const { paraFoto } = encaixeDaFoto(D);
+  const [p1, p2, p3] = [[0, 0], [1, 0], [0, 1]].map(([x, y]) => paraFoto(x, y));
+  const [q1, q2, q3] = [[0, 0], [1, 0], [0, 1]].map(([x, y]) => [px(x), py(y)]);
+  const P = [[p2[0] - p1[0], p3[0] - p1[0]], [p2[1] - p1[1], p3[1] - p1[1]]];
+  const Q = [[q2[0] - q1[0], q3[0] - q1[0]], [q2[1] - q1[1], q3[1] - q1[1]]];
+  const det = P[0][0] * P[1][1] - P[0][1] * P[1][0];
+  const Pi = [[P[1][1] / det, -P[0][1] / det], [-P[1][0] / det, P[0][0] / det]];
+  const L = [[Q[0][0] * Pi[0][0] + Q[0][1] * Pi[1][0], Q[0][0] * Pi[0][1] + Q[0][1] * Pi[1][1]],
+    [Q[1][0] * Pi[0][0] + Q[1][1] * Pi[1][0], Q[1][0] * Pi[0][1] + Q[1][1] * Pi[1][1]]];
+  const e = q1[0] - (L[0][0] * p1[0] + L[0][1] * p1[1]), f = q1[1] - (L[1][0] * p1[0] + L[1][1] * p1[1]);
+  return [L[0][0], L[1][0], L[0][1], L[1][1], e, f];
+}
+let decalqueCarregando = null;
+/** Carrega a foto do decalque (uma vez). Sem navegador (ou se a foto não abrir) devolve null: o carro sai sem o personagem. */
+export function carregarDecalque(doc = globalThis.document) {
+  const Img = doc && doc.defaultView && doc.defaultView.Image;
+  if (!Img) return Promise.resolve(null);
+  if (!decalqueCarregando) {
+    decalqueCarregando = new Promise((ok) => {
+      const im = new Img();
+      im.onload = () => ok(im); im.onerror = () => ok(null);
+      im.src = new URL(DECALQUE.foto, import.meta.url).href;
+    });
+  }
+  return decalqueCarregando;
+}
 /** Regras da pintura — casa ÚNICA: o shader da TV do navegador (materialPintura) e o exportador do app da Apple TV
  *  (ios/p1fast-tv/tools/exportar-celta.mjs) leem daqui. Lateral: u = (x − x0)/larg, v = y/alt (y para cima).
  *  ladoMistura: |normal.z| onde a lateral começa a valer e onde vale inteira. tras: a traseira é verde atrás de x e abaixo
@@ -222,8 +292,9 @@ const fl = (n) => (Number.isInteger(n) ? n.toFixed(1) : String(n));   // número
  *  a = (base + borda·(1 − |n·v|)^expoente)), somado à cena; cor fria e neutra para o verde/laranja do status saltarem.
  *  pintura/vidro/escuro/luzes = quanto ainda se vê da pintura e das peças da lataria por baixo do contorno. */
 export const RAIOX = Object.freeze({
-  casca: '#a9c8ff', base: 0.012, borda: 0.42, expoente: 3.4,
-  pintura: 0.06, vidro: 0.05, escuro: 0.10, luzes: 0.35,
+  casca: '#a9c8ff', base: 0.010, borda: 0.30, expoente: 3.4,
+  // 21/11 noite («fazer o desenho agora com o corpo [...] nem parece o carro»): o corpo pintado aparece (40%), ainda vazado
+  pintura: 0.40, vidro: 0.15, escuro: 0.30, luzes: 0.70,
 });
 
 function desenharLateral(doc, frenteADireita) {
@@ -233,25 +304,36 @@ function desenharLateral(doc, frenteADireita) {
   const py = (y) => LIV.H - (y / LIV.y1) * LIV.H;
   const poli = (pts, cor) => { c.beginPath(); pts.forEach(([x, y], i) => (i ? c.lineTo(px(x), py(y)) : c.moveTo(px(x), py(y)))); c.closePath(); c.fillStyle = cor; c.fill(); };
   c.fillStyle = COR.limao; c.fillRect(0, 0, LIV.W, LIV.H);
-  // verde: tudo atrás/abaixo da faixa diagonal (do alto da coluna C até a caixa da roda dianteira)
-  const F0 = [-1.06, 1.34], F1 = [0.97, 0.40];
-  poli([[-2.2, -0.1], [-2.2, 1.34], F0, F1, [1.05, -0.1]], COR.verde);
-  // faixa branca
-  const n = [-(F1[1] - F0[1]), F1[0] - F0[0]], nl = Math.hypot(n[0], n[1]), w = 0.04;
-  const o = [n[0] / nl * w, n[1] / nl * w];
-  poli([[F0[0] - o[0], F0[1] - o[1]], [F0[0] + o[0], F0[1] + o[1]], [F1[0] + o[0], F1[1] + o[1]], [F1[0] - o[0], F1[1] - o[1]]], COR.branco);
-  // filete fino limão por cima da faixa (como na foto)
+  // (21/11) medido na foto de lado: a lateral de trás é verde até o teto (coluna C e vigia); a porta é limão acima da
+  // faixa branca; a faixa desce da coluna B (0,80 m) até a frente da porta (0,68 m), passa por cima da roda dianteira e
+  // desce pela frente da caixa de roda; atrás/abaixo dela, verde; o para-lama da frente e o capô, limão.
+  const FX = LISTRA.faixa, AR = LISTRA.arco;
+  const caminho = [...FX, ...AR];
+  const k = FX.findIndex((p) => p[0] > LISTRA.porta), A = FX[k - 1], B = FX[k];
+  const yPorta = A[1] + ((B[1] - A[1]) * (LISTRA.porta - A[0])) / (B[0] - A[0]);
+  poli([[-2.2, -0.1], [-2.2, 1.6], [LISTRA.porta, 1.6], [LISTRA.porta, yPorta], ...caminho.slice(k), [AR[AR.length - 1][0], -0.1]], COR.verde);
+  // faixa branca (largura 0,08 m), com o filete limão por cima
+  const desloc = (pts, d) => pts.map((p, i) => {
+    const a = pts[Math.max(0, i - 1)], b = pts[Math.min(pts.length - 1, i + 1)];
+    const nx = -(b[1] - a[1]), ny = b[0] - a[0], nl = Math.hypot(nx, ny) || 1;
+    return [p[0] + (nx / nl) * d, p[1] + (ny / nl) * d];
+  });
+  const cima = desloc(caminho, 0.04), baixo = desloc(caminho, -0.04);
+  poli([...cima, ...baixo.reverse()], COR.branco);
   c.strokeStyle = 'rgba(201,219,28,0.9)'; c.lineWidth = 3;
-  c.beginPath(); c.moveTo(px(F0[0] + o[0] * 1.6), py(F0[1] + o[1] * 1.6)); c.lineTo(px(F1[0] + o[0] * 1.6), py(F1[1] + o[1] * 1.6)); c.stroke();
-  // AUTDOOR (letras brancas na porta, sobre o verde)
+  c.beginPath(); desloc(caminho, 0.055).forEach(([x, y], i) => (i ? c.lineTo(px(x), py(y)) : c.moveTo(px(x), py(y)))); c.stroke();
+  // AUTDOR (como está escrito no carro), letras brancas sobre o verde, de −0,58 a 0,86 m
   c.save();
   c.fillStyle = COR.branco; c.textBaseline = 'middle'; c.textAlign = 'center';
-  c.font = '700 ' + Math.round(0.165 / LIV.y1 * LIV.H) + 'px "Helvetica Neue", Helvetica, Arial, sans-serif';
+  c.font = '600 ' + Math.round(0.23 / LIV.y1 * LIV.H) + 'px "Helvetica Neue", Helvetica, Arial, sans-serif';
+  const larguraTexto = c.measureText(LISTRA.nome).width, alvo = Math.abs(px(LISTRA.texto[1]) - px(LISTRA.texto[0]));
+  c.translate((px(LISTRA.texto[0]) + px(LISTRA.texto[1])) / 2, py(LISTRA.texto[2]));
+  c.scale(alvo / larguraTexto, 1);
   c.shadowColor = 'rgba(0,0,0,0.25)'; c.shadowBlur = 6;
-  c.fillText('AUTDOOR', px(-0.30), py(0.50));
+  c.fillText(LISTRA.nome, 0, 0);
   c.restore();
-  // placa do número 80
-  const nx = 0.58, ny = 0.80, nw = 0.36, nh = 0.20;
+  // placa do número 80 (logo à frente da porta, em cima da faixa)
+  const [nx, ny, nw, nh] = LISTRA.placa;
   const x0 = Math.min(px(nx - nw / 2), px(nx + nw / 2)), y0 = py(ny + nh / 2), ww = Math.abs(px(nx + nw / 2) - px(nx - nw / 2)), hh = py(ny - nh / 2) - y0;
   c.fillStyle = COR.branco; c.beginPath();
   const r = 16; c.moveTo(x0 + r, y0); c.arcTo(x0 + ww, y0, x0 + ww, y0 + hh, r); c.arcTo(x0 + ww, y0 + hh, x0, y0 + hh, r);
@@ -259,12 +341,12 @@ function desenharLateral(doc, frenteADireita) {
   c.fillStyle = COR.numero; c.textAlign = 'center'; c.textBaseline = 'middle';
   c.font = 'italic 800 ' + Math.round(hh * 0.86) + 'px "Helvetica Neue", Helvetica, Arial, sans-serif';
   c.fillText('80', x0 + ww / 2, y0 + hh * 0.54);
-  // vincos das portas e maçaneta
+  // vincos da porta (frente 0,84 m, trás −0,42 m) e maçaneta (−0,32 m, 0,69 m)
   c.strokeStyle = COR.escuro; c.lineWidth = 2.2;
-  [[[0.905, 0.27], [0.93, 0.955]], [[-0.45, 0.25], [-0.42, 0.985]]].forEach(([a, b]) => { c.beginPath(); c.moveTo(px(a[0]), py(a[1])); c.lineTo(px(b[0]), py(b[1])); c.stroke(); });
-  c.beginPath(); c.moveTo(px(-0.45), py(0.255)); c.lineTo(px(0.905), py(0.275)); c.stroke();
+  [[[0.84, 0.15], [0.84, 0.80]], [[-0.41, 0.15], [-0.42, 0.83]]].forEach(([a, b]) => { c.beginPath(); c.moveTo(px(a[0]), py(a[1])); c.lineTo(px(b[0]), py(b[1])); c.stroke(); });
+  c.beginPath(); c.moveTo(px(-0.41), py(0.16)); c.lineTo(px(0.84), py(0.16)); c.stroke();
   c.fillStyle = 'rgba(10,14,12,0.6)';
-  const mx = Math.min(px(-0.34), px(-0.20)); c.fillRect(mx, py(0.875), Math.abs(px(-0.20) - px(-0.34)), py(0.845) - py(0.875));
+  const mx = Math.min(px(-0.39), px(-0.26)); c.fillRect(mx, py(0.70), Math.abs(px(-0.26) - px(-0.39)), py(0.675) - py(0.70));
   return cv;
 }
 
@@ -458,56 +540,56 @@ export function criarCelta(THREE, { doc = globalThis.document } = {}) {
   // faróis (Celta 2ª geração: grandes, puxados para o para-lama)
   for (const s of [-1, 1]) {
     const f = new THREE.Mesh(new THREE.SphereGeometry(1, 32, 18), M.farol);
-    f.scale.set(0.07, 0.05, 0.19); f.position.set(1.80, 0.685, s * 0.50); f.rotation.y = s * 0.42; ext.add(f);
+    f.scale.set(0.09, 0.045, 0.21); f.position.set(1.79, 0.64, s * 0.52); f.rotation.y = s * 0.55; ext.add(f);
     const luz = new THREE.Mesh(new THREE.SphereGeometry(1, 20, 12), M.farolLuz);
-    luz.scale.set(0.026, 0.022, 0.045); luz.position.set(1.852, 0.69, s * 0.46); ext.add(luz);
+    luz.scale.set(0.026, 0.02, 0.045); luz.position.set(1.865, 0.635, s * 0.46); ext.add(luz);
     // lanternas traseiras verticais
     const l = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.25, 0.15), M.lanterna);
-    l.position.set(-1.792, 0.86, s * 0.672); l.rotation.y = -s * 0.32; ext.add(l);
+    l.position.set(-1.69, 0.84, s * 0.66); l.rotation.y = -s * 0.45; ext.add(l);
     const lc = new THREE.Mesh(new THREE.BoxGeometry(0.071, 0.07, 0.151), M.lanternaClara);
-    lc.position.set(-1.792, 0.70, s * 0.672); lc.rotation.y = -s * 0.32; ext.add(lc);
-    // retrovisores na cor do carro (limão)
-    const haste = caixa(THREE, 0.05, 0.03, 0.08, 0.80, 1.00, s * 0.80, M.pintura); ext.add(haste);
+    lc.position.set(-1.70, 0.70, s * 0.66); lc.rotation.y = -s * 0.45; ext.add(lc);
+    // retrovisores (verdes na foto), no pé da coluna A, rente à cintura
+    const haste = caixa(THREE, 0.06, 0.03, 0.08, 0.54, 0.84, s * 0.80, M.pintura); ext.add(haste);
     const capa = new THREE.Mesh(new THREE.SphereGeometry(1, 20, 14), M.pintura);
-    capa.scale.set(0.06, 0.07, 0.11); capa.position.set(0.78, 1.03, s * 0.88); ext.add(capa);
-    const espelho = new THREE.Mesh(new THREE.PlaneGeometry(0.15, 0.09), M.cromo);
-    espelho.position.set(0.72, 1.03, s * 0.885); espelho.rotation.y = -Math.PI / 2; ext.add(espelho);
+    capa.scale.set(0.075, 0.05, 0.10); capa.position.set(0.47, 0.87, s * 0.87); ext.add(capa);
+    const espelho = new THREE.Mesh(new THREE.PlaneGeometry(0.13, 0.08), M.cromo);
+    espelho.position.set(0.40, 0.87, s * 0.875); espelho.rotation.y = -Math.PI / 2; ext.add(espelho);
   }
   // grade de cima, grade do para-choque (colmeia escura), gancho de reboque laranja
-  ext.add(caixa(THREE, 0.04, 0.05, 0.50, 1.885, 0.665, 0, M.escuro));
-  ext.add(caixa(THREE, 0.06, 0.17, 0.86, 1.885, 0.455, 0, M.escuro));
-  for (let i = -3; i <= 3; i++) ext.add(caixa(THREE, 0.062, 0.008, 0.84, 1.886, 0.455 + i * 0.022, 0, M.caixaPreta));
-  const reboque = caixa(THREE, 0.16, 0.025, 0.035, 1.93, 0.27, 0.30, M.laranja); reboque.rotation.z = -0.5; ext.add(reboque);
-  const reboqueT = caixa(THREE, 0.025, 0.13, 0.035, -1.86, 0.25, 0.38, M.laranja); ext.add(reboqueT);
-  // aerofólio preto no fim do teto
-  const aero = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.025, 1.24), M.escuro);
-  aero.position.set(-1.62, 1.335, 0); aero.rotation.z = -0.22; ext.add(aero);
+  ext.add(caixa(THREE, 0.04, 0.05, 0.50, 1.915, 0.60, 0, M.escuro));
+  ext.add(caixa(THREE, 0.06, 0.17, 0.86, 1.915, 0.44, 0, M.escuro));
+  for (let i = -3; i <= 3; i++) ext.add(caixa(THREE, 0.062, 0.008, 0.84, 1.917, 0.44 + i * 0.022, 0, M.caixaPreta));
+  const reboque = caixa(THREE, 0.16, 0.025, 0.035, 1.95, 0.27, 0.30, M.laranja); reboque.rotation.z = -0.5; ext.add(reboque);
+  const reboqueT = caixa(THREE, 0.025, 0.13, 0.035, -1.77, 0.25, 0.38, M.laranja); ext.add(reboqueT);
+  // aerofólio no alto da tampa traseira (foto: de −1,55 a −1,40 m, a 1,22–1,27 m)
+  const aero = new THREE.Mesh(new THREE.BoxGeometry(0.20, 0.025, 1.20), M.escuro);
+  aero.position.set(-1.48, 1.268, 0); aero.rotation.z = -0.30; ext.add(aero);
   // antena/câmera no teto não desenhada (não confirmada)
 
   // ── por dentro: gaiola, banco, volante, painel, câmbio, pedais ──
   const dentro = new THREE.Group(); corpo.add(dentro); pecas.interior = dentro;
   for (const s of [-1, 1]) {
-    dentro.add(tubo(THREE, [[-0.42, 0.24, s * 0.62], [-0.42, 0.9, s * 0.63], [-0.42, 1.25, s * 0.55], [-0.42, 1.3, s * 0.3], [-0.42, 1.31, 0]], 0.019, M.gaiola));
-    dentro.add(tubo(THREE, [[-0.42, 1.28, s * 0.52], [0.0, 1.30, s * 0.55], [0.55, 1.10, s * 0.62], [0.88, 0.80, s * 0.66], [0.95, 0.30, s * 0.64]], 0.017, M.gaiola));
-    dentro.add(tubo(THREE, [[-0.42, 1.26, s * 0.50], [-1.0, 0.95, s * 0.55], [-1.45, 0.40, s * 0.58]], 0.016, M.gaiola));
+    dentro.add(tubo(THREE, [[-0.42, 0.24, s * 0.62], [-0.42, 0.9, s * 0.63], [-0.42, 1.20, s * 0.55], [-0.42, 1.25, s * 0.3], [-0.42, 1.26, 0]], 0.019, M.gaiola));
+    dentro.add(tubo(THREE, [[-0.42, 1.23, s * 0.52], [0.0, 1.24, s * 0.55], [0.35, 1.05, s * 0.60], [0.62, 0.86, s * 0.64], [0.82, 0.72, s * 0.66], [0.92, 0.30, s * 0.64]], 0.017, M.gaiola));
+    dentro.add(tubo(THREE, [[-0.42, 1.21, s * 0.50], [-1.0, 0.92, s * 0.55], [-1.45, 0.40, s * 0.58]], 0.016, M.gaiola));
   }
   dentro.add(tubo(THREE, [[-0.42, 0.32, -0.66], [0.25, 0.55, -0.70], [0.88, 0.35, -0.68]], 0.016, M.gaiola));
   dentro.add(tubo(THREE, [[-0.42, 0.72, -0.66], [0.25, 0.50, -0.70], [0.88, 0.70, -0.68]], 0.016, M.gaiola));
-  dentro.add(tubo(THREE, [[-0.42, 1.30, -0.30], [-0.42, 0.60, 0.40]], 0.016, M.gaiola));
+  dentro.add(tubo(THREE, [[-0.42, 1.25, -0.30], [-0.42, 0.60, 0.40]], 0.016, M.gaiola));
   // banco concha do piloto (lado esquerdo do carro = z negativo)
   const assento = caixa(THREE, 0.46, 0.09, 0.44, -0.12, 0.34, -0.36, M.banco); dentro.add(assento);
   const encosto = caixa(THREE, 0.09, 0.66, 0.46, -0.37, 0.70, -0.36, M.banco); encosto.rotation.z = 0.18; dentro.add(encosto);
   for (const s of [-1, 1]) { const ab = caixa(THREE, 0.30, 0.55, 0.05, -0.30, 0.68, -0.36 + s * 0.22, M.banco); ab.rotation.z = 0.18; dentro.add(ab); }
   // painel e tela do piloto
-  const painelM = caixa(THREE, 0.30, 0.22, 1.32, 0.68, 0.82, 0, M.painel); dentro.add(painelM);
+  const painelM = caixa(THREE, 0.26, 0.20, 1.30, 0.62, 0.76, 0, M.painel); dentro.add(painelM);
   const tela = new THREE.Mesh(new THREE.PlaneGeometry(0.235, 0.15), M.tela);
-  tela.position.set(0.535, 0.99, -0.22); tela.rotation.y = -Math.PI / 2; tela.rotation.x = 0; tela.rotateX(-0.25); dentro.add(tela);
-  const telaCx = caixa(THREE, 0.02, 0.165, 0.25, 0.545, 0.99, -0.22, M.caixaPreta); telaCx.rotation.z = -0.25; dentro.add(telaCx);
+  tela.position.set(0.475, 0.93, -0.22); tela.rotation.y = -Math.PI / 2; tela.rotation.x = 0; tela.rotateX(-0.25); dentro.add(tela);
+  const telaCx = caixa(THREE, 0.02, 0.165, 0.25, 0.485, 0.93, -0.22, M.caixaPreta); telaCx.rotation.z = -0.25; dentro.add(telaCx);
   // volante (aro + 3 raios + coluna)
-  const vol = new THREE.Group(); vol.position.set(0.40, 0.90, -0.36); vol.rotation.z = 0.35; dentro.add(vol);
+  const vol = new THREE.Group(); vol.position.set(0.36, 0.86, -0.36); vol.rotation.z = 0.35; dentro.add(vol);
   const aroV = new THREE.Mesh(new THREE.TorusGeometry(0.165, 0.017, 12, 48), M.banco); aroV.rotation.y = Math.PI / 2; vol.add(aroV);
   for (const a of [0, 2.2, 4.08]) { const r = caixa(THREE, 0.012, 0.16, 0.03, 0, Math.sin(a) * 0.08, Math.cos(a) * 0.08, M.caixaPreta); r.rotation.x = -a; vol.add(r); }
-  const colV = cil(THREE, 0.025, 0.36, M.caixaPreta, 16); colV.rotation.z = Math.PI / 2 + 0.35; colV.position.set(0.55, 0.84, -0.36); dentro.add(colV);
+  const colV = cil(THREE, 0.025, 0.36, M.caixaPreta, 16); colV.rotation.z = Math.PI / 2 + 0.35; colV.position.set(0.51, 0.80, -0.36); dentro.add(colV);
   pecas.volante = vol;
   // câmbio (alavanca + bola)
   const alav = cil(THREE, 0.008, 0.22, M.cromo, 10); alav.position.set(0.18, 0.47, 0); alav.rotation.z = 0.15; dentro.add(alav);
@@ -523,9 +605,9 @@ export function criarCelta(THREE, { doc = globalThis.document } = {}) {
   const ft = caixa(THREE, 0.20, 0.14, 0.06, 0.42, 0.62, 0.38, M.caixaPreta); ft.rotation.y = -0.4; eq.add(ft);
   const ftTela = new THREE.Mesh(new THREE.PlaneGeometry(0.15, 0.09), M.tela); ftTela.position.set(0.42, 0.62, 0.35); ftTela.rotation.y = Math.PI - 0.4; eq.add(ftTela);
   eq.add(caixa(THREE, 0.08, 0.05, 0.05, 0.56, 0.48, 0.46, M.caixaPreta));                 // Nano
-  eq.add(caixa(THREE, 0.09, 0.025, 0.06, 0.62, 0.945, 0.0, M.caixaPreta));                // RaceBox
-  const cam = caixa(THREE, 0.05, 0.045, 0.06, 0.34, 1.22, -0.12, M.caixaPreta); eq.add(cam); // câmera
-  const lente = cil(THREE, 0.016, 0.02, M.vidro, 16); lente.rotation.z = Math.PI / 2; lente.position.set(0.37, 1.22, -0.12); eq.add(lente);
+  eq.add(caixa(THREE, 0.09, 0.025, 0.06, 0.55, 0.875, 0.0, M.caixaPreta));                // RaceBox (em cima do painel)
+  const cam = caixa(THREE, 0.05, 0.045, 0.06, 0.24, 1.15, -0.12, M.caixaPreta); eq.add(cam); // câmera (alto do para-brisa)
+  const lente = cil(THREE, 0.016, 0.02, M.vidro, 16); lente.rotation.z = Math.PI / 2; lente.position.set(0.27, 1.15, -0.12); eq.add(lente);
   const tanque = caixa(THREE, 0.40, 0.24, 0.56, -1.38, 0.40, 0, M.aluminio); eq.add(tanque);   // tanque no porta-malas
   eq.add(cil(THREE, 0.04, 0.05, M.caixaPreta, 16).translateX(-1.30).translateY(0.54));
 
@@ -536,12 +618,12 @@ export function criarCelta(THREE, { doc = globalThis.document } = {}) {
   cofre.add(caixa(THREE, 0.06, 0.40, 1.00, 1.76, 0.48, 0, M.radiador));                      // radiador
   const borb = cil(THREE, 0.04, 0.09, M.aluminio, 24); borb.rotation.x = Math.PI / 2; borb.position.set(1.30, 0.70, 0.12); cofre.add(borb);
   for (let i = 0; i < 4; i++) cofre.add(tubo(THREE, [[1.30, 0.70, 0.08], [1.26, 0.76, -0.04 + i * 0.0], [1.24, 0.66, -0.24 + i * 0.13]], 0.016, M.aluminio, 20));
-  const escape = tubo(THREE, [[1.48, 0.50, -0.26], [1.60, 0.36, -0.05], [1.36, 0.24, 0.12], [1.02, 0.25, 0.18], [0.0, 0.19, 0.24], [-1.2, 0.21, 0.36], [-1.84, 0.25, 0.42]], 0.026, M.escape, 160);
+  const escape = tubo(THREE, [[1.48, 0.50, -0.26], [1.60, 0.36, -0.05], [1.36, 0.24, 0.12], [1.02, 0.25, 0.18], [0.0, 0.19, 0.24], [-1.2, 0.21, 0.36], [-1.76, 0.25, 0.42]], 0.026, M.escape, 160);
   cofre.add(escape);
   const cremalheira = cil(THREE, 0.025, 0.90, M.aluminio, 16); cremalheira.rotation.x = Math.PI / 2; cremalheira.position.set(1.06, 0.38, 0); cofre.add(cremalheira);
   const regua = cil(THREE, 0.012, 0.30, M.cromo, 12); regua.rotation.x = Math.PI / 2; regua.position.set(1.06, 0.43, 0.26); cofre.add(regua);
-  const mestre = cil(THREE, 0.035, 0.16, M.aluminio, 18); mestre.rotation.z = Math.PI / 2; mestre.position.set(1.00, 0.74, -0.42); cofre.add(mestre);
-  const servo = cil(THREE, 0.11, 0.07, M.caixaPreta, 32); servo.rotation.z = Math.PI / 2; servo.position.set(0.93, 0.74, -0.42); cofre.add(servo);
+  const mestre = cil(THREE, 0.035, 0.16, M.aluminio, 18); mestre.rotation.z = Math.PI / 2; mestre.position.set(1.00, 0.70, -0.42); cofre.add(mestre);
+  const servo = cil(THREE, 0.10, 0.07, M.caixaPreta, 32); servo.rotation.z = Math.PI / 2; servo.position.set(0.93, 0.70, -0.42); cofre.add(servo);
   const sensRot = cil(THREE, 0.018, 0.05, M.caixaPreta, 12); sensRot.position.set(1.52, 0.42, -0.18); cofre.add(sensRot);
 
   // ── suspensão (amortecedor + mola em cada canto) ──

@@ -272,3 +272,27 @@ Passe: web pronta e provada; app compila mas raio-X não aparece (carro opaco); 
 - layout-equipamentos.json ZERADO (teste do robô guardado em obra-equipamentos-3d-20261121/layout-equipamentos.teste-do-robo-1121.json);
   cópia do navegador do robô (localStorage) limpa. Web lida no robô: frase do cérebro, lista na ordem de atenção, 20 alvos, botão Ajustar.
 - Conta do Xcode: 0 (segue caída) → instalação na Apple TV bloqueada (pendência p1fast-appletv-equipamentos-instalar).
+### PEDIDO NOVO 21/11 ~19h4x (4 fotos dele em ~/Downloads: 18042026-IMG_0020.jpg, «WhatsApp Image 2026-05-20 at 20.15.27 2.JPG», «IMG_2077 2.JPG», «19042026-IMG_1079 2.JPG»)
+Palavras (ditado): «Faço um desenho da silhueta mais adequado à imagem do carro, e tenta inclusive fazer o desenho agora com o corpo, mas está
+muito ruim que desenho anterior, nem parece o carro». Leitura: perfil do Celta pela foto + corpo pintado visível no raio-X.
+### Estado 21/11 ~20h1x — silhueta medida e aplicada; NADA commitado desde 5e1bd8f45
+FEITO (backups *.antes-silhueta-1121 na pasta da obra):
+- Ferramentas no scratchpad c52191ef…/perfil: sobrepor.cjs (foto + linhas, playwright), perfil-modelo.mjs (projeta o Celta na foto pelas 2 rodas,
+  184,4 px/m, giro −0,83°), inverso.mjs (px da foto → metros). Fotos copiadas em scratchpad …/fotos (lado.jpg = a do WhatsApp).
+- celta-3d.js: MEDIDAS frenteX 1.955 / trasX −1.78; yTopo/yCintura0/yBaixo/ySoleira/largura0 medidos na foto; caixa de roda ARCO_R 0.315
+  centro RODA_Y−0.03; janelas PB 0.83/0.17, VT −1.50/−1.70, B_COL −0.52/−0.43, COL_A 0.665→0.235, COL_C −1.36→−1.16, h 0.04–0.87;
+  peças reposicionadas (faróis, lanternas, retrovisor 0.47/0.87, grades, reboques, aerofólio −1.48/1.268, gaiola abaixo do teto, painel 0.62/0.76,
+  tela, volante, RaceBox 0.55/0.875, câmera 0.24/1.15, servo/mestre 0.70, escape −1.76); pintura nova pela foto: LISTRA exportada
+  (faixa, arco, porta −0.42, nome 'AUTDOR' — é o que está escrito no carro, texto −0.58..0.86 y 0.50, placa 80 em 0.99/0.70);
+  RAIOX pintura 0.40 vidro 0.15 escuro 0.30 luzes 0.70, casca borda 0.30.
+- cerebro-tv-equipamentos.js onde3d: gps/acelerometro (0.55,0.93,∓0.06), camera (0.22,1.15,−0.12), freio (0.98,0.70,−0.42).
+- Sobreposição scratchpad …/perfil/novo.png: contorno vermelho bate com a foto. Fotos web: scratchpad …/limpo-lado.png, limpo-frente.png, limpo-3d.png.
+FALTA: (1) decalque do anime da foto na lateral traseira (recorte da foto de lado, cor ajustada ao COR.verde, círculo da roda recortado,
+vigia vira pintura) — opcional, maior ganho de «parece o carro»; (2) node tests/node-smoke-tv-equipamentos.mjs (caixas/pontos dentro do carro,
+RAIOX no índice) e ajustar provas; (3) app: exportar-celta.mjs, gravar texturas (roteiro no cabeçalho de gravar-texturas-celta.mjs), empacotar
+cérebro (onde3d mudou), xcodegen se preciso, compilar simulador (molde build-sim-3.txt), foto; (4) smoke:tv-app; (5) commit só da obra;
+(6) abrir a aba no Chrome dele.
+Ponto de parada 21/11 20h04: RETOMAR 1121-2004 (passe /Users/imac/.claude/retomadas/20261121-2004-p1fast.md).
+### RETOMADA 1121-2004 (21/11 ~20h1x) — passe × conferido
+Passe: silhueta aplicada em celta-3d.js + onde3d no cérebro, nada commitado. Conferido: HEAD 5e1bd8f45; modificados = ficha, celta-3d.js,
+cerebro-tv-equipamentos.js; backups *.antes-silhueta-1121 presentes; território p1fast-equip3d-1121 = /dev/ttys016 = esta janela.

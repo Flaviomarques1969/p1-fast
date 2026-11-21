@@ -61,13 +61,13 @@ export const EQUIPAMENTOS = Object.freeze([
     id: 'gps', nome: 'GPS RaceBox', curto: 'GPS', grupo: 'dados', fonte: 'gps',
     onde: 'RaceBox no painel, no meio do carro',
     caminho: 'RaceBox → notebook → canal ao vivo',
-    onde3d: [[0.62, 1.02, -0.06]],
+    onde3d: [[0.55, 0.93, -0.06]],
   }),
   Object.freeze({
     id: 'camera', nome: 'Câmera', curto: 'Câmera', grupo: 'dados', fonte: 'video',
     onde: 'No alto do para-brisa, olhando para a frente',
     caminho: 'Câmera → notebook → sala de vídeo → TV',
-    onde3d: [[0.32, 1.22, -0.12]],
+    onde3d: [[0.22, 1.15, -0.12]],
   }),
   Object.freeze({
     id: 'freio', nome: 'Freio', curto: 'Freio', grupo: 'pilotagem', fonte: 'amostra',
@@ -75,7 +75,7 @@ export const EQUIPAMENTOS = Object.freeze([
     medidas: [['pressaoFreioBar', 'Pressão', 'bar', 1], ['pedalFreioPct', 'Pedal', '%', 0]],
     onde: 'Sensor de pressão do freio e pedal',
     caminho: 'Sensor → FuelTech → rede CAN → notebook',
-    onde3d: [[0.98, 0.74, -0.42]],
+    onde3d: [[0.98, 0.70, -0.42]],
   }),
   Object.freeze({
     id: 'acelerador', nome: 'Acelerador do motor', curto: 'Acelerador', grupo: 'pilotagem', fonte: 'amostra',
@@ -141,7 +141,7 @@ export const EQUIPAMENTOS = Object.freeze([
     id: 'acelerometro', nome: 'Acelerômetro do RaceBox', curto: 'Acelerômetro', grupo: 'dados', fonte: 'g',
     onde: 'Dentro do RaceBox, no painel',
     caminho: 'RaceBox → notebook (força G) → canal ao vivo',
-    onde3d: [[0.62, 1.02, 0.06]],
+    onde3d: [[0.55, 0.93, 0.06]],
   }),
 ]);
 
