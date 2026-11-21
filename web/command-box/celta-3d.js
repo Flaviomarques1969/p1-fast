@@ -216,6 +216,16 @@ export const PINTURA = Object.freeze({
 });
 const fl = (n) => (Number.isInteger(n) ? n.toFixed(1) : String(n));   // número do JS escrito como float do GLSL
 
+/** RAIO-X — o carro SEMPRE assim (Flávio 21/11: «não coloque o desenho sem raio-x [...] vamos usar somente com o raio x.
+ *  melhore o resultado»). Casa ÚNICA: a TV do navegador (criarCelta) e o app da Apple TV (pelo índice do exportador) leem daqui.
+ *  casca = a lataria vira só CONTORNO: brilho que cresce na borda (quanto mais de lado a superfície, mais acende —
+ *  a = (base + borda·(1 − |n·v|)^expoente)), somado à cena; cor fria e neutra para o verde/laranja do status saltarem.
+ *  pintura/vidro/escuro/luzes = quanto ainda se vê da pintura e das peças da lataria por baixo do contorno. */
+export const RAIOX = Object.freeze({
+  casca: '#a9c8ff', base: 0.018, borda: 0.62, expoente: 2.6,
+  pintura: 0.06, vidro: 0.05, escuro: 0.10, luzes: 0.35,
+});
+
 function desenharLateral(doc, frenteADireita) {
   const cv = doc.createElement('canvas'); cv.width = LIV.W; cv.height = LIV.H;
   const c = cv.getContext('2d');

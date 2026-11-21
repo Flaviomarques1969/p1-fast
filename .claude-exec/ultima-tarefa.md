@@ -215,3 +215,25 @@ FEITO (cada um com foto do simulador 8867B2A6 e medida de cor em BMP, scratchpad
 Catraca node-smoke-tv-equipamentos.mjs: 84/84 APROVADO (ângulo, bloom, arte sRGB, vértice linear, curva, piso; cada um com controle).
 Tela inicial do app: 6º cartão «Equipamentos» com ícone sensor (foto inicio.png). Web no meu controle roda o módulo novo (cache limpo por CDP).
 EM CURSO: npm run smoke:tv-app; build Release assinado para a Apple TV 1141E663 (udid 8608a76f…, log scratchpad 8d25053e…/build-release.txt).
+### Fecho 21/11 ~18h5x
+smoke:tv-app saída 0 (provar-cerebro 108/108 e as demais seções verdes). Commit 5b02985bb (só arquivos da obra; árvore limpa).
+Aba web aberta no Chrome dele (chrome-dev.sh abrir …?tv=1&visao=equipamentos): módulo novo, contagem 0/0/9/5 = app.
+BLOQUEADO (passo dele): Release assinado para a Apple TV → «No Accounts» (lista de contas do Xcode vazia, de novo; ver memória
+reference_p1fast_xcode_conta_cai_20261112). 1ª tentativa com o aparelho: «Device is busy (Preparing Apple Cinema (4))». Última instalação
+registrada na TV: 12/11 18h04, licença grátis até 19/11 18h04 (memória) — nenhuma posterior nas fichas.
+Pendência p1fast-appletv-equipamentos-instalar criada (22/11 9h) — NÃO dispara: vigia pausado pelo Flávio desde 16/10 (slug fora de
+LIBERADAS-NA-PAUSA). Escuta em 2º plano nesta janela: lista de contas do Xcode a cada 20 s, até 3 h; voltou = instalar e abrir -visao equipamentos.
+### PEDIDO NOVO 21/11 ~19h (palavras dele, no chat)
+1. «não coloque o desenho sem raio-x.. está muito feio. não vamos usar.. vamos usar somente com o raio x. melhore o resultado e a inteligência.»
+2. «está ruim de ver o local onde está o sensor»
+Leitura: carro SEMPRE em raio-X (web e app; sai o botão Raio-X das CAMADAS e o estado opaco); melhorar o visual do raio-X e deixar o
+LOCAL de cada sensor fácil de ver (marcador maior/destacado, linha até o rótulo, peça do sensor acesa); «inteligência» = a tela guiar o
+olhar (ex.: destacar quem não transmite) — dizer a ele como foi lido. Mapa no código: equipamentos-3d.js l.45 (camada raioX), l.384/421
+(raioXPedido), l.589-591 (querRx), l.666 (celta.raioX(0)); celta-3d.js l.555 raioX(f); app TelaEquipamentos.swift aplicarRaioX + quadro().
+Nada alterado ainda neste pedido. Escuta da conta do Xcode segue em 2º plano (até ~21h50).
+3. «me permita ajustar o ponto onde vai ficar a placa mostrando o sensor e onde será o ponto do sensor no carro.» → MODO AJUSTAR: arrastar
+placa e ponto, gravar em fonte única JSON (molde layout-ponto-ideal.json), web e app leem dela.
+Ponto de parada 21/11 18h5x: RETOMAR 1121-1848b (passe /Users/imac/.claude/retomadas/20261121-1848b-p1fast.md).
+### RETOMADA 1121-1848b (21/11 ~19h1x) — passe × conferido
+Passe: pedido novo (raio-X sempre, local do sensor, modo ajustar) nada feito; HEAD 5b02985bb. Conferido: HEAD 5b02985bb, árvore limpa além da ficha;
+território p1fast-equip3d-1121 = /dev/ttys016 = esta janela; conta do Xcode = 0 (segue caída); servidor 5207 responde 200.
