@@ -72,7 +72,7 @@ function arcoY(x) {
 }
 // janelas (foto de lado): para-brisa, vidro traseiro, porta e vigia lateral; coluna A da porta de 0,665 (pé) a 0,235 (alto)
 const PB_BASE = 0.83, PB_TOPO = 0.17, VT_TOPO = -1.50, VT_BASE = -1.70, B_COL = [-0.52, -0.43];
-const COL_A = [0.665, 0.235], COL_C = [-1.36, -1.16];
+const COL_A = [0.665, 0.235];   // (21/11) a coluna C (−1,36 → −1,16) só limitava a vigia, que virou pintura (DECALQUE)
 
 /** Pontos-chave do lado direito de uma estação (de baixo no meio até o topo no meio). */
 function chaves(x) {
@@ -175,11 +175,10 @@ export function geometriaCarroceria(THREE) {
         const yq = (pos[a * 3 + 1] + pos[c * 3 + 1]) / 2;
         const h = clamp((yq - yc) / Math.max(yt - yc, 0.01), 0, 1);
         const xA = lerp(COL_A[0], COL_A[1], h);                         // coluna A (frente do vidro da porta)
-        const xC = lerp(COL_C[0], COL_C[1], h);                         // coluna C (larga, inclinada)
         const porta = xm < xA && xm > B_COL[1];
-        const vigia = xm < B_COL[0] && xm > xC;
         const dentro = (lado === 5 && sub >= 1) || (lado === 6 && sub <= 3);
-        if (dentro && h > 0.04 && h < 0.87 && (porta || vigia)) mat = 1;
+        // (21/11) a vigia lateral é PINTURA: no carro ela é coberta pelo adesivo do personagem (DECALQUE)
+        if (dentro && h > 0.04 && h < 0.87 && porta) mat = 1;
         else if (xm <= B_COL[1] && xm >= B_COL[0] && h > 0.05 && h < 0.95) mat = 2; // coluna B preta
       } else if (lado >= 7) {                                           // teto e o meio
         const pilar = (seg === 7 && sub === 0) || (seg === NL - 8 && sub === S - 1);
@@ -223,15 +222,18 @@ export const LISTRA = Object.freeze({
 /** DECALQUE — o personagem da lateral de trás (21/11, «fazer o desenho agora com o corpo [...] nem parece o carro»), tirado
  *  da PRÓPRIA foto de lado (celta-lado-foto.jpg = a do WhatsApp de 20/05/2026, a mesma do perfil). A foto é encaixada no
  *  desenho pelas duas rodas: centro do cubo em px na foto ↔ (∓entre-eixos/2, rodaR) em metros (a mesma conta do perfil).
- *  Pinta só a caixa x/y (borda esfumada de `borda` m), sem a roda de trás (círculo de raio `roda` vazado) e com a cor
- *  acertada: a média dos pixels verdes da `amostra` [x de, x até, y de, y até] vira COR.verde. A vigia lateral virou
- *  pintura: no carro ela é coberta pelo adesivo (a cabeça do personagem). */
+ *  Pinta só a caixa x/y (borda esfumada de `borda` m, e nunca acima do teto), sem a roda de trás (círculo de raio `roda`
+ *  vazado). À frente de `mao[0]` só vale abaixo de `mao[1]` (a mão do personagem passa por baixo do nome, sem trazer as
+ *  letras da foto). Cor por CHAVE DE VERDE: o verde da foto (escuro, fim de tarde: ~31,71,39) vira o COR.verde da pintura — o
+ *  pixel é verde quando G passa de max(R, B) por `chave[0]`, inteiro a partir de `chave[0] + chave[1]` —, e o resto
+ *  (personagem, faixa, vidro escuro) só clareia pela curva `gama`. A vigia lateral virou pintura: no carro ela é coberta
+ *  pelo adesivo (a cabeça do personagem). */
 export const DECALQUE = Object.freeze({
   foto: 'celta-lado-foto.jpg', larguraFoto: 1161, alturaFoto: 1280,
   rodas: Object.freeze({ tras: Object.freeze([376, 903.5]), frente: Object.freeze([826.5, 910]) }),
-  x: Object.freeze([-1.70, -0.56]), y: Object.freeze([0.19, 1.27]), borda: 0.05,
-  roda: 0.335,
-  amostra: Object.freeze([-0.30, -0.05, 0.21, 0.35]),
+  x: Object.freeze([-1.62, -0.42]), y: Object.freeze([0.19, 1.27]), borda: 0.05,
+  roda: 0.335, mao: Object.freeze([-0.62, 0.37]),
+  chave: Object.freeze([1.10, 0.25]), gama: 0.72,
 });
 /** Foto (px) → metros (x, y) e volta, pelas duas rodas (semelhança: escala, giro e deslocamento). */
 export function encaixeDaFoto(D = DECALQUE) {
@@ -297,8 +299,49 @@ export const RAIOX = Object.freeze({
   pintura: 0.40, vidro: 0.15, escuro: 0.30, luzes: 0.70,
 });
 
-function desenharLateral(doc, frenteADireita) {
-  const cv = doc.createElement('canvas'); cv.width = LIV.W; cv.height = LIV.H;
+/** O personagem da foto pintado na lateral (DECALQUE), por cima do verde e da faixa e por baixo do nome e do número. */
+function pintarDecalque(c, doc, foto, px, py) {
+  const D = DECALQUE, W = LIV.W, H = LIV.H;
+  const tmp = doc.createElement('canvas'); tmp.width = W; tmp.height = H;
+  const t = tmp.getContext('2d', { willReadFrequently: true });
+  t.imageSmoothingEnabled = true; t.imageSmoothingQuality = 'high';
+  t.setTransform(...matrizFotoNaLateral(px, py)); t.drawImage(foto, 0, 0); t.setTransform(1, 0, 0, 1, 0, 0);
+  const caixa = (x0, x1, y0, y1) => {
+    const a = Math.floor(Math.min(px(x0), px(x1))), b = Math.ceil(Math.max(px(x0), px(x1)));
+    const cTopo = Math.floor(py(y1)), cBase = Math.ceil(py(y0));
+    return [a, cTopo, b - a, cBase - cTopo];
+  };
+  const alvo = [1, 3, 5].map((k) => parseInt(COR.verde.slice(k, k + 2), 16));
+  const curvaGama = Array.from({ length: 256 }, (_, v) => 255 * Math.pow(v / 255, D.gama));
+  const [X0, Y0, w, h] = caixa(D.x[0], D.x[1], D.y[0], D.y[1]);
+  let img;
+  try { img = t.getImageData(X0, Y0, w, h); } catch { return false; }   // foto de outra origem (canvas travado): sem decalque
+  const d = img.data;
+  const xDe = (X) => D.x[0] + ((X - px(D.x[0])) / (px(D.x[1]) - px(D.x[0]))) * (D.x[1] - D.x[0]);
+  const yDe = (Y) => ((H - Y) / H) * LIV.y1;
+  const suave = (s) => { const k = Math.min(1, Math.max(0, s)); return k * k * (3 - 2 * k); };
+  const E = MEDIDAS.entreEixos / 2, R = MEDIDAS.rodaR;
+  for (let j = 0; j < h; j++) {
+    const y = yDe(Y0 + j + 0.5);
+    for (let i = 0; i < w; i++) {
+      const x = xDe(X0 + i + 0.5), k = (j * w + i) * 4;
+      const fy = suave(Math.min(y - D.y[0], Math.min(D.y[1], yTopo(x) - 0.03) - y) / D.borda);
+      const fx = suave(Math.min(x - D.x[0], D.x[1] - x) / D.borda)
+        * (1 - suave((x - D.mao[0]) / 0.04) * suave((y - D.mao[1]) / 0.03));
+      const fr = suave((Math.hypot(x + E, y - R) - D.roda) / 0.03);
+      const r = d[k], g = d[k + 1], b = d[k + 2];
+      const verde = suave((g / Math.max(r, b, 1) - D.chave[0]) / D.chave[1]);
+      for (let q = 0; q < 3; q++) d[k + q] = Math.round(curvaGama[d[k + q]] * (1 - verde) + alvo[q] * verde);
+      d[k + 3] = Math.round(d[k + 3] * fx * fy * fr);
+    }
+  }
+  t.putImageData(img, X0, Y0);
+  c.drawImage(tmp, X0, Y0, w, h, X0, Y0, w, h);
+  return true;
+}
+
+function desenharLateral(doc, frenteADireita, foto = null, cv = doc.createElement('canvas')) {
+  cv.width = LIV.W; cv.height = LIV.H;
   const c = cv.getContext('2d');
   const px = (x) => (frenteADireita ? (x - LIV.x0) : (LIV.x1 - x)) / (LIV.x1 - LIV.x0) * LIV.W;
   const py = (y) => LIV.H - (y / LIV.y1) * LIV.H;
@@ -322,6 +365,8 @@ function desenharLateral(doc, frenteADireita) {
   poli([...cima, ...baixo.reverse()], COR.branco);
   c.strokeStyle = 'rgba(201,219,28,0.9)'; c.lineWidth = 3;
   c.beginPath(); desloc(caminho, 0.055).forEach(([x, y], i) => (i ? c.lineTo(px(x), py(y)) : c.moveTo(px(x), py(y)))); c.stroke();
+  // o personagem da foto na lateral de trás (DECALQUE), quando a foto já carregou
+  if (foto) pintarDecalque(c, doc, foto, px, py);
   // AUTDOR (como está escrito no carro), letras brancas sobre o verde, de −0,58 a 0,86 m
   c.save();
   c.fillStyle = COR.branco; c.textBaseline = 'middle'; c.textAlign = 'center';
@@ -390,9 +435,10 @@ function desenharTraseiraApp(doc) {
   return cv;
 }
 
-/** As artes da pintura em canvas (as MESMAS da TV web) — o app da Apple TV as grava em PNG pelo exportador. */
-export function texturasDaPintura(doc = globalThis.document) {
-  return { ladoD: desenharLateral(doc, true), ladoE: desenharLateral(doc, false), traseira: desenharTraseiraApp(doc), tela: desenharTela(doc) };
+/** As artes da pintura em canvas (as MESMAS da TV web) — o app da Apple TV as grava em PNG pelo exportador.
+ *  `foto` = a do decalque já carregada (carregarDecalque); sem ela a lateral sai sem o personagem. */
+export function texturasDaPintura(doc = globalThis.document, foto = null) {
+  return { ladoD: desenharLateral(doc, true, foto), ladoE: desenharLateral(doc, false, foto), traseira: desenharTraseiraApp(doc), tela: desenharTela(doc) };
 }
 
 /** Pintura com a lateral projetada (z > 0 = lado direito; z < 0 = esquerdo) e topo/frente limão, traseira verde. */
@@ -403,6 +449,12 @@ function materialPintura(THREE, doc) {
   const tD = new THREE.CanvasTexture(desenharLateral(doc, true)), tE = new THREE.CanvasTexture(desenharLateral(doc, false));
   const tT = new THREE.CanvasTexture(desenharTampaTraseira(doc));
   [tD, tE, tT].forEach((t) => { t.anisotropy = 8; t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping; });
+  // o personagem entra assim que a foto carrega: redesenha as duas laterais no MESMO canvas da textura
+  carregarDecalque(doc).then((foto) => {
+    if (!foto) return;
+    desenharLateral(doc, true, foto, tD.image); desenharLateral(doc, false, foto, tE.image);
+    tD.needsUpdate = true; tE.needsUpdate = true;
+  });
   m.onBeforeCompile = (sh) => {
     sh.uniforms.ladoD = { value: tD }; sh.uniforms.ladoE = { value: tE }; sh.uniforms.tampaT = { value: tT };
     sh.uniforms.corTopo = { value: cLimao }; sh.uniforms.corTras = { value: cVerde };

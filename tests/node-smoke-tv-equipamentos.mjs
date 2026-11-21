@@ -8,13 +8,14 @@
 //  3. a gravação REAL de 31/10 11h19 passada pelo cérebro da TV: GPS e acelerômetro transmitindo com o valor do snapshot,
 //     e «sem sinal» quando o dado para; no replay o motor diz que a TV não ouve o canal;
 //  4. o carro 3D: monta fora do navegador, sem número inválido, com a lataria virada para FORA (21/11: com as faces para
-//     dentro só se via o carro por dentro) e cada ponto de status dentro do carro;
+//     dentro só se via o carro por dentro) e cada ponto de status dentro do carro; perfil = o da FOTO de lado, vigia pintada
+//     com o personagem (DECALQUE encaixado pelas duas rodas) e o corpo pintado aparecendo no raio-X (21/11 noite);
 //  5. a ligação na página da TV e a regra da arquitetura (o desenho não abre conexão nem faz conta de dado);
 //  6. o APP da Apple TV (regra dele de 11/11: vale no navegador E no app): o Celta exportado e as artes da pintura em dia
 //     com o celta-3d.js de agora, a porta P1TV.equipamentos do pacote do app = a casa única, e a tela SceneKit ligada.
 // Controles: cada regra tem um caso que DEVE reprovar.
 import { readFileSync } from 'node:fs';
-import { gunzipSync } from 'node:zlib';
+import { gunzipSync, inflateSync } from 'node:zlib';
 import { createHash } from 'node:crypto';
 import { pathToFileURL } from 'node:url';
 import vm from 'node:vm';
@@ -142,9 +143,57 @@ for (const v of nor) if (!Number.isFinite(v)) nan++;
 geo.computeBoundingBox();
 const bb = geo.boundingBox;
 t('lataria sem número inválido', nan === 0, nan);
-t('medidas: comprimento ≈ 3,78 m, largura ≈ 1,6 m, altura ≈ 1,38 m',
-  Math.abs((bb.max.x - bb.min.x) - 3.78) < 0.05 && Math.abs((bb.max.z - bb.min.z) - 1.65) < 0.08 && Math.abs(bb.max.y - 1.382) < 0.03,
-  { c: bb.max.x - bb.min.x, l: bb.max.z - bb.min.z, a: bb.max.y });
+// 21/11 («silhueta mais adequada à imagem do carro»): a régua é a FOTO de lado (cabeçalho do celta-3d.js, escala pelas
+// duas rodas): teto 1,345 m, balanço 0,56 m atrás e 0,73 m na frente do entre-eixos 2,443 m; largura da ficha + alargadores.
+const FOTO_LADO = { teto: 1.345, tras: 2.443 / 2 + 0.56, frente: 2.443 / 2 + 0.73 };
+const bateFoto = (b) => Math.abs(b.max.y - FOTO_LADO.teto) < 0.02 && Math.abs(-b.min.x - FOTO_LADO.tras) < 0.03
+  && Math.abs(b.max.x - FOTO_LADO.frente) < 0.03 && Math.abs((b.max.z - b.min.z) - 1.65) < 0.08;
+t('medidas = as da foto de lado: teto 1,345 m, balanço 0,56 m atrás e 0,73 m na frente, largura ≈ 1,65 m', bateFoto(bb),
+  { tras: -bb.min.x, frente: bb.max.x, l: bb.max.z - bb.min.z, a: bb.max.y });
+t('controle: o desenho de antes da foto (3,78 m de comprimento, teto 1,38 m) REPROVA',
+  !bateFoto({ min: { x: -1.85, z: -0.83 }, max: { x: 1.93, y: 1.382, z: 0.83 } }));
+// a vigia lateral virou PINTURA (21/11): no carro ela é coberta pelo adesivo do personagem (DECALQUE); a janela da porta segue vidro
+const vidrosDoLado = (g, extra = []) => {
+  const P = g.attributes.position.array, ix = g.index.array, cs = [...extra];
+  for (const gr of g.groups.filter((q) => q.materialIndex === 1)) for (let k = gr.start; k < gr.start + gr.count; k += 3) {
+    const c = [0, 1, 2].map((e) => [0, 1, 2].reduce((s, v) => s + P[ix[k + v] * 3 + e], 0) / 3);
+    if (Math.abs(c[2]) > 0.45 && c[1] > 0.8) cs.push(c);
+  }
+  // vigia: entre a coluna C e a coluna B (o vidro traseiro, atrás de −1,50 m, é outro vidro e fica de fora da conta)
+  return { vigia: cs.filter((c) => c[0] < -0.53 && c[0] > -1.45).length, porta: cs.filter((c) => c[0] > -0.42).length };
+};
+const vl = vidrosDoLado(geo);
+t('a vigia lateral é pintura (o adesivo do personagem a cobre) e a janela da porta segue vidro', vl.vigia === 0 && vl.porta > 50, vl);
+t('controle: um vidro na vigia REPROVA', vidrosDoLado(geo, [[-1.0, 1.0, 0.7]]).vigia > 0);
+// DECALQUE: a foto de lado encaixada pelas duas rodas (mesma régua do perfil)
+const DEC = CELTA.DECALQUE, MED = CELTA.MEDIDAS;
+const jpg = readFileSync(new URL('../web/command-box/' + DEC.foto, import.meta.url));
+const tamJpeg = (b) => { for (let i = 2; i + 9 < b.length;) { if (b[i] !== 0xff) return null; const m = b[i + 1], n = b.readUInt16BE(i + 2); if (m >= 0xc0 && m <= 0xc3) return [b.readUInt16BE(i + 7), b.readUInt16BE(i + 5)]; i += 2 + n; } return null; };
+t('a foto do decalque está no projeto, no tamanho em que as rodas foram medidas', String(tamJpeg(jpg)) === String([DEC.larguraFoto, DEC.alturaFoto]), tamJpeg(jpg));
+const EE = MED.entreEixos / 2;
+const encaixa = (D) => { const e = CELTA.encaixeDaFoto(D), r = e.paraMetros(...D.rodas.tras), f = e.paraMetros(...D.rodas.frente);
+  const acima = e.paraMetros(D.rodas.tras[0], D.rodas.tras[1] - 200);   // o que está ACIMA da roda na foto fica acima no carro
+  return Math.hypot(r[0] + EE, r[1] - MED.rodaR) < 1e-9 && Math.hypot(f[0] - EE, f[1] - MED.rodaR) < 1e-9 && Math.abs(e.pxPorMetro - 450.5 / 2.443) < 0.5
+    && acima[1] > MED.rodaR + 0.9; };
+t('o encaixe leva o cubo de cada roda da foto ao lugar dela no desenho (∓entre-eixos/2, rodaR), na escala do perfil (450,5 px = 2,443 m)', encaixa(DEC));
+t('controle: rodas trocadas na foto REPROVAM', !encaixa({ ...DEC, rodas: { tras: DEC.rodas.frente, frente: DEC.rodas.tras } }));
+const naLateral = (ladoDireito) => {
+  const px = (x) => (ladoDireito ? x + 1.95 : 1.95 - x) / 3.9 * 2048, py = (y) => 788 - (y / 1.5) * 788;
+  const [a, b, c, d, e, f] = CELTA.matrizFotoNaLateral(px, py);
+  const leva = ([u, v]) => [a * u + c * v + e, b * u + d * v + f];
+  const r = leva(DEC.rodas.tras), fr = leva(DEC.rodas.frente);
+  return Math.hypot(r[0] - px(-EE), r[1] - py(MED.rodaR)) < 1e-6 && Math.hypot(fr[0] - px(EE), fr[1] - py(MED.rodaR)) < 1e-6;
+};
+t('a foto cai no desenho das DUAS laterais com as rodas no lugar (o lado esquerdo espelhado)', naLateral(true) && naLateral(false));
+t('controle: a matriz de um lado usada no outro REPROVA', (() => {
+  const pxD = (x) => (x + 1.95) / 3.9 * 2048, pxE = (x) => (1.95 - x) / 3.9 * 2048, py = (y) => 788 - (y / 1.5) * 788;
+  const [a, b, , , e] = CELTA.matrizFotoNaLateral(pxD, py); void b;
+  return Math.abs(a * DEC.rodas.tras[0] + e - pxE(-EE)) > 100;
+})());
+// «desenho com o corpo»: o corpo pintado aparece no raio-X (antes 6%, um fantasma que «nem parece o carro»)
+const corpoAparece = (r) => r.pintura >= 0.3 && r.pintura < 1;
+t('o corpo pintado aparece no raio-X (RAIOX.pintura entre 0,3 e 1)', corpoAparece(CELTA.RAIOX), CELTA.RAIOX.pintura);
+t('controle: o raio-X fantasma de antes (pintura 0,06) REPROVA', !corpoAparece({ ...CELTA.RAIOX, pintura: 0.06 }));
 // faces para FORA: a normal de cada triângulo aponta para longe do eixo do carro (régua: a própria geometria)
 function fracaoParaFora(g) {
   const idx = g.index.array, P = g.attributes.position.array, c0 = { y: 0.75 };
@@ -225,6 +274,37 @@ console.log('6. app da Apple TV (Celta exportado, artes, porta do cérebro, tela
   const shaCelta = sha('web/command-box/celta-3d.js');
   t('as artes da pintura foram gravadas do celta-3d.js de AGORA (rode gravar-texturas-celta.mjs se falhar)', tex.fonte['web/command-box/celta-3d.js'] === shaCelta, shaCelta.slice(0, 12));
   t('controle: artes de outra versão do celta-3d.js REPROVAM', tex.fonte['web/command-box/celta-3d.js'] !== '0'.repeat(64) && '0'.repeat(64) !== shaCelta);
+  t('as artes foram gravadas com a foto do decalque de AGORA', tex.fonte['web/command-box/celta-lado-foto.jpg'] === sha('web/command-box/celta-lado-foto.jpg'));
+  // o personagem ESTÁ na arte do app: na caixa do rosto/peito quase nada é o verde liso; na porta (controle) tudo é verde liso
+  const png = (b) => {
+    const W = b.readUInt32BE(16), H = b.readUInt32BE(20), partes = [];
+    if (b[24] !== 8 || b[25] !== 6 || b[28] !== 0) return null;              // só RGBA 8 bits sem entrelaçar (o do canvas)
+    for (let i = 8; i < b.length;) { const n = b.readUInt32BE(i), tipo = b.toString('ascii', i + 4, i + 8); if (tipo === 'IDAT') partes.push(b.subarray(i + 8, i + 8 + n)); i += 12 + n; }
+    const z = inflateSync(Buffer.concat(partes)), L = W * 4, px = Buffer.alloc(L * H);
+    for (let y = 0; y < H; y++) {
+      const f = z[y * (L + 1)], lin = z.subarray(y * (L + 1) + 1, (y + 1) * (L + 1));
+      for (let x = 0; x < L; x++) {
+        const a = x >= 4 ? px[y * L + x - 4] : 0, c = y ? px[(y - 1) * L + x] : 0, cc = x >= 4 && y ? px[(y - 1) * L + x - 4] : 0;
+        const p = a + c - cc, pa = Math.abs(p - a), pb = Math.abs(p - c), pc = Math.abs(p - cc);
+        const pr = [0, a, c, (a + c) >> 1, pa <= pb && pa <= pc ? a : pb <= pc ? c : cc][f];
+        px[y * L + x] = (lin[x] + pr) & 255;
+      }
+    }
+    return { W, H, px };
+  };
+  const foraDoVerde = (img, [x0, x1, y0, y1]) => {
+    const X = (x) => Math.round(((x + 1.95) / 3.9) * img.W), Y = (y) => Math.round(img.H - (y / 1.5) * img.H);
+    const verde = [0x2f, 0x9e, 0x3b]; let fora = 0, n = 0;
+    for (let y = Y(y1); y < Y(y0); y++) for (let x = X(x0); x < X(x1); x++) {
+      const k = (y * img.W + x) * 4; n++;
+      if (Math.abs(img.px[k] - verde[0]) + Math.abs(img.px[k + 1] - verde[1]) + Math.abs(img.px[k + 2] - verde[2]) > 30) fora++;
+    }
+    return fora / n;
+  };
+  const artD = png(readFileSync(new URL('../ios/p1fast-tv/Resources/celta/lado-direito.png', import.meta.url)));
+  const rosto = artD ? foraDoVerde(artD, [-1.25, -0.85, 0.55, 1.15]) : 0, porta = artD ? foraDoVerde(artD, [0.10, 0.60, 0.20, 0.34]) : 1;
+  t('a arte do app leva o personagem da foto na lateral de trás (rosto/peito ≥ 50% fora do verde liso)', rosto >= 0.5, +rosto.toFixed(3));
+  t('controle: a porta (sem personagem) é verde liso (≤ 2% fora) — a régua enxerga a diferença', porta <= 0.02, +porta.toFixed(3));
   const faltaArte = indice.texturas.filter((a) => {
     try { const b = readFileSync(new URL('../ios/p1fast-tv/Resources/celta/' + a, import.meta.url)); return !tex.texturas[a] || createHash('sha256').update(b).digest('hex') !== tex.texturas[a].sha256; } catch { return true; }
   });

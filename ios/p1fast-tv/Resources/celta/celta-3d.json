@@ -2,28 +2,28 @@
  "versao": 1,
  "gerado": "ios/p1fast-tv/tools/exportar-celta.mjs — não editar à mão",
  "fonte": {
-  "web/command-box/celta-3d.js": "07de0059ef3a91302b8b5d4cf0970a99538d95d8cb604dac6f6e585ed1442d6f",
+  "web/command-box/celta-3d.js": "ab161f4c2f28d7873487b222996f9458a680bb70196aad78a62a30a49dc78fa1",
   "web/command-box/equipamentos-3d.js": "2dd5e845a810edd0a06a0b6b3d0bc04e9df861c03279f6ba4a290f963ab236cc",
   "vendor/three/three.min.js": "9274bbcec8d96168626c732b5d31c775aa8cfb7eaa0599bec0c175908a2c1ce2"
  },
  "eixos": "x para a frente, y para cima, z para a direita do carro; metros; origem no chão, no meio do entre-eixos",
  "binario": {
   "arquivo": "celta-3d.bin",
-  "floats": 420664,
-  "indices": 331944,
-  "bytes": 3010432,
-  "sha256": "9fcaf19573ea11fd4ede24f059b58932ae6a6c3adf368f4a2c4df217baa2e327"
+  "floats": 423317,
+  "indices": 333624,
+  "bytes": 3027764,
+  "sha256": "40a1e5786083e6e20c06e55350aa70da82333aa31087cf8a6fbc6f8d81ca715d"
  },
  "partes": [
   {
    "grupo": "corpo",
    "material": "pinturaTras",
    "camada": "lataria",
-   "vertices": 1256,
-   "triangulos": 2135,
+   "vertices": 1258,
+   "triangulos": 2107,
    "pos": 0,
-   "nor": 3768,
-   "uv": 7536,
+   "nor": 3774,
+   "uv": 7548,
    "cor": null,
    "idx": 0
   },
@@ -31,61 +31,61 @@
    "grupo": "corpo",
    "material": "pinturaTopo",
    "camada": "lataria",
-   "vertices": 6046,
-   "triangulos": 10820,
-   "pos": 10048,
-   "nor": 28186,
+   "vertices": 6313,
+   "triangulos": 11332,
+   "pos": 10064,
+   "nor": 29003,
    "uv": null,
-   "cor": 46324,
-   "idx": 6405
+   "cor": 47942,
+   "idx": 6321
   },
   {
    "grupo": "corpo",
    "material": "pinturaD",
    "camada": "lataria",
-   "vertices": 3593,
-   "triangulos": 6496,
-   "pos": 64462,
-   "nor": 75241,
-   "uv": 86020,
+   "vertices": 3860,
+   "triangulos": 7111,
+   "pos": 66881,
+   "nor": 78461,
+   "uv": 90041,
    "cor": null,
-   "idx": 38865
+   "idx": 40317
   },
   {
    "grupo": "corpo",
    "material": "pinturaE",
    "camada": "lataria",
-   "vertices": 3583,
-   "triangulos": 6443,
-   "pos": 93206,
-   "nor": 103955,
-   "uv": 114704,
+   "vertices": 3901,
+   "triangulos": 7134,
+   "pos": 97761,
+   "nor": 109464,
+   "uv": 121167,
    "cor": null,
-   "idx": 58353
+   "idx": 61650
   },
   {
    "grupo": "corpo",
    "material": "vidro",
    "camada": "lataria",
-   "vertices": 2405,
-   "triangulos": 4046,
-   "pos": 121870,
-   "nor": 129085,
+   "vertices": 1516,
+   "triangulos": 2576,
+   "pos": 128969,
+   "nor": 133517,
    "uv": null,
    "cor": null,
-   "idx": 77682
+   "idx": 83052
   },
   {
    "grupo": "corpo",
    "material": "escuro",
    "camada": "lataria",
-   "vertices": 3767,
-   "triangulos": 6960,
-   "pos": 136300,
-   "nor": 147601,
+   "vertices": 3607,
+   "triangulos": 6640,
+   "pos": 138065,
+   "nor": 148886,
    "uv": null,
    "cor": null,
-   "idx": 89820
+   "idx": 90780
   },
   {
    "grupo": "corpo",
@@ -93,8 +93,8 @@
    "camada": "externas",
    "vertices": 1250,
    "triangulos": 2176,
-   "pos": 158902,
-   "nor": 162652,
+   "pos": 159707,
+   "nor": 163457,
    "uv": null,
    "cor": null,
    "idx": 110700
@@ -105,8 +105,8 @@
    "camada": "externas",
    "vertices": 542,
    "triangulos": 880,
-   "pos": 166402,
-   "nor": 168028,
+   "pos": 167207,
+   "nor": 168833,
    "uv": null,
    "cor": null,
    "idx": 117228
@@ -117,8 +117,8 @@
    "camada": "externas",
    "vertices": 48,
    "triangulos": 24,
-   "pos": 169654,
-   "nor": 169798,
+   "pos": 170459,
+   "nor": 170603,
    "uv": null,
    "cor": null,
    "idx": 119868
@@ -129,8 +129,8 @@
    "camada": "externas",
    "vertices": 48,
    "triangulos": 24,
-   "pos": 169942,
-   "nor": 170086,
+   "pos": 170747,
+   "nor": 170891,
    "uv": null,
    "cor": null,
    "idx": 119940
@@ -141,10 +141,10 @@
    "camada": "externas",
    "vertices": 674,
    "triangulos": 1064,
-   "pos": 170230,
-   "nor": 172252,
+   "pos": 171035,
+   "nor": 173057,
    "uv": null,
-   "cor": 174274,
+   "cor": 175079,
    "idx": 120012
   },
   {
@@ -153,8 +153,8 @@
    "camada": "externas",
    "vertices": 8,
    "triangulos": 4,
-   "pos": 176296,
-   "nor": 176320,
+   "pos": 177101,
+   "nor": 177125,
    "uv": null,
    "cor": null,
    "idx": 123204
@@ -165,8 +165,8 @@
    "camada": "externas",
    "vertices": 72,
    "triangulos": 36,
-   "pos": 176344,
-   "nor": 176560,
+   "pos": 177149,
+   "nor": 177365,
    "uv": null,
    "cor": null,
    "idx": 123216
@@ -177,8 +177,8 @@
    "camada": "externas",
    "vertices": 168,
    "triangulos": 84,
-   "pos": 176776,
-   "nor": 177280,
+   "pos": 177581,
+   "nor": 178085,
    "uv": null,
    "cor": null,
    "idx": 123324
@@ -189,8 +189,8 @@
    "camada": "externas",
    "vertices": 48,
    "triangulos": 24,
-   "pos": 177784,
-   "nor": 177928,
+   "pos": 178589,
+   "nor": 178733,
    "uv": null,
    "cor": null,
    "idx": 123576
@@ -199,10 +199,10 @@
    "grupo": "corpo",
    "material": "gaiola",
    "camada": "interior",
-   "vertices": 5335,
-   "triangulos": 9520,
-   "pos": 178072,
-   "nor": 194077,
+   "vertices": 5643,
+   "triangulos": 10080,
+   "pos": 178877,
+   "nor": 195806,
    "uv": null,
    "cor": null,
    "idx": 123648
@@ -213,11 +213,11 @@
    "camada": "interior",
    "vertices": 341,
    "triangulos": 444,
-   "pos": 210082,
-   "nor": 211105,
+   "pos": 212735,
+   "nor": 213758,
    "uv": null,
    "cor": null,
-   "idx": 152208
+   "idx": 153888
   },
   {
    "grupo": "corpo",
@@ -225,11 +225,11 @@
    "camada": "interior",
    "vertices": 48,
    "triangulos": 24,
-   "pos": 212128,
-   "nor": 212272,
+   "pos": 214781,
+   "nor": 214925,
    "uv": null,
    "cor": null,
-   "idx": 153540
+   "idx": 155220
   },
   {
    "grupo": "corpo",
@@ -237,11 +237,11 @@
    "camada": "interior",
    "vertices": 4,
    "triangulos": 2,
-   "pos": 212416,
-   "nor": 212428,
+   "pos": 215069,
+   "nor": 215081,
    "uv": null,
    "cor": null,
-   "idx": 153612
+   "idx": 155292
   },
   {
    "grupo": "corpo",
@@ -249,11 +249,11 @@
    "camada": "interior",
    "vertices": 124,
    "triangulos": 76,
-   "pos": 212440,
-   "nor": 212812,
+   "pos": 215093,
+   "nor": 215465,
    "uv": null,
    "cor": null,
-   "idx": 153618
+   "idx": 155298
   },
   {
    "grupo": "corpo",
@@ -261,11 +261,11 @@
    "camada": "volante",
    "vertices": 637,
    "triangulos": 1152,
-   "pos": 213184,
-   "nor": 215095,
+   "pos": 215837,
+   "nor": 217748,
    "uv": null,
    "cor": null,
-   "idx": 153846
+   "idx": 155526
   },
   {
    "grupo": "corpo",
@@ -273,11 +273,11 @@
    "camada": "volante",
    "vertices": 72,
    "triangulos": 36,
-   "pos": 217006,
-   "nor": 217222,
+   "pos": 219659,
+   "nor": 219875,
    "uv": null,
    "cor": null,
-   "idx": 157302
+   "idx": 158982
   },
   {
    "grupo": "corpo",
@@ -285,11 +285,11 @@
    "camada": "interior",
    "vertices": 64,
    "triangulos": 40,
-   "pos": 217438,
-   "nor": 217630,
+   "pos": 220091,
+   "nor": 220283,
    "uv": null,
    "cor": null,
-   "idx": 157410
+   "idx": 159090
   },
   {
    "grupo": "corpo",
@@ -297,11 +297,11 @@
    "camada": "interior",
    "vertices": 72,
    "triangulos": 36,
-   "pos": 217822,
-   "nor": 218038,
+   "pos": 220475,
+   "nor": 220691,
    "uv": null,
    "cor": null,
-   "idx": 157530
+   "idx": 159210
   },
   {
    "grupo": "corpo",
@@ -309,11 +309,11 @@
    "camada": "interior",
    "vertices": 112,
    "triangulos": 72,
-   "pos": 218254,
-   "nor": 218590,
+   "pos": 220907,
+   "nor": 221243,
    "uv": null,
    "cor": null,
-   "idx": 157638
+   "idx": 159318
   },
   {
    "grupo": "corpo",
@@ -321,11 +321,11 @@
    "camada": "equipamentos",
    "vertices": 196,
    "triangulos": 112,
-   "pos": 218926,
-   "nor": 219514,
+   "pos": 221579,
+   "nor": 222167,
    "uv": null,
    "cor": null,
-   "idx": 157854
+   "idx": 159534
   },
   {
    "grupo": "corpo",
@@ -333,11 +333,11 @@
    "camada": "equipamentos",
    "vertices": 4,
    "triangulos": 2,
-   "pos": 220102,
-   "nor": 220114,
+   "pos": 222755,
+   "nor": 222767,
    "uv": null,
    "cor": null,
-   "idx": 158190
+   "idx": 159870
   },
   {
    "grupo": "corpo",
@@ -345,11 +345,11 @@
    "camada": "equipamentos",
    "vertices": 100,
    "triangulos": 64,
-   "pos": 220126,
-   "nor": 220426,
+   "pos": 222779,
+   "nor": 223079,
    "uv": null,
    "cor": null,
-   "idx": 158196
+   "idx": 159876
   },
   {
    "grupo": "corpo",
@@ -357,11 +357,11 @@
    "camada": "equipamentos",
    "vertices": 24,
    "triangulos": 12,
-   "pos": 220726,
-   "nor": 220798,
+   "pos": 223379,
+   "nor": 223451,
    "uv": null,
    "cor": null,
-   "idx": 158388
+   "idx": 160068
   },
   {
    "grupo": "corpo",
@@ -369,11 +369,11 @@
    "camada": "motor",
    "vertices": 24,
    "triangulos": 12,
-   "pos": 220870,
-   "nor": 220942,
+   "pos": 223523,
+   "nor": 223595,
    "uv": null,
    "cor": null,
-   "idx": 158424
+   "idx": 160104
   },
   {
    "grupo": "corpo",
@@ -381,11 +381,11 @@
    "camada": "motor",
    "vertices": 24,
    "triangulos": 12,
-   "pos": 221014,
-   "nor": 221086,
+   "pos": 223667,
+   "nor": 223739,
    "uv": null,
    "cor": null,
-   "idx": 158460
+   "idx": 160140
   },
   {
    "grupo": "corpo",
@@ -393,11 +393,11 @@
    "camada": "motor",
    "vertices": 24,
    "triangulos": 12,
-   "pos": 221158,
-   "nor": 221230,
+   "pos": 223811,
+   "nor": 223883,
    "uv": null,
    "cor": null,
-   "idx": 158496
+   "idx": 160176
   },
   {
    "grupo": "corpo",
@@ -405,11 +405,11 @@
    "camada": "motor",
    "vertices": 1284,
    "triangulos": 1832,
-   "pos": 221302,
-   "nor": 225154,
+   "pos": 223955,
+   "nor": 227807,
    "uv": null,
    "cor": null,
-   "idx": 158532
+   "idx": 160212
   },
   {
    "grupo": "corpo",
@@ -417,11 +417,11 @@
    "camada": "motor",
    "vertices": 1771,
    "triangulos": 3200,
-   "pos": 229006,
-   "nor": 234319,
+   "pos": 231659,
+   "nor": 236972,
    "uv": null,
    "cor": null,
-   "idx": 164028
+   "idx": 165708
   },
   {
    "grupo": "corpo",
@@ -429,11 +429,11 @@
    "camada": "motor",
    "vertices": 76,
    "triangulos": 48,
-   "pos": 239632,
-   "nor": 239860,
+   "pos": 242285,
+   "nor": 242513,
    "uv": null,
    "cor": null,
-   "idx": 173628
+   "idx": 175308
   },
   {
    "grupo": "corpo",
@@ -441,11 +441,11 @@
    "camada": "motor",
    "vertices": 272,
    "triangulos": 176,
-   "pos": 240088,
-   "nor": 240904,
+   "pos": 242741,
+   "nor": 243557,
    "uv": null,
    "cor": null,
-   "idx": 173772
+   "idx": 175452
   },
   {
    "grupo": "corpo",
@@ -453,11 +453,11 @@
    "camada": "suspensao",
    "vertices": 220,
    "triangulos": 320,
-   "pos": 241720,
-   "nor": 242380,
+   "pos": 244373,
+   "nor": 245033,
    "uv": null,
    "cor": null,
-   "idx": 174300
+   "idx": 175980
   },
   {
    "grupo": "corpo",
@@ -465,11 +465,11 @@
    "camada": "suspensao",
    "vertices": 26444,
    "triangulos": 48000,
-   "pos": 243040,
-   "nor": 322372,
+   "pos": 245693,
+   "nor": 325025,
    "uv": null,
    "cor": null,
-   "idx": 175260
+   "idx": 176940
   },
   {
    "grupo": "rodaGira",
@@ -477,11 +477,11 @@
    "camada": "roda",
    "vertices": 730,
    "triangulos": 1296,
-   "pos": 401704,
-   "nor": 403894,
+   "pos": 404357,
+   "nor": 406547,
    "uv": null,
    "cor": null,
-   "idx": 319260
+   "idx": 320940
   },
   {
    "grupo": "rodaGira",
@@ -489,11 +489,11 @@
    "camada": "roda",
    "vertices": 511,
    "triangulos": 864,
-   "pos": 406084,
-   "nor": 407617,
+   "pos": 408737,
+   "nor": 410270,
    "uv": null,
    "cor": null,
-   "idx": 323148
+   "idx": 324828
   },
   {
    "grupo": "rodaGira",
@@ -501,11 +501,11 @@
    "camada": "roda",
    "vertices": 534,
    "triangulos": 344,
-   "pos": 409150,
-   "nor": 410752,
+   "pos": 411803,
+   "nor": 413405,
    "uv": null,
    "cor": null,
-   "idx": 325740
+   "idx": 327420
   },
   {
    "grupo": "rodaGira",
@@ -513,11 +513,11 @@
    "camada": "roda",
    "vertices": 715,
    "triangulos": 1280,
-   "pos": 412354,
-   "nor": 414499,
+   "pos": 415007,
+   "nor": 417152,
    "uv": null,
    "cor": null,
-   "idx": 326772
+   "idx": 328452
   },
   {
    "grupo": "rodaGira",
@@ -525,11 +525,11 @@
    "camada": "roda",
    "vertices": 50,
    "triangulos": 48,
-   "pos": 416644,
-   "nor": 416794,
+   "pos": 419297,
+   "nor": 419447,
    "uv": null,
    "cor": null,
-   "idx": 330612
+   "idx": 332292
   },
   {
    "grupo": "rodaGira",
@@ -537,11 +537,11 @@
    "camada": "roda",
    "vertices": 304,
    "triangulos": 192,
-   "pos": 416944,
-   "nor": 417856,
+   "pos": 419597,
+   "nor": 420509,
    "uv": null,
    "cor": null,
-   "idx": 330756
+   "idx": 332436
   },
   {
    "grupo": "rodaGira",
@@ -549,11 +549,11 @@
    "camada": "roda",
    "vertices": 292,
    "triangulos": 192,
-   "pos": 418768,
-   "nor": 419644,
+   "pos": 421421,
+   "nor": 422297,
    "uv": null,
    "cor": null,
-   "idx": 331332
+   "idx": 333012
   },
   {
    "grupo": "rodaFixa",
@@ -561,11 +561,11 @@
    "camada": "roda",
    "vertices": 24,
    "triangulos": 12,
-   "pos": 420520,
-   "nor": 420592,
+   "pos": 423173,
+   "nor": 423245,
    "uv": null,
    "cor": null,
-   "idx": 331908
+   "idx": 333588
   }
  ],
  "materiais": {
@@ -1119,8 +1119,8 @@
  "medidas": {
   "entreEixos": 2.443,
   "meiaLargura": 0.804,
-  "frenteX": 1.93,
-  "trasX": -1.85,
+  "frenteX": 1.955,
+  "trasX": -1.78,
   "rodaR": 0.288,
   "pneuL": 0.195,
   "bitolaMeia": 0.7,
@@ -1293,13 +1293,13 @@
  },
  "raioX": {
   "casca": "#a9c8ff",
-  "base": 0.012,
-  "borda": 0.42,
+  "base": 0.01,
+  "borda": 0.3,
   "expoente": 3.4,
-  "pintura": 0.06,
-  "vidro": 0.05,
-  "escuro": 0.1,
-  "luzes": 0.35
+  "pintura": 0.4,
+  "vidro": 0.15,
+  "escuro": 0.3,
+  "luzes": 0.7
  },
  "texturas": [
   "lado-direito.png",
@@ -1309,7 +1309,7 @@
  ],
  "contagem": {
   "partes": 46,
-  "vertices": 63940,
-  "triangulos": 110648
+  "vertices": 64053,
+  "triangulos": 111208
  }
 }

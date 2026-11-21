@@ -20,7 +20,7 @@ const PORTA = +(process.argv[2] || 5207);
 const PASTA = path.resolve(process.argv[3] || path.join(aqui, 'video-teste'));
 fs.mkdirSync(PASTA, { recursive: true });
 const TIPOS = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.mjs': 'text/javascript; charset=utf-8',
-  '.json': 'application/json; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png',
+  '.json': 'application/json; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg',
   '.webm': 'video/webm', '.mp4': 'video/mp4', '.woff2': 'font/woff2' };
 
 function servirArquivo(req, res, arq) {

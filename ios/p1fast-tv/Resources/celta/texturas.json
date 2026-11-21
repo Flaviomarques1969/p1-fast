@@ -1,17 +1,18 @@
 {
  "fonte": {
-  "web/command-box/celta-3d.js": "07de0059ef3a91302b8b5d4cf0970a99538d95d8cb604dac6f6e585ed1442d6f"
+  "web/command-box/celta-3d.js": "ab161f4c2f28d7873487b222996f9458a680bb70196aad78a62a30a49dc78fa1",
+  "web/command-box/celta-lado-foto.jpg": "e0852a2c0d232593f2cd0f88ff34d74000edbb30ffc2ac702e304fd057187b08"
  },
  "texturas": {
   "lado-direito.png": {
-   "bytes": 89800,
-   "sha256": "874d22781e221a81df6d2bc8bf8bde491f5035819ec118b3206ebf842f31f16c",
+   "bytes": 404753,
+   "sha256": "46c8258c379426f31ac9a753a609bf8fae24460a4e47783abcc18a1375c2b267",
    "largura": 2048,
    "altura": 788
   },
   "lado-esquerdo.png": {
-   "bytes": 92539,
-   "sha256": "6291c9dbe5f15ccd485916a2bd042e99d0d1d31531da7faeeba2d60265085922",
+   "bytes": 404669,
+   "sha256": "f6e4f2cce879fde80a179049cc8af9d4965597bd3302cb26cdc108aa03493f0f",
    "largura": 2048,
    "altura": 788
   },

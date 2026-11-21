@@ -296,3 +296,17 @@ Ponto de parada 21/11 20h04: RETOMAR 1121-2004 (passe /Users/imac/.claude/retoma
 ### RETOMADA 1121-2004 (21/11 ~20h1x) — passe × conferido
 Passe: silhueta aplicada em celta-3d.js + onde3d no cérebro, nada commitado. Conferido: HEAD 5e1bd8f45; modificados = ficha, celta-3d.js,
 cerebro-tv-equipamentos.js; backups *.antes-silhueta-1121 presentes; território p1fast-equip3d-1121 = /dev/ttys016 = esta janela.
+### Estado 21/11 ~20h2x (retomada 1121-2004) — decalque do personagem FEITO e provado (web + app simulador)
+- celta-3d.js: DECALQUE (foto web/command-box/celta-lado-foto.jpg = WhatsApp 20/05, md5 6ed2bc7e…; encaixe pelas 2 rodas,
+  encaixeDaFoto/matrizFotoNaLateral; chave de verde → COR.verde, gama 0.72; caixa x −1.62..−0.42, y 0.19..1.27, nunca acima de
+  yTopo−0.03, roda de trás vazada r 0.335, mão por baixo do nome (x > −0.62 só y < 0.37)); carregarDecalque (async) redesenha
+  as laterais no mesmo canvas da textura; vigia lateral = PINTURA (COL_C saiu). Backup celta-3d.js.antes-decalque-1121.
+- servidor-replay.mjs: tipo .jpg/.jpeg (religado 20:1x, pid novo, log no scratchpad c52191ef…/servidor-5207.log).
+- gravar-texturas-celta.mjs: snippet aguarda carregarDecalque; RECUSA sem decalque; texturas.json guarda sha da foto.
+- Artes regravadas, exportar-celta (46 partes), cérebro empacotado (onde3d novo; impressão bc92d5f89a771736).
+- Catraca seção 4/6: 123/123 (13 novas: medidas da FOTO, vigia pintura, foto no tamanho, encaixe + controle físico, matriz
+  nos 2 lados, corpo no raio-X ≥0,3, artes com a foto, personagem na arte ≥50% fora do verde × porta ≤2%). Triagem das 2
+  reprovações da 1ª rodada: régua (vidro traseiro contado como vigia; controle de rodas trocadas tautológico). Verde × cegueira:
+  arte antiga rosto 0,000 (reprova), nova 0,846; geometria antiga 1.100 vidros na vigia, nova 0.
+- Simulador 8867B2A6: BUILD SUCCEEDED (cópia scratchpad c52191ef…/copia), foto scratchpad 9d34a7cf…/app-dec.png = web.
+- smoke:tv-app saída 0 (provar-cerebro 108/108 e demais aprovadas; saída em scratchpad 9d34a7cf…/smoke-tv-app.txt). Commit a seguir.
