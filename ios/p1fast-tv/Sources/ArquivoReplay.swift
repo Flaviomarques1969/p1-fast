@@ -76,8 +76,10 @@ struct TiqueReplay: Decodable {
     let ponto: RespostaPonto?
     let motor: Motor?
     let suspensao: Suspensao?
+    /// EQUIPAMENTOS (21/11): o status da gravação que está tocando (o canal do motor e o vídeo não tocam no replay)
+    let equipamentos: Equipamentos?
 
-    enum Chave: String, CodingKey { case barra, fim, tCerebro, quadro, posicao, blocos, mapa, freadas, frenagem, ponto, motor, suspensao }
+    enum Chave: String, CodingKey { case barra, fim, tCerebro, quadro, posicao, blocos, mapa, freadas, frenagem, ponto, motor, suspensao, equipamentos }
     /// Cada pacote se lê sozinho (`try?`), como Blocos: um formato inesperado num deles não apaga a barra nem os outros.
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: Chave.self)
@@ -93,6 +95,7 @@ struct TiqueReplay: Decodable {
         ponto = try? c.decodeIfPresent(RespostaPonto.self, forKey: .ponto)
         motor = try? c.decodeIfPresent(Motor.self, forKey: .motor)
         suspensao = try? c.decodeIfPresent(Suspensao.self, forKey: .suspensao)
+        equipamentos = try? c.decodeIfPresent(Equipamentos.self, forKey: .equipamentos)
     }
 }
 

@@ -62,6 +62,8 @@ struct TelaRaiz: View {
                                                      escolher: { modelo.escolherPonto($0) })
                         case "motor": TelaMotor(motor: modelo.motor)
                         case "suspensao": TelaSuspensao(suspensao: modelo.suspensao, pista: modelo.pista)
+                        // 21/11: EQUIPAMENTOS — o Celta em 3D (SceneKit) com o status dos 14 equipamentos (TelaEquipamentos.swift)
+                        case "equipamentos": TelaEquipamentos(pacote: modelo.equipamentos)
                         default: TelaGeral(modelo: modelo)
                         }
                     }

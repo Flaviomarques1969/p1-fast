@@ -1,0 +1,31 @@
+{
+ "fonte": {
+  "web/command-box/celta-3d.js": "46c96600fd921d47d10c40fd181952f48d34558c5d1a2a5dc09558eb93a57d5c"
+ },
+ "texturas": {
+  "lado-direito.png": {
+   "bytes": 89800,
+   "sha256": "874d22781e221a81df6d2bc8bf8bde491f5035819ec118b3206ebf842f31f16c",
+   "largura": 2048,
+   "altura": 788
+  },
+  "lado-esquerdo.png": {
+   "bytes": 92539,
+   "sha256": "6291c9dbe5f15ccd485916a2bd042e99d0d1d31531da7faeeba2d60265085922",
+   "largura": 2048,
+   "altura": 788
+  },
+  "traseira.png": {
+   "bytes": 12026,
+   "sha256": "fb4614d6ea34dd3361a2d53bc44fc4ce9c4e87a42400cb28a706b54f0e14f1ad",
+   "largura": 512,
+   "altura": 384
+  },
+  "tela.png": {
+   "bytes": 39977,
+   "sha256": "046e130517f20d0236a5daed580b9a65d5037af3e2dba39683faf785056790bd",
+   "largura": 512,
+   "altura": 300
+  }
+ }
+}

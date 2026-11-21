@@ -383,6 +383,34 @@ struct Suspensao: Decodable {
     let traseira: Traseira
 }
 
+/// Visão EQUIPAMENTOS (21/11/2026, Flávio: «aba [...] mostrando o status dos equipamentos que temos instalados [...] faça um 3D
+/// ultra avançado com o desenho do celta») — espelho do pacoteEquipamentos() de web/command-box/cerebro/cerebro-tv-equipamentos.js,
+/// o MESMO pacote que a TV do navegador desenha. estado: ok | parado | aguardando | fora. onde3d em metros (x frente, y cima,
+/// z direita do carro), posições aproximadas. tPonto = hora do último ponto do GPS (só GPS/força G transmitindo).
+struct Equipamentos: Decodable, Equatable {
+    struct Valor: Decodable, Equatable { let chave: String; let rot: String; let unidade: String; let casas: Int; let valor: Double? }
+    struct Item: Decodable, Equatable, Identifiable {
+        let id: String
+        let nome: String
+        let curto: String
+        let grupo: String
+        let onde: String
+        let caminho: String?
+        let estado: String
+        let estadoTexto: String
+        let cor: String
+        let haS: Double?
+        let valores: [Valor]
+        let detalhe: String?
+        let onde3d: [[Double]]
+        let tPonto: Double?
+    }
+    let replay: Bool
+    let total: Int
+    let contagem: [String: Int]
+    let itens: [Item]
+}
+
 /// VISÃO GERAL (Flávio 07/11: «no apple tv tem de ser igual a esta tela» — a TV do navegador): espelho do
 /// blocos.pacote(s, {plano}) de web/command-box/cerebro/cerebro-tv-blocos-gps.js, o MESMO pacote que a TV do navegador
 /// pinta. Cada bloco se lê sozinho (`try?`): um bloco com formato inesperado vira «aguardando» e não apaga os outros.
@@ -620,7 +648,7 @@ enum ErroCerebro: Error, CustomStringConvertible {
 
 /// Selo do bloco do vídeo (08/11/2026) — espelho do estadoVideo() de web/command-box/video-tv.js, o MESMO texto da TV do
 /// navegador («CÂMERA AO VIVO», «SEM VÍDEO HÁ X s», «AGUARDANDO A CÂMERA DO CARRO», …). `codigo` decide a cor da bolinha.
-struct EstadoVideo: Decodable, Equatable {
+struct EstadoVideo: Codable, Equatable {
     let codigo: String
     let texto: String
 }
@@ -703,6 +731,13 @@ final class Cerebro {
 
     func suspensao(agoraMs: Double) -> Suspensao? {
         decodificar(Suspensao.self, p1tv.invokeMethod("suspensao", withArguments: [agoraMs]))
+    }
+
+    /// EQUIPAMENTOS (21/11): o status dos 14 equipamentos. `video` = o selo do vídeo da Apple TV (a MESMA conta da TV do
+    /// navegador, P1TV.video) — a câmera do carro transmite quando o selo diz «ao-vivo».
+    func equipamentos(agoraMs: Double, video: EstadoVideo?) -> Equipamentos? {
+        let v = video.flatMap { try? JSONEncoder().encode($0) }.flatMap { String(data: $0, encoding: .utf8) } ?? "null"
+        return decodificar(Equipamentos.self, p1tv.invokeMethod("equipamentos", withArguments: [agoraMs, v]))
     }
 
     func pista() -> Pista? { decodificar(Pista.self, p1tv.invokeMethod("pista", withArguments: [])) }

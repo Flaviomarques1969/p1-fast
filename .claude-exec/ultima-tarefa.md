@@ -176,3 +176,8 @@ Passe: falta montar o PACOTE da TV web. Conferido: HEAD d6ccd1b1e, git limpo al�
 FEITO: montar-p1box-tv → 122 arquivos (smoke 17/0); conferir × ar = 110 idênticos, 12 diferentes (todos /tv/); pacote de git archive 82f1105cc × ar = 116/116
 APROVADO (ar = 82f1105cc exato); ensaio do pacote 17/0; arquitetura 71/0; régua Frenagem 12/0. PACOTE-tv-frenagem-visoes-topo.md escrito.
 Falta: a frase dele, no dia. Pergunta aberta: estender «visões em cima» às outras abas.
+
+## 21/11 · VISÃO «EQUIPAMENTOS» (tecla 6): status dos 14 + Celta 3D, navegador E app Apple TV (janela «P1FAST - aba 3D status dos equipamentos», território p1fast-equip3d-1121)
+### RETOMADA 1121-1744 (21/11 ~17h5x) — passe × conferido
+Passe: navegador pronto e provado; app no meio (exportador, texturas, porta P1TV.equipamentos, cérebro reempacotado; provar-cerebro 107/108 — falta a lista de visões 5→6); Swift não escrito.
+Conferido: git diff = cerebro-tv.js, entrada-cerebro.js, package.json, node-smoke-tv-equipamentos.mjs, celta-3d.js, equipamentos-3d.js (+ Resources/celta/ e 2 tools novos, não rastreados); HEAD auto-save b449d5b3f 17:36; VISOES da fonte = 6 (…,equipamentos tecla 6); provar-cerebro.mjs l.328 ainda espera 5. Território p1fast-equip3d-1121 = /dev/ttys016 = esta janela. Backups em .claude-exec/obra-equipamentos-3d-20261121/.

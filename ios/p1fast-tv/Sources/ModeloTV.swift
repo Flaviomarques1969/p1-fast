@@ -72,6 +72,9 @@ final class ModeloTV: ObservableObject {
     /// Visões MOTOR e SUSPENSÃO: pedidas ao cérebro 2× por segundo, só enquanto a visão está aberta.
     @Published private(set) var motor: Motor?
     @Published private(set) var suspensao: Suspensao?
+    /// Visão EQUIPAMENTOS (21/11): o status dos 14 equipamentos, 5 vezes por segundo enquanto a visão está aberta (o desenho 3D
+    /// gira as rodas e anda o ponto da força G só quando o ponto do GPS anda — tPonto —, então precisa de compasso curto).
+    @Published private(set) var equipamentos: Equipamentos?
     /// VISÃO GERAL (07/11, «igual à TV do navegador»): o pacote dos blocos e o que o mapa desenha por cima do rastro,
     /// 4 vezes por segundo (o compasso do quadro da TV do navegador, 250 ms); a posição na pista a cada tique (10 Hz).
     @Published private(set) var blocos: Blocos?
@@ -230,6 +233,7 @@ final class ModeloTV: ObservableObject {
         }
         tiques += 1
         if tiques % 5 == 0 { lerVisao() }
+        else if visao == "equipamentos" && replay == nil && tiques % 2 == 0 { lerEquipamentos(c) }
         if visao == "frenagem" && outrasLigado && tiques % 10 == 0 { lerOutras() }
         if visao == "ponto" && tiques % 5 == 0 { lerEscolhaPonto() }
         if janelaAberta && tiques % 3 == 0 { lerEscolha() }
@@ -247,6 +251,7 @@ final class ModeloTV: ObservableObject {
         switch visao {
         case "motor": motor = c.motor(agoraMs: ModeloTV.agoraMs)
         case "suspensao": suspensao = c.suspensao(agoraMs: ModeloTV.agoraMs)
+        case "equipamentos": lerEquipamentos(c)
         // TROCA DE QUADROS (11/11 ~23h): a Frenagem desenha também o formato da freada, a rolagem e as passagens (o pacote do
         // Ponto ideal da sessão); o Ponto ideal desenha também os 2 gráficos de ponto (o pacote da Frenagem da sessão)
         case "frenagem":
@@ -258,6 +263,12 @@ final class ModeloTV: ObservableObject {
         case "geral": lerGeral(c)
         default: break
         }
+    }
+
+    /// EQUIPAMENTOS ao vivo: o pacote do cérebro com o selo do vídeo desta Apple TV; só troca a tela quando mudou.
+    private func lerEquipamentos(_ c: Cerebro) {
+        let e = c.equipamentos(agoraMs: ModeloTV.agoraMs, video: video)
+        if e != equipamentos { equipamentos = e }
     }
 
     /// Resposta da frenagem (ao vivo e replay): pacote novo troca a tela; «veio e não deu para ler» NÃO guarda a versão
@@ -442,6 +453,7 @@ final class ModeloTV: ObservableObject {
         let pediuFreadas = nVoltasDasFreadas == nil || quadro?.nVoltas != nVoltasDasFreadas
         if pediuFreadas { quais.append("freadas") }
         if (visao == "motor" || visao == "suspensao") && (n % 5 == 0 || pedirVisaoJa) { quais.append(visao) }
+        if visao == "equipamentos" && (n % 2 == 0 || pedirVisaoJa) { quais.append(visao) }
         // -1 = nenhuma versão (as do cérebro começam em 1): o pacote vem inteiro
         // TROCA DE QUADROS (11/11 ~23h): cada uma das duas abas pede os DOIS pacotes da sessão
         if (visao == "frenagem" || visao == "ponto") && (n % 5 == 0 || pedirVisaoJa) {
@@ -467,6 +479,7 @@ final class ModeloTV: ObservableObject {
             }
             if let m = t.motor { self.motor = m }
             if let s = t.suspensao { self.suspensao = s }
+            if let e = t.equipamentos, e != self.equipamentos { self.equipamentos = e }
             self.guardarFrenagem(t.frenagem)
             self.guardarPonto(t.ponto)
             if r.barra != t.barra || r.fim != t.fim {
@@ -602,6 +615,7 @@ final class ModeloTV: ObservableObject {
         pontoAviso = nil
         motor = nil
         suspensao = nil
+        equipamentos = nil
         video = nil
         atualizar()
         lerVisao()

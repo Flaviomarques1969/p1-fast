@@ -73,9 +73,9 @@ const ctx = abrirCerebro();
 t('contexto sem navegador: não existe window, document, setTimeout nem console',
   vm.runInContext('[typeof window, typeof document, typeof setTimeout, typeof console].join()', ctx) === 'undefined,undefined,undefined,undefined');
 const P1TV = ctx.P1TV;
-t('o pacote expõe P1TV com reiniciar/conexao/gps/quadro/pista/nuvem/freadas/frenagem/visoes/amostra/motor/suspensao/blocos/mapa/posicao/lerPlano/respostaPlano/planoLido',
+t('o pacote expõe P1TV com reiniciar/conexao/gps/quadro/pista/nuvem/freadas/frenagem/visoes/amostra/motor/suspensao/blocos/mapa/posicao/lerPlano/respostaPlano/planoLido/equipamentos',
   P1TV && ['reiniciar', 'conexao', 'gps', 'quadro', 'pista', 'nuvem', 'freadas', 'frenagem', 'ponto', 'visoes', 'amostra', 'motor', 'suspensao',
-    'blocos', 'mapa', 'posicao', 'lerPlano', 'respostaPlano', 'planoLido']
+    'blocos', 'mapa', 'posicao', 'lerPlano', 'respostaPlano', 'planoLido', 'equipamentos']
     .every((k) => typeof P1TV[k] === 'function'));
 {
   const n = JSON.parse(P1TV.nuvem());
@@ -325,7 +325,7 @@ t('controle: mensagem estragada → 0 pontos, sem exceção', P1TV.gps('{nao é 
   // pontos; o app tem de devolver o mesmo pacote. Os fixes agora levam gVert e giroZ, como o notebook publica
   // (MainWindow.Live.cs) e o emissor de teste manda.
   t('visões = as da TV do navegador, na ordem dos botões', P1TV.visoes() === JSON.stringify(VISOES)
-    && JSON.parse(P1TV.visoes()).map((v) => v.id).join() === 'geral,frenagem,ponto,motor,suspensao', P1TV.visoes());
+    && JSON.parse(P1TV.visoes()).map((v) => v.id).join() === 'geral,frenagem,ponto,motor,suspensao,equipamentos', P1TV.visoes());
   const comG = linhas.filter((l) => (l.Tipo ?? l.tipo) === 'gps' && l.Dados).map((l) => ({
     lat: l.Dados.lat, lng: l.Dados.lon ?? l.Dados.lng, kmh: l.Dados.kmh, fix: l.Dados.fix, accM: l.Dados.hacc,
     tWall: l.TWall, source: 'racebox', gLong: l.Dados.gLong, gLat: l.Dados.gLat, zeroOk: l.Dados.zeroOk === true,

@@ -102,7 +102,7 @@ let ultimo = null, conferidos = 0, errados = [];
 for (const p of canal) {
   if (!c.feedGps(p)) continue;
   ultimo = p;
-  if (conferidos < 400 && Math.random() < 2) {
+  if (conferidos < 400) {
     const s = c.snapshot(p.tWall);
     const pac = pacoteEquipamentos({ snap: s, agoraMs: p.tWall });
     const g = item(pac, 'gps'), a = item(pac, 'acelerometro');
@@ -183,7 +183,10 @@ t('sessão nova zera o leitor dos equipamentos', /leitorEq\.reiniciar\(\)/.test(
 t('a visão abre o desenho 3D só quando escolhida', /visao === 'equipamentos'/.test(pagina) && /import\('\/web\/command-box\/equipamentos-3d\.js'\)/.test(pagina));
 t('o selo AO VIVO/REPLAY encosta na vaga do cabeçalho (como na Frenagem)', /\(visao === 'frenagem' \|\| visao === 'equipamentos'\) \? painel\.querySelector\('\[data-frx="selo-vaga"\]'\)/.test(pagina) && /data-frx="selo-vaga"/.test(desenho));
 t('o desenho não abre conexão própria nem usa dado fictício', !/createClient|supabase|preview-local|FAKE_/i.test(desenho) && !/createClient|supabase/i.test(fonte('web/command-box/celta-3d.js')));
-t('o desenho não faz conta de status (não importa nem refaz o cérebro dos equipamentos)', !/cerebro-tv-equipamentos|SEM_AMOSTRA_MS|pacoteEquipamentos/.test(desenho));
+const semComentario = (s) => s.split('\n').filter((l) => !/^\s*(\/\/|\*|\/\*)/.test(l)).join('\n');
+const fazConta = (s) => /cerebro-tv-equipamentos|SEM_AMOSTRA_MS|pacoteEquipamentos|criarLeitorEquipamentos/.test(semComentario(s));
+t('o desenho não faz conta de status (não importa nem refaz o cérebro dos equipamentos)', !fazConta(desenho));
+t('controle: o desenho com «import { pacoteEquipamentos } …» REPROVA', fazConta(desenho + "\nimport { pacoteEquipamentos } from './cerebro/cerebro-tv-equipamentos.js';"));
 t('a biblioteca 3D vem do próprio projeto (sem endereço de fora)', /'\/vendor\/three\/three\.min\.js'/.test(desenho) && !/https?:\/\/[^'"\s]*three/i.test(desenho));
 t('rodas e força G só se mexem quando chega ponto novo (replay pausado = parado)', /const anda = kmh != null && ritmo\.valor > 0/.test(desenho) && /if \(anda\) \{ angRodas/.test(desenho));
 

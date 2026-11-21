@@ -201,8 +201,20 @@ export function geometriaCarroceria(THREE) {
 }
 
 // ── pintura (textura da lateral desenhada no próprio navegador) ──
-const COR = { verde: '#2f9e3b', limao: '#c9db1c', branco: '#f4f6f2', numero: '#1d3c9c', escuro: 'rgba(8,12,10,0.55)' };
+export const COR = Object.freeze({ verde: '#2f9e3b', limao: '#c9db1c', branco: '#f4f6f2', numero: '#1d3c9c', escuro: 'rgba(8,12,10,0.55)' });
 const LIV = { W: 2048, H: 788, x0: -1.95, x1: 1.95, y1: 1.5 };
+/** Regras da pintura — casa ÚNICA: o shader da TV do navegador (materialPintura) e o exportador do app da Apple TV
+ *  (ios/p1fast-tv/tools/exportar-celta.mjs) leem daqui. Lateral: u = (x − x0)/larg, v = y/alt (y para cima).
+ *  ladoMistura: |normal.z| onde a lateral começa a valer e onde vale inteira. tras: a traseira é verde atrás de x e abaixo
+ *  de y (o teto segue limão). tampa: CDAI na tampa traseira, u = 0.5 − z·sinal/zLarg, v = (y − y0)/alt, só na face de trás. */
+export const PINTURA = Object.freeze({
+  lado: Object.freeze({ x0: LIV.x0, larg: LIV.x1 - LIV.x0, alt: LIV.y1 }),
+  ladoMistura: Object.freeze([0.34, 0.66]),
+  tras: Object.freeze({ x: Object.freeze([-1.52, -1.66]), y: Object.freeze([1.24, 1.32]) }),
+  // sinal −1 (21/11): olhando de trás, a direita de quem vê é +z — com +1 o CDAI saía espelhado
+  tampa: Object.freeze({ zLarg: 1.0, sinal: -1, y0: 0.60, alt: 0.40, face: Object.freeze([-0.55, -0.85]) }),
+});
+const fl = (n) => (Number.isInteger(n) ? n.toFixed(1) : String(n));   // número do JS escrito como float do GLSL
 
 function desenharLateral(doc, frenteADireita) {
   const cv = doc.createElement('canvas'); cv.width = LIV.W; cv.height = LIV.H;
@@ -269,6 +281,28 @@ function desenharTela(doc) {
   return cv;
 }
 
+/** Região da tampa traseira que a textura «traseira» do app da Apple TV cobre: u = 0.5 + z/zLarg, v = (y − y0)/alt. */
+export const TRASEIRA_APP = Object.freeze({ zLarg: 1.8, y0: 0.15, alt: 1.35 });
+
+/** Traseira do app: fundo verde (limão acima da linha do teto, regra PINTURA.tras.y) com o CDAI no MESMO lugar da TV web. */
+function desenharTraseiraApp(doc) {
+  const W = 512, H = 384, cv = doc.createElement('canvas'); cv.width = W; cv.height = H;
+  const c = cv.getContext('2d');
+  const py = (y) => (1 - (y - TRASEIRA_APP.y0) / TRASEIRA_APP.alt) * H, pu = (z) => (0.5 + z / TRASEIRA_APP.zLarg) * W;
+  const g = c.createLinearGradient(0, py(PINTURA.tras.y[1]), 0, py(PINTURA.tras.y[0]));
+  g.addColorStop(0, COR.limao); g.addColorStop(1, COR.verde);
+  c.fillStyle = g; c.fillRect(0, 0, W, H);
+  const zA = -PINTURA.tampa.zLarg / 2, zB = PINTURA.tampa.zLarg / 2;   // a caixa do CDAI da TV web (u de 0 a 1)
+  const x0 = pu(PINTURA.tampa.sinal < 0 ? zA : zB), x1 = pu(PINTURA.tampa.sinal < 0 ? zB : zA);
+  c.drawImage(desenharTampaTraseira(doc), x0, py(PINTURA.tampa.y0 + PINTURA.tampa.alt), x1 - x0, py(PINTURA.tampa.y0) - py(PINTURA.tampa.y0 + PINTURA.tampa.alt));
+  return cv;
+}
+
+/** As artes da pintura em canvas (as MESMAS da TV web) — o app da Apple TV as grava em PNG pelo exportador. */
+export function texturasDaPintura(doc = globalThis.document) {
+  return { ladoD: desenharLateral(doc, true), ladoE: desenharLateral(doc, false), traseira: desenharTraseiraApp(doc), tela: desenharTela(doc) };
+}
+
 /** Pintura com a lateral projetada (z > 0 = lado direito; z < 0 = esquerdo) e topo/frente limão, traseira verde. */
 function materialPintura(THREE, doc) {
   const m = new THREE.MeshPhysicalMaterial({ color: 0xffffff, metalness: 0.18, roughness: 0.34, clearcoat: 1, clearcoatRoughness: 0.07, envMapIntensity: 1.15 });
@@ -286,20 +320,20 @@ function materialPintura(THREE, doc) {
       sh.fragmentShader.replace('#include <color_fragment>', [
         '#include <color_fragment>',
         'vec3 nC = normalize(vNorCarro);',
-        'float lado = smoothstep(0.34, 0.66, abs(nC.z));',
-        'vec2 uvL = vec2((vPosCarro.x + 1.95) / 3.9, vPosCarro.y / 1.5);',
+        'float lado = smoothstep(' + fl(PINTURA.ladoMistura[0]) + ', ' + fl(PINTURA.ladoMistura[1]) + ', abs(nC.z));',
+        'vec2 uvL = vec2((vPosCarro.x - (' + fl(PINTURA.lado.x0) + ')) / ' + fl(PINTURA.lado.larg) + ', vPosCarro.y / ' + fl(PINTURA.lado.alt) + ');',
         'vec3 cLado = vPosCarro.z > 0.0 ? texture2D(ladoD, uvL).rgb : texture2D(ladoE, vec2(1.0 - uvL.x, uvL.y)).rgb;',
         'cLado = pow(cLado, vec3(2.2));',
-        'float tras = smoothstep(-1.52, -1.66, vPosCarro.x) * (1.0 - smoothstep(1.24, 1.32, vPosCarro.y));',
+        'float tras = smoothstep(' + fl(PINTURA.tras.x[0]) + ', ' + fl(PINTURA.tras.x[1]) + ', vPosCarro.x) * (1.0 - smoothstep(' + fl(PINTURA.tras.y[0]) + ', ' + fl(PINTURA.tras.y[1]) + ', vPosCarro.y));',
         'vec3 cTopo = mix(corTopo, corTras, tras);',
         // CDAI na tampa traseira (só na face de trás)
-        'float face = smoothstep(-0.55, -0.85, nC.x);',
-        'vec2 uvT = vec2(0.5 - vPosCarro.z / 1.0, (vPosCarro.y - 0.60) / 0.40);',
+        'float face = smoothstep(' + fl(PINTURA.tampa.face[0]) + ', ' + fl(PINTURA.tampa.face[1]) + ', nC.x);',
+        'vec2 uvT = vec2(0.5 - ' + fl(PINTURA.tampa.sinal) + ' * vPosCarro.z / ' + fl(PINTURA.tampa.zLarg) + ', (vPosCarro.y - ' + fl(PINTURA.tampa.y0) + ') / ' + fl(PINTURA.tampa.alt) + ');',
         'if (uvT.x > 0.0 && uvT.x < 1.0 && uvT.y > 0.0 && uvT.y < 1.0) { vec4 tc = texture2D(tampaT, uvT); cTopo = mix(cTopo, pow(tc.rgb, vec3(2.2)), tc.a * face); }',
         'diffuseColor.rgb = mix(cTopo, cLado, lado);',
       ].join('\n'));
   };
-  m.customProgramCacheKey = () => 'celta-pintura-v1';
+  m.customProgramCacheKey = () => 'celta-pintura-v2';
   return m;
 }
 

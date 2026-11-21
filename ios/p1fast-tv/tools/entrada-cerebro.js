@@ -28,6 +28,8 @@ import { VISOES, criarFreadasDaSessao, criarFrenagemDaSessao, criarPontoIdealDaS
 // TV do navegador virou a «Curva inteira» (commit 192b9f20f) — a MESMA conta, feita com a mesma página e a mesma Frenagem que
 // geraram o pacote do Ponto ideal (mockup, htmlPontoIdeal: curvaInteiraDoPacote(pagina, FRci, P)).
 import { curvaInteiraDoPacote, curvaComVolta } from '../../../web/command-box/cerebro/cerebro-curva-inteira.js';
+// EQUIPAMENTOS (21/11/2026): status de cada equipamento instalado no Celta — a MESMA casa da TV do navegador
+import { pacoteEquipamentos, criarLeitorEquipamentos } from '../../../web/command-box/cerebro/cerebro-tv-equipamentos.js';
 // PLAY DA CURVA (11/11, Flávio ~11h27: «não é replay, é um play [...] 50 metros antes do ponto de entrada até 50 metros depois
 // do ponto de saída»): a MESMA conta da TV do navegador (playDoTrecho), sobre a MESMA página e o MESMO pacote da Curva inteira
 import { playDoTrecho } from '../../../web/command-box/cerebro/cerebro-curva-play.js';
@@ -71,6 +73,7 @@ export function matrizDoGiro(g) {
 }
 
 let cerebro = null, sinal = null, novo = null, freadasSessao = null, frenagemSessao = null, pontoSessao = null, leitorMotor = null, blocos = null, vigia = null;
+let leitorEq = null;   // EQUIPAMENTOS: amostras do canal que chegaram (o mesmo leitor da TV do navegador)
 // PONTO IDEAL (09/11 ~22h30, painel p1fast-frenagem-grafico-unico-2232): a casa criarPontoIdealDaSessao reaproveita a MESMA
 // casa da Frenagem (mesma página, mesmo pacote) — as duas portas nascem juntas, cada uma com a sua versão do contador único.
 function casasDeFreada() {
@@ -137,6 +140,7 @@ function reiniciar() {
   freadasSessao = criarFreadasDaSessao();
   ({ frenagem: frenagemSessao, ponto: pontoSessao } = casasDeFreada());
   leitorMotor = criarLeitorMotor();
+  leitorEq = criarLeitorEquipamentos();
   // a casa dos blocos nasce junto com o cérebro, como novoCerebro() da TV do navegador (mockup ~8835)
   blocos = criarCerebroTvBlocosGps();
   vigia = criarVigiaSessao();
@@ -150,6 +154,7 @@ function recomecarSessao() {
   freadasSessao = criarFreadasDaSessao();
   ({ frenagem: frenagemSessao, ponto: pontoSessao } = casasDeFreada());
   leitorMotor = criarLeitorMotor();
+  leitorEq.reiniciar();
   blocos = criarCerebroTvBlocosGps();
   // o plano do stint NÃO recomeça: a leitura (lerUltimoPlanoStint, a cada minuto) já diz «não é de hoje» pelo dia de Brasília
 }
@@ -374,10 +379,17 @@ globalThis.P1TV = {
   amostra(payloadJson, agoraMs) {
     let s;
     try { s = JSON.parse(payloadJson); } catch { return false; }
+    leitorEq.amostra(s, agoraMs);
     return leitorMotor.amostra(s, agoraMs);
   },
   /** Visão MOTOR em texto JSON (pacoteMotor de cerebro-tv-visoes.js). */
   motor(agoraMs) { return JSON.stringify(pacoteMotor(cerebro.snapshot(agoraMs), leitorMotor.estado(), agoraMs)); },
+  /** Visão EQUIPAMENTOS em texto JSON (pacoteEquipamentos de cerebro-tv-equipamentos.js). videoJson = { codigo, texto }
+   *  do selo do vídeo da Apple TV (estadoVideo de video-tv.js, a mesma casa da TV do navegador) ou "null". */
+  equipamentos(agoraMs, videoJson) {
+    let video = null; try { video = JSON.parse(videoJson || 'null'); } catch { video = null; }
+    return JSON.stringify(pacoteEquipamentos({ snap: cerebro.snapshot(agoraMs), amostras: leitorEq.estado(), video, agoraMs, replay: false }));
+  },
   /** Visão SUSPENSÃO em texto JSON (pacoteSuspensao de cerebro-tv-visoes.js). */
   suspensao(agoraMs) { return JSON.stringify(pacoteSuspensao(cerebro.snapshot(agoraMs))); },
   /** VISÃO GERAL em texto JSON: o pacote dos blocos da TV do navegador (blocos.pacote(s, {plano}) — quadro das curvas,
@@ -528,6 +540,9 @@ globalThis.P1TV = {
     }
     if (q.includes('motor')) out.motor = pacoteMotor(s, f.leitor.estado(), f.t);
     if (q.includes('suspensao')) out.suspensao = pacoteSuspensao(s);
+    // EQUIPAMENTOS no replay: o status da gravação que está tocando (o canal do motor não toca no replay; vídeo gravado o
+    // app da Apple TV não toca — a câmera diz «sem vídeo neste replay»), como a TV do navegador
+    if (q.includes('equipamentos')) out.equipamentos = pacoteEquipamentos({ snap: s, amostras: null, video: null, agoraMs: f.t, replay: true });
     return JSON.stringify(out);
   },
   /** Botão da barra ou do controle (anterior, menos, tocar, mais, proxima, velocidade, vel-menos, vel-mais, loop-trecho,

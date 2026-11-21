@@ -12,12 +12,15 @@
 import { criarCelta, MEDIDAS as CELTA } from './celta-3d.js';
 import { kmhParaMs } from '../cockpit/velocidade.js';
 
-const CORES = { ok: 0x6bcf6b, parado: 0xffb347, aguardando: 0x9aa3ad, fora: 0x565c66 };
+export const CORES = Object.freeze({ ok: 0x6bcf6b, parado: 0xffb347, aguardando: 0x9aa3ad, fora: 0x565c66 });   // também do app da Apple TV
 const CSS_COR = { ok: '#6BCF6B', parado: '#FFB347', aguardando: 'rgba(245,240,224,.62)', fora: 'rgba(245,240,224,.30)' };
-const NOME_ESTADO = { ok: 'transmitindo', parado: 'sem sinal', aguardando: 'aguardando dado', fora: 'sem leitura no sistema' };
+export const NOME_ESTADO = Object.freeze({ ok: 'transmitindo', parado: 'sem sinal', aguardando: 'aguardando dado', fora: 'sem leitura no sistema' });
 const celtaRaio = CELTA.rodaR;   // raio da roda (m): a roda gira velocidade ÷ raio
 const G_RAIO = 2.4;            // metros no chão por 1 G (o círculo de 1 G passa por fora do carro)
 const CENTRO = [0.05, 0.62, 0];
+const NO_CANAL = [0.1, 2.0, 0];   // nó «canal ao vivo» acima do carro: para onde o dado sobe
+/** Medidas do desenho que o app da Apple TV usa iguais (ios/p1fast-tv/tools/exportar-celta.mjs). */
+export const DESENHO = Object.freeze({ gRaio: G_RAIO, centro: CENTRO, noCanal: NO_CANAL });
 
 export const VISTAS = Object.freeze([
   Object.freeze({ id: '3d', nome: '3D', pos: [4.3, 2.05, -4.55], alvo: [0.05, 0.55, 0] }),
@@ -291,7 +294,7 @@ function montar(THREE, win) {
   let gRastroN = 0;
 
   // nó «canal ao vivo» acima do carro: para onde o dado sobe
-  const NO = new THREE.Vector3(0.1, 2.0, 0);
+  const NO = new THREE.Vector3(...NO_CANAL);
   const noGrupo = new THREE.Group(); noGrupo.position.copy(NO); cena.add(noGrupo);
   const noNucleo = new THREE.Mesh(new THREE.OctahedronGeometry(0.075, 0), new THREE.MeshBasicMaterial({ color: 0xd4af37 }));
   noGrupo.add(noNucleo);
