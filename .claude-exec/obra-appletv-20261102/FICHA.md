@@ -235,3 +235,9 @@ provar-cerebro 40/40 e smoke:tv-app 40/40 depois dos retoques. Instalação junt
   8608…` instalou (21:46:13); launch pelo 1141E663 21:46:22; processo p1fast-tv vivo na TV.
 - emissor-canal-teste.mjs com a fixture 31/10 em laço no cockpit-bubi-dev-appletv (canal do Info.plist do app instalado):
   conectado 21:46:48, 4206 mensagens/841 s por rodada. Falta: ele confirmar na tela da TV o que aparece (abas, Freadas).
+
+## 12/11 16h02 — pendência p1fast-freadas-appletv-20261105 disparou de novo e foi CONCLUÍDA (já cumprida)
+- O objetivo dela (parear a TV e instalar a aba «Freadas») está feito desde 06/11 21h46 (seção acima). A aba «Freadas» foi
+  substituída em 07/11 pela coluna de VISÕES (Frenagem) e evoluiu até 12/11 (d6ccd1b1e, 999451a7a, 4c7d4f7ea…). Nada instalado
+  nem emissor ligado nesta rodada. A prova do cérebro (provar-cerebro.mjs) ficou mais de 4 min sem resposta e foi interrompida: o resultado NÃO FOI VERIFICADO
+  hoje (não é desta obra). Lembrete: o perfil grátis de 7 dias da TV vence por volta de 13/11.
