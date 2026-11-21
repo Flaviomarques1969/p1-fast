@@ -5,12 +5,14 @@
 //   GET  /api/gravar                  lista {pasta, arquivos:[{nome, bytes}]} (mesmo formato do notebook);
 //   GET  /api/gravar/<arquivo>.webm   devolve o arquivo (com Range).
 //   POST /api/layout-ponto-ideal       grava as posições dos painéis do Ponto ideal em web/command-box/layout-ponto-ideal.json.
+//   POST /api/layout-equipamentos      grava as posições ajustadas da visão Equipamentos em web/command-box/layout-equipamentos.json.
 // /api/room NUNCA vai para a sala de vídeo de verdade (robô não ocupa vaga: reference_p1fast_robo_ocupa_vaga_sala_video).
 // Uso: node servidor-replay.mjs [porta=5207] [pastaDoVideo=./video-teste]
 import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { layoutValido as layoutEquipamentosValido } from '../../web/command-box/equipamentos-3d.js';
 
 const aqui = path.dirname(fileURLToPath(import.meta.url));
 const RAIZ = path.resolve(aqui, '../..');
@@ -70,6 +72,23 @@ http.createServer((req, res) => {
       if (!ok) { res.writeHead(400, { 'Content-Type': 'application/json' }); return res.end('{"error":"formato invalido"}'); }
       const limpo = { cartoes: Object.fromEntries(Object.entries(j.cartoes).map(([k, v]) => [k, v.map(Math.round)])), rolagem: j.rolagem ? j.rolagem.map(Math.round) : null, em: j.em || null };
       fs.writeFileSync(path.join(RAIZ, 'web/command-box/layout-ponto-ideal.json'), JSON.stringify(limpo, null, 2) + '\n');
+      res.writeHead(200, { 'Content-Type': 'application/json' }); res.end('{"ok":true}');
+    });
+    return;
+  }
+  // POSIÇÕES DA VISÃO EQUIPAMENTOS (21/11): placas e pontos dos sensores que ele arrastou; a régua é a MESMA da TV
+  // (layoutValido de equipamentos-3d.js); grava em metros com 3 casas; até 20 KB.
+  if (p === '/api/layout-equipamentos' && req.method === 'POST') {
+    let corpo = '';
+    req.on('data', (b) => { corpo += b; if (corpo.length > 20000) req.destroy(); });
+    req.on('end', () => {
+      let j = null;
+      try { j = layoutEquipamentosValido(JSON.parse(corpo)); } catch {}
+      if (!j) { res.writeHead(400, { 'Content-Type': 'application/json' }); return res.end('{"error":"formato invalido"}'); }
+      const r3 = (v) => v.map((n) => Math.round(n * 1000) / 1000);
+      const limpo = { pontos: Object.fromEntries(Object.entries(j.pontos).map(([k, l]) => [k, l.map(r3)])),
+        placas: Object.fromEntries(Object.entries(j.placas).map(([k, v]) => [k, r3(v)])), em: j.em };
+      fs.writeFileSync(path.join(RAIZ, 'web/command-box/layout-equipamentos.json'), JSON.stringify(limpo, null, 2) + '\n');
       res.writeHead(200, { 'Content-Type': 'application/json' }); res.end('{"ok":true}');
     });
     return;

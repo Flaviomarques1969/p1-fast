@@ -1,5 +1,5 @@
 // GERADO por ios/p1fast-tv/tools/empacotar-cerebro.mjs — NÃO EDITAR À MÃO.
-// impressao-da-fonte: 59596a1661a95114
+// impressao-da-fonte: 011f88c483d191f9
 // fontes (52): ios/p1fast-tv/tools/entrada-cerebro.js, ios/p1fast-tv/tools/replay-do-app.js, src/domain/geo.js, src/domain/velocidade.js, web/cockpit/arquivo-sessoes.js, web/cockpit/catalogo-treinos.js, web/cockpit/cockpit-state.js, web/cockpit/geo.js, web/cockpit/gps-fonte-unica.js, web/cockpit/historico-velocidades.js, web/cockpit/mensagens-pedagogicas.js, web/cockpit/pista-brasilia-commandbox.js, web/cockpit/pista-oficial-brasilia.js, web/cockpit/supabase-config.js, web/cockpit/trecho-detector.js, web/cockpit/treino-stint.js, web/cockpit/velocidade.js, web/command-box/cerebro/barra-freada.js, web/command-box/cerebro/catalogo-replay.js, web/command-box/cerebro/cerebro-curva-inteira.js, web/command-box/cerebro/cerebro-curva-play.js, web/command-box/cerebro/cerebro-freadas.js, web/command-box/cerebro/cerebro-frenagem-custo.js, web/command-box/cerebro/cerebro-frenagem-trecho.js, web/command-box/cerebro/cerebro-gps-tv.js, web/command-box/cerebro/cerebro-pagina-volta.js, web/command-box/cerebro/cerebro-replay.js, web/command-box/cerebro/cerebro-tv-blocos-gps.js, web/command-box/cerebro/cerebro-tv-equipamentos.js, web/command-box/cerebro/cerebro-tv-sinal.js, web/command-box/cerebro/cerebro-tv-visoes.js, web/command-box/cerebro/chegada-gps.js, web/command-box/cerebro/comparacao-replay.js, web/command-box/cerebro/delta-trecho-historico.js, web/command-box/cerebro/freadas-mapa.js, web/command-box/cerebro/frenagem-outras-sessoes.js, web/command-box/cerebro/hora-do-gps.js, web/command-box/cerebro/lado-do-g.js, web/command-box/cerebro/ponto-escolhido.js, web/command-box/cerebro/ponto-recente.js, web/command-box/cerebro/traseira-giro.js, web/command-box/cerebro/trecho-dourado.js, web/command-box/cerebro/trechos-volta.js, web/command-box/cerebro/troca-marcha-g.js, web/command-box/cerebro/velocidades-extremas.js, web/command-box/cerebro/volta-sozinha.js, web/command-box/pista-cb-polyline.js, web/command-box/replay-escolha.js, web/command-box/replay-tv.js, web/command-box/tipos-curva-brasilia.js, web/command-box/trechos-brasilia.js, web/command-box/video-tv.js
 (() => {
   var __defProp = Object.defineProperty;
@@ -5664,7 +5664,23 @@
     });
     const contagem = {};
     for (const e of ESTADOS) contagem[e.id] = itens.filter((i) => i.estado === e.id).length;
-    return { replay: !!replay, total: itens.length, contagem, itens };
+    return { replay: !!replay, total: itens.length, contagem, itens, ordem: ordemAtencao(itens), resumo: resumoDe(itens, contagem, replay) };
+  }
+  var ORDEM_ATENCAO = Object.freeze(["parado", "ok", "aguardando", "fora"]);
+  function ordemAtencao(itens) {
+    return ORDEM_ATENCAO.flatMap((e) => itens.filter((i) => i.estado === e).map((i) => i.id));
+  }
+  function resumoDe(itens, c, replay) {
+    const nomes = (est) => itens.filter((i) => i.estado === est).map((i) => i.curto);
+    const lista = (ns) => ns.length <= 4 ? ns.length > 1 ? ns.slice(0, -1).join(", ") + " e " + ns[ns.length - 1] : ns[0] : ns.length + " equipamentos";
+    const lidos = itens.length - c.fora;
+    if (c.parado > 0) {
+      const ns = nomes("parado");
+      return { nivel: "atencao", texto: "Atenção: " + lista(ns) + (ns.length === 1 ? " parou" : " pararam") + " de transmitir." };
+    }
+    if (c.ok > 0 && c.ok === lidos) return { nivel: "bom", texto: "Tudo o que o sistema lê está transmitindo (" + c.ok + " de " + lidos + ")." };
+    if (c.ok > 0) return { nivel: "bom", texto: c.ok + " de " + lidos + " transmitindo · aguardando: " + lista(nomes("aguardando")) + "." };
+    return { nivel: "fraco", texto: replay ? "Nada transmitindo neste trecho da gravação." : "Nada transmitindo agora: nenhum dado do carro chegou nesta sessão." };
   }
   function tempoCurto(s) {
     if (s < 60) return Math.round(s) + " s";

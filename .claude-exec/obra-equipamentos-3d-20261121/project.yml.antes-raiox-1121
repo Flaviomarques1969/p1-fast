@@ -1,0 +1,89 @@
+# ═══════════════════════════════════════════════════════════
+# p1fast-tv — app NATIVO da Apple TV (tvOS) da TV do box · gerado por xcodegen
+# ═══════════════════════════════════════════════════════════
+# Pedido do Flávio (02/11/2026): "na TV Box, nós precisamos de um aplicativo rodando lá, no Apple TV,
+# não pode ser [...] página web". A Apple TV não tem navegador (o kit tvOS não traz WebKit); o app desenha
+# a tela em SwiftUI e faz as CONTAS com o MESMO cérebro JS da TV web (Resources/cerebro-tv.js, gerado da
+# fonte por tools/empacotar-cerebro.mjs e conferido por tools/provar-cerebro.mjs), no JavaScriptCore.
+# O app só OUVE o canal ao vivo (broadcast do Supabase Realtime) — não grava nada.
+#
+# Não edite o .xcodeproj/ direto. Edite este arquivo e rode:
+#   cd ios/p1fast-tv && (cd tools && node empacotar-cerebro.mjs && node provar-cerebro.mjs) && xcodegen --spec project.yml
+
+name: p1fast-tv
+options:
+  bundleIdPrefix: com.flaviomarques
+  deploymentTarget:
+    tvOS: "17.0"
+  developmentLanguage: pt-BR
+  createIntermediateGroups: true
+
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    GENERATE_INFOPLIST_FILE: NO
+    # Mesmo time do app do iPhone (Personal Team do Flávio). Perfil grátis vale 7 dias; o definitivo é a
+    # conta Apple Developer paga (passo dele).
+    DEVELOPMENT_TEAM: K3MU9U9952
+    CODE_SIGN_STYLE: Automatic
+    CODE_SIGN_IDENTITY: Apple Development
+    TARGETED_DEVICE_FAMILY: "3"
+    MARKETING_VERSION: 0.1.0
+    CURRENT_PROJECT_VERSION: 1
+    # Canal que a TV ouve = o do CARRO (08/11/2026, pedido «P1 Fast liga tudo sozinho»): o cockpit do notebook
+    # aberto pelo ícone P1 FAST - AO VIVO publica em cockpit-bubi-live, igual à TV do navegador (p1box sem ?canal).
+    # O app só OUVE (CanalAoVivo.swift não publica). Ensaio com a gravação de sábado: emissor no canal de TESTE
+    # (cockpit-bubi-dev-appletv) e app compilado com P1TV_CANAL=cockpit-bubi-dev-appletv — nunca o emissor no do carro.
+    # Regra dos nomes = a da ponte web (web/cockpit/cloud-bridge.js, CANAL_VALIDO): só cockpit-bubi-*.
+    P1TV_CANAL: cockpit-bubi-live
+
+packages:
+  Supabase:
+    url: https://github.com/supabase/supabase-swift.git
+    from: 2.0.0
+  # VÍDEO (08/11/2026, decisão B do Flávio): a Apple TV assiste a câmera do carro pela LiveKit. Versão EXATA (2.18.0 de 16/10,
+  # declara tvOS 17); trocar só conferindo de novo.
+  LiveKit:
+    url: https://github.com/livekit/client-sdk-swift
+    exactVersion: 2.18.0
+
+targets:
+  p1fast-tv:
+    type: application
+    platform: tvOS
+    sources:
+      - path: Sources
+      # ícone do app (mesma placa dourada do notebook; 08/11): arte em _design-reference/icons/master-upscaled-3120.png
+      - path: Resources/Assets.xcassets
+      - path: Resources/cerebro-tv.js
+        buildPhase: resources
+      # EQUIPAMENTOS (21/11): o Celta 3D (malha + artes da pintura) gerado da fonte da TV web por tools/exportar-celta.mjs e
+      # tools/gravar-texturas-celta.mjs; vai como PASTA «celta» dentro do app (TelaEquipamentos.swift lê dela)
+      - path: Resources/celta
+        type: folder
+        buildPhase: resources
+      # posições dos painéis do mapa do Ponto ideal (10/11): fonte única = a MESMA que a TV web grava ao arrastar
+      - path: ../../web/command-box/layout-ponto-ideal.json
+        buildPhase: resources
+      # foto do Bubi da tela inicial: a MESMA do menu do p1box (fonte única, não copiar)
+      - path: ../../_design-reference/bubi.jpg
+        buildPhase: resources
+    info:
+      path: Sources/App/Info.plist
+      properties:
+        CFBundleDisplayName: P1 Fast TV
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        UILaunchScreen: {}
+        UIRequiresFullScreen: true
+        P1TV_CANAL: $(P1TV_CANAL)
+    settings:
+      base:
+        PRODUCT_NAME: p1fast-tv
+        PRODUCT_BUNDLE_IDENTIFIER: com.flaviomarques.p1fast.tv
+        ASSETCATALOG_COMPILER_APPICON_NAME: "App Icon & Top Shelf Image"
+    dependencies:
+      - package: Supabase
+        product: Supabase
+      - package: LiveKit
+        product: LiveKit

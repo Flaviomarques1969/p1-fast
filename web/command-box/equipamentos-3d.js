@@ -4,8 +4,14 @@
 // (pacoteEquipamentos), montado pela camada VISÕES DA TV do mockup sobre o dado que chegou de verdade. Nenhuma conta aqui.
 //  - Carro: web/command-box/celta-3d.js (desenho por código, medidas do Celta, pintura da foto do carro).
 //  - Biblioteca 3D: Three.js r128 dentro do projeto (vendor/three), carregada só quando a visão abre.
-//  - Botões: visões da câmera (3D, Frente, Lado, Traseira, Cima, Cabine, Motor) e camadas (Raio-X, Rótulos, Dados,
-//    Força G, Girar). Clique no ponto do carro ou na lista = a câmera voa até o equipamento e abre o cartão dele.
+//  - Botões: visões da câmera (3D, Frente, Lado, Traseira, Cima, Cabine, Motor) e camadas (Rótulos, Dados, Força G, Girar).
+//    Clique no ponto do carro ou na lista = a câmera voa até o equipamento e abre o cartão dele.
+//  - Carro SEMPRE em raio-X (Flávio 21/11: «não coloque o desenho sem raio-x [...] vamos usar somente com o raio x»):
+//    a lataria é só contorno (RAIOX em celta-3d.js) e o lugar de cada sensor é um alvo na tela, ligado à placa por uma linha.
+//  - AJUSTAR (Flávio 21/11: «me permita ajustar o ponto onde vai ficar a placa mostrando o sensor e onde será o ponto do
+//    sensor no carro»): arrastar a placa e o ponto. Fonte única = web/command-box/layout-equipamentos.json (o app da Apple TV
+//    leva o MESMO arquivo); o servidor de desenvolvimento grava nele (POST /api/layout-equipamentos); o navegador guarda uma
+//    cópia e vale a mais NOVA (campo em) — o molde é o do Ponto ideal (layout-ponto-ideal.json).
 //  - Movimento ao vivo SÓ com dado: rodas giram com a velocidade do GPS; carroceria inclina e o ponto da força G anda
 //    no chão com o acelerômetro do RaceBox. Sem dado = parado.
 // ============================================================================
@@ -37,12 +43,12 @@ export const VISTAS = Object.freeze([
   Object.freeze({ id: 'lado', nome: 'Lado', pos: [0.05, 1.0, -6.6], alvo: [0.05, 0.6, 0] }),
   Object.freeze({ id: 'traseira', nome: 'Traseira', pos: [-6.2, 1.25, 0.001], alvo: [0, 0.65, 0] }),
   Object.freeze({ id: 'cima', nome: 'Cima', pos: [0.06, 8.2, 0.001], alvo: [0.05, 0.4, 0] }),
-  Object.freeze({ id: 'cabine', nome: 'Cabine', pos: [-1.55, 3.35, -3.45], alvo: [0.25, 0.62, -0.05], raioX: true }),
-  Object.freeze({ id: 'motor', nome: 'Motor', pos: [3.75, 2.75, 2.15], alvo: [1.15, 0.52, 0], raioX: true }),
+  Object.freeze({ id: 'cabine', nome: 'Cabine', pos: [-1.55, 3.35, -3.45], alvo: [0.25, 0.62, -0.05] }),
+  Object.freeze({ id: 'motor', nome: 'Motor', pos: [3.75, 2.75, 2.15], alvo: [1.15, 0.52, 0] }),
 ]);
 
+// sem a camada Raio-X (21/11): o carro é SEMPRE raio-X
 export const CAMADAS = Object.freeze([
-  Object.freeze({ id: 'raioX', nome: 'Raio-X', inicial: false }),
   Object.freeze({ id: 'rotulos', nome: 'Rótulos', inicial: true }),
   Object.freeze({ id: 'dados', nome: 'Dados', inicial: true }),
   Object.freeze({ id: 'forcaG', nome: 'Força G', inicial: true }),
@@ -124,6 +130,34 @@ const ESTILO = `
 .eq-item .n em{font-style:normal;font-size:9.5px;letter-spacing:.12em;text-transform:uppercase;}
 .eq-item .v{font:400 14px/1 'JetBrains Mono','SF Mono',Menlo,monospace;font-variant-numeric:tabular-nums;color:var(--text-1,#F5F0E0);white-space:nowrap;}
 .eq-item .v small{font-size:10px;color:var(--text-3,rgba(245,240,224,.38));margin-left:2px;}
+.eq-cab .tvv-sub.niv-atencao{color:#FFB347;} .eq-cab .tvv-sub.niv-bom{color:#6BCF6B;}
+.eq-rotulos line{stroke-width:1.25;stroke-linecap:round;}
+.eq-rotulos line.est-ok{stroke:rgba(107,207,107,.62);} .eq-rotulos line.est-parado{stroke:rgba(255,179,71,.70);}
+.eq-rotulos line.est-aguardando{stroke:rgba(245,240,224,.42);} .eq-rotulos line.est-fora{stroke:rgba(245,240,224,.26);stroke-dasharray:3 4;}
+.eq-rotulos line.apagado{opacity:.25;}
+.eq-mk{color:rgba(245,240,224,.62);} .eq-mk.est-ok{color:#6BCF6B;} .eq-mk.est-parado{color:#FFB347;} .eq-mk.est-fora{color:rgba(245,240,224,.40);}
+.eq-mk .h{fill:rgba(3,5,9,.62);} .eq-mk .a{fill:none;stroke:currentColor;stroke-width:2;} .eq-mk .n{fill:currentColor;}
+.eq-mk.est-fora .n{fill:none;} .eq-mk.sel .a{stroke:#D4AF37;stroke-width:2.4;} .eq-mk.apagado{opacity:.25;}
+.eq-mk.aj .h{stroke:rgba(212,175,55,.55);stroke-width:1;stroke-dasharray:2 3;}
+.eq-mk.arr .a{stroke:#F0DCA0;stroke-width:2.6;}
+.eq-rot.est-fora{opacity:.62;} .eq-rot.est-parado{border-color:rgba(255,179,71,.55);}
+.eq-rot.aj{cursor:move;border-style:dashed;border-color:rgba(212,175,55,.45);}
+.eq-rot.arr{border-color:#D4AF37;box-shadow:0 0 0 1px rgba(212,175,55,.45),0 8px 22px rgba(0,0,0,.5);}
+.eq-palco.ajustando canvas{cursor:crosshair;}
+.eq-barra .sep{width:1px;align-self:stretch;margin:3px 3px;background:rgba(245,240,224,.12);}
+.eq-barra button[data-eq-ajustar][aria-pressed=true]{color:#02030A;background:#D4AF37;box-shadow:none;}
+.eq-ajuste{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);z-index:4;display:flex;align-items:center;gap:10px;
+  padding:9px 12px 9px 14px;border-radius:12px;background:rgba(5,7,12,.90);border:1px solid rgba(212,175,55,.45);
+  font:500 12px/1.35 'Helvetica Neue',sans-serif;color:var(--text-2,rgba(245,240,224,.62));width:max-content;max-width:calc(100% - 24px);}
+.eq-ajuste[hidden]{display:none;}
+.eq-ajuste b{color:var(--gold-1,#F0DCA0);font-weight:600;letter-spacing:.12em;font-size:10px;}
+.eq-ajuste .txt{display:flex;flex-direction:column;gap:2px;min-width:0;flex:0 1 auto;}
+.eq-ajuste .txt span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.eq-ajuste .st{font-size:11px;color:var(--text-3,rgba(245,240,224,.38));}
+.eq-ajuste button{all:unset;cursor:pointer;white-space:nowrap;padding:6px 10px;border-radius:8px;border:1px solid rgba(245,240,224,.14);
+  font:500 12px/1 'Helvetica Neue',sans-serif;color:var(--text-1,#F5F0E0);}
+.eq-ajuste button:hover{border-color:rgba(212,175,55,.55);}
+.eq-ajuste button[data-eq-aj=pronto]{background:#D4AF37;color:#02030A;border-color:#D4AF37;font-weight:600;}
 `;
 
 function esc(t) { return String(t == null ? '' : t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])); }
@@ -133,6 +167,21 @@ function numBR(v, casas) {
   return (a < 0 ? '−' : '') + Math.abs(a).toFixed(casas || 0).replace('.', ',');
 }
 function valorTxt(v) { return v.valor == null ? '—' : numBR(v.valor, v.casas) + (v.unidade ? '<small>' + esc(v.unidade) + '</small>' : ''); }
+
+/** Posições que ele ajustou (web/command-box/layout-equipamentos.json): { pontos: {id: [[x,y,z], …]}, placas: {id: [x,y,z]}, em }.
+ *  Metros no espaço do carro. Fora do formato = null (a TV e o servidor de desenvolvimento usam ESTA régua). */
+export function layoutValido(j) {
+  const xyz = (v) => Array.isArray(v) && v.length === 3 && v.every((n) => Number.isFinite(n) && Math.abs(n) <= 6);
+  const obj = (o) => o && typeof o === 'object' && !Array.isArray(o);
+  if (!obj(j) || !obj(j.pontos) || !obj(j.placas)) return null;
+  const ids = Object.keys(j.pontos).concat(Object.keys(j.placas));
+  if (ids.length > 60 || !ids.every((k) => /^[a-z0-9]{1,30}$/.test(k))) return null;
+  if (!Object.values(j.pontos).every((l) => Array.isArray(l) && l.length >= 1 && l.length <= 8 && l.every(xyz))) return null;
+  if (!Object.values(j.placas).every(xyz)) return null;
+  if (j.em != null && typeof j.em !== 'string') return null;
+  return { pontos: j.pontos, placas: j.placas, em: j.em || null };
+}
+function layoutVazio() { return { pontos: {}, placas: {}, em: null }; }
 
 /** Carrega o Three.js r128 do próprio projeto (uma vez por página). */
 export function carregarThree(win) {
@@ -228,7 +277,7 @@ function montar(THREE, win) {
   if (!doc.getElementById('eq-estilo')) {
     const st = doc.createElement('style'); st.id = 'eq-estilo'; st.textContent = ESTILO; doc.head.appendChild(st);
   }
-  const est = { sel: null, filtro: null, vista: '3d', camadas: {}, pacote: null, ultimoLista: '', ultimoCard: '', ultimoCab: '' };
+  const est = { sel: null, filtro: null, vista: '3d', camadas: {}, pacote: null, ultimoLista: '', ultimoCard: '', ultimoCab: '', ajustar: false, arr: null };
   for (const c of CAMADAS) est.camadas[c.id] = c.inicial;
 
   // ── esqueleto ──
@@ -238,15 +287,21 @@ function montar(THREE, win) {
     '<div class="eq-cont" data-eq-cont></div><span class="eq-vaga" data-frx="selo-vaga"></span></header>' +
     '<div class="eq-corpo"><div class="eq-palco" data-eq-palco>' +
     '<div class="eq-barra eq-vistas" data-eq-vistas>' + VISTAS.map((v) => '<button type="button" data-eq-vista="' + v.id + '">' + esc(v.nome) + '</button>').join('') + '</div>' +
-    '<div class="eq-barra eq-camadas" data-eq-camadas>' + CAMADAS.map((c) => '<button type="button" data-eq-camada="' + c.id + '">' + esc(c.nome) + '</button>').join('') + '</div>' +
+    '<div class="eq-barra eq-camadas" data-eq-camadas>' + CAMADAS.map((c) => '<button type="button" data-eq-camada="' + c.id + '">' + esc(c.nome) + '</button>').join('') +
+    '<span class="sep"></span><button type="button" data-eq-ajustar aria-pressed="false">Ajustar</button></div>' +
     '<div class="eq-rotulos" data-eq-rotulos><svg data-eq-linhas></svg></div>' +
     '<div class="eq-card" data-eq-card hidden></div>' +
+    '<div class="eq-ajuste" data-eq-ajuste hidden><div class="txt"><span><b>AJUSTAR</b> &nbsp;arraste a placa ou o alvo do sensor · arraste o fundo para girar</span>' +
+    '<span class="st" data-eq-aj-st>O que você soltar fica gravado e vale também no app da Apple TV.</span></div>' +
+    '<button type="button" data-eq-aj="placas">Placas automáticas</button><button type="button" data-eq-aj="pontos">Pontos do desenho</button>' +
+    '<button type="button" data-eq-aj="pronto">Pronto</button></div>' +
     '<div class="eq-dica" data-eq-dica>Arraste para girar · role para aproximar · clique num ponto para ver o equipamento</div>' +
     '<div class="eq-g" data-eq-g hidden></div>' +
     '</div><aside class="eq-lista" data-eq-lista></aside></div>';
   const $ = (s) => raiz.querySelector(s);
   const palco = $('[data-eq-palco]'), rotulosEl = $('[data-eq-rotulos]'), linhasSvg = $('[data-eq-linhas]');
   const card = $('[data-eq-card]'), lista = $('[data-eq-lista]'), cont = $('[data-eq-cont]'), sub = $('[data-eq-sub]'), gEl = $('[data-eq-g]'), dica = $('[data-eq-dica]');
+  const ajusteEl = $('[data-eq-ajuste]'), ajusteSt = $('[data-eq-aj-st]');
 
   // ── cena ──
   const ren = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' });
@@ -313,31 +368,73 @@ function montar(THREE, win) {
   const noNome = new THREE.Sprite(new THREE.SpriteMaterial({ map: texturaTexto(THREE, doc, 'CANAL AO VIVO', 'rgba(212,175,55,.9)', 512), transparent: true, depthWrite: false }));
   noNome.center.set(-0.12, 0.5); noNome.scale.set(1.0, 0.125, 1); noGrupo.add(noNome);
 
-  // ── pontos de status ──
-  const TX = { brilho: texturaBrilho(THREE, doc, 'brilho'), ponto: texturaBrilho(THREE, doc, 'ponto'), anel: texturaBrilho(THREE, doc, 'anel'), mira: texturaBrilho(THREE, doc, 'mira') };
-  const pontos = {};      // id → { pts:[Vector3], marcas:[{brilho, nucleo}], rot, caminho }
+  // ── posições ajustadas por ele (fonte única: web/command-box/layout-equipamentos.json) ──
+  // pontos[id] = os pontos do sensor no carro; placas[id] = onde a placa fica, os dois em metros no espaço do carro
+  // (x para a frente, y para cima, z para a direita), então valem em qualquer câmera e no app da Apple TV.
+  const LAY_LS = 'p1fast.equipamentos.layout', LAY_API = '/api/layout-equipamentos';
+  let lay = layoutVazio();
+  try { const l = layoutValido(JSON.parse(win.localStorage.getItem(LAY_LS))); if (l) lay = l; } catch (e) { /* sem cópia */ }
+  // endereço POR EXTENSO no fetch: o montador do p1box só leva ao ar o arquivo que acha assim
+  if (win.fetch) win.fetch('/web/command-box/layout-equipamentos.json', { cache: 'no-store' }).then((r) => (r.ok ? r.json() : null)).then((j) => {
+    j = layoutValido(j);
+    if (j && (!lay.em || (j.em && j.em > lay.em))) { lay = j; aplicarLayout(); }
+  }).catch(() => {});
+  let salvoTxt = '';
+  function salvarLayout() {
+    lay.em = new Date().toISOString();
+    try { win.localStorage.setItem(LAY_LS, JSON.stringify(lay)); } catch (e) { /* cheio */ }
+    salvoTxt = 'Gravando…'; pintarAjuste();
+    const ok = () => { salvoTxt = 'Gravado no arquivo das posições — o app da Apple TV leva na próxima instalação.'; pintarAjuste(); };
+    const so = () => { salvoTxt = 'Gravado só neste navegador (aqui não há o servidor que grava o arquivo).'; pintarAjuste(); };
+    if (!win.fetch) return so();
+    win.fetch(LAY_API, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(lay) }).then((r) => (r.ok ? ok() : so())).catch(so);
+  }
+  const r3 = (n) => Math.round(n * 1000) / 1000;
+  function ptsDe(id) {
+    const p = pontos[id], aj = lay.pontos[id];
+    return aj && p && aj.length === p.base.length ? aj : p ? p.base : null;
+  }
+  function aplicarLayout() {
+    for (const id of Object.keys(pontos)) {
+      const p = pontos[id], q = ptsDe(id);
+      q.forEach((v, k) => { p.pts[k].set(v[0], v[1], v[2]); p.marcas[k].brilho.position.copy(p.pts[k]); });
+    }
+    if (est.pacote) { refazerFluxo(est.pacote); ultimoFluxo = est.pacote.itens.map((i) => i.id + ':' + i.estado).join(','); }
+  }
+
+  // ── pontos de status: um brilho 3D (pulsa quando transmite) + um ALVO desenhado na tela (sempre nítido, 21/11:
+  //    «está ruim de ver o local onde está o sensor»), ligado à placa por uma linha na cor do status ──
+  const TX = { brilho: texturaBrilho(THREE, doc, 'brilho'), mira: texturaBrilho(THREE, doc, 'mira') };
+  const pontos = {};      // id → { base, pts:[Vector3], marcas:[{brilho}], mk:[<g>], lns:[<line>], rot }
   const pontosGrupo = new THREE.Group(); celta.corpo.add(pontosGrupo);
   const fluxoGrupo = new THREE.Group(); celta.corpo.add(fluxoGrupo);
   const mira = new THREE.Sprite(new THREE.SpriteMaterial({ map: TX.mira, color: 0xd4af37, transparent: true, depthTest: false, depthWrite: false }));
   mira.scale.set(0.2, 0.2, 1); mira.renderOrder = 30; mira.visible = false; pontosGrupo.add(mira);
+  const NS = 'http://www.w3.org/2000/svg';
+  const linhasG = doc.createElementNS(NS, 'g'), alvosG = doc.createElementNS(NS, 'g');
+  linhasSvg.appendChild(linhasG); linhasSvg.appendChild(alvosG);
 
   function garantirPontos(pac) {
     for (const it of pac.itens) {
       if (pontos[it.id]) continue;
-      const p = { pts: it.onde3d.map((q) => new THREE.Vector3(q[0], q[1], q[2])), marcas: [], estado: null, rot: null, fluxo: null };
+      const base = it.onde3d.map((q) => q.slice());
+      const p = { base, pts: base.map((q) => new THREE.Vector3(q[0], q[1], q[2])), marcas: [], mk: [], lns: [], rot: null, fluxo: null };
+      pontos[it.id] = p;
+      const q = ptsDe(it.id);
+      q.forEach((v, k) => p.pts[k].set(v[0], v[1], v[2]));
       for (const v of p.pts) {
         const brilho = new THREE.Sprite(new THREE.SpriteMaterial({ map: TX.brilho, transparent: true, depthTest: false, depthWrite: false, blending: THREE.AdditiveBlending }));
-        const nucleo = new THREE.Sprite(new THREE.SpriteMaterial({ map: TX.ponto, transparent: true, depthTest: false, depthWrite: false }));
-        brilho.position.copy(v); nucleo.position.copy(v);
-        brilho.renderOrder = 20; nucleo.renderOrder = 21;
-        pontosGrupo.add(brilho); pontosGrupo.add(nucleo);
-        p.marcas.push({ brilho, nucleo });
+        brilho.position.copy(v); brilho.renderOrder = 20;
+        pontosGrupo.add(brilho);
+        p.marcas.push({ brilho });
+        const g = doc.createElementNS(NS, 'g'); g.setAttribute('class', 'eq-mk'); g.setAttribute('data-eq-mk', it.id);
+        g.innerHTML = '<circle class="h" r="11"></circle><circle class="a" r="6.5"></circle><circle class="n" r="2.6"></circle>';
+        alvosG.appendChild(g); p.mk.push(g);
+        const ln = doc.createElementNS(NS, 'line'); linhasG.appendChild(ln); p.lns.push(ln);
       }
       const rot = doc.createElement('div'); rot.className = 'eq-rot'; rot.setAttribute('data-eq-item', it.id);
       rotulosEl.appendChild(rot);
-      const ln = doc.createElementNS('http://www.w3.org/2000/svg', 'line'); linhasSvg.appendChild(ln);
-      p.rot = rot; p.ln = ln; p.rotHtml = '';
-      pontos[it.id] = p;
+      p.rot = rot; p.rotHtml = ''; p.rotCls = '';
     }
   }
 
@@ -381,7 +478,6 @@ function montar(THREE, win) {
   function voar(pos, alvo, ms) {
     voo = { de: cam.position.clone(), para: new THREE.Vector3(...pos), alvoDe: ctl.target.clone(), alvoPara: new THREE.Vector3(...alvo), t0: performance.now(), ms: ms || 950 };
   }
-  let raioXPedido = est.camadas.raioX, raioXAtual = 0;
   function irVista(id, imediato) {
     const v = VISTAS.find((x) => x.id === id) || VISTAS[0];
     est.vista = v.id;
@@ -402,7 +498,6 @@ function montar(THREE, win) {
     voar([pos.x, pos.y, pos.z], [alvo.x, alvo.y, alvo.z], 1050);
     est.vista = null; pintarBotoes();
   }
-  const externo = (id) => id === 'pneus' || id === 'camera';
 
   // ── interação ──
   function selecionar(id) {
@@ -418,31 +513,144 @@ function montar(THREE, win) {
     if (bc) {
       ev.stopPropagation();
       const k = bc.getAttribute('data-eq-camada'); est.camadas[k] = !est.camadas[k];
-      if (k === 'raioX') raioXPedido = est.camadas.raioX;
       pintarBotoes(); return;
     }
+    if (ev.target.closest('[data-eq-ajustar]')) { ev.stopPropagation(); ajustar(!est.ajustar); return; }
+    const ba = ev.target.closest('[data-eq-aj]');
+    if (ba) {
+      ev.stopPropagation();
+      const k = ba.getAttribute('data-eq-aj');
+      if (k === 'pronto') ajustar(false);
+      else if (k === 'placas') { lay.placas = {}; salvarLayout(); }
+      else if (k === 'pontos') { lay.pontos = {}; aplicarLayout(); salvarLayout(); }
+      return;
+    }
+    if (semClique) return;
     const bf = ev.target.closest('[data-eq-filtro]');
     if (bf) { ev.stopPropagation(); const f = bf.getAttribute('data-eq-filtro'); est.filtro = est.filtro === f ? null : f; est.ultimoLista = ''; est.ultimoCab = ''; pintarHtml(); return; }
     if (ev.target.closest('[data-eq-fechar]')) { ev.stopPropagation(); est.sel = null; est.ultimoLista = ''; est.ultimoCard = ''; pintarHtml(); return; }
     const bi = ev.target.closest('[data-eq-item]');
     if (bi) { ev.stopPropagation(); selecionar(bi.getAttribute('data-eq-item')); }
   });
+  // coordenadas do palco (a TV pode estar em escala: o palco tem clientWidth × clientHeight)
+  function noPalco(ev) {
+    const r = palco.getBoundingClientRect(), k = palco.clientWidth / Math.max(r.width, 1);
+    return { x: (ev.clientX - r.left) * k, y: (ev.clientY - r.top) * k };
+  }
+  function alvoMaisPerto(m, raio) {
+    let melhor = null, dMelhor = raio;
+    for (const id of Object.keys(pontos)) pontos[id].pts.forEach((v, k) => {
+      const s = telaDe(v); if (!s) return;
+      const d = Math.hypot(s.x - m.x, s.y - m.y); if (d < dMelhor) { dMelhor = d; melhor = { id, k }; }
+    });
+    return melhor;
+  }
   let apertou = null;
   ren.domElement.addEventListener('pointerdown', (ev) => { apertou = { x: ev.clientX, y: ev.clientY }; ctl.autoRotate = false; });
   ren.domElement.addEventListener('pointerup', (ev) => {
     if (!apertou) return;
     const mov = Math.hypot(ev.clientX - apertou.x, ev.clientY - apertou.y); apertou = null;
     if (mov > 5) { est.vista = null; pintarBotoes(); return; }
-    const r = ren.domElement.getBoundingClientRect(), esc2 = palco.clientWidth / Math.max(r.width, 1);
-    const mx = (ev.clientX - r.left) * esc2, my = (ev.clientY - r.top) * esc2;
-    let melhor = null, dMelhor = 26;
-    for (const id of Object.keys(pontos)) for (const v of pontos[id].pts) {
-      const s = telaDe(v); if (!s) continue;
-      const d = Math.hypot(s.x - mx, s.y - my); if (d < dMelhor) { dMelhor = d; melhor = id; }
-    }
-    if (melhor) selecionar(melhor);
+    if (est.ajustar) return;
+    const a = alvoMaisPerto(noPalco(ev), 26);
+    if (a) selecionar(a.id);
   });
   ctl.addEventListener('start', () => { voo = null; });
+
+  // ── AJUSTAR: arrastar a placa (rótulo) e o alvo do sensor ──
+  // O alvo cai na peça que está sob o dedo (motor, painel, banco, roda…); sem peça, na lataria; sem nada, fica na mesma
+  // distância da câmera. A placa fica no plano de frente para a câmera que passa pelo sensor dela.
+  const ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
+  const lataria = [], pecasAlvo = [];
+  celta.grupo.traverse((o) => {
+    if (!o.isMesh || o.material === celta.materiais.casca) return;
+    if (Array.isArray(o.material)) lataria.push(o); else pecasAlvo.push(o);
+  });
+  function raioDaTela(m) {
+    ndc.set((m.x / palco.clientWidth) * 2 - 1, -((m.y / palco.clientHeight) * 2 - 1));
+    ray.setFromCamera(ndc, cam);
+    return ray;
+  }
+  function noPlanoDaCamera(m, pontoCarro) {
+    const w = celta.corpo.localToWorld(pontoCarro.clone());
+    const normal = cam.getWorldDirection(new THREE.Vector3());
+    const plano = new THREE.Plane().setFromNormalAndCoplanarPoint(normal, w);
+    const hit = raioDaTela(m).ray.intersectPlane(plano, new THREE.Vector3());
+    return hit ? celta.corpo.worldToLocal(hit) : null;
+  }
+  function pontoNoCarro(m, atual) {
+    raioDaTela(m);
+    const h = ray.intersectObjects(pecasAlvo, false)[0] || ray.intersectObjects(lataria, false)[0];
+    return h ? celta.corpo.worldToLocal(h.point.clone()) : noPlanoDaCamera(m, atual);
+  }
+  function ajustar(liga) {
+    est.ajustar = !!liga; est.arr = null;
+    if (est.ajustar) { est.sel = null; est.ultimoLista = ''; est.ultimoCard = ''; salvoTxt = ''; pintarHtml(); }
+    palco.classList.toggle('ajustando', est.ajustar);
+    pintarBotoes(); pintarAjuste();
+  }
+  function pintarAjuste() {
+    ajusteEl.hidden = !est.ajustar;
+    if (est.ajustar) {
+      const t = salvoTxt || 'O que você soltar fica gravado e vale também no app da Apple TV.';
+      ajusteEl.style.maxWidth = Math.max(320, palco.clientWidth - 24) + 'px';
+      if (ajusteSt.textContent !== t) ajusteSt.textContent = t;
+      dica.hidden = true;
+    } else dica.hidden = !card.hidden;
+  }
+  let semClique = false;
+  // captura no palco: chega ANTES do giro da câmera (OrbitControls), que fica parado enquanto se arrasta
+  palco.addEventListener('pointerdown', (ev) => {
+    if (!est.ajustar || ev.button !== 0) return;
+    const m = noPalco(ev);
+    const rot = ev.target.closest('.eq-rot');
+    if (rot) {
+      const id = rot.getAttribute('data-eq-item'), p = pontos[id]; if (!p) return;
+      const r = p.posRot || { x: 0, y: 0 };
+      est.arr = { tipo: 'placa', id, ox: m.x - r.x, oy: m.y - r.y, x: r.x, y: r.y, x0: m.x, y0: m.y, moveu: false, ptr: ev.pointerId };
+    } else if (ev.target === ren.domElement) {
+      const a = alvoMaisPerto(m, 18); if (!a) return;
+      est.arr = { tipo: 'ponto', id: a.id, k: a.k, x0: m.x, y0: m.y, moveu: false, ptr: ev.pointerId };
+    } else return;
+    ctl.enabled = false;
+    ev.stopPropagation(); ev.preventDefault();
+  }, true);
+  win.addEventListener('pointermove', (ev) => {
+    const a = est.arr; if (!a || ev.pointerId !== a.ptr) return;
+    const m = noPalco(ev);
+    if (!a.moveu && Math.hypot(m.x - a.x0, m.y - a.y0) < 4) return;
+    a.moveu = true;
+    if (a.tipo === 'placa') { a.x = m.x - a.ox; a.y = m.y - a.oy; }
+    else {
+      const p = pontos[a.id], v = pontoNoCarro(m, p.pts[a.k]);
+      if (v) { p.pts[a.k].copy(v); p.marcas[a.k].brilho.position.copy(v); }
+    }
+    ev.preventDefault();
+  });
+  win.addEventListener('pointerup', (ev) => {
+    const a = est.arr; if (!a || ev.pointerId !== a.ptr) return;
+    ctl.enabled = true;
+    if (!a.moveu) { est.arr = null; return; }
+    semClique = true; win.setTimeout(() => { semClique = false; }, 0);   // o soltar não vira clique de escolher
+    if (a.tipo === 'ponto') {
+      const p = pontos[a.id];
+      lay.pontos[a.id] = p.pts.map((v) => [r3(v.x), r3(v.y), r3(v.z)]);
+      if (est.pacote) refazerFluxo(est.pacote);
+    } else {
+      // congela TODAS as placas de agora (senão as automáticas se rearrumam em volta da que ele soltou) e aplica o arrasto
+      for (const id of Object.keys(pontos)) {
+        const p = pontos[id];
+        if (id === a.id || lay.placas[id] || !p.posRot || p.rot.style.display === 'none') continue;
+        const c = noPlanoDaCamera({ x: p.posRot.x + p.posRot.w / 2, y: p.posRot.y + p.posRot.h / 2 }, p.pts[0]);
+        if (c) lay.placas[id] = [r3(c.x), r3(c.y), r3(c.z)];
+      }
+      const p = pontos[a.id], w = p.posRot ? p.posRot.w : 120, h = p.posRot ? p.posRot.h : 30;
+      const c = noPlanoDaCamera({ x: a.x + w / 2, y: a.y + h / 2 }, p.pts[0]);
+      if (c) lay.placas[a.id] = [r3(c.x), r3(c.y), r3(c.z)];
+    }
+    est.arr = null;
+    salvarLayout();
+  });
 
   // ── projeção ──
   const tmp = new THREE.Vector3();
@@ -461,6 +669,7 @@ function montar(THREE, win) {
   function pintarBotoes() {
     raiz.querySelectorAll('[data-eq-vista]').forEach((b) => b.setAttribute('aria-pressed', String(b.getAttribute('data-eq-vista') === est.vista)));
     raiz.querySelectorAll('[data-eq-camada]').forEach((b) => b.setAttribute('aria-pressed', String(!!est.camadas[b.getAttribute('data-eq-camada')])));
+    raiz.querySelector('[data-eq-ajustar]').setAttribute('aria-pressed', String(est.ajustar));
   }
   function pintarHtml() {
     const pac = est.pacote; if (!pac) return;
@@ -468,9 +677,15 @@ function montar(THREE, win) {
     const cab = ['ok', 'parado', 'aguardando', 'fora'].map((k) =>
       '<button type="button" data-eq-filtro="' + k + '" aria-pressed="' + (est.filtro === k) + '"><i class="d est-' + k + '"></i><b>' + c[k] + '</b>' + NOME_ESTADO[k] + '</button>').join('');
     if (cab !== est.ultimoCab) { cont.innerHTML = cab; est.ultimoCab = cab; }
-    const s = 'Celta P1 Fast · ' + pac.total + ' equipamentos instalados · ' + (pac.replay ? 'REPLAY: status da gravação que está tocando' : 'status pelo dado que chega agora') + ' · posições no desenho aproximadas';
+    // a frase do que importa agora (casa única: o cérebro dos equipamentos) no lugar do subtítulo
+    const rs = pac.resumo || { nivel: 'fraco', texto: '' };
+    const s = rs.texto + (pac.replay ? ' · REPLAY: status da gravação que está tocando' : '');
     if (sub.textContent !== s) sub.textContent = s;
-    const l = '<div class="rot">Status por equipamento</div>' + pac.itens.map((it) =>
+    const cls = 'tvv-sub niv-' + rs.nivel;
+    if (sub.className !== cls) sub.className = cls;
+    // a lista na ordem de atenção do cérebro (quem parou primeiro)
+    const ordem = (pac.ordem || pac.itens.map((i) => i.id)).map((id) => pac.itens.find((i) => i.id === id)).filter(Boolean);
+    const l = '<div class="rot">Status por equipamento</div>' + ordem.map((it) =>
       '<button type="button" class="eq-item' + (est.sel === it.id ? ' sel' : '') + (est.filtro && est.filtro !== it.estado ? ' apagado' : '') + '" data-eq-item="' + it.id + '">' +
       '<i class="d est-' + it.estado + '"></i><span class="n"><b>' + esc(it.nome) + '</b><em class="est-' + it.estado + '">' + esc(it.estadoTexto) + '</em></span>' +
       '<span class="v">' + valorPrincipal(it) + '</span></button>').join('');
@@ -487,36 +702,62 @@ function montar(THREE, win) {
       if (it.caminho) h += '<div class="cam"><span>CAMINHO DO DADO</span>' + esc(it.caminho) + '</div>';
       if (it.detalhe) h += '<div class="det">' + esc(it.detalhe) + '</div>';
     }
-    if (h !== est.ultimoCard) { card.innerHTML = h; card.hidden = !h; dica.hidden = !!h; est.ultimoCard = h; }
+    if (h !== est.ultimoCard) { card.innerHTML = h; card.hidden = !h; dica.hidden = !!h || est.ajustar; est.ultimoCard = h; }
   }
 
-  // ── rótulos em duas colunas, uma de cada lado do carro (21/11: soltos sobre o desenho eles se encavalavam) ──
-  // Cada coluna fica encostada no contorno do carro na tela (caixa do carro projetada), em ordem de altura do ponto;
-  // a linha liga o ponto à borda do rótulo. A coluna da esquerda para acima do cartão; a da direita, acima da força G.
+  // ── placas: em duas colunas, uma de cada lado do carro (21/11: soltas sobre o desenho elas se encavalavam), MENOS as que
+  // ele colocou à mão (lay.placas: um ponto no espaço do carro, a placa centrada nele). Cada coluna fica encostada no
+  // contorno do carro na tela (caixa do carro projetada), em ordem de altura do ponto; a linha liga o alvo à borda da placa.
+  // A coluna da esquerda para acima do cartão; a da direita, acima da força G. O ALVO de cada sensor aparece sempre.
   const caixaCarro = new THREE.Box3().setFromObject(celta.grupo);
   const cantos = [];
   for (const x of [caixaCarro.min.x, caixaCarro.max.x]) for (const y of [caixaCarro.min.y, caixaCarro.max.y]) for (const z of [caixaCarro.min.z, caixaCarro.max.z]) cantos.push(new THREE.Vector3(x, y, z));
-  const tmpC = new THREE.Vector3();
+  const tmpC = new THREE.Vector3(), tmpP = new THREE.Vector3();
   function contornoNaTela() {
     let a = Infinity, b = -Infinity;
     for (const c of cantos) { tmpC.copy(c).project(cam); if (tmpC.z > 1) continue; const x = (tmpC.x + 1) / 2 * palco.clientWidth; a = Math.min(a, x); b = Math.max(b, x); }
     return isFinite(a) ? { esq: a, dir: b } : { esq: palco.clientWidth * 0.3, dir: palco.clientWidth * 0.7 };
   }
   const MARGEM = 14, FOLGA = 26, VAO = 6, TOPO = 60;
+  const attr = (el, k, v) => { if (el.getAttribute(k) !== v) el.setAttribute(k, v); };
+  function linha(ln, s, x2, y2, cls) {
+    attr(ln, 'visibility', 'visible'); attr(ln, 'class', cls);
+    attr(ln, 'x1', s.x.toFixed(1)); attr(ln, 'y1', s.y.toFixed(1)); attr(ln, 'x2', x2.toFixed(1)); attr(ln, 'y2', y2.toFixed(1));
+  }
   function pintarRotulos() {
     const mostrar = est.camadas.rotulos, W = palco.clientWidth, H = palco.clientHeight;
-    const vis = [];
+    const vis = [], fixos = [];
     for (const id of Object.keys(pontos)) {
       const p = pontos[id], it = est.pacote && est.pacote.itens.find((x) => x.id === id);
       if (!it) continue;
-      const s = mostrar || id === est.sel ? telaDe(p.pts[0]) : null;
-      if (!s || s.x < -40 || s.y < -40 || s.x > W + 40 || s.y > H + 40) { p.rot.style.display = 'none'; p.ln.setAttribute('visibility', 'hidden'); continue; }
+      const apagado = !!(est.filtro && est.filtro !== it.estado);
+      // alvos (sempre, um por ponto do sensor)
+      p.sTela = p.pts.map((v) => telaDe(v));
+      p.mk.forEach((g, k) => {
+        const s = p.sTela[k];
+        if (!s || s.x < -20 || s.y < -20 || s.x > W + 20 || s.y > H + 20) { attr(g, 'visibility', 'hidden'); return; }
+        attr(g, 'visibility', 'visible');
+        attr(g, 'transform', 'translate(' + s.x.toFixed(1) + ' ' + s.y.toFixed(1) + ')');
+        const arr = est.arr && est.arr.tipo === 'ponto' && est.arr.id === id && est.arr.k === k;
+        attr(g, 'class', 'eq-mk est-' + it.estado + (id === est.sel ? ' sel' : '') + (apagado ? ' apagado' : '') + (est.ajustar ? ' aj' : '') + (arr ? ' arr' : ''));
+      });
+      const s = mostrar || id === est.sel || est.ajustar ? p.sTela[0] : null;
+      if (!s || s.x < -40 || s.y < -40 || s.x > W + 40 || s.y > H + 40) {
+        p.rot.style.display = 'none'; p.posRot = null; p.lns.forEach((ln) => attr(ln, 'visibility', 'hidden')); continue;
+      }
       const html = '<i class="d est-' + it.estado + '"></i><span><b>' + esc(it.curto) + '</b><em class="est-' + it.estado + '">' + esc(NOME_ESTADO[it.estado]) + '</em></span>';
       if (html !== p.rotHtml) { p.rot.innerHTML = html; p.rotHtml = html; }
       p.rot.style.display = '';
-      p.rot.classList.toggle('sel', id === est.sel);
-      p.rot.classList.toggle('apagado', !!(est.filtro && est.filtro !== it.estado));
-      vis.push({ p, s, w: p.rot.offsetWidth || 120, h: p.rot.offsetHeight || 30 });
+      const arrPlaca = est.arr && est.arr.tipo === 'placa' && est.arr.id === id;
+      const cls = 'eq-rot est-' + it.estado + (id === est.sel ? ' sel' : '') + (apagado ? ' apagado' : '') + (est.ajustar ? ' aj' : '') + (arrPlaca ? ' arr' : '');
+      if (cls !== p.rotCls) { p.rot.className = cls; p.rotCls = cls; }
+      const v = { p, s, w: p.rot.offsetWidth || 120, h: p.rot.offsetHeight || 30, cl: 'est-' + it.estado + (apagado ? ' apagado' : '') };
+      if (arrPlaca && est.arr.moveu) fixos.push(Object.assign(v, { x: est.arr.x, y: est.arr.y }));
+      else if (lay.placas[id]) {
+        const q = lay.placas[id], a = telaDe(tmpP.set(q[0], q[1], q[2]));
+        if (!a) { p.rot.style.display = 'none'; p.posRot = null; p.lns.forEach((ln) => attr(ln, 'visibility', 'hidden')); continue; }
+        fixos.push(Object.assign(v, { x: a.x - v.w / 2, y: a.y - v.h / 2 }));
+      } else vis.push(v);
     }
     const ctr = contornoNaTela(), meio = (ctr.esq + ctr.dir) / 2;
     vis.sort((a, b) => a.s.x - b.s.x);
@@ -527,6 +768,19 @@ function montar(THREE, win) {
     const fundoDir = gEl.hidden ? H - 10 : H - gEl.offsetHeight - 22;
     coluna(esq, true, ctr.esq - FOLGA, fundoEsq, W);
     coluna(dir, false, ctr.dir + FOLGA, fundoDir, W);
+    for (const v of fixos) colocar(v, v.x, v.y);
+  }
+  // põe a placa em (x, y) e liga cada alvo do sensor ao ponto mais perto da borda dela
+  function colocar(v, x, y) {
+    v.p.rot.style.transform = 'translate(' + x.toFixed(1) + 'px,' + y.toFixed(1) + 'px)';
+    v.p.posRot = { x, y, w: v.w, h: v.h };
+    v.p.lns.forEach((ln, k) => {
+      const s = v.p.sTela[k];
+      if (!s) { attr(ln, 'visibility', 'hidden'); return; }
+      const bx = Math.max(x, Math.min(x + v.w, s.x)), by = Math.max(y, Math.min(y + v.h, s.y));
+      if (Math.hypot(bx - s.x, by - s.y) < 12) { attr(ln, 'visibility', 'hidden'); return; }
+      linha(ln, s, bx, by, v.cl);
+    });
   }
   function coluna(lista, aEsquerda, borda, fundo, W) {
     if (!lista.length) return;
@@ -539,14 +793,7 @@ function montar(THREE, win) {
     let lim = fundo;
     for (let i = lista.length - 1; i >= 0; i--) { if (ys[i] + lista[i].h > lim) ys[i] = lim - lista[i].h; lim = ys[i] - VAO; }
     for (let i = 0; i < lista.length; i++) if (ys[i] < TOPO) ys[i] = TOPO + i * (lista[i].h + VAO);
-    lista.forEach((v, i) => {
-      const x = aEsquerda ? xCol + larg - v.w : xCol, yy = ys[i];
-      v.p.rot.style.transform = 'translate(' + x.toFixed(1) + 'px,' + yy.toFixed(1) + 'px)';
-      v.p.ln.setAttribute('visibility', 'visible');
-      v.p.ln.setAttribute('x1', v.s.x.toFixed(1)); v.p.ln.setAttribute('y1', v.s.y.toFixed(1));
-      v.p.ln.setAttribute('x2', (aEsquerda ? x + v.w : x).toFixed(1)); v.p.ln.setAttribute('y2', (yy + v.h / 2).toFixed(1));
-      v.p.rot.dataset.lado = aEsquerda ? 'esq' : 'dir';
-    });
+    lista.forEach((v, i) => colocar(v, aEsquerda ? xCol + larg - v.w : xCol, ys[i]));
   }
 
   // ── laço de desenho ──
@@ -583,12 +830,8 @@ function montar(THREE, win) {
       cam.position.lerpVectors(voo.de, voo.para, e); ctl.target.lerpVectors(voo.alvoDe, voo.alvoPara, e);
       if (f >= 1) voo = null;
     }
-    ctl.autoRotate = !!est.camadas.girar && !voo;
+    ctl.autoRotate = !!est.camadas.girar && !voo && !est.ajustar;
     ctl.update();
-    // raio-x: camada, vista de motor, ou equipamento de dentro escolhido
-    const vistaRx = est.vista && (VISTAS.find((v) => v.id === est.vista) || {}).raioX;
-    const querRx = raioXPedido || vistaRx || (est.sel && !externo(est.sel)) ? 1 : 0;
-    if (Math.abs(raioXAtual - querRx) > 0.001) { raioXAtual += (querRx - raioXAtual) * Math.min(1, dt * 6); if (Math.abs(raioXAtual - querRx) < 0.01) raioXAtual = querRx; celta.raioX(raioXAtual); }
     // dado ao vivo: rodas, inclinação, força G
     const gps = pac && pac.itens.find((x) => x.id === 'gps'), acc = pac && pac.itens.find((x) => x.id === 'acelerometro');
     const kmh = gps && gps.estado === 'ok' ? (gps.valores.find((v) => v.chave === 'kmh') || {}).valor : null;
@@ -613,21 +856,17 @@ function montar(THREE, win) {
     }
     if (temG) { gEl.hidden = false; const h = '<span>FORÇA G</span>' + 'frente/trás <b>' + numBR(gl, 2) + '</b> lateral <b>' + numBR(ga, 2) + '</b>'; if (gEl.innerHTML !== h) gEl.innerHTML = h; }
     else gEl.hidden = true;
-    // pontos de status (pulsam quando transmitem)
+    // brilho dos pontos (pulsa quando transmite; o alvo nítido é desenhado na tela, em pintarRotulos)
     const pulso = 0.5 + 0.5 * Math.sin(t / 1000 * Math.PI * 2 * 1.1);
     if (pac) for (const it of pac.itens) {
       const p = pontos[it.id]; if (!p) continue;
       const apagado = est.filtro && est.filtro !== it.estado;
-      const cor = CORES[it.estado];
       for (const m of p.marcas) {
-        m.nucleo.material.color.setHex(cor); m.brilho.material.color.setHex(cor);
-        m.nucleo.material.map = it.estado === 'fora' ? TX.anel : TX.ponto;
+        m.brilho.material.color.setHex(CORES[it.estado]);
         const base = est.sel === it.id ? 1.25 : 1;
-        m.nucleo.scale.setScalar(0.052 * base);
-        const b = it.estado === 'ok' ? 0.13 + 0.11 * pulso : it.estado === 'parado' ? 0.15 * (0.6 + 0.4 * Math.round(pulso)) : it.estado === 'aguardando' ? 0.10 : 0.0;
-        m.brilho.scale.setScalar(b * base);
-        m.brilho.material.opacity = apagado ? 0.08 : it.estado === 'aguardando' ? 0.45 : 0.95;
-        m.nucleo.material.opacity = apagado ? 0.2 : 1;
+        const b = it.estado === 'ok' ? 0.16 + 0.12 * pulso : it.estado === 'parado' ? 0.2 * (0.6 + 0.4 * Math.round(pulso)) : it.estado === 'aguardando' ? 0.09 : 0.0;
+        m.brilho.scale.setScalar(Math.max(0.0001, b * base));
+        m.brilho.material.opacity = apagado ? 0.08 : it.estado === 'aguardando' ? 0.4 : 0.95;
       }
     }
     const pSel = est.sel && pontos[est.sel];
@@ -663,14 +902,18 @@ function montar(THREE, win) {
 
   irVista('3d', true);
   pintarBotoes();
-  celta.raioX(0);
+  celta.raioX(1);   // SEMPRE raio-X (21/11)
   return {
     mostrar,
     parar() { rodando = false; },
     /** Estado para as provas: o que está escolhido, a visão e as camadas. */
-    estado: () => ({ sel: est.sel, vista: est.vista, filtro: est.filtro, camadas: Object.assign({}, est.camadas), rodando, raioX: raioXAtual,
+    estado: () => ({ sel: est.sel, vista: est.vista, filtro: est.filtro, camadas: Object.assign({}, est.camadas), rodando, raioX: celta.raioXAtual(),
+      ajustar: est.ajustar, layout: JSON.parse(JSON.stringify(lay)),
       rodas: +angRodas.toFixed(3), ritmo: +ritmo.valor.toFixed(2), g: gNucleo.visible ? [+gNucleo.position.x.toFixed(3), +gNucleo.position.z.toFixed(3)] : null }),
-    irVista, selecionar,
+    irVista, selecionar, ajustar,
+    /** Para as provas: onde cada alvo e cada placa caem na tela agora (pixels do palco). */
+    tela: () => Object.fromEntries(Object.keys(pontos).map((id) => [id, { alvos: (pontos[id].sTela || []).map((q) => (q ? [Math.round(q.x), Math.round(q.y)] : null)),
+      placa: pontos[id].posRot ? [Math.round(pontos[id].posRot.x), Math.round(pontos[id].posRot.y), Math.round(pontos[id].posRot.w), Math.round(pontos[id].posRot.h)] : null }])),
   };
 }
 

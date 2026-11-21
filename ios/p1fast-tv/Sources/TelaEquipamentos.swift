@@ -34,6 +34,11 @@ struct IndiceCelta: Decodable {
     struct Vista: Decodable { let id: String; let nome: String; let pos: [Double]; let alvo: [Double]; let raioX: Bool? }
     struct Camada: Decodable { let id: String; let nome: String; let inicial: Bool }
     struct Desenho: Decodable { let gRaio: Double; let centro: [Double]; let noCanal: [Double]; let fov: Double; let aspectoRef: Double }
+    /// RAIOX de celta-3d.js (21/11: o carro é SEMPRE raio-X): casca = contorno aceso da lataria; o resto = quanto se vê por baixo.
+    struct RaioX: Decodable {
+        let casca: String; let base: Double; let borda: Double; let expoente: Double
+        let pintura: Double; let vidro: Double; let escuro: Double; let luzes: Double
+    }
     let binario: Binario
     let partes: [Parte]
     let materiais: [String: Material]
@@ -44,6 +49,21 @@ struct IndiceCelta: Decodable {
     let cores: [String: [Double]]
     let nomeEstado: [String: String]
     let desenho: Desenho
+    let raioX: RaioX
+}
+
+/// Posições que ele ajustou na TV web (modo AJUSTAR, 21/11) — o MESMO arquivo web/command-box/layout-equipamentos.json,
+/// levado como recurso (project.yml). Metros no espaço do carro. Sem arquivo ou fora do formato = desenho original.
+struct LayoutEquipamentos: Decodable {
+    let pontos: [String: [[Double]]]
+    let placas: [String: [Double]]
+    static func carregar() -> LayoutEquipamentos? {
+        guard let u = Bundle.main.url(forResource: "layout-equipamentos", withExtension: "json"),
+              let l = try? JSONDecoder().decode(LayoutEquipamentos.self, from: Data(contentsOf: u)) else { return nil }
+        let xyz = { (v: [Double]) in v.count == 3 && v.allSatisfy { $0.isFinite && abs($0) <= 6 } }
+        guard l.pontos.values.allSatisfy({ !$0.isEmpty && $0.count <= 8 && $0.allSatisfy(xyz) }), l.placas.values.allSatisfy(xyz) else { return nil }
+        return l
+    }
 }
 
 // MARK: - cores da tela (CSS_COR de equipamentos-3d.js)
@@ -71,7 +91,8 @@ final class DiretorEquipamentos: ObservableObject {
     static let compartilhado = DiretorEquipamentos()
 
     // o que a tela SwiftUI desenha por cima do 3D
-    @Published private(set) var projetados: [String: CGPoint] = [:]   // primeiro ponto de cada equipamento, em pontos da vista 3D
+    @Published private(set) var projetados: [String: [CGPoint?]] = [:]   // cada ponto de cada equipamento, em pontos da vista 3D
+    @Published private(set) var placasTela: [String: CGPoint] = [:]       // centro das placas que ele colocou à mão (layout)
     @Published private(set) var contorno: (esq: CGFloat, dir: CGFloat)? = nil
     @Published private(set) var sel: String?
     @Published private(set) var filtro: String?
@@ -88,6 +109,9 @@ final class DiretorEquipamentos: ObservableObject {
     private var materiais: [String: SCNMaterial] = [:]
     private var opacidadeBase: [String: CGFloat] = [:]
     private var lataria: [SCNNode] = []
+    private var casca: [SCNNode] = []
+    private var nosPorMaterial: [String: [SCNNode]] = [:]
+    private let layout = LayoutEquipamentos.carregar()
     private var cantos: [SCNVector3] = []
 
     // força G, nó do canal, pontos e fluxo
@@ -96,7 +120,7 @@ final class DiretorEquipamentos: ObservableObject {
     private let noGrupo = SCNNode(), noNucleo = SCNNode(), noBrilho = SCNNode()
     private let pontosGrupo = SCNNode(), fluxoGrupo = SCNNode()
     private let mira = SCNNode(), miraPlano = SCNNode()
-    private struct Marca { let brilho: SCNNode; let nucleo: SCNNode }
+    private struct Marca { let brilho: SCNNode }
     private struct Ponto { var pts: [SIMD3<Float>]; var marcas: [Marca]; var fluxo: Fluxo? }
     private struct Fluxo { var curva: [SIMD3<Float>]; var comprimentos: [Float]; var gotas: [(no: SCNNode, f: Float)] }
     private var pontos: [String: Ponto] = [:]
@@ -193,6 +217,29 @@ final class DiretorEquipamentos: ObservableObject {
         return m
     }
 
+    /// Casca do raio-X: brilho que cresce na borda, a = (base + borda·(1 − |n·v|)^expoente), somado à cena (o shader da web).
+    /// Cor dada LINEAR: o SceneKit converte para sRGB na saída, e a web escreve a cor direto (ShaderMaterial sem conversão).
+    static func materialCasca(_ r: IndiceCelta.RaioX) -> SCNMaterial {
+        let m = SCNMaterial()
+        m.lightingModel = .constant
+        m.diffuse.contents = UIColor.black
+        m.writesToDepthBuffer = false
+        m.blendMode = .add
+        let h = r.casca.dropFirst()
+        let c = stride(from: 0, to: 6, by: 2).map { i -> Double in
+            let ini = h.index(h.startIndex, offsetBy: i)
+            return Double(Int(h[ini..<h.index(ini, offsetBy: 2)], radix: 16) ?? 0) / 255
+        }
+        let lin = c.map { $0 <= 0.04045 ? $0 / 12.92 : pow(($0 + 0.055) / 1.055, 2.4) }   // sRGB do índice → linear
+        let f = { (x: Double) in String(format: "%.5f", x) }
+        m.shaderModifiers = [.fragment: """
+        float r = pow(1.0 - abs(dot(normalize(_surface.normal), normalize(_surface.view))), \(f(r.expoente)));
+        float a = \(f(r.base)) + \(f(r.borda)) * r;
+        _output.color = float4(float3(\(f(lin[0])), \(f(lin[1])), \(f(lin[2]))) * a, a);
+        """]
+        return m
+    }
+
     // ── montagem ──
 
     private func montar() throws {
@@ -231,6 +278,7 @@ final class DiretorEquipamentos: ObservableObject {
             let no = SCNNode(geometry: geo)
             no.name = p.material + "·" + p.camada
             porGrupo[p.grupo, default: []].append(no)
+            nosPorMaterial[p.material, default: []].append(no)
             if p.camada == "lataria" { lataria.append(no) }
         }
         cena.rootNode.addChildNode(grupo)
@@ -248,6 +296,18 @@ final class DiretorEquipamentos: ObservableObject {
             rodas.append((gira, Float(r.lado)))
         }
         let (mn, mx) = grupo.boundingBox
+        // casca do raio-X: a MESMA lataria, só o contorno aceso (RAIOX), somada à cena por cima — como a web (celta-3d.js)
+        let fantasma = Self.materialCasca(ind.raioX)
+        for n in lataria {
+            guard let g = n.geometry?.copy() as? SCNGeometry else { continue }
+            g.materials = [fantasma]
+            let c = SCNNode(geometry: g)
+            c.name = "casca"
+            c.renderingOrder = 3
+            c.castsShadow = false
+            corpo.addChildNode(c)
+            casca.append(c)
+        }
         for x in [mn.x, mx.x] { for y in [mn.y, mx.y] { for z in [mn.z, mx.z] { cantos.append(SCNVector3(x, y, z)) } } }
 
         texturas()
@@ -273,6 +333,9 @@ final class DiretorEquipamentos: ObservableObject {
         camNo.camera = cam
         cena.rootNode.addChildNode(camNo)
         irVista("3d", imediato: true)
+        // raio-X aplicado ANTES do 1º desenho (21/11, foto app-rx-1p.png: aplicado só no quadro, o carro saiu opaco e sem casca)
+        raioXAtual = 1
+        aplicarRaioX(1)
     }
 
     private func material(_ m: IndiceCelta.Material) -> SCNMaterial {
@@ -560,13 +623,16 @@ final class DiretorEquipamentos: ObservableObject {
 
     private func garantirPontos(_ pac: Equipamentos) {
         for it in pac.itens where pontos[it.id] == nil {
-            var p = Ponto(pts: it.onde3d.map { v3($0) }, marcas: [], fluxo: nil)
+            // o lugar que ele ajustou na TV web (layout), se tiver o mesmo número de pontos; senão o do desenho
+            let aj = layout?.pontos[it.id]
+            let base = aj != nil && aj!.count == it.onde3d.count ? aj! : it.onde3d
+            var p = Ponto(pts: base.map { v3($0) }, marcas: [], fluxo: nil)
             for v in p.pts {
+                // o brilho 3D pulsa quando transmite; o ALVO nítido é desenhado na tela (RotulosEquipamentos), como na web
                 let brilho = sprite(tx["brilho"], cor: .white, aditivo: true, ordem: 20, escala: 0.1)
-                let nucleo = sprite(tx["ponto"], cor: .white, aditivo: false, ordem: 21, escala: 0.052)
-                brilho.simdPosition = v; nucleo.simdPosition = v
-                pontosGrupo.addChildNode(brilho); pontosGrupo.addChildNode(nucleo)
-                p.marcas.append(Marca(brilho: brilho, nucleo: nucleo))
+                brilho.simdPosition = v
+                pontosGrupo.addChildNode(brilho)
+                p.marcas.append(Marca(brilho: brilho))
             }
             pontos[it.id] = p
             ordem.append(it.id)
@@ -793,16 +859,8 @@ final class DiretorEquipamentos: ObservableObject {
             let alvo = a >= ref ? fov : 2 * atan(tan(fov * .pi / 360) * (ref / a)) * 180 / .pi
             if abs(Double(c.fieldOfView) - alvo) > 0.01 { c.fieldOfView = CGFloat(alvo) }
         }
-        // raio-X: camada, vista de motor/cabine, ou equipamento de dentro escolhido
-        let vistaRx = vista.flatMap { id in ind.vistas.first { $0.id == id }?.raioX } ?? false
-        let externo = sel == "pneus" || sel == "camera"
-        let querRx: Float = (camadas["raioX"] == true || vistaRx || (sel != nil && !externo)) ? 1 : 0
-        if raioXAtual < 0 { raioXAtual = querRx; aplicarRaioX(querRx) }
-        else if abs(raioXAtual - querRx) > 0.001 {
-            raioXAtual += (querRx - raioXAtual) * min(1, dt * 6)
-            if abs(raioXAtual - querRx) < 0.01 { raioXAtual = querRx }
-            aplicarRaioX(raioXAtual)
-        }
+        // raio-X SEMPRE (21/11: «vamos usar somente com o raio x»)
+        if raioXAtual < 1 { raioXAtual = 1; aplicarRaioX(1) }
         // dado ao vivo: rodas, inclinação, força G
         let pac = pacote
         let gps = pac?.itens.first(where: { $0.id == "gps" })
@@ -847,19 +905,13 @@ final class DiretorEquipamentos: ObservableObject {
                 if ultimoEstado[it.id] != it.estado {
                     ultimoEstado[it.id] = it.estado
                     let cor = Self.corLinear(ind.cores[it.estado] ?? [1, 1, 1])
-                    for m in p.marcas {
-                        m.nucleo.geometry?.firstMaterial?.multiply.contents = cor
-                        m.nucleo.geometry?.firstMaterial?.diffuse.contents = it.estado == "fora" ? tx["anel"] : tx["ponto"]
-                        m.brilho.geometry?.firstMaterial?.multiply.contents = cor
-                    }
+                    for m in p.marcas { m.brilho.geometry?.firstMaterial?.multiply.contents = cor }
                 }
                 let base: Float = sel == it.id ? 1.25 : 1
-                let b: Float = it.estado == "ok" ? 0.13 + 0.11 * pulso : it.estado == "parado" ? 0.15 * (0.6 + 0.4 * pulso.rounded()) : it.estado == "aguardando" ? 0.10 : 0
+                let b: Float = it.estado == "ok" ? 0.16 + 0.12 * pulso : it.estado == "parado" ? 0.2 * (0.6 + 0.4 * pulso.rounded()) : it.estado == "aguardando" ? 0.09 : 0
                 for m in p.marcas {
-                    m.nucleo.simdScale = SIMD3(repeating: 0.052 * base)
                     m.brilho.simdScale = SIMD3(repeating: max(0.0001, b * base))
-                    m.brilho.opacity = apagado ? 0.08 : it.estado == "aguardando" ? 0.45 : 0.95
-                    m.nucleo.opacity = apagado ? 0.2 : 1
+                    m.brilho.opacity = apagado ? 0.08 : it.estado == "aguardando" ? 0.4 : 0.95
                 }
             }
         }
@@ -887,14 +939,19 @@ final class DiretorEquipamentos: ObservableObject {
         noBrilho.simdScale = SIMD3(repeating: 0.5 / 0.6 + 0.12 / 0.6 * pulso)
         // rótulos: onde cada ponto cai na tela (a tela SwiftUI arruma as duas colunas), ~30 vezes por segundo
         if quadros % 2 == 0 {
-            var novo: [String: CGPoint] = [:]
+            func tela(_ q: SIMD3<Float>) -> CGPoint? {
+                let w = corpo.simdConvertPosition(q, to: nil)
+                let s = v.projectPoint(SCNVector3(w.x, w.y, w.z))
+                return s.z > 0 && s.z < 1 ? CGPoint(x: CGFloat(s.x), y: CGFloat(s.y)) : nil
+            }
+            var novo: [String: [CGPoint?]] = [:], novasPlacas: [String: CGPoint] = [:]
             for id in ordem {
                 guard let p = pontos[id] else { continue }
-                let w = corpo.simdConvertPosition(p.pts[0], to: nil)
-                let s = v.projectPoint(SCNVector3(w.x, w.y, w.z))
-                if s.z > 0 && s.z < 1 { novo[id] = CGPoint(x: CGFloat(s.x), y: CGFloat(s.y)) }
+                novo[id] = p.pts.map(tela)
+                if let q = layout?.placas[id], let c = tela(v3(q)) { novasPlacas[id] = c }
             }
             projetados = novo
+            placasTela = novasPlacas
             var a = CGFloat.infinity, b = -CGFloat.infinity
             for c in cantos {
                 let w = grupo.convertPosition(c, to: nil)
@@ -907,18 +964,22 @@ final class DiretorEquipamentos: ObservableObject {
     }
 
     private func aplicarRaioX(_ f: Float) {
+        guard let r = indice?.raioX else { return }
         let k = CGFloat(max(0, min(1, f)))
-        func lerp(_ a: CGFloat, _ b: CGFloat) -> CGFloat { a + (b - a) * k }
-        for nome in ["pinturaD", "pinturaE", "pinturaTras", "pinturaTopo"] {
-            guard let m = materiais[nome] else { continue }
-            m.transparency = lerp(1, 0.13)
-            m.blendMode = .alpha
-            m.writesToDepthBuffer = k < 0.5
+        func lerp(_ a: CGFloat, _ b: Double) -> CGFloat { a + (CGFloat(b) - a) * k }
+        // A transparência vai na OPACIDADE DO NÓ (o SceneKit desenha o nó na passada transparente, com mistura), não no
+        // SCNMaterial.transparency: a do material não pegou no simulador (21/11). Material fica com a base dele (vidro 0,5).
+        func ver(_ nome: String, _ total: CGFloat, profundidade: Bool) {
+            let base = opacidadeBase[nome] ?? 1
+            if let m = materiais[nome] { m.writesToDepthBuffer = profundidade && base >= 1 }
+            for n in nosPorMaterial[nome] ?? [] { n.opacity = base > 0 ? min(1, total / base) : total }
         }
-        materiais["vidro"]?.transparency = lerp(0.5, 0.08)
-        if let m = materiais["escuro"] { m.transparency = lerp(1, 0.25); m.writesToDepthBuffer = k < 0.5 }
-        for nome in ["farol", "lanterna", "lanternaClara"] { materiais[nome]?.transparency = lerp(1, 0.3) }
+        for nome in ["pinturaD", "pinturaE", "pinturaTras", "pinturaTopo"] { ver(nome, lerp(1, r.pintura), profundidade: k < 0.5) }
+        ver("vidro", lerp(0.5, r.vidro), profundidade: false)
+        ver("escuro", lerp(1, r.escuro), profundidade: k < 0.5)
+        for nome in ["farol", "lanterna", "lanternaClara"] { ver(nome, lerp(1, r.luzes), profundidade: true) }
         for n in lataria { n.castsShadow = k < 0.5 }
+        for c in casca { c.isHidden = k < 0.001; c.opacity = k }
     }
 }
 
@@ -1008,10 +1069,11 @@ struct TelaEquipamentos: View {
         HStack(alignment: .bottom, spacing: 18 * k) {
             VStack(alignment: .leading, spacing: 4 * k) {
                 Text("EQUIPAMENTOS").font(.system(size: 15 * k, weight: .semibold)).tracking(15 * 0.3 * k).foregroundColor(Cor.ouro)
-                Text("Celta P1 Fast · \(p.total) equipamentos instalados · "
-                     + (p.replay ? "REPLAY: status da gravação que está tocando" : "status pelo dado que chega agora")
-                     + " · posições no desenho aproximadas")
-                    .font(.system(size: 12.5 * k)).foregroundColor(Cor.texto2).lineLimit(1).truncationMode(.tail)
+                // a frase do que importa agora (casa única: o cérebro dos equipamentos), na cor do nível
+                Text((p.resumo?.texto ?? "") + (p.replay ? " · REPLAY: status da gravação que está tocando" : ""))
+                    .font(.system(size: 12.5 * k))
+                    .foregroundColor(p.resumo?.nivel == "atencao" ? CorEq.estado("parado") : p.resumo?.nivel == "bom" ? CorEq.estado("ok") : Cor.texto2)
+                    .lineLimit(1).truncationMode(.tail)
             }
             Spacer(minLength: 0)
             HStack(spacing: 6 * k) {
@@ -1119,7 +1181,8 @@ struct TelaEquipamentos: View {
         VStack(alignment: .leading, spacing: 3 * k) {
             Text("STATUS POR EQUIPAMENTO").font(.system(size: 9.5 * k, weight: .semibold)).tracking(9.5 * 0.18 * k).foregroundColor(Cor.texto3)
                 .padding(.top, 2 * k).padding(.bottom, 6 * k)
-            ForEach(p.itens) { it in
+            // na ordem de atenção do cérebro (quem parou primeiro)
+            ForEach((p.ordem ?? p.itens.map(\.id)).compactMap { id in p.itens.first { $0.id == id } }) { it in
                 let s = d.sel == it.id, focado = foco == .item(it.id), apagado = d.filtro != nil && d.filtro != it.estado
                 Button { d.selecionar(it.id) } label: {
                     HStack(spacing: 9 * k) {
@@ -1225,8 +1288,10 @@ struct CartaoEquipamento: View {
     }
 }
 
-/// Rótulos em DUAS COLUNAS, uma de cada lado do carro (a regra da web de 21/11: soltos sobre o desenho eles se encavalavam).
-/// Cada coluna encosta no contorno do carro na tela, em ordem de altura do ponto; a linha liga o ponto à borda do rótulo.
+/// Placas em DUAS COLUNAS, uma de cada lado do carro (a regra da web de 21/11: soltas sobre o desenho elas se encavalavam),
+/// MENOS as que ele colocou à mão na TV web (layout: a placa centrada no ponto dela). Cada coluna encosta no contorno do
+/// carro na tela, em ordem de altura do ponto. O ALVO de cada sensor aparece sempre (21/11: «está ruim de ver o local onde
+/// está o sensor»), ligado à placa por uma linha na cor do status — o mesmo desenho da web (pintarRotulos).
 struct RotulosEquipamentos: View {
     @ObservedObject var d: DiretorEquipamentos
     let pacote: Equipamentos
@@ -1245,12 +1310,13 @@ struct RotulosEquipamentos: View {
     private func arrumar() -> [Pos] {
         let W = tamanho.width, H = tamanho.height
         let mostrar = d.camadas["rotulos"] == true
-        var vis: [Pos] = []
+        var vis: [Pos] = [], fixos: [Pos] = []
         for it in pacote.itens {
-            guard mostrar || it.id == d.sel, let s = d.projetados[it.id] else { continue }
+            guard mostrar || it.id == d.sel, let s0 = d.projetados[it.id]?.first, let s = s0 else { continue }
             if s.x < -40 || s.y < -40 || s.x > W + 40 || s.y > H + 40 { continue }
             let (w, h) = medir(it)
-            vis.append(Pos(id: it.id, s: s, w: w, h: h))
+            if let c = d.placasTela[it.id] { fixos.append(Pos(id: it.id, s: s, w: w, h: h, x: c.x - w / 2, y: c.y - h / 2)) }
+            else { vis.append(Pos(id: it.id, s: s, w: w, h: h)) }
         }
         let ctr = d.contorno ?? (esq: W * 0.3, dir: W * 0.7), meio = (ctr.esq + ctr.dir) / 2
         vis.sort { $0.s.x < $1.s.x }
@@ -1259,7 +1325,23 @@ struct RotulosEquipamentos: View {
         while dir.count - esq.count > 2 { esq.append(dir.removeFirst()) }
         let fundoEsq = d.sel != nil ? H * 0.48 : H - 34 * k
         let fundoDir = d.forcaG != nil ? H - 58 * k : H - 10 * k
-        return coluna(esq, true, ctr.esq - 26 * k, fundoEsq, W) + coluna(dir, false, ctr.dir + 26 * k, fundoDir, W)
+        return coluna(esq, true, ctr.esq - 26 * k, fundoEsq, W) + coluna(dir, false, ctr.dir + 26 * k, fundoDir, W) + fixos
+    }
+
+    /// Cor da linha de cada estado (as da web: verde .62, laranja .70, aguardando .42, sem leitura .26 tracejada).
+    private func corLinha(_ e: String) -> Color {
+        switch e {
+        case "ok": return CorEq.estado("ok").opacity(0.62)
+        case "parado": return CorEq.estado("parado").opacity(0.70)
+        case "aguardando": return Cor.texto1.opacity(0.42)
+        default: return Cor.texto1.opacity(0.26)
+        }
+    }
+
+    /// O ponto da borda da placa mais perto do alvo (nil = o alvo está em cima da placa).
+    private func borda(_ p: Pos, _ s: CGPoint) -> CGPoint? {
+        let b = CGPoint(x: max(p.x, min(p.x + p.w, s.x)), y: max(p.y, min(p.y + p.h, s.y)))
+        return hypot(b.x - s.x, b.y - s.y) < 12 * k ? nil : b
     }
 
     private func coluna(_ l0: [Pos], _ aEsquerda: Bool, _ borda: CGFloat, _ fundo: CGFloat, _ W: CGFloat) -> [Pos] {
@@ -1283,14 +1365,33 @@ struct RotulosEquipamentos: View {
 
     var body: some View {
         let pos = arrumar()
+        let W = tamanho.width, H = tamanho.height
         ZStack(alignment: .topLeading) {
-            Path { c in
-                for p in pos {
-                    c.move(to: p.s)
-                    c.addLine(to: CGPoint(x: p.esq ? p.x + p.w : p.x, y: p.y + p.h / 2))
+            // linhas: de cada alvo do sensor à borda da placa, na cor do status
+            ForEach(pos, id: \.id) { p in
+                if let it = pacote.itens.first(where: { $0.id == p.id }) {
+                    let apagado = d.filtro != nil && d.filtro != it.estado
+                    Path { c in
+                        for q in d.projetados[p.id] ?? [] {
+                            guard let s = q, let b = borda(p, s) else { continue }
+                            c.move(to: s); c.addLine(to: b)
+                        }
+                    }
+                    .stroke(corLinha(it.estado), style: StrokeStyle(lineWidth: 1.25 * k, lineCap: .round, dash: it.estado == "fora" ? [3 * k, 4 * k] : []))
+                    .opacity(apagado ? 0.25 : 1)
                 }
             }
-            .stroke(Cor.texto1.opacity(0.28), lineWidth: 1)
+            // alvos: um por ponto do sensor, sempre
+            ForEach(pacote.itens) { it in
+                let apagado = d.filtro != nil && d.filtro != it.estado
+                ForEach(Array((d.projetados[it.id] ?? []).enumerated()), id: \.offset) { _, q in
+                    if let s = q, s.x > -20, s.y > -20, s.x < W + 20, s.y < H + 20 {
+                        AlvoSensor(estado: it.estado, sel: d.sel == it.id, k: k)
+                            .position(s)
+                            .opacity(apagado ? 0.25 : 1)
+                    }
+                }
+            }
             ForEach(pos, id: \.id) { p in
                 if let it = pacote.itens.first(where: { $0.id == p.id }) {
                     let apagado = d.filtro != nil && d.filtro != it.estado
@@ -1306,13 +1407,29 @@ struct RotulosEquipamentos: View {
                     .padding(.leading, 7 * k).padding(.trailing, 9 * k).padding(.vertical, 4 * k)
                     .frame(width: p.w, height: p.h, alignment: .leading)
                     .background(RoundedRectangle(cornerRadius: 7 * k).fill(Color(red: 6 / 255, green: 8 / 255, blue: 14 / 255).opacity(0.84)))
-                    .overlay(RoundedRectangle(cornerRadius: 7 * k).stroke(d.sel == it.id ? Cor.ouro : Cor.texto1.opacity(0.10), lineWidth: 1))
-                    .opacity(apagado ? 0.28 : 1)
+                    .overlay(RoundedRectangle(cornerRadius: 7 * k).stroke(d.sel == it.id ? Cor.ouro : it.estado == "parado" ? CorEq.estado("parado").opacity(0.55) : Cor.texto1.opacity(0.10), lineWidth: 1))
+                    .opacity(apagado ? 0.28 : it.estado == "fora" ? 0.62 : 1)
                     .offset(x: p.x, y: p.y)
                 }
             }
         }
         .frame(width: tamanho.width, height: tamanho.height, alignment: .topLeading)
         .allowsHitTesting(false)
+    }
+}
+
+/// Alvo do sensor (o .eq-mk da web): fundo escuro, anel na cor do status, miolo cheio (vazado quando não há leitura);
+/// anel dourado no escolhido.
+struct AlvoSensor: View {
+    let estado: String
+    let sel: Bool
+    let k: CGFloat
+    var body: some View {
+        let cor = estado == "fora" ? Cor.texto1.opacity(0.40) : CorEq.estado(estado)
+        ZStack {
+            Circle().fill(Color(red: 3 / 255, green: 5 / 255, blue: 9 / 255).opacity(0.62)).frame(width: 22 * k, height: 22 * k)
+            Circle().stroke(sel ? Cor.ouro : cor, lineWidth: (sel ? 2.4 : 2) * k).frame(width: 13 * k, height: 13 * k)
+            if estado != "fora" { Circle().fill(cor).frame(width: 5.2 * k, height: 5.2 * k) }
+        }
     }
 }

@@ -405,10 +405,14 @@ struct Equipamentos: Decodable, Equatable {
         let onde3d: [[Double]]
         let tPonto: Double?
     }
+    /// A frase do que importa agora e a ordem de atenção (quem parou primeiro) — feitas pelo cérebro (21/11).
+    struct Resumo: Decodable, Equatable { let nivel: String; let texto: String }
     let replay: Bool
     let total: Int
     let contagem: [String: Int]
     let itens: [Item]
+    let ordem: [String]?
+    let resumo: Resumo?
 }
 
 /// VISÃO GERAL (Flávio 07/11: «no apple tv tem de ser igual a esta tela» — a TV do navegador): espelho do

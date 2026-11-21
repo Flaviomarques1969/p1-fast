@@ -2,8 +2,8 @@
  "versao": 1,
  "gerado": "ios/p1fast-tv/tools/exportar-celta.mjs — não editar à mão",
  "fonte": {
-  "web/command-box/celta-3d.js": "46c96600fd921d47d10c40fd181952f48d34558c5d1a2a5dc09558eb93a57d5c",
-  "web/command-box/equipamentos-3d.js": "736cd33d03d085bfbcedcd8883ede97b0cda8b1ff011226ace6fd58f5bea3215",
+  "web/command-box/celta-3d.js": "07de0059ef3a91302b8b5d4cf0970a99538d95d8cb604dac6f6e585ed1442d6f",
+  "web/command-box/equipamentos-3d.js": "2dd5e845a810edd0a06a0b6b3d0bc04e9df861c03279f6ba4a290f963ab236cc",
   "vendor/three/three.min.js": "9274bbcec8d96168626c732b5d31c775aa8cfb7eaa0599bec0c175908a2c1ce2"
  },
  "eixos": "x para a frente, y para cima, z para a direita do carro; metros; origem no chão, no meio do entre-eixos",
@@ -1209,8 +1209,7 @@
     0.25,
     0.62,
     -0.05
-   ],
-   "raioX": true
+   ]
   },
   {
    "id": "motor",
@@ -1224,16 +1223,10 @@
     1.15,
     0.52,
     0
-   ],
-   "raioX": true
+   ]
   }
  ],
  "camadas": [
-  {
-   "id": "raioX",
-   "nome": "Raio-X",
-   "inicial": false
-  },
   {
    "id": "rotulos",
    "nome": "Rótulos",
@@ -1297,6 +1290,16 @@
   ],
   "fov": 30,
   "aspectoRef": 2.3
+ },
+ "raioX": {
+  "casca": "#a9c8ff",
+  "base": 0.012,
+  "borda": 0.42,
+  "expoente": 3.4,
+  "pintura": 0.06,
+  "vidro": 0.05,
+  "escuro": 0.1,
+  "luzes": 0.35
  },
  "texturas": [
   "lado-direito.png",

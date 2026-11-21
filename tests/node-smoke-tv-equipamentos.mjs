@@ -294,6 +294,105 @@ console.log('6. app da Apple TV (Celta exportado, artes, porta do cérebro, tela
   t('no app as rodas e a força G também só andam quando chega ponto novo', /let anda = kmh != nil && ritmo\.valor > 0/.test(tela) && /if anda, let kmh \{/.test(tela));
 }
 
+// ── 7. raio-X sempre, lugar do sensor, posições ajustáveis e a «inteligência» (pedido 21/11) ──
+console.log('7. raio-X sempre, alvos dos sensores, posições ajustadas (fonte única) e frase/ordem do cérebro');
+{
+  const D = await import('../web/command-box/equipamentos-3d.js');
+  // (a) o carro é SEMPRE raio-X: sem botão Raio-X nas camadas, sem estado opaco
+  const semCamadaRx = (cs) => !cs.some((c) => /raio/i.test(c.id + ' ' + c.nome));
+  const rxFixo = (s) => /celta\.raioX\(1\);/.test(s) && !/celta\.raioX\((?!1\))/.test(semComentario(s)) && !/raioXPedido|querRx/.test(semComentario(s));
+  t('web: sem a camada «Raio-X» e o carro preso em raio-X (celta.raioX(1), sem caminho para o opaco)', semCamadaRx(D.CAMADAS) && rxFixo(desenho), D.CAMADAS.map((c) => c.id));
+  t('controle: camada Raio-X de volta ou celta.raioX(0) REPROVA', !semCamadaRx([...D.CAMADAS, { id: 'raioX', nome: 'Raio-X' }]) && !rxFixo(desenho + '\n  celta.raioX(0);'));
+  const R = CELTA.RAIOX;
+  const carroRx = CELTA.criarCelta(THREE, { doc: null });
+  carroRx.raioX(1);
+  const M = carroRx.materiais;
+  const rxAplicado = (m) => m.pintura.transparent && Math.abs(m.pintura.opacity - R.pintura) < 1e-9 && m.pintura.depthWrite === false
+    && Math.abs(m.vidro.opacity - R.vidro) < 1e-9 && Math.abs(m.escuro.opacity - R.escuro) < 1e-9 && m.casca.uniforms.f.value === 1;
+  t('celta.raioX(1) deixa a lataria só contorno com os valores de RAIOX (pintura, vidro, escuro, casca acesa)', rxAplicado(M), { pintura: M.pintura.opacity, casca: M.casca.uniforms.f.value });
+  carroRx.raioX(0);
+  t('controle: celta.raioX(0) (carro opaco) REPROVA', !rxAplicado(M));
+  const ind = JSON.parse(fonte('ios/p1fast-tv/Resources/celta/celta-3d.json'));
+  t('o índice do app leva o MESMO RAIOX da web (fonte única)', JSON.stringify(ind.raioX) === JSON.stringify(R), ind.raioX);
+  t('controle: RAIOX diferente no índice REPROVA', JSON.stringify({ ...ind.raioX, pintura: 1 }) !== JSON.stringify(R));
+
+  // (b) posições ajustadas: uma régua só (layoutValido), usada pela TV, pelo servidor DEV e espelhada no app
+  const bom = { pontos: { gps: [[1.9, 0.5, 0.15]] }, placas: { ft470: [0.2, 1.4, -1.1] }, em: '2026-11-21T19:00:00Z' };
+  t('layoutValido aceita o formato certo e o layout vazio', !!D.layoutValido(bom) && !!D.layoutValido({ pontos: {}, placas: {}, em: null }));
+  const ruins = [
+    { pontos: { gps: [[9, 0, 0]] }, placas: {} },                 // fora do carro (> 6 m)
+    { pontos: { gps: [[NaN, 0, 0]] }, placas: {} },
+    { pontos: { gps: [] }, placas: {} },                          // ponto sem coordenada
+    { pontos: {}, placas: { 'x"><script>': [0, 0, 0] } },         // nome que não é id
+    { pontos: {}, placas: { gps: [0, 0] } },
+    { pontos: {}, placas: Object.fromEntries(Array.from({ length: 61 }, (_, i) => ['p' + i, [0, 0, 0]])) },
+    { pontos: [], placas: {} }, null, 'texto',
+  ];
+  t('controle: 9 layouts fora do formato REPROVAM (fora do carro, NaN, vazio, nome estranho, 2 eixos, 61 itens, lista, nulo, texto)',
+    ruins.every((j) => D.layoutValido(j) === null), ruins.map((j) => D.layoutValido(j) === null));
+  t('o layout gravado (web/command-box/layout-equipamentos.json) está no formato', !!D.layoutValido(JSON.parse(fonte('web/command-box/layout-equipamentos.json'))));
+  const servidor = fonte('.claude-exec/obra-replay-tv-20261030/servidor-replay.mjs');
+  const rotaUsaRegua = (s) => /import \{ layoutValido as layoutEquipamentosValido \} from '\.\.\/\.\.\/web\/command-box\/equipamentos-3d\.js'/.test(s)
+    && /p === '\/api\/layout-equipamentos' && req\.method === 'POST'/.test(s) && /j = layoutEquipamentosValido\(JSON\.parse\(corpo\)\)/.test(s)
+    && /if \(!j\) \{ res\.writeHead\(400/.test(s) && /'web\/command-box\/layout-equipamentos\.json'/.test(s);
+  t('o servidor DEV grava o layout pela MESMA régua da TV (recusa 400 fora do formato)', rotaUsaRegua(servidor));
+  t('controle: rota com régua própria REPROVA', !rotaUsaRegua(servidor.replace('j = layoutEquipamentosValido(JSON.parse(corpo))', 'j = JSON.parse(corpo)')));
+  t('a TV lê o layout da fonte única e guarda pela rota do servidor', /LAY_API = '\/api\/layout-equipamentos'/.test(desenho) && /'\/web\/command-box\/layout-equipamentos\.json'/.test(desenho) && /layoutValido\(j\)/.test(desenho));
+  const tela = fonte('ios/p1fast-tv/Sources/TelaEquipamentos.swift'), projeto = fonte('ios/p1fast-tv/project.yml');
+  const pbx = fonte('ios/p1fast-tv/p1fast-tv.xcodeproj/project.pbxproj');
+  const appLeLayout = (tl, py) => /- path: \.\.\/\.\.\/web\/command-box\/layout-equipamentos\.json\n\s+buildPhase: resources/.test(py)
+    && /forResource: "layout-equipamentos", withExtension: "json"/.test(tl) && /abs\(\$0\) <= 6/.test(tl) && /\$0\.count <= 8/.test(tl)
+    && /layout\?\.placas\[id\]/.test(tl) && /layout\?\.pontos\[it\.id\]/.test(tl);
+  t('o app leva o MESMO arquivo de layout (project.yml) e usa placas e pontos dele, com os limites da régua da web', appLeLayout(tela, projeto));
+  t('controle: app sem o recurso do layout REPROVA', !appLeLayout(tela, projeto.replace('../../web/command-box/layout-equipamentos.json', 'Resources/outro.json')));
+  const pbxCompleto = (s) => ['TelaEquipamentos.swift', 'layout-equipamentos.json', 'celta'].every((k) => s.includes(k));
+  t('o projeto do Xcode gravado tem a tela, o Celta e o layout (o pbxproj já ficou sem eles: rodar xcodegen)', pbxCompleto(pbx));
+  t('controle: pbxproj sem a tela REPROVA', !pbxCompleto(pbx.replaceAll('TelaEquipamentos.swift', 'X.swift')));
+
+  // (c) app: raio-X antes do 1º desenho e pela opacidade do nó (21/11: SCNMaterial.transparency mudada no quadro não pegou)
+  const rxApp = (s) => /irVista\("3d", imediato: true\)\n[^\n]*\n\s+raioXAtual = 1\n\s+aplicarRaioX\(1\)/.test(s)
+    && /for n in nosPorMaterial\[nome\] \?\? \[\] \{ n\.opacity = /.test(s) && !/m\.transparency = lerp\(/.test(s)
+    && /guard let r = indice\?\.raioX/.test(s) && /Self\.materialCasca\(ind\.raioX\)/.test(s);
+  t('app: raio-X na montagem (antes do 1º desenho), pela opacidade do nó, valores do índice e casca da própria lataria', rxApp(tela));
+  t('controle: o raio-X pela transparência do material (o que saiu opaco) REPROVA', !rxApp(tela.replace('{ n.opacity = ', '{ m.transparency = lerp(1, 0); n.opacity = ')));
+
+  // (d) o lugar do sensor: um alvo por ponto, na cor do status, ligado à placa
+  t('web: alvo por ponto (.eq-mk) com a cor do status e linha até a placa', /g\.setAttribute\('class', 'eq-mk'\)/.test(desenho) && /'eq-mk est-' \+ it\.estado/.test(desenho)
+    && /\.eq-mk\.est-ok\{color:#6BCF6B;\}/.test(desenho) && /\.eq-mk\.est-parado\{color:#FFB347;\}/.test(desenho));
+  t('app: alvo por ponto (AlvoSensor) com o estado do item', /AlvoSensor\(estado: it\.estado, sel: d\.sel == it\.id, k: k\)/.test(tela) && /struct AlvoSensor: View/.test(tela));
+
+  // (e) a «inteligência»: o cérebro diz o que importa (frase) e quem pede o olhar primeiro (ordem); web e app só mostram
+  const ORD = E.ORDEM_ATENCAO, rank = Object.fromEntries(ORD.map((e, i) => [e, i]));
+  const ordemCerta = (pac) => Array.isArray(pac.ordem) && pac.ordem.length === pac.itens.length && new Set(pac.ordem).size === pac.itens.length
+    && pac.ordem.every((id, i) => { if (!i) return true; const a = item(pac, pac.ordem[i - 1]), b = item(pac, id);
+      return rank[a.estado] < rank[b.estado] || (rank[a.estado] === rank[b.estado] && PEDIDO.indexOf(a.id) < PEDIDO.indexOf(b.id)); });
+  const parouRpm = pRpmVelho;
+  t('ordem de atenção: quem PAROU vem primeiro, depois transmitindo, aguardando e sem leitura; dentro do grupo, a ordem do pedido',
+    ORD.join() === 'parado,ok,aguardando,fora' && [vazio, pOk, parouRpm, pFim, pDepois].every(ordemCerta) && item(parouRpm, parouRpm.ordem[0]).estado === 'parado' && parouRpm.contagem.parado >= 1, parouRpm.ordem.slice(0, 3));
+  t('controle: a lista na ordem do pedido (sem atenção) REPROVA quando algo parou', !ordemCerta({ ...parouRpm, ordem: parouRpm.itens.map((i) => i.id) }));
+  const resumoCerto = (pac) => {
+    const c = pac.contagem, r = pac.resumo; if (!r || !r.texto) return false;
+    if (c.parado > 0) return r.nivel === 'atencao' && pac.itens.filter((i) => i.estado === 'parado').every((i) => r.texto.includes(i.curto)) && /parou|pararam/.test(r.texto);
+    if (c.ok > 0) return r.nivel === 'bom' && r.texto.includes(String(c.ok));
+    return r.nivel === 'fraco' && /^Nada transmitindo/.test(r.texto);
+  };
+  t('frase do que importa: parou = «Atenção: … parou»; transmitindo = quantos; nada = «Nada transmitindo»',
+    [vazio, pOk, parouRpm, pFim, pDepois, pReplay].every(resumoCerto) && /^Atenção: .+ (parou|pararam) de transmitir\.$/.test(parouRpm.resumo.texto) && /gravação/.test(pacoteEquipamentos({ replay: true }).resumo.texto),
+    { vazio: vazio.resumo.texto, parou: parouRpm.resumo.texto, ok: pOk.resumo.texto });
+  t('controle: a frase de «nada transmitindo» com um equipamento parado REPROVA', !resumoCerto({ ...parouRpm, resumo: vazio.resumo }));
+  t('web e app mostram a frase e a ordem do cérebro (não fazem a conta)', /const rs = pac\.resumo/.test(desenho) && /pac\.ordem \|\|/.test(desenho)
+    && /p\.resumo\?\.texto/.test(tela) && /p\.ordem \?\? p\.itens\.map/.test(tela) && /let ordem: \[String\]\?/.test(fonte('ios/p1fast-tv/Sources/Cerebro.swift')));
+  const ctx = vm.createContext({});
+  vm.runInContext('delete globalThis.console', ctx);
+  vm.runInContext(fonte('ios/p1fast-tv/Resources/cerebro-tv.js'), ctx, { filename: 'cerebro-tv.js' });
+  ctx.P1TV.reiniciar(); ctx.P1TV.amostra(JSON.stringify({ rpm: 5200 }), 1000);
+  const appTarde = JSON.parse(ctx.P1TV.equipamentos(1000 + SEM_AMOSTRA_MS + 2000, 'null'));
+  const lt = criarLeitorEquipamentos(); lt.amostra({ rpm: 5200 }, 1000);
+  const refTarde = pacoteEquipamentos({ amostras: lt.estado(), agoraMs: 1000 + SEM_AMOSTRA_MS + 2000 });
+  t('o cérebro empacotado no app devolve a MESMA ordem e frase da fonte (rode o empacotador se falhar)',
+    JSON.stringify([appTarde.ordem, appTarde.resumo]) === JSON.stringify([refTarde.ordem, refTarde.resumo]) && appTarde.resumo.nivel === 'atencao', appTarde.resumo);
+}
+
 console.log(`\n${ok} ok, ${fail} falha${fail === 1 ? '' : 's'}`);
 console.log(fail ? 'RESULTADO: REPROVADO' : 'RESULTADO: APROVADO');
 process.exit(fail ? 1 : 0);

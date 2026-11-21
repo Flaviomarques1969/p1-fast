@@ -265,7 +265,28 @@ export function pacoteEquipamentos({ snap = null, amostras = null, video = null,
   });
   const contagem = {};
   for (const e of ESTADOS) contagem[e.id] = itens.filter((i) => i.estado === e.id).length;
-  return { replay: !!replay, total: itens.length, contagem, itens };
+  return { replay: !!replay, total: itens.length, contagem, itens, ordem: ordemAtencao(itens), resumo: resumoDe(itens, contagem, replay) };
+}
+
+/** O que pede o olhar primeiro (Flávio 21/11: «melhore [...] a inteligência»): quem PAROU vem antes, depois quem transmite,
+ *  quem aguarda e quem o sistema ainda não lê; dentro de cada grupo, a ordem em que ele pediu. Devolve os ids. */
+export const ORDEM_ATENCAO = Object.freeze(['parado', 'ok', 'aguardando', 'fora']);
+function ordemAtencao(itens) {
+  return ORDEM_ATENCAO.flatMap((e) => itens.filter((i) => i.estado === e).map((i) => i.id));
+}
+
+/** Uma frase do que importa agora (só do estado que chegou): quem parou; senão, quantos transmitem e quem falta. */
+function resumoDe(itens, c, replay) {
+  const nomes = (est) => itens.filter((i) => i.estado === est).map((i) => i.curto);
+  const lista = (ns) => (ns.length <= 4 ? (ns.length > 1 ? ns.slice(0, -1).join(', ') + ' e ' + ns[ns.length - 1] : ns[0]) : ns.length + ' equipamentos');
+  const lidos = itens.length - c.fora;
+  if (c.parado > 0) {
+    const ns = nomes('parado');
+    return { nivel: 'atencao', texto: 'Atenção: ' + lista(ns) + (ns.length === 1 ? ' parou' : ' pararam') + ' de transmitir.' };
+  }
+  if (c.ok > 0 && c.ok === lidos) return { nivel: 'bom', texto: 'Tudo o que o sistema lê está transmitindo (' + c.ok + ' de ' + lidos + ').' };
+  if (c.ok > 0) return { nivel: 'bom', texto: c.ok + ' de ' + lidos + ' transmitindo · aguardando: ' + lista(nomes('aguardando')) + '.' };
+  return { nivel: 'fraco', texto: replay ? 'Nada transmitindo neste trecho da gravação.' : 'Nada transmitindo agora: nenhum dado do carro chegou nesta sessão.' };
 }
 
 function tempoCurto(s) {
@@ -274,4 +295,4 @@ function tempoCurto(s) {
   return Math.round(s / 3600) + ' h';
 }
 
-export default { SEM_AMOSTRA_MS, ESTADOS, CHAVES_AMOSTRA, EQUIPAMENTOS, criarLeitorEquipamentos, pacoteEquipamentos };
+export default { SEM_AMOSTRA_MS, ESTADOS, ORDEM_ATENCAO, CHAVES_AMOSTRA, EQUIPAMENTOS, criarLeitorEquipamentos, pacoteEquipamentos };

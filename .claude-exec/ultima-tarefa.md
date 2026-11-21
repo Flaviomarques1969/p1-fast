@@ -237,3 +237,38 @@ Ponto de parada 21/11 18h5x: RETOMAR 1121-1848b (passe /Users/imac/.claude/retom
 ### RETOMADA 1121-1848b (21/11 ~19h1x) — passe × conferido
 Passe: pedido novo (raio-X sempre, local do sensor, modo ajustar) nada feito; HEAD 5b02985bb. Conferido: HEAD 5b02985bb, árvore limpa além da ficha;
 território p1fast-equip3d-1121 = /dev/ttys016 = esta janela; conta do Xcode = 0 (segue caída); servidor 5207 responde 200.
+### Estado 21/11 ~19h0x (retomada 1121-1848b) — pedido novo: web PRONTA e provada; app compila, falta o raio-X aparecer no app
+FEITO (backups *.antes-raiox-1121 em .claude-exec/obra-equipamentos-3d-20261121/):
+- celta-3d.js: RAIOX (fonte única: casca #a9c8ff base .012 borda .42 expoente 3.4; pintura .06 vidro .05 escuro .10 luzes .35) + casca
+  (ShaderMaterial de contorno, aditivo) na raioX(f). equipamentos-3d.js: sem camada Raio-X, celta.raioX(1) fixo; alvo SVG por ponto
+  (.eq-mk) + linha na cor do status até a placa; placas fixas (lay.placas) ou colunas; modo AJUSTAR (botão, faixa, arrastar placa e
+  alvo com captura no palco; alvo cai na peça sob o cursor, senão lataria, senão plano da câmera); layoutValido exportado;
+  lista na ordem pac.ordem; subtítulo = pac.resumo. Cérebro: ORDEM_ATENCAO, ordem, resumo {nivel, texto}.
+- Servidor DEV 5207: POST /api/layout-equipamentos (régua = layoutValido); religado (log scratchpad c52191ef…/servidor-5207.log).
+- web/command-box/layout-equipamentos.json NOVO — ATENÇÃO: está com o layout de TESTE do robô (14 placas + gps) → ZERAR antes do commit
+  (clicar Placas automáticas + Pontos do desenho, ou gravar {"pontos":{},"placas":{},"em":null}).
+- Prova web (robô, 1920×1080, scratchpad c52191ef…/arrastar.cjs): placa da FT470 +300/−140 exato, 14 placas congeladas, alvo do GPS caiu
+  no pixel pedido (254,353), arquivo gravado pelo servidor; fotos rx-2c.png, aj-2c.png.
+- App: IndiceCelta.raioX, LayoutEquipamentos (recurso), casca (cópia da lataria com materialCasca), alvos (AlvoSensor), placas fixas,
+  linhas por status, resumo e ordem (Cerebro.swift Equipamentos.ordem/resumo); project.yml + xcodegen (pbxproj ganhou TelaEquipamentos,
+  celta e layout-equipamentos — o pbxproj gravado estava sem eles). Reempacotado cérebro, exportado Celta, artes regravadas.
+  Catraca node-smoke-tv-equipamentos 84/84 (ainda SEM as provas novas). BUILD SUCCEEDED (simulador, cópia scratchpad c52191ef…/copia).
+PROBLEMA ABERTO: foto do simulador (app-rx-1p.png) = carro OPACO, sem casca, embora aplicarRaioX(1) rode no quadro. Hipótese: mudar
+  SCNMaterial.transparency/writesToDepthBuffer depois do 1º desenho não pega (material com shaderModifier comCurva). PRÓXIMO: trocar por
+  SCNNode.opacity por material (juntar nós por p.material no montar; vidro = r.vidro/0.5) e, se a casca seguir invisível, readsFromDepthBuffer
+  = false nela; recompilar (rsync p/ copia + xcodebuild igual build-sim.txt), simctl install/launch -visao equipamentos, foto × web.
+DEPOIS: provas novas na catraca (seção 7: raio-X fixo sem camada, RAIOX no índice, layoutValido com controle, rota do servidor, alvos,
+  resumo/ordem com controle, app lê layout); smoke:tv-app; zerar layout; commit só da obra; abrir aba no Chrome dele (chrome-dev.sh abrir).
+Ponto de parada 21/11 19h07: RETOMAR 1121-1907 (passe /Users/imac/.claude/retomadas/20261121-1907-p1fast.md).
+### RETOMADA 1121-1907 (21/11 ~19h1x) — passe × conferido
+Passe: web pronta e provada; app compila mas raio-X não aparece (carro opaco); próximo = SCNNode.opacity. Conferido: HEAD 9ee71af5a (auto-save 18:54 sobre 5b02985bb);
+13 modificados + layout-equipamentos.json novo (layout de TESTE, zerar antes do commit); território p1fast-equip3d-1121 = /dev/ttys016 = esta janela (somados ios/p1fast-tv, layout, servidor-replay).
+### Estado 21/11 ~19h2x (retomada 1121-1907) — raio-X do app RESOLVIDO; catraca seção 7; layout zerado
+- App: raio-X aplicado NA MONTAGEM (antes do 1º desenho) e pela OPACIDADE DO NÓ (nosPorMaterial; vidro = total/0,5; lataria sem
+  gravar profundidade) — backup TelaEquipamentos.swift.antes-opacidade-no-1121. Fotos do simulador (scratchpad c52191ef…):
+  app-rx-2p.png (layout de teste: FT470 no alto, onde o robô arrastou) e app-rx-3p.png (layout zerado) = web-final-p.png.
+- Catraca node-smoke-tv-equipamentos.mjs seção 7: 110/110 APROVADO (26 novas, cada uma com controle). Triagem das 2 que
+  falharam na 1ª rodada: régua minha (FT470 e RPM param juntos → 1º da lista é FT470; frase «pararam»), sistema certo.
+- layout-equipamentos.json ZERADO (teste do robô guardado em obra-equipamentos-3d-20261121/layout-equipamentos.teste-do-robo-1121.json);
+  cópia do navegador do robô (localStorage) limpa. Web lida no robô: frase do cérebro, lista na ordem de atenção, 20 alvos, botão Ajustar.
+- Conta do Xcode: 0 (segue caída) → instalação na Apple TV bloqueada (pendência p1fast-appletv-equipamentos-instalar).

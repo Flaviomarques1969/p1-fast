@@ -114,7 +114,7 @@ export async function montarCelta() {
   }
   // o resto do corpo (inclina com a força G): uma parte por material e camada
   carro.corpo.traverse((o) => {
-    if (!o.isMesh || o === lataria) return;
+    if (!o.isMesh || o === lataria || o.material === M.casca) return;   // a casca do raio-X o app monta da própria lataria (índice: raioX)
     const nome = nomeDe.get(o.material);
     if (nome === 'pintura') copiar(parte('corpo', 'pinturaTopo', camadaDe(o), 'cor'), o.geometry, o.matrixWorld, 0, (o.geometry.index || o.geometry.attributes.position).count, (v) => ({ cor: corTopo(v.x, v.y) }));
     else copiar(parte('corpo', nome, camadaDe(o)), o.geometry, o.matrixWorld, 0, (o.geometry.index || o.geometry.attributes.position).count);
@@ -132,7 +132,7 @@ export async function montarCelta() {
   // ── materiais (os mesmos números da TV web) ──
   const materiais = {};
   for (const [k, m] of Object.entries(M)) {
-    if (k === 'pintura') continue;
+    if (k === 'pintura' || k === 'casca') continue;
     materiais[k] = {
       cor: hex(m.color.getHex()), metal: r4(m.metalness ?? 0), rugosidade: r4(m.roughness ?? 1),
       emissiva: m.emissive ? hex(m.emissive.getHex()) : [0, 0, 0], intensidade: r4(m.emissiveIntensity ?? 1),
@@ -175,7 +175,7 @@ export async function montarCelta() {
     rodas: carro.rodas.map((r) => ({ x: r4(r.g.position.x), y: r4(r.g.position.y), z: r4(r.g.position.z), lado: r.lado })),
     medidas: C.MEDIDAS,
     vistas: D.VISTAS, camadas: D.CAMADAS, cores: Object.fromEntries(Object.entries(D.CORES).map(([k, v]) => [k, hex(v)])),
-    nomeEstado: D.NOME_ESTADO, desenho: D.DESENHO,
+    nomeEstado: D.NOME_ESTADO, desenho: D.DESENHO, raioX: C.RAIOX,
     texturas: ['lado-direito.png', 'lado-esquerdo.png', 'traseira.png', 'tela.png'],
     contagem: { partes: saidaPartes.length, vertices: saidaPartes.reduce((s, q) => s + q.vertices, 0), triangulos: saidaPartes.reduce((s, q) => s + q.triangulos, 0) },
   };

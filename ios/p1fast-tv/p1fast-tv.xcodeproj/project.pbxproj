@@ -13,7 +13,9 @@
 		30984A2E8143556D4C2609E1 /* TelaPontoIdeal.swift in Sources */ = {isa = PBXBuildFile; fileRef = 99BC8B694B073FAD05FB0BE5 /* TelaPontoIdeal.swift */; };
 		3311AB66E970F2454C9A28F5 /* Cerebro.swift in Sources */ = {isa = PBXBuildFile; fileRef = CF9725CE8AE4823B7E91D61F /* Cerebro.swift */; };
 		37D09B472E731FDFDB3F892C /* TelaFrenagem.swift in Sources */ = {isa = PBXBuildFile; fileRef = E8C8728E6858E736145D2416 /* TelaFrenagem.swift */; };
+		3E1727F108640B3D1C3C2A47 /* TelaEquipamentos.swift in Sources */ = {isa = PBXBuildFile; fileRef = 73F8F926EBF94E93FCF28B00 /* TelaEquipamentos.swift */; };
 		480B0D24F17B801A5DD1A48B /* TelaInicio.swift in Sources */ = {isa = PBXBuildFile; fileRef = 724381DE7B925D97B3E5675B /* TelaInicio.swift */; };
+		580FF7493AB92DEB49BF1819 /* layout-equipamentos.json in Resources */ = {isa = PBXBuildFile; fileRef = E21DC23A748782BE0B110800 /* layout-equipamentos.json */; };
 		58794CFC7C096204DE090955 /* LiveKit in Frameworks */ = {isa = PBXBuildFile; productRef = 6BAE62263A291D591F0915C6 /* LiveKit */; };
 		5EEB9EB91681C725AF24168A /* TelaMotor.swift in Sources */ = {isa = PBXBuildFile; fileRef = 807D2863F36F5AA3C16AC753 /* TelaMotor.swift */; };
 		6408E0E51888EDFD02169D5A /* ModeloTV.swift in Sources */ = {isa = PBXBuildFile; fileRef = 624CDBAF4995126AB553740B /* ModeloTV.swift */; };
@@ -23,6 +25,7 @@
 		7B811E97DF5C841F9B77076E /* cerebro-tv.js in Resources */ = {isa = PBXBuildFile; fileRef = A769753389890601F011E411 /* cerebro-tv.js */; };
 		80E9FFB0D28D694A90EB1D76 /* VideoAoVivo.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4294F5C2EBF7B043AB29EACF /* VideoAoVivo.swift */; };
 		88B043C967AADE20D35DD087 /* CanalAoVivo.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7B81C2D1061DD32B82D54493 /* CanalAoVivo.swift */; };
+		8FE228474477950506004408 /* celta in Resources */ = {isa = PBXBuildFile; fileRef = A5276EE4592858C16284007A /* celta */; };
 		968C1D1A595583CDF379074A /* TelaSuspensao.swift in Sources */ = {isa = PBXBuildFile; fileRef = A2C7467D23D52D2CAE0F1731 /* TelaSuspensao.swift */; };
 		9D70D0D20ABE509AD65FBCF7 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 4BE63EFC19C71A66161B0535 /* Assets.xcassets */; };
 		A6A41BA462B175262622ECFB /* TelaTV.swift in Sources */ = {isa = PBXBuildFile; fileRef = CA34F6E67962C1CA2AE813BB /* TelaTV.swift */; };
@@ -49,16 +52,19 @@
 		4BE63EFC19C71A66161B0535 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		624CDBAF4995126AB553740B /* ModeloTV.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ModeloTV.swift; sourceTree = "<group>"; };
 		724381DE7B925D97B3E5675B /* TelaInicio.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TelaInicio.swift; sourceTree = "<group>"; };
+		73F8F926EBF94E93FCF28B00 /* TelaEquipamentos.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TelaEquipamentos.swift; sourceTree = "<group>"; };
 		74EBAF263D1291D2E1F1B61F /* TelaFreadas.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TelaFreadas.swift; sourceTree = "<group>"; };
 		7B81C2D1061DD32B82D54493 /* CanalAoVivo.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CanalAoVivo.swift; sourceTree = "<group>"; };
 		807D2863F36F5AA3C16AC753 /* TelaMotor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TelaMotor.swift; sourceTree = "<group>"; };
 		99BC8B694B073FAD05FB0BE5 /* TelaPontoIdeal.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TelaPontoIdeal.swift; sourceTree = "<group>"; };
 		A2C7467D23D52D2CAE0F1731 /* TelaSuspensao.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TelaSuspensao.swift; sourceTree = "<group>"; };
+		A5276EE4592858C16284007A /* celta */ = {isa = PBXFileReference; lastKnownFileType = folder; name = celta; path = Resources/celta; sourceTree = SOURCE_ROOT; };
 		A769753389890601F011E411 /* cerebro-tv.js */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.javascript; path = "cerebro-tv.js"; sourceTree = "<group>"; };
 		C8CD8BE4A940C6E2D03B8337 /* SeguidorSuave.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SeguidorSuave.swift; sourceTree = "<group>"; };
 		CA34F6E67962C1CA2AE813BB /* TelaTV.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TelaTV.swift; sourceTree = "<group>"; };
 		CF9725CE8AE4823B7E91D61F /* Cerebro.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Cerebro.swift; sourceTree = "<group>"; };
 		D2CE5CEC686DAF6D012DA0D4 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
+		E21DC23A748782BE0B110800 /* layout-equipamentos.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = "layout-equipamentos.json"; sourceTree = "<group>"; };
 		E58276D9686E4FC54BDDC014 /* CurvaDaPista.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CurvaDaPista.swift; sourceTree = "<group>"; };
 		E8C8728E6858E736145D2416 /* TelaFrenagem.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TelaFrenagem.swift; sourceTree = "<group>"; };
 		EB35323964D7D3A3E764C841 /* CurvaInteira.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CurvaInteira.swift; sourceTree = "<group>"; };
@@ -83,6 +89,7 @@
 			isa = PBXGroup;
 			children = (
 				4BE63EFC19C71A66161B0535 /* Assets.xcassets */,
+				A5276EE4592858C16284007A /* celta */,
 				A769753389890601F011E411 /* cerebro-tv.js */,
 			);
 			path = Resources;
@@ -101,6 +108,7 @@
 		873253DDFD050D17FA226E47 /* command-box */ = {
 			isa = PBXGroup;
 			children = (
+				E21DC23A748782BE0B110800 /* layout-equipamentos.json */,
 				1D0A3DD81DDA7512B0990D2A /* layout-ponto-ideal.json */,
 			);
 			path = "command-box";
@@ -153,6 +161,7 @@
 				EB35323964D7D3A3E764C841 /* CurvaInteira.swift */,
 				624CDBAF4995126AB553740B /* ModeloTV.swift */,
 				C8CD8BE4A940C6E2D03B8337 /* SeguidorSuave.swift */,
+				73F8F926EBF94E93FCF28B00 /* TelaEquipamentos.swift */,
 				74EBAF263D1291D2E1F1B61F /* TelaFreadas.swift */,
 				E8C8728E6858E736145D2416 /* TelaFrenagem.swift */,
 				11C2BE0DDCCA552706C34155 /* TelaGeral.swift */,
@@ -248,7 +257,9 @@
 				013E4D6A05C39CC4801D947D /* bubi.jpg in Resources */,
 				2589B257F201AE6E3F416B10 /* carro-traseira-freio.png in Resources */,
 				C2747273ACE423B00BCF0A92 /* carro-traseira.png in Resources */,
+				8FE228474477950506004408 /* celta in Resources */,
 				7B811E97DF5C841F9B77076E /* cerebro-tv.js in Resources */,
+				580FF7493AB92DEB49BF1819 /* layout-equipamentos.json in Resources */,
 				060EDB8D7A349FDC5091CA29 /* layout-ponto-ideal.json in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -268,6 +279,7 @@
 				6408E0E51888EDFD02169D5A /* ModeloTV.swift in Sources */,
 				675EFAB293852D3277E13D73 /* P1FastTVApp.swift in Sources */,
 				D54A53B9141F01834F35DF55 /* SeguidorSuave.swift in Sources */,
+				3E1727F108640B3D1C3C2A47 /* TelaEquipamentos.swift in Sources */,
 				F2BCBAF217064712727572E6 /* TelaFreadas.swift in Sources */,
 				37D09B472E731FDFDB3F892C /* TelaFrenagem.swift in Sources */,
 				C4CB0EF23FDE93183591A865 /* TelaGeral.swift in Sources */,

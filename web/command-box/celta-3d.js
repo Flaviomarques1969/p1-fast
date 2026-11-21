@@ -222,7 +222,7 @@ const fl = (n) => (Number.isInteger(n) ? n.toFixed(1) : String(n));   // número
  *  a = (base + borda·(1 − |n·v|)^expoente)), somado à cena; cor fria e neutra para o verde/laranja do status saltarem.
  *  pintura/vidro/escuro/luzes = quanto ainda se vê da pintura e das peças da lataria por baixo do contorno. */
 export const RAIOX = Object.freeze({
-  casca: '#a9c8ff', base: 0.018, borda: 0.62, expoente: 2.6,
+  casca: '#a9c8ff', base: 0.012, borda: 0.42, expoente: 3.4,
   pintura: 0.06, vidro: 0.05, escuro: 0.10, luzes: 0.35,
 });
 
@@ -440,6 +440,18 @@ export function criarCelta(THREE, { doc = globalThis.document } = {}) {
   const lataria = new THREE.Mesh(geo, [M.pintura, M.vidro, M.escuro]);
   lataria.castShadow = true; lataria.receiveShadow = false; lataria.renderOrder = 2;
   corpo.add(lataria);
+  // casca do raio-X: a MESMA lataria, só o contorno aceso (RAIOX)
+  const fantasma = new THREE.ShaderMaterial({
+    uniforms: { cor: { value: new THREE.Color(RAIOX.casca) }, base: { value: RAIOX.base }, borda: { value: RAIOX.borda }, expoente: { value: RAIOX.expoente }, f: { value: 0 } },
+    vertexShader: 'varying vec3 vN; varying vec3 vV;\nvoid main(){ vec4 mv = modelViewMatrix * vec4(position, 1.0); vN = normalize(normalMatrix * normal); vV = normalize(-mv.xyz); gl_Position = projectionMatrix * mv; }',
+    fragmentShader: 'uniform vec3 cor; uniform float base; uniform float borda; uniform float expoente; uniform float f; varying vec3 vN; varying vec3 vV;\n' +
+      'void main(){ float r = pow(1.0 - abs(dot(normalize(vN), normalize(vV))), expoente); gl_FragColor = vec4(cor, (base + borda * r) * f); }',
+    transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+  });
+  const casca = new THREE.Mesh(geo, fantasma);
+  casca.renderOrder = 3; casca.visible = false; casca.castShadow = false;
+  corpo.add(casca);
+  M.casca = fantasma;
 
   const pecas = {};
   const ext = new THREE.Group(); corpo.add(ext); pecas.externas = ext;
@@ -561,15 +573,16 @@ export function criarCelta(THREE, { doc = globalThis.document } = {}) {
   let fracaoRaioX = 0;
   return {
     grupo, corpo, materiais: M, rodas, pecas,
-    /** 0 = carro normal; 1 = lataria quase invisível (vê-se motor, cabine e sensores). */
+    /** 0 = carro normal; 1 = raio-X (lataria só contorno, RAIOX; vê-se motor, cabine e sensores). A TV usa sempre 1. */
     raioX(f) {
       fracaoRaioX = clamp(f, 0, 1);
       const p = M.pintura;
-      p.transparent = fracaoRaioX > 0.001; p.opacity = lerp(1, 0.13, fracaoRaioX); p.depthWrite = fracaoRaioX < 0.5;
-      M.vidro.opacity = lerp(0.5, 0.08, fracaoRaioX);
-      M.escuro.transparent = fracaoRaioX > 0.001; M.escuro.opacity = lerp(1, 0.25, fracaoRaioX);
-      for (const m of [M.farol, M.lanterna, M.lanternaClara]) { m.transparent = fracaoRaioX > 0.001; m.opacity = lerp(1, 0.3, fracaoRaioX); }
+      p.transparent = fracaoRaioX > 0.001; p.opacity = lerp(1, RAIOX.pintura, fracaoRaioX); p.depthWrite = fracaoRaioX < 0.5;
+      M.vidro.opacity = lerp(0.5, RAIOX.vidro, fracaoRaioX);
+      M.escuro.transparent = fracaoRaioX > 0.001; M.escuro.opacity = lerp(1, RAIOX.escuro, fracaoRaioX);
+      for (const m of [M.farol, M.lanterna, M.lanternaClara]) { m.transparent = fracaoRaioX > 0.001; m.opacity = lerp(1, RAIOX.luzes, fracaoRaioX); }
       lataria.castShadow = fracaoRaioX < 0.5;
+      casca.visible = fracaoRaioX > 0.001; casca.castShadow = false; M.casca.uniforms.f.value = fracaoRaioX;
       p.needsUpdate = true; M.escuro.needsUpdate = true;
     },
     raioXAtual: () => fracaoRaioX,
