@@ -19,8 +19,17 @@ const celtaRaio = CELTA.rodaR;   // raio da roda (m): a roda gira velocidade ÷ 
 const G_RAIO = 2.4;            // metros no chão por 1 G (o círculo de 1 G passa por fora do carro)
 const CENTRO = [0.05, 0.62, 0];
 const NO_CANAL = [0.1, 2.0, 0];   // nó «canal ao vivo» acima do carro: para onde o dado sobe
+// ângulo da câmera (21/11): 30° na vertical enquanto o palco é largo; num palco mais estreito que ASPECTO_REF (a TV 16:9
+// deixa o palco ≈ 1,5–1,65) o ângulo abre para manter a LARGURA vista, senão o carro passa por baixo das colunas de rótulos.
+const FOV = 30;
+const ASPECTO_REF = 2.3;
+/** Ângulo vertical (graus) da câmera para um palco de largura ÷ altura = `aspecto`. */
+export function anguloCamera(aspecto, fov = FOV, ref = ASPECTO_REF) {
+  if (!(aspecto > 0) || aspecto >= ref) return fov;
+  return (2 * Math.atan(Math.tan((fov * Math.PI) / 360) * (ref / aspecto)) * 180) / Math.PI;
+}
 /** Medidas do desenho que o app da Apple TV usa iguais (ios/p1fast-tv/tools/exportar-celta.mjs). */
-export const DESENHO = Object.freeze({ gRaio: G_RAIO, centro: CENTRO, noCanal: NO_CANAL });
+export const DESENHO = Object.freeze({ gRaio: G_RAIO, centro: CENTRO, noCanal: NO_CANAL, fov: FOV, aspectoRef: ASPECTO_REF });
 
 export const VISTAS = Object.freeze([
   Object.freeze({ id: '3d', nome: '3D', pos: [4.3, 2.05, -4.55], alvo: [0.05, 0.55, 0] }),
@@ -248,7 +257,7 @@ function montar(THREE, win) {
   palco.insertBefore(ren.domElement, palco.firstChild);
   const cena = new THREE.Scene();
   cena.environment = ambienteEstudio(THREE, ren);
-  const cam = new THREE.PerspectiveCamera(30, 16 / 9, 0.02, 120);
+  const cam = new THREE.PerspectiveCamera(FOV, 16 / 9, 0.02, 120);
   const ctl = new THREE.OrbitControls(cam, ren.domElement);
   ctl.enableDamping = true; ctl.dampingFactor = 0.08; ctl.minDistance = 0.35; ctl.maxDistance = 16;
   ctl.maxPolarAngle = Math.PI * 0.497; ctl.screenSpacePanning = true; ctl.autoRotateSpeed = 0.9; ctl.zoomSpeed = 0.8; ctl.rotateSpeed = 0.7;
@@ -558,7 +567,7 @@ function montar(THREE, win) {
     const pr = Math.min(2, (win.devicePixelRatio || 1) * Math.max(escala, 0.5));
     if (ren.getPixelRatio() !== pr) ren.setPixelRatio(pr);
     const tam = ren.getSize(new THREE.Vector2());
-    if (tam.x !== w || tam.y !== h) { ren.setSize(w, h, false); ren.domElement.style.width = w + 'px'; ren.domElement.style.height = h + 'px'; cam.aspect = w / h; cam.updateProjectionMatrix(); linhasSvg.setAttribute('viewBox', '0 0 ' + w + ' ' + h); }
+    if (tam.x !== w || tam.y !== h) { ren.setSize(w, h, false); ren.domElement.style.width = w + 'px'; ren.domElement.style.height = h + 'px'; cam.aspect = w / h; cam.fov = anguloCamera(w / h); cam.updateProjectionMatrix(); linhasSvg.setAttribute('viewBox', '0 0 ' + w + ' ' + h); }
     return true;
   }
   function quadro(t) {

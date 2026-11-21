@@ -1,0 +1,1310 @@
+{
+ "versao": 1,
+ "gerado": "ios/p1fast-tv/tools/exportar-celta.mjs — não editar à mão",
+ "fonte": {
+  "web/command-box/celta-3d.js": "46c96600fd921d47d10c40fd181952f48d34558c5d1a2a5dc09558eb93a57d5c",
+  "web/command-box/equipamentos-3d.js": "fedd83a6bee786de89cea033599f690650e0cf4a96f5681f5896715f3bf0dada",
+  "vendor/three/three.min.js": "9274bbcec8d96168626c732b5d31c775aa8cfb7eaa0599bec0c175908a2c1ce2"
+ },
+ "eixos": "x para a frente, y para cima, z para a direita do carro; metros; origem no chão, no meio do entre-eixos",
+ "binario": {
+  "arquivo": "celta-3d.bin",
+  "floats": 420664,
+  "indices": 331944,
+  "bytes": 3010432,
+  "sha256": "1359e1ae5a3b41934e27e386cb531e30a224e77587c4154efc97f6a72df6306c"
+ },
+ "partes": [
+  {
+   "grupo": "corpo",
+   "material": "pinturaTras",
+   "camada": "lataria",
+   "vertices": 1256,
+   "triangulos": 2135,
+   "pos": 0,
+   "nor": 3768,
+   "uv": 7536,
+   "cor": null,
+   "idx": 0
+  },
+  {
+   "grupo": "corpo",
+   "material": "pinturaTopo",
+   "camada": "lataria",
+   "vertices": 6046,
+   "triangulos": 10820,
+   "pos": 10048,
+   "nor": 28186,
+   "uv": null,
+   "cor": 46324,
+   "idx": 6405
+  },
+  {
+   "grupo": "corpo",
+   "material": "pinturaD",
+   "camada": "lataria",
+   "vertices": 3593,
+   "triangulos": 6496,
+   "pos": 64462,
+   "nor": 75241,
+   "uv": 86020,
+   "cor": null,
+   "idx": 38865
+  },
+  {
+   "grupo": "corpo",
+   "material": "pinturaE",
+   "camada": "lataria",
+   "vertices": 3583,
+   "triangulos": 6443,
+   "pos": 93206,
+   "nor": 103955,
+   "uv": 114704,
+   "cor": null,
+   "idx": 58353
+  },
+  {
+   "grupo": "corpo",
+   "material": "vidro",
+   "camada": "lataria",
+   "vertices": 2405,
+   "triangulos": 4046,
+   "pos": 121870,
+   "nor": 129085,
+   "uv": null,
+   "cor": null,
+   "idx": 77682
+  },
+  {
+   "grupo": "corpo",
+   "material": "escuro",
+   "camada": "lataria",
+   "vertices": 3767,
+   "triangulos": 6960,
+   "pos": 136300,
+   "nor": 147601,
+   "uv": null,
+   "cor": null,
+   "idx": 89820
+  },
+  {
+   "grupo": "corpo",
+   "material": "farol",
+   "camada": "externas",
+   "vertices": 1250,
+   "triangulos": 2176,
+   "pos": 158902,
+   "nor": 162652,
+   "uv": null,
+   "cor": null,
+   "idx": 110700
+  },
+  {
+   "grupo": "corpo",
+   "material": "farolLuz",
+   "camada": "externas",
+   "vertices": 542,
+   "triangulos": 880,
+   "pos": 166402,
+   "nor": 168028,
+   "uv": null,
+   "cor": null,
+   "idx": 117228
+  },
+  {
+   "grupo": "corpo",
+   "material": "lanterna",
+   "camada": "externas",
+   "vertices": 48,
+   "triangulos": 24,
+   "pos": 169654,
+   "nor": 169798,
+   "uv": null,
+   "cor": null,
+   "idx": 119868
+  },
+  {
+   "grupo": "corpo",
+   "material": "lanternaClara",
+   "camada": "externas",
+   "vertices": 48,
+   "triangulos": 24,
+   "pos": 169942,
+   "nor": 170086,
+   "uv": null,
+   "cor": null,
+   "idx": 119940
+  },
+  {
+   "grupo": "corpo",
+   "material": "pinturaTopo",
+   "camada": "externas",
+   "vertices": 674,
+   "triangulos": 1064,
+   "pos": 170230,
+   "nor": 172252,
+   "uv": null,
+   "cor": 174274,
+   "idx": 120012
+  },
+  {
+   "grupo": "corpo",
+   "material": "cromo",
+   "camada": "externas",
+   "vertices": 8,
+   "triangulos": 4,
+   "pos": 176296,
+   "nor": 176320,
+   "uv": null,
+   "cor": null,
+   "idx": 123204
+  },
+  {
+   "grupo": "corpo",
+   "material": "escuro",
+   "camada": "externas",
+   "vertices": 72,
+   "triangulos": 36,
+   "pos": 176344,
+   "nor": 176560,
+   "uv": null,
+   "cor": null,
+   "idx": 123216
+  },
+  {
+   "grupo": "corpo",
+   "material": "caixaPreta",
+   "camada": "externas",
+   "vertices": 168,
+   "triangulos": 84,
+   "pos": 176776,
+   "nor": 177280,
+   "uv": null,
+   "cor": null,
+   "idx": 123324
+  },
+  {
+   "grupo": "corpo",
+   "material": "laranja",
+   "camada": "externas",
+   "vertices": 48,
+   "triangulos": 24,
+   "pos": 177784,
+   "nor": 177928,
+   "uv": null,
+   "cor": null,
+   "idx": 123576
+  },
+  {
+   "grupo": "corpo",
+   "material": "gaiola",
+   "camada": "interior",
+   "vertices": 5335,
+   "triangulos": 9520,
+   "pos": 178072,
+   "nor": 194077,
+   "uv": null,
+   "cor": null,
+   "idx": 123648
+  },
+  {
+   "grupo": "corpo",
+   "material": "banco",
+   "camada": "interior",
+   "vertices": 341,
+   "triangulos": 444,
+   "pos": 210082,
+   "nor": 211105,
+   "uv": null,
+   "cor": null,
+   "idx": 152208
+  },
+  {
+   "grupo": "corpo",
+   "material": "painel",
+   "camada": "interior",
+   "vertices": 48,
+   "triangulos": 24,
+   "pos": 212128,
+   "nor": 212272,
+   "uv": null,
+   "cor": null,
+   "idx": 153540
+  },
+  {
+   "grupo": "corpo",
+   "material": "tela",
+   "camada": "interior",
+   "vertices": 4,
+   "triangulos": 2,
+   "pos": 212416,
+   "nor": 212428,
+   "uv": null,
+   "cor": null,
+   "idx": 153612
+  },
+  {
+   "grupo": "corpo",
+   "material": "caixaPreta",
+   "camada": "interior",
+   "vertices": 124,
+   "triangulos": 76,
+   "pos": 212440,
+   "nor": 212812,
+   "uv": null,
+   "cor": null,
+   "idx": 153618
+  },
+  {
+   "grupo": "corpo",
+   "material": "banco",
+   "camada": "volante",
+   "vertices": 637,
+   "triangulos": 1152,
+   "pos": 213184,
+   "nor": 215095,
+   "uv": null,
+   "cor": null,
+   "idx": 153846
+  },
+  {
+   "grupo": "corpo",
+   "material": "caixaPreta",
+   "camada": "volante",
+   "vertices": 72,
+   "triangulos": 36,
+   "pos": 217006,
+   "nor": 217222,
+   "uv": null,
+   "cor": null,
+   "idx": 157302
+  },
+  {
+   "grupo": "corpo",
+   "material": "cromo",
+   "camada": "interior",
+   "vertices": 64,
+   "triangulos": 40,
+   "pos": 217438,
+   "nor": 217630,
+   "uv": null,
+   "cor": null,
+   "idx": 157410
+  },
+  {
+   "grupo": "corpo",
+   "material": "aluminio",
+   "camada": "interior",
+   "vertices": 72,
+   "triangulos": 36,
+   "pos": 217822,
+   "nor": 218038,
+   "uv": null,
+   "cor": null,
+   "idx": 157530
+  },
+  {
+   "grupo": "corpo",
+   "material": "pinca",
+   "camada": "interior",
+   "vertices": 112,
+   "triangulos": 72,
+   "pos": 218254,
+   "nor": 218590,
+   "uv": null,
+   "cor": null,
+   "idx": 157638
+  },
+  {
+   "grupo": "corpo",
+   "material": "caixaPreta",
+   "camada": "equipamentos",
+   "vertices": 196,
+   "triangulos": 112,
+   "pos": 218926,
+   "nor": 219514,
+   "uv": null,
+   "cor": null,
+   "idx": 157854
+  },
+  {
+   "grupo": "corpo",
+   "material": "tela",
+   "camada": "equipamentos",
+   "vertices": 4,
+   "triangulos": 2,
+   "pos": 220102,
+   "nor": 220114,
+   "uv": null,
+   "cor": null,
+   "idx": 158190
+  },
+  {
+   "grupo": "corpo",
+   "material": "vidro",
+   "camada": "equipamentos",
+   "vertices": 100,
+   "triangulos": 64,
+   "pos": 220126,
+   "nor": 220426,
+   "uv": null,
+   "cor": null,
+   "idx": 158196
+  },
+  {
+   "grupo": "corpo",
+   "material": "aluminio",
+   "camada": "equipamentos",
+   "vertices": 24,
+   "triangulos": 12,
+   "pos": 220726,
+   "nor": 220798,
+   "uv": null,
+   "cor": null,
+   "idx": 158388
+  },
+  {
+   "grupo": "corpo",
+   "material": "motor",
+   "camada": "motor",
+   "vertices": 24,
+   "triangulos": 12,
+   "pos": 220870,
+   "nor": 220942,
+   "uv": null,
+   "cor": null,
+   "idx": 158424
+  },
+  {
+   "grupo": "corpo",
+   "material": "tampaMotor",
+   "camada": "motor",
+   "vertices": 24,
+   "triangulos": 12,
+   "pos": 221014,
+   "nor": 221086,
+   "uv": null,
+   "cor": null,
+   "idx": 158460
+  },
+  {
+   "grupo": "corpo",
+   "material": "radiador",
+   "camada": "motor",
+   "vertices": 24,
+   "triangulos": 12,
+   "pos": 221158,
+   "nor": 221230,
+   "uv": null,
+   "cor": null,
+   "idx": 158496
+  },
+  {
+   "grupo": "corpo",
+   "material": "aluminio",
+   "camada": "motor",
+   "vertices": 1284,
+   "triangulos": 1832,
+   "pos": 221302,
+   "nor": 225154,
+   "uv": null,
+   "cor": null,
+   "idx": 158532
+  },
+  {
+   "grupo": "corpo",
+   "material": "escape",
+   "camada": "motor",
+   "vertices": 1771,
+   "triangulos": 3200,
+   "pos": 229006,
+   "nor": 234319,
+   "uv": null,
+   "cor": null,
+   "idx": 164028
+  },
+  {
+   "grupo": "corpo",
+   "material": "cromo",
+   "camada": "motor",
+   "vertices": 76,
+   "triangulos": 48,
+   "pos": 239632,
+   "nor": 239860,
+   "uv": null,
+   "cor": null,
+   "idx": 173628
+  },
+  {
+   "grupo": "corpo",
+   "material": "caixaPreta",
+   "camada": "motor",
+   "vertices": 272,
+   "triangulos": 176,
+   "pos": 240088,
+   "nor": 240904,
+   "uv": null,
+   "cor": null,
+   "idx": 173772
+  },
+  {
+   "grupo": "corpo",
+   "material": "cromo",
+   "camada": "suspensao",
+   "vertices": 220,
+   "triangulos": 320,
+   "pos": 241720,
+   "nor": 242380,
+   "uv": null,
+   "cor": null,
+   "idx": 174300
+  },
+  {
+   "grupo": "corpo",
+   "material": "mola",
+   "camada": "suspensao",
+   "vertices": 26444,
+   "triangulos": 48000,
+   "pos": 243040,
+   "nor": 322372,
+   "uv": null,
+   "cor": null,
+   "idx": 175260
+  },
+  {
+   "grupo": "rodaGira",
+   "material": "borracha",
+   "camada": "roda",
+   "vertices": 730,
+   "triangulos": 1296,
+   "pos": 401704,
+   "nor": 403894,
+   "uv": null,
+   "cor": null,
+   "idx": 319260
+  },
+  {
+   "grupo": "rodaGira",
+   "material": "borrachaClara",
+   "camada": "roda",
+   "vertices": 511,
+   "triangulos": 864,
+   "pos": 406084,
+   "nor": 407617,
+   "uv": null,
+   "cor": null,
+   "idx": 323148
+  },
+  {
+   "grupo": "rodaGira",
+   "material": "aro",
+   "camada": "roda",
+   "vertices": 534,
+   "triangulos": 344,
+   "pos": 409150,
+   "nor": 410752,
+   "uv": null,
+   "cor": null,
+   "idx": 325740
+  },
+  {
+   "grupo": "rodaGira",
+   "material": "aroBorda",
+   "camada": "roda",
+   "vertices": 715,
+   "triangulos": 1280,
+   "pos": 412354,
+   "nor": 414499,
+   "uv": null,
+   "cor": null,
+   "idx": 326772
+  },
+  {
+   "grupo": "rodaGira",
+   "material": "aroFundo",
+   "camada": "roda",
+   "vertices": 50,
+   "triangulos": 48,
+   "pos": 416644,
+   "nor": 416794,
+   "uv": null,
+   "cor": null,
+   "idx": 330612
+  },
+  {
+   "grupo": "rodaGira",
+   "material": "cromo",
+   "camada": "roda",
+   "vertices": 304,
+   "triangulos": 192,
+   "pos": 416944,
+   "nor": 417856,
+   "uv": null,
+   "cor": null,
+   "idx": 330756
+  },
+  {
+   "grupo": "rodaGira",
+   "material": "disco",
+   "camada": "roda",
+   "vertices": 292,
+   "triangulos": 192,
+   "pos": 418768,
+   "nor": 419644,
+   "uv": null,
+   "cor": null,
+   "idx": 331332
+  },
+  {
+   "grupo": "rodaFixa",
+   "material": "pinca",
+   "camada": "roda",
+   "vertices": 24,
+   "triangulos": 12,
+   "pos": 420520,
+   "nor": 420592,
+   "uv": null,
+   "cor": null,
+   "idx": 331908
+  }
+ ],
+ "materiais": {
+  "vidro": {
+   "cor": [
+    0.0392,
+    0.0627,
+    0.0863
+   ],
+   "metal": 0,
+   "rugosidade": 0.04,
+   "emissiva": [
+    0,
+    0,
+    0
+   ],
+   "intensidade": 1,
+   "opacidade": 0.5,
+   "verniz": 1
+  },
+  "escuro": {
+   "cor": [
+    0.0431,
+    0.0471,
+    0.0549
+   ],
+   "metal": 0.05,
+   "rugosidade": 0.82,
+   "emissiva": [
+    0,
+    0,
+    0
+   ],
+   "intensidade": 1,
+   "opacidade": 1,
+   "verniz": 0
+  },
+  "borracha": {
+   "cor": [
+    0.0706,
+    0.0745,
+    0.0784
+   ],
+   "metal": 0,
+   "rugosidade": 0.9,
+   "emissiva": [
+    0,
+    0,
+    0
+   ],
+   "intensidade": 1,
+   "opacidade": 1,
+   "verniz": 0
+  },
+  "borrachaClara": {
+   "cor": [
+    0.1647,
+    0.1725,
+    0.1843
+   ],
+   "metal": 0,
+   "rugosidade": 0.8,
+   "emissiva": [
+    0,
+    0,
+    0
+   ],
+   "intensidade": 1,
+   "opacidade": 1,
+   "verniz": 0
+  },
+  "aro": {
+   "cor": [
+    0.0824,
+    0.0902,
+    0.102
+   ],
+   "metal": 0.85,
+   "rugosidade": 0.32,
+   "emissiva": [
+    0,
+    0,
+    0
+   ],
+   "intensidade": 1,
+   "opacidade": 1,
+   "verniz": 0
+  },
+  "aroBorda": {
+   "cor": [
+    0.3569,
+    0.3725,
+    0.4
+   ],
+   "metal": 1,
+   "rugosidade": 0.22,
+   "emissiva": [
+    0,
+    0,
+    0
+   ],
+   "intensidade": 1,
+   "opacidade": 1,
+   "verniz": 0
+  },
+  "aroFundo": {
+   "cor": [
+    0.0196,
+    0.0196,
+    0.0235
+   ],
+   "metal": 0,
+   "rugosidade": 1,
+   "emissiva": [
+    0,
+    0,
+    0
+   ],
+   "intensidade": 1,
+   "opacidade": 1,
+   "verniz": 0
+  },
+  "cromo": {
+   "cor": [
+    0.7882,
+    0.8,
+    0.8196
+   ],
+   "metal": 1,
+   "rugosidade": 0.15,
+   "emissiva": [
+    0,
+    0,
+    0
+   ],
+   "intensidade": 1,
+   "opacidade": 1,
+   "verniz": 0
+  },
+  "disco": {
+   "cor": [
+    0.5529,
+    0.5686,
+    0.5961
+   ],
+   "metal": 0.9,
+   "rugosidade": 0.38,
+   "emissiva": [
+    0,
+    0,
+    0
+   ],
+   "intensidade": 1,
+   "opacidade": 1,
+   "verniz": 0
+  },
+  "pinca": {
+   "cor": [
+    0.702,
+    0.149,
+    0.1176
+   ],
+   "metal": 0.3,
+   "rugosidade": 0.35,
+   "emissiva": [
+    0,
+    0,
+    0
+   ],
+   "intensidade": 1,
+   "opacidade": 1,
+   "verniz": 0
+  },
+  "farol": {
+   "cor": [
+    0.102,
+    0.1137,
+    0.1333
+   ],
+   "metal": 0.4,
+   "rugosidade": 0.05,
+   "emissiva": [
+    0,
+    0,
+    0
+   ],
+   "intensidade": 1,
+   "opacidade": 1,
+   "verniz": 1
+  },
+  "farolLuz": {
+   "cor": [
+    0.9098,
+    0.9451,
+    1
+   ],
+   "metal": 0,
+   "rugosidade": 0.2,
+   "emissiva": [
+    0.8118,
+    0.8863,
+    1
+   ],
+   "intensidade": 1.6,
+   "opacidade": 1,
+   "verniz": 0
+  },
+  "lanterna": {
+   "cor": [
+    0.5412,
+    0.051,
+    0.0706
+   ],
+   "metal": 0,
+   "rugosidade": 0.1,
+   "emissiva": [
+    0.3529,
+    0.0196,
+    0.0314
+   ],
+   "intensidade": 0.6,
+   "opacidade": 1,
+   "verniz": 1
+  },
+  "lanternaClara": {
+   "cor": [
+    0.749,
+    0.7647,
+    0.7843
+   ],
+   "metal": 0.3,
+   "rugosidade": 0.08,
+   "emissiva": [
+    0,
+    0,
+    0
+   ],
+   "intensidade": 1,
+   "opacidade": 1,
+   "verniz": 1
+  },
+  "gaiola": {
+   "cor": [
+    0.7255,
+    0.7373,
+    0.7529
+   ],
+   "metal": 0.9,
+   "rugosidade": 0.35,
+   "emissiva": [
+    0,
+    0,
+    0
+   ],
+   "intensidade": 1,
+   "opacidade": 1,
+   "verniz": 0
+  },
+  "banco": {
+   "cor": [
+    0.0902,
+    0.098,
+    0.1098
+   ],
+   "metal": 0,
+   "rugosidade": 0.7,
+   "emissiva": [
+    0,
+    0,
+    0
+   ],
+   "intensidade": 1,
+   "opacidade": 1,
+   "verniz": 0
+  },
+  "painel": {
+   "cor": [
+    0.0627,
+    0.0667,
+    0.0784
+   ],
+   "metal": 0,
+   "rugosidade": 0.75,
+   "emissiva": [
+    0,
+    0,
+    0
+   ],
+   "intensidade": 1,
+   "opacidade": 1,
+   "verniz": 0
+  },
+  "motor": {
+   "cor": [
+    0.2275,
+    0.2392,
+    0.2588
+   ],
+   "metal": 0.7,
+   "rugosidade": 0.45,
+   "emissiva": [
+    0,
+    0,
+    0
+   ],
+   "intensidade": 1,
+   "opacidade": 1,
+   "verniz": 0
+  },
+  "tampaMotor": {
+   "cor": [
+    0.6196,
+    0.1059,
+    0.1059
+   ],
+   "metal": 0.5,
+   "rugosidade": 0.35,
+   "emissiva": [
+    0,
+    0,
+    0
+   ],
+   "intensidade": 1,
+   "opacidade": 1,
+   "verniz": 0
+  },
+  "escape": {
+   "cor": [
+    0.549,
+    0.4824,
+    0.4157
+   ],
+   "metal": 0.9,
+   "rugosidade": 0.4,
+   "emissiva": [
+    0,
+    0,
+    0
+   ],
+   "intensidade": 1,
+   "opacidade": 1,
+   "verniz": 0
+  },
+  "aluminio": {
+   "cor": [
+    0.6549,
+    0.6706,
+    0.6902
+   ],
+   "metal": 0.95,
+   "rugosidade": 0.3,
+   "emissiva": [
+    0,
+    0,
+    0
+   ],
+   "intensidade": 1,
+   "opacidade": 1,
+   "verniz": 0
+  },
+  "mola": {
+   "cor": [
+    0.7882,
+    0.6353,
+    0.1529
+   ],
+   "metal": 0.6,
+   "rugosidade": 0.35,
+   "emissiva": [
+    0,
+    0,
+    0
+   ],
+   "intensidade": 1,
+   "opacidade": 1,
+   "verniz": 0
+  },
+  "laranja": {
+   "cor": [
+    1,
+    0.4157,
+    0.0745
+   ],
+   "metal": 0,
+   "rugosidade": 0.6,
+   "emissiva": [
+    0,
+    0,
+    0
+   ],
+   "intensidade": 1,
+   "opacidade": 1,
+   "verniz": 0
+  },
+  "caixaPreta": {
+   "cor": [
+    0.1059,
+    0.1137,
+    0.1294
+   ],
+   "metal": 0.3,
+   "rugosidade": 0.5,
+   "emissiva": [
+    0,
+    0,
+    0
+   ],
+   "intensidade": 1,
+   "opacidade": 1,
+   "verniz": 0
+  },
+  "radiador": {
+   "cor": [
+    0.1686,
+    0.1843,
+    0.2078
+   ],
+   "metal": 0.6,
+   "rugosidade": 0.6,
+   "emissiva": [
+    0,
+    0,
+    0
+   ],
+   "intensidade": 1,
+   "opacidade": 1,
+   "verniz": 0
+  },
+  "tela": {
+   "cor": [
+    0.0431,
+    0.0627,
+    0.1255
+   ],
+   "metal": 0,
+   "rugosidade": 1,
+   "emissiva": [
+    0.0431,
+    0.0627,
+    0.1255
+   ],
+   "intensidade": 1,
+   "opacidade": 1,
+   "verniz": 0,
+   "textura": "tela.png",
+   "texturaEmissiva": true
+  },
+  "pinturaD": {
+   "cor": [
+    1,
+    1,
+    1
+   ],
+   "metal": 0.18,
+   "rugosidade": 0.34,
+   "emissiva": [
+    0,
+    0,
+    0
+   ],
+   "intensidade": 1,
+   "opacidade": 1,
+   "verniz": 1,
+   "pintura": true,
+   "textura": "lado-direito.png"
+  },
+  "pinturaE": {
+   "cor": [
+    1,
+    1,
+    1
+   ],
+   "metal": 0.18,
+   "rugosidade": 0.34,
+   "emissiva": [
+    0,
+    0,
+    0
+   ],
+   "intensidade": 1,
+   "opacidade": 1,
+   "verniz": 1,
+   "pintura": true,
+   "textura": "lado-esquerdo.png"
+  },
+  "pinturaTras": {
+   "cor": [
+    1,
+    1,
+    1
+   ],
+   "metal": 0.18,
+   "rugosidade": 0.34,
+   "emissiva": [
+    0,
+    0,
+    0
+   ],
+   "intensidade": 1,
+   "opacidade": 1,
+   "verniz": 1,
+   "pintura": true,
+   "textura": "traseira.png"
+  },
+  "pinturaTopo": {
+   "cor": [
+    1,
+    1,
+    1
+   ],
+   "metal": 0.18,
+   "rugosidade": 0.34,
+   "emissiva": [
+    0,
+    0,
+    0
+   ],
+   "intensidade": 1,
+   "opacidade": 1,
+   "verniz": 1,
+   "pintura": true,
+   "corPorVertice": true
+  }
+ },
+ "rodas": [
+  {
+   "x": 1.2215,
+   "y": 0.288,
+   "z": -0.7,
+   "lado": -1
+  },
+  {
+   "x": 1.2215,
+   "y": 0.288,
+   "z": 0.7,
+   "lado": 1
+  },
+  {
+   "x": -1.2215,
+   "y": 0.288,
+   "z": -0.7,
+   "lado": -1
+  },
+  {
+   "x": -1.2215,
+   "y": 0.288,
+   "z": 0.7,
+   "lado": 1
+  }
+ ],
+ "medidas": {
+  "entreEixos": 2.443,
+  "meiaLargura": 0.804,
+  "frenteX": 1.93,
+  "trasX": -1.85,
+  "rodaR": 0.288,
+  "pneuL": 0.195,
+  "bitolaMeia": 0.7,
+  "aroR": 0.19
+ },
+ "vistas": [
+  {
+   "id": "3d",
+   "nome": "3D",
+   "pos": [
+    4.3,
+    2.05,
+    -4.55
+   ],
+   "alvo": [
+    0.05,
+    0.55,
+    0
+   ]
+  },
+  {
+   "id": "frente",
+   "nome": "Frente",
+   "pos": [
+    6.2,
+    1.05,
+    0.001
+   ],
+   "alvo": [
+    0,
+    0.6,
+    0
+   ]
+  },
+  {
+   "id": "lado",
+   "nome": "Lado",
+   "pos": [
+    0.05,
+    1,
+    -6.6
+   ],
+   "alvo": [
+    0.05,
+    0.6,
+    0
+   ]
+  },
+  {
+   "id": "traseira",
+   "nome": "Traseira",
+   "pos": [
+    -6.2,
+    1.25,
+    0.001
+   ],
+   "alvo": [
+    0,
+    0.65,
+    0
+   ]
+  },
+  {
+   "id": "cima",
+   "nome": "Cima",
+   "pos": [
+    0.06,
+    8.2,
+    0.001
+   ],
+   "alvo": [
+    0.05,
+    0.4,
+    0
+   ]
+  },
+  {
+   "id": "cabine",
+   "nome": "Cabine",
+   "pos": [
+    -1.55,
+    3.35,
+    -3.45
+   ],
+   "alvo": [
+    0.25,
+    0.62,
+    -0.05
+   ],
+   "raioX": true
+  },
+  {
+   "id": "motor",
+   "nome": "Motor",
+   "pos": [
+    3.75,
+    2.75,
+    2.15
+   ],
+   "alvo": [
+    1.15,
+    0.52,
+    0
+   ],
+   "raioX": true
+  }
+ ],
+ "camadas": [
+  {
+   "id": "raioX",
+   "nome": "Raio-X",
+   "inicial": false
+  },
+  {
+   "id": "rotulos",
+   "nome": "Rótulos",
+   "inicial": true
+  },
+  {
+   "id": "dados",
+   "nome": "Dados",
+   "inicial": true
+  },
+  {
+   "id": "forcaG",
+   "nome": "Força G",
+   "inicial": true
+  },
+  {
+   "id": "girar",
+   "nome": "Girar",
+   "inicial": false
+  }
+ ],
+ "cores": {
+  "ok": [
+   0.4196,
+   0.8118,
+   0.4196
+  ],
+  "parado": [
+   1,
+   0.702,
+   0.2784
+  ],
+  "aguardando": [
+   0.6039,
+   0.6392,
+   0.6784
+  ],
+  "fora": [
+   0.3373,
+   0.3608,
+   0.4
+  ]
+ },
+ "nomeEstado": {
+  "ok": "transmitindo",
+  "parado": "sem sinal",
+  "aguardando": "aguardando dado",
+  "fora": "sem leitura no sistema"
+ },
+ "desenho": {
+  "gRaio": 2.4,
+  "centro": [
+   0.05,
+   0.62,
+   0
+  ],
+  "noCanal": [
+   0.1,
+   2,
+   0
+  ]
+ },
+ "texturas": [
+  "lado-direito.png",
+  "lado-esquerdo.png",
+  "traseira.png",
+  "tela.png"
+ ],
+ "contagem": {
+  "partes": 46,
+  "vertices": 63940,
+  "triangulos": 110648
+ }
+}

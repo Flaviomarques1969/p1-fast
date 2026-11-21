@@ -33,7 +33,7 @@ struct IndiceCelta: Decodable {
     struct Medidas: Decodable { let rodaR: Double }
     struct Vista: Decodable { let id: String; let nome: String; let pos: [Double]; let alvo: [Double]; let raioX: Bool? }
     struct Camada: Decodable { let id: String; let nome: String; let inicial: Bool }
-    struct Desenho: Decodable { let gRaio: Double; let centro: [Double]; let noCanal: [Double] }
+    struct Desenho: Decodable { let gRaio: Double; let centro: [Double]; let noCanal: [Double]; let fov: Double; let aspectoRef: Double }
     let binario: Binario
     let partes: [Parte]
     let materiais: [String: Material]
@@ -144,9 +144,24 @@ final class DiretorEquipamentos: ObservableObject {
         return paraLinear(img)
     }
 
+    /// Arte da pintura (lateral e tampa): a web a DECODIFICA como sRGB no shader (`pow(cLado, 2.2)` em celta-3d.js) — aqui o
+    /// SceneKit faz o mesmo com a imagem no espaço sRGB dela. Tomada como linear (até 21/11) o verde saía pastel.
+    private static func imagemSrgb(_ nome: String) -> CGImage? {
+        let partes = nome.split(separator: ".")
+        guard partes.count == 2, let url = recurso(String(partes[0]), String(partes[1])) else { return nil }
+        return UIImage(contentsOfFile: url.path)?.cgImage
+    }
+
     private static func paraLinear(_ img: CGImage) -> CGImage {
         guard let cs = CGColorSpace(name: CGColorSpace.linearSRGB) else { return img }
-        return img.copy(colorSpace: cs) ?? img
+        if img.bitsPerComponent == 8, let c = img.copy(colorSpace: cs) { return c }
+        // 21/11 (foto do simulador): imagem fora de 8 bits sRGB (ex.: 16 bits de faixa estendida) não aceitava a troca e voltava
+        // como estava — o chão saía quase preto. Redesenha em 8 bits sRGB e só então toma os números como lineares.
+        guard let srgb = CGColorSpace(name: CGColorSpace.sRGB),
+              let ctx = CGContext(data: nil, width: img.width, height: img.height, bitsPerComponent: 8, bytesPerRow: 0, space: srgb,
+                                  bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { return img }
+        ctx.draw(img, in: CGRect(x: 0, y: 0, width: img.width, height: img.height))
+        return ctx.makeImage()?.copy(colorSpace: cs) ?? img
     }
 
     /// Cor tomada como LINEAR (as cores do Three.js r128 da TV do navegador são assim).
@@ -159,6 +174,24 @@ final class DiretorEquipamentos: ObservableObject {
     }
 
     private struct Falha: Error, CustomStringConvertible { let description: String }
+
+    /// Acabamento de cor da TV do navegador (21/11, foto do simulador: sem ele o verde saía pastel e o amarelo estourado).
+    /// É a ACESFilmicToneMapping do three r128 (vendor/three/three.min.js) com toneMappingExposure 1,05, aplicada em cada
+    /// material como o Three faz; por isso a câmera NÃO usa o HDR do SceneKit (seria um segundo acabamento por cima).
+    static let curvaDaWeb = """
+    #pragma body
+    float3 cw = max(_output.color.rgb, float3(0.0)) * (1.05 / 0.6);
+    cw = float3x3(float3(0.59719, 0.07600, 0.02840), float3(0.35458, 0.90834, 0.13383), float3(0.04823, 0.01566, 0.83777)) * cw;
+    cw = (cw * (cw + 0.0245786) - 0.000090537) / (cw * (0.983729 * cw + 0.4329510) + 0.238081);
+    cw = float3x3(float3(1.60475, -0.10208, -0.00327), float3(-0.53108, 1.10813, -0.07276), float3(-0.07367, -0.00605, 1.07602)) * cw;
+    _output.color.rgb = clamp(cw, 0.0, 1.0);
+    """
+
+    @discardableResult
+    static func comCurva(_ m: SCNMaterial) -> SCNMaterial {
+        m.shaderModifiers = [.fragment: curvaDaWeb]
+        return m
+    }
 
     // ── montagem ──
 
@@ -231,16 +264,12 @@ final class DiretorEquipamentos: ObservableObject {
         pontosGrupo.addChildNode(mira)
 
         let cam = SCNCamera()
-        cam.fieldOfView = 30
+        cam.fieldOfView = CGFloat(ind.desenho.fov)
         cam.projectionDirection = .vertical
         cam.zNear = 0.02
         cam.zFar = 120
-        cam.wantsHDR = true
-        cam.wantsExposureAdaptation = false
-        cam.exposureOffset = 0.05
-        cam.bloomIntensity = 0.35
-        cam.bloomThreshold = 0.85
-        cam.bloomBlurRadius = 10
+        cam.wantsHDR = false   // o acabamento é a curva da web, material a material (curvaDaWeb)
+        // sem bloom (21/11, foto do simulador): a web não tem, e ele lavava o amarelo da pintura e inflava o halo do nó do canal
         camNo.camera = cam
         cena.rootNode.addChildNode(camNo)
         irVista("3d", imediato: true)
@@ -253,8 +282,8 @@ final class DiretorEquipamentos: ObservableObject {
         s.metalness.contents = NSNumber(value: m.metal)
         s.roughness.contents = NSNumber(value: m.rugosidade)
         if m.emissiva.contains(where: { $0 > 0 }) { s.emission.contents = Self.corLinear(m.emissiva.map { min(1, $0 * m.intensidade) }) }
-        if m.verniz > 0 { s.clearCoat.contents = NSNumber(value: m.verniz); s.clearCoatRoughness.contents = NSNumber(value: 0.03) }
-        if let t = m.textura, let img = Self.imagemLinear(t) {
+        if m.verniz > 0 { s.clearCoat.contents = NSNumber(value: m.verniz); s.clearCoatRoughness.contents = NSNumber(value: 0.07) }
+        if let t = m.textura, let img = m.pintura == true ? Self.imagemSrgb(t) : Self.imagemLinear(t) {
             if m.texturaEmissiva == true {
                 s.diffuse.contents = UIColor.black
                 s.emission.contents = img
@@ -271,7 +300,7 @@ final class DiretorEquipamentos: ObservableObject {
             s.blendMode = .alpha
             s.writesToDepthBuffer = false
         }
-        return s
+        return Self.comCurva(s)
     }
 
     // ── texturas desenhadas (as de equipamentos-3d.js: brilho, ponto, anel, mira, chão, letreiros) ──
@@ -280,6 +309,7 @@ final class DiretorEquipamentos: ObservableObject {
         let fmt = UIGraphicsImageRendererFormat()
         fmt.scale = 1
         fmt.opaque = false
+        fmt.preferredRange = .standard
         let img = UIGraphicsImageRenderer(size: CGSize(width: w, height: h), format: fmt).image { f($0.cgContext) }
         return img.cgImage.map { Self.paraLinear($0) }
     }
@@ -359,7 +389,7 @@ final class DiretorEquipamentos: ObservableObject {
         m.readsFromDepthBuffer = profundidade
         m.writesToDepthBuffer = false
         m.blendMode = aditivo ? .add : .alpha
-        g.materials = [m]
+        g.materials = [Self.comCurva(m)]
         return g
     }
 
@@ -427,10 +457,13 @@ final class DiretorEquipamentos: ObservableObject {
     }
 
     private func chao() {
-        let deco = SCNNode(geometry: plano(tx["chao"], cor: .white, aditivo: false, ordem: 0, w: 18, h: 18, profundidade: true))
+        // 21/11 (foto do simulador): o plano da sombra (12 × 12, logo acima) grava profundidade e o piso, 2 mm abaixo, perdia o teste —
+        // só se via o piso além de 6 m. Ele vai PRIMEIRO, sem ler profundidade: tudo o que vem depois (sombra, carro) fica por cima.
+        let deco = SCNNode(geometry: plano(tx["chao"], cor: .white, aditivo: false, ordem: 0, w: 18, h: 18, profundidade: false))
         deco.eulerAngles.x = -.pi / 2
         deco.position.y = -0.001
         deco.castsShadow = false
+        deco.renderingOrder = -10
         cena.rootNode.addChildNode(deco)
         let g = SCNPlane(width: 12, height: 12)
         let m = SCNMaterial(); m.lightingModel = .shadowOnly
@@ -454,7 +487,7 @@ final class DiretorEquipamentos: ObservableObject {
         m.transparency = opacidade
         m.blendMode = .alpha
         m.writesToDepthBuffer = false
-        g.materials = [m]
+        g.materials = [Self.comCurva(m)]
         return g
     }
 
@@ -487,7 +520,7 @@ final class DiretorEquipamentos: ObservableObject {
         gGrupo.addChildNode(gPonto)
         let s = SCNSphere(radius: 0.06); s.segmentCount = 20
         let m = SCNMaterial(); m.lightingModel = .constant; m.diffuse.contents = UIColor.white
-        s.materials = [m]
+        s.materials = [Self.comCurva(m)]
         gNucleo.geometry = s
         gNucleo.castsShadow = false
         gGrupo.addChildNode(gNucleo)
@@ -505,7 +538,7 @@ final class DiretorEquipamentos: ObservableObject {
         let geo = SCNGeometry(sources: [SCNGeometrySource(vertices: vs.map { SCNVector3($0.x, $0.y, $0.z) })],
                               elements: [SCNGeometryElement(indices: faces, primitiveType: .triangles)])
         let m = SCNMaterial(); m.lightingModel = .constant; m.diffuse.contents = Self.corLinear([0.831, 0.686, 0.216]); m.isDoubleSided = true
-        geo.materials = [m]
+        geo.materials = [Self.comCurva(m)]
         noNucleo.geometry = geo
         noNucleo.castsShadow = false
         noGrupo.addChildNode(noNucleo)
@@ -691,7 +724,7 @@ final class DiretorEquipamentos: ObservableObject {
     }
 
     private func lerRitmo(_ pac: Equipamentos) {
-        let gps = pac.itens.first { $0.id == "gps" }
+        let gps = pac.itens.first(where: { $0.id == "gps" })
         let tp = gps?.estado == "ok" ? gps?.tPonto : nil
         let agora = Self.agoraMs
         guard let tp else { ritmo.tPonto = nil; ritmo.valor = 0; return }
@@ -754,6 +787,12 @@ final class DiretorEquipamentos: ObservableObject {
             if vista != nil { vista = nil }
         }
         aplicarCamera()
+        // ângulo pelo formato do palco (anguloCamera da web): palco mais estreito que aspectoRef abre o ângulo e mantém a largura
+        if v.bounds.height > 0, let c = camNo.camera {
+            let a = Double(v.bounds.width / v.bounds.height), ref = ind.desenho.aspectoRef, fov = ind.desenho.fov
+            let alvo = a >= ref ? fov : 2 * atan(tan(fov * .pi / 360) * (ref / a)) * 180 / .pi
+            if abs(Double(c.fieldOfView) - alvo) > 0.01 { c.fieldOfView = CGFloat(alvo) }
+        }
         // raio-X: camada, vista de motor/cabine, ou equipamento de dentro escolhido
         let vistaRx = vista.flatMap { id in ind.vistas.first { $0.id == id }?.raioX } ?? false
         let externo = sel == "pneus" || sel == "camera"
@@ -766,7 +805,8 @@ final class DiretorEquipamentos: ObservableObject {
         }
         // dado ao vivo: rodas, inclinação, força G
         let pac = pacote
-        let gps = pac?.itens.first { $0.id == "gps" }, acc = pac?.itens.first { $0.id == "acelerometro" }
+        let gps = pac?.itens.first(where: { $0.id == "gps" })
+        let acc = pac?.itens.first(where: { $0.id == "acelerometro" })
         let kmh = valor(gps, "kmh")
         let anda = kmh != nil && ritmo.valor > 0 && t - ritmo.parede < 1500
         if anda, let kmh {
@@ -796,8 +836,7 @@ final class DiretorEquipamentos: ObservableObject {
                     gRastro.geometry = linhas(pares, cor: .white, opacidade: 0.45)
                 }
             }
-            let novo = (gl, ga)
-            if forcaG?.gl != novo.0 || forcaG?.ga != novo.1 { forcaG = novo }
+            if forcaG?.gl != gl || forcaG?.ga != ga { forcaG = (gl: gl, ga: ga) }
         } else if forcaG != nil { forcaG = nil }
         // pontos de status (pulsam quando transmitem)
         let pulso = Float(0.5 + 0.5 * sin(t / 1000 * .pi * 2 * 1.1))
@@ -863,7 +902,7 @@ final class DiretorEquipamentos: ObservableObject {
                 if s.z > 1 { continue }
                 a = min(a, CGFloat(s.x)); b = max(b, CGFloat(s.x))
             }
-            contorno = a.isFinite ? (a, b) : nil
+            contorno = a.isFinite ? (esq: a, dir: b) : nil
         }
     }
 
@@ -1213,7 +1252,7 @@ struct RotulosEquipamentos: View {
             let (w, h) = medir(it)
             vis.append(Pos(id: it.id, s: s, w: w, h: h))
         }
-        let ctr = d.contorno ?? (W * 0.3, W * 0.7), meio = (ctr.esq + ctr.dir) / 2
+        let ctr = d.contorno ?? (esq: W * 0.3, dir: W * 0.7), meio = (ctr.esq + ctr.dir) / 2
         vis.sort { $0.s.x < $1.s.x }
         var esq = vis.filter { $0.s.x < meio }, dir = vis.filter { $0.s.x >= meio }
         while esq.count - dir.count > 2 { dir.insert(esq.removeLast(), at: 0) }

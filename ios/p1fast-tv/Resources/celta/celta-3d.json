@@ -3,7 +3,7 @@
  "gerado": "ios/p1fast-tv/tools/exportar-celta.mjs — não editar à mão",
  "fonte": {
   "web/command-box/celta-3d.js": "46c96600fd921d47d10c40fd181952f48d34558c5d1a2a5dc09558eb93a57d5c",
-  "web/command-box/equipamentos-3d.js": "fedd83a6bee786de89cea033599f690650e0cf4a96f5681f5896715f3bf0dada",
+  "web/command-box/equipamentos-3d.js": "736cd33d03d085bfbcedcd8883ede97b0cda8b1ff011226ace6fd58f5bea3215",
   "vendor/three/three.min.js": "9274bbcec8d96168626c732b5d31c775aa8cfb7eaa0599bec0c175908a2c1ce2"
  },
  "eixos": "x para a frente, y para cima, z para a direita do carro; metros; origem no chão, no meio do entre-eixos",
@@ -12,7 +12,7 @@
   "floats": 420664,
   "indices": 331944,
   "bytes": 3010432,
-  "sha256": "1359e1ae5a3b41934e27e386cb531e30a224e77587c4154efc97f6a72df6306c"
+  "sha256": "9fcaf19573ea11fd4ede24f059b58932ae6a6c3adf368f4a2c4df217baa2e327"
  },
  "partes": [
   {
@@ -1294,7 +1294,9 @@
    0.1,
    2,
    0
-  ]
+  ],
+  "fov": 30,
+  "aspectoRef": 2.3
  },
  "texturas": [
   "lado-direito.png",

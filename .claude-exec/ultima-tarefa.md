@@ -181,3 +181,37 @@ Falta: a frase dele, no dia. Pergunta aberta: estender «visões em cima» às o
 ### RETOMADA 1121-1744 (21/11 ~17h5x) — passe × conferido
 Passe: navegador pronto e provado; app no meio (exportador, texturas, porta P1TV.equipamentos, cérebro reempacotado; provar-cerebro 107/108 — falta a lista de visões 5→6); Swift não escrito.
 Conferido: git diff = cerebro-tv.js, entrada-cerebro.js, package.json, node-smoke-tv-equipamentos.mjs, celta-3d.js, equipamentos-3d.js (+ Resources/celta/ e 2 tools novos, não rastreados); HEAD auto-save b449d5b3f 17:36; VISOES da fonte = 6 (…,equipamentos tecla 6); provar-cerebro.mjs l.328 ainda espera 5. Território p1fast-equip3d-1121 = /dev/ttys016 = esta janela. Backups em .claude-exec/obra-equipamentos-3d-20261121/.
+### Estado 21/11 ~18h3x (retomada 1121-1744)
+FEITO: provar-cerebro lista de visões 5→6 + 'equipamentos' na porta (108/108); smoke:tv-app inteiro verde (1:51). Swift ESCRITO, NÃO compilado ainda:
+Cerebro.swift (struct Equipamentos; EstadoVideo virou Codable; func equipamentos(agoraMs:video:)); ArquivoReplay.swift (TiqueReplay.equipamentos);
+ModeloTV.swift (@Published equipamentos, lerEquipamentos a 5 Hz ao vivo, 'equipamentos' no replay n%2, zerar); TelaVisoes (case "equipamentos");
+TelaInicio (ícone "sensor" + frase); TelaEquipamentos.swift NOVA (DiretorEquipamentos único: lê Resources/celta, PBR com cores LINEARES como o Three r128,
+CADisplayLink na thread principal, câmeras/camadas/cores do índice, rótulos em 2 colunas no SwiftUI, lista focável, cartão, força G);
+project.yml: Resources/celta como pasta (type: folder). Catraca node-smoke-tv-equipamentos.mjs ganhou a seção 6 (app): 70/70 APROVADO.
+Backups dos .swift/.yml/.mjs: .claude-exec/obra-equipamentos-3d-20261121/*-antes*.
+EM CURSO: compilação do simulador 8867B2A6 numa cópia limpa (árvore 8ea6b0ab6 de índice temporário; scratchpad 8d25053e…/copia; derivedData $TMPDIR/p1fast-tv-dd,
+baixando os pacotes do zero; log scratchpad 8d25053e…/build-sim.txt).
+FALTA: corrigir erros de compilação se houver; simular com `-visao equipamentos` e fotos (simctl io screenshot), comparar cor/luz com a foto da web
+(scratchpad cc3730d9…/r-tocando.png); Release no aparelho 1141E663; abrir a aba web no Chrome dele; ficha de memória; commit.
+Ponto de parada 21/11 18h0x: RETOMAR 1121-1801 (compilação do simulador em segundo plano, log scratchpad 8d25053e…/build-sim.txt).
+### RETOMADA 1121-1801 (21/11 18h0x) — passe × conferido
+Passe: compilação do simulador em segundo plano. Conferido: log build-sim.txt = «BUILD SUCCEEDED» (tarefa de fundo saiu 0); cópia compilada = worktree
+(diff -rq só node_modules). Simulador 8867B2A6: instalado e aberto com -visao equipamentos; foto scratchpad 17c814b4…/app-1.png.
+Achados × web: (1) bloom do app (bloomIntensity 0,35) lava o amarelo e infla o halo do nó do canal — a web não tem bloom; (2) o carro corta à
+esquerda porque o palco do app é mais estreito (≈1,45) e o ângulo da câmera é vertical fixo 30°; a web na TV 16:9 tem o mesmo defeito
+(robô mediu palco 1468×616 = 2,38 numa janela 1920×809 — a foto da web era de janela larga). Conserto: ASPECTO_REF no DESENHO (fonte única,
+vai ao índice do app pelo exportador); abaixo dele o ângulo abre para manter a largura. Backups *-antes-enquadrar* na pasta da obra.
+### Estado 21/11 ~19h (retomada 1121-1801) — app compila, simulado e igualado à web
+FEITO (cada um com foto do simulador 8867B2A6 e medida de cor em BMP, scratchpad 17c814b4…/app-N.png):
+1. Enquadramento: DESENHO ganhou fov 30 + aspectoRef 2,3; anguloCamera(aspecto) na web (tamanho()) e a mesma conta no app (quadro()).
+   Web numa TV 16:9 simulada (CDP 1920×1080, palco 1064×616 = 1,73) e app (palco ≈1,45): carro entre as colunas de rótulos.
+2. Bloom do app desligado (a web não tem).
+3. Piso: o plano da sombra (shadowOnly 12×12, grava profundidade) escondia o piso 2 mm abaixo → piso com renderingOrder −10 sem ler
+   profundidade. Chão perto: app (74,88,112) × web (76,89,110).
+4. Cor da pintura: a web faz pow(cLado, 2.2) na arte e usa limão/verde LINEARES → app decodifica a arte como sRGB (imagemSrgb) e o
+   exportador grava a cor de vértice do teto LINEAR (tirada a paraSrgb). Curva ACES do three r128 (exposição 1,05) material a material
+   (curvaDaWeb/comCurva), câmera sem o HDR do SceneKit. Capô: app (239,241,197) × web (239,240,175).
+5. paraLinear robusta (8 bits) + preferredRange .standard nas texturas desenhadas (sem efeito visível medido; protege contra falha muda).
+Catraca node-smoke-tv-equipamentos.mjs: 84/84 APROVADO (ângulo, bloom, arte sRGB, vértice linear, curva, piso; cada um com controle).
+Tela inicial do app: 6º cartão «Equipamentos» com ícone sensor (foto inicio.png). Web no meu controle roda o módulo novo (cache limpo por CDP).
+EM CURSO: npm run smoke:tv-app; build Release assinado para a Apple TV 1141E663 (udid 8608a76f…, log scratchpad 8d25053e…/build-release.txt).

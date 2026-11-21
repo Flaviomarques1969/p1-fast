@@ -34,7 +34,6 @@ const hex = (n) => [(n >> 16) & 255, (n >> 8) & 255, n & 255].map((v) => +(v / 2
 const r4 = (v) => Math.round(v * 1e4) / 1e4;
 const sstep = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 const paraLinear = (c) => (c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4));
-const paraSrgb = (c) => (c <= 0.0031308 ? c * 12.92 : 1.055 * Math.pow(c, 1 / 2.4) - 0.055);
 const corCss = (s) => { const h = s.replace('#', ''); return [0, 2, 4].map((i) => parseInt(h.slice(i, i + 2), 16) / 255); };
 
 /** Monta tudo em memória. Devolve { indice, bin }. */
@@ -50,7 +49,9 @@ export async function montarCelta() {
   const limao = corCss(COR.limao).map(paraLinear), verde = corCss(COR.verde).map(paraLinear);
   const corTopo = (x, y) => {
     const tras = sstep(PINTURA.tras.x[0], PINTURA.tras.x[1], x) * (1 - sstep(PINTURA.tras.y[0], PINTURA.tras.y[1], y));
-    return limao.map((l, i) => r4(paraSrgb(l + (verde[i] - l) * tras)));
+    // LINEAR, como o corTopo/corTras da web (convertSRGBToLinear): o SceneKit toma a cor de vértice como linear — gravada em sRGB
+    // (até 21/11) o capô e a frente saíam creme na foto do simulador.
+    return limao.map((l, i) => r4(l + (verde[i] - l) * tras));
   };
   const L = PINTURA.lado;
   const uvLado = (x, y, direita) => { const u = (x - L.x0) / L.larg; return [r4(direita ? u : 1 - u), r4(1 - y / L.alt)]; };

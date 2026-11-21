@@ -9,12 +9,15 @@
 //     e «sem sinal» quando o dado para; no replay o motor diz que a TV não ouve o canal;
 //  4. o carro 3D: monta fora do navegador, sem número inválido, com a lataria virada para FORA (21/11: com as faces para
 //     dentro só se via o carro por dentro) e cada ponto de status dentro do carro;
-//  5. a ligação na página da TV e a regra da arquitetura (o desenho não abre conexão nem faz conta de dado).
+//  5. a ligação na página da TV e a regra da arquitetura (o desenho não abre conexão nem faz conta de dado);
+//  6. o APP da Apple TV (regra dele de 11/11: vale no navegador E no app): o Celta exportado e as artes da pintura em dia
+//     com o celta-3d.js de agora, a porta P1TV.equipamentos do pacote do app = a casa única, e a tela SceneKit ligada.
 // Controles: cada regra tem um caso que DEVE reprovar.
 import { readFileSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
 import { createHash } from 'node:crypto';
 import { pathToFileURL } from 'node:url';
+import vm from 'node:vm';
 const E = await import(process.env.EQUIPAMENTOS ? pathToFileURL(process.env.EQUIPAMENTOS).href : '../web/command-box/cerebro/cerebro-tv-equipamentos.js');
 const { EQUIPAMENTOS, ESTADOS, SEM_AMOSTRA_MS, pacoteEquipamentos, criarLeitorEquipamentos } = E;
 import { VISOES, visaoDe } from '../web/command-box/cerebro/cerebro-tv-visoes.js';
@@ -189,6 +192,107 @@ t('o desenho não faz conta de status (não importa nem refaz o cérebro dos equ
 t('controle: o desenho com «import { pacoteEquipamentos } …» REPROVA', fazConta(desenho + "\nimport { pacoteEquipamentos } from './cerebro/cerebro-tv-equipamentos.js';"));
 t('a biblioteca 3D vem do próprio projeto (sem endereço de fora)', /'\/vendor\/three\/three\.min\.js'/.test(desenho) && !/https?:\/\/[^'"\s]*three/i.test(desenho));
 t('rodas e força G só se mexem quando chega ponto novo (replay pausado = parado)', /const anda = kmh != null && ritmo\.valor > 0/.test(desenho) && /if \(anda\) \{ angRodas/.test(desenho));
+{
+  // 21/11: na TV 16:9 o palco fica estreito (≈1,5) e o carro passava por baixo das colunas de rótulos — o ângulo abre e mantém a largura
+  const D = await import('../web/command-box/equipamentos-3d.js');
+  const larguraVista = (asp) => Math.tan((D.anguloCamera(asp) * Math.PI) / 360) * asp;
+  const ref = D.DESENHO.aspectoRef, base = Math.tan((D.DESENHO.fov * Math.PI) / 360) * ref;
+  t('palco largo (≥ referência) fica no ângulo de sempre', D.anguloCamera(2.38) === D.DESENHO.fov && D.anguloCamera(ref) === D.DESENHO.fov, D.anguloCamera(2.38));
+  t('palco estreito (TV 16:9, app) abre o ângulo e vê a MESMA largura que a referência',
+    [1.2, 1.45, 1.65, 2.0].every((a) => D.anguloCamera(a) > D.DESENHO.fov && Math.abs(larguraVista(a) - base) < 1e-9), D.anguloCamera(1.45).toFixed(2));
+  t('a câmera da web usa o ângulo do formato do palco a cada mudança de tamanho', /cam\.aspect = w \/ h; cam\.fov = anguloCamera\(w \/ h\); cam\.updateProjectionMatrix\(\)/.test(desenho));
+  t('controle: ângulo fixo num palco estreito REPROVA (o carro sai da largura)', Math.abs(Math.tan((D.DESENHO.fov * Math.PI) / 360) * 1.45 - base) > 0.1);
+}
+
+// ── 6. o app da Apple TV ──
+console.log('6. app da Apple TV (Celta exportado, artes, porta do cérebro, tela SceneKit)');
+{
+  const { montarCelta } = await import('../ios/p1fast-tv/tools/exportar-celta.mjs');
+  const { indice, bin } = await montarCelta();
+  const gravado = fonte('ios/p1fast-tv/Resources/celta/celta-3d.json');
+  const texto = (i) => JSON.stringify(i, null, 1) + '\n';
+  t('celta-3d.json do app = o que o exportador monta AGORA da fonte (rode tools/exportar-celta.mjs se falhar)', gravado === texto(indice));
+  t('controle: com o celta-3d.js de outra versão, o índice gravado fica velho → REPROVA',
+    gravado !== texto({ ...indice, fonte: { ...indice.fonte, 'web/command-box/celta-3d.js': '0'.repeat(64) } }));
+  const binGravado = readFileSync(new URL('../ios/p1fast-tv/Resources/celta/celta-3d.bin', import.meta.url));
+  const shaBin = createHash('sha256').update(binGravado).digest('hex');
+  t('celta-3d.bin do app = o montado agora (bytes e impressão do índice)', binGravado.equals(bin) && shaBin === indice.binario.sha256, { bytes: binGravado.length, sha: shaBin.slice(0, 12) });
+  t('o desenho do app tem o carro inteiro: lataria com as 4 pinturas, rodas que giram e as que não, câmeras e cores da web',
+    ['pinturaD', 'pinturaE', 'pinturaTras', 'pinturaTopo'].every((m) => indice.partes.some((q) => q.material === m && q.camada === 'lataria'))
+    && indice.partes.some((q) => q.grupo === 'rodaGira') && indice.partes.some((q) => q.grupo === 'rodaFixa') && indice.rodas.length === 4
+    && indice.vistas.length === 7 && Object.keys(indice.cores).join() === 'ok,parado,aguardando,fora', indice.contagem);
+  const tex = JSON.parse(fonte('ios/p1fast-tv/Resources/celta/texturas.json'));
+  const shaCelta = sha('web/command-box/celta-3d.js');
+  t('as artes da pintura foram gravadas do celta-3d.js de AGORA (rode gravar-texturas-celta.mjs se falhar)', tex.fonte['web/command-box/celta-3d.js'] === shaCelta, shaCelta.slice(0, 12));
+  t('controle: artes de outra versão do celta-3d.js REPROVAM', tex.fonte['web/command-box/celta-3d.js'] !== '0'.repeat(64) && '0'.repeat(64) !== shaCelta);
+  const faltaArte = indice.texturas.filter((a) => {
+    try { const b = readFileSync(new URL('../ios/p1fast-tv/Resources/celta/' + a, import.meta.url)); return !tex.texturas[a] || createHash('sha256').update(b).digest('hex') !== tex.texturas[a].sha256; } catch { return true; }
+  });
+  t('cada arte que o índice pede existe no app e é a registrada', faltaArte.length === 0, faltaArte);
+
+  // a porta do pacote do app = a casa única (o MESMO pacoteEquipamentos, rodando no pacote empacotado)
+  const ctxApp = vm.createContext({});
+  vm.runInContext('delete globalThis.console', ctxApp);
+  vm.runInContext(fonte('ios/p1fast-tv/Resources/cerebro-tv.js'), ctxApp, { filename: 'cerebro-tv.js' });
+  const P = ctxApp.P1TV;
+  P.reiniciar();
+  P.amostra(JSON.stringify({ rpm: 5200, waterTempC: 91 }), 1000);
+  const app = JSON.parse(P.equipamentos(1500, JSON.stringify({ codigo: 'ao-vivo', texto: 'CÂMERA AO VIVO' })));
+  const leitor = criarLeitorEquipamentos(); leitor.amostra({ rpm: 5200, waterTempC: 91 }, 1000);
+  const ref = pacoteEquipamentos({ snap: null, amostras: leitor.estado(), video: { codigo: 'ao-vivo', texto: 'CÂMERA AO VIVO' }, agoraMs: 1500, replay: false });
+  const est = (pac) => pac.itens.map((i) => i.id + ':' + i.estado).join(',');
+  t('porta P1TV.equipamentos do app = pacoteEquipamentos da fonte (mesmos 14, mesmos estados)', app.total === 14 && est(app) === est(ref), { app: contar(app), ref: contar(ref) });
+  t('no app, RPM e FT470 transmitem com o valor que chegou; câmera ao vivo transmite', item(app, 'rpm').estado === 'ok' && item(app, 'rpm').valores[0].valor === 5200
+    && item(app, 'ft470').estado === 'ok' && item(app, 'camera').estado === 'ok');
+  const tarde = JSON.parse(P.equipamentos(1000 + SEM_AMOSTRA_MS + 2000, 'null'));
+  t('controle: sem amostra nova o app diz SEM SINAL e, sem vídeo, a câmera não transmite', item(tarde, 'rpm').estado === 'parado' && item(tarde, 'camera').estado !== 'ok', contar(tarde));
+
+  const tela = fonte('ios/p1fast-tv/Sources/TelaEquipamentos.swift'), modelo = fonte('ios/p1fast-tv/Sources/ModeloTV.swift');
+  const projeto = fonte('ios/p1fast-tv/project.yml'), visoes = fonte('ios/p1fast-tv/Sources/TelaVisoes.swift');
+  t('o app abre a visão (TelaVisoes) e leva o Celta como pasta (project.yml)', /case "equipamentos": TelaEquipamentos\(pacote: modelo\.equipamentos\)/.test(visoes)
+    && /- path: Resources\/celta\n\s+type: folder/.test(projeto));
+  t('o modelo pede a visão ao cérebro ao vivo E no replay', /c\.equipamentos\(agoraMs:/.test(modelo) && /visao == "equipamentos" && \(n % 2 == 0 \|\| pedirVisaoJa\)/.test(modelo)
+    && /if let e = t\.equipamentos/.test(modelo));
+  const semCom = (s) => s.split('\n').filter((l) => !/^\s*\/\//.test(l)).join('\n');
+  const telaFazConta = (s) => /SEM_AMOSTRA|CanalAoVivo|Supabase|estadoDasChaves|"TRANSMITINDO"/.test(semCom(s));
+  t('a tela do app só desenha: lê câmeras e cores do índice exportado, não abre canal nem faz conta de status',
+    /ind\.vistas/.test(tela) && /ind\.cores\[/.test(tela) && !telaFazConta(tela));
+  t('controle: a tela com uma conta de status própria REPROVA', telaFazConta(tela + '\nlet x = SEM_AMOSTRA_MS'));
+  const anguloApp = (s) => /cam\.fieldOfView = CGFloat\(ind\.desenho\.fov\)/.test(s) && /ref = ind\.desenho\.aspectoRef/.test(s)
+    && /let alvo = a >= ref \? fov : 2 \* atan\(tan\(fov \* \.pi \/ 360\) \* \(ref \/ a\)\) \* 180 \/ \.pi/.test(s);
+  t('o app usa o mesmo ângulo da web (fov e aspectoRef do índice exportado, mesma conta)', anguloApp(tela)
+    && indice.desenho.fov === 30 && indice.desenho.aspectoRef > 2, indice.desenho);
+  t('controle: o app com ângulo fixo REPROVA', !anguloApp(tela.replace('cam.fieldOfView = CGFloat(ind.desenho.fov)', 'cam.fieldOfView = 30')));
+  const temBloom = (s) => [...semCom(s).matchAll(/bloomIntensity\s*=\s*([0-9.]+)/g)].some((m) => parseFloat(m[1]) > 0);
+  t('o app não liga bloom (a web não tem; lavava o amarelo e inflava o halo)', !temBloom(tela));
+  t('controle: bloom 0,35 REPROVA', temBloom(tela + '\n        cam.bloomIntensity = 0.35'));
+  // 21/11, cores do app × web (foto do simulador): a web decodifica a arte da pintura como sRGB (pow 2.2) e usa limão/verde LINEARES,
+  // e acaba com a ACES do three r128. Tomar a arte ou a cor de vértice como linear deixava o carro pastel/creme.
+  t('a arte da pintura é decodificada como sRGB no app (a web faz pow(cLado, 2.2))', /pow\(cLado, vec3\(2\.2\)\)/.test(fonte('web/command-box/celta-3d.js'))
+    && /m\.pintura == true \? Self\.imagemSrgb\(t\) : Self\.imagemLinear\(t\)/.test(tela));
+  {
+    const F = new Float32Array(bin.buffer, bin.byteOffset, indice.binario.floats);
+    const lin = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255).map((c) => (c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4)));
+    const L = lin(CELTA.COR.limao), V = lin(CELTA.COR.verde);
+    const cores = indice.partes.filter((q) => q.cor != null).flatMap((q) => Array.from({ length: q.vertices }, (_, k) => [0, 1, 2].map((j) => F[q.cor + k * 3 + j])));
+    const dentro = (cs) => cs.length > 0 && cs.every((c) => c.every((x, j) => x >= Math.min(L[j], V[j]) - 1e-3 && x <= Math.max(L[j], V[j]) + 1e-3))
+      && cs.some((c) => c.every((x, j) => Math.abs(x - L[j]) < 1e-3));
+    t('cor de vértice do teto/frente gravada LINEAR (entre limão e verde lineares, como corTopo/corTras da web)', dentro(cores), cores.length + ' vértices');
+    const srgb = (x) => (x <= 0.0031308 ? x * 12.92 : 1.055 * Math.pow(x, 1 / 2.4) - 0.055);
+    t('controle: a mesma cor gravada em sRGB REPROVA', !dentro(cores.map((c) => c.map(srgb))));
+  }
+  const tres = fonte('vendor/three/three.min.js');
+  const constantes = ['0.0245786', '0.000090537', '0.983729', '0.4329510', '0.238081', '0.59719, 0.07600, 0.02840', '0.35458, 0.90834, 0.13383',
+    '0.04823, 0.01566, 0.83777', '1.60475, -0.10208, -0.00327', '-0.53108, 1.10813, -0.07276', '-0.07367, -0.00605, 1.07602'];
+  const exposicaoWeb = (desenho.match(/toneMappingExposure = ([0-9.]+)/) || [])[1];
+  const curvaApp = (s) => constantes.every((k) => s.includes(k)) && s.includes('* (' + exposicaoWeb + ' / 0.6)') && /cam\.wantsHDR = false/.test(s)
+    && (s.match(/Self\.comCurva\(/g) || []).length >= 5;
+  t('o app acaba a cor com a MESMA curva da web (ACES do three r128, mesma exposição), material a material, sem o HDR do SceneKit',
+    /ACESFilmicToneMapping/.test(desenho) && constantes.every((k) => tres.replace(/\\[nt]/g, ' ').replace(/\s+/g, ' ').includes(k)) && curvaApp(tela), 'exposição ' + exposicaoWeb);
+  t('controle: o app sem a curva (ou com o HDR do SceneKit) REPROVA', !curvaApp(tela.replace(/Self\.comCurva\(/g, '(')) && !curvaApp(tela.replace('cam.wantsHDR = false', 'cam.wantsHDR = true')));
+  t('o piso do palco é desenhado antes da sombra e não some atrás dela', /deco\.renderingOrder = -10/.test(tela) && /w: 18, h: 18, profundidade: false/.test(tela));
+  t('no app as rodas e a força G também só andam quando chega ponto novo', /let anda = kmh != nil && ritmo\.valor > 0/.test(tela) && /if anda, let kmh \{/.test(tela));
+}
 
 console.log(`\n${ok} ok, ${fail} falha${fail === 1 ? '' : 's'}`);
 console.log(fail ? 'RESULTADO: REPROVADO' : 'RESULTADO: APROVADO');

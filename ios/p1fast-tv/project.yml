@@ -57,6 +57,11 @@ targets:
       - path: Resources/Assets.xcassets
       - path: Resources/cerebro-tv.js
         buildPhase: resources
+      # EQUIPAMENTOS (21/11): o Celta 3D (malha + artes da pintura) gerado da fonte da TV web por tools/exportar-celta.mjs e
+      # tools/gravar-texturas-celta.mjs; vai como PASTA «celta» dentro do app (TelaEquipamentos.swift lê dela)
+      - path: Resources/celta
+        type: folder
+        buildPhase: resources
       # posições dos painéis do mapa do Ponto ideal (10/11): fonte única = a MESMA que a TV web grava ao arrastar
       - path: ../../web/command-box/layout-ponto-ideal.json
         buildPhase: resources
