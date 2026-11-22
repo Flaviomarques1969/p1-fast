@@ -45,7 +45,8 @@ const TEXTO_SEM_FUELTECH = 'Nenhuma amostra da FuelTech chegou ao canal nesta se
 const TEXTO_REPLAY_MOTOR = 'No replay a TV não ouve o canal do motor: o status vale para o ao vivo.';
 const SEM_LUGAR = 'O canal da TV ainda não tem lugar para este dado.';
 
-/** Os 14 equipamentos, na ordem em que o Flávio pediu. fonte: gps | g | video | amostra | fora.
+/** Os 15 equipamentos, na ordem em que o Flávio pediu (o notebook, pedido depois, no fim). fonte: gps | g | video |
+ *  amostra | notebook | fora.
  *  medidas = o que se mostra quando transmite (chave da amostra ou do snapshot). onde3d = pontos no desenho (aproximados). */
 export const EQUIPAMENTOS = Object.freeze([
   Object.freeze({
@@ -149,6 +150,12 @@ export const EQUIPAMENTOS = Object.freeze([
     caminho: 'RaceBox → notebook (força G) → canal ao vivo',
     onde3d: [[-0.42, 1.31, 0.05]],
   }),
+  Object.freeze({
+    id: 'notebook', nome: 'Notebook do cockpit', curto: 'Notebook', grupo: 'dados', fonte: 'notebook',
+    onde: 'Notebook Windows do cockpit, com a tela de 10,5" do piloto no painel',
+    caminho: 'RaceBox, rede CAN e câmera → notebook → canal ao vivo e sala de vídeo',
+    onde3d: [[0.465, 0.93, -0.22]],
+  }),
 ]);
 
 const num = (v) => (typeof v === 'number' && Number.isFinite(v) ? v : null);
@@ -225,6 +232,35 @@ function estadoG(snap, agoraMs, replay) {
   return { estado: 'parado', valores, haS, detalhe: 'A força G parou junto com o GPS.', zeroOk };
 }
 
+/** NOTEBOOK (22/11): tudo do carro chega ao canal por ele — transmite se chegou ponto do RaceBox fresco OU amostra da
+ *  FuelTech há até SEM_AMOSTRA_MS; chegou e parou = sem sinal (há quanto: o mais novo dos dois); nada = aguardando.
+ *  No replay a TV não ouve o canal: vale só o ponto da gravação. Sem valores próprios (os do RaceBox e da FuelTech
+ *  já aparecem nos equipamentos deles) e sem hora de ponto (o desenho não anda por ele). */
+function estadoNotebook(snap, amostras, agoraMs, replay) {
+  const a = snap && snap.agora;
+  const agora = num(agoraMs);
+  const nAm = !replay && amostras ? (num(amostras.n) || 0) : 0;
+  let tAm = null;
+  if (nAm > 0) {
+    const ch = amostras.chaves || {};
+    for (const k of CHAVES_AMOSTRA) { const c = ch[k]; if (c && c.n > 0 && num(c.t) != null && (tAm == null || c.t > tAm)) tAm = c.t; }
+  }
+  const gpsOk = !!a && !!snap.fresco;
+  const amOk = nAm > 0 && tAm != null && agora != null && agora - tAm <= SEM_AMOSTRA_MS;
+  const juntar = (ns) => (ns.length > 1 ? ns.slice(0, -1).join(', ') + ' e ' + ns[ns.length - 1] : ns[0]);
+  if (gpsOk || amOk) {
+    return { estado: 'ok', valores: [], haS: null, detalhe: 'Chegando agora: ' + juntar([gpsOk && 'ponto do RaceBox', amOk && 'amostra da FuelTech'].filter(Boolean)) + '.' };
+  }
+  if (!a && nAm === 0) {
+    return { estado: 'aguardando', valores: [], haS: null, detalhe: replay ? 'Nenhum ponto do notebook nesta gravação.' : 'Nada chegou do notebook nesta sessão: nem ponto do RaceBox, nem amostra da FuelTech.' };
+  }
+  const idades = [];
+  if (a && !replay && agora != null && num(a.t) != null) idades.push(agora - a.t);
+  if (tAm != null && agora != null) idades.push(agora - tAm);
+  const haS = idades.length ? r1(Math.max(0, Math.min(...idades)) / 1000) : null;
+  return { estado: 'parado', valores: [], haS, detalhe: 'Mandou ' + juntar([a && 'ponto do RaceBox', nAm > 0 && 'amostra da FuelTech'].filter(Boolean)) + ' nesta sessão e parou.' };
+}
+
 /** video = { codigo, texto } do bloco de vídeo da TV (video-tv.js estadoVideo) ou, no replay, 'gravado' | 'sem-gravado'. */
 function estadoVideo(video, replay) {
   const c = video && video.codigo;
@@ -259,6 +295,7 @@ export function pacoteEquipamentos({ snap = null, amostras = null, video = null,
     else if (eq.fonte === 'g') r = estadoG(snap, agoraMs, replay);
     else if (eq.fonte === 'video') r = estadoVideo(video, replay);
     else if (eq.fonte === 'amostra') r = estadoDasChaves(eq, amostras, agoraMs, replay);
+    else if (eq.fonte === 'notebook') r = estadoNotebook(snap, amostras, agoraMs, replay);
     else r = { estado: 'fora', valores: [], haS: null, detalhe: eq.falta || SEM_LUGAR };
     const est = ESTADOS.find((x) => x.id === r.estado);
     return {

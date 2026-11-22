@@ -737,7 +737,7 @@ final class Cerebro {
         decodificar(Suspensao.self, p1tv.invokeMethod("suspensao", withArguments: [agoraMs]))
     }
 
-    /// EQUIPAMENTOS (21/11): o status dos 14 equipamentos. `video` = o selo do vídeo da Apple TV (a MESMA conta da TV do
+    /// EQUIPAMENTOS (21/11): o status dos 15 equipamentos. `video` = o selo do vídeo da Apple TV (a MESMA conta da TV do
     /// navegador, P1TV.video) — a câmera do carro transmite quando o selo diz «ao-vivo».
     func equipamentos(agoraMs: Double, video: EstadoVideo?) -> Equipamentos? {
         let v = video.flatMap { try? JSONEncoder().encode($0) }.flatMap { String(data: $0, encoding: .utf8) } ?? "null"

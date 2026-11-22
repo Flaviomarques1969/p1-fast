@@ -1310,8 +1310,10 @@ struct TelaEquipamentos: View {
 
     // ── lista à direita ──
 
+    /// 22/11 (15º equipamento, o notebook): linha mais justa (vão 2, espaço interno 3), igual à web, para os 15 caberem
+    /// sem rolar — com 14 e as linhas de antes, o último já ficava escondido embaixo.
     private func lista(_ p: Equipamentos, _ k: CGFloat) -> some View {
-        VStack(alignment: .leading, spacing: 3 * k) {
+        VStack(alignment: .leading, spacing: 2 * k) {
             Text("STATUS POR EQUIPAMENTO").font(.system(size: 9.5 * k, weight: .semibold)).tracking(9.5 * 0.18 * k).foregroundColor(Cor.texto3)
                 .padding(.top, 2 * k).padding(.bottom, 6 * k)
             // na ordem de atenção do cérebro (quem parou primeiro)
@@ -1327,7 +1329,7 @@ struct TelaEquipamentos: View {
                         Spacer(minLength: 0)
                         valorPrincipal(it, k)
                     }
-                    .padding(.vertical, 6 * k).padding(.horizontal, 10 * k)
+                    .padding(.vertical, 3 * k).padding(.horizontal, 10 * k)
                     .background(RoundedRectangle(cornerRadius: 9 * k).fill(s ? Cor.ouro.opacity(0.10) : focado ? Cor.texto1.opacity(0.05) : Color.clear))
                     .overlay(RoundedRectangle(cornerRadius: 9 * k).stroke(focado ? Cor.texto1 : s ? Cor.ouro.opacity(0.45) : Color.clear, lineWidth: (focado ? 2 : 1) * k))
                     .opacity(apagado ? 0.32 : 1)

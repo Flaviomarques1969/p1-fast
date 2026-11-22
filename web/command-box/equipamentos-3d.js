@@ -127,10 +127,12 @@ const ESTILO = `
 .eq-g[hidden]{display:none;}
 .eq-g b{color:var(--text-1,#F5F0E0);font-weight:400;font-size:15px;}
 .eq-g span{font:600 9px/1 'Helvetica Neue',sans-serif;letter-spacing:.16em;color:var(--gold-3,#C9A961);}
-.eq-lista{display:flex;flex-direction:column;gap:3px;min-height:0;overflow:hidden;}
+/* 22/11 (15º equipamento, o notebook): linha mais justa (vão 2, espaço interno 3) para os 15 caberem na lista sem rolar —
+   com 14 e as linhas de antes, o último já ficava escondido embaixo */
+.eq-lista{display:flex;flex-direction:column;gap:2px;min-height:0;overflow:hidden;}
 .eq-lista .rot{font:600 9.5px/1 'Helvetica Neue',sans-serif;letter-spacing:.18em;color:var(--text-3,rgba(245,240,224,.38));text-transform:uppercase;margin:2px 0 6px;}
 .eq-item{all:unset;box-sizing:border-box;cursor:pointer;display:grid;grid-template-columns:14px minmax(0,1fr) auto;align-items:center;gap:9px;
-  padding:6px 10px;border-radius:9px;border:1px solid transparent;}
+  padding:3px 10px;border-radius:9px;border:1px solid transparent;}
 .eq-item:hover{background:rgba(245,240,224,.04);}
 .eq-item.sel{background:rgba(212,175,55,.10);border-color:rgba(212,175,55,.45);}
 .eq-item.apagado{opacity:.32;}

@@ -3,9 +3,11 @@
 // Casa única do status: web/command-box/cerebro/cerebro-tv-equipamentos.js. Desenho: web/command-box/equipamentos-3d.js
 // (Three.js r128 do próprio projeto, vendor/three) + web/command-box/celta-3d.js (o carro feito por código).
 // O que esta prova segura:
-//  1. os 14 equipamentos na ordem em que ele pediu, e a visão «Equipamentos» (tecla 6) na lista das visões;
-//  2. o status sai SÓ do que chegou (sem dado = ninguém «transmitindo»), um caso por fonte (GPS, força G, vídeo, canal);
-//  3. a gravação REAL de 31/10 11h19 passada pelo cérebro da TV: GPS e acelerômetro transmitindo com o valor do snapshot,
+//  1. os 15 equipamentos na ordem em que ele pediu (o notebook do cockpit, pedido em 22/11, no fim), e a visão «Equipamentos»
+//     (tecla 6) na lista das visões;
+//  2. o status sai SÓ do que chegou (sem dado = ninguém «transmitindo»), um caso por fonte (GPS, força G, vídeo, canal,
+//     notebook = o que chega POR ele: ponto do RaceBox ou amostra da FuelTech);
+//  3. a gravação REAL de 31/10 11h19 passada pelo cérebro da TV: GPS, acelerômetro e notebook transmitindo (valor do snapshot),
 //     e «sem sinal» quando o dado para; no replay o motor diz que a TV não ouve o canal;
 //  4. o carro 3D: monta fora do navegador, sem número inválido, com a lataria virada para FORA (21/11: com as faces para
 //     dentro só se via o carro por dentro) e cada ponto de status dentro do carro; perfil = o da FOTO de lado, vigia pintada
@@ -15,8 +17,8 @@
 //     com o celta-3d.js de agora, a porta P1TV.equipamentos do pacote do app = a casa única, e a tela SceneKit ligada;
 //  7. raio-X sempre, alvos dos sensores, pontos ajustados (fonte única) e frase/ordem do cérebro;
 //  8. PLACAS AUTOMÁTICAS (Flávio 22/11: «organizar as placas para em qualquer visão elas não atrapalharem [...] quando clicar
-//     na placa, ativa, deixa mais forte a linha e a bolinha onde está»): nas 7 vistas da FONTE (VISTAS), com os 14 sensores da
-//     FONTE (onde3d) e o contorno do carro da FONTE, nenhuma placa encosta em outra, cobre o carro, sai do palco ou cobre
+//     na placa, ativa, deixa mais forte a linha e a bolinha onde está»): nas 7 vistas da FONTE (VISTAS), com os sensores da
+//     FONTE (onde3d, e também com as posições ajustadas do layout-equipamentos.json) e o contorno do carro da FONTE, nenhuma placa encosta em outra, cobre o carro, sai do palco ou cobre
 //     barra/cartão — na escala da web e na do app; o app usa a MESMA conta (porta P1TV.arrumarPlacas, ida e volta) e o mesmo
 //     destaque do escolhido; placa fixa (layout.placas) não vale mais em lugar nenhum.
 // Controles: cada regra tem um caso que DEVE reprovar.
@@ -37,9 +39,9 @@ const item = (pac, id) => pac.itens.find((i) => i.id === id);
 const contar = (pac) => ['ok', 'parado', 'aguardando', 'fora'].map((k) => pac.contagem[k]).join('/');
 
 // ── 1. a lista ──
-console.log('1. os 14 equipamentos e o botão da visão');
-const PEDIDO = ['suspensao', 'ft470', 'gps', 'camera', 'freio', 'acelerador', 'mistura', 'pneus', 'tanque', 'nano', 'rpm', 'volante', 'cambio', 'acelerometro'];
-t('14 equipamentos, na ordem do pedido (suspensão … acelerômetro do RaceBox)', EQUIPAMENTOS.map((e) => e.id).join(',') === PEDIDO.join(','), EQUIPAMENTOS.map((e) => e.id));
+console.log('1. os ' + EQUIPAMENTOS.length + ' equipamentos e o botão da visão');
+const PEDIDO = ['suspensao', 'ft470', 'gps', 'camera', 'freio', 'acelerador', 'mistura', 'pneus', 'tanque', 'nano', 'rpm', 'volante', 'cambio', 'acelerometro', 'notebook'];
+t('15 equipamentos, na ordem do pedido (suspensão … acelerômetro do RaceBox, notebook do cockpit no fim)', EQUIPAMENTOS.map((e) => e.id).join(',') === PEDIDO.join(','), EQUIPAMENTOS.map((e) => e.id));
 t('lista congelada', Object.isFrozen(EQUIPAMENTOS) && EQUIPAMENTOS.every(Object.isFrozen));
 t('todo equipamento tem nome, rótulo curto, onde fica e ao menos um ponto no desenho',
   EQUIPAMENTOS.every((e) => e.nome && e.curto && e.onde && Array.isArray(e.onde3d) && e.onde3d.length >= 1 && e.onde3d.every((p) => p.length === 3 && p.every(Number.isFinite))));
@@ -51,10 +53,10 @@ t('?visao=equipamentos abre a visão', visaoDe('equipamentos') === 'equipamentos
 // ── 2. status por fonte (sem dado fictício) ──
 console.log('2. status sai só do que chegou');
 const vazio = pacoteEquipamentos({});
-t('sem dado nenhum: 0 transmitindo · 0 sem sinal · 9 aguardando · 5 sem leitura', contar(vazio) === '0/0/9/5', vazio.contagem);
+t('sem dado nenhum: 0 transmitindo · 0 sem sinal · 10 aguardando · 5 sem leitura', contar(vazio) === '0/0/10/5', vazio.contagem);
 const FORA = ['suspensao', 'pneus', 'tanque', 'volante', 'cambio'];
 t('sem lugar no canal = «sem leitura no sistema», dizendo o que falta', FORA.every((id) => item(vazio, id).estado === 'fora' && /canal da TV ainda não tem lugar/.test(item(vazio, id).detalhe)));
-t('aguardando diz por quê (GPS, RaceBox, FuelTech, câmera)', ['gps', 'acelerometro', 'rpm', 'camera'].every((id) => item(vazio, id).detalhe && item(vazio, id).detalhe.length > 10));
+t('aguardando diz por quê (GPS, RaceBox, FuelTech, câmera, notebook)', ['gps', 'acelerometro', 'rpm', 'camera', 'notebook'].every((id) => item(vazio, id).detalhe && item(vazio, id).detalhe.length > 10));
 t('nenhum valor inventado sem dado', vazio.itens.every((i) => (i.valores || []).every((v) => v.valor == null)));
 // GPS / força G pelo snapshot
 const snapOk = { fresco: true, kmSessao: 3.21, agora: { t: 1000, kmh: 132.6, gLong: -0.81, gLat: 0.42, gVert: 0.05, zeroOk: true } };
@@ -91,6 +93,21 @@ t('replay com vídeo gravado tocando = câmera transmitindo', cam({ codigo: 'gra
 t('replay sem vídeo = aguardando («esta gravação não tem vídeo»)', cam({ codigo: 'sem-gravado' }, true).estado === 'aguardando' && /não tem vídeo/.test(cam({ codigo: 'sem-gravado' }, true).detalhe));
 t('imagem parou = sem sinal, com o texto do selo do vídeo', cam({ codigo: 'sem-video', texto: 'SEM IMAGEM HÁ 8 s' }).estado === 'parado' && cam({ codigo: 'sem-video', texto: 'SEM IMAGEM HÁ 8 s' }).detalhe === 'Sem imagem há 8 s.');
 t('controle: vídeo desconhecido NUNCA vira transmitindo', cam({ codigo: 'xyz' }).estado === 'aguardando' && cam(null).estado === 'aguardando');
+// notebook do cockpit (22/11): transmite pelo que chega POR ele — ponto do RaceBox fresco ou amostra da FuelTech recente
+const nb = (e) => item(pacoteEquipamentos(e), 'notebook');
+const LN = criarLeitorEquipamentos(); LN.amostra({ rpm: 4000 }, 50_000);
+const amN = LN.estado();
+t('notebook sem nada = aguardando, dizendo que não chegou ponto do RaceBox nem amostra da FuelTech', nb({}).estado === 'aguardando' && /nem ponto do RaceBox, nem amostra da FuelTech/.test(nb({}).detalhe));
+t('notebook com o GPS fresco = transmitindo («chegando agora: ponto do RaceBox»)', nb({ snap: snapOk, agoraMs: 1200 }).estado === 'ok' && nb({ snap: snapOk, agoraMs: 1200 }).detalhe === 'Chegando agora: ponto do RaceBox.');
+t('notebook só com amostra da FuelTech há 3 s (limite) = transmitindo', nb({ amostras: amN, agoraMs: 50_000 + SEM_AMOSTRA_MS }).estado === 'ok' && /amostra da FuelTech/.test(nb({ amostras: amN, agoraMs: 50_000 + SEM_AMOSTRA_MS }).detalhe));
+t('controle: a mesma amostra 1 ms depois do limite, sem GPS = sem sinal (nunca transmitindo)', nb({ amostras: amN, agoraMs: 50_000 + SEM_AMOSTRA_MS + 1 }).estado === 'parado');
+const nbVelho = nb({ snap: snapVelho, amostras: amN, agoraMs: 60_000 });
+t('GPS e amostra velhos = «sem sinal há» o mais novo dos dois (amostra de 10 s, não o GPS de 59 s)', nbVelho.estado === 'parado' && nbVelho.estadoTexto === 'SEM SINAL HÁ 10 s' && /ponto do RaceBox e amostra da FuelTech/.test(nbVelho.detalhe), nbVelho.estadoTexto);
+t('replay: a TV não ouve o canal — amostra fresca não acende o notebook; ponto da gravação acende',
+  nb({ amostras: amN, agoraMs: 50_100, replay: true }).estado === 'aguardando' && /nesta gravação/.test(nb({ amostras: amN, agoraMs: 50_100, replay: true }).detalhe)
+  && nb({ snap: snapOk, agoraMs: 1200, replay: true }).estado === 'ok');
+t('controle: a mesma amostra fora do replay acende o notebook (a regra do replay é que apaga)', nb({ amostras: amN, agoraMs: 50_100 }).estado === 'ok');
+t('notebook não inventa valor nem hora de ponto (o desenho não anda por ele)', [nb({ snap: snapOk, amostras: amN, agoraMs: 50_100 }), nbVelho].every((i) => i.valores.length === 0 && i.tPonto == null));
 
 // ── 3. gravação real de 31/10 pelo cérebro da TV ──
 console.log('3. gravação real de 31/10 11h19 (formato do canal)');
@@ -126,10 +143,10 @@ t('400 leituras durante a sessão: GPS e acelerômetro transmitindo, com km/h, f
 const sFim = c.snapshot(ultimo.tWall);
 const pFim = pacoteEquipamentos({ snap: sFim, agoraMs: ultimo.tWall });
 t('no último ponto: km/h do GPS = km/h do ponto que o RaceBox mandou (régua de fora do cérebro)', Math.abs(item(pFim, 'gps').valores.find((v) => v.chave === 'kmh').valor - ultimo.kmh) < 0.01, [item(pFim, 'gps').valores[0].valor, ultimo.kmh]);
-t('na sessão real só GPS e acelerômetro transmitem (a FuelTech não mandou nada)', pFim.contagem.ok === 2 && ['rpm', 'ft470', 'freio', 'acelerador', 'mistura', 'nano'].every((id) => item(pFim, id).estado === 'aguardando'), pFim.contagem);
+t('na sessão real transmitem GPS, acelerômetro e o notebook por onde eles chegam (a FuelTech não mandou nada)', pFim.contagem.ok === 3 && item(pFim, 'notebook').estado === 'ok' && ['rpm', 'ft470', 'freio', 'acelerador', 'mistura', 'nano'].every((id) => item(pFim, id).estado === 'aguardando'), pFim.contagem);
 const sDepois = c.snapshot(ultimo.tWall + 20_000);
 const pDepois = pacoteEquipamentos({ snap: sDepois, agoraMs: ultimo.tWall + 20_000 });
-t('20 s depois do último ponto: GPS e acelerômetro «sem sinal», ninguém transmitindo', item(pDepois, 'gps').estado === 'parado' && item(pDepois, 'acelerometro').estado === 'parado' && pDepois.contagem.ok === 0, [item(pDepois, 'gps').estadoTexto, pDepois.contagem]);
+t('20 s depois do último ponto: GPS, acelerômetro e notebook «sem sinal», ninguém transmitindo', item(pDepois, 'gps').estado === 'parado' && item(pDepois, 'acelerometro').estado === 'parado' && item(pDepois, 'notebook').estado === 'parado' && pDepois.contagem.ok === 0, [item(pDepois, 'gps').estadoTexto, pDepois.contagem]);
 const pReplay = pacoteEquipamentos({ snap: sFim, agoraMs: ultimo.tWall, replay: true });
 t('replay: o pacote diz que é replay e o motor explica que a TV não ouve o canal', pReplay.replay === true && /No replay a TV não ouve o canal/.test(item(pReplay, 'rpm').detalhe));
 
@@ -327,7 +344,7 @@ console.log('6. app da Apple TV (Celta exportado, artes, porta do cérebro, tela
   const leitor = criarLeitorEquipamentos(); leitor.amostra({ rpm: 5200, waterTempC: 91 }, 1000);
   const ref = pacoteEquipamentos({ snap: null, amostras: leitor.estado(), video: { codigo: 'ao-vivo', texto: 'CÂMERA AO VIVO' }, agoraMs: 1500, replay: false });
   const est = (pac) => pac.itens.map((i) => i.id + ':' + i.estado).join(',');
-  t('porta P1TV.equipamentos do app = pacoteEquipamentos da fonte (mesmos 14, mesmos estados)', app.total === 14 && est(app) === est(ref), { app: contar(app), ref: contar(ref) });
+  t('porta P1TV.equipamentos do app = pacoteEquipamentos da fonte (mesmos ' + EQUIPAMENTOS.length + ', mesmos estados)', app.total === EQUIPAMENTOS.length && est(app) === est(ref), { app: contar(app), ref: contar(ref) });
   t('no app, RPM e FT470 transmitem com o valor que chegou; câmera ao vivo transmite', item(app, 'rpm').estado === 'ok' && item(app, 'rpm').valores[0].valor === 5200
     && item(app, 'ft470').estado === 'ok' && item(app, 'camera').estado === 'ok');
   const tarde = JSON.parse(P.equipamentos(1000 + SEM_AMOSTRA_MS + 2000, 'null'));
@@ -494,9 +511,10 @@ console.log('8. placas automáticas nas 7 vistas (web e app) e destaque do escol
   t('controle: contorno diferente no índice REPROVA', JSON.stringify(ind.contorno.slice(1)) !== JSON.stringify(carro.contorno));
   const cruza = (a, b) => a.x0 < b.x1 && b.x0 < a.x1 && a.y0 < b.y1 && b.y0 < a.y1;
   const ret = (p) => ({ x0: p.x, y0: p.y, x1: p.x + p.w, y1: p.y + p.h });
-  // régua: as 7 vistas da FONTE × os 14 sensores da FONTE × o contorno da FONTE; palco da web (923×616, escala 1) e do app
+  // régua: as 7 vistas da FONTE × os sensores da FONTE (onde3d; e as posições do layout gravado, a mesma regra do ptsDe da web)
+  // × o contorno da FONTE; palco da web (923×616, escala 1) e do app
   // (1278×851, escala 1,382 — a TV 1920×1080 do app); com e sem o cartão do escolhido
-  const medir = (W, H, k, comCartao, ruim) => {
+  const medir = (W, H, k, comCartao, ruim, ptsDe = (e) => e.onde3d) => {
     const cam = new THREE.PerspectiveCamera(30, W / H, 0.02, 120);
     cam.fov = D.anguloCamera(W / H); cam.updateProjectionMatrix();
     const tela = (q) => { const v = new THREE.Vector3(...q); carro.corpo.localToWorld(v); v.project(cam); return v.z > 1 || v.z < -1 ? null : { x: (v.x + 1) / 2 * W, y: (1 - v.y) / 2 * H }; };
@@ -511,7 +529,7 @@ console.log('8. placas automáticas nas 7 vistas (web e app) e destaque do escol
       const evitar = [{ x0: 12 * k, y0: 12 * k, x1: 560 * k, y1: 50 * k }, { x0: W - 330 * k, y0: 12 * k, x1: W - 12 * k, y1: 50 * k },
         comCartao ? { x0: 12 * k, y0: H - 230 * k, x1: 384 * k, y1: H - 12 * k } : { x0: 14 * k, y0: H - 26 * k, x1: 520 * k, y1: H - 12 * k },
         { x0: W - 330 * k, y0: H - 46 * k, x1: W - 14 * k, y1: H - 12 * k }];
-      const itens = EQUIPAMENTOS.map((e) => ({ id: e.id, alvos: e.onde3d.map(tela), w: (46 + 6.6 * Math.max(e.curto.length, 16)) * k, h: 31 * k }));
+      const itens = EQUIPAMENTOS.map((e) => ({ id: e.id, alvos: ptsDe(e).map(tela), w: (46 + 6.6 * Math.max(e.curto.length, 16)) * k, h: 31 * k }));
       const r = ruim ? ruim(itens) : P.arrumarPlacas({ W, H, carro: car, evitar, itens, escala: k });
       const ps = Object.entries(r.placas);
       let sob = 0, noCarro = 0, fora = 0, emEvitar = 0;
@@ -526,12 +544,17 @@ console.log('8. placas automáticas nas 7 vistas (web e app) e destaque do escol
     }
     return res;
   };
+  const layGravado = JSON.parse(fonte('web/command-box/layout-equipamentos.json'));
+  const ptsLayout = (e) => { const aj = layGravado.pontos && layGravado.pontos[e.id]; return aj && aj.length === e.onde3d.length ? aj : e.onde3d; };
+  t('a régua lê as posições ajustadas (ao menos 1 sensor com ponto do layout diferente do onde3d)', EQUIPAMENTOS.some((e) => JSON.stringify(ptsLayout(e)) !== JSON.stringify(e.onde3d)));
   const limpo = (res) => res.length === D.VISTAS.length && res.every((x) => x.placas === x.comAlvo && x.placas > 0 && !x.sob && !x.noCarro && !x.fora && !x.emEvitar);
   const resumo = (res) => res.map((x) => x.vista + ':' + x.modo + ' ' + x.placas + '/' + x.comAlvo + (x.sob + x.noCarro + x.fora + x.emEvitar ? ' sob' + x.sob + ' car' + x.noCarro + ' fora' + x.fora + ' ev' + x.emEvitar : '')).join(' · ');
   for (const [nome, W, H, k, cc] of [['web, sem cartão', 923, 616, 1, false], ['web, com o cartão do escolhido', 923, 616, 1, true],
     ['app (TV 1920×1080), sem cartão', 1278, 851, 1.382, false], ['app (TV 1920×1080), com o cartão', 1278, 851, 1.382, true]]) {
     const res = medir(W, H, k, cc);
     t('placas nas ' + D.VISTAS.length + ' vistas, ' + nome + ': todas com placa, nenhuma encosta em outra, cobre o carro, sai do palco ou cobre barra/cartão', limpo(res), resumo(res));
+    const resLay = medir(W, H, k, cc, null, ptsLayout);
+    t('o mesmo, ' + nome + ', com as posições AJUSTADAS no layout-equipamentos.json', limpo(resLay), resumo(resLay));
   }
   // controle: o jeito de antes (placa centrada no alvo do sensor, como a placa fixa arrastada) — a régua TEM que enxergar
   const centrada = (itens) => ({ modo: 'fixo', placas: Object.fromEntries(itens.filter((it) => it.alvos[0]).map((it) => [it.id, { x: it.alvos[0].x - it.w / 2, y: it.alvos[0].y - it.h / 2, w: it.w, h: it.h, lado: 'fixo' }])) });
@@ -559,7 +582,7 @@ console.log('8. placas automáticas nas 7 vistas (web e app) e destaque do escol
   const entrada = { W: 1278, H: 851, escala: 1.382, carro: { x0: 400, y0: 250, x1: 900, y1: 560 }, evitar: [{ x0: 16, y0: 16, x1: 700, y1: 70 }],
     itens: EQUIPAMENTOS.map((e, i) => ({ id: e.id, alvos: [{ x: 420 + i * 33, y: 270 + (i % 5) * 60 }], w: 150, h: 43 })), anterior: { gps: 'dir' } };
   const doApp = ctxP.P1TV.arrumarPlacas(JSON.stringify(entrada));
-  t('porta P1TV.arrumarPlacas do app = arrumarPlacas da fonte (mesma entrada, mesmo arranjo)', doApp === JSON.stringify(P.arrumarPlacas(entrada)) && Object.keys(JSON.parse(doApp).placas).length === 14);
+  t('porta P1TV.arrumarPlacas do app = arrumarPlacas da fonte (mesma entrada, mesmo arranjo)', doApp === JSON.stringify(P.arrumarPlacas(entrada)) && Object.keys(JSON.parse(doApp).placas).length === EQUIPAMENTOS.length);
   t('controle: outra entrada dá outro arranjo (a porta não devolve sempre o mesmo) e texto quebrado = "null"',
     doApp !== ctxP.P1TV.arrumarPlacas(JSON.stringify({ ...entrada, carro: { x0: 100, y0: 100, x1: 1100, y1: 700 } })) && ctxP.P1TV.arrumarPlacas('{x') === 'null');
   const tela = fonte('ios/p1fast-tv/Sources/TelaEquipamentos.swift'), modelo = fonte('ios/p1fast-tv/Sources/ModeloTV.swift'), cer = fonte('ios/p1fast-tv/Sources/Cerebro.swift');
@@ -583,6 +606,15 @@ console.log('8. placas automáticas nas 7 vistas (web e app) e destaque do escol
     && /let itens = pacote\.itens\.sorted \{ a, b in \(a\.id == d\.sel \? 1 : 0\) < \(b\.id == d\.sel \? 1 : 0\) \}/.test(tl);
   t('app: o MESMO destaque (linha 2,8 com brilho dourado, alvo 1,45× com anel pulsando, outros .22/.35/.5, escolhido por cima)', appDestaque(tela));
   t('controle: app sem o alvo maior do escolhido REPROVA', !appDestaque(tela.replace('.scaleEffect(sel ? 1.45 : 1)', '.scaleEffect(1)')));
+  // lista à direita justa (22/11, 15º equipamento): vão 2 e espaço interno 3 na web e no app — medido: com o vão 3 e o espaço 6
+  // de antes, a lista da web pedia 708 de altura para 618 de lugar (1920×1080) e o app cortava «Posição do volante» e «Câmbio»
+  const webListaJusta = (x) => /\.eq-lista\{display:flex;flex-direction:column;gap:2px;min-height:0;overflow:hidden;\}/.test(x)
+    && /\.eq-item\{all:unset;[^}]*\n\s*padding:3px 10px;border-radius:9px;/.test(x);
+  const appListaJusta = (tl) => /private func lista\(_ p: Equipamentos, _ k: CGFloat\) -> some View \{\n\s*VStack\(alignment: \.leading, spacing: 2 \* k\)/.test(tl)
+    && /\.padding\(\.vertical, 3 \* k\)\.padding\(\.horizontal, 10 \* k\)\n\s*\.background\(RoundedRectangle\(cornerRadius: 9 \* k\)\.fill\(s \? Cor\.ouro/.test(tl);
+  t('lista à direita justa para os ' + EQUIPAMENTOS.length + ' caberem sem rolar (web e app: vão 2, espaço interno 3)', webListaJusta(desenho) && appListaJusta(tela));
+  t('controle: a linha de antes (espaço interno 6) REPROVA na web e no app', !webListaJusta(desenho.replace('padding:3px 10px;border-radius:9px;', 'padding:6px 10px;border-radius:9px;'))
+    && !appListaJusta(tela.replace('.padding(.vertical, 3 * k).padding(.horizontal, 10 * k)', '.padding(.vertical, 6 * k).padding(.horizontal, 10 * k)')));
 }
 
 console.log(`\n${ok} ok, ${fail} falha${fail === 1 ? '' : 's'}`);

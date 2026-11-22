@@ -72,7 +72,7 @@ final class ModeloTV: ObservableObject {
     /// Visões MOTOR e SUSPENSÃO: pedidas ao cérebro 2× por segundo, só enquanto a visão está aberta.
     @Published private(set) var motor: Motor?
     @Published private(set) var suspensao: Suspensao?
-    /// Visão EQUIPAMENTOS (21/11): o status dos 14 equipamentos, 5 vezes por segundo enquanto a visão está aberta (o desenho 3D
+    /// Visão EQUIPAMENTOS (21/11): o status dos 15 equipamentos, 5 vezes por segundo enquanto a visão está aberta (o desenho 3D
     /// gira as rodas e anda o ponto da força G só quando o ponto do GPS anda — tPonto —, então precisa de compasso curto).
     @Published private(set) var equipamentos: Equipamentos?
     /// VISÃO GERAL (07/11, «igual à TV do navegador»): o pacote dos blocos e o que o mapa desenha por cima do rastro,
