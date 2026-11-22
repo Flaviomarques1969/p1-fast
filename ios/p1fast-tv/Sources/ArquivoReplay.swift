@@ -171,7 +171,12 @@ struct VistaEscolha: Decodable, Equatable {
 /// 2º JavaScriptCore (máquina virtual própria) numa fila serial de fundo. Todo `invokeMethod` e toda decodificação rodam na
 /// fila; o resultado volta à thread principal pelo `pronto`. JSContext não é seguro entre threads: só a fila toca nele.
 final class MotorArquivo: @unchecked Sendable {
-    private let fila = DispatchQueue(label: "com.flaviomarques.p1fast-tv.arquivo", qos: .userInitiated)
+    /// 22/11 item E (painel p1fast-desempenho-appletv-1241): a fila roda em prioridade BAIXA (.utility) — abrir o motor e
+    /// pré-carregar/indexar as sessões do dia (~1 s de processador por segundo nos primeiros ~35 s, medido na Apple TV) vão
+    /// para os núcleos de economia e não disputam com a tela. Quem espera resposta (replay, janela, escolha) entra com
+    /// `.userInitiated` (`naFrente`): o sistema sobe a fila inteira enquanto houver pedido assim na espera.
+    private let fila = DispatchQueue(label: "com.flaviomarques.p1fast-tv.arquivo", qos: .utility)
+    private func naFrente(_ bloco: @escaping @Sendable () -> Void) { fila.async(qos: .userInitiated, flags: .enforceQoS, execute: bloco) }
     private var ctx: JSContext?
     private var p1tv: JSValue?
     private let decoder = JSONDecoder()
@@ -253,6 +258,8 @@ final class MotorArquivo: @unchecked Sendable {
 
     /// Erro do motor para o rodapé: falha ao abrir ou a última exceção do JS (lida e apagada).
     func erro(_ pronto: @escaping @MainActor (String?) -> Void) {
+        // prioridade baixa de propósito (22/11 item E): consultado a cada 2 s, em qualquer tela — se entrasse na frente, a
+        // fila ficaria em prioridade alta o tempo todo e o pré-carregamento voltaria a disputar com a tela
         fila.async { [self] in
             let e = falhaAoAbrir ?? ultimoErroJS
             ultimoErroJS = nil
@@ -270,12 +277,12 @@ final class MotorArquivo: @unchecked Sendable {
         vista("escolhaAcao", args, pronto)
     }
 
-    func fechar() { fila.async { [self] in _ = p1tv?.invokeMethod("escolhaFechar", withArguments: []) } }
+    func fechar() { naFrente { [self] in _ = p1tv?.invokeMethod("escolhaFechar", withArguments: []) } }
 
     /// Botão «Replay»: monta o replay e, se deu certo, devolve junto o que toca (selo, comparação) e as marcas das voltas.
     func iniciar(planoJson: String, historicoJson: String,
                  _ pronto: @escaping @MainActor (ResultadoReplay?, ReplayAtual?, [MarcaVoltaReplay]) -> Void) {
-        fila.async { [self] in
+        naFrente { [self] in
             guard let p = p1tv else { voltar { pronto(nil, nil, []) }; return }
             ocupar("montando o replay… aguarde")
             p.invokeMethod("usarPlano", withArguments: [planoJson, historicoJson])
@@ -292,7 +299,7 @@ final class MotorArquivo: @unchecked Sendable {
 
     /// Um quadro do replay: avança dtMs e devolve só o que `quais` pedir (quadro,posicao,blocos,mapa,freadas,frenagem=<v>,motor,suspensao).
     func tique(dtMs: Double, quais: String, _ pronto: @escaping @MainActor (TiqueReplay?) -> Void) {
-        fila.async { [self] in
+        naFrente { [self] in
             let t = decodificar(TiqueReplay.self, p1tv?.invokeMethod("replayTique", withArguments: [dtMs, quais]))
             voltar { pronto(t) }
         }
@@ -300,23 +307,23 @@ final class MotorArquivo: @unchecked Sendable {
 
     /// Botão da barra ou do controle (anterior, menos, tocar, mais, proxima, velocidade, vel-menos, vel-mais, loop-trecho,
     /// loop-volta, ab, alternar, mexeu).
-    func comando(_ a: String) { fila.async { [self] in _ = p1tv?.invokeMethod("replayComando", withArguments: [a]) } }
+    func comando(_ a: String) { naFrente { [self] in _ = p1tv?.invokeMethod("replayComando", withArguments: [a]) } }
 
     /// Plano do stint e histórico de velocidades do motor da tela (o replay usa os mesmos, como a TV do navegador).
     func usarPlano(planoJson: String, historicoJson: String) {
-        fila.async { [self] in _ = p1tv?.invokeMethod("usarPlano", withArguments: [planoJson, historicoJson]) }
+        naFrente { [self] in _ = p1tv?.invokeMethod("usarPlano", withArguments: [planoJson, historicoJson]) }
     }
 
-    func sair() { fila.async { [self] in _ = p1tv?.invokeMethod("replaySair", withArguments: []) } }
+    func sair() { naFrente { [self] in _ = p1tv?.invokeMethod("replaySair", withArguments: []) } }
 
     /// FRENAGEM, botão «todas as voltas»: começa a carga das outras sessões (uma vez; cada sessão = 1 download + processar,
     /// ~4–8 s de CPU na Apple TV, nesta mesma fila — entre uma sessão e outra a fila atende o resto).
     /// PONTO IDEAL sem conta ao vivo (10/11): começa (ou refaz, passados 10 min) a procura da sessão gravada mais recente.
-    func pontoRecentePedir() { fila.async { [self] in _ = p1tv?.invokeMethod("pontoRecentePedir", withArguments: []) } }
+    func pontoRecentePedir() { naFrente { [self] in _ = p1tv?.invokeMethod("pontoRecentePedir", withArguments: []) } }
 
     /// O ponto ideal da sessão gravada mais recente (pacote só quando a versão é outra que `versao`).
     func pontoRecente(versao: Int?, _ pronto: @escaping @MainActor (RespostaPontoRecente?) -> Void) {
-        fila.async { [self] in
+        naFrente { [self] in
             let r = decodificar(RespostaPontoRecente.self, p1tv?.invokeMethod("pontoRecente", withArguments: [Double(versao ?? -1)]))
             voltar { pronto(r) }
         }
@@ -324,28 +331,28 @@ final class MotorArquivo: @unchecked Sendable {
 
     /// A Curva inteira do replay com a volta analisada dentro da freada (12/11, stint longo) — na fila do motor de fundo.
     func curvaComVolta(_ volta: Int, _ pronto: @escaping @MainActor (RespostaCurvaVolta?) -> Void) {
-        fila.async { [self] in
+        naFrente { [self] in
             let r = decodificar(RespostaCurvaVolta.self, p1tv?.invokeMethod("curvaComVolta", withArguments: [volta]))
             voltar { pronto(r) }
         }
     }
     /// BUSCA POR DATA e TODAS do Ponto ideal (11/11 ~23h): '' = só ler a lista de datas; 'dia:AAAA-MM-DD' ou 'todas' = baixar e
     /// processar as sessões da escolha (uma por vez, nesta fila; a escolha feita fica guardada no motor).
-    func pontoEscolhaPedir(_ escolha: String) { fila.async { [self] in _ = p1tv?.invokeMethod("pontoEscolhaPedir", withArguments: [escolha]) } }
+    func pontoEscolhaPedir(_ escolha: String) { naFrente { [self] in _ = p1tv?.invokeMethod("pontoEscolhaPedir", withArguments: [escolha]) } }
 
     /// A escolha agora (pacote só quando a versão é outra que `versao`).
     func pontoEscolha(versao: Int?, _ pronto: @escaping @MainActor (RespostaPontoEscolha?) -> Void) {
-        fila.async { [self] in
+        naFrente { [self] in
             let r = decodificar(RespostaPontoEscolha.self, p1tv?.invokeMethod("pontoEscolha", withArguments: [Double(versao ?? -1)]))
             voltar { pronto(r) }
         }
     }
 
-    func frenagemOutrasPedir() { fila.async { [self] in _ = p1tv?.invokeMethod("frenagemOutrasPedir", withArguments: []) } }
+    func frenagemOutrasPedir() { naFrente { [self] in _ = p1tv?.invokeMethod("frenagemOutrasPedir", withArguments: []) } }
 
     /// O mapa de calor (texto + pontos só quando a versão é outra que `versao`; nil = ainda não pedido).
     func frenagemOutras(versao: Int?, _ pronto: @escaping @MainActor (OutrasFrenagem?) -> Void) {
-        fila.async { [self] in
+        naFrente { [self] in
             let r = decodificar(OutrasFrenagem.self, p1tv?.invokeMethod("frenagemOutras", withArguments: [Double(versao ?? -1)]))
             voltar { pronto(r) }
         }
@@ -354,7 +361,7 @@ final class MotorArquivo: @unchecked Sendable {
     // MARK: miúdos
 
     private func vista(_ porta: String, _ args: [Any], _ pronto: @escaping @MainActor (VistaEscolha?) -> Void) {
-        fila.async { [self] in
+        naFrente { [self] in
             let v = decodificar(VistaEscolha.self, p1tv?.invokeMethod(porta, withArguments: args))
             voltar { pronto(v) }
         }
