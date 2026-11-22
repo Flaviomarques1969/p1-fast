@@ -247,7 +247,8 @@ struct FaixaVisoes: View {
                     .lineLimit(1).minimumScaleFactor(0.8)
             }
             .padding(.vertical, 10 * e).padding(.horizontal, 22 * e)
-            .frame(minWidth: 168 * e)
+            // 22/11: flexível de 120 a 168 (antes mínimo fixo de 168) — divide o que sobra ao lado da vaga do Stint
+            .frame(minWidth: 120 * e, idealWidth: 168 * e, maxWidth: 168 * e)
             .background(
                 Capsule().fill(LinearGradient(colors: ativa
                     ? [Cor.ouro.opacity(0.24), Cor.ouro.opacity(0.08)]
