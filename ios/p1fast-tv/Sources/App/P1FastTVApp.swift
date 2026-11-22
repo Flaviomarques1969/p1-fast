@@ -59,6 +59,9 @@ struct P1FastTVApp: App {
                     return (video.fase, video.contador.ultimoQuadroEm)
                 }
                 video.ligar()
+                // DESEMPENHO (22/11): régua sem o gravador da Apple; só liga com o argumento `-medir` (MedidorDesempenho.swift)
+                MedidorDesempenho.ligar(visao: { modelo.visao }, visoes: { modelo.visoes.map(\.id) },
+                                        escolher: { modelo.escolher($0) })
             }
         }
     }
