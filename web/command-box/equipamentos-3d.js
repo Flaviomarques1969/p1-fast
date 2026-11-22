@@ -180,6 +180,35 @@ const ESTILO = `
   font:500 12px/1 'Helvetica Neue',sans-serif;color:var(--text-1,#F5F0E0);}
 .eq-ajuste button:hover{border-color:rgba(212,175,55,.55);}
 .eq-ajuste button[data-eq-aj=pronto]{background:#D4AF37;color:#02030A;border-color:#D4AF37;font-weight:600;}
+/* 22/11 MOSTRADOR do cartão (Flávio: «que faça sentido para o ser humano»): o desenho e a frase vêm prontos do cérebro
+   (pacote.itens[].mostrador, do cérebro dos equipamentos); aqui só se desenha. Traço fino, um acento (ouro), cor só de estado. */
+.eq-most{margin-top:10px;}
+.eq-most .fr{font-size:13.5px;line-height:1.4;color:var(--text-1,#F5F0E0);margin-top:8px;}
+.eq-most.morto .fr{color:var(--text-2,rgba(245,240,224,.62));}
+.eq-most .pc{margin-top:4px;font-size:11px;color:var(--gold-3,#C9A961);letter-spacing:.02em;}
+.eq-most svg{display:block;overflow:visible;}
+.eq-most svg text{font-family:'Helvetica Neue',sans-serif;}
+.eq-most .lin{display:flex;align-items:center;gap:14px;}
+.eq-most .nums{display:flex;flex-direction:column;gap:6px;min-width:0;flex:1;}
+.eq-most .nums div{display:flex;justify-content:space-between;align-items:baseline;gap:8px;}
+.eq-most .nums div.grande,.eq-most .nums div.rotg{display:block;}
+.eq-most .nums span{font-size:9px;letter-spacing:.14em;text-transform:uppercase;color:var(--text-3,rgba(245,240,224,.38));}
+.eq-most .nums b{font:300 17px/1 'JetBrains Mono','SF Mono',Menlo,monospace;font-variant-numeric:tabular-nums;white-space:nowrap;}
+.eq-most .nums b small{font-size:10px;color:var(--text-3,rgba(245,240,224,.38));margin-left:2px;}
+.eq-most .grande{font:200 34px/1 'JetBrains Mono','SF Mono',Menlo,monospace;font-variant-numeric:tabular-nums;white-space:nowrap;}
+.eq-most .grande small{font:400 12px/1 'Helvetica Neue',sans-serif;color:var(--text-3,rgba(245,240,224,.38));margin-left:4px;}
+.eq-most .rotg{font-size:9px;letter-spacing:.14em;text-transform:uppercase;color:var(--text-3,rgba(245,240,224,.38));margin-bottom:6px;}
+.eq-bar{display:grid;grid-template-columns:78px minmax(0,1fr) 74px;align-items:center;gap:10px;margin-top:6px;}
+.eq-bar .r{display:flex;flex-direction:column;gap:1px;font-size:11.5px;color:var(--text-2,rgba(245,240,224,.62));}
+.eq-bar .r em{font-style:normal;font-size:9px;color:var(--text-3,rgba(245,240,224,.38));letter-spacing:.04em;}
+.eq-bar .t{height:6px;border-radius:3px;background:rgba(245,240,224,.07);position:relative;overflow:hidden;}
+.eq-bar .t i{position:absolute;left:0;top:0;bottom:0;border-radius:3px;background:#D4AF37;}
+.eq-most.morto .eq-bar .t i{background:rgba(245,240,224,.35);}
+.eq-bar b{font:300 15px/1 'JetBrains Mono','SF Mono',Menlo,monospace;text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums;}
+.eq-bar b small{font-size:10px;color:var(--text-3,rgba(245,240,224,.38));margin-left:2px;}
+.eq-fonte{display:grid;grid-template-columns:14px minmax(0,1fr) auto;align-items:center;gap:9px;margin-top:6px;font-size:12.5px;}
+.eq-fonte em{font-style:normal;font-size:11px;}
+.eq-sl{display:flex;align-items:center;gap:14px;}
 `;
 
 function esc(t) { return String(t == null ? '' : t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])); }
@@ -188,7 +217,118 @@ function numBR(v, casas) {
   const f = Math.pow(10, casas || 0), a = Math.round(v * f) / f;
   return (a < 0 ? '−' : '') + Math.abs(a).toFixed(casas || 0).replace('.', ',');
 }
-function valorTxt(v) { return v.valor == null ? '—' : numBR(v.valor, v.casas) + (v.unidade ? '<small>' + esc(v.unidade) + '</small>' : ''); }
+function valorTxt(v) { return v.valor == null ? '—' : numMil(v.valor, v.casas) + (v.unidade ? '<small>' + esc(v.unidade) + '</small>' : ''); }
+
+function numMil(v, casas) { const t = numBR(v, casas); return t.replace(/^(−?)(\d+)/, (m, s, i) => s + i.replace(/\B(?=(\d{3})+(?!\d))/g, '.')); }
+const OURO = '#D4AF37', TRACO = 'rgba(245,240,224,.16)', TRACO2 = 'rgba(245,240,224,.30)', APAGADO = 'rgba(245,240,224,.38)';
+const f1 = (n) => Math.round(n * 10) / 10;
+
+/** MOSTRADOR (22/11): HTML do desenho que o cérebro mandou (it.mostrador). Função pura (catraca:
+ *  tests/node-smoke-tv-equipamentos.mjs). O app da Apple TV desenha o MESMO em TelaEquipamentos.swift (MostradorEquipamento). */
+export function htmlMostrador(m) {
+  if (!m || !m.tipo) return '';
+  const cor = m.vivo ? OURO : APAGADO;
+  const fr = m.frase ? '<div class="fr">' + esc(m.frase) + '</div>' : '';
+  const caixa = (corpo, extra = '') => '<div class="eq-most' + (m.vivo ? '' : ' morto') + '" data-eq-most="' + esc(m.tipo) + '">' + corpo + fr + extra + '</div>';
+  if (m.tipo === 'forcaG') {
+    const g = m.g, R = 58, c = 66, raio = (g && g.raio) || 1.5;
+    let svg = '<svg width="132" height="132" viewBox="0 0 132 132" aria-hidden="true">';
+    for (const q of [0.5, 1, 1.5]) if (q <= raio) svg += '<circle cx="' + c + '" cy="' + c + '" r="' + f1(R * q / raio) + '" fill="none" stroke="' + (q === 1 ? TRACO2 : TRACO) + '" stroke-width="1"/>';
+    svg += '<line x1="' + (c - R) + '" y1="' + c + '" x2="' + (c + R) + '" y2="' + c + '" stroke="' + TRACO + '"/><line x1="' + c + '" y1="' + (c - R) + '" x2="' + c + '" y2="' + (c + R) + '" stroke="' + TRACO + '"/>';
+    svg += '<text x="' + c + '" y="5" text-anchor="middle" font-size="8" letter-spacing="1" fill="#FF5A4E">FREIO</text>' +
+      '<text x="' + c + '" y="132" text-anchor="middle" font-size="8" letter-spacing="1" fill="#38BCFF">ACEL</text>' +
+      '<text x="1" y="' + (c + 3) + '" font-size="8" fill="' + APAGADO + '">E</text><text x="131" y="' + (c + 3) + '" text-anchor="end" font-size="8" fill="' + APAGADO + '">D</text>' +
+      '<text x="' + (c + 3) + '" y="' + f1(c - R / 1.5 - 2) + '" font-size="7" fill="' + APAGADO + '">1 G</text>';
+    if (g) {
+      // convenção da TV (TelaGeral, painel p1fast-acel-freio-1935): frear sobe, acelerar desce; lateral + = direita
+      let x = g.a / raio * R, y = g.l / raio * R; const d = Math.hypot(x, y); if (d > R) { x = x * R / d; y = y * R / d; }
+      svg += '<line x1="' + c + '" y1="' + c + '" x2="' + f1(c + x) + '" y2="' + f1(c + y) + '" stroke="' + cor + '" stroke-opacity=".55" stroke-width="1.2"/>' +
+        '<circle cx="' + f1(c + x) + '" cy="' + f1(c + y) + '" r="5.5" fill="' + (g.zeroOk ? cor : '#FFB347') + '" stroke="#fff" stroke-width=".8"/>';
+    }
+    svg += '</svg>';
+    const n = (rot, v) => '<div><span>' + rot + '</span><b>' + (v == null ? '—' : numBR(v, 2) + '<small>G</small>') + '</b></div>';
+    const nums = '<div class="nums">' + n('Frente/trás', g && g.l) + n('Lateral', g && g.a) + n('Total', g && g.total) + n('Vertical', g && g.v) + '</div>';
+    return caixa('<div class="lin">' + svg + nums + '</div>', g && g.picos ? '<div class="pc">' + esc(g.picos) + '</div>' : '');
+  }
+  if (m.tipo === 'velocidade' || m.tipo === 'tacometro') {
+    const p = m.ponteiro || {}, c = 66, cy = 64, R = 54, A0 = -120, A1 = 120;
+    const pt = (fr, r) => { const a = (A0 + (A1 - A0) * fr) * Math.PI / 180; return [f1(c + r * Math.sin(a)), f1(cy - r * Math.cos(a))]; };
+    const arco = (fa, fb, r) => { const [x0, y0] = pt(fa, r), [x1, y1] = pt(fb, r); return 'M' + x0 + ' ' + y0 + ' A' + r + ' ' + r + ' 0 ' + ((fb - fa) * 240 > 180 ? 1 : 0) + ' 1 ' + x1 + ' ' + y1; };
+    let svg = '<svg width="132" height="112" viewBox="0 0 132 112" aria-hidden="true"><path d="' + arco(0, 1, R) + '" fill="none" stroke="' + TRACO + '" stroke-width="5" stroke-linecap="round"/>';
+    if (p.frac != null && p.frac > 0) svg += '<path d="' + arco(0, Math.max(0.004, p.frac), R) + '" fill="none" stroke="' + cor + '" stroke-width="5" stroke-linecap="round"/>';
+    const passo = p.passo || (p.max - p.min) / 10, nT = Math.round((p.max - p.min) / passo), rpm = m.tipo === 'tacometro';
+    for (let i = 0; i <= nT; i++) {
+      const fr = i / nT, maior = rpm || i % 2 === 0, [xa, ya] = pt(fr, R - 9), [xb, yb] = pt(fr, R - (maior ? 15 : 12));
+      svg += '<line x1="' + xa + '" y1="' + ya + '" x2="' + xb + '" y2="' + yb + '" stroke="' + TRACO2 + '" stroke-width="1"/>';
+      if (maior) { const [xt, yt] = pt(fr, R - 24); svg += '<text x="' + xt + '" y="' + f1(yt + 3) + '" text-anchor="middle" font-size="8" fill="' + APAGADO + '">' + (rpm ? (p.min + i * passo) / 1000 : p.min + i * passo) + '</text>'; }
+    }
+    if (rpm) svg += '<text x="' + c + '" y="' + (cy + 22) + '" text-anchor="middle" font-size="7" fill="' + APAGADO + '">×1000</text>';
+    if (p.frac != null) { const [xn, yn] = pt(p.frac, R - 6); svg += '<line x1="' + c + '" y1="' + cy + '" x2="' + xn + '" y2="' + yn + '" stroke="' + (m.vivo ? '#F5F0E0' : APAGADO) + '" stroke-width="1.6" stroke-linecap="round"/>'; }
+    svg += '<circle cx="' + c + '" cy="' + cy + '" r="3" fill="' + cor + '"/></svg>';
+    const num = '<div class="nums"><div class="rotg">' + esc(p.rot || '') + '</div><div class="grande">' + (p.valor == null ? '—' : numMil(p.valor, p.casas || 0)) + '<small>' + esc(p.unidade || '') + '</small></div></div>';
+    return caixa('<div class="lin">' + svg + num + '</div>');
+  }
+  if (m.tipo === 'barras') {
+    const bs = (m.barras || []).map((b) =>
+      '<div class="eq-bar"><span class="r">' + esc(b.rot) + '<em>' + numBR(b.min, b.casas) + '–' + numBR(b.max, b.casas) + ' ' + esc(b.unidade) + '</em></span>' +
+      '<span class="t">' + (b.frac != null ? '<i style="width:' + f1(b.frac * 100) + '%"></i>' : '') + '</span>' +
+      '<b>' + (b.valor == null ? '—' : numBR(b.valor, b.casas) + (b.unidade ? '<small>' + esc(b.unidade) + '</small>' : '')) + '</b></div>').join('');
+    return caixa('<div>' + bs + '</div>');
+  }
+  if (m.tipo === 'lambda') {
+    const L = m.lambda || {}, W = 300, x0 = 20, xI = f1(x0 + W * (L.fracIdeal != null ? L.fracIdeal : 0.5));
+    let svg = '<svg width="340" height="58" viewBox="0 0 340 58" aria-hidden="true">' +
+      '<rect x="' + x0 + '" y="24" width="' + W + '" height="6" rx="3" fill="' + TRACO + '"/>' +
+      '<line x1="' + xI + '" y1="16" x2="' + xI + '" y2="38" stroke="' + TRACO2 + '" stroke-width="1"/>' +
+      '<text x="' + xI + '" y="50" text-anchor="middle" font-size="8.5" fill="' + APAGADO + '">1,00 ideal</text>' +
+      '<text x="' + x0 + '" y="12" font-size="8.5" letter-spacing="1.2" fill="' + APAGADO + '">RICA</text>' +
+      '<text x="' + (x0 + W) + '" y="12" text-anchor="end" font-size="8.5" letter-spacing="1.2" fill="' + APAGADO + '">POBRE</text>' +
+      '<text x="' + x0 + '" y="50" font-size="8" fill="' + APAGADO + '">' + numBR(L.min, 1) + '</text>' +
+      '<text x="' + (x0 + W) + '" y="50" text-anchor="end" font-size="8" fill="' + APAGADO + '">' + numBR(L.max, 1) + '</text>';
+    if (L.frac != null) { const x = f1(x0 + W * L.frac); svg += '<path d="M' + x + ' 21 l-6 -9 h12 z" fill="' + cor + '"/><line x1="' + x + '" y1="22" x2="' + x + '" y2="32" stroke="' + cor + '" stroke-width="2"/>'; }
+    svg += '</svg>';
+    return caixa('<div class="lin"><div class="grande">' + (L.valor == null ? 'λ —' : 'λ ' + numBR(L.valor, 2)) + '</div></div>' + svg);
+  }
+  if (m.tipo === 'video') {
+    const svg = '<svg width="44" height="30" viewBox="0 0 44 30" aria-hidden="true"><rect x="1" y="5" width="30" height="20" rx="4" fill="none" stroke="' + cor + '" stroke-width="1.4"/>' +
+      '<path d="M31 12 l11 -6 v18 l-11 -6 z" fill="none" stroke="' + cor + '" stroke-width="1.4"/>' + (m.vivo ? '<circle cx="8" cy="11" r="2.4" fill="#E5484D"/>' : '') + '</svg>';
+    return caixa('<div class="lin">' + svg + '<div class="rotg" style="margin:0">' + (m.vivo ? 'IMAGEM AO VIVO' : 'SEM IMAGEM') + '</div></div>');
+  }
+  if (m.tipo === 'fontes') {
+    const fs = (m.fontes || []).map((f) => '<div class="eq-fonte"><i class="d est-' + esc(f.estado) + '"></i><span>' + esc(f.nome) + '</span><em class="est-' + esc(f.estado) + '">' + esc(f.texto) + '</em></div>').join('');
+    return caixa('<div>' + fs + '</div>');
+  }
+  // semLeitura: o desenho VAZIO (sem ponteiro, nível ou marcha); o «sem leitura no sistema» já está no selo do cartão
+  return caixa('<div class="eq-sl">' + desenhoVazio(m.desenho) + '</div>');
+}
+
+function desenhoVazio(d) {
+  const T = 'stroke="rgba(245,240,224,.34)" stroke-width="1.2" fill="none"', TX = 'font-size="8" fill="rgba(245,240,224,.40)"';
+  if (d === 'tanque') {
+    return '<svg width="120" height="74" viewBox="0 0 120 74" aria-hidden="true"><path d="M14 62 A46 46 0 0 1 106 62" ' + T + ' stroke-dasharray="3 4"/>' +
+      '<line x1="14" y1="62" x2="22" y2="62" ' + T + '/><line x1="98" y1="62" x2="106" y2="62" ' + T + '/><line x1="60" y1="16" x2="60" y2="24" ' + T + '/>' +
+      '<text x="12" y="73" ' + TX + '>VAZIO</text><text x="108" y="73" text-anchor="end" ' + TX + '>CHEIO</text><text x="60" y="56" text-anchor="middle" font-size="16" fill="rgba(245,240,224,.40)">—</text>' +
+      '<rect x="52" y="30" width="16" height="14" rx="2" ' + T + '/><line x1="68" y1="34" x2="72" y2="38" ' + T + '/></svg>';
+  }
+  if (d === 'volante') {
+    return '<svg width="74" height="74" viewBox="0 0 74 74" aria-hidden="true"><circle cx="37" cy="37" r="31" ' + T + ' stroke-dasharray="3 4"/><circle cx="37" cy="37" r="8" ' + T + '/>' +
+      '<line x1="6" y1="37" x2="29" y2="37" ' + T + '/><line x1="45" y1="37" x2="68" y2="37" ' + T + '/><line x1="37" y1="45" x2="37" y2="68" ' + T + '/>' +
+      '<text x="37" y="25" text-anchor="middle" ' + TX + '>— °</text></svg>';
+  }
+  if (d === 'cambio') {
+    const xs = [16, 44, 72], P = (x, y, t) => '<circle cx="' + x + '" cy="' + y + '" r="7" ' + T + ' stroke-dasharray="2 3"/><text x="' + x + '" y="' + (y + 3) + '" text-anchor="middle" ' + TX + '>' + t + '</text>';
+    return '<svg width="100" height="74" viewBox="0 0 100 74" aria-hidden="true"><line x1="16" y1="37" x2="84" y2="37" ' + T + '/>' +
+      xs.map((x) => '<line x1="' + x + '" y1="17" x2="' + x + '" y2="57" ' + T + '/>').join('') + '<line x1="84" y1="37" x2="84" y2="57" ' + T + '/>' +
+      P(16, 10, '1') + P(16, 64, '2') + P(44, 10, '3') + P(44, 64, '4') + P(72, 10, '5') + P(84, 64, 'R') + '</svg>';
+  }
+  // pneus e suspensão: o carro visto de cima, um quadro por roda, sem número
+  const pneu = d === 'pneus', rodas = [['DE', 14, 6], ['DD', 82, 6], ['TE', 14, 52], ['TD', 82, 52]];
+  return '<svg width="120" height="78" viewBox="0 0 120 78" aria-hidden="true"><rect x="34" y="4" width="52" height="70" rx="14" ' + T + '/>' +
+    rodas.map(([t, x, y]) => '<rect x="' + x + '" y="' + y + '" width="24" height="20" rx="4" ' + T + ' stroke-dasharray="3 3"/>' +
+      '<text x="' + (x + 12) + '" y="' + (y + 13) + '" text-anchor="middle" ' + TX + '>—</text>' +
+      '<text x="' + (x + 12) + '" y="' + (y < 30 ? y + 30 : y - 3) + '" text-anchor="middle" font-size="7" fill="rgba(245,240,224,.32)">' + t + '</text>').join('') +
+    (pneu ? '' : '<path d="M60 18 v42" ' + T + ' stroke-dasharray="2 3"/>') + '</svg>';
+}
 
 /** Posições que ele ajustou (web/command-box/layout-equipamentos.json): { pontos: {id: [[x,y,z], …]}, placas: {id: [x,y,z]}, em }.
  *  Metros no espaço do carro. Fora do formato = null (a TV e o servidor de desenvolvimento usam ESTA régua). */
@@ -696,11 +836,13 @@ function montar(THREE, win) {
       h = '<div class="c1"><i class="d est-' + it.estado + '"></i><b>' + esc(it.nome) + '</b><span class="eq-pill est-' + it.estado + '">' + esc(it.estadoTexto) + '</span>' +
         '<button type="button" data-eq-fechar aria-label="Fechar">fechar</button></div>' +
         '<div class="onde">' + esc(it.onde) + '</div>';
-      if (it.valores && it.valores.length && it.estado !== 'fora') {
+      // 22/11: o MOSTRADOR do cérebro (desenho + frase do que o dado quer dizer) no lugar dos números soltos
+      if (it.mostrador) h += htmlMostrador(it.mostrador);
+      else if (it.valores && it.valores.length && it.estado !== 'fora') {
         h += '<div class="eq-vals">' + it.valores.map((v) => '<div><span>' + esc(v.rot) + '</span><b>' + valorTxt(v) + '</b></div>').join('') + '</div>';
       }
       if (it.caminho) h += '<div class="cam"><span>CAMINHO DO DADO</span>' + esc(it.caminho) + '</div>';
-      if (it.detalhe) h += '<div class="det">' + esc(it.detalhe) + '</div>';
+      if (it.detalhe && !(it.mostrador && it.mostrador.explica)) h += '<div class="det">' + esc(it.detalhe) + '</div>';
     }
     if (h !== est.ultimoCard) { card.innerHTML = h; card.hidden = !h; dica.hidden = !!h || est.ajustar; est.ultimoCard = h; }
   }
@@ -925,4 +1067,4 @@ function montar(THREE, win) {
   };
 }
 
-export default { VISTAS, CAMADAS, carregarThree, criarVisaoEquipamentos };
+export default { VISTAS, CAMADAS, carregarThree, criarVisaoEquipamentos, htmlMostrador };

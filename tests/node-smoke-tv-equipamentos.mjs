@@ -21,6 +21,11 @@
 //     FONTE (onde3d, e também com as posições ajustadas do layout-equipamentos.json) e o contorno do carro da FONTE, nenhuma placa encosta em outra, cobre o carro, sai do palco ou cobre
 //     barra/cartão — na escala da web e na do app; o app usa a MESMA conta (porta P1TV.arrumarPlacas, ida e volta) e o mesmo
 //     destaque do escolhido; placa fixa (layout.placas) não vale mais em lugar nenhum.
+//  9. CARTÃO (Flávio 22/11: «clico em fechar, ela não fecha» e «cliquei em tanque, mostra como está o tanque; cliquei no
+//     acelerômetro, mostra a força G»): o «fechar» da web zera o cartão para null (com '' o cartão vazio parecia «sem
+//     mudança» e não sumia); no app o Menu do controle fecha o cartão; o MOSTRADOR de cada equipamento sai do cérebro (tipo
+//     declarado na FONTE, frase em português só do número que chegou, «Última leitura» quando parou, desenho vazio no que o
+//     sistema não lê) e a web e o app desenham todos os tipos da FONTE.
 // Controles: cada regra tem um caso que DEVE reprovar.
 import { readFileSync } from 'node:fs';
 import { gunzipSync, inflateSync } from 'node:zlib';
@@ -615,6 +620,95 @@ console.log('8. placas automáticas nas 7 vistas (web e app) e destaque do escol
   t('lista à direita justa para os ' + EQUIPAMENTOS.length + ' caberem sem rolar (web e app: vão 2, espaço interno 3)', webListaJusta(desenho) && appListaJusta(tela));
   t('controle: a linha de antes (espaço interno 6) REPROVA na web e no app', !webListaJusta(desenho.replace('padding:3px 10px;border-radius:9px;', 'padding:6px 10px;border-radius:9px;'))
     && !appListaJusta(tela.replace('.padding(.vertical, 3 * k).padding(.horizontal, 10 * k)', '.padding(.vertical, 6 * k).padding(.horizontal, 10 * k)')));
+}
+
+// ── 9. cartão: fechar e mostrador (22/11) ──
+console.log('9. cartão do equipamento: fechar e mostrador legível');
+{
+  const desenho9 = fonte('web/command-box/equipamentos-3d.js');
+  const app9 = fonte('ios/p1fast-tv/Sources/App/P1FastTVApp.swift'), tela9 = fonte('ios/p1fast-tv/Sources/TelaEquipamentos.swift'), cer9 = fonte('ios/p1fast-tv/Sources/Cerebro.swift');
+  // fechar (web): todo lugar que zera o cartão põe null — '' é o HTML do cartão vazio e o pintarHtml não via mudança
+  const fecharWeb = (x) => (x.match(/est\.ultimoCard = null/g) || []).length >= 4 && !/ultimoCard = ''/.test(x) && !/ultimoCard = est\.ultimoCab = ''/.test(x)
+    && /if \(ev\.target\.closest\('\[data-eq-fechar\]'\)\) \{ ev\.stopPropagation\(\); est\.sel = null; est\.ultimoLista = ''; est\.ultimoCard = null; pintarHtml\(\); return; \}/.test(x)
+    && /if \(h !== est\.ultimoCard\) \{ card\.innerHTML = h; card\.hidden = !h;/.test(x);
+  t('web: «fechar» (e escolher, Ajustar, remontar) zera o cartão para null → o cartão some', fecharWeb(desenho9));
+  t('controle: o «fechar» de antes (ultimoCard = \'\') REPROVA', !fecharWeb(desenho9.replace("est.sel = null; est.ultimoLista = ''; est.ultimoCard = null; pintarHtml(); return; }", "est.sel = null; est.ultimoLista = ''; est.ultimoCard = ''; pintarHtml(); return; }")));
+  // fechar (app): o Menu do controle fecha o cartão aberto; sem cartão, volta à tela do Celta
+  const fecharApp = (a, tl) => /\.onExitCommand \{\n\s*if modelo\.janelaAberta \{ modelo\.fecharEscolha\(\); return \}\n\s*if modelo\.visao == "equipamentos" && DiretorEquipamentos\.compartilhado\.sel != nil \{\n\s*DiretorEquipamentos\.compartilhado\.fechar\(\); return\n\s*\}\n\s*withAnimation\(\.easeOut\(duration: 0\.3\)\) \{ naInicio = true \}/.test(a)
+    && /func fechar\(\) \{ sel = nil \}/.test(tl) && /Text\("MENU FECHA"\)/.test(tl);
+  t('app: com cartão aberto o Menu do controle só fecha o cartão (e o cartão diz «MENU FECHA»); sem cartão, volta à tela do Celta', fecharApp(app9, tela9));
+  t('controle: app sem o Menu fechando o cartão REPROVA', !fecharApp(app9.replace('DiretorEquipamentos.compartilhado.fechar(); return', 'return'), tela9));
+
+  // mostrador: tipo declarado na FONTE para cada um dos 15; o que o sistema não lê = semLeitura com desenho e o que mostraria
+  const { TIPOS_MOSTRADOR, ESCALAS, nbr } = E;
+  const tiposOk = (L) => L.every((e) => TIPOS_MOSTRADOR.includes(e.mostrador)) && L.filter((e) => e.fonte === 'fora').every((e) => e.mostrador === 'semLeitura' && e.desenho && e.mostra)
+    && L.filter((e) => e.fonte !== 'fora').every((e) => e.mostrador !== 'semLeitura');
+  t('os ' + EQUIPAMENTOS.length + ' equipamentos declaram o mostrador; os ' + EQUIPAMENTOS.filter((e) => e.fonte === 'fora').length + ' sem leitura têm desenho vazio e dizem o que mostrariam', tiposOk(EQUIPAMENTOS));
+  t('controle: um equipamento lido marcado «semLeitura» REPROVA', !tiposOk(EQUIPAMENTOS.map((e) => (e.id === 'rpm' ? { ...e, mostrador: 'semLeitura' } : e))));
+  t('número em português: 6.234 · −1,50 · 0,00 (sem −0) · 12.345,6', nbr(6234) === '6.234' && nbr(-1.5, 2) === '−1,50' && nbr(-0.004, 2) === '0,00' && nbr(12345.6, 1) === '12.345,6');
+
+  const AM = { rpm: 6234, tpsPct: 58, pedalAceleradorPct: 62, pedalFreioPct: 0, pressaoFreioBar: 0.3, lambda: 0.88, waterTempC: 92, airTempC: 38, mapBar: 1.02, batteryV: 13.8 };
+  const pac9 = (am, g, o = {}) => { const L = criarLeitorEquipamentos(); if (am) L.amostra(am, 1000);
+    const snap = g ? { fresco: o.fresco !== false, agora: { t: 1000, kmh: 132.4, ...g }, kmSessao: 18.43, parado: o.parado || null,
+      circuloG: { picosVolta: { n: 5, freioMax: -1.02, acelMax: 0.35, latMax: -1.1, combinadoMax: 1.2 } } } : null;
+    return pacoteEquipamentos({ snap, amostras: L.estado(), video: o.video || null, agoraMs: o.agoraMs || 1500 }); };
+  const M = (p, id) => item(p, id).mostrador;
+  const pv = pac9(AM, { gLong: -0.82, gLat: 0.4, gVert: 1.02, zeroOk: true });
+  t('acelerômetro: «Freando a 0,82 G e curva à direita a 0,40 G.» + máximos da volta (lateral + = direita, frear = gLong < 0)',
+    M(pv, 'acelerometro').frase === 'Freando a 0,82 G e curva à direita a 0,40 G.' && M(pv, 'acelerometro').g.picos === 'Máximos desta volta: freada 1,02 G · curva 1,10 G · aceleração 0,35 G', M(pv, 'acelerometro'));
+  const pAc = pac9(null, { gLong: 0.3, gLat: -0.5, zeroOk: true });
+  t('controle do lado: acelerando e curva à ESQUERDA saem assim', M(pAc, 'acelerometro').frase === 'Acelerando a 0,30 G e curva à esquerda a 0,50 G.', M(pAc, 'acelerometro').frase);
+  const pQuase = pac9(null, { gLong: 0.05, gLat: -0.06, zeroOk: true });
+  t('força abaixo de ' + nbr(E.G_FRASE_MIN, 1) + ' G não vira manobra («Quase sem força agora»)', /^Quase sem força agora: 0,08 G no total\.$/.test(M(pQuase, 'acelerometro').frase), M(pQuase, 'acelerometro').frase);
+  const pSemZero = pac9(null, { gLong: -0.82, gLat: 0.4, zeroOk: false });
+  t('sem o zero do box: sem os máximos da volta (o cérebro só soma com o zero valendo); o detalhe avisa', M(pSemZero, 'acelerometro').g.picos === null && M(pSemZero, 'acelerometro').g.zeroOk === false && /Zero da força G/.test(item(pSemZero, 'acelerometro').detalhe));
+  t('GPS: «Andando a 132 km/h · 18,4 km rodados nesta sessão.»; parado pelo cérebro = «Carro parado há …»',
+    M(pv, 'gps').frase === 'Andando a 132 km/h · 18,4 km rodados nesta sessão.' && /^Carro parado há 2 min · 18,4 km/.test(M(pac9(null, { gLong: 0, gLat: 0, zeroOk: true }, { parado: { s: 120 } }), 'gps').frase));
+  t('conta-giros: «Motor a 6.234 rpm.», escala do desenho 0–8.000 sem faixa vermelha; 0 rpm = motor parado',
+    M(pv, 'rpm').frase === 'Motor a 6.234 rpm.' && M(pv, 'rpm').ponteiro.max === 8000 && !('vermelho' in M(pv, 'rpm').ponteiro) && M(pac9({ rpm: 0 }), 'rpm').frase === 'Motor parado (0 rpm).');
+  t('FT470: as 4 barras com escala e a frase em palavras (água do motor, ar da admissão, pressão no coletor, bateria)',
+    M(pv, 'ft470').barras.length === 4 && M(pv, 'ft470').frase === 'Água do motor 92 °C · ar da admissão 38 °C · pressão no coletor 1,02 bar · bateria 13,8 V.');
+  t('freio e acelerador: pé fora / pressionando, com o pedal e a linha', M(pv, 'freio').frase === 'Pé fora do freio (0,3 bar na linha do freio).'
+    && M(pv, 'acelerador').frase === 'Acelerando com o pedal a 62%, borboleta 58% aberta.' && M(pac9({ ...AM, pedalFreioPct: 45, pressaoFreioBar: 38 }), 'freio').frase === 'Freando com o pedal a 45%, 38,0 bar na linha do freio.'
+    && M(pac9({ ...AM, pedalAceleradorPct: 100 }), 'acelerador').frase === 'Acelerador no fundo (borboleta 58% aberta).');
+  const lado = (L) => M(pac9({ lambda: L }), 'mistura').lambda.lado;
+  t('mistura (e nano): λ < 1 rica, 1,00 no ponto, > 1 pobre — sem faixa inventada', lado(0.88) === 'rica' && lado(1.004) === 'ponto' && lado(1.12) === 'pobre'
+    && M(pv, 'mistura').frase === 'Mistura rica (λ 0,88): mais combustível que o ponto ideal, λ 1,00.' && M(pv, 'nano').tipo === 'lambda');
+  t('escala do desenho: valor acima do fim encosta na ponta (fração 1), o número mostra o valor de verdade', M(pac9({ waterTempC: 150 }), 'ft470').barras[0].frac === 1 && M(pac9({ waterTempC: 150 }), 'ft470').barras[0].valor === 150 && ESCALAS.waterTempC[1] === 120);
+  const pPar = pac9(AM, { gLong: -0.82, gLat: 0.4, zeroOk: true }, { fresco: false, agoraMs: 60_000 });
+  t('parou: a frase diz «Última leitura: …» e o desenho apaga (vivo = false)', ['rpm', 'ft470', 'acelerometro', 'gps', 'mistura'].every((id) => /^Última leitura: /.test(M(pPar, id).frase) && M(pPar, id).vivo === false), ['rpm', 'gps'].map((id) => M(pPar, id).frase));
+  t('controle: transmitindo NÃO diz «Última leitura»', !/Última leitura/.test(M(pv, 'rpm').frase) && M(pv, 'rpm').vivo === true);
+  t('sem dado: «Nenhuma leitura chegou ainda.» e nenhum número no desenho', M(vazio, 'rpm').frase === 'Nenhuma leitura chegou ainda.' && M(vazio, 'rpm').ponteiro.valor === null && M(vazio, 'ft470').barras.every((b) => b.valor === null && b.frac === null));
+  const semNumero = (m) => m.tipo === 'semLeitura' && !m.ponteiro && !m.barras && !m.lambda && !m.g && /o sistema ainda não lê\.$/.test(m.frase);
+  t('o que o sistema não lê (tanque, suspensão, pneus, volante, câmbio): desenho vazio, nenhum número, «o sistema ainda não lê»', EQUIPAMENTOS.filter((e) => e.fonte === 'fora').every((e) => semNumero(M(pv, e.id))) && M(pv, 'tanque').frase === 'Nível do combustível: o sistema ainda não lê.');
+  t('controle: tanque com ponteiro REPROVA', !semNumero({ ...M(pv, 'tanque'), ponteiro: { valor: 0.5 } }));
+  const nbF = (p) => M(p, 'notebook').fontes.map((f) => f.estado + ':' + f.texto).join(' | ');
+  t('notebook: cada fonte com o seu estado (RaceBox chegando, FuelTech chegando) e o cartão não repete o detalhe', nbF(pv) === 'ok:chegando agora | ok:chegando agora' && M(pv, 'notebook').explica === true);
+  t('notebook parado: «parou há N s» por fonte', nbF(pPar) === 'parado:parou há 59 s | parado:parou há 59 s', nbF(pPar));
+
+  // web: desenha TODOS os tipos da FONTE; força G na convenção da TV (frear sobe, acelerar desce, direita à direita)
+  const D9 = await import('../web/command-box/equipamentos-3d.js');
+  const todosWeb = TIPOS_MOSTRADOR.every((tp) => new RegExp("m\\.tipo === '" + tp + "'").test(desenho9) || tp === 'semLeitura');
+  t('web: htmlMostrador desenha cada tipo da fonte (' + TIPOS_MOSTRADOR.join(', ') + ') e cada desenho vazio', todosWeb
+    && EQUIPAMENTOS.filter((e) => e.fonte !== 'fora').every((e) => D9.htmlMostrador(M(pv, e.id)).includes('data-eq-most="' + e.mostrador + '"'))
+    && ['tanque', 'volante', 'cambio'].every((d) => new RegExp("d === '" + d + "'").test(desenho9)));
+  const bola = (h) => { const m9 = /<circle cx="([\d.]+)" cy="([\d.]+)" r="5\.5"/.exec(h); return m9 ? [+m9[1], +m9[2]] : null; };
+  const bFreio = bola(D9.htmlMostrador(M(pv, 'acelerometro'))), bAcel = bola(D9.htmlMostrador(M(pAc, 'acelerometro')));
+  t('web: freando a bolinha SOBE e à direita vai à DIREITA; acelerando DESCE e à esquerda vai à ESQUERDA (convenção da TV)', bFreio && bAcel && bFreio[1] < 66 && bFreio[0] > 66 && bAcel[1] > 66 && bAcel[0] < 66, [bFreio, bAcel]);
+  t('web: no que não lê, o mostrador não escreve número nenhum', !/\d,\d/.test(D9.htmlMostrador(M(pv, 'tanque')).replace(/<[^>]+>/g, ' ')));
+  const cartaoWeb = (x) => /if \(it\.mostrador\) h \+= htmlMostrador\(it\.mostrador\);/.test(x) && /if \(it\.detalhe && !\(it\.mostrador && it\.mostrador\.explica\)\)/.test(x);
+  t('web: o cartão desenha o mostrador do cérebro e não repete o detalhe que o mostrador já explica', cartaoWeb(desenho9));
+  t('controle: cartão sem o mostrador REPROVA', !cartaoWeb(desenho9.replace('if (it.mostrador) h += htmlMostrador(it.mostrador);', '')));
+  // app: lê o mostrador e desenha TODOS os tipos da FONTE
+  const appTipos = (tl, c) => /let mostrador: Mostrador\?/.test(c) && /struct Mostrador: Decodable, Equatable/.test(c)
+    && TIPOS_MOSTRADOR.filter((tp) => tp !== 'semLeitura').every((tp) => new RegExp('case [^\\n]*"' + tp + '"').test(tl))
+    && /default: DesenhoVazio\(desenho: m\.desenho, k: k\)/.test(tl) && ['tanque', 'volante', 'cambio'].every((d) => new RegExp('case "' + d + '"').test(tl))
+    && /if let m = it\.mostrador \{\n\s*MostradorEquipamento\(m: m, k: k\)/.test(tl) && /if let dt = it\.detalhe, it\.mostrador\?\.explica != true/.test(tl);
+  t('app: Cerebro.swift lê o mostrador e o cartão desenha cada tipo da fonte (e os desenhos vazios)', appTipos(tela9, cer9));
+  t('controle: app sem o tipo «lambda» REPROVA', !appTipos(tela9.replace('case "lambda": lambda', 'case "lambdaX": lambda'), cer9));
+  const appG = (tl) => /var x = CGFloat\(g\.a \/ raio\) \* R, y = CGFloat\(g\.l \/ raio\) \* R/.test(tl) && /texto\("FREIO", CGPoint\(x: c, y: 0\)/.test(tl) && /texto\("ACEL", CGPoint\(x: c, y: 132 \* k\)/.test(tl);
+  t('app: força G na MESMA convenção (x = lateral, y = frente/trás: frear sobe, FREIO em cima, ACEL embaixo)', appG(tela9));
+  t('controle: app com o eixo trocado REPROVA', !appG(tela9.replace('y = CGFloat(g.l / raio) * R', 'y = CGFloat(-g.l / raio) * R')));
 }
 
 console.log(`\n${ok} ok, ${fail} falha${fail === 1 ? '' : 's'}`);

@@ -971,6 +971,7 @@ final class DiretorEquipamentos: ObservableObject {
             arrumarPlacas(v, novo, t)
         }
         if let pr = prova { passoDaProva(pr, t) }
+        if let s = selDaProva, indice != nil { selDaProva = nil; sel = s }
     }
 
     // ── placas (22/11) ──
@@ -1071,6 +1072,11 @@ final class DiretorEquipamentos: ObservableObject {
     // ── prova no simulador (`-equip-prova` na abertura): passa pelas 7 vistas e escolhe a câmera, e conta o arranjo de cada uma
     // no console ([equip-prova]); só existe para a prova (ninguém aperta o controle no simulador).
     private var prova: (t0: Double, passo: Int)? = ProcessInfo.processInfo.arguments.contains("-equip-prova") ? (0, -1) : nil
+    /// `-equip-sel <id>` na abertura (22/11, prova do MOSTRADOR no simulador): abre já com o cartão desse equipamento.
+    private var selDaProva: String? = {
+        let a = ProcessInfo.processInfo.arguments
+        return a.firstIndex(of: "-equip-sel").flatMap { $0 + 1 < a.count ? a[$0 + 1] : nil }
+    }()
     private func passoDaProva(_ pr: (t0: Double, passo: Int), _ t: Double) {
         guard let ind = indice else { return }
         let t0 = pr.t0 == 0 ? t : pr.t0
@@ -1345,7 +1351,7 @@ struct TelaEquipamentos: View {
     @ViewBuilder private func valorPrincipal(_ it: Equipamentos.Item, _ k: CGFloat) -> some View {
         if it.estado != "fora", let v = it.valores.first(where: { $0.valor != nil }) {
             HStack(alignment: .firstTextBaseline, spacing: 2 * k) {
-                Text(numBR(v.valor, casas: v.casas)).font(.system(size: 14 * k, design: .monospaced)).foregroundColor(Cor.texto1)
+                Text(numMilBR(v.valor, casas: v.casas)).font(.system(size: 14 * k, design: .monospaced)).foregroundColor(Cor.texto1)
                 if !v.unidade.isEmpty { Text(v.unidade).font(.system(size: 10 * k)).foregroundColor(Cor.texto3) }
             }
             .lineLimit(1)
@@ -1386,8 +1392,17 @@ struct CartaoEquipamento: View {
                     .overlay(Capsule().stroke(cor, lineWidth: 1))
                     .lineLimit(1).fixedSize()
             }
-            Text(it.onde).font(.system(size: 12.5 * k)).foregroundColor(Cor.texto2).padding(.top, 6 * k)
-            if !it.valores.isEmpty && it.estado != "fora" {
+            HStack(alignment: .firstTextBaseline, spacing: 8 * k) {
+                Text(it.onde).font(.system(size: 12.5 * k)).foregroundColor(Cor.texto2).lineLimit(2)
+                Spacer(minLength: 0)
+                // 22/11 (Flávio: «clico em fechar, ela não fecha»): no controle, o Menu fecha o cartão (P1FastTVApp.onExitCommand)
+                Text("MENU FECHA").font(.system(size: 8.5 * k, weight: .semibold)).tracking(8.5 * 0.14 * k).foregroundColor(Cor.texto3).fixedSize()
+            }
+            .padding(.top, 6 * k)
+            // 22/11: o MOSTRADOR do cérebro (desenho + frase do que o dado quer dizer) no lugar dos números soltos
+            if let m = it.mostrador {
+                MostradorEquipamento(m: m, k: k).padding(.top, 10 * k)
+            } else if !it.valores.isEmpty && it.estado != "fora" {
                 HStack(spacing: 6 * k) {
                     ForEach(it.valores, id: \.chave) { v in
                         VStack(alignment: .leading, spacing: 3 * k) {
@@ -1412,7 +1427,7 @@ struct CartaoEquipamento: View {
                 }
                 .padding(.top, 10 * k)
             }
-            if let dt = it.detalhe {
+            if let dt = it.detalhe, it.mostrador?.explica != true {
                 Text(dt).font(.system(size: 12 * k)).foregroundColor(Cor.texto2).fixedSize(horizontal: false, vertical: true).padding(.top, 8 * k)
             }
         }
@@ -1420,6 +1435,311 @@ struct CartaoEquipamento: View {
         .frame(width: 372 * k, alignment: .leading)
         .background(RoundedRectangle(cornerRadius: 12 * k).fill(Color(red: 5 / 255, green: 7 / 255, blue: 12 / 255).opacity(0.86)))
         .overlay(RoundedRectangle(cornerRadius: 12 * k).stroke(Cor.ouro.opacity(0.28), lineWidth: 1))
+    }
+}
+
+// MARK: - MOSTRADOR do cartão (22/11) — o MESMO desenho de htmlMostrador (web/command-box/equipamentos-3d.js), por tipo.
+// O cérebro (cerebro-tv-equipamentos.js, mostradorDe) manda o desenho e a frase prontos; aqui só se desenha.
+
+/// Número com ponto de milhar (6.234 rpm) — o numBR de sempre, mais o milhar.
+func numMilBR(_ v: Double?, casas: Int = 0) -> String {
+    let t = numBR(v, casas: casas)
+    guard t != "—" else { return t }
+    let neg = t.hasPrefix("−"), corpo = neg ? String(t.dropFirst()) : t
+    let partes = corpo.split(separator: ",", maxSplits: 1).map(String.init)
+    var inteiro = partes[0], com = ""
+    while inteiro.count > 3 { com = "." + inteiro.suffix(3) + com; inteiro = String(inteiro.dropLast(3)) }
+    return (neg ? "−" : "") + inteiro + com + (partes.count > 1 ? "," + partes[1] : "")
+}
+
+enum CorMost {
+    static let ouro = Color(red: 0xD4 / 255, green: 0xAF / 255, blue: 0x37 / 255)
+    static let traco = Cor.texto1.opacity(0.16)
+    static let traco2 = Cor.texto1.opacity(0.30)
+    static let apagado = Cor.texto1.opacity(0.38)
+    static let freio = Color(red: 0xFF / 255, green: 0x5A / 255, blue: 0x4E / 255)
+    static let acel = Color(red: 0x38 / 255, green: 0xBC / 255, blue: 0xFF / 255)
+    static let ambar = Color(red: 1, green: 0xB3 / 255, blue: 0x47 / 255)
+}
+
+struct MostradorEquipamento: View {
+    let m: Equipamentos.Mostrador
+    let k: CGFloat
+    private var cor: Color { m.vivo ? CorMost.ouro : CorMost.apagado }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            desenho
+            if let f = m.frase {
+                Text(f).font(.system(size: 13.5 * k)).foregroundColor(m.vivo ? Cor.texto1 : Cor.texto2)
+                    .fixedSize(horizontal: false, vertical: true).padding(.top, 8 * k)
+            }
+            if m.tipo == "forcaG", let p = m.g?.picos {
+                Text(p).font(.system(size: 11 * k)).foregroundColor(CorEq.ouro3).fixedSize(horizontal: false, vertical: true).padding(.top, 4 * k)
+            }
+        }
+    }
+
+    @ViewBuilder private var desenho: some View {
+        switch m.tipo {
+        case "forcaG": forcaG
+        case "velocidade", "tacometro": ponteiro
+        case "barras": barras
+        case "lambda": lambda
+        case "video": video
+        case "fontes": fontes
+        default: DesenhoVazio(desenho: m.desenho, k: k)
+        }
+    }
+
+    private func rotulo(_ t: String) -> some View {
+        Text(t.uppercased()).font(.system(size: 9 * k)).tracking(9 * 0.14 * k).foregroundColor(Cor.texto3).lineLimit(1)
+    }
+
+    // ── força G: o círculo (frear sobe, acelerar desce; lateral + = direita) e os 4 números ──
+    private var forcaG: some View {
+        HStack(alignment: .center, spacing: 14 * k) {
+            Canvas { ctx, _ in
+                let c = 66 * k, R = 58 * k, raio = m.g?.raio ?? 1.5
+                func p(_ x: CGFloat, _ y: CGFloat) -> CGPoint { CGPoint(x: c + x, y: c + y) }
+                for q in [0.5, 1.0, 1.5] where q <= raio {
+                    let r = R * CGFloat(q / raio)
+                    ctx.stroke(Path(ellipseIn: CGRect(x: c - r, y: c - r, width: 2 * r, height: 2 * r)), with: .color(q == 1 ? CorMost.traco2 : CorMost.traco), lineWidth: 1)
+                }
+                var eixos = Path()
+                eixos.move(to: p(-R, 0)); eixos.addLine(to: p(R, 0)); eixos.move(to: p(0, -R)); eixos.addLine(to: p(0, R))
+                ctx.stroke(eixos, with: .color(CorMost.traco), lineWidth: 1)
+                func texto(_ t: String, _ pt: CGPoint, _ tam: CGFloat, _ cr: Color, _ anc: UnitPoint) {
+                    ctx.draw(Text(t).font(.system(size: tam * k)).tracking(1 * k).foregroundColor(cr), at: pt, anchor: anc)
+                }
+                texto("FREIO", CGPoint(x: c, y: 0), 8, CorMost.freio, .top)
+                texto("ACEL", CGPoint(x: c, y: 132 * k), 8, CorMost.acel, .bottom)
+                texto("E", CGPoint(x: 0, y: c), 8, CorMost.apagado, .leading)
+                texto("D", CGPoint(x: 132 * k, y: c), 8, CorMost.apagado, .trailing)
+                texto("1 G", CGPoint(x: c + 3 * k, y: c - R / CGFloat(raio) - 2 * k), 7, CorMost.apagado, .bottomLeading)
+                if let g = m.g {
+                    var x = CGFloat(g.a / raio) * R, y = CGFloat(g.l / raio) * R
+                    let d = (x * x + y * y).squareRoot(); if d > R { x = x * R / d; y = y * R / d }
+                    var linha = Path(); linha.move(to: p(0, 0)); linha.addLine(to: p(x, y))
+                    ctx.stroke(linha, with: .color(cor.opacity(0.55)), lineWidth: 1.2 * k)
+                    let rr = 5.5 * k, bola = Path(ellipseIn: CGRect(x: c + x - rr, y: c + y - rr, width: 2 * rr, height: 2 * rr))
+                    ctx.fill(bola, with: .color(g.zeroOk ? cor : CorMost.ambar))
+                    ctx.stroke(bola, with: .color(.white), lineWidth: 0.8 * k)
+                }
+            }
+            .frame(width: 132 * k, height: 132 * k)
+            VStack(alignment: .leading, spacing: 6 * k) {
+                linhaG("Frente/trás", m.g?.l)
+                linhaG("Lateral", m.g?.a)
+                linhaG("Total", m.g?.total)
+                linhaG("Vertical", m.g?.v)
+            }
+        }
+    }
+
+    private func linhaG(_ rot: String, _ v: Double?) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: 8 * k) {
+            rotulo(rot)
+            Spacer(minLength: 0)
+            HStack(alignment: .firstTextBaseline, spacing: 2 * k) {
+                Text(numBR(v, casas: 2)).font(.system(size: 17 * k, weight: .light, design: .monospaced))
+                if v != nil { Text("G").font(.system(size: 10 * k)).foregroundColor(Cor.texto3) }
+            }
+            .lineLimit(1)
+        }
+    }
+
+    // ── velocímetro e conta-giros: arco de 240°, ponteiro e o número grande ──
+    private var ponteiro: some View {
+        let pz = m.ponteiro, rpm = m.tipo == "tacometro"
+        return HStack(alignment: .center, spacing: 14 * k) {
+            Canvas { ctx, _ in
+                guard let pz else { return }
+                let c = 66 * k, cy = 64 * k, R = 54 * k
+                func pt(_ fr: Double, _ r: CGFloat) -> CGPoint {
+                    let a = (-120 + 240 * fr) * .pi / 180
+                    return CGPoint(x: c + r * CGFloat(sin(a)), y: cy - r * CGFloat(cos(a)))
+                }
+                func arco(_ fa: Double, _ fb: Double, _ r: CGFloat) -> Path {
+                    var path = Path(); let n = max(2, Int((fb - fa) * 80))
+                    for i in 0...n { let q = pt(fa + (fb - fa) * Double(i) / Double(n), r); if i == 0 { path.move(to: q) } else { path.addLine(to: q) } }
+                    return path
+                }
+                let estilo = StrokeStyle(lineWidth: 5 * k, lineCap: .round)
+                ctx.stroke(arco(0, 1, R), with: .color(CorMost.traco), style: estilo)
+                if let f = pz.frac, f > 0 { ctx.stroke(arco(0, max(0.004, f), R), with: .color(cor), style: estilo) }
+                let passo = pz.passo > 0 ? pz.passo : (pz.max - pz.min) / 10
+                let nT = Int(((pz.max - pz.min) / passo).rounded())
+                for i in 0...max(nT, 1) {
+                    let fr = Double(i) / Double(max(nT, 1)), maior = rpm || i % 2 == 0
+                    var tq = Path(); tq.move(to: pt(fr, R - 9 * k)); tq.addLine(to: pt(fr, R - (maior ? 15 : 12) * k))
+                    ctx.stroke(tq, with: .color(CorMost.traco2), lineWidth: 1)
+                    if maior {
+                        let v = pz.min + Double(i) * passo
+                        let t = rpm ? String(Int((v / 1000).rounded())) : String(Int(v.rounded()))
+                        ctx.draw(Text(t).font(.system(size: 8 * k)).foregroundColor(CorMost.apagado), at: pt(fr, R - 24 * k), anchor: .center)
+                    }
+                }
+                if rpm { ctx.draw(Text("×1000").font(.system(size: 7 * k)).foregroundColor(CorMost.apagado), at: CGPoint(x: c, y: cy + 20 * k), anchor: .center) }
+                if let f = pz.frac {
+                    var ag = Path(); ag.move(to: CGPoint(x: c, y: cy)); ag.addLine(to: pt(f, R - 6 * k))
+                    ctx.stroke(ag, with: .color(m.vivo ? Cor.texto1 : CorMost.apagado), style: StrokeStyle(lineWidth: 1.6 * k, lineCap: .round))
+                }
+                ctx.fill(Path(ellipseIn: CGRect(x: c - 3 * k, y: cy - 3 * k, width: 6 * k, height: 6 * k)), with: .color(cor))
+            }
+            .frame(width: 132 * k, height: 112 * k)
+            VStack(alignment: .leading, spacing: 6 * k) {
+                rotulo(pz?.rot ?? "")
+                HStack(alignment: .firstTextBaseline, spacing: 4 * k) {
+                    Text(numMilBR(pz?.valor, casas: pz?.casas ?? 0)).font(.system(size: 34 * k, weight: .ultraLight, design: .monospaced))
+                    Text(pz?.unidade ?? "").font(.system(size: 12 * k)).foregroundColor(Cor.texto3)
+                }
+                .lineLimit(1).minimumScaleFactor(0.6)
+            }
+            Spacer(minLength: 0)
+        }
+    }
+
+    // ── barras (FT470, freio, acelerador): rótulo com a escala, a barra e o número ──
+    private var barras: some View {
+        VStack(alignment: .leading, spacing: 6 * k) {
+            ForEach(m.barras ?? [], id: \.chave) { b in
+                HStack(spacing: 10 * k) {
+                    VStack(alignment: .leading, spacing: 1 * k) {
+                        Text(b.rot).font(.system(size: 11.5 * k)).foregroundColor(Cor.texto2).lineLimit(1)
+                        Text(numBR(b.min, casas: b.casas) + "–" + numBR(b.max, casas: b.casas) + " " + b.unidade)
+                            .font(.system(size: 9 * k)).foregroundColor(Cor.texto3).lineLimit(1)
+                    }
+                    .frame(width: 78 * k, alignment: .leading)
+                    GeometryReader { g in
+                        ZStack(alignment: .leading) {
+                            Capsule().fill(Cor.texto1.opacity(0.07))
+                            if let f = b.frac { Capsule().fill(m.vivo ? CorMost.ouro : Cor.texto1.opacity(0.35)).frame(width: g.size.width * CGFloat(f)) }
+                        }
+                    }
+                    .frame(height: 6 * k)
+                    HStack(alignment: .firstTextBaseline, spacing: 2 * k) {
+                        Text(numBR(b.valor, casas: b.casas)).font(.system(size: 15 * k, weight: .light, design: .monospaced))
+                        if b.valor != nil && !b.unidade.isEmpty { Text(b.unidade).font(.system(size: 10 * k)).foregroundColor(Cor.texto3) }
+                    }
+                    .lineLimit(1).frame(width: 74 * k, alignment: .trailing)
+                }
+            }
+        }
+    }
+
+    // ── mistura: λ grande e a régua rica ← 1,00 → pobre ──
+    private var lambda: some View {
+        let L = m.lambda
+        return VStack(alignment: .leading, spacing: 4 * k) {
+            Text(L?.valor == nil ? "λ —" : "λ " + numBR(L?.valor, casas: 2)).font(.system(size: 34 * k, weight: .ultraLight, design: .monospaced))
+            Canvas { ctx, _ in
+                guard let L else { return }
+                let x0 = 20 * k, W = 300 * k, xI = x0 + W * CGFloat(L.fracIdeal ?? 0.5)
+                ctx.fill(Path(roundedRect: CGRect(x: x0, y: 24 * k, width: W, height: 6 * k), cornerRadius: 3 * k), with: .color(CorMost.traco))
+                var ideal = Path(); ideal.move(to: CGPoint(x: xI, y: 16 * k)); ideal.addLine(to: CGPoint(x: xI, y: 38 * k))
+                ctx.stroke(ideal, with: .color(CorMost.traco2), lineWidth: 1)
+                func texto(_ t: String, _ x: CGFloat, _ y: CGFloat, _ anc: UnitPoint) {
+                    ctx.draw(Text(t).font(.system(size: 8.5 * k)).tracking(1 * k).foregroundColor(CorMost.apagado), at: CGPoint(x: x, y: y), anchor: anc)
+                }
+                texto("1,00 ideal", xI, 50 * k, .bottom)
+                texto("RICA", x0, 12 * k, .bottomLeading)
+                texto("POBRE", x0 + W, 12 * k, .bottomTrailing)
+                texto(numBR(L.min, casas: 1), x0, 50 * k, .bottomLeading)
+                texto(numBR(L.max, casas: 1), x0 + W, 50 * k, .bottomTrailing)
+                if let f = L.frac {
+                    let x = x0 + W * CGFloat(f)
+                    var tri = Path(); tri.move(to: CGPoint(x: x, y: 21 * k)); tri.addLine(to: CGPoint(x: x - 6 * k, y: 12 * k)); tri.addLine(to: CGPoint(x: x + 6 * k, y: 12 * k)); tri.closeSubpath()
+                    ctx.fill(tri, with: .color(cor))
+                    var ln = Path(); ln.move(to: CGPoint(x: x, y: 22 * k)); ln.addLine(to: CGPoint(x: x, y: 32 * k))
+                    ctx.stroke(ln, with: .color(cor), lineWidth: 2 * k)
+                }
+            }
+            .frame(width: 340 * k, height: 58 * k)
+        }
+    }
+
+    // ── câmera: o ícone e se a imagem chega ──
+    private var video: some View {
+        HStack(spacing: 14 * k) {
+            Canvas { ctx, _ in
+                ctx.stroke(Path(roundedRect: CGRect(x: 1 * k, y: 5 * k, width: 30 * k, height: 20 * k), cornerRadius: 4 * k), with: .color(cor), lineWidth: 1.4 * k)
+                var lente = Path(); lente.move(to: CGPoint(x: 31 * k, y: 12 * k)); lente.addLine(to: CGPoint(x: 42 * k, y: 6 * k))
+                lente.addLine(to: CGPoint(x: 42 * k, y: 24 * k)); lente.addLine(to: CGPoint(x: 31 * k, y: 18 * k)); lente.closeSubpath()
+                ctx.stroke(lente, with: .color(cor), lineWidth: 1.4 * k)
+                if m.vivo { ctx.fill(Path(ellipseIn: CGRect(x: 5.6 * k, y: 8.6 * k, width: 4.8 * k, height: 4.8 * k)), with: .color(Color(red: 0xE5 / 255, green: 0x48 / 255, blue: 0x4D / 255))) }
+            }
+            .frame(width: 44 * k, height: 30 * k)
+            rotulo(m.vivo ? "Imagem ao vivo" : "Sem imagem")
+        }
+    }
+
+    // ── notebook: cada fonte que passa por ele ──
+    private var fontes: some View {
+        VStack(alignment: .leading, spacing: 6 * k) {
+            ForEach(m.fontes ?? [], id: \.nome) { f in
+                HStack(spacing: 9 * k) {
+                    Bolinha(estado: f.estado, k: k).frame(width: 14 * k)
+                    Text(f.nome).font(.system(size: 12.5 * k)).foregroundColor(Cor.texto1).lineLimit(1)
+                    Spacer(minLength: 0)
+                    Text(f.texto).font(.system(size: 11 * k)).foregroundColor(CorEq.estado(f.estado)).lineLimit(1)
+                }
+            }
+        }
+    }
+}
+
+/// O que o sistema NÃO lê: o desenho VAZIO (sem ponteiro, nível ou marcha) — desenhoVazio da web.
+struct DesenhoVazio: View {
+    let desenho: String?
+    let k: CGFloat
+    private var tam: CGSize {
+        switch desenho { case "tanque": return CGSize(width: 120, height: 74); case "volante": return CGSize(width: 74, height: 74)
+        case "cambio": return CGSize(width: 100, height: 74); default: return CGSize(width: 120, height: 78) }
+    }
+    var body: some View {
+        Canvas { ctx, _ in
+            let cor = Cor.texto1.opacity(0.34), tx = Cor.texto1.opacity(0.40)
+            let cheio = StrokeStyle(lineWidth: 1.2 * k), tracejado = StrokeStyle(lineWidth: 1.2 * k, dash: [3 * k, 4 * k])
+            func P(_ x: CGFloat, _ y: CGFloat) -> CGPoint { CGPoint(x: x * k, y: y * k) }
+            func linha(_ a: CGPoint, _ b: CGPoint, _ st: StrokeStyle? = nil) { var p = Path(); p.move(to: a); p.addLine(to: b); ctx.stroke(p, with: .color(cor), style: st ?? cheio) }
+            func texto(_ t: String, _ pt: CGPoint, _ tam: CGFloat = 8, _ anc: UnitPoint = .center, _ c: Color? = nil) {
+                ctx.draw(Text(t).font(.system(size: tam * k)).foregroundColor(c ?? tx), at: pt, anchor: anc)
+            }
+            switch desenho {
+            case "tanque":
+                var arco = Path(); arco.addArc(center: P(60, 62), radius: 46 * k, startAngle: .degrees(180), endAngle: .degrees(360), clockwise: false)
+                ctx.stroke(arco, with: .color(cor), style: tracejado)
+                linha(P(14, 62), P(22, 62)); linha(P(98, 62), P(106, 62)); linha(P(60, 16), P(60, 24))
+                texto("VAZIO", P(12, 73), 8, .bottomLeading); texto("CHEIO", P(108, 73), 8, .bottomTrailing); texto("—", P(60, 56), 16, .bottom)
+                ctx.stroke(Path(roundedRect: CGRect(x: 52 * k, y: 30 * k, width: 16 * k, height: 14 * k), cornerRadius: 2 * k), with: .color(cor), style: cheio)
+                linha(P(68, 34), P(72, 38))
+            case "volante":
+                ctx.stroke(Path(ellipseIn: CGRect(x: 6 * k, y: 6 * k, width: 62 * k, height: 62 * k)), with: .color(cor), style: tracejado)
+                ctx.stroke(Path(ellipseIn: CGRect(x: 29 * k, y: 29 * k, width: 16 * k, height: 16 * k)), with: .color(cor), style: cheio)
+                linha(P(6, 37), P(29, 37)); linha(P(45, 37), P(68, 37)); linha(P(37, 45), P(37, 68))
+                texto("— °", P(37, 25), 8, .bottom)
+            case "cambio":
+                linha(P(16, 37), P(84, 37))
+                for x in [16.0, 44.0, 72.0] { linha(P(x, 17), P(x, 57)) }
+                linha(P(84, 37), P(84, 57))
+                for (x, y, t) in [(16.0, 10.0, "1"), (16, 64, "2"), (44, 10, "3"), (44, 64, "4"), (72, 10, "5"), (84, 64, "R")] {
+                    ctx.fill(Path(ellipseIn: CGRect(x: (x - 7) * k, y: (y - 7) * k, width: 14 * k, height: 14 * k)), with: .color(CorEq.fundo))
+                    ctx.stroke(Path(ellipseIn: CGRect(x: (x - 7) * k, y: (y - 7) * k, width: 14 * k, height: 14 * k)), with: .color(cor), style: StrokeStyle(lineWidth: 1.2 * k, dash: [2 * k, 3 * k]))
+                    texto(t, P(x, y))
+                }
+            default:
+                // pneus e suspensão: o carro visto de cima, um quadro por roda, sem número
+                ctx.stroke(Path(roundedRect: CGRect(x: 34 * k, y: 4 * k, width: 52 * k, height: 70 * k), cornerRadius: 14 * k), with: .color(cor), style: cheio)
+                for (t, x, y) in [("DE", 14.0, 6.0), ("DD", 82, 6), ("TE", 14, 52), ("TD", 82, 52)] {
+                    ctx.stroke(Path(roundedRect: CGRect(x: x * k, y: y * k, width: 24 * k, height: 20 * k), cornerRadius: 4 * k), with: .color(cor), style: StrokeStyle(lineWidth: 1.2 * k, dash: [3 * k, 3 * k]))
+                    texto("—", P(x + 12, y + 10))
+                    texto(t, P(x + 12, y < 30 ? y + 30 : y - 3), 7, y < 30 ? .center : .bottom, Cor.texto1.opacity(0.32))
+                }
+                if desenho != "pneus" { linha(P(60, 18), P(60, 60), StrokeStyle(lineWidth: 1.2 * k, dash: [2 * k, 3 * k])) }
+            }
+        }
+        .frame(width: tam.width * k, height: tam.height * k)
     }
 }
 

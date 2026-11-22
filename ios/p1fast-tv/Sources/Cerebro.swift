@@ -404,6 +404,46 @@ struct Equipamentos: Decodable, Equatable {
         let detalhe: String?
         let onde3d: [[Double]]
         let tPonto: Double?
+        /// 22/11: o desenho e a frase do que o dado quer dizer (mostradorDe, cerebro-tv-equipamentos.js) — o cartão só desenha
+        let mostrador: Mostrador?
+    }
+    /// MOSTRADOR do cartão (22/11, Flávio: «cliquei em tanque, mostra como está o tanque; cliquei no acelerômetro, mostra a
+    /// força G»). Cada campo se lê sozinho (`try?`): um campo com formato inesperado vira nil e não apaga a visão.
+    struct Mostrador: Decodable, Equatable {
+        struct G: Decodable, Equatable { let l: Double; let a: Double; let v: Double?; let total: Double; let zeroOk: Bool; let raio: Double; let picos: String? }
+        struct Ponteiro: Decodable, Equatable {
+            let rot: String; let valor: Double?; let unidade: String; let casas: Int; let min: Double; let max: Double; let frac: Double?; let passo: Double
+        }
+        struct Barra: Decodable, Equatable {
+            let chave: String; let rot: String; let valor: Double?; let unidade: String; let casas: Int; let min: Double; let max: Double; let frac: Double?
+        }
+        struct Lambda: Decodable, Equatable { let valor: Double?; let min: Double; let max: Double; let ideal: Double; let frac: Double?; let fracIdeal: Double?; let lado: String? }
+        struct Fonte: Decodable, Equatable { let nome: String; let estado: String; let texto: String }
+        let tipo: String
+        let vivo: Bool
+        let frase: String?
+        /// o mostrador já explica o estado: o cartão não repete o detalhe
+        let explica: Bool
+        let g: G?
+        let ponteiro: Ponteiro?
+        let barras: [Barra]?
+        let lambda: Lambda?
+        let fontes: [Fonte]?
+        let desenho: String?
+        private enum K: String, CodingKey { case tipo, vivo, frase, explica, g, ponteiro, barras, lambda, fontes, desenho }
+        init(from d: Decoder) throws {
+            let c = try d.container(keyedBy: K.self)
+            tipo = try c.decode(String.self, forKey: .tipo)
+            vivo = (try? c.decodeIfPresent(Bool.self, forKey: .vivo)) ?? false
+            frase = try? c.decodeIfPresent(String.self, forKey: .frase)
+            explica = (try? c.decodeIfPresent(Bool.self, forKey: .explica)) ?? false
+            g = try? c.decodeIfPresent(G.self, forKey: .g)
+            ponteiro = try? c.decodeIfPresent(Ponteiro.self, forKey: .ponteiro)
+            barras = try? c.decodeIfPresent([Barra].self, forKey: .barras)
+            lambda = try? c.decodeIfPresent(Lambda.self, forKey: .lambda)
+            fontes = try? c.decodeIfPresent([Fonte].self, forKey: .fontes)
+            desenho = try? c.decodeIfPresent(String.self, forKey: .desenho)
+        }
     }
     /// A frase do que importa agora e a ordem de atenção (quem parou primeiro) — feitas pelo cérebro (21/11).
     struct Resumo: Decodable, Equatable { let nivel: String; let texto: String }

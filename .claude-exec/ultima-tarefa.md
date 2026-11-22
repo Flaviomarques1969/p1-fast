@@ -445,3 +445,18 @@ Ponto de parada 22/11 11h1x: RETOMAR 1122-1107 (passe /Users/imac/.claude/retoma
 Passe × conferido agora: git status = só equipamentos-3d.js (4 trocas est.ultimoCard = null, diff conferido) + esta ficha modificados;
 HEAD 94e8bfee4 (bate com o passe). Território p1fast-cartao-1122 reivindicado de novo (5 caminhos). Sigo do item 2 do passe:
 catraca do fechar (web) + fechar no app, depois os mostradores.
+### 22/11 (conversa nova) · FEITO E PROVADO: «fechar» (web + app) e MOSTRADOR legível por equipamento
+- Fechar web: est.ultimoCard = null (4 lugares). App: Menu do controle fecha o cartão aberto (P1FastTVApp.onExitCommand; sem
+  cartão, volta à tela do Celta como antes); o cartão mostra «MENU FECHA».
+- Cérebro (cerebro-tv-equipamentos.js): EQUIPAMENTOS[].mostrador (forcaG, velocidade, tacometro, barras, lambda, video, fontes,
+  semLeitura + desenho/mostra), mostradorDe() com UMA frase em português só do número que chegou; parou = «Última leitura: …»;
+  ESCALAS dos desenhos (não são limite do carro; conta-giros sem faixa vermelha); notebook com o estado de cada fonte.
+- Web: htmlMostrador (SVG por tipo; força G na convenção da TV: frear sobe, direita à direita); cartão troca os números soltos
+  pelo mostrador; lista com ponto de milhar. App: Cerebro.swift lê Mostrador (cada campo com try?); MostradorEquipamento +
+  DesenhoVazio (SwiftUI Canvas); `-equip-sel <id>` abre já com o cartão (prova no simulador).
+- Provas: catraca node-smoke-tv-equipamentos 194 ok / 0 falha (seção 9 com controles); smoke:arquitetura 72/0; smoke:tv-app
+  verde (108/108 do pacote, demais 0 falha); web no Chrome de prova (scratchpad 31fe8001…/mostrador.cjs, cérebro e desenho de
+  verdade, entrada de prova): 15/15 cartões com mostrador, «fechar» fecha os 15, 0 erro de página, nos modos vivo e parado;
+  simulador: canal de TESTE cockpit-bubi-dev-equip (emissor-motor.cjs, recusa canal que não seja cockpit-bubi-dev-*) → rpm
+  5.258, FT470, mistura λ 0,86 rica, acelerador, notebook; gravação real 31/10 11h19 (-replay-prova) → força G «Acelerando a
+  0,14 G e curva à direita a 0,53 G»; tanque/pneus/câmbio/volante vazios. Fotos em scratchpad 31fe8001…/fotos.

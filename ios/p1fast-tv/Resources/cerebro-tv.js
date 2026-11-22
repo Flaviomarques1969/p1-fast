@@ -1,5 +1,5 @@
 // GERADO por ios/p1fast-tv/tools/empacotar-cerebro.mjs — NÃO EDITAR À MÃO.
-// impressao-da-fonte: 4bff58b1bf20e600
+// impressao-da-fonte: 3e3fccff6734f4e9
 // fontes (53): ios/p1fast-tv/tools/entrada-cerebro.js, ios/p1fast-tv/tools/replay-do-app.js, src/domain/geo.js, src/domain/velocidade.js, web/cockpit/arquivo-sessoes.js, web/cockpit/catalogo-treinos.js, web/cockpit/cockpit-state.js, web/cockpit/geo.js, web/cockpit/gps-fonte-unica.js, web/cockpit/historico-velocidades.js, web/cockpit/mensagens-pedagogicas.js, web/cockpit/pista-brasilia-commandbox.js, web/cockpit/pista-oficial-brasilia.js, web/cockpit/supabase-config.js, web/cockpit/trecho-detector.js, web/cockpit/treino-stint.js, web/cockpit/velocidade.js, web/command-box/cerebro/barra-freada.js, web/command-box/cerebro/catalogo-replay.js, web/command-box/cerebro/cerebro-curva-inteira.js, web/command-box/cerebro/cerebro-curva-play.js, web/command-box/cerebro/cerebro-freadas.js, web/command-box/cerebro/cerebro-frenagem-custo.js, web/command-box/cerebro/cerebro-frenagem-trecho.js, web/command-box/cerebro/cerebro-gps-tv.js, web/command-box/cerebro/cerebro-pagina-volta.js, web/command-box/cerebro/cerebro-replay.js, web/command-box/cerebro/cerebro-tv-blocos-gps.js, web/command-box/cerebro/cerebro-tv-equipamentos.js, web/command-box/cerebro/cerebro-tv-sinal.js, web/command-box/cerebro/cerebro-tv-visoes.js, web/command-box/cerebro/chegada-gps.js, web/command-box/cerebro/comparacao-replay.js, web/command-box/cerebro/delta-trecho-historico.js, web/command-box/cerebro/freadas-mapa.js, web/command-box/cerebro/frenagem-outras-sessoes.js, web/command-box/cerebro/hora-do-gps.js, web/command-box/cerebro/lado-do-g.js, web/command-box/cerebro/ponto-escolhido.js, web/command-box/cerebro/ponto-recente.js, web/command-box/cerebro/traseira-giro.js, web/command-box/cerebro/trecho-dourado.js, web/command-box/cerebro/trechos-volta.js, web/command-box/cerebro/troca-marcha-g.js, web/command-box/cerebro/velocidades-extremas.js, web/command-box/cerebro/volta-sozinha.js, web/command-box/pista-cb-polyline.js, web/command-box/placas-equipamentos.js, web/command-box/replay-escolha.js, web/command-box/replay-tv.js, web/command-box/tipos-curva-brasilia.js, web/command-box/trechos-brasilia.js, web/command-box/video-tv.js
 (() => {
   var __defProp = Object.defineProperty;
@@ -5388,6 +5388,9 @@
       fonte: "fora",
       onde: "Nas quatro rodas, junto dos amortecedores",
       caminho: null,
+      mostrador: "semLeitura",
+      desenho: "suspensao",
+      mostra: "Curso de cada amortecedor",
       falta: SEM_LUGAR + " Hoje a TV só vê as pancadas pelo acelerômetro do RaceBox (visão Suspensão).",
       onde3d: [[1.22, 0.56, -0.52], [1.22, 0.56, 0.52], [-1.22, 0.56, -0.52], [-1.22, 0.56, 0.52]]
     }),
@@ -5399,6 +5402,7 @@
       fonte: "amostra",
       chaves: ["waterTempC", "airTempC", "mapBar", "batteryV"],
       medidas: [["waterTempC", "Água", "°C", 0], ["airTempC", "Ar", "°C", 0], ["mapBar", "MAP", "bar", 2], ["batteryV", "Bateria", "V", 1]],
+      mostrador: "barras",
       onde: "Central FuelTech FT470 na cabine; sensores no motor",
       caminho: "FT470 → rede CAN → notebook → canal ao vivo",
       onde3d: [[0.42, 0.62, 0.38]]
@@ -5409,6 +5413,7 @@
       curto: "GPS",
       grupo: "dados",
       fonte: "gps",
+      mostrador: "velocidade",
       onde: "RaceBox no arco da gaiola, atrás da cabeça do piloto",
       caminho: "RaceBox → notebook → canal ao vivo",
       onde3d: [[-0.42, 1.31, -0.05]]
@@ -5419,6 +5424,7 @@
       curto: "Câmera",
       grupo: "dados",
       fonte: "video",
+      mostrador: "video",
       onde: "No alto do para-brisa, do lado do piloto, olhando para a frente",
       caminho: "Câmera → notebook → sala de vídeo → TV",
       onde3d: [[0.21, 1.2, -0.25]]
@@ -5431,6 +5437,7 @@
       fonte: "amostra",
       chaves: ["pressaoFreioBar", "pedalFreioPct"],
       medidas: [["pressaoFreioBar", "Pressão", "bar", 1], ["pedalFreioPct", "Pedal", "%", 0]],
+      mostrador: "barras",
       onde: "Sensor de pressão do freio e pedal",
       caminho: "Sensor → FuelTech → rede CAN → notebook",
       onde3d: [[0.98, 0.7, -0.42]]
@@ -5443,6 +5450,7 @@
       fonte: "amostra",
       chaves: ["tpsPct", "pedalAceleradorPct"],
       medidas: [["tpsPct", "Borboleta", "%", 0], ["pedalAceleradorPct", "Pedal", "%", 0]],
+      mostrador: "barras",
       onde: "Corpo de borboleta, na admissão do motor",
       caminho: "Sensor da borboleta (TPS) → FuelTech → rede CAN",
       onde3d: [[1.3, 0.7, 0.12]]
@@ -5455,6 +5463,7 @@
       fonte: "amostra",
       chaves: ["lambda"],
       medidas: [["lambda", "Lambda", "", 2]],
+      mostrador: "lambda",
       onde: "Sonda banda larga no escapamento",
       caminho: "Sonda → Nano → rede CAN → notebook",
       onde3d: [[1.02, 0.3, 0.18]]
@@ -5467,6 +5476,9 @@
       fonte: "fora",
       onde: "Um sensor TPMS dentro de cada roda",
       caminho: "Sensores Tiremagic → receptor → computador do carro",
+      mostrador: "semLeitura",
+      desenho: "pneus",
+      mostra: "Pressão e temperatura de cada pneu",
       falta: SEM_LUGAR + " A leitura do receptor existe em desenvolvimento e falta a prova na bancada.",
       onde3d: [[1.22, 0.29, -0.7], [1.22, 0.29, 0.7], [-1.22, 0.29, -0.7], [-1.22, 0.29, 0.7]]
     }),
@@ -5478,6 +5490,9 @@
       fonte: "fora",
       onde: "Atrás, no assoalho do porta-malas",
       caminho: null,
+      mostrador: "semLeitura",
+      desenho: "tanque",
+      mostra: "Nível do combustível",
       falta: SEM_LUGAR,
       onde3d: [[-1.38, 0.42, 0]]
     }),
@@ -5489,6 +5504,7 @@
       fonte: "amostra",
       chaves: ["lambda"],
       medidas: [["lambda", "Lambda", "", 2]],
+      mostrador: "lambda",
       onde: "Módulo WB-O2 Nano, ao lado da central",
       caminho: "Nano → rede CAN → FT470 e notebook",
       onde3d: [[0.56, 0.48, 0.46]]
@@ -5501,6 +5517,7 @@
       fonte: "amostra",
       chaves: ["rpm"],
       medidas: [["rpm", "Rotação", "rpm", 0]],
+      mostrador: "tacometro",
       onde: "Sensor de rotação no motor",
       caminho: "Sensor de rotação → FuelTech → rede CAN",
       onde3d: [[1.52, 0.42, -0.18]]
@@ -5513,6 +5530,9 @@
       fonte: "fora",
       onde: "Régua linear na caixa de direção",
       caminho: "Régua KTC → entrada da FT470 → rede CAN",
+      mostrador: "semLeitura",
+      desenho: "volante",
+      mostra: "Ângulo do volante",
       falta: SEM_LUGAR,
       onde3d: [[1.06, 0.42, 0.26]]
     }),
@@ -5524,6 +5544,9 @@
       fonte: "fora",
       onde: "Alavanca do câmbio, no meio da cabine",
       caminho: null,
+      mostrador: "semLeitura",
+      desenho: "cambio",
+      mostra: "Marcha engatada",
       falta: SEM_LUGAR + " Hoje a TV só estima as trocas pelo GPS (visão Motor).",
       onde3d: [[0.18, 0.56, 0]]
     }),
@@ -5533,6 +5556,7 @@
       curto: "Acelerômetro",
       grupo: "dados",
       fonte: "g",
+      mostrador: "forcaG",
       onde: "Dentro do RaceBox, no arco da gaiola",
       caminho: "RaceBox → notebook (força G) → canal ao vivo",
       onde3d: [[-0.42, 1.31, 0.05]]
@@ -5543,6 +5567,7 @@
       curto: "Notebook",
       grupo: "dados",
       fonte: "notebook",
+      mostrador: "fontes",
       onde: 'Notebook Windows do cockpit, com a tela de 10,5" do piloto no painel',
       caminho: "RaceBox, rede CAN e câmera → notebook → canal ao vivo e sala de vídeo",
       onde3d: [[0.465, 0.93, -0.22]]
@@ -5645,17 +5670,28 @@
     const gpsOk = !!a && !!snap.fresco;
     const amOk = nAm > 0 && tAm != null && agora != null && agora - tAm <= SEM_AMOSTRA_MS;
     const juntar = (ns) => ns.length > 1 ? ns.slice(0, -1).join(", ") + " e " + ns[ns.length - 1] : ns[0];
+    const idadeGps = a && !replay && agora != null && num10(a.t) != null ? r112(Math.max(0, agora - a.t) / 1e3) : null;
+    const idadeAm = tAm != null && agora != null ? r112(Math.max(0, agora - tAm) / 1e3) : null;
+    const fonte = (nome, ok, chegou, haS2, semNada) => ({
+      nome,
+      estado: ok ? "ok" : chegou ? "parado" : "aguardando",
+      texto: ok ? "chegando agora" : chegou ? "parou" + (haS2 != null ? " há " + tempoCurto(haS2) : "") : semNada
+    });
+    const fontes = [
+      fonte("RaceBox (GPS e força G)", gpsOk, !!a, idadeGps, replay ? "nada nesta gravação" : "nada nesta sessão"),
+      fonte("FuelTech (motor)", amOk, nAm > 0, idadeAm, replay ? "a TV não ouve no replay" : "nada nesta sessão")
+    ];
     if (gpsOk || amOk) {
-      return { estado: "ok", valores: [], haS: null, detalhe: "Chegando agora: " + juntar([gpsOk && "ponto do RaceBox", amOk && "amostra da FuelTech"].filter(Boolean)) + "." };
+      return { estado: "ok", valores: [], haS: null, fontes, detalhe: "Chegando agora: " + juntar([gpsOk && "ponto do RaceBox", amOk && "amostra da FuelTech"].filter(Boolean)) + "." };
     }
     if (!a && nAm === 0) {
-      return { estado: "aguardando", valores: [], haS: null, detalhe: replay ? "Nenhum ponto do notebook nesta gravação." : "Nada chegou do notebook nesta sessão: nem ponto do RaceBox, nem amostra da FuelTech." };
+      return { estado: "aguardando", valores: [], haS: null, fontes, detalhe: replay ? "Nenhum ponto do notebook nesta gravação." : "Nada chegou do notebook nesta sessão: nem ponto do RaceBox, nem amostra da FuelTech." };
     }
     const idades = [];
     if (a && !replay && agora != null && num10(a.t) != null) idades.push(agora - a.t);
     if (tAm != null && agora != null) idades.push(agora - tAm);
     const haS = idades.length ? r112(Math.max(0, Math.min(...idades)) / 1e3) : null;
-    return { estado: "parado", valores: [], haS, detalhe: "Mandou " + juntar([a && "ponto do RaceBox", nAm > 0 && "amostra da FuelTech"].filter(Boolean)) + " nesta sessão e parou." };
+    return { estado: "parado", valores: [], haS, fontes, detalhe: "Mandou " + juntar([a && "ponto do RaceBox", nAm > 0 && "amostra da FuelTech"].filter(Boolean)) + " nesta sessão e parou." };
   }
   function estadoVideo(video, replay) {
     const c = video && video.codigo;
@@ -5671,6 +5707,158 @@
   function cap(t) {
     const s = String(t).toLowerCase();
     return s.charAt(0).toUpperCase() + s.slice(1);
+  }
+  var ESCALAS = Object.freeze({
+    gRaio: 1.5,
+    kmh: Object.freeze([0, 200]),
+    rpm: Object.freeze([0, 8e3]),
+    waterTempC: Object.freeze([0, 120]),
+    airTempC: Object.freeze([0, 80]),
+    mapBar: Object.freeze([0, 2.5]),
+    batteryV: Object.freeze([10, 15]),
+    pressaoFreioBar: Object.freeze([0, 100]),
+    pedalFreioPct: Object.freeze([0, 100]),
+    tpsPct: Object.freeze([0, 100]),
+    pedalAceleradorPct: Object.freeze([0, 100]),
+    lambda: Object.freeze([0.7, 1.3])
+  });
+  var G_FRASE_MIN = 0.1;
+  var TIPOS_MOSTRADOR = Object.freeze(["forcaG", "velocidade", "tacometro", "barras", "lambda", "video", "fontes", "semLeitura"]);
+  function nbr(v, casas = 0) {
+    if (num10(v) == null) return "—";
+    const f = Math.pow(10, casas), a = Math.round(v * f) / f;
+    const [i, d] = Math.abs(a).toFixed(casas).split(".");
+    return (a < 0 ? "−" : "") + i.replace(/\B(?=(\d{3})+(?!\d))/g, ".") + (d ? "," + d : "");
+  }
+  var r312 = (v) => Math.round(v * 1e3) / 1e3;
+  var maiusc1 = (t) => t.charAt(0).toUpperCase() + t.slice(1);
+  var fracDe2 = (v, e) => num10(v) == null ? null : r312(Math.max(0, Math.min(1, (v - e[0]) / (e[1] - e[0]))));
+  var valorDe = (r, k) => {
+    const x = r.valores.find((q) => q.chave === k);
+    return x ? x.valor : null;
+  };
+  var FRASE_BARRAS = {
+    ft470(r) {
+      const nomes = { waterTempC: "água do motor", airTempC: "ar da admissão", mapBar: "pressão no coletor", batteryV: "bateria" };
+      const ps = r.valores.filter((x) => x.valor != null).map((x) => nomes[x.chave] + " " + nbr(x.valor, x.casas) + " " + x.unidade);
+      return ps.length ? maiusc1(ps.join(" · ")) + "." : null;
+    },
+    freio(r) {
+      const pedal = valorDe(r, "pedalFreioPct"), bar = valorDe(r, "pressaoFreioBar");
+      if (pedal == null && bar == null) return null;
+      const linha = bar != null ? nbr(bar, 1) + " bar na linha do freio" : null;
+      if (pedal != null) {
+        if (Math.round(pedal) === 0) return "Pé fora do freio" + (linha ? " (" + linha + ")" : "") + ".";
+        return "Freando com o pedal a " + nbr(pedal) + "%" + (linha ? ", " + linha : "") + ".";
+      }
+      return Math.round(bar * 10) === 0 ? "Sem pressão na linha do freio." : "Freando com " + linha + ".";
+    },
+    acelerador(r) {
+      const pedal = valorDe(r, "pedalAceleradorPct"), tps = valorDe(r, "tpsPct");
+      const p = pedal != null ? pedal : tps;
+      if (p == null) return null;
+      const borb = tps != null ? "borboleta " + nbr(tps) + "% aberta" : null;
+      const quem = pedal != null ? "o pedal a " + nbr(pedal) + "%" : "a " + borb;
+      if (Math.round(p) === 0) return "Pé fora do acelerador" + (pedal != null && borb ? " (" + borb + ")" : "") + ".";
+      if (Math.round(p) >= 100) return "Acelerador no fundo" + (pedal != null && borb ? " (" + borb + ")" : "") + ".";
+      return "Acelerando com " + quem + (pedal != null && borb ? ", " + borb : "") + ".";
+    }
+  };
+  function mostradorDe(eq, r, snap) {
+    const tipo = eq.mostrador, vivo = r.estado === "ok";
+    const dizer = (f, semDado2) => f == null ? semDado2 : r.estado === "parado" ? "Última leitura: " + f.charAt(0).toLowerCase() + f.slice(1) : f;
+    const semDado = "Nenhuma leitura chegou ainda.";
+    if (tipo === "forcaG") {
+      const l = valorDe(r, "gLong"), a = valorDe(r, "gLat");
+      if (l == null || a == null) return { tipo, vivo, frase: "Sem força G para mostrar agora.", g: null };
+      const ps = [];
+      if (l <= -G_FRASE_MIN) ps.push("freando a " + nbr(-l, 2) + " G");
+      else if (l >= G_FRASE_MIN) ps.push("acelerando a " + nbr(l, 2) + " G");
+      if (a >= G_FRASE_MIN) ps.push("curva à direita a " + nbr(a, 2) + " G");
+      else if (a <= -G_FRASE_MIN) ps.push("curva à esquerda a " + nbr(-a, 2) + " G");
+      const f = ps.length ? maiusc1(ps.join(" e ")) + "." : "Quase sem força agora: " + nbr(Math.hypot(l, a), 2) + " G no total.";
+      const pv = snap && snap.circuloG && snap.circuloG.picosVolta;
+      const pm = [];
+      if (r.zeroOk && pv) {
+        if (num10(pv.freioMax) != null) pm.push("freada " + nbr(-pv.freioMax, 2) + " G");
+        if (num10(pv.latMax) != null) pm.push("curva " + nbr(Math.abs(pv.latMax), 2) + " G");
+        if (num10(pv.acelMax) != null) pm.push("aceleração " + nbr(pv.acelMax, 2) + " G");
+      }
+      return { tipo, vivo, frase: dizer(f), g: {
+        l: r312(l),
+        a: r312(a),
+        v: num10(valorDe(r, "gVert")) != null ? r312(valorDe(r, "gVert")) : null,
+        total: r312(Math.hypot(l, a)),
+        zeroOk: !!r.zeroOk,
+        raio: ESCALAS.gRaio,
+        picos: pm.length ? "Máximos desta volta: " + pm.join(" · ") : null
+      } };
+    }
+    if (tipo === "velocidade") {
+      const kmh = valorDe(r, "kmh"), km = valorDe(r, "kmSessao");
+      const parado = vivo && snap && snap.parado;
+      let f = null;
+      if (kmh != null) {
+        f = parado ? "Carro parado" + (num10(parado.s) != null && parado.s >= 1 ? " há " + tempoCurto(parado.s) : "") : "Andando a " + nbr(kmh) + " km/h";
+        if (km != null) f += " · " + nbr(km, 1) + " km rodados nesta sessão";
+        f += ".";
+      }
+      return { tipo, vivo, frase: dizer(f, semDado), ponteiro: {
+        rot: "Velocidade",
+        valor: kmh,
+        unidade: "km/h",
+        casas: 0,
+        min: ESCALAS.kmh[0],
+        max: ESCALAS.kmh[1],
+        frac: fracDe2(kmh, ESCALAS.kmh),
+        passo: 20
+      } };
+    }
+    if (tipo === "tacometro") {
+      const rpm = valorDe(r, "rpm");
+      const f = rpm == null ? null : Math.round(rpm) === 0 ? "Motor parado (0 rpm)." : "Motor a " + nbr(rpm) + " rpm.";
+      return { tipo, vivo, frase: dizer(f, semDado), ponteiro: {
+        rot: "Rotação",
+        valor: rpm,
+        unidade: "rpm",
+        casas: 0,
+        min: ESCALAS.rpm[0],
+        max: ESCALAS.rpm[1],
+        frac: fracDe2(rpm, ESCALAS.rpm),
+        passo: 1e3
+      } };
+    }
+    if (tipo === "barras") {
+      const barras = r.valores.map((x) => {
+        const e = ESCALAS[x.chave];
+        return { chave: x.chave, rot: x.rot, valor: x.valor, unidade: x.unidade, casas: x.casas, min: e[0], max: e[1], frac: fracDe2(x.valor, e) };
+      });
+      const fr = FRASE_BARRAS[eq.id];
+      return { tipo, vivo, frase: dizer(fr ? fr(r) : null, semDado), barras };
+    }
+    if (tipo === "lambda") {
+      const L = valorDe(r, "lambda");
+      const lado = L == null ? null : Math.round(L * 100) === 100 ? "ponto" : L < 1 ? "rica" : "pobre";
+      const f = L == null ? null : lado === "ponto" ? "Mistura no ponto ideal (λ " + nbr(L, 2) + ")." : lado === "rica" ? "Mistura rica (λ " + nbr(L, 2) + "): mais combustível que o ponto ideal, λ 1,00." : "Mistura pobre (λ " + nbr(L, 2) + "): menos combustível que o ponto ideal, λ 1,00.";
+      return { tipo, vivo, frase: dizer(f, semDado), lambda: {
+        valor: L,
+        min: ESCALAS.lambda[0],
+        max: ESCALAS.lambda[1],
+        ideal: 1,
+        frac: fracDe2(L, ESCALAS.lambda),
+        fracIdeal: fracDe2(1, ESCALAS.lambda),
+        lado
+      } };
+    }
+    if (tipo === "video") {
+      const f = r.estado === "ok" ? r.detalhe ? r.detalhe : "Imagem da câmera chegando ao vivo." : r.estado === "parado" ? "A imagem parou." : "Sem imagem agora.";
+      return { tipo, vivo, frase: f, explica: r.estado === "ok" };
+    }
+    if (tipo === "fontes") {
+      const f = vivo ? "Ligado: os dados do carro estão chegando por ele." : r.estado === "parado" ? "Parou de mandar os dados do carro." : "Não mandou nada ainda.";
+      return { tipo, vivo, frase: f, fontes: (r.fontes || []).map((x) => ({ ...x })), explica: true };
+    }
+    return { tipo: "semLeitura", vivo: false, desenho: eq.desenho || null, frase: (eq.mostra || eq.curto) + ": o sistema ainda não lê." };
   }
   function pacoteEquipamentos({ snap = null, amostras = null, video = null, agoraMs = null, replay = false } = {}) {
     const itens = EQUIPAMENTOS.map((eq) => {
@@ -5695,6 +5883,8 @@
         haS: r.haS,
         valores: r.valores,
         detalhe: r.detalhe,
+        mostrador: mostradorDe(eq, r, snap),
+        // 22/11: o desenho e a frase do que o dado quer dizer (cartão do equipamento)
         tPonto: r.tPonto != null ? r.tPonto : null,
         // hora do último ponto (só GPS e força G transmitindo): andou = o carro anda no desenho
         onde3d: eq.onde3d.map((p) => p.slice())
@@ -5899,7 +6089,7 @@
   var DEPOIS_M = 50;
   var r113 = (v) => Math.round(v * 10) / 10 + 0;
   var r27 = (v) => Math.round(v * 100) / 100 + 0;
-  var r312 = (v) => Math.round(v * 1e3) / 1e3 + 0;
+  var r313 = (v) => Math.round(v * 1e3) / 1e3 + 0;
   var num11 = (v) => typeof v === "number" && Number.isFinite(v) ? v : null;
   function idxP3(perfil, alvo, de = 0) {
     for (let k = Math.max(0, de); k < perfil.length; k++) if (perfil[k].p >= alvo) return k;
@@ -5935,16 +6125,16 @@
       const kmh = emD3(perfil, d, "kmh"), gl = emD3(perfil, d, "gl"), z = zeradoEm(perfil, d);
       let kp = 0;
       for (let j = 1; j < perfil.length; j++) if (Math.abs(perfil[j].d - d) < Math.abs(perfil[kp].d - d)) kp = j;
-      return { s: r312(emD3(perfil, d, "t") - t0), m: r113(d - dEnt), kmh: kmh == null ? null : r113(kmh), f: gl == null || !z ? null : forcaMediana(perfil, kp) };
+      return { s: r313(emD3(perfil, d, "t") - t0), m: r113(d - dEnt), kmh: kmh == null ? null : r113(kmh), f: gl == null || !z ? null : forcaMediana(perfil, kp) };
     };
     const pts = [ponto2(dEnt + deM)];
     for (let k = 0; k < perfil.length; k++) {
       const q = perfil[k];
       if (q.d <= dEnt + deM || q.d >= dEnt + ateM) continue;
-      pts.push({ s: r312(q.t - t0), m: r113(q.d - dEnt), kmh: q.kmh == null ? null : r113(q.kmh), f: forcaMediana(perfil, k) });
+      pts.push({ s: r313(q.t - t0), m: r113(q.d - dEnt), kmh: q.kmh == null ? null : r113(q.kmh), f: forcaMediana(perfil, k) });
     }
     pts.push(ponto2(dEnt + ateM));
-    return { duracaoS: r312(t1 - t0), pts };
+    return { duracaoS: r313(t1 - t0), pts };
   }
   var MEDIANA_N = 5;
   function forcaMediana(perfil, k) {
@@ -5956,7 +6146,7 @@
     if (xs.length < 3) return null;
     xs.sort((a, b) => a - b);
     const c = xs.length >> 1;
-    return r312(xs.length % 2 ? xs[c] : (xs[c - 1] + xs[c]) / 2);
+    return r313(xs.length % 2 ? xs[c] : (xs[c - 1] + xs[c]) / 2);
   }
   function zeradoEm(perfil, d) {
     let lo = 0, hi = perfil.length - 1;
@@ -6046,7 +6236,7 @@
   var BRASILIA_MS = -3 * 3600 * 1e3;
   var SESSOES_DEV = { "21-06": { dia: "2026-06-21", hora: "gravação de DEV" } };
   var dd = (n) => (n < 10 ? "0" : "") + n;
-  var r313 = (x) => Math.round(x * 1e3) / 1e3;
+  var r314 = (x) => Math.round(x * 1e3) / 1e3;
   function quandoDaSessao(id) {
     if (SESSOES_DEV[id]) {
       const d2 = SESSOES_DEV[id].dia;
@@ -6093,7 +6283,7 @@
       cur.fimT = v.fimT;
       if (!v.descarte) cur.validas++;
       if (v.descarte === "parada") cur.temParada = true;
-      if (v.tempoS != null) cur.tempoS = r313(cur.tempoS + v.tempoS);
+      if (v.tempoS != null) cur.tempoS = r314(cur.tempoS + v.tempoS);
     });
     return stints;
   }
@@ -6101,7 +6291,7 @@
     return (volta && volta.trechos || []).map((tr) => ({
       i: tr.i,
       nome: tr.nome,
-      tempoS: Number.isFinite(tr.inicioT) && Number.isFinite(tr.fimT) ? r313((tr.fimT - tr.inicioT) / 1e3) : null
+      tempoS: Number.isFinite(tr.inicioT) && Number.isFinite(tr.fimT) ? r314((tr.fimT - tr.inicioT) / 1e3) : null
     }));
   }
   function tipoDaComparacao(principal) {
@@ -6953,7 +7143,7 @@
   }
 
   // web/command-box/cerebro/comparacao-replay.js
-  var r314 = (x) => Math.round(x * 1e3) / 1e3;
+  var r315 = (x) => Math.round(x * 1e3) / 1e3;
   function tDe2(p) {
     return typeof p.tWall === "number" ? p.tWall : typeof p.t === "number" ? p.t : null;
   }
@@ -6993,7 +7183,7 @@
       return tv && tv.tempoS != null ? { n: v.n, tempoS: tv.tempoS, volta: v, externa } : null;
     });
     const melhoresS = trechosRef.map((r) => r ? r.tempoS : null);
-    const idealS = lista.length && melhoresS.every((x) => x != null) ? r314(melhoresS.reduce((a, b) => a + b, 0)) : v.tempoS;
+    const idealS = lista.length && melhoresS.every((x) => x != null) ? r315(melhoresS.reduce((a, b) => a + b, 0)) : v.tempoS;
     const ultimaValida = s.ultimaValidaN != null ? (s.voltas || []).find((x) => x.n === s.ultimaValidaN) : null;
     const perdas = perdasDaUltima(val0.ultimaTrechos, melhoresS, lista);
     marca.tempoS = v.tempoS;
@@ -7002,7 +7192,7 @@
       comparacao: marca,
       // volta de OUTRA sessão: n null na melhorVolta (o número não marca como «melhor» uma volta desta sessão)
       melhorVolta: { n: externa ? null : v.n, tempoS: v.tempoS, externa, rotulo: marca.rotulo },
-      deltaUltimaS: ultimaValida ? r314(ultimaValida.tempoS - v.tempoS) : null,
+      deltaUltimaS: ultimaValida ? r315(ultimaValida.tempoS - v.tempoS) : null,
       melhoresSetores: (v.setoresS || []).slice(),
       voltaIdealS: idealS,
       referencia: {
@@ -7031,7 +7221,7 @@
     return ultimaTrechos.map((m, i) => ({
       i: i + 1,
       nome: lista[i] ? lista[i].nome : "trecho " + (i + 1),
-      difS: m && m.tempoS != null && melhoresS[i] != null ? r314(m.tempoS - melhoresS[i]) : null
+      difS: m && m.tempoS != null && melhoresS[i] != null ? r315(m.tempoS - melhoresS[i]) : null
     })).filter((x) => x.difS != null && x.difS > 0).sort((a, b) => b.difS - a.difS).slice(0, 3);
   }
   function prepararComparacao({ volta, trecho = null, rotulo, sessao, mesmaSessao }) {

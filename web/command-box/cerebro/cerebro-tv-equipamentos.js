@@ -52,7 +52,7 @@ export const EQUIPAMENTOS = Object.freeze([
   Object.freeze({
     id: 'suspensao', nome: 'Sensor de suspensão', curto: 'Suspensão', grupo: 'chassi', fonte: 'fora',
     onde: 'Nas quatro rodas, junto dos amortecedores',
-    caminho: null,
+    caminho: null, mostrador: 'semLeitura', desenho: 'suspensao', mostra: 'Curso de cada amortecedor',
     falta: SEM_LUGAR + ' Hoje a TV só vê as pancadas pelo acelerômetro do RaceBox (visão Suspensão).',
     onde3d: [[1.22, 0.56, -0.52], [1.22, 0.56, 0.52], [-1.22, 0.56, -0.52], [-1.22, 0.56, 0.52]],
   }),
@@ -60,18 +60,19 @@ export const EQUIPAMENTOS = Object.freeze([
     id: 'ft470', nome: 'Sensores da FT470', curto: 'FT470', grupo: 'motor', fonte: 'amostra',
     chaves: ['waterTempC', 'airTempC', 'mapBar', 'batteryV'],
     medidas: [['waterTempC', 'Água', '°C', 0], ['airTempC', 'Ar', '°C', 0], ['mapBar', 'MAP', 'bar', 2], ['batteryV', 'Bateria', 'V', 1]],
+    mostrador: 'barras',
     onde: 'Central FuelTech FT470 na cabine; sensores no motor',
     caminho: 'FT470 → rede CAN → notebook → canal ao vivo',
     onde3d: [[0.42, 0.62, 0.38]],
   }),
   Object.freeze({
-    id: 'gps', nome: 'GPS RaceBox', curto: 'GPS', grupo: 'dados', fonte: 'gps',
+    id: 'gps', nome: 'GPS RaceBox', curto: 'GPS', grupo: 'dados', fonte: 'gps', mostrador: 'velocidade',
     onde: 'RaceBox no arco da gaiola, atrás da cabeça do piloto',
     caminho: 'RaceBox → notebook → canal ao vivo',
     onde3d: [[-0.42, 1.31, -0.05]],
   }),
   Object.freeze({
-    id: 'camera', nome: 'Câmera', curto: 'Câmera', grupo: 'dados', fonte: 'video',
+    id: 'camera', nome: 'Câmera', curto: 'Câmera', grupo: 'dados', fonte: 'video', mostrador: 'video',
     onde: 'No alto do para-brisa, do lado do piloto, olhando para a frente',
     caminho: 'Câmera → notebook → sala de vídeo → TV',
     onde3d: [[0.21, 1.20, -0.25]],
@@ -80,6 +81,7 @@ export const EQUIPAMENTOS = Object.freeze([
     id: 'freio', nome: 'Freio', curto: 'Freio', grupo: 'pilotagem', fonte: 'amostra',
     chaves: ['pressaoFreioBar', 'pedalFreioPct'],
     medidas: [['pressaoFreioBar', 'Pressão', 'bar', 1], ['pedalFreioPct', 'Pedal', '%', 0]],
+    mostrador: 'barras',
     onde: 'Sensor de pressão do freio e pedal',
     caminho: 'Sensor → FuelTech → rede CAN → notebook',
     onde3d: [[0.98, 0.70, -0.42]],
@@ -88,6 +90,7 @@ export const EQUIPAMENTOS = Object.freeze([
     id: 'acelerador', nome: 'Acelerador do motor', curto: 'Acelerador', grupo: 'pilotagem', fonte: 'amostra',
     chaves: ['tpsPct', 'pedalAceleradorPct'],
     medidas: [['tpsPct', 'Borboleta', '%', 0], ['pedalAceleradorPct', 'Pedal', '%', 0]],
+    mostrador: 'barras',
     onde: 'Corpo de borboleta, na admissão do motor',
     caminho: 'Sensor da borboleta (TPS) → FuelTech → rede CAN',
     onde3d: [[1.30, 0.70, 0.12]],
@@ -96,6 +99,7 @@ export const EQUIPAMENTOS = Object.freeze([
     id: 'mistura', nome: 'Mistura do motor', curto: 'Mistura', grupo: 'motor', fonte: 'amostra',
     chaves: ['lambda'],
     medidas: [['lambda', 'Lambda', '', 2]],
+    mostrador: 'lambda',
     onde: 'Sonda banda larga no escapamento',
     caminho: 'Sonda → Nano → rede CAN → notebook',
     onde3d: [[1.02, 0.30, 0.18]],
@@ -104,13 +108,14 @@ export const EQUIPAMENTOS = Object.freeze([
     id: 'pneus', nome: 'Pressão e temperatura dos pneus', curto: 'Pneus', grupo: 'chassi', fonte: 'fora',
     onde: 'Um sensor TPMS dentro de cada roda',
     caminho: 'Sensores Tiremagic → receptor → computador do carro',
+    mostrador: 'semLeitura', desenho: 'pneus', mostra: 'Pressão e temperatura de cada pneu',
     falta: SEM_LUGAR + ' A leitura do receptor existe em desenvolvimento e falta a prova na bancada.',
     onde3d: [[1.22, 0.29, -0.70], [1.22, 0.29, 0.70], [-1.22, 0.29, -0.70], [-1.22, 0.29, 0.70]],
   }),
   Object.freeze({
     id: 'tanque', nome: 'Tanque de combustível', curto: 'Tanque', grupo: 'chassi', fonte: 'fora',
     onde: 'Atrás, no assoalho do porta-malas',
-    caminho: null,
+    caminho: null, mostrador: 'semLeitura', desenho: 'tanque', mostra: 'Nível do combustível',
     falta: SEM_LUGAR,
     onde3d: [[-1.38, 0.42, 0.0]],
   }),
@@ -118,6 +123,7 @@ export const EQUIPAMENTOS = Object.freeze([
     id: 'nano', nome: 'Nano da FuelTech', curto: 'Nano', grupo: 'motor', fonte: 'amostra',
     chaves: ['lambda'],
     medidas: [['lambda', 'Lambda', '', 2]],
+    mostrador: 'lambda',
     onde: 'Módulo WB-O2 Nano, ao lado da central',
     caminho: 'Nano → rede CAN → FT470 e notebook',
     onde3d: [[0.56, 0.48, 0.46]],
@@ -126,6 +132,7 @@ export const EQUIPAMENTOS = Object.freeze([
     id: 'rpm', nome: 'RPM', curto: 'RPM', grupo: 'motor', fonte: 'amostra',
     chaves: ['rpm'],
     medidas: [['rpm', 'Rotação', 'rpm', 0]],
+    mostrador: 'tacometro',
     onde: 'Sensor de rotação no motor',
     caminho: 'Sensor de rotação → FuelTech → rede CAN',
     onde3d: [[1.52, 0.42, -0.18]],
@@ -133,25 +140,25 @@ export const EQUIPAMENTOS = Object.freeze([
   Object.freeze({
     id: 'volante', nome: 'Posição do volante', curto: 'Volante', grupo: 'pilotagem', fonte: 'fora',
     onde: 'Régua linear na caixa de direção',
-    caminho: 'Régua KTC → entrada da FT470 → rede CAN',
+    caminho: 'Régua KTC → entrada da FT470 → rede CAN', mostrador: 'semLeitura', desenho: 'volante', mostra: 'Ângulo do volante',
     falta: SEM_LUGAR,
     onde3d: [[1.06, 0.42, 0.26]],
   }),
   Object.freeze({
     id: 'cambio', nome: 'Posição do câmbio', curto: 'Câmbio', grupo: 'pilotagem', fonte: 'fora',
     onde: 'Alavanca do câmbio, no meio da cabine',
-    caminho: null,
+    caminho: null, mostrador: 'semLeitura', desenho: 'cambio', mostra: 'Marcha engatada',
     falta: SEM_LUGAR + ' Hoje a TV só estima as trocas pelo GPS (visão Motor).',
     onde3d: [[0.18, 0.56, 0.0]],
   }),
   Object.freeze({
-    id: 'acelerometro', nome: 'Acelerômetro do RaceBox', curto: 'Acelerômetro', grupo: 'dados', fonte: 'g',
+    id: 'acelerometro', nome: 'Acelerômetro do RaceBox', curto: 'Acelerômetro', grupo: 'dados', fonte: 'g', mostrador: 'forcaG',
     onde: 'Dentro do RaceBox, no arco da gaiola',
     caminho: 'RaceBox → notebook (força G) → canal ao vivo',
     onde3d: [[-0.42, 1.31, 0.05]],
   }),
   Object.freeze({
-    id: 'notebook', nome: 'Notebook do cockpit', curto: 'Notebook', grupo: 'dados', fonte: 'notebook',
+    id: 'notebook', nome: 'Notebook do cockpit', curto: 'Notebook', grupo: 'dados', fonte: 'notebook', mostrador: 'fontes',
     onde: 'Notebook Windows do cockpit, com a tela de 10,5" do piloto no painel',
     caminho: 'RaceBox, rede CAN e câmera → notebook → canal ao vivo e sala de vídeo',
     onde3d: [[0.465, 0.93, -0.22]],
@@ -248,17 +255,26 @@ function estadoNotebook(snap, amostras, agoraMs, replay) {
   const gpsOk = !!a && !!snap.fresco;
   const amOk = nAm > 0 && tAm != null && agora != null && agora - tAm <= SEM_AMOSTRA_MS;
   const juntar = (ns) => (ns.length > 1 ? ns.slice(0, -1).join(', ') + ' e ' + ns[ns.length - 1] : ns[0]);
+  // 22/11 (mostrador): cada fonte que passa por ele, com o seu estado e há quanto parou
+  const idadeGps = a && !replay && agora != null && num(a.t) != null ? r1(Math.max(0, agora - a.t) / 1000) : null;
+  const idadeAm = tAm != null && agora != null ? r1(Math.max(0, agora - tAm) / 1000) : null;
+  const fonte = (nome, ok, chegou, haS, semNada) => ({ nome, estado: ok ? 'ok' : chegou ? 'parado' : 'aguardando',
+    texto: ok ? 'chegando agora' : chegou ? 'parou' + (haS != null ? ' há ' + tempoCurto(haS) : '') : semNada });
+  const fontes = [
+    fonte('RaceBox (GPS e força G)', gpsOk, !!a, idadeGps, replay ? 'nada nesta gravação' : 'nada nesta sessão'),
+    fonte('FuelTech (motor)', amOk, nAm > 0, idadeAm, replay ? 'a TV não ouve no replay' : 'nada nesta sessão'),
+  ];
   if (gpsOk || amOk) {
-    return { estado: 'ok', valores: [], haS: null, detalhe: 'Chegando agora: ' + juntar([gpsOk && 'ponto do RaceBox', amOk && 'amostra da FuelTech'].filter(Boolean)) + '.' };
+    return { estado: 'ok', valores: [], haS: null, fontes, detalhe: 'Chegando agora: ' + juntar([gpsOk && 'ponto do RaceBox', amOk && 'amostra da FuelTech'].filter(Boolean)) + '.' };
   }
   if (!a && nAm === 0) {
-    return { estado: 'aguardando', valores: [], haS: null, detalhe: replay ? 'Nenhum ponto do notebook nesta gravação.' : 'Nada chegou do notebook nesta sessão: nem ponto do RaceBox, nem amostra da FuelTech.' };
+    return { estado: 'aguardando', valores: [], haS: null, fontes, detalhe: replay ? 'Nenhum ponto do notebook nesta gravação.' : 'Nada chegou do notebook nesta sessão: nem ponto do RaceBox, nem amostra da FuelTech.' };
   }
   const idades = [];
   if (a && !replay && agora != null && num(a.t) != null) idades.push(agora - a.t);
   if (tAm != null && agora != null) idades.push(agora - tAm);
   const haS = idades.length ? r1(Math.max(0, Math.min(...idades)) / 1000) : null;
-  return { estado: 'parado', valores: [], haS, detalhe: 'Mandou ' + juntar([a && 'ponto do RaceBox', nAm > 0 && 'amostra da FuelTech'].filter(Boolean)) + ' nesta sessão e parou.' };
+  return { estado: 'parado', valores: [], haS, fontes, detalhe: 'Mandou ' + juntar([a && 'ponto do RaceBox', nAm > 0 && 'amostra da FuelTech'].filter(Boolean)) + ' nesta sessão e parou.' };
 }
 
 /** video = { codigo, texto } do bloco de vídeo da TV (video-tv.js estadoVideo) ou, no replay, 'gravado' | 'sem-gravado'. */
@@ -277,6 +293,144 @@ function estadoVideo(video, replay) {
 function cap(t) {
   const s = String(t).toLowerCase();
   return s.charAt(0).toUpperCase() + s.slice(1);
+}
+
+// ── MOSTRADOR (22/11, Flávio: «quando clicar numa plaqueta, abre a janela com os dados que ela está coletando [...] que faça
+// sentido para o ser humano: cliquei em tanque, mostra como está o tanque; cliquei no acelerômetro, mostra a força G») ──
+// Cada equipamento declara o seu tipo (EQUIPAMENTOS[].mostrador) e o cérebro entrega o desenho pronto + UMA frase em
+// português do que o dado quer dizer agora. A web (equipamentos-3d.js) e o app da Apple TV (TelaEquipamentos.swift) só
+// DESENHAM. Regra de honestidade: a frase sai só do número que chegou; parou = «Última leitura: …»; o que o sistema não lê
+// tem desenho VAZIO e diz que não lê — nada de ponteiro, nível ou marcha inventados.
+
+/** Escalas dos DESENHOS (não são medida do carro nem limite do motor): onde o ponteiro ou a barra encosta no fim. Valor fora
+ *  da escala encosta na ponta e o número mostra o valor de verdade. Conta-giros SEM faixa vermelha: o corte do motor do
+ *  Celta não está registrado no sistema. */
+export const ESCALAS = Object.freeze({
+  gRaio: 1.5,
+  kmh: Object.freeze([0, 200]),
+  rpm: Object.freeze([0, 8000]),
+  waterTempC: Object.freeze([0, 120]), airTempC: Object.freeze([0, 80]), mapBar: Object.freeze([0, 2.5]), batteryV: Object.freeze([10, 15]),
+  pressaoFreioBar: Object.freeze([0, 100]), pedalFreioPct: Object.freeze([0, 100]),
+  tpsPct: Object.freeze([0, 100]), pedalAceleradorPct: Object.freeze([0, 100]),
+  lambda: Object.freeze([0.7, 1.3]),
+});
+/** Força abaixo disto não entra na frase (mexida do sensor, não manobra). */
+export const G_FRASE_MIN = 0.1;
+export const TIPOS_MOSTRADOR = Object.freeze(['forcaG', 'velocidade', 'tacometro', 'barras', 'lambda', 'video', 'fontes', 'semLeitura']);
+
+/** Número em português: vírgula decimal, ponto de milhar, menos de verdade (−). */
+export function nbr(v, casas = 0) {
+  if (num(v) == null) return '—';
+  const f = Math.pow(10, casas), a = Math.round(v * f) / f;
+  const [i, d] = Math.abs(a).toFixed(casas).split('.');
+  return (a < 0 ? '−' : '') + i.replace(/\B(?=(\d{3})+(?!\d))/g, '.') + (d ? ',' + d : '');
+}
+const r3 = (v) => Math.round(v * 1000) / 1000;
+const maiusc1 = (t) => t.charAt(0).toUpperCase() + t.slice(1);
+const fracDe = (v, e) => (num(v) == null ? null : r3(Math.max(0, Math.min(1, (v - e[0]) / (e[1] - e[0])))));
+const valorDe = (r, k) => { const x = r.valores.find((q) => q.chave === k); return x ? x.valor : null; };
+
+/** Frase das barras, por equipamento (o que o número quer dizer para quem olha). */
+const FRASE_BARRAS = {
+  ft470(r) {
+    const nomes = { waterTempC: 'água do motor', airTempC: 'ar da admissão', mapBar: 'pressão no coletor', batteryV: 'bateria' };
+    const ps = r.valores.filter((x) => x.valor != null).map((x) => nomes[x.chave] + ' ' + nbr(x.valor, x.casas) + ' ' + x.unidade);
+    return ps.length ? maiusc1(ps.join(' · ')) + '.' : null;
+  },
+  freio(r) {
+    const pedal = valorDe(r, 'pedalFreioPct'), bar = valorDe(r, 'pressaoFreioBar');
+    if (pedal == null && bar == null) return null;
+    const linha = bar != null ? nbr(bar, 1) + ' bar na linha do freio' : null;
+    if (pedal != null) {
+      if (Math.round(pedal) === 0) return 'Pé fora do freio' + (linha ? ' (' + linha + ')' : '') + '.';
+      return 'Freando com o pedal a ' + nbr(pedal) + '%' + (linha ? ', ' + linha : '') + '.';
+    }
+    return Math.round(bar * 10) === 0 ? 'Sem pressão na linha do freio.' : 'Freando com ' + linha + '.';
+  },
+  acelerador(r) {
+    const pedal = valorDe(r, 'pedalAceleradorPct'), tps = valorDe(r, 'tpsPct');
+    const p = pedal != null ? pedal : tps;
+    if (p == null) return null;
+    const borb = tps != null ? 'borboleta ' + nbr(tps) + '% aberta' : null;
+    const quem = pedal != null ? 'o pedal a ' + nbr(pedal) + '%' : 'a ' + borb;
+    if (Math.round(p) === 0) return 'Pé fora do acelerador' + (pedal != null && borb ? ' (' + borb + ')' : '') + '.';
+    if (Math.round(p) >= 100) return 'Acelerador no fundo' + (pedal != null && borb ? ' (' + borb + ')' : '') + '.';
+    return 'Acelerando com ' + quem + (pedal != null && borb ? ', ' + borb : '') + '.';
+  },
+};
+
+function mostradorDe(eq, r, snap) {
+  const tipo = eq.mostrador, vivo = r.estado === 'ok';
+  // parou: o número no desenho é o último que chegou, e a frase diz isso
+  const dizer = (f, semDado) => (f == null ? semDado : r.estado === 'parado' ? 'Última leitura: ' + f.charAt(0).toLowerCase() + f.slice(1) : f);
+  const semDado = 'Nenhuma leitura chegou ainda.';
+  if (tipo === 'forcaG') {
+    const l = valorDe(r, 'gLong'), a = valorDe(r, 'gLat');
+    if (l == null || a == null) return { tipo, vivo, frase: 'Sem força G para mostrar agora.', g: null };
+    const ps = [];
+    if (l <= -G_FRASE_MIN) ps.push('freando a ' + nbr(-l, 2) + ' G');
+    else if (l >= G_FRASE_MIN) ps.push('acelerando a ' + nbr(l, 2) + ' G');
+    if (a >= G_FRASE_MIN) ps.push('curva à direita a ' + nbr(a, 2) + ' G');
+    else if (a <= -G_FRASE_MIN) ps.push('curva à esquerda a ' + nbr(-a, 2) + ' G');
+    const f = ps.length ? maiusc1(ps.join(' e ')) + '.' : 'Quase sem força agora: ' + nbr(Math.hypot(l, a), 2) + ' G no total.';
+    // máximos da volta em curso: só com o zero do box valendo (o cérebro da TV só soma assim)
+    const pv = snap && snap.circuloG && snap.circuloG.picosVolta;
+    const pm = [];
+    if (r.zeroOk && pv) {
+      if (num(pv.freioMax) != null) pm.push('freada ' + nbr(-pv.freioMax, 2) + ' G');
+      if (num(pv.latMax) != null) pm.push('curva ' + nbr(Math.abs(pv.latMax), 2) + ' G');
+      if (num(pv.acelMax) != null) pm.push('aceleração ' + nbr(pv.acelMax, 2) + ' G');
+    }
+    return { tipo, vivo, frase: dizer(f), g: { l: r3(l), a: r3(a), v: num(valorDe(r, 'gVert')) != null ? r3(valorDe(r, 'gVert')) : null,
+      total: r3(Math.hypot(l, a)), zeroOk: !!r.zeroOk, raio: ESCALAS.gRaio,
+      picos: pm.length ? 'Máximos desta volta: ' + pm.join(' · ') : null } };
+  }
+  if (tipo === 'velocidade') {
+    const kmh = valorDe(r, 'kmh'), km = valorDe(r, 'kmSessao');
+    const parado = vivo && snap && snap.parado;
+    let f = null;
+    if (kmh != null) {
+      f = parado ? 'Carro parado' + (num(parado.s) != null && parado.s >= 1 ? ' há ' + tempoCurto(parado.s) : '') : 'Andando a ' + nbr(kmh) + ' km/h';
+      if (km != null) f += ' · ' + nbr(km, 1) + ' km rodados nesta sessão';
+      f += '.';
+    }
+    return { tipo, vivo, frase: dizer(f, semDado), ponteiro: { rot: 'Velocidade', valor: kmh, unidade: 'km/h', casas: 0,
+      min: ESCALAS.kmh[0], max: ESCALAS.kmh[1], frac: fracDe(kmh, ESCALAS.kmh), passo: 20 } };
+  }
+  if (tipo === 'tacometro') {
+    const rpm = valorDe(r, 'rpm');
+    const f = rpm == null ? null : Math.round(rpm) === 0 ? 'Motor parado (0 rpm).' : 'Motor a ' + nbr(rpm) + ' rpm.';
+    return { tipo, vivo, frase: dizer(f, semDado), ponteiro: { rot: 'Rotação', valor: rpm, unidade: 'rpm', casas: 0,
+      min: ESCALAS.rpm[0], max: ESCALAS.rpm[1], frac: fracDe(rpm, ESCALAS.rpm), passo: 1000 } };
+  }
+  if (tipo === 'barras') {
+    const barras = r.valores.map((x) => {
+      const e = ESCALAS[x.chave];
+      return { chave: x.chave, rot: x.rot, valor: x.valor, unidade: x.unidade, casas: x.casas, min: e[0], max: e[1], frac: fracDe(x.valor, e) };
+    });
+    const fr = FRASE_BARRAS[eq.id];
+    return { tipo, vivo, frase: dizer(fr ? fr(r) : null, semDado), barras };
+  }
+  if (tipo === 'lambda') {
+    const L = valorDe(r, 'lambda');
+    const lado = L == null ? null : Math.round(L * 100) === 100 ? 'ponto' : L < 1 ? 'rica' : 'pobre';
+    const f = L == null ? null
+      : lado === 'ponto' ? 'Mistura no ponto ideal (λ ' + nbr(L, 2) + ').'
+        : lado === 'rica' ? 'Mistura rica (λ ' + nbr(L, 2) + '): mais combustível que o ponto ideal, λ 1,00.'
+          : 'Mistura pobre (λ ' + nbr(L, 2) + '): menos combustível que o ponto ideal, λ 1,00.';
+    return { tipo, vivo, frase: dizer(f, semDado), lambda: { valor: L, min: ESCALAS.lambda[0], max: ESCALAS.lambda[1], ideal: 1,
+      frac: fracDe(L, ESCALAS.lambda), fracIdeal: fracDe(1, ESCALAS.lambda), lado } };
+  }
+  if (tipo === 'video') {
+    const f = r.estado === 'ok' ? (r.detalhe ? r.detalhe : 'Imagem da câmera chegando ao vivo.') : r.estado === 'parado' ? 'A imagem parou.' : 'Sem imagem agora.';
+    return { tipo, vivo, frase: f, explica: r.estado === 'ok' };
+  }
+  if (tipo === 'fontes') {
+    const f = vivo ? 'Ligado: os dados do carro estão chegando por ele.' : r.estado === 'parado' ? 'Parou de mandar os dados do carro.' : 'Não mandou nada ainda.';
+    return { tipo, vivo, frase: f, fontes: (r.fontes || []).map((x) => ({ ...x })), explica: true };
+  }
+  // semLeitura: desenho vazio, dizendo o que ele mostraria e que o sistema ainda não lê
+  return { tipo: 'semLeitura', vivo: false, desenho: eq.desenho || null, frase: (eq.mostra || eq.curto) + ': o sistema ainda não lê.' };
 }
 
 /**
@@ -302,6 +456,7 @@ export function pacoteEquipamentos({ snap = null, amostras = null, video = null,
       id: eq.id, nome: eq.nome, curto: eq.curto, grupo: eq.grupo, onde: eq.onde, caminho: eq.caminho,
       estado: r.estado, estadoTexto: est.texto + (r.estado === 'parado' && r.haS != null ? ' HÁ ' + tempoCurto(r.haS) : ''),
       cor: est.cor, haS: r.haS, valores: r.valores, detalhe: r.detalhe,
+      mostrador: mostradorDe(eq, r, snap),   // 22/11: o desenho e a frase do que o dado quer dizer (cartão do equipamento)
       tPonto: r.tPonto != null ? r.tPonto : null,   // hora do último ponto (só GPS e força G transmitindo): andou = o carro anda no desenho
       onde3d: eq.onde3d.map((p) => p.slice()),
     };
@@ -338,4 +493,4 @@ function tempoCurto(s) {
   return Math.round(s / 3600) + ' h';
 }
 
-export default { SEM_AMOSTRA_MS, ESTADOS, ORDEM_ATENCAO, CHAVES_AMOSTRA, EQUIPAMENTOS, criarLeitorEquipamentos, pacoteEquipamentos };
+export default { SEM_AMOSTRA_MS, ESTADOS, ORDEM_ATENCAO, CHAVES_AMOSTRA, EQUIPAMENTOS, ESCALAS, G_FRASE_MIN, TIPOS_MOSTRADOR, nbr, criarLeitorEquipamentos, pacoteEquipamentos };
