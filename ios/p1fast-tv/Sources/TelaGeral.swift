@@ -766,6 +766,10 @@ struct MapaGeral: View {
                     .frame(width: lb, height: g.size.height)
                 ZStack(alignment: .topTrailing) {
                     Group {
+                    // 22/11 item F (painel p1fast-desempenho-appletv-1241): a pista premium (maquete com 3 borrões) é uma
+                    // camada SÓ DELA, que só se redesenha quando a pista muda; antes ia junto com o rastro no mesmo Canvas e
+                    // era refeita a cada quadro (10 por segundo). Por cima, no Canvas de sempre, o rastro, as cruzes e a freada.
+                    if let pista, pista.pontos.count > 1 { PistaFixaGeral(pista: pista).equatable() }
                     Canvas { ctx, tam in desenhar(ctx, tam) }
                     // TRECHO DOURADO (09/11, Flávio): o trecho do recorde pisca em ouro brilhante por durS (7 s) — camada só
                     // dela, acima da pista e abaixo do carro; anima só enquanto acesa

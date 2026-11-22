@@ -515,3 +515,50 @@ território p1fast-cartao-1122 vivo (8 caminhos). Sigo do item 2 do passe: insta
 - Entregue: RELATORIO-desempenho-appletv.html + ANEXO-desempenho-appletv.html (pasta da obra) abertos no Chrome; painel
   p1fast-desempenho-appletv-1241 (ordenar, 7 consertos A–G, G fora do plano inicial) aberto, render 7 itens/6 no plano, escuta ligada.
 - NADA de código do app mudou nesta etapa; consertos só com a resposta do painel.
+### 22/11 13:02:51 · PAINEL RESPONDIDO (12:57) + recado dele «não está lento só no 3D, está lento na função toda do TV Box»
+- Painel p1fast-desempenho-appletv-1241: FAZER NESTA ORDEM A esconder acessibilidade · B medir sem gravador · C placas sem esperar o 3D ·
+  D telas só se refazem quando o dado muda · E arquivo da corrida sem ocupar núcleo · F Visão geral menos camadas; G (3D mais leve) FORA.
+  Gravado em ~/.claude-decisoes/perguntar-historico.jsonl.
+- Régua nova (antes dos consertos, para medir antes × depois em TODAS as telas, sem o gravador): commit 204006a03 =
+  Sources/MedidorDesempenho.swift (só liga com -medir; -medir-percorrer <s> troca de visão sozinho) + 1 linha em P1FastTVApp.onAppear.
+  Pasta da obra: medir-sem-gravador.sh <rotulo> <parado|replay> <seg> [passo] (console do devicectl → medidor-<rot>-<modo>.txt) e
+  ler-medidor.py (provado com arquivo inventado: 1º segundo pós-troca fora, tela com espera alta dentro).
+- Em fundo: Release de cópia limpa 204006a03 pela fila (scratchpad 544c911c…/build-release.sh → build-release.txt; dd-release REUSADO
+  em scratchpad a694ac19…/dd-release → app em a694ac19…/dd-release/Build/Products/Release-appletvos/p1fast-tv.app; recompilando LiveKit).
+- Item A em preparo (nenhuma edição ainda): TelaGeral/TelaMotor/TelaSuspensao NÃO têm botão → .accessibilityHidden(true) na tela toda;
+  Frenagem/PontoIdeal/Equipamentos têm botões (foco) → esconder só os desenhos (CaixaFreada? contém botões; PainelRolagem, CartaoTrecho,
+  FaixaPassagens, NumerosDoPlay, GraficoTrecho etc.) — conferir na TV que o foco segue andando depois.
+- Custo da acessibilidade (replay-geral): 15,7 s de 16,1 s em AccessibilityViewGraph.needsUpdate (confere cada pedaço a cada atualização).
+13:04:12 montagem 204006a03 = BUILD FAILED (MedidorDesempenho.log presa à fila principal) → conserto 65c7e3c47 (nonisolated), não remontado. Ponto de parada: RETOMAR 1122-1303 (passe /Users/imac/.claude/retomadas/20261122-1303-p1fast.md).
+### RETOMADA 1122-1303 (22/11 13:04:43, conversa nova após /clear)
+Passe × conferido agora: HEAD 65c7e3c47 (bate); git status = ficha + ler-medidor.py e medir-sem-gravador.sh não versionados (bate);
+território p1fast-cartao-1122 vivo nesta janela (ttys016, 8 caminhos, inclui ios/p1fast-tv). Sigo do item 2 do passe: montar Release de 65c7e3c47.
+### 22/11 ~13h2x · itens A, B, C, D (retomada 1122-1303)
+- Medidor 65c7e3c47 instalado 13:07 (trava p1fast-app-com-chave.py dava falso alarme no app da TV: consertada — bundle .tv confere a chave no
+  cerebro-tv.js; catraca 15/15; registro-correcoes.md).
+- B respondido: SEM gravador as bibliotecas de acessibilidade estão carregadas (AXRuntime, UIAccessibility…) com leitor de voz desligado.
+- Base (sem gravador): parado → Telemetria 23,3 travadas ≥250 ms/min; replay → Visão geral espera média 97 ms, 390 esperas ≥100 ms/min;
+  trocas geral 406–1085 ms, frenagem 682–825 ms (resumos/medidor-base-{parado,replay}.json).
+- A (b12ec728e, instalado 13:15): accessibilityHidden em Motor/Suspensão/Geral inteiras e nos desenhos de Frenagem/Ponto/Telemetria.
+  Replay: geral 97→12 ms (≥100 ms/min 390→0), frenagem 51→9, ponto 10→3, telemetria 54→31; trocas geral ≤342 ms, frenagem ≤328 ms
+  (resumos/medidor-a-replay.json). Catracas: smoke:tv-app saída 0, arquitetura 73/0.
+- C+D (527fcd5d4): Projetor no lugar de projectPoint (prova simulador -equip-prova: 0,00 pt contra câmera do quadro anterior, 10/10);
+  Equatable por EXTENSÃO no fim de Cerebro/CurvaInteira (sed nas declarações quebrava ~12 réguas que leem «: Decodable {» — desfeito),
+  modelo só publica valor novo, .equatable() nas 5 visões; TelaPontoIdeal == sem `pista` (régua: a tela não usa a pista).
+  Catracas: smoke:tv-app saída 0 (ponto tela única 121/0), arquitetura 73/0, equipamentos 209/0, visões 121/0. Release em montagem.
+- FALTA: instalar C+D, medir (rótulo «cd»), provar no simulador que as telas seguem atualizando; E, F; foco do controle na TV = NÃO VERIFICADO (sem controle automático).
+### 22/11 ~13h3x · C+D instalados; E escrito; F analisado (estado para a retomada)
+- C+D Release (527fcd5d4, binário 13:31:09) INSTALADO na TV; medição em fundo: `medir-sem-gravador.sh cd replay 240 12 && … cd parado 140 10`
+  → medidor-cd-replay.txt / medidor-cd-parado.txt (ler com ler-medidor.py --json resumos/medidor-cd-<modo>.json).
+- E ESCRITO, NÃO commitado: ArquivoReplay.swift — fila .utility; entradas de quem espera via naFrente (userInitiated + enforceQoS);
+  abrirMotor/responder/erro() ficam em .utility (erro a cada 2 s subiria a fila o tempo todo). Montagem do simulador em fundo
+  (build-sim.sh, copia já sincronizada) → conferir build-sim.txt; depois catracas + commit + Release + medir rótulo «e».
+- F ANALISADO (nenhum código): MapaGeral (TelaGeral.swift:741) redesenha a pista premium (desenharMaquete, 5 blurs em Canvas = CPU na
+  fila principal) a cada mudança de `quadro` (10 Hz) porque o Canvas da pista recebe o quadro inteiro; só usa quadro?.rastro e extra.
+  Plano: separar a pista numa vista Equatable (pista, k, tamanho, rastro, extra) com .equatable(); conferir visual igual no simulador
+  (foto antes × depois) e medir. Também candidatos: sub-blocos da TelaGeral sem .equatable().
+Ponto de parada 22/11 13:3x: RETOMAR 1122-1332b (passe /Users/imac/.claude/retomadas/20261122-1332b-p1fast.md): A provado na TV (97→12 ms), C+D instalados e medindo, E escrito (sem commit), F analisado.
+### RETOMADA 1122-1332b (22/11 13:3x, conversa nova após /clear)
+Passe × conferido agora: HEAD 527fcd5d4 (bate); ArquivoReplay.swift modificado, sem commit (bate). medidor-cd-replay.txt em t=155 s
+às 13:34 (medição ainda rodando; o «parado» vem depois). build-sim.txt de 13:22 era ANTERIOR ao E final (13:31:06) → não valia; a montagem
+com o E entrou na fila 13:31:12 e pegou a vez 13:34:12 (rodando). Sigo do item 2 do passe.
