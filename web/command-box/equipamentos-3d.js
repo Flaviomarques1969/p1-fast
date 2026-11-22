@@ -16,8 +16,12 @@
 //    outra nem cobrir barra, cartão ou força G — a MESMA conta do app da Apple TV. Placa não se arrasta mais (a placa presa
 //    num ponto do espaço caía em cima do carro nas outras visões).
 //  - CLIQUE NA PLACA (22/11: «quando clicar na placa, ativa, deixa mais forte a linha e a bolinha onde está»): escolhe o
-//    equipamento sem mexer a câmera; a linha engrossa, o alvo cresce com anel dourado e os outros esmaecem. Na lista da
+//    equipamento sem mexer a câmera; a linha engrossa, o alvo cresce com um anel pulsando e os outros esmaecem. Na lista da
 //    direita o clique continua levando a câmera até ele.
+//  - ALVO SEMPRE NA COR DO STATUS (Flávio 22/11 20h4x: «a bolinha que marca onde é que está o [sensor], você deixa ela nas
+//    cores do status dela [...] se ela está funcionando, se ela está conectada, se ela está desconectada»): anel, miolo, pulso
+//    e a mira 3D do escolhido saem de CORES/.est-* (transmitindo verde, sem sinal laranja, aguardando e sem leitura cinza) —
+//    nunca dourado, nem escolhido nem arrastando no Ajustar. O escolhido se destaca pelo tamanho, anel mais grosso e pulso.
 //  - AJUSTAR (Flávio 21/11: «[...] onde será o ponto do sensor no carro»): arrastar o ALVO do sensor. Ele cai na peça de
 //    dentro do carro que está sob o dedo (motor, painel, gaiola, roda…), nunca na lataria; sem peça, fica na mesma
 //    profundidade (22/11: o alvo solto na lataria ia para o teto nas outras visões). Fonte única =
