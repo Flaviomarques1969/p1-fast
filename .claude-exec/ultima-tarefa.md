@@ -782,3 +782,18 @@ Ponto de parada 22/11 19h35: RETOMAR 1122-1935 (passe /Users/imac/.claude/retoma
 - Emissor de teste segue até ~20:09 e para sozinho; servidor local 8765 (http.server) fica ligado para a aba dele não quebrar ao recarregar.
 - OBRA ENCERRADA: faixas ótima/atenção/risco, limite, ponteirinho do pior valor e risco por item e por conjunto na Vision (Apple TV e TV web);
   nada a migrar (app instalado direto no aparelho, TV web é mockup local, canal de TESTE do DEV). Território p1fast-vision-faixas-1122 liberado.
+
+### 22/11 20h4x — TELEMETRIA: bolinha do sensor SEMPRE na cor do status (janela «TELEMETRIA - bolinha do sensor na cor do status»)
+- Pedido: «a bolinha que marca onde é que está o controle, você deixa ela nas cores do status dela [...] funcionando, conectada, desconectada».
+- Antes: o alvo do ESCOLHIDO ficava dourado (anel #D4AF37, miolo #F0DCA0, pulso dourado) e a mira 3D era dourada; arrastando = #F0DCA0.
+- Agora (commit 0c13902d3): anel, miolo, pulso, halo do Ajustar, arrastando e a mira 3D na cor do status (web CORES/.est-*, app ind.cores).
+  Linha e placa do escolhido seguem como estavam (brilho/borda dourados) — fora do pedido.
+- Provas: catraca node-smoke-tv-equipamentos.mjs 213/213 (4 novas, controle dourado REPROVA); 1 falha de RÉGUA na 1ª rodada = hash de
+  equipamentos-3d.js no celta-3d.json → reexportado (tools/exportar-celta.mjs). smoke:tv-app saída 0; smoke:arquitetura 73/0.
+  TV web no meu controle: cor medida (getComputedStyle) nos 4 estados × escolhido/arrastando/Ajustar = cor do status, 0 dourado;
+  foto scratchpad 59763ffd…/tv-web-gps-escolhido.png. Backups: obra-equipamentos-3d-20261121/*.antes-alvo-cor-status-1122.
+- Release cópia limpa 0c13902d3 montando (scratchpad 59763ffd…/build-release.sh → build-release.txt) → instalar e abrir -visao equipamentos.
+- 20:57:17 Release cópia limpa 0c13902d3 «BUILD SUCCEEDED / saida 0», 0 «error:»; celta-3d.json do .app = o do commit (cmp). 20:57:28 devicectl
+  «App installed» na Apple TV 1141E663… (…/C94E19AF…/p1fast-tv.app) → 20:57:34 launch --terminate-existing «-- -visao equipamentos» →
+  processo 889 vivo do caminho novo. Foto da Apple TV física não sai por aqui (devicectl não fotografa); prova visual = TV web medida.
+- OBRA ENCERRADA. Nada a migrar (app instalado direto no aparelho; TV web é mockup local). Território telemetria-alvo-cor-1122 liberado.
