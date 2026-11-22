@@ -201,23 +201,34 @@ struct FaixaVisoes: View {
     static let ouro1 = Color(red: 0xF0 / 255, green: 0xDC / 255, blue: 0xA0 / 255)   // --gold-1
     static let ouro3 = Color(red: 0xC9 / 255, green: 0xA9 / 255, blue: 0x61 / 255)   // --gold-3
 
+    /// 22/11: largura da vaga do Stint no canto direito da faixa (o quadro encolhe o texto até 60% para caber nela)
+    static let larguraStint: CGFloat = 336
+
     var body: some View {
-        ZStack(alignment: .trailing) {
+        // 22/11: o Stint ganhou VAGA PRÓPRIA à direita (antes ficava por cima da faixa, num ZStack): com o 6º botão
+        // («Telemetria», 21/11) os botões centrados chegavam até embaixo do quadro e ele tampava o botão (foto do simulador
+        // no replay). A vaga existe em TODAS as visões, vazia fora da Visão geral, para os botões não pularem de lugar ao
+        // trocar de visão; os botões encolhem de 168 até 120 para caber no que sobra.
         HStack(alignment: .center, spacing: 12 * e) {
-            Text("VISÕES").font(.system(size: 9 * e, weight: .semibold)).tracking(9 * 0.18 * e)
-                .foregroundColor(Cor.texto3).padding(.trailing, 6 * e)
-            ForEach(modelo.visoes, id: \.id) { v in
-                botao(v)
+            HStack(alignment: .center, spacing: 12 * e) {
+                Text("VISÕES").font(.system(size: 9 * e, weight: .semibold)).tracking(9 * 0.18 * e)
+                    .foregroundColor(Cor.texto3).padding(.trailing, 6 * e)
+                    .fixedSize()
+                ForEach(modelo.visoes, id: \.id) { v in
+                    botao(v)
+                }
+                if modelo.visoes.isEmpty {
+                    Text("O cérebro não trouxe a lista de visões.").font(.system(size: 10 * e)).foregroundColor(Cor.ruim)
+                }
             }
-            if modelo.visoes.isEmpty {
-                Text("O cérebro não trouxe a lista de visões.").font(.system(size: 10 * e)).foregroundColor(Cor.ruim)
-            }
-        }
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .center)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .center)
             // quadro do Stint na mesma altura dos botões, só na Visão geral (08/11, saiu do alto do quadro dos trechos)
-            if modelo.visao == "geral" {
-                QuadroStint(e: e, plano: modelo.blocos?.plano, q: modelo.blocos?.quadro).frame(maxWidth: 336 * e, alignment: .trailing)
+            ZStack(alignment: .trailing) {
+                if modelo.visao == "geral" {
+                    QuadroStint(e: e, plano: modelo.blocos?.plano, q: modelo.blocos?.quadro)
+                }
             }
+            .frame(width: Self.larguraStint * e, alignment: .trailing)
         }
         .focusSection()
         .defaultFocus($foco, modelo.visao)

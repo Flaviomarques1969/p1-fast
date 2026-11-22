@@ -602,3 +602,9 @@ com o E entrou na fila 13:31:12 e pegou a vez 13:34:12 (rodando). Sigo do item 2
 - App F (01209f83c) aberto na Apple TV 14:04:10 sem -medir. Página aberta no Chrome dele (abrir-sem-foco.sh).
 - PENDENTE DELE: testar com o controle (botões de Frenagem/Ponto/Telemetria e números mudando com a corrida); decidir se quer o Stint fora
   de cima do botão Telemetria (achado fora do plano, não mexido). Nada a migrar (nenhum serviço no ar mudou).
+Ponto de parada 22/11 14:1x: RETOMAR 1122-1415 (passe /Users/imac/.claude/retomadas/20261122-1415-p1fast.md): obra A–F ENTREGUE; espera o teste dele com o controle e o sim/não do Stint.
+### RETOMADA 1122-1415 (22/11, conversa nova depois do /clear)
+- Passe × conferido agora: território p1fast-cartao-1122 vivo nesta janela (ttys016) com ios/p1fast-tv ✔; último commit d06cfcbe9 ✔;
+  árvore só com esta ficha modificada ✔; nenhum painel/resposta sobre o Stint em ~/Downloads (a pergunta ficou só no chat).
+- Decisão: o Stint por cima do botão «Telemetria» é ERRO (botão escondido), não escolha de negócio → regra «erro achado se corrige»
+  (01/10): checagem dobrada independente, corrigir seguindo o arranjo da TV web, provar e instalar. Lentidão: segue esperando o teste dele.
