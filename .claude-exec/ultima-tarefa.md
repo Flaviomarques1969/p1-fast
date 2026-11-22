@@ -401,3 +401,17 @@ Ponto de parada 22/11 10h1x: RETOMAR 1122-1011 (passe /Users/imac/.claude/retoma
 Passe diz: notebook sem código; plano completo acima; layout dele das 10h07 a preservar; território liberado.
 Conferido agora: git status = só ficha e layout-equipamentos.json M (layout mtime 10:07:31, +53/−2); HEAD 678e16e68; nenhum território P1 Fast
 ativo → reivindicado p1fast-notebook-1122 (cérebro, catraca, ios/p1fast-tv, ficha). Sigo do item 2 do passe (código do cérebro).
+### 22/11 ~10h35 — NOTEBOOK FEITO E PROVADO (retomada 1122-1011), falta só smoke:tv-app/arquitetura + commit + aba dele
+- Cérebro: item 15 'notebook' (fonte 'notebook', onde3d na tela do piloto 0.465/0.93/−0.22) + estadoNotebook (ok = GPS fresco OU amostra ≤ 3 s;
+  parado = há quanto pelo mais novo; aguardando; replay ignora o canal; sem valores, sem tPonto). Comentários 14→15 (Cerebro/ModeloTV/TelaVisoes).
+- Efeito colateral achado e consertado: a LISTA à direita não rola e já cortava o último com 14 (web: conteúdo 708 para 618 de lugar em 1920×1080;
+  app: palco 850/909 entrando por baixo da barra de visões). Linha mais justa na web e no app (vão 3→2, espaço interno 6→3), sem mexer em fonte.
+- Catraca 161/161 (notebook: 8 provas com controle; régua das placas agora também com as posições AJUSTADAS dele do layout — 4 palcos limpos;
+  lista justa com controle). Controle: cérebro de antes → REPROVA (saída 1). 1 falha triada: índice do Celta guarda o sha do equipamentos-3d.js
+  (mexi no CSS) = régua certa → exportar-celta.mjs regravou (só o sha mudou).
+- Web (Chrome de prova 9340, roteiro scratchpad 924da1b5…/conferir-web.cjs): 15 itens; 7 vistas × 15 placas, 0 sobrepostas; lista sem corte em
+  1920×1080, 1280×720 e 1440×900; 0 erros; cartão do notebook certo. Fotos scratchpad 924da1b5…/fotos.
+- App (simulador 8867B2A6, BUILD SUCCEEDED com pasta de build nova scratchpad 924da1b5…/dd — a antiga em /var/folders perdeu o Info.plist dos
+  pacotes LiveKit): [equip-prova] 7 vistas + escolhido: 15 placas, 0 sobrepostas, 0 sobre o carro, 0 fora, 0 sobre barra (palco 1207×807);
+  lista com os 15 (foto scratchpad 924da1b5…/sim/f01.png).
+- Auto-save 10:13 (c2925366d) já levou o layout dele das 10h07 + o 1º comentário do cérebro: preservado no git.
