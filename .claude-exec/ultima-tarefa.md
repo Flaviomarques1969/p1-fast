@@ -608,3 +608,13 @@ Ponto de parada 22/11 14:1x: RETOMAR 1122-1415 (passe /Users/imac/.claude/retoma
   árvore só com esta ficha modificada ✔; nenhum painel/resposta sobre o Stint em ~/Downloads (a pergunta ficou só no chat).
 - Decisão: o Stint por cima do botão «Telemetria» é ERRO (botão escondido), não escolha de negócio → regra «erro achado se corrige»
   (01/10): checagem dobrada independente, corrigir seguindo o arranjo da TV web, provar e instalar. Lentidão: segue esperando o teste dele.
+### 22/11 14:3x · Stint fora de cima do botão «Telemetria» (erro achado → corrigido, regra de 01/10)
+- TelaVisoes.swift FaixaVisoes: HStack [botões flexíveis 120–168 | vaga fixa 336 do Stint] no lugar do ZStack sobreposto; vaga existe em
+  todas as visões (Stint só na geral). Commit 65c312d0e. Backup: scratchpad 0cad1bbb…/TelaVisoes.swift.antes-stint e package.json.antes-faixa-stint.
+- Provas: simulador BUILD SUCCEEDED 14:20; fotos replay geral × motor × antes (scratchpad 0cad1bbb…/fotos/faixas-geral-motor-antes.png):
+  6 botões inteiros, mesmos lugares nas duas visões; catraca nova tests/node-smoke-tv-faixa-stint.mjs 6/0 no fim do smoke:tv-app
+  (saída 0, 14:31), arquitetura 73/0; XCUIRemote (scratchpad copia-teste, FaixaVisoesUITests) TEST SUCCEEDED: Telemetria maxX 1437 < Stint 1491.
+- Release da cópia limpa 65c312d0e montando (scratchpad 0cad1bbb…/build-release.sh) → instalar e abrir na TV.
+- Release cópia limpa 65c312d0e BUILD SUCCEEDED 14:38:20 → devicectl install «App installed» (…/8E56229B…/p1fast-tv.app) → launch 14:38:41
+  (--terminate-existing, sem argumentos, como às 14:04). OBRA ENCERRADA: território p1fast-cartao-1122 liberado. Nada a migrar (só app da
+  Apple TV do box; nenhum serviço no ar mudou). Lentidão: se ele ainda sentir, medir a tela citada (medir-sem-gravador.sh) e propor o G.

@@ -784,3 +784,8 @@ Correção: fetch('/web/command-box/layout-ponto-ideal.json') por extenso + catr
 ## 2026-11-22 · CÓDIGO · .claude-exec/obra-desempenho-appletv-20261122/ler-medidor.py · espera da troca de tela contada como da tela
 - ERRO: o leitor só descartava a 1ª linha de segundo com a visão nova; quando essa linha sai ANTES do aviso «troca …», a espera da troca cai na linha seguinte e entrava na conta da tela — 3 picos falsos (base replay geral pior 402 ms, cd parado geral 204 ms, e replay frenagem 264 ms).
 - CORREÇÃO (ff296b3af): a 1ª linha depois do aviso «troca» também vai para a troca (e a marca se apaga se a linha da visão nova vier depois do aviso). Prova: 3 arquivos inventados — os 2 formatos dão pior 7 ms (o leitor antigo dava 270), controle com espera longe da troca segue contando (300 ms); todos os resumos refeitos. Lição: régua por segundo × evento assíncrono — testar as duas ordens de chegada.
+
+## 2026-11-22 · CÓDIGO · ios/p1fast-tv/Sources/TelaVisoes.swift (FaixaVisoes) · Stint tampava o botão «Telemetria»
+- ERRO: o QuadroStint ficava SOBREPOSTO à faixa das visões (ZStack à direita); com o 6º botão (Telemetria, 21/11) os botões centrados chegavam embaixo dele — no replay da Visão geral o botão sumia sob o Stint (foto do simulador).
+- CORREÇÃO (65c312d0e): faixa em linha — botões flexíveis 120–168 + vaga FIXA de 336 para o Stint em todas as visões (botões não pulam). Prova: catraca tests/node-smoke-tv-faixa-stint.mjs 6/0 (3 controles reprovam o arranjo antigo), smoke:tv-app saída 0, arquitetura 73/0, teste XCUIRemote no simulador (Visão geral → Telemetria só com a seta, Stint à direita do último botão) TEST SUCCEEDED.
+- LIÇÃO: botão novo na faixa = conferir a faixa com o Stint na Visão geral (no replay), não só a tela nova.
