@@ -26,6 +26,10 @@
 //     mudança» e não sumia); no app o Menu do controle fecha o cartão; o MOSTRADOR de cada equipamento sai do cérebro (tipo
 //     declarado na FONTE, frase em português só do número que chegou, «Última leitura» quando parou, desenho vazio no que o
 //     sistema não lê) e a web e o app desenham todos os tipos da FONTE.
+// 10. TELEMETRIA (Flávio 22/11: «a aba equipamentos passa a chamar de telemetria e deixa o carro girando. força g sempre
+//     ativada»): o nome na tela é «Telemetria» (lista de visões, título da web e do app; id e tecla 6 iguais); «Girar» começa
+//     ligado; «Força G» é camada FIXA na FONTE (CAMADAS) — ligada sempre, sem botão e sem caminho para desligar, na web e no
+//     app; o índice exportado do Celta e o pacote do app levam isso.
 // Controles: cada regra tem um caso que DEVE reprovar.
 import { readFileSync } from 'node:fs';
 import { gunzipSync, inflateSync } from 'node:zlib';
@@ -52,7 +56,8 @@ t('todo equipamento tem nome, rótulo curto, onde fica e ao menos um ponto no de
   EQUIPAMENTOS.every((e) => e.nome && e.curto && e.onde && Array.isArray(e.onde3d) && e.onde3d.length >= 1 && e.onde3d.every((p) => p.length === 3 && p.every(Number.isFinite))));
 t('suspensão e pneus apontam as 4 rodas', ['suspensao', 'pneus'].every((id) => EQUIPAMENTOS.find((e) => e.id === id).onde3d.length === 4));
 t('4 estados na ordem da contagem do topo', ESTADOS.map((e) => e.id).join(',') === 'ok,parado,aguardando,fora');
-t('visão «Equipamentos» é a 6ª, tecla 6', VISOES[5] && VISOES[5].id === 'equipamentos' && VISOES[5].tecla === '6' && VISOES[5].nome === 'Equipamentos', VISOES[5]);
+// 22/11: o NOME na tela passou a «Telemetria» (pedido dele); id 'equipamentos' e tecla 6 ficam (seção 10)
+t('visão «Telemetria» (id equipamentos) é a 6ª, tecla 6', VISOES[5] && VISOES[5].id === 'equipamentos' && VISOES[5].tecla === '6' && VISOES[5].nome === 'Telemetria', VISOES[5]);
 t('?visao=equipamentos abre a visão', visaoDe('equipamentos') === 'equipamentos');
 
 // ── 2. status por fonte (sem dado fictício) ──
@@ -709,6 +714,49 @@ console.log('9. cartão do equipamento: fechar e mostrador legível');
   const appG = (tl) => /var x = CGFloat\(g\.a \/ raio\) \* R, y = CGFloat\(g\.l \/ raio\) \* R/.test(tl) && /texto\("FREIO", CGPoint\(x: c, y: 0\)/.test(tl) && /texto\("ACEL", CGPoint\(x: c, y: 132 \* k\)/.test(tl);
   t('app: força G na MESMA convenção (x = lateral, y = frente/trás: frear sobe, FREIO em cima, ACEL embaixo)', appG(tela9));
   t('controle: app com o eixo trocado REPROVA', !appG(tela9.replace('y = CGFloat(g.l / raio) * R', 'y = CGFloat(-g.l / raio) * R')));
+}
+
+// ── 10. Telemetria: nome, carro girando, força G sempre ligada ──
+console.log('10. Telemetria: nome na tela, carro girando de início e força G fixa (web e app)');
+{
+  const D10 = await import('../web/command-box/equipamentos-3d.js');
+  const web10 = fonte('web/command-box/equipamentos-3d.js'), tela10 = fonte('ios/p1fast-tv/Sources/TelaEquipamentos.swift');
+  const idx10 = JSON.parse(fonte('ios/p1fast-tv/Resources/celta/celta-3d.json')), pac10 = fonte('ios/p1fast-tv/Resources/cerebro-tv.js');
+  // nome: a lista das visões é a casa única do nome (pílulas da web e do app, tela inicial)
+  const nome10 = (vs) => { const v = vs.find((x) => x.id === 'equipamentos'); return !!v && v.nome === 'Telemetria' && v.tecla === '6'; };
+  t('nome da visão = «Telemetria», id equipamentos e tecla 6 iguais', nome10(VISOES), VISOES.find((x) => x.id === 'equipamentos'));
+  t('controle: nome «Equipamentos» de volta REPROVA', !nome10(VISOES.map((v) => (v.id === 'equipamentos' ? { ...v, nome: 'Equipamentos' } : v))));
+  // FONTE das camadas: girar começa ligado; força G fixa e ligada
+  const camadas10 = (cs) => { const g = cs.find((c) => c.id === 'girar'), f = cs.find((c) => c.id === 'forcaG'); return !!g && g.inicial === true && !g.fixa && !!f && f.fixa === true && f.inicial === true; };
+  t('CAMADAS (fonte): «Girar» começa ligado (com botão) e «Força G» é fixa e ligada', camadas10(D10.CAMADAS), D10.CAMADAS);
+  t('controle: «Girar» desligado de início REPROVA', !camadas10(D10.CAMADAS.map((c) => (c.id === 'girar' ? { ...c, inicial: false } : c))));
+  t('controle: «Força G» sem fixa REPROVA', !camadas10(D10.CAMADAS.map((c) => (c.id === 'forcaG' ? { id: c.id, nome: c.nome, inicial: true } : c))));
+  // web: título, sem botão para camada fixa, clique não desliga a fixa, estado inicial liga a fixa
+  const web10ok = (x) => /<div class="tvv-tit">Telemetria<\/div>/.test(x) && !/>Equipamentos<\/div>/.test(x)
+    && /CAMADAS\.filter\(\(c\) => !c\.fixa\)\.map\(\(c\) => '<button type="button" data-eq-camada="/.test(x)
+    && /if \(!CAMADAS\.some\(\(c\) => c\.id === k && c\.fixa\)\) est\.camadas\[k\] = !est\.camadas\[k\];/.test(x)
+    && /for \(const c of CAMADAS\) est\.camadas\[c\.id\] = c\.fixa \? true : c\.inicial;/.test(x)
+    && /gGrupo\.visible = !!est\.camadas\.forcaG;/.test(x) && /ctl\.autoRotate = !!est\.camadas\.girar/.test(x);
+  t('web: título «Telemetria», sem botão de Força G, clique não desliga camada fixa, começa com a fixa ligada', web10ok(web10));
+  t('controle: web com o botão de todas as camadas de volta REPROVA', !web10ok(web10.replace("CAMADAS.filter((c) => !c.fixa).map(", 'CAMADAS.map(')));
+  t('controle: web com clique que desliga a fixa REPROVA', !web10ok(web10.replace('if (!CAMADAS.some((c) => c.id === k && c.fixa)) est.camadas[k] = !est.camadas[k];', 'est.camadas[k] = !est.camadas[k];')));
+  // app: títulos, Camada.fixa, filtro da barra, alternar não desliga, estado inicial
+  const app10ok = (x) => (x.match(/Text\("TELEMETRIA"\)/g) || []).length === 2 && !/"EQUIPAMENTOS"/.test(x) && /AguardandoVisao\(titulo: "Telemetria"\)/.test(x)
+    && /struct Camada: Decodable \{ let id: String; let nome: String; let inicial: Bool; let fixa: Bool\? \}/.test(x)
+    && /for c in ind\.camadas \{ camadas\[c\.id\] = c\.fixa == true \? true : c\.inicial \}/.test(x)
+    && /if indice\?\.camadas\.first\(where: \{ \$0\.id == id \}\)\?\.fixa == true \{ return \}/.test(x)
+    && /ForEach\(d\.indice\?\.camadas\.filter \{ \$0\.fixa != true \}\.map\(\\\.id\) \?\? \[\], id: \\\.self\)/.test(x)
+    && /gGrupo\.isHidden = camadas\["forcaG"\] != true/.test(x) && /\} else if camadas\["girar"\] == true \{/.test(x);
+  t('app: títulos «TELEMETRIA», Camada.fixa lida, barra sem botão fixo, alternar não desliga a fixa, começa ligada', app10ok(tela10));
+  t('controle: app com botão de todas as camadas REPROVA', !app10ok(tela10.replace('camadas.filter { $0.fixa != true }.map(', 'camadas.map(')));
+  t('controle: app com título «EQUIPAMENTOS» REPROVA', !app10ok(tela10.replace('Text("TELEMETRIA")', 'Text("EQUIPAMENTOS")')));
+  // o que o app LEVA: índice do Celta exportado = CAMADAS da fonte; pacote do cérebro com o nome novo
+  const exp10 = (cs) => JSON.stringify(cs) === JSON.stringify(D10.CAMADAS);
+  t('índice exportado do Celta (Resources/celta) leva as CAMADAS da fonte (fixa e girar)', exp10(idx10.camadas), idx10.camadas);
+  t('controle: índice sem o «fixa» REPROVA', !exp10(idx10.camadas.map((c) => ({ id: c.id, nome: c.nome, inicial: c.inicial }))));
+  const pac10ok = (x) => /id: "equipamentos", nome: "Telemetria", tecla: "6"/.test(x) && !/nome: "Equipamentos"/.test(x);
+  t('pacote do app (cerebro-tv.js) com a visão «Telemetria»', pac10ok(pac10));
+  t('controle: pacote velho («Equipamentos») REPROVA', !pac10ok(pac10.replace('nome: "Telemetria"', 'nome: "Equipamentos"')));
 }
 
 console.log(`\n${ok} ok, ${fail} falha${fail === 1 ? '' : 's'}`);

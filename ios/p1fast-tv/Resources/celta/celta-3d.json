@@ -3,7 +3,7 @@
  "gerado": "ios/p1fast-tv/tools/exportar-celta.mjs — não editar à mão",
  "fonte": {
   "web/command-box/celta-3d.js": "17414edb00459b198b82039a1406f11c1c6c9ee9182fcaf3bbf57acb390551db",
-  "web/command-box/equipamentos-3d.js": "25690fe7b1105fb00df9d750c09d812a56d65bcb03bd72a12e2f0d55192d03fe",
+  "web/command-box/equipamentos-3d.js": "ecff9d73da688cae22f71283af372ea6e7cb8230ed071d2223c5b6de587286a1",
   "vendor/three/three.min.js": "9274bbcec8d96168626c732b5d31c775aa8cfb7eaa0599bec0c175908a2c1ce2"
  },
  "eixos": "x para a frente, y para cima, z para a direita do carro; metros; origem no chão, no meio do entre-eixos",
@@ -1240,12 +1240,13 @@
   {
    "id": "forcaG",
    "nome": "Força G",
-   "inicial": true
+   "inicial": true,
+   "fixa": true
   },
   {
    "id": "girar",
    "nome": "Girar",
-   "inicial": false
+   "inicial": true
   }
  ],
  "cores": {

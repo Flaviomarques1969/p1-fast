@@ -32,7 +32,8 @@ console.log('1. botões das visões');
 // 21/11/2026: «Equipamentos» (o Celta em 3D com o status de cada equipamento) entra por último, tecla 6
 t('6 visões na ordem geral · frenagem · ponto ideal · motor · suspensão · equipamentos', VISOES.map(v => v.id).join(',') === 'geral,frenagem,ponto,motor,suspensao,equipamentos', VISOES.map(v => v.id));
 t('teclas 1-6 na mesma ordem', VISOES.map(v => v.tecla).join('') === '123456');
-t('nomes dos botões', VISOES.map(v => v.nome).join('|') === 'Visão geral|Frenagem|Ponto ideal|Motor|Suspensão|Equipamentos', VISOES.map(v => v.nome));
+// 22/11 (Flávio: «a aba equipamentos passa a chamar de telemetria»): só o nome muda; id e tecla 6 ficam
+t('nomes dos botões', VISOES.map(v => v.nome).join('|') === 'Visão geral|Frenagem|Ponto ideal|Motor|Suspensão|Telemetria', VISOES.map(v => v.nome));
 t('lista congelada (tela não muda a ordem)', Object.isFrozen(VISOES) && VISOES.every(Object.isFrozen));
 t('visaoDe: id válido passa', visaoDe('frenagem') === 'frenagem' && visaoDe('ponto') === 'ponto' && visaoDe('suspensao') === 'suspensao');
 t('visaoDe: lixo, vazio, maiúscula → visão geral', visaoDe('xyz') === 'geral' && visaoDe(undefined) === 'geral' && visaoDe('') === 'geral' && visaoDe('Frenagem') === 'geral');

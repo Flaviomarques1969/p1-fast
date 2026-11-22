@@ -1,10 +1,13 @@
 // ============================================================================
 // VISÃO «EQUIPAMENTOS» DA TV — o Celta em 3D com o status de cada equipamento instalado (Flávio, 21/11/2026).
+// 22/11 (Flávio: «passa a chamar de telemetria e deixa o carro girando. força g sempre ativada»): na tela ela se chama
+// «Telemetria» (id 'equipamentos' e tecla 6 ficam), «Girar» começa LIGADO e «Força G» é camada FIXA (sempre ligada, sem botão).
 // Esta peça SÓ DESENHA: o status de cada equipamento sai pronto de web/command-box/cerebro/cerebro-tv-equipamentos.js
 // (pacoteEquipamentos), montado pela camada VISÕES DA TV do mockup sobre o dado que chegou de verdade. Nenhuma conta aqui.
 //  - Carro: web/command-box/celta-3d.js (desenho por código, medidas do Celta, pintura da foto do carro).
 //  - Biblioteca 3D: Three.js r128 dentro do projeto (vendor/three), carregada só quando a visão abre.
-//  - Botões: visões da câmera (3D, Frente, Lado, Traseira, Cima, Cabine, Motor) e camadas (Rótulos, Dados, Força G, Girar).
+//  - Botões: visões da câmera (3D, Frente, Lado, Traseira, Cima, Cabine, Motor) e camadas (Rótulos, Dados, Girar);
+//    Força G não tem botão (fixa: sempre ligada).
 //    Clique no ponto do carro ou na lista = a câmera voa até o equipamento e abre o cartão dele.
 //  - Carro SEMPRE em raio-X (Flávio 21/11: «não coloque o desenho sem raio-x [...] vamos usar somente com o raio x»):
 //    a lataria é só contorno (RAIOX em celta-3d.js) e o lugar de cada sensor é um alvo na tela, ligado à placa por uma linha.
@@ -60,8 +63,10 @@ export const VISTAS = Object.freeze([
 export const CAMADAS = Object.freeze([
   Object.freeze({ id: 'rotulos', nome: 'Rótulos', inicial: true }),
   Object.freeze({ id: 'dados', nome: 'Dados', inicial: true }),
-  Object.freeze({ id: 'forcaG', nome: 'Força G', inicial: true }),
-  Object.freeze({ id: 'girar', nome: 'Girar', inicial: false }),
+  // fixa (22/11): sempre ligada e sem botão — a tela não oferece desligar (web e app leem esta MESMA lista)
+  Object.freeze({ id: 'forcaG', nome: 'Força G', inicial: true, fixa: true }),
+  // 22/11: o carro começa girando (o botão continua para parar quando quiser)
+  Object.freeze({ id: 'girar', nome: 'Girar', inicial: true }),
 ]);
 
 const ESTILO = `
@@ -440,16 +445,16 @@ function montar(THREE, win) {
     const st = doc.createElement('style'); st.id = 'eq-estilo'; st.textContent = ESTILO; doc.head.appendChild(st);
   }
   const est = { sel: null, filtro: null, vista: '3d', camadas: {}, pacote: null, ultimoLista: '', ultimoCard: '', ultimoCab: '', ajustar: false, arr: null };
-  for (const c of CAMADAS) est.camadas[c.id] = c.inicial;
+  for (const c of CAMADAS) est.camadas[c.id] = c.fixa ? true : c.inicial;
 
   // ── esqueleto ──
   const raiz = doc.createElement('div'); raiz.className = 'eq'; raiz.setAttribute('data-eq-raiz', '');
   raiz.innerHTML =
-    '<header class="eq-cab"><div class="tit"><div class="tvv-tit">Equipamentos</div><div class="tvv-sub" data-eq-sub></div></div>' +
+    '<header class="eq-cab"><div class="tit"><div class="tvv-tit">Telemetria</div><div class="tvv-sub" data-eq-sub></div></div>' +
     '<div class="eq-cont" data-eq-cont></div><span class="eq-vaga" data-frx="selo-vaga"></span></header>' +
     '<div class="eq-corpo"><div class="eq-palco" data-eq-palco>' +
     '<div class="eq-barra eq-vistas" data-eq-vistas>' + VISTAS.map((v) => '<button type="button" data-eq-vista="' + v.id + '">' + esc(v.nome) + '</button>').join('') + '</div>' +
-    '<div class="eq-barra eq-camadas" data-eq-camadas>' + CAMADAS.map((c) => '<button type="button" data-eq-camada="' + c.id + '">' + esc(c.nome) + '</button>').join('') +
+    '<div class="eq-barra eq-camadas" data-eq-camadas>' + CAMADAS.filter((c) => !c.fixa).map((c) => '<button type="button" data-eq-camada="' + c.id + '">' + esc(c.nome) + '</button>').join('') +
     '<span class="sep"></span><button type="button" data-eq-ajustar aria-pressed="false">Ajustar</button></div>' +
     '<div class="eq-rotulos" data-eq-rotulos><svg data-eq-linhas></svg></div>' +
     '<div class="eq-card" data-eq-card hidden></div>' +
@@ -674,7 +679,8 @@ function montar(THREE, win) {
     const bc = ev.target.closest('[data-eq-camada]');
     if (bc) {
       ev.stopPropagation();
-      const k = bc.getAttribute('data-eq-camada'); est.camadas[k] = !est.camadas[k];
+      const k = bc.getAttribute('data-eq-camada');
+      if (!CAMADAS.some((c) => c.id === k && c.fixa)) est.camadas[k] = !est.camadas[k];
       pintarBotoes(); return;
     }
     if (ev.target.closest('[data-eq-ajustar]')) { ev.stopPropagation(); ajustar(!est.ajustar); return; }

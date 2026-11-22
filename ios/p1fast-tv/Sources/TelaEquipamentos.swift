@@ -35,7 +35,8 @@ struct IndiceCelta: Decodable {
     struct Roda: Decodable { let x: Double; let y: Double; let z: Double; let lado: Double }
     struct Medidas: Decodable { let rodaR: Double }
     struct Vista: Decodable { let id: String; let nome: String; let pos: [Double]; let alvo: [Double]; let raioX: Bool? }
-    struct Camada: Decodable { let id: String; let nome: String; let inicial: Bool }
+    /// fixa (22/11, Flávio: «força g sempre ativada»): sempre ligada e sem botão — o mesmo CAMADAS da web.
+    struct Camada: Decodable { let id: String; let nome: String; let inicial: Bool; let fixa: Bool? }
     struct Desenho: Decodable { let gRaio: Double; let centro: [Double]; let noCanal: [Double]; let fov: Double; let aspectoRef: Double }
     /// RAIOX de celta-3d.js (21/11: o carro é SEMPRE raio-X): casca = contorno aceso da lataria; o resto = quanto se vê por baixo.
     struct RaioX: Decodable {
@@ -267,7 +268,7 @@ final class DiretorEquipamentos: ObservableObject {
         let bin = try Data(contentsOf: urlB)
         guard bin.count == ind.binario.bytes else { throw Falha(description: "celta-3d.bin com \(bin.count) bytes, o índice diz \(ind.binario.bytes)") }
         indice = ind
-        for c in ind.camadas { camadas[c.id] = c.inicial }
+        for c in ind.camadas { camadas[c.id] = c.fixa == true ? true : c.inicial }
 
         for (nome, m) in ind.materiais { materiais[nome] = material(m); opacidadeBase[nome] = CGFloat(m.opacidade) }
         let baseIdx = ind.binario.floats * 4
@@ -797,7 +798,10 @@ final class DiretorEquipamentos: ObservableObject {
     }
     func fechar() { sel = nil }
     func alternarFiltro(_ f: String) { filtro = filtro == f ? nil : f }
-    func alternarCamada(_ id: String) { camadas[id] = !(camadas[id] ?? false) }
+    func alternarCamada(_ id: String) {
+        if indice?.camadas.first(where: { $0.id == id })?.fixa == true { return }   // fixa: não desliga
+        camadas[id] = !(camadas[id] ?? false)
+    }
 
     func mostrar(_ pac: Equipamentos) {
         pacote = pac
@@ -1158,7 +1162,7 @@ struct TelaEquipamentos: View {
             Group {
                 if let erro = d.erro {
                     VStack(spacing: 14 * k) {
-                        Text("EQUIPAMENTOS").font(.system(size: 15 * k, weight: .semibold)).tracking(15 * 0.3 * k).foregroundColor(Cor.ouro)
+                        Text("TELEMETRIA").font(.system(size: 15 * k, weight: .semibold)).tracking(15 * 0.3 * k).foregroundColor(Cor.ouro)
                         Text("O desenho 3D não carregou.").font(.system(size: 22 * k, weight: .light)).foregroundColor(Cor.texto2)
                         Text(erro).font(.system(size: 13 * k)).foregroundColor(Cor.texto3)
                     }
@@ -1166,7 +1170,7 @@ struct TelaEquipamentos: View {
                 } else if let p = pacote {
                     conteudo(p, k, reserva)
                 } else {
-                    AguardandoVisao(titulo: "Equipamentos")
+                    AguardandoVisao(titulo: "Telemetria")
                 }
             }
             .frame(width: Self.largura * k, height: Self.altura * k, alignment: .topLeading)
@@ -1197,7 +1201,7 @@ struct TelaEquipamentos: View {
     private func cabecalho(_ p: Equipamentos, _ k: CGFloat, _ reserva: CGFloat) -> some View {
         HStack(alignment: .bottom, spacing: 18 * k) {
             VStack(alignment: .leading, spacing: 4 * k) {
-                Text("EQUIPAMENTOS").font(.system(size: 15 * k, weight: .semibold)).tracking(15 * 0.3 * k).foregroundColor(Cor.ouro)
+                Text("TELEMETRIA").font(.system(size: 15 * k, weight: .semibold)).tracking(15 * 0.3 * k).foregroundColor(Cor.ouro)
                 // a frase do que importa agora (casa única: o cérebro dos equipamentos), na cor do nível
                 Text((p.resumo?.texto ?? "") + (p.replay ? " · REPLAY: status da gravação que está tocando" : ""))
                     .font(.system(size: 12.5 * k))
@@ -1247,7 +1251,7 @@ struct TelaEquipamentos: View {
                 .medirPorCima("vistas")
                 .padding(.top, 12 * k).padding(.leading, 12 * k)
                 barra(k) {
-                    ForEach(d.indice?.camadas.map(\.id) ?? [], id: \.self) { id in
+                    ForEach(d.indice?.camadas.filter { $0.fixa != true }.map(\.id) ?? [], id: \.self) { id in
                         botaoBarra(d.indice?.camadas.first { $0.id == id }?.nome ?? id, ligado: d.camadas[id] == true, alvo: .camada(id), k: k) { d.alternarCamada(id) }
                     }
                 }
