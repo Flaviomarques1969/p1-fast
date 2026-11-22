@@ -348,6 +348,9 @@ struct TelaPontoIdeal: View {
                 }
             }
             .frame(width: 1309 * k, height: ALTURA_GRADE * k, alignment: .topLeading)
+            // 22/11 item A (painel p1fast-desempenho-appletv-1241): a grade (gráficos de ponto, pontos, vaza) NÃO tem botão —
+            // sai da descrição para leitor de voz; o topo com as curvas/modos e a linha das datas (botões) ficam como estão
+            .accessibilityHidden(true)
         }
         .padding(.top, 24 * k).padding(.leading, 40 * k)
         .overlay(alignment: .topLeading) { linhaDeCima(k, reserva) }
@@ -568,11 +571,15 @@ struct CaixaFreada: View {
                         }
                     }
                     .frame(maxHeight: .infinity)
-                    numeros(R).padding(.top, 8 * k)
-                    if let I = t.ideal { linhaIdeal(I).padding(.top, 8 * k) }
+                    // 22/11 item A (painel p1fast-desempenho-appletv-1241): o desenho e os números NÃO têm botão — saem da
+                    // descrição para leitor de voz; o título com FORMA|TEMPO e as voltas FEITA (botões) ficam como estão
+                    .accessibilityHidden(true)
+                    numeros(R).padding(.top, 8 * k).accessibilityHidden(true)
+                    if let I = t.ideal { linhaIdeal(I).padding(.top, 8 * k).accessibilityHidden(true) }
                     Text(regua(R.fr.guias))
                         .font(sans(11 * k)).foregroundColor(CI.t3).lineSpacing(1 * k).padding(.top, 5 * k)
                         .fixedSize(horizontal: false, vertical: true)
+                        .accessibilityHidden(true)
                 } else {
                     Text(t.ok ? "Sem a série de força desta curva para desenhar." : "\(curto(t.nome)): \(t.motivo ?? "sem passagem para comparar").")
                         .font(sans(13 * k)).foregroundColor(CI.t3).padding(.vertical, 14 * k)

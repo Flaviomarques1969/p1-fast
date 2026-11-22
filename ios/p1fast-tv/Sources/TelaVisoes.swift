@@ -60,11 +60,15 @@ struct TelaRaiz: View {
                                                      datas: modelo.datasPonto, escolha: modelo.escolhaPonto, textoEscolha: modelo.textoEscolha,
                                                      padrao: modelo.replay != nil ? "Este replay" : modelo.pontoOrigem != nil && modelo.escolhaPonto == nil ? "Último dia gravado" : "Ao vivo",
                                                      escolher: { modelo.escolherPonto($0) })
-                        case "motor": TelaMotor(motor: modelo.motor)
-                        case "suspensao": TelaSuspensao(suspensao: modelo.suspensao, pista: modelo.pista)
+                        // 22/11 (painel p1fast-desempenho-appletv-1241, item A): Motor, Suspensão e Visão geral NÃO têm botão — a tela
+                        // inteira sai da descrição para leitor de voz. Na gravação da Apple TV, 78% da fila principal no replay ia em
+                        // remontar essa descrição a cada atualização (AccessibilityViewGraph). Frenagem, Ponto ideal e Telemetria têm
+                        // botões (o foco do controle): lá só os DESENHOS saem, dentro de cada tela.
+                        case "motor": TelaMotor(motor: modelo.motor).accessibilityHidden(true)
+                        case "suspensao": TelaSuspensao(suspensao: modelo.suspensao, pista: modelo.pista).accessibilityHidden(true)
                         // 21/11: EQUIPAMENTOS — o Celta em 3D (SceneKit) com o status dos 15 equipamentos (TelaEquipamentos.swift)
                         case "equipamentos": TelaEquipamentos(pacote: modelo.equipamentos)
-                        default: TelaGeral(modelo: modelo)
+                        default: TelaGeral(modelo: modelo).accessibilityHidden(true)
                         }
                     }
                     .environment(\.cantoDoSelo, cantoDoSelo)

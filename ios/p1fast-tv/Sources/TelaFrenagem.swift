@@ -214,6 +214,7 @@ struct TelaFrenagem: View {
             }
             .frame(height: 22 * k)
             .padding(.top, 2 * k).padding(.leading, 40 * k).padding(.trailing, reserva)
+            .accessibilityHidden(true)   // 22/11 item A: desenho sem botão fora da descrição para leitor de voz
         }
     }
 
@@ -240,6 +241,9 @@ struct TelaFrenagem: View {
                 }
             }
             .frame(width: COL_MEIO * k, height: ALTURA_GRADE * k, alignment: .top)
+            // 22/11 item A (painel p1fast-desempenho-appletv-1241): a rolagem, o cartão e as passagens NÃO têm botão — saem da
+            // descrição para leitor de voz (78% da fila principal no replay da Apple TV ia em remontar essa descrição)
+            .accessibilityHidden(true)
             VStack(spacing: 10 * k) {
                 CartaoTrecho(t: t, sel: sel, k: k, compacto: true)
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading).clipped()
@@ -249,6 +253,7 @@ struct TelaFrenagem: View {
                 }
             }
             .frame(width: COL_DIR * k, height: ALTURA_GRADE * k, alignment: .top)
+            .accessibilityHidden(true)
         }
     }
 

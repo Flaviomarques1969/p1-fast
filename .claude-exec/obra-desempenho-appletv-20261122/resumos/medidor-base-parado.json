@@ -1,0 +1,115 @@
+{
+ "arquivo": "medidor-base-parado.txt",
+ "modo": "parado",
+ "corrida_tocou": true,
+ "acessibilidade": [
+  "leitor de voz desligado · controle por botão desligado · bibliotecas de acessibilidade carregadas: AXCoreUtilities, AccessibilitySettingsLoader, AccessibilityUtilities, AXRuntime, UIAccessibility"
+ ],
+ "visoes": {
+  "geral": {
+   "segundos": 26,
+   "espera_media_ms": 20,
+   "p95_mediana_ms": 72,
+   "pior_ms": 88,
+   "esperas_100ms_ou_mais_por_min": 0.0,
+   "esperas_250ms_ou_mais_por_min": 0.0,
+   "respostas_por_s": 29.9
+  },
+  "frenagem": {
+   "segundos": 26,
+   "espera_media_ms": 4,
+   "p95_mediana_ms": 21,
+   "pior_ms": 24,
+   "esperas_100ms_ou_mais_por_min": 0.0,
+   "esperas_250ms_ou_mais_por_min": 0.0,
+   "respostas_por_s": 46.1
+  },
+  "ponto": {
+   "segundos": 18,
+   "espera_media_ms": 6,
+   "p95_mediana_ms": 20,
+   "pior_ms": 94,
+   "esperas_100ms_ou_mais_por_min": 0.0,
+   "esperas_250ms_ou_mais_por_min": 0.0,
+   "respostas_por_s": 46.4
+  },
+  "motor": {
+   "segundos": 17,
+   "espera_media_ms": 6,
+   "p95_mediana_ms": 20,
+   "pior_ms": 33,
+   "esperas_100ms_ou_mais_por_min": 0.0,
+   "esperas_250ms_ou_mais_por_min": 0.0,
+   "respostas_por_s": 47.4
+  },
+  "suspensao": {
+   "segundos": 18,
+   "espera_media_ms": 5,
+   "p95_mediana_ms": 20,
+   "pior_ms": 23,
+   "esperas_100ms_ou_mais_por_min": 0.0,
+   "esperas_250ms_ou_mais_por_min": 0.0,
+   "respostas_por_s": 48.2
+  },
+  "equipamentos": {
+   "segundos": 18,
+   "espera_media_ms": 22,
+   "p95_mediana_ms": 138,
+   "pior_ms": 371,
+   "esperas_100ms_ou_mais_por_min": 106.7,
+   "esperas_250ms_ou_mais_por_min": 23.3,
+   "respostas_por_s": 28.0
+  }
+ },
+ "trocas": {
+  "frenagem": {
+   "vezes": 3,
+   "ms": [
+    105,
+    100,
+    114
+   ],
+   "pior_espera_ms": 56
+  },
+  "ponto": {
+   "vezes": 2,
+   "ms": [
+    105,
+    192
+   ],
+   "pior_espera_ms": 183
+  },
+  "motor": {
+   "vezes": 2,
+   "ms": [
+    113,
+    109
+   ],
+   "pior_espera_ms": 57
+  },
+  "suspensao": {
+   "vezes": 2,
+   "ms": [
+    109,
+    110
+   ],
+   "pior_espera_ms": 51
+  },
+  "equipamentos": {
+   "vezes": 2,
+   "ms": [
+    326,
+    165
+   ],
+   "pior_espera_ms": 283
+  },
+  "geral": {
+   "vezes": 2,
+   "ms": [
+    258,
+    273
+   ],
+   "pior_espera_ms": 254
+  }
+ }
+}

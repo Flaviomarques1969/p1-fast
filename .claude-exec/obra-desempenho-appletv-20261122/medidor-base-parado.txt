@@ -1,0 +1,174 @@
+# 2026-11-22 13:07:54 rotulo=base modo=parado duracao=140s passo=10s
+Failed to load provisioning paramter list due to error: Error Domain=com.apple.dt.CoreDeviceError Code=1002 "No provider was found." UserInfo={NSLocalizedDescription=No provider was found.}.
+`devicectl manage create` may support a reduced set of arguments.
+13:07:54  Acquired tunnel connection to device.
+13:07:54  Enabling developer disk image services.
+13:07:55  Acquired usage assertion.
+Launched application with com.flaviomarques.p1fast.tv bundle identifier.
+Waiting for the application to terminate…
+[medidor] ligado · leitor de voz desligado · controle por botão desligado · bibliotecas de acessibilidade carregadas: AXCoreUtilities, AccessibilitySettingsLoader, AccessibilityUtilities, AXRuntime, UIAccessibility
+[medidor] t=1 s · visão geral · respostas 36 · espera média 10 ms · 95% até 30 ms · pior 188 ms · ≥100 ms: 1 · ≥250 ms: 0
+[medidor] t=2 s · visão geral · respostas 51 · espera média 3 ms · 95% até 17 ms · pior 18 ms · ≥100 ms: 0 · ≥250 ms: 0
+[medidor] t=3 s · visão geral · respostas 50 · espera média 3 ms · 95% até 17 ms · pior 17 ms · ≥100 ms: 0 · ≥250 ms: 0
+[medidor] t=4 s · visão geral · respostas 50 · espera média 3 ms · 95% até 17 ms · pior 17 ms · ≥100 ms: 0 · ≥250 ms: 0
+[medidor] t=5 s · visão geral · respostas 50 · espera média 3 ms · 95% até 17 ms · pior 24 ms · ≥100 ms: 0 · ≥250 ms: 0
+[medidor] t=6 s · visão geral · respostas 46 · espera média 4 ms · 95% até 24 ms · pior 34 ms · ≥100 ms: 0 · ≥250 ms: 0
+[medidor] t=7 s · visão geral · respostas 51 · espera média 3 ms · 95% até 17 ms · pior 18 ms · ≥100 ms: 0 · ≥250 ms: 0
+[medidor] t=8 s · visão geral · respostas 51 · espera média 3 ms · 95% até 17 ms · pior 17 ms · ≥100 ms: 0 · ≥250 ms: 0
+[medidor] t=9 s · visão geral · respostas 50 · espera média 3 ms · 95% até 17 ms · pior 17 ms · ≥100 ms: 0 · ≥250 ms: 0
+[medidor] acessibilidade · leitor de voz desligado · controle por botão desligado · bibliotecas de acessibilidade carregadas: AXCoreUtilities, AccessibilitySettingsLoader, AccessibilityUtilities, AXRuntime, UIAccessibility
+[medidor] t=10 s · visão frenagem · respostas 49 · espera média 4 ms · 95% até 17 ms · pior 56 ms · ≥100 ms: 0 · ≥250 ms: 0
+[medidor] troca geral→frenagem · voltou a responder em 105 ms · pior espera no caminho 56 ms
+[medidor] t=11 s · visão frenagem · respostas 50 · espera média 1 ms · 95% até 2 ms · pior 3 ms · ≥100 ms: 0 · ≥250 ms: 0
+[medidor] t=12 s · visão frenagem · respostas 50 · espera média 1 ms · 95% até 3 ms · pior 3 ms · ≥100 ms: 0 · ≥250 ms: 0
+[medidor] t=13 s · visão frenagem · respostas 51 · espera média 0 ms · 95% até 2 ms · pior 4 ms · ≥100 ms: 0 · ≥250 ms: 0
+[medidor] t=14 s · visão frenagem · respostas 51 · espera média 0 ms · 95% até 1 ms · pior 1 ms · ≥100 ms: 0 · ≥250 ms: 0
+[medidor] t=15 s · visão frenagem · respostas 51 · espera média 0 ms · 95% até 0 ms · pior 0 ms · ≥100 ms: 0 · ≥250 ms: 0
+[medidor] t=16 s · visão frenagem · respostas 51 · espera média 1 ms · 95% até 3 ms · pior 3 ms · ≥100 ms: 0 · ≥250 ms: 0
+[medidor] t=17 s · visão frenagem · respostas 48 · espera média 2 ms · 95% até 12 ms · pior 21 ms · ≥100 ms: 0 · ≥250 ms: 0
+[medidor] t=18 s · visão frenagem · respostas 48 · espera média 3 ms · 95% até 17 ms · pior 21 ms · ≥100 ms: 0 · ≥250 ms: 0
+[medidor] t=19 s · visão frenagem · respostas 46 · espera média 5 ms · 95% até 21 ms · pior 22 ms · ≥100 ms: 0 · ≥250 ms: 0
+[medidor] acessibilidade · leitor de voz desligado · controle por botão desligado · bibliotecas de acessibilidade carregadas: AXCoreUtilities, AccessibilitySettingsLoader, AccessibilityUtilities, AXRuntime, UIAccessibility
+[medidor] troca frenagem→ponto · voltou a responder em 105 ms · pior espera no caminho 26 ms
+[medidor] t=20 s · visão ponto · respostas 45 · espera média 5 ms · 95% até 21 ms · pior 26 ms · ≥100 ms: 0 · ≥250 ms: 0
+[medidor] t=21 s · visão ponto · respostas 45 · espera média 7 ms · 95% até 18 ms · pior 94 ms · ≥100 ms: 0 · ≥250 ms: 0
+[medidor] t=22 s · visão ponto · respostas 48 · espera média 6 ms · 95% até 18 ms · pior 21 ms · ≥100 ms: 0 · ≥250 ms: 0
+[medidor] t=23 s · visão ponto · respostas 46 · espera média 6 ms · 95% até 22 ms · pior 24 ms · ≥100 ms: 0 · ≥250 ms: 0
+[medidor] t=24 s · visão ponto · respostas 47 · espera média 6 ms · 95% até 23 ms · pior 24 ms · ≥100 ms: 0 · ≥250 ms: 0
+[medidor] t=25 s · visão ponto · respostas 46 · espera média 6 ms · 95% até 22 ms · pior 27 ms · ≥100 ms: 0 · ≥250 ms: 0
+[medidor] t=26 s · visão ponto · respostas 41 · espera média 8 ms · 95% até 27 ms · pior 28 ms · ≥100 ms: 0 · ≥250 ms: 0
+[medidor] t=27 s · visão ponto · respostas 42 · espera média 9 ms · 95% até 28 ms · pior 35 ms · ≥100 ms: 0 · ≥250 ms: 0
+[medidor] t=28 s · visão ponto · respostas 40 · espera média 9 ms · 95% até 28 ms · pior 29 ms · ≥100 ms: 0 · ≥250 ms: 0
+[medidor] t=29 s · visão ponto · respostas 43 · espera média 7 ms · 95% até 26 ms · pior 39 ms · ≥100 ms: 0 · ≥250 ms: 0
+[medidor] acessibilidade · leitor de voz desligado · controle por botão desligado · bibliotecas de acessibilidade carregadas: AXCoreUtilities, AccessibilitySettingsLoader, AccessibilityUtilities, AXRuntime, UIAccessibility
+[medidor] troca ponto→motor · voltou a responder em 113 ms · pior espera no caminho 57 ms
+[medidor] t=30 s · visão motor · respostas 48 · espera média 4 ms · 95% até 17 ms · pior 57 ms · ≥100 ms: 0 · ≥250 ms: 0
+[medidor] t=31 s · visão motor · respostas 48 · espera média 4 ms · 95% até 21 ms · pior 27 ms · ≥100 ms: 0 · ≥250 ms: 0
+[medidor] t=32 s · visão motor · respostas 48 · espera média 4 ms · 95% até 17 ms · pior 27 ms · ≥100 ms: 0 · ≥250 ms: 0
+[medidor] t=33 s · visão motor · respostas 49 · espera média 4 ms · 95% até 16 ms · pior 26 ms · ≥100 ms: 0 · ≥250 ms: 0
+[medidor] t=34 s · visão motor · respostas 49 · espera média 5 ms · 95% até 17 ms · pior 23 ms · ≥100 ms: 0 · ≥250 ms: 0
+[medidor] t=35 s · visão motor · respostas 50 · espera média 5 ms · 95% até 17 ms · pior 19 ms · ≥100 ms: 0 · ≥250 ms: 0
+[medidor] t=36 s · visão motor · respostas 49 · espera média 6 ms · 95% até 18 ms · pior 23 ms · ≥100 ms: 0 · ≥250 ms: 0
+[medidor] t=37 s · visão motor · respostas 50 · espera média 5 ms · 95% até 16 ms · pior 18 ms · ≥100 ms: 0 · ≥250 ms: 0
+[medidor] t=38 s · visão motor · respostas 50 · espera média 5 ms · 95% até 17 ms · pior 19 ms · ≥100 ms: 0 · ≥250 ms: 0
+[medidor] t=39 s · visão motor · respostas 49 · espera média 5 ms · 95% até 17 ms · pior 22 ms · ≥100 ms: 0 · ≥250 ms: 0
+[medidor] acessibilidade · leitor de voz desligado · controle por botão desligado · bibliotecas de acessibilidade carregadas: AXCoreUtilities, AccessibilitySettingsLoader, AccessibilityUtilities, AXRuntime, UIAccessibility
+[medidor] troca motor→suspensao · voltou a responder em 109 ms · pior espera no caminho 51 ms
+[medidor] t=40 s · visão suspensao · respostas 48 · espera média 6 ms · 95% até 18 ms · pior 51 ms · ≥100 ms: 0 · ≥250 ms: 0
+[medidor] t=41 s · visão suspensao · respostas 51 · espera média 5 ms · 95% até 17 ms · pior 21 ms · ≥100 ms: 0 · ≥250 ms: 0
+[medidor] t=42 s · visão suspensao · respostas 47 · espera média 5 ms · 95% até 21 ms · pior 21 ms · ≥100 ms: 0 · ≥250 ms: 0
+[medidor] t=43 s · visão suspensao · respostas 46 · espera média 5 ms · 95% até 21 ms · pior 21 ms · ≥100 ms: 0 · ≥250 ms: 0
+[medidor] t=44 s · visão suspensao · respostas 47 · espera média 5 ms · 95% até 20 ms · pior 23 ms · ≥100 ms: 0 · ≥250 ms: 0
+[medidor] t=46 s · visão suspensao · respostas 43 · espera média 7 ms · 95% até 21 ms · pior 23 ms · ≥100 ms: 0 · ≥250 ms: 0
+[medidor] t=47 s · visão suspensao · respostas 45 · espera média 6 ms · 95% até 21 ms · pior 23 ms · ≥100 ms: 0 · ≥250 ms: 0
+[medidor] t=48 s · visão suspensao · respostas 49 · espera média 6 ms · 95% até 21 ms · pior 22 ms · ≥100 ms: 0 · ≥250 ms: 0
+[medidor] t=49 s · visão suspensao · respostas 48 · espera média 3 ms · 95% até 20 ms · pior 22 ms · ≥100 ms: 0 · ≥250 ms: 0
+[medidor] t=50 s · visão suspensao · respostas 49 · espera média 3 ms · 95% até 17 ms · pior 23 ms · ≥100 ms: 0 · ≥250 ms: 0
+[medidor] acessibilidade · leitor de voz desligado · controle por botão desligado · bibliotecas de acessibilidade carregadas: AXCoreUtilities, AccessibilitySettingsLoader, AccessibilityUtilities, AXRuntime, UIAccessibility
+[medidor] troca suspensao→equipamentos · voltou a responder em 326 ms · pior espera no caminho 283 ms
+[medidor] t=51 s · visão equipamentos · respostas 34 · espera média 14 ms · 95% até 45 ms · pior 283 ms · ≥100 ms: 1 · ≥250 ms: 1
+[medidor] t=52 s · visão equipamentos · respostas 41 · espera média 9 ms · 95% até 24 ms · pior 26 ms · ≥100 ms: 0 · ≥250 ms: 0
+[medidor] t=53 s · visão equipamentos · respostas 41 · espera média 10 ms · 95% até 27 ms · pior 28 ms · ≥100 ms: 0 · ≥250 ms: 0
+[medidor] t=54 s · visão equipamentos · respostas 40 · espera média 10 ms · 95% até 27 ms · pior 28 ms · ≥100 ms: 0 · ≥250 ms: 0
+[medidor] t=55 s · visão equipamentos · respostas 40 · espera média 11 ms · 95% até 28 ms · pior 28 ms · ≥100 ms: 0 · ≥250 ms: 0
+[medidor] t=56 s · visão equipamentos · respostas 40 · espera média 11 ms · 95% até 29 ms · pior 29 ms · ≥100 ms: 0 · ≥250 ms: 0
+[medidor] t=57 s · visão equipamentos · respostas 40 · espera média 12 ms · 95% até 31 ms · pior 32 ms · ≥100 ms: 0 · ≥250 ms: 0
+[medidor] t=58 s · visão equipamentos · respostas 40 · espera média 12 ms · 95% até 31 ms · pior 31 ms · ≥100 ms: 0 · ≥250 ms: 0
+[medidor] t=59 s · visão equipamentos · respostas 45 · espera média 9 ms · 95% até 31 ms · pior 32 ms · ≥100 ms: 0 · ≥250 ms: 0
+[medidor] t=60 s · visão equipamentos · respostas 43 · espera média 8 ms · 95% até 33 ms · pior 34 ms · ≥100 ms: 0 · ≥250 ms: 0
+[medidor] acessibilidade · leitor de voz desligado · controle por botão desligado · bibliotecas de acessibilidade carregadas: AXCoreUtilities, AccessibilitySettingsLoader, AccessibilityUtilities, AXRuntime, UIAccessibility
+[medidor] troca equipamentos→geral · voltou a responder em 258 ms · pior espera no caminho 253 ms
+[medidor] t=61 s · visão geral · respostas 24 · espera média 26 ms · 95% até 72 ms · pior 253 ms · ≥100 ms: 1 · ≥250 ms: 1
+[medidor] t=62 s · visão geral · respostas 20 · espera média 41 ms · 95% até 71 ms · pior 71 ms · ≥100 ms: 0 · ≥250 ms: 0
+[medidor] t=63 s · visão geral · respostas 19 · espera média 44 ms · 95% até 88 ms · pior 88 ms · ≥100 ms: 0 · ≥250 ms: 0
+[medidor] t=64 s · visão geral · respostas 21 · espera média 39 ms · 95% até 77 ms · pior 88 ms · ≥100 ms: 0 · ≥250 ms: 0
+[medidor] t=65 s · visão geral · respostas 25 · espera média 26 ms · 95% até 70 ms · pior 71 ms · ≥100 ms: 0 · ≥250 ms: 0
+[medidor] t=66 s · visão geral · respostas 24 · espera média 28 ms · 95% até 70 ms · pior 72 ms · ≥100 ms: 0 · ≥250 ms: 0
+[medidor] t=67 s · visão geral · respostas 24 · espera média 31 ms · 95% até 71 ms · pior 72 ms · ≥100 ms: 0 · ≥250 ms: 0
+[medidor] t=68 s · visão geral · respostas 23 · espera média 34 ms · 95% até 73 ms · pior 74 ms · ≥100 ms: 0 · ≥250 ms: 0
+[medidor] t=69 s · visão geral · respostas 21 · espera média 38 ms · 95% até 72 ms · pior 74 ms · ≥100 ms: 0 · ≥250 ms: 0
+[medidor] t=70 s · visão geral · respostas 20 · espera média 40 ms · 95% até 74 ms · pior 74 ms · ≥100 ms: 0 · ≥250 ms: 0
+[medidor] acessibilidade · leitor de voz desligado · controle por botão desligado · bibliotecas de acessibilidade carregadas: AXCoreUtilities, AccessibilitySettingsLoader, AccessibilityUtilities, AXRuntime, UIAccessibility
+[medidor] troca geral→frenagem · voltou a responder em 100 ms · pior espera no caminho 50 ms
+[medidor] t=71 s · visão frenagem · respostas 37 · espera média 12 ms · 95% até 72 ms · pior 73 ms · ≥100 ms: 0 · ≥250 ms: 0
+[medidor] t=72 s · visão frenagem · respostas 42 · espera média 6 ms · 95% até 22 ms · pior 23 ms · ≥100 ms: 0 · ≥250 ms: 0
+[medidor] t=73 s · visão frenagem · respostas 45 · espera média 5 ms · 95% até 22 ms · pior 23 ms · ≥100 ms: 0 · ≥250 ms: 0
+[medidor] t=74 s · visão frenagem · respostas 46 · espera média 5 ms · 95% até 21 ms · pior 22 ms · ≥100 ms: 0 · ≥250 ms: 0
+[medidor] t=75 s · visão frenagem · respostas 45 · espera média 5 ms · 95% até 22 ms · pior 22 ms · ≥100 ms: 0 · ≥250 ms: 0
+[medidor] t=76 s · visão frenagem · respostas 42 · espera média 5 ms · 95% até 22 ms · pior 23 ms · ≥100 ms: 0 · ≥250 ms: 0
+[medidor] t=77 s · visão frenagem · respostas 45 · espera média 6 ms · 95% até 22 ms · pior 22 ms · ≥100 ms: 0 · ≥250 ms: 0
+[medidor] t=78 s · visão frenagem · respostas 44 · espera média 5 ms · 95% até 22 ms · pior 22 ms · ≥100 ms: 0 · ≥250 ms: 0
+[medidor] t=79 s · visão frenagem · respostas 41 · espera média 5 ms · 95% até 22 ms · pior 23 ms · ≥100 ms: 0 · ≥250 ms: 0
+[medidor] t=80 s · visão frenagem · respostas 44 · espera média 5 ms · 95% até 21 ms · pior 24 ms · ≥100 ms: 0 · ≥250 ms: 0
+[medidor] acessibilidade · leitor de voz desligado · controle por botão desligado · bibliotecas de acessibilidade carregadas: AXCoreUtilities, AccessibilitySettingsLoader, AccessibilityUtilities, AXRuntime, UIAccessibility
+[medidor] troca frenagem→ponto · voltou a responder em 192 ms · pior espera no caminho 183 ms
+[medidor] t=81 s · visão ponto · respostas 39 · espera média 9 ms · 95% até 23 ms · pior 183 ms · ≥100 ms: 1 · ≥250 ms: 0
+[medidor] t=82 s · visão ponto · respostas 48 · espera média 4 ms · 95% até 20 ms · pior 22 ms · ≥100 ms: 0 · ≥250 ms: 0
+[medidor] t=83 s · visão ponto · respostas 48 · espera média 6 ms · 95% até 21 ms · pior 29 ms · ≥100 ms: 0 · ≥250 ms: 0
+[medidor] t=84 s · visão ponto · respostas 47 · espera média 6 ms · 95% até 20 ms · pior 28 ms · ≥100 ms: 0 · ≥250 ms: 0
+[medidor] t=85 s · visão ponto · respostas 50 · espera média 5 ms · 95% até 17 ms · pior 21 ms · ≥100 ms: 0 · ≥250 ms: 0
+[medidor] t=86 s · visão ponto · respostas 50 · espera média 5 ms · 95% até 17 ms · pior 18 ms · ≥100 ms: 0 · ≥250 ms: 0
+[medidor] t=87 s · visão ponto · respostas 51 · espera média 4 ms · 95% até 15 ms · pior 15 ms · ≥100 ms: 0 · ≥250 ms: 0
+[medidor] t=88 s · visão ponto · respostas 49 · espera média 5 ms · 95% até 18 ms · pior 21 ms · ≥100 ms: 0 · ≥250 ms: 0
+[medidor] t=89 s · visão ponto · respostas 48 · espera média 6 ms · 95% até 20 ms · pior 25 ms · ≥100 ms: 0 · ≥250 ms: 0
+[medidor] t=90 s · visão ponto · respostas 47 · espera média 6 ms · 95% até 20 ms · pior 22 ms · ≥100 ms: 0 · ≥250 ms: 0
+[medidor] acessibilidade · leitor de voz desligado · controle por botão desligado · bibliotecas de acessibilidade carregadas: AXCoreUtilities, AccessibilitySettingsLoader, AccessibilityUtilities, AXRuntime, UIAccessibility
+[medidor] troca ponto→motor · voltou a responder em 109 ms · pior espera no caminho 46 ms
+[medidor] t=91 s · visão motor · respostas 47 · espera média 5 ms · 95% até 21 ms · pior 46 ms · ≥100 ms: 0 · ≥250 ms: 0
+[medidor] t=92 s · visão motor · respostas 48 · espera média 7 ms · 95% até 21 ms · pior 27 ms · ≥100 ms: 0 · ≥250 ms: 0
+[medidor] t=93 s · visão motor · respostas 46 · espera média 7 ms · 95% até 21 ms · pior 23 ms · ≥100 ms: 0 · ≥250 ms: 0
+[medidor] t=94 s · visão motor · respostas 46 · espera média 7 ms · 95% até 22 ms · pior 29 ms · ≥100 ms: 0 · ≥250 ms: 0
+[medidor] t=95 s · visão motor · respostas 42 · espera média 9 ms · 95% até 26 ms · pior 31 ms · ≥100 ms: 0 · ≥250 ms: 0
+[medidor] t=96 s · visão motor · respostas 41 · espera média 9 ms · 95% até 26 ms · pior 28 ms · ≥100 ms: 0 · ≥250 ms: 0
+[medidor] t=97 s · visão motor · respostas 43 · espera média 7 ms · 95% até 25 ms · pior 28 ms · ≥100 ms: 0 · ≥250 ms: 0
+[medidor] t=98 s · visão motor · respostas 48 · espera média 4 ms · 95% até 21 ms · pior 27 ms · ≥100 ms: 0 · ≥250 ms: 0
+[medidor] t=99 s · visão motor · respostas 49 · espera média 4 ms · 95% até 20 ms · pior 33 ms · ≥100 ms: 0 · ≥250 ms: 0
+[medidor] acessibilidade · leitor de voz desligado · controle por botão desligado · bibliotecas de acessibilidade carregadas: AXCoreUtilities, AccessibilitySettingsLoader, AccessibilityUtilities, AXRuntime, UIAccessibility
+[medidor] t=100 s · visão suspensao · respostas 48 · espera média 5 ms · 95% até 16 ms · pior 40 ms · ≥100 ms: 0 · ≥250 ms: 0
+[medidor] troca motor→suspensao · voltou a responder em 110 ms · pior espera no caminho 40 ms
+[medidor] t=101 s · visão suspensao · respostas 50 · espera média 4 ms · 95% até 16 ms · pior 21 ms · ≥100 ms: 0 · ≥250 ms: 0
+[medidor] t=102 s · visão suspensao · respostas 50 · espera média 5 ms · 95% até 16 ms · pior 17 ms · ≥100 ms: 0 · ≥250 ms: 0
+[medidor] t=103 s · visão suspensao · respostas 50 · espera média 6 ms · 95% até 16 ms · pior 21 ms · ≥100 ms: 0 · ≥250 ms: 0
+[medidor] t=104 s · visão suspensao · respostas 49 · espera média 5 ms · 95% até 17 ms · pior 21 ms · ≥100 ms: 0 · ≥250 ms: 0
+[medidor] t=105 s · visão suspensao · respostas 46 · espera média 5 ms · 95% até 20 ms · pior 21 ms · ≥100 ms: 0 · ≥250 ms: 0
+[medidor] t=106 s · visão suspensao · respostas 50 · espera média 5 ms · 95% até 16 ms · pior 21 ms · ≥100 ms: 0 · ≥250 ms: 0
+[medidor] t=107 s · visão suspensao · respostas 51 · espera média 5 ms · 95% até 17 ms · pior 17 ms · ≥100 ms: 0 · ≥250 ms: 0
+[medidor] t=108 s · visão suspensao · respostas 49 · espera média 5 ms · 95% até 17 ms · pior 21 ms · ≥100 ms: 0 · ≥250 ms: 0
+[medidor] t=109 s · visão suspensao · respostas 47 · espera média 5 ms · 95% até 20 ms · pior 22 ms · ≥100 ms: 0 · ≥250 ms: 0
+[medidor] acessibilidade · leitor de voz desligado · controle por botão desligado · bibliotecas de acessibilidade carregadas: AXCoreUtilities, AccessibilitySettingsLoader, AccessibilityUtilities, AXRuntime, UIAccessibility
+[medidor] troca suspensao→equipamentos · voltou a responder em 165 ms · pior espera no caminho 157 ms
+[medidor] t=110 s · visão equipamentos · respostas 40 · espera média 11 ms · 95% até 34 ms · pior 157 ms · ≥100 ms: 1 · ≥250 ms: 0
+[medidor] t=111 s · visão equipamentos · respostas 25 · espera média 28 ms · 95% até 138 ms · pior 172 ms · ≥100 ms: 3 · ≥250 ms: 0
+[medidor] t=112 s · visão equipamentos · respostas 15 · espera média 52 ms · 95% até 254 ms · pior 254 ms · ≥100 ms: 3 · ≥250 ms: 1
+[medidor] t=113 s · visão equipamentos · respostas 14 · espera média 65 ms · 95% até 304 ms · pior 304 ms · ≥100 ms: 4 · ≥250 ms: 1
+[medidor] t=114 s · visão equipamentos · respostas 11 · espera média 70 ms · 95% até 248 ms · pior 248 ms · ≥100 ms: 4 · ≥250 ms: 0
+[medidor] t=115 s · visão equipamentos · respostas 12 · espera média 70 ms · 95% até 371 ms · pior 371 ms · ≥100 ms: 4 · ≥250 ms: 1
+[medidor] t=116 s · visão equipamentos · respostas 17 · espera média 54 ms · 95% até 253 ms · pior 253 ms · ≥100 ms: 4 · ≥250 ms: 1
+[medidor] t=117 s · visão equipamentos · respostas 12 · espera média 69 ms · 95% até 332 ms · pior 332 ms · ≥100 ms: 4 · ≥250 ms: 1
+[medidor] t=118 s · visão equipamentos · respostas 17 · espera média 40 ms · 95% até 197 ms · pior 197 ms · ≥100 ms: 3 · ≥250 ms: 0
+[medidor] t=119 s · visão equipamentos · respostas 11 · espera média 82 ms · 95% até 353 ms · pior 353 ms · ≥100 ms: 3 · ≥250 ms: 2
+[medidor] acessibilidade · leitor de voz desligado · controle por botão desligado · bibliotecas de acessibilidade carregadas: AXCoreUtilities, AccessibilitySettingsLoader, AccessibilityUtilities, AXRuntime, UIAccessibility
+[medidor] troca equipamentos→geral · voltou a responder em 273 ms · pior espera no caminho 254 ms
+[medidor] t=120 s · visão geral · respostas 15 · espera média 56 ms · 95% até 254 ms · pior 254 ms · ≥100 ms: 4 · ≥250 ms: 1
+[medidor] t=121 s · visão geral · respostas 21 · espera média 41 ms · 95% até 74 ms · pior 77 ms · ≥100 ms: 0 · ≥250 ms: 0
+[medidor] t=122 s · visão geral · respostas 21 · espera média 38 ms · 95% até 73 ms · pior 73 ms · ≥100 ms: 0 · ≥250 ms: 0
+[medidor] t=123 s · visão geral · respostas 20 · espera média 40 ms · 95% até 74 ms · pior 74 ms · ≥100 ms: 0 · ≥250 ms: 0
+[medidor] t=124 s · visão geral · respostas 20 · espera média 41 ms · 95% até 72 ms · pior 72 ms · ≥100 ms: 0 · ≥250 ms: 0
+[medidor] t=125 s · visão geral · respostas 20 · espera média 41 ms · 95% até 72 ms · pior 72 ms · ≥100 ms: 0 · ≥250 ms: 0
+[medidor] t=126 s · visão geral · respostas 20 · espera média 41 ms · 95% até 73 ms · pior 73 ms · ≥100 ms: 0 · ≥250 ms: 0
+[medidor] t=127 s · visão geral · respostas 20 · espera média 41 ms · 95% até 72 ms · pior 72 ms · ≥100 ms: 0 · ≥250 ms: 0
+[medidor] t=128 s · visão geral · respostas 20 · espera média 41 ms · 95% até 72 ms · pior 72 ms · ≥100 ms: 0 · ≥250 ms: 0
+[medidor] t=129 s · visão geral · respostas 20 · espera média 42 ms · 95% até 77 ms · pior 77 ms · ≥100 ms: 0 · ≥250 ms: 0
+[medidor] acessibilidade · leitor de voz desligado · controle por botão desligado · bibliotecas de acessibilidade carregadas: AXCoreUtilities, AccessibilitySettingsLoader, AccessibilityUtilities, AXRuntime, UIAccessibility
+[medidor] troca geral→frenagem · voltou a responder em 114 ms · pior espera no caminho 56 ms
+[medidor] t=130 s · visão frenagem · respostas 31 · espera média 18 ms · 95% até 77 ms · pior 88 ms · ≥100 ms: 0 · ≥250 ms: 0
+[medidor] t=131 s · visão frenagem · respostas 47 · espera média 4 ms · 95% até 22 ms · pior 22 ms · ≥100 ms: 0 · ≥250 ms: 0
+[medidor] t=133 s · visão frenagem · respostas 50 · espera média 3 ms · 95% até 16 ms · pior 19 ms · ≥100 ms: 0 · ≥250 ms: 0
+[medidor] t=134 s · visão frenagem · respostas 46 · espera média 5 ms · 95% até 22 ms · pior 22 ms · ≥100 ms: 0 · ≥250 ms: 0
+[medidor] t=135 s · visão frenagem · respostas 41 · espera média 5 ms · 95% até 21 ms · pior 22 ms · ≥100 ms: 0 · ≥250 ms: 0
+[medidor] t=136 s · visão frenagem · respostas 41 · espera média 5 ms · 95% até 21 ms · pior 22 ms · ≥100 ms: 0 · ≥250 ms: 0
+[medidor] t=137 s · visão frenagem · respostas 45 · espera média 5 ms · 95% até 21 ms · pior 22 ms · ≥100 ms: 0 · ≥250 ms: 0
+[medidor] t=138 s · visão frenagem · respostas 45 · espera média 5 ms · 95% até 21 ms · pior 22 ms · ≥100 ms: 0 · ≥250 ms: 0
+[medidor] t=139 s · visão frenagem · respostas 44 · espera média 5 ms · 95% até 22 ms · pior 23 ms · ≥100 ms: 0 · ≥250 ms: 0
+App terminated due to signal 15.
+# fim 13:10:15 · linhas do medidor: 164

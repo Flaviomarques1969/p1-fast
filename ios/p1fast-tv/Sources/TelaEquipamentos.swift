@@ -1241,8 +1241,10 @@ struct TelaEquipamentos: View {
                 RadialGradient(colors: [Color(red: 0x10 / 255, green: 0x18 / 255, blue: 0x26 / 255), Color(red: 7 / 255, green: 10 / 255, blue: 17 / 255),
                                         CorEq.fundo],
                                center: UnitPoint(x: 0.5, y: 0.62), startRadius: 0, endRadius: g.size.width * 0.62)
-                PalcoCelta(diretor: d)
-                RotulosEquipamentos(d: d, pacote: p, k: k, tamanho: g.size)
+                // 22/11 item A (painel p1fast-desempenho-appletv-1241): o 3D, os rótulos e (abaixo) o cartão e a força G NÃO têm
+                // botão — saem da descrição para leitor de voz; as barras de vista/camada e a lista (botões) ficam como estão
+                PalcoCelta(diretor: d).accessibilityHidden(true)
+                RotulosEquipamentos(d: d, pacote: p, k: k, tamanho: g.size).accessibilityHidden(true)
                 barra(k) {
                     ForEach(d.indice?.vistas.map(\.id) ?? [], id: \.self) { id in
                         botaoBarra(d.indice?.vistas.first { $0.id == id }?.nome ?? id, ligado: d.vista == id, alvo: .vista(id), k: k) { d.irVista(id) }
@@ -1285,6 +1287,7 @@ struct TelaEquipamentos: View {
                     }
                     .padding(12 * k)
                 }
+                .accessibilityHidden(true)
             }
             .coordinateSpace(name: PorCimaDoPalco.espaco)
             .onPreferenceChange(PorCimaDoPalco.self) { r in porCima = r }
