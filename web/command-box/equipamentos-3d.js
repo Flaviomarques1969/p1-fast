@@ -157,18 +157,19 @@ const ESTILO = `
 .eq-rotulos line.apagado{opacity:.25;}
 .eq-mk{color:rgba(245,240,224,.62);} .eq-mk.est-ok{color:#6BCF6B;} .eq-mk.est-parado{color:#FFB347;} .eq-mk.est-fora{color:rgba(245,240,224,.40);}
 .eq-mk .h{fill:rgba(3,5,9,.62);} .eq-mk .a{fill:none;stroke:currentColor;stroke-width:2;} .eq-mk .n{fill:currentColor;}
-.eq-mk.est-fora .n{fill:none;} .eq-mk.sel .a{stroke:#D4AF37;stroke-width:2.4;} .eq-mk.apagado{opacity:.25;}
-.eq-mk.aj .h{stroke:rgba(212,175,55,.55);stroke-width:1;stroke-dasharray:2 3;}
-.eq-mk.arr .a{stroke:#F0DCA0;stroke-width:2.6;}
+.eq-mk.est-fora .n{fill:none;} .eq-mk.sel .a{stroke-width:2.4;} .eq-mk.apagado{opacity:.25;}
+.eq-mk.aj .h{stroke:currentColor;stroke-opacity:.55;stroke-width:1;stroke-dasharray:2 3;}
+.eq-mk.arr .a{stroke-width:2.8;}
 .eq-rot.est-fora{opacity:.62;} .eq-rot.est-parado{border-color:rgba(255,179,71,.55);}
 .eq-rot:hover{border-color:rgba(212,175,55,.55);}
-/* escolhido (22/11): linha grossa e cheia com brilho dourado, alvo maior com anel dourado pulsando; os outros esmaecem */
+/* escolhido (22/11): linha grossa e cheia com brilho dourado, alvo maior com anel pulsando NA COR DO STATUS (22/11 20h4x:
+   a bolinha nunca fica dourada); os outros esmaecem */
 .eq-rotulos line.sel{stroke-width:2.8;stroke-dasharray:none;filter:drop-shadow(0 0 3px rgba(212,175,55,.85));}
 .eq-rotulos line.sel.est-ok{stroke:#6BCF6B;} .eq-rotulos line.sel.est-parado{stroke:#FFB347;}
 .eq-rotulos line.sel.est-aguardando{stroke:rgba(245,240,224,.92);} .eq-rotulos line.sel.est-fora{stroke:rgba(245,240,224,.72);}
 .eq-rotulos line.esm{opacity:.22;}
-.eq-mk .p{fill:none;stroke:#D4AF37;stroke-width:1.6;opacity:0;transform-box:fill-box;transform-origin:center;}
-.eq-mk.sel .h{fill:rgba(3,5,9,.78);} .eq-mk.sel .n{fill:#F0DCA0;}
+.eq-mk .p{fill:none;stroke:currentColor;stroke-width:1.6;opacity:0;transform-box:fill-box;transform-origin:center;}
+.eq-mk.sel .h{fill:rgba(3,5,9,.78);}
 .eq-mk.sel .p{animation:eqPulso 1.5s ease-out infinite;}
 @keyframes eqPulso{0%{opacity:.95;transform:scale(1);}100%{opacity:0;transform:scale(2.3);}}
 .eq-mk.esm{opacity:.35;}
@@ -579,7 +580,7 @@ function montar(THREE, win) {
   const pontos = {};      // id → { base, pts:[Vector3], marcas:[{brilho}], mk:[<g>], lns:[<line>], rot }
   const pontosGrupo = new THREE.Group(); celta.corpo.add(pontosGrupo);
   const fluxoGrupo = new THREE.Group(); celta.corpo.add(fluxoGrupo);
-  const mira = new THREE.Sprite(new THREE.SpriteMaterial({ map: TX.mira, color: 0xd4af37, transparent: true, depthTest: false, depthWrite: false }));
+  const mira = new THREE.Sprite(new THREE.SpriteMaterial({ map: TX.mira, color: CORES.aguardando, transparent: true, depthTest: false, depthWrite: false }));
   mira.scale.set(0.2, 0.2, 1); mira.renderOrder = 30; mira.visible = false; pontosGrupo.add(mira);
   const NS = 'http://www.w3.org/2000/svg';
   const linhasG = doc.createElementNS(NS, 'g'), alvosG = doc.createElementNS(NS, 'g');
@@ -1029,7 +1030,12 @@ function montar(THREE, win) {
     }
     const pSel = est.sel && pontos[est.sel];
     mira.visible = !!pSel;
-    if (pSel) { mira.position.copy(pSel.pts[0]); mira.scale.setScalar(0.17 + 0.03 * pulso); mira.material.rotation = t / 1600; }
+    if (pSel) {
+      // a mira do escolhido na cor do status dele (22/11 20h4x), como o alvo e o brilho
+      const itSel = pac && pac.itens.find((x) => x.id === est.sel);
+      mira.material.color.setHex(CORES[itSel ? itSel.estado : 'aguardando'] ?? CORES.aguardando);
+      mira.position.copy(pSel.pts[0]); mira.scale.setScalar(0.17 + 0.03 * pulso); mira.material.rotation = t / 1600;
+    }
     // fluxo
     fluxoGrupo.visible = !!est.camadas.dados;
     if (pac && est.camadas.dados) {

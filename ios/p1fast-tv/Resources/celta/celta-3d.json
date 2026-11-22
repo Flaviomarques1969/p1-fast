@@ -3,7 +3,7 @@
  "gerado": "ios/p1fast-tv/tools/exportar-celta.mjs — não editar à mão",
  "fonte": {
   "web/command-box/celta-3d.js": "17414edb00459b198b82039a1406f11c1c6c9ee9182fcaf3bbf57acb390551db",
-  "web/command-box/equipamentos-3d.js": "ecff9d73da688cae22f71283af372ea6e7cb8230ed071d2223c5b6de587286a1",
+  "web/command-box/equipamentos-3d.js": "7aa9695c719955f2be09a924da8ea9e749af0d1f8e5853cdeda503b2b2f897f8",
   "vendor/three/three.min.js": "9274bbcec8d96168626c732b5d31c775aa8cfb7eaa0599bec0c175908a2c1ce2"
  },
  "eixos": "x para a frente, y para cima, z para a direita do carro; metros; origem no chão, no meio do entre-eixos",

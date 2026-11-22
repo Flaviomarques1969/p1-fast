@@ -616,6 +616,29 @@ console.log('8. placas automáticas nas 7 vistas (web e app) e destaque do escol
     && /let itens = pacote\.itens\.sorted \{ a, b in \(a\.id == d\.sel \? 1 : 0\) < \(b\.id == d\.sel \? 1 : 0\) \}/.test(tl);
   t('app: o MESMO destaque (linha 2,8 com brilho dourado, alvo 1,45× com anel pulsando, outros .22/.35/.5, escolhido por cima)', appDestaque(tela));
   t('controle: app sem o alvo maior do escolhido REPROVA', !appDestaque(tela.replace('.scaleEffect(sel ? 1.45 : 1)', '.scaleEffect(1)')));
+  // alvo SEMPRE na cor do status (Flávio 22/11 20h4x: «a bolinha [...] deixa ela nas cores do status dela»): nenhum dourado no
+  // alvo (anel, miolo, pulso, halo do Ajustar, arrastando) nem na mira 3D do escolhido — web e app. A régua lê TODAS as regras
+  // .eq-mk do CSS e o corpo inteiro do AlvoSensor (fonte), e exige achar as peças (vazio = REPROVA, não verde por cegueira).
+  const OURO = /#D4AF37|#F0DCA0|212,\s*175,\s*55|240,\s*220,\s*160|0xd4af37|Cor\.ouro|CorEq\.ouro|0\.8314, 0\.6863, 0\.2157/i;
+  const regrasMk = (x) => x.match(/\.eq-mk[^{]*\{[^}]*\}/g) || [];
+  const corpoAlvo = (tl) => { const i = tl.indexOf('struct AlvoSensor: View'); return i < 0 ? '' : tl.slice(i, tl.indexOf('\n}\n', i)); };
+  const webAlvoStatus = (x) => { const r = regrasMk(x); return r.length >= 10 && r.every((q) => !OURO.test(q))
+    && r.some((q) => /^\.eq-mk \.p\{[^}]*stroke:currentColor/.test(q)) && r.some((q) => /^\.eq-mk \.a\{[^}]*stroke:currentColor/.test(q))
+    && r.some((q) => /^\.eq-mk \.n\{fill:currentColor;\}/.test(q))
+    && /mira\.material\.color\.setHex\(CORES\[itSel \? itSel\.estado : 'aguardando'\]/.test(x) && !/map: TX\.mira, color: 0xd4af37/i.test(x); };
+  const appAlvoStatus = (tl) => { const c = corpoAlvo(tl); return c.length > 200 && !OURO.test(c)
+    && /Circle\(\)\.stroke\(cor, lineWidth: 1\.6 \* k\)/.test(c) && /Circle\(\)\.stroke\(cor, lineWidth: \(sel \? 2\.4 : 2\) \* k\)/.test(c)
+    && /Circle\(\)\.fill\(cor\)\.frame\(width: 5\.2 \* k/.test(c)
+    && /miraPlano\.geometry\?\.firstMaterial\?\.multiply\.contents = Self\.corLinear\(ind\.cores\[e\]/.test(tl)
+    && !/plano\(tx\["mira"\], cor: Self\.corLinear\(\[0\.8314, 0\.6863, 0\.2157\]\)/.test(tl); };
+  t('web: o alvo de cada sensor (anel, miolo, pulso, halo, arrastando) e a mira 3D do escolhido na cor do status, sem dourado (' + regrasMk(desenho).length + ' regras .eq-mk lidas)', webAlvoStatus(desenho));
+  t('controle: web com o anel dourado do escolhido de antes REPROVA', !webAlvoStatus(desenho.replace('.eq-mk.sel .a{stroke-width:2.4;}', '.eq-mk.sel .a{stroke:#D4AF37;stroke-width:2.4;}'))
+    && !webAlvoStatus(desenho.replace('.eq-mk.sel .h{fill:rgba(3,5,9,.78);}', '.eq-mk.sel .h{fill:rgba(3,5,9,.78);} .eq-mk.sel .n{fill:#F0DCA0;}'))
+    && !webAlvoStatus(desenho.replace(/mira\.material\.color\.setHex\([^;]*;/, '')) && !webAlvoStatus(''));
+  t('app: o MESMO alvo na cor do status (anel, miolo e pulso do escolhido) e a mira 3D na cor do estado do escolhido', appAlvoStatus(tela));
+  t('controle: app com o anel/miolo dourado de antes REPROVA', !appAlvoStatus(tela.replace('Circle().stroke(cor, lineWidth: (sel ? 2.4 : 2) * k)', 'Circle().stroke(sel ? Cor.ouro : cor, lineWidth: (sel ? 2.4 : 2) * k)'))
+    && !appAlvoStatus(tela.replace('Circle().fill(cor).frame(width: 5.2 * k', 'Circle().fill(sel ? CorEq.ouro1 : cor).frame(width: 5.2 * k'))
+    && !appAlvoStatus(tela.replace('struct AlvoSensor: View', 'struct OutroAlvo: View')));
   // lista à direita justa (22/11, 15º equipamento): vão 2 e espaço interno 3 na web e no app — medido: com o vão 3 e o espaço 6
   // de antes, a lista da web pedia 708 de altura para 618 de lugar (1920×1080) e o app cortava «Posição do volante» e «Câmbio»
   const webListaJusta = (x) => /\.eq-lista\{display:flex;flex-direction:column;gap:2px;min-height:0;overflow:hidden;\}/.test(x)

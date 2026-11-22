@@ -146,6 +146,7 @@ final class DiretorEquipamentos: ObservableObject {
     private var tx: [String: CGImage] = [:]
     private var ultimoFluxo = ""
     private var ultimoEstado: [String: String] = [:]
+    private var miraEstado = ""   // estado cuja cor a mira do escolhido está mostrando (22/11 20h4x: mira na cor do status)
 
     // câmera
     private var camPos = SIMD3<Float>(4.3, 2.05, -4.55), camAlvo = SIMD3<Float>(0.05, 0.55, 0)
@@ -341,7 +342,9 @@ final class DiretorEquipamentos: ObservableObject {
         corpo.addChildNode(pontosGrupo)
         corpo.addChildNode(fluxoGrupo)
         mira.constraints = [SCNBillboardConstraint()]
-        miraPlano.geometry = plano(tx["mira"], cor: Self.corLinear([0.8314, 0.6863, 0.2157]), aditivo: false, ordem: 30)
+        // a cor da mira acompanha o status do escolhido (quadro(): miraEstado); nasce na cor de «aguardando dado»
+        miraPlano.geometry = plano(tx["mira"], cor: Self.corLinear(ind.cores["aguardando"] ?? [0.6, 0.64, 0.68]), aditivo: false, ordem: 30)
+        miraEstado = "aguardando"
         mira.addChildNode(miraPlano)
         mira.isHidden = true
         pontosGrupo.addChildNode(mira)
@@ -943,6 +946,12 @@ final class DiretorEquipamentos: ObservableObject {
             }
         }
         if let s = sel, let p = pontos[s] {
+            // a mira do escolhido na cor do status dele (22/11 20h4x), como o alvo e o brilho — nunca dourada
+            let e = pac?.itens.first(where: { $0.id == s })?.estado ?? "aguardando"
+            if e != miraEstado {
+                miraEstado = e
+                miraPlano.geometry?.firstMaterial?.multiply.contents = Self.corLinear(ind.cores[e] ?? ind.cores["aguardando"] ?? [0.6, 0.64, 0.68])
+            }
             mira.isHidden = false
             mira.simdPosition = p.pts[0]
             mira.simdScale = SIMD3(repeating: 0.17 + 0.03 * pulso)
@@ -1829,7 +1838,7 @@ extension View {
 /// Placas em volta do carro (22/11, «organizar as placas para em qualquer visão elas não atrapalharem»): o LUGAR de cada uma
 /// vem pronto do diretor (P1TV.arrumarPlacas = web/command-box/placas-equipamentos.js, a mesma conta da web). O ALVO de cada
 /// sensor aparece sempre, ligado à placa por uma linha na cor do status. O ESCOLHIDO (22/11, «deixa mais forte a linha e a
-/// bolinha onde está»): linha grossa e cheia com brilho dourado, alvo 1,45× com anel dourado pulsando, placa de borda dourada;
+/// bolinha onde está»): linha grossa e cheia com brilho dourado, alvo 1,45× com anel pulsando na cor do status, placa de borda dourada;
 /// os outros esmaecem — o mesmo desenho da web (.sel / .esm de equipamentos-3d.js).
 struct RotulosEquipamentos: View {
     @ObservedObject var d: DiretorEquipamentos
@@ -1916,7 +1925,9 @@ struct RotulosEquipamentos: View {
 }
 
 /// Alvo do sensor (o .eq-mk da web): fundo escuro, anel na cor do status, miolo cheio (vazado quando não há leitura).
-/// O escolhido (22/11): 1,45× maior, anel dourado, miolo claro e um anel dourado que pulsa para fora (eqPulso da web, 1,5 s).
+/// O escolhido (22/11): 1,45× maior, anel mais grosso e um anel que pulsa para fora (eqPulso da web, 1,5 s).
+/// SEMPRE NA COR DO STATUS (Flávio 22/11 20h4x: «a bolinha [...] deixa ela nas cores do status dela»): anel, miolo e pulso
+/// do escolhido também — nunca dourado.
 struct AlvoSensor: View {
     let estado: String
     let sel: Bool
@@ -1927,13 +1938,13 @@ struct AlvoSensor: View {
             if sel {
                 TimelineView(.animation(minimumInterval: 1 / 30)) { tl in
                     let f = CGFloat(tl.date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: 1.5) / 1.5)
-                    Circle().stroke(Cor.ouro, lineWidth: 1.6 * k).frame(width: 13 * k, height: 13 * k)
+                    Circle().stroke(cor, lineWidth: 1.6 * k).frame(width: 13 * k, height: 13 * k)
                         .scaleEffect(1 + 1.3 * f).opacity(0.95 * (1 - f))
                 }
             }
             Circle().fill(Color(red: 3 / 255, green: 5 / 255, blue: 9 / 255).opacity(sel ? 0.78 : 0.62)).frame(width: 22 * k, height: 22 * k)
-            Circle().stroke(sel ? Cor.ouro : cor, lineWidth: (sel ? 2.4 : 2) * k).frame(width: 13 * k, height: 13 * k)
-            if estado != "fora" { Circle().fill(sel ? CorEq.ouro1 : cor).frame(width: 5.2 * k, height: 5.2 * k) }
+            Circle().stroke(cor, lineWidth: (sel ? 2.4 : 2) * k).frame(width: 13 * k, height: 13 * k)
+            if estado != "fora" { Circle().fill(cor).frame(width: 5.2 * k, height: 5.2 * k) }
         }
         .scaleEffect(sel ? 1.45 : 1)
     }
