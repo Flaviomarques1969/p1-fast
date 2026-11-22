@@ -793,3 +793,8 @@ Correção: fetch('/web/command-box/layout-ponto-ideal.json') por extenso + catr
 ## 2026-11-22 · CONDUTA · chat (FT470 × FTCAN 2.0) · afirmei fato a partir do resumo de uma busca
 - ERRO: escrevi ao Flávio «uma revista técnica diz que a FT470 também fala FTCAN 2.0» lendo só o resumo do buscador; o revisor abriu a fonte: a revista cita FTCAN 2.0 na parte da FT700. Mesmo erro na 1ª versão da análise («injeção por marcha», que o guia rápido não diz).
 - LIÇÃO: dado de hardware que decide compra (adaptador) ou recomendação só vai ao Flávio depois de ler a fonte, não o resumo da busca. Corrigido na análise, no guia da memória e dito a ele no chat de 22/11.
+
+## 2026-11-22 · CÓDIGO · ios/p1fast-tv/Sources/TelaMotor.swift (MostradorVision) · ponta da escala «0,7» aparecia «0.7»
+- ERRO: o rótulo das pontas começava em 1,5R + 12 com R tirado de (altura − 24) / 1,5 → a linha de base caía na borda do Canvas (128) e a cauda da vírgula era cortada. 1º diagnóstico (Text(verbatim:)) foi palpite sem prova e não mudou nada (Text com String já é literal).
+- CORREÇÃO: reserva 24 → 30 (R menor 4 pt). Prova: log do app (NSLog numa cópia) mostrou o texto «0,7» certo; medição de pixels antes (separador 2×3 px, sem cauda) × depois (cauda de 6 linhas); catraca tv-visoes «a linha das pontas cabe inteira» com controle (reserva 24 reprova).
+- LIÇÃO: texto errado na foto → primeiro LER o texto entregue (log) e medir o desenho; só depois mexer na formatação. Canvas corta o que passa da borda sem aviso.

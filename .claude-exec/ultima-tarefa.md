@@ -656,3 +656,12 @@ ver por que (parâmetro visao=motor? tela inicial?), roteiro scratchpad b5f43e44
   cérebro (cerebro-tv-visoes.js, cerebro-tv-equipamentos.js), cloud-bridge.js e parte da ficha — o resto da obra (7 arquivos) segue sem commit ✔;
   servidor 8765 no ar ✔; emissor de TESTE já acabou (1900 amostras). Cópia do app do iPhone (ios/p1fast-ios/…/cloud-bridge.js) já era
   diferente da web antes (catraca gps-fonte-unica no ramo PENDENTE) → não mexo nela.
+### 22/11 16:3x–16:4x · pontas da escala com vírgula · TV web sem esperar GPS · milhar
+- «0.7» no app: o texto era «0,7» (NSLog numa cópia, scratchpad copia-log) — a cauda da vírgula era CORTADA pela borda do Canvas
+  (medir-glifo/medir-lum: separador 2×3 px, sem cauda). TelaMotor: reserva (altura − 24) → (altura − 30). Simulador: foto app-vision-6.png,
+  cauda da vírgula visível; «0,7», «1,3», «2,5». Registro de correções anotado (o Text(verbatim:) foi palpite, sem efeito).
+- TV web 0 cartões: pintar() punha «Aguardando o carro» em toda visão sem GPS (o emissor manda só amostra do motor). Vision agora desenha sem
+  esperar o GPS, como o app (o cérebro já aceita snap nulo). Pontas 9 px → 13 px (SVG 116 → 122, cabe a vírgula), milhar numMilBR (5.625 rpm).
+  Chrome de prova: 12 cartões, marcha, 0 erros; pontas «0,7@119/122» (fotos web-vision-2.png).
+- Catraca tv-visoes 144/0 (9 provas novas, 4 controles reprovam o de antes); ponto-ideal 114/0; arquitetura 73/0; smoke:tv-app saída 0
+  (16:45–16:46). tv-sessao-nova 21/2 = as MESMAS 2 falhas de régua velha (procura criarFreadasDaSessao; a página usa criarFrenagemDaSessao), fora da obra.

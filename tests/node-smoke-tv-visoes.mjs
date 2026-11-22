@@ -186,6 +186,48 @@ t('transmitindo: última amostra há menos de SEM_AMOSTRA_MS (régua da Telemetr
   const semDoc = CANAIS_MOTOR.concat([CANAL_MARCHA]).map(c => c.chave).filter(k => !contrato.includes('`' + k + '`'));
   t('contrato (docs/CONTRATO_DADOS.md) cita todo canal que a Vision lê', semDoc.length === 0, semDoc);
 }
+// desenho da Vision (22/11, fotos do simulador e do Chrome de prova): (a) as pontas da escala cabem INTEIRAS no quadro do mostrador
+// — com a linha de base na borda, a cauda da vírgula era cortada e «0,7» aparecia «0.7» (o texto vinha certo: log do app);
+// (b) a TV web desenha a Vision sem esperar o GPS, como o app (o dado da FuelTech vem pela amostra do motor);
+// (c) pontas em letra de TV (≥ 13; 9 px sumia) e números com ponto de milhar (5.625 rpm), como o app. As contas saem da FONTE.
+{
+  const motorSw = readFileSync(new URL('../ios/p1fast-tv/Sources/TelaMotor.swift', import.meta.url), 'utf8');
+  const tvWebV = readFileSync(new URL('../_design-reference/mockup-command-box-vista-piloto.html', import.meta.url), 'utf8');
+  // app: R = (altura do Canvas − reserva) / 1,5; o rótulo começa em cy + R/2 + 6 = 1,5R + 12 e a linha de 13 pt ocupa ~1,2 × 13
+  const cabeApp = (sw) => {
+    const H = +((sw.match(/Canvas \{ ctx, tam in desenhar\(ctx, tam\) \}\s*\.frame\(height: (\d+)\)/) || [])[1]);
+    const res = +((sw.match(/\(tam\.height - (\d+)\) \/ 1\.5\)/) || [])[1]);
+    const fonte = +((sw.match(/Text\(verbatim: rotuloEscala\(c\.min\)\)\.font\(\.system\(size: (\d+)\)\)/) || [])[1]);
+    const fim = 1.5 * ((H - res) / 1.5) + 12 + 1.2 * fonte;
+    return { ok: H > 0 && res > 0 && fonte >= 13 && /cy = R \+ 6\b/.test(sw) && /let yPonta = cy \+ R \* 0\.5 \+ 6,/.test(sw) && fim <= H, H, res, fonte, fim };
+  };
+  const a1 = cabeApp(motorSw);
+  t('app: a linha das pontas da escala cabe inteira no mostrador (com a descida da vírgula)', a1.ok, a1);
+  t('controle: com a reserva de antes (24) a régua reprova', !cabeApp(motorSw.replace(/\(tam\.height - \d+\) \/ 1\.5\)/, '(tam.height - 24) / 1.5)')).ok);
+  // web: baseline = cy + R/2 + deslocamento; descida ~0,25 × letra; tem de caber na altura do SVG
+  const cabeWeb = (h) => {
+    const g = h.match(/function svgVision\(c, vivo\)\{\s*var W = \d+, R = (\d+), cx = \d+, cy = (\d+)/) || [];
+    const alt = +((h.match(/<svg width="' \+ W \+ '" height="(\d+)" viewBox="0 0 ' \+ W \+ ' (\d+)"/) || [])[1]);
+    const desl = +((h.match(/y="' \+ f1\(e0\[1\] \+ (\d+)\) \+ '" text-anchor="middle" font-size="(\d+)"/) || [])[1]);
+    const fonte = +((h.match(/y="' \+ f1\(e0\[1\] \+ \d+\) \+ '" text-anchor="middle" font-size="(\d+)"/) || [])[1]);
+    const fim = +g[2] + +g[1] / 2 + desl + 0.25 * fonte;
+    return { ok: alt > 0 && fonte >= 13 && fim <= alt, alt, desl, fonte, fim };
+  };
+  const w1 = cabeWeb(tvWebV);
+  t('TV web: pontas da escala em letra de TV (≥ 13) e inteiras no SVG', w1.ok, w1);
+  t('controle: a TV web de antes (letra 9, SVG 116) reprova', !cabeWeb(tvWebV.replace('height="122" viewBox="0 0 \' + W + \' 122"', 'height="116" viewBox="0 0 \' + W + \' 116"')
+    .replace(/(f1\(e0\[1\] \+ )\d+(\) \+ '" text-anchor="middle" font-size=")\d+/, '$115$29')).ok);
+  const semGps = (h) => /if\(visao === 'motor'\) html = htmlMotor\(snap\);\s*else if\(!snap && visao !== 'ponto'\)/.test(h);
+  t('TV web: a Vision desenha sem esperar o GPS (como o app)', semGps(tvWebV));
+  t('controle: a ordem de antes (espera o GPS) reprova', !semGps(tvWebV.replace("if(visao === 'motor') html = htmlMotor(snap);\n      else if(!snap && visao !== 'ponto')", "if(!snap && visao !== 'ponto')")));
+  // milhar: as funções da TV web rodadas de verdade (extraídas da página)
+  const fn = (nome) => { const i = tvWebV.indexOf('function ' + nome + '('); let d = 0, j = tvWebV.indexOf('{', i); for (; j < tvWebV.length; j++) { if (tvWebV[j] === '{') d++; else if (tvWebV[j] === '}' && --d === 0) break; } return tvWebV.slice(i, j + 1); };
+  const { numBR: nB, numMilBR: nM } = new Function(fn('numBR') + fn('numMilBR') + 'return { numBR, numMilBR };')();
+  t('TV web: milhar como no app (4.467 · −1.234,5 · 0,88 · 8)', nM(4467, 0) === '4.467' && nM(-1234.5, 1) === '−1.234,5' && nM(0.88, 2) === '0,88' && nM(8, 0) === '8',
+    [nM(4467, 0), nM(-1234.5, 1), nM(0.88, 2), nM(8, 0)]);
+  t('controle: sem o milhar a rotação sai «4467»', nB(4467, 0) === '4467');
+  t('TV web: valor e leituras da Vision usam o milhar', /numMilBR\(c\.valor, c\.casas\)/.test(tvWebV) && /numMilBR\(c\.n, 0\) \+ ' leituras'/.test(tvWebV));
+}
 
 // ── 4. suspensão ──
 console.log('4. suspensão (sem sensor de curso: pancadas do G vertical e traseira pelo giro)');

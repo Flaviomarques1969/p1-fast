@@ -10507,6 +10507,12 @@ html,body{
       var f = Math.pow(10, casas), arred = Math.round(v * f) / f, txt = Math.abs(arred).toFixed(casas).replace('.', ',');
       return (arred === 0 ? '' : arred < 0 ? '−' : sinal ? '+' : '') + txt;
     }
+    // com ponto de milhar («4.467»), espelho de numMilBR do app da Apple TV (TelaEquipamentos.swift) — usado na Vision (22/11)
+    function numMilBR(v, casas){
+      var t = numBR(v, casas); if(t === '—') return t;
+      var neg = t.charAt(0) === '−', partes = (neg ? t.slice(1) : t).split(',');
+      return (neg ? '−' : '') + partes[0].replace(/\B(?=(\d{3})+(?!\d))/g, '.') + (partes.length > 1 ? ',' + partes[1] : '');
+    }
     function qtd(n, um, varios){ return n + ' ' + (n === 1 ? um : varios); }
     function tempoVolta(s){
       if(typeof s !== 'number' || !isFinite(s)) return '—';
@@ -11539,14 +11545,16 @@ html,body{
       var f1 = function(n){ return Math.round(n * 10) / 10; };
       var pt = function(fr, r){ var a = (-120 + 240 * fr) * Math.PI / 180; return [f1(cx + r * Math.sin(a)), f1(cy - r * Math.cos(a))]; };
       var arco = function(fa, fb, r){ var p0 = pt(fa, r), p1 = pt(fb, r); return 'M' + p0[0] + ' ' + p0[1] + ' A' + r + ' ' + r + ' 0 ' + ((fb - fa) * 240 > 180 ? 1 : 0) + ' 1 ' + p1[0] + ' ' + p1[1]; };
-      var rot = function(v){ return c.chave === 'rpm' && v >= 1000 ? numBR(v / 1000, 0) + ' mil' : numBR(v, v === Math.round(v) ? 0 : (v * 10 === Math.round(v * 10) ? 1 : 2)); };
-      var svg = '<svg width="' + W + '" height="116" viewBox="0 0 ' + W + ' 116" aria-hidden="true"><path d="' + arco(0, 1, R) + '" fill="none" stroke="rgba(245,240,224,.16)" stroke-width="5" stroke-linecap="round"/>';
+      var rot = function(v){ return c.chave === 'rpm' && v >= 1000 ? numMilBR(v / 1000, 0) + ' mil' : v === Math.round(v) ? numMilBR(v, 0) : numBR(v, v * 10 === Math.round(v * 10) ? 1 : 2); };
+      var svg = '<svg width="' + W + '" height="122" viewBox="0 0 ' + W + ' 122" aria-hidden="true"><path d="' + arco(0, 1, R) + '" fill="none" stroke="rgba(245,240,224,.16)" stroke-width="5" stroke-linecap="round"/>';
       if(c.frac != null && c.frac > 0) svg += '<path d="' + arco(0, Math.max(0.004, c.frac), R) + '" fill="none" stroke="' + cor + '" stroke-width="5" stroke-linecap="round"/>';
       var nT = c.passo > 0 ? Math.max(1, Math.min(20, Math.round((c.max - c.min) / c.passo))) : 10;
       for(var i = 0; i <= nT; i++){ var a = pt(i / nT, R - 9), b = pt(i / nT, R - 14); svg += '<line x1="' + a[0] + '" y1="' + a[1] + '" x2="' + b[0] + '" y2="' + b[1] + '" stroke="rgba(245,240,224,.30)" stroke-width="1"/>'; }
-      var e0 = pt(0, R), e1 = pt(1, R);   // pontas da escala logo ABAIXO das pontas do arco (como no app)
-      svg += '<text x="' + e0[0] + '" y="' + f1(e0[1] + 15) + '" text-anchor="middle" font-size="9" fill="rgba(245,240,224,.38)">' + rot(c.min) + '</text>' +
-        '<text x="' + e1[0] + '" y="' + f1(e1[1] + 15) + '" text-anchor="middle" font-size="9" fill="rgba(245,240,224,.38)">' + rot(c.max) + '</text>';
+      // pontas da escala logo ABAIXO das pontas do arco, em 13 px como no app (22/11: 9 px sumia na TV); o quadro tem 122 de altura
+      // para a linha do rótulo caber INTEIRA, com a descida da vírgula (no app, a vírgula cortada virava «0.7»)
+      var e0 = pt(0, R), e1 = pt(1, R);
+      svg += '<text x="' + e0[0] + '" y="' + f1(e0[1] + 17) + '" text-anchor="middle" font-size="13" fill="rgba(245,240,224,.45)">' + rot(c.min) + '</text>' +
+        '<text x="' + e1[0] + '" y="' + f1(e1[1] + 17) + '" text-anchor="middle" font-size="13" fill="rgba(245,240,224,.45)">' + rot(c.max) + '</text>';
       if(c.frac != null){ var n = pt(c.frac, R - 6); svg += '<line x1="' + cx + '" y1="' + cy + '" x2="' + n[0] + '" y2="' + n[1] + '" stroke="' + (vivo ? '#F5F0E0' : 'rgba(245,240,224,.38)') + '" stroke-width="2" stroke-linecap="round"/><circle cx="' + cx + '" cy="' + cy + '" r="4" fill="' + cor + '"/>'; }
       return svg + '</svg>';
     }
@@ -11560,8 +11568,8 @@ html,body{
         (replay ? ' No replay a TV não ouve o canal: só a gravação do GPS e do G.' : '') + '</div>';
       h += '<div class="tvv-canais tvv-vision">' + M.canais.map(function(c){
         return '<div class="tvv-canal" data-tvv-canal="' + esc(c.chave) + '"><div class="tvv-rot">' + esc(c.nome) + '</div>' + svgVision(c, M.vivo) +
-          '<div class="val' + (c.valor != null && !M.vivo ? ' tvv-fraco' : '') + '">' + (c.valor == null ? '—' : numBR(c.valor, c.casas)) + (c.unidade ? '<small>' + esc(c.unidade) + '</small>' : '') + '</div>' +
-          '<div class="tvv-nota">' + (c.n ? c.n + ' leituras' : 'sem leitura') + '</div></div>';
+          '<div class="val' + (c.valor != null && !M.vivo ? ' tvv-fraco' : '') + '">' + (c.valor == null ? '—' : numMilBR(c.valor, c.casas)) + (c.unidade ? '<small>' + esc(c.unidade) + '</small>' : '') + '</div>' +
+          '<div class="tvv-nota">' + (c.n ? numMilBR(c.n, 0) + ' leituras' : 'sem leitura') + '</div></div>';
       }).join('') + '</div>';
       h += '<div class="tvv-duas tvv-vision-pe"><div><div class="tvv-rot">Marcha</div><div class="tvv-marcha' + (M.marcha.valor != null && !M.vivo ? ' tvv-fraco' : '') + '">' +
         (M.marcha.valor == null ? '—' : Math.round(M.marcha.valor)) + '</div><div class="tvv-nota">' + (M.marcha.n ? 'pela central' : 'sem leitura') + '</div></div>';
@@ -11650,10 +11658,12 @@ html,body{
       if(visao === 'equipamentos'){ raiz.classList.remove('tv-visao-frenagem'); pintarEquipamentos(); posicionarSelo(); return; }
       var snap = window.__tvGps && window.__tvGps.ultimo, html;
       // Ponto ideal sem carro (10/11): abre na sessão gravada mais recente (htmlPontoIdeal), não espera o GPS
-      if(!snap && visao !== 'ponto') html = '<div class="tvv-vazio"><div class="g">Aguardando o carro.</div><div class="p">A visão aparece quando o primeiro ponto do GPS chega.</div></div>';
+      // Vision (22/11): o dado da FuelTech chega pela amostra do motor, não pelo GPS — desenha sem esperar o GPS, igual ao app da
+      // Apple TV (TelaMotor.swift); sem GPS só as trocas de marcha ficam vazias (no dinamômetro o carro nem anda)
+      if(visao === 'motor') html = htmlMotor(snap);
+      else if(!snap && visao !== 'ponto') html = '<div class="tvv-vazio"><div class="g">Aguardando o carro.</div><div class="p">A visão aparece quando o primeiro ponto do GPS chega.</div></div>';
       else if(visao === 'frenagem') html = htmlFrenagem(snap);
       else if(visao === 'ponto') html = htmlPontoIdeal(snap);
-      else if(visao === 'motor') html = htmlMotor(snap);
       else html = htmlSuspensao(snap);
       html = '<div data-tvv-visao="' + visao + '" style="height:100%">' + html + '</div>';
       if(forcar || html !== ultimoHtml){ ultimoHtml = html; painel.innerHTML = html; if(visao === 'ponto') ajustarMapa(); }
