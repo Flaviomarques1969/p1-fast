@@ -811,7 +811,7 @@ struct MapaGeral: View {
     }
 
     /// enquadramento do modo TV (viewBoxTv, «meet»); sem ele, a pista girada com margem (como a etapa 1)
-    private func enquadramento(_ pista: Pista) -> (Double, Double, Double, Double) {
+    private static func enquadramento(_ pista: Pista) -> (Double, Double, Double, Double) {
         if let vb = pista.viewBoxTv, vb.count == 4 { return (vb[0], vb[1], vb[2], vb[3]) }
         let g = pista.pontos.filter { $0.count >= 2 }.map { pista.giro.aplicar($0[0], $0[1]) }
         let xs = g.map(\.0), ys = g.map(\.1)
@@ -819,7 +819,7 @@ struct MapaGeral: View {
         return (x0, y0, (xs.max() ?? 1) + 36 - x0, (ys.max() ?? 1) + 36 - y0)
     }
 
-    private func escalaDoGiro(_ giro: Pista.Giro) -> Double {
+    private static func escalaDoGiro(_ giro: Pista.Giro) -> Double {
         giro.matriz.count == 6 ? hypot(giro.matriz[0], giro.matriz[1]) : 1
     }
 
@@ -837,14 +837,25 @@ struct MapaGeral: View {
     }
 
     /// escala e deslocamento do mapa nesta caixa: a mesma conta para a pista e para o carro
-    private func escala(_ pista: Pista, _ tam: CGSize) -> (Double, Double, Double) {
+    private static func escala(_ pista: Pista, _ tam: CGSize) -> (Double, Double, Double) {
         let (x0, y0, w, h) = enquadramento(pista)
         let esc = min(tam.width / w, tam.height / h)
         return (esc, (tam.width - w * esc) / 2 - x0 * esc, (tam.height - h * esc) / 2 - y0 * esc)
     }
 
-    private func desenharCarro(_ ctx: GraphicsContext, _ tam: CGSize, _ pista: Pista, _ x: Double, _ y: Double) {
+    /// 1 unidade do traçado na tela (u) e o ponto do traçado → tela (p): a mesma conta na pista fixa e no rastro por cima
+    private static func projecao(_ pista: Pista, _ tam: CGSize) -> (Double, (Double, Double) -> CGPoint) {
+        let giro = pista.giro
         let (esc, dx, dy) = escala(pista, tam)
+        let u = esc * escalaDoGiro(giro)   // 1 unidade do traçado na tela
+        return (u, { x, y in
+            let (gx, gy) = giro.aplicar(x, y)
+            return CGPoint(x: gx * esc + dx, y: gy * esc + dy)
+        })
+    }
+
+    private func desenharCarro(_ ctx: GraphicsContext, _ tam: CGSize, _ pista: Pista, _ x: Double, _ y: Double) {
+        let (esc, dx, dy) = Self.escala(pista, tam)
         let (gx, gy) = pista.giro.aplicar(x, y)
         let centro = CGPoint(x: gx * esc + dx, y: gy * esc + dy)
         let viva = quadro?.fresco == true
@@ -865,8 +876,8 @@ struct MapaGeral: View {
     private func desenharOuro(_ ctx: GraphicsContext, _ tam: CGSize, _ pista: Pista, _ linha: [[Double]],
                               _ o: Blocos.Posicao.Ouro, _ agora: TimeInterval) {
         let giro = pista.giro
-        let (esc, dx, dy) = escala(pista, tam)
-        let u = esc * escalaDoGiro(giro)
+        let (esc, dx, dy) = Self.escala(pista, tam)
+        let u = esc * Self.escalaDoGiro(giro)
         var trecho = Path()
         for (i, pt) in linha.enumerated() where pt.count >= 2 {
             let (gx, gy) = giro.aplicar(pt[0], pt[1])
@@ -907,16 +918,11 @@ struct MapaGeral: View {
         return max(0, min(entra, sai))
     }
 
-    private func desenhar(_ ctx: GraphicsContext, _ tam: CGSize) {
-        guard let pista, pista.pontos.count > 1 else { return }
-        let giro = pista.giro
-        let (esc, dx, dy) = escala(pista, tam)
-        let escGiro = escalaDoGiro(giro)
-        let u = esc * escGiro   // 1 unidade do traçado na tela
-        func p(_ x: Double, _ y: Double) -> CGPoint {
-            let (gx, gy) = giro.aplicar(x, y)
-            return CGPoint(x: gx * esc + dx, y: gy * esc + dy)
-        }
+    /// A PISTA, que só depende da pista e do tamanho da caixa (camada `PistaFixaGeral`, 22/11 item F): maquete premium,
+    /// tracejado do meio e linha de chegada — o mesmo desenho, na mesma ordem, de antes da separação.
+    static func desenharPistaFixa(_ ctx: GraphicsContext, _ tam: CGSize, _ pista: Pista) {
+        guard pista.pontos.count > 1 else { return }
+        let (u, p) = projecao(pista, tam)
 
         var tracado = Path()
         for (i, pt) in pista.pontos.enumerated() where pt.count >= 2 {
@@ -937,6 +943,12 @@ struct MapaGeral: View {
         var largada = Path()
         for x in [407.0, 423.0] { largada.move(to: p(x, 695)); largada.addLine(to: p(x, 720)) }
         ctx.stroke(largada, with: .color(Cor.ouro), lineWidth: 1.5 * u)
+    }
+
+    /// O que muda a cada quadro, por cima da pista fixa: rastro, cruzes dos ápices e a freada desenhada.
+    private func desenhar(_ ctx: GraphicsContext, _ tam: CGSize) {
+        guard let pista, pista.pontos.count > 1 else { return }
+        let (u, p) = Self.projecao(pista, tam)
 
         // rastro: trechos seguidos da mesma cor viram um traço só
         if let r = quadro?.rastro, r.count > 1 {
@@ -981,8 +993,8 @@ struct MapaGeral: View {
 
     // MARK: maquete premium (as camadas do script «PROPOSTA PREMIUM» do mockup, na mesma ordem)
 
-    private func desenharMaquete(_ ctx: GraphicsContext, _ tracado: Path, _ pista: Pista, _ u: CGFloat,
-                                 _ p: (Double, Double) -> CGPoint, cima: CGPoint, baixo: CGPoint) {
+    private static func desenharMaquete(_ ctx: GraphicsContext, _ tracado: Path, _ pista: Pista, _ u: CGFloat,
+                                        _ p: (Double, Double) -> CGPoint, cima: CGPoint, baixo: CGPoint) {
         func traco(_ w: CGFloat) -> StrokeStyle { StrokeStyle(lineWidth: w * u, lineCap: .round, lineJoin: .round) }
         func descido(_ dy: CGFloat) -> Path { tracado.applying(CGAffineTransform(translationX: 0, y: dy * u)) }
         // 1) sombra larga no chão (traço 44, 14 abaixo, borrão 9) e sombra de contato colada na base (30, 9 abaixo, 2,6)
@@ -1040,6 +1052,16 @@ struct MapaGeral: View {
         return Image(decorative: cg, scale: 1)
     }()
 
+}
+
+/// 22/11 item F (painel p1fast-desempenho-appletv-1241): a pista premium da Visão geral numa camada só dela. Comparável
+/// (`.equatable()` no MapaGeral): enquanto a pista for a mesma, o SwiftUI não refaz o desenho — os 3 borrões da maquete
+/// deixam de rodar a cada quadro do dado (10 por segundo). Muda a pista ou o tamanho da caixa → redesenha, como antes.
+struct PistaFixaGeral: View, Equatable {
+    let pista: Pista
+    var body: some View {
+        Canvas { ctx, tam in MapaGeral.desenharPistaFixa(ctx, tam, pista) }
+    }
 }
 
 /// Fibra de carbono do cartão do mapa premium: fundo #14171D → #0A0C10, trama a ±45° de 3 em 3 (fio claro 2,8% e fio
