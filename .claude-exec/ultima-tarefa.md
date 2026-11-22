@@ -476,3 +476,29 @@ Ponto de parada 22/11 11:56: RETOMAR 1122-1156 (passe /Users/imac/.claude/retoma
 Passe × conferido agora: HEAD 192b0a98f (bate); git status = ficha modificada + pasta obra-desempenho-appletv-20261122 (LEVANTAMENTO-CODIGO.md
 e medir.sh, ambos presentes). Território p1fast-cartao-1122 vivo nesta janela (ttys016, 5 caminhos; cerebro-tv-visoes.js ainda NÃO está nele —
 somar antes do pedido B). Sigo do item 2 do passe: medir no aparelho (pedido A), depois Telemetria (pedido B).
+### 22/11 ~12h33 · PEDIDO B (Telemetria) FEITO E PROVADO, commit cd7029110 · PEDIDO A medido (falta relatório)
+B: nome «Telemetria» (VISOES; título web; app TELEMETRIA ×2 + AguardandoVisao), CAMADAS girar inicial true, forcaG fixa (web: botão
+filtrado + clique ignora; app: Camada.fixa, ForEach filtrado, alternarCamada ignora). Catraca equipamentos 209/0 (seção 10 com 7
+controles), visões 121/0, smoke:arquitetura 72/0, smoke:tv-app 108/108 saída 0; web Chrome de prova (sensores andam 351→353 com
+Girar, parados com Girar desligado, religa; 0 botão forcaG); simulador 8867B2A6 (fotos scratchpad a694ac19…/fotos/sim-telemetria-1/2,
+c1/c2: título TELEMETRIA, botões Rótulos/Dados/Girar, força G na tela, carro girou). Backup _backup-antes-telemetria/ na obra.
+FALTA B: instalar na Apple TV — Release de cópia limpa cd7029110 rodando pela fila (scratchpad a694ac19…/build-release.sh → build-release.txt,
+dd-release); depois devicectl install + launch -visao equipamentos (SÓ depois da 2ª leva de medição acabar).
+A (medição, obra-desempenho-appletv-20261122/): medir.sh e medir2.sh acham a TV pelo NOME «Apple Cinema (4)» (udid/CoreDevice
+falham); xctrace às vezes trava (Suspensão 12:05; simulador 2×) → matar e refazer. ler-trace.py (causas; régua corrigida 2× —
+«render» pegava tudo; acessibilidade separada) · tabela.py (tabela dos resumos/*.json) · .gitignore (traces fora do git; auto-save
+e3d82a3c7 tinha gravado t1.trace/t1-tp.xml/parado-geral.trace — tirados do índice, ficam no disco).
+ACHADOS (fonte: resumos/*.json, python3 tabela.py): replay geral 95,4% principal, 46 travamentos ≥250 ms, 78% árvore de ACESSIBILIDADE;
+replay frenagem 97,3%, 77,1% acessibilidade; parado ≈0% acessibilidade; simulador sem Instruments (sample, scratchpad
+sample-sim-replay-geral.txt) = 0 amostra de acessibilidade e sem AXRuntime/UIAccessibility carregados (na TV estão) → NÃO VERIFICADO
+se é ajuste da TV ou o gravador. Equipamentos parado: 19 travamentos 250–384 ms, só 1.398 de 5.669 ms ocupados dentro deles, espera em
+__psynch_mutexwait dentro de DiretorEquipamentos.quadro (SceneKit MSAA4x + sombra 2048/8). Frenagem parada: thread de fundo
+MotorArquivo (JS no interpretador llint, sem JIT) ~1.000 ms/s até ~35 s após abrir. Parado geral 34,8% (ZStack alinhamento 2.610 ms/20 s).
+Levantamento: cérebro JS na principal 0,5–1,6% e Canvas ~1% = NÃO são gargalo. 2ª leva (rodada-2.txt): tp-parado-suspensao 28,4%,
+tp-parado-inicio gravado (não lido), sys-parado-equipamentos (System Trace 6 s) gravando 12:32:47.
+2ª leva CONCLUÍDA 12:3x (12:33:12 sys parado equipamentos (pid 737): Output file saved as: sys-parado-equ); TV livre para instalar o Release de cd7029110 quando a fila terminar (tarefa de fundo do build-release.sh).
+Ponto de parada 22/11 12:3x: RETOMAR 1122-1233 (passe /Users/imac/.claude/retomadas/20261122-1233-p1fast.md): B pronto (cd7029110), falta instalar na TV; A medido, falta relatório + painel.
+### RETOMADA 1122-1233 (22/11, conversa nova após /clear)
+Passe × conferido agora: HEAD cd7029110 (bate); build-release.txt = BUILD SUCCEEDED + saida 0 (bate; tarefa de fundo terminou saída 0);
+território p1fast-cartao-1122 vivo (8 caminhos). Sigo do item 2 do passe: instalar Release na Apple TV, ler 2 traces, relatório + painel.
+22/11 12:34:54 · B ENTREGUE na Apple TV: Release cópia limpa cd7029110 (BUILD SUCCEEDED, cerebro-tv.js do .app com nome «Telemetria») instalado (devicectl install → installationURL …/6442935B…/p1fast-tv.app) e aberto em -visao equipamentos (Launched application).

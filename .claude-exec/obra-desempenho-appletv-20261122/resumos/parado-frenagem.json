@@ -1,0 +1,214 @@
+{
+ "trace": "parado-frenagem.trace",
+ "duracao_ms": 19990,
+ "cpu_total_ms": 15475,
+ "cpu_total_pct_de_1_nucleo": 77.4,
+ "principal_ms": 1794,
+ "principal_pct_ocupada": 9.0,
+ "threads_top": [
+  [
+   "P1 Fast TV",
+   13305
+  ],
+  [
+   "Main Thread",
+   1794
+  ],
+  [
+   "Heap Helper Thread",
+   256
+  ],
+  [
+   "JavaScriptCore libpas scavenger",
+   119
+  ],
+  [
+   "JSC Heap Collector Thread",
+   1
+  ]
+ ],
+ "maior_trecho_ocupado_ms": 29,
+ "rajadas_por_s": 11.0,
+ "rajada_media_ms": 8.2,
+ "trechos_acima_50ms": 0,
+ "trechos_acima_100ms": 0,
+ "assuntos_principal_ms": [
+  [
+   "SwiftUI: refazer o grafo (comparar o que mudou)",
+   1168
+  ],
+  [
+   "Código das telas (body e cálculos)",
+   224
+  ],
+  [
+   "Textos: reconferir/medir cada texto",
+   124
+  ],
+  [
+   "Cérebro (JS + decodificar)",
+   114
+  ],
+  [
+   "SwiftUI: alinhamento de camadas (ZStack)",
+   86
+  ],
+  [
+   "Outros (sistema)",
+   42
+  ],
+  [
+   "SwiftUI: árvore de acessibilidade",
+   29
+  ],
+  [
+   "SwiftUI: medir e posicionar",
+   7
+  ]
+ ],
+ "funcoes_app_principal_ms": [
+  [
+   "main",
+   1793
+  ],
+  [
+   "<deduplicated_symbol>",
+   175
+  ],
+  [
+   "specialized static MainActor.assumeIsolated<A>(_:file:line:)",
+   159
+  ],
+  [
+   "closure #7 in ModeloTV.ligar(canal:)",
+   159
+  ],
+  [
+   "ModeloTV.atualizar()",
+   158
+  ],
+  [
+   "closure #1 in closure #7 in ModeloTV.ligar(canal:)",
+   158
+  ],
+  [
+   "partial apply for closure #1 in closure #7 in ModeloTV.ligar(canal:)",
+   158
+  ],
+  [
+   "Cerebro.quadro(agoraMs:)",
+   76
+  ],
+  [
+   "closure #1 in closure #1 in PilulasVisoes.body.getter",
+   53
+  ],
+  [
+   "specialized Cerebro.decodificar<A>(_:_:)",
+   50
+  ],
+  [
+   "closure #1 in TelaRaiz.body.getter",
+   48
+  ],
+  [
+   "closure #1 in closure #1 in closure #1 in TelaRaiz.body.getter",
+   39
+  ],
+  [
+   "closure #1 in closure #1 in closure #1 in closure #1 in TelaRaiz.body.getter",
+   29
+  ],
+  [
+   "Cerebro.video(fase:ultimoQuadroEm:agoraMs:)",
+   22
+  ],
+  [
+   "closure #2 in closure #1 in closure #1 in PilulasVisoes.body.getter",
+   19
+  ],
+  [
+   "ModeloTV.lerVisao()",
+   18
+  ],
+  [
+   "BotaoDoSelo.body.getter",
+   16
+  ],
+  [
+   "protocol witness for View.body.getter in conformance BotaoDoSelo",
+   16
+  ],
+  [
+   "TelaFrenagem.body.getter",
+   15
+  ],
+  [
+   "protocol witness for View.body.getter in conformance TelaFrenagem",
+   15
+  ],
+  [
+   "specialized Quadro.init(from:)",
+   15
+  ],
+  [
+   "protocol witness for Decodable.init(from:) in conformance Quadro",
+   15
+  ],
+  [
+   "closure #1 in closure #1 in TelaFrenagem.body.getter",
+   12
+  ],
+  [
+   "closure #1 in TelaFrenagem.body.getter",
+   12
+  ],
+  [
+   "Cerebro.frenagem(agoraMs:versao:)",
+   10
+  ]
+ ],
+ "folha_por_biblioteca_ms": [
+  [
+   "libswiftCore.dylib",
+   698
+  ],
+  [
+   "SwiftUICore",
+   315
+  ],
+  [
+   "AttributeGraph",
+   231
+  ],
+  [
+   "SwiftUI",
+   88
+  ],
+  [
+   "libsystem_malloc.dylib",
+   71
+  ],
+  [
+   "libsystem_pthread.dylib",
+   60
+  ],
+  [
+   "libobjc.A.dylib",
+   53
+  ],
+  [
+   "JavaScriptCore",
+   48
+  ],
+  [
+   "libsystem_platform.dylib",
+   46
+  ],
+  [
+   "CoreFoundation",
+   36
+  ]
+ ],
+ "travamentos": []
+}

@@ -1,0 +1,214 @@
+{
+ "trace": "replay-motor.trace",
+ "duracao_ms": 20499,
+ "cpu_total_ms": 7280,
+ "cpu_total_pct_de_1_nucleo": 35.5,
+ "principal_ms": 5074,
+ "principal_pct_ocupada": 24.8,
+ "threads_top": [
+  [
+   "Main Thread",
+   5074
+  ],
+  [
+   "P1 Fast TV",
+   2040
+  ],
+  [
+   "Heap Helper Thread",
+   101
+  ],
+  [
+   "JavaScriptCore libpas scavenger",
+   44
+  ],
+  [
+   "JSC Heap Collector Thread",
+   21
+  ]
+ ],
+ "maior_trecho_ocupado_ms": 32,
+ "rajadas_por_s": 12.1,
+ "rajada_media_ms": 20.4,
+ "trechos_acima_50ms": 0,
+ "trechos_acima_100ms": 0,
+ "assuntos_principal_ms": [
+  [
+   "SwiftUI: árvore de acessibilidade",
+   2821
+  ],
+  [
+   "SwiftUI: refazer o grafo (comparar o que mudou)",
+   1157
+  ],
+  [
+   "Textos: reconferir/medir cada texto",
+   419
+  ],
+  [
+   "Código das telas (body e cálculos)",
+   242
+  ],
+  [
+   "Desenhar (lista de exibição/RenderBox)",
+   147
+  ],
+  [
+   "SwiftUI: alinhamento de camadas (ZStack)",
+   122
+  ],
+  [
+   "Outros (sistema)",
+   118
+  ],
+  [
+   "SwiftUI: medir e posicionar",
+   48
+  ]
+ ],
+ "funcoes_app_principal_ms": [
+  [
+   "main",
+   5074
+  ],
+  [
+   "BotaoReplay.body.getter",
+   117
+  ],
+  [
+   "protocol witness for View.body.getter in conformance BotaoReplay<A>",
+   117
+  ],
+  [
+   "<deduplicated_symbol>",
+   58
+  ],
+  [
+   "specialized static MainActor.assumeIsolated<A>(_:file:line:)",
+   46
+  ],
+  [
+   "closure #1 in ModeloTV.tiqueDoReplay()",
+   42
+  ],
+  [
+   "partial apply for closure #1 in closure #1 in MotorArquivo.voltar(_:)",
+   42
+  ],
+  [
+   "closure #1 in MotorArquivo.voltar(_:)",
+   42
+  ],
+  [
+   "closure #1 in BotaoReplay.body.getter",
+   31
+  ],
+  [
+   "assignWithCopy for Quadro",
+   22
+  ],
+  [
+   "FaixaVisoes.botao(_:)",
+   18
+  ],
+  [
+   "partial apply for closure #1 in closure #1 in closure #1 in FaixaVisoes.body.getter",
+   18
+  ],
+  [
+   "closure #1 in FaixaVisoes.body.getter",
+   8
+  ],
+  [
+   "FaixaVisoes.body.getter",
+   8
+  ],
+  [
+   "protocol witness for View.body.getter in conformance FaixaVisoes",
+   8
+  ],
+  [
+   "closure #1 in P1FastTVApp.body.getter",
+   8
+  ],
+  [
+   "closure #1 in TelaRaiz.body.getter",
+   6
+  ],
+  [
+   "BotaoDoSelo.body.getter",
+   6
+  ],
+  [
+   "protocol witness for View.body.getter in conformance BotaoDoSelo",
+   6
+  ],
+  [
+   "BarraDoReplay.body.getter",
+   6
+  ],
+  [
+   "closure #2 in SeloCurto.body.getter",
+   5
+  ],
+  [
+   "closure #1 in BarraDoReplay.body.getter",
+   5
+  ],
+  [
+   "closure #1 in closure #1 in FaixaVisoes.body.getter",
+   5
+  ],
+  [
+   "closure #2 in FaixaVisoes.botao(_:)",
+   5
+  ],
+  [
+   "closure #1 in closure #1 in closure #1 in TelaRaiz.body.getter",
+   4
+  ]
+ ],
+ "folha_por_biblioteca_ms": [
+  [
+   "libswiftCore.dylib",
+   2130
+  ],
+  [
+   "SwiftUICore",
+   880
+  ],
+  [
+   "SwiftUI",
+   461
+  ],
+  [
+   "AttributeGraph",
+   363
+  ],
+  [
+   "dyld",
+   205
+  ],
+  [
+   "libobjc.A.dylib",
+   181
+  ],
+  [
+   "libsystem_pthread.dylib",
+   164
+  ],
+  [
+   "libsystem_platform.dylib",
+   162
+  ],
+  [
+   "libsystem_malloc.dylib",
+   148
+  ],
+  [
+   "?",
+   75
+  ]
+ ],
+ "travamentos": []
+}

@@ -1,0 +1,218 @@
+{
+ "trace": "replay-frenagem.trace",
+ "duracao_ms": 20570,
+ "cpu_total_ms": 21908,
+ "cpu_total_pct_de_1_nucleo": 106.5,
+ "principal_ms": 20005,
+ "principal_pct_ocupada": 97.3,
+ "threads_top": [
+  [
+   "Main Thread",
+   20005
+  ],
+  [
+   "P1 Fast TV",
+   1752
+  ],
+  [
+   "Heap Helper Thread",
+   88
+  ],
+  [
+   "JavaScriptCore libpas scavenger",
+   50
+  ],
+  [
+   "JSC Heap Collector Thread",
+   13
+  ]
+ ],
+ "maior_trecho_ocupado_ms": 1128,
+ "rajadas_por_s": 3.1,
+ "rajada_media_ms": 312.6,
+ "trechos_acima_50ms": 90,
+ "trechos_acima_100ms": 56,
+ "assuntos_principal_ms": [
+  [
+   "SwiftUI: árvore de acessibilidade",
+   15851
+  ],
+  [
+   "SwiftUI: refazer o grafo (comparar o que mudou)",
+   2081
+  ],
+  [
+   "Textos: reconferir/medir cada texto",
+   691
+  ],
+  [
+   "Desenhar (lista de exibição/RenderBox)",
+   461
+  ],
+  [
+   "Código das telas (body e cálculos)",
+   355
+  ],
+  [
+   "SwiftUI: alinhamento de camadas (ZStack)",
+   331
+  ],
+  [
+   "Outros (sistema)",
+   113
+  ],
+  [
+   "Desenho próprio (Canvas)",
+   81
+  ],
+  [
+   "SwiftUI: medir e posicionar",
+   41
+  ]
+ ],
+ "funcoes_app_principal_ms": [
+  [
+   "main",
+   20005
+  ],
+  [
+   "PalcoFreada.desenhar(_:colW:tw:vao:aTop:aH:y0:y1:Y:meia:lados:marcos:)",
+   81
+  ],
+  [
+   "partial apply for closure #2 in closure #5 in closure #1 in PalcoFreada.body.getter",
+   81
+  ],
+  [
+   "BotaoReplay.body.getter",
+   74
+  ],
+  [
+   "protocol witness for View.body.getter in conformance BotaoReplay<A>",
+   74
+  ],
+  [
+   "<deduplicated_symbol>",
+   74
+  ],
+  [
+   "specialized static MainActor.assumeIsolated<A>(_:file:line:)",
+   41
+  ],
+  [
+   "closure #1 in MotorArquivo.voltar(_:)",
+   31
+  ],
+  [
+   "closure #1 in CaixaFreada.corpo(_:)",
+   31
+  ],
+  [
+   "closure #1 in closure #1 in CaixaFreada.body.getter",
+   31
+  ],
+  [
+   "specialized closure #1 in TimelineView<>.init(_:content:)",
+   31
+  ],
+  [
+   "closure #1 in ModeloTV.tiqueDoReplay()",
+   29
+  ],
+  [
+   "partial apply for closure #1 in closure #1 in MotorArquivo.voltar(_:)",
+   29
+  ],
+  [
+   "closure #1 in closure #1 in closure #1 in TelaFrenagem.topo(_:_:_:_:_:)",
+   24
+  ],
+  [
+   "partial apply for thunk for @escaping @callee_guaranteed (@unowned Int, @guaranteed Frenagem.Trecho) -> (@out <<opaque return type of View.focused<A>(_:equals:)>>.0)",
+   24
+  ],
+  [
+   "closure #1 in BotaoReplay.body.getter",
+   23
+  ],
+  [
+   "closure #2 in closure #1 in closure #1 in closure #9 in CaixaFreada.numeros(_:)",
+   22
+  ],
+  [
+   "closure #1 in closure #1 in closure #9 in CaixaFreada.numeros(_:)",
+   22
+  ],
+  [
+   "partial apply for closure #1 in closure #1 in closure #9 in CaixaFreada.numeros(_:)",
+   22
+  ],
+  [
+   "thunk for @escaping @callee_guaranteed (@unowned Int, @guaranteed String, @guaranteed String, @guaranteed @escaping @callee_guaranteed (@guaranteed CurvaInteira.Passagem) -> (@unowned Double?), @unowned Int, @guaranteed String, @guaranteed @escaping @callee_guaranteed () -> (@owned String, @unowned Bool)) -> (@out ModifiedContent<ModifiedContent<ModifiedContent<ModifiedContent<VStack<TupleView<(ModifiedContent<Text, _EnvironmentKeyWritingModifier<Int?>>, _ConditionalContent<TupleView<(ModifiedContent<ModifiedContent<Text, _EnvironmentKeyWritingModifier<Int?>>, _EnvironmentKeyWritingModifier<CGFloat>>, ModifiedContent<ModifiedContent<Text, _EnvironmentKeyWritingModifier<Int?>>, _EnvironmentKeyWritingModifier<CGFloat>>?)>, ModifiedContent<Text, _EnvironmentKeyWritingModifier<Int?>>>)>>, _PaddingLayout>, _PaddingLayout>, _FlexFrameLayout>, _OverlayModifier<ModifiedContent<_ShapeView<Rectangle, Color>, _FrameLayout>?>>)",
+   22
+  ],
+  [
+   "assignWithCopy for Quadro",
+   20
+  ],
+  [
+   "closure #1 in PalcoFreada.body.getter",
+   19
+  ],
+  [
+   "specialized PalcoFreada.posicionar(_:_:)",
+   16
+  ],
+  [
+   "closure #1 in closure #1 in TelaFrenagem.body.getter",
+   14
+  ],
+  [
+   "closure #1 in TelaFrenagem.body.getter",
+   14
+  ]
+ ],
+ "folha_por_biblioteca_ms": [
+  [
+   "libswiftCore.dylib",
+   8597
+  ],
+  [
+   "SwiftUICore",
+   4133
+  ],
+  [
+   "SwiftUI",
+   2543
+  ],
+  [
+   "libsystem_pthread.dylib",
+   1010
+  ],
+  [
+   "AttributeGraph",
+   817
+  ],
+  [
+   "libsystem_platform.dylib",
+   809
+  ],
+  [
+   "libobjc.A.dylib",
+   673
+  ],
+  [
+   "dyld",
+   370
+  ],
+  [
+   "?",
+   240
+  ],
+  [
+   "libsystem_malloc.dylib",
+   234
+  ]
+ ],
+ "travamentos": []
+}

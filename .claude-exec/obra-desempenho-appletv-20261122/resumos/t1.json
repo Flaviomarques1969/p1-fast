@@ -1,0 +1,218 @@
+{
+ "trace": "t1.trace",
+ "duracao_ms": 10855,
+ "cpu_total_ms": 3857,
+ "cpu_total_pct_de_1_nucleo": 35.5,
+ "principal_ms": 3771,
+ "principal_pct_ocupada": 34.7,
+ "threads_top": [
+  [
+   "Main Thread",
+   3771
+  ],
+  [
+   "JavaScriptCore libpas scavenger",
+   45
+  ],
+  [
+   "P1 Fast TV",
+   38
+  ],
+  [
+   "Heap Helper Thread",
+   3
+  ]
+ ],
+ "maior_trecho_ocupado_ms": 68,
+ "rajadas_por_s": 15.3,
+ "rajada_media_ms": 22.7,
+ "trechos_acima_50ms": 18,
+ "trechos_acima_100ms": 0,
+ "assuntos_principal_ms": [
+  [
+   "SwiftUI: alinhamento de camadas (ZStack)",
+   1422
+  ],
+  [
+   "SwiftUI: refazer o grafo (comparar o que mudou)",
+   1002
+  ],
+  [
+   "Textos: reconferir/medir cada texto",
+   542
+  ],
+  [
+   "Desenhar (lista de exibição/RenderBox)",
+   412
+  ],
+  [
+   "Cérebro (JS + decodificar)",
+   103
+  ],
+  [
+   "Desenho próprio (Canvas)",
+   96
+  ],
+  [
+   "Código das telas (body e cálculos)",
+   91
+  ],
+  [
+   "Outros (sistema)",
+   83
+  ],
+  [
+   "SwiftUI: medir e posicionar",
+   13
+  ],
+  [
+   "SwiftUI: árvore de acessibilidade",
+   7
+  ]
+ ],
+ "funcoes_app_principal_ms": [
+  [
+   "main",
+   3771
+  ],
+  [
+   "<deduplicated_symbol>",
+   125
+  ],
+  [
+   "ModeloTV.atualizar()",
+   109
+  ],
+  [
+   "closure #1 in closure #7 in ModeloTV.ligar(canal:)",
+   109
+  ],
+  [
+   "partial apply for closure #1 in closure #7 in ModeloTV.ligar(canal:)",
+   109
+  ],
+  [
+   "specialized static MainActor.assumeIsolated<A>(_:file:line:)",
+   109
+  ],
+  [
+   "closure #7 in ModeloTV.ligar(canal:)",
+   109
+  ],
+  [
+   "MapaGeral.desenhar(_:_:)",
+   96
+  ],
+  [
+   "partial apply for closure #1 in closure #1 in closure #1 in closure #1 in closure #1 in MapaGeral.body.getter",
+   96
+  ],
+  [
+   "ModeloTV.lerGeral(_:)",
+   83
+  ],
+  [
+   "specialized Cerebro.decodificar<A>(_:_:)",
+   52
+  ],
+  [
+   "Cerebro.mapa(agoraMs:)",
+   47
+  ],
+  [
+   "Cerebro.blocos(agoraMs:)",
+   34
+  ],
+  [
+   "ModeloTV.lerVisao()",
+   30
+  ],
+  [
+   "partial apply for closure #1 in closure #1 in closure #1 in FaixaVisoes.body.getter",
+   24
+  ],
+  [
+   "specialized MapaExtra.init(from:)",
+   23
+  ],
+  [
+   "protocol witness for Decodable.init(from:) in conformance MapaExtra",
+   23
+  ],
+  [
+   "FaixaVisoes.botao(_:)",
+   23
+  ],
+  [
+   "specialized MapaExtra.Curva.init(from:)",
+   19
+  ],
+  [
+   "protocol witness for Decodable.init(from:) in conformance MapaExtra.Curva",
+   19
+  ],
+  [
+   "specialized Blocos.init(from:)",
+   19
+  ],
+  [
+   "protocol witness for Decodable.init(from:) in conformance Blocos",
+   19
+  ],
+  [
+   "specialized Blocos.Curvas.init(from:)",
+   18
+  ],
+  [
+   "protocol witness for Decodable.init(from:) in conformance Blocos.Curvas",
+   18
+  ],
+  [
+   "protocol witness for Decodable.init(from:) in conformance Blocos.Curvas.Curva",
+   12
+  ]
+ ],
+ "folha_por_biblioteca_ms": [
+  [
+   "libswiftCore.dylib",
+   1371
+  ],
+  [
+   "SwiftUICore",
+   845
+  ],
+  [
+   "AttributeGraph",
+   477
+  ],
+  [
+   "libsystem_platform.dylib",
+   227
+  ],
+  [
+   "RenderBox",
+   198
+  ],
+  [
+   "libsystem_malloc.dylib",
+   94
+  ],
+  [
+   "QuartzCore",
+   78
+  ],
+  [
+   "libobjc.A.dylib",
+   78
+  ],
+  [
+   "libsystem_pthread.dylib",
+   68
+  ],
+  [
+   "CoreFoundation",
+   48
+  ]
+ ],
+ "travamentos": []
+}

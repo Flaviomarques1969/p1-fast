@@ -1,0 +1,4 @@
+12:31:27 tp parado suspensao (pid 733): Output file saved as: tp-parado-suspensao.trace
+12:32:26 tp parado inicio (pid 734): Output file saved as: tp-parado-inicio.trace
+12:33:12 sys parado equipamentos (pid 737): Output file saved as: sys-parado-equipamentos.trace
+FIM

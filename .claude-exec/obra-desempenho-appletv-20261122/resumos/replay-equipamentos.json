@@ -1,0 +1,304 @@
+{
+ "trace": "replay-equipamentos.trace",
+ "duracao_ms": 20705,
+ "cpu_total_ms": 14628,
+ "cpu_total_pct_de_1_nucleo": 70.6,
+ "principal_ms": 10472,
+ "principal_pct_ocupada": 50.6,
+ "threads_top": [
+  [
+   "Main Thread",
+   10472
+  ],
+  [
+   "P1 Fast TV",
+   3897
+  ],
+  [
+   "JavaScriptCore libpas scavenger",
+   98
+  ],
+  [
+   "Heap Helper Thread",
+   84
+  ],
+  [
+   "com.apple.scenekit.scnview-renderer",
+   76
+  ],
+  [
+   "JSC Heap Collector Thread",
+   1
+  ]
+ ],
+ "maior_trecho_ocupado_ms": 164,
+ "rajadas_por_s": 16.5,
+ "rajada_media_ms": 30.6,
+ "trechos_acima_50ms": 61,
+ "trechos_acima_100ms": 3,
+ "assuntos_principal_ms": [
+  [
+   "SwiftUI: árvore de acessibilidade",
+   4966
+  ],
+  [
+   "SwiftUI: refazer o grafo (comparar o que mudou)",
+   2720
+  ],
+  [
+   "Código das telas (body e cálculos)",
+   776
+  ],
+  [
+   "SwiftUI: alinhamento de camadas (ZStack)",
+   633
+  ],
+  [
+   "Textos: reconferir/medir cada texto",
+   476
+  ],
+  [
+   "Desenhar (lista de exibição/RenderBox)",
+   461
+  ],
+  [
+   "Outros (sistema)",
+   176
+  ],
+  [
+   "SceneKit (3D)",
+   146
+  ],
+  [
+   "Cérebro (JS + decodificar)",
+   62
+  ],
+  [
+   "SwiftUI: medir e posicionar",
+   56
+  ]
+ ],
+ "funcoes_app_principal_ms": [
+  [
+   "main",
+   10472
+  ],
+  [
+   "specialized static MainActor.assumeIsolated<A>(_:file:line:)",
+   426
+  ],
+  [
+   "@objc DiretorEquipamentos.Tique.passo(_:)",
+   394
+  ],
+  [
+   "DiretorEquipamentos.quadro()",
+   391
+  ],
+  [
+   "closure #1 in DiretorEquipamentos.Tique.passo(_:)",
+   391
+  ],
+  [
+   "partial apply for closure #1 in DiretorEquipamentos.Tique.passo(_:)",
+   391
+  ],
+  [
+   "DiretorEquipamentos.arrumarPlacas(_:_:_:)",
+   265
+  ],
+  [
+   "specialized static DiretorEquipamentos.medirPlaca(curto:estado:k:)",
+   110
+  ],
+  [
+   "<deduplicated_symbol>",
+   103
+  ],
+  [
+   "closure #2 in closure #1 in TelaEquipamentos.lista(_:_:)",
+   99
+  ],
+  [
+   "specialized DiretorEquipamentos.linhas(_:cor:opacidade:)",
+   68
+  ],
+  [
+   "specialized static Equipamentos.__derived_struct_equals(_:_:)",
+   66
+  ],
+  [
+   "protocol witness for static Equatable.== infix(_:_:) in conformance Equipamentos",
+   65
+  ],
+  [
+   "Cerebro.arrumarPlacas(_:)",
+   61
+  ],
+  [
+   "closure #1 in ModeloTV.ligar(canal:)",
+   61
+  ],
+  [
+   "BotaoReplay.body.getter",
+   59
+  ],
+  [
+   "protocol witness for View.body.getter in conformance BotaoReplay<A>",
+   59
+  ],
+  [
+   "closure #2 in closure #2 in closure #1 in TelaEquipamentos.lista(_:_:)",
+   57
+  ],
+  [
+   "specialized static Array<A>.== infix(_:_:)",
+   55
+  ],
+  [
+   "closure #1 in closure #2 in closure #2 in closure #1 in TelaEquipamentos.lista(_:_:)",
+   49
+  ],
+  [
+   "specialized static Equipamentos.Item.__derived_struct_equals(_:_:)",
+   49
+  ],
+  [
+   "initializeWithCopy for Equipamentos.Item",
+   31
+  ],
+  [
+   "closure #1 in ModeloTV.tiqueDoReplay()",
+   27
+  ],
+  [
+   "partial apply for closure #1 in closure #1 in MotorArquivo.voltar(_:)",
+   27
+  ],
+  [
+   "closure #1 in MotorArquivo.voltar(_:)",
+   27
+  ]
+ ],
+ "folha_por_biblioteca_ms": [
+  [
+   "libswiftCore.dylib",
+   4124
+  ],
+  [
+   "SwiftUICore",
+   1705
+  ],
+  [
+   "AttributeGraph",
+   952
+  ],
+  [
+   "SwiftUI",
+   762
+  ],
+  [
+   "libsystem_platform.dylib",
+   457
+  ],
+  [
+   "dyld",
+   434
+  ],
+  [
+   "libobjc.A.dylib",
+   374
+  ],
+  [
+   "libsystem_pthread.dylib",
+   353
+  ],
+  [
+   "libsystem_malloc.dylib",
+   337
+  ],
+  [
+   "CoreFoundation",
+   225
+  ]
+ ],
+ "travamentos": [
+  {
+   "start-time": "00:01.659.457",
+   "duration": "256.44 ms",
+   "hang-type": "Microhang",
+   "thread": "Main Thread (0x2c676) (P1 Fast TV, pid: 731)",
+   "process": "P1 Fast TV (731)"
+  },
+  {
+   "start-time": "00:02.290.980",
+   "duration": "284.05 ms",
+   "hang-type": "Microhang",
+   "thread": "Main Thread (0x2c676) (P1 Fast TV, pid: 731)",
+   "process": "P1 Fast TV (731)"
+  },
+  {
+   "start-time": "00:02.958.524",
+   "duration": "300.29 ms",
+   "hang-type": "Microhang",
+   "thread": "Main Thread (0x2c676) (P1 Fast TV, pid: 731)",
+   "process": "P1 Fast TV (731)"
+  },
+  {
+   "start-time": "00:04.142.393",
+   "duration": "304.04 ms",
+   "hang-type": "Microhang",
+   "thread": "Main Thread (0x2c676) (P1 Fast TV, pid: 731)",
+   "process": "P1 Fast TV (731)"
+  },
+  {
+   "start-time": "00:04.676.681",
+   "duration": "348.12 ms",
+   "hang-type": "Microhang",
+   "thread": "Main Thread (0x2c676) (P1 Fast TV, pid: 731)",
+   "process": "P1 Fast TV (731)"
+  },
+  {
+   "start-time": "00:08.293.172",
+   "duration": "354.29 ms",
+   "hang-type": "Microhang",
+   "thread": "Main Thread (0x2c676) (P1 Fast TV, pid: 731)",
+   "process": "P1 Fast TV (731)"
+  },
+  {
+   "start-time": "00:10.248.463",
+   "duration": "279.23 ms",
+   "hang-type": "Microhang",
+   "thread": "Main Thread (0x2c676) (P1 Fast TV, pid: 731)",
+   "process": "P1 Fast TV (731)"
+  },
+  {
+   "start-time": "00:14.202.894",
+   "duration": "267.07 ms",
+   "hang-type": "Microhang",
+   "thread": "Main Thread (0x2c676) (P1 Fast TV, pid: 731)",
+   "process": "P1 Fast TV (731)"
+  },
+  {
+   "start-time": "00:15.353.611",
+   "duration": "467.76 ms",
+   "hang-type": "Microhang",
+   "thread": "Main Thread (0x2c676) (P1 Fast TV, pid: 731)",
+   "process": "P1 Fast TV (731)"
+  },
+  {
+   "start-time": "00:16.872.090",
+   "duration": "268.00 ms",
+   "hang-type": "Microhang",
+   "thread": "Main Thread (0x2c676) (P1 Fast TV, pid: 731)",
+   "process": "P1 Fast TV (731)"
+  },
+  {
+   "start-time": "00:20.060.881",
+   "duration": "264.94 ms",
+   "hang-type": "Microhang",
+   "thread": "Main Thread (0x2c676) (P1 Fast TV, pid: 731)",
+   "process": "P1 Fast TV (731)"
+  }
+ ]
+}

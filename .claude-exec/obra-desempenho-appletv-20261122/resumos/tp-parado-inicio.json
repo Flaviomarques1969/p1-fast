@@ -1,0 +1,214 @@
+{
+ "trace": "tp-parado-inicio.trace",
+ "duracao_ms": 20529,
+ "cpu_total_ms": 6290,
+ "cpu_total_pct_de_1_nucleo": 30.6,
+ "principal_ms": 5928,
+ "principal_pct_ocupada": 28.9,
+ "threads_top": [
+  [
+   "Main Thread",
+   5928
+  ],
+  [
+   "P1 Fast TV",
+   228
+  ],
+  [
+   "JavaScriptCore libpas scavenger",
+   120
+  ],
+  [
+   "Heap Helper Thread",
+   14
+  ]
+ ],
+ "maior_trecho_ocupado_ms": 51,
+ "rajadas_por_s": 14.2,
+ "rajada_media_ms": 20.4,
+ "trechos_acima_50ms": 1,
+ "trechos_acima_100ms": 0,
+ "assuntos_principal_ms": [
+  [
+   "SwiftUI: refazer o grafo (comparar o que mudou)",
+   2246
+  ],
+  [
+   "SwiftUI: alinhamento de camadas (ZStack)",
+   988
+  ],
+  [
+   "SwiftUI: medir e posicionar",
+   814
+  ],
+  [
+   "Textos: reconferir/medir cada texto",
+   520
+  ],
+  [
+   "Desenhar (lista de exibição/RenderBox)",
+   468
+  ],
+  [
+   "Cérebro (JS + decodificar)",
+   368
+  ],
+  [
+   "Código das telas (body e cálculos)",
+   265
+  ],
+  [
+   "Outros (sistema)",
+   182
+  ],
+  [
+   "SwiftUI: árvore de acessibilidade",
+   77
+  ]
+ ],
+ "funcoes_app_principal_ms": [
+  [
+   "main",
+   5915
+  ],
+  [
+   "<deduplicated_symbol>",
+   489
+  ],
+  [
+   "ModeloTV.atualizar()",
+   423
+  ],
+  [
+   "closure #1 in closure #7 in ModeloTV.ligar(canal:)",
+   423
+  ],
+  [
+   "partial apply for closure #1 in closure #7 in ModeloTV.ligar(canal:)",
+   423
+  ],
+  [
+   "specialized static MainActor.assumeIsolated<A>(_:file:line:)",
+   423
+  ],
+  [
+   "closure #7 in ModeloTV.ligar(canal:)",
+   423
+  ],
+  [
+   "ModeloTV.lerGeral(_:)",
+   207
+  ],
+  [
+   "specialized Cerebro.decodificar<A>(_:_:)",
+   172
+  ],
+  [
+   "Cerebro.mapa(agoraMs:)",
+   113
+  ],
+  [
+   "protocol witness for View.body.getter in conformance CartaoVisao",
+   108
+  ],
+  [
+   "closure #1 in CartaoVisao.body.getter",
+   84
+  ],
+  [
+   "ModeloTV.lerVisao()",
+   84
+  ],
+  [
+   "Cerebro.quadro(agoraMs:)",
+   82
+  ],
+  [
+   "Cerebro.blocos(agoraMs:)",
+   81
+  ],
+  [
+   "Cerebro.posicao(agoraMs:)",
+   76
+  ],
+  [
+   "specialized Quadro.init(from:)",
+   55
+  ],
+  [
+   "protocol witness for Decodable.init(from:) in conformance Quadro",
+   55
+  ],
+  [
+   "closure #1 in closure #1 in CartaoVisao.body.getter",
+   48
+  ],
+  [
+   "closure #1 in TelaInicio.body.getter",
+   45
+  ],
+  [
+   "protocol witness for View.body.getter in conformance TelaInicio",
+   45
+  ],
+  [
+   "closure #1 in closure #1 in TelaInicio.body.getter",
+   43
+  ],
+  [
+   "specialized MapaExtra.init(from:)",
+   31
+  ],
+  [
+   "protocol witness for Decodable.init(from:) in conformance MapaExtra",
+   31
+  ],
+  [
+   "specialized MapaExtra.Curva.init(from:)",
+   24
+  ]
+ ],
+ "folha_por_biblioteca_ms": [
+  [
+   "libswiftCore.dylib",
+   2010
+  ],
+  [
+   "SwiftUICore",
+   1517
+  ],
+  [
+   "AttributeGraph",
+   577
+  ],
+  [
+   "libsystem_platform.dylib",
+   318
+  ],
+  [
+   "libsystem_malloc.dylib",
+   280
+  ],
+  [
+   "JavaScriptCore",
+   161
+  ],
+  [
+   "libobjc.A.dylib",
+   150
+  ],
+  [
+   "libsystem_pthread.dylib",
+   137
+  ],
+  [
+   "RenderBox",
+   114
+  ],
+  [
+   "SwiftUI",
+   107
+  ]
+ ],
+ "travamentos": []
+}

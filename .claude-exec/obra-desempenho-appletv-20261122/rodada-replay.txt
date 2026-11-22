@@ -1,0 +1,7 @@
+12:12:31 geral (pid 725): Output file saved as: replay-geral.trace
+12:14:27 frenagem (pid 727): Output file saved as: replay-frenagem.trace
+12:16:14 ponto (pid 728): Output file saved as: replay-ponto.trace
+12:18:01 motor (pid 729): Output file saved as: replay-motor.trace
+12:19:49 suspensao (pid 730): Output file saved as: replay-suspensao.trace
+12:21:39 equipamentos (pid 731): Output file saved as: replay-equipamentos.trace
+FIM

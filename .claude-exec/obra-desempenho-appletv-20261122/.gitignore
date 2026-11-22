@@ -1,0 +1,4 @@
+# 22/11: gravações do Instruments (8 MB cada), o XML exportado e as cópias de segurança ficam só no disco (o auto-save gravava tudo no git)
+*.trace/
+*-tp.xml
+_backup-*/

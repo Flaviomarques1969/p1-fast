@@ -1,0 +1,218 @@
+{
+ "trace": "parado-motor.trace",
+ "duracao_ms": 20627,
+ "cpu_total_ms": 6452,
+ "cpu_total_pct_de_1_nucleo": 31.3,
+ "principal_ms": 5981,
+ "principal_pct_ocupada": 29.0,
+ "threads_top": [
+  [
+   "Main Thread",
+   5981
+  ],
+  [
+   "P1 Fast TV",
+   295
+  ],
+  [
+   "JavaScriptCore libpas scavenger",
+   169
+  ],
+  [
+   "Heap Helper Thread",
+   6
+  ],
+  [
+   "livekit-uniffi",
+   1
+  ]
+ ],
+ "maior_trecho_ocupado_ms": 43,
+ "rajadas_por_s": 13.0,
+ "rajada_media_ms": 22.2,
+ "trechos_acima_50ms": 0,
+ "trechos_acima_100ms": 0,
+ "assuntos_principal_ms": [
+  [
+   "SwiftUI: refazer o grafo (comparar o que mudou)",
+   3093
+  ],
+  [
+   "Textos: reconferir/medir cada texto",
+   1028
+  ],
+  [
+   "Desenhar (lista de exibição/RenderBox)",
+   566
+  ],
+  [
+   "Código das telas (body e cálculos)",
+   445
+  ],
+  [
+   "Cérebro (JS + decodificar)",
+   333
+  ],
+  [
+   "Outros (sistema)",
+   228
+  ],
+  [
+   "SwiftUI: alinhamento de camadas (ZStack)",
+   186
+  ],
+  [
+   "SwiftUI: medir e posicionar",
+   51
+  ],
+  [
+   "SwiftUI: árvore de acessibilidade",
+   51
+  ]
+ ],
+ "funcoes_app_principal_ms": [
+  [
+   "main",
+   5963
+  ],
+  [
+   "<deduplicated_symbol>",
+   478
+  ],
+  [
+   "ModeloTV.atualizar()",
+   415
+  ],
+  [
+   "closure #1 in closure #7 in ModeloTV.ligar(canal:)",
+   415
+  ],
+  [
+   "partial apply for closure #1 in closure #7 in ModeloTV.ligar(canal:)",
+   415
+  ],
+  [
+   "specialized static MainActor.assumeIsolated<A>(_:file:line:)",
+   415
+  ],
+  [
+   "closure #7 in ModeloTV.ligar(canal:)",
+   415
+  ],
+  [
+   "Cerebro.quadro(agoraMs:)",
+   189
+  ],
+  [
+   "specialized Cerebro.decodificar<A>(_:_:)",
+   140
+  ],
+  [
+   "FaixaVisoes.botao(_:)",
+   128
+  ],
+  [
+   "partial apply for closure #1 in closure #1 in closure #1 in FaixaVisoes.body.getter",
+   128
+  ],
+  [
+   "Cerebro.video(fase:ultimoQuadroEm:agoraMs:)",
+   82
+  ],
+  [
+   "ModeloTV.lerVisao()",
+   69
+  ],
+  [
+   "closure #1 in TelaRaiz.body.getter",
+   66
+  ],
+  [
+   "Cerebro.motor(agoraMs:)",
+   58
+  ],
+  [
+   "FaixaVisoes.body.getter",
+   41
+  ],
+  [
+   "protocol witness for View.body.getter in conformance FaixaVisoes",
+   41
+  ],
+  [
+   "closure #2 in FaixaVisoes.botao(_:)",
+   37
+  ],
+  [
+   "specialized Quadro.init(from:)",
+   29
+  ],
+  [
+   "protocol witness for Decodable.init(from:) in conformance Quadro",
+   29
+  ],
+  [
+   "closure #1 in FaixaVisoes.body.getter",
+   27
+  ],
+  [
+   "specialized Motor.init(from:)",
+   26
+  ],
+  [
+   "protocol witness for Decodable.init(from:) in conformance Motor",
+   26
+  ],
+  [
+   "closure #1 in closure #1 in closure #1 in TelaRaiz.body.getter",
+   25
+  ],
+  [
+   "TelaMotor.cartao(_:)",
+   24
+  ]
+ ],
+ "folha_por_biblioteca_ms": [
+  [
+   "libswiftCore.dylib",
+   2064
+  ],
+  [
+   "SwiftUICore",
+   1164
+  ],
+  [
+   "AttributeGraph",
+   785
+  ],
+  [
+   "libsystem_malloc.dylib",
+   221
+  ],
+  [
+   "libobjc.A.dylib",
+   216
+  ],
+  [
+   "libsystem_platform.dylib",
+   202
+  ],
+  [
+   "SwiftUI",
+   185
+  ],
+  [
+   "RenderBox",
+   161
+  ],
+  [
+   "libsystem_pthread.dylib",
+   130
+  ],
+  [
+   "JavaScriptCore",
+   127
+  ]
+ ],
+ "travamentos": []
+}

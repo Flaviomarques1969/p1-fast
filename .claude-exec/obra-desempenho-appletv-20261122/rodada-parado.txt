@@ -1,0 +1,7 @@
+12:01:58 geral (pid 713): Output file saved as: parado-geral.trace
+12:03:03 frenagem (pid 716): Output file saved as: parado-frenagem.trace
+12:04:15 ponto (pid 721): Output file saved as: parado-ponto.trace
+12:05:18 motor (pid 722): Output file saved as: parado-motor.trace
+./medir.sh: line 10: 31013 Killed: 9               xcrun xctrace record --device "$NOME" --template 'Time Profiler' --attach $PID --time-limit 20s --output "$OUT" > "$S/$MODO-$V.rec.txt" 2>&1
+12:09:43 suspensao (pid 723): Starting recording with the Time Profiler template. Attaching to: P1 Fast TV (723). Time limit: 20.0 s
+12:10:42 equipamentos (pid 724): Output file saved as: parado-equipamentos.trace
