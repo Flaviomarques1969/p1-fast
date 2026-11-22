@@ -665,3 +665,8 @@ ver por que (parâmetro visao=motor? tela inicial?), roteiro scratchpad b5f43e44
   Chrome de prova: 12 cartões, marcha, 0 erros; pontas «0,7@119/122» (fotos web-vision-2.png).
 - Catraca tv-visoes 144/0 (9 provas novas, 4 controles reprovam o de antes); ponto-ideal 114/0; arquitetura 73/0; smoke:tv-app saída 0
   (16:45–16:46). tv-sessao-nova 21/2 = as MESMAS 2 falhas de régua velha (procura criarFreadasDaSessao; a página usa criarFrenagemDaSessao), fora da obra.
+- Commit 05b9a9225 (obra; auto-saves 30ae85c19/e267ccb2d já levavam o resto). Release cópia limpa 05b9a9225 BUILD SUCCEEDED 16:50:40 →
+  devicectl «App installed» (…/CEA31D21…/p1fast-tv.app) → launch 16:50:54 com «-- -visao motor» (sem «--» o devicectl recusa os argumentos);
+  processo 814 rodando da instalação nova. Na TV o canal é o do carro: sem FT470 publicando, a Vision mostra o aviso «nenhuma amostra do motor».
+- OBRA ENCERRADA: território p1fast-vision-1122 liberado; servidor 8765 parado; emissor de TESTE acabou sozinho (4461 amostras).
+  Nada a migrar (app da Apple TV do box + TV web de DEV; nenhum serviço no ar mudou). Falta do lado do carro: item 10 (notebook ler a FT470 e publicar).
