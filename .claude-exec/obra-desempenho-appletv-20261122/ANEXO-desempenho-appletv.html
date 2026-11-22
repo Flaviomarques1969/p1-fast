@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Anexo — desempenho do app da TV na Apple TV do box</title>
+<style>
+  :root{--bg:#07090d;--card:#11151d;--line:#1f2733;--line2:#2a3442;
+        --txt:#e8edf5;--mut:#8b98ad;--mut2:#5f6c80;--ok:#3ddc97;--bad:#ff5c5c;--warn:#f5b544}
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{background:var(--bg);color:var(--txt);font-family:'Inter',-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;font-size:15px;line-height:1.6}
+  .wrap{width:100%;max-width:1500px;margin:0 auto;padding:48px 44px 80px}
+  .kicker{font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:var(--mut2);font-weight:700}
+  h1{font-size:32px;font-weight:750;letter-spacing:-.02em;margin:12px 0 10px}
+  .sub{color:var(--mut);margin-bottom:36px}
+  h2{font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:var(--mut2);font-weight:800;margin:0 0 16px;display:flex;align-items:center;gap:12px}
+  h2::after{content:"";flex:1;height:1px;background:var(--line)}
+  section{margin-bottom:44px}
+  p{color:var(--mut);margin-bottom:10px;max-width:1200px}
+  p b{color:var(--txt)}
+  table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;font-size:14px}
+  th{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--mut2);text-align:left;font-weight:700;padding:8px 10px;border-bottom:1px solid var(--line2)}
+  td{padding:9px 10px;border-bottom:1px solid var(--line);color:var(--mut)}
+  td.v{color:var(--txt);font-weight:600}
+  td.r{color:var(--bad);font-weight:700}
+  td.a{color:var(--warn);font-weight:700}
+  td.o{color:var(--ok);font-weight:700}
+  tr.sep td{border-top:1px solid var(--line2)}
+  code{font-family:ui-monospace,Menlo,monospace;font-size:12.5px;color:#b9c4d6;background:#0d1118;border:1px solid var(--line);border-radius:5px;padding:1px 5px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:22px 26px}
+  .tag{display:inline-block;font-size:11px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;padding:2px 8px;border-radius:6px;border:1px solid var(--line2);min-width:118px;text-align:center}
+  .tag.ok{color:var(--ok)} .tag.r{color:var(--bad)} .tag.a{color:var(--warn)} .tag.m{color:var(--mut)}
+  .pe{margin-top:40px;padding-top:18px;border-top:1px solid var(--line);color:var(--mut2);font-size:13px;line-height:1.7}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="kicker">P1 Fast · app da TV na Apple TV do box · anexo do relatório · 22 de novembro de 2026</div>
+  <h1>Anexo — a prova de cada número</h1>
+  <p class="sub">Resumo em <b>RELATORIO-desempenho-appletv.html</b>. Tudo aqui foi medido na própria Apple TV do box (Apple TV 4K, modelo AppleTV6,2, tvOS 26.6.1) com o Instruments da Apple, entre 12:01 e 12:33 de 22/11, na versão do app do commit 192b0a98f — exceto a linha «Telemetria nova», gravada às 12:39–12:40 na versão cd7029110, instalada às 12:34:54. Nada no app foi alterado para medir.</p>
+
+  <section>
+    <h2>1. Ocupação da fila principal (a que atende o controle remoto e desenha a tela), 20 s por tela</h2>
+    <table>
+      <tr><th>Modo</th><th>Tela</th><th>Fila principal ocupada</th><th>Maior trecho sem respiro</th><th>Engasgos ≥250 ms</th><th>Acessibilidade (% do tempo)</th><th>Trabalho em fundo (% de 1 núcleo)</th><th>Gravação</th></tr>
+      <tr><td>parado</td><td>Visão geral</td><td class="a">34,8%</td><td>68 ms</td><td>0</td><td>0,1%</td><td>1,2%</td><td><code>parado-geral.trace</code></td></tr>
+      <tr><td>parado</td><td>Frenagem</td><td class="v">9,0%</td><td>29 ms</td><td>0</td><td>0,1%</td><td class="r">68,4%</td><td><code>parado-frenagem.trace</code></td></tr>
+      <tr><td>parado</td><td>Ponto ideal</td><td class="a">32,0%</td><td>60 ms</td><td>0</td><td>0,3%</td><td>1,0%</td><td><code>parado-ponto.trace</code></td></tr>
+      <tr><td>parado</td><td>Motor</td><td class="a">29,0%</td><td>43 ms</td><td>0</td><td>0,2%</td><td>2,3%</td><td><code>parado-motor.trace</code></td></tr>
+      <tr><td>parado</td><td>Suspensão</td><td class="a">28,4%</td><td>36 ms</td><td>0</td><td>0,4%</td><td>3,2%</td><td><code>tp-parado-suspensao.trace</code></td></tr>
+      <tr><td>parado</td><td>Telemetria (Equipamentos)</td><td class="a">32,3%</td><td>76 ms</td><td class="r">19</td><td>11,0%</td><td>15,9%</td><td><code>parado-equipamentos.trace</code></td></tr>
+      <tr><td>parado</td><td>Tela inicial</td><td class="a">28,9%</td><td>51 ms</td><td>0</td><td>0,4%</td><td>1,8%</td><td><code>tp-parado-inicio.trace</code></td></tr>
+      <tr><td>parado</td><td>Telemetria nova (carro girando)</td><td class="a">32,4%</td><td>95 ms</td><td class="r">21</td><td>11,0%</td><td>14,6%</td><td><code>tp-parado-telemetria-cd70.trace</code></td></tr>
+      <tr class="sep"><td>replay</td><td>Visão geral</td><td class="r">95,4%</td><td class="r">1.175 ms</td><td class="r">46</td><td class="r">78,0%</td><td>10,8%</td><td><code>replay-geral.trace</code></td></tr>
+      <tr><td>replay</td><td>Frenagem</td><td class="r">97,3%</td><td class="r">1.128 ms</td><td>0 (ver 3)</td><td class="r">77,1%</td><td>9,3%</td><td><code>replay-frenagem.trace</code></td></tr>
+      <tr><td>replay</td><td>Ponto ideal</td><td class="a">62,6%</td><td>68 ms</td><td>0</td><td class="a">46,8%</td><td>9,6%</td><td><code>replay-ponto.trace</code></td></tr>
+      <tr><td>replay</td><td>Motor</td><td class="v">24,8%</td><td>32 ms</td><td>0</td><td>13,8%</td><td>10,8%</td><td><code>replay-motor.trace</code></td></tr>
+      <tr><td>replay</td><td>Suspensão</td><td class="a">46,2%</td><td>64 ms</td><td>0</td><td class="a">33,4%</td><td>10,2%</td><td><code>replay-suspensao.trace</code></td></tr>
+      <tr><td>replay</td><td>Telemetria (Equipamentos)</td><td class="a">50,6%</td><td>164 ms</td><td class="r">11</td><td>24,0%</td><td>20,1%</td><td><code>replay-equipamentos.trace</code></td></tr>
+    </table>
+    <p style="margin-top:14px"><b>Parado</b> = app aberto na tela, sem dado andando, gravação começando 20 s depois de abrir. <b>Replay</b> = a gravação real de 31/10 11h19 tocando dentro do app a partir do arquivo, gravação começando 70 s depois de abrir. O canal ao vivo recebendo dados (o dia de pista) não foi medido: no replay o cérebro de dados roda fora da fila principal, ao vivo não. Fonte de cada célula: <code>resumos/&lt;gravação&gt;.json</code>, gerado por <code>ler-trace.py</code>; a tabela sai de <code>python3 tabela.py</code>.</p>
+  </section>
+
+  <section>
+    <h2>2. Telemetria: por que a tela trava mesmo parada (gravação detalhada de 6,9 s)</h2>
+    <div class="card">
+      <p><b>O que a fila principal fez em 6.907 ms</b> (<code>sys-parado-equipamentos.trace</code>, System Trace, lido por <code>ler-system-trace.py</code> → <code>resumos/sys-parado-equipamentos.json</code>): trabalhando 2.150 ms (31%); <b>esperando a trava da cena 3D 3.301 ms (208 esperas), todas dentro de <code>-[SCNView projectPoint:]</code></b> + esperando a trava de transação do 3D (<code>C3DTransactionFlush</code>) 673 ms (63 esperas) = <b>3.974 ms (57,5%)</b>; livre esperando o controle ou o relógio só 274 ms (4%); sem pilha 422 ms (inclui 414 ms no começo da gravação). Campos <code>principal_espera_por_motivo</code> e <code>threads</code> do JSON.</p>
+      <p><b>Quem segura a trava:</b> o desenho do 3D (SceneKit) roda em sequência em 5 filas de trabalho do app; cada desenho pega a trava da cena e, com ela na mão, espera uma tela livre para desenhar (<code>-[CAMetalLayer nextDrawable]</code> dentro de <code>-[SCNRenderer _drawSceneWithNewRenderer:]</code>, ~15 ms cada) — somando <b>5.788 ms dos 6.907 ms</b> (campo <code>desenho_3d_esperando_tela_total_ms</code>). A fila chamada «scnview-renderer» ficou ociosa o tempo todo (controle negativo). A fila principal, no relógio da tela (<code>DiretorEquipamentos.Tique.passo → quadro() → arrumarPlacas → carroNaTela/canalNaTela</code>, TelaEquipamentos.swift:966, 1004, 1014, 1017), <b>pergunta ao 3D onde o carro e os pontos aparecem na tela</b> para posicionar as placas — e cada pergunta precisa da trava: fica parada ~16,8 ms (um quadro de 1/60 s) a cada vez, 243 esperas de 10 ms ou mais em 6,9 s.</p>
+      <p><b>Efeito:</b> 4 engasgos de 250–313 ms nos 6,9 s (o Instruments chama de «microhang»); na gravação de 20 s, 19 engasgos de 250–384 ms; na versão nova, com o carro girando por padrão, 21 engasgos de 250–433 ms em 20 s (<code>tp-parado-telemetria-cd70.trace</code>). Durante esses trechos o clique do controle espera na fila. O «maior trecho sem respiro» da tabela (76–95 ms) é menor que o engasgo porque conta só o tempo trabalhando, não o tempo parado esperando a trava.</p>
+      <p><b>Leitura (inferência, não medida):</b> calcular a posição das placas sem perguntar ao 3D a cada quadro (ou perguntar dentro do próprio ciclo do desenho, que já tem a trava) deve tirar essa espera; deixar o 3D mais leve (antisserrilhado 4x e sombra 2048 com 8 amostras) reduz o trabalho do desenho e provavelmente não a espera — não medido.</p>
+    </div>
+  </section>
+
+  <section>
+    <h2>3. Triagem — régua errada × sistema errado</h2>
+    <table>
+      <tr><th style="width:150px">Veredito</th><th>Achado</th><th>O que foi feito</th></tr>
+      <tr><td><span class="tag a">régua</span></td><td>O leitor contava como «desenhar» toda atualização de tela (a palavra «render» aparece na entrada de todas).</td><td>Régua trocada por nomes do desenho de fato; o «desenhar» caiu para 0–4% do tempo e a acessibilidade apareceu separada.</td></tr>
+      <tr><td><span class="tag a">régua</span></td><td>Frenagem com replay: o detector de engasgo do Instruments marcou 0, com a fila 97% ocupada, 56 trechos ≥100 ms e um de 1.128 ms.</td><td>Nessa gravação o número de engasgos não vale; a medida usada é o «maior trecho sem respiro».</td></tr>
+      <tr><td><span class="tag a">régua</span></td><td>A 1ª gravação da Suspensão travou às 12:05 e o gravador foi encerrado à força.</td><td>Refeita às 12:31 (<code>tp-parado-suspensao.trace</code>).</td></tr>
+      <tr><td><span class="tag a">régua</span></td><td>O leitor do System Trace contava como «desenho 3D» só a fila chamada «scnview-renderer», que ficou ociosa; o desenho roda em 5 outras filas. A 1ª versão desta seção também atribuiu a espera a «mexer no carro»: a pilha mostra que é a pergunta «onde o carro aparece na tela» (<code>projectPoint</code>).</td><td>Achado pelo revisor independente; leitor corrigido (<code>ler-system-trace.py</code>, campos <code>principal_espera_por_motivo</code> e <code>desenho_3d_esperando_tela_*</code>) com controle positivo (208 esperas em <code>projectPoint</code>) e negativo («scnview-renderer» fora da soma).</td></tr>
+      <tr><td><span class="tag m">não verificado</span></td><td>Acessibilidade (a descrição da tela para leitor de voz): 77–78% do tempo nas duas telas mais lentas com replay (14–47% nas outras). No simulador do Mac (sem o gravador da Apple) ela não aparece e nem é carregada; na Apple TV é carregada. Parada, com o mesmo gravador ligado, fica em 0,1–0,4%, exceto a Telemetria (11%).</td><td>Não se sabe se é ligada pelo gravador ou por um ajuste da TV. Se for só o gravador, o peso real do dia a dia é menor do que a tabela mostra nas telas com replay.</td></tr>
+      <tr><td><span class="tag ok">sistema ok</span></td><td>Cérebro de dados (JavaScript + leitura do pacote) suspeito no levantamento do código.</td><td>Medido: até 1,8% do tempo nas telas paradas (canal ligado, sem mensagens chegando); no replay ele roda fora da fila principal (0,0%). Não é a causa no que foi medido; com o canal ao vivo recebendo dados, não foi medido.</td></tr>
+      <tr><td><span class="tag ok">sistema ok</span></td><td>Desenho próprio dos mapas (Canvas) suspeito no levantamento.</td><td>Medido: 0,0–0,9% do tempo. Não é a causa.</td></tr>
+      <tr><td><span class="tag r">sistema</span></td><td>Telemetria: espera pela trava do 3D ao perguntar onde o carro aparece na tela (seção 2).</td><td>Confirmado com a gravação detalhada.</td></tr>
+      <tr><td><span class="tag r">sistema</span></td><td>Frenagem parada: leitura do arquivo da corrida em fundo (<code>MotorArquivo.responder</code>, 12.934 ms em 20 s) a ~1 s por segundo nos primeiros 15 s da gravação (de ~20 s a ~35 s depois de abrir); depois cai para ~10 ms/s.</td><td>Visto na gravação da Frenagem (amostras por segundo de <code>parado-frenagem.trace</code>). O app pré-carrega as sessões do dia ao abrir em qualquer tela (ArquivoReplay.swift:222-225); não ficou separado se o efeito é próprio da Frenagem.</td></tr>
+      <tr><td><span class="tag r">sistema</span></td><td>Telas paradas refeitas sem dado novo: 5 telas (Visão geral 34,8%, Ponto ideal 32,0%, Motor 29,0%, Tela inicial 28,9%, Suspensão 28,4%) ficam 28–35% ocupadas, quase tudo refazendo a tela, 12–15 rajadas por segundo; na Visão geral, o alinhamento de camadas sozinho leva 12,6% do tempo. (A Telemetria parada, 32,3%, entra na causa do 3D, não nesta.)</td><td>Confirmado.</td></tr>
+    </table>
+  </section>
+
+  <section>
+    <h2>4. Levantamento do código × medição</h2>
+    <table>
+      <tr><th style="width:150px">Resultado</th><th>Suspeita do levantamento (<code>LEVANTAMENTO-CODIGO.md</code>)</th><th>O que a medição disse</th></tr>
+      <tr><td><span class="tag r">confirmado</span></td><td>1 · O modelo avisa a tela inteira 10 vezes por segundo, sem comparar se mudou.</td><td>5 telas paradas ficam 28–35% ocupadas, quase tudo refazendo a tela (seção 3).</td></tr>
+      <tr><td><span class="tag ok">descartado</span></td><td>2 · Canvas do mapa da Visão geral redesenhado a cada quadro.</td><td>0,8% — pouco peso.</td></tr>
+      <tr><td><span class="tag a">provável</span></td><td>3 · Animações quadro a quadro na Visão geral (piso, carro, fantasma, bolinha).</td><td>Provável gatilho da acessibilidade refeita a cada quadro (inferência; não separado na medição).</td></tr>
+      <tr><td><span class="tag a">em parte</span></td><td>4 · Telemetria: relógio de 60 Hz + 3D com antisserrilhado 4x e sombra pesada.</td><td>O relógio e as placas se confirmam; o que trava é a espera pela trava do 3D ao perguntar onde o carro aparece na tela, não o peso do 3D (seção 2).</td></tr>
+      <tr><td><span class="tag ok">descartado</span></td><td>5 · Cérebro JavaScript e leitura do pacote na fila principal.</td><td>Até 1,8% do tempo no que foi medido (parado e replay); canal ao vivo não medido.</td></tr>
+      <tr><td><span class="tag m">não medido</span></td><td>6 · Cada mensagem do canal ao vivo passa pelo cérebro na fila principal.</td><td>As gravações usaram o replay de arquivo, não o canal ao vivo.</td></tr>
+      <tr><td><span class="tag m">não medido</span></td><td>7 · Frenadas pedidas sem tela que use.</td><td>Não separado nas gravações.</td></tr>
+      <tr><td><span class="tag m">não medido</span></td><td>8 · Foco andando na Frenagem refaz a curva a cada passo.</td><td>As gravações foram sem apertar o controle.</td></tr>
+      <tr><td><span class="tag r">confirmado</span></td><td>9 · Tela inicial refeita 10 vezes por segundo.</td><td>28,9% parada, 14,2 rajadas por segundo.</td></tr>
+      <tr><td><span class="tag m">não medido</span></td><td>10–12 · Botões das visões, troca de visão, selo «sem sinal», vídeo ao vivo.</td><td>Fora do que as gravações paradas e de replay cobrem.</td></tr>
+    </table>
+  </section>
+
+  <section>
+    <h2>5. Limites desta medição</h2>
+    <p><b>O clique em si não foi gravado.</b> A medida da lentidão é indireta: quanto mais tempo a fila principal fica ocupada sem respiro, mais o clique do controle espera.</p>
+    <p><b>Versão.</b> As 13 gravações e a gravação detalhada são da versão 192b0a98f (antes da Telemetria). A linha «Telemetria nova» é a única da versão cd7029110, com o carro girando por padrão.</p>
+    <p><b>Canal ao vivo.</b> Nenhuma gravação teve o canal ao vivo recebendo dados; o replay toca a corrida a partir do arquivo, com o cérebro fora da fila principal.</p>
+    <p><b>Acessibilidade.</b> Ver seção 3: o tamanho do ganho da causa 1 depende de ela estar ligada no dia a dia ou só no gravador.</p>
+  </section>
+
+  <div class="pe">
+    Pasta: <code>.claude-exec/obra-desempenho-appletv-20261122/</code> · gravações <code>*.trace</code> (fora do git, ficam no disco) · resumos <code>resumos/*.json</code> · leitores <code>ler-trace.py</code> (Time Profiler) e <code>ler-system-trace.py</code> (System Trace) · tabela <code>tabela.py</code> · roteiros de gravação <code>medir.sh</code> e <code>medir2.sh</code> (a TV só é achada pelo nome do aparelho) · diário das rodadas <code>rodada-parado.txt</code>, <code>rodada-replay.txt</code>, <code>rodada-2.txt</code>.
+  </div>
+
+</div>
+</body>
+</html>

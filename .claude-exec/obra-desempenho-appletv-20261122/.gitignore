@@ -2,3 +2,4 @@
 *.trace/
 *-tp.xml
 _backup-*/
+__pycache__/

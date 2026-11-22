@@ -94,8 +94,18 @@ def main():
     nr = exportar(trace, 'thread-narrative')
     cols = ['start', 'process', 'thread', 'duration', 'significance', 'narrative', 'certainty', 'backtrace']
     narr_principal = []
+    # 22/11 (revisor): o desenho 3D NÃO roda só na thread «scnview-renderer» (essa fica ociosa); roda em sequência em
+    # várias threads de trabalho do app. Régua nova: toda espera, em qualquer thread do app menos a principal, cuja
+    # pilha passa por nextDrawable (esperar uma tela livre para desenhar), com a trava da cena na mão.
+    espera_tela = collections.Counter()
     for d, R in linhas(nr, cols):
         th = nome_thread(d.get('thread'))
+        if APP in th and not th.startswith('Main Thread'):
+            t2 = d['narrative'].get('fmt') if d.get('narrative') is not None and d['narrative'].tag != 'sentinel' else ''
+            du2 = int(d['duration'].text) if d.get('duration') is not None and d['duration'].tag == 'duration' else 0
+            if 'Blocked' in t2 and any('nextDrawable' in n for n, l in pilha(d.get('backtrace'), R)):
+                espera_tela[th.split(' (P1')[0]] += du2
+            continue
         if not th.startswith('Main Thread') or APP not in th:
             continue
         txt = d['narrative'].get('fmt') if d.get('narrative') is not None and d['narrative'].tag != 'sentinel' else ''
@@ -140,6 +150,25 @@ def main():
             chave = ' > '.join(n for n, l in p[:4]) if p else '(sem pilha)'
             quem[chave] += du
     res['principal_bloqueio_por_pilha_ms'] = [(k[:200], round(v / 1e6)) for k, v in quem.most_common(12)]
+    res['desenho_3d_esperando_tela_ms_por_thread'] = {k: round(v / 1e6) for k, v in espera_tela.most_common()}
+    res['desenho_3d_esperando_tela_total_ms'] = round(sum(espera_tela.values()) / 1e6)
+    # onde a principal espera: trava da cena dentro de projectPoint (perguntar ao 3D onde um ponto aparece na tela)
+    # × trava de transação (gravar mudanças na cena) × resto
+    onde = collections.Counter(); onde_n = collections.Counter()
+    for i, du, t, p in narr_principal:
+        if 'Blocked' not in t:
+            continue
+        nomes = [n for n, l in p]
+        if 'C3DSceneLock' in nomes and any('projectPoint' in n for n in nomes):
+            k = 'trava da cena dentro de projectPoint'
+        elif 'C3DSceneLock' in nomes:
+            k = 'trava da cena (outro lugar)'
+        elif any('C3DTransactionFlush' in n for n in nomes):
+            k = 'trava de transação (C3DTransactionFlush)'
+        else:
+            k = 'resto (inclui esperar o controle/relógio)'
+        onde[k] += du; onde_n[k] += 1
+    res['principal_espera_por_motivo'] = {k: {'ms': round(v / 1e6), 'vezes': onde_n[k]} for k, v in onde.most_common()}
     if '--json' in sys.argv:
         with open(sys.argv[sys.argv.index('--json') + 1], 'w') as f:
             json.dump(res, f, ensure_ascii=False, indent=1)
@@ -151,6 +180,9 @@ def main():
     print('  principal bloqueada por pilha (≥1 ms cada):')
     for k, v in res['principal_bloqueio_por_pilha_ms']:
         print(f'    {v:6d} ms  {k}')
+    print('  principal esperando, por motivo:', res['principal_espera_por_motivo'])
+    print('  desenho 3D esperando tela livre (nextDrawable):', res['desenho_3d_esperando_tela_total_ms'], 'ms ·',
+          res['desenho_3d_esperando_tela_ms_por_thread'])
     print('  bloqueios mais longos (narrativa):')
     for x in res['principal_bloqueios_narrativa'][:12]:
         print(f"    {x['inicio_ms']:8.1f} ms +{x['dur_ms']:6.1f} ms  {x['narrativa'][:140]}")

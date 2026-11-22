@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>App da TV na Apple TV — por que a navegação está lenta</title>
+<style>
+  :root{--bg:#07090d;--card:#11151d;--line:#1f2733;--line2:#2a3442;
+        --txt:#e8edf5;--mut:#8b98ad;--mut2:#5f6c80;--ok:#3ddc97;--bad:#ff5c5c;--warn:#f5b544}
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{background:var(--bg);color:var(--txt);font-family:'Inter',-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;font-size:16px;line-height:1.6}
+  .wrap{width:100%;max-width:1500px;margin:0 auto;padding:52px 44px 80px}
+  .kicker{font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:var(--mut2);font-weight:700}
+  h1{font-size:38px;font-weight:750;letter-spacing:-.025em;margin:12px 0 26px}
+  .frase{font-size:22px;line-height:1.5;letter-spacing:-.012em;border-left:4px solid var(--warn);padding:6px 0 6px 24px;margin-bottom:44px;max-width:1150px}
+  .frase b{font-weight:700}
+  h2{font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:var(--mut2);font-weight:800;margin:0 0 18px;display:flex;align-items:center;gap:12px}
+  h2::after{content:"";flex:1;height:1px;background:var(--line)}
+  section{margin-bottom:48px}
+  .nums{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
+  @media(max-width:900px){.nums{grid-template-columns:1fr}.wrap{padding:32px 20px 60px}h1{font-size:28px}.frase{font-size:19px}}
+  .n{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:26px 28px}
+  .n .v{font-size:46px;font-weight:760;letter-spacing:-.035em;line-height:1;font-variant-numeric:tabular-nums;color:var(--bad)}
+  .n .v.a{color:var(--warn)}
+  .n .v small{font-size:22px;color:var(--mut2);font-weight:600}
+  .n .d{font-size:14.5px;color:var(--mut);margin-top:12px}
+  ul{list-style:none}
+  li{padding:15px 0;border-bottom:1px solid var(--line);display:grid;grid-template-columns:230px 1fr;gap:24px;align-items:baseline}
+  @media(max-width:900px){li{grid-template-columns:1fr;gap:4px}}
+  li:last-child{border-bottom:0}
+  li .k{font-weight:650;font-size:15px}
+  li .t{color:var(--mut);font-size:15px}
+  li .k.ok{color:var(--ok)}
+  li .k.nv{color:var(--warn)}
+  .passos{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:26px 30px}
+  .passos p{color:var(--mut);font-size:15.5px}
+  .passos p + p{margin-top:12px}
+  .passos b{color:var(--txt)}
+  .pe{margin-top:44px;padding-top:20px;border-top:1px solid var(--line);color:var(--mut2);font-size:13px;line-height:1.7}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="kicker">P1 Fast · app da TV na Apple TV do box · avaliação de desempenho · 22 de novembro de 2026</div>
+  <h1>Por que a navegação está lenta</h1>
+
+  <p class="frase">A lentidão é real e foi medida na própria Apple TV do box: <b>a parte do app que atende o controle remoto fica quase sem folga</b> — com a corrida andando, a Visão geral e a Frenagem a ocupam 95–97% do tempo, e a Telemetria a deixa parada esperando o 3D; nenhum conserto de desempenho foi feito ainda.</p>
+
+  <section>
+    <h2>Os três números que importam</h2>
+    <div class="nums">
+      <div class="n"><div class="v">97<small>%</small></div><div class="d">Frenagem com a corrida andando: tempo em que a parte que atende o controle fica ocupada (Visão geral: 95%), com trechos de 1,1 a 1,2 s sem respiro — o clique espera na fila.</div></div>
+      <div class="n"><div class="v">78<small>%</small></div><div class="d">Do tempo da Visão geral com a corrida andando vai para refazer, sem parar, a descrição da tela para leitor de voz (acessibilidade); na Frenagem, 77%. Não verificado se acontece sem o gravador ligado.</div></div>
+      <div class="n"><div class="v">58<small>%</small></div><div class="d">Telemetria parada: tempo em que a parte que atende o controle fica esperando o 3D responder onde o carro está na tela; resultado: 19 a 21 engasgos de 250–433 ms a cada 20 s.</div></div>
+    </div>
+  </section>
+
+  <section>
+    <h2>O que está feito e o que falta</h2>
+    <ul>
+      <li><span class="k ok">Telemetria entregue</span><span class="t">Nome «Telemetria», carro girando e força G sempre ligada instalados na Apple TV hoje às 12:34.</span></li>
+      <li><span class="k ok">Medição feita</span><span class="t">14 gravações de 20 s (7 telas paradas, 6 com a corrida de 31/10 tocando, a Telemetria nova) e 1 gravação detalhada de 6,9 s, todas na Apple TV do box.</span></li>
+      <li><span class="k">Causa 1 · acessibilidade</span><span class="t">Com a corrida andando, a tela refaz sem parar a descrição para leitor de voz (provavelmente a cada movimento das animações) — o maior peso nas duas telas mais lentas.</span></li>
+      <li><span class="k">Causa 2 · 3D da Telemetria</span><span class="t">Para posicionar as placas, o app pergunta ao 3D onde o carro aparece na tela no mesmo instante em que o 3D está desenhando, e cada pergunta espera ~17 ms (1/60 de segundo).</span></li>
+      <li><span class="k">Causa 3 · tela refeita à toa</span><span class="t">Paradas, sem dado novo, 5 telas ficam 28–35% ocupadas, quase tudo refazendo a tela; na gravação da Frenagem, o app ainda lia o arquivo da corrida em fundo até ~35 s depois de abrir.</span></li>
+      <li><span class="k nv">Não verificado</span><span class="t">Se a acessibilidade liga só por causa do gravador ou por um ajuste da TV — muda o tamanho do ganho da causa 1; o clique em si não foi gravado.</span></li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>O caminho</h2>
+    <div class="passos">
+      <p><b>Primeiro, esconder da acessibilidade os desenhos que se mexem e tirar a dúvida se ela liga no dia a dia.</b> É o maior peso nas duas telas mais lentas.</p>
+      <p><b>Depois, a Telemetria posiciona as placas sem esperar o 3D, e as telas só se refazem quando o dado muda.</b> Deve tirar a espera do 3D e a ocupação das telas paradas.</p>
+      <p><b>Nenhum conserto de desempenho foi feito ainda: no painel ao lado você escolhe e põe em ordem os consertos.</b></p>
+    </div>
+  </section>
+
+  <div class="pe">
+    Medido em 22/11/2026, das 12:01 às 12:40, na Apple TV do box (Apple TV 4K, AppleTV6,2, tvOS 26.6.1) com o Instruments da Apple: 20 s por tela e uma gravação detalhada de 6,9 s na Telemetria; «corrida andando» = a gravação real de 31/10 11h19 tocando no app a partir do arquivo (o canal ao vivo recebendo dados não foi medido). Os números saem de <b>resumos/*.json</b> na pasta <b>.claude-exec/obra-desempenho-appletv-20261122</b>; o ~35 s, das amostras segundo a segundo da gravação da Frenagem; os horários, do diário das gravações e da ficha da obra. O detalhamento, com a prova de cada número, a triagem régua × sistema e o que o levantamento do código previu × o que a medição confirmou, está em <b>ANEXO-desempenho-appletv.html</b> — esta página é o resumo dele.
+  </div>
+
+</div>
+</body>
+</html>

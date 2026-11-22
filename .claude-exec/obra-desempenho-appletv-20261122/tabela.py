@@ -2,7 +2,8 @@
 """Tabela das medições na Apple TV, lida dos resumos/*.json (saída do ler-trace.py). Fonte de cada número: o .trace homônimo."""
 import json, glob, os
 NOMES = {'geral': 'Visão geral', 'frenagem': 'Frenagem', 'ponto': 'Ponto ideal', 'motor': 'Motor', 'suspensao': 'Suspensão',
-         'equipamentos': 'Equipamentos (Telemetria)', 'inicio': 'Tela inicial'}
+         'equipamentos': 'Equipamentos (Telemetria)', 'inicio': 'Tela inicial',
+         'telemetria-cd70': 'Telemetria nova (cd7029110)'}
 linhas = []
 for f in sorted(glob.glob(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'resumos', '*.json'))):
     base = os.path.basename(f)[:-5]

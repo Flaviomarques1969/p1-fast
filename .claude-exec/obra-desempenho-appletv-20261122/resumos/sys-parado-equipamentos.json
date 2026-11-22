@@ -1,0 +1,678 @@
+{
+ "trace": "sys-parado-equipamentos.trace",
+ "threads": [
+  {
+   "thread": "P1 Fast TV",
+   "Idle": 26188,
+   "Blocked": 5918,
+   "Terminated": 2070,
+   "Running": 1040,
+   "Runnable": 583,
+   "Preempted": 316,
+   "Interrupted": 16
+  },
+  {
+   "thread": "Heap Helper Thread",
+   "Blocked": 12237,
+   "Runnable": 6,
+   "Preempted": 3,
+   "Running": 2,
+   "Interrupted": 0
+  },
+  {
+   "thread": "livekit-uniffi",
+   "Blocked": 8667,
+   "Running": 0,
+   "Runnable": 0
+  },
+  {
+   "thread": "Main Thread",
+   "Blocked": 4674,
+   "Running": 2150,
+   "Preempted": 36,
+   "Interrupted": 25,
+   "Runnable": 21
+  },
+  {
+   "thread": "JavaScriptCore libpas scavenger",
+   "Blocked": 6310,
+   "Runnable": 150,
+   "Running": 31,
+   "Preempted": 11,
+   "Interrupted": 1
+  },
+  {
+   "thread": "com.apple.scenekit.scnview-renderer",
+   "Blocked": 6324,
+   "Preempted": 120,
+   "Running": 36,
+   "Runnable": 12,
+   "Interrupted": 3
+  },
+  {
+   "thread": "com.apple.NSURLConnectionLoader",
+   "Blocked": 4403,
+   "Running": 0,
+   "Runnable": 0,
+   "Preempted": 0,
+   "Interrupted": 0
+  }
+ ],
+ "principal_bloqueios_ms": [
+  414.0,
+  16.9,
+  16.9,
+  16.8,
+  16.8,
+  16.8,
+  16.8,
+  16.8,
+  16.8,
+  16.8,
+  16.8,
+  16.8,
+  16.8,
+  16.8,
+  16.8,
+  16.8,
+  16.8,
+  16.8,
+  16.8,
+  16.8,
+  16.7,
+  16.7,
+  16.7,
+  16.7,
+  16.7,
+  16.7,
+  16.7,
+  16.7,
+  16.7,
+  16.7
+ ],
+ "principal_bloqueios_10ms_ou_mais": 243,
+ "principal_bloqueado_total_ms": 4674,
+ "travamentos": [
+  {
+   "start-time": "00:01.665.125",
+   "duration": "250.53 ms",
+   "hang-type": "Microhang",
+   "thread": "Main Thread (0x2d4bb) (P1 Fast TV, pid: 737)",
+   "process": "P1 Fast TV (737)"
+  },
+  {
+   "start-time": "00:03.216.665",
+   "duration": "267.23 ms",
+   "hang-type": "Microhang",
+   "thread": "Main Thread (0x2d4bb) (P1 Fast TV, pid: 737)",
+   "process": "P1 Fast TV (737)"
+  },
+  {
+   "start-time": "00:03.754.783",
+   "duration": "313.13 ms",
+   "hang-type": "Microhang",
+   "thread": "Main Thread (0x2d4bb) (P1 Fast TV, pid: 737)",
+   "process": "P1 Fast TV (737)"
+  },
+  {
+   "start-time": "00:05.285.413",
+   "duration": "267.12 ms",
+   "hang-type": "Microhang",
+   "thread": "Main Thread (0x2d4bb) (P1 Fast TV, pid: 737)",
+   "process": "P1 Fast TV (737)"
+  }
+ ],
+ "principal_bloqueios_narrativa": [
+  {
+   "inicio_ms": 0.0,
+   "dur_ms": 414.0,
+   "narrativa": "Blocked for  413.96 ms  starting at priority  47 .",
+   "pilha_topo": [],
+   "funcoes_app": []
+  },
+  {
+   "inicio_ms": 1281.5,
+   "dur_ms": 16.9,
+   "narrativa": "Blocked for  16.88 ms  ( 99.5%  of  psynch_mutexwait 's duration) starting at priority  47 .",
+   "pilha_topo": [
+    "__psynch_mutexwait [libsystem_kernel.dylib]",
+    "_pthread_mutex_firstfit_lock_wait [libsystem_pthread.dylib]",
+    "_pthread_mutex_firstfit_lock_slow [libsystem_pthread.dylib]",
+    "C3DSceneLock [SceneKit]",
+    "-[SCNRenderer _projectPoint:viewport:] [SceneKit]",
+    "-[SCNView projectPoint:] [SceneKit]"
+   ],
+   "funcoes_app": [
+    "DiretorEquipamentos.carroNaTela(_:_:_:)",
+    "DiretorEquipamentos.arrumarPlacas(_:_:_:)",
+    "DiretorEquipamentos.quadro()",
+    "closure #1 in DiretorEquipamentos.Tique.passo(_:)",
+    "partial apply for closure #1 in DiretorEquipamentos.Tique.passo(_:)",
+    "specialized static MainActor.assumeIsolated<A>(_:file:line:)"
+   ]
+  },
+  {
+   "inicio_ms": 2632.9,
+   "dur_ms": 16.9,
+   "narrativa": "Blocked for  16.86 ms  ( 99.4%  of  psynch_mutexwait 's duration) starting at priority  47 .",
+   "pilha_topo": [
+    "__psynch_mutexwait [libsystem_kernel.dylib]",
+    "_pthread_mutex_firstfit_lock_wait [libsystem_pthread.dylib]",
+    "_pthread_mutex_firstfit_lock_slow [libsystem_pthread.dylib]",
+    "C3DSceneLock [SceneKit]",
+    "-[SCNRenderer _projectPoint:viewport:] [SceneKit]",
+    "-[SCNView projectPoint:] [SceneKit]"
+   ],
+   "funcoes_app": [
+    "DiretorEquipamentos.quadro()",
+    "closure #1 in DiretorEquipamentos.Tique.passo(_:)",
+    "partial apply for closure #1 in DiretorEquipamentos.Tique.passo(_:)",
+    "specialized static MainActor.assumeIsolated<A>(_:file:line:)",
+    "@objc DiretorEquipamentos.Tique.passo(_:)",
+    "main"
+   ]
+  },
+  {
+   "inicio_ms": 1999.0,
+   "dur_ms": 16.8,
+   "narrativa": "Blocked for  16.84 ms  ( 99.9%  of  psynch_mutexwait 's duration) starting at priority  47 .",
+   "pilha_topo": [
+    "__psynch_mutexwait [libsystem_kernel.dylib]",
+    "_pthread_mutex_firstfit_lock_wait [libsystem_pthread.dylib]",
+    "_pthread_mutex_firstfit_lock_slow [libsystem_pthread.dylib]",
+    "C3DSceneLock [SceneKit]",
+    "-[SCNRenderer _projectPoint:viewport:] [SceneKit]",
+    "-[SCNView projectPoint:] [SceneKit]"
+   ],
+   "funcoes_app": [
+    "DiretorEquipamentos.quadro()",
+    "closure #1 in DiretorEquipamentos.Tique.passo(_:)",
+    "partial apply for closure #1 in DiretorEquipamentos.Tique.passo(_:)",
+    "specialized static MainActor.assumeIsolated<A>(_:file:line:)",
+    "@objc DiretorEquipamentos.Tique.passo(_:)",
+    "main"
+   ]
+  },
+  {
+   "inicio_ms": 1114.6,
+   "dur_ms": 16.8,
+   "narrativa": "Blocked for  16.83 ms  ( 99.8%  of  psynch_mutexwait 's duration) starting at priority  47 .",
+   "pilha_topo": [
+    "__psynch_mutexwait [libsystem_kernel.dylib]",
+    "_pthread_mutex_firstfit_lock_wait [libsystem_pthread.dylib]",
+    "_pthread_mutex_firstfit_lock_slow [libsystem_pthread.dylib]",
+    "C3DSceneLock [SceneKit]",
+    "-[SCNRenderer _projectPoint:viewport:] [SceneKit]",
+    "-[SCNView projectPoint:] [SceneKit]"
+   ],
+   "funcoes_app": [
+    "DiretorEquipamentos.carroNaTela(_:_:_:)",
+    "DiretorEquipamentos.arrumarPlacas(_:_:_:)",
+    "DiretorEquipamentos.quadro()",
+    "closure #1 in DiretorEquipamentos.Tique.passo(_:)",
+    "partial apply for closure #1 in DiretorEquipamentos.Tique.passo(_:)",
+    "specialized static MainActor.assumeIsolated<A>(_:file:line:)"
+   ]
+  },
+  {
+   "inicio_ms": 4134.6,
+   "dur_ms": 16.8,
+   "narrativa": "Blocked for  16.82 ms  ( 99.8%  of  psynch_mutexwait 's duration) starting at priority  47 .",
+   "pilha_topo": [
+    "__psynch_mutexwait [libsystem_kernel.dylib]",
+    "_pthread_mutex_firstfit_lock_wait [libsystem_pthread.dylib]",
+    "_pthread_mutex_firstfit_lock_slow [libsystem_pthread.dylib]",
+    "C3DSceneLock [SceneKit]",
+    "-[SCNRenderer _projectPoint:viewport:] [SceneKit]",
+    "-[SCNView projectPoint:] [SceneKit]"
+   ],
+   "funcoes_app": [
+    "DiretorEquipamentos.quadro()",
+    "closure #1 in DiretorEquipamentos.Tique.passo(_:)",
+    "partial apply for closure #1 in DiretorEquipamentos.Tique.passo(_:)",
+    "specialized static MainActor.assumeIsolated<A>(_:file:line:)",
+    "@objc DiretorEquipamentos.Tique.passo(_:)",
+    "main"
+   ]
+  },
+  {
+   "inicio_ms": 6303.3,
+   "dur_ms": 16.8,
+   "narrativa": "Blocked for  16.80 ms  ( 99.9%  of  psynch_mutexwait 's duration) starting at priority  47 .",
+   "pilha_topo": [
+    "__psynch_mutexwait [libsystem_kernel.dylib]",
+    "_pthread_mutex_firstfit_lock_wait [libsystem_pthread.dylib]",
+    "_pthread_mutex_firstfit_lock_slow [libsystem_pthread.dylib]",
+    "C3DSceneLock [SceneKit]",
+    "-[SCNRenderer _projectPoint:viewport:] [SceneKit]",
+    "-[SCNView projectPoint:] [SceneKit]"
+   ],
+   "funcoes_app": [
+    "DiretorEquipamentos.carroNaTela(_:_:_:)",
+    "DiretorEquipamentos.arrumarPlacas(_:_:_:)",
+    "DiretorEquipamentos.quadro()",
+    "closure #1 in DiretorEquipamentos.Tique.passo(_:)",
+    "partial apply for closure #1 in DiretorEquipamentos.Tique.passo(_:)",
+    "specialized static MainActor.assumeIsolated<A>(_:file:line:)"
+   ]
+  },
+  {
+   "inicio_ms": 1765.7,
+   "dur_ms": 16.8,
+   "narrativa": "Blocked for  16.79 ms  ( 99.4%  of  psynch_mutexwait 's duration) starting at priority  47 .",
+   "pilha_topo": [
+    "__psynch_mutexwait [libsystem_kernel.dylib]",
+    "_pthread_mutex_firstfit_lock_wait [libsystem_pthread.dylib]",
+    "_pthread_mutex_firstfit_lock_slow [libsystem_pthread.dylib]",
+    "C3DSceneLock [SceneKit]",
+    "-[SCNRenderer _projectPoint:viewport:] [SceneKit]",
+    "-[SCNView projectPoint:] [SceneKit]"
+   ],
+   "funcoes_app": [
+    "DiretorEquipamentos.quadro()",
+    "closure #1 in DiretorEquipamentos.Tique.passo(_:)",
+    "partial apply for closure #1 in DiretorEquipamentos.Tique.passo(_:)",
+    "specialized static MainActor.assumeIsolated<A>(_:file:line:)",
+    "@objc DiretorEquipamentos.Tique.passo(_:)",
+    "main"
+   ]
+  },
+  {
+   "inicio_ms": 3834.2,
+   "dur_ms": 16.8,
+   "narrativa": "Blocked for  16.79 ms  ( 99.4%  of  psynch_mutexwait 's duration) starting at priority  47 .",
+   "pilha_topo": [
+    "__psynch_mutexwait [libsystem_kernel.dylib]",
+    "_pthread_mutex_firstfit_lock_wait [libsystem_pthread.dylib]",
+    "_pthread_mutex_firstfit_lock_slow [libsystem_pthread.dylib]",
+    "C3DSceneLock [SceneKit]",
+    "-[SCNRenderer _projectPoint:viewport:] [SceneKit]",
+    "-[SCNView projectPoint:] [SceneKit]"
+   ],
+   "funcoes_app": [
+    "DiretorEquipamentos.quadro()",
+    "closure #1 in DiretorEquipamentos.Tique.passo(_:)",
+    "partial apply for closure #1 in DiretorEquipamentos.Tique.passo(_:)",
+    "specialized static MainActor.assumeIsolated<A>(_:file:line:)",
+    "@objc DiretorEquipamentos.Tique.passo(_:)",
+    "main"
+   ]
+  },
+  {
+   "inicio_ms": 5802.6,
+   "dur_ms": 16.8,
+   "narrativa": "Blocked for  16.78 ms  ( 99.9%  of  psynch_mutexwait 's duration) starting at priority  47 .",
+   "pilha_topo": [
+    "__psynch_mutexwait [libsystem_kernel.dylib]",
+    "_pthread_mutex_firstfit_lock_wait [libsystem_pthread.dylib]",
+    "_pthread_mutex_firstfit_lock_slow [libsystem_pthread.dylib]",
+    "C3DSceneLock [SceneKit]",
+    "-[SCNRenderer _projectPoint:viewport:] [SceneKit]",
+    "-[SCNView projectPoint:] [SceneKit]"
+   ],
+   "funcoes_app": [
+    "DiretorEquipamentos.quadro()",
+    "closure #1 in DiretorEquipamentos.Tique.passo(_:)",
+    "partial apply for closure #1 in DiretorEquipamentos.Tique.passo(_:)",
+    "specialized static MainActor.assumeIsolated<A>(_:file:line:)",
+    "@objc DiretorEquipamentos.Tique.passo(_:)",
+    "main"
+   ]
+  },
+  {
+   "inicio_ms": 1448.4,
+   "dur_ms": 16.8,
+   "narrativa": "Blocked for  16.78 ms  ( 99.5%  of  psynch_mutexwait 's duration) starting at priority  47 .",
+   "pilha_topo": [
+    "__psynch_mutexwait [libsystem_kernel.dylib]",
+    "_pthread_mutex_firstfit_lock_wait [libsystem_pthread.dylib]",
+    "_pthread_mutex_firstfit_lock_slow [libsystem_pthread.dylib]",
+    "C3DSceneLock [SceneKit]",
+    "-[SCNRenderer _projectPoint:viewport:] [SceneKit]",
+    "-[SCNView projectPoint:] [SceneKit]"
+   ],
+   "funcoes_app": [
+    "DiretorEquipamentos.quadro()",
+    "closure #1 in DiretorEquipamentos.Tique.passo(_:)",
+    "partial apply for closure #1 in DiretorEquipamentos.Tique.passo(_:)",
+    "specialized static MainActor.assumeIsolated<A>(_:file:line:)",
+    "@objc DiretorEquipamentos.Tique.passo(_:)",
+    "main"
+   ]
+  },
+  {
+   "inicio_ms": 2399.2,
+   "dur_ms": 16.8,
+   "narrativa": "Blocked for  16.78 ms  ( 99.9%  of  psynch_mutexwait 's duration) starting at priority  47 .",
+   "pilha_topo": [
+    "__psynch_mutexwait [libsystem_kernel.dylib]",
+    "_pthread_mutex_firstfit_lock_wait [libsystem_pthread.dylib]",
+    "_pthread_mutex_firstfit_lock_slow [libsystem_pthread.dylib]",
+    "C3DSceneLock [SceneKit]",
+    "-[SCNRenderer _projectPoint:viewport:] [SceneKit]",
+    "-[SCNView projectPoint:] [SceneKit]"
+   ],
+   "funcoes_app": [
+    "DiretorEquipamentos.quadro()",
+    "closure #1 in DiretorEquipamentos.Tique.passo(_:)",
+    "partial apply for closure #1 in DiretorEquipamentos.Tique.passo(_:)",
+    "specialized static MainActor.assumeIsolated<A>(_:file:line:)",
+    "@objc DiretorEquipamentos.Tique.passo(_:)",
+    "main"
+   ]
+  },
+  {
+   "inicio_ms": 3400.4,
+   "dur_ms": 16.8,
+   "narrativa": "Blocked for  16.78 ms  ( 99.4%  of  psynch_mutexwait 's duration) starting at priority  47 .",
+   "pilha_topo": [
+    "__psynch_mutexwait [libsystem_kernel.dylib]",
+    "_pthread_mutex_firstfit_lock_wait [libsystem_pthread.dylib]",
+    "_pthread_mutex_firstfit_lock_slow [libsystem_pthread.dylib]",
+    "C3DSceneLock [SceneKit]",
+    "-[SCNRenderer _projectPoint:viewport:] [SceneKit]",
+    "-[SCNView projectPoint:] [SceneKit]"
+   ],
+   "funcoes_app": [
+    "DiretorEquipamentos.carroNaTela(_:_:_:)",
+    "DiretorEquipamentos.arrumarPlacas(_:_:_:)",
+    "DiretorEquipamentos.quadro()",
+    "closure #1 in DiretorEquipamentos.Tique.passo(_:)",
+    "partial apply for closure #1 in DiretorEquipamentos.Tique.passo(_:)",
+    "specialized static MainActor.assumeIsolated<A>(_:file:line:)"
+   ]
+  },
+  {
+   "inicio_ms": 5352.3,
+   "dur_ms": 16.8,
+   "narrativa": "Blocked for  16.77 ms  ( 99.4%  of  psynch_mutexwait 's duration) starting at priority  47 .",
+   "pilha_topo": [
+    "__psynch_mutexwait [libsystem_kernel.dylib]",
+    "_pthread_mutex_firstfit_lock_wait [libsystem_pthread.dylib]",
+    "_pthread_mutex_firstfit_lock_slow [libsystem_pthread.dylib]",
+    "C3DSceneLock [SceneKit]",
+    "-[SCNRenderer _projectPoint:viewport:] [SceneKit]",
+    "-[SCNView projectPoint:] [SceneKit]"
+   ],
+   "funcoes_app": [
+    "DiretorEquipamentos.quadro()",
+    "closure #1 in DiretorEquipamentos.Tique.passo(_:)",
+    "partial apply for closure #1 in DiretorEquipamentos.Tique.passo(_:)",
+    "specialized static MainActor.assumeIsolated<A>(_:file:line:)",
+    "@objc DiretorEquipamentos.Tique.passo(_:)",
+    "main"
+   ]
+  },
+  {
+   "inicio_ms": 4818.5,
+   "dur_ms": 16.8,
+   "narrativa": "Blocked for  16.77 ms  ( 99.4%  of  psynch_mutexwait 's duration) starting at priority  47 .",
+   "pilha_topo": [
+    "__psynch_mutexwait [libsystem_kernel.dylib]",
+    "_pthread_mutex_firstfit_lock_wait [libsystem_pthread.dylib]",
+    "_pthread_mutex_firstfit_lock_slow [libsystem_pthread.dylib]",
+    "C3DSceneLock [SceneKit]",
+    "-[SCNRenderer _projectPoint:viewport:] [SceneKit]",
+    "-[SCNView projectPoint:] [SceneKit]"
+   ],
+   "funcoes_app": [
+    "DiretorEquipamentos.carroNaTela(_:_:_:)",
+    "DiretorEquipamentos.arrumarPlacas(_:_:_:)",
+    "DiretorEquipamentos.quadro()",
+    "closure #1 in DiretorEquipamentos.Tique.passo(_:)",
+    "partial apply for closure #1 in DiretorEquipamentos.Tique.passo(_:)",
+    "specialized static MainActor.assumeIsolated<A>(_:file:line:)"
+   ]
+  },
+  {
+   "inicio_ms": 2199.2,
+   "dur_ms": 16.8,
+   "narrativa": "Blocked for  16.77 ms  ( 99.4%  of  psynch_mutexwait 's duration) starting at priority  47 .",
+   "pilha_topo": [
+    "__psynch_mutexwait [libsystem_kernel.dylib]",
+    "_pthread_mutex_firstfit_lock_wait [libsystem_pthread.dylib]",
+    "_pthread_mutex_firstfit_lock_slow [libsystem_pthread.dylib]",
+    "C3DSceneLock [SceneKit]",
+    "-[SCNRenderer _projectPoint:viewport:] [SceneKit]",
+    "-[SCNView projectPoint:] [SceneKit]"
+   ],
+   "funcoes_app": [
+    "DiretorEquipamentos.carroNaTela(_:_:_:)",
+    "DiretorEquipamentos.arrumarPlacas(_:_:_:)",
+    "DiretorEquipamentos.quadro()",
+    "closure #1 in DiretorEquipamentos.Tique.passo(_:)",
+    "partial apply for closure #1 in DiretorEquipamentos.Tique.passo(_:)",
+    "specialized static MainActor.assumeIsolated<A>(_:file:line:)"
+   ]
+  },
+  {
+   "inicio_ms": 2866.4,
+   "dur_ms": 16.8,
+   "narrativa": "Blocked for  16.76 ms  ( 99.9%  of  psynch_mutexwait 's duration) starting at priority  47 .",
+   "pilha_topo": [
+    "__psynch_mutexwait [libsystem_kernel.dylib]",
+    "_pthread_mutex_firstfit_lock_wait [libsystem_pthread.dylib]",
+    "_pthread_mutex_firstfit_lock_slow [libsystem_pthread.dylib]",
+    "C3DSceneLock [SceneKit]",
+    "-[SCNRenderer _projectPoint:viewport:] [SceneKit]",
+    "-[SCNView projectPoint:] [SceneKit]"
+   ],
+   "funcoes_app": [
+    "DiretorEquipamentos.quadro()",
+    "closure #1 in DiretorEquipamentos.Tique.passo(_:)",
+    "partial apply for closure #1 in DiretorEquipamentos.Tique.passo(_:)",
+    "specialized static MainActor.assumeIsolated<A>(_:file:line:)",
+    "@objc DiretorEquipamentos.Tique.passo(_:)",
+    "main"
+   ]
+  },
+  {
+   "inicio_ms": 6069.9,
+   "dur_ms": 16.8,
+   "narrativa": "Blocked for  16.76 ms  ( 99.4%  of  psynch_mutexwait 's duration) starting at priority  47 .",
+   "pilha_topo": [
+    "__psynch_mutexwait [libsystem_kernel.dylib]",
+    "_pthread_mutex_firstfit_lock_wait [libsystem_pthread.dylib]",
+    "_pthread_mutex_firstfit_lock_slow [libsystem_pthread.dylib]",
+    "C3DSceneLock [SceneKit]",
+    "-[SCNRenderer _projectPoint:viewport:] [SceneKit]",
+    "-[SCNView projectPoint:] [SceneKit]"
+   ],
+   "funcoes_app": [
+    "DiretorEquipamentos.carroNaTela(_:_:_:)",
+    "DiretorEquipamentos.arrumarPlacas(_:_:_:)",
+    "DiretorEquipamentos.quadro()",
+    "closure #1 in DiretorEquipamentos.Tique.passo(_:)",
+    "partial apply for closure #1 in DiretorEquipamentos.Tique.passo(_:)",
+    "specialized static MainActor.assumeIsolated<A>(_:file:line:)"
+   ]
+  },
+  {
+   "inicio_ms": 1698.7,
+   "dur_ms": 16.8,
+   "narrativa": "Blocked for  16.76 ms  ( 99.4%  of  psynch_mutexwait 's duration) starting at priority  47 .",
+   "pilha_topo": [
+    "__psynch_mutexwait [libsystem_kernel.dylib]",
+    "_pthread_mutex_firstfit_lock_wait [libsystem_pthread.dylib]",
+    "_pthread_mutex_firstfit_lock_slow [libsystem_pthread.dylib]",
+    "C3DSceneLock [SceneKit]",
+    "-[SCNRenderer _projectPoint:viewport:] [SceneKit]",
+    "-[SCNView projectPoint:] [SceneKit]"
+   ],
+   "funcoes_app": [
+    "DiretorEquipamentos.quadro()",
+    "closure #1 in DiretorEquipamentos.Tique.passo(_:)",
+    "partial apply for closure #1 in DiretorEquipamentos.Tique.passo(_:)",
+    "specialized static MainActor.assumeIsolated<A>(_:file:line:)",
+    "@objc DiretorEquipamentos.Tique.passo(_:)",
+    "main"
+   ]
+  },
+  {
+   "inicio_ms": 3350.4,
+   "dur_ms": 16.8,
+   "narrativa": "Blocked for  16.76 ms  ( 99.8%  of  psynch_mutexwait 's duration) starting at priority  47 .",
+   "pilha_topo": [
+    "__psynch_mutexwait [libsystem_kernel.dylib]",
+    "_pthread_mutex_firstfit_lock_wait [libsystem_pthread.dylib]",
+    "_pthread_mutex_firstfit_lock_slow [libsystem_pthread.dylib]",
+    "C3DSceneLock [SceneKit]",
+    "-[SCNRenderer _projectPoint:viewport:] [SceneKit]",
+    "-[SCNView projectPoint:] [SceneKit]"
+   ],
+   "funcoes_app": [
+    "DiretorEquipamentos.quadro()",
+    "closure #1 in DiretorEquipamentos.Tique.passo(_:)",
+    "partial apply for closure #1 in DiretorEquipamentos.Tique.passo(_:)",
+    "specialized static MainActor.assumeIsolated<A>(_:file:line:)",
+    "@objc DiretorEquipamentos.Tique.passo(_:)",
+    "main"
+   ]
+  },
+  {
+   "inicio_ms": 4835.4,
+   "dur_ms": 16.7,
+   "narrativa": "Blocked for  16.74 ms  ( 99.4%  of  psynch_mutexwait 's duration) starting at priority  47 .",
+   "pilha_topo": [
+    "__psynch_mutexwait [libsystem_kernel.dylib]",
+    "_pthread_mutex_firstfit_lock_wait [libsystem_pthread.dylib]",
+    "_pthread_mutex_firstfit_lock_slow [libsystem_pthread.dylib]",
+    "C3DSceneLock [SceneKit]",
+    "-[SCNRenderer _projectPoint:viewport:] [SceneKit]",
+    "-[SCNView projectPoint:] [SceneKit]"
+   ],
+   "funcoes_app": [
+    "DiretorEquipamentos.carroNaTela(_:_:_:)",
+    "DiretorEquipamentos.arrumarPlacas(_:_:_:)",
+    "DiretorEquipamentos.quadro()",
+    "closure #1 in DiretorEquipamentos.Tique.passo(_:)",
+    "partial apply for closure #1 in DiretorEquipamentos.Tique.passo(_:)",
+    "specialized static MainActor.assumeIsolated<A>(_:file:line:)"
+   ]
+  },
+  {
+   "inicio_ms": 2449.3,
+   "dur_ms": 16.7,
+   "narrativa": "Blocked for  16.74 ms  ( 99.5%  of  psynch_mutexwait 's duration) starting at priority  47 .",
+   "pilha_topo": [
+    "__psynch_mutexwait [libsystem_kernel.dylib]",
+    "_pthread_mutex_firstfit_lock_wait [libsystem_pthread.dylib]",
+    "_pthread_mutex_firstfit_lock_slow [libsystem_pthread.dylib]",
+    "C3DSceneLock [SceneKit]",
+    "-[SCNRenderer _projectPoint:viewport:] [SceneKit]",
+    "-[SCNView projectPoint:] [SceneKit]"
+   ],
+   "funcoes_app": [
+    "DiretorEquipamentos.carroNaTela(_:_:_:)",
+    "DiretorEquipamentos.arrumarPlacas(_:_:_:)",
+    "DiretorEquipamentos.quadro()",
+    "closure #1 in DiretorEquipamentos.Tique.passo(_:)",
+    "partial apply for closure #1 in DiretorEquipamentos.Tique.passo(_:)",
+    "specialized static MainActor.assumeIsolated<A>(_:file:line:)"
+   ]
+  },
+  {
+   "inicio_ms": 4868.8,
+   "dur_ms": 16.7,
+   "narrativa": "Blocked for  16.74 ms  ( 99.4%  of  psynch_mutexwait 's duration) starting at priority  47 .",
+   "pilha_topo": [
+    "__psynch_mutexwait [libsystem_kernel.dylib]",
+    "_pthread_mutex_firstfit_lock_wait [libsystem_pthread.dylib]",
+    "_pthread_mutex_firstfit_lock_slow [libsystem_pthread.dylib]",
+    "C3DSceneLock [SceneKit]",
+    "-[SCNRenderer _projectPoint:viewport:] [SceneKit]",
+    "-[SCNView projectPoint:] [SceneKit]"
+   ],
+   "funcoes_app": [
+    "DiretorEquipamentos.carroNaTela(_:_:_:)",
+    "DiretorEquipamentos.arrumarPlacas(_:_:_:)",
+    "DiretorEquipamentos.quadro()",
+    "closure #1 in DiretorEquipamentos.Tique.passo(_:)",
+    "partial apply for closure #1 in DiretorEquipamentos.Tique.passo(_:)",
+    "specialized static MainActor.assumeIsolated<A>(_:file:line:)"
+   ]
+  },
+  {
+   "inicio_ms": 5903.2,
+   "dur_ms": 16.7,
+   "narrativa": "Blocked for  16.73 ms  ( 99.6%  of  psynch_mutexwait 's duration) starting at priority  47 .",
+   "pilha_topo": [
+    "__psynch_mutexwait [libsystem_kernel.dylib]",
+    "_pthread_mutex_firstfit_lock_wait [libsystem_pthread.dylib]",
+    "_pthread_mutex_firstfit_lock_slow [libsystem_pthread.dylib]",
+    "C3DSceneLock [SceneKit]",
+    "-[SCNRenderer _projectPoint:viewport:] [SceneKit]",
+    "-[SCNView projectPoint:] [SceneKit]"
+   ],
+   "funcoes_app": [
+    "DiretorEquipamentos.carroNaTela(_:_:_:)",
+    "DiretorEquipamentos.arrumarPlacas(_:_:_:)",
+    "DiretorEquipamentos.quadro()",
+    "closure #1 in DiretorEquipamentos.Tique.passo(_:)",
+    "partial apply for closure #1 in DiretorEquipamentos.Tique.passo(_:)",
+    "specialized static MainActor.assumeIsolated<A>(_:file:line:)"
+   ]
+  },
+  {
+   "inicio_ms": 2666.8,
+   "dur_ms": 16.7,
+   "narrativa": "Blocked for  16.73 ms  ( 99.4%  of  psynch_mutexwait 's duration) starting at priority  47 .",
+   "pilha_topo": [
+    "__psynch_mutexwait [libsystem_kernel.dylib]",
+    "_pthread_mutex_firstfit_lock_wait [libsystem_pthread.dylib]",
+    "_pthread_mutex_firstfit_lock_slow [libsystem_pthread.dylib]",
+    "C3DSceneLock [SceneKit]",
+    "-[SCNRenderer _projectPoint:viewport:] [SceneKit]",
+    "-[SCNView projectPoint:] [SceneKit]"
+   ],
+   "funcoes_app": [
+    "DiretorEquipamentos.quadro()",
+    "closure #1 in DiretorEquipamentos.Tique.passo(_:)",
+    "partial apply for closure #1 in DiretorEquipamentos.Tique.passo(_:)",
+    "specialized static MainActor.assumeIsolated<A>(_:file:line:)",
+    "@objc DiretorEquipamentos.Tique.passo(_:)",
+    "main"
+   ]
+  }
+ ],
+ "principal_bloqueio_por_pilha_ms": [
+  [
+   "__psynch_mutexwait > _pthread_mutex_firstfit_lock_wait > _pthread_mutex_firstfit_lock_slow > C3DSceneLock",
+   3301
+  ],
+  [
+   "__psynch_rw_wrlock > _pthread_rwlock_lock_wait > _pthread_rwlock_lock_slow > C3DTransactionFlush",
+   673
+  ],
+  [
+   "(sem pilha)",
+   422
+  ],
+  [
+   "mach_msg2_trap > mach_msg2_internal > mach_msg_overwrite > mach_msg",
+   274
+  ]
+ ],
+ "desenho_3d_esperando_tela_ms_por_thread": {
+  "P1 Fast TV (0x2d4c6)": 2805,
+  "P1 Fast TV (0x2d4cc)": 1616,
+  "P1 Fast TV (0x2d4bd)": 566,
+  "P1 Fast TV (0x2d4c4)": 560,
+  "P1 Fast TV (0x2d4be)": 240
+ },
+ "desenho_3d_esperando_tela_total_ms": 5788,
+ "principal_espera_por_motivo": {
+  "trava da cena dentro de projectPoint": {
+   "ms": 3301,
+   "vezes": 208
+  },
+  "resto (inclui esperar o controle/relógio)": {
+   "ms": 700,
+   "vezes": 97
+  },
+  "trava de transação (C3DTransactionFlush)": {
+   "ms": 673,
+   "vezes": 63
+  }
+ }
+}

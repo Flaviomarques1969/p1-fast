@@ -502,3 +502,16 @@ Ponto de parada 22/11 12:3x: RETOMAR 1122-1233 (passe /Users/imac/.claude/retoma
 Passe × conferido agora: HEAD cd7029110 (bate); build-release.txt = BUILD SUCCEEDED + saida 0 (bate; tarefa de fundo terminou saída 0);
 território p1fast-cartao-1122 vivo (8 caminhos). Sigo do item 2 do passe: instalar Release na Apple TV, ler 2 traces, relatório + painel.
 22/11 12:34:54 · B ENTREGUE na Apple TV: Release cópia limpa cd7029110 (BUILD SUCCEEDED, cerebro-tv.js do .app com nome «Telemetria») instalado (devicectl install → installationURL …/6442935B…/p1fast-tv.app) e aberto em -visao equipamentos (Launched application).
+### 22/11 12:54:31 · PEDIDO A: RELATÓRIO + ANEXO + PAINEL entregues (retomada 1122-1233)
+- Lidos: tp-parado-inicio (28,9%, 0 engasgo) e sys-parado-equipamentos (System Trace): a principal espera a trava da cena 3D DENTRO de
+  -[SCNView projectPoint:] (3.301 ms, 208×; TelaEquipamentos.swift:966/1004/1014/1017, placas) + C3DTransactionFlush 673 ms (63×) = 57,5%
+  de 6.907 ms; o desenho 3D roda em 5 filas de trabalho e espera tela livre (nextDrawable) 5.788 ms com a trava na mão.
+- Nova gravação na versão cd7029110 (Telemetria girando): tp-parado-telemetria-cd70 = 32,4%, 21 engasgos 250–433 ms (igual à anterior).
+- Frenagem parada: MotorArquivo ~1 s/s até ~35 s depois de abrir (amostras por segundo); app pré-carrega sessões em qualquer tela (ArquivoReplay:222).
+- Revisor independente (Agent general-purpose): 11 erros + 10 sugestões, TODOS aplicados — os 2 maiores: mecanismo era projectPoint (não
+  «mexer no carro») e o desenho 3D roda em 5 filas (o leitor só olhava «scnview-renderer», ociosa) → ler-system-trace.py corrigido (campos
+  principal_espera_por_motivo, desenho_3d_esperando_tela_*; controle + 208 projectPoint, controle − scnview-renderer fora). 57%→58% no resumo;
+  «6 telas»→5; cérebro só «não é causa no que foi medido» (canal ao vivo não medido).
+- Entregue: RELATORIO-desempenho-appletv.html + ANEXO-desempenho-appletv.html (pasta da obra) abertos no Chrome; painel
+  p1fast-desempenho-appletv-1241 (ordenar, 7 consertos A–G, G fora do plano inicial) aberto, render 7 itens/6 no plano, escuta ligada.
+- NADA de código do app mudou nesta etapa; consertos só com a resposta do painel.
