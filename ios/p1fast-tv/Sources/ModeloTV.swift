@@ -209,12 +209,13 @@ final class ModeloTV: ObservableObject {
             tiqueDoReplay()
         } else {
             let q = c.quadro(agoraMs: agora)
-            quadro = q
+            if q != quadro { quadro = q }   // 22/11 item D: só avisa as telas quando o valor mudou
             if let q, freadas == nil || q.nVoltas != freadas?.voltas.count {
                 freadas = c.freadas(agoraMs: agora)
             }
             if visao == "geral" {
-                posicao = c.posicao(agoraMs: agora)
+                let p = c.posicao(agoraMs: agora)
+                if p != posicao { posicao = p }
                 if tiques % 5 == 0 || tiques % 5 == 2 { lerGeral(c) }
             }
         }
@@ -251,8 +252,8 @@ final class ModeloTV: ObservableObject {
         if replay != nil { pedirVisaoJa = true; return }
         guard let c = cerebro else { return }
         switch visao {
-        case "motor": motor = c.motor(agoraMs: ModeloTV.agoraMs)
-        case "suspensao": suspensao = c.suspensao(agoraMs: ModeloTV.agoraMs)
+        case "motor": let m = c.motor(agoraMs: ModeloTV.agoraMs); if m != motor { motor = m }
+        case "suspensao": let s = c.suspensao(agoraMs: ModeloTV.agoraMs); if s != suspensao { suspensao = s }
         case "equipamentos": lerEquipamentos(c)
         // TROCA DE QUADROS (11/11 ~23h): a Frenagem desenha também o formato da freada, a rolagem e as passagens (o pacote do
         // Ponto ideal da sessão); o Ponto ideal desenha também os 2 gráficos de ponto (o pacote da Frenagem da sessão)
@@ -435,8 +436,9 @@ final class ModeloTV: ObservableObject {
     }
 
     private func lerGeral(_ c: Cerebro) {
-        blocos = c.blocos(agoraMs: ModeloTV.agoraMs)
-        mapaExtra = c.mapa(agoraMs: ModeloTV.agoraMs)
+        let b = c.blocos(agoraMs: ModeloTV.agoraMs), m = c.mapa(agoraMs: ModeloTV.agoraMs)
+        if b != blocos { blocos = b }   // 22/11 item D: só avisa as telas quando o valor mudou
+        if m != mapaExtra { mapaExtra = m }
     }
 
     // MARK: - replay por data
@@ -471,16 +473,17 @@ final class ModeloTV: ObservableObject {
             guard let self else { return }
             self.tiqueNaFila = false
             guard geracao == self.geracaoReplay, var r = self.replay, let t else { return }
-            if let q = t.quadro { self.quadro = q }
-            if let p = t.posicao { self.posicao = p }
-            if let b = t.blocos { self.blocos = b }
-            if let m = t.mapa { self.mapaExtra = m }
+            // 22/11 item D (painel p1fast-desempenho-appletv-1241): só avisa as telas quando o valor mudou
+            if let q = t.quadro, q != self.quadro { self.quadro = q }
+            if let p = t.posicao, p != self.posicao { self.posicao = p }
+            if let b = t.blocos, b != self.blocos { self.blocos = b }
+            if let m = t.mapa, m != self.mapaExtra { self.mapaExtra = m }
             if pediuFreadas, let q = t.quadro {
                 self.freadas = t.freadas
                 self.nVoltasDasFreadas = q.nVoltas
             }
-            if let m = t.motor { self.motor = m }
-            if let s = t.suspensao { self.suspensao = s }
+            if let m = t.motor, m != self.motor { self.motor = m }
+            if let s = t.suspensao, s != self.suspensao { self.suspensao = s }
             if let e = t.equipamentos, e != self.equipamentos { self.equipamentos = e }
             self.guardarFrenagem(t.frenagem)
             self.guardarPonto(t.ponto)

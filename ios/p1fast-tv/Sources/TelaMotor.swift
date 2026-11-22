@@ -81,3 +81,8 @@ struct TelaMotor: View {
         }
     }
 }
+
+// 22/11 item D (painel p1fast-desempenho-appletv-1241): a tela só se refaz quando o DADO dela muda (ver TelaFrenagem.swift).
+extension TelaMotor: Equatable {
+    nonisolated static func == (a: TelaMotor, b: TelaMotor) -> Bool { MainActor.assumeIsolated { a.motor == b.motor } }
+}

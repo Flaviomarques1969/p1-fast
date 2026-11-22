@@ -776,3 +776,7 @@ Correção: fetch('/web/command-box/layout-ponto-ideal.json') por extenso + catr
 ## 2026-11-22 · CONDUTA · entrega da obra Equipamentos (notebook) · fechei com a aba do navegador em vez da Apple TV
 - ERRO: concluí a obra abrindo só a TV do navegador (mockup 5207) e sem instalar o app na Apple TV; ele: «eu estava pedindo que você abrisse o TV Box, que está lá no Apple TV». A memória feedback_p1fast_mudanca_vale_no_navegador_e_na_appletv já mandava fechar com a instalação em Release.
 - CORREÇÃO: conta do Xcode conferida (identifier), cópia limpa do 4c4f37d87, Release assinado, instalado e aberto em -visao equipamentos (processo 686 rodando, licença até 29/11 11h01). Lição: obra da TV só fecha com o app instalado e aberto na Apple TV; a aba do navegador é base, nunca a entrega.
+
+## 2026-11-22 · CÓDIGO · ~/.claude/hooks/p1fast-app-com-chave.py · trava barrava TODO Release da Apple TV (falso alarme)
+- ERRO: a trava (feita para o app do iPhone) exige SUPABASE_URL no Info.plist de qualquer bundle «p1fast»; o app da TV (com.flaviomarques.p1fast.tv) lê a chave do cerebro-tv.js empacotado — a instalação do medidor foi recusada com «SUPABASE_URL (vazio)».
+- CORREÇÃO: bundle .tv agora confere a chave no cerebro-tv.js do .app (sem o arquivo, example.supabase.co ou sem anon = barrado). Backup *.bak-antes-tv-20261122. Prova: catraca provas-p1fast-app-com-chave.py 15/15 (era 10/10; +3 controles que DEVEM barrar e o Release real do medidor passa); instalação 13:07 feita.

@@ -164,3 +164,38 @@ extension PlayCurva.Passagem {
         return nil
     }
 }
+
+// 22/11 item D (painel p1fast-desempenho-appletv-1241): os pacotes podem ser COMPARADOS («mudou ou não?») — o modelo só
+// avisa as telas quando o valor muda e cada tela só se refaz quando o dado DELA muda (.equatable() em TelaVisoes.swift).
+// Comparação gerada pelo Swift, campo a campo; declarada aqui no fim para não mexer nas declarações (as catracas as leem).
+extension CurvaInteira: Equatable {}
+extension CurvaInteira.Soma: Equatable {}
+extension CurvaInteira.Foco: Equatable {}
+extension CurvaInteira.Pernas: Equatable {}
+extension CurvaInteira.Elo: Equatable {}
+extension CurvaInteira.Ideal: Equatable {}
+extension CurvaInteira.Ideal.Ultima: Equatable {}
+extension CurvaInteira.Marco: Equatable {}
+extension CurvaInteira.Marcos: Equatable {}
+extension CurvaInteira.Medidas: Equatable {}
+extension CurvaInteira.VsRef: Equatable {}
+extension CurvaInteira.Pt: Equatable {}
+extension CurvaInteira.Tempo: Equatable {}
+extension CurvaInteira.Tempo.Marco: Equatable {}
+extension CurvaInteira.Tempo.Marcos: Equatable {}
+extension CurvaInteira.Tempo.Decimo: Equatable {}
+extension CurvaInteira.Passagem: Equatable {}
+extension CurvaInteira.Igual: Equatable {}
+extension CurvaInteira.Guias: Equatable {}
+extension CurvaInteira.Freada: Equatable {}
+extension CurvaInteira.Trecho: Equatable {}
+extension CurvaInteira.Rolagem: Equatable {}
+extension CurvaInteira.Rolagem.Ult: Equatable {}
+extension CurvaInteira.Rolagem.Fases: Equatable {}
+extension CurvaInteira.Rolagem.Volta: Equatable {}
+extension CurvaInteira.Rolagem.Curva: Equatable {}
+extension PlayCurva: Equatable {}
+extension PlayCurva.Pt: Equatable {}
+extension PlayCurva.Marco: Equatable {}
+extension PlayCurva.Marcos: Equatable {}
+extension PlayCurva.Passagem: Equatable {}

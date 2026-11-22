@@ -1998,3 +1998,14 @@ private struct Hachura: View {
         .overlay(Capsule().stroke(CI.t(0.16), lineWidth: max(1, k)))
     }
 }
+
+// 22/11 item D (painel p1fast-desempenho-appletv-1241): a tela só se refaz quando o DADO dela muda (ver TelaFrenagem.swift).
+extension TelaPontoIdeal: Equatable {
+    nonisolated static func == (a: TelaPontoIdeal, b: TelaPontoIdeal) -> Bool {
+        MainActor.assumeIsolated {
+            a.ponto == b.ponto && a.curva == b.curva && a.origem == b.origem && a.aviso == b.aviso
+                && a.frenagem == b.frenagem && a.aoVivo == b.aoVivo && a.datas == b.datas && a.escolha == b.escolha
+                && a.textoEscolha == b.textoEscolha && a.padrao == b.padrao
+        }
+    }
+}

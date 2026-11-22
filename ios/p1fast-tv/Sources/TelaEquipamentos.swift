@@ -152,6 +152,10 @@ final class DiretorEquipamentos: ObservableObject {
     private struct Voo { let de: SIMD3<Float>; let para: SIMD3<Float>; let alvoDe: SIMD3<Float>; let alvoPara: SIMD3<Float>; let t0: Double; let ms: Double }
     private var voo: Voo?
     private var raioXAtual: Float = -1
+    /// ângulo vertical que está na câmera agora (o diretor é quem põe; o Projetor das placas usa o mesmo)
+    private var fovAgora: Double = 60
+    /// só na prova (`-equip-prova`): a câmera do quadro anterior, para comparar com o SceneKit
+    private var camAnt: (pos: SIMD3<Float>, alvo: SIMD3<Float>, fov: Double)?
 
     // dado
     private(set) var pacote: Equipamentos?
@@ -344,9 +348,10 @@ final class DiretorEquipamentos: ObservableObject {
 
         let cam = SCNCamera()
         cam.fieldOfView = CGFloat(ind.desenho.fov)
+        fovAgora = ind.desenho.fov
         cam.projectionDirection = .vertical
-        cam.zNear = 0.02
-        cam.zFar = 120
+        cam.zNear = Double(Projetor.zNear)   // 22/11: a mesma câmera que o Projetor usa para as placas (fonte única)
+        cam.zFar = Double(Projetor.zFar)
         cam.wantsHDR = false   // o acabamento é a curva da web, material a material (curvaDaWeb)
         // sem bloom (21/11, foto do simulador): a web não tem, e ele lavava o amarelo da pintura e inflava o halo do nó do canal
         camNo.camera = cam
@@ -879,7 +884,7 @@ final class DiretorEquipamentos: ObservableObject {
         if v.bounds.height > 0, let c = camNo.camera {
             let a = Double(v.bounds.width / v.bounds.height), ref = ind.desenho.aspectoRef, fov = ind.desenho.fov
             let alvo = a >= ref ? fov : 2 * atan(tan(fov * .pi / 360) * (ref / a)) * 180 / .pi
-            if abs(Double(c.fieldOfView) - alvo) > 0.01 { c.fieldOfView = CGFloat(alvo) }
+            if abs(fovAgora - alvo) > 0.01 { c.fieldOfView = CGFloat(alvo); fovAgora = alvo }
         }
         // raio-X SEMPRE (21/11: «vamos usar somente com o raio x»)
         if raioXAtual < 1 { raioXAtual = 1; aplicarRaioX(1) }
@@ -960,11 +965,14 @@ final class DiretorEquipamentos: ObservableObject {
         noNucleo.eulerAngles.y += dt * 0.8
         noBrilho.simdScale = SIMD3(repeating: 0.5 / 0.6 + 0.12 / 0.6 * pulso)
         // rótulos: onde cada ponto cai na tela (a tela SwiftUI arruma as duas colunas), ~30 vezes por segundo
+        // 22/11 item C (painel p1fast-desempenho-appletv-1241): a conta é do Projetor (câmera do próprio diretor), não mais
+        // v.projectPoint — que espera a trava do desenho 3D a cada ponto (System Trace na Apple TV: 3.301 ms em 6,9 s)
         if quadros % 2 == 0 {
+            let P = Projetor(camera: Self.olhar(de: camPos, para: camAlvo), fovY: fovAgora, tam: v.bounds.size)
+            let mundo = corpo.simdWorldTransform
             func tela(_ q: SIMD3<Float>) -> CGPoint? {
-                let w = corpo.simdConvertPosition(q, to: nil)
-                let s = v.projectPoint(SCNVector3(w.x, w.y, w.z))
-                return s.z > 0 && s.z < 1 ? CGPoint(x: CGFloat(s.x), y: CGFloat(s.y)) : nil
+                let w = mundo * SIMD4(q, 1)
+                return P.tela(SIMD3(w.x, w.y, w.z))
             }
             var novo: [String: [CGPoint?]] = [:]
             for id in ordem {
@@ -972,8 +980,13 @@ final class DiretorEquipamentos: ObservableObject {
                 novo[id] = p.pts.map(tela)
             }
             projetados = novo
-            arrumarPlacas(v, novo, t)
+            arrumarPlacas(P, novo, t)
+            // prova no simulador: a conta própria × a do SceneKit, nos mesmos pontos, de 2 em 2 s
+            if prova != nil && quadros % 120 == 0 {
+                compararProjecao(v, P, mundo, anterior: camAnt.map { Projetor(camera: Self.olhar(de: $0.pos, para: $0.alvo), fovY: $0.fov, tam: v.bounds.size) })
+            }
         }
+        if prova != nil { camAnt = (camPos, camAlvo, fovAgora) }
         if let pr = prova { passoDaProva(pr, t) }
         if let s = selDaProva, indice != nil { selDaProva = nil; sel = s }
     }
@@ -998,28 +1011,29 @@ final class DiretorEquipamentos: ObservableObject {
     }
 
     /// O carro na tela = o retângulo dos pontos de fora projetados (parte do carro atrás da câmera = ele enche a tela).
-    private func carroNaTela(_ v: SCNView, _ W: CGFloat, _ H: CGFloat) -> CGRect {
+    private func carroNaTela(_ P: Projetor, _ W: CGFloat, _ H: CGFloat) -> CGRect {
         var x0 = CGFloat.infinity, y0 = CGFloat.infinity, x1 = -CGFloat.infinity, y1 = -CGFloat.infinity
+        let mg = grupo.simdWorldTransform
         for c in pontosDeFora {
-            let s = v.projectPoint(grupo.convertPosition(c, to: nil))
-            if !(s.z > 0 && s.z < 1) { return CGRect(x: 0, y: 0, width: W, height: H) }
-            x0 = min(x0, CGFloat(s.x)); x1 = max(x1, CGFloat(s.x)); y0 = min(y0, CGFloat(s.y)); y1 = max(y1, CGFloat(s.y))
+            let w = mg * SIMD4(Float(c.x), Float(c.y), Float(c.z), 1)
+            guard let s = P.tela(SIMD3(w.x, w.y, w.z)) else { return CGRect(x: 0, y: 0, width: W, height: H) }
+            x0 = min(x0, s.x); x1 = max(x1, s.x); y0 = min(y0, s.y); y1 = max(y1, s.y)
         }
         return x0.isFinite ? CGRect(x: x0, y: y0, width: x1 - x0, height: y1 - y0) : CGRect(x: 0, y: 0, width: W, height: H)
     }
 
     /// O nó «canal ao vivo» e o nome dele (à direita do nó, 1 m de largura no desenho) — a placa não cobre.
-    private func canalNaTela(_ v: SCNView, _ k: CGFloat) -> CGRect? {
+    private func canalNaTela(_ P: Projetor, _ k: CGFloat) -> CGRect? {
         let no = noGrupo.simdWorldPosition
-        let s = v.projectPoint(SCNVector3(no.x, no.y, no.z))
-        guard s.z > 0 && s.z < 1 else { return nil }
-        let d = no + camNo.simdWorldRight
-        let sd = v.projectPoint(SCNVector3(d.x, d.y, d.z))
-        let px = abs(CGFloat(sd.x - s.x)), x = CGFloat(s.x), y = CGFloat(s.y)
+        guard let s = P.tela(no) else { return nil }
+        // a direita da câmera = 1ª coluna da matriz da câmera (a mesma que camNo.simdWorldRight devolvia)
+        let dir = Self.olhar(de: camPos, para: camAlvo).columns.0
+        guard let sd = P.tela(no + SIMD3(dir.x, dir.y, dir.z)) else { return nil }
+        let px = abs(sd.x - s.x), x = s.x, y = s.y
         return CGRect(x: x - 0.12 * px - 8 * k, y: y - 0.1 * px - 8 * k, width: 1.27 * px + 8 * k, height: 0.2 * px + 16 * k)
     }
 
-    private func arrumarPlacas(_ v: SCNView, _ proj: [String: [CGPoint?]], _ t: Double) {
+    private func arrumarPlacas(_ P: Projetor, _ proj: [String: [CGPoint?]], _ t: Double) {
         let W = palcoTam.width, H = palcoTam.height, k = palcoK
         guard W > 0, H > 0, let pac = pacote, let arrumar = Self.arrumador, let ind = indice else {
             if !placas.isEmpty { placas = [:] }
@@ -1033,8 +1047,8 @@ final class DiretorEquipamentos: ObservableObject {
             itens.append(["id": it.id, "alvos": alvos, "w": Double(tam.width), "h": Double(tam.height)])
         }
         func r(_ c: CGRect) -> [String: Double] { ["x0": Double(c.minX), "y0": Double(c.minY), "x1": Double(c.maxX), "y1": Double(c.maxY)] }
-        let carro = carroNaTela(v, W, H)
-        let evitar = palcoEvitar + [canalNaTela(v, k)].compactMap { $0 }
+        let carro = carroNaTela(P, W, H)
+        let evitar = palcoEvitar + [canalNaTela(P, k)].compactMap { $0 }
         let entrada: [String: Any] = ["W": Double(W), "H": Double(H), "carro": r(carro), "evitar": evitar.map(r), "itens": itens,
                                       "anterior": ladosAnt, "escala": Double(k)]
         guard let dados = try? JSONSerialization.data(withJSONObject: entrada), let texto = String(data: dados, encoding: .utf8),
@@ -1081,6 +1095,29 @@ final class DiretorEquipamentos: ObservableObject {
         let a = ProcessInfo.processInfo.arguments
         return a.firstIndex(of: "-equip-sel").flatMap { $0 + 1 < a.count ? a[$0 + 1] : nil }
     }()
+    /// Prova (só com `-equip-prova`, no simulador): a conta própria das placas × SceneKit.projectPoint nos MESMOS pontos.
+    /// Imprime no console «[equip-prova] projeção: N pontos · maior diferença X pt · visibilidade discorda em K».
+    /// `anterior` = a mesma conta com a câmera do QUADRO ANTERIOR: o SceneKit responde com a câmera já desenhada (um quadro
+    /// atrás) — com a câmera parada as duas dão 0; em movimento, a do quadro anterior é a que bate com ele.
+    private func compararProjecao(_ v: SCNView, _ P: Projetor, _ mundo: simd_float4x4, anterior: Projetor?) {
+        var n = 0, discorda = 0, maior: CGFloat = 0, maiorAnt: CGFloat = 0
+        for id in ordem {
+            guard let p = pontos[id] else { continue }
+            for q in p.pts {
+                let w = mundo * SIMD4(q, 1)
+                let s = v.projectPoint(SCNVector3(w.x, w.y, w.z))
+                let deles: CGPoint? = s.z > 0 && s.z < 1 ? CGPoint(x: CGFloat(s.x), y: CGFloat(s.y)) : nil
+                let meu = P.tela(SIMD3(w.x, w.y, w.z))
+                n += 1
+                if let a = deles, let b = meu { maior = max(maior, abs(a.x - b.x), abs(a.y - b.y)) }
+                else if (deles == nil) != (meu == nil) { discorda += 1 }
+                if let a = deles, let c = anterior?.tela(SIMD3(w.x, w.y, w.z)) { maiorAnt = max(maiorAnt, abs(a.x - c.x), abs(a.y - c.y)) }
+            }
+        }
+        print(String(format: "[equip-prova] projeção: %d pontos · maior diferença %.2f pt (câmera do quadro anterior: %.2f pt) · visibilidade discorda em %d · vista=%@",
+                     n, Double(maior), Double(maiorAnt), discorda, vista ?? "-"))
+    }
+
     private func passoDaProva(_ pr: (t0: Double, passo: Int), _ t: Double) {
         guard let ind = indice else { return }
         let t0 = pr.t0 == 0 ? t : pr.t0
@@ -1115,6 +1152,32 @@ final class DiretorEquipamentos: ObservableObject {
 }
 
 // MARK: - a vista 3D (SCNView) dentro do SwiftUI
+
+/// 22/11 item C (painel p1fast-desempenho-appletv-1241): ponto 3D (mundo) → ponto na tela do palco, com a MESMA câmera que o
+/// diretor põe no SceneKit (olhar de camPos para camAlvo, ângulo vertical, zNear/zFar). Antes as placas chamavam
+/// SCNView.projectPoint, que espera a trava do desenho 3D a cada ponto: no System Trace da Apple TV a fila principal ficou
+/// 3.301 ms parada ali em 6,9 s (208 vezes). Aqui é conta pura, sem trava. Prova: `-equip-prova` compara com o SceneKit.
+struct Projetor {
+    static let zNear: Float = 0.02, zFar: Float = 120
+    private let vista: simd_float4x4   // mundo → câmera (inversa da matriz da câmera)
+    private let fx: Float, fy: Float, W: Float, H: Float
+
+    init(camera: simd_float4x4, fovY: Double, tam: CGSize) {
+        vista = camera.inverse
+        W = Float(tam.width); H = Float(tam.height)
+        fy = 1 / Float(tan(fovY * .pi / 360))          // ângulo VERTICAL (cam.projectionDirection = .vertical)
+        fx = W > 0 ? fy * H / W : fy
+    }
+
+    /// nil = atrás da câmera ou fora da profundidade desenhada (o mesmo que `s.z` fora de 0…1 no projectPoint)
+    func tela(_ p: SIMD3<Float>) -> CGPoint? {
+        let c = vista * SIMD4(p, 1)
+        let prof = -c.z                                    // a câmera olha para −Z
+        guard W > 0, H > 0, prof > Self.zNear, prof < Self.zFar else { return nil }
+        let nx = c.x / prof * fx, ny = c.y / prof * fy
+        return CGPoint(x: CGFloat((nx + 1) / 2 * W), y: CGFloat((1 - ny) / 2 * H))
+    }
+}
 
 struct PalcoCelta: UIViewRepresentable {
     let diretor: DiretorEquipamentos
@@ -1874,4 +1937,10 @@ struct AlvoSensor: View {
         }
         .scaleEffect(sel ? 1.45 : 1)
     }
+}
+
+// 22/11 item D (painel p1fast-desempenho-appletv-1241): a tela só se refaz quando o PACOTE dela muda (o 3D e as placas andam
+// pelo diretor, que a tela observa à parte — isso continua igual). Ver TelaFrenagem.swift.
+extension TelaEquipamentos: Equatable {
+    nonisolated static func == (a: TelaEquipamentos, b: TelaEquipamentos) -> Bool { MainActor.assumeIsolated { a.pacote == b.pacote } }
 }

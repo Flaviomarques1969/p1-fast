@@ -52,6 +52,7 @@ struct TelaRaiz: View {
                                                        ponto: modelo.pontoVivo, curva: modelo.curvaViva,
                                                        curvaDaVolta: modelo.curvaDaVolta.map { ($0.volta, $0.curva) },
                                                        pedirVolta: { modelo.pedirCurvaDaVolta($0) })
+                                               .equatable()   // 22/11 item D: só se refaz quando o dado dela muda
                         // 09/11 ~22h30: aba PONTO IDEAL (painel p1fast-frenagem-grafico-unico-2232); 11/11 ~23h: ganha os 2 gráficos
                         // de ponto (com a Frenagem que gerou o pacote: a do dia/da escolha, ou a da sessão) e a linha das DATAS
                         case "ponto": TelaPontoIdeal(ponto: modelo.ponto, curva: modelo.curva, pista: modelo.pista, origem: modelo.pontoOrigem, aviso: modelo.pontoAviso,
@@ -60,14 +61,15 @@ struct TelaRaiz: View {
                                                      datas: modelo.datasPonto, escolha: modelo.escolhaPonto, textoEscolha: modelo.textoEscolha,
                                                      padrao: modelo.replay != nil ? "Este replay" : modelo.pontoOrigem != nil && modelo.escolhaPonto == nil ? "Último dia gravado" : "Ao vivo",
                                                      escolher: { modelo.escolherPonto($0) })
+                                               .equatable()   // 22/11 item D
                         // 22/11 (painel p1fast-desempenho-appletv-1241, item A): Motor, Suspensão e Visão geral NÃO têm botão — a tela
                         // inteira sai da descrição para leitor de voz. Na gravação da Apple TV, 78% da fila principal no replay ia em
                         // remontar essa descrição a cada atualização (AccessibilityViewGraph). Frenagem, Ponto ideal e Telemetria têm
                         // botões (o foco do controle): lá só os DESENHOS saem, dentro de cada tela.
-                        case "motor": TelaMotor(motor: modelo.motor).accessibilityHidden(true)
-                        case "suspensao": TelaSuspensao(suspensao: modelo.suspensao, pista: modelo.pista).accessibilityHidden(true)
+                        case "motor": TelaMotor(motor: modelo.motor).equatable().accessibilityHidden(true)
+                        case "suspensao": TelaSuspensao(suspensao: modelo.suspensao, pista: modelo.pista).equatable().accessibilityHidden(true)
                         // 21/11: EQUIPAMENTOS — o Celta em 3D (SceneKit) com o status dos 15 equipamentos (TelaEquipamentos.swift)
-                        case "equipamentos": TelaEquipamentos(pacote: modelo.equipamentos)
+                        case "equipamentos": TelaEquipamentos(pacote: modelo.equipamentos).equatable()   // 22/11 item D
                         default: TelaGeral(modelo: modelo).accessibilityHidden(true)
                         }
                     }

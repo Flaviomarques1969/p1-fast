@@ -975,3 +975,15 @@ private struct CartaoTrecho: View {
         }
     }
 }
+
+// 22/11 item D (painel p1fast-desempenho-appletv-1241): a tela só se refaz quando o DADO dela muda. O modelo avisa as telas
+// 10 vezes por segundo (o relógio do replay/ao vivo troca o quadro e a posição); com o `pedirVolta` (função — nunca «igual»)
+// a Frenagem inteira era refeita a cada aviso. TelaVisoes usa `.equatable()`: compara só o que a tela desenha.
+extension TelaFrenagem: Equatable {
+    nonisolated static func == (a: TelaFrenagem, b: TelaFrenagem) -> Bool {
+        MainActor.assumeIsolated {
+            a.frenagem == b.frenagem && a.aoVivo == b.aoVivo && a.ponto == b.ponto && a.curva == b.curva
+                && a.curvaDaVolta?.0 == b.curvaDaVolta?.0 && a.curvaDaVolta?.1 == b.curvaDaVolta?.1
+        }
+    }
+}
