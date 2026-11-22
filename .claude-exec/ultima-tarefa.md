@@ -670,3 +670,16 @@ ver por que (parâmetro visao=motor? tela inicial?), roteiro scratchpad b5f43e44
   processo 814 rodando da instalação nova. Na TV o canal é o do carro: sem FT470 publicando, a Vision mostra o aviso «nenhuma amostra do motor».
 - OBRA ENCERRADA: território p1fast-vision-1122 liberado; servidor 8765 parado; emissor de TESTE acabou sozinho (4461 amostras).
   Nada a migrar (app da Apple TV do box + TV web de DEV; nenhum serviço no ar mudou). Falta do lado do carro: item 10 (notebook ler a FT470 e publicar).
+
+## 22/11 ~16h5x · VISION COM O PILOTO À ESQUERDA (janela «P1FAST - Vision: vídeo, carro, pista e frenagem»)
+Pedido (palavras dele): «nesse painel que você fez da aba Vision, coloca do lado esquerdo a imagem dele correndo, aquela sequência,
+imagem, vídeo dele correndo, embaixo o carrinho, embaixo a pista, do lado esquerdo, a marcação de frenagem, mas não precisa comparar
+ela com a anterior, só bota aí, pode botar ela mais grossa, que é o dobro, que é só ela, com o desenho da frenagem do lado esquerdo, e
+lembrando que lá no vídeo tem a força G, né?»
+Leitura: a coluna da Visão geral (CaixaVideo + NuvemForcaG por cima · PosicaoNaPista = o carrinho · MapaGeral com a BarraFreadaView à
+esquerda) vai para a ESQUERDA da Vision, com as MESMAS peças; a barra da freada só com a passagem de AGORA (sem a faixa verde da
+melhor), na largura toda da barra (= o dobro da faixa de agora); os números da freada sem o da melhor. Mostradores à direita.
+Plano: 1 app (VisionComPiloto em TelaMotor.swift; MapaGeral/BarraFreadaView/NumerosFreadaView com soAgora; ModeloTV calcula posição,
+blocos e mapa também na Vision, ao vivo e no replay) · 2 simulador + foto (replay, que tem GPS/G) · 3 TV web igual · 4 catraca com
+controles · 5 smoke:tv-app + arquitetura · 6 commit + Release na Apple TV. Território p1fast-vision-piloto-1122 (7 caminhos).
+Cópias de antes: scratchpad b5f43e44…/antes-piloto/.

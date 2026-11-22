@@ -631,6 +631,9 @@ struct NumerosForcaG: View {
 struct BarraFreadaView: View {
     let k: CGFloat
     let b: BarraFreada?
+    /// 22/11 (Flávio, na Vision: «não precisa comparar ela com a anterior [...] mais grossa, que é o dobro, que é só ela»):
+    /// só a passagem de AGORA, na largura toda da barra (o dobro da faixa de agora); sem a faixa verde da melhor
+    var soAgora: Bool = false
     static let depoisDoApiceM: Double = 30   // soltou depois do ápice ainda aparece (até 30 m)
     static let gCheio: Double = 1.2          // G de freada que enche a largura da faixa (freio todo)
 
