@@ -1,0 +1,119 @@
+{
+ "arquivo": "medidor-e-replay.txt",
+ "modo": "replay",
+ "corrida_tocou": true,
+ "acessibilidade": [
+  "leitor de voz desligado · controle por botão desligado · bibliotecas de acessibilidade carregadas: AXCoreUtilities, AccessibilitySettingsLoader, AccessibilityUtilities, AXRuntime, UIAccessibility"
+ ],
+ "visoes": {
+  "ponto": {
+   "segundos": 26,
+   "espera_media_ms": 2,
+   "p95_mediana_ms": 11,
+   "pior_ms": 21,
+   "esperas_100ms_ou_mais_por_min": 0.0,
+   "esperas_250ms_ou_mais_por_min": 0.0,
+   "respostas_por_s": 50.4
+  },
+  "motor": {
+   "segundos": 33,
+   "espera_media_ms": 1,
+   "p95_mediana_ms": 7,
+   "pior_ms": 39,
+   "esperas_100ms_ou_mais_por_min": 0.0,
+   "esperas_250ms_ou_mais_por_min": 0.0,
+   "respostas_por_s": 50.3
+  },
+  "suspensao": {
+   "segundos": 32,
+   "espera_media_ms": 2,
+   "p95_mediana_ms": 10,
+   "pior_ms": 22,
+   "esperas_100ms_ou_mais_por_min": 0.0,
+   "esperas_250ms_ou_mais_por_min": 0.0,
+   "respostas_por_s": 50.5
+  },
+  "equipamentos": {
+   "segundos": 33,
+   "espera_media_ms": 14,
+   "p95_mediana_ms": 44,
+   "pior_ms": 63,
+   "esperas_100ms_ou_mais_por_min": 0.0,
+   "esperas_250ms_ou_mais_por_min": 0.0,
+   "respostas_por_s": 36.7
+  },
+  "geral": {
+   "segundos": 32,
+   "espera_media_ms": 12,
+   "p95_mediana_ms": 52,
+   "pior_ms": 91,
+   "esperas_100ms_ou_mais_por_min": 0.0,
+   "esperas_250ms_ou_mais_por_min": 0.0,
+   "respostas_por_s": 35.5
+  },
+  "frenagem": {
+   "segundos": 32,
+   "espera_media_ms": 3,
+   "p95_mediana_ms": 15,
+   "pior_ms": 28,
+   "esperas_100ms_ou_mais_por_min": 0.0,
+   "esperas_250ms_ou_mais_por_min": 0.0,
+   "respostas_por_s": 50.0
+  }
+ },
+ "trocas": {
+  "motor": {
+   "vezes": 3,
+   "ms": [
+    121,
+    107,
+    113
+   ],
+   "pior_espera_ms": 99
+  },
+  "suspensao": {
+   "vezes": 3,
+   "ms": [
+    139,
+    128,
+    125
+   ],
+   "pior_espera_ms": 90
+  },
+  "equipamentos": {
+   "vezes": 3,
+   "ms": [
+    235,
+    187,
+    201
+   ],
+   "pior_espera_ms": 208
+  },
+  "geral": {
+   "vezes": 3,
+   "ms": [
+    283,
+    324,
+    327
+   ],
+   "pior_espera_ms": 303
+  },
+  "frenagem": {
+   "vezes": 3,
+   "ms": [
+    307,
+    257,
+    245
+   ],
+   "pior_espera_ms": 264
+  },
+  "ponto": {
+   "vezes": 2,
+   "ms": [
+    244,
+    232
+   ],
+   "pior_espera_ms": 229
+  }
+ }
+}

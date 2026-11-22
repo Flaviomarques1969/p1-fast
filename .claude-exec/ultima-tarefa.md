@@ -562,3 +562,35 @@ Ponto de parada 22/11 13:3x: RETOMAR 1122-1332b (passe /Users/imac/.claude/retom
 Passe × conferido agora: HEAD 527fcd5d4 (bate); ArquivoReplay.swift modificado, sem commit (bate). medidor-cd-replay.txt em t=155 s
 às 13:34 (medição ainda rodando; o «parado» vem depois). build-sim.txt de 13:22 era ANTERIOR ao E final (13:31:06) → não valia; a montagem
 com o E entrou na fila 13:31:12 e pegou a vez 13:34:12 (rodando). Sigo do item 2 do passe.
+### 22/11 13:4x · C+D medido · E commitado · F escrito (retomada 1122-1332b)
+- C+D medido na TV (medidor-cd-{replay,parado}.txt, terminou 13:35:25 e 13:37:46; resumos/medidor-cd-*.json). Replay: Telemetria espera
+  média 54→31→15 ms (base→a→cd), pior 428→401→65, ≥100 ms/min 150→74→0; frenagem 51→9→4; geral 97→12→12. Parado: Telemetria 22→6 ms,
+  pior 371→44, ≥250 ms/min 23,3→0; geral 20→1 ms mas 1 espera de 204 ms (2,3/min ≥100) — conferir na medição do F.
+- E: simulador BUILD SUCCEEDED (build-sim.txt 13:34, depois do E final 13:31:06); smoke:tv-app saída 0 + arquitetura 73/0
+  (scratchpad 541e9629…/smoke-e.txt; as 5 linhas «REPROVA» são controles «ok»). Commit 431a96653. Release em fila (build-release.sh 431a96653).
+- F escrito (sem commit): PistaFixaGeral (View, Equatable; Canvas → MapaGeral.desenharPistaFixa) com .equatable() no MapaGeral, embaixo
+  do Canvas do rastro; enquadramento/escalaDoGiro/escala/desenharMaquete viraram static; projecao() devolve (u, p). Foto ANTES no
+  simulador (sem replay, canal parado; 2 fotos com 4 s idênticas): scratchpad 541e9629…/fotos-f/antes-{1,2}.png. Montagem com F em fila.
+### 22/11 13:5x · F provado no simulador · catraca de desempenho nova
+- F simulador: BUILD SUCCEEDED 13:39. Foto parada antes × depois (comparar.swift, scratchpad 541e9629…/fotos-f): 164 de 8.294.400 pixels
+  diferem, no máximo 1 nível de 255 (arredondamento de 2 camadas); controle − antes×antes = 0; controle + antes×replay = 880.348 px (máx 255).
+  Amostra do replay na Visão geral (sim-amostra.sh + amostra.py, 8 s, thread principal): desenharMaquete 20 → 0 amostras (a pista não foi
+  redesenhada nenhuma vez); RenderBox ~31% → ~30% (no simulador o borrão roda na placa de vídeo do Mac) → ganho real só se mede na TV.
+- Catraca nova tests/node-smoke-tv-desempenho.mjs (A·C·D·E·F, 21 ok/0 falha, cada item com controle), no fim de smoke:tv-app
+  (backup package.json: scratchpad 541e9629…/package.json.antes-desempenho). Triagem das 2 falhas da 1ª rodada = RÉGUA (regex do naFrente
+  parava no «()»; «desenhar» homônimo na linha 644 de outra tela) — corrigidas; F agora exige achar o rastro na função (contra verde cego).
+- smoke:tv-app com F (antes da régua nova): saída 0; arquitetura 73/0. Rodando de novo com a régua nova (smoke-f2.txt).
+- E instalado na TV 13:4x (Release 431a96653, 13:40:30) e medindo (rótulo «e»).
+- ACHADO fora do escopo (não mexido): no replay, o QuadroStint da barra de baixo fica por cima do 6º botão («Telemetria») — 6 botões com
+  minWidth 168 + o quadro (TelaVisoes.swift:228/256); o 6º botão entrou em 21/11. Foto: fotos-f/replay-antes.png. Decisão de formato = dele.
+### 22/11 14:0x · E e F medidos na TV · leitor do medidor corrigido
+- F commit 01209f83c (pista em camada própria + catraca tests/node-smoke-tv-desempenho.mjs 21/0); Release cópia limpa 13:53:02 instalado na TV.
+- Medições na TV: e (13:4x–13:53:12) e f (13:5x–14:01:07): medidor-{e,f}-{replay,parado}.txt → resumos/*.json; tabela inteira:
+  python3 antes-depois.py (resumos/antes-depois.json).
+- LEITOR CORRIGIDO (régua errada, não o app): a 1ª linha de segundo depois do aviso «troca» também vai para a troca — a linha da visão
+  nova pode sair antes do aviso. Prova com 3 arquivos inventados (scratchpad 541e9629…/prova-leitor: c1/c2 pior 7 ms, leitor antigo c2 =
+  270 ms; controle c3 espera longe de troca = 300 ms conta). Backup: scratchpad …/ler-medidor.py.antes-troca e resumos.antes-troca/.
+  Todos os resumos refeitos: base replay geral 97→96 ms média, pior 402→191; cd parado geral pior 204→16; e replay frenagem 264→28.
+- Resultado base → f (replay): geral 96→9 ms, ≥100 ms/min 393,8→0, troca 406–1085→279–330 ms; frenagem 51→4 ms, troca 682–825→260–313;
+  telemetria 54→15 ms, pior 428→61, ≥250 ms/min 26,2→0. Parado: telemetria 22→6, pior 371→39, ≥250/min 23,3→0; geral 20→1.
+  E sozinho ≈ neutro (12/4/14 ms ≈ cd); F: geral 12→9 ms no replay.

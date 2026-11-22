@@ -16,13 +16,13 @@
    "respostas_por_s": 29.9
   },
   "frenagem": {
-   "segundos": 26,
+   "segundos": 25,
    "espera_media_ms": 4,
    "p95_mediana_ms": 21,
    "pior_ms": 24,
    "esperas_100ms_ou_mais_por_min": 0.0,
    "esperas_250ms_ou_mais_por_min": 0.0,
-   "respostas_por_s": 46.1
+   "respostas_por_s": 46.0
   },
   "ponto": {
    "segundos": 18,
@@ -43,13 +43,13 @@
    "respostas_por_s": 47.4
   },
   "suspensao": {
-   "segundos": 18,
+   "segundos": 17,
    "espera_media_ms": 5,
    "p95_mediana_ms": 20,
    "pior_ms": 23,
    "esperas_100ms_ou_mais_por_min": 0.0,
    "esperas_250ms_ou_mais_por_min": 0.0,
-   "respostas_por_s": 48.2
+   "respostas_por_s": 48.1
   },
   "equipamentos": {
    "segundos": 18,

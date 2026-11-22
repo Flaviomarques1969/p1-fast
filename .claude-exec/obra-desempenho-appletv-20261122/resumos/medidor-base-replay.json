@@ -43,22 +43,22 @@
    "respostas_por_s": 15.3
   },
   "geral": {
-   "segundos": 34,
-   "espera_media_ms": 97,
-   "p95_mediana_ms": 157,
-   "pior_ms": 402,
-   "esperas_100ms_ou_mais_por_min": 390.0,
-   "esperas_250ms_ou_mais_por_min": 3.5,
-   "respostas_por_s": 9.2
+   "segundos": 32,
+   "espera_media_ms": 96,
+   "p95_mediana_ms": 155,
+   "pior_ms": 191,
+   "esperas_100ms_ou_mais_por_min": 393.8,
+   "esperas_250ms_ou_mais_por_min": 0.0,
+   "respostas_por_s": 9.3
   },
   "frenagem": {
-   "segundos": 31,
+   "segundos": 30,
    "espera_media_ms": 51,
    "p95_mediana_ms": 72,
    "pior_ms": 81,
    "esperas_100ms_ou_mais_por_min": 0.0,
    "esperas_250ms_ou_mais_por_min": 0.0,
-   "respostas_por_s": 16.4
+   "respostas_por_s": 16.3
   }
  },
  "trocas": {

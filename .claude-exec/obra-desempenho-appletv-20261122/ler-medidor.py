@@ -6,7 +6,9 @@ uso: ler-medidor.py <medidor-*.txt> [--json saida.json]
 Fonte de cada número: as linhas «[medidor] …» do próprio arquivo (uma por segundo, escritas pelo MedidorDesempenho.swift na
 Apple TV). No modo replay só contam as linhas DEPOIS que a corrida começou a tocar («[replay-prova] já tocando» ou «tocar
 apertado»); antes disso o app está escolhendo a sessão. O 1º segundo de cada visão depois de uma troca entra na conta da TROCA,
-não na da visão parada (a visão é medida no regime).
+não na da visão parada (a visão é medida no regime). 22/11 13h5x: também a 1ª linha de segundo DEPOIS do aviso «troca …» vai para
+a troca — a linha da visão nova pode sair antes do aviso (a troca caiu perto da virada do segundo) e a espera da troca cair na
+linha seguinte (medidor-e-replay.txt t=84/85: 264 ms da troca geral→frenagem contados como da Frenagem).
 """
 import collections
 import json
@@ -27,6 +29,7 @@ def ler(caminho):
     trocas = []
     acess = []
     ultima_visao = None
+    depois_da_troca = False   # a 1ª linha de segundo depois do aviso «troca» é da troca
     for l in linhas:
         if not comecou and ('[replay-prova] já tocando' in l or '[replay-prova] tocar apertado' in l):
             comecou = True
@@ -41,6 +44,10 @@ def ler(caminho):
             t, v, n, media, p95, pior, a100, a250 = m.groups()
             if v != ultima_visao:   # 1º segundo da visão = trecho da troca
                 ultima_visao = v
+                depois_da_troca = False   # aviso antes da linha da visão nova: esta linha já é a da troca
+                continue
+            if depois_da_troca:     # a espera da troca pode cair na linha seguinte ao aviso
+                depois_da_troca = False
                 continue
             por_visao[v].append(dict(n=int(n), media=int(media), p95=int(p95), pior=int(pior), a100=int(a100), a250=int(a250)))
             continue
@@ -48,6 +55,7 @@ def ler(caminho):
         if m:
             de, para, ms, pior = m.groups()
             trocas.append(dict(de=de, para=para, ms=int(ms), pior=int(pior)))
+            depois_da_troca = True
     res = {'arquivo': caminho, 'modo': 'replay' if replay else 'parado', 'corrida_tocou': comecou,
            'acessibilidade': sorted(set(acess)), 'visoes': {}, 'trocas': {}}
     for v, ss in por_visao.items():
