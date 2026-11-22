@@ -34,6 +34,11 @@ desenha o quadro pronto — nenhuma regra é reescrita em Swift. Provas: `ios/p1
 ### Contrato de campos que trafegam (definido em `cloud-bridge.js` → `stripSample`)
 Motor: `rpm`, `batteryV`, `mapBar`, `tpsPct`, `airTempC`, `waterTempC`, **`lambda`** (banda larga),
 `mapaAtual`, `consumoBorboleta`.
+FuelTech (22/11/2026, aba **Vision** da TV — `pacoteMotor` de `web/command-box/cerebro/cerebro-tv-visoes.js`):
+`ignicaoAvancoDeg`, `injecaoDutyAPct`, `oilTempC`, `oilPressBar`, `fuelPressBar`, `marcha` — os nomes dos campos que o
+leitor da FuelTech já decodifica (ramo `claude/ft450-fueltech-ftcan`, `FtcanDecoder.cs`). Quem PUBLICA no canal
+(`LivePublisher.cs` do notebook) ainda não manda: entra no item 10 da fila (leitura da FT470 no notebook). Até lá a
+Vision mostra «sem leitura» nesses mostradores.
 Pilotagem: `pedalAceleradorPct`, `pedalFreioPct`, `pressaoFreioBar`, `speedKmh`, `accelXg/Yg/Zg`.
 Cilindros: `fuelInjectionBalanced`, `fuelInjectionSpread`, `fuelTimeA`.
 Status: `alarmes`, `statusSinais`, `cronometroParcialS`, `cronometroTotalS`.

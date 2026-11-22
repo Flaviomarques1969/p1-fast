@@ -348,16 +348,26 @@ struct Visao: Decodable, Hashable {
 /// Visão MOTOR — espelho do pacoteMotor() de cerebro-tv-visoes.js. Sem amostra do canal = canais com valor nil e o
 /// texto do que falta (nunca número de exemplo).
 struct Motor: Decodable {
-    struct Canal: Decodable { let chave: String; let nome: String; let unidade: String; let casas: Int; let valor: Double?; let n: Int }
+    /// 22/11 aba VISION: cada canal traz a escala do DESENHO (min/max/passo, as ESCALAS da Telemetria) e a posição do ponteiro
+    /// (frac 0..1, nil sem leitura) — a tela só desenha, nenhuma conta aqui.
+    struct Canal: Decodable {
+        let chave: String; let nome: String; let unidade: String; let casas: Int; let valor: Double?; let n: Int
+        let min: Double; let max: Double; let passo: Double; let frac: Double?
+    }
+    struct Marcha: Decodable, Equatable { let valor: Double?; let n: Int }
     struct TrocaVolta: Decodable { let n: Int; let tempoS: Double?; let descarte: String?; let trocas: Int?; let buracoMedioS: Double? }
     struct Trocas: Decodable { let provavel: Bool; let total: Int; let porVolta: [TrocaVolta]; let voltaAtual: Int }
+    let nome: String
     let injecao: String
     let temFonte: Bool
+    /// última amostra há menos de 3 s (SEM_AMOSTRA_MS da Telemetria): ponteiros acesos; parou = apagados
+    let vivo: Bool
     let amostras: Int
     let fonte: String?
     let ultimaHaS: Double?
     let semFonteTexto: String?
     let canais: [Canal]
+    let marcha: Marcha
     let semLugarNoCanal: [String]
     let trocas: Trocas
 }

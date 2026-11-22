@@ -11,8 +11,9 @@ import { readFileSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
 import { pathToFileURL } from 'node:url';
 const V = await import(process.env.VISOES ? pathToFileURL(process.env.VISOES).href : '../web/command-box/cerebro/cerebro-tv-visoes.js');
-const { VISOES, visaoDe, visaoVizinha, freadasEnxuto, criarFreadasDaSessao, CANAIS_MOTOR, MOTOR_SEM_LUGAR_NO_CANAL,
+const { VISOES, visaoDe, visaoVizinha, freadasEnxuto, criarFreadasDaSessao, CANAIS_MOTOR, CANAL_MARCHA, MOTOR_SEM_LUGAR_NO_CANAL,
   criarLeitorMotor, pacoteMotor, pacoteSuspensao } = V;
+import { ESCALAS, SEM_AMOSTRA_MS } from '../web/command-box/cerebro/cerebro-tv-equipamentos.js';
 import { criarCerebroGpsTv, PANCADA_G, PARADO_KMH, SEM_DADO_MS } from '../web/command-box/cerebro/cerebro-gps-tv.js';
 import { FREOU_NO_PONTO_M, freouForaDoPonto, motivosDaPerda } from '../web/command-box/cerebro/cerebro-tv-blocos-gps.js';
 import { montarPaginaVolta } from '../web/command-box/cerebro/cerebro-pagina-volta.js';
@@ -33,7 +34,8 @@ console.log('1. botões das visões');
 t('6 visões na ordem geral · frenagem · ponto ideal · motor · suspensão · equipamentos', VISOES.map(v => v.id).join(',') === 'geral,frenagem,ponto,motor,suspensao,equipamentos', VISOES.map(v => v.id));
 t('teclas 1-6 na mesma ordem', VISOES.map(v => v.tecla).join('') === '123456');
 // 22/11 (Flávio: «a aba equipamentos passa a chamar de telemetria»): só o nome muda; id e tecla 6 ficam
-t('nomes dos botões', VISOES.map(v => v.nome).join('|') === 'Visão geral|Frenagem|Ponto ideal|Motor|Suspensão|Telemetria', VISOES.map(v => v.nome));
+// 22/11 (Flávio: «a aba Vision, que é a visão dos dados da FuelTech 470 na tela»): o botão do motor se chama «Vision»; id e tecla 4 ficam
+t('nomes dos botões', VISOES.map(v => v.nome).join('|') === 'Visão geral|Frenagem|Ponto ideal|Vision|Suspensão|Telemetria', VISOES.map(v => v.nome));
 t('lista congelada (tela não muda a ordem)', Object.isFrozen(VISOES) && VISOES.every(Object.isFrozen));
 t('visaoDe: id válido passa', visaoDe('frenagem') === 'frenagem' && visaoDe('ponto') === 'ponto' && visaoDe('suspensao') === 'suspensao');
 t('visaoDe: lixo, vazio, maiúscula → visão geral', visaoDe('xyz') === 'geral' && visaoDe(undefined) === 'geral' && visaoDe('') === 'geral' && visaoDe('Frenagem') === 'geral');
@@ -127,7 +129,7 @@ const m0 = pacoteMotor(sFim, criarLeitorMotor().estado(), canal.at(-1).tWall);
 t('sem amostra: sem fonte, 0 amostras', m0.temFonte === false && m0.amostras === 0 && m0.ultimaHaS === null);
 t('sem amostra: diz que nada chegou e por quê', typeof m0.semFonteTexto === 'string' && /FuelTech/.test(m0.semFonteTexto) && /ainda não existe/.test(m0.semFonteTexto));
 t('sem amostra: nenhum canal com número (nada fictício)', m0.canais.length === CANAIS_MOTOR.length && m0.canais.every(k => k.valor === null && k.n === 0));
-t('o que a FuelTech mede e o canal não leva: 6 itens', m0.semLugarNoCanal.length === 6 && m0.semLugarNoCanal.length === MOTOR_SEM_LUGAR_NO_CANAL.length);
+t('o que a FuelTech mede e o canal ainda não leva: 3 itens (22/11: avanço, duty, óleo e combustível passaram a ir)', m0.semLugarNoCanal.length === 3 && m0.semLugarNoCanal.length === MOTOR_SEM_LUGAR_NO_CANAL.length, m0.semLugarNoCanal);
 t('trocas prováveis: total = o do cérebro da TV', m0.trocas.provavel === true && m0.trocas.total === sFim.trocas.total && m0.trocas.total > 0, { motor: m0.trocas.total, tv: sFim.trocas.total });
 t('trocas por volta = as do cérebro', m0.trocas.porVolta.length === sFim.voltas.length && m0.trocas.porVolta.every((v, i) => v.n === sFim.voltas[i].n && v.trocas === sFim.voltas[i].trocas), m0.trocas.porVolta.map(v => v.n + ':' + v.trocas));
 t('soma das voltas ≤ total da sessão', m0.trocas.porVolta.reduce((a, v) => a + (v.trocas || 0), 0) <= m0.trocas.total);
@@ -146,6 +148,44 @@ t('com amostra: canal que não veio segue sem número', m1.canais.find(k => k.ch
 t('estado devolvido é cópia (tela não altera o leitor)', (() => { e.canais.rpm.valor = 1; return L.estado().canais.rpm.valor === 5300; })());
 L.reiniciar();
 t('reiniciar zera (replay novo)', L.estado().n === 0 && L.estado().canais.rpm.valor === null);
+
+// ── 3b. aba VISION (22/11): mostrador de ponteiro por canal — escala = ESCALAS da Telemetria (fonte única), ponteiro pronto ──
+console.log('3b. Vision (FuelTech FT470: mostradores, marcha, transmitindo × parou, contrato do canal)');
+t('Vision: nome e central', m0.nome === 'Vision' && m0.injecao === 'FuelTech FT470' && VISOES.find(v => v.id === 'motor').tecla === '4');
+t('Vision: 12 mostradores, nenhum repetido', CANAIS_MOTOR.length === 12 && new Set(CANAIS_MOTOR.map(c => c.chave)).size === 12);
+t('escala de cada mostrador = ESCALAS da Telemetria (nenhuma escrita à mão na Vision)', m0.canais.every(c => ESCALAS[c.chave] && c.min === ESCALAS[c.chave][0] && c.max === ESCALAS[c.chave][1]),
+  m0.canais.filter(c => !ESCALAS[c.chave]).map(c => c.chave));
+t('passo das marcas divide a escala em 2 a 20 partes inteiras', m0.canais.every(c => { const n = (c.max - c.min) / c.passo; return n >= 2 && n <= 20 && Math.abs(n - Math.round(n)) < 1e-9; }),
+  m0.canais.map(c => c.chave + ':' + (c.max - c.min) / c.passo));
+t('sem amostra: nenhum ponteiro, marcha sem número, não está transmitindo', m0.canais.every(c => c.frac === null) && m0.marcha.valor === null && m0.marcha.n === 0 && m0.vivo === false);
+const LV = criarLeitorMotor();
+LV.amostra({ rpm: 6000, lambda: 0.85, ignicaoAvancoDeg: 28.5, oilPressBar: 4.2, fuelPressBar: 3.5, oilTempC: 105, injecaoDutyAPct: 78, marcha: 3, waterTempC: 200, mapBar: -1, source: 'ft470' }, 10000);
+const mv = (ms) => pacoteMotor(null, LV.estado(), ms);
+const cv = (P, k) => P.canais.find(c => c.chave === k);
+const v1 = mv(10000 + SEM_AMOSTRA_MS - 100), v2 = mv(10000 + SEM_AMOSTRA_MS + 100);
+t('canais novos da FuelTech são lidos e contados', cv(v1, 'ignicaoAvancoDeg').valor === 28.5 && cv(v1, 'oilPressBar').n === 1 && cv(v1, 'fuelPressBar').valor === 3.5
+  && cv(v1, 'oilTempC').valor === 105 && cv(v1, 'injecaoDutyAPct').valor === 78);
+t('ponteiro = posição na escala do desenho (rotação 6000 em 0–8000 = 0,75; lambda 0,85 em 0,7–1,3 = 0,25; avanço 28,5 em −10–50 = 0,642)',
+  cv(v1, 'rpm').frac === 0.75 && cv(v1, 'lambda').frac === 0.25 && cv(v1, 'ignicaoAvancoDeg').frac === 0.642,
+  { rpm: cv(v1, 'rpm').frac, lambda: cv(v1, 'lambda').frac, av: cv(v1, 'ignicaoAvancoDeg').frac });
+t('fora da escala o ponteiro encosta na ponta e o NÚMERO fica o de verdade (água 200 °C → 1; MAP −1 → 0)',
+  cv(v1, 'waterTempC').frac === 1 && cv(v1, 'waterTempC').valor === 200 && cv(v1, 'mapBar').frac === 0 && cv(v1, 'mapBar').valor === -1);
+t('canal que não veio segue sem ponteiro (bateria)', cv(v1, 'batteryV').valor === null && cv(v1, 'batteryV').frac === null);
+t('marcha da central lida à parte (número grande)', v1.marcha.valor === 3 && v1.marcha.n === 1);
+t('transmitindo: última amostra há menos de SEM_AMOSTRA_MS (régua da Telemetria) — controle logo depois = parou',
+  v1.vivo === true && v2.vivo === false && v2.temFonte === true && cv(v2, 'rpm').valor === 6000, { v1: v1.vivo, v2: v2.vivo, SEM_AMOSTRA_MS });
+// contrato do canal: todo canal que a Vision lê precisa passar pela ponte (stripSample) — a lista sai da FONTE (CANAIS_MOTOR)
+{
+  const ponte = readFileSync(new URL('../web/cockpit/cloud-bridge.js', import.meta.url), 'utf8');
+  const strip = ponte.slice(ponte.indexOf('function stripSample'), ponte.indexOf('function stripSample') + 4000);
+  const leva = (k) => new RegExp('\\b' + k + ':\\s*s\\.' + k + '\\b').test(strip);
+  const faltam = CANAIS_MOTOR.concat([CANAL_MARCHA]).map(c => c.chave).filter(k => !leva(k));
+  t('ponte: stripSample leva todo canal que a Vision lê', faltam.length === 0, faltam);
+  t('controle: canal inventado não aparece na ponte', !leva('canalQueNaoExiste'));
+  const contrato = readFileSync(new URL('../docs/CONTRATO_DADOS.md', import.meta.url), 'utf8');
+  const semDoc = CANAIS_MOTOR.concat([CANAL_MARCHA]).map(c => c.chave).filter(k => !contrato.includes('`' + k + '`'));
+  t('contrato (docs/CONTRATO_DADOS.md) cita todo canal que a Vision lê', semDoc.length === 0, semDoc);
+}
 
 // ── 4. suspensão ──
 console.log('4. suspensão (sem sensor de curso: pancadas do G vertical e traseira pelo giro)');

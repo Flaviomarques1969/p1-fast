@@ -636,3 +636,23 @@ NÃO entra: o publicador do notebook (LivePublisher.cs) e a leitura da FT470 (it
 Plano: 1 cérebro (VISOES nome, CANAIS, pacote com mostradores) · 2 ponte (stripSample + espelho + contrato) · 3 app (Cerebro.swift,
 TelaMotor → mostradores) · 4 web (htmlMotor) · 5 catracas (tv-visoes com controles, tv-app, arquitetura) · 6 simulador com o
 emissor de TESTE (cockpit-bubi-dev-*) + foto · 7 commit + Apple TV Release aberta na Vision. Território p1fast-vision-1122 (11 caminhos).
+### Estado 22/11 ~16h4x (NÃO commitado; base 81bf65d97; cópias de antes em scratchpad b5f43e44…/antes-vision/)
+FEITO: cérebro (VISOES nome «Vision»; CANAIS_MOTOR 12 + CANAL_MARCHA; pacoteMotor com min/max/passo/frac das ESCALAS da Telemetria,
+vivo pela SEM_AMOSTRA_MS); ESCALAS novas em cerebro-tv-equipamentos.js; stripSample (web/cockpit/cloud-bridge.js) + CONTRATO_DADOS.md;
+Cerebro.swift (Motor: nome, vivo, Canal com escala, Marcha); TelaMotor.swift refeita (MostradorVision, Canvas 128, pontas da escala
+embaixo, Text(verbatim:)); mockup htmlMotor + svgVision + CSS tvv-vision. Pacote cerebro-tv.js reempacotado.
+PROVAS: tv-visoes 135/0 (seção 3b nova; controle: cérebro de antes reprova 7+); smoke:tv-app saída 0; smoke:arquitetura 73/0;
+tv-equipamentos 209/0. tv-sessao-nova 21/2 = 2 falhas JÁ EXISTENTES no HEAD (régua velha do mockup, conferido), fora desta obra.
+Simulador 8867B2A6: Vision com os 12 mostradores e marcha vivos no canal de TESTE cockpit-bubi-dev-vision (fotos scratchpad
+b5f43e44…/fotos/app-vision-1/3.png). Achado na foto 3: pontas decimais da escala saíam «0.7» em vez de «0,7» → trocado por
+Text(verbatim:) e recompilado (build 3 OK, AINDA NÃO FOTOGRAFADO).
+FALTA: (1) instalar o build 3 no simulador e conferir «0,7»/«2,5» (se ainda ponto: investigar; o formatador dá «0,7» em teste Swift);
+(2) TV web no Chrome de prova: a página abriu com o botão «4Vision», mas o conteúdo da visão não apareceu em 9 s (n=0 cartões) —
+ver por que (parâmetro visao=motor? tela inicial?), roteiro scratchpad b5f43e44…/vision-web.cjs (NODE_PATH do chrome-dev);
+(3) commit só da obra; (4) Release cópia limpa → Apple TV (molde 0cad1bbb…/build-release.sh) e abrir -visao motor;
+(5) liberar território p1fast-vision-1122; parar servidor 8765 e emissor (sobe 900 s, acaba sozinho).
+### RETOMADA 1122-1633 (22/11, conversa nova depois do /clear)
+- Passe × conferido agora: território p1fast-vision-1122 vivo nesta janela (ttys016) ✔; HEAD 30ae85c19 = auto-save 16:18:40 que já levou
+  cérebro (cerebro-tv-visoes.js, cerebro-tv-equipamentos.js), cloud-bridge.js e parte da ficha — o resto da obra (7 arquivos) segue sem commit ✔;
+  servidor 8765 no ar ✔; emissor de TESTE já acabou (1900 amostras). Cópia do app do iPhone (ios/p1fast-ios/…/cloud-bridge.js) já era
+  diferente da web antes (catraca gps-fonte-unica no ramo PENDENTE) → não mexo nela.
