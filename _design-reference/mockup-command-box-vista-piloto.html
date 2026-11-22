@@ -11543,27 +11543,58 @@ html,body{
     // 22/11 (Vision com o piloto à esquerda): o cartão ficou mais estreito → o desenho nasce na largura do cartão (W) e o raio sai
     // dela (20 de cada lado para o rótulo da ponta caber inteiro: «8 mil» em 13), com a letra das pontas FIXA em 13 — encolher o SVG inteiro
     // levava a letra a ~9 px, a que sumia na TV. W = 170 dá o desenho de antes (R 62, cy 68, quadro 122)
+    // 22/11 ~19h3x (Flávio: faixa ótima e de risco em cada relógio, o LIMITE marcado e o «ponteirinho» que fica onde ele bateu,
+    // «ultra premium»): anel de fora com as faixas do estudo (verde ótima, âmbar atenção, vermelho risco — frações prontas do cérebro,
+    // motor-faixas.js), traço vermelho no limite, triângulo no PIOR valor da sessão (vermelho se passou do limite), arco do valor na cor
+    // do estado, ponteiro afilado. O app desenha o MESMO em TelaMotor.swift (MostradorVision).
+    var COR_ESTADO = { otima: '#E9C766', normal: '#D4AF37', fora: '#B89A4A', atencao: '#F0AA3C', risco: '#FF4D4F' };
     function svgVision(c, vivo, W){
       W = W || 170;
-      var R = Math.min(62, Math.round((W / 2 - 20) / 0.866)), cx = W / 2, cy = R + 6, ALT = Math.round(cy + R / 2 + 23);
-      var cor = vivo ? '#D4AF37' : 'rgba(245,240,224,.38)';
+      var R = Math.min(60, Math.round((W / 2 - 20) / 0.866)), cx = W / 2, cy = R + 15, ALT = Math.round(cy + R / 2 + 23);
+      var apagado = 'rgba(245,240,224,.30)';
+      var corV = !vivo ? apagado : (COR_ESTADO[c.estado] || '#D4AF37');
       var f1 = function(n){ return Math.round(n * 10) / 10; };
       var pt = function(fr, r){ var a = (-120 + 240 * fr) * Math.PI / 180; return [f1(cx + r * Math.sin(a)), f1(cy - r * Math.cos(a))]; };
       var arco = function(fa, fb, r){ var p0 = pt(fa, r), p1 = pt(fb, r); return 'M' + p0[0] + ' ' + p0[1] + ' A' + r + ' ' + r + ' 0 ' + ((fb - fa) * 240 > 180 ? 1 : 0) + ' 1 ' + p1[0] + ' ' + p1[1]; };
       var rot = function(v){ return c.chave === 'rpm' && v >= 1000 ? numMilBR(v / 1000, 0) + ' mil' : v === Math.round(v) ? numMilBR(v, 0) : numBR(v, v * 10 === Math.round(v * 10) ? 1 : 2); };
-      var svg = '<svg width="' + W + '" height="' + ALT + '" viewBox="0 0 ' + W + ' ' + ALT + '" aria-hidden="true"><path d="' + arco(0, 1, R) + '" fill="none" stroke="rgba(245,240,224,.16)" stroke-width="5" stroke-linecap="round"/>';
-      if(c.frac != null && c.frac > 0) svg += '<path d="' + arco(0, Math.max(0.004, c.frac), R) + '" fill="none" stroke="' + cor + '" stroke-width="5" stroke-linecap="round"/>';
+      var svg = '<svg width="' + W + '" height="' + ALT + '" viewBox="0 0 ' + W + ' ' + ALT + '" aria-hidden="true">';
+      var fx = c.faixa, op = vivo ? 1 : 0.45;
+      // anel das faixas (por fora do arco), uma cor por faixa; sem faixa (borboleta, MAP) = anel neutro fino
+      var anel = function(b, cor){ if(b[1] - b[0] < 0.003) return ''; return '<path d="' + arco(b[0], b[1], R + 6) + '" fill="none" stroke="' + cor + '" stroke-width="3" opacity="' + op + '"/>'; };
+      if(fx){
+        svg += anel(fx.otima, 'rgba(72,199,142,.80)');
+        fx.atencao.forEach(function(b){ svg += anel(b, 'rgba(240,170,60,.85)'); });
+        fx.risco.forEach(function(b){ svg += anel(b, 'rgba(255,77,79,.90)'); });
+      } else svg += '<path d="' + arco(0, 1, R + 6) + '" fill="none" stroke="rgba(245,240,224,.07)" stroke-width="1"/>';
+      // trilho e valor
+      svg += '<path d="' + arco(0, 1, R) + '" fill="none" stroke="rgba(245,240,224,.09)" stroke-width="4" stroke-linecap="round"/>';
+      if(c.frac != null && c.frac > 0) svg += '<path d="' + arco(0, Math.max(0.004, c.frac), R) + '" fill="none" stroke="' + corV + '" stroke-width="4" stroke-linecap="round"/>';
+      // marcas: maiores a cada «passo», menores no meio
       var nT = c.passo > 0 ? Math.max(1, Math.min(20, Math.round((c.max - c.min) / c.passo))) : 10;
-      for(var i = 0; i <= nT; i++){ var a = pt(i / nT, R - 9), b = pt(i / nT, R - 14); svg += '<line x1="' + a[0] + '" y1="' + a[1] + '" x2="' + b[0] + '" y2="' + b[1] + '" stroke="rgba(245,240,224,.30)" stroke-width="1"/>'; }
-      // pontas da escala logo ABAIXO das pontas do arco, em 13 px como no app (22/11: 9 px sumia na TV); o quadro tem 122 de altura
-      // para a linha do rótulo caber INTEIRA, com a descida da vírgula (no app, a vírgula cortada virava «0.7»)
+      for(var i = 0; i <= 2 * nT; i++){
+        var maior = i % 2 === 0, a = pt(i / (2 * nT), R - 6), b = pt(i / (2 * nT), R - (maior ? 12 : 9));
+        svg += '<line x1="' + a[0] + '" y1="' + a[1] + '" x2="' + b[0] + '" y2="' + b[1] + '" stroke="rgba(245,240,224,' + (maior ? '.40' : '.16') + ')" stroke-width="' + (maior ? 1.2 : 1) + '"/>';
+      }
       var e0 = pt(0, R), e1 = pt(1, R);
-      svg += '<text x="' + e0[0] + '" y="' + f1(e0[1] + 17) + '" text-anchor="middle" font-size="13" fill="rgba(245,240,224,.45)">' + rot(c.min) + '</text>' +
-        '<text x="' + e1[0] + '" y="' + f1(e1[1] + 17) + '" text-anchor="middle" font-size="13" fill="rgba(245,240,224,.45)">' + rot(c.max) + '</text>';
-      if(c.frac != null){ var n = pt(c.frac, R - 6); svg += '<line x1="' + cx + '" y1="' + cy + '" x2="' + n[0] + '" y2="' + n[1] + '" stroke="' + (vivo ? '#F5F0E0' : 'rgba(245,240,224,.38)') + '" stroke-width="2" stroke-linecap="round"/><circle cx="' + cx + '" cy="' + cy + '" r="4" fill="' + cor + '"/>'; }
+      svg += '<text x="' + e0[0] + '" y="' + f1(e0[1] + 17) + '" text-anchor="middle" font-size="13" fill="rgba(245,240,224,.42)">' + rot(c.min) + '</text>' +
+        '<text x="' + e1[0] + '" y="' + f1(e1[1] + 17) + '" text-anchor="middle" font-size="13" fill="rgba(245,240,224,.42)">' + rot(c.max) + '</text>';
+      // LIMITE: traço vermelho atravessando o anel
+      if(fx && fx.limite && fx.limite.frac != null){ var l0 = pt(fx.limite.frac, R - 5), l1 = pt(fx.limite.frac, R + 10);
+        svg += '<line x1="' + l0[0] + '" y1="' + l0[1] + '" x2="' + l1[0] + '" y2="' + l1[1] + '" stroke="#FF4D4F" stroke-width="2.2" stroke-linecap="round" opacity="' + op + '"/>'; }
+      // o «ponteirinho» que fica marcado: triângulo por fora, apontando para dentro, no pior valor da sessão
+      var ex = c.extremo;
+      if(ex && ex.frac != null){ var d = 0.026, p0 = pt(ex.frac, R + 9), pa = pt(ex.frac - d, R + 16), pb = pt(ex.frac + d, R + 16);
+        svg += '<path d="M' + p0[0] + ' ' + p0[1] + ' L' + pa[0] + ' ' + pa[1] + ' L' + pb[0] + ' ' + pb[1] + ' Z" fill="' + (ex.bateu ? '#FF4D4F' : 'rgba(245,240,224,.92)') + '" opacity="' + op + '"/>'; }
+      // ponteiro afilado + cubo
+      if(c.frac != null){
+        var ang = (-120 + 240 * c.frac) * Math.PI / 180, ux = Math.sin(ang), uy = -Math.cos(ang), px = -uy, py = ux;
+        var tip = [f1(cx + (R - 4) * ux), f1(cy + (R - 4) * uy)], b1 = [f1(cx + 2 * px - 7 * ux), f1(cy + 2 * py - 7 * uy)], b2 = [f1(cx - 2 * px - 7 * ux), f1(cy - 2 * py - 7 * uy)];
+        svg += '<path d="M' + tip[0] + ' ' + tip[1] + ' L' + b1[0] + ' ' + b1[1] + ' L' + b2[0] + ' ' + b2[1] + ' Z" fill="' + (vivo ? '#F5F0E0' : apagado) + '"/>' +
+          '<circle cx="' + cx + '" cy="' + cy + '" r="4.6" fill="#0A0D16" stroke="' + corV + '" stroke-width="1.6"/><circle cx="' + cx + '" cy="' + cy + '" r="1.5" fill="' + corV + '"/>';
+      }
       return svg + '</svg>';
     }
-    var VISION_W_COM_PILOTO = 112;
+    var VISION_W_COM_PILOTO = 128;   // 22/11 ~19h3x premium: cartão de ~131 úteis (6 colunas iguais em ~932) — 112 → 128
     function htmlMotor(snap){
       conferirSessao();
       var M = pacoteMotor(snap, leitor.estado(), Date.now());
@@ -11574,10 +11605,27 @@ html,body{
           (M.ultimaHaS == null ? '' : (M.vivo ? ' · última há ' : ' · parou há ') + numBR(M.ultimaHaS, 1) + ' s') + '</span>' : '') + '</div>';
       if(!M.temFonte) h += '<div class="tvv-aviso" data-tvv="motor-sem-fonte">' + esc(M.semFonteTexto) +
         (replay ? ' No replay a TV não ouve o canal: só a gravação do GPS e do G.' : '') + '</div>';
+      // faixa de RISCO no topo (slot fixo: com risco ou sem, a grade não pula). O pulso usa o relógio de verdade (animation-delay
+      // negativo) para não recomeçar a cada redesenho de meio segundo.
+      var fase = '-' + (Date.now() % 3200) + 'ms';
+      var proprios = M.canais.filter(function(c){ return c.alerta && c.alerta.tipo === 'proprio'; });
+      var linhasRisco = M.riscos.map(function(r){ return '<b>' + esc(r.nome) + '</b>' + r.sinais.map(function(x){ return esc(x.texto); }).join(' + '); })
+        .concat(proprios.map(function(c){ return '<b>' + esc(c.nome) + '</b>' + esc(c.alerta.texto); }));
+      h += '<div class="tvv-riscos' + (linhasRisco.length ? ' com-risco' : '') + '" data-tvv="riscos" style="animation-delay:' + fase + '">' +
+        (linhasRisco.length ? '<i class="tvv-pulso"></i><span>' + linhasRisco.join('<em>|</em>') + '</span>'
+          : '<i class="tvv-ok"></i><span class="tvv-calmo">' + (M.vivo ? 'Motor dentro das faixas' : (M.temFonte ? 'Sem amostra nova do motor' : 'Aguardando o motor')) +
+            ' · faixas de referência (' + esc(M.faixasNota) + ')</span>') + '</div>';
       h += '<div class="tvv-canais tvv-vision">' + M.canais.map(function(c){
-        return '<div class="tvv-canal" data-tvv-canal="' + esc(c.chave) + '"><div class="tvv-rot">' + esc(c.nome) + '</div>' + svgVision(c, M.vivo, wMost) +
+        var cls = 'tvv-canal e-' + (c.estado || 'sem') + (c.alerta ? ' tvv-alerta' + (c.alerta.tipo === 'proprio' ? ' tvv-alerta-proprio' : '') : '');
+        // rodapé em 2 linhas: o pior valor da sessão (vermelho + quantas vezes, se bateu no limite) e o limite; sem faixa = o papel
+        var pe = c.papel ? '<span class="tvv-papel">carga do motor</span><span class="tvv-papel">entra nos conjuntos</span>'
+          : c.faixa ? '<span' + (c.extremo && c.extremo.bateu ? ' class="bateu"' : '') + '>' + (c.extremo ? c.extremo.rotulo + ' ' + esc(c.extremo.texto) +
+              (c.extremo.bateu ? ' · bateu ' + c.extremo.toques + '×' : '') : '—') + '</span><span>limite ' + esc(c.faixa.limite.texto) + '</span>'
+          : '<span>' + (c.n ? numMilBR(c.n, 0) + ' leituras' : 'sem leitura') + '</span>';
+        return '<div class="' + cls + '" data-tvv-canal="' + esc(c.chave) + '"' + (c.alerta ? ' data-tvv-alerta="' + esc(c.alerta.tipo) + '" style="animation-delay:' + fase + '"' : '') + '>' +
+          '<div class="tvv-topo"><div class="tvv-rot">' + esc(c.nome) + '</div><i class="tvv-dot"></i></div>' + svgVision(c, M.vivo, wMost) +
           '<div class="val' + (c.valor != null && !M.vivo ? ' tvv-fraco' : '') + '">' + (c.valor == null ? '—' : numMilBR(c.valor, c.casas)) + (c.unidade ? '<small>' + esc(c.unidade) + '</small>' : '') + '</div>' +
-          '<div class="tvv-nota">' + (c.n ? numMilBR(c.n, 0) + ' leituras' : 'sem leitura') + '</div></div>';
+          '<div class="tvv-lim">' + pe + '</div></div>';
       }).join('') + '</div>';
       h += '<div class="tvv-duas tvv-vision-pe"><div><div class="tvv-rot">Marcha</div><div class="tvv-marcha' + (M.marcha.valor != null && !M.vivo ? ' tvv-fraco' : '') + '">' +
         (M.marcha.valor == null ? '—' : Math.round(M.marcha.valor)) + '</div><div class="tvv-nota">' + (M.marcha.n ? 'pela central' : 'sem leitura') + '</div></div>';
@@ -12707,6 +12755,42 @@ html,body{
   html.modo-tv.pv-arranjo.tv-visao-motor .tvv-vision .tvv-canal .tvv-rot{white-space:normal;line-height:1.25;height:2.5em;overflow:hidden;}
   html.modo-tv.pv-arranjo.tv-visao-motor .tvv-vision .tvv-canal .val{font-size:24px;margin-top:-4px;}
   html.modo-tv.pv-arranjo.tv-visao-motor .tvv-vision-pe{grid-template-columns:90px 1fr 200px !important;gap:22px;}
+</style>
+<!-- 22/11 ~19h3x VISION PREMIUM (Flávio: faixa ótima e de risco, limite, ponteirinho do pior valor, pisca elegante em vermelho no item
+     e no conjunto, «ultra premium»). Fundo escuro da casa, hairlines, um acento (ouro); cor só com significado: verde ótima, âmbar atenção,
+     vermelho risco. O pulso é um só para o item e o conjunto (1,6 s, vai e volta), fase pelo relógio (animation-delay negativo). -->
+<style id="vision-premium">
+  .tvv-vision.tvv-canais{grid-template-columns:repeat(6,minmax(0,1fr));}
+  .tvv-vision .tvv-canal{position:relative;min-width:0;border:1px solid rgba(245,240,224,.07);border-radius:12px;
+    background:linear-gradient(180deg,rgba(20,25,38,.92) 0%,rgba(9,11,19,.92) 100%);box-shadow:inset 0 1px 0 rgba(255,255,255,.045),0 6px 18px rgba(0,0,0,.35);}
+  .tvv-vision .tvv-topo{display:flex;align-items:flex-start;gap:6px;}
+  .tvv-vision .tvv-topo .tvv-rot{flex:1;min-width:0;font-size:10.5px;letter-spacing:.13em;color:rgba(245,240,224,.55);}
+  .tvv-vision .tvv-dot{flex:0 0 7px;width:7px;height:7px;border-radius:50%;margin-top:3px;background:rgba(245,240,224,.14);}
+  .tvv-vision .e-otima .tvv-dot{background:#48C78E;box-shadow:0 0 6px rgba(72,199,142,.6);}
+  .tvv-vision .e-normal .tvv-dot{background:#D4AF37;}
+  .tvv-vision .e-atencao .tvv-dot{background:#F0AA3C;box-shadow:0 0 6px rgba(240,170,60,.7);}
+  .tvv-vision .e-risco .tvv-dot{background:#FF4D4F;box-shadow:0 0 8px rgba(255,77,79,.9);}
+  .tvv-vision .tvv-canal .val{font-weight:200;letter-spacing:-.01em;color:#F5F0E0;}
+  .tvv-vision .e-atencao .val{color:#F7C774;} .tvv-vision .e-risco .val{color:#FF7A7C;}
+  .tvv-vision .tvv-lim{font-size:10.5px;line-height:1.35;color:rgba(245,240,224,.45);margin-top:2px;letter-spacing:.02em;}
+  .tvv-vision .tvv-lim span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .tvv-vision .tvv-lim .bateu{color:#FF6B6D;font-weight:600;}
+  .tvv-vision .tvv-lim .tvv-papel{color:rgba(245,240,224,.38);font-style:italic;}
+  @keyframes tvvPulso{
+    from{background:linear-gradient(180deg,rgba(20,25,38,.92),rgba(9,11,19,.92));border-color:rgba(255,77,79,.28);box-shadow:inset 0 1px 0 rgba(255,255,255,.045),0 0 0 rgba(255,77,79,0);}
+    to{background:linear-gradient(180deg,rgba(122,18,24,.78),rgba(64,8,14,.86));border-color:rgba(255,92,94,.85);box-shadow:inset 0 0 22px rgba(255,77,79,.28),0 0 22px rgba(255,77,79,.35);}
+  }
+  .tvv-vision .tvv-canal.tvv-alerta{animation:tvvPulso 1.6s ease-in-out infinite alternate;}
+  .tvv-riscos{display:flex;align-items:center;gap:10px;height:30px;margin-top:10px;padding:0 14px;border-radius:9px;
+    border:1px solid rgba(245,240,224,.06);background:rgba(10,13,22,.6);font-size:12.5px;color:rgba(245,240,224,.75);overflow:hidden;white-space:nowrap;}
+  .tvv-riscos span{overflow:hidden;text-overflow:ellipsis;}
+  .tvv-riscos b{color:#FF8A8C;font-weight:600;letter-spacing:.08em;text-transform:uppercase;font-size:11.5px;margin-right:8px;}
+  .tvv-riscos em{font-style:normal;color:rgba(245,240,224,.25);margin:0 12px;}
+  .tvv-riscos .tvv-calmo{color:rgba(245,240,224,.42);}
+  .tvv-riscos .tvv-ok{flex:0 0 7px;width:7px;height:7px;border-radius:50%;background:#48C78E;box-shadow:0 0 6px rgba(72,199,142,.6);}
+  @keyframes tvvFaixa{from{background:rgba(40,10,14,.55);border-color:rgba(255,77,79,.25);}to{background:rgba(110,16,22,.75);border-color:rgba(255,92,94,.8);}}
+  .tvv-riscos.com-risco{animation:tvvFaixa 1.6s ease-in-out infinite alternate;color:#FFE3E3;}
+  .tvv-riscos .tvv-pulso{flex:0 0 9px;width:9px;height:9px;border-radius:50%;background:#FF4D4F;box-shadow:0 0 10px rgba(255,77,79,.95);}
 </style>
 </body>
 </html>

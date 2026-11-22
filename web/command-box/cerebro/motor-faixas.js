@@ -38,7 +38,10 @@ export const SEGURA_RISCO_MS = 2000;
 
 /** Condições em que a faixa de um canal vale (fora delas o canal não é julgado: estado 'fora'). */
 export const CONDICOES = Object.freeze({
-  carga: Object.freeze({ texto: 'com carga (borboleta a partir de 60%)', vale: (v) => num(v.tpsPct) != null && v.tpsPct >= 60 }),
+  // sem pé no freio: na freada a central corta o combustível e a sonda lê «pobre» sem perigo (guia 04/11) — e a borboleta ainda está
+  // fechando quando o corte começa (22/11, 327 alarmes falsos de lambda na gravação de 31/10 antes desta regra)
+  carga: Object.freeze({ texto: 'com carga (borboleta a partir de 60%, sem freio)',
+    vale: (v) => num(v.tpsPct) != null && v.tpsPct >= 60 && !(num(v.pedalFreioPct) != null && v.pedalFreioPct >= 5) }),
   girando: Object.freeze({ texto: 'motor acima de 2.500 rpm', vale: (v) => num(v.rpm) != null && v.rpm >= 2500 }),
   ligado: Object.freeze({ texto: 'motor ligado (acima de 1.200 rpm)', vale: (v) => num(v.rpm) != null && v.rpm >= 1200 }),
   giroAlto: Object.freeze({ texto: 'motor acima de 4.000 rpm', vale: (v) => num(v.rpm) != null && v.rpm >= 4000 }),
@@ -49,8 +52,8 @@ const F = (de, ate) => Object.freeze([de, ate]);
 export const FAIXAS_MOTOR = Object.freeze({
   rpm: Object.freeze({ otima: F(4500, 6800), atencao: Object.freeze([F(6800, 7200)]), risco: Object.freeze([F(7200, null)]),
     limite: Object.freeze({ valor: 7200, lado: 'superior' }), quando: null }),
-  tpsPct: Object.freeze({ papel: 'carga do motor — entra nos conjuntos' }),
-  mapBar: Object.freeze({ papel: 'carga do motor — entra nos conjuntos' }),
+  tpsPct: Object.freeze({ papel: 'carga do motor · entra nos conjuntos' }),
+  mapBar: Object.freeze({ papel: 'carga do motor · entra nos conjuntos' }),
   lambda: Object.freeze({ otima: F(0.82, 0.88), atencao: Object.freeze([F(0.88, 0.92), F(null, 0.78)]), risco: Object.freeze([F(0.92, null)]),
     limite: Object.freeze({ valor: 0.92, lado: 'superior' }), quando: 'carga' }),
   ignicaoAvancoDeg: Object.freeze({ otima: F(24, 34), atencao: Object.freeze([F(34, 38)]), risco: Object.freeze([F(38, null)]),
@@ -194,19 +197,15 @@ export function criarVigiaMotor({ seguraMs = SEGURA_RISCO_MS } = {}) {
         conjAte[c.id] = { ate: t + seguraMs, desde: antes && antes.ate >= t ? antes.desde : t, conj: c };
       }
     },
-    /** Estado no instante agoraMs (os riscos que ainda seguram aparecem; os vencidos não). */
-    estado(agoraMs) {
-      const t = num(agoraMs);
-      const riscoCanal = {};
-      for (const [k, ate] of Object.entries(riscoAte)) if (t != null && t <= ate) riscoCanal[k] = true;
-      const conjuntos = Object.values(conjAte).filter((c) => t != null && t <= c.ate)
-        .map((c) => ({ ...c.conj, desde: c.desde }))
+    /** Estado cru: os prazos («ate») do risco de cada canal e de cada conjunto — quem compara com o relógio é o pacote da tela. */
+    estado() {
+      const conjuntos = Object.values(conjAte).map((c) => ({ ...c.conj, desde: c.desde, ate: c.ate }))
         .sort((a, b) => CONJUNTOS_RISCO.findIndex((x) => x.id === a.id) - CONJUNTOS_RISCO.findIndex((x) => x.id === b.id));
       return {
-        valores: ultimo ? ultimo.valores : {},
+        valores: ultimo ? { ...ultimo.valores } : {},
         extremos: JSON.parse(JSON.stringify(extremos)),
         toques: Object.fromEntries(Object.entries(toques).map(([k, q]) => [k, { n: q.n, ultimoT: q.ultimoT }])),
-        riscoCanal, conjuntos,
+        riscoAte: { ...riscoAte }, conjuntos,
       };
     },
     reiniciar() { extremos = {}; toques = {}; riscoAte = {}; conjAte = {}; ultimo = null; },

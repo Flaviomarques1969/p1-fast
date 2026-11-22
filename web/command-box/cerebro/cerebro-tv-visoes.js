@@ -27,7 +27,8 @@ import { analisarFrenagemPorTrecho } from './cerebro-frenagem-trecho.js';
 import { analisarPontoIdeal } from './cerebro-frenagem-custo.js';
 import { PANCADA_G } from './cerebro-gps-tv.js';
 import { FREOU_NO_PONTO_M, freouForaDoPonto } from './cerebro-tv-blocos-gps.js';
-import { ESCALAS, SEM_AMOSTRA_MS } from './cerebro-tv-equipamentos.js';
+import { ESCALAS, SEM_AMOSTRA_MS, nbr } from './cerebro-tv-equipamentos.js';
+import { FAIXAS_MOTOR, CONDICOES, VERSAO_FAIXAS, estadoDoCanal, criarVigiaMotor } from './motor-faixas.js';
 
 /** As visões da TV, na ordem dos botões (coluna da direita). tecla = atalho no teclado da TV do navegador. */
 export const VISOES = Object.freeze([
@@ -237,8 +238,9 @@ export function fontesDoPontoDoDia(P) {
 // «Motor» vira «Vision» — um mostrador de ponteiro por canal da central, no espírito dos painéis do app FuelTech Vision.
 // Canais = os que o leitor da FuelTech já decodifica (ramo claude/ft450-fueltech-ftcan, FtcanDecoder.cs → T3000Sample), com
 // os nomes do canal (docs/CONTRATO_DADOS.md, stripSample de web/cockpit/cloud-bridge.js). ESCALAS = as dos desenhos da
-// Telemetria (cerebro-tv-equipamentos.js, fonte única): são o tamanho do desenho, NÃO limite do motor — nenhuma faixa de
-// alerta aqui (limite é regra do Flávio, ainda não dada).
+// Telemetria (cerebro-tv-equipamentos.js, fonte única): são o tamanho do desenho, NÃO limite do motor. As FAIXAS (ótima, atenção,
+// risco), o LIMITE de cada canal e os CONJUNTOS de risco moram em motor-faixas.js (estudo de 22/11 ~19h, ordem do Flávio); o leitor
+// passa cada amostra pela vigia dela e o pacoteMotor entrega tudo pronto — a tela só desenha e pisca.
 
 /** Canais do motor que o canal ao vivo leva (evento 'sample'), na ordem dos mostradores da Vision. */
 export const CANAIS_MOTOR = Object.freeze([
@@ -264,11 +266,16 @@ export const MOTOR_SEM_LUGAR_NO_CANAL = Object.freeze([
 ]);
 
 /** Leitor das amostras do motor que chegam pelo canal ('sample'). Só conta e guarda o último valor — conta nenhuma. */
+/** Chaves da amostra que a vigia das faixas usa sem serem mostrador: G lateral (óleo no cárter) e pedal do freio (a freada corta o
+ *  combustível — lambda «pobre» sem perigo, motor-faixas.js CONDICOES.carga). */
+const EXTRAS_DA_VIGIA = Object.freeze(['accelYg', 'pedalFreioPct']);
 export function criarLeitorMotor() {
   let n = 0, ultimaT = null, fonte = null;
   const lidos = CANAIS_MOTOR.concat([CANAL_MARCHA]);
   const canais = {};
   for (const c of lidos) canais[c.chave] = { n: 0, valor: null };
+  let extras = {};
+  const vigia = criarVigiaMotor();
   return {
     /** amostra = payload do evento 'sample' do canal; agoraMs = relógio da tela (o mesmo que vai no estado). */
     amostra(s, agoraMs) {
@@ -280,12 +287,21 @@ export function criarLeitorMotor() {
       }
       if (!teve) return false;
       n++; ultimaT = num(agoraMs); fonte = typeof s.source === 'string' ? s.source : null;
+      // a vigia julga o instante: o último valor de cada canal + os extras desta amostra (G que não veio = sem G)
+      extras = {};
+      for (const k of EXTRAS_DA_VIGIA) extras[k] = num(s[k]);
+      const valores = { ...extras };
+      for (const c of lidos) valores[c.chave] = canais[c.chave].valor;
+      vigia.avaliar(valores, ultimaT);
       return true;
     },
-    estado() { return { n, ultimaT, fonte, canais: JSON.parse(JSON.stringify(canais)) }; },
-    reiniciar() { n = 0; ultimaT = null; fonte = null; for (const k of Object.keys(canais)) canais[k] = { n: 0, valor: null }; },
+    estado() { return { n, ultimaT, fonte, canais: JSON.parse(JSON.stringify(canais)), vigia: vigia.estado() }; },
+    reiniciar() { n = 0; ultimaT = null; fonte = null; extras = {}; vigia.reiniciar(); for (const k of Object.keys(canais)) canais[k] = { n: 0, valor: null }; },
   };
 }
+
+/** Faixa [de, até] (null = ponta da escala) → [fração de, fração até] na escala do desenho. */
+function banda(b, esc) { return [fracEscala(b[0] == null ? esc[0] : b[0], esc), fracEscala(b[1] == null ? esc[1] : b[1], esc)]; }
 
 /** Posição do ponteiro (0..1) dentro da escala do desenho; fora da escala encosta na ponta. */
 function fracEscala(v, esc) {
@@ -300,12 +316,18 @@ export function pacoteMotor(snap, motor, agoraMs) {
   const haS = m.ultimaT != null && num(agoraMs) != null ? r3((agoraMs - m.ultimaT) / 1000) : null;
   const voltas = snap && Array.isArray(snap.voltas) ? snap.voltas : [];
   const km = m.canais[CANAL_MARCHA.chave] || { n: 0, valor: null };
+  const vg = m.vigia || { valores: {}, extremos: {}, toques: {}, riscoAte: {}, conjuntos: [] };
+  // TRANSMITINDO = a última amostra tem menos de SEM_AMOSTRA_MS (a mesma régua da Telemetria); parou = ponteiros apagados e
+  // nada pisca (o risco é do instante — sem amostra fresca não há instante)
+  const vivo = m.n > 0 && haS != null && haS * 1000 <= SEM_AMOSTRA_MS;
+  // conjuntos de risco que ainda seguram neste instante (motor-faixas.js, SEGURA_RISCO_MS)
+  const riscos = vivo ? vg.conjuntos.filter((r) => r.ate >= agoraMs)
+    .map((r) => ({ id: r.id, nome: r.nome, sinais: r.sinais, membros: r.membros, desde: r.desde })) : [];
   return {
     nome: 'Vision',
     injecao: 'FuelTech FT470',
     temFonte: m.n > 0,
-    // TRANSMITINDO = a última amostra tem menos de SEM_AMOSTRA_MS (a mesma régua da Telemetria); parou = ponteiros apagados
-    vivo: m.n > 0 && haS != null && haS * 1000 <= SEM_AMOSTRA_MS,
+    vivo,
     amostras: m.n,
     fonte: m.fonte,
     ultimaHaS: haS,
@@ -315,9 +337,37 @@ export function pacoteMotor(snap, motor, agoraMs) {
       const k = m.canais[c.chave] || { n: 0, valor: null };
       const esc = ESCALAS[c.chave];
       const valor = k.n ? k.valor : null;
+      const fx = FAIXAS_MOTOR[c.chave] || null;
+      const ext = vg.extremos[c.chave] || null, tq = vg.toques[c.chave] || null;
+      const estado = valor == null ? null : estadoDoCanal(c.chave, valor, vg.valores);
+      const lim = fx && fx.limite ? fx.limite : null;
+      let alerta = null;
+      if (vivo && valor != null && vg.riscoAte[c.chave] != null && vg.riscoAte[c.chave] >= agoraMs && lim) {
+        alerta = { tipo: 'proprio', texto: (lim.lado === 'superior' ? 'acima do limite de ' : 'abaixo do limite de ') + nbr(lim.valor, c.casas) +
+          (c.unidade ? ' ' + c.unidade : '') };
+      } else if (vivo) {
+        const conj = riscos.find((r) => r.membros.includes(c.chave));
+        if (conj) alerta = { tipo: 'conjunto', texto: conj.nome };
+      }
       return { chave: c.chave, nome: c.nome, unidade: c.unidade, casas: c.casas, valor, n: k.n,
-        min: esc[0], max: esc[1], passo: c.passo, frac: fracEscala(valor, esc) };
+        min: esc[0], max: esc[1], passo: c.passo, frac: fracEscala(valor, esc),
+        // o estudo de 22/11 desenhado: frações da escala do desenho (0..1) — a tela não tem número de faixa nenhum
+        faixa: fx && fx.otima ? {
+          otima: banda(fx.otima, esc), atencao: fx.atencao.map((b) => banda(b, esc)), risco: fx.risco.map((b) => banda(b, esc)),
+          limite: { valor: lim.valor, lado: lim.lado, frac: fracEscala(lim.valor, esc), texto: nbr(lim.valor, c.casas) },
+          quando: fx.quando ? CONDICOES[fx.quando].texto : null,
+        } : null,
+        papel: fx && fx.papel ? fx.papel : null,
+        estado,
+        // o «ponteirinho» que fica marcado: o pior valor da sessão no lado do limite; bateu = passou do limite ao menos 1 vez
+        extremo: ext && lim ? { valor: ext.valor, frac: fracEscala(ext.valor, esc), rotulo: lim.lado === 'superior' ? 'máx' : 'mín',
+          texto: nbr(ext.valor, c.casas), bateu: !!(tq && tq.n > 0), toques: tq ? tq.n : 0 } : null,
+        alerta,
+      };
     }),
+    riscos,
+    emRisco: vivo && (riscos.length > 0 || Object.keys(vg.riscoAte).some((k) => vg.riscoAte[k] >= agoraMs)),
+    faixasNota: VERSAO_FAIXAS,
     marcha: { valor: km.n ? km.valor : null, n: km.n },
     semLugarNoCanal: MOTOR_SEM_LUGAR_NO_CANAL.slice(),
     trocas: {

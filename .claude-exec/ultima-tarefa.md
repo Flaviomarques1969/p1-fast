@@ -751,3 +751,28 @@ Pedidos dele (palavras dele, 19h0x–19h1x):
 - Território p1fast-vision-faixas-1122 (9 caminhos). Plano: casa única nova web/command-box/cerebro/motor-faixas.js (faixas, limites,
   conjuntos de risco, vigia dos extremos e dos toques) → pacoteMotor leva tudo pronto → app (TelaMotor.swift) e web (svgVision) só desenham;
   catraca tv-visoes com controles; reempacotar cerebro-tv.js; emissor com episódios de risco para mostrar; fotos; Release na Apple TV.
+- 19:2x–19:3x ESCRITO (sem commit): motor-faixas.js NOVO (faixas/limite/condições/5 conjuntos/vigia; estudo no cabeçalho);
+  cerebro-tv-visoes.js (leitor com vigia + extras accelYg/pedalFreioPct; pacoteMotor: faixa/papel/estado/extremo/alerta por canal,
+  riscos, emRisco, faixasNota); mockup (svgVision premium, rodapé 2 linhas, faixa de risco, CSS «vision-premium», pulso com fase pelo
+  relógio, grade minmax(0,1fr), VISION_W_COM_PILOTO 128); Cerebro.swift (Faixa/Extremo/Alerta/Sinal/Risco); TelaMotor.swift (CorFaixa,
+  PulsoVermelho, FaixaDeRisco, MostradorVision novo; altura do desenho +40); cerebro-tv.js reempacotado (impressão 12a73566ae6c09ec);
+  catraca tv-visoes seção 3d nova (controles = versões de antes em .claude-exec/obra-vision-faixas-20261122/_versoes/).
+- Achado e corrigido: 327 alarmes falsos de lambda na freada (corte) → CONDICOES.carga exige sem freio (pedalFreioPct < 5).
+  Gravação 31/10 inteira (scratchpad 3a5d1888…/contar-alertas.mjs): motor normal = 0 alertas; com cenas: detonação só 16–27 s,
+  lubrificação 76–87 s, água e giro como próprios. Foto TV web COM alerta: scratchpad 3a5d1888…/seq-4.png (lubrificação, 3 cartões pulsando).
+- Emissor com cenas (RISCO=1) rodando até ~20:09 (SEG 2700 desde 19:24:42), log scratchpad 3a5d1888…/simula.txt.
+- PRÓXIMO: (1) catraca tv-visoes 2 falhas de RÉGUA (não do sistema): 3b «linha das pontas cabe» ainda usa a fórmula antiga do Swift
+  (reserva 30, cy=R+6) → atualizar a régua para (altura−40)/1,5 e cy=R+16; cabeWeb avalia svgVision sozinho e não acha COR_ESTADO →
+  pôr COR_ESTADO dentro do svgVision. (2) compilação do simulador em 2º plano: scratchpad 3a5d1888…/build-sim.sh → build-sim.txt
+  («saida 0»?). (3) smoke:tv-app, arquitetura, desempenho; foto do simulador com alerta; commit; Release b<novo> na Apple TV com
+  «-- -canal cockpit-bubi-dev-simula -visao motor»; liberar território p1fast-vision-faixas-1122.
+Ponto de parada 22/11 19h35: RETOMAR 1122-1935 (passe /Users/imac/.claude/retomadas/20261122-1935-p1fast.md): faixas/risco/limite escritos e provados na TV web; falta compilação do app, 2 réguas da catraca, commit e Apple TV.
+
+### RETOMADA 1122-1935 (19:37)
+- Passe diz: compilação do simulador em 2º plano; 2 falhas de régua na catraca tv-visoes; falta smoke/commit/Release.
+- Conferido agora: xcodebuild (pid 38478) ainda rodando (build-sim.txt no LiveKit, sem «saida»); git: 8 modificados + obra-vision-faixas
+  sem commit (bate com o passe); território p1fast-vision-faixas-1122 desta janela (/dev/ttys016), 9 caminhos.
+- 19:38–19:50 RETOMADA: catraca tv-visoes 189 ok, 0 falhas (réguas: app lê cyOff/yOff da fonte; TV web leva COR_ESTADO, chamada protegida;
+  2 controles novos). Simulador: build-sim «BUILD SUCCEEDED / saida 0»; fotos scratchpad 1b85911c…/sim-{agua,oleo,giro,detonacao,normal}.png
+  (água: aviso «acima do limite de 102 °C», cartão vermelho, máx 105 bateu 2×; detonação: aviso + 6 cartões do conjunto vermelhos).
+  smoke:arquitetura 73 ok / 0 fail; smoke:tv-app saída 0 (desempenho Apple TV 21/21, provar-cerebro 108/108).

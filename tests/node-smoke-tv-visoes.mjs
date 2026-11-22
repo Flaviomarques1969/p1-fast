@@ -203,13 +203,16 @@ t('transmitindo: última amostra há menos de SEM_AMOSTRA_MS (régua da Telemetr
     const Hs = [+fx[1], +fx[2]];
     const res = +((sw.match(/\(tam\.height - (\d+)\) \/ 1\.5\)/) || [])[1]);
     const fonte = +((sw.match(/Text\(verbatim: rotuloEscala\(c\.min\)\)\.font\(\.system\(size: (\d+)\)\)/) || [])[1]);
-    const fins = Hs.map((H) => ({ H, fim: 1.5 * ((H - res) / 1.5) + 12 + 1.2 * fonte }));
-    return { ok: usa && Hs.every((H) => H > 0) && res > 0 && fonte >= 13 && /cy = R \+ 6\b/.test(sw) && /let yPonta = cy \+ R \* 0\.5 \+ 6,/.test(sw)
-      && fins.every((f) => f.fim <= f.H), Hs, res, fonte, fins };
+    // 22/11 19h3x (faixas): o anel de fora desceu o centro (cy = R + 16) e a reserva subiu (40) → as duas folgas saem da FONTE
+    const cyOff = +((sw.match(/cy = R \+ (\d+)\b/) || [])[1]), yOff = +((sw.match(/let yPonta = cy \+ R \* 0\.5 \+ (\d+),/) || [])[1]);
+    const fins = Hs.map((H) => ({ H, fim: 1.5 * ((H - res) / 1.5) + cyOff + yOff + 1.2 * fonte }));
+    return { ok: usa && Hs.every((H) => H > 0) && res > 0 && fonte >= 13 && cyOff >= 0 && yOff >= 0
+      && fins.every((f) => f.fim <= f.H), Hs, res, cyOff, yOff, fonte, fins };
   };
   const a1 = cabeApp(motorSw);
   t('app: a linha das pontas da escala cabe inteira no mostrador (com a descida da vírgula)', a1.ok, a1);
   t('controle: com a reserva de antes (24) a régua reprova', !cabeApp(motorSw.replace(/\(tam\.height - \d+\) \/ 1\.5\)/, '(tam.height - 24) / 1.5)')).ok);
+  t('controle: centro descido (cy = R + 16) com a reserva de antes (30) reprova', !cabeApp(motorSw.replace(/\(tam\.height - \d+\) \/ 1\.5\)/, '(tam.height - 30) / 1.5)')).ok);
   // web: o svgVision DE VERDADE (extraído da página) desenha os 12 mostradores nas duas larguras — o cartão largo (170, sem a
   // coluna) e o da coluna do piloto (VISION_W_COM_PILOTO): a letra das pontas ≥ 13 (22/11: encolher o SVG inteiro levava a ~9 px,
   // a que sumia na TV), a linha inteira dentro do quadro (descida ~0,25 × letra) e o rótulo inteiro na largura (≈ 0,6 × letra por sinal)
@@ -217,10 +220,13 @@ t('transmitindo: última amostra há menos de SEM_AMOSTRA_MS (régua da Telemetr
   const canaisReais = pacoteMotor(null, null, 0).canais.map((c) => ({ ...c, frac: 0.5 }));
   const cabeWeb = (h) => {
     const wCol = +((h.match(/var VISION_W_COM_PILOTO = (\d+);/) || [])[1]);
-    let svgV; try { svgV = new Function(fnW(h, 'numBR') + fnW(h, 'numMilBR') + fnW(h, 'svgVision') + 'return svgVision;')(); } catch (e) { return { ok: false, erro: String(e) }; }
+    // a tabela de cores do estado (faixas, 22/11) mora fora do svgVision: vai junto, lida da página; faltou = reprova (fail-closed)
+    const corEstado = (h.match(/var COR_ESTADO = \{[^}]*\};/) || [''])[0];
+    let svgV; try { svgV = new Function(corEstado + fnW(h, 'numBR') + fnW(h, 'numMilBR') + fnW(h, 'svgVision') + 'return svgVision;')(); } catch (e) { return { ok: false, erro: String(e) }; }
     const ruins = [];
     for (const W of [undefined, wCol]) for (const c of canaisReais) {
-      const s = svgV(c, true, W), wq = +(s.match(/<svg width="([\d.]+)"/) || [])[1], alt = +(s.match(/ height="([\d.]+)"/) || [])[1];
+      let s; try { s = svgV(c, true, W); } catch (e) { return { ok: false, erro: String(e), canal: c.chave }; }
+      const wq = +(s.match(/<svg width="([\d.]+)"/) || [])[1], alt = +(s.match(/ height="([\d.]+)"/) || [])[1];
       for (const m of s.matchAll(/<text x="([\d.-]+)" y="([\d.-]+)" text-anchor="middle" font-size="(\d+)"[^>]*>([^<]*)<\/text>/g)) {
         const x = +m[1], y = +m[2], f = +m[3], meia = 0.3 * f * m[4].length;
         if (!(f >= 13 && y + 0.25 * f <= alt && x - meia >= 0 && x + meia <= wq)) ruins.push({ W: wq, canal: c.chave, rot: m[4], x, y, f, alt });
@@ -230,6 +236,7 @@ t('transmitindo: última amostra há menos de SEM_AMOSTRA_MS (régua da Telemetr
   };
   const w1 = cabeWeb(tvWebV);
   t('TV web: pontas da escala em letra de TV (≥ 13), inteiras no SVG, no cartão largo E no da coluna do piloto', w1.ok, w1);
+  t('controle: sem a tabela de cores do estado a régua reprova (não quebra a catraca)', !cabeWeb(tvWebV.replace(/var COR_ESTADO = \{[^}]*\};/, '')).ok);
   t('controle: o quadro de antes da folga da vírgula (+ 14 em vez de + 23) reprova', !cabeWeb(tvWebV.replace('ALT = Math.round(cy + R / 2 + 23)', 'ALT = Math.round(cy + R / 2 + 14)')).ok);
   t('controle: letra 9 nas pontas reprova', !cabeWeb(tvWebV.replace(/(f1\(e0\[1\] \+ \d+\) \+ '" text-anchor="middle" font-size=")13/g, '$19')).ok);
   t('controle: raio sem a folga do rótulo (R = W/2 − 4) reprova no cartão estreito', !cabeWeb(tvWebV.replace('Math.round((W / 2 - 20) / 0.866)', 'Math.round(W / 2 - 4)')).ok);
@@ -623,6 +630,97 @@ console.log('7. «freou no ponto» = 5 m, uma régua só (cérebro decide, as 2 
   t('controle: a TV de antes da régua única na Frenagem por trecho (3 m na tela, 09/11) reprova', !telaWebOk(fonte('.claude-exec/obra-frenagem-trecho-20261109/_versoes/mockup-antes-regua5m-1109.html')));
   t('controle: as telas de antes do erro 10 (3 m) reprovam nas mesmas réguas', !telaWebOk(fonte(V10 + 'mockup-antes-erro10-1107.html'))
     && !telaAppOk(fonte(V10 + 'TelaFreadas-antes-erro10-1107.swift')) && !decodeOk(fonte(V10 + 'Cerebro-antes-erro10-1107.swift')));
+}
+
+// ── 3d. FAIXAS, LIMITE, PONTEIRINHO E RISCO POR CONJUNTO (Flávio, 22/11 ~19h1x: «coloca a faixa ótima dele e a faixa de risco [...]
+//    o conjunto deles é que aponta para risco [...] piscar elegantemente [...] o fundo dele inteiro oscilando em vermelho» e «coloca o
+//    limite dele [...] aquele ponteirinho que é quando ele bate no limite, fica marcadinho»). Casa única: motor-faixas.js. A régua
+//    sai da FONTE: a lista de canais é CANAIS_MOTOR; os números de faixa saem da própria tabela FAIXAS_MOTOR (nenhum digitado aqui);
+//    as telas são conferidas contra os CAMPOS que o pacote emite.
+{
+  const ler = (rel) => readFileSync(new URL('../' + rel, import.meta.url), 'utf8');
+  const MF = await import(DIR_SOB_PROVA + 'motor-faixas.js').catch(() => null);
+  t('motor-faixas.js existe ao lado do cérebro sob prova', !!MF);
+  if (MF) {
+    const { FAIXAS_MOTOR, CONJUNTOS_RISCO, estadoDoCanal, conjuntosAtivos, SEGURA_RISCO_MS, PRESSAO_OLEO_POR_MIL_RPM } = MF;
+    // todo canal da Vision tem faixa+limite ou papel declarado (fonte = CANAIS_MOTOR); controle: chave inventada não tem
+    const semCasa = CANAIS_MOTOR.filter((c) => { const f = FAIXAS_MOTOR[c.chave]; return !f || (!f.papel && !(f.otima && f.limite)); }).map((c) => c.chave);
+    t('cada canal da Vision tem faixa ótima + limite ou um papel declarado', semCasa.length === 0, semCasa);
+    t('controle: canal inventado não tem casa', !FAIXAS_MOTOR.canalInventado);
+    // estado pelas pontas da PRÓPRIA tabela (meio da ótima / meio da atenção / além do limite)
+    const meio = (f, esc) => ((f[0] == null ? esc[0] : f[0]) + (f[1] == null ? esc[1] : f[1])) / 2;
+    const ctxOk = { tpsPct: 95, rpm: 6000, pedalFreioPct: 0 };
+    const errados = [];
+    for (const [k, f] of Object.entries(FAIXAS_MOTOR)) {
+      if (!f.otima) continue;
+      const esc = ESCALAS[k];
+      if (estadoDoCanal(k, meio(f.otima, esc), ctxOk) !== 'otima') errados.push(k + ' ótima');
+      if (estadoDoCanal(k, meio(f.atencao[0], esc), ctxOk) !== 'atencao') errados.push(k + ' atenção');
+      const alem = f.limite.lado === 'superior' ? f.limite.valor + (esc[1] - esc[0]) * 0.01 : f.limite.valor - (esc[1] - esc[0]) * 0.01;
+      if (estadoDoCanal(k, alem, ctxOk) !== 'risco') errados.push(k + ' risco');
+    }
+    t('estado de cada canal bate com a própria tabela (ótima, atenção, além do limite = risco)', errados.length === 0, errados);
+    t('lambda pobre só é julgado com carga; na freada (corte de combustível) fica «fora»',
+      estadoDoCanal('lambda', 0.96, ctxOk) === 'risco' && estadoDoCanal('lambda', 0.96, { tpsPct: 30 }) === 'fora'
+      && estadoDoCanal('lambda', 1.18, { tpsPct: 80, pedalFreioPct: 40 }) === 'fora');
+    // conjuntos: 2 sinais em atenção acendem; 1 sozinho não (o «dois, três ou quatro itens» dele)
+    const det = { tpsPct: 95, rpm: 6000, lambda: FAIXAS_MOTOR.lambda.otima[1] + 0.005, ignicaoAvancoDeg: meio(FAIXAS_MOTOR.ignicaoAvancoDeg.atencao[0], ESCALAS.ignicaoAvancoDeg), airTempC: 30, waterTempC: 88 };
+    t('conjunto: mistura pobre + avanço alto com carga = «Risco de detonação» (nenhum dos dois em risco sozinho)',
+      conjuntosAtivos(det).some((c) => c.id === 'detonacao') && estadoDoCanal('lambda', det.lambda, det) !== 'risco' && estadoDoCanal('ignicaoAvancoDeg', det.ignicaoAvancoDeg, det) !== 'risco');
+    t('controle: só a mistura pobre (1 sinal) não acende conjunto; sem carga também não',
+      conjuntosAtivos({ ...det, ignicaoAvancoDeg: 28 }).length === 0 && conjuntosAtivos({ ...det, tpsPct: 30 }).length === 0);
+    const lub = { rpm: 6000, oilTempC: meio(FAIXAS_MOTOR.oilTempC.atencao[0], ESCALAS.oilTempC), accelYg: 1.1, oilPressBar: 5, waterTempC: 88 };
+    t('lubrificação exige a pressão do óleo baixa para o giro: óleo quente + curva forte com pressão boa NÃO acende; com a pressão baixa acende',
+      !conjuntosAtivos(lub).some((c) => c.id === 'lubrificacao')
+      && conjuntosAtivos({ ...lub, oilPressBar: 6 * PRESSAO_OLEO_POR_MIL_RPM - 0.4 }).some((c) => c.id === 'lubrificacao'));
+    // pacote: alerta em TODOS os membros do conjunto; segura SEGURA_RISCO_MS; sem amostra fresca nada pisca
+    const L = criarLeitorMotor(); let tt = 5000;
+    const base = { rpm: 6000, tpsPct: 95, mapBar: 0.88, lambda: 0.85, ignicaoAvancoDeg: 28, injecaoDutyAPct: 70, waterTempC: 90, airTempC: 30, oilTempC: 105,
+      oilPressBar: 5, fuelPressBar: 3.5, batteryV: 13.8, pedalFreioPct: 0 };
+    for (let i = 0; i < 5; i++) L.amostra({ ...base }, tt += 200);
+    const P0 = pacoteMotor(null, L.estado(), tt + 50);
+    t('motor normal: nenhum alerta, faixa e limite em todo canal com faixa, papel na borboleta e no MAP',
+      !P0.emRisco && P0.riscos.length === 0 && P0.canais.every((c) => !c.alerta)
+      && P0.canais.filter((c) => FAIXAS_MOTOR[c.chave].otima).every((c) => c.faixa && c.faixa.limite.frac != null)
+      && P0.canais.filter((c) => FAIXAS_MOTOR[c.chave].papel).every((c) => !c.faixa && !!c.papel));
+    L.amostra({ ...base, ...det }, tt += 200);
+    const P1 = pacoteMotor(null, L.estado(), tt + 50);
+    const membrosDet = CONJUNTOS_RISCO.find((c) => c.id === 'detonacao').membros;
+    t('conjunto aceso: TODOS os membros piscam (alerta «conjunto») e a faixa do topo nomeia o conjunto com os sinais',
+      P1.riscos.length === 1 && P1.riscos[0].id === 'detonacao' && P1.riscos[0].sinais.length >= 2
+      && membrosDet.every((k) => P1.canais.find((c) => c.chave === k).alerta?.tipo === 'conjunto')
+      && P1.canais.filter((c) => !membrosDet.includes(c.chave)).every((c) => !c.alerta), P1.canais.filter((c) => c.alerta).map((c) => c.chave));
+    t('o risco segura ' + SEGURA_RISCO_MS + ' ms depois de sumir (sem pisca-pisca a cada amostra) e apaga depois',
+      pacoteMotor(null, L.estado(), tt + SEGURA_RISCO_MS - 100).riscos.length === 1 && (L.amostra({ ...base }, tt + SEGURA_RISCO_MS + 100),
+        pacoteMotor(null, L.estado(), tt + SEGURA_RISCO_MS + 150).riscos.length === 0));
+    t('controle: sem amostra fresca (parou de chegar) nada pisca', pacoteMotor(null, L.estado(), tt + SEM_AMOSTRA_MS + 5000).canais.every((c) => !c.alerta));
+    // ponteirinho: o pior valor no lado do limite; toques contam ENTRADAS além do limite, não amostras
+    const L2 = criarLeitorMotor(); let t2 = 1000; const lim = FAIXAS_MOTOR.rpm.limite.valor;
+    for (const r of [6000, lim + 100, lim + 250, 6500, lim + 50, 6200]) L2.amostra({ ...base, rpm: r }, t2 += 200);
+    const P2 = pacoteMotor(null, L2.estado(), t2 + 50), rp = P2.canais.find((c) => c.chave === 'rpm');
+    t('ponteirinho do giro fica no máximo da sessão, vermelho (bateu) e conta 2 passagens além do limite (não 3 amostras)',
+      rp.extremo && rp.extremo.valor === lim + 250 && rp.extremo.bateu === true && rp.extremo.toques === 2 && rp.extremo.rotulo === 'máx', rp.extremo);
+    t('o pior da pressão do óleo é o MÍNIMO (limite inferior) e a marcha lenta não conta',
+      (() => { const L3 = criarLeitorMotor(); L3.amostra({ ...base, rpm: 900, oilPressBar: 0.9 }, 100); L3.amostra({ ...base, oilPressBar: 3.1 }, 300);
+        const e = pacoteMotor(null, L3.estado(), 350).canais.find((c) => c.chave === 'oilPressBar').extremo; return e && e.valor === 3.1 && e.rotulo === 'mín' && !e.bateu; })());
+    t('controle: lambda da freada (corte) não vira o «máx» da mistura',
+      (() => { const L4 = criarLeitorMotor(); L4.amostra({ ...base }, 100); L4.amostra({ ...base, tpsPct: 70, lambda: 1.18, pedalFreioPct: 50 }, 300);
+        return pacoteMotor(null, L4.estado(), 350).canais.find((c) => c.chave === 'lambda').extremo.valor === base.lambda; })());
+    // as 2 telas desenham os campos que o pacote emite (régua = as chaves do pacote); a versão de antes desta obra reprova
+    const campos = ['faixa', 'extremo', 'alerta', 'estado', 'papel'].filter((k) => k in P1.canais[0]);
+    const webOk = (h) => campos.every((k) => new RegExp('c\\.' + k + '\\b').test(h)) && /M\.riscos/.test(h) && /@keyframes tvvPulso/.test(h)
+      && /animation-delay/.test(h) && /#FF4D4F/.test(h);
+    const appOk = (sw) => campos.every((k) => new RegExp('c\\.' + k + '\\b').test(sw)) && /m\.riscos/.test(sw) && /struct PulsoVermelho/.test(sw)
+      && /repeatForever\(autoreverses: true\)/.test(sw);
+    const decOk = (sw) => campos.every((k) => new RegExp('let ' + k + ': ').test(sw)) && /let riscos: \[Risco\]/.test(sw);
+    const VF = '.claude-exec/obra-vision-faixas-20261122/_versoes/';
+    t('pacote emite os 5 campos novos por canal', campos.length === 5, campos);
+    t('TV do navegador desenha faixa, limite, ponteirinho, alerta e pulso (fase pelo relógio)', webOk(ler('_design-reference/mockup-command-box-vista-piloto.html')));
+    t('app desenha os mesmos campos e pulsa (Core Animation, vai e volta)', appOk(ler('ios/p1fast-tv/Sources/TelaMotor.swift')));
+    t('app decodifica os campos novos', decOk(ler('ios/p1fast-tv/Sources/Cerebro.swift')));
+    t('controle: as telas de antes desta obra reprovam nas mesmas réguas', !webOk(ler(VF + 'mockup-antes-faixas-1122.html'))
+      && !appOk(ler(VF + 'TelaMotor-antes-faixas-1122.swift')) && !decOk(ler(VF + 'Cerebro-antes-faixas-1122.swift')));
+  }
 }
 
 console.log(`\n${ok} ok, ${fail} falha${fail === 1 ? '' : 's'}`);

@@ -32,11 +32,13 @@ struct TelaMotor: View {
             let larguraGrade = max(0, g.size.width - 8 - 28)
             let cartao = (larguraGrade - CGFloat(TelaMotor.colunas - 1) * TelaMotor.vao) / CGFloat(TelaMotor.colunas) - 2 * TelaMotor.folgaCartao
             // R pela largura = cartão/2 − 26 (desenhar); a altura que dá esse R inteiro + a linha das pontas: 1,5 R + 30, até 128
-            let alturaDesenho = min(128, max(70, 1.5 * (cartao / 2 - 26) + 30))
+            // 22/11 ~19h3x: +10 em cima para o anel das faixas e o ponteirinho do pior valor (R + 16 acima do centro)
+            let alturaDesenho = min(140, max(80, 1.5 * (cartao / 2 - 26) + 40))
             VStack(alignment: .leading, spacing: 14) {
                 CabecalhoVisao(titulo: m.nome, sub: [m.injecao] + (m.temFonte ? [fonteTexto(m)] : []))
                     .padding(.trailing, cantoDoSelo)
                 if let t = m.semFonteTexto { AvisoVisao(texto: t) }
+                FaixaDeRisco(m: m)
                 LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: TelaMotor.vao, alignment: .top), count: TelaMotor.colunas),
                           alignment: .leading, spacing: TelaMotor.vao) {
                     ForEach(m.canais, id: \.chave) { c in MostradorVision(c: c, vivo: m.vivo, alturaDesenho: alturaDesenho) }
@@ -98,45 +100,152 @@ struct TelaMotor: View {
     }
 }
 
-/// Um mostrador da Vision: arco de 240°, ponteiro, escala do desenho nas pontas, o número grande e quantas leituras vieram.
+/// Cores com significado (22/11 ~19h3x, faixas do estudo): verde ótima, âmbar atenção, vermelho risco; ouro = o acento da casa.
+enum CorFaixa {
+    static let otima = Color(red: 0x48 / 255, green: 0xC7 / 255, blue: 0x8E / 255)
+    static let atencao = Color(red: 0xF0 / 255, green: 0xAA / 255, blue: 0x3C / 255)
+    static let risco = Color(red: 1, green: 0x4D / 255, blue: 0x4F / 255)
+    static let ouroClaro = Color(red: 0xE9 / 255, green: 0xC7 / 255, blue: 0x66 / 255)
+    /// cor do arco do valor e do número por estado (a MESMA tabela COR_ESTADO da TV do navegador)
+    static func doEstado(_ e: String?) -> Color {
+        switch e {
+        case "otima": return ouroClaro
+        case "atencao": return atencao
+        case "risco": return risco
+        default: return CorMost.ouro
+        }
+    }
+    static func ponto(_ e: String?) -> Color {
+        switch e {
+        case "otima": return otima
+        case "normal": return CorMost.ouro
+        case "atencao": return atencao
+        case "risco": return risco
+        default: return Cor.texto1.opacity(0.14)
+        }
+    }
+}
+
+/// O pulso vermelho elegante (22/11, Flávio: «piscar elegantemente [...] o fundo dele inteiro oscilando em vermelho»): vai e volta em
+/// 1,6 s, por baixo do conteúdo do cartão. Nasce quando o alerta acende e some com ele; a animação é do Core Animation (barata na TV).
+struct PulsoVermelho: View {
+    var raio: CGFloat = 12
+    @State private var aceso = false
+    var body: some View {
+        RoundedRectangle(cornerRadius: raio)
+            .fill(LinearGradient(colors: [Color(red: 0.48, green: 0.07, blue: 0.09).opacity(0.80), Color(red: 0.25, green: 0.03, blue: 0.05).opacity(0.88)],
+                                 startPoint: .top, endPoint: .bottom))
+            .overlay(RoundedRectangle(cornerRadius: raio).stroke(CorFaixa.risco.opacity(0.9), lineWidth: 1.5))
+            .shadow(color: CorFaixa.risco.opacity(0.35), radius: 14)
+            .opacity(aceso ? 1 : 0.1)
+            .onAppear { withAnimation(.easeInOut(duration: 1.6).repeatForever(autoreverses: true)) { aceso = true } }
+    }
+}
+
+/// Faixa de RISCO no topo da Vision (slot fixo: com risco ou sem, a grade não pula): os conjuntos em risco com os sinais que os
+/// acenderam e os canais que passaram do próprio limite; sem nada, «Motor dentro das faixas» e de onde vêm as faixas.
+struct FaixaDeRisco: View {
+    let m: Motor
+    var body: some View {
+        let proprios = m.canais.filter { $0.alerta?.tipo == "proprio" }
+        let linhas: [(String, String)] = m.riscos.map { ($0.nome, $0.sinais.map { $0.texto }.joined(separator: " + ")) }
+            + proprios.map { ($0.nome, $0.alerta?.texto ?? "") }
+        HStack(spacing: 14) {
+            Circle().fill(linhas.isEmpty ? CorFaixa.otima : CorFaixa.risco).frame(width: 11, height: 11)
+                .shadow(color: (linhas.isEmpty ? CorFaixa.otima : CorFaixa.risco).opacity(0.8), radius: 6)
+            if linhas.isEmpty {
+                Text((m.vivo ? "Motor dentro das faixas" : (m.temFonte ? "Sem amostra nova do motor" : "Aguardando o motor")) + " · faixas de referência (" + m.faixasNota + ")")
+                    .font(.system(size: 18)).foregroundColor(Cor.texto3)
+            } else {
+                ForEach(Array(linhas.enumerated()), id: \.offset) { i, l in
+                    if i > 0 { Text("|").font(.system(size: 18)).foregroundColor(Cor.texto1.opacity(0.25)) }
+                    Text(l.0.uppercased()).font(.system(size: 17, weight: .semibold)).tracking(1.4).foregroundColor(Color(red: 1, green: 0.54, blue: 0.55))
+                    Text(l.1).font(.system(size: 18)).foregroundColor(Color(red: 1, green: 0.89, blue: 0.89))
+                }
+            }
+            Spacer(minLength: 0)
+        }
+        .lineLimit(1)
+        .padding(.horizontal, 18)
+        .frame(height: 42)
+        .background(ZStack {
+            RoundedRectangle(cornerRadius: 10).fill(Color(red: 10 / 255, green: 13 / 255, blue: 22 / 255).opacity(0.6))
+            RoundedRectangle(cornerRadius: 10).stroke(Cor.texto1.opacity(0.06), lineWidth: 1)
+            if !linhas.isEmpty { PulsoVermelho(raio: 10) }
+        })
+    }
+}
+
+/// Um mostrador da Vision (22/11 ~19h3x, «ultra premium»): anel de fora com as faixas do estudo (verde ótima, âmbar atenção,
+/// vermelho risco), traço vermelho no LIMITE, triângulo no PIOR valor da sessão (vermelho se bateu no limite), arco do valor na cor do
+/// estado, ponteiro afilado e cubo. Alerta do próprio canal ou do conjunto = o fundo inteiro pulsa em vermelho. Tudo pronto do
+/// pacoteMotor (frações da escala) — o MESMO desenho do svgVision da TV do navegador.
 struct MostradorVision: View {
     let c: Motor.Canal
     let vivo: Bool
     /// altura do desenho (22/11: o cartão ficou mais estreito com o piloto à esquerda; a TelaMotor calcula pela largura)
-    var alturaDesenho: CGFloat = 128
+    var alturaDesenho: CGFloat = 140
 
-    private var corArco: Color { vivo ? CorMost.ouro : CorMost.apagado }
+    private var corValor: Color { vivo ? CorFaixa.doEstado(c.estado) : CorMost.apagado }
 
     var body: some View {
         VStack(spacing: 2) {
-            // nome em até 2 linhas, altura fixa das 2 (cartão estreito: «PRESSÃO NO COLETOR (MAP)» não cabe em uma)
-            Text(c.nome.uppercased()).font(.system(size: 14, weight: .medium)).tracking(1.2).foregroundColor(Cor.texto3)
-                .lineLimit(2).minimumScaleFactor(0.8).multilineTextAlignment(.leading)
-                .frame(maxWidth: .infinity, minHeight: 36, maxHeight: 36, alignment: .topLeading)
+            HStack(alignment: .top, spacing: 6) {
+                // nome em até 2 linhas, altura fixa das 2 (cartão estreito: «PRESSÃO NO COLETOR (MAP)» não cabe em uma)
+                Text(c.nome.uppercased()).font(.system(size: 14, weight: .medium)).tracking(1.4).foregroundColor(Cor.texto1.opacity(0.55))
+                    .lineLimit(2).minimumScaleFactor(0.8).multilineTextAlignment(.leading)
+                    .frame(maxWidth: .infinity, minHeight: 36, maxHeight: 36, alignment: .topLeading)
+                Circle().fill(CorFaixa.ponto(vivo ? c.estado : nil)).frame(width: 9, height: 9).padding(.top, 4)
+                    .shadow(color: CorFaixa.ponto(c.estado).opacity(c.estado == nil || !vivo ? 0 : 0.7), radius: 5)
+            }
             Canvas { ctx, tam in desenhar(ctx, tam) }
                 .frame(height: alturaDesenho)
             HStack(alignment: .firstTextBaseline, spacing: 6) {
                 Text(c.valor == nil ? "—" : numMilBR(c.valor, casas: c.casas))
                     .font(.system(size: 40, weight: .ultraLight).monospacedDigit())
-                    .foregroundColor(c.valor == nil ? Cor.texto3 : (vivo ? Cor.texto1 : CorMost.apagado))
+                    .foregroundColor(c.valor == nil ? Cor.texto3 : (!vivo ? CorMost.apagado
+                        : c.estado == "risco" ? Color(red: 1, green: 0.48, blue: 0.49) : c.estado == "atencao" ? Color(red: 0.97, green: 0.78, blue: 0.45) : Cor.texto1))
                 if !c.unidade.isEmpty { Text(c.unidade).font(.system(size: 18)).foregroundColor(Cor.texto2) }
             }
             .lineLimit(1).minimumScaleFactor(0.6)
             .padding(.top, -4)
-            Text(c.n > 0 ? numMilBR(Double(c.n)) + " leituras" : "sem leitura").font(.system(size: 14)).foregroundColor(Cor.texto3)
+            rodape
         }
         .padding(.horizontal, TelaMotor.folgaCartao).padding(.vertical, 10)
         .frame(maxWidth: .infinity)
-        .background(RoundedRectangle(cornerRadius: 12).fill(Cor.texto1.opacity(0.03)))
-        .overlay(RoundedRectangle(cornerRadius: 12).stroke(Cor.filete, lineWidth: 1))
+        .background(ZStack {
+            RoundedRectangle(cornerRadius: 12)
+                .fill(LinearGradient(colors: [Color(red: 20 / 255, green: 25 / 255, blue: 38 / 255).opacity(0.92),
+                                              Color(red: 9 / 255, green: 11 / 255, blue: 19 / 255).opacity(0.92)], startPoint: .top, endPoint: .bottom))
+            RoundedRectangle(cornerRadius: 12).stroke(Cor.texto1.opacity(0.07), lineWidth: 1)
+            if c.alerta != nil && vivo { PulsoVermelho() }
+        })
+    }
+
+    /// rodapé em 2 linhas: o pior valor da sessão (vermelho + quantas vezes, se bateu no limite) e o limite; sem faixa = o papel
+    @ViewBuilder private var rodape: some View {
+        VStack(spacing: 1) {
+            if let p = c.papel {
+                let partes = p.components(separatedBy: " · ")
+                ForEach(partes, id: \.self) { t in Text(t).italic().foregroundColor(Cor.texto1.opacity(0.38)) }
+            } else if let f = c.faixa {
+                let e = c.extremo
+                Text(e.map { $0.rotulo + " " + $0.texto + ($0.bateu ? " · bateu \($0.toques)×" : "") } ?? "—")
+                    .fontWeight(e?.bateu == true ? .semibold : .regular)
+                    .foregroundColor(e?.bateu == true ? Color(red: 1, green: 0.42, blue: 0.43) : Cor.texto1.opacity(0.45))
+                Text("limite " + f.limite.texto).foregroundColor(Cor.texto1.opacity(0.45))
+            } else {
+                Text(c.n > 0 ? numMilBR(Double(c.n)) + " leituras" : "sem leitura").foregroundColor(Cor.texto3)
+            }
+        }
+        .font(.system(size: 14)).lineLimit(1).minimumScaleFactor(0.75)
     }
 
     private func desenhar(_ ctx: GraphicsContext, _ tam: CGSize) {
-        // o arco de 240° ocupa 1,5 × R de altura (de cy − R até cy + R/2): cabe INTEIRO no quadro, com as pontas da escala embaixo
-        // (22/11, foto do simulador: com R pela altura inteira o Canvas cortava a parte de baixo do arco e os rótulos das pontas)
-        // Reserva de 30 = 6 em cima + 6 de folga + 18 da linha do rótulo INTEIRA, com a descida da vírgula (22/11 16h4x: com 24 a
-        // linha de base caía na borda do Canvas e a cauda da vírgula era cortada — «0,7» aparecia «0.7»; o texto vinha certo, log do app)
-        let R = min(tam.width / 2 - 26, (tam.height - 30) / 1.5), cx = tam.width / 2, cy = R + 6
+        // o arco de 240° ocupa 1,5 × R de altura; em cima, 16 de folga para o anel das faixas (R + 6) e o ponteirinho (até R + 16); embaixo,
+        // 24 da linha do rótulo INTEIRA (com a descida da vírgula — 22/11 16h4x: «0,7» saía «0.7» com a cauda cortada)
+        let R = min(tam.width / 2 - 26, (tam.height - 40) / 1.5), cx = tam.width / 2, cy = R + 16
+        let op = vivo ? 1.0 : 0.45
         func pt(_ fr: Double, _ r: CGFloat) -> CGPoint {
             let a = (-120 + 240 * fr) * .pi / 180
             return CGPoint(x: cx + r * CGFloat(sin(a)), y: cy - r * CGFloat(cos(a)))
@@ -146,23 +255,53 @@ struct MostradorVision: View {
             for i in 0...n { let q = pt(fa + (fb - fa) * Double(i) / Double(n), r); if i == 0 { p.move(to: q) } else { p.addLine(to: q) } }
             return p
         }
+        // anel das faixas (por fora do arco); sem faixa (borboleta, MAP) = anel neutro fino
+        if let f = c.faixa {
+            func anel(_ b: [Double], _ cor: Color) {
+                guard b.count == 2, b[1] - b[0] >= 0.003 else { return }
+                ctx.stroke(arco(b[0], b[1], R + 6), with: .color(cor.opacity(op)), style: StrokeStyle(lineWidth: 3.5))
+            }
+            anel(f.otima, CorFaixa.otima.opacity(0.8))
+            for b in f.atencao { anel(b, CorFaixa.atencao.opacity(0.85)) }
+            for b in f.risco { anel(b, CorFaixa.risco.opacity(0.9)) }
+        } else {
+            ctx.stroke(arco(0, 1, R + 6), with: .color(Cor.texto1.opacity(0.07)), lineWidth: 1)
+        }
         let estilo = StrokeStyle(lineWidth: 5, lineCap: .round)
-        ctx.stroke(arco(0, 1, R), with: .color(CorMost.traco), style: estilo)
-        if let f = c.frac, f > 0 { ctx.stroke(arco(0, max(0.004, f), R), with: .color(corArco), style: estilo) }
-        // marcas a cada «passo» da escala do desenho (do cérebro); rótulo só nas duas pontas
+        ctx.stroke(arco(0, 1, R), with: .color(Cor.texto1.opacity(0.09)), style: estilo)
+        if let f = c.frac, f > 0 { ctx.stroke(arco(0, max(0.004, f), R), with: .color(corValor), style: estilo) }
+        // marcas: maiores a cada «passo» da escala do desenho (do cérebro), menores no meio; rótulo só nas duas pontas
         let nT = c.passo > 0 ? max(1, min(20, Int(((c.max - c.min) / c.passo).rounded()))) : 10
-        for i in 0...nT {
-            let fr = Double(i) / Double(nT)
-            var tq = Path(); tq.move(to: pt(fr, R - 9)); tq.addLine(to: pt(fr, R - 14))
-            ctx.stroke(tq, with: .color(CorMost.traco2), lineWidth: 1)
+        for i in 0...(2 * nT) {
+            let fr = Double(i) / Double(2 * nT), maior = i % 2 == 0
+            var tq = Path(); tq.move(to: pt(fr, R - 7)); tq.addLine(to: pt(fr, R - (maior ? 14 : 10)))
+            ctx.stroke(tq, with: .color(Cor.texto1.opacity(maior ? 0.40 : 0.16)), lineWidth: maior ? 1.4 : 1)
         }
         let yPonta = cy + R * 0.5 + 6, dx = R * 0.866
         ctx.draw(Text(verbatim: rotuloEscala(c.min)).font(.system(size: 13)).foregroundColor(CorMost.apagado), at: CGPoint(x: cx - dx, y: yPonta), anchor: .top)
         ctx.draw(Text(verbatim: rotuloEscala(c.max)).font(.system(size: 13)).foregroundColor(CorMost.apagado), at: CGPoint(x: cx + dx, y: yPonta), anchor: .top)
+        // LIMITE: traço vermelho atravessando o anel
+        if let lf = c.faixa?.limite.frac {
+            var l = Path(); l.move(to: pt(lf, R - 6)); l.addLine(to: pt(lf, R + 11))
+            ctx.stroke(l, with: .color(CorFaixa.risco.opacity(op)), style: StrokeStyle(lineWidth: 2.6, lineCap: .round))
+        }
+        // o «ponteirinho» que fica marcado: triângulo por fora, apontando para dentro, no pior valor da sessão
+        if let e = c.extremo, let ef = e.frac {
+            var t = Path(); t.move(to: pt(ef, R + 10)); t.addLine(to: pt(ef - 0.026, R + 18)); t.addLine(to: pt(ef + 0.026, R + 18)); t.closeSubpath()
+            ctx.fill(t, with: .color((e.bateu ? CorFaixa.risco : Cor.texto1.opacity(0.92)).opacity(op)))
+        }
+        // ponteiro afilado + cubo
         if let f = c.frac {
-            var ag = Path(); ag.move(to: CGPoint(x: cx, y: cy)); ag.addLine(to: pt(f, R - 6))
-            ctx.stroke(ag, with: .color(vivo ? Cor.texto1 : CorMost.apagado), style: StrokeStyle(lineWidth: 2, lineCap: .round))
-            ctx.fill(Path(ellipseIn: CGRect(x: cx - 4, y: cy - 4, width: 8, height: 8)), with: .color(corArco))
+            let a = (-120 + 240 * f) * .pi / 180, ux = CGFloat(sin(a)), uy = CGFloat(-cos(a)), px = -uy, py = ux
+            var ag = Path()
+            ag.move(to: CGPoint(x: cx + (R - 5) * ux, y: cy + (R - 5) * uy))
+            ag.addLine(to: CGPoint(x: cx + 2.4 * px - 8 * ux, y: cy + 2.4 * py - 8 * uy))
+            ag.addLine(to: CGPoint(x: cx - 2.4 * px - 8 * ux, y: cy - 2.4 * py - 8 * uy))
+            ag.closeSubpath()
+            ctx.fill(ag, with: .color(vivo ? Cor.texto1 : CorMost.apagado))
+            ctx.fill(Path(ellipseIn: CGRect(x: cx - 5.5, y: cy - 5.5, width: 11, height: 11)), with: .color(Color(red: 10 / 255, green: 13 / 255, blue: 22 / 255)))
+            ctx.stroke(Path(ellipseIn: CGRect(x: cx - 5.5, y: cy - 5.5, width: 11, height: 11)), with: .color(corValor), lineWidth: 1.8)
+            ctx.fill(Path(ellipseIn: CGRect(x: cx - 1.8, y: cy - 1.8, width: 3.6, height: 3.6)), with: .color(corValor))
         }
     }
 

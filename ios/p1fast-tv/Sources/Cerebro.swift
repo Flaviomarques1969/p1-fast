@@ -353,7 +353,19 @@ struct Motor: Decodable {
     struct Canal: Decodable {
         let chave: String; let nome: String; let unidade: String; let casas: Int; let valor: Double?; let n: Int
         let min: Double; let max: Double; let passo: Double; let frac: Double?
+        /// 22/11 ~19h3x (faixas, limite, ponteirinho, risco): tudo pronto de motor-faixas.js via pacoteMotor — frações 0..1 da escala
+        let faixa: Faixa?; let papel: String?; let estado: String?; let extremo: Extremo?; let alerta: Alerta?
     }
+    struct Faixa: Decodable {
+        struct Limite: Decodable { let valor: Double; let lado: String; let frac: Double?; let texto: String }
+        let otima: [Double]; let atencao: [[Double]]; let risco: [[Double]]; let limite: Limite; let quando: String?
+    }
+    /// o «ponteirinho» que fica marcado: o pior valor da sessão no lado do limite; bateu = passou do limite (toques vezes)
+    struct Extremo: Decodable { let valor: Double; let frac: Double?; let rotulo: String; let texto: String; let bateu: Bool; let toques: Int }
+    /// tipo «proprio» (o canal passou do limite) ou «conjunto» (faz parte de um conjunto em risco)
+    struct Alerta: Decodable { let tipo: String; let texto: String }
+    struct Sinal: Decodable { let chave: String; let texto: String }
+    struct Risco: Decodable { let id: String; let nome: String; let sinais: [Sinal]; let membros: [String]; let desde: Double? }
     struct Marcha: Decodable, Equatable { let valor: Double?; let n: Int }
     struct TrocaVolta: Decodable { let n: Int; let tempoS: Double?; let descarte: String?; let trocas: Int?; let buracoMedioS: Double? }
     struct Trocas: Decodable { let provavel: Bool; let total: Int; let porVolta: [TrocaVolta]; let voltaAtual: Int }
@@ -370,6 +382,9 @@ struct Motor: Decodable {
     let marcha: Marcha
     let semLugarNoCanal: [String]
     let trocas: Trocas
+    let riscos: [Risco]
+    let emRisco: Bool
+    let faixasNota: String
 }
 
 /// Visão SUSPENSÃO — espelho do pacoteSuspensao() de cerebro-tv-visoes.js (pancadas do G vertical, lugares que se
@@ -945,6 +960,12 @@ extension OutrasFrenagem: Equatable {}
 extension OutrasFrenagem.Ponto: Equatable {}
 extension Motor: Equatable {}
 extension Motor.Canal: Equatable {}
+extension Motor.Faixa: Equatable {}
+extension Motor.Faixa.Limite: Equatable {}
+extension Motor.Extremo: Equatable {}
+extension Motor.Alerta: Equatable {}
+extension Motor.Sinal: Equatable {}
+extension Motor.Risco: Equatable {}
 extension Motor.TrocaVolta: Equatable {}
 extension Motor.Trocas: Equatable {}
 extension Suspensao: Equatable {}
