@@ -313,6 +313,9 @@ export const ESCALAS = Object.freeze({
   pressaoFreioBar: Object.freeze([0, 100]), pedalFreioPct: Object.freeze([0, 100]),
   tpsPct: Object.freeze([0, 100]), pedalAceleradorPct: Object.freeze([0, 100]),
   lambda: Object.freeze([0.7, 1.3]),
+  // 22/11 aba VISION (cerebro-tv-visoes.js): os canais da FuelTech que só a Vision desenha — também tamanho do desenho, não limite
+  ignicaoAvancoDeg: Object.freeze([-10, 50]), injecaoDutyAPct: Object.freeze([0, 100]),
+  oilTempC: Object.freeze([0, 150]), oilPressBar: Object.freeze([0, 10]), fuelPressBar: Object.freeze([0, 8]),
 });
 /** Força abaixo disto não entra na frase (mexida do sensor, não manobra). */
 export const G_FRASE_MIN = 0.1;

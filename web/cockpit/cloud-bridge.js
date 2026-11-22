@@ -293,6 +293,14 @@ function stripSample(s) {
     lambda: s.lambda,
     mapaAtual: s.mapaAtual,
     consumoBorboleta: s.consumoBorboleta,
+    // FuelTech (22/11/2026, aba Vision da TV): o que o leitor da FuelTech decodifica além do básico
+    // (ramo claude/ft450-fueltech-ftcan, FtcanDecoder.cs). Ausente/null = a central não mandou.
+    ignicaoAvancoDeg: s.ignicaoAvancoDeg,
+    injecaoDutyAPct: s.injecaoDutyAPct,
+    oilTempC: s.oilTempC,
+    oilPressBar: s.oilPressBar,
+    fuelPressBar: s.fuelPressBar,
+    marcha: s.marcha,
     // pilotagem
     pedalAceleradorPct: s.pedalAceleradorPct,
     pedalFreioPct: s.pedalFreioPct,

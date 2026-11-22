@@ -618,3 +618,21 @@ Ponto de parada 22/11 14:1x: RETOMAR 1122-1415 (passe /Users/imac/.claude/retoma
 - Release cópia limpa 65c312d0e BUILD SUCCEEDED 14:38:20 → devicectl install «App installed» (…/8E56229B…/p1fast-tv.app) → launch 14:38:41
   (--terminate-existing, sem argumentos, como às 14:04). OBRA ENCERRADA: território p1fast-cartao-1122 liberado. Nada a migrar (só app da
   Apple TV do box; nenhum serviço no ar mudou). Lentidão: se ele ainda sentir, medir a tela citada (medir-sem-gravador.sh) e propor o G.
+### 22/11 15:3x · conversa FT470 (sem código) · ponto de parada RETOMAR 1122-1536
+- Análise «mapa da injeção por trecho» (.claude-exec/analise-mapa-por-trecho-20261122/, revisada, commit 81bf65d97); texto de WhatsApp do
+  dinamômetro (pede horário de cada puxada; datalog fica na FT470). Guia FuelTech da memória atualizado. Perguntas abertas: FT470 no carro? peso?
+- Passe: /Users/imac/.claude/retomadas/20261122-1536-p1fast.md. Nada a migrar.
+
+## 22/11 ~16h2x · ABA VISION — dados da FuelTech FT470 na TV (janela «P1FAST - FT470, dinamômetro e Apple TV»)
+Pedido (palavras dele, 16h1x): «siga fazendo a implementação da aba Vision, que é a visão dos dados da FuelTech 470 na tela».
+Origem: conversa de 15h1x (passe 1122-1536): ele perguntou da tela de visão geral do app FuelTech Vision; eu propus (1) ler a
+FT470 no notebook, (2) ampliar o que o canal leva, (3) refazer a tela «Motor» no estilo dos painéis do Vision, só com dado real.
+Decisões minhas (DEV): a aba «Motor» passa a se chamar «Vision» (id 'motor' e tecla 4 ficam — mesmo molde do Equipamentos →
+Telemetria de 22/11); mostradores de ponteiro por canal; ESCALAS dos desenhos = as da Telemetria (fonte única, cerebro-tv-equipamentos.js),
+sem faixa de alerta (limite é regra dele, não inventar); trocas de marcha prováveis (G) FICAM, embaixo.
+Canais novos = os que o leitor da FT450 já decodifica (ramo claude/ft450-fueltech-ftcan, FtcanDecoder.cs): oilPressBar, fuelPressBar,
+oilTempC, ignicaoAvancoDeg, injecaoDutyAPct, marcha, egtC — entram no contrato (stripSample web + espelho iOS + CONTRATO_DADOS.md).
+NÃO entra: o publicador do notebook (LivePublisher.cs) e a leitura da FT470 (item 10, depende da FT470 no carro e do protocolo).
+Plano: 1 cérebro (VISOES nome, CANAIS, pacote com mostradores) · 2 ponte (stripSample + espelho + contrato) · 3 app (Cerebro.swift,
+TelaMotor → mostradores) · 4 web (htmlMotor) · 5 catracas (tv-visoes com controles, tv-app, arquitetura) · 6 simulador com o
+emissor de TESTE (cockpit-bubi-dev-*) + foto · 7 commit + Apple TV Release aberta na Vision. Território p1fast-vision-1122 (11 caminhos).

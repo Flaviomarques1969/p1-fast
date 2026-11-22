@@ -27,6 +27,7 @@ import { analisarFrenagemPorTrecho } from './cerebro-frenagem-trecho.js';
 import { analisarPontoIdeal } from './cerebro-frenagem-custo.js';
 import { PANCADA_G } from './cerebro-gps-tv.js';
 import { FREOU_NO_PONTO_M, freouForaDoPonto } from './cerebro-tv-blocos-gps.js';
+import { ESCALAS, SEM_AMOSTRA_MS } from './cerebro-tv-equipamentos.js';
 
 /** As visões da TV, na ordem dos botões (coluna da direita). tecla = atalho no teclado da TV do navegador. */
 export const VISOES = Object.freeze([
@@ -34,7 +35,8 @@ export const VISOES = Object.freeze([
   Object.freeze({ id: 'frenagem', nome: 'Frenagem', tecla: '2' }),
   // PONTO IDEAL (09/11 ~22h30, painel p1fast-frenagem-grafico-unico-2232): a aba que junta ponto × saída × tempo
   Object.freeze({ id: 'ponto', nome: 'Ponto ideal', tecla: '3' }),
-  Object.freeze({ id: 'motor', nome: 'Motor', tecla: '4' }),
+  // 22/11 (Flávio: «a aba Vision, que é a visão dos dados da FuelTech 470 na tela»): o NOME na tela é «Vision»; id e tecla 4 ficam.
+  Object.freeze({ id: 'motor', nome: 'Vision', tecla: '4' }),
   Object.freeze({ id: 'suspensao', nome: 'Suspensão', tecla: '5' }),
   // EQUIPAMENTOS (21/11/2026): o Celta em 3D com o status de cada equipamento — conta em cerebro-tv-equipamentos.js.
   // 22/11 (Flávio: «a aba equipamentos passa a chamar de telemetria»): o NOME na tela é «Telemetria»; id e tecla 6 ficam.
@@ -229,36 +231,49 @@ export function fontesDoPontoDoDia(P) {
   return (P && typeof P === 'object' && fontesDoDia.get(P)) || null;
 }
 
-// ─────────────────────────────── MOTOR ───────────────────────────────
+// ─────────────────────────────── MOTOR · VISION ───────────────────────────────
+// 22/11/2026 (Flávio: «siga fazendo a implementação da aba Vision, que é a visão dos dados da FuelTech 470 na tela»): a visão
+// «Motor» vira «Vision» — um mostrador de ponteiro por canal da central, no espírito dos painéis do app FuelTech Vision.
+// Canais = os que o leitor da FuelTech já decodifica (ramo claude/ft450-fueltech-ftcan, FtcanDecoder.cs → T3000Sample), com
+// os nomes do canal (docs/CONTRATO_DADOS.md, stripSample de web/cockpit/cloud-bridge.js). ESCALAS = as dos desenhos da
+// Telemetria (cerebro-tv-equipamentos.js, fonte única): são o tamanho do desenho, NÃO limite do motor — nenhuma faixa de
+// alerta aqui (limite é regra do Flávio, ainda não dada).
 
-/** Canais do motor que o canal ao vivo sabe levar (evento 'sample', formato stripSample de web/cockpit/cloud-bridge.js). */
+/** Canais do motor que o canal ao vivo leva (evento 'sample'), na ordem dos mostradores da Vision. */
 export const CANAIS_MOTOR = Object.freeze([
-  Object.freeze({ chave: 'rpm', nome: 'Rotação', unidade: 'rpm', casas: 0 }),
-  Object.freeze({ chave: 'tpsPct', nome: 'Borboleta (TPS)', unidade: '%', casas: 0 }),
-  Object.freeze({ chave: 'mapBar', nome: 'Pressão no coletor (MAP)', unidade: 'bar', casas: 2 }),
-  Object.freeze({ chave: 'lambda', nome: 'Lambda (mistura)', unidade: '', casas: 2 }),
-  Object.freeze({ chave: 'waterTempC', nome: 'Temperatura da água', unidade: '°C', casas: 0 }),
-  Object.freeze({ chave: 'airTempC', nome: 'Temperatura do ar', unidade: '°C', casas: 0 }),
-  Object.freeze({ chave: 'batteryV', nome: 'Bateria', unidade: 'V', casas: 1 }),
+  Object.freeze({ chave: 'rpm', nome: 'Rotação', unidade: 'rpm', casas: 0, passo: 1000 }),
+  Object.freeze({ chave: 'tpsPct', nome: 'Borboleta (TPS)', unidade: '%', casas: 0, passo: 10 }),
+  Object.freeze({ chave: 'mapBar', nome: 'Pressão no coletor (MAP)', unidade: 'bar', casas: 2, passo: 0.25 }),
+  Object.freeze({ chave: 'lambda', nome: 'Lambda (mistura)', unidade: '', casas: 2, passo: 0.1 }),
+  Object.freeze({ chave: 'ignicaoAvancoDeg', nome: 'Avanço de ignição', unidade: '°', casas: 1, passo: 10 }),
+  Object.freeze({ chave: 'injecaoDutyAPct', nome: 'Injeção (duty do banco A)', unidade: '%', casas: 0, passo: 10 }),
+  Object.freeze({ chave: 'waterTempC', nome: 'Temperatura da água', unidade: '°C', casas: 0, passo: 20 }),
+  Object.freeze({ chave: 'airTempC', nome: 'Temperatura do ar', unidade: '°C', casas: 0, passo: 10 }),
+  Object.freeze({ chave: 'oilTempC', nome: 'Temperatura do óleo', unidade: '°C', casas: 0, passo: 25 }),
+  Object.freeze({ chave: 'oilPressBar', nome: 'Pressão do óleo', unidade: 'bar', casas: 1, passo: 1 }),
+  Object.freeze({ chave: 'fuelPressBar', nome: 'Pressão do combustível', unidade: 'bar', casas: 1, passo: 1 }),
+  Object.freeze({ chave: 'batteryV', nome: 'Bateria', unidade: 'V', casas: 1, passo: 1 }),
 ]);
+/** A marcha que a central informa: número grande no topo da Vision (não é ponteiro). */
+export const CANAL_MARCHA = Object.freeze({ chave: 'marcha', nome: 'Marcha', unidade: '', casas: 0 });
 
-/** O que a central FuelTech mede (guia FuelTech × P1 Fast de 04/11) e o formato do canal ainda NÃO tem lugar para levar. */
+/** O que a central FuelTech mede (guia FuelTech × P1 Fast de 04/11) e o canal ainda NÃO leva (o leitor não publica). */
 export const MOTOR_SEM_LUGAR_NO_CANAL = Object.freeze([
-  'pressão e temperatura do óleo', 'pressão do combustível', 'lambda alvo e correção', 'avanço de ignição',
-  'tempo e duty de injeção por bico', 'velocidade das rodas',
+  'lambda alvo e correção', 'tempo de injeção por bico', 'velocidade de cada roda',
 ]);
 
 /** Leitor das amostras do motor que chegam pelo canal ('sample'). Só conta e guarda o último valor — conta nenhuma. */
 export function criarLeitorMotor() {
   let n = 0, ultimaT = null, fonte = null;
+  const lidos = CANAIS_MOTOR.concat([CANAL_MARCHA]);
   const canais = {};
-  for (const c of CANAIS_MOTOR) canais[c.chave] = { n: 0, valor: null };
+  for (const c of lidos) canais[c.chave] = { n: 0, valor: null };
   return {
     /** amostra = payload do evento 'sample' do canal; agoraMs = relógio da tela (o mesmo que vai no estado). */
     amostra(s, agoraMs) {
       if (!s || typeof s !== 'object') return false;
       let teve = false;
-      for (const c of CANAIS_MOTOR) {
+      for (const c of lidos) {
         const v = num(s[c.chave]);
         if (v != null) { canais[c.chave].n++; canais[c.chave].valor = v; teve = true; }
       }
@@ -271,23 +286,38 @@ export function criarLeitorMotor() {
   };
 }
 
-/** Pacote da visão MOTOR. snap = snapshot do cérebro; motor = criarLeitorMotor().estado() (ou null). */
+/** Posição do ponteiro (0..1) dentro da escala do desenho; fora da escala encosta na ponta. */
+function fracEscala(v, esc) {
+  if (v == null || !esc) return null;
+  const [a, b] = esc;
+  return r3(Math.max(0, Math.min(1, (v - a) / (b - a))));
+}
+
+/** Pacote da visão MOTOR · VISION. snap = snapshot do cérebro; motor = criarLeitorMotor().estado() (ou null). */
 export function pacoteMotor(snap, motor, agoraMs) {
   const m = motor || { n: 0, ultimaT: null, fonte: null, canais: {} };
   const haS = m.ultimaT != null && num(agoraMs) != null ? r3((agoraMs - m.ultimaT) / 1000) : null;
   const voltas = snap && Array.isArray(snap.voltas) ? snap.voltas : [];
+  const km = m.canais[CANAL_MARCHA.chave] || { n: 0, valor: null };
   return {
-    injecao: 'FuelTech FT450 (vai para FT470)',
+    nome: 'Vision',
+    injecao: 'FuelTech FT470',
     temFonte: m.n > 0,
+    // TRANSMITINDO = a última amostra tem menos de SEM_AMOSTRA_MS (a mesma régua da Telemetria); parou = ponteiros apagados
+    vivo: m.n > 0 && haS != null && haS * 1000 <= SEM_AMOSTRA_MS,
     amostras: m.n,
     fonte: m.fonte,
     ultimaHaS: haS,
     semFonteTexto: m.n > 0 ? null
-      : 'Nenhuma amostra do motor chegou ao canal nesta sessão. A leitura da injeção FuelTech pelo notebook ainda não existe (fila da arquitetura, item 10).',
+      : 'Nenhuma amostra do motor chegou ao canal nesta sessão. A leitura da FuelTech pelo notebook ainda não existe (fila da arquitetura, item 10).',
     canais: CANAIS_MOTOR.map((c) => {
       const k = m.canais[c.chave] || { n: 0, valor: null };
-      return { chave: c.chave, nome: c.nome, unidade: c.unidade, casas: c.casas, valor: k.n ? k.valor : null, n: k.n };
+      const esc = ESCALAS[c.chave];
+      const valor = k.n ? k.valor : null;
+      return { chave: c.chave, nome: c.nome, unidade: c.unidade, casas: c.casas, valor, n: k.n,
+        min: esc[0], max: esc[1], passo: c.passo, frac: fracEscala(valor, esc) };
     }),
+    marcha: { valor: km.n ? km.valor : null, n: km.n },
     semLugarNoCanal: MOTOR_SEM_LUGAR_NO_CANAL.slice(),
     trocas: {
       provavel: true,
@@ -368,5 +398,5 @@ export function pacoteSuspensao(snap) {
   };
 }
 
-export default { VISOES, visaoDe, visaoVizinha, freadasEnxuto, criarFreadasDaSessao, criarPontoIdealDaSessao, juntarPaginasDoDia, pontoIdealDoDia, fontesDoPontoDoDia, CANAIS_MOTOR, MOTOR_SEM_LUGAR_NO_CANAL,
+export default { VISOES, visaoDe, visaoVizinha, freadasEnxuto, criarFreadasDaSessao, criarPontoIdealDaSessao, juntarPaginasDoDia, pontoIdealDoDia, fontesDoPontoDoDia, CANAIS_MOTOR, CANAL_MARCHA, MOTOR_SEM_LUGAR_NO_CANAL,
   criarLeitorMotor, pacoteMotor, LUGARES_NA_TELA, lugaresDaTela, pacoteSuspensao };
