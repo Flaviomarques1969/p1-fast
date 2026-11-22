@@ -415,3 +415,8 @@ ativo → reivindicado p1fast-notebook-1122 (cérebro, catraca, ios/p1fast-tv, f
   pacotes LiveKit): [equip-prova] 7 vistas + escolhido: 15 placas, 0 sobrepostas, 0 sobre o carro, 0 fora, 0 sobre barra (palco 1207×807);
   lista com os 15 (foto scratchpad 924da1b5…/sim/f01.png).
 - Auto-save 10:13 (c2925366d) já levou o layout dele das 10h07 + o 1º comentário do cérebro: preservado no git.
+### 22/11 11h04 — INSTALADO NA APPLE TV (pedido dele: «eu estava pedindo que você abrisse o TV Box, que está lá no Apple TV»)
+Conta do Xcode de volta (DVTDeveloperAccountManagerAppleIDLists com identifier). Cópia limpa (git archive 4c4f37d87 ios/p1fast-tv + bubi.jpg +
+layout-equipamentos.json + layout-ponto-ideal.json) → xcodegen → Release assinado (udid 8608a76f…, BUILD SUCCEEDED, log scratchpad
+924da1b5…/build-release.txt; pasta de build nova 924da1b5…/dd-release) → perfil inclui a TV, vale até 2026-11-29T14:01Z (29/11 11h01) →
+devicectl install + launch -visao equipamentos → processo 686 rodando. cerebro-tv.js do .app md5 3042d0d4… = HEAD. Pendência concluída.
