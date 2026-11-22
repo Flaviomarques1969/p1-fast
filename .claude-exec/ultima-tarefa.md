@@ -776,3 +776,9 @@ Ponto de parada 22/11 19h35: RETOMAR 1122-1935 (passe /Users/imac/.claude/retoma
   2 controles novos). Simulador: build-sim «BUILD SUCCEEDED / saida 0»; fotos scratchpad 1b85911c…/sim-{agua,oleo,giro,detonacao,normal}.png
   (água: aviso «acima do limite de 102 °C», cartão vermelho, máx 105 bateu 2×; detonação: aviso + 6 cartões do conjunto vermelhos).
   smoke:arquitetura 73 ok / 0 fail; smoke:tv-app saída 0 (desempenho Apple TV 21/21, provar-cerebro 108/108).
+- 19:5x commit a920bbd14 (árvore limpa). Release de cópia limpa (git archive a920bbd14) «BUILD SUCCEEDED / saida 0»; cerebro-tv.js do .app = o do
+  commit (cmp). 19:57 devicectl «App installed» na Apple TV 1141E663… (…/4316914C…/p1fast-tv.app) + launch «-- -canal cockpit-bubi-dev-simula
+  -visao motor» → processo 871 vivo do caminho novo. Simulador desligado. TV web recarregada na aba dele (abridor: reaproveitou, foco preservado).
+- Emissor de teste segue até ~20:09 e para sozinho; servidor local 8765 (http.server) fica ligado para a aba dele não quebrar ao recarregar.
+- OBRA ENCERRADA: faixas ótima/atenção/risco, limite, ponteirinho do pior valor e risco por item e por conjunto na Vision (Apple TV e TV web);
+  nada a migrar (app instalado direto no aparelho, TV web é mockup local, canal de TESTE do DEV). Território p1fast-vision-faixas-1122 liberado.
