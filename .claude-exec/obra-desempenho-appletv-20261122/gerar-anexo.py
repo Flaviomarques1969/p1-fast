@@ -57,11 +57,11 @@ PAGINA = f'''<!DOCTYPE html>
 <h1>Antes × depois de cada conserto, tela por tela</h1>
 <p><b>Como foi medido.</b> Na Apple TV do box, sem o gravador da Apple, com o medidor do próprio app (MedidorDesempenho.swift, só liga com
 -medir): de 20 em 20 ms ele pergunta à parte do app que atende o controle se ela está livre; a <b>espera</b> é quanto um clique do controle
-chegando naquele instante esperaria. O app passa sozinho pelas 6 telas. <b>Replay</b> = a corrida de 31/10 11h19 tocando (240 s, 12 s por tela);
-<b>parado</b> = sem corrida (140 s, 10 s por tela). O 1º segundo de cada tela e o segundo seguinte ao aviso de troca vão para a conta da
-<b>troca</b> (quanto a tela nova levou para voltar a responder em menos de 50 ms), não da tela.</p>
+chegando naquele instante esperaria. O app passa sozinho pelas 6 telas. <b>Replay</b> = a corrida de 31/10 11h19 (240 s de gravação, ~210 s com ela tocando — os primeiros ~30 s, escolhendo a corrida, ficam fora; 12 s por tela);
+<b>parado</b> = sem corrida (140 s, 10 s por tela). O 1º segundo de cada tela e o segundo seguinte ao aviso de troca ficam fora da conta da tela; a
+<b>troca</b> tem medida própria (quanto a tela nova levou para voltar a responder em menos de 50 ms).</p>
 <p>Colunas na ordem em que os consertos entraram na TV, cada uma somando os anteriores: <b>antes</b> (nada) · <b>A</b> (desenho sem botão fora
-da descrição para leitor de voz) · <b>A+C+D</b> (placas da Telemetria sem esperar o 3D; cada tela só se refaz quando o dado dela muda) ·
+da descrição para leitor de voz) · <b>A+C+D</b> (placas da Telemetria sem esperar o 3D; 5 das 6 telas só se refazem quando o dado delas muda — a Visão geral fica com o F) ·
 <b>+E</b> (arquivo da corrida em prioridade baixa) · <b>+F</b> (pista da Visão geral numa camada própria). Parado não foi medido no «A».</p>
 <h2>Com a corrida andando (replay)</h2>
 {tabela('replay')}

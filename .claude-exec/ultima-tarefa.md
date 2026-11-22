@@ -594,3 +594,11 @@ com o E entrou na fila 13:31:12 e pegou a vez 13:34:12 (rodando). Sigo do item 2
 - Resultado base → f (replay): geral 96→9 ms, ≥100 ms/min 393,8→0, troca 406–1085→279–330 ms; frenagem 51→4 ms, troca 682–825→260–313;
   telemetria 54→15 ms, pior 428→61, ≥250 ms/min 26,2→0. Parado: telemetria 22→6, pior 371→39, ≥250/min 23,3→0; geral 20→1.
   E sozinho ≈ neutro (12/4/14 ms ≈ cd); F: geral 12→9 ms no replay.
+### 22/11 14:1x · ENTREGA: relatório de resultado + anexo (revisor independente) · app final aberto na TV
+- RESULTADO-desempenho-appletv.html (1 página) + ANEXO-antes-depois-appletv.html (gerado por gerar-anexo.py de resumos/antes-depois.json).
+  Revisor independente (Agent general-purpose, só leitura): todos os números CONFEREM; anexo se reproduz byte a byte; 4 correções de texto
+  aplicadas («5 das 6 telas» no D; ~210 s tocando; rodapé sem rodada parada do A; Stint «na Visão geral, visto no simulador») + sugestões
+  (B citado na linha do A; E age nos 1ºs ~35 s; catraca «lê o código»; teste dele inclui números mudando; pergunta do Stint fora do relatório).
+- App F (01209f83c) aberto na Apple TV 14:04:10 sem -medir. Página aberta no Chrome dele (abrir-sem-foco.sh).
+- PENDENTE DELE: testar com o controle (botões de Frenagem/Ponto/Telemetria e números mudando com a corrida); decidir se quer o Stint fora
+  de cima do botão Telemetria (achado fora do plano, não mexido). Nada a migrar (nenhum serviço no ar mudou).

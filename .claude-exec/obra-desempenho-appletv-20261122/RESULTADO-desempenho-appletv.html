@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>App da TV na Apple TV — navegação depois dos consertos</title>
+<style>
+  :root{--bg:#07090d;--card:#11151d;--line:#1f2733;--line2:#2a3442;
+        --txt:#e8edf5;--mut:#8b98ad;--mut2:#5f6c80;--ok:#3ddc97;--bad:#ff5c5c;--warn:#f5b544}
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{background:var(--bg);color:var(--txt);font-family:'Inter',-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;font-size:16px;line-height:1.6}
+  .wrap{width:100%;padding:52px 44px 80px}
+  .kicker{font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:var(--mut2);font-weight:700}
+  h1{font-size:38px;font-weight:750;letter-spacing:-.025em;margin:12px 0 26px}
+  .frase{font-size:22px;line-height:1.5;letter-spacing:-.012em;border-left:4px solid var(--ok);padding:6px 0 6px 24px;margin-bottom:44px;max-width:1250px}
+  .frase b{font-weight:700}
+  h2{font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:var(--mut2);font-weight:800;margin:0 0 18px;display:flex;align-items:center;gap:12px}
+  h2::after{content:"";flex:1;height:1px;background:var(--line)}
+  section{margin-bottom:48px}
+  .nums{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
+  @media(max-width:900px){.nums{grid-template-columns:1fr}.wrap{padding:32px 20px 60px}h1{font-size:28px}.frase{font-size:19px}}
+  .n{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:26px 28px}
+  .n .v{font-size:44px;font-weight:760;letter-spacing:-.035em;line-height:1;font-variant-numeric:tabular-nums;color:var(--ok)}
+  .n .v small{font-size:22px;color:var(--mut2);font-weight:600}
+  .n .v s{color:var(--mut2);text-decoration:none;font-weight:600}
+  .n .d{font-size:14.5px;color:var(--mut);margin-top:12px}
+  ul{list-style:none}
+  li{padding:15px 0;border-bottom:1px solid var(--line);display:grid;grid-template-columns:250px 1fr;gap:24px;align-items:baseline}
+  @media(max-width:900px){li{grid-template-columns:1fr;gap:4px}}
+  li:last-child{border-bottom:0}
+  li .k{font-weight:650;font-size:15px}
+  li .t{color:var(--mut);font-size:15px}
+  li .k.ok{color:var(--ok)}
+  li .k.nv{color:var(--warn)}
+  .passos{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:26px 30px}
+  .passos p{color:var(--mut);font-size:15.5px}
+  .passos p + p{margin-top:12px}
+  .passos b{color:var(--txt)}
+  .pe{margin-top:44px;padding-top:20px;border-top:1px solid var(--line);color:var(--mut2);font-size:13px;line-height:1.7}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="kicker">P1 Fast · app da TV na Apple TV do box · resultado dos consertos A a F · 22 de novembro de 2026</div>
+  <h1>A navegação ficou rápida</h1>
+  <p class="frase">Medido na própria Apple TV do box: <b>com a corrida andando, a Visão geral passou a atender o controle em 9 ms em vez de 96 ms e a Telemetria deixou de travar</b>; a versão com os cinco consertos já está instalada e aberta lá — falta só você conferir com o controle remoto que os botões continuam respondendo e os números continuam mudando nas telas.</p>
+
+  <section>
+    <h2>Os três números que importam</h2>
+    <div class="nums">
+      <div class="n"><div class="v"><s>96 →</s> 9<small> ms</small></div><div class="d">Visão geral com a corrida tocando: quanto o app demora, em média, para ficar livre e atender o controle. Esperas acima de 0,1 s: de 394 por minuto para nenhuma.</div></div>
+      <div class="n"><div class="v"><s>26 →</s> 0</div><div class="d">Telemetria com a corrida tocando: travadas de mais de 0,25 s por minuto (parada: 23 → 0). A pior espera caiu de 428 ms para 61 ms.</div></div>
+      <div class="n"><div class="v"><s>1,09 →</s> 0,33<small> s</small></div><div class="d">Trocar para a Visão geral com a corrida tocando: pior tempo até a tela nova responder. Para a Frenagem: 0,83 → 0,31 s.</div></div>
+    </div>
+  </section>
+
+  <section>
+    <h2>O que está feito e o que falta</h2>
+    <ul>
+      <li><span class="k ok">A · leitor de voz</span><span class="t">Feito — o maior ganho: a Apple TV mantém a descrição da tela para leitor de voz mesmo com ele desligado (medido no item B); os desenhos sem botão saíram dela e só isso levou a Visão geral de 96 para 12 ms.</span></li>
+      <li><span class="k ok">C e D · Telemetria e telas</span><span class="t">Feito — as placas da Telemetria não esperam mais o 3D e 5 das 6 telas só se refazem quando o dado delas muda (na Visão geral, só a pista — item F): travadas da Telemetria zeradas.</span></li>
+      <li><span class="k ok">E e F · arquivo e pista</span><span class="t">Feitos — o E (que age nos primeiros ~35 s depois de abrir o app) não mudou nada que a medição enxergue; o F levou a Visão geral de 12 para 9 ms, com o desenho idêntico ao de antes.</span></li>
+      <li><span class="k ok">Trava contra volta atrás</span><span class="t">21 provas novas na bateria do app conferem que os consertos continuam no código: se alguém desfizer qualquer um deles, a bateria reprova (ela lê o código, não mede velocidade).</span></li>
+      <li><span class="k nv">Falta · controle remoto</span><span class="t">Não consigo apertar o controle daqui: você confere se os botões da Frenagem, do Ponto ideal e da Telemetria seguem respondendo e se os números mudam com a corrida tocando.</span></li>
+      <li><span class="k nv">Achado fora do plano</span><span class="t">Na Visão geral, o quadro do Stint fica por cima do botão Telemetria na barra de baixo (visto no simulador) — nenhum dos consertos mexeu na barra; não mexi no formato.</span></li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>O caminho</h2>
+    <div class="passos">
+      <p><b>Use o TV Box com o controle</b> e diga se ainda sente lentidão em alguma tela; se sentir, o próximo candidato é o G (3D da Telemetria mais leve), que ficou fora deste plano.</p>
+      <p><b>O Stint por cima do botão Telemetria</b> fica para uma decisão separada, fora deste relatório.</p>
+    </div>
+  </section>
+
+  <div class="pe">
+    Onde foi medido: na Apple TV do box, sem o gravador da Apple, com o medidor do próprio app (de 20 em 20 ms ele pergunta se a parte que atende o controle está livre), 240 s de gravação (~210 s com a corrida de 31/10 11h19 tocando; os primeiros ~30 s, escolhendo a corrida, ficam fora) e 140 s parado, passando sozinho pelas 6 telas; uma rodada por versão instalada: antes, A, A+C+D, +E, +F (o A só com a corrida tocando).
+    Números: .claude-exec/obra-desempenho-appletv-20261122/resumos/medidor-&lt;versão&gt;-&lt;replay|parado&gt;.json, 9 arquivos (tabela: antes-depois.py → resumos/antes-depois.json). «Desenho idêntico»: foto do simulador antes × depois, 164 de 8.294.400 pontos diferem em no máximo 1/255.
+    Anexo com todas as telas e cada conserto: ANEXO-antes-depois-appletv.html (mesma pasta). Diagnóstico de hoje cedo: RELATORIO-desempenho-appletv.html e ANEXO-desempenho-appletv.html.
+  </div>
+</div>
+</body>
+</html>
