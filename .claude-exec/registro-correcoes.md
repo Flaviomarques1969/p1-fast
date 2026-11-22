@@ -789,3 +789,7 @@ Correção: fetch('/web/command-box/layout-ponto-ideal.json') por extenso + catr
 - ERRO: o QuadroStint ficava SOBREPOSTO à faixa das visões (ZStack à direita); com o 6º botão (Telemetria, 21/11) os botões centrados chegavam embaixo dele — no replay da Visão geral o botão sumia sob o Stint (foto do simulador).
 - CORREÇÃO (65c312d0e): faixa em linha — botões flexíveis 120–168 + vaga FIXA de 336 para o Stint em todas as visões (botões não pulam). Prova: catraca tests/node-smoke-tv-faixa-stint.mjs 6/0 (3 controles reprovam o arranjo antigo), smoke:tv-app saída 0, arquitetura 73/0, teste XCUIRemote no simulador (Visão geral → Telemetria só com a seta, Stint à direita do último botão) TEST SUCCEEDED.
 - LIÇÃO: botão novo na faixa = conferir a faixa com o Stint na Visão geral (no replay), não só a tela nova.
+
+## 2026-11-22 · CONDUTA · chat (FT470 × FTCAN 2.0) · afirmei fato a partir do resumo de uma busca
+- ERRO: escrevi ao Flávio «uma revista técnica diz que a FT470 também fala FTCAN 2.0» lendo só o resumo do buscador; o revisor abriu a fonte: a revista cita FTCAN 2.0 na parte da FT700. Mesmo erro na 1ª versão da análise («injeção por marcha», que o guia rápido não diz).
+- LIÇÃO: dado de hardware que decide compra (adaptador) ou recomendação só vai ao Flávio depois de ler a fonte, não o resumo da busca. Corrigido na análise, no guia da memória e dito a ele no chat de 22/11.

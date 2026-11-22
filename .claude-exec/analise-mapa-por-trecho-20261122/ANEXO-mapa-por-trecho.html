@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Anexo — mapa da injeção por trecho da pista</title>
+<style>
+  :root{--bg:#07090d;--card:#11151d;--line:#1f2733;--txt:#e8edf5;--mut:#8b98ad;--mut2:#5f6c80;--ok:#3ddc97;--bad:#ff5c5c;--warn:#f5b544}
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{background:var(--bg);color:var(--txt);font-family:'Inter',-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;font-size:15.5px;line-height:1.65}
+  .wrap{width:100%;max-width:1500px;margin:0 auto;padding:48px 44px 80px}
+  .kicker{font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:var(--mut2);font-weight:700}
+  h1{font-size:32px;font-weight:750;letter-spacing:-.02em;margin:12px 0 30px}
+  h2{font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:var(--mut2);font-weight:800;margin:40px 0 14px;display:flex;align-items:center;gap:12px}
+  h2::after{content:"";flex:1;height:1px;background:var(--line)}
+  p{color:var(--mut);max-width:1200px} p + p{margin-top:10px} b{color:var(--txt)}
+  ul{list-style:none;max-width:1200px} li{padding:9px 0 9px 18px;border-bottom:1px solid var(--line);color:var(--mut);position:relative}
+  li::before{content:"";position:absolute;left:0;top:19px;width:8px;height:1px;background:var(--mut2)}
+  li:last-child{border-bottom:0}
+  .ok{color:var(--ok)} .bad{color:var(--bad)} .warn{color:var(--warn)}
+  a{color:var(--mut)}
+  .volta{margin-top:40px;font-size:13px;color:var(--mut2)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="kicker">P1 Fast · anexo da análise de 22/11/2026 · conferido por revisor independente · volta ao resumo: <a href="ANALISE-mapa-por-trecho.html">ANALISE-mapa-por-trecho.html</a></div>
+  <h1>Mapa da injeção por trecho da pista — o porquê, os riscos e as fontes</h1>
+
+  <h2>1. A pergunta</h2>
+  <p>Depois de 30, 40, 50 ou 100 passagens, o P1 Fast identificaria trechos da pista em que caberia mais (ou menos) mistura e montaria um mapa amarrado à posição do GPS; esse mapa subiria para a central, que mudaria a injeção conforme o trecho, para o carro andar mais. Carro: Celta, motor GM 2.2 16V aspirado a álcool, FuelTech FT470, 4 corpos de borboleta individuais (um por cilindro), coletor de escape em inox, câmbio F18.</p>
+
+  <h2>2. Por que o motor não precisa de um mapa por trecho</h2>
+  <p>A mistura e o avanço certos dependem do que o motor está vivendo naquele instante: <b>rotação, carga (quanto a borboleta está aberta), temperatura do ar e da água e pressão do ar</b>. Em Brasília, a 6.500 rpm com o pé no fundo, o motor pede a mesma mistura na reta oposta ou na saída da Junção. O trecho só decide <b>qual célula</b> do mapa (rotação × borboleta) está sendo usada.</p>
+  <p>Por isso, quando as 100 voltas mostram que um trecho «quer mais mistura», há três explicações possíveis, cada uma com o seu remédio:</p>
+  <ul>
+    <li><b>A célula usada ali está errada</b> → corrigir a célula no mapa normal. Conserta o trecho e todos os outros que passam pela mesma rotação e borboleta.</li>
+    <li><b>Há um efeito físico daquele trecho</b> → remédio próprio: combustível balançando no tanque em curva longa (a pressão cai e a mistura empobrece: peça no tanque); ar mais quente depois de uma sequência lenta (a FT470 compensa o avanço pela temperatura do ar; para a mistura, a confirmar); engasgo quando o pé abre rápido na saída da curva (enriquecimento rápido na aceleração, que a FT470 tem).</li>
+    <li><b>A leitura engana</b> → ignorar: na freada com corte de combustível a sonda marca «pobre» extremo, e a sonda responde com atraso. O guia de 04/11 já manda descartar esses trechos.</li>
+  </ul>
+  <p>Com 4 borboletas individuais, a pressão no coletor oscila muito e a carga costuma ser lida pela <b>posição da borboleta</b>; a FT470 aceita o mapa principal por rotação × borboleta (prática comum nesse tipo de admissão; o mapa atual do carro não foi conferido).</p>
+
+  <h2>3. O que a FT470 tem e o que não tem (conferido em 22/11 no site e no guia rápido da FuelTech)</h2>
+  <ul>
+    <li><span class="ok">Tem</span> — mapa principal de injeção e de ignição por rotação × pressão no coletor ou × borboleta.</li>
+    <li><span class="ok">Tem</span> — correção do <b>avanço</b> (ponto da faísca) por marcha, na troca de marcha e pela temperatura do ar e do motor; ajuste por cilindro; enriquecimento rápido na aceleração; compensação do bico pela tensão da bateria.</li>
+    <li><span class="ok">Tem</span> — sonda de mistura ligada direto na central e malha fechada: compara a mistura medida com o alvo e corrige; o aprendizado de longo prazo existe só no modo de eficiência volumétrica, numa tabela rotação × pressão no coletor (vem desligado de fábrica).</li>
+    <li><span class="ok">Tem</span> — edição e troca de mapa ao vivo pelo celular ou computador ligado à central (Wi-Fi ou USB, app FuelTech Vision): é ferramenta de acerto, e é justamente o que a regra «nunca ao vivo» do guia proíbe usar com o carro andando.</li>
+    <li><span class="ok">Tem</span> — duas redes CAN FD configuráveis.</li>
+    <li><span class="warn">Não confirmado</span> — se a FT470 fala o padrão FTCAN 2.0: a revista técnica cita FTCAN 2.0 na parte da FT700, não na da FT470, e o material da FT470 fala só em «redes CAN customizáveis». O leitor da FT450 foi feito para a CAN clássica; conferir no manual antes de comprar adaptador (item 10).</li>
+    <li><span class="bad">Não achei</span> — correção da <b>mistura</b> por marcha, e qualquer recurso de mapa por posição na pista ou por GPS. Pode existir no manual completo; não está no material publicado.</li>
+  </ul>
+
+  <h2>4. Como seria um mapa trocado pelo GPS, e por que não recomendo</h2>
+  <p>O único jeito seria o notebook decidir o trecho pelo GPS e mandar a central trocar ou editar o mapa (por um fio numa entrada, por comando na rede CAN ou pelo mesmo caminho Wi-Fi/USB do app Vision), com o carro andando. Os problemas:</p>
+  <ul>
+    <li><b class="bad">Motor:</b> a 150 km/h o carro anda cerca de 4 m a cada décimo de segundo (conta minha). Um atraso, um sinal de GPS perdido ou uma troca no meio da curva aplicam o ajuste no lugar errado — e mistura pobre com o pé no fundo (λ acima de 0,90 no álcool) esquenta o motor além do normal.</li>
+    <li><b class="bad">Combinado:</b> o guia de 04/11 fixou que o software acha e propõe, e o preparador grava entre as sessões; nunca mudar o mapa ao vivo pelo computador.</li>
+    <li><b class="warn">Regulamento:</b> a MotoGP decidiu em 2009 proibir, a partir de 2010, ligar GPS à central. A reportagem da época dizia que o alvo eram os mapas diferentes por trecho da pista e já previa que as equipes refariam a posição pelos sensores de roda, inclinação e freio, recalibrados a cada passagem pela linha; a entrevista de 2012 confirma que o software sabe onde a moto está na pista. Não conferi o regulamento da categoria do Celta.</li>
+    <li><b class="warn">Ganho:</b> com o mapa normal bem acertado, cada trecho já recebe a mistura certa para a sua rotação e borboleta; o que sobraria para um mapa por trecho é uma fração dos +1–3% que a mistura inteira pode dar (estimativa).</li>
+    <li><b>Leitura minha:</b> onde estratégia por trecho de pista rende de verdade, no topo do esporte, é na entrega de força (tração e freio motor), não na mistura.</li>
+  </ul>
+
+  <h2>5. O que vale a pena no lugar</h2>
+  <ul>
+    <li><b>Relatório da sessão:</b> para cada trecho, em qual rotação × borboleta a mistura e o avanço fugiram do alvo, quantas voltas confirmam e a correção proposta por célula. O preparador grava no FuelTech Vision; a sessão seguinte mede o ganho na mesma reta (o «dinamômetro pelo GPS» do guia).</li>
+    <li><b>Por marcha:</b> usar a correção do avanço por marcha da FT470 onde o trecho tem marcha típica (curva lenta em marcha baixa, reta em marcha alta) — é o efeito do «mapa por trecho» sem GPS e sem trocar mapa com o carro andando. Mistura por marcha: conferir no Vision se existe.</li>
+    <li><b>Aprendizado da central:</b> o aprendizado de mistura da FT470 só existe no modo de eficiência volumétrica e por pressão no coletor, que oscila com 4 borboletas — o preparador decide se serve; se ligar, o P1 Fast confere volta a volta se o que ela aprendeu bate com o que as voltas mostram.</li>
+    <li><b>Alertas ao piloto:</b> mistura pobre, pressão de óleo ou de combustível caindo em curva — o que é mesmo do trecho vira aviso e conserto, não mapa.</li>
+  </ul>
+
+  <h2>6. Os números (todos estimativa, sem medição neste motor)</h2>
+  <ul>
+    <li>Acerto do mapa (mistura + avanço) somado à tomada de ar frio de fora do capô (peça): <b>+4 a 10%</b> de potência; só mistura <b>+1 a 3%</b> — guia FuelTech × P1 Fast de 04/11.</li>
+    <li>Tempo por volta: régua do guia de 04/11 (estimativa tirada da simulação de 08/10), 0,15 a 0,2% de tempo por 1% de potência, sobre 2:30 → +1% ≈ 0,2–0,3 s; +3% ≈ 0,7–0,9 s; +4% ≈ 0,9–1,2 s; +10% ≈ 2,3–3 s (conta sobre essa régua).</li>
+    <li>Alvos de mistura a álcool com o pé no fundo λ 0,82–0,86, alerta pobre acima de 0,90 — referência de mercado anotada no guia; o preparador fecha os números deste motor.</li>
+    <li>150 km/h = 41,7 m/s → 4,2 m a cada 0,1 s (conta).</li>
+  </ul>
+
+  <h2>7. Fontes</h2>
+  <ul>
+    <li><a href="https://www.fueltech.com.br/products/ft470">FT470 — FuelTech Brasil</a> · <a href="https://files.fueltech.com.br/manual/Ingles/MANUAL_FT470_BR-EN-ES.pdf">Guia rápido de instalação da FT470 (PDF)</a> · <a href="https://www.fueltech.com.br/blogs/news/fueltech-vision-3-0-mapas-ve-borboleta">FuelTech Vision 3.0 — FuelTech Brasil</a></li>
+    <li><a href="https://www.fueltech.com.br/blogs/news/ft470-10-diferenciais-vcu-vision">FT470: 10 diferenciais — FuelTech</a> · <a href="https://www.fueltech.com.br/blogs/news/ft470-fueltech-vision-3-0-mapas-ve-controle-detonacao">FT470, Vision 3.0, mapa VE e detonação — FuelTech</a> · <a href="https://www.fueltech.com.br/blogs/news/ft470-nova-vcu-vision-ft">FT470, nova VCU Vision FT — FuelTech</a> · <a href="https://autopapo.com.br/curta/fueltech-ft470-chega-por-r-4-990-e-controla-de-motor-v8-a-motor-de-moto-pelo-celular/">FT470 — AutoPapo</a></li>
+    <li><a href="https://www.raceenginetechnology.com/Suppliers/category/engine-control-data-acq/fueltech-vision-software-30-is-here-plus-the-new-ft470-ecu">Vision 3.0 e FT470 — Race Engine Technology</a> (FTCAN 2.0 citado na parte da FT700) · <a href="https://files.fueltech.net/manual/Ingles/Protocol_FTCAN20.pdf">Protocolo FTCAN 2.0, documento geral (FuelTech)</a></li>
+    <li><a href="https://motomatters.com/news/2009/03/29/those_motogp_rule_changes_in_full_gps_ba.html">MotoGP proíbe GPS ligado à central (motomatters, 2009)</a> · <a href="https://motomatters.com/interview/2012/07/24/motogp_director_of_technology_corrado_ce.html">Entrevista com o diretor técnico da MotoGP (motomatters, 2012)</a></li>
+    <li>Guia FuelTech × P1 Fast de 04/11/2026 — memória do projeto P1 Fast (p1-fast-fueltech-sonda-potencia-guia-2026-11-04.md).</li>
+  </ul>
+
+  <p class="volta">Volta ao resumo: <a href="ANALISE-mapa-por-trecho.html">ANALISE-mapa-por-trecho.html</a></p>
+</div>
+</body>
+</html>
