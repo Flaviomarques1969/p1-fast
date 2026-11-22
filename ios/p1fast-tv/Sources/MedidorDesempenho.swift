@@ -56,7 +56,7 @@ final class MedidorDesempenho {
         m.comecar()
     }
 
-    private static func log(_ t: String) {
+    nonisolated private static func log(_ t: String) {
         // stderr sem buffer: a linha chega na hora ao console do devicectl
         FileHandle.standardError.write(("[medidor] " + t + "\n").data(using: .utf8)!)
     }
