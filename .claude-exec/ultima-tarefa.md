@@ -378,3 +378,26 @@ desta janela (/dev/ttys016). Sigo do item 1 do passe (conferir foto 3d-sel.png) 
   apego com controle, porta ida e volta, destaque web/app com controle; provas antigas: app NÃO lê layout?.placas). Triagem da 1 falha na
   1ª rodada: régua minha (alvo a 20 px do meio empata com o apego de 40 px), sistema certo.
 - smoke:tv-app (cadeia inteira, última 12/12) e smoke:arquitetura 72/0 aprovados.
+
+## 22/11 · PEDIDO NOVO «adicione o notebook» (depois do commit 678e16e68) — NADA de código alterado ainda
+Leitura: o notebook do cockpit vira o 15º equipamento da visão (web + app). Fatos conferidos: tudo do carro chega ao canal pelo notebook
+(docs/ARQUITETURA_DEFINITIVA.md §1 «notebook no carro»; CLAUDE.md «Celular SÓ TRANSMITE»: GPS/força G do RaceBox e amostras da FuelTech
+vêm do notebook); o desenho JÁ tem a tela do piloto no painel (celta-3d.js l.637: tela 0.475/0.93/−0.22, «P1 FAST · cockpit do piloto»).
+Onde fica o CORPO do notebook não está registrado (CLAUDE.md fala em tela 10,5" externa; memória fala «notebook 10,5"») → bolinha na tela
+do piloto = leitura minha, dizer a ele (arrasta no Ajustar se for outro lugar).
+Ajuste DELE às 10h07 (layout-equipamentos.json, pontos de volante, suspensão, rpm, cambio, ft470; em 13:07:31Z) = PRESERVAR e entrar no commit.
+PLANO: (1) cerebro-tv-equipamentos.js: item 15 {id 'notebook', nome 'Notebook do cockpit', curto 'Notebook', grupo 'dados', fonte 'notebook',
+onde 'Notebook Windows do cockpit, com a tela de 10,5" do piloto no painel', caminho 'RaceBox, rede CAN e câmera → notebook → canal ao vivo
+e sala de vídeo', onde3d [[0.465,0.93,−0.22]]}; estadoNotebook(snap, amostras, agoraMs, replay): ok = snap.fresco OU amostra ≤ SEM_AMOSTRA_MS
+(detalhe «Chegando agora: GPS do RaceBox e/ou FuelTech»; replay ignora amostras); parado = chegou e parou (haS = o mais novo); aguardando =
+nada; SEM tPonto; «14» → 15 nos comentários (cérebro l.44, ModeloTV l.75, Cerebro.swift l.740, TelaVisoes l.65). (2) catraca: PEDIDO + 'notebook';
+vazio '0/0/10/5'; sessão real ok === 3 (GPS, acelerômetro e notebook); app.total === EQUIPAMENTOS.length; seção 8 length === EQUIPAMENTOS.length;
+provas novas do notebook com controle (GPS só, amostra só, os dois velhos = parado, nada = aguardando, replay). (3) empacotar cérebro; app sem
+mudança de Swift além de comentários; build-sim + `-equip-prova` (15 placas, 0 sobrepostas) + foto; web no Chrome de prova (conferir-web.cjs,
+scratchpad bacae3fc…); smoke:tv-app; smoke:arquitetura; commit (com o ajuste dele); recarregar a aba dele (chrome-dev.sh abrir).
+Ponto de parada 22/11 10h1x: RETOMAR 1122-1011 (passe /Users/imac/.claude/retomadas/20261122-1011-p1fast.md); notebook ainda sem código.
+
+### RETOMADA 1122-1011 (22/11, conversa nova após /clear)
+Passe diz: notebook sem código; plano completo acima; layout dele das 10h07 a preservar; território liberado.
+Conferido agora: git status = só ficha e layout-equipamentos.json M (layout mtime 10:07:31, +53/−2); HEAD 678e16e68; nenhum território P1 Fast
+ativo → reivindicado p1fast-notebook-1122 (cérebro, catraca, ios/p1fast-tv, ficha). Sigo do item 2 do passe (código do cérebro).

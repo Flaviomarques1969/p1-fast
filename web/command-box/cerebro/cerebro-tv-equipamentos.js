@@ -17,6 +17,10 @@
 // meio do entre-eixos) são APROXIMADAS — servem para apontar a peça no desenho, não são medida do carro.
 // 22/11: câmera no alto do para-brisa do lado do piloto e RaceBox no arco da gaiola, pela pista do arrasto dele no Ajustar
 // (21/11 ~00h15: os dois pontos do RaceBox foram para o teto atrás do piloto; a câmera, para o alto do para-brisa).
+// 22/11 («adicione o notebook»): o notebook do cockpit é o 15º equipamento. Tudo do carro chega ao canal por ele
+// (docs/ARQUITETURA_DEFINITIVA.md §1; o celular só transmite), então o status dele sai do que chega POR ele: ponto do
+// RaceBox fresco ou amostra da FuelTech recente. O ponto no desenho fica na tela do piloto no painel (onde o corpo do
+// notebook fica no carro não está registrado: leitura, ajustável no Ajustar).
 // Catraca: tests/node-smoke-tv-equipamentos.mjs.
 // ============================================================================
 
