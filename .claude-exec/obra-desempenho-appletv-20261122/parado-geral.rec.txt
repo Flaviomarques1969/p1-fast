@@ -1,0 +1,2 @@
+Starting recording with the Time Profiler template. Attaching to: P1 Fast TV (713). Time limit: 20.0 s
+Ctrl-C to stop the recording

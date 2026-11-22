@@ -460,3 +460,19 @@ catraca do fechar (web) + fechar no app, depois os mostradores.
   simulador: canal de TESTE cockpit-bubi-dev-equip (emissor-motor.cjs, recusa canal que não seja cockpit-bubi-dev-*) → rpm
   5.258, FT470, mistura λ 0,86 rica, acelerador, notebook; gravação real 31/10 11h19 (-replay-prova) → força G «Acelerando a
   0,14 G e curva à direita a 0,53 G»; tanque/pneus/câmbio/volante vazios. Fotos em scratchpad 31fe8001…/fotos.
+### 22/11 11:55 · ENTREGUE na Apple TV: commit 192b0a98f instalado em Release (cópia limpa) e aberto em Equipamentos
+Licença até 29/11 11h01 (embedded.mobileprovision). Conta do Xcode com identifier (1).
+### 22/11 ~11h4x · DOIS PEDIDOS NOVOS (palavras dele)
+A) «faça uma avaliação profunda no despempenho da aplicação do tv box no apple tv. a nevegação está muito lenta.» →
+   levantamento do código PRONTO em .claude-exec/obra-desempenho-appletv-20261122/LEVANTAMENTO-CODIGO.md; FALTA medir no
+   aparelho (medir.sh da mesma pasta) e entregar o relatório de uma página (padrão do relatório + revisor) — ANÁLISE, sem
+   consertar sem ordem.
+B) «no aplicativo equipamentos onde você tem lá a aba equipamentos passa a chamar de telemetria e deixa o carro girando.
+   força g sempre ativada.» → renomear a visão Equipamentos para «Telemetria» (cerebro-tv-visoes.js nome + títulos web/app,
+   tecla 6 igual), câmera girando sozinha por padrão (camada/botão «Girar» ligado de início) e camada «Força G» sempre ligada
+   (sem desligar) — web + app, catraca, simulador, Apple TV. Nada de código ainda.
+Ponto de parada 22/11 11:56: RETOMAR 1122-1156 (passe /Users/imac/.claude/retomadas/20261122-1156-p1fast.md): cartão ENTREGUE na Apple TV; pedido A (medir desempenho) e B (Telemetria) por fazer.
+### RETOMADA 1122-1156 (22/11, conversa nova após /clear)
+Passe × conferido agora: HEAD 192b0a98f (bate); git status = ficha modificada + pasta obra-desempenho-appletv-20261122 (LEVANTAMENTO-CODIGO.md
+e medir.sh, ambos presentes). Território p1fast-cartao-1122 vivo nesta janela (ttys016, 5 caminhos; cerebro-tv-visoes.js ainda NÃO está nele —
+somar antes do pedido B). Sigo do item 2 do passe: medir no aparelho (pedido A), depois Telemetria (pedido B).
