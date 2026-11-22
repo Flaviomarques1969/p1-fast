@@ -683,3 +683,24 @@ Plano: 1 app (VisionComPiloto em TelaMotor.swift; MapaGeral/BarraFreadaView/Nume
 blocos e mapa também na Vision, ao vivo e no replay) · 2 simulador + foto (replay, que tem GPS/G) · 3 TV web igual · 4 catraca com
 controles · 5 smoke:tv-app + arquitetura · 6 commit + Release na Apple TV. Território p1fast-vision-piloto-1122 (7 caminhos).
 Cópias de antes: scratchpad b5f43e44…/antes-piloto/.
+### Estado 22/11 ~18h2x (NÃO commitado; base 25e83f93d; cópias de antes em scratchpad b5f43e44…/antes-piloto/)
+FEITO NO APP (compila: build-sim saída 0): TelaGeral.swift — BarraFreadaView/NumerosFreadaView/MapaGeral ganham `soAgora` (sem a faixa
+verde da melhor; agora na largura toda; números sem o da melhor). ModeloTV.swift — posição/blocos/mapa também na visão "motor" (ao vivo
+e no replay). TelaMotor.swift — VisionComPiloto (coluna: CaixaVideo + NuvemForcaG no mesmo canto · PosicaoNaPista · MapaGeral soAgora,
+mesma escala k da Visão geral, mapa com a altura que sobra) + extensão comColunaDoPiloto; TelaMotor à direita: 6 por linha, desenho
+com altura pela largura do cartão, nome em 2 linhas, trocas 580 de largura. TelaVisoes.swift — case "motor": TelaMotor(...).equatable()
+.accessibilityHidden(true).comColunaDoPiloto(modelo) (mantém as réguas A e D da catraca de desempenho).
+FOTO: simulador travou (simctl terminate preso; disco do Mac 98%, 10 GB livres) → shutdown/boot 18:14; roteiro scratchpad
+b5f43e44…/foto-sim.sh vision-piloto-1 motor 14 rodando em 2º plano (replay 31/10 11h19) → fotos/vision-piloto-1.png.
+TV WEB (medido no Chrome de prova, ?tv=1, escala 1,2347): coluna = .b-video (248,161 632×356) · .aq-pos (248,521 632×36) · .b-map
+(248,560 632×409) · .aq-freada (251,568 59×394, canvas) · .aq-fnum (322,570). Nada mudado na web ainda. Servidor 8765 no ar.
+FALTA: (1) ver a foto (coluna, nuvem G no vídeo, barra só agora larga, mostradores cabendo); (2) web: na Vision mostrar essas peças
+(visibility visível só nelas, coluna à esquerda) + painel .tv-visao à direita + barra da freada soAgora no desenho do .aq-freada;
+(3) catraca tv-visoes com controles (soAgora no app e na web, coluna na Vision, modelo calcula na Vision); (4) smoke:tv-app +
+arquitetura + desempenho; (5) commit; Release na Apple TV; liberar território p1fast-vision-piloto-1122; parar servidor 8765.
+Ponto de parada 22/11 18h16: RETOMAR 1122-1816 (passe /Users/imac/.claude/retomadas/20261122-1816-p1fast.md): app escrito e compilando, falta foto, TV web, catraca, testes, commit e Apple TV.
+### RETOMADA 1122-1816 (22/11 18:17, conversa nova depois do /clear)
+- Passe × conferido agora: território p1fast-vision-piloto-1122 vivo nesta janela (ttys016) ✔; HEAD 2f2805fe9 = auto-save 17:53:17 (levou
+  parte do TelaGeral + ficha); 4 Swift + ficha seguem sem commit ✔; servidor 8765 no ar ✔; foto-sim ainda no laço (console vazio), mas o app
+  já roda no simulador: foto direta fotos/agora-1.png (18:17:31) = coluna à esquerda (vídeo «replay sem vídeo» + nuvem G no canto, carrinho,
+  pista com a barra da freada só agora, larga, números PISOU/FREADA/KM/H sem a melhor), 12 mostradores 6 por linha, cabeçalho livre do selo ✔.

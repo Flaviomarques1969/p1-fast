@@ -213,7 +213,8 @@ final class ModeloTV: ObservableObject {
             if let q, freadas == nil || q.nVoltas != freadas?.voltas.count {
                 freadas = c.freadas(agoraMs: agora)
             }
-            if visao == "geral" {
+            // 22/11 (Vision com o piloto à esquerda): a Vision mostra a mesma coluna da Visão geral (vídeo, carrinho, pista)
+            if visao == "geral" || visao == "motor" {
                 let p = c.posicao(agoraMs: agora)
                 if p != posicao { posicao = p }
                 if tiques % 5 == 0 || tiques % 5 == 2 { lerGeral(c) }
@@ -453,7 +454,7 @@ final class ModeloTV: ObservableObject {
         let n = tiquesReplay
         tiquesReplay += 1
         var quais = ["quadro", "posicao"]
-        if visao == "geral" && (n % 5 == 0 || n % 5 == 2 || pedirVisaoJa) { quais += ["blocos", "mapa"] }
+        if (visao == "geral" || visao == "motor") && (n % 5 == 0 || n % 5 == 2 || pedirVisaoJa) { quais += ["blocos", "mapa"] }
         let pediuFreadas = nVoltasDasFreadas == nil || quadro?.nVoltas != nVoltasDasFreadas
         if pediuFreadas { quais.append("freadas") }
         if (visao == "motor" || visao == "suspensao") && (n % 5 == 0 || pedirVisaoJa) { quais.append(visao) }

@@ -654,11 +654,13 @@ struct BarraFreadaView: View {
         }
         let folga = max(2, 3 * k)
         let melhorX = 0.0, melhorL = (tam.width - folga) / 2
-        let agoraX = melhorL + folga, agoraL = tam.width - agoraX
+        let agoraX = soAgora ? 0 : melhorL + folga, agoraL = tam.width - agoraX
         let raio = min(3 * k, melhorL / 2)
         // fundo: faixa da MELHOR em verde (07/11, Flávio: «coloca o fundo da faixa da melhor volta verde»); agora em cinza
-        ctx.fill(Path(roundedRect: CGRect(x: melhorX, y: 0, width: melhorL, height: tam.height), cornerRadius: raio),
-                 with: .color(CorG.melhor.opacity(0.30)))
+        if !soAgora {
+            ctx.fill(Path(roundedRect: CGRect(x: melhorX, y: 0, width: melhorL, height: tam.height), cornerRadius: raio),
+                     with: .color(CorG.melhor.opacity(0.30)))
+        }
         ctx.fill(Path(roundedRect: CGRect(x: agoraX, y: 0, width: agoraL, height: tam.height), cornerRadius: raio),
                  with: .color(Color(hex: 0x282D34, 0.85)))
         // réguas a cada 100 m e o ápice (dourado)
@@ -695,7 +697,7 @@ struct BarraFreadaView: View {
                            with: .color(CorG.freio), lineWidth: max(1, 1.2 * k))
             }
         }
-        passagem(b?.melhor, melhorX, melhorL, risco: CorG.texto)
+        if !soAgora { passagem(b?.melhor, melhorX, melhorL, risco: CorG.texto) }
         passagem(b?.agora, agoraX, agoraL, risco: CorG.texto)
     }
 
@@ -709,6 +711,8 @@ struct BarraFreadaView: View {
 struct NumerosFreadaView: View {
     let k: CGFloat
     let b: BarraFreada?
+    /// 22/11 (Vision): só o número de agora — sem o da melhor ao lado (a barra também não compara)
+    var soAgora: Bool = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 9 * k) {
@@ -734,7 +738,7 @@ struct NumerosFreadaView: View {
             Text(rotulo).font(fg(10, k, .bold)).tracking(10 * 0.2 * k).foregroundColor(PG.ouro).padding(.bottom, 3 * k)
             HStack(alignment: .firstTextBaseline, spacing: 8 * k) {
                 Text(numero(agora)).font(fg(26, k, .bold)).tracking(-26 * 0.025 * k).foregroundColor(PG.t1)
-                Text(numero(melhor)).font(fg(13, k, .semibold, mono: true)).foregroundColor(PG.verde)
+                if !soAgora { Text(numero(melhor)).font(fg(13, k, .semibold, mono: true)).foregroundColor(PG.verde) }
             }
         }
         .lineLimit(1).minimumScaleFactor(0.6)
@@ -748,6 +752,8 @@ struct MapaGeral: View {
     let extra: MapaExtra?
     /// TRECHO DOURADO (09/11): recorde do trecho recém-fechado, com a linha dele pronta do cérebro; nil = nada aceso
     var ouro: Blocos.Posicao.Ouro? = nil
+    /// 22/11 (Vision): a barra e os números da freada só com a passagem de agora (ver BarraFreadaView.soAgora)
+    var soAgora: Bool = false
     /// a bolinha do carro anda por quadro entre um dado do GPS e o seguinte (08/11; ver SeguidorSuave)
     @State private var carroX = SeguidorSuave()
     @State private var carroY = SeguidorSuave()
@@ -765,7 +771,7 @@ struct MapaGeral: View {
         GeometryReader { g in
             let lb = barraFreadaVisivel ? MapaGeral.larguraBarraFixa * k : 0
             HStack(spacing: 0) {
-                BarraFreadaView(k: k, b: extra?.barraFreada)
+                BarraFreadaView(k: k, b: extra?.barraFreada, soAgora: soAgora)
                     .frame(width: lb, height: g.size.height)
                 ZStack(alignment: .topTrailing) {
                     Group {
@@ -794,7 +800,7 @@ struct MapaGeral: View {
                     // 11/11 (padrão Ponto): os números grandes da freada ganham a esquerda; pista, ouro e carro andam juntos
                     .offset(x: barraFreadaVisivel ? MapaGeral.desvioPista * k : 0)
                     if barraFreadaVisivel {
-                        NumerosFreadaView(k: k, b: extra?.barraFreada)
+                        NumerosFreadaView(k: k, b: extra?.barraFreada, soAgora: soAgora)
                             .frame(width: 116 * k, alignment: .leading)
                             .padding(.leading, 8 * k).padding(.top, 8 * k)
                             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)

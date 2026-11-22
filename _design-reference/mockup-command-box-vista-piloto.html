@@ -11648,6 +11648,9 @@ html,body{
     function pintar(forcar){
       if(arrastando && arrastando.moveu) return;   // no meio do arrasto o desenho não se refaz por baixo do mouse
       raiz.classList.toggle('tv-fora-geral', visao !== 'geral');
+      // 22/11 (Vision com o piloto à esquerda, como o app — VisionComPiloto em TelaMotor.swift): a coluna da Visão geral (vídeo +
+      // nuvem G, carrinho, pista com a barra da freada só de agora) fica à mostra; CSS no bloco «vision-piloto» do fim do arquivo
+      raiz.classList.toggle('tv-visao-motor', visao === 'motor');
       painel.classList.toggle('tvv-largo', visao === 'ponto' || visao === 'frenagem' || visao === 'equipamentos');
       Array.prototype.forEach.call(col.querySelectorAll('[data-visao]'), function(b){
         var at = b.getAttribute('data-visao') === visao;

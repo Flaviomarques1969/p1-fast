@@ -66,7 +66,9 @@ struct TelaRaiz: View {
                         // inteira sai da descrição para leitor de voz. Na gravação da Apple TV, 78% da fila principal no replay ia em
                         // remontar essa descrição a cada atualização (AccessibilityViewGraph). Frenagem, Ponto ideal e Telemetria têm
                         // botões (o foco do controle): lá só os DESENHOS saem, dentro de cada tela.
-                        case "motor": TelaMotor(motor: modelo.motor).equatable().accessibilityHidden(true)
+                        // 22/11 (Flávio): a Vision ganha à esquerda a coluna do piloto da Visão geral (vídeo com a força G, carrinho, pista
+                        // com a freada só de agora) — VisionComPiloto em TelaMotor.swift; os mostradores seguem .equatable()
+                        case "motor": TelaMotor(motor: modelo.motor).equatable().accessibilityHidden(true).comColunaDoPiloto(modelo)
                         case "suspensao": TelaSuspensao(suspensao: modelo.suspensao, pista: modelo.pista).equatable().accessibilityHidden(true)
                         // 21/11: EQUIPAMENTOS — o Celta em 3D (SceneKit) com o status dos 15 equipamentos (TelaEquipamentos.swift)
                         case "equipamentos": TelaEquipamentos(pacote: modelo.equipamentos).equatable()   // 22/11 item D
