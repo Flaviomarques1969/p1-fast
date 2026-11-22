@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mapa da injeção por trecho da pista — o essencial</title>
+<style>
+  :root{--bg:#07090d;--card:#11151d;--line:#1f2733;--line2:#2a3442;
+        --txt:#e8edf5;--mut:#8b98ad;--mut2:#5f6c80;--ok:#3ddc97;--bad:#ff5c5c;--warn:#f5b544}
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{background:var(--bg);color:var(--txt);font-family:'Inter',-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;font-size:16px;line-height:1.6}
+  .wrap{width:100%;max-width:1500px;margin:0 auto;padding:52px 44px 80px}
+  .kicker{font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:var(--mut2);font-weight:700}
+  h1{font-size:38px;font-weight:750;letter-spacing:-.025em;margin:12px 0 26px}
+  .frase{font-size:22px;line-height:1.5;letter-spacing:-.012em;border-left:4px solid var(--warn);padding:6px 0 6px 24px;margin-bottom:44px;max-width:1150px}
+  .frase b{font-weight:700}
+  h2{font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:var(--mut2);font-weight:800;margin:0 0 18px;display:flex;align-items:center;gap:12px}
+  h2::after{content:"";flex:1;height:1px;background:var(--line)}
+  section{margin-bottom:48px}
+  .nums{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
+  @media(max-width:900px){.nums{grid-template-columns:1fr}.wrap{padding:32px 20px 60px}h1{font-size:28px}.frase{font-size:19px}}
+  .n{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:26px 28px}
+  .n .v{font-size:46px;font-weight:760;letter-spacing:-.035em;line-height:1;font-variant-numeric:tabular-nums;color:var(--warn)}
+  .n .v.ok{color:var(--ok)} .n .v.bad{color:var(--bad)}
+  .n .v small{font-size:22px;color:var(--mut2);font-weight:600}
+  .n .d{font-size:14.5px;color:var(--mut);margin-top:12px}
+  ul{list-style:none}
+  li{padding:15px 0;border-bottom:1px solid var(--line);display:grid;grid-template-columns:260px 1fr;gap:24px;align-items:baseline}
+  @media(max-width:900px){li{grid-template-columns:1fr;gap:4px}}
+  li:last-child{border-bottom:0}
+  li .k{font-weight:650;font-size:15px}
+  li .t{color:var(--mut);font-size:15px}
+  li .k.ok{color:var(--ok)} li .k.bad{color:var(--bad)} li .k.warn{color:var(--warn)}
+  .passos{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:26px 30px}
+  .passos p{color:var(--mut);font-size:15.5px}
+  .passos p + p{margin-top:12px}
+  .passos b{color:var(--txt)}
+  .pe{margin-top:44px;padding-top:20px;border-top:1px solid var(--line);color:var(--mut2);font-size:13px;line-height:1.7}
+  .pe a{color:var(--mut)}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="kicker">P1 Fast · Celta 2.2 16V · FuelTech FT470 · mapa da injeção por trecho da pista · 22 de novembro de 2026</div>
+  <h1>O essencial, em uma página</h1>
+
+  <p class="frase"><b>Dá para usar o GPS e 30 a 100 voltas para achar onde o motor perde</b>, mas a correção deve ir para o mapa normal da FT470 (rotação × borboleta), gravado pelo preparador entre as sessões — <b>trocar o mapa pelo GPS com o carro andando não compensa</b>: arrisca o motor, a FT470 não traz esse recurso pronto e o ganho extra é quase nenhum.</p>
+
+  <section>
+    <h2>Os três números que importam</h2>
+    <div class="nums">
+      <div class="n"><div class="v ok">+4 a 10%<small> de potência</small></div><div class="d">Acerto completo do mapa normal (mistura + avanço + ar frio): cerca de 0,9 a 3 s por volta. É aqui que está o dinheiro. Estimativa, sem dinamômetro do 2.2.</div></div>
+      <div class="n"><div class="v">+1 a 3%<small> de potência</small></div><div class="d">Só a mistura, cerca de 0,2 a 0,9 s por volta. Um mapa por trecho só disputaria essa fatia — e ela já vem quase inteira com o mapa normal bem acertado. Estimativa.</div></div>
+      <div class="n"><div class="v bad">λ 0,90</div><div class="d">Acima disso, com o pé no fundo, a mistura está pobre e o motor esquenta além do normal (risco de furar pistão). É o que acontece se um ajuste por trecho cair no lugar errado. Referência de mercado para álcool, não medida neste motor.</div></div>
+    </div>
+  </section>
+
+  <section>
+    <h2>O que funciona e o que não funciona</h2>
+    <ul>
+      <li><span class="k ok">Achar pelo GPS</span><span class="t">Com motor e GPS gravados juntos, o P1 Fast mostra em qual trecho, e em qual rotação × borboleta, a mistura fugiu do alvo — repetido em dezenas de voltas, sem achismo.</span></li>
+      <li><span class="k ok">Corrigir no mapa normal</span><span class="t">O motor não sabe onde está: na mesma rotação, borboleta e temperatura ele pede a mesma mistura em qualquer trecho. Corrigir a célula certa conserta todos os trechos que passam por ela.</span></li>
+      <li><span class="k ok">Ajuste por marcha</span><span class="t">A FT470 já tem correção de injeção e de avanço por marcha e na troca de marcha — é o «mapa por situação» seguro, sem depender do GPS.</span></li>
+      <li><span class="k bad">Trocar mapa pelo GPS</span><span class="t">Atraso ou falha do GPS aplica o ajuste no lugar errado; a FuelTech não publica recurso de mapa por posição na FT470; mexer no mapa com o carro andando contraria a regra combinada no guia de 04/11.</span></li>
+      <li><span class="k warn">Regulamento</span><span class="t">A MotoGP proibiu em 2010 o GPS ligado à central justamente para acabar com mapa por trecho da pista; antes de qualquer coisa nessa linha, o regulamento da categoria precisa permitir.</span></li>
+      <li><span class="k warn">Falta para começar</span><span class="t">A leitura da central pelo notebook ainda não existe (item 10 da fila da arquitetura): sem ela não há dado de motor para cruzar com o GPS.</span></li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>O caminho</h2>
+    <div class="passos">
+      <p><b>Ligar a leitura da FT470 no notebook</b> e gravar motor e GPS no mesmo relógio (item 10 da fila, começa com a FT470 no carro).</p>
+      <p><b>Depois de 30 voltas ou mais, o P1 Fast entrega o relatório da sessão:</b> onde a mistura e o avanço fugiram do alvo, com a correção proposta por célula; o preparador grava no FuelTech Vision e a sessão seguinte mede o ganho na mesma reta.</p>
+      <p><b>O que é mesmo do trecho vira alerta e conserto próprio, não mapa:</b> combustível balançando no tanque em curva longa (peça no tanque) e engasgo na saída de curva (enriquecimento rápido na aceleração, que a FT470 já tem).</p>
+    </div>
+  </section>
+
+  <div class="pe">
+    Números: estimativas do guia FuelTech × P1 Fast de 04/11/2026 (memória do projeto P1 Fast), com o tempo por volta calculado na régua dele (0,15–0,2% de tempo por 1% de potência, sobre 2:30); recursos da FT470 conferidos em 22/11 no site e no guia rápido da FuelTech; proibição de 2010 em reportagens da época (motomatters.com). O porquê de cada linha, os riscos e as fontes estão no anexo <b><a href="ANEXO-mapa-por-trecho.html">ANEXO-mapa-por-trecho.html</a></b> — esta página é o resumo dele.
+  </div>
+
+</div>
+</body>
+</html>
