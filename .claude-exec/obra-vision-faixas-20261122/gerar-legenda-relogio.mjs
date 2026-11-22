@@ -4,7 +4,7 @@
 // com a vigia de motor-faixas.js) e os números da tabela saem de FAIXAS_MOTOR / CONDICOES / CONJUNTOS_RISCO. Nada de número digitado aqui.
 // Uso (da raiz do repositório): node .claude-exec/obra-vision-faixas-20261122/gerar-legenda-relogio.mjs
 import { readFileSync, writeFileSync } from 'node:fs';
-import { execSync } from 'node:child_process';
+import { execFileSync } from 'node:child_process';
 import { criarLeitorMotor, pacoteMotor, CANAIS_MOTOR } from '../../web/command-box/cerebro/cerebro-tv-visoes.js';
 import { FAIXAS_MOTOR, CONDICOES, VERSAO_FAIXAS, CONJUNTOS_RISCO, SEGURA_RISCO_MS } from '../../web/command-box/cerebro/motor-faixas.js';
 import { nbr } from '../../web/command-box/cerebro/cerebro-tv-equipamentos.js';
@@ -100,7 +100,7 @@ const legenda = [
   [4, 'Risquinho vermelho', 'O limite', `A linha que não se deve passar. Passou: o cartão pisca vermelho e o aviso sobe no topo da tela. Água: ${nbr(FA.limite.valor, cA.casas)} °C.`],
   [5, 'Triângulo por fora', 'O pior valor da sessão (o «ponteirinho»)', `Fica parado onde o valor chegou mais perto do perigo, mesmo depois que tudo voltou ao normal. Branco: nunca passou do limite. Vermelho: já passou. Aqui: ${ex.texto} °C, vermelho.`],
   [6, 'Ponteiro e arco de dentro', 'O valor de agora', 'O arco enche até o ponteiro e muda de cor com o estado: ouro claro na faixa ótima, ouro fora dela, âmbar na atenção, vermelho no risco.'],
-  [7, 'Trecho sem anel', 'Fora da ótima, sem perigo', `Exemplo: motor ainda frio (água ${faixaTxt([null, FA.otima[0]], cA)}). A bolinha fica dourada.`],
+  [7, 'Trecho sem anel', 'Fora da ótima, sem perigo', `Exemplo: motor ainda frio (água ${faixaTxtInf([null, FA.otima[0]], cA)}). A bolinha fica dourada.`],
   [8, 'Marcas e pontas', 'A escala do desenho', `${nbr(A.min, 0)} a ${nbr(A.max, 0)} °C — a mesma escala da aba Telemetria.`],
   [9, 'Bolinha do canto', 'O estado de agora', 'Verde: ótima. Dourada: normal. Âmbar: atenção. Vermelha: risco. Apagada: sem leitura, ou fora da condição em que o item é julgado.'],
   [10, 'Número grande', 'O valor de agora', 'Fica âmbar na atenção e vermelho no risco.'],
@@ -122,7 +122,7 @@ const linhasTabela = CANAIS_MOTOR.map((c) => {
   const f = FAIXAS_MOTOR[c.chave];
   if (!f || !f.otima) return `<tr class="sem"><td>${esc(c.nome)}</td><td colspan="5">sem faixa — ${esc(f && f.papel ? f.papel : 'não julgado')}</td></tr>`;
   const inf = f.limite.lado === 'inferior';
-  const at = f.atencao.map((b) => (inf ? faixaTxtInf(b, c) : faixaTxt(b, c))).join(' e ');
+  const at = f.atencao.map((b) => faixaTxtInf(b, c)).join(' e ');  // faixa que começa na ponta = «abaixo de» (lambda rica < 0,78)
   const ri = f.risco.map((b) => faixaTxtInf(b, c)).join(' e ');
   return `<tr><td>${esc(c.nome)}</td><td class="v">${esc(faixaTxt(f.otima, c))}</td><td class="a">${esc(at)}</td><td class="r">${esc(ri)}</td>` +
     `<td>${esc(nbr(f.limite.valor, c.casas) + U(c))} <span class="lado">${inf ? 'por baixo' : 'por cima'}</span></td><td class="q">${esc(f.quando ? CONDICOES[f.quando].texto : 'sempre')}</td></tr>`;
@@ -131,7 +131,7 @@ const linhasTabela = CANAIS_MOTOR.map((c) => {
 const conjuntosHtml = CONJUNTOS_RISCO.map((k) => `<li><b>${esc(k.nome)}</b><span>${esc(juntar(k.sinais.map((x) => x.texto)))} — ${k.minimo} ou mais juntos${k.obrigatorio ? ', sempre com ' + esc(k.sinais.find((x) => x.chave === k.obrigatorio).texto) : ''}${esc(quandoConj(k.quando))}</span></li>`).join('');
 
 let commit = '';
-try { commit = execSync('git log -1 --format=%h -- web/command-box/cerebro/motor-faixas.js _design-reference/mockup-command-box-vista-piloto.html', { cwd: new URL('.', RAIZ).pathname }).toString().trim(); } catch { commit = '?'; }
+try { commit = execFileSync('git', ['log', '-1', '--format=%h', '--', 'web/command-box/cerebro/motor-faixas.js', '_design-reference/mockup-command-box-vista-piloto.html'], { cwd: new URL('.', RAIZ).pathname }).toString().trim(); } catch { commit = '?'; }
 const agora = new Date().toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo', day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
 
 const html = `<!doctype html>
@@ -145,7 +145,8 @@ const html = `<!doctype html>
   header{display:flex;align-items:baseline;gap:22px;border-bottom:1px solid var(--linha);padding-bottom:16px;margin-bottom:26px}
   h1{font-size:15px;letter-spacing:.32em;color:var(--ouro);font-weight:600}
   header p{color:var(--fraco);font-size:14px}
-  .topo{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:40px;align-items:start}
+  .topo{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:40px;align-items:start}
+  .topo>div:first-child{position:sticky;top:20px}
   .fig{width:100%;height:auto;display:block}
   .quadro{border:1px solid var(--linha);border-radius:16px;background:radial-gradient(ellipse at 40% 35%,rgba(212,175,55,.05),transparent 60%),#090C14;padding:18px 10px}
   .exemplo{color:var(--fraco);font-size:13px;margin-top:10px;padding:0 8px}
@@ -205,7 +206,7 @@ const html = `<!doctype html>
     <ul class="conj">${conjuntosHtml}</ul></div>
   <div class="bloco"><h2>Quando o relógio não julga</h2>
     <p>Alguns relógios só valem numa condição. Fora dela, a bolinha apaga e nada conta para o pior valor:</p>
-    <ul>${Object.entries(porCondicao).map(([q, l]) => `<li><b>${esc(juntar(l))}</b>: só ${esc(CONDICOES[q].texto)}.</li>`).join('')}
+    <ul>${Object.entries(porCondicao).map(([q, l]) => `<li><b>${esc(juntar(l))}</b>: só ${esc(CONDICOES[q].texto.replace(/^motor /, 'com o motor '))}.</li>`).join('')}
       <li><b>${esc(juntar(semFaixa))}</b> não têm faixa: dizem a carga do motor e entram nos conjuntos.</li></ul>
     <p style="margin-top:10px;color:var(--fraco);font-size:13px">Por que a lambda só vale com carga: na freada a central corta o combustível e a sonda lê «pobre» sem haver perigo.</p></div>
 </section>
