@@ -30,8 +30,13 @@ struct P1FastTVApp: App {
                     TelaRaiz(modelo: modelo)
                         // botão Menu/Voltar do controle: volta para a tela do Celta (lá, o mesmo botão sai do app)
                         // REPLAY (09/11): com a janela «REPLAY · ESCOLHER» aberta, o Menu só fecha a janela
+                        // EQUIPAMENTOS (22/11, Flávio: «clico em fechar, ela não fecha»): com o cartão de um equipamento
+                        // aberto, o Menu só fecha o cartão; sem cartão, volta à tela do Celta como sempre
                         .onExitCommand {
                             if modelo.janelaAberta { modelo.fecharEscolha(); return }
+                            if modelo.visao == "equipamentos" && DiretorEquipamentos.compartilhado.sel != nil {
+                                DiretorEquipamentos.compartilhado.fechar(); return
+                            }
                             withAnimation(.easeOut(duration: 0.3)) { naInicio = true }
                         }
                         .transition(.opacity)

@@ -420,3 +420,28 @@ Conta do Xcode de volta (DVTDeveloperAccountManagerAppleIDLists com identifier).
 layout-equipamentos.json + layout-ponto-ideal.json) → xcodegen → Release assinado (udid 8608a76f…, BUILD SUCCEEDED, log scratchpad
 924da1b5…/build-release.txt; pasta de build nova 924da1b5…/dd-release) → perfil inclui a TV, vale até 2026-11-29T14:01Z (29/11 11h01) →
 devicectl install + launch -visao equipamentos → processo 686 rodando. cerebro-tv.js do .app md5 3042d0d4… = HEAD. Pendência concluída.
+
+## 22/11 ~11h15 · PEDIDO NOVO (palavras dele): «quando está selecionada uma plaqueta e eu clico em fechar, ela não fecha. E quando clicar numa
+## plaqueta, abre a janela com os dados que ela está coletando [...] que faça sentido para o ser humano: cliquei em tanque, mostra como está o
+## tanque; cliquei no acelerômetro, mostra a força G». Território p1fast-cartao-1122.
+FEITO (web, NÃO commitado ainda — o auto-save grava): «fechar» não fechava porque fechar/selecionar zeravam est.ultimoCard = '' = o cartão
+vazio → pintarHtml achava que nada mudou. Agora est.ultimoCard = null (4 lugares, equipamentos-3d.js l.528/552/610/900). Prova (Chrome de prova,
+scratchpad 924da1b5…/fechar.cjs, clique real): placa→fechar = fechado; lista→fechar = fechado (antes: «aberto» nos dois). Backup
+scratchpad 924da1b5…/equipamentos-3d.antes-cartao.js.
+APP: CartaoEquipamento recebe `fechar` mas NENHUM botão usa (TelaEquipamentos.swift l.1255/1376) → no controle não há como fechar.
+FALTA (plano):
+1. App fechar: .onExitCommand na visão (MENU fecha o cartão se houver escolhido; sem escolhido segue o MENU de sempre p/ a tela inicial) +
+   apertar de novo o mesmo item já alterna (selecionar).
+2. Cérebro (casa única): campo `mostrador` por item — tipos: forcaG (gLong,gLat,gVert,gTotal,zeroOk; círculo ±1,5 G), velocidade (kmh,kmSessao),
+   tacometro (rpm; escala de desenho 0–8000, SEM faixa vermelha inventada), barras (FT470 água 0–120 °C/ar 0–80/MAP 0–2,5/bateria 10–15 V;
+   freio pressão + pedal; acelerador borboleta + pedal), lambda (0,7–1,3, rica<1<pobre), video (estado da câmera), fontes (notebook: RaceBox
+   e FuelTech com há quanto), e para os SEM LEITURA desenho vazio honesto: tanque (marcador sem ponteiro), quatroRodas (pneus, suspensão),
+   volante, cambio — sempre dizendo que o sistema não lê. Nada inventado.
+3. Web: cartão desenha o mostrador (SVG) por tipo; app: o MESMO por tipo (SwiftUI) — Cerebro.swift decodifica.
+4. Catraca (cada tipo com controle; fechar web + app), empacotar cérebro, simulador (-equip-prova + foto do cartão), smoke:tv-app,
+   smoke:arquitetura, commit, INSTALAR NA APPLE TV em Release (entrega = Apple TV, regra cobrada hoje) e abrir -visao equipamentos.
+Ponto de parada 22/11 11h1x: RETOMAR 1122-1107 (passe /Users/imac/.claude/retomadas/20261122-1107-p1fast.md); web fechar consertado, app fechar e mostradores por fazer.
+### RETOMADA 1122-1107 (22/11, conversa nova)
+Passe × conferido agora: git status = só equipamentos-3d.js (4 trocas est.ultimoCard = null, diff conferido) + esta ficha modificados;
+HEAD 94e8bfee4 (bate com o passe). Território p1fast-cartao-1122 reivindicado de novo (5 caminhos). Sigo do item 2 do passe:
+catraca do fechar (web) + fechar no app, depois os mostradores.

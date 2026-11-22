@@ -525,7 +525,7 @@ function montar(THREE, win) {
   function selecionar(id, voar = true) {
     est.sel = est.sel === id ? null : id;
     if (est.sel && voar) focar(est.sel);
-    est.ultimoLista = ''; est.ultimoCard = '';
+    est.ultimoLista = ''; est.ultimoCard = null;
     pintarHtml();
   }
   raiz.addEventListener('click', (ev) => {
@@ -549,7 +549,7 @@ function montar(THREE, win) {
     if (semClique) return;
     const bf = ev.target.closest('[data-eq-filtro]');
     if (bf) { ev.stopPropagation(); const f = bf.getAttribute('data-eq-filtro'); est.filtro = est.filtro === f ? null : f; est.ultimoLista = ''; est.ultimoCab = ''; pintarHtml(); return; }
-    if (ev.target.closest('[data-eq-fechar]')) { ev.stopPropagation(); est.sel = null; est.ultimoLista = ''; est.ultimoCard = ''; pintarHtml(); return; }
+    if (ev.target.closest('[data-eq-fechar]')) { ev.stopPropagation(); est.sel = null; est.ultimoLista = ''; est.ultimoCard = null; pintarHtml(); return; }
     const bi = ev.target.closest('[data-eq-item]');
     // placa no palco = destaca onde está (sem voo); item da lista = leva a câmera até ele
     if (bi) { ev.stopPropagation(); selecionar(bi.getAttribute('data-eq-item'), !bi.classList.contains('eq-rot')); }
@@ -607,7 +607,7 @@ function montar(THREE, win) {
   }
   function ajustar(liga) {
     est.ajustar = !!liga; est.arr = null;
-    if (est.ajustar) { est.sel = null; est.ultimoLista = ''; est.ultimoCard = ''; salvoTxt = ''; pintarHtml(); }
+    if (est.ajustar) { est.sel = null; est.ultimoLista = ''; est.ultimoCard = null; salvoTxt = ''; pintarHtml(); }
     palco.classList.toggle('ajustando', est.ajustar);
     pintarBotoes(); pintarAjuste();
   }
@@ -897,7 +897,7 @@ function montar(THREE, win) {
 
   function mostrar(painel, pacote) {
     est.pacote = pacote;
-    if (raiz.parentNode !== painel) { painel.innerHTML = ''; painel.appendChild(raiz); est.ultimoLista = est.ultimoCard = est.ultimoCab = ''; }
+    if (raiz.parentNode !== painel) { painel.innerHTML = ''; painel.appendChild(raiz); est.ultimoLista = est.ultimoCab = ''; est.ultimoCard = null; }
     garantirPontos(pacote);
     lerRitmo(pacote);
     const assinatura = pacote.itens.map((i) => i.id + ':' + i.estado).join(',');
