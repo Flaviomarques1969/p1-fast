@@ -139,7 +139,8 @@ function regrasDoDesenho(geral, visoes) {
     && /static func larguraDaForca/.test(geral);
   const nums = (geral.match(/struct NumerosFreadaView[\s\S]*?\n}\n/) || [''])[0];
   const tamanhos = [...nums.matchAll(/fg\((\d+(?:\.\d+)?), k/g)].map((m) => Number(m[1]));
-  r.numerosGrandes = /NumerosFreadaView\(k: k, b: extra\?\.barraFreada\)/.test(geral) && tamanhos.length > 0
+  // 22/11 (Vision com o piloto à esquerda): o MapaGeral repassa o soAgora (a Visão geral segue com o padrão false = compara)
+  r.numerosGrandes = /NumerosFreadaView\(k: k, b: extra\?\.barraFreada(?:, soAgora: soAgora)?\)/.test(geral) && tamanhos.length > 0
     && Math.max(...tamanhos) >= 15 && Math.min(...tamanhos) >= 7; // 08/11 ordem dele: números −30% (22 → 15,4); era >= 20
   r.margemDeTv = /static let margemLado: CGFloat = 0\.0\d+/.test(visoes) && /\.offset\(x: mx[,)]/.test(visoes)
     && /g0\.size\.width - 2 \* mx/.test(visoes);

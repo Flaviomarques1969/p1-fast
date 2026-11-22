@@ -11540,13 +11540,18 @@ html,body{
     // aba VISION (22/11: «a aba Vision, que é a visão dos dados da FuelTech 470 na tela»).
     // Um mostrador de ponteiro por canal; escala do desenho e posição do ponteiro vêm prontas do cérebro (pacoteMotor).
     // O app da Apple TV desenha o MESMO em TelaMotor.swift (MostradorVision).
-    function svgVision(c, vivo){
-      var W = 170, R = 62, cx = 85, cy = 68, cor = vivo ? '#D4AF37' : 'rgba(245,240,224,.38)';
+    // 22/11 (Vision com o piloto à esquerda): o cartão ficou mais estreito → o desenho nasce na largura do cartão (W) e o raio sai
+    // dela (20 de cada lado para o rótulo da ponta caber inteiro: «8 mil» em 13), com a letra das pontas FIXA em 13 — encolher o SVG inteiro
+    // levava a letra a ~9 px, a que sumia na TV. W = 170 dá o desenho de antes (R 62, cy 68, quadro 122)
+    function svgVision(c, vivo, W){
+      W = W || 170;
+      var R = Math.min(62, Math.round((W / 2 - 20) / 0.866)), cx = W / 2, cy = R + 6, ALT = Math.round(cy + R / 2 + 23);
+      var cor = vivo ? '#D4AF37' : 'rgba(245,240,224,.38)';
       var f1 = function(n){ return Math.round(n * 10) / 10; };
       var pt = function(fr, r){ var a = (-120 + 240 * fr) * Math.PI / 180; return [f1(cx + r * Math.sin(a)), f1(cy - r * Math.cos(a))]; };
       var arco = function(fa, fb, r){ var p0 = pt(fa, r), p1 = pt(fb, r); return 'M' + p0[0] + ' ' + p0[1] + ' A' + r + ' ' + r + ' 0 ' + ((fb - fa) * 240 > 180 ? 1 : 0) + ' 1 ' + p1[0] + ' ' + p1[1]; };
       var rot = function(v){ return c.chave === 'rpm' && v >= 1000 ? numMilBR(v / 1000, 0) + ' mil' : v === Math.round(v) ? numMilBR(v, 0) : numBR(v, v * 10 === Math.round(v * 10) ? 1 : 2); };
-      var svg = '<svg width="' + W + '" height="122" viewBox="0 0 ' + W + ' 122" aria-hidden="true"><path d="' + arco(0, 1, R) + '" fill="none" stroke="rgba(245,240,224,.16)" stroke-width="5" stroke-linecap="round"/>';
+      var svg = '<svg width="' + W + '" height="' + ALT + '" viewBox="0 0 ' + W + ' ' + ALT + '" aria-hidden="true"><path d="' + arco(0, 1, R) + '" fill="none" stroke="rgba(245,240,224,.16)" stroke-width="5" stroke-linecap="round"/>';
       if(c.frac != null && c.frac > 0) svg += '<path d="' + arco(0, Math.max(0.004, c.frac), R) + '" fill="none" stroke="' + cor + '" stroke-width="5" stroke-linecap="round"/>';
       var nT = c.passo > 0 ? Math.max(1, Math.min(20, Math.round((c.max - c.min) / c.passo))) : 10;
       for(var i = 0; i <= nT; i++){ var a = pt(i / nT, R - 9), b = pt(i / nT, R - 14); svg += '<line x1="' + a[0] + '" y1="' + a[1] + '" x2="' + b[0] + '" y2="' + b[1] + '" stroke="rgba(245,240,224,.30)" stroke-width="1"/>'; }
@@ -11558,16 +11563,19 @@ html,body{
       if(c.frac != null){ var n = pt(c.frac, R - 6); svg += '<line x1="' + cx + '" y1="' + cy + '" x2="' + n[0] + '" y2="' + n[1] + '" stroke="' + (vivo ? '#F5F0E0' : 'rgba(245,240,224,.38)') + '" stroke-width="2" stroke-linecap="round"/><circle cx="' + cx + '" cy="' + cy + '" r="4" fill="' + cor + '"/>'; }
       return svg + '</svg>';
     }
+    var VISION_W_COM_PILOTO = 112;
     function htmlMotor(snap){
       conferirSessao();
       var M = pacoteMotor(snap, leitor.estado(), Date.now());
+      // com a coluna do piloto (arranjo da TV, bloco «vision-piloto»): 6 cartões em ~860 do quadro → o desenho nasce com 112
+      var wMost = raiz.classList.contains('pv-arranjo') ? VISION_W_COM_PILOTO : 170;
       var h = '<div class="tvv-cab"><span class="tvv-tit">' + esc(M.nome) + '</span><span class="tvv-sub">' + esc(M.injecao) + '</span>' +
         (M.temFonte ? '<span class="tvv-sub">' + M.amostras + ' amostras' + (M.fonte ? ' de ' + esc(M.fonte) : '') +
           (M.ultimaHaS == null ? '' : (M.vivo ? ' · última há ' : ' · parou há ') + numBR(M.ultimaHaS, 1) + ' s') + '</span>' : '') + '</div>';
       if(!M.temFonte) h += '<div class="tvv-aviso" data-tvv="motor-sem-fonte">' + esc(M.semFonteTexto) +
         (replay ? ' No replay a TV não ouve o canal: só a gravação do GPS e do G.' : '') + '</div>';
       h += '<div class="tvv-canais tvv-vision">' + M.canais.map(function(c){
-        return '<div class="tvv-canal" data-tvv-canal="' + esc(c.chave) + '"><div class="tvv-rot">' + esc(c.nome) + '</div>' + svgVision(c, M.vivo) +
+        return '<div class="tvv-canal" data-tvv-canal="' + esc(c.chave) + '"><div class="tvv-rot">' + esc(c.nome) + '</div>' + svgVision(c, M.vivo, wMost) +
           '<div class="val' + (c.valor != null && !M.vivo ? ' tvv-fraco' : '') + '">' + (c.valor == null ? '—' : numMilBR(c.valor, c.casas)) + (c.unidade ? '<small>' + esc(c.unidade) + '</small>' : '') + '</div>' +
           '<div class="tvv-nota">' + (c.n ? numMilBR(c.n, 0) + ' leituras' : 'sem leitura') + '</div></div>';
       }).join('') + '</div>';
@@ -12343,35 +12351,42 @@ html,body{
     try { b = barraDaFreada(s || null); } catch(e){ b = null; }
     var wrap = el('aq-freada'); if(!wrap) return;
     if(!FR){ FR = document.createElement('canvas'); wrap.appendChild(FR); }
-    var k = escala() * (window.devicePixelRatio || 1), W = 48, H = 319;
-    if(FR.width !== Math.round(W * k)){ FR.width = Math.round(W * k); FR.height = Math.round(H * k); }
+    // 22/11 (Vision, Flávio: «não precisa comparar ela com a anterior [...] mais grossa, que é o dobro, que é só ela»): na Vision
+    // só a passagem de AGORA, na largura toda da barra, e os números sem o da melhor — igual ao app (BarraFreadaView.soAgora).
+    // A altura sai da caixa (na Vision a pista é mais alta que na Visão geral, como no app)
+    var soAgora = RAIZ.classList.contains('tv-visao-motor');
+    var k = escala() * (window.devicePixelRatio || 1), W = 48, H = wrap.offsetHeight || 319;
+    if(FR.width !== Math.round(W * k) || FR.height !== Math.round(H * k)){ FR.width = Math.round(W * k); FR.height = Math.round(H * k); }
     var g = FR.getContext('2d'); g.setTransform(k, 0, 0, k, 0, 0); g.clearRect(0, 0, W, H);
     var esc_ = b && b.escalaM || 300, total = esc_ + 30;
     function y(a){ return (Math.max(-30, Math.min(esc_, a)) + 30) / total * H; }
     var l = (W - 3) / 2, r = Math.min(3, l / 2);
-    function caixa(x, cor){ g.fillStyle = cor; g.beginPath(); g.roundRect ? g.roundRect(x, 0, l, H, r) : g.rect(x, 0, l, H); g.fill(); }
-    caixa(0, 'rgba(134,201,162,.30)'); caixa(l + 3, 'rgba(40,45,52,.85)');
+    var xAgora = soAgora ? 0 : l + 3, lAgora = soAgora ? W : l;
+    function caixa(x, lw, cor){ g.fillStyle = cor; g.beginPath(); g.roundRect ? g.roundRect(x, 0, lw, H, r) : g.rect(x, 0, lw, H); g.fill(); }
+    if(!soAgora) caixa(0, l, 'rgba(134,201,162,.30)');
+    caixa(xAgora, lAgora, 'rgba(40,45,52,.85)');
     g.fillStyle = 'rgba(255,255,255,.10)';
     for(var m = 100; m < esc_; m += 100){ g.fillRect(0, y(m) - 0.25, W, 0.5); }
     g.fillStyle = 'rgba(212,175,55,.75)'; g.fillRect(0, y(0) - 0.6, W, 1.2);
-    function lado(d, x){
+    function lado(d, x, lw){
       if(!d || !d.ok || !d.freou) return;
       var t = d.trilha || [];
       g.fillStyle = 'rgba(255,90,78,.95)';
       for(var i = 0; i + 1 < t.length; i++){
-        var w = l * Math.min(1, Math.max(0, -t[i].g / 1.2)); if(w <= 0) continue;
+        var w = lw * Math.min(1, Math.max(0, -t[i].g / 1.2)); if(w <= 0) continue;
         var y1 = y(t[i].a), y2 = y(t[i + 1].a);
-        g.fillRect(x + (l - w) / 2, Math.min(y1, y2), w, Math.max(0.5, Math.abs(y2 - y1)));
+        g.fillRect(x + (lw - w) / 2, Math.min(y1, y2), w, Math.max(0.5, Math.abs(y2 - y1)));
       }
       g.fillStyle = '#EEF1F5';
-      if(d.pisouAntesM != null) g.fillRect(x, y(d.pisouAntesM) - 1, l, 2);
-      if(!d.freando && d.soltouAntesM != null){ g.globalAlpha = 0.7; g.fillRect(x, y(d.soltouAntesM) - 0.5, l, 1); g.globalAlpha = 1; }
-      if(d.freando){ g.strokeStyle = '#FF5A4E'; g.lineWidth = 1.2; g.beginPath(); g.roundRect ? g.roundRect(x + 0.6, 0.6, l - 1.2, H - 1.2, r) : g.rect(x + 0.6, 0.6, l - 1.2, H - 1.2); g.stroke(); }
+      if(d.pisouAntesM != null) g.fillRect(x, y(d.pisouAntesM) - 1, lw, 2);
+      if(!d.freando && d.soltouAntesM != null){ g.globalAlpha = 0.7; g.fillRect(x, y(d.soltouAntesM) - 0.5, lw, 1); g.globalAlpha = 1; }
+      if(d.freando){ g.strokeStyle = '#FF5A4E'; g.lineWidth = 1.2; g.beginPath(); g.roundRect ? g.roundRect(x + 0.6, 0.6, lw - 1.2, H - 1.2, r) : g.rect(x + 0.6, 0.6, lw - 1.2, H - 1.2); g.stroke(); }
     }
-    if(b){ lado(b.melhor, 0); lado(b.agora, l + 3); }
+    if(b){ if(!soAgora) lado(b.melhor, 0, l); lado(b.agora, xAgora, lAgora); }
     function n(v){ return v == null ? '–' : String(Math.round(v)); }
     var ag = b && b.agora && b.agora.ok && b.agora.freou ? b.agora : null, me = b && b.melhor && b.melhor.ok && b.melhor.freou ? b.melhor : null;
-    function linha(rot, a, mm){ return '<span class="aq-fr">' + rot + '</span><span class="aq-fl"><span class="aq-fa">' + n(a) + '</span><span class="aq-fm">' + n(mm) + '</span></span>'; }
+    function linha(rot, a, mm){ return '<span class="aq-fr">' + rot + '</span><span class="aq-fl"><span class="aq-fa">' + n(a) + '</span>' +
+      (soAgora ? '' : '<span class="aq-fm">' + n(mm) + '</span>') + '</span>'; }
     pinta('aq-fnum', '<span class="aq-fc" data-aq-fcurva>' + esc(b && b.curva ? String(b.curva.nome).toUpperCase() : 'FREADA') + '</span>'
       + linha('PISOU', ag && ag.pisouAntesM, me && me.pisouAntesM)
       + linha('FREADA', ag && !ag.freando ? ag.distanciaM : null, me && me.distanciaM)
@@ -12665,6 +12680,33 @@ html,body{
   /* sem o «Δ TRECHO» em cima da força G (Flávio 11/11 17h06: «não precisa informar o trecho [...] na força G porque o trecho
      já está sempre informado ali do lado [...] pode tirar esses dados todos aí de cima») — só no estudo */
   html.modo-tv.estudo-ponto .stage .tv-forca-num{display:none!important;}
+</style>
+<!-- VISION COM O PILOTO À ESQUERDA (22/11, Flávio: «nesse painel que você fez da aba Vision, coloca do lado esquerdo a imagem dele
+     correndo [...] embaixo o carrinho, embaixo a pista, do lado esquerdo, a marcação de frenagem, mas não precisa comparar ela com a
+     anterior [...] mais grossa, que é o dobro [...] e lembrando que lá no vídeo tem a força G»). Igual ao app (VisionComPiloto em
+     ios/p1fast-tv/Sources/TelaMotor.swift): as MESMAS peças da Visão geral — vídeo com a nuvem da força G no mesmo canto, a faixa
+     da posição (o carrinho) e a pista com a barra da freada à esquerda — ficam à mostra na Vision, encostadas no canto de cima à
+     esquerda (12 de margem, base 1468×761: −145,6 e −87,5 do lugar da Visão geral); a pista ganha a altura que sobra (331 → 413,5),
+     a barra da freada acompanha (319 → 401,5) e só mostra a passagem de AGORA (desenharFreada, soAgora). Os mostradores ficam à
+     direita da coluna (532 da base = 503 no quadro da visão, que é a base ÷ 1,05694). Classe tv-visao-motor: pintar() das visões. -->
+<style id="vision-piloto">
+  html.modo-tv.pv-arranjo.tv-fora-geral.tv-visao-motor [data-block-id="video"],
+  html.modo-tv.pv-arranjo.tv-fora-geral.tv-visao-motor .tv-nuvem,
+  html.modo-tv.pv-arranjo.tv-fora-geral.tv-visao-motor .aq-pos,
+  html.modo-tv.pv-arranjo.tv-fora-geral.tv-visao-motor [data-block-id="mapa"],
+  html.modo-tv.pv-arranjo.tv-fora-geral.tv-visao-motor .aq-freada,
+  html.modo-tv.pv-arranjo.tv-fora-geral.tv-visao-motor .aq-fnum{visibility:visible;translate:-145.6px -87.5px;}
+  html.modo-tv.pv-arranjo.tv-fora-geral.tv-visao-motor [data-block-id="mapa"]{height:413.5px!important;}
+  html.modo-tv.pv-arranjo.tv-fora-geral.tv-visao-motor .aq-freada,
+  html.modo-tv.pv-arranjo.tv-fora-geral.tv-visao-motor .aq-freada canvas{height:401.5px;}
+  /* a visão por cima do quadro deixa a coluna à mostra (fundo da página = o mesmo #02030A) e começa depois dela */
+  html.modo-tv.pv-arranjo.tv-fora-geral.tv-visao-motor .tv-visao{background:transparent;padding-left:503px;padding-right:26px;}
+  /* mostradores mais estreitos (6 por linha em ~860); o nome em até 2 linhas */
+  /* o desenho nasce com a largura do cartão (svgVision, VISION_W_COM_PILOTO) e a letra das pontas fica em 13; max-width só por folga */
+  html.modo-tv.pv-arranjo.tv-visao-motor .tvv-vision svg{display:block;max-width:100%;height:auto;margin:0 auto;}
+  html.modo-tv.pv-arranjo.tv-visao-motor .tvv-vision .tvv-canal .tvv-rot{white-space:normal;line-height:1.25;height:2.5em;overflow:hidden;}
+  html.modo-tv.pv-arranjo.tv-visao-motor .tvv-vision .tvv-canal .val{font-size:24px;margin-top:-4px;}
+  html.modo-tv.pv-arranjo.tv-visao-motor .tvv-vision-pe{grid-template-columns:90px 1fr 200px !important;gap:22px;}
 </style>
 </body>
 </html>

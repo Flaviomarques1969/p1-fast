@@ -36,7 +36,8 @@ export const VISOES = Object.freeze([
   // PONTO IDEAL (09/11 ~22h30, painel p1fast-frenagem-grafico-unico-2232): a aba que junta ponto × saída × tempo
   Object.freeze({ id: 'ponto', nome: 'Ponto ideal', tecla: '3' }),
   // 22/11 (Flávio: «a aba Vision, que é a visão dos dados da FuelTech 470 na tela»): o NOME na tela é «Vision»; id e tecla 4 ficam.
-  Object.freeze({ id: 'motor', nome: 'Vision', tecla: '4' }),
+  // 22/11 ~18h3x (Flávio: «no nome da aba nova, você botou Vision, bota FT470, espaço, Vision»): o botão é «FT470 Vision».
+  Object.freeze({ id: 'motor', nome: 'FT470 Vision', tecla: '4' }),
   Object.freeze({ id: 'suspensao', nome: 'Suspensão', tecla: '5' }),
   // EQUIPAMENTOS (21/11/2026): o Celta em 3D com o status de cada equipamento — conta em cerebro-tv-equipamentos.js.
   // 22/11 (Flávio: «a aba equipamentos passa a chamar de telemetria»): o NOME na tela é «Telemetria»; id e tecla 6 ficam.

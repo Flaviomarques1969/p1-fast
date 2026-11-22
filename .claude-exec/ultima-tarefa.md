@@ -704,3 +704,17 @@ Ponto de parada 22/11 18h16: RETOMAR 1122-1816 (passe /Users/imac/.claude/retoma
   parte do TelaGeral + ficha); 4 Swift + ficha seguem sem commit ✔; servidor 8765 no ar ✔; foto-sim ainda no laço (console vazio), mas o app
   já roda no simulador: foto direta fotos/agora-1.png (18:17:31) = coluna à esquerda (vídeo «replay sem vídeo» + nuvem G no canto, carrinho,
   pista com a barra da freada só agora, larga, números PISOU/FREADA/KM/H sem a melhor), 12 mostradores 6 por linha, cabeçalho livre do selo ✔.
+### 22/11 18:2x–18:4x · TV web com a coluna · nome «FT470 Vision» · catraca (retomada 1122-1816)
+- Pedido dele no meio (18h3x): «no nome da aba nova, você botou Vision, bota FT470, espaço, Vision» → VISOES (cerebro-tv-visoes.js, fonte única
+  da web e do app) nome «FT470 Vision»; cerebro-tv.js do app reempacotado (impressão 270a973c…). Cabeçalho da visão segue «VISION · FuelTech FT470».
+- TV web (mockup): pintar() liga html.tv-visao-motor; bloco CSS «vision-piloto» no fim do arquivo mostra vídeo, nuvem G, carrinho, pista, barra
+  e números da freada (translate −145,6 −87,5 = margem 12 do app), pista 331 → 413,5 e barra 319 → 401,5 (como o app), visão por cima
+  transparente começando em 503 do quadro. desenharFreada: soAgora (só agora, largura 48, números sem a melhor; altura pela caixa).
+  svgVision(c, vivo, W): o desenho nasce na largura do cartão (112 com a coluna), letra das pontas FIXA em 13 (encolher o SVG dava ~9 px).
+- Achado no Chrome de prova: página e módulos vinham da memória (endereço igual) → foto com «&nc=» e Network.clearBrowserCache (web-foto.cjs).
+- Catracas: tv-visoes 167/0 (seção 3c nova: peças da coluna derivadas da Visão geral — TelaGeral.swift e CSS do arranjo —, app e web; freada
+  da web rodada de verdade num canvas de mentira; modelo calcula na Vision; 9 controles reprovam; réguas do desenho reescritas para as 2
+  larguras); smoke:tv-app saída 0; arquitetura 73/0; desempenho 21/0; tv-barra-freada 34/0 (régua dos números aceitou o soAgora).
+  Triagem das 42 catracas da TV: faixa-volta (erro 7), lado-do-g e sessao-nova (2) JÁ falhavam na base 81bf65d97 (cópia git archive) — fora.
+- Fotos: simulador vision-piloto-2.png (botão FT470 Vision, replay andando: PISOU 172/FREADA 121/KM/H 163 sem a melhor, barra larga) ×
+  geral-depois-piloto.png (Visão geral do mesmo instante ainda compara: 172 183 · 121 137 · 163 162); web web-motor-piloto-3.png (0 erros).
