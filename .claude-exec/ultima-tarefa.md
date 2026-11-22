@@ -310,3 +310,32 @@ cerebro-tv-equipamentos.js; backups *.antes-silhueta-1121 presentes; território
   arte antiga rosto 0,000 (reprova), nova 0,846; geometria antiga 1.100 vidros na vigia, nova 0.
 - Simulador 8867B2A6: BUILD SUCCEEDED (cópia scratchpad c52191ef…/copia), foto scratchpad 9d34a7cf…/app-dec.png = web.
 - smoke:tv-app saída 0 (provar-cerebro 108/108 e demais aprovadas; saída em scratchpad 9d34a7cf…/smoke-tv-app.txt). Commit a seguir.
+Commit c779fec62 (21/11 20h3x). Território p1fast-equip3d-1121 liberado. Apple TV: conta do Xcode 0; vigia de pendências PAUSADO por ele e o slug p1fast-appletv-equipamentos-instalar fora de LIBERADAS → não dispara sozinho; lista do git archive da pendência corrigida (layout-equipamentos.json).
+
+## 22/11 · PLACAS E BOLINHAS DO 3D (janela «P1FAST - placas e bolinhas do 3D», território p1fast-placas-1122)
+PEDIDO (palavras dele): «no 3D, tente organizar as placas para em qualquer visão elas não atrapalharem, e tente colocar a bolinha no lugar
+correto daquele sensor em cada exemplo, mas quando clicar na placa, ativa, deixa mais forte a linha e a bolinha onde está».
+DIAGNÓSTICO (nada de código alterado ainda): às 00:15 ele arrastou placas e pontos (layout-equipamentos.json modificado, NÃO commitado;
+cópia em obra-equipamentos-3d-20261121/layout-equipamentos.ajuste-do-flavio-20261122-0015.json). (1) Placa arrastada vira ponto FIXO no espaço
+do carro e o soltar congela TODAS (equipamentos-3d.js, pointerup do ajuste) → nas outras visões caem em cima do carro, uma sobre a outra e fora
+da tela (fotos scratchpad 9d34a7cf…/aj-3d-c.png, aj-lado-c.png). (2) Ponto arrastado cai na CASCA (o raio pega a lataria/peça sob o dedo)
+→ profundidade errada nas outras visões (GPS/acelerômetro/câmera foram para o TETO; FT470 caiu no para-brisa). Defaults do cérebro (onde3d)
+já batem com as peças do desenho (RaceBox 0.55/0.875/0, cam 0.24/1.15, mestre/servo, borboleta, sensRot, régua, tanque, Nano, ftTela).
+Sem registro de onde cada aparelho está instalado (memória P1 Fast e docs: nada). Evidências: foto (haste preta no teto em x≈0,24 = câmera?)
++ arrasto dele (câmera no teto à frente); RaceBox inclinado ~31° (memória) + arrasto ao teto atrás → provável na gaiola atrás do piloto.
+PLANO: (1) placas 100% automáticas em espaço de TELA, recalculadas por quadro em qualquer visão: função pura arrumarPlacas (módulo novo sem
+DOM, ex.: web/command-box/placas-equipamentos.js): retângulo do carro projetado, lados esq/dir/cima/baixo com capacidade, cada placa no lado
+mais perto do seu alvo, ordenadas pela coordenada do alvo (linhas sem cruzar), sem sobrepor, dentro do palco, fugindo do cartão, da força G e
+da barra; carro enchendo a tela (cabine/motor/foco) → colunas nas bordas. lay.placas deixa de valer (web e app); arrastar placa sai do
+Ajustar (só bolinha); placas do JSON zeradas (backup acima). (2) Clique na placa = selecionar(id): linha e alvo mais fortes (mais grossa,
+opaca, alvo maior, anel dourado), os outros esmaecem; conferir pointer-events das .eq-rot. (3) Bolinhas: na peça do desenho; câmera e peça
+cam para o teto à frente (2 evidências); RaceBox: decidir (gaiola atrás × painel) e DIZER a ele o que ficou por leitura minha; lay.pontos
+zerado (backup); onde/onde3d no cérebro + reempacotar. (4) App: RotulosEquipamentos.arrumar() com a MESMA regra (porta JS no cérebro
+empacotado ou Swift + prova por fixture) e o mesmo destaque do escolhido. (5) Catraca: sem sobreposição e fora do carro nas 7 VISTAS
+(com controle), placas fixas ignoradas, destaque, pontos nas peças. (6) Fotos web nas 7 vistas + simulador; commit; abrir aba.
+Ponto de parada 22/11 00h2x: RETOMAR 1122-0021 (passe /Users/imac/.claude/retomadas/20261122-0021-p1fast.md); nada de código alterado nesta obra.
+
+### RETOMADA 1122-0021 (22/11, conversa nova após /clear)
+Passe diz: só diagnóstico e plano; layout-equipamentos.json modificado por ele 00:15 e não commitado; backup feito; território p1fast-placas-1122.
+Conferido agora: git status = só ultima-tarefa.md e layout-equipamentos.json modificados + backup não rastreado; cmp backup × atual = IGUAL;
+HEAD c779fec62; território p1fast-placas-1122 ainda desta janela (/dev/ttys016). Sigo do item 2 do passe (arrumarPlacas).
