@@ -1,6 +1,6 @@
 // GERADO por ios/p1fast-tv/tools/empacotar-cerebro.mjs — NÃO EDITAR À MÃO.
-// impressao-da-fonte: bc92d5f89a771736
-// fontes (52): ios/p1fast-tv/tools/entrada-cerebro.js, ios/p1fast-tv/tools/replay-do-app.js, src/domain/geo.js, src/domain/velocidade.js, web/cockpit/arquivo-sessoes.js, web/cockpit/catalogo-treinos.js, web/cockpit/cockpit-state.js, web/cockpit/geo.js, web/cockpit/gps-fonte-unica.js, web/cockpit/historico-velocidades.js, web/cockpit/mensagens-pedagogicas.js, web/cockpit/pista-brasilia-commandbox.js, web/cockpit/pista-oficial-brasilia.js, web/cockpit/supabase-config.js, web/cockpit/trecho-detector.js, web/cockpit/treino-stint.js, web/cockpit/velocidade.js, web/command-box/cerebro/barra-freada.js, web/command-box/cerebro/catalogo-replay.js, web/command-box/cerebro/cerebro-curva-inteira.js, web/command-box/cerebro/cerebro-curva-play.js, web/command-box/cerebro/cerebro-freadas.js, web/command-box/cerebro/cerebro-frenagem-custo.js, web/command-box/cerebro/cerebro-frenagem-trecho.js, web/command-box/cerebro/cerebro-gps-tv.js, web/command-box/cerebro/cerebro-pagina-volta.js, web/command-box/cerebro/cerebro-replay.js, web/command-box/cerebro/cerebro-tv-blocos-gps.js, web/command-box/cerebro/cerebro-tv-equipamentos.js, web/command-box/cerebro/cerebro-tv-sinal.js, web/command-box/cerebro/cerebro-tv-visoes.js, web/command-box/cerebro/chegada-gps.js, web/command-box/cerebro/comparacao-replay.js, web/command-box/cerebro/delta-trecho-historico.js, web/command-box/cerebro/freadas-mapa.js, web/command-box/cerebro/frenagem-outras-sessoes.js, web/command-box/cerebro/hora-do-gps.js, web/command-box/cerebro/lado-do-g.js, web/command-box/cerebro/ponto-escolhido.js, web/command-box/cerebro/ponto-recente.js, web/command-box/cerebro/traseira-giro.js, web/command-box/cerebro/trecho-dourado.js, web/command-box/cerebro/trechos-volta.js, web/command-box/cerebro/troca-marcha-g.js, web/command-box/cerebro/velocidades-extremas.js, web/command-box/cerebro/volta-sozinha.js, web/command-box/pista-cb-polyline.js, web/command-box/replay-escolha.js, web/command-box/replay-tv.js, web/command-box/tipos-curva-brasilia.js, web/command-box/trechos-brasilia.js, web/command-box/video-tv.js
+// impressao-da-fonte: 36276eb94b86aa5e
+// fontes (53): ios/p1fast-tv/tools/entrada-cerebro.js, ios/p1fast-tv/tools/replay-do-app.js, src/domain/geo.js, src/domain/velocidade.js, web/cockpit/arquivo-sessoes.js, web/cockpit/catalogo-treinos.js, web/cockpit/cockpit-state.js, web/cockpit/geo.js, web/cockpit/gps-fonte-unica.js, web/cockpit/historico-velocidades.js, web/cockpit/mensagens-pedagogicas.js, web/cockpit/pista-brasilia-commandbox.js, web/cockpit/pista-oficial-brasilia.js, web/cockpit/supabase-config.js, web/cockpit/trecho-detector.js, web/cockpit/treino-stint.js, web/cockpit/velocidade.js, web/command-box/cerebro/barra-freada.js, web/command-box/cerebro/catalogo-replay.js, web/command-box/cerebro/cerebro-curva-inteira.js, web/command-box/cerebro/cerebro-curva-play.js, web/command-box/cerebro/cerebro-freadas.js, web/command-box/cerebro/cerebro-frenagem-custo.js, web/command-box/cerebro/cerebro-frenagem-trecho.js, web/command-box/cerebro/cerebro-gps-tv.js, web/command-box/cerebro/cerebro-pagina-volta.js, web/command-box/cerebro/cerebro-replay.js, web/command-box/cerebro/cerebro-tv-blocos-gps.js, web/command-box/cerebro/cerebro-tv-equipamentos.js, web/command-box/cerebro/cerebro-tv-sinal.js, web/command-box/cerebro/cerebro-tv-visoes.js, web/command-box/cerebro/chegada-gps.js, web/command-box/cerebro/comparacao-replay.js, web/command-box/cerebro/delta-trecho-historico.js, web/command-box/cerebro/freadas-mapa.js, web/command-box/cerebro/frenagem-outras-sessoes.js, web/command-box/cerebro/hora-do-gps.js, web/command-box/cerebro/lado-do-g.js, web/command-box/cerebro/ponto-escolhido.js, web/command-box/cerebro/ponto-recente.js, web/command-box/cerebro/traseira-giro.js, web/command-box/cerebro/trecho-dourado.js, web/command-box/cerebro/trechos-volta.js, web/command-box/cerebro/troca-marcha-g.js, web/command-box/cerebro/velocidades-extremas.js, web/command-box/cerebro/volta-sozinha.js, web/command-box/pista-cb-polyline.js, web/command-box/placas-equipamentos.js, web/command-box/replay-escolha.js, web/command-box/replay-tv.js, web/command-box/tipos-curva-brasilia.js, web/command-box/trechos-brasilia.js, web/command-box/video-tv.js
 (() => {
   var __defProp = Object.defineProperty;
   var __getOwnPropNames = Object.getOwnPropertyNames;
@@ -5409,9 +5409,9 @@
       curto: "GPS",
       grupo: "dados",
       fonte: "gps",
-      onde: "RaceBox no painel, no meio do carro",
+      onde: "RaceBox no arco da gaiola, atrás da cabeça do piloto",
       caminho: "RaceBox → notebook → canal ao vivo",
-      onde3d: [[0.55, 0.93, -0.06]]
+      onde3d: [[-0.42, 1.31, -0.05]]
     }),
     Object.freeze({
       id: "camera",
@@ -5419,9 +5419,9 @@
       curto: "Câmera",
       grupo: "dados",
       fonte: "video",
-      onde: "No alto do para-brisa, olhando para a frente",
+      onde: "No alto do para-brisa, do lado do piloto, olhando para a frente",
       caminho: "Câmera → notebook → sala de vídeo → TV",
-      onde3d: [[0.22, 1.15, -0.12]]
+      onde3d: [[0.21, 1.2, -0.25]]
     }),
     Object.freeze({
       id: "freio",
@@ -5533,9 +5533,9 @@
       curto: "Acelerômetro",
       grupo: "dados",
       fonte: "g",
-      onde: "Dentro do RaceBox, no painel",
+      onde: "Dentro do RaceBox, no arco da gaiola",
       caminho: "RaceBox → notebook (força G) → canal ao vivo",
-      onde3d: [[0.55, 0.93, 0.06]]
+      onde3d: [[-0.42, 1.31, 0.05]]
     })
   ]);
   var num10 = (v) => typeof v === "number" && Number.isFinite(v) ? v : null;
@@ -5686,6 +5686,174 @@
     if (s < 60) return Math.round(s) + " s";
     if (s < 3600) return Math.round(s / 60) + " min";
     return Math.round(s / 3600) + " h";
+  }
+
+  // web/command-box/placas-equipamentos.js
+  var LADOS = Object.freeze(["esq", "dir", "cima", "baixo"]);
+  var FOLGAS = Object.freeze({ margem: 14, folga: 22, vao: 6, apego: 40 });
+  var MAX_FILEIRAS = 2;
+  var area = (r) => Math.max(0, r.x1 - r.x0) * Math.max(0, r.y1 - r.y0);
+  var cruza = (a, b) => a.x0 < b.x1 && b.x0 < a.x1 && a.y0 < b.y1 && b.y0 < a.y1;
+  function cortar(z, o) {
+    if (!cruza(z, o)) return z;
+    const op = [
+      { x0: z.x0, y0: Math.max(z.y0, o.y1), x1: z.x1, y1: z.y1 },
+      { x0: z.x0, y0: z.y0, x1: z.x1, y1: Math.min(z.y1, o.y0) },
+      { x0: Math.max(z.x0, o.x1), y0: z.y0, x1: z.x1, y1: z.y1 },
+      { x0: z.x0, y0: z.y0, x1: Math.min(z.x1, o.x0), y1: z.y1 }
+    ];
+    return op.reduce((m, r) => area(r) > area(m) ? r : m);
+  }
+  function empacotar(des, tam, ini, fim, vao) {
+    const n = des.length, p = new Array(n);
+    let c = ini;
+    for (let i = 0; i < n; i++) {
+      p[i] = Math.max(des[i], c);
+      c = p[i] + tam[i] + vao;
+    }
+    let lim = fim;
+    for (let i = n - 1; i >= 0; i--) {
+      if (p[i] + tam[i] > lim) p[i] = lim - tam[i];
+      lim = p[i] - vao;
+    }
+    if (n && p[0] < ini) {
+      let d = ini;
+      for (let i = 0; i < n; i++) {
+        p[i] = d;
+        d += tam[i] + vao;
+      }
+    }
+    return p;
+  }
+  function distancia(a, r) {
+    const dx = a.x < r.x0 ? r.x0 - a.x : a.x > r.x1 ? a.x - r.x1 : 0;
+    const dy = a.y < r.y0 ? r.y0 - a.y : a.y > r.y1 ? a.y - r.y1 : 0;
+    return Math.hypot(dx, dy);
+  }
+  function arrumarPlacas(e) {
+    const W = +e.W, H = +e.H, k = e.escala > 0 ? +e.escala : 1;
+    const M = FOLGAS.margem * k, F = FOLGAS.folga * k, V = FOLGAS.vao * k, APEGO = FOLGAS.apego * k;
+    const evitar = (e.evitar || []).filter((o) => o && [o.x0, o.y0, o.x1, o.y1].every(Number.isFinite));
+    const anterior = e.anterior || {};
+    const saida = { modo: "lados", placas: {}, lados: {} };
+    const itens = [];
+    for (const it of e.itens || []) {
+      const vis = (it.alvos || []).filter((a) => a && Number.isFinite(a.x) && Number.isFinite(a.y) && a.x > -20 && a.y > -20 && a.x < W + 20 && a.y < H + 20);
+      if (!vis.length || !(it.w > 0) || !(it.h > 0)) continue;
+      itens.push({ id: it.id, w: +it.w, h: +it.h, a: { x: vis.reduce((s, q) => s + q.x, 0) / vis.length, y: vis.reduce((s, q) => s + q.y, 0) / vis.length } });
+    }
+    if (!itens.length || !(W > 0) || !(H > 0)) return saida;
+    const wMax = Math.max(...itens.map((i) => i.w)), hMax = Math.max(...itens.map((i) => i.h));
+    const c = e.carro && [e.carro.x0, e.carro.y0, e.carro.x1, e.carro.y1].every(Number.isFinite) ? e.carro : { x0: W * 0.35, y0: H * 0.35, x1: W * 0.65, y1: H * 0.65 };
+    const limpa = (z) => evitar.reduce(cortar, z);
+    const cabeColuna = (z) => z.x1 - z.x0 >= wMax && z.y1 - z.y0 >= hMax;
+    const cabeFileira = (z) => z.y1 - z.y0 >= hMax && z.x1 - z.x0 >= wMax;
+    const zonas = {};
+    const esq = limpa({ x0: M, y0: M, x1: c.x0 - F, y1: H - M });
+    const dir = limpa({ x0: c.x1 + F, y0: M, x1: W - M, y1: H - M });
+    if (cabeColuna(esq)) zonas.esq = esq;
+    if (cabeColuna(dir)) zonas.dir = dir;
+    const fx0 = zonas.esq ? zonas.esq.x1 + V : M, fx1 = zonas.dir ? zonas.dir.x0 - V : W - M;
+    const cima = limpa({ x0: fx0, y0: M, x1: fx1, y1: c.y0 - F });
+    const baixo = limpa({ x0: fx0, y0: c.y1 + F, x1: fx1, y1: H - M });
+    if (cabeFileira(cima)) zonas.cima = cima;
+    if (cabeFileira(baixo)) zonas.baixo = baixo;
+    const porFileira = (z) => Math.floor((z.x1 - z.x0 + V) / (wMax + V));
+    const fileiras = (z) => Math.min(MAX_FILEIRAS, Math.floor((z.y1 - z.y0 + V) / (hMax + V)));
+    const cap2 = {};
+    for (const l of Object.keys(zonas)) {
+      const z = zonas[l];
+      cap2[l] = l === "esq" || l === "dir" ? Math.floor((z.y1 - z.y0 + V) / (hMax + V)) : porFileira(z) * Math.min(1, fileiras(z));
+    }
+    const pares = [];
+    for (const it of itens) for (const l of Object.keys(zonas)) {
+      pares.push({ it, l, d: distancia(it.a, zonas[l]) - (anterior[it.id] === l ? APEGO : 0) });
+    }
+    pares.sort((p, q) => p.d - q.d || LADOS.indexOf(p.l) - LADOS.indexOf(q.l) || (p.it.id < q.it.id ? -1 : 1));
+    const lado = {}, usado = {};
+    const distribuir = () => {
+      for (const p of pares) {
+        if (lado[p.it.id] || (usado[p.l] || 0) >= cap2[p.l]) continue;
+        lado[p.it.id] = p.l;
+        usado[p.l] = (usado[p.l] || 0) + 1;
+      }
+    };
+    distribuir();
+    if (itens.some((it) => !lado[it.id])) {
+      for (const l of ["cima", "baixo"]) if (zonas[l]) cap2[l] = porFileira(zonas[l]) * fileiras(zonas[l]);
+      distribuir();
+    }
+    if (itens.some((it) => !lado[it.id])) {
+      const yTopo = usado.cima ? c.y0 - F + V : M, yFundo = usado.baixo ? c.y1 + F - V : H - M;
+      if (!zonas.esq) {
+        const z = limpa({ x0: M, y0: yTopo, x1: M + wMax, y1: yFundo });
+        if (cabeColuna(z)) {
+          zonas["borda-esq"] = z;
+          cap2["borda-esq"] = Math.floor((z.y1 - z.y0 + V) / (hMax + V));
+        }
+      }
+      if (!zonas.dir) {
+        const z = limpa({ x0: W - M - wMax, y0: yTopo, x1: W - M, y1: yFundo });
+        if (cabeColuna(z)) {
+          zonas["borda-dir"] = z;
+          cap2["borda-dir"] = Math.floor((z.y1 - z.y0 + V) / (hMax + V));
+        }
+      }
+      pares.length = 0;
+      for (const it of itens) if (!lado[it.id]) {
+        for (const l of ["borda-esq", "borda-dir"]) if (zonas[l]) {
+          pares.push({ it, l, d: distancia(it.a, zonas[l]) - (anterior[it.id] === l ? APEGO : 0) });
+        }
+      }
+      pares.sort((p, q) => p.d - q.d || (p.l < q.l ? -1 : p.l > q.l ? 1 : 0) || (p.it.id < q.it.id ? -1 : 1));
+      distribuir();
+      if (usado["borda-esq"] || usado["borda-dir"]) saida.modo = "misto";
+    }
+    let bordas = itens.some((it) => !lado[it.id]);
+    const por = (l) => itens.filter((it) => lado[it.id] === l);
+    const coluna = (lista, z, l, encostaDireita) => {
+      lista.sort((p, q) => p.a.y - q.a.y || p.a.x - q.a.x);
+      const ys = empacotar(lista.map((it) => it.a.y - it.h / 2), lista.map((it) => it.h), z.y0, z.y1, V);
+      lista.forEach((it, i) => {
+        saida.placas[it.id] = { x: encostaDireita ? z.x1 - it.w : z.x0, y: ys[i], w: it.w, h: it.h, lado: l };
+        saida.lados[it.id] = l;
+      });
+    };
+    const fileira = (lista, z, l) => {
+      lista.sort((p, q) => p.a.x - q.a.x || p.a.y - q.a.y);
+      const n = Math.max(1, Math.ceil(lista.length / Math.max(1, porFileira(z))));
+      for (let f = 0; f < n; f++) {
+        const linha = lista.filter((_, i) => i % n === f);
+        const xs = empacotar(linha.map((it) => it.a.x - it.w / 2), linha.map((it) => it.w), z.x0, z.x1, V);
+        const y = l === "cima" ? z.y1 - hMax - f * (hMax + V) : z.y0 + f * (hMax + V);
+        linha.forEach((it, i) => {
+          saida.placas[it.id] = { x: xs[i], y: l === "cima" ? y + hMax - it.h : y, w: it.w, h: it.h, lado: l };
+          saida.lados[it.id] = l;
+        });
+      }
+    };
+    if (!bordas) {
+      if (zonas.esq) coluna(por("esq"), zonas.esq, "esq", true);
+      if (zonas.dir) coluna(por("dir"), zonas.dir, "dir", false);
+      if (zonas.cima) fileira(por("cima"), zonas.cima, "cima");
+      if (zonas.baixo) fileira(por("baixo"), zonas.baixo, "baixo");
+      if (zonas["borda-esq"]) coluna(por("borda-esq"), zonas["borda-esq"], "borda-esq", false);
+      if (zonas["borda-dir"]) coluna(por("borda-dir"), zonas["borda-dir"], "borda-dir", true);
+      return saida;
+    }
+    saida.modo = "bordas";
+    saida.placas = {};
+    saida.lados = {};
+    const bE = limpa({ x0: M, y0: M, x1: M + wMax, y1: H - M }), bD = limpa({ x0: W - M - wMax, y0: M, x1: W - M, y1: H - M });
+    const capE = Math.max(0, Math.floor((bE.y1 - bE.y0 + V) / (hMax + V))), capD = Math.max(0, Math.floor((bD.y1 - bD.y0 + V) / (hMax + V)));
+    const ordem = itens.slice().sort((p, q) => p.a.x - q.a.x || p.a.y - q.a.y);
+    const querE = (it) => it.a.x - (anterior[it.id] === "borda-esq" ? APEGO : anterior[it.id] === "borda-dir" ? -APEGO : 0) < W / 2;
+    let le = ordem.filter(querE), ld = ordem.filter((it) => !querE(it));
+    while (le.length > capE && ld.length < capD) ld.unshift(le.pop());
+    while (ld.length > capD && le.length < capE) le.push(ld.shift());
+    coluna(le, bE, "borda-esq", false);
+    coluna(ld, bD, "borda-dir", true);
+    return saida;
   }
 
   // web/command-box/cerebro/cerebro-curva-play.js
@@ -8036,6 +8204,18 @@
         video = null;
       }
       return JSON.stringify(pacoteEquipamentos({ snap: cerebro.snapshot(agoraMs), amostras: leitorEq.estado(), video, agoraMs, replay: false }));
+    },
+    /** PLACAS da visão EQUIPAMENTOS (22/11): onde cada placa fica na tela — a MESMA conta da TV do navegador
+     *  (web/command-box/placas-equipamentos.js). entradaJson = { W, H, carro, evitar, itens, anterior, escala } em texto JSON;
+     *  devolve { modo, placas, lados } em texto JSON ("null" se a entrada não for JSON). */
+    arrumarPlacas(entradaJson) {
+      let e;
+      try {
+        e = JSON.parse(entradaJson);
+      } catch {
+        return "null";
+      }
+      return JSON.stringify(arrumarPlacas(e || {}));
     },
     /** Visão SUSPENSÃO em texto JSON (pacoteSuspensao de cerebro-tv-visoes.js). */
     suspensao(agoraMs) {

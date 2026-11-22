@@ -176,6 +176,9 @@ export async function montarCelta() {
     medidas: C.MEDIDAS,
     vistas: D.VISTAS, camadas: D.CAMADAS, cores: Object.fromEntries(Object.entries(D.CORES).map(([k, v]) => [k, hex(v)])),
     nomeEstado: D.NOME_ESTADO, desenho: D.DESENHO, raioX: C.RAIOX,
+    // 22/11: os pontos de FORA do carro (celta.contorno, espaço do grupo) — projetados, dão o retângulo do carro na tela que as
+    // placas não cobrem (a MESMA conta da web: placas-equipamentos.js, pela porta P1TV.arrumarPlacas)
+    contorno: carro.contorno,
     texturas: ['lado-direito.png', 'lado-esquerdo.png', 'traseira.png', 'tela.png'],
     contagem: { partes: saidaPartes.length, vertices: saidaPartes.reduce((s, q) => s + q.vertices, 0), triangulos: saidaPartes.reduce((s, q) => s + q.triangulos, 0) },
   };

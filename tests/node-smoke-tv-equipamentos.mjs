@@ -12,7 +12,13 @@
 //     com o personagem (DECALQUE encaixado pelas duas rodas) e o corpo pintado aparecendo no raio-X (21/11 noite);
 //  5. a ligação na página da TV e a regra da arquitetura (o desenho não abre conexão nem faz conta de dado);
 //  6. o APP da Apple TV (regra dele de 11/11: vale no navegador E no app): o Celta exportado e as artes da pintura em dia
-//     com o celta-3d.js de agora, a porta P1TV.equipamentos do pacote do app = a casa única, e a tela SceneKit ligada.
+//     com o celta-3d.js de agora, a porta P1TV.equipamentos do pacote do app = a casa única, e a tela SceneKit ligada;
+//  7. raio-X sempre, alvos dos sensores, pontos ajustados (fonte única) e frase/ordem do cérebro;
+//  8. PLACAS AUTOMÁTICAS (Flávio 22/11: «organizar as placas para em qualquer visão elas não atrapalharem [...] quando clicar
+//     na placa, ativa, deixa mais forte a linha e a bolinha onde está»): nas 7 vistas da FONTE (VISTAS), com os 14 sensores da
+//     FONTE (onde3d) e o contorno do carro da FONTE, nenhuma placa encosta em outra, cobre o carro, sai do palco ou cobre
+//     barra/cartão — na escala da web e na do app; o app usa a MESMA conta (porta P1TV.arrumarPlacas, ida e volta) e o mesmo
+//     destaque do escolhido; placa fixa (layout.placas) não vale mais em lugar nenhum.
 // Controles: cada regra tem um caso que DEVE reprovar.
 import { readFileSync } from 'node:fs';
 import { gunzipSync, inflateSync } from 'node:zlib';
@@ -422,8 +428,9 @@ console.log('7. raio-X sempre, alvos dos sensores, posições ajustadas (fonte �
   const pbx = fonte('ios/p1fast-tv/p1fast-tv.xcodeproj/project.pbxproj');
   const appLeLayout = (tl, py) => /- path: \.\.\/\.\.\/web\/command-box\/layout-equipamentos\.json\n\s+buildPhase: resources/.test(py)
     && /forResource: "layout-equipamentos", withExtension: "json"/.test(tl) && /abs\(\$0\) <= 6/.test(tl) && /\$0\.count <= 8/.test(tl)
-    && /layout\?\.placas\[id\]/.test(tl) && /layout\?\.pontos\[it\.id\]/.test(tl);
-  t('o app leva o MESMO arquivo de layout (project.yml) e usa placas e pontos dele, com os limites da régua da web', appLeLayout(tela, projeto));
+    && !/layout\?\.placas/.test(tl) && /layout\?\.pontos\[it\.id\]/.test(tl);
+  t('o app leva o MESMO arquivo de layout (project.yml) e usa só os PONTOS dele (22/11: placa fixa não vale), com os limites da régua da web', appLeLayout(tela, projeto));
+  t('controle: app que volta a ler layout?.placas REPROVA', !appLeLayout(tela + '\n// if let q = layout?.placas[id]', projeto));
   t('controle: app sem o recurso do layout REPROVA', !appLeLayout(tela, projeto.replace('../../web/command-box/layout-equipamentos.json', 'Resources/outro.json')));
   const pbxCompleto = (s) => ['TelaEquipamentos.swift', 'layout-equipamentos.json', 'celta'].every((k) => s.includes(k));
   t('o projeto do Xcode gravado tem a tela, o Celta e o layout (o pbxproj já ficou sem eles: rodar xcodegen)', pbxCompleto(pbx));
@@ -439,7 +446,8 @@ console.log('7. raio-X sempre, alvos dos sensores, posições ajustadas (fonte �
   // (d) o lugar do sensor: um alvo por ponto, na cor do status, ligado à placa
   t('web: alvo por ponto (.eq-mk) com a cor do status e linha até a placa', /g\.setAttribute\('class', 'eq-mk'\)/.test(desenho) && /'eq-mk est-' \+ it\.estado/.test(desenho)
     && /\.eq-mk\.est-ok\{color:#6BCF6B;\}/.test(desenho) && /\.eq-mk\.est-parado\{color:#FFB347;\}/.test(desenho));
-  t('app: alvo por ponto (AlvoSensor) com o estado do item', /AlvoSensor\(estado: it\.estado, sel: d\.sel == it\.id, k: k\)/.test(tela) && /struct AlvoSensor: View/.test(tela));
+  t('app: alvo por ponto (AlvoSensor) com o estado do item', /let apagado = d\.filtro != nil && d\.filtro != it\.estado, sel = d\.sel == it\.id/.test(tela)
+    && /AlvoSensor\(estado: it\.estado, sel: sel, k: k\)/.test(tela) && /struct AlvoSensor: View/.test(tela));
 
   // (e) a «inteligência»: o cérebro diz o que importa (frase) e quem pede o olhar primeiro (ordem); web e app só mostram
   const ORD = E.ORDEM_ATENCAO, rank = Object.fromEntries(ORD.map((e, i) => [e, i]));
@@ -471,6 +479,110 @@ console.log('7. raio-X sempre, alvos dos sensores, posições ajustadas (fonte �
   const refTarde = pacoteEquipamentos({ amostras: lt.estado(), agoraMs: 1000 + SEM_AMOSTRA_MS + 2000 });
   t('o cérebro empacotado no app devolve a MESMA ordem e frase da fonte (rode o empacotador se falhar)',
     JSON.stringify([appTarde.ordem, appTarde.resumo]) === JSON.stringify([refTarde.ordem, refTarde.resumo]) && appTarde.resumo.nivel === 'atencao', appTarde.resumo);
+}
+
+// ── 8. placas automáticas e destaque do escolhido (pedido 22/11) ──
+console.log('8. placas automáticas nas 7 vistas (web e app) e destaque do escolhido');
+{
+  const D = await import('../web/command-box/equipamentos-3d.js');
+  const P = await import('../web/command-box/placas-equipamentos.js');
+  const carro = CELTA.criarCelta(THREE, { doc: null });
+  carro.grupo.updateMatrixWorld(true);
+  const ind = JSON.parse(fonte('ios/p1fast-tv/Resources/celta/celta-3d.json'));
+  t('o contorno do carro (pontos de fora) sai do celta-3d.js e o índice do app leva o MESMO', Array.isArray(carro.contorno) && carro.contorno.length >= 40
+    && JSON.stringify(ind.contorno) === JSON.stringify(carro.contorno), carro.contorno.length);
+  t('controle: contorno diferente no índice REPROVA', JSON.stringify(ind.contorno.slice(1)) !== JSON.stringify(carro.contorno));
+  const cruza = (a, b) => a.x0 < b.x1 && b.x0 < a.x1 && a.y0 < b.y1 && b.y0 < a.y1;
+  const ret = (p) => ({ x0: p.x, y0: p.y, x1: p.x + p.w, y1: p.y + p.h });
+  // régua: as 7 vistas da FONTE × os 14 sensores da FONTE × o contorno da FONTE; palco da web (923×616, escala 1) e do app
+  // (1278×851, escala 1,382 — a TV 1920×1080 do app); com e sem o cartão do escolhido
+  const medir = (W, H, k, comCartao, ruim) => {
+    const cam = new THREE.PerspectiveCamera(30, W / H, 0.02, 120);
+    cam.fov = D.anguloCamera(W / H); cam.updateProjectionMatrix();
+    const tela = (q) => { const v = new THREE.Vector3(...q); carro.corpo.localToWorld(v); v.project(cam); return v.z > 1 || v.z < -1 ? null : { x: (v.x + 1) / 2 * W, y: (1 - v.y) / 2 * H }; };
+    const res = [];
+    for (const v of D.VISTAS) {
+      cam.position.set(...v.pos); cam.lookAt(new THREE.Vector3(...v.alvo)); cam.updateMatrixWorld(true);
+      let car = { x0: 1e9, y0: 1e9, x1: -1e9, y1: -1e9 };
+      for (const q of carro.contorno) {
+        const s = tela(q); if (!s) { car = { x0: 0, y0: 0, x1: W, y1: H }; break; }
+        car = { x0: Math.min(car.x0, s.x), y0: Math.min(car.y0, s.y), x1: Math.max(car.x1, s.x), y1: Math.max(car.y1, s.y) };
+      }
+      const evitar = [{ x0: 12 * k, y0: 12 * k, x1: 560 * k, y1: 50 * k }, { x0: W - 330 * k, y0: 12 * k, x1: W - 12 * k, y1: 50 * k },
+        comCartao ? { x0: 12 * k, y0: H - 230 * k, x1: 384 * k, y1: H - 12 * k } : { x0: 14 * k, y0: H - 26 * k, x1: 520 * k, y1: H - 12 * k },
+        { x0: W - 330 * k, y0: H - 46 * k, x1: W - 14 * k, y1: H - 12 * k }];
+      const itens = EQUIPAMENTOS.map((e) => ({ id: e.id, alvos: e.onde3d.map(tela), w: (46 + 6.6 * Math.max(e.curto.length, 16)) * k, h: 31 * k }));
+      const r = ruim ? ruim(itens) : P.arrumarPlacas({ W, H, carro: car, evitar, itens, escala: k });
+      const ps = Object.entries(r.placas);
+      let sob = 0, noCarro = 0, fora = 0, emEvitar = 0;
+      for (let i = 0; i < ps.length; i++) for (let j = i + 1; j < ps.length; j++) if (cruza(ret(ps[i][1]), ret(ps[j][1]))) sob++;
+      for (const [, p] of ps) {
+        if (!String(p.lado).startsWith('borda') && cruza(ret(p), car)) noCarro++;
+        if (p.x < 0 || p.y < 0 || p.x + p.w > W || p.y + p.h > H) fora++;
+        if (evitar.some((o) => cruza(ret(p), o))) emEvitar++;
+      }
+      const comAlvo = itens.filter((it) => it.alvos.some((a) => a && a.x > -20 && a.y > -20 && a.x < W + 20 && a.y < H + 20)).length;
+      res.push({ vista: v.id, modo: r.modo, placas: ps.length, comAlvo, sob, noCarro, fora, emEvitar });
+    }
+    return res;
+  };
+  const limpo = (res) => res.length === D.VISTAS.length && res.every((x) => x.placas === x.comAlvo && x.placas > 0 && !x.sob && !x.noCarro && !x.fora && !x.emEvitar);
+  const resumo = (res) => res.map((x) => x.vista + ':' + x.modo + ' ' + x.placas + '/' + x.comAlvo + (x.sob + x.noCarro + x.fora + x.emEvitar ? ' sob' + x.sob + ' car' + x.noCarro + ' fora' + x.fora + ' ev' + x.emEvitar : '')).join(' · ');
+  for (const [nome, W, H, k, cc] of [['web, sem cartão', 923, 616, 1, false], ['web, com o cartão do escolhido', 923, 616, 1, true],
+    ['app (TV 1920×1080), sem cartão', 1278, 851, 1.382, false], ['app (TV 1920×1080), com o cartão', 1278, 851, 1.382, true]]) {
+    const res = medir(W, H, k, cc);
+    t('placas nas ' + D.VISTAS.length + ' vistas, ' + nome + ': todas com placa, nenhuma encosta em outra, cobre o carro, sai do palco ou cobre barra/cartão', limpo(res), resumo(res));
+  }
+  // controle: o jeito de antes (placa centrada no alvo do sensor, como a placa fixa arrastada) — a régua TEM que enxergar
+  const centrada = (itens) => ({ modo: 'fixo', placas: Object.fromEntries(itens.filter((it) => it.alvos[0]).map((it) => [it.id, { x: it.alvos[0].x - it.w / 2, y: it.alvos[0].y - it.h / 2, w: it.w, h: it.h, lado: 'fixo' }])) });
+  const resRuim = medir(923, 616, 1, true, centrada);
+  t('controle: placa em cima do sensor (o jeito de antes) REPROVA — a régua vê placa sobre o carro e encostada em outra', !limpo(resRuim) && resRuim.some((x) => x.noCarro > 0) && resRuim.some((x) => x.sob > 0), resumo(resRuim));
+  // apego: a placa segura o lado enquanto a câmera gira (sem pisca-pisca) e só troca quando o outro lado fica bem mais perto
+  const umItem = (x) => ({ W: 900, H: 600, carro: { x0: 300, y0: 100, x1: 600, y1: 500 }, itens: [{ id: 'gps', alvos: [{ x, y: 300 }], w: 120, h: 30 }] });
+  const lado = (x, ant) => P.arrumarPlacas({ ...umItem(x), anterior: ant }).lados.gps;
+  // (apego de 40 px = diferença de distância; alvo a 20 px do meio já empata — por isso 10 e 15 px)
+  t('apego: alvo 10 e 15 px para a esquerda do meio, a placa que estava à DIREITA segura o lado', lado(440, { gps: 'dir' }) === 'dir' && lado(435, { gps: 'dir' }) === 'dir', [lado(440, { gps: 'dir' }), lado(435, { gps: 'dir' })]);
+  t('controle: sem o lado anterior, o mesmo alvo vai para a ESQUERDA (o apego é que segura)', lado(440, {}) === 'esq', lado(440, {}));
+  t('apego tem limite: alvo bem à esquerda troca de lado mesmo com a placa à direita', lado(330, { gps: 'dir' }) === 'esq', lado(330, { gps: 'dir' }));
+
+  // a web usa a conta (sem placa fixa) e o mesmo arranjo vai ao app pela porta do cérebro empacotado (ida e volta)
+  const semCom = (x) => x.split('\n').filter((l) => !/^\s*(\/\/|\*|\/\*)/.test(l)).join('\n');
+  const webUsaConta = (x) => /import \{ arrumarPlacas \} from '\.\/placas-equipamentos\.js'/.test(x) && /const r = arrumarPlacas\(\{ W, H, carro, evitar, itens, anterior: ladosAnt \}\)/.test(x)
+    && /const contorno = celta\.contorno\.map/.test(x) && !/lay\.placas\[/.test(semCom(x)) && /lay\.placas = \{\}/.test(x);
+  t('web: placa pela conta (placas-equipamentos.js), carro pelo contorno, sem placa fixa (lay.placas só zera)', webUsaConta(desenho));
+  t('controle: web que volta a ler lay.placas[id] REPROVA', !webUsaConta(desenho + '\n  const q = lay.placas[id];'));
+  t('web: clicar na PLACA destaca sem voo; o item da LISTA leva a câmera', /selecionar\(bi\.getAttribute\('data-eq-item'\), !bi\.classList\.contains\('eq-rot'\)\)/.test(desenho));
+  t('web: Ajustar arrasta só o alvo (ponto), nunca a placa', /est\.arr = \{ tipo: 'ponto'/.test(desenho) && !/tipo: 'placa'/.test(desenho));
+  const ctxP = vm.createContext({});
+  vm.runInContext('delete globalThis.console', ctxP);
+  vm.runInContext(fonte('ios/p1fast-tv/Resources/cerebro-tv.js'), ctxP, { filename: 'cerebro-tv.js' });
+  const entrada = { W: 1278, H: 851, escala: 1.382, carro: { x0: 400, y0: 250, x1: 900, y1: 560 }, evitar: [{ x0: 16, y0: 16, x1: 700, y1: 70 }],
+    itens: EQUIPAMENTOS.map((e, i) => ({ id: e.id, alvos: [{ x: 420 + i * 33, y: 270 + (i % 5) * 60 }], w: 150, h: 43 })), anterior: { gps: 'dir' } };
+  const doApp = ctxP.P1TV.arrumarPlacas(JSON.stringify(entrada));
+  t('porta P1TV.arrumarPlacas do app = arrumarPlacas da fonte (mesma entrada, mesmo arranjo)', doApp === JSON.stringify(P.arrumarPlacas(entrada)) && Object.keys(JSON.parse(doApp).placas).length === 14);
+  t('controle: outra entrada dá outro arranjo (a porta não devolve sempre o mesmo) e texto quebrado = "null"',
+    doApp !== ctxP.P1TV.arrumarPlacas(JSON.stringify({ ...entrada, carro: { x0: 100, y0: 100, x1: 1100, y1: 700 } })) && ctxP.P1TV.arrumarPlacas('{x') === 'null');
+  const tela = fonte('ios/p1fast-tv/Sources/TelaEquipamentos.swift'), modelo = fonte('ios/p1fast-tv/Sources/ModeloTV.swift'), cer = fonte('ios/p1fast-tv/Sources/Cerebro.swift');
+  const appUsaPorta = (tl, md, cb) => /DiretorEquipamentos\.arrumador = \{ \[weak c\] entrada in c\?\.arrumarPlacas\(entrada\) \}/.test(md)
+    && /p1tv\.invokeMethod\("arrumarPlacas", withArguments: \[entradaJson\]\)/.test(cb)
+    && /let arrumar = Self\.arrumador/.test(tl) && /"anterior": ladosAnt, "escala": Double\(k\)/.test(tl) && /ladosAnt = a\.lados/.test(tl)
+    && /pontosDeFora = \(ind\.contorno \?\? \[\]\)/.test(tl) && /let contorno: \[\[Double\]\]\?/.test(tl)
+    && /\.medirPorCima\("cartao"\)/.test(tl) && /\.medirPorCima\("forcaG"\)/.test(tl) && /\.medirPorCima\("vistas"\)/.test(tl) && /\.medirPorCima\("camadas"\)/.test(tl)
+    && /d\.placas\[it\.id\]/.test(tl) && !/placasTela|func coluna\(/.test(tl);
+  t('app: o diretor pede o lugar das placas à porta do cérebro (ModeloTV liga), com o carro pelo contorno do índice e o que está por cima medido no palco', appUsaPorta(tela, modelo, cer));
+  t('controle: app com a conta própria de colunas (a de antes) REPROVA', !appUsaPorta(tela + '\n    private func coluna(', modelo, cer) && !appUsaPorta(tela, modelo.replace('DiretorEquipamentos.arrumador =', 'let _x ='), cer));
+  // destaque do escolhido: linha grossa e cheia com brilho, alvo 1,45× com anel dourado pulsando, outros esmaecidos (web e app)
+  const webDestaque = (x) => /\.eq-rotulos line\.sel\{stroke-width:2\.8;stroke-dasharray:none;filter:drop-shadow\(0 0 3px rgba\(212,175,55,\.85\)\);\}/.test(x)
+    && /\.eq-rotulos line\.esm\{opacity:\.22;\}/.test(x) && /\.eq-mk\.sel \.p\{animation:eqPulso/.test(x) && /\.eq-mk\.esm\{opacity:\.35;\}/.test(x)
+    && /\.eq-rot\.esm\{opacity:\.5;\}/.test(x) && /\(sel \? ' scale\(1\.45\)' : ''\)/.test(x) && /const apagado = .*, sel = id === est\.sel, esm = temSel && !sel;/.test(x);
+  t('web: o escolhido com linha grossa e brilho, alvo 1,45× com anel pulsando; os outros esmaecem', webDestaque(desenho));
+  t('controle: web sem a linha grossa do escolhido REPROVA', !webDestaque(desenho.replace('line.sel{stroke-width:2.8;', 'line.sel{stroke-width:1;')));
+  const appDestaque = (tl) => /lineWidth: \(sel \? 2\.8 : 1\.25\) \* k/.test(tl) && /\.shadow\(color: sel \? Cor\.ouro\.opacity\(0\.85\) : \.clear/.test(tl)
+    && /temSel && !sel \? 0\.22 : 1/.test(tl) && /temSel && !sel \? 0\.35 : 1/.test(tl) && /temSel && !sel \? 0\.5 : 1/.test(tl)
+    && /\.scaleEffect\(sel \? 1\.45 : 1\)/.test(tl) && /\.scaleEffect\(1 \+ 1\.3 \* f\)\.opacity\(0\.95 \* \(1 - f\)\)/.test(tl)
+    && /let itens = pacote\.itens\.sorted \{ a, b in \(a\.id == d\.sel \? 1 : 0\) < \(b\.id == d\.sel \? 1 : 0\) \}/.test(tl);
+  t('app: o MESMO destaque (linha 2,8 com brilho dourado, alvo 1,45× com anel pulsando, outros .22/.35/.5, escolhido por cima)', appDestaque(tela));
+  t('controle: app sem o alvo maior do escolhido REPROVA', !appDestaque(tela.replace('.scaleEffect(sel ? 1.45 : 1)', '.scaleEffect(1)')));
 }
 
 console.log(`\n${ok} ok, ${fail} falha${fail === 1 ? '' : 's'}`);

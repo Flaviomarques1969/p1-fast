@@ -744,6 +744,13 @@ final class Cerebro {
         return decodificar(Equipamentos.self, p1tv.invokeMethod("equipamentos", withArguments: [agoraMs, v]))
     }
 
+    /// PLACAS da visão EQUIPAMENTOS (22/11): a entrada em texto JSON ({ W, H, carro, evitar, itens, anterior, escala }) →
+    /// { modo, placas, lados } em texto JSON — a MESMA conta da web (web/command-box/placas-equipamentos.js). nil = falhou.
+    func arrumarPlacas(_ entradaJson: String) -> String? {
+        guard let v = p1tv.invokeMethod("arrumarPlacas", withArguments: [entradaJson]), v.isString, let t = v.toString(), t != "null" else { return nil }
+        return t
+    }
+
     func pista() -> Pista? { decodificar(Pista.self, p1tv.invokeMethod("pista", withArguments: [])) }
 
     /// VISÃO GERAL: o pacote dos blocos da TV do navegador, sobre o mesmo snapshot das outras portas.

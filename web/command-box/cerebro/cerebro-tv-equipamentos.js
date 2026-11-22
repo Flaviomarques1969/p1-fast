@@ -15,6 +15,8 @@
 //  - SEM LEITURA   = o equipamento está no carro, mas o canal da TV ainda não tem lugar para o dado dele (diz o que falta).
 // Posições no desenho 3D (onde3d, em metros: x para a frente, y para cima, z para a direita do carro; origem no chão, no
 // meio do entre-eixos) são APROXIMADAS — servem para apontar a peça no desenho, não são medida do carro.
+// 22/11: câmera no alto do para-brisa do lado do piloto e RaceBox no arco da gaiola, pela pista do arrasto dele no Ajustar
+// (21/11 ~00h15: os dois pontos do RaceBox foram para o teto atrás do piloto; a câmera, para o alto do para-brisa).
 // Catraca: tests/node-smoke-tv-equipamentos.mjs.
 // ============================================================================
 
@@ -59,15 +61,15 @@ export const EQUIPAMENTOS = Object.freeze([
   }),
   Object.freeze({
     id: 'gps', nome: 'GPS RaceBox', curto: 'GPS', grupo: 'dados', fonte: 'gps',
-    onde: 'RaceBox no painel, no meio do carro',
+    onde: 'RaceBox no arco da gaiola, atrás da cabeça do piloto',
     caminho: 'RaceBox → notebook → canal ao vivo',
-    onde3d: [[0.55, 0.93, -0.06]],
+    onde3d: [[-0.42, 1.31, -0.05]],
   }),
   Object.freeze({
     id: 'camera', nome: 'Câmera', curto: 'Câmera', grupo: 'dados', fonte: 'video',
-    onde: 'No alto do para-brisa, olhando para a frente',
+    onde: 'No alto do para-brisa, do lado do piloto, olhando para a frente',
     caminho: 'Câmera → notebook → sala de vídeo → TV',
-    onde3d: [[0.22, 1.15, -0.12]],
+    onde3d: [[0.21, 1.20, -0.25]],
   }),
   Object.freeze({
     id: 'freio', nome: 'Freio', curto: 'Freio', grupo: 'pilotagem', fonte: 'amostra',
@@ -139,9 +141,9 @@ export const EQUIPAMENTOS = Object.freeze([
   }),
   Object.freeze({
     id: 'acelerometro', nome: 'Acelerômetro do RaceBox', curto: 'Acelerômetro', grupo: 'dados', fonte: 'g',
-    onde: 'Dentro do RaceBox, no painel',
+    onde: 'Dentro do RaceBox, no arco da gaiola',
     caminho: 'RaceBox → notebook (força G) → canal ao vivo',
-    onde3d: [[0.55, 0.93, 0.06]],
+    onde3d: [[-0.42, 1.31, 0.05]],
   }),
 ]);
 

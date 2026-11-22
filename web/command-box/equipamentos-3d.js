@@ -8,15 +8,24 @@
 //    Clique no ponto do carro ou na lista = a câmera voa até o equipamento e abre o cartão dele.
 //  - Carro SEMPRE em raio-X (Flávio 21/11: «não coloque o desenho sem raio-x [...] vamos usar somente com o raio x»):
 //    a lataria é só contorno (RAIOX em celta-3d.js) e o lugar de cada sensor é um alvo na tela, ligado à placa por uma linha.
-//  - AJUSTAR (Flávio 21/11: «me permita ajustar o ponto onde vai ficar a placa mostrando o sensor e onde será o ponto do
-//    sensor no carro»): arrastar a placa e o ponto. Fonte única = web/command-box/layout-equipamentos.json (o app da Apple TV
-//    leva o MESMO arquivo); o servidor de desenvolvimento grava nele (POST /api/layout-equipamentos); o navegador guarda uma
-//    cópia e vale a mais NOVA (campo em) — o molde é o do Ponto ideal (layout-ponto-ideal.json).
+//  - PLACAS AUTOMÁTICAS (Flávio 22/11: «organizar as placas para em qualquer visão elas não atrapalharem»): a cada quadro
+//    web/command-box/placas-equipamentos.js põe cada placa FORA do carro, no lado mais perto do sensor, sem encostar uma na
+//    outra nem cobrir barra, cartão ou força G — a MESMA conta do app da Apple TV. Placa não se arrasta mais (a placa presa
+//    num ponto do espaço caía em cima do carro nas outras visões).
+//  - CLIQUE NA PLACA (22/11: «quando clicar na placa, ativa, deixa mais forte a linha e a bolinha onde está»): escolhe o
+//    equipamento sem mexer a câmera; a linha engrossa, o alvo cresce com anel dourado e os outros esmaecem. Na lista da
+//    direita o clique continua levando a câmera até ele.
+//  - AJUSTAR (Flávio 21/11: «[...] onde será o ponto do sensor no carro»): arrastar o ALVO do sensor. Ele cai na peça de
+//    dentro do carro que está sob o dedo (motor, painel, gaiola, roda…), nunca na lataria; sem peça, fica na mesma
+//    profundidade (22/11: o alvo solto na lataria ia para o teto nas outras visões). Fonte única =
+//    web/command-box/layout-equipamentos.json (o app da Apple TV leva o MESMO arquivo); o servidor de desenvolvimento grava
+//    nele (POST /api/layout-equipamentos); o navegador guarda uma cópia e vale a mais NOVA (campo em).
 //  - Movimento ao vivo SÓ com dado: rodas giram com a velocidade do GPS; carroceria inclina e o ponto da força G anda
 //    no chão com o acelerômetro do RaceBox. Sem dado = parado.
 // ============================================================================
 import { criarCelta, MEDIDAS as CELTA } from './celta-3d.js';
 import { kmhParaMs } from '../cockpit/velocidade.js';
+import { arrumarPlacas } from './placas-equipamentos.js';
 
 export const CORES = Object.freeze({ ok: 0x6bcf6b, parado: 0xffb347, aguardando: 0x9aa3ad, fora: 0x565c66 });   // também do app da Apple TV
 const CSS_COR = { ok: '#6BCF6B', parado: '#FFB347', aguardando: 'rgba(245,240,224,.62)', fora: 'rgba(245,240,224,.30)' };
@@ -141,8 +150,19 @@ const ESTILO = `
 .eq-mk.aj .h{stroke:rgba(212,175,55,.55);stroke-width:1;stroke-dasharray:2 3;}
 .eq-mk.arr .a{stroke:#F0DCA0;stroke-width:2.6;}
 .eq-rot.est-fora{opacity:.62;} .eq-rot.est-parado{border-color:rgba(255,179,71,.55);}
-.eq-rot.aj{cursor:move;border-style:dashed;border-color:rgba(212,175,55,.45);}
-.eq-rot.arr{border-color:#D4AF37;box-shadow:0 0 0 1px rgba(212,175,55,.45),0 8px 22px rgba(0,0,0,.5);}
+.eq-rot:hover{border-color:rgba(212,175,55,.55);}
+/* escolhido (22/11): linha grossa e cheia com brilho dourado, alvo maior com anel dourado pulsando; os outros esmaecem */
+.eq-rotulos line.sel{stroke-width:2.8;stroke-dasharray:none;filter:drop-shadow(0 0 3px rgba(212,175,55,.85));}
+.eq-rotulos line.sel.est-ok{stroke:#6BCF6B;} .eq-rotulos line.sel.est-parado{stroke:#FFB347;}
+.eq-rotulos line.sel.est-aguardando{stroke:rgba(245,240,224,.92);} .eq-rotulos line.sel.est-fora{stroke:rgba(245,240,224,.72);}
+.eq-rotulos line.esm{opacity:.22;}
+.eq-mk .p{fill:none;stroke:#D4AF37;stroke-width:1.6;opacity:0;transform-box:fill-box;transform-origin:center;}
+.eq-mk.sel .h{fill:rgba(3,5,9,.78);} .eq-mk.sel .n{fill:#F0DCA0;}
+.eq-mk.sel .p{animation:eqPulso 1.5s ease-out infinite;}
+@keyframes eqPulso{0%{opacity:.95;transform:scale(1);}100%{opacity:0;transform:scale(2.3);}}
+.eq-mk.esm{opacity:.35;}
+.eq-rot.sel{z-index:2;background:rgba(10,12,18,.94);}
+.eq-rot.esm{opacity:.5;}
 .eq-palco.ajustando canvas{cursor:crosshair;}
 .eq-barra .sep{width:1px;align-self:stretch;margin:3px 3px;background:rgba(245,240,224,.12);}
 .eq-barra button[data-eq-ajustar][aria-pressed=true]{color:#02030A;background:#D4AF37;box-shadow:none;}
@@ -291,9 +311,9 @@ function montar(THREE, win) {
     '<span class="sep"></span><button type="button" data-eq-ajustar aria-pressed="false">Ajustar</button></div>' +
     '<div class="eq-rotulos" data-eq-rotulos><svg data-eq-linhas></svg></div>' +
     '<div class="eq-card" data-eq-card hidden></div>' +
-    '<div class="eq-ajuste" data-eq-ajuste hidden><div class="txt"><span><b>AJUSTAR</b> &nbsp;arraste a placa ou o alvo do sensor · arraste o fundo para girar</span>' +
-    '<span class="st" data-eq-aj-st>O que você soltar fica gravado e vale também no app da Apple TV.</span></div>' +
-    '<button type="button" data-eq-aj="placas">Placas automáticas</button><button type="button" data-eq-aj="pontos">Pontos do desenho</button>' +
+    '<div class="eq-ajuste" data-eq-ajuste hidden><div class="txt"><span><b>AJUSTAR</b> &nbsp;arraste o alvo do sensor até a peça dele · arraste o fundo para girar</span>' +
+    '<span class="st" data-eq-aj-st>As placas se arrumam sozinhas. O alvo que você soltar fica gravado e vale também no app da Apple TV.</span></div>' +
+    '<button type="button" data-eq-aj="pontos">Pontos do desenho</button>' +
     '<button type="button" data-eq-aj="pronto">Pronto</button></div>' +
     '<div class="eq-dica" data-eq-dica>Arraste para girar · role para aproximar · clique num ponto para ver o equipamento</div>' +
     '<div class="eq-g" data-eq-g hidden></div>' +
@@ -369,8 +389,8 @@ function montar(THREE, win) {
   noNome.center.set(-0.12, 0.5); noNome.scale.set(1.0, 0.125, 1); noGrupo.add(noNome);
 
   // ── posições ajustadas por ele (fonte única: web/command-box/layout-equipamentos.json) ──
-  // pontos[id] = os pontos do sensor no carro; placas[id] = onde a placa fica, os dois em metros no espaço do carro
-  // (x para a frente, y para cima, z para a direita), então valem em qualquer câmera e no app da Apple TV.
+  // pontos[id] = os pontos do sensor no carro, em metros no espaço do carro (x para a frente, y para cima, z para a direita),
+  // então valem em qualquer câmera e no app da Apple TV. placas{} fica no formato, mas não vale mais (22/11: placas automáticas).
   const LAY_LS = 'p1fast.equipamentos.layout', LAY_API = '/api/layout-equipamentos';
   let lay = layoutVazio();
   try { const l = layoutValido(JSON.parse(win.localStorage.getItem(LAY_LS))); if (l) lay = l; } catch (e) { /* sem cópia */ }
@@ -381,7 +401,7 @@ function montar(THREE, win) {
   }).catch(() => {});
   let salvoTxt = '';
   function salvarLayout() {
-    lay.em = new Date().toISOString();
+    lay.em = new Date().toISOString(); lay.placas = {};
     try { win.localStorage.setItem(LAY_LS, JSON.stringify(lay)); } catch (e) { /* cheio */ }
     salvoTxt = 'Gravando…'; pintarAjuste();
     const ok = () => { salvoTxt = 'Gravado no arquivo das posições — o app da Apple TV leva na próxima instalação.'; pintarAjuste(); };
@@ -428,7 +448,7 @@ function montar(THREE, win) {
         pontosGrupo.add(brilho);
         p.marcas.push({ brilho });
         const g = doc.createElementNS(NS, 'g'); g.setAttribute('class', 'eq-mk'); g.setAttribute('data-eq-mk', it.id);
-        g.innerHTML = '<circle class="h" r="11"></circle><circle class="a" r="6.5"></circle><circle class="n" r="2.6"></circle>';
+        g.innerHTML = '<circle class="p" r="6.5"></circle><circle class="h" r="11"></circle><circle class="a" r="6.5"></circle><circle class="n" r="2.6"></circle>';
         alvosG.appendChild(g); p.mk.push(g);
         const ln = doc.createElementNS(NS, 'line'); linhasG.appendChild(ln); p.lns.push(ln);
       }
@@ -500,9 +520,9 @@ function montar(THREE, win) {
   }
 
   // ── interação ──
-  function selecionar(id) {
+  function selecionar(id, voar = true) {
     est.sel = est.sel === id ? null : id;
-    if (est.sel) focar(est.sel);
+    if (est.sel && voar) focar(est.sel);
     est.ultimoLista = ''; est.ultimoCard = '';
     pintarHtml();
   }
@@ -521,7 +541,6 @@ function montar(THREE, win) {
       ev.stopPropagation();
       const k = ba.getAttribute('data-eq-aj');
       if (k === 'pronto') ajustar(false);
-      else if (k === 'placas') { lay.placas = {}; salvarLayout(); }
       else if (k === 'pontos') { lay.pontos = {}; aplicarLayout(); salvarLayout(); }
       return;
     }
@@ -530,7 +549,8 @@ function montar(THREE, win) {
     if (bf) { ev.stopPropagation(); const f = bf.getAttribute('data-eq-filtro'); est.filtro = est.filtro === f ? null : f; est.ultimoLista = ''; est.ultimoCab = ''; pintarHtml(); return; }
     if (ev.target.closest('[data-eq-fechar]')) { ev.stopPropagation(); est.sel = null; est.ultimoLista = ''; est.ultimoCard = ''; pintarHtml(); return; }
     const bi = ev.target.closest('[data-eq-item]');
-    if (bi) { ev.stopPropagation(); selecionar(bi.getAttribute('data-eq-item')); }
+    // placa no palco = destaca onde está (sem voo); item da lista = leva a câmera até ele
+    if (bi) { ev.stopPropagation(); selecionar(bi.getAttribute('data-eq-item'), !bi.classList.contains('eq-rot')); }
   });
   // coordenadas do palco (a TV pode estar em escala: o palco tem clientWidth × clientHeight)
   function noPalco(ev) {
@@ -553,7 +573,7 @@ function montar(THREE, win) {
     if (mov > 5) { est.vista = null; pintarBotoes(); return; }
     if (est.ajustar) return;
     const a = alvoMaisPerto(noPalco(ev), 26);
-    if (a) selecionar(a.id);
+    if (a) selecionar(a.id, false);
   });
   ctl.addEventListener('start', () => { voo = null; });
 
@@ -561,11 +581,11 @@ function montar(THREE, win) {
   // O alvo cai na peça que está sob o dedo (motor, painel, banco, roda…); sem peça, na lataria; sem nada, fica na mesma
   // distância da câmera. A placa fica no plano de frente para a câmera que passa pelo sensor dela.
   const ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
-  const lataria = [], pecasAlvo = [];
-  celta.grupo.traverse((o) => {
-    if (!o.isMesh || o.material === celta.materiais.casca) return;
-    if (Array.isArray(o.material)) lataria.push(o); else pecasAlvo.push(o);
-  });
+  // peças onde o alvo pode cair: as de DENTRO do carro e as rodas (nunca a lataria, o vidro nem as peças de fora)
+  const pecasAlvo = [];
+  for (const g of [celta.pecas.interior, celta.pecas.equipamentos, celta.pecas.motor, celta.pecas.suspensao, ...celta.rodas.map((r) => r.g)]) {
+    if (g) g.traverse((o) => { if (o.isMesh) pecasAlvo.push(o); });
+  }
   function raioDaTela(m) {
     ndc.set((m.x / palco.clientWidth) * 2 - 1, -((m.y / palco.clientHeight) * 2 - 1));
     ray.setFromCamera(ndc, cam);
@@ -580,7 +600,7 @@ function montar(THREE, win) {
   }
   function pontoNoCarro(m, atual) {
     raioDaTela(m);
-    const h = ray.intersectObjects(pecasAlvo, false)[0] || ray.intersectObjects(lataria, false)[0];
+    const h = ray.intersectObjects(pecasAlvo, false)[0];
     return h ? celta.corpo.worldToLocal(h.point.clone()) : noPlanoDaCamera(m, atual);
   }
   function ajustar(liga) {
@@ -603,15 +623,9 @@ function montar(THREE, win) {
   palco.addEventListener('pointerdown', (ev) => {
     if (!est.ajustar || ev.button !== 0) return;
     const m = noPalco(ev);
-    const rot = ev.target.closest('.eq-rot');
-    if (rot) {
-      const id = rot.getAttribute('data-eq-item'), p = pontos[id]; if (!p) return;
-      const r = p.posRot || { x: 0, y: 0 };
-      est.arr = { tipo: 'placa', id, ox: m.x - r.x, oy: m.y - r.y, x: r.x, y: r.y, x0: m.x, y0: m.y, moveu: false, ptr: ev.pointerId };
-    } else if (ev.target === ren.domElement) {
-      const a = alvoMaisPerto(m, 18); if (!a) return;
-      est.arr = { tipo: 'ponto', id: a.id, k: a.k, x0: m.x, y0: m.y, moveu: false, ptr: ev.pointerId };
-    } else return;
+    if (ev.target !== ren.domElement) return;
+    const a = alvoMaisPerto(m, 18); if (!a) return;
+    est.arr = { tipo: 'ponto', id: a.id, k: a.k, x0: m.x, y0: m.y, moveu: false, ptr: ev.pointerId };
     ctl.enabled = false;
     ev.stopPropagation(); ev.preventDefault();
   }, true);
@@ -620,11 +634,8 @@ function montar(THREE, win) {
     const m = noPalco(ev);
     if (!a.moveu && Math.hypot(m.x - a.x0, m.y - a.y0) < 4) return;
     a.moveu = true;
-    if (a.tipo === 'placa') { a.x = m.x - a.ox; a.y = m.y - a.oy; }
-    else {
-      const p = pontos[a.id], v = pontoNoCarro(m, p.pts[a.k]);
-      if (v) { p.pts[a.k].copy(v); p.marcas[a.k].brilho.position.copy(v); }
-    }
+    const p = pontos[a.id], v = pontoNoCarro(m, p.pts[a.k]);
+    if (v) { p.pts[a.k].copy(v); p.marcas[a.k].brilho.position.copy(v); }
     ev.preventDefault();
   });
   win.addEventListener('pointerup', (ev) => {
@@ -632,22 +643,9 @@ function montar(THREE, win) {
     ctl.enabled = true;
     if (!a.moveu) { est.arr = null; return; }
     semClique = true; win.setTimeout(() => { semClique = false; }, 0);   // o soltar não vira clique de escolher
-    if (a.tipo === 'ponto') {
-      const p = pontos[a.id];
-      lay.pontos[a.id] = p.pts.map((v) => [r3(v.x), r3(v.y), r3(v.z)]);
-      if (est.pacote) refazerFluxo(est.pacote);
-    } else {
-      // congela TODAS as placas de agora (senão as automáticas se rearrumam em volta da que ele soltou) e aplica o arrasto
-      for (const id of Object.keys(pontos)) {
-        const p = pontos[id];
-        if (id === a.id || lay.placas[id] || !p.posRot || p.rot.style.display === 'none') continue;
-        const c = noPlanoDaCamera({ x: p.posRot.x + p.posRot.w / 2, y: p.posRot.y + p.posRot.h / 2 }, p.pts[0]);
-        if (c) lay.placas[id] = [r3(c.x), r3(c.y), r3(c.z)];
-      }
-      const p = pontos[a.id], w = p.posRot ? p.posRot.w : 120, h = p.posRot ? p.posRot.h : 30;
-      const c = noPlanoDaCamera({ x: a.x + w / 2, y: a.y + h / 2 }, p.pts[0]);
-      if (c) lay.placas[a.id] = [r3(c.x), r3(c.y), r3(c.z)];
-    }
+    const p = pontos[a.id];
+    lay.pontos[a.id] = p.pts.map((v) => [r3(v.x), r3(v.y), r3(v.z)]);
+    if (est.pacote) refazerFluxo(est.pacote);
     est.arr = null;
     salvarLayout();
   });
@@ -705,70 +703,89 @@ function montar(THREE, win) {
     if (h !== est.ultimoCard) { card.innerHTML = h; card.hidden = !h; dica.hidden = !!h || est.ajustar; est.ultimoCard = h; }
   }
 
-  // ── placas: em duas colunas, uma de cada lado do carro (21/11: soltas sobre o desenho elas se encavalavam), MENOS as que
-  // ele colocou à mão (lay.placas: um ponto no espaço do carro, a placa centrada nele). Cada coluna fica encostada no
-  // contorno do carro na tela (caixa do carro projetada), em ordem de altura do ponto; a linha liga o alvo à borda da placa.
-  // A coluna da esquerda para acima do cartão; a da direita, acima da força G. O ALVO de cada sensor aparece sempre.
-  const caixaCarro = new THREE.Box3().setFromObject(celta.grupo);
-  const cantos = [];
-  for (const x of [caixaCarro.min.x, caixaCarro.max.x]) for (const y of [caixaCarro.min.y, caixaCarro.max.y]) for (const z of [caixaCarro.min.z, caixaCarro.max.z]) cantos.push(new THREE.Vector3(x, y, z));
-  const tmpC = new THREE.Vector3(), tmpP = new THREE.Vector3();
-  function contornoNaTela() {
-    let a = Infinity, b = -Infinity;
-    for (const c of cantos) { tmpC.copy(c).project(cam); if (tmpC.z > 1) continue; const x = (tmpC.x + 1) / 2 * palco.clientWidth; a = Math.min(a, x); b = Math.max(b, x); }
-    return isFinite(a) ? { esq: a, dir: b } : { esq: palco.clientWidth * 0.3, dir: palco.clientWidth * 0.7 };
+  // ── placas (22/11): a conta é de web/command-box/placas-equipamentos.js — FORA do carro, no lado mais perto do sensor, sem
+  // encostar uma na outra nem cobrir barra, cartão, dica, força G ou o nó do canal (a mesma conta do app da Apple TV). O carro
+  // na tela = o retângulo do contorno dele (celta.contorno) projetado. A placa desliza até o lugar novo (sem salto). O ALVO de
+  // cada sensor aparece sempre, ligado à placa por uma linha na cor do status; o escolhido fica forte e os outros esmaecem.
+  const contorno = celta.contorno.map((q) => new THREE.Vector3(q[0], q[1], q[2]));
+  const tmpC = new THREE.Vector3(), direitaCam = new THREE.Vector3();
+  function carroNaTela(W, H) {
+    let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+    for (const c of contorno) {
+      tmpC.copy(c); celta.grupo.localToWorld(tmpC); tmpC.project(cam);
+      if (tmpC.z > 1 || tmpC.z < -1) return { x0: 0, y0: 0, x1: W, y1: H };   // parte do carro atrás da câmera: ele enche a tela
+      const x = (tmpC.x + 1) / 2 * W, y = (1 - tmpC.y) / 2 * H;
+      if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y;
+    }
+    return { x0, y0, x1, y1 };
   }
-  const MARGEM = 14, FOLGA = 26, VAO = 6, TOPO = 60;
+  // o nó «canal ao vivo» e o nome dele (à direita do nó, 1 m de largura no desenho)
+  function canalNaTela(W, H) {
+    tmpC.copy(NO).project(cam); if (tmpC.z > 1 || tmpC.z < -1) return null;
+    const x = (tmpC.x + 1) / 2 * W, y = (1 - tmpC.y) / 2 * H;
+    direitaCam.setFromMatrixColumn(cam.matrixWorld, 0).add(NO).project(cam);
+    const px = Math.abs((direitaCam.x + 1) / 2 * W - x);
+    return { x0: x - 0.12 * px - 8, y0: y - 0.1 * px - 8, x1: x + 1.15 * px, y1: y + 0.1 * px + 8 };
+  }
+  // o que já está no palco por cima do 3D (posição dentro do palco; a barra do Ajustar é centrada por translate(-50%))
+  const retEl = (el, centrado) => (!el || el.hidden || !el.offsetWidth ? null
+    : { x0: el.offsetLeft - (centrado ? el.offsetWidth / 2 : 0), y0: el.offsetTop, x1: el.offsetLeft - (centrado ? el.offsetWidth / 2 : 0) + el.offsetWidth, y1: el.offsetTop + el.offsetHeight });
+  const barraVistas = $('[data-eq-vistas]'), barraCamadas = $('[data-eq-camadas]');
   const attr = (el, k, v) => { if (el.getAttribute(k) !== v) el.setAttribute(k, v); };
   function linha(ln, s, x2, y2, cls) {
     attr(ln, 'visibility', 'visible'); attr(ln, 'class', cls);
     attr(ln, 'x1', s.x.toFixed(1)); attr(ln, 'y1', s.y.toFixed(1)); attr(ln, 'x2', x2.toFixed(1)); attr(ln, 'y2', y2.toFixed(1));
   }
-  function pintarRotulos() {
-    const mostrar = est.camadas.rotulos, W = palco.clientWidth, H = palco.clientHeight;
-    const vis = [], fixos = [];
+  function esconder(p) { p.rot.style.display = 'none'; p.posRot = null; p.lns.forEach((ln) => attr(ln, 'visibility', 'hidden')); }
+  const desliza = {};
+  let ladosAnt = {}, arranjo = null, selNoTopo = null;
+  function pintarRotulos(dt) {
+    const mostrar = est.camadas.rotulos, W = palco.clientWidth, H = palco.clientHeight, temSel = !!est.sel;
+    const itens = [], porId = {};
     for (const id of Object.keys(pontos)) {
       const p = pontos[id], it = est.pacote && est.pacote.itens.find((x) => x.id === id);
       if (!it) continue;
-      const apagado = !!(est.filtro && est.filtro !== it.estado);
-      // alvos (sempre, um por ponto do sensor)
+      const apagado = !!(est.filtro && est.filtro !== it.estado), sel = id === est.sel, esm = temSel && !sel;
+      // alvos (sempre, um por ponto do sensor); o do escolhido cresce, com anel dourado pulsando
       p.sTela = p.pts.map((v) => telaDe(v));
       p.mk.forEach((g, k) => {
         const s = p.sTela[k];
         if (!s || s.x < -20 || s.y < -20 || s.x > W + 20 || s.y > H + 20) { attr(g, 'visibility', 'hidden'); return; }
         attr(g, 'visibility', 'visible');
-        attr(g, 'transform', 'translate(' + s.x.toFixed(1) + ' ' + s.y.toFixed(1) + ')');
-        const arr = est.arr && est.arr.tipo === 'ponto' && est.arr.id === id && est.arr.k === k;
-        attr(g, 'class', 'eq-mk est-' + it.estado + (id === est.sel ? ' sel' : '') + (apagado ? ' apagado' : '') + (est.ajustar ? ' aj' : '') + (arr ? ' arr' : ''));
+        attr(g, 'transform', 'translate(' + s.x.toFixed(1) + ' ' + s.y.toFixed(1) + ')' + (sel ? ' scale(1.45)' : ''));
+        const arr = est.arr && est.arr.id === id && est.arr.k === k;
+        attr(g, 'class', 'eq-mk est-' + it.estado + (sel ? ' sel' : esm ? ' esm' : '') + (apagado ? ' apagado' : '') + (est.ajustar ? ' aj' : '') + (arr ? ' arr' : ''));
       });
-      const s = mostrar || id === est.sel || est.ajustar ? p.sTela[0] : null;
-      if (!s || s.x < -40 || s.y < -40 || s.x > W + 40 || s.y > H + 40) {
-        p.rot.style.display = 'none'; p.posRot = null; p.lns.forEach((ln) => attr(ln, 'visibility', 'hidden')); continue;
-      }
+      if (!(mostrar || sel || est.ajustar)) { esconder(p); continue; }
       const html = '<i class="d est-' + it.estado + '"></i><span><b>' + esc(it.curto) + '</b><em class="est-' + it.estado + '">' + esc(NOME_ESTADO[it.estado]) + '</em></span>';
       if (html !== p.rotHtml) { p.rot.innerHTML = html; p.rotHtml = html; }
       p.rot.style.display = '';
-      const arrPlaca = est.arr && est.arr.tipo === 'placa' && est.arr.id === id;
-      const cls = 'eq-rot est-' + it.estado + (id === est.sel ? ' sel' : '') + (apagado ? ' apagado' : '') + (est.ajustar ? ' aj' : '') + (arrPlaca ? ' arr' : '');
+      const cls = 'eq-rot est-' + it.estado + (sel ? ' sel' : esm ? ' esm' : '') + (apagado ? ' apagado' : '');
       if (cls !== p.rotCls) { p.rot.className = cls; p.rotCls = cls; }
-      const v = { p, s, w: p.rot.offsetWidth || 120, h: p.rot.offsetHeight || 30, cl: 'est-' + it.estado + (apagado ? ' apagado' : '') };
-      if (arrPlaca && est.arr.moveu) fixos.push(Object.assign(v, { x: est.arr.x, y: est.arr.y }));
-      else if (lay.placas[id]) {
-        const q = lay.placas[id], a = telaDe(tmpP.set(q[0], q[1], q[2]));
-        if (!a) { p.rot.style.display = 'none'; p.posRot = null; p.lns.forEach((ln) => attr(ln, 'visibility', 'hidden')); continue; }
-        fixos.push(Object.assign(v, { x: a.x - v.w / 2, y: a.y - v.h / 2 }));
-      } else vis.push(v);
+      const v = { p, w: p.rot.offsetWidth || 120, h: p.rot.offsetHeight || 30, cl: 'est-' + it.estado + (apagado ? ' apagado' : '') + (sel ? ' sel' : esm ? ' esm' : '') };
+      porId[id] = v;
+      itens.push({ id, alvos: p.sTela, w: v.w, h: v.h });
     }
-    const ctr = contornoNaTela(), meio = (ctr.esq + ctr.dir) / 2;
-    vis.sort((a, b) => a.s.x - b.s.x);
-    const esq = vis.filter((v) => v.s.x < meio), dir = vis.filter((v) => v.s.x >= meio);
-    while (esq.length - dir.length > 2) dir.unshift(esq.pop());
-    while (dir.length - esq.length > 2) esq.push(dir.shift());
-    const fundoEsq = card.hidden ? H - 34 : H - card.offsetHeight - 24;
-    const fundoDir = gEl.hidden ? H - 10 : H - gEl.offsetHeight - 22;
-    coluna(esq, true, ctr.esq - FOLGA, fundoEsq, W);
-    coluna(dir, false, ctr.dir + FOLGA, fundoDir, W);
-    for (const v of fixos) colocar(v, v.x, v.y);
+    const evitar = [retEl(barraVistas), retEl(barraCamadas), retEl(card), retEl(dica), retEl(gEl), retEl(ajusteEl, true),
+      canalNaTela(W, H)].filter(Boolean);
+    const carro = carroNaTela(W, H);
+    const r = arrumarPlacas({ W, H, carro, evitar, itens, anterior: ladosAnt });
+    ladosAnt = r.lados; arranjo = { modo: r.modo, carro, evitar, placas: r.placas };
+    const f = Math.min(1, (dt || 0.016) * 12);
+    for (const id of Object.keys(porId)) {
+      const v = porId[id], q = r.placas[id];
+      if (!q) { esconder(v.p); continue; }
+      let d = desliza[id];
+      if (!d || !v.p.posRot) d = desliza[id] = { x: q.x, y: q.y };   // apareceu agora: nasce no lugar
+      else { d.x += (q.x - d.x) * f; d.y += (q.y - d.y) * f; if (Math.abs(q.x - d.x) < 0.3 && Math.abs(q.y - d.y) < 0.3) { d.x = q.x; d.y = q.y; } }
+      colocar(v, d.x, d.y);
+    }
+    // o escolhido por cima: a linha e o alvo dele vão para o fim do desenho
+    if (est.sel !== selNoTopo) {
+      selNoTopo = est.sel;
+      const p = est.sel && pontos[est.sel];
+      if (p) { p.lns.forEach((ln) => linhasG.appendChild(ln)); p.mk.forEach((g) => alvosG.appendChild(g)); }
+    }
   }
   // põe a placa em (x, y) e liga cada alvo do sensor ao ponto mais perto da borda dela
   function colocar(v, x, y) {
@@ -781,19 +798,6 @@ function montar(THREE, win) {
       if (Math.hypot(bx - s.x, by - s.y) < 12) { attr(ln, 'visibility', 'hidden'); return; }
       linha(ln, s, bx, by, v.cl);
     });
-  }
-  function coluna(lista, aEsquerda, borda, fundo, W) {
-    if (!lista.length) return;
-    lista.sort((a, b) => a.s.y - b.s.y);
-    const larg = Math.max(...lista.map((v) => v.w));
-    // a coluna encosta no carro; se não couber entre o carro e a borda do palco, vai para a borda (passa por cima do carro)
-    const xCol = aEsquerda ? Math.max(MARGEM, Math.min(borda - larg, W * 0.5 - larg)) : Math.min(W - MARGEM - larg, Math.max(borda, W * 0.5));
-    let y = TOPO;
-    const ys = lista.map((v) => { const d = Math.max(v.s.y - v.h / 2, y); y = d + v.h + VAO; return d; });
-    let lim = fundo;
-    for (let i = lista.length - 1; i >= 0; i--) { if (ys[i] + lista[i].h > lim) ys[i] = lim - lista[i].h; lim = ys[i] - VAO; }
-    for (let i = 0; i < lista.length; i++) if (ys[i] < TOPO) ys[i] = TOPO + i * (lista[i].h + VAO);
-    lista.forEach((v, i) => colocar(v, aEsquerda ? xCol + larg - v.w : xCol, ys[i]));
   }
 
   // ── laço de desenho ──
@@ -886,7 +890,7 @@ function montar(THREE, win) {
     }
     noNucleo.rotation.y += dt * 0.8; noBrilho.scale.setScalar(0.5 + 0.12 * pulso);
     ren.render(cena, cam);
-    pintarRotulos();
+    pintarRotulos(dt);
   }
 
   function mostrar(painel, pacote) {
@@ -914,6 +918,8 @@ function montar(THREE, win) {
     /** Para as provas: onde cada alvo e cada placa caem na tela agora (pixels do palco). */
     tela: () => Object.fromEntries(Object.keys(pontos).map((id) => [id, { alvos: (pontos[id].sTela || []).map((q) => (q ? [Math.round(q.x), Math.round(q.y)] : null)),
       placa: pontos[id].posRot ? [Math.round(pontos[id].posRot.x), Math.round(pontos[id].posRot.y), Math.round(pontos[id].posRot.w), Math.round(pontos[id].posRot.h)] : null }])),
+    /** Para as provas: o último arranjo das placas (modo, carro na tela, o que se evitou e o lugar-alvo de cada placa). */
+    arranjo: () => (arranjo ? JSON.parse(JSON.stringify(arranjo)) : null),
   };
 }
 

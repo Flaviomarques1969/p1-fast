@@ -30,6 +30,7 @@ import { VISOES, criarFreadasDaSessao, criarFrenagemDaSessao, criarPontoIdealDaS
 import { curvaInteiraDoPacote, curvaComVolta } from '../../../web/command-box/cerebro/cerebro-curva-inteira.js';
 // EQUIPAMENTOS (21/11/2026): status de cada equipamento instalado no Celta — a MESMA casa da TV do navegador
 import { pacoteEquipamentos, criarLeitorEquipamentos } from '../../../web/command-box/cerebro/cerebro-tv-equipamentos.js';
+import { arrumarPlacas } from '../../../web/command-box/placas-equipamentos.js';
 // PLAY DA CURVA (11/11, Flávio ~11h27: «não é replay, é um play [...] 50 metros antes do ponto de entrada até 50 metros depois
 // do ponto de saída»): a MESMA conta da TV do navegador (playDoTrecho), sobre a MESMA página e o MESMO pacote da Curva inteira
 import { playDoTrecho } from '../../../web/command-box/cerebro/cerebro-curva-play.js';
@@ -389,6 +390,13 @@ globalThis.P1TV = {
   equipamentos(agoraMs, videoJson) {
     let video = null; try { video = JSON.parse(videoJson || 'null'); } catch { video = null; }
     return JSON.stringify(pacoteEquipamentos({ snap: cerebro.snapshot(agoraMs), amostras: leitorEq.estado(), video, agoraMs, replay: false }));
+  },
+  /** PLACAS da visão EQUIPAMENTOS (22/11): onde cada placa fica na tela — a MESMA conta da TV do navegador
+   *  (web/command-box/placas-equipamentos.js). entradaJson = { W, H, carro, evitar, itens, anterior, escala } em texto JSON;
+   *  devolve { modo, placas, lados } em texto JSON ("null" se a entrada não for JSON). */
+  arrumarPlacas(entradaJson) {
+    let e; try { e = JSON.parse(entradaJson); } catch { return 'null'; }
+    return JSON.stringify(arrumarPlacas(e || {}));
   },
   /** Visão SUSPENSÃO em texto JSON (pacoteSuspensao de cerebro-tv-visoes.js). */
   suspensao(agoraMs) { return JSON.stringify(pacoteSuspensao(cerebro.snapshot(agoraMs))); },

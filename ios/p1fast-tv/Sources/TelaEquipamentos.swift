@@ -6,7 +6,10 @@
 // Resources/celta/celta-3d.json + .bin, gerados por tools/exportar-celta.mjs do MESMO web/command-box/celta-3d.js; câmeras,
 // camadas, cores e medidas do desenho também saem de lá (web/command-box/equipamentos-3d.js: VISTAS, CAMADAS, CORES, DESENHO).
 // O desenho segue a tela do navegador (equipamentos-3d.js): pontos de status que pulsam, linhas do caminho do dado até o
-// «canal ao vivo», força G no chão, raio-X, rótulos em duas colunas, lista à direita e cartão do equipamento escolhido.
+// «canal ao vivo», força G no chão, raio-X, placas em volta do carro, lista à direita e cartão do equipamento escolhido.
+// Placas (22/11, «organizar as placas para em qualquer visão elas não atrapalharem»): a conta é a MESMA da web
+// (web/command-box/placas-equipamentos.js), chamada pela porta P1TV.arrumarPlacas do cérebro empacotado; o carro na tela
+// sai do contorno do índice (celta.contorno). Escolher um equipamento deixa a linha e o alvo dele fortes e esmaece os outros.
 // Movimento SÓ com dado: as rodas giram e o ponto da força G deixa rastro só enquanto o ponto do GPS anda (tPonto).
 // No controle remoto: botões de vista e de camada em cima do carro, lista à direita (apertar = a câmera voa até o equipamento).
 
@@ -50,18 +53,21 @@ struct IndiceCelta: Decodable {
     let nomeEstado: [String: String]
     let desenho: Desenho
     let raioX: RaioX
+    /// 22/11: os pontos de FORA do carro (celta.contorno da web, espaço do grupo) — projetados, dão o retângulo do carro na tela.
+    let contorno: [[Double]]?
 }
 
-/// Posições que ele ajustou na TV web (modo AJUSTAR, 21/11) — o MESMO arquivo web/command-box/layout-equipamentos.json,
+/// Pontos que ele ajustou na TV web (modo AJUSTAR, 21/11) — o MESMO arquivo web/command-box/layout-equipamentos.json,
 /// levado como recurso (project.yml). Metros no espaço do carro. Sem arquivo ou fora do formato = desenho original.
+/// 22/11: as PLACAS não vêm mais daqui (placa fixa no espaço do carro caía em cima dele nas outras vistas): a posição de cada
+/// placa é a conta automática (P1TV.arrumarPlacas); a chave «placas» do arquivo é ignorada.
 struct LayoutEquipamentos: Decodable {
     let pontos: [String: [[Double]]]
-    let placas: [String: [Double]]
     static func carregar() -> LayoutEquipamentos? {
         guard let u = Bundle.main.url(forResource: "layout-equipamentos", withExtension: "json"),
               let l = try? JSONDecoder().decode(LayoutEquipamentos.self, from: Data(contentsOf: u)) else { return nil }
         let xyz = { (v: [Double]) in v.count == 3 && v.allSatisfy { $0.isFinite && abs($0) <= 6 } }
-        guard l.pontos.values.allSatisfy({ !$0.isEmpty && $0.count <= 8 && $0.allSatisfy(xyz) }), l.placas.values.allSatisfy(xyz) else { return nil }
+        guard l.pontos.values.allSatisfy({ !$0.isEmpty && $0.count <= 8 && $0.allSatisfy(xyz) }) else { return nil }
         return l
     }
 }
@@ -92,8 +98,8 @@ final class DiretorEquipamentos: ObservableObject {
 
     // o que a tela SwiftUI desenha por cima do 3D
     @Published private(set) var projetados: [String: [CGPoint?]] = [:]   // cada ponto de cada equipamento, em pontos da vista 3D
-    @Published private(set) var placasTela: [String: CGPoint] = [:]       // centro das placas que ele colocou à mão (layout)
-    @Published private(set) var contorno: (esq: CGFloat, dir: CGFloat)? = nil
+    /// onde cada placa está agora (pontos da vista 3D), já deslizando até o lugar da conta (22/11)
+    @Published private(set) var placas: [String: CGRect] = [:]
     @Published private(set) var sel: String?
     @Published private(set) var filtro: String?
     @Published private(set) var vista: String? = "3d"
@@ -112,7 +118,18 @@ final class DiretorEquipamentos: ObservableObject {
     private var casca: [SCNNode] = []
     private var nosPorMaterial: [String: [SCNNode]] = [:]
     private let layout = LayoutEquipamentos.carregar()
-    private var cantos: [SCNVector3] = []
+    /// pontos de FORA do carro (índice: contorno; sem ele, os 8 cantos da caixa) — o carro na tela
+    private var pontosDeFora: [SCNVector3] = []
+
+    // placas (22/11): a conta é do cérebro (P1TV.arrumarPlacas = web/command-box/placas-equipamentos.js); o ModeloTV liga
+    // `arrumador` quando o cérebro sobe. A tela informa o tamanho do palco, a escala e o que a placa não pode cobrir.
+    static var arrumador: ((String) -> String?)?
+    private var palcoTam = CGSize.zero, palcoK: CGFloat = 1, palcoEvitar: [CGRect] = []
+    private var ladosAnt: [String: String] = [:]
+    private var desliza: [String: CGPoint] = [:]
+    private var ultimoArranjo: Double = 0
+    /// Prova no simulador: o arranjo do último quadro (modo, placas, encostadas, sobre o carro, fora do palco, sobre barra/cartão).
+    private(set) var provaPlacas = ""
 
     // força G, nó do canal, pontos e fluxo
     private let gGrupo = SCNNode(), gPonto = SCNNode(), gNucleo = SCNNode(), gRastro = SCNNode()
@@ -147,7 +164,7 @@ final class DiretorEquipamentos: ObservableObject {
     private var ultimoT: Double = 0
     private var quadros = 0
     /// Prova no simulador: quadros desenhados desde que a visão abriu e o ângulo acumulado das rodas.
-    var estadoProva: String { "quadros=\(quadros) rodas=\(String(format: "%.3f", angRodas)) ritmo=\(String(format: "%.2f", ritmo.valor)) raioX=\(String(format: "%.2f", raioXAtual))" }
+    var estadoProva: String { "quadros=\(quadros) rodas=\(String(format: "%.3f", angRodas)) ritmo=\(String(format: "%.2f", ritmo.valor)) raioX=\(String(format: "%.2f", raioXAtual)) \(provaPlacas)" }
 
     private init() {
         do { try montar() } catch { erro = String(describing: error) }
@@ -308,7 +325,8 @@ final class DiretorEquipamentos: ObservableObject {
             corpo.addChildNode(c)
             casca.append(c)
         }
-        for x in [mn.x, mx.x] { for y in [mn.y, mx.y] { for z in [mn.z, mx.z] { cantos.append(SCNVector3(x, y, z)) } } }
+        pontosDeFora = (ind.contorno ?? []).filter { $0.count == 3 }.map { SCNVector3(Float($0[0]), Float($0[1]), Float($0[2])) }
+        if pontosDeFora.isEmpty { for x in [mn.x, mx.x] { for y in [mn.y, mx.y] { for z in [mn.z, mx.z] { pontosDeFora.append(SCNVector3(x, y, z)) } } } }
 
         texturas()
         luzes()
@@ -944,23 +962,126 @@ final class DiretorEquipamentos: ObservableObject {
                 let s = v.projectPoint(SCNVector3(w.x, w.y, w.z))
                 return s.z > 0 && s.z < 1 ? CGPoint(x: CGFloat(s.x), y: CGFloat(s.y)) : nil
             }
-            var novo: [String: [CGPoint?]] = [:], novasPlacas: [String: CGPoint] = [:]
+            var novo: [String: [CGPoint?]] = [:]
             for id in ordem {
                 guard let p = pontos[id] else { continue }
                 novo[id] = p.pts.map(tela)
-                if let q = layout?.placas[id], let c = tela(v3(q)) { novasPlacas[id] = c }
             }
             projetados = novo
-            placasTela = novasPlacas
-            var a = CGFloat.infinity, b = -CGFloat.infinity
-            for c in cantos {
-                let w = grupo.convertPosition(c, to: nil)
-                let s = v.projectPoint(w)
-                if s.z > 1 { continue }
-                a = min(a, CGFloat(s.x)); b = max(b, CGFloat(s.x))
-            }
-            contorno = a.isFinite ? (esq: a, dir: b) : nil
+            arrumarPlacas(v, novo, t)
         }
+        if let pr = prova { passoDaProva(pr, t) }
+    }
+
+    // ── placas (22/11) ──
+
+    /// A tela conta o tamanho do palco, a escala do desenho e o que já está por cima do 3D (barras, cartão/dica, força G).
+    func medidasDoPalco(tamanho: CGSize, k: CGFloat, evitar: [CGRect]) { palcoTam = tamanho; palcoK = k; palcoEvitar = evitar }
+
+    /// Tamanho da placa de um equipamento (o texto mais largo: nome curto ou estado) — o mesmo desenho de RotulosEquipamentos.
+    static func medirPlaca(curto: String, estado: String, k: CGFloat) -> CGSize {
+        let n = (curto as NSString).size(withAttributes: [.font: UIFont.systemFont(ofSize: 11.5 * k, weight: .medium)]).width
+        let e = (estado.uppercased() as NSString).size(withAttributes: [.font: UIFont.systemFont(ofSize: 9 * k), .kern: 9 * 0.12 * k]).width
+        return CGSize(width: ceil(max(n, e)) + (7 + 9 + 7 + 9) * k + 2, height: ceil(31 * k))
+    }
+
+    private struct Arranjo: Decodable {
+        struct Placa: Decodable { let x: Double; let y: Double; let w: Double; let h: Double; let lado: String }
+        let modo: String
+        let placas: [String: Placa]
+        let lados: [String: String]
+    }
+
+    /// O carro na tela = o retângulo dos pontos de fora projetados (parte do carro atrás da câmera = ele enche a tela).
+    private func carroNaTela(_ v: SCNView, _ W: CGFloat, _ H: CGFloat) -> CGRect {
+        var x0 = CGFloat.infinity, y0 = CGFloat.infinity, x1 = -CGFloat.infinity, y1 = -CGFloat.infinity
+        for c in pontosDeFora {
+            let s = v.projectPoint(grupo.convertPosition(c, to: nil))
+            if !(s.z > 0 && s.z < 1) { return CGRect(x: 0, y: 0, width: W, height: H) }
+            x0 = min(x0, CGFloat(s.x)); x1 = max(x1, CGFloat(s.x)); y0 = min(y0, CGFloat(s.y)); y1 = max(y1, CGFloat(s.y))
+        }
+        return x0.isFinite ? CGRect(x: x0, y: y0, width: x1 - x0, height: y1 - y0) : CGRect(x: 0, y: 0, width: W, height: H)
+    }
+
+    /// O nó «canal ao vivo» e o nome dele (à direita do nó, 1 m de largura no desenho) — a placa não cobre.
+    private func canalNaTela(_ v: SCNView, _ k: CGFloat) -> CGRect? {
+        let no = noGrupo.simdWorldPosition
+        let s = v.projectPoint(SCNVector3(no.x, no.y, no.z))
+        guard s.z > 0 && s.z < 1 else { return nil }
+        let d = no + camNo.simdWorldRight
+        let sd = v.projectPoint(SCNVector3(d.x, d.y, d.z))
+        let px = abs(CGFloat(sd.x - s.x)), x = CGFloat(s.x), y = CGFloat(s.y)
+        return CGRect(x: x - 0.12 * px - 8 * k, y: y - 0.1 * px - 8 * k, width: 1.27 * px + 8 * k, height: 0.2 * px + 16 * k)
+    }
+
+    private func arrumarPlacas(_ v: SCNView, _ proj: [String: [CGPoint?]], _ t: Double) {
+        let W = palcoTam.width, H = palcoTam.height, k = palcoK
+        guard W > 0, H > 0, let pac = pacote, let arrumar = Self.arrumador, let ind = indice else {
+            if !placas.isEmpty { placas = [:] }
+            return
+        }
+        let mostrar = camadas["rotulos"] == true
+        var itens: [[String: Any]] = []
+        for it in pac.itens where mostrar || it.id == sel {
+            let tam = Self.medirPlaca(curto: it.curto, estado: ind.nomeEstado[it.estado] ?? it.estado, k: k)
+            let alvos: [Any] = (proj[it.id] ?? []).map { q -> Any in q.map { ["x": Double($0.x), "y": Double($0.y)] } ?? NSNull() }
+            itens.append(["id": it.id, "alvos": alvos, "w": Double(tam.width), "h": Double(tam.height)])
+        }
+        func r(_ c: CGRect) -> [String: Double] { ["x0": Double(c.minX), "y0": Double(c.minY), "x1": Double(c.maxX), "y1": Double(c.maxY)] }
+        let carro = carroNaTela(v, W, H)
+        let evitar = palcoEvitar + [canalNaTela(v, k)].compactMap { $0 }
+        let entrada: [String: Any] = ["W": Double(W), "H": Double(H), "carro": r(carro), "evitar": evitar.map(r), "itens": itens,
+                                      "anterior": ladosAnt, "escala": Double(k)]
+        guard let dados = try? JSONSerialization.data(withJSONObject: entrada), let texto = String(data: dados, encoding: .utf8),
+              let resp = arrumar(texto), let a = try? JSONDecoder().decode(Arranjo.self, from: Data(resp.utf8)) else {
+            if !placas.isEmpty { placas = [:] }
+            return
+        }
+        ladosAnt = a.lados
+        // a placa desliza até o lugar novo (sem salto); a que acabou de aparecer nasce no lugar
+        let dt = ultimoArranjo > 0 ? (t - ultimoArranjo) / 1000 : 0.033
+        ultimoArranjo = t
+        let f = CGFloat(min(1, dt * 12))
+        var novas: [String: CGRect] = [:]
+        for (id, q) in a.placas {
+            let alvo = CGPoint(x: q.x, y: q.y)
+            var p = desliza[id] ?? alvo
+            if placas[id] == nil { p = alvo } else {
+                p.x += (alvo.x - p.x) * f; p.y += (alvo.y - p.y) * f
+                if abs(alvo.x - p.x) < 0.3 && abs(alvo.y - p.y) < 0.3 { p = alvo }
+            }
+            desliza[id] = p
+            novas[id] = CGRect(x: p.x, y: p.y, width: q.w, height: q.h)
+        }
+        for id in desliza.keys where a.placas[id] == nil { desliza[id] = nil }
+        placas = novas
+        // prova: o arranjo da conta (o destino, não o deslize)
+        let rs = a.placas.mapValues { CGRect(x: $0.x, y: $0.y, width: $0.w, height: $0.h) }
+        let lista = Array(rs)
+        var sob = 0, noCarro = 0, fora = 0, emEvitar = 0
+        for i in lista.indices {
+            for j in lista.indices where j > i && lista[i].value.intersects(lista[j].value) { sob += 1 }
+            if !(a.placas[lista[i].key]?.lado.hasPrefix("borda") ?? false) && lista[i].value.intersects(carro) { noCarro += 1 }
+            if !CGRect(x: 0, y: 0, width: W, height: H).contains(lista[i].value) { fora += 1 }
+            if palcoEvitar.contains(where: { $0.intersects(lista[i].value) }) { emEvitar += 1 }
+        }
+        provaPlacas = "vista=\(vista ?? "-") sel=\(sel ?? "-") modo=\(a.modo) placas=\(rs.count) sobrepostas=\(sob) sobreOCarro=\(noCarro) fora=\(fora) sobreBarraOuCartao=\(emEvitar) palco=\(Int(W))x\(Int(H))"
+    }
+
+    // ── prova no simulador (`-equip-prova` na abertura): passa pelas 7 vistas e escolhe a câmera, e conta o arranjo de cada uma
+    // no console ([equip-prova]); só existe para a prova (ninguém aperta o controle no simulador).
+    private var prova: (t0: Double, passo: Int)? = ProcessInfo.processInfo.arguments.contains("-equip-prova") ? (0, -1) : nil
+    private func passoDaProva(_ pr: (t0: Double, passo: Int), _ t: Double) {
+        guard let ind = indice else { return }
+        let t0 = pr.t0 == 0 ? t : pr.t0
+        let n = Int((t - t0) / 3200)
+        if n != pr.passo {
+            if pr.passo >= 0 { print("[equip-prova] \(provaPlacas)") }
+            if n < ind.vistas.count { if sel != nil { sel = nil }; irVista(ind.vistas[n].id) }
+            else if n == ind.vistas.count { irVista("3d"); sel = "camera" }   // escolher sem voo (o clique na placa da web)
+            else { print("[equip-prova] fim"); prova = nil; return }
+        }
+        prova = (t0, n)
     }
 
     private func aplicarRaioX(_ f: Float) {
@@ -1018,6 +1139,8 @@ struct TelaEquipamentos: View {
     @Environment(\.cantoDoSelo) private var cantoDoSelo
     @FocusState private var foco: Alvo?
     enum Alvo: Hashable { case vista(String), camada(String), filtro(String), item(String) }
+    /// o que já está por cima do 3D (barras, cartão ou dica, força G), medido no palco — a placa não cobre (22/11)
+    @State private var porCima: [String: CGRect] = [:]
 
     /// a caixa da visão da TV do navegador (.tv-visao tvv-largo: 1389 × 720, folga 24 / 40 / 20)
     static let largura: CGFloat = 1389, altura: CGFloat = 720
@@ -1115,12 +1238,14 @@ struct TelaEquipamentos: View {
                         botaoBarra(d.indice?.vistas.first { $0.id == id }?.nome ?? id, ligado: d.vista == id, alvo: .vista(id), k: k) { d.irVista(id) }
                     }
                 }
+                .medirPorCima("vistas")
                 .padding(.top, 12 * k).padding(.leading, 12 * k)
                 barra(k) {
                     ForEach(d.indice?.camadas.map(\.id) ?? [], id: \.self) { id in
                         botaoBarra(d.indice?.camadas.first { $0.id == id }?.nome ?? id, ligado: d.camadas[id] == true, alvo: .camada(id), k: k) { d.alternarCamada(id) }
                     }
                 }
+                .medirPorCima("camadas")
                 .padding(.top, 12 * k).padding(.trailing, 12 * k)
                 .frame(maxWidth: .infinity, alignment: .topTrailing)
                 VStack {
@@ -1128,9 +1253,11 @@ struct TelaEquipamentos: View {
                     HStack(alignment: .bottom) {
                         if let s = d.sel, let it = p.itens.first(where: { $0.id == s }) {
                             CartaoEquipamento(it: it, k: k, fechar: { d.fechar() })
+                                .medirPorCima("cartao")
                         } else {
                             Text("Escolha um equipamento na lista: a câmera vai até ele e o cartão abre aqui")
                                 .font(.system(size: 11.5 * k)).foregroundColor(Cor.texto3)
+                                .medirPorCima("dica")
                         }
                         Spacer(minLength: 0)
                         if let gv = d.forcaG {
@@ -1143,11 +1270,17 @@ struct TelaEquipamentos: View {
                             .padding(.vertical, 7 * k).padding(.horizontal, 12 * k)
                             .background(RoundedRectangle(cornerRadius: 10 * k).fill(Color(red: 5 / 255, green: 7 / 255, blue: 12 / 255).opacity(0.72)))
                             .overlay(RoundedRectangle(cornerRadius: 10 * k).stroke(Cor.texto1.opacity(0.08), lineWidth: 1))
+                            .medirPorCima("forcaG")
                         }
                     }
                     .padding(12 * k)
                 }
             }
+            .coordinateSpace(name: PorCimaDoPalco.espaco)
+            .onPreferenceChange(PorCimaDoPalco.self) { r in porCima = r }
+            .onAppear { d.medidasDoPalco(tamanho: g.size, k: k, evitar: Array(porCima.values)) }
+            .onChange(of: porCima) { _, r in d.medidasDoPalco(tamanho: g.size, k: k, evitar: Array(r.values)) }
+            .onChange(of: g.size) { _, t in d.medidasDoPalco(tamanho: t, k: k, evitar: Array(porCima.values)) }
             .frame(width: g.size.width, height: g.size.height)
             .clipShape(RoundedRectangle(cornerRadius: 14 * k))
             .overlay(RoundedRectangle(cornerRadius: 14 * k).stroke(Cor.ouro.opacity(0.14), lineWidth: 1))
@@ -1288,113 +1421,84 @@ struct CartaoEquipamento: View {
     }
 }
 
-/// Placas em DUAS COLUNAS, uma de cada lado do carro (a regra da web de 21/11: soltas sobre o desenho elas se encavalavam),
-/// MENOS as que ele colocou à mão na TV web (layout: a placa centrada no ponto dela). Cada coluna encosta no contorno do
-/// carro na tela, em ordem de altura do ponto. O ALVO de cada sensor aparece sempre (21/11: «está ruim de ver o local onde
-/// está o sensor»), ligado à placa por uma linha na cor do status — o mesmo desenho da web (pintarRotulos).
+/// O que fica por cima do 3D (barras de vista e de camada, cartão ou dica, força G), medido no espaço do palco — a placa não
+/// cobre (22/11; na web: retEl de equipamentos-3d.js).
+struct PorCimaDoPalco: PreferenceKey {
+    static let espaco = "palcoEquipamentos"
+    static let defaultValue: [String: CGRect] = [:]
+    static func reduce(value: inout [String: CGRect], nextValue: () -> [String: CGRect]) { value.merge(nextValue()) { $1 } }
+}
+extension View {
+    func medirPorCima(_ nome: String) -> some View {
+        background(GeometryReader { g in Color.clear.preference(key: PorCimaDoPalco.self, value: [nome: g.frame(in: .named(PorCimaDoPalco.espaco))]) })
+    }
+}
+
+/// Placas em volta do carro (22/11, «organizar as placas para em qualquer visão elas não atrapalharem»): o LUGAR de cada uma
+/// vem pronto do diretor (P1TV.arrumarPlacas = web/command-box/placas-equipamentos.js, a mesma conta da web). O ALVO de cada
+/// sensor aparece sempre, ligado à placa por uma linha na cor do status. O ESCOLHIDO (22/11, «deixa mais forte a linha e a
+/// bolinha onde está»): linha grossa e cheia com brilho dourado, alvo 1,45× com anel dourado pulsando, placa de borda dourada;
+/// os outros esmaecem — o mesmo desenho da web (.sel / .esm de equipamentos-3d.js).
 struct RotulosEquipamentos: View {
     @ObservedObject var d: DiretorEquipamentos
     let pacote: Equipamentos
     let k: CGFloat
     let tamanho: CGSize
 
-    private struct Pos { let id: String; let s: CGPoint; let w: CGFloat; let h: CGFloat; var x: CGFloat = 0; var y: CGFloat = 0; var esq = true }
-
-    private func medir(_ it: Equipamentos.Item) -> (CGFloat, CGFloat) {
-        let n = (it.curto as NSString).size(withAttributes: [.font: UIFont.systemFont(ofSize: 11.5 * k, weight: .medium)]).width
-        let e = ((d.indice?.nomeEstado[it.estado] ?? it.estado).uppercased() as NSString)
-            .size(withAttributes: [.font: UIFont.systemFont(ofSize: 9 * k), .kern: 9 * 0.12 * k]).width
-        return (ceil(max(n, e)) + (7 + 9 + 7 + 9) * k + 2, ceil(31 * k))
-    }
-
-    private func arrumar() -> [Pos] {
-        let W = tamanho.width, H = tamanho.height
-        let mostrar = d.camadas["rotulos"] == true
-        var vis: [Pos] = [], fixos: [Pos] = []
-        for it in pacote.itens {
-            guard mostrar || it.id == d.sel, let s0 = d.projetados[it.id]?.first, let s = s0 else { continue }
-            if s.x < -40 || s.y < -40 || s.x > W + 40 || s.y > H + 40 { continue }
-            let (w, h) = medir(it)
-            if let c = d.placasTela[it.id] { fixos.append(Pos(id: it.id, s: s, w: w, h: h, x: c.x - w / 2, y: c.y - h / 2)) }
-            else { vis.append(Pos(id: it.id, s: s, w: w, h: h)) }
-        }
-        let ctr = d.contorno ?? (esq: W * 0.3, dir: W * 0.7), meio = (ctr.esq + ctr.dir) / 2
-        vis.sort { $0.s.x < $1.s.x }
-        var esq = vis.filter { $0.s.x < meio }, dir = vis.filter { $0.s.x >= meio }
-        while esq.count - dir.count > 2 { dir.insert(esq.removeLast(), at: 0) }
-        while dir.count - esq.count > 2 { esq.append(dir.removeFirst()) }
-        let fundoEsq = d.sel != nil ? H * 0.48 : H - 34 * k
-        let fundoDir = d.forcaG != nil ? H - 58 * k : H - 10 * k
-        return coluna(esq, true, ctr.esq - 26 * k, fundoEsq, W) + coluna(dir, false, ctr.dir + 26 * k, fundoDir, W) + fixos
-    }
-
-    /// Cor da linha de cada estado (as da web: verde .62, laranja .70, aguardando .42, sem leitura .26 tracejada).
-    private func corLinha(_ e: String) -> Color {
+    /// Cor da linha de cada estado (as da web: verde .62, laranja .70, aguardando .42, sem leitura .26 tracejada); a do
+    /// escolhido é cheia (verde, laranja, .92, .72).
+    private func corLinha(_ e: String, sel: Bool) -> Color {
         switch e {
-        case "ok": return CorEq.estado("ok").opacity(0.62)
-        case "parado": return CorEq.estado("parado").opacity(0.70)
-        case "aguardando": return Cor.texto1.opacity(0.42)
-        default: return Cor.texto1.opacity(0.26)
+        case "ok": return CorEq.estado("ok").opacity(sel ? 1 : 0.62)
+        case "parado": return CorEq.estado("parado").opacity(sel ? 1 : 0.70)
+        case "aguardando": return Cor.texto1.opacity(sel ? 0.92 : 0.42)
+        default: return Cor.texto1.opacity(sel ? 0.72 : 0.26)
         }
     }
 
     /// O ponto da borda da placa mais perto do alvo (nil = o alvo está em cima da placa).
-    private func borda(_ p: Pos, _ s: CGPoint) -> CGPoint? {
-        let b = CGPoint(x: max(p.x, min(p.x + p.w, s.x)), y: max(p.y, min(p.y + p.h, s.y)))
+    private func borda(_ p: CGRect, _ s: CGPoint) -> CGPoint? {
+        let b = CGPoint(x: max(p.minX, min(p.maxX, s.x)), y: max(p.minY, min(p.maxY, s.y)))
         return hypot(b.x - s.x, b.y - s.y) < 12 * k ? nil : b
     }
 
-    private func coluna(_ l0: [Pos], _ aEsquerda: Bool, _ borda: CGFloat, _ fundo: CGFloat, _ W: CGFloat) -> [Pos] {
-        guard !l0.isEmpty else { return [] }
-        var l = l0.sorted { $0.s.y < $1.s.y }
-        let MARGEM = 14 * k, VAO = 6 * k, TOPO = 60 * k
-        let larg = l.map(\.w).max() ?? 0
-        let xCol = aEsquerda ? max(MARGEM, min(borda - larg, W * 0.5 - larg)) : min(W - MARGEM - larg, max(borda, W * 0.5))
-        var y = TOPO
-        var ys = l.map { v -> CGFloat in let dd = max(v.s.y - v.h / 2, y); y = dd + v.h + VAO; return dd }
-        var lim = fundo
-        for i in stride(from: l.count - 1, through: 0, by: -1) { if ys[i] + l[i].h > lim { ys[i] = lim - l[i].h }; lim = ys[i] - VAO }
-        for i in l.indices where ys[i] < TOPO { ys[i] = TOPO + CGFloat(i) * (l[i].h + VAO) }
-        for i in l.indices {
-            l[i].x = aEsquerda ? xCol + larg - l[i].w : xCol
-            l[i].y = ys[i]
-            l[i].esq = aEsquerda
-        }
-        return l
-    }
-
     var body: some View {
-        let pos = arrumar()
         let W = tamanho.width, H = tamanho.height
+        let temSel = d.sel != nil
+        // o escolhido por último (por cima dos outros)
+        let itens = pacote.itens.sorted { a, b in (a.id == d.sel ? 1 : 0) < (b.id == d.sel ? 1 : 0) }
         ZStack(alignment: .topLeading) {
             // linhas: de cada alvo do sensor à borda da placa, na cor do status
-            ForEach(pos, id: \.id) { p in
-                if let it = pacote.itens.first(where: { $0.id == p.id }) {
-                    let apagado = d.filtro != nil && d.filtro != it.estado
+            ForEach(itens) { it in
+                if let p = d.placas[it.id] {
+                    let apagado = d.filtro != nil && d.filtro != it.estado, sel = d.sel == it.id
                     Path { c in
-                        for q in d.projetados[p.id] ?? [] {
+                        for q in d.projetados[it.id] ?? [] {
                             guard let s = q, let b = borda(p, s) else { continue }
                             c.move(to: s); c.addLine(to: b)
                         }
                     }
-                    .stroke(corLinha(it.estado), style: StrokeStyle(lineWidth: 1.25 * k, lineCap: .round, dash: it.estado == "fora" ? [3 * k, 4 * k] : []))
-                    .opacity(apagado ? 0.25 : 1)
+                    .stroke(corLinha(it.estado, sel: sel),
+                            style: StrokeStyle(lineWidth: (sel ? 2.8 : 1.25) * k, lineCap: .round, dash: it.estado == "fora" && !sel ? [3 * k, 4 * k] : []))
+                    .shadow(color: sel ? Cor.ouro.opacity(0.85) : .clear, radius: sel ? 3 * k : 0)
+                    .opacity(apagado ? 0.25 : temSel && !sel ? 0.22 : 1)
                 }
             }
             // alvos: um por ponto do sensor, sempre
-            ForEach(pacote.itens) { it in
-                let apagado = d.filtro != nil && d.filtro != it.estado
+            ForEach(itens) { it in
+                let apagado = d.filtro != nil && d.filtro != it.estado, sel = d.sel == it.id
                 ForEach(Array((d.projetados[it.id] ?? []).enumerated()), id: \.offset) { _, q in
                     if let s = q, s.x > -20, s.y > -20, s.x < W + 20, s.y < H + 20 {
-                        AlvoSensor(estado: it.estado, sel: d.sel == it.id, k: k)
+                        AlvoSensor(estado: it.estado, sel: sel, k: k)
                             .position(s)
-                            .opacity(apagado ? 0.25 : 1)
+                            .opacity(apagado ? 0.25 : temSel && !sel ? 0.35 : 1)
                     }
                 }
             }
-            ForEach(pos, id: \.id) { p in
-                if let it = pacote.itens.first(where: { $0.id == p.id }) {
-                    let apagado = d.filtro != nil && d.filtro != it.estado
+            // placas
+            ForEach(itens) { it in
+                if let p = d.placas[it.id] {
+                    let apagado = d.filtro != nil && d.filtro != it.estado, sel = d.sel == it.id
                     HStack(spacing: 7 * k) {
                         Bolinha(estado: it.estado, k: k)
                         VStack(alignment: .leading, spacing: 1 * k) {
@@ -1405,11 +1509,12 @@ struct RotulosEquipamentos: View {
                     }
                     .lineLimit(1).fixedSize()
                     .padding(.leading, 7 * k).padding(.trailing, 9 * k).padding(.vertical, 4 * k)
-                    .frame(width: p.w, height: p.h, alignment: .leading)
-                    .background(RoundedRectangle(cornerRadius: 7 * k).fill(Color(red: 6 / 255, green: 8 / 255, blue: 14 / 255).opacity(0.84)))
-                    .overlay(RoundedRectangle(cornerRadius: 7 * k).stroke(d.sel == it.id ? Cor.ouro : it.estado == "parado" ? CorEq.estado("parado").opacity(0.55) : Cor.texto1.opacity(0.10), lineWidth: 1))
-                    .opacity(apagado ? 0.28 : it.estado == "fora" ? 0.62 : 1)
-                    .offset(x: p.x, y: p.y)
+                    .frame(width: p.width, height: p.height, alignment: .leading)
+                    .background(RoundedRectangle(cornerRadius: 7 * k).fill(Color(red: (sel ? 10 : 6) / 255, green: (sel ? 12 : 8) / 255, blue: (sel ? 18 : 14) / 255).opacity(sel ? 0.94 : 0.84)))
+                    .overlay(RoundedRectangle(cornerRadius: 7 * k).stroke(sel ? Cor.ouro : it.estado == "parado" ? CorEq.estado("parado").opacity(0.55) : Cor.texto1.opacity(0.10), lineWidth: 1))
+                    .shadow(color: sel ? Cor.ouro.opacity(0.35) : .clear, radius: sel ? 4 * k : 0)
+                    .opacity(apagado ? 0.28 : (it.estado == "fora" ? 0.62 : 1) * (temSel && !sel ? 0.5 : 1))
+                    .offset(x: p.minX, y: p.minY)
                 }
             }
         }
@@ -1418,8 +1523,8 @@ struct RotulosEquipamentos: View {
     }
 }
 
-/// Alvo do sensor (o .eq-mk da web): fundo escuro, anel na cor do status, miolo cheio (vazado quando não há leitura);
-/// anel dourado no escolhido.
+/// Alvo do sensor (o .eq-mk da web): fundo escuro, anel na cor do status, miolo cheio (vazado quando não há leitura).
+/// O escolhido (22/11): 1,45× maior, anel dourado, miolo claro e um anel dourado que pulsa para fora (eqPulso da web, 1,5 s).
 struct AlvoSensor: View {
     let estado: String
     let sel: Bool
@@ -1427,9 +1532,17 @@ struct AlvoSensor: View {
     var body: some View {
         let cor = estado == "fora" ? Cor.texto1.opacity(0.40) : CorEq.estado(estado)
         ZStack {
-            Circle().fill(Color(red: 3 / 255, green: 5 / 255, blue: 9 / 255).opacity(0.62)).frame(width: 22 * k, height: 22 * k)
+            if sel {
+                TimelineView(.animation(minimumInterval: 1 / 30)) { tl in
+                    let f = CGFloat(tl.date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: 1.5) / 1.5)
+                    Circle().stroke(Cor.ouro, lineWidth: 1.6 * k).frame(width: 13 * k, height: 13 * k)
+                        .scaleEffect(1 + 1.3 * f).opacity(0.95 * (1 - f))
+                }
+            }
+            Circle().fill(Color(red: 3 / 255, green: 5 / 255, blue: 9 / 255).opacity(sel ? 0.78 : 0.62)).frame(width: 22 * k, height: 22 * k)
             Circle().stroke(sel ? Cor.ouro : cor, lineWidth: (sel ? 2.4 : 2) * k).frame(width: 13 * k, height: 13 * k)
-            if estado != "fora" { Circle().fill(cor).frame(width: 5.2 * k, height: 5.2 * k) }
+            if estado != "fora" { Circle().fill(sel ? CorEq.ouro1 : cor).frame(width: 5.2 * k, height: 5.2 * k) }
         }
+        .scaleEffect(sel ? 1.45 : 1)
     }
 }

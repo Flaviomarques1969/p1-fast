@@ -145,6 +145,8 @@ final class ModeloTV: ObservableObject {
         do {
             let c = try Cerebro()
             cerebro = c
+            // placas da visão Equipamentos (22/11): o diretor do 3D pede o lugar de cada placa à MESMA conta da web, por este cérebro
+            DiretorEquipamentos.arrumador = { [weak c] entrada in c?.arrumarPlacas(entrada) }   // estático: não monta o 3D na abertura
             // o motor do arquivo abre em fundo (lê o pacote numa máquina virtual própria): a janela do replay já o acha pronto
             arquivo = MotorArquivo(aoOcupar: { [weak self] motivo in self?.motorOcupado(motivo) })
             pista = c.pista()

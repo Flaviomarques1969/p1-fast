@@ -339,3 +339,42 @@ Ponto de parada 22/11 00h2x: RETOMAR 1122-0021 (passe /Users/imac/.claude/retoma
 Passe diz: só diagnóstico e plano; layout-equipamentos.json modificado por ele 00:15 e não commitado; backup feito; território p1fast-placas-1122.
 Conferido agora: git status = só ultima-tarefa.md e layout-equipamentos.json modificados + backup não rastreado; cmp backup × atual = IGUAL;
 HEAD c779fec62; território p1fast-placas-1122 ainda desta janela (/dev/ttys016). Sigo do item 2 do passe (arrumarPlacas).
+
+### 22/11 ~00h40 — ESTADO (conversa 1122-0021, antes do ponto de parada)
+FEITO E PROVADO NA WEB (DEV, nada commitado):
+- web/command-box/placas-equipamentos.js (NOVO, puro): arrumarPlacas — colunas esq/dir encostadas no carro, 1 fileira em cima/embaixo
+  (2ª só p/ sobra), 3ª rodada colunas nas BORDAS na altura do carro (modo 'misto'), tudo nas bordas só se nada couber; apego 40 px.
+- celta-3d.js: contornoDoCarro (64 direções + 6 eixos, 59 pontos) devolvido como celta.contorno; câmera → (0.20,1.20,-0.25) e
+  RaceBox → arco da gaiola (-0.42,1.292,0). cérebro: onde/onde3d de gps, acelerometro, camera atualizados.
+- equipamentos-3d.js: placas pela conta nova (desliza), clique na placa/alvo = destaca SEM voo (lista ainda voa), linha .sel
+  grossa+brilho, alvo .sel scale 1.45 + anel pulsando, outros .esm; Ajustar só alvo, cai só em peça de dentro/roda; sem placa fixa.
+- layout-equipamentos.json zerado com em=2026-11-22T03:34:06.904Z (backup do ajuste dele em obra-equipamentos-3d-20261121/).
+- Prova: scratchpad 62f6657f…/vistas.mjs (7 vistas, 1205×805 e 923×616 com cartão): 0 sobrepostas, 0 no carro, 0 fora, 0 em barra.
+  Navegador (foto-vistas.cjs, palco 923×616): 7 vistas, 14 placas, 0 sobrepostas, 0 fora, 0 erros; fotos em scratchpad 62f6657f…/fotos.
+FALTA: (1) conferir foto 3d-sel.png (destaque); (2) APP: P1TV.arrumarPlacas em entrada-cerebro.js (~l.389) + empacotar; contorno no
+índice (exportar-celta.mjs) + IndiceCelta.contorno; diretor: carro na tela pelo contorno (trocar cantos l.311/956), canal; tirar
+placasTela/layout.placas; RotulosEquipamentos chama a porta (cartão por preference); destaque igual; xcodegen se preciso; build-sim + foto;
+(3) catraca seção 8 (7 vistas com controle, destaque, ajuste sem placa) e ajustar provas antigas (appLeLayout exige NÃO usar placas);
+(4) npm run smoke:tv-app; commit só da obra; chrome-dev.sh abrir a aba; dizer a ele onde ficaram câmera e RaceBox (leitura minha).
+Ponto de parada 22/11 00h4x: RETOMAR 1122-0040 (passe /Users/imac/.claude/retomadas/20261122-0040-p1fast.md).
+
+### RETOMADA 1122-0040 (22/11, conversa nova após /clear)
+Passe diz: web pronta e provada (placas automáticas, destaque, contorno, câmera/RaceBox movidos, JSON zerado), nada commitado; falta app, catraca, commit.
+Conferido agora: git status = 6 arquivos M (ficha, celta-3d, cérebro equipamentos, equipamentos-3d, layout JSON, placas-equipamentos — este rastreado pelo
+auto-save 111f9447a 00:30:59); fotos das 7 vistas (com e sem seleção) em scratchpad 62f6657f…/fotos (00:37–00:39); território p1fast-placas-1122 ainda
+desta janela (/dev/ttys016). Sigo do item 1 do passe (conferir foto 3d-sel.png) e depois o APP.
+### 22/11 ~01h — APP FEITO E PROVADO; catraca seção 8; commit (retomada 1122-0040)
+- Foto web 3d-sel.png conferida: escolhido com linha grossa dourada, alvo 1,45× com anel, outros esmaecidos — sem ajuste de CSS.
+- Índice do app leva celta.contorno (exportar-celta.mjs; 59 pontos); Celta e artes regravados (artes pintadas no Chrome de prova sem janela,
+  roteiro scratchpad bacae3fc…/texturas.cjs). Porta P1TV.arrumarPlacas (entrada-cerebro.js) + empacotado (impressão 36276eb94b86aa5e).
+- TelaEquipamentos.swift: diretor projeta o contorno (carroNaTela) e o nó do canal (canalNaTela), pede o arranjo à porta (static arrumador,
+  ligado pelo ModeloTV — não monta o 3D na abertura), anterior (apego) e deslize; o que está por cima medido no palco (PorCimaDoPalco:
+  vistas, camadas, cartão/dica, força G); placasTela/layout.placas e as colunas antigas saíram; destaque igual à web (linha 2,8 com brilho,
+  alvo 1,45× anel pulsando, outros .22/.35/.5, escolhido por cima). `-equip-prova` = roteiro de prova (7 vistas + escolher câmera, console).
+- Simulador (8867B2A6, BUILD SUCCEEDED, log scratchpad bacae3fc…/build-sim.txt): console [equip-prova] nas 7 vistas + escolhido:
+  14 placas, 0 sobrepostas, 0 sobre o carro, 0 fora, 0 sobre barra/cartão (palco 1207×850); fotos scratchpad bacae3fc…/sim/f03.png (frente),
+  f22.png (câmera escolhida).
+- Catraca node-smoke-tv-equipamentos.mjs: 146/146 (seção 8 com 4 palcos × 7 vistas + controle «placa em cima do sensor» que REPROVA,
+  apego com controle, porta ida e volta, destaque web/app com controle; provas antigas: app NÃO lê layout?.placas). Triagem da 1 falha na
+  1ª rodada: régua minha (alvo a 20 px do meio empata com o apego de 40 px), sistema certo.
+- smoke:tv-app (cadeia inteira, última 12/12) e smoke:arquitetura 72/0 aprovados.

@@ -657,9 +657,11 @@ export function criarCelta(THREE, { doc = globalThis.document } = {}) {
   const ft = caixa(THREE, 0.20, 0.14, 0.06, 0.42, 0.62, 0.38, M.caixaPreta); ft.rotation.y = -0.4; eq.add(ft);
   const ftTela = new THREE.Mesh(new THREE.PlaneGeometry(0.15, 0.09), M.tela); ftTela.position.set(0.42, 0.62, 0.35); ftTela.rotation.y = Math.PI - 0.4; eq.add(ftTela);
   eq.add(caixa(THREE, 0.08, 0.05, 0.05, 0.56, 0.48, 0.46, M.caixaPreta));                 // Nano
-  eq.add(caixa(THREE, 0.09, 0.025, 0.06, 0.55, 0.875, 0.0, M.caixaPreta));                // RaceBox (em cima do painel)
-  const cam = caixa(THREE, 0.05, 0.045, 0.06, 0.24, 1.15, -0.12, M.caixaPreta); eq.add(cam); // câmera (alto do para-brisa)
-  const lente = cil(THREE, 0.016, 0.02, M.vidro, 16); lente.rotation.z = Math.PI / 2; lente.position.set(0.27, 1.15, -0.12); eq.add(lente);
+  // RaceBox e câmera (22/11, pela pista do arrasto dele): RaceBox em cima do arco da gaiola, atrás da cabeça do piloto;
+  // câmera no alto do para-brisa, do lado do piloto, olhando para a frente
+  eq.add(caixa(THREE, 0.09, 0.025, 0.06, -0.42, 1.292, 0.0, M.caixaPreta));               // RaceBox (no arco da gaiola)
+  const cam = caixa(THREE, 0.05, 0.045, 0.06, 0.20, 1.20, -0.25, M.caixaPreta); eq.add(cam); // câmera (alto do para-brisa)
+  const lente = cil(THREE, 0.016, 0.02, M.vidro, 16); lente.rotation.z = Math.PI / 2; lente.position.set(0.23, 1.20, -0.25); eq.add(lente);
   const tanque = caixa(THREE, 0.40, 0.24, 0.56, -1.38, 0.40, 0, M.aluminio); eq.add(tanque);   // tanque no porta-malas
   eq.add(cil(THREE, 0.04, 0.05, M.caixaPreta, 16).translateX(-1.30).translateY(0.54));
 
@@ -707,6 +709,10 @@ export function criarCelta(THREE, { doc = globalThis.document } = {}) {
   let fracaoRaioX = 0;
   return {
     grupo, corpo, materiais: M, rodas, pecas,
+    /** Pontos do lado de FORA do carro (lataria, peças de fora e rodas), em metros no espaço do grupo: projetados na tela,
+     *  dão o retângulo do carro que as placas da visão Equipamentos não podem cobrir (22/11). O app da Apple TV leva os
+     *  MESMOS pontos no índice exportado (ios/p1fast-tv/tools/exportar-celta.mjs). */
+    contorno: contornoDoCarro(THREE, grupo, [pecas.interior, pecas.equipamentos, pecas.motor, pecas.suspensao, casca]),
     /** 0 = carro normal; 1 = raio-X (lataria só contorno, RAIOX; vê-se motor, cabine e sensores). A TV usa sempre 1. */
     raioX(f) {
       fracaoRaioX = clamp(f, 0, 1);
@@ -727,4 +733,31 @@ export function criarCelta(THREE, { doc = globalThis.document } = {}) {
   };
 }
 
-export default { MEDIDAS, curva, geometriaCarroceria, criarCelta };
+/** Os pontos mais de fora do carro em 64 direções (esfera de Fibonacci): o maior alcance em cada direção entre os vértices
+ *  das peças de FORA (o que está em `dentro` fica de fora da conta). Determinístico: mesma forma = mesmos pontos. */
+export function contornoDoCarro(THREE, grupo, dentro) {
+  grupo.updateMatrixWorld(true);
+  const inv = new THREE.Matrix4().copy(grupo.matrixWorld).invert();
+  const ignorar = new Set();
+  for (const g of dentro) if (g) g.traverse((o) => ignorar.add(o));
+  const vs = [], v = new THREE.Vector3(), m = new THREE.Matrix4();
+  grupo.traverse((o) => {
+    if (!o.isMesh || ignorar.has(o) || !o.geometry || !o.geometry.attributes.position) return;
+    m.multiplyMatrices(inv, o.matrixWorld);
+    const pos = o.geometry.attributes.position;
+    for (let i = 0; i < pos.count; i++) { v.fromBufferAttribute(pos, i).applyMatrix4(m); vs.push(v.x, v.y, v.z); }
+  });
+  const N = 64, ouro = Math.PI * (3 - Math.sqrt(5)), achados = new Map(), dirs = [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]];
+  for (let k = 0; k < N; k++) {
+    const y = 1 - (2 * (k + 0.5)) / N, r = Math.sqrt(1 - y * y), a = ouro * k;
+    dirs.push([Math.cos(a) * r, y, Math.sin(a) * r]);
+  }
+  for (const [dx, y, dz] of dirs) {
+    let melhor = -Infinity, j = -1;
+    for (let i = 0; i < vs.length; i += 3) { const d = vs[i] * dx + vs[i + 1] * y + vs[i + 2] * dz; if (d > melhor) { melhor = d; j = i; } }
+    if (j >= 0) { const q = [vs[j], vs[j + 1], vs[j + 2]].map((n) => Math.round(n * 1000) / 1000); achados.set(q.join(','), q); }
+  }
+  return [...achados.values()];
+}
+
+export default { MEDIDAS, curva, geometriaCarroceria, criarCelta, contornoDoCarro };

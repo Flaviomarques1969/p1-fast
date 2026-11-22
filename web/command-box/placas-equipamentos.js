@@ -11,7 +11,8 @@
 //  - dentro de cada lado, na ordem do alvo (de cima para baixo nas colunas, da esquerda para a direita nas fileiras): as
 //    linhas não se cruzam;
 //  - nenhuma placa encosta em outra, nem sai do palco, nem cobre o que está em `evitar`;
-//  - carro grande demais para caber placa em volta (Cabine, Motor, foco num equipamento) = duas colunas nas BORDAS do palco;
+//  - carro grande demais para caber todas em volta (Cabine, Motor, foco num equipamento): o que sobrou vai para colunas nas
+//    BORDAS do palco, na altura do carro (por cima da ponta dele, nunca de outra placa); nada coube = tudo nas bordas;
 //  - `anterior` (o lado de cada placa no quadro passado) segura a placa no mesmo lado enquanto a câmera gira: ela só troca
 //    de lado quando o outro fica bem mais perto (sem pisca-pisca).
 // Catraca: tests/node-smoke-tv-equipamentos.mjs (seção 8: as 7 visões, com controle).
@@ -20,6 +21,8 @@
 export const LADOS = Object.freeze(['esq', 'dir', 'cima', 'baixo']);
 /** Folgas em pixels do palco (o app multiplica pela escala dele). */
 export const FOLGAS = Object.freeze({ margem: 14, folga: 22, vao: 6, apego: 40 });
+/** No máximo 2 fileiras em cima e 2 embaixo: torre de placas sobre o carro esconde as linhas; o resto vai para as colunas. */
+export const MAX_FILEIRAS = 2;
 
 const area = (r) => Math.max(0, r.x1 - r.x0) * Math.max(0, r.y1 - r.y0);
 const cruza = (a, b) => a.x0 < b.x1 && b.x0 < a.x1 && a.y0 < b.y1 && b.y0 < a.y1;
@@ -65,7 +68,9 @@ function distancia(a, r) {
  * @param {Array<{id, alvos:Array<{x,y}|null>, w, h}>} e.itens  uma placa por item; alvos = pontos do sensor na tela
  * @param {Object<string,string>} [e.anterior]  lado de cada placa no quadro passado
  * @param {number} [e.escala]  multiplica as folgas (o app da Apple TV desenha em escala)
- * @returns {{ modo: 'lados'|'bordas', placas: Object<string,{x,y,w,h,lado}>, lados: Object<string,string> }}
+ * @returns {{ modo: 'lados'|'misto'|'bordas', placas: Object<string,{x,y,w,h,lado}>, lados: Object<string,string> }}
+ *   lados = fora do carro; misto = o que não coube em volta foi para colunas nas bordas (na altura do carro); bordas = tudo
+ *   em duas colunas nas bordas. Só as placas de lado 'borda-esq'/'borda-dir' podem cobrir o carro.
  */
 export function arrumarPlacas(e) {
   const W = +e.W, H = +e.H, k = e.escala > 0 ? +e.escala : 1;
@@ -101,11 +106,13 @@ export function arrumarPlacas(e) {
   if (cabeFileira(cima)) zonas.cima = cima;
   if (cabeFileira(baixo)) zonas.baixo = baixo;
   const porFileira = (z) => Math.floor((z.x1 - z.x0 + V) / (wMax + V));
-  const fileiras = (z) => Math.floor((z.y1 - z.y0 + V) / (hMax + V));
+  const fileiras = (z) => Math.min(MAX_FILEIRAS, Math.floor((z.y1 - z.y0 + V) / (hMax + V)));
+  // 1ª rodada: colunas cheias e UMA fileira em cima e embaixo; a 2ª fileira só recebe o que sobrou (a linha da fileira de
+  // fora passa entre as placas da de dentro)
   const cap = {};
   for (const l of Object.keys(zonas)) {
     const z = zonas[l];
-    cap[l] = l === 'esq' || l === 'dir' ? Math.floor((z.y1 - z.y0 + V) / (hMax + V)) : porFileira(z) * fileiras(z);
+    cap[l] = l === 'esq' || l === 'dir' ? Math.floor((z.y1 - z.y0 + V) / (hMax + V)) : porFileira(z) * Math.min(1, fileiras(z));
   }
 
   // ── cada placa no lado mais perto do alvo, até o lado encher ──
@@ -115,9 +122,30 @@ export function arrumarPlacas(e) {
   }
   pares.sort((p, q) => p.d - q.d || LADOS.indexOf(p.l) - LADOS.indexOf(q.l) || (p.it.id < q.it.id ? -1 : 1));
   const lado = {}, usado = {};
-  for (const p of pares) {
-    if (lado[p.it.id] || (usado[p.l] || 0) >= cap[p.l]) continue;
-    lado[p.it.id] = p.l; usado[p.l] = (usado[p.l] || 0) + 1;
+  const distribuir = () => {
+    for (const p of pares) {
+      if (lado[p.it.id] || (usado[p.l] || 0) >= cap[p.l]) continue;
+      lado[p.it.id] = p.l; usado[p.l] = (usado[p.l] || 0) + 1;
+    }
+  };
+  distribuir();
+  if (itens.some((it) => !lado[it.id])) {
+    for (const l of ['cima', 'baixo']) if (zonas[l]) cap[l] = porFileira(zonas[l]) * fileiras(zonas[l]);
+    distribuir();
+  }
+  // 3ª rodada (carro largo: Cabine, Motor, foco): o que ainda sobrou vai para colunas nas BORDAS do palco, só nos lados sem
+  // coluna e só na altura do carro (entre as fileiras de cima e de baixo) — por cima da ponta do carro, nunca da placa
+  if (itens.some((it) => !lado[it.id])) {
+    const yTopo = usado.cima ? c.y0 - F + V : M, yFundo = usado.baixo ? c.y1 + F - V : H - M;
+    if (!zonas.esq) { const z = limpa({ x0: M, y0: yTopo, x1: M + wMax, y1: yFundo }); if (cabeColuna(z)) { zonas['borda-esq'] = z; cap['borda-esq'] = Math.floor((z.y1 - z.y0 + V) / (hMax + V)); } }
+    if (!zonas.dir) { const z = limpa({ x0: W - M - wMax, y0: yTopo, x1: W - M, y1: yFundo }); if (cabeColuna(z)) { zonas['borda-dir'] = z; cap['borda-dir'] = Math.floor((z.y1 - z.y0 + V) / (hMax + V)); } }
+    pares.length = 0;
+    for (const it of itens) if (!lado[it.id]) for (const l of ['borda-esq', 'borda-dir']) if (zonas[l]) {
+      pares.push({ it, l, d: distancia(it.a, zonas[l]) - (anterior[it.id] === l ? APEGO : 0) });
+    }
+    pares.sort((p, q) => p.d - q.d || (p.l < q.l ? -1 : p.l > q.l ? 1 : 0) || (p.it.id < q.it.id ? -1 : 1));
+    distribuir();
+    if (usado['borda-esq'] || usado['borda-dir']) saida.modo = 'misto';
   }
   let bordas = itens.some((it) => !lado[it.id]);
 
@@ -144,6 +172,8 @@ export function arrumarPlacas(e) {
     if (zonas.dir) coluna(por('dir'), zonas.dir, 'dir', false);
     if (zonas.cima) fileira(por('cima'), zonas.cima, 'cima');
     if (zonas.baixo) fileira(por('baixo'), zonas.baixo, 'baixo');
+    if (zonas['borda-esq']) coluna(por('borda-esq'), zonas['borda-esq'], 'borda-esq', false);
+    if (zonas['borda-dir']) coluna(por('borda-dir'), zonas['borda-dir'], 'borda-dir', true);
     return saida;
   }
 
@@ -162,4 +192,4 @@ export function arrumarPlacas(e) {
   return saida;
 }
 
-export default { LADOS, FOLGAS, empacotar, arrumarPlacas };
+export default { LADOS, FOLGAS, MAX_FILEIRAS, empacotar, arrumarPlacas };
