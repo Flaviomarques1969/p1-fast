@@ -718,3 +718,36 @@ Ponto de parada 22/11 18h16: RETOMAR 1122-1816 (passe /Users/imac/.claude/retoma
   Triagem das 42 catracas da TV: faixa-volta (erro 7), lado-do-g e sessao-nova (2) JÁ falhavam na base 81bf65d97 (cópia git archive) — fora.
 - Fotos: simulador vision-piloto-2.png (botão FT470 Vision, replay andando: PISOU 172/FREADA 121/KM/H 163 sem a melhor, barra larga) ×
   geral-depois-piloto.png (Visão geral do mesmo instante ainda compara: 172 183 · 121 137 · 163 162); web web-motor-piloto-3.png (0 erros).
+- 18:47 commit b251c2707 (obra inteira: web + nome + catracas; Swift já nos auto-saves 2f2805fe9/2eb7f7f4e). Release cópia limpa b251c2707
+  RODANDO em 2º plano desde 18:47:14 ($S/build-release.sh b251c2707 → $S/build-release.txt, linha «saida N» no fim) — lenta: Mac com 10 GB
+  em troca e disco a 3,2 GB; desliguei o simulador e apaguei dd-sim/base/copia do scratchpad (temporários) → 5,3 GB livres. Servidor 8765 PARADO.
+  Memória do projeto atualizada (p1-fast-fueltech-sonda-potencia-guia, cópia .bak-antes-ft470-vision-20261122).
+  FALTA: quando a Release sair com «saida 0»: devicectl install na Apple TV 1141E663-769C-5786-B3B1-58146AD26722 + launch «-- -visao motor»,
+  anotar aqui; liberar território p1fast-vision-piloto-1122.
+Ponto de parada 22/11 19h0x: RETOMAR 1122-1901b (passe /Users/imac/.claude/retomadas/20261122-1901b-p1fast.md): obra pronta e commitada (b251c2707), falta só a Release terminar → instalar na Apple TV, abrir -visao motor, liberar território.
+### RETOMADA 1122-1901b (22/11, conversa nova depois do /clear)
+- Passe × conferido agora: build-release.txt termina em «** BUILD SUCCEEDED **» + «saida 0», 0 «error:», nenhum xcodebuild vivo ✔; .app
+  de 19:02:37 (dd-release) vem da cópia limpa git archive b251c2707 (build-release.sh) e o cerebro-tv.js dele traz «FT470 Vision» (2x) ✔;
+  HEAD b251c2707, só a ficha modificada ✔; território p1fast-vision-piloto-1122 ainda desta janela ✔. Segue: instalar + abrir -visao motor.
+- 19:04:20 «App installed» na Apple TV 1141E663… (installationURL …/A1CB56A8-3ED4-479D-8CD7-7BB9DCF77935/p1fast-tv.app); 19:04:34 launch
+  --terminate-existing «-- -visao motor» → «Launched application»; processo 857 vivo do caminho novo (devicectl info processes). Foto da tela
+  da Apple TV física não é possível por aqui (devicectl não fotografa) — a prova visual é a do simulador (vision-piloto-2.png) do mesmo commit.
+- Território p1fast-vision-piloto-1122 liberado. OBRA ENCERRADA: aba «FT470 Vision» com a coluna do piloto à esquerda na Apple TV do box e na TV web; nada a migrar (app instalado direto no aparelho, TV web é mockup local).
+
+## 22/11 19h1x · OBRA NOVA — SIMULAÇÃO + FAIXAS, RISCO, LIMITE E REDESENHO PREMIUM DA VISION
+Pedidos dele (palavras dele, 19h0x–19h1x):
+1. «Coloca pra rodar, pra simular [...] como é que ficaria se fosse real, em cada um lá dos indicadores [...] o carro andando na pista».
+2. «em cada relógio lá da telemetria coloca a faixa ótima dele e a faixa de risco. se algum elemento estiver apontando para risco, ou o
+   conjunto deles é que aponta para risco, você vai piscar elegantemente, oscilar [...] o fundo dele inteiro oscilando em vermelho, dele e
+   do conjunto que ele tem a ver [...] se você tem dois ou três ou quatro itens que ficam numa condição, o carro começa a ficar em risco,
+   isso é o estudo que você quer que você faça, e você implemente agora».
+3. «para cada item, coloca o limite dele, às vezes é superior, às vezes é inferior [...] aquele ponteirinho que é quando ele bate no limite,
+   fica marcadinho lá, mas faz ultra premium para mim, essa tela toda, redesenha ela».
+- 19:11 SIMULAÇÃO NO AR (DEV, canal de TESTE cockpit-bubi-dev-simula): emissor scratchpad 3a5d1888…/simulacao-pista.cjs toca a gravação
+  REAL do RaceBox de 31/10 11h19 (21.026 pontos, 14 min por passada, formato do Cockpit com lote) + motor CALCULADO da velocidade e do G
+  (fonte «SIMULACAO …»), 30 min (até ~19:41). Apple TV aberta com «-- -canal cockpit-bubi-dev-simula -visao motor»; TV web em aba dele
+  (localhost:8765 …?canal=cockpit-bubi-dev-simula&visao=motor). Prova no meu controle: AO VIVO, 12 mostradores, marcha, carro e rastro;
+  barra da freada por curva a partir da 1ª curva cadastrada (19:14:19 «CURVA 01 pisou 222 freada 109 km/h 152»; 19:15:22 Curva da Bruxa 142/96/147).
+- Território p1fast-vision-faixas-1122 (9 caminhos). Plano: casa única nova web/command-box/cerebro/motor-faixas.js (faixas, limites,
+  conjuntos de risco, vigia dos extremos e dos toques) → pacoteMotor leva tudo pronto → app (TelaMotor.swift) e web (svgVision) só desenham;
+  catraca tv-visoes com controles; reempacotar cerebro-tv.js; emissor com episódios de risco para mostrar; fotos; Release na Apple TV.
