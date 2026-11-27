@@ -56,6 +56,11 @@ public sealed class SessionResumo
     public int NMotor { get; init; }
     public int Dropped { get; init; }
     public long MaiorLacunaMs { get; init; }
+    /// <summary>Item 5 (06/11/2026): envelope do plano do stint em vigor no fim da gravação (o
+    /// último que valeu nela; null = gravou sem plano) e o piloto dele. As partes de um stint
+    /// partido pela parada de 12 s se juntam por este envelope.</summary>
+    public string? EnvelopeId { get; init; }
+    public string? PilotoId { get; init; }
 }
 
 /// <summary>Resumo parcial sem materializar todas as amostras (sessão de pista tem milhares).</summary>
@@ -153,6 +158,13 @@ public sealed class SessionRecorder
     private readonly List<double> _janGps = new();
     private readonly List<double> _janMotor = new();
     private readonly List<long> _lacunas = new();
+    // Item 5 (06/11/2026): plano do stint em vigor (o da barra). Vale ENTRE gravações: a tela o
+    // define a cada leitura da nuvem e cada gravação nova o escreve no 1º registro.
+    private bool _planoLigado;              // alguém já disse qual é o plano (a tela ao vivo); sem isso, sem evento 'plano'
+    private PlanoStint? _planoEmVigor;
+    private string? _motivoSemPlano = MotivoSemPlano.AindaNaoLido;
+    private string? _chavePlanoGravada;     // chave do último evento 'plano' gravado NESTA sessão (null = nenhum)
+    private PlanoStint? _ultimoPlanoDaSessao; // último plano (não nulo) que valeu nesta sessão → resumo
 
     public SessionRecorder(
         ISessionStore store,
@@ -201,6 +213,7 @@ public sealed class SessionRecorder
         _seq = 0; _nGps = 0; _nMotor = 0; _dropped = 0; _difGravada = null;
         _abriuSemDiferenca = _relogio is not null && !_relogio.TemDiferenca;
         _difPrimeira = null;
+        _chavePlanoGravada = null; _ultimoPlanoDaSessao = null;
         _janGps.Clear(); _janMotor.Clear(); _lacunas.Clear();
         _ultimoMono = _ultimoGpsMono = _ultimoMotorMono = _now();
         try { _store.NovaSessao(new SessionMeta(id, _sessao.Value.InicioWall, sim, "gravando")); } catch { /* best-effort */ }
@@ -237,6 +250,69 @@ public sealed class SessionRecorder
         };
         try { _store.Gravar(reg); _okWrites++; }
         catch { _dropped++; if (_okWrites == 0 && _dropped >= 50) _storeMorto = true; }
+    }
+
+    // Item 5 (06/11/2026): a gravação leva o plano do stint. Evento 'plano' no começo da sessão e
+    // a cada troca do plano em vigor: envelope (id + created_at), piloto e o plano BRUTO do envelope;
+    // sem plano, plano null COM o motivo (nunca inventado). Mesma régua do 'relogio': fora da contagem
+    // de GPS/motor; falha de escrita conta como as outras.
+    private static string ChavePlano(PlanoStint? plano, string? motivo)
+        => plano is null ? "sem|" + (motivo ?? "") : "env|" + (plano.EnvelopeId ?? TrocaPlanoStint.Chave(plano));
+
+    private void MarcarPlano()
+    {
+        if (!_planoLigado || _sessao is null) return;   // gravador sem leitor de plano (console, testes antigos): como antes
+        var chave = ChavePlano(_planoEmVigor, _motivoSemPlano);
+        if (chave == _chavePlanoGravada) return;
+        var p = _planoEmVigor;
+        object? planoBruto = null;
+        if (p?.PlanoJson is { } pj)
+        {
+            try { using var d = JsonDocument.Parse(pj); planoBruto = d.RootElement.Clone(); }
+            catch { planoBruto = null; }
+        }
+        var reg = new SessionRecord
+        {
+            SessaoId = _sessao.Value.Id, Seq = ++_seq, Tipo = "evento", TWall = _wall(),
+            TMono = (long)Math.Round(_now()),
+            Dados = new
+            {
+                nome = "plano",
+                dados = new
+                {
+                    envelopeId = p?.EnvelopeId,
+                    envelopeCriadoEm = p?.EnvelopeCriadoEm,
+                    pilotoId = p?.Piloto,
+                    voltas = p?.Voltas,
+                    plano = planoBruto,
+                    motivo = p is null ? _motivoSemPlano : null,
+                },
+            },
+        };
+        try
+        {
+            _store.Gravar(reg); _okWrites++;
+            // laudo do revisor (06/11, achado 3): só marca DEPOIS da escrita ok — falhou, o próximo registro tenta de
+            // novo, e o .meta.json nunca diz um envelope que o .jsonl (e a ficha da nuvem) não tem.
+            _chavePlanoGravada = chave;
+            if (p is not null) _ultimoPlanoDaSessao = p;
+        }
+        catch { _dropped++; if (_okWrites == 0 && _dropped >= 50) _storeMorto = true; }
+    }
+
+    /// <summary>Item 5 (06/11/2026): a tela diz qual é o plano do stint EM VIGOR (o da barra) a cada
+    /// leitura da nuvem; null = sem plano, com o motivo (sem-chave, fora-do-dia, http-N…). Gravação
+    /// aberta e o plano mudou → evento 'plano' na hora; senão vale para a próxima gravação. Chamar
+    /// toda leitura é seguro: o mesmo plano não regrava.</summary>
+    public void DefinirPlano(PlanoStint? plano, string? motivoSemPlano = null)
+    {
+        lock (_lock)
+        {
+            _planoLigado = true;
+            _planoEmVigor = plano;
+            _motivoSemPlano = plano is null ? (motivoSemPlano ?? MotivoSemPlano.SemRede) : null;
+            MarcarPlano();
+        }
     }
 
     private SessionRecord? Gravar(string tipo, object? dados, string? rawHex, bool sim, double? velKmh = null, long? tWall = null,
@@ -279,6 +355,7 @@ public sealed class SessionRecorder
         if (_sessao is null) Abrir(sim);   // primeiro dado = carro ligou (ou começou a andar)
         else if (seguraSessao) MarcarLacuna(agora);   // buraco dentro da sessão fica registrado
         MarcarRelogio();                   // item 3: em que relógio a gravação está (1º registro + mudanças)
+        MarcarPlano();                     // item 5: qual plano do stint vale nesta gravação (começo + trocas)
 
         var reg = new SessionRecord
         {
@@ -375,6 +452,8 @@ public sealed class SessionRecorder
             NMotor = _nMotor,
             Dropped = _dropped,
             MaiorLacunaMs = _lacunas.Count > 0 ? _lacunas.Max() : 0,
+            EnvelopeId = _ultimoPlanoDaSessao?.EnvelopeId,
+            PilotoId = _ultimoPlanoDaSessao?.Piloto,
         };
         try { _store.Finalizar(s.Id, resumo); } catch { /* best-effort */ }
         _sessao = null;
@@ -545,7 +624,8 @@ public sealed class FileSessionStore : ISessionStore, IDisposable
         _escritasDesdeDisco.Remove(id);
         // grava o metadado já com o status final (resumo embutido)
         var obj = new { resumo.Id, resumo.Sim, resumo.Status, resumo.MotivoFim, resumo.InicioWall,
-                        resumo.FimWall, resumo.DuracaoS, resumo.NGps, resumo.NMotor, resumo.Dropped, resumo.MaiorLacunaMs };
+                        resumo.FimWall, resumo.DuracaoS, resumo.NGps, resumo.NMotor, resumo.Dropped, resumo.MaiorLacunaMs,
+                        resumo.EnvelopeId, resumo.PilotoId };
         EscritaAtomica.WriteAllText(MetaPath(id), JsonSerializer.Serialize(obj, JsonOpts));
     }
 

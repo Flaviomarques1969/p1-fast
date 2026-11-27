@@ -38,6 +38,11 @@ public sealed class TrocaPlanoStint
     /// <summary>Plano novo esperando o carro parar (null = nenhum).</summary>
     public PlanoStint? Pendente => _pendente;
 
+    /// <summary>Item 5 (06/11/2026): o plano que está na barra AGORA = o plano em vigor do stint
+    /// (null = nenhum ainda). É ele que a gravação leva — o pendente (próximo stint, planejado com
+    /// o carro rodando) só passa a valer quando entra na barra.</summary>
+    public PlanoStint? Atual { get; private set; }
+
     /// <summary>Identidade do stint: created_at do envelope; sem ele, aprovadoEm; sem os dois,
     /// a forma do plano (voltas + paradas).</summary>
     public static string Chave(PlanoStint p)
@@ -63,6 +68,7 @@ public sealed class TrocaPlanoStint
         var plano = _pendente;
         _pendente = null;
         _chaveAtual = Chave(plano);
+        Atual = plano;
         return new DecisaoTroca(plano, ZerarVoltas: true);
     }
 

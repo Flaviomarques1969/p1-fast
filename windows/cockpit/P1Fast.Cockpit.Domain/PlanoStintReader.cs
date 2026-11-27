@@ -61,11 +61,18 @@ public sealed class PlanoStintReader
     /// null = agora.</summary>
     public async Task<PlanoStint?> BuscarAsync(
         string carroId, CancellationToken ct = default, string? agoraIso = null)
+        => (await LerAsync(carroId, ct, agoraIso).ConfigureAwait(false)).Plano;
+
+    /// <summary>Item 5 (06/11/2026): a mesma leitura do BuscarAsync, devolvendo o MOTIVO quando
+    /// não há plano (http-N, sem-rede, fora-do-dia…) — a gravação guarda o porquê. Nunca lança
+    /// (cancelamento do laço continua subindo como OperationCanceledException).</summary>
+    public async Task<LeituraPlanoStint> LerAsync(
+        string carroId, CancellationToken ct = default, string? agoraIso = null)
     {
         if (string.IsNullOrWhiteSpace(carroId))
         {
             _log?.Invoke("[plano-stint] carroId vazio — barra usa placeholder.");
-            return null;
+            return LeituraPlanoStint.Sem(MotivoSemPlano.CarroVazio);
         }
         try
         {
@@ -79,20 +86,22 @@ public sealed class PlanoStintReader
             if (!resp.IsSuccessStatusCode)
             {
                 _log?.Invoke($"[plano-stint] HTTP {(int)resp.StatusCode} — barra usa placeholder.");
-                return null;
+                return LeituraPlanoStint.Sem(MotivoSemPlano.Http((int)resp.StatusCode));
             }
 
             var corpo = await resp.Content.ReadAsStringAsync(ct).ConfigureAwait(false);
-            var plano = PlanoStintParser.DaRespostaNuvem(corpo, agoraIso);
+            var leitura = PlanoStintParser.LerDaRespostaNuvem(corpo, agoraIso);
+            var plano = leitura.Plano;
             _log?.Invoke(plano is null
-                ? "[plano-stint] sem plano do dia — barra usa placeholder."
+                ? $"[plano-stint] sem plano do dia ({leitura.Motivo}) — barra usa placeholder."
                 : $"[plano-stint] plano do dia carregado: {plano.Voltas} voltas, {plano.Paradas.Count} parada(s).");
-            return plano;
+            return leitura;
         }
+        catch (OperationCanceledException) when (ct.IsCancellationRequested) { throw; }
         catch (Exception e)
         {
             _log?.Invoke($"[plano-stint] falha ({e.GetType().Name}: {e.Message}) — barra usa placeholder.");
-            return null;
+            return LeituraPlanoStint.Sem(MotivoSemPlano.SemRede);
         }
     }
 
