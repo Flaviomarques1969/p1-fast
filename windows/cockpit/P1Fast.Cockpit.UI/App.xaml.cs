@@ -51,8 +51,13 @@ public sealed record LaunchOptions(
     string? Port = null,
     bool Producao = false,
     string? CarroId = null,
-    bool TelaTermicaDemo = false)
+    bool TelaTermicaDemo = false,
+    string Central = "t4000")
 {
+    /// <summary>Central de injeção do carro: "t4000" (Injepro, USB — padrão histórico) ou
+    /// "ft450" (FuelTech, rede CAN por adaptador USB-CAN na porta COM). --central=ft450 ou --ft450.</summary>
+    public bool CentralFt450 => string.Equals(Central, "ft450", StringComparison.OrdinalIgnoreCase);
+
     /// <summary>Faz parsing dos args do <see cref="Environment.GetCommandLineArgs"/>.</summary>
     public static LaunchOptions FromCommandLine(string[] args)
     {
@@ -68,6 +73,7 @@ public sealed record LaunchOptions(
         var producao = false;
         string? carroId = null;
         var telaTermicaDemo = false;
+        var central = "t4000";
         for (var i = 0; i < args.Length; i++)
         {
             var a = args[i];
@@ -143,7 +149,18 @@ public sealed record LaunchOptions(
                 // o visual sem depender da água cruzar os limiares no replay.
                 telaTermicaDemo = true;
             }
+            else if (a.StartsWith("--central=", StringComparison.Ordinal))
+            {
+                // Qual central de injeção ler no --live: "t4000" (Injepro pela USB) ou
+                // "ft450" (FuelTech pela rede CAN, adaptador USB-CAN na COM). O Celta
+                // trocou a Injepro pela FT450 em 10/2026 — os .cmd já passam --central=ft450.
+                central = a["--central=".Length..].Trim().ToLowerInvariant();
+            }
+            else if (a == "--ft450")
+            {
+                central = "ft450";
+            }
         }
-        return new LaunchOptions(displayIndex, demo, replay, replayPath, speed, loop, windowed, live, port, producao, carroId, telaTermicaDemo);
+        return new LaunchOptions(displayIndex, demo, replay, replayPath, speed, loop, windowed, live, port, producao, carroId, telaTermicaDemo, central);
     }
 }

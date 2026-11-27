@@ -15,8 +15,10 @@ using P1Fast.Cockpit.Domain;
 namespace P1Fast.Cockpit.UI;
 
 /// <summary>Tomada serial real pro leitor ao vivo. Read() bloqueante com timeout
-/// curto: devolve 0 quando "secou" (igual ao canal-fake), o reader junta os pedaços.</summary>
-public sealed class LiveUsbChannel : IT3000UsbChannel
+/// curto: devolve 0 quando "secou" (igual ao canal-fake), o reader junta os pedaços.
+/// Serve às DUAS centrais: Injepro T4000 (IT3000UsbChannel, CDC-ACM) e FuelTech FT450
+/// (IFtCanByteChannel — o adaptador USB-CAN "slcan" também é uma porta COM).</summary>
+public sealed class LiveUsbChannel : IT3000UsbChannel, IFtCanByteChannel
 {
     private readonly string _portName;
     private readonly int _readTimeoutMs;

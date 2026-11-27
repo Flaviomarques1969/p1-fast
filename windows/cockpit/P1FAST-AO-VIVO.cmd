@@ -67,5 +67,7 @@ if not exist "%EXE%" (
 REM 5) tela do piloto em TELA CHEIA, POR CIMA, na 2a tela (a do carro).
 REM    --display-index usa a MESMA numeracao da Configuracao de Tela do Windows.
 REM    Se abrir na tela errada, troque 2 por 1 (ou 3) aqui embaixo.
-start "" "%EXE%" --live --producao --display-index 2
+REM    --central=ft450: o Celta tem a FuelTech FT450 (rede CAN) desde 10/2026. Para voltar
+REM    à Injepro T4000 (USB), troque por --central=t4000.
+start "" "%EXE%" --live --producao --central=ft450 --display-index 2
 exit /b 0

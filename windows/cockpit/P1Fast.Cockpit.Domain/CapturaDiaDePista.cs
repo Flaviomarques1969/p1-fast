@@ -51,7 +51,10 @@ public sealed class CapturaDiaDePista
             // M3: sonda WB ausente/desconectada lê 0 (ou fora do físico 0.3–1.6) — NÃO é
             // mistura 0.0; vira null (sem dado) pra NÃO disparar MISTURA RICA falsa (§9).
             Lambda     = (s.LambdaWBRaw == 0 || s.Lambda < 0.3 || s.Lambda > 1.6) ? (double?)null : s.Lambda,
-            BatteryV   = s.BatteryV,
+            // FT450 (10/2026): a central só publica a tensão com "Enviar dados de tempo real" ligado;
+            // sem isso a amostra chega com 0 V. Bateria 0 V com o motor rodando é fisicamente
+            // impossível → null (sem dado), nunca "BATERIA" falso. Vale pra Injepro também.
+            BatteryV   = s.BatteryV > 0 ? s.BatteryV : (double?)null,
             FuelInjectionBalanced   = s.FuelInjectionBalanced,
             BaixaPressaoOleo        = Alm("baixaPressaoOleo"),
             AlertaNivelCombustivel  = Alm("alertaNivelCombustivel"),

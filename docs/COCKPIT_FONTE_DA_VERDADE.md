@@ -31,14 +31,17 @@ A tela que **o piloto vê dentro do carro**, num notebook Windows com tela de 10
 - **Command Box** — a TV de 32" no box (só mostra; não decide nada).
 
 ## 2. De onde vêm os dados (3 fontes no carro)
-1. **Motor / injeção Injepro (você chama de T4000)** — lida pela **USB** do notebook.
-   _Decisão 21/06: lê-se por USB, nunca por CAN. No código o protocolo USB aparece como "T3000" — é o mesmo aparelho._
+1. **Motor / injeção: FuelTech FT450 (desde 10/2026)** — lida pela **rede CAN** da central (protocolo FTCAN 2.0) por um
+   **adaptador USB-CAN** na porta COM do notebook. A FT450 não entrega dado pela USB (ela é só do FTManager).
+   Spec: `docs/hardware/FT450_FTCAN_SPEC.md`. No .exe: `--central=ft450` (os lançadores já passam).
+   _Histórico: até 09/2026 era a Injepro T4000, lida pela USB (decisão 21/06: "por USB, nunca por CAN" — valia para a
+   Injepro; no código o protocolo USB dela aparece como "T3000"). O código da T4000 continua lá: `--central=t4000`._
 2. **GPS** — pelo **RaceBox** (Bluetooth, 25× por segundo) no notebook. É a fonte de verdade do GPS hoje; o
    alerta **"Sem GPS"** dispara quando o sinal do **RaceBox** falha (NÃO iPhone — correção spec v2, Flávio 04/07).
 3. **Câmera** (Osmo / iPhone) — é vídeo, vai por outro caminho (Daily.co); fica **fora** do painel de números.
 
 ## 3. O caminho do dado (uma linha)
-**Carro → notebook Windows** (lê pela USB, **grava em disco à prova de queda**, e **calcula** o que o piloto vê) **→ a tela do piloto acende.**
+**Carro → notebook Windows** (lê a central pela CAN e o GPS pelo RaceBox, **grava em disco à prova de queda**, e **calcula** o que o piloto vê) **→ a tela do piloto acende.**
 Em paralelo, o notebook **manda ao vivo pra nuvem** (canal `cockpit-bubi-live`), e é dali que o **app do celular** e o **Command Box** bebem.
 
 ## 4. O que a tela do piloto mostra (os requisitos já decididos)

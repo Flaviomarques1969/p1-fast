@@ -191,7 +191,7 @@ public sealed class LivePublisher
         ["bytesLen"]             = s.BytesLen,
         // motor
         ["rpm"]                  = s.Rpm,
-        ["batteryV"]             = s.BatteryV,
+        ["batteryV"]             = s.BatteryV > 0 ? s.BatteryV : null,   // 0 V = central não publicou (FT450 sem "tempo real") → sem dado; a nuvem nunca alarma BATERIA falsa
         ["mapBar"]               = s.MapBar,
         ["tpsPct"]               = s.TpsPct,
         ["tpsTargetPct"]         = s.TpsTargetPct,

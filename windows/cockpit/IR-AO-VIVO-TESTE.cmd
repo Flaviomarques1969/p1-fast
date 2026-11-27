@@ -1,7 +1,7 @@
 @echo off
 REM ============================================================================
 REM  ENSAIO (TESTE) - cockpit do piloto
-REM  Abre o .exe lendo o hardware (T4000 + RaceBox), mas publicando no canal de
+REM  Abre o .exe lendo o hardware (FT450 pela CAN + RaceBox), mas publicando no canal de
 REM  TESTE (seguro) - o app/Command Box de producao NAO recebem.
 REM  Equivale a:  P1Fast.Cockpit.UI.exe --live
 REM  Para ir AO VIVO de verdade, use IR-AO-VIVO-PRODUCAO.cmd.
@@ -25,5 +25,6 @@ echo.
 echo  Modo ENSAIO (canal de TESTE - seguro, nao vai ao ar).
 echo  Subindo o cockpit...
 REM Abre na 2a tela (a do carro). Se cair na tela errada, troque 2 por 1 (ou 3).
-start "" "%EXE%" --live --display-index 2
+REM --central=ft450: o Celta tem a FuelTech FT450 (rede CAN) desde 10/2026 (T4000 = --central=t4000).
+start "" "%EXE%" --live --central=ft450 --display-index 2
 exit /b 0

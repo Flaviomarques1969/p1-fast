@@ -1,7 +1,7 @@
 @echo off
 REM ============================================================================
 REM  IR AO VIVO (PRODUCAO) - cockpit do piloto
-REM  Abre o .exe lendo o hardware (T4000 + RaceBox) e PUBLICANDO no canal de
+REM  Abre o .exe lendo o hardware (FT450 pela CAN + RaceBox) e PUBLICANDO no canal de
 REM  PRODUCAO (cockpit-bubi-live) que o app e o Command Box assistem.
 REM  Equivale a:  P1Fast.Cockpit.UI.exe --live --producao
 REM  Para SO TESTAR sem ir ao ar, use IR-AO-VIVO-TESTE.cmd (canal seguro).
@@ -34,7 +34,7 @@ echo     (canal cockpit-bubi-live)
 echo  ============================================================
 echo.
 echo  Antes de continuar, confira:
-echo    [ ] T4000 ligada no cabo USB
+echo    [ ] FT450: adaptador USB-CAN no notebook + central ligada (FTCAN 2.0 + pacote fixo no FTManager)
 echo    [ ] RaceBox ligado (Bluetooth)
 echo    [ ] internet do notebook (hotspot do iPhone) ativa
 echo.
@@ -48,5 +48,6 @@ if errorlevel 2 (
 echo.
 echo Subindo o cockpit AO VIVO (producao)...
 REM Abre na 2a tela (a do carro). Se cair na tela errada, troque 2 por 1 (ou 3).
-start "" "%EXE%" --live --producao --display-index 2
+REM --central=ft450: o Celta tem a FuelTech FT450 (rede CAN) desde 10/2026 (T4000 = --central=t4000).
+start "" "%EXE%" --live --producao --central=ft450 --display-index 2
 exit /b 0

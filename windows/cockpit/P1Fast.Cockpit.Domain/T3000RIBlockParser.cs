@@ -79,6 +79,15 @@ namespace P1Fast.Cockpit.Domain
 
         public int[] SensoresExternos { get; init; } = Array.Empty<int>();
 
+        // extras que a FuelTech FT450 publica e a Injepro não (aditivos; null = a central não mandou).
+        // Preenchidos pelo FtcanDecoder; o caminho T3000 (Injepro) deixa todos null.
+        public double? OilPressBar { get; init; }        // pressão de óleo (bar)
+        public double? FuelPressBar { get; init; }       // pressão de combustível (bar)
+        public int? OilTempC { get; init; }              // temperatura do óleo (°C)
+        public double? IgnicaoAvancoDeg { get; init; }   // avanço/atraso de ignição (°)
+        public double? InjecaoDutyAPct { get; init; }    // duty cycle do banco A (%)
+        public int? RpmLuzDeMarchaEcu { get; init; }     // "Alerta de Troca de RPM" configurado na ECU
+
         // sanidade aditiva (não altera nenhum campo acima)
         public bool LeituraPlausivel { get; init; } = true;
         public IReadOnlyList<string> SanidadeMotivos { get; init; } = Array.Empty<string>();
