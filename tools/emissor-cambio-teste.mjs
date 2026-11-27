@@ -2,7 +2,8 @@
 // amostra do motor que a FuelTech FT470 mandaria (rotação e marcha CALCULADAS da velocidade do GPS pelas relações do câmbio), para a
 // aba «Câmbio» da TV do box aparecer funcionando antes de a FT470 ser lida pelo notebook (fila da arquitetura, item 10).
 // NÃO é dado do carro: a fonte de cada amostra diz «SIMULACAO», e o roteiro das reduções é escolhido aqui (ALVOS) para mostrar as
-// três cores do envelope do Flávio (26/11: verde abaixo de 90% do limite, amarelo de 90% a 110%, vermelho acima de 110%).
+// três cores do envelope do Flávio (regra de 26/11 ~22h55: verde de 85% do limite até o limite, amarelo abaixo de 85%, vermelho
+// acima do limite — com os ALVOS abaixo o roteiro de 31/10 dá 19 verdes, 16 amarelas e 7 vermelhas).
 //
 // Modelo (só para a simulação): rotação = km/h × relação da marcha × diferencial × 1000/60 ÷ circunferência do pneu.
 // Câmbio F17 Wide Ratio do Bubi (3,91 / 2,16 / 1,40 / 1,04 / 0,87, diferencial 3,94 — migration 0037_gear_ratios_bubi.sql);
@@ -21,7 +22,7 @@ export const RELACOES = Object.freeze([3.91, 2.16, 1.40, 1.04, 0.87]);
 export const DIFERENCIAL = 3.94;
 export const CIRCUNFERENCIA_M = 1.80;
 export const SOBE_RPM = 6300;
-/** Alvo de rotação de cada freada, em rodízio (limite 7.200: 84%, 88%, 93%, 82%, 104%, 113%, 86%, 96%). */
+/** Alvo de rotação de cada freada, em rodízio (limite 7.200: 84%, 88%, 93%, 82%, 104%, 113%, 86%, 96% — as três cores da regra). */
 export const ALVOS = Object.freeze([6100, 6350, 6700, 5900, 7500, 8150, 6200, 6900]);
 export const PASSO_MS = 200;          // 5 leituras por segundo, como o notebook publica (LivePublisher.cs)
 export const MARCHA_MIN = 2;

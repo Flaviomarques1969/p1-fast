@@ -391,14 +391,17 @@ struct Motor: Decodable {
 
 /// Visão CÂMBIO (26/11/2026, Flávio: «vamos criar uma aba câmbio, para a gente poder analisar o comportamento do câmbio ao longo
 /// das voltas») — espelho do pacoteCambio() de cerebro-tv-visoes.js; a conta da redução (pico depois de reduzir, % do limite, cor do
-/// envelope dele: verde < 90%, amarelo 90–110%, vermelho > 110%) mora em cambio-reducoes.js. A tela só desenha; sem amostra do
-/// canal = o aviso, nenhum número. Textos e frações vêm prontos (a TV do navegador escreve os MESMOS).
+/// envelope dele, regra de 26/11 ~22h55: verde de 85% do limite até o limite, amarelo abaixo de 85%, vermelho acima do limite) mora em
+/// cambio-reducoes.js. A tela só desenha; sem amostra do canal = o aviso, nenhum número. Textos e frações vêm prontos (a TV do
+/// navegador escreve os MESMOS); o texto de cada faixa se acha pela COR (porCor), nunca pela posição na barra.
 struct Cambio: Decodable, Equatable {
     struct Marcha: Decodable, Equatable { let valor: Double?; let neutro: Bool; let n: Int }
     struct Faixa: Decodable, Equatable { let cor: String; let de: Double; let ate: Double; let texto: String }
+    struct PorCor: Decodable, Equatable { let verde: String; let amarelo: String; let vermelho: String }
     struct Envelope: Decodable, Equatable {
-        let limite: Double; let limiteTexto: String; let verdeAte: Double; let amareloAte: Double
-        let escala: [Double]; let escalaTexto: [String]; let fracLimite: Double?; let faixas: [Faixa]; let nota: String
+        let limite: Double; let limiteTexto: String; let verdeDesde: Double; let verdeDesdeTexto: String
+        let escala: [Double]; let escalaTexto: [String]; let fracLimite: Double?; let fracVerde: Double?; let faixas: [Faixa]
+        let porCor: PorCor; let regraTexto: String; let nota: String
     }
     struct Contagem: Decodable, Equatable { let total: Int; let verde: Int; let amarelo: Int; let vermelho: Int }
     struct Reducao: Decodable, Equatable {
@@ -413,7 +416,8 @@ struct Cambio: Decodable, Equatable {
         let total: Int; let verde: Int; let amarelo: Int; let vermelho: Int
         let pior: Pior?; let subidas: Int; let rpmSubida: Double?
     }
-    struct Celula: Decodable, Equatable { let marcha: Int; let kmh: Double? }
+    /// marcha na mínima da curva naquela volta (nil = sem leitura) na cor da redução feita para a curva (nil = sem redução)
+    struct Celula: Decodable, Equatable { let marcha: Int?; let kmh: Double?; let cor: String?; let reducoes: Int; let pctTexto: String? }
     struct CurvaVV: Decodable, Equatable { let i: Int; let nome: String; let marchas: [Celula?] }
     struct VoltaAVolta: Decodable, Equatable { let voltas: [VoltaVV]; let curvas: [CurvaVV] }
     struct Medindo: Decodable, Equatable { let marchaTexto: String }
@@ -431,7 +435,7 @@ struct Cambio: Decodable, Equatable {
     let semMarchaTexto: String?
     let cadenciaTexto: String?
     let marcha: Marcha
-    /// o MESMO conta-giros da Vision (o canal 'rpm' do pacoteMotor)
+    /// o MESMO conta-giros da Vision (o canal 'rpm' do pacoteMotor) com as faixas e o estado do envelope da redução
     let rpm: Motor.Canal?
     let envelope: Envelope
     let contagem: Contagem

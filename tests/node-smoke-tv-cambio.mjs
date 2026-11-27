@@ -1,6 +1,8 @@
 // node-smoke-tv-cambio.mjs — CATRACA da aba «Câmbio» da TV do box (Flávio, 26/11/2026 ~21h38: «vamos criar uma aba câmbio [...] para
 // analisar o comportamento do câmbio ao longo das voltas [...] mostrar como foi a redução que ele fez, se foi dentro do envelope
-// aceitável [...] verde dentro do envelope, amarelo mais ou menos 10% do limite, ultrapassando o limite, e vermelho acima desses 10%»).
+// aceitável [...]»). REGRA DAS CORES trocada por ele em 26/11 ~22h55: «se ele botar até 15% abaixo desse limite, é verde, se botar
+// abaixo de 15% é amarelo, e se botar acima do limite, qualquer percentual é vermelho, então adequa todos os painéis, os gráficos,
+// rotação, envelope, curva a curva» (a de 90%/110% saiu).
 // Casa da conta: web/command-box/cerebro/cambio-reducoes.js · pacote da tela: pacoteCambio (cerebro-tv-visoes.js).
 // A régua sai da FONTE: o limite é o de motor-faixas.js; as reduções «de verdade» são as do roteiro do emissor de teste
 // (tools/emissor-cambio-teste.mjs, simularMotor sobre a gravação REAL do RaceBox de 31/10) — a conta tem de achar cada uma com o pico
@@ -34,23 +36,44 @@ async function mutante(de, para) {
 const REAL = await import(CASA.href);
 
 // ── 1. envelope do Flávio, com o limite da casa das faixas ──
-console.log('1. envelope (verde < 90% · amarelo 90–110% · vermelho > 110% do limite de motor-faixas.js)');
+console.log('1. envelope (verde de 85% do limite até o limite · amarelo abaixo de 85% · vermelho acima do limite de motor-faixas.js)');
 {
-  const { LIMITE_RPM, envelopeRpm, corDaReducao, pctNaTela, ENVELOPE_REDUCAO } = REAL;
+  const { LIMITE_RPM, envelopeRpm, corDaReducao, pctNaTela, ENVELOPE_REDUCAO, piorReducao, curvaDaReducao } = REAL;
   const L = FAIXAS_MOTOR.rpm.limite.valor;
   t('limite = o do conta-giros (motor-faixas.js, casa única)', LIMITE_RPM === L && FAIXAS_MOTOR.rpm.limite.lado === 'superior', { LIMITE_RPM, L });
-  t('frações da decisão dele: 0,90 e 1,10', ENVELOPE_REDUCAO.verdeAbaixoDe === 0.9 && ENVELOPE_REDUCAO.amareloAte === 1.1);
+  t('frações da decisão dele (26/11 ~22h55): verde desde 0,85; vermelho acima de 1 (o limite)', ENVELOPE_REDUCAO.verdeDesde === 0.85 && ENVELOPE_REDUCAO.vermelhoAcimaDe === 1, ENVELOPE_REDUCAO);
   const e = envelopeRpm(L);
-  t('faixas em rpm saem do limite (90% e 110%)', e.verdeAte === Math.round(0.9 * L) && e.amareloAte === Math.round(1.1 * L), e);
-  t('bordas: logo abaixo de 90% verde, 90% amarelo', corDaReducao(e.verdeAte - 1) === 'verde' && corDaReducao(e.verdeAte) === 'amarelo');
-  t('bordas: 110% amarelo, logo acima vermelho', corDaReducao(e.amareloAte) === 'amarelo' && corDaReducao(e.amareloAte + 1) === 'vermelho');
+  t('faixas em rpm saem do limite (85% e o limite)', e.verdeDesde === Math.round(0.85 * L) && e.vermelhoAcimaDe === L, e);
+  t('bordas: logo abaixo de 85% amarelo, 85% já verde', corDaReducao(e.verdeDesde - 1) === 'amarelo' && corDaReducao(e.verdeDesde) === 'verde');
+  t('bordas: no limite ainda verde, 1 rpm acima vermelho', corDaReducao(L) === 'verde' && corDaReducao(L + 1) === 'vermelho');
+  t('acima do limite, QUALQUER percentual é vermelho; bem abaixo, amarelo', corDaReducao(L * 1.001) === 'vermelho' && corDaReducao(L * 1.5) === 'vermelho'
+    && corDaReducao(3000) === 'amarelo' && corDaReducao(1) === 'amarelo');
   t('caminho infeliz: sem pico, pico não numérico ou limite zero = sem cor', corDaReducao(null) === null && corDaReducao('7000') === null && corDaReducao(7000, 0) === null);
-  // o número na tela concorda com a cor (89,6% não aparece «90%» num verde; 110,4% não aparece «110%» num vermelho)
-  const p896 = Math.round(0.896 * L), p1104 = Math.round(1.104 * L);
-  t('% na tela concorda com a cor nas bordas', corDaReducao(p896) === 'verde' && pctNaTela(p896) === 89 && corDaReducao(p1104) === 'vermelho' && pctNaTela(p1104) === 111
-    && pctNaTela(e.verdeAte) === 90 && pctNaTela(e.amareloAte) === 110, { p896: [p896, pctNaTela(p896)], p1104: [p1104, pctNaTela(p1104)] });
-  const M = await mutante('verdeAbaixoDe: 0.90', 'verdeAbaixoDe: 0.85');
-  t('controle: com a faixa verde mudada (85%) a régua reprova', M.corDaReducao(Math.round(0.87 * L)) !== 'verde');
+  // o número na tela concorda com a cor (84,6% é amarelo e não aparece «85%»; 100,4% é vermelho e não aparece «100%»)
+  const p846 = Math.round(0.846 * L), p1004 = Math.round(1.004 * L);
+  t('% na tela concorda com a cor nas bordas', corDaReducao(p846) === 'amarelo' && pctNaTela(p846) === 84 && corDaReducao(p1004) === 'vermelho' && pctNaTela(p1004) === 101
+    && pctNaTela(e.verdeDesde) === 85 && pctNaTela(L) === 100, { p846: [p846, pctNaTela(p846)], p1004: [p1004, pctNaTela(p1004)] });
+  const M = await mutante('verdeDesde: 0.85', 'verdeDesde: 0.80');
+  t('controle: com o verde começando em 80% a régua reprova', M.corDaReducao(Math.round(0.82 * L)) === 'verde' && corDaReducao(Math.round(0.82 * L)) === 'amarelo');
+  const Mv = await mutante('if (f > ENVELOPE_REDUCAO.vermelhoAcimaDe) return', 'if (f > 1.1) return');
+  t('controle: com o vermelho só acima de 110% (a regra antiga) a régua reprova', Mv.corDaReducao(Math.round(1.05 * L)) !== 'vermelho');
+  // a PIOR: acima do limite a mais grave (pico maior); abaixo dele, a mais longe do limite (pico menor)
+  const lst = (...pp) => pp.map((pico, k) => ({ seq: k + 1, pico }));
+  t('pior: vermelho vence amarelo e verde; entre vermelhos, o pico maior', piorReducao(lst(6500, 5000, 7300, 7250)).pico === 7300);
+  t('pior: sem vermelho, o amarelo mais longe do limite (pico menor)', piorReducao(lst(6500, 5000, 5900, 7100)).pico === 5000);
+  t('pior: só verdes, o mais longe do limite (pico menor)', piorReducao(lst(6500, 7100, 6200)).pico === 6200);
+  t('pior: empate = a mais antiga; lista vazia ou sem pico = nenhuma', piorReducao(lst(5000, 5000)).seq === 1 && piorReducao([]) === null && piorReducao([{ seq: 1, pico: null }]) === null);
+  const Mp = await mutante('return cor === \'vermelho\' ? 2 + f : cor === \'amarelo\' ? 1 + (1 - f) : 1 - f;', 'return f;');
+  t('controle: com a pior = a de pico maior (a regra antiga) a régua reprova', Mp.piorReducao(lst(6500, 5000, 5900, 7100)).pico !== 5000);
+  // a curva que a redução serviu: a do trecho dela, ou a 1ª curva depois da reta; passou do fim = a 1ª curva da volta seguinte
+  const pista = [{ tipo: 'reta' }, { tipo: 'curva' }, { tipo: 'reta' }, { tipo: 'curva' }, { tipo: 'reta' }];
+  const cv = (i) => curvaDaReducao({ volta: 3, trechoI: i }, pista);
+  t('curva da redução: no trecho de curva = ela; na reta = a curva seguinte', JSON.stringify(cv(2)) === '{"volta":3,"i":2}' && JSON.stringify(cv(1)) === '{"volta":3,"i":2}'
+    && JSON.stringify(cv(3)) === '{"volta":3,"i":4}');
+  t('curva da redução: reta do fim da volta = 1ª curva da volta SEGUINTE', JSON.stringify(cv(5)) === '{"volta":4,"i":2}', cv(5));
+  t('caminho infeliz: sem volta, sem trecho, sem lista ou pista sem curva = nenhuma', curvaDaReducao({ volta: null, trechoI: 2 }, pista) === null
+    && curvaDaReducao({ volta: 3, trechoI: null }, pista) === null && curvaDaReducao({ volta: 3, trechoI: 2 }, null) === null
+    && curvaDaReducao({ volta: 3, trechoI: 1 }, [{ tipo: 'reta' }]) === null);
 }
 
 // ── 2. detector, leitura a leitura (caminho feliz e infeliz) ──
@@ -62,14 +85,21 @@ const passar = (mod, seq, ctx) => {   // seq: [ms, marcha, rpm, extra?]
 };
 {
   const a = passar(REAL, [[0, 4, 6000], [200, 4, 6100], [400, 3, 6900], [600, 3, 6700], [800, 3, 6500]]);
-  t('4ª→3ª: o pico é a maior leitura na marcha nova', a.reducoes.length === 1 && a.reducoes[0].de === 4 && a.reducoes[0].para === 3 && a.reducoes[0].pico === 6900 && a.reducoes[0].cor === 'amarelo', a.reducoes);
+  t('4ª→3ª: o pico é a maior leitura na marcha nova', a.reducoes.length === 1 && a.reducoes[0].de === 4 && a.reducoes[0].para === 3 && a.reducoes[0].pico === 6900 && a.reducoes[0].cor === 'verde', a.reducoes);
   const b = passar(REAL, [[0, 4, 6000], [200, 0, 7900], [400, 3, 6300], [600, 3, 6100]]);
   t('neutro no meio (punta-tacco no vazio) não entra no pico', b.reducoes.length === 1 && b.reducoes[0].de === 4 && b.reducoes[0].pico === 6300 && b.reducoes[0].cor === 'verde', b.reducoes);
+  const b2 = passar(REAL, [[0, 4, 6000], [200, 3, 6000], [400, 3, 5800]]);
+  t('redução que cai abaixo de 85% do limite = amarela (sobrou freio-motor)', b2.reducoes[0].pico === 6000 && b2.reducoes[0].cor === 'amarelo', b2.reducoes);
   const Mb = await mutante('const embreagem = g != null && g < 1;', 'const embreagem = false;');
   const bm = passar(Mb, [[0, 4, 6000], [400, 3, 6300], [500, 0, 7900], [600, 3, 6100]]);
   t('controle: sem a regra do neutro a embreagem de volta entra no pico (régua reprova)', bm.reducoes[0].pico !== 6300, bm.reducoes);
-  const c = passar(REAL, [[0, 4, 6000], [200, 3, 6200, { tpsPct: 0 }], [400, 3, 6000, { tpsPct: 0 }], [600, 3, 6800, { tpsPct: 80 }]]);
-  t('borboleta aberta de novo fecha o pico (a retomada não entra)', c.reducoes[0].pico === 6200, c.reducoes);
+  // a rotação sobe SEM cair 3% antes (6200 → 6300 → 6800): só a borboleta pode fechar aqui — a regra «caiu e subiu» não dispara
+  // (26/11 22h5x: o caso antigo 6200 → 6000 → 6800 também fechava por ela e o teste ficava verde mesmo sem a borboleta)
+  const SEQ_BORBOLETA = [[0, 4, 6000], [200, 3, 6200, { tpsPct: 0 }], [400, 3, 6300, { tpsPct: 0 }], [600, 3, 6800, { tpsPct: 80 }]];
+  const c = passar(REAL, SEQ_BORBOLETA);
+  t('borboleta aberta de novo fecha o pico (a retomada não entra)', c.reducoes[0].pico === 6300, c.reducoes);
+  const Mt = await mutante('const acelerou = tps != null && tps >= TPS_RETOMADA;', 'const acelerou = false;');
+  t('controle: sem a regra da borboleta a retomada entra no pico (régua reprova)', passar(Mt, SEQ_BORBOLETA).reducoes[0].pico === 6800);
   const d = passar(REAL, [[0, 4, 6000], [200, 3, 6400], [400, 3, 6100], [600, 3, 6300]]);
   t('sem borboleta: caiu e subiu de novo = retomada, o pico fica no de antes', d.reducoes[0].pico === 6400, d.reducoes);
   const Md = await mutante('aberta.minDepois < aberta.pico * (1 - QUEDA_RETOMADA) && rpm > aberta.minDepois * 1.01', 'false');
@@ -171,14 +201,29 @@ console.log('4. pacoteCambio (o que as telas desenham)');
   const { E, S, LM, fim } = R;
   const C = pacoteCambio(S, E, LM.estado(), fim - 4000);
   t('nome, central e fonte', C.nome === 'Câmbio' && C.injecao === 'FuelTech FT470' && C.temFonte && C.temMarcha && /SIMULACAO/.test(C.fonte), C.fonte);
-  t('o conta-giros é o MESMO canal da Vision (pacoteMotor)', JSON.stringify(C.rpm) === JSON.stringify(pacoteMotor(S, LM.estado(), fim - 4000).canais.find((c) => c.chave === 'rpm')));
+  // o conta-giros: o MESMO canal da Vision (valor, escala, ponteirinho, alerta) com as FAIXAS e o ESTADO do envelope (pedido 26/11 22h55)
+  {
+    const RV = pacoteMotor(S, LM.estado(), fim - 4000).canais.find((c) => c.chave === 'rpm');
+    const semFaixa = (o) => JSON.stringify({ ...o, faixa: null, estado: null });
+    t('conta-giros: o MESMO canal da Vision fora as faixas e o estado', semFaixa(C.rpm) === semFaixa(RV));
+    const Lr = FAIXAS_MOTOR.rpm.limite.valor, fr = (v) => Math.round(1000 * (v - RV.min) / (RV.max - RV.min)) / 1000;
+    t('conta-giros: faixas do envelope (amarelo até 85%, verde até o limite, vermelho acima)',
+      JSON.stringify(C.rpm.faixa.atencao) === JSON.stringify([[0, fr(Math.round(0.85 * Lr))]]) && JSON.stringify(C.rpm.faixa.otima) === JSON.stringify([fr(Math.round(0.85 * Lr)), fr(Lr)])
+      && JSON.stringify(C.rpm.faixa.risco) === JSON.stringify([[fr(Lr), 1]]) && C.rpm.faixa.limite.valor === Lr, C.rpm.faixa);
+    const est = { verde: 'otima', amarelo: 'atencao', vermelho: 'risco' }[REAL.corDaReducao(C.rpm.valor)];
+    t('conta-giros: estado do ponteiro = a cor do envelope para a rotação de agora', C.rpm.valor != null && C.rpm.estado === est, [C.rpm.valor, C.rpm.estado]);
+    t('controle: as faixas da Vision (motor) NÃO são as do envelope (a régua vê a troca)', JSON.stringify(RV.faixa.otima) !== JSON.stringify(C.rpm.faixa.otima));
+  }
   t('vivo até ' + SEM_AMOSTRA_MS / 1000 + ' s depois da última amostra, apagado depois',
     pacoteCambio(S, E, LM.estado(), E.ultimaT + SEM_AMOSTRA_MS).vivo === true && pacoteCambio(S, E, LM.estado(), E.ultimaT + SEM_AMOSTRA_MS + 1).vivo === false);
   t('contagem = as reduções da sessão por cor', C.contagem.total === E.reducoes.length && C.contagem.verde + C.contagem.amarelo + C.contagem.vermelho === E.reducoes.filter((r) => r.cor).length, C.contagem);
   t('tabela: as ' + REDUCOES_NA_TELA + ' mais novas, a mais nova primeiro', C.reducoes.length === REDUCOES_NA_TELA && C.reducoes[0].seq === E.reducoes[E.reducoes.length - 1].seq && C.reducoes[0].seq > C.reducoes[1].seq);
   t('cada linha: % na tela concorda com a cor e com a régua', C.reducoes.every((r) => r.cor === REAL.corDaReducao(r.pico) && r.pctTexto === REAL.pctNaTela(r.pico) + '%'));
-  const piorPico = Math.max(...E.reducoes.filter((r) => r.cor).map((r) => r.pico));
-  t('pior redução = a de maior pico da sessão', C.pior && C.pior.pico === piorPico && C.pior.cor === 'vermelho', C.pior);
+  const piorPico = Math.max(...E.reducoes.filter((r) => r.cor === 'vermelho').map((r) => r.pico));
+  t('pior redução da sessão = o vermelho de maior pico (há vermelho no roteiro)', C.pior && C.pior.pico === piorPico && C.pior.cor === 'vermelho', C.pior);
+  const semVermelho = pacoteCambio(S, { ...E, reducoes: E.reducoes.filter((r) => r.cor !== 'vermelho') }, LM.estado(), fim - 4000).pior;
+  const menorAmarelo = Math.min(...E.reducoes.filter((r) => r.cor === 'amarelo').map((r) => r.pico));
+  t('sem vermelho, a pior é o amarelo mais longe do limite (pico menor)', semVermelho && semVermelho.cor === 'amarelo' && semVermelho.pico === menorAmarelo, semVermelho);
   t('última redução = a mais nova', C.ultima && C.ultima.seq === E.reducoes[E.reducoes.length - 1].seq);
   const r0 = C.reducoes.find((r) => r.volta != null && r.trecho), rAntes = pacoteCambio(S, { ...E, reducoes: E.reducoes.filter((r) => r.volta == null) }, null, fim).ultima;
   t('resumo pronto: marcha · trecho · volta · km/h', r0 && r0.resumo === r0.marchaTexto + ' · ' + r0.trecho + ' · V' + r0.volta + ' · ' + r0.kmhTexto + ' km/h', r0 && r0.resumo);
@@ -194,15 +239,51 @@ console.log('4. pacoteCambio (o que as telas desenham)');
       !ondeWeb(web.replace("esc(r.trecho || (r.volta == null ? 'antes da 1ª volta' : '—'))", "esc(r.trecho || '—')")));
   }
   const env = C.envelope, L = FAIXAS_MOTOR.rpm.limite.valor;
-  t('envelope: faixas e limite em frações da escala (50%–125% do limite)', env.limite === L && env.escala[0] === 0.5 * L && env.escala[1] === 1.25 * L
-    && Math.abs(env.faixas[0].ate - (0.9 * L - 0.5 * L) / (0.75 * L)) < 0.002 && Math.abs(env.faixas[1].ate - (1.1 * L - 0.5 * L) / (0.75 * L)) < 0.002
-    && Math.abs(env.fracLimite - 0.5 / 0.75) < 0.002, env);
-  t('textos do envelope saem dos números (pt-BR)', env.faixas.map((f) => f.texto).join('|') === 'abaixo de 6.480|6.480 a 7.920|acima de 7.920' && env.limiteTexto === '7.200', env.faixas.map((f) => f.texto));
+  t('envelope: a barra amarelo · verde · vermelho em frações da escala (50%–125% do limite)', env.limite === L && env.escala[0] === 0.5 * L && env.escala[1] === 1.25 * L
+    && env.faixas.map((f) => f.cor).join(',') === 'amarelo,verde,vermelho'
+    && Math.abs(env.faixas[0].ate - (0.85 * L - 0.5 * L) / (0.75 * L)) < 0.002 && Math.abs(env.faixas[1].ate - (L - 0.5 * L) / (0.75 * L)) < 0.002
+    && Math.abs(env.fracLimite - 0.5 / 0.75) < 0.002 && env.fracVerde === env.faixas[0].ate, env);
+  t('textos do envelope saem dos números (pt-BR), achados pela COR', env.faixas.map((f) => f.texto).join('|') === 'abaixo de 6.120|6.120 a 7.200|acima de 7.200'
+    && env.porCor.verde === '6.120 a 7.200' && env.porCor.amarelo === 'abaixo de 6.120' && env.porCor.vermelho === 'acima de 7.200' && env.limiteTexto === '7.200'
+    && env.verdeDesdeTexto === '6.120', env.porCor);
   const VV = C.voltaAVolta;
   t('volta a volta: as últimas ' + VV.voltas.length + ' voltas com leitura, as 7 curvas da pista', VV.voltas.length === 4 && VV.curvas.length === S.trechos.lista.filter((x) => x.tipo === 'curva').length
     && VV.curvas.every((c) => c.marchas.length === VV.voltas.length), { voltas: VV.voltas.map((v) => v.n), curvas: VV.curvas.length });
-  t('volta a volta: cada célula = a marcha na mínima lida', VV.curvas.every((c) => c.marchas.every((m, k) => { const x = E.curvas.find((q) => q.volta === VV.voltas[k].n && q.i === c.i); return x ? m && m.marcha === x.marcha : m === null; })));
-  t('volta a volta: reduções da volta e a pior dela', VV.voltas.every((v) => v.total === E.reducoes.filter((r) => r.volta === v.n).length));
+  t('volta a volta: cada célula = a marcha na mínima lida', VV.curvas.every((c) => c.marchas.every((m, k) => { const x = E.curvas.find((q) => q.volta === VV.voltas[k].n && q.i === c.i); return x ? m && m.marcha === x.marcha : !m || m.marcha === null; })));
+  t('volta a volta: reduções da volta e a pior dela', VV.voltas.every((v) => v.total === E.reducoes.filter((r) => r.volta === v.n).length
+    && (v.pior ? v.pior.cor === REAL.piorReducao(E.reducoes.filter((r) => r.volta === v.n)).cor : !E.reducoes.some((r) => r.volta === v.n && r.cor))));
+  // curva a curva NA COR da redução: régua independente — a curva que serviu cada redução sai dos INSTANTES dos trechos que o cérebro do
+  // GPS carimba (inicioT/fimT de cada volta) e da ordem da pista, não de curvaDaReducao nem do trechoI da própria conta
+  {
+    const lista = S.trechos.lista;
+    const curvaPelaRegua = (tt) => {
+      for (let q = 0; q < S.voltas.length; q++) {
+        const v = S.voltas[q];
+        if (!v.trechos || !(tt >= v.inicioT && tt < v.fimT)) continue;
+        const k = v.trechos.findIndex((x) => tt >= x.inicioT && tt < x.fimT);
+        if (k < 0) return null;
+        for (let d = 0; d < lista.length; d++) {
+          const j = (k + d) % lista.length;
+          if (lista[j].tipo === 'curva') return { volta: k + d >= lista.length ? v.n + 1 : v.n, i: j + 1 };
+        }
+      }
+      return null;
+    };
+    let celulas = 0, certas = 0, coloridas = 0;
+    VV.curvas.forEach((c) => c.marchas.forEach((m, k) => {
+      const n = VV.voltas[k].n;
+      const rs = E.reducoes.filter((r) => { const cv = curvaPelaRegua(r.t); return cv && cv.volta === n && cv.i === c.i; });
+      const esperada = rs.length ? REAL.piorReducao(rs).cor : null;
+      celulas++; if ((m && m.cor || null) === esperada) certas++; if (esperada) coloridas++;
+    }));
+    // o snapshot da TV é de até 250 ms antes da amostra: perto de uma linha de trecho a redução pode cair no trecho de antes
+    console.log('    [régua curva a curva]', JSON.stringify({ celulas, certas, coloridas, porCor: ['verde','amarelo','vermelho'].map((cor) => VV.curvas.reduce((s, c) => s + c.marchas.filter((m) => m && m.cor === cor).length, 0)) }));
+    t('curva a curva: cada célula na cor da pior redução feita para a curva (≥ 90%, régua pelos instantes do GPS)', coloridas >= 8 && certas / celulas >= 0.9, { celulas, certas, coloridas });
+    t('curva a curva: as três cores aparecem nas células (a régua não é verde por cegueira)', ['verde', 'amarelo', 'vermelho'].every((cor) => VV.curvas.some((c) => c.marchas.some((m) => m && m.cor === cor))),
+      VV.curvas.map((c) => c.marchas.map((m) => m && m.cor)));
+    const semCurva = pacoteCambio(S, { ...E, reducoes: [] }, LM.estado(), fim - 4000).voltaAVolta;
+    t('controle: sem reduções nenhuma célula tem cor (a cor vem da redução, não da marcha)', semCurva.curvas.every((c) => c.marchas.every((m) => !m || m.cor === null)));
+  }
   t('cadência dita na tela (o pico pode ter sido maior)', /5 leituras por segundo — o pico real pode ter sido maior/.test(C.cadenciaTexto || ''), C.cadenciaTexto);
   // sem fonte: o aviso, nenhum número
   const V0 = pacoteCambio(S, null, null, fim);

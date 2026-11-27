@@ -445,8 +445,12 @@ t('controle: mensagem estragada → 0 pontos, sem exceção', P1TV.gps('{nao é 
     P1TV.amostra(JSON.stringify({ source: 'fueltech', rpm: 6000, marcha: 4 }), rg.fim + 2000);
     P1TV.amostra(JSON.stringify({ source: 'fueltech', rpm: 6900, marcha: 3 }), rg.fim + 2200);
     const cb1 = JSON.parse(P1TV.cambio(rg.fim + 3200));
-    t('CÂMBIO: a redução que entra pelo canal sai pronta (4ª → 3ª, pico 6.900, amarelo = 96%)', cb1.contagem.total === 1 && cb1.ultima
-      && cb1.ultima.marchaTexto === '4ª → 3ª' && cb1.ultima.picoTexto === '6.900' && cb1.ultima.cor === 'amarelo' && cb1.ultima.pctTexto === '96%', JSON.stringify(cb1.ultima)); }
+    // regra das cores de 26/11 ~22h55: verde de 85% do limite até o limite — 6.900 = 96% do limite de 7.200 é VERDE
+    t('CÂMBIO: a redução que entra pelo canal sai pronta (4ª → 3ª, pico 6.900, verde = 96%)', cb1.contagem.total === 1 && cb1.ultima
+      && cb1.ultima.marchaTexto === '4ª → 3ª' && cb1.ultima.picoTexto === '6.900' && cb1.ultima.cor === 'verde' && cb1.ultima.pctTexto === '96%', JSON.stringify(cb1.ultima));
+    // e a barra do envelope que o app desenha sai pela regra nova: amarelo · verde · vermelho, achados pela cor
+    t('CÂMBIO: envelope do app = amarelo abaixo de 6.120 · verde 6.120 a 7.200 · vermelho acima de 7.200', cb1.envelope.faixas.map((f) => f.cor).join(',') === 'amarelo,verde,vermelho'
+      && cb1.envelope.porCor.verde === '6.120 a 7.200' && cb1.envelope.porCor.amarelo === 'abaixo de 6.120' && cb1.envelope.porCor.vermelho === 'acima de 7.200', JSON.stringify(cb1.envelope.porCor)); }
   // controle: sem gVert no canal → a SUSPENSÃO diz que não tem pancada (régua que vê o G vertical de verdade)
   alimentar(canal);
   const semG = JSON.parse(P1TV.suspensao(r.fim));

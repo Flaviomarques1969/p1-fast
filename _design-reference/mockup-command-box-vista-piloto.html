@@ -11656,9 +11656,10 @@ html,body{
     // [...] mantenha o gráfico do lado esquerdo [...] em cima do vídeo dele andando, e no resto da tela, no mesmo padrão, no mesmo
     // tamanho que você já tem nas outras telas»): a coluna do piloto à esquerda (bloco «vision-piloto», classe tv-com-piloto) e, aqui,
     // o pacote pronto do cérebro (pacoteCambio de cerebro-tv-visoes.js; a conta da redução em cambio-reducoes.js). A tela só desenha:
-    // a última redução na cor do envelope dele (verde < 90% do limite, amarelo 90–110%, vermelho > 110%), marcha, o MESMO conta-giros
-    // da Vision (svgVision), a barra do envelope com cada redução da sessão, as reduções mais novas e a marcha na mínima de cada curva.
-    // O app da Apple TV desenha o MESMO em TelaCambio.swift.
+    // a última redução na cor do envelope dele (regra de 26/11 ~22h55: verde de 85% do limite até o limite, amarelo abaixo de 85%,
+    // vermelho acima do limite), marcha, o MESMO conta-giros da Vision (svgVision) com as faixas do envelope, a barra do envelope com
+    // cada redução da sessão, as reduções mais novas e a marcha na mínima de cada curva na cor da redução feita para ela.
+    // O app da Apple TV desenha o MESMO em TelaCambio.swift. Faixa de texto: sempre pela COR (E.porCor), nunca pela posição.
     var COR_ENV = { verde: '#48C78E', amarelo: '#F0AA3C', vermelho: '#FF4D4F' };
     function svgEnvelope(C){
       var W = 540, H = 92, x0 = 16, x1 = W - 16, yb = 50, E = C.envelope;
@@ -11678,8 +11679,7 @@ html,body{
       // o LIMITE (rotação máxima do motor): traço claro atravessando a barra
       s += '<line x1="' + X(E.fracLimite) + '" y1="' + (yb - 8) + '" x2="' + X(E.fracLimite) + '" y2="' + (yb + 18) + '" stroke="#F5F0E0" stroke-width="2" stroke-linecap="round"/>';
       var rot = function(f, txt, forte){ return '<text x="' + X(f) + '" y="' + (yb + 33) + '" text-anchor="middle" font-size="13" fill="rgba(245,240,224,' + (forte ? '.92' : '.45') + ')"' + (forte ? ' font-weight="600"' : '') + '>' + esc(txt) + '</text>'; };
-      s += rot(0, E.escalaTexto[0]) + rot(E.faixas[0].ate, numMilBR(E.verdeAte, 0)) + rot(E.fracLimite, 'limite ' + E.limiteTexto, true) +
-        rot(E.faixas[1].ate, numMilBR(E.amareloAte, 0)) + rot(1, E.escalaTexto[1]);
+      s += rot(0, E.escalaTexto[0]) + rot(E.fracVerde, E.verdeDesdeTexto) + rot(E.fracLimite, 'limite ' + E.limiteTexto, true) + rot(1, E.escalaTexto[1]);
       return s + '</svg>';
     }
     function htmlCambio(snap){
@@ -11693,12 +11693,12 @@ html,body{
         (replay ? ' No replay a TV não ouve o canal: só a gravação do GPS e do G.' : '') + '</div>';
       else if(C.semMarchaTexto) h += '<div class="tvv-aviso" data-tvv="cambio-sem-marcha">' + esc(C.semMarchaTexto) + '</div>';
       // a ÚLTIMA redução na cor do envelope (slot fixo: com redução ou sem, a grade não pula)
-      var U = C.ultima, F = C.envelope.faixas;
+      var U = C.ultima, F = C.envelope.porCor;
       h += '<div class="tvc-faixa' + (U && U.cor ? ' c-' + U.cor : '') + '" data-tvc="ultima"' + (U ? ' data-tvc-cor="' + esc(U.cor || 'sem') + '"' : '') + '><i class="tvc-dot"></i>' +
         (U ? '<b>Última redução</b><span>' + esc(U.resumo) + '</span>' +
             '<span class="tvc-pico">pico ' + esc(U.picoTexto) + ' rpm · ' + esc(U.pctTexto) + ' do limite</span>'
           : '<span class="tvv-calmo">' + (C.temFonte ? (C.temMarcha ? 'Nenhuma redução medida ainda' : 'Sem a marcha da central') : 'Aguardando o motor') +
-            ' · envelope: verde ' + esc(F[0].texto) + ' · amarelo ' + esc(F[1].texto) + ' · vermelho ' + esc(F[2].texto) + ' rpm</span>') + '</div>';
+            ' · envelope: verde ' + esc(F.verde) + ' · amarelo ' + esc(F.amarelo) + ' · vermelho ' + esc(F.vermelho) + ' rpm</span>') + '</div>';
       // cartões: marcha · conta-giros (o MESMO da Vision) · envelope da redução (4 colunas)
       var mv = C.marcha.valor != null ? String(Math.round(C.marcha.valor)) : (C.marcha.neutro ? 'N' : '—');
       h += '<div class="tvv-canais tvv-vision tvc-cartoes">';
@@ -11711,10 +11711,10 @@ html,body{
         '<div class="val' + (c.valor != null && !C.vivo ? ' tvv-fraco' : '') + '">' + (c.valor == null ? '—' : numMilBR(c.valor, 0)) + '<small>rpm</small></div>' +
         '<div class="tvv-lim"><span>limite ' + esc(C.envelope.limiteTexto) + '</span></div></div>';
       var K = C.contagem, P = C.pior;
-      h += '<div class="tvv-canal tvc-env" data-tvc="cartao-envelope"><div class="tvv-topo"><div class="tvv-rot">Envelope da redução · pico de rotação logo depois de reduzir</div></div>' +
+      h += '<div class="tvv-canal tvc-env" data-tvc="cartao-envelope"><div class="tvv-topo"><div class="tvv-rot">Envelope de redução · pico de rotação logo depois de reduzir</div></div>' +
         svgEnvelope(C) +
-        '<div class="tvc-leg"><span class="c-verde"><i></i>verde ' + esc(F[0].texto) + ' <b>' + K.verde + '</b></span><span class="c-amarelo"><i></i>amarelo ' + esc(F[1].texto) + ' <b>' + K.amarelo + '</b></span>' +
-        '<span class="c-vermelho"><i></i>vermelho ' + esc(F[2].texto) + ' <b>' + K.vermelho + '</b></span></div>' +
+        '<div class="tvc-leg"><span class="c-verde"><i></i>verde ' + esc(F.verde) + ' <b>' + K.verde + '</b></span><span class="c-amarelo"><i></i>amarelo ' + esc(F.amarelo) + ' <b>' + K.amarelo + '</b></span>' +
+        '<span class="c-vermelho"><i></i>vermelho ' + esc(F.vermelho) + ' <b>' + K.vermelho + '</b></span></div>' +
         '<div class="tvc-pior">' + (P ? 'Pior da sessão: <b class="c-' + esc(P.cor) + '">' + esc(P.picoTexto) + ' rpm · ' + esc(P.pctTexto) + '</b> · ' + esc(P.marchaTexto) +
           ' · ' + esc(P.ondeTexto) : 'Nenhuma redução na sessão ainda.') + '</div></div>';
       h += '</div>';
@@ -11735,7 +11735,12 @@ html,body{
       if(!VV.voltas.length) h += '<tr><td class="msg">' + (C.temFonte ? 'Nenhuma volta com leitura do câmbio ainda.' : 'Aguardando o motor.') + '</td></tr>';
       else {
         VV.curvas.forEach(function(cv){
-          h += '<tr><td class="tvc-onde">' + esc(cv.nome) + '</td>' + cv.marchas.map(function(m){ return '<td>' + (m ? m.marcha + 'ª' : '—') + '</td>'; }).join('') + '</tr>';
+          // a marcha na mínima NA COR da redução feita para a curva (chip); curva feita sem reduzir = número sem cor
+          h += '<tr><td class="tvc-onde">' + esc(cv.nome) + '</td>' + cv.marchas.map(function(m){
+            var txt = m && m.marcha != null ? m.marcha + 'ª' : '—';
+            return '<td data-tvc-curva-cor="' + (m && m.cor ? esc(m.cor) : 'sem') + '">' + (m && m.cor ? '<span class="tvc-chip c-' + esc(m.cor) + '"' +
+              (m.pctTexto ? ' title="' + esc(m.pctTexto) + ' do limite"' : '') + '>' + txt + '</span>' : txt) + '</td>';
+          }).join('') + '</tr>';
         });
         h += '<tr class="tvc-soma"><td class="tvc-onde">Reduções</td>' + VV.voltas.map(function(v){
           return '<td>' + v.total + (v.amarelo || v.vermelho ? ' <span class="tvc-mini">' + (v.amarelo ? '<i class="c-amarelo">' + v.amarelo + '</i>' : '') + (v.vermelho ? '<i class="c-vermelho">' + v.vermelho + '</i>' : '') + '</span>' : '') + '</td>';

@@ -3,9 +3,10 @@
 // dele andando, e no resto da tela, no mesmo padrão, no mesmo tamanho que você já tem nas outras telas»).
 // À esquerda a coluna do piloto (VisionComPiloto, a MESMA da FT470 Vision — TelaVisoes chama .comColunaDoPiloto). Aqui só DESENHA o
 // pacoteCambio() de web/command-box/cerebro/cerebro-tv-visoes.js (a conta da redução mora em cambio-reducoes.js) — o mesmo que a TV
-// do navegador desenha (htmlCambio): a última redução na cor do envelope dele (verde abaixo de 90% do limite, amarelo de 90% a 110%,
-// vermelho acima de 110%), a marcha, o MESMO conta-giros da Vision (MostradorVision), a barra do envelope com cada redução da sessão,
-// as reduções mais novas e, volta a volta, a marcha na mínima de cada curva. Nenhuma conta aqui; sem amostra = o aviso do cérebro.
+// do navegador desenha (htmlCambio): a última redução na cor do envelope dele (regra de 26/11 ~22h55: verde de 85% do limite até o
+// limite, amarelo abaixo de 85%, vermelho acima do limite), a marcha, o MESMO conta-giros da Vision (MostradorVision) com as faixas
+// do envelope, a barra do envelope com cada redução da sessão, as reduções mais novas e, volta a volta, a marcha na mínima de cada
+// curva na cor da redução feita para ela. Nenhuma conta aqui; sem amostra = o aviso do cérebro. Texto de faixa: pela COR (porCor).
 
 import SwiftUI
 
@@ -112,7 +113,7 @@ struct FaixaUltimaReducao: View {
     let c: Cambio
     var body: some View {
         let u = c.ultima, cor = u?.cor
-        let f = c.envelope.faixas
+        let f = c.envelope.porCor
         HStack(spacing: 14) {
             Circle().fill(u == nil ? Cor.texto1.opacity(0.2) : CorEnvelope.de(cor)).frame(width: 11, height: 11)
                 .shadow(color: u == nil ? .clear : CorEnvelope.de(cor).opacity(0.8), radius: 6)
@@ -142,12 +143,12 @@ struct FaixaUltimaReducao: View {
 
     /// O slot sem redução: o estado da fonte + o envelope em rpm. Em partes: numa expressão só (soma de textos com ternários) o
     /// compilador do Swift desiste («unable to type-check this expression in reasonable time», build de 26/11 22:13).
-    private func textoSemReducao(_ f: [Cambio.Faixa]) -> String {
+    private func textoSemReducao(_ f: Cambio.PorCor) -> String {
         let estado: String
         if !c.temFonte { estado = "Aguardando o motor" } else if !c.temMarcha { estado = "Sem a marcha da central" } else { estado = "Nenhuma redução medida ainda" }
-        let verde: String = f.first?.texto ?? ""
-        let amarelo: String = f.count > 1 ? f[1].texto : ""
-        let vermelho: String = f.count > 2 ? f[2].texto : ""
+        let verde: String = f.verde
+        let amarelo: String = f.amarelo
+        let vermelho: String = f.vermelho
         return estado + " · envelope: verde " + verde + " · amarelo " + amarelo + " · vermelho " + vermelho + " rpm"
     }
 }
@@ -173,20 +174,21 @@ private struct CartaoMarcha: View {
     }
 }
 
-/// Cartão do ENVELOPE DA REDUÇÃO: a barra verde/âmbar/vermelha do limite dele, o traço do limite, um ponto por redução da sessão
-/// (a última maior, com aro), a contagem por cor e a pior da sessão — o svgEnvelope da TV do navegador.
+/// Cartão do ENVELOPE DE REDUÇÃO: a barra âmbar/verde/vermelha do limite dele (amarelo abaixo de 85%, verde de 85% até o limite,
+/// vermelho acima), o traço do limite, um ponto por redução da sessão (a última maior, com aro), a contagem por cor e a pior da sessão
+/// — o svgEnvelope da TV do navegador.
 private struct CartaoEnvelope: View {
     let c: Cambio
     var body: some View {
-        let k = c.contagem, f = c.envelope.faixas
+        let k = c.contagem, f = c.envelope.porCor
         VStack(alignment: .leading, spacing: 6) {
-            rotuloCartao("Envelope da redução · pico de rotação logo depois de reduzir")
+            rotuloCartao("Envelope de redução · pico de rotação logo depois de reduzir")
                 .frame(maxWidth: .infinity, minHeight: 36, maxHeight: 36, alignment: .topLeading)
             Canvas { ctx, tam in desenhar(ctx, tam) }.frame(height: 112)
             HStack(spacing: 22) {
-                legenda("verde", f.first?.texto ?? "", k.verde)
-                legenda("amarelo", f.count > 1 ? f[1].texto : "", k.amarelo)
-                legenda("vermelho", f.count > 2 ? f[2].texto : "", k.vermelho)
+                legenda("verde", f.verde, k.verde)
+                legenda("amarelo", f.amarelo, k.amarelo)
+                legenda("vermelho", f.vermelho, k.vermelho)
                 Spacer(minLength: 0)
             }
             .lineLimit(1).minimumScaleFactor(0.7)
@@ -244,7 +246,7 @@ private struct CartaoEnvelope: View {
         // as pontas da escala alinham pela borda da barra: centradas, metade do número saía do quadro («3.600»/«9.000» cortados na
         // foto do simulador de 26/11 22:18)
         rot(0, e.escalaTexto.first ?? "", ancora: .topLeading)
-        if e.faixas.count > 1 { rot(e.faixas[0].ate, numMilBR(e.verdeAte)); rot(e.faixas[1].ate, numMilBR(e.amareloAte)) }
+        rot(e.fracVerde, e.verdeDesdeTexto)
         rot(e.fracLimite, "limite " + e.limiteTexto, forte: true)
         rot(1, e.escalaTexto.last ?? "", ancora: .topTrailing)
     }
@@ -325,8 +327,9 @@ private struct TabelaReducoes: View {
     }
 }
 
-/// Volta a volta: a marcha na mínima de cada curva (linhas = curvas da pista, colunas = as últimas voltas) e, embaixo, as reduções
-/// da volta (com quantas amarelas e vermelhas) e a pior delas no chip da cor.
+/// Volta a volta: a marcha na mínima de cada curva (linhas = curvas da pista, colunas = as últimas voltas) NA COR da redução feita
+/// para a curva (chip; curva feita sem reduzir = número sem cor) e, embaixo, as reduções da volta (com quantas amarelas e vermelhas)
+/// e a pior delas no chip da cor.
 private struct TabelaVoltaAVolta: View {
     let c: Cambio
     var body: some View {
@@ -349,7 +352,12 @@ private struct TabelaVoltaAVolta: View {
                     LinhaTabela {
                         cel(cv.nome, nil, nome: true)
                         ForEach(Array(cv.marchas.enumerated()), id: \.offset) { _, m in
-                            cel(m.map { "\($0.marcha)ª" } ?? "—", w, centro: true)
+                            let txt: String = m?.marcha.map { "\($0)ª" } ?? "—"
+                            if let cor = m?.cor {
+                                ChipLimite(texto: txt, cor: cor).frame(width: w)
+                            } else {
+                                cel(txt, w, centro: true)
+                            }
                         }
                     }
                 }

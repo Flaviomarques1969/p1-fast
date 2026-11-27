@@ -29,7 +29,7 @@ import { PANCADA_G } from './cerebro-gps-tv.js';
 import { FREOU_NO_PONTO_M, freouForaDoPonto } from './cerebro-tv-blocos-gps.js';
 import { ESCALAS, SEM_AMOSTRA_MS, nbr } from './cerebro-tv-equipamentos.js';
 import { FAIXAS_MOTOR, CONDICOES, VERSAO_FAIXAS, estadoDoCanal, criarVigiaMotor } from './motor-faixas.js';
-import { LIMITE_RPM, ESCALA_ENVELOPE, envelopeRpm, pctNaTela, criarLeitorCambio } from './cambio-reducoes.js';
+import { LIMITE_RPM, ESCALA_ENVELOPE, envelopeRpm, corDaReducao, pctNaTela, piorReducao, curvaDaReducao, criarLeitorCambio } from './cambio-reducoes.js';
 
 /** As visões da TV, na ordem dos botões (coluna da direita). tecla = atalho no teclado da TV do navegador.
  *  comPiloto = a visão mostra à esquerda a coluna do piloto da Visão geral (vídeo com a força G, carrinho, pista com a freada só de
@@ -396,9 +396,10 @@ export function pacoteMotor(snap, motor, agoraMs) {
 
 // ─────────────────────────────── CÂMBIO ───────────────────────────────
 // 26/11/2026 ~21h38 (Flávio): a aba «Câmbio» — à esquerda a coluna do piloto (a mesma da FT470 Vision), no resto o câmbio: a marcha e
-// a rotação de agora (o MESMO conta-giros da Vision), cada redução no envelope dele (verde abaixo de 90% do limite, amarelo de 90% a
-// 110%, vermelho acima de 110% — conta em cambio-reducoes.js), as últimas reduções e, volta a volta, a marcha na mínima de cada curva
-// e a pior redução da volta. Sem a FT470 publicando: o aviso honesto, nenhum número de exemplo.
+// a rotação de agora (o MESMO conta-giros da Vision, pintado com as faixas do envelope), cada redução no envelope dele — regra de
+// 26/11 ~22h55: verde de 85% do limite até o limite, amarelo abaixo de 85%, vermelho acima do limite (conta em cambio-reducoes.js) —,
+// as últimas reduções e, volta a volta, a marcha na mínima de cada curva NA COR da redução feita para aquela curva (a pior, se mais de
+// uma) e a pior redução da volta. Sem a FT470 publicando: o aviso honesto, nenhum número de exemplo.
 
 /** O leitor do câmbio da sessão (casa cambio-reducoes.js), aqui para a tela importar as visões de um lugar só. */
 export { criarLeitorCambio };
@@ -409,6 +410,8 @@ export const VOLTAS_NA_GRADE = 4;
 export const PONTOS_NO_ENVELOPE = 60;
 
 const ordinal = (g) => (num(g) == null ? '—' : Math.round(g) + 'ª');
+/** A cor do envelope no vocabulário dos mostradores da Vision (ótima = verde, atenção = âmbar, risco = vermelho). */
+const ESTADO_DO_ENVELOPE = Object.freeze({ verde: 'otima', amarelo: 'atencao', vermelho: 'risco' });
 const CAMBIO_VAZIO = Object.freeze({ n: 0, nRpm: 0, nMarcha: 0, ultimaT: null, fonte: null, limite: LIMITE_RPM, marcha: null, marchaAgora: null,
   rpmAgora: null, cadenciaHz: null, medindo: null, reducoes: [], subidas: [], curvas: [] });
 
@@ -422,7 +425,15 @@ export function pacoteCambio(snap, cambio, motor, agoraMs) {
   const haS = c.ultimaT != null && num(agoraMs) != null ? r3((agoraMs - c.ultimaT) / 1000) : null;
   const vivo = c.n > 0 && haS != null && haS * 1000 <= SEM_AMOSTRA_MS;
   const M = pacoteMotor(snap, motor, agoraMs);
-  const rpm = M.canais.find((x) => x.chave === 'rpm') || null;
+  // o conta-giros da Vision (mesmo canal, mesma escala, mesmo ponteirinho e alerta), com as FAIXAS e o ESTADO do envelope da redução
+  // (pedido de 26/11 ~22h55: «adequa todos os painéis, os gráficos, rotação, envelope, curva a curva»)
+  const rpmVision = M.canais.find((x) => x.chave === 'rpm') || null;
+  const escR = rpmVision ? [rpmVision.min, rpmVision.max] : null;
+  const rpm = rpmVision ? { ...rpmVision,
+    faixa: { otima: banda([env.verdeDesde, env.vermelhoAcimaDe], escR), atencao: [banda([null, env.verdeDesde], escR)],
+      risco: [banda([env.vermelhoAcimaDe, null], escR)],
+      limite: rpmVision.faixa ? rpmVision.faixa.limite : { valor: L, lado: 'superior', frac: fracEscala(L, escR), texto: nbr(L, 0) }, quando: null },
+    estado: rpmVision.valor == null ? null : ESTADO_DO_ENVELOPE[corDaReducao(rpmVision.valor, L)] || null } : null;
   const esc = [ESCALA_ENVELOPE[0] * L, ESCALA_ENVELOPE[1] * L];
   const voltasSnap = snap && Array.isArray(snap.voltas) ? snap.voltas : [];
   const atual = snap && snap.voltaAtual ? snap.voltaAtual : null;
@@ -440,7 +451,7 @@ export function pacoteCambio(snap, cambio, motor, agoraMs) {
   } : null;
   const reds = c.reducoes;
   const comCor = reds.filter((r) => r.cor);
-  const pior = comCor.reduce((m, r) => (m == null || r.pico > m.pico ? r : m), null);
+  const pior = piorReducao(comCor, L);
   const conta = (lista) => ({ total: lista.length, verde: lista.filter((r) => r.cor === 'verde').length,
     amarelo: lista.filter((r) => r.cor === 'amarelo').length, vermelho: lista.filter((r) => r.cor === 'vermelho').length });
 
@@ -454,17 +465,28 @@ export function pacoteCambio(snap, cambio, motor, agoraMs) {
   // sem a lista da pista (snapshot sem trechos) as curvas saem das próprias leituras, na ordem da pista (i)
   const curvasLinhas = curvasDaPista.length ? curvasDaPista
     : [...new Map(c.curvas.map((x) => [x.i, { i: x.i, nome: x.nome }])).values()].sort((a, b) => a.i - b.i);
+  // cada redução → a curva que ela serviu (a do trecho dela, ou a 1ª curva depois da reta onde freou — casa: curvaDaReducao)
+  const curvaDe = new Map(reds.map((r) => [r.seq, curvaDaReducao(r, lista)]));
   const voltaAVolta = {
     voltas: ns.map((n) => {
       const vs = voltasSnap.find((v) => v.n === n) || null, rv = reds.filter((r) => r.volta === n), sv = c.subidas.filter((x) => x.volta === n && x.rpm != null);
-      const pv = rv.filter((r) => r.cor).reduce((m, r) => (m == null || r.pico > m.pico ? r : m), null);
+      const pv = piorReducao(rv, L);
       return { n, emCurso: !vs && !!atual && atual.n === n, tempoS: vs ? num(vs.tempoS) : null, descarte: vs ? vs.descarte || null : null,
         ...conta(rv), pior: pv ? { picoTexto: nbr(pv.pico, 0), pctTexto: pctNaTela(pv.pico, L) + '%', cor: pv.cor } : null,
         subidas: c.subidas.filter((x) => x.volta === n).length,
         rpmSubida: sv.length ? Math.round(sv.reduce((s, x) => s + x.rpm, 0) / sv.length) : null };
     }),
+    // célula = a marcha na mínima da curva naquela volta, NA COR da redução feita para ela (a pior, se mais de uma; sem redução = sem
+    // cor — a curva foi feita sem reduzir). Redução sem leitura da mínima: a cor aparece mesmo assim, com «—» no lugar da marcha.
     curvas: curvasLinhas.map((tr) => ({ i: tr.i, nome: tr.nome,
-      marchas: ns.map((n) => { const x = c.curvas.find((q) => q.volta === n && q.i === tr.i); return x ? { marcha: x.marcha, kmh: x.kmh } : null; }) })),
+      marchas: ns.map((n) => {
+        const x = c.curvas.find((q) => q.volta === n && q.i === tr.i);
+        const rc = reds.filter((r) => { const cv = curvaDe.get(r.seq); return cv && cv.volta === n && cv.i === tr.i; });
+        const pc = piorReducao(rc, L);
+        if (!x && !pc) return null;
+        return { marcha: x ? x.marcha : null, kmh: x ? x.kmh : null, cor: pc ? pc.cor : null, reducoes: rc.length,
+          pctTexto: pc ? pctNaTela(pc.pico, L) + '%' : null };
+      }) })),
   };
 
   return {
@@ -485,15 +507,19 @@ export function pacoteCambio(snap, cambio, motor, agoraMs) {
       (c.cadenciaHz < 50 ? ' — o pico real pode ter sido maior' : ''),
     marcha: { valor: c.marchaAgora != null && c.marchaAgora >= 1 ? c.marchaAgora : null, neutro: c.marchaAgora === 0, n: c.nMarcha },
     rpm,
+    // a barra na ordem da escala (amarelo · verde · vermelho); a legenda e os textos acham a faixa pela COR (porCor), nunca pela posição
     envelope: {
-      limite: L, limiteTexto: nbr(L, 0), verdeAte: env.verdeAte, amareloAte: env.amareloAte,
-      escala: esc, escalaTexto: [nbr(esc[0], 0), nbr(esc[1], 0)], fracLimite: fracEscala(L, esc),
+      limite: L, limiteTexto: nbr(L, 0), verdeDesde: env.verdeDesde, verdeDesdeTexto: nbr(env.verdeDesde, 0),
+      escala: esc, escalaTexto: [nbr(esc[0], 0), nbr(esc[1], 0)], fracLimite: fracEscala(L, esc), fracVerde: fracEscala(env.verdeDesde, esc),
       faixas: [
-        { cor: 'verde', de: 0, ate: fracEscala(env.verdeAte, esc), texto: 'abaixo de ' + nbr(env.verdeAte, 0) },
-        { cor: 'amarelo', de: fracEscala(env.verdeAte, esc), ate: fracEscala(env.amareloAte, esc), texto: nbr(env.verdeAte, 0) + ' a ' + nbr(env.amareloAte, 0) },
-        { cor: 'vermelho', de: fracEscala(env.amareloAte, esc), ate: 1, texto: 'acima de ' + nbr(env.amareloAte, 0) },
+        { cor: 'amarelo', de: 0, ate: fracEscala(env.verdeDesde, esc), texto: 'abaixo de ' + nbr(env.verdeDesde, 0) },
+        { cor: 'verde', de: fracEscala(env.verdeDesde, esc), ate: fracEscala(env.vermelhoAcimaDe, esc), texto: nbr(env.verdeDesde, 0) + ' a ' + nbr(env.vermelhoAcimaDe, 0) },
+        { cor: 'vermelho', de: fracEscala(env.vermelhoAcimaDe, esc), ate: 1, texto: 'acima de ' + nbr(env.vermelhoAcimaDe, 0) },
       ],
-      nota: 'limite = rotação máxima do motor (' + VERSAO_FAIXAS + ')',
+      porCor: { verde: nbr(env.verdeDesde, 0) + ' a ' + nbr(env.vermelhoAcimaDe, 0), amarelo: 'abaixo de ' + nbr(env.verdeDesde, 0),
+        vermelho: 'acima de ' + nbr(env.vermelhoAcimaDe, 0) },
+      regraTexto: 'verde de 85% do limite até o limite · amarelo abaixo de 85% · vermelho acima do limite',
+      nota: 'limite de redução = rotação máxima do motor (' + VERSAO_FAIXAS + ')',
     },
     contagem: conta(reds),
     medindo: c.medindo ? { marchaTexto: ordinal(c.medindo.de) + ' → ' + ordinal(c.medindo.para) } : null,

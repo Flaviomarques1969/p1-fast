@@ -1,5 +1,5 @@
 // GERADO por ios/p1fast-tv/tools/empacotar-cerebro.mjs — NÃO EDITAR À MÃO.
-// impressao-da-fonte: 1390ff5277500aec
+// impressao-da-fonte: 1abb2643350703f0
 // fontes (55): ios/p1fast-tv/tools/entrada-cerebro.js, ios/p1fast-tv/tools/replay-do-app.js, src/domain/geo.js, src/domain/velocidade.js, web/cockpit/arquivo-sessoes.js, web/cockpit/catalogo-treinos.js, web/cockpit/cockpit-state.js, web/cockpit/geo.js, web/cockpit/gps-fonte-unica.js, web/cockpit/historico-velocidades.js, web/cockpit/mensagens-pedagogicas.js, web/cockpit/pista-brasilia-commandbox.js, web/cockpit/pista-oficial-brasilia.js, web/cockpit/supabase-config.js, web/cockpit/trecho-detector.js, web/cockpit/treino-stint.js, web/cockpit/velocidade.js, web/command-box/cerebro/barra-freada.js, web/command-box/cerebro/cambio-reducoes.js, web/command-box/cerebro/catalogo-replay.js, web/command-box/cerebro/cerebro-curva-inteira.js, web/command-box/cerebro/cerebro-curva-play.js, web/command-box/cerebro/cerebro-freadas.js, web/command-box/cerebro/cerebro-frenagem-custo.js, web/command-box/cerebro/cerebro-frenagem-trecho.js, web/command-box/cerebro/cerebro-gps-tv.js, web/command-box/cerebro/cerebro-pagina-volta.js, web/command-box/cerebro/cerebro-replay.js, web/command-box/cerebro/cerebro-tv-blocos-gps.js, web/command-box/cerebro/cerebro-tv-equipamentos.js, web/command-box/cerebro/cerebro-tv-sinal.js, web/command-box/cerebro/cerebro-tv-visoes.js, web/command-box/cerebro/chegada-gps.js, web/command-box/cerebro/comparacao-replay.js, web/command-box/cerebro/delta-trecho-historico.js, web/command-box/cerebro/freadas-mapa.js, web/command-box/cerebro/frenagem-outras-sessoes.js, web/command-box/cerebro/hora-do-gps.js, web/command-box/cerebro/lado-do-g.js, web/command-box/cerebro/motor-faixas.js, web/command-box/cerebro/ponto-escolhido.js, web/command-box/cerebro/ponto-recente.js, web/command-box/cerebro/traseira-giro.js, web/command-box/cerebro/trecho-dourado.js, web/command-box/cerebro/trechos-volta.js, web/command-box/cerebro/troca-marcha-g.js, web/command-box/cerebro/velocidades-extremas.js, web/command-box/cerebro/volta-sozinha.js, web/command-box/pista-cb-polyline.js, web/command-box/placas-equipamentos.js, web/command-box/replay-escolha.js, web/command-box/replay-tv.js, web/command-box/tipos-curva-brasilia.js, web/command-box/trechos-brasilia.js, web/command-box/video-tv.js
 (() => {
   var __defProp = Object.defineProperty;
@@ -5492,7 +5492,7 @@
   }
 
   // web/command-box/cerebro/cambio-reducoes.js
-  var ENVELOPE_REDUCAO = Object.freeze({ verdeAbaixoDe: 0.9, amareloAte: 1.1 });
+  var ENVELOPE_REDUCAO = Object.freeze({ verdeDesde: 0.85, vermelhoAcimaDe: 1 });
   var LIMITE_RPM = FAIXAS_MOTOR.rpm.limite.valor;
   var JANELA_PICO_MS = 800;
   var TPS_RETOMADA = 30;
@@ -5504,22 +5504,48 @@
   var num10 = (v) => typeof v === "number" && Number.isFinite(v) ? v : null;
   var r112 = (v) => Math.round(v * 10) / 10;
   function envelopeRpm(limite = LIMITE_RPM) {
-    return { limite, verdeAte: Math.round(limite * ENVELOPE_REDUCAO.verdeAbaixoDe), amareloAte: Math.round(limite * ENVELOPE_REDUCAO.amareloAte) };
+    return { limite, verdeDesde: Math.round(limite * ENVELOPE_REDUCAO.verdeDesde), vermelhoAcimaDe: Math.round(limite * ENVELOPE_REDUCAO.vermelhoAcimaDe) };
   }
   function corDaReducao(picoRpm, limite = LIMITE_RPM) {
     const p = num10(picoRpm), L = num10(limite);
     if (p == null || L == null || L <= 0) return null;
     const f = p / L;
-    if (f < ENVELOPE_REDUCAO.verdeAbaixoDe) return "verde";
-    if (f <= ENVELOPE_REDUCAO.amareloAte) return "amarelo";
-    return "vermelho";
+    if (f > ENVELOPE_REDUCAO.vermelhoAcimaDe) return "vermelho";
+    if (f >= ENVELOPE_REDUCAO.verdeDesde) return "verde";
+    return "amarelo";
   }
   function pctNaTela(picoRpm, limite = LIMITE_RPM) {
     const cor = corDaReducao(picoRpm, limite);
     if (!cor) return null;
     const r = Math.round(100 * picoRpm / limite);
-    const v = Math.round(100 * ENVELOPE_REDUCAO.verdeAbaixoDe), a = Math.round(100 * ENVELOPE_REDUCAO.amareloAte);
-    return cor === "verde" ? Math.min(v - 1, r) : cor === "amarelo" ? Math.max(v, Math.min(a, r)) : Math.max(a + 1, r);
+    const v = Math.round(100 * ENVELOPE_REDUCAO.verdeDesde), a = Math.round(100 * ENVELOPE_REDUCAO.vermelhoAcimaDe);
+    return cor === "amarelo" ? Math.min(v - 1, r) : cor === "verde" ? Math.max(v, Math.min(a, r)) : Math.max(a + 1, r);
+  }
+  function gravidadeDaReducao(r, limite = LIMITE_RPM) {
+    const cor = r ? corDaReducao(r.pico, limite) : null;
+    if (!cor) return null;
+    const f = r.pico / limite;
+    return cor === "vermelho" ? 2 + f : cor === "amarelo" ? 1 + (1 - f) : 1 - f;
+  }
+  function piorReducao(lista, limite = LIMITE_RPM) {
+    let pior = null, gp = -Infinity;
+    for (const r of lista || []) {
+      const g = gravidadeDaReducao(r, limite);
+      if (g != null && g > gp) {
+        pior = r;
+        gp = g;
+      }
+    }
+    return pior;
+  }
+  function curvaDaReducao(r, lista) {
+    if (!r || r.volta == null || !Number.isInteger(r.trechoI) || !Array.isArray(lista) || !lista.length) return null;
+    const n = lista.length;
+    for (let k = 0; k < n; k++) {
+      const i = (r.trechoI - 1 + k) % n + 1;
+      if (lista[i - 1] && lista[i - 1].tipo === "curva") return { volta: r.trechoI - 1 + k >= n ? r.volta + 1 : r.volta, i };
+    }
+    return null;
   }
   function contextoDoSnap(snap) {
     const vazio = { volta: null, trechoI: null, trecho: null, tipo: null, kmh: null };
@@ -6020,6 +6046,7 @@
   var VOLTAS_NA_GRADE = 4;
   var PONTOS_NO_ENVELOPE = 60;
   var ordinal = (g) => num11(g) == null ? "—" : Math.round(g) + "ª";
+  var ESTADO_DO_ENVELOPE = Object.freeze({ verde: "otima", amarelo: "atencao", vermelho: "risco" });
   var CAMBIO_VAZIO = Object.freeze({
     n: 0,
     nRpm: 0,
@@ -6042,7 +6069,19 @@
     const haS = c.ultimaT != null && num11(agoraMs) != null ? r311((agoraMs - c.ultimaT) / 1e3) : null;
     const vivo = c.n > 0 && haS != null && haS * 1e3 <= SEM_AMOSTRA_MS;
     const M = pacoteMotor(snap, motor, agoraMs);
-    const rpm = M.canais.find((x) => x.chave === "rpm") || null;
+    const rpmVision = M.canais.find((x) => x.chave === "rpm") || null;
+    const escR = rpmVision ? [rpmVision.min, rpmVision.max] : null;
+    const rpm = rpmVision ? {
+      ...rpmVision,
+      faixa: {
+        otima: banda([env.verdeDesde, env.vermelhoAcimaDe], escR),
+        atencao: [banda([null, env.verdeDesde], escR)],
+        risco: [banda([env.vermelhoAcimaDe, null], escR)],
+        limite: rpmVision.faixa ? rpmVision.faixa.limite : { valor: L, lado: "superior", frac: fracEscala(L, escR), texto: nbr(L, 0) },
+        quando: null
+      },
+      estado: rpmVision.valor == null ? null : ESTADO_DO_ENVELOPE[corDaReducao(rpmVision.valor, L)] || null
+    } : null;
     const esc = [ESCALA_ENVELOPE[0] * L, ESCALA_ENVELOPE[1] * L];
     const voltasSnap = snap && Array.isArray(snap.voltas) ? snap.voltas : [];
     const atual = snap && snap.voltaAtual ? snap.voltaAtual : null;
@@ -6073,7 +6112,7 @@
     } : null;
     const reds = c.reducoes;
     const comCor = reds.filter((r) => r.cor);
-    const pior = comCor.reduce((m, r) => m == null || r.pico > m.pico ? r : m, null);
+    const pior = piorReducao(comCor, L);
     const conta = (lista2) => ({
       total: lista2.length,
       verde: lista2.filter((r) => r.cor === "verde").length,
@@ -6086,10 +6125,11 @@
     const lista = snap && snap.trechos && Array.isArray(snap.trechos.lista) ? snap.trechos.lista : [];
     const curvasDaPista = lista.map((tr, k) => ({ i: k + 1, nome: tr.nome, tipo: tr.tipo })).filter((tr) => tr.tipo === "curva");
     const curvasLinhas = curvasDaPista.length ? curvasDaPista : [...new Map(c.curvas.map((x) => [x.i, { i: x.i, nome: x.nome }])).values()].sort((a, b) => a.i - b.i);
+    const curvaDe2 = new Map(reds.map((r) => [r.seq, curvaDaReducao(r, lista)]));
     const voltaAVolta = {
       voltas: ns.map((n) => {
         const vs = voltasSnap.find((v) => v.n === n) || null, rv = reds.filter((r) => r.volta === n), sv = c.subidas.filter((x) => x.volta === n && x.rpm != null);
-        const pv = rv.filter((r) => r.cor).reduce((m, r) => m == null || r.pico > m.pico ? r : m, null);
+        const pv = piorReducao(rv, L);
         return {
           n,
           emCurso: !vs && !!atual && atual.n === n,
@@ -6101,12 +6141,26 @@
           rpmSubida: sv.length ? Math.round(sv.reduce((s, x) => s + x.rpm, 0) / sv.length) : null
         };
       }),
+      // célula = a marcha na mínima da curva naquela volta, NA COR da redução feita para ela (a pior, se mais de uma; sem redução = sem
+      // cor — a curva foi feita sem reduzir). Redução sem leitura da mínima: a cor aparece mesmo assim, com «—» no lugar da marcha.
       curvas: curvasLinhas.map((tr) => ({
         i: tr.i,
         nome: tr.nome,
         marchas: ns.map((n) => {
           const x = c.curvas.find((q) => q.volta === n && q.i === tr.i);
-          return x ? { marcha: x.marcha, kmh: x.kmh } : null;
+          const rc = reds.filter((r) => {
+            const cv = curvaDe2.get(r.seq);
+            return cv && cv.volta === n && cv.i === tr.i;
+          });
+          const pc = piorReducao(rc, L);
+          if (!x && !pc) return null;
+          return {
+            marcha: x ? x.marcha : null,
+            kmh: x ? x.kmh : null,
+            cor: pc ? pc.cor : null,
+            reducoes: rc.length,
+            pctTexto: pc ? pctNaTela(pc.pico, L) + "%" : null
+          };
         })
       }))
     };
@@ -6126,20 +6180,28 @@
       cadenciaTexto: c.cadenciaHz == null ? null : "pico lido em " + nbr(c.cadenciaHz, 0) + " leituras por segundo" + (c.cadenciaHz < 50 ? " — o pico real pode ter sido maior" : ""),
       marcha: { valor: c.marchaAgora != null && c.marchaAgora >= 1 ? c.marchaAgora : null, neutro: c.marchaAgora === 0, n: c.nMarcha },
       rpm,
+      // a barra na ordem da escala (amarelo · verde · vermelho); a legenda e os textos acham a faixa pela COR (porCor), nunca pela posição
       envelope: {
         limite: L,
         limiteTexto: nbr(L, 0),
-        verdeAte: env.verdeAte,
-        amareloAte: env.amareloAte,
+        verdeDesde: env.verdeDesde,
+        verdeDesdeTexto: nbr(env.verdeDesde, 0),
         escala: esc,
         escalaTexto: [nbr(esc[0], 0), nbr(esc[1], 0)],
         fracLimite: fracEscala(L, esc),
+        fracVerde: fracEscala(env.verdeDesde, esc),
         faixas: [
-          { cor: "verde", de: 0, ate: fracEscala(env.verdeAte, esc), texto: "abaixo de " + nbr(env.verdeAte, 0) },
-          { cor: "amarelo", de: fracEscala(env.verdeAte, esc), ate: fracEscala(env.amareloAte, esc), texto: nbr(env.verdeAte, 0) + " a " + nbr(env.amareloAte, 0) },
-          { cor: "vermelho", de: fracEscala(env.amareloAte, esc), ate: 1, texto: "acima de " + nbr(env.amareloAte, 0) }
+          { cor: "amarelo", de: 0, ate: fracEscala(env.verdeDesde, esc), texto: "abaixo de " + nbr(env.verdeDesde, 0) },
+          { cor: "verde", de: fracEscala(env.verdeDesde, esc), ate: fracEscala(env.vermelhoAcimaDe, esc), texto: nbr(env.verdeDesde, 0) + " a " + nbr(env.vermelhoAcimaDe, 0) },
+          { cor: "vermelho", de: fracEscala(env.vermelhoAcimaDe, esc), ate: 1, texto: "acima de " + nbr(env.vermelhoAcimaDe, 0) }
         ],
-        nota: "limite = rotação máxima do motor (" + VERSAO_FAIXAS + ")"
+        porCor: {
+          verde: nbr(env.verdeDesde, 0) + " a " + nbr(env.vermelhoAcimaDe, 0),
+          amarelo: "abaixo de " + nbr(env.verdeDesde, 0),
+          vermelho: "acima de " + nbr(env.vermelhoAcimaDe, 0)
+        },
+        regraTexto: "verde de 85% do limite até o limite · amarelo abaixo de 85% · vermelho acima do limite",
+        nota: "limite de redução = rotação máxima do motor (" + VERSAO_FAIXAS + ")"
       },
       contagem: conta(reds),
       medindo: c.medindo ? { marchaTexto: ordinal(c.medindo.de) + " → " + ordinal(c.medindo.para) } : null,

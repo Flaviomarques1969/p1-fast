@@ -858,3 +858,41 @@ Ponto de parada 26/11 ~23h: RETOMAR 1126-2209 (passe /Users/imac/.claude/retomad
   vazias desde 29/10 — `MainWindow.xaml.cs:368-369` em f73e1d3b; a barra de baixo é do freio, que APAGA no ponto, `LuzFreio.cs:145`).
   Achado: o notebook ainda tem a calibração do motor 1.4 (ShiftLightModos.PerfilBubi 6.300/6.350); o 2.2 usa 7.200 (motor-faixas.js).
   Dependência: o notebook não lê a FT470 (item 10 da fila). Base para o notebook: claude/painel-bruno-20261106 (d77114eef, contém f73e1d3b).
+- 22:49:12 APPLE TV: Release de dae1ae68f INSTALADO (cópia limpa; xcodebuild saida 0; cerebro-tv.js do .app = commit; perfil com a TV).
+  O launch do roteiro falhou («Unknown option '-c'»: faltou `--` antes dos argumentos do app); 22:50 aberto à mão com
+  `devicectl … launch --terminate-existing … com.flaviomarques.p1fast.tv -- -canal cockpit-bubi-dev-simula -visao cambio` → «Launched».
+  Emissor de teste 30 min no canal de DEV desde ~22:49 (scratchpad 86b9f378…/emissor-cambio-2.txt). Foto da TV física não sai por aqui.
+- PAINEL p1fast-sinal-reducao-piloto-2232 RESPONDIDO: item 1 = C ALTERADA — a MOLDURA da tela inteira acende na cor da redução,
+  PISCANDO, por 1,5 s (eu recomendei A). Registrado em ~/.claude-decisoes/perguntar-historico.jsonl.
+- 2ª PARTE, conta no notebook (decisão: mora nesta branch, ao lado da casa JS; vai para a linha do notebook por cherry-pick quando a
+  FT470 entrar): ESCRITOS e NÃO COMPILADOS/TESTADOS — windows/cockpit/P1Fast.Cockpit.Domain/ReducaoCambio.cs (EnvelopeReducao +
+  DetectorReducao, port da parte das reduções), windows/cockpit/P1Fast.Cockpit.Domain.Tests/ReducaoCambioParidadeTests.cs (PRC_00..07),
+  tools/gerar-paridade-cambio.mjs + fixture windows/cockpit/P1Fast.Cockpit.Domain.Tests/fixtures/paridade-cambio.json.gz (14 casos:
+  100/s 24.001 leituras 11 reduções; 5/s 4.206 leituras 42 reduções; 12 bordas) — `--conferir` = EM DIA. Falta: rodar o teste C#
+  (fila pesada, DOTNET_ROLL_FORWARD=Major), node-smoke-cambio-paridade-notebook.mjs (fixture em dia + constantes .cs = JS, com
+  controles) no `npm run smoke`, commit; depois a moldura piscando na tela do piloto (WinUI, sinal = devolução de Amostra/Relogio).
+Ponto de parada 26/11 22h52: RETOMAR 1126-2250 (passe /Users/imac/.claude/retomadas/20261126-2250-cambio.md): TV pronta e instalada na Apple TV; moldura piscando decidida; conta C# do notebook escrita, falta compilar/testar.
+
+### RETOMADA 1126-2250 (26/11 22h52, conversa nova depois do /clear)
+- Passe × conferido agora: território p1fast-cambio-1126 = esta janela (ttys003, «CÂMBIO - aba na TV do box e reduções») ✔;
+  HEAD 22b423796 (auto-save 22:47:38 por cima de 6946b11e8; levou ReducaoCambio.cs e o HTML do painel 2232) ✔; sem commit de obra:
+  ReducaoCambioParidadeTests.cs, tools/gerar-paridade-cambio.mjs e fixtures/paridade-cambio.json.gz ✔; servidor 5207 = 200 ✔;
+  emissor de teste vivo (pid 24130, 30 min) ✔.
+- Segue do PRÓXIMO (1): teste C# do domínio pela fila pesada.
+- 22:55–23:00 teste C# do domínio: 1ª rodada não compilou (`const marca` sem tipo → `const string`); 2ª: 20/21 — PRC_06 (controle da
+  borboleta) reprovou por RÉGUA: o caso 6200 → 6000 → 6800 também fechava pela regra «caiu e subiu», a borboleta nunca decidia. O mesmo
+  ponto cego estava na catraca da TV (tv-cambio, sem mutante da borboleta). Consertado nos 3 lugares: caso 6200 → 6300 → 6800 (só a
+  borboleta fecha), mutante `acelerou = false` na catraca da TV (61/0), fixture regravada; C# 21/21.
+- 22:5x PEDIDO NOVO DELE (no meio da rodada): «se ele botar até 15% abaixo desse limite, é verde, se botar abaixo de 15% é amarelo, e se
+  botar acima do limite, qualquer percentual é vermelho, então adequa todos os painéis, os gráficos, rotação, envelope, curva a curva».
+  Regra aplicada: verde = pico de 85% do limite até o limite (6.120–7.200) · amarelo < 6.120 · vermelho > 7.200 (borda: 85% e 100% verdes).
+  Casa cambio-reducoes.js (ENVELOPE_REDUCAO {verdeDesde 0.85, vermelhoAcimaDe 1}, pctNaTela, gravidadeDaReducao/piorReducao — vermelho
+  mais alto; abaixo do limite, a mais longe dele —, curvaDaReducao — curva do trecho ou a 1ª depois da reta, virada = volta seguinte);
+  pacoteCambio: conta-giros da Vision com as faixas/estado do envelope, barra amarelo·verde·vermelho, textos por cor (porCor), célula
+  curva a curva com a cor da pior redução feita para a curva; TV web (htmlCambio/svgEnvelope) e app (Cerebro.swift + TelaCambio.swift)
+  iguais; C# (ReducaoCambio.cs) e a fixture da paridade (bordas 6.119/6.120/7.200/7.201). Cópias de antes:
+  .claude-exec/obra-cambio-20261126/_versoes/antes-regra-85-1126/.
+- Provas 23:0x: tv-cambio 79/0 (régua curva a curva independente pelos instantes do GPS: 28/28 células, 27 coloridas 10/12/5; mutantes
+  85→80%, vermelho só >110% e pior = pico maior REPROVAM); provar-cerebro 113/113 (régua antiga «6.900 amarelo» corrigida: 96% = verde);
+  tv-visoes 194/0; arquitetura 75/0; faixa-stint 7/0; equipamentos APROVADO; C# ReducaoCambio 21/21 (sabotagem VerdeDesde 0,80 → 5
+  falhas, arquivo restaurado idêntico); simulador BUILD SUCCEEDED 23:07.

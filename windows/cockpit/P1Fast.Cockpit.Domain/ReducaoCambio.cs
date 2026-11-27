@@ -1,8 +1,9 @@
 // ReducaoCambio — a conta de cada REDUÇÃO de marcha para o sinal no monitor do piloto.
 //
 // Pedido do Flávio, 26/11/2026 ~21h38: «depois você vai desenvolver a função do monitor do piloto, para mostrar como foi a
-// redução que ele fez, se foi dentro do envelope aceitável [...]» e «verde dentro do envelope, amarelo mais ou menos 10% do
-// limite, ultrapassando o limite, e vermelho acima desses 10% do limite».
+// redução que ele fez, se foi dentro do envelope aceitável [...]». REGRA DAS CORES dele de 26/11 ~22h55 (a de 90%/110% saiu): «se ele
+// botar até 15% abaixo desse limite, é verde, se botar abaixo de 15% é amarelo, e se botar acima do limite, qualquer percentual é
+// vermelho». Verde = pico de 85% do limite até o limite (inclusive) · amarelo = abaixo de 85% · vermelho = acima do limite.
 //
 // Port FIEL da parte das reduções de web/command-box/cerebro/cambio-reducoes.js — a casa única da conta, a mesma que a aba
 // «Câmbio» da TV do box usa. Mesmas regras, mesmos números, mesmos arredondamentos. A catraca ReducaoCambioParidadeTests passa
@@ -43,13 +44,13 @@ public enum CorReducao
 /// </summary>
 public sealed record ReducaoMedida(int Seq, double TMs, int De, int Para, double? Kmh, double? Pico, int Leituras, double? Pct, CorReducao? Cor);
 
-/// <summary>O envelope do Flávio: frações do limite do motor e a cor de cada pico.</summary>
+/// <summary>O envelope do Flávio (regra de 26/11 ~22h55): frações do limite do motor e a cor de cada pico.</summary>
 public static class EnvelopeReducao
 {
-    /// <summary>Verde: pico abaixo de 90% do limite.</summary>
-    public const double VerdeAbaixoDe = 0.90;
-    /// <summary>Amarelo: de 90% a 110% do limite (chegou perto ou passou até 10%). Acima disso, vermelho.</summary>
-    public const double AmareloAte = 1.10;
+    /// <summary>Verde: pico a partir de 85% do limite (até o limite). Abaixo disso, amarelo.</summary>
+    public const double VerdeDesde = 0.85;
+    /// <summary>Vermelho: pico acima do limite, qualquer percentual (= ENVELOPE_REDUCAO.vermelhoAcimaDe da casa).</summary>
+    public const double VermelhoAcimaDe = 1.0;
     /// <summary>= FAIXAS_MOTOR.rpm.limite.valor de web/command-box/cerebro/motor-faixas.js (a catraca lê o número de lá).</summary>
     public const double LimiteRpm = 7200;
 
@@ -58,26 +59,26 @@ public static class EnvelopeReducao
     {
         if (picoRpm is not double p || !double.IsFinite(p) || !double.IsFinite(limite) || limite <= 0) return null;
         var f = p / limite;
-        if (f < VerdeAbaixoDe) return CorReducao.Verde;
-        if (f <= AmareloAte) return CorReducao.Amarelo;
-        return CorReducao.Vermelho;
+        if (f > VermelhoAcimaDe) return CorReducao.Vermelho;
+        if (f >= VerdeDesde) return CorReducao.Verde;
+        return CorReducao.Amarelo;
     }
 
     /// <summary>
-    /// % do limite em número inteiro que CONCORDA com a cor: 89,6% é verde e aparece «89»; 110,4% é vermelho e aparece «111» —
-    /// arredondar sozinho escreveria «90» num verde e «110» num vermelho. Igual a pctNaTela da casa.
+    /// % do limite em número inteiro que CONCORDA com a cor: 84,6% é amarelo e aparece «84» (não «85», que é verde); 100,4% é vermelho
+    /// e aparece «101» (não «100», que ainda é verde) — arredondar sozinho escreveria o número da faixa vizinha. Igual a pctNaTela da casa.
     /// </summary>
     public static int? PctNaTela(double? picoRpm, double limite = LimiteRpm)
     {
         var cor = Cor(picoRpm, limite);
         if (cor is null) return null;
         var r = (int)ArredondarJs(100 * picoRpm!.Value / limite);
-        var v = (int)ArredondarJs(100 * VerdeAbaixoDe);
-        var a = (int)ArredondarJs(100 * AmareloAte);
+        var v = (int)ArredondarJs(100 * VerdeDesde);
+        var a = (int)ArredondarJs(100 * VermelhoAcimaDe);
         return cor switch
         {
-            CorReducao.Verde => Math.Min(v - 1, r),
-            CorReducao.Amarelo => Math.Max(v, Math.Min(a, r)),
+            CorReducao.Amarelo => Math.Min(v - 1, r),
+            CorReducao.Verde => Math.Max(v, Math.Min(a, r)),
             _ => Math.Max(a + 1, r),
         };
     }

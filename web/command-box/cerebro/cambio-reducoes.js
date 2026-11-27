@@ -8,9 +8,13 @@
 // câmbio ao longo das voltas no autódromo [...] depois [...] para mostrar como foi a redução que ele fez, se foi dentro do envelope
 // aceitável, se chegou muito próximo, se passou muito perto do inaceitável, se foi muito inaceitável vermelho» e «verde dentro do
 // envelope, amarelo mais ou menos 10% do limite, ultrapassando o limite, e vermelho acima desses 10% do limite».
-// ENVELOPE (decisão dele): limite = a rotação máxima do motor = o LIMITE do conta-giros em motor-faixas.js (casa única; número de
-// referência até o dinamômetro, o preparador confirma lá). Verde: pico abaixo de 90% do limite · amarelo: de 90% a 110% (chegou
-// perto ou passou até 10%) · vermelho: acima de 110%.
+// ENVELOPE — REGRA NOVA dele, 26/11/2026 ~22h55 (substitui a de 90%/110%; palavras dele): «nós vamos botar o envelope que é ter o
+// limite de redução, se ele botar até 15% abaixo desse limite, é verde, se botar abaixo de 15% é amarelo, e se botar acima do limite,
+// qualquer percentual é vermelho, então adequa todos os painéis, os gráficos, rotação, envelope, curva a curva».
+// Limite de redução = a rotação máxima do motor = o LIMITE do conta-giros em motor-faixas.js (casa única; número de referência até o
+// dinamômetro, o preparador confirma lá). Verde: pico de 85% do limite até o limite (inclusive) · amarelo: abaixo de 85% (reduziu
+// cedo/alto demais, sobrou freio-motor) · vermelho: acima do limite, qualquer percentual. A PIOR redução segue a mesma ideia:
+// acima do limite é a mais grave (a de pico maior); abaixo dele, quanto mais longe do limite, pior (a de pico menor).
 //
 // Por que o pico DEPOIS da redução: ao soltar a embreagem na marcha de baixo, quem gira o motor é a roda (rotação = velocidade ×
 // relação da marcha × diferencial ÷ circunferência do pneu) — o corte de giro da central não segura isso.
@@ -34,8 +38,8 @@
 
 import { FAIXAS_MOTOR } from './motor-faixas.js';
 
-/** O envelope do Flávio (26/11): frações do limite. */
-export const ENVELOPE_REDUCAO = Object.freeze({ verdeAbaixoDe: 0.90, amareloAte: 1.10 });
+/** O envelope do Flávio (regra de 26/11 ~22h55): verde de 85% do limite até o limite; abaixo, amarelo; acima, vermelho. */
+export const ENVELOPE_REDUCAO = Object.freeze({ verdeDesde: 0.85, vermelhoAcimaDe: 1 });
 /** O limite do motor = o do conta-giros (motor-faixas.js, casa única das faixas do motor). */
 export const LIMITE_RPM = FAIXAS_MOTOR.rpm.limite.valor;
 /** O pico conta até este tanto depois da 1ª leitura na marcha nova. */
@@ -57,9 +61,9 @@ export const ESCALA_ENVELOPE = Object.freeze([0.5, 1.25]);
 const num = (v) => (typeof v === 'number' && Number.isFinite(v) ? v : null);
 const r1 = (v) => Math.round(v * 10) / 10;
 
-/** As três faixas do envelope em rpm para um limite. */
+/** As faixas do envelope em rpm para um limite: o verde começa em verdeDesde (85%) e vai até o limite; acima dele, vermelho. */
 export function envelopeRpm(limite = LIMITE_RPM) {
-  return { limite, verdeAte: Math.round(limite * ENVELOPE_REDUCAO.verdeAbaixoDe), amareloAte: Math.round(limite * ENVELOPE_REDUCAO.amareloAte) };
+  return { limite, verdeDesde: Math.round(limite * ENVELOPE_REDUCAO.verdeDesde), vermelhoAcimaDe: Math.round(limite * ENVELOPE_REDUCAO.vermelhoAcimaDe) };
 }
 
 /** 'verde' | 'amarelo' | 'vermelho' — pela regra exata do Flávio sobre o pico; null sem pico ou sem limite. */
@@ -67,21 +71,55 @@ export function corDaReducao(picoRpm, limite = LIMITE_RPM) {
   const p = num(picoRpm), L = num(limite);
   if (p == null || L == null || L <= 0) return null;
   const f = p / L;
-  if (f < ENVELOPE_REDUCAO.verdeAbaixoDe) return 'verde';
-  if (f <= ENVELOPE_REDUCAO.amareloAte) return 'amarelo';
-  return 'vermelho';
+  if (f > ENVELOPE_REDUCAO.vermelhoAcimaDe) return 'vermelho';
+  if (f >= ENVELOPE_REDUCAO.verdeDesde) return 'verde';
+  return 'amarelo';
 }
 
 /**
- * % do limite em número inteiro que CONCORDA com a cor: 89,6% é verde e aparece «89%»; 110,4% é vermelho e aparece «111%» —
- * arredondar sozinho escreveria «90%» num verde e «110%» num vermelho.
+ * % do limite em número inteiro que CONCORDA com a cor: 84,6% é amarelo e aparece «84%» (não «85%», que é verde); 100,4% é
+ * vermelho e aparece «101%» (não «100%», que ainda é verde) — arredondar sozinho escreveria o número da faixa vizinha.
  */
 export function pctNaTela(picoRpm, limite = LIMITE_RPM) {
   const cor = corDaReducao(picoRpm, limite);
   if (!cor) return null;
   const r = Math.round((100 * picoRpm) / limite);
-  const v = Math.round(100 * ENVELOPE_REDUCAO.verdeAbaixoDe), a = Math.round(100 * ENVELOPE_REDUCAO.amareloAte);
-  return cor === 'verde' ? Math.min(v - 1, r) : cor === 'amarelo' ? Math.max(v, Math.min(a, r)) : Math.max(a + 1, r);
+  const v = Math.round(100 * ENVELOPE_REDUCAO.verdeDesde), a = Math.round(100 * ENVELOPE_REDUCAO.vermelhoAcimaDe);
+  return cor === 'amarelo' ? Math.min(v - 1, r) : cor === 'verde' ? Math.max(v, Math.min(a, r)) : Math.max(a + 1, r);
+}
+
+/** Gravidade da redução para achar a PIOR (maior = pior): vermelho > amarelo > verde; no vermelho pesa o pico maior, abaixo do
+ *  limite pesa o pico menor (mais longe do limite = mais freio-motor sobrando). Sem cor = null (não entra). */
+export function gravidadeDaReducao(r, limite = LIMITE_RPM) {
+  const cor = r ? corDaReducao(r.pico, limite) : null;
+  if (!cor) return null;
+  const f = r.pico / limite;
+  return cor === 'vermelho' ? 2 + f : cor === 'amarelo' ? 1 + (1 - f) : 1 - f;
+}
+
+/** A PIOR redução de uma lista (gravidadeDaReducao); empate = a mais antiga. null se nenhuma tem cor. */
+export function piorReducao(lista, limite = LIMITE_RPM) {
+  let pior = null, gp = -Infinity;
+  for (const r of lista || []) {
+    const g = gravidadeDaReducao(r, limite);
+    if (g != null && g > gp) { pior = r; gp = g; }
+  }
+  return pior;
+}
+
+/**
+ * A CURVA que uma redução serviu: o trecho dela, se for curva; senão a 1ª curva DEPOIS dele na ordem da pista (a redução feita na
+ * reta, freando, é para a curva que vem). Passou do fim da lista = a 1ª curva da volta seguinte. → { volta, i } (i = 1..n da lista
+ * de trechos do cérebro do GPS), ou null sem volta/trecho/lista. Pura: a lista é a do snapshot (snap.trechos.lista).
+ */
+export function curvaDaReducao(r, lista) {
+  if (!r || r.volta == null || !Number.isInteger(r.trechoI) || !Array.isArray(lista) || !lista.length) return null;
+  const n = lista.length;
+  for (let k = 0; k < n; k++) {
+    const i = ((r.trechoI - 1 + k) % n) + 1;                 // 1..n, começando no próprio trecho
+    if (lista[i - 1] && lista[i - 1].tipo === 'curva') return { volta: r.trechoI - 1 + k >= n ? r.volta + 1 : r.volta, i };
+  }
+  return null;
 }
 
 /** Onde o carro está no snapshot do cérebro do GPS da TV: volta em curso, trecho (nome e tipo) e km/h (só com GPS fresco). */
@@ -208,4 +246,5 @@ export function criarLeitorCambio({ limite = LIMITE_RPM } = {}) {
 }
 
 export default { ENVELOPE_REDUCAO, LIMITE_RPM, JANELA_PICO_MS, TPS_RETOMADA, QUEDA_RETOMADA, KMH_MIN_REDUCAO, SUBIDA_JANELA_MS,
-  MAX_GUARDADAS, ESCALA_ENVELOPE, envelopeRpm, corDaReducao, pctNaTela, contextoDoSnap, criarLeitorCambio };
+  MAX_GUARDADAS, ESCALA_ENVELOPE, envelopeRpm, corDaReducao, pctNaTela, gravidadeDaReducao, piorReducao, curvaDaReducao, contextoDoSnap,
+  criarLeitorCambio };
