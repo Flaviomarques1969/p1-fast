@@ -123,7 +123,7 @@ public class ReducaoCambioParidadeTests
         Assert.True(iLim > 0, "limite do rpm não achado em motor-faixas.js");
         var fim = js.IndexOf(',', iLim + marca.Length);
         var valor = double.Parse(js.Substring(iLim + marca.Length, fim - iLim - marca.Length), System.Globalization.CultureInfo.InvariantCulture);
-        Assert.Equal(valor, EnvelopeReducao.LimiteRpm);
+        Assert.Equal(EnvelopeReducao.LimiteRpm, valor);
         Assert.Equal(valor, CasosDaFixture.Value[0].LimiteDaFixture);
     }
 

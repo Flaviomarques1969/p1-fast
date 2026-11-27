@@ -788,6 +788,13 @@
                         <Canvas x:Name="RainSplash" Height="106" VerticalAlignment="Bottom" Opacity="0.45"/>
                     </Grid>
 
+                    <!-- SINAL DA REDUÇÃO (Flávio 26/11/2026, painel p1fast-sinal-reducao-piloto-2232 item 1 = C): a MOLDURA da
+                         tela inteira acende PISCANDO na cor da redução por 1,5 s (verde = pico de 85% do limite até o limite,
+                         amarelo = abaixo, vermelho = acima). Tempo/cor em Domain/MolduraReducao.cs (conta = a da TV do box);
+                         pintura em MainWindow.SinalReducao.cs. ACIMA do lavado do freio/troca, ABAIXO da borda do modo crítico. -->
+                    <Border x:Name="MolduraReducaoBorda" Visibility="Collapsed" IsHitTestVisible="False"
+                            BorderThickness="16" BorderBrush="Transparent"/>
+
                     <!-- MODO CRÍTICO (gap 6, Flávio 2026-07-03): super/críticas TOMAM a tela —
                          palavra vermelha piscando no centro + borda piscando pra visão periférica.
                          Delta/ápice/frenagem somem e as luzes apagam (code-behind AplicarModoCritico).

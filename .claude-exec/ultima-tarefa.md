@@ -896,3 +896,18 @@ Ponto de parada 26/11 22h52: RETOMAR 1126-2250 (passe /Users/imac/.claude/retoma
   85→80%, vermelho só >110% e pior = pico maior REPROVAM); provar-cerebro 113/113 (régua antiga «6.900 amarelo» corrigida: 96% = verde);
   tv-visoes 194/0; arquitetura 75/0; faixa-stint 7/0; equipamentos APROVADO; C# ReducaoCambio 21/21 (sabotagem VerdeDesde 0,80 → 5
   falhas, arquivo restaurado idêntico); simulador BUILD SUCCEEDED 23:07.
+- 23:13–23:17 TV: commit bee8140bc (regra nova) · Release de cópia limpa INSTALADO na Apple TV física 23:17:22 e aberto na aba Câmbio
+  (`--` antes dos argumentos: «Launched») · emissor de teste religado 23:11:46 (40 min, desde 150 s da gravação, só canal de DEV) ·
+  fotos: scratchpad 65cb4076…/fotos/web-cambio-regra85-4.png (TV web: V1+V2, curva a curva com as 3 cores, pior 111%/82%) e
+  sim-cambio-regra85-5.png (app: chip vermelho 111% na Curva 01 V2). Smoke inteiro 122 itens: 7 falhas = as MESMAS de 22:29 (antigas).
+  Simulador: o app ia para segundo plano 2,4 s depois de abrir (registro do PineBoard) — do simulador, não do app (sem relatório de erro).
+- 23:2x MOLDURA (painel 2232 = C): Domain/MolduraReducao.cs (MolduraReducao: 1,5 s, pisca 125/125 começando acesa, redução nova
+  recomeça, sem cor não acende, RGB = COR_ENV da TV; SinalReducao: detector + moldura com os 2 relógios, leitor × tela) +
+  MolduraReducaoTests 8/8 (gravação real 100/s: cada redução com cor acende 1 vez, na hora, na cor da casa) · UI:
+  MainWindow.SinalReducao.cs (marcha null = nada acende; km/h só do RaceBox ≤ 1 s, nunca 0; modo crítico no ar = não aparece) +
+  MolduraReducaoBorda no XAML entre o lavado do freio e a borda crítica + ligações em OnLiveMotor/OnLiveGps · catraca
+  node-smoke-cambio-paridade-notebook.mjs seção 3 (cores × TV, 1,5 s, camadas, fiação; controles reprovam) 15/0 (2 falhas de RÉGUA na
+  1ª rodada: vermelho no ramo «_» → explícito; controle das camadas mal montado → corrigido) · Domain.Tests 832/832 · tela compila no
+  Mac 182 x:Name 0/0, sabotada = CS0103 (molde recuperado do git 5ae1f7494 para scratchpad 65cb4076…/compilar-ui-mac).
+  LIMITE: XAML só compila no notebook; a moldura só acende com a marcha da central — a T3000 não manda (Marcha = null): liga quando a
+  leitura da FT470 entrar (item 10). Ver no notebook = pacote + frase (o notebook roda a linha claude/painel-bruno-20261106).

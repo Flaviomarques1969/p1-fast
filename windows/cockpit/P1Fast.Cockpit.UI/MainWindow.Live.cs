@@ -558,6 +558,7 @@ public sealed partial class MainWindow
             _orquestrador?.IngestMotor(rpm, alerta, s.TMono / 1000.0);   // TMono ms → s (relógio da histerese 2b/Onda 7)
             _ultimaAlerta = alerta;      // guarda pro refresh de sensores quando vier GPS
             AtualizarSensores(alerta);
+            AlimentarSinalReducao(s);    // sinal da redução (26/11): moldura na cor da redução — só com a marcha da central
         });
     }
 
@@ -669,6 +670,7 @@ public sealed partial class MainWindow
 
         DispatcherQueue.TryEnqueue(() =>
         {
+            GuardarKmhParaReducao(f.Kmh);   // sinal da redução (26/11): km/h do RaceBox para a regra dos 20 km/h
             if (cerebro is not null)
             {
                 _orquestrador?.IngestGps(cerebro);

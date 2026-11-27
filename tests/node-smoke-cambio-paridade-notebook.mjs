@@ -65,5 +65,38 @@ console.log('2. fixture da paridade em dia com a casa');
   t('controle: fixture com uma cor trocada reprova', !igual(estragado, novo));
 }
 
+// ── 3. o SINAL na tela do piloto (painel p1fast-sinal-reducao-piloto-2232, item 1 = C: a MOLDURA da tela inteira PISCANDO na cor
+//       da redução por 1,5 s): cores = as da TV do box, 1,5 s, fiação na tela do notebook, ordem das camadas ──
+console.log('3. moldura na tela do piloto (notebook)');
+{
+  const ler = (rel) => readFileSync(new URL('../' + rel, import.meta.url), 'utf8');
+  const MOLD = ler('windows/cockpit/P1Fast.Cockpit.Domain/MolduraReducao.cs');
+  const TV = ler('_design-reference/mockup-command-box-vista-piloto.html');
+  const XAML = ler('windows/cockpit/P1Fast.Cockpit.UI/MainWindow.xaml');
+  const LIVE = ler('windows/cockpit/P1Fast.Cockpit.UI/MainWindow.Live.cs');
+  const TELA = ler('windows/cockpit/P1Fast.Cockpit.UI/MainWindow.SinalReducao.cs');
+  /** As cores da TV do box (COR_ENV da TV do navegador) e as da moldura (.cs), em '#RRGGBB'. */
+  const coresTv = (h) => { const m = h.match(/var COR_ENV = \{ verde: '(#[0-9A-F]{6})', amarelo: '(#[0-9A-F]{6})', vermelho: '(#[0-9A-F]{6})' \};/i); return m ? m.slice(1).map((x) => x.toUpperCase()) : null; };
+  const coresCs = (c) => ['Verde', 'Amarelo', 'Vermelho'].map((n) => { const m = c.match(new RegExp('CorReducao\\.' + n + ' => \\(0x([0-9A-F]{2}), 0x([0-9A-F]{2}), 0x([0-9A-F]{2})\\)', 'i'));
+    return m ? ('#' + m[1] + m[2] + m[3]).toUpperCase() : null; });
+  const tv = coresTv(TV), cs = coresCs(MOLD);
+  t('cores da moldura = as da TV do box (verde, amarelo, vermelho)', tv && JSON.stringify(cs) === JSON.stringify(tv), { tv, cs });
+  t('controle: TV com outro verde reprova', JSON.stringify(coresCs(MOLD)) !== JSON.stringify(coresTv(TV.replace(/verde: '#48C78E'/i, "verde: '#00FF00'"))));
+  t('1,5 s (decisão dele) e pisca de 125 ms', /public const double DuracaoMs = 1500;/.test(MOLD) && /public const double MeioPeriodoMs = 125;/.test(MOLD));
+  // camadas: a moldura por cima do lavado do freio/troca e por baixo da borda do modo crítico
+  const ordem = (x) => { const a = x.indexOf('x:Name="BrakeWashRect"'), m = x.indexOf('x:Name="MolduraReducaoBorda"'), c = x.indexOf('x:Name="CriticoBorda"'); return a > 0 && m > a && c > m; };
+  t('XAML: MolduraReducaoBorda entre o lavado do freio e a borda do modo crítico', ordem(XAML));
+  const bloco = XAML.match(/<Border x:Name="MolduraReducaoBorda"[^>]*\/>/);
+  const semEla = bloco ? XAML.replace(bloco[0], '') : XAML;
+  // controle: a moldura colocada DEPOIS da borda do modo crítico (junto do texto dele, CriticoOverlay) tem de reprovar
+  t('controle: moldura depois da borda do modo crítico reprova', !!bloco && !ordem(semEla.replace('<Grid x:Name="CriticoOverlay"', bloco[0] + '\n<Grid x:Name="CriticoOverlay"')));
+  // fiação: cada amostra do motor passa pela conta na thread da tela; o km/h vem do GPS; sem marcha nada acende; nunca 0 de mentira
+  const fiacao = (live) => /AtualizarSensores\(alerta\);\s*AlimentarSinalReducao\(s\);/.test(live) && /GuardarKmhParaReducao\(f\.Kmh\);/.test(live);
+  t('fiação: amostra do motor → AlimentarSinalReducao; fix do GPS → GuardarKmhParaReducao', fiacao(LIVE));
+  t('controle: sem a chamada no motor reprova', !fiacao(LIVE.replace('AlimentarSinalReducao(s);', '')));
+  t('sem a marcha da central nada acende; km/h nunca vem da injeção (0 travaria a regra dos 20 km/h)',
+    /if \(s\.Marcha is null\) return;/.test(TELA) && !/SpeedKmh/.test(TELA) && /_criticoAtivo/.test(TELA));
+}
+
 console.log(`\nRESULTADO: ${ok} ok, ${fail} falha${fail === 1 ? '' : 's'}`);
 process.exit(fail ? 1 : 0);
