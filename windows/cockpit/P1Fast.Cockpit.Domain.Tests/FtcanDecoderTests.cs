@@ -233,10 +233,10 @@ public class FtcanDecoderTests
     public void Valor_fora_do_fisico_marca_a_amostra_como_implausivel()
     {
         var d = new FtcanDecoder();
-        d.Ingest(Q(Simp602, Be(0, 9000, 0, 0)));
+        d.Ingest(Q(Simp602, Be(0, 20000, 0, 0)));   // teto físico 12000 (26/11/2026: o 2.2 passa de 8000 numa redução errada)
         var s = d.Snapshot(1)!;
         Assert.False(s.LeituraPlausivel);
-        Assert.Contains("rpm:9000", s.SanidadeMotivos);
+        Assert.Contains("rpm:20000", s.SanidadeMotivos);
     }
 
     [Fact]

@@ -200,6 +200,14 @@ public sealed class LivePublisher
         ["lambda"]               = s.Lambda,
         ["mapaAtual"]            = s.MapaAtual,
         ["consumoBorboleta"]     = s.ConsumoBorboleta,
+        // FuelTech (aba Vision e aba Câmbio da TV; mesmos nomes e ordem do cloud-bridge.js). null = a central não mandou
+        // (T4000/Injepro: sempre null). Item 10 da fila — leitura da FT470 no notebook (26/11/2026).
+        ["ignicaoAvancoDeg"]     = s.IgnicaoAvancoDeg,
+        ["injecaoDutyAPct"]      = s.InjecaoDutyAPct,
+        ["oilTempC"]             = s.OilTempC,
+        ["oilPressBar"]          = s.OilPressBar,
+        ["fuelPressBar"]         = s.FuelPressBar,
+        ["marcha"]               = s.Marcha,
         // pilotagem
         ["pedalAceleradorPct"]   = s.PedalAceleradorPct,
         ["pedalFreioPct"]        = s.PedalFreioPct,

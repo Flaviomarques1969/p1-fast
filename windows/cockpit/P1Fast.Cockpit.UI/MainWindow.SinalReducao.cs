@@ -21,6 +21,7 @@ public sealed partial class MainWindow
     private DispatcherTimer? _molduraTimer;
     private double? _kmhGpsTela;          // último km/h do RaceBox (fix bom), na thread da UI
     private long _kmhGpsTelaTick;          // quando chegou (Environment.TickCount64)
+    private volatile bool _cambioRapido;   // a FuelTech está mandando a leitura rápida (~100/s): a amostra de ~10 Hz não entra na conta
 
     // Thread da UI, a cada fix BOM do GPS (OnLiveGps): guarda o km/h para a regra dos 20 km/h da redução.
     private void GuardarKmhParaReducao(double kmh)
@@ -29,10 +30,27 @@ public sealed partial class MainWindow
         _kmhGpsTelaTick = Environment.TickCount64;
     }
 
+    // Thread do LEITOR da FuelTech, ~100 vezes por segundo (Ft450CanLiveReader, onCambio): leva a leitura à thread da UI.
+    // A conta da redução foi provada a 100 leituras por segundo; a amostra do cockpit sai a ~10 Hz e deixaria o pico escapar.
+    private void OnLiveCambio(LeituraCambio l)
+    {
+        _cambioRapido = true;
+        DispatcherQueue.TryEnqueue(() =>
+        {
+            if (l.Marcha is null) return;
+            long agora = Environment.TickCount64;
+            double? kmh = _kmhGpsTela is double k && agora - _kmhGpsTelaTick <= 1000 ? k : null;
+            _sinalReducao.Amostra(l.TMono, agora, l.Rpm, l.Marcha, l.TpsPct, kmh);
+            LigarQuadroDaMoldura();
+        });
+    }
+
     // Thread da UI, a cada amostra do motor (OnLiveMotor): passa a leitura pela conta; redução fechada acende a moldura.
+    // Com a leitura rápida da FuelTech chegando, esta (~10 Hz) fica de fora — uma conta só, com uma fonte só.
     private void AlimentarSinalReducao(T3000Sample s)
     {
-        if (s.Marcha is null) return;      // T3000 não manda a marcha; a FT470 manda (item 10)
+        if (_cambioRapido) return;
+        if (s.Marcha is null) return;      // T3000 não manda a marcha; a FuelTech manda
         long agora = Environment.TickCount64;
         double? kmh = _kmhGpsTela is double k && agora - _kmhGpsTelaTick <= 1000 ? k : null;
         _sinalReducao.Amostra(s.TMono, agora, s.Rpm, s.Marcha, s.TpsPct, kmh);

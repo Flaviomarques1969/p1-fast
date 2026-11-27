@@ -223,7 +223,7 @@ test('leituraPlausivel(null) → ok:false', () => {
 });
 test('FAIXAS_FISICAS exportado com limites de rpm', () => {
   assertEq(FAIXAS_FISICAS.rpm.min, 0);
-  assertEq(FAIXAS_FISICAS.rpm.max, 8000);
+  assertEq(FAIXAS_FISICAS.rpm.max, 12000);   // 26/11/2026: o 2.2 passa de 8000 numa redução errada; o teto só barra lixo
 });
 test('contrato preservado: sample tem sanidade SEM perder campos antigos', () => {
   const buf = buildBlock({ rpm: 3500, batRaw: 132, tempMotorRaw: 90, lambdaRaw: 880 });

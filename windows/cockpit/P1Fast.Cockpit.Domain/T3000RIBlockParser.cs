@@ -15,7 +15,7 @@ using System.Collections.Generic;
 
 namespace P1Fast.Cockpit.Domain
 {
-    /// <summary>Faixas físicas plausíveis do Bubi (Celta 1.4). Limites FOLGADOS:
+    /// <summary>Faixas físicas plausíveis do Bubi (Celta; motor 2.2 com FuelTech FT470 desde 11/2026). Limites FOLGADOS:
     /// pegam lixo grosseiro de leitura corrompida, NÃO recusam dado de pista no limite.</summary>
     public readonly record struct FaixaFisica(double Min, double Max);
 
@@ -101,7 +101,7 @@ namespace P1Fast.Cockpit.Domain
         public static readonly IReadOnlyDictionary<string, FaixaFisica> FaixasFisicas =
             new Dictionary<string, FaixaFisica>
             {
-                ["rpm"] = new(0, 8000),
+                ["rpm"] = new(0, 12000),   // teto FÍSICO; era 8000 (motor 1.4). No 2.2 a redução errada passa de 8000 e era descartada (26/11/2026)
                 ["batteryV"] = new(6, 16),
                 ["waterTempC"] = new(-20, 130),
                 ["airTempC"] = new(-20, 90),

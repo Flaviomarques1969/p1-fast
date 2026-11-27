@@ -67,7 +67,9 @@ const PARSER_VERSION = '2.0.0';
 // opera FRIO (água ideal 50, crítico 80); lambda WB (offset 62 ÷1000).
 // Limite é INCLUSIVO (reprova só com < min OU > max).
 export const FAIXAS_FISICAS = {
-  rpm:                { min: 0,    max: 8000 },  // redline hard 6300/6350; folga p/ ruído
+  rpm:                { min: 0,    max: 12000 }, // teto FÍSICO (só barra lixo de leitura). Era 8000 no motor 1.4 (redline 6300/6350);
+                                                 // no 2.2 o limite é 7.200 e uma redução errada passa dele (31/10: pico calculado de 8.296) —
+                                                 // com 8000 a leitura do excesso era DESCARTADA justo no caso grave (FT470, 26/11/2026).
   batteryV:           { min: 6,    max: 16 },    // 12V automotivo; <6 morto, >16 regulador louco
   waterTempC:         { min: -20,  max: 130 },   // Bubi opera FRIO; >130 impossível no Celta
   airTempC:           { min: -20,  max: 90 },    // ar de admissão

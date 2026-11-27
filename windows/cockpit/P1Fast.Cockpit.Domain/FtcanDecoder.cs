@@ -128,6 +128,13 @@ public sealed record FtcanDecoderStats(
     long MeasuresDecoded,
     int? EcuProductId);
 
+/// <summary>Leitura RÁPIDA para a conta da redução do câmbio: a última rotação, marcha e borboleta que a central mandou.
+/// Por que existe (FT470, 26/11/2026): a FT470 publica a rotação até 1000 vezes por segundo e a marcha até 100 (Guia Técnico CAN
+/// FT700/FT470 v1.2, cap. 7, «Dados em tempo real FTCAN 2.0»), mas a amostra do cockpit sai a ~10 Hz. A conta da redução (pico
+/// da rotação na marcha nova, janela de 800 ms) foi feita e provada a 100 leituras por segundo (paridade com a TV) — a 10 Hz o pico
+/// escapa. Esta leitura vai SÓ para a conta da redução; o resto do cockpit segue a 10 Hz.</summary>
+public sealed record LeituraCambio(double TMono, int? Rpm, int? Marcha, double? TpsPct);
+
 public sealed class FtcanDecoder
 {
     public const string ParserVersionFt450 = "ft450-ftcan-1.0.0";
@@ -147,6 +154,7 @@ public sealed class FtcanDecoder
     private long _framesTotal, _framesEcu, _framesIgnored, _framesSimplified, _framesMeasures, _segCompleted, _segDiscarded, _measuresDecoded;
     private int? _ecuProductId;
     private int _measuresSinceSnapshot;
+    private int _cambioDesdeLeitura;   // rotação/marcha/borboleta novas desde a última LeituraCambio
     private long _bytesSinceSnapshot;
 
     public FtcanDecoderStats GetStats() => new(
@@ -238,7 +246,7 @@ public sealed class FtcanDecoder
             int dataId = measureId >> 1;
             if (dataId == 0) continue; // "Unknown"
             if ((measureId & 1) == 1) _status[dataId] = (ushort)raw;
-            else _valor[dataId] = unchecked((short)raw);
+            else { _valor[dataId] = unchecked((short)raw); MarcarCambio(dataId); }
             _measuresDecoded++;
             _measuresSinceSnapshot++;
             _bytesSinceSnapshot += 4;
@@ -247,7 +255,21 @@ public sealed class FtcanDecoder
 
     private static short I16be(byte[] b, int o) => unchecked((short)((b[o] << 8) | b[o + 1]));
 
-    private void Set(int dataId, short v) { _valor[dataId] = v; _measuresDecoded++; _measuresSinceSnapshot++; _bytesSinceSnapshot += 2; }
+    private void Set(int dataId, short v) { _valor[dataId] = v; _measuresDecoded++; _measuresSinceSnapshot++; _bytesSinceSnapshot += 2; MarcarCambio(dataId); }
+
+    private void MarcarCambio(int dataId) { if (dataId is FtcanIds.Rpm or FtcanIds.Gear or FtcanIds.Tps) _cambioDesdeLeitura++; }
+
+    /// <summary>Quantas leituras de rotação/marcha/borboleta chegaram desde a última <see cref="LerCambio"/> — 0 = nada novo.</summary>
+    public int CambioDesdeLeitura => _cambioDesdeLeitura;
+
+    /// <summary>A leitura rápida do câmbio (ver <see cref="LeituraCambio"/>). null enquanto não chegou rotação nem marcha.
+    /// Zera só o contador do câmbio — a foto de ~10 Hz (<see cref="Snapshot"/>) não muda.</summary>
+    public LeituraCambio? LerCambio(double tMono)
+    {
+        if (!_valor.ContainsKey(FtcanIds.Rpm) && !_valor.ContainsKey(FtcanIds.Gear)) return null;
+        _cambioDesdeLeitura = 0;
+        return new LeituraCambio(tMono, Int(FtcanIds.Rpm), Int(FtcanIds.Gear), Esc(FtcanIds.Tps, 0.1));
+    }
 
     /// <summary>Tabela "Simplified packets" (R044 p.30 / R045 p.24): posição fixa, 4 int16 BE.</summary>
     private void IngestSimplified(int msg, byte[] d)
@@ -262,7 +284,9 @@ public sealed class FtcanDecoder
             case 0x603: Set(FtcanIds.WheelFR, v0); Set(FtcanIds.WheelFL, v1); Set(FtcanIds.WheelRR, v2); Set(FtcanIds.WheelRL, v3); break;
             case 0x604: break; // controle de tração (slip/retardo/corte) + rumo: sem DataID documentado — não usado
             case 0x605: Set(FtcanIds.ShockFR, v0); Set(FtcanIds.ShockFL, v1); Set(FtcanIds.ShockRR, v2); Set(FtcanIds.ShockRL, v3); break;
-            case 0x606: Set(FtcanIds.LongitudinalG, v0); Set(FtcanIds.LateralG, v1); Set(FtcanIds.YawRate, v2); break; // multiplicador "TBD" no documento: guardado cru, não vira g
+            case 0x606: Set(FtcanIds.LongitudinalG, v0); Set(FtcanIds.LateralG, v1); Set(FtcanIds.YawRate, v2); break; // multiplicador "TBD" no documento: guardado cru, não vira g.
+                // FT470: o Guia Técnico CAN v1.2 (cap. 9, msg. 7) põe aqui «inclinação frontal» e «inclinação lateral» nos bytes 4–7 (não yaw)
+                // e diz «aceleração ×100». Nada disto é publicado: o G do carro vem do RaceBox (AceleracaoCarro).
             case 0x607: Set(FtcanIds.LambdaCorrection, v0); Set(FtcanIds.TotalFuelFlow, v1); Set(FtcanIds.InjTimeA, v2); Set(FtcanIds.InjTimeB, v3); break;
             case 0x608: Set(FtcanIds.OilTemp, v0); Set(FtcanIds.TransmissionTemp, v1); /* v2 = "consumo de combustível", unidade não definida no documento */ Set(FtcanIds.BrakePress, v3); break;
         }

@@ -42,7 +42,8 @@ public sealed record Ft450CanLiveReaderConfig(
     int ReconnectIntervalMs = 2000,
     int MaxBadSnapshots     = 8,     // 8 amostras fora de faixa seguidas → religa
     int ReplyTimeoutMs      = 120,   // espera pela resposta a cada comando; o CANable NÃO responde (silêncio = ok), outros Lawicel respondem em ms
-    bool SendInitCommands   = true)  // false = adaptador já configurado (ex.: Waveshare em modo transparente)
+    bool SendInitCommands   = true,  // false = adaptador já configurado (ex.: Waveshare em modo transparente)
+    int CambioIntervalMs    = 10)    // leitura rápida do câmbio: ~100 por segundo (a conta da redução foi provada a 100/s; FT470, 26/11/2026)
 {
     public static Ft450CanLiveReaderConfig Default { get; } = new();
 }
@@ -67,6 +68,7 @@ public sealed class Ft450CanLiveReader
     private readonly Action<string, string>? _onStatus; // (texto, nível: ok|warn|bad)
     private readonly Action<string>? _onLog;
     private readonly Action<string>? _onRawLine;        // cada linha slcan crua (captura pra análise offline)
+    private readonly Action<LeituraCambio>? _onCambio;  // leitura rápida (~100/s) só para a conta da redução do câmbio
     private readonly Func<double> _clock;
 
     private readonly FtcanDecoder _decoder = new();
@@ -76,7 +78,7 @@ public sealed class Ft450CanLiveReader
     private double _ultimoQuadroEcu = double.NaN;
     private bool _avisouSilencio, _avisouVivo;
 
-    private long _samplesEmitted, _badSnapshotsTotal, _reconnects, _readErrors, _openFailures;
+    private long _samplesEmitted, _badSnapshotsTotal, _reconnects, _readErrors, _openFailures, _cambioEmitidas, _cambioDescartadas;
     private int _badSnapshots;
     private bool _religando;
 
@@ -87,7 +89,8 @@ public sealed class Ft450CanLiveReader
         Action<string, string>? onStatus = null,
         Action<string>? onLog = null,
         Func<double>? clock = null,
-        Action<string>? onRawLine = null)
+        Action<string>? onRawLine = null,
+        Action<LeituraCambio>? onCambio = null)
     {
         ArgumentNullException.ThrowIfNull(channel);
         _channel = channel;
@@ -96,11 +99,15 @@ public sealed class Ft450CanLiveReader
         _onStatus = onStatus;
         _onLog = onLog;
         _onRawLine = onRawLine;
+        _onCambio = onCambio;
         if (clock is not null) { _clock = clock; }
         else { var sw = Stopwatch.StartNew(); _clock = () => sw.Elapsed.TotalMilliseconds; }
     }
 
     public FtcanDecoder Decoder => _decoder;
+
+    /// <summary>Leituras rápidas do câmbio entregues / descartadas por estarem fora do físico.</summary>
+    public (long Entregues, long Descartadas) CambioStats => (_cambioEmitidas, _cambioDescartadas);
 
     public Ft450CanLiveReaderStats GetStats()
     {
@@ -161,7 +168,7 @@ public sealed class Ft450CanLiveReader
     {
         if (_religando) return false;
         _religando = true;
-        Status("FT450/CAN caiu — religando sozinho…", "bad");
+        Status("FuelTech/CAN caiu — religando sozinho…", "bad");
         Log("⚠ leitura caiu. Tentando religar automaticamente…");
         int tent = 0;
         try
@@ -176,14 +183,14 @@ public sealed class Ft450CanLiveReader
                     if (!await InicializarAdaptadorAsync(ct).ConfigureAwait(false))
                         throw new InvalidOperationException("adaptador USB-CAN recusou a abertura");
                     _reconnects++;
-                    Status("conectado — lendo a FT450 pela CAN", "ok");
-                    Log($"✓ FT450/CAN religada sozinha (tentativa {tent})");
+                    Status("conectado — lendo a FuelTech pela CAN", "ok");
+                    Log($"✓ FuelTech/CAN religada sozinha (tentativa {tent})");
                     return true;
                 }
                 catch (OperationCanceledException) { return false; }
                 catch (Exception e)
                 {
-                    if (tent == 1 || tent % 15 == 0) Log($"religando FT450/CAN… tentativa {tent} ({e.Message})");
+                    if (tent == 1 || tent % 15 == 0) Log($"religando FuelTech/CAN… tentativa {tent} ({e.Message})");
                     try { await Task.Delay(_cfg.ReconnectIntervalMs, ct).ConfigureAwait(false); }
                     catch (OperationCanceledException) { return false; }
                 }
@@ -208,7 +215,7 @@ public sealed class Ft450CanLiveReader
                 try { await _channel.CloseAsync().ConfigureAwait(false); } catch { }
                 return;
             }
-            Status("adaptador pronto — esperando a FT450 falar na CAN…", "warn");
+            Status("adaptador pronto — esperando a FuelTech falar na CAN…", "warn");
             Log("adaptador USB-CAN aberto a 1 Mbps — escutando a rede");
         }
         catch (OperationCanceledException) { return; }
@@ -234,16 +241,26 @@ public sealed class Ft450CanLiveReader
         if (!_avisouVivo)
         {
             _avisouVivo = true;
-            Status("conectado — lendo a FT450 pela CAN", "ok");
-            Log($"FT450 falando na rede (ProductID 0x{_decoder.EcuProductId:X4})");
+            Status("conectado — lendo a FuelTech pela CAN", "ok");
+            Log($"FuelTech falando na rede (ProductID 0x{_decoder.EcuProductId:X4})");
         }
-        if (_avisouSilencio) { _avisouSilencio = false; Status("conectado — lendo a FT450 pela CAN", "ok"); }
+        if (_avisouSilencio) { _avisouSilencio = false; Status("conectado — lendo a FuelTech pela CAN", "ok"); }
+    }
+
+    private static bool CambioPlausivel(LeituraCambio l)
+    {
+        var f = T3000RIBlockParser.FaixasFisicas;
+        if (l.Rpm is int r && (r < f["rpm"].Min || r > f["rpm"].Max)) return false;
+        if (l.TpsPct is double t && (t < f["tpsPct"].Min || t > f["tpsPct"].Max)) return false;
+        if (l.Marcha is int m && (m < -2 || m > 10)) return false;       // protocolo, nota 2: −2 P, −1 R, 0 N, 1..10
+        return true;
     }
 
     private async Task ReadLoopAsync(CancellationToken ct)
     {
         var chunk = new byte[_cfg.ReadChunkBytes];
         double ultimaEmissao = _clock();
+        double ultimaCambio = double.NegativeInfinity;
 
         while (!ct.IsCancellationRequested)
         {
@@ -272,8 +289,21 @@ public sealed class Ft450CanLiveReader
                 if (!double.IsNaN(_ultimoQuadroEcu) && agora - _ultimoQuadroEcu >= _cfg.SilenceMs && !_avisouSilencio)
                 {
                     _avisouSilencio = true;
-                    Status("CAN sem tráfego da FT450 (central desligada? terminador? fios CAN?)", "warn");
+                    Status("CAN sem tráfego da FuelTech (central desligada? porta CAN A desligada no Vision? terminador? fios CAN?)", "warn");
                     Log("sem quadro da ECU há mais de " + _cfg.SilenceMs + " ms");
+                }
+
+                // Leitura RÁPIDA do câmbio (~100/s), antes da foto de ~10 Hz (que pode dar «continue»): só rotação/marcha/borboleta,
+                // só com leitura nova e dentro do físico (a mesma régua da amostra: rpm 0–12000, borboleta 0–100).
+                if (_onCambio is not null && agora - ultimaCambio >= _cfg.CambioIntervalMs && _decoder.CambioDesdeLeitura > 0)
+                {
+                    ultimaCambio = agora;
+                    var lc = _decoder.LerCambio(agora);
+                    if (lc is not null)
+                    {
+                        if (CambioPlausivel(lc)) { _cambioEmitidas++; _onCambio(lc); }
+                        else _cambioDescartadas++;
+                    }
                 }
 
                 // Emissão a ~10 Hz, só com dado novo.

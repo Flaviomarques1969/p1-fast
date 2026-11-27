@@ -121,7 +121,7 @@ public class Ft450CanLiveReaderTests
     {
         var canal = new InMemoryFtCanByteChannel();
         var cfg = Fast with { MaxBadSnapshots = 3 };
-        // 3 quadros impossíveis (rpm 9000) em leituras separadas → 3 fotos ruins → religa; depois 1 quadro bom
+        // 3 quadros impossíveis (rpm 20000; o teto físico é 12000 desde 26/11/2026) em leituras separadas → 3 fotos ruins → religa; depois 1 quadro bom
         var amostras = new List<T3000Sample>();
         var cts = new CancellationTokenSource(5000);
         var reader = new Ft450CanLiveReader(canal, cfg, onSample: s => { lock (amostras) { amostras.Add(s); cts.Cancel(); } });
@@ -129,7 +129,7 @@ public class Ft450CanLiveReaderTests
         for (int i = 0; i < 3; i++)
         {
             await Task.Delay(20);
-            canal.EnqueueFrame(new FtCanFrame(0x14080602, true, Be(0, 9000, 0, 0)));
+            canal.EnqueueFrame(new FtCanFrame(0x14080602, true, Be(0, 20000, 0, 0)));
         }
         // religou (OpenAsync de novo). Agora dado bom:
         await Task.Delay(40);

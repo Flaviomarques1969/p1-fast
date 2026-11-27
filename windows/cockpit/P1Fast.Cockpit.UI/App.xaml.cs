@@ -65,8 +65,10 @@ public sealed record LaunchOptions(
     string Central = "t4000")
 {
     /// <summary>Central de injeção do carro: "t4000" (Injepro, USB — padrão histórico) ou
-    /// "ft450" (FuelTech, rede CAN por adaptador USB-CAN na porta COM). --central=ft450 ou --ft450.</summary>
-    public bool CentralFt450 => string.Equals(Central, "ft450", StringComparison.OrdinalIgnoreCase);
+    /// "ft450" (FuelTech, rede CAN por adaptador USB-CAN na porta COM). --central=ft450 ou --ft450.
+    /// FT470 (26/11/2026): mesma rede e mesmo protocolo (FTCAN 2.0, Guia Técnico CAN FT700/FT470 v1.2) — "ft470" e "fueltech"
+    /// escolhem o MESMO leitor. Spec: docs/hardware/FT470_FTCAN_SPEC.md.</summary>
+    public bool CentralFt450 => Central.ToLowerInvariant() is "ft450" or "ft470" or "fueltech";
 
     /// <summary>Faz parsing dos args do <see cref="Environment.GetCommandLineArgs"/>.</summary>
     public static LaunchOptions FromCommandLine(string[] args)
@@ -169,6 +171,10 @@ public sealed record LaunchOptions(
             else if (a == "--ft450")
             {
                 central = "ft450";
+            }
+            else if (a == "--ft470")
+            {
+                central = "ft470";
             }
         }
         return new LaunchOptions(displayIndex, demo, replay, replayPath, speed, loop, windowed, live, port, producao, carroId, telaTermicaDemo, central);

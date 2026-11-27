@@ -276,7 +276,8 @@ public sealed partial class MainWindow
                         new LiveUsbChannel(comFt, readTimeoutMs: 50),
                         onSample: OnLiveMotor,
                         onStatus: (txt, nivel) => DispatcherQueue.TryEnqueue(() => { _statusVivo = $"ao vivo [{nivel}]: {txt}"; RenderStatus(); }),
-                        onLog: _ => { });
+                        onLog: _ => { },
+                        onCambio: OnLiveCambio);   // ~100/s só para a conta da redução (a amostra do cockpit segue a ~10 Hz)
                     try { await leitorFt.RunAsync(ct).ConfigureAwait(false); }
                     catch (OperationCanceledException) { break; }
                     catch { /* caiu na abertura do adaptador — respira e tenta de novo */ }
