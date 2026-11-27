@@ -839,3 +839,22 @@ Ponto de parada 26/11 ~23h: RETOMAR 1126-2209 (passe /Users/imac/.claude/retomad
   servidor 5207 responde 200 ✔; emissor de teste vivo (pid 14879, iniciado 22:01, 40 min → para ~22:41).
 - Correção de hora: as anotações «~23h» e «emissor desde ~22h55» da conversa anterior estavam adiantadas; o relógio marca 22:11.
 - Segue do PRÓXIMO (1): xcodegen + compilar no simulador.
+- 22:12–22:21 APP: xcodegen (só TelaCambio.swift entrou; Info.plist intacto, P1TV_CANAL=2) → simulador 8867B2A6 falhou 1× em
+  TelaCambio.swift:127 («unable to type-check… reasonable time») → texto do slot vazio partido em função → BUILD SUCCEEDED, cerebro-tv.js
+  do .app = worktree (md5 e50e7caa…). Fotos scratchpad 86b9f378…/fotos/sim-cambio-{2,4,5}.png: 7 abas, coluna do piloto, 8 reduções,
+  7 curvas + Reduções/Pior, vermelho 111% pintado. Consertados no app 2 cortes: título «VOLTA A VOLTA · MARCHA NA MÍNIMA DE C…»
+  (agora nome em .rotulo() + complemento menor, altura fixa 30) e «3.600»/«9.000» nas pontas do envelope (âncora pela borda da barra).
+- Réguas literais que a obra quebrou (consertadas com controle): tv-visoes 3c (comColuna) 194/0; faixa do Stint (VISOES real) 7/0;
+  equipamentos (mesmo onSample) 214/0. Contrato: linha da casa cambio-reducoes.js + CASAS do smoke de arquitetura (75/0); tv-cambio no
+  `npm run smoke` + smoke:tv-cambio. `npm run smoke` item a item: 114/121; as 7 falhas são ANTIGAS (mesmo placar em f53b10835):
+  schema-parity, tv-faixa-volta, volta-sozinha, trechos-volta, tv-lado-do-g, tv-sessao-nova; pista-unica = cópia _versoes de 11/11.
+- Commits dae1ae68f (obra) e 6946b11e8 (TV web: coluna ONDE «antes da 1ª volta» igual ao app; tv-cambio 60/0). TV web aberta na aba
+  dele (recarregada 22:37) e conferida no meu controle 22:38 (foto fotos/web-cambio-final-3.png).
+- APPLE TV: montagem assinada BARRADA pela trava (tela do Mac bloqueada → Xcode apaga a conta Apple, causa 22/11). Em 2º plano, esperando
+  ele desbloquear: until xcode-pode-assinar.sh … ; caffeinate … scratchpad 86b9f378…/release-e-instalar.sh dae1ae68f (cópia limpa →
+  Release → cmp cerebro-tv.js → perfil com a TV → devicectl install → emissor 30 min → launch -canal cockpit-bubi-dev-simula -visao
+  cambio → aviso). Saída: scratchpad 86b9f378…/release-e-instalar.txt. (O app de dae1ae68f = o de 6946b11e8; a 2ª só mexeu na web.)
+- 2ª PARTE (monitor do piloto): painel p1fast-sinal-reducao-piloto-2232 ABERTO (onde a cor acende; recomendei A = 2 colunas laterais,
+  vazias desde 29/10 — `MainWindow.xaml.cs:368-369` em f73e1d3b; a barra de baixo é do freio, que APAGA no ponto, `LuzFreio.cs:145`).
+  Achado: o notebook ainda tem a calibração do motor 1.4 (ShiftLightModos.PerfilBubi 6.300/6.350); o 2.2 usa 7.200 (motor-faixas.js).
+  Dependência: o notebook não lê a FT470 (item 10 da fila). Base para o notebook: claude/painel-bruno-20261106 (d77114eef, contém f73e1d3b).
