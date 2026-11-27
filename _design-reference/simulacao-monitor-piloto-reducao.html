@@ -27,8 +27,7 @@
   /* o monitor: carcaça do notebook + a área desenhada da tela (956 × 440) */
   .carcaca{background:linear-gradient(#15171d,#0b0c10);border:1px solid rgba(245,240,224,.10);border-radius:18px;padding:18px;box-shadow:0 30px 80px rgba(0,0,0,.6)}
   .tela{position:relative;width:100%;aspect-ratio:956/440;background:#0a0a0a;border-radius:6px;overflow:hidden}
-  .moldura{position:absolute;inset:0;border:solid transparent;border-width:calc(100% * 16 / 956);pointer-events:none;opacity:0}
-  .moldura{border-width:1.674vw}
+  .moldura{position:absolute;inset:0;border:16px solid transparent;pointer-events:none;opacity:0}
   .tela .delta{position:absolute;top:22%;width:40%;text-align:center}
   .tela .delta.esq{left:4%} .tela .delta.dir{right:4%}
   .tela .delta b{display:block;font:200 clamp(40px,7.5vw,110px) 'Helvetica Neue',sans-serif;color:rgba(245,240,224,.16);font-variant-numeric:tabular-nums}
@@ -124,6 +123,9 @@ const COR = { verde: '#48C78E', amarelo: '#F0AA3C', vermelho: '#FF4D4F' };
 const $ = (id) => document.getElementById(id);
 const nbr = (v) => Math.round(v).toLocaleString('pt-BR');
 
+// a moldura tem 16 de espessura na área de 956 da tela do notebook (MainWindow.xaml): acompanha a largura do monitor desenhado
+const ajustarMoldura = () => { $('moldura').style.borderWidth = ($('tela').clientWidth * 16 / 956).toFixed(1) + 'px'; };
+new ResizeObserver(ajustarMoldura).observe($('tela'));
 // a barra de 17 luzes de baixo (apagada: a luz do freio não é simulada aqui)
 $('leds').innerHTML = '<i></i>'.repeat(17);
 
@@ -156,8 +158,12 @@ function zerar(ate) {
 }
 function passo([t, rpm, marcha, tps, kmh], vivo) {
   L.amostra({ rpm, marcha, tpsPct: tps, speedKmh: kmh }, t, null);
+  fechou(t, vivo);
+}
+// fechou uma redução AGORA (pela leitura ou pelo relógio)? a moldura acende na cor dela (sem cor, nada)
+function fechou(t, vivo) {
   const e = L.estado(t);
-  if (e.reducoes.length > nRed) {               // fechou uma redução AGORA: a moldura acende (só se teve cor)
+  if (e.reducoes.length > nRed) {
     nRed = e.reducoes.length;
     const r = e.reducoes[nRed - 1];
     if (vivo && r.cor) moldura = { cor: r.cor, desde: t };
@@ -195,8 +201,7 @@ function quadro(agora) {
     if (ultimoQuadro != null) simT += (agora - ultimoQuadro) * vel;
     ultimoQuadro = agora;
     while (i < A.length && A[i][0] <= simT) passo(A[i++], true);
-    L.estado(simT);                               // fecha pelo relógio a janela vencida (como o Quadro do notebook)
-    if (L.estado(simT).reducoes.length > nRed) passo([simT, null, null, null, null], true);
+    fechou(simT, true);                           // fecha pelo relógio a janela vencida (como o Quadro do notebook)
     if (i >= A.length) { rodando = false; $('tocar').querySelector('span').textContent = 'Recomeçar'; }
   }
   desenhar();
