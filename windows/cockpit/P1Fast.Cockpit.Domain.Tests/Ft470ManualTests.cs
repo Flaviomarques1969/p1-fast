@@ -90,8 +90,7 @@ public class Ft470ManualTests
         List<(double T, string Linha)> roteiro, double inicio, Action<T3000Sample>? onSample, Action<LeituraCambio>? onCambio)
     {
         var cts = new CancellationTokenSource(TimeSpan.FromMinutes(2));
-        CanalComRelogio? canal = null;
-        canal = new CanalComRelogio(roteiro, inicio, () => cts.Cancel());
+        var canal = new CanalComRelogio(roteiro, inicio, () => cts.Cancel());
         var leitor = new Ft450CanLiveReader(canal, SemEspera, onSample: onSample, clock: () => canal.Agora, onCambio: onCambio);
         await leitor.RunAsync(cts.Token);
         return (leitor, canal);
@@ -263,18 +262,26 @@ public class Ft470ManualTests
         var s = new SinalReducao();
         var acendidas = new List<string>();
         double ultimoQuadro = double.NegativeInfinity;
-        var (leitor, canal) = await Rodar(roteiro, amostrasGravacao[0][0] - 1000, null, l =>
+        var molduraErrada = new List<string>();   // nada de Assert dentro do leitor: exceção lá vira «queda» e religa
+        var (leitor, _) = await Rodar(roteiro, amostrasGravacao[0][0] - 1000, null, l =>
         {
             // a tela: mesma fiação de MainWindow.SinalReducao.OnLiveCambio (relógio da tela = o do leitor aqui)
             var r = s.Amostra(l.TMono, l.TMono, l.Rpm, l.Marcha, l.TpsPct, KmhEm(l.TMono));
-            if (r?.Cor is CorReducao c) { acendidas.Add(Nome(c)); Assert.Equal(new EstadoMoldura(true, true, c), s.Quadro(l.TMono)); ultimoQuadro = l.TMono; }
+            if (r?.Cor is CorReducao c)
+            {
+                acendidas.Add(Nome(c));
+                if (s.Quadro(l.TMono) != new EstadoMoldura(true, true, c)) molduraErrada.Add($"{l.TMono}: {c}");   // acende NA HORA
+                ultimoQuadro = l.TMono;
+            }
             else if (l.TMono - ultimoQuadro >= 33) { s.Quadro(l.TMono); ultimoQuadro = l.TMono; }
         });
         var antes = s.Detector.Reducoes.Count;
         s.Quadro(caso.GetProperty("fimMs").GetDouble());
         if (s.Detector.Reducoes.Count > antes && s.Detector.Reducoes[^1].Cor is CorReducao cf) acendidas.Add(Nome(cf));
 
+        Assert.Empty(molduraErrada);
         Assert.Equal(esperadas, acendidas);                       // as 11, na ordem, nas cores da casa da TV
+        Assert.Equal(0L, leitor.GetStats().Reconnects);
         Assert.Equal(0L, leitor.CambioStats.Descartadas);         // nenhuma leitura de excesso (até 8.650 rpm) jogada fora
         Assert.InRange(leitor.CambioStats.Entregues, 23_500, 24_100);   // ~100 por segundo em 4 min
     }
