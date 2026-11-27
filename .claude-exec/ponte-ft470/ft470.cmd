@@ -107,26 +107,29 @@ if not errorlevel 1 (
 )
 echo cockpit fechado >> "%LOG%"
 
-REM FT470 (27/11): o "um clique" de 08/11 gravou os icones novos (video, camera, Apple TV) por cima dos arquivos do git.
-REM A versao nova JA TRAZ esse mesmo conteudo (+ --central=ft470). So devolve ao git o arquivo que for EXATAMENTE o do
-REM um clique (sha256 conferido), guardando uma copia; qualquer outra alteracao local fica e o git recusa a troca.
-REM Se a troca falhar, a copia do um clique volta para o lugar (o icone nunca fica com a versao antiga).
-echo --- icones do um clique (08/11) >> "%LOG%"
+REM FT470 (27/11): o "um clique" e o "video na Apple TV" de 08/11 gravaram 4 arquivos por cima dos do git: os 2 icones,
+REM o servidor de video v6 e a pagina da camera. A versao nova JA TRAZ esse mesmo conteudo (icones + --central=ft470).
+REM So devolve ao git o arquivo que for EXATAMENTE o gravado em 08/11 (sha256 conferido), guardando uma copia; qualquer
+REM outra alteracao local fica e o git recusa a troca. Se a troca falhar, as copias voltam (nada fica na versao antiga).
+REM certutil: a 1a e a 3a linha tem ":" (saem no findstr); sobra so a linha do codigo (sem skip).
+echo --- arquivos trocados em 08/11 (um clique + Apple TV) >> "%LOG%"
+set "RAIZ=%CD%"
 set "VOLTAR="
-for %%f in (P1FAST-AO-VIVO.cmd TESTE-AO-VIVO.cmd) do (
-  set "H="
-  if exist "%COCK%%%f" for /f "skip=1 delims=" %%h in ('certutil -hashfile "%COCK%%%f" SHA256 ^| findstr /v ":"') do if not defined H set "H=%%h"
-  if defined H set "H=!H: =!"
-  set "UMC="
-  if /i "!H!"=="bfeda348b10126fbb6060a5c67c3f3d922d9910116c448da08d6b5a9b0d4bc38" set "UMC=1"
-  if /i "!H!"=="97c748a54b82d11b685fea46ca549f00a7a16553e8b533d64bb36f30e8a2092e" set "UMC=1"
-  if defined UMC (
-    copy /y "%COCK%%%f" "%TEMP%\p1fast-um-clique-%%f" >nul
-    git checkout -- "windows/cockpit/%%f" >> "%LOG%" 2>&1
-    set "VOLTAR=!VOLTAR! %%f"
-    echo %%f: era o do um clique - devolvido ao git, copia em %TEMP%\p1fast-um-clique-%%f >> "%LOG%"
-  ) else (
-    echo %%f: nao e o do um clique [!H!] - fica como esta >> "%LOG%"
+for %%p in ("windows\cockpit\P1FAST-AO-VIVO.cmd|bfeda348b10126fbb6060a5c67c3f3d922d9910116c448da08d6b5a9b0d4bc38" "windows\cockpit\TESTE-AO-VIVO.cmd|97c748a54b82d11b685fea46ca549f00a7a16553e8b533d64bb36f30e8a2092e" "windows\cockpit\servidor-video-local.ps1|fb6fc03fe0023ed964db0d486f051793fb8056b8730aeca85574ed85a73dd12e" "web\teste-aparelhos\index.html|4d801fea18635c9699a32e9ee8a35b40b3f7dffeecd48900d3c8a1e0d001f781") do (
+  for /f "tokens=1,2 delims=|" %%a in (%%p) do (
+    set "H="
+    if exist "%RAIZ%\%%a" for /f "delims=" %%h in ('certutil -hashfile "%RAIZ%\%%a" SHA256 ^| findstr /v ":"') do if not defined H set "H=%%h"
+    if defined H set "H=!H: =!"
+    if /i "!H!"=="%%b" (
+      copy /y "%RAIZ%\%%a" "%TEMP%\p1fast-ft470-volta-%%~nxa" >nul
+      set "G=%%a"
+      set "G=!G:\=/!"
+      git checkout -- "!G!" >> "%LOG%" 2>&1
+      set "VOLTAR=!VOLTAR! %%a"
+      echo %%a: era o de 08/11 - devolvido ao git, copia em %TEMP%\p1fast-ft470-volta-%%~nxa >> "%LOG%"
+    ) else (
+      echo %%a: nao e o de 08/11 [!H!] - fica como esta >> "%LOG%"
+    )
   )
 )
 
@@ -135,7 +138,7 @@ echo --- git fetch / checkout >> "%LOG%"
 git fetch origin %BR% >> "%LOG%" 2>&1
 git checkout %BR% >> "%LOG%" 2>&1
 if errorlevel 1 (
-  for %%f in (!VOLTAR!) do (copy /y "%TEMP%\p1fast-um-clique-%%f" "%COCK%%%f" >nul & echo %%f: o do um clique voltou para o lugar >> "%LOG%")
+  for %%f in (!VOLTAR!) do (copy /y "%TEMP%\p1fast-ft470-volta-%%~nxf" "%RAIZ%\%%f" >nul & echo %%f: o de 08/11 voltou para o lugar >> "%LOG%")
   echo [ERRO] O git recusou trocar de versao - veja acima. Nada foi apagado. >> "%LOG%"
   goto :enviar
 )
