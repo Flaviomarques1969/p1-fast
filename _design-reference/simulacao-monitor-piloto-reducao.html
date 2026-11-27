@@ -1,0 +1,222 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Simulação — monitor do piloto: sinal da redução</title>
+<!--
+  SIMULAÇÃO (desenvolvimento) do monitor do piloto com o SINAL DA REDUÇÃO — pedido do Flávio 26/11/2026 ~23h40: «simula para mim a
+  tela do monitor aí [...] ele faz o movimento do câmbio, né, da redução».
+  - Dado: a gravação REAL do RaceBox de 31/10 com o motor do emissor de teste, a 100 leituras por segundo (a fixture da paridade,
+    windows/cockpit/P1Fast.Cockpit.Domain.Tests/fixtures/paridade-cambio.json.gz — 4 min com o carro andando). Rotação e marcha são
+    CALCULADAS pelo câmbio F17 (o notebook ainda não lê a FT470): é simulação, não dado do carro.
+  - Conta: a MESMA casa da TV do box (web/command-box/cerebro/cambio-reducoes.js), que o notebook repete em C# (paridade provada).
+  - Moldura: o mesmo tempo de Domain/MolduraReducao.cs (1,5 s, pisca 125/125 ms começando acesa) e as cores da TV do box.
+  - Monitor: a área desenhada da tela do notebook (956 × 440, MainWindow.xaml) na 1ª versão (29/10): só os 2 deltas e a barra de
+    luzes de baixo. Os deltas e a luz do freio NÃO são simulados aqui (precisam da melhor volta e do ponto de freada) — aparecem «—».
+-->
+<style>
+  :root{--fundo:#05070c;--texto:#F5F0E0;--fraco:rgba(245,240,224,.5);--fio:rgba(245,240,224,.08);--ouro:#D4AF37;
+    --verde:#48C78E;--amarelo:#F0AA3C;--vermelho:#FF4D4F;}
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{background:var(--fundo);color:var(--texto);font:400 15px/1.4 'Helvetica Neue',Helvetica,Arial,sans-serif;min-height:100vh;padding:28px 34px}
+  h1{font:500 15px 'Helvetica Neue',sans-serif;letter-spacing:.32em;color:var(--ouro);text-transform:uppercase}
+  .sub{color:var(--fraco);font-size:13px;margin-top:6px;max-width:1200px}
+  .grade{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);gap:30px;margin-top:22px;align-items:start}
+  .rot{font:500 11.5px 'Helvetica Neue',sans-serif;letter-spacing:.24em;text-transform:uppercase;color:var(--fraco);margin-bottom:10px}
+  /* o monitor: carcaça do notebook + a área desenhada da tela (956 × 440) */
+  .carcaca{background:linear-gradient(#15171d,#0b0c10);border:1px solid rgba(245,240,224,.10);border-radius:18px;padding:18px;box-shadow:0 30px 80px rgba(0,0,0,.6)}
+  .tela{position:relative;width:100%;aspect-ratio:956/440;background:#0a0a0a;border-radius:6px;overflow:hidden}
+  .moldura{position:absolute;inset:0;border:solid transparent;border-width:calc(100% * 16 / 956);pointer-events:none;opacity:0}
+  .moldura{border-width:1.674vw}
+  .tela .delta{position:absolute;top:22%;width:40%;text-align:center}
+  .tela .delta.esq{left:4%} .tela .delta.dir{right:4%}
+  .tela .delta b{display:block;font:200 clamp(40px,7.5vw,110px) 'Helvetica Neue',sans-serif;color:rgba(245,240,224,.16);font-variant-numeric:tabular-nums}
+  .tela .delta span{font:500 clamp(9px,.8vw,12px) 'Helvetica Neue',sans-serif;letter-spacing:.22em;text-transform:uppercase;color:rgba(245,240,224,.28)}
+  .leds{position:absolute;left:8%;right:8%;bottom:7%;display:flex;justify-content:space-between}
+  .leds i{width:2.1%;aspect-ratio:1;border-radius:50%;background:#161616;box-shadow:inset 0 1px 1px rgba(255,255,255,.05)}
+  .legenda-tela{color:var(--fraco);font-size:12px;margin-top:10px}
+  /* o carro (fora do monitor: o que causou o sinal) */
+  .cartao{background:linear-gradient(rgba(20,25,38,.92),rgba(9,11,19,.92));border:1px solid var(--fio);border-radius:12px;padding:16px 18px}
+  .linha{display:grid;grid-template-columns:auto 1fr;gap:22px;align-items:center}
+  .marcha{font:100 108px/1 'Helvetica Neue',sans-serif;width:96px;text-align:center;font-variant-numeric:tabular-nums}
+  .num{font:300 34px 'Helvetica Neue',sans-serif;font-variant-numeric:tabular-nums}
+  .num small{font-size:14px;color:var(--fraco);margin-left:6px}
+  .barra{position:relative;height:12px;border-radius:2px;margin:14px 0 6px;display:flex;overflow:visible}
+  .barra .f{height:100%;opacity:.8}
+  .barra .ptr{position:absolute;top:-6px;width:3px;height:24px;background:var(--texto);border-radius:2px;transform:translateX(-50%);transition:left .05s linear}
+  .barra .lim{position:absolute;top:-4px;width:2px;height:20px;background:rgba(245,240,224,.75)}
+  .escala{position:relative;height:16px;font-size:11.5px;color:var(--fraco)}
+  .escala span{position:absolute;transform:translateX(-50%)}
+  .estado{margin-top:12px;font-size:13.5px;color:var(--fraco);min-height:20px}
+  .estado b{color:var(--texto);font-weight:500}
+  table{width:100%;border-collapse:collapse;margin-top:6px}
+  th{font:500 11px 'Helvetica Neue',sans-serif;letter-spacing:.2em;color:var(--fraco);text-align:left;padding:4px 0}
+  td{padding:6px 0;border-top:1px solid var(--fio);font-variant-numeric:tabular-nums;font-size:14px}
+  .chip{display:inline-block;min-width:46px;text-align:center;padding:2px 8px;border-radius:999px;font:500 12.5px 'SF Mono',Menlo,monospace;border:1px solid}
+  .c-verde{color:#7FE0B0;background:rgba(72,199,142,.16);border-color:rgba(72,199,142,.4)}
+  .c-amarelo{color:#F7C774;background:rgba(240,170,60,.16);border-color:rgba(240,170,60,.5)}
+  .c-vermelho{color:#FF8A8C;background:rgba(255,77,79,.2);border-color:rgba(255,92,94,.7)}
+  .controles{display:flex;gap:10px;align-items:center;margin-top:18px;flex-wrap:wrap}
+  button{background:#10131b;color:var(--texto);border:1px solid rgba(245,240,224,.16);border-radius:999px;padding:9px 18px;font:500 13px 'Helvetica Neue',sans-serif;cursor:pointer;display:inline-flex;gap:8px;align-items:center}
+  button:hover{border-color:rgba(212,175,55,.6)}
+  button.ativo{background:#2a2416;border-color:var(--ouro);color:#F5E7B8}
+  button svg{width:14px;height:14px}
+  .tempo{color:var(--fraco);font-size:13px;margin-left:6px;font-variant-numeric:tabular-nums}
+  .regra{margin-top:16px;color:var(--fraco);font-size:12.5px}
+  .regra i{display:inline-block;width:9px;height:9px;border-radius:50%;margin:0 6px 0 14px;vertical-align:middle}
+</style>
+</head>
+<body>
+<h1>Simulação · monitor do piloto · sinal da redução</h1>
+<p class="sub">Gravação real do RaceBox de 31/10 com rotação e marcha <b>calculadas</b> pelo câmbio (o notebook ainda não lê a FuelTech) · 100 leituras por segundo · a mesma conta da aba Câmbio da TV · moldura de 1,5 s piscando na cor da redução, como está no código do notebook.</p>
+
+<div class="grade">
+  <div>
+    <div class="rot">O que o piloto vê · tela do notebook (1ª versão)</div>
+    <div class="carcaca">
+      <div class="tela" id="tela">
+        <div class="delta esq"><b>—</b><span>delta da freada · m</span></div>
+        <div class="delta dir"><b>—</b><span>delta da saída · km/h</span></div>
+        <div class="leds" id="leds"></div>
+        <div class="moldura" id="moldura"></div>
+      </div>
+    </div>
+    <p class="legenda-tela">Os 2 números e a barra de luzes ficam apagados aqui: dependem da melhor volta e do ponto de freada, que esta simulação não calcula. Só a moldura é simulada.</p>
+    <div class="controles">
+      <button id="tocar"><svg viewBox="0 0 14 14"><path d="M3 2 L12 7 L3 12 Z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg><span>Tocar</span></button>
+      <button id="proxima"><svg viewBox="0 0 14 14"><path d="M2 2 L8 7 L2 12 M8 2 L8 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>Próxima redução</button>
+      <button class="vel ativo" data-v="1">Velocidade real</button>
+      <button class="vel" data-v="0.5">Metade</button>
+      <button class="vel" data-v="0.25">Um quarto</button>
+      <span class="tempo" id="tempo">carregando…</span>
+    </div>
+    <p class="regra">Cores (regra de 26/11): <i style="background:var(--verde)"></i>verde 6.120 a 7.200 rpm (85% do limite até o limite)<i style="background:var(--amarelo)"></i>amarelo abaixo de 6.120<i style="background:var(--vermelho)"></i>vermelho acima de 7.200</p>
+  </div>
+
+  <div>
+    <div class="rot">O que o carro está fazendo · fora da tela do piloto</div>
+    <div class="cartao">
+      <div class="linha">
+        <div class="marcha" id="marcha">—</div>
+        <div>
+          <div class="num" id="rpm">—<small>rpm</small></div>
+          <div class="barra" id="barra"></div>
+          <div class="escala" id="escala"></div>
+          <div class="num" style="font-size:22px;margin-top:8px"><span id="kmh">—</span><small>km/h</small><span id="tps" style="margin-left:22px">—</span><small>% borboleta</small></div>
+        </div>
+      </div>
+      <div class="estado" id="estado">&nbsp;</div>
+    </div>
+    <div class="cartao" style="margin-top:16px">
+      <div class="rot" style="margin-bottom:2px">Reduções desta simulação · a mais nova em cima</div>
+      <table><thead><tr><th>MARCHA</th><th>KM/H</th><th>PICO</th><th>LIMITE</th></tr></thead><tbody id="lista"><tr><td colspan="4" style="color:var(--fraco)">nenhuma ainda</td></tr></tbody></table>
+    </div>
+  </div>
+</div>
+
+<script type="module">
+import { criarLeitorCambio, corDaReducao, pctNaTela, LIMITE_RPM, ENVELOPE_REDUCAO, ESCALA_ENVELOPE } from '../web/command-box/cerebro/cambio-reducoes.js';
+
+// o tempo da moldura = Domain/MolduraReducao.cs (DuracaoMs, MeioPeriodoMs); as cores = COR_ENV da TV do box
+const DURACAO_MS = 1500, MEIO_PERIODO_MS = 125;
+const COR = { verde: '#48C78E', amarelo: '#F0AA3C', vermelho: '#FF4D4F' };
+const $ = (id) => document.getElementById(id);
+const nbr = (v) => Math.round(v).toLocaleString('pt-BR');
+
+// a barra de 17 luzes de baixo (apagada: a luz do freio não é simulada aqui)
+$('leds').innerHTML = '<i></i>'.repeat(17);
+
+// barra da rotação com as faixas do envelope (a mesma escala da aba Câmbio: 50% a 125% do limite)
+const esc = [ESCALA_ENVELOPE[0] * LIMITE_RPM, ESCALA_ENVELOPE[1] * LIMITE_RPM];
+const fr = (v) => Math.max(0, Math.min(1, (v - esc[0]) / (esc[1] - esc[0])));
+const verde = Math.round(LIMITE_RPM * ENVELOPE_REDUCAO.verdeDesde);
+$('barra').innerHTML = `<div class="f" style="width:${fr(verde) * 100}%;background:${COR.amarelo}"></div>`
+  + `<div class="f" style="width:${(fr(LIMITE_RPM) - fr(verde)) * 100}%;background:${COR.verde}"></div>`
+  + `<div class="f" style="flex:1;background:${COR.vermelho}"></div>`
+  + `<div class="lim" style="left:${fr(LIMITE_RPM) * 100}%"></div><div class="ptr" id="ptr" style="left:0%"></div>`;
+$('escala').innerHTML = [[esc[0], nbr(esc[0])], [verde, nbr(verde)], [LIMITE_RPM, 'limite ' + nbr(LIMITE_RPM)], [esc[1], nbr(esc[1])]]
+  .map(([v, t], k, a) => `<span style="left:${fr(v) * 100}%;${k === 0 ? 'transform:none' : k === a.length - 1 ? 'transform:translateX(-100%)' : ''}">${t}</span>`).join('');
+
+// a gravação a 100 leituras por segundo (a fixture da paridade: [t, rpm, marcha, tps, kmh])
+const bruto = await fetch('../windows/cockpit/P1Fast.Cockpit.Domain.Tests/fixtures/paridade-cambio.json.gz');
+const json = await new Response(bruto.body.pipeThrough(new DecompressionStream('gzip'))).json();
+const A = json.casos[0].amostras;
+const T0 = A[0][0], T1 = A[A.length - 1][0];
+
+// as reduções da gravação (para o botão «Próxima redução»): a mesma conta, de uma vez
+const todas = (() => { const L = criarLeitorCambio(); for (const [t, rpm, marcha, tps, kmh] of A) L.amostra({ rpm, marcha, tpsPct: tps, speedKmh: kmh }, t, null); return L.estado(T1 + 5000).reducoes; })();
+
+let L, i, simT, rodando = false, vel = 1, ultimoQuadro = null, nRed = 0, moldura = null;
+function zerar(ate) {
+  L = criarLeitorCambio(); i = 0; nRed = 0; moldura = null; simT = ate;
+  while (i < A.length && A[i][0] <= ate) passo(A[i++], false);
+  $('lista').innerHTML = '<tr><td colspan="4" style="color:var(--fraco)">nenhuma ainda</td></tr>';
+  listar(); desenhar();
+}
+function passo([t, rpm, marcha, tps, kmh], vivo) {
+  L.amostra({ rpm, marcha, tpsPct: tps, speedKmh: kmh }, t, null);
+  const e = L.estado(t);
+  if (e.reducoes.length > nRed) {               // fechou uma redução AGORA: a moldura acende (só se teve cor)
+    nRed = e.reducoes.length;
+    const r = e.reducoes[nRed - 1];
+    if (vivo && r.cor) moldura = { cor: r.cor, desde: t };
+    listar();
+  }
+}
+function listar() {
+  const e = L.estado(simT), rs = e.reducoes.slice().reverse().slice(0, 9);
+  if (!rs.length) return;
+  $('lista').innerHTML = rs.map((r) => `<tr><td>${r.de}ª → ${r.para}ª</td><td>${r.kmh == null ? '—' : nbr(r.kmh)}</td><td>${r.pico == null ? '—' : nbr(r.pico)}</td>`
+    + `<td><span class="chip c-${r.cor || 'sem'}">${r.pico == null ? '—' : pctNaTela(r.pico) + '%'}</span></td></tr>`).join('');
+}
+function desenhar() {
+  const a = A[Math.max(0, i - 1)], [, rpm, marcha, tps, kmh] = a;
+  $('marcha').textContent = marcha >= 1 ? String(Math.round(marcha)) : 'N';
+  $('rpm').innerHTML = nbr(rpm) + '<small>rpm</small>';
+  $('rpm').style.color = COR[corDaReducao(rpm)] || 'var(--texto)';
+  $('ptr').style.left = fr(rpm) * 100 + '%';
+  $('kmh').textContent = nbr(kmh); $('tps').textContent = nbr(tps);
+  const e = L.estado(simT);
+  $('estado').innerHTML = e.medindo ? `Medindo o pico da redução <b>${e.medindo.de}ª → ${e.medindo.para}ª</b>…`
+    : moldura ? `Sinal aceso: redução <b>${moldura.cor}</b>` : '&nbsp;';
+  // a moldura: 1,5 s, acesa 125 ms / apagada 125 ms, começando acesa (MolduraReducao.cs)
+  const m = $('moldura');
+  if (moldura) {
+    const dt = simT - moldura.desde;
+    if (dt < 0 || dt >= DURACAO_MS) { moldura = null; m.style.opacity = 0; }
+    else { m.style.borderColor = COR[moldura.cor]; m.style.opacity = Math.floor(dt / MEIO_PERIODO_MS) % 2 === 0 ? 1 : 0; }
+  } else m.style.opacity = 0;
+  const s = Math.max(0, simT - T0) / 1000;
+  $('tempo').textContent = `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')} de ${Math.floor((T1 - T0) / 60000)}:${String(Math.floor(((T1 - T0) / 1000) % 60)).padStart(2, '0')} · ${todas.length} reduções na gravação`;
+}
+function quadro(agora) {
+  if (rodando) {
+    if (ultimoQuadro != null) simT += (agora - ultimoQuadro) * vel;
+    ultimoQuadro = agora;
+    while (i < A.length && A[i][0] <= simT) passo(A[i++], true);
+    L.estado(simT);                               // fecha pelo relógio a janela vencida (como o Quadro do notebook)
+    if (L.estado(simT).reducoes.length > nRed) passo([simT, null, null, null, null], true);
+    if (i >= A.length) { rodando = false; $('tocar').querySelector('span').textContent = 'Recomeçar'; }
+  }
+  desenhar();
+  requestAnimationFrame(quadro);
+}
+$('tocar').onclick = () => {
+  if (i >= A.length) zerar(T0);
+  rodando = !rodando; ultimoQuadro = null;
+  $('tocar').querySelector('span').textContent = rodando ? 'Pausar' : 'Tocar';
+};
+$('proxima').onclick = () => {
+  const prox = todas.find((r) => r.t > simT + 1600) || todas[0];
+  zerar(prox.t - 2500);                          // 2,5 s antes: dá para ver a freada e a troca
+  rodando = true; ultimoQuadro = null; $('tocar').querySelector('span').textContent = 'Pausar';
+};
+document.querySelectorAll('.vel').forEach((b) => b.onclick = () => {
+  vel = +b.dataset.v; document.querySelectorAll('.vel').forEach((x) => x.classList.toggle('ativo', x === b));
+});
+zerar(T0);
+requestAnimationFrame(quadro);
+</script>
+</body>
+</html>
