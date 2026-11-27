@@ -11723,7 +11723,8 @@ html,body{
         '<tr><th>VOLTA</th><th>ONDE</th><th>MARCHA</th><th>KM/H</th><th>PICO</th><th>LIMITE</th></tr>';
       if(!C.reducoes.length) h += '<tr><td colspan="6" class="msg">' + (C.temFonte ? 'Nenhuma redução medida nesta sessão.' : 'Aguardando o motor.') + '</td></tr>';
       C.reducoes.forEach(function(r){
-        h += '<tr><td class="v">' + esc(r.voltaTexto) + '</td><td class="tvc-onde">' + esc(r.trecho || '—') + '</td><td>' + esc(r.marchaTexto) + '</td><td>' + esc(r.kmhTexto) +
+        // ONDE igual ao app (TelaCambio.swift): antes da 1ª volta não há trecho — diz isso, sem «—» solto (foto 26/11 22:34)
+        h += '<tr><td class="v">' + esc(r.voltaTexto) + '</td><td class="tvc-onde">' + esc(r.trecho || (r.volta == null ? 'antes da 1ª volta' : '—')) + '</td><td>' + esc(r.marchaTexto) + '</td><td>' + esc(r.kmhTexto) +
           '</td><td>' + esc(r.picoTexto) + '</td><td><span class="tvc-chip c-' + esc(r.cor || 'sem') + '">' + esc(r.pctTexto) + '</span></td></tr>';
       });
       h += '</table></div>';

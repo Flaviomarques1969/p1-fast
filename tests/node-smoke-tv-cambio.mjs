@@ -183,6 +183,16 @@ console.log('4. pacoteCambio (o que as telas desenham)');
   const r0 = C.reducoes.find((r) => r.volta != null && r.trecho), rAntes = pacoteCambio(S, { ...E, reducoes: E.reducoes.filter((r) => r.volta == null) }, null, fim).ultima;
   t('resumo pronto: marcha · trecho · volta · km/h', r0 && r0.resumo === r0.marchaTexto + ' · ' + r0.trecho + ' · V' + r0.volta + ' · ' + r0.kmhTexto + ' km/h', r0 && r0.resumo);
   t('antes da 1ª volta: diz isso, sem «—» solto', rAntes && rAntes.ondeTexto === 'antes da 1ª volta' && !/ — /.test(rAntes.resumo) && /antes da 1ª volta/.test(rAntes.resumo), rAntes && rAntes.resumo);
+  // 26/11 22h3x (foto da TV web): a coluna ONDE da tabela escrevia «—» na web e «antes da 1ª volta» no app — as 2 telas iguais
+  {
+    const web = readFileSync(new URL('../_design-reference/mockup-command-box-vista-piloto.html', import.meta.url), 'utf8');
+    const app = readFileSync(new URL('../ios/p1fast-tv/Sources/TelaCambio.swift', import.meta.url), 'utf8');
+    const ondeWeb = (m) => /<td class="tvc-onde">' \+ esc\(r\.trecho \|\| \(r\.volta == null \? 'antes da 1ª volta' : '—'\)\) \+ '<\/td>/.test(m);
+    const ondeApp = (s) => /cel\(r\.trecho \?\? \(r\.volta == nil \? "antes da 1ª volta" : "—"\), nil, nome: true\)/.test(s);
+    t('tabela, coluna ONDE: sem volta = «antes da 1ª volta» nas 2 telas (TV web e app)', ondeWeb(web) && ondeApp(app));
+    t('controle: a célula de antes na web («—» solto) reprova',
+      !ondeWeb(web.replace("esc(r.trecho || (r.volta == null ? 'antes da 1ª volta' : '—'))", "esc(r.trecho || '—')")));
+  }
   const env = C.envelope, L = FAIXAS_MOTOR.rpm.limite.valor;
   t('envelope: faixas e limite em frações da escala (50%–125% do limite)', env.limite === L && env.escala[0] === 0.5 * L && env.escala[1] === 1.25 * L
     && Math.abs(env.faixas[0].ate - (0.9 * L - 0.5 * L) / (0.75 * L)) < 0.002 && Math.abs(env.faixas[1].ate - (1.1 * L - 0.5 * L) / (0.75 * L)) < 0.002
