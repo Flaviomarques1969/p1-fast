@@ -797,3 +797,12 @@ Ponto de parada 22/11 19h35: RETOMAR 1122-1935 (passe /Users/imac/.claude/retoma
   «App installed» na Apple TV 1141E663… (…/C94E19AF…/p1fast-tv.app) → 20:57:34 launch --terminate-existing «-- -visao equipamentos» →
   processo 889 vivo do caminho novo. Foto da Apple TV física não sai por aqui (devicectl não fotografa); prova visual = TV web medida.
 - OBRA ENCERRADA. Nada a migrar (app instalado direto no aparelho; TV web é mockup local). Território telemetria-alvo-cor-1122 liberado.
+
+## 26/11 21h40 — obra CÂMBIO (janela «CÂMBIO - aba na TV do box e reduções»)
+- Pedido dele: aba «Câmbio» na TV do box (coluna da esquerda igual à da FT470 Vision + infos do câmbio) e depois o sinal da redução no monitor do piloto. Cores: verde < 90% do limite, amarelo 90–110%, vermelho > 110%.
+- Estado: nada escrito; árvore limpa em f53b10835; sem território reservado. Passe /Users/imac/.claude/retomadas/20261126-2140-cambio.md.
+
+### RETOMADA 1126-2140 (26/11, conversa nova depois do /clear)
+- Passe × conferido agora: HEAD f53b10835 na branch claude/tv-box-aovivo-e2-20261027, só esta ficha modificada ✔; nenhuma reserva de
+  outra janela na worktree ✔ (territorio.sh listar); nenhum código escrito ✔. Território p1fast-cambio-1126 reservado (worktree inteira).
+- Segue: ler a Vision (b251c2707, a920bbd14), CONTRATO_DADOS, motor-faixas.js e a conta de «trocas prováveis»; conta da redução no cérebro.

@@ -29,8 +29,11 @@ import { PANCADA_G } from './cerebro-gps-tv.js';
 import { FREOU_NO_PONTO_M, freouForaDoPonto } from './cerebro-tv-blocos-gps.js';
 import { ESCALAS, SEM_AMOSTRA_MS, nbr } from './cerebro-tv-equipamentos.js';
 import { FAIXAS_MOTOR, CONDICOES, VERSAO_FAIXAS, estadoDoCanal, criarVigiaMotor } from './motor-faixas.js';
+import { LIMITE_RPM, ESCALA_ENVELOPE, envelopeRpm, pctNaTela, criarLeitorCambio } from './cambio-reducoes.js';
 
-/** As visões da TV, na ordem dos botões (coluna da direita). tecla = atalho no teclado da TV do navegador. */
+/** As visões da TV, na ordem dos botões (coluna da direita). tecla = atalho no teclado da TV do navegador.
+ *  comPiloto = a visão mostra à esquerda a coluna do piloto da Visão geral (vídeo com a força G, carrinho, pista com a freada só de
+ *  agora) — a TV do navegador (classe tv-com-piloto) e o app da Apple TV (VisionComPiloto) leem ESTA marca, nenhuma lista à mão. */
 export const VISOES = Object.freeze([
   Object.freeze({ id: 'geral', nome: 'Visão geral', tecla: '1' }),
   Object.freeze({ id: 'frenagem', nome: 'Frenagem', tecla: '2' }),
@@ -38,17 +41,27 @@ export const VISOES = Object.freeze([
   Object.freeze({ id: 'ponto', nome: 'Ponto ideal', tecla: '3' }),
   // 22/11 (Flávio: «a aba Vision, que é a visão dos dados da FuelTech 470 na tela»): o NOME na tela é «Vision»; id e tecla 4 ficam.
   // 22/11 ~18h3x (Flávio: «no nome da aba nova, você botou Vision, bota FT470, espaço, Vision»): o botão é «FT470 Vision».
-  Object.freeze({ id: 'motor', nome: 'FT470 Vision', tecla: '4' }),
+  Object.freeze({ id: 'motor', nome: 'FT470 Vision', tecla: '4', comPiloto: true }),
   Object.freeze({ id: 'suspensao', nome: 'Suspensão', tecla: '5' }),
   // EQUIPAMENTOS (21/11/2026): o Celta em 3D com o status de cada equipamento — conta em cerebro-tv-equipamentos.js.
   // 22/11 (Flávio: «a aba equipamentos passa a chamar de telemetria»): o NOME na tela é «Telemetria»; id e tecla 6 ficam.
   Object.freeze({ id: 'equipamentos', nome: 'Telemetria', tecla: '6' }),
+  // CÂMBIO (26/11/2026 ~21h38, Flávio: «vamos criar uma aba câmbio [...] mantenha o gráfico do lado esquerdo [...] em cima do vídeo
+  // dele andando, e no resto da tela, no mesmo padrão, no mesmo tamanho [...] as informações do câmbio»): a coluna do piloto da
+  // FT470 Vision + o câmbio (pacoteCambio abaixo; a conta da redução mora em cambio-reducoes.js). Última da fila, tecla 7.
+  Object.freeze({ id: 'cambio', nome: 'Câmbio', tecla: '7', comPiloto: true }),
 ]);
 
 /** id válido de visão (o que vier da URL ou do controle); qualquer outro = visão geral. */
 export function visaoDe(id) {
   const v = VISOES.find((x) => x.id === id);
   return v ? v.id : 'geral';
+}
+
+/** A visão mostra a coluna do piloto à esquerda? (a marca comPiloto do registro acima) */
+export function visaoComPiloto(id) {
+  const v = VISOES.find((x) => x.id === id);
+  return !!(v && v.comPiloto);
 }
 
 /** Próxima/anterior na ordem dos botões (setas do teclado e do controle remoto), sem dar a volta. */
@@ -61,6 +74,7 @@ const num = (v) => (typeof v === 'number' && Number.isFinite(v) ? v : null);
 const xy = (p) => (p && p.x != null ? { x: p.x, y: p.y } : null);
 const ponto = (p) => (p ? { m: num(p.m), x: num(p.x), y: num(p.y), kmh: num(p.kmh) } : null);
 const r3 = (v) => Math.round(v * 1000) / 1000;
+const r1 = (v) => Math.round(v * 10) / 10;
 
 // ─────────────────────────────── FRENAGEM ───────────────────────────────
 
@@ -380,6 +394,113 @@ export function pacoteMotor(snap, motor, agoraMs) {
   };
 }
 
+// ─────────────────────────────── CÂMBIO ───────────────────────────────
+// 26/11/2026 ~21h38 (Flávio): a aba «Câmbio» — à esquerda a coluna do piloto (a mesma da FT470 Vision), no resto o câmbio: a marcha e
+// a rotação de agora (o MESMO conta-giros da Vision), cada redução no envelope dele (verde abaixo de 90% do limite, amarelo de 90% a
+// 110%, vermelho acima de 110% — conta em cambio-reducoes.js), as últimas reduções e, volta a volta, a marcha na mínima de cada curva
+// e a pior redução da volta. Sem a FT470 publicando: o aviso honesto, nenhum número de exemplo.
+
+/** O leitor do câmbio da sessão (casa cambio-reducoes.js), aqui para a tela importar as visões de um lugar só. */
+export { criarLeitorCambio };
+/** Quantas reduções a tabela mostra (as mais novas) e quantas voltas a grade volta a volta. */
+export const REDUCOES_NA_TELA = 8;
+export const VOLTAS_NA_GRADE = 4;
+/** Quantas reduções da sessão viram ponto na barra do envelope (as mais novas). */
+export const PONTOS_NO_ENVELOPE = 60;
+
+const ordinal = (g) => (num(g) == null ? '—' : Math.round(g) + 'ª');
+const CAMBIO_VAZIO = Object.freeze({ n: 0, nRpm: 0, nMarcha: 0, ultimaT: null, fonte: null, limite: LIMITE_RPM, marcha: null, marchaAgora: null,
+  rpmAgora: null, cadenciaHz: null, medindo: null, reducoes: [], subidas: [], curvas: [] });
+
+/**
+ * Pacote da visão CÂMBIO. snap = snapshot do cérebro do GPS; cambio = criarLeitorCambio().estado(agoraMs); motor =
+ * criarLeitorMotor().estado() (o conta-giros é o canal 'rpm' do pacoteMotor, o mesmo desenho da Vision).
+ */
+export function pacoteCambio(snap, cambio, motor, agoraMs) {
+  const c = cambio || CAMBIO_VAZIO;
+  const L = num(c.limite) || LIMITE_RPM, env = envelopeRpm(L);
+  const haS = c.ultimaT != null && num(agoraMs) != null ? r3((agoraMs - c.ultimaT) / 1000) : null;
+  const vivo = c.n > 0 && haS != null && haS * 1000 <= SEM_AMOSTRA_MS;
+  const M = pacoteMotor(snap, motor, agoraMs);
+  const rpm = M.canais.find((x) => x.chave === 'rpm') || null;
+  const esc = [ESCALA_ENVELOPE[0] * L, ESCALA_ENVELOPE[1] * L];
+  const voltasSnap = snap && Array.isArray(snap.voltas) ? snap.voltas : [];
+  const atual = snap && snap.voltaAtual ? snap.voltaAtual : null;
+  const tela = (r) => r ? {
+    seq: r.seq, volta: r.volta, voltaTexto: r.volta == null ? '—' : 'V' + r.volta, trecho: r.trecho || null,
+    de: r.de, para: r.para, marchaTexto: ordinal(r.de) + ' → ' + ordinal(r.para),
+    kmh: r.kmh, kmhTexto: r.kmh == null ? '—' : nbr(r.kmh, 0),
+    pico: r.pico, picoTexto: r.pico == null ? '—' : nbr(r.pico, 0),
+    pct: r.pct, pctTexto: r.pico == null ? '—' : pctNaTela(r.pico, L) + '%', cor: r.cor, frac: fracEscala(r.pico, esc),
+    haS: num(agoraMs) != null && r.t != null ? r1((agoraMs - r.t) / 1000) : null,
+  } : null;
+  const reds = c.reducoes;
+  const comCor = reds.filter((r) => r.cor);
+  const pior = comCor.reduce((m, r) => (m == null || r.pico > m.pico ? r : m), null);
+  const conta = (lista) => ({ total: lista.length, verde: lista.filter((r) => r.cor === 'verde').length,
+    amarelo: lista.filter((r) => r.cor === 'amarelo').length, vermelho: lista.filter((r) => r.cor === 'vermelho').length });
+
+  // VOLTA A VOLTA: as últimas voltas (fechadas + a em curso) que têm leitura do câmbio
+  const nsComDado = new Set(reds.map((r) => r.volta).concat(c.curvas.map((x) => x.volta), c.subidas.map((x) => x.volta)).filter((v) => v != null));
+  const todas = voltasSnap.map((v) => v.n).concat(atual && Number.isInteger(atual.n) ? [atual.n] : [])
+    .filter((v, i, a) => a.indexOf(v) === i);
+  const ns = (todas.length ? todas : [...nsComDado].sort((a, b) => a - b)).filter((v) => nsComDado.has(v)).slice(-VOLTAS_NA_GRADE);
+  const lista = snap && snap.trechos && Array.isArray(snap.trechos.lista) ? snap.trechos.lista : [];
+  const curvasDaPista = lista.map((tr, k) => ({ i: k + 1, nome: tr.nome, tipo: tr.tipo })).filter((tr) => tr.tipo === 'curva');
+  // sem a lista da pista (snapshot sem trechos) as curvas saem das próprias leituras, na ordem da pista (i)
+  const curvasLinhas = curvasDaPista.length ? curvasDaPista
+    : [...new Map(c.curvas.map((x) => [x.i, { i: x.i, nome: x.nome }])).values()].sort((a, b) => a.i - b.i);
+  const voltaAVolta = {
+    voltas: ns.map((n) => {
+      const vs = voltasSnap.find((v) => v.n === n) || null, rv = reds.filter((r) => r.volta === n), sv = c.subidas.filter((x) => x.volta === n && x.rpm != null);
+      const pv = rv.filter((r) => r.cor).reduce((m, r) => (m == null || r.pico > m.pico ? r : m), null);
+      return { n, emCurso: !vs && !!atual && atual.n === n, tempoS: vs ? num(vs.tempoS) : null, descarte: vs ? vs.descarte || null : null,
+        ...conta(rv), pior: pv ? { picoTexto: nbr(pv.pico, 0), pctTexto: pctNaTela(pv.pico, L) + '%', cor: pv.cor } : null,
+        subidas: c.subidas.filter((x) => x.volta === n).length,
+        rpmSubida: sv.length ? Math.round(sv.reduce((s, x) => s + x.rpm, 0) / sv.length) : null };
+    }),
+    curvas: curvasLinhas.map((tr) => ({ i: tr.i, nome: tr.nome,
+      marchas: ns.map((n) => { const x = c.curvas.find((q) => q.volta === n && q.i === tr.i); return x ? { marcha: x.marcha, kmh: x.kmh } : null; }) })),
+  };
+
+  return {
+    nome: 'Câmbio',
+    injecao: 'FuelTech FT470',
+    temFonte: c.n > 0,
+    temMarcha: c.nMarcha > 0,
+    vivo,
+    amostras: c.n,
+    fonte: c.fonte,
+    ultimaHaS: haS,
+    cadenciaHz: c.cadenciaHz,
+    semFonteTexto: c.n > 0 ? null
+      : 'Nenhuma amostra do motor chegou ao canal nesta sessão. A leitura da FuelTech pelo notebook ainda não existe (fila da arquitetura, item 10).',
+    semMarchaTexto: c.n > 0 && c.nMarcha === 0 ? 'A central não mandou a marcha nesta sessão: sem a marcha a redução não é medida.' : null,
+    // o limite da leitura: pelo canal chegam ~5 leituras por segundo (o notebook publica assim) — o pico pode ter sido maior
+    cadenciaTexto: c.cadenciaHz == null ? null : 'pico lido em ' + nbr(c.cadenciaHz, 0) + ' leituras por segundo' +
+      (c.cadenciaHz < 50 ? ' — o pico real pode ter sido maior' : ''),
+    marcha: { valor: c.marchaAgora != null && c.marchaAgora >= 1 ? c.marchaAgora : null, neutro: c.marchaAgora === 0, n: c.nMarcha },
+    rpm,
+    envelope: {
+      limite: L, limiteTexto: nbr(L, 0), verdeAte: env.verdeAte, amareloAte: env.amareloAte,
+      escala: esc, escalaTexto: [nbr(esc[0], 0), nbr(esc[1], 0)], fracLimite: fracEscala(L, esc),
+      faixas: [
+        { cor: 'verde', de: 0, ate: fracEscala(env.verdeAte, esc), texto: 'abaixo de ' + nbr(env.verdeAte, 0) },
+        { cor: 'amarelo', de: fracEscala(env.verdeAte, esc), ate: fracEscala(env.amareloAte, esc), texto: nbr(env.verdeAte, 0) + ' a ' + nbr(env.amareloAte, 0) },
+        { cor: 'vermelho', de: fracEscala(env.amareloAte, esc), ate: 1, texto: 'acima de ' + nbr(env.amareloAte, 0) },
+      ],
+      nota: 'limite = rotação máxima do motor (' + VERSAO_FAIXAS + ')',
+    },
+    contagem: conta(reds),
+    medindo: c.medindo ? { marchaTexto: ordinal(c.medindo.de) + ' → ' + ordinal(c.medindo.para) } : null,
+    ultima: tela(reds.length ? reds[reds.length - 1] : null),
+    pior: tela(pior),
+    reducoes: reds.slice(-REDUCOES_NA_TELA).reverse().map(tela),
+    pontos: comCor.slice(-PONTOS_NO_ENVELOPE).map((r, k, a) => ({ frac: fracEscala(r.pico, esc), cor: r.cor, ultima: k === a.length - 1 })),
+    voltaAVolta,
+  };
+}
+
 // ─────────────────────────────── SUSPENSÃO ───────────────────────────────
 
 function mediana(xs) {
@@ -449,5 +570,5 @@ export function pacoteSuspensao(snap) {
   };
 }
 
-export default { VISOES, visaoDe, visaoVizinha, freadasEnxuto, criarFreadasDaSessao, criarPontoIdealDaSessao, juntarPaginasDoDia, pontoIdealDoDia, fontesDoPontoDoDia, CANAIS_MOTOR, CANAL_MARCHA, MOTOR_SEM_LUGAR_NO_CANAL,
-  criarLeitorMotor, pacoteMotor, LUGARES_NA_TELA, lugaresDaTela, pacoteSuspensao };
+export default { VISOES, visaoDe, visaoVizinha, visaoComPiloto, freadasEnxuto, criarFreadasDaSessao, criarPontoIdealDaSessao, juntarPaginasDoDia, pontoIdealDoDia, fontesDoPontoDoDia, CANAIS_MOTOR, CANAL_MARCHA, MOTOR_SEM_LUGAR_NO_CANAL,
+  criarLeitorMotor, pacoteMotor, criarLeitorCambio, pacoteCambio, REDUCOES_NA_TELA, VOLTAS_NA_GRADE, PONTOS_NO_ENVELOPE, LUGARES_NA_TELA, lugaresDaTela, pacoteSuspensao };
