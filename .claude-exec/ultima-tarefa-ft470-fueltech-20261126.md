@@ -56,3 +56,16 @@ Base: claude/tv-box-aovivo-e2-20261027 @ 398dc6a62 (câmbio + moldura) + merge c
 ## RETOMADA 1127-0014 (27/11, conversa nova depois do /clear)
 - Passe diz: HEAD 283bd25bd, árvore limpa, falta ponte + push + pendência 07/12. Conferido agora: HEAD 283bd25bd ✓, git status limpo ✓,
   território ft470-fueltech-1126 desta janela (ttys003) ✓. Segue do PRÓXIMO PASSO 1 (página-ponte).
+- 27/11 (retomada 1127-0014) ACHADO + CONSERTO no atualizador da ponte (72c6a091f): o notebook (C:\Users\flavi\P1fast, d77114ee) tem 4
+  arquivos trocados em 08/11 por cima do git (2 ícones do um clique, servidor-video-local.ps1 v6, web/teste-aparelhos/index.html da
+  Apple TV — relatos recebidos/20261108-120620 e 0218..0236); o ft470.cmd só tratava os 2 ícones → git recusaria. E o certutil com
+  skip=1 pulava a própria linha do código (H nunca preenchido). Agora: lista de 4 (caminho|sha256), sem skip, git com «/».
+  ENSAIO (clone --shared em scratchpad 2e6b7902…/sim-notebook, lista lida do .cmd): controle sem devolver = git recusa os 4;
+  notebook como está = troca para 283bd25bd, 0 arquivo sujo, --central=ft470 nos 2 ícones, v6 e página Apple TV iguais;
+  servidor mexido à mão = recusa, mexida preservada, os outros 3 voltam. NÃO VERIFICADO no Windows: o certutil/for do cmd.exe
+  (falha = git recusa + arquivos voltam + relatório ao iMac; nada se perde).
+- Conferido no código: sem adaptador, --central=ft470 espera o USB-CAN e o GPS (RaceBox BLE, sem COM) segue → nenhum prejuízo
+  nos ícones antes de 07/12 (hoje sem --central = T4000, que não existe mais no carro). Porta = COM de MAIOR número sem --port.
+- Spec seção 6 ganhou o passo 0 (adaptador vira COM? firmware slcan; --port com mais de uma COM).
+- Página-ponte: backup index.html.bak-antes-ft470-20261127, cartão NOVO 27/11 no topo, pagina/ft470.cmd = .claude-exec/ponte-ft470/ft470.cmd.
+- Domain.Tests 914/914 de novo (DOTNET_ROLL_FORWARD=Major; o Mac só tem o .NET 10).
