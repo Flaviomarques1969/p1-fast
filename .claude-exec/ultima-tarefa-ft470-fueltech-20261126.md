@@ -52,3 +52,7 @@ Base: claude/tv-box-aovivo-e2-20261027 @ 398dc6a62 (câmbio + moldura) + merge c
 - FALTA (próximo passo): cartão na página-ponte (index.html, backup antes) + copiar ft470.cmd para pagina/ + git push da branch
   (origin; remoto hoje: painel-bruno d77114eef, tv-box-aovivo-e2 e096cc868) + conferir a página servida; pendência com gatilho
   para segunda 07/12 (roteiro FT470_FTCAN_SPEC seção 6); 2º adaptador CAN se TPMS e FT470 forem juntos (decisão dele).
+
+## RETOMADA 1127-0014 (27/11, conversa nova depois do /clear)
+- Passe diz: HEAD 283bd25bd, árvore limpa, falta ponte + push + pendência 07/12. Conferido agora: HEAD 283bd25bd ✓, git status limpo ✓,
+  território ft470-fueltech-1126 desta janela (ttys003) ✓. Segue do PRÓXIMO PASSO 1 (página-ponte).

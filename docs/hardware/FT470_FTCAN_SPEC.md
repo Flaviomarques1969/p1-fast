@@ -68,6 +68,11 @@ Fontes oficiais (site da FuelTech, baixadas em 26/11/2026):
 
 ## 6. Roteiro do teste no carro (segunda 07/12/2026)
 
+0. **Antes, em casa — o adaptador vira porta COM?** O leitor fala **slcan** pela porta serial. Plugar o adaptador
+   (o `LC_CANABLE_V1.1` de 20/11, firmware **não conferido**) no iMac (`ls /dev/cu.usbmodem*`) ou no notebook
+   (`SONDA-FT470.cmd` lista as portas COM). Sem porta nova = firmware candleLight/gs_usb → regravar slcan antes do dia.
+   Sem `--port`, o cockpit e a sonda pegam a COM de **maior número** (`ResolveLivePort`); com outra porta serial no
+   notebook (Bluetooth serial, TPMS), passar `--port=COMx` do adaptador. O RaceBox é Bluetooth BLE, não usa COM.
 1. **Fios e medida** (seção 2): CAN A nos pinos 7/29 (ou 16/15 do chicote antigo), GND; medir ~60 Ω com tudo desligado.
 2. **Vision** (seção 3): os 6 passos — inclusive o alerta da Porta A e desligar/ligar a FT470.
 3. **Ignição ligada, motor desligado**: `SONDA-FT470.cmd` → veredito «FT470 FALANDO na CAN + amostra montada»; temperaturas e TPS iguais aos do Vision.
