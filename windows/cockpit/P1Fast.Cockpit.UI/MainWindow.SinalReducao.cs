@@ -12,9 +12,10 @@ namespace P1Fast.Cockpit.UI;
 // Aqui só a FIAÇÃO e a PINTURA: a conta da redução é a da TV do box (Domain/ReducaoCambio.cs, paridade provada com a casa JS) e o
 // tempo/cor do sinal moram em Domain/MolduraReducao.cs (SinalReducao). A moldura (MolduraReducaoBorda no XAML) fica ACIMA do lavado
 // do freio/troca e ABAIXO da borda do modo crítico; com o modo crítico no ar ela não aparece (a tela é dele).
-// DE ONDE VEM: a marcha e a rotação da central (FT470 a 100 leituras por segundo). Hoje o notebook lê a T3000, que NÃO manda a marcha
-// (T3000Sample.Marcha = null): sem marcha nada acende — nenhum sinal inventado. Liga sozinho quando a leitura da FT470 entrar
-// (fila da arquitetura, item 10) preenchendo T3000Sample.Marcha. km/h = o do GPS (RaceBox) com até 1 s; sem GPS, sem km/h (nunca 0).
+// DE ONDE VEM: a marcha e a rotação da central. Com a FuelTech (FT450/FT470, --central=ft470) a leitura RÁPIDA do câmbio chega a
+// ~100 por segundo por OnLiveCambio (Ft450CanLiveReader, onCambio — 27/11/2026, docs/hardware/FT470_FTCAN_SPEC.md) e a amostra de
+// ~10 Hz fica fora da conta. A T3000 NÃO manda a marcha (T3000Sample.Marcha = null): sem marcha nada acende — nenhum sinal
+// inventado. km/h = o do GPS (RaceBox) com até 1 s; sem GPS, sem km/h (nunca 0).
 public sealed partial class MainWindow
 {
     private readonly SinalReducao _sinalReducao = new();

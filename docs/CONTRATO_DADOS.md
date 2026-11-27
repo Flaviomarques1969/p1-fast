@@ -36,9 +36,10 @@ Motor: `rpm`, `batteryV`, `mapBar`, `tpsPct`, `airTempC`, `waterTempC`, **`lambd
 `mapaAtual`, `consumoBorboleta`.
 FuelTech (22/11/2026, aba **Vision** da TV — `pacoteMotor` de `web/command-box/cerebro/cerebro-tv-visoes.js`):
 `ignicaoAvancoDeg`, `injecaoDutyAPct`, `oilTempC`, `oilPressBar`, `fuelPressBar`, `marcha` — os nomes dos campos que o
-leitor da FuelTech já decodifica (ramo `claude/ft450-fueltech-ftcan`, `FtcanDecoder.cs`). Quem PUBLICA no canal
-(`LivePublisher.cs` do notebook) ainda não manda: entra no item 10 da fila (leitura da FT470 no notebook). Até lá a
-Vision mostra «sem leitura» nesses mostradores.
+leitor da FuelTech já decodifica (`FtcanDecoder.cs`). Desde 27/11/2026 (branch `claude/ft470-fueltech-20261126`, item 10 da
+fila — leitura da FT470 no notebook) o `LivePublisher.cs` do notebook MANDA esses 6 campos, com as mesmas chaves e na mesma
+ordem do `stripSample` (catraca `Ft470ManualTests.FT470_07` lê esta fonte). Central que não manda (T4000) = null → a Vision
+mostra «sem leitura». Spec: `docs/hardware/FT470_FTCAN_SPEC.md`.
 Pilotagem: `pedalAceleradorPct`, `pedalFreioPct`, `pressaoFreioBar`, `speedKmh`, `accelXg/Yg/Zg`.
 Cilindros: `fuelInjectionBalanced`, `fuelInjectionSpread`, `fuelTimeA`.
 Status: `alarmes`, `statusSinais`, `cronometroParcialS`, `cronometroTotalS`.
