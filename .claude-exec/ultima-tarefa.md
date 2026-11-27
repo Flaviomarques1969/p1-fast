@@ -911,3 +911,17 @@ Ponto de parada 26/11 22h52: RETOMAR 1126-2250 (passe /Users/imac/.claude/retoma
   Mac 182 x:Name 0/0, sabotada = CS0103 (molde recuperado do git 5ae1f7494 para scratchpad 65cb4076…/compilar-ui-mac).
   LIMITE: XAML só compila no notebook; a moldura só acende com a marcha da central — a T3000 não manda (Marcha = null): liga quando a
   leitura da FT470 entrar (item 10). Ver no notebook = pacote + frase (o notebook roda a linha claude/painel-bruno-20261106).
+- 23:4x pedido dele: sugestões (não fazer nada) + simular o monitor do piloto. Simulação PRONTA: _design-reference/simulacao-monitor-piloto-reducao.html
+  (commit 9ef149d6e; carrega 4:00 / 11 reduções; NÃO vista tocando). Falta: conferir tocando + painel de sugestões (passe 20261126-2333).
+Ponto de parada 26/11 23h50: RETOMAR 1126-2333 (passe /Users/imac/.claude/retomadas/20261126-2333-cambio.md).
+- RETOMADA 1126-2333 (26/11 ~23h5x): passe × conferido agora — HEAD 9ef149d6e (= passe), servidor 5207 responde 200 na simulação (= passe),
+  território: nenhum desta janela (= passe). Próximo: conferir a simulação tocando + painel de sugestões.
+- 23:3x simulação CONFERIDA TOCANDO no meu controle: «Próxima redução» → moldura acende verde e pisca (12 leituras acesas a cada 50 ms em 1,5 s),
+  estado «Medindo… → Sinal aceso: redução verde», lista preenchida; foto com a moldura acesa: scratchpad e0a5f602…/sim-aceso-2.png.
+  Cores da gravação (node, mesma casa): 11 reduções = 8 verdes · 1 amarela (101 s, 4→3 115 km/h 83%) · 2 vermelhas (123 s 3→2 95 km/h 106%; 144 s 3→2 103 km/h 115%).
+- 23:38 painel p1fast-cambio-sugestoes-2337 ABERTO (ordenar, 10 sugestões A–J; nada a construir — pedido dele «não precisa fazer nada»), escuta ligada.
+  Fatos conferidos na fonte: PublishHz=5 (LivePublisher.cs:47); relações F17 (supabase/migrations/0037); 2ª passa de 7.200 acima de ~91 km/h e 3ª ~141
+  (estimativa, pneu 1,80 m suposto); 6.050 = PicoPotenciaRpm da calibração antiga (ShiftLightModos.cs:39); subidas só contadas no cérebro, sem tela.
+- 23:4x RESPOSTA do painel p1fast-cambio-sugestoes-2337 (só prioridade; nada construído): 1) B redução medida a 100/s para a TV · 2) D mapa com as
+  reduções na cor · 3) F resumo para o mecânico · 4) G moldura só amarelo/vermelho · 5) H punta-tacco · 6) J cor na troca para cima.
+  FORA: A aviso antes de reduzir, C alerta no box, E marcha sugerida por curva, I limite com motor frio. Próximo: só quando ele mandar construir.
