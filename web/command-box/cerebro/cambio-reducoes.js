@@ -46,7 +46,8 @@ export const TPS_RETOMADA = 30;
 export const QUEDA_RETOMADA = 0.03;
 /** Abaixo disto (km/h) a redução não conta (pit, manobra). */
 export const KMH_MIN_REDUCAO = 20;
-/** A rotação da troca para cima = a maior da marcha de antes neste tanto antes da troca. */
+/** A rotação da troca para cima = a ÚLTIMA lida na marcha de antes, se for deste tanto antes da troca (a maior da janela pegava
+ *  leitura velha com o giro caindo — 26/11, gravação de 31/10: 7.011 no lugar de 6.854). */
 export const SUBIDA_JANELA_MS = 600;
 /** Quanto da sessão fica guardado (reduções e subidas) — o resto sai pelo começo. */
 export const MAX_GUARDADAS = 400;
@@ -162,7 +163,11 @@ export function criarLeitorCambio({ limite = LIMITE_RPM } = {}) {
           }
         } else if (marcha != null && g > marcha) {
           let rpmTroca = null;
-          for (const h of hist) if (h.g === marcha && h.rpm != null && t - h.t <= SUBIDA_JANELA_MS && (rpmTroca == null || h.rpm > rpmTroca)) rpmTroca = h.rpm;
+          for (let k = hist.length - 1; k >= 0; k--) {
+            const h = hist[k];
+            if (t - h.t > SUBIDA_JANELA_MS) break;
+            if (h.g === marcha && h.rpm != null) { rpmTroca = h.rpm; break; }
+          }
           subidas.push({ t, de: marcha, para: g, rpm: rpmTroca, volta: ctx.volta, kmh: kmh == null ? null : r1(kmh) });
           if (subidas.length > MAX_GUARDADAS) subidas.shift();
         }

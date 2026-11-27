@@ -23,7 +23,7 @@ import { montarPaginaVolta } from '../../../web/command-box/cerebro/cerebro-pagi
 import { relogioDaGravacao, horaDaLinha } from '../../../web/command-box/cerebro/hora-do-gps.js';
 import { analisarFreadas } from '../../../web/command-box/cerebro/cerebro-freadas.js';
 import { criarCerebroGpsTv } from '../../../web/command-box/cerebro/cerebro-gps-tv.js';
-import { VISOES, pacoteSuspensao, pacoteMotor, criarLeitorMotor, criarFrenagemDaSessao, criarPontoIdealDaSessao } from '../../../web/command-box/cerebro/cerebro-tv-visoes.js';
+import { VISOES, pacoteSuspensao, pacoteMotor, criarLeitorMotor, criarFrenagemDaSessao, criarPontoIdealDaSessao, pacoteCambio, criarLeitorCambio } from '../../../web/command-box/cerebro/cerebro-tv-visoes.js';
 import { criarCerebroTvBlocosGps } from '../../../web/command-box/cerebro/cerebro-tv-blocos-gps.js';
 import { curvaInteiraDoPacote } from '../../../web/command-box/cerebro/cerebro-curva-inteira.js';
 import { playDoTrecho } from '../../../web/command-box/cerebro/cerebro-curva-play.js';
@@ -325,7 +325,9 @@ t('controle: mensagem estragada → 0 pontos, sem exceção', P1TV.gps('{nao é 
   // pontos; o app tem de devolver o mesmo pacote. Os fixes agora levam gVert e giroZ, como o notebook publica
   // (MainWindow.Live.cs) e o emissor de teste manda.
   t('visões = as da TV do navegador, na ordem dos botões', P1TV.visoes() === JSON.stringify(VISOES)
-    && JSON.parse(P1TV.visoes()).map((v) => v.id).join() === 'geral,frenagem,ponto,motor,suspensao,equipamentos', P1TV.visoes());
+    && JSON.parse(P1TV.visoes()).map((v) => v.id).join() === 'geral,frenagem,ponto,motor,suspensao,equipamentos,cambio', P1TV.visoes());
+  // 26/11 (Câmbio): a marca da coluna do piloto chega ao app (o Swift decide a coluna por ela, não por lista à mão)
+  t('visões: a marca comPiloto chega ao app (Vision e Câmbio)', JSON.parse(P1TV.visoes()).filter((v) => v.comPiloto).map((v) => v.id).join() === 'motor,cambio');
   const comG = linhas.filter((l) => (l.Tipo ?? l.tipo) === 'gps' && l.Dados).map((l) => ({
     lat: l.Dados.lat, lng: l.Dados.lon ?? l.Dados.lng, kmh: l.Dados.kmh, fix: l.Dados.fix, accM: l.Dados.hacc,
     tWall: l.TWall, source: 'racebox', gLong: l.Dados.gLong, gLat: l.Dados.gLat, zeroOk: l.Dados.zeroOk === true,
@@ -432,6 +434,19 @@ t('controle: mensagem estragada → 0 pontos, sem exceção', P1TV.gps('{nao é 
         && c('lambda').valor == null && m.ultimaHaS === 1.5; })());
   t('controle: amostra sem canal do motor e amostra estragada não contam', P1TV.amostra('{"source":"x"}', 1) === false
     && P1TV.amostra('{nao é json', 1) === false && JSON.parse(P1TV.motor(rg.fim)).amostras === 1);
+  // CÂMBIO (26/11): a porta do app = pacoteCambio da fonte (cerebro-tv-visoes.js + cambio-reducoes.js); a amostra que entrou acima
+  // (rotação sem marcha) já está no leitor do câmbio do app → a régua passa a MESMA amostra num leitor direto
+  { const lc = criarLeitorCambio(); lc.amostra({ source: 'fueltech', rpm: 6100, waterTempC: 91 }, rg.fim, null);
+    const cb0 = JSON.parse(P1TV.cambio(rg.fim + 1500));
+    const cbDireto = pacoteCambio(direto5.snapshot(rg.fim + 1500), lc.estado(rg.fim + 1500), (() => { const lm = criarLeitorMotor(); lm.amostra({ source: 'fueltech', rpm: 6100, waterTempC: 91 }, rg.fim); return lm.estado(); })(), rg.fim + 1500);
+    t('CÂMBIO: pacote do app = módulo da TV do navegador (rotação sem marcha: o aviso, nenhuma redução)',
+      JSON.stringify(cb0) === JSON.stringify(cbDireto) && cb0.temFonte && !cb0.temMarcha && !!cb0.semMarchaTexto && cb0.contagem.total === 0,
+      JSON.stringify(cb0).length + ' × ' + JSON.stringify(cbDireto).length + ' bytes');
+    P1TV.amostra(JSON.stringify({ source: 'fueltech', rpm: 6000, marcha: 4 }), rg.fim + 2000);
+    P1TV.amostra(JSON.stringify({ source: 'fueltech', rpm: 6900, marcha: 3 }), rg.fim + 2200);
+    const cb1 = JSON.parse(P1TV.cambio(rg.fim + 3200));
+    t('CÂMBIO: a redução que entra pelo canal sai pronta (4ª → 3ª, pico 6.900, amarelo = 96%)', cb1.contagem.total === 1 && cb1.ultima
+      && cb1.ultima.marchaTexto === '4ª → 3ª' && cb1.ultima.picoTexto === '6.900' && cb1.ultima.cor === 'amarelo' && cb1.ultima.pctTexto === '96%', JSON.stringify(cb1.ultima)); }
   // controle: sem gVert no canal → a SUSPENSÃO diz que não tem pancada (régua que vê o G vertical de verdade)
   alimentar(canal);
   const semG = JSON.parse(P1TV.suspensao(r.fim));
@@ -439,6 +454,7 @@ t('controle: mensagem estragada → 0 pontos, sem exceção', P1TV.gps('{nao é 
     && semG.pancadas.lugares.length === 0 && !semG.traseira.temGiro);
   P1TV.reiniciar();
   t('controle: reiniciar zera o motor', JSON.parse(P1TV.motor(1)).amostras === 0);
+  t('controle: reiniciar zera o câmbio', JSON.parse(P1TV.cambio(1)).amostras === 0 && JSON.parse(P1TV.cambio(1)).contagem.total === 0);
   { const z = JSON.parse(P1TV.frenagem(1, null));
     t('controle: reiniciar zera a frenagem (versão nova, «nenhuma volta fechada»)', z.pacote && z.pacote.ok === false
       && z.pacote.voltas.length === 0 && z.pacote.motivo === 'nenhuma volta fechada', JSON.stringify(z).slice(0, 120));

@@ -95,7 +95,14 @@ const passar = (mod, seq, ctx) => {   // seq: [ms, marcha, rpm, extra?]
   L.amostra({ marcha: 4, rpm: 6000 }, 1000, null); L.amostra({ marcha: 3, rpm: 6600 }, 1200, null);
   t('a transmissão parou com a janela aberta: o estado fecha pelo relógio', L.estado(1300).reducoes.length === 0 && L.estado(1200 + REAL.JANELA_PICO_MS + 1).reducoes.length === 1);
   const k = passar(REAL, [[0, 3, 6200], [200, 3, 6350], [400, 4, 4700]]);
-  t('troca para cima: a rotação é a maior da marcha de antes logo antes', k.subidas.length === 1 && k.subidas[0].rpm === 6350 && k.subidas[0].de === 3, k.subidas);
+  t('troca para cima: a rotação é a última lida na marcha de antes', k.subidas.length === 1 && k.subidas[0].rpm === 6350 && k.subidas[0].de === 3, k.subidas);
+  // erro de 26/11 (a maior da janela pegava leitura velha com o giro caindo: 7.011 no lugar de 6.854, gravação de 31/10)
+  const k2 = passar(REAL, [[0, 2, 7100], [200, 2, 7000], [400, 2, 6850], [600, 3, 4450]]);
+  t('troca para cima com o giro caindo: a última leitura (6.850), não a maior da janela', k2.subidas[0].rpm === 6850, k2.subidas);
+  const Mk = await mutante('if (h.g === marcha && h.rpm != null) { rpmTroca = h.rpm; break; }', 'if (h.g === marcha && h.rpm != null && (rpmTroca == null || h.rpm > rpmTroca)) rpmTroca = h.rpm;');
+  t('controle: a regra antiga (a maior da janela) reprova', passar(Mk, [[0, 2, 7100], [200, 2, 7000], [400, 2, 6850], [600, 3, 4450]]).subidas[0].rpm !== 6850);
+  const k3 = passar(REAL, [[0, 3, 6200], [900, 4, 4700]]);
+  t('caminho infeliz: troca para cima sem leitura recente da marcha de antes = sem rotação', k3.subidas[0].rpm === null, k3.subidas);
   const L2 = REAL.criarLeitorCambio();
   t('caminho infeliz: amostra vazia, nula ou sem relógio não conta', !L2.amostra(null, 1) && !L2.amostra({}, 1) && !L2.amostra({ rpm: 5000 }, null) && L2.estado(2).n === 0);
 }
@@ -173,6 +180,9 @@ console.log('4. pacoteCambio (o que as telas desenham)');
   const piorPico = Math.max(...E.reducoes.filter((r) => r.cor).map((r) => r.pico));
   t('pior redução = a de maior pico da sessão', C.pior && C.pior.pico === piorPico && C.pior.cor === 'vermelho', C.pior);
   t('última redução = a mais nova', C.ultima && C.ultima.seq === E.reducoes[E.reducoes.length - 1].seq);
+  const r0 = C.reducoes.find((r) => r.volta != null && r.trecho), rAntes = pacoteCambio(S, { ...E, reducoes: E.reducoes.filter((r) => r.volta == null) }, null, fim).ultima;
+  t('resumo pronto: marcha · trecho · volta · km/h', r0 && r0.resumo === r0.marchaTexto + ' · ' + r0.trecho + ' · V' + r0.volta + ' · ' + r0.kmhTexto + ' km/h', r0 && r0.resumo);
+  t('antes da 1ª volta: diz isso, sem «—» solto', rAntes && rAntes.ondeTexto === 'antes da 1ª volta' && !/ — /.test(rAntes.resumo) && /antes da 1ª volta/.test(rAntes.resumo), rAntes && rAntes.resumo);
   const env = C.envelope, L = FAIXAS_MOTOR.rpm.limite.valor;
   t('envelope: faixas e limite em frações da escala (50%–125% do limite)', env.limite === L && env.escala[0] === 0.5 * L && env.escala[1] === 1.25 * L
     && Math.abs(env.faixas[0].ate - (0.9 * L - 0.5 * L) / (0.75 * L)) < 0.002 && Math.abs(env.faixas[1].ate - (1.1 * L - 0.5 * L) / (0.75 * L)) < 0.002

@@ -10452,7 +10452,8 @@ html,body{
 <nav class="tv-visoes" data-tv-visoes aria-label="Visões da TV"></nav>
 <section class="tv-visao" data-tv-visao></section>
 <script type="module">
-  import { VISOES, visaoDe, visaoVizinha, criarFrenagemDaSessao, criarPontoIdealDaSessao, pontoIdealDoDia, fontesDoPontoDoDia, paginaDaSessao, pontoIdealDasPaginas, criarLeitorMotor, pacoteMotor, pacoteSuspensao }
+  import { VISOES, visaoDe, visaoVizinha, visaoComPiloto, criarFrenagemDaSessao, criarPontoIdealDaSessao, pontoIdealDoDia, fontesDoPontoDoDia, paginaDaSessao, pontoIdealDasPaginas, criarLeitorMotor, pacoteMotor, pacoteSuspensao,
+    criarLeitorCambio, pacoteCambio }
     from '/web/command-box/cerebro/cerebro-tv-visoes.js';
   import { pacoteEquipamentos, criarLeitorEquipamentos } from '/web/command-box/cerebro/cerebro-tv-equipamentos.js';
   import { curvaInteiraDoPacote, curvaComVolta } from '/web/command-box/cerebro/cerebro-curva-inteira.js';
@@ -10468,6 +10469,8 @@ html,body{
     var replay = !!window.__modoReplayTv;
     var visao = visaoDe(new URLSearchParams(location.search).get('visao'));
     var leitorEq = criarLeitorEquipamentos(), eq3d = null, eqCarregando = false;   // EQUIPAMENTOS (21/11): status do que chega + o Celta em 3D
+    // CÂMBIO (26/11): o leitor das reduções ouve as MESMAS amostras do motor (cambio-reducoes.js); onde = o snapshot do GPS da tela
+    var leitorCambio = criarLeitorCambio();
     var frenagem = criarFrenagemDaSessao(), ponto = criarPontoIdealDaSessao(frenagem), leitor = criarLeitorMotor(), piModo = { calor: true, cinco: false, ultimas: false, ideal: false }, ciModo = Object.assign({}, MODO_PADRAO), curvaSel = null, voltaSel = null, ultimoHtml = null, sessaoVista = 0;
     // botão «todas as voltas» (item 8, 09/11): só baixa as outras sessões quando apertado; a carga e a conta são de
     // web/command-box/cerebro/frenagem-outras-sessoes.js (a MESMA peça do app da Apple TV). Aqui só se liga e desenha.
@@ -10497,7 +10500,7 @@ html,body{
     // sessão nova (erro 5): o motor e as freadas são da sessão — recomeçam quando o cérebro da visão geral recomeça
     function conferirSessao(){
       var n = (window.__tvGps && window.__tvGps.sessaoN) || 0;
-      if(n !== sessaoVista){ sessaoVista = n; frenagem = criarFrenagemDaSessao(); ponto = criarPontoIdealDaSessao(frenagem); leitor = criarLeitorMotor(); leitorEq.reiniciar(); voltaSel = null; }
+      if(n !== sessaoVista){ sessaoVista = n; frenagem = criarFrenagemDaSessao(); ponto = criarPontoIdealDaSessao(frenagem); leitor = criarLeitorMotor(); leitorCambio.reiniciar(); leitorEq.reiniciar(); voltaSel = null; }
     }
 
     // ── formatos (iguais aos do app: numBR e tempoVolta de ios/p1fast-tv/Sources) ──
@@ -10592,7 +10595,7 @@ html,body{
     // ── motor: amostras 'sample' do canal, pela MESMA ponte (uma entrada, todos consomem); no replay a TV não ouve o canal ──
     if(!replay){
       import('/web/cockpit/cloud-bridge.js')
-        .then(function(cb){ cb.onSample(function(s){ conferirSessao(); leitor.amostra(s, Date.now()); leitorEq.amostra(s, Date.now()); }); })
+        .then(function(cb){ cb.onSample(function(s){ conferirSessao(); leitor.amostra(s, Date.now()); leitorCambio.amostra(s, Date.now(), window.__tvGps && window.__tvGps.ultimo); leitorEq.amostra(s, Date.now()); }); })
         .catch(function(e){ console.warn('[VISÕES DA TV] ponte indisponível para o motor:', e); });
     }
 
@@ -11648,6 +11651,102 @@ html,body{
       return h + '</div>';
     }
 
+    // ── CÂMBIO ──
+    // 26/11/2026 ~21h38 (Flávio: «vamos criar uma aba câmbio, para a gente poder analisar o comportamento do câmbio ao longo das voltas
+    // [...] mantenha o gráfico do lado esquerdo [...] em cima do vídeo dele andando, e no resto da tela, no mesmo padrão, no mesmo
+    // tamanho que você já tem nas outras telas»): a coluna do piloto à esquerda (bloco «vision-piloto», classe tv-com-piloto) e, aqui,
+    // o pacote pronto do cérebro (pacoteCambio de cerebro-tv-visoes.js; a conta da redução em cambio-reducoes.js). A tela só desenha:
+    // a última redução na cor do envelope dele (verde < 90% do limite, amarelo 90–110%, vermelho > 110%), marcha, o MESMO conta-giros
+    // da Vision (svgVision), a barra do envelope com cada redução da sessão, as reduções mais novas e a marcha na mínima de cada curva.
+    // O app da Apple TV desenha o MESMO em TelaCambio.swift.
+    var COR_ENV = { verde: '#48C78E', amarelo: '#F0AA3C', vermelho: '#FF4D4F' };
+    function svgEnvelope(C){
+      var W = 540, H = 92, x0 = 16, x1 = W - 16, yb = 50, E = C.envelope;
+      var X = function(f){ return Math.round((x0 + (x1 - x0) * Math.max(0, Math.min(1, f))) * 10) / 10; };
+      var s = '<svg viewBox="0 0 ' + W + ' ' + H + '" width="100%" preserveAspectRatio="xMidYMid meet" aria-hidden="true" data-tvc="envelope">';
+      E.faixas.forEach(function(fx){
+        if(fx.ate - fx.de < 0.002) return;
+        s += '<rect x="' + X(fx.de) + '" y="' + yb + '" width="' + (X(fx.ate) - X(fx.de)) + '" height="10" fill="' + COR_ENV[fx.cor] + '" opacity="' + (C.vivo || C.temFonte ? 0.78 : 0.4) + '"/>';
+      });
+      // os pontos de cada redução da sessão, em 3 alturas para não se esconderem; a última maior, com aro
+      C.pontos.forEach(function(p, k){
+        if(p.frac == null || p.ultima) return;
+        s += '<circle cx="' + X(p.frac) + '" cy="' + (22 + (k % 3) * 8) + '" r="4.2" fill="' + COR_ENV[p.cor] + '" opacity=".72"/>';
+      });
+      var ult = C.pontos.length ? C.pontos[C.pontos.length - 1] : null;
+      if(ult && ult.frac != null) s += '<circle cx="' + X(ult.frac) + '" cy="30" r="7.5" fill="' + COR_ENV[ult.cor] + '" stroke="#F5F0E0" stroke-width="1.8"/>';
+      // o LIMITE (rotação máxima do motor): traço claro atravessando a barra
+      s += '<line x1="' + X(E.fracLimite) + '" y1="' + (yb - 8) + '" x2="' + X(E.fracLimite) + '" y2="' + (yb + 18) + '" stroke="#F5F0E0" stroke-width="2" stroke-linecap="round"/>';
+      var rot = function(f, txt, forte){ return '<text x="' + X(f) + '" y="' + (yb + 33) + '" text-anchor="middle" font-size="13" fill="rgba(245,240,224,' + (forte ? '.92' : '.45') + ')"' + (forte ? ' font-weight="600"' : '') + '>' + esc(txt) + '</text>'; };
+      s += rot(0, E.escalaTexto[0]) + rot(E.faixas[0].ate, numMilBR(E.verdeAte, 0)) + rot(E.fracLimite, 'limite ' + E.limiteTexto, true) +
+        rot(E.faixas[1].ate, numMilBR(E.amareloAte, 0)) + rot(1, E.escalaTexto[1]);
+      return s + '</svg>';
+    }
+    function htmlCambio(snap){
+      conferirSessao();
+      var agora = Date.now();
+      var C = pacoteCambio(snap, leitorCambio.estado(agora), leitor.estado(), agora);
+      var h = '<div class="tvv-cab"><span class="tvv-tit">' + esc(C.nome) + '</span><span class="tvv-sub">' + esc(C.injecao) + '</span>' +
+        (C.temFonte ? '<span class="tvv-sub">' + C.amostras + ' amostras' + (C.fonte ? ' de ' + esc(C.fonte) : '') +
+          (C.ultimaHaS == null ? '' : (C.vivo ? ' · última há ' : ' · parou há ') + numBR(C.ultimaHaS, 1) + ' s') + '</span>' : '') + '</div>';
+      if(!C.temFonte) h += '<div class="tvv-aviso" data-tvv="cambio-sem-fonte">' + esc(C.semFonteTexto) +
+        (replay ? ' No replay a TV não ouve o canal: só a gravação do GPS e do G.' : '') + '</div>';
+      else if(C.semMarchaTexto) h += '<div class="tvv-aviso" data-tvv="cambio-sem-marcha">' + esc(C.semMarchaTexto) + '</div>';
+      // a ÚLTIMA redução na cor do envelope (slot fixo: com redução ou sem, a grade não pula)
+      var U = C.ultima, F = C.envelope.faixas;
+      h += '<div class="tvc-faixa' + (U && U.cor ? ' c-' + U.cor : '') + '" data-tvc="ultima"' + (U ? ' data-tvc-cor="' + esc(U.cor || 'sem') + '"' : '') + '><i class="tvc-dot"></i>' +
+        (U ? '<b>Última redução</b><span>' + esc(U.resumo) + '</span>' +
+            '<span class="tvc-pico">pico ' + esc(U.picoTexto) + ' rpm · ' + esc(U.pctTexto) + ' do limite</span>'
+          : '<span class="tvv-calmo">' + (C.temFonte ? (C.temMarcha ? 'Nenhuma redução medida ainda' : 'Sem a marcha da central') : 'Aguardando o motor') +
+            ' · envelope: verde ' + esc(F[0].texto) + ' · amarelo ' + esc(F[1].texto) + ' · vermelho ' + esc(F[2].texto) + ' rpm</span>') + '</div>';
+      // cartões: marcha · conta-giros (o MESMO da Vision) · envelope da redução (4 colunas)
+      var mv = C.marcha.valor != null ? String(Math.round(C.marcha.valor)) : (C.marcha.neutro ? 'N' : '—');
+      h += '<div class="tvv-canais tvv-vision tvc-cartoes">';
+      h += '<div class="tvv-canal tvc-marcha" data-tvc="marcha"><div class="tvv-topo"><div class="tvv-rot">Marcha</div></div>' +
+        '<div class="tvc-marcha-n' + (!C.vivo ? ' tvv-fraco' : '') + '">' + mv + '</div>' +
+        '<div class="tvv-lim"><span>' + (C.marcha.n ? (C.marcha.neutro ? 'neutro' : 'pela central') : 'sem leitura') + '</span></div></div>';
+      var c = C.rpm;
+      h += '<div class="tvv-canal e-' + (c.estado || 'sem') + '" data-tvv-canal="rpm"><div class="tvv-topo"><div class="tvv-rot">' + esc(c.nome) + '</div><i class="tvv-dot"></i></div>' +
+        svgVision(c, C.vivo, VISION_W_COM_PILOTO) +
+        '<div class="val' + (c.valor != null && !C.vivo ? ' tvv-fraco' : '') + '">' + (c.valor == null ? '—' : numMilBR(c.valor, 0)) + '<small>rpm</small></div>' +
+        '<div class="tvv-lim"><span>limite ' + esc(C.envelope.limiteTexto) + '</span></div></div>';
+      var K = C.contagem, P = C.pior;
+      h += '<div class="tvv-canal tvc-env" data-tvc="cartao-envelope"><div class="tvv-topo"><div class="tvv-rot">Envelope da redução · pico de rotação logo depois de reduzir</div></div>' +
+        svgEnvelope(C) +
+        '<div class="tvc-leg"><span class="c-verde"><i></i>verde ' + esc(F[0].texto) + ' <b>' + K.verde + '</b></span><span class="c-amarelo"><i></i>amarelo ' + esc(F[1].texto) + ' <b>' + K.amarelo + '</b></span>' +
+        '<span class="c-vermelho"><i></i>vermelho ' + esc(F[2].texto) + ' <b>' + K.vermelho + '</b></span></div>' +
+        '<div class="tvc-pior">' + (P ? 'Pior da sessão: <b class="c-' + esc(P.cor) + '">' + esc(P.picoTexto) + ' rpm · ' + esc(P.pctTexto) + '</b> · ' + esc(P.marchaTexto) +
+          ' · ' + esc(P.ondeTexto) : 'Nenhuma redução na sessão ainda.') + '</div></div>';
+      h += '</div>';
+      // tabelas: as reduções mais novas · volta a volta (marcha na mínima de cada curva)
+      h += '<div class="tvc-tabs"><div><div class="tvv-rot">Reduções · as mais novas</div><table class="tvv-tab tvc-tab"><colgroup><col style="width:46px"><col><col style="width:78px"><col style="width:58px"><col style="width:70px"><col style="width:64px"></colgroup>' +
+        '<tr><th>VOLTA</th><th>ONDE</th><th>MARCHA</th><th>KM/H</th><th>PICO</th><th>LIMITE</th></tr>';
+      if(!C.reducoes.length) h += '<tr><td colspan="6" class="msg">' + (C.temFonte ? 'Nenhuma redução medida nesta sessão.' : 'Aguardando o motor.') + '</td></tr>';
+      C.reducoes.forEach(function(r){
+        h += '<tr><td class="v">' + esc(r.voltaTexto) + '</td><td class="tvc-onde">' + esc(r.trecho || '—') + '</td><td>' + esc(r.marchaTexto) + '</td><td>' + esc(r.kmhTexto) +
+          '</td><td>' + esc(r.picoTexto) + '</td><td><span class="tvc-chip c-' + esc(r.cor || 'sem') + '">' + esc(r.pctTexto) + '</span></td></tr>';
+      });
+      h += '</table></div>';
+      var VV = C.voltaAVolta;
+      h += '<div><div class="tvv-rot">Volta a volta · marcha na mínima de cada curva</div><table class="tvv-tab tvc-tab tvc-vv"><colgroup><col>' +
+        VV.voltas.map(function(){ return '<col style="width:62px">'; }).join('') + '</colgroup><tr><th>CURVA</th>' +
+        VV.voltas.map(function(v){ return '<th' + (v.descarte ? ' class="tvv-fraco"' : '') + '>V' + v.n + (v.emCurso ? ' ·' : '') + '</th>'; }).join('') + '</tr>';
+      if(!VV.voltas.length) h += '<tr><td class="msg">' + (C.temFonte ? 'Nenhuma volta com leitura do câmbio ainda.' : 'Aguardando o motor.') + '</td></tr>';
+      else {
+        VV.curvas.forEach(function(cv){
+          h += '<tr><td class="tvc-onde">' + esc(cv.nome) + '</td>' + cv.marchas.map(function(m){ return '<td>' + (m ? m.marcha + 'ª' : '—') + '</td>'; }).join('') + '</tr>';
+        });
+        h += '<tr class="tvc-soma"><td class="tvc-onde">Reduções</td>' + VV.voltas.map(function(v){
+          return '<td>' + v.total + (v.amarelo || v.vermelho ? ' <span class="tvc-mini">' + (v.amarelo ? '<i class="c-amarelo">' + v.amarelo + '</i>' : '') + (v.vermelho ? '<i class="c-vermelho">' + v.vermelho + '</i>' : '') + '</span>' : '') + '</td>';
+        }).join('') + '</tr><tr class="tvc-soma"><td class="tvc-onde">Pior</td>' + VV.voltas.map(function(v){
+          return '<td>' + (v.pior ? '<span class="tvc-chip c-' + esc(v.pior.cor) + '">' + esc(v.pior.pctTexto) + '</span>' : '—') + '</td>';
+        }).join('') + '</tr>';
+      }
+      h += '</table></div></div>';
+      h += '<div class="tvv-nota tvc-nota">' + esc([C.cadenciaTexto, C.envelope.nota].filter(Boolean).join(' · ')) + '</div>';
+      return h;
+    }
+
     // ── SUSPENSÃO ──
     function mapaLugares(lugares){
       var m = lerMatriz(), d = trackD();
@@ -11707,6 +11806,9 @@ html,body{
       // 22/11 (Vision com o piloto à esquerda, como o app — VisionComPiloto em TelaMotor.swift): a coluna da Visão geral (vídeo +
       // nuvem G, carrinho, pista com a barra da freada só de agora) fica à mostra; CSS no bloco «vision-piloto» do fim do arquivo
       raiz.classList.toggle('tv-visao-motor', visao === 'motor');
+      // 26/11 (Câmbio): a coluna do piloto vale para toda visão marcada comPiloto no registro (Vision e Câmbio) — bloco «vision-piloto»
+      raiz.classList.toggle('tv-com-piloto', visaoComPiloto(visao));
+      raiz.classList.toggle('tv-visao-cambio', visao === 'cambio');
       painel.classList.toggle('tvv-largo', visao === 'ponto' || visao === 'frenagem' || visao === 'equipamentos');
       Array.prototype.forEach.call(col.querySelectorAll('[data-visao]'), function(b){
         var at = b.getAttribute('data-visao') === visao;
@@ -11720,6 +11822,7 @@ html,body{
       // Vision (22/11): o dado da FuelTech chega pela amostra do motor, não pelo GPS — desenha sem esperar o GPS, igual ao app da
       // Apple TV (TelaMotor.swift); sem GPS só as trocas de marcha ficam vazias (no dinamômetro o carro nem anda)
       if(visao === 'motor') html = htmlMotor(snap);
+      else if(visao === 'cambio') html = htmlCambio(snap);   // Câmbio (26/11): também sai da amostra do motor, sem esperar o GPS
       else if(!snap && visao !== 'ponto') html = '<div class="tvv-vazio"><div class="g">Aguardando o carro.</div><div class="p">A visão aparece quando o primeiro ponto do GPS chega.</div></div>';
       else if(visao === 'frenagem') html = htmlFrenagem(snap);
       else if(visao === 'ponto') html = htmlPontoIdeal(snap);
@@ -12402,7 +12505,7 @@ html,body{
     // 22/11 (Vision, Flávio: «não precisa comparar ela com a anterior [...] mais grossa, que é o dobro, que é só ela»): na Vision
     // só a passagem de AGORA, na largura toda da barra, e os números sem o da melhor — igual ao app (BarraFreadaView.soAgora).
     // A altura sai da caixa (na Vision a pista é mais alta que na Visão geral, como no app)
-    var soAgora = RAIZ.classList.contains('tv-visao-motor');
+    var soAgora = RAIZ.classList.contains('tv-com-piloto');   // Vision e Câmbio (26/11): a coluna do piloto, freada só de agora
     var k = escala() * (window.devicePixelRatio || 1), W = 48, H = wrap.offsetHeight || 319;
     if(FR.width !== Math.round(W * k) || FR.height !== Math.round(H * k)){ FR.width = Math.round(W * k); FR.height = Math.round(H * k); }
     var g = FR.getContext('2d'); g.setTransform(k, 0, 0, k, 0, 0); g.clearRect(0, 0, W, H);
@@ -12738,17 +12841,17 @@ html,body{
      a barra da freada acompanha (319 → 401,5) e só mostra a passagem de AGORA (desenharFreada, soAgora). Os mostradores ficam à
      direita da coluna (532 da base = 503 no quadro da visão, que é a base ÷ 1,05694). Classe tv-visao-motor: pintar() das visões. -->
 <style id="vision-piloto">
-  html.modo-tv.pv-arranjo.tv-fora-geral.tv-visao-motor [data-block-id="video"],
-  html.modo-tv.pv-arranjo.tv-fora-geral.tv-visao-motor .tv-nuvem,
-  html.modo-tv.pv-arranjo.tv-fora-geral.tv-visao-motor .aq-pos,
-  html.modo-tv.pv-arranjo.tv-fora-geral.tv-visao-motor [data-block-id="mapa"],
-  html.modo-tv.pv-arranjo.tv-fora-geral.tv-visao-motor .aq-freada,
-  html.modo-tv.pv-arranjo.tv-fora-geral.tv-visao-motor .aq-fnum{visibility:visible;translate:-145.6px -87.5px;}
-  html.modo-tv.pv-arranjo.tv-fora-geral.tv-visao-motor [data-block-id="mapa"]{height:413.5px!important;}
-  html.modo-tv.pv-arranjo.tv-fora-geral.tv-visao-motor .aq-freada,
-  html.modo-tv.pv-arranjo.tv-fora-geral.tv-visao-motor .aq-freada canvas{height:401.5px;}
+  html.modo-tv.pv-arranjo.tv-fora-geral.tv-com-piloto [data-block-id="video"],
+  html.modo-tv.pv-arranjo.tv-fora-geral.tv-com-piloto .tv-nuvem,
+  html.modo-tv.pv-arranjo.tv-fora-geral.tv-com-piloto .aq-pos,
+  html.modo-tv.pv-arranjo.tv-fora-geral.tv-com-piloto [data-block-id="mapa"],
+  html.modo-tv.pv-arranjo.tv-fora-geral.tv-com-piloto .aq-freada,
+  html.modo-tv.pv-arranjo.tv-fora-geral.tv-com-piloto .aq-fnum{visibility:visible;translate:-145.6px -87.5px;}
+  html.modo-tv.pv-arranjo.tv-fora-geral.tv-com-piloto [data-block-id="mapa"]{height:413.5px!important;}
+  html.modo-tv.pv-arranjo.tv-fora-geral.tv-com-piloto .aq-freada,
+  html.modo-tv.pv-arranjo.tv-fora-geral.tv-com-piloto .aq-freada canvas{height:401.5px;}
   /* a visão por cima do quadro deixa a coluna à mostra (fundo da página = o mesmo #02030A) e começa depois dela */
-  html.modo-tv.pv-arranjo.tv-fora-geral.tv-visao-motor .tv-visao{background:transparent;padding-left:503px;padding-right:26px;}
+  html.modo-tv.pv-arranjo.tv-fora-geral.tv-com-piloto .tv-visao{background:transparent;padding-left:503px;padding-right:26px;}
   /* mostradores mais estreitos (6 por linha em ~860); o nome em até 2 linhas */
   /* o desenho nasce com a largura do cartão (svgVision, VISION_W_COM_PILOTO) e a letra das pontas fica em 13; max-width só por folga */
   html.modo-tv.pv-arranjo.tv-visao-motor .tvv-vision svg{display:block;max-width:100%;height:auto;margin:0 auto;}
@@ -12791,6 +12894,55 @@ html,body{
   @keyframes tvvFaixa{from{background:rgba(40,10,14,.55);border-color:rgba(255,77,79,.25);}to{background:rgba(110,16,22,.75);border-color:rgba(255,92,94,.8);}}
   .tvv-riscos.com-risco{animation:tvvFaixa 1.6s ease-in-out infinite alternate;color:#FFE3E3;}
   .tvv-riscos .tvv-pulso{flex:0 0 9px;width:9px;height:9px;border-radius:50%;background:#FF4D4F;box-shadow:0 0 10px rgba(255,77,79,.95);}
+</style>
+<!-- CÂMBIO (26/11/2026 ~21h38, Flávio: «mantenha o gráfico do lado esquerdo [...] em cima do vídeo dele andando, e no resto da tela, no
+     mesmo padrão, no mesmo tamanho que você já tem nas outras telas, aí a gente coloca as informações do câmbio»). A coluna do piloto
+     vem do bloco «vision-piloto» (classe tv-com-piloto); aqui só o lado direito, no padrão da Vision premium: fundo escuro, hairlines,
+     ouro de acento e cor SÓ com significado — as três do envelope dele (verde < 90% do limite, amarelo 90–110%, vermelho > 110%). -->
+<style id="cambio">
+  /* o conta-giros nasce na largura do cartão (svgVision, VISION_W_COM_PILOTO) e o nome cabe em 2 linhas — como na Vision */
+  html.modo-tv.pv-arranjo.tv-visao-cambio .tvv-vision svg{display:block;max-width:100%;height:auto;margin:0 auto;}
+  html.modo-tv.pv-arranjo.tv-visao-cambio .tvv-vision .tvv-canal .tvv-rot{white-space:normal;line-height:1.25;height:2.5em;overflow:hidden;}
+  html.modo-tv.pv-arranjo.tv-visao-cambio .tvv-vision .tvv-canal .val{font-size:24px;margin-top:-4px;}
+  .tvc-cartoes{margin-top:12px;}
+  .tvc-cartoes .tvc-env{grid-column:span 4;text-align:left;}
+  html.modo-tv.pv-arranjo.tv-visao-cambio .tvc-cartoes .tvc-env svg{max-width:none;margin:2px 0 0;}
+  .tvc-marcha-n{font:200 76px/1 'JetBrains Mono','SF Mono',Menlo,monospace;color:#F5F0E0;margin:20px 0 16px;}
+  .tvc-faixa{display:flex;align-items:center;gap:12px;height:34px;margin-top:10px;padding:0 14px;border-radius:9px;
+    border:1px solid rgba(245,240,224,.06);background:rgba(10,13,22,.6);font-size:13px;color:rgba(245,240,224,.80);overflow:hidden;white-space:nowrap;}
+  .tvc-faixa b{flex:none;font-weight:600;letter-spacing:.1em;text-transform:uppercase;font-size:11.5px;color:rgba(245,240,224,.62);}
+  .tvc-faixa span{overflow:hidden;text-overflow:ellipsis;}
+  .tvc-faixa .tvc-pico{flex:none;margin-left:auto;font:400 14px 'JetBrains Mono','SF Mono',Menlo,monospace;}
+  .tvc-faixa .tvc-dot{flex:0 0 9px;width:9px;height:9px;border-radius:50%;background:rgba(245,240,224,.2);}
+  .tvc-faixa .tvv-calmo{color:rgba(245,240,224,.45);}
+  .tvc-faixa.c-verde{border-color:rgba(72,199,142,.35);}
+  .tvc-faixa.c-verde .tvc-dot{background:#48C78E;box-shadow:0 0 8px rgba(72,199,142,.7);}
+  .tvc-faixa.c-verde .tvc-pico{color:#7FE0B0;}
+  .tvc-faixa.c-amarelo{border-color:rgba(240,170,60,.55);background:rgba(60,40,10,.55);}
+  .tvc-faixa.c-amarelo .tvc-dot{background:#F0AA3C;box-shadow:0 0 8px rgba(240,170,60,.8);}
+  .tvc-faixa.c-amarelo .tvc-pico{color:#F7C774;}
+  .tvc-faixa.c-vermelho{border-color:rgba(255,92,94,.8);background:rgba(90,14,18,.72);color:#FFE3E3;}
+  .tvc-faixa.c-vermelho .tvc-dot{background:#FF4D4F;box-shadow:0 0 10px rgba(255,77,79,.95);}
+  .tvc-faixa.c-vermelho .tvc-pico{color:#FF8A8C;font-weight:600;}
+  .tvc-leg{display:flex;gap:18px;margin-top:2px;font-size:11.5px;color:rgba(245,240,224,.55);white-space:nowrap;}
+  .tvc-leg i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px;}
+  .tvc-leg b{font:400 13px 'JetBrains Mono','SF Mono',Menlo,monospace;color:#F5F0E0;margin-left:4px;}
+  .tvc-leg .c-verde i{background:#48C78E;} .tvc-leg .c-amarelo i{background:#F0AA3C;} .tvc-leg .c-vermelho i{background:#FF4D4F;}
+  .tvc-pior{margin-top:6px;font-size:12px;color:rgba(245,240,224,.55);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .tvc-pior b{font:500 13px 'JetBrains Mono','SF Mono',Menlo,monospace;}
+  .tvc-pior b.c-verde{color:#7FE0B0;} .tvc-pior b.c-amarelo{color:#F7C774;} .tvc-pior b.c-vermelho{color:#FF8A8C;}
+  .tvc-tabs{display:grid;grid-template-columns:1.12fr 1fr;gap:26px;margin-top:14px;}
+  .tvc-tab td{font-size:14px;padding:4px 0;}
+  .tvc-tab .tvc-onde{font:400 12.5px 'Helvetica Neue',sans-serif;color:rgba(245,240,224,.78);text-overflow:ellipsis;}
+  .tvc-chip{display:inline-block;min-width:40px;padding:2px 7px;border-radius:999px;text-align:center;font:500 12.5px 'JetBrains Mono','SF Mono',Menlo,monospace;
+    border:1px solid rgba(245,240,224,.12);color:rgba(245,240,224,.45);}
+  .tvc-chip.c-verde{background:rgba(72,199,142,.16);color:#7FE0B0;border-color:rgba(72,199,142,.4);}
+  .tvc-chip.c-amarelo{background:rgba(240,170,60,.16);color:#F7C774;border-color:rgba(240,170,60,.5);}
+  .tvc-chip.c-vermelho{background:rgba(255,77,79,.2);color:#FF8A8C;border-color:rgba(255,92,94,.7);}
+  .tvc-vv th, .tvc-vv td{text-align:center;} .tvc-vv th:first-child, .tvc-vv td.tvc-onde{text-align:left;}
+  .tvc-soma td{border-top:1px solid rgba(212,175,55,.24);}
+  .tvc-mini i{font-style:normal;font-size:11px;margin-left:4px;} .tvc-mini .c-amarelo{color:#F7C774;} .tvc-mini .c-vermelho{color:#FF8A8C;}
+  .tvc-nota{margin-top:10px;}
 </style>
 </body>
 </html>

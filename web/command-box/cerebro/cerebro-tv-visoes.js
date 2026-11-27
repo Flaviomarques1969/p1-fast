@@ -433,6 +433,10 @@ export function pacoteCambio(snap, cambio, motor, agoraMs) {
     pico: r.pico, picoTexto: r.pico == null ? '—' : nbr(r.pico, 0),
     pct: r.pct, pctTexto: r.pico == null ? '—' : pctNaTela(r.pico, L) + '%', cor: r.cor, frac: fracEscala(r.pico, esc),
     haS: num(agoraMs) != null && r.t != null ? r1((agoraMs - r.t) / 1000) : null,
+    // onde e o resumo prontos (as duas telas escrevem igual): antes da 1ª volta não há volta nem trecho — diz isso, sem «—» solto
+    ondeTexto: r.volta == null ? 'antes da 1ª volta' : [r.trecho, 'V' + r.volta].filter(Boolean).join(' · '),
+    resumo: [ordinal(r.de) + ' → ' + ordinal(r.para), r.volta == null ? 'antes da 1ª volta' : [r.trecho, 'V' + r.volta].filter(Boolean).join(' · '),
+      r.kmh == null ? null : nbr(r.kmh, 0) + ' km/h'].filter(Boolean).join(' · '),
   } : null;
   const reds = c.reducoes;
   const comCor = reds.filter((r) => r.cor);

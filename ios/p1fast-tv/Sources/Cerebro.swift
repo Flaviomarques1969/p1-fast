@@ -343,6 +343,8 @@ struct Visao: Decodable, Hashable {
     let id: String
     let nome: String
     let tecla: String
+    /// 26/11: a visão mostra à esquerda a coluna do piloto (VisionComPiloto) — marca do registro VISOES, nunca lista à mão aqui
+    let comPiloto: Bool?
 }
 
 /// Visão MOTOR — espelho do pacoteMotor() de cerebro-tv-visoes.js. Sem amostra do canal = canais com valor nil e o
@@ -385,6 +387,60 @@ struct Motor: Decodable {
     let riscos: [Risco]
     let emRisco: Bool
     let faixasNota: String
+}
+
+/// Visão CÂMBIO (26/11/2026, Flávio: «vamos criar uma aba câmbio, para a gente poder analisar o comportamento do câmbio ao longo
+/// das voltas») — espelho do pacoteCambio() de cerebro-tv-visoes.js; a conta da redução (pico depois de reduzir, % do limite, cor do
+/// envelope dele: verde < 90%, amarelo 90–110%, vermelho > 110%) mora em cambio-reducoes.js. A tela só desenha; sem amostra do
+/// canal = o aviso, nenhum número. Textos e frações vêm prontos (a TV do navegador escreve os MESMOS).
+struct Cambio: Decodable, Equatable {
+    struct Marcha: Decodable, Equatable { let valor: Double?; let neutro: Bool; let n: Int }
+    struct Faixa: Decodable, Equatable { let cor: String; let de: Double; let ate: Double; let texto: String }
+    struct Envelope: Decodable, Equatable {
+        let limite: Double; let limiteTexto: String; let verdeAte: Double; let amareloAte: Double
+        let escala: [Double]; let escalaTexto: [String]; let fracLimite: Double?; let faixas: [Faixa]; let nota: String
+    }
+    struct Contagem: Decodable, Equatable { let total: Int; let verde: Int; let amarelo: Int; let vermelho: Int }
+    struct Reducao: Decodable, Equatable {
+        let seq: Int; let volta: Int?; let voltaTexto: String; let trecho: String?; let de: Int; let para: Int; let marchaTexto: String
+        let kmh: Double?; let kmhTexto: String; let pico: Double?; let picoTexto: String; let pct: Double?; let pctTexto: String
+        let cor: String?; let frac: Double?; let haS: Double?; let ondeTexto: String; let resumo: String
+    }
+    struct Ponto: Decodable, Equatable { let frac: Double?; let cor: String; let ultima: Bool }
+    struct Pior: Decodable, Equatable { let picoTexto: String; let pctTexto: String; let cor: String }
+    struct VoltaVV: Decodable, Equatable {
+        let n: Int; let emCurso: Bool; let tempoS: Double?; let descarte: String?
+        let total: Int; let verde: Int; let amarelo: Int; let vermelho: Int
+        let pior: Pior?; let subidas: Int; let rpmSubida: Double?
+    }
+    struct Celula: Decodable, Equatable { let marcha: Int; let kmh: Double? }
+    struct CurvaVV: Decodable, Equatable { let i: Int; let nome: String; let marchas: [Celula?] }
+    struct VoltaAVolta: Decodable, Equatable { let voltas: [VoltaVV]; let curvas: [CurvaVV] }
+    struct Medindo: Decodable, Equatable { let marchaTexto: String }
+    let nome: String
+    let injecao: String
+    let temFonte: Bool
+    let temMarcha: Bool
+    /// última amostra há menos de 3 s (a régua da Telemetria): números acesos; parou = apagados
+    let vivo: Bool
+    let amostras: Int
+    let fonte: String?
+    let ultimaHaS: Double?
+    let cadenciaHz: Double?
+    let semFonteTexto: String?
+    let semMarchaTexto: String?
+    let cadenciaTexto: String?
+    let marcha: Marcha
+    /// o MESMO conta-giros da Vision (o canal 'rpm' do pacoteMotor)
+    let rpm: Motor.Canal?
+    let envelope: Envelope
+    let contagem: Contagem
+    let medindo: Medindo?
+    let ultima: Reducao?
+    let pior: Reducao?
+    let reducoes: [Reducao]
+    let pontos: [Ponto]
+    let voltaAVolta: VoltaAVolta
 }
 
 /// Visão SUSPENSÃO — espelho do pacoteSuspensao() de cerebro-tv-visoes.js (pancadas do G vertical, lugares que se
@@ -797,6 +853,9 @@ final class Cerebro {
     }
 
     func motor(agoraMs: Double) -> Motor? { decodificar(Motor.self, p1tv.invokeMethod("motor", withArguments: [agoraMs])) }
+
+    /// Visão CÂMBIO (26/11): o pacote pronto do cérebro (pacoteCambio).
+    func cambio(agoraMs: Double) -> Cambio? { decodificar(Cambio.self, p1tv.invokeMethod("cambio", withArguments: [agoraMs])) }
 
     func suspensao(agoraMs: Double) -> Suspensao? {
         decodificar(Suspensao.self, p1tv.invokeMethod("suspensao", withArguments: [agoraMs]))

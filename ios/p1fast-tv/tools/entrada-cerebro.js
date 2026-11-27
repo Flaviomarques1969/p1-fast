@@ -22,7 +22,7 @@ import { criarCerebroGpsTv, criarVigiaSessao, SENTIDO_BRASILIA } from '../../../
 import { linhaDoTrecho } from '../../../web/command-box/cerebro/trecho-dourado.js';
 import { criarSinalTv } from '../../../web/command-box/cerebro/cerebro-tv-sinal.js';
 import { VISOES, criarFreadasDaSessao, criarFrenagemDaSessao, criarPontoIdealDaSessao, pontoIdealDoDia, fontesDoPontoDoDia, criarLeitorMotor, pacoteMotor, pacoteSuspensao,
-  paginaDaSessao, pontoIdealDasPaginas }
+  paginaDaSessao, pontoIdealDasPaginas, criarLeitorCambio, pacoteCambio }
   from '../../../web/command-box/cerebro/cerebro-tv-visoes.js';
 // TELA ÚNICA DO PONTO IDEAL (11/11, Flávio: «na tv box está uma versão antiga totalmente desatualizada»): a visão Ponto ideal da
 // TV do navegador virou a «Curva inteira» (commit 192b9f20f) — a MESMA conta, feita com a mesma página e a mesma Frenagem que
@@ -74,6 +74,9 @@ export function matrizDoGiro(g) {
 }
 
 let cerebro = null, sinal = null, novo = null, freadasSessao = null, frenagemSessao = null, pontoSessao = null, leitorMotor = null, blocos = null, vigia = null;
+// CÂMBIO (26/11/2026): o leitor das reduções ouve as MESMAS amostras do motor (cambio-reducoes.js); volta, trecho e km/h saem do
+// último snapshot que o quadro já tirou (o mesmo papel do window.__tvGps.ultimo da TV do navegador) — nenhum snapshot a mais por amostra
+let leitorCambio = null, ultimoSnap = null;
 let leitorEq = null;   // EQUIPAMENTOS: amostras do canal que chegaram (o mesmo leitor da TV do navegador)
 // PONTO IDEAL (09/11 ~22h30, painel p1fast-frenagem-grafico-unico-2232): a casa criarPontoIdealDaSessao reaproveita a MESMA
 // casa da Frenagem (mesma página, mesmo pacote) — as duas portas nascem juntas, cada uma com a sua versão do contador único.
@@ -141,6 +144,7 @@ function reiniciar() {
   freadasSessao = criarFreadasDaSessao();
   ({ frenagem: frenagemSessao, ponto: pontoSessao } = casasDeFreada());
   leitorMotor = criarLeitorMotor();
+  leitorCambio = criarLeitorCambio(); ultimoSnap = null;
   leitorEq = criarLeitorEquipamentos();
   // a casa dos blocos nasce junto com o cérebro, como novoCerebro() da TV do navegador (mockup ~8835)
   blocos = criarCerebroTvBlocosGps();
@@ -155,6 +159,7 @@ function recomecarSessao() {
   freadasSessao = criarFreadasDaSessao();
   ({ frenagem: frenagemSessao, ponto: pontoSessao } = casasDeFreada());
   leitorMotor = criarLeitorMotor();
+  leitorCambio = criarLeitorCambio(); ultimoSnap = null;
   leitorEq.reiniciar();
   blocos = criarCerebroTvBlocosGps();
   // o plano do stint NÃO recomeça: a leitura (lerUltimoPlanoStint, a cada minuto) já diz «não é de hoje» pelo dia de Brasília
@@ -250,6 +255,7 @@ function mapaDe(s) {
 /** O que a tela da Apple TV desenha agora (etapa 1). Tudo sai do pacote do cérebro e do selo. */
 function quadro(agoraMs) {
   const s = cerebro.snapshot(agoraMs);
+  ultimoSnap = s;   // CÂMBIO: onde o carro está quando a próxima amostra do motor chegar
   const e = sinal.estado(agoraMs);
   return quadroDe(s, { codigo: e.codigo, texto: e.texto, sats: num(e.sats) });
 }
@@ -290,7 +296,7 @@ function fonteDoReplay() {
   if (!rp) { doReplay = null; return null; }
   if (!doReplay || doReplay.geracao !== rp.geracao) {
     doReplay = { geracao: rp.geracao, blocos: criarCerebroTvBlocosGps(), freadas: criarFreadasDaSessao(),
-      ...casasDeFreada(), leitor: criarLeitorMotor() };
+      ...casasDeFreada(), leitor: criarLeitorMotor(), cambio: criarLeitorCambio() };
   }
   return { rp, cerebro: rp.replay.cerebro(), t: rp.replay.tCerebro(), ...doReplay };
 }
@@ -381,10 +387,13 @@ globalThis.P1TV = {
     let s;
     try { s = JSON.parse(payloadJson); } catch { return false; }
     leitorEq.amostra(s, agoraMs);
+    leitorCambio.amostra(s, agoraMs, ultimoSnap);
     return leitorMotor.amostra(s, agoraMs);
   },
   /** Visão MOTOR em texto JSON (pacoteMotor de cerebro-tv-visoes.js). */
   motor(agoraMs) { return JSON.stringify(pacoteMotor(cerebro.snapshot(agoraMs), leitorMotor.estado(), agoraMs)); },
+  /** Visão CÂMBIO em texto JSON (pacoteCambio de cerebro-tv-visoes.js; a conta da redução em cambio-reducoes.js). */
+  cambio(agoraMs) { return JSON.stringify(pacoteCambio(cerebro.snapshot(agoraMs), leitorCambio.estado(agoraMs), leitorMotor.estado(), agoraMs)); },
   /** Visão EQUIPAMENTOS em texto JSON (pacoteEquipamentos de cerebro-tv-equipamentos.js). videoJson = { codigo, texto }
    *  do selo do vídeo da Apple TV (estadoVideo de video-tv.js, a mesma casa da TV do navegador) ou "null". */
   equipamentos(agoraMs, videoJson) {
@@ -511,7 +520,7 @@ globalThis.P1TV = {
     return rp ? JSON.stringify({ rotuloCurto: rp.rotuloCurto, rotuloComp: rp.rotuloComp, principal: rp.principal, comp: rp.comp, geracao: rp.geracao }) : 'null';
   },
   /** Um quadro do replay: avança dtMs e devolve, sobre UM snapshot, a barra e o que `quais` pedir
-   *  ('quadro,posicao,blocos,mapa,freadas,frenagem=<versão>,ponto=<versão>,motor,suspensao' — os MESMOS formatos das portas do ao vivo).
+   *  ('quadro,posicao,blocos,mapa,freadas,frenagem=<versão>,ponto=<versão>,motor,cambio,suspensao' — os MESMOS formatos das portas do ao vivo).
    *  "null" = sem replay. */
   replayTique(dtMs, quais) {
     const r = arquivo.tique(dtMs);
@@ -547,6 +556,8 @@ globalThis.P1TV = {
       out.ponto = f.ponto.ler(si ? si.cerebro : f.cerebro, si ? si.snap : s, pi.includes('=') ? Number(pi.split('=')[1]) : null);
     }
     if (q.includes('motor')) out.motor = pacoteMotor(s, f.leitor.estado(), f.t);
+    // CÂMBIO no replay: como a Vision, o canal do motor não toca no replay — o pacote diz que não há amostra (nunca número inventado)
+    if (q.includes('cambio')) out.cambio = pacoteCambio(s, f.cambio.estado(f.t), f.leitor.estado(), f.t);
     if (q.includes('suspensao')) out.suspensao = pacoteSuspensao(s);
     // EQUIPAMENTOS no replay: o status da gravação que está tocando (o canal do motor não toca no replay; vídeo gravado o
     // app da Apple TV não toca — a câmera diz «sem vídeo neste replay»), como a TV do navegador

@@ -806,3 +806,36 @@ Ponto de parada 22/11 19h35: RETOMAR 1122-1935 (passe /Users/imac/.claude/retoma
 - Passe × conferido agora: HEAD f53b10835 na branch claude/tv-box-aovivo-e2-20261027, só esta ficha modificada ✔; nenhuma reserva de
   outra janela na worktree ✔ (territorio.sh listar); nenhum código escrito ✔. Território p1fast-cambio-1126 reservado (worktree inteira).
 - Segue: ler a Vision (b251c2707, a920bbd14), CONTRATO_DADOS, motor-faixas.js e a conta de «trocas prováveis»; conta da redução no cérebro.
+- 26/11 ~22h3x ESCRITO (sem commit): casa nova web/command-box/cerebro/cambio-reducoes.js (envelope dele com o limite de motor-faixas.js,
+  detector: redução abre na 1ª leitura da marcha menor, pico só na marcha nova até 800 ms, fecha com neutro/borboleta ≥ 30%/queda+subida/
+  outra marcha, < 20 km/h não conta; subida = última leitura da marcha de antes; marcha na mínima de cada curva por volta);
+  cerebro-tv-visoes.js: VISOES + «Câmbio» tecla 7 e marca comPiloto (motor e cambio), visaoComPiloto, pacoteCambio;
+  tools/emissor-cambio-teste.mjs (gravação real 31/10 + rotação/marcha calculadas pelo F17; só aceita canal cockpit-bubi-dev-*,
+  o canal do carro é recusado); tests/node-smoke-tv-cambio.mjs 56/56 (42/42 reduções do roteiro com pico exato; mutantes reprovam).
+- ACHADO que vai para ele: o notebook publica o motor a 5 leituras/s (LivePublisher.cs PublishHz=5); a FT470 manda a 100/s →
+  o pico lido na TV pode ser menor que o real; a tela diz isso. Para o monitor do piloto a conta roda no notebook a 100/s.
+- 1 erro de verdade achado e corrigido na própria obra: subida pegava a maior rotação da janela (7.011) em vez da última (6.854).
+- 26/11 ~23h ESTADO (sem commit; árvore com mudanças): TV WEB PRONTA e vista no meu controle (foto scratchpad fa69f484…/cambio-1.png:
+  coluna do piloto + cartões marcha/conta-giros/envelope + tabelas; resumo «antes da 1ª volta» corrigido depois da foto).
+  Catracas: tv-cambio 58/58 · tv-visoes 191/0 (régua atualizada: 7 abas, classe tv-com-piloto, controles mantidos) ·
+  provar-cerebro 112/112 (porta cambio do app = módulo da TV web). cerebro-tv.js reempacotado (impressão 1390ff5277500aec).
+  APP: escrito, NÃO compilado — Cerebro.swift (Visao.comPiloto, struct Cambio, func cambio), ArquivoReplay.swift (TiqueReplay.cambio),
+  ModeloTV.swift (cambio, comColuna pela marca do registro, lerVisao/replay), TelaVisoes.swift (case "cambio"), TelaCambio.swift NOVO.
+  Cópias de antes: .claude-exec/obra-cambio-20261126/_versoes/.
+- PRÓXIMO: (1) xcodegen --spec ios/p1fast-tv/project.yml (arquivo novo TelaCambio.swift) e compilar no simulador; consertar o que o
+  compilador acusar; (2) catraca tv-visoes 3c: régua do app ainda casa «visao == "motor"» no ModeloTV → atualizar para comColuna
+  (+ controle) e conferir «case "cambio" … comColunaDoPiloto»; (3) foto do simulador com o canal de teste; (4) npm run smoke:arquitetura,
+  smoke:tv-app, CONTRATO_DADOS.md (linha da casa cambio-reducoes.js) + CASAS do smoke de arquitetura + tv-cambio no package.json;
+  (5) commit; Release de cópia limpa + devicectl na Apple TV «-- -canal cockpit-bubi-dev-simula -visao cambio»; abrir a TV web na aba
+  dele (http://127.0.0.1:5207/_design-reference/mockup-command-box-vista-piloto.html?tv=1&canal=cockpit-bubi-dev-simula&visao=cambio);
+  (6) depois: sinal da redução no monitor do piloto (ler docs/COCKPIT_FONTE_DA_VERDADE.md; conta a 100/s no notebook).
+- EM 2º PLANO nesta hora: servidor da TV web 127.0.0.1:5207 (servidor-replay.mjs) e emissor de teste no canal de DEV
+  cockpit-bubi-dev-simula (40 min a partir de ~22h55, para sozinho).
+Ponto de parada 26/11 ~23h: RETOMAR 1126-2209 (passe /Users/imac/.claude/retomadas/20261126-2209-cambio.md): TV web pronta e provada; app escrito, falta xcodegen + compilar + instalar; nada commitado.
+
+### RETOMADA 1126-2209 (26/11 22h11, conversa nova depois do /clear)
+- Passe × conferido agora: território p1fast-cambio-1126 desta janela (ttys003) ✔; árvore com as mudanças da obra, sem commit ✔
+  (13 modificados + TelaCambio.swift e obra-cambio-20261126/ novos; HEAD 5de3f5f05 = auto-save 21:57:24 por cima de f53b10835);
+  servidor 5207 responde 200 ✔; emissor de teste vivo (pid 14879, iniciado 22:01, 40 min → para ~22:41).
+- Correção de hora: as anotações «~23h» e «emissor desde ~22h55» da conversa anterior estavam adiantadas; o relógio marca 22:11.
+- Segue do PRÓXIMO (1): xcodegen + compilar no simulador.

@@ -21,6 +21,7 @@
 		6408E0E51888EDFD02169D5A /* ModeloTV.swift in Sources */ = {isa = PBXBuildFile; fileRef = 624CDBAF4995126AB553740B /* ModeloTV.swift */; };
 		675EFAB293852D3277E13D73 /* P1FastTVApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 17FC6A6D4D9E991AB8FF4C95 /* P1FastTVApp.swift */; };
 		6924D6C8F271D0A2787FDDB9 /* CurvaDaPista.swift in Sources */ = {isa = PBXBuildFile; fileRef = E58276D9686E4FC54BDDC014 /* CurvaDaPista.swift */; };
+		6C4E1F2213264CFCAEC48FE5 /* TelaCambio.swift in Sources */ = {isa = PBXBuildFile; fileRef = 323F6452C5518BE7BF659A12 /* TelaCambio.swift */; };
 		720A27759F9A6E6C9AB0DF7F /* Supabase in Frameworks */ = {isa = PBXBuildFile; productRef = A9422530F570C6CE3CD75BAD /* Supabase */; };
 		7B811E97DF5C841F9B77076E /* cerebro-tv.js in Resources */ = {isa = PBXBuildFile; fileRef = A769753389890601F011E411 /* cerebro-tv.js */; };
 		80E9FFB0D28D694A90EB1D76 /* VideoAoVivo.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4294F5C2EBF7B043AB29EACF /* VideoAoVivo.swift */; };
@@ -31,6 +32,7 @@
 		A6A41BA462B175262622ECFB /* TelaTV.swift in Sources */ = {isa = PBXBuildFile; fileRef = CA34F6E67962C1CA2AE813BB /* TelaTV.swift */; };
 		C2747273ACE423B00BCF0A92 /* carro-traseira.png in Resources */ = {isa = PBXBuildFile; fileRef = 29145F43DBF0963D5FECCF9B /* carro-traseira.png */; };
 		C4CB0EF23FDE93183591A865 /* TelaGeral.swift in Sources */ = {isa = PBXBuildFile; fileRef = 11C2BE0DDCCA552706C34155 /* TelaGeral.swift */; };
+		C7B229F9A5FF581C99C9D295 /* MedidorDesempenho.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3A6A8F054B03233388D4808D /* MedidorDesempenho.swift */; };
 		CC889C880EBC6F1C102A1BFE /* TelaVisoes.swift in Sources */ = {isa = PBXBuildFile; fileRef = F60BBBE7C114200217335D8A /* TelaVisoes.swift */; };
 		D3D8A1F88E7991B0FF2F4BFF /* ArquivoReplay.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1223B6BD4DDF6DD98C01632A /* ArquivoReplay.swift */; };
 		D54A53B9141F01834F35DF55 /* SeguidorSuave.swift in Sources */ = {isa = PBXBuildFile; fileRef = C8CD8BE4A940C6E2D03B8337 /* SeguidorSuave.swift */; };
@@ -48,6 +50,8 @@
 		17FC6A6D4D9E991AB8FF4C95 /* P1FastTVApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = P1FastTVApp.swift; sourceTree = "<group>"; };
 		1D0A3DD81DDA7512B0990D2A /* layout-ponto-ideal.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = "layout-ponto-ideal.json"; sourceTree = "<group>"; };
 		29145F43DBF0963D5FECCF9B /* carro-traseira.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "carro-traseira.png"; sourceTree = "<group>"; };
+		323F6452C5518BE7BF659A12 /* TelaCambio.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TelaCambio.swift; sourceTree = "<group>"; };
+		3A6A8F054B03233388D4808D /* MedidorDesempenho.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MedidorDesempenho.swift; sourceTree = "<group>"; };
 		4294F5C2EBF7B043AB29EACF /* VideoAoVivo.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VideoAoVivo.swift; sourceTree = "<group>"; };
 		4BE63EFC19C71A66161B0535 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		624CDBAF4995126AB553740B /* ModeloTV.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ModeloTV.swift; sourceTree = "<group>"; };
@@ -159,8 +163,10 @@
 				CF9725CE8AE4823B7E91D61F /* Cerebro.swift */,
 				E58276D9686E4FC54BDDC014 /* CurvaDaPista.swift */,
 				EB35323964D7D3A3E764C841 /* CurvaInteira.swift */,
+				3A6A8F054B03233388D4808D /* MedidorDesempenho.swift */,
 				624CDBAF4995126AB553740B /* ModeloTV.swift */,
 				C8CD8BE4A940C6E2D03B8337 /* SeguidorSuave.swift */,
+				323F6452C5518BE7BF659A12 /* TelaCambio.swift */,
 				73F8F926EBF94E93FCF28B00 /* TelaEquipamentos.swift */,
 				74EBAF263D1291D2E1F1B61F /* TelaFreadas.swift */,
 				E8C8728E6858E736145D2416 /* TelaFrenagem.swift */,
@@ -276,9 +282,11 @@
 				3311AB66E970F2454C9A28F5 /* Cerebro.swift in Sources */,
 				6924D6C8F271D0A2787FDDB9 /* CurvaDaPista.swift in Sources */,
 				EFCF3DA0D1F708B0CCA17FA7 /* CurvaInteira.swift in Sources */,
+				C7B229F9A5FF581C99C9D295 /* MedidorDesempenho.swift in Sources */,
 				6408E0E51888EDFD02169D5A /* ModeloTV.swift in Sources */,
 				675EFAB293852D3277E13D73 /* P1FastTVApp.swift in Sources */,
 				D54A53B9141F01834F35DF55 /* SeguidorSuave.swift in Sources */,
+				6C4E1F2213264CFCAEC48FE5 /* TelaCambio.swift in Sources */,
 				3E1727F108640B3D1C3C2A47 /* TelaEquipamentos.swift in Sources */,
 				F2BCBAF217064712727572E6 /* TelaFreadas.swift in Sources */,
 				37D09B472E731FDFDB3F892C /* TelaFrenagem.swift in Sources */,

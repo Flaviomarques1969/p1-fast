@@ -31,19 +31,21 @@ const t = (nome, cond, extra) => { if (cond) { ok++; console.log('  ok ', nome);
 console.log('1. botões das visões');
 // 09/11 ~22h30 (painel p1fast-frenagem-grafico-unico-2232): «Ponto ideal» entra logo depois da Frenagem, tecla 3
 // 21/11/2026: «Equipamentos» (o Celta em 3D com o status de cada equipamento) entra por último, tecla 6
-t('6 visões na ordem geral · frenagem · ponto ideal · motor · suspensão · equipamentos', VISOES.map(v => v.id).join(',') === 'geral,frenagem,ponto,motor,suspensao,equipamentos', VISOES.map(v => v.id));
-t('teclas 1-6 na mesma ordem', VISOES.map(v => v.tecla).join('') === '123456');
+// 26/11/2026 ~21h38 (Flávio: «vamos criar uma aba câmbio»): «Câmbio» entra por último, tecla 7 (tests/node-smoke-tv-cambio.mjs)
+t('7 visões na ordem geral · frenagem · ponto ideal · motor · suspensão · equipamentos · câmbio', VISOES.map(v => v.id).join(',') === 'geral,frenagem,ponto,motor,suspensao,equipamentos,cambio', VISOES.map(v => v.id));
+t('teclas 1-7 na mesma ordem', VISOES.map(v => v.tecla).join('') === '1234567');
 // 22/11 (Flávio: «a aba equipamentos passa a chamar de telemetria»): só o nome muda; id e tecla 6 ficam
 // 22/11 (Flávio: «a aba Vision, que é a visão dos dados da FuelTech 470 na tela»): o botão do motor se chama «Vision»; id e tecla 4 ficam
 // 22/11 ~18h3x (Flávio: «no nome da aba nova, você botou Vision, bota FT470, espaço, Vision»): o botão é «FT470 Vision»
-t('nomes dos botões', VISOES.map(v => v.nome).join('|') === 'Visão geral|Frenagem|Ponto ideal|FT470 Vision|Suspensão|Telemetria', VISOES.map(v => v.nome));
+t('nomes dos botões', VISOES.map(v => v.nome).join('|') === 'Visão geral|Frenagem|Ponto ideal|FT470 Vision|Suspensão|Telemetria|Câmbio', VISOES.map(v => v.nome));
 t('lista congelada (tela não muda a ordem)', Object.isFrozen(VISOES) && VISOES.every(Object.isFrozen));
 t('visaoDe: id válido passa', visaoDe('frenagem') === 'frenagem' && visaoDe('ponto') === 'ponto' && visaoDe('suspensao') === 'suspensao');
 t('visaoDe: lixo, vazio, maiúscula → visão geral', visaoDe('xyz') === 'geral' && visaoDe(undefined) === 'geral' && visaoDe('') === 'geral' && visaoDe('Frenagem') === 'geral');
 t('seta para baixo: geral → frenagem → ponto ideal → motor → suspensão', visaoVizinha('geral', 1) === 'frenagem' && visaoVizinha('frenagem', 1) === 'ponto' && visaoVizinha('ponto', 1) === 'motor' && visaoVizinha('motor', 1) === 'suspensao');
 t('seta para cima: suspensão → motor', visaoVizinha('suspensao', -1) === 'motor');
 t('seta para baixo: suspensão → equipamentos', visaoVizinha('suspensao', 1) === 'equipamentos');
-t('não dá a volta nas pontas', visaoVizinha('equipamentos', 1) === 'equipamentos' && visaoVizinha('geral', -1) === 'geral');
+t('seta para baixo: equipamentos → câmbio', visaoVizinha('equipamentos', 1) === 'cambio');
+t('não dá a volta nas pontas', visaoVizinha('cambio', 1) === 'cambio' && visaoVizinha('geral', -1) === 'geral');
 t('seta a partir de id inválido parte da visão geral', visaoVizinha('lixo', 1) === 'frenagem');
 
 // ── a gravação de 31/10 no formato do canal (o mesmo do emissor de teste e do notebook: + gVert, giroZ) ──
@@ -240,9 +242,10 @@ t('transmitindo: última amostra há menos de SEM_AMOSTRA_MS (régua da Telemetr
   t('controle: o quadro de antes da folga da vírgula (+ 14 em vez de + 23) reprova', !cabeWeb(tvWebV.replace('ALT = Math.round(cy + R / 2 + 23)', 'ALT = Math.round(cy + R / 2 + 14)')).ok);
   t('controle: letra 9 nas pontas reprova', !cabeWeb(tvWebV.replace(/(f1\(e0\[1\] \+ \d+\) \+ '" text-anchor="middle" font-size=")13/g, '$19')).ok);
   t('controle: raio sem a folga do rótulo (R = W/2 − 4) reprova no cartão estreito', !cabeWeb(tvWebV.replace('Math.round((W / 2 - 20) / 0.866)', 'Math.round(W / 2 - 4)')).ok);
-  const semGps = (h) => /if\(visao === 'motor'\) html = htmlMotor\(snap\);\s*else if\(!snap && visao !== 'ponto'\)/.test(h);
-  t('TV web: a Vision desenha sem esperar o GPS (como o app)', semGps(tvWebV));
-  t('controle: a ordem de antes (espera o GPS) reprova', !semGps(tvWebV.replace("if(visao === 'motor') html = htmlMotor(snap);\n      else if(!snap && visao !== 'ponto')", "if(!snap && visao !== 'ponto')")));
+  // 26/11 (Câmbio): a aba Câmbio também sai da amostra do motor, sem esperar o GPS — a linha dela fica entre as duas
+  const semGps = (h) => /if\(visao === 'motor'\) html = htmlMotor\(snap\);\s*else if\(visao === 'cambio'\) html = htmlCambio\(snap\);[^\n]*\n\s*else if\(!snap && visao !== 'ponto'\)/.test(h);
+  t('TV web: a Vision e o Câmbio desenham sem esperar o GPS (como o app)', semGps(tvWebV));
+  t('controle: a ordem de antes (espera o GPS) reprova', !semGps(tvWebV.replace("if(visao === 'motor') html = htmlMotor(snap);", "if(false) html = htmlMotor(snap);")));
   // milhar: as funções da TV web rodadas de verdade (extraídas da página)
   const fn = (nome) => { const i = tvWebV.indexOf('function ' + nome + '('); let d = 0, j = tvWebV.indexOf('{', i); for (; j < tvWebV.length; j++) { if (tvWebV[j] === '{') d++; else if (tvWebV[j] === '}' && --d === 0) break; } return tvWebV.slice(i, j + 1); };
   const { numBR: nB, numMilBR: nM } = new Function(fn('numBR') + fn('numMilBR') + 'return { numBR, numMilBR };')();
@@ -282,11 +285,18 @@ console.log('3c. Vision com o piloto à esquerda (coluna da Visão geral, freada
   t('app: a coluna tem as medidas da Visão geral (largura, vídeo, carrinho)', med('largura') === LARG && med('alturaVideo') === +vid[4] && med('alturaCarrinho') === +carr[2],
     { largura: med('largura'), video: med('alturaVideo'), carrinho: med('alturaCarrinho'), geral: [LARG, +vid[4], +carr[2]] });
   t('app: a Vision usa a coluna (TelaVisoes) e os mostradores seguem .equatable()', /case "motor": TelaMotor\(motor: modelo\.motor\)\.equatable\(\)[^\n]*\.comColunaDoPiloto\(modelo\)/.test(visoesSw));
-  // o modelo calcula posição, blocos e mapa também na Vision (ao vivo e no replay) — sem isso a coluna fica parada
-  const calcula = (sw) => /if visao == "geral" \|\| visao == "motor" \{\s*(?:\/\/[^\n]*\n\s*)*let p = c\.posicao\(agoraMs: agora\)/.test(sw)
-    && /if \(visao == "geral" \|\| visao == "motor"\) && \(n % 5 == 0 \|\| n % 5 == 2 \|\| pedirVisaoJa\) \{ quais \+= \["blocos", "mapa"\] \}/.test(sw);
-  t('app: o modelo calcula posição, blocos e mapa na Vision (ao vivo e replay)', calcula(modeloSw));
-  t('controle: o modelo de antes (só na Visão geral) reprova', !calcula(modeloSw.replace('if visao == "geral" || visao == "motor" {', 'if visao == "geral" {')));
+  // 26/11 (Câmbio, Flávio: «mantenha o gráfico do lado esquerdo [...] em cima do vídeo dele andando»): a aba Câmbio usa a MESMA
+  //    coluna; quem diz que a visão tem coluna é a marca comPiloto do registro VISOES do cérebro (Vision e Câmbio), nunca nome no app
+  t('app: o Câmbio usa a coluna (TelaVisoes) e segue .equatable()', /case "cambio": TelaCambio\(cambio: modelo\.cambio\)\.equatable\(\)[^\n]*\.comColunaDoPiloto\(modelo\)/.test(visoesSw));
+  const cerebroSw = ler('ios/p1fast-tv/Sources/Cerebro.swift');
+  const pelaMarca = (sw) => /var comColuna: Bool \{ visoes\.first\(where: \{ \$0\.id == visao \}\)\?\.comPiloto == true \}/.test(sw);
+  t('app: «tem coluna» sai da marca comPiloto do registro do cérebro', pelaMarca(modeloSw) && /struct Visao: Decodable, Hashable \{[^}]*let comPiloto: Bool\?/.test(cerebroSw));
+  t('controle: «tem coluna» por nome de visão escrito no app reprova', !pelaMarca(modeloSw.replace('?.comPiloto == true }', '?.id == "motor" }')));
+  // o modelo calcula posição, blocos e mapa também nas visões com coluna (ao vivo e no replay) — sem isso a coluna fica parada
+  const calcula = (sw) => /if visao == "geral" \|\| comColuna \{\s*(?:\/\/[^\n]*\n\s*)*let p = c\.posicao\(agoraMs: agora\)/.test(sw)
+    && /if \(visao == "geral" \|\| comColuna\) && \(n % 5 == 0 \|\| n % 5 == 2 \|\| pedirVisaoJa\) \{ quais \+= \["blocos", "mapa"\] \}/.test(sw);
+  t('app: o modelo calcula posição, blocos e mapa nas visões com coluna (ao vivo e replay)', calcula(modeloSw));
+  t('controle: o modelo de antes (só na Visão geral) reprova', !calcula(modeloSw.replace('if visao == "geral" || comColuna {', 'if visao == "geral" {')));
   // freada só de agora no app: sem a faixa verde e sem a passagem da melhor; agora começa no 0; números sem o da melhor
   const soAgoraApp = (sw) => /let agoraX = soAgora \? 0 : melhorL \+ folga/.test(sw) && /if !soAgora \{\s*ctx\.fill\(Path\(roundedRect: CGRect\(x: melhorX/.test(sw)
     && /if !soAgora \{ passagem\(b\?\.melhor/.test(sw) && /if !soAgora \{ Text\(numero\(melhor\)\)/.test(sw)
@@ -305,7 +315,8 @@ console.log('3c. Vision com o piloto à esquerda (coluna da Visão geral, freada
     ['[data-block-id="video"]', '.tv-nuvem', '.aq-pos', '[data-block-id="mapa"]', '.aq-freada', '.aq-fnum'].every((x) => pecasWeb.includes(x))
     && !pecasWeb.includes('.tv-forca-num') && !pecasWeb.includes('.tv-faixa'), pecasWeb);
   const bloco = (h) => { const i = h.indexOf('<style id="vision-piloto">'); return i < 0 ? '' : h.slice(i, h.indexOf('</style>', i)); };
-  const PFX = 'html.modo-tv.pv-arranjo.tv-fora-geral.tv-visao-motor ';
+  // 26/11 (Câmbio): a coluna vale para toda visão marcada comPiloto no registro (Vision e Câmbio) — classe tv-com-piloto
+  const PFX = 'html.modo-tv.pv-arranjo.tv-fora-geral.tv-com-piloto ';
   const colunaWeb = (h) => {
     const b = bloco(h), m = b.match(/\{visibility:visible;translate:(-?[\d.]+)px (-?[\d.]+)px;\}/) || [];
     // só os seletores da regra que mostra (a da altura também cita a barra da freada)
@@ -322,9 +333,10 @@ console.log('3c. Vision com o piloto à esquerda (coluna da Visão geral, freada
   const mMapa = +((bloco(web).match(/\[data-block-id="mapa"\]\{height:([\d.]+)px!important;\}/) || [])[1]);
   const mFreada = +((bloco(web).match(/\.aq-freada canvas\{height:([\d.]+)px;\}/) || [])[1]);
   t('TV web: pista com a altura que sobra (a do app) e a barra da freada acompanhando', mMapa === hMapa && mFreada === hMapa - 12, { mMapa, mFreada, hMapa });
-  const liga = (h) => /raiz\.classList\.toggle\('tv-visao-motor', visao === 'motor'\);/.test(h);
-  t('TV web: a classe da Vision liga e desliga com a visão', liga(web));
-  t('controle: sem a classe a coluna nunca aparece (régua reprova)', !liga(web.replace("raiz.classList.toggle('tv-visao-motor', visao === 'motor');", '')));
+  const liga = (h) => /raiz\.classList\.toggle\('tv-com-piloto', visaoComPiloto\(visao\)\);/.test(h) && /import \{[^}]*\bvisaoComPiloto\b[^}]*\}\s*from '\/web\/command-box\/cerebro\/cerebro-tv-visoes\.js'/.test(h);
+  t('TV web: a classe da coluna liga e desliga pela marca comPiloto do registro (Vision e Câmbio)', liga(web));
+  t('controle: sem a classe a coluna nunca aparece (régua reprova)', !liga(web.replace("raiz.classList.toggle('tv-com-piloto', visaoComPiloto(visao));", '')));
+  t('controle: classe ligada por lista à mão (só a Vision) reprova', !liga(web.replace("raiz.classList.toggle('tv-com-piloto', visaoComPiloto(visao));", "raiz.classList.toggle('tv-com-piloto', visao === 'motor');")));
 
   // freada «só de agora» na web: a função de VERDADE (desenharFreada) num canvas de mentira que grava o que foi pintado
   const fnD = (h, nome) => { const i = h.indexOf('function ' + nome + '('); let d = 0, j = h.indexOf('{', i); for (; j < h.length; j++) { if (h[j] === '{') d++; else if (h[j] === '}' && --d === 0) break; } return h.slice(i, j + 1); };
@@ -337,7 +349,7 @@ console.log('3c. Vision com o piloto à esquerda (coluna da Visão geral, freada
     const canvas = { width: 0, height: 0, getContext: () => ctx };
     const wrap = { offsetHeight: naVision ? 401.5 : 319, appendChild() {} };
     const doc = { createElement: () => canvas };
-    const RAIZ = { classList: { contains: (c) => c === 'tv-visao-motor' && naVision } };
+    const RAIZ = { classList: { contains: (c) => c === 'tv-com-piloto' && naVision } };
     const trilha = [{ a: 80, g: -1.2 }, { a: 60, g: -1.2 }, { a: 40, g: -0.6 }];
     const pass = { ok: true, freou: true, freando: false, trilha, pisouAntesM: 90, soltouAntesM: 30, distanciaM: 55, kmhPisou: 151 };
     const b = { escalaM: 300, curva: { nome: 'Curva 1' }, agora: pass, melhor: { ...pass, pisouAntesM: 70, distanciaM: 48, kmhPisou: 155 } };
@@ -355,7 +367,7 @@ console.log('3c. Vision com o piloto à esquerda (coluna da Visão geral, freada
   t('TV web, Vision: a barra tem a altura da caixa (pista mais alta)', rv.alturaCanvas === Math.round(401.5), rv.alturaCanvas);
   t('controle: na Visão geral a mesma função ainda compara (faixa verde, freio cheio = metade, número da melhor)',
     rg.verde === 1 && rg.fundo.length === 1 && rg.fundo[0][0] > 20 && rg.freioMaior === 22.5 && rg.melhorNoNumero && rg.alturaCanvas === 319, rg);
-  const rm = rodarFreada(web.replace("var soAgora = RAIZ.classList.contains('tv-visao-motor');", 'var soAgora = false;'), true);
+  const rm = rodarFreada(web.replace("var soAgora = RAIZ.classList.contains('tv-com-piloto');", 'var soAgora = false;'), true);
   t('controle: a barra de antes (sem soAgora) reprova na Vision', !(rm.verde === 0 && rm.freioMaior === 48 && !rm.melhorNoNumero), rm);
 }
 

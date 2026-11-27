@@ -69,8 +69,13 @@ final class ModeloTV: ObservableObject {
     /// VISÕES (07/11): botões da coluna da direita (lista do cérebro) e a visão aberta agora.
     @Published private(set) var visoes: [Visao] = []
     @Published private(set) var visao: String = "geral"
+    /// 26/11: a visão aberta mostra a coluna do piloto à esquerda? Pela marca comPiloto do registro VISOES do cérebro (Vision e
+    /// Câmbio) — a mesma que liga a classe tv-com-piloto na TV do navegador; nenhuma lista de visões escrita aqui.
+    var comColuna: Bool { visoes.first(where: { $0.id == visao })?.comPiloto == true }
     /// Visões MOTOR e SUSPENSÃO: pedidas ao cérebro 2× por segundo, só enquanto a visão está aberta.
     @Published private(set) var motor: Motor?
+    /// Visão CÂMBIO (26/11): pedida ao cérebro como a Vision, só enquanto a visão está aberta.
+    @Published private(set) var cambio: Cambio?
     @Published private(set) var suspensao: Suspensao?
     /// Visão EQUIPAMENTOS (21/11): o status dos 15 equipamentos, 5 vezes por segundo enquanto a visão está aberta (o desenho 3D
     /// gira as rodas e anda o ponto da força G só quando o ponto do GPS anda — tPonto —, então precisa de compasso curto).
@@ -214,7 +219,8 @@ final class ModeloTV: ObservableObject {
                 freadas = c.freadas(agoraMs: agora)
             }
             // 22/11 (Vision com o piloto à esquerda): a Vision mostra a mesma coluna da Visão geral (vídeo, carrinho, pista)
-            if visao == "geral" || visao == "motor" {
+            // 26/11 (Câmbio): toda visão marcada comPiloto no registro do cérebro (Vision e Câmbio) — comColuna
+            if visao == "geral" || comColuna {
                 let p = c.posicao(agoraMs: agora)
                 if p != posicao { posicao = p }
                 if tiques % 5 == 0 || tiques % 5 == 2 { lerGeral(c) }
@@ -254,6 +260,7 @@ final class ModeloTV: ObservableObject {
         guard let c = cerebro else { return }
         switch visao {
         case "motor": let m = c.motor(agoraMs: ModeloTV.agoraMs); if m != motor { motor = m }
+        case "cambio": let x = c.cambio(agoraMs: ModeloTV.agoraMs); if x != cambio { cambio = x }
         case "suspensao": let s = c.suspensao(agoraMs: ModeloTV.agoraMs); if s != suspensao { suspensao = s }
         case "equipamentos": lerEquipamentos(c)
         // TROCA DE QUADROS (11/11 ~23h): a Frenagem desenha também o formato da freada, a rolagem e as passagens (o pacote do
@@ -454,10 +461,10 @@ final class ModeloTV: ObservableObject {
         let n = tiquesReplay
         tiquesReplay += 1
         var quais = ["quadro", "posicao"]
-        if (visao == "geral" || visao == "motor") && (n % 5 == 0 || n % 5 == 2 || pedirVisaoJa) { quais += ["blocos", "mapa"] }
+        if (visao == "geral" || comColuna) && (n % 5 == 0 || n % 5 == 2 || pedirVisaoJa) { quais += ["blocos", "mapa"] }
         let pediuFreadas = nVoltasDasFreadas == nil || quadro?.nVoltas != nVoltasDasFreadas
         if pediuFreadas { quais.append("freadas") }
-        if (visao == "motor" || visao == "suspensao") && (n % 5 == 0 || pedirVisaoJa) { quais.append(visao) }
+        if (visao == "motor" || visao == "cambio" || visao == "suspensao") && (n % 5 == 0 || pedirVisaoJa) { quais.append(visao) }
         if visao == "equipamentos" && (n % 2 == 0 || pedirVisaoJa) { quais.append(visao) }
         // -1 = nenhuma versão (as do cérebro começam em 1): o pacote vem inteiro
         // TROCA DE QUADROS (11/11 ~23h): cada uma das duas abas pede os DOIS pacotes da sessão
@@ -484,6 +491,7 @@ final class ModeloTV: ObservableObject {
                 self.nVoltasDasFreadas = q.nVoltas
             }
             if let m = t.motor, m != self.motor { self.motor = m }
+            if let x = t.cambio, x != self.cambio { self.cambio = x }
             if let s = t.suspensao, s != self.suspensao { self.suspensao = s }
             if let e = t.equipamentos, e != self.equipamentos { self.equipamentos = e }
             self.guardarFrenagem(t.frenagem)
@@ -620,6 +628,7 @@ final class ModeloTV: ObservableObject {
         pontoOrigem = nil
         pontoAviso = nil
         motor = nil
+        cambio = nil
         suspensao = nil
         equipamentos = nil
         video = nil
