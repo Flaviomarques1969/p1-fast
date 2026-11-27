@@ -64,5 +64,6 @@ timeout /t 3 >nul
 REM 4) tela do piloto em TELA CHEIA, POR CIMA, na 2a tela (a do carro) - canal de TESTE.
 REM    Se abrir na tela errada, troque 2 por 1 (ou 3) aqui embaixo.
 echo  Subindo o cockpit no canal de TESTE (%CANAL%)...
-start "" "%EXE%" --live --display-index 2
+REM --central=ft470: FuelTech pela rede CAN (FT470; a FT450 le igual) - docs\hardware\FT470_FTCAN_SPEC.md
+start "" "%EXE%" --live --central=ft470 --display-index 2
 exit /b 0

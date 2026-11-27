@@ -25,6 +25,6 @@ echo.
 echo  Modo ENSAIO (canal de TESTE - seguro, nao vai ao ar).
 echo  Subindo o cockpit...
 REM Abre na 2a tela (a do carro). Se cair na tela errada, troque 2 por 1 (ou 3).
-REM --central=ft450: o Celta tem a FuelTech FT450 (rede CAN) desde 10/2026 (T4000 = --central=t4000).
-start "" "%EXE%" --live --central=ft450 --display-index 2
+REM --central=ft470: central FuelTech (FT470; a FT450 le igual) pela rede CAN (T4000 = --central=t4000).
+start "" "%EXE%" --live --central=ft470 --display-index 2
 exit /b 0

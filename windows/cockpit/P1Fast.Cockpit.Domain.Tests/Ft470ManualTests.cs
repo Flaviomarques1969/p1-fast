@@ -286,6 +286,24 @@ public class Ft470ManualTests
         Assert.InRange(leitor.CambioStats.Entregues, 23_500, 24_100);   // ~100 por segundo em 4 min
     }
 
+    // ── 8. os ícones do notebook abrem o cockpit lendo a FuelTech ──────────────────────────────────────────────────────────────
+    [Fact]
+    public void FT470_08_todo_lancador_ao_vivo_le_a_FuelTech()
+    {
+        // A régua nasce da FONTE: todo .cmd de windows/cockpit que abre o cockpit ao vivo («start "" "%EXE%" --live»).
+        // Antes de 27/11 o ícone de TESTE (TESTE-AO-VIVO.cmd) não passava --central e procuraria a T4000 no dia do teste.
+        var pasta = Path.Combine(Raiz(), "windows", "cockpit");
+        var lancadores = Directory.GetFiles(pasta, "*.cmd")
+            .SelectMany(f => File.ReadAllLines(f).Select(l => (Arquivo: Path.GetFileName(f), Linha: l.Trim())))
+            .Where(x => x.Linha.StartsWith("start \"\" \"%EXE%\" --live", StringComparison.Ordinal))
+            .ToList();
+        Assert.True(lancadores.Count >= 4, "lançadores ao vivo achados: " + lancadores.Count);   // controle: a régua enxerga os ícones
+        Assert.Contains(lancadores, x => x.Arquivo == "TESTE-AO-VIVO.cmd");
+        Assert.Contains(lancadores, x => x.Arquivo == "P1FAST-AO-VIVO.cmd");
+        var semFuelTech = lancadores.Where(x => !x.Linha.Contains("--central=ft470", StringComparison.Ordinal)).Select(x => x.Arquivo).ToList();
+        Assert.Empty(semFuelTech);
+    }
+
     // ── 7. o que o notebook publica = o que a TV espera ───────────────────────────────────────────────────────────────────────
     [Fact]
     public async Task FT470_07_publicador_do_notebook_manda_as_mesmas_chaves_do_cloud_bridge()
