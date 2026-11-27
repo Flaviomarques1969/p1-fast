@@ -31,3 +31,24 @@ Base: claude/tv-box-aovivo-e2-20261027 @ 398dc6a62 (câmbio + moldura) + merge c
    (clássico) as duas servem. Usar a Porta A (a do chicote).
 
 ## Andamento
+- 27/11 00h0x–01h0x FEITO E PROVADO (commits 0f0490f5b junção ft450 · 2b8a48e9f junção painel-bruno · eb80b21de leitura pelo manual ·
+  23be36eb3 spec/sonda/SONDA-FT470.cmd · 4531e6b01 4 ícones --central=ft470):
+  · LeituraCambio ~100/s (CambioIntervalMs 10) só p/ a conta da redução; cockpit segue ~10 Hz; MainWindow.SinalReducao.OnLiveCambio.
+  · Teto físico rpm 8000 → 12000 (C#, web/cockpit/t3000-usb-parser.js, cópia iOS idêntica, smoke): no 2.2 a redução errada passa de
+    8000 (gravação 31/10 até 8.650 calculados) e a leitura era DESCARTADA.
+  · LivePublisher manda os 6 campos da FuelTech (chaves/ordem = cloud-bridge.js stripSample).
+  · --central=ft470/--ft470/fueltech; sonda p1fast-motor-probe --central=ft470 (avisa marcha ausente, câmbio/s); SONDA-FT470.cmd.
+  · docs/hardware/FT470_FTCAN_SPEC.md + refs (Guia CAN v1.2 PT, chicote FT450→FT470); CONTRATO_DADOS atualizado.
+  · Achado de segurança no manual: Alertas > Erro nas portas CAN pode DESLIGAR O MOTOR se a Porta A for vigiada e o adaptador soltar.
+  · Achado: TESTE-AO-VIVO.cmd não passava --central (procuraria a T4000) → corrigido + catraca FT470_08.
+  · Achado: «à» no P1FAST-AO-VIVO.cmd (veio da ft450) reprovava teste-ao-vivo → tirado.
+  PROVAS: Domain.Tests 914/914 · Ft470ManualTests 15 (01..08) · sabotagens 4/4 reprovaram + controle FT470_08 reprovou com o ícone antigo ·
+  tela WinUI compila no Mac 0/0 (molde 5ae1f7494 em scratchpad e0a5f602…/compilar-ui-mac; sabotada = CS0103) · MotorProbe 0 aviso ·
+  JS um a um (node_modules ligado por atalho): 121 testes, 7 falhas = as MESMAS da linha da TV antes (nenhuma nova).
+- P1 FAST NÃO TEM PRODUÇÃO (memória feedback_p1fast_publica_sem_frase_2026-11-07, painel p1fast-producao-direta-1403 = A): subir ao
+  notebook = enviar a branch ao GitHub + botão na página-ponte; sem frase, sem bloco MIGRAR.
+- PREPARADO, NÃO SUBIU: .claude-exec/ponte-ft470/ft470.cmd (cópia do painel-bruno.cmd; BR = esta branch; devolve ao git os 2 ícones
+  do um clique SÓ se o sha256 bater — bfeda348…/97c748a5… — e recoloca se a troca falhar). NÃO VERIFICADO no Windows (sem cmd.exe no Mac).
+- FALTA (próximo passo): cartão na página-ponte (index.html, backup antes) + copiar ft470.cmd para pagina/ + git push da branch
+  (origin; remoto hoje: painel-bruno d77114eef, tv-box-aovivo-e2 e096cc868) + conferir a página servida; pendência com gatilho
+  para segunda 07/12 (roteiro FT470_FTCAN_SPEC seção 6); 2º adaptador CAN se TPMS e FT470 forem juntos (decisão dele).
