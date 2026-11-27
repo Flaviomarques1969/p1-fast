@@ -67,7 +67,12 @@ const vagaSoNaGeral = RAIZ.replace(/ZStack\(alignment: \.trailing\) \{\s*if mode
 t('controle: vaga só na Visão geral (botões pulam ao trocar) reprova', vagaSoNaGeral !== RAIZ && arranjo(vagaSoNaGeral).length > 0, arranjo(vagaSoNaGeral));
 
 // --- 3: os botões cabem ao lado da vaga -----------------------------------------------------------------------------------
-const nVisoes = (VIS.match(/Object\.freeze\(\{ id: '[a-z]+', nome: '[^']+', tecla: '\d' \}\)/g) || []).length;
+// 26/11 (aba Câmbio): a contagem vem da LISTA REAL do cérebro (import do módulo), não de texto casado — o casamento antigo
+// (`{ id, nome, tecla }` fechando logo depois da tecla) deixou de contar as visões com a marca comPiloto (Vision e Câmbio) e viu 5 de 7.
+const { VISOES } = await import(new URL('../web/command-box/cerebro/cerebro-tv-visoes.js', import.meta.url));
+const nVisoes = VISOES.length;
+t('controle: a contagem bate com as entradas do registro na fonte (id + tecla de cada uma)',
+  nVisoes === (VIS.match(/Object\.freeze\(\{ id: '[a-z]+', nome: '[^']+', tecla: '\d'/g) || []).length, { nVisoes });
 const cabem = (src, n) => { const e = [], fx = faixaDe(src), bt = botaoDe(fx), corpo = corpoDe(fx);
   const W = Number((/static let largura: CGFloat = (\d+)/.exec(src) || [])[1]);
   const vaga = Number((/static let larguraStint: CGFloat = (\d+)/.exec(fx) || [])[1]);

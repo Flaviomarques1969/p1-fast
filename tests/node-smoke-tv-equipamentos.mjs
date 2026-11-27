@@ -263,7 +263,12 @@ console.log('5. ligação na página da TV e regra da arquitetura');
 const pagina = fonte('_design-reference/mockup-command-box-vista-piloto.html');
 const desenho = fonte('web/command-box/equipamentos-3d.js');
 t('a página importa o status da casa única', /import \{ pacoteEquipamentos, criarLeitorEquipamentos \} from '\/web\/command-box\/cerebro\/cerebro-tv-equipamentos\.js'/.test(pagina));
-t('as amostras do canal chegam pela MESMA ponte do motor (cloud-bridge onSample)', /leitor\.amostra\(s, Date\.now\(\)\); leitorEq\.amostra\(s, Date\.now\(\)\);/.test(pagina));
+// 26/11 (aba Câmbio): a régua confere a INTENÇÃO — motor e equipamentos no MESMO retorno do onSample —, não as duas chamadas coladas
+// (o leitor do câmbio entrou no meio, na mesma ponte, e a régua literal reprovou sem defeito na página)
+const mesmaPonte = (p) => /cb\.onSample\(function\(s\)\{[^}]*\bleitor\.amostra\(s, Date\.now\(\)\);[^}]*\bleitorEq\.amostra\(s, Date\.now\(\)\);/.test(p);
+t('as amostras do canal chegam pela MESMA ponte do motor (cloud-bridge onSample)', mesmaPonte(pagina));
+t('controle: equipamentos num onSample à parte reprova', !mesmaPonte(pagina.replace('leitorEq.amostra(s, Date.now()); }); })',
+  '}); cb.onSample(function(s){ leitorEq.amostra(s, Date.now()); }); })')) && pagina.includes('leitorEq.amostra(s, Date.now()); }); })'));
 t('sessão nova zera o leitor dos equipamentos', /leitorEq\.reiniciar\(\)/.test(pagina));
 t('a visão abre o desenho 3D só quando escolhida', /visao === 'equipamentos'/.test(pagina) && /import\('\/web\/command-box\/equipamentos-3d\.js'\)/.test(pagina));
 t('o selo AO VIVO/REPLAY encosta na vaga do cabeçalho (como na Frenagem)', /\(visao === 'frenagem' \|\| visao === 'equipamentos'\) \? painel\.querySelector\('\[data-frx="selo-vaga"\]'\)/.test(pagina) && /data-frx="selo-vaga"/.test(desenho));

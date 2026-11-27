@@ -124,9 +124,7 @@ struct FaixaUltimaReducao: View {
                     .font(.system(size: 20, weight: cor == "vermelho" ? .semibold : .regular, design: .monospaced))
                     .foregroundColor(CorEnvelope.texto(cor)).fixedSize()
             } else {
-                Text((c.temFonte ? (c.temMarcha ? "Nenhuma redução medida ainda" : "Sem a marcha da central") : "Aguardando o motor")
-                     + " · envelope: verde " + (f.first?.texto ?? "") + " · amarelo " + (f.count > 1 ? f[1].texto : "")
-                     + " · vermelho " + (f.count > 2 ? f[2].texto : "") + " rpm")
+                Text(textoSemReducao(f))
                     .font(.system(size: 18)).foregroundColor(Cor.texto3)
                 Spacer(minLength: 0)
             }
@@ -140,6 +138,17 @@ struct FaixaUltimaReducao: View {
                 : Color(red: 10 / 255, green: 13 / 255, blue: 22 / 255).opacity(0.6))
             RoundedRectangle(cornerRadius: 10).stroke(cor == nil ? Cor.texto1.opacity(0.06) : CorEnvelope.de(cor).opacity(cor == "vermelho" ? 0.8 : 0.5), lineWidth: 1)
         })
+    }
+
+    /// O slot sem redução: o estado da fonte + o envelope em rpm. Em partes: numa expressão só (soma de textos com ternários) o
+    /// compilador do Swift desiste («unable to type-check this expression in reasonable time», build de 26/11 22:13).
+    private func textoSemReducao(_ f: [Cambio.Faixa]) -> String {
+        let estado: String
+        if !c.temFonte { estado = "Aguardando o motor" } else if !c.temMarcha { estado = "Sem a marcha da central" } else { estado = "Nenhuma redução medida ainda" }
+        let verde: String = f.first?.texto ?? ""
+        let amarelo: String = f.count > 1 ? f[1].texto : ""
+        let vermelho: String = f.count > 2 ? f[2].texto : ""
+        return estado + " · envelope: verde " + verde + " · amarelo " + amarelo + " · vermelho " + vermelho + " rpm"
     }
 }
 
@@ -227,15 +236,17 @@ private struct CartaoEnvelope: View {
             var l = Path(); l.move(to: CGPoint(x: X(fl), y: yb - 10)); l.addLine(to: CGPoint(x: X(fl), y: yb + 23))
             ctx.stroke(l, with: .color(Cor.texto1), style: StrokeStyle(lineWidth: 2.6, lineCap: .round))
         }
-        func rot(_ fr: Double?, _ t: String, forte: Bool = false) {
+        func rot(_ fr: Double?, _ t: String, forte: Bool = false, ancora: UnitPoint = .top) {
             guard let fr else { return }
             ctx.draw(Text(verbatim: t).font(.system(size: 16, weight: forte ? .semibold : .regular)).foregroundColor(Cor.texto1.opacity(forte ? 0.92 : 0.45)),
-                     at: CGPoint(x: X(fr), y: yb + 28), anchor: .top)
+                     at: CGPoint(x: X(fr), y: yb + 28), anchor: ancora)
         }
-        rot(0, e.escalaTexto.first ?? "")
+        // as pontas da escala alinham pela borda da barra: centradas, metade do número saía do quadro («3.600»/«9.000» cortados na
+        // foto do simulador de 26/11 22:18)
+        rot(0, e.escalaTexto.first ?? "", ancora: .topLeading)
         if e.faixas.count > 1 { rot(e.faixas[0].ate, numMilBR(e.verdeAte)); rot(e.faixas[1].ate, numMilBR(e.amareloAte)) }
         rot(e.fracLimite, "limite " + e.limiteTexto, forte: true)
-        rot(1, e.escalaTexto.last ?? "")
+        rot(1, e.escalaTexto.last ?? "", ancora: .topTrailing)
     }
 }
 
@@ -276,12 +287,22 @@ private func cel(_ t: String, _ w: CGFloat?, forte: Bool = false, nome: Bool = f
         .frame(maxWidth: w == nil ? .infinity : nil, alignment: .leading)
 }
 
+/// Título das duas tabelas: o nome no estilo .rotulo() e o complemento menor na mesma linha. O título inteiro em .rotulo() não
+/// cabia na metade da tela («VOLTA A VOLTA · MARCHA NA MÍNIMA DE C…», foto do simulador 26/11 22:18). Altura fixa: as duas tabelas
+/// lado a lado começam na mesma linha.
+private func tituloTabela(_ nome: String, _ resto: String) -> some View {
+    (Text(nome).font(.system(size: 22, weight: .medium)).tracking(4)
+        + Text("  ·  " + resto).font(.system(size: 18)).tracking(1))
+        .foregroundColor(Cor.texto3).lineLimit(1).minimumScaleFactor(0.7)
+        .frame(height: 30, alignment: .leading)
+}
+
 /// As reduções mais novas: VOLTA · ONDE · MARCHA · KM/H · PICO · LIMITE (chip na cor).
 private struct TabelaReducoes: View {
     let c: Cambio
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            Text("REDUÇÕES · AS MAIS NOVAS").rotulo().padding(.bottom, 8)
+            tituloTabela("REDUÇÕES", "as mais novas").padding(.bottom, 8)
             HStack(spacing: 0) {
                 cab("VOLTA", 76); cab("ONDE", nil); cab("MARCHA", 116); cab("KM/H", 76); cab("PICO", 92); cab("LIMITE", 92)
             }
@@ -311,7 +332,7 @@ private struct TabelaVoltaAVolta: View {
     var body: some View {
         let vv = c.voltaAVolta, w: CGFloat = 74
         VStack(alignment: .leading, spacing: 0) {
-            Text("VOLTA A VOLTA · MARCHA NA MÍNIMA DE CADA CURVA").rotulo().lineLimit(1).minimumScaleFactor(0.7).padding(.bottom, 8)
+            tituloTabela("VOLTA A VOLTA", "marcha na mínima de cada curva").padding(.bottom, 8)
             HStack(spacing: 0) {
                 cab("CURVA", nil)
                 ForEach(vv.voltas, id: \.n) { v in

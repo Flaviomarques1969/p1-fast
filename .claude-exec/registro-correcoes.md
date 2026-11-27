@@ -798,3 +798,17 @@ Correção: fetch('/web/command-box/layout-ponto-ideal.json') por extenso + catr
 - ERRO: o rótulo das pontas começava em 1,5R + 12 com R tirado de (altura − 24) / 1,5 → a linha de base caía na borda do Canvas (128) e a cauda da vírgula era cortada. 1º diagnóstico (Text(verbatim:)) foi palpite sem prova e não mudou nada (Text com String já é literal).
 - CORREÇÃO: reserva 24 → 30 (R menor 4 pt). Prova: log do app (NSLog numa cópia) mostrou o texto «0,7» certo; medição de pixels antes (separador 2×3 px, sem cauda) × depois (cauda de 6 linhas); catraca tv-visoes «a linha das pontas cabe inteira» com controle (reserva 24 reprova).
 - LIÇÃO: texto errado na foto → primeiro LER o texto entregue (log) e medir o desenho; só depois mexer na formatação. Canvas corta o que passa da borda sem aviso.
+
+## 2026-11-26 22h3x · CÓDIGO · tests/node-smoke-tv-faixa-stint.mjs (contagem das abas) · catraca reprovava desde a marca comPiloto
+- ERRO: a régua contava as visões casando o texto `{ id, nome, tecla }` fechando logo depois da tecla; com a marca `comPiloto: true`
+  (Vision e Câmbio, obra Câmbio 26/11) contou 5 de 7 e reprovou «≥ 6» — `npm run smoke:tv-app` saía 1 e a janela anterior não viu
+  (rodou só tv-cambio, tv-visoes e provar-cerebro).
+- CORREÇÃO: contagem pela LISTA REAL (import de VISOES de cerebro-tv-visoes.js) + controle que confere a contagem com as entradas
+  da fonte. PROVA: 7 ok/0 («com as 7 visões do cérebro os botões cabem»); foto do simulador 22:21 com as 7 abas cabendo.
+- MESMA RODADA, mesmo tipo: tests/node-smoke-tv-equipamentos.mjs exigia «leitor.amostra(…); leitorEq.amostra(…);» colados e o
+  leitor do câmbio entrou no meio (mesma ponte) → 212/1; régua passou a conferir a intenção (mesmo onSample) + controle «onSample
+  à parte reprova» → 214/0, e a página de antes da obra também aprova. Falhas ANTIGAS no `npm run smoke` (iguais no commit
+  f53b10835, não tocadas): schema-parity, tv-faixa-volta, volta-sozinha, trechos-volta, tv-lado-do-g, tv-sessao-nova; pista-unica = cópia
+  _versoes/cerebro-tv.js.antes-cartao-20261111 de 11/11.
+- LIÇÃO (reincide a de 09/11): mudou o registro VISOES, a página da TV ou o app = `npm run smoke` INTEIRO (item a item) antes de
+  dizer pronto.
