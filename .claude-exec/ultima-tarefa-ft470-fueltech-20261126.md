@@ -69,3 +69,9 @@ Base: claude/tv-box-aovivo-e2-20261027 @ 398dc6a62 (câmbio + moldura) + merge c
 - Spec seção 6 ganhou o passo 0 (adaptador vira COM? firmware slcan; --port com mais de uma COM).
 - Página-ponte: backup index.html.bak-antes-ft470-20261127, cartão NOVO 27/11 no topo, pagina/ft470.cmd = .claude-exec/ponte-ft470/ft470.cmd.
 - Domain.Tests 914/914 de novo (DOTNET_ROLL_FORWARD=Major; o Mac só tem o .NET 10).
+- 27/11 00h2x SUBIU À PONTE: git push da branch (remoto = 9f670cfe4 = local; main intocada). Servidor da ponte estava DESLIGADO
+  (nada na 8080) → religado com nohup (python3 servidor.py, padrão de 05/11). Página servida: 200, botão novo 1×, ft470.cmd servido
+  = arquivo da ponte (sha256 igual), controle inexistente 404, cartões antigos intactos.
+- Pendência p1fast-ft470-teste-carro-07dez criada (07/12 07:30) e testada (gatilho: ainda não) — BARRADA pela pausa do vigia
+  (PAUSADO-PELO-FLAVIO.txt); só dispara se ele liberar o slug. Perguntado a ele no fecho.
+- FALTA: o notebook clicar no botão (relato «COCKPIT FT470» em recebidos/); firmware do adaptador (passo 0); teste 07/12.
