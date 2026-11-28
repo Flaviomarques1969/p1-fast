@@ -277,7 +277,8 @@ public sealed partial class MainWindow
                         onSample: OnLiveMotor,
                         onStatus: (txt, nivel) => DispatcherQueue.TryEnqueue(() => { _statusVivo = $"ao vivo [{nivel}]: {txt}"; RenderStatus(); }),
                         onLog: _ => { },
-                        onCambio: OnLiveCambio);   // ~100/s só para a conta da redução (a amostra do cockpit segue a ~10 Hz)
+                        onCambio: OnLiveCambio,    // ~100/s só para a conta da redução (a amostra do cockpit segue a ~10 Hz)
+                        onGFt: OnLiveGFt);         // G da FT470 em paralelo ao RaceBox (27/11/2026): só para o disco, para comparar
                     try { await leitorFt.RunAsync(ct).ConfigureAwait(false); }
                     catch (OperationCanceledException) { break; }
                     catch { /* caiu na abertura do adaptador — respira e tenta de novo */ }
@@ -655,6 +656,15 @@ public sealed partial class MainWindow
             AtualizarSensores(alerta);
             AlimentarSinalReducao(s);    // sinal da redução (26/11): moldura na cor da redução — só com a marcha da central
         });
+    }
+
+    // G da FT470 EM PARALELO ao RaceBox (27/11/2026, Flávio: «vamos fazer da FT e vamos entender como é que está a qualidade dos
+    // dados»). Thread do leitor da FuelTech, um lote a cada ~100 ms com TODAS as leituras cruas do acelerômetro da central. Vai SÓ
+    // para o disco (registro «gft», SessionRecorder.GFt) — nem nuvem nem tela: o G do carro continua sendo o do RaceBox. Quem julga
+    // a qualidade é o comparador, depois da sessão (tools/comparar-g-ft470-racebox.mjs).
+    private void OnLiveGFt(LoteGFt lote)
+    {
+        lock (_liveRecLock) _liveRecorder?.GFt(lote);
     }
 
     // Cada fix do GPS (vem na thread do BLE): grava em disco e move a tela (curva/

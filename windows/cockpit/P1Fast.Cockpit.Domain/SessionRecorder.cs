@@ -35,7 +35,7 @@ public sealed class SessionRecord
 {
     public string SessaoId { get; init; } = "";
     public long Seq { get; init; }
-    public string Tipo { get; init; } = "";   // "t4000" | "gps" | "evento"
+    public string Tipo { get; init; } = "";   // "t4000" | "gps" | "evento" | "gft" (G da FT470 em paralelo, 27/11/2026)
     public long TWall { get; init; }
     public long TMono { get; init; }
     public object? Dados { get; init; }
@@ -412,6 +412,32 @@ public sealed class SessionRecorder
     public SessionRecord? EventoDeFora(string nome, object? dados = null)
     {
         lock (_lock) return Gravar("evento", new { nome, dados }, null, false, seguraSessao: false);
+    }
+
+    /// <summary>Tipo do registro do G da FT470 em paralelo ao RaceBox (27/11/2026).</summary>
+    public const string TipoGFt = "gft";
+
+    /// <summary>27/11/2026 — G da FT470 EM PARALELO ao RaceBox («vamos fazer da FT e vamos entender como é que está a qualidade dos
+    /// dados»): grava o lote cru do acelerômetro da central como registro «gft», para o comparador
+    /// (tools/comparar-g-ft470-racebox.mjs) julgar depois da sessão. Como o recibo da TV: só com a sessão JÁ aberta (null em
+    /// espera/box), e NÃO abre, NÃO segura, NÃO marca lacuna, NÃO conta como GPS nem motor — o ciclo de vida da gravação fica o de
+    /// antes. Dados: <c>l</c> = uma linha por leitura <c>[dtMs, fonte, long, lat, incFrontal, incLateral]</c> (crus, null = não veio),
+    /// dtMs = quanto antes da entrega do lote a leitura chegou (≤ 0; relógio do leitor) → na linha do tempo do gravador a leitura
+    /// está em TMono + dtMs. <c>descartadas</c> = perdidas no leitor desde o começo; <c>semHora</c> = deste lote sem hora válida (nunca silencioso).</summary>
+    public SessionRecord? GFt(LoteGFt lote)
+    {
+        ArgumentNullException.ThrowIfNull(lote);
+        var linhas = new List<object?[]>(lote.Leituras.Count);
+        int semHora = 0;
+        foreach (var l in lote.Leituras)
+        {
+            double dt = l.TMono - lote.TMono;
+            if (!double.IsFinite(dt)) { semHora++; continue; }   // NaN não vai para o JSON (derrubaria a escrita inteira)
+            linhas.Add(new object?[] { Math.Round(dt, 1), l.Fonte, l.LongCru, l.LatCru, l.IncFrontalCru, l.IncLateralCru });
+        }
+        if (linhas.Count == 0 && semHora == 0) return null;
+        var dados = new { n = linhas.Count, descartadas = lote.DescartadasAteAgora, semHora, l = linhas };
+        lock (_lock) return Gravar(TipoGFt, dados, null, false, seguraSessao: false);
     }
 
     /// <summary>Vigia do fim: chamar ~1x/s. Sem dado há silencioMs => carro desligou.

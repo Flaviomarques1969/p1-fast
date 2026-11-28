@@ -43,10 +43,16 @@ public sealed record Ft450CanLiveReaderConfig(
     int MaxBadSnapshots     = 8,     // 8 amostras fora de faixa seguidas → religa
     int ReplyTimeoutMs      = 120,   // espera pela resposta a cada comando; o CANable NÃO responde (silêncio = ok), outros Lawicel respondem em ms
     bool SendInitCommands   = true,  // false = adaptador já configurado (ex.: Waveshare em modo transparente)
-    int CambioIntervalMs    = 10)    // leitura rápida do câmbio: ~100 por segundo (a conta da redução foi provada a 100/s; FT470, 26/11/2026)
+    int CambioIntervalMs    = 10,    // leitura rápida do câmbio: ~100 por segundo (a conta da redução foi provada a 100/s; FT470, 26/11/2026)
+    int GFtLoteMs           = 100)   // G da FT470 em paralelo ao RaceBox (27/11/2026): um lote com TODAS as leituras cruas a cada 100 ms
 {
     public static Ft450CanLiveReaderConfig Default { get; } = new();
 }
+
+/// <summary>Lote das leituras cruas do G da FT470 (<see cref="LeituraGFt"/>), entregue a cada <c>GFtLoteMs</c> por <c>onGFt</c>.
+/// TMono = relógio do leitor na entrega; cada leitura traz a própria hora de chegada (sempre ≤ a do lote).
+/// DescartadasAteAgora = leituras perdidas desde o começo (fila cheia ou quadro sem hora) — perda nunca silenciosa.</summary>
+public sealed record LoteGFt(double TMono, IReadOnlyList<LeituraGFt> Leituras, long DescartadasAteAgora);
 
 public sealed record Ft450CanLiveReaderStats(
     long FramesTotal,
@@ -69,6 +75,7 @@ public sealed class Ft450CanLiveReader
     private readonly Action<string>? _onLog;
     private readonly Action<string>? _onRawLine;        // cada linha slcan crua (captura pra análise offline)
     private readonly Action<LeituraCambio>? _onCambio;  // leitura rápida (~100/s) só para a conta da redução do câmbio
+    private readonly Action<LoteGFt>? _onGFt;           // G da FT470 em paralelo ao RaceBox (27/11/2026): só gravação, para comparar
     private readonly Func<double> _clock;
 
     private readonly FtcanDecoder _decoder = new();
@@ -79,6 +86,7 @@ public sealed class Ft450CanLiveReader
     private bool _avisouSilencio, _avisouVivo;
 
     private long _samplesEmitted, _badSnapshotsTotal, _reconnects, _readErrors, _openFailures, _cambioEmitidas, _cambioDescartadas;
+    private long _gftLotes, _gftLeituras, _gftErrosDeQuemOuve;
     private int _badSnapshots;
     private bool _religando;
 
@@ -90,7 +98,8 @@ public sealed class Ft450CanLiveReader
         Action<string>? onLog = null,
         Func<double>? clock = null,
         Action<string>? onRawLine = null,
-        Action<LeituraCambio>? onCambio = null)
+        Action<LeituraCambio>? onCambio = null,
+        Action<LoteGFt>? onGFt = null)
     {
         ArgumentNullException.ThrowIfNull(channel);
         _channel = channel;
@@ -100,6 +109,8 @@ public sealed class Ft450CanLiveReader
         _onLog = onLog;
         _onRawLine = onRawLine;
         _onCambio = onCambio;
+        _onGFt = onGFt;
+        _decoder.ColetarG = onGFt is not null;   // sem quem ouça, o decodificador não junta nada
         if (clock is not null) { _clock = clock; }
         else { var sw = Stopwatch.StartNew(); _clock = () => sw.Elapsed.TotalMilliseconds; }
     }
@@ -108,6 +119,11 @@ public sealed class Ft450CanLiveReader
 
     /// <summary>Leituras rápidas do câmbio entregues / descartadas por estarem fora do físico.</summary>
     public (long Entregues, long Descartadas) CambioStats => (_cambioEmitidas, _cambioDescartadas);
+
+    /// <summary>G da FT470 em paralelo: lotes e leituras entregues, leituras perdidas no decodificador e erros de quem ouve
+    /// (o erro de quem ouve é engolido e contado — a gravação paralela nunca derruba a leitura do motor).</summary>
+    public (long Lotes, long Leituras, long Descartadas, long ErrosDeQuemOuve) GFtStats
+        => (_gftLotes, _gftLeituras, _decoder.GFtDescartadas, _gftErrosDeQuemOuve);
 
     public Ft450CanLiveReaderStats GetStats()
     {
@@ -236,7 +252,8 @@ public sealed class Ft450CanLiveReader
         _onRawLine?.Invoke(linha);
         var f = SlcanLineParser.ParseLine(linha);
         if (f is null) return;
-        if (!_decoder.Ingest(f.Value)) return;
+        // a hora de chegada só serve ao G em paralelo; sem quem ouça, o caminho é o de sempre
+        if (!_decoder.Ingest(f.Value, _onGFt is not null ? _clock() : double.NaN)) return;
         _ultimoQuadroEcu = _clock();
         if (!_avisouVivo)
         {
@@ -261,6 +278,7 @@ public sealed class Ft450CanLiveReader
         var chunk = new byte[_cfg.ReadChunkBytes];
         double ultimaEmissao = _clock();
         double ultimaCambio = double.NegativeInfinity;
+        double ultimaGFt = double.NegativeInfinity;
 
         while (!ct.IsCancellationRequested)
         {
@@ -306,6 +324,20 @@ public sealed class Ft450CanLiveReader
                     }
                 }
 
+                // G da FT470 em paralelo ao RaceBox (27/11/2026): a cada ~100 ms, TODAS as leituras cruas que chegaram, cada uma com
+                // a sua hora. Sem filtro (é o dado bruto que o comparador julga). Erro de quem ouve é contado e engolido aqui dentro:
+                // a gravação paralela nunca pode cair no «leitura interrompida → religa» do motor.
+                if (_onGFt is not null && agora - ultimaGFt >= _cfg.GFtLoteMs && _decoder.GFtPendentes > 0)
+                {
+                    ultimaGFt = agora;
+                    var leituras = _decoder.DrenarGFt();
+                    _gftLotes++;
+                    _gftLeituras += leituras.Count;
+                    try { _onGFt(new LoteGFt(agora, leituras, _decoder.GFtDescartadas)); }
+                    catch (OperationCanceledException) { throw; }
+                    catch { _gftErrosDeQuemOuve++; }
+                }
+
                 // Emissão a ~10 Hz, só com dado novo.
                 if (agora - ultimaEmissao >= _cfg.EmitIntervalMs && _decoder.MeasuresSinceSnapshot > 0)
                 {
@@ -345,6 +377,15 @@ public sealed class Ft450CanLiveReader
                 if (!back) { Status("leitura encerrada", "bad"); break; }
                 _badSnapshots = 0;
             }
+        }
+
+        // G em paralelo: o resto que chegou depois do último lote sai antes de fechar (o fim da sessão não perde os últimos 100 ms)
+        if (_onGFt is not null && _decoder.GFtPendentes > 0)
+        {
+            var resto = _decoder.DrenarGFt();
+            _gftLotes++;
+            _gftLeituras += resto.Count;
+            try { _onGFt(new LoteGFt(_clock(), resto, _decoder.GFtDescartadas)); } catch { _gftErrosDeQuemOuve++; }
         }
 
         try { await ComandoAsync(SlcanLineParser.CmdClose, exigirOk: false, CancellationToken.None).ConfigureAwait(false); } catch { /* fechando */ }

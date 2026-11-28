@@ -172,6 +172,14 @@ public sealed class FtcanDecoder
     private int _cambioDesdeLeitura;   // rotação/marcha/borboleta novas desde a última LeituraCambio
     private long _bytesSinceSnapshot;
 
+    // G da FT470 em paralelo ao RaceBox (27/11/2026) — ver LeituraGFt. Só junta com ColetarG ligado (quem liga é o leitor,
+    // quando alguém ouve); desligado, nada muda no decodificador.
+    /// <summary>Teto da fila de leituras do G sem ninguém drenar (~20 s a 200 por segundo). Passou = conta como descartada.</summary>
+    public const int GFtMaxPendentes = 4000;
+    private readonly List<LeituraGFt> _gft = new();
+    private long _gftDescartadas;
+    private double _tIngest = double.NaN;   // hora de chegada do quadro em curso (relógio do leitor)
+
     public FtcanDecoderStats GetStats() => new(
         _framesTotal, _framesEcu, _framesIgnored, _framesSimplified, _framesMeasures,
         _segCompleted, _segDiscarded, _measuresDecoded, _ecuProductId);
@@ -187,9 +195,36 @@ public sealed class FtcanDecoder
 
     public bool TryGetStatus(int dataId, out ushort status) => _status.TryGetValue(dataId, out status);
 
-    /// <summary>Consome um quadro. Retorna true se era de uma ECU PowerFT e foi usado.</summary>
-    public bool Ingest(FtCanFrame f)
+    /// <summary>Liga a coleta das leituras cruas do G (<see cref="LeituraGFt"/>). Desligada (padrão) = nada é juntado.</summary>
+    public bool ColetarG { get; set; }
+
+    /// <summary>Leituras do G esperando <see cref="DrenarGFt"/>.</summary>
+    public int GFtPendentes => _gft.Count;
+
+    /// <summary>Leituras do G perdidas: fila cheia (<see cref="GFtMaxPendentes"/>) ou quadro sem hora de chegada. Acumulado.</summary>
+    public long GFtDescartadas => _gftDescartadas;
+
+    /// <summary>Entrega as leituras do G juntadas desde a última chamada, na ordem de chegada, e esvazia a fila.</summary>
+    public IReadOnlyList<LeituraGFt> DrenarGFt()
     {
+        if (_gft.Count == 0) return Array.Empty<LeituraGFt>();
+        var r = _gft.ToArray();
+        _gft.Clear();
+        return r;
+    }
+
+    private void GuardarGFt(string fonte, short? lon, short? lat, short? incF = null, short? incL = null)
+    {
+        // sem hora de chegada não há como pôr a leitura na linha do tempo (e NaN derruba a escrita em JSON): descarta, contado
+        if (!double.IsFinite(_tIngest) || _gft.Count >= GFtMaxPendentes) { _gftDescartadas++; return; }
+        _gft.Add(new LeituraGFt(_tIngest, fonte, lon, lat, incF, incL));
+    }
+
+    /// <summary>Consome um quadro. Retorna true se era de uma ECU PowerFT e foi usado.
+    /// <paramref name="tMono"/> = hora de chegada no relógio do leitor (ms); só é usada pelas leituras do G (<see cref="ColetarG"/>).</summary>
+    public bool Ingest(FtCanFrame f, double tMono = double.NaN)
+    {
+        _tIngest = tMono;
         _framesTotal++;
         if (!f.Extended || f.Data is null) { _framesIgnored++; return false; }            // FTCAN é só 29 bits
         if (!FtcanIds.IsPowerFtEcu(f.ProductTypeId)) { _framesIgnored++; return false; } // Nano/EGT/painel: fora da amostra do motor
@@ -254,6 +289,7 @@ public sealed class FtcanDecoder
     private void IngestMeasures(byte[] b, int off, int n)
     {
         int fim = off + n;
+        short? gLong = null, gLat = null;   // G da FT470 neste pacote (tempo real) — só para a coleta paralela
         for (int i = off; i + 4 <= fim; i += 4)
         {
             int measureId = (b[i] << 8) | b[i + 1];
@@ -261,11 +297,17 @@ public sealed class FtcanDecoder
             int dataId = measureId >> 1;
             if (dataId == 0) continue; // "Unknown"
             if ((measureId & 1) == 1) _status[dataId] = (ushort)raw;
-            else { _valor[dataId] = unchecked((short)raw); MarcarCambio(dataId); }
+            else
+            {
+                _valor[dataId] = unchecked((short)raw); MarcarCambio(dataId);
+                if (dataId == FtcanIds.LongitudinalG) gLong = unchecked((short)raw);
+                else if (dataId == FtcanIds.LateralG) gLat = unchecked((short)raw);
+            }
             _measuresDecoded++;
             _measuresSinceSnapshot++;
             _bytesSinceSnapshot += 4;
         }
+        if (ColetarG && (gLong.HasValue || gLat.HasValue)) GuardarGFt(LeituraGFt.FonteTempoReal, gLong, gLat);
     }
 
     private static short I16be(byte[] b, int o) => unchecked((short)((b[o] << 8) | b[o + 1]));
@@ -299,9 +341,12 @@ public sealed class FtcanDecoder
             case 0x603: Set(FtcanIds.WheelFR, v0); Set(FtcanIds.WheelFL, v1); Set(FtcanIds.WheelRR, v2); Set(FtcanIds.WheelRL, v3); break;
             case 0x604: break; // controle de tração (slip/retardo/corte) + rumo: sem DataID documentado — não usado
             case 0x605: Set(FtcanIds.ShockFR, v0); Set(FtcanIds.ShockFL, v1); Set(FtcanIds.ShockRR, v2); Set(FtcanIds.ShockRL, v3); break;
-            case 0x606: Set(FtcanIds.LongitudinalG, v0); Set(FtcanIds.LateralG, v1); Set(FtcanIds.YawRate, v2); break; // multiplicador "TBD" no documento: guardado cru, não vira g.
+            case 0x606: Set(FtcanIds.LongitudinalG, v0); Set(FtcanIds.LateralG, v1); Set(FtcanIds.YawRate, v2); // multiplicador "TBD" no documento: guardado cru, não vira g.
                 // FT470: o Guia Técnico CAN v1.2 (cap. 9, msg. 7) põe aqui «inclinação frontal» e «inclinação lateral» nos bytes 4–7 (não yaw)
                 // e diz «aceleração ×100». Nada disto é publicado: o G do carro vem do RaceBox (AceleracaoCarro).
+                // 27/11/2026: com ColetarG, a leitura crua inteira vai para a gravação em paralelo ao RaceBox (LeituraGFt).
+                if (ColetarG) GuardarGFt(LeituraGFt.FonteLegado, v0, v1, v2, v3);
+                break;
             case 0x607: Set(FtcanIds.LambdaCorrection, v0); Set(FtcanIds.TotalFuelFlow, v1); Set(FtcanIds.InjTimeA, v2); Set(FtcanIds.InjTimeB, v3); break;
             case 0x608: Set(FtcanIds.OilTemp, v0); Set(FtcanIds.TransmissionTemp, v1); /* v2 = "consumo de combustível", unidade não definida no documento */ Set(FtcanIds.BrakePress, v3); break;
         }
