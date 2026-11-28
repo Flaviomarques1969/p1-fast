@@ -81,6 +81,19 @@ lê com desconfiança (`ReciboTv.Ler`: só campos conhecidos, números em faixa,
 como evento `recibo-tv` (`SessionRecorder.EventoDeFora`: não abre gravação, não a segura aberta, não esconde
 lacuna do carro) → o atraso de cada saída sobe com a gravação. Provas: `ReciboTvItem3Tests`,
 `tests/node-smoke-tv-honesta.mjs`.
+**G da FT470 em paralelo ao RaceBox** (registro `gft`, 27/11/2026, pedido do Flávio: «vamos fazer da FT e vamos
+entender como é que está a qualidade dos dados») — SÓ na gravação do notebook (`.jsonl` → `sessao_dumps`); não vai
+ao canal ao vivo, nenhuma tela usa, e o G do carro continua sendo o do RaceBox (`AccelXg`/`AccelYg` da amostra do
+motor seguem `null`). O leitor da FuelTech (`Ft450CanLiveReader`, `onGFt`) entrega a cada 100 ms TODAS as leituras
+cruas do acelerômetro da central e o gravador escreve uma linha `gft` {`n`, `descartadas` (acumulado no leitor),
+`semHora`, `l`: uma lista por leitura `[dtMs, fonte, long, lat, incFrontal, incLateral]`} — `fonte` `606` = msg. 7
+dos broadcasts legados (Guia CAN v1.2 p.36; os 4 valores int16 crus), `tr` = medidas 0x0219/0x0218 do tempo real
+(só long/lat); `dtMs` ≤ 0 = quanto antes da entrega do lote a leitura chegou (na linha do tempo do gravador:
+`TMono + dtMs`). Escala «×100» do Guia é hipótese: quem mede é o comparador. Como o recibo da TV: só com a sessão
+aberta, não abre, não segura, não esconde lacuna, não conta como GPS/motor (`SessionRecorder.GFt`). Peso medido na
+prova de ponta a ponta (200 quadros/s): 6,2 KB/s (~5,3 MB numa sessão de 14 min). Quem lê: só
+`tools/comparar-g-ft470-racebox.mjs` (depois da sessão, no Mac). Provas: `Ft470GParaleloTests`,
+`tests/node-smoke-g-ft470-comparador.mjs` (`npm run smoke:g-ft470`).
 **Plano do stint na gravação** (evento `plano`, item 5 da fila da arquitetura, 06/11/2026, «painel do Bruno»):
 a tela lê o último envelope do carro a cada 15 s (`PlanoStintReader.LerAsync`, «do dia» pela hora do GPS) e diz
 ao gravador qual plano está NA BARRA (`SessionRecorder.DefinirPlano`; o plano do próximo stint, lido com o carro
