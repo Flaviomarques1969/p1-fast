@@ -43,3 +43,19 @@ reservar com nome novo foi barrado pelo classificador de permissões em 27/11 ~1
     de 31/10 (atraso 60 ms, eixo invertido, ×100, ruído) + controles. Testes C#: Ft470GParaleloTests (606, tempo real, sem consumidor = nada,
     gravador só com sessão aberta, accelXg/Yg seguem null). Roteiro 07/12: Vision (não FTManager) — Intervalo 0,01 s e depois 0,005 s.
   · PAUSADA 27/11 ~20h1x: ele pediu o redesenho da aba Câmbio (prioridade da conversa). Retomar daqui.
+- 27/11 ~21h1x RETOMADA (depois do redesenho do Câmbio, commit 4a2cc5234 no worktree freio-pedal-motor): só leitura — confirmados
+  FtcanDecoder.cs:287 (0x606 grava cru em 0x0219/0x0218/YawRate) e :410 (AccelXg/Yg/Zg = null). NENHUM código mexido ainda. Próximo: o passo 2
+  do Plano (LeituraGFt no decoder + LoteGFt no leitor; achar o leitor que chama Ingest — o grep com --include falhou no zsh, usar grep -r ... | grep .cs).
+
+## RETOMADA 1127-2107 (27/11 ~21h10)
+- Passe × conferido agora: painel p1fast-cambio-regulagem-2104 SEM resposta em ~/Downloads (escuta viva, pid 80235); instalação da Apple TV
+  ainda esperando o Mac desbloquear (laço xcode-pode-assinar vivo, log ainda não existe); servidor 5208 e emissores vivos. Território
+  ft470-fueltech-1126 = esta janela (ttys003). Git do worktree limpo (só a ficha), último commit fe22a7654.
+- Conferido na FONTE antes de codar: Guia CAN v1.2 p.35–36 — broadcasts legados = «mesmos IDs e mesmo conteúdo dos pacotes simplificados»;
+  msg. 7 (0x606) = aceleração longitudinal · lateral · inclinação frontal · inclinação lateral; multiplicador «aceleração 100» está na tabela
+  dos pacotes customizados («o formato e os multiplicadores são os do quadro acima e os do Protocolo FTCAN 2.0») → ×100 é HIPÓTESE; o
+  comparador mede a escala por regressão contra o RaceBox.
+- Leitores do .jsonl conferidos (tipo desconhecido é ignorado): SessaoReplay.cs:90, SessaoReplay/Program.cs:107, SessionIntegrity.cs:59 (switch
+  sem default), SessionRecorder.cs:647/:756 (conta só gps/t4000), cerebro-pagina-volta.js:58, auditor-sessao-dumps.mjs:40, emissor-cambio-teste.
+- Gravação de 31/10 (fixture sessao-2026-10-31T14-19-34-408): 21.026 gps, 25,00/s, todos com gLong/gLat e zeroOk; TMono ausente no formato
+  das partes; TWall em rajadas (antes do item 3) → tempo verdadeiro pelo iTOW do RawHex.

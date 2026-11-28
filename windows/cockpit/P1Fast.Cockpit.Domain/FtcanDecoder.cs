@@ -135,6 +135,21 @@ public sealed record FtcanDecoderStats(
 /// escapa. Esta leitura vai SÓ para a conta da redução; o resto do cockpit segue a 10 Hz.</summary>
 public sealed record LeituraCambio(double TMono, int? Rpm, int? Marcha, double? TpsPct);
 
+/// <summary>Uma leitura CRUA do acelerômetro da central, com a hora de CHEGADA no relógio do leitor (ms).
+/// Por que existe (27/11/2026, pedido do Flávio: «vamos também fazer em paralelo, nós já temos o da RaceBox, vamos fazer da FT e
+/// vamos entender como é que está a qualidade dos dados»): gravar o G da FT470 AO LADO do RaceBox para comparar depois da sessão
+/// (tools/comparar-g-ft470-racebox.mjs) — taxa real, ruído, atraso, eixo e escala. Nada disto vira G do carro: o G do carro
+/// continua sendo o do RaceBox (AceleracaoCarro) e AccelXg/AccelYg da amostra seguem null (a TV usa accelYg na regra do óleo).
+/// Fonte "606" = mensagem 7 dos broadcasts legados (Guia Técnico CAN FT700/FT470 v1.2, p.36: aceleração longitudinal · lateral ·
+/// inclinação frontal · inclinação lateral; o Protocolo FTCAN 2.0 R045 chama os bytes 4–5 de «yaw rate»). Fonte "tr" = medidas
+/// 0x0219 (longitudinal) / 0x0218 (lateral) da transmissão de tempo real (só os dois eixos). Valores como vieram (int16): a escala
+/// «aceleração ×100» do Guia é hipótese até o comparador medir contra o RaceBox.</summary>
+public sealed record LeituraGFt(double TMono, string Fonte, short? LongCru, short? LatCru, short? IncFrontalCru = null, short? IncLateralCru = null)
+{
+    public const string FonteLegado = "606";
+    public const string FonteTempoReal = "tr";
+}
+
 public sealed class FtcanDecoder
 {
     public const string ParserVersionFt450 = "ft450-ftcan-1.0.0";
