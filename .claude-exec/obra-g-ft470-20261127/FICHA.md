@@ -59,3 +59,20 @@ reservar com nome novo foi barrado pelo classificador de permissões em 27/11 ~1
   sem default), SessionRecorder.cs:647/:756 (conta só gps/t4000), cerebro-pagina-volta.js:58, auditor-sessao-dumps.mjs:40, emissor-cambio-teste.
 - Gravação de 31/10 (fixture sessao-2026-10-31T14-19-34-408): 21.026 gps, 25,00/s, todos com gLong/gLat e zeroOk; TMono ausente no formato
   das partes; TWall em rajadas (antes do item 3) → tempo verdadeiro pelo iTOW do RawHex.
+
+## 27/11 ~21h45 — PASSOS 2–5 PRONTOS EM DEV E NO GITHUB (branch claude/ft470-fueltech-20261126 = c7b6130bb, remoto = local)
+- Passos 2–3 (2c546abef): FtcanDecoder.LeituraGFt/ColetarG/DrenarGFt (teto 4000, perda contada; desligado = amostra idêntica,
+  AccelXg/Yg null) · Ft450CanLiveReader onGFt + LoteGFt a cada 100 ms + resto no fim, erro de quem ouve engolido e contado ·
+  SessionRecorder.GFt (registro «gft» [dtMs, fonte, long, lat, incF, incL]; só sessão aberta, não abre/segura/esconde lacuna) ·
+  MainWindow.Live OnLiveGFt → só disco.
+- Passo 4 (cb792a1d3 auto-save + c7b6130bb): tools/comparar-g-ft470-racebox.mjs + tools/simular-g-ft470.mjs + tests/node-smoke-g-ft470-comparador.mjs
+  (npm run smoke:g-ft470; entrou também no fim do smoke geral). Desvio do desenho: nenhum. Achado consertado: leitura do formato
+  das partes dependia da 1ª parte ter «amostras» (agora qualquer parte); texto mostrava diferença de relógios como «chegada» (tirado).
+- Passo 5: docs/hardware/FT470_FTCAN_SPEC.md seção 9 + seções 5/6/7/8; docs/CONTRATO_DADOS.md (registro gft).
+- PROVAS: Ft470GParaleloTests 11/11 · sabotagens C# 10/10 (cópia em scratchpad 5db5dbe7…/sabotagem-gft; a S5 1ª versão não compilava
+  e foi trocada — não valia) · Domain.Tests 925/925 · tela WinUI compila no Mac 0/0 (sabotada CS0103) · smoke:g-ft470 48/48 (4 sabotagens
+  do comparador) · smoke:arquitetura 75/0 · PONTA A PONTA (scratchpad 5db5dbe7…/ponta-a-ponta-gft): 23.973 quadros 0x606 → leitor →
+  gravador → .jsonl real (1,45 MB/120 s; gft 6,2 KB/s) → comparador: 0 perdidas, atraso 60 ms, 99,8/100,1 por G, lateral invertida.
+- Ponte: http://localhost:8080 responde 200 e serve ft470.cmd (puxa a ponta da branch). Notebook NÃO clicou (último relato em
+  p1fast-ponte-notebook/recebidos = 08/11; nenhum «COCKPIT FT470»).
+- NÃO feito / só com o carro: o dado real (07/12). Laudo responde a pergunta dos «200 Hz» (quadros/s × valores novos/s).
