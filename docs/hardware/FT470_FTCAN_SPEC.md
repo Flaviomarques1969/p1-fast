@@ -65,6 +65,7 @@ Fontes oficiais (site da FuelTech, baixadas em 26/11/2026):
 | `LivePublisher` | passa a mandar `ignicaoAvancoDeg`, `injecaoDutyAPct`, `oilTempC`, `oilPressBar`, `fuelPressBar`, `marcha` (abas Vision e Câmbio da TV) — mesmas chaves e ordem do `cloud-bridge.js` |
 | `p1fast-motor-probe --central=ft470` | sonda de bancada: pré-requisitos do Vision, contagem do câmbio por segundo, **aviso se a marcha não chega**, captura crua `ft470-can-*.txt` |
 | `SONDA-FT470.cmd` | o mesmo, com dois cliques no notebook: fecha o cockpit, escuta 30 s, guarda em `%USERPROFILE%\p1fast-sonda-ft470\` e tenta mandar ao iMac |
+| G da FT470 em paralelo (27/11) | o leitor entrega a cada 100 ms TODAS as leituras cruas do acelerômetro da central (msg. 7 = 0x606 e, se vier, o tempo real 0x0219/0x0218) e o gravador escreve o registro `gft` na sessão (`SessionRecorder.GFt`). **Só disco**: nem nuvem nem tela; o G do carro continua o do RaceBox. Seção 9 |
 
 ## 6. Roteiro do teste no carro (segunda 07/12/2026)
 
@@ -81,6 +82,7 @@ Fontes oficiais (site da FuelTech, baixadas em 26/11/2026):
 6. **Cockpit no canal de TESTE** (`IR-AO-VIVO-TESTE.cmd`): a TV do box no canal de teste mostra a aba Vision com os mostradores e a aba Câmbio.
 7. **Andando**: reduções → a moldura do monitor do piloto pisca na cor; a aba Câmbio da TV registra cada uma.
 8. A captura crua (`ft470-can-*.txt`) volta para o iMac e vira teste de regressão com dado real (como foi com a Injepro).
+9. **G da FT470 × RaceBox** (seção 9): as mesmas voltas do passo 7 já gravam os dois G lado a lado; repetir com o «Intervalo de envio CAN A» em **0,005 s** (seção 9, item 2).
 
 ## 7. O que só o dado real prova
 
@@ -90,6 +92,7 @@ Fontes oficiais (site da FuelTech, baixadas em 26/11/2026):
 4. Que a rede aguenta o tempo real + broadcasts a 0,01 s sem perder quadro, e que o adaptador aguenta o volume.
 5. Escalas na prática contra a tela do Vision (rotação, TPS, MAP, temperaturas, pressões, avanço).
 6. Religação ao desplugar/replugar o adaptador com o motor ligado (e que a FT470 não reage — alerta da Porta A desmarcado).
+7. O G da FT470: quantos valores NOVOS por segundo ela manda de verdade, a escala (o «×100» do Guia é hipótese), o eixo e o sinal (como a central está montada no carro), o atraso e o ruído contra o RaceBox (seção 9).
 
 ## 8. Provas no Mac (sem carro) — 27/11/2026
 
@@ -100,3 +103,46 @@ Fontes oficiais (site da FuelTech, baixadas em 26/11/2026):
 | `P1Fast.Cockpit.Domain.Tests` inteira | 913/913 |
 | Tela WinUI (C#) compilada no Mac pelo molde `5ae1f7494:.claude-exec/compilar-ui-mac/` | 0 erro / 0 aviso; cópia sabotada (`OnLiveCambioSabotado`) = CS0103 |
 | `P1Fast.Cockpit.MotorProbe` | compila, 0 aviso |
+| `Ft470GParaleloTests` (11, 27/11): mensagem 7 e tempo real (padrão, FTCAN 2.0 único e segmentado) viram leitura crua com a hora de chegada; desligado = amostra idêntica e `accelYg` segue `null`; leitor entrega lote a cada 100 ms sem perder nenhuma (200/s × 2 s = 400) e sem mudar o ritmo do cockpit (~10/s) nem do câmbio (~100/s); erro de quem ouve não religa o leitor; gravador só com sessão aberta, não abre, não segura, não esconde lacuna; integridade e replay ignoram o `gft` | 11/11 · sabotagens 10/10 reprovaram (cópia fora do worktree) |
+| `P1Fast.Cockpit.Domain.Tests` inteira (27/11, com o G) | 925/925 |
+| Ponta a ponta (27/11): 23.973 quadros 0x606 simulados → `Ft450CanLiveReader` → `SessionRecorder.GFt` → `.jsonl` real → comparador | 23.973 leituras gravadas, 0 perdidas; comparador achou atraso 60 ms, 99,8/100,1 por G, lateral invertida (o que a simulação pôs) |
+| `tests/node-smoke-g-ft470-comparador.mjs` (`npm run smoke:g-ft470`) | 48/48 (inclui controles que reprovam e 4 cópias sabotadas do comparador) |
+
+## 9. G da FT470 em paralelo ao RaceBox (pedido de 27/11/2026)
+
+Pedido do Flávio: *«nós vamos usar os acelerômetros da FT470 [...] parece que faz a 100 Hz, 4 vezes mais que o Racebox, mas parece
+que ela grava em 200 Hz, como é que a gente acessa esses 200 Hz?»* e *«vamos também fazer em paralelo [...] vamos entender como é que
+está a qualidade dos dados»*.
+
+**O que os documentos dizem (e o que não dizem).**
+- Manual FT470 (ficha técnica): «Acelerômetro (integrado)» e «Taxa máxima de gravação: 100Hz» (o log interno). Nenhum dos 3
+  documentos fala em 200 Hz. O manual não traz calibração nem posição de montagem do acelerômetro.
+- Guia CAN v1.2: broadcasts legados = «mesmos IDs e mesmo conteúdo dos pacotes simplificados»; **msg. 7 (0x606) = aceleração
+  longitudinal · lateral · inclinação frontal · inclinação lateral**; «Intervalo de envio» por porta de 0,005 a 60 s — **0,005 s =
+  200 quadros por segundo**. Isso é a taxa da REDE, não a do sensor: se o sensor só mede 100 vezes por segundo, metade dos quadros
+  repete o valor. Multiplicador «aceleração 100» (tabela dos pacotes customizados) = **hipótese** até medir.
+- Protocolo FTCAN 2.0 R045: 0x0219 longitudinal / 0x0218 lateral no tempo real, multiplicador «TBD».
+
+**Como o notebook grava** (seção 5): cada quadro com G vira uma leitura crua com a hora de chegada; o registro `gft` vai na mesma
+gravação do RaceBox (`%USERPROFILE%\p1fast-sessoes\<sessão>.jsonl`, que sobe sozinho ao `sessao_dumps`). ~6 KB/s a 200 quadros/s
+(medido na prova de ponta a ponta: 5,3 MB numa sessão de 14 min).
+
+**No dia (07/12), dentro do roteiro da seção 6:**
+1. Vision como na seção 3 (Intervalo de envio CAN A = **0,01 s**, broadcasts legados ligados). Box ≥ 1 s parado antes de sair (o
+   zero do RaceBox), depois pelo menos 3 voltas com frenagens fortes e curvas.
+2. Repetir com **Intervalo de envio CAN A = 0,005 s** (Gravar na VCU + desligar e ligar a FT470). Atenção: são ~1.800 quadros/s só
+   dos broadcasts + a rotação (**estimativa** ~2.800 quadros/s, ~76 kB/s na USB do adaptador) — se o adaptador não aguentar, o laudo
+   mostra quadros/s abaixo de 200 e buracos; a seção 4 (rede) vale em dobro.
+3. No Mac, para cada gravação: `node tools/comparar-g-ft470-racebox.mjs <sessão.jsonl ou partes do sessao_dumps .json/.json.gz>`.
+
+**O que o laudo responde** (por fonte, «606» e «tr»):
+- quadros por segundo × **valores novos por segundo** — a resposta aos «200 Hz»;
+- qual canal da FT acompanha o longitudinal e o lateral do carro, se o sinal está invertido e se os eixos estão trocados (como a
+  central está montada) — as inclinações ficam de fora se não acompanharem;
+- **unidades por G** (bate ou não com o ×100 do Guia) e o zero da caixa;
+- **atraso** da FT em relação ao RaceBox na linha do tempo do notebook (+ = a FT mostra depois);
+- **tremida** (ruído em volta da média de 200 ms) da FT e do RaceBox, **diferença típica** entre os dois e os **picos** (frenagem
+  mais forte, maior lateral).
+- Recusa com o motivo (sem FT, sem RaceBox, sobreposição < 10 s, nenhum canal que acompanhe o carro) — nunca número inventado.
+
+A escolha de qual G o sistema usa (FT, RaceBox ou os dois) é do Flávio, com o laudo na mão; nada muda no cockpit nem na TV até lá.
