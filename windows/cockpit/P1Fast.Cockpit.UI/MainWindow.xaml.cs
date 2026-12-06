@@ -345,6 +345,9 @@ public sealed partial class MainWindow : Window
             AtualizarStint();            // monta a barra (placeholder) → UltimoBlocoReal/painel válidos
             StartTelaTermicaDemo();
         }
+
+        // Monitor central (tela do meio do retrovisor, Flávio 06/12/2026): só com --monitor-central=<ip>.
+        IniciarMonitorCentral(_options.MonitorCentral);
     }
 
     // 1ª versão (Flávio 2026-10-29): nenhuma mensagem ESCRITA na tela. Com a chave ligada, os textos

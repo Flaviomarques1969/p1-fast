@@ -91,9 +91,12 @@ public sealed class CockpitOrchestrator
     public double? ReguaProvisoriaMs { get; private set; }
 
     // VOLTA IDEAL (Flávio 2026-11-04): a melhor passagem de cada trecho, de qualquer volta, junta numa volta só
-    // (VoltaIdeal). Pronta = ELA é a referência do piloto: régua do cartão do centro, tempo da linha de baixo,
-    // curvas dos 2 números e ponto das luzes de freio. Sem ela (pista nova, nenhuma volta limpa ainda, ou ideal
-    // mais lenta que uma melhor volta antiga gravada sem traço) = a melhor volta, como antes.
+    // (VoltaIdeal). Pronta = ELA é a referência das curvas: curvas dos 2 números e ponto das luzes de freio. Sem ela
+    // (pista nova, nenhuma volta limpa ainda, ou ideal mais lenta que uma melhor volta antiga gravada sem traço) = a
+    // melhor volta, como antes.
+    // CARTÃO DO DELTA (Flávio 2026-12-06: «na tela do monitor do cockpit o delta daquela volta com a melhor volta
+    // histórica»): a régua do número e o tempo da linha de baixo são SEMPRE a melhor volta real — a ideal não entra
+    // mais no cartão.
     private VoltaIdeal? _voltaIdeal;
 
     /// <summary>A volta ideal deste carro nesta pista (null = pista sem trechos).</summary>
@@ -103,8 +106,12 @@ public sealed class CockpitOrchestrator
     public bool ReferenciaEhIdeal
         => _voltaIdeal?.Traco is { } t && (_melhorVolta.TempoMs is not { } melhor || t.TempoMs <= melhor + 1);
 
-    /// <summary>Tempo que o piloto busca: o da volta ideal quando ela é a referência; senão o da melhor volta.</summary>
+    /// <summary>Tempo da referência das curvas: o da volta ideal quando ela é a referência; senão o da melhor volta.
+    /// NÃO é a régua do cartão do delta (essa é sempre a melhor volta real: TempoMelhorVoltaMs).</summary>
     public double? TempoReferenciaMs => ReferenciaEhIdeal ? _voltaIdeal!.Traco!.TempoMs : _melhorVolta.TempoMs;
+
+    /// <summary>Régua do cartão do delta e tempo da linha de baixo dele: a melhor volta real (Flávio 2026-12-06).</summary>
+    public double? TempoMelhorVoltaMs => _melhorVolta.TempoMs;
 
     /// <summary>true = a última volta fechada melhorou algum trecho da volta ideal (a UI grava).</summary>
     public bool VoltaIdealMudou { get; private set; }
@@ -124,12 +131,10 @@ public sealed class CockpitOrchestrator
         return mudou;
     }
 
-    // Ideal pronta = régua do delta e ponto das luzes; a régua provisória sai de cena.
+    // Ideal pronta = ponto das luzes. A régua do cartão do delta NÃO muda: é a melhor volta real (2026-12-06).
     private void UsarReguaIdeal()
     {
         if (!ReferenciaEhIdeal) return;
-        _deltaAoVivo.TrocarReferencia(_voltaIdeal!.Traco);
-        ReguaProvisoriaMs = null;
         MirarLuzNaMelhorVolta();
     }
 
@@ -154,7 +159,7 @@ public sealed class CockpitOrchestrator
         var traco = _deltaAoVivo.FecharVolta(_linhaChegada);
         // Freada/saída das curvas DESTA volta (a volta ideal guarda as da fatia que vencer) — antes de fechar, que zera.
         var curvasDaVolta = _melhorVolta.VoltaCorrente.ToDictionary(kv => kv.Key, kv => kv.Value);
-        if (tempoMs is { } t && TempoReferenciaMs is { } melhor)
+        if (tempoMs is { } t && TempoMelhorVoltaMs is { } melhor)
         {
             var delta = DeltaVoltaInfo.Comparar(t, melhor);
             if (delta.Centesimos is not null) _cockpit.SetDeltaVolta(delta);

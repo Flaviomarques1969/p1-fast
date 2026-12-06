@@ -62,7 +62,8 @@ public sealed record LaunchOptions(
     bool Producao = false,
     string? CarroId = null,
     bool TelaTermicaDemo = false,
-    string Central = "t4000")
+    string Central = "t4000",
+    string? MonitorCentral = null)
 {
     /// <summary>Central de injeção do carro: "t4000" (Injepro, USB — padrão histórico) ou
     /// "ft450" (FuelTech, rede CAN por adaptador USB-CAN na porta COM). --central=ft450 ou --ft450.
@@ -86,6 +87,7 @@ public sealed record LaunchOptions(
         string? carroId = null;
         var telaTermicaDemo = false;
         var central = "t4000";
+        string? monitorCentral = null;
         for (var i = 0; i < args.Length; i++)
         {
             var a = args[i];
@@ -176,7 +178,13 @@ public sealed record LaunchOptions(
             {
                 central = "ft470";
             }
+            else if (a.StartsWith("--monitor-central=", StringComparison.Ordinal))
+            {
+                // IP do MONITOR CENTRAL (tela do meio do retrovisor, Raspberry 2 — Flávio 06/12/2026): com ele, o notebook
+                // manda o estado da tela ~30 vezes por segundo (MainWindow.MonitorCentral.cs). Sem ele, não manda nada.
+                monitorCentral = a["--monitor-central=".Length..].Trim();
+            }
         }
-        return new LaunchOptions(displayIndex, demo, replay, replayPath, speed, loop, windowed, live, port, producao, carroId, telaTermicaDemo, central);
+        return new LaunchOptions(displayIndex, demo, replay, replayPath, speed, loop, windowed, live, port, producao, carroId, telaTermicaDemo, central, monitorCentral);
     }
 }

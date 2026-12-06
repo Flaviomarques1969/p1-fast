@@ -109,5 +109,5 @@ public sealed partial class MainWindow
     /// <summary>A linha de baixo com o que a sessão tem agora (chamado quando a volta fecha e quando a
     /// referência é semeada).</summary>
     private void AtualizarVoltasDoCartao()
-        => ApplyVoltasDoCartao(_orquestrador?.TempoReferenciaMs, _sessaoLapsMs.Count > 0 ? _sessaoLapsMs[^1] : null);
+        => ApplyVoltasDoCartao(_orquestrador?.TempoMelhorVoltaMs, _sessaoLapsMs.Count > 0 ? _sessaoLapsMs[^1] : null);
 }

@@ -161,10 +161,12 @@ public class VoltaIdealTests
         Assert.Equal(esperado, ideal.TempoMs!.Value, 3);
     }
 
-    // ── VI_03: maestro — a ideal é a régua do cartão e o tempo da linha de baixo ──
+    // ── VI_03: a ideal segue montada (curvas e luzes), mas o cartão compara com a MELHOR VOLTA REAL ──
+    // Flávio 2026-12-06: «na tela do monitor do cockpit o delta daquela volta com a melhor volta histórica».
+    // Até 06/12 o cartão usava a ideal (04/11); este teste é o que distingue as duas réguas.
 
     [Fact]
-    public void VI_03_Maestro_usa_a_ideal_como_regua_do_cartao_e_tempo_de_referencia()
+    public void VI_03_Ideal_segue_montada_mas_o_cartao_compara_com_a_melhor_volta_real()
     {
         var c = new CockpitState();
         var orq = new CockpitOrchestrator(c, Curvas);
@@ -175,31 +177,35 @@ public class VoltaIdealTests
         Assert.True(AteALinha(orq, carro, a));             // volta A vira a melhor
         Assert.True(orq.VoltaIdealMudou);
         var tA = carro.Cruzamentos[^1] - carro.Cruzamentos[^2];
-        AteALinha(orq, carro, b);                          // volta B: entra a c3 dela
+        AteALinha(orq, carro, b);                          // volta B: entra a c3 dela na ideal
         Assert.True(orq.VoltaIdealMudou);
 
+        // A ideal continua montada e é a referência das CURVAS (2 números e luzes de freio).
         var esperado = Ms(300, 30) + Ms(600, 36) + Ms(600, 30) + Ms(Volta - 1500, 36);
         Assert.True(orq.ReferenciaEhIdeal);
         Assert.Equal(orq.VoltaIdeal!.TempoMs!.Value, orq.TempoReferenciaMs!.Value, 3);
         Assert.InRange(orq.TempoReferenciaMs!.Value, esperado - 3 * FolgaPorTrocaMs, esperado + 3 * FolgaPorTrocaMs);
-        Assert.True(orq.TempoReferenciaMs < tA);
-        Assert.Equal(tA, orq.MelhorVolta.TempoMs);                  // a melhor volta continua gravada à parte
+        // O CARTÃO: a melhor volta real (A), nunca a ideal.
+        Assert.Equal(tA, orq.MelhorVolta.TempoMs);
+        Assert.Equal(tA, orq.TempoMelhorVoltaMs);
+        Assert.True(orq.TempoMelhorVoltaMs > orq.TempoReferenciaMs);
 
-        // Volta seguinte no ritmo da ideal (36 na c1 e na c3): o cartão anda perto de zero, verde.
+        // Volta no ritmo da ideal (36 na c1 e na c3): igual à A até a c3 → cartão perto de zero, verde.
         Func<double, double> idealV = s => s >= 300 && s < 900 ? 36 : s >= 1500 ? 36 : 30;
         AteS(orq, carro, idealV, 1200);
         var d = c.Get().DeltaVolta;
         Assert.NotNull(d.Centesimos);
         Assert.InRange(d.Centesimos!.Value, 0, 3);
-        // Igual à volta A até a c3 → em cima da ideal; na c3 a volta A seria 25 m/s: vs a ideal, a 25 o cartão fica vermelho.
-        Func<double, double> comoA = a;
-        AteS(orq, carro, comoA, 1800);
+        // Na c3 a volta A fazia 25 m/s; esta faz 36: contra a melhor volta REAL o cartão mostra o ganho (~3,7 s aos
+        // 1.800 m). Contra a ideal (régua antiga) ficaria perto de zero — é aqui que as duas réguas se separam.
+        AteS(orq, carro, idealV, 1800);
         d = c.Get().DeltaVolta;
-        Assert.Equal(Tone.Erro, d.Tom);
-        // Na linha: tempo da volta × o da ideal (vermelho, ~ (385/25 − 385/36) s = 4,7 s).
-        AteALinha(orq, carro, comoA);
+        Assert.Equal(Tone.Bom, d.Tom);
+        Assert.InRange(d.Centesimos!.Value, 330, 400);
+        // Na linha: tempo desta volta × o da melhor volta real (verde, ~ (385/25 − 385/36) s = 4,7 s).
+        Assert.True(AteALinha(orq, carro, idealV));        // e esta volta vira a nova melhor
         d = c.Get().DeltaVolta;
-        Assert.Equal(Tone.Erro, d.Tom);
+        Assert.Equal(Tone.Bom, d.Tom);
         Assert.InRange(d.Centesimos!.Value, 440, 480);
     }
 

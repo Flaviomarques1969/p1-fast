@@ -804,9 +804,9 @@ public class TelaPrimeiraVersaoTests
             erros.Add("melhor volta semeada não chega ao cartão");
         var a0 = cartao.IndexOf("private void AtualizarVoltasDoCartao()", StringComparison.Ordinal);
         var atualizar = a0 < 0 ? "" : cartao[a0..cartao.IndexOf(';', a0)];
-        // Volta ideal (Flávio 2026-11-04): a linha de baixo mostra a REFERÊNCIA do delta (ideal quando pronta,
-        // senão a melhor volta) — nunca a melhor volta crua, que deixaria o tempo diferente da régua do número.
-        if (!atualizar.Contains("_orquestrador?.TempoReferenciaMs") || atualizar.Contains("MelhorVolta.TempoMs")
+        // Flávio 2026-12-06: o cartão compara com a MELHOR VOLTA REAL (histórica) — a linha de baixo mostra esse
+        // tempo, o mesmo da régua do número; nunca o da volta ideal (TempoReferenciaMs, que ficou só para as curvas).
+        if (!atualizar.Contains("_orquestrador?.TempoMelhorVoltaMs") || atualizar.Contains("TempoReferenciaMs")
             || !atualizar.Contains("_sessaoLapsMs[^1]"))
             erros.Add("linha de baixo fora da referência do delta");
         // A ideal entra ao abrir (antes de atualizar o cartão) e é gravada quando um trecho desta volta melhora.
@@ -869,12 +869,13 @@ public class TelaPrimeiraVersaoTests
         Assert.Contains(ultima, recordes);
         Assert.Contains("última volta não chega ao cartão",
             FiacaoDoCartao(chave, src, cartao, recordes.Replace(ultima, "_sessaoLapsMs.Add(tempoMs);"), doc));
-        // Controles: a linha de baixo de volta na melhor volta crua (antes da ideal), a ideal que não é semeada e
-        // a que não é gravada reprovam.
+        // Controles: a linha de baixo na volta ideal (a regra de 04/11, trocada em 06/12) ou na melhor da sessão, a
+        // ideal que não é semeada e a que não é gravada reprovam.
+        Assert.Contains("_orquestrador?.TempoMelhorVoltaMs", cartao);
         Assert.Contains("linha de baixo fora da referência do delta",
-            FiacaoDoCartao(chave, src, cartao.Replace("_orquestrador?.TempoReferenciaMs", "_orquestrador?.MelhorVolta.TempoMs"), recordes, doc));
+            FiacaoDoCartao(chave, src, cartao.Replace("_orquestrador?.TempoMelhorVoltaMs", "_orquestrador?.TempoReferenciaMs"), recordes, doc));
         Assert.Contains("linha de baixo fora da referência do delta",
-            FiacaoDoCartao(chave, src, cartao.Replace("_orquestrador?.TempoReferenciaMs", "SessaoMelhorMs()"), recordes, doc));
+            FiacaoDoCartao(chave, src, cartao.Replace("_orquestrador?.TempoMelhorVoltaMs", "SessaoMelhorMs()"), recordes, doc));
         const string semeiaIdeal = "if (_orquestrador.SemearVoltaIdeal(ideal)) SalvarVoltaIdeal();";
         Assert.Contains(semeiaIdeal, recordes);
         Assert.Contains("volta ideal semeada não chega ao cartão",

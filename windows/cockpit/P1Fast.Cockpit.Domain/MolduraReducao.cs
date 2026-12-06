@@ -55,6 +55,16 @@ public sealed class MolduraReducao
         return new EstadoMoldura(true, acesa, cor);
     }
 
+    /// <summary>Há quanto tempo (ms) a moldura acendeu, enquanto está dentro do 1,5 s; fora disso null. Só lê (não apaga
+    /// nada): o MONITOR CENTRAL recebe este número para o pisca andar no relógio dele, igual a <see cref="Estado"/>
+    /// (Flávio 06/12/2026; contrato em P1Fast-retrovisor-suporte/software/RECADO-NOTEBOOK-MONITOR-CENTRAL.md).</summary>
+    public double? DecorridoMs(double agoraMs)
+    {
+        if (_cor is null || double.IsNaN(_desde) || !double.IsFinite(agoraMs)) return null;
+        var dt = agoraMs - _desde;
+        return dt >= 0 && dt < DuracaoMs ? dt : null;
+    }
+
     /// <summary>Apaga na hora (sessão nova).</summary>
     public void Apagar()
     {
