@@ -1,6 +1,9 @@
-// VoltaIdeal — a referência do piloto passa a ser a VOLTA IDEAL (Flávio 2026-11-04): a melhor passagem de
-// cada trecho, de qualquer volta já dada naquele carro naquela pista, juntas numa volta só. O tempo dela é a
-// soma dos melhores trechos — o tempo que ele vai buscar — e o traço dela é a régua do cartão do centro.
+// VoltaIdeal — a VOLTA IDEAL (Flávio 2026-11-04): a melhor passagem de cada trecho, de qualquer volta já dada
+// naquele carro naquela pista, juntas numa volta só. O tempo dela é a soma dos melhores trechos.
+// Desde 2026-12-06 (Flávio: «na tela do monitor do cockpit o delta daquela volta com a melhor volta histórica»)
+// ela NÃO é mais a régua do cartão do delta do piloto (essa é a melhor volta real). Ela segue sendo a referência das
+// curvas (freada/saída e luzes de freio) e a melhor passagem de cada trecho é a régua do DELTA DO TRECHO do monitor
+// central (DeltaTrecho).
 //
 // Trechos que somam a volta inteira: a volta é fatiada nas LINHAS DE ENTRADA das curvas, na ordem em que o
 // carro passa por elas: largada → entrada da 1ª curva, entrada da 1ª → entrada da 2ª, …, entrada da última →

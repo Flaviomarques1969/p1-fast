@@ -51,6 +51,11 @@ public sealed record CockpitStateModel(
     /// naquela pista, sem sinal, verde = igual ou mais rápido, vermelho = mais lento. Vazio = em branco.</summary>
     public DeltaVoltaInfo DeltaVolta { get; init; } = DeltaVoltaInfo.Vazio();
 
+    /// <summary>Número do MONITOR CENTRAL (Flávio 2026-12-06, painel p1fast-delta-trecho-central-1210): delta do TRECHO em
+    /// que o carro está × a melhor passagem daquele trecho de todas as voltas, ao vivo; na saída do trecho, o resultado
+    /// parado 2 s (DeltaTrecho). O monitor do piloto não pinta isto. Vazio = em branco.</summary>
+    public DeltaVoltaInfo DeltaTrecho { get; init; } = DeltaVoltaInfo.Vazio();
+
     /// <summary>Retorna o estado default (espelha o que o mockup carrega ao boot).</summary>
     public static CockpitStateModel Default() => new(
         TrechoStatus: TrechoStatus.Neutro,

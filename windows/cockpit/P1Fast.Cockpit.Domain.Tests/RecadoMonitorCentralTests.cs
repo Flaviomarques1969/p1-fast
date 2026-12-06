@@ -20,7 +20,7 @@ public class RecadoMonitorCentralTests
     public void RMC_01_Texto_exato_do_contrato_v1()
     {
         var s = new CockpitState();
-        s.SetDeltaVolta(DeltaVoltaInfo.DaDiferenca(420));    // 0,42 s mais lento
+        s.SetDeltaTrecho(DeltaVoltaInfo.DaDiferenca(420));   // 0,42 s mais lento no trecho
         s.SetFreioFill(6, flash: false);
         s.SetFreioFill(6, flash: true);                      // um ponto de freada: flashSeq 1
         s.ApplyShift(ShiftMode.Lit, 4);
@@ -49,10 +49,28 @@ public class RecadoMonitorCentralTests
     public void RMC_03_Delta_centesimos_sem_sinal_e_o_lado(double difMs, int cs, string tom)
     {
         var s = new CockpitState();
-        s.SetDeltaVolta(DeltaVoltaInfo.DaDiferenca(difMs));
+        s.SetDeltaTrecho(DeltaVoltaInfo.DaDiferenca(difMs));
         var d = Ler(RecadoMonitorCentral.Montar(1, s.Get(), new MolduraReducao(), 0)).GetProperty("delta");
         Assert.Equal(cs, d.GetProperty("cs").GetInt32());
         Assert.Equal(tom, d.GetProperty("tom").GetString());
+    }
+
+    [Fact]
+    public void RMC_03b_O_centro_do_monitor_central_e_o_delta_do_TRECHO_nunca_o_da_volta()
+    {
+        // Flávio 2026-12-06: «vamos mostrar nesta tela central o delta do trecho... e na tela do monitor do cockpit o delta
+        // daquela volta com a melhor volta histórica». Volta e trecho diferentes no mesmo estado: o recado leva o do trecho.
+        var s = new CockpitState();
+        s.SetDeltaVolta(DeltaVoltaInfo.DaDiferenca(1070));      // volta: 1,07 vermelho (é do monitor do piloto)
+        s.SetDeltaTrecho(DeltaVoltaInfo.DaDiferenca(-180));     // trecho: 18 verde
+        var d = Ler(RecadoMonitorCentral.Montar(1, s.Get(), new MolduraReducao(), 0)).GetProperty("delta");
+        Assert.Equal(18, d.GetProperty("cs").GetInt32());
+        Assert.Equal("bom", d.GetProperty("tom").GetString());
+        // Só a volta (trecho em branco): o centro fica em branco, não mostra a volta.
+        var so = new CockpitState();
+        so.SetDeltaVolta(DeltaVoltaInfo.DaDiferenca(1070));
+        var d2 = Ler(RecadoMonitorCentral.Montar(2, so.Get(), new MolduraReducao(), 0)).GetProperty("delta");
+        Assert.Equal(JsonValueKind.Null, d2.GetProperty("cs").ValueKind);
     }
 
     [Theory]
@@ -113,5 +131,24 @@ public class RecadoMonitorCentralTests
     {
         Assert.Equal(47470, RecadoMonitorCentral.Porta);
         Assert.Equal(1, RecadoMonitorCentral.Versao);
+    }
+    // Queixa dele 06/12 ~13h15: «o shift light de cima tá travado, três LEDs acesos e fixado» — na bancada a volta tocada não tinha
+    // motor gravado e o programa de prova não fazia a vigia da tela. No carro, motor calado ≥ 3 s = a tela chama VigiarFontes e a
+    // luz de troca APAGA; este teste trava que o recado da tela central leva esse apagado (nunca a última luz congelada).
+    [Fact]
+    public void RMC_09_Motor_calado_apaga_a_troca_no_recado_e_volta_quando_o_motor_volta()
+    {
+        var s = new CockpitState();
+        var orq = new CockpitOrchestrator(s);
+        orq.IngestMotor(5200, new AmostraAlerta { Rpm = 5200 });
+        var acesa = Ler(RecadoMonitorCentral.Montar(1, s.Get(), new MolduraReducao(), 0)).GetProperty("troca");
+        Assert.Equal("lit", acesa.GetProperty("modo").GetString());
+        Assert.True(acesa.GetProperty("nivel").GetInt32() > 0);
+        orq.VigiarFontes(motorSilencioso: true, gpsSilencioso: false);       // a tela: motor sem amostra há ≥ 3 s
+        var apagada = Ler(RecadoMonitorCentral.Montar(2, s.Get(), new MolduraReducao(), 0)).GetProperty("troca");
+        Assert.Equal("off", apagada.GetProperty("modo").GetString());
+        Assert.Equal(0, apagada.GetProperty("nivel").GetInt32());
+        orq.IngestMotor(5200, new AmostraAlerta { Rpm = 5200 });             // motor voltou: a luz volta
+        Assert.Equal("lit", Ler(RecadoMonitorCentral.Montar(3, s.Get(), new MolduraReducao(), 0)).GetProperty("troca").GetProperty("modo").GetString());
     }
 }

@@ -380,6 +380,17 @@ public sealed class CockpitState
         Emit(prev, new[] { "deltaVolta" });
     }
 
+    /// <summary>O delta do trecho do monitor central (DeltaTrecho). Emite "deltaTrecho".</summary>
+    public void SetDeltaTrecho(DeltaVoltaInfo delta)
+    {
+        ArgumentNullException.ThrowIfNull(delta);
+        AssertEnumDefined(delta.Tom, nameof(delta));
+        if (_state.DeltaTrecho == delta) return;
+        var prev = _state;
+        _state = prev with { DeltaTrecho = delta };
+        Emit(prev, new[] { "deltaTrecho" });
+    }
+
     // ── Helpers estáticos ──────────────────────────────────────────
 
     /// <summary>Quantos LEDs acendem quando mode=LIT e level=N. Map linear; clampa fora do range.</summary>

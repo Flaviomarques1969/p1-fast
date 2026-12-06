@@ -1,11 +1,12 @@
 // VoltaIdeal — a referência do piloto passa a ser a volta ideal (Flávio 2026-11-04): a melhor passagem de cada
 // trecho, de qualquer volta, somada. Trava: a volta é fatiada nas linhas de entrada das curvas e as fatias somam
 // exatamente o tempo dela (VI_01); duas voltas, cada uma boa num trecho, dão uma ideal mais rápida que as duas, com
-// o tempo igual à soma dos melhores trechos (VI_02); a ideal vira a régua do cartão (número contínuo contra ela) e o
-// tempo da linha de baixo (VI_03); freada/saída de cada curva vêm da volta que venceu aquele trecho (VI_04); volta
+// o tempo igual à soma dos melhores trechos (VI_02); a ideal segue montada, mas o cartão compara com a MELHOR VOLTA
+// REAL (Flávio 2026-12-06; até ali era a ideal) (VI_03); freada/saída de cada curva vêm da volta que venceu aquele trecho (VI_04); volta
 // que não serve não entra — curva não cruzada, atalho, buraco de GPS (VI_05); gravação ida e volta, arquivo
 // corrompido, estado de outra pista, replay (VI_06); ideal mais lenta que uma melhor volta antiga sem traço não vira
-// referência (VI_07); ao abrir, a melhor volta gravada com traço já monta a ideal (VI_08).
+// referência (VI_07); ao abrir, a melhor volta gravada com traço já monta a ideal (VI_08); melhor volta SEM traço e
+// ideal pronta: o cartão não usa a ideal — só anda depois da 1ª volta, pela régua provisória (VI_09).
 
 using P1Fast.Cockpit.Domain;
 using Xunit;
@@ -340,5 +341,97 @@ public class VoltaIdealTests
         Assert.Null(sem.VoltaIdeal);
         Assert.False(sem.SemearVoltaIdeal(null));
         Assert.Null(sem.TempoReferenciaMs);
+    }
+
+    // ── VI_09: melhor volta SEM traço + ideal pronta → o cartão NÃO usa a ideal (auditoria 2026-12-06) ──
+    // A melhor volta real é a régua do cartão (Flávio 2026-12-06). Sem o traço dela, o número contínuo só existe pela
+    // régua provisória (volta da sessão esticada para o tempo da melhor), que nasce no fechamento da 1ª volta. Até a régua
+    // de 06/12, a ideal cobria esse buraco desde a largada — este teste prova que ela não volta para o cartão.
+
+    [Fact]
+    public void VI_09_Melhor_volta_sem_traco_e_ideal_pronta_o_cartao_espera_a_regua_provisoria()
+    {
+        var ideal31 = new VoltaIdeal(Curvas);
+        var t31 = Traco(s => 31);
+        Assert.True(ideal31.AplicarVolta(t31[^1].Ms, t31, null));          // ideal gravada de ~60,8 s
+        var c = new CockpitState();
+        var orq = new CockpitOrchestrator(c, Curvas);
+        orq.SemearMelhorVolta(62_000, new Dictionary<string, ReferenciaCurva> { ["c1"] = new(80, 110) });   // sem traço
+        orq.SemearVoltaIdeal(ideal31.Exportar());
+        Assert.True(orq.ReferenciaEhIdeal);                                 // a ideal (60,8 s) é a das curvas
+        Assert.Equal(62_000, orq.TempoMelhorVoltaMs);
+        Assert.Null(orq.TracoMelhorVolta);
+
+        var carro = new Carro();
+        Assert.False(AteALinha(orq, carro, V30));                           // saída do box: a volta começa
+        AteS(orq, carro, V30, 1200);
+        // 1ª volta: sem traço da melhor e sem provisória ainda → nenhum número contínuo (contra a ideal seria ~1,29 s).
+        Assert.Null(c.Get().DeltaVolta.Centesimos);
+
+        Assert.False(AteALinha(orq, carro, V30));                           // ~62,8 s: mais lenta que 62,0 → não vira a melhor
+        var d = c.Get().DeltaVolta;
+        Assert.Equal(Tone.Erro, d.Tom);
+        Assert.InRange(d.Centesimos!.Value, 75, 92);                        // tempo da volta × a melhor real (62,0 s)
+        Assert.NotNull(orq.ReguaProvisoriaMs);                              // nasceu a régua provisória
+
+        AteS(orq, carro, V30, 1200);
+        d = c.Get().DeltaVolta;
+        Assert.Equal(Tone.Erro, d.Tom);
+        Assert.InRange(d.Centesimos!.Value, 45, 62);                        // 40 s × 40·(62/62,83) s ≈ 0,53 s
+    }
+
+    // ── VI_10: o maestro entrega o DELTA DO TRECHO do monitor central (Flávio 2026-12-06, painel 1210 = 1A, 2A 2 s) ──
+
+    [Fact]
+    public void VI_10_Maestro_entrega_o_delta_do_trecho_separado_do_da_volta_e_a_linha_fecha_o_ultimo_trecho()
+    {
+        var c = new CockpitState();
+        var orq = new CockpitOrchestrator(c, Curvas);
+        var carro = new Carro();
+        Assert.False(AteALinha(orq, carro, V30));          // saída do box
+        Assert.True(AteALinha(orq, carro, V30));           // volta a 30 m/s: melhor volta e melhor passagem de cada trecho
+        // Volta com a LARGADA lenta (25) e a c1 rápida (36): no meio da c1 a volta perde e o trecho ganha.
+        Func<double, double> v = s => s < 300 ? 25 : s < 900 ? 36 : s >= 1500 ? 36 : 30;
+        AteS(orq, carro, v, 600);
+        var trecho = c.Get().DeltaTrecho;
+        var volta = c.Get().DeltaVolta;
+        Assert.Equal(Tone.Bom, trecho.Tom);
+        Assert.InRange(trecho.Centesimos!.Value, 160, 173);                 // c1: 300/30 − 300/36 = 1,67 s
+        Assert.Equal(Tone.Erro, volta.Tom);                                  // volta: +2,00 − 1,67 = 0,33 s
+        Assert.InRange(volta.Centesimos!.Value, 28, 38);
+        // A linha fecha a c3 (36 contra 30): o resultado do trecho fica parado logo depois dela.
+        AteALinha(orq, carro, v);
+        orq.IngestGps(carro.Passo(V30));
+        var esperado = (int)Math.Round((Ms(Volta - 1500, 30) - Ms(Volta - 1500, 36)) / 10);
+        Assert.Equal(Tone.Bom, c.Get().DeltaTrecho.Tom);
+        Assert.InRange(c.Get().DeltaTrecho.Centesimos!.Value, esperado - 4, esperado + 4);
+        // Passados os 2 s, o número anda na LARGADA (mesmo ritmo da melhor passagem dela): ~00.
+        for (var k = 0; k < 70; k++) orq.IngestGps(carro.Passo(V30));
+        Assert.InRange(c.Get().DeltaTrecho.Centesimos!.Value, 0, 3);
+    }
+
+    // ── VI_11: a LARGADA compara com a melhor largada de TODAS as voltas, inclusive a que acabou de fechar ──
+    // Achado da prova ponta a ponta com a sessão real de Brasília (21/06, 06/12 12h55): a linha começava a LARGADA ANTES de a
+    // volta fechada entrar na ideal — a volta 2 ficou em branco na largada e a volta 3 mostrou 20,52 s «mais rápido» contra
+    // a largada da volta 1, quando a melhor era a da volta 2.
+
+    [Fact]
+    public void VI_11_Largada_compara_com_a_melhor_largada_incluindo_a_volta_que_acabou_de_fechar()
+    {
+        var c = new CockpitState();
+        var orq = new CockpitOrchestrator(c, Curvas);
+        var carro = new Carro();
+        Func<double, double> largadaRapida = s => s < 300 ? 36 : 30;
+        Assert.False(AteALinha(orq, carro, V30));          // saída do box
+        Assert.True(AteALinha(orq, carro, V30));           // volta A a 30 m/s: a 1ª da ideal
+        // Volta B, largada a 36: já compara com a largada da volta A (antes: em branco).
+        AteS(orq, carro, largadaRapida, 200);
+        var b = c.Get().DeltaTrecho;
+        Assert.Equal(Tone.Bom, b.Tom);
+        Assert.InRange(b.Centesimos!.Value, 105, 117);                       // 200/30 − 200/36 = 1,11 s
+        Assert.True(AteALinha(orq, carro, largadaRapida)); // volta B fecha mais rápida: a largada dela vira a melhor
+        // Volta C, mesma largada a 36: contra a largada da volta B = ~00 (antes: 1,11 s contra a da volta A).
+        AteS(orq, carro, largadaRapida, 200);
+        Assert.InRange(c.Get().DeltaTrecho.Centesimos!.Value, 0, 3);
     }
 }

@@ -1,7 +1,8 @@
 // RecadoMonitorCentral — o recado do notebook para o MONITOR CENTRAL (a tela do meio do retrovisor, Raspberry 2, 1024x600).
 //
 // Pedido do Flávio, 06/12/2026 04h07–04h20 (nome «monitor central» dele): uma versão SIMPLIFICADA do monitor do piloto, só com o
-// delta da volta no centro, a luz de troca, a luz do freio e a moldura da redução, com as mesmas piscadas. A conta continua
+// delta no centro, a luz de troca, a luz do freio e a moldura da redução, com as mesmas piscadas. Desde 06/12 ~12h (painel
+// p1fast-delta-trecho-central-1210) o delta do centro é o do TRECHO (CockpitState.DeltaTrecho), não o da volta. A conta continua
 // SÓ aqui no notebook (regra de 13/11/2026): este recado leva o ESTADO que o monitor do piloto já pinta — o Raspberry só pinta
 // igual. Contrato v1 (UDP 47470, ~30 por segundo, validade 0,4 s): P1Fast-retrovisor-suporte/software/RECADO-NOTEBOOK-MONITOR-CENTRAL.md.
 // Puro: recebe o estado e devolve os bytes do JSON. Quem manda pela rede é MainWindow.MonitorCentral.cs.
@@ -33,12 +34,12 @@ public static class RecadoMonitorCentral
             w.WriteNumber("v", Versao);
             w.WriteNumber("seq", seq);
 
-            // delta: centésimos sem sinal + o lado (DeltaVoltaInfo); sem delta = null
+            // delta: o DO TRECHO (06/12) — centésimos sem sinal + o lado (DeltaVoltaInfo); sem delta = null
             w.WriteStartObject("delta");
-            if (estado.DeltaVolta.Centesimos is int cs)
+            if (estado.DeltaTrecho.Centesimos is int cs)
             {
                 w.WriteNumber("cs", Math.Abs(cs));
-                w.WriteString("tom", estado.DeltaVolta.Tom == Tone.Erro ? "erro" : "bom");
+                w.WriteString("tom", estado.DeltaTrecho.Tom == Tone.Erro ? "erro" : "bom");
             }
             else
             {

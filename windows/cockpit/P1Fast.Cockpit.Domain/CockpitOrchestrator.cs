@@ -99,6 +99,10 @@ public sealed class CockpitOrchestrator
     // mais no cartão.
     private VoltaIdeal? _voltaIdeal;
 
+    // DELTA DO TRECHO do monitor central (Flávio 2026-12-06, painel p1fast-delta-trecho-central-1210): trecho atual × a melhor
+    // passagem daquele trecho (a fatia da volta ideal), ao vivo; resultado parado 2 s na saída. Nasce com os trechos da pista.
+    private DeltaTrecho? _deltaTrecho;
+
     /// <summary>A volta ideal deste carro nesta pista (null = pista sem trechos).</summary>
     public VoltaIdeal? VoltaIdeal => _voltaIdeal;
 
@@ -157,6 +161,9 @@ public sealed class CockpitOrchestrator
     public bool FecharVolta(double? tempoMs)
     {
         var traco = _deltaAoVivo.FecharVolta(_linhaChegada);
+        // Instante interpolado da linha: o DeltaTrecho fecha nele o último trecho e começa a LARGADA (lá embaixo, DEPOIS de
+        // esta volta entrar na ideal — 06/12: antes daqui, a largada comparava com a melhor de ANTES desta volta).
+        var tLinhaTrecho = _deltaAoVivo.InicioVoltaT;
         // Freada/saída das curvas DESTA volta (a volta ideal guarda as da fatia que vencer) — antes de fechar, que zera.
         var curvasDaVolta = _melhorVolta.VoltaCorrente.ToDictionary(kv => kv.Key, kv => kv.Value);
         if (tempoMs is { } t && TempoMelhorVoltaMs is { } melhor)
@@ -187,6 +194,10 @@ public sealed class CockpitOrchestrator
         VoltaIdealMudou = _voltaIdeal is not null && traco is not null && tempoMs is { } ti
                           && ti >= ArmazemRecordes.VoltaMinimaPlausivelMs && _voltaIdeal.AplicarVolta(ti, traco, curvasDaVolta);
         UsarReguaIdeal();
+        // A linha fecha o último trecho (resultado parado 2 s; a melhor passagem dele já estava guardada na entrada, e a
+        // ideal troca o objeto, nunca o altera) e começa a LARGADA contra a melhor largada de TODAS as voltas, esta inclusive
+        // (painel 1210 = 1A). Achado da prova ponta a ponta com a sessão real de Brasília (21/06); teste VI_11.
+        if (tLinhaTrecho is { } tLinha) _deltaTrecho?.CruzouLinha(tLinha);
         return virou;
     }
 
@@ -246,6 +257,7 @@ public sealed class CockpitOrchestrator
             _detector = new TrechoDetector(segments, OnTrechoEvento);
             _luzFreio = new LuzFreio(segments);
             _voltaIdeal = new VoltaIdeal(segments);
+            _deltaTrecho = new DeltaTrecho(segments, id => _voltaIdeal?.Obter(id));
         }
     }
 
@@ -276,6 +288,7 @@ public sealed class CockpitOrchestrator
         _detector = new TrechoDetector(segmentos, OnTrechoEvento);
         _luzFreio = new LuzFreio(segmentos);
         _voltaIdeal = new VoltaIdeal(segmentos);   // pista nova: a ideal é dela (a UI semeia a gravada, se houver)
+        _deltaTrecho = new DeltaTrecho(segmentos, id => _voltaIdeal?.Obter(id));
         MirarLuzNaMelhorVolta();   // luz nova nasce já mirando a melhor volta (se houver)
         _linhaChegada = null;      // pista nova: a linha de Brasília não vale; a volta começa no último fix
         return true;
@@ -435,6 +448,9 @@ public sealed class CockpitOrchestrator
 
         // Cartão do delta, momento a momento: a volta corrente × a melhor volta no mesmo ponto do traçado.
         if (_deltaAoVivo.Ingerir(gps) is { } deltaAoVivo) _cockpit.SetDeltaVolta(deltaAoVivo);
+
+        // Monitor central: o trecho atual × a melhor passagem daquele trecho (DeltaTrecho).
+        if (_deltaTrecho is not null) _cockpit.SetDeltaTrecho(_deltaTrecho.Ingerir(gps));
 
         _lastGps = gps;
     }
