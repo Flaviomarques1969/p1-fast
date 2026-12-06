@@ -201,6 +201,21 @@ public sealed class CockpitOrchestrator
         return virou;
     }
 
+    // Regra do Flávio (06/12/2026, olhando a tela central): «a troca de marcha, no ponto máximo de potência, ela nunca acontece
+    // quando a gente freia [...] para a troca de marcha avançando, nunca é junto com shift light de freio». Com a luz do freio
+    // acesa (enchendo nos 4 s antes do ponto de freada ou piscando nele), a luz de troca de AVANÇO (acesa ou piscando) fica
+    // apagada nas duas telas; o freio apagou → volta a troca que o motor mandou por último. A sirene de giro acima do limite
+    // (Overrev) não é troca de avanço: segue. Volta real de Brasília (21/06): antes, 79% do tempo de freio aceso tinha troca acesa.
+    // Testes TF_01–TF_03.
+    private (ShiftMode Modo, int Nivel) _trocaCalculada = (ShiftMode.Off, 0);
+
+    private void AplicarTroca()
+    {
+        var (modo, nivel) = _trocaCalculada;
+        if (_cockpit.Get().Freio.Lit > 0 && modo is ShiftMode.Lit or ShiftMode.Fire) _cockpit.ApplyShift(ShiftMode.Off, 0);
+        else _cockpit.ApplyShift(modo, nivel);
+    }
+
     // As luzes laterais miram o MESMO ponto que o número da esquerda compara.
     private void MirarLuzNaMelhorVolta()
     {
@@ -329,7 +344,8 @@ public sealed class CockpitOrchestrator
             limites = _limites with { FireThresholdRatio = visual / _limites.RedlineRpm };
         }
         var dec = LiveDataBridge.RpmToShift(rpm, limites);
-        _cockpit.ApplyShift(dec.Mode, dec.Level);
+        _trocaCalculada = (dec.Mode, dec.Level);
+        AplicarTroca();
 
         // Chuva térmica (spec 2026-07-04): a fase segue a ÁGUA DO MOTOR desta amostra.
         // Sem água (sensor ausente) → Off. O escandaloso ≥70/≥80 é do AlertasCriticos.
@@ -390,6 +406,7 @@ public sealed class CockpitOrchestrator
             {
                 _alertas.IngestT4000(new AmostraAlerta()); // amostra vazia → remove os automáticos do motor
                 _alertas.RaiseManual("SEM_DADOS");
+                _trocaCalculada = (ShiftMode.Off, 0);       // o freio apagando não devolve luz velha de motor calado
                 _cockpit.ApplyShift(ShiftMode.Off, 0);      // sem RPM vivo → luz de marcha apaga
                 _antecipacao.Reset();                       // zera o histórico de giro (sem troca-fantasma ao voltar)
                 _cockpit.SetChuva(FaseChuva.Off);           // chuva nunca cai por água VELHA (§9)
@@ -444,6 +461,7 @@ public sealed class CockpitOrchestrator
             var critico = TelaPrimeiraVersao.MensagensNaTela() && _cockpit.Get().Message is { Tipo: MsgTipo.Grave };
             var f = _luzFreio.Atualizar(gps.Lat, gps.Lng, gps.Kmh, critico);
             _cockpit.SetFreioFill(f.Lit, f.Flash);
+            AplicarTroca();   // a luz do freio mudou: a de troca segue a regra (nunca as duas juntas)
         }
 
         // Cartão do delta, momento a momento: a volta corrente × a melhor volta no mesmo ponto do traçado.

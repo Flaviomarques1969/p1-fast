@@ -76,6 +76,8 @@ a luz de marcha sobe com o RPM · a curva certa aparece · a bolinha do ápice s
 
 ## 9. Regras que NÃO se reabrem
 - Luz de marcha troca na **potência máxima (6.050 rpm)** — nunca no torque, nunca no redline.
+  - **Refinada por Flávio 06/12/2026** (olhando o monitor central na bancada): *«a troca de marcha avançando [...] é a gente aproveitar e fazer a troca no ponto em que a gente aproveita o máximo da potência do motor, não é no limite do RPM, nem sempre é no limite do torque, às vezes pode ser, mas nem sempre é, especialmente para que quando ele cair, ele caia na zona de recuperação ótima do motor»*. Ou seja: o ponto é **por marcha**, escolhido para a rotação, depois de engatar a próxima, cair na faixa em que o motor recupera melhor. **Hoje o código usa 6.050 fixo para todas as marchas** (`CockpitOrchestrator.AlvoTrocaRpm`); o cálculo por marcha depende da curva do dinamômetro do motor novo (2.2, ainda não medido) e das relações de marcha.
+- **Troca de avanço NUNCA junto com a luz do freio** (Flávio 06/12/2026: *«a troca de marcha, no ponto máximo de potência, ela nunca acontece quando a gente freia [...] para a troca de marcha avançando, nunca é junto com shift light de freio»*). Com a luz do freio acesa (enchendo nos 4 s antes do ponto ou piscando nele), a luz de troca acesa/piscando apaga nas duas telas do notebook (piloto e monitor central); a sirene de giro acima do limite segue. Casa: `CockpitOrchestrator.AplicarTroca`; testes `TrocaNuncaComFreioTests` (TF_01–TF_03).
 - As **17 luzes** são só do painel do **piloto**. O Command Box nunca vai pras 17 (é tela mais simples).
 - Cálculo do cockpit mora **no notebook**; nuvem só pra celular + Command Box.
 - **Command Box é só visualização** — nenhum botão de ação.
