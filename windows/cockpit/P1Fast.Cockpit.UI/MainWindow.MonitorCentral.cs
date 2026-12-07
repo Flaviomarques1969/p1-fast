@@ -6,7 +6,7 @@ using P1Fast.Cockpit.Domain;
 namespace P1Fast.Cockpit.UI;
 
 // MONITOR CENTRAL (Flávio 06/12/2026, 04h07–04h20): a tela do meio do retrovisor (Raspberry 2) é uma versão simplificada desta
-// tela — só o delta da volta, a luz de troca, a luz do freio e a moldura da redução, com as mesmas piscadas. A conta fica AQUI
+// tela — só o delta (do TRECHO desde 06/12 ~12h, painel 1210), a luz de troca, a luz do freio e a moldura da redução, com as mesmas piscadas. A conta fica AQUI
 // (regra de 13/11/2026): ~30 vezes por segundo o notebook manda pela rede do carro o estado que esta tela pinta
 // (RecadoMonitorCentral, contrato v1, UDP 47470); o Raspberry só pinta. Sem recado por 0,4 s, o Raspberry apaga tudo.
 // Ligado SÓ com --monitor-central=<ip> (sem a opção, nada muda nesta tela). Erro de rede nunca derruba a tela do piloto:

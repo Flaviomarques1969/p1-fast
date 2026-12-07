@@ -63,6 +63,10 @@ public sealed class DeltaAoVivo
     /// <summary>Hora do GPS (ms) em que a volta corrente começou; null = ainda não cruzou a linha.</summary>
     public double? InicioVoltaT => _inicioT;
 
+    /// <summary>Onde o carro está na linha do tempo da referência (ms desde a linha dela) no último fix casado; null = sem volta
+    /// começada, sem referência ou volta nova ainda sem casar. Usado pela ContagemFreio (Flávio 06/12/2026).</summary>
+    public double? PosicaoRefMs { get; private set; }
+
     /// <summary>true = há régua e a volta começou: o número é contínuo (o delta por fim de curva sai de cena).</summary>
     public bool Ativo => _ref is not null && _inicioT is not null;
 
@@ -82,6 +86,7 @@ public sealed class DeltaAoVivo
         _ref = traco is not null && TracoValido(traco.Pontos, traco.TempoMs) ? traco.Pontos : null;
         _idx = 0;
         _perdidos = 0;
+        PosicaoRefMs = null;
         return _ref is not null;
     }
 
@@ -130,9 +135,10 @@ public sealed class DeltaAoVivo
         _fixes.Add((gps.Lat, gps.Lng, gps.T, m));
         Aparar();
 
-        if (_inicioT is not { } t0 || _ref is null) return null;
+        if (_inicioT is not { } t0 || _ref is null) { PosicaoRefMs = null; return null; }
         var ms = gps.T - t0;
-        if (ms <= 0 || Projetar(gps.Lat, gps.Lng, m) is not { } refMs) return null;
+        if (ms <= 0 || Projetar(gps.Lat, gps.Lng, m) is not { } refMs) { PosicaoRefMs = null; return null; }   // fora do traço
+        PosicaoRefMs = refMs;
         if (gps.T - _ultimaEmissaoT < IntervaloEmissaoMs) return null;
         _ultimaEmissaoT = gps.T;
         return DeltaVoltaInfo.DaDiferenca(ms - refMs);
@@ -142,6 +148,7 @@ public sealed class DeltaAoVivo
     /// conhecido) e começa a volta nova no instante interpolado do cruzamento.</summary>
     public IReadOnlyList<PontoTraco>? FecharVolta(LinhaGps? linha)
     {
+        PosicaoRefMs = null;
         if (_fixes.Count == 0) { _inicioT = null; return null; }   // sem GPS: a volta seguinte não tem início
 
         var ultimo = _fixes[^1];

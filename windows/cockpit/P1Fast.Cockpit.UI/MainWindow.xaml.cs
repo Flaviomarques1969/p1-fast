@@ -32,6 +32,7 @@ public sealed partial class MainWindow : Window
     // MOVIMENTO/MOTOR só ficam verdes se o feed correspondente chegou há pouco — se a
     // T4000 (USB) ou o RaceBox (BLE) caem, os LEDs apagam em ~3 s (não verde congelado).
     private long _ultimoGpsTick   = long.MinValue / 2;
+    private long _ultimaPosicaoTick;   // última posição FILTRADA entregue ao cálculo (vigia da posição, auditoria 06/12)
     private long _ultimoMotorTick = long.MinValue / 2;
 
     // ── Cores ──────────────────────────────────────────────
@@ -542,6 +543,7 @@ public sealed partial class MainWindow : Window
         _shiftSweepTimer?.Stop();
         _orquestrador = new CockpitOrchestrator(_cockpitState, curvas,
             alertaLimites: alertaLimites, aprendizadoLimites: aprendizadoLimites);
+        _orquestrador.UltimaMarcha = _options.Marchas;   // painel 1954 = C: troca na contagem do freio só some na última marcha
         _segsAtivos = curvas ?? Array.Empty<TrechoSegmento>();  // ponte do stint (replay E live)
         _barraVoltasAplicada = false;   // redesenha a barra de voltas (placeholder) nesta sessão/loop
         InicializarRecordes();          // armazém de recordes LOCAL (Flávio 2026-07-06): carrega + assina o evento

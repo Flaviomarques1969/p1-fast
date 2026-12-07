@@ -132,6 +132,7 @@ public sealed class CockpitOrchestrator
         _voltaIdeal.Semear(estado);
         var mudou = TracoMelhorVolta is { } t && _voltaIdeal.AplicarVolta(t.TempoMs, t.Pontos, _melhorVolta.Curvas);
         UsarReguaIdeal();
+        AtualizarContagem();
         return mudou;
     }
 
@@ -152,6 +153,7 @@ public sealed class CockpitOrchestrator
         TracoMelhorVolta = _deltaAoVivo.Semear(daMesmaVolta ? traco : null) ? traco : null;
         ReguaProvisoriaMs = null;
         _cockpit.SetDeltaVolta(DeltaVoltaInfo.Vazio());
+        AtualizarContagem();
     }
 
     /// <summary>Fecha a volta no cruzamento da linha (tempoMs null = cruzamento que não fecha volta
@@ -161,6 +163,7 @@ public sealed class CockpitOrchestrator
     public bool FecharVolta(double? tempoMs)
     {
         var traco = _deltaAoVivo.FecharVolta(_linhaChegada);
+        _posContagem.FecharVolta(_linhaChegada);
         // Instante interpolado da linha: o DeltaTrecho fecha nele o último trecho e começa a LARGADA (lá embaixo, DEPOIS de
         // esta volta entrar na ideal — 06/12: antes daqui, a largada comparava com a melhor de ANTES desta volta).
         var tLinhaTrecho = _deltaAoVivo.InicioVoltaT;
@@ -198,25 +201,70 @@ public sealed class CockpitOrchestrator
         // ideal troca o objeto, nunca o altera) e começa a LARGADA contra a melhor largada de TODAS as voltas, esta inclusive
         // (painel 1210 = 1A). Achado da prova ponta a ponta com a sessão real de Brasília (21/06); teste VI_11.
         if (tLinhaTrecho is { } tLinha) _deltaTrecho?.CruzouLinha(tLinha);
+        AtualizarContagem();
         return virou;
     }
 
     // Regra do Flávio (06/12/2026, olhando a tela central): «a troca de marcha, no ponto máximo de potência, ela nunca acontece
-    // quando a gente freia [...] para a troca de marcha avançando, nunca é junto com shift light de freio». Com a luz do freio
-    // acesa (enchendo nos 4 s antes do ponto de freada ou piscando nele), a luz de troca de AVANÇO (acesa ou piscando) fica
-    // apagada nas duas telas; o freio apagou → volta a troca que o motor mandou por último. A sirene de giro acima do limite
-    // (Overrev) não é troca de avanço: segue. Volta real de Brasília (21/06): antes, 79% do tempo de freio aceso tinha troca acesa.
-    // Testes TF_01–TF_03.
+    // quando a gente freia [...] para a troca de marcha avançando, nunca é junto com shift light de freio». Com a contagem de 10 s
+    // do freio, a troca sumia o fim da reta inteiro (auditoria 06/12 ~19h50: freio aceso 56% do tempo; em 5 retas a troca acesa
+    // apagou no início da contagem). DECISÃO DELE, painel p1fast-troca-na-contagem-freio-1954 = C (06/12 ~20h25): «a troca some só
+    // quando o carro já está na última marcha (não há para onde subir) e no pisca do ponto». Então:
+    //   - no PISCA do ponto de freada (os 540 ms em que as telas piscam o freio) a troca de avanço some sempre;
+    //   - durante a CONTAGEM, a troca some só na última marcha; com marcha para subir, ela aparece junto;
+    //   - sem a marcha da FuelTech ou sem o número de marchas do câmbio (--marchas=N), fica como antes: some a contagem inteira.
+    // A sirene de giro acima do limite (Overrev) não é troca de avanço: segue. Testes TF_01–TF_07.
     private (ShiftMode Modo, int Nivel) _trocaCalculada = (ShiftMode.Off, 0);
+
+    /// <summary>Marchas à frente do câmbio do carro (--marchas=N). null = não informado: a troca some a contagem inteira.</summary>
+    public int? UltimaMarcha { get; set; }
+
+    /// <summary>Duração do pisca do ponto de freada nas duas telas (BeginBrakeRealFlash: 90 ms × 6 passos).</summary>
+    public const double PiscaFreioMs = 540;
+
+    private int? _marchaAtual;
+    private bool _piscando;
+    private double _tPiscaMs;
+
+    /// <summary>A marcha engatada que a FuelTech manda (1..10 à frente; N, R, P ou sem leitura = null).</summary>
+    public void InformarMarcha(int? marcha)
+    {
+        var m = marcha is >= 1 and <= 10 ? marcha : null;
+        if (m == _marchaAtual) return;
+        _marchaAtual = m;
+        AplicarTroca();
+    }
+
+    private bool TemMarchaParaSubir => UltimaMarcha is int u && _marchaAtual is int m && m < u;
 
     private void AplicarTroca()
     {
         var (modo, nivel) = _trocaCalculada;
-        if (_cockpit.Get().Freio.Lit > 0 && modo is ShiftMode.Lit or ShiftMode.Fire) _cockpit.ApplyShift(ShiftMode.Off, 0);
+        var avanco = modo is ShiftMode.Lit or ShiftMode.Fire;
+        var esconde = avanco && (_piscando || (_cockpit.Get().Freio.Lit > 0 && !TemMarchaParaSubir));
+        if (esconde) _cockpit.ApplyShift(ShiftMode.Off, 0);
         else _cockpit.ApplyShift(modo, nivel);
     }
 
     // As luzes laterais miram o MESMO ponto que o número da esquerda compara.
+    // Contagem da luz do freio (Flávio 06/12/2026, ContagemFreio): a linha do tempo é a da referência das curvas — a volta ideal
+    // (melhor passagem de cada trecho) quando pronta, senão a melhor volta com traço — e os pontos de freada são os mesmos que a
+    // LuzFreio mira (MirarLuzNaMelhorVolta). Chamada sempre que a referência pode ter mudado.
+    private readonly DeltaAoVivo _posContagem = new();
+    private readonly ContagemFreio _contagem = new();
+    private readonly SubidaDeUmaLuz _subidaFreio = new();
+
+    private void AtualizarContagem()
+    {
+        if (_luzFreio is null) { _contagem.Definir(null, Array.Empty<TrechoSegmento>(), new Dictionary<string, ReferenciaCurva>(), _ => 0); return; }
+        // O ponto de cada curva é o MESMO que a LuzFreio mira (PontoMirado: melhor volta/ideal → melhor passagem → 50 m do ápice):
+        // curva sem freada gravada na referência continua tendo luz (achado na sessão real: a volta que saiu do box não tinha a da Curva 01).
+        var curvas = _segPorId.Keys.ToDictionary(id => id, id => new ReferenciaCurva(_luzFreio.PontoMirado(id), null));
+        var traco = ReferenciaEhIdeal ? _voltaIdeal!.Traco : TracoMelhorVolta;
+        if (!_posContagem.TrocarReferencia(traco)) traco = null;
+        _contagem.Definir(traco, _segPorId.Values.ToList(), curvas, _luzFreio.ReacaoS);
+    }
+
     private void MirarLuzNaMelhorVolta()
     {
         if (_luzFreio is null) return;
@@ -305,6 +353,7 @@ public sealed class CockpitOrchestrator
         _voltaIdeal = new VoltaIdeal(segmentos);   // pista nova: a ideal é dela (a UI semeia a gravada, se houver)
         _deltaTrecho = new DeltaTrecho(segmentos, id => _voltaIdeal?.Obter(id));
         MirarLuzNaMelhorVolta();   // luz nova nasce já mirando a melhor volta (se houver)
+        AtualizarContagem();       // pista nova: a contagem do freio é dela
         _linhaChegada = null;      // pista nova: a linha de Brasília não vale; a volta começa no último fix
         return true;
     }
@@ -407,6 +456,7 @@ public sealed class CockpitOrchestrator
                 _alertas.IngestT4000(new AmostraAlerta()); // amostra vazia → remove os automáticos do motor
                 _alertas.RaiseManual("SEM_DADOS");
                 _trocaCalculada = (ShiftMode.Off, 0);       // o freio apagando não devolve luz velha de motor calado
+                _marchaAtual = null;                        // a marcha vem da mesma central: calada = desconhecida
                 _cockpit.ApplyShift(ShiftMode.Off, 0);      // sem RPM vivo → luz de marcha apaga
                 _antecipacao.Reset();                       // zera o histórico de giro (sem troca-fantasma ao voltar)
                 _cockpit.SetChuva(FaseChuva.Off);           // chuva nunca cai por água VELHA (§9)
@@ -425,11 +475,40 @@ public sealed class CockpitOrchestrator
                 // passagem recomeçar limpo quando o GPS voltar.
                 _bolinhaMinDist = double.PositiveInfinity;
                 _cockpit.SetApexPonto("apice", estado: ApexEstado.Pendente);
+                ApagarSemPosicao();
             }
             else _alertas.ClearManual("SEM_GPS");
             mudou = true;
         }
         if (mudou) AtualizarMensagem();
+    }
+
+    /// <summary>Vigia ~1 Hz da POSIÇÃO que chega ao cálculo (o fluxo filtrado). Reconferência da auditoria 06/12 ~20h10: o GPS
+    /// conta como vivo com qualquer fix 3D, mas o fix impreciso (hacc ≥ 50 m) ou fora da caixa não chega aqui — sem esta vigia,
+    /// a luz do freio e os deltas ficavam congelados sem limite. Sem posição nova → apaga (age só na transição, sem alerta:
+    /// carro parado no box também cai aqui, e aí não há o que contar).</summary>
+    public void VigiarPosicao(bool semPosicao)
+    {
+        if (semPosicao == _semPosicao) return;
+        _semPosicao = semPosicao;
+        if (semPosicao) ApagarSemPosicao();
+    }
+
+    private bool _semPosicao;
+
+    // Auditoria 06/12 19h50: com o GPS mudo, a luz do freio e os números do delta CONGELAVAM no último valor e o notebook seguia
+    // mandando isso ~30 vezes por segundo à tela central como dado vivo. Sem posição não há contagem nem delta: tudo apaga (§9,
+    // nunca dado velho aceso) e a troca volta a seguir só o motor. A contagem esquece a posição (GPS que volta depois do ponto
+    // não pisca atrasado).
+    private void ApagarSemPosicao()
+    {
+        _piscando = false;
+        _contagem.SemGps();
+        _subidaFreio.Zerar();
+        _cockpit.SetFreioFill(0, flash: false);
+        _cockpit.SetDeltaTrecho(DeltaVoltaInfo.Vazio());
+        _cockpit.SetDeltaVolta(DeltaVoltaInfo.Vazio());
+        AplicarTroca();
     }
 
     // ── GPS ────────────────────────────────────────────────────────
@@ -438,6 +517,7 @@ public sealed class CockpitOrchestrator
     public void IngestGps(AmostraGps gps)
     {
         _gpsJaAlimentado = true;   // catraca: com GPS fluindo, AplicarSegmentosAprendidos recusa (Brasília vence)
+        _semPosicao = false;       // posição chegou: a vigia da posição volta a armar
         _detector?.IngestGps(gps);
 
         if (_segAtual is not null)
@@ -459,8 +539,13 @@ public sealed class CockpitOrchestrator
         if (_luzFreio is not null)
         {
             var critico = TelaPrimeiraVersao.MensagensNaTela() && _cockpit.Get().Message is { Tipo: MsgTipo.Grave };
-            var f = _luzFreio.Atualizar(gps.Lat, gps.Lng, gps.Kmh, critico);
-            _cockpit.SetFreioFill(f.Lit, f.Flash);
+            var f = _luzFreio.Atualizar(gps.Lat, gps.Lng, gps.Kmh, critico);   // segue medindo onde ele freou (resultado)
+            _posContagem.Ingerir(gps);
+            var fc = _contagem.Atualizar(_posContagem.PosicaoRefMs, critico) ?? f;   // contagem de 10 s; sem referência = LuzFreio
+            fc = _subidaFreio.Limitar(fc, gps.T);                                     // qualquer fonte: sobe 1 luz de cada vez
+            if (fc.Flash) { _piscando = true; _tPiscaMs = gps.T; }                      // o pisca do ponto: a troca some 540 ms
+            else if (_piscando && (gps.T - _tPiscaMs >= PiscaFreioMs || gps.T < _tPiscaMs)) _piscando = false;
+            _cockpit.SetFreioFill(fc.Lit, fc.Flash);
             AplicarTroca();   // a luz do freio mudou: a de troca segue a regra (nunca as duas juntas)
         }
 

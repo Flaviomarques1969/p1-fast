@@ -63,7 +63,8 @@ public sealed record LaunchOptions(
     string? CarroId = null,
     bool TelaTermicaDemo = false,
     string Central = "t4000",
-    string? MonitorCentral = null)
+    string? MonitorCentral = null,
+    int? Marchas = null)
 {
     /// <summary>Central de injeção do carro: "t4000" (Injepro, USB — padrão histórico) ou
     /// "ft450" (FuelTech, rede CAN por adaptador USB-CAN na porta COM). --central=ft450 ou --ft450.
@@ -88,6 +89,7 @@ public sealed record LaunchOptions(
         var telaTermicaDemo = false;
         var central = "t4000";
         string? monitorCentral = null;
+        int? marchas = null;
         for (var i = 0; i < args.Length; i++)
         {
             var a = args[i];
@@ -184,7 +186,14 @@ public sealed record LaunchOptions(
                 // manda o estado da tela ~30 vezes por segundo (MainWindow.MonitorCentral.cs). Sem ele, não manda nada.
                 monitorCentral = a["--monitor-central=".Length..].Trim();
             }
+            else if (a.StartsWith("--marchas=", StringComparison.Ordinal)
+                     && int.TryParse(a["--marchas=".Length..].Trim(), out var nm) && nm is >= 1 and <= 10)
+            {
+                // Marchas à frente do câmbio (Flávio 06/12/2026, painel 1954 = C): com elas e a marcha da FuelTech, a luz de
+                // troca só some durante a contagem do freio na ÚLTIMA marcha. Sem a opção, some a contagem inteira (como antes).
+                marchas = nm;
+            }
         }
-        return new LaunchOptions(displayIndex, demo, replay, replayPath, speed, loop, windowed, live, port, producao, carroId, telaTermicaDemo, central, monitorCentral);
+        return new LaunchOptions(displayIndex, demo, replay, replayPath, speed, loop, windowed, live, port, producao, carroId, telaTermicaDemo, central, monitorCentral, marchas);
     }
 }

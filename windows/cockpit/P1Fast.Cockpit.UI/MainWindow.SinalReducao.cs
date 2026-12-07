@@ -38,6 +38,7 @@ public sealed partial class MainWindow
         _cambioRapido = true;
         DispatcherQueue.TryEnqueue(() =>
         {
+            _orquestrador?.InformarMarcha(l.Marcha);   // a luz de troca sabe se ainda há marcha para subir (painel 1954 = C)
             if (l.Marcha is null) return;
             long agora = Environment.TickCount64;
             double? kmh = _kmhGpsTela is double k && agora - _kmhGpsTelaTick <= 1000 ? k : null;
@@ -51,6 +52,7 @@ public sealed partial class MainWindow
     private void AlimentarSinalReducao(T3000Sample s)
     {
         if (_cambioRapido) return;
+        _orquestrador?.InformarMarcha(s.Marcha);   // painel 1954 = C (sem marcha = null: regra antiga)
         if (s.Marcha is null) return;      // T3000 não manda a marcha; a FuelTech manda
         long agora = Environment.TickCount64;
         double? kmh = _kmhGpsTela is double k && agora - _kmhGpsTelaTick <= 1000 ? k : null;

@@ -76,6 +76,7 @@ public class DeltaTrechoTests
     private sealed class Carro
     {
         public double T = 1_000_000, S = -60;
+        public double Desvio;                 // metros para fora do traço (0 = na linha)
         public double NaVolta => ((S % Volta) + Volta) % Volta;
         public DeltaVoltaInfo Ultimo = DeltaVoltaInfo.Vazio();
         public double? UltimaLinhaT;
@@ -88,7 +89,7 @@ public class DeltaTrechoTests
             if (Math.Floor(s1 / Volta) > Math.Floor(S / Volta))
                 cruz = T + (Math.Floor(s1 / Volta) * Volta - S) / (s1 - S) * 40;
             S = s1; T += 40;
-            var p = Ponto(S);
+            var p = Ponto(S, R + Desvio);
             Ultimo = dt.Ingerir(new AmostraGps(p.Lat, p.Lng, vel * 3.6, T));
             if (cruz is { } c) { dt.CruzouLinha(c); UltimaLinhaT = c; Ultimo = dt.Ingerir(new AmostraGps(p.Lat, p.Lng, vel * 3.6, T)); }
         }
@@ -215,5 +216,24 @@ public class DeltaTrechoTests
         dt.Ingerir(new AmostraGps(p.Lat, p.Lng, 108, c.T - 60_000));          // replay voltou um minuto
         Assert.Null(dt.TrechoAtual);
         Assert.Null(dt.Ingerir(new AmostraGps(p.Lat, p.Lng, 108, c.T - 59_960)).Centesimos);
+    }
+
+    [Fact]
+    public void DT_08_Fora_do_traco_da_melhor_passagem_o_numero_some_depois_de_1s_e_volta_ao_casar()
+    {
+        // Auditoria 06/12 19h50: na volta 2 de 21/06 o número ficou parado 8,9 s em verde/vermelho com o carro fora do traço.
+        var (dt, c) = NaPista();
+        Func<double, double> rapidoNaC1 = s => s >= 300 && s < 900 ? 36 : 30;
+        c.AteS(dt, rapidoNaC1, 500);
+        Assert.NotNull(c.Ultimo.Centesimos);                                    // controle: ao vivo na c1
+        c.Desvio = 60;                                                          // 60 m fora do traço (portão de 25 m)
+        c.PorMs(dt, rapidoNaC1, 800);
+        Assert.NotNull(c.Ultimo.Centesimos);                                    // até 1 s: segura (GPS que pula 1 fix não pisca)
+        c.PorMs(dt, rapidoNaC1, 400);
+        Assert.Null(c.Ultimo.Centesimos);                                       // passou de 1 s sem casar: em branco
+        c.Desvio = 0;
+        c.PorMs(dt, rapidoNaC1, 600);
+        Assert.Equal("c1", dt.TrechoAtual);
+        Assert.NotNull(c.Ultimo.Centesimos);                                    // casou de novo: volta o número
     }
 }

@@ -88,4 +88,83 @@ public class TrocaNuncaComFreioTests
         orq.IngestGps(aproximacao[0] with { T = aproximacao[k - 1].T + 400 });       // um GPS longe da curva: freio 0
         if (c.Get().Freio.Lit == 0) Assert.Equal(antes, c.Get().Shift);
     }
+
+    // ── Decisão dele, painel p1fast-troca-na-contagem-freio-1954 = C (06/12 ~20h25): a troca some só na ÚLTIMA marcha e no pisca ──
+
+    private static (CockpitState C, CockpitOrchestrator O) ComMarcha(int? ultima, int? marcha)
+    {
+        var c = new CockpitState();
+        var o = new CockpitOrchestrator(c, new[] { Curva() }) { UltimaMarcha = ultima };
+        o.InformarMarcha(marcha);
+        o.IngestMotor(5200, new AmostraAlerta { Rpm = 5200 });
+        return (c, o);
+    }
+
+    // Quantas leituras da contagem (luz do freio acesa, sem pisca) tiveram a troca acesa.
+    private static (int Contagem, int ComTroca) NaContagem(CockpitState c, CockpitOrchestrator o)
+    {
+        int n = 0, comTroca = 0;
+        long piscaAntes = c.Get().Freio.FlashSeq;
+        foreach (var g in Aproximacao())
+        {
+            o.IngestGps(g);
+            var st = c.Get();
+            if (st.Freio.FlashSeq != piscaAntes) break;                                    // chegou no ponto
+            if (st.Freio.Lit > 0) { n++; if (st.Shift.Mode == ShiftMode.Lit) comTroca++; }
+        }
+        return (n, comTroca);
+    }
+
+    [Fact]
+    public void TF_04_Com_marcha_para_subir_a_troca_aparece_durante_a_contagem()
+    {
+        var (c, o) = ComMarcha(ultima: 5, marcha: 3);
+        var (n, comTroca) = NaContagem(c, o);
+        Assert.True(n >= 5, $"controle: a contagem tem de acontecer ({n} leituras)");
+        Assert.Equal(n, comTroca);
+    }
+
+    [Fact]
+    public void TF_05_Na_ultima_marcha_a_troca_some_durante_a_contagem()
+    {
+        var (c, o) = ComMarcha(ultima: 5, marcha: 5);
+        var (n, comTroca) = NaContagem(c, o);
+        Assert.True(n >= 5);
+        Assert.Equal(0, comTroca);
+    }
+
+    [Theory]
+    [InlineData(null, 3)]     // sem --marchas: não sabe se há marcha acima
+    [InlineData(5, null)]     // sem a marcha da FuelTech (T4000 não manda)
+    [InlineData(5, 0)]        // ponto morto
+    public void TF_06_Sem_saber_a_marcha_fica_como_antes_some_a_contagem_inteira(int? ultima, int? marcha)
+    {
+        var (c, o) = ComMarcha(ultima, marcha);
+        var (n, comTroca) = NaContagem(c, o);
+        Assert.True(n >= 5);
+        Assert.Equal(0, comTroca);
+    }
+
+    [Fact]
+    public void TF_07_No_pisca_do_ponto_a_troca_some_540ms_mesmo_com_marcha_para_subir()
+    {
+        var (c, o) = ComMarcha(ultima: 5, marcha: 3);
+        long piscaAntes = c.Get().Freio.FlashSeq;
+        double? tPisca = null;
+        bool viuEscondida = false, viuVoltar = false;
+        foreach (var g in Aproximacao())
+        {
+            o.IngestGps(g);
+            var st = c.Get();
+            if (tPisca is null && st.Freio.FlashSeq != piscaAntes) tPisca = g.T;
+            if (tPisca is not { } tp) continue;
+            if (g.T - tp < CockpitOrchestrator.PiscaFreioMs) { Assert.Equal(ShiftMode.Off, st.Shift.Mode); viuEscondida = true; }
+            else if (st.Freio.Lit == 0) { Assert.Equal(ShiftMode.Lit, st.Shift.Mode); viuVoltar = true; }
+        }
+        Assert.NotNull(tPisca);
+        Assert.True(viuEscondida, "o pisca tem de esconder a troca");
+        Assert.True(viuVoltar, "passado o pisca, a troca volta (controle)");
+        o.IngestMotor(5300, new AmostraAlerta { Rpm = 5300 });                       // motor depois do pisca: segue acesa
+        Assert.Equal(ShiftMode.Lit, c.Get().Shift.Mode);
+    }
 }

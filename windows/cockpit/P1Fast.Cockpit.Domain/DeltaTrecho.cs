@@ -22,6 +22,9 @@ public sealed class DeltaTrecho
 {
     public const double SeguraMs = 2000;                 // painel 1210, item 2 = A, parâmetro «2 s»
     public const double CaminhoTolerancia = 0.15;        // mesmo limite da VoltaIdeal (CaminhoMinimoRelativo 0,85)
+    // Auditoria 06/12 19h50: fora do traço da melhor passagem o número ficava PARADO (8,9 s na volta 2 de 21/06) em verde ou vermelho,
+    // como se fosse vivo. Sem casar a posição por mais que isto, o número some até casar de novo (§9: nunca dado velho aceso).
+    public const double SemPosicaoMs = 1000;            // decisão técnica: 25 fixes do GPS de 25 Hz
     private const double MetrosPorGrau = 6_378_137 * Math.PI / 180.0;   // mesma Terra do DeltaAoVivo e do Ghost
 
     private readonly IReadOnlyList<TrechoSegmento> _segs;
@@ -36,6 +39,7 @@ public sealed class DeltaTrecho
     private DeltaVoltaInfo _vivo = DeltaVoltaInfo.Vazio();
     private DeltaVoltaInfo? _resultado;
     private double _resultadoAteT = double.NegativeInfinity;
+    private double _casouT = double.NegativeInfinity;
 
     /// <param name="segmentos">As curvas da pista (as linhas de entrada cortam os trechos).</param>
     /// <param name="melhorDoTrecho">A melhor passagem de cada trecho (VoltaIdeal.Obter); null = ainda não há.</param>
@@ -75,7 +79,11 @@ public sealed class DeltaTrecho
         }
         _anterior = gps;
         if (_id is not null && _ref is not null && gps.T > _inicioT && Projetar(gps.Lat, gps.Lng) is { } refMs)
+        {
             _vivo = DeltaVoltaInfo.DaDiferenca(gps.T - _inicioT - refMs);
+            _casouT = gps.T;
+        }
+        else if (gps.T - _casouT > SemPosicaoMs) _vivo = DeltaVoltaInfo.Vazio();
         return Mostrar(gps.T);
     }
 
@@ -99,6 +107,7 @@ public sealed class DeltaTrecho
         _idx = 0;
         _perdidos = 0;
         _vivo = DeltaVoltaInfo.Vazio();
+        _casouT = t;
     }
 
     private void Zerar()

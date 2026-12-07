@@ -19,6 +19,32 @@ public static class RecadoMonitorCentral
     /// <summary>Versão do contrato (o monitor ignora outra).</summary>
     public const int Versao = 1;
 
+    /// <summary>
+    /// Os destinos de <c>--monitor-central</c>: um ou mais IPs separados por vírgula. Auditoria 07/12/2026: o único IP que existia
+    /// era o da bancada (DHCP de casa) e nenhum atalho de pista passava a opção — no carro a tela central ficava «sem sinal».
+    /// Agora os atalhos passam o Raspberry 2 na rede do carro E na bancada («192.168.47.12,192.168.31.179»); o recado vai a cada
+    /// um (o que não existe naquela rede só se perde). Item que não é IP fica de fora e volta em <paramref name="invalidos"/>;
+    /// repetido conta uma vez.
+    /// </summary>
+    public static IReadOnlyList<System.Net.IPAddress> Destinos(string? texto, out IReadOnlyList<string> invalidos)
+    {
+        var ips = new List<System.Net.IPAddress>();
+        var ruins = new List<string>();
+        foreach (var pedaco in (texto ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+        {
+            if (System.Net.IPAddress.TryParse(pedaco, out var ip) && pedaco.Contains('.') == (ip.AddressFamily == System.Net.Sockets.AddressFamily.InterNetwork))
+            {
+                if (!ips.Contains(ip)) ips.Add(ip);
+            }
+            else
+            {
+                ruins.Add(pedaco);
+            }
+        }
+        invalidos = ruins;
+        return ips;
+    }
+
     /// <summary>Monta o recado com a moldura da redução lida no instante <paramref name="agoraTelaMs"/> (relógio da tela).</summary>
     public static byte[] Montar(long seq, CockpitStateModel estado, MolduraReducao moldura, double agoraTelaMs)
         => Montar(seq, estado, moldura.Estado(agoraTelaMs), moldura.DecorridoMs(agoraTelaMs));

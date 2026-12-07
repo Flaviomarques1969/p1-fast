@@ -338,6 +338,9 @@ public sealed partial class MainWindow
                     var agora = Environment.TickCount64;
                     var motorMudo = _ultimoMotorTick > 0 && agora - _ultimoMotorTick >= 3000;
                     var gpsMudo   = _ultimoGpsTick   > 0 && agora - _ultimoGpsTick   >= 5000;
+                    // Auditoria 06/12: posição que CHEGA ao cálculo (fix filtrado). Fix 3D impreciso conta como GPS vivo, mas não
+                    // move nada: sem esta vigia o freio e o delta congelavam sem limite. 1,5 s (carro parado no box também apaga).
+                    var semPosicao = _ultimaPosicaoTick > 0 && agora - _ultimaPosicaoTick >= 1500;
                     // Re-avalia os sensores ~1 Hz mesmo SEM amostra nova: se motor e/ou GPS
                     // pararem, os LEDs degradam (apagam) em vez de congelar verdes. O live é
                     // event-driven; sem este tick, no silêncio total nada mais re-pintaria.
@@ -346,6 +349,7 @@ public sealed partial class MainWindow
                         // H2 + M1: fonte que emudeceu não deixa GRAVE congelado na tela — limpa
                         // o alerta órfão do motor e mostra SEM DADOS / SEM GPS honestos.
                         _orquestrador?.VigiarFontes(motorMudo, gpsMudo);
+                        _orquestrador?.VigiarPosicao(semPosicao);
                         AtualizarSensores(_ultimaAlerta);
                         AtualizarTelaTermica();   // ~1 Hz: a água muda devagar, mas a tela térmica acompanha
                         // H6: perda de gravação NUNCA silenciosa — o alarme do gravador (disco
@@ -764,6 +768,7 @@ public sealed partial class MainWindow
         // Item 1 (27/10): km/h do PRÓPRIO RaceBox é a velocidade do cérebro (dist/dt só guarda salto).
         var cerebro = _gpsFiltro.Aceitar(f.Lat, f.Lng, f.Fix, f.HaccM, tWall, f.HeadingDeg, f.GX, f.GY, f.GZ,
             kmhAparelho: f.Kmh);
+        if (cerebro is not null) _ultimaPosicaoTick = Environment.TickCount64;   // posição que chega ao cálculo (vigia ~1 Hz)
 
         // PISTA NOVA (PISTA-C): fix BOM (mesmos gates de qualidade — fix 3D, hacc<50) mas FORA da
         // caixa de Brasília. O filtro do cérebro o reprova (cerebro==null) e continua reprovando; aqui
