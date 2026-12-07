@@ -277,7 +277,8 @@
 import { CockpitState, ApexEstado, TrechoStatus, Tone } from './cockpit-state.js';
 import { attachRendererToDocument } from './cockpit-renderer.js';
 import { LiveDataBridge, DEFAULT_LIMITS } from './live-data-bridge.js';
-import { curvasDaCasa, passoCurva } from './curva-pela-linha.js';   // PISTA ÚNICA 07/11: entrou/saiu pelas LINHAS da casa
+import { curvasDaCasa, passoCurva } from './curva-pela-linha.js';
+import { criarSubidaDeUmaLuz } from './subida-de-uma-luz.js';   // 07/12: a luz do freio sobe UMA de cada vez (igual ao notebook)   // PISTA ÚNICA 07/11: entrou/saiu pelas LINHAS da casa
 
 const cockpitState = new CockpitState();
 attachRendererToDocument(cockpitState, document);
@@ -343,23 +344,25 @@ function brakeFlash() {
   if (brakeTimer) clearTimeout(brakeTimer);
   brakeTimer = setTimeout(() => device.setAttribute('data-brake-fire', 'idle'), 360);
 }
-function atualizarFreio(pos) {
+const subidaFreio = criarSubidaDeUmaLuz();
+function atualizarFreio(pos, tMs) {
+  const mostrar = (lit, flash = false) => setBrakeFill(subidaFreio.limitar(lit, flash, tMs).lit);
   const v = ultKmh / 3.6;                        // velocidade em m/s (real, calculada do GPS)
   const { best, bd } = curvaMaisProxima(pos);    // curva mais próxima + distância ao ápice
-  if (!best) { setBrakeFill(0); prevDFreio = bd; return; }
-  if (modoCritico) { setBrakeFill(0); prevDFreio = bd; return; }   // crítico: luz de freio para
+  if (!best) { mostrar(0); prevDFreio = bd; return; }
+  if (modoCritico) { mostrar(0); prevDFreio = bd; return; }   // crítico: luz de freio para
   const id = best.id;
   if (id !== approachId) { approachId = id; vMaxApp = 0; bdAtVmax = Infinity; }  // nova curva sendo abordada
   const aproximando = bd < prevDFreio - 0.4;
   // ponto de freada IDEAL = o da MELHOR passagem deste trecho; só na 1ª usa o de partida
   const pontoFreada = brakeRef.has(id) ? brakeRef.get(id) : FREIO_FALLBACK;
-  let fill = 0;
+  let fill = 0, pisca = false;
   if (freioArmado && aproximando && v > 1) {
     const restoM = bd - pontoFreada;
-    if (restoM <= 0) { fill = 1; brakeFlash(); freioArmado = false; }   // chegou no ponto → pisca
+    if (restoM <= 0) { fill = 1; pisca = true; brakeFlash(); freioArmado = false; }   // chegou no ponto → pisca
     else { const t = restoM / v; if (t <= FREIO_LEAD) fill = 1 - t / FREIO_LEAD; }  // 4 s antes = 0%
   }
-  setBrakeFill(Math.round(fill * FREIO_N));
+  mostrar(Math.round(fill * FREIO_N), pisca);
   if (bd > pontoFreada + 60) freioArmado = true;   // re-arma depois de afastar do ápice
   // INÍCIO da freada (desaceleração do GPS) = onde a velocidade para de subir e cai
   if (aproximando && bd < 220) {
@@ -488,7 +491,7 @@ function aplicarGps(p) {
   ultKmh = velDe(p);
   $('hVel').textContent = Math.round(ultKmh);
   const pos = { lat: p.lat, lng: p.lon };
-  atualizarFreio(pos);
+  atualizarFreio(pos, p.t);
   // MIOLO v2: posição ao vivo pro zoom central (aditivo; a curva é a ativa ou a mais próxima;
   // t/tEnt/ativa alimentam a bolinha do ghost e o acumulado da volta)
   device.dispatchEvent(new CustomEvent('coach:gps', { detail: { lat: pos.lat, lng: pos.lng, kmh: ultKmh, t: p.t, ativa: !!curvaAtiva, tEnt: curvaAtiva ? curvaAtiva.tEnt : null, curva: curvaAtiva ? curvaAtiva.c : curvaMaisProxima(pos).best } }));

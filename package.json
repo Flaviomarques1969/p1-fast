@@ -98,7 +98,8 @@
     "smoke:forma-trail": "node tests/node-smoke-forma-trail-tipo.mjs",
     "smoke:frenagem-curvas-reais": "node tests/node-smoke-frenagem-curvas-reais.mjs",
     "smoke:trail-cockpit": "node tests/node-smoke-trail-cockpit.mjs",
-    "smoke:trail-religacao": "node tests/node-smoke-trail-religacao.mjs"
+    "smoke:trail-religacao": "node tests/node-smoke-trail-religacao.mjs",
+    "smoke:subida-uma-luz": "node tests/node-smoke-subida-de-uma-luz.mjs"
   },
   "engines": {
     "node": ">=20"
