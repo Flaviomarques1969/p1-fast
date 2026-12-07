@@ -32,7 +32,9 @@ public static class RecadoMonitorCentral
         var ruins = new List<string>();
         foreach (var pedaco in (texto ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
         {
-            if (System.Net.IPAddress.TryParse(pedaco, out var ip) && pedaco.Contains('.') == (ip.AddressFamily == System.Net.Sockets.AddressFamily.InterNetwork))
+            // TryParse aceita «12» (= 0.0.0.12) e «1.2» (= 1.0.0.2): IPv4 só com os 4 números; IPv6 só com «:»
+            var formaCerta = pedaco.Contains(':') || pedaco.Count(c => c == '.') == 3;
+            if (formaCerta && System.Net.IPAddress.TryParse(pedaco, out var ip))
             {
                 if (!ips.Contains(ip)) ips.Add(ip);
             }

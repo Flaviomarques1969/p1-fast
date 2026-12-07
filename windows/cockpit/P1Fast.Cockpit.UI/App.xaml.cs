@@ -182,7 +182,8 @@ public sealed record LaunchOptions(
             }
             else if (a.StartsWith("--monitor-central=", StringComparison.Ordinal))
             {
-                // IP do MONITOR CENTRAL (tela do meio do retrovisor, Raspberry 2 — Flávio 06/12/2026): com ele, o notebook
+                // IP(s) do MONITOR CENTRAL (tela do meio do retrovisor, Raspberry 2 — Flávio 06/12/2026), separados por vírgula
+                // (carro e bancada, auditoria 07/12: RecadoMonitorCentral.Destinos): com ele, o notebook
                 // manda o estado da tela ~30 vezes por segundo (MainWindow.MonitorCentral.cs). Sem ele, não manda nada.
                 monitorCentral = a["--monitor-central=".Length..].Trim();
             }

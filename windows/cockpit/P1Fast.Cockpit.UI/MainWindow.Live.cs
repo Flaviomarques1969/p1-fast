@@ -338,9 +338,7 @@ public sealed partial class MainWindow
                     var agora = Environment.TickCount64;
                     var motorMudo = _ultimoMotorTick > 0 && agora - _ultimoMotorTick >= 3000;
                     var gpsMudo   = _ultimoGpsTick   > 0 && agora - _ultimoGpsTick   >= 5000;
-                    // Auditoria 06/12: posição que CHEGA ao cálculo (fix filtrado). Fix 3D impreciso conta como GPS vivo, mas não
-                    // move nada: sem esta vigia o freio e o delta congelavam sem limite. 1,5 s (carro parado no box também apaga).
-                    var semPosicao = _ultimaPosicaoTick > 0 && agora - _ultimaPosicaoTick >= 1500;
+                    // (a vigia da POSIÇÃO saiu daqui em 07/12: roda a cada 250 ms no laço logo abaixo)
                     // Re-avalia os sensores ~1 Hz mesmo SEM amostra nova: se motor e/ou GPS
                     // pararem, os LEDs degradam (apagam) em vez de congelar verdes. O live é
                     // event-driven; sem este tick, no silêncio total nada mais re-pintaria.
@@ -349,7 +347,6 @@ public sealed partial class MainWindow
                         // H2 + M1: fonte que emudeceu não deixa GRAVE congelado na tela — limpa
                         // o alerta órfão do motor e mostra SEM DADOS / SEM GPS honestos.
                         _orquestrador?.VigiarFontes(motorMudo, gpsMudo);
-                        _orquestrador?.VigiarPosicao(semPosicao);
                         AtualizarSensores(_ultimaAlerta);
                         AtualizarTelaTermica();   // ~1 Hz: a água muda devagar, mas a tela térmica acompanha
                         // H6: perda de gravação NUNCA silenciosa — o alarme do gravador (disco
@@ -358,6 +355,31 @@ public sealed partial class MainWindow
                         // se LIMPA quando o alarme cessa — antes ficava concatenado e piscava.
                         _statusAlarme = alarme is not null ? $"GRAVACAO com perda: {alarme}" : "";
                         RenderStatus();
+                    });
+                }
+            }
+            catch (OperationCanceledException) { /* encerrando */ }
+        });
+
+        // VIGIA DA POSIÇÃO a cada 250 ms (auditoria 07/12/2026; antes ia no laço de 1 s acima). Posição que CHEGA ao cálculo
+        // (fix filtrado): GPS mudo ou impreciso por 1,5 s apaga a luz do freio e o delta nas duas telas (VigiarPosicao). No laço
+        // de 1 s a tela ficava de 1,5 a 2,5 s com o último valor (≈ 140 m a 200 km/h); agora no máximo 1,75 s. O limite de 1,5 s
+        // fica: na sessão real de 21/06 (GPS a 24,5/s) o maior buraco entre dois pontos foi 0,92 s — menos que isso apagaria
+        // a contagem do freio no meio da freada por um soluço do GPS.
+        var ctPosicao = _liveCts.Token;
+        _ = Task.Run(async () =>
+        {
+            try
+            {
+                while (!ctPosicao.IsCancellationRequested)
+                {
+                    await Task.Delay(250, ctPosicao).ConfigureAwait(false);
+                    // A conta é feita JÁ na linha da tela (reconferência 07/12): feita aqui fora, um fix que chegasse entre a
+                    // conta e a fila podia ser seguido de um «sem posição» velho que zerava a contagem um fix depois da volta.
+                    DispatcherQueue.TryEnqueue(() =>
+                    {
+                        var t = Volatile.Read(ref _ultimaPosicaoTick);
+                        _orquestrador?.VigiarPosicao(t > 0 && Environment.TickCount64 - t >= 1500);
                     });
                 }
             }
@@ -768,7 +790,7 @@ public sealed partial class MainWindow
         // Item 1 (27/10): km/h do PRÓPRIO RaceBox é a velocidade do cérebro (dist/dt só guarda salto).
         var cerebro = _gpsFiltro.Aceitar(f.Lat, f.Lng, f.Fix, f.HaccM, tWall, f.HeadingDeg, f.GX, f.GY, f.GZ,
             kmhAparelho: f.Kmh);
-        if (cerebro is not null) _ultimaPosicaoTick = Environment.TickCount64;   // posição que chega ao cálculo (vigia ~1 Hz)
+        if (cerebro is not null) Volatile.Write(ref _ultimaPosicaoTick, Environment.TickCount64);   // posição que chega ao cálculo (vigia a cada 250 ms)
 
         // PISTA NOVA (PISTA-C): fix BOM (mesmos gates de qualidade — fix 3D, hacc<50) mas FORA da
         // caixa de Brasília. O filtro do cérebro o reprova (cerebro==null) e continua reprovando; aqui
