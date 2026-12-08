@@ -5,7 +5,7 @@ REM   1) trava de 2a copia: se o cockpit ja esta aberto, nao sobe nada de novo.
 REM   2) compila o cockpit RELEASE (so o que mudou; nunca abre um .exe velho
 REM      em silencio - se nao compilar, mostra a data do .exe que vai abrir).
 REM   3) sobe o servidor de video LOCAL e abre o video no canal de TESTE
-REM      (http://localhost:8765/?canal=cockpit-bubi-dev-teste), por tras.
+REM      (pagina local na porta 8765, canal cockpit-bubi-dev-teste), por tras.
 REM   4) sobe a tela do piloto (.exe --live, SEM --producao) em tela cheia.
 REM  Nao precisa da T4000: o GPS (RaceBox) vai pro canal de teste e o cockpit
 REM  fica "esperando a T4000" ate ela plugar. O app e o Command Box de PRODUCAO

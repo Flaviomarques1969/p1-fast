@@ -84,5 +84,25 @@ public class AuditoriaManha0712Tests
         var sem = aoVivo.Where(x => !x.Linha.Contains("\"--monitor-central=192.168.47.12,192.168.31.179\"")).Select(x => x.Arquivo);
         Assert.Empty(sem);
     }
-}
 
+    [Fact]
+    public void AM_08_Comentario_de_cmd_sem_barra_interrogacao()
+    {
+        // 07/12/2026: no notebook, o TESTE-AO-VIVO.cmd morria na linha 8 com «cockpit-bubi-dev-teste) foi inesperado neste
+        // momento» (saída 255): o cmd lê «/?» até dentro de REM/:: como pedido de ajuda e quebra o roteiro antes de abrir o
+        // cockpit. A lista sai da PASTA windows/ inteira (todo .cmd), não de nomes escritos à mão.
+        var dir = AppContext.BaseDirectory;
+        while (dir is not null && !File.Exists(Path.Combine(dir, "P1FAST-AO-VIVO.cmd"))) dir = Path.GetDirectoryName(dir);
+        Assert.NotNull(dir);
+        var windows = Path.GetDirectoryName(dir!)!;
+        var cmds = Directory.GetFiles(windows, "*.cmd", SearchOption.AllDirectories)
+            .Where(f => !f.Contains($"{Path.DirectorySeparatorChar}bin{Path.DirectorySeparatorChar}") && !f.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}"))
+            .ToList();
+        Assert.True(cmds.Count >= 10, $"só {cmds.Count} .cmd achados: a régua ficou cega?");
+        var ruins = cmds
+            .SelectMany(f => File.ReadAllLines(f).Select((l, i) => (Arquivo: Path.GetFileName(f), N: i + 1, Linha: l.TrimStart())))
+            .Where(x => (x.Linha.StartsWith("REM", StringComparison.OrdinalIgnoreCase) || x.Linha.StartsWith("::")) && x.Linha.Contains("/?"))
+            .Select(x => $"{x.Arquivo}:{x.N}");
+        Assert.Empty(ruins);
+    }
+}
