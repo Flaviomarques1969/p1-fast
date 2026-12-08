@@ -488,6 +488,7 @@ public sealed class FtcanDecoder
             OilPressBar = Esc(FtcanIds.OilPress, 0.001),
             FuelPressBar = Esc(FtcanIds.FuelPress, 0.001),
             OilTempC = Arred(Esc(FtcanIds.OilTemp, 0.1)),
+            TransmissionTempC = Arred(Esc(FtcanIds.TransmissionTemp, 0.1)),   // CÂMBIO QUENTE na tela do meio (07/12/2026)
             IgnicaoAvancoDeg = Esc(FtcanIds.IgnAdvance, 0.1),
             InjecaoDutyAPct = Esc(FtcanIds.InjDutyA, 0.1),
             RpmLuzDeMarchaEcu = Int(FtcanIds.RpmShiftAlert),

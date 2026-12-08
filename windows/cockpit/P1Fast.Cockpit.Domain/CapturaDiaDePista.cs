@@ -57,6 +57,10 @@ public sealed class CapturaDiaDePista
             BatteryV   = s.BatteryV > 0 ? s.BatteryV : (double?)null,
             FuelInjectionBalanced   = s.FuelInjectionBalanced,
             BaixaPressaoOleo        = Alm("baixaPressaoOleo"),
+            // 07/12/2026 (painel p1fast-tela-meio-alertas-sensores-2312): sensores com VALOR da FuelTech. Sem sensor = null.
+            OilPressBar             = s.OilPressBar,
+            OilTempC                = s.OilTempC.HasValue ? (double?)s.OilTempC.Value : null,
+            CambioTempC             = s.TransmissionTempC.HasValue ? (double?)s.TransmissionTempC.Value : null,
             AlertaNivelCombustivel  = Alm("alertaNivelCombustivel"),
             BaixaPressaoCombustivel = Alm("baixaPressaoCombustivel"),
         };

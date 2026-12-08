@@ -56,6 +56,10 @@ public sealed record CockpitStateModel(
     /// parado 2 s (DeltaTrecho). O monitor do piloto não pinta isto. Vazio = em branco.</summary>
     public DeltaVoltaInfo DeltaTrecho { get; init; } = DeltaVoltaInfo.Vazio();
 
+    /// <summary>PARADA IMEDIATA na tela do meio (Flávio 07/12/2026, painel p1fast-tela-meio-alertas-sensores-2312): os nomes
+    /// dos alertas que deixam o monitor central todo vermelho (AlertasParada). Vazio = tela normal.</summary>
+    public IReadOnlyList<string> Parada { get; init; } = Array.Empty<string>();
+
     /// <summary>Retorna o estado default (espelha o que o mockup carrega ao boot).</summary>
     public static CockpitStateModel Default() => new(
         TrechoStatus: TrechoStatus.Neutro,

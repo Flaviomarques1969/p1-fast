@@ -41,6 +41,10 @@ public sealed record AmostraAlerta
     public bool?   FuelInjectionBalanced  { get; init; }
     public double? TireTempC              { get; init; } // sensor a instalar
     public double? CambioTempC            { get; init; } // sensor a instalar
+    // Flávio 07/12/2026 (painel p1fast-tela-meio-alertas-sensores-2312): sensores novos com VALOR.
+    public double? OilPressBar            { get; init; } // pressão do óleo do motor (bar)
+    public double? OilTempC               { get; init; } // temperatura do óleo do motor (°C)
+    public double? TirePressBar           { get; init; } // pressão do pneu (bar) — sensor ainda não escolhido
 }
 
 /// <summary>Limites calibráveis (ALERTA_LIMITES_DEFAULT). Default = Bubi.</summary>
@@ -57,7 +61,7 @@ public sealed record AlertaLimites(
     // Gates de "carro sob carga" (motor puxando). Achado do dado real 21/06: mistura e
     // bateria só fazem sentido puxando (em marcha lenta a lambda lê corte = pobre falso e
     // a bateria cai sozinha). Pós-spec v2 o gate deixou de ser único e virou POR-ALERTA:
-    //  • Mistura Pobre: giro ≥3500 OU acelerador ≥50%.
+    //  • Mistura Pobre: desde 07/12/2026 SÓ acelerador > 50% (PobreCargaRpmMin ficou sem uso; antes giro ≥3500 OU tps ≥50).
     //  • Mistura Rica:  giro >3000 E acelerador >40% (carga real).
     //  • Bateria:       gate antigo (giro ≥3000 OU acelerador ≥15%).
     // Segurança (motor quente, óleo) NÃO depende de carga (vale parado também).
@@ -78,7 +82,15 @@ public sealed record AlertaLimites(
     // motor em giro alto (pé fora ⇒ a sonda LÊ pobre de verdade, sem ser defeito) disparava
     // MISTURA_POBRE crítico em UMA amostra — o gate de carga (giro≥3500 OU tps≥50) passa só
     // pelo giro nesse cenário. Problema real de mistura persiste >1s e continua alertando.
-    double PobrePersistenciaMinS = 1.0
+    double PobrePersistenciaMinS = 1.0,
+    // Flávio 07/12/2026 (painel p1fast-tela-meio-alertas-sensores-2312), sensores novos com valor:
+    //  • ÓLEO BAIXO também pelo VALOR: < 0,5 bar acima de 2000 rpm (além do alarme da FT470);
+    //  • ÓLEO QUENTE: óleo do motor > 130 °C;  • PRESSÃO PNEU: < 1,6 bar (catálogo 27/05; sensor ainda não escolhido);
+    //  • MISTURA POBRE: só com acelerador (TPS) > 50% — o giro alto sem pé (corte) não conta mais.
+    double OilPressMinBar        = 0.5,
+    double OilPressMinRpm        = 2000,
+    double OilTempMaxC           = 130,
+    double TirePressMinBar       = 1.6
 )
 {
     public static AlertaLimites Default { get; } = new();
@@ -130,6 +142,7 @@ public static class CatalogoAlertas
         ["MOTOR_AQUECENDO"]           = new("MOTOR_AQUECENDO", "Temperatura Motor Subindo", AlertaGravidade.Super),
         ["MOTOR_QUENTE"]              = new("MOTOR_QUENTE", "Motor Quente", AlertaGravidade.Super),
         ["OLEO_BAIXO"]                = new("OLEO_BAIXO", "Óleo Baixo", AlertaGravidade.Super),
+        ["OLEO_QUENTE"]               = new("OLEO_QUENTE", "Óleo Quente", AlertaGravidade.Super),   // volta 07/12 (sensor novo)
         ["PNEU_AQUECENDO"]            = new("PNEU_AQUECENDO", "Pneu Aquecendo", AlertaGravidade.Super),
         ["PRESSAO_PNEU"]              = new("PRESSAO_PNEU", "Pressão Pneu", AlertaGravidade.Super),
         ["PNEU_QUENTE"]               = new("PNEU_QUENTE", "Pneu Quente", AlertaGravidade.Super),
@@ -152,7 +165,7 @@ public static class CatalogoAlertas
     public static readonly IReadOnlyList<string> Automaticos = new[]
     {
         "MOTOR_AQUECENDO", "MOTOR_QUENTE",
-        "OLEO_BAIXO", "MISTURA_POBRE", "MISTURA_RICA", "FALHANDO", "BATERIA",
+        "OLEO_BAIXO", "OLEO_QUENTE", "MISTURA_POBRE", "MISTURA_RICA", "FALHANDO", "BATERIA",
         "PNEU_AQUECENDO", "PNEU_QUENTE", "PRESSAO_PNEU",
         "CAMBIO_AQUECENDO", "CAMBIO_QUENTE",
     };
@@ -170,8 +183,9 @@ public static class CatalogoAlertas
         // Carro "sob carga"? (motor puxando). Pós-spec v2 cada alerta tem seu gate:
         // Pobre = giro≥3500 OU tps≥50; Rica = giro>3000 E tps>40 (carga real); Bateria =
         // gate antigo (giro≥3000 OU tps≥15). Segurança (água, óleo) NÃO depende disto.
-        var cargaPobre = (s.Rpm is { } rp && rp >= l.PobreCargaRpmMin)
-                      || (s.TpsPct is { } tpp && tpp >= l.PobreCargaTpsMin);
+        // 07/12/2026 (Flávio, painel p1fast-tela-meio-alertas-sensores-2312): pobre SÓ com o pé embaixo (TPS > 50%).
+        // O giro alto sem pé (corte de combustível) lê pobre de verdade sem defeito — não conta mais. Sem TPS = não dispara.
+        var cargaPobre = s.TpsPct is { } tpp && tpp > l.PobreCargaTpsMin;
         var cargaRica = (s.Rpm is { } rr && rr > l.RicaCargaRpmMin)
                      && (s.TpsPct is { } trr && trr > l.RicaCargaTpsMin);
         var cargaBateria = (s.Rpm is { } rb && rb >= l.CargaRpmMin)
@@ -184,7 +198,10 @@ public static class CatalogoAlertas
 
         // Óleo — BIT de alarme em QUALQUER rpm (spec v2: gate de rpm removido; NÃO é valor de
         // pressão). A salvaguarda de PARTIDA (suprime o pico dos ~2s ao ligar) vem no bloco 2b.
-        if (s.BaixaPressaoOleo == true) ativos.Add("OLEO_BAIXO");
+        if (s.BaixaPressaoOleo == true
+            || (s.OilPressBar is { } op && s.Rpm is { } rpo && rpo > l.OilPressMinRpm && op < l.OilPressMinBar))
+            ativos.Add("OLEO_BAIXO");
+        if (s.OilTempC is { } ot && ot > l.OilTempMaxC) ativos.Add("OLEO_QUENTE");
 
         // Lambda (mistura) — só com leitura FISICAMENTE plausível (0.3–1.6). Lambda 0.0 (ou fora
         // da faixa) = sonda WB ausente/em falha, NÃO 0.0 de mistura — nunca dispara falso (§9;
@@ -208,6 +225,7 @@ public static class CatalogoAlertas
         // Pneu / câmbio (sensores a instalar)
         if (s.TireTempC is { } tt && tt > l.TireTempMaxC) ativos.Add("PNEU_QUENTE");
         if (s.CambioTempC is { } ct && ct > l.CambioTempMaxC) ativos.Add("CAMBIO_QUENTE");
+        if (s.TirePressBar is { } tp && tp < l.TirePressMinBar) ativos.Add("PRESSAO_PNEU");
 
         return ativos;
     }
@@ -403,4 +421,30 @@ public sealed class AlertasCriticos
         "CAMBIO_QUENTE" => 0, "CAMBIO_AQUECENDO" => 1,
         _ => 9,
     };
+}
+
+/// <summary>
+/// PARADA IMEDIATA na tela do meio (Flávio 07/12/2026, painel p1fast-tela-meio-alertas-sensores-2312): estes alertas deixam
+/// o MONITOR CENTRAL todo vermelho com o nome em branco, por cima de tudo, enquanto a condição existir. Os outros (mistura
+/// rica, falha cilindros, bateria, desconectou, aquecendo) ficam só no notebook. Ordem = o que quebra mais rápido primeiro.
+/// </summary>
+public static class AlertasParada
+{
+    public static readonly IReadOnlyList<(string Id, string Texto)> Ordem = new[]
+    {
+        ("OLEO_BAIXO", "ÓLEO BAIXO"),
+        ("MOTOR_QUENTE", "MOTOR QUENTE"),
+        ("OLEO_QUENTE", "ÓLEO QUENTE"),
+        ("MISTURA_POBRE", "MISTURA POBRE"),
+        ("CAMBIO_QUENTE", "CÂMBIO QUENTE"),
+        ("PRESSAO_PNEU", "PRESSÃO PNEU"),
+        ("PNEU_QUENTE", "PNEU QUENTE"),
+    };
+
+    /// <summary>Textos de parada ativos, na ordem acima (vazio = tela do meio normal).</summary>
+    public static IReadOnlyList<string> Textos(IEnumerable<string> ativos)
+    {
+        var set = new HashSet<string>(ativos ?? Array.Empty<string>());
+        return Ordem.Where(o => set.Contains(o.Id)).Select(o => o.Texto).ToList();
+    }
 }

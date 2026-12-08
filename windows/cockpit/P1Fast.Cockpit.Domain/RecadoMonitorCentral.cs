@@ -13,6 +13,9 @@ namespace P1Fast.Cockpit.Domain;
 
 public static class RecadoMonitorCentral
 {
+    /// <summary>Quantos nomes de parada vão no recado no máximo (a tela do meio mostra até 4).</summary>
+    public const int LimiteParada = 4;
+
     /// <summary>Porta UDP em que o monitor central escuta.</summary>
     public const int Porta = 47470;
 
@@ -95,6 +98,12 @@ public static class RecadoMonitorCentral
                 ? Math.Clamp(estado.Shift.Level, CockpitState.ShiftLevelMin, CockpitState.ShiftLevelMax)
                 : 0);
             w.WriteEndObject();
+
+            // parada imediata (Flávio 07/12/2026): nomes que deixam a tela do meio toda vermelha; [] = normal.
+            // Campo NOVO e opcional no contrato v1: o monitor antigo ignora; o novo pinta.
+            w.WriteStartArray("parada");
+            foreach (var t in estado.Parada.Take(LimiteParada)) w.WriteStringValue(t);
+            w.WriteEndArray();
 
             // redução: a moldura acesa, a cor e há quanto tempo acendeu (o pisca anda no relógio do monitor)
             w.WriteStartObject("reducao");

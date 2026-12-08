@@ -13,9 +13,10 @@ public class AlertasCriticosTests
     // ── Catálogo ────────────────────────────────────────────
 
     [Fact]
-    public void ALR_01_Catalogo_tem_16_alertas()
+    public void ALR_01_Catalogo_tem_17_alertas()
     {
-        Assert.Equal(16, CatalogoAlertas.Todos.Count);
+        // 07/12/2026: ÓLEO QUENTE voltou com o sensor de temperatura do óleo (painel p1fast-tela-meio-alertas-sensores-2312).
+        Assert.Equal(17, CatalogoAlertas.Todos.Count);
         Assert.Equal("Motor Quente", CatalogoAlertas.Todos["MOTOR_QUENTE"].Texto);
         Assert.Equal(AlertaGravidade.Super, CatalogoAlertas.Todos["MOTOR_QUENTE"].Gravidade);
     }
@@ -67,8 +68,10 @@ public class AlertasCriticosTests
     [Fact]
     public void ALR_05_Lambda_pobre_e_rica_quando_andando()
     {
-        // Pobre: gate giro≥3500 OU tps≥50 — giro 4000 basta.
-        Assert.Contains("MISTURA_POBRE", CatalogoAlertas.AvaliarT4000(new AmostraAlerta { Lambda = 1.6, Rpm = 4000 }));
+        // Pobre: desde 07/12/2026 SÓ com o pé embaixo (TPS > 50%) — giro alto sem pé (corte) não dispara mais.
+        Assert.Contains("MISTURA_POBRE", CatalogoAlertas.AvaliarT4000(new AmostraAlerta { Lambda = 1.6, Rpm = 4000, TpsPct = 60 }));
+        Assert.DoesNotContain("MISTURA_POBRE", CatalogoAlertas.AvaliarT4000(new AmostraAlerta { Lambda = 1.6, Rpm = 6000 }));
+        Assert.DoesNotContain("MISTURA_POBRE", CatalogoAlertas.AvaliarT4000(new AmostraAlerta { Lambda = 1.6, Rpm = 6000, TpsPct = 50 }));
         // Rica: gate giro>3000 E tps>40 (carga real) — precisa dos dois.
         Assert.Contains("MISTURA_RICA",  CatalogoAlertas.AvaliarT4000(new AmostraAlerta { Lambda = 0.6, Rpm = 4000, TpsPct = 50 }));
         Assert.Empty(CatalogoAlertas.AvaliarT4000(new AmostraAlerta { Lambda = 0.95, Rpm = 4000, TpsPct = 50 }));
@@ -139,8 +142,8 @@ public class AlertasCriticosTests
         Assert.DoesNotContain("BATERIA", ids);       // gate de carga segurou
         Assert.Contains("MOTOR_QUENTE", ids);        // segurança NÃO é gated (vale parado)
 
-        // Acelerador aberto (mesmo em rpm baixo) = sob carga -> volta a avaliar.
-        var pisando = idle with { TpsPct = 50 };
+        // Acelerador aberto (mesmo em rpm baixo) = sob carga -> volta a avaliar (pobre: TPS > 50%, 07/12/2026).
+        var pisando = idle with { TpsPct = 60 };
         Assert.Contains("MISTURA_POBRE", CatalogoAlertas.AvaliarT4000(pisando));
         Assert.Contains("BATERIA", CatalogoAlertas.AvaliarT4000(pisando));
     }

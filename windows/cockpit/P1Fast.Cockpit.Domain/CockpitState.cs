@@ -219,6 +219,16 @@ public sealed class CockpitState
 
     /// <summary>Fase da chuva térmica (água do motor). Chamado por amostra de motor
     /// (~10 Hz): só emite quando a fase MUDA — a tela não repinta à toa.</summary>
+    /// <summary>Nomes de PARADA IMEDIATA da tela do meio (AlertasParada; vazio = tela normal).</summary>
+    public void SetParada(IReadOnlyList<string> textos)
+    {
+        var novo = textos ?? Array.Empty<string>();
+        if (_state.Parada.SequenceEqual(novo)) return;
+        var prev = _state;
+        _state = prev with { Parada = novo.ToArray() };
+        Emit(prev, new[] { "parada" });
+    }
+
     public void SetChuva(FaseChuva fase)
     {
         AssertEnumDefined(fase, nameof(fase));

@@ -84,6 +84,7 @@ namespace P1Fast.Cockpit.Domain
         public double? OilPressBar { get; init; }        // pressão de óleo (bar)
         public double? FuelPressBar { get; init; }       // pressão de combustível (bar)
         public int? OilTempC { get; init; }              // temperatura do óleo (°C)
+        public int? TransmissionTempC { get; init; }     // temperatura do óleo do câmbio (°C) — FT470 0x008A (07/12/2026)
         public double? IgnicaoAvancoDeg { get; init; }   // avanço/atraso de ignição (°)
         public double? InjecaoDutyAPct { get; init; }    // duty cycle do banco A (%)
         public int? RpmLuzDeMarchaEcu { get; init; }     // "Alerta de Troca de RPM" configurado na ECU

@@ -409,6 +409,7 @@ public sealed class CockpitOrchestrator
         var principal = _alertas.GetMensagemPrincipal();
         if (principal is not null) _cockpit.ShowMessage(principal.Tipo, principal.Texto);
         else _cockpit.HideMessage();
+        _cockpit.SetParada(AlertasParada.Textos(_alertas.GetAtivos()));   // tela do meio toda vermelha (07/12/2026)
     }
 
     // ── Fase 2: história gravada do aprendizado (persistir entre sessões) ──────────

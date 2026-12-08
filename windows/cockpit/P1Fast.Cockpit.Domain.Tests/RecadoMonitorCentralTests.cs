@@ -28,7 +28,7 @@ public class RecadoMonitorCentralTests
         m.Acender(Reducao(CorReducao.Amarelo), 1000);
         var json = Encoding.UTF8.GetString(RecadoMonitorCentral.Montar(7, s.Get(), m, 1380));
         Assert.Equal("{\"v\":1,\"seq\":7,\"delta\":{\"cs\":42,\"tom\":\"erro\"},\"freio\":{\"lit\":6,\"flashSeq\":1},"
-                   + "\"troca\":{\"modo\":\"lit\",\"nivel\":4},\"reducao\":{\"ativa\":true,\"cor\":\"amarelo\",\"ms\":380}}", json);
+                   + "\"troca\":{\"modo\":\"lit\",\"nivel\":4},\"parada\":[],\"reducao\":{\"ativa\":true,\"cor\":\"amarelo\",\"ms\":380}}", json);
     }
 
     [Fact]
