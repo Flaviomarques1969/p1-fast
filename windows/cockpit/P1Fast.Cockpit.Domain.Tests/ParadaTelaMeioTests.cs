@@ -2,6 +2,7 @@
 // vermelho = MOTOR QUENTE (água > 70), ÓLEO BAIXO (< 0,5 bar acima de 2000 rpm ou alarme da FT470), ÓLEO QUENTE (> 130),
 // CÂMBIO QUENTE (> 140), MISTURA POBRE (lambda > 1,0 só com TPS > 50%), PNEU QUENTE (> 120), PRESSÃO PNEU (< 1,6);
 // só notebook = mistura rica, falha cilindros, bateria, desconectou, aquecendo.
+using System.Text;
 using System.Text.Json;
 using Xunit;
 
@@ -93,5 +94,28 @@ public class ParadaTelaMeioTests
         Assert.Equal(new[] { "ÓLEO BAIXO", "ÓLEO QUENTE", "CÂMBIO QUENTE" }, AlertasParada.Textos(CatalogoAlertas.AvaliarT4000(a)));
         var sem = CapturaDiaDePista.AlertaDeSample(new T3000Sample { Rpm = 3000 });
         Assert.Null(sem.OilPressBar); Assert.Null(sem.OilTempC); Assert.Null(sem.CambioTempC);  // sem sensor = sem dado
+    }
+
+    [Fact]
+    public void PTM_07_Nomes_so_com_letras_que_a_tela_do_meio_desenha_e_texto_exato_com_acento()
+    {
+        // A tela do meio (monitor_central.py) desenha só estas letras e DESCARTA o recado inteiro com outra (validar_recado):
+        // nome fora daqui apagaria delta, freio e troca junto. Até 20 letras, sem espaço sobrando.
+        const string letras = "ABCDEFGHIJKLMNOPQRSTUVWXYZÁÂÃÇÉÊÍÓÔÕÚ ";
+        Assert.All(AlertasParada.Ordem, o =>
+        {
+            Assert.InRange(o.Texto.Length, 1, 20);
+            Assert.All(o.Texto, ch => Assert.Contains(ch, letras));
+            Assert.Equal(o.Texto.Trim(), o.Texto);
+            Assert.DoesNotContain("  ", o.Texto);
+        });
+        // Texto EXATO (acento sai como \u00D3): o mesmo de Contrato.RECADO_COM_PARADA em
+        // P1Fast-retrovisor-suporte/software/testes/test_monitor_central.py — paridade pelos dois lados.
+        var s = new CockpitState();
+        s.SetParada(new[] { "ÓLEO BAIXO", "CÂMBIO QUENTE" });
+        var json = Encoding.UTF8.GetString(RecadoMonitorCentral.Montar(8, s.Get(), new MolduraReducao(), 0));
+        Assert.Equal("{\"v\":1,\"seq\":8,\"delta\":{\"cs\":null,\"tom\":null},\"freio\":{\"lit\":0,\"flashSeq\":0},"
+                   + "\"troca\":{\"modo\":\"off\",\"nivel\":0},\"parada\":[\"\\u00D3LEO BAIXO\",\"C\\u00C2MBIO QUENTE\"],"
+                   + "\"reducao\":{\"ativa\":false,\"cor\":null,\"ms\":0}}", json);
     }
 }
