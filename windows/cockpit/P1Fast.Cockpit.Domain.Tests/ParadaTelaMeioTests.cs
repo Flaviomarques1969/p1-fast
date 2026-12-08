@@ -83,7 +83,7 @@ public class ParadaTelaMeioTests
     [Fact]
     public void PTM_06_FuelTech_entrega_oleo_e_cambio_aos_alertas()
     {
-        var a = CapturaDiaDePista.AlertaDeSample(new T3000RIBlockParser.T3000Sample
+        var a = CapturaDiaDePista.AlertaDeSample(new T3000Sample
         {
             Rpm = 3000, OilPressBar = 0.4, OilTempC = 135, TransmissionTempC = 145,
         });
@@ -91,7 +91,7 @@ public class ParadaTelaMeioTests
         Assert.Equal(135, a.OilTempC);
         Assert.Equal(145, a.CambioTempC);
         Assert.Equal(new[] { "ÓLEO BAIXO", "ÓLEO QUENTE", "CÂMBIO QUENTE" }, AlertasParada.Textos(CatalogoAlertas.AvaliarT4000(a)));
-        var sem = CapturaDiaDePista.AlertaDeSample(new T3000RIBlockParser.T3000Sample { Rpm = 3000 });
+        var sem = CapturaDiaDePista.AlertaDeSample(new T3000Sample { Rpm = 3000 });
         Assert.Null(sem.OilPressBar); Assert.Null(sem.OilTempC); Assert.Null(sem.CambioTempC);  // sem sensor = sem dado
     }
 }
